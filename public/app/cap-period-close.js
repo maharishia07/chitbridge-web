@@ -124,7 +124,7 @@ const peBasTitle = (r, word) => (peBasHeadOn(r) ? txf('{name} (prepared here)', 
 function peBasChipPeriod(r) {
   const period = peBasHeadOn(r) && r.period;
   if (!period || !period.due) return null;
-  return period.handled_outside || period.before_books || !peReturnStage(r).lodge ? null : period;
+  return period.ended === false || period.handled_outside || period.before_books || !peReturnStage(r).lodge ? null : period;
 }
 /** the head's one chip, from the server's period and stage: its due day, and whether it is closed in these books */
 function peBasDueChipHTML(r) {
@@ -143,7 +143,7 @@ function peBasCanExport(r) {
 /** the one Export box beside Copy figures and Print (the trial balance's own pattern): CSV or JSON */
 const peBasExportButtonsHTML = (r) =>
   peBasCanExport(r)
-    ? peSel('pr_export', [['', 'Export'], ['csv', 'CSV file (Excel opens it)'], ['json', 'JSON file']], '', ' onchange="peBasExport(this)" style="max-width:9em" aria-label="' + esc(tx('Export')) + '"')
+    ? peSel('pr_export', [['', 'Export'], ['csv', 'CSV file (Excel opens it)'], ['json', 'JSON file']], '', ' onchange="peBasExport(this)" style="max-width:7em" aria-label="' + esc(tx('Export')) + '"')
     : '';
 /** whose return it is, from what the page already holds (no read): the client a firm works for, else the shop; its tax number when the registration was read */
 function peBasWhose() {
