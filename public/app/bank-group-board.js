@@ -320,7 +320,8 @@ function bgbOddPart(sets, name) {
 function bgbReviewLine(group, chart, waits) {
   const all = bgbSets(group), posts = (items) => (waits ? items.filter((item) => !waits[item.key]) : items), sets = { rest: posts(all.rest), odd: posts(all.odd) }, name = (role) => ((chart.expense.filter((one) => one.role === role)[0]) || {}).name || role, odd = bgbOddPart(sets, name);
   if (!GROUP_BOARD.account || !GROUP_BOARD.kind || !sets.rest.length || !odd) return { ok: false, words: '' };
-  return { ok: true, words: bgbReviewWords([{ where: name(GROUP_BOARD.account), figures: bgbSetFigures(sets.rest), noTax: false }].concat(odd)) };
+  const where = (waits && GROUP_BOARD.win === group.key && group.key ? bgwWhere(sets.rest) : '') || name(GROUP_BOARD.account); /* at the question, the window names the account the composed lines carry: what will be sent */
+  return { ok: true, words: bgbReviewWords([{ where, figures: bgbSetFigures(sets.rest), noTax: false }].concat(odd)) };
 }
 /** both sets answered: the odd set first (Personal or the account; they teach no rule), then the group's answer; each set is projected once; nothing is posted. Returns the keys in the order to post */
 function bgbLay(group) {

@@ -32,4 +32,11 @@ ok('High value shows the far-above-usual lines and adds none of them');
 board.win = '';
 assert.strictEqual(win.bgwCut(items, group).length, 6);
 ok('without the window nothing is cut');
+/* the question names the account the line will be SENT with (event.class), even when the box was changed and an older kept rule still composes the old one (FIN-194) */
+global.bulkChart = () => ({});
+global.bgbAccountName = (chart, account) => ({ motor: 'Motor vehicle expenses', repairs: 'Repairs and maintenance' })[account] || '';
+assert.strictEqual(win.bgwWhere([{ event: { class: 'motor' } }, { event: { class: 'motor' } }]), 'Motor vehicle expenses');
+assert.strictEqual(win.bgwWhere([{ event: { class: 'motor' } }, { event: { class: 'repairs' } }]), 'Motor vehicle expenses, Repairs and maintenance');
+assert.strictEqual(win.bgwWhere([{ event: null }]), '', 'no class carried: the chosen account is named instead');
+ok('the question names the accounts the composed lines carry');
 console.log(ran + ' checks passed');
