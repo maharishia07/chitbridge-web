@@ -221,6 +221,7 @@
         var lines = (reply && reply.lines) || [],
           state = ctx.noteNeeds(card, ctx.cardState(reply, lines), ctx.routeOf),
           asks = wantsTodo(reply);
+        if (spot.parentNode) spot.parentNode.cbLines = lines; /* Do first counts a card by its data (home2-doors.js), never by its sentence */
         ctx.paintBadges(ctx.el);
         markNeedsCount(spot, null);
         spot.innerHTML = ctx.factsHTML(card, lines, state, ctx.lineHTML) + (asks ? todoSlotHTML() : '') + ctx.trendHTML(reply && reply.figures && reply.figures.trend);

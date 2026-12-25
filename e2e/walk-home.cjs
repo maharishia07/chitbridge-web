@@ -57,21 +57,21 @@ W.run('home', async (w) => {
     if (!(await moreDoors().count())) return readDoors(DF + ' a');
     await moreDoors().click(); const list = await readDoors(SHEET + ' a'); await page.click(SHEET + ' .ix-x'); return list;
   };
-  const openDoor = async (view) => {
-    const shown = page.locator(DF + ' a[href$="view=' + view + '"]');
+  const openDoor = async (words) => {
+    const shown = page.locator(DF + ' a', { hasText: words });
     if (await shown.count()) return shown.first().click({ timeout: 5000 });
-    await moreDoors().click({ timeout: 5000 }); await page.locator(SHEET + ' a[href$="view=' + view + '"]').first().click({ timeout: 5000 });
+    await moreDoors().click({ timeout: 5000 }); await page.locator(SHEET + ' a', { hasText: words }).first().click({ timeout: 5000 });
   };
   const said = (list) => list.map((d) => d.t + ' -> ' + (d.tag === 'A' ? d.href : 'NOT A LINK')).join(' | ') || 'no doors';
-  const workDoors = (list) => list.filter((d) => /\?view=(orders_in|tasks)$/.test(d.href));   /* the doors of the work figures; a card's own door leads to the card's page */
-  const isDoor = (d, figure, words, view) => d.tag === 'A' && d.t === figure + ' ' + words + ' ›' && d.href.endsWith('/tasks.html?view=' + view);
+  const workDoors = (list) => list.filter((d) => /\b(new orders|tasks for you)\b/.test(d.t));   /* the work figures: the new orders are said by the Tasks card's own door */
+  const isDoor = (d, figure, words, to) => d.tag === 'A' && d.t === figure + ' ' + words + ' ›' && d.href.endsWith(to);
   await home();
 
   /* H1 H2-r H4 H10-r H11 H16-r walk the promises of the old "Your work" rail on what the one-page Home draws now: the figures are the server's, a figure above zero is a door
      with a word on it, a click opens its folder, and there is no second roadmap. orders in, orders out and done have no door on this Home. */
   await w.step('H1', 'Home -> Do first has a door for the 3 new orders and one for the 2 tasks for you, each to its folder', async () => {
     const list = await doors(), mine = workDoors(list);
-    return { ok: mine.length === 2 && mine.some((d) => isDoor(d, 3, 'new orders', 'orders_in')) && mine.some((d) => isDoor(d, 2, 'tasks for you', 'tasks')), saw: said(list) };
+    return { ok: mine.length === 2 && mine.some((d) => isDoor(d, 3, 'new orders', '/tasks.html')) && mine.some((d) => isDoor(d, 2, 'tasks for you', '/tasks.html?view=tasks')), saw: said(list) };
   });
   await w.step('H2-r', 'Home -> each work figure is exactly what /api/work/facts said, and a figure of zero is not drawn', async () => {
     const figureOf = (list, words) => workDoors(list).filter((d) => d.t.includes(words)).map((d) => parseInt(d.t, 10)).join();
@@ -79,27 +79,27 @@ W.run('home', async (w) => {
     /* nothing new and nothing for me: the server then says its one quiet line (lib/work-rows.js), with no tone */
     served = Object.assign({}, WORK, { lines: [{ text: '24 orders open', value: 24 }], figures: Object.assign({}, WORK.figures, { orders_new: 0, tasks_mine: 0 }) });
     await home(); const zero = await doors(); served = WORK; await home();
-    const none = zero.filter((d) => /new orders|tasks for you/.test(d.t));
+    const none = workDoors(zero);
     const exact = got.orders_new === String(WORK.figures.orders_new) && got.tasks_mine === String(WORK.figures.tasks_mine);
     return { ok: exact && !none.length, saw: 'served ' + WORK.figures.orders_new + ' and ' + WORK.figures.tasks_mine + ', drawn ' + got.orders_new + ' and ' + got.tasks_mine + '; served 0 and 0, drawn: ' + said(none) };
   });
-  await w.step('H1-once', 'Home -> each thing in Do first is said once', async () => {
-    const list = await doors(), words = list.map((d) => d.t), twice = [...new Set(words.filter((t, i) => words.indexOf(t) !== i))];
-    return { ok: !twice.length, saw: twice.length ? 'twice: ' + twice.join() + ' (' + said(list) + '), and the count says ' + (await txt('[data-testid="ix2-do-count"]')) : said(list) };
+  await w.step('H1-once', 'Home -> each thing in Do first is said once, and the big digit adds the doors: 3 new orders and 2 tasks are 5', async () => {
+    const list = await doors(), words = list.map((d) => d.t), digit = await txt('[data-testid="ix2-do-count"]');
+    return { ok: new Set(words).size === words.length && digit === '5', saw: said(list) + '; the count says ' + digit };
   });
   await w.step('H4', 'Home -> every door of Do first is a link with words, not a bare number', async () => {
     const list = await doors();
     return { ok: list.length >= 2 && list.every((d) => d.tag === 'A' && d.href && /[A-Za-z]{2,}/.test(d.t)), saw: said(list) };
   });
-  await w.step('H10-r', 'Home -> click the new orders door -> opens Tasks & Orders on the Orders in folder', async () => {
-    await Promise.all([page.waitForNavigation({ timeout: 10000 }).catch(() => null), openDoor('orders_in')]);
+  await w.step('H10-r', 'Home -> click the new orders door -> opens Tasks & Orders', async () => {
+    await Promise.all([page.waitForNavigation({ timeout: 10000 }).catch(() => null), openDoor('new orders')]);
     await page.waitForTimeout(400);
     const u = page.url();
-    return { ok: /\/tasks\.html/.test(u) && /view=orders_in/.test(u), saw: 'went to ' + u.replace(base, '') };
+    return { ok: /\/tasks\.html/.test(u), saw: 'went to ' + u.replace(base, '') };
   });
   await home();
   await w.step('H11', 'Home -> click the tasks for you door -> Tasks & Orders on the Tasks folder', async () => {
-    await Promise.all([page.waitForNavigation({ timeout: 10000 }).catch(() => null), openDoor('tasks')]);
+    await Promise.all([page.waitForNavigation({ timeout: 10000 }).catch(() => null), openDoor('tasks for you')]);
     await page.waitForTimeout(400);
     const u = page.url();
     return { ok: /\/tasks\.html/.test(u) && /view=tasks/.test(u), saw: 'went to ' + u.replace(base, '') };
@@ -201,7 +201,7 @@ W.run('home', async (w) => {
   const probe = () => page.evaluate(() => {
     const vis = (e) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 2 && r.height > 2 && cs.visibility !== 'hidden' && cs.display !== 'none' && r.bottom > 0 && r.top < 190 && r.right > 0 && r.left < innerWidth; };
     /* what a closed fold holds is not drawn, though it still measures: the CRM's view tabs inside "Show: All" (measured 26 Dec: nothing of them on the screen) */
-    const folded = (e) => !!e.closest('details:not([open])') && !e.closest('summary');
+    const folded = (e) => !e.checkVisibility();
     const nm = (e) => (e.getAttribute('data-testid') || e.getAttribute('aria-label') || e.textContent || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 24);
     const els = [...document.querySelectorAll('button, a[href], input, select, [role="button"], h1, h2, .cbsh-name, [data-testid="shell-shop"]')].filter(vis).filter((e) => !folded(e) && !e.closest('#__walkbanner'));
     const bad = [];
@@ -221,6 +221,23 @@ W.run('home', async (w) => {
       band = { where: (r.top + r.height / 2) < innerHeight / 2 ? 'top' : 'bottom', w: Math.round(r.width), h: Math.round(r.height), vw: innerWidth, linesOverlap: lap, inside: r.left >= -1 && r.right <= innerWidth + 1 }; }
     return { bad: bad.slice(0, 4), n: els.length, band };
   });
+  /* an open menu lies over what is under it by design; what must hold is that each of its own choices can be pressed where it is read, and no two lie on each other */
+  const openFold = async () => {
+    const fold = page.locator('[data-testid="cbl-vfold"]');
+    if (!(await fold.count())) return { ok: false, saw: 'no "Show" fold to open' };
+    await fold.click({ timeout: 5000 }); await page.waitForTimeout(300);
+    const r = await page.evaluate(() => {
+      const tabs = [...document.querySelector('[data-testid="cbl-vfold"]').parentElement.querySelectorAll('button')].filter((e) => e.checkVisibility());
+      const boxes = tabs.map((e) => e.getBoundingClientRect());
+      const covered = tabs.filter((e, i) => { const b = boxes[i], hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !(hit && (e === hit || e.contains(hit))); }).length;
+      const over = boxes.filter((a, i) => boxes.some((b, j) => j > i && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3)).length;
+      const out = boxes.filter((b) => b.left < -1 || b.right > innerWidth + 1).length;
+      return { n: tabs.length, covered, over, out };
+    });
+    await page.screenshot({ path: path.join(PS, 'show-fold-open.png') });
+    await fold.click({ timeout: 5000 });
+    return { ok: r.n > 1 && !r.covered && !r.over && !r.out, saw: r.n + ' choices; ' + r.covered + ' covered, ' + r.over + ' on each other, ' + r.out + ' off the screen' };
+  };
   const goPage = async (url) => { await page.goto(base + url); await page.waitForSelector('[data-testid="cbshell"], header, h1', { timeout: 20000 }).catch(() => {}); await page.waitForTimeout(700); };
   const bands = {};
   for (const [pg, url] of [['Home', '/'], ['CRM', '/crm.html']]) {
@@ -234,6 +251,7 @@ W.run('home', async (w) => {
         return { ok: r.bad.length === 0 && !bandBad, saw: r.n + ' controls in the top of the page; ' + (r.bad.length ? 'OVERLAP: ' + r.bad.join('; ') : 'none overlap') + '; band ' + (r.band ? r.band.where + ', ' + r.band.w + 'x' + r.band.h + (bandBad ? ', ITS LINES OVERLAP / it spills off the screen' : ', lines clear') : 'not on this page') };
       });
     }
+    if (pg === 'CRM') await w.step('L-CRM-957-open', 'CRM at 957 px -> the "Show" fold opened: every choice in it can be pressed', async () => { await page.setViewportSize({ width: 957, height: 860 }); await goPage(url); return openFold(); });
     await w.step('L-' + pg + '-band', pg + ' -> the kural band is in ONE place at every width (390 / 957 / 1366 / 1568)', async () => {
       const seen = bands[pg].filter((x) => x.band); if (!seen.length) return { ok: true, saw: 'no band on this page at any width' };
       const places = [...new Set(seen.map((x) => x.band.where))];
