@@ -3323,7 +3323,6 @@ async function bkLtLoad() {
     if (BK.lt.api) BK.lt.api.refresh();
   }
 }
-
 /** ACC-497: the entry a P&L / balance sheet drill line named is opened in the ledger it landed on (its journal and source show in place); said once, kept no longer */
 function bkLgOpenWanted(lines) {
   var want = BK.lt.wantEntry;
@@ -4551,7 +4550,10 @@ function bkBsSeed() {
 function bkBsShownDay(reply) { return bkShownAsAt(reply); }
 /** the ONE day a statement's heading may say (P1-3: the api's shown_as_at, the earlier of the day asked and the shop's today), else the day asked: the Trial balance heading and the Balance sheet read it here */
 function bkShownAsAt(reply) { return (reply && (reply.shown_as_at || reply.asOf)) || ''; }
-function bkProfitWord(minor) { return tx(minor >= 0 ? 'Profit' : 'Loss'); } /* a loss is called a loss: the P&L's two bottom lines and the balance sheet's profit line read this. W20: that line carries its period, fy_from to the heading day */
+/** W20: the year's profit line carries its period: the server's own name (Net profit / Net loss) then fy_from to the heading day; no fy_from, no change */
+function bkProfitWord(minor) {
+  return tx(minor >= 0 ? 'Profit' : 'Loss');
+}
 function bkBsLineName(x, reply) {
   var to = bkBsShownDay(reply);
   if (x.role !== 'profit_to_date' || !reply.fy_from || !to) return x.name;
@@ -4868,7 +4870,6 @@ async function bkRemindReach(pid) {
     return null;
   }
 }
-
 var bkRemindBtnId = null; /** FIN-171: the testid of the Remind button that opened the box; Esc and Close both come to bkRemindClose and put the focus back on it */
 function bkRemindClose() {
   closeModal();
@@ -5980,7 +5981,6 @@ async function bkPackAck(id) {
 function bkOpeningView(body) {
   return typeof obView === 'function' ? obView(body) : null;
 }
-
 /* ══ 4 · CHEQUES AND WHAT IS WAITING — the two things that were on no screen (2026-09-30, review M12) ═════════ */
 /** the first of the values that is truthy, else the last: the `a || b || fallback` chain as one call */
 function bkFirstOf() {

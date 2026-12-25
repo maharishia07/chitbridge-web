@@ -6,11 +6,10 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const { pageText } = require('../e2e/lib/page-text.cjs');
 const read = (file) => (file === 'network.html' ? pageText('public/network.html') : fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8')).replace(/\r\n/g, '\n');
 const books = read('app/cap-books.js');
-const grab = (name) => books.slice(books.indexOf('function ' + name + '('), books.indexOf('\n', books.indexOf('function ' + name + '(')));
 const block = (name) => books.slice(books.indexOf('function ' + name + '('), books.indexOf('\n}\n', books.indexOf('function ' + name + '(')) + 3);
 const box = { tx: (s) => s, bkBsShownDay: () => '2026-12-25', bkBooksStart: () => '', bkSpan: (a, b) => a + ' to ' + b };
 vm.createContext(box);
-vm.runInContext(grab('bkProfitWord') + '\n' + block('bkBsLineName'), box);
+vm.runInContext(block('bkProfitWord') + block('bkBsLineName'), box);
 const line = (amount) => box.bkBsLineName({ role: 'profit_to_date', name: 'Profit for the year to date', amount_minor: amount }, { fy_from: '2026-07-01' });
 assert.strictEqual(line(-810136), 'Loss for the year to date · 2026-07-01 to 2026-12-25');
 assert.strictEqual(line(810136), 'Profit for the year to date · 2026-07-01 to 2026-12-25');
