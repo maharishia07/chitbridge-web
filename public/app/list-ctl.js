@@ -227,11 +227,9 @@
   /* ═════ MOUNT ═════ */
   /** another form of one of a page's lists, given by the file that draws it: asked at each mount of that key, it answers the list to draw (the declared one to leave it as it is) */
   var FORMS = {}, reform = function (key, form) { FORMS[key] = form; };
-  /** the declared list as it is to be drawn */
-  function formed(declared) { return FORMS[declared.key] ? FORMS[declared.key](declared) : declared; }
   function mount(el, o) {
     if (!el || !o) return null;
-    o = formed(o);
+    o = FORMS[o.key] ? FORMS[o.key](o) : o;
     injectCss();
     prune();
     var key = String(o.key || el.id || 'list');
@@ -2146,6 +2144,8 @@ ctx.limit = inst.limit;
   }
   /* the rows area: header (sticky) + rows, or one of the four states */
   function paintList(I) {
+  /* readAllFirst: a filter or a sort reads the rest first, as a search does, so a count against the whole has looked at the whole */
+  if (I.o.readAllFirst && (isNarrowed(I) || needsOn(I) || (I.s.sort && !(I.s.sort.key === 'date' && I.s.sort.dir < 0))) && loadAllThen(I, function () { paintList(I); })) return;
   var ctx = {},
     steps = [paintListCblPart, paintListStep2, paintListStep3, paintListStep4, paintListStep5, paintListStep6, paintListStep7, paintListStep8, paintListStep9, paintListCblSentinel];
   for (var at = 0; at < steps.length; at++) {
@@ -2903,7 +2903,7 @@ ctx.pin = cols.filter(function (item) {
     prune();
     var f = null;
     INST.forEach(function (item) {
-      if (item.key === String(key) && !item.dead) f = item.api;
+      if ((item.key === String(key) || item.o.formOf === String(key)) && !item.dead) f = item.api; /* a redrawn form answers to its list's name too */
     });
     return f;
   }

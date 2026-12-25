@@ -48,7 +48,7 @@ assert.deepStrictEqual(Array.from(list.defaultCols), ['date', 'desc', 'dracc', '
 assert.deepStrictEqual(Array.from(list.columns.slice(6).map((column) => column.key)), ['no', 'kind'], 'the chooser keeps the rest');
 assert.strictEqual(cell('evidence', fuel), 'evidencemarkflag', 'nothing the page had is dropped: the three chips stand together');
 assert.deepStrictEqual([cell('dracc', fuel), cell('cracc', fuel), cell('amount', fuel)], ['Motor vehicle expenses', 'Business bank account', '72.14']);
-assert.deepStrictEqual([cell('dracc', withGst), cell('cracc', withGst), cell('amount', withGst)], ['Motor vehicle expenses and 1 more', 'Business bank account', '61.60'], 'the main account, never the tax line first');
+assert.deepStrictEqual([cell('dracc', withGst), cell('cracc', withGst), cell('amount', withGst)], ['Motor vehicle expenses and 1 more: GST paid', 'Business bank account', '61.60'], 'the main account, never the tax line first');
 assert.deepStrictEqual([cell('dracc', reversal), cell('cracc', reversal), cell('amount', reversal)], ['Business bank account', 'Motor vehicle expenses', '72.14']);
 assert.strictEqual(list.group.default, 'month');
 assert.strictEqual(list.group.fig([], 'month', '2026-12'), '27 entries');
@@ -64,6 +64,33 @@ assert.strictEqual(load({ part: false }).on(), false, 'switch off');
 assert.strictEqual(load({ part: null }).on(), false, 'a page without the switch reader');
 assert.strictEqual(load({ view: 'B' }).on(), false, 'the other views stay');
 assert.strictEqual(load({ phone: true }).on(), false, 'a phone stays');
-assert.ok(/o = formed\(o\)/.test(read('list-ctl.js')), 'every mount asks for the page\'s form');
+assert.ok(/o = FORMS\[o\.key\] \? FORMS\[o\.key\]\(o\) : o;/.test(read('list-ctl.js')), 'every mount asks for the page\'s form');
+assert.strictEqual(list.formOf, 'daybook', 'CBList.get by the list\'s own name still finds it');
+
+/* two accounts counted, not three lines: two lines on the main account are still one account */
+const split = { entry_no: 'MJ/9', lines: [{ ...motor, dr_minor: 3000, cr_minor: 0 }, { ...motor, dr_minor: 2600, cr_minor: 0 }, { ...bank, dr_minor: 0, cr_minor: 5600 }] };
+assert.strictEqual(load().side(split, 'dr_minor').more, 0, 'no "and 1 more" for a second line on the same account');
+
+/* a filter reads the rest first, so the count against the whole has looked at the whole: 100 held of 221, 5 match among the held and 2 among the rest */
+const listCtl = read('list-ctl.js');
+const slice = (from, to) => listCtl.slice(listCtl.indexOf(from), listCtl.indexOf(to, listCtl.indexOf(from)));
+const paged = async (filtered, readAllFirst) => {
+  const all = Array.from({ length: 221 }, (_, at) => ({ hit: at < 5 || at === 150 || at === 200 }));
+  let held = all.slice(0, 100), drawn = null;
+  const list = { o: { readAllFirst, loadAll: { incomplete: () => held.length < all.length, run: async () => { held = all; } } }, s: {} };
+  const paint = () => { drawn = held.filter((row) => !filtered || row.hit).length; return true; };
+  const steps = ['CblPart', 'Step2', 'Step3', 'Step4', 'Step5', 'Step6', 'Step7', 'Step8', 'Step9', 'CblSentinel'].map((name, at) => (at ? 'const paintList' + (name === 'CblSentinel' ? 'CblSentinel' : name) + ' = () => true;' : 'const paintListCblPart = paint;')).join('');
+  const paintList = new Function('paint', 'isNarrowed', 'needsOn', 'remote', 'safe', '$', 'T', steps + slice('  function loadAllThen(', '  function setQ(') + slice('  function paintList(I) {', '  function paintListCblPart') + 'return paintList;')(
+    paint, () => filtered, () => false, () => false, (fn, other) => { try { return fn(); } catch (failure) { return other; } }, () => null, (_, words) => words);
+  paintList(list);
+  await new Promise((resolve) => setImmediate(resolve));
+  return drawn;
+};
+(async () => {
+  assert.strictEqual(await paged(true, true), 7, '7 shown of 221, not the 5 among the held');
+  assert.strictEqual(await paged(false, true), 100, 'nothing narrowed: no extra read');
+  assert.strictEqual(await paged(true, false), 5, 'off: as today');
+  console.log('books-daybook-rows: all of the range is read before a filter: ok');
+})().catch((failure) => { console.error(failure); process.exit(1); });
 assert.ok(read('accounts-start.js').includes('/app/cap-daybook-view.js'), 'the page loads it');
 console.log('books-daybook-rows: ok');

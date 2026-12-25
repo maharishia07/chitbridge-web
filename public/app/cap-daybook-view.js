@@ -288,21 +288,30 @@
   /** the account of one side of an entry: the first that is not tax (else the tax one), and how many more stand on that side */
   function side(entry, key) {
     var found = root.dayBookSideLines(entry.lines || [], key); /* day-book-kind.js: the one rule for which account names a side */
-    return found.line ? { name: String(found.line.name || ''), more: found.count - 1 } : { name: '', more: 0 };
+    if (!found.line) return { name: '', more: 0, others: '' };
+    /* ACCOUNTS are counted, not lines: two lines on the main account are still that one account */
+    var seen = {}, others = [];
+    seen[found.line.code] = 1;
+    (entry.lines || []).forEach(function (line) {
+      if (!(line[key] > 0) || seen[line.code]) return; /* sum-ok: which side the line stands on */
+      seen[line.code] = 1;
+      others.push(String(line.name || ''));
+    });
+    return { name: String(found.line.name || ''), more: others.length, others: others.join(', ') };
   }
   /** "Motor vehicle expenses and 1 more", as markup, the whole of it on hover */
   function sideHTML(entry, key, testid) {
-    var found = side(entry, key), rest = found.more ? root.txf('and {n} more', { n: found.more }) : '', words = rest ? found.name + ' ' + rest : found.name;
-    /* the count stands on its own line: a long account name is cut, "and 1 more" never is */
+    var found = side(entry, key), rest = found.more ? root.txf('and {n} more', { n: found.more }) : '', words = rest ? found.name + ' ' + rest + ': ' + found.others : found.name;
+    /* the count stands on its own line, never cut; the other account is named on hover and, unseen, for a screen reader */
     return '<span class="dbr-side" data-testid="' + testid + '-' + root.esc(entry.entry_no) + '" title="' + root.esc(words) + '"><span class="dbr-acct">' + root.esc(found.name) + '</span>' +
-      (rest ? ' <span class="dbr-more">' + root.esc(rest) + '</span>' : '') + '</span>';
+      (rest ? ' <span class="dbr-more">' + root.esc(rest) + '</span><span class="dbr-sr">: ' + root.esc(found.others) + '</span>' : '') + '</span>';
   }
   /** the three columns the form adds: both sides by name, then the one amount */
   function columns(currency) {
     var account = function (key, label, field, testid) {
       return { key: key, label: root.tx(label), prio: 1, keep: true, html: true, w: 200, maxw: 200, minw: 120, cell: function (entry) { return sideHTML(entry, field, testid); }, value: function (entry) { return side(entry, field).name; } };
     };
-    var amount = { key: 'amount', label: root.tx('Amount'), prio: 1, num: true, keep: true, html: true, w: 92, sort: 'amount', cell: function (entry) { var total = root.dayBookTotal(entry); return '<span data-testid="db-amount-' + root.esc(entry.entry_no) + '">' + (total == null ? '' : plain(total, currency)) + '</span>'; } };
+    var amount = { key: 'amount', label: root.tx('Amount'), prio: 1, num: true, keep: true, html: true, w: 100, maxw: 100, sort: 'amount', cell: function (entry) { var total = root.dayBookTotal(entry); return '<span data-testid="db-amount-' + root.esc(entry.entry_no) + '">' + (total == null ? '' : plain(total, currency)) + '</span>'; } };
     return [account('dracc', 'Debit a/c', 'dr_minor', 'db-dracc'), account('cracc', 'Credit a/c', 'cr_minor', 'db-cracc'), amount];
   }
   /** the month's heading says how many entries it holds (the server's count); day and week keep their own figures */
@@ -318,19 +327,19 @@
   function proof(byKey) {
     var chips = ['evidence', 'mark', 'flag'].filter(function (key) { return byKey[key]; }).map(function (key) { return byKey[key]; });
     if (!chips.length) return [];
-    var width = chips.length > 2 ? 150 : 126; /* three chips stand on one line */
+    var width = 112; /* its heading's width: the account names get the room */
     return [Object.assign({}, chips[0], { prio: 1, keep: true, w: width, maxw: width, minw: width, html: true, cell: function (entry) { return '<span class="dbr-proof">' + chips.map(function (chip) { return chip.cell(entry); }).join('') + '</span>'; } })];
   }
   /** the declared list, redrawn as one row an entry; its own saved columns and grouping (key 'daybook-rows'), so the old view's choices do not fold into it */
   function options(declared, currency) {
-    var byKey = {}, what = { key: 'desc', label: root.tx('What'), prio: 1, stretch: true, minw: 150, html: true, cell: function (entry) { return '<span class="dbr-what">' + headLine(entry) + '</span>'; }, value: function (entry) { return reason(entry); } };
+    var byKey = {}, what = { key: 'desc', label: root.tx('What'), prio: 1, stretch: true, minw: 110, html: true, cell: function (entry) { return '<span class="dbr-what" title="' + root.esc(reason(entry) + ' · ' + String(entry.entry_no || '')) + '">' + headLine(entry) + '<span class="dbr-no">' + root.esc(entry.entry_no || '') + '</span></span>'; }, value: function (entry) { return reason(entry); } };
     declared.columns.forEach(function (column) { byKey[column.key] = column; });
     var date = Object.assign({}, byKey.date, { w: 104, maxw: 104, minw: 100, keep: true });
     var shown = [date, what].concat(columns(currency), proof(byKey));
     var taken = { date: 1, desc: 1, debit: 1, credit: 1, amount: 1, evidence: 1, mark: 1, flag: 1 };
     var total = root.BK && root.BK.dv && root.BK.dv.r ? root.BK.dv.r.total : null;
     var rest = declared.columns.filter(function (column) { return !taken[column.key]; });
-    var list = Object.assign({}, declared, { key: 'daybook-rows', view: 'grid', columns: shown.concat(rest), defaultCols: shown.map(function (column) { return column.key; }), group: group(declared.group), total: total });
+    var list = Object.assign({}, declared, { key: 'daybook-rows', view: 'grid', columns: shown.concat(rest), defaultCols: shown.map(function (column) { return column.key; }), group: group(declared.group), total: total, readAllFirst: true, formOf: declared.key });
     delete list.gist;
     delete list.gistHtml;
     delete list.gistTid;
