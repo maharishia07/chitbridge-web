@@ -132,18 +132,28 @@ function dayBookIsTaxLine(line) {
 /**
  * ACC-525, ONE answer to "what is this entry counted as" (the Words sentence, the List line, the small account under the reason, the firm's card and a bank row with no party all read it):
  * the ledger the money was FOR, never the tax line while another stands. Money out (Purchases, Expenses, Payments) and a sale return read the DEBIT side; money in, a purchase return and a debit note read the CREDIT side.
- * A reversal, a journal and anything else keep the first merged line. -> the gist part { name, amt, cr, currency }, or null when the entry has no lines
+ * A reversal keeps the first merged line (right for money out, not for a sale or a receipt: the reversal's line does not say what it reverses; ACC-525 stays open for those). A journal and anything else read the credit side. -> the gist part { name, amt, cr, currency }, or null when the entry has no lines
  */
 function dayBookCountedPart(entry, taxName) {
-  var lines = (entry && entry.lines) || [],
-    kind = dayBookKind(entry),
-    debit = kind === 'Returns' ? !/purchase_return|debit_note/.test(String((entry && entry.event_type) || '')) : kind === 'Purchases' || kind === 'Expenses' || kind === 'Payments';
-  var plain = dayBookGist({ lines: lines.filter(function (line) { return !dayBookIsTaxLine(line); }) }, taxName);
-  if (!entry || entry.reverses_entry_id || entry.event_type === 'reversal') return dayBookGist(entry, taxName)[0] || null;
-  var onSide = plain.filter(function (part) {
+  var mirrored = !entry || entry.reverses_entry_id || entry.event_type === 'reversal',
+    found = mirrored ? null : dayBookForPart(entry, taxName);
+  return found || dayBookGist(entry, taxName)[0] || null;
+}
+/** the first merged part that is not tax and stands on the side the money was for (dayBookCountedPart's rule) */
+function dayBookForPart(entry, taxName) {
+  var debit = dayBookReadsDebit(entry),
+    plain = (entry.lines || []).filter(function (line) {
+      return !dayBookIsTaxLine(line);
+    });
+  return dayBookGist({ lines: plain }, taxName).filter(function (part) {
     return debit ? part.cr < 0 : part.cr > 0;
-  });
-  return onSide[0] || dayBookGist(entry, taxName)[0] || null;
+  })[0];
+}
+/** true when the entry's money was for a debit-side ledger: money out, and a sale return; a purchase return and a debit note read the credit side */
+function dayBookReadsDebit(entry) {
+  var kind = dayBookKind(entry);
+  if (kind === 'Returns') return !/purchase_return|debit_note/.test(String(entry.event_type || ''));
+  return kind === 'Purchases' || kind === 'Expenses' || kind === 'Payments';
 }
 /** ONE rule: the entry's lines merged by ledger, credit side first (Sales · GST · Debtors); the GST lines 2200-2212 are one tax line named by the caller (the page's own tax word, GST / VAT; 'Tax' when none). The owner's Day book gist (cap-books.js bkDvGist) and the firm's phone card both read it */
 function dayBookGist(entry, taxName) {

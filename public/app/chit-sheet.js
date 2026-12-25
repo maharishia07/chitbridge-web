@@ -761,7 +761,7 @@
     bill_step: 'Step',
     assigned: 'Assigned',
     dispute_raised: 'Disputed',
-    dispute_resolved: 'Dispute closed'
+    get dispute_resolved() { return statusWord('resolved'); } /* FW24-R21: the dispute's state word, the one every screen says */
   };
   /** the chit's history shows on the page form and in the pane / full page — the workshop's small popup leaves it out */
   function showsHistory() {
