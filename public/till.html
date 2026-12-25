@@ -19141,10 +19141,10 @@ function rateAskHTML(line, menu){
 }
 /** the sheet's choices: the shop's slabs; for a 0% line with none that names a reason, the pack's own 0% reasons (CTR-291) */
 function rateChoiceHTML(line, menu){
-  var zero = line.gst_rate != null && Number(line.gst_rate) === 0;
-  var reasons = zero && !(menu && menu.rows && menu.rows.length) ? zeroKinds() : [];
-  if (reasons.length) return '<p class="ssay">This changes the product from now on. Old bills stay as they are.</p><div class="sbtns">'
-    + reasons.map(function(kind){ return '<button class="pill" data-testid="till-rate-kind-' + esc(kind.id) + '" data-cbsid="CTR006-B60" onclick="rateKindPick(\'' + escJs(kind.id) + '\')">' + esc(kind.words) + '</button>'; }).join('') + '</div>';
+  var zero = line.gst_rate != null && Number(line.gst_rate) === 0, named = !!(menu && menu.rows && menu.rows.length);
+  var ask = (zero && !named && typeof cbKindAskOf === 'function') ? cbKindAskOf(shopPack()) : null;
+  if (ask) return '<p class="ssay">This changes the product from now on. Old bills stay as they are.</p>'
+    + cbKindAskHTML(ask, { cls: 'choice', pick: function(id){ return "rateKindPick('" + escJs(id) + "')"; } });
   return menu ? cbSlabMenuHTML(menu, { pick: function(id){ return "rateAskPick('" + escJs(id) + "')"; } })
     : '<p class="ssay warn">No rate menu on this counter yet. Set the rate in the catalogue.</p>';
 }

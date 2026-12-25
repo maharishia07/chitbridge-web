@@ -203,10 +203,10 @@ const walk = async (w) => {
   await w.step('T8', 'AU 0% with no reason -> Pick reason offers the pack\'s own reasons; GST-free chosen, confirmed, ONE POST { item_id, kind }; the warning leaves the bill', async () => {
     await tillAU(OWNER);
     await page.click('[data-testid="till-warn-norate-fix"]');
-    await page.waitForSelector('[data-testid="till-rate-kind-gst_free"]', { timeout: 5000 });
+    await page.waitForSelector('[data-testid="kind-pick-gst_free"]', { timeout: 5000 });
     const offered = await txt('[data-testid="till-rate"]');
     const before = wrote(/POST \/api\/till\/rate/).length;
-    await page.click('[data-testid="till-rate-kind-gst_free"]');
+    await page.click('[data-testid="kind-pick-gst_free"]');
     await page.waitForSelector('dialog#askdlg[open]', { timeout: 5000 });
     await page.click('[data-testid="till-ask-ok"]');
     await page.waitForFunction(() => !document.querySelector('[data-testid="till-warn-norate"]'), null, { timeout: 8000 });
