@@ -185,6 +185,17 @@ const run = async (spec) => {
     global.BKSH = hadSheet;
     ok('a left line stays under Needs you until it is in the books or answered again');
   }
+  /* the count the server keeps: every line not in the books, a guessed one included (bankp2, 25 Dec: 600 guessed lines were stored as 0). HAND: 600 guessed + 2 to answer + 1 waiting for the owner = 603; 3 in the books and 1 before the books start are not counted */
+  {
+    const vm = require('vm'), box = { BANK_PAGE: { rows: [] }, BKSH: undefined };
+    vm.createContext(box);
+    vm.runInContext(fs.readFileSync(app('cap-bank-rows.js'), 'utf8'), box);
+    box.bkbLineRow = (status) => ({ status });
+    box.BANK_PAGE.rows = [].concat(Array(600).fill('ready'), Array(2).fill('need'), ['waiting'], Array(3).fill('in'), ['opening']);
+    assert.deepStrictEqual([box.bankLineCounts().left, box.bankLineCounts().toAnswer], [603, 2]);
+    assert.ok(/count\.left\); /.test(fs.readFileSync(app('cap-bank-sheet.js'), 'utf8')), 'the kept count is that one');
+    ok('the server is told every line that is not in the books');
+  }
   /* an open question about the statement is asked before "Add these lines?", with the check's own words and its Confirm */
   {
     const had = { bankCheckBlocker: global.bankCheckBlocker, bankConfirmCheck: global.bankConfirmCheck, confirmAsk: global.confirmAsk }, asked = [], done = [];
@@ -195,6 +206,10 @@ const run = async (spec) => {
     assert.deepStrictEqual([asked.length, asked[0].yes, /dated before the books start/.test(asked[0].body), done], [1, 'Confirm', true, []], 'nothing moves before Confirm');
     asked[0].go();
     assert.deepStrictEqual(done, ['before_books', 'then']);
+    global.bkstE = global.bkstE || ((value) => String(value));
+    assert.ok(/data-testid="bank-question">A line is dated before the books start\./.test(B.bulkQuestionHtml()) && /bank-question-confirm/.test(B.bulkQuestionHtml()), 'the question stands where Accept is, with its Confirm');
+    global.bankCheckBlocker = () => null;
+    assert.strictEqual(B.bulkQuestionHtml(), '');
     Object.assign(global, had);
     ok('the open question is asked first; Confirm answers it and goes on');
   }

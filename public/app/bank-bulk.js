@@ -168,6 +168,17 @@ function bulkAskFirst(then) {
   confirmAsk(tx('Before these lines are added'), '<p data-testid="bank-add-question">' + bkstE(blocker.words) + '</p>', tx('Confirm'), () => { bankConfirmCheck(blocker.confirm); then(); });
   return true;
 }
+/** the open question, said where Accept stands (the tabs and the payments window), with its Confirm: nobody has to guess why nothing is added */
+function bulkQuestionHtml() {
+  const blocker = typeof bankCheckBlocker === 'function' ? bankCheckBlocker() : null;
+  if (!blocker) return '';
+  const confirm = typeof bkbReadOnly === 'function' && bkbReadOnly() ? '' : ' <button data-cbsid="BKS014-C43" type="button" class="bks-btn" data-testid="bank-question-confirm" data-code="' + bkstE(blocker.confirm) + '" onclick="bulkConfirm(this.getAttribute(\'data-code\'))">' + bkstE(tx('Confirm')) + '</button>';
+  return '<p class="pe-note" role="status" data-testid="bank-question">' + bkstE(blocker.words) + confirm + '</p>';
+}
+function bulkConfirm(code) {
+  bankConfirmCheck(code);
+  bankStmtPaint();
+}
 /** Add: asks with the count and the total, then the lines one after another through the one post; the books are read once, whatever happens */
 function bulkAccept() {
   const keys = BULK.keys.slice(), adds = keys.filter((key) => bulkWillPost(bkshGuessItem(key).item)); /* the confirm counts what the run adds (the runner's own check), never every checked line */
@@ -306,4 +317,4 @@ function bulkLeftOf(res, keys, unreached) {
 /** the lines the Needs you tab lists: all of them, or only the ones the filter shows when a filter is on; and whether the checked picture is up (the tab then does not say 'nothing waits') */
 const bulkRows = (items) => (bulkFiltering() ? bulkShown(items) : items);
 const bulkReviewing = () => BULK.review;
-if (typeof module !== 'undefined') module.exports = { bulkLeftStands, bulkRunLeft, bulkAskFirst, bulkRows, bulkLimitMinor, bulkAmountIn, bulkShown, bulkEligible, bulkDeps, bulkWillPost, bulkSums, bulkRunItems, bulkSummaryWords, bulkLeftOf, bulkStripWords, bulkTaxName, bulkTaxWords, BULK_CHUNK, BULK };
+if (typeof module !== 'undefined') module.exports = { bulkQuestionHtml, bulkLeftStands, bulkRunLeft, bulkAskFirst, bulkRows, bulkLimitMinor, bulkAmountIn, bulkShown, bulkEligible, bulkDeps, bulkWillPost, bulkSums, bulkRunItems, bulkSummaryWords, bulkLeftOf, bulkStripWords, bulkTaxName, bulkTaxWords, BULK_CHUNK, BULK };

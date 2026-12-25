@@ -251,7 +251,7 @@ function bgwHtml(group) {
     '<div class="bgw-filters">' + bgwFiltersHtml(whole) + bgbChipsHtml(whole, lines) + '</div>' +
     '<div class="bgw-chart" data-testid="bank-group-chart">' + bgwChartHtml(group, flags, lines) + '</div>' +
     '<div class="bgw-mid">' + bgcOpenHtml(lines, bgbLineHtml, board, '', { html: bgbSortHtml(), whole, bare: true }) + '</div>' +
-    '<div class="bgw-foot">' + bgwSummaryHtml(group, flags) + bgwDeadHtml() + bgwProgressHtml() + bgbLeftHtml() + '<div class="bgw-answer">' + bgbActionsHtml(group, bulkChart()) + '</div></div></div>';
+    '<div class="bgw-foot">' + bgwSummaryHtml(group, flags) + bgwDeadHtml() + bgwProgressHtml() + (typeof bulkQuestionHtml === 'function' ? bulkQuestionHtml() : '') + bgbLeftHtml() + '<div class="bgw-answer">' + bgbActionsHtml(group, bulkChart()) + '</div></div></div>';
 }
 /** what a repaint must not lose: the control that had the keyboard */
 function bgwFocused(node) {

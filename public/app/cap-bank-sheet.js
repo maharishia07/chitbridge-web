@@ -432,7 +432,7 @@ async function bkshPrime() {
 function bkshTodo() {
   if (!BKSH.ctl) return;
   const count = bankLineCounts();
-  bkbSave('todo', { n: count.toAnswer, acct: bkshBook().acct, to: bkshBook().to }); if (typeof bkstKeepCount === 'function') bkstKeepCount(bkshStatementAccount().code, bkshBook().to, count.toAnswer); /* FW4-04: the server keeps the count too; the hub reads it */
+  bkbSave('todo', { n: count.toAnswer, acct: bkshBook().acct, to: bkshBook().to }); if (typeof bkstKeepCount === 'function') bkstKeepCount(bkshStatementAccount().code, bkshBook().to, count.left); /* FW4-04: the server keeps the count too, of every line not in the books (a guessed line is still open); the hub reads it */
 }
 /** the controller's own item for a page row, or null when the sheet's controller is not there for this statement */
 function bkshItemOf(row) {
