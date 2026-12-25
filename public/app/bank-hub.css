@@ -135,3 +135,6 @@
 .bhc-next{grid-column:3;grid-row:1;justify-content:flex-end;max-width:340px}.bhc:not(:has(.bhc-strip)) .bhc-next{grid-column:2/4;justify-content:flex-start;max-width:none}.bhc .bkc-hero{grid-column:4;grid-row:1;justify-self:end}}
 /* over a statement's lines the way back stays in sight while they scroll (every page like a desktop program) */
 #bk_stmts:has(>[data-testid=bank-home-trail]){position:sticky;top:0;z-index:6;background:var(--bg,var(--surface));padding:4px 0}
+/* the month chips' own size and colours: #bk_body button (accounts-page.css) would otherwise win over them */
+@media (min-width:701px){#bk_body .bhc-chip{padding:0 4px}}
+#bk_body .bhc-chip.t-due{border-color:var(--red-i,#8E3517);background:var(--red-t,#FBEAE3);color:var(--red-i,#8E3517)}#bk_body .bhc-chip.t-done{border-color:var(--green,#16693F);background:var(--green-t,#E8F4ED);color:var(--green-d,#0D4A2B)}
