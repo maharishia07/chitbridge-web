@@ -42,6 +42,7 @@ vm.createContext(sandbox);
 const rowsFile = read('cap-bank-rows.js');
 const code = bank.slice(bank.indexOf('const BKB_GROUPS'), bank.indexOf('/* ── ON THIS DEVICE')) + '\n' +
   ['bkbBeforeBooks', 'bkbRowGroup', 'bkbCount', 'bkbToAnswer', 'bkbReadyCount'].map((name) => cut(bank, name)).join('\n') + '\n' +
+  rowsFile.split('\n').filter((text) => text.startsWith('const BANK_OPEN_STANDINGS')).join('') + '\n' +
   ['bkbRowStanding', 'bkbLineRows', 'bkbLineRow', 'bankLineCounts', 'bkbStandingByKey'].map((name) => cut(rowsFile, name)).join('\n') + '\n' +
   cut(sheet, 'bkshToAddItems') + '\n' + cut(sheet, 'bkshTodo') + '\n' + cut(store, 'bankStoreOpenLines');
 vm.runInContext(code + '\n;out = { counts: bankLineCounts(), band: bkbToAnswer(), add: bkbReadyCount(), gate: bankStoreOpenLines(), chips: bkbLineRows().map((row) => row.status), walk: bkshToAddItems(BKSH.ctl.view()).map((item) => item.key) }; bkshTodo();', sandbox);

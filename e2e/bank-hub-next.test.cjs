@@ -26,7 +26,7 @@ assert.deepStrictEqual([got.tab, got.words], ['statements', 'Waiting for the M 2
 ok('a seat that may not add is told it is waiting, with no Add');
 const noGap = base.filter((one) => one.state !== 'missing');
 got = next(noGap, { toAnswer: 5 });
-assert.deepStrictEqual([got.tab, got.words], ['needs', '5 lines need you']);
+assert.deepStrictEqual([got.tab, got.words, got.once], ['needs', '5 lines need you', true]);
 assert.strictEqual(next(noGap, { toAnswer: 1 }).words, '1 line needs you');
 ok('counted lines come before a sign-off, said in the singular for one');
 got = next([row('2026-07', 'signed', true), row('2026-10', 'open')]);

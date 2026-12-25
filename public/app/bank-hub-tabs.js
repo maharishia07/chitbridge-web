@@ -72,11 +72,17 @@ const bhtBankState = () => BKST;
 const bhtAccount = () => (BANK_HUB.acct && bhtBankState().data ? bkhAccountByCode(BANK_HUB.acct) : null);
 /** the mark on the tab the card named as next: a labelled pill AFTER the tab's words (a bare lowercase word glued before them read as an icon name leaking into the label) */
 const bhtNextMark = () => ' <span class="bht-next" data-testid="bank-hub-next-mark" title="' + bkstE(tx('The card on the Bank page says do this next')) + '">' + bkstE(tx('Next')) + '</span>';
+/** a tab's count in brackets, '' where it is not known; the Needs you count is left out when the title row's button says the same number (not while that button reads "Read the lines") */
+function bhtCountWords(account, tab, once, owed) {
+  const known = bghCountOf(account, tab), count = known === '' && tab === 'needs' && owed ? owed : known;
+  const said = tab === 'needs' && once && count === owed && (bghPrimed(account) || !{ guessed: 1, needs: 1, all: 1 }[BANK_HUB.tab]);
+  return count === '' || said ? '' : ' (' + count + ')';
+}
 /** the tabs: the one the card named as next carries the word "next"; counts only where they are known */
 function bhtTabsHtml(account) {
-  const next = bhcNextOf(bhtBankState().data, account).tab, owed = bhcOwed(bhtBankState().data, account);
+  const step = bhcNextOf(bhtBankState().data, account), next = step.tab, owed = bhcOwed(bhtBankState().data, account);
   return '<div class="bht-tabs" role="tablist">' + BHT_TABS.map((one) => {
-    const on = BANK_HUB.tab === one[0], known = bghCountOf(account, one[0]), count = known !== '' ? ' (' + known + ')' : one[0] === 'needs' && owed ? ' (' + owed + ')' : '';
+    const on = BANK_HUB.tab === one[0], count = bhtCountWords(account, one[0], step.once, owed);
     return '<button data-cbsid="BKS014-B93" type="button" role="tab" aria-selected="' + on + '" class="bht-tab' + (on ? ' on' : '') + '" data-testid="bank-hub-tab-' + one[0] + '" data-tab="' + one[0] + '" onclick="bankHubTab(this.dataset.tab)">' + bkstE(tx(one[1]) + count) + (next === one[0] || (next === 'add' && one[0] === 'statements') ? bhtNextMark() : '') + '</button>';
   }).join('') + '</div>';
 }
@@ -118,13 +124,20 @@ function bhtLinesHtml(account) {
   const file = bhtNewestFile(account);
   return file ? bghTabHtml(account, file, BANK_HUB.tab) : '<div class="pe-note">' + bkstE(tx('No statement yet, so no lines.')) + '</div>';
 }
+/** the mark of a month's look, silent to a screen reader (the word beside it says the state) */
+const bhtMarkHtml = (look) => (look.mark ? '<i class="bhc-mark t-' + look.tone + '" aria-hidden="true">' + look.mark + '</i> ' : '');
+/** the month's Open press; 'Open and sign off' only when no line of its kept file waits */
+function bhtOpenHtml(account, row, kind, cell) {
+  const waits = typeof bkcHeldOf === 'function' && !!bkcHeldOf(account, row.month).open; /* lines wait, or were never counted: nothing to sign yet */
+  return cell && !cell.missing ? '<button data-cbsid="BKS014-B96" type="button" class="bks-btn" data-testid="bank-hub-month-open-' + row.month + '" data-code="' + bkstE(account.code) + '" data-month="' + row.month + '" onclick="bankHomeOpen(bkhAccountByCode(this.dataset.code),this.dataset.month)">' + bkstE(kind === 'signed' || kind === 'kept' || waits ? tx('Open') : tx('Open and sign off')) + '</button>' : '';
+}
 /** one month of the Months tab: its state in words, Open (the reader, where the sign-off is made with its difference rule) and Re-open (with a reason) */
 function bhtMonthRow(account, row) {
-  const kind = bhnKind(row), words = { signed: 'Signed', statement: 'Not signed', none: 'No statement', check: 'Books changed after signing' }[kind];
+  const kind = bhnKind(row), words = { signed: 'Signed', statement: 'Not signed', kept: 'Statement', none: 'No statement', check: 'Books changed after signing' }[kind];
   if (!words) return '';
   const cell = bkhCellOf(account, row.month), mine = BANK_HUB.month === row.month;
-  const open = cell && !cell.missing ? '<button data-cbsid="BKS014-B96" type="button" class="bks-btn" data-testid="bank-hub-month-open-' + row.month + '" data-code="' + bkstE(account.code) + '" data-month="' + row.month + '" onclick="bankHomeOpen(bkhAccountByCode(this.dataset.code),this.dataset.month)">' + bkstE(kind === 'signed' ? tx('Open') : tx('Open and sign off')) + '</button>' : '';
-  return '<div class="bht-row' + (kind === 'none' || kind === 'check' ? ' gap' : '') + '" data-testid="bank-hub-month-' + row.month + '"' + (mine ? ' aria-current="true"' : '') + '><span class="grow"><b>' + bkstE(bkhMonthLong(row.month)) + '</b> · ' + bkstE(tx(words)) + (typeof bswHtml === 'function' ? bswHtml(account.code, row.month, bkstE) : '') + '</span>' + open + bkhReopenHtml(account, row.month, bkstE(account.account_id) + '-' + row.month) + '</div>';
+  const look = bhnMonthLook(kind, row.month < String(bhtBankState().data.today || '').slice(0, 7)), open = bhtOpenHtml(account, row, kind, cell);
+  return '<div class="bht-row' + (kind === 'none' || kind === 'check' ? ' gap' : '') + '" data-testid="bank-hub-month-' + row.month + '"' + (mine ? ' aria-current="true"' : '') + '><span class="grow">' + bhtMarkHtml(look) + '<b>' + bkstE(bkhMonthLong(row.month)) + '</b> · ' + bkstE(tx(words)) + (typeof bswHtml === 'function' ? bswHtml(account.code, row.month, bkstE) : '') + '</span>' + open + bkhReopenHtml(account, row.month, bkstE(account.account_id) + '-' + row.month) + '</div>';
 }
 /** the press that hands the signed months over as a file, drawn only when the account has a sign-off */
 const bhtDownloadHtml = (account) => ((BANK_HOME.signed[account.account_id] || []).length ? '<button data-cbsid="BKS014-B97" type="button" class="bks-btn" data-testid="bank-hub-recon-download" onclick="bankHubDownloadRecon()">' + bkstE(tx('Download the reconciliation')) + '</button>' : '');

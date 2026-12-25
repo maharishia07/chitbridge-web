@@ -232,7 +232,7 @@ function bulkSummaryWords(summary) {
   const numbers = !summary.first ? '' : summary.first === summary.last ? summary.first : txf('entries {first} … {last}', { first: summary.first, last: summary.last });
   return [head, amountOf(summary.total), summary.tax > 0 ? bulkTaxWords(amountOf(summary.tax)) : '', numbers, stays].filter(Boolean).join(' · '); /* sum-ok: words joined side by side, no figure made */
 }
-/** the summary stays on the page after a run (the strip's own place), with the way to the Day book; it goes at the next run or when the owner leaves Bank */
+/** the summary stays on the page after a run (the strip's own place), with the way to the Day book; it goes at its cross, at the next run or when the owner leaves Bank */
 function bulkSummarySet(summary) {
   const old = document.querySelector('[data-testid="bank-bulk-summary"]');
   if (old) old.remove();
@@ -240,7 +240,7 @@ function bulkSummarySet(summary) {
   if (!summary) return;
   const note = document.createElement('p');
   note.className = 'bulk-strip'; note.setAttribute('data-testid', 'bank-bulk-summary'); note.setAttribute('role', 'status');
-  note.innerHTML = bkstE(bulkSummaryWords(summary)) + (summary.count ? ' · <a href="#daybook" data-testid="bank-bulk-summary-daybook">' + bkstE(tx('See them in the Day book')) + '</a>' : '');
+  note.innerHTML = bkstE(bulkSummaryWords(summary)) + (summary.count ? ' · <a href="#daybook" data-testid="bank-bulk-summary-daybook">' + bkstE(tx('See them in the Day book')) + '</a>' : '') + ' <button data-cbsid="CMP005" type="button" class="bks-link" data-testid="bank-bulk-summary-close" aria-label="' + bkstE(tx('Dismiss')) + '" title="' + bkstE(tx('Dismiss')) + '" onclick="bulkSummarySet(null)">×</button>';
   document.body.appendChild(note);
 }
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('hashchange', () => { if (BULK.summary && !/^#\/?bank/.test(location.hash)) bulkSummarySet(null); });

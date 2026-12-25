@@ -35,7 +35,7 @@ const SET = {
   'app/cap-bank-sheet-lock.js': 'BKS014-B60 BKS014-B61 BKS014-B62 BKS014-B63 BKS014-B64',
   'app/cap-bank-opening.js': 'BKS014-B79 BKS014-B21 BKS014-B27 BKS014-B67 BKS014-B69 BKS014-B68 BKS014-B80 BKS014-B71 BKS014-B72 BKS014-B73 BKS014-B74 BKS014-B76 BKS014-B77 BKS014-B75 BKS014-B78 BKS014-B81',
   'app/bank-frame.js': 'BKS014-B41',
-  'app/cap-bank-statements.js': 'BKS014-B45 BKS014-B42 BKS014-B43',
+  'app/cap-bank-statements.js': 'BKS014-B42 BKS014-B43',
   'app/cap-bank-statements-add.js': '',
   'app/cap-move-in.js': 'BKS024-S01 BKS024-S02 BKS024-B01 BKS024-B02',
   'app/cap-move-in-file.js': 'BKS024-I02 BKS024-I01',
@@ -71,7 +71,7 @@ for (const f of Object.keys(SET)) {
 }
 const dup = Object.keys(all).filter((c) => all[c] > 1);
 check(dup.length === 0, 'no code is written on two element definitions' + (dup.length ? ' (' + dup.join(',') + ')' : ''));
-check(Object.keys(all).length === 115, 'the page has 115 coded element definitions: ' + Object.keys(all).length);
+check(Object.keys(all).length === 114, 'the page has 114 coded element definitions (BKS014-B45 lives only on the Add a statement page): ' + Object.keys(all).length);
 
 for (const [f, marker, code] of NEAR) {
   const lines = src[f].split('\n'), at = lines.findIndex((l) => l.indexOf('data-cbsid="' + code + '"') >= 0);

@@ -18,7 +18,7 @@ assert.deepStrictEqual(readyItems(preview, true).map((i) => i.key), ['k1', 'k4']
 preview.only = '';
 assert.deepStrictEqual(readyItems(preview).map((i) => i.key), ['k1', 'k4'], 'no line alone: both counts agree');
 const sheet = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-sheet.js'), 'utf8');
-assert.ok(/function bankLineCounts\(\)[\s\S]*?readyCount\(true\)/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-rows.js'), 'utf8')), 'bankLineCounts (the sentence and the Add button) asks for the whole-statement count');
+assert.ok(/function bankLineCounts\(month\)[\s\S]*?readyCount\(true\)/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-rows.js'), 'utf8')), 'bankLineCounts (the sentence and the Add button) asks for the whole-statement count');
 assert.ok(/function bkshClose\(\)[\s\S]*?ctl\.only\(''\)/.test(sheet), 'closing the sheet lets the one-line scope go');
 const add = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-statements-add.js'), 'utf8');
 assert.ok(/async function bankAddChoose\(file\)/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'bank-add-page.js'), 'utf8')) && /bkstKeep\(/.test(add), 'W-07: the Add page (bank-add-page.js) takes the file the person chose and keeps it through bkstKeep');

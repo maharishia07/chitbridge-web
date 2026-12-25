@@ -3,8 +3,7 @@
  * OWNS      the lines list of the Bank view (bkbLineRows · bkbLinePanel · bkbAnswered · bankList), a line's rail actions (bankAccept · bankUndo · bankForget · bankRecord · bankNote · bankNoteSave · bankAsk · bankNext)
  * CALLED BY cap-bank.js (bankPaint → bankList; the view's buttons) · cap-bank-sheet.js · loaded AFTER app/cap-bank.js (it shares that file's page globals BANK_PAGE, bkbLoad, bkbEl …) by public/accounts.html
  * FLOW      a statement read by cap-bank.js → bankList paints one row per line by its state → a press runs accept / record / ask here → the ledger is read again by cap-bank.js
- * CARD      16-finance/bank-reconciliation-and-bank-rail · Split out of cap-bank.js (shrink W2, 2026-11-17): behaviour unchanged, the same global names; no money is computed here either — the engine and the API are the numbers.
- */
+ * CARD      16-finance/bank-reconciliation-and-bank-rail · Split out of cap-bank.js (shrink W2, 2026-11-17): behaviour unchanged, the same global names; no money is computed here either — the engine and the API are the numbers. */
 'use strict';
 /** the standing a row ends with: W4-11 a month signed off CLEAN has nothing left to answer; R8-05 one signed with open lines (before rule 4) keeps them under Needs you, so the tabs add up to the list; a line in the books / only in the books has its own group */
 function bkbRowStanding(status, group) {
@@ -27,12 +26,13 @@ function bkbLineRow(found) {
   const row = item ? CBBankLines.rowOfItem(item, result, CBBankPreview.standing(item, result)) : { item: null, result: null, standing: '', narration: found.narration || '', date: found.date, out: !found.in, amount_minor: found.amount_minor, kind: '', gst: '', sure: '', look: false, status: found.status === 'suggested' ? 'ready' : 'need' };
   return Object.assign(row, { status: bkbRowStanding(row.status, bkbRowGroup(found)), id: found.id, raw: found });
 }
+const BANK_OPEN_STANDINGS = ['need', 'lock', 'ready', 'waiting', 'opening', 'signed']; /* a line that still waits: the kept count and each month's count read this one list */
 /** FIN-143/154: THE counts of a statement's lines (Home, the kept count, the sheet, the band, Sign off), tallied from the rows' own standings. toAnswer: "Needs you" (a locked month's line included, as its chip is) · ready · toAdd: both · waiting: held for the owner · opening: before the books start · open: every line not in the books */
-function bankLineCounts() {
-  const tally = {}; BANK_PAGE.rows.forEach((found) => { const status = bkbLineRow(found).status; tally[status] = (tally[status] || 0) + 1; });
+function bankLineCounts(month) {
+  const tally = {}; BANK_PAGE.rows.map(bkbLineRow).filter((row) => !month || String(row.date).slice(0, 7) === month).forEach(({ status }) => { tally[status] = (tally[status] || 0) + 1; });
   const of = (...statuses) => statuses.reduce((sum, status) => sum + (tally[status] || 0), 0); /* sum-ok: a count of lines, not money */
   const held = typeof BKSH !== 'undefined' && !!BKSH.ctl && BKSH.key === bkshKey(), toAnswer = of('need', 'lock'), ready = held ? BKSH.ctl.readyCount(true) : of('ready'), toAdd = of('need', 'lock', 'ready'); /* "ready" is what the press posts (the controller's count), so sentence, button and press agree */
-  return { toAdd, ready, held, toAnswer, waiting: of('waiting'), opening: of('opening'), inBooks: of('in', 'done'), open: of('need', 'lock', 'ready', 'waiting', 'opening', 'signed') };
+  return { toAdd, ready, held, toAnswer, waiting: of('waiting'), opening: of('opening'), inBooks: of('in', 'done'), open: of(...BANK_OPEN_STANDINGS) };
 }
 /** the controller's line keys and each one's standing on this page, for the two places that draw the controller's own lines (beside a line, the Add sheet) */
 function bkbStandingByKey() {
