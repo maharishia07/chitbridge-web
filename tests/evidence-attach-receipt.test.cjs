@@ -66,6 +66,18 @@ setImmediate(() => {
       const marks = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-grant-marks.js'), 'utf8');
       ok('the firm view attaches through the same upload, and only for an adviser', /CBEvidence\.upload\(entry/.test(marks) && /member\.role === 'adviser'/.test(marks));
       ok('network.html loads the picker before the chips', /attach-ui\.js"><\/script><script src="\/app\/cap-evidence\.js/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'network.html'), 'utf8')));
+      /* TWO UPLOADS, held together until the shop Day book moves to CBEvidence.upload: cap-books.js bkAttachToEntry (the shop) and CBEvidence.upload with firmAttach (the firm). One changing alone goes red. */
+      const text = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8').replace(/\r\n/g, '\n');
+      const body = (src, from) => { const at = src.indexOf(from); return at < 0 ? '' : src.slice(at, src.indexOf('\n' + from.match(/^ */)[0] + '}\n', at) + 1); };
+      const shop = body(text('cap-books.js'), 'function bkAttachToEntry('), shared = body(text('cap-evidence.js'), '  function upload('), firm = body(marks, '  function firmAttach(');
+      const route = (src) => (src.match(/'[^']*\/api\/books\/evidence'/) || [''])[0];
+      const keys = (src) => ((src.match(/\{ entry_id: entry\.entry_id,[^}]*\}/) || [''])[0]).replace(/\s+/g, ' ');
+      const limits = (src) => ['cbAttachChoose', 'cbAttachAccept', 'cbAttachB64'].filter((fn) => src.indexOf(fn + '(') >= 0).join();
+      ok('two uploads: the same route', route(shop) === "'/api/books/evidence'" && route(firm) === route(shop), route(shop) + ' | ' + route(firm));
+      ok('two uploads: the same body keys and values', keys(shop) !== '' && keys(shop) === keys(shared), keys(shop) + ' | ' + keys(shared));
+      ok('two uploads: the same picker, size and type check and encoding', limits(shop) === 'cbAttachChoose,cbAttachAccept,cbAttachB64' && limits(shared) === limits(shop), limits(shop) + ' | ' + limits(shared));
+      const evidence = text('cap-evidence.js');
+      ok('two uploads: one place says the file is already there, and neither upload has words of its own', evidence.split('This file is already on this entry.').length === 2 && /done\.already/.test(evidence) && !/already on this entry/i.test(shop + firm) && /return j;/.test(shop), '');
       console.log('\n   ' + pass + ' passed, ' + fail + ' failed');
       process.exit(fail ? 1 : 0);
     });
