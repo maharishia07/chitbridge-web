@@ -57,7 +57,7 @@ function bkTbDayWords(day) {
 /** a small select of the line: its code, its words, what it calls on change */
 function bkTbSelect(code, id, label, options, chosen, which, disabledWhy) {
   return (
-    '<select data-cbsid="' + code + '"' + bkMountAttribute('BKS004') + ' class="inp sm" style="max-width:11em;min-width:5.5em" id="' + id + '" data-testid="' + id.replace(/_/g, '-') + '" aria-label="' + esc(label) + '"' + (disabledWhy ? ' disabled title="' + esc(disabledWhy) + '"' : '') + ' data-which="' + which + '" onchange="bkTbSet(this.dataset.which, this.value)">' +
+    '<select data-cbsid="' + code + '"' + bkMountAttribute('BKS004') + ' class="inp sm" style="max-width:' + (id === 'tb_asof' ? '13.5em' : '11em') + ';min-width:5.5em" id="' + id + '" data-testid="' + id.replace(/_/g, '-') + '" aria-label="' + esc(label) + '"' + (disabledWhy ? ' disabled title="' + esc(disabledWhy) + '"' : '') + ' data-which="' + which + '" onchange="bkTbSet(this.dataset.which, this.value)">' +
     options.map(function (item) { return '<option value="' + esc(item[0]) + '"' + (String(item[0]) === String(chosen) ? ' selected' : '') + '>' + esc(item[1]) + '</option>'; }).join('') + '</select>'
   );
 }
@@ -231,5 +231,5 @@ function bkTbExport(pick) {
   if (kind === 'pdf') return window.print();
   if (kind !== 'csv') return;
   var file = { tb: ['trial-balance-', BK.tbLast, bkTbCsv], pl: ['profit-and-loss-', BK.plLast, bkPlCsv], bs: ['balance-sheet-', BK.bsLast, bkBsCsv] }[of];
-  if (file && file[1]) bkSaveCsv(file[0] + String(file[1].as_at || file[1].asOf || file[1].to || bkToday()).slice(0, 10) + '.csv', file[2](file[1]));
+  if (file && file[1]) bkSaveCsv(file[0] + String(file[1].asOf || (typeof file[1].as_at === 'string' && file[1].as_at) || file[1].to || (file[1].period || {}).to || bkToday()).slice(0, 10) + '.csv', file[2](file[1]));
 }

@@ -488,7 +488,7 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=p
   body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts:has(input[type=date]) [data-testid$="-range"]{display:none}
 }
 /* BIG-6 (25 Dec): the trial balance's top line wraps rather than cut: the date, the currency words and the balances mark stay whole, and the end of the line is left to the Focus button */
-@media (min-width:701px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts:has(>.tb-line){flex-wrap:wrap;padding-inline-end:44px}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts:has(>.tb-line) :is(select,[data-testid=tb-heading],[data-testid=tb-balanced]){flex-shrink:0;white-space:nowrap}} @media (min-width:701px){#bk_body .supacts #tb_asof{min-width:13.5em;flex-shrink:0}}
+@media (min-width:701px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts:has(>.tb-line){flex-wrap:wrap;padding-inline-end:44px}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts:has(>.tb-line) :is(select,[data-testid=tb-heading],[data-testid=tb-balanced]){flex-shrink:0;white-space:nowrap}}
 /* the first row sits right under the head: the section line's air above ("Income") is spent on the next block, not on the first look */
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band{margin-bottom:0}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{margin-bottom:0}
