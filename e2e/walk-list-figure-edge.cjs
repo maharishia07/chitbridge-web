@@ -1,4 +1,4 @@
-/* walk-list-figure-edge.cjs — LW25-18 (Athi 25 Dec: "amount is not right aligned", the firm's Months, Profit column).
+/* walk-list-figure-edge.cjs — LW25-18 (the owner, 25 Dec 2026: "amount is not right aligned", the firm's Months, Profit column).
  * A figure column is as wide as its widest figure WITH the room the painted cell takes (.cbl-figure): no amount runs past the cell's right padding, and every
  * amount of a column ends on one edge. Drawn by CBList on a blank page served from public/ (no server, no data). RED before the fix: the probe measured the
  * cell without .cbl-figure, so each figure column was up to 10 px short.
