@@ -14,7 +14,7 @@
 'use strict';
 if (typeof EP !== 'undefined') Object.assign(EP, { booksBankRules: { m: 'GET', p: '/api/books/bank/rules' }, booksBankRulesSave: { m: 'POST', p: '/api/books/bank/rules' } });
 const BANK_RULES = { server: false, rows: [], said: '', sent: [], pending: {} }; /* server: the book's rules came from the server (else the device's own are used); rows: every rule row the server holds, switched-off ones too */
-const BANK_RULES_PAGE = 500;
+const BANK_RULES_PAGE = 200;
 /** the answer of an engine rule as flat ids and kind words (the event's fields, and the party id), or null when it holds a number or a nested value */
 function bkrFlatAnswer(rule) {
   const answer = rule.event ? Object.assign({}, rule.event) : {};
