@@ -109,12 +109,12 @@ function bkaKeptWords(kept, booksStart) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) return tx('Kept.');
   return txf(booksStart && to < booksStart ? 'Kept: {month} statement (before your books start).' : 'Kept: {month} statement.', { month: bkhMonthLong(to.slice(0, 7)) });
 }
-/** step 4: what the server said, and the one button to the account's Guessed tab */
+/** step 4: what the server said, and the one button on to the account's lines */
 function bkaDoneHtml() {
   const kept = BANK_ADD.kept || {};
   return bkaCard('bank-add-done-step',
-    '<p class="bka-q" data-testid="bank-add-kept-say">' + bkstE(bkaKeptWords(kept, (bhtBankState().data || {}).books_start)) + '</p>' + (kept.overlaps && kept.overlaps.length ? bkaRow(false, kept.words) : '') + '<p class="pe-note">' + bkstE(tx('Nothing is in your books yet. You say Yes to the guesses next.')) + '</p>' +
-    '<div class="bka-acts"><button data-cbsid="BKS014-B86" type="button" class="bkp-pri" data-testid="bank-add-guesses" onclick="bankAddDone()">' + bkstE(tx('Check the guesses')) + '</button></div>');
+    '<p class="bka-q" data-testid="bank-add-kept-say">' + bkstE(bkaKeptWords(kept, (bhtBankState().data || {}).books_start)) + '</p>' + (kept.overlaps && kept.overlaps.length ? bkaRow(false, kept.words) : '') + '<p class="pe-note">' + bkstE(tx('Nothing is in your books yet. You answer the lines next.')) + '</p>' +
+    '<div class="bka-acts"><button data-cbsid="BKS014-B86" type="button" class="bkp-pri" data-testid="bank-add-guesses" onclick="bankAddDone()">' + bkstE(tx('Answer the lines')) + '</button></div>');
 }
 /** the page: ← Bank, the stepper, the step's card, and the slot every refusal is said in */
 function bankAddPageHtml() {
@@ -256,11 +256,12 @@ async function bankAddKeep() {
     bkaPaint();
   }
 }
-/** Check the guesses: the account's Guessed tab, the page left behind */
+/** Answer the lines: the account's Guessed tab, or Needs you when the lines read hold no guess; the page is left behind */
 function bankAddDone() {
   const code = BANK_ADD.code;
   BANK_ADD.on = false;
-  bankHubShow(code, 'guessed', '');
+  const read = bankHubShow(code, 'guessed', '');
+  if (read) read.then(() => bankHubNoGuess(code));
 }
 /** the quiet choice: read a file for this visit and keep nothing (the plain picker, as before) */
 function bankAddJustRead() {
