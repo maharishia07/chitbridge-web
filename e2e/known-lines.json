@@ -2,13 +2,6 @@
   "_why": "A browser walk that is red on a PRODUCT finding may stay enrolled: run-shard.cjs lets its file fail ONLY on the lines named here. Every entry carries a finding id (a row in docs/testing/WX-ONE-BROWSER-2026-12-20.md), an owner and a review_by date; the known-lines guard in e2e fails an entry with no id, no owner, a past date, a line the walk no longer prints or an id the findings file does not hold. No undated allowlist.",
   "entries": [
     {
-      "file": "walk-home.cjs",
-      "line": "each thing in Do first is said once",
-      "id": "WH-1",
-      "owner": "cb-reports",
-      "review_by": "2027-01-15"
-    },
-    {
       "file": "one-person.cjs",
       "line": "5 · same shop, second person",
       "id": "OB-1",
