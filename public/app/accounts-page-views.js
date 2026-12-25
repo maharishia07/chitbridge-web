@@ -40,6 +40,10 @@ function chromeAddress(viewRow) {
  * the same words as the menu (one vocabulary), so a seat never loses its place. Only a firm seat gets it, and only the tabs its menu still keeps; a press opens that view in place.
  */
 const SEAT_TAB_IDS = ['daybook', 'ledgers', 'tb', 'pl', 'bs'];
+/** "← Bank" on Delegate work: the same place as a press on Bank in the menu */
+function delegateBack() {
+  location.hash = 'bank';
+}
 /** HELD (batch auditor-1129b): the extra row pushes the first data row past the W19 space budget (22% of the viewport, Athi 16 Nov) on six measured owner screens (walk-books-grant W19o: 28%, 27%, 27% at 1366 and 45%, 45%, 41% at 390). Switch on when the one-shell decision (the left menu beside the row) is made and the row fits the budget. */
 const SEAT_TABS_ON = false;
 /** paints the seat tabs (held back while SEAT_TABS_ON is false) with the one `active` */
@@ -126,7 +130,7 @@ BK.views = {
   movein: (b) => miView(b),
   compare: (b) => cmpView(b),
   rates: (b) => fxView(b),
-  delegate: (b) => CBEmployees.mountAccess(b, { token: SESS.token, base: CFG.API_BASE, onEnded: () => location.reload(), grants: () => CBBooksGrantApi.run(grantCall(), 'grantsList'), openAccess: () => show('access') }), /* ACC-383: people AND the firms that hold a books grant, one picker */
+  delegate: (b) => CBEmployees.mountAccess(b, { back: delegateBack, token: SESS.token, base: CFG.API_BASE, onEnded: () => location.reload(), grants: () => CBBooksGrantApi.run(grantCall(), 'grantsList'), openAccess: () => show('access') }), /* ACC-383: people AND the firms that hold a books grant, one picker */
   access: (b) => accessView(b) /* ACC-384: the member's grants screen mounted here, in place (books-grant-member.js, the same component the Network page mounts) */
 };
 /* SPEED (batch 1128): the views whose code loads late (type="cb-late" tags above — period, bank, opening, move in, compare, rates, delegate, overview)
