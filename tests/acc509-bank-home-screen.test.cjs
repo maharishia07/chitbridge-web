@@ -53,7 +53,7 @@ ok('1b a seat that may not add is told Missing, never an Add it cannot press (sh
 /* 2 · level value labels, held inside the frame */
 const ctx2 = { console, esc: (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]) };
 ctx2.window = ctx2; vm.createContext(ctx2);
-vm.runInContext(pub('engine', 'chart-draw.js'), ctx2); vm.runInContext(pub('app', 'chart-draw-views.js'), ctx2); vm.runInContext(pub('app', 'chart-draw-axis.js'), ctx2); vm.runInContext(pub('app', 'chart-draw-table.js'), ctx2);
+vm.runInContext(pub('engine', 'chart-draw.js'), ctx2); vm.runInContext(pub('app', 'chart-draw-views.js'), ctx2); vm.runInContext(pub('app', 'chart-draw-axis.js'), ctx2); vm.runInContext(pub('app', 'chart-draw-period.js'), ctx2); vm.runInContext(pub('app', 'chart-draw-table.js'), ctx2);
 const months = ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04'];
 const bigPoints = months.map((key, i) => ({ key, label: key.slice(5), value: i === 0 ? 123456789 : i === 12 ? 98765432 : 5000 + i, title: key }));
 const fmt = (minor) => 'A$' + (minor / 100).toLocaleString('en-AU', { minimumFractionDigits: 2 });

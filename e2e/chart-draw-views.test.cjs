@@ -19,7 +19,7 @@ ctx.window = ctx;
 vm.createContext(ctx);
 vm.runInContext(read('engine/chart-draw.js'), ctx);
 vm.runInContext(read('app/chart-draw-views.js'), ctx);
-vm.runInContext(read('app/chart-draw-axis.js'), ctx);
+vm.runInContext(read('app/chart-draw-axis.js'), ctx); vm.runInContext(read('app/chart-draw-period.js'), ctx);
 vm.runInContext(read('app/chart-draw-table.js'), ctx);
 const D = ctx.CBDraw;
 const fmt = (minor) => '$' + (minor / 100).toFixed(2);

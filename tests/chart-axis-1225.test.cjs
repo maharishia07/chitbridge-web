@@ -3,7 +3,7 @@
 const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
 
-const page = {};
+const page = { CBDraw: {} }; /* in the app chart-draw.js makes CBDraw first */
 vm.runInNewContext(read('app/chart-draw-axis.js'), page);
 const { scale, labels } = page.CBDraw.axis;
 const at = (values, fromZero) => { const made = scale(values, fromZero); return [made.low, made.high, made.step].join(' '); };

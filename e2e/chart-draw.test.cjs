@@ -160,6 +160,7 @@ const LOSSES = [151073, 147291, 135062, 152233, 141596, 82881];
 const plain = (minor) => 'A$' + (Math.abs(minor) / 100).toFixed(2);
 vm.runInContext(read('app/chart-draw-views.js'), ctx, { filename: 'app/chart-draw-views.js' });
 vm.runInContext(read('app/chart-draw-axis.js'), ctx, { filename: 'app/chart-draw-axis.js' });
+vm.runInContext(read('app/chart-draw-period.js'), ctx, { filename: 'app/chart-draw-period.js' });
 vm.runInContext(read('app/chart-draw-inside.js'), ctx, { filename: 'app/chart-draw-inside.js' });
 
 console.log('every value on its bar (the shared period chart, valueLabels inside)');

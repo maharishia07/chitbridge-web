@@ -100,8 +100,9 @@ var CBUiMoney = (function () {
   var SHORT_WORLD = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']],
     SHORT_INDIAN = [[1e7, 'Cr'], [1e5, 'L'], [1e3, 'K']];
   function shortUnits(code) {
-    var indian = typeof CBLocale !== 'undefined' && CBLocale.moneyTag && CBLocale.moneyTag(code) === 'en-IN';
-    return indian ? SHORT_INDIAN : SHORT_WORLD;
+    var tag = typeof CBLocale !== 'undefined' && CBLocale.moneyTag ? CBLocale.moneyTag(code) : ''; /* the money writer's own locale; none = no country's way of grouping */
+    var lakh = !!tag && /^1\D00\D000$/.test(new Intl.NumberFormat(tag).format(100000));
+    return lakh ? SHORT_INDIAN : SHORT_WORLD;
   }
   /** the number of a short label and its letter: rounded for the eye, and moved up a unit when rounding reaches it (999,999.99 reads 1M, never 1000K) */
   function shortParts(size, units, places, plainPlaces) {

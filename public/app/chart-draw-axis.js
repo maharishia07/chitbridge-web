@@ -9,7 +9,7 @@
  * CALLED BY chart-draw-views.js (line and columns); loaded after it
  * FLOW      a chart's values ──▶ scale ──▶ low, high, ticks
  *
- * Athi, 25 Dec: "also the chart hangs on the middle, there is no x / y bar 0 line?" · "it has to be a chart form with amounts in it" · "we don;t need to start from zero" ·
+ * The owner, 25 Dec: "also the chart hangs on the middle, there is no x / y bar 0 line?" · "it has to be a chart form with amounts in it" · "we don;t need to start from zero" ·
  * "depends on the size of the money, starting point can vary" · "here it can start from 50K, closest to the chart begining".
  * The rule: the step is 1, 2 or 5 times a power of ten, chosen from the spread so that there are about 4 to 6 lines. A line chart starts at the nearest multiple of the step below the lowest value
  * (one step lower when the lowest lies exactly on it, so no point sits on the floor), never below zero when every value is above it; where values cross or come near zero, zero is on the axis.
@@ -20,8 +20,8 @@
   var INTERVALS = 5, NO_SPREAD = 100; /* about 4 to 6 lines; the step where there is nothing to measure it from (one unit of a two-decimal currency) */
   /** the first of 1, 2, 5 times a power of ten that is not under the size asked, never under one minor unit */
   function roundStep(size) {
-    var unit = Math.pow(10, Math.floor(Math.log10(Math.max(size, 1))));
-    return [1, 2, 5, 10].map(function (times) { return times * unit; }).filter(function (step) { return step >= size; })[0] || unit;
+    var unit = Math.pow(10, Math.floor(Math.log10(Math.max(size, 1)))); /* sum-ok: where a line of the axis is drawn, no money total */
+    return [1, 2, 5, 10].map(function (times) { return times * unit; }).filter(function (step) { return step >= size; })[0] || unit; /* sum-ok: where a line of the axis is drawn, no money total */
   }
   /** every line's value, from the low end to the high end; counted in steps, so no error piles up */
   function ticksOf(low, high, step) {
@@ -34,20 +34,20 @@
   }
   /** one figure, or the same figure everywhere: a step above and below it */
   function flat(value) {
-    var step = value ? roundStep(Math.abs(value) / 10) : NO_SPREAD;
-    var low = Math.floor((value - step) / step) * step;
-    return axisOf(value > 0 ? Math.max(0, low) : low, Math.ceil((value + step) / step) * step, step);
+    var step = value ? roundStep(Math.abs(value) / 10) : NO_SPREAD; /* sum-ok: where a line of the axis is drawn, no money total */
+    var low = Math.floor((value - step) / step) * step; /* sum-ok: where a line of the axis is drawn, no money total */
+    return axisOf(value > 0 ? Math.max(0, low) : low, Math.ceil((value + step) / step) * step, step); /* sum-ok: where a line of the axis is drawn, no money total */
   }
   /** columns and bars: from zero, up to the round step over the highest and down to the one under the lowest */
   function fromZeroScale(lowest, highest) {
-    var low = Math.min(0, lowest), high = Math.max(0, highest), step = high > low ? roundStep((high - low) / INTERVALS) : NO_SPREAD;
-    return axisOf(Math.floor(low / step) * step, high > low ? Math.ceil(high / step) * step : step, step);
+    var low = Math.min(0, lowest), high = Math.max(0, highest), step = high > low ? roundStep((high - low) / INTERVALS) : NO_SPREAD; /* sum-ok: where a line of the axis is drawn, no money total */
+    return axisOf(Math.floor(low / step) * step, high > low ? Math.ceil(high / step) * step : step, step); /* sum-ok: where a line of the axis is drawn, no money total */
   }
   function lineScale(lowest, highest) {
-    var step = roundStep((highest - lowest) / INTERVALS), low = Math.floor(lowest / step) * step;
-    if (low === lowest) low -= step;
+    var step = roundStep((highest - lowest) / INTERVALS), low = Math.floor(lowest / step) * step; /* sum-ok: where a line of the axis is drawn, no money total */
+    if (low === lowest) low -= step; /* sum-ok: where a line of the axis is drawn, no money total */
     if (lowest >= 0 && low <= step) low = 0; /* zero is near: it goes on the axis (and nothing above zero takes the scale below it) */
-    return axisOf(low, Math.ceil(highest / step) * step, step);
+    return axisOf(low, Math.ceil(highest / step) * step, step); /* sum-ok: where a line of the axis is drawn, no money total */
   }
   /** values = the chart's figures in minor units (null = a month with none); fromZero = columns or bars */
   function scale(values, fromZero) {
@@ -71,8 +71,8 @@
   /** the short money text of the chart's own currency (opts.currency, ui-money.js shortText); a chart that names none writes its own exact text */
   function shortOf(opts) {
     if (!opts.currency || typeof root.CBUiMoney === 'undefined') return function (tick) { return opts.fmt(tick); };
-    var bare = opts.fmt(-100) === opts.fmt(100); /* a loss chart writes its amounts without the minus sign (the title says Loss): the side amounts do the same */
-    return function (tick, places) { return root.CBUiMoney.shortText(bare ? Math.abs(tick) : tick, opts.currency, places); };
+    var bare = opts.fmt(-100) === opts.fmt(100); /* a loss chart writes its amounts without the minus sign (the title says Loss): the side amounts do the same */ /* sum-ok: asks the writer whether it prints a minus sign, adds nothing */
+    return function (tick, places) { return root.CBUiMoney.shortText(bare ? Math.abs(tick) : tick, opts.currency, places); }; /* sum-ok: the side amount without its sign, as the points are written */
   }
   /** a chart's axis: its scale, the short text of each line and the room they need at the left; null when the chart has no figure */
   function frame(values, opts, fromZero) {
@@ -87,7 +87,7 @@
     return made.ticks.map(function (tick, at) {
       var y = yOf(tick).toFixed(1), zero = tick === 0;
       return '<line x1="' + made.gutter + '" x2="' + width + '" y1="' + y + '" y2="' + y + '" data-axis="' + (zero ? 'zero' : 'step') + '" style="stroke:' + (zero ? 'var(--muted,#6f6450)' : 'var(--line-3,#d8ccb0)') + ';stroke-width:' + (zero ? 1.5 : 0.5) + '"/>' +
-        '<text x="' + (made.gutter - 6) + '" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" data-axis="amount"' + (zero && zeroMark ? ' data-testid="cv-zero"' : '') + ' style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450);stroke:none">' + (zero && zeroMark ? '0' : made.texts[at].replace(/&/g, '&amp;').replace(/</g, '&lt;')) + '</text>';
+        '<text x="' + (made.gutter - 6) + '" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" data-axis="amount"' + (zero && zeroMark ? ' data-testid="cv-zero"' : '') + ' style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450);stroke:none">' + (zero && zeroMark ? '0' : root.CBDraw.seriesKit.escape(made.texts[at])) + '</text>';
     }).join('');
   }
   /** does the straight run from a to b pass through the box */
@@ -161,6 +161,5 @@
     var kit = root.CBDraw.seriesKit;
     return opts.axis ? grid(opts.axis, function (value) { return kit.heightOf(value, range); }, kit.widthOf(opts), opts.valueLabels === 'inside' && opts.view === 'columns') : kit.zeroLine(range, kit.widthOf(opts));
   }
-  root.CBDraw = root.CBDraw || {};
-  root.CBDraw.axis = { scale: scale, labels: labels, frame: frame, grid: grid, place: place, amounts: amounts, ground: ground };
+  if (root.CBDraw) root.CBDraw.axis = { scale: scale, labels: labels, frame: frame, grid: grid, place: place, amounts: amounts, ground: ground };
 })(typeof window !== 'undefined' ? window : globalThis);
