@@ -1039,6 +1039,8 @@
     'Customers are late with {money}': 'ग्राहकों की {money} की देरी है',
     'Customers owe you {money} net': 'ग्राहकों पर आपका {money} बकाया (शुद्ध)',
     'You owe suppliers {money} net': 'आप पर आपूर्तिकर्ताओं का {money} बकाया (शुद्ध)',
+    'Customers owe you {money}': 'ग्राहकों पर आपका {money} बकाया',
+    'You owe suppliers {money}': 'आप पर आपूर्तिकर्ताओं का {money} बकाया',
     'Day': 'दिन',
     'Gross profit (sales less cost of sales)': 'सकल लाभ (बिक्री घटा बिक्री की लागत)',
     'Home': 'होम',

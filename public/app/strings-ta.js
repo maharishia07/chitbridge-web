@@ -989,6 +989,8 @@
     'Customers are late with {money}': 'வாடிக்கையாளர்கள் {money} தாமதமாகத் தர வேண்டும்',
     'Customers owe you {money} net': 'வாடிக்கையாளர்கள் உங்களுக்கு {money} நிகரமாகத் தர வேண்டும்',
     'You owe suppliers {money} net': 'நீங்கள் சப்ளையர்களுக்கு {money} நிகரமாகத் தர வேண்டும்',
+    'Customers owe you {money}': 'வாடிக்கையாளர்கள் உங்களுக்கு {money} தர வேண்டும்',
+    'You owe suppliers {money}': 'நீங்கள் சப்ளையர்களுக்கு {money} தர வேண்டும்',
     'Day': 'நாள்',
     'Gross profit (sales less cost of sales)': 'மொத்த லாபம் (விற்பனை கழித்து விற்ற பொருள் செலவு)',
     'Home': 'முகப்பு',

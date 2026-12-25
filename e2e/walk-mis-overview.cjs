@@ -72,7 +72,7 @@ const lastDay = (month) => { const [y, m] = month.split('-').map(Number); return
   const pm = ov.profit_by_month[8];
   check(pm.profit_minor === await one(PROFIT_SQL, [pm.from, pm.to]), 'profit ' + pm.from + ' = SQL (' + pm.profit_minor + ')');
   const owed = await one(`SELECT COALESCE(SUM(l.dr_minor - l.cr_minor),0)::bigint AS v FROM journal_line l JOIN ledger_account a ON a.account_id = l.account_id WHERE l.entity_id = $1 AND a.role = 'debtors'`, []);
-  check(ov.to_collect.minor === owed, 'to collect = SQL debtors balance (' + owed + ')');
+  check(ov.to_collect.minor - (ov.to_collect.ahead_minor || 0) === owed, 'to collect, less what customers paid ahead, = SQL debtors balance (' + owed + ', paid ahead ' + (ov.to_collect.ahead_minor || 0) + ')'); /* ACC-577 */
   check(JSON.stringify(ov.aged_totals) === JSON.stringify(dues.aged_totals), 'owed/you-owe by age = the /dues object, key for key');
   check(ov.cash && ov.cash.series.length === 30, 'cash has 30 days');
 

@@ -1146,6 +1146,8 @@
     'Customers are late with {money}': 'العملاء متأخرون في دفع {money}',
     'Customers owe you {money} net': 'العملاء مدينون لك بـ {money} صافي',
     'You owe suppliers {money} net': 'مستحق عليك للموردين {money} صافي',
+    'Customers owe you {money}': 'العملاء مدينون لك بـ {money}',
+    'You owe suppliers {money}': 'مستحق عليك للموردين {money}',
     'Day': 'اليوم',
     'Gross profit (sales less cost of sales)': 'إجمالي الربح (المبيعات ناقص تكلفة المبيعات)',
     'Home': 'الرئيسية',
