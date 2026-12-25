@@ -172,7 +172,18 @@ function bgwDead(lines, held) {
 function bgwDeadHtml() {
   const count = bgwBoard().dead;
   if (!count) return '';
-  return '<div class="bgw-held" role="status" data-testid="bank-group-held">' + bgbEsc(bgwHeldWords(count)) + ' <button data-cbsid="BKS014-C36" type="button" class="bks-btn" data-testid="bank-group-held-see" onclick="bgwShow(\'suspicious\')">' + bgbEsc(tx('Look at them and authorise')) + '</button></div>';
+  return '<div class="bgw-held" role="status" data-testid="bank-group-held">' + bgbEsc(bgwHeldWords(count)) + ' <button data-cbsid="BKS014-C36" type="button" class="bks-btn" data-testid="bank-group-held-see" data-show="suspicious" onclick="bgwShow(this.dataset.show)">' + bgbEsc(tx('Look at them and authorise')) + '</button></div>';
+}
+/** "in the books" is said only when every payment of this payee on the statement is: one may wait elsewhere (guessed, sent to the owner) */
+function bgwDoneWords(group) {
+  const results = bulkSheet().ctl.view().results || {}, mine = bgcAllLines([]).filter((item) => bgpWordsOf(item) === group.key);
+  const all = mine.length && mine.every((item) => bgtIsDone(item, results[item.key]));
+  return all ? txf('All payments of {name} are in the books.', { name: group.label }) : txf('Nothing of {name} is left under Needs you.', { name: group.label });
+}
+/** no payment of this payee waits here: said in the middle, with the one way back */
+function bgwDoneHtml(group) {
+  if (group.items.length) return '';
+  return '<div class="bgw-done" role="status" data-testid="bank-group-done"><b>' + bgbEsc(bgwDoneWords(group)) + '</b><button data-cbsid="CMP005" type="button" class="bkp-pri" data-testid="bank-group-back" onclick="bgwClose()">' + bgbEsc(tx('Back to Bank')) + '</button></div>';
 }
 /** a grey tick pressed: why this line is held, and where it is added */
 function bgwWhyHeld(key) {
@@ -194,10 +205,17 @@ function bgwSummaryHtml(group, flags) {
   const words = [txf('{count} to accept', { count: figures.count }), bgbAmount(figures.total), txf('{count} held as suspicious', { count: held })];
   return '<b class="bgw-sum" data-testid="bank-group-summary" aria-live="polite">' + bgbEsc(words.join(' · ')) + '</b>';
 }
+/** the finished window: its name, Close, the sentence; no chart, no calendar, no answer row */
+function bgwDoneBox(group, done) {
+  const close = '<button data-cbsid="CMP005" type="button" class="bks-btn" data-testid="bank-group-close" onclick="bgwClose()">' + bgbEsc(tx('Close')) + '</button>';
+  return '<div class="bgw-box" data-testid="bank-group-window"><div class="bgw-head"><span class="grow"><b data-testid="bank-group-title">' + bgbEsc(group.label) + '</b></span>' + close + '</div>' + done + '</div>';
+}
 /** the whole window: head and filters stay, the chart under them, the two panes scroll, the answer stays at the foot */
 function bgwHtml(group) {
   bgbHoldLeave();
   const board = bgwBoard(), flags = bgwFlags(group), whole = bgwWhole(group);
+  const done = bgwDoneHtml(group);
+  if (done) return bgwDoneBox(group, done);
   const lines = bgbOrdered(bgbInAmount(bgwShown(whole, flags))), figures = bgbSetFigures(lines);
   board.held = Object.fromEntries(whole.filter((item) => (board.show !== 'suspicious' && bgwHas(flags, item.key, BGW_HOLDS))).map((item) => [item.key, true]));
   board.noAll = board.show === 'suspicious';
@@ -262,7 +280,8 @@ function bgwPaint() {
   node.innerHTML = bgwHtml(bgwGroup(board.open));
   if (!node.open) node.showModal();
   bgwToast(node);
-  node.querySelector('.bgw-foot').scrollTop = footTop;
+  const newFoot = node.querySelector('.bgw-foot'); /* the finished window has none */
+  if (newFoot) newFoot.scrollTop = footTop;
   const back = focused ? node.querySelector(focused) : null;
   if (back) back.focus({ preventScroll: true });
   queueMicrotask(() => bgwTie(node));
@@ -350,4 +369,4 @@ function bgwMonth(month) {
   bgwBoard().month = '';
   bgwFollow(node, 'month', month);
 }
-if (typeof module !== 'undefined') module.exports = { bgwTicks, bgwDead, bgwRunning, bgwCut, bgwShown, bgwDefaultPicks, bgwHas, BGW_HOLDS };
+if (typeof module !== 'undefined') module.exports = { bgwTicks, bgwDoneHtml, bgwDead, bgwRunning, bgwCut, bgwShown, bgwDefaultPicks, bgwHas, BGW_HOLDS };

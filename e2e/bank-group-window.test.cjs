@@ -56,4 +56,14 @@ assert.strictEqual(win.bgwRunning(), true);
 board.ran = [];
 assert.strictEqual(win.bgwRunning(), false);
 ok('a run of the window is known while its lines are being added');
+/* nothing left: said only when no payment of the payee waits */
+Object.assign(global, { bgbEsc: String, tx: (words) => words, txf: (words, v) => words.replace('{name}', v.name) });
+const results = {}, done = { key: 'PUMPHOUSE CARD', label: 'PUMPHOUSE CARD', items: [] };
+Object.assign(global, { bulkSheet: () => ({ ctl: { view: () => ({ results }) } }), bgcAllLines: () => items, bgpWordsOf: () => 'PUMPHOUSE CARD', bgtIsDone: (item, result) => !!(result && result.ok) });
+items.forEach((item) => { results[item.key] = { ok: true }; });
+assert.ok(win.bgwDoneHtml(done).indexOf('All payments of PUMPHOUSE CARD are in the books.') > 0);
+delete results.h;
+assert.ok(win.bgwDoneHtml(done).indexOf('Nothing of PUMPHOUSE CARD is left under Needs you.') > 0, 'one not in the books (guessed, or with the owner): the books are not claimed');
+assert.strictEqual(win.bgwDoneHtml({ label: 'PUMPHOUSE CARD', items: [items[0]] }), '', 'a held line still waits: not said');
+ok('nothing left is said only when nothing is left');
 console.log(ran + ' checks passed');

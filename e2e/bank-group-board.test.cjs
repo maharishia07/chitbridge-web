@@ -131,13 +131,6 @@ Object.assign(global, { bgwAcceptWords: (count) => 'Accept ' + count, bkstE: Str
 assert.ok(B.bgbAcceptButton({ key: 'k' }, { odd: [], rest: [1, 2, 3] }, true).indexOf('>Accept 3</button>') > 0);
 B.GROUP_BOARD.win = '';
 ok('the window button reads Accept 3 for three lines');
-/* input credit not known: the sheet's own sentence stands beside Accept and in the question; claimed, or a shop that said it is not registered: nothing */
-global.bkshCreditWords = () => 'WHY WHOLE';
-global.bulkSheet = () => ({ posting: false, taxRegistered: true });
-assert.ok(B.bgbCreditHtml('bank-group-credit').indexOf('data-testid="bank-group-credit">WHY WHOLE</p>') > 0);
-global.bulkSheet = () => ({ posting: false, taxRegistered: false });
-assert.strictEqual(B.bgbCreditHtml('bank-group-credit'), '');
-ok('input credit not known is said on the group, as on the line');
 console.log(ran + ' checks passed');
 
 /* "What was it?" starts from the group's OWN guess and never from the group before (bank fees had shown Motor vehicle after CAR WASH, walk of 24 Dec) */

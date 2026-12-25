@@ -323,14 +323,10 @@ function bgbNoteHtml(group, sets, ok) {
   const quiet = !ok && GROUP_BOARD.win === group.key && !GROUP_BOARD.asked ? ' data-quiet="1"' : ''; /* in the window the reason is said when the button is pressed */
   return ' <small class="bd-why" role="status"' + quiet + ' data-testid="bank-group-why">' + bgbEsc(said) + '</small>';
 }
-/** why the group's lines are added whole, the sheet's own sentence ('' when the tax is claimed, or the shop said it is not registered) */
-const bgbCreditWords = () => (typeof bkshCreditWords === 'function' && bulkSheet().taxRegistered !== false ? bkshCreditWords(bulkSheet().taxRegistered) : '');
-/** that sentence as a line of its own, under the class given */
-const bgbCreditHtml = (tid) => (bgbCreditWords() ? '<p class="bd-why" data-testid="' + tid + '">' + bgbEsc(bgbCreditWords()) + '</p>' : '');
 /** where the unticked lines go, the one answer, the review line and the button that adds (with why it is off) */
 function bgbActionsHtml(group, chart) {
   const sets = bgbSets(group), review = bgbReviewLine(group, chart);
-  return bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + bgbAcceptButton(group, sets, review.ok) + bgbNoteHtml(group, sets, review.ok) + bgbCreditHtml('bank-group-credit');
+  return bgbMoveHtml(sets.odd.length) + bgbAnswerHtml(group, chart) + (review.ok ? '<div class="bulk-total" data-testid="bank-group-review">' + bgbEsc(review.words) + '</div>' : '') + bgbAcceptButton(group, sets, review.ok) + bgbNoteHtml(group, sets, review.ok);
 }
 /** the window of one group: the lines with their pick, the one answer, where the odd ones go, the review line and Accept */
 function bgbOpenHtml(group, chart) {
@@ -389,7 +385,7 @@ function bgbAsk(key, ask) {
   const own = held || { title: tx('Add these lines?'), yes: tx('Yes, add them'), extra: '' };
   const stop = () => { ask.back(); if (inWindow) setTimeout(bgwFocusAccept); };
   const waitsHtml = ask.words ? '<p data-testid="bank-group-confirm-waits">' + bgbEsc(ask.words) + '</p>' : '';
-  confirmAsk(own.title, '<p data-testid="bank-group-confirm">' + bgbEsc(ask.review) + '.</p>' + waitsHtml + bgbCreditHtml('bank-group-confirm-credit') + own.extra, own.yes, () => bgbRun(ask.keys), false, stop);
+  confirmAsk(own.title, '<p data-testid="bank-group-confirm">' + bgbEsc(ask.review) + '.</p>' + waitsHtml + own.extra, own.yes, () => bgbRun(ask.keys), false, stop);
 }
 /** the picks and the answer a "nothing will be added" sentence belongs to: the sentence goes when either moves */
 function bgbPickSign(group) {
@@ -433,4 +429,4 @@ async function bgbRun(keys) {
   bgbFreshAnswer();
   bankStmtPaint();
 }
-if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, bgbToggle, bgbAnswer, bgbAccept, bgbRun, bgbBoardHtml, bgbWhyNot, bgbGuessWords, bgbOrdered, bgbSets, bgbLimit, bgbSortBy, bgbToolsHtml, bgbAcceptButton, bgbCreditHtml, GROUP_BOARD, bgbPick };
+if (typeof module !== 'undefined') module.exports = { bgbLoadTakes, bgbNoPersonalWords, bgbReviewWords, bgbPersonalOk, bgbOddAnswer, bgbToggle, bgbAnswer, bgbAccept, bgbRun, bgbBoardHtml, bgbWhyNot, bgbGuessWords, bgbOrdered, bgbSets, bgbLimit, bgbSortBy, bgbToolsHtml, bgbAcceptButton, GROUP_BOARD, bgbPick };
