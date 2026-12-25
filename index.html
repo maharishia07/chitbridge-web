@@ -96,6 +96,8 @@ html.bp-hold [data-testid="practice-loading"]{display:none}
 .df-i{display:flex;flex-wrap:wrap;gap:4px 8px;flex:1;min-width:0}
 .df-i a{color:inherit;text-decoration:none;background:var(--card);border:1px solid var(--amber-b);border-radius:999px;padding:0 11px;min-height:32px;display:inline-flex;align-items:center;font-size:13px;font-weight:600;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .df-i a i{font-style:normal;font-weight:800;margin-right:6px}
+.ix-risk{flex:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;min-height:44px;padding:10px 14px;margin:0 0 8px;border:1px solid var(--line-2,#d8ccb0);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-size:13px}
+.ix-risk b{font-size:14px}.ix-risk-go{margin-left:auto;font-weight:700}html.bp-firm .ix-risk{display:none}
 .ix.first .df{background:var(--green-t);border-color:var(--green-b);color:var(--green-d)}.ix.first .df-i a{border-color:var(--green-b)}
 .ix.first .ix-item{opacity:.82}
 :root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px}   /* the same gap scale as app.html and the shell (--sh-sp-N): one rhythm */
@@ -181,7 +183,7 @@ html.ix-on #bp_practice{flex:1 1 auto;min-height:0;overflow:auto;margin:0 0 6px}
 <script src="/app/edition.js"></script>   <!-- CBEdition (AX1): which entries this showing draws (?edition=auditor · the avatar's Edition choice); it hides, never grants -->
 <script src="/app/screen-id.js"></script>   <!-- CBScreenId: this screen's name · code in the header, and every sheet's own (SCREEN-ID) -->
 <script src="/app/books-grant-api.js"></script><script src="/app/books-clients-door.js"></script><script src="/app/client-badge.js"></script><script src="/app/books-acting.js"></script><!-- A3P: the one builder of a client's addresses (the year-end sheet links on Home) --><script src="/app/books-practice-band.js"></script><script src="/app/books-practice-cells.js"></script><script src="/app/ui.js"></script><script src="/app/modal-host.js"></script><!-- ASSIGN-W2 (548d7a01): ui.dialog + its popup shell, so Assign to... opens its people list in place on the firm Home; the One Home fold (da838fd7) dropped both tags and the list said "cannot open on this page" --><script src="/app/assign-bar.js"></script><script src="/app/books-grant-asks.js"></script><script src="/app/books-practice-mine.js"></script><script src="/app/books-practice.js"></script>   <!-- ACC-176b: the firm's "Your clients" card on Home (it was only in app.html, which Home is not) -->
-<script src="/app/shell-facts.js"></script><script src="/app/shell.js"></script>     <script src="/app/home2-first.js"></script><script src="/app/home2.js"></script>   <!-- CBHome2: the accordion layout (signed in) and the showcase tiles (signed out) -->
+<script src="/app/shell-facts.js"></script><script src="/app/shell.js"></script>     <script src="/app/risk-words.js"></script><script src="/app/home2-risk.js"></script><script src="/app/home2-first.js"></script><script src="/app/home2.js"></script>   <!-- CBHome2: the accordion layout (signed in) and the showcase tiles (signed out) -->
 <script>
 'use strict';
 document.documentElement.classList.add('ix-on');   /* index2: its layout rules apply from the first paint, signed in or not */

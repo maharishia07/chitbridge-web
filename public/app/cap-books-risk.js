@@ -79,12 +79,7 @@ async function rkLoad() {
 }
 /** the heading line: next date and cash. No count of late things here: it would open no list of its own, so nobody could check it */
 function rkSummary(summary) {
-  const parts = [];
-  if (summary.next_date) parts.push(txf('next date {date}', { date: bkDate(summary.next_date) }));
-  if (summary.below_zero_now) parts.push(tx('cash below zero today'));
-  else if (summary.short) parts.push(txf('cash short {amount} on {date}', { amount: rkMoney(summary.short.minor), date: bkDate(summary.short.date) }));
-  parts.push(tx('wages and super not counted'));
-  return parts.join(' · ');
+  return CBRiskWords.parts(summary, { tx, txf, money: rkMoney, date: bkDate }).join(' · '); /* app/risk-words.js: the one set of words, Home's line reads it too */
 }
 /** what a band says beyond its points: not read, not looked at, or nothing open */
 function rkStateWords(kind, points) {
