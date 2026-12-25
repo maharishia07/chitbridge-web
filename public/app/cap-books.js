@@ -4279,7 +4279,7 @@ function bkPeriodBar(options) {
     );
   };
   var btn = function (tid, glyph, label, step, off) {
-    return '<button data-cbsid="CMP042-B04"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-testid="' + tid + '" aria-label="' + esc(tx(label)) + '" title="' + esc(tx(off && options.offWhy ? options.offWhy : label)) + '"' + (off ? ' disabled' : '') + ' onclick="' + options.step + '(' + step + ')">' + glyph + '</button>';
+    return '<button data-cbsid="CMP042-B04"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-testid="' + tid + '" aria-label="' + esc(tx(label)) + '" title="' + esc(tx(off && options.offWhy ? options.offWhy : label)) + '"' + (off ? ' disabled' : '') + ' onclick="' + options.step + '(' + step + ')">' + (typeof cbPickMark === 'function' ? cbPickMark(step, off && !options.custom) : glyph) + '</button>';
   };
   return (
     '<div class="supacts" style="display:flex;gap:6px;align-items:center;margin-bottom:9px;flex-wrap:wrap" data-testid="' + options.tid + '-bar">' +
