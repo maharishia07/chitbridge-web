@@ -41,6 +41,7 @@ const standing = (ctl, keys) => JSON.stringify(ctl.view().items.filter((item) =>
 const rules = (ctl) => Object.keys(ctl.view().taught || {}).filter((key) => ctl.view().taught[key]).length;
 (async () => {
   const ctl = await make();
+  assert.strictEqual(ctl.view().items.length, 4, 'the statement is read: ' + JSON.stringify([ctl.view().refusal, ctl.view().parsed, ctl.view().items]));
   const keys = ctl.view().items.map((item) => item.key), others = [keys[0], keys[2], keys[3]], held = [keys[1]];
   const before = standing(ctl), otherBefore = standing(ctl, others);
   const undo = ctl.checkpoint();
