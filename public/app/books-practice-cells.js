@@ -248,9 +248,10 @@
   function profitCard(client) {
     var health = client.health, minor = health.profit_quarter_minor, say = practiceKit.escapeHtml, tell = practiceKit.translate;
     var reasons = (health.status === 'help' || health.status === 'watch') && health.reasons && health.reasons.length ? ' <span class="bp-mark" role="img" aria-label="' + say(health.reasons.join(' · ')) + '" title="' + say(health.reasons.join(' · ')) + '">&#9888;</span>' : '';
-    if (minor == null) return withheldWord(client) ? card('profit', say(tell('Profit this quarter')), say(withheldWord(client)) + reasons, '') : '';
+    var why = reasons ? '<small class="bp-why">' + say(health.reasons.join(' · ')) + '</small>' : '';
+    if (minor == null) return withheldWord(client) ? card('profit', say(tell('Profit this quarter')), say(withheldWord(client)) + reasons, why) : '';
     var margin = health.gross_margin_pct == null ? '' : say(tell('Margin this quarter')) + ' ' + say(health.gross_margin_pct) + '%';
-    return card('profit', say(tell(minor < 0 ? 'Loss this quarter' : 'Profit this quarter')), say(practiceKit.money(Math.abs(minor), client.currency)) + reasons, margin, minor < 0); /* sum-ok: the sign is said by the title "Loss", the figure is the server's */
+    return card('profit', say(tell(minor < 0 ? 'Loss this quarter' : 'Profit this quarter')), say(practiceKit.money(Math.abs(minor), client.currency)) + reasons, (margin ? '<span class="bp-margin">' + margin + '</span>' : '') + why, minor < 0); /* sum-ok: the sign is said by the title "Loss", the figure is the server's */
   }
   /** sales this year to date; last year only when the server compared the two */
   function salesCard(client) {
@@ -314,7 +315,8 @@
     return cardsHTML(client, sheet ? '' : returnCard(client) + checkedCard(client)) + holderWhenItSays(client) + sheet + practiceKit.stripHTML(client) + pairWhenCompared(client) + whyUnmarked(client);
   }
   /** what is due and what is owed to the client: a true zero says nothing, a figure the server withheld says so */
-  function billLines(health, held, line) {
+  function billLines(client, held, line) {
+    var health = client.health;
     return (
       (health.bills_due_30_minor === 0 ? '' : line('Bills due in 30 days', health.bills_due_30_minor == null ? practiceKit.escapeHtml(held) : practiceKit.escapeHtml(practiceKit.money(health.bills_due_30_minor, client.currency)))) + /* sum-ok: the server answered zero, so there is nothing to say */
       (health.bills_due_30_minor === 0 ? '' : line('Cash for those bills', cashForBillsHTML(health, held))) + /* sum-ok: the server answered zero, so there is nothing to say */
@@ -330,7 +332,7 @@
     return (
       open + cardsHTML(client, returnCard(client) + checkedCard(client) + cash) + holderWhenItSays(client) + practiceKit.stripHTML(client) + pairWhenCompared(client) +
       (health.sales_trend_pct == null ? '' : line('Sales vs 3-month average', practiceKit.escapeHtml(trend(client)))) +
-      billLines(health, held, line) +
+      billLines(client, held, line) +
       (client.months_unlocked ? line('Months not locked', practiceKit.escapeHtml(client.months_unlocked)) : '') +
       line('Access ends', practiceKit.escapeHtml(practiceKit.dayWords(client.grant.expires_at)) + readOnlyChip(client, 'NET001-B10', 'practice-readonly-card')) +
       whyUnmarked(client) +
