@@ -10,8 +10,8 @@
  * CONTRACT  points [{key, day:'YYYY-MM-DD', minor, held, shown}] · opts { id, limits:{atLeast, under} (minor or null), side:'above'|'below', month:'YYYY-MM'|'', seen:'YYYY-MM-DD'|'',
  *           basis (all the payee's payments, for the two lines, when `points` is fewer), format(minor)→text, step (minor, default 100), codes:{side, line} from the screen register, onLimits({atLeast, under}), onSide(side), onDay(day) }
  *           The caller sets its state in a callback and draws again; the drag and the keyboard focus carry over the new HTML.
- * CARD      29-qa-test-tooling-ux-locale-and-design-system/design-system
- * ID        CMP045
+ * CARD      26-reporting-mis-and-bi/charts
+ * ID        CHS007
  * OWNER     cb-ux-locale
  * RISK      plain (draws; no money is added, stored or sent)
  */
