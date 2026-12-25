@@ -76,3 +76,9 @@ console.log('chart-axis-1225: ok');
   assert(callers.length >= 5, 'the month charts are found: ' + callers.join(' '));
   callers.forEach((name) => assert(/\bcurrency\b[,:]? ?/.test(fs.readFileSync(path.join(app, name), 'utf8')) && /(fmt: .*currency|currency: |\bcurrency,)/.test(fs.readFileSync(path.join(app, name), 'utf8')), name + ' draws a month chart and names no currency for its axis'));
 }
+/* six equal balances (web #1545's picture): a step above and below, and the amounts still stand at the side */
+assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '5000000 7000000 1000000');
+{
+  const made = page.CBDraw.axis.frame([6000000, 6000000, 6000000, 6000000, 6000000, 6000000], { currency: 'AUD', fmt: (minor) => String(minor) }, false);
+  assert(made && made.ticks.length === 3 && made.gutter > 20, 'equal balances keep their side amounts');
+}
