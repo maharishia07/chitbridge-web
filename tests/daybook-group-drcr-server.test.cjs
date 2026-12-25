@@ -30,7 +30,7 @@ function realMoneyUi() {
 }
 const box = { CBUiMoney: realMoneyUi(), BK: { dv: { r: { drcr_by_day: { '2026-11-10': { dr_minor: 300000, cr_minor: 300000 }, '2026-11-11': { dr_minor: 50000, cr_minor: 50000 } } } } }, tx: (x) => x, txn: (a, b, o) => (o.count === 1 ? a : b).replace('{count}', o.count), bkMoney: (v) => (v / 100).toFixed(2), bkDaySales: () => ({ tenders: [] }), bkDvFmt: (d) => d, txf: (a) => a };
 vm.createContext(box);
-vm.runInContext(fn(src, 'bkDvGroupOf') + fn(src, 'bkDvGroupDrCr') + fn(src, 'bkDvGroupSummary'), box);
+vm.runInContext(fn(src, 'bkDvKeyOf') + fn(src, 'bkDvGroupOf') + fn(src, 'bkDvByGroup') + fn(src, 'bkDvAddDrCr') + fn(src, 'bkDvGroupDrCr') + fn(src, 'bkDvGroupSummary'), box);
 const page = [{ posting_date: '2026-11-10', lines: [{ code: '4100', dr_minor: 0, cr_minor: 100000 }, { code: '1010', dr_minor: 100000, cr_minor: 0 }] }];
 const head = (mode, key) => box.bkDvGroupSummary('INR', box.bkDvGroupDrCr(mode, key, 'INR'));
 check('golden: the day head says Dr 3000.00 · Cr 3000.00 (the page holds 1000.00 of each)', () => assert.ok(/Dr 3000\.00 · Cr 3000\.00/.test(head('day', '2026-11-10')), head('day', '2026-11-10')));

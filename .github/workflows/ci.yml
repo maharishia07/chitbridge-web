@@ -1028,6 +1028,7 @@ jobs:
             tests/date-typed-day.test.cjs \
             tests/daybook-group-drcr-server.test.cjs \
             tests/daybook-group-entries-server.test.cjs \
+            tests/daybook-group-index-1225.test.cjs \
             tests/drift-15-usage-hidden.test.cjs \
             tests/dues-paging-1204.test.cjs \
             tests/overview-bas-refund-1223.test.cjs \
