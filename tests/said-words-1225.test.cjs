@@ -19,6 +19,16 @@ ok('the words', () => {
   assert.strictEqual(words.CB_SAID.balanceAsAt, 'Balance as at {date}');
 });
 
+ok('LW25-30: never signed off is a thing to do only for a seat that may sign off', () => {
+  const ctx = vm.createContext({ esc: (s) => String(s) });
+  ctx.window = ctx;
+  vm.runInContext(src('bank-tb-line.js'), ctx);
+  const draw = (canSign) => ctx.CBBankTbLine.html([{ account_id: 'a1', code: '1500', name: 'Business bank account', state: 'never' }], { tx: (w) => w, txf: (w) => w, codes: {}, ids: 'x', canSign });
+  const signer = draw(true).replace(/<[^>]+>/g, ''), reader = draw(false).replace(/<[^>]+>/g, '');
+  assert.ok(signer.includes('To do') && signer.includes('Business bank account: not yet signed off against the bank statement.') && signer.includes('Sign off in Bank'), signer);
+  assert.ok(!reader.includes('To do') && reader.includes('Business bank account: not yet signed off against the bank statement.') && reader.includes('Open Bank') && !reader.includes('Sign off in Bank'), reader);
+});
+
 /* [file, how many times it must read CB_SAID at least, what it must never type again] */
 const READS = [
   ['cap-finance-pay.js', 1, /tx\('Held'\)/],

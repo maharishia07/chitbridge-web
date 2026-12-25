@@ -4098,7 +4098,7 @@ function bkTbBankOptions(reply, asOf) {
   var shopCurrency = reply && reply.currency;
   return {
     money: function (minor, c) { return bkMoney(minor, c || shopCurrency); }, day: function (iso) { return typeof shopDay === 'function' ? shopDay(iso) : iso; }, tx: tx, txf: typeof txf === 'function' ? txf : tx,
-    codes: { note: 'BKS004-P01', open: 'BKS004-B02', at: 'BKS004-B01', caveat: 'BKS004-P02' }, ids: 'bk_tb_bank_', /* SUSPENSE: the api's caveat.brought_forward reads 'brought forward from <month>' */
+    codes: { note: 'BKS004-P01', open: 'BKS004-B02', at: 'BKS004-B01', caveat: 'BKS004-P02' }, ids: 'bk_tb_bank_', canSign: !bkReadOnlySeat() && !(typeof bkbActRefusal === 'function' ? bkbActRefusal() : typeof CBBooksActing !== 'undefined' && CBBooksActing.isAdviser() && !CBBooksActing.posts()) /* the Bank page's own right to sign off */, /* SUSPENSE: the api's caveat.brought_forward reads 'brought forward from <month>' */
     onDay: function (day) { BK.tbDay = day; bkTab('tb'); } /* the tab repaints from scratch, so the day rides in BK until bkTB reads it */,
     onOpen: function () {
       var from = (reply && reply.fy_from) || '', query = new URLSearchParams(location.search || '');
