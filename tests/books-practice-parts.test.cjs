@@ -114,17 +114,22 @@ const opened = (o, band) => {
   T.use({ clients: [r] });
   return T.detailHTML(r, band || 'pipeline');
 };
-const late = { form: 'BAS', due_date: '2027-02-28', due_in_days: 65, overdue: { n: 1, label: 'FY27 Q1', due: '2026-10-28' } };
+const late = { form: 'BAS', due_date: '2027-02-28', due_in_days: 65, overdue: { n: 1, label: 'FY27 Q1', due: '2026-10-28', days_late: 58 } };
 t('LW25-65 the opened row is cards with the two ways on; nothing that says nothing is drawn', () => {
   const html = opened({ bas: late, checked: { n: 0, of: 0 } });
   assert.ok(/practice-card-profit/.test(html) && /Profit this quarter/.test(html) && /5\.00/.test(html), html);
-  assert.ok(/practice-card-return/.test(html) && /Return overdue/.test(html) && /FY27 Q1/.test(html), html);
+  assert.ok(/practice-card-return/.test(html) && /<span>Return late<\/span>/.test(html) && /<b>[^<]*28[^<]*<\/b>/.test(html) && /58 days late/.test(html) && /FY27 Q1/.test(html), html);
   assert.ok(/practice-open-books-c1/.test(html) && /practice-open-return-c1/.test(html), html);
   assert.ok(!/No financial year has ended|Held by|Unassigned|practice-card-checked/.test(html), html);
 });
 t('LW25-65 a client that is not registered: the card says so, with the server\'s sentence', () => {
   const html = opened({ bas: { form: 'BAS', due_date: null, overdue: null, why: 'Not registered for GST: no return is due.' } });
-  assert.ok(/practice-card-return/.test(html) && /<b>Not registered<\/b>/.test(html) && /no return is due/.test(html), html);
+  assert.ok(/practice-card-return/.test(html) && /<span>Return<\/span><b>Not registered<\/b>/.test(html) && /no return is due/.test(html), html);
+});
+t('LW25-65 no year end: the Year end cell says no stage word (a phone card put it under "Year end")', () => {
+  T.use(answer([]));
+  assert.strictEqual(T.yendCell(row({ stage: 'books_in', year_end: null })), '');
+  assert.strictEqual(T.yendCell(row({ stage: 'books_in', year_end: null, bank: { state: 'none' }, stage_blocker: 'bank' })).indexOf('Books in'), -1);
 });
 t('LW25-65 with a year-end sheet the return and the checked count are said once, by the sheet', () => {
   const html = opened({ bas: late, stage: 'books_in', year_end: { fy: '2025-26', of: 12, locked: 9, bank_to_end: true, end: '2026-06-30', entries: { checked: 4, of: 9 } } });

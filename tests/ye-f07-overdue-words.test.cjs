@@ -30,7 +30,7 @@ ok('ACC-588: the opened client says the server\'s whole sentence, "No date" only
   assert.ok(/sheetLine\(client, 'due', 'Return due', dueValue\(client\), 'periods'\)/.test(cells), 'the sheet reads it');
 });
 ok('the tile, the filter and the BAS list word exist', () => {
-  assert.ok(/return_overdue: \['Return overdue', \{ bas: 'overdue' \}\]/.test(read('books-practice-band.js')));
+  assert.ok(/return_overdue: \['Return late', \{ bas: 'overdue' \}\]/.test(read('books-practice-band.js')));
   assert.ok(/\['overdue', 'Overdue'\]/.test(read('books-practice.js')) && /v === 'overdue' \? !!r\.bas\.overdue/.test(read('books-practice.js')));
   assert.ok(/item\.overdue \? ' · ' \+ tx\('overdue'\)/.test(read('cap-period.js')));
 });

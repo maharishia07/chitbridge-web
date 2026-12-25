@@ -1056,7 +1056,7 @@
     'Closed — prepared, not lodged': 'Clôturée — préparée, non déposée',
     'overdue': 'en retard',
     'Overdue': 'En retard',
-    'Return overdue': 'Déclaration en retard',
+    'Return late': 'Déclaration en retard',
     'Closed on {day} by {name}': 'Clôturé le {day} par {name}',
     'Closed on {day}': 'Clôturé le {day}',
     'Returns lodged outside ChitBridge, as you said': 'Déclarations déposées hors de ChitBridge, comme vous l\'avez indiqué',

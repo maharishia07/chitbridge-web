@@ -108,7 +108,7 @@
     /* fix1117 F4: an older seed or a client with no year-end answer still reads: the stage when there is one, else the bank's own words (F2), never a bare dash */
     if (!y && !r.stage) return r.bank && r.bank.state === 'unexplained' ? practiceKit.escapeHtml(bankWords(r)) : '—';
     if (y && y.first_year) return practiceKit.escapeHtml(practiceKit.translate('First year'));
-    if (!y) return stageLine(r, '');
+    if (!y) return blockerWords(r).replace(/^ · /, ''); /* no year end: no stage word under a "Year end" label (a phone card read it as the year end) */
     var figures = practiceKit.escapeHtml(y.locked) + '/' + practiceKit.escapeHtml(y.of) + ' ' + practiceKit.escapeHtml(practiceKit.translate('locked')) + ' · ' + (y.bank_to_end ? practiceKit.escapeHtml(practiceKit.translate('bank to')) + ' ' + practiceKit.escapeHtml(shortDay(y.end)) : practiceKit.escapeHtml(bankWords(r)));
     /* F4 (17 Nov): ONE line per client, the stage and the one blocker; the figures sit in the title and one press away on the sheet (no second statement of the blocker, so the row is not two lines) */
     return r.stage ? stageLine(r, figures.replace(/<[^>]*>/g, '')) : figures;
@@ -259,11 +259,18 @@
     var last = health.sales_yoy_state === 'ok' ? say(practiceKit.money(health.sales_prev_ytd_minor, client.currency)) + ' ' + say(tell('last year')) : '';
     return card('sales', say(tell('Sales this year')), say(practiceKit.money(health.sales_ytd_minor, client.currency)), last);
   }
-  /** the return: the oldest overdue one in amber, else the next one due */
+  /** the oldest late return, the same shape as the next one due: the day it was due, then the form, how late (the server's count) and the period */
+  function lateCard(bas, late) {
+    var say = practiceKit.escapeHtml, tell = practiceKit.translate, form = late.form || bas.form || '';
+    var days = late.days_late == null ? '' : say(late.days_late) + ' ' + say(tell('days late'));
+    var period = late.label ? say(late.label) + (late.n > 1 ? ' (+' + say(late.n - 1) + ')' : '') : '';
+    return card('return', say(tell('Return late')), say(practiceKit.dayWords(late.due)), [say(form), days, period].filter(Boolean).join(' · '), true);
+  }
+  /** the return: the oldest late one in amber, else the next one due */
   function returnCard(client) {
     var bas = client.bas || {}, late = bas.overdue, say = practiceKit.escapeHtml, tell = practiceKit.translate;
-    if (late) return card('return', say(tell('Return overdue')), say(late.label || late.form), say(tell('due')) + ' ' + say(practiceKit.dayWords(late.due)) + (late.n > 1 ? ' (+' + (late.n - 1) + ')' : ''), true);
-    if (!bas.due_date) return bas.why ? card('return', say(tell('Return due')), /^Not registered/.test(bas.why) ? say(tell('Not registered')) : '—', say(bas.why)) : '';
+    if (late) return lateCard(bas, late);
+    if (!bas.due_date) return bas.why ? card('return', say(tell('Return')), /^Not registered/.test(bas.why) ? say(tell('Not registered')) : '—', say(bas.why)) : '';
     return card('return', say(tell('Return due')), say(practiceKit.dayWords(bas.due_date)), say(bas.form || '') + (bas.due_in_days != null ? ' · ' + say(bas.due_in_days) + ' ' + say(tell('days')) : ''));
   }
   /** entries checked of entries, the open queries under it */

@@ -1053,7 +1053,7 @@
     'Closed — prepared, not lodged': 'மூடப்பட்டது — தயார், தாக்கல் செய்யப்படவில்லை',
     'overdue': 'காலம் கடந்தது',
     'Overdue': 'காலம் கடந்தது',
-    'Return overdue': 'ரிட்டர்ன் காலம் கடந்தது',
+    'Return late': 'ரிட்டர்ன் காலம் கடந்தது',
     'Closed on {day} by {name}': '{day} அன்று {name} மூடினார்',
     'Closed on {day}': '{day} அன்று மூடப்பட்டது',
     'Returns lodged outside ChitBridge, as you said': 'ரிட்டர்ன்கள் ChitBridge க்கு வெளியே தாக்கல் செய்யப்பட்டன, நீங்கள் கூறியபடி',

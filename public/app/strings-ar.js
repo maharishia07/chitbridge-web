@@ -1210,7 +1210,7 @@
     'Closed — prepared, not lodged': 'مُقفل — مُعدّ، غير مُقدَّم',
     'overdue': 'متأخر',
     'Overdue': 'متأخر',
-    'Return overdue': 'الإقرار متأخر',
+    'Return late': 'الإقرار متأخر',
     'Closed on {day} by {name}': 'أُقفلت في {day} بواسطة {name}',
     'Closed on {day}': 'أُقفلت في {day}',
     'Returns lodged outside ChitBridge, as you said': 'الإقرارات قُدّمت خارج ChitBridge، كما ذكرتَ',

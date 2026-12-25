@@ -1103,7 +1103,7 @@
     'Closed — prepared, not lodged': 'बंद — तैयार, दाखिल नहीं किया गया',
     'overdue': 'अतिदेय',
     'Overdue': 'अतिदेय',
-    'Return overdue': 'रिटर्न की समय-सीमा निकल गई',
+    'Return late': 'रिटर्न की समय-सीमा निकल गई',
     'Closed on {day} by {name}': '{day} को {name} ने बंद किया',
     'Closed on {day}': '{day} को बंद किया',
     'Returns lodged outside ChitBridge, as you said': 'रिटर्न ChitBridge के बाहर दाखिल किए गए, जैसा आपने बताया',
