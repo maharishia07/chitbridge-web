@@ -4145,9 +4145,13 @@ var BK_TBLINE = null;
 function bkTbLineLoaded() {
   BK_TBLINE = BK_TBLINE || new Promise(function (done) {
     if (typeof bkTbPicksHTML === 'function') return done();
-    document.head.appendChild(Object.assign(document.createElement('script'), { src: '/app/cap-books-tbline.js', onload: done, onerror: done })); /* a file that did not come leaves the bar without its line, never a blank page */
+    document.head.appendChild(Object.assign(document.createElement('script'), { src: '/app/cap-books-tbline.js', onload: done, onerror: bkTbLineMissing(done) })); /* a file that did not come leaves the bar without its line, never a blank page */
   });
   return BK_TBLINE;
+}
+/** the line's file did not come: the statements draw without Print and Export */
+function bkTbLineMissing(done) {
+  return function () { window.bkStmtFootHTML = function () { return ''; }; done(); };
 }
 /** the bar over the trial balance: the date, Show, and the chip that says whether debits equal credits */
 function bkTbBarHTML(asOf, ok, shown, currency) {
@@ -4541,7 +4545,7 @@ async function bkPL(body) {
       lead +
       '<div class="bk-scroll"><table class="bk-st" data-testid="pl-table">' + head + '<tbody>' +
       bkPlTableRows(reply, comparison, currency) +
-      '</tbody></table></div>' + (comparison ? bkOverNote(reply.over_rule, currency) : bkPlNoCompareNote(reply)) + (typeof bkStmtFootHTML === 'function' ? bkStmtFootHTML('pl') : ''); if (typeof bkPlColsPaint === 'function') bkPlColsPaint(body, reply, currency); /* P-14 columns + chart, P-11 the all-dash share hidden */
+      '</tbody></table></div>' + (comparison ? bkOverNote(reply.over_rule, currency) : bkPlNoCompareNote(reply)) + bkStmtFootHTML('pl'); if (typeof bkPlColsPaint === 'function') bkPlColsPaint(body, reply, currency); /* P-14 columns + chart, P-11 the all-dash share hidden */
     if (comparison) bkExplainPaint(body);
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Profit and loss');
@@ -4687,7 +4691,7 @@ async function bkBS(body) {
       bkBsSide(tx('Liabilities'), reply.liabilities, groups.liabilities, currency, reply.total_liabilities_minor, wasOf('total_liabilities_minor'), 'bs-total-liabilities', reply.asOf, fyFrom, change, reply) +
       bkBsSide(tx('Equity'), reply.equity, groups.equity, currency, reply.total_equity_minor, wasOf('total_equity_minor'), 'bs-total-equity', reply.asOf, fyFrom, change, reply) +
       bkBsTotalLeRow(reply, wasOf('total_liab_equity_minor'), currency, change) +
-      '</tbody></table></div>' + (change ? bkOverNote(reply.over_rule, currency, 'BKS006-P02', 'bs-over-note') : '') + (typeof bkStmtFootHTML === 'function' ? bkStmtFootHTML('bs') : '') + '<details id="bs_chart" data-testid="bs-chart" style="order:2"><summary>' + esc(tx('Month by month')) + '</summary></details>'; /* the note sits UNDER the table; ACC-473: the chart sits after it, closed until asked (cap-books-party.js) */
+      '</tbody></table></div>' + (change ? bkOverNote(reply.over_rule, currency, 'BKS006-P02', 'bs-over-note') : '') + bkStmtFootHTML('bs') + '<details id="bs_chart" data-testid="bs-chart" style="order:2"><summary>' + esc(tx('Month by month')) + '</summary></details>'; /* the note sits UNDER the table; ACC-473: the chart sits after it, closed until asked (cap-books-party.js) */
     bkBsChart(body, reply);
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Balance sheet');
