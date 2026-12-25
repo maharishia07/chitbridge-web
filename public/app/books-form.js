@@ -1,4 +1,4 @@
-/* app/books-form.js — THE ONE SWITCH of the books pages' new form (Athi 25 Dec 2026): is a part of it on, on this device?
+/* app/books-form.js — THE ONE SWITCH of the books pages' new form (the owner, 25 Dec 2026): is a part of it on, on this device?
  * OWNS      the device key cb_books_form (a comma list of parts) · bookForm(part) · the class bf-<part> on <html> for each part that is on (the CSS of a part hangs under it and nowhere else)
  * CALLED BY the books pages (accounts.html and network.html load it after device-id.js); each part's own code asks bookForm('<part>'); tests/books-form-switch.test.cjs
  * FLOW      cb_books_form (read through cbStoreRead) ──▶ the known parts named in it ──▶ bookForm(part) true, html.bf-<part>
