@@ -27,7 +27,7 @@
     'html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar] input[data-cbdate]{flex:0 0 8em;width:8em;min-width:0}html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar]:has(input[data-cbdate]) select{flex:0 1 auto;min-width:0}' +
     'html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar]:has(input[data-cbdate]) [data-testid=pl-range]{display:none}}' +
     /* the date's arrows and the lifted balance sheet bar keep the look they have on the page */
-    'html.bf-head #ba_band.bk-one .bv-slot button{background:var(--surface);color:var(--ink);border:1px solid var(--line-3);border-radius:9px;min-height:30px;height:30px;padding:0 9px}html.bf-head #ba_band.bk-one .bv-slot button:disabled{opacity:.45}' +
+    'html.bf-head #ba_band.bk-one .bv-slot button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:9px;min-height:30px;height:30px;padding:0 9px}html.bf-head #ba_band.bk-one .bv-slot button:disabled{opacity:.45}' +
     'html.bf-head #ba_band.bk-one [data-testid=bs-bar]{display:flex;flex-wrap:nowrap;gap:4px;margin:0!important;align-items:center}html.bf-head #ba_band.bk-one [data-testid=bs-range],html.bf-head #ba_band.bk-one [data-testid=bs-balanced]{display:none}' +
     'html.bf-head #ba_band.bk-one [data-testid=bs-bar] select{width:auto!important;min-height:30px;height:30px;padding-block:0}' +
     'html.bf-head #ba_band.bk-headed #ba_back{min-height:28px;height:30px;padding:0 9px}' +
