@@ -74,4 +74,12 @@ assert.ok(win.bgwDoneHtml(done).indexOf('in the books') < 0 && win.bgwDoneHtml(d
 assert.strictEqual(win.bgwRanWords(['h'], results), '1 payment sent to the owner to approve.');
 assert.strictEqual(win.bgwRanWords(['a', 'h'], results), '1 payment added. 1 payment sent to the owner to approve.');
 ok('a line waiting for the owner is neither in the books nor added');
+/* 25 Dec: a run that left lines. HAND: the payee has 1 line, it was left: the window never says it is in the books or that nothing is left */
+global.bulkLeft = () => ({ a: 'Answer the questions about this statement first.' });
+items.forEach((item) => { results[item.key] = { ok: true }; });
+delete results.a;
+assert.strictEqual(win.bgwDoneHtml(done).indexOf('Nothing'), -1);
+assert.ok(win.bgwDoneHtml(done).indexOf('1 payment is left for you.') > 0 && win.bgwDoneHtml(done).indexOf('in the books') < 0);
+delete global.bulkLeft;
+ok('after a run that left lines the finished window says so, never that nothing is left');
 console.log(ran + ' checks passed');
