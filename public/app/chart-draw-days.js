@@ -114,7 +114,7 @@
   }
 
   var tick = function (name, value, on, label, off) {
-    return '<label class="cbdays-tick"><input type="checkbox" data-days="' + name + '" value="' + value + '"' + (on ? ' checked' : '') + (off ? ' disabled' : '') + '> ' + escape(label) + '</label>';
+    return '<label class="cbdays-tick"><input data-cbsid="CMP104-B01" type="checkbox" data-days="' + name + '" value="' + value + '"' + (on ? ' checked' : '') + (off ? ' disabled' : '') + '> ' + escape(label) + '</label>';
   };
   /** the holiday tick in each state of the list: it stays where it is and says why it cannot be used */
   function holidayTick(choice, shop, words) {
@@ -128,15 +128,15 @@
     var words = wordsOf(opts),
       week = WEEK.map(function (weekday) { return tick('weekday', weekday, (choice.weekdays || []).indexOf(weekday) >= 0, dayName(weekday)); }).join(''),
       singles = (choice.days || []).map(function (day) {
-        return '<button type="button" class="cbdays-chip" data-days-off="' + day + '" aria-label="' + escape(words('Take off') + ' ' + dateWords(day)) + '">' + escape(dateWords(day)) + ' ×</button>';
+        return '<button data-cbsid="CMP104-B02" type="button" class="cbdays-chip" data-days-off="' + day + '" aria-label="' + escape(words('Take off') + ' ' + dateWords(day)) + '">' + escape(dateWords(day)) + ' ×</button>';
       }).join('');
     return (
-      '<fieldset class="cbdays"><legend>' + escape(words('Days')) + '</legend>' + week + holidayTick(choice, shop, words) +
+      '<fieldset data-cbsid="CMP104" class="cbdays"><legend>' + escape(words('Days')) + '</legend>' + week + holidayTick(choice, shop, words) +
       (shop && shop.closed ? tick('closed', '1', choice.closed, words('Closed day')) : '') +
       (shop && shop.busy ? tick('busy', '1', choice.busy, words('Busy day')) : '') +
       (shop && shop.special ? tick('special', '1', choice.special, words('Special day')) : '') +
       (shop && (shop.state === 'ready' || shop.state === 'none') ? tick('other', '1', choice.other, words('Other days')) : '') + /* a list not read cannot say which days are other */
-      '<label class="cbdays-tick">' + escape(words('One day')) + ' <input type="date" data-days="day"></label>' + singles + '</fieldset>'
+      '<label class="cbdays-tick">' + escape(words('One day')) + ' <input data-cbsid="CMP104-B03" type="date" data-days="day"></label>' + singles + '</fieldset>'
     );
   }
   /** the choice after one tick, date or chip */
