@@ -1154,8 +1154,17 @@ function rdBack() {
   if (typeof renderApp === 'function') renderApp();
 }
 // Trade ready — FULL-WIDTH, uniform with Task. Tabs: Certification (standing) · Clearance (per-shipment) · Commercial.
+/** ?renew=standard|doc|title (To do and Risk & Compliance): the upload box for exactly that paper, once; the address then forgets it */
+function rdRenewAsked() {
+  var ask = /[?&]renew=([^&#]+)/.exec(location.search);
+  if (!ask) return;
+  var paper = decodeURIComponent(ask[1]).split('|');
+  history.replaceState(null, '', location.pathname + location.hash);
+  UI.readiness = UI.readiness || { clearances: [{ standard: paper[0], doc: paper[1], title: paper[2] }] };
+  setTimeout(gatherReadiness, 0, paper[0], paper[1]);
+}
 function readinessScreen() {
-  var tab = UI.rdTab || 'certification';
+  var tab = UI.rdTab || 'certification'; rdRenewAsked(); /* a link that names one paper opens its upload box, once */
   if (UI.profile === undefined && typeof rdLoadDeclaration === 'function') rdLoadDeclaration(); // the entity's declaration (checkboxes)
   var shell = function (inner) {
     return '<div style="flex:1;display:flex;flex-direction:column;min-height:0">' + _rdHeader() + _rdTabInfo(tab) + inner + '</div>';

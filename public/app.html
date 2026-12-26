@@ -30067,7 +30067,7 @@ try {
 } catch (_) {}
 try {
   if (SESSION.token) {
-    const _nv = localStorage.getItem(uk('cb_nav'));
+    const _nv = /[?&]renew=/.test(location.search) ? 'readiness' : localStorage.getItem(uk('cb_nav')); /* ?renew= opens Trade ready (cap-readiness opens that paper's box) */
     if (_nv) {
       UI.nav = _nv;
       if (_nv === 'order') UI.folder = 'order';

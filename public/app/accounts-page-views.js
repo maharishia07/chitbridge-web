@@ -235,6 +235,7 @@ function todoGo(i) {
   const todoItem = ACCOUNTS_PAGE.todo && ACCOUNTS_PAGE.todo[i];
   if (!todoItem || (todoItem.kind === 'entries_to_ok' && CBBooksHeldOk.showFirst())) return; /* walk P2 row 24: the button lands ON the waiting entry (focus on its Accept), not on the whole Day book */
   const screen = TODO_KIND_SCREEN[todoItem.kind] || (todoItem.action || {}).screen;
+  if (screen === 'readiness') { window.open('/app.html?renew=' + encodeURIComponent(((todoItem.items || [])[0] || {}).renew || ''), '_blank', 'noopener'); return; } /* a paper to renew: its own upload box, in Trade ready */
   if (TODO_HOME[screen]) {
     navTo(TODO_HOME[screen]);
     return;

@@ -14,7 +14,7 @@
   var view = { show: '', rows: [], say: null, list: null };
   var PAPER_WORDS = { expired: 'Expired', renew_soon: 'Renew soon', valid: 'Valid', no_end: 'No end date given' };
   /** where a row is put right, by its screen; a privacy request has no screen yet */
-  var STEPS = { gstclose: 'Open returns', payables: 'Open Payables', readiness: 'Open Trade ready in the app' };
+  var STEPS = { gstclose: 'Open returns', payables: 'Open Payables', readiness: 'Renew' };
 
   /** the state of a row in words, from what the server said */
   function stateWords(one, say) {
@@ -40,7 +40,9 @@
   function stepLink(one, say) {
     var words = STEPS[one.screen];
     if (!words || (one.state === 'in_order' && one.paper !== 'renew_soon') || (one.state === 'coming' && one.screen !== 'gstclose')) return '';
-    var href = one.screen === 'readiness' ? '/app.html' : '/accounts.html' + (one.period_key && one.state === 'not_in_order' ? '?period=' + encodeURIComponent(one.period_key) : '') + '#' + one.screen;
+    var paper = one.screen === 'readiness' ? one.key.split('|').slice(1).concat(one.what) : null;
+    if (paper && one.state === 'not_looked') words = 'Add this paper';
+    var href = paper ? '/app.html?renew=' + encodeURIComponent(paper.join('|')) : '/accounts.html' + (one.period_key && one.state === 'not_in_order' ? '?period=' + encodeURIComponent(one.period_key) : '') + '#' + one.screen;
     return '<a data-cbsid="BKS031-B14" href="' + say.esc(href) + '" target="_blank" rel="noopener">' + say.esc(say.tx(words)) + '</a>';
   }
   function columns(say) {
