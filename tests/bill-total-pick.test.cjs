@@ -66,8 +66,8 @@ assert(/fmtMoney\(billTotalOf\(summary\), code/.test(read('app/authority-forms-p
 
 /* mutations: each must turn row b red */
 const b = row('b-b2b-before-2nov');
-const swapped = SRC.replace(/  var m = s\.money[^\n]*\n  if \(m != null\) return m;\n  var t = billFigure\(s\.total_value\);\n  return t != null \? t : billFigure\(raw\);/,
-  '  var t = billFigure(s.total_value);\n  if (t != null) return t;\n  var m = s.money && typeof s.money === "object" ? billFigure(s.money.total) : null;\n  return m != null ? m : billFigure(raw);');
+const swapped = SRC.replace(/  var taxIn = header\.money[^\n]*\n  if \(taxIn != null\) return taxIn;\n  var stored = billFigure\(header\.total_value\);\n  return stored != null \? stored : billFigure\(raw\);/,
+  '  var stored = billFigure(header.total_value);\n  if (stored != null) return stored;\n  var taxIn = header.money && typeof header.money === "object" ? billFigure(header.money.total) : null;\n  return taxIn != null ? taxIn : billFigure(raw);');
 assert.notStrictEqual(swapped, SRC, 'mutation 1 applied');
 assert.notStrictEqual(helperOf(swapped)(b.summary), 189, 'arms swapped: row b must go red');
 const wrong = exprC2.replace('(summary,', '(reply.delivery_summary,');
