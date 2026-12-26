@@ -235,11 +235,16 @@
 
   /** the other account alone, without the name */
   var otherAccount = function (line) { return otherWords(Object.assign({}, line, { party_name: '', what: '' })); };
+  /** a row's words: who it names, and under it the other account when the lines of this side do not all say the same one */
+  var namedHtml = function (line) {
+    var who = line.party_name, under = who && view.mixed ? otherAccount(line) : '';
+    return escape(who || otherWords(line)) + (under ? '<small>' + escape(under) + '</small>' : '');
+  };
 
-  /** date · who it names, and under it the other account when the lines of this side do not all say the same one · document number · amount */
+  /** date · the name and the other account (namedHtml) · document number · amount */
   function rowHtml(entry, dup) {
-    var line = entry.line, who = line.party_name || '', said = who || otherWords(line), under = who && view.mixed ? otherAccount(line) : '';
-    return '<div class="lw-row' + (view.state.seen === entry.day ? ' seen' : '') + '" data-testid="ledger-window-row" data-day="' + entry.day + '" ' + pressable(line) + '><span>' + escape(dayWords(line.date, 'short')) + '</span><span class="lw-what" title="' + escape(line.what || otherWords(line)) + '">' + escape(said) + (under ? '<small>' + escape(under) + '</small>' : '') + '</span>' +
+    var line = entry.line;
+    return '<div class="lw-row' + (view.state.seen === entry.day ? ' seen' : '') + '" data-testid="ledger-window-row" data-day="' + entry.day + '" ' + pressable(line) + '><span>' + escape(dayWords(line.date, 'short')) + '</span><span class="lw-what" title="' + escape(line.what || otherWords(line)) + '">' + namedHtml(line) + '</span>' +
       '<span class="lw-ref">' + escape(line.ref || line.entry_no || '') + '</span><span class="num">' + escape(amount(entry.minor)) + '</span>' + (dup[entry.key] ? '<small class="lw-flag">' + escape(wording('Same day, same amount')) + '</small>' : '') + '</div>';
   }
 

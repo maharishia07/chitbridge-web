@@ -3,7 +3,11 @@
  * CALLED BY books-ledger-window.js (first user); the payments window, Dues and Profit and loss are to use this file, never a copy of it
  * RULE      the look is the shared list's own (.cbl-tbtn, .cbl-pop, .cbl-fchip in list-ctl-css.js). The list's popup and chip functions cannot be called from outside CBList.mount, so this file draws its own.
  * RULE      it sets nothing and keeps nothing: the page gives the choices and the value, and draws again on a pick
+ * FLOW      page draws html(spec) ──▶ bind(box) once ──▶ press: popup opens ──▶ pick or × ──▶ the page's own handler, which draws again
  * CARD      14-accounting/books
+ * ID        CMP033
+ * OWNER     cb-finance
+ * RISK      ui (read only)
  */
 'use strict';
 (function (root) {
@@ -48,12 +52,13 @@
     shut(box);
     if (was) return;
     button.setAttribute('aria-expanded', 'true');
-    var pop = button.nextElementSibling;
-    pop.hidden = false;
-    var first = pop.querySelector('[aria-checked="true"]') || pop.querySelector('button');
+    var popup = button.nextElementSibling;
+    popup.hidden = false;
+    var first = popup.querySelector('[aria-checked="true"]') || popup.querySelector('button');
     if (first) first.focus();
   }
 
+  /** a press in the box: a button opens its popup, an item picks, a chip's × removes, a press elsewhere shuts */
   function onClick(box, handlers, event) {
     var opener = event.target.closest('[data-cbtr-open]');
     if (opener) return toggle(box, opener);
@@ -69,8 +74,8 @@
 
   /** Escape shuts the popup only (not the window it stands in); the arrows move between the items */
   function onKey(box, event) {
-    var pop = event.target.closest && event.target.closest('[data-cbtr-menu]');
-    if (!pop) return;
+    var popup = event.target.closest && event.target.closest('[data-cbtr-menu]');
+    if (!popup) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
@@ -80,7 +85,7 @@
     }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
-    var items = Array.from(pop.querySelectorAll('button')), at = items.indexOf(event.target);
+    var items = Array.from(popup.querySelectorAll('button')), at = items.indexOf(event.target);
     items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
   }
 
