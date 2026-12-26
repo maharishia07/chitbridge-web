@@ -152,14 +152,14 @@ function ctDeclaredRows(d) {
   return rows;
 }
 /** The declared columns that carry a value, as view rows. Only scalars: an object is a record, not a value. */
-function ctDeclaredViewRows(d, kv) {
+function ctDeclaredViewRows(d, pairRow) {
   return ctDeclaredList()
     .filter(function (item) {
       const v = d[item.field_key];
       return v != null && v !== '' && typeof v !== 'object';
     })
     .map(function (item) {
-      return kv(esc(item.field_name || item.field_key), d[item.field_key]);
+      return pairRow(esc(item.field_name || item.field_key), d[item.field_key]);
     })
     .join('');
 }

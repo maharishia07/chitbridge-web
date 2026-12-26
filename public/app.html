@@ -2124,8 +2124,8 @@ async function answer(question, contextKey) {
   if (typeof CFG !== 'undefined' && CFG.ASSIST_LLM) {
     // tier 1 — only when explicitly enabled
     try {
-      const a = await Promise.race([askLLM(question, contextKey), _timeout(6000)]);
-      if (a) return a; // got a model answer — use it
+      const reply = await Promise.race([askLLM(question, contextKey), _timeout(6000)]);
+      if (reply) return reply; // got a model answer — use it
     } catch (failure) {
       if (typeof cbQuiet === 'function') cbQuiet('app: swallow - NEVER surface the failure; fall through to the floor', failure);
     }
