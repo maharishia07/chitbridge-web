@@ -34,6 +34,7 @@ console.log('the Trend chart stands on the month charts\' one axis');
   const svg = D.bars(points, { width: 390, height: 170, id: 'tr', tid: 'tr', aria: 'Sales' }) + '\n' + D.spark([1, 2, null, 5, 3], { aria: 's' });
   const drawn = D.bars(points, { width: 390, height: 170, id: 'tr', tid: 'tr', aria: 'Sales', fmt: (minor) => 'm' + minor });
   check((drawn.match(/data-testid="tr-bar-/g) || []).length === 12 && /data-axis="zero"/.test(drawn) && /data-axis="amount"[^>]*>m0</.test(drawn), 'twelve bars over the one axis, from zero, its amounts at the side');
+  check((drawn.match(/data-testid="tr-value"/g) || []).length === 11, 'every column with a figure carries its amount (26 Dec); the month with no record carries none');
   check(/stroke:var\(--muted,#6f6450\)/.test(svg), 'the previous line keeps the Trend page colour when no previous colour is passed');
   check(/stroke:rgb\(1,2,3\)/.test(D.bars(points, { width: 390, previous: 'rgb(1,2,3)', id: 'x' })), 'a caller-measured previous colour reaches the dashed line');
   check(/<title>Sales<\/title><desc>12 months/.test(D.spark([1, 2], { aria: 's', title: 'Sales', desc: '12 months' })), 'a sparkline given title + desc carries both');

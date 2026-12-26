@@ -126,6 +126,27 @@
       : '';
   }
 
+  /** where each bar's amount stands: level, above a gain and below a loss; one that would meet an earlier one a line further out. The words: the caller's writer, else the short money of the side amounts */
+  function amountSpots(points, layout, options) {
+    var write = options.fmt || (options.currency && root.CBUiMoney && function (minor) { return root.CBUiMoney.shortText(minor, options.currency); });
+    var placed = [];
+    if (write) points.forEach(function (point, index) {
+      var value = figure(point.value);
+      if (value === null) return;
+      var text = String(write(value)), wide = text.length * 6, x = Math.max(layout.left + wide / 2, Math.min(layout.left + index * layout.step + layout.step / 2, options.width - wide / 2)); /* sum-ok: pixels of an amount on the drawing, no money */
+      var out = value < 0 ? 11 : -11, y = value < 0 ? layout.yOf(value) + 11 : Math.min(layout.zero, layout.yOf(value)) - 4; /* sum-ok: pixels of the drawing, no money */
+      var meets = function (other) { return Math.abs(x - other.x) < (wide + other.wide) / 2 + 3 && Math.abs(y - other.y) < 11; }; /* sum-ok: pixels of the drawing, no money */
+      while (placed.some(meets)) y += out; /* sum-ok: one line further out, pixels */
+      placed.push({ x: x, y: y, wide: wide, text: text });
+    });
+    return placed;
+  }
+  function amountsOf(points, layout, options, testId) {
+    return amountSpots(points, layout, options).map(function (spot) {
+      return '<text x="' + spot.x.toFixed(1) + '" y="' + spot.y.toFixed(1) + '" text-anchor="middle" data-testid="' + escape(testId + '-value') + '" style="font:10px var(--mono,monospace);fill:var(--ink,#2a2418);stroke:var(--words-ground,var(--card,#fffdf8));stroke-width:3;paint-order:stroke">' + escape(spot.text) + '</text>';
+    }).join('');
+  }
+
   /** the labels under the bars: every k-th, counted from the newest so the latest always has its label */
   function labelsOf(points, layout, chartHeight) {
     var every = Math.max(1, Math.ceil(LABEL_GAP / layout.step)),
@@ -205,6 +226,8 @@
       id = settings.id,
       testId = settings.testId;
     var layout = geometryOf(list, settings);
+    var spots = amountSpots(list, layout, Object.assign({}, options, { width: width }));
+    var over = Math.ceil(Math.max.apply(null, spots.map(function (spot) { return 9 - spot.y; }).concat(0))), under = Math.ceil(Math.max.apply(null, spots.map(function (spot) { return spot.y + 2 - (height - PAD_BOTTOM); }).concat(0))); /* sum-ok: pixels of the drawing, no money */
     layout.actual = settings.actual;
     layout.previous = settings.previous; /* REP-36: a caller that measured the previous colour (palette) passes it; the Trend page does not */
     var hatch = hatchDefs(id, layout.actual);
@@ -213,16 +236,17 @@
       '<svg viewBox="0 0 ' +
       width +
       ' ' +
-      height +
+      (height + over + under) +
       '" role="img" aria-label="' +
       escape(options.aria || '') +
       '" data-testid="' +
       escape(testId + '-chart') +
       '"' + codeAttr(options.codes, 'chart') + ' style="display:block;width:100%;height:' +
-      height +
+      (height + over + under) +
       'px;overflow:visible;stroke:none;fill:none">' +
       hatch +
       scaleWords +
+      '<g transform="translate(0 ' + over + ')">' +
       CBDraw.axis.grid(layout.made, layout.yOf, width) +
       list
         .map(function (point, index) {
@@ -230,7 +254,9 @@
         })
         .join('') +
       lineOf(list, layout) +
-      labelsOf(list, layout, height) +
+      amountsOf(list, layout, Object.assign({}, options, { width: width }), testId) +
+      labelsOf(list, layout, height + under) +
+      '</g>' +
       '</svg>'
     );
   }
