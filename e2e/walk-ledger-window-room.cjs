@@ -1,0 +1,93 @@
+#!/usr/bin/env node
+/**
+ * e2e/walk-ledger-window-room.cjs — the ledger's window: nothing of the control chart is drawn over the count, the calendar or the list, at 1138x640, 1366x768 and 390, light and dark, by date and grouped by month.
+ *
+ * OWNS      the measure of the chart's DRAWING (not only its box, which may be lower than what it draws) against the parts under it
+ * CALLED BY e2e/run-shard.cjs (walk-*.cjs)
+ * OWNER     cb-finance
+ * CARD      14-accounting/books
+ * Which api: a STAND-IN answering in the page. /config.js is answered by this walk; any request to a production host is aborted and fails the run.
+ */
+'use strict';
+const path = require('path');
+const W = require('./lib/walk.cjs');
+const C = require('./lib/contract.cjs');
+const books = require('./lib/books-api.cjs');
+const J = C.json;
+const SHOTS = path.join(__dirname, 'shots');
+const example = (key) => { const hit = C.load().routes.filter((e) => e.key === key)[0]; return hit ? JSON.parse(JSON.stringify(hit.example)) : null; };
+
+/* eight rent entries in each of July to November 2026, 100.00 to 170.00: 1,080.00 a month, 5,400.00 in all */
+const LINES = [];
+for (let month = 7; month <= 11; month++) {
+  [2, 5, 9, 12, 16, 19, 23, 26].forEach((day, n) => LINES.push({ date: '2026-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0'), what: 'Rent, part ' + (n + 1), ref: 'PV/' + month + '/' + (n + 1), dr_minor: 10000 + n * 1000, cr_minor: 0, party_name: null }));
+}
+const SUM = 540000;
+const RENT = { code: '6010', name: 'Rent', role: 'x', amount_minor: SUM, prior_minor: 0, change_bp: 0, share_bp: 10000, prior_share_bp: null };
+const PL = {
+  currency: 'AUD', from: '2026-07-01', to: '2026-11-30', income: [], expense: [], total_income_minor: 0, total_expense_minor: SUM, profit_minor: -SUM, profit_share_bp: 0, total_income_share_bp: 0, total_expense_share_bp: 10000,
+  period: { preset: 'ytd', step: 0, can_next: false, from: '2026-07-01', to: '2026-11-30' }, presets: [{ id: 'ytd', label: 'This year to date' }], compare: null,
+  by_line: { income: [], expense: [{ line: 'other', label: 'Other expenses', side: 'expense', amount_minor: SUM, prior_minor: 0, change_bp: 0, share_bp: 10000, accounts: [RENT] }] }
+};
+
+function answer(route) {
+  const q = route.request(), u = new URL(q.url()), p = u.pathname, m = q.method();
+  if (p === '/api/entities/me') return J(route, 200, { entity: { display_name: 'Bondi Grocer', currency_code: 'AUD', country: 'AU', locale: { format: 'en-AU', langs: ['en'], cur: ['AUD'] } } });
+  if (p === '/api/books/health') return J(route, 200, books.health({ currency: 'AUD', year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 }, country: books.csStatus('AU', 'Australia') }));
+  if (p === '/api/books/pl') return J(route, 200, PL);
+  if (/^\/api\/books\/ledger\//.test(p)) return J(route, 200, books.ledger('6010', 'Rent', LINES, { currency: 'AUD', closing_minor: SUM }));
+  if (p === '/api/books/may') return J(route, 200, books.may({ owner: true }));
+  if (p === '/api/books/periods') return J(route, 200, books.periods([]));
+  if (p === '/api/books/todo') return J(route, 200, []);
+  const fallback = example(m + ' ' + p);
+  return fallback ? J(route, 200, fallback) : J(route, 404, { error: 'not found' });
+}
+
+/* in the page: every drawn mark of the chart against the boxes of the parts that stand under or beside it */
+const overlaps = () => {
+  const sheet = document.getElementById('lw_sheet');
+  const marks = Array.from(sheet.querySelectorAll('svg.cbctl-plot circle, svg.cbctl-plot text, svg.cbctl-plot line, svg.cbctl-plot rect'))
+    .filter((node) => !/hit/.test(node.getAttribute('class') || ''))
+    .map((node) => node.getBoundingClientRect()).filter((r) => r.width || r.height);
+  const parts = { count: '[data-testid="ledger-window-count"]', calendar: '.bgc-cal', list: '.bgc-list' };
+  const out = { marks: marks.length };
+  Object.keys(parts).forEach((name) => {
+    const node = sheet.querySelector(parts[name]), box = node && node.getBoundingClientRect();
+    out[name] = !box || !box.height ? 'not shown' : marks.filter((r) => r.right > box.left + 1 && r.left < box.right - 1 && r.bottom > box.top + 1 && r.top < box.bottom - 1).length;
+  });
+  return out;
+};
+
+W.run('ledger-window-room', async (w) => {
+  for (const vp of [{ width: 1138, height: 640 }, { width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+    const ctx = await w.browser.newContext({ viewport: vp, timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+    const production = [];
+    await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    await ctx.route(/railway\.app/, (r) => { production.push(r.request().url()); return r.abort(); });
+    await ctx.route(/\/config\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: 'window.CB_API = location.origin;' }));
+    await ctx.route('**/api/**', answer);
+    await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); localStorage.setItem('cb_books_form', 'ledgerwin,ledgergroup'); } catch (_) {} }, JSON.parse(W.session('Bondi Grocer', 'Bondi Grocer')));
+    const page = await ctx.newPage();
+    const errs = []; page.on('pageerror', (e) => errs.push(String(e && e.message || e)));
+    await page.goto(w.base + '/accounts.html#pl');
+    for (const [group, theme] of [['date', 'light'], ['month', 'light'], ['date', 'dark'], ['month', 'dark']]) {
+      await w.step(vp.width + '-' + group + '-' + theme, 'the chart draws over nothing, by ' + group + ', ' + theme + ', at ' + vp.width + 'x' + vp.height, async () => {
+        errs.length = 0;
+        if (!(await page.locator('#lw_sheet').count())) {
+          await page.waitForSelector('[data-testid="pl-table"]', { timeout: 30000 });
+          await page.locator('[data-testid="pl-table"] button.bk-dl', { hasText: 'Rent' }).first().click({ timeout: 8000 });
+          await page.waitForSelector('[data-testid="ledger-window-row"]', { timeout: 15000 });
+        }
+        await page.evaluate((name) => document.documentElement.setAttribute('data-theme', name), theme);
+        await page.locator('[data-testid="ledger-window-group-' + group + '"]').click({ timeout: 8000 });
+        await page.waitForTimeout(700);
+        const seen = await page.evaluate(overlaps);
+        await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-' + group + '-' + theme + '.png') });
+        if (production.length) throw new Error('a request went to a production host');
+        const clear = ['count', 'calendar', 'list'].every((name) => seen[name] === 0 || seen[name] === 'not shown');
+        return { ok: seen.marks > 10 && clear && !errs.length, saw: JSON.stringify(seen) + (errs.length ? ' error ' + errs[0].slice(0, 120) : '') };
+      });
+    }
+    await ctx.close();
+  }
+});
