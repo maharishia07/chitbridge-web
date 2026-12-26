@@ -65,6 +65,11 @@
     var period = one.period_key && one.state === 'not_in_order' ? '?period=' + encodeURIComponent(one.period_key) : '';
     return '/accounts.html' + period + '#' + one.screen;
   }
+  /** the next step's words; adding = a paper with no standing, where a day or the shop's own word may be on record with nothing held */
+  function stepWords(one, adding) {
+    if (adding) return one.valid_until || one.paper === 'declared' ? 'Add the document or its number' : 'Add this paper';
+    return one.paper === 'no_end' ? 'Add the date' : STEPS[one.screen];
+  }
   /** the next step's link; Renew is off until a paper's earlier record is kept (CMP-62, switch "renew") */
   function stepLink(one, says) {
     if (!hasStep(one)) return '';
@@ -72,9 +77,7 @@
     var adding = paper && one.state === 'not_looked';
     if (paper && !adding && !(typeof bookForm === 'function' && bookForm('renew'))) return '';
     var href = paper ? '/app.html?renew=' + encodeURIComponent(paper.join('|')) + '#/app/readiness' /* without it a signed-in owner is sent to Home and the box never opens */ : screenHref(one);
-    var onRecord = adding && (one.valid_until || one.paper === 'declared'); /* a day or the shop's own word is kept, nothing is held */
-    var words = adding ? (onRecord ? 'Add the document or its number' : 'Add this paper') : one.paper === 'no_end' ? 'Add the date' : STEPS[one.screen];
-    return '<a data-cbsid="BKS031-B14" href="' + says.esc(href) + '" target="_blank" rel="noopener">' + says.esc(says.tx(words)) + '</a>';
+    return '<a data-cbsid="BKS031-B14" href="' + says.esc(href) + '" target="_blank" rel="noopener">' + says.esc(says.tx(stepWords(one, adding))) + '</a>';
   }
   /** a paper saved by mistake: the record before the last save can be made current again (the one replaced is kept too) */
   function putBackButton(one, says) {
