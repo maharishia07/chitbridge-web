@@ -13,7 +13,8 @@ Object.assign(global, {
   /* today's page's own pieces, stood in for: this case reads which of them the new page puts where */
   ovNote: (...said) => said.filter(Boolean).join(' · '), ovChange: (fig) => (fig && fig.change_bp ? 'up ' + fig.change_bp + ' on last year' : ''),
   CBTaxReg: { showsTaxWords: () => true }, OVERVIEW: { reg: null }, ovSplitNote: () => '', ovTaxFree: (s) => s, ovHeldNote: (toPay) => (toPay && toPay.held_minor ? 'held M' + toPay.held_minor : ''),
-  ovOwesEarlier: (t) => !!t.earlier, ovRefundMinor: () => null, ovTaxLabel: (word) => word, ovOwedParts: () => 'earlier part due', ovTaxLineNote: () => '', ovDeps: () => ({}), MC: { cashNote: () => 'cash words' }
+  ovOwesEarlier: (t) => !!t.earlier, ovRefundMinor: () => null, ovTaxLabel: (word) => word, ovOwedParts: () => 'earlier part due', ovTaxLineNote: () => '', ovDeps: () => ({}), MC: { cashNote: () => 'cash words' },
+  bkDuesNetParts: (reply, side) => (reply.side_groups && side === 'customer' ? { owed: reply.side_groups.rcv.total_minor, paid: -reply.side_groups.cadv.total_minor, net: reply.total_minor } : null)
 });
 require(path.join(__dirname, '../public/app/risk-words.js'));
 const { doHtml } = require(path.join(__dirname, '../public/app/place-doing.js'));
@@ -56,6 +57,9 @@ assert.ok(/M60/.test(html) && /held M7/.test(html), 'To collect is the books tot
 assert.ok(/data-testid="do-tax"[^]*?earlier part due[^]*?M12/.test(html), 'tax from an earlier return: the total with its parts');
 assert.ok(!/do-tax/.test(doHtml(answer({ cash: null }), risk({}, {}, {}), unlooked)), 'a figure that was not sent has no line');
 assert.ok(/up 500 on last year/.test(doHtml(answer({ profit: { minor: 70, prior_minor: 66, change_bp: 500 } }), risk({}, {}, {}), unlooked)), 'the change on last year stays beside its line');
+
+const paidAhead = doHtml(answer({ to_collect: { minor: 55 }, side_groups: { rcv: { total_minor: 60 }, cadv: { total_minor: -5 } } }), risk({}, {}, {}), unlooked);
+assert.ok(/>To collect<[^]*?M60<[^]*?Customers paid ahead[^]*?M5<[^]*?Net, what customers owe you[^]*?M55</.test(paidAhead), 'someone paid ahead: "To collect" is what is owed, as Dues says it, and the net is named net');
 
 /* ── the order of the reads (the card's read is slow: the whole cash forecast) ── */
 const page = require(path.join(__dirname, '../public/app/place-doing.js'));

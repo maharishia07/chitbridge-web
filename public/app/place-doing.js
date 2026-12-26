@@ -124,13 +124,22 @@ function doLateCell(risk) {
   if (!credit || credit.state !== 'looked') return '<span class="do-hint">' + esc(tx('Could not be looked at')) + '</span>';
   return '<span' + (credit.amount_minor > 0 ? ' class="do-red"' : '') + '>' + esc(doMoney(credit.amount_minor || 0)) + '</span>';
 }
+/** one side's standing: the server's net figure alone, or (paid ahead) owed · paid ahead · net as the Dues page heads them */
+function doStanding(answer, total, side, words) {
+  if (!total || total.minor === null || total.minor === undefined) return '';
+  const reply = { side_groups: answer.side_groups, total_minor: side === 'supplier' ? -total.minor : total.minor }; /* sum-ok: the sign the Dues reply gives a supplier net, no sum */
+  const parts = bkDuesNetParts(reply, side);
+  if (!parts) return doPair(tx(words[0]), total.minor, '#dues');
+  return doPair(tx(words[0]), parts.owed, '#dues') + doPair(tx(words[1]), parts.paid, '#dues') + doPair(tx(words[2]), parts.net, '#dues');
+}
 /** they owe you and you owe: the books' own totals (To collect, To pay); not due yet as Dues ages it */
 function doSides(answer, risk) {
   const aged = answer.aged_totals && answer.aged_totals.customer;
   const late = risk && !risk.refused ? '<tr><th scope="row"><a href="#dues">' + esc(tx('Late')) + '</a></th><td class="do-n" id="do_late" data-testid="do-late">' + doLateCell(risk) + '</td></tr>' : '';
-  const owed = doPair(tx('To collect'), answer.to_collect ? answer.to_collect.minor : null, '#dues') + doPair(tx('Not due yet'), aged ? aged.not_due : null, '#dues') + late;
+  /* "To collect" and "To pay" are the Dues page's own figures under its own words: what is owed, and where someone was paid ahead the net beside it (bkDuesNetParts, the one reader) */
+  const owed = doStanding(answer, answer.to_collect, 'customer', ['To collect', 'Customers paid ahead', 'Net, what customers owe you']) + doPair(tx('Not due yet'), aged ? aged.not_due : null, '#dues') + late;
   const held = ovHeldNote(answer.to_pay);
-  const owe = doPair(tx('To pay'), answer.to_pay ? answer.to_pay.minor : null, '#dues') + (held ? '<tr><td colspan="2" class="do-hint">' + held + '</td></tr>' : '') + doTaxRow(answer.cash && answer.cash.gst);
+  const owe = doStanding(answer, answer.to_pay, 'supplier', ['To pay', 'Suppliers paid ahead', 'Net, you owe']) + (held ? '<tr><td colspan="2" class="do-hint">' + held + '</td></tr>' : '') + doTaxRow(answer.cash && answer.cash.gst);
   return '<div class="do-two">' + doSide('owed', 'They owe you', owed) + doSide('owe', 'You owe', owe) + '</div>';
 }
 /** the whole page from the two reads and the bank page's own look */
