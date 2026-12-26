@@ -202,6 +202,17 @@ W.run('ledger-window-room', async (w) => {
       await unchip('when');
       return { ok: /Shown 8 of 40/.test(seen.month[0]) && /Sep 2026/.test(seen.month[1].join()) && /Shown 8 of 40/.test(seen.name[0]) && /Aug 2026/.test(seen.name[1].join()) && /Shown 1 of 40/.test(seen.day[0]) && /Shown 40 of 40/.test(seen.back) && /Shown 40 of 40/.test(seen.year[0]) && !errs.length, saw: JSON.stringify(seen) + (errs[0] || '') };
     });
+    /* every ground is a mix of theme tokens: Cream and Dark are judged, Terminal and High Contrast Dark are for the pictures */
+    await w.step(vp.width + '-themes', 'the chart stands in its frame on each theme, at ' + vp.width + 'x' + vp.height, async () => {
+      const seen = {};
+      for (const name of ['cream', 'dark', 'terminal', 'hcdark']) {
+        await page.evaluate((theme) => document.documentElement.setAttribute('data-theme', theme), name);
+        await page.waitForTimeout(300);
+        seen[name] = await page.evaluate(() => { const frame = getComputedStyle(document.querySelector('#lw_sheet .cbctl')); return [frame.borderTopWidth, frame.backgroundColor]; });
+        await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-theme-' + name + '.png') });
+      }
+      return { ok: seen.cream[0] === '1px' && seen.dark[0] === '1px' && seen.cream[1] !== seen.dark[1] && !errs.length, saw: JSON.stringify(seen) };
+    });
     await ctx.close();
   }
 });
