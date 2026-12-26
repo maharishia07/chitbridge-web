@@ -215,7 +215,7 @@ function bkLockWaitsForFx(rows) {
   }
   if (!globalThis.CBLate) return false;
   rows.textContent = tx('Reading…');
-  CBLate.ready('people').then(function () {
+  globalThis.CBLate.ready('people').then(function () {
     if (!rows.isConnected) return;
     if (typeof fxLockLine === 'function') bkLockRowsPaint();
     else rows.textContent = tx('Foreign balances did not load. Reload the page before you lock a month.');
