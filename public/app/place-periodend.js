@@ -49,11 +49,11 @@ function periodEndLockWord(lock) {
 /** the list's columns: the month, its entries, then the server's words for the bank, what is left to clear up, the tax return and the lock, and what comes next */
 function periodEndColumns() {
   return [
-    { key: 'month', label: tx('Month'), prio: 1, w: 90, keep: true, html: true, value: function (m) { return m.month; }, cell: function (m) { return '<b>' + esc(m.label || m.month) + '</b>'; } },
-    { key: 'entries', label: tx('Entries'), prio: 3, w: 70, num: true, keep: true, html: true, value: function (m) { return m.entries; }, cell: function (m) { return typeof m.entries === 'number' ? esc(String(m.entries)) : periodEndUnknown(); } },
-    { key: 'bank', label: tx('Bank'), prio: 3, w: 110, keep: true, html: true, cell: function (m) { return periodEndSaid(m.bank); } },
-    { key: 'clear', label: tx('To clear up'), prio: 3, w: 160, keep: true, html: true, cell: function (m) { return periodEndSaid(m.clear_up); } },
-    { key: 'tax', label: (typeof packWord === 'function' && packWord('returnName')) || tx('Tax return') /* the shop's own word: BAS, VAT return */, prio: 2, w: 150, keep: true, html: true, cell: function (m) { return periodEndSaid(m.tax); } },
+    { key: 'month', label: tx('Month'), prio: 1, w: 90, minw: 110, keep: true, html: true, value: function (m) { return m.month; }, cell: function (m) { return '<b>' + esc(m.label || m.month) + '</b>'; } },
+    { key: 'entries', label: tx('Entries'), prio: 3, w: 70, minw: 80, num: true, keep: true, html: true, value: function (m) { return m.entries; }, cell: function (m) { return typeof m.entries === 'number' ? esc(String(m.entries)) : periodEndUnknown(); } },
+    { key: 'bank', label: tx('Bank'), prio: 3, w: 110, minw: 125, keep: true, html: true, cell: function (m) { return periodEndSaid(m.bank); } },
+    { key: 'clear', label: tx('To clear up'), prio: 3, w: 160, stretch: true, minw: 120, keep: true, html: true, cell: function (m) { return periodEndSaid(m.clear_up); } },
+    { key: 'tax', label: (typeof packWord === 'function' && packWord('returnName')) || tx('Tax return') /* the shop's own word: BAS, VAT return */, prio: 2, w: 150, minw: 130, keep: true, html: true, cell: function (m) { return periodEndSaid(m.tax); } },
     { key: 'lock', label: tx('Month lock'), prio: 2, w: 90, keep: true, html: true, cell: function (m) { return periodEndLockWord(m.lock); } },
     { key: 'next', label: tx('Next'), prio: 1, w: 100, keep: true, html: true, cell: function (m) { return m.next ? '<span class="pe-' + esc(m.state) + '">' + esc(m.next) + '</span>' : periodEndUnknown(); } }
   ];
