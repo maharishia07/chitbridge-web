@@ -10,11 +10,12 @@
 'use strict';
 (function (root) {
   /** where a row is put right, by its rule; a privacy request has no screen yet */
-  var NEXT = { return_overdue: ['gstclose', 'Close it'], no_tax_invoice: ['payables', 'Open Payables'] };
+  var NEXT = { return_overdue: ['gstclose', 'Lodge'], no_tax_invoice: ['payables', 'Open Payables'] };
   var cell = function (words, classes) { return '<td' + (classes ? ' class="' + classes + '"' : '') + '>' + words + '</td>'; };
 
   function step(rule, say) {
     var next = NEXT[rule];
+    if (rule === 'next') return say.esc(say.tx('Nothing to do yet'));
     return next ? '<a href="/accounts.html#' + next[0] + '" target="_blank" rel="noopener">' + say.esc(say.tx(next[1])) + '</a>' : '';
   }
   function row(one, say) {
@@ -34,7 +35,9 @@
   function rowsOf(ctx) {
     var kind = ctx.kind, say = ctx.say;
     var named = kind.items.length ? kind.items : kind.groups;
-    var rows = named.map(function (point) { return pointRow(point, say); });
+    /* late returns on top, the oldest first: the server's own due days, put in order */
+    var rank = function (point) { return point.rule === 'return_overdue' ? '0' + (point.date || '') : '1'; };
+    var rows = named.slice().sort(function (first, second) { return rank(first).localeCompare(rank(second)); }).map(function (point) { return pointRow(point, say); });
     var next = ctx.answer && ctx.answer.summary && ctx.answer.summary.next;
     if (next) rows.push({ rule: 'next', what: next.form || say.tx('Return'), period: next.label, due: next.date, days: next.days_left ? say.txf('in {n}', { n: next.days_left }) : '', state: say.tx('Coming') });
     return rows;
