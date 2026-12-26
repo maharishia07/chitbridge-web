@@ -245,10 +245,12 @@ function ovCols() {
 }
 /** the chart's height: shorter when three cards share a row, so two rows of cards + the tiles end at the screen */
 function ovHigh() {
+  if (OVERVIEW.size) return OVERVIEW.size.high; /* a page that lays the pictures out itself says their size (place-doing) */
   return ovCols() === 3 ? 84 : 140;
 }
 /** a card's chart width, so it is drawn at the size it shows (no scaling surprise at 390): half the page on a wide screen, all of it on a narrow one */
 function ovWidth() {
+  if (OVERVIEW.size) return OVERVIEW.size.width;
   var box = document.getElementById('ov_main');
   return Math.max(220, Math.floor(((box && box.clientWidth) || 640) / ovCols()) - 28);
 }
@@ -279,7 +281,7 @@ const OV_CHARTS = {};
 function ovChartBody(chart, view) {
   if (view === chart.base) return chart.bars;
   if (view === 'table') return '';
-  return CBDraw.series(view, chart.points.map(function (point) { return Object.assign({ reason: null }, point); }), Object.assign({ fmt: ovMoney, currency: OVERVIEW.answer && OVERVIEW.answer.currency, tid: chart.tid + '-' + view, aria: chart.aria, view: view }, chart.looks));
+  return CBDraw.series(view, chart.points.map(function (point) { return Object.assign({ reason: null }, point); }), Object.assign({ fmt: ovMoney, currency: OVERVIEW.answer && OVERVIEW.answer.currency, tid: chart.tid + '-' + view, aria: chart.aria, view: view }, chart.size, chart.looks));
 }
 /** P-10: a picture's title says its MESSAGE ("Sales up 12.5% on the same dates last year"), from the api's own change (change_bp, carried); no change carried = the plain title. Nothing is worked out here but the word up / down / level */
 function ovMessageTitle(plain, fig, noun) {
@@ -308,7 +310,7 @@ function ovFirstBody(chart) {
 function ovChartSwitch(tid, points, barsHtml, aria, cash, looks) {
   if (!barsHtml) return '';
   var views = ovViewsFor(cash, looks), base = views[0][0], view = ovChartView(views, base);
-  OV_CHARTS[tid] = { points: points, bars: barsHtml, tid: tid, aria: aria, base: base, looks: looks };
+  OV_CHARTS[tid] = { points: points, bars: barsHtml, tid: tid, aria: aria, base: base, looks: looks, size: OVERVIEW.size && { width: OVERVIEW.size.width, height: OVERVIEW.size.high } };
   OV_CHARTS[tid].bars = ovFirstBody(OV_CHARTS[tid]);
   return '<div data-ov-chart="' + tid + '"><label class="ov-n">' + esc(tx('Chart')) + ' <select class="inp" data-cbsid="CMP041-S01" data-testid="ov-chart-type" aria-label="' + esc(tx('Chart type')) + '">' +
     views.map(function (item) { return '<option value="' + item[0] + '"' + (item[0] === view ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>'; }).join('') +
@@ -419,9 +421,11 @@ function ovPaint() { /* unsaved-exempt: the two pickers (period, compare with) o
     if (typeof ovFindingsPaint === 'function') ovFindingsPaint(main); /* what stands out, first on the page (cap-books-findings.js, bookForm findings) */
   }
 }
+/* the charts are drawn to the window's width, so a resize draws them again: here, or by the page that draws these cards elsewhere (it leaves its painter in OVERVIEW.redraw) */
 window.addEventListener('resize', function () {
   clearTimeout(OVERVIEW.timer);
   OVERVIEW.timer = setTimeout(function () {
-    if (document.getElementById('ov_main') && OVERVIEW.state === 'ready') ovPaint();
+    if (document.getElementById('ov_main')) { if (OVERVIEW.state === 'ready') ovPaint(); }
+    else if (OVERVIEW.redraw) OVERVIEW.redraw();
   }, 150);
 });
