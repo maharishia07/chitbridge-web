@@ -13,4 +13,12 @@ dialog.sheet.rk-pop { width: min(820px, calc(100vw - 16px)); }
 .rk-bills tr:nth-child(odd) td { background: var(--zebra, rgba(0, 0, 0, .04)); }
 .rk-bills td.num { text-align: right; }
 .rk-bills tr[data-rk-bill] { cursor: pointer; }
-@media (max-width: 600px) { .rk-band { grid-template-columns: minmax(0, 1fr); } }
+.rk-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
+.rk-tile { display: flex; flex-direction: column; margin: 0; padding: 10px 12px; max-width: none; }
+.rk-tile strong { font-size: var(--fs-3, 18px); }
+.rk-band.rk-wide { grid-template-columns: minmax(0, 1fr) auto; }
+.rk-band.rk-wide > :not(.rk-kind):not(.btn) { grid-column: 1 / -1; }
+.rk-band.rk-wide > .btn { grid-column: 2; grid-row: 1; }
+.rk-neg { color: var(--red-i, #8E3517); font-weight: 600; } /* the red that carries words: --red fails 4.5 to 1 on the card */
+:root[data-themed] .rk-neg { color: color-mix(in srgb, var(--disp, var(--red-i)) 78%, var(--ink)); }
+@media (max-width: 600px) { .rk-tiles { grid-template-columns: 1fr 1fr; } .rk-band { grid-template-columns: minmax(0, 1fr); } }

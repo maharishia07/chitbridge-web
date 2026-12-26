@@ -13,9 +13,12 @@
  * ID        BKS031
  */
 'use strict';
-if (typeof EP !== 'undefined') Object.assign(EP, { booksRisk: { m: 'GET', p: '/api/books/risk', ok: 'y' } /* the owner and the accountant; booksCashflow is named in accounts-shell.js */ });
+if (typeof EP !== 'undefined') Object.assign(EP, { booksRisk: { m: 'GET', p: '/api/books/risk', ok: 'y' }, paperPutBack: { m: 'POST', p: '/api/governance/compliance/restore', ok: 'y' } /* the owner and the accountant; booksCashflow is named in accounts-shell.js */ });
 
-var RISK = { state: 'loading', answer: null, gen: 0, popup: null };
+var RISK = { state: 'loading', answer: null, gen: 0, popup: null, partData: {}, partAsked: {} };
+const rkDate = (day) => (typeof shopDay === 'function' ? shopDay(day, 'short') : bkDate(day)); /* 05 Jan 27: the one day writer (helpers.js shopDay), this page writes none itself */
+/** the part files of the words that are on, so the first paint has them (books-places.js fetches each once) */
+const rkPartFiles = () => (typeof placeLoad === 'function' ? Promise.all(RK_KINDS.map((label) => 'risk-' + label.toLowerCase()).filter(placeOn).map(placeLoad)) : null);
 var RK_PAGE = 50; /* the bills of one opened row */
 var RK_CASH_DAYS = 30;
 /** what a kind with nothing to read says, never a figure */
@@ -60,15 +63,16 @@ function rkReadCash() {
   });
 }
 /** one read; a newer read wins; a failure is a sentence and a button, never a half page */
+/** what the page holds after a read: an answer that is not whole is said, never half drawn */
+const rkAnswered = (answer, cash) => (CBRiskWords.whole(answer) ? { answer: answer, cash: cash, state: 'ready', partData: {} } : { state: tx('Could not be read') });
 async function rkLoad() {
   const generation = ++RISK.gen;
   Object.assign(RISK, { state: 'loading', refused: false });
   rkPaint();
   try {
-    const [answer, cash] = await Promise.all([api('booksRisk'), rkReadCash()]);
+    const [answer, cash] = await Promise.all([api('booksRisk'), rkReadCash(), rkPartFiles()]);
     if (generation !== RISK.gen) return;
-    /* an answer that is not whole is said, never half drawn */
-    Object.assign(RISK, CBRiskWords.whole(answer) ? { answer: answer, cash: cash, state: 'ready' } : { state: tx('Could not be read') });
+    Object.assign(RISK, rkAnswered(answer, cash));
   } catch (error) {
     if (generation !== RISK.gen) return;
     console.warn('risk: not read', error);
@@ -159,16 +163,66 @@ function rkKindHead(kind) {
 var RK_ARROW = ' <span aria-hidden="true">↗</span>';
 /** what makes a link open beside this page: a real link, so the middle button and the keyboard work; a shop's own books only (a firm acting for a client never sees this page) */
 const rkNewTab = (href) => 'href="' + esc(href) + '" target="_blank" rel="noopener" title="' + esc(tx('Opens in a new tab')) + '"';
-/** one of the five bands */
-function rkBand(kind) {
+/** the kind's one button to the screen that owns its figures; none for a kind without a screen */
+function rkOpenLink(key) {
+  const open = RK_OPEN[key];
+  return open ? '<a class="btn" data-rk-go="' + open[0] + '" data-cbsid="BKS031-B01" ' + rkNewTab('/accounts.html#' + open[0]) + '>' + esc(tx(open[1])) + RK_ARROW + '</a>' : '';
+}
+/** the plain lines of a band: the cash read's own, the server's points, then what there is to say */
+const rkBandLines = (kind, points, said) => (kind.key === 'cash' ? rkCashLines(RISK.cash) : '') + points.map((point) => rkPoint(kind, point)).join('') + (said ? '<li class="hint">' + esc(said) + '</li>' : '');
+/** one of the five bands; `table` is what a switched-on part drew for it, standing where the plain lines stand */
+function rkBand(kind, table, top) { /* top: what a part puts above the lines */
   const points = rkBandPoints(kind);
   const cashSays = kind.key === 'cash' && kind.state === 'looked' && !!RISK.cash; /* the cash lines already say something: no "Nothing open" under them */
   const said = cashSays && !points.length ? '' : rkStateWords(kind, points);
-  const open = RK_OPEN[kind.key];
-  const lines = (kind.key === 'cash' ? rkCashLines(RISK.cash) : '') + points.map((point) => rkPoint(kind, point)).join('') + (said ? '<li class="hint">' + esc(said) + '</li>' : '');
-  return '<section class="card rk-band' + (kind.state === 'not_looked' ? ' rk-off' : '') + '" data-testid="rk-' + esc(kind.key) + '" data-state="' + esc(kind.state) + '">' +
-    rkKindHead(kind) + '<ul class="rk-points">' + lines + '</ul>' +
-    (open ? '<a class="btn" data-rk-go="' + open[0] + '" data-cbsid="BKS031-B01" ' + rkNewTab('/accounts.html#' + open[0]) + '>' + esc(tx(open[1])) + RK_ARROW + '</a>' : '') + '</section>';
+  const part = (top || '') + (table ? '<div class="rk-cash-part">' + table + '</div>' : '');
+  const lines = table ? '' : rkBandLines(kind, points, said);
+  return '<section class="card rk-band' + (table ? ' rk-wide' : '') + (kind.state === 'not_looked' ? ' rk-off' : '') + '" data-testid="rk-' + esc(kind.key) + '" data-state="' + esc(kind.state) + '">' +
+    rkKindHead(kind) + part + '<ul class="rk-points">' + lines + '</ul>' +
+    rkOpenLink(kind.key) + '</section>';
+}
+/** what a part is given: the server's entry for its kind, its own read if it has one, and the page's writers */
+function rkPartContext(part, kind) {
+  const own = part.load ? RISK.partData[part.key] || {} : { data: kind.key === 'cash' || kind.key === 'compliance' ? RISK.cash : null }; /* the cash read carries the tax line too */
+  return { kind: kind, answer: RISK.answer, data: own.data, failed: own.failed, say: { tx: tx, txf: txf, esc: esc, money: rkMoney, date: rkDate } };
+}
+/** a part with its own read that has not answered yet */
+const rkStillReading = (part) => !!part.load && !RISK.partData[part.key];
+/** one tile of a switched-on part */
+function rkTile(part, kind) {
+  const said = rkStillReading(part) ? { big: tx('Being read'), under: '' } : CBRiskParts.tile(part, rkPartContext(part, kind));
+  return said ? '<div class="card rk-tile" data-testid="rk-tile-' + esc(part.key) + '"><b>' + esc(tx(part.title)) + '</b><strong' + (said.bad ? ' class="rk-neg"' : '') + '>' + esc(said.big) + '</strong><span class="hint">' + esc(said.under) + '</span></div>' : '';
+}
+/** the switched-on parts of this page */
+const rkParts = () => (typeof CBRiskParts === 'undefined' ? [] : CBRiskParts.shown({}));
+/** the tiles on top and the five bands; with no part switched on the page is the plain one */
+function rkReadyHtml() {
+  const parts = rkParts(), kinds = RISK.answer.kinds;
+  const tiles = parts.map((part) => { const kind = kinds.find((one) => one.key === part.key); return kind ? rkTile(part, kind) : ''; }).join('');
+  const bands = kinds.map((kind) => {
+    const part = parts.find((one) => one.key === kind.key);
+    return rkBand(kind, part && !rkStillReading(part) ? CBRiskParts.body(part, rkPartContext(part, kind)) : '', part && CBRiskParts.above(part, rkPartContext(part, kind)));
+  }).join('');
+  const first = parts.length && typeof CBRiskFirst !== 'undefined' ? CBRiskFirst.html(RISK.answer, { tx: tx, txf: txf, esc: esc, money: rkMoney, date: rkDate }) : '';
+  return '<p data-testid="rk-summary">' + esc(rkSummary(RISK.answer.summary)) + '</p>' + first + (tiles ? '<div class="rk-tiles">' + tiles + '</div>' : '') + bands;
+}
+/** after the paint: each part with its own read asks once, so the other bands never wait for it */
+function rkLoadParts() {
+  if (RISK.state !== 'ready') return;
+  const generation = RISK.gen;
+  rkParts().filter((part) => part.load && RISK.partAsked[part.key] !== generation).forEach((part) => {
+    RISK.partAsked[part.key] = generation;
+    const kind = RISK.answer.kinds.find((one) => one.key === part.key);
+    const keep = (own) => {
+      if (generation !== RISK.gen) return;
+      RISK.partData[part.key] = own;
+      rkPaint();
+    };
+    new Promise((resolve) => resolve(part.load(rkPartContext(part, kind)))).then((data) => keep({ data: data })).catch((error) => {
+      console.warn('risk part ' + part.key + ': not read', error);
+      keep({ failed: cbRefusalSaid(error, tx('Could not be read')) });
+    });
+  });
 }
 /** the five names, shown while the read is away: no figure, never a nought */
 var RK_KINDS = ['Credit', 'Cash', 'Operations', 'Market', 'Compliance'];
@@ -177,7 +231,7 @@ const rkWaiting = (label) => '<section class="card rk-band" data-testid="rk-wait
 /** what the page holds for its state: reading, a failure with a button, or the heading and the bands */
 function rkPageHtml() {
   if (RISK.state === 'loading') return RK_KINDS.map(rkWaiting).join('');
-  if (RISK.state === 'ready') return '<p data-testid="rk-summary">' + esc(rkSummary(RISK.answer.summary)) + '</p>' + RISK.answer.kinds.map(rkBand).join('');
+  if (RISK.state === 'ready') return rkReadyHtml();
   const next = RISK.refused ? '<a class="btn" href="index.html" data-cbsid="BKS031-B10">' + esc(tx('Back to Home')) + '</a>' : '<button type="button" class="btn" data-rk-retry data-cbsid="BKS031-B04">' + esc(tx('Try again')) + '</button>';
   return '<p class="hint" data-testid="rk-failed">' + esc(RISK.state) + '</p>' + next;
 }
@@ -187,6 +241,7 @@ function rkPaint() {
   if (!host) return;
   host.innerHTML = rkPageHtml();
   host.onclick = rkPress;
+  rkLoadParts();
 }
 /** the page's presses */
 function rkPress(event) {
