@@ -97,7 +97,7 @@ async function lateList(page, count) {
   const rows = page.locator('[data-testid="rk-pop"] [data-testid^="rk-party-"]');
   await rows.first().waitFor({ timeout: 20000 });
   const head = await page.locator('[data-rk-head]').innerText();
-  ok('late list: the heading counts ' + count + ' customers', head.startsWith(count + ' '), head);
+  ok('late list: the heading names the list and counts ' + count + ' customers under it', /late/i.test(head) && head.includes(count + ' customer'), head);
   ok('late list: every late customer is a row', (await rows.count()) === count, await rows.count());
   await rows.first().click();
   ok('late list: a customer opens to its own line', await byId(page, 'rk-line').waitFor({ timeout: 20000 }).then(() => true).catch(() => false));

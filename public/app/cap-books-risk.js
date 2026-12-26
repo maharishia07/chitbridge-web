@@ -67,6 +67,7 @@ async function rkLoad() {
   try {
     const [answer, cash] = await Promise.all([api('booksRisk'), rkReadCash()]);
     if (generation !== RISK.gen) return;
+    if (!CBRiskWords.whole(answer)) throw new Error('the risk answer is not whole');
     Object.assign(RISK, { answer: answer, cash: cash, state: 'ready' });
   } catch (error) {
     if (generation !== RISK.gen) return;
@@ -269,7 +270,7 @@ function rkPop(band) {
   dialog.className = 'sheet rk-pop';
   dialog.innerHTML = rkPopFrame();
   document.body.appendChild(dialog);
-  const popup = (RISK.popup = { dialog: dialog, band: band, q: '', sort: { key: 'late', dir: -1 }, rows: [], total: 0, state: 'loading', failed: '', gen: 0, away: false, list: null });
+  const popup = (RISK.popup = { dialog: dialog, band: band, q: '', all: {}, head: [], sort: { key: 'late', dir: -1 }, rows: [], total: 0, state: 'loading', failed: '', gen: 0, away: false, list: null });
   dialog.addEventListener('close', () => {
     rkNoticeIn(document.body);
     if (!popup.away) dialog.remove();
@@ -385,10 +386,23 @@ async function rkNext(popup, row) {
     ' <button type="button" class="cbl-tbtn" data-rk-message="' + esc(id) + '" data-testid="rk-message" data-cbsid="BKS031-B07">' + esc(tx('Message')) + '</button>' +
     ' <a class="cbl-tbtn" data-rk-crm="' + esc(id) + '" data-cbsid="BKS031-B08" ' + rkNewTab('/crm.html#/party/' + encodeURIComponent(id)) + '>' + esc(tx('Open in CRM')) + RK_ARROW + '</a>' + rkBills(row, bills) + '</div>';
 }
-/** the popup's head from the server's own count and total; a seat without costs is told no figure */
-function rkPopHead(answer) {
+/** which late list this is, in the words of the group or the filter that chose it */
+function rkPopTitle(band) {
+  const chosen = RK_BANDS.find((one) => one[0] === band);
+  return tx(chosen ? chosen[1] : 'All late customers');
+}
+/** under the title, the server's own count and total; a search says how many of the group it found; a seat without costs is told no figure */
+function rkPopCount(popup, answer) {
   if (answer.late_count === null) return tx('Late money');
-  return txn('{count} customer', '{count} customers', answer.late_count) + ' · ' + txf('{amount} late', { amount: rkMoney(answer.late_total_minor) });
+  const all = popup.all[popup.band];
+  const count = popup.q && all !== undefined ? txf('{found} of {count} customers', { found: answer.late_count, count: all }) : txn('{count} customer', '{count} customers', answer.late_count);
+  return count + ' · ' + rkMoney(answer.late_total_minor);
+}
+/** the window's two head lines, kept for the download */
+function rkPopHead(popup, answer) {
+  if (!popup.q) popup.all[popup.band] = answer.late_count;
+  popup.head = [rkPopTitle(popup.band), rkPopCount(popup, answer)];
+  popup.dialog.querySelector('[data-rk-head]').innerHTML = esc(popup.head[0]) + '<small class="hint rk-count" data-rk-count>' + esc(popup.head[1]) + '</small>';
 }
 /** every customer the server matches, page after page */
 async function rkEveryone(popup) {
@@ -409,7 +423,7 @@ async function rkPopLoad() {
     const found = await rkEveryone(popup);
     if (generation !== popup.gen) return;
     Object.assign(popup, { rows: found.rows, total: found.rows.length, state: null });
-    popup.dialog.querySelector('[data-rk-head]').textContent = rkPopHead(found.head);
+    rkPopHead(popup, found.head);
   } catch (error) {
     if (generation !== popup.gen) return;
     console.warn('risk popup: not read', error);
@@ -422,6 +436,7 @@ const rkCsvLine = (cells) => cells.map(bkCsvCell).join(',') + '\r\n';
 /** what the list holds, as a file; the amounts as the books write plain figures */
 function rkCsv(popup, rows) {
   const lines = rows.map((row) => rkCsvLine([row.name || '', bkMinorText(rkLateOf(row), RISK.answer.currency)]));
-  bkSaveCsv('late-customers.csv', rkCsvLine([tx('Customer'), tx('Late')]) + lines.join(''));
+  const head = popup.head.map((words) => rkCsvLine([words])).join('');
+  bkSaveCsv('late-customers.csv', head + rkCsvLine([tx('Customer'), tx('Late')]) + lines.join(''));
 }
 if (typeof module !== 'undefined') module.exports = { RISK, rkSummary, rkBand, rkBills, rkReadCash };

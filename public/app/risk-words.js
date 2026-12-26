@@ -1,7 +1,7 @@
 /* app/risk-words.js — CBRiskWords: the one set of words for the summary of GET /api/books/risk: cash short, what is not counted.
  * ID        LIB011
  * OWNER     cb-compliance with cb-ux-locale
- * OWNS      CBRiskWords.parts(summary, say) → the phrases, in order; say = { tx, txf, money(minor), date(day) } are the page's own writers
+ * OWNS      CBRiskWords.whole(answer) · CBRiskWords.parts(summary, say) → the phrases, in order; say = { tx, txf, money(minor), date(day) } are the page's own writers
  * CALLED BY cap-books-risk.js (the page's heading) · home2-risk.js (the line on Home)
  * FLOW      summary { below_zero_now, short } ──▶ phrases (the next date waits until the answer says what is due)
  * CARD      21-compliance-attestation-and-trade/README
@@ -17,5 +17,7 @@
     words.push(say.tx('wages and super not counted'));
     return words;
   }
-  root.CBRiskWords = { parts: parts };
+  /** a whole answer of GET /api/books/risk: the page and Home's line take no part of a half one */
+  const whole = (answer) => !!(answer && answer.summary && Array.isArray(answer.kinds));
+  root.CBRiskWords = { parts: parts, whole: whole };
 })(typeof window !== 'undefined' ? window : globalThis);

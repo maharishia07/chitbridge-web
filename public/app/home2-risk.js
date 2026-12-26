@@ -29,7 +29,7 @@
   }
   /** the line's HTML; '' when the server names no cash short and no cash below zero */
   function lineHTML(answer) {
-    var summary = answer && answer.summary;
+    var summary = root.CBRiskWords.whole(answer) && answer.summary;
     if (!summary || !(summary.short || summary.below_zero_now)) return '';
     var esc = root.esc, words = root.CBRiskWords.parts(summary, writers(answer.currency));
     return '<b>' + esc(said('Risk & Compliance')) + '</b><span>' + esc(words.join(' · ')) + '</span><span class="ix-risk-go">' + esc(said('Open')) + ' ›</span>';
