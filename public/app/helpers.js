@@ -294,12 +294,7 @@ function cbMoneyList(list, opts) {
 function nm(v, fb) {
   return esc(v || fb || '—');
 } /* R3: one name-with-fallback — esc(display_name || fallback) */
-/**
- * ⚠️ THE en-IN PIN IS GONE. It was deliberate and its reason was good — "so time is deterministic across
- * browsers" for the tests — but it showed 09:15 pm to a reader in Tokyo (21:15) and Dubai (09:15 م). Keeping
- * the test honest and the product wrong is the wrong trade: determinism belongs in the TEST, by setting a locale, not in the product by denying every reader their own.
- * ⚠️ A reader who has chosen nothing gets their shop's country format, else the browser's (engines locale, XC-1119) — never a fixed country.
- */
+/** a reader who has chosen nothing gets their shop's country format, else the browser's (engines locale, XC-1119): never a fixed country */
 function fmtAt(ts) {
   return CBLocale.time(ts);
 }
@@ -384,7 +379,6 @@ function timeAgo(ts) {
  * ⭐ `act` — THE EMPTY STATE OFFERS THE NEXT STEP. An empty screen is the FIRST screen: it is what a new user and every prospect sees before there is any data to look at, and ours described the next step in prose
  * ("Add one with + New product") while making them go find the button. Naming the action and not offering it is the one thing an empty state must never do — it is the only moment where the app knows exactly what the
  * person should do next.
- *
  *   act = { label:'+ New product', onclick:"newProduct()" }
  */
 function emptyState(icon, title, sub, node) {
@@ -402,16 +396,7 @@ function loader(label) {
     '<div style="padding:40px 16px;text-align:center;color:var(--grey)"><span class="spin" style="display:inline-block;margin-bottom:10px"></span><div>' + esc(label || 'Loading…') + '</div></div>'
   );
 }
-/**
- * ⚠️⚠️ CCY_LOCALE IS GONE, AND ITS REMOVAL IS THE POINT. It mapped a CURRENCY to a LOCALE — INR→en-IN,
- * USD→en-US — and then formatted money with the locale of the MONEY instead of the locale of the READER.
- * Measured: every viewer of a USD price saw $123,456.50 (US grouping) and every viewer of an INR price saw
- * ₹1,23,456.50 (Indian lakh grouping), whoever they were. A French reader got lakh grouping. An Indian reader
- * got US grouping. Both wrong, and wrong for everyone except the one reader the mapping happened to suit.
- *
- * The currency decides the SYMBOL. The reader decides the FORMAT. They are independent.
- */
-/* ONE money formatter, and it now asks the localisation layer. See the note above CCY_LOCALE's removal. */
+/* the currency decides the SYMBOL, the reader decides the FORMAT: money is never written in the currency's own locale */
 /* T2-WEBPRIMS (widened, additive): `empty` — what a MISSING amount reads as ('' · '—'); left out, a missing amount formats as zero, as before.
    A page without the locale engine (a lab, a kit page) still gets the currency's own format from Intl — never a hard-coded ₹. */
 /** N1 (NEUTRAL-CORE, 2026-10-17): THE ONE "WHICH MONEY" READER - a row's own 3-letter code, else the shop's (myCur), else null. Never a currency by name; null prints the bare amount (fmtMoney) */
