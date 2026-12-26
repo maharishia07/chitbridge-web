@@ -16,6 +16,8 @@
     ['d31_60', 'Late 31 to 60 days'],
     ['over60', 'Late over 60 days']
   ];
+  /* red words readable on cream and on dark: the theme's red moved a third of the way to its ink */
+  var LATE_INK = 'color-mix(in srgb,var(--red,#a32a1f) 70%,var(--ink,#2a2418))';
   var CONTACT = { call: 'Called {day}', message: 'Message sent {day}', visit: 'Visited {day}' };
 
   /** the four tiles from the server's band_totals */
@@ -58,18 +60,24 @@
   }
   function daysCell(row) {
     if (!row.days_late) return Number(row.balance_minor) ? grey(bkDuesCustomerCredit(row) ? tx('paid ahead') : tx('not due')) : bkLgDash();
-    return '<span' + (row.late_band === 'over60' ? ' style="color:var(--red,#a32a1f);font-weight:600"' : '') + '>' + esc(String(row.days_late)) + '</span>';
+    return '<span' + (row.late_band === 'over60' ? ' style="color:' + LATE_INK + ';font-weight:600"' : '') + '>' + esc(String(row.days_late)) + '</span>';
   }
   function grey(words) { return '<span style="color:var(--grey)">' + esc(words) + '</span>'; }
   function promisedCell(row, currency) {
     var promise = row.promise;
     if (!promise) return bkLgDash();
     var passed = row.next_step && row.next_step.step === 'call';
-    return esc(tableDay(promise.day) + ' · ' + bkMoney(promise.amount_minor, currency)) + (passed ? ' <span style="color:var(--red,#a32a1f)">· ' + esc(tx('not paid')) + '</span>' : '');
+    return esc(tableDay(promise.day) + ' · ' + bkMoney(promise.amount_minor, currency)) + (passed ? ' <span style="color:' + LATE_INK + '">· ' + esc(tx('not paid')) + '</span>' : '');
   }
   function oldestCell(row) {
     var age = bkDuesAge(row);
     return row.oldest_due ? esc(tableDay(row.oldest_due)) + (age ? ' <span style="color:var(--grey)">· ' + esc(tx(age)) + '</span>' : '') : bkLgDash();
+  }
+  /** a late row keeps the button of its next step in view (Remind, else Receive); the other buttons come when the row is pointed at */
+  function actCell(row, buttons) {
+    if (!row.days_late) return buttons;
+    var step = row.next_step && row.next_step.step === 'remind' ? 'remind' : 'pay';
+    return '<span class="dl-step" data-step="' + step + '">' + buttons + '</span>';
   }
   /** true unless the server left this key out of every row (an auditor, a firm): then its column is not drawn at all, never drawn empty */
   function sent(reply, key) {
@@ -91,7 +99,7 @@
       sent(reply, 'next_step') && { key: 'next', label: tx('Next step'), prio: 2, keep: true, w: 90, html: true, cell: function (row) { return esc(nextWords(row)) || bkLgDash(); } },
       old.needs && Object.assign({}, old.needs, { prio: 6, w: 170 }),
       old.oldest && Object.assign({}, old.oldest, { prio: 6, w: 170, cell: oldestCell }),
-      Object.assign({}, old.act, { w: 150 })
+      old.act && Object.assign({}, old.act, { w: 150, cell: function (row) { return actCell(row, old.act.cell(row)); } })
     ].filter(Boolean);
   }
   /** the one line at the top: whose oldest bill groups them, what is owed and paid ahead, what is late. Every figure is the server's */
