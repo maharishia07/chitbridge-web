@@ -124,6 +124,12 @@
     keep();
     paint();
   }
+  /** the band takes its own room: the page's messages at the bottom stand above it (--cb-band in the page's css), and the last rows can be scrolled clear of it */
+  function room(height) {
+    var page = root.document.documentElement;
+    if (page && page.style && page.style.setProperty) page.style.setProperty('--cb-band', height ? height + 'px' : '0px');
+    if (root.document.body.style) root.document.body.style.paddingBottom = height ? height + 'px' : '';
+  }
   function paint() {
     var doc = root.document;
     if (!doc || !doc.body) return;
@@ -135,16 +141,17 @@
       doc.body.appendChild(banner);
     }
     if (ticker) { root.clearInterval(ticker); ticker = null; }
-    if (!run) { banner.style.display = 'none'; banner.innerHTML = ''; return; }
+    if (!run) { banner.style.display = 'none'; banner.innerHTML = ''; room(0); return; }
     banner.style.display = 'flex';
     var draw = function () {
       if (!run) return;
       if (Date.now() > run.until) { stop(); return; }
       var mins = Math.max(0, Math.ceil((run.until - Date.now()) / 60000));
       banner.innerHTML = '<b>Pretending: ' + run.picked.map(labelOf).join(' · ') + '</b><span>tried on purpose · at the ' + run.at + ' part · ' + mins + ' min left</span>' +
-        '<button type="button" data-trouble="result" data-cbsid="CMP096-B01" data-testid="trouble-result">Show what happened</button><button type="button" data-trouble="stop" data-cbsid="CMP096-B02" data-testid="trouble-stop">Stop now</button>';
+        '<button type="button" class="act ghost" data-trouble="result" data-cbsid="CMP096-B01" data-testid="trouble-result">Show what happened</button><button type="button" class="act ghost" data-trouble="stop" data-cbsid="CMP096-B02" data-testid="trouble-stop">Stop now</button>';
     };
     draw();
+    room(banner.offsetHeight);
     ticker = root.setInterval(draw, 30000);
   }
 
@@ -166,7 +173,7 @@
     sheet.id = id;
     sheet.setAttribute('data-testid', id.replace('_', '-'));
     sheet.style.cssText = 'max-width:520px;width:calc(100% - 32px);border:1px solid var(--line);border-radius:12px;padding:16px';
-    sheet.innerHTML = inner + '<p style="text-align:right;margin:12px 0 0"><button type="button" data-trouble="close" data-cbsid="CMP096-B03">Close</button></p>';
+    sheet.innerHTML = inner + '<p style="text-align:right;margin:12px 0 0"><button type="button" class="act ghost" data-trouble="close" data-cbsid="CMP096-B03">Close</button></p>';
     doc.body.appendChild(sheet);
     sheet.showModal();
     return sheet;
@@ -175,11 +182,11 @@
     return '<label style="display:flex;gap:8px;padding:3px 0"><input type="checkbox" name="trouble" value="' + id + '" data-cbsid="CMP096-C01" data-testid="trouble-' + id + '"> ' + label + '</label>';
   }
   function open() {
-    var sample = area && area.sample ? '<p>With up to ' + area.partSize + ' lines there is one part only: first, middle and last are the same. <button type="button" data-trouble="sample" data-cbsid="CMP096-B04" data-testid="trouble-sample">Get a sample list of 150 lines</button></p>' : '';
+    var sample = area && area.sample ? '<p>With up to ' + area.partSize + ' lines there is one part only: first, middle and last are the same. <button type="button" class="act ghost" data-trouble="sample" data-cbsid="CMP096-B04" data-testid="trouble-sample">Get a sample list of 150 lines</button></p>' : '';
     var all = Object.keys(LEVELS).map(function (id) { return tick(id, LEVELS[id].label); }).concat(Object.keys(TROUBLES).map(function (id) { return tick(id, TROUBLES[id].label); }));
     box('trouble_pick', '<h3 style="margin:0 0 6px">Try trouble</h3><p>On purpose, on this test server, in this test shop. Tick one or several, then Start, then add your lines.</p>' + all.join('') +
       '<p>At which part: ' + ['first', 'middle', 'last'].map(function (at, i) { return '<label style="margin-right:10px"><input type="radio" name="trouble_at" data-cbsid="CMP096-C02" value="' + at + '"' + (i ? '' : ' checked') + '> ' + at + '</label>'; }).join('') + '</p>' + sample +
-      '<p><button type="button" data-trouble="start" data-cbsid="CMP096-B05" data-testid="trouble-start">Start</button></p>');
+      '<p><button type="button" class="act" data-trouble="start" data-cbsid="CMP096-B05" data-testid="trouble-start">Start</button></p>');
   }
   function show() {
     return result().then(function (r) {
