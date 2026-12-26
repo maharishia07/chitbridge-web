@@ -2631,8 +2631,8 @@ ctx.pin = cols.filter(function (item) {
      measured with the inline height off, and the window height is set only when the content would overflow it. */
   function fit(I) {
     if (I.o.fill === false || !I.el.getBoundingClientRect) return;
-    var top = Math.max(0, I.el.getBoundingClientRect().top),
-      avail = Math.max(300, Math.floor(root.innerHeight - top - (I.o.bottom == null ? 8 : I.o.bottom)));
+    var top = Math.max(0, I.el.getBoundingClientRect().top), below = typeof I.o.bottom === 'function' ? I.o.bottom(I.el) : I.o.bottom, /* a page may MEASURE what stands under its list, and name a lower floor */
+      avail = Math.max(I.o.floor || 300, Math.floor(root.innerHeight - top - (below == null ? 8 : below)));
     I.el.style.height = '';
     var natural = I.el.scrollHeight;
     I.el.style.height = natural > avail ? avail + 'px' : '';

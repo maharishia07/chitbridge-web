@@ -22,6 +22,7 @@ ok(/href="#movein"[^>]*>Add the last file</.test(above), 'with the way to the la
 ok(html.includes('Another note') && !html.slice(html.indexOf('<details')).includes('Waiting for the last'), 'the fold keeps the other notes and does not repeat the waiting one');
 const plain = vm.runInContext('peReturnNotesHTML({ notes: ["A note"] })', cx);
 ok(!/pr-links-waiting/.test(plain) && plain.startsWith('<details') && plain.includes('A note'), 'nothing waiting: the fold as before');
+ok(/<ul class="pe-notes"><li class="pe-note" data-testid="pr-note-0">A note<\/li><\/ul>/.test(plain), 'each note is one bullet of a real list');
 
 console.log('\n== B: Home To do ==');
 const views = fs.readFileSync(path.join(__dirname, '..', 'public/app/accounts-page-views.js'), 'utf8');

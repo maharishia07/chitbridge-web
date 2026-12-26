@@ -450,7 +450,7 @@ body.bk-on #bkl_bank>.cbl{flex:1 1 auto;min-height:0}
   #bk_body [data-testid="pr-card"] .ev-warnbox,#bk_body [data-testid="pr-card"] .pe-slot{grid-column:1/-1}
   #bk_body [data-testid="pr-close-card"]{max-width:none;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 14px;margin:6px 0 0}
   #bk_body [data-testid="pr-close-card"] .supacts{margin:0}
-  #bk_body .pe-fold{max-width:none;padding:6px 14px;margin:6px 0 0;gap:4px}#bk_body .pe-fold>summary{cursor:pointer}
+  #bk_body .pe-fold{max-width:none;padding:6px 14px;margin:6px 0 0;gap:4px}#bk_body .pe-fold>summary{cursor:pointer}#bk_body .pe-notes{margin:0;padding-inline-start:18px;list-style:disc;display:flex;flex-direction:column;gap:4px}#pr_host:has(>[data-testid="pr-basis"][open])>.pe-sticky-foot{position:static;box-shadow:none}/* the opened notes are never under the Close card */
 }
 /* the repeat rule (Athi 21 Nov): an action that is the same on every row shows on the row you point at or tab into, not 40 times down the page (Dues: Receive and Remind x40). Opacity, not display: a keyboard still reaches it and the row does not jump. A touch screen has no pointing, so it keeps them. */
 @media (hover:hover){.cbl-list:has(.cbl-row~.cbl-row~.cbl-row~.cbl-row) .cbl-row:not(:hover):not(:focus-within) [data-testid^="dues-pay-"],.cbl-list:has(.cbl-row~.cbl-row~.cbl-row~.cbl-row) .cbl-row:not(:hover):not(:focus-within) [data-testid^="dues-remind-"]{opacity:0}}/* RW1-15 (Athi 21 Nov: at most 3 repeats a screen): a list of 3 rows or fewer shows the action on every row, never a blank column; only a list of 4+ rows keeps it for the row pointed at */
