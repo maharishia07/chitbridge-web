@@ -349,10 +349,7 @@ function finCols() {
 }
 
 function finDoor(el) { if (typeof CBBooksStart !== 'undefined') el.innerHTML = CBBooksStart.docDoor('sale_invoice', 'collections'); }
-/** the bulk action, only for a login that may record a reminder */
-function finBulkActs() {
-  return typeof bkMayRemind !== 'function' || bkMayRemind() ? [{ id: 'remind', label: tx('Remind'), run: finRemindQueue }] : undefined;
-}
+const finBulkActs = () => (typeof bkMayRemind !== 'function' || bkMayRemind() ? [{ id: 'remind', label: tx('Remind'), run: finRemindQueue }] : undefined); /* only a login that may record one */
 /** the Collections screen: its frame, the Ledger-off card, or the tab's own mounter when a tab holds the page */
 function finMount(frame) {
   var node = document.getElementById('screen');

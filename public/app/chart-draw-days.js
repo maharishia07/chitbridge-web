@@ -95,8 +95,8 @@
   /** "1 of these 4 Mondays is a public holiday" for each ticked weekday, or what the list does not cover */
   function holidayLines(choice, shop, range, opts) {
     var words = wordsOf(opts),
-      gap = listGap(choice, shop, range, words);
-    if (gap) return gap;
+      missing = listGap(choice, shop, range, words);
+    if (missing) return missing;
     var days = daysIn(range, opts && opts.today);
     return ((choice && choice.weekdays) || []).map(function (weekday) {
       var these = days.filter(function (day) { return calendar.weekdayOf(day) === weekday; }); /* sum-ok: days are counted, no money */
