@@ -89,12 +89,12 @@
       cell: function (row) { return old.party.cell(row) + (row.also_supplier ? ' <span style="color:var(--grey)">· ' + esc(tx('also supplier')) + '</span>' : ''); }
     });
     /* the drawing's columns. The list leaves out the highest prio first when the window is narrow; needs and oldest due come back on a wide one */
-    var inBox = shown && { key: 'age', label: labelOf(shown), prio: 1, keep: true, num: true, w: 130, html: true, cell: function (row) { return '<b>' + esc(bkMoney(row.age_minor[shown], currency)) + '</b>'; } };
+    var inBox = shown && { key: 'age', label: tx('Amount'), prio: 1, keep: true, num: true, w: 130, html: true, cell: function (row) { return '<b>' + esc(bkMoney(row.age_minor[shown], currency)) + '</b>'; } };
     var late = function (row) { return shown ? (row.days_late ? esc(bkMoney(row.late_minor, currency)) : bkLgDash()) : lateCell(row, currency); };
     return [
       Object.assign({}, names, { w: 200 }),
       inBox,
-      { key: 'late', label: shown ? tx('Late in all') : tx('Late'), prio: 1, keep: true, num: true, sort: 'late', w: 130, html: true, cell: late },
+      { key: 'late', label: shown ? tx('Late in all') : tx('Amount'), prio: 1, keep: true, num: true, sort: 'late', w: 130, html: true, cell: late },
       { key: 'days', label: tx('Days late'), prio: 1, keep: true, num: true, w: 90, html: true, cell: daysCell },
       sent(reply, 'last_contact') && { key: 'contact', label: tx('Last contact'), prio: 4, w: 120, html: true, cell: function (row) { return esc(contactWords(row.last_contact)) || bkLgDash(); } },
       sent(reply, 'promise') && { key: 'promised', label: tx('Promised'), prio: 3, w: 150, html: true, cell: function (row) { return promisedCell(row, currency); } },
@@ -128,7 +128,7 @@
       side: 'rcv', query: { list: '1', pattern: '1' }, tab: 'receivables', docKind: 'sale_invoice',
       what: 'what parties owe', empty: 'Nobody owes you money', noTiles: 'The late amounts start after an update',
       facts: facts, rows: pressedRows, columns: columns, defaultCols: ['party', 'age', 'late', 'days', 'contact', 'promised', 'next'], title: titleWords, brief: true, group: false,
-      sorts: [{ key: 'late', label: tx('Late'), cmp: function (left, right) { return (right.late_minor || 0) - (left.late_minor || 0); } } /* most late first: the list opens on it; sum-ok: order only */],
+      sorts: [{ key: 'late', label: tx('Amount'), cmp: function (left, right) { return (right.late_minor || 0) - (left.late_minor || 0); } } /* most late first: the list opens on it; sum-ok: order only */],
       search: function (row) { return (row.bill_nos || []).join(' '); },
       tiles: function (reply, currency) { return reply.band_totals ? tiles(reply.band_totals, currency) : null; },
       head: headWords

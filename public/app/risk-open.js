@@ -6,7 +6,8 @@
  * FLOW      a press on a row ──▶ one amount of a party: GET /api/books/party/:id/bills (the Dues list's own read) · several amounts: a list of them, each pressable · tax: Tax close
  * CARD      21-compliance-attestation-and-trade/README
  * RISK      ui (the server's figures; nothing is added or worked out here)
- * Host globals (cap-books-risk.js): api · RISK · rkBill · rkAway · rkNoticeIn
+ * ALSO      the late list window of cap-books-risk.js: rkShown (what it lists) · rkAlreadyOpen (one window at a time) · rkCsv (its Download)
+ * Host globals (cap-books-risk.js): api · RISK · rkBill · rkAway · rkNoticeIn · rkOrdered · rkLateOf
  */
 'use strict';
 (function (root) {
@@ -125,3 +126,24 @@
   root.CBRiskOpen = { keep: keep, link: link, open: open };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBRiskOpen;
 })(typeof window !== 'undefined' ? window : globalThis);
+/** the rows the list shows: in the chosen order, and of the picked day when the calendar holds one */
+function rkShown(popup) {
+  const rows = typeof CBRiskCalendar === 'undefined' ? rkOrdered(popup) : CBRiskCalendar.onDay(popup, rkOrdered(popup));
+  popup.total = rows.length;
+  return rows;
+}
+/** one window at a time: a second press while it stands opens nothing; one stepped aside for a bill is put away for the new one */
+function rkAlreadyOpen() {
+  const held = RISK.popup;
+  if (held && held.away) { held.away = false; held.dialog.remove(); return false; }
+  return !!(held && held.dialog.open);
+}
+/** one line of the file, through the books' one CSV cell */
+const rkCsvLine = (cells) => cells.map(bkCsvCell).join(',') + '\r\n';
+/** what the list holds, as a file; the amounts as the books write plain figures */
+function rkCsv(popup, rows) {
+  const aged = popup.band !== 'any', money = (minor) => bkMinorText(minor, RISK.answer.currency);
+  const lines = rows.map((row) => rkCsvLine([row.name || '', row.days_late || ''].concat(aged ? [money(row.age_minor)] : [], money(rkLateOf(row)))));
+  const head = popup.head.map((words) => rkCsvLine([words])).join('');
+  bkSaveCsv('late-customers.csv', head + rkCsvLine([tx('Customer'), tx('Days late')].concat(aged ? [tx('Amount'), tx('Late in all')] : tx('Amount'))) + lines.join(''));
+}

@@ -255,7 +255,7 @@ const rkLateOf = (row) => (row.needs && row.needs.overdue_minor) || 0;
 function rkPopFrame() {
   const close = esc(tx('Close'));
   return '<div class="mhd"><span class="t" data-rk-head></span><button type="button" class="mx" data-rk-close data-cbsid="BKS031-B03" aria-label="' + close + '" title="' + close + '">✕</button></div>' +
-    '<div class="mbody">' + rkHint(tx('A list of an age shows every customer with bills of that age.')) + '<div data-rk-list></div></div>' +
+    '<div class="mbody">' + rkHint(tx('A list of an age shows every customer with bills of that age.')) + '<div data-rk-view></div><div data-rk-list></div></div>' +
     '<div class="mfoot"><button type="button" data-rk-csv data-cbsid="BKS031-B06">' + esc(tx('Download')) + '</button></div>';
 }
 /** the page's one notice stands inside our window while it is open: outside it, a modal window hides it */
@@ -271,15 +271,15 @@ function rkCols(band) {
   return [
     { key: 'name', label: tx('Customer'), prio: 1, sort: 'name', w: 280, html: true, cell: (row) => esc(row.name || '') },
     { key: 'oldest', label: tx('Oldest bill due'), prio: 2, sort: 'oldest', w: 150, cell: (row) => (rkOldestDue(row) ? rkDate(rkOldestDue(row)) : '') },
-    { key: 'days', label: tx('Days late'), prio: 1, sort: 'days', w: 110, num: true, cell: (row) => rkDaysWords(row.days_late) },
-    band !== 'any' && { key: 'age', label: rkPopTitle(band), prio: 1, w: 160, num: true, keep: true, cell: (row) => rkMoney(row.age_minor) },
-    { key: 'late', label: tx('Late in all'), prio: 1, sort: 'late', w: 160, num: true, keep: true, cell: (row) => rkMoney(rkLateOf(row)) }
+    { key: 'days', label: tx('Days late'), prio: 1, sort: 'days', dir0: -1, w: 110, num: true, cell: (row) => rkDaysWords(row.days_late) },
+    band !== 'any' && { key: 'age', label: tx('Amount'), prio: 1, w: 160, num: true, keep: true, cell: (row) => rkMoney(row.age_minor) },
+    { key: 'late', label: band === 'any' ? tx('Amount') : tx('Late in all'), prio: 1, sort: 'late', dir0: -1, w: 160, num: true, keep: true, cell: (row) => rkMoney(rkLateOf(row)) }
   ].filter(Boolean);
 }
 /** the orders offered; the first press on "Late" already shows the biggest first */
 function rkSorts() {
   return [
-    { key: 'late', label: tx('Late'), cmp: bkSortBy(rkLateOf, true) },
+    { key: 'late', label: tx('Amount'), cmp: bkSortBy(rkLateOf, true) },
     { key: 'name', label: tx('Customer'), cmp: bkSortBy((row) => row.name || '') },
     { key: 'oldest', label: tx('Oldest bill due'), cmp: bkSortBy((row) => rkOldestDue(row) || '9999') },
     { key: 'days', label: tx('Days late'), cmp: bkSortBy((row) => row.days_late || 0, true) }
@@ -319,6 +319,7 @@ function rkListOptions(popup) {
 }
 /** open the late list of one band */
 function rkPop(band) {
+  if (rkAlreadyOpen()) return;
   const dialog = document.createElement('dialog');
   dialog.setAttribute('data-testid', 'rk-pop');
   dialog.setAttribute('data-cbsid', 'BKS031-P02');
@@ -343,7 +344,7 @@ function rkPop(band) {
 function rkQueried(query) {
   const popup = RISK.popup, band = [].concat(query.filt.band || [])[0] || 'any';
   if (query.sort) popup.sort = query.sort;
-  if (query.q === popup.q && band === popup.band) return popup.list.refresh(rkOrdered(popup));
+  if (query.q === popup.q && band === popup.band) return popup.list.refresh(rkShown(popup));
   Object.assign(popup, { q: query.q, band: band });
   rkPopLoad();
 }
@@ -351,6 +352,7 @@ function rkQueried(query) {
 var RK_ACTS = {
   rkClose: () => RISK.popup.dialog.close(),
   rkCsv: () => rkCsv(RISK.popup, rkOrdered(RISK.popup)),
+  rkAs: (which) => CBRiskCalendar.choose(RISK.popup, which), /* List or Calendar */
   rkMessage: (id, press) => bkRemind(id, press), /* the reminder is a window on top of ours; with no open bill, ours stays and says why */
   rkBill: (chit) => rkAway(chit)
 };
@@ -458,8 +460,9 @@ function rkPopCount(popup, answer) {
 /** the window's two head lines, kept for the download */
 function rkPopHead(popup, answer) {
   if (!popup.q) popup.all[popup.band] = popup.band === 'any' ? answer.late_count : answer.age_count;
-  popup.head = [rkPopTitle(popup.band), rkPopCount(popup, answer)];
-  popup.dialog.querySelector('[data-rk-head]').innerHTML = esc(popup.head[0]) + '<small class="hint rk-count" data-rk-count>' + esc(popup.head[1]) + '</small>';
+  const whose = CBBooksSheet.line(txf('late on {date}', { date: shopDay(RISK.answer.as_of) }), RISK.answer.currency);
+  popup.head = [whose, rkPopTitle(popup.band), rkPopCount(popup, answer)];
+  popup.dialog.querySelector('[data-rk-head]').innerHTML = esc(popup.head[1]) + '<small class="hint rk-count" data-rk-who>' + esc(popup.head[0]) + '</small><small class="hint rk-count" data-rk-count>' + esc(popup.head[2]) + '</small>';
 }
 /** every customer the server matches, page after page */
 async function rkEveryone(popup) {
@@ -486,15 +489,7 @@ async function rkPopLoad() {
     console.warn('risk popup: not read', error);
     Object.assign(popup, { state: 'error', failed: cbRefusalSaid(error, tx('Could not be read')) });
   }
-  popup.list.refresh(rkOrdered(popup));
-}
-/** one line of the file, through the books' one CSV cell */
-const rkCsvLine = (cells) => cells.map(bkCsvCell).join(',') + '\r\n';
-/** what the list holds, as a file; the amounts as the books write plain figures */
-function rkCsv(popup, rows) {
-  const aged = popup.band !== 'any', money = (minor) => bkMinorText(minor, RISK.answer.currency);
-  const lines = rows.map((row) => rkCsvLine([row.name || '', row.days_late || ''].concat(aged ? [money(row.age_minor)] : [], money(rkLateOf(row)))));
-  const head = popup.head.map((words) => rkCsvLine([words])).join('');
-  bkSaveCsv('late-customers.csv', head + rkCsvLine([tx('Customer'), tx('Days late')].concat(aged ? [popup.head[0]] : [], tx('Late in all'))) + lines.join(''));
+  if (typeof CBRiskCalendar !== 'undefined') CBRiskCalendar.inWindow(popup, { tx: tx, txf: txf, esc: esc, money: rkMoney, date: rkDate }); /* first: it clears a picked day */
+  popup.list.refresh(rkShown(popup));
 }
 if (typeof module !== 'undefined') module.exports = { RISK, rkSummary, rkBand, rkBills, rkReadCash };

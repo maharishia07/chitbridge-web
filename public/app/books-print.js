@@ -132,5 +132,9 @@
   }
   if (printing) paper();
   if (root.CBBooksActing) root.CBBooksActing.onClear(function () { facts = { owner: null, answer: null }; }); /* one client's facts never print on another's books */
-  root.CBBooksSheet = { sheet: sheet, whose: whose, read: keepFacts };
+  /** the line a window says whose it is by: "business · words and day · currency"; a part that is not known is left out */
+  function line(words, currency) {
+    return [business(), words, currency].filter(Boolean).join(' · ');
+  }
+  root.CBBooksSheet = { sheet: sheet, whose: whose, line: line, read: keepFacts };
 })(typeof window !== 'undefined' ? window : globalThis);
