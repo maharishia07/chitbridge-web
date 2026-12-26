@@ -12,7 +12,8 @@
 'use strict';
 (function (root) {
   var KEY = 'cb_books_form';
-  var PARTS = ['head', 'plchart', 'ledgerwin', 'bas', 'letters', 'bs', 'daybook', 'ledgerpick', 'findings'];
+  var PARTS = ['head', 'plchart', 'ledgerwin', 'bas', 'letters', 'bs', 'daybook', 'ledgerpick', 'findings',
+    'dueslist', 'paylist', 'plmonths', 'todolist', 'doing', 'newentry', 'periodend', 'risk-credit', 'risk-cash', 'risk-operations', 'risk-market', 'risk-compliance', 'shortmenu'];
   var DEFAULT_PARTS = []; /* what a device that never chose gets */
   /** the parts this device has switched on: the known words of the saved list */
   function partsOn() {

@@ -874,6 +874,7 @@ jobs:
           node tests/firm-walk-1225.test.cjs
           node tests/books-daybook-rows.test.cjs
           node tests/books-form-switch.test.cjs
+          node tests/books-places.test.cjs
           node tests/ledger-pick-1225.test.cjs
           node tests/stranger-walk-1225.test.cjs
           node tests/books-bs-form.test.cjs
