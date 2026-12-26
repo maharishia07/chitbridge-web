@@ -126,6 +126,28 @@ async function show(page, view) {
         await context.close();
       }
     }
+    /* at 1138 wide a long name keeps its room, and the next step's button stands at one place whether it is Receive or Remind */
+    if (spec.view === 'dues') {
+      const long = 'Made-up Outfitters and Sons of the Long Street';
+      const rows = PARTIES.map((one, at) => Object.assign({}, one, at === 0 ? { name: long } : {}, at === 2 ? { next_step: { step: 'remind' } } : {}));
+      const kept = PARTIES.splice(0, PARTIES.length, ...rows);
+      const mid = await open(browser, base, { width: 1138, height: 800 }, 'cream', null, thrown);
+      await show(mid.page, spec.view);
+      await mid.page.waitForSelector('.dl-step', { timeout: 20000 }).catch(() => {});
+      await mid.page.waitForTimeout(700);
+      const at = await mid.page.evaluate((name) => {
+        const cells = Array.from(document.querySelectorAll('#bkl_dues .cbl-row .cbl-cell'));
+        const cell = cells.find((node) => node.textContent.includes(name)) || cells.find((node) => node.getClientRects().length); /* the first cell of a row is the name */
+        const lefts = Array.from(document.querySelectorAll('.dl-step')).map((step) => ({ step: step.getAttribute('data-step'), left: Math.round(step.querySelector('[data-testid^="dues-' + step.getAttribute('data-step') + '-"]').getBoundingClientRect().left) }));
+        return { width: cell ? Math.round(cell.getBoundingClientRect().width) : 0, lefts };
+      }, long);
+      ok(at.width >= 250, 'dues @1138: the name column keeps its room (' + at.width + 'px)');
+      ok(at.lefts.some((one) => one.step === 'remind') && at.lefts.some((one) => one.step === 'pay') && new Set(at.lefts.map((one) => one.left)).size === 1,
+        'dues @1138: Receive and Remind stand at one x position (' + at.lefts.map((one) => one.step + ' ' + one.left).join(', ') + ')');
+      await mid.page.screenshot({ path: path.join(SHOTS, 'new-pages-dues-1138-cream.png') });
+      await mid.context.close();
+      PARTIES.splice(0, PARTIES.length, ...kept);
+    }
     /* string layer: with every word marked on its way through tx, the page's heading words carry the mark */
     const marked = await open(browser, base, { width: 1366, height: 900 }, 'cream', null, thrown);
     await marked.page.waitForFunction(() => typeof window.tx === 'function');

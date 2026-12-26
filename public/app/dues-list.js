@@ -95,7 +95,7 @@
     var inBox = shown && { key: 'age', label: tx('Amount'), prio: 1, keep: true, num: true, w: 130, html: true, cell: function (row) { return '<b>' + esc(bkMoney(row.age_minor[shown], currency)) + '</b>'; } };
     var late = function (row) { return shown ? (row.days_late ? esc(bkMoney(row.late_minor, currency)) : bkLgDash()) : lateCell(row, currency); };
     return [
-      Object.assign({}, names, { w: 200 }),
+      Object.assign({}, names, { w: 200, minw: 260 /* the name keeps room for two lines at most; the other columns give way */ }),
       inBox,
       { key: 'late', label: shown ? tx('Late in all') : tx('Amount'), prio: 1, keep: true, num: true, sort: 'late', w: 130, html: true, cell: late },
       { key: 'days', label: tx('Days late'), prio: 1, keep: true, num: true, w: 90, html: true, cell: daysCell },
@@ -104,7 +104,7 @@
       sent(reply, 'next_step') && { key: 'next', label: tx('Next step'), prio: 2, keep: true, w: 90, html: true, cell: function (row) { return esc(nextWords(row)) || bkLgDash(); } },
       old.needs && Object.assign({}, old.needs, { prio: 6, w: 170 }),
       old.oldest && Object.assign({}, old.oldest, { prio: 6, w: 170, cell: oldestCell }),
-      old.act && Object.assign({}, old.act, { w: 150, cell: function (row) { return actCell(row, old.act.cell(row)); } })
+      old.act && Object.assign({}, old.act, { w: 150, maxw: 200 /* two buttons are counted far wider than they draw */, cell: function (row) { return actCell(row, old.act.cell(row)); } })
     ].filter(Boolean);
   }
   /** the one line at the top: whose oldest bill groups them, what is owed and paid ahead, what is late. Every figure is the server's */
