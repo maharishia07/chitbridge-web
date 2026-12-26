@@ -212,6 +212,8 @@ jobs:
         run: node tests/chart-columns-1226.test.cjs
       - name: the two written forms of a day (02 Jan 27 in tables, 02 Jan 2027 in titles and on paper)
         run: node tests/date-forms-1226.test.cjs
+      - name: An English short month is three letters, all twelve; other languages keep their own
+        run: node tests/month-three-letters-1227.test.cjs
       - name: a chart is drawn by CBDraw, no page file brings its own scale (the named list only shrinks)
         run: node tests/guard-own-chart-scale-1226.test.cjs
       - name: the arrow's own tab carries only the content
