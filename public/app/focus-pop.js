@@ -27,7 +27,8 @@
     '.fp-box{display:flex;flex-direction:column;background:var(--bg,#faf9f5);color:var(--ink,#1B1B1B);border-radius:12px;box-shadow:var(--shadow,0 12px 40px rgba(0,0,0,.3));max-width:calc(100vw - 16px)}' +
     '.fp-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line,#DDD6C6);font-weight:700}' +
     '.fp-head .fp-t{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-    '.fp-body{flex:1;min-height:0;overflow:auto;padding:12px 14px}';
+    '.fp-body{flex:1;min-height:0;overflow:auto;padding:12px 14px}' +
+    '@media (max-width:700px){.titlebar{min-height:45px!important}}'; /* a phone: the title row is at least as high as the arrow's touch target, so it stands inside it */
   function ensureCss() {
     if (doc.getElementById('fp_css')) return;
     var style = doc.createElement('style');
