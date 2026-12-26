@@ -246,6 +246,7 @@ function _life(std, status) {
     }
   );
 }
+/** a small heading inside a card */
 function _rdSub(t) {
   return '<div style="font-size:var(--fs-1);font-weight:800;color:var(--grey);letter-spacing:.05em;text-transform:uppercase;margin:13px 0 6px">' + t + '</div>';
 }
@@ -1156,15 +1157,6 @@ function rdBack() {
 }
 /** a paper's day as every page writes a day, "01 Jul 26" (helpers.js shopDay) */
 function _rdDay(day) { var iso = String(day).slice(0, 10); return typeof shopDay === 'function' ? shopDay(iso, 'short') : iso; }
-/** ?renew=standard|doc|title (To do and Risk & Compliance): the upload box for exactly that paper, once; the address then forgets it */
-function rdRenewAsked() {
-  var ask = /[?&]renew=([^&#]+)/.exec(location.search);
-  if (!ask) return;
-  var paper = decodeURIComponent(ask[1]).split('|');
-  history.replaceState(null, '', location.pathname + location.hash);
-  UI.readiness = UI.readiness || { clearances: [{ standard: paper[0], doc: paper[1], title: paper[2] }] };
-  setTimeout(gatherReadiness, 0, paper[0], paper[1]);
-}
 // Trade ready — FULL-WIDTH, uniform with Task. Tabs: Certification (standing) · Clearance (per-shipment) · Commercial.
 function readinessScreen() {
   var tab = UI.rdTab || 'certification'; rdRenewAsked(); /* a link that names one paper opens its upload box, once */
