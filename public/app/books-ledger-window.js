@@ -189,8 +189,16 @@
     node.innerHTML = bodyHtml();
     node.querySelector('.bgc-list').__tReply = view.reply; /* bkTLineAt reads the pressed line from here */
     ['.bgc-cal', '.bgc-list'].forEach(function (css, at) { node.querySelector(css).scrollTop = kept[at]; });
+    tiePanes(node);
     var back = mark && node.querySelector(mark);
     if (back) back.focus({ preventScroll: true });
+  }
+
+  /** the calendar and the list move together (month-follow.js, shared with the payments window); in amount order the list stays where it is */
+  function tiePanes(node) {
+    var calendar = node.querySelector('.bgc-cal');
+    var at = root.CBMonthFollow.monthAtTop(calendar, '[data-cbcal-month]', function (table) { return table.dataset.cbcalMonth; }); /* the month the calendar stands on: a move within it moves nothing */
+    root.CBMonthFollow.tie({ calendar: calendar, list: node.querySelector('.bgc-list'), state: { month: at, calTop: calendar.scrollTop }, byDate: function () { return view.state.sort === 'date'; } });
   }
 
   /** a day pressed on the chart or the calendar: outlined in both, its first line brought into view */
