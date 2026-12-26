@@ -93,7 +93,8 @@
   function toSeveral(header) {
     var business = header.business_json || {};
     if (header.purpose !== 'order' || (business.bill_no && business.till && business.till.id)) return false;
-    return (header.all_recipients || []).filter(function (to) { return to && to.role === 'receiver' && String(to.entity_id) !== String(header.sender_entity_id); }).length > 1;
+    var suppliers = (header.all_recipients || []).filter(function (to) { return to && to.role === 'receiver' && String(to.entity_id) !== String(header.sender_entity_id); });
+    return suppliers.some(function (to) { return String(to.entity_id) !== String(suppliers[0].entity_id); }); /* a second, different supplier is named: a yes or no, nothing is counted */
   }
   /** did this installation's entity send the chit? */
   function sentByMe(header) {
@@ -290,7 +291,7 @@
   /** "8 → " before the asked quantity, while the round is open and the line now stands at another one; else nothing */
   function changedFrom(view, round, edit) {
     var now = (view.chit.lines || [])[edit.line_index];
-    return round.status === 'proposed' && now && now.quantity != null && Number(now.quantity) !== Number(edit.line.quantity) ? now.quantity + ' → ' : '';
+    return round.status === 'proposed' && now && now.quantity != null && String(now.quantity) !== String(edit.line.quantity) ? now.quantity + ' → ' : '';
   }
   /** what a priced round changes, line by line: item, quantity, and the price where the answer carries one */
   function editsHTML(view, round) {
