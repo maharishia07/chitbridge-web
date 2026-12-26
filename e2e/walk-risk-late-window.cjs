@@ -49,7 +49,8 @@ async function load(browser, base) {
   await context.addInitScript((kept) => {
     try {
       localStorage.setItem('cb_api_base', kept.own);
-      localStorage.setItem('cb_sess', JSON.stringify({ token: kept.token, role: 'entity', entity: { entity_id: 'walk-shop', display_name: 'Walk Shop (demo)', currency: 'AUD', country: 'AU' }, identity: { identity_id: 'walk-shop', display_name: 'Walk Shop (demo)' } }));
+      localStorage.setItem('cb_sess', JSON.stringify({ token: kept.token, role: 'entity', name: 'Walk Shop (demo)', entity: 'Walk Shop (demo)', currency: 'AUD', country: 'AU' }));
+      localStorage.setItem('cb_books_form', 'risk-calendar');
     } catch (_) { /* a blank page has no storage */ }
   }, { own: base, token: TOKEN });
   const page = await context.newPage(), seen = [];
@@ -116,7 +117,7 @@ async function calendarWorks(browser, base) {
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'calendar.png') });
   }
   const who = await window_.locator('[data-rk-who]').innerText().catch(() => '');
-  ok('the line says whose it is and the day', /late on 26 Dec 2026 · AUD$/.test(who), who);
+  ok('the line says whose it is and the day', who === 'Walk Shop (demo) · late on 26 Dec 2026 · AUD', who);
   await context.close();
 }
 
