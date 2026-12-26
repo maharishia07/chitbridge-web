@@ -123,7 +123,7 @@ function bgwDaysPaint(node, group) {
   if (!box) return;
   const part = CBDraw.calendar.days, board = bgwBoard(), whole = bgwWhole(group), shop = bgcShop(whole);
   const range = bgwDaysRange(whole), money = (values) => bgbMoney().sumMinor(values, bgbCur(), (value) => value); /* sum-ok: the lines' own amounts, added once through the money unit */
-  const shown = bgbInAmount(bgwShown(whole, bgwFlags(group))), now = typeof today === 'function' ? today() : '';
+  const shown = bgbInAmount(bgwShown(whole, bgwFlags(group))), now = typeof CBShopTime !== 'undefined' ? CBShopTime.today() : '';
   part.control(box, board.days || {}, shop, bgwDays, { words: tx });
   node.querySelector('.bgw-days-said').textContent = part.sentence(board.days || {}, shop, range, { count: txn('{count} payment', '{count} payments', shown.length, {}), value: bgbAmount(bgbSetFigures(shown).total) }, { words: tx, today: now });
   part.table(node.querySelector('[data-days-table]'), whole.filter(bgwInMonth), {
