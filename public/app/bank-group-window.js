@@ -129,7 +129,7 @@ function bgwDaysPaint(node, group) {
   part.table(node.querySelector('[data-days-table]'), whole.filter(bgwInMonth), {
     dayOf: bgcDayOf, value: (item) => item.line.debit_minor, sum: money, format: bgbAmount, shop, range, today: now, words: tx,
     /* equal shares of the total, one a day: the middle share is the average, to the nearest minor unit */
-    average: (total, days) => bgbMoney().allocate({ minor: total, currency: bgbCur() }, Array(days).fill(1))[Math.floor(days / 2)].minor
+    average: (total, days) => bgbMoney().allocate({ amount_minor: total, currency: bgbCur() }, Array(days).fill(1))[Math.floor(days / 2)].amount_minor
   });
 }
 /** another filter: the picks, the odd lines and the sentence start again */
