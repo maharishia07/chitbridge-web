@@ -56,7 +56,7 @@ const w = t.sb.CBShopTime;
 ok(w.zoneName('Asia/Kolkata') === 'Kolkata' && w.zoneName('Australia/Perth') === 'Perth (WA)' && w.zoneName('Australia/Eucla') === 'Eucla', 'W-27: one zone name: city, or the common AU name');
 const day = w.sampleDay('ar-AE', Date.UTC(2026, 11, 2, 12));
 ok(/^\d{2} Dec 2026$/.test(day) || /Dec/.test(day) && !/^2026/.test(day), 'W-31: the AE sample reads "' + day + '", never 2026/12/02');
-ok(w.sampleDay('en-AU', Date.UTC(2026, 11, 2, 12)) === '2 Dec 2026', 'W-31: AU sample is 2 Dec 2026' /* row 10: beside a month word the day has no zero */);
+ok(w.sampleDay('en-AU', Date.UTC(2026, 11, 2, 12)) === '02 Dec 2026', 'W-31: AU sample is 02 Dec 2026' /* the owner, 26 Dec: the day in two digits everywhere */);
 
 /* W-03: the register panel */
 function register(pk) {
