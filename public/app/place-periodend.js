@@ -66,19 +66,28 @@ function periodEndColumns() {
 }
 /** this seat's menu holds the page a step opens (an adviser or auditor acting for a shop has not all of them): a button never leads to a page that is not there */
 const periodEndMayOpen = (view) => typeof MENU_VIEWS === 'undefined' || MENU_VIEWS.some(function (one) { return one[0] === view; });
-/** one step: its number, what it is, the server's sentence, and its one button (greyed with the server's reason when it cannot be pressed yet) */
+/** a step that cannot be done while its month is locked carries, as its button, the way to open that month again: the reason stands and the button is live */
+const periodEndOpensAgain = (step) => step.key !== 'lock' && !!step.action && step.action.view === 'lock';
+/** the step's one button: greyed with the server's reason when it cannot be pressed yet; none where the step has nothing to open */
+function periodEndButton(month, step, action, greyed) {
+  if (!action) return '';
+  var press = greyed ? ' disabled title="' + esc(greyed) + '"' : ' onclick="periodEndOpen(\'' + escJs(action.view) + '\', \'' + escJs(month.month) + '\')"';
+  return '<button type="button" class="btn' + (step.state === 'now' ? ' supact-pri' : '') + '" data-testid="pe-go-' + esc(month.month) + '-' + esc(step.key) + '"' + press + '>' + esc(action.label) + '</button>';
+}
+/** what the step says: what it is, why, the server's reason, and whose it is where this seat has not the page */
+function periodEndStepSays(month, step, shown) {
+  var theirs = shown.theirs && step.state !== 'done' ? '<small data-testid="pe-theirs-' + esc(month.month) + '-' + esc(step.key) + '">' + esc(tx('The shop does this')) + '</small>' : '';
+  var chooseOn = shown.action && !shown.blocked && step.state !== 'done' ? shown.action.view : '';
+  return '<span>' + esc(step.title) + periodEndWhy(step.detail, month, chooseOn) + (shown.blocked ? '<small>' + esc(shown.blocked) + '</small>' : '') + theirs + '</span>';
+}
+/** one step: its number, the server's sentence, and its one button */
 function periodEndStep(month, step, index) {
-  var action = step.action, blocked = step.blocked_why || '';
-  var theirs = !!action && !periodEndMayOpen(action.view);
-  if (theirs) { action = null; blocked = ''; }
-  var button = action
-    ? '<button type="button" class="btn' + (step.state === 'now' ? ' supact-pri' : '') + '" data-testid="pe-go-' + esc(month.month) + '-' + esc(step.key) + '"' +
-      (blocked ? ' disabled title="' + esc(blocked) + '"' : ' onclick="periodEndOpen(\'' + escJs(action.view) + '\', \'' + escJs(month.month) + '\')"') + '>' + esc(action.label) + '</button>'
-    : '';
+  var theirs = !!step.action && !periodEndMayOpen(step.action.view);
+  var shown = theirs ? { action: null, blocked: '', theirs: true } : { action: step.action, blocked: step.blocked_why || '', theirs: false };
+  var greyed = periodEndOpensAgain(step) ? '' : shown.blocked;
   return (
     '<li class="pe-step pe-' + esc(step.state) + '" data-testid="pe-step-' + esc(month.month) + '-' + esc(step.key) + '"><b>' + (step.state === 'done' ? '✓' : index + 1) + '</b>' +
-    '<span>' + esc(step.title) + periodEndWhy(step.detail, month, action && !blocked && step.state !== 'done' ? action.view : '') + (blocked ? '<small>' + esc(blocked) + '</small>' : '') +
-    (theirs && step.state !== 'done' ? '<small data-testid="pe-theirs-' + esc(month.month) + '-' + esc(step.key) + '">' + esc(tx('The shop does this')) + '</small>' : '') + '</span>' + button + '</li>'
+    periodEndStepSays(month, step, shown) + periodEndButton(month, step, shown.action, greyed) + '</li>'
   );
 }
 /** a month opened: its steps in the server's order, else the month's own sentence */
@@ -143,10 +152,10 @@ function periodEndOthers() {
   return links ? '<div class="pe-head" data-testid="pe-others">' + links + '</div>' : '';
 }
 /** the page: one read, the months in the shared list, the first month that waits opened on its steps; a failed read says so in words and can be tried again */
-async function periodEndPage(body, fy) {
-  PERIOD_END.fy = fy || '';
+async function periodEndPage(body, yearKey) {
+  PERIOD_END.fy = yearKey || '';
   try {
-    PERIOD_END.reply = await api('booksPeriodEnd', { query: fy ? { fy: fy } : {} });
+    PERIOD_END.reply = await api('booksPeriodEnd', { query: yearKey ? { fy: yearKey } : {} });
   } catch (failure) {
     body.innerHTML = scrErr(failure, tx('the months of the year'), 'periodEndPage(document.getElementById(\'bk_body\'), PERIOD_END.fy)');
     return;

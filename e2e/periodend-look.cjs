@@ -28,13 +28,20 @@ const reply = (lockReady) => ({ currency: 'AUD', fiscal_year: '2026-27', years: 
     step('tax', lockReady ? 'done' : 'later', 'Check and close the BAS for Oct 26', 'It was due 21 Nov 26', 'Open BAS', 'gstclose'),
     step('lock', lockReady ? 'now' : 'later', 'Lock Oct 26', 'No bank statement was added for this month', 'Lock', 'lock', lockReady ? null : 'After steps 1 to 3')] }),
   month('2026-11', 'Nov 26', 77, 'later', null, { lock: null, bank: null, tax: null }), month('2026-12', 'Dec 26', 33, 'running', 'still <i>runs</i> & goes', { lock: open })] });
-let broken = false, lockReady = false;
+let broken = false, lockReady = false, relock = false;
+/* October locked before its return was lodged (the server's own shape): the tax step says why and its button opens the month again */
+const WAY = 'October 2026 was locked before its BAS was lodged. Open it again to lodge it.';
+const relocked = (answer) => {
+  if (!relock) return answer;
+  answer.months[3].steps[2] = step('tax', 'now', 'Check and close the BAS for Oct 26', 'It was due 21 Nov 26', 'Open October 2026 again', 'lock', WAY);
+  return answer;
+};
 async function route(r) {
   const u = new URL(r.request().url()), p = u.pathname;
   if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
   if (p === '/api/books/health') return J(r, 200, books.health({ currency: 'AUD', waiting: [], country: { books: true, code: null, why: null, required: false, country: { code: 'AU', name: 'Australia' }, pack: 'AU', version: '1.0.0' }, year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 } }));
-  if (p === '/api/books/period-end') return broken ? J(r, 500, { error: 'the books did not answer', message: 'the books did not answer' }) : J(r, 200, reply(lockReady));
-  if (p === '/api/books/periods') return J(r, 200, { periods: [1, 2, 3].map((period) => ({ fiscal_year: '2026-27', period, status: 'soft_locked', start_date: '2026-0' + (6 + period) + '-01' })) });
+  if (p === '/api/books/period-end') return broken ? J(r, 500, { error: 'the books did not answer', message: 'the books did not answer' }) : J(r, 200, relocked(reply(lockReady)));
+  if (p === '/api/books/periods') return J(r, 200, { periods: (relock ? [1, 2, 3, 4] : [1, 2, 3]).map((period) => ({ fiscal_year: '2026-27', period, status: 'soft_locked', start_date: '2026-0' + (6 + period) + '-01' })) });
   if (p.startsWith('/api/books')) return J(r, 404, { error: 'not served by this look harness', message: 'not served by this look harness' });
   return J(r, 200, r.request().method() === 'GET' ? {} : { ok: true });
 }
@@ -106,6 +113,14 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     ok(await shown('lk-lock-4'), tag + ': the lock step again');
     await p.goBack();
     ok(await shown('pe-go-2026-10-lock'), tag + ': the browser\'s Back goes back to Period end too');
+    relock = true;
+    await p.evaluate(() => periodEndPage(document.getElementById('bk_body')));
+    ok(await shown('pe-go-2026-10-tax') && await there('pe-go-2026-10-tax').isEnabled() && (await there('pe-step-2026-10-tax').textContent()).includes(WAY), tag + ': a month locked before its return was lodged: the reason stands and its button can be pressed');
+    await there('pe-go-2026-10-tax').click();
+    ok(await shown('pe-back') && await shown('lk-unlock-4'), tag + ': it opens the Month lock, where October can be opened again');
+    relock = false;
+    await there('pe-back').click();
+    ok(await shown('pe-go-2026-10-lock'), tag + ': and back to Period end');
     /* a seat whose menu has no such page (an adviser or auditor acting for a shop): the step is named, without a button */
     lockReady = false;
     await p.evaluate(() => { const at = MENU_VIEWS.findIndex((one) => one[0] === 'bank'); window.TOOK = MENU_VIEWS.splice(at, 1)[0]; return periodEndPage(document.getElementById('bk_body')); });
