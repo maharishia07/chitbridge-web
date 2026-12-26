@@ -260,17 +260,17 @@ function moneyCellRead(cell) {
 /** ⭐⭐ ONE GROUP SUM — TOTALLED PER CURRENCY, NEVER ACROSS (Athi, 2026-08-21: "a single group sum, gold standard"). ⚠️ lib/money.js THROWS on mixed currencies and _gsMoney (cap-folders) shows them side by side; the select bar once added a ₹500 chit and a $2,000 chit into one tidy total in the READER's currency. A wrong number that looks like a total gets used, so a sum never spans two currencies. ⚠️ A MISSING CURRENCY FALLS BACK TO THE READER'S (a row with none is almost always their own): grouping it under 'unknown' would split one honest total in two.
  */
 function cbSumByCurrency(rows, amtKey, curKey) {
-  var by = {};
+  var totals = {};
   (rows || []).forEach(function (item) {
     var cell = moneyCellRead((item || {})[amtKey || 'amt']);
-    var v = cell.amount;
-    if (!v) return;
-    var c = cell.currency || (item || {})[curKey || 'currency'] || moneyCode() || '';
-    by[c] = (by[c] || 0) + v;
+    var amount = cell.amount;
+    if (!amount) return;
+    var code = cell.currency || (item || {})[curKey || 'currency'] || moneyCode() || '';
+    totals[code] = (totals[code] || 0) + amount;
   });
   /* ⚠️ ORDERED BIGGEST FIRST, so the figure a reader is most likely to want is the one they read first. */
-  return Object.keys(by)
-    .map((item) => ({ currency: item, total: by[item] }))
+  return Object.keys(totals)
+    .map((item) => ({ currency: item, total: totals[item] }))
     .sort((first, second) => second.total - first.total);
 }
 /**
@@ -303,12 +303,6 @@ function nm(v, fb) {
 function fmtAt(ts) {
   return CBLocale.time(ts);
 }
-/** the tags to try for the reader's language: with the country of the format tag, without it, the language alone */
-function cbTagTries(format, lang) {
-  var unicodeExt = (format.match(/-u-.*$/) || [''])[0],
-    region = (format.replace(/-u-.*$/, '').match(/-([A-Za-z]{2})(?:-|$)/) || [])[1];
-  return [region ? lang + '-' + region + unicodeExt : '', lang + unicodeExt, lang];
-}
 /**
  * ONE READER FOR EVERY DATE AND TIME (walks I-F-14, L-F-01, 21 Nov): a UAE shop's format tag is ar-AE, so CBLocale.date/time put "21 نوفمبر 2026" and "01:42 م" inside
  * English sentences, two scripts on one line. The rule: the WORDS (month, weekday, am/pm) are the language the person chose (CBLocale.lang()), the order, numerals and
@@ -322,7 +316,10 @@ function cbReadTag() {
   var format = engine.tag(),
     lang = typeof engine.lang === 'function' ? String(engine.lang() || '') : '';
   if (!lang || lang.split('-')[0].toLowerCase() === format.split('-')[0].toLowerCase()) return format;
-  return firstSupportedTag(cbTagTries(format, lang)) || format;
+  var unicodeExt = (format.match(/-u-.*$/) || [''])[0],
+    region = (format.replace(/-u-.*$/, '').match(/-([A-Za-z]{2})(?:-|$)/) || [])[1],
+    tries = [region ? lang + '-' + region + unicodeExt : '', lang + unicodeExt, lang];
+  return firstSupportedTag(tries) || format;
 }
 function firstSupportedTag(tries) { /* the first of the tags this browser supports, or '' when none (a tag it throws on is skipped) */
   for (var i = 0; i < tries.length; i++)
@@ -353,6 +350,31 @@ function cbInstallReader() {
 try {
   cbInstallReader();
 } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('locale: the reader words were not installed, the engine keeps its own', failure); }
+/* R5: connector/device health — ONE source (colour · dot · signal), was duplicated across cap-connector + cap-workforce. */
+function healthColor(health) {
+  return { live: 'var(--ok-3)', slow: 'var(--warn-2)', offline: 'var(--disp)' }[health] || 'var(--grey-4)';
+}
+function healthDot(health) {
+  return '<span title="' + esc(health || '') + '" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + healthColor(health) + '"></span>';
+}
+function sigLabel(s) {
+  if (s === 'no_signal') return '<span style="color:var(--disp);font-weight:700;font-size:var(--fs-1)">○ no signal</span>';
+  if (s === 'live') return '<span style="color:var(--ok-3);font-weight:700;font-size:var(--fs-1)">● live</span>';
+  if (s === 'slow') return '<span style="color:#c9962a;font-weight:700;font-size:var(--fs-1)">◐ slow</span>';
+  return '<span style="color:var(--grey-4);font-weight:700;font-size:var(--fs-1)">○ silent</span>';
+}
+/* R6: relative time ("2m ago") — was cap-workforce._ago; a generic leaf now (reusable in folders/inbox/etc). */
+function timeAgo(ts) {
+  if (!ts) return '';
+  var seconds = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
+  if (seconds < 0) seconds = 0;
+  if (seconds < 60) return seconds + 's ago';
+  var minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return minutes + 'm ago';
+  var hours = Math.floor(minutes / 60);
+  if (hours < 24) return hours + 'h ago';
+  return Math.floor(hours / 24) + 'd ago';
+}
 /**
  * R7: one empty-state + one loader — every list re-hand-rolled these. (sub may contain HTML; title is escaped.)
  *
@@ -522,29 +544,17 @@ shopZoneInstall();
  * l16 polish (R09): THE ONE way a screen writes a day or a moment for a person: the shop's locale (AU: 15 Nov 2026, 1:36 pm), never an ISO string and never the browser's own order.
  * A bare day (YYYY-MM-DD) is a calendar day, read in UTC so no zone moves it; a moment goes through shopDateTime with the year. Unreadable -> the dash.
  */
-function shopDay(value, form) {
-  return shopWriter(form, shopDayPlain)(value, form);
-}
-/** the named form ('short' | 'full': date-forms.js, on accounts.html) when one is asked and the page has it, else the plain writer */
-function shopWriter(form, plain) {
-  return form && typeof dateForm === 'function' ? dateForm : plain;
-}
-/** a day as written when no form is named */
-function shopDayPlain(value) {
+function shopDay(value) {
   var text = String(value == null ? '' : value);
   if (!text) return '—';
   var bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-  var ts = bare ? Date.UTC(+bare[1], +bare[2] - 1, +bare[3], 12) : value;
+  var when = bare ? Date.UTC(+bare[1], +bare[2] - 1, +bare[3], 12) : value;
   var opts = { day: 'numeric', month: 'short', year: 'numeric' };
   if (bare) opts.timeZone = 'UTC';
-  var written = typeof CBLocale !== 'undefined' && !isNaN(new Date(ts).getTime()) ? CBLocale.date(ts, opts) : '';
-  return written || (isNaN(new Date(ts).getTime()) ? text : text.slice(0, 10));
+  var written = typeof CBLocale !== 'undefined' && !isNaN(new Date(when).getTime()) ? CBLocale.date(when, opts) : '';
+  return written || (isNaN(new Date(when).getTime()) ? text : text.slice(0, 10));
 }
-function shopStamp(value, form) {
-  return shopWriter(form, shopStampPlain)(value, form, true);
-}
-/** a moment as written when no form is named */
-function shopStampPlain(value) {
+function shopStamp(value) {
   if (!value || isNaN(new Date(value).getTime())) return value ? String(value) : '—';
   return shopDateTime(value, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }

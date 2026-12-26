@@ -14,7 +14,7 @@
  * FLOW      install -> network-first fetch -> cache answers only when the network fails; non-GET never touched
  * CARD      28-platform-and-operations/offline
  */
-const CB_SW_VERSION = 'v9'; /* v9: helpers.js split (app/device-health.js): an old copy of one is never served beside a new one of the other. v8 (P2WAVE-SEC L-sec-web-screens-27#L49 · #L99): the api's answers are never cached, so a v7 shell cache of /api JSON is dropped on activate */
+const CB_SW_VERSION = 'v8'; /* v8 (P2WAVE-SEC L-sec-web-screens-27#L49 · #L99): the api's answers are never cached, so a v7 shell cache of /api JSON is dropped on activate */
 // CUSTOMER-DELINK (21 Nov 2026): the shop registers THIS file as /cb-sw.js?set=customer with scope /shop.html. That worker has its own cache, its own
 // pre-cache (customer pages only) and falls back to the shop, never to app.html — a customer's phone never stores or opens the back office.
 const CUSTOMER_SET = new URL(self.location.href).searchParams.get('set') === 'customer';
@@ -29,7 +29,6 @@ const OFFICE_PRECACHE = [
   '/app.html',
   '/app/core.js',
   '/app/helpers.js',
-  '/app/device-health.js',
   '/app/cap-admin.js',
   '/app/cap-dispute.js',
   '/app/cap-connector.js', '/app/cap-connector-reissue.js',

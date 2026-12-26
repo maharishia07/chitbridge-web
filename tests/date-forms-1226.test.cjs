@@ -28,11 +28,14 @@ const stamp = form('2027-01-01T15:05:00Z', 'short', true);
 assert(/^02 Jan 27\b.*\b2:05\s?am$/i.test(stamp), 'Sydney reads it on the next day: ' + stamp);
 assert(form('2027-03-02T03:02:00Z', 'full', true).startsWith('02 Mar 2027'), 'day 2 at 2 pm: the day is padded, not the hour');
 
-/* helpers.js hands a named form here, and writes as before when none is named; accounts.html loads this file before it */
-const helpers = read('helpers.js');
-assert(helpers.includes("return form && typeof dateForm === 'function' ? dateForm : plain;"), 'the one choice');
-assert(helpers.includes('return shopWriter(form, shopDayPlain)(value, form);'), 'shopDay');
-assert(helpers.includes('return shopWriter(form, shopStampPlain)(value, form, true);'), 'shopStamp');
-const html = require('../e2e/lib/page-text.cjs').pageText('accounts.html');   /* the page's html and its own scripts, the one way a check reads a page */
-assert(html.indexOf('/app/date-forms.js') > 0 && html.indexOf('/app/date-forms.js') < html.indexOf('/app/helpers.js'), 'accounts.html loads it first');
+/* loaded after helpers.js it takes over shopDay and shopStamp for a named form only; without one the plain writers answer as before */
+const after = { shopDay: (value) => 'plain ' + value, shopStamp: (value) => 'stamp ' + value };
+vm.createContext(after);
+vm.runInContext("var CBLocale = { date: function (ts, opts) { return new Date(ts).toLocaleDateString('en-AU', Object.assign({ timeZone: 'UTC' }, opts)); } };", after);
+vm.runInContext(read('date-forms.js'), after);
+assert.strictEqual(after.shopDay('2027-01-02'), 'plain 2027-01-02');
+assert.strictEqual(after.shopDay('2027-01-02', 'short'), '02 Jan 27');
+assert.strictEqual(after.shopStamp('2027-01-02T03:00:00Z'), 'stamp 2027-01-02T03:00:00Z');
+const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8');
+assert(html.indexOf('/app/date-forms.js') > html.indexOf('/app/helpers.js"') && html.indexOf('/app/helpers.js"') > 0, 'accounts.html loads it after helpers.js');
 console.log('date-forms-1226: ok');
