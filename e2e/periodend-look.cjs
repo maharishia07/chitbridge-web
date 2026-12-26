@@ -106,6 +106,21 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     ok(await shown('err-retry'), tag + ': a failed read says so and offers to try again');
     await ctx.close();
   }
+  /* with the short menu on too, the six old entries leave the menu and open from under the months */
+  broken = false; lockReady = false;
+  const short = await b.newContext({ viewport: { width: 1138, height: 674 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+  await short.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  await short.route('**/api/**', route);
+  await short.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); localStorage.setItem('cb_books_form', 'periodend,shortmenu'); } catch (_) {} }, { token: tok(), role: 'entity', name: 'Look', entity: 'Look Shop' });
+  const q = await short.newPage(); q.on('pageerror', (e) => threw.push(e.message));
+  await q.goto(base + '/accounts.html#periodend');
+  await q.locator('[data-testid="pe-others"]').waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
+  const others = await q.locator('[data-testid^="pe-open-"]').allInnerTexts();
+  ok(others.length === 6, 'short menu: the six old pages open from under the months: ' + others.join(', '));
+  ok(await q.locator('[data-testid="acc-nav-closingstock"]').count() === 0 || !(await q.locator('[data-testid="acc-nav-closingstock"]').isVisible()), 'short menu: closing stock has left the menu');
+  await q.locator('[data-testid="pe-open-closingstock"]').click().catch(() => {});
+  ok(await q.locator('[data-testid="pe-back"]').waitFor({ state: 'visible', timeout: 20000 }).then(() => true, () => false), 'short menu: closing stock opens, with the way back');
+  await short.close();
   ok(threw.length === 0, 'no page error: ' + threw.slice(0, 2).join(' | '));
   await b.close(); srv.close();
   console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

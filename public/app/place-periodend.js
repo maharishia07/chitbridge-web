@@ -116,8 +116,18 @@ function periodEndHead(reply) {
   }).join('');
   return (
     '<div class="pe-head">' + (years.length > 1 ? '<select data-testid="pe-year" aria-label="' + esc(tx('Year')) + '" onchange="periodEndPage(document.getElementById(\'bk_body\'), this.value)">' + options + '</select>' : '') +
-    '<span class="muted" data-testid="pe-summary">' + esc(reply.summary || '') + '</span></div><div id="pe_months" data-testid="pe-months"></div>'
+    '<span class="muted" data-testid="pe-summary">' + esc(reply.summary || '') + '</span></div><div id="pe_months" data-testid="pe-months"></div>' + periodEndOthers()
   );
+}
+/** with the short menu on, the six old entries have left the menu: they open from here, under the months, so none is lost when no step names it */
+function periodEndOthers() {
+  if (typeof placeHides !== 'function') return '';
+  var links = ['lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose'].filter(placeHides).map(function (view) {
+    var entry = MENU_VIEWS.filter(function (one) { return one[0] === view; })[0];
+    if (!entry) return '';
+    return '<button type="button" class="btn" data-testid="pe-open-' + view + '" onclick="periodEndOpen(\'' + view + '\', \'\')">' + esc(TITLES[view] || tx(entry[1])) + '</button>';
+  }).join('');
+  return links ? '<div class="pe-head" data-testid="pe-others">' + links + '</div>' : '';
 }
 /** the page: one read, the months in the shared list, the first month that waits opened on its steps; a failed read says so in words and can be tried again */
 async function periodEndPage(body, fy) {
