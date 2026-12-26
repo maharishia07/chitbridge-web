@@ -1,7 +1,7 @@
 /* app/cap-readiness-renew.js — Trade readiness, the upload box's helpers: the evidence a save records, what it takes away, and the link "?renew=".
  * ID        LIB103
  * OWNER     cb-compliance
- * OWNS      rdPaper · rdKeptRef · rdEvidence · rdRenewAsked, and the sentence in the box when a save would take "Verified at source" away
+ * OWNS      rdPaper · rdKeptRef · rdEvidence · rdSave · rdRenewAsked, and the sentence in the box when a save would take "Verified at source" away
  * CALLED BY app/cap-readiness.js (readinessScreen · gatherReadiness · submitGather); loaded first through CAP_WITH.readiness (app.html)
  * FLOW      box filled ──▶ a verified paper with no file and no other number keeps its stored reference, so the server keeps the check (CMP-62);
  *           anything else makes a new evidence record. /app.html?renew=standard|doc|title ──▶ the paper is read ──▶ its box ──▶ the address forgets it
@@ -29,6 +29,14 @@ async function rdEvidence(gathering, typed, file) {
   var reply = await api('createChit', { body: { recipients: [{ name: 'self', role: 'to' }], manual_subject: subject, subject: subject, purpose: 'general', line_items: [] } });
   var chitId = reply && reply.chit_id;
   return { ref: chitId || typed || 'recorded', attached: await gatherAttach(chitId, file) };
+}
+/** the save: the evidence, then the clearance. What is said after is the server's own answer; only a file that did not go is the page's to add. A refusal is thrown to the box */
+async function rdSave(gathering, typed, file, validUntil) {
+  var evidence = await rdEvidence(gathering, typed, file);
+  var said = await api('readinessGather', { body: { standard_key: gathering.standard, doc_key: gathering.doc, evidence_ref: evidence.ref, valid_until: validUntil, status: 'gathered' } });
+  var words = (said && said.message) || '';
+  if (file && !evidence.attached) words = words + '. The document did not go. Attach it again from the clearance.';
+  if (words && typeof toast === 'function') toast(words);
 }
 /** says, before the save, that what is filled in takes "Verified at source" away; nothing when it does not */
 function rdShowLoss() {

@@ -90,7 +90,10 @@
     }
     button.disabled = true;
     api('paperPutBack', { body: { standard_key: paper[1], doc_key: paper[2], replaced_at: button.dataset.rkSeen } }).then(
-      function () { if (typeof rkLoad === 'function') rkLoad(); },
+      function (reply) {
+        if (reply && reply.message && typeof toast === 'function') toast(reply.message); /* what happened, in the server's words */
+        if (typeof rkLoad === 'function') rkLoad();
+      },
       function (failure) {
         button.disabled = false;
         button.textContent = typeof cbRefusalSaid === 'function' ? cbRefusalSaid(failure, says.tx('Not put back')) : says.tx('Not put back');

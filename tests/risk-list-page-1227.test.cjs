@@ -57,7 +57,7 @@ assert.ok(band.includes('Privacy request') && !band.includes('Nothing open'), 'a
 
 /* the renewal box: the same number keeps the stored reference and so the check; another number or a file is a new record; a read that fails opens no box and says so */
 global.UI = { readiness: { clearances: [{ standard: 'std', doc: 'licence', verified_at: '2026-01-01', evidence_ref: 'AB 12' }] } };
-const renew = new Function(read('public/app/cap-readiness-renew.js') + '\nreturn { rdPaper, rdKeptRef, rdRenewAsked };')();
+const renew = new Function(read('public/app/cap-readiness-renew.js') + '\nreturn { rdPaper, rdKeptRef, rdSave, rdRenewAsked };')();
 const paper = renew.rdPaper('std', 'licence');
 assert.strictEqual(renew.rdKeptRef(paper, null, ''), 'AB 12');
 assert.strictEqual(renew.rdKeptRef(paper, null, 'ab12'), 'AB 12');
@@ -65,7 +65,30 @@ assert.strictEqual(renew.rdKeptRef(paper, null, 'CD34'), null);
 assert.strictEqual(renew.rdKeptRef(paper, { name: 'new.pdf' }, ''), null);
 Object.assign(global, { location: { search: '?renew=std%7Clicence%7CLicence', pathname: '/app.html', hash: '' }, history: { replaceState: () => {} }, toast: (words) => toasts.push(words), gatherReadiness: () => opened.push(1) });
 apiAnswer = () => Promise.reject(new Error('The paper could not be read now.'));
+/* after a save the box says what the server answered, never words of its own; a refusal reaches the box, which keeps what was filled in */
+async function saying() {
+  const paper = { standard: 'std', doc: 'other' };
+  const answers = (save) => (name) => (name === 'createChit' ? Promise.resolve({ chit_id: 'c1' }) : save());
+  global.gatherAttach = () => Promise.resolve(false); /* cap-readiness.js has the real one */
+  for (const message of ['Clearance gathered', 'Recorded without the document: your shop does not hold it, so it does not count as met']) {
+    toasts.length = 0;
+    apiAnswer = answers(() => Promise.resolve({ message: message }));
+    await renew.rdSave(paper, 'N1', null, null);
+    assert.deepStrictEqual(toasts, [message]);
+  }
+  toasts.length = 0;
+  apiAnswer = answers(() => Promise.resolve({ message: 'Clearance gathered' }));
+  await renew.rdSave(paper, '', { name: 'a.pdf' }, null);
+  assert.ok(toasts.length === 1 && toasts[0].startsWith('Clearance gathered') && toasts[0].includes('The document did not go'), 'a file that did not go is said: ' + toasts[0]);
+  toasts.length = 0;
+  apiAnswer = answers(() => Promise.reject(new Error('The record could not be read just now, so nothing was changed. Try again.')));
+  await assert.rejects(renew.rdSave(paper, 'N1', null, null), /Try again/);
+  assert.deepStrictEqual(toasts, [], 'a refused save says nothing as done');
+}
+
 renew.rdRenewAsked().then(() => {
   assert.deepStrictEqual([toasts, opened], [['The paper could not be read now.'], []]);
-  console.log('risk-list-page: 12 cases, 0 failed');
+  return saying();
+}).then(() => {
+  console.log('risk-list-page: 16 cases, 0 failed');
 }).catch((failure) => { process.stdout.write('FAIL ' + failure.message + '\n'); process.exit(1); });
