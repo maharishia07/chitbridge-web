@@ -3,7 +3,7 @@
  * OWNER     cb-ux-locale with cb-compliance
  * OWNS      the Risk & Compliance line of Home; its figures are GET /api/books/risk as answered (nothing added or worked out here)
  * CALLED BY home2-first.js (learn, at every repaint of Do first); loaded before it by index.html with risk-words.js
- * FLOW      home.shell.facts('/api/books/risk') once per login → cash short or cash below zero → one link to /accounts.html#risk
+ * FLOW      Home is painted → home.shell.facts('/api/books/risk') once per login → cash short or cash below zero → one link to /accounts.html#risk. The read takes seconds on a large shop, so nothing waits for it
  * CARD      21-compliance-attestation-and-trade/README
  * RISK      plain
  */
@@ -53,19 +53,26 @@
     }
     if (line.getAttribute('data-sig') !== inner) { line.setAttribute('data-sig', inner); line.innerHTML = inner; }
   }
-  /** ask once per login; a seat that may not read it (403: the counter) or a failed read shows no line. token = the login this repaint belongs to */
+  /** run `work` after the browser has drawn what is on the page now */
+  function afterPaint(work) {
+    if (!root.requestAnimationFrame) return root.setTimeout(work, 0);
+    return root.requestAnimationFrame(function () { root.setTimeout(work, 0); });
+  }
+  /** the one read, its answer drawn when it comes; a seat that may not read it (403: the counter) or a failed read shows no line */
+  function ask(home, token, asked) {
+    home.shell.facts(READ).then(function (reply) {
+      if (asked !== held) return;
+      held.answer = reply;
+      paint(home, token);
+    }, function (failure) { if (root.cbQuiet) root.cbQuiet('home2risk:read', failure); });
+  }
+  /** ask once per login, only after Home is painted. token = the login this repaint belongs to */
   function paint(home, token) {
     if (!home.df || !home.df.parentNode || !home.shell.facts) return;
     if (token !== held.token) {
       held = { token: token, answer: null };
       var asked = held;
-      if (token && ownShop(home)) {
-        home.shell.facts(READ).then(function (reply) {
-          if (asked !== held) return;
-          held.answer = reply;
-          paint(home, token);
-        }, function (failure) { if (root.cbQuiet) root.cbQuiet('home2risk:read', failure); });
-      }
+      if (token && ownShop(home)) afterPaint(function () { if (asked === held) ask(home, token, asked); });
     }
     draw(home, ownShop(home) ? lineHTML(held.answer) : '');
   }

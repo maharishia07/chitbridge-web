@@ -64,3 +64,17 @@ themes.forEach(([key, theme]) => {
 });
 assert(checked > 1 && themes.some(([, theme]) => theme.scheme === 'dark' && theme.vars['--ink']), 'cream and at least one dark theme were measured: ' + checked);
 console.log('home2-risk: words, tokens and contrast ok (' + checked + ' themes)');
+
+// the read takes seconds on a large shop: Home asks only after it is painted, and a read that never comes back costs only the line
+const home = box();
+const asks = [], later = [], drawn = [];
+home.setTimeout = (work) => later.push(work);
+['public/app/risk-words.js', 'public/app/home2-risk.js'].forEach((file) => vm.runInContext(read(file), home));
+const shown = { shell: { facts: (address) => { asks.push(address); return new Promise(() => {}); } }, df: { parentNode: { querySelector: () => null, insertBefore: (node) => drawn.push(node) } } };
+home.CBHome2Risk.paint(shown, 'login-1');
+assert.strictEqual(asks.length, 0, 'Home asked before it was painted');
+later.splice(0).forEach((work) => work());
+assert.deepStrictEqual(asks, ['/api/books/risk'], 'one read, after the paint');
+home.CBHome2Risk.paint(shown, 'login-1');
+assert.strictEqual(later.length + drawn.length, 0, 'a hanging read draws nothing and is not asked again');
+console.log('home2-risk: asked after the paint, a hanging read leaves only the line out');
