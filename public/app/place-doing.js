@@ -46,9 +46,11 @@ function doTicked(answer) {
 /** one of Income, Cost, Profit (or Sales for a seat without costs): pressing it chooses the chart */
 function doFigureItem(measure, answer, ticked) {
   const about = DO_MEASURES[measure], figure = answer[about[2]], past = doPast(figure);
-  const last = ticked ? esc(past === null ? tx('last year: no figures') : txf('last year: {amount}', { amount: doMoney(past) })) : '';
+  const part = past !== null && !!(figure.change_why || (figure.prior && figure.prior.partial)); /* the server says the books held only part of that time */
+  const last = ticked ? esc(past === null ? tx('last year: no figures') : txf(part ? 'last year: {amount} (part period)' : 'last year: {amount}', { amount: doMoney(past) })) : '';
   const split = measure === 'income' || measure === 'profit' ? ovSplitNote(answer) : '';
-  return { key: measure, label: tx(about[0]), figure: figure && doHas(figure.minor) ? doMoney(figure.minor) : doUnread(), notes: [last, split] };
+  const held = figure && doHas(figure.minor), why = !held && figure && figure.why; /* the server's own reason for no amount, said as it is */
+  return { key: measure, label: tx(about[0]), figure: held ? doMoney(figure.minor) : why ? '—' : doUnread(), notes: [why ? esc(tx(why)) : '', last, split] };
 }
 function doCashItem(answer) {
   const cash = answer.cash, held = cash && doHas(cash.opening_minor);
@@ -76,12 +78,6 @@ function doPoints(months, measure) {
   const key = DO_MEASURES[measure][1];
   return MC.monthPoints(months.map((month) => ({ from: month.from, running: month.running, sold_minor: month[key] })), ovDeps()).map((point) => Object.assign(point, { line: null }));
 }
-/** an amount on a point of the line, written as the columns write theirs: whole below 10,000, short above */
-function doPointAmount(minor) {
-  const code = DOING.answer.currency;
-  if (Math.abs(CBUiMoney.minorToMajor(minor, code)) < 10000) return CBUiMoney.groupedText(minor, code).replace(/\.0+$/, ''); /* sum-ok: which written form, no sum */
-  return CBUiMoney.shortText(minor, code);
-}
 function doTableHtml(months, measure) {
   const key = DO_MEASURES[measure][1];
   const rows = doPoints(months, measure).map((point, index) => '<tr><th scope="row">' + esc(point.label) + (months[index].running ? ' ' + esc(tx('so far')) : '') + '</th><td class="do-n">' +
@@ -100,7 +96,8 @@ function doChartHtml(answer, size) {
   if (DOING.kind === 'table') return doTableHtml(months, measure);
   const points = doPoints(months, measure), aria = txf('{name} by month', { name: name });
   if (DOING.kind === 'columns') return doColumnsSvg(points, months, size, aria);
-  return CBDraw.series('line', points, { fmt: doPointAmount, currency: answer.currency, tid: 'do-chart', aria: aria, view: 'line', valueLabels: 'inside', fitWidth: size.width, plot: Math.max(80, size.high - 50) });
+  /* the line writes the exact amount: the columns' short form is the chart engine's own and it does not give it out (engine row asked), so it is not copied here */
+  return CBDraw.series('line', points, { fmt: doMoney, currency: answer.currency, tid: 'do-chart', aria: aria, view: 'line', valueLabels: 'inside', fitWidth: size.width, plot: Math.max(80, size.high - 50) });
 }
 function doKey(answer) {
   if (DOING.kind === 'table') return '';
@@ -111,7 +108,7 @@ function doKey(answer) {
 function doCard(answer) {
   const title = txf('{name} by month', { name: tx(DO_MEASURES[doMeasureShown(answer)][0]) });
   const kinds = DO_KINDS.map((kind) => '<option value="' + kind[0] + '"' + (kind[0] === DOING.kind ? ' selected' : '') + '>' + esc(tx(kind[1])) + '</option>').join('');
-  return '<section class="do-card do-chart fp-grow"><div class="do-head"><h2>' + esc(title) + '</h2>' + (answer.cost_hidden ? '' : '<a href="#pl">' + esc(tx('Open Profit and loss')) + '</a>') +
+  return '<section class="do-card do-chart cb-figure-grow"><div class="do-head"><h2>' + esc(title) + '</h2>' + (answer.cost_hidden ? '' : '<a href="#pl">' + esc(tx('Open Profit and loss')) + '</a>') +
     '<select class="inp" data-testid="do-kind" aria-label="' + esc(tx('Chart type')) + '" onchange="doKind(this.value)">' + kinds + '</select></div>' +
     '<div class="do-draw"><div class="do-in" data-testid="do-chart"></div></div><p class="do-hint">' + esc(doKey(answer)) + '</p></section>';
 }

@@ -38,8 +38,8 @@ const size = { width: 800, high: 200 };
 
 /* ── the figures ── */
 let html = show(answer());
-assert.ok(/fp-fig-income"[^>]*aria-pressed="true"/.test(html) && /fp-fig-expense"[^>]*aria-pressed="false"/.test(html) && /fp-fig-profit/.test(html), 'three figures are choices, Income chosen at first');
-assert.ok(/<a class="fp-fig" data-testid="fp-fig-cash" href="#bank">/.test(html) && html.includes('on D2026-12-26'), 'Cash and bank opens the Bank page, with its day');
+assert.ok(/cb-figure-item-income"[^>]*aria-pressed="true"/.test(html) && /cb-figure-item-expense"[^>]*aria-pressed="false"/.test(html) && /cb-figure-item-profit/.test(html), 'three figures are choices, Income chosen at first');
+assert.ok(/<a class="cb-figure-item" data-testid="cb-figure-item-cash" href="#bank">/.test(html) && html.includes('on D2026-12-26'), 'Cash and bank opens the Bank page, with its day');
 assert.ok(!/do-risk|#risk|What can go wrong|Recent average|Compare with/.test(html), 'no line to Risk & Compliance and no compare box');
 assert.ok(!/last year:/.test(html) && /data-testid="do-last" onchange/.test(html), 'no last year in the books: the tick starts off');
 page.doLast(true);
@@ -79,9 +79,15 @@ assert.ok(page.doChartHtml(old, size).includes('Cost by month is not given yet.'
 
 /* ── the states ── */
 assert.ok(show(null, 'loading').includes('Reading the books…'));
-assert.ok(show(answer({ books_through: null })).includes('No entries yet.') && !/fp-fig/.test(show(answer({ books_through: null }))), 'no entries: a sentence, no figures');
+assert.ok(show(answer({ books_through: null })).includes('No entries yet.') && !/cb-figure-item/.test(show(answer({ books_through: null }))), 'no entries: a sentence, no figures');
 html = show(answer({ income: undefined, expenses: undefined, profit: undefined, cash: null, cost_hidden: true, to_pay: { minor: null, why: 'cost hidden' } }));
-assert.ok(/fp-fig-sales/.test(html) && html.includes('not shown for your access') && !/fp-fig-profit|fp-fig-cash|Open Profit and loss/.test(html), 'a seat without costs: Sales alone, with a word why');
+assert.ok(/cb-figure-item-sales/.test(html) && html.includes('not shown for your access') && !/cb-figure-item-profit|cb-figure-item-cash|Open Profit and loss/.test(html), 'a seat without costs: Sales alone, with a word why');
+html = show(answer({ cost_hidden: true, sales: { minor: null, why: 'no sales posted in this period' } }));
+assert.ok(html.includes('no sales posted in this period') && !html.includes('could not be read'), 'no sales in the period: the server\'s reason, not a failed read');
+html = show(answer({ income: { minor: 100, prior_minor: 66, change_why: 'the books began inside' } }));
+assert.ok(html.includes('last year: M66 (part period)'), 'a last year the books held only part of says so');
+html = show(answer({ cost_hidden: true, sales: { minor: 100, prior: { minor: 66, partial: true } } }));
+assert.ok(html.includes('last year: M66 (part period)'), 'the same from the sales figure\'s own mark');
 assert.ok(show(answer({ expenses: undefined })).includes('could not be read'), 'a part not read is said, never 0.00');
 
 /* ── one read ── */
@@ -96,12 +102,12 @@ const settle = () => new Promise((done) => setImmediate(done));
 (async () => {
   page.doView({ innerHTML: '' });
   await settle();
-  assert.ok(/fp-fig-income/.test(boxes.do_main.innerHTML) && /<h1>How we are doing</.test(boxes.do_main.innerHTML) && /do-chart-bar/.test(inner.innerHTML), 'the page stands from its one read, the chart drawn into its card');
+  assert.ok(/cb-figure-item-income/.test(boxes.do_main.innerHTML) && /<h1>How we are doing</.test(boxes.do_main.innerHTML) && /do-chart-bar/.test(inner.innerHTML), 'the page stands from its one read, the chart drawn into its card');
   assert.deepStrictEqual(asked, ['booksOverview']);
   assert.strictEqual(typeof global.OVERVIEW.redraw, 'function', 'the page leaves its painter for the resize redraw');
   global.api = () => Promise.reject(new Error('down'));
   page.doView({ innerHTML: '' });
   await settle();
-  assert.ok(/data-testid="do-error">ERR/.test(boxes.do_main.innerHTML) && !/fp-fig/.test(boxes.do_main.innerHTML), 'could not read: the page says so and draws no figure');
+  assert.ok(/data-testid="do-error">ERR/.test(boxes.do_main.innerHTML) && !/cb-figure-item/.test(boxes.do_main.innerHTML), 'could not read: the page says so and draws no figure');
   console.log('books-doing: ok');
 })().catch((failure) => { console.error(failure); process.exit(1); });
