@@ -57,8 +57,9 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s.sess)); localStorage.setItem('cb_books_form', s.words); } catch (_) {} }, { sess: { token: tok(), role: 'entity', name: 'Look', entity: 'Look Shop' }, words });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => threw.push(e.message));
-    await page.goto(base + '#bank');
-    await page.waitForSelector('[data-testid^="bank-hub-card-"]', { timeout: 25000 });
+    page.setDefaultTimeout(90000); /* a 1 GB server loads this page's scripts slowly */
+    await page.goto(base + '#bank', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid^="bank-hub-card-"]', { timeout: 120000 });
     await page.waitForTimeout(800);
     return { ctx, page };
   };
