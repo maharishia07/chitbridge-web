@@ -69,6 +69,9 @@ W.run('circle-fresh', Object.assign(async (w) => {
   const CONSOLE_ALL = []; let CUR_STEP = ''; const ST = { W_: { cons: [], bad: [], pe: 0 }, NODOCK: false, matrixHTML: '' };   /* state the tail file (e2e/lib/circle-tail.cjs) shares with this one */
   page.on('console', (m) => { if (m.type() === 'error') { const loc = (m.location() && m.location().url || '').replace(BASE, '').slice(0, 80); ST.W_.cons.push(m.text().slice(0, 160) + (loc ? ' @ ' + loc : '')); CONSOLE_ALL.push((CUR_STEP || '-') + ' ' + m.text().slice(0, 140) + (loc ? ' @ ' + loc : '')); } });
   await page.addInitScript(require('./lib/circle-probe.cjs'));
+  /* the walk's own machine-readable record (walk-result-circle-fresh.json, api and web commit from WALK_API_SHA / WALK_WEB_SHA): the coverage map's walk feed reads it */
+  const REC = require('./lib/walk-result.cjs').create({ dir: SHOTS, name: 'circle-fresh', base: BASE, box: BOX, country: CC, seat: EMAIL }); ST.REC = REC;
+  await REC.attach(page);
   page.on('response', (r) => { const u = r.url(); if (r.status() === 422 && u.includes('/api/crm/parties')) r.text().then((t) => findings.push('CRM422 ' + new Date().toISOString().slice(11, 19) + ' ' + u.replace(BASE, '') + ' body: ' + t.slice(0, 500) + ' · script state: ' + (() => { try { return JSON.stringify(made); } catch (_) { return 'before the steps ran'; } })())).catch(() => {}); if (u.includes('/api/') && !u.includes('/events/stream') && r.status() >= 400) ST.W_.bad.push(r.status() + ' ' + r.request().method() + ' ' + u.replace(BASE, '').slice(0, 90)); }); // clock-ok: elapsed time / log stamp, not a business date
   page.on('requestfailed', (q) => { if (q.url().includes('/api/') && !q.url().includes('/events/stream')) ST.W_.bad.push('NETFAIL ' + q.method() + ' ' + q.url().replace(BASE, '').slice(0, 90)); });
   const txt = (sel) => page.locator(sel).first().innerText({ timeout: 4000 }).then((s) => s.replace(/\s+/g, ' ').trim()).catch(() => '');
@@ -100,6 +103,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
     await say('Step ' + n + ' · ' + id + '\n' + text);
     await w.step(id, text, async () => {
       let r, thrown = '';
+      REC.begin(id, text);
       try { r = await fn(); } catch (e) { thrown = String(e && e.message || e).split('\n')[0].slice(0, 200); r = { ok: false, saw: 'script stopped: ' + thrown }; }
       { const sl = await page.evaluate(() => { const l = window.__sheetLog || []; window.__sheetLog = []; return l; }).catch(() => []); for (const s of sl) findings.push('RR-5 PROBE ' + id + ': the text "What happened?" appeared on ' + s.path + s.hash + ' ' + s.since + ' ms after the last page event (' + s.last + ') -> ' + (s.since > 4000 || !s.last ? 'NO user event shortly before: the APP opened it' : 'follows a script click: check that control')); } { const ce = ST.W_.cons.slice(); if (ce.length) findings.push('CONSOLE ' + id + ' (' + ce.length + '): ' + ce.slice(0, 4).join(' || ')); }
       const t = await body(), why = [];
@@ -114,6 +118,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
       const ok = !!(r && r.ok) && !why.length;
       if (!ok) findings.push(id + ': ' + [r && !r.ok ? 'not as expected: ' + r.saw : '', why.join('; ')].filter(Boolean).join(' — '));
       const saw = (r && r.saw || '') + (why.length ? '  ## ' + why.join('; ') : '');
+      await REC.end(ok ? 'PASS' : 'FAIL', saw);
       await say((ok ? 'PASS' : 'FAIL') + ' · ' + id + '\n' + saw.slice(0, 600) + (W.SHOW && DWELL && (!SHOW_FROM || Number(id.slice(1)) >= SHOW_FROM) ? '\n(looking time: the Speed selector above)' : ''));
       if (W.SHOW && DWELL && (!SHOW_FROM || Number(id.slice(1)) >= SHOW_FROM)) { /* the looking time follows the panel's Speed selector, read every second, so a change applies at once */ const t1 = Date.now(); for (;;) { const want = await page.evaluate(() => Number(localStorage.walk_speed_ms) || 0).catch(() => 0) || DWELL; if (Date.now() - t1 >= want) break; await page.waitForTimeout(1000); } } // clock-ok: elapsed time / log stamp, not a business date
       return { ok, saw };
@@ -496,5 +501,6 @@ W.run('circle-fresh', Object.assign(async (w) => {
   { const sc0 = page.setContent.bind(page); page.setContent = (html, o) => sc0(String(html).replace('</table>', () => '</table>' + ST.matrixHTML), o); }
   const secs = Math.round((Date.now() - t0) / 1000); // clock-ok: elapsed time / log stamp, not a business date
   fs.writeFileSync(path.join(SHOTS, 'walk-circle-fresh-findings.txt'), 'seat ' + EMAIL + ' · ' + secs + ' s\n' + findings.join('\n') + '\n');
+  REC.findings(findings); REC.write();
   console.log('total ' + secs + ' s · findings ' + findings.length + (findings.length ? '\n' + findings.join('\n') : ''));
 }, { opts: { base: BASE, locale: T.loc, timezoneId: TZ, viewport: { width: 1340, height: 800 } } }));

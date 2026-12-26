@@ -20,7 +20,7 @@ var RK_CASH_DAYS = 30;
 /** what a kind with nothing to read says, never a figure */
 var RK_NO_DATA = { market: 'Not looked at yet: nothing here compares what you pay with what you sell for.' };
 /** how a kind groups its people, said under its name (Dues groups bills, this page groups customers) */
-var RK_GROUPED = { credit: 'Each customer once, by the oldest late bill. Amounts go by each bill’s own age.' };
+var RK_GROUPED = { credit: (globalThis.CB_SAID || {}).oldestLate }; /* the shared words (day-book-kind.js) */
 /** where a kind's one button goes (the screen that owns its figures) */
 var RK_OPEN = { credit: ['dues', 'Open Dues'], cash: ['overview', 'Open cash'], operations: ['bank', 'Open Bank'], compliance: ['gstclose', 'Open returns'] };
 var RK_RULES = { late: 'Late', supplier_late: 'We pay late', short: 'Cash short', cash_below_zero: 'Cash below zero', bank_unexplained: 'Bank difference not explained', return_overdue: 'Return not closed in the books', over_limit: 'Over the credit limit', privacy_request: 'Privacy request' };

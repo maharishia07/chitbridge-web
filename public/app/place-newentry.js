@@ -1,10 +1,77 @@
-/* app/place-newentry.js — the new page of the word "newentry": empty until its lane writes it (the old page stands until it says CBPlaces.add).
- * OWNS      nothing yet
- * CALLED BY app/books-places.js (fetched only when the word is on)
- * FLOW      word on ──▶ this file ──▶ CBPlaces.add('newentry', paint)
- * CARD      16-finance/cb-accounts
+/* app/place-newentry.js — NEW ENTRY, first version, the word "newentry": today's sheet with all of one kind's questions on one screen, the server's lines under them, one Save.
+ * OWNS      the one-screen layout of the entry sheet (it wraps enOpen · enPaint · enPaint2 · enBack)
+ * CALLED BY app/books-places.js (fetched only when the word "newentry" is on)
+ * FLOW      enOpen(nothing, or only { kind, after }) ──▶ the sheet's own kind grid ──▶ the sheet's own fields, all together ──▶ all answered: the sheet's preview ──▶ its Save
+ *           Any preset with values or a reference (Bank, a credit or debit note) ──▶ today's steps, unchanged.
+ * CARD      14-accounting/ledger-accounts-day-book-entries-reverse
  * ID        BKS001
  * OWNER     cb-accounting
  * RISK      ui
+ * ⭐ NO SECOND FORM AND NO RULE HERE: the fields, the line editor, the receipt photo, the preview, when Save is allowed and every answer to Save are app/cap-entry*.js's.
  */
 'use strict';
+(function (root) {
+  var open = root.enOpen;
+  var paint = root.enPaint;
+  var paintPreview = root.enPaint2;
+  var back = root.enBack;
+  var framed = false;
+  if (typeof open !== 'function' || typeof paint !== 'function') return;
+
+  /** a caller this layout serves: no preset, or one that names no more than the kind and what to do after */
+  function serves(preset) {
+    return Object.keys(preset || {}).every(function (key) { return key === 'kind' || key === 'after'; });
+  }
+  /** a kind is chosen and the sheet is on its questions (not saved, refused or still reading) */
+  function onQuestions() {
+    return framed && !!EN.ev && !EN.saved && !EN.denied && !EN.err && !!EN.events;
+  }
+  function answered() {
+    return [1, 2, 3, 4].every(function (step) { return enStepReady(step); });
+  }
+  /** the server's answer under the questions, and the buttons; nothing is shown as checked before it is */
+  function answerPaint() {
+    var box = document.getElementById('enx_answer');
+    if (!box) return;
+    box.innerHTML = EN.pv || EN.pvBusy ? enPreviewHTML() : '<div class="en-why" data-testid="enx-wait">' + esc(tx('Answer the questions to see what goes into the books.')) + '</div>';
+    enActs();
+  }
+  /** all the questions of the chosen kind, in the sheet's own order */
+  function questionsPaint(body) {
+    enPaintTitle();
+    document.getElementById('en_dots').innerHTML = '';
+    EN.step = 4;
+    body.innerHTML = '<div class="enx" data-testid="enx"><div class="enx-ask">' + [2, 3].map(function (step) { return enFields(step).map(enFieldHTML).join(''); }).join('') +
+      '</div><div class="enx-answer" id="enx_answer" aria-live="polite"></div></div>';
+    body.onchange = askAgain;
+    answerPaint();
+  }
+  /** an answer changed: ask the server again once everything it needs is there */
+  function askAgain() {
+    if (!onQuestions()) return;
+    if (answered()) return enPreview();
+    EN.pv = null;
+    answerPaint();
+  }
+  root.enOpen = function (preset) {
+    framed = serves(preset);
+    return open(preset);
+  };
+  root.enPaint = function () {
+    var body = document.getElementById('en_body');
+    if (!body || !onQuestions()) return paint();
+    questionsPaint(body);
+  };
+  root.enPaint2 = function () {
+    if (!onQuestions()) return paintPreview();
+    answerPaint();
+  };
+  /* Back from the questions goes to "What happened?": there are no steps between */
+  root.enBack = function () {
+    if (!onQuestions()) return back();
+    EN.ev = null;
+    EN.step = 1;
+    EN.pv = null;
+    paint();
+  };
+})(window);

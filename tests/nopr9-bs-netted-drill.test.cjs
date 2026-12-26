@@ -24,5 +24,8 @@ assert.strictEqual(JSON.stringify(vm.runInContext('bkDrillMembers', ctx)({ getAt
 const body = (code, closing, name) => vm.runInContext('bkDrillBody', ctx)(code, { currency: 'AUD', lines: [{ date: '2026-10-12', what: 'Sale', cr_minor: 2000 }], total: 1, closing_minor: closing }, 'a', 'b', 'bs', 'Balance sheet', { name });
 const html = body('2200', -30000, 'GST collected') + body('1700', 3500, 'GST paid');
 assert.ok(/2200 · GST collected<\/b> · balance A\$300\.00 Cr/.test(html) && /1700 · GST paid<\/b> · balance A\$35\.00 Dr/.test(html), 'each member says its balance: 300.00 Cr less 35.00 Dr = the line 265.00');
-assert.ok(/pair\) : esc\(bkBsLineName/.test(text), 'the balance sheet passes the net_of pair to the drill');
+/* the pair is the drill's eighth argument; what may follow it (REP-86: no code mark, the line's own figure) is not this guard's business */
+const handsPair = (source) => /tx\('Balance sheet'\), pair(, [^()]*)?\) : esc\(bkBsLineName/.test(source);
+assert.ok(handsPair(text), 'the balance sheet passes the net_of pair to the drill');
+assert.ok(!handsPair(text.replace("tx('Balance sheet'), pair", "tx('Balance sheet'), null")), 'and the guard goes red when the pair is not passed');
 console.log('nopr9-bs-netted-drill: ok');

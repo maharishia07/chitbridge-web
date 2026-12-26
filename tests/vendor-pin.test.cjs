@@ -26,7 +26,7 @@ const check = (what, run) => {
 };
 
 check('bump refuses a commit that is not on origin/develop (a branch head can vanish)', () => {
-  assert.throws(() => pinTool.bump(tmp), /not on api origin\/main|origin\/main/);
+  assert.throws(() => pinTool.bump(tmp), /is not on api origin\/develop/);
 });
 check('bump refuses an unclean checkout', () => {
   fs.writeFileSync(path.join(tmp, 'dirty.txt'), 'x');

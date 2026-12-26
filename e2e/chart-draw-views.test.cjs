@@ -39,7 +39,7 @@ for (const view of D.seriesViews.filter((name) => name !== 'table')) {
   check(!/\$NaN|\$0\.00/.test(out.replace(/<text[^>]*data-axis="amount"[^>]*>[^<]*<\/text>/g, '')), view + ' draws a blank month as blank, never a zero'); /* the side amounts of the axis are not a month's figure */
 }
 check(!D.series('line', points, { fmt }).includes('rotate(-90'), 'line values stand level where there is room');
-check(D.series('columns', points, { fmt }).includes('rotate(-90'), 'column values are rotated upright');
+check(!D.series('columns', points, { fmt }).includes('rotate(-90'), 'column values stand level (26 Dec)');
 check(!D.series('bars', points, { fmt }).includes('rotate(-90'), 'bar values sit at the bar end, not rotated');
 check(D.series('nonsense', points, { fmt }).includes('data-view="line"'), 'an unknown view is the Line default');
 check(!/data-view-pick|cb-cv-switch/.test(host0()), 'the type is a dropdown at every width, no segmented switch');

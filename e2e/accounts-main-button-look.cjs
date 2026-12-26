@@ -63,8 +63,11 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     await p.reload();
     await p.waitForSelector('[data-testid="acc-nav-dues"]', { state: 'attached', timeout: 20000 });
     await p.waitForTimeout(1000);
-    const seen = await p.evaluate(async () => {
-      await enOpen({ kind: 'journal' });
+    /* the sheet's styles come with its first opening; the opening itself may wait for reads this stand-in does not serve, so it is not waited for */
+    await p.evaluate(() => { enOpen({ kind: 'journal' }); });
+    await p.waitForSelector('#entrysheet', { state: 'attached', timeout: 20000 });
+    await p.waitForTimeout(800);
+    const seen = await p.evaluate(() => {
       const sheet = document.getElementById('entrysheet');
       const save = sheet.appendChild(document.createElement('button'));
       save.className = 'en-btn pri';
