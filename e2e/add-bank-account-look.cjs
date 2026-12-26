@@ -83,8 +83,12 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
   await page.screenshot({ path: path.join(SHOTS, 'add-bank-form-1138.png') });
   await at('bank-new-save').click();
   await page.evaluate(() => { bankNewSave(); });
-  await at('bank-new-next').waitFor({ timeout: 10000 });
-  ok(posts.length === 1, 'pressed twice: one account (' + posts.length + ' sent)');
+  await at('bank-new-next').waitFor({ timeout: 10000 }).catch(async (e) => {
+    console.log('  sent ' + JSON.stringify(posts) + ' · page errors ' + JSON.stringify(threw) + ' · on screen: ' + (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(-400));
+    await page.screenshot({ path: path.join(SHOTS, 'add-bank-stopped-1138.png') });
+    throw e;
+  });
+  ok(posts.length === 1,'pressed twice: one account (' + posts.length + ' sent)');
   ok(JSON.stringify(posts[0]) === JSON.stringify({ name: 'Savings account', parent_code: '1400' }), 'only the name and the bank group are sent: ' + JSON.stringify(posts[0]));
   const kept = await page.evaluate(() => Object.keys(localStorage).filter((k) => /acctdetails:1510$/.test(k)).map((k) => localStorage.getItem(k)));
   ok(kept.length === 1 && /4321/.test(kept[0]) && /062000/.test(kept[0]), 'the details are kept on this device for the new account: ' + JSON.stringify(kept));
