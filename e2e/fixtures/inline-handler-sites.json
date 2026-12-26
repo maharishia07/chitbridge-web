@@ -177,6 +177,7 @@
  "app/cap-books-needs.js": [
   "bkNeedsHeadPress(|kind"
  ],
+ "app/cap-books-override.js": [],
  "app/cap-books-overview.js": [],
  "app/cap-books-party.js": [],
  "app/cap-books-paypattern.js": [],

@@ -100,7 +100,7 @@
   }
   /** the question as the thread's first line: who asked, when, and whether it is mine */
   function leadOf(record, maySet) {
-    return record && record.note ? { who: record.by_name || '', at: record.at, text: record.note, mine: maySet, tid: 'mk-question' } : null;
+    return record && record.note ? { who: record.by_name || '', at: record.at, text: record.note, mine: record.kind === 'overridden' ? !maySet : maySet /* FIN-126: an override is the owner's words, never the reviewer's */, tid: 'mk-question' } : null;
   }
   function sheetModel(state, id, options) {
     var record = state.rows[id] || null, markClass = markKit.classOf(record);

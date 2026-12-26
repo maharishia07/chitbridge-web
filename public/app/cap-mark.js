@@ -281,9 +281,9 @@
       };
       var done = function (v) {
         merge(state, v, String(id));
-        var got = classOf(state.rows[String(id)]), asked = SEND[kind] || kind;
+        var row = state.rows[String(id)], got = classOf(row), asked = SEND[kind] || kind; /* FIN-126: a word of its own (overridden) shares a class; its kind says it is the one asked for */
         paint(root.document); fire(state);
-        if (got && asked !== 'removed' && (SEND[got] || got) !== asked) tell(id);
+        if (got && asked !== 'removed' && row.kind !== asked && (SEND[got] || got) !== asked) tell(id);
         else rereadMarks(state, [String(id)]); /* the partner's mark can have landed between this seat's save and its answer: the next read says so (Changed by …) */
         return v;
       };
