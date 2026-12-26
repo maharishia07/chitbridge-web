@@ -42,7 +42,8 @@ assert.strictEqual(seat({ write: { may: true }, post: { ok: true } }).book, fals
 ok('an auditor under a grant reads only, whatever the answer says');
 
 const bank = read('cap-bank.js');
-assert(/const bkbMayAct = \(\) => peOwner\(\) \|\| bkbActing\(\) \|\| \(typeof bkIsBookkeeper === 'function' && bkIsBookkeeper\(\)\)/.test(bank), 'the Bank acts follow the Bookkeeper seat');
+/* FIN-245: the same three seats, and then never a seat whose write the server refuses */
+assert(/const bkbMayAct = \(\) => \(peOwner\(\) \|\| bkbActing\(\) \|\| \(typeof bkIsBookkeeper === 'function' && bkIsBookkeeper\(\)\)\) && !globalThis\.bkbSeatNo\?\.\('write'\)/.test(bank), 'the Bank acts follow the Bookkeeper seat');
 ok('the Bank offers add / match / sign-off to owner, acting adviser or Bookkeeper');
 assert(!/peOwner\(\) \|\| .*bkIsBookkeeper/.test(read('cap-period.js')), 'month lock and year close do not follow the Bookkeeper');
 assert(!/bkIsBookkeeper/.test(read('cap-period.js')) && !/bkIsBookkeeper/.test(read('cap-period-accruals.js')), 'cap-period*.js never reads the Bookkeeper');
