@@ -4574,27 +4574,27 @@ function bkBsStep(n) { BK_BS.step = Math.min(0, (BK_BS.step || 0) + n); bkTab('b
 function bkBsDate() { BK_BS.asOf = (document.getElementById('bs_asof') || {}).value || BK_BS.asOf; bkTab('bs'); }
 /** a side of the balance sheet: the pack's own chart heads, each with its ledgers and a subtotal, then the side's carried total */
 function bkBsSide(title, items, heads, currency, total, totalWas, testId, asOf, fyFrom, change, reply) {
-  /* leader-compare #2: `change` (the server read last year) adds Change and % after the year-ago column; a head or total, which carries none, stays blank */
+  var view = typeof cbBsForm === 'object' ? cbBsForm.dayRows(items, heads, testId) : { items: items, heads: heads, cls: function (x, change, extra) { return extra; } };
   var cells = function (x) {
     var row = [{ v: bkFig(x.amount_minor, currency) }, { v: bkFig(x.prior_month_minor, currency), wide: true }, { v: bkFig(x.prior_year_minor, currency) }];
     if (!change) return row;
     return row.concat('change_minor' in x ? [{ v: bkChange(x.change_minor, x.change_over, currency, 'BKS006-P01') }, { v: bkChangePct(x.change_bp, true, x.prior_year_minor, currency) }] : [{ v: '' }, { v: '' }]);
   };
   var out = bkStRow('bk-sec', esc(title), []).replace('</tr>', '<td colspan="' + (change ? 5 : 3) + '"></td></tr>');
-  (heads || []).forEach(function (headGroup) {
-    var mine = (items || []).filter(function (x) { return (x.group ? x.group.code : null) === headGroup.code; });
+  (view.heads || []).forEach(function (headGroup) {
+    var mine = (view.items || []).filter(function (x) { return (x.group ? x.group.code : null) === headGroup.code; });
     var same = !headGroup.name || String(headGroup.name).toLowerCase() === String(title).toLowerCase() || (mine.length === 1 && String(mine[0].code) === String(headGroup.code)); /* a group named like its section (Equity under Equity), or a head that is one ledger (the GST net payable) is said once: no 'Total GST collected' over a net figure (YE-F-13) */
     if (!same) out += bkStRow('bk-grp', esc(headGroup.name), []).replace('</tr>', '<td colspan="' + (change ? 5 : 3) + '"></td></tr>');
     mine.forEach(function (x) {
       var pair = x.net_of && x.net_of.length === 2 ? x.net_of : null;
       var note = pair ? '<span class="bk-note" data-testid="st-netof" title="' + esc(tx('Net of') + ' ' + pair[0].name + ' ' + pair[0].code + ' ' + tx('less') + ' ' + pair[1].name + ' ' + pair[1].code) + '">' + esc(tx('net of') + ' ' + pair[0].name + ' ' + tx('less') + ' ' + pair[1].name) + '</span>' : '';
-      out += bkStRow(change && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet'), pair, false, x.amount_minor) : esc(bkBsLineName(x, reply || {}))) + note + '</span>', cells(x));
+      out += bkStRow(view.cls(x, change), '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet'), pair, false, x.amount_minor) : esc(bkBsLineName(x, reply || {}))) + note + (typeof cbBsForm === 'object' ? cbBsForm.sideNote(x, reply || {}) : '') + '</span>', cells(x));
     });
-    if (!same) out += bkStRow('bk-sub', esc(tx('Total') + ' ' + headGroup.name), cells(headGroup));
+    if (!same) out += bkStRow(view.cls(headGroup, false, 'bk-sub'), esc(tx('Total') + ' ' + headGroup.name), cells(headGroup));
   });
-  var known = (heads || []).map(function (headGroup) { return headGroup.code; });
-  (items || []).filter(function (x) { return known.indexOf(x.group ? x.group.code : null) < 0; }).forEach(function (x) { /* a ledger on no listed head still shows: the lines must foot to the total the server carries (GF-05 M5) */
-    out += bkStRow(change && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet'), null, false, x.amount_minor) : esc(bkBsLineName(x, reply || {}))) + '</span>', cells(x));
+  var known = (view.heads || []).map(function (headGroup) { return headGroup.code; });
+  (view.items || []).filter(function (x) { return known.indexOf(x.group ? x.group.code : null) < 0; }).forEach(function (x) { /* a ledger on no listed head still shows: the lines must foot to the total the server carries (GF-05 M5) */
+    out += bkStRow(view.cls(x, change), '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet'), null, false, x.amount_minor) : esc(bkBsLineName(x, reply || {}))) + (typeof cbBsForm === 'object' ? cbBsForm.sideNote(x, reply || {}) : '') + '</span>', cells(x));
   });
   return out + bkStRow('bk-tot', esc(tx('Total') + ' ' + title.toLowerCase()), [{ v: bkFig(total, currency), tid: testId }, { v: bkFig(totalWas && totalWas.month, currency), wide: true }, { v: bkFig(totalWas && totalWas.year, currency) }].concat(change ? [{ v: '' }, { v: '' }] : []));
 }

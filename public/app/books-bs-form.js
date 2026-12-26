@@ -21,18 +21,83 @@
   function changeMinor(now, was, currency) {
     return now == null || was == null ? null : root.CBMoney.diffMinor(now, was, currency);
   }
-  /** the change as basis points of |was| (the server's own rule, books-report-period changeOf); null when there is nothing to divide by */
-  function changeBp(minor, was, currency) {
-    if (minor == null || !Number(was)) return null;
+  /** for a group's subtotal, which the server sends no change for: basis points of |was| (books-report-period changeOf); null from nil, and across nil (a profit that became a loss) */
+  function changeBp(minor, now, was, currency) {
+    if (minor == null || !Number(was) || Math.sign(now) * Math.sign(was) < 0) return null;
     return root.CBMoney.timesMoney({ amount_minor: minor, currency: currency }, 10000 / Math.abs(Number(was))).amount_minor;
   }
-  /** one row's four figure cells: this day, the earlier day, change, % (a ledger line carries the server's change against last year) */
+  /** the server's change and percent beside the chosen day, or null (an older answer carries only last year's) */
+  function servedChange(served) {
+    var head = form.beside === 'year' ? '' : 'month_';
+    return served && served[head + 'change_minor'] != null ? { minor: served[head + 'change_minor'], bp: served[head + 'change_bp'] } : null;
+  }
+  /** the same ledger's row on another side of the sheet, or null */
+  function twinOf(line, reply) {
+    return ['assets', 'liabilities', 'equity'].filter(function (side) { return (reply[side] || []).indexOf(line) < 0; })
+      .map(function (side) { var twin = (reply[side] || []).filter(function (other) { return line.code && other.code === line.code; })[0]; return twin ? { side: side, row: twin } : null; }).filter(Boolean)[0] || null;
+  }
+  /** "a month ago", "a year ago" or both, for the earlier days that hold a figure on the other side */
+  function whenWords(days) {
+    if (days.length > 1) return 'a month and a year ago';
+    return days[0] === 'year' ? 'a year ago' : 'a month ago';
+  }
+  /* one word list for both directions: what a bank is on the side its other row stands, and the section's own name */
+  var BANK_ON = { assets: 'In credit', liabilities: 'Overdrawn' };
+  var SECTION = { assets: 'Assets', liabilities: 'Liabilities', equity: 'Equity' };
+  /** a bank by its role on either row: bank, or bank_od where it is overdrawn (a second bank has no role until it is) */
+  function isBank(line, held) {
+    return [line.role, held.row.role].some(function (role) { return role === 'bank' || role === 'bank_od'; }) && !!BANK_ON[held.side];
+  }
+  /** this row holds a figure today and the ledger stood on the other side on these days */
+  function stoodThere(line, held, days) {
+    var when = whenWords(days);
+    return isBank(line, held) ? BANK_ON[held.side] + ' ' + when + ', see ' + SECTION[held.side] : 'Under ' + SECTION[held.side] + ' ' + when;
+  }
+  /** this row is nil today because the ledger stands on the other side now (its opened entries end with that balance) */
+  function standsThere(line, held) {
+    return isBank(line, held) ? BANK_ON[held.side] + ' now, see ' + SECTION[held.side] : 'Now under ' + SECTION[held.side];
+  }
+  /** the words for a ledger that stands on two sides of the sheet (ACC-562): the same name on both, and each row says where the other stands, naming the day or days of the columns shown that hold the figure; '' for every other ledger */
+  function sideNote(line, reply, periods) {
+    var held = twinOf(line, reply);
+    if (!held) return '';
+    var holds = function (row) { return periods.filter(function (period) { return row['prior_' + period + '_minor']; }); };
+    var said = '';
+    if (line.amount_minor && holds(held.row).length) said = stoodThere(line, held, holds(held.row));
+    else if (!line.amount_minor && held.row.amount_minor && holds(line).length) said = standsThere(line, held);
+    return said ? '<span class="bk-note" data-testid="st-otherside">' + root.esc(root.tx(said)) + '</span>' : '';
+  }
+  /** a row or a head that is nil in every column SHOWN is left out: today, and the day beside when there is one */
+  function saysSomething(line, reply) {
+    return !!line.amount_minor || !!wasOfLine(reply, line);
+  }
+  /** today's page (cap-books bkBsSide) has three day columns, which the width and "This date only" hide: a row carries which of its days are nil, the style leaves it out */
+  function nilEverywhere(line) {
+    return !line.amount_minor && !line.prior_month_minor && !line.prior_year_minor;
+  }
+  /** the row's classes: its side of the sheet (the same ledger may stand on two) and its nil days */
+  function rowClass(line, side) {
+    return ['bk-side-' + side, line.amount_minor ? '' : 'bk-nil-now', line.prior_month_minor ? '' : 'bk-nil-month', line.prior_year_minor ? '' : 'bk-nil-year'].filter(Boolean).join(' ');
+  }
+  /** today's page: a side's ledgers and heads without what is nil on all three days, and each row's classes (totals do not move) */
+  function dayRows(items, heads, testId) {
+    var side = String(testId).replace('bs-total-', '');
+    var shown = (items || []).filter(function (line) { return !nilEverywhere(line); });
+    var listed = (heads || []).filter(function (head) {
+      return !nilEverywhere(head) || shown.some(function (line) { return (line.group ? line.group.code : null) === head.code; });
+    });
+    return { items: shown, heads: listed, cls: function (line, change, extra) { return [change && line.change_over ? 'bk-over' : '', extra || '', rowClass(line, side)].join(' ').trim(); } };
+  }
+  var NIL_STYLE = '.bk-st.bk-cmp-off tr.bk-nil-now{display:none}@media(max-width:620px){.bk-st:not(.bk-cmp-on) tr.bk-nil-now.bk-nil-year{display:none}}';
+  /* today's page redraws its own body: the rule that hides its nil rows stands in the head, put there once */
+  if (root.document && root.document.head) root.document.head.insertAdjacentHTML('beforeend', '<style data-testid="bs-nil-style">' + NIL_STYLE + '</style>');
+  /** one row's four figure cells: this day, the earlier day, change, % (the server's change and percent where it sends them: a ledger or a total) */
   function figureCells(now, was, served, currency, testId) {
     var first = { v: root.bkFig(now, currency), tid: testId };
     if (was === undefined) return [first];
-    var mine = form.beside === 'year' && served && served.change_minor != null;
-    var minor = mine ? served.change_minor : changeMinor(now, was, currency);
-    var bp = mine ? served.change_bp : changeBp(minor, was, currency);
+    var mine = servedChange(served);
+    var minor = mine ? mine.minor : changeMinor(now, was, currency);
+    var bp = mine ? mine.bp : changeBp(minor, now, was, currency);
     return [first, { v: root.bkFig(was, currency) }, { v: root.bkFig(minor, currency), wide: true }, { v: root.bkChangePct(bp, undefined, was, currency), wide: true }];
   }
   /** a ledger's figure on the earlier day beside (undefined: no earlier column) */
@@ -49,38 +114,44 @@
     return String(line.name).replace(/^Profit(?= for )/, word);
   }
   /** one ledger's row: its drill, its net-of note, its figures */
-  function lineRow(line, reply, currency) {
+  function lineRow(line, reply, currency, side) {
     var tx = root.tx, esc = root.esc;
     var pair = line.net_of && line.net_of.length === 2 ? line.net_of : null;
     var note = pair ? '<span class="bk-note" data-testid="st-netof">' + esc(tx('net of') + ' ' + pair[0].name + ' ' + tx('less') + ' ' + pair[1].name) + '</span>' : '';
+    note += sideNote(line, reply, [form.beside]);
     var label = line.code ? root.bkDrillLink(line.code, line.name, 'bs', reply.fy_from, reply.asOf, 'bs', tx('Balance sheet'), pair, false, line.amount_minor) : esc(nameOf(line, reply));
-    return root.bkStRow('', '<span class="bk-ind">' + label + note + '</span>', figureCells(line.amount_minor, wasOfLine(reply, line), line, currency));
+    var over = earlierDay(reply) && line[form.beside === 'year' ? 'change_over' : 'month_change_over'] ? ' bk-over' : '';
+    return root.bkStRow('bk-side-' + side + over, '<span class="bk-ind">' + label + note + '</span>', figureCells(line.amount_minor, wasOfLine(reply, line), line, currency));
   }
   /** a total row: the server's total on each day */
   function totalRow(label, reply, side, currency, testId) {
     var earlier = earlierDay(reply);
-    var was = earlier ? earlier['total_' + side + '_minor'] : undefined;
-    return root.bkStRow('bk-tot', root.esc(label), figureCells(reply['total_' + side + '_minor'], was, null, currency, testId));
+    var was = earlier ? earlier['total_' + side + '_minor'] : undefined, moved = earlier && earlier['total_' + side + '_change_minor'];
+    var served = moved == null ? null : { change_minor: moved, change_bp: earlier['total_' + side + '_change_bp'], month_change_minor: moved, month_change_bp: earlier['total_' + side + '_change_bp'] };
+    return root.bkStRow('bk-tot', root.esc(label), figureCells(reply['total_' + side + '_minor'], was, served, currency, testId));
   }
-  /** a group's own total as the server carries it, on both days (today's subtotals stay) */
-  function headTotalRow(head, reply, currency) {
+  /** a group's own total as the server carries it, on both days; no percent where one of its ledgers stands on two sides (the balance moved across) */
+  function headTotalRow(head, reply, currency, crossed) {
     var was = wasOfLine(reply, head);
-    return root.bkStRow('bk-sub', root.esc(root.tx('Total') + ' ' + head.name), figureCells(head.amount_minor, was === undefined ? undefined : was, null, currency));
+    var none = crossed && was !== undefined ? { minor: changeMinor(head.amount_minor, was, currency), bp: null } : null;
+    var served = none ? { change_minor: none.minor, change_bp: null, month_change_minor: none.minor, month_change_bp: null } : null;
+    return root.bkStRow('bk-sub', root.esc(root.tx('Total') + ' ' + head.name), figureCells(head.amount_minor, was, served, currency));
   }
   /** one side: its heading, its ledgers under the server's heads (a head said once when it only repeats), their totals, its total */
   function sideRows(title, side, reply, currency) {
-    var lines = reply[side.list] || [], heads = (reply.groups || {})[side.list] || [], columns = earlierDay(reply) ? 5 : 2;
+    var lines = (reply[side.list] || []).filter(function (line) { return saysSomething(line, reply); }), heads = (reply.groups || {})[side.list] || [], columns = earlierDay(reply) ? 5 : 2;
     var across = function (cls, text) { return '<tr class="' + cls + '"><td colspan="' + columns + '">' + root.esc(text) + '</td></tr>'; };
     var listed = heads.map(function (head) { return head.code; });
     var out = across('bk-sec', title);
     heads.forEach(function (head) {
       var mine = lines.filter(function (line) { return (line.group ? line.group.code : null) === head.code; });
+      if (!mine.length && !saysSomething(head, reply)) return;
       var same = !head.name || String(head.name).toLowerCase() === String(title).toLowerCase() || (mine.length === 1 && String(mine[0].code) === String(head.code));
       if (!same) out += across('bk-grp', head.name);
-      out += mine.map(function (line) { return lineRow(line, reply, currency); }).join('');
-      if (!same) out += headTotalRow(head, reply, currency);
+      out += mine.map(function (line) { return lineRow(line, reply, currency, side.list); }).join('');
+      if (!same) out += headTotalRow(head, reply, currency, mine.some(function (line) { return !!twinOf(line, reply); }));
     });
-    out += lines.filter(function (line) { return listed.indexOf(line.group ? line.group.code : null) < 0; }).map(function (line) { return lineRow(line, reply, currency); }).join('');
+    out += lines.filter(function (line) { return listed.indexOf(line.group ? line.group.code : null) < 0; }).map(function (line) { return lineRow(line, reply, currency, side.list); }).join('');
     return out + totalRow(root.tx('Total') + ' ' + title.toLowerCase(), reply, side.total, currency, side.testId);
   }
   /** the column heads: real dates */
@@ -104,7 +175,7 @@
     var earlier = earlierDay(reply), picked = (reply.compare || {})[form.beside];
     var ago = root.tx(form.beside === 'year' ? 'a year ago' : 'a month ago');
     if (!earlier) return ago + ': ' + root.tx(picked && picked.before_books ? 'before your books' : 'could not be read');
-    var minor = changeMinor(reply.net_assets_minor, earlier.net_assets_minor, reply.currency);
+    var minor = earlier.net_assets_change_minor != null ? earlier.net_assets_change_minor : changeMinor(reply.net_assets_minor, earlier.net_assets_minor, reply.currency);
     if (minor == null) return ago + ': ' + root.tx('could not be read');
     if (!minor) return root.tx('The same as') + ' ' + ago;
     return root.bkMoney(Math.abs(minor), reply.currency) + ' ' + root.tx(minor < 0 ? 'less than' : 'more than') + ' ' + ago;
@@ -165,5 +236,7 @@
   if (chart) root.bkBsChart = function (body, reply) { drawn = reply; chart(body, reply); paint(body, reply); };
   /* the reply of the last draw, part bs on or off, for whoever needs its day and currency (the paper form). One client's reply is never handed to another's books */
   if (root.CBBooksActing) root.CBBooksActing.onClear(function () { drawn = null; });
-  root.cbBsForm = { paint: paint, tableHTML: tableHTML, cardsHTML: cardsHTML, beside: function (which) { form.beside = which; }, lastReply: function () { return drawn; } };
+  root.cbBsForm = { dayRows: dayRows, nilEverywhere: nilEverywhere, rowClass: rowClass, paint: paint, tableHTML: tableHTML, cardsHTML: cardsHTML, beside: function (which) { form.beside = which; }, lastReply: function () { return drawn; },
+    /* the old form (cap-books bkBsSide) shows both earlier columns and says the same words as this one */
+    sideNote: function (line, reply) { return sideNote(line, reply, ['month', 'year']); } };
 })(typeof window !== 'undefined' ? window : globalThis);
