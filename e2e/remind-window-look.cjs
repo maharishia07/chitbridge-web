@@ -23,21 +23,25 @@ async function route(r) {
   if (p === '/api/crm/followups') { filed.push(r.request().postDataJSON()); return J(r, 201, { followup: {} }); }
   if (p === '/api/crm/parties/' + PARTY + '/outcome') {
     if (server === 'refuses') return J(r, 403, { code: 'CONSENT_WITHDRAWN', why: 'They asked not to be called.', error: 'They asked not to be called.', message: 'They asked not to be called.' });
-    if (server === 'old') return J(r, 400, { code: 'BAD_OUTCOME', error: 'Pick what happened on the call.', message: 'Pick what happened on the call.' });
+    if (server === 'old') return J(r, 400, C.example('POST /api/crm/parties/:id/outcome #400'));
     promised.push(r.request().postDataJSON());
     await new Promise((done) => setTimeout(done, 600)); /* slow enough for a second press */
-    return J(r, 201, server === 'unkept' ? { interaction: { interaction_id: 'i2' }, followup: { due_day: '2027-01-06' }, promise_note: 'The reminder is saved.' } : { interaction: { interaction_id: 'i2' }, followup: {}, promise: { day: '2027-01-08', amount_minor: 50000, currency: 'AUD' } });
+    const answer = C.example('POST /api/crm/parties/:id/outcome');
+    if (server !== 'unkept') return J(r, 201, Object.assign(answer, { promise: { day: '2027-01-08', amount_minor: 50000, currency: 'AUD' } }));
+    answer.followup.due_day = '2027-01-06'; /* the server rings on its own next working day */
+    return J(r, 201, Object.assign(answer, { promise_note: 'The reminder is saved.' }));
   }
   if (p === '/api/crm/parties/' + PARTY + '/timeline' && unreadHistory) return J(r, 500, { error: 'no', message: 'no' });
-  if (p === '/api/crm/parties/' + PARTY + '/timeline' && many) return J(r, 200, { entries: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ kind: 'interaction', interaction_kind: 'call', at: '2026-12-0' + (8 - n) + 'T03:00:00Z', body: 'Reminder call number ' + n })) });
-  if (p === '/api/crm/parties/' + PARTY + '/timeline') return J(r, 200, { entries: [
+  const history = (entries) => J(r, 200, Object.assign(C.example('GET /api/crm/parties/:id/timeline'), { party_id: PARTY, entries, total: entries.length })); /* the server's whole answer, with these entries */
+  if (p === '/api/crm/parties/' + PARTY + '/timeline' && many) return history([1, 2, 3, 4, 5, 6, 7].map((n) => ({ kind: 'interaction', interaction_kind: 'call', at: '2026-12-0' + (8 - n) + 'T03:00:00Z', body: 'Reminder call number ' + n })));
+  if (p === '/api/crm/parties/' + PARTY + '/timeline') return history([
     { kind: 'interaction', interaction_kind: 'message', at: '2026-12-20T03:00:00Z', body: 'Reminder for SC-1083 opened in WhatsApp · A$1,250.00' },
     { kind: 'ledger', at: '2026-12-19T03:00:00Z' },
-    { kind: 'interaction', interaction_kind: 'call', at: '2026-12-12T03:00:00Z', body: 'Reminder call for SC-1083 · A$1,250.00' }] });
+    { kind: 'interaction', interaction_kind: 'call', at: '2026-12-12T03:00:00Z', body: 'Reminder call for SC-1083 · A$1,250.00' }]);
   if (p === '/api/crm/parties/' + PARTY + '/interactions') {
     if (refuse) return J(r, 403, { code: 'CONSENT_WITHDRAWN', why: 'They asked not to be messaged.', error: 'They asked not to be messaged.', message: 'They asked not to be messaged.' });
     logged.push(r.request().postDataJSON());
-    return J(r, 201, { interaction: { interaction_id: 'i1' } });
+    return J(r, 201, C.example('POST /api/crm/parties/:id/interactions'));
   }
   if (p.startsWith('/api/books')) return J(r, 404, { error: 'not served by this look harness', message: 'not served by this look harness' });
   return J(r, 200, r.request().method() === 'GET' ? {} : { ok: true });
