@@ -719,6 +719,7 @@ jobs:
           node e2e/bank-stamps-r714.test.cjs
           node e2e/bank-split.test.cjs
           node e2e/bank-seat-may.test.cjs
+          node e2e/month-lock-waits-for-fx.test.cjs
           node e2e/overview-tile-address.test.cjs
           node e2e/action-grant.test.cjs
           node e2e/be-1129.test.cjs
