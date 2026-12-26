@@ -457,12 +457,12 @@ async function peGstMonthForm(body) { /* India's close-and-pay by month (no retu
     peBtn('pg-close', 'Close the month', 'peGstClose(this)', undefined, 'POST /gst/close') +
     '</div><div id="pg_out" class="pe-slot"></div></div><div id="pg_res"></div>';
 }
-/** the GST close / return tab: the shop's own return (BAS · VAT return) first, then the close card and the payment form for the owner */
 /** a link may name the period to open (Risk & Compliance, a late return): ?period=<key> */
 function peRetAsked() {
   const period = new URLSearchParams(location.search).get('period');
   return period ? { period } : {};
 }
+/** the GST close / return tab: the shop's own return (BAS · VAT return) first, then the close card and the payment form for the owner */
 async function peGstView(body) {
   /* ACC-229: the server decides who READS the return (the owner or the shop's auditor; any other login is refused in words, shown below). Closing and paying stay the owner's:
      a reader who is not the owner sees the return and the sentence, never the Close card or the close form. */
