@@ -127,7 +127,8 @@ async function listStands(browser, base, session, width, scheme) {
   ok(name + ': the paper without a last day says so', /No end date given/.test(words), words);
   console.log('  other papers: ' + await textOf(page, 'rk-other') + ' · counts: ' + (await textOf(page, 'rk-counts')).replace(/\n/g, ' '));
   ok(name + ': months are three letters', !/Sept |June |July /.test(words), words);
-  ok(name + ': the next step is on the page', (await page.locator('[data-testid="rk-register"] a[data-cbsid="BKS031-B14"]').first().isVisible().catch(() => false)));
+  console.log('  columns: ' + JSON.stringify(await page.evaluate(() => { const box = document.querySelector('[data-testid="rk-register"]'); const row = box.querySelector('[data-testid="rk-reg-own_papers"]'); return { box: box.clientWidth, scroll: box.scrollWidth, template: row && (row.style.gridTemplateColumns || getComputedStyle(row).gridTemplateColumns), head: box.innerText.slice(0, 90).replace(/\n/g, '|'), links: box.querySelectorAll('a[data-cbsid="BKS031-B14"]').length, row: row && row.innerHTML.slice(0, 500) }; })));
+  ok(name + ': the next step is on the page',(await page.locator('[data-testid="rk-register"] a[data-cbsid="BKS031-B14"]').first().isVisible().catch(() => false)));
   ok(name + ': nothing runs past the page', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   ok(name + ': the red state words are AA', (await contrast(page, '[data-testid="rk-compliance"] .rk-neg').catch(() => 0)) >= 4.5, await contrast(page, '[data-testid="rk-compliance"] .rk-neg').catch((e) => e.message));
   ok(name + ': no script error', !broke.length, broke.join(' | '));
