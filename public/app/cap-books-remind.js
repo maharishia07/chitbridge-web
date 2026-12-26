@@ -115,7 +115,8 @@ async function bkRemindPromiseSave() {
   var kept = true;
   try {
     try {
-      await api('crmOutcome', { params: { id: target.party_id }, body: { outcome: 'will_pay', due_at: day, amount_minor: amount } });
+      var reply = await api('crmOutcome', { params: { id: target.party_id }, body: { outcome: 'will_pay', due_at: day, amount_minor: amount } });
+      kept = !!(reply && reply.promise); /* the server answers the promise only when it kept it; else it holds the reminder alone */
     } catch (failure) {
       if (failure.code !== 'BAD_OUTCOME') throw failure;
       kept = false;

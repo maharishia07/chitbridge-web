@@ -25,7 +25,7 @@ async function route(r) {
     if (server === 'old') return J(r, 400, { code: 'BAD_OUTCOME', error: 'Pick what happened on the call.', message: 'Pick what happened on the call.' });
     promised.push(r.request().postDataJSON());
     await new Promise((done) => setTimeout(done, 600)); /* slow enough for a second press */
-    return J(r, 201, { interaction: { interaction_id: 'i2' }, followup: {} });
+    return J(r, 201, server === 'unkept' ? { interaction: { interaction_id: 'i2' }, followup: {}, promise_note: 'The reminder is saved.' } : { interaction: { interaction_id: 'i2' }, followup: {}, promise: { day: '2027-01-08', amount_minor: 50000, currency: 'AUD' } });
   }
   if (p === '/api/crm/parties/' + PARTY + '/timeline' && many) return J(r, 200, { entries: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ kind: 'interaction', interaction_kind: 'call', at: '2026-12-0' + (8 - n) + 'T03:00:00Z', body: 'Reminder call number ' + n })) });
   if (p === '/api/crm/parties/' + PARTY + '/timeline') return J(r, 200, { entries: [
@@ -126,6 +126,13 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     await there('remind_promise_day').fill('2027-01-05');
     await there('remind_promise_save').click();
     ok(await shown('remind_promised') && filed.length === 1 && filed[0].due_at === '2027-01-05' && (await there('remind_promised').innerText()).trim() === 'Follow-up noted for 05 Jan 27', tag + ': a server with no promises gets a follow-up, and it is called that: ' + await there('remind_promised').innerText());
+    await there('remind_close').click();
+    await open('+61 491 570 006');
+    server = 'unkept'; filed = []; promised = [];
+    await there('remind_promise').last().click();
+    await there('remind_promise_day').fill('2027-01-05');
+    await there('remind_promise_save').click();
+    ok(await shown('remind_promised') && filed.length === 0 && (await there('remind_promised').innerText()).trim() === 'Follow-up noted for 05 Jan 27', tag + ': a promise the server did not keep is not called one: ' + await there('remind_promised').innerText());
     server = 'new'; filed = []; many = false;
     const before = ctx.pages().length;
     await there('remind_whatsapp').click();
