@@ -126,7 +126,7 @@ function bkNeedsHead() {
     pressed = (list && list.state().filt.need) || '';
   var parts = bkNeedsChips(sum, side, currency, pressed);
   if (typeof CBAttention !== 'undefined' && CBAttention.styles) CBAttention.styles(); /* the one strip look (Day book, Ledgers, BAS and this line) */
-  host.innerHTML = '<div class="attn-strip" role="status" data-testid="needs-head">' + (parts.length ? parts.join(' · ') : '<span class="attn-ok" data-b="needs-ok">✓ ' + esc(tx('Nobody needs you')) + '</span>') + '</div>';
+  host.innerHTML = '<div class="attn-strip" role="status" data-testid="needs-head">' + (parts.length ? parts.join(' · ') : '<span class="attn-ok" data-b="needs-ok">✓ ' + esc(BK.needsQuiet || tx('Nobody needs you')) + '</span>') + '</div>';
 }
 /** a press on the header line: the list narrows to that reason; the same press again puts it back */
 function bkNeedsHeadPress(kind) {

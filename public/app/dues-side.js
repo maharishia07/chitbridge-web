@@ -2,7 +2,7 @@
  * OWNS      window.CBDuesSide { open(body, page), rows(side, facts) }
  * CALLED BY app/dues-list.js · the Payables page's own file
  * PAGE      { side: 'rcv' | 'pay', query: extra read keys, tab, docKind, what, empty, facts(row) → the row's own extras, rows(rows, pressed) → rows, tiles(reply, currency) → tiles | null,
- *             head(reply, currency) → (pressed) → words, noTiles: words, columns(currency, oldColumnsByKey) → columns, sorts: extra sorts, search(row) → more words }
+ *             head(reply, currency) → (pressed) → words, noTiles: words, quiet(reply, currency, usual) → the chips line when nobody needs you, columns(currency, oldColumnsByKey) → columns, sorts: extra sorts, search(row) → more words }
  * FLOW      GET /api/books/dues (every page, checked whole) ──▶ bkDuesStore (BK.dues / BK.duesRaw, as the six other readers expect) ──▶ chips · net line · tiles · CBList (key 'dues')
  *           A supplier paid ahead stands on the pay side, not the rcv side. NOTHING IS ADDED UP HERE.
  * CARD      16-finance/collections
@@ -79,6 +79,8 @@
         setTimeout(function () { if (body.isConnected) open(body, page); }, 0);
       };
       var host = frame(body, page, reply, currency);
+      BK.needsQuiet = tx('Nothing late or disputed') + ''; /* the chips line when there is nothing to chip; a page may put its own facts in front */
+      if (page.quiet) BK.needsQuiet = page.quiet(reply, currency, BK.needsQuiet);
       bkNeedsHead();
       draw(host, page, reply, currency, listOptions(page, currency, facts, reply, reread));
       bkDuesPatternBox(page.side, body, reply);
