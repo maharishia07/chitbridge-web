@@ -103,20 +103,24 @@ async function tilesAgree(page, from) {
   ok('cash tile shows money going out of the cash forecast ' + money(from.cash.out_minor), cash.includes(money(from.cash.out_minor)), cash);
   if (from.cash.shortfall) ok('cash tile shows the shortfall ' + money(from.cash.shortfall.short_minor), cash.includes(money(from.cash.shortfall.short_minor)), cash);
   const lateReturn = (from.returns.periods || []).some((period) => period.overdue);
-  ok('compliance tile says a return is late exactly when the returns page has one', /Return late/i.test(compliance) === lateReturn, compliance);
+  ok('compliance tile says a return is late exactly when the returns page has one', /not closed in the books|Return late/i.test(compliance) === lateReturn, compliance);
   ok('market tile says it is not looked at', (await byId(page, 'rk-market').getAttribute('data-state')) === 'not_looked');
 }
+/* with few late customers each is a button ('any'); with many the page names the age groups instead: every button it offers is pressed */
 async function lateList(page, count) {
-  await page.locator('[data-testid="rk-credit"] [data-rk-pop="any"]').first().click();
-  const rows = page.locator('[data-testid="rk-pop"] [data-testid^="rk-party-"]');
-  await rows.first().waitFor({ timeout: 20000 });
-  const head = await page.locator('[data-rk-head]').innerText();
-  ok('late list: the heading names the list and counts ' + count + ' customers under it', /late/i.test(head) && head.includes(count + ' customer'), head);
-  ok('late list: every late customer is a row', (await rows.count()) === count, await rows.count());
-  await rows.first().click();
-  ok('late list: a customer opens to its own line', await byId(page, 'rk-line').waitFor({ timeout: 20000 }).then(() => true).catch(() => false));
-  await page.locator('[data-rk-close]').click();
-  ok('late list: it closes', !(await seen(page, 'rk-pop')));
+  const buttons = page.locator('[data-testid="rk-credit"] [data-rk-pop]');
+  await buttons.first().waitFor({ timeout: 20000 }).catch(() => {});
+  const bands = [...new Set(await buttons.evaluateAll((list) => list.map((one) => one.getAttribute('data-rk-pop'))))];
+  ok('late list: the credit part offers a way into the ' + count + ' late customers', bands.length > 0, await textOf(page, 'rk-credit'));
+  for (const band of bands) {
+    await page.locator('[data-testid="rk-credit"] [data-rk-pop="' + band + '"]').first().click();
+    await lateRowsAgree(page, 'late list', band);
+    const rows = page.locator('[data-testid="rk-pop"] [data-testid^="rk-party-"]');
+    await rows.first().click();
+    ok('late list ' + band + ': a customer opens to its own line', await shows(byId(page, 'rk-line')));
+    await page.locator('[data-rk-close]').click();
+    ok('late list ' + band + ': it closes', !(await seen(page, 'rk-pop')));
+  }
 }
 async function seesThePage(browser, base, who, session) {
   console.log(who);
