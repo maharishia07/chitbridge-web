@@ -16,7 +16,8 @@ const ok = (held, words) => { if (held) { pass++; console.log('  ok  ' + words);
 
 const party = (id, side, balance, late, days) => ({ party_id: id, party_no: 'P-' + id, name: 'Made-up Trader ' + id, side: side, balance_minor: balance, oldest_due: '2026-11-01', disputed_minor: 0,
   buckets: { not_due: balance - late, lt_6m: late }, late_minor: late, days_late: days, late_band: days > 60 ? 'over60' : days ? 'd0_30' : 'not_due', last_contact: null, promise: null, next_step: { step: 'call' }, bill_nos: ['B-' + id] });
-const PARTIES = [party('1', 'customer', 22000, 22000, 75), party('2', 'customer', 1100, 0, null), party('3', 'customer', 9000, 9000, 12)];
+const PARTIES = [party('1', 'customer', 22000, 22000, 75), party('2', 'customer', 1100, 0, null), party('3', 'customer', 9000, 9000, 12),
+  party('4', 'customer', 1200, 0, null), party('5', 'customer', 1300, 0, null)]; /* four rows or more: repeated row buttons then hide until pointed at, except a late row's next step */
 const BANDS = { not_due: { count: 1, minor: 1100 }, d0_30: { count: 1, minor: 9000 }, d31_60: { count: 0, minor: 0 }, over60: { count: 1, minor: 22000 }, late: { count: 2, minor: 31000 } };
 const BILL = { kind: 'bill', ref: 'q', party_id: 's1', name: 'Made-up Supplier', bill_no: 'MS-501', due_date: '2027-01-05', amount_minor: 3000000, after_minor: -2450000, tile: 'month' };
 const PAY = { money_minor: 550000, bank_minor: 500000, drawer_minor: 50000, cheques_counted: true, total_minor: 3000000, rows: [BILL], rows_total: 1, next: null, held: [],
@@ -51,7 +52,8 @@ function answer(route, broken) {
 
 /* the words inside the page's own box whose contrast against the first painted ground behind them is below AA */
 function faintWords(selector) {
-  const parse = (text) => (text.match(/[\d.]+/g) || []).map(Number);
+  /* rgb(…) comes in 0 to 255, color(srgb …) (a mixed ground) in 0 to 1 */
+  const parse = (text) => { const found = (text.replace('srgb', '').match(/[\d.]+/g) || []).map(Number); return text.startsWith('color(') ? found.map((v, at) => (at < 3 ? v * 255 : v)) : found; };
   const light = (rgb) => { const [r, g, b] = rgb.map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ground = (node) => { for (let at = node; at; at = at.parentElement) { const c = parse(getComputedStyle(at).backgroundColor); if (c.length === 3 || c[3] > 0.5) return c.slice(0, 3); } return [255, 255, 255]; };
   const out = [];
@@ -60,7 +62,7 @@ function faintWords(selector) {
     if (!/[A-Za-z0-9]/.test(words) || node.closest('[disabled],.off') || !node.getClientRects().length) return;
     const style = getComputedStyle(node), size = parseFloat(style.fontSize), big = size >= 24 || (size >= 18.6 && Number(style.fontWeight) >= 700);
     const one = light(parse(style.color).slice(0, 3)), two = light(ground(node)), ratio = (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05);
-    if (ratio < (big ? 3 : 4.5)) out.push(words.slice(0, 30) + ' ' + ratio.toFixed(2));
+    if (ratio < (big ? 3 : 4.5)) out.push(words.slice(0, 30) + ' ' + ratio.toFixed(2) + ' (' + style.color + ' on rgb ' + ground(node).join(' ') + ' <' + node.tagName.toLowerCase() + '.' + node.className + '>)');
   }));
   return out;
 }
