@@ -27,9 +27,10 @@
   }
   /** the day a row is about: its due day, or the last day a paper is valid, with the days left when it is to be renewed soon */
   function dueWords(one, say) {
-    if (one.valid_until) return say.txf('valid until {date}', { date: say.date(one.valid_until) }) + (one.paper === 'renew_soon' ? ' · ' + say.txf('{n} days left', { n: one.days_left }) : '');
+    var before = one.earlier_until ? ' · ' + say.txf('earlier: valid until {date}', { date: say.date(one.earlier_until) }) : ''; /* CMP-62: the record before the last save */
+    if (one.valid_until) return say.txf('valid until {date}', { date: say.date(one.valid_until) }) + (one.paper === 'renew_soon' ? ' · ' + say.txf('{n} days left', { n: one.days_left }) : '') + before;
     var late = one.check === 'returns' && one.state === 'not_in_order' && one.days ? ' · ' + say.txf('{n} days late', { n: one.days }) : '';
-    return one.due ? say.date(one.due) + late : '';
+    return (one.due ? say.date(one.due) + late : '') + before;
   }
   /** what the server holds that says so: what, when, by whom */
   function proofWords(one, say) {
@@ -47,6 +48,27 @@
     var href = paper ? '/app.html?renew=' + encodeURIComponent(paper.join('|')) : '/accounts.html' + (one.period_key && one.state === 'not_in_order' ? '?period=' + encodeURIComponent(one.period_key) : '') + '#' + one.screen;
     return '<a data-cbsid="BKS031-B14" href="' + say.esc(href) + '" target="_blank" rel="noopener">' + say.esc(say.tx(words)) + '</a>';
   }
+  /** a paper saved by mistake: the record before the last save can be made current again (the one replaced is kept too) */
+  function putBackButton(one, say) {
+    return one.earlier ? ' <button type="button" class="btn" data-cbsid="BKS031-B16" data-rk-putback="' + say.esc(one.key) + '">' + say.esc(say.tx('Put the earlier one back')) + '</button>' : '';
+  }
+  /** pressed once it asks, pressed again it does it; the page is then read again */
+  function putBack(button) {
+    var say = view.say, paper = button.dataset.rkPutback.split('|');
+    if (!button.dataset.sure) {
+      button.dataset.sure = '1';
+      button.textContent = say.tx('Press again to put it back');
+      return;
+    }
+    button.disabled = true;
+    api('paperPutBack', { body: { standard_key: paper[1], doc_key: paper[2] } }).then(
+      function () { if (typeof rkView === 'function') rkView(); },
+      function (failure) {
+        button.disabled = false;
+        button.textContent = typeof cbRefusalSaid === 'function' ? cbRefusalSaid(failure, say.tx('Not put back')) : say.tx('Not put back');
+      }
+    );
+  }
   function columns(say) {
     var column = function (key, label, prio, width, words) { return { key: key, label: say.tx(label), prio: prio, w: width, html: true, cell: function (one) { return words(one); } }; };
     return [
@@ -55,7 +77,7 @@
       column('due', 'Due', 2, 220, function (one) { return say.esc(dueWords(one, say)); }),
       column('state', 'State', 1, 180, function (one) { return '<span' + (one.state === 'not_in_order' ? ' class="rk-neg"' : '') + '>' + say.esc(stateWords(one, say)) + '</span>'; }),
       column('proof', 'Proof', 4, 240, function (one) { return say.esc(proofWords(one, say)); }),
-      column('step', 'Next step', 2, 180, function (one) { return stepLink(one, say); })
+      column('step', 'Next step', 2, 180, function (one) { return stepLink(one, say) + putBackButton(one, say); })
     ];
   }
   var chosenRows = function () { return view.rows.filter(function (one) { return !view.show || one.state === view.show; }); };
@@ -78,6 +100,8 @@
     });
   }
   function press(event) {
+    var restore = event.target.closest && event.target.closest('[data-rk-putback]');
+    if (restore) return putBack(restore);
     var button = event.target.closest && event.target.closest('[data-rk-show]');
     if (!button) return;
     view.show = view.show === button.dataset.rkShow ? '' : button.dataset.rkShow;

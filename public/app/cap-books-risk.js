@@ -12,7 +12,7 @@
  * ID        BKS031
  */
 'use strict';
-if (typeof EP !== 'undefined') Object.assign(EP, { booksRisk: { m: 'GET', p: '/api/books/risk', ok: 'y' } /* the owner and the accountant; booksCashflow is named in accounts-shell.js */ });
+if (typeof EP !== 'undefined') Object.assign(EP, { booksRisk: { m: 'GET', p: '/api/books/risk', ok: 'y' }, paperPutBack: { m: 'POST', p: '/api/governance/compliance/restore', ok: 'y' } /* the owner and the accountant; booksCashflow is named in accounts-shell.js */ });
 
 var RISK = { state: 'loading', answer: null, gen: 0, popup: null, partData: {}, partAsked: {} };
 var RK_PAGE = 50; /* the bills of one opened row */

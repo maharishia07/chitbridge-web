@@ -288,7 +288,7 @@ function _rdExpand(it) {
       : '') +
     _rdKv('Trust rung', it.rung || '—') +
     _rdKv('Status', it.status || '—') +
-    (it.valid_until ? _rdKv('Valid until', String(it.valid_until).slice(0, 10)) : '') +
+    (it.valid_until ? _rdKv('Valid until', String(it.valid_until).slice(0, 10)) : '') + (it.earlier && it.earlier.valid_until ? _rdKv('Earlier', 'valid until ' + esc(String(it.earlier.valid_until).slice(0, 10))) : '') +
     (it.rung === 'verified' && it.verified_at
       ? _rdKv('Verified at source', String(it.verified_at).slice(0, 10) + (it.verified_by ? ' · ' + esc(it.verified_by) : ''))
       : '') +
