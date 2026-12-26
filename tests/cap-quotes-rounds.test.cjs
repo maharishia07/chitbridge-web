@@ -124,7 +124,10 @@ async function test(name, fn) { try { posts.length = confirms.length = toasts.le
     }
     CHIT = chitFor(BUYER, more); CHIT.ctp_unconfirmed = { why: 'something this screen has never heard of', failed: true, words: 'Could not be confirmed to the other side', count: 2 }; ROUNDS = [];
     const host = mkHost(); await Q.mount(host, CH);
-    assert(has(host, /Could not be confirmed to the other side · 2 changes<\/div>/), 'an unknown reason adds nothing, the count stays');
+    assert(has(host, /Could not be confirmed to the other side · 2 changes · It could not be sent\. Tell the operator\.<\/div>/), 'a reason not on the list is for the operator, the count stays');
+    CHIT.ctp_unconfirmed = { why: 'redriven by the owner', failed: false, count: 1 };
+    const again = mkHost(); await Q.mount(again, CH);
+    assert(has(again, /Waiting for au-1 — not delivered yet<\/div>/), 'the queue’s own note adds nothing');
   });
 
   await test('the seller sees a request: Price it + Reject under round ids, and NO Accept (a request is priced, not accepted)', async () => {
