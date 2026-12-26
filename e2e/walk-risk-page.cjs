@@ -110,7 +110,7 @@ async function tilesAgree(page, from) {
   if (from.cash.shortfall) ok('cash tile shows the shortfall ' + money(from.cash.shortfall.short_minor), cash.includes(money(from.cash.shortfall.short_minor)), cash);
   const lateReturn = (from.returns.periods || []).some((period) => period.overdue);
   ok('compliance tile says a return is late exactly when the returns page has one', /not closed in the books|Return late/i.test(compliance) === lateReturn, compliance);
-  ok('market tile says it is not looked at', (await byId(page, 'rk-market').getAttribute('data-state')) === 'not_looked');
+  ok('market: with its word off, nothing of the part is drawn', !(await seen(page, 'rk-market')));
 }
 /* with few late customers each is a button ('any'); with many the page names the age groups instead: every button it offers is pressed */
 async function lateList(page, count) {
@@ -140,7 +140,7 @@ async function seesThePage(browser, base, who, session) {
     ok(who + ': without the right to see costs the page says so and shows no figure', /cannot see costs/i.test(await textOf(page, 'rk')) && !(await seen(page, 'rk-credit')), await textOf(page, 'rk'));
     return context.close();
   }
-  for (const tile of TILES) ok(who + ': tile ' + tile, await seen(page, 'rk-' + tile));
+  for (const tile of TILES) ok(who + ': tile ' + tile + (/operations|market/.test(tile) ? ' is not drawn with its word off' : ''), (await seen(page, 'rk-' + tile)) === !/operations|market/.test(tile));
   ok(who + ': the api answers the page', !!from.risk.kinds, JSON.stringify(from.risk).slice(0, 200));
   await tilesAgree(page, from);
   if (from.dues.late_count) await lateList(page, from.dues.late_count);

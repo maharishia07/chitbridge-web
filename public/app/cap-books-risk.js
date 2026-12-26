@@ -190,9 +190,10 @@ function rkTile(part, kind) {
 const rkParts = () => (typeof CBRiskParts === 'undefined' ? [] : CBRiskParts.shown({}));
 /** the tiles on top and the five bands; with no part switched on the page is the plain one */
 function rkReadyHtml() {
+  const rkDrawn = (kind) => !/^(operations|market)$/.test(kind.key) || typeof placeOn !== 'function' || placeOn('risk-' + kind.key); /* a word that is off draws nothing of its part */
   const parts = rkParts(), kinds = RISK.answer.kinds;
   const tiles = parts.map((part) => { const kind = kinds.find((one) => one.key === part.key); return kind ? rkTile(part, kind) : ''; }).join('');
-  const bands = kinds.map((kind) => {
+  const bands = kinds.filter(rkDrawn).map((kind) => {
     const part = parts.find((one) => one.key === kind.key);
     return rkBand(kind, part && !rkStillReading(part) ? CBRiskParts.body(part, rkPartContext(part, kind)) : '', part && CBRiskParts.above(part, rkPartContext(part, kind)));
   }).join('');
@@ -255,7 +256,7 @@ const rkLateOf = (row) => (row.needs && row.needs.overdue_minor) || 0;
 function rkPopFrame() {
   const close = esc(tx('Close'));
   return '<div class="mhd"><span class="t" data-rk-head></span><button type="button" class="mx" data-rk-close data-cbsid="BKS031-B03" aria-label="' + close + '" title="' + close + '">✕</button></div>' +
-    '<div class="mbody">' + rkHint(tx('A list of an age shows every customer with bills of that age.')) + '<div data-rk-view></div><div data-rk-list></div></div>' +
+    '<div class="mbody"><div class="rk-two"><div data-rk-view></div><div data-rk-list></div></div></div>' +
     '<div class="mfoot"><button type="button" data-rk-csv data-cbsid="BKS031-B06">' + esc(tx('Download')) + '</button></div>';
 }
 /** the page's one notice stands inside our window while it is open: outside it, a modal window hides it */
@@ -272,22 +273,24 @@ function rkCols(band) {
     { key: 'name', label: tx('Customer'), prio: 1, sort: 'name', w: 280, html: true, cell: (row) => esc(row.name || '') },
     { key: 'oldest', label: tx('Oldest bill due'), prio: 2, sort: 'oldest', w: 150, cell: (row) => (rkOldestDue(row) ? rkDate(rkOldestDue(row)) : '') },
     { key: 'days', label: tx('Days late'), prio: 1, sort: 'days', dir0: -1, w: 110, num: true, cell: (row) => rkDaysWords(row.days_late) },
-    band !== 'any' && { key: 'age', label: tx('Amount'), prio: 1, w: 160, num: true, keep: true, cell: (row) => rkMoney(row.age_minor) },
-    { key: 'late', label: band === 'any' ? tx('Amount') : tx('Late in all'), prio: 1, sort: 'late', dir0: -1, w: 160, num: true, keep: true, cell: (row) => rkMoney(rkLateOf(row)) }
+    band !== 'any' && { key: 'age', label: tx('Amount'), prio: 1, sort: 'amount', dir0: -1, w: 160, num: true, keep: true, cell: (row) => rkMoney(row.age_minor) },
+    { key: 'late', label: band === 'any' ? tx('Amount') : tx('Late in all'), prio: 1, sort: band === 'any' ? 'amount' : 'late', dir0: -1, w: 160, num: true, keep: true, cell: (row) => rkMoney(rkLateOf(row)) }
   ].filter(Boolean);
 }
 /** the orders offered; the first press on "Late" already shows the biggest first */
-function rkSorts() {
+function rkSorts(band) {
+  const aged = !!band && band !== 'any'; /* "amount" is the money shown: of the age asked, else all that is late */
   return [
-    { key: 'late', label: tx('Amount'), cmp: bkSortBy(rkLateOf, true) },
+    { key: 'amount', label: tx('Amount'), cmp: bkSortBy(aged ? (row) => row.age_minor : rkLateOf, true) },
+    aged && { key: 'late', label: tx('Late in all'), cmp: bkSortBy(rkLateOf, true) },
     { key: 'name', label: tx('Customer'), cmp: bkSortBy((row) => row.name || '') },
     { key: 'oldest', label: tx('Oldest bill due'), cmp: bkSortBy((row) => rkOldestDue(row) || '9999') },
     { key: 'days', label: tx('Days late'), cmp: bkSortBy((row) => row.days_late || 0, true) }
-  ];
+  ].filter(Boolean);
 }
 /** the matched rows in the order chosen */
 function rkOrdered(popup) {
-  const chosen = rkSorts().find((one) => one.key === popup.sort.key) || rkSorts()[0];
+  const sorts = rkSorts(popup.band), chosen = sorts.find((one) => one.key === popup.sort.key) || sorts[0];
   const rows = popup.rows.slice().sort(chosen.cmp);
   return popup.sort.dir === -1 ? rows.reverse() : rows;
 }
@@ -298,7 +301,7 @@ function rkListOptions(popup) {
     t: tx,
     store: { get: () => null, set: () => {} } /* the order starts at biggest first each time */,
     fill: false /* the sheet's body scrolls, not the window */,
-    sortDefault: { key: 'late', dir: -1 } /* biggest first, shown as the other lists show a descending order */,
+    sortDefault: { key: 'amount', dir: -1 } /* biggest first, shown as the other lists show a descending order */,
     preset: { filt: popup.band === 'any' ? {} : { band: popup.band } },
     rows: [],
     state: () => popup.state,
@@ -308,7 +311,7 @@ function rkListOptions(popup) {
     rowTid: (row) => 'rk-party-' + row.party_id,
     columns: () => rkCols(popup.band),
     cardMax: 3 /* on a phone the date is the field left out */,
-    sorts: rkSorts(),
+    sorts: rkSorts(popup.band),
     search: (row) => row.name || '',
     filters: [{ key: 'band', label: tx('How late'), all: tx('Any'), options: RK_BANDS.map((band) => ({ v: band[0], label: tx(band[1]) })) }],
     remote: { filters: true, total: () => popup.total, onQuery: rkQueried },
@@ -327,7 +330,7 @@ function rkPop(band) {
   dialog.className = 'sheet rk-pop';
   dialog.innerHTML = rkPopFrame();
   document.body.appendChild(dialog);
-  const popup = (RISK.popup = { dialog: dialog, band: band, q: '', all: {}, head: [], sort: { key: 'late', dir: -1 }, rows: [], total: 0, state: 'loading', failed: '', gen: 0, away: false, list: null });
+  const popup = (RISK.popup = { dialog: dialog, band: band, q: '', all: {}, head: [], sort: { key: 'amount', dir: -1 }, rows: [], total: 0, state: 'loading', failed: '', gen: 0, away: false, list: null });
   dialog.addEventListener('close', () => {
     rkNoticeIn(document.body);
     if (!popup.away) dialog.remove();
