@@ -201,8 +201,11 @@ async function stringLayer(browser, base, session) {
   console.log('string layer');
   const { context, page } = await open(browser, base, session);
   await byId(page, 'rk-register').waitFor({ timeout: 30000 }).catch(() => {});
-  await page.evaluate(() => { const plain = window.tx; window.tx = (words) => '¤' + plain(words); window.rkView(); });
-  await page.waitForTimeout(3500);
+  await page.evaluate(() => { const plain = window.tx; window.tx = (words) => '¤' + plain(words); location.hash = '#tb'; });
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => { location.hash = '#risk'; });
+  await byId(page, 'rk-register').waitFor({ timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(2000);
   const words = await textOf(page, 'rk-compliance');
   ok('string layer: the list\'s words go through tx', /¤Due/i.test(words) && /¤State/i.test(words) && /¤Expired/i.test(words), words);
   await context.close();
