@@ -27,7 +27,7 @@ var RK_NONE = {
   compliance: 'Looked at: returns due, supplier bills with no tax invoice. Nothing open today. Your own registrations and licences are not looked at yet.'
 };
 /** how a kind groups its people, said under its name (Dues groups bills, this page groups customers) */
-var RK_GROUPED = { credit: 'Customers by their oldest late bill' };
+var RK_GROUPED = { credit: (globalThis.CB_SAID || {}).oldestLate }; /* the shared words (day-book-kind.js) */
 /** where a kind's one button goes (the screen that owns its figures) */
 var RK_OPEN = { credit: ['dues', 'Open Dues'], cash: ['overview', 'Open cash'], operations: ['bank', 'Open Bank'], compliance: ['gstclose', 'Open returns'] };
 var RK_RULES = { late: 'Late', supplier_late: 'We pay late', short: 'Cash short', cash_below_zero: 'Cash below zero', bank_unexplained: 'Bank difference not explained', return_overdue: 'Return not closed in the books', over_limit: 'Over the credit limit', privacy_request: 'Privacy request' };

@@ -1,5 +1,5 @@
 /**
- * app/place-todolist.js — THE TO DO PAGE AS A LIST BY DAY (switch word `todolist`): three groups, Late · Coming · No fixed day, and columns By when · What · Amount · one button.
+ * app/place-todolist.js — THE TO DO PAGE AS A LIST BY DAY (switch word "todolist"): three groups, Late · Coming · No fixed day, and columns By when · What · Amount · one button.
  * It takes the place of accounts-page-views.js accTodo when the switch is on; off, nothing here runs.
  * ID        BKS001
  * OWNER     cb-accounting

@@ -34,7 +34,7 @@
   }
   /** a pressed tile shows the customers who owe in that band, and nobody else */
   function pressedRows(rows, band) {
-    return band ? rows.filter(function (row) { return row.late_band === band && Number(row.balance_minor) > 0; }) : rows;
+    return band ? rows.filter(function (row) { return row.late_band === band && Number(row.balance_minor) > 0; }) : rows; /* sum-ok: a sign only, no figure is worked out */
   }
   /** a date as tables say it: "02 Jan 27" */
   function tableDay(day) { return shopDay(day, 'short'); }
@@ -68,8 +68,13 @@
     var age = bkDuesAge(row);
     return row.oldest_due ? esc(tableDay(row.oldest_due)) + (age ? ' <span style="color:var(--grey)">· ' + esc(tx(age)) + '</span>' : '') : bkLgDash();
   }
+  /** true unless the server left this key out of every row (an auditor, a firm): then its column is not drawn at all, never drawn empty */
+  function sent(reply, key) {
+    var parties = (reply && reply.parties) || [];
+    return !parties.length || parties.some(function (row) { return key in row; });
+  }
   /** the columns of the Dues list; the old list's own cells are reused where the old page had them */
-  function columns(currency, old) {
+  function columns(currency, old, reply) {
     var names = Object.assign({}, old.party, {
       cell: function (row) { return old.party.cell(row) + (row.also_supplier ? ' <span style="color:var(--grey)">· ' + esc(tx('also supplier')) + '</span>' : ''); }
     });
@@ -78,9 +83,9 @@
       Object.assign({}, names, { w: 200 }),
       { key: 'late', label: tx('Late'), prio: 1, keep: true, num: true, sort: 'late', w: 130, html: true, cell: function (row) { return lateCell(row, currency); } },
       { key: 'days', label: tx('Days late'), prio: 1, keep: true, num: true, w: 90, html: true, cell: daysCell },
-      { key: 'contact', label: tx('Last contact'), prio: 4, w: 120, html: true, cell: function (row) { return esc(contactWords(row.last_contact)) || bkLgDash(); } },
-      { key: 'promised', label: tx('Promised'), prio: 3, w: 150, html: true, cell: function (row) { return promisedCell(row, currency); } },
-      { key: 'next', label: tx('Next step'), prio: 2, keep: true, w: 90, html: true, cell: function (row) { return esc(nextWords(row)) || bkLgDash(); } },
+      sent(reply, 'last_contact') && { key: 'contact', label: tx('Last contact'), prio: 4, w: 120, html: true, cell: function (row) { return esc(contactWords(row.last_contact)) || bkLgDash(); } },
+      sent(reply, 'promise') && { key: 'promised', label: tx('Promised'), prio: 3, w: 150, html: true, cell: function (row) { return promisedCell(row, currency); } },
+      sent(reply, 'next_step') && { key: 'next', label: tx('Next step'), prio: 2, keep: true, w: 90, html: true, cell: function (row) { return esc(nextWords(row)) || bkLgDash(); } },
       old.needs && Object.assign({}, old.needs, { prio: 6, w: 170 }),
       old.oldest && Object.assign({}, old.oldest, { prio: 6, w: 170, cell: oldestCell }),
       Object.assign({}, old.act, { w: 150 })
@@ -107,7 +112,7 @@
       side: 'rcv', query: { list: '1', pattern: '1' }, tab: 'receivables', docKind: 'sale_invoice',
       what: 'what parties owe', empty: 'Nobody owes you money', noTiles: 'The late amounts start after an update',
       facts: facts, rows: pressedRows, columns: columns, defaultCols: ['party', 'late', 'days', 'contact', 'promised', 'next'], title: titleWords, brief: true, group: false,
-      sorts: [{ key: 'late', label: tx('Late'), cmp: function (left, right) { return (right.late_minor || 0) - (left.late_minor || 0); } } /* most late first: the list opens on it */],
+      sorts: [{ key: 'late', label: tx('Late'), cmp: function (left, right) { return (right.late_minor || 0) - (left.late_minor || 0); } } /* most late first: the list opens on it; sum-ok: order only */],
       search: function (row) { return (row.bill_nos || []).join(' '); },
       tiles: function (reply, currency) { return reply.band_totals ? tiles(reply.band_totals, currency) : null; },
       head: function () { return headWords; }

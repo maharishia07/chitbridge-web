@@ -46,6 +46,10 @@ assert.strictEqual(page.noteWords(page.shownRows(list())[0]), '');
 assert.ok(/not shown yet: cheques already written are not counted/.test(page.headWords(list(), 'AUD')));
 ok('cheques not counted: no after column, no note from it, and the head says why');
 
+assert.ok(/^Money today A\$6200\.00\./.test(page.headWords(list({ money_minor: 620000, cheques_counted: true }), 'AUD')));
+assert.ok(/^Money today A\$5500\.00\./.test(page.headWords(list(), 'AUD')));
+ok('the head says "Money today" with the server\'s bank and drawer figure; an older answer\'s one figure still reads');
+
 assert.strictEqual(page.noBillsWords({ cost_hidden: true, pay_list: list() }), 'Amounts paid to suppliers are hidden for you');
 assert.strictEqual(page.noBillsWords({}), 'The bill by bill list is not shown here');
 assert.strictEqual(page.noBillsWords({ pay_list: list() }), '');

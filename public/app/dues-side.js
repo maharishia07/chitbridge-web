@@ -21,10 +21,10 @@
       : bkDuesRows('rcv').filter(function (row) { return !bkDuesAdvance(row); });
     return cut.map(function (row) { return Object.assign({}, row, facts && facts[row.party_id]); });
   }
-  function columnsOf(page, currency) {
+  function columnsOf(page, currency, reply) {
     var old = {};
     bkDuesCols(currency).forEach(function (column) { old[column.key] = column; });
-    return page.columns ? page.columns(currency, old) : bkDuesCols(currency);
+    return page.columns ? page.columns(currency, old, reply) : bkDuesCols(currency);
   }
   /** the CBList options of the page; a newer dues answer in the books (money taken, a bill saved) reads the page again */
   function listOptions(page, currency, facts, reply, reread) {
@@ -38,7 +38,7 @@
       },
       needs: bkDuesNeeds(),
       id: function (row) { return row.party_id; },
-      columns: columnsOf(page, currency),
+      columns: columnsOf(page, currency, reply),
       defaultCols: page.defaultCols, /* the list shows three columns unless the page names its own */
       rowTid: function (row) { return 'dues-' + row.party_id; },
       group: page.group === false ? undefined : bkDuesGroup(currency),
@@ -66,7 +66,7 @@
       root.CBTileList.mount(host, { tiles: tiles, head: page.head(reply, currency), list: options });
       return;
     }
-    host.innerHTML = (page.noTiles ? '<div class="muted" data-testid="dues-no-tiles">' + esc(tx(page.noTiles)) + '</div>' : '') + '<div></div>';
+    host.innerHTML = (page.noTiles ? '<div class="muted" data-testid="dues-no-tiles">' + esc(reply.cost_hidden ? tx('The amounts are hidden for you') : tx(page.noTiles)) + '</div>' : '') + '<div></div>';
     CBList.mount(host.lastChild, Object.assign({}, options, { rows: function () { return options.rows(null); } }));
   }
   /** reads every page of the dues for this side and draws it; a failed read shows the one failure card with Try again */
