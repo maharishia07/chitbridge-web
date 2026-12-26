@@ -25,7 +25,7 @@
     if (!day) return String(iso || '');
     return typeof root.shopDay === 'function' ? root.shopDay(day[0], form || 'full') : day[0];
   }
-  /** the period as a person says it: "2 Oct to 31 Oct 2026" (the year once when both ends share it) */
+  /** the period as a person says it: "02 Oct to 31 Oct 2026" (the year once when both ends share it) */
   function periodText(from, to) {
     if (!from || !to) return '';
     var a = dayText(from),
