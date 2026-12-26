@@ -3,8 +3,8 @@
  * OWNER     cb-compliance
  * OWNS      rdPaper · rdKeptRef · rdEvidence · rdSave · rdRenewAsked, and the sentence in the box when a save would take "Verified at source" away
  * CALLED BY app/cap-readiness.js (readinessScreen · gatherReadiness · submitGather); loaded first through CAP_WITH.readiness (app.html)
- * FLOW      box filled ──▶ a verified paper with no file and no other number keeps its stored reference, so the server keeps the check (CMP-62);
- *           anything else makes a new evidence record. /app.html?renew=standard|doc|title ──▶ the paper is read ──▶ its box ──▶ the address forgets it
+ * FLOW      box filled ──▶ with no file and no other number the stored reference is kept, so the server keeps the check (CMP-62); a file makes a new
+ *           evidence record; a number alone is sent as typed. /app.html?renew=standard|doc|title ──▶ the paper is read ──▶ its box ──▶ the address forgets it
  * CARD      21-compliance-attestation-and-trade/README
  * RISK      a kept check must stay on the same number only
  */
@@ -14,21 +14,24 @@ function rdPaper(standard, doc) {
   var held = [].concat((UI.laneRd && UI.laneRd.clearances) || [], (UI.readiness && UI.readiness.clearances) || []);
   return held.filter(function (item) { return item.standard === standard && item.doc === doc; })[0];
 }
-/** the stored reference to send back, or null when this save is a new record: kept for a verified paper with no file chosen and no number typed, or the stored one */
+/** the stored reference to send back, or null when this save is a new record: kept when no file is chosen and no number typed, or the stored one (a date alone takes nothing away) */
 function rdKeptRef(paper, file, typed) {
-  if (!paper || !paper.verified_at || !paper.evidence_ref || file) return null;
+  if (!paper || !paper.evidence_ref || paper.evidence_ref === 'recorded' || file) return null;
   var plain = function (text) { return String(text).replace(/\s+/g, '').toUpperCase(); };
   return !typed || plain(typed) === plain(paper.evidence_ref) ? paper.evidence_ref : null;
 }
-/** the evidence this save records: the stored reference when nothing changed, else a new chit of the shop's own carrying the file */
+/** the evidence this save records: the stored reference when nothing changed; with a file, a new chit of the shop's own carrying it; else the typed number. A chit is evidence only with its file */
 async function rdEvidence(gathering, typed, file) {
-  var kept = rdKeptRef(rdPaper(gathering.standard, gathering.doc), file, typed);
+  var paper = rdPaper(gathering.standard, gathering.doc);
+  var kept = rdKeptRef(paper, file, typed);
   if (kept) return { ref: kept, attached: false };
+  if (!file) return { ref: typed, attached: false };
   // a SELF-CHIT is the evidence record on the rail (governed + provenanced like any chit); the file is put on it, best effort
   var subject = 'Clearance — ' + (gathering.title || gathering.doc) + (typed ? ' (' + typed + ')' : '');
   var reply = await api('createChit', { body: { recipients: [{ name: 'self', role: 'to' }], manual_subject: subject, subject: subject, purpose: 'general', line_items: [] } });
   var chitId = reply && reply.chit_id;
-  return { ref: chitId || typed || 'recorded', attached: await gatherAttach(chitId, file) };
+  var attached = await gatherAttach(chitId, file);
+  return { ref: attached ? chitId : typed || rdKeptRef(paper, null, '') || '', attached: attached };
 }
 /** the save: the evidence, then the clearance. What is said after is the server's own answer; only a file that did not go is the page's to add. A refusal is thrown to the box */
 async function rdSave(gathering, typed, file, validUntil) {

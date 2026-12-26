@@ -57,7 +57,7 @@ assert.ok(band.includes('Privacy request') && !band.includes('Nothing open'), 'a
 
 /* the renewal box: the same number keeps the stored reference and so the check; another number or a file is a new record; a read that fails opens no box and says so */
 global.UI = { readiness: { clearances: [{ standard: 'std', doc: 'licence', verified_at: '2026-01-01', evidence_ref: 'AB 12' }] } };
-const renew = new Function(read('public/app/cap-readiness-renew.js') + '\nreturn { rdPaper, rdKeptRef, rdSave, rdRenewAsked };')();
+const renew = new Function(read('public/app/cap-readiness-renew.js') + '\nreturn { rdPaper, rdKeptRef, rdEvidence, rdSave, rdRenewAsked };')();
 const paper = renew.rdPaper('std', 'licence');
 assert.strictEqual(renew.rdKeptRef(paper, null, ''), 'AB 12');
 assert.strictEqual(renew.rdKeptRef(paper, null, 'ab12'), 'AB 12');
@@ -84,6 +84,15 @@ async function saying() {
   apiAnswer = answers(() => Promise.reject(new Error('The record could not be read just now, so nothing was changed. Try again.')));
   await assert.rejects(renew.rdSave(paper, 'N1', null, null), /Try again/);
   assert.deepStrictEqual(toasts, [], 'a refused save says nothing as done');
+  /* a chit is evidence only with its file: a number alone is sent as typed, and a date alone keeps what is stored */
+  apiAnswer = answers(() => Promise.resolve({ message: 'x' }));
+  assert.strictEqual((await renew.rdEvidence(paper, 'N1', null)).ref, 'N1');
+  assert.strictEqual((await renew.rdEvidence(paper, '', null)).ref, '');
+  assert.strictEqual((await renew.rdEvidence(paper, 'N1', { name: 'a.pdf' })).ref, 'N1', 'a file that did not go leaves the number, not an empty record');
+  global.gatherAttach = () => Promise.resolve(true);
+  assert.strictEqual((await renew.rdEvidence(paper, '', { name: 'a.pdf' })).ref, 'c1');
+  global.UI.readiness.clearances.push({ standard: 'std', doc: 'held', evidence_ref: 'c9' });
+  assert.strictEqual((await renew.rdEvidence({ standard: 'std', doc: 'held' }, '', null)).ref, 'c9');
 }
 
 renew.rdRenewAsked().then(() => {
