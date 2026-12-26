@@ -70,20 +70,20 @@ var CBSTR = { en: {}, fr: {}, ta: {}, hi: {}, ar: {} };
  * is what a translator is handed.
  */
 function tx(english, context) {
-  var m = CBSTR[cbLang()];
-  if (!m) return english;
+  var pack = CBSTR[cbLang()];
+  if (!pack) return english;
   /* a stable key (tx(english, { key: 'CMP001.label' })): the pack's entry for the KEY wins, English stays the default and the fallback, so
      rewording English never breaks a translation. hasOwnProperty, because the pseudo-locale answers every name (it has no keys, only English). */
   if (context && typeof context === 'object') {
-    var named = context.key && Object.prototype.hasOwnProperty.call(m, context.key) ? m[context.key] : '';
+    var named = context.key && Object.prototype.hasOwnProperty.call(pack, context.key) ? pack[context.key] : '';
     if (named) return named;
     context = context.context;
   }
   if (context) {
-    var c = m[context + '\u0004' + english];
-    if (c) return c;
+    var found = pack[context + '\u0004' + english];
+    if (found) return found;
   }
-  return m[english] || english;
+  return pack[english] || english;
 }
 
 /**
@@ -154,15 +154,15 @@ function cbIsChitId(text) {
  */
 function txn(one, other, total, vars) {
   var count = Number(total) || 0;
-  var cat = 'other';
+  var category = 'other';
   try {
-    cat = new Intl.PluralRules((globalThis.CBLocale ? globalThis.CBLocale.locale() : undefined)).select(count);
+    category = new Intl.PluralRules((globalThis.CBLocale ? globalThis.CBLocale.locale() : undefined)).select(count);
   } catch (_) {
-    cat = count === 1 ? 'one' : 'other';
+    category = count === 1 ? 'one' : 'other';
   }
   var pack = CBSTR[cbLang()] || {};
   /* the exact category, then the catch-all, then English — never a key on screen */
-  var text = pack[one + '\u0005' + cat] || pack[one + '\u0005other'] || (count === 1 ? one : other);
+  var text = pack[one + '\u0005' + category] || pack[one + '\u0005other'] || (count === 1 ? one : other);
   var all = { count: globalThis.CBLocale ? globalThis.CBLocale.number(count) : String(count) };
   for (var k in vars || {}) if (Object.prototype.hasOwnProperty.call(vars, k)) all[k] = vars[k];
   return text.replace(/\{(\w+)\}/g, function (whole, key) {
