@@ -161,17 +161,21 @@ function rkKindHead(kind) {
 var RK_ARROW = ' <span aria-hidden="true">↗</span>';
 /** what makes a link open beside this page: a real link, so the middle button and the keyboard work; a shop's own books only (a firm acting for a client never sees this page) */
 const rkNewTab = (href) => 'href="' + esc(href) + '" target="_blank" rel="noopener" title="' + esc(tx('Opens in a new tab')) + '"';
+/** the kind's one button to the screen that owns its figures; none for a kind without a screen */
+function rkOpenLink(key) {
+  const open = RK_OPEN[key];
+  return open ? '<a class="btn" data-rk-go="' + open[0] + '" data-cbsid="BKS031-B01" ' + rkNewTab('/accounts.html#' + open[0]) + '>' + esc(tx(open[1])) + RK_ARROW + '</a>' : '';
+}
 /** one of the five bands; `table` is what a switched-on part drew for it, standing where the plain lines stand */
 function rkBand(kind, table) {
   const points = rkBandPoints(kind);
   const cashSays = kind.key === 'cash' && kind.state === 'looked' && !!RISK.cash; /* the cash lines already say something: no "Nothing open" under them */
   const said = cashSays && !points.length ? '' : rkStateWords(kind, points);
-  const open = RK_OPEN[kind.key];
   const part = table ? '<div class="rk-cash-part">' + table + '</div>' : '';
   const lines = table ? '' : (kind.key === 'cash' ? rkCashLines(RISK.cash) : '') + points.map((point) => rkPoint(kind, point)).join('') + (said ? '<li class="hint">' + esc(said) + '</li>' : '');
   return '<section class="card rk-band' + (table ? ' rk-wide' : '') + (kind.state === 'not_looked' ? ' rk-off' : '') + '" data-testid="rk-' + esc(kind.key) + '" data-state="' + esc(kind.state) + '">' +
     rkKindHead(kind) + part + '<ul class="rk-points">' + lines + '</ul>' +
-    (open ? '<a class="btn" data-rk-go="' + open[0] + '" data-cbsid="BKS031-B01" ' + rkNewTab('/accounts.html#' + open[0]) + '>' + esc(tx(open[1])) + RK_ARROW + '</a>' : '') + '</section>';
+    rkOpenLink(kind.key) + '</section>';
 }
 /** what a part is given: the server's entry for its kind, its own read if it has one, and the page's writers */
 function rkPartContext(part, kind) {
