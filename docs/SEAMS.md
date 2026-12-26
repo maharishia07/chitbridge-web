@@ -10,7 +10,7 @@ of file each thing is; this says what already does the job.
 | used by | name | defined in | what it is for |
 |---|---|---|---|
 | 223 | `item` | `bank-band.js` |  |
-| 188 | `list` | `cap-flag.js` |  |
+| 189 | `list` | `cap-flag.js` |  |
 | 176 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 161 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 152 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
@@ -21,7 +21,7 @@ of file each thing is; this says what already does the job.
 | 120 | `read` | `books-grant-asks.js` |  |
 | 113 | `host` | `cap-books-where.js` | the report's own body |
 | 112 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
-| 103 | `body` | `books-acting.js` | a write's body: |
+| 104 | `body` | `books-acting.js` | a write's body: |
 | 103 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
 | 100 | `lines` | `cart.js` |  |
 | 97 | `money` | `cart.js` |  |
@@ -39,8 +39,8 @@ of file each thing is; this says what already does the job.
 | 63 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 62 | `closeModal` | `app.html` |  |
 | 62 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
+| 62 | `shown` | `country-compare.js` | one side's value for the line: |
 | 62 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
-| 61 | `shown` | `country-compare.js` | one side's value for the line: |
 | 61 | `sentence` | `one-person.js` |  |
 | 61 | `names` | `shortcuts.js` |  |
 | 60 | `card` | `accounts-page-states.js` | A CLASSIC SCRIPT, NOT A MODULE: |
@@ -65,16 +65,16 @@ of file each thing is; this says what already does the job.
 | 48 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 48 | `bkDate` | `cap-books.js` |  |
 | 48 | `keys` | `focus-pop-frame.js` | arrow keys on a focused handle: |
+| 48 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
 | 48 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 47 | `note` | `books-ledger-window.js` | a short state of the window: |
-| 47 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
 | 46 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
 | 46 | `side` | `books-grant-reports.js` |  |
 | 46 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
+| 46 | `step` | `cart.js` |  |
 | 46 | `place` | `chart-draw-axis.js` | marks = [{ x, y, text }] along the line, box = { left, right, top, bottom, zero (its y, or null) }: |
 | 45 | `done` | `attach-ui.js` |  |
 | 45 | `account` | `cap-settings.js` |  |
-| 45 | `step` | `cart.js` |  |
 | 43 | `figure` | `books-acting.js` | a figure the way the books screens paint it: |
 | 43 | `control` | `chart-draw-control.js` | CBDraw.control(points, opts) → HTML string ('' when there is no payment) |
 | 43 | `more` | `lab-kit.js` | idKey: |
@@ -118,11 +118,11 @@ of file each thing is; this says what already does the job.
 | 31 | `bkCur` | `cap-books.js` | the ledger's currency and its decimals: |
 | 31 | `refused` | `cap-crm-add.js` | a refused add: |
 | 31 | `added` | `cap-employees.js` |  |
-| 30 | `today` | `kural.js` |  |
+| 31 | `today` | `kural.js` |  |
+| 30 | `part` | `client-badge.js` | what the shell paints for the open client (a store { id, name }): |
 | 30 | `live` | `shell-facts.js` | that older mount then redrew the areas over the new mount's painted cards (empty spots, "Nothing needs you", n |
 | 29 | `send` | `cap-quotes.js` |  |
 | 29 | `cbRefusalSaid` | `cb-words.js` | those words still carries data-cb-error-code (cbStampRefusal, toastRefusal) and the person keeps the friendly  |
-| 29 | `part` | `client-badge.js` | what the shell paints for the open client (a store { id, name }): |
 | 28 | `session` | `accounts-page-chrome.js` | let SESS = null, |
 | 28 | `band` | `books-grant-view.js` | the band: |
 | 27 | `mark` | `focus-pop.js` | mark every box matching `selector` poppable; `title` is text or a function of the box (a screen's name can cha |
@@ -134,6 +134,7 @@ of file each thing is; this says what already does the job.
 | 26 | `pane` | `tasks-page.js` | one section at a time: |
 | 25 | `resolve` | `api-base.js` | env = { host, stored, cbApi, remove } (all optional; the page's own values are read when absent). |
 | 25 | `close` | `avatar.js` |  |
+| 25 | `picked` | `books-grant-asks.js` |  |
 | 25 | `needs` | `cap-attention.js` | the server's count of what wants the owner over the range (no tax invoice, or an open query) — |
 | 25 | `seat` | `chit-sheet.js` | seat the dialog where its place wants it: |
 | 25 | `confirm` | `lab-kit.js` | opts: |
@@ -141,20 +142,19 @@ of file each thing is; this says what already does the job.
 | 25 | `choice` | `ui.js` | ui.choice({ mount, key, label, value, items: |
 | 25 | `actions` | `workflow.js` | actions(chit, me) — |
 | 24 | `select` | `books-doc.js` |  |
-| 24 | `picked` | `books-grant-asks.js` |  |
 | 24 | `post` | `cap-bank-post.js` | var made = {}; /* new party (name·kind) → id made in this run, so two lines naming one payee make it once |
+| 24 | `steps` | `cap-quotes.js` | Returns { sent(), waiting(), answered(), failed(words) }; each paints into host (an element) and says the stag |
+| 24 | `waiting` | `cap-settings.js` |  |
 | 24 | `column` | `chart-draw-inside.js` | one column: |
 | 24 | `failed` | `chit-price-moved.js` | every failed send ends here: |
 | 24 | `closed` | `sheet-keys.js` | the sheet went away: |
+| 24 | `action` | `ui.js` |  |
 | 23 | `confirmAsk` | `app.html` | In-app confirm (replaces browser confirm()). |
 | 23 | `repaint` | `avatar.js` |  |
 | 23 | `columns` | `books-actions-view.js` |  |
 | 23 | `matches` | `cap-crm-add.js` | A-F-33: |
-| 23 | `steps` | `cap-quotes.js` | Returns { sent(), waiting(), answered(), failed(words) }; each paints into host (an element) and says the stag |
-| 23 | `waiting` | `cap-settings.js` |  |
 | 23 | `rules` | `chart-draw-control.js` |  |
 | 23 | `chips` | `country-profiles.js` | words as chips; null when there are none |
-| 23 | `action` | `ui.js` |  |
 | 22 | `renderApp` | `app.html` |  |
 | 22 | `guard` | `books-acting.js` | a call outside /api/books* is refused here, before it is sent, while the page acts for a store |
 | 22 | `missing` | `books-doc.js` | the answers still missing, said before anything is sent (the server refuses the rest in its own words) |
@@ -174,6 +174,7 @@ of file each thing is; this says what already does the job.
 | 21 | `written` | `helpers.js` | function formatSample(currency, locale) { |
 | 20 | `plain` | `books-suspense-list.js` | var STATE = { open: |
 | 20 | `message` | `cap-print.js` | the one message: |
+| 20 | `scrErr` | `helpers.js` | and errFix (core-answers.js, with its cb-fix moves) draws it as ONE button or link (CMP068-B01), nothing when  |
 | 20 | `popup` | `lab-kit.js` | extraClass 'lk-side' is the placement variant: |
 | 20 | `moved` | `modal-leave.js` | does the open popup hold something a person typed or chose and has not saved? A value the page's own script fi |
 | 20 | `offers` | `network-app.js` |  |
@@ -188,7 +189,6 @@ of file each thing is; this says what already does the job.
 | 19 | `hold` | `books-practice.js` |  |
 | 19 | `filter` | `cap-daybook-view.js` | the Classification filter, one of the list's own (beside Kind, Tender, Counter, Person): |
 | 19 | `apiEveryPage` | `core-answers.js` | var API_EVERY_PAGE = 200; /* the server's own page max (lib/bounds LIMIT_MAX) |
-| 19 | `scrErr` | `helpers.js` | and errFix (core-answers.js, with its cb-fix moves) draws it as ONE button or link (CMP068-B01), nothing when  |
 | 18 | `pages` | `cap-dispute.js` |  |
 | 18 | `packWord` | `helpers.js` | var PACK_WORDS_NONE = { taxName: |
 | 18 | `says` | `list-lab-page-lists.js` | an action or bulk entry that says what it would do: |
@@ -199,6 +199,7 @@ of file each thing is; this says what already does the job.
 | 17 | `bkWhy` | `cap-books.js` | when the server said nothing — |
 | 17 | `bkTab` | `cap-books.js` | open one Ledger tab (day book, ledgers, trial balance and so on), telling a host page which tab opened |
 | 17 | `access` | `cap-pay-details.js` |  |
+| 17 | `lock` | `cb-lock.js` | cover the screen now |
 | 17 | `away` | `chart-draw-axis.js` | how far a point is from an amount's box: |
 | 17 | `monthNames` | `chart-draw-control.js` |  |
 | 17 | `hand` | `preview-key.js` | hand(shopId) → Promise<true> once a key is stored (the api's preview-only token), Promise<false> otherwise (no |
@@ -208,4 +209,3 @@ of file each thing is; this says what already does the job.
 | 16 | `fill` | `books-acting.js` | one sentence out of the catalogue with its {holes} filled |
 | 16 | `phone` | `books-grant-view.js` | a phone (the header's 700 px rule) holds the screen pick as ONE select, not seven buttons |
 | 16 | `keep` | `books-grant-visits.js` | the panel keeps the visits of an answer and whether the log may be cut |
-| 16 | `draft` | `cap-assist.js` | CBA step 1 · draft: |

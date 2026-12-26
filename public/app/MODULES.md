@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (165)
+## Capabilities (164)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -58,7 +58,6 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-books-party.js` | — | CB ACCOUNTS: the party's own fields, edited where the party is shown (name, phone, tax ids, terms), and the PICK CONTROLS that move between parties an |
 | `cap-books-paypattern.js` | — | cap-books-paypattern.js — the PAYMENT PATTERN of customers (Journey 11 Receivables + 12 Customer; mock docs/walks/mocks/journey/11-receivables.html, w |
 | `cap-books-plcols.js` | — | cap-books-plcols.js — the PROFIT AND LOSS by month / by quarter, and its chart (P-14, P-11; mock docs/walks/mocks/journey/08-pl.html, walk W6-30..34, |
-| `cap-books-remind.js` | — | THE REMINDER FOR A BILL WITH NO MESSAGE THREAD (26 Dec 2026): the whole window, earlier contact on top, the words to change, WhatsApp and Call |
 | `cap-books-risk.js` | — | CB ACCOUNTS › RISK & COMPLIANCE: what is late, short or to look at in five kinds, one read, painted (REQ-RISK-COMPLIANCE step 1) |
 | `cap-books-taccount.js` | — | cap-books-taccount.js — any ledger as a T-account (the auditor's "T table", 23 Dec 2026): debit lines on the left, credit lines on the right, the bala |
 | `cap-books-tbline.js` | — | cap-books-tbline.js — the TRIAL BALANCE's one line (ACC-471, BKS004; mock docs/walks/mocks/journey/06-trial-balance.html, walk W6-24..27, 7 Dec 2026) |
@@ -185,7 +184,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (285)
+## Shared (287)
 
 | file | loading | what it is |
 |---|---|---|
@@ -369,7 +368,6 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `modal-dialog.js` | eager | THE DIALOG PATTERN for every shop popup: a name, focus in, Tab kept inside |
 | `modal-host.js` | — |  |
 | `modal-leave.js` | eager | a popup drawn by modal() into #modalhost (app.html) asks before it throws away what the person typed or chose in it |
-| `month-follow.js` | — | a calendar beside a list of dated rows: scroll one and the other goes to the same month. Position only, nothing is filtered or read |
 | `network-app.js` | — |  |
 | `network-books.js` | — |  |
 | `network-design-page-sketch.js` | — | Network Lab sketch rows: the page's own code |
@@ -393,15 +391,15 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `phone-menu.js` | — |  |
 | `pick.js` | eager | CBPick: open the catalogue over any screen and hand the selection back. · CARD 06-catalogue-pim/catalogue-picker |
 | `place-doing.js` | — | the new page of the word "doing": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
-| `place-newentry.js` | — | NEW ENTRY, first version, the word "newentry": today's sheet with all of one kind's questions on one screen, the server's lines under them, one Save |
+| `place-newentry.js` | — | the new page of the word "newentry": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
 | `place-paylist.js` | — | the new page of the word "paylist": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
-| `place-periodend.js` | — | the new page of the word "periodend": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
-| `place-plmonths.js` | — | PROFIT AND LOSS, the new form (switch word "plmonths", 26 Dec 2026): one title line of choices, one line of results, then the table month by month |
-| `place-risk-cash.js` | — | the new page of the word "risk-cash": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
-| `place-risk-compliance.js` | — | the new page of the word "risk-compliance": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
-| `place-risk-credit.js` | — | the new page of the word "risk-credit": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
-| `place-risk-market.js` | — | the new page of the word "risk-market": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
-| `place-risk-operations.js` | — | the new page of the word "risk-operations": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-periodend.js` | — | PERIOD END ON ONE PAGE (26 Dec 2026): the year's months, the steps of each month with their state, one button per step that opens the page we have tod |
+| `place-plmonths.js` | — | the new page of the word "plmonths": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-risk-cash.js` | — | the Cash part of Risk & Compliance: its tile and its table, both from the cash forecast the page read (GET /cashflow) through CBRiskCash |
+| `place-risk-compliance.js` | — | the Compliance part of Risk & Compliance as a table: What, Period, Due, Days, State, Next step, from the points GET /api/books/risk answers |
+| `place-risk-credit.js` | — | the Credit part of Risk & Compliance: its tile says how much is late and from how many customers; the late list below is the page's own |
+| `place-risk-market.js` | — | the Market part of Risk & Compliance: items that cost more to buy while the selling price has not caught up. Until the server sends them it says so |
+| `place-risk-operations.js` | — | the Operations part of Risk & Compliance as a table: what was looked at, what was found, and what is not looked at yet |
 | `place-todolist.js` | — | the new page of the word "todolist": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
 | `preview-key.js` | eager |  |
 | `price-resolve.js` | eager | WHICH PRICE APPLIES, AND WHY. (classic script, shared global scope) |
@@ -420,6 +418,10 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `rail-thread.js` | eager | rail-thread.js — CBThread.mount: ONE composer + ONE list for a chit's messages, threaded by line (R02, 2026-10-09) |
 | `register-country.js` | eager | register-country.js — THE COUNTRY STEP OF THE REGISTER FORM: the country is asked FIRST, from the server's list (REQ-COUNTRY-FIRST, the owner 30 Nov 2 |
 | `register-form.js` | eager | register-form.js — THE REGISTER FORM: a new shop's User ID · e-mail → the code · the gov panel (reg-agree) → verify (FX-UX2, 2026-10-14) |
+| `risk-cash-rows.js` | — | CBRiskCash: the Cash part of Risk & Compliance as a table: what moves, and what is left after it |
+| `risk-first.js` | — | CBRiskFirst: the line on top of Risk & Compliance that names at most three things to do first, each a link to its place |
+| `risk-open.js` | — | CBRiskOpen: a row of the Cash table opens what it is made of: the party's open bills (each opens the bill), the tax return's screen, or the row's own |
+| `risk-parts.js` | — | CBRiskParts: the five parts of Risk & Compliance, each one file with one registration, so a part can be switched off or taken out alone |
 | `risk-words.js` | — | CBRiskWords: the one set of words for the summary of GET /api/books/risk: cash short, what is not counted |
 | `role-names.js` | eager |  |
 | `sample-set.js` | — | public/app/sample-set.js — CBSample: the one place the web keeps SAMPLE data per country (CBSample.forCountry(cc)) |
@@ -431,7 +433,6 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `settings-page.js` | — | settings-page.js — THE SETTINGS PAGE'S OWN CODE (moved out of settings.html's inline script, 20 Dec 2026) |
 | `sheet-dialog.js` | eager |  |
 | `sheet-keys.js` | — |  |
-| `sheet-tab.js` | — | the arrow opens a new tab with ONLY the content (the owner, 26 Dec: "it has to be very precise what should be projected"): |
 | `shell-facts.js` | — |  |
 | `shell.js` | — | .html public/app/ |
 | `shop-privacy.js` | — |  |
@@ -492,7 +493,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 208 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 210 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 76 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 22 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 33 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -539,4 +540,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*450 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*451 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
