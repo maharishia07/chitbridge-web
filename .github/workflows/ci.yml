@@ -204,6 +204,8 @@ jobs:
         run: node tests/chart-axis-1225.test.cjs
       - name: a chart is drawn by CBDraw, no page file brings its own scale (the named list only shrinks)
         run: node tests/guard-own-chart-scale-1226.test.cjs
+      - name: the arrow's own tab carries only the content
+        run: node tests/sheet-tab-1226.test.cjs
       - name: the Focus arrow stands on the page title row
         run: node tests/focus-arrow-title-row-1226.test.cjs
       - name: DUP-AUDIT 3,4,5,7 + A8,A9 one definition each (books start, running balance, month of a day, server verdicts)

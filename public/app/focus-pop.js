@@ -155,7 +155,7 @@
     var owner = owners.filter(function (one) { return box.matches(one.sel); })[0];
     button.title = translated('Focus') + ': ' + translated(owner ? owner.name : 'Open this box large');
     button.setAttribute('aria-label', button.title);
-    button.onclick = function () { if (!owner || owner.run(button) === false) open(box, button); };
+    button.onclick = function () { if (!owner || owner.run(button, box) === false) open(box, button); };
     doc.body.appendChild(button);
     buttons.push({ box: box, button: button });
   }
@@ -224,6 +224,7 @@
   }
   /** mark every box matching `selector` poppable; `title` is text or a function of the box (a screen's name can change with its tab) */
   function mark(selector, title) {
+    marks = marks.filter(function (one) { return one.sel !== selector; });
     marks.push({ sel: selector, title: title });
     if (!observer && root.MutationObserver) {
       observer = new root.MutationObserver(later);

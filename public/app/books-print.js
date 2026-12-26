@@ -121,5 +121,10 @@
   root.addEventListener('afterprint', clear);
   if (root.CBBooksActing) root.CBBooksActing.onClear(function () { facts = { owner: null, answer: null }; }); /* one client's facts never print on another's books */
   if (typeof root.MutationObserver === 'function') new root.MutationObserver(keepFacts).observe(doc.body || doc.documentElement, { childList: true, subtree: true });
-  root.CBBooksPrint = { build: build, clear: clear, whose: whose };
+  /** the statement on screen as { title, html }, for a tab of its own (sheet-tab.js); null on any other view */
+  function sheet() {
+    var page = onScreen();
+    return page ? { title: page.name + ' ' + whose().name, html: sheetHTML(page) } : null;
+  }
+  root.CBBooksPrint = { build: build, clear: clear, whose: whose, sheet: sheet };
 })(typeof window !== 'undefined' ? window : globalThis);
