@@ -270,7 +270,7 @@ function rkCols() {
   return [
     { key: 'name', label: tx('Customer'), prio: 1, sort: 'name', w: 280, html: true, cell: (row) => esc(row.name || '') },
     { key: 'oldest', label: tx('Oldest bill due'), prio: 2, sort: 'oldest', w: 150, cell: (row) => (rkOldestDue(row) ? bkDate(rkOldestDue(row)) : '') },
-    { key: 'days', label: tx('Days late'), prio: 1, sort: 'days', w: 110, num: true, cell: (row) => rkDaysWords(row.customer_oldest_days) },
+    { key: 'days', label: tx('Days late'), prio: 1, sort: 'days', w: 110, num: true, cell: (row) => rkDaysWords(row.days_late) },
     { key: 'late', label: tx('Late'), prio: 1, sort: 'late', w: 160, num: true, keep: true, cell: (row) => rkMoney(rkLateOf(row)) }
   ];
 }
@@ -280,7 +280,7 @@ function rkSorts() {
     { key: 'late', label: tx('Late'), cmp: bkSortBy(rkLateOf, true) },
     { key: 'name', label: tx('Customer'), cmp: bkSortBy((row) => row.name || '') },
     { key: 'oldest', label: tx('Oldest bill due'), cmp: bkSortBy((row) => rkOldestDue(row) || '9999') },
-    { key: 'days', label: tx('Days late'), cmp: bkSortBy((row) => row.customer_oldest_days || 0, true) }
+    { key: 'days', label: tx('Days late'), cmp: bkSortBy((row) => row.days_late || 0, true) }
   ];
 }
 /** the matched rows in the order chosen */
@@ -490,7 +490,7 @@ async function rkPopLoad() {
 const rkCsvLine = (cells) => cells.map(bkCsvCell).join(',') + '\r\n';
 /** what the list holds, as a file; the amounts as the books write plain figures */
 function rkCsv(popup, rows) {
-  const lines = rows.map((row) => rkCsvLine([row.name || '', row.customer_oldest_days || '', bkMinorText(rkLateOf(row), RISK.answer.currency)]));
+  const lines = rows.map((row) => rkCsvLine([row.name || '', row.days_late || '', bkMinorText(rkLateOf(row), RISK.answer.currency)]));
   const head = popup.head.map((words) => rkCsvLine([words])).join('');
   bkSaveCsv('late-customers.csv', head + rkCsvLine([tx('Customer'), tx('Days late'), tx('Late')]) + lines.join(''));
 }
