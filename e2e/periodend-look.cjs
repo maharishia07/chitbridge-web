@@ -72,7 +72,7 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     const november = await there('pe-month-2026-11').innerText();
     ok(/not known yet/i.test(november) && !/done|closed|locked/i.test(november), tag + ': a month the server does not answer for says "not known yet", never done: ' + november.replace(/\s+/g, ' '));
     ok(await p.locator('[data-testid="pe-months"] i').count() === 0 && (await there('pe-month-2026-12').innerText()).includes('still <i>runs</i> & goes'), tag + ': a server text with markup in it is shown as text, never run');
-    ok(await p.locator('.pe-steps .btn.primary').count() === 1, tag + ': one main button');
+    ok(await p.locator('.pe-steps .supact-pri').count() === 1, tag + ': one main button');
     const lock = there('pe-go-2026-10-lock');
     ok(await lock.isDisabled() && (await lock.getAttribute('title')) === 'After steps 1 to 3', tag + ': the lock step is greyed with the server\'s sentence');
     ok(/Choose Oct 26 there/.test(await there('pe-step-2026-10-clear_up').textContent()), tag + ': a page that takes no month: the step says which one to choose there');
@@ -103,6 +103,11 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     ok(await shown('lk-lock-4'), tag + ': the lock step again');
     await p.goBack();
     ok(await shown('pe-go-2026-10-lock'), tag + ': the browser\'s Back goes back to Period end too');
+    /* a seat whose menu has no such page (an adviser or auditor acting for a shop): the step is named, without a button */
+    lockReady = false;
+    await p.evaluate(() => { const at = MENU_VIEWS.findIndex((one) => one[0] === 'bank'); window.TOOK = MENU_VIEWS.splice(at, 1)[0]; return periodEndPage(document.getElementById('bk_body')); });
+    ok(await shown('pe-theirs-2026-10-bank') && await there('pe-go-2026-10-bank').count() === 0 && /The shop does this/.test(await there('pe-step-2026-10-bank').textContent()), tag + ': no button to a page this seat has not; who does it is said');
+    await p.evaluate(() => MENU_VIEWS.push(window.TOOK));
     broken = true;
     await p.evaluate(() => periodEndPage(document.getElementById('bk_body')));
     ok(await shown('err-retry'), tag + ': a failed read says so and offers to try again');

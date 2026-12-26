@@ -58,22 +58,29 @@ function periodEndColumns() {
     { key: 'next', label: tx('Next'), prio: 1, w: 100, keep: true, html: true, cell: function (m) { return m.next ? '<span class="pe-' + esc(m.state) + '">' + esc(m.next) + '</span>' : periodEndUnknown(); } }
   ];
 }
+/** this seat's menu holds the page a step opens (an adviser or auditor acting for a shop has not all of them): a button never leads to a page that is not there */
+const periodEndMayOpen = (view) => typeof MENU_VIEWS === 'undefined' || MENU_VIEWS.some(function (one) { return one[0] === view; });
 /** one step: its number, what it is, the server's sentence, and its one button (greyed with the server's reason when it cannot be pressed yet) */
 function periodEndStep(month, step, index) {
   var action = step.action, blocked = step.blocked_why || '';
+  var theirs = !!action && !periodEndMayOpen(action.view);
+  if (theirs) { action = null; blocked = ''; }
   var button = action
-    ? '<button type="button" class="btn' + (step.state === 'now' ? ' primary' : '') + '" data-testid="pe-go-' + esc(month.month) + '-' + esc(step.key) + '"' +
+    ? '<button type="button" class="btn' + (step.state === 'now' ? ' supact-pri' : '') + '" data-testid="pe-go-' + esc(month.month) + '-' + esc(step.key) + '"' +
       (blocked ? ' disabled title="' + esc(blocked) + '"' : ' onclick="periodEndOpen(\'' + escJs(action.view) + '\', \'' + escJs(month.month) + '\')"') + '>' + esc(action.label) + '</button>'
     : '';
   return (
     '<li class="pe-step pe-' + esc(step.state) + '" data-testid="pe-step-' + esc(month.month) + '-' + esc(step.key) + '"><b>' + (step.state === 'done' ? '✓' : index + 1) + '</b>' +
-    '<span>' + esc(step.title) + (step.detail ? '<small>' + esc(step.detail) + '</small>' : '') + (blocked ? '<small>' + esc(blocked) + '</small>' : '') + (action && !blocked && step.state !== 'done' ? periodEndChoose(month, action.view) : '') + '</span>' + button + '</li>'
+    '<span>' + esc(step.title) + (step.detail ? '<small>' + esc(step.detail) + '</small>' : '') + (blocked ? '<small>' + esc(blocked) + '</small>' : '') + (action && !blocked && step.state !== 'done' ? periodEndChoose(month, action.view) : '') +
+    (theirs && step.state !== 'done' ? '<small data-testid="pe-theirs-' + esc(month.month) + '-' + esc(step.key) + '">' + esc(tx('The shop does this')) + '</small>' : '') + '</span>' + button + '</li>'
   );
 }
 /** a month opened: its steps in the server's order, else the month's own sentence */
 function periodEndSteps(month) {
   var steps = month.steps || [];
-  var note = month.note && month.note.words ? '<p class="pe-none" data-testid="pe-note-' + esc(month.month) + '">' + esc(month.note.words) + '</p>' : ''; /* a month closed without a bank statement keeps its note */
+  var added = month.lock && month.lock.statement_added_after;
+  var said = [month.note && month.note.words, added ? txf('a statement was added on {date}', { date: shopDay(added, 'short') }) : ''].filter(Boolean).join(' · ');
+  var note = said ? '<p class="pe-none" data-testid="pe-note-' + esc(month.month) + '">' + esc(said) + '</p>' : ''; /* a month closed without a bank statement keeps its note, and says when one came later */
   if (!steps.length) return note || '<p class="pe-none">' + esc(month.next || tx('not known yet')) + '</p>';
   return note + '<ol class="pe-steps">' + steps.map(function (step, index) { return periodEndStep(month, step, index); }).join('') + '</ol>';
 }
