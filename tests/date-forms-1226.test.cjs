@@ -30,8 +30,9 @@ assert(form('2027-03-02T03:02:00Z', 'full', true).startsWith('02 Mar 2027'), 'da
 
 /* helpers.js hands a named form here, and writes as before when none is named; accounts.html loads this file before it */
 const helpers = read('helpers.js');
-assert(helpers.includes("if (form && typeof dateForm === 'function') return dateForm(value, form);"), 'shopDay');
-assert(helpers.includes("if (form && typeof dateForm === 'function') return dateForm(value, form, true);"), 'shopStamp');
+assert(helpers.includes("return form && typeof dateForm === 'function' ? dateForm : plain;"), 'the one choice');
+assert(helpers.includes('return shopWriter(form, shopDayPlain)(value, form);'), 'shopDay');
+assert(helpers.includes('return shopWriter(form, shopStampPlain)(value, form, true);'), 'shopStamp');
 const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8');
 assert(html.indexOf('/app/date-forms.js') > 0 && html.indexOf('/app/date-forms.js') < html.indexOf('/app/helpers.js'), 'accounts.html loads it first');
 console.log('date-forms-1226: ok');

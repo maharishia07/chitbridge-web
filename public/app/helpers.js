@@ -545,7 +545,14 @@ shopZoneInstall();
  * A bare day (YYYY-MM-DD) is a calendar day, read in UTC so no zone moves it; a moment goes through shopDateTime with the year. Unreadable -> the dash.
  */
 function shopDay(value, form) {
-  if (form && typeof dateForm === 'function') return dateForm(value, form); /* date-forms.js (accounts.html): short 02 Jan 27, full 02 Jan 2027; a page without it writes as before */
+  return shopWriter(form, shopDayPlain)(value, form);
+}
+/** the named form ('short' | 'full': date-forms.js, on accounts.html) when one is asked and the page has it, else the plain writer */
+function shopWriter(form, plain) {
+  return form && typeof dateForm === 'function' ? dateForm : plain;
+}
+/** a day as written when no form is named */
+function shopDayPlain(value) {
   var text = String(value == null ? '' : value);
   if (!text) return '—';
   var bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
@@ -556,7 +563,10 @@ function shopDay(value, form) {
   return out || (isNaN(new Date(ts).getTime()) ? text : text.slice(0, 10));
 }
 function shopStamp(value, form) {
-  if (form && typeof dateForm === 'function') return dateForm(value, form, true);
+  return shopWriter(form, shopStampPlain)(value, form, true);
+}
+/** a moment as written when no form is named */
+function shopStampPlain(value) {
   if (!value || isNaN(new Date(value).getTime())) return value ? String(value) : '—';
   return shopDateTime(value, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
