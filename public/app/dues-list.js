@@ -34,7 +34,7 @@
     return band ? rows.filter(function (row) { return row.late_band === band && Number(row.balance_minor) > 0; }) : rows;
   }
   /** a date as tables say it: "02 Jan 27" */
-  function tableDay(day) { return CBLocale.date(day, { day: '2-digit', month: 'short', year: '2-digit' }); }
+  function tableDay(day) { return shopDay(day, 'short'); }
   function contactWords(contact) {
     if (!contact) return '';
     return txf(CONTACT[contact.kind] || '{day}', { day: tableDay(contact.day) });

@@ -11,7 +11,7 @@ const ok = (name, cond, why) => { if (cond) { pass++; console.log('   ok   ' + n
 const fill = (words, vars) => words.replace(/\{(\w+)\}/g, (all, key) => vars[key]);
 const root = {
   tx: (words) => words, txf: fill, txn: (one, many, total, vars) => fill(total === 1 ? one : many, vars),
-  bkMoney: (minor) => (minor / 100).toFixed(2), CBLocale: { date: (day, opts) => day + (opts.year === '2-digit' ? '' : ' (long)') },
+  bkMoney: (minor) => (minor / 100).toFixed(2), shopDay: (day, form) => (form === 'short' ? day : day + ' (long)'),
 };
 root.window = root;
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'dues-list.js'), 'utf8'), root);
