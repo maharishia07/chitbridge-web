@@ -1,6 +1,6 @@
 'use strict';
 /**
- * tests/todo-list-page.test.cjs — the To do list by day (public/app/todo-list.js html): what is painted from a todo answer. The page works nothing out: group, day and figures are the server's.
+ * tests/todo-list-page.test.cjs — the To do list by day (public/app/place-todolist.js html): what is painted from a todo answer. The page works nothing out: group, day and figures are the server's.
  * CARD      16-finance/books-todo
  * Run: node tests/todo-list-page.test.cjs
  */
@@ -18,7 +18,10 @@ const box = {
   todoOff: (item) => item.status === 503
 };
 box.window = box;
-vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'todo-list.js'), 'utf8'), box);
+const added = [];
+box.CBPlaces = { add: (word, paint) => added.push([word, typeof paint]) };
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'place-todolist.js'), 'utf8'), box);
+assert.deepStrictEqual(added, [['todolist', 'function']], 'the page hands its painter to the word todolist');
 
 const go = (label) => ({ label, screen: 'gst' });
 const rows = [
