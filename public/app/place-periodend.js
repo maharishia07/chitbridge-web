@@ -2,7 +2,7 @@
  * ID        BKS031
  * OWNER     cb-finance (the server read is cb-accounting's: GET /api/books/period-end)
  * OWNS      periodEndPage (the page) · periodEndColumns · periodEndSteps (one month's steps) · periodEndOpen (a step's button) · periodEndReturnPick + periodEndStockDay (the chosen month, taken once by the page opened)
- * CALLED BY app/books-places.js with the switch word `periodend` (CBPlaces.add); it stands on #periodend only, the six old pages stay as they are
+ * CALLED BY app/books-places.js with the switch word "periodend" (CBPlaces.add); it stands on #periodend only, the six old pages stay as they are
  * FLOW      one read → the year's months in the shared list → a month opens to its steps → a step's button opens the existing view by its own address → "Back to Period end" in the title row
  * CARD      16-finance/cb-accounts
  * RISK      money
