@@ -194,8 +194,8 @@
     var anchor = x > width - 70 ? 'end' : x < 120 ? 'start' : 'middle'; /* 120: clear of the side amounts too */
     return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + anchor + '" data-testid="' + tid + '" style="font:11px var(--mono,monospace);fill:var(--ink,#2a2418);' + CBDraw.axis.GROUND + '">' + escape(text) + '</text>';
   }
-  /** the polyline as an SVG path, broken at a null */
-  function cashPath(geometry) {
+  /** the polyline as an SVG path, broken at a null; step: a balance holds until the next day's, then moves */
+  function cashPath(geometry, step) {
     var path = '',
       penDown = false;
     geometry.vals.forEach(function (v, i) {
@@ -203,10 +203,29 @@
         penDown = false;
         return;
       }
-      path += (penDown ? 'L' : 'M') + geometry.xAtIndex(i).toFixed(1) + ' ' + geometry.yAtValue(v).toFixed(1);
+      var x = geometry.xAtIndex(i).toFixed(1), y = geometry.yAtValue(v).toFixed(1);
+      path += !penDown ? 'M' + x + ' ' + y : step ? 'H' + x + 'V' + y : 'L' + x + ' ' + y;
       penDown = true;
     });
     return path;
+  }
+  /** the stretches below zero, filled from the zero line to the balance of each day short */
+  function cashShade(geometry, tid) {
+    var zero = geometry.crosses ? geometry.yAtValue(0) : null;
+    return zero === null ? '' : geometry.vals.map(function (v, i) {
+      if (v === null || v >= 0 || i >= geometry.vals.length - 1) return '';
+      var left = geometry.xAtIndex(i);
+      return '<rect x="' + left.toFixed(1) + '" y="' + zero.toFixed(1) + '" width="' + (geometry.xAtIndex(i + 1) - left).toFixed(1) + '" height="' + (geometry.yAtValue(v) - zero).toFixed(1) + '" data-testid="' + tid + '-short" style="fill:var(--red-i,#8E3517);fill-opacity:.13;stroke:none"/>'; /* sum-ok: pixels of the drawing, no money */
+    }).join('');
+  }
+  /** further days the caller wants named: opts.marks [{ at, words }], a dot and its words each */
+  function cashNamed(geometry, marks, width, tid, height) {
+    return (marks || []).map(function (mark) {
+      var value = geometry.vals[mark.at];
+      if (value === null || value === undefined || !mark.words) return '';
+      var x = geometry.xAtIndex(mark.at), y = geometry.yAtValue(value);
+      return cashDot(x, y, false, tid + '-mark-' + mark.at) + cashLabel(x, wordsAt(y, -8, geometry, height), mark.words, width, tid + '-mark-' + mark.at + '-words');
+    }).join('');
   }
   /** may a day's words stand at this baseline: inside the drawing, off their own dot, off the dashed zero line (its last dash before a figure reads as a minus) */
   function freeSpot(y, dot, geometry, height) {
@@ -256,7 +275,7 @@
       height = options.height || 150,
       geometry = cashGeometry(list, options, width, height),
       testId = escape(options.tid || 'cd-cash');
-    var inner = CBDraw.axis.grid(geometry.made, geometry.yAtValue, width, false, geometry.crosses) + '<path d="' + cashPath(geometry) + '" data-testid="' + testId + '-line" style="fill:none;stroke:var(--rp-actual);stroke-width:2;stroke-linejoin:round"/>' + cashMarks(geometry, options, width, testId, height) + cashEnds(list, width, height);
+    var inner = CBDraw.axis.grid(geometry.made, geometry.yAtValue, width, false, geometry.crosses) + (options.shade === 'below' ? cashShade(geometry, testId) : '') + '<path d="' + cashPath(geometry, options.step) + '" data-testid="' + testId + '-line" style="fill:none;stroke:var(--rp-actual);stroke-width:2;stroke-linejoin:round"/>' + cashMarks(geometry, options, width, testId, height) + cashNamed(geometry, options.marks, width, testId, height) + cashEnds(list, width, height);
     return accessibleSvg(width, height, { id: options.id || 'cd-cash', tid: options.tid || 'cd-cash', title: options.title, desc: options.desc, palette: options.palette, codes: options.codes }, inner);
   }
 

@@ -117,7 +117,7 @@ function stand(pending) {
   const S = stand(), { ctx, p } = await open(S);
   await p.waitForSelector('[data-testid="bank-home-chart"]', { timeout: 10000 });
   const gaps = await p.textContent('[data-testid="bank-chart-signed-acc-1500"]');
-  ok(/^Jul\w* to Oct\w* not signed off$/.test(gaps) && !(await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents()).includes('✓'), 'the chart: one account, the year July to June, July to October are named as not signed off, no tick; November (the month in progress; the stand-in clock is 16 Nov) and the months to come are not (' + gaps + ')');
+  ok(/^Jul\w* to Oct\w* have no statement$/.test(gaps) && !(await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents()).includes('✓'), 'the chart: one account, the year July to June, July to October are named as having no statement, no tick; November (the month in progress; the stand-in clock is 16 Nov) and the months to come are not (' + gaps + ')');
   ok(/Nothing kept yet/.test(await p.textContent('[data-testid="bank-stmts-sum"]')), 'the summary says so: "Nothing kept yet"');
   ok(!(await p.locator('[data-testid="bank-stmts-kept"]').count()), 'nothing added yet: no list, so no sentence about keeping');
   /* W15-62: ONE door - the plain picker's file field and its sentence step aside; the quiet secondary lives in the box */

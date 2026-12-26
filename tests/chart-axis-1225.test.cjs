@@ -67,6 +67,27 @@ assert(close[0] !== close[1] && close[1] !== close[2], 'twenty cents apart at a 
 }
 console.log('chart-axis-1225: ok');
 
+/* the side of an amount follows the line (the owner, 26 Dec): falling = right above the point, rising = left above; an amount at every point; a soft area under the line */
+{
+  const box = { left: 0, right: 760, top: 0, bottom: 230, zero: null };
+  const run = (heights) => { const marks = heights.map((y, i) => ({ x: 120 + i * 150, y, text: 'A$58,338.17' })); return page.CBDraw.axis.place(marks, box).map((spot, i) => [Math.sign(spot.x - marks[i].x), spot.bottom < marks[i].y]); };
+  assert.deepStrictEqual(run([40, 80, 120, 160]), [[1, true], [1, true], [1, true], [1, true]], 'a falling line: right above each point');
+  assert.deepStrictEqual(run([160, 120, 80, 40]), [[-1, true], [-1, true], [-1, true], [-1, true]], 'a rising line: left above each point');
+  const drawn = { console, esc: (text) => String(text), CBUiMoney: { shortText: short } };
+  drawn.window = drawn;
+  vm.createContext(drawn);
+  ['engine/chart-draw.js', 'app/chart-draw-views.js', 'app/chart-draw-axis.js'].forEach((file) => vm.runInContext(read(file), drawn));
+  const points = [500, 400, 300, 200, 100, 90].map((value, i) => ({ key: 'm' + i, label: 'M' + i, value: value * 10000, title: 'M' + i }));
+  const svg = drawn.CBDraw.series('line', points, { tid: 't', currency: 'AUD', valueLabels: 'ends', shownKeys: { m0: true }, fmt: (minor) => 'a' + minor });
+  assert.strictEqual(svg.split('data-testid="t-value"').length - 1, 6, 'an amount at every point of the line');
+  assert(svg.includes('data-testid="t-area"'), 'a soft area under the line');
+  /* at a point the amount has no currency sign (the headline and the side say it); no amount is ever turned, however crowded */
+  const crowded = Array.from({ length: 12 }, (_, i) => ({ key: 'c' + i, label: 'C' + i, value: [5000000, 5100000][i % 2], title: 'C' + i }));
+  const tight = drawn.CBDraw.series('line', crowded, { tid: 't', currency: 'AUD', fitWidth: 360, fmt: (minor) => 'A$' + (minor / 100).toFixed(2) });
+  assert(!tight.includes('rotate(-90'), 'a crowded line turns no amount');
+  assert.deepStrictEqual(Array.from(new Set(Array.from(tight.matchAll(/data-testid="t-value"[^>]*>([^<]*)</g), (hit) => hit[1]))).sort(), ['50000.00', '51000.00']);
+}
+
 /* guard: no month chart without the axis helper, and every screen that draws one names its book's currency (else the side amounts print in full) */
 {
   const app = path.join(__dirname, '..', 'public', 'app');
@@ -146,10 +167,21 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
     assert(found.length && found.every((one) => one === upright), found.length + ' amounts, upright: ' + found.join(' '));
   };
   const rising = [5100000, 5120000, 5140000, 5160000, 5180000, 5200000, 5220000, 5240000, 5260000, 5280000, 5830000, 5833817];
-  expect('highest beside the last: they meet, all stand upright', () => all(rising, shown(1, 11, 12), true));
-  expect('highest in the middle: level, as before', () => all(rising, shown(1, 6, 12), false));
-  expect('highest beside the first: upright', () => all([5830000, 5833817].concat(rising.slice(2)), shown(1, 2, 12), true));
-  expect('every month shown, twelve of them: upright', () => all(rising, null, true));
+  /* 26 Dec: a column's amount is never turned; every month has one, on two levels where neighbours would meet */
+  expect('twelve months: twelve amounts, all level', () => { all(rising, null, false); assert.strictEqual(amounts(draw(rising)).length, 12); });
+  expect('where neighbours would meet they stand on two levels', () => assert.strictEqual(new Set(Array.from(draw([5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000]).matchAll(/<text x="[-\d.]+" y="([-\d.]+)" text-anchor="\w+" data-testid="t-value"/g), (found) => found[1])).size, 2));
+  expect('twelve amounts on a narrow page never touch', () => {
+    const boxes = Array.from(draw([5168882, 5073423, 5100000, 5400000, 5900000, 5700000, 6100000, 6300000, 5822597, 5664757, 5503649, 5332890], { fitWidth: 360 }).matchAll(/<text x="([-\d.]+)" y="([-\d.]+)" text-anchor="(\w+)" data-testid="t-value"[^>]*>([^<]*)</g), (hit) => {
+      const wide = hit[4].length * 6.8, left = Number(hit[1]) - (hit[3] === 'end' ? wide : hit[3] === 'middle' ? wide / 2 : 0);
+      return { left, right: left + wide, y: Number(hit[2]) };
+    });
+    assert.strictEqual(boxes.length, 12);
+    boxes.forEach((one, i) => boxes.slice(i + 1).forEach((two, j) => assert(!(one.left < two.right && two.left < one.right && Math.abs(one.y - two.y) < 11), 'amounts ' + i + ' and ' + (i + 1 + j) + ' touch')));
+  });
+  expect('a loss stands below its column, a gain above', () => {
+    const found = Array.from(draw([500000, -500000]).matchAll(/<text x="[-\d.]+" y="([-\d.]+)" text-anchor="\w+" data-testid="t-value"/g), (hit) => Number(hit[1]));
+    assert(found.length === 2 && found[0] < found[1], found.join(' '));
+  });
   expect('on a 360 wide page the drawing is 360 wide', () => assert(/viewBox="0 0 360 /.test(draw(rising, { fitWidth: 360, shownKeys: shown(1, 6, 12) }))));
   expect('the minus stands as the money writer puts it, at the side and on the month', () => {
     assert.strictEqual(say(-5000000, 'AUD'), '-A$50K');

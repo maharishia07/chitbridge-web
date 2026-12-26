@@ -89,7 +89,7 @@ function chrome(view) {
   $('title').hidden = false;
   $('title_act').innerHTML = ''; /* a page that owns a title-row button draws it again after this */
   $('title').textContent = TITLES[activeNav[0]] || activeNav[1];
-  $('summary').textContent = '';
+  $('summary').textContent = ''; $('bk_title_more').textContent = '';
   chromeAddress(activeNav);
   if (window.CBBack) CBBack.draw(); /* the one way back, after the address moved */
   seatTabsPaint(activeNav[0]);

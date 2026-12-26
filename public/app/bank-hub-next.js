@@ -48,11 +48,11 @@ const BHN_RULES = [
   (input, tools) => (input.toAnswer > 0 ? bhnAnswer('needs', tools.fill(tools.say(bhnOwedWords(input)), { n: input.toAnswer }), '', tools.fill(tools.say(input.toAnswer === 1 ? 'Answer {n} line' : 'Answer {n} lines'), { n: input.toAnswer }), true) : null),
   (input, tools) => (input.parked > 0 ? bhnAnswer('suspense', tools.fill(tools.say(input.parked === 1 ? '{n} line is parked: say what it is' : '{n} lines are parked: say what they are'), { n: input.parked }), '', tools.say('Say what it is')) : null), /* FW6-09/10: a parked line blocks the sign-off, so it is asked before Sign off */
   (input, tools, rows) => { const lapsed = bhnFirst(rows, 'check'); return lapsed ? bhnAnswer('months', tools.fill(tools.say('Check {month}: the books changed after it was signed'), { month: tools.name(lapsed.month) }), lapsed.month, tools.fill(tools.say('Check {month}'), { month: tools.name(lapsed.month) })) : null; },
-  (input, tools, rows) => { const kept = bhnFirst(rows, 'statement'); return kept && input.unread ? bhnAnswer('needs', tools.fill(tools.say('Check the lines of {month} first'), { month: tools.name(kept.month) }), kept.month, tools.say('Check the lines')) : null; }, /* FW2-02: lines this page has not read are not "nothing to answer": never Sign off before they are counted */
-  (input, tools, rows) => { const kept = bhnFirst(rows, 'statement'); return kept ? bhnAnswer('months', tools.fill(tools.say('Sign off {month}'), { month: tools.name(kept.month) }), kept.month, tools.fill(tools.say('Sign off {month}'), { month: tools.name(kept.month) })) : null; }
+  (input, tools, rows) => { const kept = bhnFirst(rows, 'statement'); return kept && input.unread ? bhnAnswer('needs', tools.fill(tools.say(input.mayAdd === false ? '{month} is not signed off' : 'Check the lines of {month} first'), { month: tools.name(kept.month) }), kept.month, tools.say('Check the lines')) : null; }, /* FW2-02: lines this page has not read are not "nothing to answer": never Sign off before they are counted */
+  (input, tools, rows) => { const kept = bhnFirst(rows, 'statement'); return kept ? bhnAnswer('months', tools.fill(tools.say(input.mayAdd === false ? '{month} is not signed off' : 'Sign off {month}'), { month: tools.name(kept.month) }), kept.month, tools.fill(tools.say('Sign off {month}'), { month: tools.name(kept.month) })) : null; }
 ];
 /**
- * the ONE next action: input { rows, files (kept files of the account, a count), toAnswer (lines to answer when counted, else 0), mayAdd, monthName(month) → 'September 2026', rangeOf(month)? → the days of the one unsigned statement kept for the month, else '' }
+ * the ONE next action: input { rows, files (kept files of the account, a count), toAnswer (lines to answer when counted, else 0), mayAdd (may this login act on the bank at all: FIN-245, asked for every step), monthName(month) → 'September 2026', rangeOf(month)? → the days of the one unsigned statement kept for the month, else '' }
  * `unread` (optional): truthy while the page has not read the account's newest kept file (bhcUnreadMonth); a kept month's Sign off waits for that read, which the account page makes by itself.
  * → { tab: 'add' | 'guessed' | 'needs' | 'months' | 'statements', words, month, done }. `tab` is where the card sends the person.
  */
@@ -60,6 +60,7 @@ function bhnNext(input) {
   const tools = bhnTools(input), rows = input.rows || [];
   let answer = null;
   BHN_RULES.some((rule) => (answer = rule(input, tools, rows)));
+  if (answer && input.mayAdd === false) answer.go = ''; /* FIN-245: a login that may only look reads the state and is offered nothing to press */
   return answer || { tab: 'statements', words: bhnFirst(rows, 'kept') ? '' : tools.say('All up to date'), month: '', done: true };
 }
 /** the file's number against the accounts that hold one: a match { how: 'number', code }, 'other' when every account is numbered and none is it, else null (nothing to compare) */

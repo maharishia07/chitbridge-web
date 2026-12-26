@@ -54,6 +54,7 @@
   root.CBFocusPop.mark('#lt_tree', said('Ledgers'));
   root.CBFocusPop.mark('#lt_pane', said('Ledger entries'));
   ledgerWindow(root);
+  if (root.CBSheetTab) root.CBSheetTab.books();
   /* the body of the Books page is one box for every tab: only these tabs are poppable, the title follows the tab */
   root.CBFocusPop.mark('#bk_body', function () {
     var tab = root.BK && root.BK.tab;

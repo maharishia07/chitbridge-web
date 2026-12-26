@@ -16,7 +16,7 @@ const t = (name, ok, got) => { if (ok) pass++; else { fail++; console.log('  FAI
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', f), 'utf8').replace(/\r/g, '');
 const books = read('cap-books.js'), pattern = read('cap-books-paypattern.js');
 const grab = (src, name) => { const m = src.match(new RegExp('(?:async )?function ' + name + '\\([\\s\\S]*?\\n\\}\\n')); return m ? m[0] : ''; };
-const NAMES = ['bkDuesCustomerCredit', 'bkDuesAdvance', 'bkDuesSide', 'bkDuesCols', 'bkDuesPartyCell', 'bkDuesDueCell', 'bkDuesOldestCell', 'bkDuesForeign', 'bkLgDash', 'bkDuesActs', 'bkPartyKind', 'bkOwes', 'bkDuesServerHead', 'bkDuesGroup', 'bkDuesNetNone', 'bkDuesNetParts', 'bkDuesNetLine', 'bkRemindTarget', 'bkRemindReach'];
+const NAMES = ['bkDuesCustomerCredit', 'bkDuesAdvance', 'bkDuesSide', 'bkDuesCols', 'bkDuesPartyCell', 'bkDuesDueCell', 'bkDuesOldestCell', 'bkDuesForeign', 'bkLgDash', 'bkDuesActs', 'bkPartyKind', 'bkOwes', 'bkDuesServerHead', 'bkDuesGroup', 'bkDuesNetParts', 'bkDuesNetLine', 'bkRemindTarget', 'bkRemindReach'];
 const X = { party_id: 'P3', name: 'Walk Customer 001', side: 'customer', balance_minor: -900 };
 const Y = { party_id: 'P4', name: 'Walk Customer 002', side: 'customer', balance_minor: 1100 };
 const money = (minor) => 'A$' + (Math.abs(minor) / 100).toFixed(2);
@@ -67,10 +67,11 @@ safe('older api', () => {
   box.BK.duesRaw = { side_groups: { rcv: { count: 1, total_minor: 1100 }, cadv: { count: 1, total_minor: -900 }, adv: { count: 0, total_minor: 0 }, pay: { count: 0, total_minor: 0 } } };
 });
 safe('net line', () => {
-  const heads = { rcv: { count: 70, total_minor: 97900 }, cadv: { count: 1, total_minor: -900 } };
-  const line = box.netLine({ side_groups: heads, total_minor: 97000 }, 'AUD');
-  t('the page explains the net: To collect A$979.00, paid ahead A$9.00, net A$970.00', /A\$979\.00/.test(line) && /A\$9\.00/.test(line) && /A\$970\.00/.test(line), line);
-  t('nobody paid ahead: no line', box.netLine({ side_groups: { rcv: { count: 2, total_minor: 100 }, cadv: { count: 0, total_minor: 0 } }, total_minor: 100 }, 'AUD') === '' && box.netLine({}, 'AUD') === '');
+  /* FIN-250: a supplier bill of 5,000.00 is in total_minor (both sides) and must not touch the customers' line: owed 979.00, paid ahead 9.00, net 970.00, the server's side_net */
+  const customers = { owed_minor: 97900, paid_ahead_minor: 900, net_minor: 97000 };
+  const line = box.netLine({ side_net: { customer: customers, supplier: null }, total_minor: -403000 }, 'AUD');
+  t('the page explains the net: To collect A$979.00, paid ahead A$9.00, net A$970.00, with suppliers owed more than customers owe', /A\$979\.00/.test(line) && /A\$9\.00/.test(line) && /A\$970\.00/.test(line), line);
+  t('nobody paid ahead, or an older api: no line', box.netLine({ side_net: { customer: { owed_minor: 100, paid_ahead_minor: 0, net_minor: 100 } } }, 'AUD') === '' && box.netLine({ total_minor: 97000 }, 'AUD') === '' && box.netLine({}, 'AUD') === '');
 });
 (async () => {
   try {
