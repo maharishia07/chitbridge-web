@@ -80,7 +80,7 @@ function doTaxRow(tax) {
 /** one side's standing: the server's net figure alone, or (paid ahead) owed · paid ahead · net as the Dues page heads them */
 function doStanding(answer, total, side, words) {
   if (!total || total.minor === null || total.minor === undefined) return '';
-  const reply = { side_groups: answer.side_groups, total_minor: side === 'supplier' ? -total.minor : total.minor }; /* sum-ok: the sign the Dues reply gives a supplier net, no sum */
+  const reply = { side_groups: answer.side_groups, side_net: answer.side_net, total_minor: side === 'supplier' ? -total.minor : total.minor }; /* sum-ok: the sign the Dues reply gives a supplier net, no sum */
   const parts = bkDuesNetParts(reply, side);
   if (!parts) return doPair(tx(words[0]), total.minor, '#dues');
   return doPair(tx(words[0]), parts.owed, '#dues') + doPair(tx(words[1]), parts.paid, '#dues') + doPair(tx(words[2]), parts.net, '#dues');
