@@ -1,5 +1,6 @@
 /* app/books-ledger-window.js — one ledger's entries in a WINDOW over the Ledgers page: the control chart of one side, the calendar beside its lines, both sides' totals at the foot (LW25-32 and 36, 25 Dec 2026).
  * OWNS      CBLedgerWindow.open(code, from, to) · the side switch (Money out / Money in on a cash or bank ledger, Debit / Credit on every other) · All / Same day, same amount / the amount limits / Largest first · the foot
+ *           Group by date, customer or month (switch word ledgergroup; kept on the device, cb_lw_group): a group is one line with its number of entries and total, a press opens its entries
  * CALLED BY cap-books-focus.js: the ledger box's own open button, only with bookForm('ledgerwin') on; tests e2e/books-ledger-window.test.cjs
  * FLOW      bkDrillReadAll(account) ──▶ sides ──▶ chart (CBDraw.control) + calendar (CBDraw.calendar) + lines, tied by day ──▶ foot
  * ⭐ SCREEN ONLY: nothing is picked, posted or saved. Every figure is the server's line or the server's closing balance; sums go through CBMoney.
@@ -13,7 +14,8 @@
   var ID = 'lw_sheet';
   /* cash and bank ledgers, as the page's own kural names them */
   var CASH_CODE = /^1[45]/;
-  var START = { only: 'all', over: '', under: '', side: 'above', sort: 'date', seen: '' };
+  var START = { only: 'all', over: '', under: '', side: 'above', sort: 'date', seen: '', group: '' };
+  var GROUP_KEY = 'cb_lw_group';
   /* what is open now: the reply, which side, and what the person narrowed it to */
   var view = null, waysSet = false;
 
@@ -97,6 +99,68 @@
     return '<span class="bgb-views" role="group" aria-label="' + escape(wording(label)) + '">' + buttons + '</span>';
   }
 
+  var groupable = function () { return typeof root.bookForm === 'function' && root.bookForm('ledgergroup'); };
+  /** the grouping in force: none with the switch off, and none when not every entry of the period was read (a total from a part would be wrong) */
+  var grouping = function () { return groupable() && !(view.reply && view.reply.next) ? view.state.group : ''; };
+  /** the grouping chosen on this device */
+  function keptGroup() {
+    var saved = typeof root.cbStoreRead === 'function' ? root.cbStoreRead(GROUP_KEY, '', { where: 'books-ledger-window', root: root }) : '';
+    return saved === 'party' || saved === 'month' ? saved : '';
+  }
+  function keepGroup(value) {
+    try { root.localStorage.setItem(GROUP_KEY, value); } catch (failure) { if (root.cbQuiet) root.cbQuiet('ledger-window:group', failure); /* a shut store: the choice lasts while the window is open */ }
+  }
+
+  /** who the group is named after, in the ledger's own kind */
+  function partyWord() {
+    var nature = ((view.reply && view.reply.account) || {}).nature;
+    if (nature === 'income') return 'Customer';
+    return nature === 'expense' ? 'Supplier' : 'Name';
+  }
+
+  /** the lines in groups, each { key, name, lines, minor }: by who the entry names, or by month. Largest first puts the biggest total on top; else months in order, names by the alphabet. No name is always last */
+  function groupsOf(lines, by, sort) {
+    var held = new Map();
+    lines.forEach(function (entry) {
+      var key = by === 'month' ? entry.day.slice(0, 7) : String(entry.line.party_id || entry.line.party_name || '');
+      if (!held.has(key)) held.set(key, { key: key, name: by === 'month' ? key : String(entry.line.party_name || ''), lines: [] });
+      held.get(key).lines.push(entry);
+    });
+    var groups = Array.from(held.values());
+    groups.forEach(function (group) { group.minor = total(group.lines); });
+    return groups.sort(function (one, two) {
+      if (!one.key !== !two.key) return one.key ? -1 : 1;
+      if (sort === 'amount' && one.minor !== two.minor) return two.minor - one.minor; /* sum-ok: ordering by the groups' own totals */
+      return by === 'month' ? one.key.localeCompare(two.key) : one.name.localeCompare(two.name);
+    });
+  }
+
+  /** "Jul 2026", or the name, or "No name" */
+  function groupTitle(group, by) {
+    if (by === 'month') return root.monthNames('short')[Number(group.key.slice(5, 7)) - 1] + ' ' + group.key.slice(0, 4);
+    return group.name || wording('No name');
+  }
+
+  /** the groups of the lines shown: one line each, its entries under it when open (a group holding the chosen day opens by itself) */
+  function groupsHtml(shown, dup, by) {
+    view.groups = groupsOf(shown, by, view.state.sort);
+    return view.groups.map(function (group, at) {
+      var chosen = view.opened[group.key];
+      group.open = chosen === undefined ? group.lines.some(function (entry) { return entry.day === view.state.seen; }) : chosen;
+      return '<button data-cbsid="BKS014-C36" type="button" class="lw-group" data-testid="ledger-window-group" data-what="fold" data-value="' + at + '" aria-expanded="' + group.open + '" onclick="CBLedgerWindow.press(this.dataset)"><b>' +
+        escape(groupTitle(group, by)) + '</b><small>' + escape(root.txn('{count} entry', '{count} entries', group.lines.length, {})) + '</small><span class="num">' + escape(amount(group.minor)) + '</span></button>' +
+        (group.open ? group.lines.map(function (entry) { return rowHtml(entry, dup); }).join('') : '');
+    }).join('');
+  }
+
+  /** Group by: Date · Customer (Supplier, Name) · Month; when the period was not read whole, one sentence instead */
+  function groupChoicesHtml() {
+    if (!groupable()) return '';
+    if (view.reply.next) return '<span class="bd-why" data-testid="ledger-window-nogroup">' + escape(wording('Too many entries to group here. Choose a shorter period.')) + '</span>';
+    var one = function (value, words) { return press('BKS014-C36', 'ledger-window-group-' + (value || 'date'), 'data-what="group" data-value="' + value + '"', view.state.group === value, wording(words)); };
+    return choices('Group by', one('', 'Date') + one('party', partyWord()) + one('month', 'Month'));
+  }
+
   /** the heading of the entry list: how many entries are listed and how much they add up to */
   function countHtml(all, shown) {
     var sum = amount(total(shown)), count = shown.length === all.length ? root.txn('{count} entry', '{count} entries', all.length, {}) + ' · ' + sum : fill('{shown} of {all} entries · {total}', { shown: shown.length, all: all.length, total: sum });
@@ -109,7 +173,7 @@
     var only = press('BKS014-C36', 'ledger-window-all', 'data-what="only" data-value="all"', state.only === 'all', wording('All')) +
       press('BKS014-C36', 'ledger-window-twins', 'data-what="only" data-value="twins"', state.only === 'twins', wording('Same day, same amount'));
     var largest = press('BKS014-C36', 'ledger-window-largest', 'data-what="sort" data-value="' + (state.sort === 'amount' ? 'date' : 'amount') + '"', state.sort === 'amount', wording('Largest first'));
-    return '<div class="bgw-filters">' + choices('Show', only) +
+    return '<div class="bgw-filters">' + groupChoicesHtml() + choices('Show', only) +
       '<button data-cbsid="BKS014-C37" type="button" class="bks-btn" data-testid="ledger-window-swap" data-what="swap" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording(state.side === 'below' ? 'Keep under the line' : 'Keep above the line')) + '</button>' +
       '<span class="bulk-filters">' + boxHtml('over', 'At least') + boxHtml('under', 'Under') + '</span>' +
       choices('Sort by', largest) + '</div>';
@@ -198,7 +262,8 @@
   /** the whole window: head, narrowing, chart, calendar beside the lines, foot */
   function bodyHtml() {
     var all = linesOf(view.reply, view.side), dup = twins(all), shown = shownLines(all, view.state, dup);
-    var rows = shown.map(function (entry) { return rowHtml(entry, dup); }).join('') || '<p class="cbcal-note">' + escape(wording('No entries to show.')) + '</p>';
+    var by = grouping();
+    var rows = (by ? groupsHtml(shown, dup, by) : shown.map(function (entry) { return rowHtml(entry, dup); }).join('')) || '<p class="cbcal-note">' + escape(wording('No entries to show.')) + '</p>';
     return '<div class="bgw-box" data-testid="ledger-window">' + headHtml() + filtersHtml() + chartHtml(all, shown) +
       '<div class="bgw-mid"><div class="bgc-split"><div class="bgc-grid"><div class="bgc-cal">' + calendarHtml(shown) + '</div><div class="bgc-side">' + countHtml(all, shown) + '<div class="bgc-list" data-testid="ledger-window-list" tabindex="0" aria-label="' + escape(wording('Entries')) + '">' + rows + '</div></div></div></div></div>' +
       footHtml() + '</div>';
@@ -223,7 +288,7 @@
   function tiePanes(node) {
     var calendar = node.querySelector('.bgc-cal');
     var at = root.CBMonthFollow.monthAtTop(calendar, '[data-cbcal-month]', function (table) { return table.dataset.cbcalMonth; }); /* the month the calendar stands on: a move within it moves nothing */
-    view.tie = root.CBMonthFollow.tie({ calendar: calendar, list: node.querySelector('.bgc-list'), state: { month: at, calTop: calendar.scrollTop }, byDate: function () { return view.state.sort === 'date'; } });
+    view.tie = root.CBMonthFollow.tie({ calendar: calendar, list: node.querySelector('.bgc-list'), state: { month: at, calTop: calendar.scrollTop }, byDate: function () { return !grouping() && view.state.sort === 'date'; } });
   }
 
   /** a day pressed on the chart or the calendar: outlined in both, its first line brought into view */
@@ -257,7 +322,9 @@
   function pressed(data) {
     if (data.what === 'close') return close();
     if (data.what === 'swap') swap();
-    else if (data.what === 'ledger') Object.assign(view, { side: view.sides.filter(function (side) { return side.key === data.value; })[0], state: Object.assign({}, START) });
+    else if (data.what === 'fold') { var group = view.groups[Number(data.value)]; view.opened[group.key] = !group.open; }
+    else if (data.what === 'group') { Object.assign(view, { opened: {} }); view.state.group = data.value; keepGroup(data.value); }
+    else if (data.what === 'ledger') Object.assign(view, { side: view.sides.filter(function (side) { return side.key === data.value; })[0], state: Object.assign({}, START, { group: view.state.group }), opened: {} });
     else view.state[data.what] = data.value;
     paint();
   }
@@ -284,7 +351,7 @@
     '.lw-row .lw-what,.lw-row .lw-ref{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lw-row .lw-ref{color:var(--grey)}.lw-row .num{text-align:end;font-weight:600}.lw-row .lw-flag{grid-column:2/-1;color:var(--amber-i,var(--ink))}' +
     '#lw_sheet .lw-title{min-width:0;overflow-wrap:anywhere}#lw_sheet .lw-top .bgb-views,#lw_sheet .lw-close{flex:0 0 auto}#lw_sheet .lw-close{margin-inline-start:auto}@media (min-width:621px){#lw_sheet .lw-top{flex-wrap:nowrap}}#lw_sheet .bgc-side .lw-head{grid-column:1/-1;grid-row:1;font-size:12px;padding:0 8px}' +
     '#lw_sheet .seg2-btn,#lw_sheet .bgw-filters .mi{min-height:32px;font-size:14px}#lw_sheet .bgw-filters .mi{gap:4px;padding:0 10px;border-radius:999px}#lw_sheet .bgw-filters .mi input.mi-in{width:6.5em;padding:4px 0;font-size:14px}' +
-    '.lw-row+.tac-open{font-size:13px}#lw_sheet .lw-balance{margin-inline-start:auto}#lw_sheet .bgc-side{grid-template-rows:auto auto minmax(0,1fr)}@media (max-width:620px){.lw-row{grid-template-columns:auto minmax(0,1fr) auto}.lw-row .lw-ref{display:none}}';
+    '.lw-row+.tac-open{font-size:13px}#lw_sheet .lw-group{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(7em,auto);gap:12px;align-items:baseline;width:100%;min-height:36px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}#lw_sheet .lw-group b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lw_sheet .lw-group small{color:var(--grey)}#lw_sheet .lw-group .num{text-align:end;font-weight:700}#lw_sheet .lw-balance{margin-inline-start:auto}#lw_sheet .bgc-side{grid-template-rows:auto auto minmax(0,1fr)}@media (max-width:620px){.lw-row{grid-template-columns:auto minmax(0,1fr) auto}.lw-row .lw-ref{display:none}}';
 
   /** the last entry opened under a line, if any */
   function openedEntry() {
@@ -342,7 +409,7 @@
 
   /** open the window on one ledger for one period: every entry of the period is read before anything is drawn */
   function open(code, from, to, opener, line) {
-    var mine = { code: code, from: from, to: to, opener: opener, said: line || null, state: Object.assign({}, START) };
+    var mine = { code: code, from: from, to: to, opener: opener, said: line || null, state: Object.assign({}, START, { group: keptGroup() }), opened: {} };
     view = mine;
     var node = sheet();
     node.innerHTML = note(wording('Reading the entries…'));
@@ -358,5 +425,5 @@
   }
 
   root.CBLedgerWindow = { open: open, line: linePressed, press: pressed, typed: boxed, close: close };
-  if (typeof module !== 'undefined') module.exports = { sidesOf: sidesOf, linesOf: linesOf, openSide: openSide, shownLines: shownLines, set: function (state) { view = state; } };
+  if (typeof module !== 'undefined') module.exports = { sidesOf: sidesOf, linesOf: linesOf, openSide: openSide, shownLines: shownLines, groupsOf: groupsOf, set: function (state) { view = state; } };
 })(typeof window !== 'undefined' ? window : globalThis);

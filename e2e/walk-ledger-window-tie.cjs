@@ -23,7 +23,7 @@ const example = (key) => { const hit = C.load().routes.filter((e) => e.key === k
 /* HAND FIGURES: eight rent entries in each of July to November 2026. Entry n of a month (0 to 7) is 100.00 + n x 10.00, so a month is 8 x 100.00 + 280.00 = 1,080.00 and five months are 5,400.00 */
 const LINES = [];
 for (let month = 7; month <= 11; month++) {
-  [2, 5, 9, 12, 16, 19, 23, 26].forEach((day, n) => LINES.push({ date: '2026-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0'), what: 'Rent, part ' + (n + 1), ref: 'PV/' + month + '/' + (n + 1), dr_minor: 10000 + n * 1000, cr_minor: 0 }));
+  [2, 5, 9, 12, 16, 19, 23, 26].forEach((day, n) => LINES.push({ date: '2026-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0'), what: 'Rent, part ' + (n + 1), ref: 'PV/' + month + '/' + (n + 1), dr_minor: 10000 + n * 1000, cr_minor: 0, party_name: ['Acme Cafe', 'Zed Stores', ''][n % 3] || null }));
 }
 const SUM = 540000;
 const RENT = { code: '6010', name: 'Rent', role: 'x', amount_minor: SUM, prior_minor: 0, change_bp: 0, share_bp: 10000, prior_share_bp: null };
@@ -69,7 +69,7 @@ W.run('ledger-window-tie', async (w) => {
     await ctx.route(/railway\.app/, (r) => { production.push(r.request().url()); return r.abort(); });
     await ctx.route(/\/config\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: 'window.CB_API = location.origin;' }));
     await ctx.route('**/api/**', answer);
-    await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); localStorage.setItem('cb_books_form', 'ledgerwin'); } catch (_) {} }, JSON.parse(W.session('Bondi Grocer', 'Bondi Grocer')));
+    await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); localStorage.setItem('cb_books_form', 'ledgerwin,ledgergroup'); } catch (_) {} }, JSON.parse(W.session('Bondi Grocer', 'Bondi Grocer')));
     const page = await ctx.newPage();
     const errs = []; page.on('pageerror', (e) => errs.push(String(e && e.message || e)));
     const shot = (name) => page.screenshot({ path: path.join(SHOTS, 'ledger-window-' + vp.width + '-' + name + '.png') });
@@ -109,6 +109,24 @@ W.run('ledger-window-tie', async (w) => {
       await page.waitForTimeout(600);
       const seen = await stands(page);
       return verdict(seen.seen.join() === '2026-08-12' && seen.lit.join() === '2026-08-12', seen);
+    });
+    /* Group by (26 Dec): 40 entries of 5,400.00 by month (five groups of 8, 1,080.00 each) and by name; Acme Cafe holds entries 1, 4 and 7 of each month = 390.00 a month, 1,950.00 */
+    const groups = () => page.evaluate(() => ({ groups: [...document.querySelectorAll('[data-testid="ledger-window-group"]')].map((g) => [g.children[0].textContent, g.children[1].textContent, g.children[2].textContent]), rows: document.querySelectorAll('[data-testid="ledger-window-row"]').length, count: document.querySelector('[data-testid="ledger-window-count"]').textContent, sideways: document.documentElement.scrollWidth - window.innerWidth }));
+    await step('6-by-month', 'grouped by month, one group opened: its entries under it', async () => {
+      await page.locator('[data-testid="ledger-window-group-month"]').click({ timeout: 8000 });
+      await page.locator('[data-testid="ledger-window-group"]', { hasText: 'Sep 2026' }).click({ timeout: 8000 });
+      await page.waitForTimeout(400);
+      const seen = await groups();
+      /* August holds the day chosen in step 5, so it stands open too */
+      return verdict(seen.groups.length === 5 && seen.groups.every((g) => /1,080\.00/.test(g[2])) && seen.rows === 16 && /5,400\.00/.test(seen.count) && seen.sideways <= 1, seen);
+    });
+    await step('7-by-name', 'grouped by name, largest first; no name last; the same total; kept after closing', async () => {
+      await page.locator('[data-testid="ledger-window-group-party"]').click({ timeout: 8000 });
+      await page.locator('[data-testid="ledger-window-largest"]').click({ timeout: 8000 });
+      await page.waitForTimeout(400);
+      const seen = await groups();
+      const kept = await page.evaluate(() => localStorage.getItem('cb_lw_group'));
+      return verdict(seen.groups.length === 3 && seen.groups[2][0] === 'No name' && /5,400\.00/.test(seen.count) && kept === 'party' && seen.sideways <= 1, Object.assign({ kept }, seen));
     });
     await ctx.close();
   }
