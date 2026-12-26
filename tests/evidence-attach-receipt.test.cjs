@@ -65,7 +65,8 @@ setImmediate(() => {
     }).then((done) => {
       ok('nothing picked: nothing is sent', done === null && sent === null);
       const marks = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-grant-marks.js'), 'utf8');
-      ok('the firm view attaches through the same upload, and only for an adviser', /CBEvidence\.upload\(entry/.test(marks) && /member\.role === 'adviser'/.test(marks));
+      const acting = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-acting.js'), 'utf8');   /* the one decider of "is this seat an adviser" */
+      ok('the firm view attaches through the same upload, and only for an adviser', /CBEvidence\.upload\(entry/.test(marks) && /function firmMayAttach\(\) \{\s*return root\.CBBooksActing\.isAdviser\(\);/.test(marks) && /function isAdviser\(\) \{[^}]*context\.role === 'adviser'/.test(acting));
       ok('network.html loads the picker before the chips', /attach-pick\.js"><\/script><script src="\/app\/cap-evidence\.js/.test(pageText('network.html')));
       /* TWO UPLOADS, held together until the shop Day book moves to CBEvidence.upload: cap-books.js bkAttachToEntry (the shop) and CBEvidence.upload with firmAttach (the firm). One changing alone goes red. */
       const text = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8').replace(/\r\n/g, '\n');
