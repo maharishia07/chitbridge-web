@@ -104,6 +104,27 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
   await at('bank-new-save').click();
   await at('bank-new-next').waitFor({ timeout: 10000 });
   ok(posts.length === 2, 'and added when the person says it is another one');
+  /* the same last four digits under another name: asked too */
+  await page.evaluate(() => { closeModal(); });
+  await at('bank-home-new').click();
+  await at('bk_nname').fill('Holiday money');
+  await at('bk_nlast4').fill('4321');
+  await at('bank-new-save').click();
+  ok(/You have Savings account already\. Is this another one\?/.test(await at('bank-new-say').textContent()) && posts.length === 2, 'the same last four digits: asked, nothing sent');
+  await page.evaluate(() => { closeModal(); });
+  /* typed the opening balance, then a statement that starts before it: the figure is never offered again and the earlier lines are left off */
+  const both = await page.evaluate(() => {
+    Object.assign(BANK_PAGE, { acct: '1510', curKey: 'k1', openingSavedKey: 'k1', openingSaved: { day: '2026-07-01', figure: 'A$500.00', date: '1 Jul' }, stmtCur: 'AUD' });
+    const file = { opening_minor: 10000, closing_minor: 13000, lines: [{ date: '2026-06-20', credit_minor: 2000, debit_minor: 0 }, { date: '2026-07-05', credit_minor: 1000, debit_minor: 0 }] };
+    BANK_PAGE.parsed = file;
+    const read = bankOpeningAfterParse(file);
+    return { offer: bankOpeningOffer(read.opening_minor, 0).offer, left: read.left_in_opening, lines: read.lines.map((line) => line.date), opening: read.opening_minor };
+  });
+  ok(both.offer === null && both.left === 1 && both.lines.join() === '2026-07-05' && both.opening === 12000, 'typed opening then an earlier statement: not offered twice, the earlier line is left off: ' + JSON.stringify(both));
+  await at('bank-home-new').click();
+  await at('bk_nname').fill('Holiday money');
+  await at('bank-new-save').click();
+  await at('bank-new-next').waitFor({ timeout: 10000 });
   await at('bank-new-statement').click();
   await page.waitForTimeout(1200);
   ok(/#bank\/add/.test(page.url()) || await at('bank-add-file-step').count() > 0, 'Add a statement opens the statement step: ' + page.url());
@@ -118,7 +139,7 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
   await at('bk_nname').fill('Term deposit');
   await page.screenshot({ path: path.join(SHOTS, 'add-bank-movemoney-1138.png') });
   await at('bank-new-save').click();
-  await page.waitForFunction((k) => typeof EN !== 'undefined' && EN.v && EN.v[k] === '1530', field, { timeout: 10000 });
+  await page.waitForFunction((k) => typeof EN !== 'undefined' && EN.v && EN.v[k] === '1540', field, { timeout: 10000 });
   ok(await page.evaluate(() => Array.from(document.querySelectorAll('#entrysheet option')).some((o) => o.textContent.trim() === 'Term deposit')), 'the new account is in Move money\'s list and chosen');
   ok(await at('bank-new-next').count() === 0, 'from Move money the entry stays on screen: no second window');
   /* another seat: no button */
