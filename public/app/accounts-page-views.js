@@ -134,12 +134,13 @@ BK.views = {
   movein: (b) => miView(b),
   compare: (b) => cmpView(b),
   rates: (b) => fxView(b),
+  risk: (b) => rkView(b) /* cap-books-risk.js loads late: the row must stand here before the wait below wraps it */,
   delegate: (b) => CBEmployees.mountAccess(b, { back: delegateBack, token: SESS.token, base: CFG.API_BASE, onEnded: () => location.reload(), grants: () => CBBooksGrantApi.run(grantCall(), 'grantsList'), openAccess: () => show('access') }), /* ACC-383: people AND the firms that hold a books grant, one picker */
   access: (b) => accessView(b) /* ACC-384: the member's grants screen mounted here, in place (books-grant-member.js, the same component the Network page mounts) */
 };
 /* SPEED (batch 1128): the views whose code loads late (type="cb-late" tags above — period, bank, opening, move in, compare, rates, delegate, overview)
    wait for CBLate.ready() while their "Reading…" shows, then run exactly as before; a tap on another view meanwhile is not overwritten */
-['overview', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'bank', 'movein', 'compare', 'rates', 'delegate'].forEach((name) => {
+['overview', 'risk', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'bank', 'movein', 'compare', 'rates', 'delegate'].forEach((name) => {
   const paint = BK.views[name];
   BK.views[name] = (body) => {
     if (!window.CBLate || CBLate.isReady()) return paint(body);

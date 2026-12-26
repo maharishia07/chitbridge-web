@@ -160,7 +160,9 @@ W.run('home', async (w) => {
     const own = new Set(man.entries.filter((e) => e.state === 'built' && e.facts).map((e) => e.facts));
     const known = new Set(['/api/facts/rail', '/api/books/health', '/api/entities/me', '/api/entities/header', '/api/crm/parties', '/api/crm/followups', '/api/entities/sides',
       /* books-practice.js (home30: the ONE practice read that says firm or shop before the first card is drawn) and books-grant-api.js grantsList (the Acting-as door's given/received list): the two grant reads Home makes on load, named here on 18 Nov (they were the NEW pair, not pillar-box reads) */
-      '/api/books-grants/practice', '/api/books-grants']);
+      '/api/books-grants/practice', '/api/books-grants',
+      /* home2-risk.js: Home's one line for cash short or cash below zero; its own read, started only after Home is painted, because it takes 1.5 s over 2,007 bills (26 Dec) and Home must not carry that */
+      '/api/books/risk']);
     const strange = [...new Set(reqs)].filter((p) => !own.has(p) && !known.has(p) && !/^\/api\/(notifications|events|sides|me|session|counters|catalogue|offers|network|messages|reference)/.test(p));
     return { ok: !strange.length && !reqs.some((p) => !own.has(p) && /finance|marketing|people|operations/.test(p)),   /* a pillar's own built card (its manifest facts URL, e.g. /api/facts/operations since T3-OPS) is not a box reading; CB Employees: /api/facts/people, PEOPLE-SRV1 */ saw: reqs.length + ' calls (' + [...new Set(reqs)].join(', ') + ')' + (strange.length ? ' - NEW: ' + strange.join() : '') };
   });

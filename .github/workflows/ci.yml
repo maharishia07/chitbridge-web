@@ -196,6 +196,8 @@ jobs:
         run: node tests/books-start-default-period.test.cjs
       - name: COV-LOAD-11 the Accounts page globals, menu chrome and views (accounts-page-globals, -chrome, -views) are loaded and called
         run: node tests/accounts-page-chrome-views-load-1222.test.cjs
+      - name: REQ-RISK-COMPLIANCE the risk page does no arithmetic of its own
+        run: node tests/books-risk-page.test.cjs
       - name: COV-LOAD-11 the Accounts page cards and start (accounts-page-states, -start) are loaded and called
         run: node tests/accounts-page-states-start-load-1222.test.cjs
       - name: COV-LOAD-11 the status bar, month strip and row charts (chart-draw-status, chart-draw-rows) are loaded and called
@@ -837,6 +839,7 @@ jobs:
           node tests/home1-first-waits-for-reads.test.cjs
           node tests/home-card-stale-mount.test.cjs
           node tests/home2-replaced-mount.test.cjs
+          node tests/home2-risk.test.cjs
           node tests/me-failed-per-login-1215.test.cjs
           node tests/circle-small-1210.test.cjs
           node tests/ui-copy-inline.test.cjs

@@ -64,7 +64,7 @@
           ['BKS022', 'opening', 'Opening balances'],
           ['BKS023', 'accounts', 'Shop ledgers'],
           ['BKS024', 'movein', 'Move in'],
-          ['BKS025', 'rates', 'Rates'], ['BKS026', 'overview', 'How we are doing'], ['BKS027', 'access', 'Who can see my books'], ['BKS028', 'delegate', 'Delegate work']
+          ['BKS025', 'rates', 'Rates'], ['BKS026', 'overview', 'How we are doing'], ['BKS027', 'access', 'Who can see my books'], ['BKS028', 'delegate', 'Delegate work'], ['BKS031', 'risk', 'Risk & Compliance']
         ]
       },
       {
@@ -331,11 +331,11 @@
     BYSHEET[item[1]] = line.code;
   });
   /* the workshop's register (screens.js) is its own file's global: where a page loaded it, these rows join it; this file never creates it */
-  var WS = root.CBSCREENS;
-  if (WS && !WS.byApp) {
-    WS.rows = (WS.rows || []).concat(ROWS);
-    WS.byApp = BYAPP;
-    WS.bySheet = BYSHEET;
+  var workshop = root.CBSCREENS;
+  if (workshop && !workshop.byApp) {
+    workshop.rows = (workshop.rows || []).concat(ROWS);
+    workshop.byApp = BYAPP;
+    workshop.bySheet = BYSHEET;
   }
 
   function sayWords(s) {
@@ -362,8 +362,8 @@
     return code ? BYCODE[code] : null;
   }
   function sheet(kind) {
-    var c = BYSHEET[kind];
-    return c ? BYCODE[c] : null;
+    var code = BYSHEET[kind];
+    return code ? BYCODE[code] : null;
   }
 
   /* ── the chip: tokens only (var(--token,#fallback)); the page's own ink, so it reads at AA in every theme the page reads in ── */
@@ -391,14 +391,14 @@
     }
   }
   function ensureCss() {
-    var d = root.document;
-    if (!d) return;
-    if (codesOn()) d.documentElement.setAttribute('data-ids', '1');
-    if (d.getElementById('cbsid-css')) return;
-    var node = d.createElement('style');
+    var page = root.document;
+    if (!page) return;
+    if (codesOn()) page.documentElement.setAttribute('data-ids', '1');
+    if (page.getElementById('cbsid-css')) return;
+    var node = page.createElement('style');
     node.id = 'cbsid-css';
     node.textContent = CSS;
-    (d.head || d.documentElement).appendChild(node);
+    (page.head || page.documentElement).appendChild(node);
   }
   function inner(r) {
     if (!r) return '';

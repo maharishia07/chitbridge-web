@@ -57,6 +57,7 @@ const SKIP = {
      localhost stack. The runner has no api on :3100 and no database (ECONNREFUSED). Run it on a dev PC after local-stack.sh up. */
   'walk-firm-landing.cjs': 'needs a SIT box: a live api (:3991), seeded firm users and tokens in /out — the runner has none; run on sit-grund seede (Athi 17 Nov)',
   'walk-firm-practice.cjs': 'needs a SIT box: a live api (:3991), seeded firm users and tokens in /out — the runner has none; run on sit-grund seede (Athi 17 Nov)',
+  'walk-risk-page.cjs': 'needs a SIT box: a live api and the seeded risk shop with accountant and counter seats',
   'walk-firm-slow-practice.cjs': 'needs a SIT box: a live api (:3991), seeded firm users and tokens in /out — the runner has none; run on sit-grund seede (Athi 17 Nov)',
   'walk-client-nav.cjs': 'needs a SIT box: a live api (:3991), seeded firm users and tokens in /out — the runner has none; run on sit-grund seede (Athi 17 Nov)',
   'walk-circle-fresh.cjs': 'needs a SIT box: a live api + a fresh shop per country, and C:/dev/toolset helpers; run it with e2e/box-circle-run.sh on a booked box (18 Dec)',
