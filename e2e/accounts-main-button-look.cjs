@@ -57,6 +57,27 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     ok(!lit.off && !lit.plain, where + ': a disabled one and a plain one do not');
     if (where === 'page') await p.screenshot({ path: path.join(SHOTS, 'accounts-main-button-1138.png') });
   }
+  /* the entry sheet's own main button (Save) reads in the light and in the dark theme: at least 4.5 to 1 */
+  for (const theme of ['cream', 'dark']) {
+    await p.evaluate((key) => localStorage.setItem('cb_theme', key), theme);
+    await p.reload();
+    await p.waitForSelector('[data-testid="acc-nav-dues"]', { state: 'attached', timeout: 20000 });
+    await p.waitForTimeout(1000);
+    const seen = await p.evaluate(async () => {
+      await enOpen({ kind: 'journal' });
+      const sheet = document.getElementById('entrysheet');
+      const save = sheet.appendChild(document.createElement('button'));
+      save.className = 'en-btn pri';
+      save.textContent = 'Save';
+      const style = getComputedStyle(save);
+      const light = (colour) => { const [r, g, b] = colour.match(/[\d.]+/g).slice(0, 3).map((n) => { const c = Number(n) / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const [hi, lo] = [light(style.color), light(style.backgroundColor)].sort((a, c) => c - a);
+      return { theme: document.documentElement.getAttribute('data-theme'), ink: style.color, ground: style.backgroundColor, ratio: Math.round(((hi + 0.05) / (lo + 0.05)) * 10) / 10 };
+    });
+    ok(seen.ratio >= 4.5, theme + ': Save on the entry sheet reads: ' + JSON.stringify(seen));
+    if (theme === 'cream') ok(seen.ink === 'rgb(255, 255, 255)' && seen.ground === 'rgb(22, 105, 63)', 'light is as it was: white on the green: ' + JSON.stringify(seen));
+    await p.screenshot({ path: path.join(SHOTS, 'accounts-main-button-' + theme + '.png') });
+  }
   ok(threw.length === 0, 'no page error: ' + threw.slice(0, 2).join(' | '));
   await b.close(); srv.close();
   console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
