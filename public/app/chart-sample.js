@@ -45,7 +45,7 @@ function csStrip() {
 function csCharts(key, palette) {
   return (
     '<div class="card"><b>Column with previous</b>' +
-    CBDraw.bars(csPoints(), { width: 300, height: 120, id: 'cs-bars-' + key, tid: 'cs-bars-' + key, aria: 'Demo sales by month, with last year', actual: palette.actual, previous: palette.previous }) +
+    CBDraw.bars(csPoints(), { width: 300, height: 120, fmt: String, id: 'cs-bars-' + key, tid: 'cs-bars-' + key, aria: 'Demo sales by month, with last year', actual: palette.actual, previous: palette.previous }) +
     '</div><div class="card"><b>Sparkline</b><div class="row">' +
     CBDraw.spark(CS_THIS, { width: 120, height: 28, stroke: palette.actual, aria: 'Demo sales this year', title: 'Demo sales', desc: 'Eleven months, rising from 42 to 70', tid: 'cs-spark-' + key }) +
     '</div></div><div class="card"><b>Status bar</b>' +

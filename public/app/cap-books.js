@@ -2731,6 +2731,8 @@ function bkDvDefaultCols(cols) {
 function bkDvNextCell(e, currency, ctx) {
   return bkDvNext(e, currency, ctx.view === 'lines') + (ctx.view === 'lines' && BK.ev ? '<div data-testid="db-ev-' + esc(e.entry_no) + '" style="padding:4px 0">' + BK.ev.chip(e) + '</div>' : '');
 }
+/** THE ONE decision on crediting a sale's chit from the Day book: 'counter' (the till's return sheet takes it) · 'sent' (no door yet: the button is greyed and says why) · '' (not a live sale with a chit) */
+function bkDvCreditWay(entry) { var source = entry.source; return !source || source.kind !== 'bill' || !source.chit_id || entry.reversed_by || entry.reverses_entry_id || entry.event_type === 'reversal' ? '' : source.counter ? 'counter' : 'sent'; }
 /** the seat's refusal sentence for a write control ('' = may try): CBBooksActing.seatRefusal, the one answer every greyed write reads */
 function bkSeatWhy() {
   return typeof CBBooksActing !== 'undefined' ? CBBooksActing.seatRefusal() : '';
@@ -2762,13 +2764,11 @@ function bkDvActions() {
     icon: '↩',
     label: 'Credit note',
     tid: 'db-credit',
-    why: bkSeatWhy,
+    why: function (entry) { return bkSeatWhy() || (bkDvCreditWay(entry) === 'sent' ? tx('This invoice was sent, so it cannot be credited here yet.') : ''); },
     when: function (entry) {
-      return !!(entry.source && entry.source.kind === 'bill' && entry.source.chit_id && !entry.reversed_by && !entry.reverses_entry_id && entry.event_type !== 'reversal' && window.CBSheet && CBSheet.creditNote);
+      return !!(bkDvCreditWay(entry) && window.CBSheet && CBSheet.creditNote);
     },
-    run: function (entry) {
-      CBSheet.creditNote(entry.source.chit_id);
-    }
+    run: function (entry) { CBSheet.creditNote(entry.source.chit_id); }
   };
   var creditPart = bkDvCreditPartAction();
   return typeof enReverse === 'function'

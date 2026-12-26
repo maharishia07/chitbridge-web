@@ -18,7 +18,7 @@ const POST = require('../public/app/cap-bank-post.js');
 const book = { acct: '1500', accts: [{ code: '1500', role: 'bank', parent_code: '1400' }, { code: '1510', role: 'cash', parent_code: '1300' }, { code: '1540', role: null, parent_code: '1400' }, { code: '1560', role: null, parent_code: '1600' }] }; /* 1540 = a bank ledger the owner added (role null, in the bank group); 1560 = a ledger in no cash or bank group */
 const bodies = [];
 const calls = [], said = [];
-const cx = vm.createContext({ bkshBook: () => book, CBBankPost: POST, toast: (words) => { said.push(words); }, refusalFacts: (err, body) => { said.code = body.code; return err; }, window: undefined });
+const cx = vm.createContext({ BKSH: { taxRegistered: true, inputCredit: true } /* FIN-208: card takings wait unless the registration was read */, bkshBook: () => book, CBBankPost: POST, toast: (words) => { said.push(words); }, refusalFacts: (err, body) => { said.code = body.code; return err; }, window: undefined });
 vm.runInContext(app('bank-words.js'), cx);
 const bankSrc = app('cap-bank.js'), constLine = (name) => bankSrc.split('\n').find((l) => l.startsWith('const ' + name + ' = ')) + '\n';
 vm.runInContext(constLine('bkbIsBank') + constLine('bkbRoleOf') + fn(bankSrc, 'bkbPaymentEnd') + fn(bankSrc, 'bkbModeOf') + fn(app('cap-bank-sheet.js'), 'bkshModeOf') + app('cap-bank-settle.js'), cx);

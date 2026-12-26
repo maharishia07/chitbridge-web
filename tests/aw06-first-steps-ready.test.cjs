@@ -10,6 +10,7 @@ const sb = { tx: (s) => s, esc: (s) => String(s == null ? '' : s) };
 sb.window = sb;
 vm.createContext(sb);
 vm.runInContext(read('public/app/home2-first.js'), sb);
+vm.runInContext(read('public/app/home2-doors.js'), sb);
 vm.runInContext(read('public/app/home2.js'), sb);
 const manifest = JSON.parse(read('public/app/manifest.json'));
 const shell = { readyAt: (entry) => !!entry && entry.ready !== false };

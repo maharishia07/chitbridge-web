@@ -18,6 +18,7 @@ const box = { document: { addEventListener() {} }, localStorage: { getItem: () =
 box.window = box;
 vm.createContext(box);
 vm.runInContext(read('public/app/home2-first.js'), box);
+vm.runInContext(read('public/app/home2-doors.js'), box);
 vm.runInContext(read('public/app/home2.js'), box);
 const replaced = box.CBHome2.replaced;
 let ran = 0;

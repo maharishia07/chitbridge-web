@@ -237,6 +237,7 @@ function trPaintChart() {
     CBDraw.bars(points, {
       width: Math.max(240, (box.clientWidth || 640) - 8),
       height: 170,
+      currency: TR.answer && TR.answer.currency,
       id: 'tr',
       tid: 'tr',
       aria: tx('Sales by period') + (head ? '. ' + head : '')

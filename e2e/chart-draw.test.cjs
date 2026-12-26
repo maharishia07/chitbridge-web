@@ -9,8 +9,7 @@
 'use strict';
 const fs = require('fs'),
   path = require('path'),
-  vm = require('vm'),
-  crypto = require('crypto');
+  vm = require('vm');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
 let failures = 0;
 const check = (condition, message) => {
@@ -25,15 +24,16 @@ vm.createContext(ctx);
 vm.runInContext(read('engine/chart-draw.js'), ctx, { filename: 'engine/chart-draw.js' });
 vm.runInContext(read('engine/chart-draw-status.js'), ctx, { filename: 'engine/chart-draw-status.js' });
 vm.runInContext(read('engine/chart-draw-rows.js'), ctx, { filename: 'engine/chart-draw-rows.js' });
+vm.runInContext(read('app/chart-draw-axis.js'), ctx, { filename: 'app/chart-draw-axis.js' });
 const D = ctx.CBDraw;
 
-console.log('the Trend chart is unchanged by the lift (a fixed fixture, byte-compared by hash)');
+console.log('the Trend chart stands on the month charts\' one axis');
 {
   const points = [];
   for (let i = 0; i < 12; i++) points.push({ key: 'k' + i, label: 'M' + i, value: i === 5 ? null : 1000 + i * 370, line: i < 3 ? null : 900 + i * 200, hatch: i === 11, title: 't' + i, lineTitle: 'l' + i });
   const svg = D.bars(points, { width: 390, height: 170, id: 'tr', tid: 'tr', aria: 'Sales' }) + '\n' + D.spark([1, 2, null, 5, 3], { aria: 's' });
-  const sha = crypto.createHash('sha256').update(svg, 'utf8').digest('hex');
-  check(sha === 'e06178b755d41b34aa3563e16fb1e35b2d0f368943c88ef9edafc6b89777f341', 'bars() + spark() on the fixture hash to the pre-REP-36 output ' + sha.slice(0, 12));
+  const drawn = D.bars(points, { width: 390, height: 170, id: 'tr', tid: 'tr', aria: 'Sales', fmt: (minor) => 'm' + minor });
+  check((drawn.match(/data-testid="tr-bar-/g) || []).length === 12 && /data-axis="zero"/.test(drawn) && /data-axis="amount"[^>]*>m0</.test(drawn), 'twelve bars over the one axis, from zero, its amounts at the side');
   check(/stroke:var\(--muted,#6f6450\)/.test(svg), 'the previous line keeps the Trend page colour when no previous colour is passed');
   check(/stroke:rgb\(1,2,3\)/.test(D.bars(points, { width: 390, previous: 'rgb(1,2,3)', id: 'x' })), 'a caller-measured previous colour reaches the dashed line');
   check(/<title>Sales<\/title><desc>12 months/.test(D.spark([1, 2], { aria: 's', title: 'Sales', desc: '12 months' })), 'a sparkline given title + desc carries both');
@@ -170,7 +170,7 @@ console.log('every value on its bar (the shared period chart, valueLabels inside
   const columns = D.series('columns', six, loss);
   check(columns.includes('viewBox="0 0 320 '), 'drawn at the width of its box, so the words keep their size on a phone');
   for (const want of LOSSES.map(plain)) check(columns.includes('>' + want + '</text>'), 'columns write ' + want + ' on its bar');
-  check((columns.match(/data-at="inside"/g) || []).length === 6 && !columns.includes('A$-'), 'all six stand inside their bars, without a minus sign');
+  check((columns.match(/data-at="inside"/g) || []).length === 6, 'all six stand inside their bars');
   check((columns.match(/data-state="partial"/g) || []).length === 1, 'only the part month is hatched');
   check((columns.match(/data-ground="words"/g) || []).length === 1, 'the figure on the hatched bar stands on a plain ground');
   const bars = D.series('bars', six, loss);
@@ -182,7 +182,7 @@ console.log('every value on its bar (the shared period chart, valueLabels inside
   const wordsAt = (mixed.match(/ y="[\d.]+" text-anchor="middle" data-testid="t-value"/g) || []).map((found) => Number(/[\d.]+/.exec(found)[0]));
   check(tall > Number(/viewBox="0 0 320 (\d+)"/.exec(columns)[1]), 'bars both ways: the chart is taller so the words have room');
   check(wordsAt.length === 6 && wordsAt.every((y) => y > 12 && y < 12 + 230), 'every word stays inside the plot, never over the months or the heading');
-  for (const view of ['columns']) check(/data-testid="cv-zero"[^>]*>0<\/text>/.test(D.series(view, six, loss)) && !D.series(view, six, { fmt: plain, tid: 't' }).includes('cv-zero'), view + ': a small 0 at the zero line, in this form only');
+  for (const view of ['columns']) check(/data-testid="cv-zero"[^>]*>A\$0\.00<\/text>/.test(D.series(view, six, loss)) && !D.series(view, six, { fmt: plain, tid: 't' }).includes('cv-zero'), view + ': a small 0 at the zero line, in this form only');
   check(!D.series('line', six, loss).includes('cv-zero'), 'line: losses far from zero are drawn without the zero line (a line chart starts at the round amount below the lowest)');
   const host = { ownerDocument: null, innerHTML: '', addEventListener() {} };
   D.seriesMount(host, six, Object.assign({ firstView: 'columns', storage: { getItem: () => null, setItem() {} } }, loss));
@@ -222,7 +222,7 @@ console.log("the P&L's month-by-month chart behind bookForm('plchart') (public/a
   const on = mounted((part) => part === 'plchart');
   check(on.options.valueLabels === 'inside' && on.options.firstView === 'columns' && on.options.width === 700 && on.options.title === 'Loss by month', 'on: upright columns under the word Loss');
   check(on.points.map((point) => point.value).join() === LOSSES.map((loss) => -loss).join(), 'on: months in order, the server figures');
-  check(on.points.map((point) => on.options.fmt(point.value)).join(' ') === LOSSES.map(plain).join(' '), 'on: every loss written with its symbol and without a minus sign');
+  check(on.points.every((point) => on.options.fmt(point.value).startsWith('-')) && !on.options.barFmt, 'on: one writer, every loss written with its minus');
   check(on.points.map((point) => (point.hatch ? 1 : 0)).join('') === '000001', 'on: only December is a part month');
   const both = columns.map((column, at) => Object.assign({}, column, { profit_minor: at ? column.profit_minor : 90000 }));
   check(mounted((part) => part === 'plchart', both).options.title === 'Profit (loss) by month', 'on: months with both signs are Profit (loss)');
@@ -261,6 +261,37 @@ console.log('one colour rule for a month of profit: the P&L and How we are doing
   }
   const zero = D.inside.signLooks(keys, (key) => [-5, 0, -9][keys.indexOf(key)]);
   check(/--blue/.test(zero.colourOf('2026-08')) && /--red-i/.test(zero.lineColour()), 'a month of 0.00 is neutral; the line through it and losses is red');
+  /* the side amounts with the pages' own options, line and columns: a minus on every one below zero, none above */
+  {
+    const run = [2000000, -1000000, 500000, -2000000], months = ['2026-07', '2026-08', '2026-09', '2026-10'];
+    page.columns = months.map((key, at) => ({ from: key + '-01', to: key + '-28', profit_minor: run[at] }));
+    page.points = months.map((key, at) => ({ key, label: key, value: run[at], reason: null }));
+    const pages = { 'P&L month chart': "plcLooks({ by: 'month' }, columns, 'AUD')", 'How we are doing': "ovFindProfit(points, 'AUD', 700)" };
+    for (const [name, call] of Object.entries(pages)) {
+      for (const view of ['line', 'columns']) {
+        const svg = D.series(view, page.points, Object.assign({ currency: 'AUD', valueLabels: 'inside', width: 700, tid: 't' }, vm.runInContext(call, page)));
+        const sides = Array.from(svg.matchAll(/data-axis="amount"[^>]*>([^<]*)</g), (found) => found[1]);
+        const below = sides.filter((text) => text.startsWith('-'));
+        check(sides.length > 2 && below.length > 0 && below.length < sides.length && new Set(sides).size === sides.length, name + ', ' + view + ': losses read with a minus at the side, no two alike: ' + sides.join(' '));
+      }
+    }
+  }
+  /* one writer: the line point, the table and the side keep the minus; the amount with its bar says Loss instead */
+  {
+    const signed = (minor) => (minor < 0 ? '-' : '') + '$' + Math.abs(minor), kept = page.bkMoney, months = ['2026-07', '2026-08'];
+    page.bkMoney = signed;
+    page.columns = months.map((key, at) => ({ from: key + '-01', to: key + '-31', profit_minor: [1930000, -970000][at] })); /* whole months: a part month writes "Loss part month" */
+    page.points = months.map((key, at) => ({ key, label: key, value: [1930000, -970000][at], reason: null }));
+    for (const call of ["plcLooks({ by: 'month' }, columns, 'AUD')", "ovFindProfit(points, 'AUD', 700)"]) {
+      const looks = Object.assign({ valueLabels: 'inside', width: 700, tid: 't', currency: 'AUD' }, vm.runInContext(call, page));
+      const line = D.series('line', page.points, looks), columns = D.series('columns', page.points, looks);
+      check(looks.fmt(-970000) === '-$970000' && !looks.barFmt, call + ': one signed writer');
+      check(line.includes('>-$970000<'), 'the line writes a loss with its minus');
+      check(columns.includes('>-$970000</text>') && columns.includes('>Loss<'), 'the column writes it with its minus too, the word Loss under the month');
+    }
+    page.bkMoney = kept;
+  }
+  check(/views\.textOf\(point, opts\)/.test(read('app/chart-draw-table.js')), 'the table takes the one signed writer');
   page.points = keys.map((key, at) => ({ key, value: -5 - at }));
   const lost = vm.runInContext("ovFindProfit(points, 'AUD', 700)", page);
   check(lost.side === 'loss' && keys.every((key) => lost.noteOf(key) === ''), 'all losses: no word under a month');
@@ -290,6 +321,22 @@ console.log('the status words under the months never run into each other (walk 2
   check(true, 'measured: line and columns, 6 and 12 months, both frames, ' + WORDS.length + ' words');
   const six = keys.slice(0, 6).map((key) => ({ key, label: key.slice(5), value: 100, reason: null }));
   check(!D.series('line', six, { fmt: plain, tid: 't', noteOf: () => 'Check lines' }).includes('<tspan'), 'words that fit their month are drawn as before, on one line');
+}
+
+console.log('a column too short for its amount writes it on its own side of the zero line; month names never run into each other (26 Dec)');
+{
+  const money = (minor) => (minor < 0 ? '-' : '') + 'A$' + (Math.abs(minor) / 100).toFixed(2);
+  const run = [2000000, 1900000, 2100000, -90000, 1800000, 2000000, 2200000, 1700000, 2000000, 2100000, 1900000, 60000];
+  const points = run.map((value, at) => ({ key: '2026-' + String(at + 1).padStart(2, '0'), label: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'][at] + ' 26', value }));
+  for (const width of [330, 760]) {
+    const svg = D.series('columns', points, { valueLabels: 'inside', width, currency: 'AUD', fmt: money, tid: 't' });
+    const zero = Number(/y1="([\d.]+)"[^>]*data-axis="zero"/.exec(svg)[1]), tall = Number(/viewBox="0 0 \d+ (\d+)"/.exec(svg)[1]);
+    const words = Array.from(svg.matchAll(/transform="rotate\(-90 [\d.]+ ([\d.]+)\)"[^>]*>([^<]*)</g), (found) => ({ y: Number(found[1]), text: found[2], half: (found[2].length * 6.8) / 2 }));
+    check(words.length === 12 && words.every((word) => (word.text.startsWith('-') ? word.y - word.half >= zero - 1 : word.y + word.half <= zero + 1) && word.y + word.half <= tall && word.y - word.half >= 0), width + ' wide: every amount on its own side of the zero line, inside the box');
+    const names = Array.from(svg.matchAll(/<text x="([\d.]+)" y="(\d+)" text-anchor="middle" style="font:10px[^>]*>([^<]*)</g), (found) => ({ x: Number(found[1]), y: found[2], half: found[3].length * 3, text: found[3] }));
+    check(!svg.includes('>26</text>') && (width > 330 || svg.includes('>2026</text>')), width + ' wide: a year alone under a month is written in four figures');
+    check(names.length > 3 && !names.some((one, at) => names.slice(at + 1).some((two) => one.y === two.y && Math.abs(one.x - two.x) < one.half + two.half)), width + ' wide: no two month names meet: ' + names.map((name) => name.text).join(' '));
+  }
 }
 
 console.log(failures ? failures + ' FAILED' : 'all ok');

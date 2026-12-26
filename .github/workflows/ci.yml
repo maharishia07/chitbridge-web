@@ -1148,6 +1148,7 @@ jobs:
             tests/money-std-bank-bills-used.test.cjs \
             tests/money-std-1219a-bank-opening-net.test.cjs \
             tests/money-std-1219w-bank-post.test.cjs \
+            tests/fin208-bank-takings-words.test.cjs \
             tests/money-std-1219w-web.test.cjs \
             tests/msc-acc-1216-plain-minor-entry-total.test.cjs \
             tests/msc011-015-money-reads.test.cjs \
@@ -1276,6 +1277,7 @@ jobs:
             tests/country-tax-pick.test.cjs \
             tests/delegate-in-place.test.cjs \
             tests/drift-display-1138.test.cjs \
+            tests/home2-doors.test.cjs \
             tests/ledger-whole-range-1133.test.cjs \
             tests/ops-walk-1202-bank-named-figures.test.cjs \
             tests/ops-walk-1202-register-pack-line.test.cjs \
