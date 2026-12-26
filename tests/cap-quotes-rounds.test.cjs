@@ -52,7 +52,7 @@ const stepsHost = { setAttribute() {}, innerHTML: '' };
 globalThis.document = { getElementById: () => stepsHost };
 /** CBAction.run: records the confirm it was given, then presses yes (or no) and runs the write */
 let pressYes = true;
-globalThis.CBAction = { run: async (btn, fn, o) => { confirms.push(o.confirm); if (!pressYes) return { ok: false, cancelled: true }; try { const value = await fn(); return { ok: true, value }; } catch (e) { return { ok: false, error: e }; } } };
+globalThis.CBAction = { run: async (btn, fn, o) => { confirms.push(o.confirm); if (!pressYes) return { ok: false, cancelled: true }; try { const value = await fn(); return { ok: true, value }; } catch (e) { if (o.onFail) o.onFail(e.message, e); return { ok: false, error: e }; } } };
 
 let CHIT = null, ROUNDS = [], SEES = true;
 globalThis.api = async (key, o) => {
@@ -232,18 +232,48 @@ async function test(name, fn) { try { posts.length = confirms.length = toasts.le
     assert.strictEqual(sent, 0, 'a no sends nothing');
   });
 
-  await test('a round whose prices are not shown says so, lists the changed line without a figure, and offers no Accept', async () => {
-    const hidden = round(2, { kind: 'pro_forma', awaiting_me: true, cost_hidden: true, money: null, edits: [{ line_index: 0, line: { particulars: 'Pump', quantity: 2 } }] });
-    const host = await mount(BUYER, [hidden]);
-    assert(has(host, /Prices are not shown to this login\./) && has(host, /Pump × 2/), 'said, and the quantity listed');
+  const hiddenRound = () => round(2, { kind: 'pro_forma', awaiting_me: true, cost_hidden: true, money: null, edits: [{ line_index: 0, line: { particulars: 'Pump', quantity: 2 } }] });
+
+  await test('a round whose prices are not shown says so, shows quantity before and after without a figure, and keeps Accept', async () => {
+    const host = await mount(BUYER, [hiddenRound()]);
+    assert(has(host, /Prices are not shown to this login\./) && has(host, /Pump × 3 → 2/), 'said, and both quantities listed');
     assert(!has(host, /quote-money-/), 'no figure slot');
-    assert.deepStrictEqual(ids(host), ['quote-counter-2', 'quote-reject-2']);
-    assert(has(host, /Somebody who sees prices has to answer\./), 'one sentence for the missing button');
+    assert.deepStrictEqual(ids(host), ['quote-accept-2', 'quote-counter-2', 'quote-reject-2']);
+    assert(!has(host, /Somebody who sees prices/), 'nothing is said before the server says it');
+  });
+
+  await test('a quantity-only round is agreed by that login: the confirm names no figure, accept is posted', async () => {
+    await mount(BUYER, [hiddenRound()]);
+    await Q.accept(CH, 'p2', {});
+    assert(!/AUD/.test(confirms[0].body), 'confirm: ' + confirms[0].body);
+    assert.deepStrictEqual(posts.map((p) => p.key + ':' + p.params.pid), ['quoteAccept:p2']);
+  });
+
+  await test('a round with another price is refused in the server’s words, nothing changes, the buttons stay', async () => {
+    const host = await mount(BUYER, [hiddenRound()]);
+    const usual = globalThis.api, words = 'A change of quantity alone can be agreed or asked';
+    globalThis.api = async (key, o) => { if (key === 'quoteAccept') throw Object.assign(new Error(words), { status: 403 }); return usual(key, o); };
+    stepsHost.innerHTML = '';
+    await Q.accept(CH, 'p2', {});
+    globalThis.api = usual;
+    assert(stepsHost.innerHTML.includes(words), 'said: ' + stepsHost.innerHTML);
+    assert.strictEqual(posts.length, 0, 'nothing was written');
+    assert.deepStrictEqual(ids(host), ['quote-accept-2', 'quote-counter-2', 'quote-reject-2']);
+  });
+
+  await test('an order to several suppliers shows the server’s sentence: no form, no Price it, no Accept or Counter', async () => {
+    const to = (id) => ({ entity_id: id, display_name: id, role: 'receiver' });
+    const more = { all_recipients: [to(SELLER), to('s2')] };
+    const seller = await mount(SELLER, [], more);
+    assert(has(seller, /data-testid="quote-several">This order went to several suppliers\. A price or a change is agreed with one supplier: send that supplier an order of its own\./), 'said');
+    assert(!has(seller, /quote-price-new|quote-none|quote-tracker/), 'nothing to start');
+    const buyer = await mount(BUYER, [round(2, { kind: 'pro_forma', awaiting_me: true, money: { net: 294 } })], more);
+    assert.deepStrictEqual(ids(buyer), ['quote-reject-2']);
   });
 
   await test('a seller’s change is listed line by line, with its price where the answer carries one', async () => {
     const host = await mount(BUYER, [round(2, { kind: 'change', awaiting_me: true, money: { total: 196 }, edits: [{ line_index: 0, line: { particulars: 'Pump', quantity: 2, price: 98 } }, { line_index: 0, line: null }] })]);
-    assert(has(host, /Pump × 2 · AUD 98\.00/) && has(host, /Pump · remove/), 'lines: ' + host.innerHTML);
+    assert(has(host, /Pump × 3 → 2 · AUD 98\.00/) && has(host, /Pump · remove/), 'lines: ' + host.innerHTML);
   });
 
   await test('a login that is not shown prices counters by quantity only, also before any round is hidden', async () => {
@@ -270,10 +300,11 @@ async function test(name, fn) { try { posts.length = confirms.length = toasts.le
     assert(has(host, /Somebody who sees prices has to answer\./), 'said');
   });
 
-  await test('a buyer login that is not shown prices gets no line price, also from an answer without the mark', async () => {
+  await test('a buyer login that is not shown prices gets no line price and no total, also from an answer without the mark', async () => {
     SEES = false;
     const host = await mount(BUYER, [round(2, { kind: 'pro_forma', awaiting_me: true, money: { net: 294 }, edits: [{ line_index: 0, line: { particulars: 'Pump', quantity: 2, price: 98 } }] })]);
-    assert(has(host, /Pump × 2<\/li>/), 'the line ends at the quantity');
+    assert(has(host, /Pump × 3 → 2<\/li>/), 'the line ends at the quantity');
+    assert(!has(host, /quote-money-|294/), 'no total');
     SEES = true;
   });
 
