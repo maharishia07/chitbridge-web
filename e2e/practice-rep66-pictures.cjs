@@ -23,11 +23,11 @@ const num = (label) => Number(String(label).split(': ').pop());
 const stages = [{ key: 'books_in', n: 10 }, { key: 'complete', n: 10 }, { key: 'checked', n: 2 }, { key: 'ready', n: 4 }, { key: 'lodged', n: 4 }];
 const left = [{ key: 'queries_on_us', n: 3 }, { key: 'queries_over_14', n: 1 }, { key: 'bank_unexplained', n: 7 }, { key: 'to_check', n: 41 }, { key: 'months_unlocked', n: 12 }];
 
-t('Year end: no bar beside the title (the chips carry the counts); only a client in no stage is said', () => {
+t('Year end: nothing beside the title, the chips carry the counts', () => {
   T.use({ band: { bands: [] }, clients: new Array(30).fill({}) });
   assert.strictEqual(T.pictureHTML({ key: 'pipeline', tiles: stages }), '');
   T.use({ band: { bands: [] }, clients: new Array(31).fill({}) });
-  assert.ok(/data-testid="practice-no-stage">No year-end stage yet: 1 of 31 clients</.test(T.pictureHTML({ key: 'pipeline', tiles: stages })));
+  assert.strictEqual(T.pictureHTML({ key: 'pipeline', tiles: stages }), '');
 });
 t('On us today: the three kinds of work left equal their tiles, each in its own words', () => {
   const html = T.pictureHTML({ key: 'on_us', tiles: left });

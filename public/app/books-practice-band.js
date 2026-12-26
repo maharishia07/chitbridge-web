@@ -82,18 +82,12 @@
     var listed = ((data && data.clients) || []).length; /* W4-06: the strip counts the clients with books in; when the title says more, the strip says "75 of 76 clients" */
     return pictureCountText(spec, parts, total, listed);
   }
-  /** Year end: the chips say how many are at each stage; only clients in NO stage would be lost, so only then is it said */
-  function noStageHTML(parts) {
-    var inStage = parts.reduce(function (sum, p) { return sum + p.value; }, 0), listed = ((practiceKit.practiceState.data || {}).clients || []).length; /* sum-ok: clients counted, no money */
-    if (listed <= inStage) return '';
-    return '<span class="sub" data-testid="practice-no-stage">' + practiceKit.escapeHtml(practiceKit.translate('No year-end stage yet:')) + ' ' + (listed - inStage) + ' ' + practiceKit.escapeHtml(practiceKit.translate('of')) + ' ' + listed + ' ' + practiceKit.escapeHtml(practiceKit.translate(listed === 1 ? 'client' : 'clients')) + '</span>';
-  }
   function pictureHTML(shown) {
     var spec = PICTURES[shown.key];
     if (!spec || !root.CBDraw) return '';
     var parts = picParts(shown, spec);
     if (!parts.length) return '';
-    if (shown.key === 'pipeline') return noStageHTML(parts);
+    if (shown.key === 'pipeline') return ''; /* Year end: the title counts the clients, the chips count the stages */
     var width = root.innerWidth && root.innerWidth <= 700 ? 112 : 200;
     var statusBarSvg = parts.length < 2 ? '' : root.CBDraw.statusBar(parts, { palette: paletteHere(), width: width, id: spec.id, tid: spec.id, codes: PIC_CODES.status, title: practiceKit.translate(spec.title), desc: parts.map(function (p) { return p.label; }).join(', ') });
     var total = parts.reduce(function (sum, p) { return sum + p.value; }, 0);
