@@ -28,10 +28,10 @@ function periodEndStockDay() {
   var month = periodEndTake('closingstock');
   return month ? month.to : '';
 }
-/** the views that cannot be opened on a month say which one to choose there; the month lock names the month on its own button */
+/** a view that cannot be opened on a month says which one to choose there; the return and closing stock open on the month, the month lock names it on its own button */
 function periodEndChoose(month, view) {
-  if (view === 'lock' || view === 'closingstock') return '';
-  var words = view === 'gstclose' ? txf('Check that {month} is in the period shown there', { month: month.label }) : txf('Choose {month} there', { month: month.label });
+  if (view === 'lock' || view === 'closingstock' || view === 'gstclose') return '';
+  var words = txf('Choose {month} there', { month: month.label });
   return '<small data-testid="pe-choose-' + esc(month.month) + '-' + esc(view) + '">' + esc(words) + '</small>';
 }
 /** what a cell says where the server's answer is missing: never a blank a person could read as done */

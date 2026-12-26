@@ -23,7 +23,7 @@ const reply = (lockReady) => ({ currency: 'AUD', fiscal_year: '2026-27', years: 
   month('2026-07', 'Jul 26', 15, 'done', 'Done'), month('2026-08', 'Aug 26', 16, 'done', 'Done'),
   month('2026-09', 'Sep 26', 0, 'done', 'Done', { note: { words: 'Closed without a bank statement, 26 Dec 26', by: 'Look', at: '2026-12-26' } }),
   month('2026-10', 'Oct 26', 37, 'waiting', lockReady ? '1 step' : '4 steps', { lock: open, tax: { state: 'late', due: '2026-11-21', words: 'late, was due 21 Nov 26', submitted: null }, clear_up: { count: 37, words: '37 sales without tax kind' }, steps: [
-    step('clear_up', lockReady ? 'done' : 'now', 'Say which tax applies to 37 sales', 'They stand at 0% and name no tax kind', 'Answer', 'daybook'),
+    step('clear_up', lockReady ? 'done' : 'now', 'Say which tax applies to 37 sales', 'They stand at 0% and name no tax kind', 'Answer', 'gstclose'),
     step('bank', lockReady ? 'done' : 'later', 'Add the bank statement for Oct 26', 'So that the bank balance in the books is checked', 'Add', 'bank'),
     step('tax', lockReady ? 'done' : 'later', 'Check and close the BAS for Oct 26', 'It was due 21 Nov 26', 'Open BAS', 'gstclose'),
     step('lock', lockReady ? 'now' : 'later', 'Lock Oct 26', 'No bank statement was added for this month', 'Lock', 'lock', lockReady ? null : 'After steps 1 to 3')] }),
@@ -77,8 +77,8 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     ok(await lock.isDisabled() && (await lock.getAttribute('title')) === 'After steps 1 to 3', tag + ': the lock step is greyed with the server\'s sentence');
     const paint = await p.evaluate(() => { const probe = document.body.appendChild(document.createElement('i')); probe.style.color = 'var(--accent)'; const accent = getComputedStyle(probe).color; probe.remove(); return { main: getComputedStyle(document.querySelector('.pe-steps .supact-pri')).backgroundColor === accent, waits: getComputedStyle(document.querySelector('[data-testid="pe-go-2026-10-lock"]')).borderTopStyle }; });
     ok(paint.main && paint.waits === 'dashed', tag + ': the step that is now has the accent, a waiting one looks waiting: ' + JSON.stringify(paint));
-    ok(/Choose Oct 26 there/.test(await there('pe-step-2026-10-clear_up').textContent()), tag + ': a page that takes no month: the step says which one to choose there');
-    ok(/Check that Oct 26 is in the period shown there/.test(await there('pe-step-2026-10-tax').textContent()), tag + ': the tax step says to check the period for October');
+    ok(/Choose Oct 26 there/.test(await there('pe-step-2026-10-bank').textContent()), tag + ': a page that takes no month: the step says which one to choose there');
+    ok(!/there/.test(await there('pe-step-2026-10-clear_up').textContent() + await there('pe-step-2026-10-tax').textContent()), tag + ': the steps that open the return on October say nothing about choosing it');
     ok(await p.evaluate(() => document.documentElement.scrollWidth) <= w, tag + ': no sideways scroll');
     await p.screenshot({ path: path.join(SHOTS, 'periodend-' + w + '.png') });
     /* October: the tax return is asked for the period holding the chosen month, once; a later visit from the menu asks as before */
