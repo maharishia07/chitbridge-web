@@ -121,6 +121,7 @@ async function test(name, fn) { try { posts.length = confirms.length = toasts.le
       CHIT = chitFor(holder, more); CHIT.ctp_unconfirmed = { why: 'the far installation could not be reached — nothing was sent', failed: false, count: 1 }; ROUNDS = [];
       const host = mkHost(); await Q.mount(host, CH);
       assert(has(host, new RegExp('Waiting for ' + where + ' — not delivered yet · Their server does not answer\\. It is tried again by itself\\.')), 'the reason and the next step, waiting for ' + where);
+      assert(has(host, new RegExp('</span> Waiting for ' + where + ' — not delivered yet</li>')), 'the step list names the same installation, ' + where);
     }
     CHIT = chitFor(BUYER, more); CHIT.ctp_unconfirmed = { why: 'something this screen has never heard of', failed: true, words: 'Could not be confirmed to the other side', count: 2 }; ROUNDS = [];
     const host = mkHost(); await Q.mount(host, CH);

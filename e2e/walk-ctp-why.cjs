@@ -81,6 +81,8 @@ async function run() {
         const top = await text('chit-ctp-unconfirmed'), rounds = await text('quote-unconfirmed');
         ok(top.indexOf('Waiting for ' + where) >= 0 &&/does not answer/.test(top), wide + ' · ' + seat + ', the chit page names ' + where + ': ' + top);
         ok(rounds.indexOf(top) >= 0, wide + ' · ' + seat + ', the Rounds line says the same: ' + rounds);
+        const step = await text('quote-step-reached');
+        ok(step.indexOf('Waiting for ' + where) >= 0, wide + ' · ' + seat + ', the step list names ' + where + ' too: ' + step);
         await shot(seat);
       }
       ok((await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, wide + ' · nothing scrolls sideways');
