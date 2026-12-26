@@ -29,6 +29,7 @@ async function route(r) {
     const answer = C.example('POST /api/crm/parties/:id/outcome');
     if (server !== 'unkept') return J(r, 201, Object.assign(answer, { promise: { day: '2027-01-08', amount_minor: 50000, currency: 'AUD' } }));
     answer.followup.due_day = '2027-01-06'; /* the server rings on its own next working day */
+    delete answer.promise; /* a promise not kept is not sent; the contract's example now shows a kept one */
     return J(r, 201, Object.assign(answer, { promise_note: 'The reminder is saved.' }));
   }
   if (p === '/api/crm/parties/' + PARTY + '/timeline' && unreadHistory) return J(r, 500, { error: 'no', message: 'no' });

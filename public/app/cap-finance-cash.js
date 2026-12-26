@@ -351,7 +351,7 @@ function fcItemWhat(item, dayRow) {
     (item.promised
       ? ' · ' + tx('promised')
       : item.overdue
-        ? ' · ' + tx('late')
+        ? ' · ' + tx(/^(gst|cheque)/.test(item.kind) ? 'overdue' : 'late')
         : item.due_date && item.due_date !== dayRow.date
           ? ' · ' + tx('due') + ' ' + bkDate(item.due_date)
           : '')

@@ -57,7 +57,9 @@ assert.strictEqual(reader.of({ lists, from: '2026-07-01', state: 'VIC', years: [
 ok('no state: only the days every list holds, and no coverage claimed; an unconfirmed list says so');
 
 assert.strictEqual(reader.of({ lists, from: '2026-07-01', state: 'NSW', removed: ['2026-10-05'], years: ['2026'] }).days['2026-10-05'], undefined);
-assert.strictEqual(reader.of({ lists, state: 'NSW', firm: true }).state, 'unread');
+const firm = reader.of({ lists, state: 'NSW', firm: true });
+assert.strictEqual(firm.state, 'unread');
+assert.deepStrictEqual(Object.keys(firm.days).sort(), ['2026-12-25', '2027-01-26']); /* the days every state holds, never one state's own */
 assert.strictEqual(reader.of({ lists, state: null }).state, 'loading');
 assert.strictEqual(reader.of({ lists: null, state: '', entries: [] }).state, 'none');
 assert.strictEqual(reader.of({ lists: null, state: '', entries: [] }).busy, undefined);

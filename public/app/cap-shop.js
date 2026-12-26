@@ -314,7 +314,7 @@ function vaultCardHTML(vault, encrypted) {
   var banner = vaultEncBanner(encrypted);
   var shown = vaultShownSections(only);
   var addOpts = vaultAddOptions(only);
-  if (window.CBUnsaved && typeof shopHasPending === 'function' && !shopCardState.unsaved) /* only CB Settings loads the autosave, and only it saves by itself */ shopCardState.unsaved = !!CBUnsaved.form({ dirty: shopHasPending, save: shopFlushPending, flush: shopFlushPending, discard: shopDiscard, words: shopUnsavedWords }); /* W24/UX-270: leaving sends what waits; it asks only for what could not be saved; once per mount */
+  if (window.CBUnsaved && typeof shopHasPending === 'function' && !shopCardState.unsaved) /* CB Settings and the Profile (app.html) load the autosave */ shopCardState.unsaved = !!CBUnsaved.form({ dirty: shopHasPending, save: shopFlushPending, flush: shopFlushPending, discard: shopDiscard, words: shopUnsavedWords }); /* W24/UX-270: leaving sends what waits; it asks only for what could not be saved; once per mount */
   return only ? vaultOnlyCardHTML(only, banner, shown, addOpts) : vaultFullCardHTML(banner, shown, addOpts);
 }
 /* One section — its type, an optional label that tells two of the same kind apart, and its rows. */

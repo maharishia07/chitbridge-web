@@ -119,7 +119,7 @@ function bgwDaysRange(lines) {
 /** the Days control, shut until asked for, and the sentence that stands while something is ticked */
 function bgwDaysHtml() {
   if (!bgwDaysOn()) return '';
-  const part = (name, key, words, inside) => '<details class="' + name + '" data-testid="' + key + '"' + (bgwBoard()[name === 'bgw-days' ? 'daysOpen' : 'weekOpen'] ? ' open' : '') + ' ontoggle="bgwDaysToggle(\'' + (name === 'bgw-days' ? 'daysOpen' : 'weekOpen') + '\',this.open)"><summary data-testid="' + key + '-head">' + bgbEsc(words) + '</summary>' + inside + '</details>';
+  const part = (name, key, words, inside) => '<details class="' + name + '" data-testid="' + key + '"' + (bgwBoard()[name === 'bgw-days' ? 'daysOpen' : 'weekOpen'] ? ' open' : '') + ' data-part="' + (name === 'bgw-days' ? 'daysOpen' : 'weekOpen') + '" ontoggle="bgwDaysToggle(this.dataset.part,this.open)"><summary data-testid="' + key + '-head">' + bgbEsc(words) + '</summary>' + inside + '</details>';
   return part('bgw-days', 'bank-group-days', tx('Days'), '<div class="bgw-days-in"><div data-days-box></div>' + part('bgw-days-week', 'bank-group-days-week', tx('By day of the week'), '') + '</div>') + '<p class="bgw-days-said" data-testid="bank-group-days-said" role="status"></p>';
 }
 /** the weekday table stands in the chart's place while it is open (on a phone: above the chart) */

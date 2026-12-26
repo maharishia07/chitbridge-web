@@ -56,5 +56,18 @@ function page({ refuse = false, valid = true } = {}) {
     unfinished.asked[0].onCancel();
     assert.strictEqual(unfinished.box.value, typed, name + ': Stay keeps what was typed');
   }
+
+  /* one vault save sends every moved row: a row that failed before is saved by the next one, so leaving asks nothing */
+  const vault = page();
+  let deny = true;
+  vault.window.vaultSaveQuiet = async () => { if (deny) throw new Error('refused by the server'); return true; };
+  const change = async (id) => { vault.window.shopOnChange({ target: { id, value: 'x', defaultValue: '', closest: () => true } }); await vault.window.shopFlushPending(); };
+  await change('vault_a');
+  assert.ok(vault.window.shopHasPending(), 'a refused vault row is pending');
+  deny = false;
+  await change('vault_b');
+  await vault.leave();
+  assert.strictEqual(vault.asked.length, 0, 'A failed, B saved: leaving asks nothing');
+  assert.strictEqual(vault.left(), 1);
   console.log('shop-autosave-leave: ok');
 })().catch((failure) => { console.log('FAIL ' + failure.message); process.exit(1); });
