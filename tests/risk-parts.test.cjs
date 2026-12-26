@@ -34,4 +34,12 @@ for (const name of pages) {
   const users = ['risk-part-', 'cap-books-risk.js'].map(at).filter((found) => found >= 0);
   if (users.length) assert.ok(at('risk-parts.js') >= 0 && users.every((found) => at('risk-parts.js') < found), name + ': risk-parts.js must load before the parts and cap-books-risk.js');
 }
-console.log('risk-parts: 6 cases, 0 failed');
+/* a part file may run before the frame or after it: either way its part is there */
+const file = require.resolve('../public/app/risk-parts.js');
+delete require.cache[file];
+global.CBRiskQueue = [{ key: 'operations', order: 3, body: () => '' }];
+const fresh = require(file);
+global.CBRiskQueue.push({ key: 'compliance', order: 5, body: () => '' });
+on = ['risk-operations', 'risk-compliance'];
+assert.deepStrictEqual(keys(fresh.shown({})), ['operations', 'compliance']);
+console.log('risk-parts: 7 cases, 0 failed');

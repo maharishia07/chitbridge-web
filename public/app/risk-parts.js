@@ -2,7 +2,7 @@
  * ID        LIB014
  * OWNER     cb-compliance
  * OWNS      CBRiskParts.add(part) · shown(prefs) · tile(part, ctx) · body(part, ctx) · off(prefs)
- * CALLED BY cap-books-risk.js · risk-part-<key>.js (each registers itself; this file loads before them)
+ * CALLED BY cap-books-risk.js · place-risk-<key>.js (each pushes itself into CBRiskQueue, whichever file runs first)
  * FLOW      add ──▶ shown (the books switch part 'risk-<key>' is on, books-form.js; the person has not hidden it) ──▶ tile / body; a part that throws empties only itself
  * CARD      21-compliance-attestation-and-trade/README
  * RISK      ui (no figure is worked out here)
@@ -49,6 +49,9 @@
     return out.failed ? '<p class="hint">' + ctx.say.esc(ctx.say.tx('Could not be read')) + '</p>' : out.said || '';
   }
 
+  /* a part file is fetched with its switch word and may run before this file: what waits is taken now, what comes later is added at once */
+  (root.CBRiskQueue || []).forEach(add);
+  root.CBRiskQueue = { push: add };
   root.CBRiskParts = { add: add, shown: shown, tile: tile, body: body, off: off };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBRiskParts;
 })(typeof window !== 'undefined' ? window : globalThis);

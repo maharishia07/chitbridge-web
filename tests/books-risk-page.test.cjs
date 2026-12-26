@@ -43,7 +43,7 @@ page.rkReadCash().then((cash) => {
   /* the switched-on Cash part: its table and its tile say the same figure, standing where the plain lines stand */
   global.CBRiskCash = require('../public/app/risk-cash-rows.js');
   global.CBRiskParts = require('../public/app/risk-parts.js');
-  require('../public/app/risk-part-cash.js');
+  require('../public/app/place-risk-cash.js');
   global.bookForm = (part) => part === 'risk-cash';
   const cashRead = { days: 30, opening_minor: 100, in_minor: 0, out_minor: 400, closing_minor: -300, lowest: { date: '2027-01-05', balance_minor: -300 }, uncounted: { words: 'Money late is not counted.' },
     series: [{ date: '2027-01-05', in_minor: 0, out_minor: 400, balance_minor: -300, items: [{ name: 'Quartzline', amount_minor: 400, kind: 'due_out' }] }] };

@@ -59,13 +59,15 @@ function rkReadCash() {
     return { failed: cbRefusalSaid(error, tx('Could not be read')) };
   });
 }
+/** the part files of the words that are on, so the first paint has them (books-places.js fetches each once) */
+const rkPartFiles = () => (typeof placeLoad === 'function' ? Promise.all(RK_KINDS.map((label) => 'risk-' + label.toLowerCase()).filter(placeOn).map(placeLoad)) : null);
 /** one read; a newer read wins; a failure is a sentence and a button, never a half page */
 async function rkLoad() {
   const generation = ++RISK.gen;
   Object.assign(RISK, { state: 'loading', refused: false });
   rkPaint();
   try {
-    const [answer, cash] = await Promise.all([api('booksRisk'), rkReadCash()]);
+    const [answer, cash] = await Promise.all([api('booksRisk'), rkReadCash(), rkPartFiles()]);
     if (generation !== RISK.gen) return;
     /* an answer that is not whole is said, never half drawn */
     Object.assign(RISK, CBRiskWords.whole(answer) ? { answer: answer, cash: cash, state: 'ready', partData: {} } : { state: tx('Could not be read') });
