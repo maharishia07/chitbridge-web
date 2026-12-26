@@ -40,15 +40,18 @@ function serve() {
   return new Promise((res) => server.listen(0, '127.0.0.1', () => res({ server, base: 'http://127.0.0.1:' + server.address().port })));
 }
 const BUTTON = '[data-testid="rk-credit"] [data-rk-pop="31_60"]';
+/* a made-up token of the shape the page reads (app/one-person.js): no server ever checks it here */
+const claims = { identity_id: 'walk-shop', identity_type: 'entity', exp: 4102444800 };
+const TOKEN = ['{"alg":"none"}', JSON.stringify(claims), 'walk'].map((part) => Buffer.from(part).toString('base64url')).join('.');
 const windows = (page) => page.evaluate(() => ({ open: document.querySelectorAll('dialog.rk-pop[open]').length, all: document.querySelectorAll('dialog.rk-pop').length }));
 async function load(browser, base) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
-  await context.addInitScript((own) => {
+  await context.addInitScript((kept) => {
     try {
-      localStorage.setItem('cb_api_base', own);
-      localStorage.setItem('cb_sess', JSON.stringify({ token: 'walk', role: 'entity', entity: { entity_id: 'walk-shop', display_name: 'Walk Shop (demo)', currency: 'AUD', country: 'AU' }, identity: { display_name: 'Walk Shop (demo)' } }));
+      localStorage.setItem('cb_api_base', kept.own);
+      localStorage.setItem('cb_sess', JSON.stringify({ token: kept.token, role: 'entity', entity: { entity_id: 'walk-shop', display_name: 'Walk Shop (demo)', currency: 'AUD', country: 'AU' }, identity: { identity_id: 'walk-shop', display_name: 'Walk Shop (demo)' } }));
     } catch (_) { /* a blank page has no storage */ }
-  }, base);
+  }, { own: base, token: TOKEN });
   const page = await context.newPage(), seen = [];
   page.on('pageerror', (failure) => seen.push('page error ' + failure.message));
   page.on('console', (line) => { if (line.type() === 'error') seen.push('console ' + line.text().slice(0, 200)); });
