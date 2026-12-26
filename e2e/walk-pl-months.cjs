@@ -31,7 +31,7 @@ const reply = (by) => {
   const out = { currency: 'AUD', from: '2026-07-01', to: '2026-12-26', income: [], expense: [], total_income_minor: 256634048, total_expense_minor: 3000000, profit_minor: 253634048, profit_share_bp: 9883, total_income_share_bp: 10000, total_expense_share_bp: 117,
     period: { preset: 'ytd', step: 0, can_next: false, from: '2026-07-01', to: '2026-12-26' }, presets: [{ id: 'ytd', label: 'This year to date' }], compare: null,
     by_line: { income: [line('revenue', 'Revenue', 'income', '4000', 'Sales', 256634048, 10000, SALES)], expense: [line('other', 'Other expenses', 'expense', '6010', 'Rent', 3000000, 117, RENT)] } };
-  if (months) Object.assign(out, { by: 'month', columns: MONTHS.map(([from, to], n) => ({ from, to, total_income_minor: SALES[n], total_expense_minor: RENT[n], profit_minor: SALES[n] - RENT[n] })) });
+  if (months) Object.assign(out, { by: 'month', columns: MONTHS.map(([from, to], n) => ({ from, to, income_minor: SALES[n], expense_minor: RENT[n], profit_minor: SALES[n] - RENT[n] })) }); /* a column's keys as the api writes them (lib/books-pl-columns columnsAnswerOf) */
   return out;
 };
 
@@ -82,6 +82,8 @@ W.run('pl-months', async (w) => {
       await page.waitForTimeout(800);
       const s = await seen();
       const columns = vp.width > 700 ? 9 : 0; /* name, six months, total, % of income */
+      const table = vp.width > 700 ? await page.locator('[data-testid="pl-cols-table"]').textContent() : '';
+      if (vp.width > 700 && !(table.includes('Sep 26') && !table.includes('Sept') && /Total income[^E]*2,457,194\.90[^E]*50,568\.10/.test(table))) return { ok: false, saw: table.slice(0, 600) };
       return { ok: /2,566,340\.48/.test(s.income) && /30,000\.00/.test(s.expenses) && /2,536,340\.48/.test(s.profit) && /01 Jul 2026 to 26 Dec 2026/.test(s.period) && s.columns === columns && s.sideways <= 1, saw: s };
     });
     if (vp.width > 700) {

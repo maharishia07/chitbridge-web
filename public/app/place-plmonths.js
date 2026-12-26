@@ -33,7 +33,7 @@
 
   /** a column's heading in a table: "Jul 26", a quarter "Jul – Sep 26" */
   function heading(column, by) {
-    var names = root.monthNames('short'), from = String(column.from), to = String(column.to);
+    var names = root.monthNames('short').map(function (word) { return word.replace(/\b(Sept|June|July)\b/, function (long) { return long.slice(0, 3); }); }), from = String(column.from), to = String(column.to); /* three letters, as the date helper writes a month */
     var last = names[Number(to.slice(5, 7)) - 1] + ' ' + to.slice(2, 4);
     return by === 'quarter' ? names[Number(from.slice(5, 7)) - 1] + ' – ' + last : names[Number(from.slice(5, 7)) - 1] + ' ' + from.slice(2, 4);
   }
