@@ -1,0 +1,68 @@
+'use strict';
+// @guard
+/**
+ * risk-list-page-1227.test.cjs - the Compliance list of Risk & Compliance: the frame of the page, the compliance part and the renewal box, painted from the server's own answers.
+ * OWNER     cb-compliance
+ * RISK      ui: the page adds, rounds and dates nothing itself; a failed read is said; a registry check is kept only on its own number
+ * CARD 21-compliance-attestation-and-trade/README
+ */
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const read = (name) => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
+
+/* the page does no work of its own */
+const code = read('public/app/cap-books-risk.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+for (const rule of [/\bMath\./, /\.reduce\(/, /parseFloat|parseInt|Number\(/, /getTime\(|86400|\bnew Date\(/, /\.query\(|\bfetch\(/]) assert.ok(!rule.test(code), 'cap-books-risk.js does its own work: ' + rule);
+
+/* a part file is fetched by books-places.js and adds itself at once, so the frame is a plain script before that fetcher */
+const accounts = read('public/accounts.html');
+const frameAt = accounts.indexOf('<script src="/app/risk-parts.js">');
+assert.ok(frameAt >= 0 && frameAt < accounts.indexOf('<script src="/app/books-places.js">'), 'risk-parts.js must stand before books-places.js');
+
+const fill = (words, values) => words.replace(/\{(\w+)\}/g, (all, name) => (name in values ? values[name] : all));
+let apiAnswer = () => Promise.reject(new Error('the books are asleep'));
+const toasts = [], opened = [];
+Object.assign(global, {
+  tx: (words) => words, txf: fill, txn: (one, many, count) => fill(count === 1 ? one : many, { count: count }), esc: (words) => String(words),
+  bkMoney: (minor, currency) => (currency || '') + ' ' + minor, bkDate: (day) => day, cbRefusalSaid: (error, fallback) => error.message || fallback,
+  api: (name, options) => apiAnswer(name, options), console: Object.assign({}, console, { warn: () => {} })
+});
+require('../public/app/risk-words.js');
+const frame = require('../public/app/risk-parts.js');
+require('../public/app/place-risk-compliance.js');
+const page = require('../public/app/cap-books-risk.js');
+
+/* switched off, nothing new is drawn; switched on, one part */
+assert.deepStrictEqual(frame.shown({}), [], 'with no switch nothing new is drawn');
+global.bookForm = (word) => word === 'risk-compliance';
+const part = frame.shown({})[0];
+assert.strictEqual(part.key, 'compliance');
+
+const say = { tx: (words) => words, txf: fill, esc: (words) => String(words), money: (minor) => 'AUD ' + minor, date: (day) => day };
+const kind = { key: 'compliance', label: 'Compliance', state: 'looked', checks: [{ key: 'returns', state: 'looked' }], groups: [{ rule: 'return_overdue', count: 1 }], items: [], counts: { in_order: 1 },
+  register: [{ key: 'paper|std|licence', check: 'own_papers', what: 'Licence', state: 'in_order', paper: 'renew_soon', days_left: 5, valid_until: '2026-12-31', earlier_until: '2025-12-31', earlier: true, screen: 'readiness' }] };
+assert.deepStrictEqual(frame.tile(part, { kind: kind, say: say, answer: { summary: {} } }), { big: '1 return late', under: '', bad: true });
+assert.deepStrictEqual(frame.tile(part, { kind: { key: 'compliance', state: 'failed' }, say: say }), { big: 'Could not be read', under: '', bad: false });
+const body = frame.body(part, { kind: kind, say: say });
+assert.ok(body.includes('In order <b>1</b>') && body.includes('data-testid="rk-register"') && !body.includes('returns closed more than'), 'the part: ' + body);
+assert.strictEqual(frame.body(part, { kind: { key: 'compliance', register: [] }, say: say }), '', 'a server without the list leaves the page as it is');
+
+/* a privacy request has a legal day: the band is never clean while one is open */
+const band = page.rkBand({ key: 'compliance', label: 'Compliance', state: 'looked', groups: [{ rule: 'privacy_request', words: 'Privacy requests open', count: 1 }], items: [{ rule: 'privacy_request', date: '2027-01-09', late: false }] });
+assert.ok(band.includes('Privacy request') && !band.includes('Nothing open'), 'an open privacy request is not shown: ' + band);
+
+/* the renewal box: the same number keeps the stored reference and so the check; another number or a file is a new record; a read that fails opens no box and says so */
+global.UI = { readiness: { clearances: [{ standard: 'std', doc: 'licence', verified_at: '2026-01-01', evidence_ref: 'AB 12' }] } };
+const renew = new Function(read('public/app/cap-readiness-renew.js') + '\nreturn { rdPaper, rdKeptRef, rdRenewAsked };')();
+const paper = renew.rdPaper('std', 'licence');
+assert.strictEqual(renew.rdKeptRef(paper, null, ''), 'AB 12');
+assert.strictEqual(renew.rdKeptRef(paper, null, 'ab12'), 'AB 12');
+assert.strictEqual(renew.rdKeptRef(paper, null, 'CD34'), null);
+assert.strictEqual(renew.rdKeptRef(paper, { name: 'new.pdf' }, ''), null);
+Object.assign(global, { location: { search: '?renew=std%7Clicence%7CLicence', pathname: '/app.html', hash: '' }, history: { replaceState: () => {} }, toast: (words) => toasts.push(words), gatherReadiness: () => opened.push(1) });
+apiAnswer = () => Promise.reject(new Error('The paper could not be read now.'));
+renew.rdRenewAsked().then(() => {
+  assert.deepStrictEqual([toasts, opened], [['The paper could not be read now.'], []]);
+  console.log('risk-list-page: 12 cases, 0 failed');
+}).catch((failure) => { process.stdout.write('FAIL ' + failure.message + '\n'); process.exit(1); });

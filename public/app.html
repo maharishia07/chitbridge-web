@@ -30069,12 +30069,12 @@ try {
 } catch (_) {}
 try {
   if (SESSION.token) {
-    const _nv = /[?&]renew=/.test(location.search) ? 'readiness' : localStorage.getItem(uk('cb_nav')); /* ?renew= opens Trade ready (cap-readiness opens that paper's box) */
-    if (_nv) {
-      UI.nav = _nv;
-      if (_nv === 'order') UI.folder = 'order';
-      else if (['drafts', 'trash', 'archive'].indexOf(_nv) >= 0) UI.folder = _nv;
-      else if (_nv === 'task') UI.folder = 'task';
+    const navSaved = /[?&]renew=/.test(location.search) ? 'readiness' : localStorage.getItem(uk('cb_nav')); /* ?renew= opens Trade ready (cap-readiness opens that paper's box) */
+    if (navSaved) {
+      UI.nav = navSaved;
+      if (navSaved === 'order') UI.folder = 'order';
+      else if (['drafts', 'trash', 'archive'].indexOf(navSaved) >= 0) UI.folder = navSaved;
+      else if (navSaved === 'task') UI.folder = 'task';
     }
   }
 } catch (_) {}
