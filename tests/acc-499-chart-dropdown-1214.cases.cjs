@@ -12,7 +12,8 @@ const from = src.indexOf('const OV_VIEWS'), to = src.indexOf('function ovHas');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const drawn = [];
 const ctx = {
-  esc, tx: (s) => s, txf: (s, v) => s.replace('{amount}', v.amount), ovMoney: (m) => 'A$' + m, ovWidth: () => 600, ovHigh: () => 200, ovDeps: () => ({}),
+  OVERVIEW: {}, /* the page's own state: no size set = the page of today, its menu unchanged */
+  esc, tx: (s) => s,txf: (s, v) => s.replace('{amount}', v.amount), ovMoney: (m) => 'A$' + m, ovWidth: () => 600, ovHigh: () => 200, ovDeps: () => ({}),
   CBDraw: { remembered: (k, base) => base, remember() {}, series: (view) => '<svg data-view="' + view + '"/>', cashLine: () => '<svg data-view="cashline"/>' },
   MC: { cashWords: () => 'Lowest A$86,648.00 on 14 Dec', cashNote: () => 'note', cashPoints: (cash) => cash.out },
   ovCard: (tid, code, title, svg) => { drawn.push([tid, svg]); return svg ? '<section data-tid="' + tid + '">' + svg + '</section>' : ''; }
@@ -28,6 +29,14 @@ ok('weekday: the bars carry the Chart dropdown with last year first', () => {
   assert.ok(/data-ov-chart="ov-weekday"/.test(html) && /data-testid="ov-chart-type"/.test(html));
   assert.deepStrictEqual((html.match(/<option value="(\w+)"/g) || []).map((x) => x.slice(15, -1)), ['withlast', 'line', 'columns', 'bars', 'table']);
   assert.ok(/<svg data-view="bars"\/>/.test(html), 'the card\'s own bars are the first view');
+});
+ok('How we are doing with no last year: the first view is Columns, said once', () => {
+  ctx.OVERVIEW.size = { width: 800, high: 400 };
+  const html = ctx.api.ovChartSwitch('ov-sales', [{ label: 'Sep', value: 1 }], '<svg data-view="bars"/>', 'Sales by month');
+  assert.deepStrictEqual((html.match(/<option value="(\w+)"/g) || []).map((x) => x.slice(15, -1)), ['withlast', 'line', 'bars', 'table']);
+  assert.ok(/>Columns</.test(html) && !/with last year/.test(html));
+  assert.ok(/Columns with last year/.test(ctx.api.ovChartSwitch('ov-sales', [{ label: 'Sep', value: 1, line: 2 }], '<svg data-view="bars"/>', 'Sales by month')), 'with a past figure it says so');
+  delete ctx.OVERVIEW.size;
 });
 ok('cash: a forecast that moves has the dropdown: Line · Columns · Bars · Table, no "with last year"', () => {
   const html = ctx.api.ovCashCard({ cash: cashOf([8664800, 8500000]) , as_at: '2026-12-14' });

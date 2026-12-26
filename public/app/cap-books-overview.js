@@ -298,9 +298,10 @@ function ovChartView(views, base) {
   return views.some(function (item) { return item[0] === view; }) ? view : base;
 }
 /** the views a picture offers: the cash one has no last year; one drawn with the shared figures-on-bars looks starts on its Columns */
-function ovViewsFor(cash, looks) {
+function ovViewsFor(cash, looks, noPast) {
   if (looks) return [OV_VIEWS[2], OV_VIEWS[1], OV_VIEWS[3], OV_VIEWS[4]];
-  return cash ? OV_CASH_VIEWS : OV_VIEWS;
+  if (cash) return OV_CASH_VIEWS;
+  return noPast ? [['withlast', 'Columns'], OV_VIEWS[1], OV_VIEWS[3], OV_VIEWS[4]] : OV_VIEWS; /* no last year to show: its first view is plain Columns, and "with last year" is not said */
 }
 /** the first view's drawing: the card's own bars, or with looks the shared drawer's columns from the 0 line */
 function ovFirstBody(chart) {
@@ -309,7 +310,7 @@ function ovFirstBody(chart) {
 /** the Chart ▾ dropdown over a picture: html for the card, the points kept for the change handler */
 function ovChartSwitch(tid, points, barsHtml, aria, cash, looks) {
   if (!barsHtml) return '';
-  var views = ovViewsFor(cash, looks), base = views[0][0], view = ovChartView(views, base);
+  var views = ovViewsFor(cash, looks, OVERVIEW.size && !points.some(function (point) { return point.line !== null && point.line !== undefined; })), base = views[0][0], view = ovChartView(views, base);
   OV_CHARTS[tid] = { points: points, bars: barsHtml, tid: tid, aria: aria, base: base, looks: looks, size: OVERVIEW.size && { width: OVERVIEW.size.width, height: OVERVIEW.size.high } };
   OV_CHARTS[tid].bars = ovFirstBody(OV_CHARTS[tid]);
   return '<div data-ov-chart="' + tid + '"><label class="ov-n">' + esc(tx('Chart')) + ' <select class="inp" data-cbsid="CMP041-S01" data-testid="ov-chart-type" aria-label="' + esc(tx('Chart type')) + '">' +
