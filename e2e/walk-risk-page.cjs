@@ -320,7 +320,8 @@ async function cashChart(page, name) {
   ok(name + ': the chart is above the table', await page.evaluate(() => !!(document.querySelector('[data-testid="rk-chart"]').compareDocumentPosition(document.querySelector('[data-testid="rk-cash"] table.rk-cash')) & 4)));
 }
 async function taxRow(page, context, name) {
-  const link = page.locator(CASH_TABLE + ' a[href*="#gstclose"]').first();
+  /* the return not yet due (21 Jan 27) opens on its own month; an overdue one opens on what needs action first */
+  const link = page.locator(CASH_TABLE + ' tbody tr').filter({ hasText: '21 Jan 27' }).locator('a[href*="#gstclose"]').first();
   ok(name + ': the tax row is a link', (await link.count()) === 1, await page.locator(CASH_TABLE).innerText());
   if (!(await link.count())) return;
   const [tab] = await Promise.all([context.waitForEvent('page'), link.click()]);
