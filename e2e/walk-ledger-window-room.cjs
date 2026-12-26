@@ -72,7 +72,8 @@ const rowButtons = () => {
 /* in the page: the open list of Group against its own button */
 const underButton = () => {
   const button = document.querySelector('#lw_sheet [data-testid="ledger-window-group-by"]'), list = button.nextElementSibling.getBoundingClientRect(), from = button.getBoundingClientRect();
-  return { width: Math.round(list.width), gap: Math.round(list.top - from.bottom), left: Math.round(list.left - from.left) };
+  /* a popup that stands in the row (no list styles on the page) is as small and as near as a real one: it must lie OVER the page, and the row must keep its height */
+  return { width: Math.round(list.width), gap: Math.round(list.top - from.bottom), left: Math.round(list.left - from.left), position: getComputedStyle(button.nextElementSibling).position, row: Math.round(button.closest('.lw-bar').getBoundingClientRect().height) };
 };
 
 W.run('ledger-window-room', async (w) => {
@@ -115,8 +116,25 @@ W.run('ledger-window-room', async (w) => {
         await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-row.png') });
         await page.keyboard.press('Escape');
       }
-      const under = !list || (list.width < 320 && list.gap >= 0 && list.gap < 12 && Math.abs(list.left) < 4);
+      const under = !list || (list.position === 'absolute' && list.row < 60 && list.width < 320 && list.gap >= 0 && list.gap < 12 && Math.abs(list.left) < 4);
       return { ok: row.buttons >= 5 && !row.covered.length && !row.cut && under, saw: JSON.stringify({ row, list }) };
+    });
+    await w.step(vp.width + '-filters', 'At least 150.00 keeps three of the eight a month, says so on a chip, and its × gives them back, at ' + vp.width + 'x' + vp.height, async () => {
+      const count = () => page.locator('[data-testid="ledger-window-count"]').textContent();
+      await page.locator('[data-testid="ledger-window-filters"]').click({ timeout: 8000 });
+      await page.locator('[data-testid="ledger-window-over"]').fill('150');
+      await page.locator('[data-testid="ledger-window-over"]').press('Tab');
+      await page.waitForTimeout(400);
+      const narrowed = await count();
+      const chips = await page.locator('#lw_sheet .cbl-fchip').allTextContents();
+      const days = await page.locator('#lw_sheet .cbdays').count();
+      await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-filters.png') });
+      await page.locator('[data-testid="ledger-window-filters"]').click({ timeout: 8000 });
+      await page.locator('#lw_sheet [data-cbtr-remove="over"]').click({ timeout: 8000 });
+      await page.waitForTimeout(400);
+      const whole = await count();
+      /* HAND: 100.00 to 170.00 in eight steps, so 150.00, 160.00 and 170.00 a month: 15 entries, 2,400.00 */
+      return { ok: /15 of 40 entries/.test(narrowed) && /2,400\.00/.test(narrowed) && chips.length === 1 && days === 1 && /^40 entries/.test(whole), saw: JSON.stringify({ narrowed, chips, days, whole }) };
     });
     await ctx.close();
   }
