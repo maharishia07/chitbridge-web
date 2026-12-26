@@ -1,0 +1,50 @@
+'use strict';
+/**
+ * books-doing.test.cjs - How we are doing (the new page, app/cap-books-doing.js) says what the two reads answered and no more: cash below zero today, a failed risk read,
+ * a refused one, the bank not looked at, and a past figure the server did not send. No browser, made-up figures.
+ */
+const assert = require('assert');
+const path = require('path');
+
+const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => String(values[key]));
+Object.assign(global, {
+  esc: (s) => String(s), tx: (s) => s, txf: fill, txn: (one, many, n) => fill(n === 1 ? one : many, { count: n }), bkMoney: (minor) => 'M' + minor,
+  CBLocale: { date: (ms) => new Date(ms).toISOString().slice(0, 10) }, OV_FIND_WORDS: { dup: 'Possible duplicate payment' }
+});
+require(path.join(__dirname, '../public/app/risk-words.js'));
+const { doHtml } = require(path.join(__dirname, '../public/app/cap-books-doing.js'));
+
+const answer = (over) => Object.assign({
+  currency: 'AUD', as_at: '2026-12-26', period: { word: 'ytd', from: '2026-07-01', to: '2026-12-26' }, sales: { minor: 110, prior: { minor: null }, partial: true },
+  income: { minor: 100, prior_minor: null }, expenses: { minor: 30, prior_minor: null }, profit: { minor: 70, prior_minor: null }, to_pay: { minor: 40 },
+  aged_totals: { customer: { not_due: 47 } }, bars: [{ from: '2026-07-01', to: '2026-07-31', sold_minor: 90 }, { from: '2026-08-01', to: '2026-08-31', sold_minor: 20 }],
+  cash: { opening_minor: 55, shortfall: { date: '2027-01-05', words: 'Made-up Supplier is due' }, gst: { payable_minor: 0, due_date: '2027-01-21' } }
+}, over);
+const risk = (summary, credit, operations) => ({
+  summary: Object.assign({ below_zero_now: false, short: null }, summary),
+  kinds: [Object.assign({ key: 'credit', state: 'looked', items: [], groups: [], amount_minor: 0 }, credit), Object.assign({ key: 'operations', state: 'looked', items: [], groups: [] }, operations)]
+});
+const unlooked = { looked: false, rows: [] };
+const firsts = (html) => (html.match(/data-testid="do-first-\w+"/g) || []).map((m) => m.slice(22, -1));
+
+let html = doHtml(answer(), risk({ below_zero_now: true }, { amount_minor: 900, late_count: 3, items: [{ who: 'One', amount_minor: 100 }, { who: 'Two', amount_minor: 800 }] }), unlooked);
+assert.deepStrictEqual(firsts(html), ['cash', 'late', 'bank'], 'three lines at most, in this order');
+assert.ok(/Cash below zero today/.test(html) && !/Made-up Supplier is due/.test(html), 'below zero today: said so, the coming day is not given as the reason');
+assert.ok(/M900 is late · 3 customers · the largest: Two, M800/.test(html), 'the late line: the server amount and count, the largest named');
+assert.ok(/The bank lines have not been looked at here yet/.test(html));
+assert.ok(/data-testid="do-row-sales"/.test(html) && /most in 2026-07-01: M90|most in [^<]*: M90/.test(html), 'sold is shown beside income when they differ, with its largest month');
+assert.ok(/data-testid="do-row-income"[^]*?<td class="do-n do-past"><\/td>/.test(html), 'no past figure: the cell is empty, never 0');
+assert.ok(/M47/.test(html), 'not due yet is the server total');
+
+html = doHtml(answer({ sales: { minor: 100 } }), risk({ short: { minor: 24, date: '2027-01-05' } }, {}, {}), { looked: true, rows: [] });
+assert.deepStrictEqual(firsts(html), ['cash'], 'a look that found nothing is no line, nothing late is no line');
+assert.ok(/Cash short M24 on 2027-01-05 · Made-up Supplier is due · wages and super not counted/.test(html));
+assert.ok(!/do-row-sales/.test(html), 'sold is not repeated when it equals income');
+
+assert.ok(/What to look at first could not be read/.test(doHtml(answer(), { failed: true }, unlooked)), 'a failed read says so');
+assert.ok(!/What to look at first/.test(doHtml(answer(), { refused: true }, unlooked)), 'a seat that may not read it has no card and no error');
+assert.ok(/Could not be looked at/.test(doHtml(answer(), risk({}, { state: 'failed' }, { state: 'failed' }), unlooked)), 'a check that failed is never silent');
+
+html = doHtml(answer({ income: undefined, expenses: undefined, profit: undefined, cash: null, cost_hidden: true }), risk({}, {}, {}), unlooked);
+assert.ok(/not shown for your access/.test(html) && !/do-row-profit|do-row-cash/.test(html), 'a seat without costs: the lines are left out, with a word why');
+console.log('books-doing: ok');
