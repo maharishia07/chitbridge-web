@@ -88,7 +88,7 @@ function bsuRowHtml(item, currency) {
 }
 /** the list page: everything parked, all months, and the total */
 function bsuPageHtml() {
-  const trail = '<nav class="bkh-trail"><button type="button" data-cbsid="BKS014-B99" class="bks-link bkh-back" data-testid="bank-suspense-back" onclick="bsuLeave()">← ' + bkstE(tx('Bank')) + '</button><h3 class="bkh-acct">' + bkstE(tx('Parked in Suspense')) + '</h3></nav>';
+  const trail = '<nav class="bkh-trail"><h3 class="bkh-acct">' + bkstE(tx('Parked in Suspense')) + '</h3></nav>';
   if (PARKED.failed) return trail + PARKED.failed;
   if (!PARKED.answer) return trail + '<div class="pe-note" role="status" data-testid="bank-suspense-reading">' + bkstE(tx('Reading the parked lines…')) + '</div>';
   const answer = PARKED.answer, rows = answer.items.map((item) => bsuRowHtml(item, answer.currency)).join('');

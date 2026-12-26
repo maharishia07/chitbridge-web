@@ -336,7 +336,7 @@ function bankAsAtHtml() {
 }
 /** the one line over a statement's lines: ← Bank, nothing else. ACC-509 (Athi 10 Dec, P-02): the band under it already names the account large and says the period, so the trail no longer says them a second time */
 function bankHomeTrailHtml() {
-  return '<nav class="bkh-trail" data-testid="bank-home-trail" aria-label="' + bkhE(tx('Where you are')) + '"><button data-cbsid="BKS014-B46" type="button" class="bks-btn bkh-back" id="bkh_back" data-testid="bank-home-back" onclick="bankHomeBack()">← ' + bkhE(tx('Bank')) + '</button>' + bankAsAtHtml() + '</nav>';
+  return '<nav class="bkh-trail" data-testid="bank-home-trail" aria-label="' + bkhE(tx('Where you are')) + '">' + (window.CBBack ? CBBack.html() : '') + bankAsAtHtml() + '</nav>';
 }
 /** the lines are on screen (cap-bank.js bankPaint): the view is 'lines' and the browser has an entry to go Back to */
 function bankHomeEnter() {

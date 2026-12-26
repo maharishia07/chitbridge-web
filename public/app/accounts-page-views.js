@@ -16,10 +16,6 @@ const HASH_ALIAS = { bas: 'gstclose', gst: 'gstclose', vat: 'gstclose' };
 const hashPageOf = () => { const page = (location.hash || '').replace(/^#\/?/, '').split('/')[0]; return HASH_ALIAS[page] || page; };
 let chromeSeen = false;
 let FRESH_LEDGER = false; /* W-10: set by a successful Switch on — the next start() reads the server, not the avatar's cached ledger_on */
-/** inside a client's books (an adviser seat, not the owner's own) a screen change after the first paint is a real history entry */
-function inClientBooks(view) {
-  return !!(chromeSeen && window.CBBooksActing && CBBooksActing.isFirm() && hashPageOf() !== view[0]);
-}
 /** true once the Bank page's own deep address has been used, so the menu's page name may replace it; a ledger's address (#ledgers/<code>) is left for the Ledgers view to read (UX-282) */
 function deepAddressSpent() {
   return typeof BKH !== 'undefined' && BKH.deepDone && !/^#\/?ledgers\//.test(location.hash);
@@ -30,8 +26,8 @@ function chromeAddress(viewRow) {
   try {
     /* the page's own deep address (#bank/<account>/<month>) stays through the first paint, so a reload or a bookmark reopens it (cap-bank-home bankHomeDeepOnce); a press on the menu after that names the page alone */
     if (hashPageOf() !== viewRow[0] || deepAddressSpent()) {
-      /* l16 R4-2b: inside a client's books each screen is a real history entry (Back steps through the screens, never out to the network); the first paint and the shop owner's own pages replace as before */
-      history[inClientBooks(viewRow) ? 'pushState' : 'replaceState'](null, '', '#' + viewRow[0]);
+      /* a screen change after the first paint is a real history entry, for everybody (way-back.js goes back over them); the first paint replaces */
+      history[chromeSeen && hashPageOf() ? 'pushState' : 'replaceState'](null, '', '#' + viewRow[0]);
     }
     chromeSeen = true;
     if (window.CBBooksActing) CBBooksActing.setScreen(viewRow[1]);
@@ -99,6 +95,7 @@ function chrome(view) {
   $('title').textContent = TITLES[activeNav[0]] || activeNav[1];
   $('summary').textContent = '';
   chromeAddress(activeNav);
+  if (window.CBBack) CBBack.draw(); /* the one way back, after the address moved */
   seatTabsPaint(activeNav[0]);
   if (window.CBKural) CBKural.set(KURAL_OF[activeNav[0]] || 'accounts');
 }

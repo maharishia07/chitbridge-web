@@ -82,7 +82,7 @@
   }
   /** "← Bank": drawn only where the host says how to get back; outside the body, so it stays while loading and on a failed read */
   function backHtml() {
-    return state.o.back ? '<nav class="bkh-trail"><a href="#bank" class="act quiet bkh-back" id="emp_give_back" data-testid="emp-give-back">← ' + root.esc(words('Bank')) + '</a></nav>' : '';
+    return ''; /* the way back is the title row's (way-back.js) */
   }
   function open() {
     state.el.innerHTML = backHtml() + '<dialog class="sheet" id="emp_sheet" data-pop="POP129" data-testid="emp-sheet"></dialog><div id="emp_give_body"><div class="loadwrap"><span class="spin"></span> ' + root.esc(words('Loading')) + '</div></div>';
