@@ -49,4 +49,12 @@ const busy = {};
 for (let day = 1; day <= 20; day++) busy[day] = [item('out' + day, 10, 'due_out')];
 const long = cashRows.table(cashOf(1000, busy, 30));
 assert.deepStrictEqual([long.rows.length, long.more], [8, true]);
-console.log('risk-cash-rows: 4 cases, 0 failed');
+/* beyond 30 days: a row a week of the view; the day that crosses zero and the lowest day alone */
+const wide = cashOf(1000, { 2: [item('a', 100)], 4: [item('b', 100)], 9: [item('p', 5000, 'due_out')], 10: [item('c', 200)], 12: [item('q', 300, 'due_out')], 16: [item('d', 9000)], 24: [item('e', 10)] }, 31);
+wide.days = 60;
+assert.deepStrictEqual(cashRows.table(wide).rows.map((row) => [row.from.slice(8), row.to.slice(8), row.in_minor, row.out_minor]), [
+  ['02', '04', 200, 0], ['09', '09', 0, 5000], ['10', '10', 200, 0], ['12', '12', 0, 300], ['16', '16', 9000, 0], ['24', '24', 10, 0]
+]);
+const taxed = cashRows.html(Object.assign(cashOf(100, {}, 30), { gst: { short: 'BAS', later_due: ['2027-02-28'] } }), say);
+assert.ok(taxed.includes('Not counted: BAS due 2027-02-28, sales not yet made'), taxed);
+console.log('risk-cash-rows: 6 cases, 0 failed');

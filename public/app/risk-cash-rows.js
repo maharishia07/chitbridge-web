@@ -3,14 +3,15 @@
  * OWNER     cb-finance with cb-compliance
  * OWNS      CBRiskCash.table(cash) → { rows, more, short } from the server's own day series (GET /cashflow) · CBRiskCash.html(cash, say)
  * CALLED BY cap-books-risk.js (the cash band)
- * FLOW      series ──▶ a day that pays out or crosses zero stands alone; days that only bring money in, one after another, are one row ──▶ at most RKC_MOST rows
+ * FLOW      up to 30 days: a day that pays out or crosses zero stands alone; days that only bring money in, one after another, are one row ──▶ at most RKC_MOST rows
+ *           longer (60, 90): a row a week of the view; the day that crosses zero and the lowest day stand alone ──▶ at most RKC_LONG rows
  *           The only adding is of the days joined into one row; every balance and every total is the server's.
  * CARD      21-compliance-attestation-and-trade/README
  * RISK      ui (words and layout; no money is kept or sent)
  */
 'use strict';
 (function (root) {
-  var RKC_MOST = 8;
+  var RKC_MOST = 8, RKC_LONG = 18;
 
   /** did the day end on the other side of zero from where it began */
   var crossed = function (before, after) { return (before < 0) !== (after < 0); };
@@ -23,16 +24,17 @@
     row.to = day.date;
     row.items = row.items.concat(day.items);
     row.in_minor += day.in_minor; /* sum-ok: the server's day figures in minor units, joined into one row */
+    row.out_minor += day.out_minor; /* sum-ok: the same */
     row.balance_minor = day.balance_minor;
   }
-  /** the days that move money, as rows */
+  /** the days that move money, as rows: within a month by what they do, beyond it by the week of the view they fall in */
   function rowsOf(cash) {
-    var rows = [], before = cash.opening_minor;
-    (cash.series || []).forEach(function (day) {
+    var rows = [], before = cash.opening_minor, long = cash.days > 30, low = (cash.lowest || {}).date;
+    (cash.series || []).forEach(function (day, at) {
       if (!day.in_minor && !day.out_minor) return;
-      var alone = day.out_minor > 0 || crossed(before, day.balance_minor), last = rows[rows.length - 1];
-      if (!alone && last && !last.alone) join(last, day);
-      else rows.push(Object.assign(oneDay(day), { alone: alone }));
+      var alone = crossed(before, day.balance_minor) || (long ? day.date === low : day.out_minor > 0), last = rows[rows.length - 1], week = long ? Math.floor(at / 7) : 0;
+      if (!alone && last && !last.alone && last.week === week) join(last, day);
+      else rows.push(Object.assign(oneDay(day), { alone: alone, week: week }));
       before = day.balance_minor;
     });
     return rows;
@@ -47,8 +49,8 @@
     return { from: series[start].date, to: series[end].date, open: back < 0 };
   }
   function table(cash) {
-    var rows = rowsOf(cash);
-    return { rows: rows.slice(0, RKC_MOST), more: rows.length > RKC_MOST, short: spellOf(cash) };
+    var rows = rowsOf(cash), most = cash.days > 30 ? RKC_LONG : RKC_MOST;
+    return { rows: rows.slice(0, most), more: rows.length > most, short: spellOf(cash) };
   }
 
   /** the head line: how long and how deep the money is short, else the lowest it goes */
@@ -82,6 +84,13 @@
     var when = row.from === row.to ? say.date(row.from) : say.txf('{from} to {to}', { from: say.date(row.from), to: say.date(row.to) });
     return '<tr>' + cell(say.esc(when), 'rk-when') + cell(say.esc(whatWords(row, say))) + money(row.in_minor, say) + money(row.out_minor, say) + money(row.balance_minor, say, true) + '</tr>';
   }
+  /** the tax due days inside the view that no figure can be put on yet */
+  function laterHtml(cash, say) {
+    var tax = cash.gst || {};
+    return (tax.later_due || []).map(function (day) {
+      return '<p class="hint">' + say.esc(say.txf('Not counted: {form} due {date}, sales not yet made', { form: tax.short || tax.form || say.tx('Tax'), date: say.date(day) })) + '</p>';
+    }).join('');
+  }
   /** say = { tx, txf, esc, money(minor), date(day) } are the page's own writers */
   function html(cash, say) {
     var view = table(cash), esc = say.esc;
@@ -90,7 +99,7 @@
     var foot = '<tr><td colspan="2">' + esc(say.txf('Next {n} days', { n: cash.days })) + '</td>' + money(cash.in_minor, say, true) + money(cash.out_minor, say, true) + money(cash.closing_minor, say, true) + '</tr>';
     return '<p class="rk-cash-head"><b>' + esc(headWords(cash, view.short, say)) + '</b></p>' +
       '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + today + view.rows.map(function (row) { return rowHtml(row, say); }).join('') + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
-      (view.more ? '<p class="hint">' + esc(say.tx('There are more days: see Open cash.')) + '</p>' : '');
+      (view.more ? '<p class="hint">' + esc(say.tx('There are more days: see Open cash.')) + '</p>' : '') + laterHtml(cash, say);
   }
 
   root.CBRiskCash = { table: table, html: html };

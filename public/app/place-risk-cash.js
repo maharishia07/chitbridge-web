@@ -9,6 +9,15 @@
 'use strict';
 (function (root) {
   var read = function (cash) { return cash && !cash.failed ? cash : null; };
+  /* 30 days is the page's own read; 60 and 90 are read here when asked, and hold until the page reads again */
+  var VIEWS = [30, 60, 90], shown = { days: 30, cash: null, answer: null, ctx: null };
+
+  /** the three views as buttons */
+  function buttons(say) {
+    return '<p class="rk-days">' + VIEWS.map(function (days) {
+      return '<button type="button" class="btn" data-rk-days="' + days + '" data-cbsid="BKS031-B11" aria-pressed="' + (days === shown.days) + '">' + say.esc(say.txf('{n} days', { n: days })) + '</button>';
+    }).join('') + '</p>';
+  }
 
   /** the same spell and the same lowest figure the table's head line says */
   function tile(ctx) {
@@ -23,8 +32,34 @@
     var cash = read(ctx.data), say = ctx.say;
     var hint = function (words) { return '<p class="hint">' + say.esc(words) + '</p>'; };
     if (!cash) return hint((ctx.data && ctx.data.failed) || say.tx('The cash figures could not be read'));
-    var left = cash.uncounted && cash.uncounted.words;
-    return root.CBRiskCash.html(cash, say) + (left ? hint(left) : '') + hint(say.tx('Wages and super are counted only if entered as bills or entries that repeat.'));
+    if (shown.answer !== ctx.answer) shown = { days: 30, cash: null, answer: ctx.answer, ctx: null };
+    shown.ctx = ctx;
+    return '<div data-rk-cash>' + inner(shown.cash || cash, say) + '</div>';
+  }
+  /** the buttons, the table of the view asked, what it does not count */
+  function inner(cash, say) {
+    var left = cash.uncounted && cash.uncounted.words, hint = function (words) { return '<p class="hint">' + say.esc(words) + '</p>'; };
+    return buttons(say) + root.CBRiskCash.html(cash, say) + (left ? hint(left) : '') + hint(say.tx('Wages and super are counted only if entered as bills or entries that repeat.'));
+  }
+  /** one view asked: read it, then redraw the table only */
+  async function view(days) {
+    var asked = shown, say = asked.ctx.say, box = root.document.querySelector('[data-rk-cash]');
+    asked.days = days;
+    try {
+      var cash = days === 30 ? asked.ctx.data : await root.api('booksCashflow', { query: { days: String(days) } });
+      if (asked !== shown || asked.days !== days) return;
+      asked.cash = cash;
+      if (box) box.innerHTML = inner(cash, say);
+    } catch (error) {
+      console.warn('risk: cash view not read', error);
+      if (box && asked === shown) box.insertAdjacentHTML('afterbegin', '<p class="hint">' + say.esc(say.tx('The cash figures could not be read')) + '</p>');
+    }
+  }
+  if (root.document) {
+    root.document.addEventListener('click', function (event) {
+      var press = event.target.closest && event.target.closest('[data-rk-days]');
+      if (press && shown.ctx) view(Number(press.getAttribute('data-rk-days')));
+    });
   }
 
   (root.CBRiskQueue = root.CBRiskQueue || []).push({ key: 'cash', order: 2, title: 'Cash', tile: tile, body: body });

@@ -8,3 +8,5 @@ table.rk-cash { width: 100%; border-collapse: collapse; }
 .rk-cash tbody tr:nth-child(even) td { background: var(--zebra, rgba(0, 0, 0, .04)); }
 .rk-cash tfoot td { border-top: 2px solid var(--line, rgba(0, 0, 0, .2)); font-weight: 600; }
 @media (max-width: 600px) { .rk-cash th, .rk-cash td { padding: 5px 3px; font-size: var(--fs-1); } }
+.rk-days { display: flex; gap: 6px; margin: 4px 0; }
+.rk-days .btn[aria-pressed="true"] { background: var(--ink, #222); color: var(--paper, #fff); }
