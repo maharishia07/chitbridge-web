@@ -14,13 +14,14 @@
   var view = { show: '', rows: [], say: null, list: null };
   var PAPER_WORDS = { expired: 'Expired', renew_soon: 'Renew soon', valid: 'Valid', no_end: 'No end date given' };
   /** where a row is put right, by its screen; a privacy request has no screen yet */
-  var STEPS = { gstclose: 'Open returns', payables: 'Open Payables', readiness: 'Renew' };
+  var STEPS = { gstclose: 'Open returns', payables: 'Open Payables', readiness: 'Renew', daybook: 'Open the Day book' };
 
   /** the state of a row in words, from what the server said */
   function stateWords(one, say) {
     if (one.paper) return say.tx(PAPER_WORDS[one.paper]);
     if (one.check === 'returns' && one.state !== 'coming' && one.state !== 'not_looked') return say.tx(one.state === 'in_order' ? 'Closed in the books' : 'Not closed in the books');
     if (one.state === 'coming') return say.tx('Coming');
+    if (one.check === 'receipts') return say.txf('{n} entries', { n: one.count });
     if (one.check === 'tax_invoices' && one.count) return say.txf('{n} without one', { n: one.count });
     return say.tx(one.state === 'in_order' ? 'In order' : one.state === 'not_in_order' ? 'Late' : 'Not looked at yet');
   }
