@@ -177,13 +177,25 @@
     var above = rect.top >= 90 ? rect.top - tall : null; /* the button's own height (44 on a phone), so it ends where the box begins and never lies over its first control */
     return above !== null && !coversControl(left + 16, above + 16) ? above : Math.max(rect.top, 0) + 4;
   }
+  /** a box standing just under the page's title row: its button belongs to that row, centred on it, left of the row's own button; else null (rect, row, act = measured boxes; tall = the button) */
+  function titleSlot(rect, row, act, tall, width) {
+    if (!row || !row.height || rect.top < row.top || rect.top > row.bottom + 40 || rect.right < row.left + row.width * 0.75) return null; /* sum-ok: pixels; only the box at the right end of the row: two side by side never share one place */
+    var left = Math.min(rect.right, width) - 40; /* sum-ok: pixels on the page, no money */
+    if (act && act.width) left = Math.min(left, act.left - 40); /* sum-ok: pixels, no money */
+    return { left: left, top: row.top + (row.height - tall) / 2 }; /* sum-ok: pixels, no money */
+  }
+  /** the title row's slot for a box on this page, null on a page without one */
+  function slotOf(rect, tall) {
+    var row = doc.querySelector('.titlebar'), act = doc.querySelector('.titlebar .title-act');
+    return titleSlot(rect, row && row.getBoundingClientRect(), act && act.getBoundingClientRect(), tall, root.innerWidth);
+  }
   /** the buttons follow their boxes: top-right corner, held inside the window; hidden while the box is gone, in a popup, or covered */
   function place() {
     buttons = buttons.filter(function (entry) {
       var box = entry.box, rect = box.isConnected && box.hasAttribute('data-focus') ? box.getBoundingClientRect() : null;
       if (!rect) { entry.button.remove(); return false; }
       entry.button.style.display = 'block'; var tall = Math.max(34, entry.button.offsetHeight); entry.button.style.display = 'none'; /* measured, then out of its own probes */
-      var left = Math.min(rect.right, root.innerWidth) - 40, top = cornerTop(rect, left, tall); /* the corner slot: above the box (the title line's empty end) when there is room and no control is there, else inside it */
+      var slot = slotOf(rect, tall), left = slot ? slot.left : Math.min(rect.right, root.innerWidth) - 40, top = slot ? slot.top : cornerTop(rect, left, tall); /* the corner slot: above the box (the title line's empty end) when there is room and no control is there, else inside it */
       var shows = rect.width > 80 && rect.height > 40 && rect.bottom > 40 && !box.closest('.fp-body') && cornerShows(box, left + 30, Math.max(rect.top, 0) + 6) && !coversControl(left + 16, top + 16); /* a control already there (the way back) wins: the Focus button hides rather than cover it */
       entry.button.style.display = shows ? 'block' : 'none';
       entry.button.style.left = left + 'px';
@@ -228,5 +240,5 @@
     root.CBSheetKeys.exit(doc.body, { over: true, open: function () { return stack.length > 0; }, close: close, opener: function () { return lastOpener; } });
   else
     doc.addEventListener('keydown', function (event) { if (event.key === 'Escape' && stack.length && !event.defaultPrevented) { event.preventDefault(); close(); } });
-  root.CBFocusPop = { mark: mark, takeOver: takeOver, open: open, item: item, close: close, depth: function () { return stack.length; } };
+  root.CBFocusPop = { mark: mark, takeOver: takeOver, open: open, titleSlot: titleSlot, item: item, close: close, depth: function () { return stack.length; } };
 })(typeof window !== 'undefined' ? window : globalThis);
