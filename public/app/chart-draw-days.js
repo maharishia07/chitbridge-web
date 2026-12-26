@@ -1,0 +1,204 @@
+/* app/chart-draw-days.js — CBDraw part: the "Days" filter any calendar page can use (REQ-SHOP-HOLIDAYS H1, H1b, H3; 2026-12-26).
+ *
+ * OWNS      CBDraw.calendar.days: on() · kinds(day, shop) · fit(rows, dayOf, choice, shop) → { fit, out, dim } · control(holder, choice, shop, onChange, opts) ·
+ *           sentence(choice, shop, range, totals, opts) · table(holder, rows, opts) — "By day of the week".
+ * CALLED BY the bank group's calendar (hand-off by calsort-1225); test tests/cal-days-1226.test.cjs. Loaded AFTER app/chart-draw-calendar.js.
+ * FLOW      the shop's list (CBShopDays.of) + the ticks ──▶ kinds of each day ──▶ rows in / rows out ──▶ sentence and weekday table
+ * ⭐ A DAY CAN BE SEVERAL THINGS and is found under each; A ROW IS COUNTED ONCE in every sum. It formats no money and adds none of its own:
+ *   opts.sum, opts.format and opts.average come from the caller.
+ * THE SHOP  { state: 'ready' | 'loading' | 'none' | 'unread', days: { 'YYYY-MM-DD': { name, source, unsure } }, busy: { 'YYYY-MM-DD': … }, from, to }
+ * THE CHOICE { weekdays: [1..7, Monday 1], days: ['YYYY-MM-DD'], holiday: true, busy: true }; nothing ticked = every row
+ * ID        CHS007
+ * CARD      26-reporting-mis-and-bi/charts
+ * OWNER     cb-ux-locale
+ * RISK      plain
+ */
+(function (root) {
+  'use strict';
+  var CBDraw = root.CBDraw;
+  if (!CBDraw || !CBDraw.calendar) return; /* chart-draw-calendar.js loads first */
+  var calendar = CBDraw.calendar,
+    escape = CBDraw.kit.escape,
+    WEEK = [1, 2, 3, 4, 5, 6, 7],
+    MANY_DAYS = 3700 /* a range longer than ten years is a mistake, not a period */;
+
+  var same = function (text) {
+    return text;
+  };
+  var wordsOf = function (opts) {
+    return (opts && opts.words) || same;
+  };
+  /* 2026-06-01 was a Monday: the week's names come from the person's locale, never from a list typed here */
+  var dayName = function (weekday, shape) {
+    return root.CBLocale.date(Date.parse(calendar.shiftDays('2026-06-01', weekday - 1) + 'T12:00:00Z'), { timeZone: 'UTC', weekday: shape || 'short' });
+  };
+  var dateWords = function (day) {
+    return root.CBLocale.date(Date.parse(day + 'T12:00:00Z'), { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  /** what a day is: its weekday number as 'd1'..'d7', then 'holiday' and 'busy' when the shop's list says so */
+  function kinds(day, shop) {
+    var list = ['d' + calendar.weekdayOf(day)];
+    if (shop && shop.days && shop.days[day]) list.push('holiday');
+    if (shop && shop.busy && shop.busy[day]) list.push('busy');
+    return list;
+  }
+
+  /** the ticks as the same names kinds() gives */
+  function wanted(choice) {
+    var ticks = choice || {};
+    return (ticks.weekdays || []).map(function (weekday) { return 'd' + weekday; }).concat(ticks.holiday ? ['holiday'] : [], ticks.busy ? ['busy'] : []);
+  }
+  function chosen(choice) {
+    return wanted(choice).length > 0 || ((choice && choice.days) || []).length > 0;
+  }
+  function takes(day, choice, shop) {
+    if (!chosen(choice)) return true;
+    var asked = wanted(choice);
+    return ((choice.days || []).indexOf(day) >= 0) || kinds(day, shop).some(function (kind) { return asked.indexOf(kind) >= 0; });
+  }
+
+  /** the rows the ticks keep and the rows they hide, each row once; dim(day) is for the calendar (opts.dim) */
+  function fit(rows, dayOf, choice, shop) {
+    var kept = [],
+      out = [];
+    (rows || []).forEach(function (row) {
+      (takes(dayOf(row), choice, shop) ? kept : out).push(row);
+    });
+    return { fit: kept, out: out, dim: function (day) { return !takes(day, choice, shop); } };
+  }
+
+  function daysIn(range, today) {
+    var list = [],
+      last = range && today && today < range.to ? today : range && range.to;
+    if (!range || !range.from || !last) return list;
+    for (var day = range.from; day <= last && list.length < MANY_DAYS; day = calendar.shiftDays(day, 1)) list.push(day);
+    return list;
+  }
+  /** does the holiday list answer for the whole period */
+  function covers(shop, range) {
+    return !!(shop && shop.state === 'ready' && shop.from && shop.to && range && shop.from <= range.from && shop.to >= range.to);
+  }
+
+  /** "1 of these 4 Mondays is a public holiday" for each ticked weekday, or what the list does not cover */
+  function holidayLines(choice, shop, range, opts) {
+    var words = wordsOf(opts);
+    if (!shop || shop.state !== 'ready' || !range) return [];
+    if (!covers(shop, range)) return shop.from && shop.to ? [words('Public holidays are listed from') + ' ' + dateWords(shop.from) + ' ' + words('to') + ' ' + dateWords(shop.to) + '.'] : [];
+    var days = daysIn(range, opts && opts.today);
+    return ((choice && choice.weekdays) || []).map(function (weekday) {
+      var these = days.filter(function (day) { return calendar.weekdayOf(day) === weekday; });
+      var holidays = these.filter(function (day) { return !!shop.days[day]; }).length;
+      if (!holidays) return '';
+      return holidays + ' ' + words('of these') + ' ' + these.length + ' ' + dayName(weekday, 'long') + 's ' + words(holidays === 1 ? 'is a public holiday' : 'are public holidays') + '.';
+    }).filter(Boolean);
+  }
+
+  /** what is shown: the ticks by name, the caller's count and written total, then what the holidays say. '' when nothing is ticked */
+  function sentence(choice, shop, range, totals, opts) {
+    if (!chosen(choice)) return '';
+    var words = wordsOf(opts);
+    var names = ((choice.weekdays) || []).map(function (weekday) { return dayName(weekday, 'long') + 's'; })
+      .concat((choice.days || []).map(dateWords), choice.holiday ? [words('public holidays')] : [], choice.busy ? [words('busy days')] : []);
+    var head = names.join(', ') + (totals ? ': ' + totals.count + ', ' + totals.value : '') + '.';
+    return [head].concat(holidayLines(choice, shop, range, opts)).join(' ');
+  }
+
+  var tick = function (name, value, on, label, off) {
+    return '<label class="cbdays-tick"><input type="checkbox" data-days="' + name + '" value="' + value + '"' + (on ? ' checked' : '') + (off ? ' disabled' : '') + '> ' + escape(label) + '</label>';
+  };
+  /** the holiday tick in each state of the list: it stays where it is and says why it cannot be used */
+  function holidayTick(choice, shop, words) {
+    var state = (shop && shop.state) || 'loading';
+    if (state === 'unread') return '<span class="cbdays-why">' + escape(words('Days of the week only here.')) + '</span>';
+    var unsure = state === 'ready' && Object.keys(shop.days || {}).some(function (day) { return shop.days[day].unsure; });
+    var why = state === 'none' ? words('No holidays entered yet') : state === 'loading' ? words('Reading the list') : unsure ? words('not confirmed') : '';
+    return tick('holiday', '1', choice.holiday, words('Public holiday'), state !== 'ready') + (why ? '<span class="cbdays-why">' + escape(why) + '</span>' : '');
+  }
+  function controlHtml(choice, shop, opts) {
+    var words = wordsOf(opts),
+      week = WEEK.map(function (weekday) { return tick('weekday', weekday, (choice.weekdays || []).indexOf(weekday) >= 0, dayName(weekday)); }).join(''),
+      singles = (choice.days || []).map(function (day) {
+        return '<button type="button" class="cbdays-chip" data-days-off="' + day + '" aria-label="' + escape(words('Take off') + ' ' + dateWords(day)) + '">' + escape(dateWords(day)) + ' ×</button>';
+      }).join('');
+    return (
+      '<fieldset class="cbdays"><legend>' + escape(words('Days')) + '</legend>' + week + holidayTick(choice, shop, words) +
+      (shop && shop.busy ? tick('busy', '1', choice.busy, words('Busy day')) : '') +
+      '<label class="cbdays-tick">' + escape(words('One day')) + ' <input type="date" data-days="day"></label>' + singles + '</fieldset>'
+    );
+  }
+  /** the choice after one tick, date or chip */
+  function changed(choice, target) {
+    var next = { weekdays: (choice.weekdays || []).slice(), days: (choice.days || []).slice(), holiday: !!choice.holiday, busy: !!choice.busy };
+    var name = target.getAttribute('data-days'),
+      off = target.getAttribute('data-days-off');
+    if (off) next.days = next.days.filter(function (day) { return day !== off; });
+    else if (name === 'day' && target.value && next.days.indexOf(target.value) < 0) next.days.push(target.value);
+    else if (name === 'holiday' || name === 'busy') next[name] = target.checked;
+    else if (name === 'weekday') next.weekdays = WEEK.filter(function (weekday) { return weekday === +target.value ? target.checked : next.weekdays.indexOf(weekday) >= 0; });
+    return next;
+  }
+  /** draws the ticks into holder; onChange gets the new choice and the caller draws again */
+  function control(holder, choice, shop, onChange, opts) {
+    injectCss();
+    var held = choice || {};
+    holder.innerHTML = controlHtml(held, shop, opts);
+    var box = holder.querySelector('.cbdays');
+    box.addEventListener('change', function (event) { onChange(changed(held, event.target)); });
+    box.addEventListener('click', function (event) {
+      var chip = event.target.closest ? event.target.closest('[data-days-off]') : null;
+      if (chip) onChange(changed(held, chip));
+    });
+  }
+
+  /** one line of the table: how many such days the period holds, the rows on them, their total and the average per day */
+  function lineOf(days, rows, opts) {
+    var held = rows.filter(function (row) { return days.indexOf(opts.dayOf(row)) >= 0; });
+    var total = opts.sum(held.map(opts.value));
+    return { days: days.length, count: held.length, total: opts.format(total), average: days.length && opts.average ? opts.format(opts.average(total, days.length)) : '' };
+  }
+  var cells = function (label, line, head) {
+    var cell = head ? 'th scope="row"' : 'th';
+    return '<tr><' + cell + '>' + escape(label) + '</th><td>' + line.days + '</td><td>' + line.count + '</td><td>' + escape(line.total) + '</td><td>' + escape(line.average) + '</td></tr>';
+  };
+  /** "By day of the week": seven rows that add to the total; the public holidays among them stand below and are not added again */
+  function table(holder, rows, opts) {
+    injectCss();
+    var words = wordsOf(opts),
+      shop = opts.shop,
+      days = daysIn(opts.range, opts.today),
+      inPeriod = (rows || []).filter(function (row) { return days.indexOf(opts.dayOf(row)) >= 0; });
+    var body = WEEK.map(function (weekday) {
+      return cells(dayName(weekday, 'long'), lineOf(days.filter(function (day) { return calendar.weekdayOf(day) === weekday; }), inPeriod, opts), true);
+    }).join('');
+    var holidays = days.filter(function (day) { return kinds(day, shop).indexOf('holiday') >= 0; });
+    var below = covers(shop, opts.range) && holidays.length ? cells(words('of these, public holidays'), lineOf(holidays, inPeriod, opts), true) : '';
+    var heads = [words('Day'), words('Days'), words('Payments'), words('Total'), words('Average a day')];
+    holder.innerHTML =
+      '<div class="cbdays-scroll" tabindex="0"><table class="cbdays-table"><caption>' + escape(words('By day of the week')) + '</caption><thead><tr>' +
+      heads.map(function (head) { return '<th scope="col">' + escape(head) + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody>' +
+      '<tfoot>' + cells(words('Total'), lineOf(days, inPeriod, opts), true) + below + '</tfoot></table></div>';
+  }
+
+  var STYLESHEET =
+    '.cbdays{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;border:0;padding:0;margin:0;font-size:13px}.cbdays legend{float:left;font-weight:700;padding:0;margin-inline-end:12px}' +
+    '.cbdays-tick{display:inline-flex;align-items:center;gap:4px;min-height:32px}.cbdays-why{color:var(--muted-2,var(--grey,#5E594D))}.cbdays-chip{min-height:32px;border:1px solid var(--line-2,#DDD6C6);border-radius:9px;background:var(--card,#fff);color:var(--ink,#1D1B16);padding:0 8px;font:inherit}' +
+    '.cbdays-scroll{overflow-x:auto}.cbdays-table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink,#1D1B16)}.cbdays-table caption{text-align:start;font-weight:700;padding:4px 0}' +
+    '.cbdays-table th,.cbdays-table td{padding:3px 8px;border-bottom:1px solid var(--line,#E6E0D2);text-align:end;white-space:nowrap}.cbdays-table th:first-child{text-align:start}.cbdays-table tfoot tr:first-child>*{font-weight:700}' +
+    '@media (max-width:620px){.cbdays-tick,.cbdays-chip{min-height:44px}}';
+  function injectCss() {
+    var page = root.document;
+    if (!page || !page.getElementById || page.getElementById('cbdays_css')) return;
+    var tag = page.createElement('style');
+    tag.id = 'cbdays_css';
+    tag.textContent = STYLESHEET;
+    page.head.appendChild(tag);
+  }
+
+  /** the part's own switch on this device (cb_bank_days = 1) */
+  function on() {
+    return typeof root.cbStoreRead === 'function' && root.cbStoreRead('cb_bank_days', '') === '1';
+  }
+
+  calendar.days = { on: on, kinds: kinds, fit: fit, control: control, sentence: sentence, table: table };
+})(typeof window !== 'undefined' ? window : globalThis);
