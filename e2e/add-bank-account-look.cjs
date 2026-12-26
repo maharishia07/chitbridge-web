@@ -137,7 +137,11 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
   await page.goto(base + '#bank');
   await at('bank-home-new').waitFor({ timeout: 20000 });
   await page.evaluate(() => { enOpen({ kind: 'contra' }); });
-  await at('en-addown-open').first().waitFor({ timeout: 15000 });
+  await at('en-addown-open').first().waitFor({ timeout: 15000 }).catch(async (e) => {
+    console.log('  entry sheet: ' + await page.evaluate(() => { const d = document.getElementById('entrysheet'); return d ? d.innerText.replace(/\s+/g, ' ').slice(0, 300) + ' · ' + Array.from(d.querySelectorAll('[data-testid]')).map((n) => n.getAttribute('data-testid')).slice(0, 25).join(' ') : 'none'; }) + ' · page errors ' + JSON.stringify(threw));
+    await page.screenshot({ path: path.join(SHOTS, 'add-bank-stopped-1138.png') });
+    throw e;
+  });
   ok((await at('en-addown-open').first().textContent()).includes('Add a bank account'), 'Move money says the same words');
   const field = await at('en-addown-open').first().getAttribute('data-k');
   await at('en-addown-open').first().click();
