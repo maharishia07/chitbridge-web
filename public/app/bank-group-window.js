@@ -257,6 +257,14 @@ function bgwStatementHtml() {
   words.month = CBLocale.date(Date.parse(month + '-01T00:00:00Z'), { month: 'long', year: 'numeric', timeZone: 'UTC' });
   return '<div class="bgw-statement" data-testid="bank-group-statement">' + bgbEsc(txf('Statement, {month}, whole account: opens {opens}, in {in}, out {out}, closes {closes}', words)) + '</div>';
 }
+/** a chosen month with nothing left in it (all added): one sentence and the way on, in place of two empty panes; else '' */
+function bgwEmptyMonthHtml(group) {
+  const month = bgwBoard().only;
+  if (!month || bgwMonthLines(bgwWhole(group)).length) return '';
+  const name = CBLocale.date(Date.parse(month + '-01T00:00:00Z'), { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return '<div class="bgw-held" role="status" data-testid="bank-group-empty-month">' + bgbEsc(txf('Nothing left in {month}.', { month: name })) +
+    ' <button data-cbsid="BKS014-C36" type="button" class="bks-btn" data-testid="bank-group-all-months" onclick="bgwMonth(\'\')">' + bgbEsc(tx('All months')) + '</button></div>';
+}
 /** the whole window: head and filters stay, the chart under them, the two panes scroll, the answer stays at the foot */
 function bgwHtml(group) {
   bgbHoldLeave();
@@ -272,7 +280,7 @@ function bgwHtml(group) {
   return '<div class="bgw-box" data-testid="bank-group-window"><div class="bgw-head"><span class="grow">' + title + '</span>' + close + '</div>' +
     '<div class="bgw-filters">' + bgwFiltersHtml(whole) + bgbChipsHtml(bgwMonthLines(whole), lines) + '</div>' + bgwStatementHtml() +
     '<div class="bgw-chart" data-testid="bank-group-chart">' + bgwChartHtml(group, flags, lines) + '</div>' +
-    '<div class="bgw-mid">' + bgcOpenHtml(lines, bgbLineHtml, board, '', { html: bgbSortHtml(), whole, bare: true }) + '</div>' +
+    '<div class="bgw-mid">' + (bgwEmptyMonthHtml(group) || bgcOpenHtml(lines, bgbLineHtml, board, '', { html: bgbSortHtml(), whole, bare: true })) + '</div>' +
     '<div class="bgw-foot">' + bgwSummaryHtml(group, flags) + bgwDeadHtml() + bgwProgressHtml() + (typeof bulkQuestionHtml === 'function' ? bulkQuestionHtml() : '') + bgbLeftHtml() + '<div class="bgw-answer">' + bgbActionsHtml(group, bulkChart()) + '</div></div></div>';
 }
 /** what a repaint must not lose: the control that had the keyboard */
@@ -411,4 +419,4 @@ function bgwMonth(month) {
   bgwBoard().only = month;
   bgwShow(bgwBoard().show);
 }
-if (typeof module !== 'undefined') module.exports = { bgwTicks, bgwRanWords, bgwDoneHtml, bgwDead, bgwRunning, bgwCut, bgwShown, bgwMonthLines, bgwChartHtml, bgwStatement, bgwDefaultPicks, bgwHas, BGW_HOLDS };
+if (typeof module !== 'undefined') module.exports = { bgwTicks, bgwRanWords, bgwDoneHtml, bgwDead, bgwRunning, bgwCut, bgwShown, bgwMonthLines, bgwChartHtml, bgwEmptyMonthHtml, bgwStatement, bgwDefaultPicks, bgwHas, BGW_HOLDS };

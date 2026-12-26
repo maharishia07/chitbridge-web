@@ -58,6 +58,17 @@ assert.strictEqual(keys(win.bgwChartHtml(group, {}, items).points), 'd1,d2,a,b,h
 Object.assign(board, { win: '' });
 delete global.bgbAmount;
 ok('the chart and the counts hold the chosen month only');
+/* HAND, a month with nothing left (all added): one sentence and the way on; a month with lines, or All months, says nothing */
+Object.assign(global, { bgbEsc: String, tx: (words) => words, txf: (words, v) => words.replace('{month}', v.month), CBLocale: { date: () => 'October 2026' } });
+Object.assign(board, { win: 'k', only: '2026-10' });
+const emptied = win.bgwEmptyMonthHtml(group);
+assert.ok(emptied.indexOf('Nothing left in October 2026.') > 0 && emptied.indexOf('>All months<') > 0, emptied);
+Object.assign(board, { only: '2026-09' });
+assert.strictEqual(win.bgwEmptyMonthHtml(group), '');
+Object.assign(board, { only: '' });
+assert.strictEqual(win.bgwEmptyMonthHtml(group), '');
+Object.assign(board, { win: '' });
+ok('an emptied month says so, with the way back to all months');
 /* HAND, the statement line: October 2026 opens 1,000.00, one 200.00 in and one 50.00 out, closes 1,150.00; September's line is not counted */
 global.bgbMoney = () => require(path.join(__dirname, '..', 'public', 'engine', 'money.js'));
 global.bgbCur = () => 'AUD';
