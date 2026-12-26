@@ -16,7 +16,7 @@ async function peStockView(body) {
   body.innerHTML =
     (ownerSeat
       ? '<div class="pe-card" data-testid="ps-form"><div class="pe-form">' +
-        peField('ps_date', 'Month end', peInput('ps_date', peMonthEnd(1), '', 'date')) +
+        peField('ps_date', 'Month end', peInput('ps_date', (typeof periodEndStockDay === 'function' && periodEndStockDay()) || peMonthEnd(1), '', 'date')) +
         peField('ps_val', 'Stock on hand, at cost', peAmt('ps_val')) +
         peField('ps_nrv', 'Worth less now? (only if lower)', peAmt('ps_nrv', '', tx('Leave empty if not'))) +
         '</div><div class="supacts">' +

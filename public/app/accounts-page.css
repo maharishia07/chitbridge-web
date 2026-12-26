@@ -295,9 +295,8 @@ body.lg-on.lg-sel .titlebar{display:none}   /* the list's own title row is the v
 .bkh-files{margin-top:8px}.bkh-files summary{cursor:pointer;min-height:32px;display:list-item;list-style-position:inside;line-height:32px;font-size:13px;color:var(--muted-2)}
 .bkh-trail{display:flex;align-items:center;gap:8px;min-height:24px;font-size:13.5px}
 .bkh-trail .bkh-back{flex:none;white-space:nowrap} /* R6 16: "← Bank" never wraps to two lines over the heading at 390 */
-.pe-bank.bk-loaded .pe-card.bks:has(.bkh-trail){padding:0;border:0;background:none;box-shadow:none}
+.pe-bank.bk-loaded .pe-card.bks:has(.bkh-trail){padding:0;border:0;background:none;box-shadow:none;margin-bottom:-8px}
 #bk_body .bkh-trail .bkh-back{min-height:24px;height:24px;padding:0 10px;font-size:13px}
-.pe-bank.bk-loaded .pe-card.bks:has(.bkh-trail){margin-bottom:-8px}
 .pe-bank.bk-home [data-testid="bank-form"] .pe-form,.pe-bank.bk-home [data-testid="bank-private"]{display:none}
 .pe-bank.bk-home [data-testid="bank-form"]:not(:has(#bk_out:not(:empty))){display:none}
 .bks-grid,.bks-files{border-collapse:collapse;width:100%;font-size:13px}
@@ -407,7 +406,6 @@ body.bk-on #bkl_bank>.cbl{flex:1 1 auto;min-height:0}
 .bks-lines .bd-group td{padding:4px 8px;background:var(--sub)}
 .bks-lines .bd-open{min-height:32px;margin-inline-start:6px;padding:2px 10px}
 .bks-lines .bd-row.bd-is-open{background:var(--sub)}
-.bks-lines .bd-table th{position:static}
 .bks-lines .bd-table{width:100%;border-collapse:collapse;font-size:13px}
 .bks-lines .bd-table th{position:sticky;top:0;background:var(--sub);text-align:left;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .bks-lines .bd-table td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}

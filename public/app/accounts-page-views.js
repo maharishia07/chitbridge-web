@@ -223,11 +223,18 @@ function saySoonAfterUpdate() {
   if (window.CBLate && !CBLate.isReady()) CBLate.ready('bank').then(say);
   else say();
 }
+/** a paper to renew opens its own upload box, in Trade ready. Off until a paper's earlier record is kept (CMP-62, switch "renew") */
+function todoOpenRenew(screen, todoItem) {
+  if (screen !== 'readiness' || typeof bookForm !== 'function' || !bookForm('renew')) return false;
+  window.open('/app.html?renew=' + encodeURIComponent(((todoItem.items || [])[0] || {}).renew || ''), '_blank', 'noopener');
+  return true;
+}
 /** todoGo(i) → opens the screen the i-th To do row names; a row with no known screen says it starts after an update */
 function todoGo(i) {
   const todoItem = ACCOUNTS_PAGE.todo && ACCOUNTS_PAGE.todo[i];
   if (!todoItem || (todoItem.kind === 'entries_to_ok' && CBBooksHeldOk.showFirst())) return; /* walk P2 row 24: the button lands ON the waiting entry (focus on its Accept), not on the whole Day book */
   const screen = TODO_KIND_SCREEN[todoItem.kind] || (todoItem.action || {}).screen;
+  if (todoOpenRenew(screen, todoItem)) return;
   if (TODO_HOME[screen]) {
     navTo(TODO_HOME[screen]);
     return;

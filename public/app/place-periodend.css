@@ -1,1 +1,15 @@
-/* app/place-periodend.css — the styles of the new page "periodend" (fetched only when the word is on; app/books-places.js) */
+/* app/place-periodend.css — the Period end page (app/place-periodend.js). Loaded with that file only. */
+.pe-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:4px 12px}
+.pe-steps{margin:0;padding:0;list-style:none}
+.pe-step{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}
+.pe-step small{display:block;color:var(--muted)}
+.pe-step.pe-done{color:var(--muted)}
+.pe-none{margin:0;padding:8px 12px;color:var(--muted)}
+.pe-late,.pe-waiting{font-weight:600}
+.pe-late{color:var(--bad,#a32a1f)}
+@media print{.pe-head select,.pe-step button{display:none}}
+/* the way back looks like the app's other way back (.supback, app.html), which this page does not carry */
+#pe_back{display:inline-flex;align-items:center;gap:4px;width:auto;align-self:flex-start;justify-self:start;flex:0 0 auto;margin:0 10px 6px 0;border:1px solid var(--line);background:var(--card);color:var(--blue);font-weight:700;font-size:var(--fs-2);padding:5px 11px;border-radius:9px;cursor:pointer}
+#pe_back:hover{background:var(--paper)}
+#pe_months b{white-space:nowrap}
+#bk_body .pe-step button:disabled{background:var(--card);border:1px dashed var(--line);color:var(--grey);cursor:not-allowed}   /* a step that waits looks it; the main button's look is the one rule of accounts-page.css */
