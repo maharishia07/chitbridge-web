@@ -91,28 +91,41 @@ function doRow(tid, name, href, now, past, says) {
   return '<tr data-testid="do-row-' + tid + '"><th scope="row"><a href="' + href + '">' + esc(tx(name)) + '</a></th><td class="do-n"><b>' + esc(doMoney(now)) + '</b></td><td class="do-n do-past">' +
     esc(past === null || past === undefined ? '' : doMoney(past)) + '</td><td class="do-says">' + (says || '') + '</td></tr>'; /* says arrives as HTML: today's change words carry their own markup */
 }
-function doTable(answer) {
-  const sales = answer.sales || {}, income = answer.income, cash = answer.cash;
+/** money in: income, and the sales line where it differs from it */
+function doIncomeRows(answer) {
+  const sales = answer.sales || {}, income = answer.income;
   const prior = sales.prior ? sales.prior.minor : null;
-  const rows = [
+  return [
     income ? doRow('income', doIncomeName(), '#pl', income.minor, income.prior_minor, ovNote(ovChange(income), ovSplitNote(answer))) : '',
-    !income || income.minor !== sales.minor ? doRow('sales', ovTaxFree('Sold, tax in'), '#daybook', sales.minor, prior, ovNote(ovChange(sales), esc(doMostIn(answer)), sales.partial ? esc(tx('books began part-way')) : '')) : '',
+    !income || income.minor !== sales.minor ? doRow('sales', ovTaxFree('Sold, tax in'), '#daybook', sales.minor, prior, ovNote(ovChange(sales), esc(doMostIn(answer)), sales.partial ? esc(tx('books began part-way')) : '')) : ''
+  ].join('');
+}
+/** what it cost, what is left, and the money in hand */
+function doCostRows(answer) {
+  const cash = answer.cash;
+  return [
     answer.expenses ? doRow('cost', 'What it cost', '#pl', answer.expenses.minor, answer.expenses.prior_minor, '') : '',
     answer.profit ? doRow('profit', 'What is left, the profit', '#pl', answer.profit.minor, answer.profit.prior_minor, ovNote(ovChange(answer.profit), ovSplitNote(answer))) : '',
     cash ? doRow('cash', 'Cash and bank', '/finance.html#/cash', cash.opening_minor, null, cash.words && !(cash.series && cash.series.length) ? esc(MC.cashNote(cash, answer.as_at, ovDeps())) : esc(txf('on {date}', { date: doDate(answer.as_at) }))) : ''
   ].join('');
+}
+/** the four plain lines: income (and sales where they differ), cost, profit, cash and bank, each against the same time last year */
+function doTable(answer) {
+  const rows = doIncomeRows(answer) + doCostRows(answer);
   return '<section class="do-card"><table data-testid="do-table"><thead><tr><th>' + esc(tx('In plain words')) + '</th><th class="do-n">' + esc(tx('Now')) + '</th><th class="do-n do-past">' + esc(tx('Same time last year')) +
     '</th><th class="do-says">' + esc(tx('What it says')) + '</th></tr></thead><tbody>' + rows + '</tbody></table>' + (answer.cost_hidden ? '<p class="do-hint" data-testid="do-blind">' + esc(tx('Cost, profit and cash are not shown for your access.')) + '</p>' : '') + '</section>';
 }
 const doPair = (name, minor, href) =>
   minor === null || minor === undefined ? '' : '<tr><th scope="row"><a href="' + href + '">' + esc(name) + '</a></th><td class="do-n">' + esc(doMoney(minor)) + '</td></tr>';
 const doSide = (tid, title, rows) => (rows ? '<section class="do-card" data-testid="do-' + tid + '"><h2>' + esc(tx(title)) + '</h2><table><tbody>' + rows + '</tbody></table></section>' : '');
+/** under the tax line when nothing earlier is owed: the return's due day (or why there is none) and today's note */
+const doTaxDetail = (tax) => [tax.due_date ? esc(tx('return due') + ' ' + doDate(tax.due_date)) : esc(tax.why || ''), ovTaxLineNote(tax)].filter(Boolean).join(' · ');
 /** the tax line, as today's tile says it: what is owed (with each earlier return's part and due day), or a refund due, the return's own GST beside the total */
 function doTaxRow(tax) {
   if (!tax || typeof tax.payable_minor !== 'number') return '';
   const earlier = ovOwesEarlier(tax), refund = earlier ? null : ovRefundMinor(tax);
   const name = ovTaxLabel(tx(tax.short || 'Tax') + ' ' + tx('owed'), refund, tax);
-  const parts = earlier ? ovOwedParts(tax) : [tax.due_date ? esc(tx('return due') + ' ' + doDate(tax.due_date)) : esc(tax.why || ''), ovTaxLineNote(tax)].filter(Boolean).join(' · ');
+  const parts = earlier ? ovOwedParts(tax) : doTaxDetail(tax);
   const minor = earlier ? tax.owed_total_minor : refund === null ? tax.payable_minor : refund;
   return '<tr data-testid="do-tax"><th scope="row"><a href="#gstclose">' + esc(tx(name)) + '</a>' + (parts ? '<div class="do-hint">' + parts + '</div>' : '') + '</th><td class="do-n">' + esc(doMoney(minor)) + '</td></tr>';
 }
@@ -154,6 +167,7 @@ function doFoot() {
 function doCharts(answer) {
   return '<div class="ov-pics">' + ovSalesCards(answer) + ovProfitCard(answer) + ovDuesCard(answer, 'customer') + ovDuesCard(answer, 'supplier') + ovCashCard(answer) + '</div>';
 }
+/** the title row: how far the books are in, the period picker and today's compare picker */
 function doBar() {
   const answer = DOING.state === 'ready' ? DOING.answer : null;
   return ovCss() + '<div class="do-bar"><h1>' + esc(tx('How we are doing')) + '</h1>' +
@@ -161,6 +175,7 @@ function doBar() {
     '<select class="inp" data-testid="do-pick" aria-label="' + esc(tx('Which period')) + '" onchange="doPick(this.value)">' +
     DO_PERIODS.map((item) => '<option value="' + item[0] + '"' + (item[0] === DOING.period ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('') + '</select>' + ovCmpSelect().replace('ovCmpPick(this.value)', 'doCmp(this.value)') + '</div>'; /* today's compare picker, painting this page */
 }
+/** the whole page as it stands now: loading, not read with Try again, or the answer */
 function doPaint() {
   const box = document.getElementById('do_main');
   if (!box) return;
@@ -182,6 +197,7 @@ function doPaintRisk() {
 /** GET /risk works out the whole cash forecast and does not depend on the period: asked after the page stands, once a visit, again only by "Try again" */
 function doRiskLoad() {
   const generation = ++DOING.riskGen;
+  /* puts an answer on the page, unless a newer read was started */
   const set = (risk) => {
     if (generation !== DOING.riskGen) return;
     DOING.risk = risk;
@@ -189,6 +205,7 @@ function doRiskLoad() {
   };
   set({ wait: true });
   const slow = setTimeout(() => { if (DOING.risk && DOING.risk.wait) set({ slow: true }); }, DO_SLOW_MS);
+  /* the answer, a refusal for this seat, or a failure with Try again */
   return api('booksRisk').then((risk) => { clearTimeout(slow); set(risk || { failed: true }); }, (error) => {
     clearTimeout(slow);
     console.warn('doing: what to look at first not read', error);
@@ -203,20 +220,20 @@ async function doLoad() {
   try {
     const registration = CBTaxReg.read();
     const answer = await api('booksOverview', { query: { period: DOING.period } });
-    const reg = await registration;
+    const taxRegistration = await registration;
     if (generation !== DOING.gen) return;
     Object.assign(DOING, { answer: answer, state: answer ? 'ready' : 'error' });
-    Object.assign(OVERVIEW, { reg: reg, answer: answer, period: DOING.period, trend: null });
+    Object.assign(OVERVIEW, { reg: taxRegistration, answer: answer, period: DOING.period, trend: null });
     if (answer) ovTrendLoad(DOING.period, OVERVIEW.gen).then(() => { if (generation === DOING.gen && OVERVIEW.trend) doPaint(); }); /* today's second read: the sales buckets of the period */
   } catch (error) {
     if (generation !== DOING.gen) return;
     console.warn('doing: not read', error);
     Object.assign(DOING, { state: 'error', error: error });
   }
-  const ask = DOING.state === 'ready' && DOING.answer.may_read_risk === true && !DOING.risk;
-  if (ask) DOING.risk = { wait: true };
+  const mayAskRisk = DOING.state === 'ready' && DOING.answer.may_read_risk === true && !DOING.risk;
+  if (mayAskRisk) DOING.risk = { wait: true };
   doPaint();
-  if (ask) doRiskLoad();
+  if (mayAskRisk) doRiskLoad();
 }
 function doPick(period) {
   DOING.period = period;
@@ -226,6 +243,7 @@ function doCmp(value) {
   ovCmpPick(value);
   doPaint();
 }
+/** the painter books-places calls: a fresh visit */
 function doView(body) {
   Object.assign(DOING, { answer: null, risk: null, riskGen: DOING.riskGen + 1 }); /* a new visit asks again */
   body.innerHTML = '<div id="do_main" class="do" data-testid="do"></div>';
