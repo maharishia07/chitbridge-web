@@ -228,8 +228,8 @@ function bkRemindGuardExits() {
 /** the window: large, the earlier contact on top, the reminder written */
 function bkRemindPlain(target, words) {
   REMIND = { target: target, first: words, said: '', busy: false };
+  /* where-used: out-of-scope the mount is bkDialogMount(4): the host screen's own code plus -U24, so it cannot be one literal */
   ui.dialog({
-    /* where-used: out-of-scope the mount is bkDialogMount(4): the host screen's own code plus -U24, so it cannot be one literal */
     mount: bkDialogMount(4),
     pop: 'POP094',
     wide: true,
