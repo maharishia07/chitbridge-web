@@ -79,7 +79,7 @@
     return esc(said) || bkLgDash();
   }
   function moneyColumn(key, label, currency) {
-    return { key: key, label: label, prio: 1, num: true, w: 110, html: true, cell: function (row) { return row[key] == null ? bkLgDash() : esc(bkMoney(row[key], currency)); } };
+    return { key: key, label: label, prio: 1, keep: true, num: true, w: 110, html: true, cell: function (row) { return row[key] == null ? bkLgDash() : esc(bkMoney(row[key], currency)); } };
   }
   function columns(list, currency) {
     return [
@@ -88,7 +88,7 @@
       { key: 'due_date', label: tx('Due'), prio: 1, keep: true, w: 90, html: true, cell: function (row) { return row.due_date ? esc(tableDay(row.due_date)) : bkLgDash(); } },
       moneyColumn('amount_minor', tx('Amount'), currency),
       afterShown(list) ? moneyColumn('after_minor', tx('After it'), currency) : null,
-      { key: 'note', label: tx('What to know'), prio: 2, w: 170, html: true, cell: function (row) { return esc(noteWords(row)) || bkLgDash(); } },
+      { key: 'note', label: tx('What to know'), prio: 2, keep: true, w: 170, html: true, cell: function (row) { return esc(noteWords(row)) || bkLgDash(); } },
       { key: 'act', label: ' ', prio: 1, pin: 'end', w: 70, html: true, cell: payButton }
     ].filter(Boolean);
   }
