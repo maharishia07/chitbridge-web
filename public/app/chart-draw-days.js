@@ -191,7 +191,7 @@
     }).join('');
     var holidays = days.filter(function (day) { return kinds(day, shop).indexOf('holiday') >= 0; });
     var below = covers(shop, opts.range) && holidays.length ? cells(words('of these, public holidays'), lineOf(holidays, inPeriod, opts), true) : '';
-    var heads = [words('Day'), words('Days'), words('Payments'), words('Total'), words('Average a day')];
+    var heads = [words('Day'), words('Days'), words(opts.countHead || 'Payments') /* the page's own word for what it counts */, words('Total'), words('Average a day')];
     holder.innerHTML =
       '<div class="cbdays-scroll" tabindex="0"><table class="cbdays-table"><caption>' + escape(words('By day of the week')) + '</caption><thead><tr>' +
       heads.map(function (head) { return '<th scope="col">' + escape(head) + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody>' +

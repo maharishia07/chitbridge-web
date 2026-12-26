@@ -339,7 +339,7 @@
     '.cbcal th{font-size:11px;font-weight:400;color:var(--muted-2,var(--grey,#5E594D));padding:0;border:0;background:none;text-align:center}.cbcal td{padding:0;border:0;background:none;cursor:default}.cbcal td[data-cbcal-day]{cursor:pointer}' +
     '.cbcal-box{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;box-sizing:border-box;min-height:24px;aspect-ratio:1;border-radius:4px;border:1px solid transparent;font-size:12px;line-height:1.2;overflow:hidden}' +
     '.cbcal-box b{font-weight:600}.cbcal-box i{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}.cbcal-small .cbcal-box i{font-size:10px}.cbcal-none{background:var(--sub,var(--paper,#F3EFE6))}' +
-    ramp('.cbcal', [14, 24, 34, 44]) + bars('.cbcal-figures') + ramp('.cbcal-compact', [22, 45, 70, 100]) + ramp('.cbcal-legend', [22, 45, 70, 100]) +
+    ramp('.cbcal', [14, 24, 34, 44]) + bars('.cbcal-figures') + ramp('.cbcal-compact', [22, 45, 70, 100]) + ramp('.cbcal-legend', [22, 45, 70, 100]) + ramp('.cbcal-figures .cbcal-legend', [14, 24, 34, 44]) /* a swatch is the shade its cells are painted with */ +
     '.cbcal-compact td .cbcal-d,.cbcal-compact td .cbcal-v{display:none}.cbcal-figures .cbcal-box{aspect-ratio:auto;min-height:44px}' +
     '.cbcal-closed{border:1px dashed var(--muted-2,var(--grey,#5E594D))}.cbcal-holiday::after{content:"";position:absolute;top:0;right:0;border-top:9px solid var(--ink,#1D1B16);border-left:9px solid transparent}' +
     '.cbcal-flag::before{content:"";position:absolute;left:2px;top:2px;width:7px;height:7px;border-radius:50%;background:var(--amber,#B4690E);box-shadow:0 0 0 1px var(--card,#fff)}' +
