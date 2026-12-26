@@ -61,13 +61,14 @@ function seat(words) {
   const broken = page(['doing'], (ctx, word) => ctx.CBPlaces.add(word, async () => { throw new Error('boom'); }));
   await broken.open('overview');
   assert.deepStrictEqual(broken.painted, ['old overview']);
-  /* Period end on: its own row and view, and every old view of it opens the new page */
+  /* Period end on: its own row and view only. Its steps open the old pages, so #lock and #gstclose stay the old pages, for the owner and the auditor */
   const period = page(['periodend'], (ctx, word) => ctx.CBPlaces.add(word, (body, view) => period.painted.push('new ' + view)));
   assert.strictEqual(period.ctx.MENU_VIEWS[0][0], 'periodend');
   assert.deepStrictEqual(Array.from(period.ctx.NAV_GROUPS[0][1]), ['periodend', 'lock']);
   await period.open('periodend');
-  await period.open('lock');
-  assert.deepStrictEqual(period.painted, ['new periodend', 'new lock']);
+  assert.deepStrictEqual(period.painted, ['new periodend']);
+  assert.deepStrictEqual(Object.keys(period.ctx.BK.views), ['receivables', 'payables', 'overview', 'periodend'], 'lock, gstclose and the other steps are not taken over');
+  assert.ok(['lock', 'gstclose'].every((view) => seat(['periodend']).roleOpens('auditor', view)));
   /* the menu: a word alone takes nothing; with shortmenu its replaced entries go; Receivables stays while Dues is not drawn */
   assert.strictEqual(page(['periodend']).ctx.placeHides('assets'), false);
   const short = page(['periodend', 'dueslist', 'shortmenu']).ctx;

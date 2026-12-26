@@ -10,7 +10,7 @@
  * RISK      ui
  */
 'use strict';
-/* views: the views the new page stands on; menu: the entries it replaces (shortmenu). A row with no page of its own name is app/place-<word>.js and .css,
+/* views: the views the new page stands on; menu: the entries it replaces (shortmenu). Period end is a frame whose steps open the old pages, so it stands on its own view only. A row with no page of its own name is app/place-<word>.js and .css,
    which hands its painter to CBPlaces.add; a row may name its own files and painter (dueslist). A word with no view hooks itself in from its own file */
 const BOOKS_PLACES = {
   dueslist: { views: ['dues', 'receivables'], menu: ['receivables'], js: ['cb-tile-list', 'dues-side', 'dues-list'], css: ['cb-tile-list'], page: 'duesListPage' },
@@ -19,7 +19,7 @@ const BOOKS_PLACES = {
   todolist: { views: ['todo'], menu: [] },
   doing: { views: ['overview'], menu: [] },
   newentry: { views: [], menu: [] },
-  periodend: { views: ['periodend', 'lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose'], menu: ['lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose'] },
+  periodend: { views: ['periodend'], menu: ['lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose'] },
   'risk-credit': { views: [], menu: [] },
   'risk-cash': { views: [], menu: [] },
   'risk-operations': { views: [], menu: [] },
