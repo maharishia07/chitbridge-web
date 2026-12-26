@@ -109,7 +109,7 @@
 @media (max-width:520px){.bgc-long{display:none}.bgc-short{display:inline}.bgc-row{font-size:13px;gap:2px 6px;padding:4px}.bgc-date{flex-basis:3.6em}.bgc-tick{min-width:30px}.bgc-what{gap:6px}.bgb-open{padding-left:6px;padding-right:6px}}
 .bgc-side{display:flex;flex-direction:column}@container (max-width:859.98px){.bgc-act{order:2;position:sticky;bottom:0;z-index:2}}
 @container (min-width:860px){.bgc-grid{grid-template-columns:minmax(0,420px) minmax(0,1fr)}.bgc-side{position:sticky;top:var(--bgc-top,142px);max-height:calc(100vh - var(--bgc-top,142px) - 8px)}.bgc-act{flex:0 0 auto}.bgc-list{flex:1 1 auto;min-height:160px;overflow-y:auto}}
-.bulk-strip{position:fixed;left:16px;bottom:16px;z-index:50;margin:0;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 2px 10px rgba(0,0,0,.18);font-weight:600}
+.bulk-strip{position:fixed;left:16px;bottom:calc(16px + var(--cb-band,0px));z-index:50;margin:0;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 2px 10px rgba(0,0,0,.18);font-weight:600}
 .bulk-filters{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.bulk-day{display:inline-flex;gap:4px;align-items:center}.bulk-chips{margin:6px 0;font-weight:600}.bht-row>.bulk-tick{flex:0 0 auto}
 /* the payments window (bank-group-window.js): head, one filter row, the chart's own band, two panes that scroll, one bottom row. Only theme names, no fixed colours */
 .bgw{width:calc(100vw - 24px);max-width:none;height:calc(100vh - 24px);max-height:none;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);overflow:hidden}

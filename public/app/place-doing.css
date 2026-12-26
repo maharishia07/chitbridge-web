@@ -1,1 +1,29 @@
-/* app/place-doing.css — the styles of the new page "doing" (fetched only when the word is on; app/books-places.js) */
+/* app/place-doing.css — How we are doing, the new page (place-doing.js). Every rule hangs under .do: nothing reaches another page. */
+.do { padding: 0 12px 12px; color: var(--ink, #2a2418); }
+body:has(.do .do-pics) .titlebar { flex: none; } /* the shared .ov-pics rule makes .main a fixed column: without this the heading is squeezed and its first line (the way back) is cut */
+body:has(.do .do-pics) .content { overflow-y: auto; } /* and this page scrolls in the space under the heading */
+.do .do-bar { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin: 6px 0 10px; }
+.do .do-bar h1 { margin: 0; font-size: var(--fs-4, 22px); }
+.do .do-bar select { margin-left: auto; }
+.do .do-card { border: 1px solid var(--line-3, #d8ccb0); border-radius: 12px; background: var(--card, #fffdf8); margin-bottom: 12px; overflow: hidden; }
+.do .do-card h2 { margin: 0; padding: 10px 14px 6px; font-size: var(--fs-3, 16px); }
+.do .do-card table { width: 100%; border-collapse: collapse; }
+.do .do-card th, .do .do-card td { padding: 8px 14px; text-align: start; font-weight: normal; vertical-align: baseline; }
+.do .do-card thead th { font-size: var(--fs-1, 12px); text-transform: uppercase; letter-spacing: .05em; color: var(--ink, #2a2418); border-bottom: 1px solid var(--line-3, #d8ccb0); }
+.do .do-card tbody tr:nth-child(even) { background: var(--zebra, color-mix(in srgb, var(--ink, #2a2418) 5%, var(--card, #fffdf8))); } /* mixed from the theme, so a dark theme stripes dark */
+.do .do-card .do-n { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.do .do-card a { font-weight: 600; }
+.do .do-says, .do .do-hint { color: var(--muted, #6f6450); font-size: var(--fs-1, 12px); }
+.do p.do-hint { margin: 6px 14px 10px; }
+.do p.do-risk { margin: 0 0 10px; font-weight: 600; }
+.do .do-pics .ov-pics { grid-template-columns: 1fr; } /* one under the other, each the page wide */
+.do .do-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 680px) {
+  .do { padding: 0 8px 8px; }
+  .do .do-two { grid-template-columns: 1fr; }
+  .do .do-past, .do .do-says { display: none; }
+  .do .do-card th, .do .do-card td { padding: 6px 8px; }
+}
+@media print {
+  .do .do-bar select, .do .btn { display: none; }
+}

@@ -18,7 +18,7 @@ var CB_SAID = globalThis.CB_SAID || { age: {} }; /* the shared words (day-book-k
 if (typeof EP !== 'undefined') {
   Object.assign(EP, {
     booksAccounts: { m: 'GET', p: '/api/books/accounts' },
-    booksAccountAdd: { m: 'POST', p: '/api/books/accounts' },
+    booksAccountAdd: { m: 'POST', p: '/api/books/accounts', idem: 'attempt' },
     booksDaybook: { m: 'GET', p: '/api/books/daybook' },
     booksLedger: { m: 'GET', p: '/api/books/ledger/:account' },
     booksBankRail: {
@@ -4889,12 +4889,19 @@ async function bkRemindTarget(pid) {
   var bill = ((reply && reply.proposal) || []).filter(function (item) {
     return dueOf(item) > 0 && !item.disputed;
   })[0];
-  if (!bill) throw new Error('nothing open');
+  if (!bill) return bkRemindNone(reply, dueOf);
   bill = Object.assign({}, bill, { due_minor: dueOf(bill) });
   var isChit = cbIsChitId(bill.against_ref); /* INV-new-1: a bill typed, keyed or moved in has no chit, so no chit read and no thread */
   var chit = isChit ? await bkRemindChit(bill.against_ref) : { line: null, acts: null };
   var reach = await bkRemindReach(pid);
   return { party_id: pid, chit_id: isChit ? bill.against_ref : '', line_id: chit.line, actions: chit.acts, bill: bill, currency: reply.currency, party: (reply.party && reply.party.name) || '', reach: reach.reach, phone: reach.phone };
+}
+/** nothing to ask for: when money paid ahead covers the open bills that is said, else the press says there is no open bill */
+function bkRemindNone(reply, dueOf) {
+  var covered = ((reply && reply.proposal) || []).some(function (item) { return !item.disputed && Number(item.open_minor) > 0 && dueOf(item) <= 0; });
+  if (!covered) throw new Error('nothing open');
+  toast(tx('Paid ahead covers this bill.'));
+  return null;
 }
 /** the chit behind a bill: its actions and its first live line; a failed read says so once and the reminder goes without them */
 async function bkRemindChit(chitId) {
@@ -4962,6 +4969,7 @@ function bkRemindPlainFile() {
 }
 /* open the reminder thread for one bill with the reminder words already written */
 function bkRemindOpen(target) {
+  if (!target) return; /* nothing to ask for, and that was said */
   var name = target.party || '';
   /* R73: a bill not yet late IS due, not WAS due — the day decides the sentence (bkToday: the shop's day, never UTC) */
   var late = !!(target.bill.due_date && target.bill.due_date < bkToday());
