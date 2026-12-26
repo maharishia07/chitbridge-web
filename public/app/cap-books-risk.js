@@ -64,13 +64,15 @@ function rkReadCash() {
 }
 /** what the page holds after a read: an answer that is not whole is said, never half drawn */
 const rkAnswered = (answer, cash) => (CBRiskWords.whole(answer) ? { answer: answer, cash: cash, state: 'ready', partData: {} } : { state: tx('Could not be read') });
+/** the Compliance list is asked for only while its part is switched on: the server reads the papers for nobody else */
+const rkAsks = () => (typeof bookForm === 'function' && bookForm('risk-compliance') ? { query: { list: 'compliance' } } : undefined);
 /** one read; a newer read wins; a failure is a sentence and a button, never a half page */
 async function rkLoad() {
   const generation = ++RISK.gen;
   Object.assign(RISK, { state: 'loading', refused: false });
   rkPaint();
   try {
-    const [answer, cash] = await Promise.all([api('booksRisk'), rkReadCash(), rkPartFiles()]);
+    const [answer, cash] = await Promise.all([api('booksRisk', rkAsks()), rkReadCash(), rkPartFiles()]);
     if (generation !== RISK.gen) return;
     Object.assign(RISK, rkAnswered(answer, cash));
   } catch (error) {
