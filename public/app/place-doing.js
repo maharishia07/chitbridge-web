@@ -1,8 +1,8 @@
-/* app/place-doing.js — CB ACCOUNTS › HOW WE ARE DOING, the new page (switch word "doing"): did we earn, and is it more than before? What can go wrong and what to do today is Risk & Compliance's, one line says so.
+/* app/place-doing.js — CB ACCOUNTS › HOW WE ARE DOING, the new page (switch word "doing"): did we earn, and is it more than before? What can go wrong and what to do today is Risk & Compliance's, reached from the menu.
  * CARD      26-reporting-mis-and-bi/mis
  * OWNS      DOING (this page's state) · doView · doLoad · doPaint · doHtml
  * CALLED BY app/books-places.js (fetched only when the word "doing" is on; it hands its painter to CBPlaces.add): off, today's page stands and nothing here runs
- * FLOW      doView() → GET /api/books/overview?period= → doPaint(): the headline · the Risk line · the table · they owe / you owe · the charts, one under the other at the page's width
+ * FLOW      doView() → GET /api/books/overview?period= → doPaint(): the table · the two large charts, one under the other at the page's width · they owe / you owe · the charts by age
  * ⭐ NO FIGURE OF ITS OWN: every amount and date is the read's. Nothing is added or taken away here; what the read does not give is left out, with a word why where a reader would miss it.
  * ⚠️ They owe / you owe and the dues-by-age charts stay here until Risk & Compliance has them (totals: Sunday).
  * NEEDS     cap-books-findings.js · cap-books-overview.js (its chart cards and state) · mis-charts.js
@@ -20,10 +20,6 @@ var DO_PERIODS = [['ytd', 'This year to date'], ['mtd', 'This month so far'], ['
 /** the page's one day form, the shared one: 'short' 05 Jan 27 in its lines, 'full' 05 Jan 2027 in its title line */
 const doDate = (day, form) => shopDay(day, form || 'short');
 const doMoney = (minor) => bkMoney(minor, DOING.answer && DOING.answer.currency);
-/** one line to Risk & Compliance, only for a seat the server says may read it; no number: the risk read gives no total, and this page does not ask for it */
-function doRiskLine(answer) {
-  return answer.may_read_risk ? '<p class="do-risk" data-testid="do-risk"><a href="#risk">' + esc(tx('What can go wrong, and what to do today: Risk & Compliance')) + '</a></p>' : '';
-}
 /** the month with the most sales among the period's own months, said only when there is more than one */
 function doMostIn(answer) {
   const months = (answer.bars || []).filter((bar) => bar.sold_minor !== null && bar.to >= answer.period.from && bar.from <= answer.period.to);
@@ -94,11 +90,10 @@ function doSides(answer) {
   const owe = doStanding(answer, answer.to_pay, 'supplier', ['To pay', 'Suppliers paid ahead', 'Net, you owe']) + (held ? '<tr><td colspan="2" class="do-hint">' + held + '</td></tr>' : '') + doTaxRow(answer.cash && answer.cash.gst);
   return '<div class="do-two">' + doSide('owed', 'They owe you', owed) + doSide('owe', 'You owe', owe) + '</div>';
 }
-/** the whole page from the read, in order: today's own headline sentence (the lead figure with its change on last year), the Risk line, the table, the two large charts; below them what still
- * waits for its place on Risk & Compliance. The charts arrive drawn (charts, later), so this stays a reading of the answer. */
+/** the whole page from the read, in order: the table, the two large charts; below them what still waits for its place on Risk & Compliance. No sentence above the table (the income line says it) and
+ * no line to Risk & Compliance (it is in the menu). The charts arrive drawn (charts, later), so this stays a reading of the answer. */
 function doHtml(answer, charts, later) {
-  const top = (typeof ovHeadline === 'function' ? ovHeadline(answer) : '') + doRiskLine(answer) + doTable(answer) + (charts || '');
-  return top + doSides(answer) + (later || '');
+  return doTable(answer) + (charts || '') + doSides(answer) + (later || '');
 }
 /** today's line that keeps a reader from expecting profit per item: one small line at the foot */
 function doFoot() {

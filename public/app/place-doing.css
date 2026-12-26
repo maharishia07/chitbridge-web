@@ -15,7 +15,6 @@ body:has(.do .do-pics) .content { overflow-y: auto; } /* and this page scrolls i
 .do .do-card a { font-weight: 600; }
 .do .do-says, .do .do-hint { color: var(--muted, #6f6450); font-size: var(--fs-1, 12px); }
 .do p.do-hint { margin: 6px 14px 10px; }
-.do p.do-risk { margin: 0 0 10px; font-weight: 600; }
 .do .do-pics .ov-pics { grid-template-columns: 1fr; } /* one under the other, each the page wide */
 .do .do-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 680px) {
