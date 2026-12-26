@@ -50,7 +50,7 @@ function bkRemindBody(target, words) {
     esc(bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date) + ' · ' + bkMoney(target.bill.due_minor, target.currency) + ' · ' + bkRemindDue(target.bill.due_date)) +
     '</div><div data-testid="remind_nothread">' +
     '<div id="remind_history" data-testid="remind_history" aria-live="polite">' + esc(tx('Reading…')) + '</div>' +
-    '<textarea id="remind_words" data-testid="remind_draft" class="inp" rows="3" aria-label="' + esc(tx('Your reminder')) + '" style="width:100%;max-height:14em;overflow:auto" oninput="bkRemindGrow(this)">' + esc(words) + '</textarea>' +
+    '<textarea data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' id="remind_words" data-testid="remind_draft" class="inp" rows="3" aria-label="' + esc(tx('Your reminder')) + '" style="width:100%;max-height:14em;overflow:auto" oninput="bkRemindGrow(this)">' + esc(words) + '</textarea>' +
     '<div class="supacts" style="flex-wrap:wrap;gap:8px;margin-top:8px">' + bkRemindWhatsApp(target) + bkRemindCall(target.phone) + '</div>' +
     '<p id="remind_note" data-testid="remind_note" role="status" class="sub"></p>' +
     '<div id="remind_promise" class="supacts" style="margin-top:8px"><button type="button" data-cbsid="CMP009" class="btn" data-testid="remind_promise" onclick="bkRemindPromise()">' + esc(tx('Note a promise to pay')) + '</button></div></div>'
@@ -97,40 +97,49 @@ function bkRemindPromise() {
   box.innerHTML =
     '<div class="supacts" style="flex-wrap:wrap;gap:8px;align-items:center"><label>' + esc(tx('They will pay')) + ' ' +
     bkMoneyInput({ id: 'remind_promise_amt', minor: REMIND.target.bill.due_minor }) + '</label>' +
-    '<label>' + esc(tx('on')) + ' <input type="date" class="inp" style="width:auto" data-testid="remind_promise_day" id="remind_promise_day" min="' + esc(bkToday()) + '"></label>' +
+    '<label>' + esc(tx('on')) + ' <input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' type="date" data-cbdate class="inp" style="width:auto" data-testid="remind_promise_day" id="remind_promise_day" min="' + esc(bkToday()) + '"></label>' +
     '<button type="button" data-cbsid="CMP009" class="btn" data-testid="remind_promise_save" onclick="bkRemindPromiseSave()">' + esc(tx('Note it')) + '</button></div>';
   document.getElementById('remind_promise_day').focus();
 }
-/** the promise is written the one way a promise is written, the call outcome "Will pay" (the Dues page reads it); a server that keeps no promises gets a follow-up, and it is called that */
+/** why the promise cannot be noted yet, as said to the person; '' when it can */
+function bkRemindPromiseWrong(amount, promisedDay) {
+  if (!(amount > 0)) return tx('Type how much they will pay.');
+  if (!promisedDay) return tx('Choose the day they will pay.');
+  return promisedDay < bkToday() ? tx('Choose today or a later day.') : '';
+}
+/** the promise is written the one way a promise is written, the call outcome "Will pay" (the Dues page reads it); a server that keeps no promises gets a follow-up. Answers whether a promise was kept */
+async function bkRemindPromiseWrite(target, amount, promisedDay) {
+  try {
+    var reply = await api('crmOutcome', { params: { id: target.party_id }, body: { outcome: 'will_pay', due_at: promisedDay, amount_minor: amount } });
+    return !!(reply && reply.promise); /* the server answers the promise only when it kept it; else it holds the reminder alone */
+  } catch (failure) {
+    if (failure.code !== 'BAD_OUTCOME') throw failure;
+    var about = { no: bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date), amt: bkMoney(amount, target.currency) };
+    await api('crmFollowAdd', { body: { party_id: target.party_id, what: txf('Said they will pay · {no} · {amt}', about), due_at: promisedDay, source: 'dues' } });
+    return false;
+  }
+}
+/** "Note it": checked, written once, and said as what it is */
 async function bkRemindPromiseSave() {
   var target = REMIND.target;
   var input = document.getElementById('remind_promise_day');
   if (!target || !input || REMIND.busy) return;
-  var day = input.value;
+  var promisedDay = input.value;
   var amount = bkMoneyRead('remind_promise_amt');
-  if (!(amount > 0)) return bkRemindNote(esc(tx('Type how much they will pay.')));
-  if (!day) return bkRemindNote(esc(tx('Choose the day they will pay.')));
-  if (day < bkToday()) return bkRemindNote(esc(tx('Choose today or a later day.')));
+  var wrong = bkRemindPromiseWrong(amount, promisedDay);
+  if (wrong) return bkRemindNote(esc(wrong));
   REMIND.busy = true;
-  var kept = true;
+  var kept;
   try {
-    try {
-      var reply = await api('crmOutcome', { params: { id: target.party_id }, body: { outcome: 'will_pay', due_at: day, amount_minor: amount } });
-      kept = !!(reply && reply.promise); /* the server answers the promise only when it kept it; else it holds the reminder alone */
-    } catch (failure) {
-      if (failure.code !== 'BAD_OUTCOME') throw failure;
-      kept = false;
-      var about = { no: bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date), amt: bkMoney(amount, target.currency) };
-      await api('crmFollowAdd', { body: { party_id: target.party_id, what: txf('Said they will pay · {no} · {amt}', about), due_at: day, source: 'dues' } });
-    }
+    kept = await bkRemindPromiseWrite(target, amount, promisedDay);
   } catch (failure) {
-    REMIND.busy = false;
-    bkRemindNote(esc((typeof errWhy === 'function' ? errWhy(failure) : failure.message) || tx('It could not be noted.')));
+    bkRemindNote(esc(bkRemindWhy(failure, tx('It could not be noted.'))));
     return;
+  } finally {
+    REMIND.busy = false;
   }
-  REMIND.busy = false;
   var box = document.getElementById('remind_promise');
-  var said = { amt: bkMoney(amount, target.currency), date: shopDay(day, 'short') };
+  var said = { amt: bkMoney(amount, target.currency), date: shopDay(promisedDay, 'short') };
   if (box) box.innerHTML = '<p class="sub" data-testid="remind_promised">' + esc(kept ? txf('Promise noted: {amt} on {date}.', said) : txf('Follow-up noted for {date}', said)) + '</p>';
   bkRemindNote('');
   bkRemindHistory();
@@ -140,39 +149,45 @@ function bkRemindNote(html) {
   var note = document.getElementById('remind_note');
   if (note) note.innerHTML = html;
 }
+/** what a failure says, else the fallback */
+function bkRemindWhy(failure, fallback) {
+  return (typeof errWhy === 'function' ? errWhy(failure) : failure.message) || fallback;
+}
+/** WhatsApp with the words, in the tab opened by the press; a blocked tab gets a link to press */
+function bkRemindToWhatsApp(newTab, phone, words) {
+  var link = 'https://wa.me/' + bkRemindDigits(phone) + '?text=' + encodeURIComponent(words);
+  if (!newTab) return bkRemindNote(esc(tx('Recorded.')) + ' <a data-testid="remind_link" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(tx('Open WhatsApp')) + '</a>');
+  newTab.opener = null;
+  newTab.location.href = link;
+  bkRemindNote(esc(tx('Recorded. WhatsApp is open in a new tab: press send there.')));
+}
+/** the call, after its record */
+function bkRemindToCall(phone) {
+  location.href = 'tel:' + String(phone).replace(/\s+/g, '');
+  bkRemindNote(esc(tx('Call recorded.')));
+}
 /** a press: the record first (the server's privacy gate answers there), then WhatsApp or the call; refused = nothing opens and the reason stands */
-async function bkRemindSay(way) {
+async function bkRemindSay(channel) {
   var target = REMIND.target;
   var box = document.getElementById('remind_words');
   if (!target || !box || REMIND.busy) return;
   REMIND.busy = true;
   var words = box.value;
-  var call = way === 'call';
-  var tab = call ? null : window.open('', '_blank'); /* opened in the press itself, or the browser blocks it; filled once the record stands */
+  var call = channel === 'call';
+  var newTab = call ? null : window.open('', '_blank'); /* opened in the press itself, or the browser blocks it; filled once the record stands */
   var about = { no: bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date), amt: bkMoney(target.bill.due_minor, target.currency) };
   try {
     await api('crmLog', { params: { id: target.party_id }, body: { kind: call ? 'call' : 'message', direction: 'out', body: txf(call ? 'Reminder call for {no} · {amt}' : 'Reminder for {no} opened in WhatsApp · {amt}', about) } });
   } catch (failure) {
-    if (tab) tab.close();
-    REMIND.busy = false;
-    bkRemindNote(esc((typeof errWhy === 'function' ? errWhy(failure) : failure.message) || tx('It could not be recorded, so nothing was opened.')));
+    if (newTab) newTab.close();
+    bkRemindNote(esc(bkRemindWhy(failure, tx('It could not be recorded, so nothing was opened.'))));
     return;
+  } finally {
+    REMIND.busy = false;
   }
-  REMIND.busy = false;
   REMIND.said = words;
-  if (call) {
-    location.href = 'tel:' + String(target.phone).replace(/\s+/g, '');
-    bkRemindNote(esc(tx('Call recorded.')));
-  } else {
-    var link = 'https://wa.me/' + bkRemindDigits(target.phone) + '?text=' + encodeURIComponent(words);
-    if (tab) {
-      tab.opener = null;
-      tab.location.href = link;
-      bkRemindNote(esc(tx('Recorded. WhatsApp is open in a new tab: press send there.')));
-    } else {
-      bkRemindNote(esc(tx('Recorded.')) + ' <a data-testid="remind_link" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(tx('Open WhatsApp')) + '</a>');
-    }
-  }
+  if (call) bkRemindToCall(target.phone);
+  else bkRemindToWhatsApp(newTab, target.phone, words);
   bkRemindHistory();
 }
 /** closing: words changed and not used are asked about, never dropped silently */
@@ -214,6 +229,7 @@ function bkRemindGuardExits() {
 function bkRemindPlain(target, words) {
   REMIND = { target: target, first: words, said: '', busy: false };
   ui.dialog({
+    /* where-used: out-of-scope the mount is bkDialogMount(4): the host screen's own code plus -U24, so it cannot be one literal */
     mount: bkDialogMount(4),
     pop: 'POP094',
     wide: true,
