@@ -18,7 +18,7 @@ var CB_SAID = globalThis.CB_SAID || { age: {} }; /* the shared words (day-book-k
 if (typeof EP !== 'undefined') {
   Object.assign(EP, {
     booksAccounts: { m: 'GET', p: '/api/books/accounts' },
-    booksAccountAdd: { m: 'POST', p: '/api/books/accounts' },
+    booksAccountAdd: { m: 'POST', p: '/api/books/accounts', idem: 'attempt' },
     booksDaybook: { m: 'GET', p: '/api/books/daybook' },
     booksLedger: { m: 'GET', p: '/api/books/ledger/:account' },
     booksBankRail: {

@@ -86,7 +86,7 @@ const bkaWaitHtml = () => bkaCard('bank-add-wait', '<span class="bkh-sk" style="
 /** step 2, only when the account is not certain: bank accounts only, nothing chosen for the person */
 function bkaAccountHtml() {
   const options = BANK_ADD.options;
-  if (!options.length) return bkaCard('bank-add-account-step', '<p class="bka-q">' + bkstE(tx('There is no bank account to keep this for yet.')) + '</p>' + bkaNot() + '');
+  if (!options.length) return bkaCard('bank-add-account-step', '<p class="bka-q">' + bkstE(tx('There is no bank account to keep this for yet.')) + '</p>' + (typeof bankNewButton === 'function' ? bankNewButton('bank-add-account-new') : '') + bkaNot() + '');
   return bkaCard('bank-add-account-step',
     '<p class="bka-q">' + bkstE(tx('Which account is this?')) + '</p><p class="pe-note">' + bkstE(BANK_ADD.file.name + ' · ' + txn('{count} line', '{count} lines', BANK_ADD.parsed.lines.length)) + '</p>' +
     peSel('bka_pick', [['', tx('Choose an account')]].concat(options.map((one) => [one.code, one.name])), '', '') +
