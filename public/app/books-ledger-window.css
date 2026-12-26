@@ -1,0 +1,29 @@
+/* books-ledger-window.css — the rows and head of one ledger's window (books-ledger-window.js). The window's frame is bank-hub.css .bgw; every rule here names this window or its own classes, so the payments window (the same frame) is not touched.
+   The chosen day is marked here: bank-hub.css takes the calendar's own outline off in every .bgw window. The columns are fixed widths so that the number and the amount stand in straight columns from line to line. */
+#lw_sheet .cbcal td[aria-selected="true"] .cbcal-box{outline:2px solid var(--ink);outline-offset:-2px;border-color:var(--card)}
+.lw-row{cursor:pointer;display:grid;grid-template-columns:7.5em minmax(0,1fr) 9em 10.5em;align-items:start;gap:2px 12px;padding:8px;border-bottom:1px solid var(--line)}
+.lw-row.seen{outline:2px solid var(--ink);outline-offset:-2px}
+.lw-row .lw-what{overflow-wrap:anywhere}
+.lw-row .lw-what small{display:block;color:var(--grey)}
+.lw-row .lw-ref{color:var(--grey);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw-row .num{text-align:end;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lw-row .lw-flag{grid-column:2/-1;color:var(--amber-i,var(--ink))}
+.lw-row+.tac-open{font-size:13px}
+#lw_sheet .lw-title{min-width:0;overflow-wrap:anywhere}
+#lw_sheet .lw-top .bgb-views,#lw_sheet .lw-close{flex:0 0 auto}
+#lw_sheet .lw-close{margin-inline-start:auto}
+@media (min-width:621px){#lw_sheet .lw-top{flex-wrap:nowrap}}
+#lw_sheet .bgc-side{grid-template-rows:auto auto minmax(0,1fr)}
+#lw_sheet .bgc-side .lw-head{grid-column:1/-1;grid-row:1;font-size:12px;padding:0 8px}
+#lw_sheet .seg2-btn,#lw_sheet .bgw-filters .mi{min-height:32px;font-size:14px}
+#lw_sheet .bgw-filters .mi{gap:4px;padding:0 10px;border-radius:999px}
+#lw_sheet .bgw-filters .mi input.mi-in{width:6.5em;padding:4px 0;font-size:14px}
+#lw_sheet .lw-group{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(7em,auto);gap:12px;align-items:baseline;width:100%;min-height:36px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+#lw_sheet .lw-group b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lw_sheet .lw-group small{color:var(--grey)}
+#lw_sheet .lw-group .num{text-align:end;font-weight:700}
+#lw_sheet .lw-balance{margin-inline-start:auto}
+#lw_sheet .lw-by{display:inline-flex;align-items:center;gap:6px;margin-inline-end:16px}
+#lw_sheet .lw-by small{color:var(--grey);font-size:13px}
+#lw_sheet .lw-order{margin-inline-start:16px}
+@media (max-width:620px){.lw-row{grid-template-columns:auto minmax(0,1fr) auto}.lw-row .lw-ref{display:none}}

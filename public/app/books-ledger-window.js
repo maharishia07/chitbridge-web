@@ -233,10 +233,13 @@
     return said || line.what || '';
   }
 
-  /** date · the other account and who · document number · amount */
+  /** the other account alone, without the name */
+  var otherAccount = function (line) { return otherWords(Object.assign({}, line, { party_name: '', what: '' })); };
+
+  /** date · who it names, and under it the other account when the lines of this side do not all say the same one · document number · amount */
   function rowHtml(entry, dup) {
-    var line = entry.line, other = otherWords(line);
-    return '<div class="lw-row' + (view.state.seen === entry.day ? ' seen' : '') + '" data-testid="ledger-window-row" data-day="' + entry.day + '" ' + pressable(line) + '><span>' + escape(dayWords(line.date, 'short')) + '</span><span class="lw-what" title="' + escape(line.what || other) + '">' + escape(other) + '</span>' +
+    var line = entry.line, who = line.party_name || '', said = who || otherWords(line), under = who && view.mixed ? otherAccount(line) : '';
+    return '<div class="lw-row' + (view.state.seen === entry.day ? ' seen' : '') + '" data-testid="ledger-window-row" data-day="' + entry.day + '" ' + pressable(line) + '><span>' + escape(dayWords(line.date, 'short')) + '</span><span class="lw-what" title="' + escape(line.what || otherWords(line)) + '">' + escape(said) + (under ? '<small>' + escape(under) + '</small>' : '') + '</span>' +
       '<span class="lw-ref">' + escape(line.ref || line.entry_no || '') + '</span><span class="num">' + escape(amount(entry.minor)) + '</span>' + (dup[entry.key] ? '<small class="lw-flag">' + escape(wording('Same day, same amount')) + '</small>' : '') + '</div>';
   }
 
@@ -288,6 +291,7 @@
   /** the whole window: head, narrowing, chart, calendar beside the lines, foot */
   function bodyHtml() {
     var all = linesOf(view.reply, view.side), dup = twins(all), shown = shownLines(all, view.state, dup);
+    view.mixed = new Set(all.map(function (entry) { return otherAccount(entry.line); })).size > 1;
     var by = grouping();
     var rows = (by ? groupsHtml(shown, dup, by) : shown.map(function (entry) { return rowHtml(entry, dup); }).join('')) || '<p class="cbcal-note">' + escape(wording('No entries to show.')) + '</p>';
     return '<div class="bgw-box" data-testid="ledger-window">' + headHtml() + filtersHtml() + chartHtml(all, shown) +
@@ -402,14 +406,6 @@
     opener.focus({ preventScroll: true });
   }
 
-  /** the page's look for a window (bank-hub.css .bgw), and the ledger's own rows; every rule names this window's id, so the payments window (the same classes) is not touched */
-  /* the chosen day is marked here: bank-hub.css takes the calendar's own outline off in every .bgw window (the payments window has its own mark), so this window says it again */
-  var ROW_STYLES = '#lw_sheet .cbcal td[aria-selected="true"] .cbcal-box{outline:2px solid var(--ink);outline-offset:-2px;border-color:var(--card)}.lw-row{cursor:pointer;display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,12em) auto;gap:2px 12px;padding:8px;border-bottom:1px solid var(--line)}.lw-row.seen{outline:2px solid var(--ink);outline-offset:-2px}' +
-    '.lw-row .lw-what,.lw-row .lw-ref{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lw-row .lw-ref{color:var(--grey)}.lw-row .num{text-align:end;font-weight:600}.lw-row .lw-flag{grid-column:2/-1;color:var(--amber-i,var(--ink))}' +
-    '#lw_sheet .lw-title{min-width:0;overflow-wrap:anywhere}#lw_sheet .lw-top .bgb-views,#lw_sheet .lw-close{flex:0 0 auto}#lw_sheet .lw-close{margin-inline-start:auto}@media (min-width:621px){#lw_sheet .lw-top{flex-wrap:nowrap}}#lw_sheet .bgc-side .lw-head{grid-column:1/-1;grid-row:1;font-size:12px;padding:0 8px}' +
-    '#lw_sheet .seg2-btn,#lw_sheet .bgw-filters .mi{min-height:32px;font-size:14px}#lw_sheet .bgw-filters .mi{gap:4px;padding:0 10px;border-radius:999px}#lw_sheet .bgw-filters .mi input.mi-in{width:6.5em;padding:4px 0;font-size:14px}' +
-    '.lw-row+.tac-open{font-size:13px}#lw_sheet .lw-group{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(7em,auto);gap:12px;align-items:baseline;width:100%;min-height:36px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}#lw_sheet .lw-group b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lw_sheet .lw-group small{color:var(--grey)}#lw_sheet .lw-group .num{text-align:end;font-weight:700}#lw_sheet .lw-balance{margin-inline-start:auto}#lw_sheet .lw-by{display:inline-flex;align-items:center;gap:6px;margin-inline-end:16px}#lw_sheet .lw-by small{color:var(--grey);font-size:13px}#lw_sheet .lw-order{margin-inline-start:16px}#lw_sheet .bgc-side{grid-template-rows:auto auto minmax(0,1fr)}@media (max-width:620px){.lw-row{grid-template-columns:auto minmax(0,1fr) auto}.lw-row .lw-ref{display:none}}';
-
   /** the last entry opened under a line, if any */
   function openedEntry() {
     var all = root.document.querySelectorAll('#' + ID + ' .tac-open');
@@ -437,10 +433,8 @@
     var node = root.document.getElementById(ID);
     if (node) return node;
     if (!root.document.getElementById('lw_css')) {
-      var style = root.document.createElement('style');
-      style.id = 'lw_css';
-      style.textContent = ROW_STYLES;
-      root.document.head.appendChild(style);
+      var look = Object.assign(root.document.createElement('link'), { id: 'lw_css', rel: 'stylesheet', href: '/app/books-ledger-window.css?v=' + (root.CB_BUILD || '') }); /* the window's own rows, beside bank-hub.css .bgw */
+      root.document.head.appendChild(look);
     }
     node = root.document.createElement('dialog');
     node.id = ID;
