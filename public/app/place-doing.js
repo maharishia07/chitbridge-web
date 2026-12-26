@@ -5,7 +5,7 @@
  * FLOW      doView() → GET /api/books/overview?period= → doPaint(): the table · they owe / you owe · today's charts; then, once a visit and only where the overview says may_read_risk, GET /api/books/risk fills the first card and the late figure
  * ⭐ NO FIGURE OF ITS OWN: every amount and date is one of the two reads' (or the bank page's own ovFindBank). Nothing is added or taken away here; what no read gives is left out, with a word why where a reader would miss it.
  * OLD PAGE  kept: tiles (as lines and pairs, each a press to its page), tax with earlier parts and due days, held note, pictures and their charts, both pickers, findings, year-start and part-way notes.
- *           not carried: the headline sentence (the table's lines say it, each with its change on last year).
+ *           The headline sentence is today's own (ovHeadline), at the top.
  * NEEDS     risk-words.js · cap-books-findings.js (ovFindBank) · cap-books-overview.js (its chart cards and state) · mis-charts.js
  * ID        BKS026
  * OWNER     cb-reports
@@ -157,7 +157,8 @@ function doSides(answer, risk) {
 }
 /** the whole page from the two reads and the bank page's own look */
 function doHtml(answer, risk, bank) {
-  return (risk ? '<div class="do-top" id="do_top">' + doFirst(risk, answer, bank) + '</div>' : '') + doTable(answer) + doSides(answer, risk);
+  /* the headline sentence is today's own (ovHeadline): the lead figure with its change on last year */
+  return (typeof ovHeadline === 'function' ? ovHeadline(answer) : '') + (risk ? '<div class="do-top" id="do_top">' + doFirst(risk, answer, bank) + '</div>' : '') + doTable(answer) + doSides(answer, risk);
 }
 /** today's line that keeps a reader from expecting profit per item: one small line at the foot */
 function doFoot() {

@@ -31,6 +31,10 @@ const risk = (summary, credit, operations) => ({
 });
 const unlooked = { looked: false, rows: [] };
 const firsts = (html) => (html.match(/data-testid="do-first-\w+"/g) || []).map((m) => m.slice(22, -1));
+/* today's headline sentence stays, first on the page */
+global.ovHeadline = (a) => 'HEADLINE ' + a.period.word + ';';
+assert.ok(doHtml(answer(), { refused: true }, unlooked).indexOf('HEADLINE ytd;') === 0, 'the headline sentence is today\'s own and comes first');
+delete global.ovHeadline;
 
 let html = doHtml(answer(), risk({ below_zero_now: true }, { amount_minor: 900, late_count: 3, items: [{ who: 'One', amount_minor: 100 }, { who: 'Two', amount_minor: 800 }] }), unlooked);
 assert.deepStrictEqual(firsts(html), ['cash', 'late', 'bank'], 'three lines at most, in this order');
