@@ -42,9 +42,9 @@ function mountBoard() {
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
   const srv = await serve.serve(), b = await chromium.launch(), threw = [];
-  for (const theme of ['cream', 'dark']) for (const width of [1366, 390]) {
+  for (const [theme, width, height] of [['cream', 1366, 900], ['cream', 1138, 640], ['cream', 390, 900], ['dark', 1366, 900], ['dark', 390, 900]]) {
     const tag = width + '-' + (theme === 'dark' ? 'dark' : 'light');
-    const ctx = await b.newContext({ viewport: { width, height: 900 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+    const ctx = await b.newContext({ viewport: { width, height }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
     await ctx.route('**/api/**', (route) => {
       const r = C.wrap(route, 'walk-bank-days'), p = new URL(r.request().url()).pathname;
@@ -62,6 +62,7 @@ function mountBoard() {
     await p.click('[data-testid="bank-group-window-open"]');
     await p.waitForSelector('[data-testid="bank-group-days"]', { timeout: 20000 });
     await p.waitForTimeout(500); /* the shop's state answers and the window paints once more */
+    ok(/05 Oct 26/.test(await p.textContent('#bgw_sheet [data-testid="bank-group-list"]')) || width < 521, tag + ': the list writes the day as 05 Oct 26');
     await p.click('[data-testid="bank-group-days"] > summary');
     const said = () => p.textContent('[data-testid="bank-group-days-said"]');
     const tick = async (name, value, on) => { await p.locator('.cbdays input[data-days="' + name + '"][value="' + value + '"]').setChecked(on); await p.waitForTimeout(250); };
@@ -84,8 +85,17 @@ function mountBoard() {
     ok(wide[0] <= wide[1], tag + ': nothing scrolls sideways (' + wide.join('/') + ')');
     const cut = await p.evaluate(() => [...document.querySelectorAll('.cbdays label')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.textContent.trim()));
     ok(cut.length === 0, tag + ': every days tick is inside the screen ' + cut.join(', '));
-    await p.click('[data-testid="bank-group-days-week"] > summary');
+    await tick('holiday', 1, false);
+    await tick('weekday', 6, false);
+    await tick('weekday', 7, false);
+    await p.click('[data-testid="bank-group-days-week-head"]');
+    await p.waitForSelector('#bgw_sheet .cbdays-table', { timeout: 8000 });
     ok(/650\.00/.test(await p.textContent('.cbdays-table')), tag + ': the weekday table adds to 650.00');
+    const room = await p.evaluate(() => {
+      const box = (s) => document.querySelector('#bgw_sheet ' + s).getBoundingClientRect(), table = box('.cbdays-table'), hold = box('.bgw-week'), chart = document.querySelector('#bgw_sheet .bgw-chart');
+      return { cut: Math.round(table.bottom - hold.bottom), chart: getComputedStyle(chart).display, list: Math.round(box('.bgw-foot').top - box('.bgw-mid').top) };
+    });
+    ok(room.cut <= 1 && (width < 621 || (room.chart === 'none' && room.list >= 120)), tag + ': the table is whole, in the chart\'s place, and the calendar and list keep their room ' + JSON.stringify(room));
     await p.screenshot({ path: path.join(SHOTS, 'bank-days-week-' + tag + '.png') });
     const axe = await A.check(p, { include: '#bgw_sheet' });
     ok(axe.violations.length === 0, tag + ': axe WCAG 2.2 AA on the window' + (axe.violations.length ? ' — ' + axe.violations.map((v) => v.id + ' x' + v.count).join(', ') : ''));

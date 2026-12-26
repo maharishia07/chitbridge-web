@@ -115,7 +115,17 @@ function bgwDaysRange(lines) {
 /** the Days control, shut until asked for, and the sentence that stands while something is ticked */
 function bgwDaysHtml() {
   if (!bgwDaysOn()) return '';
-  return '<details class="bgw-days" data-testid="bank-group-days"' + (bgwBoard().daysOpen ? ' open' : '') + ' ontoggle="bgwBoard().daysOpen=this.open"><summary>' + bgbEsc(tx('Days')) + '</summary><div class="bgw-days-in"><div data-days-box></div><details class="bgw-days-week" data-testid="bank-group-days-week"' + (bgwBoard().weekOpen ? ' open' : '') + ' ontoggle="bgwBoard().weekOpen=this.open"><summary>' + bgbEsc(tx('By day of the week')) + '</summary><div data-days-table></div></details></div></details><p class="bgw-days-said" data-testid="bank-group-days-said" role="status"></p>';
+  const part = (name, key, words, inside) => '<details class="' + name + '" data-testid="' + key + '"' + (bgwBoard()[name === 'bgw-days' ? 'daysOpen' : 'weekOpen'] ? ' open' : '') + ' ontoggle="bgwDaysToggle(\'' + (name === 'bgw-days' ? 'daysOpen' : 'weekOpen') + '\',this.open)"><summary data-testid="' + key + '-head">' + bgbEsc(words) + '</summary>' + inside + '</details>';
+  return part('bgw-days', 'bank-group-days', tx('Days'), '<div class="bgw-days-in"><div data-days-box></div>' + part('bgw-days-week', 'bank-group-days-week', tx('By day of the week'), '') + '</div>') + '<p class="bgw-days-said" data-testid="bank-group-days-said" role="status"></p>';
+}
+/** the weekday table stands in the chart's place while it is open (on a phone: above the chart) */
+const bgwWeekOn = () => bgwDaysOn() && !!(bgwBoard().daysOpen && bgwBoard().weekOpen);
+function bgwDaysToggle(which, open) {
+  const board = bgwBoard();
+  if (!!board[which] === open) return; /* a repaint draws an open one and reports it again */
+  const before = bgwWeekOn();
+  board[which] = open;
+  if (before !== bgwWeekOn()) bgwPaint();
 }
 /** the shared part draws its ticks, sentence and weekday table into the window just painted */
 function bgwDaysPaint(node, group) {
@@ -126,7 +136,7 @@ function bgwDaysPaint(node, group) {
   const shown = bgbInAmount(bgwShown(whole, bgwFlags(group))), now = typeof CBShopTime !== 'undefined' ? CBShopTime.today() : '';
   part.control(box, board.days || {}, shop, bgwDays, { words: tx });
   node.querySelector('.bgw-days-said').textContent = part.sentence(board.days || {}, shop, range, { count: txn('{count} payment', '{count} payments', shown.length, {}), value: bgbAmount(bgbSetFigures(shown).total) }, { words: tx, today: now });
-  part.table(node.querySelector('[data-days-table]'), whole.filter(bgwInMonth), {
+  if (bgwWeekOn()) part.table(node.querySelector('[data-days-table]'), whole.filter(bgwInMonth), {
     dayOf: bgcDayOf, value: (item) => item.line.debit_minor, sum: money, format: bgbAmount, shop, range, today: now, words: tx,
     /* equal shares of the total, one a day: the middle share is the average, to the nearest minor unit */
     average: (total, days) => bgbMoney().allocate({ amount_minor: total, currency: bgbCur() }, Array(days).fill(1))[Math.floor(days / 2)].amount_minor
@@ -325,7 +335,7 @@ function bgwHtml(group) {
   const close = '<button data-cbsid="CMP005" type="button" class="bks-btn" data-testid="bank-group-close" onclick="bgwClose()"' + (bgbPosting() ? ' disabled' : '') + '>' + bgbEsc(tx('Close')) + '</button>';
   return '<div class="bgw-box" data-testid="bank-group-window"><div class="bgw-head"><span class="grow">' + title + '</span>' + close + '</div>' +
     '<div class="bgw-filters">' + bgwFiltersHtml(whole) + bgbChipsHtml(bgwMonthLines(whole), lines) + bgwDaysHtml() + '</div>' + bgwStatementHtml() +
-    '<div class="bgw-chart" data-testid="bank-group-chart">' + bgwChartHtml(group, flags, lines) + '</div>' +
+    (bgwWeekOn() ? '<div class="bgw-week" data-days-table></div>' : '') + '<div class="bgw-chart' + (bgwWeekOn() ? ' bgw-away' : '') + '" data-testid="bank-group-chart">' + bgwChartHtml(group, flags, lines) + '</div>' +
     '<div class="bgw-mid">' + (bgwEmptyMonthHtml(group) || bgcOpenHtml(lines, bgbLineHtml, board, '', { html: bgbSortHtml(), whole, bare: true })) + '</div>' +
     '<div class="bgw-foot">' + bgwSummaryHtml(group, flags) + bgwDeadHtml() + bgwProgressHtml() + (typeof bulkQuestionHtml === 'function' ? bulkQuestionHtml() : '') + bgbLeftHtml() + '<div class="bgw-answer">' + bgbActionsHtml(group, bulkChart()) + '</div></div></div>';
 }
