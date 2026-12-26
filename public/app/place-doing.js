@@ -80,7 +80,7 @@ function doTaxRow(tax) {
 /** one side's standing: the server's net figure alone, or (paid ahead) owed · paid ahead · net as the Dues page heads them */
 function doStanding(answer, total, side, words) {
   if (!total || total.minor === null || total.minor === undefined) return '';
-  const reply = { side_groups: answer.side_groups, total_minor: side === 'supplier' ? -total.minor : total.minor }; /* sum-ok: the sign the Dues reply gives a supplier net, no sum */
+  const reply = { side_groups: answer.side_groups, side_net: answer.side_net, total_minor: side === 'supplier' ? -total.minor : total.minor }; /* sum-ok: the sign the Dues reply gives a supplier net, no sum */
   const parts = bkDuesNetParts(reply, side);
   if (!parts) return doPair(tx(words[0]), total.minor, '#dues');
   return doPair(tx(words[0]), parts.owed, '#dues') + doPair(tx(words[1]), parts.paid, '#dues') + doPair(tx(words[2]), parts.net, '#dues');
@@ -94,20 +94,50 @@ function doSides(answer) {
   const owe = doStanding(answer, answer.to_pay, 'supplier', ['To pay', 'Suppliers paid ahead', 'Net, you owe']) + (held ? '<tr><td colspan="2" class="do-hint">' + held + '</td></tr>' : '') + doTaxRow(answer.cash && answer.cash.gst);
   return '<div class="do-two">' + doSide('owed', 'They owe you', owed) + doSide('owe', 'You owe', owe) + '</div>';
 }
-/** the whole page from the read: today's own headline sentence (the lead figure with its change on last year), the Risk line, the table, who owes whom */
-function doHtml(answer) {
-  return (typeof ovHeadline === 'function' ? ovHeadline(answer) : '') + doRiskLine(answer) + doTable(answer) + doSides(answer);
+/** the whole page from the read, in order: today's own headline sentence (the lead figure with its change on last year), the Risk line, the table, the two large charts; below them what still
+ * waits for its place on Risk & Compliance. The charts arrive drawn (charts, later), so this stays a reading of the answer. */
+function doHtml(answer, charts, later) {
+  const top = (typeof ovHeadline === 'function' ? ovHeadline(answer) : '') + doRiskLine(answer) + doTable(answer) + (charts || '');
+  return top + doSides(answer) + '<div class="do-stands"></div>' + (later || '');
 }
 /** today's line that keeps a reader from expecting profit per item: one small line at the foot */
 function doFoot() {
   return ovItemNote();
 }
-/** today's charts, drawn by today's own cards (one calculation), at this page's size: the full width, half the window high */
-function doCharts(answer, box) {
-  OVERVIEW.size = { width: Math.max(220, (box.clientWidth || 640) - 34), high: Math.max(220, Math.round((window.innerHeight || 700) / 2)) };
-  const html = '<div class="ov-pics">' + ovSalesCards(answer) + ovProfitCard(answer) + ovDuesCard(answer, 'customer') + ovDuesCard(answer, 'supplier') + ovCashCard(answer) + '</div>';
+/** today's own picture cards (one calculation each), drawn at a size this page says: the page's width, and the height given */
+function doSized(box, high, draw) {
+  OVERVIEW.size = { width: Math.max(220, (box.clientWidth || 640) - 34), high: high };
+  const html = draw();
   OVERVIEW.size = null;
-  return html;
+  return '<div class="ov-pics">' + html + '</div>';
+}
+/** the two charts that are this page's own: sales and profit, one under the other, each half the window high */
+function doCharts(answer, box) {
+  const half = Math.max(220, Math.round((window.innerHeight || 700) / 2));
+  return doSized(box, half, () => ovSalesCards(answer) + ovProfitCard(answer));
+}
+/** what customers owe and what we owe, by age: here until Risk & Compliance has them */
+function doDuesPics(answer) {
+  return ovDuesCard(answer, 'customer') + ovDuesCard(answer, 'supplier');
+}
+/** the pictures still waiting for their place on Risk & Compliance, at today's card height */
+function doLater(answer, box) {
+  return doSized(box, 140, () => doDuesPics(answer) + doCashPic(answer));
+}
+/** the 30 days of cash ahead: here until Risk & Compliance has it */
+function doCashPic(answer) {
+  return ovCashCard(answer);
+}
+/** the arrow that takes a chart out into its own tab, on the two charts that stay (the shared one, app/sheet-tab: where it is loaded) */
+function doArrows(box) {
+  if (typeof window === 'undefined' || !window.CBSheetTab) return;
+  const period = DOING.answer.period;
+  const month = (day) => CBLocale.date(Date.parse(day + 'T00:00:00Z'), { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const months = month(period.from) + ' – ' + month(period.to);
+  [['ov-sales', 'Sales'], ['ov-profit', 'Profit']].forEach((card) => {
+    const body = box.querySelector('[data-ov-chart="' + card[0] + '"] [data-ov-body]');
+    if (body) window.CBSheetTab.chart(body, { name: tx(card[1]), months: months, currency: DOING.answer.currency });
+  });
 }
 /** the title row: how far the books are in, the period picker and today's compare picker */
 function doBar() {
@@ -125,8 +155,9 @@ function doPaint() {
   else if (DOING.state !== 'ready') box.innerHTML = doBar() + '<div data-testid="do-error">' + scrErr(DOING.error, tx('the overview'), '', 'place-doing') + ' <button class="btn" type="button" data-testid="do-retry" onclick="doLoad()">' + esc(tx('Try again')) + '</button></div>';
   else {
     Object.assign(OVERVIEW, { answer: DOING.answer, period: DOING.period });
-    box.innerHTML = doBar() + doHtml(DOING.answer) + '<div class="do-stands"></div><div class="do-pics">' + doCharts(DOING.answer, box) + '</div>' + doFoot();
+    box.innerHTML = doBar() + '<div class="do-pics">' + doHtml(DOING.answer, doCharts(DOING.answer, box), doLater(DOING.answer, box)) + '</div>' + doFoot();
     ovChartWire(box.querySelector('.do-pics'));
+    doArrows(box);
     OVERVIEW.redraw = doPaint; /* a resized window draws the charts again (cap-books-overview's one listener) */
     if (typeof ovFindingsPaint === 'function') ovFindingsPaint(box.querySelector('.do-stands')); /* today's part 'findings' stays on the page, under the figures */
   }

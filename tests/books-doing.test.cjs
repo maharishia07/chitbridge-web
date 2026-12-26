@@ -55,6 +55,14 @@ assert.ok(/up 500 on last year/.test(doHtml(answer({ profit: { minor: 70, prior_
 const paidAhead = doHtml(answer({ to_collect: { minor: 55 }, side_groups: { rcv: { total_minor: 60 }, cadv: { total_minor: -5 } } }));
 assert.ok(/>To collect<[^]*?M60<[^]*?Customers paid ahead[^]*?M5<[^]*?Net, what customers owe you[^]*?M55</.test(paidAhead), 'someone paid ahead: "To collect" is what is owed, as Dues says it, and the net is named net');
 
+/* FIN-250: the Dues reader takes the server's side_net on some bases and side_groups on others; the page hands it both, so it can never fall back to the net alone under "To collect" */
+const readNet = global.bkDuesNetParts;
+const handed = [];
+global.bkDuesNetParts = (reply) => { handed.push(reply); return null; };
+doHtml(answer({ to_collect: { minor: 55 }, side_groups: { g: 1 }, side_net: { n: 1 } }));
+assert.deepStrictEqual([handed[0].side_groups, handed[0].side_net], [{ g: 1 }, { n: 1 }], 'the reader is handed both heads and nets of the one answer');
+global.bkDuesNetParts = readNet;
+
 /* ── one read, and the charts at the page's own size ── */
 const page = require(path.join(__dirname, '../public/app/place-doing.js'));
 const boxes = { do_main: { innerHTML: '', clientWidth: 900, querySelector: () => ({ innerHTML: '' }) } };
@@ -75,5 +83,8 @@ const settle = () => new Promise((done) => setImmediate(done));
   assert.deepStrictEqual(sizes[sizes.length - 1], { width: 866, high: 400 }, 'each chart: the page wide, half the window high');
   assert.strictEqual(global.OVERVIEW.size, null, 'the size is this page\'s only: today\'s page draws its own');
   assert.strictEqual(typeof global.OVERVIEW.redraw, 'function', 'the page leaves its painter for the resize redraw of the charts');
+  const whole = doHtml(answer({ to_collect: { minor: 60 } }), 'LARGE-CHARTS', 'LATER-CHARTS');
+  const at = (mark) => whole.indexOf(mark);
+  assert.ok(at('do-table') < at('LARGE-CHARTS') && at('LARGE-CHARTS') < at('do-owed') && at('do-owed') < at('do-stands') && at('do-stands') < at('LATER-CHARTS'), 'the two large charts come before what still waits for Risk & Compliance');
   console.log('books-doing: ok');
 })().catch((failure) => { console.error(failure); process.exit(1); });
