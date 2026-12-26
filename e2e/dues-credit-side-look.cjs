@@ -42,6 +42,33 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port, b = await chromium.launch(), threw = [];
+  /* the room the head takes: thirty parties who owe, each overdue; how many rows are whole on 1138 x 674 (Athi, 26 Dec: "so we can get one more row") */
+  for (const [w, h] of [[1138, 674], [390, 844]]) {
+    for (const view of ['dues', 'receivables', 'payables']) {
+      const many = Array.from({ length: 30 }, (_, i) => ({ party_id: 'm' + i, party_no: 'P-' + (100 + i), name: 'Made-up Trader ' + (i + 1), side: view === 'payables' ? 'supplier' : 'customer', balance_minor: view === 'payables' ? -(5000 + i) : 5000 + i, oldest_due: '2026-11-01', disputed_minor: 0, needs: { parties: 1, bills: 1, disputed: 0, query: 0, held: 0, no_tax_invoice: 0, no_terms: 0, overdue: 1, overdue_minor: 5000 + i, overridden: 0 } }));
+      const needs = { parties: 30, bills: 30, disputed: 0, query: 0, held: 0, no_tax_invoice: 0, no_terms: 0, overdue: 30, overdue_minor: 251879048, overridden: 0 };
+      const ctx = await b.newContext({ viewport: { width: w, height: h }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+      await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+      await ctx.route('**/api/**', (r) => (new URL(r.request().url()).pathname === '/api/books/dues' ? J(C.wrap(r), 200, books.dues(many, { asOf: '2026-12-14', currency: 'AUD', needs: view === 'payables' ? { customer: null, supplier: needs } : { customer: needs, supplier: null } })) : route(C.wrap(r))));
+      await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); } catch (_) {} }, { token: tok(), role: 'entity', name: 'Look', entity: 'Look Shop' });
+      const p = await ctx.newPage(); p.on('pageerror', (e) => threw.push(e.message));
+      await p.goto(base + '/accounts.html');
+      await p.waitForSelector('[data-testid="acc-nav-' + view + '"]', { state: 'attached', timeout: 20000 });
+      await p.evaluate((id) => document.querySelector('[data-testid="acc-nav-' + id + '"]').click(), view);
+      await p.waitForSelector('[data-testid="needs-head"]', { timeout: 20000 }).catch(() => {});
+      await p.waitForTimeout(600);
+      const seen = await p.evaluate(() => {
+        const rows = Array.from(document.querySelectorAll('[data-testid^="dues-m"]')), floor = window.innerHeight;
+        const whole = rows.filter((row) => { const box = row.getBoundingClientRect(); return box.height > 0 && box.bottom <= floor && box.top >= 0; }).length;
+        const head = document.querySelector('[data-testid="needs-head"]');
+        return { whole, onTitle: !!(head && head.closest('.titlebar')) };
+      });
+      console.log('  ROWS ' + view + ' @' + w + 'x' + h + ': ' + seen.whole + ' whole, head on the title row ' + seen.onTitle);
+      ok(await p.evaluate(() => document.documentElement.scrollWidth) <= w, view + ' @' + w + ': no sideways scroll with thirty parties');
+      await p.screenshot({ path: path.join(SHOTS, 'dues-head-' + view + '-' + w + '.png') });
+      await ctx.close();
+    }
+  }
   for (const [w, h] of [[1366, 900], [390, 844]]) {
     for (const [view, tab] of [['dues', 'dues'], ['receivables', 'receivables']]) {
       const ctx = await b.newContext({ viewport: { width: w, height: h }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });

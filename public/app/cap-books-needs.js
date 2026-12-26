@@ -1,6 +1,6 @@
 /* app/cap-books-needs.js — CB ACCOUNTS · WHO NEEDS YOU, AND WHY (W15-114): the reason chips on a party row, the Needs filter of the Dues list, the header line of Receivables / Payables with a chip for each reason, and the press that opens a party on its fix. Split out of cap-books.js, code moved verbatim; nothing is counted here, every count and amount is the server's (the sums stay in cap-books.js: bkNeedsSum, bkNeedRank).
  * ALSO      bkFailedRead (a background read that failed: logged, said once on the toast with the api's code) moved here so cap-books.js does not grow (file-size ratchet); it is global and called at run time
- * OWNS      BK_NEED (word · action · rule) · BK_NEED_ORDER · bkNeedRule · bkNeedChips · bkNeedFilters · bkNeedsChip · bkNeedsChips · bkNeedsHead · bkNeedsHeadPress · bkNeedPressed · bkNeedsNarrowBills · bkNeedOpen
+ * OWNS      BK_NEED (word · action · rule) · BK_NEED_ORDER · bkNeedRule · bkNeedChips · bkNeedFilters · bkNeedsChip · bkNeedsChips · bkTitleMore · bkNeedsHead · bkNeedsHeadPress · bkNeedPressed · bkNeedsNarrowBills · bkNeedOpen
  * CALLED BY public/accounts.html, crm.html, finance.html, tasks.html (script tag right after cap-books.js; the Dues list calls it at run time) · app.html CAP_WITH books: books-needs; its functions are global
  * FLOW      the Dues read (BK.duesRaw.needs) → bkNeedsHead (the header line, each chip a filter) → bkNeedFilters (CBList) → a row's bkNeedChips → bkNeedOpen → the party on its Needs you tab
  * CARD      16-finance/cb-finance
@@ -115,6 +115,11 @@ function bkNeedsChips(sum, side, currency, pressed) {
   });
   return parts.concat(bkNeedsOverdueParts(sum, currency, pressed));
 }
+/** THE ONE ROW HELPER: the room on the page title's own line (CB Accounts, .title-more), for any page that would otherwise spend a row under its title. Null where the page has none or its title row is not shown: then draw above the list as before */
+function bkTitleMore() {
+  var host = document.getElementById('bk_title_more'), bar = host && host.closest('.titlebar');
+  return bar && bar.offsetWidth > 1 && !document.getElementById('title').hidden ? host : null;
+}
 /** the header line of Receivables / Payables: "12 suppliers need you · 8 no tax invoice · 3 no terms · A$4,210 overdue" — each a filter (a press again clears it) */
 function bkNeedsHead() {
   var host = document.getElementById('bk_needs_head');
@@ -126,7 +131,12 @@ function bkNeedsHead() {
     pressed = (list && list.state().filt.need) || '';
   var parts = bkNeedsChips(sum, side, currency, pressed);
   if (typeof CBAttention !== 'undefined' && CBAttention.styles) CBAttention.styles(); /* the one strip look (Day book, Ledgers, BAS and this line) */
-  host.innerHTML = '<div class="attn-strip" role="status" data-testid="needs-head">' + (parts.length ? parts.join(' · ') : '<span class="attn-ok" data-b="needs-ok">✓ ' + esc(tx('Nobody needs you')) + '</span>') + '</div>';
+  var line = '<div class="attn-strip" role="status" data-testid="needs-head">' + (parts.length ? parts.join(' · ') : '<span class="attn-ok" data-b="needs-ok">✓ ' + esc(tx('Nobody needs you')) + '</span>') + '</div>';
+  var net = side !== 'pay' && typeof bkDuesNetLine === 'function' ? bkDuesNetLine(BK.duesRaw, currency) : '';
+  if (net) line += '<span class="muted" data-testid="dues-net">' + esc(net) + '</span>';
+  var more = bkTitleMore();
+  if (more) more.innerHTML = line;
+  host.innerHTML = more ? '' : line;
 }
 /** a press on the header line: the list narrows to that reason; the same press again puts it back */
 function bkNeedsHeadPress(kind) {
