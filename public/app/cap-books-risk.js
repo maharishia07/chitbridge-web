@@ -2,8 +2,7 @@
  * CARD 21-compliance-attestation-and-trade/README
  *
  * ⭐ ONE CALCULATION: every count, amount and date is the server's — GET /api/books/risk (api lib/risk-view) and, in the popup, the Dues list's own GET /api/books/dues?late=. This page adds and rounds nothing.
- * ⭐ NOT LOOKED AT AND FAILED NEVER LOOK CLEAN: a kind the server did not check says so; a failed read says "Could not be read".
- * NOT HERE YET: the unusual bank patterns (read through the helper of "What stands out"), accepted with a reason, a screen for privacy requests.
+ * ⭐ NOT LOOKED AT AND FAILED NEVER LOOK CLEAN: a kind the server did not check says so; a failed read says "Could not be read". NOT HERE YET: the unusual bank patterns (read through the helper of "What stands out"), accepted with a reason, a screen for privacy requests.
  * Host globals (accounts.html): api · EP · esc · tx · txf · bkMoney · bkDate · show · toast · cbRefusalSaid · CBLocale · CBRiskWords · CBRiskCash (risk-cash-rows.js).
  * OWNS      RISK (this view's state) and the Risk & Compliance view (rkView · rkLoad · rkPaint · rkPop)
  * CALLED BY public/accounts.html (BK.views.risk)
