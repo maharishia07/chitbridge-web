@@ -89,7 +89,9 @@
       return press('BKS014-C36', 'ledger-window-side', 'data-what="ledger" data-value="' + side.key + '"', side.key === view.side.key, wording(side.words) + ' · ' + linesOf(view.reply, side).length);
     }).join('');
     var account = view.reply.account || {};
-    return '<div class="bgw-head lw-top"><span class="lw-title"><b data-testid="ledger-window-title">' + escape(view.code + ' ' + (account.name || '')) + '</b> <small>' + escape(fill('{from} to {to}', { from: dayWords(view.from, 'full'), to: dayWords(view.to, 'full') })) + '</small></span>' +
+    var period = fill('{from} to {to}', { from: dayWords(view.from, 'full'), to: dayWords(view.to, 'full') });
+    var whose = root.CBBooksSheet && root.CBBooksSheet.line ? root.CBBooksSheet.line(period, view.currency) : period; /* business · period · currency */
+    return '<div class="bgw-head lw-top"><span class="lw-title"><b data-testid="ledger-window-title">' + escape(view.code + ' ' + (account.name || '')) + '</b> <small data-testid="ledger-window-whose">' + escape(whose) + '</small></span>' +
       '<span class="bgb-views" role="group" aria-label="' + escape(wording('Side')) + '">' + switches + '</span>' +
       '<button data-cbsid="CMP005" type="button" class="bks-btn lw-close" data-testid="ledger-window-close" data-what="close" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording('Close')) + '</button></div>';
   }
@@ -212,10 +214,16 @@
     return ' data-cbsid="BKS014-C36" role="button" tabindex="0" data-key="' + escape(line.entry_id || line.entry_no || line.ref) + '" data-chit="' + escape(line.source_chit_id) + '" onclick="CBLedgerWindow.line(this)" onkeydown="bkTKey(event,this)"';
   }
 
-  /** date · the other account · document number · amount */
+  /** what a row says it was: the other account and who it names, in the words of the ledger list behind the window (cap-books.js bkLgOtherWords) */
+  function otherWords(line) {
+    var said = typeof root.bkLgOtherWords === 'function' ? root.bkLgOtherWords(line) : [line.other && line.other.name, line.party_name].filter(Boolean).join(' · ');
+    return said || line.what || '';
+  }
+
+  /** date · the other account and who · document number · amount */
   function rowHtml(entry, dup) {
-    var line = entry.line, other = (line.other && line.other.name) || line.what || '';
-    return '<div class="lw-row' + (view.state.seen === entry.day ? ' seen' : '') + '" data-testid="ledger-window-row" data-day="' + entry.day + '" ' + pressable(line) + '><span>' + escape(dayWords(line.date, 'short')) + '</span><span class="lw-what" title="' + escape(line.what || '') + '">' + escape(other) + '</span>' +
+    var line = entry.line, other = otherWords(line);
+    return '<div class="lw-row' + (view.state.seen === entry.day ? ' seen' : '') + '" data-testid="ledger-window-row" data-day="' + entry.day + '" ' + pressable(line) + '><span>' + escape(dayWords(line.date, 'short')) + '</span><span class="lw-what" title="' + escape(line.what || other) + '">' + escape(other) + '</span>' +
       '<span class="lw-ref">' + escape(line.ref || line.entry_no || '') + '</span><span class="num">' + escape(amount(entry.minor)) + '</span>' + (dup[entry.key] ? '<small class="lw-flag">' + escape(wording('Same day, same amount')) + '</small>' : '') + '</div>';
   }
 
@@ -350,6 +358,21 @@
     if (table) calendar.scrollTop += table.getBoundingClientRect().top - calendar.getBoundingClientRect().top;
   }
 
+  /** the newest month among the lines shown, '' when there are none */
+  function newestMonth(lines) {
+    return lines.reduce(function (month, entry) { return entry.day.slice(0, 7) > month ? entry.day.slice(0, 7) : month; }, ''); /* sum-ok: a compare of days */
+  }
+
+  /** on opening, the calendar and the list both start at the newest month with entries (they stood months apart before: each at its own end) */
+  function openAtNewest() {
+    var node = root.document.getElementById(ID), month = node && newestMonth(linesOf(view.reply, view.side));
+    if (!month || view.state.seen) return;
+    [['.bgc-list', '[data-day^="' + month + '"]'], ['.bgc-cal', '[data-cbcal-month="' + month + '"]']].forEach(function (pane) {
+      var box = node.querySelector(pane[0]), first = box && box.querySelector(pane[1]);
+      if (first) box.scrollTop += first.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    });
+  }
+
   /** an amount typed in one of the two boxes */
   function boxed(input) {
     view.state[input.dataset.what] = input.value;
@@ -440,11 +463,12 @@
       var reply = got[0], sides = sidesOf(code);
       Object.assign(mine, { reply: reply, currency: reply.currency, sides: sides, side: openSide(reply, sides) });
       paint();
+      openAtNewest();
     }).catch(function (failure) {
       if (view === mine) node.innerHTML = note(root.bkErr(failure));
     });
   }
 
   root.CBLedgerWindow = { open: open, line: linePressed, press: pressed, typed: boxed, close: close };
-  if (typeof module !== 'undefined') module.exports = { sidesOf: sidesOf, linesOf: linesOf, openSide: openSide, shownLines: shownLines, groupsOf: groupsOf, set: function (state) { view = state; } };
+  if (typeof module !== 'undefined') module.exports = { sidesOf: sidesOf, linesOf: linesOf, openSide: openSide, shownLines: shownLines, groupsOf: groupsOf, newestMonth: newestMonth, set: function (state) { view = state; } };
 })(typeof window !== 'undefined' ? window : globalThis);
