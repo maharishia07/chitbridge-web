@@ -22,6 +22,7 @@ async function route(r) {
   if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
   if (p === '/api/books/health') return J(r, 200, books.health({ currency: 'AUD', waiting: [], country: { books: true, code: null, why: null, required: false, country: { code: 'AU', name: 'Australia' }, pack: 'AU', version: '1.0.0' } }));
   if (p === '/api/books/accounts' && m === 'GET') return J(r, 200, { accounts: LEDGERS });
+  if (p === '/api/books/events' && m === 'GET') return J(r, 200, books.eventsAnswer({ events: [{ kind: 'contra', words: 'Move money', icon: 'swap', band: 'money', preview: true, fields: [{ key: 'from', kind: 'pick', pick: 'mode' }, { key: 'to', kind: 'pick', pick: 'mode' }, { key: 'amount', kind: 'amount' }, { key: 'date', kind: 'date' }, { key: 'narration', kind: 'text' }] }], picks: { mode: ['cash', 'bank', 'upi', 'card'] } }));
   if (p === '/api/books/accounts' && m === 'POST') {
     const body = r.request().postDataJSON(), code = String(1500 + 10 * (posts.length + 1));
     posts.push(body);
