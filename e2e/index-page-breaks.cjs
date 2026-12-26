@@ -14,7 +14,7 @@ const BREAKS = [
   ['a built entry points at a page that does not exist', MAN, `"route": "/finance.html"`, `"route": "/finance-gone.html"`],
   ['the showcase shows a not-ready entry as Live (rule a: reads built, not ready)', HOME2, `entry.ready !== false && entry.state === 'built'`, `entry.state === 'built'`],
   ['the page mounts the bar, not Home', IDX, `    host: null,`, `    host: { bar: true },`],
-  ['an alert() reaches the page', IDX, `function pairPaint(p){`, `function pairPaint(p){ alert(1);`],
+  ['an alert() reaches the page', IDX, `function alertsPaint(){`, `function alertsPaint(){ alert(1);`],
   ['the page overflows a phone', IDX, `</head>`, `<style>.ix-row,.ix-item{min-width:600px !important;width:600px !important}</style></head>`]
 ];
 /* BREAK_ONLY=<text> runs just the breaks whose name contains it */
@@ -31,7 +31,7 @@ for (const [name, rel, a, b] of BREAKS) {
   ran++;
   const f = path.join(SITE.dir, rel);
   const s = fs.readFileSync(f, 'utf8'); const n = s.split(a).length - 1;
-  if (n !== 1) { console.log('  ??  ' + name + ': anchor x' + n); continue; }
+  if (n !== 1) { console.log('  XX  ' + name + ': the line this break changes is in ' + rel + ' ' + n + ' times, not once, so it breaks nothing'); continue; } /* counted in ran and not in good: the run fails */
   try {
     fs.writeFileSync(f, s.split(a).join(b));
     const v = BR.verdict(H, BASE, { cwd: SITE.dir, timeout: 300000 });

@@ -96,6 +96,8 @@ html.bp-hold [data-testid="practice-loading"]{display:none}
 .df-i{display:flex;flex-wrap:wrap;gap:4px 8px;flex:1;min-width:0}
 .df-i a{color:inherit;text-decoration:none;background:var(--card);border:1px solid var(--amber-b);border-radius:999px;padding:0 11px;min-height:32px;display:inline-flex;align-items:center;font-size:13px;font-weight:600;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .df-i a i{font-style:normal;font-weight:800;margin-right:6px}
+.ix-risk{flex:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;min-height:44px;padding:10px 14px;margin:0 0 8px;border:1px solid var(--line-2,#d8ccb0);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-size:13px}
+.ix-risk b{font-size:14px}.ix-risk-go{margin-left:auto;font-weight:700}html.bp-firm .ix-risk{display:none}
 .ix.first .df{background:var(--green-t);border-color:var(--green-b);color:var(--green-d)}.ix.first .df-i a{border-color:var(--green-b)}
 .ix.first .ix-item{opacity:.82}
 :root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px}   /* the same gap scale as app.html and the shell (--sh-sp-N): one rhythm */
@@ -181,7 +183,7 @@ html.ix-on #bp_practice{flex:1 1 auto;min-height:0;overflow:auto;margin:0 0 6px}
 <script src="/app/edition.js"></script>   <!-- CBEdition (AX1): which entries this showing draws (?edition=auditor · the avatar's Edition choice); it hides, never grants -->
 <script src="/app/screen-id.js"></script>   <!-- CBScreenId: this screen's name · code in the header, and every sheet's own (SCREEN-ID) -->
 <script src="/app/books-grant-api.js"></script><script src="/app/books-clients-door.js"></script><script src="/app/client-badge.js"></script><script src="/app/books-acting.js"></script><!-- A3P: the one builder of a client's addresses (the year-end sheet links on Home) --><script src="/app/books-practice-band.js"></script><script src="/app/books-practice-cells.js"></script><script src="/app/ui.js"></script><script src="/app/modal-host.js"></script><!-- ASSIGN-W2 (548d7a01): ui.dialog + its popup shell, so Assign to... opens its people list in place on the firm Home; the One Home fold (da838fd7) dropped both tags and the list said "cannot open on this page" --><script src="/app/assign-bar.js"></script><script src="/app/books-grant-asks.js"></script><script src="/app/books-practice-mine.js"></script><script src="/app/books-practice.js"></script>   <!-- ACC-176b: the firm's "Your clients" card on Home (it was only in app.html, which Home is not) -->
-<script src="/app/shell-facts.js"></script><script src="/app/shell.js"></script>     <script src="/app/home2-first.js"></script><script src="/app/home2-doors.js"></script><script src="/app/home2.js"></script>   <!-- CBHome2: the accordion layout (signed in) and the showcase tiles (signed out) -->
+<script src="/app/shell-facts.js"></script><script src="/app/shell.js"></script>     <script src="/app/risk-words.js"></script><script src="/app/home2-risk.js"></script><script src="/app/home2-first.js"></script><script src="/app/home2-doors.js"></script><script src="/app/home2.js"></script>   <!-- CBHome2: the accordion layout (signed in) and the showcase tiles (signed out) -->
 <script>
 'use strict';
 document.documentElement.classList.add('ix-on');   /* index2: its layout rules apply from the first paint, signed in or not */
@@ -223,7 +225,7 @@ function mountShell(){
   if (home) {
     home.innerHTML = '<div id="ix2"></div>';
     var mine = GEN; SHELL.ready.then(function(){ if (mine === GEN) CBHome2.mount(SHELL, document.getElementById('ix2'), { out: !SESS }); });   /* HOME-FIN-CARD-1: a mount the sign-in replaced draws no Your work over the new one */
-    SHELL.ready.then(function(){ if (mine === GEN && ALERTS.length) alertsPaint(); });   /* the edition is known once the manifest is in (rows written straight into the slot — close-first, signed-out — are left alone) */
+    SHELL.ready.then(function(){ if (mine === GEN && ALERTS.length) alertsPaint(); });   /* the edition is known once the manifest is in: paint the rows again */
     /* walk 2026-10-17 (Athi): the roadmap is our own self-declaration — it is no longer drawn on Home; roadmap.js is retired (RETIRED.md); the comparison lives in Standards › Compared with */
   }
   /* home30: the shape of the page while the answers are out (see .hk above); register rows HOM001-P15 (frame) and HOM001-P16 (each block). CSS shows and hides it, so it needs no timer. */
@@ -260,19 +262,25 @@ function n1(v){ var n = Number(v); return isFinite(n) ? n : null; }
 /* ── ALERTS: the shell's slot. What is wrong NOW (red) sits above what needs a hand (amber), whatever order the answers
    arrived in. With nothing wrong the slot is empty and draws nothing at all (SYSTEM rule 1). ── */
 var ALERTS = [];
-function alert_(key, lvl, ic, t, s, fixText, fixHref, fixBlank){
+/* OB-2: alertsPaint is the ONE writer of the slot. Every row on it is an entry here, so a later word cannot wipe an earlier one;
+   wire(host) binds a row's buttons after each paint. */
+function alertPut(key, lvl, html, href, wire){
   ALERTS = ALERTS.filter(function(a){ return a.key !== key; });
-  ALERTS.push({ key: key, lvl: lvl, href: fixHref, html: '<div class="al ' + lvl + '" data-testid="' + esc(key) + '"><span class="ic">' + ic + '</span><span><b>' + esc(t) + '</b>' + (s ? ' &nbsp;' + esc(s) : '') + '</span>'
-    + '<a class="fix" href="' + esc(fixHref) + '"' + (fixBlank ? ' target="_blank" rel="noopener"' : '') + '>' + esc(fixText) + '</a></div>' });
+  ALERTS.push({ key: key, lvl: lvl, href: href, html: html, wire: wire });
   alertsPaint();
+}
+function alert_(key, lvl, ic, t, s, fixText, fixHref, fixBlank){
+  alertPut(key, lvl, '<div class="al ' + lvl + '" data-testid="' + esc(key) + '"><span class="ic">' + ic + '</span><span><b>' + esc(t) + '</b>' + (s ? ' &nbsp;' + esc(s) : '') + '</span>'
+    + '<a class="fix" href="' + esc(fixHref) + '"' + (fixBlank ? ' target="_blank" rel="noopener"' : '') + '>' + esc(fixText) + '</a></div>', fixHref);
 }
 function alertDrop(key){ ALERTS = ALERTS.filter(function(a){ return a.key !== key; }); alertsPaint(); }
 function alertsPaint(){
   var host = SHELL && SHELL.slots.alerts; if (!host) return;
   /* AX1: a row whose one button opens an app this edition leaves out is not this showing's business (no dead door) */
-  var on = ALERTS.filter(function(a){ return !(window.CBEdition && CBEdition.hidesHref(a.href)); });
+  var on = ALERTS.filter(function(a){ return !(a.href && window.CBEdition && CBEdition.hidesHref(a.href)); });
   host.innerHTML = on.filter(function(a){ return a.lvl === 'bad'; }).concat(on.filter(function(a){ return a.lvl !== 'bad'; }))
     .map(function(a){ return a.html; }).join('');
+  on.forEach(function(a){ if (a.wire) a.wire(host); });
 }
 
 /* the ledger's posts waiting for the owner — GET /api/books/health (budget line: I19); a 404 means the ledger is off, nothing wrong.
@@ -339,41 +347,37 @@ function facts(){
 
 /* ── ONE BROWSER, ONE SHOP (2026-10-01) — the page asks CBOnePerson the same question the apps' gate asks ── */
 
-/* a counter in this browser paired to ANOTHER shop earns a row (amber); paired here, or not paired, is nothing wrong.
-   Read from the counter's own keys, never written; the counter's own sign-in switches it. */
-function pairPaint(p){
-  /* F-49 (21 Nov, Athi): Home shows NO pairing strip or state. A counter paired to another shop is not Home's business: the Counter door opens the signed-in shop's own counter; pairing lives in Settings > Counters. */
-  alertDrop('till-paired');
-}
+/* F-49 (21 Nov, Athi): Home shows NO counter pairing row or state; pairing lives in Settings > Counters. */
 
-/* another shop still here (an app tab, its unsent drafts) → the facts wait; one row each, one button each */
-function closeFirst(r){
-  var host = SHELL.slots.alerts;
-  host.innerHTML = r.others.map(function(o, i){
+/* another shop still here (an app tab, its unsent drafts) → one row each, one button each, and facts() waits: the ledger's waiting row,
+   the country line and Your work. The cards do not wait; the shell reads them as on any Home.
+   going = the row now being signed out: every button rests until the Home is opened again. */
+function closeFirst(r, going){
+  var rows = r.others.map(function(o, i){
     return '<div class="al bad" data-testid="close-first"><span class="ic">!</span><span>' + esc(CBOnePerson.sentence(o)) + '</span>'
-      + '<button class="fix" data-testid="close-first-go" data-i="' + i + '">' + esc(CBOnePerson.buttonLabel(o)) + '</button></div>';
+      + '<button class="fix" data-testid="close-first-go" data-i="' + i + '"' + (going === undefined ? '' : ' disabled') + '>' + esc(i === going ? 'Signing it out…' : CBOnePerson.buttonLabel(o)) + '</button></div>';
   }).join('');
-  host.querySelectorAll('[data-testid="close-first-go"]').forEach(function(b){
-    b.onclick = function(){
-      host.querySelectorAll('button').forEach(function(x){ x.disabled = true; });
-      b.textContent = 'Signing it out…';
-      CBOnePerson.clearOut(r.others[+b.getAttribute('data-i')], MINE.name).then(open_, open_);
-    };
+  alertPut('close-first', 'bad', rows, '', function(host){
+    host.querySelectorAll('[data-testid="close-first-go"]').forEach(function(b){
+      b.onclick = function(){
+        var i = +b.getAttribute('data-i');
+        closeFirst(r, i);
+        CBOnePerson.clearOut(r.others[i], MINE.name).then(open_, open_);
+      };
+    });
   });
 }
 
 /* another shop's counter still holds unsent bills: one line, nothing to fix here — and the shop opens regardless.
    Dismissed for the rest of this tab's life (sessionStorage; a page that cannot keep it just shows it again). */
 function noticePaint(n){
-  var host = SHELL.slots.alerts;
-  var old = host.querySelector('[data-testid="gate-notice"]'); if (old) old.remove();
+  alertDrop('gate-notice');
   if (!n) return;
   var k = 'cb_notice_seen', sig = n.ent + ':' + n.unsent;
   try { if (sessionStorage.getItem(k) === sig) return; } catch (_) {}
-  var d = document.createElement('div'); d.className = 'al warn'; d.setAttribute('data-testid', 'gate-notice');
-  d.innerHTML = '<span class="ic">!</span><span>' + esc(CBOnePerson.noticeSentence(n)) + '</span><button class="fix" data-testid="gate-notice-x">Dismiss</button>';
-  d.querySelector('button').onclick = function(){ try { sessionStorage.setItem(k, sig); } catch (_) {} d.remove(); };
-  host.insertBefore(d, host.firstChild);
+  alertPut('gate-notice', 'warn', '<div class="al warn" data-testid="gate-notice"><span class="ic">!</span><span>' + esc(CBOnePerson.noticeSentence(n)) + '</span><button class="fix" data-testid="gate-notice-x">Dismiss</button></div>', '', function(host){
+    host.querySelector('[data-testid="gate-notice-x"]').onclick = function(){ try { sessionStorage.setItem(k, sig); } catch (_) {} alertDrop('gate-notice'); };
+  });
 }
 
 /* signed out — the shell draws the areas and the avatar's Sign in door; (when another tab did it) one line saying why.
@@ -382,9 +386,9 @@ function signedOut(why){
   SESS = null; MINE = null; GEN++; ALERTS = [];
   mountShell();
   if (!why) return;
-  var host = SHELL.slots.alerts;
-  host.innerHTML = '<div class="al warn" data-testid="signed-out-why"><span class="ic">!</span><span>' + esc(why) + '</span><button class="fix" data-testid="signed-out-go">Sign in</button></div>';
-  host.querySelector('button').onclick = function(){ var door = document.querySelector('[data-testid="signin-door"]'); if (door) door.click(); };
+  alertPut('signed-out-why', 'warn', '<div class="al warn" data-testid="signed-out-why"><span class="ic">!</span><span>' + esc(why) + '</span><button class="fix" data-testid="signed-out-go">Sign in</button></div>', '', function(host){
+    host.querySelector('[data-testid="signed-out-go"]').onclick = function(){ var door = document.querySelector('[data-testid="signin-door"]'); if (door) door.click(); };
+  });
 }
 
 function open_(){
@@ -397,7 +401,6 @@ function open_(){
     if (g !== GEN || !MINE) return;
     if (r.others.length) closeFirst(r); else facts();
     noticePaint(r.notice);
-    pairPaint(r.pair);
   });
 }
 
@@ -410,9 +413,7 @@ function onStore(e){
     var next = CBOnePerson.stored();
     if (next && next.ent === MINE.ent) return;
     signedOut(next ? 'Signed out — ' + CBOnePerson.shopName(next) + ' opened in another tab.' : 'Signed out — you signed out in another tab.');
-    return;
   }
-  if (MINE && /^cb_till_(lastslot|key|entity)$/.test(k)) CBOnePerson.counterPair().then(pairPaint);
 }
 window.addEventListener('storage', onStore);
 CBOnePerson.attach({ quiet: true, who: function(){ return MINE; }, label: function(){ return 'The home page'; },

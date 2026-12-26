@@ -57,6 +57,7 @@ const SKIP = {
      localhost stack. The runner has no api on :3100 and no database (ECONNREFUSED). Run it on a dev PC after local-stack.sh up. */
   'walk-firm-landing.cjs': 'needs a SIT box: a live api (:3991), seeded firm users and tokens in /out — the runner has none; run on sit-grund seede (Athi 17 Nov)',
   'walk-firm-practice.cjs': 'needs a SIT box: a live api (:3991), seeded firm users and tokens in /out — the runner has none; run on sit-grund seede (Athi 17 Nov)',
+  'walk-risk-page.cjs': 'needs a SIT box: a live api and the seeded risk shop with accountant and counter seats',
   'walk-firm-slow-practice.cjs': 'needs a SIT box: a live api (:3991), seeded firm users and tokens in /out — the runner has none; run on sit-grund seede (Athi 17 Nov)',
   'walk-client-nav.cjs': 'needs a SIT box: a live api (:3991), seeded firm users and tokens in /out — the runner has none; run on sit-grund seede (Athi 17 Nov)',
   'walk-circle-fresh.cjs': 'needs a SIT box: a live api + a fresh shop per country, and C:/dev/toolset helpers; run it with e2e/box-circle-run.sh on a booked box (18 Dec)',
@@ -68,7 +69,8 @@ const SLOT_MS = { 'one-person.cjs': 600000 /* 11 steps in ~8 browser contexts: 2
 const KNOWN_LINES = {};
 for (const e of JSON.parse(fs.readFileSync(path.join(E2E, 'known-lines.json'), 'utf8')).entries) (KNOWN_LINES[e.file] = KNOWN_LINES[e.file] || []).push(e.line);
 const KNOWN = {
-  'cb-accounts.cjs': 'acc-layout-1221 (21 Dec): fails ONLY on the lines in e2e/known-lines.json (AC-1 the Ledgers head over its budget on a laptop and for a party on a phone, AC-2 the stand-in vs the contract); the phone Menu, the page-two title and the phone open-Ledgers lines now guard. Evidence docs/testing/WX-ACCOUNTS-LAYOUT-2026-12-21.md',
+  'walk-bank-store.cjs': 'red only on BS-1 in docs/testing/WX-BANK-STORE-2026-12-26.md (the api sends lines[].evidence.bank_line on purpose, SRC-1; the contract does not name it yet; ends with api bundle 2 and the next vendor step; owner cb-api, review by 15 Jan 2027); any other red line fails the shard',
+  'cb-accounts.cjs':'acc-layout-1221 (21 Dec): fails ONLY on the lines in e2e/known-lines.json (AC-1 the Ledgers head over its budget on a laptop and for a party on a phone, AC-2 the stand-in vs the contract); the phone Menu, the page-two title and the phone open-Ledgers lines now guard. Evidence docs/testing/WX-ACCOUNTS-LAYOUT-2026-12-21.md',
   'walk-home.cjs': 'red only on the product finding WH-1 in docs/testing/WX-HOME-2026-12-26.md (lines in e2e/known-lines.json, owner cb-reports, review by 15 Jan 2027); any other red line fails the shard',
   'one-person.cjs': 'red only on the product findings OB-1..OB-4 in docs/testing/WX-ONE-BROWSER-2026-12-20.md (lines in e2e/known-lines.json, owner cb-security, review by 15 Jan 2027); any other red line fails the shard',
 };

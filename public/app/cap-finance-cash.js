@@ -9,7 +9,7 @@
  * when the answer has no asOf). The walk injects one clock for the page and the stand-in, so the tab reads the same on any day and across midnight.
  * ⭐ ONE CALCULATION (rule 2): this file computes NO money. Opening, each day's in · out · running balance, the shortfall and every sentence are the
  * server's (GET /api/books/cashflow); the chart draws the server's balance_minor per day and the table shows the same figures. Nothing is added here.
- * ⭐ NEW PATHS (rule 4): cashState (this tab's state) · FC_EP (the one new route) · fcChart (an inline SVG of the running balance — the owner-approved
+ * ⭐ NEW PATHS (rule 4): cashState (this tab's state) · booksCashflow (the one new route, named in accounts-shell.js) · fcChart (an inline SVG of the running balance — the owner-approved
  * bar/line; theme tokens only, every figure also in the table beneath) — nothing in the app drew a day-by-day balance before.
  * ⚠️ Never error.message on a screen: a failure says what happened and offers Try again. Finance SUGGESTS: there is no button here that posts.
  */
@@ -20,10 +20,6 @@
 'use strict';
 
 var cashState = { gen: 0, days: 7, r: null, rows: [], state: 'loading', api: null };
-var FC_EP = {
-  booksCashflow: { m: 'GET', p: '/api/books/cashflow' } /* owner · ?days=7|30 → the cash position (lib/books-cashflow.project) */
-};
-Object.assign(EP, FC_EP);
 var FC_OWNER_ONLY = 'Only the owner may see the cash position.';
 /* `gst` is the server's kind for the tax return; its row's name is the pack's own word (GST · BAS · VAT return) — W1-FIN, never "GST" typed here */
 var FC_KIND = {

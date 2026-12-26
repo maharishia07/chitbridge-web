@@ -5,9 +5,21 @@ const C = require('./contract.cjs'), books = require('./books-api.cjs');
 const J = C.json;
 const TODAY = require('./today.cjs').TODAY;
 const FYNOW = (() => { const y = Number(TODAY.slice(0, 4)) - (Number(TODAY.slice(5, 7)) >= 4 ? 0 : 1); return y + '-' + String((y + 1) % 100).padStart(2, '0'); })();   /* the shop's financial year from the shop's own day */
+/* a whole answer of GET /api/books/risk, as the server shapes it: one customer late, one return not closed */
+const RISK = {
+  as_of: TODAY, currency: 'INR', summary: { below_zero_now: false, short: null },
+  kinds: [
+    { key: 'credit', label: 'Credit', state: 'looked', checks: [{ key: 'customers_late', state: 'looked' }], amount_minor: 300000,
+      groups: [{ key: 'credit:up_to_30', rule: 'up_to_30', words: 'Oldest bill up to 30 days late', count: 1, amount_minor: 300000 }], items: [] },
+    { key: 'cash', label: 'Cash', state: 'looked', checks: [{ key: 'forecast', state: 'looked' }], groups: [], items: [] },
+    { key: 'operations', label: 'Operations', state: 'looked', checks: [{ key: 'cash_below_zero', state: 'looked' }], groups: [], items: [] },
+    { key: 'market', label: 'Market', state: 'not_looked', checks: [{ key: 'prices', state: 'not_looked' }], groups: [], items: [] },
+    { key: 'compliance', label: 'Compliance', state: 'looked', checks: [{ key: 'returns', state: 'looked' }], groups: [], items: [] },
+  ],
+};
 /* the menu's views in the menu's order (A1), plus Bank and the Month & year end pages — [tab id, label, a test id that only that screen paints] */
 const VIEWS = [
-  ['todo', 'To do', '[data-testid="todo-list"]'], ['overview', 'How we are doing', '[data-testid="ov"]'], ['daybook', 'Day book', '[data-testid^="db-entry-"]'], ['ledgers', 'Ledgers', '[data-testid="lt-band-people"]'],
+  ['todo', 'To do', '[data-testid="todo-list"]'], ['overview', 'How we are doing', '[data-testid="ov"]'], ['risk', 'Risk & Compliance', '[data-testid="rk-summary"]'],['daybook', 'Day book', '[data-testid^="db-entry-"]'], ['ledgers', 'Ledgers', '[data-testid="lt-band-people"]'],
   ['tb', 'Trial balance', '[data-testid="tb-balanced"]'], ['pl', 'Profit and loss', '[data-testid="pl-profit"]'],
   ['bs', 'Balance sheet', '[data-testid="bs-balanced"]'], ['compare', 'Parallel run', '[data-testid="cmp"]'],   /* PR1 (e2e/walk-compare.cjs walks it) */
   ['bank', 'Bank', '[data-testid="bank-form"], [data-testid="bank-none"]'],
@@ -97,6 +109,7 @@ async function route(S, r) {
   if (p.startsWith('/api/books')) {
     if (p === '/api/books/enable' && m === 'POST') { S.enables++; S.enabled = true; return J(r, 200, books.enable()); }
     if (!S.enabled) return J(r, 404, { error: 'Not found' });
+    if (p === '/api/books/risk') return J(r, 200, RISK);
     if (p === '/api/books/may') return J(r, 200, books.may({ owner: true })); if (p === '/api/books/health') { if (S.healthStatus) return J(r, S.healthStatus, { error: 'down' }); return J(r, 200, books.health({ waiting: S.waiting.map((w) => books.waitingRow({ id: w.id, chit_id: w.chit_id, ref: w.ref, reason: w.why, tries: w.tries, since: w.since, todo: w.todo || 'record', name: w.name || null })) })); }
     if (p === '/api/books/accounts' && m === 'GET') return J(r, 200, { accounts: S.accounts.map((a) => books.accountRow(Object.assign({ account_id: 'acc-' + a.code }, a))) });
     if (p === '/api/books/opening' && m === 'GET') return J(r, 200, { date: null, default_date: '2026-04-01', lines: [], pinned: [{ code: '1400' }, { code: '3000' }] }); /* the opening page (l16): nothing saved yet, the pack's pinned ledgers */

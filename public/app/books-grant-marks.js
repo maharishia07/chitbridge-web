@@ -108,9 +108,16 @@
     if (!markBar) return;
     markBar.refresh().then(function () { if (grantKit.viewState.queriesOnly) grantKit.paintList(grantKit.current()); });
   }
+  /** a receipt from the firm's seat: an adviser may add one, an auditor never; the server decides again (POST /api/books/evidence) and its words are shown */
+  function firmMayAttach() {
+    return root.CBBooksActing.isAdviser(); /* the one decider; the view entered this client's books with the member's role before any mark is drawn */
+  }
+  function firmAttach(entry) {
+    return root.CBEvidence.upload(entry, function (body) { return grantKit.viewState.o.call('POST', '/api/books/evidence', body, root.CBBooksActing.headers()); });
+  }
   /** the evidence chips (cap-evidence.js): a file is read through the page's own token and base, with the seat's headers */
   function newEvidence() {
-    grantKit.viewState.ev = root.CBEvidence && grantKit.viewState.o.raw ? root.CBEvidence.use({ raw: function (path) { return grantKit.viewState.o.raw(path, root.CBBooksActing.headers()); } }) : null;
+    grantKit.viewState.ev = root.CBEvidence && grantKit.viewState.o.raw ? root.CBEvidence.use({ raw: function (path) { return grantKit.viewState.o.raw(path, root.CBBooksActing.headers()); }, mayAttach: firmMayAttach, attach: firmAttach, after: function () { grantKit.reload(); } }) : null;
   }
   /** my private bookmarks and notes on this client's entries (cap-flag.js): the page's own call and NO X-Books-For, so a flag lands in MY organisation, never the client's */
   function newFlags() {

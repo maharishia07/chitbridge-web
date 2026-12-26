@@ -28,9 +28,11 @@ const ROOT = path.join(__dirname, '..');
 const PUB = path.join(ROOT, 'public');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
+require('./lib/ready-manifest.cjs');   /* a plain run starts as CI's shard starts it */
+const { laterWord, stopsLoading, rows, ownFigure } = require('./lib/home-alerts.cjs');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
-const J = (r, status, o) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
+const C = require('./lib/contract.cjs'), J = C.json, quiet = (p) => { const a = C.example('GET ' + p); return a.lines ? Object.assign(a, { lines: [] }) : a; };   /* every answer is held to the API contract (OB-2 answers /api/facts/crm); any other read has the contract's own shape, or {} where it lists none */
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -52,14 +54,14 @@ function route(S, r) {
   if (p === '/api/entities/verify' && m === 'POST') { const s = Object.values(SHOPS).find((x) => x.email === body.email); return s ? J(r, 200, { token: s.token, entity: { display_name: s.name, bridge_id: s.ent + '-br' } }) : J(r, 401, { error: 'bad code' }); }
   if (p === '/api/actors/check-login') return J(r, 200, { valid: true, has_pin: true });
   if (p === '/api/actors/login' && m === 'POST') return J(r, 200, { token: RAVI, actor: { display_name: 'Ravi', parent_entity: 'Tally Test', break_status: 'active' } });
-  if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: shop ? shop.name : '', currency_code: 'INR', gstn: null } });
+  if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: shop ? shop.name : '', currency_code: 'INR', gstn: null, country: 'IN' } });
   if (p === '/api/products') {
     const n = shop ? shop.items : 0, items = [];
     for (let i = 0; i < n; i++) items.push({ id: 'p' + i, item_data: { price: { amount: 10 }, cost: { amount: 5 }, category: 'S' + i } });
     if (S.slowProducts) return new Promise((res) => setTimeout(() => res(J(r, 200, { items })), S.slowProducts));
     return J(r, 200, { items });
   }
-  if (m === 'GET') return J(r, 200, {});
+  if (m === 'GET') return J(r, 200, p === '/api/facts/crm' && shop ? { lines: [shop.items + ' customers'] } : quiet(p));   /* each shop its own figure, by the token */
   return J(r, 200, { ok: true });
 }
 
@@ -176,6 +178,7 @@ function route(S, r) {
   await t3.waitForTimeout(800);
   const pt = await t3.innerText('body'); ok(await t3.locator('[data-testid="till-paired"]').count() === 0 && !/paired to|Pair here/.test(pt), '4 · paired to ANOTHER shop (device A, signed in to B) → Home has no pairing text at all (F-49)');
   ok(await t3.getAttribute('[data-testid="shell-card-till"]', 'href') === '/till.html', '4 · the Counter door is the plain till address: it opens for the signed-in shop');
+  ok(await rows(t3, 'close-first') === 0 && await rows(t3, 'gate-notice') === 0, '4 · no other shop on this browser → neither row');
   await t3.screenshot({ path: path.join(__dirname, 'shots', 'one-person-index-amber.png') }).catch(() => {});
   await t2.evaluate(() => ['cb_till_shop@abc1', 'cb_till_shopname@abc1', 'cb_till_key', 'cb_till_lastslot'].forEach((k) => localStorage.removeItem(k)));
   await t3.waitForFunction(() => !document.querySelector('[data-testid="till-paired"]'), null, { timeout: 5000 }).catch(() => {});
@@ -249,18 +252,16 @@ function route(S, r) {
     const c2 = new BroadcastChannel('cb-one-person'); window.__c = c; });
   const t6 = await tab('/');
   await t6.waitForSelector('[data-testid="close-first"]', { timeout: 10000 }).catch(() => {});
-  const seen9 = await t6.evaluate(() => CBOnePerson.traces({ ent: 'ent-B' }).then((r) => JSON.stringify({ clean: r.clean, others: r.others.map((o) => o.name + ':' + o.tabs) }))).catch((e) => 'traces threw ' + e.message);
-  const slot9 = await t6.evaluate(() => (typeof SHELL === 'undefined' ? 'no SHELL' : 'alerts slot ' + (SHELL.slots && SHELL.slots.alerts ? 'there' : 'missing') + ', ready ' + typeof SHELL.ready)).catch((e) => 'probe threw ' + e.message);
-  const gone9 = await fake.evaluate(() => 'left=' + window.__left + ' channel=' + !!window.__c).catch((e) => 'fake gone: ' + e.message);
-  ok(/This browser still holds Alpha Timers: an app tab open\. Close it first\./.test(await t6.textContent('[data-slot="alerts"]')), '9 · the index with A\'s app tab open → the close-first row (it says "' + (await t6.textContent('[data-slot="alerts"]').catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 160) + '" at ' + await where(t6) + '; traces now: ' + seen9 + '; the A tab: ' + gone9 + '; ' + slot9 + '; page errors: ' + JSON.stringify(threw.slice(-2)) + ')');
-  ok(await t6.locator('#f_cat .f').count() === 0, '9 · and no facts while it is there');
+  ok(/This browser still holds Alpha Timers: an app tab open\. Close it first\./.test(await t6.textContent('[data-slot="alerts"]')), '9 · the index with A\'s app tab open → the close-first row (it says "' + (await t6.textContent('[data-slot="alerts"]').catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 160) + '" at ' + await where(t6) + '; page errors: ' + JSON.stringify(threw.slice(-2)) + ')');
+  await laterWord(t6);
+  ok(await rows(t6, 'close-first') === 1 && await rows(t6, 'later-word') === 1, '9 · a later word does not wipe the close-first row (' + await rows(t6, 'close-first') + ' row)');
+  ok(await stopsLoading(t6), '9 · Do first does not stay on "Still loading" while the row stands');
   ok(await t6.locator('[data-testid="till-paired"]').count() === 0, '9 · Home says nothing about what the counter is paired to (F-49)');
   await t6.screenshot({ path: path.join(__dirname, 'shots', 'one-person-index-close.png') }).catch(() => {});
-  /* the row's absence is already red above (step 9, KNOWN in run-shard.cjs); the click is skipped so steps 10 and 11 still run */
   if (await t6.locator('[data-testid="close-first-go"]').count()) await t6.click('[data-testid="close-first-go"]');
-  await t6.waitForFunction(() => /7/.test((document.getElementById('f_cat') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
+  const drawn9 = await stopsLoading(t6);
   ok(await fake.evaluate(() => window.__left) === 1, '9 · the A tab was told to leave');
-  ok(/\b7\b/.test(await t6.textContent('#f_cat', { timeout: 2000 }).catch(() => '')) && await t6.locator('[data-testid="close-first"]').count() === 0, '9 · cleared → the index shows Tally Test\'s facts');
+  ok(drawn9 && /Tally Test/.test(await t6.textContent('[data-testid="shell-shop"]').catch(() => '')) && await rows(t6, 'close-first') === 0 && await ownFigure(t6, 7), '9 · cleared → the Home of Tally Test is read, with its own 7 customers, and no row is left');
 
   /* ── 10 · START WITH A CLEAN BROWSER — a fresh context where service workers may register, as in a real one ── */
   {
@@ -409,21 +410,23 @@ function route(S, r) {
     ok(await opened(pa), '11a · A\'s counter holds 2 unsent bills (1 database, 1 fallback) → Tally Test signs in and the shop OPENS');
     ok(await pa.locator('[data-testid="gate"]').count() === 0, '11a · no gate screen');
     await pa.waitForSelector('[data-testid="gate-notice"]', { timeout: 5000 }).catch(() => {});
-    const nt = (await pa.textContent('[data-testid="gate-notice"]').catch(() => '')).replace(/\s+/g, ' ').trim();
+    const nt = (await pa.textContent('[data-testid="gate-notice"]').catch(() => '')).replace(/\s+/g, ' ').trim().replace(/^!/, '');   /* the Home's row carries its ! mark */
     ok(nt === WORDS + 'Dismiss', '11a · one line names A and the count: "' + nt + '"');
     ok(await sessEnt(pa) === 'ent-B' && JSON.parse(await ls(pa, 'cb_owner') || '{}').ent === 'ent-B', '11a · B\'s own session is in place, and the browser\'s work is now B\'s');
     ok(await dumpA(pa) === before, '11a · A\'s database, queue rows, fallback row, cb_till_key and @' + SFX + ' keys are byte-identical before and after (' + before.length + ' bytes)');
     ok(await ls(pa, 'cb_till_key') === 'KEY-A' && await ls(pa, 'cb_till_lastslot') === SLOT, '11a · the counter key and slot are still A\'s');
     await pa.screenshot({ path: path.join(__dirname, 'shots', 'gate-courtesy-signin.png') });
-    /* a notice that is not there is already red above (OB-2 in e2e/known-lines.json); the click is skipped so the rest of step 11 runs */
     if (await pa.locator('[data-testid="gate-notice-x"]').count()) await pa.click('[data-testid="gate-notice-x"]');
-    ok(await pa.locator('[data-testid="gate-notice"]').count() === 0, '11a · the notice is dismissible');
+    await laterWord(pa);
+    ok(await pa.locator('[data-testid="gate-notice"]').count() === 0, '11a · the notice is dismissible, and a later word does not bring it back');
     /* the index page: the same words, no button needed, the facts still show */
     const pi = await tabOf(ca, '/');
     await pi.waitForSelector('[data-testid="gate-notice"]', { timeout: 15000 }).catch(() => {});
-    await pi.waitForFunction(() => /7/.test((document.getElementById('f_cat') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
+    const drawnI = await stopsLoading(pi);
     ok((await pi.textContent('[data-testid="gate-notice"]').catch(() => '')).replace(/\s+/g, ' ').trim().replace(/^!/, '') === WORDS + 'Dismiss' && await pi.locator('[data-testid="close-first"]').count() === 0, '11a · the index shows the same words, and no close-first row');
-    ok(/\b7\b/.test(await pi.textContent('#f_cat', { timeout: 2000 }).catch(() => '')), '11a · and B\'s own figures (7 products)');
+    ok(drawnI && /Tally Test/.test(await pi.textContent('[data-testid="shell-shop"]').catch(() => '')) && await ownFigure(pi, 7), '11a · and B\'s own Home is read, with its own 7 customers (no catalogue card: not ready), not left on "Still loading"');
+    await laterWord(pi);
+    ok(await rows(pi, 'gate-notice') === 1 && await rows(pi, 'later-word') === 1, '11a · a later word does not wipe the unsent-bills line');
     await pi.screenshot({ path: path.join(__dirname, 'shots', 'gate-courtesy-index.png') });
 
     /* ── (e) the kept bills are still sendable: the counter opens against a stand-in, with A's key ── */
@@ -463,7 +466,7 @@ function route(S, r) {
     await pd.click('[data-testid="gate-clear"]');
     ok(await opened(pd), '11d · once the tab is cleared, Tally Test opens');
     await pd.waitForSelector('[data-testid="gate-notice"]', { timeout: 5000 }).catch(() => {});
-    ok((await pd.textContent('[data-testid="gate-notice"]').catch(() => '')).indexOf(WORDS) === 0, '11d · and the notice follows the clear-out');
+    ok((await pd.textContent('[data-testid="gate-notice"]').catch(() => '')).replace(/\s+/g, ' ').trim().replace(/^!/, '').indexOf(WORDS) === 0, '11d · and the notice follows the clear-out');
     ok(await dumpA(pd) !== null && (await ls(pd, 'cb_till_key')) === 'KEY-A' && JSON.parse(dBefore).idb.queue.rows.length === 1 && (await queueCount(pd)) === 1, '11d · clearing the tab touched nothing of A\'s counter (key kept, queue 1)');
     await cd.close();
 
@@ -490,7 +493,7 @@ function route(S, r) {
 
   const mine = threw.filter((m) => !/fonts|favicon/i.test(m));
   ok(mine.length === 0, 'no page error' + (mine.length ? ' — ' + mine.slice(0, 3).join(' | ').slice(0, 300) : ''));
-  await b.close(); srv.close();
+  const held = C.finish(); ok(held[0], held[1]); await b.close(); srv.close();
   console.log('\n  one-person: ' + pass + ' passed, ' + fail + ' failed');
   process.exitCode = fail ? 1 : 0;
 /* a harness that stops part-way is a failed check, said as one — a break that strands it must still read as caught */

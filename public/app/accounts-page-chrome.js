@@ -15,6 +15,7 @@
 const MENU_VIEWS = [
   ['todo', 'To do', 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9'],
   ['overview', 'How we are doing', 'M4 20V10M10 20V4M16 20v-7M22 20H2'] /* REP-26: the owner's overview, one read (app/cap-books-overview.js) */,
+  ['risk', 'Risk & Compliance', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4'] /* REQ-RISK-COMPLIANCE: five kinds, one read, the owner and the accountant (app/cap-books-risk.js) */,
   ['daybook', 'Day book', 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5'],
   ['ledgers', 'Ledgers', 'M5 3h14v18H5zM9 7h6M9 11h6M9 15h4'],
   ['tb', 'Trial balance', 'M12 3v18M5 21h14M4 8h16M7 8l-3 7h6zM17 8l-3 7h6z'],
@@ -104,7 +105,7 @@ const isOwner = () => SESSION.role === 'entity'; /* the shop's own session is it
 const NAV_GROUPS = [
   ['', ['todo']],
   /* Waiting is retired from the menu (DECISIONS 2026-10, line 397): no button, no badge. The failed-posting list (Try again) stays reachable ONLY from To do's "waiting to be recorded" row. */
-  ['Books', ['overview', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'compare', 'bank']],
+  ['Books', ['overview', 'risk', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'compare', 'bank']],
   /* Athi, 2026-10-03 (T20/T21): Outstandings > Receivables · Payables · Bills · Cheques; Dues is the two sides together and has its button, lit while open (ACC-175) */
   ['Outstandings', ['dues', 'receivables', 'payables', 'bills', 'cheques']],
   ['Period end', ['lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose']],
@@ -148,7 +149,7 @@ function navGroupShut(text, ids, active, fold) {
 }
 /** the menu ids of one group that are drawn: Dues is left out when the Outstandings twin shows it (UX-211), the return entry when the shop owes no return (AU4-06) */
 function navIdsShown(ids, active, duesHidden) {
-  return ids.filter((id) => !(id === 'dues' && duesHidden) && !(id === 'gstclose' && taxNavHid(active)));
+  return ids.filter((id) => !(id === 'dues' && duesHidden) && !(id === 'gstclose' && taxNavHid(active)) && !(id === 'risk' && window.CBBooksActing && CBBooksActing.current())); /* risk: the shop's own page, never a firm's */
 }
 /** paints the top menu row for the page on show (`active`), or clears it when the page is a card */
 function navPaint(active) {
@@ -164,7 +165,7 @@ function navPaint(active) {
   }).join('');
 }
 /* M-F-08 (WALK M): a view-only login is refused the ledger's money (api: the books money gate) and the owner's two doors; those entries are GREYED with the reason (one readiness state: grey, say why), never drawn as if they opened */
-const VIEW_ONLY_SHUT = { overview: 'money', daybook: 'money', ledgers: 'money', tb: 'money', pl: 'money', bs: 'money', receivables: 'money', payables: 'money', dues: 'money', bills: 'money', cheques: 'money', gstclose: 'money', delegate: 'owner', access: 'owner' };
+const VIEW_ONLY_SHUT = { risk: 'owner', overview: 'money', daybook: 'money', ledgers: 'money', tb: 'money', pl: 'money', bs: 'money', receivables: 'money', payables: 'money', dues: 'money', bills: 'money', cheques: 'money', gstclose: 'money', delegate: 'owner', access: 'owner' };
 const viewOnlySeat = () => {
   if (window.CBBooksActing && CBBooksActing.current()) return false; /* a firm seat is decided by its grant, not the login's level */
   return viewOnlyLogin(); /* helpers.js: the one reading of the login's level */

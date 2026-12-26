@@ -93,7 +93,7 @@ jobs:
       - name: Firm-connect web 1138 (UX-215/216/220; every mutant must be killed)
         run: node tests/firm-connect-web.test.cjs --mutants && node tests/person-at-firm-1223.test.cjs
       - name: Delegate work is reachable and runs in place (NET-102, ACC-374)
-        run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc497b-drill-back-holds.test.cjs && node tests/acc499-one-month-empty-state-1222.test.cjs && node tests/acc497b-drill-sum-1222.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-and-mine.test.cjs && node tests/auditor-path-1223.test.cjs && node tests/taccount-1223.test.cjs && node tests/booksfix2-1224.test.cjs && node tests/daybook-journal-1223.test.cjs
+        run: node tests/net102-delegate-reach.test.cjs && node tests/acc497-drill-opens-entry.test.cjs && node tests/acc497b-drill-back-holds.test.cjs && node tests/acc499-one-month-empty-state-1222.test.cjs && node tests/acc497b-drill-sum-1222.test.cjs && node tests/acc496-bs-year-column.test.cjs && node tests/delegate-and-mine.test.cjs && node tests/ledger-address-1225.test.cjs &&node tests/auditor-path-1223.test.cjs && node tests/taccount-1223.test.cjs && node tests/booksfix2-1224.test.cjs && node tests/daybook-journal-1223.test.cjs
       - name: The same thing is said one way on the Sunday path (words and dates, 25 Dec)
         run: node tests/said-words-1225.test.cjs
       - name: One answer to what trade is this shop (vertical-box; REL-7)
@@ -196,6 +196,8 @@ jobs:
         run: node tests/books-start-default-period.test.cjs
       - name: COV-LOAD-11 the Accounts page globals, menu chrome and views (accounts-page-globals, -chrome, -views) are loaded and called
         run: node tests/accounts-page-chrome-views-load-1222.test.cjs
+      - name: REQ-RISK-COMPLIANCE the risk page does no arithmetic of its own
+        run: node tests/books-risk-page.test.cjs
       - name: COV-LOAD-11 the Accounts page cards and start (accounts-page-states, -start) are loaded and called
         run: node tests/accounts-page-states-start-load-1222.test.cjs
       - name: COV-LOAD-11 the status bar, month strip and row charts (chart-draw-status, chart-draw-rows) are loaded and called
@@ -719,6 +721,7 @@ jobs:
           node e2e/bank-stamps-r714.test.cjs
           node e2e/bank-split.test.cjs
           node e2e/bank-seat-may.test.cjs
+          node e2e/overview-tile-address.test.cjs
           node e2e/action-grant.test.cjs
           node e2e/be-1129.test.cjs
           node e2e/ui-codes-refpages.test.cjs
@@ -836,6 +839,7 @@ jobs:
           node tests/home1-first-waits-for-reads.test.cjs
           node tests/home-card-stale-mount.test.cjs
           node tests/home2-replaced-mount.test.cjs
+          node tests/home2-risk.test.cjs
           node tests/me-failed-per-login-1215.test.cjs
           node tests/circle-small-1210.test.cjs
           node tests/ui-copy-inline.test.cjs

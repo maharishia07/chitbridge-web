@@ -19,12 +19,15 @@ const ok = (name) => console.log('ok  ' + name) || ran++;
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-line-undo.js'), 'utf8') + '\n;({ undo: bankUndo, entries: bankLineEntries, freed: bankEntryFreed })';
 
 /** the shop's books as the api keeps them: one deposit, reversible once; the day book lists every entry */
-const shop = { entries: [{ entry_id: 'u-1', ref: 'MJ/2026-27/000001', dr_minor: 500000, cr_minor: 0 }] };
+/* FIN-239: what the ledger's row says about where the entry came from */
+const says = (via) => ({ doc: null, files: [], bank_line: via && { via } });
+const shop = { entries: [{ entry_id: 'u-1', ref: 'MJ/2026-27/000001', dr_minor: 500000, cr_minor: 0, evidence: says('posted') }] };
 const booksMinor = () => shop.entries.filter((row) => !row.reversed_by && !row.reverses_entry_id).reduce((sum, row) => sum + row.dr_minor - row.cr_minor, 0);
 const log = { order: [], asked: [], marks: [], reread: 0, toasts: [] };
 let answer = null; /* what the person does at the question: a function that calls done, or null for "not yet" */
 const BANK_PAGE = { rows: [], held: null, get ledgerRaw() { return this.held || (this.held = { lines: shop.entries.map((row) => Object.assign({}, row)) }); } }; /* the page holds the ledger it last read, until it reads again (as the real page does) */
 const sandbox = {
+  bankStoreState: { posted: [] }, /* FIN-239: the shared record does not name it (cut at 500, or not readable): the row does */
   BANK_PAGE, console, tx: (text) => text, txf: (text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key]), bkSymbol: () => '', bkCur: () => 'AUD',
   toast: (text) => log.toasts.push(text),
   bkbStep: (action) => { log.marks.push(action); return true; }, bankExplain: () => log.order.push('explain'), bankBrs: () => log.order.push('brs'), bankPaint: () => log.order.push('paint'),
@@ -68,5 +71,31 @@ BANK_PAGE.rows.push(line); /* the page's own row of that line: the freed functio
   assert.strictEqual(log.asked.length, 0);
   same(log.marks, [{ act: 'undo', key: 'k-answer-only' }], 'an accept with no entry in the books only loses the accept');
   ok('a line with no entry in the books only loses its accept');
+  /* FIN-239: an entry the line did not make stays: only the match is taken back */
+  shop.entries.push({ entry_id: 'u-9', ref: 'MJ/2026-27/000009', dr_minor: 0, cr_minor: 4200, evidence: says('accepted') }); /* 42.00 typed by a person, then matched */
+  BANK_PAGE.held = null; log.asked.length = 0; log.marks.length = 0; log.toasts.length = 0;
+  out.undo({ key: 'k-typed', status: 'accepted', books: [{ entry_no: 'MJ/2026-27/000009' }] });
+  assert.strictEqual(log.asked.length, 0, 'no reversal is asked for an entry a person typed');
+  same(log.marks, [{ act: 'undo', key: 'k-typed' }], 'only the accept is taken back');
+  same(log.toasts, ['The entry stays. Only the match is taken back.'], 'and the words say so');
+  assert.ok(!shop.entries.some((row) => row.reverses_entry_id === 'u-9'), 'the typed 42.00 stands');
+  ok('a typed entry matched and accepted: Undo takes the match back, the entry stands');
+  /* FIN-239: what each row says decides; where it says nothing the question is asked as before */
+  const asks = (entry_id, ref, evidence, what) => {
+    shop.entries.push({ entry_id, ref, dr_minor: 0, cr_minor: 100, evidence });
+    BANK_PAGE.held = null; log.asked.length = 0; log.marks.length = 0;
+    out.undo({ key: 'k-' + entry_id, status: 'accepted', books: [{ entry_no: ref }] });
+    same([log.asked, log.marks], [[[entry_id, ref]], []], what);
+  };
+  sandbox.bankStoreState.posted = Array.from({ length: 500 }, (_, at) => ({ entry_no: 'BP/' + at }));
+  asks('u-501', 'MJ/2026-27/000501', says('posted'), 'the 501st post is not in the record that was cut at 500: its row says posted, so it is asked about');
+  ok('501 posted entries, the last not in the shared record: asks and reverses');
+  asks('u-10', 'MJ/2026-27/000010', undefined, 'a row without evidence says nothing: the question, never "The entry stays"');
+  ok('a row without evidence: asks, claims nothing');
+  shop.entries.push({ entry_id: 'u-11', ref: 'MJ/2026-27/000011', dr_minor: 0, cr_minor: 100, evidence: says(null) });
+  BANK_PAGE.held = null; log.asked.length = 0; log.marks.length = 0;
+  out.undo({ key: 'k-nolink', status: 'accepted', books: [{ entry_no: 'MJ/2026-27/000011' }] });
+  same([log.asked.length, log.marks.length], [0, 1], 'evidence with no bank line: a person\'s entry, it stays');
+  ok('an entry with no bank link stays');
   console.log(ran + ' checks passed');
 })().catch((failure) => { console.error(failure); process.exit(1); });

@@ -9,6 +9,13 @@
       "review_by": "2027-01-15"
     },
     {
+      "file": "walk-bank-store.cjs",
+      "line": "lines[].evidence.bank_line: the answer sends it, the contract does not list it",
+      "id": "BS-1",
+      "owner": "cb-api",
+      "review_by": "2027-01-15"
+    },
+    {
       "file": "one-person.cjs",
       "line": "5 · same shop, second person",
       "id": "OB-1",
@@ -17,71 +24,8 @@
     },
     {
       "file": "one-person.cjs",
-      "line": "9 · the index with A",
-      "id": "OB-2",
-      "owner": "cb-security",
-      "review_by": "2027-01-15"
-    },
-    {
-      "file": "one-person.cjs",
-      "line": "9 · the A tab was told to leave",
-      "id": "OB-2",
-      "owner": "cb-security",
-      "review_by": "2027-01-15"
-    },
-    {
-      "file": "one-person.cjs",
-      "line": "9 · cleared → the index shows",
-      "id": "OB-2",
-      "owner": "cb-security",
-      "review_by": "2027-01-15"
-    },
-    {
-      "file": "one-person.cjs",
       "line": "10 · no cache left",
       "id": "OB-3",
-      "owner": "cb-security",
-      "review_by": "2027-01-15"
-    },
-    {
-      "file": "one-person.cjs",
-      "line": "11a · one line names A and the count",
-      "id": "OB-2",
-      "owner": "cb-security",
-      "review_by": "2027-01-15"
-    },
-    {
-      "file": "one-person.cjs",
-      "line": "11a · the notice is dismissible",
-      "id": "OB-2",
-      "owner": "cb-security",
-      "review_by": "2027-01-15"
-    },
-    {
-      "file": "one-person.cjs",
-      "line": "11a · and B",
-      "id": "OB-2",
-      "owner": "cb-security",
-      "review_by": "2027-01-15"
-    },
-    {
-      "file": "one-person.cjs",
-      "line": "11a · the index shows the same words",
-      "id": "OB-2",
-      "owner": "cb-security",
-      "review_by": "2027-01-15"
-    },
-    {
-      "file": "one-person.cjs",
-      "line": "11d · and the notice follows the clear-out",
-      "id": "OB-2",
-      "owner": "cb-security",
-      "review_by": "2027-01-15"
-    },
-    {
-      "file": "one-person.cjs",
-      "line": "11 · phone (390 px)",
-      "id": "OB-2",
       "owner": "cb-security",
       "review_by": "2027-01-15"
     },

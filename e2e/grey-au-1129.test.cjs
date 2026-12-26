@@ -45,6 +45,8 @@ assert.ok(!/registration|\bAU\b|'AU'/.test(src('app/cap-period.js').split('\n').
 const bank = src('app/cap-bank-home.js');
 const chart = src('app/cap-bank-chart.js');
 assert.ok(!bank.includes('bank-stmts-miss-') && !bank.includes('bkh-key'), 'ACC-459: the gap cells and the symbol key are gone');
-assert.ok(/state === 'missing' \? \(bankHomeMayAdd\(\) \? tx\('Add'\) : tx\('Missing'\)\)/.test(chart), 'a missing month says Add (Missing for a seat that may not add) once, in the chart note');
+/* Athi, 26 Dec 05:24, "Yes, like that" (walk point 12): no word repeated under the months; only a tick under a signed one, and ONE sentence above the chart for what is not signed off, a missing month among them */
+assert.ok(/return bkcSigned\(account, month\) \? '\\u2713' : '';/.test(chart) && !/tx\('Missing'\)/.test(chart), 'under a month there is a tick when it is signed off and no word');
+assert.ok(/\['open', 'missing'\]/.test(chart) && /'\{months\} not signed off'/.test(chart), 'a missing month is named in the one sentence above the chart');
 
 console.log('grey-au-1129: all passed');

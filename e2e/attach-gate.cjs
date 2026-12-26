@@ -22,7 +22,7 @@ const path = require('path');
 
 const W = path.join(__dirname, '..', 'public');
 const html = fs.readFileSync(path.join(W, 'app.html'), 'utf8');
-const att = fs.readFileSync(path.join(W, 'app', 'attach-ui.js'), 'utf8');
+const att = ['attach-pick.js', 'attach-ui.js'].map((name) => fs.readFileSync(path.join(W, 'app', name), 'utf8')).join('\n'); /* the gate lives in attach-pick.js; its staging callers in attach-ui.js */
 
 let pass = 0, fail = 0;
 const t = (name, cond, extra) => {

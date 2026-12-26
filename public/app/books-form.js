@@ -5,7 +5,7 @@
  * THE ANSWERS  no key, or a store that is shut (the one safe read cannot tell them apart) = DEFAULT_PARTS, the one place the default stands · an empty key, "none" or a broken text = all off · a list = exactly that list.
  *           Screen only: it posts nothing and keeps nothing.
  * CARD      14-accounting/books
- * ID        BKS031
+ * ID        BKS035
  * OWNER     cb-accounting
  * RISK      ui (screen form only; off leaves every page as it was)
  */

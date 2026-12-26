@@ -79,8 +79,8 @@ function peList(r, k) {
 /* ── words: the server's sentence, its one fix button, and the calm line for "not migrated yet" ── */
 function peFix(msg, code) {
   if (code === 'PERIOD_RETURN_OPEN') return { label: txf('Open {name}', { name: peReturnName() }), tab: 'gstclose' }; /* ACC-204: the year close waits for every BAS period — branch on the code, never the prose */
-  if (/locked|closed for good/i.test(msg)) return { label: tx('Open Month lock'), tab: 'lock' };
-  return null;
+  if (code === 'TAX_REGISTRATION_UNKNOWN') return { label: tx('Open Country setup'), href: '/settings.html#/country' }; /* ACC-593: opens beside, so what was typed stays */
+  return /locked|closed for good/i.test(msg) ? { label: tx('Open Month lock'), tab: 'lock' } : null;
 }
 function peWhy(e, fallback) {
   if (e && e.status === 403) CBMay.refused(e); /* the map and the server disagree: ask again */ if (e && e.status === 503) return { text: tx('Starts after an update'), calm: true, fix: null };
@@ -95,7 +95,7 @@ function peBad(id, e, fallback) {
   el.innerHTML =
     '<div class="pe-' + (words.calm ? 'calm' : 'bad') + '" data-testid="pe-refused" role="alert"><span>' + (words.calm ? '⏳ ' : '⚠ ') +
     esc(words.text) + '</span>' +
-    (words.fix ? '<button data-cbsid="BKS016-B01" type="button" class="pe-fix" data-testid="pe-fix" onclick="show(\'' + words.fix.tab + '\')">' + esc(words.fix.label) + '</button>' : '') +
+    (words.fix ? '<button data-cbsid="BKS016-B01" type="button" class="pe-fix" data-testid="pe-fix" data-href="' + esc(words.fix.href || '') + '" data-tab="' + esc(words.fix.tab || '') + '" onclick="this.dataset.href ? window.open(this.dataset.href, \'_blank\', \'noopener\') : show(this.dataset.tab)">' + esc(words.fix.label) + '</button>' : '') +
     '</div>';
 }
 function peOk(id, html) {
@@ -903,11 +903,11 @@ function peReturnTotalsHTML(returnAnswer) {
 function peReturnNotesHTML(returnAnswer) {
   if (!(returnAnswer.notes || []).length) return '';
   return peLinksWaitingHTML(returnAnswer) + (
-      '<details class="pe-card pe-fold" data-testid="pr-basis"><summary class="pe-sub">' +
+      '<details class="pe-card pe-fold" data-testid="pr-basis" ontoggle="peNotesToggled()"><summary class="pe-sub">' +
       esc(tx('How it was read')) +
-      '</summary>' +
-      peFoldedNotes(returnAnswer).map((item, index) => '<div class="pe-note" data-testid="pr-note-' + index + '">' + esc(item) + '</div>').join('') +
-      '</details>'
+      '</summary><ul class="pe-notes">' +
+      peFoldedNotes(returnAnswer).map((item, index) => '<li class="pe-note" data-testid="pr-note-' + index + '">' + esc(item) + '</li>').join('') +
+      '</ul></details>'
   );
 }
 /** paints the return card for the chosen period: the pickers, the figures, the close card, and the boxes list (or the registration / needs sentence) */
@@ -1074,7 +1074,7 @@ function peReturnList(returnAnswer) {
     rows: () => rows,
     id: (box) => String(box.code),
     rowTid: (box) => 'pr-box-' + box.code, columns: cols, fill: !peNarrow() /* N6: on a phone the list takes its own height, the page scrolls */,
-    bottom: 150 /* the notes line and the Close bar sit under the list: the list leaves them their room, so the page ends at the screen */,
+    bottom: peBelowList, floor: 160 /* the notes and the Close card sit under the list: the list leaves them their MEASURED room, so the page ends above the card */,
     defaultCols: cols.map((x) => x.key) /* a return is read whole: every column shown (CBList's default keeps three); ⚙ still chooses */,
     next: (b) => peReturnLedgers(returnAnswer, b, hasTaxColumn) /* ACC-357: the row opens BELOW: one line per ledger with its amount for the period (a shop may have hundreds of places: the server sends the top ten) */
   });
