@@ -58,8 +58,10 @@
     var columns = '<select data-cbsid="CMP041-S01"' + root.bkMountAttribute('CMP041') + ' class="inp" id="plm_by" data-testid="plm-by" aria-label="' + esc(tx('Show by')) + '" onchange="CBPlMonths.pick(this.value)">' +
       COLUMNS.map(function (item) { return '<option value="' + item[0] + '"' + (item[0] === by ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>'; }).join('') + '</select>';
     var chart = by === 'whole' ? '' : '<button data-cbsid="CMP005" type="button" class="btn sm ghost" data-testid="plm-chart" aria-pressed="' + chartOpen + '" onclick="CBPlMonths.chart()">' + esc(tx('Chart')) + '</button>';
+    var largeWords = esc(tx('Focus') + ': ' + tx('Open this box large'));
+    var large = '<button data-cbsid="CMP069-B01" type="button" class="btn sm ghost" data-testid="plm-large" title="' + largeWords + '" aria-label="' + largeWords + '" onclick="CBPlMonths.large(this)">⤢</button>';
     return root.bkPeriodBar({ tid: 'pl', aria: 'Period', opts: root.bkPlPresetOpts(reply), cur: root.BK_PL.preset, pick: 'bkPlPick', step: 'bkPlStep', custom: custom, canNext: period.can_next, dates: custom ? root.bkPlDatesHTML(reply, period) : '',
-      extra: root.bkPlCompareHTML() + columns + chart + root.bkStmtToolsHTML('pl'), range: '' });
+      extra: root.bkPlCompareHTML() + columns + chart + root.bkStmtToolsHTML('pl') + large, range: '' });
   }
 
   /** income, costs, profit, its share, and the period in words; beside a comparison, what the profit was */
@@ -130,7 +132,15 @@
     root.bkTab('pl');
   }
 
-  root.CBPlMonths = { view: view, pick: pick, chart: chart };
+  /** the page's box in the large window (the shared Focus popup); already large, the press does nothing */
+  function large(button) {
+    var box = root.document.getElementById('bk_body');
+    if (!box || !root.CBFocusPop || box.closest('.fp-body')) return;
+    box.setAttribute('data-focus', root.tx('Profit and loss')); /* the popup's title; the floating button is left away here (cap-books-focus.js) */
+    root.CBFocusPop.open(box, button);
+  }
+
+  root.CBPlMonths = { view: view, pick: pick, chart: chart, large: large };
   if (root.CBPlaces) root.CBPlaces.add('plmonths', function (body) { return view(body); });
   if (typeof module !== 'undefined') module.exports = { view: view, wanted: wanted, heading: heading, longDay: longDay, resultHTML: resultHTML, tableHTML: tableHTML };
 })(typeof window !== 'undefined' ? window : globalThis);
