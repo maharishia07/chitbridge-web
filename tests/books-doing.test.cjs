@@ -71,5 +71,10 @@ const settle = () => new Promise((done) => setImmediate(done));
   const whole = doHtml(answer(), 'LARGE-CHARTS');
   const at = (mark) => whole.indexOf(mark);
   assert.ok(at('do-table') < at('LARGE-CHARTS') && !/do-stands|do-owed/.test(whole), 'the two large charts come straight after the table, nothing under them');
+  /* a read that could not be had is said in words, never an empty page or a 0 */
+  global.api = () => Promise.reject(new Error('down'));
+  page.doView({ innerHTML: '' });
+  await settle();
+  assert.ok(/data-testid="do-error">ERR/.test(boxes.do_main.innerHTML) && !/do-table/.test(boxes.do_main.innerHTML), 'could not read: the page says so and draws no figure');
   console.log('books-doing: ok');
 })().catch((failure) => { console.error(failure); process.exit(1); });
