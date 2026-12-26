@@ -3,7 +3,7 @@
  * ID        SCR045
  * RISK      plain
  * OWNER     cb-ux-locale
- * OWNS      cbDialogValues · cbQuiet · cbQuietLog (the ONE STD-CATCH logger, moved from till.html 30 Nov 2026: every page that loads this has it) · cbStampRefusal (the one stamp of data-cb-error-code, ERR-14) · cbRefusalSaid (a screen's friendlier sentence keeps the code) · cbRefusalFresh · cbLang · CBSTR · tx · txf · txn · bidiWrap · cbIsRawId · rewordPlain · friendlyErr · failWords · bodyWords · cbApiParam · toast · toastHost · toastLevel · CBConfirm
+ * OWNS      cbDialogValues · cbQuiet · cbQuietLog (the ONE STD-CATCH logger, moved from till.html 30 Nov 2026: every page that loads this has it) · cbStampRefusal (the one stamp of data-cb-error-code, ERR-14) · cbRefusalSaid (a screen's friendlier sentence keeps the code) · cbRefusalFresh · cbLang · CBSTR · tx · txf · txn · bidiWrap · cbIsRawId · cbIsChitId · rewordPlain · friendlyErr · failWords · bodyWords · cbApiParam · toast · toastHost · toastLevel · CBConfirm
  * CALLED BY every page that speaks through tx() or toast(): the back-office pages (before app/accounts-shell.js) and the customer pages
  *           (shop · store · network-shop · embed), which load THIS and never accounts-shell.js (CUSTOMER-DELINK, 21 Nov 2026: a customer page loads no back-office code)
  * FLOW      loaded after helpers.js (esc) → the page's own script calls tx / toast / CBConfirm
@@ -130,6 +130,10 @@ var CB_RAW_ID_SHAPES = [/^[a-z_]+:[0-9a-f-]{16,}$/i, /^[0-9a-f]{8}-[0-9a-f]{4}-/
 function cbIsRawId(text) {
   var word = String(text || '');
   return CB_RAW_ID_SHAPES.some(function (shape) { return shape.test(word); });
+}
+/** is this reference a chit's own id? A bill has a message thread only then: a bill sent on the rail is held under its chit's id; a typed or moved-in one under its own number */
+function cbIsChitId(text) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(text || ''));
 }
 
 /**
