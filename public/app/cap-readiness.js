@@ -59,11 +59,11 @@ async function rdLoadDeclaration() {
   /* ⭐ meNow() — the entity's country is almost always already in UI._me by the time the readiness screen
      opens, and this only wants that one field. */
   try {
-    var me = await meNow();
-    if (me && me.country) {
-      var o = _mapOrigin(me.country);
-      if (o !== UI.laneOrigin) {
-        UI.laneOrigin = o;
+    var shop = await meNow();
+    if (shop && shop.country) {
+      var origin = _mapOrigin(shop.country);
+      if (origin !== UI.laneOrigin) {
+        UI.laneOrigin = origin;
         UI.laneRd = undefined;
       }
     }
