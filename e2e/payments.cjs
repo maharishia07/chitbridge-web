@@ -58,11 +58,7 @@ const DUES = [
   { party_id: 'c1', party_no: 'P-00001', name: 'Ravi Stores', side: 'customer', balance_minor: 300000, oldest_due: '2026-08-01', disputed_minor: 0, buckets: { not_due: 0, lt_6m: 300000 }, follow_up: { not_due: 0, d0_30: 0, d31_60: 0, d61_90: 300000, d90_plus: 0, worst: 'd61_90', no_terms_minor: 0, terms: 'ok' } },
   { party_id: 's1', party_no: 'P-00003', name: 'Agro Mills', side: 'supplier', balance_minor: -150000, oldest_due: '2026-09-03', disputed_minor: 0, buckets: { not_due: -150000 } },
   { party_id: 's2', party_no: 'P-00004', name: 'Kavi Traders', side: 'supplier', balance_minor: -100000, oldest_due: '2026-09-04', disputed_minor: 0, buckets: { not_due: -100000 } }];
-/* the supplier of the spec's worked example: four open bills, 1,120.00 · 560.00 · 1,050.00 · 990.12 = 3,720.12 */
-/* the three bills that came on the rail are held under their chit's id (that is what gives a bill a thread); the fourth was typed and is held under its own number */
-const CHIT = { a: 'aaaaaaaa-0000-4000-8000-000000000001', b: 'bbbbbbbb-0000-4000-8000-000000000002', c: 'cccccccc-0000-4000-8000-000000000003' };
-const KT = () => ([['a', 'KT-0007', '2026-09-01', 112000], ['b', 'KT-0008', '2026-09-05', 56000], ['c', 'KT-0010', '2026-09-10', 105000], ['d', 'KT-0011', '2026-09-12', 99012]]
-  .map((x) => ({ against_ref: CHIT[x[0]] || x[1], bill_no: x[1], due_date: x[2], open_minor: x[3], disputed: false })));
+const { CHIT, KT, typedBillRemind } = require('./lib/payments-bills.cjs'); /* the supplier of the spec's worked example: its four open bills */
 const NAME = 'Agro Mills';
 /** the shop's payments so far (the stand-in's books): bills open, payments recorded, every POST that arrived */
 function payBooks(o) { return Object.assign({ bills: KT(), done: [], posts: [], previews: [] }, o || {}); }
@@ -414,10 +410,7 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
     await p.click('[data-testid="pay_remind"]'); await p.waitForSelector('[data-testid="msg-body"]', { timeout: 8000 });
     ok(await p.locator('[data-testid="pay_amt"]').count() === 0 && /KT-0007/.test(await p.inputValue('[data-testid="msg-body"]')) && S.pay.posts.length === 0 && S.msgPosts.length === 0, 'E10 "Not paid yet — remind me" closes the payment and opens the same Remind; nothing is posted or sent until the person sends');
     await closeIf(p); await p.waitForTimeout(200);
-    /* a bill with a typed number has no thread: its own window, no chit read, no message */
-    S.pay.bills = KT().slice(3); S.msgPosts.length = 0; S.calls.length = 0;
-    await p.click('[data-testid="dues-remind-c1"]'); await p.waitForSelector('[data-testid="remind_draft"]', { timeout: 8000 });
-    ok(await p.locator('[data-testid="msg-body"]').count() === 0 && /KT-0011/.test(await p.inputValue('[data-testid="remind_draft"]')) && S.msgPosts.length === 0 && !S.calls.some((c) => /\/api\/chits/.test(c)), 'E10 a typed bill\'s Remind opens the window without a thread: no chit is read and no message is posted');
+    await typedBillRemind(p, S, ok);
     await ctx.close();
   }
   /* ── E10 · the LEDGER door and the ₹5,000 ledger test ── */
