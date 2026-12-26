@@ -47,6 +47,7 @@ const chart = src('app/cap-bank-chart.js');
 assert.ok(!bank.includes('bank-stmts-miss-') && !bank.includes('bkh-key'), 'ACC-459: the gap cells and the symbol key are gone');
 /* Athi, 26 Dec 05:24, "Yes, like that" (walk point 12): no word repeated under the months; only a tick under a signed one, and ONE sentence above the chart for what is not signed off, a missing month among them */
 assert.ok(/return bkcSigned\(account, month\) \? '\\u2713' : '';/.test(chart) && !/tx\('Missing'\)/.test(chart), 'under a month there is a tick when it is signed off and no word');
-assert.ok(/\['open', 'missing'\]/.test(chart) && /'\{months\} not signed off'/.test(chart), 'a missing month is named in the one sentence above the chart');
+/* a month with no statement is said apart from one not signed off (26 Dec): still the one sentence, a file owed and not a signature */
+assert.ok(/owed\('open'\), missing = owed\('missing'\)/.test(chart) && /'\{months\} not signed off'/.test(chart) && /'\{months\} has no statement'/.test(chart), 'a missing month is named in the one sentence above the chart');
 
 console.log('grey-au-1129: all passed');
