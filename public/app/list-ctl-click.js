@@ -14,16 +14,16 @@
   /** the toggle: on narrows the list to what needs the person and starts the count "0 of n"; off puts the list back */
   function needsToggle(I) {
     if (!needsOf(I) || (needsCount(I) === 0 && !needsOn(I))) return;
-    var R = I.r;
-    R.needsOn = !R.needsOn;
-    R.open = {};
-    R.allOpen = false;
-    R.needsAt = 0;
-    R.hl = null;
-    if (R.needsOn) R.needsTotal = needsRows(I).length;
+    var view = I.r;
+    view.needsOn = !view.needsOn;
+    view.open = {};
+    view.allOpen = false;
+    view.needsAt = 0;
+    view.hl = null;
+    if (view.needsOn) view.needsTotal = needsRows(I).length;
     resetLimit(I);
     safe(function () {
-      if (needsOf(I).onToggle) needsOf(I).onToggle(R.needsOn);
+      if (needsOf(I).onToggle) needsOf(I).onToggle(view.needsOn);
     });
     paintAll(I);
   }
@@ -416,21 +416,34 @@ ctx.o = list.o;
     if (ctx.d.col) return true;
     return false;
   }
+  /** the order a press on a heading means: the one in force turned over, a new one in the column's own first direction */
+  function nextSort(list, key, current) {
+    if (current && current.key === key) return { key: key, dir: -current.dir };
+    var col = columns(list).filter(function (item) { return sortId(item) === key; })[0];
+    return { key: key, dir: col && col.dir0 === -1 ? -1 : 1 };
+  }
+  /** a server-paged list asks its page for the order, key and direction; the head waits for the rows (takeAsked) */
+  function askSort(list, key) {
+    list.asked = nextSort(list, key, list.asked || curSort(list));
+    query(list, 'sort', list.asked, true);
+  }
+  /** the page has delivered: the head takes the order asked for, with the rows. Not while it reads, not when the read failed */
+  function takeAsked(list) {
+    var now = typeof list.o.state === 'function' ? list.o.state() : list.o.state;
+    if (now === 'loading' || now === 'error') return;
+    list.s.sort = list.asked;
+    list.asked = null;
+  }
   /** onClick, step 13 of 15 (part 13, lines 3091-3107 of the one function): true when it handled the call and nothing else should run */
   function onClickStep13(list, event, ctx) {
     /* the checkbox acts on 'change' */
     if (ctx.d.sort) {
-      /* a server-sorted page decides its own direction: it is told which heading was clicked */
       if (remote(list)) {
-        query(list, 'sort', { key: ctx.d.sort }, true);
+        if (list.o.sortNow) query(list, 'sort', { key: ctx.d.sort }, true); /* the page keeps the order and its direction itself */
+        else askSort(list, ctx.d.sort);
         return true;
       }
-      var current = curSort(list),
-        col = columns(list).filter(function (item) {
-          return sortId(item) === ctx.d.sort;
-        })[0],
-        firstDir = col && col.dir0 === -1 ? -1 : 1;
-      ctx.s.sort = current && current.key === ctx.d.sort ? { key: ctx.d.sort, dir: -current.dir } : { key: ctx.d.sort, dir: firstDir };
+      ctx.s.sort = nextSort(list, ctx.d.sort, curSort(list));
       resetLimit(list);
       saveChoices(list);
       paintList(list);
@@ -479,5 +492,5 @@ ctx.o = list.o;
     if (steps[at](list, ev, ctx)) return;
   }
   }
-  root.CBListParts.click = { bind: bind, colByKey, cssId, onClick, refocusRz, resize };
+  root.CBListParts.click = { bind: bind, colByKey, cssId, onClick, refocusRz, resize, takeAsked };
 })(typeof window !== 'undefined' ? window : this);

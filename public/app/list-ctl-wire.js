@@ -130,7 +130,7 @@ ctx.s = list.s;
   function onChangeCblSort(list, event, ctx) {
     if (ctx.node.hasAttribute('data-cbl-sort')) {
       var currentDir = ctx.s.sort ? ctx.s.sort.dir : 1;
-      ctx.s.sort = { key: ctx.node.value, dir: 1 };
+      ctx.s.sort = { key: ctx.node.value, dir: 1 }; list.asked = null; /* a choice here replaces a heading's */
       resetLimit(list);
       saveChoices(list);
       if (!query(list)) {
