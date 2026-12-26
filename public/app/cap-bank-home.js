@@ -217,7 +217,7 @@ function bkhTally(data, accounts) {
   );
   return out;
 }
-const bankHomeMayAdd = () => typeof bkbMayAct === 'function' && bkbMayAct();
+const bankHomeMayAdd = () => typeof bkbMayAct === 'function' && bkbMayAct() && !globalThis.bkbSeatNo?.('write'); /* FIN-245: the server's refusal of this seat stops every Add, Undo and Re-open */
 function bankHomePickFy(fy) {
   BKST.fy = fy;
   return bankStmtLoad({ fresh: true });
