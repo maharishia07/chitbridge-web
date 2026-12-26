@@ -14,12 +14,19 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 const J = (r, status, body) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 const PARTY = '11111111-2222-4333-8444-555555555555';
-let logged = [], refuse = false, promised = [], many = false;
+let logged = [], refuse = false, promised = [], filed = [], server = 'new', many = false;
 async function route(r) {
   const u = new URL(r.request().url()), p = u.pathname;
   if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
   if (p === '/api/books/health') return J(r, 200, books.health({ currency: 'AUD', waiting: [] }));
-  if (p === '/api/crm/followups') { promised.push(r.request().postDataJSON()); return J(r, 201, { followup: { due_at: promised[0].due_at } }); }
+  if (p === '/api/crm/followups') { filed.push(r.request().postDataJSON()); return J(r, 201, { followup: {} }); }
+  if (p === '/api/crm/parties/' + PARTY + '/outcome') {
+    if (server === 'refuses') return J(r, 403, { code: 'CONSENT_WITHDRAWN', why: 'They asked not to be called.', error: 'They asked not to be called.', message: 'They asked not to be called.' });
+    if (server === 'old') return J(r, 400, { code: 'BAD_OUTCOME', error: 'Pick what happened on the call.', message: 'Pick what happened on the call.' });
+    promised.push(r.request().postDataJSON());
+    await new Promise((done) => setTimeout(done, 600)); /* slow enough for a second press */
+    return J(r, 201, { interaction: { interaction_id: 'i2' }, followup: {} });
+  }
   if (p === '/api/crm/parties/' + PARTY + '/timeline' && many) return J(r, 200, { entries: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ kind: 'interaction', interaction_kind: 'call', at: '2026-12-0' + (8 - n) + 'T03:00:00Z', body: 'Reminder call number ' + n })) });
   if (p === '/api/crm/parties/' + PARTY + '/timeline') return J(r, 200, { entries: [
     { kind: 'interaction', interaction_kind: 'message', at: '2026-12-20T03:00:00Z', body: 'Reminder for SC-1083 opened in WhatsApp · A$1,250.00' },
@@ -92,17 +99,34 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     ok(link.startsWith('https://wa.me/61491570006?text=') && decodeURIComponent(link.split('text=')[1] || '') === 'Hello Harbour & Sons,\nSC-1083 is due.', tag + ': WhatsApp gets the whole text: ' + link.slice(0, 120));
     await there('remind_close').click();
     ok(await there('remind_draft').count() === 0 || !(await there('remind_draft').isVisible()), tag + ': words already used close without a question');
-    refuse = true; outside.length = 0; logged = []; promised = []; many = true;
+    refuse = true; outside.length = 0; logged = []; promised = []; filed = []; server = 'new'; many = true;
     await open('+61 491 570 006');
     await there('remind_earlier').first().waitFor({ state: 'visible', timeout: 20000 });
     ok(await there('remind_earlier').count() === 7 && await p.evaluate(() => { const list = document.querySelector('#remind_history ul'); const box = list.getBoundingClientRect(); return list.scrollHeight > list.clientHeight && [...list.children].filter((li) => li.getBoundingClientRect().bottom <= box.bottom + 1).length === 5; }), tag + ': seven earlier contacts, five stand and the rest scroll in their own part');
     await there('remind_promise').last().click();
     await there('remind_promise_save').click();
-    ok(promised.length === 0 && /Choose the day/.test(await there('remind_note').innerText()), tag + ': a promise without a day is not filed');
-    await there('remind_promise_day').fill('2027-01-08');
+    ok(promised.length === 0 && /Choose the day/.test(await there('remind_note').innerText()), tag + ': a promise without a day is not noted');
+    ok(/1,250\.00/.test(await there('remind_promise_amt').inputValue()), tag + ': the amount stands at the bill, to be changed');
+    await there('remind_promise_day').fill('2020-01-08');
     await there('remind_promise_save').click();
-    ok(await shown('remind_promised') && promised.length === 1 && promised[0].party_id === PARTY && promised[0].due_at === '2027-01-08' && /Promise to pay · SC-1083/.test(promised[0].what) && /08 Jan 27/.test(await there('remind_promised').innerText()), tag + ': one follow-up on their record: ' + JSON.stringify(promised[0] || null));
-    many = false;
+    ok(promised.length === 0 && /today or a later day/.test(await there('remind_note').innerText()), tag + ': a day before today is refused');
+    await there('remind_promise_amt').fill('500');
+    await there('remind_promise_day').fill('2027-01-08');
+    server = 'refuses';
+    await there('remind_promise_save').click();
+    await p.waitForTimeout(800);
+    ok(/asked not to be called/.test(await there('remind_note').innerText()) && await there('remind_promised').count() === 0, tag + ': a refusal is said and nothing stands as noted');
+    server = 'new';
+    await p.evaluate(() => { const save = document.querySelector('[data-testid="remind_promise_save"]'); save.click(); save.click(); });
+    ok(await shown('remind_promised') && promised.length === 1 && promised[0].outcome === 'will_pay' && promised[0].due_at === '2027-01-08' && promised[0].amount_minor === 50000 && filed.length === 0 && /Promise noted: A\$500\.00 on 08 Jan 27/.test(await there('remind_promised').innerText()), tag + ': pressed twice, one promise of a part: ' + JSON.stringify(promised) + ' · ' + await there('remind_promised').innerText());
+    await there('remind_close').click();
+    await open('+61 491 570 006');
+    server = 'old'; promised = [];
+    await there('remind_promise').last().click();
+    await there('remind_promise_day').fill('2027-01-05');
+    await there('remind_promise_save').click();
+    ok(await shown('remind_promised') && filed.length === 1 && filed[0].due_at === '2027-01-05' && (await there('remind_promised').innerText()).trim() === 'Follow-up noted for 05 Jan 27', tag + ': a server with no promises gets a follow-up, and it is called that: ' + await there('remind_promised').innerText());
+    server = 'new'; filed = []; many = false;
     const before = ctx.pages().length;
     await there('remind_whatsapp').click();
     await p.waitForTimeout(1500);

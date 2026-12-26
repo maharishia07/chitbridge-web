@@ -1,7 +1,7 @@
 /* app/cap-books-remind.js — THE REMINDER FOR A BILL WITH NO MESSAGE THREAD (26 Dec 2026): the whole window, earlier contact on top, the words to change, WhatsApp and Call.
  * ID        BKS001
  * OWNER     cb-finance (the record and its privacy gate are CRM's: POST /crm/parties/:id/interactions; the history is its timeline)
- * OWNS      bkRemindPlain (the window) · bkRemindSay (record, then WhatsApp or the call) · bkRemindHistory · bkRemindPromise (a promise to pay, noted as a follow-up) · bkRemindLeave
+ * OWNS      bkRemindPlain (the window) · bkRemindSay (record, then WhatsApp or the call) · bkRemindHistory · bkRemindPromise (a promise to pay: the call outcome "Will pay") · bkRemindLeave
  * CALLED BY cap-books.js bkRemindOpen, which loads this file the first time it is needed; a bill with a thread keeps the thread
  * FLOW      press Remind ──▶ this window ──▶ WhatsApp / Call ──▶ one record on the party (the server's privacy gate answers first) ──▶ the app on the phone
  * CARD      16-finance/cb-accounts
@@ -13,6 +13,7 @@ if (typeof EP !== 'undefined') {
   EP.crmLog = EP.crmLog || { m: 'POST', p: '/api/crm/parties/:id/interactions', ok: 'y' };
   EP.crmTimeline = EP.crmTimeline || { m: 'GET', p: '/api/crm/parties/:id/timeline', ok: 'y' };
   EP.crmFollowAdd = EP.crmFollowAdd || { m: 'POST', p: '/api/crm/followups', ok: 'y' };
+  EP.crmOutcome = EP.crmOutcome || { m: 'POST', p: '/api/crm/parties/:id/outcome', ok: 'y' };
 }
 var REMIND = { target: null, first: '', said: '', busy: false };
 /** the number as WhatsApp takes it: only one stored with + and its country code; else '' (the shop's number is never guessed into another country's) */
@@ -89,26 +90,38 @@ async function bkRemindHistory() {
   /* five stand; more scroll in their own part */
   if (rows.length > 5) rows[0].parentNode.style.maxHeight = rows[5].offsetTop - rows[0].offsetTop + 'px';
 }
-/** "Note a promise to pay": the day they named, then one follow-up on their record */
+/** "Note a promise to pay": how much (the bill's, changeable: a part is a promise too) and on which day */
 function bkRemindPromise() {
   var box = document.getElementById('remind_promise');
   if (!box) return;
   box.innerHTML =
-    '<div class="supacts" style="flex-wrap:wrap;gap:8px"><label>' + esc(tx('They will pay on')) + ' <input type="date" class="inp" style="width:auto" data-testid="remind_promise_day" id="remind_promise_day" min="' + esc(bkToday()) + '"></label>' +
+    '<div class="supacts" style="flex-wrap:wrap;gap:8px;align-items:center"><label>' + esc(tx('They will pay')) + ' ' +
+    bkMoneyInput({ id: 'remind_promise_amt', minor: REMIND.target.bill.due_minor, extra: 'data-testid="remind_promise_amt"' }) + '</label>' +
+    '<label>' + esc(tx('on')) + ' <input type="date" class="inp" style="width:auto" data-testid="remind_promise_day" id="remind_promise_day" min="' + esc(bkToday()) + '"></label>' +
     '<button type="button" data-cbsid="CMP009" class="btn" data-testid="remind_promise_save" onclick="bkRemindPromiseSave()">' + esc(tx('Note it')) + '</button></div>';
   document.getElementById('remind_promise_day').focus();
 }
-/** the promise is filed as a follow-up due on that day; a refusal says why and keeps the day */
+/** the promise is written the one way a promise is written, the call outcome "Will pay" (the Dues page reads it); a server that keeps no promises gets a follow-up, and it is called that */
 async function bkRemindPromiseSave() {
   var target = REMIND.target;
   var input = document.getElementById('remind_promise_day');
   if (!target || !input || REMIND.busy) return;
   var day = input.value;
+  var amount = bkMoneyRead('remind_promise_amt');
+  if (!(amount > 0)) return bkRemindNote(esc(tx('Type how much they will pay.')));
   if (!day) return bkRemindNote(esc(tx('Choose the day they will pay.')));
+  if (day < bkToday()) return bkRemindNote(esc(tx('Choose today or a later day.')));
   REMIND.busy = true;
-  var about = { no: bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date), amt: bkMoney(target.bill.due_minor, target.currency) };
+  var kept = true;
   try {
-    await api('crmFollowAdd', { body: { party_id: target.party_id, what: txf('Promise to pay · {no} · {amt}', about), due_at: day, source: 'dues' } });
+    try {
+      await api('crmOutcome', { params: { id: target.party_id }, body: { outcome: 'will_pay', due_at: day, amount_minor: amount } });
+    } catch (failure) {
+      if (failure.code !== 'BAD_OUTCOME') throw failure;
+      kept = false;
+      var about = { no: bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date), amt: bkMoney(amount, target.currency) };
+      await api('crmFollowAdd', { body: { party_id: target.party_id, what: txf('Said they will pay · {no} · {amt}', about), due_at: day, source: 'dues' } });
+    }
   } catch (failure) {
     REMIND.busy = false;
     bkRemindNote(esc((typeof errWhy === 'function' ? errWhy(failure) : failure.message) || tx('It could not be noted.')));
@@ -116,8 +129,10 @@ async function bkRemindPromiseSave() {
   }
   REMIND.busy = false;
   var box = document.getElementById('remind_promise');
-  if (box) box.innerHTML = '<p class="sub" data-testid="remind_promised">' + esc(txf('Promise noted: a follow-up on {date}.', { date: shopDay(day, 'short') })) + '</p>';
+  var said = { amt: bkMoney(amount, target.currency), date: shopDay(day, 'short') };
+  if (box) box.innerHTML = '<p class="sub" data-testid="remind_promised">' + esc(kept ? txf('Promise noted: {amt} on {date}.', said) : txf('Follow-up noted for {date}', said)) + '</p>';
   bkRemindNote('');
+  bkRemindHistory();
 }
 /** the line under the buttons */
 function bkRemindNote(html) {
