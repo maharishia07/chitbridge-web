@@ -135,7 +135,7 @@
     view.list = CBList.mount(host, {
       key: 'rk-compliance', t: says.tx, tools: { bar: false }, fill: false, store: { get: function () { return null; }, set: function () {} },
       rows: chosenRows, id: function (one) { return one.key; }, rowTid: function (one) { return 'rk-reg-' + one.check; },
-      columns: columns(says), empty: { title: says.tx('Nothing to list') }
+      columns: columns(says), defaultCols: ['what', 'due', 'state', 'proof', 'step'] /* the list's own default is three columns: the next step would be hidden, with no chooser to bring it back */, empty: { title: says.tx('Nothing to list') }
     });
   }
   /** a press on a count filters the list; on "put the earlier one back" it restores */
