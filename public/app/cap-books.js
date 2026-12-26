@@ -4808,7 +4808,7 @@ function bkDuesActs(party) {
     ')">' +
     esc(tx(bkDuesAdvance(party) ? 'Get back' : receivable && Number(party.balance_minor) < 0 ? 'Adjust' : receivable ? 'Receive' : 'Pay')) +
     '</button>' +
-    (receivable && !bkDuesCustomerCredit(party)
+    (receivable && bkMayRemind() && !bkDuesCustomerCredit(party)
       ? '<button data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-testid="dues-remind-' +
         id +
         '" onclick="event.stopPropagation();bkRemind(\'' +
@@ -4875,7 +4875,7 @@ function bkRemindClose() {
   var press = bkRemindBtnId && document.querySelector('[data-testid="' + bkRemindBtnId + '"]'); if (press) press.focus({ preventScroll: true });
 }
 if (typeof CBSheetKeys !== 'undefined') CBSheetKeys.exitWhen('remind_thread', bkRemindClose, function () { return !!document.getElementById('remind_thread'); });
-/* start a reminder to one party by opening their chit thread */
+var bkMayRemind = () => typeof CBBooksActing === 'undefined' || CBBooksActing.mayCall('/api/crm/parties/:id/interactions', 'POST'); /* a reminder is recorded on the client's party: a firm's seat may not */
 function bkRemind(pid, btn) {
   bkRemindBtnId = (btn && btn.getAttribute && btn.getAttribute('data-testid')) || bkRemindBtnId;
   if (typeof CBThread === 'undefined' || !CBThread) {

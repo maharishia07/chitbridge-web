@@ -107,16 +107,17 @@ function bkRemindPromiseWrong(amount, promisedDay) {
   if (!promisedDay) return tx('Choose the day they will pay.');
   return promisedDay < bkToday() ? tx('Choose today or a later day.') : '';
 }
-/** the promise is written the one way a promise is written, the call outcome "Will pay" (the Dues page reads it); a server that keeps no promises gets a follow-up. Answers whether a promise was kept */
+/** the promise is written as the call outcome "Will pay" (the Dues page reads it); a server that keeps none gets a follow-up. Answers whether one was kept, the server's words why not, and the follow-up's day */
 async function bkRemindPromiseWrite(target, amount, promisedDay) {
   try {
     var reply = await api('crmOutcome', { params: { id: target.party_id }, body: { outcome: 'will_pay', due_at: promisedDay, amount_minor: amount } });
-    return !!(reply && reply.promise); /* the server answers the promise only when it kept it; else it holds the reminder alone */
+    var set = (reply && reply.followup) || {}; /* the server answers the promise only when it kept it; else it says why, and rings on its own next working day */
+    return { kept: !!(reply && reply.promise), why: (reply && reply.promise_note) || '', day: set.due_day || promisedDay };
   } catch (failure) {
     if (failure.code !== 'BAD_OUTCOME') throw failure;
     var about = { no: bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date), amt: bkMoney(amount, target.currency) };
     await api('crmFollowAdd', { body: { party_id: target.party_id, what: txf('Said they will pay · {no} · {amt}', about), due_at: promisedDay, source: 'dues' } });
-    return false;
+    return { kept: false, why: '', day: promisedDay };
   }
 }
 /** "Note it": checked, written once, and said as what it is */
@@ -129,9 +130,9 @@ async function bkRemindPromiseSave() {
   var wrong = bkRemindPromiseWrong(amount, promisedDay);
   if (wrong) return bkRemindNote(esc(wrong));
   REMIND.busy = true;
-  var kept;
+  var written;
   try {
-    kept = await bkRemindPromiseWrite(target, amount, promisedDay);
+    written = await bkRemindPromiseWrite(target, amount, promisedDay);
   } catch (failure) {
     bkRemindNote(esc(bkRemindWhy(failure, tx('It could not be noted.'))));
     return;
@@ -140,7 +141,7 @@ async function bkRemindPromiseSave() {
   }
   var box = document.getElementById('remind_promise');
   var said = { amt: bkMoney(amount, target.currency), date: shopDay(promisedDay, 'short') };
-  if (box) box.innerHTML = '<p class="sub" data-testid="remind_promised">' + esc(kept ? txf('Promise noted: {amt} on {date}.', said) : txf('Follow-up noted for {date}', said)) + '</p>';
+  if (box) box.innerHTML = '<p class="sub" data-testid="remind_promised">' + esc(written.kept ? txf('Promise noted: {amt} on {date}.', said) : (written.why ? written.why + ' ' : '') + txf('Follow-up noted for {date}', { date: shopDay(written.day, 'full') })) + '</p>';
   bkRemindNote('');
   bkRemindHistory();
 }
