@@ -64,13 +64,26 @@
     if (!late) return { big: say.tx('No return late'), under: under, bad: false };
     return { big: say.txf(late.count === 1 ? '{n} return late' : '{n} returns late', { n: late.count }), under: under, bad: true };
   }
+  /** the tax the books owe, from the cash read's own tax line, in How we are doing's words and parts (cap-books-overview.js); '' when nothing is owed */
+  function taxOwed(ctx) {
+    var say = ctx.say, line = ctx.data && ctx.data.gst;
+    if (typeof root.ovOwedParts !== 'function') return '';
+    if (ctx.data && ctx.data.failed) return '<p class="hint">' + say.esc(say.tx('The tax owed could not be read')) + '</p>';
+    if (!line || typeof line.payable_minor !== 'number') return '';
+    var earlier = root.ovOwesEarlier(line), refund = root.ovRefundMinor(line);
+    var minor = earlier ? line.owed_total_minor : refund === null ? line.payable_minor : refund;
+    if (!minor) return '';
+    var word = say.tx(line.short || 'Tax') + ' ' + say.tx(!earlier && refund !== null ? 'refund due' : 'owed');
+    var parts = earlier ? root.ovOwedParts(line) : [line.due_date ? say.esc(say.txf('return due {date}', { date: say.date(line.due_date) })) : say.esc(line.why || ''), root.ovTaxLineNote(line)].filter(Boolean).join(' · ');
+    return '<p class="rk-tax" data-testid="rk-tax"><b>' + say.esc(word + ' ' + say.money(minor)) + '</b><br>' + parts + '</p>';
+  }
   /** nothing to list, or a check that was not made: the page's own words stand */
   function body(ctx) {
     var rows = ctx.kind.state === 'not_looked' ? [] : rowsOf(ctx);
     if (!rows.length) return '';
     var say = ctx.say, unseen = root.CBRiskWords ? root.CBRiskWords.gaps(ctx.kind, say) : '';
     var head = [['What', ''], ['Period', ''], ['Due', ''], ['Days', 'num'], ['State', ''], ['Next step', '']].map(function (col) { return '<th class="' + col[1] + '">' + say.esc(say.tx(col[0])) + '</th>'; }).join('');
-    return '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + rows.map(function (one) { return row(one, say); }).join('') + '</tbody></table></div>' + (unseen ? '<p class="hint">' + say.esc(unseen) + '</p>' : '');
+    return taxOwed(ctx) + '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + rows.map(function (one) { return row(one, say); }).join('') + '</tbody></table></div>' + (unseen ? '<p class="hint">' + say.esc(unseen) + '</p>' : '');
   }
 
   root.CBRiskParts.add({ key: 'compliance', order: 5, title: 'Compliance', tile: tile, body: body });

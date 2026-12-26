@@ -176,7 +176,7 @@ function rkBand(kind, table) {
 }
 /** what a part is given: the server's entry for its kind, its own read if it has one, and the page's writers */
 function rkPartContext(part, kind) {
-  const own = part.load ? RISK.partData[part.key] || {} : { data: kind.key === 'cash' ? RISK.cash : null };
+  const own = part.load ? RISK.partData[part.key] || {} : { data: kind.key === 'cash' || kind.key === 'compliance' ? RISK.cash : null }; /* the cash read carries the tax line too */
   return { kind: kind, answer: RISK.answer, data: own.data, failed: own.failed, say: { tx: tx, txf: txf, esc: esc, money: rkMoney, date: rkDate } };
 }
 /** a part with its own read that has not answered yet */

@@ -11,6 +11,7 @@ table.rk-cash { width: 100%; border-collapse: collapse; }
 .rk-days { display: flex; gap: var(--sp-2, 8px); margin: 4px 0 12px; }
 .rk-days .optchip[aria-pressed="true"] { background: var(--ink, #222) !important; color: var(--paper, #fff) !important; border-color: var(--ink, #222) !important; }
 /* a phone: each day is a small card, so that what is left is never off the screen */
+[data-testid="rk-chart"] svg { display: block; width: 100%; height: auto; margin: 6px 0; }
 @media (max-width: 520px) {
   [data-testid="rk-cash"] table.rk-cash thead { display: none; }
   [data-testid="rk-cash"] table.rk-cash, [data-testid="rk-cash"] table.rk-cash tbody, [data-testid="rk-cash"] table.rk-cash tfoot { display: block; }
