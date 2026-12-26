@@ -22,7 +22,7 @@
   }
   /** "Prepared on 02 Jan 2027 by …": the day of this shop, and who is signed in when the page knows */
   function preparedLine() {
-    var day = root.shopDay(new Date().toISOString(), 'full'), who = (root.SESSION && root.SESSION.actorName) || '';
+    var day = root.shopDay(new Date().toISOString(), 'full'), who = (typeof SESSION !== 'undefined' && SESSION && SESSION.actorName) || ''; /* SESSION is a lexical global of the page: it is not on window */
     return '<p data-testid="sheet-tab-prepared">' + root.esc(said('Prepared on') + ' ' + day + (who ? ' · ' + who : '')) + '</p>';
   }
   /** the whole page of the new tab as one document; every word in it was escaped by whoever wrote sheet.html */
