@@ -20,7 +20,7 @@ var RK_CASH_DAYS = 30;
 /** what a kind with nothing to read says, never a figure */
 var RK_NO_DATA = { market: 'Not looked at yet: nothing here compares what you pay with what you sell for.' };
 /** how a kind groups its people, said under its name (Dues groups bills, this page groups customers) */
-var RK_GROUPED = { credit: 'Customers by their oldest late bill' };
+var RK_GROUPED = { credit: 'Each customer once, by the oldest bill. Amounts go by each bill’s own age.' };
 /** where a kind's one button goes (the screen that owns its figures) */
 var RK_OPEN = { credit: ['dues', 'Open Dues'], cash: ['overview', 'Open cash'], operations: ['bank', 'Open Bank'], compliance: ['gstclose', 'Open returns'] };
 var RK_RULES = { late: 'Late', supplier_late: 'We pay late', short: 'Cash short', cash_below_zero: 'Cash below zero', bank_unexplained: 'Bank difference not explained', return_overdue: 'Return not closed in the books', over_limit: 'Over the credit limit', privacy_request: 'Privacy request' };
@@ -120,7 +120,7 @@ function rkDetail(point) {
 function rkPoint(kind, point) {
   const words = point.who || point.words || tx(RK_RULES[point.rule] || point.rule);
   const inner = '<b>' + esc(words) + '</b> <span class="hint">' + esc(rkDetail(point)) + '</span>';
-  const band = kind.key === 'credit' ? RK_POPUP[point.rule] : null;
+  const band = kind.key === 'credit' && point.count !== 0 ? RK_POPUP[point.rule] : null; /* money of an age no customer is counted in opens no list */
   if (!band) return '<li><span>' + inner + '</span></li>';
   return '<li><button type="button" class="btn" data-rk-pop="' + esc(band) + '" data-cbsid="BKS031-B02">' + inner + '</button></li>';
 }
@@ -248,7 +248,7 @@ function rkPress(event) {
    matched. A row opens to the phone, a message, the CRM record and the party's bills; a bill opens on its own sheet (chit-sheet). The server does
    the search and the late band; it has no order by late money, so every matched customer is read and the order chosen is put on the whole list. ── */
 /** the late bands as the Dues list's own ?late= names them */
-var RK_BANDS = [['over_60', 'Over 60 days late'], ['31_60', '31 to 60 days late'], ['up_to_30', 'Up to 30 days late']];
+var RK_BANDS = [['over_60', 'Oldest bill over 60 days late'], ['31_60', 'Oldest bill 31 to 60 days late'], ['up_to_30', 'Oldest bill up to 30 days late']];
 /** a row's late money on the customer side, as the server gave it */
 const rkLateOf = (row) => (row.needs && row.needs.overdue_minor) || 0;
 /** the popup's fixed frame: the house sheet's head, body and foot */
@@ -452,7 +452,8 @@ function rkPopCount(popup, answer) {
   if (answer.late_count === null) return tx('Late money');
   const all = popup.all[popup.band];
   const count = popup.q && all !== undefined ? txf('{found} of {count} customers', { found: answer.late_count, count: all }) : txn('{count} customer', '{count} customers', answer.late_count);
-  return count + ' · ' + rkMoney(answer.late_total_minor);
+  const box = !popup.q && RISK.answer.kinds.find((kind) => kind.key === 'credit').groups.find((group) => group.rule === popup.band); /* the sum on the box pressed: bills of that age, over all customers */
+  return [count, box && txf('{amount} in bills of this age', { amount: rkMoney(box.amount_minor) }), txf('{amount} late in all', { amount: rkMoney(answer.late_total_minor) })].filter(Boolean).join(' · ');
 }
 /** the window's two head lines, kept for the download */
 function rkPopHead(popup, answer) {
