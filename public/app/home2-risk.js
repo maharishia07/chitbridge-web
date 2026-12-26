@@ -59,7 +59,7 @@
     return root.requestAnimationFrame(function () { root.setTimeout(work, 0); });
   }
   /** the one read, its answer drawn when it comes; a seat that may not read it (403: the counter) or a failed read shows no line */
-  function ask(home, token, asked) {
+  function readLine(home, token, asked) {
     home.shell.facts(READ).then(function (reply) {
       if (asked !== held) return;
       held.answer = reply;
@@ -72,7 +72,7 @@
     if (token !== held.token) {
       held = { token: token, answer: null };
       var asked = held;
-      if (token && ownShop(home)) afterPaint(function () { if (asked === held) ask(home, token, asked); });
+      if (token && ownShop(home)) afterPaint(function () { if (asked === held) readLine(home, token, asked); });
     }
     draw(home, ownShop(home) ? lineHTML(held.answer) : '');
   }
