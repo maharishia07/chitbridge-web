@@ -19,10 +19,10 @@ if (typeof EP !== 'undefined') Object.assign(EP, { booksOverview: { m: 'GET', p:
 var OVERVIEW = { period: 'ytd', answer: null, state: 'loading', gen: 0, timer: null, trend: null, cmp: ovCmpRead() };
 /* REP-74: the sales picture follows the picker: [the engine's period, how many buckets to show, the title]. The series is the till summary's (rollup.series) — the same read as Reports › Trend; this page adds and compares nothing. */
 var OV_TREND = {
-  week: ['week', 12, 'Sales by week, tax in'],
-  mtd: ['month', 12, 'Sales by month, tax in'],
-  quarter: ['quarter', 8, 'Sales by quarter, tax in'],
-  ytd: ['year', 5, 'Sales by year, tax in']
+  week: ['week', 12, 'Sales by week, including tax'],
+  mtd: ['month', 12, 'Sales by month, including tax'],
+  quarter: ['quarter', 8, 'Sales by quarter, including tax'],
+  ytd: ['year', 5, 'Sales by year, including tax']
 };
 /* the compare switch: "Same time last year" (the engine's last_year line) | "Recent average" (greyed until the engine sends the average: ONE comparison calculation, never in a page) */
 var OV_CMP = [['last_year', 'Same time last year', true], ['average', 'Recent average', false]];
@@ -69,7 +69,7 @@ var OV_SAME = { week: 'the same weekdays last year', mtd: 'the same dates last y
 
 /** G1: a shop that said "not registered" has no tax in its figures, so a label drops ", tax in" / ", tax out"; unknown shows the words (CBTaxReg.showsTaxWords) */
 function ovTaxFree(text) {
-  return CBTaxReg.showsTaxWords(OVERVIEW.reg) ? text : text.replace(/, tax (in|out)$/, '');
+  return CBTaxReg.showsTaxWords(OVERVIEW.reg) ? text : text.replace(/, (tax (in|out)|including tax)$/, '');
 }
 function ovView(body) {
   body.innerHTML = '<div data-testid="ov" class="ov"><div id="ov_bar"></div><div id="ov_main"></div></div>';
@@ -313,7 +313,7 @@ function ovChartSwitch(tid, points, barsHtml, aria, cash, looks) {
   var views = ovViewsFor(cash, looks, OVERVIEW.size && !points.some(function (point) { return point.line !== null && point.line !== undefined; })), base = views[0][0], view = ovChartView(views, base);
   OV_CHARTS[tid] = { points: points, bars: barsHtml, tid: tid, aria: aria, base: base, looks: looks, size: OVERVIEW.size && { width: OVERVIEW.size.width, height: OVERVIEW.size.high } };
   OV_CHARTS[tid].bars = ovFirstBody(OV_CHARTS[tid]);
-  return '<div data-ov-chart="' + tid + '"><label class="ov-n">' + esc(tx('Chart')) + ' <select class="inp" data-cbsid="CMP041-S01" data-testid="ov-chart-type" aria-label="' + esc(tx('Chart type')) + '">' +
+  return '<div data-ov-chart="' + tid + '"><label class="ov-views"><select class="inp" data-cbsid="CMP041-S01" data-testid="ov-chart-type" aria-label="' + esc(tx('Chart type')) + '">' +
     views.map(function (item) { return '<option value="' + item[0] + '"' + (item[0] === view ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>'; }).join('') +
     '</select></label><div data-ov-body>' + ovChartBody(OV_CHARTS[tid], view) + '</div></div>';
 }
@@ -354,7 +354,7 @@ function ovSalesCards(answer) {
     months = kept.points,
     days = MC.weekdayPoints(answer.weekdays, deps);
   return (
-    (ovSalesByPeriod(deps) || ovCard('sales', 'BKS026-P02', ovTaxFree('Sales by month, tax in'), ovHas(months) ? ovChartSwitch('ov-sales', months, CBDraw.bars(months, { width: ovWidth(), height: ovHigh(), currency: deps.cur, id: 'ovsales', tid: 'ov-sales', aria: tx(ovTaxFree('Sales by month, tax in')) }), tx(ovTaxFree('Sales by month, tax in'))) : '', tx('Solid = sales · line = same time last year · hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'sold_minor', deps, true), 'BKS026-B08')) +
+    (ovSalesByPeriod(deps) || ovCard('sales', 'BKS026-P02', ovTaxFree('Sales by month, including tax'), ovHas(months) ? ovChartSwitch('ov-sales', months, CBDraw.bars(months, { width: ovWidth(), height: ovHigh(), currency: deps.cur, id: 'ovsales', tid: 'ov-sales', aria: tx(ovTaxFree('Sales by month, including tax')) }), tx(ovTaxFree('Sales by month, including tax'))) : '', tx('Solid = sales · line = same time last year · hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'sold_minor', deps, true), 'BKS026-B08')) +
     ovCard('weekday', 'BKS026-P04', 'This week by weekday', ovHas(days) ? ovChartSwitch('ov-weekday', days, CBDraw.bars(days, { width: ovWidth(), height: ovHigh(), currency: deps.cur, id: 'ovweek', tid: 'ov-weekday', aria: tx('Sales by weekday this week') }), tx('Sales by weekday this week')) : '', tx('Solid = this week · line = the same weekday last year'), MC.weekdayTable(answer.weekdays, deps), 'BKS026-B10')
   );
 }
@@ -404,6 +404,7 @@ function ovCss() {
     '<style>.ov{padding:0 12px 12px}.ov-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.ov-head{margin:4px 0 8px;font:600 var(--fs-3,17px) var(--sans,sans-serif);color:var(--ink,#2a2418)}',
     '.ov-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}.ov-tile{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line-3,#d8ccb0);border-radius:8px;background:var(--card,#fffdf8);color:var(--ink,#2a2418);text-decoration:none}',
     '.ov-l{font-size:var(--fs-1,12px);color:var(--muted,#6f6450)}.ov-v{font:700 var(--fs-3,17px) var(--sans,sans-serif)}.ov-n{font-size:var(--fs-1,12px);color:var(--muted,#6f6450)}.ov-wide{grid-column:1/-1}',
+    '.ov-pic{position:relative}.ov-views{position:absolute;top:6px;right:10px}.ov-views .inp{width:auto;min-width:0;padding:2px 6px;font-size:var(--fs-1,12px)}.ov-pic:has(.ov-views)>h3{padding-right:190px}@media(max-width:600px){.ov-views{position:static;display:block;text-align:right}.ov-pic:has(.ov-views)>h3{padding-right:0}}' +
     '.ov-pics{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:901px){.ov-pics{grid-template-columns:1fr 1fr}}@media(min-width:1200px){.ov-pics{grid-template-columns:repeat(3,minmax(0,1fr))}}.ov-pic{border:1px solid var(--line-3,#d8ccb0);border-radius:8px;padding:6px 10px;background:var(--card,#fffdf8);min-width:0;overflow:hidden}.ov-pic h3{margin:0 0 2px;font-size:var(--fs-2,14px)}.ov-pic details{font-size:var(--fs-1,12px)}.ov .bk-st .num{text-align:right}.ov-pic .bk-st{width:100%;border-collapse:collapse}.ov-pic .bk-st th{text-align:start;color:var(--muted,#6f6450);font-weight:500}</style>'
   ].join('');
 }
