@@ -37,6 +37,14 @@
     shown.ctx = ctx;
     return '<div data-rk-cash>' + inner(shown.cash || cash, say) + '</div>';
   }
+  /** the balance day by day, above the table: How we are doing's own adapter (MC.cashPoints) through the one drawer (CBDraw.cashLine); nothing is worked out here */
+  function chart(cash, writers) {
+    if (!root.MC || !root.CBDraw || !root.CBDraw.cashLine || !(cash.series || []).length) return '';
+    var deps = { tx: writers.tx, money: root.bkMoney, date: root.CBLocale.date, cur: cash.currency }, drawn = root.MC.cashPoints(cash, deps);
+    var host = root.document && root.document.querySelector('.rk');
+    var svg = root.CBDraw.cashLine(drawn.points, { width: Math.max(260, (host ? host.clientWidth : 640) - 34), height: 200, currency: cash.currency, id: 'rkcash', tid: 'rk-cashline', title: writers.tx('Cash day by day'), desc: root.MC.cashWords(cash, deps), startWords: drawn.startWords, endWords: drawn.endWords, lowestAt: drawn.lowestAt, lowestWords: drawn.lowestWords });
+    return svg ? '<div class="rk-chart" data-testid="rk-chart">' + svg + '</div>' : '';
+  }
   /** the buttons, the table of the view asked, what it does not count */
   function inner(cash, writers) {
     var left = cash.uncounted && cash.uncounted.words, hint = function (words) { return '<p class="hint">' + writers.esc(words) + '</p>'; };
@@ -45,7 +53,7 @@
       root.CBRiskOpen.keep(root.CBRiskCash.table(cash).rows, writers, shown.ctx.answer.summary.next);
       pressable = Object.assign({}, writers, { link: root.CBRiskOpen.link });
     }
-    return buttons(writers) + root.CBRiskCash.html(cash, pressable) + (left ? hint(left) : '') + hint(writers.tx('Wages and super are counted only if entered as bills or entries that repeat.'));
+    return buttons(writers) + chart(cash, writers) + root.CBRiskCash.html(cash, pressable) + (left ? hint(left) : '') + hint(writers.tx('Wages and super are counted only if entered as bills or entries that repeat.'));
   }
   /** one view asked: read it, then redraw the table only */
   async function view(days) {

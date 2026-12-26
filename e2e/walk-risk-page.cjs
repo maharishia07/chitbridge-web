@@ -300,9 +300,28 @@ async function addTaxedSale(token) {
   const id = one.customer_identity_id || one.identity_id || one.entity_id || one.id;
   const sold = await call('POST', '/api/books/events', { kind: 'sale_invoice', customer: id, date: '2026-12-10', due_date: '2027-03-10', doc_no: 'SC-TAX-1', price_includes_tax: true, client_ref: 'risk-taxed-1', lines: [{ name: 'Marine supplies', qty: 1, unit_price: 1100, gst_rate: 10 }] }, token);
   ok('tax step: the taxed sale is in the books', sold.status < 300, sold.status + ' ' + JSON.stringify(sold.body));
+  const older = await call('POST', '/api/books/events', { kind: 'sale_invoice', customer: id, date: '2026-10-15', due_date: '2027-03-10', doc_no: 'SC-TAX-2', price_includes_tax: true, client_ref: 'risk-taxed-2', lines: [{ name: 'Marine supplies', qty: 1, unit_price: 2200, gst_rate: 10 }] }, token);
+  ok('tax step: a taxed sale of an earlier month is in the books', older.status < 300, older.status + ' ' + JSON.stringify(older.body));
+}
+async function taxOwedLine(page, name) {
+  const words = (await seen(page, 'rk-tax')) ? await textOf(page, 'rk-tax') : '';
+  ok(name + ': the tax owed stands beside the late returns', /BAS owed\s*A\$[\d,]+\.\d\d/.test(words), words);
+  ok(name + ': an earlier return has its own part and due day, 21 Nov 26', /due 21 Nov 26/.test(words), words);
+  await byId(page, 'rk-tax').scrollIntoViewIfNeeded().catch(() => {});
+  await shot(page, name + '-owed');
+}
+async function cashChart(page, name) {
+  const chart = page.locator('[data-testid="rk-chart"] svg');
+  ok(name + ': the cash chart stands', (await chart.count()) === 1 && (await chart.isVisible()), await chart.count());
+  const words = (await chart.textContent().catch(() => '')) || '';
+  if (HAND) ok(name + ': the chart writes the short day\'s 24,500.00', words.includes('24,500.00'), words);
+  const wide = await chart.evaluate((node) => [node.getBoundingClientRect().width, node.closest('[data-rk-cash]').getBoundingClientRect().width]).catch(() => [0, 1]);
+  ok(name + ': the chart takes the full width', wide[0] > wide[1] * 0.9 && wide[0] <= wide[1] + 1, wide.join(' of '));
+  ok(name + ': the chart is above the table', await page.evaluate(() => !!(document.querySelector('[data-testid="rk-chart"]').compareDocumentPosition(document.querySelector('[data-testid="rk-cash"] table.rk-cash')) & 4)));
 }
 async function taxRow(page, context, name) {
-  const link = page.locator(CASH_TABLE + ' a[href*="#gstclose"]').first();
+  /* the return not yet due (21 Jan 27) opens on its own month; an overdue one opens on what needs action first */
+  const link = page.locator(CASH_TABLE + ' tbody tr').filter({ hasText: '21 Jan 27' }).locator('a[href*="#gstclose"]').first();
   ok(name + ': the tax row is a link', (await link.count()) === 1, await page.locator(CASH_TABLE).innerText());
   if (!(await link.count())) return;
   const [tab] = await Promise.all([context.waitForEvent('page'), link.click()]);
@@ -321,9 +340,12 @@ async function pressThrough(browser, base, session, width, taxed) {
   await page.goto(base + '/accounts.html#risk');
   await page.locator(CASH_TABLE).first().waitFor({ timeout: 30000 }).catch(() => {});
   await shot(page, name + '-top');
-  if (taxed) await taxRow(page, context, name);
-  else {
+  if (taxed) {
+    await taxOwedLine(page, name);
+    await taxRow(page, context, name);
+  } else {
     await belowZeroDay(page, name);
+    await cashChart(page, name);
     await page.locator(CASH_TABLE).first().scrollIntoViewIfNeeded();
     await shot(page, name + '-cash');
     await pressCashRows(page, name);
