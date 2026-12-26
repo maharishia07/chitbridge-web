@@ -331,6 +331,7 @@ var CBSettings = (function () {
       var data = H.data.ctr;
       return (data && data.r && data.r.counters) || [];
     };
+    /* the counters' action bar, painted again when the list or the picked row changes */
     function paintCtrBar() {
       var rows = ctrRows(),
         open = rows.filter(function (item) {
