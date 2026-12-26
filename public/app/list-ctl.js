@@ -1475,7 +1475,7 @@ ctx.se = null;
         if (ctx.ss != null) {
           try {
             back.setSelectionRange(ctx.ss, ctx.se);
-          } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+          } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('list: best effort: failing here changes nothing the user sees', failure); }
         }
       }
     }
@@ -1907,7 +1907,7 @@ ctx.box = $(inst, ':scope > .cbl-list');
       });
       try {
         ctx.box.__cblRO.observe(ctx.box);
-      } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+      } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('list: best effort: failing here changes nothing the user sees', failure); }
     }
     ctx.keepTop = ctx.box.scrollTop;
 ctx.o = inst.o;
@@ -1918,7 +1918,7 @@ ctx.tpl = template(inst, ctx.cols);
     if (inst.io) {
       try {
         inst.io.disconnect();
-      } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+      } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('list: best effort: failing here changes nothing the user sees', failure); }
       inst.io = null;
     }
     inst.el.classList.toggle('tbllines', ctx.s.view === 'lines');
