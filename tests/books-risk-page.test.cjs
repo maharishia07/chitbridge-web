@@ -20,7 +20,19 @@ Object.assign(global, {
   bkMoney: (minor, currency) => (currency || '') + ' ' + minor, bkDate: (day) => day, cbRefusalSaid: (error, fallback) => error.message || fallback,
   api: () => Promise.reject(new Error('the books are asleep')), console: Object.assign({}, console, { warn: () => {} })
 });
+require('../public/app/risk-words.js');
 const page = require('../public/app/cap-books-risk.js');
+
+/* what was looked at comes from the server's checks: never "nothing" for one that did not run */
+const said = (checks, found) => global.CBRiskWords.checked({ checks: checks }, { tx: (words) => words, txf: fill }, found || 0);
+const check = (key, state) => ({ key: key, state: state });
+const australia = said([check('returns', 'looked'), check('tax_invoices', 'looked')]);
+assert.strictEqual(australia, 'Looked at: returns due, supplier bills with no tax invoice. Nothing found there.');
+const india = said([check('returns', 'not_looked'), check('tax_invoices', 'looked'), check('own_papers', 'not_looked')]); /* the Emirates answer the same shape */
+assert.strictEqual(india, 'Looked at: supplier bills with no tax invoice. Nothing found there. Returns are not looked at yet for this country. Not looked at yet: your own registrations and licences.');
+const broken = said([check('returns', 'failed'), check('privacy', 'looked')], 1);
+assert.strictEqual(broken, 'Could not be read: returns due.');
+assert.strictEqual(said([check('customers_late', 'failed')]), 'Could not be read: late customers.');
 
 /* a privacy request has a legal day: the band is never clean while one is open */
 const asked = { rule: 'privacy_request', date: '2027-01-09', late: false };

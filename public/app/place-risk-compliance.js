@@ -49,6 +49,8 @@
     var say = ctx.say, kind = ctx.kind;
     if (kind.state !== 'looked') return { big: say.tx(kind.state === 'failed' ? 'Could not be read' : 'Not looked at'), under: '', bad: false };
     var late = kind.groups.find(function (group) { return group.rule === 'return_overdue'; });
+    var returns = (kind.checks || []).find(function (check) { return check.key === 'returns'; });
+    if (returns && returns.state !== 'looked') return { big: say.tx(returns.state === 'failed' ? 'Returns could not be read' : 'Returns not looked at'), under: '', bad: false };
     var next = ctx.answer && ctx.answer.summary && ctx.answer.summary.next;
     var under = next ? say.txf('next due {date}', { date: say.date(next.date) }) : '';
     if (!late) return { big: say.tx('No return late'), under: under, bad: false };
@@ -56,11 +58,11 @@
   }
   /** nothing to list, or a check that was not made: the page's own words stand */
   function body(ctx) {
-    var rows = ctx.kind.state === 'looked' ? rowsOf(ctx) : [];
+    var rows = ctx.kind.state === 'not_looked' ? [] : rowsOf(ctx);
     if (!rows.length) return '';
-    var say = ctx.say;
+    var say = ctx.say, missing = root.CBRiskWords ? root.CBRiskWords.gaps(ctx.kind, say) : '';
     var head = [['What', ''], ['Period', ''], ['Due', ''], ['Days', 'num'], ['State', ''], ['Next step', '']].map(function (col) { return '<th class="' + col[1] + '">' + say.esc(say.tx(col[0])) + '</th>'; }).join('');
-    return '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + rows.map(function (one) { return row(one, say); }).join('') + '</tbody></table></div>';
+    return '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + rows.map(function (one) { return row(one, say); }).join('') + '</tbody></table></div>' + (missing ? '<p class="hint">' + say.esc(missing) + '</p>' : '');
   }
 
   (root.CBRiskQueue = root.CBRiskQueue || []).push({ key: 'compliance', order: 5, title: 'Compliance', tile: tile, body: body });

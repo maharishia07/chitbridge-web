@@ -19,12 +19,6 @@ var RK_PAGE = 50; /* the bills of one opened row */
 var RK_CASH_DAYS = 30;
 /** what a kind with nothing to read says, never a figure */
 var RK_NO_DATA = { market: 'Not looked at yet: nothing here compares what you pay with what you sell for.' };
-/** a kind that was looked at and holds nothing: it says what was looked at and what is not, never that all is well */
-var RK_NONE = {
-  credit: 'No customer is late.',
-  operations: 'Looked at: cash drawer, bank difference. Nothing to look at today. Stock is not looked at yet.',
-  compliance: 'Looked at: returns due, supplier bills with no tax invoice. Nothing open today. Your own registrations and licences are not looked at yet.'
-};
 /** how a kind groups its people, said under its name (Dues groups bills, this page groups customers) */
 var RK_GROUPED = { credit: 'Customers by their oldest late bill' };
 /** where a kind's one button goes (the screen that owns its figures) */
@@ -88,11 +82,13 @@ function rkRefusedWords(error) {
 function rkSummary(summary) {
   return CBRiskWords.parts(summary, { tx, txf, money: rkMoney, date: bkDate }).join(' · '); /* app/risk-words.js: the one set of words, Home's line reads it too */
 }
-/** what a band says beyond its points: not read, not looked at, or nothing open */
+/** what a band says beyond its points: what was looked at and what was not, from its checks (CBRiskWords) */
 function rkStateWords(kind, points) {
+  if (kind.state === 'not_looked' && RK_NO_DATA[kind.key]) return tx(RK_NO_DATA[kind.key]);
+  const said = CBRiskWords.checked(kind, { tx: tx, txf: txf }, points.length);
+  if (said) return said;
   if (kind.state === 'failed') return tx('Could not be read');
-  if (kind.state === 'not_looked') return tx(RK_NO_DATA[kind.key] || 'Not looked at');
-  return points.length ? '' : tx(RK_NONE[kind.key] || 'Nothing open');
+  return points.length ? '' : tx('Not looked at');
 }
 /** when a point falls: a return or a privacy request says the day it is or was due, anything else its day */
 function rkWhen(point) {
