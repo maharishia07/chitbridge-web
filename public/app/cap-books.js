@@ -4846,7 +4846,7 @@ async function bkRemindTarget(pid) {
   var isChit = cbIsChitId(bill.against_ref); /* INV-new-1: a bill typed, keyed or moved in has no chit, so no chit read and no thread */
   var chit = isChit ? await bkRemindChit(bill.against_ref) : { line: null, acts: null };
   var reach = await bkRemindReach(pid);
-  return { chit_id: isChit ? bill.against_ref : '', line_id: chit.line, actions: chit.acts, bill: bill, currency: reply.currency, party: (reply.party && reply.party.name) || '', reach: reach.reach, phone: reach.phone };
+  return { party_id: pid, chit_id: isChit ? bill.against_ref : '', line_id: chit.line, actions: chit.acts, bill: bill, currency: reply.currency, party: (reply.party && reply.party.name) || '', reach: reach.reach, phone: reach.phone };
 }
 /** the chit behind a bill: its actions and its first live line; a failed read says so once and the reminder goes without them */
 async function bkRemindChit(chitId) {
@@ -4899,9 +4899,18 @@ function bkRemindWords(name, bill, currency, late) {
     { name: name, what: what, amt: bkMoney(bill.due_minor, currency), date: bkDate(bill.due_date) }
   );
 }
-/** the Call button of a bill with no thread: nothing when there is no number */
-function bkRemindCall(phone) {
-  return phone ? '<a class="btn" data-testid="remind_call" href="tel:' + esc(String(phone).replace(/\s+/g, '')) + '">' + esc(tx('Call') + ' ' + phone) + '</a>' : '';
+/** the window of a bill with no thread is its own file (cap-books-remind.js), loaded the first time it is needed */
+var bkRemindPlainLoad = null;
+function bkRemindPlainFile() {
+  if (typeof bkRemindPlain === 'function') return Promise.resolve();
+  bkRemindPlainLoad = bkRemindPlainLoad || new Promise(function (loaded, failed) {
+    var script = document.createElement('script');
+    script.src = '/app/cap-books-remind.js';
+    script.onload = function () { loaded(); };
+    script.onerror = function () { bkRemindPlainLoad = null; failed(new Error('not loaded')); };
+    document.head.appendChild(script);
+  });
+  return bkRemindPlainLoad;
 }
 /* open the reminder thread for one bill with the reminder words already written */
 function bkRemindOpen(target) {
@@ -4909,6 +4918,7 @@ function bkRemindOpen(target) {
   /* R73: a bill not yet late IS due, not WAS due — the day decides the sentence (bkToday: the shop's day, never UTC) */
   var late = !!(target.bill.due_date && target.bill.due_date < bkToday());
   var text = bkRemindWords(name, target.bill, target.currency, late);
+  if (!target.chit_id) return bkRemindPlainFile().then(function () { bkRemindPlain(target, text); }, function () { toast(tx('Could not open the reminder')); });
   /* where-used: out-of-scope the mount is bkDialogMount(n): the host screen's own code plus -U2n, so it cannot be one literal */
   ui.dialog({
     mount: bkDialogMount(4),
@@ -4919,10 +4929,10 @@ function bkRemindOpen(target) {
       '<div data-testid="remind_for" style="font-size:var(--fs-1);margin-bottom:8px">' +
       esc(bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date) + ' · ' + bkMoney(target.bill.due_minor, target.currency) + ' · ' + bkDate(target.bill.due_date)) +
       '</div>' +
-      (target.chit_id ? '<div id="remind_thread" data-testid="remind_thread"></div>' : '<div data-testid="remind_nothread"><p>' + esc(tx('This bill has no message thread, so nothing can be sent from here. Ring them, or add a follow-up.')) + '</p><p class="sub" data-testid="remind_draft">' + esc(text) + '</p>' + bkRemindCall(target.phone) + '</div>'),
+      '<div id="remind_thread" data-testid="remind_thread"></div>',
     footerHtml: '<button data-cbsid="CMP005-B01"' + bkMountAttribute('CMP005') + ' onclick="bkRemindClose()">' + tx('Close') + '</button>'
   });
-  if (target.chit_id) CBThread.mount('remind_thread', {
+  CBThread.mount('remind_thread', {
     chit_id: target.chit_id,
     line_id: target.line_id || undefined,
     actions: target.actions || undefined,

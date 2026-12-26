@@ -88,24 +88,30 @@ if (wordsSource && ctx.cbIsRawId) {
   say('INV-new-1: with a number the draft says "bill INV-0042 for"', /a reminder: bill INV-0042 for AED 100000 is due on D\(2026-12-13\)/.test(withNo), withNo);
   say('INV-new-1: without one it says "your bill of D(...) for", never "bill Bill of"', /a reminder: your bill of D\(2026-12-13\) for AED/.test(noNo) && !/bill Bill/.test(noNo) && !/ev:/.test(noNo), noNo);
 } else say('bkRemindWords() exists', false, 'not found');
-say('INV-new-1: a books bill (ev:) is never read as a chit and gets no thread to fail', /isChit = cbIsChitId\(bill\.against_ref\)/.test(targetSource) && /target\.chit_id \? '<div id="remind_thread"/.test(remindSource));
-/* a typed or moved-in bill (its own number for a reference) is not a chit: no thread, no Send, the words that say so, and Call when there is a number. The page's own functions are run */
-const chitSource = fnSource(shell, 'cbIsChitId'), callSource = fnSource(books, 'bkRemindCall');
-if (chitSource && callSource && remindSource && wordsSource) {
+say('INV-new-1: a books bill (ev:) is never read as a chit and gets no thread to fail', /isChit = cbIsChitId\(bill\.against_ref\)/.test(targetSource) && /if \(!target\.chit_id\) return bkRemindPlainFile\(\)/.test(remindSource));
+/* a typed or moved-in bill (its own number for a reference) is not a chit: no thread, its own window (cap-books-remind.js) with the words, WhatsApp and Call. The page's own functions are run */
+const remindFile = read('cap-books-remind.js');
+const chitSource = fnSource(shell, 'cbIsChitId');
+const plainSources = ['bkRemindDigits', 'bkRemindWhatsApp', 'bkRemindCall', 'bkRemindBody'].map((name) => fnSource(remindFile, name));
+if (chitSource && plainSources.every(Boolean) && remindSource && wordsSource) {
   let shown = '', mounted = [];
-  const rctx = { tx: (s) => s, txf: ctx.txf, esc: (s) => String(s), bkDate: ctx.bkDate, bkMoney: (n) => 'AUD ' + n, bkToday: () => '2026-12-26', bkBillNo: ctx.bkBillNo, cbIsRawId: ctx.cbIsRawId,
-    bkDialogMount: () => '', bkMountAttribute: () => '', ui: { dialog: (o) => { shown = o.body; } }, CBThread: { mount: (id, o) => mounted.push(o.chit_id) } };
+  const rctx = { tx: (s) => s, txf: ctx.txf, esc: (s) => String(s), bkDate: ctx.bkDate, bkMoney: (n) => 'AUD ' + n, bkToday: () => '2026-12-26', bkBillNo: ctx.bkBillNo, cbIsRawId: ctx.cbIsRawId, encodeURIComponent,
+    bkDialogMount: () => '', bkMountAttribute: () => '', ui: { dialog: (o) => { shown = o.body; } }, CBThread: { mount: (id, o) => mounted.push(o.chit_id) },
+    bkRemindPlainFile: () => ({ then: (loaded) => loaded() }), show: (html) => { shown = html; } };
   vm.createContext(rctx);
-  vm.runInContext([chitSource, callSource, wordsSource, remindSource].join('\n') + '\nthis.open = bkRemindOpen; this.isChit = cbIsChitId;', rctx);
+  vm.runInContext([chitSource, wordsSource, remindSource].concat(plainSources).join('\n') + '\nfunction bkRemindPlain(target, words) { show(bkRemindBody(target, words)); }\nthis.open = bkRemindOpen; this.isChit = cbIsChitId;', rctx);
   say('a chit id is one; a bill number, a books event and nothing are not', rctx.isChit(UUID) && !rctx.isChit('SC-1083') && !rctx.isChit(EV) && !rctx.isChit(''));
   const bill = { bill_no: 'SC-1083', against_ref: 'SC-1083', due_date: '2026-12-01', due_minor: 125000 };
   rctx.open({ chit_id: '', bill: bill, currency: 'AUD', party: 'Harbour Cafe', reach: true, phone: '0491 570 006' });
-  say('a typed bill: no thread is mounted, the words say so, Call rings the number', mounted.length === 0 && /remind_nothread/.test(shown) && /has no message thread/.test(shown) && /href="tel:0491570006"/.test(shown) && !/sees this/.test(shown), shown);
+  say('a typed bill: no thread is mounted, the words say so, Call is offered with the number', mounted.length === 0 && /remind_nothread/.test(shown) && /has no message thread/.test(shown) && /data-testid="remind_call"[^>]*>Call 0491 570 006/.test(shown) && !/sees this/.test(shown), shown);
+  say('a number without + and the country code gives no WhatsApp, says why and leads to the record', /data-testid="remind_whatsapp" disabled/.test(shown) && /needs the number with \+/.test(shown) && /data-testid="remind_fix"/.test(shown), shown);
+  rctx.open({ chit_id: '', bill: bill, currency: 'AUD', party: 'Harbour Cafe', reach: true, phone: '+61 491 570 006' });
+  say('a number with + and the country code offers WhatsApp and names the number first', /data-testid="remind_whatsapp" onclick[^>]*>WhatsApp \+61 491 570 006/.test(shown), shown);
   rctx.open({ chit_id: '', bill: bill, currency: 'AUD', party: 'Harbour Cafe', reach: false, phone: '' });
   say('a typed bill with no number offers no Call', !/remind_call/.test(shown), shown);
   rctx.open({ chit_id: UUID, bill: bill, currency: 'AUD', party: 'Harbour Cafe', reach: true, phone: '0491 570 006' });
   say('a bill sent on the network keeps its thread, unchanged', mounted.join() === UUID && /id="remind_thread"/.test(shown) && !/remind_call/.test(shown), shown);
-} else say('cbIsChitId() and bkRemindCall() exist', false, 'not found');
+} else say('cbIsChitId() and the functions of the reminder window exist', false, 'not found');
 say('FIN-173: the bill part, the title and the paid list hide a raw id', /s\.ref && !cbIsRawId\(s\.ref\)/.test(books) && /row\.ref && !cbIsRawId\(row\.ref\)/.test(books) && /bkBillNo\(item\.bill_no, item\.against_ref, item\.date \|\| item\.due_date(, docWordOfSide\(PAY_FORM\.kind\) === 'Invoice')?\);\s*\}\),/.test(books));
 const crmMain = read('cap-crm.js'), pickSource = fnSource(crmMain, 'crmFuPicker') || '', candSource = fnSource(crmMain, 'crmFuCandidates');
 say('CRM-new-1: the follow-up picker searches the Parties list AND the leads (crmFuCandidates)', /crmFuCandidates\(\)/.test(pickSource) && !/CRM\.rows\s*\.filter/.test(pickSource) && !!candSource);

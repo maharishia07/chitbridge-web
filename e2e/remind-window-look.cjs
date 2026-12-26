@@ -1,0 +1,94 @@
+/* remind-window-look.cjs - THE REMINDER WINDOW of a bill with no message thread, PAINTED: CB Accounts in a real browser, a stand-in api answering inside the page (nothing leaves the browser; wa.me is cut off).
+ * Proof: earlier contact stands on top, newest first; the words are written and can be changed; WhatsApp names the number and opens wa.me with the whole text (an ampersand and a line break intact) only after one record; the record says "opened", never "sent";
+ * a privacy refusal opens nothing and says why; a number without + gives no WhatsApp and leads to the record; changed words are asked about on Close, the corner and Escape; no sideways scroll at 390.
+ * Pictures: e2e/shots/remind-window-{1138,390}.png
+ * Run: node e2e/remind-window-look.cjs
+ */
+'use strict';
+const { chromium } = require('@playwright/test');
+const http = require('http'), fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), SHOTS = path.join(__dirname, 'shots');
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const books = require('./lib/books-api.cjs');
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
+const J = (r, status, body) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+const PARTY = '11111111-2222-4333-8444-555555555555';
+let logged = [], refuse = false;
+async function route(r) {
+  const u = new URL(r.request().url()), p = u.pathname;
+  if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
+  if (p === '/api/books/health') return J(r, 200, books.health({ currency: 'AUD', waiting: [] }));
+  if (p === '/api/crm/parties/' + PARTY + '/timeline') return J(r, 200, { entries: [
+    { kind: 'interaction', interaction_kind: 'message', at: '2026-12-20T03:00:00Z', body: 'Reminder for SC-1083 opened in WhatsApp · A$1,250.00' },
+    { kind: 'ledger', at: '2026-12-19T03:00:00Z' },
+    { kind: 'interaction', interaction_kind: 'call', at: '2026-12-12T03:00:00Z', body: 'Reminder call for SC-1083 · A$1,250.00' }] });
+  if (p === '/api/crm/parties/' + PARTY + '/interactions') {
+    if (refuse) return J(r, 403, { code: 'CONSENT_WITHDRAWN', why: 'They asked not to be messaged.', error: 'They asked not to be messaged.', message: 'They asked not to be messaged.' });
+    logged.push(r.request().postDataJSON());
+    return J(r, 201, { interaction: { interaction_id: 'i1' } });
+  }
+  if (p.startsWith('/api/books')) return J(r, 404, { error: 'not served by this look harness', message: 'not served by this look harness' });
+  return J(r, 200, r.request().method() === 'GET' ? {} : { ok: true });
+}
+const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); return b({ alg: 'none' }) + '.' + b({ identity_id: 'ent-L', identity_type: 'entity', exp: 4102444800 }) + '.x'; };
+const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe', currency: 'AUD', reach: !!phone, phone, bill: { bill_no: 'SC-1083', against_ref: 'SC-1083', due_date: '2026-12-01', due_minor: 125000 } });
+(async () => {
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const srv = http.createServer((q, r) => {
+    const rel = decodeURIComponent(q.url.split('?')[0]).replace(/^\/+/, '');
+    const f = (!rel || rel === 'index.html') ? path.join(ROOT, 'index.html') : path.join(PUB, rel);
+    if (((!f.startsWith(PUB)) && f !== path.join(ROOT, 'index.html')) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end('no'); }
+    r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const base = 'http://127.0.0.1:' + srv.address().port, b = await chromium.launch(), threw = [];
+  for (const [w, h] of [[1138, 674], [390, 844]]) {
+    logged = []; refuse = false;
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+    const outside = [];
+    await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => { outside.push(r.request().url()); return r.abort(); });
+    await ctx.route('**/api/**', route);
+    await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); } catch (_) {} }, { token: tok(), role: 'entity', name: 'Look', entity: 'Look Shop' });
+    const p = await ctx.newPage(); p.on('pageerror', (e) => threw.push(e.message));
+    const tag = '@' + w, there = (id) => p.locator('[data-testid="' + id + '"]');
+    const shown = (id) => there(id).first().waitFor({ state: 'visible', timeout: 20000 }).then(() => true, () => false);
+    const open = async (phone) => { await p.evaluate((t) => bkRemindOpen(t), target(phone)); return shown('remind_draft'); };
+    await p.goto(base + '/accounts.html');
+    await p.waitForSelector('[data-testid="acc-nav-dues"]', { state: 'attached', timeout: 20000 });
+    ok(await open('+61 491 570 006'), tag + ': the window opens with the words written');
+    ok(await shown('remind_earlier') && await there('remind_earlier').count() === 2 && /20 Dec 2026|20 Dec 26/.test(await there('remind_earlier').first().innerText()), tag + ': earlier contact on top, newest first: ' + (await there('remind_history').innerText()).replace(/\s+/g, ' '));
+    ok(/SC-1083/.test(await there('remind_draft').inputValue()) && /WhatsApp \+61 491 570 006/.test(await there('remind_whatsapp').innerText()), tag + ': the words name the bill and the button names the number');
+    ok(await p.evaluate(() => document.documentElement.scrollWidth) <= w, tag + ': no sideways scroll');
+    await p.screenshot({ path: path.join(SHOTS, 'remind-window-' + w + '.png') });
+    await there('remind_draft').fill('Hello Harbour & Sons,\nSC-1083 is due.');
+    await there('remind_close').click();
+    ok(await p.getByRole('button', { name: 'Discard' }).waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false), tag + ': changed words are asked about on Close');
+    await p.getByRole('button', { name: /^(Cancel|Stay|Not now)$/ }).last().click().catch(() => p.keyboard.press('Escape'));
+    ok(await there('remind_draft').isVisible() && /Harbour & Sons/.test(await there('remind_draft').inputValue()), tag + ': staying keeps them');
+    await there('remind_draft').press('Escape');
+    ok(await p.getByRole('button', { name: 'Discard' }).waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false), tag + ': Escape asks too');
+    await p.getByRole('button', { name: /^(Cancel|Stay|Not now)$/ }).last().click().catch(() => p.keyboard.press('Escape'));
+    await there('remind_whatsapp').click();
+    await p.waitForTimeout(1500);
+    const link = outside.filter((url) => url.startsWith('https://wa.me/'))[0] || '';
+    ok(logged.length === 1 && logged[0].kind === 'message' && logged[0].direction === 'out' && /opened in WhatsApp/.test(logged[0].body) && !/sent/i.test(logged[0].body), tag + ': one record, "opened", never "sent": ' + JSON.stringify(logged[0] || null));
+    ok(link.startsWith('https://wa.me/61491570006?text=') && decodeURIComponent(link.split('text=')[1] || '') === 'Hello Harbour & Sons,\nSC-1083 is due.', tag + ': WhatsApp gets the whole text: ' + link.slice(0, 120));
+    await there('remind_close').click();
+    ok(await there('remind_draft').count() === 0 || !(await there('remind_draft').isVisible()), tag + ': words already used close without a question');
+    refuse = true; outside.length = 0; logged = [];
+    await open('+61 491 570 006');
+    const before = ctx.pages().length;
+    await there('remind_whatsapp').click();
+    await p.waitForTimeout(1500);
+    ok(/asked not to be messaged/.test(await there('remind_note').innerText()) && !outside.some((url) => url.startsWith('https://wa.me/')) && ctx.pages().length === before, tag + ': a refusal opens nothing and says why: ' + await there('remind_note').innerText());
+    await there('remind_close').click();
+    refuse = false;
+    await open('0491 570 006');
+    ok(await there('remind_whatsapp').isDisabled() && await there('remind_fix').count() === 1 && await there('remind_call').count() === 1, tag + ': a number without + gives no WhatsApp, leads to the record, Call stays');
+    await ctx.close();
+  }
+  ok(threw.length === 0, 'no page error: ' + threw.slice(0, 2).join(' | '));
+  await b.close(); srv.close();
+  console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
+})().catch((e) => { console.log('  XX crashed ' + e.stack); process.exit(1); });
