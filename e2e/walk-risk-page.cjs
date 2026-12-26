@@ -125,7 +125,7 @@ async function seesThePage(browser, base, who, session) {
  * MIN could-not-read-words
  * MIN string-layer
  */
-const PART_WORDS = 'risk-credit,risk-cash,risk-compliance';
+const PART_WORDS = 'risk-credit,risk-cash,risk-operations,risk-market,risk-compliance';
 const contrastOf = (page, selector) => page.locator(selector).first().evaluate((node) => {
   const light = (colour) => { const [red, green, blue] = colour.match(/[\d.]+/g).map(Number).slice(0, 3).map((part) => part / 255).map((part) => (part <= 0.03928 ? part / 12.92 : Math.pow((part + 0.055) / 1.055, 2.4))); return 0.2126 * red + 0.7152 * green + 0.0722 * blue; };
   let behind = node;
@@ -142,7 +142,10 @@ async function partsStand(browser, base, session, shape) {
   page.on('request', (request) => asked.push(new URL(request.url()).pathname));
   await page.goto(base + '/accounts.html#risk');
   await page.locator('table.rk-cash').first().waitFor({ timeout: 30000 }).catch(() => {});
-  const parts = [path.join(__dirname, '..', 'public', 'app', 'place-risk-cash.js'), path.join(__dirname, '..', 'public', 'app', 'place-risk-compliance.js')];
+  const parts = [path.join(__dirname, '..', 'public', 'app', 'place-risk-cash.js'), path.join(__dirname, '..', 'public', 'app', 'place-risk-compliance.js'),
+    path.join(__dirname, '..', 'public', 'app', 'place-risk-operations.js'), path.join(__dirname, '..', 'public', 'app', 'place-risk-market.js')];
+  ok(name + ': Operations names stock as not looked at', /Stock/.test(await textOf(page, 'rk-operations')) && /Not looked at yet/.test(await textOf(page, 'rk-operations')));
+  ok(name + ': Market says it is not ready', /Not ready yet/.test(await textOf(page, 'rk-tile-market')));
   ok(name + ': the part files of the words that are on were fetched', parts.every((file) => asked.includes('/app/' + path.basename(file))), asked.filter((one) => /place-/.test(one)).join(' '));
   ok(name + ': the Cash table stands', (await page.locator('table.rk-cash').count()) === 1);
   ok(name + ': the table keeps inside the page', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
