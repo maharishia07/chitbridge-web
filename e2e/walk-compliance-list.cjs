@@ -178,6 +178,13 @@ async function renewAndEarlier(browser, base, session) {
     await shot(page, 'put-back-1366');
   }
   ok('renew and put back: no page error', !broke.length, broke.join(' | '));
+  /* two persons at once, on the server's own database: both name the earlier record they saw */
+  const seen = (await call('GET', '/api/governance/readiness', null, session.token)).body.clearances.find((one) => one.earlier);
+  const press = () => call('POST', '/api/governance/compliance/restore', { standard_key: seen.standard, doc_key: seen.doc, replaced_at: seen.earlier.replaced_at }, session.token);
+  const both = (await Promise.all([press(), press()])).map((one) => one.status).sort();
+  ok('put back at once from two places: one change, one refused', both.join() === '200,409', both.join());
+  const again = await press();
+  ok('the same call again changes nothing', again.status === 409 && again.body.code === 'EARLIER_CHANGED', again.status + ' ' + JSON.stringify(again.body));
   await context.close();
 }
 /** the server's time for the page's read without the list (as develop asks it) and with it, by turns on the same server */

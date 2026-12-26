@@ -47,6 +47,9 @@ assert.deepStrictEqual(frame.tile(part, { kind: { key: 'compliance', state: 'fai
 const body = frame.body(part, { kind: kind, say: say });
 assert.ok(body.includes('In order <b>1</b>') && body.includes('data-testid="rk-register"') && !body.includes('returns closed more than'), 'the part: ' + body);
 assert.strictEqual(frame.body(part, { kind: { key: 'compliance', register: [] }, say: say }), '', 'a server without the list leaves the page as it is');
+/* a return closed in the books is not a return lodged: the count that takes it in says so */
+const closedReturn = { key: 'returns|Q1', check: 'returns', what: 'BAS Q1', state: 'in_order', screen: 'gstclose' };
+assert.ok(frame.body(part, { kind: Object.assign({}, kind, { register: [closedReturn] }), say: say }).includes('In order or closed in the books <b>1</b>'), 'the count with a closed return');
 
 /* a privacy request has a legal day: the band is never clean while one is open */
 const band = page.rkBand({ key: 'compliance', label: 'Compliance', state: 'looked', groups: [{ rule: 'privacy_request', words: 'Privacy requests open', count: 1 }], items: [{ rule: 'privacy_request', date: '2027-01-09', late: false }] });
