@@ -75,6 +75,8 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     ok(await p.locator('.pe-steps .supact-pri').count() === 1, tag + ': one main button');
     const lock = there('pe-go-2026-10-lock');
     ok(await lock.isDisabled() && (await lock.getAttribute('title')) === 'After steps 1 to 3', tag + ': the lock step is greyed with the server\'s sentence');
+    const paint = await p.evaluate(() => { const probe = document.body.appendChild(document.createElement('i')); probe.style.color = 'var(--accent)'; const accent = getComputedStyle(probe).color; probe.remove(); return { main: getComputedStyle(document.querySelector('.pe-steps .supact-pri')).backgroundColor === accent, waits: getComputedStyle(document.querySelector('[data-testid="pe-go-2026-10-lock"]')).borderTopStyle }; });
+    ok(paint.main && paint.waits === 'dashed', tag + ': the step that is now has the accent, a waiting one looks waiting: ' + JSON.stringify(paint));
     ok(/Choose Oct 26 there/.test(await there('pe-step-2026-10-clear_up').textContent()), tag + ': a page that takes no month: the step says which one to choose there');
     ok(/Check that Oct 26 is in the period shown there/.test(await there('pe-step-2026-10-tax').textContent()), tag + ': the tax step says to check the period for October');
     ok(await p.evaluate(() => document.documentElement.scrollWidth) <= w, tag + ': no sideways scroll');
