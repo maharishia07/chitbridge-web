@@ -1,5 +1,5 @@
 /* app/cap-period-close.js — the RETURN's close, the two sentences the server decides: earlier open periods that close first (BAS-CLOSE-SWEEP-1) and a closed month that says what was paid (BAS-CLOSED-STATE-1).
- * OWNS      peGstAfterClose · peGstSweepAsk · peGstCloseFailed · peReturnFromRail · peReturnWhyOf · peRailWords · peGstPaintSweep · peGstSweepConfirm · peReturnClosedCard · peLinksWaitingHTML · peFoldedNotes
+ * OWNS      peGstAfterClose · peGstSweepAsk · peGstCloseFailed · peReturnFromRail · peReturnWhyOf · peRailWords · peGstPaintSweep · peGstSweepConfirm · peReturnClosedCard · peLinksWaitingHTML · peFoldedNotes · peBelowList · peNotesToggled
  * CALLED BY public/accounts.html (script tag, before cap-period.js, same late group); cap-period.js peGstCloseReturn and peReturnCloseSection call them at run time
  * FLOW      POST /gst/close refuses 409 BOOKS_CLOSE_ORDER | BOOKS_CLOSE_CHANGED { periods: [{ label, amount_minor }] } (an older server answered 200 { needs_confirm, periods }, still read) ──▶ peGstSweepAsk ──▶ peGstPaintSweep (the list, one button) ──▶ peGstSweepConfirm { sweep: true, through } ; GET /returns closed_state { paid_minor, paid_on, still_to_pay_minor } ──▶ peReturnClosedCard
  * CARD      14-accounting/README
@@ -117,6 +117,13 @@ function peLinksWaitingHTML(r) {
 function peFoldedNotes(r) {
   return r.links_waiting ? (r.notes || []).slice(1) : r.notes || [];
 }
+/** what stands under the return's list (the notes, the Close card), measured off the page: the list takes what is left */
+const peBelowList = (list) => {
+  const host = list.closest('#pr_host'), end = host && host.lastElementChild;
+  return end ? Math.ceil(end.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom) + 8 : 8;
+};
+/** the notes opened or folded: the list is fitted again */
+const peNotesToggled = () => { if (PE_RET.api) PE_RET.api.refresh(); };
 /** is the new head on for this answer: the Australian return, and the 'bas' part of the one switch (books-form.js; a page without it = off) */
 const peBasHeadOn = (r) => !!r && typeof r.total_payable_minor === 'number' && typeof bookForm === 'function' && bookForm('bas'); /* only the return that answers its own total to pay has this head, the fact peReturnToPay reads: no other return sends it */
 /** ACC-571: with PAYG withheld, row 9 (the GST alone) reads as the amount to pay, so with the head on it is left out of a copy of the drawn answer (the list, Copy, Print, CSV and JSON read it). The headline keeps the server's total */

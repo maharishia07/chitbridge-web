@@ -903,11 +903,11 @@ function peReturnTotalsHTML(returnAnswer) {
 function peReturnNotesHTML(returnAnswer) {
   if (!(returnAnswer.notes || []).length) return '';
   return peLinksWaitingHTML(returnAnswer) + (
-      '<details class="pe-card pe-fold" data-testid="pr-basis"><summary class="pe-sub">' +
+      '<details class="pe-card pe-fold" data-testid="pr-basis" ontoggle="peNotesToggled()"><summary class="pe-sub">' +
       esc(tx('How it was read')) +
-      '</summary>' +
-      peFoldedNotes(returnAnswer).map((item, index) => '<div class="pe-note" data-testid="pr-note-' + index + '">' + esc(item) + '</div>').join('') +
-      '</details>'
+      '</summary><ul class="pe-notes">' +
+      peFoldedNotes(returnAnswer).map((item, index) => '<li class="pe-note" data-testid="pr-note-' + index + '">' + esc(item) + '</li>').join('') +
+      '</ul></details>'
   );
 }
 /** paints the return card for the chosen period: the pickers, the figures, the close card, and the boxes list (or the registration / needs sentence) */
@@ -1074,7 +1074,7 @@ function peReturnList(returnAnswer) {
     rows: () => rows,
     id: (box) => String(box.code),
     rowTid: (box) => 'pr-box-' + box.code, columns: cols, fill: !peNarrow() /* N6: on a phone the list takes its own height, the page scrolls */,
-    bottom: 150 /* the notes line and the Close bar sit under the list: the list leaves them their room, so the page ends at the screen */,
+    bottom: peBelowList, floor: 160 /* the notes and the Close card sit under the list: the list leaves them their MEASURED room, so the page ends above the card */,
     defaultCols: cols.map((x) => x.key) /* a return is read whole: every column shown (CBList's default keeps three); ⚙ still chooses */,
     next: (b) => peReturnLedgers(returnAnswer, b, hasTaxColumn) /* ACC-357: the row opens BELOW: one line per ledger with its amount for the period (a shop may have hundreds of places: the server sends the top ten) */
   });
