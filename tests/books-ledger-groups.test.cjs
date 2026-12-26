@@ -51,7 +51,7 @@ assert.strictEqual(sum(largest), 256634048);
 ok('largest first puts the biggest group on top');
 
 const source = require('fs').readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-ledger-window.js'), 'utf8');
-['bookForm(\'ledgergroup\')', 'cbStoreRead(GROUP_KEY', "'Group by'", "'No name'", 'view.reply.next'].forEach((part) => assert.ok(source.includes(part), part));
+['bookForm(\'ledgergroup\')', 'cbStoreRead(GROUP_KEY', "wording('Group')", "'No name'", 'view.reply.next'].forEach((part) => assert.ok(source.includes(part), part));
 ok('the choice sits behind its own switch, is remembered, and is off when the period was not read whole');
 /* the drawing has a fixed height and shows what runs over its box, so a lower box lays it over the calendar (seen at 1138x640, 26 Dec) */
 assert.ok(!/\.cbctl-plot\{[^}]*height/.test(source), 'the window must not set a height on the control chart');

@@ -24,7 +24,7 @@
 
   var TICKS = ['holiday', 'closed', 'busy', 'special', 'other'],
     NAMED = { holiday: 'public holidays', closed: 'closed days', busy: 'busy days', special: 'special days', other: 'other days' };
-  var NOT_READY = { none: 'No holidays entered yet', loading: 'Reading the holiday list', unread: 'Days of the week only here' };
+  var NOT_READY = { none: 'No holidays entered yet', failed: 'The holiday list could not be read', loading: 'Reading the holiday list', unread: 'Days of the week only here' };
 
   var same = function (text) {
     return text;

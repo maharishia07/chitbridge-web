@@ -2820,6 +2820,7 @@ function bkDvMount(el) {
   return CBList.mount(el, {
     key: 'daybook',
     preset: preset || undefined,
+    toprow: dayLib ? dayLib.topRow() : null /* switch part 'daybookrow': Group, Sort and View as are dropdowns in the list's one line */,
     /* W15-116 / W15-117: ⚑ Needs you — the server's count over the range (/attention: no tax invoice, or an open query); the row's own flag and mark say which; Next › opens the next entry's evidence or query */
     needs: bkDvNeeds(),
     t: tx,

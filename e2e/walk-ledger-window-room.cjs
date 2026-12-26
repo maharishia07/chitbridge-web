@@ -20,7 +20,7 @@ const example = (key) => { const hit = C.load().routes.filter((e) => e.key === k
 /* eight rent entries in each of July to November 2026, 100.00 to 170.00: 1,080.00 a month, 5,400.00 in all */
 const LINES = [];
 for (let month = 7; month <= 11; month++) {
-  [2, 5, 9, 12, 16, 19, 23, 26].forEach((day, n) => LINES.push({ date: '2026-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0'), what: 'Rent, part ' + (n + 1), ref: 'PV/' + month + '/' + (n + 1), dr_minor: 10000 + n * 1000, cr_minor: 0, party_name: null }));
+  [2, 5, 9, 12, 16, 19, 23, 26].forEach((day, n) => LINES.push({ date: '2026-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0'), what: 'Rent, part ' + (n + 1), ref: 'MJ/2026-27/' + String(month * 100 + n + 1).padStart(6, '0'), dr_minor: 10000 + n * 1000, cr_minor: 0, party_name: n % 4 === 0 ? 'Kelpfield Charters and Marine Moorings Supplies of Saltbush Cove (demo)' : null }));
 }
 const SUM = 540000;
 const RENT = { code: '6010', name: 'Rent', role: 'x', amount_minor: SUM, prior_minor: 0, change_bp: 0, share_bp: 10000, prior_share_bp: null };
@@ -58,8 +58,26 @@ const overlaps = () => {
   return out;
 };
 
+/* the row under the title: no button lies over another, and the entry numbers are whole */
+const rowButtons = () => {
+  const sheet = document.getElementById('lw_sheet');
+  const shown = Array.from(sheet.querySelectorAll('.lw-bar button')).filter((node) => node.getClientRects().length).map((node) => ({ words: node.textContent.trim(), box: node.getBoundingClientRect() }));
+  const covered = [];
+  shown.forEach((one, at) => shown.slice(at + 1).forEach((two) => {
+    if (one.box.right > two.box.left + 1 && one.box.left < two.box.right - 1 && one.box.bottom > two.box.top + 1 && one.box.top < two.box.bottom - 1) covered.push(one.words + ' / ' + two.words);
+  }));
+  const cut = Array.from(sheet.querySelectorAll('.lw-row .lw-ref')).filter((node) => node.getClientRects().length && node.scrollWidth > node.clientWidth + 1).length;
+  return { buttons: shown.length, covered, cut };
+};
+/* in the page: the open list of Group against its own button */
+const underButton = () => {
+  const button = document.querySelector('#lw_sheet [data-testid="ledger-window-group-by"]'), list = button.nextElementSibling.getBoundingClientRect(), from = button.getBoundingClientRect();
+  /* a popup that stands in the row (no list styles on the page) is as small and as near as a real one: it must lie OVER the page, and the row must keep its height */
+  return { width: Math.round(list.width), gap: Math.round(list.top - from.bottom), left: Math.round(list.left - from.left), position: getComputedStyle(button.nextElementSibling).position, row: Math.round(button.closest('.lw-bar').getBoundingClientRect().height) };
+};
+
 W.run('ledger-window-room', async (w) => {
-  for (const vp of [{ width: 1138, height: 640 }, { width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+  for (const vp of [{ width: 1138, height: 640 }, { width: 1366, height: 768 }, { width: 1423, height: 800 }, { width: 390, height: 844 }]) {
     const ctx = await w.browser.newContext({ viewport: vp, timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
     const production = [];
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
@@ -79,7 +97,8 @@ W.run('ledger-window-room', async (w) => {
           await page.waitForSelector('[data-testid="ledger-window-row"]', { timeout: 15000 });
         }
         await page.evaluate((name) => document.documentElement.setAttribute('data-theme', name), theme);
-        await page.locator('[data-testid="ledger-window-group-' + group + '"]').click({ timeout: 8000 });
+        await page.locator('[data-testid="ledger-window-group-by"]').click({ timeout: 8000 });
+        await page.locator('[data-testid="ledger-window-group-by-' + (group === 'date' ? 'none' : group) + '"]').click({ timeout: 8000 });
         await page.waitForTimeout(700);
         const seen = await page.evaluate(overlaps);
         await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-' + group + '-' + theme + '.png') });
@@ -88,6 +107,60 @@ W.run('ledger-window-room', async (w) => {
         return { ok: seen.marks > 10 && clear && !errs.length, saw: JSON.stringify(seen) + (errs.length ? ' error ' + errs[0].slice(0, 120) : '') };
       });
     }
+    await w.step(vp.width + '-row', 'no button of the row covers another, the list of Group stands under its button, at ' + vp.width + 'x' + vp.height, async () => {
+      const row = await page.evaluate(rowButtons);
+      let list = null;
+      if (vp.width > 640) {
+        await page.locator('[data-testid="ledger-window-group-by"]').click({ timeout: 8000 });
+        list = await page.evaluate(underButton);
+        await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-row.png') });
+        await page.keyboard.press('Escape');
+      }
+      const under = !list || (list.position === 'absolute' && list.row < 60 && list.width < 320 && list.gap >= 0 && list.gap < 12 && Math.abs(list.left) < 4);
+      return { ok: row.buttons >= 5 && !row.covered.length && !row.cut && under, saw: JSON.stringify({ row, list }) };
+    });
+    await w.step(vp.width + '-rows', 'not grouped: a long name and a long entry number stand whole, and Sort opens its four orders, at ' + vp.width + 'x' + vp.height, async () => {
+      await page.locator('[data-testid="ledger-window-group-by"]').click({ timeout: 8000 });
+      await page.locator('[data-testid="ledger-window-group-by-none"]').click({ timeout: 8000 });
+      await page.waitForTimeout(400);
+      const row = await page.evaluate(rowButtons);
+      await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-rows.png') });
+      await page.locator('[data-testid="ledger-window-sort"]').click({ timeout: 8000 });
+      const orders = await page.locator('#lw_sheet [data-cbtr-pick="sort"]').count();
+      await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-sort.png') });
+      await page.keyboard.press('Escape');
+      const stands = await page.locator('#lw_sheet').count();
+      return { ok: orders === 4 && stands === 1 && !row.cut, saw: JSON.stringify({ orders, stands, cut: row.cut }) };
+    });
+    await w.step(vp.width + '-filters', 'At least 150.00 keeps three of the eight a month, says so on a chip, and its × gives them back, at ' + vp.width + 'x' + vp.height, async () => {
+      const count = () => page.locator('[data-testid="ledger-window-count"]').textContent();
+      await page.locator('[data-testid="ledger-window-filters"]').click({ timeout: 8000 });
+      await page.locator('[data-testid="ledger-window-over"]').fill('150');
+      await page.locator('[data-testid="ledger-window-over"]').press('Tab');
+      await page.waitForTimeout(400);
+      const narrowed = await count();
+      const chips = await page.locator('#lw_sheet .cbl-fchip').allTextContents();
+      const days = await page.locator('#lw_sheet .cbdays').count();
+      await page.locator('[data-testid="ledger-window-twins"]').click({ timeout: 8000 });
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-filters-twins.png') });
+      /* the two filters' presses are one pill, the date box stands like the amount boxes, and the holiday list is not left "reading" */
+      const look = await page.evaluate(() => {
+        const sheet = document.getElementById('lw_sheet'), css = (node) => getComputedStyle(node);
+        const twins = sheet.querySelector('[data-testid="ledger-window-twins"]'), week = sheet.querySelector('[data-days-week]'), date = sheet.querySelector('input[data-days="day"]');
+        return { twins: [twins.getAttribute('aria-pressed'), css(twins).borderRadius, css(twins).fontWeight], week: css(week).borderRadius, date: date ? css(date).borderRadius : 'no box', holiday: sheet.querySelector('.cbdays').textContent };
+      });
+      if (look.twins[0] !== 'true' || look.twins[2] !== '700' || look.twins[1] !== look.week || look.date !== '999px' || /Reading the holiday list/.test(look.holiday)) return { ok: false, saw: JSON.stringify(look) };
+      await page.locator('[data-testid="ledger-window-twins"]').click({ timeout: 8000 });
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-filters.png') });
+      await page.locator('[data-testid="ledger-window-filters"]').click({ timeout: 8000 });
+      await page.locator('#lw_sheet [data-cbtr-remove="over"]').click({ timeout: 8000 });
+      await page.waitForTimeout(400);
+      const whole = await count();
+      /* HAND: 100.00 to 170.00 in eight steps, so 150.00, 160.00 and 170.00 a month: 15 entries, 2,400.00 */
+      return { ok: /15 of 40 entries/.test(narrowed) && /2,400\.00/.test(narrowed) && chips.length === 1 && days === 1 && /^40 entries/.test(whole), saw: JSON.stringify({ narrowed, chips, days, whole }) };
+    });
     await ctx.close();
   }
 });
