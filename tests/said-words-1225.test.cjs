@@ -47,7 +47,7 @@ ok('LW25-28: the columns table: one month profit, one loss keeps the minus and r
   const books = src('cap-books.js'), line = (name) => books.slice(books.indexOf('function ' + name), books.indexOf('\n', books.indexOf('function ' + name)));
   const cols = src('cap-books-plcols.js').replace(/\r\n/g, '\n'), at = cols.indexOf('function plcTable(');
   const cellAt = cols.indexOf('function plcMonthCell('); /* 26 Dec: a month's figure has its own small writer (the new P&L page writes a dash for nil); without a `look` it is the plain figure */
-  vm.runInContext(line('bkProfitWord(') + '\n' + line('bkProfitShown(') + '\n' + cols.slice(cellAt, cols.indexOf('\n}\n', cellAt) + 3) + cols.slice(at, cols.indexOf('\n}\n', at) + 3), ctx);
+  vm.runInContext(line('bkProfitWord(') + '\n' + line('bkProfitShown(') + '\n' + cols.slice(cols.indexOf('function plcShare(')).split('\n')[0] + '\n' + cols.slice(cellAt, cols.indexOf('\n}\n', cellAt) + 3) + cols.slice(at, cols.indexOf('\n}\n', at) + 3), ctx);
   const bottom = (a, b) => /<tr class="bk-tot"><td>([^<]*)<\/td>((?:<td class="num">\[-?\d+\]<\/td>)+)<\/tr><\/tbody>/.exec(ctx.plcTable({ profit_minor: a + b }, [{ profit_minor: a }, { profit_minor: b }], 'AUD')).slice(1).join(' ').replace(/<[^>]+>/g, '');
   assert.strictEqual(bottom(450000, -1260136), 'Profit (loss) [450000][-1260136][-810136]');
   assert.strictEqual(bottom(0, 0), 'Profit [0][0][0]');
