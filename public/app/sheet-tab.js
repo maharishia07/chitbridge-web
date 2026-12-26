@@ -40,25 +40,31 @@
     link.download = String(sheet.title).replace(/[^\w\- ]+/g, '').trim() + '.html';
     link.click();
   }
-  /** open the sheet in a new tab; false when there is none or the browser refused the tab */
-  function open(sheet) {
-    if (!sheet) return false;
-    var tab = root.open('', '_blank');
-    if (!tab) return false;
+  /** write the sheet into the tab and give its two buttons their work */
+  function write(tab, sheet) {
     tab.document.write(page(sheet));
     tab.document.close();
     tab.document.getElementById('st_print').onclick = function () { tab.print(); };
     tab.document.getElementById('st_file').onclick = function () { save(tab, sheet); };
+  }
+  /** open what make() gives in a new tab; false when it gives nothing or the browser refused the tab. The tax number is read first when not held yet (books-print.js) */
+  function open(make) {
+    if (!make || !make()) return false;
+    var tab = root.open('', '_blank');
+    if (!tab) return false;
+    var done = function () { write(tab, make()); };
+    var reading = root.CBBooksSheet && root.CBBooksSheet.read && root.CBBooksSheet.read();
+    if (reading && reading.then) reading.then(done, done);
+    else done();
     return true;
   }
   /** the books statement on screen, as its paper sheet says it; null on any other tab */
   function statement() {
-    var made = root.CBBooksPrint && root.CBBooksPrint.sheet && root.CBBooksPrint.sheet();
-    return made ? { title: made.title, html: made.html } : null;
+    return (root.CBBooksSheet && root.CBBooksSheet.sheet()) || null;
   }
   /** the trial balance, balance sheet and profit and loss take the arrow of the Books body; every other tab keeps the popup */
   function books() {
-    if (root.CBFocusPop) root.CBFocusPop.takeOver('#bk_body', 'Open large', function () { return open(statement()); });
+    if (root.CBFocusPop) root.CBFocusPop.takeOver('#bk_body', 'Open large', function () { return open(statement); });
   }
   var charts = false;
   /** a chart's arrow: host carries sheet() of the form it shows now; registered once for every chart */
@@ -69,13 +75,13 @@
     host.setAttribute('data-focus', name);
     if (!charts) {
       charts = true;
-      root.CBFocusPop.takeOver('[data-cb-sheet]', 'Open on its own page', function (button, box) { return open(box.cbSheet()); });
+      root.CBFocusPop.takeOver('[data-cb-sheet]', 'Open on its own page', function (button, box) { return open(box.cbSheet); });
     }
     root.CBFocusPop.mark('[data-cb-sheet]', function (box) { return box.getAttribute('data-focus'); });
   }
   /** a chart's sheet: whose, what, its months and currency, then the drawing or table given; { name, months, currency } */
   function chartPage(chart, drawing) {
-    var whose = (root.CBBooksPrint && root.CBBooksPrint.whose()) || {}, name = chart.name || '';
+    var whose = (root.CBBooksSheet && root.CBBooksSheet.whose()) || {}, name = chart.name || '';
     var currency = chart.currency && root.bkAmountsIn ? root.bkAmountsIn(chart.currency) : chart.currency;
     var lines = [whose.facts, chart.months, currency].filter(Boolean).map(function (line) { return '<p>' + root.esc(line) + '</p>'; }).join('');
     return { title: [name, whose.name].filter(Boolean).join(' '), html: (whose.name ? '<h1>' + root.esc(whose.name) + '</h1>' : '') + '<h2>' + root.esc(name) + '</h2>' + lines + drawing };
