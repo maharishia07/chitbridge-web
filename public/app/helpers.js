@@ -303,6 +303,12 @@ function nm(v, fb) {
 function fmtAt(ts) {
   return CBLocale.time(ts);
 }
+/** the tags to try for the reader's language: with the country of the format tag, without it, the language alone */
+function cbTagTries(format, lang) {
+  var unicodeExt = (format.match(/-u-.*$/) || [''])[0],
+    region = (format.replace(/-u-.*$/, '').match(/-([A-Za-z]{2})(?:-|$)/) || [])[1];
+  return [region ? lang + '-' + region + unicodeExt : '', lang + unicodeExt, lang];
+}
 /**
  * ONE READER FOR EVERY DATE AND TIME (walks I-F-14, L-F-01, 21 Nov): a UAE shop's format tag is ar-AE, so CBLocale.date/time put "21 نوفمبر 2026" and "01:42 م" inside
  * English sentences, two scripts on one line. The rule: the WORDS (month, weekday, am/pm) are the language the person chose (CBLocale.lang()), the order, numerals and
@@ -316,10 +322,7 @@ function cbReadTag() {
   var format = engine.tag(),
     lang = typeof engine.lang === 'function' ? String(engine.lang() || '') : '';
   if (!lang || lang.split('-')[0].toLowerCase() === format.split('-')[0].toLowerCase()) return format;
-  var unicodeExt = (format.match(/-u-.*$/) || [''])[0],
-    region = (format.replace(/-u-.*$/, '').match(/-([A-Za-z]{2})(?:-|$)/) || [])[1],
-    tries = [region ? lang + '-' + region + unicodeExt : '', lang + unicodeExt, lang];
-  return firstSupportedTag(tries) || format;
+  return firstSupportedTag(cbTagTries(format, lang)) || format;
 }
 function firstSupportedTag(tries) { /* the first of the tags this browser supports, or '' when none (a tag it throws on is skipped) */
   for (var i = 0; i < tries.length; i++)
