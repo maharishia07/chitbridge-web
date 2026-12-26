@@ -129,6 +129,11 @@ async function seesThePage(browser, base, who, session) {
   ok(who + ': the menu has Risk & Compliance', await seen(page, 'acc-nav-risk'));
   for (const tile of TILES) ok(who + ': tile ' + tile, await seen(page, 'rk-' + tile));
   const from = await sources(session.token);
+  /* a seat that may not see costs is refused the whole page, in words: checked as such, then nothing more is asked of it */
+  if (from.risk.code === 'COST_BLIND') {
+    ok(who + ': without the right to see costs the page says so and shows no figure', /cannot see costs/i.test(await textOf(page, 'rk')) && !(await seen(page, 'rk-credit')), await textOf(page, 'rk'));
+    return context.close();
+  }
   ok(who + ': the api answers the page', !!from.risk.kinds, JSON.stringify(from.risk).slice(0, 200));
   await tilesAgree(page, from);
   if (from.dues.late_count) await lateList(page, from.dues.late_count);
