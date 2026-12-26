@@ -12,5 +12,5 @@ const stopsLoading = (p) => p.waitForFunction(() => { const df = document.queryS
 /** the rows of one kind standing in the alerts slot */
 const rows = (p, id) => p.locator('[data-slot="alerts"] [data-testid="' + id + '"]').count();
 /** the shop's own figure on a card the Home does draw (Customers; the catalogue is not ready, so the Home draws no catalogue card and no product count) */
-const ownFigure = (p, count) => p.waitForFunction((count) => new RegExp('\\b' + count + ' customers\\b').test(document.body.textContent), count, { timeout: 5000 }).then(() => true, () => false);
+const ownFigure = (p, count) => p.waitForFunction((count) => new RegExp('(^|\\D)' + count + '\\s*customers').test(document.body.textContent), count, { timeout: 5000 }).then(() => true, () => false);
 module.exports = { laterWord, stopsLoading, rows, ownFigure };
