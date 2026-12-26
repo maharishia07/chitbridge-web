@@ -75,5 +75,8 @@ const settle = () => new Promise((done) => setImmediate(done));
   assert.deepStrictEqual(sizes[sizes.length - 1], { width: 866, high: 400 }, 'each chart: the page wide, half the window high');
   assert.strictEqual(global.OVERVIEW.size, null, 'the size is this page\'s only: today\'s page draws its own');
   assert.strictEqual(typeof global.OVERVIEW.redraw, 'function', 'the page leaves its painter for the resize redraw of the charts');
+  const whole = doHtml(answer({ to_collect: { minor: 60 } }), 'LARGE-CHARTS', 'LATER-CHARTS');
+  const at = (mark) => whole.indexOf(mark);
+  assert.ok(at('do-table') < at('LARGE-CHARTS') && at('LARGE-CHARTS') < at('do-owed') && at('do-owed') < at('do-stands') && at('do-stands') < at('LATER-CHARTS'), 'the two large charts come before what still waits for Risk & Compliance');
   console.log('books-doing: ok');
 })().catch((failure) => { console.error(failure); process.exit(1); });
