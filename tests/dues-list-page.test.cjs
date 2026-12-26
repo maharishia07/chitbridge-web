@@ -33,8 +33,8 @@ ok('suppliers: with the supplier paid ahead', side.CBDuesSide.rows('pay', {}).ma
 ok('a pressed tile leaves out who paid ahead', D.pressedRows(rows, 'd0_30').map((row) => row.party_id).join() === 'a');
 ok('no tile pressed: everybody', D.pressedRows(rows, null).length === 2);
 ok('last contact in words', D.contactWords({ kind: 'call', day: '02 Jan 27' }) === 'Called 02 Jan 27' && D.contactWords(null) === '');
-ok('a promise ahead is said with its amount and day', D.nextWords({ promise: { amount_minor: 30000, day: '02 Jan 27' }, next_step: { step: 'wait' } }, 'INR') === 'Promised 300.00 on 02 Jan 27');
-ok('a passed promise says call', D.nextWords({ next_step: { step: 'call' } }, 'INR') === 'Call: the promised day has passed');
+ok('a promise ahead: the next step is to wait until that day', D.nextWords({ next_step: { step: 'wait', day: '02 Jan 27' } }) === 'Wait until 02 Jan 27');
+ok('a passed promise says call, late and quiet says remind, nothing late says nothing', D.nextWords({ next_step: { step: 'call' } }) === 'Call' && D.nextWords({ next_step: { step: 'remind' } }) === 'Remind' && D.nextWords({}) === '');
 
 console.log('\n  ' + (fail ? '✗ ' : '✓ ') + pass + ' passed · ' + (pass + fail) + ' checks');
 process.exit(fail ? 1 : 0);

@@ -39,17 +39,27 @@
     if (!contact) return '';
     return txf(CONTACT[contact.kind] || '{day}', { day: tableDay(contact.day) });
   }
-  function nextWords(row, currency) {
-    var said = [];
-    if (row.promise) said.push(txf('Promised {amount} on {day}', { amount: bkMoney(row.promise.amount_minor, currency), day: tableDay(row.promise.day) }));
+  function nextWords(row) {
     var step = row.next_step && row.next_step.step;
-    if (step === 'call') said.push(tx('Call: the promised day has passed'));
-    if (step === 'remind') said.push(tx('Remind'));
-    return said.join(' · ');
+    if (step === 'wait') return txf('Wait until {day}', { day: tableDay(row.next_step.day) });
+    if (step === 'call') return tx('Call');
+    return step === 'remind' ? tx('Remind') : '';
   }
+  /** one money column: what is late; else what is owed, in grey. The word why it is not late stands under Days late, so the money column stays narrow */
   function lateCell(row, currency) {
-    if (!row.days_late) return bkLgDash();
-    return '<b>' + esc(bkMoney(row.late_minor, currency)) + '</b> <span style="color:var(--grey)">· ' + esc(txn('{n} day', '{n} days', row.days_late, { n: row.days_late })) + '</span>';
+    if (row.days_late) return '<b>' + esc(bkMoney(row.late_minor, currency)) + '</b>';
+    return Number(row.balance_minor) ? grey(bkMoney(Math.abs(Number(row.balance_minor)), currency)) : bkLgDash();
+  }
+  function daysCell(row) {
+    if (!row.days_late) return Number(row.balance_minor) ? grey(bkDuesCustomerCredit(row) ? tx('paid ahead') : tx('not due')) : bkLgDash();
+    return '<span' + (row.late_band === 'over60' ? ' style="color:var(--red,#a32a1f);font-weight:600"' : '') + '>' + esc(String(row.days_late)) + '</span>';
+  }
+  function grey(words) { return '<span style="color:var(--grey)">' + esc(words) + '</span>'; }
+  function promisedCell(row, currency) {
+    var promise = row.promise;
+    if (!promise) return bkLgDash();
+    var passed = row.next_step && row.next_step.step === 'call';
+    return esc(tableDay(promise.day) + ' · ' + bkMoney(promise.amount_minor, currency)) + (passed ? ' <span style="color:var(--red,#a32a1f)">· ' + esc(tx('not paid')) + '</span>' : '');
   }
   function oldestCell(row) {
     var age = bkDuesAge(row);
@@ -59,34 +69,43 @@
     var names = Object.assign({}, old.party, {
       cell: function (row) { return old.party.cell(row) + (row.also_supplier ? ' <span style="color:var(--grey)">· ' + esc(tx('also supplier')) + '</span>' : ''); }
     });
+    /* the drawing's columns. The list leaves out the highest prio first when the window is narrow; needs and oldest due come back on a wide one */
     return [
-      names,
-      old.needs,
-      old.due,
-      { key: 'late', label: tx('Late'), prio: 1, num: true, sort: 'late', w: 150, html: true, cell: function (row) { return lateCell(row, currency); } },
-      Object.assign({}, old.oldest, { w: 170, cell: oldestCell }),
-      { key: 'contact', label: tx('Last contact'), prio: 4, w: 140, html: true, cell: function (row) { return esc(contactWords(row.last_contact)) || bkLgDash(); } },
-      { key: 'next', label: tx('Next'), prio: 2, w: 220, html: true, cell: function (row) { return esc(nextWords(row, currency)) || bkLgDash(); } },
-      old.act
+      Object.assign({}, names, { w: 200 }),
+      { key: 'late', label: tx('Late'), prio: 1, keep: true, num: true, sort: 'late', w: 130, html: true, cell: function (row) { return lateCell(row, currency); } },
+      { key: 'days', label: tx('Days late'), prio: 1, keep: true, num: true, w: 90, html: true, cell: daysCell },
+      { key: 'contact', label: tx('Last contact'), prio: 4, w: 120, html: true, cell: function (row) { return esc(contactWords(row.last_contact)) || bkLgDash(); } },
+      { key: 'promised', label: tx('Promised'), prio: 3, w: 150, html: true, cell: function (row) { return promisedCell(row, currency); } },
+      { key: 'next', label: tx('Next step'), prio: 2, keep: true, w: 90, html: true, cell: function (row) { return esc(nextWords(row)) || bkLgDash(); } },
+      old.needs && Object.assign({}, old.needs, { prio: 6, w: 170 }),
+      old.oldest && Object.assign({}, old.oldest, { prio: 6, w: 170, cell: oldestCell }),
+      Object.assign({}, old.act, { w: 150 })
     ].filter(Boolean);
   }
-  /** the line under the tiles: what is late in all, or what the pressed tile holds */
-  function headWords(totals, currency) {
-    return function (pressed) {
-      var band = BANDS.filter(function (one) { return one[0] === pressed; })[0];
-      if (!band) return txf('{basis} · late in all {amount}', { basis: root.CBTileList.basis.oldestBill(), amount: bkMoney(totals.late.minor, currency) });
-      return txf('{band}: press the tile again to see everybody', { band: tx(band[1]) });
-    };
+  /** the one line at the top: whose oldest bill groups them, what is owed and paid ahead, what is late. Every figure is the server's */
+  function titleWords(reply, currency) {
+    var said = [root.CBTileList.basis.oldestBill()], heads = reply.side_groups, net = bkDuesNetParts(reply, 'customer');
+    var owed = heads && heads.rcv;
+    if (owed && typeof owed.total_minor === 'number') said.push(txn('{amount} owed by {n} customer', '{amount} owed by {n} customers', owed.count, { amount: bkMoney(owed.total_minor, currency), n: owed.count }));
+    if (net) said.push(txf('paid ahead {amount}', { amount: bkMoney(net.paid, currency) }));
+    var late = reply.band_totals && reply.band_totals.late;
+    if (late) said.push(txf('late {amount}', { amount: bkMoney(late.minor, currency) }));
+    return said.join(' · ');
+  }
+  /** under the tiles: nothing until one is pressed */
+  function headWords(pressed) {
+    var band = BANDS.filter(function (one) { return one[0] === pressed; })[0];
+    return band ? txf('{band}: press the tile again to see everybody', { band: tx(band[1]) }) : '';
   }
   function page() {
     return {
       side: 'rcv', query: { list: '1', pattern: '1' }, tab: 'receivables', docKind: 'sale_invoice',
       what: 'what parties owe', empty: 'Nobody owes you money', noTiles: 'The late amounts start after an update',
-      facts: facts, rows: pressedRows, columns: columns,
-      sorts: [{ key: 'late', label: tx('Late'), cmp: bkSortBy(function (row) { return row.late_minor || 0; }, true) }],
+      facts: facts, rows: pressedRows, columns: columns, defaultCols: ['party', 'late', 'days', 'contact', 'promised', 'next'], title: titleWords, brief: true, group: false,
+      sorts: [{ key: 'late', label: tx('Late'), cmp: function (left, right) { return (right.late_minor || 0) - (left.late_minor || 0); } } /* most late first: the list opens on it */],
       search: function (row) { return (row.bill_nos || []).join(' '); },
       tiles: function (reply, currency) { return reply.band_totals ? tiles(reply.band_totals, currency) : null; },
-      head: function (reply, currency) { return headWords(reply.band_totals, currency); }
+      head: function () { return headWords; }
     };
   }
   function duesListPage(body) { return root.CBDuesSide.open(body, page()); }

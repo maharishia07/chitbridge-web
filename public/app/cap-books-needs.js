@@ -113,6 +113,7 @@ function bkNeedsChips(sum, side, currency, pressed) {
   ].forEach(function (reason) {
     if (sum[reason[0]]) parts.push(bkNeedsChip(reason[0], '<b>' + sum[reason[0]] + '</b> ' + esc(reason[1]), pressed));
   });
+  if (BK.needsBrief === side) return parts.slice(sum.parties ? 1 : 0); /* a page whose tiles already say who is late and how much: only the other reasons */
   return parts.concat(bkNeedsOverdueParts(sum, currency, pressed));
 }
 /** the header line of Receivables / Payables: "12 suppliers need you · 8 no tax invoice · 3 no terms · A$4,210 overdue" — each a filter (a press again clears it) */
@@ -125,6 +126,7 @@ function bkNeedsHead() {
     list = typeof CBList !== 'undefined' && CBList.get('dues'),
     pressed = (list && list.state().filt.need) || '';
   var parts = bkNeedsChips(sum, side, currency, pressed);
+  if (BK.needsBrief === side && !parts.length) { host.innerHTML = ''; return; }
   if (typeof CBAttention !== 'undefined' && CBAttention.styles) CBAttention.styles(); /* the one strip look (Day book, Ledgers, BAS and this line) */
   host.innerHTML = '<div class="attn-strip" role="status" data-testid="needs-head">' + (parts.length ? parts.join(' · ') : '<span class="attn-ok" data-b="needs-ok">✓ ' + esc(BK.needsQuiet || tx('Nobody needs you')) + '</span>') + '</div>';
 }

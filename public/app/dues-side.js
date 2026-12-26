@@ -2,7 +2,7 @@
  * OWNS      window.CBDuesSide { open(body, page), rows(side, facts) }
  * CALLED BY app/dues-list.js · the Payables page's own file
  * PAGE      { side: 'rcv' | 'pay', query: extra read keys, tab, docKind, what, empty, facts(row) → the row's own extras, rows(rows, pressed) → rows, tiles(reply, currency) → tiles | null,
- *             head(reply, currency) → (pressed) → words, noTiles: words, quiet(reply, currency, usual) → the chips line when nobody needs you, columns(currency, oldColumnsByKey) → columns, sorts: extra sorts, search(row) → more words }
+ *             head(reply, currency) → (pressed) → words, noTiles: words, title(reply, currency) → the one top line, brief: true (chips only for what the tiles do not say), group: false, quiet(reply, currency, usual) → the chips line when nobody needs you, columns(currency, oldColumnsByKey) → columns, sorts: extra sorts, search(row) → more words }
  * FLOW      GET /api/books/dues (every page, checked whole) ──▶ bkDuesStore (BK.dues / BK.duesRaw, as the six other readers expect) ──▶ chips · net line · tiles · CBList (key 'dues')
  *           A supplier paid ahead stands on the pay side, not the rcv side. NOTHING IS ADDED UP HERE.
  * CARD      16-finance/collections
@@ -35,8 +35,9 @@
       needs: bkDuesNeeds(),
       id: function (row) { return row.party_id; },
       columns: columnsOf(page, currency),
+      defaultCols: page.defaultCols, /* the list shows three columns unless the page names its own */
       rowTid: function (row) { return 'dues-' + row.party_id; },
-      group: bkDuesGroup(currency),
+      group: page.group === false ? undefined : bkDuesGroup(currency),
       search: function (row) { return bkDuesSearchText(row, currency) + (page.search ? ' ' + page.search(row) : ''); },
       sorts: (page.sorts || []).concat(bkDuesSorts()),
       filters: bkNeedFilters(),
@@ -44,11 +45,13 @@
       empty: { title: tx(page.empty) }
     };
   }
-  /** the frame as the old page had it (door · needs chips · list), with the net line over the list on the customers' side */
+  /** the frame: one line at the top with the New document door at its end (page.title), else the door and, on the customers' side, the net line · needs chips · list */
   function frame(body, page, reply, currency) {
     var door = typeof CBBooksStart !== 'undefined' ? CBBooksStart.docDoor(page.docKind, page.tab) : '';
-    var netLine = page.side === 'rcv' ? bkDuesNetLine(reply, currency) : '';
-    body.innerHTML = '<div class="attn-col">' + door + '<div id="bk_needs_head"></div>' +
+    var said = page.title ? page.title(reply, currency) : '';
+    var netLine = !page.title && page.side === 'rcv' ? bkDuesNetLine(reply, currency) : '';
+    var top = page.title ? '<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between"><div data-testid="dues-title">' + esc(said) + '</div>' + door + '</div>' : door;
+    body.innerHTML = '<div class="attn-col">' + top + '<div id="bk_needs_head"></div>' +
       (netLine ? '<div data-testid="dues-net" class="muted" style="padding:4px 12px">' + esc(netLine) + '</div>' : '') +
       '<div id="bkl_dues" data-testid="dues-list"></div></div>';
     return document.getElementById('bkl_dues');
@@ -81,6 +84,7 @@
       var host = frame(body, page, reply, currency);
       BK.needsQuiet = tx('Nothing late or disputed') + ''; /* the chips line when there is nothing to chip; a page may put its own facts in front */
       if (page.quiet) BK.needsQuiet = page.quiet(reply, currency, BK.needsQuiet);
+      BK.needsBrief = page.brief ? page.side : null;
       bkNeedsHead();
       draw(host, page, reply, currency, listOptions(page, currency, facts, reply, reread));
       bkDuesPatternBox(page.side, body, reply);
