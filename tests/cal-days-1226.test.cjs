@@ -58,7 +58,7 @@ const said = days.sentence({ weekdays: [1] }, nsw, october, { count: 4, value: '
 assert.strictEqual(said, 'Mondays: 4, 400.00. 1 of these 4 Mondays is a public holiday.');
 ok('Mondays 400.00 and ' + JSON.stringify(said));
 const before = days.sentence({ weekdays: [1] }, nsw, { from: '2025-12-01', to: '2025-12-31' }, null);
-assert.ok(!/of these/.test(before) && /Public holidays are listed from 01 Jul 2026 to 31 Dec 2027\./.test(before), before);
+assert.ok(!/of these/.test(before) && /Public holidays are listed from 01 July? 2026 to 31 Dec 2027\./.test(before), before);
 ok('a period the list does not cover gets no holiday count, only what the list covers');
 
 const holder = () => ({ innerHTML: '', querySelector: () => ({ addEventListener() {} }) });

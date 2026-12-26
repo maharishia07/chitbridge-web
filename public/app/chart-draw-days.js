@@ -76,14 +76,14 @@
   }
 
   function daysIn(range, today) {
-    var list = [],
+    var list = [], /* sum-ok: a date is compared, nothing is added */
       last = range && today && today < range.to ? today : range && range.to;
     if (!range || !range.from || !last) return list;
     for (var day = range.from; day <= last && list.length < MANY_DAYS; day = calendar.shiftDays(day, 1)) list.push(day);
     return list;
   }
   /** does the holiday list answer for the whole period */
-  function covers(shop, range) {
+  function covers(shop, range) { /* sum-ok: dates compared, no money */
     return !!(shop && shop.state === 'ready' && shop.from && shop.to && range && shop.from <= range.from && shop.to >= range.to);
   }
 
@@ -96,7 +96,7 @@
     if (!covers(shop, range)) return shop.from && shop.to ? [words('Public holidays are listed from') + ' ' + dateWords(shop.from) + ' ' + words('to') + ' ' + dateWords(shop.to) + '.'] : [];
     var days = daysIn(range, opts && opts.today);
     return ((choice && choice.weekdays) || []).map(function (weekday) {
-      var these = days.filter(function (day) { return calendar.weekdayOf(day) === weekday; });
+      var these = days.filter(function (day) { return calendar.weekdayOf(day) === weekday; }); /* sum-ok: days are counted, no money */
       var holidays = these.filter(function (day) { return !!shop.days[day]; }).length;
       if (!holidays) return '';
       return holidays + ' ' + words('of these') + ' ' + these.length + ' ' + dayName(weekday, 'long') + 's ' + words(holidays === 1 ? 'is a public holiday' : 'are public holidays') + '.';
