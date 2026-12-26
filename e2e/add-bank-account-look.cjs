@@ -20,7 +20,7 @@ const posts = [];
 async function route(r) {
   const u = new URL(r.request().url()), p = u.pathname, m = r.request().method();
   if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
-  if (p === '/api/books/health') return J(r, 200, books.health({ currency: 'AUD', waiting: [] }));
+  if (p === '/api/books/health') return J(r, 200, books.health({ currency: 'AUD', waiting: [], country: { books: true, code: null, why: null, required: false, country: { code: 'AU', name: 'Australia' }, pack: 'AU', version: '1.0.0' } }));
   if (p === '/api/books/accounts' && m === 'GET') return J(r, 200, { accounts: LEDGERS });
   if (p === '/api/books/accounts' && m === 'POST') {
     const body = r.request().postDataJSON(), code = String(1500 + 10 * (posts.length + 1));
