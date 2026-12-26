@@ -20,7 +20,7 @@ var RK_CASH_DAYS = 30;
 /** what a kind with nothing to read says, never a figure */
 var RK_NO_DATA = { market: 'Not looked at yet: nothing here compares what you pay with what you sell for.' };
 /** how a kind groups its people, said under its name (Dues groups bills, this page groups customers) */
-var RK_GROUPED = { credit: 'Each customer once, by the oldest bill. Amounts go by each bill’s own age.' };
+var RK_GROUPED = { credit: 'Each customer once, by the oldest late bill. Amounts go by each bill’s own age.' };
 /** where a kind's one button goes (the screen that owns its figures) */
 var RK_OPEN = { credit: ['dues', 'Open Dues'], cash: ['overview', 'Open cash'], operations: ['bank', 'Open Bank'], compliance: ['gstclose', 'Open returns'] };
 var RK_RULES = { late: 'Late', supplier_late: 'We pay late', short: 'Cash short', cash_below_zero: 'Cash below zero', bank_unexplained: 'Bank difference not explained', return_overdue: 'Return not closed in the books', over_limit: 'Over the credit limit', privacy_request: 'Privacy request' };
@@ -120,7 +120,7 @@ function rkDetail(point) {
 function rkPoint(kind, point) {
   const words = point.who || point.words || tx(RK_RULES[point.rule] || point.rule);
   const inner = '<b>' + esc(words) + '</b> <span class="hint">' + esc(rkDetail(point)) + '</span>';
-  const band = kind.key === 'credit' && point.count !== 0 ? RK_POPUP[point.rule] : null; /* money of an age no customer is counted in opens no list */
+  const band = kind.key === 'credit' && (point.count || point.amount_minor) ? RK_POPUP[point.rule] : null; /* money of an age opens its list, also where no customer is counted in it */
   if (!band) return '<li><span>' + inner + '</span></li>';
   return '<li><button type="button" class="btn" data-rk-pop="' + esc(band) + '" data-cbsid="BKS031-B02">' + inner + '</button></li>';
 }
@@ -248,14 +248,14 @@ function rkPress(event) {
    matched. A row opens to the phone, a message, the CRM record and the party's bills; a bill opens on its own sheet (chit-sheet). The server does
    the search and the late band; it has no order by late money, so every matched customer is read and the order chosen is put on the whole list. ── */
 /** the late bands as the Dues list's own ?late= names them */
-var RK_BANDS = [['over_60', 'Oldest bill over 60 days late'], ['31_60', 'Oldest bill 31 to 60 days late'], ['up_to_30', 'Oldest bill up to 30 days late']];
+var RK_BANDS = [['over_60', 'Over 60 days'], ['31_60', '31–60 days'], ['up_to_30', '0–30 days']]; /* the age words of the Dues boxes */
 /** a row's late money on the customer side, as the server gave it */
 const rkLateOf = (row) => (row.needs && row.needs.overdue_minor) || 0;
 /** the popup's fixed frame: the house sheet's head, body and foot */
 function rkPopFrame() {
   const close = esc(tx('Close'));
   return '<div class="mhd"><span class="t" data-rk-head></span><button type="button" class="mx" data-rk-close data-cbsid="BKS031-B03" aria-label="' + close + '" title="' + close + '">✕</button></div>' +
-    '<div class="mbody">' + rkHint(tx('Each customer is counted once, by the oldest late bill.')) + '<div data-rk-list></div></div>' +
+    '<div class="mbody">' + rkHint(tx('A list of an age shows every customer with bills of that age.')) + '<div data-rk-list></div></div>' +
     '<div class="mfoot"><button type="button" data-rk-csv data-cbsid="BKS031-B06">' + esc(tx('Download')) + '</button></div>';
 }
 /** the page's one notice stands inside our window while it is open: outside it, a modal window hides it */
@@ -266,14 +266,15 @@ function rkNoticeIn(node) {
 const rkOldestDue = (row) => row.customer_oldest_due || row.oldest_due;
 /** days past due as the server counted them; nothing for a bill not yet due */
 const rkDaysWords = (days) => (days ? txf(days === 1 ? '{n} day' : '{n} days', { n: days }) : '');
-/** the list's columns */
-function rkCols() {
+/** the list's columns; a list of one age says each customer's money of that age beside all that is late */
+function rkCols(band) {
   return [
     { key: 'name', label: tx('Customer'), prio: 1, sort: 'name', w: 280, html: true, cell: (row) => esc(row.name || '') },
     { key: 'oldest', label: tx('Oldest bill due'), prio: 2, sort: 'oldest', w: 150, cell: (row) => (rkOldestDue(row) ? rkDate(rkOldestDue(row)) : '') },
     { key: 'days', label: tx('Days late'), prio: 1, sort: 'days', w: 110, num: true, cell: (row) => rkDaysWords(row.days_late) },
-    { key: 'late', label: tx('Late'), prio: 1, sort: 'late', w: 160, num: true, keep: true, cell: (row) => rkMoney(rkLateOf(row)) }
-  ];
+    band !== 'any' && { key: 'age', label: rkPopTitle(band), prio: 1, w: 160, num: true, keep: true, cell: (row) => rkMoney(row.age_minor) },
+    { key: 'late', label: tx('Late in all'), prio: 1, sort: 'late', w: 160, num: true, keep: true, cell: (row) => rkMoney(rkLateOf(row)) }
+  ].filter(Boolean);
 }
 /** the orders offered; the first press on "Late" already shows the biggest first */
 function rkSorts() {
@@ -305,7 +306,7 @@ function rkListOptions(popup) {
     onRetry: () => rkPopLoad(),
     id: (row) => row.party_id,
     rowTid: (row) => 'rk-party-' + row.party_id,
-    columns: rkCols(),
+    columns: () => rkCols(popup.band),
     cardMax: 3 /* on a phone the date is the field left out */,
     sorts: rkSorts(),
     search: (row) => row.name || '',
@@ -450,14 +451,13 @@ function rkPopTitle(band) {
 /** under the title, the server's own count and total; a search says how many of the group it found; a seat without costs is told no figure */
 function rkPopCount(popup, answer) {
   if (answer.late_count === null) return tx('Late money');
-  const all = popup.all[popup.band];
-  const count = popup.q && all !== undefined ? txf('{found} of {count} customers', { found: answer.late_count, count: all }) : txn('{count} customer', '{count} customers', answer.late_count);
-  const box = !popup.q && RISK.answer.kinds.find((kind) => kind.key === 'credit').groups.find((group) => group.rule === popup.band); /* the sum on the box pressed: bills of that age, over all customers */
-  return [count, box && txf('{amount} in bills of this age', { amount: rkMoney(box.amount_minor) }), txf('{amount} late in all', { amount: rkMoney(answer.late_total_minor) })].filter(Boolean).join(' · ');
+  const aged = popup.band !== 'any', all = popup.all[popup.band], found = aged ? answer.age_count : answer.late_count;
+  const count = popup.q && all !== undefined ? txf('{found} of {count} customers', { found: found, count: all }) : txn('{count} customer', '{count} customers', found);
+  return count + ' · ' + (aged ? txf('{amount} in bills of this age', { amount: rkMoney(answer.age_total_minor) }) : txf('{amount} late in all', { amount: rkMoney(answer.late_total_minor) })); /* the server's sum of what the list shows */
 }
 /** the window's two head lines, kept for the download */
 function rkPopHead(popup, answer) {
-  if (!popup.q) popup.all[popup.band] = answer.late_count;
+  if (!popup.q) popup.all[popup.band] = popup.band === 'any' ? answer.late_count : answer.age_count;
   popup.head = [rkPopTitle(popup.band), rkPopCount(popup, answer)];
   popup.dialog.querySelector('[data-rk-head]').innerHTML = esc(popup.head[0]) + '<small class="hint rk-count" data-rk-count>' + esc(popup.head[1]) + '</small>';
 }
@@ -492,8 +492,9 @@ async function rkPopLoad() {
 const rkCsvLine = (cells) => cells.map(bkCsvCell).join(',') + '\r\n';
 /** what the list holds, as a file; the amounts as the books write plain figures */
 function rkCsv(popup, rows) {
-  const lines = rows.map((row) => rkCsvLine([row.name || '', row.days_late || '', bkMinorText(rkLateOf(row), RISK.answer.currency)]));
+  const aged = popup.band !== 'any', money = (minor) => bkMinorText(minor, RISK.answer.currency);
+  const lines = rows.map((row) => rkCsvLine([row.name || '', row.days_late || ''].concat(aged ? [money(row.age_minor)] : [], money(rkLateOf(row)))));
   const head = popup.head.map((words) => rkCsvLine([words])).join('');
-  bkSaveCsv('late-customers.csv', head + rkCsvLine([tx('Customer'), tx('Days late'), tx('Late')]) + lines.join(''));
+  bkSaveCsv('late-customers.csv', head + rkCsvLine([tx('Customer'), tx('Days late')].concat(aged ? [popup.head[0]] : [], tx('Late in all'))) + lines.join(''));
 }
 if (typeof module !== 'undefined') module.exports = { RISK, rkSummary, rkBand, rkBills, rkReadCash };

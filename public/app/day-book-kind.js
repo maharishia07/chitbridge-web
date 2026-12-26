@@ -9,7 +9,7 @@
 /** THE ONE WORD for what many screens say (the owner, 25 Dec: the same thing is said one way): read it, never retype it; tx() at the reader */
 var CB_SAID = {
   dispute: 'In dispute', disputeCount: 'in dispute', overdue: 'overdue', overdueSince: 'overdue since', ytd: 'This year to date', balanceAsAt: 'Balance as at {date}', youOwe: 'You owe', /* FIN-193: what is owed in all; "To pay" is only what may be paid now */
-  age: { not_due: 'Not due', d0_30: '1–30 days', d31_60: '31–60 days', d61_90: '61–90 days', d90_plus: 'Over 90 days' }
+  age: { not_due: 'Not due', d0_30: '0–30 days', d31_60: '31–60 days', d61_90: '61–90 days', d90_plus: 'Over 90 days' }
 };
 /** the disputed part beside what is owed in all, the same words on How we are doing and on the Dues head (FIN-193); the amount is already written */
 function cbHeldNote(amount) {
