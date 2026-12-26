@@ -3,6 +3,18 @@
 .rk-kind { display: flex; flex-direction: column; }
 .rk-points { list-style: none; margin: 0; padding: 0; }
 .rk-off { border-style: dashed; }
+.rk-band[data-testid="rk-cash"] { grid-template-columns: minmax(0, 1fr) auto; }
+.rk-band[data-testid="rk-cash"] > :not(.rk-kind):not(.btn) { grid-column: 1 / -1; }
+.rk-band[data-testid="rk-cash"] > .btn { grid-column: 2; grid-row: 1; }
+.rk-cash-part { min-width: 0; }
+.rk-cash-head { margin: 0; }
+.rk-cash-wrap { overflow-x: auto; }
+table.rk-cash { width: 100%; border-collapse: collapse; }
+.rk-cash th, .rk-cash td { padding: 6px 10px; text-align: start; }
+.rk-cash .num { text-align: right; white-space: nowrap; }
+.rk-cash tbody tr:nth-child(even) td { background: var(--zebra, rgba(0, 0, 0, .04)); }
+.rk-cash tfoot td { border-top: 2px solid var(--line, rgba(0, 0, 0, .2)); font-weight: 600; }
+.rk-neg { color: var(--red); font-weight: 600; }
 .rk-points button { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; align-content: center; gap: 2px 12px; width: min(100%, 34rem); margin-bottom: 4px; white-space: normal; text-align: start; }
 .rk-points button .hint { margin-inline-start: auto; text-align: end; }
 dialog.sheet.rk-pop { width: min(820px, calc(100vw - 16px)); }
@@ -13,4 +25,4 @@ dialog.sheet.rk-pop { width: min(820px, calc(100vw - 16px)); }
 .rk-bills tr:nth-child(odd) td { background: var(--zebra, rgba(0, 0, 0, .04)); }
 .rk-bills td.num { text-align: right; }
 .rk-bills tr[data-rk-bill] { cursor: pointer; }
-@media (max-width: 600px) { .rk-band { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .rk-band { grid-template-columns: minmax(0, 1fr); } .rk-cash th, .rk-cash td { padding: 5px 3px; font-size: var(--fs-1); } }

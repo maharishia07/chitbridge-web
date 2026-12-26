@@ -1,0 +1,98 @@
+/* app/risk-cash-rows.js — CBRiskCash: the Cash part of Risk & Compliance as a table: what moves, and what is left after it.
+ * ID        LIB013
+ * OWNER     cb-finance with cb-compliance
+ * OWNS      CBRiskCash.table(cash) → { rows, more, short } from the server's own day series (GET /cashflow) · CBRiskCash.html(cash, say)
+ * CALLED BY cap-books-risk.js (the cash band)
+ * FLOW      series ──▶ a day that pays out or crosses zero stands alone; days that only bring money in, one after another, are one row ──▶ at most RKC_MOST rows
+ *           The only adding is of the days joined into one row; every balance and every total is the server's.
+ * CARD      21-compliance-attestation-and-trade/README
+ * RISK      ui (words and layout; no money is kept or sent)
+ */
+'use strict';
+(function (root) {
+  var RKC_MOST = 8;
+
+  /** did the day end on the other side of zero from where it began */
+  var crossed = function (before, after) { return (before < 0) !== (after < 0); };
+  /** one row for one day */
+  function oneDay(day) {
+    return { from: day.date, to: day.date, items: day.items.slice(), in_minor: day.in_minor, out_minor: day.out_minor, balance_minor: day.balance_minor, alone: false };
+  }
+  /** a later day that only brought money in, put into the row before it */
+  function join(row, day) {
+    row.to = day.date;
+    row.items = row.items.concat(day.items);
+    row.in_minor += day.in_minor; /* sum-ok: the server's day figures in minor units, joined into one row */
+    row.balance_minor = day.balance_minor;
+  }
+  /** the days that move money, as rows */
+  function rowsOf(cash) {
+    var rows = [], before = cash.opening_minor;
+    (cash.series || []).forEach(function (day) {
+      if (!day.in_minor && !day.out_minor) return;
+      var alone = day.out_minor > 0 || crossed(before, day.balance_minor), last = rows[rows.length - 1];
+      if (!alone && last && !last.alone) join(last, day);
+      else rows.push(Object.assign(oneDay(day), { alone: alone }));
+      before = day.balance_minor;
+    });
+    return rows;
+  }
+  /** the first spell below zero → { from, to, open } (open: still below on the last day of the view), or null */
+  function spellOf(cash) {
+    var series = cash.series || [];
+    var start = series.findIndex(function (day) { return day.balance_minor < 0; });
+    if (start < 0) return null;
+    var back = series.findIndex(function (day, at) { return at > start && day.balance_minor >= 0; });
+    var end = back < 0 ? series.length - 1 : back - 1;
+    return { from: series[start].date, to: series[end].date, open: back < 0 };
+  }
+  function table(cash) {
+    var rows = rowsOf(cash);
+    return { rows: rows.slice(0, RKC_MOST), more: rows.length > RKC_MOST, short: spellOf(cash) };
+  }
+
+  /** the head line: how long and how deep the money is short, else the lowest it goes */
+  function headWords(cash, short, say) {
+    var lowest = cash.lowest || {};
+    if (!short) return say.txf('Nothing short. The lowest is {amount} on {date}', { amount: say.money(lowest.balance_minor), date: say.date(lowest.date) });
+    var most = say.money(Math.abs(lowest.balance_minor));
+    if (short.open) return say.txf('Short from {from}, still short on {to}, at most {amount}', { from: say.date(short.from), to: say.date(short.to), amount: most });
+    if (short.from === short.to) return say.txf('Short on {date}, at most {amount}', { date: say.date(short.from), amount: most });
+    return say.txf('Short from {from} to {to}, at most {amount}', { from: say.date(short.from), to: say.date(short.to), amount: most });
+  }
+  /** what one item is, beside its name */
+  var KINDS = { due_in: 'bill due', due_out: 'bill due', cheque_in: 'cheque', cheque_out: 'cheque', recurring_in: 'comes round', recurring_out: 'comes round' };
+  /** the What cell: one item by name; several on one day, the largest and how many more; several days, how many are due */
+  function whatWords(row, say) {
+    var first = row.items[0] || {}, others = row.items.length - 1;
+    if (row.from !== row.to) {
+      var bills = row.items.every(function (item) { return item.kind === 'due_in'; });
+      return say.txf(bills ? '{count} bills due' : '{count} amounts due', { count: row.items.length });
+    }
+    if (others > 0) return say.txf('{name} {amount} and {count} more', { name: first.name || '', amount: say.money(first.amount_minor), count: others });
+    return (first.name || '') + (KINDS[first.kind] ? ' · ' + say.tx(KINDS[first.kind]) : '');
+  }
+  var cell = function (words, classes) { return '<td' + (classes ? ' class="' + classes + '"' : '') + '>' + words + '</td>'; };
+  /** an amount, nothing for none; red only below zero */
+  function money(minor, say, keep) {
+    if (!minor && !keep) return cell('', 'num');
+    return cell(say.esc(say.money(minor)), minor < 0 ? 'num rk-neg' : 'num');
+  }
+  function rowHtml(row, say) {
+    var when = row.from === row.to ? say.date(row.from) : say.txf('{from} to {to}', { from: say.date(row.from), to: say.date(row.to) });
+    return '<tr>' + cell(say.esc(when), 'rk-when') + cell(say.esc(whatWords(row, say))) + money(row.in_minor, say) + money(row.out_minor, say) + money(row.balance_minor, say, true) + '</tr>';
+  }
+  /** say = { tx, txf, esc, money(minor), date(day) } are the page's own writers */
+  function html(cash, say) {
+    var view = table(cash), esc = say.esc;
+    var head = [['When', ''], ['What', ''], ['In', 'num'], ['Out', 'num'], ['Left', 'num']].map(function (col) { return '<th class="' + col[1] + '">' + esc(say.tx(col[0])) + '</th>'; }).join('');
+    var today = '<tr>' + cell(esc(say.tx('Today')), 'rk-when') + cell(esc(say.tx('In the bank'))) + cell('', 'num') + cell('', 'num') + money(cash.opening_minor, say, true) + '</tr>';
+    var foot = '<tr><td colspan="2">' + esc(say.txf('Next {n} days', { n: cash.days })) + '</td>' + money(cash.in_minor, say, true) + money(cash.out_minor, say, true) + money(cash.closing_minor, say, true) + '</tr>';
+    return '<p class="rk-cash-head"><b>' + esc(headWords(cash, view.short, say)) + '</b></p>' +
+      '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + today + view.rows.map(function (row) { return rowHtml(row, say); }).join('') + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
+      (view.more ? '<p class="hint">' + esc(say.tx('There are more days: see Open cash.')) + '</p>' : '');
+  }
+
+  root.CBRiskCash = { table: table, html: html };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.CBRiskCash;
+})(typeof window !== 'undefined' ? window : globalThis);

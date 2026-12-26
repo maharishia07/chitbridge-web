@@ -40,5 +40,12 @@ page.rkReadCash().then((cash) => {
   page.RISK.cash = cash;
   const shown = page.rkBand({ key: 'cash', label: 'Cash', state: 'looked', groups: [], items: [] });
   assert.ok(shown.includes('the books are asleep') && !shown.includes('Nothing open'), 'a failed cash read: ' + shown);
-  console.log('books-risk-page: 3 painted cases, 0 failed');
+  /* a cash read that came: the band paints the table and what is not counted */
+  global.CBRiskCash = require('../public/app/risk-cash-rows.js');
+  global.CBLocale = { date: (day) => day };
+  page.RISK.cash = { days: 30, opening_minor: 100, in_minor: 0, out_minor: 400, closing_minor: -300, lowest: { date: '2027-01-05', balance_minor: -300 }, uncounted: { words: 'Money late is not counted.' },
+    series: [{ date: '2027-01-05', in_minor: 0, out_minor: 400, balance_minor: -300, items: [{ name: 'Quartzline', amount_minor: 400, kind: 'due_out' }] }] };
+  const table = page.rkBand({ key: 'cash', label: 'Cash', state: 'looked', groups: [], items: [] });
+  assert.ok(table.includes('class="rk-cash"') && table.includes('Short from 2027-01-05') && table.includes('Money late is not counted.') && !table.includes('Nothing open'), 'the cash table: ' + table);
+  console.log('books-risk-page: 4 painted cases, 0 failed');
 }).catch((failure) => { console.error(failure.message); process.exit(1); });
