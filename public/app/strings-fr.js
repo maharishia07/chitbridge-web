@@ -1181,7 +1181,7 @@
     '{count} customer has bills in more than one age\u0005one': '{count} client a des factures dans plus d’une tranche d’âge',
     '{count} customer has bills in more than one age\u0005other': '{count} clients ont des factures dans plus d’une tranche d’âge'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
+  for (var said in pack) if (Object.prototype.hasOwnProperty.call(pack, said)) target[said] = pack[said];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (failure) {

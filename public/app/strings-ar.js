@@ -1380,7 +1380,7 @@
     '{count} customer has bills in more than one age\u0005many': '{count} عميلاً لديهم فواتير في أكثر من عمر',
     '{count} customer has bills in more than one age\u0005other': '{count} عميل لديهم فواتير في أكثر من عمر'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
+  for (var said in pack) if (Object.prototype.hasOwnProperty.call(pack, said)) target[said] = pack[said];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (failure) {

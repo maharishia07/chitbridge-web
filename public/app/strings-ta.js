@@ -1178,7 +1178,7 @@
     '{count} customer has bills in more than one age\u0005one': '{count} வாடிக்கையாளரின் பில்கள் ஒன்றுக்கு மேற்பட்ட கால வரம்பில் உள்ளன',
     '{count} customer has bills in more than one age\u0005other': '{count} வாடிக்கையாளர்களின் பில்கள் ஒன்றுக்கு மேற்பட்ட கால வரம்பில் உள்ளன'
   };
-  for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
+  for (var said in pack) if (Object.prototype.hasOwnProperty.call(pack, said)) target[said] = pack[said];
   try {
     if (typeof renderApp === 'function') renderApp();
   } catch (failure) {
