@@ -56,4 +56,59 @@ assert.ok(/M60/.test(html) && /held M7/.test(html), 'To collect is the books tot
 assert.ok(/data-testid="do-tax"[^]*?earlier part due[^]*?M12/.test(html), 'tax from an earlier return: the total with its parts');
 assert.ok(!/do-tax/.test(doHtml(answer({ cash: null }), risk({}, {}, {}), unlooked)), 'a figure that was not sent has no line');
 assert.ok(/up 500 on last year/.test(doHtml(answer({ profit: { minor: 70, prior_minor: 66, change_bp: 500 } }), risk({}, {}, {}), unlooked)), 'the change on last year stays beside its line');
-console.log('books-doing: ok');
+
+/* ── the order of the reads (the card's read is slow: the whole cash forecast) ── */
+const page = require(path.join(__dirname, '../public/app/place-doing.js'));
+const boxes = { do_main: { innerHTML: '', querySelector: () => ({ innerHTML: '' }) }, do_top: { innerHTML: '' }, do_late: { innerHTML: '' } };
+const asked = [], timers = [];
+let riskReply;
+Object.assign(global, {
+  document: { getElementById: (id) => boxes[id] || null }, ovCss: () => '', ovCmpSelect: () => '', ovSalesCards: () => '', ovProfitCard: () => '', ovDuesCard: () => '', ovCashCard: () => '',
+  ovItemNote: () => 'ITEM NOTE', ovChartWire: () => {}, ovFindBank: () => unlooked, ovTrendLoad: async () => {}, ovCmpPick: () => {}, scrErr: () => 'ERR', CBTaxReg: { showsTaxWords: () => true, read: async () => null },
+  api: (name) => {
+    asked.push(name);
+    return name === 'booksRisk' ? new Promise((yes, no) => { riskReply = { yes, no }; }) : Promise.resolve(answer({ may_read_risk: mayRead }));
+  }
+});
+let mayRead = true;
+const settle = () => new Promise((done) => setImmediate(done));
+const riskAsks = () => asked.filter((name) => name === 'booksRisk').length;
+
+(async () => {
+  const realTimeout = global.setTimeout;
+  global.setTimeout = (run) => timers.push(run);
+  global.clearTimeout = () => {};
+
+  page.doView({ innerHTML: '' });
+  await settle();
+  assert.ok(/data-testid="do-table"/.test(boxes.do_main.innerHTML) && /Working it out/.test(boxes.do_main.innerHTML), '1: the page stands while the card is still being worked out');
+  assert.ok(/id="do_top"/.test(boxes.do_main.innerHTML) && /data-testid="do-late"/.test(boxes.do_main.innerHTML) && /ITEM NOTE/.test(boxes.do_main.innerHTML), '1: the card and the late figure have their places already');
+
+  const painted = boxes.do_main.innerHTML;
+  timers[0]();
+  assert.ok(/taking long/.test(boxes.do_top.innerHTML) && /do-first-retry/.test(boxes.do_top.innerHTML), '3: a long wait is said, with Try again');
+  riskReply.no(Object.assign(new Error('made up'), { status: 500 }));
+  await settle();
+  assert.ok(/could not be read/.test(boxes.do_top.innerHTML) && /do-first-retry/.test(boxes.do_top.innerHTML), '3: a failed read is said, with Try again');
+  assert.strictEqual(boxes.do_main.innerHTML, painted, '3: the page under it is not drawn again');
+  page.doRiskLoad();
+  riskReply.yes(risk({}, { amount_minor: 900 }, {}));
+  await settle();
+  assert.ok(/M900 is late/.test(boxes.do_top.innerHTML) && /M900/.test(boxes.do_late.innerHTML), '3: Try again reads it and fills both places');
+
+  const before = riskAsks();
+  page.doPick('mtd');
+  await settle();
+  assert.strictEqual(riskAsks(), before, '4: another period, no second risk read');
+  assert.ok(/M900 is late/.test(boxes.do_main.innerHTML), '4: the card read once stays on the page');
+
+  mayRead = false;
+  const sofar = riskAsks();
+  page.doView({ innerHTML: '' });
+  await settle();
+  assert.strictEqual(riskAsks(), sofar, '2: a seat that may not read it: no request');
+  assert.ok(!/do_top|What to look at first|do-late/.test(boxes.do_main.innerHTML), '2: no card, no late row, no refusal');
+
+  global.setTimeout = realTimeout;
+  console.log('books-doing: ok');
+})().catch((failure) => { console.error(failure); process.exit(1); });

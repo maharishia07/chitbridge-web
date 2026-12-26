@@ -2,7 +2,7 @@
  * CARD      26-reporting-mis-and-bi/mis
  * OWNS      DOING (this page's state) · doView · doLoad · doPaint · doHtml
  * CALLED BY app/books-places.js (fetched only when the word "doing" is on; it hands its painter to CBPlaces.add): off, today's page stands and nothing here runs
- * FLOW      doView() → GET /api/books/overview?period= and GET /api/books/risk together → doPaint(): first lines · the table · they owe / you owe · today's charts
+ * FLOW      doView() → GET /api/books/overview?period= → doPaint(): the table · they owe / you owe · today's charts; then, once a visit and only where the overview says may_read_risk, GET /api/books/risk fills the first card and the late figure
  * ⭐ NO FIGURE OF ITS OWN: every amount and date is one of the two reads' (or the bank page's own ovFindBank). Nothing is added or taken away here; what no read gives is left out, with a word why where a reader would miss it.
  * OLD PAGE  kept: tiles (as lines and pairs, each a press to its page), tax with earlier parts and due days, held note, pictures and their charts, both pickers, findings, year-start and part-way notes.
  *           not carried: the headline sentence (the table's lines say it, each with its change on last year).
@@ -16,13 +16,17 @@ if (typeof EP !== 'undefined') {
   if (!EP.booksOverview) EP.booksOverview = { m: 'GET', p: '/api/books/overview', ok: 'y' };
   if (!EP.booksRisk) EP.booksRisk = { m: 'GET', p: '/api/books/risk', ok: 'y' };
 }
-var DOING = { period: 'ytd', answer: null, risk: null, state: 'loading', gen: 0 };
+/* risk: null = this seat is not asked for it (no card) · {wait} · {slow} · {failed} · {refused} · the read's own answer */
+var DOING = { period: 'ytd', answer: null, risk: null, state: 'loading', gen: 0, riskGen: 0 };
+var DO_SLOW_MS = 15000;
 var DO_PERIODS = [['ytd', 'This year to date'], ['mtd', 'This month so far'], ['week', 'This week so far'], ['quarter', 'This quarter so far']];
 
 /** the page's one day form, the shared one: 'short' 05 Jan 27 in its lines, 'full' 05 Jan 2027 in its title line */
 const doDate = (day, form) => shopDay(day, form || 'short');
 const doMoney = (minor) => bkMoney(minor, DOING.answer && DOING.answer.currency);
 const doKind = (risk, key) => ((risk && risk.kinds) || []).filter((kind) => kind.key === key)[0] || null;
+/** true when the risk read's answer is here: not waiting, not failed, not refused */
+const doRead = (risk) => !!(risk && risk.kinds);
 const doLink = (href, words) => '<a href="' + href + '">' + esc(tx(words)) + '</a>';
 const doFirstLine = (tid, red, name, words, href, go) =>
   '<tr data-testid="do-first-' + tid + '"><th scope="row"' + (red ? ' class="do-red"' : '') + '>' + esc(tx(name)) + '</th><td>' + esc(words) + '</td><td class="do-n">' + doLink(href, go) + '</td></tr>';
@@ -58,13 +62,19 @@ function doBankLine(risk, bank) {
   if (!bank.looked) return line(false, tx('The bank lines have not been looked at here yet'));
   return bank.rows.length ? line(true, bank.rows.map((row) => tx(OV_FIND_WORDS[row.kind]) + ': ' + txn('{count} line', '{count} lines', row.count)).join(' · ')) : '';
 }
-/** "What to look at first": at most these three; no card for a seat that may not read it, and a failed read says so */
+const doAgain = (words) => '<tr data-testid="do-first-failed"><td>' + esc(tx(words)) + ' <button type="button" class="btn" data-testid="do-first-retry" onclick="doRiskLoad()">' + esc(tx('Try again')) + '</button></td></tr>';
+const doSaid = (tid, words) => '<tr data-testid="do-first-' + tid + '"><td class="do-hint">' + esc(tx(words)) + '</td></tr>';
+/** what the card holds: at most these three lines, or where the read stands */
+function doFirstBody(risk, answer, bank) {
+  if (risk.wait) return doSaid('wait', 'Working it out');
+  if (risk.slow) return doAgain('This is taking long');
+  if (risk.failed) return doAgain('What to look at first could not be read');
+  return doCashLine(risk, answer) + doLateLine(risk) + doBankLine(risk, bank) || doSaid('none', 'Nothing to look at first was found');
+}
+/** "What to look at first": no card for a seat that is not asked for it or was refused; its place is held while the read is out */
 function doFirst(risk, answer, bank) {
-  if (risk && risk.refused) return '';
-  const lines = risk && risk.failed
-    ? '<tr data-testid="do-first-failed"><td>' + esc(tx('What to look at first could not be read')) + ' <button type="button" class="btn" onclick="doLoad()">' + esc(tx('Try again')) + '</button></td></tr>'
-    : doCashLine(risk, answer) + doLateLine(risk) + doBankLine(risk, bank);
-  return lines ? '<section class="do-card" data-testid="do-first"><h2>' + esc(tx('What to look at first')) + '</h2><table><tbody>' + lines + '</tbody></table></section>' : '';
+  if (!risk || risk.refused) return '';
+  return '<section class="do-card" data-testid="do-first"><h2>' + esc(tx('What to look at first')) + '</h2><table><tbody>' + doFirstBody(risk, answer, bank) + '</tbody></table></section>';
 }
 /** the month with the most sales among the period's own months, said only when there is more than one */
 function doMostIn(answer) {
@@ -94,8 +104,8 @@ function doTable(answer) {
   return '<section class="do-card"><table data-testid="do-table"><thead><tr><th>' + esc(tx('In plain words')) + '</th><th class="do-n">' + esc(tx('Now')) + '</th><th class="do-n do-past">' + esc(tx('Same time last year')) +
     '</th><th class="do-says">' + esc(tx('What it says')) + '</th></tr></thead><tbody>' + rows + '</tbody></table>' + (answer.cost_hidden ? '<p class="do-hint" data-testid="do-blind">' + esc(tx('Cost, profit and cash are not shown for your access.')) + '</p>' : '') + '</section>';
 }
-const doPair = (name, minor, href, red) =>
-  minor === null || minor === undefined ? '' : '<tr><th scope="row"><a href="' + href + '">' + esc(name) + '</a></th><td class="do-n' + (red && minor > 0 ? ' do-red' : '') + '">' + esc(doMoney(minor)) + '</td></tr>';
+const doPair = (name, minor, href) =>
+  minor === null || minor === undefined ? '' : '<tr><th scope="row"><a href="' + href + '">' + esc(name) + '</a></th><td class="do-n">' + esc(doMoney(minor)) + '</td></tr>';
 const doSide = (tid, title, rows) => (rows ? '<section class="do-card" data-testid="do-' + tid + '"><h2>' + esc(tx(title)) + '</h2><table><tbody>' + rows + '</tbody></table></section>' : '');
 /** the tax line, as today's tile says it: what is owed (with each earlier return's part and due day), or a refund due, the return's own GST beside the total */
 function doTaxRow(tax) {
@@ -106,18 +116,26 @@ function doTaxRow(tax) {
   const minor = earlier ? tax.owed_total_minor : refund === null ? tax.payable_minor : refund;
   return '<tr data-testid="do-tax"><th scope="row"><a href="#gstclose">' + esc(tx(name)) + '</a>' + (parts ? '<div class="do-hint">' + parts + '</div>' : '') + '</th><td class="do-n">' + esc(doMoney(minor)) + '</td></tr>';
 }
-/** they owe you and you owe: the books' own totals (To collect, To pay); not due yet as Dues ages it, late as the risk read totals it (never one worked out from the other) */
+/** the late figure beside what they owe: the risk read's total, never one worked out here; its row holds its place while the read is out */
+function doLateCell(risk) {
+  if (risk.wait || risk.slow) return '<span class="do-hint">' + esc(tx('Working it out')) + '</span>';
+  if (!doRead(risk)) return '<span class="do-hint">' + esc(tx('Could not be read')) + '</span>';
+  const credit = doKind(risk, 'credit');
+  if (!credit || credit.state !== 'looked') return '<span class="do-hint">' + esc(tx('Could not be looked at')) + '</span>';
+  return '<span' + (credit.amount_minor > 0 ? ' class="do-red"' : '') + '>' + esc(doMoney(credit.amount_minor || 0)) + '</span>';
+}
+/** they owe you and you owe: the books' own totals (To collect, To pay); not due yet as Dues ages it */
 function doSides(answer, risk) {
-  const aged = answer.aged_totals && answer.aged_totals.customer, credit = doKind(risk, 'credit');
-  const owed = doPair(tx('To collect'), answer.to_collect ? answer.to_collect.minor : null, '#dues') + doPair(tx('Not due yet'), aged ? aged.not_due : null, '#dues') +
-    doPair(tx('Late'), credit && credit.state === 'looked' ? credit.amount_minor : null, '#dues', true);
+  const aged = answer.aged_totals && answer.aged_totals.customer;
+  const late = risk && !risk.refused ? '<tr><th scope="row"><a href="#dues">' + esc(tx('Late')) + '</a></th><td class="do-n" id="do_late" data-testid="do-late">' + doLateCell(risk) + '</td></tr>' : '';
+  const owed = doPair(tx('To collect'), answer.to_collect ? answer.to_collect.minor : null, '#dues') + doPair(tx('Not due yet'), aged ? aged.not_due : null, '#dues') + late;
   const held = ovHeldNote(answer.to_pay);
   const owe = doPair(tx('To pay'), answer.to_pay ? answer.to_pay.minor : null, '#dues') + (held ? '<tr><td colspan="2" class="do-hint">' + held + '</td></tr>' : '') + doTaxRow(answer.cash && answer.cash.gst);
   return '<div class="do-two">' + doSide('owed', 'They owe you', owed) + doSide('owe', 'You owe', owe) + '</div>';
 }
 /** the whole page from the two reads and the bank page's own look */
 function doHtml(answer, risk, bank) {
-  return doFirst(risk, answer, bank) + doTable(answer) + doSides(answer, risk);
+  return (risk ? '<div class="do-top" id="do_top">' + doFirst(risk, answer, bank) + '</div>' : '') + doTable(answer) + doSides(answer, risk);
 }
 /** today's line that keeps a reader from expecting profit per item: one small line at the foot */
 function doFoot() {
@@ -146,24 +164,39 @@ function doPaint() {
     if (typeof ovFindingsPaint === 'function') ovFindingsPaint(box.querySelector('.do-stands')); /* today's part 'findings' stays on the page, under the figures */
   }
 }
-/** the risk read: a refusal shows no card, any other failure says so */
-function doReadRisk() {
-  return api('booksRisk').catch((error) => {
+/** the risk read's two places only: the card and the late figure; nothing else on the page is drawn again, so nothing moves */
+function doPaintRisk() {
+  const top = document.getElementById('do_top'), late = document.getElementById('do_late');
+  if (top) top.innerHTML = doFirst(DOING.risk, DOING.answer, ovFindBank());
+  if (late && DOING.risk && !DOING.risk.refused) late.innerHTML = doLateCell(DOING.risk);
+}
+/** GET /risk works out the whole cash forecast and does not depend on the period: asked after the page stands, once a visit, again only by "Try again" */
+function doRiskLoad() {
+  const generation = ++DOING.riskGen;
+  const set = (risk) => {
+    if (generation !== DOING.riskGen) return;
+    DOING.risk = risk;
+    doPaintRisk();
+  };
+  set({ wait: true });
+  const slow = setTimeout(() => { if (DOING.risk && DOING.risk.wait) set({ slow: true }); }, DO_SLOW_MS);
+  return api('booksRisk').then((risk) => { clearTimeout(slow); set(risk || { failed: true }); }, (error) => {
+    clearTimeout(slow);
     console.warn('doing: what to look at first not read', error);
-    return error && error.status === 403 ? { refused: true } : { failed: true };
+    set(error && error.status === 403 ? { refused: true } : { failed: true });
   });
 }
-/** the two reads together; a newer load wins */
+/** the page's read; a newer load wins. The risk read is not waited for, and only a seat the server says may read it asks */
 async function doLoad() {
   const generation = ++DOING.gen;
   DOING.state = 'loading';
   doPaint();
   try {
     const registration = CBTaxReg.read();
-    const [answer, risk] = await Promise.all([api('booksOverview', { query: { period: DOING.period } }), doReadRisk()]);
+    const answer = await api('booksOverview', { query: { period: DOING.period } });
     const reg = await registration;
     if (generation !== DOING.gen) return;
-    Object.assign(DOING, { answer: answer, risk: risk, state: answer ? 'ready' : 'error' });
+    Object.assign(DOING, { answer: answer, state: answer ? 'ready' : 'error' });
     Object.assign(OVERVIEW, { reg: reg, answer: answer, period: DOING.period, trend: null });
     if (answer) ovTrendLoad(DOING.period, OVERVIEW.gen).then(() => { if (generation === DOING.gen && OVERVIEW.trend) doPaint(); }); /* today's second read: the sales buckets of the period */
   } catch (error) {
@@ -171,7 +204,10 @@ async function doLoad() {
     console.warn('doing: not read', error);
     Object.assign(DOING, { state: 'error', error: error });
   }
+  const ask = DOING.state === 'ready' && DOING.answer.may_read_risk === true && !DOING.risk;
+  if (ask) DOING.risk = { wait: true };
   doPaint();
+  if (ask) doRiskLoad();
 }
 function doPick(period) {
   DOING.period = period;
@@ -182,8 +218,9 @@ function doCmp(value) {
   doPaint();
 }
 function doView(body) {
+  Object.assign(DOING, { answer: null, risk: null, riskGen: DOING.riskGen + 1 }); /* a new visit asks again */
   body.innerHTML = '<div id="do_main" class="do" data-testid="do"></div>';
   doLoad();
 }
 if (typeof CBPlaces !== 'undefined') CBPlaces.add('doing', (body) => doView(body));
-if (typeof module !== 'undefined') module.exports = { DOING, doView, doLoad, doHtml };
+if (typeof module !== 'undefined') module.exports = { DOING, doView, doLoad, doPick, doRiskLoad, doHtml };
