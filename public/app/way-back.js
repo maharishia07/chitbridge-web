@@ -115,7 +115,7 @@
     function up() {
       if (here.n !== n) return;
       if (root.scrollTo) root.scrollTo(0, 0);
-      if (document.querySelectorAll) Array.prototype.forEach.call(document.querySelectorAll('.content, .content *'), function (box) { if (box.scrollTop) box.scrollTop = 0; });
+      if (document.querySelectorAll) Array.prototype.forEach.call(document.querySelectorAll('.main, .main *, .content, .content *'), function (box) { if (box.scrollTop) box.scrollTop = 0; }); /* accounts.html scrolls <main class="main">, above .content */
       (places[n] = {});
     }
     settling = Date.now() + 500;
