@@ -1,6 +1,6 @@
 /* app/books-ledger-window.js — one ledger's entries in a WINDOW over the Ledgers page: the control chart of one side, the calendar beside its lines, both sides' totals at the foot (LW25-32 and 36, 25 Dec 2026).
  * OWNS      CBLedgerWindow.open(code, from, to) · the side switch (Money out / Money in on a cash or bank ledger, Debit / Credit on every other) · All / Same day, same amount / the amount limits / Largest first · the foot
- *           Group by date, customer or month (switch word ledgergroup; kept on the device, cb_lw_group): a group is one line with its number of entries and total, a press opens its entries
+ *           Group by day, weekday, month or customer from the Group button of top-row.js (switch word ledgergroup; kept on the device, cb_lw_group): a group is one line with its number of entries and total, a press opens its entries
  * CALLED BY cap-books-focus.js: the ledger box's own open button, only with bookForm('ledgerwin') on; tests e2e/books-ledger-window.test.cjs
  * FLOW      bkDrillReadAll(account) ──▶ sides ──▶ chart (CBDraw.control) + calendar (CBDraw.calendar) + lines, tied by day ──▶ foot
  * ⭐ SCREEN ONLY: nothing is picked, posted or saved. Every figure is the server's line or the server's closing balance; sums go through CBMoney.
@@ -16,6 +16,7 @@
   var CASH_CODE = /^1[45]/;
   var START = { only: 'all', over: '', under: '', side: 'above', sort: 'date', seen: '', group: '' };
   var GROUP_KEY = 'cb_lw_group';
+  var GROUPS = ['day', 'weekday', 'month', 'party'];
   /* what is open now: the reply, which side, and what the person narrowed it to */
   var view = null, waysSet = false;
 
@@ -112,7 +113,7 @@
   /** the grouping chosen on this device */
   function keptGroup() {
     var saved = typeof root.cbStoreRead === 'function' ? root.cbStoreRead(GROUP_KEY, '', { where: 'books-ledger-window', root: root }) : '';
-    return saved === 'party' || saved === 'month' ? saved : '';
+    return GROUPS.indexOf(saved) >= 0 ? saved : '';
   }
   function keepGroup(value) {
     try { root.localStorage.setItem(GROUP_KEY, value); } catch (failure) { if (root.cbQuiet) root.cbQuiet('ledger-window:group', failure); /* a shut store: the choice lasts while the window is open */ }
@@ -125,12 +126,22 @@
     return nature === 'expense' ? 'Supplier' : 'Name';
   }
 
-  /** the lines in groups, each { key, name, lines, minor }: by who the entry names, or by month. Largest first puts the biggest total on top; else months in order, names by the alphabet. No name is always last */
+  /** Monday 1 … Sunday 7 of a written day */
+  var weekdayOf = function (day) { return new Date(day + 'T12:00:00Z').getUTCDay() || 7; };
+
+  /** what a line is grouped under */
+  function groupKey(entry, by) {
+    if (by === 'day') return entry.day;
+    if (by === 'weekday') return String(weekdayOf(entry.day));
+    return by === 'month' ? entry.day.slice(0, 7) : String(entry.line.party_id || entry.line.party_name || '');
+  }
+
+  /** the lines in groups, each { key, name, lines, minor }: by day, day of the week, month or who the entry names. Largest first puts the biggest total on top; else days and months in order, names by the alphabet. No name is always last */
   function groupsOf(lines, by, sort) {
     var held = new Map();
     lines.forEach(function (entry) {
-      var key = by === 'month' ? entry.day.slice(0, 7) : String(entry.line.party_id || entry.line.party_name || '');
-      if (!held.has(key)) held.set(key, { key: key, name: by === 'month' ? key : String(entry.line.party_name || ''), lines: [] });
+      var key = groupKey(entry, by);
+      if (!held.has(key)) held.set(key, { key: key, name: by === 'party' ? String(entry.line.party_name || '') : key, lines: [] });
       held.get(key).lines.push(entry);
     });
     var groups = Array.from(held.values());
@@ -138,12 +149,14 @@
     return groups.sort(function (one, two) {
       if (!one.key !== !two.key) return one.key ? -1 : 1;
       if (sort === 'amount' && one.minor !== two.minor) return two.minor - one.minor; /* sum-ok: ordering by the groups' own totals */
-      return by === 'month' ? one.key.localeCompare(two.key) : one.name.localeCompare(two.name);
+      return by === 'party' ? one.name.localeCompare(two.name) : one.key.localeCompare(two.key);
     });
   }
 
-  /** "Jul 2026", or the name, or "No name" */
+  /** the day, "Monday", "Jul 2026", or the name, or "No name" */
   function groupTitle(group, by) {
+    if (by === 'day') return dayWords(group.key, 'full');
+    if (by === 'weekday') return root.CBLocale.date(Date.parse('2026-06-0' + group.key + 'T12:00:00Z'), { timeZone: 'UTC', weekday: 'long' }); /* 1 June 2026 was a Monday: the names come from the person's locale */
     if (by === 'month') return root.monthNames('short')[Number(group.key.slice(5, 7)) - 1].replace(/\b(Sept|June|July)\b/, function (word) { return word.slice(0, 3); }) + ' ' + group.key.slice(0, 4); /* three letters, as the date helper writes a month */
     return group.name || wording('No name');
   }
@@ -160,12 +173,12 @@
     }).join('');
   }
 
-  /** Group by: Date · Customer (Supplier, Name) · Month; when the period was not read whole, one sentence instead */
+  /** the Group button (top-row.js); when the period was not read whole, one sentence instead */
   function groupChoicesHtml() {
-    if (!groupable()) return '';
+    if (!groupable() || !root.CBTopRow) return '';
     if (view.reply.next) return '<span class="bd-why" data-testid="ledger-window-nogroup">' + escape(wording('Too many entries to group here. Choose a shorter period.')) + '</span>';
-    var one = function (value, words) { return press('BKS014-C36', 'ledger-window-group-' + (value || 'date'), 'data-what="group" data-value="' + value + '"', view.state.group === value, wording(words)); };
-    return '<span class="lw-by"><small aria-hidden="true">' + escape(wording('Group by')) + '</small>' + choices('Group by', one('', 'Date') + one('party', partyWord()) + one('month', 'Month')) + '</span>';
+    var options = [['', wording('Not grouped')], ['day', wording('Day')], ['weekday', wording('Weekday')], ['month', wording('Month')], ['party', wording(partyWord())]];
+    return root.CBTopRow.html({ testid: 'ledger-window-top', menus: [{ key: 'group', testid: 'ledger-window-group-by', label: wording('Group'), value: view.state.group, options: options }] });
   }
 
   /** the heading of the entry list: how many entries are listed and how much they add up to */
@@ -438,6 +451,7 @@
     node.addEventListener('click', function (event) { if (event.target === node || event.target.closest('.tac-open a, .tac-open button')) close(); }); /* a link of an opened entry acts on the page behind */
     waysOut();
     root.document.body.appendChild(node);
+    parts().then(function () { if (root.CBTopRow) root.CBTopRow.bind(node, { pick: function (menu, value) { pressed({ what: menu, value: value }); }, remove: function (key) { pressed({ what: key, value: '' }); } }); });
     return node;
   }
 
@@ -446,9 +460,22 @@
     return '<div class="bgw-box"><div class="bgw-head"><span class="grow"><b>' + escape(view.code) + '</b></span><button data-cbsid="CMP005" type="button" class="bks-btn" data-testid="ledger-window-close" data-what="close" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording('Close')) + '</button></div><p class="bd-why" role="status">' + escape(words) + '</p></div>';
   }
 
+  /** the shared top row (top-row.js), loaded once, with the first window */
+  var rowLoading = null;
+  function topRow() {
+    if (root.CBTopRow || !root.document) return Promise.resolve();
+    return rowLoading || (rowLoading = new Promise(function (done) {
+      var node = root.document.createElement('script');
+      node.src = '/app/top-row.js?v=' + (typeof root.CB_BUILD !== 'undefined' ? root.CB_BUILD : '');
+      node.onload = node.onerror = function () { done(); }; /* a part that did not load leaves the window without the button, never without the entries */
+      root.document.head.appendChild(node);
+    }));
+  }
+
   /** the scripts the window draws with: the chart and calendar, and the same-day rule of the bank page */
   function parts() {
-    return root.CBLate ? Promise.all([root.CBLate.ready('overview'), root.CBLate.ready('bank')]) : Promise.resolve();
+    var rest = root.CBLate ? Promise.all([root.CBLate.ready('overview'), root.CBLate.ready('bank')]) : Promise.resolve();
+    return Promise.all([rest, topRow()]);
   }
 
   /** open the window on one ledger for one period: every entry of the period is read before anything is drawn */
