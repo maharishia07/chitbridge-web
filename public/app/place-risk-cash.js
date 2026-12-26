@@ -3,6 +3,7 @@
  * OWNER     cb-compliance
  * OWNS      the registration 'cash' (switch word risk-cash; this file is fetched only when the word is on, books-places.js)
  * CALLED BY app/books-places.js (fetch) · cap-books-risk.js through CBRiskParts (the registration waits in CBRiskQueue until risk-parts.js loads)
+ * FLOW      word on ──▶ this file waits in CBRiskQueue ──▶ tile and table from the page's 30-day read ──▶ a press on 60 or 90 reads that view and redraws the table only
  * CARD      21-compliance-attestation-and-trade/README
  * RISK      ui (the server's figures; nothing is worked out here)
  */
@@ -37,22 +38,22 @@
     return '<div data-rk-cash>' + inner(shown.cash || cash, say) + '</div>';
   }
   /** the buttons, the table of the view asked, what it does not count */
-  function inner(cash, say) {
-    var left = cash.uncounted && cash.uncounted.words, hint = function (words) { return '<p class="hint">' + say.esc(words) + '</p>'; };
-    return buttons(say) + root.CBRiskCash.html(cash, say) + (left ? hint(left) : '') + hint(say.tx('Wages and super are counted only if entered as bills or entries that repeat.'));
+  function inner(cash, writers) {
+    var left = cash.uncounted && cash.uncounted.words, hint = function (words) { return '<p class="hint">' + writers.esc(words) + '</p>'; };
+    return buttons(writers) + root.CBRiskCash.html(cash, writers) + (left ? hint(left) : '') + hint(writers.tx('Wages and super are counted only if entered as bills or entries that repeat.'));
   }
   /** one view asked: read it, then redraw the table only */
   async function view(days) {
-    var asked = shown, say = asked.ctx.say, box = root.document.querySelector('[data-rk-cash]');
+    var asked = shown, writers = asked.ctx.say, box = root.document.querySelector('[data-rk-cash]');
     asked.days = days;
     try {
       var cash = days === 30 ? asked.ctx.data : await root.api('booksCashflow', { query: { days: String(days) } });
       if (asked !== shown || asked.days !== days) return;
       asked.cash = cash;
-      if (box) box.innerHTML = inner(cash, say);
+      if (box) box.innerHTML = inner(cash, writers);
     } catch (error) {
       console.warn('risk: cash view not read', error);
-      if (box && asked === shown) box.insertAdjacentHTML('afterbegin', '<p class="hint">' + say.esc(say.tx('The cash figures could not be read')) + '</p>');
+      if (box && asked === shown) box.insertAdjacentHTML('afterbegin', '<p class="hint">' + writers.esc(writers.tx('The cash figures could not be read')) + '</p>');
     }
   }
   if (root.document) {

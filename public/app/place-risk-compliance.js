@@ -3,6 +3,7 @@
  * OWNER     cb-compliance
  * OWNS      the registration 'compliance' (switch word risk-compliance; this file is fetched only when the word is on, books-places.js)
  * CALLED BY app/books-places.js (fetch) · cap-books-risk.js through CBRiskParts (the registration waits in CBRiskQueue until risk-parts.js loads)
+ * FLOW      word on ──▶ this file waits in CBRiskQueue ──▶ the server's compliance points, then the return that comes next, as rows
  * CARD      21-compliance-attestation-and-trade/README
  * RISK      ui (the server's figures; no day is counted here: the coming return shows its days when the server sends days_left)
  */
