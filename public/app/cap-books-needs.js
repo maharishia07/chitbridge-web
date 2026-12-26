@@ -145,6 +145,12 @@ function bkNeedsNet(side, currency) {
   var words = side !== 'pay' && typeof bkDuesNetLine === 'function' ? bkDuesNetLine(BK.duesRaw, currency) : '';
   return words ? '<span class="muted" data-testid="dues-net">' + esc(words) + '</span>' : '';
 }
+/** the header line in the title row when it has the room, else at its own place */
+function bkNeedsPlace(host, line) {
+  var more = bkTitleMore();
+  if (more) more.innerHTML = line;
+  host.innerHTML = more ? '' : line;
+}
 /** the header line of Receivables / Payables: "12 suppliers need you · 8 no tax invoice · 3 no terms · A$4,210 overdue" — each a filter (a press again clears it) */
 function bkNeedsHead() {
   var host = document.getElementById('bk_needs_head');
@@ -157,10 +163,7 @@ function bkNeedsHead() {
   var parts = bkNeedsChips(sum, side, currency, pressed);
   if (typeof CBAttention !== 'undefined' && CBAttention.styles) CBAttention.styles(); /* the one strip look (Day book, Ledgers, BAS and this line) */
   var line = '<div class="attn-strip" role="status" data-testid="needs-head">' + (parts.length ? parts.join(' · ') : '<span class="attn-ok" data-b="needs-ok">✓ ' + esc(tx('Nobody needs you')) + '</span>') + '</div>';
-  line += bkNeedsNet(side, currency);
-  var more = bkTitleMore();
-  if (more) more.innerHTML = line;
-  host.innerHTML = more ? '' : line;
+  bkNeedsPlace(host, line + bkNeedsNet(side, currency));
 }
 /** a press on the header line: the list narrows to that reason; the same press again puts it back */
 function bkNeedsHeadPress(kind) {
