@@ -62,4 +62,10 @@ assert.strictEqual(reader.of({ lists, state: null }).state, 'loading');
 assert.strictEqual(reader.of({ lists: null, state: '', entries: [] }).state, 'none');
 assert.strictEqual(reader.of({ lists: null, state: '', entries: [] }).busy, undefined);
 ok('a day taken off, a firm seat, not answered yet, nothing entered');
+/* one reader: a page reads the pack's holiday lists in one place only, and every page that draws a calendar is named here (a new one decides about the Days filter) */
+const APP = path.join(__dirname, '..', 'public', 'app');
+const naming = (pattern) => fs.readdirSync(APP).filter((file) => file.endsWith('.js') && pattern.test(fs.readFileSync(path.join(APP, file), 'utf8'))).sort();
+assert.deepStrictEqual(naming(/payday_super\.holidays/), ['bank-group-calendar.js']);
+assert.deepStrictEqual(naming(/CBDraw\.calendar\(/), ['bank-group-calendar.js', 'books-ledger-window.js', 'calendar-sample.js', 'chart-draw-calendar.js']);
+ok('one reader of the holiday lists; the calendar\'s callers are the named ones');
 console.log(ran + ' checks passed');
