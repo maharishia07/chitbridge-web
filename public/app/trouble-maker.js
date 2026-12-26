@@ -40,7 +40,13 @@
   function keep() {
     try { if (run) root.sessionStorage.setItem(KEY, JSON.stringify(run)); else root.sessionStorage.removeItem(KEY); } catch (failure) { /* a full store: the run still shows */ }
   }
-  function note(what) { if (run) { run.log.push({ at: Date.now() - run.started, what: what }); keep(); } }
+  function note(what) { 
+    if (!run) return;
+    var same = run.log.filter(function (line) { return line.what === what; })[0];
+    if (same) same.times = (same.times || 1) + 1;
+    else run.log.push({ at: Date.now() - run.started, what: what });
+    keep();
+  }
   function has(id) { return !!run && run.picked.indexOf(id) >= 0; }
   function labelOf(id) { return (LEVELS[id] || TROUBLES[id]).label; }
 
@@ -148,7 +154,7 @@
     var now = run;
     return Promise.resolve(area && area.count ? area.count(now.refs) : null).then(function (counted) {
       return { troubles: now.picked.map(labelOf), at: now.at, parts: now.parts, asked: now.asked, books: counted ? counted.books : null, twice: counted ? counted.twice : null,
-        said: now.log.map(function (line) { return Math.round(line.at / 1000) + ' s · ' + line.what; }), page: area && area.said ? area.said() : '', seconds: Math.round((Date.now() - now.started) / 1000) };
+        said: now.log.map(function (line) { return Math.round(line.at / 1000) + ' s · ' + line.what + (line.times ? ' (' + line.times + ' times)' : ''); }), page: area && area.said ? area.said() : '', seconds: Math.round((Date.now() - now.started) / 1000) };
     });
   }
 
