@@ -165,6 +165,14 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
   /* 26 Dec: a column's amount is never turned; every month has one, on two levels where neighbours would meet */
   expect('twelve months: twelve amounts, all level', () => { all(rising, null, false); assert.strictEqual(amounts(draw(rising)).length, 12); });
   expect('where neighbours would meet they stand on two levels', () => assert.strictEqual(new Set(Array.from(draw([5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000]).matchAll(/<text x="[-\d.]+" y="([-\d.]+)" text-anchor="\w+" data-testid="t-value"/g), (found) => found[1])).size, 2));
+  expect('twelve amounts on a narrow page never touch', () => {
+    const boxes = Array.from(draw([5168882, 5073423, 5100000, 5400000, 5900000, 5700000, 6100000, 6300000, 5822597, 5664757, 5503649, 5332890], { fitWidth: 360 }).matchAll(/<text x="([-\d.]+)" y="([-\d.]+)" text-anchor="(\w+)" data-testid="t-value"[^>]*>([^<]*)</g), (hit) => {
+      const wide = hit[4].length * 6.8, left = Number(hit[1]) - (hit[3] === 'end' ? wide : hit[3] === 'middle' ? wide / 2 : 0);
+      return { left, right: left + wide, y: Number(hit[2]) };
+    });
+    assert.strictEqual(boxes.length, 12);
+    boxes.forEach((one, i) => boxes.slice(i + 1).forEach((two, j) => assert(!(one.left < two.right && two.left < one.right && Math.abs(one.y - two.y) < 11), 'amounts ' + i + ' and ' + (i + 1 + j) + ' touch')));
+  });
   expect('a loss stands below its column, a gain above', () => {
     const found = Array.from(draw([500000, -500000]).matchAll(/<text x="[-\d.]+" y="([-\d.]+)" text-anchor="\w+" data-testid="t-value"/g), (hit) => Number(hit[1]));
     assert(found.length === 2 && found[0] < found[1], found.join(' '));
