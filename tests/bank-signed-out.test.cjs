@@ -41,15 +41,15 @@ const run = [item('a'), item('b')];
       chunk: 2,
       check: () => ({ ok: true }), settle: () => ({ ok: true }),
       many: async (keys) => { calls.push(keys.join()); if (calls.length === 2) throw refused(401); return {}; },
-      done: () => ({ added: 1 }),
+      done: (key) => ('abc'.includes(key) ? { added: 1 } : {}), /* c reached the books before the 401 came back */
       progress: async (done) => { progressed.push(done); }
     };
     const out = await bghRunYes(['a', 'b', 'c', 'd', 'e', 'f'], deps);
     assert.deepStrictEqual(calls, ['a,b', 'c,d']);
     assert.deepStrictEqual(progressed, [2]);
-    assert.strictEqual(out.added, 2);
+    assert.strictEqual(out.added, 3);
     assert.strictEqual(out.signedOut, true);
-    assert.deepStrictEqual(out.skipped.map((one) => one.key), ['c', 'd', 'e', 'f']);
+    assert.deepStrictEqual(out.skipped.map((one) => one.key), ['d', 'e', 'f']);
     assert.ok(out.skipped.every((one) => /Not sent yet/.test(one.why)), out.skipped[0].why);
   });
 

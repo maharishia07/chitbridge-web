@@ -68,7 +68,7 @@ async function bghYesChunk(part, deps, out, where) {
     signedOut = !!failure && failure.status === 401; /* the first one ends the run: the rest stays, and core.js has already asked to sign in */
     out.stopped = signedOut ? tx('Not sent yet: your session ended. Sign in again, then add it.') : tx('The books did not answer, so nothing was added for this line.');
     if (signedOut) out.signedOut = true;
-    same.forEach((key) => out.skipped.push({ key, why: out.stopped }));
+    same.forEach((key) => { const done = signedOut ? deps.done(key) || {} : {}; if (done.added || done.there) bghCount(out, key, done); else out.skipped.push({ key, why: out.stopped }); }); /* signed out part way through a part: what the books already took is counted, never called unsent */
   }
   if (deps.progress && !signedOut) await deps.progress(Math.min(where.at + part.length, where.all), where.all);
 }
