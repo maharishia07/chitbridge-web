@@ -125,6 +125,10 @@ async function listStands(browser, base, session, width, scheme) {
   ok(name + ': the paper ending in 30 days says Renew soon', /Renew soon/.test(words), words);
   ok(name + ': the ended paper says Expired', /Expired/.test(words), words);
   ok(name + ': the paper without a last day says so', /No end date given/.test(words), words);
+  console.log('  other papers: ' + await textOf(page, 'rk-other') + ' · counts: ' + (await textOf(page, 'rk-counts')).replace(/\n/g, ' '));
+  ok(name + ': months are three letters', !/Sept |June |July /.test(words), words);
+  console.log('  columns: ' + JSON.stringify(await page.evaluate(() => { const box = document.querySelector('[data-testid="rk-register"]'); const row = box.querySelector('[data-testid="rk-reg-own_papers"]'); return { box: box.clientWidth, scroll: box.scrollWidth, template: row && (row.style.gridTemplateColumns || getComputedStyle(row).gridTemplateColumns), head: box.innerText.slice(0, 90).replace(/\n/g, '|'), links: box.querySelectorAll('a[data-cbsid="BKS031-B14"]').length, row: row && row.innerHTML.slice(0, 500) }; })));
+  ok(name + ': the next step is on the page',(await page.locator('[data-testid="rk-register"] a[data-cbsid="BKS031-B14"]').first().isVisible().catch(() => false)));
   ok(name + ': nothing runs past the page', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   ok(name + ': the red state words are AA', (await contrast(page, '[data-testid="rk-compliance"] .rk-neg').catch(() => 0)) >= 4.5, await contrast(page, '[data-testid="rk-compliance"] .rk-neg').catch((e) => e.message));
   ok(name + ': no script error', !broke.length, broke.join(' | '));
@@ -164,6 +168,22 @@ async function renewAndEarlier(browser, base, session) {
   }
   await context.close();
 }
+/** the server's time for the page's read without the list (as develop asks it) and with it, by turns on the same server */
+async function timed(token) {
+  const spent = { '/api/books/risk': [], '/api/books/risk?list=compliance': [] };
+  for (let turn = 0; turn < 12; turn++) {
+    for (const where of Object.keys(spent)) {
+      const from = performance.now();
+      const got = await call('GET', where, null, token);
+      if (turn) spent[where].push(Math.round(performance.now() - from)); /* the first turn warms */
+      ok('timed: ' + where + ' answers', got.status === 200 && ('register' in got.body.kinds.find((one) => one.key === 'compliance')) === where.includes('list'), got.status);
+    }
+  }
+  for (const [where, times] of Object.entries(spent)) {
+    times.sort((one, two) => one - two);
+    console.log('TIME ' + where + ' middle ' + times[5] + ' ms, from ' + times[0] + ' to ' + times[10]);
+  }
+}
 async function counterRefused(browser, base, seat) {
   console.log('counter seat');
   const answer = await call('GET', '/api/books/risk', null, seat.token);
@@ -191,7 +211,7 @@ async function switchOff(browser, base, devBase, session) {
 async function notRead(browser, base, session) {
   console.log('the page cannot be read');
   const { context, page } = await open(browser, base, session);
-  await page.route('**/api/books/risk', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+  await page.route('**/api/books/risk*',(route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
   await page.reload();
   await page.waitForTimeout(3000);
   ok('a failed read is said in words: could not be read', /could not be read/i.test(await textOf(page, 'rk')), await textOf(page, 'rk'));
@@ -216,6 +236,7 @@ async function stringLayer(browser, base, session) {
   const shop = await newShop();
   await threePapers(shop.session.token);
   const till = await counterSeat(shop);
+  await timed(shop.session.token);
   const mine = await serve(ROOT), theirs = DEVWEB ? await serve(DEVWEB) : null, browser = await chromium.launch();
   if (theirs) await switchOff(browser, mine.base, theirs.base, shop.session);
   for (const [width, scheme] of [[1366, 'light'], [1138, 'light'], [390, 'dark']]) await listStands(browser, mine.base, shop.session, width, scheme);
