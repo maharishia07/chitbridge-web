@@ -172,6 +172,8 @@ jobs:
         run: node tests/bank-hub-add-load-1222.test.cjs
       - name: bank left 1223 (Guessed date order, sign-off names the days, due date in words)
         run: node tests/bank-left-1223.test.cjs
+      - name: FIN-210 a busy server gets the same call again; the accepted marks go with each part
+        run: node tests/bank-busy-again.test.cjs
       - name: COV-LOAD-9 the Bank preview line kit (bank-preview-line) is loaded and called
         run: node tests/bank-preview-line-load-1222.test.cjs
       - name: FW5-02 a remembered tax invoice word posts not_asked, an explicit yes posts held

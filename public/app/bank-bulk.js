@@ -202,10 +202,23 @@ function bulkStripSet(progress) {
   strip.textContent = bulkStripWords(progress);
 }
 const bulkYield = () => new Promise((resume) => setTimeout(resume, 0));
+/** FIN-210 B25: the accepted marks go with each part, so a run cut off later leaves no entry of an earlier part under "posted from a bank line, not yet accepted" */
+function bulkAcceptPart() {
+  const view = bulkSheet().ctl.view(), results = view.results || {}, parsed = bkshBook().parsed;
+  if (!parsed) return;
+  const refs = bkshPairing(parsed.lines).line_refs || [];
+  BKSH.ruleOf = BKSH.ruleOf || {};
+  (view.items || []).filter((item) => item.rule === 'learned' && item.learned_id).forEach((item) => { BKSH.ruleOf[item.key] = item.learned_id; }); /* the mark's `how` names the rule that decided the line */
+  bankStoreBatch(() => (bkshBook().rows || []).forEach((row) => {
+    const ref = refs[row.i], done = results[ref];
+    if (done && done.ok && !done.held && done.entry_no && row.status !== 'accepted') bankAccept(bkshHowRule(Object.assign({}, row, { chits: [], books: [{ entry_no: done.entry_no }] }), ref), true, true);
+  }));
+}
 /** after each part: the strip says how far, and the page gets a turn (scroll, view switch) before the next call */
 async function bulkProgress(done, total) {
   BULK.progress = { done, total, so_far: bulkSums(bulkAddedItems()).total };
   bulkStripSet(BULK.progress);
+  try { bulkAcceptPart(); } catch (failure) { bkQuiet('bank-bulk-marks', failure); } /* a mark that fails never stops the run */
   bulkRunPaint();
   await bulkYield();
 }
