@@ -73,6 +73,7 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     await p.goto(base + '/accounts.html');
     await p.waitForSelector('[data-testid="acc-nav-dues"]', { state: 'attached', timeout: 20000 });
     ok(await open('+61 491 570 006'), tag + ': the window opens with the words written');
+    ok(await p.evaluate(() => !!document.querySelector('script[src="/app/cap-books-remind.js"]')), tag + ': the window\'s own file, public/app/cap-books-remind.js, was loaded on this first need');
     ok(await shown('remind_earlier') && await there('remind_earlier').count() === 2 && /20 Dec 26/.test(await there('remind_earlier').first().innerText()), tag + ': earlier contact on top, newest first: ' + (await there('remind_history').innerText()).replace(/\s+/g, ' '));
     ok(/SC-1083/.test(await there('remind_draft').inputValue()) && /WhatsApp \+61 491 570 006/.test(await there('remind_whatsapp').innerText()), tag + ': the words name the bill and the button names the number');
     ok(await p.evaluate(() => document.documentElement.scrollWidth) <= w, tag + ': no sideways scroll');
