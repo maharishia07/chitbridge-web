@@ -60,7 +60,7 @@
   /** the chip of the reader's own firm: two words, the whole sentence on hover; nothing for a reader who is no firm */
   function yourFirm(entry) {
     var acting = root.CBBooksActing;
-    return acting.isFirm && acting.isFirm() ? ' <span class="dbv-by" data-testid="db-made-by" title="' + root.esc(root.bkPostedByText ? root.bkPostedByText(entry) : '') + '">' + root.esc(root.tx('Your firm')) + '</span>' : '';
+    return acting.isFirm && acting.isFirm() ? ' <span class="dbv-by" data-testid="db-made-by" title="' + root.esc(root.bkPostedByText ? root.bkPostedByText(entry) : '') + '">' + root.esc(root.CBRoles.ownFirm()) + '</span>' : '';
   }
   /** the classification, small, under the big reason: the account the entry is counted as (P-08: "the reason is the big text and the classification small beside it") */
   function classLine(entry) {

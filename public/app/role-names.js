@@ -3,8 +3,8 @@
  *
  * OWNS      CBRoles: the role-name map (an outside accountant is "Accountant", the reader "Auditor", the shop's own books seat "Bookkeeper", a staff login "Staff") and the one refusal
  *           sentence "Your seat cannot <what>. Ask the owner." The api's role words are lib/seat-abilities ROLE_NAMES (the one home, with whyOf/canOf); this map is the first paint and adopt() swaps in the server's copy once Home reads /entities/sides.
- * CALLED BY cap-employees-give.js (Delegate work) · cap-catalogue.js · cap-bank-store.js · cap-books.js · cap-books-lock.js · cap-employees.js · cap-settings.js · cap-tasks.js · network-app.js
- * FLOW      a screen asks CBRoles.name(role) / .line(role) / .firm(role, given) / .refusal(what); nothing here reads the server or decides who may do anything
+ * CALLED BY cap-employees-give.js (Delegate work) · cap-catalogue.js · cap-bank-store.js · cap-books.js · cap-books-lock.js · cap-employees.js · cap-settings.js · cap-tasks.js · network-app.js · cap-daybook-view.js
+ * FLOW      a screen asks CBRoles.name(role) / .line(role) / .firm(role, given) / .ownFirm() / .refusal(what); nothing here reads the server or decides who may do anything
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/locale
  * ID        CMP073
  * OWNER     cb-ux-locale
@@ -48,6 +48,10 @@
   function firm(key, given) {
     return given || translated(role(key).firm);
   }
+  /** what a firm reads on what its own people did */
+  function ownFirm() {
+    return translated('Your firm');
+  }
   /** "Your seat cannot read the books. Ask the owner." — the one refusal; `what` is a key of CANNOT */
   function refusal(what) {
     return translated(CANNOT[what] || CANNOT.any);
@@ -61,5 +65,5 @@
     var seat = typeof SESSION !== 'undefined' && SESSION && SESSION.actorId;
     return seat ? ' disabled title="' + esc(refusal(what)) + '"' : '';
   }
-  root.CBRoles = { ROLES: ROLES, name: name, line: line, firm: firm, refusal: refusal, adopt: adopt, seatGate: seatGate };
+  root.CBRoles = { ROLES: ROLES, name: name, line: line, firm: firm, ownFirm: ownFirm, refusal: refusal, adopt: adopt, seatGate: seatGate };
 })(typeof window !== 'undefined' ? window : this);

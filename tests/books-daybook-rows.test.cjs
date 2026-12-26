@@ -98,9 +98,10 @@ assert.ok(read('accounts-start.js').includes('/app/cap-daybook-view.js'), 'the p
 {
   const firm = 'Coolabah Ledger Advisers';
   const window = { bookForm: () => true, localStorage: { getItem: () => 'A' }, CBList: { isPhone: () => false, reform: () => {} }, BK: { dv: { r: { total: 1 } } }, bkDec: () => 2, tx: (word) => word, esc: (text) => String(text), dayBookSideLines: kind.dayBookSideLines, dayBookRowWords: (entry) => entry.what, bkPostedByText: (entry) => (entry.posted_by ? 'Made by ' + entry.posted_by.name : ''), CBBooksActing: { madeByWho: (entry) => (entry.posted_by ? entry.posted_by.name : ""), isShopName: (name) => name === firm } };
+  vm.runInNewContext(read('role-names.js'), { window }); /* the firm's word has one home */
   vm.runInNewContext(read('cap-daybook-view.js'), { window });
   const what = window.CBDayRows.options(declared, 'AUD').columns.find((column) => column.key === 'desc');
-  const drawn = (name) => what.cell({ entry_no: 'MJ/9', what: 'Bank statement 17 Dec 2026: PUMPHOUSE CARD PURCHASE', lines: [], posted_by: { name, firm, role: 'adviser' } });
+  const drawn =(name) => what.cell({ entry_no: 'MJ/9', what: 'Bank statement 17 Dec 2026: PUMPHOUSE CARD PURCHASE', lines: [], posted_by: { name, firm, role: 'adviser' } });
   window.CBBooksActing.isFirm = () => true;
   const own = drawn(firm), other = drawn('Pat Lee');
   const byOwner = what.cell({ entry_no: 'MJ/10', what: 'Cash sale', lines: [], posted_by: null });
