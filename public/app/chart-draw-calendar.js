@@ -50,6 +50,10 @@
   var dateWords = function (day, shape) {
     return root.CBLocale.date(stamp(day), Object.assign({ timeZone: 'UTC' }, shape));
   };
+  /** a day in the product's written form (date-forms.js: 'short' 05 Oct 26, 'full' 05 Oct 2026); a page without it writes the same shape itself */
+  var dayWords = function (day, form) {
+    return typeof root.dateForm === 'function' ? root.dateForm(day, form) : dateWords(day, { day: '2-digit', month: 'short', year: form === 'short' ? '2-digit' : 'numeric' });
+  };
   var addAll = function (values) {
     return values.reduce(function (total, value) { /* sum-ok: the default adds counts or minutes; a money caller passes CBMoney.sumMinor as opts.sum */
       return total + value; /* sum-ok: the same */
@@ -133,7 +137,7 @@
   /** the day said whole: weekday and date, value, count, then its marks */
   function sayDay(day, view) {
     var rows = view.data.days[day];
-    var head = dateWords(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ': ';
+    var head = dateWords(day, { weekday: 'short' }) + ', ' + dayWords(day, 'full') + ': ';
     var body = rows ? view.options.format(view.data.totals[day]) + ', ' + view.options.count(rows.length) : view.options.words('nothing');
     return head + body + marksOf(day, view.options).map(function (mark) { return ', ' + mark.words; }).join('');
   }
@@ -363,6 +367,7 @@
   calendar.months = months;
   calendar.holidaysInAll = holidaysInAll;
   calendar.weekdayOf = weekdayOf;
+  calendar.dayWords = dayWords;
   calendar.shiftDays = shiftDays;
   CBDraw.calendar = calendar;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -70,6 +70,18 @@ assert.deepStrictEqual(line('Tuesday'), ['4', '1', '50.00', '12.50']);
 assert.deepStrictEqual(line('Total'), ['31', '5', '450.00', '14.52']);
 assert.deepStrictEqual(line('of these, public holidays'), ['1', '1', '100.00', '100.00']);
 ok('by day of the week: Monday 400.00, Tuesday 50.00, total 450.00; the holiday 100.00 stands below, not added');
+assert.ok(t.innerHTML.includes('<th scope="row">Wednesday</th><td>4</td><td></td><td>—</td><td>—</td>'), 'a day with nothing paid: an empty count and dashes');
+let pressed = null;
+const both = { innerHTML: '', querySelector: () => ({ addEventListener: (kind, fn) => { if (kind === 'click') pressed = fn; } }) };
+let chosen = null;
+days.control(both, {}, nsw, (next) => { chosen = next; });
+assert.ok(/data-days-week="6,7"[^>]*>Weekend</.test(both.innerHTML) && /data-days-week="1,2,3,4,5"[^>]*>Weekdays</.test(both.innerHTML));
+const button = { getAttribute: (name) => (name === 'data-days-week' ? '6,7' : null) };
+pressed({ target: { closest: () => button } });
+assert.deepStrictEqual(plain(chosen.weekdays), [6, 7]);
+ok('Weekend ticks Saturday and Sunday');
+assert.ok(calendar(mondays, { id: 'w', day: dayOf, value: (row) => row.minor, format: String }).includes('Mon, 05 Oct 2026: '), 'a day is read with two digits');
+ok('the day is read out as Mon, 05 Oct 2026');
 
 for (const [state, words] of [['none', 'No holidays entered yet'], ['unread', 'Days of the week only here.']]) {
   const h = holder();
