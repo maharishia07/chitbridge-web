@@ -7,14 +7,6 @@
  * ⚠️ CUSTOMER-DELINK (21 Nov 2026): the string door (tx · txf · txn · cbLang · CBSTR), friendlyErr, toast and CBConfirm MOVED to app/cb-words.js — the neutral floor
  * the customer pages load. This file is back-office only (endpoint maps, CB_HOMES, the Ledger switch); every page that loads it loads cb-words.js first.
  *
- * What lives here, and why it is not in app.html any more:
- *   · CB_BOOKS_EP                — the Ledger's boot endpoints (health · status · enable · setting · dues · statement);
- *                                  app.html adds them to its EP, accounts.html to its own. cap-books.js adds the rest.
- *   · CBAction                   — the action-state helper: busy · confirm for irreversible writes · outcome (M64)
- *   · CBLedger                   — the Ledger's SWITCH: the words, the confirm, the call, in one place. The Settings
- *                                  card (bizLedgerSwitch, cap-admin.js), the CB Accounts page and the index tile each
- *                                  paint their own box and hand this their own dialog and transport.
- *
  * ⚠️ Declares only `var` / function names the app does not declare with let/const (EP, CFG, SESSION, UI are the host
  * page's own). ⚠️ NEVER the banned words on a screen — it is the Ledger / CB Accounts.
  * OWNS      the shared floor: tx · txf · txn · cbLang · CBSTR (strings) · friendlyErr · toast · toastHost · CBConfirm (the question box) · CBAction · CBUnsaved · CBLedger · CB_HOMES · the CB_*_EP endpoint maps · billUseChoiceHTML
