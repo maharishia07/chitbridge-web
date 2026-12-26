@@ -544,7 +544,8 @@ shopZoneInstall();
  * l16 polish (R09): THE ONE way a screen writes a day or a moment for a person: the shop's locale (AU: 15 Nov 2026, 1:36 pm), never an ISO string and never the browser's own order.
  * A bare day (YYYY-MM-DD) is a calendar day, read in UTC so no zone moves it; a moment goes through shopDateTime with the year. Unreadable -> the dash.
  */
-function shopDay(value) {
+function shopDay(value, form) {
+  if (form && typeof dateForm === 'function') return dateForm(value, form); /* date-forms.js (accounts.html): short 02 Jan 27, full 02 Jan 2027; a page without it writes as before */
   var text = String(value == null ? '' : value);
   if (!text) return '—';
   var bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
@@ -554,7 +555,8 @@ function shopDay(value) {
   var out = typeof CBLocale !== 'undefined' && !isNaN(new Date(ts).getTime()) ? CBLocale.date(ts, opts) : '';
   return out || (isNaN(new Date(ts).getTime()) ? text : text.slice(0, 10));
 }
-function shopStamp(value) {
+function shopStamp(value, form) {
+  if (form && typeof dateForm === 'function') return dateForm(value, form, true);
   if (!value || isNaN(new Date(value).getTime())) return value ? String(value) : '—';
   return shopDateTime(value, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
