@@ -10,12 +10,14 @@
  */
 'use strict';
 (function (root) {
-  var BANDS = [
+  var BANDS = [ /* the age words the other two pages say (day-book-kind.js CB_SAID, cap-books-risk.js): a bill due today stands in 0–30 days and is not late */
     ['not_due', 'Not due yet'],
-    ['d0_30', 'Late 1 to 30 days'],
-    ['d31_60', 'Late 31 to 60 days'],
-    ['over60', 'Late over 60 days']
+    ['d0_30', '0–30 days'],
+    ['d31_60', '31–60 days'],
+    ['over60', 'Over 60 days']
   ];
+  var shown = null; /* the box pressed, for the list's columns */
+  var labelOf = function (key) { return tx(BANDS.filter(function (one) { return one[0] === key; })[0][1]); };
   /* red words readable on cream and on dark: the theme's red moved a third of the way to its ink */
   var LATE_INK = 'color-mix(in srgb,var(--red,#a32a1f) 70%,var(--ink,#2a2418))';
   var CONTACT = { call: 'Called {day}', message: 'Message sent {day}', visit: 'Visited {day}' };
@@ -30,13 +32,13 @@
   /** what the list read says about one customer beside the figures the old page had */
   function facts(own) {
     return {
-      late_minor: own.late_minor, days_late: own.days_late, late_band: own.late_band, last_contact: own.last_contact,
+      late_minor: own.late_minor, age_minor: own.age_minor, days_late: own.days_late, late_band: own.late_band, last_contact: own.last_contact,
       promise: own.promise, next_step: own.next_step, bill_nos: own.bill_nos, also_supplier: own.side === 'both'
     };
   }
-  /** a pressed tile shows the customers who owe in that band, and nobody else */
+  /** a pressed tile shows every customer with bill money of that age, so what the column says adds up to the tile */
   function pressedRows(rows, band) {
-    return band ? rows.filter(function (row) { return row.late_band === band && Number(row.balance_minor) > 0; }) : rows; /* sum-ok: a sign only, no figure is worked out */
+    return band ? rows.filter(function (row) { return !!row.age_minor && Number(row.age_minor[band]) > 0; }) : rows; /* sum-ok: a sign only, no figure is worked out */
   }
   /** a date as tables say it: "02 Jan 27" */
   function tableDay(day) { return shopDay(day, 'short'); }
@@ -87,9 +89,12 @@
       cell: function (row) { return old.party.cell(row) + (row.also_supplier ? ' <span style="color:var(--grey)">· ' + esc(tx('also supplier')) + '</span>' : ''); }
     });
     /* the drawing's columns. The list leaves out the highest prio first when the window is narrow; needs and oldest due come back on a wide one */
+    var inBox = shown && { key: 'age', label: labelOf(shown), prio: 1, keep: true, num: true, w: 130, html: true, cell: function (row) { return '<b>' + esc(bkMoney(row.age_minor[shown], currency)) + '</b>'; } };
+    var late = function (row) { return shown ? (row.days_late ? esc(bkMoney(row.late_minor, currency)) : bkLgDash()) : lateCell(row, currency); };
     return [
       Object.assign({}, names, { w: 200 }),
-      { key: 'late', label: tx('Late'), prio: 1, keep: true, num: true, sort: 'late', w: 130, html: true, cell: function (row) { return lateCell(row, currency); } },
+      inBox,
+      { key: 'late', label: shown ? tx('Late in all') : tx('Late'), prio: 1, keep: true, num: true, sort: 'late', w: 130, html: true, cell: late },
       { key: 'days', label: tx('Days late'), prio: 1, keep: true, num: true, w: 90, html: true, cell: daysCell },
       sent(reply, 'last_contact') && { key: 'contact', label: tx('Last contact'), prio: 4, w: 120, html: true, cell: function (row) { return esc(contactWords(row.last_contact)) || bkLgDash(); } },
       sent(reply, 'promise') && { key: 'promised', label: tx('Promised'), prio: 3, w: 150, html: true, cell: function (row) { return promisedCell(row, currency); } },
@@ -109,21 +114,24 @@
     if (late) said.push(txf('late {amount}', { amount: bkMoney(late.minor, currency) }));
     return said.join(' · ');
   }
-  /** under the tiles: nothing until one is pressed */
-  function headWords(pressed) {
-    var band = BANDS.filter(function (one) { return one[0] === pressed; })[0];
-    return band ? txf('{band}: press the tile again to see everybody', { band: tx(band[1]) }) : '';
+  /** under the tiles: nothing until one is pressed; then the age and its sum, which the list's column of that age adds up to */
+  function headWords(reply, currency) {
+    return function (pressed) {
+      shown = pressed || null;
+      return pressed ? txf('{band}: {amount}. Press the tile again to see everybody', { band: labelOf(pressed), amount: bkMoney(reply.band_totals[pressed].minor, currency) }) : '';
+    };
   }
   /** what the part with a side needs to draw this page */
   function page() {
+    shown = null;
     return {
       side: 'rcv', query: { list: '1', pattern: '1' }, tab: 'receivables', docKind: 'sale_invoice',
       what: 'what parties owe', empty: 'Nobody owes you money', noTiles: 'The late amounts start after an update',
-      facts: facts, rows: pressedRows, columns: columns, defaultCols: ['party', 'late', 'days', 'contact', 'promised', 'next'], title: titleWords, brief: true, group: false,
+      facts: facts, rows: pressedRows, columns: columns, defaultCols: ['party', 'age', 'late', 'days', 'contact', 'promised', 'next'], title: titleWords, brief: true, group: false,
       sorts: [{ key: 'late', label: tx('Late'), cmp: function (left, right) { return (right.late_minor || 0) - (left.late_minor || 0); } } /* most late first: the list opens on it; sum-ok: order only */],
       search: function (row) { return (row.bill_nos || []).join(' '); },
       tiles: function (reply, currency) { return reply.band_totals ? tiles(reply.band_totals, currency) : null; },
-      head: function () { return headWords; }
+      head: headWords
     };
   }
   function duesListPage(body) { return root.CBDuesSide.open(body, page()); }

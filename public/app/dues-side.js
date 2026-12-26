@@ -15,16 +15,16 @@
   var again = null; /* the page on show, for the failure card's Try again */
 
   /** the side's rows: a party on both sides shows that side's half; a supplier paid ahead belongs to the pay side */
-  function rows(side, facts) {
+  function rows(side, facts, everyone) { /* everyone: a list of one age holds every customer with bills of that age, one paid ahead on account too */
     var cut = side === 'pay'
       ? bkDuesRows('pay').concat(bkDuesRows('rcv').filter(bkDuesAdvance))
-      : bkDuesRows('rcv').filter(function (row) { return !bkDuesAdvance(row); });
+      : bkDuesRows('rcv').filter(function (row) { return everyone || !bkDuesAdvance(row); });
     return cut.map(function (row) { return Object.assign({}, row, facts && facts[row.party_id]); });
   }
   function columnsOf(page, currency, reply) {
     var old = {};
     bkDuesCols(currency).forEach(function (column) { old[column.key] = column; });
-    return page.columns ? page.columns(currency, old, reply) : bkDuesCols(currency);
+    return page.columns ? function () { return page.columns(currency, old, reply); } : bkDuesCols(currency); /* asked at each paint: a pressed tile can add its column */
   }
   /** the CBList options of the page; a newer dues answer in the books (money taken, a bill saved) reads the page again */
   function listOptions(page, currency, facts, reply, reread) {
@@ -33,7 +33,7 @@
       t: tx,
       rows: function (pressed) {
         if (BK.duesRaw !== reply) reread(); /* money was taken or a bill saved: the balances moved, so the page is read again */
-        var all = rows(page.side, facts);
+        var all = rows(page.side, facts, !!pressed && page.side === 'rcv');
         return page.rows ? page.rows(all, pressed) : all;
       },
       needs: bkDuesNeeds(),
