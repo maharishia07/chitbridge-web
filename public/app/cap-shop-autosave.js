@@ -55,7 +55,7 @@ function shopDiscard() {
   if (!rows.length) return;
   UI._vault.sections = JSON.parse(JSON.stringify(UI._vaultBase || []));
   _vaultPaint();
-  if (window.CBOffline) CBOffline.clearDraft('app.vault');
+  if (typeof CBOffline !== 'undefined') CBOffline.clearDraft('app.vault');
 }
 /** the label a person reads beside a box */
 function shopFieldName(el) {

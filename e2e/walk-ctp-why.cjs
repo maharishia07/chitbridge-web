@@ -44,7 +44,7 @@ async function run() {
     return booksRoute(S, r);
   };
   const b64 = (x) => Buffer.from(JSON.stringify(x)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
-  const SESS = JSON.stringify({ token: b64({ alg: 'none' }) + '.' + b64({ identity_id: 'ent-books', identity_type: 'entity', exp: Math.floor(Date.now() / 1000) + 3600 }) + '.x', role: 'entity', name: 'Books Shop', entity: 'Books Shop' });
+  const SESS = JSON.stringify({ token: b64({ alg: 'none' }) + '.' + b64({ identity_id: 'ent-books', identity_type: 'entity', exp: Math.floor(Date.now() / 1000) + 3600 }) + '.x', role: 'entity', name: 'Books Shop', entity: 'Books Shop' }); /* clock-ok: the expiry of a made-up session token, not a day the walk reads */
   try {
     for (const [wide, high] of [[1366, 800], [390, 844]]) {
       const ctx = await b.newContext({ viewport: { width: wide, height: high }, locale: 'en-IN', timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });

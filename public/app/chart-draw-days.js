@@ -138,7 +138,7 @@
       (shop && shop.busy ? tick('busy', '1', choice.busy, words('Busy day')) : '') +
       (shop && shop.special ? tick('special', '1', choice.special, words('Special day')) : '') +
       (shop && (shop.state === 'ready' || shop.state === 'none') ? tick('other', '1', choice.other, words('Other days')) : '') + /* a list not read cannot say which days are other */
-      '<label class="cbdays-tick">' + escape(words('One day')) + ' <input data-cbsid="CMP104-B03" type="date" data-days="day"></label>' + singles + '</fieldset>'
+      '<label class="cbdays-tick">' + escape(words('One day')) + ' <input data-cbsid="CMP104-B03" type="date" data-cbdate data-days="day"></label>' + singles + '</fieldset>'
     );
   }
   /** the choice after one tick, date or chip */

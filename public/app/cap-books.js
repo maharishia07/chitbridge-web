@@ -4574,7 +4574,7 @@ function bkBsStep(n) { BK_BS.step = Math.min(0, (BK_BS.step || 0) + n); bkTab('b
 function bkBsDate() { BK_BS.asOf = (document.getElementById('bs_asof') || {}).value || BK_BS.asOf; bkTab('bs'); }
 /** a side of the balance sheet: the pack's own chart heads, each with its ledgers and a subtotal, then the side's carried total */
 function bkBsSide(title, items, heads, currency, total, totalWas, testId, asOf, fyFrom, change, reply) {
-  var view = typeof cbBsForm === 'object' ? cbBsForm.dayRows(items, heads, testId) : { items: items, heads: heads, cls: function (x, change, extra) { return extra; } };
+  var view = typeof cbBsForm === 'object' ? cbBsForm.dayRows(items, heads, testId) : { items: items, heads: heads, cls: function (x, change, extra) { return extra || (change && x.change_over ? 'bk-over' : ''); } };
   var cells = function (x) {
     var row = [{ v: bkFig(x.amount_minor, currency) }, { v: bkFig(x.prior_month_minor, currency), wide: true }, { v: bkFig(x.prior_year_minor, currency) }];
     if (!change) return row;
