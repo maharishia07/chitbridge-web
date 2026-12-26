@@ -70,7 +70,8 @@ assert(/cap-books-plcols\.js/.test(read('public/app/accounts-start.js')) && /cap
 const plcSrc = read('public/app/cap-books-plcols.js'), drawSrc = read('public/app/chart-draw-views.js');
 assert(/accounts\.length > 1 && lines\.length > 1/.test(plcSrc), 'the columns table shows a head total only when the section holds more than one head');
 assert(/valueLabels: 'ends'/.test(plcSrc) && /title: titleOf\(\)/.test(plcSrc) && /headHtml: showHTML\(\)/.test(plcSrc) && /width:100%/.test(plcSrc), 'the P&L chart is full width with its title and selects in one row');
-assert(/opts\.valueLabels === 'ends'/.test(drawSrc) && /function endsOf/.test(drawSrc) && /opts\.headHtml/.test(drawSrc), 'the shared chart levels the figures of the first, last and highest point only when asked');
+/* the chart standard of 26 Dec (the amount stands at every point, level): the chart no longer keeps only the first, last and highest; 'ends' still makes the one line of room over the plot */
+assert(/opts\.valueLabels === 'ends'/.test(drawSrc) && !/function endsOf/.test(drawSrc) && /function columnLevels/.test(drawSrc) && /opts\.headHtml/.test(drawSrc), 'the shared chart writes every amount level, a column at its own end');
 /* 4c. the Balance sheet chart is the SAME helper (CBDraw.seriesMount) as the P&L's: full width, title and Show select in the head row, level figures on the ends only; a figure below zero stands beside its point */
 const partySrc = read('public/app/cap-books-party.js');
 assert(/valueLabels: 'ends', title: cbBsChartTitle\(\), headHtml: cbBsPickHTML\(\)/.test(partySrc) && /data-bsc-view style="width:100%"/.test(partySrc) && /view\.setOptions\(\{ title: cbBsChartTitle\(\), headHtml: cbBsPickHTML\(\) \}\)/.test(partySrc), 'the Balance sheet chart uses the one chart helper');
