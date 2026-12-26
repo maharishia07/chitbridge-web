@@ -1,10 +1,138 @@
-/* app/place-paylist.js — the new page of the word "paylist": empty until its lane writes it (the old page stands until it says CBPlaces.add).
- * OWNS      nothing yet
- * CALLED BY app/books-places.js (fetched only when the word is on)
- * FLOW      word on ──▶ this file ──▶ CBPlaces.add('paylist', paint)
- * CARD      16-finance/cb-accounts
+/* app/place-paylist.js — THE PAYABLES PAGE, switch word "paylist": what you owe, bill by bill, oldest due first, and what the books would hold after each.
+ * OWNS      window.payListPage(body) (the view) · window.CBPayList { tiles, pressedRows, noteWords, headWords, quietWords, heldWords, shownRows, noBillsWords, columns, page }
+ * CALLED BY app/books-places.js (fetched only when the word is on; CBPlaces.add('paylist', ...) below)
+ * FLOW      app/dues-side.js (side 'pay') reads GET /api/books/dues?list=1 ONCE ──▶ reply.pay_list = the tiles and the bill rows, drawn above ──▶ today's supplier list stays below ("By supplier")
+ *           NOTHING IS ADDED UP HERE: every amount, count and "after" figure is the server's (api lib/pay-list-read).
+ * CARD      16-finance/collections
  * ID        BKS001
- * OWNER     cb-accounting
- * RISK      ui
+ * OWNER     cb-finance
+ * RISK      money (what a shop sees it owes and holds)
  */
 'use strict';
+(function (root) {
+  var TILES = [
+    ['late', 'Late'],
+    ['week', 'Due in 7 days'],
+    ['month', 'Due in 8 to 30 days'],
+    ['later', 'Later']
+  ];
+
+  /** a date as tables say it: "02 Jan 27" */
+  function tableDay(day) { return shopDay(day, 'short'); }
+  function billsWord(count) { return txn('{n} bill', '{n} bills', count, { n: count }); }
+  function tiles(totals, currency) {
+    return TILES.map(function (tile) {
+      var part = totals[tile[0]];
+      return { key: tile[0], label: tx(tile[1]), amount: bkMoney(part.minor, currency), count: billsWord(part.count) };
+    });
+  }
+  function pressedRows(rows, tile) {
+    return tile ? rows.filter(function (row) { return row.tile === tile; }) : rows;
+  }
+  /** what to know about one row, by plain rules; never advice on whom to leave unpaid */
+  function noteWords(row) {
+    if (row.kind === 'cheque') return tx('Cheque written, not yet paid by the bank');
+    var said = [];
+    if (row.tile === 'late') said.push(txf('Late since {day}', { day: tableDay(row.due_date) }));
+    if (!row.due_date) said.push(tx('No due day: owed now'));
+    if (row.after_minor != null && row.after_minor < 0) said.push(tx('More than the books hold'));
+    return said.join(' · ');
+  }
+  /** "After it" is drawn only when the server says the cheques already written are taken off; without them it would show more money than there is */
+  function afterShown(list) { return list.bank_minor != null && list.cheques_counted === true; }
+  /** the rows as they may be drawn: with no "after" figure to trust, none is carried into a cell or a note */
+  function shownRows(list) {
+    return afterShown(list) ? list.rows : list.rows.map(function (row) { return Object.assign({}, row, { after_minor: null }); });
+  }
+  /** what the figures under "After it" start from, and what they leave out */
+  function headWords(list, currency) {
+    if (list.bank_minor == null) return tx('Bills by due day');
+    var said = txf('In the books today {amount}.', { amount: bkMoney(list.bank_minor, currency) }) + ' ' + (afterShown(list)
+      ? tx('After it takes off the cheques written and the bills above, not money coming in, tax or pay.')
+      : tx('What is left after each bill is not shown yet: cheques already written are not counted.'));
+    return list.overdraft_words ? said + ' ' + list.overdraft_words : said;
+  }
+  /** in front of the quiet chips line: what falls due this week */
+  function quietWords(list, currency, usual) {
+    var week = list && list.tiles && list.tiles.week;
+    if (!week || !week.count) return usual;
+    return txf('{bills} due in the next 7 days, {amount}', { bills: billsWord(week.count), amount: bkMoney(week.minor, currency) }) + ' · ' + usual;
+  }
+  /** a bill in dispute is in no tile, so it is named */
+  function heldWords(held, currency) {
+    return (held || []).map(function (bill) {
+      return txf('{name} {bill} {amount} is in dispute, not counted above', { name: bill.name, bill: bill.bill_no || '', amount: bkMoney(bill.amount_minor, currency) });
+    });
+  }
+  /** why no bill list is drawn, or '' when it may be: money hidden for this seat (the reply says cost_hidden) draws no bill and no cash figure */
+  function noBillsWords(reply) {
+    if (reply.cost_hidden) return tx('Amounts paid to suppliers are hidden for you');
+    return reply.pay_list ? '' : tx('The bill by bill list is not shown here');
+  }
+  function payButton(row) {
+    if (row.kind === 'cheque') return '';
+    return '<button type="button" class="cbl-tbtn" data-testid="pay-bill-' + esc(row.ref) + '" onclick="event.stopPropagation();payOpen(\'supplier\',\'' +
+      esc(row.party_id) + '\',' + esc(JSON.stringify(String(row.name || ''))) + ')">' + esc(tx('Pay')) + '</button>';
+  }
+  function billCell(row) {
+    var said = row.kind === 'cheque' ? txf('Cheque {no}', { no: row.cheque_no || '' }) : row.bill_no || '';
+    return esc(said) || bkLgDash();
+  }
+  function moneyColumn(key, label, currency) {
+    return { key: key, label: label, prio: 1, num: true, w: 140, html: true, cell: function (row) { return row[key] == null ? bkLgDash() : esc(bkMoney(row[key], currency)); } };
+  }
+  function columns(list, currency) {
+    return [
+      { key: 'name', label: tx('Supplier'), prio: 1, w: 200, html: true, cell: function (row) { return esc(row.name); } },
+      { key: 'bill_no', label: tx('Bill'), prio: 4, w: 110, html: true, cell: billCell },
+      { key: 'due_date', label: tx('Due'), prio: 2, w: 110, html: true, cell: function (row) { return row.due_date ? esc(tableDay(row.due_date)) : bkLgDash(); } },
+      moneyColumn('amount_minor', tx('Amount'), currency),
+      afterShown(list) ? moneyColumn('after_minor', tx('After it'), currency) : null,
+      { key: 'note', label: tx('What to know'), prio: 3, w: 240, html: true, cell: function (row) { return esc(noteWords(row)) || bkLgDash(); } },
+      { key: 'act', label: ' ', prio: 1, pin: 'end', w: 90, html: true, cell: payButton }
+    ].filter(Boolean);
+  }
+  function drawBills(host, list, currency) {
+    var held = heldWords(list.held, currency).map(function (words) { return '<div class="paylist-held" data-testid="pay-held">' + esc(words) + '</div>'; }).join('');
+    host.innerHTML = '<div></div>' + held;
+    var drawn = shownRows(list);
+    root.CBTileList.mount(host.firstChild, {
+      tiles: tiles(list.tiles, currency),
+      head: function () { return headWords(list, currency); },
+      list: {
+        key: 'paylist',
+        t: tx,
+        rows: function (pressed) { return pressedRows(drawn, pressed); },
+        columns: columns(list, currency),
+        id: function (row) { return row.ref; },
+        rowTid: function (row) { return 'pay-' + row.ref; },
+        search: function (row) { return row.name + ' ' + (row.bill_no || ''); },
+        empty: { title: tx('You owe no bill') }
+      }
+    });
+  }
+  /** the bill rows go above, or one line says why not */
+  function billsFrom(top, reply, currency) {
+    var why = noBillsWords(reply);
+    if (!why) drawBills(top, reply.pay_list, currency);
+    else top.innerHTML = '<div class="muted" data-testid="pay-no-bills">' + esc(why) + '</div>';
+    return null; /* the supplier list below keeps its own shape, with no tiles */
+  }
+  function page(top) {
+    return {
+      side: 'pay', query: { list: '1' }, tab: 'payables', docKind: 'supplier_bill',
+      what: 'what you owe', empty: 'You owe nobody',
+      tiles: function (reply, currency) { return billsFrom(top, reply, currency); },
+      quiet: function (reply, currency, usual) { return noBillsWords(reply) ? usual : quietWords(reply.pay_list, currency, usual); }
+    };
+  }
+  /** throws when the two shared files are not loaded: the switch table then shows the old page, never an empty one */
+  function payListPage(body) {
+    if (!root.CBDuesSide || !root.CBTileList) throw new Error('paylist: dues-side.js and cb-tile-list.js are not loaded');
+    body.innerHTML = '<div class="paylist" data-testid="pay-list-page"><div class="paylist-bills"></div><h2 class="paylist-by">' + esc(tx('By supplier')) + '</h2><div class="paylist-suppliers"></div></div>';
+    return root.CBDuesSide.open(body.querySelector('.paylist-suppliers'), page(body.querySelector('.paylist-bills')));
+  }
+  root.payListPage = payListPage;
+  root.CBPayList = { tiles: tiles, pressedRows: pressedRows, noteWords: noteWords, headWords: headWords, quietWords: quietWords, heldWords: heldWords, shownRows: shownRows, noBillsWords: noBillsWords, columns: columns, page: page };
+  if (root.CBPlaces) root.CBPlaces.add('paylist', function (body) { return payListPage(body); });
+})(typeof window !== 'undefined' ? window : globalThis);

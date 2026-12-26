@@ -14,7 +14,7 @@
    which hands its painter to CBPlaces.add; a row may name its own files and painter (dueslist). A word with no view hooks itself in from its own file */
 const BOOKS_PLACES = {
   dueslist: { views: ['dues', 'receivables'], menu: ['receivables'], js: ['cb-tile-list', 'dues-side', 'dues-list'], css: ['cb-tile-list'], page: 'duesListPage' },
-  paylist: { views: ['payables'], menu: [] },
+  paylist: { views: ['payables'], menu: [], js: ['cb-tile-list', 'dues-side', 'place-paylist'], css: ['cb-tile-list', 'place-paylist'] },
   plmonths: { views: ['pl'], menu: [] },
   todolist: { views: ['todo'], menu: [] },
   doing: { views: ['overview'], menu: [] },
