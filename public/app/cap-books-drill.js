@@ -49,7 +49,7 @@ async function bkDrillToggle(btn, code, from, to, fromTab, label) {
 }
 /** REP-86: with the ledger window on, a line opens it at once on the statement's own period, with the line's own figure to be held against the entries; a netted line (two ledgers) keeps the list under it */
 function bkDrillLarge(btn, code, from, to, fromTab) {
-  if (typeof bookForm !== 'function' || !bookForm('ledgerwin') || !window.CBLedgerWindow || bkDrillMembers(btn, code).length > 1) return false;
+  if (typeof bookForm !== 'function' || !(bookForm('ledgerwin') || bookForm('plmonths')) || !window.CBLedgerWindow || bkDrillMembers(btn, code).length > 1) return false;
   var said = btn.getAttribute('data-minor');
   window.CBLedgerWindow.open(code, from, to, btn, { tab: fromTab, minor: said === null ? null : Number(said) });
   return true;
