@@ -79,12 +79,17 @@
   }
 
   /** the title, the period and, beside them, the two sides with their counts; Close alone at the far end */
+  /** a day from the one date helper: 'short' in rows (02 Jan 27), 'full' in the title; a page without the written forms keeps the shop's own order */
+  function dayWords(value, form) {
+    return typeof root.shopDay === 'function' ? root.shopDay(value, form) : root.bkDate(value);
+  }
+
   function headHtml() {
     var switches = view.sides.map(function (side) {
       return press('BKS014-C36', 'ledger-window-side', 'data-what="ledger" data-value="' + side.key + '"', side.key === view.side.key, wording(side.words) + ' · ' + linesOf(view.reply, side).length);
     }).join('');
     var account = view.reply.account || {};
-    return '<div class="bgw-head lw-top"><span class="lw-title"><b data-testid="ledger-window-title">' + escape(view.code + ' ' + (account.name || '')) + '</b> <small>' + escape(fill('{from} to {to}', { from: root.bkDate(view.from), to: root.bkDate(view.to) })) + '</small></span>' +
+    return '<div class="bgw-head lw-top"><span class="lw-title"><b data-testid="ledger-window-title">' + escape(view.code + ' ' + (account.name || '')) + '</b> <small>' + escape(fill('{from} to {to}', { from: dayWords(view.from, 'full'), to: dayWords(view.to, 'full') })) + '</small></span>' +
       '<span class="bgb-views" role="group" aria-label="' + escape(wording('Side')) + '">' + switches + '</span>' +
       '<button data-cbsid="CMP005" type="button" class="bks-btn lw-close" data-testid="ledger-window-close" data-what="close" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording('Close')) + '</button></div>';
   }
@@ -158,7 +163,7 @@
     if (!groupable()) return '';
     if (view.reply.next) return '<span class="bd-why" data-testid="ledger-window-nogroup">' + escape(wording('Too many entries to group here. Choose a shorter period.')) + '</span>';
     var one = function (value, words) { return press('BKS014-C36', 'ledger-window-group-' + (value || 'date'), 'data-what="group" data-value="' + value + '"', view.state.group === value, wording(words)); };
-    return choices('Group by', one('', 'Date') + one('party', partyWord()) + one('month', 'Month'));
+    return '<span class="lw-by"><small aria-hidden="true">' + escape(wording('Group by')) + '</small>' + choices('Group by', one('', 'Date') + one('party', partyWord()) + one('month', 'Month')) + '</span>';
   }
 
   /** the heading of the entry list: how many entries are listed and how much they add up to */
@@ -176,7 +181,7 @@
     return '<div class="bgw-filters">' + groupChoicesHtml() + choices('Show', only) +
       '<button data-cbsid="BKS014-C37" type="button" class="bks-btn" data-testid="ledger-window-swap" data-what="swap" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording(state.side === 'below' ? 'Keep under the line' : 'Keep above the line')) + '</button>' +
       '<span class="bulk-filters">' + boxHtml('over', 'At least') + boxHtml('under', 'Under') + '</span>' +
-      choices('Sort by', largest) + '</div>';
+      '<span class="lw-order">' + choices('Sort by', largest) + '</span></div>';
   }
 
   /** one dot an entry of this side; the usual and limit lines are read from every entry of the side (no limit under 20) */
@@ -210,7 +215,7 @@
   /** date · the other account · document number · amount */
   function rowHtml(entry, dup) {
     var line = entry.line, other = (line.other && line.other.name) || line.what || '';
-    return '<div class="lw-row' + (view.state.seen === entry.day ? ' seen' : '') + '" data-testid="ledger-window-row" data-day="' + entry.day + '" ' + pressable(line) + '><span>' + escape(root.bkDate(line.date)) + '</span><span class="lw-what" title="' + escape(line.what || '') + '">' + escape(other) + '</span>' +
+    return '<div class="lw-row' + (view.state.seen === entry.day ? ' seen' : '') + '" data-testid="ledger-window-row" data-day="' + entry.day + '" ' + pressable(line) + '><span>' + escape(dayWords(line.date, 'short')) + '</span><span class="lw-what" title="' + escape(line.what || '') + '">' + escape(other) + '</span>' +
       '<span class="lw-ref">' + escape(line.ref || line.entry_no || '') + '</span><span class="num">' + escape(amount(entry.minor)) + '</span>' + (dup[entry.key] ? '<small class="lw-flag">' + escape(wording('Same day, same amount')) + '</small>' : '') + '</div>';
   }
 
@@ -327,8 +332,17 @@
     else if (data.what === 'ledger') Object.assign(view, { side: view.sides.filter(function (side) { return side.key === data.value; })[0], state: Object.assign({}, START, { group: view.state.group }), opened: {} });
     else view.state[data.what] = data.value;
     paint();
+    if (data.what === 'group') wholeMonth();
     var list = (data.what === 'group' || data.what === 'sort') && grouping() && root.document.querySelector('#' + ID + ' .bgc-list');
     if (list) list.scrollTop = 0; /* the groups start at the top of their pane */
+  }
+
+  /** the calendar stands on the top of its month, so its title and every week show */
+  function wholeMonth() {
+    var calendar = root.document.querySelector('#' + ID + ' .bgc-cal');
+    var month = calendar && root.CBMonthFollow.monthAtTop(calendar, '[data-cbcal-month]', function (table) { return table.dataset.cbcalMonth; });
+    var table = month && calendar.querySelector('[data-cbcal-month="' + month + '"]');
+    if (table) calendar.scrollTop += table.getBoundingClientRect().top - calendar.getBoundingClientRect().top;
   }
 
   /** an amount typed in one of the two boxes */
@@ -353,7 +367,7 @@
     '.lw-row .lw-what,.lw-row .lw-ref{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lw-row .lw-ref{color:var(--grey)}.lw-row .num{text-align:end;font-weight:600}.lw-row .lw-flag{grid-column:2/-1;color:var(--amber-i,var(--ink))}' +
     '#lw_sheet .lw-title{min-width:0;overflow-wrap:anywhere}#lw_sheet .lw-top .bgb-views,#lw_sheet .lw-close{flex:0 0 auto}#lw_sheet .lw-close{margin-inline-start:auto}@media (min-width:621px){#lw_sheet .lw-top{flex-wrap:nowrap}}#lw_sheet .bgc-side .lw-head{grid-column:1/-1;grid-row:1;font-size:12px;padding:0 8px}' +
     '#lw_sheet .seg2-btn,#lw_sheet .bgw-filters .mi{min-height:32px;font-size:14px}#lw_sheet .bgw-filters .mi{gap:4px;padding:0 10px;border-radius:999px}#lw_sheet .bgw-filters .mi input.mi-in{width:6.5em;padding:4px 0;font-size:14px}' +
-    '.lw-row+.tac-open{font-size:13px}#lw_sheet .lw-group{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(7em,auto);gap:12px;align-items:baseline;width:100%;min-height:36px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}#lw_sheet .lw-group b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lw_sheet .lw-group small{color:var(--grey)}#lw_sheet .lw-group .num{text-align:end;font-weight:700}#lw_sheet .lw-balance{margin-inline-start:auto}#lw_sheet .bgc-side{grid-template-rows:auto auto minmax(0,1fr)}@media (max-width:620px){.lw-row{grid-template-columns:auto minmax(0,1fr) auto}.lw-row .lw-ref{display:none}}';
+    '.lw-row+.tac-open{font-size:13px}#lw_sheet .lw-group{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(7em,auto);gap:12px;align-items:baseline;width:100%;min-height:36px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}#lw_sheet .lw-group b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lw_sheet .lw-group small{color:var(--grey)}#lw_sheet .lw-group .num{text-align:end;font-weight:700}#lw_sheet .lw-balance{margin-inline-start:auto}#lw_sheet .lw-by{display:inline-flex;align-items:center;gap:6px;margin-inline-end:16px}#lw_sheet .lw-by small{color:var(--grey);font-size:13px}#lw_sheet .lw-order{margin-inline-start:16px}@media (min-width:860px){#lw_sheet .cbctl-plot{height:clamp(96px,calc(100vh - 500px),186px)}}#lw_sheet .bgc-side{grid-template-rows:auto auto minmax(0,1fr)}@media (max-width:620px){.lw-row{grid-template-columns:auto minmax(0,1fr) auto}.lw-row .lw-ref{display:none}}';
 
   /** the last entry opened under a line, if any */
   function openedEntry() {
