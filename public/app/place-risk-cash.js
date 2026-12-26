@@ -76,5 +76,19 @@
     });
   }
 
-  root.CBRiskParts.add({ key: 'cash', order: 2, title: 'Cash', tile: tile, body: body, above: function (ctx) { return root.CBRiskDues ? root.CBRiskDues.html('supplier', ctx) : ''; } });
+  /** what the bank statement leaves unexplained, a line per currency, as the server gave it from the Bank page's own read */
+  function bankLines(ctx) {
+    var bank = ctx.kind.bank, say = ctx.say;
+    if (!bank) return '';
+    var line = function (words) { return '<p class="rk-bank" data-testid="rk-bank">' + words + '</p>'; };
+    if (bank.state === 'failed') return line(say.esc(say.tx('The bank difference could not be read')));
+    if (!bank.lines.length) return bank.signed_off ? '' : line(say.esc(bank.words ? say.tx(bank.words) : say.tx('Bank difference not looked at: no bank statement has been signed off')));
+    return bank.lines.map(function (one) {
+      var amount = one.unexplained_minor === null ? say.tx('the figure cannot be worked out, a later statement changed it') : bkMoney(Number(one.unexplained_minor), one.currency);
+      var upTo = one.to ? ' · ' + say.txf('statement up to {date}', { date: say.date(one.to) }) : '';
+      return line('<b>' + say.esc(say.tx('Bank difference not explained')) + '</b> ' + say.esc(amount + upTo) + ' · <a data-cbsid="BKS031-B15" href="/accounts.html#bank" target="_blank" rel="noopener">' + say.esc(say.tx('Open Bank')) + '</a>');
+    }).join('');
+  }
+
+  root.CBRiskParts.add({ key: 'cash', order: 2, title: 'Cash', tile: tile, body: body, above: function (ctx) { return bankLines(ctx) + (root.CBRiskDues ? root.CBRiskDues.html('supplier', ctx) : ''); } });
 })(typeof window !== 'undefined' ? window : globalThis);
