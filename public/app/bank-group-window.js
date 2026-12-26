@@ -45,8 +45,11 @@ function bgwFlags(group) {
 const bgwHas = (flags, key, codes) => (flags[key] || []).some((flag) => codes.indexOf(flag.code) >= 0);
 /** the line's day is in the month chosen in the month box; no month chosen: every line */
 const bgwInMonth = (item) => !bgwBoard().only || bgcDayOf(item).startsWith(bgwBoard().only);
-/** the ONE month cut: every list of lines in the window is read through it */
-const bgwMonthLines = (lines) => lines.filter(bgwInMonth);
+/* the Days ticks (chart-draw-days.js, device switch cb_bank_days): a second part of the one cut, beside the month */
+const bgwDaysOn = () => typeof CBDraw !== 'undefined' && !!(CBDraw.calendar && CBDraw.calendar.days && CBDraw.calendar.days.on());
+const bgwDaysFit = (lines) => (bgwDaysOn() ? CBDraw.calendar.days.fit(lines, bgcDayOf, bgwBoard().days || {}, bgcShop(lines)).fit : lines);
+/** the ONE cut of month and days: every list of lines in the window is read through it, so a hidden line is never ticked or added */
+const bgwMonthLines = (lines) => bgwDaysFit(lines.filter(bgwInMonth));
 /** the one cut on what can be added: only lines of the chosen month; flagged lines only from Suspicious, the others only outside it. Without the window: no cut. Both of bgbSets' branches go through here */
 function bgwCut(items, group) {
   if (bgwBoard().win !== group.key) return items;
@@ -69,7 +72,7 @@ function bgwDefaultPicks(group) {
 /** the window has just opened on a group */
 function bgwBegin() {
   const board = bgwBoard();
-  Object.assign(board, { win: board.open, as: 'calendar', show: 'all', side: 'above', month: '', only: '', calTop: 0, top: 0, odd: {}, move: 'none', seen: '', nothing: null, asked: false, ran: [], off: {} });
+  Object.assign(board, { win: board.open, as: 'calendar', show: 'all', side: 'above', month: '', only: '', days: {}, daysOpen: false, weekOpen: false, calTop: 0, top: 0, odd: {}, move: 'none', seen: '', nothing: null, asked: false, ran: [], off: {} });
   board.sel = bgwDefaultPicks(bgwGroup(board.open));
 }
 /** the ticks All stands with: every unflagged line in view, but for those the person unticked by hand */
@@ -88,6 +91,56 @@ function bgwMoveLine(over, under) {
   bgbLimitSet('limit', under);
   board.dropped = ticked.filter((key) => !bgbInAmount([bgbItem(key)].filter(Boolean)).length).length; /* sum-ok: a count of ticks the move hid */
   bgwRetick();
+}
+/** the Days ticks moved: a ticked payment now hidden is unticked and counted; in All, back in view it is ticked again unless unticked by hand */
+function bgwDays(choice) {
+  if (bgbPosting()) return;
+  const board = bgwBoard(), group = bgwGroup(board.open), ticked = Object.keys(board.sel);
+  Object.assign(board, { days: choice, odd: {}, move: 'none', seen: '', nothing: null, asked: false, top: 0, calTop: 0 });
+  const shown = new Set(bgwMonthLines(bgwWhole(group)).map((item) => item.key));
+  board.dropped = ticked.filter((key) => !shown.has(key)).length; /* sum-ok: a count of ticks the days hid */
+  board.sel = board.show === 'all' ? bgwTicks(group, board.off) : Object.fromEntries(ticked.filter((key) => shown.has(key)).map((key) => [key, true]));
+  bgwPaint();
+}
+/** the period the days are counted over: the days the statement covers, inside the chosen month when one is chosen */
+function bgwDaysRange(lines) {
+  const page = typeof BANK_PAGE === 'undefined' ? null : BANK_PAGE, read = page && (page.parsedRaw || page.parsed);
+  const stated = ((read || {}).lines || []).map((line) => String(line.date).slice(0, 10)).filter(Boolean);
+  const days = (stated.length ? stated : lines.map(bgcDayOf)).sort(), month = bgwBoard().only;
+  if (!days.length) return null;
+  const range = { from: days[0], to: days[days.length - 1] };
+  if (month) Object.assign(range, { from: range.from > month + '-01' ? range.from : month + '-01', to: range.to < month + '-31' ? range.to : month + '-31' });
+  return range;
+}
+/** the Days control, shut until asked for, and the sentence that stands while something is ticked */
+function bgwDaysHtml() {
+  if (!bgwDaysOn()) return '';
+  const part = (name, key, words, inside) => '<details class="' + name + '" data-testid="' + key + '"' + (bgwBoard()[name === 'bgw-days' ? 'daysOpen' : 'weekOpen'] ? ' open' : '') + ' ontoggle="bgwDaysToggle(\'' + (name === 'bgw-days' ? 'daysOpen' : 'weekOpen') + '\',this.open)"><summary data-testid="' + key + '-head">' + bgbEsc(words) + '</summary>' + inside + '</details>';
+  return part('bgw-days', 'bank-group-days', tx('Days'), '<div class="bgw-days-in"><div data-days-box></div>' + part('bgw-days-week', 'bank-group-days-week', tx('By day of the week'), '') + '</div>') + '<p class="bgw-days-said" data-testid="bank-group-days-said" role="status"></p>';
+}
+/** the weekday table stands in the chart's place while it is open (on a phone: above the chart) */
+const bgwWeekOn = () => bgwDaysOn() && !!(bgwBoard().daysOpen && bgwBoard().weekOpen);
+function bgwDaysToggle(which, open) {
+  const board = bgwBoard();
+  if (!!board[which] === open) return; /* a repaint draws an open one and reports it again */
+  const before = bgwWeekOn();
+  board[which] = open;
+  if (before !== bgwWeekOn()) bgwPaint();
+}
+/** the shared part draws its ticks, sentence and weekday table into the window just painted */
+function bgwDaysPaint(node, group) {
+  const box = node.querySelector('[data-days-box]');
+  if (!box) return;
+  const part = CBDraw.calendar.days, board = bgwBoard(), whole = bgwWhole(group), shop = bgcShop(whole);
+  const range = bgwDaysRange(whole), money = (values) => bgbMoney().sumMinor(values, bgbCur(), (value) => value); /* sum-ok: the lines' own amounts, added once through the money unit */
+  const shown = bgbInAmount(bgwShown(whole, bgwFlags(group))), now = typeof CBShopTime !== 'undefined' ? CBShopTime.today() : '';
+  part.control(box, board.days || {}, shop, bgwDays, { words: tx });
+  node.querySelector('.bgw-days-said').textContent = part.sentence(board.days || {}, shop, range, { count: txn('{count} payment', '{count} payments', shown.length, {}), value: bgbAmount(bgbSetFigures(shown).total) }, { words: tx, today: now });
+  if (bgwWeekOn()) part.table(node.querySelector('[data-days-table]'), whole.filter(bgwInMonth), {
+    dayOf: bgcDayOf, value: (item) => item.line.debit_minor, sum: money, format: bgbAmount, shop, range, today: now, words: tx,
+    /* equal shares of the total, one a day: the middle share is the average, to the nearest minor unit */
+    average: (total, days) => bgbMoney().allocate({ amount_minor: total, currency: bgbCur() }, Array(days).fill(1))[Math.floor(days / 2)].amount_minor
+  });
 }
 /** another filter: the picks, the odd lines and the sentence start again */
 function bgwShow(show) {
@@ -259,8 +312,11 @@ function bgwStatementHtml() {
 }
 /** a chosen month with nothing left in it (all added): one sentence and the way on, in place of two empty panes; else '' */
 function bgwEmptyMonthHtml(group) {
-  const month = bgwBoard().only;
-  if (!month || bgwMonthLines(bgwWhole(group)).length) return '';
+  const month = bgwBoard().only, inMonth = bgwWhole(group).filter(bgwInMonth);
+  if (inMonth.length && !bgwMonthLines(bgwWhole(group)).length) {
+    return '<div class="bgw-held" role="status" data-testid="bank-group-no-days">' + bgbEsc(tx('No payments on the days chosen.')) + ' <button data-cbsid="BKS014-C36" type="button" class="bks-btn" data-testid="bank-group-all-days" onclick="bgwDays({})">' + bgbEsc(tx('All days')) + '</button></div>';
+  }
+  if (!month || inMonth.length) return '';
   const name = CBLocale.date(Date.parse(month + '-01T00:00:00Z'), { month: 'long', year: 'numeric', timeZone: 'UTC' });
   return '<div class="bgw-held" role="status" data-testid="bank-group-empty-month">' + bgbEsc(txf('Nothing left in {month}.', { month: name })) +
     ' <button data-cbsid="BKS014-C36" type="button" class="bks-btn" data-testid="bank-group-all-months" onclick="bgwMonth(\'\')">' + bgbEsc(tx('All months')) + '</button></div>';
@@ -278,8 +334,8 @@ function bgwHtml(group) {
   const title = '<b data-testid="bank-group-title">' + bgbEsc(group.label) + '</b> <small>' + bgbEsc(txn('{count} payment', '{count} payments', figures.count, {}) + ' · ' + bgbAmount(figures.total)) + '</small>';
   const close = '<button data-cbsid="CMP005" type="button" class="bks-btn" data-testid="bank-group-close" onclick="bgwClose()"' + (bgbPosting() ? ' disabled' : '') + '>' + bgbEsc(tx('Close')) + '</button>';
   return '<div class="bgw-box" data-testid="bank-group-window"><div class="bgw-head"><span class="grow">' + title + '</span>' + close + '</div>' +
-    '<div class="bgw-filters">' + bgwFiltersHtml(whole) + bgbChipsHtml(bgwMonthLines(whole), lines) + '</div>' + bgwStatementHtml() +
-    '<div class="bgw-chart" data-testid="bank-group-chart">' + bgwChartHtml(group, flags, lines) + '</div>' +
+    '<div class="bgw-filters">' + bgwFiltersHtml(whole) + bgbChipsHtml(bgwMonthLines(whole), lines) + bgwDaysHtml() + '</div>' + bgwStatementHtml() +
+    (bgwWeekOn() ? '<div class="bgw-week" data-days-table></div>' : '') + '<div class="bgw-chart' + (bgwWeekOn() ? ' bgw-away' : '') + '" data-testid="bank-group-chart">' + bgwChartHtml(group, flags, lines) + '</div>' +
     '<div class="bgw-mid">' + (bgwEmptyMonthHtml(group) || bgcOpenHtml(lines, bgbLineHtml, board, '', { html: bgbSortHtml(), whole, bare: true })) + '</div>' +
     '<div class="bgw-foot">' + bgwSummaryHtml(group, flags) + bgwDeadHtml() + bgwProgressHtml() + (typeof bulkQuestionHtml === 'function' ? bulkQuestionHtml() : '') + bgbLeftHtml() + '<div class="bgw-answer">' + bgbActionsHtml(group, bulkChart()) + '</div></div></div>';
 }
@@ -334,6 +390,7 @@ function bgwPaint() {
   if (toastBox && node.contains(toastBox)) document.body.appendChild(toastBox);
   node.innerHTML = bgwHtml(bgwGroup(board.open));
   if (!node.open) node.showModal();
+  bgwDaysPaint(node, bgwGroup(board.open));
   bgwToast(node);
   bgwFootTo(node, footTop);
   const back = focused ? node.querySelector(focused) : null;
