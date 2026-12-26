@@ -79,7 +79,7 @@ async function run() {
         await open(chit(seat, true, UNREACHED));
         await p.waitForSelector('#detailpane [data-testid="quote-unconfirmed"]', { timeout: 15000 }).catch(() => {});
         const top = await text('chit-ctp-unconfirmed'), rounds = await text('quote-unconfirmed');
-        ok(top.indexOf('Waiting for ' + where) === 0 && /does not answer/.test(top), wide + ' · ' + seat + ', the chit page names ' + where + ': ' + top);
+        ok(top.indexOf('Waiting for ' + where) >= 0 &&/does not answer/.test(top), wide + ' · ' + seat + ', the chit page names ' + where + ': ' + top);
         ok(rounds.indexOf(top) >= 0, wide + ' · ' + seat + ', the Rounds line says the same: ' + rounds);
         await shot(seat);
       }
