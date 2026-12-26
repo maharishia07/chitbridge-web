@@ -9,7 +9,7 @@
  */
 'use strict';
 (function () {
-  var LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|[a-z0-9-]+\.sslip\.io)$/;
+  var LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|([a-z0-9-]+\.)+sslip\.io)$/; /* a SIT box answers as staging.1-2-3-4.sslip.io */
   var asked = false;
   function call(path, options) {
     return fetch(CFG.API_BASE + path, Object.assign({ cache: 'no-store' }, options, { headers: Object.assign({ 'Content-Type': 'application/json', Authorization: 'Bearer ' + SESSION.token }, actingHeaders()) }));
