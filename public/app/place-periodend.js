@@ -36,10 +36,10 @@ function periodEndChoose(month, view) {
 }
 /** what a cell says where the server's answer is missing: never a blank a person could read as done */
 const periodEndUnknown = () => '<span class="muted">' + esc(tx('not known yet')) + '</span>';
-/** the word of a part of a month ({ state, words } from the server): the part missing = not known yet; a part that has nothing to say = a dash */
+/** the word of a part of a month ({ state, words } · { count, words } from the server): no words and no state or count of none = not known yet; a part that has nothing to say = a dash */
 function periodEndSaid(part) {
-  if (!part || !part.state) return periodEndUnknown();
-  return part.words ? '<span class="pe-' + esc(String(part.state)) + '">' + esc(part.words) + '</span>' : '–';
+  if (part && part.words) return '<span class="pe-' + esc(String(part.state || 'plain')) + '">' + esc(part.words) + '</span>';
+  return part && (part.state || part.count === 0) ? '–' : periodEndUnknown();
 }
 /** the month lock in a word, only as the server says it */
 function periodEndLockWord(lock) {
