@@ -9,3 +9,5 @@
 @media (max-width: 700px) { .cbtl-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Dues: a late row shows the button of its next step without pointing at it (accounts-page.css hides repeated row buttons until hover) */
 .dl-step[data-step='remind'] [data-testid^='dues-remind-'], .dl-step[data-step='pay'] [data-testid^='dues-pay-'] { opacity: 1 !important; }
+/* the step's button is the first of the pair in every row, so it stands at one x position whether it is Remind or Receive */
+.dl-step[data-step='remind'] [data-testid^='dues-remind-'] { order: -1; }
