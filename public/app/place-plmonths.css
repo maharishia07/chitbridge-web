@@ -13,4 +13,9 @@
 .plm .bk-st th:first-child, .plm .bk-st td:first-child { position: sticky; left: 0; background: var(--card) }
 .plm .bk-st tr.bk-profit td { position: sticky; bottom: 0; background: var(--card); border-top: 2px solid var(--line) }
 .plm .bk-st td.num, .plm .bk-st th.num { white-space: nowrap }
+/* the choices in the title line (bkTitleMore): every box as wide as its words, one row on a laptop window, and the title bar as tall as what it holds; Print is inside Export there ("Print or save as PDF") */
+.titlebar:has(.title-more [data-testid="pl-bar"]) { flex: 0 0 auto }
+.title-more [data-testid="pl-bar"] { margin: 0; gap: 4px }
+.title-more [data-testid="pl-bar"] .inp { width: auto; max-width: 11em; padding-inline: 6px }
+@media screen and (min-width: 701px) and (max-width: 1280px) { .title-more [data-testid="pl-print"] { display: none } }
 @media print { .plm .bk-scroll { overflow: visible } }
