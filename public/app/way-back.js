@@ -2,6 +2,7 @@
  * ID        BKS001
  * OWNER     cb-ux-locale
  * RISK      ui
+ * CARD      29-qa-test-tooling-ux-locale-and-design-system/design-system
  * OWNS      CBBack: the stamp on every history entry · a page chosen from the menu opens at its top (CBBack.top) · "Back to <page>" after a press INSIDE a page, nothing after the menu, an address or the first page · the place in the list on the way back
  * CALLED BY accounts.html (<script src>, straight after accounts-shell-unsaved.js, whose Back guard must hear the press first) · the pages whose title row
  *           is hidden (an open ledger, a bank account's lines) put CBBack.html() in their own row
@@ -111,16 +112,16 @@
 
   /** a page chosen from the menu opens at its top: the window and every box that had been scrolled go back to 0, now and once the page has painted. Only "Back to <page>" returns to the old place (restore) */
   function top() {
-    var n = here.n;
-    function up() {
-      if (here.n !== n) return;
+    var opened = here.n;
+    function reset() {
+      if (here.n !== opened) return;
       if (root.scrollTo) root.scrollTo(0, 0);
       if (document.querySelectorAll) Array.prototype.forEach.call(document.querySelectorAll('.main, .main *, .content, .content *'), function (box) { if (box.scrollTop) box.scrollTop = 0; }); /* accounts.html scrolls <main class="main">, above .content */
-      (places[n] = {});
+      (places[opened] = {});
     }
     settling = Date.now() + 500;
-    up();
-    soon(function () { n = here.n; up(); });
+    reset();
+    soon(function () { opened = here.n; reset(); });
   }
 
   /* ── the button ── */
