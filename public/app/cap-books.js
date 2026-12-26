@@ -5424,7 +5424,16 @@ function bkDuesServerHead(key) {
   return head && typeof head.count === 'number' && typeof head.total_minor === 'number' ? head : null;
 }
 /** A0-16: the ONE reader of owed · paid ahead · net, either side, from the server's whole-set heads (side_groups) and its signed total_minor, never added here: { owed, paid, net } as positives, or null (no head, none paid ahead, an older api with no 'cadv', hidden heads, a net not on the owed side). DUES-CREDIT-SIDE-1: bkDuesNetLine is the customer words of it */
+/** FIN-250: the server's own owed, paid ahead and net of ONE side (side_net); total_minor holds both sides. undefined = an older api that sends none, so the heads below say it */
+function bkDuesNetServed(reply, side) {
+  var served = reply && reply.side_net && reply.side_net[side === 'supplier' ? 'supplier' : 'customer'];
+  if (!served) return undefined;
+  if (served.paid_ahead_minor > 0 && served.net_minor > 0) return { owed: served.owed_minor, paid: served.paid_ahead_minor, net: served.net_minor }; /* sum-ok: sign only, the server's own figures */
+  return null;
+}
 function bkDuesNetParts(reply, side) {
+  var served = bkDuesNetServed(reply, side);
+  if (served !== undefined) return served;
   var h = reply && reply.side_groups, sup = side === 'supplier', paid = h && h[sup ? 'adv' : 'cadv'], owed = h && h[sup ? 'pay' : 'rcv'], net = reply && reply.total_minor;
   return bkDuesNetNone(h, paid, owed, net, sup) ? null : { owed: Math.abs(owed.total_minor), paid: Math.abs(paid.total_minor), net: Math.abs(net) }; /* sum-ok: sign only, the server's own heads */
 }
