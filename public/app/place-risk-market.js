@@ -2,8 +2,8 @@
  * ID        LIB019
  * OWNER     cb-compliance
  * OWNS      the registration 'market' (switch word risk-market; this file is fetched only when the word is on, books-places.js)
- * CALLED BY app/books-places.js (fetch) · cap-books-risk.js through CBRiskParts (the registration waits in CBRiskQueue until risk-parts.js loads)
- * FLOW      word on ──▶ this file waits in CBRiskQueue ──▶ the market figures of GET /api/books/risk (none yet: "not ready yet"), else one row an item
+ * CALLED BY app/books-places.js (fetch) · cap-books-risk.js through CBRiskParts (CBRiskParts.add; risk-parts.js is on the page before any part is fetched)
+ * FLOW      word on ──▶ this file adds its part ──▶ the market figures of GET /api/books/risk (none yet: "not ready yet"), else one row an item
  * CARD      21-compliance-attestation-and-trade/README
  * RISK      ui (the server's figures; nothing is added or worked out here)
  */
@@ -37,5 +37,5 @@
     return '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + market.items.map(function (item) { return row(item, say); }).join('') + '</tbody></table></div>' + more;
   }
 
-  (root.CBRiskQueue = root.CBRiskQueue || []).push({ key: 'market', order: 4, title: 'Market', tile: tile, body: body });
+  root.CBRiskParts.add({ key: 'market', order: 4, title: 'Market', tile: tile, body: body });
 })(typeof window !== 'undefined' ? window : globalThis);

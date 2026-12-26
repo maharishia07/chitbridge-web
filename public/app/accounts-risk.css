@@ -21,3 +21,6 @@ dialog.sheet.rk-pop { width: min(820px, calc(100vw - 16px)); }
 .rk-bills td.num { text-align: right; }
 .rk-bills tr[data-rk-bill] { cursor: pointer; }
 @media (max-width: 600px) { .rk-tiles { grid-template-columns: 1fr 1fr; } .rk-band { grid-template-columns: minmax(0, 1fr); } }
+/* the first line sits under the title, so that Cash is higher on the first screen */
+.rk { margin-top: -16px; }
+.rk > p:first-child { margin-top: 0; }

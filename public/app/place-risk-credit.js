@@ -2,8 +2,8 @@
  * ID        LIB017
  * OWNER     cb-compliance
  * OWNS      the registration 'credit' (switch word risk-credit; this file is fetched only when the word is on, books-places.js)
- * CALLED BY app/books-places.js (fetch) · cap-books-risk.js through CBRiskParts (the registration waits in CBRiskQueue until risk-parts.js loads)
- * FLOW      word on ──▶ this file waits in CBRiskQueue ──▶ tile from the credit figures of GET /api/books/risk; body '' keeps the page's late list
+ * CALLED BY app/books-places.js (fetch) · cap-books-risk.js through CBRiskParts (CBRiskParts.add; risk-parts.js is on the page before any part is fetched)
+ * FLOW      word on ──▶ this file adds its part ──▶ tile from the credit figures of GET /api/books/risk; body '' keeps the page's late list
  * CARD      21-compliance-attestation-and-trade/README
  * RISK      ui (the server's figures; nothing is added or counted here)
  */
@@ -18,5 +18,5 @@
     return { big: say.money(kind.amount_minor), under: under, bad: !!under };
   }
 
-  (root.CBRiskQueue = root.CBRiskQueue || []).push({ key: 'credit', order: 1, title: 'Credit', tile: tile, body: function () { return ''; } });
+  root.CBRiskParts.add({ key: 'credit', order: 1, title: 'Credit', tile: tile, body: function () { return ''; } });
 })(typeof window !== 'undefined' ? window : globalThis);

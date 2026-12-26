@@ -3,7 +3,7 @@
  *
  * ⭐ ONE CALCULATION: every count, amount and date is the server's — GET /api/books/risk (api lib/risk-view) and, in the popup, the Dues list's own GET /api/books/dues?late=. This page adds and rounds nothing.
  * ⭐ NOT LOOKED AT AND FAILED NEVER LOOK CLEAN: a kind the server did not check says so; a failed read says "Could not be read". NOT HERE YET: the unusual bank patterns (read through the helper of "What stands out"), accepted with a reason, a screen for privacy requests.
- * Host globals (accounts.html): api · EP · esc · tx · txf · bkMoney · bkDate · show · toast · cbRefusalSaid · CBLocale · CBRiskWords · CBRiskCash (risk-cash-rows.js).
+ * Host globals (accounts.html): api · EP · esc · tx · txf · bkMoney · bkDate · shopDay · show · toast · cbRefusalSaid · CBLocale · CBRiskWords · CBRiskCash (risk-cash-rows.js).
  * OWNS      RISK (this view's state) and the Risk & Compliance view (rkView · rkLoad · rkPaint · rkPop)
  * CALLED BY public/accounts.html (BK.views.risk)
  * FLOW      #risk → rkView() → GET /api/books/risk → five bands → a credit band opens the popup → GET /api/books/dues?finance=1&late=
@@ -33,6 +33,7 @@ var RK_POPUP = { late: 'any', over_60: 'over_60', '31_60': '31_60', up_to_30: 'u
 
 /** an amount as the books write money, in the currency the answer came in; nothing for no amount */
 const rkMoney = (minor) => (minor === null || minor === undefined ? '' : bkMoney(minor, RISK.answer && RISK.answer.currency));
+const rkDate = (day) => (typeof shopDay === 'function' ? shopDay(day, 'short') : bkDate(day)); /* 05 Jan 27: the one day writer (helpers.js shopDay), this page writes none itself */
 /** a sentence in the small grey type */
 const rkHint = (words) => '<p class="hint">' + esc(words) + '</p>';
 
@@ -80,7 +81,7 @@ function rkRefusedWords(error) {
 }
 /** the heading line: cash. No count of late things here: it would open no list of its own, so nobody could check it */
 function rkSummary(summary) {
-  return CBRiskWords.parts(summary, { tx, txf, money: rkMoney, date: bkDate }).join(' · '); /* app/risk-words.js: the one set of words, Home's line reads it too */
+  return CBRiskWords.parts(summary, { tx, txf, money: rkMoney, date: rkDate }).join(' · '); /* app/risk-words.js: the one set of words, Home's line reads it too */
 }
 /** what a band says beyond its points: what was looked at and what was not, from its checks (CBRiskWords) */
 function rkStateWords(kind, points) {
@@ -93,7 +94,7 @@ function rkStateWords(kind, points) {
 /** when a point falls: a return or a privacy request says the day it is or was due, anything else its day */
 function rkWhen(point) {
   if (!point.date) return '';
-  const day = { date: bkDate(point.date) };
+  const day = { date: rkDate(point.date) };
   if (point.rule === 'return_overdue' || (point.rule === 'privacy_request' && point.late)) return txf('was due {date}', day);
   return point.rule === 'privacy_request' ? txf('due {date}', day) : day.date;
 }
@@ -126,7 +127,7 @@ function rkPoint(kind, point) {
 const rkCashLine = (words, value) => '<li><b>' + esc(words) + '</b> <span class="hint">' + esc(value) + '</span></li>';
 /** the lowest day or the shortfall, in the Overview's own words (mis-charts cashWords: cents, translated) */
 function rkCashSentence(cash) {
-  const words = MC.cashWords(cash,{ tx: tx, money: bkMoney, date: CBLocale.date, cur: cash.currency });
+  const words = MC.cashWords(cash,{ tx: tx, money: bkMoney, date: rkDate, cur: cash.currency });
   return words ? '<li>' + esc(words) + '</li>' : '';
 }
 /** the cash band's own lines: GET /cashflow as it answers it (nothing added or worked out here) */
@@ -176,7 +177,7 @@ function rkBand(kind, table) {
 /** what a part is given: the server's entry for its kind, its own read if it has one, and the page's writers */
 function rkPartContext(part, kind) {
   const own = part.load ? RISK.partData[part.key] || {} : { data: kind.key === 'cash' ? RISK.cash : null };
-  return { kind: kind, answer: RISK.answer, data: own.data, failed: own.failed, say: { tx: tx, txf: txf, esc: esc, money: rkMoney, date: CBLocale.date } };
+  return { kind: kind, answer: RISK.answer, data: own.data, failed: own.failed, say: { tx: tx, txf: txf, esc: esc, money: rkMoney, date: rkDate } };
 }
 /** a part with its own read that has not answered yet */
 const rkStillReading = (part) => !!part.load && !RISK.partData[part.key];
@@ -195,7 +196,7 @@ function rkReadyHtml() {
     const part = parts.find((one) => one.key === kind.key);
     return rkBand(kind, part && !rkStillReading(part) ? CBRiskParts.body(part, rkPartContext(part, kind)) : '');
   }).join('');
-  const first = parts.length && typeof CBRiskFirst !== 'undefined' ? CBRiskFirst.html(RISK.answer, { tx: tx, txf: txf, esc: esc, money: rkMoney, date: bkDate }) : '';
+  const first = parts.length && typeof CBRiskFirst !== 'undefined' ? CBRiskFirst.html(RISK.answer, { tx: tx, txf: txf, esc: esc, money: rkMoney, date: rkDate }) : '';
   return '<p data-testid="rk-summary">' + esc(rkSummary(RISK.answer.summary)) + '</p>' + first + (tiles ? '<div class="rk-tiles">' + tiles + '</div>' : '') + bands;
 }
 /** after the paint: each part with its own read asks once, so the other bands never wait for it */
@@ -269,8 +270,8 @@ const rkDaysWords = (days) => (days ? txf(days === 1 ? '{n} day' : '{n} days', {
 function rkCols() {
   return [
     { key: 'name', label: tx('Customer'), prio: 1, sort: 'name', w: 280, html: true, cell: (row) => esc(row.name || '') },
-    { key: 'oldest', label: tx('Oldest bill due'), prio: 2, sort: 'oldest', w: 150, cell: (row) => (rkOldestDue(row) ? bkDate(rkOldestDue(row)) : '') },
-    { key: 'days', label: tx('Days late'), prio: 1, sort: 'days', w: 110, num: true, cell: (row) => rkDaysWords(row.customer_oldest_days) },
+    { key: 'oldest', label: tx('Oldest bill due'), prio: 2, sort: 'oldest', w: 150, cell: (row) => (rkOldestDue(row) ? rkDate(rkOldestDue(row)) : '') },
+    { key: 'days', label: tx('Days late'), prio: 1, sort: 'days', w: 110, num: true, cell: (row) => rkDaysWords(row.days_late) },
     { key: 'late', label: tx('Late'), prio: 1, sort: 'late', w: 160, num: true, keep: true, cell: (row) => rkMoney(rkLateOf(row)) }
   ];
 }
@@ -280,7 +281,7 @@ function rkSorts() {
     { key: 'late', label: tx('Late'), cmp: bkSortBy(rkLateOf, true) },
     { key: 'name', label: tx('Customer'), cmp: bkSortBy((row) => row.name || '') },
     { key: 'oldest', label: tx('Oldest bill due'), cmp: bkSortBy((row) => rkOldestDue(row) || '9999') },
-    { key: 'days', label: tx('Days late'), cmp: bkSortBy((row) => row.customer_oldest_days || 0, true) }
+    { key: 'days', label: tx('Days late'), cmp: bkSortBy((row) => row.days_late || 0, true) }
   ];
 }
 /** the matched rows in the order chosen */
@@ -386,9 +387,9 @@ const rkNoItems = () => tx('Typed in Accounts: its items were not kept.');
 /** one bill of an opened row; a bill typed in Accounts has no items to open. `said`: the reason already stands above all of them */
 function rkBill(bill, said) {
   const kept = bill.chit_id ? ' data-rk-bill="' + esc(bill.chit_id) + '" tabindex="0"' : '';
-  const due = bill.due_date ? txf('due {date}', { date: bkDate(bill.due_date) }) : '';
+  const due = bill.due_date ? txf('due {date}', { date: rkDate(bill.due_date) }) : '';
   const lateBy = bill.overdue ? txf('{n} days late', { n: bill.days_overdue }) : '';
-  const row = '<tr' + kept + '><td>' + esc(bill.bill_no || (bill.date ? bkDate(bill.date) : '')) + '</td><td class="hint">' + esc(due) + '</td><td class="hint">' + esc(lateBy) + '</td><td class="num">' + esc(rkMoney(bill.owed_minor)) + '</td></tr>';
+  const row = '<tr' + kept + '><td>' + esc(bill.bill_no || (bill.date ? rkDate(bill.date) : '')) + '</td><td class="hint">' + esc(due) + '</td><td class="hint">' + esc(lateBy) + '</td><td class="num">' + esc(rkMoney(bill.owed_minor)) + '</td></tr>';
   return bill.chit_id || said ? row : row + '<tr><td colspan="4" class="hint">' + esc(rkNoItems()) + '</td></tr>';
 }
 /** one page of a customer's late bills (the server picks them: the reason "overdue", most days late first) */
@@ -490,7 +491,7 @@ async function rkPopLoad() {
 const rkCsvLine = (cells) => cells.map(bkCsvCell).join(',') + '\r\n';
 /** what the list holds, as a file; the amounts as the books write plain figures */
 function rkCsv(popup, rows) {
-  const lines = rows.map((row) => rkCsvLine([row.name || '', row.customer_oldest_days || '', bkMinorText(rkLateOf(row), RISK.answer.currency)]));
+  const lines = rows.map((row) => rkCsvLine([row.name || '', row.days_late || '', bkMinorText(rkLateOf(row), RISK.answer.currency)]));
   const head = popup.head.map((words) => rkCsvLine([words])).join('');
   bkSaveCsv('late-customers.csv', head + rkCsvLine([tx('Customer'), tx('Days late'), tx('Late')]) + lines.join(''));
 }

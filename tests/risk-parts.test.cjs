@@ -34,12 +34,10 @@ for (const name of pages) {
   const users = ['risk-part-', 'cap-books-risk.js'].map(at).filter((found) => found >= 0);
   if (users.length) assert.ok(at('risk-parts.js') >= 0 && users.every((found) => at('risk-parts.js') < found), name + ': risk-parts.js must load before the parts and cap-books-risk.js');
 }
-/* a part file may run before the frame or after it: either way its part is there */
-const file = require.resolve('../public/app/risk-parts.js');
-delete require.cache[file];
-global.CBRiskQueue = [{ key: 'operations', order: 3, body: () => '' }];
-const fresh = require(file);
-global.CBRiskQueue.push({ key: 'compliance', order: 5, body: () => '' });
-on = ['risk-operations', 'risk-compliance'];
-assert.deepStrictEqual(keys(fresh.shown({})), ['operations', 'compliance']);
+/* a part file is fetched by books-places.js and adds itself at once, so the frame stands on that page before the fetcher */
+const accounts = fs.readFileSync(path.join(__dirname, '../public/accounts.html'), 'utf8');
+assert.ok(accounts.indexOf('<script src="/app/risk-parts.js">') >= 0 && accounts.indexOf('<script src="/app/risk-parts.js">') < accounts.indexOf('<script src="/app/books-places.js">'), 'risk-parts.js must stand before books-places.js');
+require('../public/app/place-risk-operations.js');
+on = ['risk-operations'];
+assert.deepStrictEqual(keys(parts.shown({})), ['operations'], 'a part file adds its own part');
 console.log('risk-parts: 7 cases, 0 failed');
