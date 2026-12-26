@@ -2,3 +2,4 @@
 .paylist-suppliers [data-testid="dues-title"] { font-weight: 700; font-size: 1rem; }
 .paylist-suppliers .attn-col { margin-top: 18px; }
 .paylist-held { color: var(--grey); padding: 4px 12px; }
+.paylist-due { display: inline-block; white-space: nowrap; padding-right: 16px; }
