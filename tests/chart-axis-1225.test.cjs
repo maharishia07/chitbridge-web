@@ -247,7 +247,7 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
   box.window = box;
   box.globalThis = box;
   box.esc = (text) => String(text);
-  box.CBUiMoney = { shortText: (minor) => 's' + minor };
+  box.CBUiMoney = { shortText: (minor) => 's' + minor, groupedText: String, minorToMajor: () => 1e9 /* every amount here is a large one, written short */ };
   vm.createContext(box);
   ['engine/chart-draw.js', 'engine/chart-draw-rows.js'].forEach((file) => vm.runInContext(read(file), box));
   const points = [{ key: 'a', label: 'a', value: -2450000, line: 0 }, { key: 'b', label: 'b', value: 550000, line: null }];
