@@ -71,8 +71,9 @@ ok('P2-7 guard: every write control of the Day book asks the seat rule', () => {
 ok('P2-2: every tab the auditor keeps is a row of the accounts page menu, so none falls back to the first row', () => {
   const html = pageText('accounts.html');
   const tabs = (acting.match(/AUDITOR_TABS = \[([^\]]*)\]/) || [])[1].match(/'(\w+)'/g).map((x) => x.slice(1, -1));
-  const places = read('public/app/books-places.js'); /* a place for a new books page adds its own menu row when its word is on (Period end) */
-  tabs.forEach((t) => assert.ok(html.includes("['" + t + "', '") || places.includes("MENU_VIEWS.push(['" + t + "', '"), t + ' has no NAV row'));
+  /* a tab of a switch word has its row added by books-places.js when the word is on (periodend, 26 Dec); with the word off there is no page to fall back from */
+  const added = read('public/app/books-places.js');
+  tabs.forEach((t) => assert.ok(html.includes("['" + t + "', '") || added.includes("MENU_VIEWS.push(['" + t + "', '"), t + ' has no NAV row'));
   assert.ok(/\['daybook', 'Day book'/.test(html) && /\['ledgers', 'Ledgers'/.test(html));
 });
 ok('P2-8: no pill is ever empty; a word only on the exception rows; the head carries the count once as a filter', () => {
