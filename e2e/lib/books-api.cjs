@@ -39,8 +39,13 @@ const sideHeadOf = (row) => { const net = row.balance_minor || 0; if (row.side =
 /** the heads over the whole set, every key present (lib/books-dues.js sideGroups) */
 const sideGroupsOf = (rows) => rows.reduce((heads, row) => { const head = heads[sideHeadOf(row)]; head.count++; head.total_minor += row.balance_minor || 0; return heads; },
   { rcv: { count: 0, total_minor: 0 }, cadv: { count: 0, total_minor: 0 }, adv: { count: 0, total_minor: 0 }, pay: { count: 0, total_minor: 0 } });
+/** each side's owed · paid ahead · net from the heads (lib/books-dues.js sideNets): the customers' two heads as they are, the suppliers' two turned round; null when the answer has no heads */
+const sideNetOf = (owed, paid, turned) => ({ owed_minor: turned(owed), paid_ahead_minor: 0 - turned(paid), net_minor: turned(owed + paid) });
+const sideNetsOf = (heads) => (heads ? { customer: sideNetOf(heads.rcv.total_minor, heads.cadv.total_minor, (minor) => minor), supplier: sideNetOf(heads.pay.total_minor, heads.adv.total_minor, (minor) => 0 - minor) } : null);
 /** GET /api/books/dues */
-const dues = (parties, o) => Object.assign({ currency: 'INR', asOf: '2026-10-03', needs: { customer: noNeeds(), supplier: noNeeds() }, side_groups: sideGroupsOf((parties || []).map(dueRow)),
+const dues = (parties, o) => withSideNet(duesAnswer(parties, o));
+const withSideNet = (answer) => (answer.side_net === undefined ? Object.assign(answer, { side_net: sideNetsOf(answer.side_groups) }) : answer);
+const duesAnswer = (parties, o) => Object.assign({ currency: 'INR', asOf: '2026-10-03', needs: { customer: noNeeds(), supplier: noNeeds() }, side_groups: sideGroupsOf((parties || []).map(dueRow)),
   parties: (parties || []).map(dueRow).map((row) => Object.assign({ owes_now: owesNowOf(row) }, row)), total: (parties || []).length, limit: 100, more: false, next: null, total_minor: (parties || []).reduce((t, p) => t + (p.balance_minor || 0), 0), aged_totals: { customer: { not_due: 0, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0, worst: null, no_terms_minor: 0, terms: 'ok', balance_minor: 0, not_itemised_minor: 0, books_minor: 0 }, supplier: null } }, o || {});
 /** one row of GET /api/books/periods */
 const periodRow = (fy, period, status) => ({ entity_id: 'ent-M', status: status || 'open', fiscal_year: fy, period, start_date: '2026-04-01', end_date: '2026-04-30', entries: 0, sales_minor: 0, lock: { may: true, why: '' }, reopen: { may: false, why: null }, lock_trail: [] });   /* lock_trail: api #910 ACC-240 sends the lock, unlock and relock trail on every month */

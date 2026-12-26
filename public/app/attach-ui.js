@@ -63,6 +63,27 @@ CBATT.busy = false;
 if (typeof EP !== 'undefined' && EP && !EP.attUpload) {
   EP.cbAttUpload = { m: 'POST', p: '/api/attachments', ok: 'y' };
 }
+/** attach-pick.js did not arrive: the press is answered in words, never a crash */
+function cbAttachNoPicker() {
+  if (typeof cbAttachChoose === 'function') return false;
+  toast('The file picker did not load. Reload the page and try again.');
+  return true;
+}
+/** why a new file cannot be picked now, said in words: the picker did not arrive, or a file is still going up */
+function cbAttachNotNow() {
+  if (cbAttachNoPicker()) return true;
+  /* ⚠️ ONE UPLOAD AT A TIME. Two pickers open at once produce two toasts racing over one screen repaint, and the
+     second overwrites the first's "done" with its own "uploading…". */
+  if (!CBATT_UI.busy) return false;
+  toast('One file is still uploading — one moment');
+  return true;
+}
+/** tell the page what happened; best effort: failing here changes nothing the user sees */
+function cbAttachSay(name, detail) {
+  try {
+    document.dispatchEvent(new CustomEvent(name, { detail: detail }));
+  } catch (_) { /* best effort */ }
+}
 function cbAttachEP() {
   return typeof EP !== 'undefined' && EP && EP.attUpload ? 'attUpload' : 'cbAttUpload';
 }
@@ -271,15 +292,14 @@ function cbAttachButton(ctx) {
  * whole reason the size check lives client-side. Discovering it at flush would mean the chit has ALREADY BEEN
  * SENT and the evidence silently did not go with it — the worst possible moment to find out.
  */
-CBATT.stage = {}; /* bucket -> [{ key, file, line_index, name, size, mime }] */
-CBATT.stageSeq = 0;
+/* CBATT_UI.stage: bucket -> [{ key, file, line_index, name, size, mime }] */
 
 function cbAttachStaged(bucket) {
-  return (CBATT.stage[bucket] || []).slice();
+  return (CBATT_UI.stage[bucket] || []).slice();
 }
 function cbAttachUnstage(bucket, key) {
-  var list = CBATT.stage[bucket] || [];
-  CBATT.stage[bucket] = list.filter(function (item) {
+  var list = CBATT_UI.stage[bucket] || [];
+  CBATT_UI.stage[bucket] = list.filter(function (item) {
     return String(item.key) !== String(key);
   });
   try {
@@ -295,25 +315,24 @@ function cbAttachUnstage(bucket, key) {
  */
 async function cbAttachStage(bucket, opts) {
   opts = opts || {};
+  if (cbAttachNoPicker()) return null;
   var file = await cbAttachChoose();
   if (!file) return null; // cancelled — silent, cancelling is not an error
   if (!cbAttachAccept(file)) return null;
 
   var entry = {
-    key: 'stg' + ++CBATT.stageSeq,
+    key: 'stg' + ++CBATT_UI.stageSeq,
     file: file,
     name: file.name,
     size: file.size,
     mime: file.type || 'application/octet-stream',
     line_index: opts.line_index == null || opts.line_index === '' || isNaN(+opts.line_index) ? null : +opts.line_index
   };
-  (CBATT.stage[bucket] = CBATT.stage[bucket] || []).push(entry);
+  (CBATT_UI.stage[bucket] = CBATT_UI.stage[bucket] || []).push(entry);
   /* ⚠️ The File object is held, NOT its base64. Encoding several photos up front would put three times their
      size in memory for as long as the compose modal is open, for bytes that may never be sent. Encode at flush,
      one at a time. */
-  try {
-    document.dispatchEvent(new CustomEvent('cb-attach-staged', { detail: { bucket: bucket, entry: entry } }));
-  } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+  cbAttachSay('cb-attach-staged', { bucket: bucket, entry: entry });
   return entry;
 }
 
@@ -334,7 +353,7 @@ async function cbAttachStage(bucket, opts) {
  */
 async function cbAttachFlush(bucket, chit_id, opts) {
   opts = opts || {};
-  var list = CBATT.stage[bucket] || [];
+  var list = CBATT_UI.stage[bucket] || [];
   if (!list.length) return { uploaded: [], failed: [] };
   if (!chit_id)
     return {
@@ -359,16 +378,14 @@ async function cbAttachFlush(bucket, chit_id, opts) {
       kept.push(staged); /* keep it — a retry must still be possible */
     }
   }
-  if (kept.length) CBATT.stage[bucket] = kept;
-  else delete CBATT.stage[bucket];
+  if (kept.length) CBATT_UI.stage[bucket] = kept;
+  else delete CBATT_UI.stage[bucket];
 
   /* ⚠️ SAID OUT LOUD. A partial failure that only appears in a return value is a partial failure nobody sees. */
   if (failed.length) {
     toast(failed.length + ' of ' + list.length + ' file(s) did not attach — they are still here, try again.');
   }
-  try {
-    document.dispatchEvent(new CustomEvent('cb-attach-flushed', { detail: { bucket: bucket, chit_id: chit_id, uploaded: uploaded, failed: failed } }));
-  } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+  cbAttachSay('cb-attach-flushed', { bucket: bucket, chit_id: chit_id, uploaded: uploaded, failed: failed });
   return { uploaded: uploaded, failed: failed };
 }
 
@@ -408,12 +425,7 @@ async function cbAttachPick(ctxJson) {
     return null;
   }
 
-  /* ⚠️ ONE UPLOAD AT A TIME. Two pickers open at once produce two toasts racing over one screen repaint, and the
-     second overwrites the first's "done" with its own "uploading…". */
-  if (CBATT.busy) {
-    toast('One file is still uploading — one moment');
-    return null;
-  }
+  if (cbAttachNotNow()) return null;
 
   var file = await cbAttachChoose();
   if (!file) return null; // cancelled — silent, because cancelling is not an error
@@ -423,7 +435,7 @@ async function cbAttachPick(ctxJson) {
      wait for a rejection that was knowable before the first byte moved. Same 6 MB ceiling as MAX_BYTES. */
   if (!cbAttachAccept(file)) return null;
 
-  CBATT.busy = true;
+  CBATT_UI.busy = true;
   toast('Attaching "' + file.name + '"…');
   try {
     var body = { chit_id: ctx.chit_id, name: file.name, mime: file.type || 'application/octet-stream', data_base64: await cbAttachB64(file) };
@@ -433,14 +445,12 @@ async function cbAttachPick(ctxJson) {
     if (ctx.line_index != null && ctx.line_index !== '' && !isNaN(+ctx.line_index)) body.line_index = +ctx.line_index;
 
     var reply = await api(cbAttachEP(), { body: body });
-    CBATT.busy = false;
+    CBATT_UI.busy = false;
     toast('Attached "' + file.name + '"');
 
     /* Two ways to hear about it, because the two consumers differ: screens that render HTML strings pass a
        function NAME through the attribute, and anything holding real elements can listen for the event. */
-    try {
-      document.dispatchEvent(new CustomEvent('cb-attach-added', { detail: { ctx: ctx, attachment: reply } }));
-    } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+    cbAttachSay('cb-attach-added', { ctx: ctx, attachment: reply });
     if (ctx.after && typeof window[ctx.after] === 'function') {
       try {
         window[ctx.after]();
@@ -448,7 +458,7 @@ async function cbAttachPick(ctxJson) {
     }
     return reply;
   } catch (e) {
-    CBATT.busy = false;
+    CBATT_UI.busy = false;
     toast((e && e.message) || 'Could not attach that file');
     return null;
   }
@@ -469,7 +479,7 @@ async function cbAttachPick(ctxJson) {
 async function cbAttachOpen(id) {
   if (!id) return;
   try {
-    var url = CBATT.urls[id];
+    var url = CBATT_UI.urls[id];
     var mime = '';
     if (!url) {
       var res = await fetch(CFG.API_BASE + '/api/attachments/' + encodeURIComponent(id), {
@@ -479,10 +489,10 @@ async function cbAttachOpen(id) {
       var blob = await res.blob();
       mime = String(blob.type || '').toLowerCase();
       url = URL.createObjectURL(blob);
-      CBATT.urls[id] = url;
-      CBATT.urls[id + ':mime'] = mime;
+      CBATT_UI.urls[id] = url;
+      CBATT_UI.urls[id + ':mime'] = mime;
     } else {
-      mime = CBATT.urls[id + ':mime'] || '';
+      mime = CBATT_UI.urls[id + ':mime'] || '';
     }
 
     var renderable = /^image\/(png|jpe?g|gif|webp|bmp)$/.test(mime) || mime === 'application/pdf';

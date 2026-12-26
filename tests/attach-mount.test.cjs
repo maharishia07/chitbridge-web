@@ -64,5 +64,16 @@ const file = (name, size) => ({ name, size, type: 'application/pdf' });
     const bad = []; const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((f) => { const p = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== 'node_modules') walk(p); } else if (/\.(html|js)$/.test(f.name) && f.name !== 'till.html') { if (/href\s*=\s*["'`][^"'`]*\/api\/attachments/.test(fs.readFileSync(p, 'utf8'))) bad.push(f.name); } });
     walk(path.join(ROOT, 'public')); assert.deepStrictEqual(bad, []);
   });
+  await it('the picker file did not arrive: pressing Attach says so in words, no crash, no POST', async () => {
+    const said = [], alone = { toast: (m) => said.push(m), document: globalThis.document, esc: globalThis.esc };
+    alone.window = alone;
+    require('vm').createContext(alone);
+    require('vm').runInContext(fs.readFileSync(path.join(ROOT, 'public', 'app', 'attach-ui.js'), 'utf8'), alone);
+    assert.strictEqual(await alone.cbAttachPick({ chit_id: 'c1' }), null);
+    assert.strictEqual(await alone.cbAttachStage('reply'), null);
+    assert.strictEqual(said.length, 2);
+    assert(said.every((t) => /picker did not load/.test(t)), said.join(' / '));
+    assert.strictEqual(posts.length, 1);
+  });
   console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })();
