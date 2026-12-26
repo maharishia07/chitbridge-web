@@ -70,6 +70,6 @@ const settle = () => new Promise((done) => setImmediate(done));
   assert.strictEqual(typeof global.OVERVIEW.redraw, 'function', 'the page leaves its painter for the resize redraw of the charts');
   const whole = doHtml(answer(), 'LARGE-CHARTS');
   const at = (mark) => whole.indexOf(mark);
-  assert.ok(at('do-table') < at('LARGE-CHARTS') && at('LARGE-CHARTS') < at('do-stands'), 'the two large charts come straight after the table');
+  assert.ok(at('do-table') < at('LARGE-CHARTS') && !/do-stands|do-owed/.test(whole), 'the two large charts come straight after the table, nothing under them');
   console.log('books-doing: ok');
 })().catch((failure) => { console.error(failure); process.exit(1); });

@@ -4,7 +4,7 @@
  * CALLED BY app/books-places.js (fetched only when the word "doing" is on; it hands its painter to CBPlaces.add): off, today's page stands and nothing here runs
  * FLOW      doView() → GET /api/books/overview?period= → doPaint(): the headline · the Risk line · the table · the charts, one under the other at the page's width
  * ⭐ NO FIGURE OF ITS OWN: every amount and date is the read's. Nothing is added or taken away here; what the read does not give is left out, with a word why where a reader would miss it.
- * ⚠️ Today's findings stay here until Risk & Compliance has a place for them; nothing leaves before that.
+ * ⚠️ The dues-by-age charts stay here until Risk & Compliance has them.
  * NEEDS     cap-books-findings.js · cap-books-overview.js (its chart cards and state) · mis-charts.js
  * ID        BKS026
  * OWNER     cb-reports
@@ -67,7 +67,7 @@ function doTable(answer) {
  * waits for its place on Risk & Compliance. The charts arrive drawn (charts, later), so this stays a reading of the answer. */
 function doHtml(answer, charts, later) {
   const top = (typeof ovHeadline === 'function' ? ovHeadline(answer) : '') + doRiskLine(answer) + doTable(answer) + (charts || '');
-  return top + '<div class="do-stands"></div>' + (later || '');
+  return top + (later || '');
 }
 /** today's line that keeps a reader from expecting profit per item: one small line at the foot */
 function doFoot() {
@@ -124,7 +124,6 @@ function doPaint() {
     ovChartWire(box.querySelector('.do-pics'));
     doArrows(box);
     OVERVIEW.redraw = doPaint; /* a resized window draws the charts again (cap-books-overview's one listener) */
-    if (typeof ovFindingsPaint === 'function') ovFindingsPaint(box.querySelector('.do-stands')); /* today's part 'findings' stays on the page, under the figures */
   }
 }
 /** the page's read; a newer load wins */
