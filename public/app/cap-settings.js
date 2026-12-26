@@ -241,6 +241,7 @@ var CBSettings = (function () {
   }
   function frame(parts) {
     H.host.innerHTML = parts.join('');
+    H.box = H.host.firstElementChild; /* this section's own box: gone once another tab is painted into the host */
   }
   function lineOut(id) {
     return '<div class="sx-out" id="' + id + '" role="status" data-testid="' + id.replace(/_/g, '-') + '"></div>';
@@ -269,19 +270,25 @@ var CBSettings = (function () {
   /** one read per list: loading under the kept header, the answer, or could-not-read with Try again. `name` is the EP name, or a function that makes the
    *  call itself (so a route read nowhere else keeps a literal api('…') the api's endpoint-usage scanner counts — T3-P4-ACCOUNT) */
   function load(key, name, opts, paint) {
+    /* GF-14 M3: a reply for a section the person has left is dropped — mount() bumps H.gen; a tab of another file (Print setup) bumps nothing, so the section's box says it too */
+    var generation = H.gen,
+      box = H.box;
+    function left() {
+      return generation !== H.gen || (box && !box.isConnected);
+    }
+    if (left()) return Promise.resolve();
     H.data[key] = { state: 'loading', rows: [] };
     paint();
-    var generation = H.gen; /* GF-14 M3: a reply for a section the person has left is dropped — mount() bumps H.gen */
     return (typeof name === 'function' ? name() : api(name, opts || {})).then(
       function (reply) {
-        if (generation !== H.gen) return reply;
+        if (left()) return reply;
         H.data[key] = { state: 'ok', r: reply || {} };
         paint();
         return reply;
       },
       function (e) {
         if (typeof cblog === 'function') cblog('error', 'settings ' + key + ': ' + ((e && e.message) || e));
-        if (generation !== H.gen) return;
+        if (left()) return;
         H.data[key] = { state: 'error', err: e };
         paint();
       }
@@ -2327,6 +2334,7 @@ var CBSettings = (function () {
     H.lists = [];
     H.data = {};
     H.gen = (H.gen || 0) + 1;
+    H.box = null;
     H.host = host;
     H.sec = section;
     (PAINT[section] || counters)();
