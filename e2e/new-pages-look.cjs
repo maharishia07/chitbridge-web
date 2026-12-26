@@ -98,8 +98,10 @@ async function show(page, view) {
   });
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   const base = 'http://127.0.0.1:' + server.address().port, browser = await chromium.launch(), thrown = [];
+  const served = new Set();
+  server.on('request', (request) => served.add('public' + request.url.split('?')[0]));
   for (const spec of PAGES) {
-    for (const size of [{ width: 1366, height: 900 }, { width: 390, height: 844 }]) {
+    for(const size of [{ width: 1366, height: 900 }, { width: 390, height: 844 }]) {
       for (const theme of ['cream', 'dark']) {
         const tag = spec.view + ' @' + size.width + ' ' + theme;
         const { context, page } = await open(browser, base, size, theme, null, thrown);
@@ -142,7 +144,9 @@ async function show(page, view) {
     ok(/could not|couldn.t|try again/i.test(said) && !/Nobody owes|No bills|Nothing to do/i.test(said), spec.view + ': a failed read is said in words with a way to try again, never an empty list');
     await failed.context.close();
   }
-  ok(thrown.length === 0, 'no page error: ' + thrown.slice(0, 3).join(' | '));
+  /* the walk above ran the pages' own files, not a stand-in of them */
+  for (const file of ['public/app/cb-tile-list.js', 'public/app/dues-side.js', 'public/app/dues-list.js', 'public/app/place-paylist.js', 'public/app/place-todolist.js']) ok(served.has(file), 'the walk loaded ' + file);
+  ok(thrown.length === 0,'no page error: ' + thrown.slice(0, 3).join(' | '));
   await browser.close();
   server.close();
   console.log(pass + ' passed, ' + fail + ' failed');
