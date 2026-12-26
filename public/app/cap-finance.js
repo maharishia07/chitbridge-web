@@ -277,7 +277,7 @@ function finActCol() {
         ',after:function(){finLoad(true)}})">' +
         esc(tx('Receive')) +
         '</button>' +
-        (bkMayRemind() ? '<button type="button" data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + ' class="cbl-tbtn" data-testid="fin-remind-' +
+        (typeof bkMayRemind !== 'function' || bkMayRemind() ? '<button type="button" data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + ' class="cbl-tbtn" data-testid="fin-remind-' +
         id +
         '" onclick="event.stopPropagation();bkRemind(\'' +
         id +
@@ -476,7 +476,7 @@ function finMount(frame) {
     next: function (p) {
       return bkDuesNext(p, FIN.cur, 'fin-collect'); /* R76: the statement read repaints THIS list */
     },
-    bulk: bkMayRemind() ? [{ id: 'remind', label: tx('Remind'), run: finRemindQueue }] : undefined
+    bulk: typeof bkMayRemind !== 'function' || bkMayRemind() ? [{ id: 'remind', label: tx('Remind'), run: finRemindQueue }] : undefined
   });
   if (!frame) finLoad(FIN.rows.length > 0);
 }

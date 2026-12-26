@@ -176,7 +176,9 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     const row = () => p.evaluate((id) => { BK.dues = Object.assign({}, BK.dues, { [id]: { kind: 'customer' } }); return bkDuesActs({ party_id: id, name: 'Harbour Cafe', balance_minor: 100 }); }, PARTY);
     const owner = await row();
     const seat = await p.evaluate(() => { const real = window.CBBooksActing.mayCall; window.CBBooksActing.mayCall = () => false; window.__mayCall = real; return true; }) && await row();
+    const foot = await p.evaluate(() => payFootHtml('customer'));
     await p.evaluate(() => { window.CBBooksActing.mayCall = window.__mayCall; });
+    ok(!/pay_remind/.test(foot) && /pay_remind/.test(await p.evaluate(() => payFootHtml('customer'))), tag + ': nor "Not paid yet, remind me" on the payment sheet');
     ok(/dues-remind-/.test(owner) && !/dues-remind-/.test(seat) && /dues-pay-/.test(seat), tag + ': the owner has Remind, a seat that may not record it has none');
     /* the arrow's new tab: the figure is gone once the tax number is read, so the tab closes again */
     const tabs = ctx.pages().length;
