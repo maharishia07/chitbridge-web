@@ -234,7 +234,7 @@ dialog.sheet .mfoot button[disabled]{opacity:.6}
 /* a WIDE sheet (ui.dialog wide:true) takes the screen: head and foot stay, only the body scrolls; on a phone it is the whole screen. The code chip sits clear of the close cross. */
 dialog.sheet.wide{width:min(1240px,98vw);height:min(94vh,920px);max-height:94vh}
 dialog.sheet.wide[open]{display:flex;flex-direction:column}
-@media (min-width:701px){dialog.sheet.wide:has(#remind_words){height:auto}}   /* the reminder is as tall as what it says */
+@media (min-width:701px){dialog.sheet.wide:has(#remind_words){height:fit-content}}   /* the reminder is as tall as what it says */
 dialog.sheet.wide .mhd{padding-inline-end:56px}
 dialog.sheet.wide .mbody{flex:1 1 auto;min-height:0;max-height:none}
 dialog.sheet.wide .bks-lines{max-height:none;flex:1 1 auto}

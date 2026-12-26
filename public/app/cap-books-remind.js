@@ -52,7 +52,7 @@ function bkRemindBody(target, words) {
     '<textarea id="remind_words" data-testid="remind_draft" class="inp" rows="3" aria-label="' + esc(tx('Your reminder')) + '" style="width:100%;max-height:14em;overflow:auto" oninput="bkRemindGrow(this)">' + esc(words) + '</textarea>' +
     '<div class="supacts" style="flex-wrap:wrap;gap:8px;margin-top:8px">' + bkRemindWhatsApp(target) + bkRemindCall(target.phone) + '</div>' +
     '<p id="remind_note" data-testid="remind_note" role="status" class="sub"></p>' +
-    '<div id="remind_promise" style="margin-top:8px"><button type="button" data-cbsid="CMP009" class="btn" data-testid="remind_promise" onclick="bkRemindPromise()">' + esc(tx('Note a promise to pay')) + '</button></div></div>'
+    '<div id="remind_promise" class="supacts" style="margin-top:8px"><button type="button" data-cbsid="CMP009" class="btn" data-testid="remind_promise" onclick="bkRemindPromise()">' + esc(tx('Note a promise to pay')) + '</button></div></div>'
   );
 }
 /** the box grows with the words; past its most it scrolls */
