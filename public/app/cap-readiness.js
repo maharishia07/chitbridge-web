@@ -1241,11 +1241,10 @@ async function submitVerify() {
     if (err) err.textContent = (e && e.message) || 'Verification failed';
   }
 }
+/** the upload box for one paper: the document, its number and its last day */
 function gatherReadiness(standard, doc) {
-  var it = ((UI.laneRd && UI.laneRd.clearances) || (UI.readiness && UI.readiness.clearances) || []).filter(function (item) {
-    return item.standard === standard && item.doc === doc;
-  })[0]; /* EL-13 M4: UI.laneRd is what the lanes set (as _aiDraft reads it); UI.readiness is set by nothing */
-  UI.rdGather = { standard: standard, doc: doc, title: (it && it.title) || doc };
+  var held = rdPaper(standard, doc);
+  UI.rdGather = { standard: standard, doc: doc, title: (held && held.title) || doc };
   var date = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
   var body =
     '<div class="mbody" style="padding:16px 18px">' +
@@ -1253,7 +1252,7 @@ function gatherReadiness(standard, doc) {
     ui.field({ mount: 'SCR033-U02', kind: 'file', id: 'gd_file', label: 'Document (PDF/image · ≤ 6 MB)' }) +
     ui.field({ mount: 'SCR033-U03', kind: 'text', id: 'gd_ref', label: 'Reference / number (optional)', placeholder: 'e.g. certificate no.' }) +
     ui.field({ mount: 'SCR033-U04', kind: 'date', id: 'gd_valid', label: 'Valid until', value: date }) +
-    '<div id="gd_err" style="color:var(--disp);font-size:var(--fs-2);margin-bottom:8px"></div>' +
+    '<div id="gd_lose" style="color:var(--warn-2);font-size:var(--fs-2);margin-bottom:8px"></div><div id="gd_err" style="color:var(--disp);font-size:var(--fs-2);margin-bottom:8px"></div>' +
     '<button data-cbsid="SCR033-B12" id="gd_btn" onclick="submitGather()" style="width:100%;background:var(--blue);color:var(--on-accent);border:0;border-radius:9px;padding:11px;font-weight:700;cursor:pointer">' +
     tx('Record clearance on the rail') +
     '</button>' +
@@ -1271,6 +1270,7 @@ async function gatherAttach(chitId, file) {
     return false;
   }
 }
+/** saves what the upload box holds; a save that changes neither number nor file keeps the check (CMP-62) */
 async function submitGather() {
   var g = UI.rdGather || {};
   if (!g.standard) return;
@@ -1286,20 +1286,13 @@ async function submitGather() {
     btn.textContent = 'Recording…';
   }
   try {
-    // 1 · a SELF-CHIT is the evidence record on the rail (governed + provenanced like any chit)
-    var subj = 'Clearance — ' + (g.title || g.doc) + (ref ? ' (' + ref + ')' : '');
-    var reply = await api('createChit', {
-      body: { recipients: [{ name: 'self', role: 'to' }], manual_subject: subj, subject: subj, purpose: 'general', line_items: [] }
-    });
-    var chitId = reply && reply.chit_id;
-    // 2 · attach the document to that chit (best-effort — a reference-only clearance is still valid)
-    var attached = await gatherAttach(chitId, file);
+    var evidence = await rdEvidence(g, ref, file); /* app/cap-readiness-renew.js */
     // 3 · record the clearance, pointing at its evidence chit
     await api('readinessGather', {
-      body: { standard_key: g.standard, doc_key: g.doc, evidence_ref: chitId || ref || 'recorded', valid_until: valid, status: 'gathered' }
+      body: { standard_key: g.standard, doc_key: g.doc, evidence_ref: evidence.ref, valid_until: valid, status: 'gathered' }
     });
     if (typeof closeModal === 'function') closeModal();
-    if (typeof toast === 'function') toast(attached ? 'Clearance recorded — document on the rail ✓' : file ? 'Clearance recorded, but the document did not go. Attach it again from the clearance.' : 'Clearance recorded ✓');
+    if (typeof toast === 'function') toast(evidence.attached ? 'Clearance recorded — document on the rail ✓' : file ? 'Clearance recorded, but the document did not go. Attach it again from the clearance.' : 'Clearance recorded ✓');
     UI.laneMatrix = undefined;
     UI.laneRd = undefined;
     loadLanes();
