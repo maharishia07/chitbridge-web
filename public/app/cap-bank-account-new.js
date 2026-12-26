@@ -79,10 +79,12 @@ async function bankNewSave() {
     const made = await api('booksAccountAdd', { body: { name: name, parent_code: BANK_NEW.group } });
     const code = String((made && made.account && made.account.code) || (made && made.code) || '');
     if (code && (bank || branch || last4)) bkbSave('acctdetails:' + code, { bank, branch, last4 });
-    closeModal();
     bankNewRepaint();
-    if (BANK_NEW.then) return BANK_NEW.then(code);
-    bankNewNext(code, name);
+    if (BANK_NEW.then) {
+      closeModal();
+      return BANK_NEW.then(code);
+    }
+    bankNewNext(code, name); /* writes over the open window: a close just before it empties it, the dialog's close event comes late */
   } catch (failure) {
     if (button) button.disabled = false;
     bankNewSay(bkWhy(failure, tx('Could not add it')));
