@@ -37,7 +37,7 @@ const reply = (by) => {
 
 function answer(route) {
   const q = route.request(), u = new URL(q.url()), p = u.pathname, m = q.method();
-  if (p === '/api/entities/me') return J(route, 200, { entity: { display_name: 'Bondi Grocer', currency_code: 'AUD', country: 'AU', locale: 'en-AU' } });
+  if (p === '/api/entities/me') return J(route, 200, { entity: { display_name: 'Bondi Grocer', currency_code: 'AUD', country: 'AU', locale: { format: 'en-AU', langs: ['en'], cur: ['AUD'] } /* the shop's pack locale, as /me sends it */ } });
   if (p === '/api/books/health') return J(route, 200, books.health({ currency: 'AUD', year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 }, country: books.csStatus('AU', 'Australia') }));
   if (p === '/api/books/pl') return J(route, 200, reply(u.searchParams.get('by')));
   if (/^\/api\/books\/ledger\//.test(p)) {
