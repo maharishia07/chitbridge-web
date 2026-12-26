@@ -13,20 +13,22 @@
   var NEXT = { return_overdue: ['gstclose', 'Lodge'], no_tax_invoice: ['payables', 'Open Payables'] };
   var cell = function (words, classes) { return '<td' + (classes ? ' class="' + classes + '"' : '') + '>' + words + '</td>'; };
 
-  function step(rule, say) {
+  function step(rule, say, period) {
     var next = NEXT[rule];
     if (rule === 'next') return say.esc(say.tx('Nothing to do yet'));
-    return next ? '<a href="/accounts.html#' + next[0] + '" target="_blank" rel="noopener">' + say.esc(say.tx(next[1])) + '</a>' : '';
+    /* a late return opens on its own period */
+    var ask = period ? '?period=' + encodeURIComponent(period) : '';
+    return next ? '<a href="/accounts.html' + ask + '#' + next[0] + '" target="_blank" rel="noopener">' + say.esc(say.tx(next[1])) + '</a>' : '';
   }
   function row(one, say) {
     return '<tr>' + cell(say.esc(one.what)) + cell(say.esc(one.period || '')) + cell(say.esc(one.due ? say.date(one.due) : '')) +
-      cell(say.esc(one.days || ''), one.late ? 'num rk-neg' : 'num') + cell(say.esc(one.state || '')) + cell(step(one.rule, say)) + '</tr>';
+      cell(say.esc(one.days || ''), one.late ? 'num rk-neg' : 'num') + cell(say.esc(one.state || '')) + cell(step(one.rule, say, one.opens)) + '</tr>';
   }
   /** a named point as a row */
   function pointRow(point, say) {
     if (point.rule === 'return_overdue' && point.label) {
       var days = point.days_late ? say.txf('{n} late', { n: point.days_late }) : '';
-      return { rule: point.rule, what: point.form || say.tx('Return'), period: point.label, due: point.date, days: days, late: true, state: say.tx('Not closed in the books') };
+      return { rule: point.rule, what: point.form || say.tx('Return'), period: point.label, opens: point.period, due: point.date, days: days, late: true, state: say.tx('Not closed in the books') };
     }
     if (point.rule === 'privacy_request' && point.date) return { rule: point.rule, what: say.tx('Privacy request'), due: point.date, late: point.late, state: say.tx(point.late ? 'Late' : 'Open') };
     return { rule: point.rule, what: say.tx(point.words || point.rule), state: point.count ? say.txf('{n} open', { n: point.count }) : '' };
