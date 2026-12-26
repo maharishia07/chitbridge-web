@@ -29,8 +29,8 @@
     yes: '#cb_confirm [data-testid="confirm-ok"], [data-testid="bank-group-yes"]',
     asked: function () { return typeof BULK !== 'undefined' && BULK.run.length ? BULK.run.length : 1; },
     said: function () {
-      var found = document.querySelector('[data-testid="bank-bulk-summary"], [data-testid="bank-bulk-strip"], #toast');
-      return found ? found.textContent.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+      var words = ['[data-testid="bank-bulk-summary"]', '[data-testid="bank-bulk-strip"]', '#toast'].map(function (where) { var found = document.querySelector(where); return found ? found.textContent.replace(/\s+/g, ' ').trim() : ''; });
+      return words.filter(Boolean).join(' · ').slice(0, 300);
     },
     count: function (refs) {
       return api('troubleCount', { body: { refs: refs } }).catch(function () { return null; });
