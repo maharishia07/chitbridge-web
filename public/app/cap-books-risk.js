@@ -55,13 +55,15 @@ function rkReadCash() {
 }
 /** the part files of the words that are on, so the first paint has them (books-places.js fetches each once) */
 const rkPartFiles = () => (typeof placeLoad === 'function' ? Promise.all(RK_KINDS.map((label) => 'risk-' + label.toLowerCase()).filter(placeOn).map(placeLoad)) : null);
+/** the Compliance list is asked for only while its part is switched on: the server reads the papers for nobody else */
+const rkAsks = () => (typeof bookForm === 'function' && bookForm('risk-compliance') ? { query: { list: 'compliance' } } : undefined);
 /** one read; a newer read wins; a failure is a sentence and a button, never a half page */
 async function rkLoad() {
   const generation = ++RISK.gen;
   Object.assign(RISK, { state: 'loading', refused: false });
   rkPaint();
   try {
-    const [answer, cash] = await Promise.all([api('booksRisk'), rkReadCash(), rkPartFiles()]);
+    const [answer, cash] = await Promise.all([api('booksRisk', rkAsks()), rkReadCash(), rkPartFiles()]);
     if (generation !== RISK.gen) return;
     Object.assign(RISK, rkAnswered(answer, cash));
   } catch (error) {
