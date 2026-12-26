@@ -22,7 +22,7 @@ function bkRemindDigits(phone) {
 }
 /** the WhatsApp button, or why there is none with the way to put it right */
 function bkRemindWhatsApp(target) {
-  if (bkRemindDigits(target.phone)) return '<button type="button" data-cbsid="CMP009" class="btn pri" data-testid="remind_whatsapp" onclick="bkRemindSay(\'whatsapp\')">' + esc(tx('WhatsApp') + ' ' + target.phone) + '</button>';
+  if (bkRemindDigits(target.phone)) return '<button type="button" data-cbsid="CMP009" class="btn" style="background:var(--accent);border-color:var(--accent);color:var(--accent-ink)" data-testid="remind_whatsapp" onclick="bkRemindSay(\'whatsapp\')">' + esc(tx('WhatsApp') + ' ' + target.phone) + '</button>';
   var why = target.phone ? tx('WhatsApp needs the number with + and the country code.') : tx('No phone number is kept for them.');
   return (
     '<button type="button" data-cbsid="CMP009" class="btn" data-testid="remind_whatsapp" disabled>' + esc(tx('WhatsApp')) + '</button>' +
