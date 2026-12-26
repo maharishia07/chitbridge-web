@@ -161,6 +161,7 @@ async function partsStand(browser, base, session, shape) {
 }
 /* ── every figure pressed opens a list that comes to the same ── SHOTS=<folder> keeps pictures; HAND=1: the shop is the one with sums written by hand */
 const HAND = process.env.HAND === '1', SHOTS = process.env.SHOTS || '';
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const BY_HAND = { shortMinor: 2450000, supplierMinor: 3000000, supplierDue: '05 Jan 27', bands: { any: [130, 251879048], up_to_30: [60, 2976284], '31_60': [40, 2341630], over_60: [30, 246561134] } };
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const minorsIn = (words) => (String(words).match(/\d[\d,]*\.\d{2}/g) || []).map((one) => Number(one.replace(/[,.]/g, '')));
