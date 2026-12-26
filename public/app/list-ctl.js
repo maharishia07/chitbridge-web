@@ -1475,7 +1475,7 @@ ctx.se = null;
         if (ctx.ss != null) {
           try {
             back.setSelectionRange(ctx.ss, ctx.se);
-          } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('list: best effort: failing here changes nothing the user sees', failure); }
+          } catch (_) { /* best effort: failing here changes nothing the user sees */ }
         }
       }
     }
