@@ -61,7 +61,7 @@ function route(S, r) {
     if (S.slowProducts) return new Promise((res) => setTimeout(() => res(J(r, 200, { items })), S.slowProducts));
     return J(r, 200, { items });
   }
-  if (m === 'GET') return J(r, 200, p === '/api/facts/crm' && shop ? { lines: [shop.items + ' customers'] } : {});   /* each shop its own figure, by the token */
+  if (m === 'GET') return J(r, 200, p === '/api/facts/crm' && shop ? { lines: [shop.items + ' customers'] } : quiet(p));   /* each shop its own figure, by the token */
   return J(r, 200, { ok: true });
 }
 

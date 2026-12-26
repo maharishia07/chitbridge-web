@@ -48,11 +48,10 @@
  * cost hours on 2026-08-15. Every name this file introduces therefore carries a cbAttach / CBATT prefix, and every
  * one of them was greped for across app.html and public/app/*.js before being written (zero hits, all ten).
  */
-/* CBATT and its cap come from app/attach-pick.js, loaded before this file */
+/* the cap (CBATT.maxBytes) and the picker are app/attach-pick.js's, loaded before this file; what this file keeps between presses is its own object */
 /* id → object URL. Bytes are pulled ON DEMAND and then cached, so opening the same file twice is free. Deliberately never revoked: the URLs live as long as the page,
    and revoking one that a still-open tab is displaying blanks that tab. */
-CBATT.urls = {};
-CBATT.busy = false;
+var CBATT_UI = { urls: {}, busy: false, stage: {}, stageSeq: 0 };
 
 /* ── the API row ──────────────────────────────────────────────────────────────────────────────────────────
  * app.html already registers `attUpload` on EP (app.html:693) against this exact route, so the first choice is
@@ -114,8 +113,8 @@ function cbAttachType(mime, name) {
 /* The glyph per type. 'text' is present ON PURPOSE — app.html once taught attType about text and forgot this
    map, so a .txt fell through to 📎 and the tile read "attachment" for the one file on the chit that was the
    customer's own words. */
-function cbAttachIcon(t) {
-  return { image: '🖼️', video: '🎬', pdf: '📄', text: '📄', xlsx: '📊', csv: '📊', docx: '📝', doc: '📝', ppt: '📑', zip: '🗜️' }[t] || '📎';
+function cbAttachIcon(kind) {
+  return { image: '🖼️', video: '🎬', pdf: '📄', text: '📄', xlsx: '📊', csv: '📊', docx: '📝', doc: '📝', ppt: '📑', zip: '🗜️' }[kind] || '📎';
 }
 
 /**
@@ -302,9 +301,7 @@ function cbAttachUnstage(bucket, key) {
   CBATT_UI.stage[bucket] = list.filter(function (item) {
     return String(item.key) !== String(key);
   });
-  try {
-    document.dispatchEvent(new CustomEvent('cb-attach-staged', { detail: { bucket: bucket } }));
-  } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+  cbAttachSay('cb-attach-staged', { bucket: bucket });
 }
 
 /**
