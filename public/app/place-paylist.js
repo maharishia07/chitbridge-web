@@ -85,7 +85,7 @@
     return [
       { key: 'name', label: tx('Supplier'), prio: 1, w: 150, html: true, cell: function (row) { return esc(row.name); } },
       { key: 'bill_no', label: tx('Bill'), prio: 3, w: 90, html: true, cell: billCell },
-      { key: 'due_date', label: tx('Due'), prio: 2, w: 90, html: true, cell: function (row) { return row.due_date ? esc(tableDay(row.due_date)) : bkLgDash(); } },
+      { key: 'due_date', label: tx('Due'), prio: 1, keep: true, w: 90, html: true, cell: function (row) { return row.due_date ? esc(tableDay(row.due_date)) : bkLgDash(); } },
       moneyColumn('amount_minor', tx('Amount'), currency),
       afterShown(list) ? moneyColumn('after_minor', tx('After it'), currency) : null,
       { key: 'note', label: tx('What to know'), prio: 2, w: 170, html: true, cell: function (row) { return esc(noteWords(row)) || bkLgDash(); } },
