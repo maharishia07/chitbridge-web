@@ -286,8 +286,8 @@ console.log('one colour rule for a month of profit: the P&L and How we are doing
       const looks = Object.assign({ valueLabels: 'inside', width: 700, tid: 't', currency: 'AUD' }, vm.runInContext(call, page));
       const line = D.series('line', page.points, looks), columns = D.series('columns', page.points, looks);
       check(looks.fmt(-970000) === '-$970000' && !looks.barFmt, call + ': one signed writer');
-      check(line.includes('>-$970000<'), 'the line writes a loss with its minus');
-      check(columns.includes('>-$970000</text>') && columns.includes('>Loss<'), 'the column writes it with its minus too, the word Loss under the month');
+      check(line.includes('>-970000<'), 'the line writes a loss with its minus, without the sign of the one currency (26 Dec)');
+      check(columns.includes('>-970000</text>') && columns.includes('>Loss<'), 'the column writes it with its minus too, the word Loss under the month');
     }
     page.bkMoney = kept;
   }

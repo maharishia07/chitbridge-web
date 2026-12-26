@@ -117,7 +117,7 @@
   function meets(one, two) {
     return one.left < two.right && two.left < one.right && one.top < two.bottom && two.top < one.bottom;
   }
-  /** the places tried for one amount, nearest first: level above and below, further out, level beside the point, then upright */
+  /** the places tried for one amount, nearest first, every one level: above and below, further out, beside the point, then further rows */
   function candidates(mark, box) {
     var wide = mark.text.length * AMOUNT_CHAR, held = function (x) { return Math.max(box.left + wide / 2, Math.min(x, box.right - wide / 2)); }; /* sum-ok: pixels of an amounts box on the drawing, no money */
     var levelAt = function (dx, dy) {
@@ -129,11 +129,8 @@
     var level = [levelAt(0, -9), levelAt(0, 17), levelAt(lean, -9), levelAt(-lean, 17), levelAt(-lean, -9), levelAt(lean, 17), levelAt(0, -23), levelAt(0, 31)];
     [4, -9, 17].forEach(function (dy) { level.push(levelAt(-aside, dy), levelAt(aside, dy)); });
     [-37, 45].forEach(function (dy) { level.push(levelAt(0, dy)); });
-    var standing = [-10, 10].map(function (dy) {
-      var end = mark.y + dy, top = dy < 0 ? end - wide : end;
-      return { x: mark.x, y: dy < 0 ? end : end + wide, upright: true, left: mark.x - AMOUNT_HIGH / 2, right: mark.x + AMOUNT_HIGH / 2, top: top, bottom: top + wide }; /* sum-ok: pixels of an amounts box on the drawing, no money */
-    });
-    return level.concat(standing);
+    [-51, 59, -65, 73].forEach(function (dy) { level.push(levelAt(0, dy), levelAt(-aside, dy), levelAt(aside, dy)); }); /* rows further out, never a turned amount */
+    return level;
   }
   /** how far a point is from an amount's box: an amount must read as its own point's, so it stands nearer to it than to any other */
   function away(mark, box) {
@@ -161,7 +158,8 @@
           !(box.zero !== null && spot.top < box.zero + 1 && spot.bottom > box.zero - 1) &&
           !marks.some(function (one, at) { return at > 0 && crosses(marks[at - 1], one, spot); });
       };
-      var chosen = tried.filter(clear)[0] || all[0];
+      var apart = function (spot) { return spot.top >= box.top && spot.bottom <= box.bottom && !taken.some(function (other) { return meets(spot, other); }) && !marks.some(function (one, at) { return at > 0 && crosses(marks[at - 1], one, spot); }); };
+      var chosen = tried.filter(clear)[0] || all.filter(apart)[0] || all[0];
       taken.push(chosen);
       return chosen;
     });
@@ -170,7 +168,7 @@
   function amounts(points, opts, range, middleX) {
     var kit = root.CBDraw.seriesKit, shown = [], out = {};
     points.forEach(function (point, index) {
-      var value = kit.figure(point.value), text = kit.textOf(point, opts);
+      var value = kit.figure(point.value), text = kit.pointText(point, opts);
       if (value !== null && text) shown.push({ key: point.key, x: middleX(index), y: kit.heightOf(value, range), text: text }); /* sum-ok: which points get an amount; adds no money */
     });
     var spots = place(shown, { left: (opts.axis && opts.axis.gutter) || 0, right: kit.widthOf(opts), top: 0, bottom: range.top + range.plot, zero: range.lowest <= 0 && range.high >= 0 ? kit.heightOf(0, range) : null });
@@ -180,8 +178,8 @@
   /** words drawn over lines stand on their own ground, the card's colour around each letter: the one look for it on every chart */
   var GROUND = 'stroke:var(--words-ground,var(--card,#fffdf8));stroke-width:3;paint-order:stroke'; /* a chart on another surface names it in --words-ground */
   function amountText(text, spot, opts) {
-    var kit = root.CBDraw.seriesKit, turn = spot.upright ? ' transform="rotate(-90 ' + spot.x.toFixed(1) + ' ' + spot.y.toFixed(1) + ')"' : '';
-    return '<text' + turn + ' x="' + spot.x.toFixed(1) + '" y="' + (spot.y + (spot.upright ? 4 : 0)).toFixed(1) + '" text-anchor="' + (spot.upright ? 'start' : 'middle') + '" data-testid="' + kit.escape(opts.tid + '-value') + /* sum-ok: pixels of the drawing, no money */
+    var kit = root.CBDraw.seriesKit;
+    return '<text x="' + spot.x.toFixed(1) + '" y="' + spot.y.toFixed(1) + '" text-anchor="middle" data-testid="' + kit.escape(opts.tid + '-value') +
       '" style="font:11px var(--mono,monospace);fill:' + kit.textColour + ';' + GROUND + '">' + kit.escape(text) + '</text>';
   }
   /** the lines across with their amounts; a chart with no figure keeps the one zero line */

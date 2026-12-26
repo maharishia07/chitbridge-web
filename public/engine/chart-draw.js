@@ -133,7 +133,7 @@
     if (write) points.forEach(function (point, index) {
       var value = figure(point.value);
       if (value === null) return;
-      var text = String(write(value)), wide = text.length * 6, x = Math.max(layout.left + wide / 2, Math.min(layout.left + index * layout.step + layout.step / 2, options.width - wide / 2)); /* sum-ok: pixels of an amount on the drawing, no money */
+      var text = String(write(value)).replace(options.currency ? /^([-\u2212(]?)\s*[^\d\-\u2212(]+(?=[-\u2212]?\d)/ : /^$/, '$1'), wide = text.length * 6, x = Math.max(layout.left + wide / 2, Math.min(layout.left + index * layout.step + layout.step / 2, options.width - wide / 2)); /* sum-ok: pixels of an amount on the drawing, no money */
       var out = value < 0 ? 11 : -11, y = value < 0 ? layout.yOf(value) + 11 : Math.min(layout.zero, layout.yOf(value)) - 4; /* sum-ok: pixels of the drawing, no money */
       var meets = function (other) { return Math.abs(x - other.x) < (wide + other.wide) / 2 + 3 && Math.abs(y - other.y) < 11; }; /* sum-ok: pixels of the drawing, no money */
       while (placed.some(meets)) y += out; /* sum-ok: one line further out, pixels */

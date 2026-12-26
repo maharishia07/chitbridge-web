@@ -81,6 +81,11 @@ console.log('chart-axis-1225: ok');
   const svg = drawn.CBDraw.series('line', points, { tid: 't', currency: 'AUD', valueLabels: 'ends', shownKeys: { m0: true }, fmt: (minor) => 'a' + minor });
   assert.strictEqual(svg.split('data-testid="t-value"').length - 1, 6, 'an amount at every point of the line');
   assert(svg.includes('data-testid="t-area"'), 'a soft area under the line');
+  /* at a point the amount has no currency sign (the headline and the side say it); no amount is ever turned, however crowded */
+  const crowded = Array.from({ length: 12 }, (_, i) => ({ key: 'c' + i, label: 'C' + i, value: [5000000, 5100000][i % 2], title: 'C' + i }));
+  const tight = drawn.CBDraw.series('line', crowded, { tid: 't', currency: 'AUD', fitWidth: 360, fmt: (minor) => 'A$' + (minor / 100).toFixed(2) });
+  assert(!tight.includes('rotate(-90'), 'a crowded line turns no amount');
+  assert.deepStrictEqual(Array.from(new Set(Array.from(tight.matchAll(/data-testid="t-value"[^>]*>([^<]*)</g), (hit) => hit[1]))).sort(), ['50000.00', '51000.00']);
 }
 
 /* guard: no month chart without the axis helper, and every screen that draws one names its book's currency (else the side amounts print in full) */
