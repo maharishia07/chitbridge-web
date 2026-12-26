@@ -49,7 +49,7 @@ const num = (s) => Number(String(s || '').replace(/[^0-9]/g, ''));
     ok((await toggle.getAttribute('aria-pressed')) === 'false', 'the toggle is aria-pressed false until pressed');
     const head = flat(await p.locator('[data-testid="needs-head"]').innerText().catch(() => ''));
     ok(new RegExp(serverCust.parties + ' customers need you').test(head), 'the header line says it: "' + head + '"');
-    ok(/\d+ (overdue|no terms)/.test(await p.locator('.bk-needs').first().innerText().catch(() => '')) || (await p.locator('.bk-needs .bk-need').count()) > 0, 'a party row carries its Needs chips');
+    ok(/\d+ (late|no terms)/.test(await p.locator('.bk-needs').first().innerText().catch(() => '')) || (await p.locator('.bk-needs .bk-need').count()) > 0, 'a party row carries its Needs chips');
     /* the toggle: the rows left are the server's count */
     await toggle.click(); await p.waitForTimeout(700);
     ok((await toggle.getAttribute('aria-pressed')) === 'true', 'pressed: aria-pressed true');
