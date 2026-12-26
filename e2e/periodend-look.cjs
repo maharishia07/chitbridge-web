@@ -27,14 +27,14 @@ const reply = (lockReady) => ({ currency: 'AUD', fiscal_year: '2026-27', years: 
     step('bank', lockReady ? 'done' : 'later', 'Add the bank statement for Oct 26', 'So that the bank balance in the books is checked', 'Add', 'bank'),
     step('tax', lockReady ? 'done' : 'later', 'Check and close the BAS for Oct 26', 'It was due 21 Nov 26', 'Open BAS', 'gstclose'),
     step('lock', lockReady ? 'now' : 'later', 'Lock Oct 26', 'No bank statement was added for this month', 'Lock', 'lock', lockReady ? null : 'After steps 1 to 3')] }),
-  month('2026-11', 'Nov 26', 77, 'later', 'after Oct 26', { lock: open }), month('2026-12', 'Dec 26', 33, 'running', 'still runs', { lock: open })] });
+  month('2026-11', 'Nov 26', 77, 'later', null, { lock: null, bank: null, tax: null }), month('2026-12', 'Dec 26', 33, 'running', 'still runs', { lock: open })] });
 let broken = false, lockReady = false;
 async function route(r) {
   const u = new URL(r.request().url()), p = u.pathname;
   if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
-  if (p === '/api/books/health') return J(r, 200, books.health({ currency: 'AUD', waiting: [] }));
+  if (p === '/api/books/health') return J(r, 200, books.health({ currency: 'AUD', waiting: [], country: { books: true, code: null, why: null, required: false, country: { code: 'AU', name: 'Australia' }, pack: 'AU', version: '1.0.0' }, year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 } }));
   if (p === '/api/books/period-end') return broken ? J(r, 500, { error: 'the books did not answer', message: 'the books did not answer' }) : J(r, 200, reply(lockReady));
-  if (p === '/api/books/periods') return J(r, 200, { periods: [] });
+  if (p === '/api/books/periods') return J(r, 200, { periods: [1, 2, 3].map((period) => ({ fiscal_year: '2026-27', period, status: 'soft_locked', start_date: '2026-0' + (6 + period) + '-01' })) });
   if (p.startsWith('/api/books')) return J(r, 404, { error: 'not served by this look harness', message: 'not served by this look harness' });
   return J(r, 200, r.request().method() === 'GET' ? {} : { ok: true });
 }
@@ -62,8 +62,11 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     ok(await shown('pe-step-2026-10-lock'), tag + ': the address opens Period end');
     ok(await there('acc-nav-periodend').count() > 0, tag + ': the menu has Period end');
     ok(await p.locator('[data-testid^="pe-month-2026-"]').count() === 6, tag + ': six months listed');
+    ok(!/<(b|span)[ >]/.test(await there('pe-months').innerText()), tag + ': the cells are drawn, no tag shown as text');
     const keys = await p.locator('[data-testid^="pe-step-2026-10-"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid').slice('pe-step-2026-10-'.length)));
     ok(keys.join() === 'clear_up,bank,tax,lock', tag + ': October is open on its four steps in order: ' + keys.join());
+    const november = await there('pe-month-2026-11').innerText();
+    ok(/not known yet/i.test(november) && !/done|closed|locked/i.test(november), tag + ': a month the server does not answer for says "not known yet", never done: ' + november.replace(/\s+/g, ' '));
     ok(await p.locator('.pe-steps .btn.primary').count() === 1, tag + ': one main button');
     const lock = there('pe-go-2026-10-lock');
     ok(await lock.isDisabled() && (await lock.getAttribute('title')) === 'After steps 1 to 3', tag + ': the lock step is greyed with the server\'s sentence');

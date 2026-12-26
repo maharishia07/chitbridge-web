@@ -34,20 +34,28 @@ function periodEndChoose(month, view) {
   var words = view === 'gstclose' ? txf('Check that {month} is in the period shown there', { month: month.label }) : txf('Choose {month} there', { month: month.label });
   return '<small data-testid="pe-choose-' + esc(month.month) + '-' + esc(view) + '">' + esc(words) + '</small>';
 }
-/** the word of a part of a month ({ words } from the server), '' when the server sends none */
+/** what a cell says where the server's answer is missing: never a blank a person could read as done */
+const periodEndUnknown = () => '<span class="muted">' + esc(tx('not known yet')) + '</span>';
+/** the word of a part of a month ({ state, words } from the server): the part missing = not known yet; a part that has nothing to say = a dash */
 function periodEndSaid(part) {
-  return part && part.words ? '<span class="pe-' + esc(String(part.state || 'plain')) + '">' + esc(part.words) + '</span>' : '';
+  if (!part || !part.state) return periodEndUnknown();
+  return part.words ? '<span class="pe-' + esc(String(part.state)) + '">' + esc(part.words) + '</span>' : '–';
+}
+/** the month lock in a word, only as the server says it */
+function periodEndLockWord(lock) {
+  var word = lock && lock.state === 'locked' ? tx('locked') : (lock && lock.state === 'open' ? tx('open') : '');
+  return word ? '<span class="pe-' + esc(lock.state) + '">' + esc(word) + '</span>' : periodEndUnknown();
 }
 /** the list's columns: the month, its entries, then the server's words for the bank, what is left to clear up, the tax return and the lock, and what comes next */
 function periodEndColumns() {
   return [
-    { key: 'month', label: tx('Month'), prio: 1, w: 110, keep: true, value: function (m) { return m.month; }, cell: function (m) { return '<b>' + esc(m.label || m.month) + '</b>'; } },
-    { key: 'entries', label: tx('Entries'), prio: 3, w: 90, num: true, value: function (m) { return m.entries; }, cell: function (m) { return m.entries ? esc(String(m.entries)) : '–'; } },
-    { key: 'bank', label: tx('Bank'), prio: 3, w: 150, cell: function (m) { return periodEndSaid(m.bank); } },
-    { key: 'clear', label: tx('To clear up'), prio: 3, w: 190, cell: function (m) { return periodEndSaid(m.clear_up); } },
-    { key: 'tax', label: tx('Tax return'), prio: 2, w: 190, cell: function (m) { return periodEndSaid(m.tax); } },
-    { key: 'lock', label: tx('Month lock'), prio: 2, w: 120, cell: function (m) { return m.lock ? '<span class="pe-' + esc(m.lock.state) + '">' + esc(m.lock.state === 'locked' ? tx('locked') : tx('open')) + '</span>' : ''; } },
-    { key: 'next', label: tx('Next'), prio: 1, w: 130, keep: true, cell: function (m) { return '<span class="pe-' + esc(m.state) + '">' + esc(m.next || '') + '</span>'; } }
+    { key: 'month', label: tx('Month'), prio: 1, w: 90, keep: true, html: true, value: function (m) { return m.month; }, cell: function (m) { return '<b>' + esc(m.label || m.month) + '</b>'; } },
+    { key: 'entries', label: tx('Entries'), prio: 3, w: 70, num: true, html: true, value: function (m) { return m.entries; }, cell: function (m) { return typeof m.entries === 'number' ? esc(String(m.entries)) : periodEndUnknown(); } },
+    { key: 'bank', label: tx('Bank'), prio: 3, w: 110, html: true, cell: function (m) { return periodEndSaid(m.bank); } },
+    { key: 'clear', label: tx('To clear up'), prio: 3, w: 160, html: true, cell: function (m) { return periodEndSaid(m.clear_up); } },
+    { key: 'tax', label: tx('Tax return'), prio: 2, w: 150, html: true, cell: function (m) { return periodEndSaid(m.tax); } },
+    { key: 'lock', label: tx('Month lock'), prio: 2, w: 90, html: true, cell: function (m) { return periodEndLockWord(m.lock); } },
+    { key: 'next', label: tx('Next'), prio: 1, w: 100, keep: true, html: true, cell: function (m) { return m.next ? '<span class="pe-' + esc(m.state) + '">' + esc(m.next) + '</span>' : periodEndUnknown(); } }
   ];
 }
 /** one step: its number, what it is, the server's sentence, and its one button (greyed with the server's reason when it cannot be pressed yet) */
@@ -66,7 +74,7 @@ function periodEndStep(month, step, index) {
 function periodEndSteps(month) {
   var steps = month.steps || [];
   var note = month.note && month.note.words ? '<p class="pe-none" data-testid="pe-note-' + esc(month.month) + '">' + esc(month.note.words) + '</p>' : ''; /* a month closed without a bank statement keeps its note */
-  if (!steps.length) return note || '<p class="pe-none">' + esc(month.next || tx('Nothing to do')) + '</p>';
+  if (!steps.length) return note || '<p class="pe-none">' + esc(month.next || tx('not known yet')) + '</p>';
   return note + '<ol class="pe-steps">' + steps.map(function (step, index) { return periodEndStep(month, step, index); }).join('') + '</ol>';
 }
 /** a step's button: the page we have today for it, by its own address (so Back comes here again), on the month of the step where that page can take one */
@@ -126,6 +134,7 @@ async function periodEndPage(body, fy) {
   var list = CBList.mount(document.getElementById('pe_months'), {
     key: 'periodend',
     t: tx,
+    tools: { bar: false }, /* one year's months: nothing to search, sort or download here */
     rows: function () { return PERIOD_END.reply.months || []; },
     id: function (month) { return month.month; },
     rowTid: function (month) { return 'pe-month-' + month.month; },

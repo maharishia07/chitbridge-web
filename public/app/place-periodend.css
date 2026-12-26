@@ -8,4 +8,4 @@
 .pe-late,.pe-waiting{font-weight:600}
 .pe-late{color:var(--bad,#a32a1f)}
 @media print{.pe-head select,.pe-step .btn{display:none}}
-#pe_back{margin-inline-end:10px}
+#pe_back{display:inline-flex;width:auto;align-self:flex-start;justify-self:start;margin:0 10px 6px 0}
