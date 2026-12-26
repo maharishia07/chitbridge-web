@@ -1325,6 +1325,8 @@
     'Trial balance as at {d}': 'ميزان المراجعة كما في {d}',
     'Week': 'الأسبوع',
     'Which period': 'أي فترة',
+    'Open dot = this month so far': 'النقطة المفرغة = هذا الشهر حتى الآن',
+    'Hatched = this month so far': 'المخطط = هذا الشهر حتى الآن',
     'Cash and bank': 'النقد والبنك',
     'Chart type': 'نوع المخطط',
     'How we are doing': 'كيف حالنا',

@@ -1218,6 +1218,8 @@
     'Trial balance as at {d}': '{d} तक का तलपट',
     'Week': 'सप्ताह',
     'Which period': 'कौन सी अवधि',
+    'Open dot = this month so far': 'खुला बिंदु = यह महीना अब तक',
+    'Hatched = this month so far': 'धारीदार = यह महीना अब तक',
     'Cash and bank': 'नकद और बैंक',
     'Chart type': 'चार्ट का प्रकार',
     'How we are doing': 'हमारा काम कैसा चल रहा है',

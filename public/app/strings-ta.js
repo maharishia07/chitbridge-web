@@ -1158,6 +1158,8 @@
     'Trial balance as at {d}': '{d} வரையிலான சரிபார்ப்பு இருப்பு',
     'Week': 'வாரம்',
     'Which period': 'எந்தக் காலம்',
+    'Open dot = this month so far': 'வெற்றுப் புள்ளி = இந்த மாதம் இதுவரை',
+    'Hatched = this month so far': 'கோடிட்டது = இந்த மாதம் இதுவரை',
     'Cash and bank': 'ரொக்கமும் வங்கியும்',
     'Chart type': 'விளக்கப்பட வகை',
     'How we are doing': 'நாங்கள் எப்படி இருக்கிறோம்',

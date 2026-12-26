@@ -1161,6 +1161,8 @@
     'Trial balance as at {d}': 'Balance de vérification au {d}',
     'Week': 'Semaine',
     'Which period': 'Quelle période',
+    'Open dot = this month so far': 'Point vide = ce mois à ce jour',
+    'Hatched = this month so far': 'Hachuré = ce mois à ce jour',
     'Cash and bank': 'Caisse et banque',
     'Chart type': 'Type de graphique',
     'How we are doing': 'Où nous en sommes',
