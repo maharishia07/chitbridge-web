@@ -3660,9 +3660,8 @@ function bkLgDiffNotice(figures, currency) {
 /** the grid's top-bar slot: back, fold and download buttons (the party's statement and Pay / Receive when the ledger is one party's) */
 function bkLgHeadSlot(el, ownsParty) {
   var slotHtml = '';
-  if (BK.backTo) /* ACC-357: opened from a return's box: Back goes to the return, on the same period */
-    slotHtml += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn" data-lt="backto" data-testid="lt-backto">‹ ' + esc(txf('Back to {form}', { form: BK.backTo.label })) + '</button>';
-  if (bkLtNarrow())
+  if (window.CBBack) CBBack.place(el.closest('.cbl-title') || el.parentNode); /* the one way back, the heading's first line: from a return's box it goes to the return (ACC-357) */
+  else if (bkLtNarrow())
     slotHtml += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn cbl-ico" data-lt="back" data-testid="lt-back" aria-label="' + esc(tx('Back to all ledgers')) + '">‹</button>';
   if (!ownsParty) slotHtml += bkLgStepHTML() + (typeof bkLgChartButtonHTML === 'function' ? bkLgChartButtonHTML() : ''); /* ACC-367: the year stepper · ACC-470: the Chart button */
   if (bkLtFolded() && !bkLtNarrow())

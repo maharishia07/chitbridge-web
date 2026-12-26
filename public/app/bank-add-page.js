@@ -120,7 +120,7 @@ function bkaDoneHtml() {
 /** the page: ← Bank, the stepper, the step's card, and the slot every refusal is said in */
 function bankAddPageHtml() {
   const body = BANK_ADD.busy && BANK_ADD.step !== 3 ? bkaWaitHtml() : [bkaFileHtml, bkaAccountHtml, bkaChecksHtml, bkaDoneHtml][BANK_ADD.step - 1]();
-  return '<div class="bka" data-testid="bank-add-page"><nav class="bkh-trail"><button data-cbsid="BKS014-B92" type="button" class="bks-btn bkh-back" data-testid="bank-add-back" onclick="bankAddLeave()">← ' + bkstE(tx('Bank')) + '</button></nav>' +
+  return '<div class="bka" data-testid="bank-add-page">' +
     '<h3>' + bkstE(tx('Add a statement')) + '</h3>' + bkaStepsHtml() + body + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div></div>';
 }
 /** the host takes the page when #bank/add is open (and the person may add); false = the Bank page is drawn */

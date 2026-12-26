@@ -106,11 +106,11 @@ ok('3d phone and many accounts: figures stack unclipped at 390; the chart is the
 });
 
 /* 4 · the trail */
-ok('4 the trail over the lines is "← Bank" only: no account name, no month (the band says them once)', () => {
-  const ctx = { tx: (s) => s, bkhE: String, BANK_PAGE: { acct: '1500', month: '2026-10', to: '2026-10-31', accts: [{ code: '1500', name: 'Business bank account' }] } };
+ok('4 the trail over the lines holds the one way back only: no account name, no month (the band says them once)', () => {
+  const ctx = { tx: (s) => s, bkhE: String, window: { CBBack: true }, CBBack: { html: () => '<button data-cbway>way</button>' }, BANK_PAGE: { acct: '1500', month: '2026-10', to: '2026-10-31', accts: [{ code: '1500', name: 'Business bank account' }] } };
   vm.createContext(ctx);
   vm.runInContext(fn(pub('app', 'cap-bank-home.js'), 'bankAsAtHtml') + fn(pub('app', 'cap-bank-home.js'), 'bankHomeTrailHtml') + 'this.html = bankHomeTrailHtml();', ctx);
-  assert.ok(/← Bank/.test(ctx.html) && !/Business bank account|October|›/.test(ctx.html), ctx.html);
+  assert.ok(/data-cbway/.test(ctx.html) && !/← Bank|Business bank account|October|›/.test(ctx.html), ctx.html);
 });
 
 /* 5 · Right account? in More */
