@@ -34,7 +34,8 @@
   var area = null, run = load(), banner = null, ticker = null, offlineUntil = 0;
 
   function load() {
-    try { var kept = JSON.parse(root.sessionStorage.getItem(KEY) || 'null'); return kept && kept.until > Date.now() ? kept : null; } catch (failure) { return null; }
+    var kept = root.cbStoreRead(KEY, null, { json: true, session: true, where: 'trouble-maker' });
+    return kept && kept.until > Date.now() ? kept : null;
   }
   function keep() {
     try { if (run) root.sessionStorage.setItem(KEY, JSON.stringify(run)); else root.sessionStorage.removeItem(KEY); } catch (failure) { /* a full store: the run still shows */ }
@@ -86,7 +87,7 @@
 
   /** the gate around one call of the page: send(options) makes the real request */
   function around(key, send, body) {
-    if (!run || run.done || Date.now() > run.until) return send();
+    if (!run || run.done || Date.now() > run.until || /^trouble/.test(key)) return send();
     var part = area && area.parts.indexOf(key) >= 0;
     if (part) {
       run.sent += 1;
@@ -124,7 +125,7 @@
       banner = doc.createElement('div');
       banner.setAttribute('data-testid', 'trouble-banner');
       banner.setAttribute('role', 'status');
-      banner.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#7a2e0e;color:#fff;padding:8px 14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px';
+      banner.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:var(--amber-t);color:var(--amber-i);border-top:2px solid var(--amber-b);padding:8px 14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px';
       doc.body.appendChild(banner);
     }
     if (ticker) { root.clearInterval(ticker); ticker = null; }
@@ -158,7 +159,7 @@
     var sheet = doc.createElement('dialog');
     sheet.id = id;
     sheet.setAttribute('data-testid', id.replace('_', '-'));
-    sheet.style.cssText = 'max-width:520px;width:calc(100% - 32px);border:1px solid #cfc4ac;border-radius:12px;padding:16px';
+    sheet.style.cssText = 'max-width:520px;width:calc(100% - 32px);border:1px solid var(--line);border-radius:12px;padding:16px';
     sheet.innerHTML = inner + '<p style="text-align:right;margin:12px 0 0"><button type="button" data-trouble="close" data-cbsid="CMP096-B03">Close</button></p>';
     doc.body.appendChild(sheet);
     sheet.showModal();
@@ -178,7 +179,7 @@
     return result().then(function (r) {
       if (!r) return;
       var row = function (what, value) { return '<tr><th style="text-align:left;padding:3px 10px 3px 0;vertical-align:top">' + what + '</th><td data-testid="trouble-row">' + value + '</td></tr>'; };
-      var safe = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+      var safe = root.esc;
       box('trouble_report', '<h3 style="margin:0 0 6px">What happened</h3><table>' +
         row('Tried', safe(r.troubles.join(' · ') + ' · at the ' + r.at + ' part of ' + r.parts)) +
         row('What happened', r.said.map(safe).join('<br>') || 'nothing yet: no part has been sent') +

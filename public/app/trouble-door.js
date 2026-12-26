@@ -11,9 +11,8 @@
 (function () {
   var LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|([a-z0-9-]+\.)+sslip\.io)$/; /* a SIT box answers as staging.1-2-3-4.sslip.io */
   var asked = false;
-  function call(path, options) {
-    return fetch(CFG.API_BASE + path, Object.assign({ cache: 'no-store' }, options, { headers: Object.assign({ 'Content-Type': 'application/json', Authorization: 'Bearer ' + SESSION.token }, actingHeaders()) }));
-  }
+  /* the two server routes, called as every route is (api()); the trouble maker never disturbs a key that starts "trouble" */
+  if (typeof EP !== 'undefined') Object.assign(EP, { troubleDoor: { m: 'GET', p: '/api/test/trouble' }, troubleCount: { m: 'POST', p: '/api/test/trouble/count' } });
   /** 150 made-up bank lines as a file: two parts */
   function sample() {
     var day = new Date().toISOString().slice(0, 10), rows = ['Date,Description,Amount'];
@@ -34,7 +33,7 @@
       return found ? found.textContent.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
     },
     count: function (refs) {
-      return call('/api/test/trouble/count', { method: 'POST', body: JSON.stringify({ refs: refs }) }).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
+      return api('troubleCount', { body: { refs: refs } }).catch(function () { return null; });
     }
   };
   function button() {
@@ -43,7 +42,7 @@
     one.textContent = 'Try trouble';
     one.setAttribute('data-testid', 'try-trouble');
     one.setAttribute('data-cbsid', 'CMP096-B06');
-    one.style.cssText = 'position:fixed;right:14px;bottom:56px;z-index:2147483000;border:1px solid #7a2e0e;background:#fff;color:#7a2e0e;border-radius:20px;padding:6px 14px';
+    one.style.cssText = 'position:fixed;right:14px;bottom:56px;z-index:2147483000;border:1px solid var(--amber-i);background:var(--surface);color:var(--amber-i);border-radius:20px;padding:6px 14px';
     one.addEventListener('click', function () { window.CBTrouble.open(); });
     /* an open payments window sits above the page: the button goes with it */
     setInterval(function () {
@@ -64,10 +63,10 @@
   }
   function knock() {
     var kept = false;
-    try { kept = !!sessionStorage.getItem('cb_trouble'); } catch (failure) { kept = false; }
+    kept = !!cbStoreRead('cb_trouble', null, { session: true, where: 'trouble-door' });
     if (asked || !LOCAL.test(location.hostname) || !(kept || /^#bank/.test(location.hash)) || typeof SESSION === 'undefined' || !SESSION.token) return;
     asked = true;
-    call('/api/test/trouble').then(function (r) { if (r.ok) load(); }, function () { asked = false; });
+    api('troubleDoor').then(load, function (failure) { if (!failure || !failure.status) asked = false; }); /* no answer at all: ask again */
   }
   window.addEventListener('hashchange', knock);
   window.addEventListener('popstate', knock);
