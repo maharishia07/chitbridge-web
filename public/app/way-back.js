@@ -1,4 +1,4 @@
-/* app/way-back.js — ONE WAY BACK (Athi, 26 Dec 2026: "it has to be a single one, where did you come from and you can go there").
+/* app/way-back.js — ONE WAY BACK (26 Dec 2026): a single one, to where the person came from.
  * ID        BKS001
  * OWNER     cb-ux-locale
  * RISK      ui
