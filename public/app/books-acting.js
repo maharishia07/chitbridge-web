@@ -6,8 +6,7 @@
  * FLOW      enter(store, role) → headers() / body() are built from THIS context only → a different store runs every registered clear (drafts, caches, open sheets) before the new one is set → leave() clears and forgets
  * CARD      04-network/ACC-176B-ADVISER-REQUIREMENT
  *
- * Why one object: data must never mix between clients. A request is never built from two places (a header from one, a body from another); both come from the same context, and the server refuses a mismatch with STORE_MISMATCH.
- * The owner works in his own books: role 'owner', no header, his own entity as the store. The server decides who may; nothing here grants anything.
+ * Why one object: data must never mix between clients. A request is never built from two places (a header from one, a body from another); both come from the same context, and the server refuses a mismatch with STORE_MISMATCH. The owner works in his own books: role 'owner', no header, his own entity as the store. The server decides who may; nothing here grants anything.
  *   CBBooksActing.confirmGrant · .openPage · .firstTab · .posts · .keepTabs · .mayCall · .guard · .enter · .leave · .current · .headers · .body · .onClear · .setCurrency · .banner · .wireBanner · .figure · .postAsk · .ownStore · .isAdviser · .prepare · .paintPrepared · .startPage · .roleOf · .clientStores · .refusals · .hides · .seatRefusal · .ownerChores · .refusedFor
  */
 (function (root) {
