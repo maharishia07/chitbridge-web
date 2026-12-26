@@ -70,7 +70,7 @@
   var widthOf = function (opts) { return (isInside(opts) && opts.width) || (opts && opts.fitWidth) || CHART_WIDTH; };
   /** a page's own svg style may stroke every text: an 'inside' chart says no stroke on its words */
   var noStroke = function (opts) { return isInside(opts) ? ';stroke:none' : ''; };
-  var topOf = function (opts) { if (isInside(opts) && opts.view === 'columns') return INSIDE_TOP; return opts && (opts.valueLabels === 'ends' || (opts.axis && opts.view === 'line')) ? LEVEL_TOP : TOP; }; /* a line's amounts stand level, so it keeps no room for upright ones */ /* the room over the plot: upright figures need TOP, level figures one line, so the months and their words are not pushed out of a box that scrolls */
+  var topOf = function (opts) { if (isInside(opts) && opts.view === 'columns') return INSIDE_TOP + (opts.over || 0); return opts && (opts.valueLabels === 'ends' || (opts.axis && opts.view === 'line')) ? LEVEL_TOP : TOP; }; /* a line's amounts stand level, so it keeps no room for upright ones */ /* the room over the plot: upright figures need TOP, level figures one line, so the months and their words are not pushed out of a box that scrolls */
   /** the plot's height: the fixed one, or the taller one a caller of this render asked for */
   var plotOf = function (opts) { return (opts && opts.plot) || PLOT; };
   function rangeOf(points, opts) {
@@ -123,13 +123,28 @@
   var leftOf = function (opts) { return (opts.axis && opts.axis.gutter) || 0; };
   var stepOf = function (points, opts) { return (widthOf(opts) - leftOf(opts)) / points.length; };
   var middleOf = function (index, points, opts) { return leftOf(opts) + (index + 0.5) * stepOf(points, opts); };
+  /** the month names under the plot. Where a full name is wider than its month: the name alone, the year under it once; where even that is too wide, every second or third month, counted back from the latest */
+  function monthNames(points, opts) {
+    var step = stepOf(points, opts), full = points.map(function (point) { return String(point.label || ''); });
+    var wide = function (texts) { return Math.max.apply(null, texts.map(function (text) { return text.length; }).concat(0)) * NOTE_CHAR + NOTE_GAP; };
+    if (wide(full) <= step) return { names: full, years: [], below: 0 };
+    var parts = full.map(function (text) { return /^(.*) (\d{2}|\d{4})$/.exec(text) || [text, text, '']; });
+    var every = Math.max(1, Math.ceil(wide(parts.map(function (part) { return part[1]; })) / step)), said = '', years = [];
+    var names = parts.map(function (part, index) {
+      if ((points.length - 1 - index) % every) return ''; /* sum-ok: which month, by its place; no money */
+      if (part[2] !== said) { said = part[2]; years[index] = said.length === 2 ? '20' + said : said; } /* four figures: "26" under "Jan" reads as a day */
+      return part[1];
+    });
+    return { names: names, years: years, below: years.length ? NOTE_LINE : 0 };
+  }
   /** how one chart's status words are set out: each month's lines, the rows of the tallest, and stagger = one word alone is wider than its month (a narrow box), so every second month stands below */
   function noteLayout(points, opts) {
     var room = stepOf(points, opts) - NOTE_GAP;
     var lines = points.map(function (point) { return noteLines(hookOf(opts, 'noteOf', point), room); });
     var rows = Math.max.apply(null, lines.map(function (own) { return own.length; }).concat(0));
     var stagger = lines.some(function (own) { return own.some(function (line) { return line.length * NOTE_CHAR > room; }); });
-    return { lines: lines, rows: rows, stagger: stagger, below: rows ? NOTE_LINE * (rows * (stagger ? 2 : 1) - 1) + 14 : 0 };
+    var month = monthNames(points, opts);
+    return { lines: lines, rows: rows, stagger: stagger, month: month, below: month.below + (opts.under || 0) + (rows ? NOTE_LINE * (rows * (stagger ? 2 : 1) - 1) + 14 : 0) };
   }
   /** the touch target of one point: a group the page's delegate reads (data-point), focusable, titled with the caller's words */
   function pointGroup(point, inner, opts) {
@@ -182,11 +197,12 @@
   }
   /** the month under its point, the caller's note (a status word) below it */
   function monthLabel(point, index, x, opts, layout) {
-    var lines = layout.lines[index], foot = topOf(opts) + plotOf(opts);
+    var lines = layout.lines[index], foot = topOf(opts) + plotOf(opts) + (opts.under || 0), year = layout.month.years[index];
+    var muted = function (y, words) { return '<text x="' + x.toFixed(1) + '" y="' + y + '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:' + MUTED + noStroke(opts) + '">' + escape(words) + '</text>'; };
     var down = layout.stagger && index % 2 ? layout.rows * NOTE_LINE : 0;
     return (
-      '<text x="' + x.toFixed(1) + '" y="' + (foot + 15) + '" text-anchor="middle" style="font:10px var(--mono,monospace);fill:' + MUTED + noStroke(opts) + '">' + escape(point.label || '') + '</text>' +
-      (lines.length ? monthNote(lines, x, foot + 29 + down, opts) : '')
+      (layout.month.names[index] ? muted(foot + 15, layout.month.names[index]) : '') + (year ? muted(foot + 15 + NOTE_LINE, year) : '') +
+      (lines.length ? monthNote(lines, x, foot + 29 + layout.month.below + down, opts) : '')
     );
   }
   function chartHeight(points, opts, layout) {
@@ -257,7 +273,7 @@
         var height = Math.max(1, Math.abs(heightOf(value, range) - zero)),
           top = value >= 0 ? zero - height : zero;
         var at = 'x="' + (x - width / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + width + '" height="' + height.toFixed(1) + '"';
-        if (isInside(opts)) return pointGroup(point, CBDraw.inside.column(point, { x: x, top: top, height: height, at: at }, range, opts), opts);
+        if (isInside(opts)) return pointGroup(point, CBDraw.inside.column(point, { x: x, top: top, height: height, at: at }, opts), opts);
         var rect = '<rect ' + at + ' rx="2" style="fill:' + colourFor(point, opts) + '"/>';
         var label = textOf(point, opts, true), foot = (value >= 0 ? top : zero) - 8, aside = value < 0 ? { y: zero + height / 2, dx: width / 2 + 6 } : null; /* sum-ok: where an amount stands on the drawing */
         if (label && opts.valueLabels === 'ends') level.push(Object.assign({ text: label }, levelSpot(label, x, foot, opts, aside)));
