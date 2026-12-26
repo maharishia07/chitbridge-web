@@ -70,6 +70,8 @@
   /** a chart's arrow: host carries sheet() of the form it shows now; registered once for every chart */
   function offer(host, name, sheet) {
     if (!root.CBFocusPop || !host.setAttribute) return;
+    /* a host with no box of its own (the bank chart's is display:contents) gives the arrow to the box around it */
+    if (root.getComputedStyle && root.getComputedStyle(host).display === 'contents') host = host.parentNode;
     host.cbSheet = sheet;
     host.setAttribute('data-cb-sheet', '1');
     host.setAttribute('data-focus', name);
