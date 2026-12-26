@@ -128,7 +128,20 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     await p.evaluate(() => MENU_VIEWS.push(window.TOOK));
     broken = true;
     await p.evaluate(() => periodEndPage(document.getElementById('bk_body')));
-    ok(await shown('err-retry'), tag + ': a failed read says so and offers to try again');
+    ok(await shown('err-retry') && /load the months of the year/.test(await there('err-retry').locator('xpath=..').innerText()), tag + ': a read that could not be made is said in words and offers to try again');
+    /* the reason under a step keeps AA contrast (at least 4.5 to 1) on this walk of the page */
+    broken = false;
+    await p.evaluate(() => periodEndPage(document.getElementById('bk_body')));
+    await shown('pe-step-2026-10-bank');
+    const contrast = await p.evaluate(() => {
+      const light = (colour) => { const [red, green, blue] = colour.match(/[\d.]+/g).slice(0, 3).map((n) => { const c = Number(n) / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); return 0.2126 * red + 0.7152 * green + 0.0722 * blue; };
+      const line = document.querySelector('.pe-steps small');
+      let under = line;
+      while (under && /rgba\(.*, 0\)|transparent/.test(getComputedStyle(under).backgroundColor)) under = under.parentElement;
+      const [hi, lo] = [light(getComputedStyle(line).color), light(under ? getComputedStyle(under).backgroundColor : 'rgb(255,255,255)')].sort((a, c) => c - a);
+      return Math.round(((hi + 0.05) / (lo + 0.05)) * 10) / 10;
+    });
+    ok(contrast >= 4.5, tag + ': contrast of the reason under a step ' + contrast);
     await ctx.close();
   }
   /* with the short menu on too, the six old entries leave the menu and open from under the months */
