@@ -179,7 +179,7 @@ function bkcMountOne(host, account) {
   slot.innerHTML = '<p class="bkc-signed" data-testid="bank-chart-signed-' + bkcE(id) + '" role="status"></p><div class="bkc-ctl"><div class="bkc-per" data-bkc-per></div><div class="bkc-view" data-bkc-view></div></div>';
   const view = CBDraw.seriesMount(slot.querySelector('[data-bkc-view]'), [], {
     tid: 'bank-chart-' + id, view: bkcPhoneView(),
-    storeKey: 'cb.bank.chartView',
+    storeKey: 'cb.bank.chartView', headline: false, /* the card above already says today's figure, once */
     codes: { view: 'BKS014-S02' },
     aria: tx('Month-end balance in your books'),
     fmt: (minor) => bkMoney(minor, currency), currency,

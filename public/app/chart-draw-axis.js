@@ -140,18 +140,28 @@
     var dx = Math.max(box.left - mark.x, 0, mark.x - box.right), dy = Math.max(box.top - mark.y, 0, mark.y - box.bottom);
     return Math.sqrt(dx * dx + dy * dy);
   }
+  /** which side of its point an amount takes first, by the way the line runs there: 1 = falling, right above · -1 = rising, left above · 0 = level or a turn, centred */
+  function sideOf(marks, at) {
+    var from = marks[at - 1] || marks[at], to = marks[at + 1] || marks[at], run = to.y - from.y; /* sum-ok: pixels down the drawing, no money */
+    return run > 1 ? 1 : run < -1 ? -1 : 0;
+  }
+  /** an amount level above its point, starting (side 1) or ending (side -1) just past it, held inside the box */
+  function leaned(mark, box, side) {
+    var wide = mark.text.length * AMOUNT_CHAR, x = Math.max(box.left + wide / 2, Math.min(mark.x + side * (wide / 2 - 6), box.right - wide / 2)), y = mark.y - 9; /* sum-ok: pixels of an amounts box on the drawing, no money */
+    return { x: x, y: y, upright: false, left: x - wide / 2, right: x + wide / 2, top: y - AMOUNT_HIGH + 2, bottom: y + 2 }; /* sum-ok: pixels of an amounts box on the drawing, no money */
+  }
   /** marks = [{ x, y, text }] along the line, box = { left, right, top, bottom, zero (its y, or null) }: each amount level where it is clear of the line, the zero line and the other amounts, upright where no level place is */
   function place(marks, box) {
     var taken = [];
-    return marks.map(function (mark) {
-      var all = candidates(mark, box);
+    return marks.map(function (mark, index) {
+      var all = candidates(mark, box), side = sideOf(marks, index), tried = side ? [leaned(mark, box, side)].concat(all) : all;
       var clear = function (spot) {
         return spot.top >= box.top && spot.bottom <= box.bottom && !taken.some(function (other) { return meets(spot, other); }) &&
           !marks.some(function (one) { return one !== mark && away(one, spot) < away(mark, spot) + OWN_BY; }) &&
           !(box.zero !== null && spot.top < box.zero + 1 && spot.bottom > box.zero - 1) &&
           !marks.some(function (one, at) { return at > 0 && crosses(marks[at - 1], one, spot); });
       };
-      var chosen = all.filter(clear)[0] || all[0];
+      var chosen = tried.filter(clear)[0] || all[0];
       taken.push(chosen);
       return chosen;
     });
@@ -160,7 +170,7 @@
   function amounts(points, opts, range, middleX) {
     var kit = root.CBDraw.seriesKit, shown = [], out = {};
     points.forEach(function (point, index) {
-      var value = kit.figure(point.value), text = kit.textOf(point, opts, true);
+      var value = kit.figure(point.value), text = kit.textOf(point, opts);
       if (value !== null && text) shown.push({ key: point.key, x: middleX(index), y: kit.heightOf(value, range), text: text }); /* sum-ok: which points get an amount; adds no money */
     });
     var spots = place(shown, { left: (opts.axis && opts.axis.gutter) || 0, right: kit.widthOf(opts), top: 0, bottom: range.top + range.plot, zero: range.lowest <= 0 && range.high >= 0 ? kit.heightOf(0, range) : null });

@@ -231,11 +231,19 @@
     var colour = colourFor(point, opts), look = isInside(opts) && point.hatch ? 'fill:var(--card,#fffdf8);stroke:' + colour + ';stroke-width:2' : 'fill:' + colour;
     return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" style="' + look + '"/>';
   }
+  /** the soft area under each unbroken run of the line, down to the zero line, or to the foot of the plot when zero is off the scale */
+  function areaUnder(runs, range, colour, tid) {
+    var floor = heightOf(Math.min(Math.max(0, range.lowest), range.high), range).toFixed(1); /* sum-ok: where the area ends on the drawing: zero, held inside the scale */
+    return runs.filter(function (run) { return run.length > 1; }).map(function (run) {
+      return '<path data-testid="' + escape(tid + '-area') + '" d="M' + run[0].x + ' ' + floor + ' L' + run.map(function (at) { return at.x + ' ' + at.y; }).join(' L') + ' L' + run[run.length - 1].x + ' ' + floor + ' Z" style="fill:' + colour + ';fill-opacity:.12;stroke:none"/>';
+    }).join('');
+  }
   function lineView(points, opts) {
     var range = rangeOf(points, opts),
       amounts = CBDraw.axis.amounts(points, opts, range, function (index) { return middleOf(index, points, opts); }),
       step = stepOf(points, opts),
       path = '',
+      runs = [],
       penDown = false,
       dots = '';
     points.forEach(function (point, index) {
@@ -248,6 +256,8 @@
       }
       var y = heightOf(value, range);
       path += (penDown ? ' L' : ' M') + x.toFixed(1) + ' ' + y.toFixed(1);
+      if (!penDown) runs.push([]);
+      runs[runs.length - 1].push({ x: x.toFixed(1), y: y.toFixed(1) });
       penDown = true;
       dots += pointGroup(point, dotOf(point, x, y, opts) + (amounts[point.key] || ''), opts);
     });
@@ -256,7 +266,8 @@
         return monthLabel(point, index, middleOf(index, points, opts), opts, layout);
       })
       .join('');
-    return frame(CBDraw.axis.ground(opts, range) + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + (opts.lineColour ? opts.lineColour() : LINE) + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts, layout), opts);
+    var colour = opts.lineColour ? opts.lineColour() : LINE;
+    return frame(CBDraw.axis.ground(opts, range) + areaUnder(runs, range, colour, opts.tid) + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + colour + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts, layout), opts);
   }
   function columnsView(points, asked) {
     var opts = isInside(asked) ? CBDraw.inside.tallerBothWays(points, asked) : asked,
@@ -370,7 +381,7 @@
   var STYLE =
     '.cb-cv-head{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 8px}' +
     '.cb-cv-select{display:inline-block;max-width:100%;font:inherit;min-height:40px;border:1px solid var(--line-3,#d8ccb0);border-radius:8px;background:var(--card,#fffdf8);color:var(--ink,#2b2418);padding:0 8px}' +
-        '.cb-cv-body,.cb-cv-caption{flex:0 0 100%;min-width:0}.cb-cv-caption{position:relative;z-index:1;margin:0 0 6px;line-height:1.4;white-space:normal;font-size:13px;color:var(--muted,#6f6450)}.cb-cv-note{color:var(--muted,#6f6450)}.cb-cv-period{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.cb-cv-period button{min-width:36px;min-height:36px}';
+        '.cb-cv-body,.cb-cv-caption{flex:0 0 100%;min-width:0}.cb-cv-figure{flex:0 0 100%;margin:2px 0 4px}.cb-cv-figure b{font-size:24px;font-variant-numeric:tabular-nums}.cb-cv-figure span{font-size:13px;color:var(--muted,#6f6450)}.cb-cv-caption{position:relative;z-index:1;margin:0 0 6px;line-height:1.4;white-space:normal;font-size:13px;color:var(--muted,#6f6450)}.cb-cv-note{color:var(--muted,#6f6450)}.cb-cv-period{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.cb-cv-period button{min-width:36px;min-height:36px}';
   function addStyle(doc) {
     if (!doc || doc.getElementById('cb-cv-style')) return;
     var style = doc.createElement('style');
@@ -390,6 +401,11 @@
     return (
       '<div class="cb-cv-head">' + (opts.title ? '<strong class="cb-cv-title" data-testid="' + escape(opts.tid + '-title') + '" style="flex:1 1 auto;margin-right:auto;min-width:0">' + escape(opts.title) + '</strong>' : '') + (opts.headHtml || '') + '<select class="cb-cv-select" data-cbsid="' + escape(codeOf(opts, 'view')) + '" aria-label="' + escape(words.group || 'Chart view') + '" data-testid="' + escape(opts.tid + '-select') + '">' + options + '</select></div>'
     );
+  }
+  /** the chart's headline: the latest figure and which point it is; '' when the caller shows its own (opts.headline false) or nothing has a figure */
+  function headlineHtml(points, opts) {
+    var last = points.filter(function (point) { return figure(point.value) !== null; }).pop();
+    return !last || opts.headline === false ? '' : '<p class="cb-cv-figure" data-testid="' + escape(opts.tid + '-figure') + '"><b>' + escape(opts.fmt(figure(last.value))) + '</b> <span>' + escape(last.title || last.label || '') + '</span></p>';
   }
   /** the line under the controls: what the chart leaves blank and why (months still to come say it by standing empty, Athi 25 Dec), built from the series (a blank month's reason) and opts.firstKey / opts.monthWord; '' when nothing is blank */
   function seriesCaption(points, opts) {
@@ -441,7 +457,7 @@
     function paint() {
       options.shownKeys = options.valueLabels === 'ends' ? endsOf(state.points) : null;
       options.fitWidth = 0;
-      host.innerHTML = switchHtml(state.view, options) + captionHtml(state.points, options) + '<div class="cb-cv-body" data-testid="' + escape(options.tid + '-body') + '">' + series(state.view, state.points, options) + '</div>';
+      host.innerHTML = switchHtml(state.view, options) + headlineHtml(state.points, options) + captionHtml(state.points, options) + '<div class="cb-cv-body" data-testid="' + escape(options.tid + '-body') + '">' + series(state.view, state.points, options) + '</div>';
       fitNarrow(host, state, options);
       if (state.view === 'table' && state.points.length) CBDraw.tableMount(host.querySelector('.cb-cv-body'), state.points, options); /* chart-draw-table.js */
     }
