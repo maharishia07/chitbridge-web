@@ -38,4 +38,13 @@ assert.strictEqual(after.shopDay('2027-01-02', 'short'), '02 Jan 27');
 assert.strictEqual(after.shopStamp('2027-01-02T03:00:00Z'), 'stamp 2027-01-02T03:00:00Z');
 const html = require('../e2e/lib/page-text.cjs').pageText('accounts.html');
 assert(html.indexOf('/app/date-forms.js') > html.indexOf('/app/helpers.js"') && html.indexOf('/app/helpers.js"') > 0, 'accounts.html loads it after helpers.js');
+/* shop-time.js takes over CBLocale.date as it loads: on a page that writes the two forms, engine/locale.js must already be there (W15-13, the bank demo read the browser's order) */
+const PAGES = path.join(__dirname, '..', 'public');
+const late = fs.readdirSync(PAGES).filter((name) => name.endsWith('.html')).filter((name) => {
+  const text = require('../e2e/lib/page-text.cjs').pageText(name);
+  if (!/src="\/?app\/date-forms\.js"/.test(text)) return false;
+  const engine = text.search(/src="\/?engine\/locale\.js"/), clock = text.search(/src="\/?app\/shop-time\.js"/);
+  return !(engine >= 0 && clock > engine);
+});
+assert.deepStrictEqual(late, [], 'these pages load shop-time.js before engine/locale.js');
 console.log('date-forms-1226: ok');
