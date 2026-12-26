@@ -98,17 +98,17 @@
   }
   /** a month written by the server's locale in three letters, as every list writes it (app/date-forms.js): "Sept" is "Sep" */
   var shortMonths = function (text) { return typeof root.dateFormAligned === 'function' ? root.dateFormAligned(String(text), '') : String(text); };
-  /** the list's six columns; the state and the next step are never left out for width */
+  /** the list's six columns; when it is due and the state are never left out for width; with little room the proof goes first, then the next step */
   function columns(says) {
     var column = function (key, label, prio, width, words) { return { key: key, label: says.tx(label), prio: prio, w: width, html: true, cell: function (one) { return words(one); } }; };
     var kept = function (made) { return Object.assign(made, { keep: true }); };
     return [
       column('what', 'What', 1, 280, function (one) { return says.esc(shortMonths(says.tx(one.what))); }),
       column('period', 'Period', 3, 120, function (one) { return says.esc(shortMonths(one.period || '')); }),
-      column('due', 'Due', 2, 220, function (one) { return says.esc(dueWords(one, says)); }),
+      kept(column('due', 'Due', 2, 220, function (one) { return says.esc(dueWords(one, says)); })),
       kept(column('state', 'State', 1, 180, function (one) { return '<span' + (one.state === 'not_in_order' ? ' class="rk-neg"' : '') + '>' + says.esc(stateWords(one, says)) + '</span>'; })),
       column('proof', 'Proof', 4, 240, function (one) { return says.esc(proofWords(one, says)); }),
-      kept(column('step', 'Next step', 2, 180, function (one) { return stepLink(one, says) + putBackButton(one, says); }))
+      column('step', 'Next step', 3, 180, function (one) { return stepLink(one, says) + putBackButton(one, says); })
     ];
   }
   /** the rows of the pressed count, or all; a paper that neither applies to the shop nor is on record stands apart (server's word `other`) */
