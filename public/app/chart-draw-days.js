@@ -6,8 +6,8 @@
  * FLOW      the shop's list (CBShopDays.of) + the ticks ──▶ kinds of each day ──▶ rows in / rows out ──▶ sentence and weekday table
  * ⭐ A DAY CAN BE SEVERAL THINGS and is found under each; A ROW IS COUNTED ONCE in every sum. It formats no money and adds none of its own:
  *   opts.sum, opts.format and opts.average come from the caller.
- * THE SHOP  { state: 'ready' | 'loading' | 'none' | 'unread', days: { 'YYYY-MM-DD': { name, source, unsure } }, busy: { 'YYYY-MM-DD': … }, closed: { … }, from, to }
- * THE CHOICE { weekdays: [1..7, Monday 1], days: ['YYYY-MM-DD'], holiday, closed, busy, other: true }; nothing ticked = every row. 'other' = none of holiday, closed, busy
+ * THE SHOP  { state: 'ready' | 'loading' | 'none' | 'unread', days: { 'YYYY-MM-DD': { name, source, unsure } }, busy: { 'YYYY-MM-DD': … }, closed: { … }, special: { … }, from, to }
+ * THE CHOICE { weekdays: [1..7, Monday 1], days: ['YYYY-MM-DD'], holiday, closed, busy, special, other: true }; nothing ticked = every row. 'other' = none of holiday, closed, busy, special
  * ID        CHS007
  * CARD      26-reporting-mis-and-bi/charts
  * OWNER     cb-ux-locale
@@ -22,8 +22,8 @@
     WEEK = [1, 2, 3, 4, 5, 6, 7],
     MANY_DAYS = 3700 /* a range longer than ten years is a mistake, not a period */;
 
-  var TICKS = ['holiday', 'closed', 'busy', 'other'],
-    NAMED = { holiday: 'public holidays', closed: 'closed days', busy: 'busy days', other: 'other days' };
+  var TICKS = ['holiday', 'closed', 'busy', 'special', 'other'],
+    NAMED = { holiday: 'public holidays', closed: 'closed days', busy: 'busy days', special: 'special days', other: 'other days' };
   var NOT_READY = { none: 'No holidays entered yet', loading: 'Reading the holiday list', unread: 'Days of the week only here' };
 
   var same = function (text) {
@@ -40,12 +40,13 @@
     return root.CBLocale.date(Date.parse(day + 'T12:00:00Z'), { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' });
   };
 
-  /** what a day is: its weekday number as 'd1'..'d7', then 'holiday', 'closed', 'busy' as the shop's list says, else 'other' */
+  /** what a day is: its weekday number as 'd1'..'d7', then 'holiday', 'closed', 'busy', 'special' as the shop's list says, else 'other' */
   function kinds(day, shop) {
     var list = ['d' + calendar.weekdayOf(day)];
     if (shop && shop.days && shop.days[day]) list.push('holiday');
     if (shop && shop.closed && shop.closed[day]) list.push('closed');
     if (shop && shop.busy && shop.busy[day]) list.push('busy');
+    if (shop && shop.special && shop.special[day]) list.push('special');
     if (list.length === 1) list.push('other'); /* a weekday is not a kind of day: a plain Monday is Monday and other */
     return list;
   }
@@ -133,6 +134,7 @@
       '<fieldset class="cbdays"><legend>' + escape(words('Days')) + '</legend>' + week + holidayTick(choice, shop, words) +
       (shop && shop.closed ? tick('closed', '1', choice.closed, words('Closed day')) : '') +
       (shop && shop.busy ? tick('busy', '1', choice.busy, words('Busy day')) : '') +
+      (shop && shop.special ? tick('special', '1', choice.special, words('Special day')) : '') +
       (shop && (shop.state === 'ready' || shop.state === 'none') ? tick('other', '1', choice.other, words('Other days')) : '') + /* a list not read cannot say which days are other */
       '<label class="cbdays-tick">' + escape(words('One day')) + ' <input type="date" data-days="day"></label>' + singles + '</fieldset>'
     );
