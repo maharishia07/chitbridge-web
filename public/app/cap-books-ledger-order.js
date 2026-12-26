@@ -2,6 +2,7 @@
  * OWNS      (cap-books-ledger-order.js) CBLedgerOrder · the orders of one ledger's lines: how Amount and Balance are ordered, which orders need every line, reading the rest of a paged ledger before such an order is shown,
  *           and the words the foot says about the order in force.
  * CALLED BY cap-books.js (bkLgSorts, bkLtRead, the list's sortWaits); cap-books-taccount.js (bkLgMore)
+ * FLOW      a heading is pressed ──▶ waits() ──▶ readRest() page by page ──▶ the lines join the ones held ──▶ the list shows the order, the foot says it
  * CALLS     the page's own reader, handed in as page(next); nothing is added up here
  * RULE      a ledger arrives oldest first, a page at a time. Any other order of a part of it would name the wrong "biggest", so the rest is read first; above CAP lines the foot says the order holds for the lines read only.
  * RULE      Amount orders by size (the sign dropped). Balance orders by the amount on the ledger's own side: a balance that has crossed to the other side counts below zero.
