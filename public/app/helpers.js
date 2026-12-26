@@ -340,9 +340,7 @@ function cbInstallReader() {
       var when = engine._d(ts);
       if (!when) return '';
       try {
-        var asked = opts || shapes[name][1], shop = typeof CBShopTime !== 'undefined' && CBShopTime.plainDay ? CBShopTime : null;
-        var out = when[shapes[name][0]](cbReadTag(), engine.zoned(shop ? shop.plainDay(asked) : asked));
-        return engine.ltr(shop && shop.shortWords ? shop.shortWords(out, asked) : out);
+        var asked = opts || shapes[name][1], shop = typeof CBShopTime !== 'undefined' && CBShopTime.plainDay ? CBShopTime : null; var out = when[shapes[name][0]](cbReadTag(), engine.zoned(shop ? shop.plainDay(asked) : asked)); return engine.ltr(shop && shop.shortWords ? shop.shortWords(out, asked) : out);
       } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('locale: a moment could not be written in the reader words, shown blank', failure); return ''; }
     };
   });
