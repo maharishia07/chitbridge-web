@@ -248,6 +248,8 @@ async function lateRowsAgree(page, name, band) {
   const words = await head.innerText();
   const count = Number((words.match(/(\d+) (of \d+ )?customer/) || [])[1]), total = lastMinor(words);
   const sum = await sumOfRows(rows);
+  const lines = await rows.allInnerTexts();
+  ok(name + ': late ' + band + ': every row says how many days late', lines.every((line) => /\b\d+ days?\b/.test(line)), lines.find((line) => !/\b\d+ days?\b/.test(line)));
   ok(name + ': late ' + band + ': every customer is a row (' + count + ')', (await rows.count()) === count, await rows.count());
   ok(name + ': late ' + band + ': the rows come to the figure at the head ' + money(total), sum === total, money(sum) + ' :: ' + words);
   if (HAND) ok(name + ': late ' + band + ': by hand ' + BY_HAND.bands[band][0] + ' / ' + money(BY_HAND.bands[band][1]), count === BY_HAND.bands[band][0] && total === BY_HAND.bands[band][1], words);
