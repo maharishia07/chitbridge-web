@@ -54,7 +54,7 @@ function answer(route) {
 
 W.run('pl-months', async (w) => {
   for (const vp of [{ width: 1366, height: 700 }, { width: 390, height: 844 }]) {
-    const ctx = await w.browser.newContext({ viewport: vp, locale: 'en', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+    const ctx = await w.browser.newContext({ viewport: vp, locale: 'en-AU' /* an Australian shop's browser: the date helper keeps the locale's own order of day and month */, timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
     const production = [];
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     await ctx.route(/railway\.app/, (r) => { production.push(r.request().url()); return r.abort(); });
