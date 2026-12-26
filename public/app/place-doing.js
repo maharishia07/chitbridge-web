@@ -122,11 +122,7 @@ function doDuesPics(answer) {
 }
 /** the pictures still waiting for their place on Risk & Compliance, at today's card height */
 function doLater(answer, box) {
-  return doSized(box, 140, () => doDuesPics(answer) + doCashPic(answer));
-}
-/** the 30 days of cash ahead: here until Risk & Compliance has it */
-function doCashPic(answer) {
-  return ovCashCard(answer);
+  return doSized(box, 140, () => doDuesPics(answer));
 }
 /** the arrow that takes a chart out into its own tab, on the two charts that stay (the shared one, app/sheet-tab: where it is loaded) */
 function doArrows(box) {
