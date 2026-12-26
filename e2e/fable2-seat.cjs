@@ -91,8 +91,9 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
     const { ctx, p } = await open('adviser', '#/bank', '[data-testid="bank-home-chart"]');
     const t = await text(p);
     ok(/No statement file kept/.test(t) && /Signed off to 31 Oct 2026/.test(t) && !/2026-10-31/.test(t) && /A\$354\.32 unexplained/.test(t), 'B · the Bank says what the practice row says: signed off to 31 Oct, A$354.32 unexplained: ' + t.slice(t.indexOf('Statements'), t.indexOf('Statements') + 160));
-    ok((await p.locator('[data-testid="bank-chart-acc-1500-pt-2026-10"] a').count()) === 0 && (await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents()).every((word) => word === 'Missing'), 'B · October (signed off, no file) has no link and no word; no month says anything but Missing');
-    ok((await await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents()).filter((word) => word === 'Missing').length >= 1, 'B · September (no sign-off) stays Missing');
+    const unsigned = await p.textContent('[data-testid="bank-chart-signed-acc-1500"]');
+    ok((await p.locator('[data-testid="bank-chart-acc-1500-pt-2026-10"] a').count()) === 0 && !/Oct[^.]*not signed off/.test(unsigned) && (await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents()).every((word) => word === '✓' || word === ''), 'B · October (signed off, no file) has no link and is not named as not signed off; no month wears a word: ' + unsigned);
+    ok(/Sep[^.]*not signed off/.test(unsigned), 'B · September (no sign-off) is named as not signed off');
     await p.screenshot({ path: path.join(SHOTS, 'fable2-B-bank.png') });
     await ctx.close();
   }
@@ -101,7 +102,8 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
     const t = await text(p), sum = await p.locator('[data-testid="bank-stmts-sum"]').innerText();
     ok(/✓/.test(sum) && /Signed off to 31 Oct 2026/.test(sum) && /A[$]354[.]32 unexplained/.test(sum), 'D · kept files: the first line carries the sign-off and A$354.32: ' + sum);
     ok(/3 missing/.test(sum), 'D · Jun, Jul, Aug are missing; November (16 Nov) is not counted: ' + sum);
-    ok(((await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents())).filter((word) => word === 'Missing').length === 3, 'D · the chart says Missing 3 times, the same 3 as the summary; November is not due, never Missing');
+    const unsigned = await p.textContent('[data-testid="bank-chart-signed-acc-1500"]');
+    ok(/Jun\w* to Aug\w* not signed off/.test(unsigned) && !/Nov/.test(unsigned), 'D · the sentence names June to August, the same 3 as the summary; November is not due, never named: ' + unsigned);
     await p.screenshot({ path: path.join(SHOTS, 'fable3-D-kept-1366.png') });
     await p.setViewportSize({ width: 390, height: 844 });
     await p.waitForTimeout(600);

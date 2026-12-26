@@ -13,7 +13,7 @@
  * ID        BKS031
  */
 'use strict';
-if (typeof EP !== 'undefined') Object.assign(EP, { booksRisk: { m: 'GET', p: '/api/books/risk', ok: 'y' } /* the owner and the accountant */, booksCashflow: { m: 'GET', p: '/api/books/cashflow' } });
+if (typeof EP !== 'undefined') Object.assign(EP, { booksRisk: { m: 'GET', p: '/api/books/risk', ok: 'y' } /* the owner and the accountant; booksCashflow is named in accounts-shell.js */ });
 
 var RISK = { state: 'loading', answer: null, gen: 0, popup: null };
 var RK_PAGE = 50; /* the bills of one opened row */
@@ -67,8 +67,8 @@ async function rkLoad() {
   try {
     const [answer, cash] = await Promise.all([api('booksRisk'), rkReadCash()]);
     if (generation !== RISK.gen) return;
-    if (!CBRiskWords.whole(answer)) throw new Error('the risk answer is not whole');
-    Object.assign(RISK, { answer: answer, cash: cash, state: 'ready' });
+    /* an answer that is not whole is said, never half drawn */
+    Object.assign(RISK, CBRiskWords.whole(answer) ? { answer: answer, cash: cash, state: 'ready' } : { state: tx('Could not be read') });
   } catch (error) {
     if (generation !== RISK.gen) return;
     console.warn('risk: not read', error);
@@ -348,10 +348,10 @@ function rkNotDue(list) {
   return later ? rkHint(txf('Not yet due: {amount}', { amount: rkMoney(later) })) : '';
 }
 /** more late bills than one page: how many are shown of how many, and the house pair of page buttons */
-function rkBillsPager(id, list) {
+function rkBillsPager(list) {
   if (!list.next && !(list.page > 1)) return '';
-  const to = (page) => "rkBillsPage('" + id + "'," + page + ')';
-  return rkHint(txf('{shown} of {total} late bills on this page', { shown: list.bills.length, total: list.total })) +
+  const to = (page) => 'rkBillsPage(this,' + page + ')';
+  return rkHint(txf('Showing {shown} of {total} late bills', { shown: list.bills.length, total: list.total })) +
     CBList.pager({ prev: { label: tx('Previous'), tid: 'rk-bills-prev', act: to(list.page - 1), off: !(list.page > 1) }, next: { label: tx('Next'), tid: 'rk-bills-next', act: to(list.next), off: !list.next } });
 }
 /** the late bills of an opened row under the row's own late sum, or why they are not shown */
@@ -361,14 +361,15 @@ function rkBills(row, list) {
   const bills = list.bills || [];
   const none = bills.length > 0 && bills.every((bill) => !bill.chit_id);
   return '<div data-rk-bills-box="' + esc(id) + '"><p><b>' + esc(txf('{amount} late', { amount: rkMoney(rkLateOf(row)) })) + '</b></p>' + (none ? rkHint(rkNoItems()) : '') +
-    '<table class="tbl rk-bills"><tbody>' + bills.map((bill) => rkBill(bill, none)).join('') + '</tbody></table>' + rkBillsPager(id, list) + rkNotDue(list) + '</div>';
+    '<table class="tbl rk-bills"><tbody>' + bills.map((bill) => rkBill(bill, none)).join('') + '</tbody></table>' + rkBillsPager(list) + rkNotDue(list) + '</div>';
 }
 /** another page of an opened row's late bills, in place */
-async function rkBillsPage(id, page) {
+async function rkBillsPage(button, page) {
+  const box = button.closest('[data-rk-bills-box]');
+  const id = box.getAttribute('data-rk-bills-box');
   const list = await rkLateBills(id, page);
-  const box = RISK.popup && RISK.popup.dialog.querySelector('[data-rk-bills-box="' + id + '"]');
   const row = RISK.popup && RISK.popup.rows.find((one) => String(one.party_id) === id);
-  if (box && row) box.outerHTML = rkBills(row, list);
+  if (box.isConnected && row) box.outerHTML = rkBills(row, list);
 }
 /** the call link, or why there is none */
 function rkPhone(record) {
