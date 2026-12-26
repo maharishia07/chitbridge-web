@@ -103,7 +103,7 @@
   }
   var cell = function (words, classes) { return '<td' + (classes ? ' class="' + classes + '"' : '') + '>' + words + '</td>'; };
   /** an amount, nothing for none; red only below zero */
-  function money(minor, say, keep) {
+  function moneyCell(minor, say, keep) {
     if (!minor && !keep) return cell('', 'num');
     return cell(say.esc(say.money(minor)), minor < 0 ? 'num rk-neg' : 'num');
   }
@@ -115,7 +115,7 @@
   }
   function rowHtml(row, say, at, below) {
     var when = row.from === row.to ? say.date(row.from) : say.txf('{from} to {to}', { from: say.date(row.from), to: say.date(row.to) });
-    return '<tr>' + cell(say.esc(when), 'rk-when') + whatCell(row, at, say, below) + money(row.in_minor, say) + money(row.out_minor, say) + money(row.balance_minor, say, true) + '</tr>';
+    return '<tr>' + cell(say.esc(when), 'rk-when') + whatCell(row, at, say, below) + moneyCell(row.in_minor, say) + moneyCell(row.out_minor, say) + moneyCell(row.balance_minor, say, true) + '</tr>';
   }
   /** the tax due days inside the view that no figure can be put on yet */
   function laterHtml(cash, say) {
@@ -129,8 +129,8 @@
   function html(cash, say) {
     var view = table(cash), esc = say.esc;
     var head = [['When', ''], ['What', ''], ['In', 'num'], ['Out', 'num'], ['Left', 'num']].map(function (col) { return '<th class="' + col[1] + '">' + esc(say.tx(col[0])) + '</th>'; }).join('');
-    var today = '<tr>' + cell(esc(say.tx('Today')), 'rk-when') + cell(esc(say.tx('Cash and bank'))) + cell('', 'num') + cell('', 'num') + money(cash.opening_minor, say, true) + '</tr>';
-    var foot = '<tr><td colspan="2">' + esc(say.txf('Next {n} days', { n: cash.days })) + '</td>' + money(cash.in_minor, say, true) + money(cash.out_minor, say, true) + money(cash.closing_minor, say, true) + '</tr>';
+    var today = '<tr>' + cell(esc(say.tx('Today')), 'rk-when') + cell(esc(say.tx('Cash and bank'))) + cell('', 'num') + cell('', 'num') + moneyCell(cash.opening_minor, say, true) + '</tr>';
+    var foot = '<tr><td colspan="2">' + esc(say.txf('Next {n} days', { n: cash.days })) + '</td>' + moneyCell(cash.in_minor, say, true) + moneyCell(cash.out_minor, say, true) + moneyCell(cash.closing_minor, say, true) + '</tr>';
     return '<p class="rk-cash-head"><b>' + esc(headWords(cash, view.short, say)) + '</b></p>' +
       '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + today + view.rows.map(function (row, at) { return rowHtml(row, say, at, at === view.rows.findIndex(function (one) { return one.balance_minor < 0; })); }).join('') + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
       (view.more ? '<p class="hint">' + esc(say.tx('There are more days: see Open cash.')) + '</p>' : '') + taxHtml(cash, say) + laterHtml(cash, say);

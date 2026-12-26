@@ -42,7 +42,7 @@
     var left = cash.uncounted && cash.uncounted.words, hint = function (words) { return '<p class="hint">' + writers.esc(words) + '</p>'; };
     var pressable = writers;
     if (root.CBRiskOpen) {
-      root.CBRiskOpen.keep(root.CBRiskCash.table(cash).rows, writers);
+      root.CBRiskOpen.keep(root.CBRiskCash.table(cash).rows, writers, shown.ctx.answer.summary.next);
       pressable = Object.assign({}, writers, { link: root.CBRiskOpen.link });
     }
     return buttons(writers) + root.CBRiskCash.html(cash, pressable) + (left ? hint(left) : '') + hint(writers.tx('Wages and super are counted only if entered as bills or entries that repeat.'));

@@ -159,6 +159,139 @@ async function partsStand(browser, base, session, shape) {
   ok(name + ': a failed cash read says it could not be read', /could not be read/i.test(await textOf(page, 'rk')));
   await context.close();
 }
+/* ── every figure pressed opens a list that comes to the same ── SHOTS=<folder> keeps pictures; HAND=1: the shop is the one with sums written by hand */
+const HAND = process.env.HAND === '1', SHOTS = process.env.SHOTS || '';
+const BY_HAND = { shortMinor: 2450000, supplierMinor: 3000000, supplierDue: '05 Jan 27', bands: { any: [130, 251879048], up_to_30: [60, 2976284], '31_60': [40, 2341630], over_60: [30, 246561134] } };
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const minorsIn = (words) => (String(words).match(/\d[\d,]*\.\d{2}/g) || []).map((one) => Number(one.replace(/[,.]/g, '')));
+const lastMinor = (words) => minorsIn(words).pop() || 0;
+const sumOfRows = async (rows) => (await rows.allInnerTexts()).reduce((total, words) => total + lastMinor(words), 0);
+const shows = (locator) => locator.waitFor({ timeout: 20000 }).then(() => true).catch(() => false);
+async function shutWindow(page, name, what) {
+  await page.locator('[data-rk-shut]').click();
+  ok(name + ': ' + what + ': back on the page, the table stands', !(await seen(page, 'rk-open')) && (await page.locator('table.rk-cash').count()) === 1);
+}
+async function partyWindow(page, name, what, minor) {
+  const box = byId(page, 'rk-open');
+  ok(name + ': ' + what + ': its bills open', await shows(box.locator('[data-testid="rk-pressed"]')), await textOf(page, 'rk-open'));
+  const sum = await sumOfRows(box.locator('[data-testid="rk-pressed"] tr'));
+  ok(name + ': ' + what + ': the bills come to the figure pressed ' + money(minor), sum === minor, money(sum) + ' :: ' + (await textOf(page, 'rk-open')));
+}
+async function severalWindow(page, name, what, pressed) {
+  const box = byId(page, 'rk-open'), items = box.locator('table > tbody > tr');
+  const sum = await sumOfRows(items);
+  ok(name + ': ' + what + ': the amounts listed come to the figure pressed ' + money(pressed), sum === pressed, money(sum));
+  await shot(page, name + '-amounts');
+  const party = box.locator('a[data-rk-item]').first();
+  if (!(await party.count())) return;
+  const one = lastMinor(await party.locator('xpath=ancestor::tr').innerText());
+  await party.click();
+  await partyWindow(page, name, what + ', one of them', one);
+}
+async function pressCashRows(page, name) {
+  const links = page.locator('table.rk-cash a[data-rk-open]');
+  const count = await links.count();
+  ok(name + ': cash rows press through', count > 0, count);
+  for (let at = 0; at < count; at++) {
+    const cells = await links.nth(at).locator('xpath=ancestor::tr').locator('td').allInnerTexts();
+    const pressed = lastMinor(cells[2]) + lastMinor(cells[3]), what = 'cash row ' + (at + 1) + ' (' + cells[1].slice(0, 40) + ')';
+    await links.nth(at).click();
+    await byId(page, 'rk-open').waitFor({ timeout: 20000 }).catch(() => {});
+    if (await page.locator('[data-testid="rk-together"]').count()) await severalWindow(page, name, what, pressed);
+    else {
+      await partyWindow(page, name, what, pressed);
+      if (/Quartzline/.test(cells[1])) await shot(page, name + '-supplier-bill');
+    }
+    await shutWindow(page, name, what);
+  }
+}
+async function belowZeroDay(page, name) {
+  const row = page.locator('table.rk-cash tbody tr').filter({ hasText: 'first below zero' });
+  ok(name + ': one row is marked first below zero', (await row.count()) === 1, await row.count());
+  if (!HAND) return;
+  const words = await row.first().innerText();
+  ok(name + ': it is the supplier bill of 05 Jan 27', words.includes(BY_HAND.supplierDue) && words.includes('Quartzline') && minorsIn(words).includes(BY_HAND.supplierMinor), words);
+  ok(name + ': and leaves 24,500.00 short', lastMinor(words) === BY_HAND.shortMinor, words);
+}
+async function lateRowsAgree(page, name, band) {
+  const head = byId(page, 'rk-pop').locator('[data-rk-count]');
+  const rows = page.locator('[data-testid="rk-pop"] [data-testid^="rk-party-"]');
+  await page.waitForTimeout(600);
+  await rows.first().waitFor({ timeout: 20000 }).catch(() => {});
+  const words = await head.innerText();
+  const count = Number((words.match(/(\d+) (of \d+ )?customer/) || [])[1]), total = lastMinor(words);
+  const sum = await sumOfRows(rows);
+  ok(name + ': late ' + band + ': every customer is a row (' + count + ')', (await rows.count()) === count, await rows.count());
+  ok(name + ': late ' + band + ': the rows come to the figure at the head ' + money(total), sum === total, money(sum) + ' :: ' + words);
+  if (HAND) ok(name + ': late ' + band + ': by hand ' + BY_HAND.bands[band][0] + ' / ' + money(BY_HAND.bands[band][1]), count === BY_HAND.bands[band][0] && total === BY_HAND.bands[band][1], words);
+}
+async function doFirstReturns(page, context, name, link) {
+  const [tab] = await Promise.all([context.waitForEvent('page'), link.click()]);
+  await tab.waitForLoadState('networkidle').catch(() => {});
+  ok(name + ': Do first, the late returns: Tax close opens on the oldest late month', /[?&]period=[^#]+#gstclose/.test(tab.url()), tab.url());
+  await shot(tab, name + '-tax-late');
+  await tab.close();
+}
+async function doFirstLinks(page, context, name) {
+  const links = byId(page, 'rk-first').locator('a');
+  ok(name + ': Do first names three things', (await links.count()) === 3, await textOf(page, 'rk-first'));
+  await doFirstReturns(page, context, name, links.nth(0));
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await links.nth(1).click();
+  await page.waitForTimeout(400);
+  const top = await byId(page, 'rk-cash').evaluate((node) => node.getBoundingClientRect().top);
+  ok(name + ': Do first, cash short: the cash part comes to the top', top > -80 && top < 300, top);
+  await links.nth(2).click();
+  await lateRowsAgree(page, name, 'any');
+  await shot(page, name + '-late-all');
+  for (const band of ['up_to_30', '31_60', 'over_60']) {
+    await page.locator('[data-testid="cbl-filters-rk-late"]').click();
+    await page.locator('[data-testid="listctl-filter-band"]').selectOption(band);
+    await lateRowsAgree(page, name, band);
+    await page.keyboard.press('Escape');
+    if (!(await seen(page, 'rk-pop'))) await links.nth(2).click();
+  }
+  await page.locator('[data-rk-close]').click();
+  ok(name + ': Do first: back again, the page stands', !(await seen(page, 'rk-pop')) && (await seen(page, 'rk-first')));
+}
+/** a sale with tax, not yet due, so that a tax row stands in the table; the hand figures of late money and of the short day are untouched */
+async function addTaxedSale(token) {
+  const made = await call('POST', '/api/relationships/customers', { name: 'Taxed Sale Marine (demo)' }, token);
+  const one = made.body.customer || made.body.relationship || made.body;
+  const id = one.customer_identity_id || one.identity_id || one.entity_id || one.id;
+  const sold = await call('POST', '/api/books/events', { kind: 'sale_invoice', customer: id, date: '2026-12-10', due_date: '2027-03-10', doc_no: 'SC-TAX-1', price_includes_tax: true, client_ref: 'risk-taxed-1', lines: [{ name: 'Marine supplies', qty: 1, unit_price: 1100, gst_rate: 10 }] }, token);
+  ok('tax step: the taxed sale is in the books', sold.status < 300, sold.status + ' ' + JSON.stringify(sold.body));
+}
+async function taxRow(page, context, name) {
+  const link = page.locator('table.rk-cash a[href*="#gstclose"]').first();
+  ok(name + ': the tax row is a link', (await link.count()) === 1, await page.locator('table.rk-cash').innerText());
+  if (!(await link.count())) return;
+  const [tab] = await Promise.all([context.waitForEvent('page'), link.click()]);
+  await tab.waitForLoadState('networkidle').catch(() => {});
+  ok(name + ': tax: Tax close opens on the month of that due day', /[?&]period=[^#]+#gstclose/.test(tab.url()), tab.url());
+  await shot(tab, name + '-tax-month');
+  await tab.close();
+}
+async function pressThrough(browser, base, session, width, taxed) {
+  const name = 'press-' + width + (taxed ? '-tax' : '');
+  console.log(name);
+  const context = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 768 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+  await context.addInitScript((kept) => { try { localStorage.setItem('cb_sess', JSON.stringify(kept.session)); localStorage.setItem('cb_books_form', kept.words); } catch (_) { /* a blank page has no storage */ } }, { session, words: PART_WORDS });
+  const page = await context.newPage();
+  await page.goto(base + '/accounts.html#risk');
+  await page.locator('table.rk-cash').first().waitFor({ timeout: 30000 }).catch(() => {});
+  await shot(page, name + '-top');
+  if (taxed) await taxRow(page, context, name);
+  else {
+    await belowZeroDay(page, name);
+    await page.locator('table.rk-cash').first().scrollIntoViewIfNeeded();
+    await shot(page, name + '-cash');
+    await pressCashRows(page, name);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await doFirstLinks(page, context, name);
+  }
+  await context.close();
+}
 async function counterSeesNone(browser, base, session) {
   console.log('counter');
   const { context, page } = await open(browser, base, session);
@@ -194,6 +327,11 @@ async function actingSeesOneSentence(browser, base, session) {
   for (const shape of [{ width: 1366, scheme: 'light' }, { width: 390, scheme: 'light' }, { width: 390, scheme: 'dark' }]) await partsStand(browser, base, owner, shape);
   await counterSeesNone(browser, base, await staffSeat('till1'));
   await actingSeesOneSentence(browser, base, owner);
+  for (const width of [1138, 390]) await pressThrough(browser, base, owner, width, false);
+  if (HAND) {
+    await addTaxedSale(owner.token);
+    for (const width of [1138, 390]) await pressThrough(browser, base, owner, width, true);
+  }
   await browser.close();
   server.close();
   console.log(pass + ' ok, ' + fail + ' failed');
