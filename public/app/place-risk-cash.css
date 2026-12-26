@@ -16,13 +16,16 @@ table.rk-cash { width: 100%; border-collapse: collapse; }
   [data-testid="rk-cash"] table.rk-cash, [data-testid="rk-cash"] table.rk-cash tbody, [data-testid="rk-cash"] table.rk-cash tfoot { display: block; }
   [data-testid="rk-cash"] table.rk-cash tr { display: grid; grid-template-columns: 1fr auto auto; column-gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line, rgba(0, 0, 0, .15)); }
   [data-testid="rk-cash"] table.rk-cash td { display: block; padding: 1px 3px; }
+  [data-testid="rk-cash"] table.rk-cash tbody tr td { background: none; }
+  [data-testid="rk-cash"] table.rk-cash tbody tr:nth-child(even) { background: var(--zebra, rgba(0, 0, 0, .04)); }
+  [data-testid="rk-cash"] table.rk-cash tfoot td { border-top: 0; }
   [data-testid="rk-cash"] table.rk-cash .rk-when { grid-column: 1 / 3; grid-row: 1; }
-  [data-testid="rk-cash"] table.rk-cash td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
-  [data-testid="rk-cash"] table.rk-cash td:nth-child(3):not(:empty)::before { content: "+ "; }
-  [data-testid="rk-cash"] table.rk-cash td:nth-child(4):not(:empty)::before { content: "- "; }
-  [data-testid="rk-cash"] table.rk-cash td:nth-child(3) { grid-column: 2; grid-row: 3; }
-  [data-testid="rk-cash"] table.rk-cash td:nth-child(4) { grid-column: 3; grid-row: 3; }
-  [data-testid="rk-cash"] table.rk-cash td:nth-child(5) { grid-column: 3; grid-row: 1; }
+  [data-testid="rk-cash"] table.rk-cash tbody td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  [data-testid="rk-cash"] table.rk-cash tbody td:nth-child(3):not(:empty)::before { content: "+ "; }
+  [data-testid="rk-cash"] table.rk-cash tbody td:nth-child(4):not(:empty)::before { content: "- "; }
+  [data-testid="rk-cash"] table.rk-cash tbody td:nth-child(3) { grid-column: 2; grid-row: 3; }
+  [data-testid="rk-cash"] table.rk-cash tbody td:nth-child(4) { grid-column: 3; grid-row: 3; }
+  [data-testid="rk-cash"] table.rk-cash tbody td:nth-child(5) { grid-column: 3; grid-row: 1; }
   [data-testid="rk-cash"] table.rk-cash tfoot td:nth-child(1) { grid-column: 1 / -1; grid-row: 1; }
   [data-testid="rk-cash"] table.rk-cash tfoot td:nth-child(2) { grid-column: 2; grid-row: 2; }
   [data-testid="rk-cash"] table.rk-cash tfoot td:nth-child(2)::before { content: "+ "; }
