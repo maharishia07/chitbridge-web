@@ -16,7 +16,7 @@
   /** the three views as buttons */
   function buttons(say) {
     return '<p class="rk-days">' + VIEWS.map(function (days) {
-      return '<button type="button" class="btn" data-rk-days="' + days + '" data-cbsid="BKS031-B11" aria-pressed="' + (days === shown.days) + '">' + say.esc(say.txf('{n} days', { n: days })) + '</button>';
+      return '<button type="button" class="optchip" data-rk-days="' + days + '" data-cbsid="BKS031-B11" aria-pressed="' + (days === shown.days) + '">' + say.esc(say.txf('{n} days', { n: days })) + '</button>';
     }).join('') + '</p>';
   }
 
