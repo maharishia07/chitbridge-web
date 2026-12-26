@@ -67,6 +67,14 @@ ok('and a move of the list moves nothing', calendar.scrollTop === 2 * H);
 byDate = true;
 tied.go('2026-01');
 ok('a month chosen elsewhere takes both there', calendar.scrollTop === 0 && list.scrollTop === 0);
+/* a line chosen on a day outside the shown month: the calendar is moved to it, and the list is left where the person pressed */
+led();
+calendar.getBoundingClientRect = () => ({ top: 0, bottom: H });
+tied.show(calendar.items[0], '2026-01');
+ok('a day already in sight moves nothing', calendar.scrollTop === 0);
+tied.show(calendar.items[2], '2026-03');
+calendar.move(calendar.scrollTop);
+ok('a day of a month outside the shown one moves the calendar, and the list stays', calendar.scrollTop === 2 * H && list.scrollTop === 0);
 
 global.setTimeout = timers;
 console.log('\n' + pass + ' checks, 0 failed');

@@ -51,7 +51,8 @@ const stands = (page) => page.evaluate(() => {
   const top = (pane, selector) => { const edge = pane.getBoundingClientRect().top + 24; return [...pane.querySelectorAll(selector)].find((one) => one.getBoundingClientRect().bottom > edge); };
   const node = document.getElementById('lw_sheet'), calendar = node.querySelector('.bgc-cal'), list = node.querySelector('.bgc-list');
   const month = top(calendar, '[data-cbcal-month]'), row = top(list, '[data-day]');
-  return { calendar: month ? month.dataset.cbcalMonth : '', list: row ? row.dataset.day.slice(0, 7) : '', lit: [...node.querySelectorAll('[data-cbcal-day][aria-selected="true"]')].map((c) => c.dataset.cbcalDay),
+  /* a lit day is one a person can SEE: selected, and its box carries an outline */
+  return { calendar: month ? month.dataset.cbcalMonth : '', list: row ? row.dataset.day.slice(0, 7) : '', lit: [...node.querySelectorAll('[data-cbcal-day][aria-selected="true"]')].filter((c) => getComputedStyle(c.querySelector('.cbcal-box')).outlineStyle !== 'none').map((c) => c.dataset.cbcalDay),
     seen: [...node.querySelectorAll('.lw-row.seen')].map((r) => r.dataset.day), sideways: document.documentElement.scrollWidth - window.innerWidth };
 });
 /** bring a month's table or a day's first row to the top of its pane, as a finger or a wheel would */
@@ -107,7 +108,7 @@ W.run('ledger-window-tie', async (w) => {
       await page.locator('#lw_sheet [data-cbcal-day="2026-08-12"]').click({ timeout: 8000 });
       await page.waitForTimeout(600);
       const seen = await stands(page);
-      return verdict(seen.seen.join() === '2026-08-12', seen);
+      return verdict(seen.seen.join() === '2026-08-12' && seen.lit.join() === '2026-08-12', seen);
     });
     await ctx.close();
   }

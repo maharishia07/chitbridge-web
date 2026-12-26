@@ -279,7 +279,8 @@
   }
 
   /** the page's look for a window (bank-hub.css .bgw), and the ledger's own rows; every rule names this window's id, so the payments window (the same classes) is not touched */
-  var ROW_STYLES = '.lw-row{cursor:pointer;display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,12em) auto;gap:2px 12px;padding:8px;border-bottom:1px solid var(--line)}.lw-row.seen{outline:2px solid var(--ink);outline-offset:-2px}' +
+  /* the chosen day is marked here: bank-hub.css takes the calendar's own outline off in every .bgw window (the payments window has its own mark), so this window says it again */
+  var ROW_STYLES = '#lw_sheet .cbcal td[aria-selected="true"] .cbcal-box{outline:2px solid var(--ink);outline-offset:-2px;border-color:var(--card)}.lw-row{cursor:pointer;display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,12em) auto;gap:2px 12px;padding:8px;border-bottom:1px solid var(--line)}.lw-row.seen{outline:2px solid var(--ink);outline-offset:-2px}' +
     '.lw-row .lw-what,.lw-row .lw-ref{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lw-row .lw-ref{color:var(--grey)}.lw-row .num{text-align:end;font-weight:600}.lw-row .lw-flag{grid-column:2/-1;color:var(--amber-i,var(--ink))}' +
     '#lw_sheet .lw-title{min-width:0;overflow-wrap:anywhere}#lw_sheet .lw-top .bgb-views,#lw_sheet .lw-close{flex:0 0 auto}#lw_sheet .lw-close{margin-inline-start:auto}@media (min-width:621px){#lw_sheet .lw-top{flex-wrap:nowrap}}#lw_sheet .bgc-side .lw-head{grid-column:1/-1;grid-row:1;font-size:12px;padding:0 8px}' +
     '#lw_sheet .seg2-btn,#lw_sheet .bgw-filters .mi{min-height:32px;font-size:14px}#lw_sheet .bgw-filters .mi{gap:4px;padding:0 10px;border-radius:999px}#lw_sheet .bgw-filters .mi input.mi-in{width:6.5em;padding:4px 0;font-size:14px}' +

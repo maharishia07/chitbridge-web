@@ -123,6 +123,28 @@ const opened = async (read) => {
   assert.strictEqual(press(true, [{ code: '2200' }, { code: '2210' }]), false);
   assert.strictEqual(calls.length, 1);
   ok('a statement line opens the large window at once, with the switch on and one ledger');
+  /* a line chosen in the list lights its day: its cell alone, brought into view through the calendar tie; a chit's line shuts the window instead */
+  const cell = (day) => { const set = { 'data-cbcal-day': day, 'aria-selected': 'false' }; return { getAttribute: (name) => set[name], setAttribute: (name, value) => { set[name] = value; } }; };
+  const row = (day) => ({ dataset: { day: day, chit: '' }, classList: { toggle: (_, on) => { row.lit[day] = on; } } });
+  row.lit = {};
+  const cells = [cell('2026-11-30'), cell('2026-12-02'), cell('2026-12-03')], rows = [row('2026-12-02'), row('2026-12-03'), row('2026-11-30')], shown = [];
+  const lit = () => cells.filter((one) => one.getAttribute('aria-selected') === 'true').map((one) => one.getAttribute('data-cbcal-day'));
+  const sheet = { innerHTML: '', open: false, showModal: () => {}, setAttribute: () => {}, addEventListener: () => {}, querySelector: () => ({ scrollTop: 0 }), contains: () => false, remove: () => {},
+    querySelectorAll: (selector) => (selector === '.lw-row' ? rows : cells) };
+  global.document.getElementById = () => sheet;
+  global.CBMonthFollow = { tie: () => ({ show: (item, month) => shown.push(item.getAttribute('data-cbcal-day') + ' ' + month) }), monthAtTop: () => '' };
+  global.bkDrillReadAll = () => Promise.resolve(Object.assign({ account: { name: 'Bank' } }, december));
+  global.bkTPress = () => {};
+  await global.CBLedgerWindow.open('1500', '2026-07-01', '2026-12-25', null);
+  global.CBLedgerWindow.line(rows[0]);
+  assert.deepStrictEqual(lit(), ['2026-12-02']);
+  global.CBLedgerWindow.line(rows[1]);
+  assert.deepStrictEqual(lit(), ['2026-12-03'], 'the first goes out');
+  assert.deepStrictEqual([row.lit['2026-12-02'], row.lit['2026-12-03']], [false, true]);
+  global.CBLedgerWindow.line(rows[2]);
+  assert.deepStrictEqual(shown, ['2026-12-02 2026-12', '2026-12-03 2026-12', '2026-11-30 2026-11'], 'a day of another month is handed to the calendar to show');
+  global.CBLedgerWindow.close();
+  ok('a chosen line lights its day, the one before goes out');
   /* a pressed line is the T-account's press; a chit shuts the window first */
   const pressed = [];
   global.bkTPress = (row) => pressed.push(row.dataset.chit);
