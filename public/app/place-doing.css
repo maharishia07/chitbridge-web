@@ -11,15 +11,14 @@
 .do .do-card tbody tr:nth-child(even) { background: var(--zebra, color-mix(in srgb, var(--ink, #2a2418) 5%, var(--card, #fffdf8))); } /* mixed from the theme, so a dark theme stripes dark */
 .do .do-card .do-n { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .do .do-card a { font-weight: 600; }
-.do .do-red { color: color-mix(in srgb, var(--red, #a32a1f) 80%, var(--ink, #2a2418)); font-weight: 600; }
 .do .do-says, .do .do-hint { color: var(--muted, #6f6450); font-size: var(--fs-1, 12px); }
 .do p.do-hint { margin: 6px 14px 10px; }
-.do .do-top { min-height: 168px; }
+.do p.do-risk { margin: 0 0 10px; font-weight: 600; }
+.do .do-pics .ov-pics { grid-template-columns: 1fr; } /* one under the other, each the page wide */
 .do .do-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 680px) {
   .do { padding: 0 8px 8px; }
   .do .do-two { grid-template-columns: 1fr; }
-  .do .do-top { min-height: 250px; }
   .do .do-past, .do .do-says { display: none; }
   .do .do-card th, .do .do-card td { padding: 6px 8px; }
 }
