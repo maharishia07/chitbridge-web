@@ -1,51 +1,86 @@
-/* app/place-risk-compliance.js — the Compliance part of Risk & Compliance as a table: What, Period, Due, Days, State, Next step, from the points GET /api/books/risk answers.
+/* app/place-risk-compliance.js — the Compliance part of Risk & Compliance: three counts and one list (What, Period, Due, State, Proof, Next step), from the rows GET /api/books/risk answers.
  * ID        LIB016
  * OWNER     cb-compliance
  * OWNS      the registration 'compliance' (switch word "risk-compliance"; this file is fetched only when the word is on, books-places.js)
  * CALLED BY app/books-places.js (fetch) · cap-books-risk.js through CBRiskParts (CBRiskParts.add; risk-parts.js is on the page before any part is fetched)
- * FLOW      word on ──▶ this file adds its part ──▶ the server's compliance points, then the return that comes next, as rows
+ * FLOW      word on ──▶ this file adds its part ──▶ the server's compliance rows in the shared list; a count filters them
  * CARD      21-compliance-attestation-and-trade/README
- * RISK      ui (the server's figures; no day is counted here: the coming return shows its days when the server sends days_left)
+ * RISK      ui (the server's rows, counts and days; nothing is counted here)
  */
 'use strict';
 (function (root) {
-  /** where a row is put right, by its rule; a privacy request has no screen yet */
-  var NEXT = { return_overdue: ['gstclose', 'Close {period} first'], no_tax_invoice: ['payables', 'Open Payables'] };
-  var cell = function (words, classes) { return '<td' + (classes ? ' class="' + classes + '"' : '') + '>' + words + '</td>'; };
+  var COUNTS = [['not_in_order', 'Not in order'], ['in_order', 'In order'], ['not_looked', 'Not looked at yet']];
+  /** which of the three counts is pressed ('' = all), and the list on the page */
+  var view = { show: '', rows: [], say: null, list: null };
+  var PAPER_WORDS = { expired: 'Expired', renew_soon: 'Renew soon', valid: 'Valid', no_end: 'No end date given' };
+  /** where a row is put right, by its screen; a privacy request has no screen yet */
+  var STEPS = { gstclose: 'Open returns', payables: 'Open Payables', readiness: 'Open Trade ready in the app' };
 
-  /** the next step of a row: its link, or that there is nothing to do yet */
-  function step(rule, say, period, label) {
-    var next = NEXT[rule];
-    if (rule === 'next') return say.esc(say.tx('Nothing to do yet'));
-    /* the books close a return's period before anything else; a late return opens on its own period */
-    var ask = period ? '?period=' + encodeURIComponent(period) : '';
-    return next ? '<a href="/accounts.html' + ask + '#' + next[0] + '" target="_blank" rel="noopener">' + say.esc(label ? say.txf(next[1], { period: label }) : say.tx(next[1])) + '</a>' : '';
+  /** the state of a row in words, from what the server said */
+  function stateWords(one, say) {
+    if (one.paper) return say.tx(PAPER_WORDS[one.paper]);
+    if (one.check === 'returns' && one.state !== 'coming' && one.state !== 'not_looked') return say.tx(one.state === 'in_order' ? 'Closed in the books' : 'Not closed in the books');
+    if (one.state === 'coming') return say.tx('Coming');
+    if (one.check === 'tax_invoices' && one.count) return say.txf('{n} without one', { n: one.count });
+    return say.tx(one.state === 'in_order' ? 'In order' : one.state === 'not_in_order' ? 'Late' : 'Not looked at yet');
   }
-  /** one row of the table */
-  function row(one, say) {
-    return '<tr>' + cell(say.esc(one.what)) + cell(say.esc(one.period || '')) + cell(say.esc(one.due ? say.date(one.due) : '')) +
-      cell(say.esc(one.days || ''), one.late ? 'num rk-neg' : 'num') + cell(say.esc(one.state || '')) + cell(step(one.rule, say, one.opens, one.rule === 'return_overdue' ? one.period : '')) + '</tr>';
+  /** the day a row is about: its due day, or the last day a paper is valid, with the days left when it is to be renewed soon */
+  function dueWords(one, say) {
+    if (one.valid_until) return say.txf('valid until {date}', { date: say.date(one.valid_until) }) + (one.paper === 'renew_soon' ? ' · ' + say.txf('{n} days left', { n: one.days_left }) : '');
+    var late = one.check === 'returns' && one.state === 'not_in_order' && one.days ? ' · ' + say.txf('{n} days late', { n: one.days }) : '';
+    return one.due ? say.date(one.due) + late : '';
   }
-  /** a named point as a row */
-  function pointRow(point, say) {
-    if (point.rule === 'return_overdue' && point.label) {
-      var days = point.days_late ? say.txf('{n} late', { n: point.days_late }) : '';
-      return { rule: point.rule, what: point.form || say.tx('Return'), period: point.label, opens: point.period, due: point.date, days: days, late: true, state: say.tx('Not closed in the books') };
-    }
-    if (point.rule === 'privacy_request' && point.date) return { rule: point.rule, what: say.tx('Privacy request'), due: point.date, late: point.late, state: say.tx(point.late ? 'Late' : 'Open') };
-    return { rule: point.rule, what: say.tx(point.words || point.rule), state: point.count ? say.txf('{n} open', { n: point.count }) : '' };
+  /** what the server holds that says so: what, when, by whom */
+  function proofWords(one, say) {
+    var proof = one.proof;
+    if (!proof) return '';
+    return [say.tx(proof.what), proof.at ? say.date(proof.at) : '', proof.by || ''].filter(Boolean).join(' · ');
   }
-  /** the points, else (too many to name) the groups with their counts; then the return that comes next */
-  function rowsOf(ctx) {
-    var kind = ctx.kind, say = ctx.say;
-    var named = kind.items.length ? kind.items : kind.groups;
-    /* late returns on top, the oldest first: the server's own due days, put in order */
-    var rank = function (point) { return point.rule === 'return_overdue' ? '0' + (point.date || '') : '1'; };
-    var rows = named.slice().sort(function (first, second) { return rank(first).localeCompare(rank(second)); }).map(function (point) { return pointRow(point, say); });
-    var next = ctx.answer && ctx.answer.summary && ctx.answer.summary.next;
-    if (next) rows.push({ rule: 'next', what: next.form || say.tx('Return'), period: next.label, due: next.date, days: next.days_left ? say.txf('in {n}', { n: next.days_left }) : '', state: say.tx('Coming') });
-    return rows;
+  /** the next step's link; nothing for a row in order with nothing to renew, or with no screen */
+  function stepLink(one, say) {
+    var words = STEPS[one.screen];
+    if (!words || (one.state === 'in_order' && one.paper !== 'renew_soon') || (one.state === 'coming' && one.screen !== 'gstclose')) return '';
+    var href = one.screen === 'readiness' ? '/app.html' : '/accounts.html' + (one.period_key && one.state === 'not_in_order' ? '?period=' + encodeURIComponent(one.period_key) : '') + '#' + one.screen;
+    return '<a data-cbsid="BKS031-B14" href="' + say.esc(href) + '" target="_blank" rel="noopener">' + say.esc(say.tx(words)) + '</a>';
   }
+  function columns(say) {
+    var column = function (key, label, prio, width, words) { return { key: key, label: say.tx(label), prio: prio, w: width, html: true, cell: function (one) { return words(one); } }; };
+    return [
+      column('what', 'What', 1, 280, function (one) { return say.esc(say.tx(one.what)); }),
+      column('period', 'Period', 3, 120, function (one) { return say.esc(one.period || ''); }),
+      column('due', 'Due', 2, 220, function (one) { return say.esc(dueWords(one, say)); }),
+      column('state', 'State', 1, 180, function (one) { return '<span' + (one.state === 'not_in_order' ? ' class="rk-neg"' : '') + '>' + say.esc(stateWords(one, say)) + '</span>'; }),
+      column('proof', 'Proof', 4, 240, function (one) { return say.esc(proofWords(one, say)); }),
+      column('step', 'Next step', 2, 180, function (one) { return stepLink(one, say); })
+    ];
+  }
+  var chosenRows = function () { return view.rows.filter(function (one) { return !view.show || one.state === view.show; }); };
+  /** the three counts, each the server's own and each a filter; a nought is not shown */
+  function countsHtml(counts, say) {
+    return '<div class="rk-counts" data-testid="rk-counts">' + COUNTS.filter(function (one) { return counts[one[0]]; }).map(function (one) {
+      return '<button type="button" class="btn" data-cbsid="BKS031-B13" data-rk-show="' + one[0] + '" aria-pressed="' + (view.show === one[0]) + '">' + say.esc(say.tx(one[1])) + ' <b>' + say.esc(String(counts[one[0]])) + '</b></button>';
+    }).join(' ') + '</div>';
+  }
+  /** the list is put on the page after the part's words stand there */
+  function mountList() {
+    var host = typeof document === 'undefined' ? null : document.querySelector('[data-rk-reg-list]');
+    if (!host || typeof CBList === 'undefined') return;
+    var say = view.say;
+    CBList.reset('rk-compliance');
+    view.list = CBList.mount(host, {
+      key: 'rk-compliance', t: say.tx, tools: { bar: false }, fill: false, store: { get: function () { return null; }, set: function () {} },
+      rows: chosenRows, id: function (one) { return one.key; }, rowTid: function (one) { return 'rk-reg-' + one.check; },
+      columns: columns(say), empty: { title: say.tx('Nothing to list') }
+    });
+  }
+  function press(event) {
+    var button = event.target.closest && event.target.closest('[data-rk-show]');
+    if (!button) return;
+    view.show = view.show === button.dataset.rkShow ? '' : button.dataset.rkShow;
+    document.querySelectorAll('[data-rk-show]').forEach(function (one) { one.setAttribute('aria-pressed', String(view.show === one.dataset.rkShow)); });
+    if (view.list) view.list.refresh(chosenRows());
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', press);
 
   /** why the tile can give no return figure: the whole kind, or the returns check, did not run; null when both did */
   function notRead(kind) {
@@ -77,13 +112,15 @@
     var parts = earlier ? root.ovOwedParts(line) : [line.due_date ? say.esc(say.txf('return due {date}', { date: say.date(line.due_date) })) : say.esc(line.why || ''), root.ovTaxLineNote(line)].filter(Boolean).join(' · ');
     return '<p class="rk-tax" data-testid="rk-tax"><b>' + say.esc(word + ' ' + say.money(minor)) + '</b><br>' + parts + '</p>';
   }
-  /** nothing to list, or a check that was not made: the page's own words stand */
+  /** the three counts and the one list; a server without the list leaves the page's own words standing */
   function body(ctx) {
-    var rows = ctx.kind.state === 'not_looked' ? [] : rowsOf(ctx);
-    if (!rows.length) return '';
-    var say = ctx.say, unseen = root.CBRiskWords ? root.CBRiskWords.gaps(ctx.kind, say) : '';
-    var head = [['What', ''], ['Period', ''], ['Due', ''], ['Days', 'num'], ['State', ''], ['Next step', '']].map(function (col) { return '<th class="' + col[1] + '">' + say.esc(say.tx(col[0])) + '</th>'; }).join('');
-    return taxOwed(ctx) + '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + rows.map(function (one) { return row(one, say); }).join('') + '</tbody></table></div>' + (unseen ? '<p class="hint">' + say.esc(unseen) + '</p>' : '');
+    var kind = ctx.kind, say = ctx.say;
+    if (!kind.register || !kind.register.length) return '';
+    view.rows = kind.register;
+    view.say = say;
+    setTimeout(mountList, 0);
+    return taxOwed(ctx) + '<p class="hint">' + say.esc(say.tx('Checked here: tax returns, supplier tax invoices, privacy requests and the papers you hold.')) + '</p>' + countsHtml(kind.counts, say) +
+      '<div data-rk-reg-list data-testid="rk-register"></div>' + (kind.more_older ? '<p class="hint">' + say.esc(say.tx('Returns closed more than 12 months ago are not listed.')) + '</p>' : '');
   }
 
   root.CBRiskParts.add({ key: 'compliance', order: 5, title: 'Compliance', tile: tile, body: body });
