@@ -83,7 +83,8 @@ function answer(r, seen) {
 const PAGES = [
   { id: 'overview', hash: 'overview', ready: '[data-testid="ov-headline"]', form: '[data-testid="ov-findings"]', part: 'findings', figure: 'A$1,180.00' },
   { id: 'daybook', hash: 'daybook', ready: 'text=Debit a/c', phone: { ready: '[data-testid="db-reason"]' }, form: 'text=Debit a/c', part: 'daybook', figure: '1,234.50' /* the one-row form writes the currency once, over the table */, offAt: 390 },
-  { id: 'ledgers', hash: 'ledgers/1400', ready: '#lt_pane', form: '[data-testid="lp-box"]', part: 'ledgerpick', figure: 'A$1,234.50', phone: { figure: 'All ledgers · 3', form: null } /* a phone shows the list of ledgers, three in this chart, and not the ledger in the address: row UX-282 (P2) */ },
+  { id: 'ledgers', hash: 'ledgers/1400', ready: '#lt_pane', form: '[data-testid="lp-box"]', part: 'ledgerpick', figure: 'A$1,234.50', phone: { form: null } },
+  { id: 'ledgerlist', hash: 'ledgers', ready: '#lt_pane', form: null, part: 'ledgerpick', figure: 'All ledgers · 3', only: 390 /* no code in the address: a phone shows the list of ledgers, three in this chart */ },
   { id: 'tb', hash: 'tb', ready: '[data-testid="tb-open-1400"]', form: null, part: 'head', figure: 'A$140,610.05', head: true },
   { id: 'pl', hash: 'pl', ready: '[data-testid="pl-table"]', form: '[data-testid="pl-cols-chart"]', part: 'plchart', onChart: '12,345' /* the middle month's figure: the old chart writes the first, the last and the highest only */, figure: 'A$79,284.98', head: true, pick: ['#pl_by', 'month'] },
   { id: 'bs', hash: 'bs', ready: '[data-testid="bs-cards"]', form: '[data-testid="bs-cards"]', part: 'bs', figure: 'A$126,600.33', head: true },
@@ -112,7 +113,7 @@ W.run('books-forms', async (w) => {
       const page = await ctx.newPage();
       const errs = []; page.on('pageerror', (e) => errs.push(String(e && e.message || e)));
       const query = seat === 'firm' ? '?acting=' + STORE + '&role=adviser' : '';
-      for (const page0 of PAGES) {
+      for (const page0 of PAGES.filter((one) => !one.only || one.only === vp.width)) {
         const P = vp.width < 700 ? Object.assign({}, page0, page0.phone) : page0;
         const id = seat + '-' + vp.width + '-' + P.id;
         /* what a step proves of the NEW form: the head is the firm's, on a wide screen (books-head.js); a form off by design proves nothing */
@@ -121,7 +122,7 @@ W.run('books-forms', async (w) => {
           errs.length = 0;
           await page.goto('about:blank');
           await page.goto(w.base + '/accounts.html' + query + '#' + P.hash);
-          await page.waitForSelector(P.ready, { state: P.id === 'ledgers' ? 'attached' : 'visible', timeout: 30000 }).catch(async (x) => { console.log('SCREEN ' + id + ' ' + (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 400) + ' ERR ' + errs.join(' | ').slice(0, 200)); await page.screenshot({ path: path.join(SHOTS, 'books-forms-' + id + '.png') }); throw x; });
+          await page.waitForSelector(P.ready, { state: P.ready === '#lt_pane' ? 'attached' : 'visible', timeout: 30000 }).catch(async (x) => { console.log('SCREEN ' + id + ' ' + (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 400) + ' ERR ' + errs.join(' | ').slice(0, 200)); await page.screenshot({ path: path.join(SHOTS, 'books-forms-' + id + '.png') }); throw x; });
           if (P.pick) { await page.selectOption(P.pick[0], P.pick[1]); await page.waitForSelector(P.form, { timeout: 15000 }).catch(() => {}); }
           await page.waitForFunction((want) => (document.body.innerText || '').includes(want), P.figure, { timeout: 8000 }).catch(() => {});
           await page.waitForTimeout(700);

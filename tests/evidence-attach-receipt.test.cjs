@@ -6,6 +6,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { pageText } = require('../e2e/lib/page-text.cjs');
 const vm = require('vm');
 let pass = 0, fail = 0;
 const ok = (n, c, w) => { if (c) { pass++; console.log('   ok   ' + n); } else { fail++; console.log('   FAIL ' + n + (w ? '\n          ' + w : '')); } };
@@ -43,7 +44,43 @@ setImmediate(() => {
     ok('a refusal is shown in the server\'s words; nothing repaints; the sheet stays', out.textContent === 'Only a JPEG, PNG or PDF can be attached.' && again === 0 && e2.closed === false, out.textContent);
     const twin = sheet({}, entry({ count: 1, files: [{ id: 'f', name: 'r.png', size: 10 }], duplicate: { entry_id: 'e9', entry_no: 'J-0009', note: 'Check: same file as entry J-0009' } }));
     ok('the exact-copy note is the server\'s sentence, for any seat', /data-testid="ev-duplicate"/.test(twin.innerHTML) && /same file as entry J-0009/.test(twin.innerHTML));
-    console.log('\n   ' + pass + ' passed, ' + fail + ' failed');
-    process.exit(fail ? 1 : 0);
+    let held = 0;
+    const e3 = sheet({ mayAttach: () => true, attach: () => Promise.resolve({ id: 'f1', already: true }), after: () => { held++; } }, entry());
+    press(e3);
+    setImmediate(() => ok('the same file again: the sheet says it is already there, nothing repaints and it stays', out.textContent === 'This file is already on this entry.' && held === 0 && e3.closed === false, out.textContent));
+    const own = sheet({}, entry({ count: 1, files: [{ id: 'f', name: 'r.png', size: 10, added_by: { name: 'Harbour Accounts', firm: 'Harbour Accounts' } }] }));
+    ok('a firm signing in as itself is named once', /Added by Harbour Accounts(?!, Harbour)/.test(own.innerHTML));
+    const stamped = sheet({}, entry({ count: 1, files: [{ id: 'f', name: 'r.png', size: 10, added_by: { name: 'Meera', firm: 'Harbour Accounts' } }] }));
+    ok('a file the firm added says who and which firm', /Added by Meera, Harbour Accounts/.test(stamped.innerHTML));
+    ok('a file with no such word says nothing of who', !/Added by/.test(twin.innerHTML));
+    let sent = null;
+    sandbox.cbAttachChoose = () => Promise.resolve({ name: 'receipt.pdf', type: 'application/pdf' });
+    sandbox.cbAttachAccept = () => true;
+    sandbox.cbAttachB64 = () => Promise.resolve('JVBERg==');
+    sandbox.CBEvidence.upload({ entry_id: 'e1' }, (body) => { sent = body; return Promise.resolve({ id: 'f2' }); }).then((done) => {
+      ok('the one upload sends the entry, the name, the type and the bytes, and hands back the answer', JSON.stringify(sent) === JSON.stringify({ entry_id: 'e1', name: 'receipt.pdf', mime: 'application/pdf', data_base64: 'JVBERg==' }) && done.id === 'f2', JSON.stringify(sent));
+      sent = null;
+      sandbox.cbAttachChoose = () => Promise.resolve(null);
+      return sandbox.CBEvidence.upload({ entry_id: 'e1' }, () => { sent = 1; });
+    }).then((done) => {
+      ok('nothing picked: nothing is sent', done === null && sent === null);
+      const marks = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-grant-marks.js'), 'utf8');
+      ok('the firm view attaches through the same upload, and only for an adviser', /CBEvidence\.upload\(entry/.test(marks) && /member\.role === 'adviser'/.test(marks));
+      ok('network.html loads the picker before the chips', /attach-pick\.js"><\/script><script src="\/app\/cap-evidence\.js/.test(pageText('network.html')));
+      /* TWO UPLOADS, held together until the shop Day book moves to CBEvidence.upload: cap-books.js bkAttachToEntry (the shop) and CBEvidence.upload with firmAttach (the firm). One changing alone goes red. */
+      const text = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8').replace(/\r\n/g, '\n');
+      const body = (src, from) => { const at = src.indexOf(from); return at < 0 ? '' : src.slice(at, src.indexOf('\n' + from.match(/^ */)[0] + '}\n', at) + 1); };
+      const shop = body(text('cap-books.js'), 'function bkAttachToEntry('), shared = body(text('cap-evidence.js'), '  function upload('), firm = body(marks, '  function firmAttach(');
+      const route = (src) => (src.match(/'[^']*\/api\/books\/evidence'/) || [''])[0];
+      const keys = (src) => ((src.match(/\{ entry_id: entry\.entry_id,[^}]*\}/) || [''])[0]).replace(/\s+/g, ' ');
+      const limits = (src) => ['cbAttachChoose', 'cbAttachAccept', 'cbAttachB64'].filter((fn) => src.indexOf(fn + '(') >= 0).join();
+      ok('two uploads: the same route', route(shop) === "'/api/books/evidence'" && route(firm) === route(shop), route(shop) + ' | ' + route(firm));
+      ok('two uploads: the same body keys and values', keys(shop) !== '' && keys(shop) === keys(shared), keys(shop) + ' | ' + keys(shared));
+      ok('two uploads: the same picker, size and type check and encoding', limits(shop) === 'cbAttachChoose,cbAttachAccept,cbAttachB64' && limits(shared) === limits(shop), limits(shop) + ' | ' + limits(shared));
+      const evidence = text('cap-evidence.js');
+      ok('two uploads: one place says the file is already there, and neither upload has words of its own', evidence.split('This file is already on this entry.').length === 2 && /done\.already/.test(evidence) && !/already on this entry/i.test(shop + firm) && /return j;/.test(shop), '');
+      console.log('\n   ' + pass + ' passed, ' + fail + ' failed');
+      process.exit(fail ? 1 : 0);
+    });
   });
 });

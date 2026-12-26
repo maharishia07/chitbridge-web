@@ -1,0 +1,44 @@
+'use strict';
+/**
+ * books-risk-page.test.cjs - the Risk & Compliance page paints what the server's own reads answered: it adds, rounds and dates nothing itself
+ * (REQ-RISK-COMPLIANCE step 1: every figure equals the page it comes from).
+ */
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+
+const code = fs.readFileSync(path.join(__dirname, '../public/app/cap-books-risk.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+const banned = [/\bMath\./, /\.reduce\(/, /parseFloat|parseInt|Number\(/, /getTime\(|86400|\bnew Date\(/, /_minor\b\s*[+\-*/]=?[^/*]/, /[+\-*/]\s*\w+(\.\w+)*_minor\b/, /\.query\(|\bfetch\(/];
+
+for (const rule of banned) assert.ok(!rule.test(code), 'cap-books-risk.js does its own work: ' + rule + ' at ' + (code.split('\n').find((line) => rule.test(line)) || '').trim().slice(0, 160));
+console.log('books-risk-page: ' + banned.length + ' rules, 0 failed');
+
+/* the painted words, with the host's helpers stood in for */
+const fill = (words, values) => words.replace(/\{(\w+)\}/g, (all, name) => (name in values ? values[name] : all));
+Object.assign(global, {
+  tx: (words) => words, txf: fill, txn: (one, many, count) => fill(count === 1 ? one : many, { count: count }), esc: (words) => String(words),
+  bkMoney: (minor, currency) => (currency || '') + ' ' + minor, bkDate: (day) => day, cbRefusalSaid: (error, fallback) => error.message || fallback,
+  api: () => Promise.reject(new Error('the books are asleep')), console: Object.assign({}, console, { warn: () => {} })
+});
+const page = require('../public/app/cap-books-risk.js');
+
+/* a privacy request has a legal day: the band is never clean while one is open */
+const asked = { rule: 'privacy_request', date: '2027-01-09', late: false };
+const band = page.rkBand({ key: 'compliance', label: 'Compliance', state: 'looked', groups: [{ rule: 'privacy_request', words: 'Privacy requests open', count: 1 }], items: [asked] });
+assert.ok(band.includes('Privacy request') && band.includes('due 2027-01-09') && !band.includes('Nothing open'), 'an open privacy request is not shown: ' + band);
+
+/* an opened customer: the row's own late sum, money not yet due apart from it, and "there is more" past one page */
+page.RISK.answer = { currency: 'AUD' };
+global.CBList = { pager: () => '<nav data-testid="pager"></nav>' };
+const late = { bills: [{ bill_no: 'A', overdue: true, days_overdue: 40, owed_minor: 184869 }], total: 51, page: 1, next: 2, bands: { not_due: 40000 } };
+const opened = page.rkBills({ party_id: 'p1', needs: { overdue_minor: 334869 } }, late);
+assert.ok(opened.includes('AUD 334869 late') && opened.includes('Not yet due: AUD 40000') && opened.includes('1 of 51 late bills') && opened.includes('data-testid="pager"'), 'the opened customer: ' + opened);
+
+/* a cash read that failed says why, and the band does not also say there is nothing */
+page.rkReadCash().then((cash) => {
+  assert.strictEqual(cash.failed, 'the books are asleep');
+  page.RISK.cash = cash;
+  const shown = page.rkBand({ key: 'cash', label: 'Cash', state: 'looked', groups: [], items: [] });
+  assert.ok(shown.includes('the books are asleep') && !shown.includes('Nothing open'), 'a failed cash read: ' + shown);
+  console.log('books-risk-page: 3 painted cases, 0 failed');
+}).catch((failure) => { console.error(failure.message); process.exit(1); });

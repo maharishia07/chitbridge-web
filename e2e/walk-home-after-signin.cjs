@@ -107,6 +107,28 @@ W.run('home-after-signin', async (w) => {
   };
   const until = (fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms || 30000, polling: 250 });
   const ONLY = process.env.HOLDIDX ? [CASES[Number(process.env.HOLDIDX)]] : CASES;
+  await w.step('S1', 'Sign in: a wrong code is refused in words and nobody is signed in; the right code opens this shop, by its name', async () => {
+    await throttle(false);
+    await page.setViewportSize({ width: 1366, height: 900 });
+    S.who = 0;
+    S.how = { wait: 0, body: SHOP };
+    await freshForm();
+    await page.waitForSelector(T('signin-id'), { timeout: 90000 });
+    await page.fill(T('signin-id'), 'fxcafe'); await page.click(T('signin-go'));
+    await page.waitForSelector(T('signin-code'), { timeout: 30000 });
+    await page.fill(T('signin-code'), 'Wrong-0000'); await page.click(T('signin-verify'));
+    await until(() => ((document.querySelector('[data-testid="signin-why"]') || {}).textContent || '').trim().length > 0, null, 30000);
+    const why = (await page.locator(T('signin-why')).textContent()).trim();
+    const nobody = await page.evaluate(() => !localStorage.getItem('cb_sess'));
+    await page.fill(T('signin-code'), TESTER); await page.click(T('signin-verify'));
+    await sessionStored();
+    await until(() => /Fixture Cafe/.test(document.body.innerText), null, 60000);
+    await shoot('signin-wrong-then-right');
+    const ok = why.length > 0 && nobody;
+    if (ok) w.screen('SCR054', 'a wrong code is refused in words with nobody signed in; the right code opens Fixture Cafe by name');
+    await page.evaluate(() => { try { localStorage.removeItem('cb_sess'); } catch (_) {} });
+    return { ok, saw: 'refused "' + why + '" · nobody signed in ' + nobody + ' · then Fixture Cafe' };
+  });
   for (const [name, how, width] of ONLY) {
     await w.step('H-' + name, name + ': after the in-page sign-in', async () => {
       await throttle(how.slow);

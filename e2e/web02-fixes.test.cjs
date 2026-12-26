@@ -26,7 +26,7 @@ const ok = (name) => console.log('ok  ' + name) || ran++;
   const box = { document: doc, toast() {}, CFG: { API_BASE: '' }, SESSION: { token: 't' }, window: { open: (...args) => (opened.push(args), null) }, URL: { createObjectURL: () => 'blob:x' }, console, encodeURIComponent };
   box.fetch = async () => ({ ok: true, status: 200, blob: async () => ({ type: box.mime }) });
   vm.createContext(box);
-  vm.runInContext(src('app/attach-ui.js'), box);
+  vm.runInContext(src('app/attach-pick.js') + '\n' + src('app/attach-ui.js'), box); /* in the pages' order */
   const open = async (mime, id) => { box.mime = mime; anchors.length = 0; await box.cbAttachOpen(id); return anchors[0]; };
   const png = await open('image/png', 'a1');
   assert.ok(png && png.target === '_blank' && png.rel === 'noopener' && png.download === undefined && png.clicked, 'an image opens in a new tab with rel=noopener and no download attribute');

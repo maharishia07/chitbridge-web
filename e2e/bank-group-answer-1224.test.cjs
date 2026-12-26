@@ -78,7 +78,11 @@ const NAME = { fuel: 'Motor vehicle expenses', bank_account_fees: 'Bank account 
 (async () => {
   /* 1. group A (CAR WASH): nobody guessed it, the person answers Motor vehicle expenses + Taxable and accepts */
   let html = open('CAR WASH');
-  check('A opens with nothing chosen (no guess on CAR WASH)', chosen(html, 'bank-group-account') === '' && chosen(html, 'bank-group-kind') === '', [chosen(html, 'bank-group-account'), chosen(html, 'bank-group-kind')]);
+  check('no line has a guess: the row says "no guess yet", never "mixed" (FIN-248)', / · no guess yet$/.test(rowOf(html, 'CAR WASH')), rowOf(html, 'CAR WASH'));
+  /* one guess among lines with none is no disagreement; two different guesses are */
+  const disagree = (...classes) => vm.runInContext('bgpDisagree', page)(classes.map((found) => ({ line: { narration: 'ZZ' }, event: found ? { class: found } : {} })), null, null);
+  check('"mixed" only for two different guesses', disagree('fuel', 'rent') && !disagree('fuel', '') && !disagree('fuel', 'fuel') && !disagree('', ''));
+  check('A opens with nothing chosen (no guess on CAR WASH)',chosen(html, 'bank-group-account') === '' && chosen(html, 'bank-group-kind') === '', [chosen(html, 'bank-group-account'), chosen(html, 'bank-group-kind')]);
   choose('bank-group-account', 'fuel');
   choose('bank-group-kind', 'taxable');
   page.bgbAccept(keyOf('CAR WASH'));

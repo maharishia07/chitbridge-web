@@ -41,6 +41,7 @@
   /** ask the bank step's facts once per login (the shell's cached ask) and repaint when they land; an answer of a login that is gone is dropped by the token of the ask; a failed ask is "could not be checked", never "not done" */
   function learn(home, repaint) {
     var asked = login(), step = firstSteps(home).filter(function (one) { return one.id === 'bank'; })[0];
+    if (root.CBHome2Risk) root.CBHome2Risk.paint(home, asked); /* the Risk & Compliance line under Do first */
     if (statementRead !== null || !step || !step.entry.facts || !home.shell.facts || learn.asked) return;
     learn.asked = true;
     home.shell.facts(step.entry.facts).then(function (reply) { if (login() === asked) { statementRead = statementIn(reply); repaint(home); } }, function () { if (login() === asked) { bankFailed = true; repaint(home); } });

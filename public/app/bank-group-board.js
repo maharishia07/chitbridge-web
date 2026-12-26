@@ -74,8 +74,8 @@ function bgbRowHtml(group, share, chart) {
 }
 /** a row's name: the group's own label; the Our guess view groups by the proposed ledger, so there it is the ledger's name in the chart's words, never its key */
 const bgbRowLabel = (group, chart, guess) => (GROUP_BOARD.view === 'account' && group.guess ? bgbAccountName(chart, group.guess) || guess || group.label : group.label);
-/** the end of a row's small line: our guess in words, or "mixed" for a payee group whose lines do not agree */
-const bgbGuessTag = (group, guess) => (guess ? ' · ' + bgbEsc(tx('guess')) + ' ' + bgbEsc(guess) : group.key ? ' · ' + bgbEsc(tx('mixed')) : '');
+/** the end of a row's small line: our guess in words; for a payee group without one, "mixed" when its lines are guessed differently, else "no guess yet" */
+const bgbGuessTag = (group, guess) => (guess ? ' · ' + bgbEsc(tx('guess')) + ' ' + bgbEsc(guess) : group.key ? ' · ' + bgbEsc(tx(bgpDisagree(group.items, bgbPack(), bgbEntry()) ? 'mixed' : 'no guess yet')) : '');
 /** the pack of the open books and the engine's bank-entry readers (null where a page or a test has none: then nothing is suggested) */
 const bgbPack = () => (typeof CBRegulation !== 'undefined' && typeof bkbCountry === 'function' ? CBRegulation.resolve({ country: bkbCountry() }) : null);
 const bgbEntry = () => (typeof CBBankEntry !== 'undefined' ? CBBankEntry : null);

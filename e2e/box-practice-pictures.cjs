@@ -83,12 +83,11 @@ const themeRows = (page, band, client) => page.evaluate(([band, client]) => {
     for (const b of S.data.band.bands) {
       const tab = page.locator('[data-testid="practice-band-' + b.key + '"]'); if (await tab.count()) { await tab.click(); await sleep(500); }
       const p = await picOf(page), tag = k + '@' + n + ' ' + b.key;
-      if (b.key === 'advisory') { ok(tag + ' advice band draws no picture', p === null, cut(p)); continue; }
+      if (b.key === 'advisory' || b.key === 'pipeline') { ok(tag + ' this band draws no picture (Year end: the chips carry the counts)', p === null, cut(p)); continue; }
       if (!p) { ok(tag + ' picture drawn', false, 'none'); continue; }
       const apiN = b.tiles.reduce((m, t) => { m[t.key] = t.n; return m; }, {});
-      const want = (b.key === 'pipeline' ? ['books_in', 'complete', 'checked', 'ready', 'lodged'] : ['bank_unexplained', 'to_check', 'months_unlocked']).map((x) => apiN[x]).filter((x) => x > 0);
+      const want = ['bank_unexplained', 'to_check', 'months_unlocked'].map((x) => apiN[x]).filter((x) => x > 0);
       ok(tag + ' segments equal the API tile counts', JSON.stringify(p.segs) === JSON.stringify(want), 'segs ' + p.segs + ' api ' + want + ' tiles-on-page ' + p.tiles);
-      if (b.key === 'pipeline') ok(tag + ' segments sum to the stage tiles (= clients)', p.segs.reduce((a, c) => a + c, 0) === p.tiles.reduce((a, c) => a + c, 0), p.segs.reduce((a, c) => a + c, 0) + ' vs ' + p.tiles.reduce((a, c) => a + c, 0) + ' of ' + S.data.clients.length + ' clients');
       ok(tag + ' text equivalent: role img + title + desc + visible count', p.role === 'img' && !!p.title && p.desc.length > 3 && (p.count.length > 0 || p.head.indexOf('· ' + p.total + ' ') >= 0), 'desc="' + p.desc + '" count="' + p.count + '" figures=' + p.figures);
       const top0 = await listTopWithoutPic(page);
       ok(tag + ' the picture pushes the list down by 0', p.listTop === top0, 'listTop ' + p.listTop + ' without the picture ' + top0);
@@ -110,7 +109,7 @@ const themeRows = (page, band, client) => page.evaluate(([band, client]) => {
         await page.screenshot({ path: OUT + '/' + k + '-' + n + '-strip.png' });
         if (n === 1366 && k === 'acct') {
           const rows = await themeRows(page, S.data.band.bands.find((x) => x.key === 'pipeline'), c), lowS = rows.filter((x) => x.shapes < 3), lowT = rows.filter((x) => x.text < 4.5);
-          ok('16 themes: strip + stage bar shapes >= 3:1', rows.length === 16 && lowS.length === 0, rows.length + ' themes; below 3: ' + (lowS.map((x) => x.key + ' ' + x.what + ' ' + x.shapes).join('; ') || 'none') + '; min ' + Math.min.apply(0, rows.map((x) => x.shapes)));
+          ok('16 themes: strip shapes >= 3:1', rows.length === 16 && lowS.length === 0, rows.length + ' themes; below 3: ' + (lowS.map((x) => x.key + ' ' + x.what + ' ' + x.shapes).join('; ') || 'none') + '; min ' + Math.min.apply(0, rows.map((x) => x.shapes)));
           ok('16 themes: figures >= 4.5:1', lowT.length === 0, 'below 4.5: ' + (lowT.map((x) => x.key + ' ' + x.text).join('; ') || 'none') + '; min ' + Math.min.apply(0, rows.map((x) => x.text)));
           log('  per theme ' + rows.map((x) => x.key + (x.dark ? '(d)' : '') + ' ' + x.shapes + '/' + x.text).join(' | '));
         }

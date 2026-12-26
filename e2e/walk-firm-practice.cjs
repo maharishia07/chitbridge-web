@@ -86,8 +86,8 @@ const shopSeen = (page) => page.evaluate(() => {
       ok(tag + ' the Practice band is drawn, in the band the server opened first (' + truth.band.bands[0].key + ')', (await page.locator('[data-testid="practice-band"]').count()) === 1 && (await page.locator('[data-testid="practice-band"]').getAttribute('data-band')) === truth.band.bands[0].key);
       const tiles = await page.locator('[data-testid^="practice-tile-"]').count();
       const counts = await page.$$eval('[data-testid^="practice-tile-"] b', (els) => els.map((el) => Number(el.textContent)));
-      const serverTiles = truth.band.bands[0].tiles.map((t) => t.n);
-      ok(tag + ' the first band draws exactly the server tiles (at most six) with the server counts: ' + counts.join(','), tiles <= 6 && JSON.stringify(counts) === JSON.stringify(serverTiles), tiles);
+      const serverTiles = truth.band.bands[0].tiles.map((t) => t.n).filter((n) => n !== 0); /* a count of 0 has no button */
+      ok(tag + ' the first band draws exactly the server tiles that count something (at most six) with the server counts: ' + counts.join(','), tiles <= 6 && JSON.stringify(counts) === JSON.stringify(serverTiles), tiles);
       const shown = await rowCount(page);
       ok(tag + ' the client list shows rows (up to 50 at a time of ' + truth.clients.length + ')', shown > 0 && shown <= Math.min(50, truth.clients.length) + 1, shown);
       const cards = await page.evaluate(() => ['till', 'marketing', 'storefront'].map((id) => document.querySelectorAll('[data-testid="shell-card-' + id + '"]').length));
