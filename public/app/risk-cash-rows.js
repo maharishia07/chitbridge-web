@@ -104,7 +104,7 @@
   function html(cash, say) {
     var view = table(cash), esc = say.esc;
     var head = [['When', ''], ['What', ''], ['In', 'num'], ['Out', 'num'], ['Left', 'num']].map(function (col) { return '<th class="' + col[1] + '">' + esc(say.tx(col[0])) + '</th>'; }).join('');
-    var today = '<tr>' + cell(esc(say.tx('Today')), 'rk-when') + cell(esc(say.tx('In the bank'))) + cell('', 'num') + cell('', 'num') + money(cash.opening_minor, say, true) + '</tr>';
+    var today = '<tr>' + cell(esc(say.tx('Today')), 'rk-when') + cell(esc(say.tx('Cash and bank'))) + cell('', 'num') + cell('', 'num') + money(cash.opening_minor, say, true) + '</tr>';
     var foot = '<tr><td colspan="2">' + esc(say.txf('Next {n} days', { n: cash.days })) + '</td>' + money(cash.in_minor, say, true) + money(cash.out_minor, say, true) + money(cash.closing_minor, say, true) + '</tr>';
     return '<p class="rk-cash-head"><b>' + esc(headWords(cash, view.short, say)) + '</b></p>' +
       '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + today + view.rows.map(function (row) { return rowHtml(row, say); }).join('') + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
