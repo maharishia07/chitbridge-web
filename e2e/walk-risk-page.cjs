@@ -309,6 +309,18 @@ async function taxOwedLine(page, name) {
   ok(name + ': an earlier return has its own part and due day, 21 Nov 26', /due 21 Nov 26/.test(words), words);
   await byId(page, 'rk-tax').scrollIntoViewIfNeeded().catch(() => {});
   await shot(page, name + '-owed');
+  /* one page, one answer: what Cash sends out as tax is what Compliance says is owed (the overdue part today, the rest on its due day) */
+  const taxRows = page.locator(CASH_TABLE + ' tbody tr').filter({ has: page.locator('a[href*="#gstclose"]') });
+  const out = [];
+  for (let at = 0; at < (await taxRows.count()); at += 1) {
+    const cell = minorsIn(await taxRows.nth(at).locator('td').nth(3).innerText());
+    out.push(cell.length ? cell[0] : 0);
+  }
+  const owed = minorsIn(words)[0], counted = out.reduce((sum, minor) => sum + minor, 0);
+  ok(name + ': the tax rows in Cash (' + out.map(money).join(' + ') + ') add to the tax owed in Compliance ' + money(owed || 0), out.length === 2 && counted === owed, (await page.locator(CASH_TABLE).innerText()).slice(0, 700));
+  ok(name + ': Cash does not say there is no tax to pay', !/No BAS to pay/.test(await byId(page, 'rk-cash').innerText()));
+  await page.locator(CASH_TABLE).first().scrollIntoViewIfNeeded().catch(() => {});
+  await shot(page, name + '-cash');
 }
 async function cashChart(page, name) {
   const chart = page.locator('[data-testid="rk-chart"] svg');
