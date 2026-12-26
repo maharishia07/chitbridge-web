@@ -47,5 +47,13 @@ seat(NO_W, NO_P);
 box.state = { owner: false, acting: false, readOnly: true }; check(box.bkbSeatNo('write') === '', 'the auditor seat draws no write control, greyed or not (W15-71)');
 seat({ may: false }, { ok: false });
 check(box.bkbSeatNo('write') === 'Only the owner or the shop bookkeeper can do this.', 'a refusal with no sentence still says who can');
+/* FIN-245 on a box, 26 Dec: a comment-only reader still drew Answer on Needs you; every answer and Yes on the tabs asks the same bkbMayAct */
+box.bkstE = (s) => String(s);
+vm.runInContext(lift(read('bank-guess-tabs.js'), '/** may this seat answer', '/** the buttons of a Needs you line'), box);
+const answer = () => vm.runInContext('bghAnswerButton({ key: "k" })', box);
+seat(NO_W, NO_P); box.state = { owner: false, acting: true, readOnly: false };
+check(answer() === '', 'a firm login that only looks draws no Answer button');
+seat(YES_W, NO_P); box.state.acting = true;
+check(/>Answer</.test(answer()), 'a firm that may write keeps Answer');
 console.log(failures ? failures + ' failed' : 'all passed');
 process.exit(failures ? 1 : 0);

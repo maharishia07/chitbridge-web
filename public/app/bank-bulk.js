@@ -42,7 +42,7 @@ const bulkPhrase = (text) => {
 };
 /** a money-out line that is an ordinary cost the engine has not called something else (a transfer or a tax payment is not bulk-answered) and whose month is open */
 /* sum-ok: a side test (money out) and a limit compare on the line's own minor amount, nothing is added */
-const bulkEligible = (item) => !!item && item.line && item.line.debit_minor > 0 && item.state !== 'closed' && !(item.what && item.what.kind && item.what.kind !== 'expense');
+const bulkEligible = (item) => (typeof bghMayAct !== 'function' || bghMayAct()) && !!item && item.line && item.line.debit_minor > 0 && item.state !== 'closed' && !(item.what && item.what.kind && item.what.kind !== 'expense');
 /** the lines the filters show: strictly under the limit, between the dates, and every typed word inside the narration (any part of it, any case: "coles" finds "SHELL COLES EXPRESS") */
 function bulkShown(items) {
   const terms = String(BULK.words || '').toLowerCase().split(/\s+/).filter(Boolean);
