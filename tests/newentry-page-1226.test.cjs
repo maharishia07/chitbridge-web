@@ -1,0 +1,60 @@
+/* tests/newentry-page-1226.test.cjs — New entry (word newentry): a caller with values keeps today's sheet; a served caller sees one screen and the sheet's own preview once all is answered.
+ * OWNS      the proof of app/place-newentry.js
+ * CALLED BY ci.yml
+ * FLOW      the real file over a stand-in entry sheet
+ * CARD      14-accounting/ledger-accounts-day-book-entries-reverse
+ * ID        BKS001
+ * OWNER     cb-accounting
+ * RISK      ui
+ */
+'use strict';
+const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
+const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'place-newentry.js'), 'utf8'); /* /app/place-newentry.js */
+
+/** the file over a stand-in sheet; calls says which of the sheet's own painters ran */
+function sheet() {
+  const calls = [], nodes = { en_body: {}, en_dots: {}, enx_answer: {} };
+  const ctx = {
+    document: { getElementById: (id) => nodes[id] || null }, esc: String, tx: (words) => words, EN: { ev: null, events: null, step: 1, pv: null }, ready: false,
+    enOpen: (preset) => calls.push('open ' + Object.keys(preset || {}).join(',')), enPaint: () => calls.push('paint'), enPaint2: () => calls.push('paint2'), enBack: () => calls.push('back'),
+    enPaintTitle: () => {}, enFields: (step) => (step === 2 ? [{ key: 'class' }] : step === 3 ? [{ key: 'amount' }] : []), enFieldHTML: (field) => '[' + field.key + ']',
+    enStepReady: () => ctx.ready, enPreview: () => calls.push('preview'), enPreviewHTML: () => 'LINES', enActs: () => calls.push('acts')
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(source, ctx);
+  /** the sheet as it stands once a kind is picked */
+  const picked = () => { ctx.EN.ev = { kind: 'expense' }; ctx.EN.events = [{}]; calls.length = 0; ctx.enPaint(); };
+  return { ctx, calls, nodes, picked };
+}
+/* a preset with values or a reference (Bank "Add missing", a note) stays on today's steps */
+const old = sheet();
+old.ctx.enOpen({ kind: 'expense', v: { amount: '1' }, ref: 'r' });
+old.picked();
+assert.deepStrictEqual(old.calls, ['paint']);
+/* served: no preset, or only kind and after */
+const page = sheet();
+page.ctx.enOpen({ kind: 'expense', after: () => {} });
+page.ctx.enPaint();
+assert.strictEqual(page.calls.at(-1), 'paint', 'the kind grid is the sheet\'s own');
+page.picked();
+assert.ok(/\[class\]\[amount\]/.test(page.nodes.en_body.innerHTML), 'all questions on one screen');
+assert.ok(/enx-wait/.test(page.nodes.enx_answer.innerHTML) && page.ctx.EN.step === 4);
+assert.deepStrictEqual(page.calls, ['acts'], 'no preview asked before the answers are there');
+page.ctx.ready = true;
+page.nodes.en_body.onchange();
+assert.strictEqual(page.calls.at(-1), 'preview');
+page.ctx.EN.pv = { lines: [] };
+page.ctx.enPaint2();
+assert.strictEqual(page.nodes.enx_answer.innerHTML, 'LINES');
+/* Back goes to "What happened?" */
+page.ctx.enBack();
+assert.deepStrictEqual([page.ctx.EN.ev, page.ctx.EN.step, page.calls.at(-1)], [null, 1, 'paint']);
+/* the sheet's own screens (saved, refused) are never redrawn by this file */
+page.picked();
+page.ctx.EN.saved = {};
+page.calls.length = 0;
+page.ctx.enPaint();
+page.ctx.enPaint2();
+assert.deepStrictEqual(page.calls, ['paint', 'paint2']);
+console.log('newentry-page: ok');
