@@ -144,3 +144,4 @@
 @media (min-width:1000px){.bhc:not(.bhc-sk){grid-template-columns:225px max-content minmax(0,1fr) minmax(150px,auto)}.bhc:not(.bhc-sk) .bhc-strip{flex-wrap:nowrap}.bhc-strip .bhc-chip{flex-basis:auto;min-width:40px}}
 @media (min-width:1000px) and (max-width:1279px){.bhc:not(.bhc-sk){grid-template-columns:150px max-content minmax(0,1fr) minmax(130px,auto);column-gap:8px}}
 #bk_body .bhc-chip.t-due{border-color:var(--red-i,#8E3517);background:var(--red-t,#FBEAE3);color:var(--red-i,#8E3517)}#bk_body .bhc-chip.t-done{border-color:var(--green,#16693F);background:var(--green-t,#E8F4ED);color:var(--green-d,#0D4A2B)}
+.bgw-days .cbdays legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
