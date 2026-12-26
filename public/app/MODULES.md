@@ -393,7 +393,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `place-doing.js` | — | the new page of the word "doing": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
 | `place-newentry.js` | — | the new page of the word "newentry": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
 | `place-paylist.js` | — | the new page of the word "paylist": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
-| `place-periodend.js` | — | the new page of the word "periodend": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-periodend.js` | — | PERIOD END ON ONE PAGE (26 Dec 2026): the year's months, the steps of each month with their state, one button per step that opens the page we have tod |
 | `place-plmonths.js` | — | the new page of the word "plmonths": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
 | `place-risk-cash.js` | — | the Cash part of Risk & Compliance: its tile and its table, both from the cash forecast the page read (GET /cashflow) through CBRiskCash |
 | `place-risk-compliance.js` | — | the Compliance part of Risk & Compliance as a table: What, Period, Due, Days, State, Next step, from the points GET /api/books/risk answers |
