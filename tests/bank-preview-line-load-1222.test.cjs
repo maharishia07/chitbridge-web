@@ -50,7 +50,7 @@ assert.strictEqual(K.sentenceOf('tax_kind'), 'Pick the tax');
 assert.strictEqual(K.sentenceOf('other'), '');
 
 // plainWhy
-assert.strictEqual(K.plainWhy('see 2026-04-07 for P-00003 now', 'Asha', 'P-00003'), 'See 7 M04 2026 for Asha now');
+assert.strictEqual(K.plainWhy('see 2026-04-07 for P-00003 now', 'Asha', 'P-00003'), 'See full:2026-04-07 for Asha now', 'a day inside a sentence is written by the house helper, in the sentence form');
 assert.strictEqual(K.plainWhy('id 123e4567-e89b-12d3-a456-426614174000 paid', '', ''), 'Id this party paid', 'a uuid with no name reads this party');
 assert.strictEqual(K.plainWhy('ab here', 'N', 'ab'), 'Ab here', 'a 2-char id is left alone');
 assert.strictEqual(K.plainWhy(null, '', ''), '');
