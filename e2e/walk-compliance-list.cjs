@@ -143,7 +143,12 @@ async function renewAndEarlier(browser, base, session) {
   const link = page.locator('[data-testid="rk-compliance"] a[data-cbsid="BKS031-B14"]', { hasText: 'Renew' }).first();
   ok('renew: a Renew link stands', (await link.count()) === 1);
   const [box] = await Promise.all([context.waitForEvent('page'), link.click()]);
+  box.on('console', (line) => console.log('  seen console ' + line.text().slice(0, 160)));
+  box.on('pageerror', (failure) => console.log('  seen page error ' + failure.message.slice(0, 160)));
+  box.on('framenavigated', (frame) => { if (frame === box.mainFrame()) console.log('  seen at ' + frame.url().replace(base, '')); });
+  box.on('response', (got) => { if (got.status() >= 400) console.log('  seen ' + got.status() + ' ' + new URL(got.url()).pathname); });
   await box.waitForSelector('#gd_valid', { timeout: 30000 }).catch(() => {});
+  if (!(await box.locator('#gd_valid').count())) console.log('  seen instead ' + (await box.locator('body').innerText()).replace(/\n/g, ' ').slice(0, 200));
   ok('renew: the upload box of that paper opens', (await box.locator('#gd_valid').count()) === 1);
   if (SHOTS) await box.screenshot({ path: path.join(SHOTS, 'renew-box.png') });
   await box.fill('#gd_valid', day(395));
