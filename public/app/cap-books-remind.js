@@ -138,11 +138,19 @@ function bkRemindGuardExits() {
   if (!sheet) return;
   var corner = sheet.querySelector('.mx');
   if (corner) corner.onclick = bkRemindLeave;
-  sheet.oncancel = function (event) {
+  if (sheet.dataset.remindGuard) return;
+  sheet.dataset.remindGuard = '1';
+  /* Escape with the focus on a button, and a click beside the sheet, reach the page's own listeners, which close without asking: this one hears them first */
+  var guard = function (event) {
     if (!document.getElementById('remind_words')) return; /* the sheet shows something else now */
     event.preventDefault();
+    event.stopImmediatePropagation();
     bkRemindLeave();
   };
+  sheet.addEventListener('cancel', guard, true);
+  sheet.addEventListener('click', function (event) {
+    if (event.target === sheet) guard(event);
+  }, true);
 }
 /** the window: large, the earlier contact on top, the reminder written */
 function bkRemindPlain(target, words) {

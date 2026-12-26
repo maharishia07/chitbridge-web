@@ -53,7 +53,8 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     const p = await ctx.newPage(); p.on('pageerror', (e) => threw.push(e.message));
     const tag = '@' + w, there = (id) => p.locator('[data-testid="' + id + '"]');
     const shown = (id) => there(id).first().waitFor({ state: 'visible', timeout: 20000 }).then(() => true, () => false);
-    const open = async (phone) => { await p.evaluate((t) => bkRemindOpen(t), target(phone)); return shown('remind_draft'); };
+    /* the sheet clears itself a moment after it closes: wait for that before opening again */
+    const open = async (phone) => { await p.waitForTimeout(500); await p.evaluate((t) => bkRemindOpen(t), target(phone)); return shown('remind_draft'); };
     await p.goto(base + '/accounts.html');
     await p.waitForSelector('[data-testid="acc-nav-dues"]', { state: 'attached', timeout: 20000 });
     ok(await open('+61 491 570 006'), tag + ': the window opens with the words written');
@@ -69,9 +70,18 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     await there('remind_draft').press('Escape');
     ok(await p.getByRole('button', { name: 'Discard' }).waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false), tag + ': Escape asks too');
     await p.getByRole('button', { name: /^(Cancel|Stay|Not now)$/ }).last().click().catch(() => p.keyboard.press('Escape'));
+    const stay = () => p.getByRole('button', { name: /^(Cancel|Stay|Not now)$/ }).last().click().catch(() => p.keyboard.press('Escape'));
+    const asks = () => p.getByRole('button', { name: 'Discard' }).waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
+    await there('remind_close').focus();
+    await p.keyboard.press('Escape');
+    ok(await asks() && await there('remind_draft').count() === 1, tag + ': Escape with the focus on a button asks too');
+    await stay();
+    await p.evaluate(() => document.getElementById('acc_sheet').click());
+    ok(await asks() && await there('remind_draft').count() === 1, tag + ': a click beside the sheet asks too');
+    await stay();
     await there('remind_whatsapp').click();
     await p.waitForTimeout(1500);
-    const link = outside.filter((url) => url.startsWith('https://wa.me/'))[0] || '';
+    const link =outside.filter((url) => url.startsWith('https://wa.me/'))[0] || '';
     ok(logged.length === 1 && logged[0].kind === 'message' && logged[0].direction === 'out' && /opened in WhatsApp/.test(logged[0].body) && !/sent/i.test(logged[0].body), tag + ': one record, "opened", never "sent": ' + JSON.stringify(logged[0] || null));
     ok(link.startsWith('https://wa.me/61491570006?text=') && decodeURIComponent(link.split('text=')[1] || '') === 'Hello Harbour & Sons,\nSC-1083 is due.', tag + ': WhatsApp gets the whole text: ' + link.slice(0, 120));
     await there('remind_close').click();
