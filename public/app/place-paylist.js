@@ -79,23 +79,23 @@
     return esc(said) || bkLgDash();
   }
   function moneyColumn(key, label, currency) {
-    return { key: key, label: label, prio: 1, num: true, w: 140, html: true, cell: function (row) { return row[key] == null ? bkLgDash() : esc(bkMoney(row[key], currency)); } };
+    return { key: key, label: label, prio: 1, num: true, w: 110, html: true, cell: function (row) { return row[key] == null ? bkLgDash() : esc(bkMoney(row[key], currency)); } };
   }
   function columns(list, currency) {
     return [
-      { key: 'name', label: tx('Supplier'), prio: 1, w: 200, html: true, cell: function (row) { return esc(row.name); } },
-      { key: 'bill_no', label: tx('Bill'), prio: 4, w: 110, html: true, cell: billCell },
-      { key: 'due_date', label: tx('Due'), prio: 2, w: 110, html: true, cell: function (row) { return row.due_date ? esc(tableDay(row.due_date)) : bkLgDash(); } },
+      { key: 'name', label: tx('Supplier'), prio: 1, w: 150, html: true, cell: function (row) { return esc(row.name); } },
+      { key: 'bill_no', label: tx('Bill'), prio: 3, w: 90, html: true, cell: billCell },
+      { key: 'due_date', label: tx('Due'), prio: 2, w: 90, html: true, cell: function (row) { return row.due_date ? esc(tableDay(row.due_date)) : bkLgDash(); } },
       moneyColumn('amount_minor', tx('Amount'), currency),
       afterShown(list) ? moneyColumn('after_minor', tx('After it'), currency) : null,
-      { key: 'note', label: tx('What to know'), prio: 3, w: 240, html: true, cell: function (row) { return esc(noteWords(row)) || bkLgDash(); } },
-      { key: 'act', label: ' ', prio: 1, pin: 'end', w: 90, html: true, cell: payButton }
+      { key: 'note', label: tx('What to know'), prio: 2, w: 170, html: true, cell: function (row) { return esc(noteWords(row)) || bkLgDash(); } },
+      { key: 'act', label: ' ', prio: 1, pin: 'end', w: 70, html: true, cell: payButton }
     ].filter(Boolean);
   }
   function drawBills(host, list, currency) {
     var held = heldWords(list.held, currency).map(function (words) { return '<div class="paylist-held" data-testid="pay-held">' + esc(words) + '</div>'; }).join('');
     host.innerHTML = '<div></div>' + held;
-    var drawn = shownRows(list);
+    var drawn = shownRows(list), shown = columns(list, currency);
     root.CBTileList.mount(host.firstChild, {
       tiles: tiles(list.tiles, currency),
       head: function () { return headWords(list, currency); },
@@ -103,7 +103,8 @@
         key: 'paylist',
         t: tx,
         rows: function (pressed) { return pressedRows(drawn, pressed); },
-        columns: columns(list, currency),
+        columns: shown,
+        defaultCols: shown.map(function (column) { return column.key; }), /* without this the list draws only its first three: no due day, no bill, no word on a cheque row */
         id: function (row) { return row.ref; },
         rowTid: function (row) { return 'pay-' + row.ref; },
         search: function (row) { return row.name + ' ' + (row.bill_no || ''); },
