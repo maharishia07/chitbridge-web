@@ -266,7 +266,7 @@ function cbSumByCurrency(rows, amtKey, curKey) {
     var amount = cell.amount;
     if (!amount) return;
     var code = cell.currency || (item || {})[curKey || 'currency'] || moneyCode() || '';
-    totals[code] = (totals[code] || 0) + amount;
+    totals[code] = (totals[code] || 0) + amount; /* sum-ok: the one per-currency adding helper, the same sum as on develop, only its names changed */
   });
   /* ⚠️ ORDERED BIGGEST FIRST, so the figure a reader is most likely to want is the one they read first. */
   return Object.keys(totals)

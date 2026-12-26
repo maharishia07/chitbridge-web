@@ -36,6 +36,6 @@ vm.runInContext(read('date-forms.js'), after);
 assert.strictEqual(after.shopDay('2027-01-02'), 'plain 2027-01-02');
 assert.strictEqual(after.shopDay('2027-01-02', 'short'), '02 Jan 27');
 assert.strictEqual(after.shopStamp('2027-01-02T03:00:00Z'), 'stamp 2027-01-02T03:00:00Z');
-const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8');
+const html = require('../e2e/lib/page-text.cjs').pageText('accounts.html');
 assert(html.indexOf('/app/date-forms.js') > html.indexOf('/app/helpers.js"') && html.indexOf('/app/helpers.js"') > 0, 'accounts.html loads it after helpers.js');
 console.log('date-forms-1226: ok');
