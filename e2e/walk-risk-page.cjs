@@ -68,8 +68,12 @@ async function open(browser, base, session) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
   await context.addInitScript((kept) => { try { localStorage.setItem('cb_sess', JSON.stringify(kept)); } catch (_) { /* a blank page has no storage */ } }, session);
   const page = await context.newPage();
+  /* what the page itself saw go wrong, so a tile that is missing says why */
+  page.on('response', async (got) => { if (got.status() >= 400) console.log('  seen ' + got.status() + ' ' + new URL(got.url()).pathname + ' ' + (await got.text().catch(() => '')).slice(0, 200)); });
+  page.on('pageerror', (failure) => console.log('  seen page error ' + String(failure.message).slice(0, 200)));
   await page.goto(base + '/accounts.html#risk');
   await page.waitForLoadState('networkidle').catch(() => {});
+  if (!(await seen(page, 'rk-summary'))) console.log('  seen on the page: ' + (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 600));
   return { context, page };
 }
 const byId = (page, id) => page.locator('[data-testid="' + id + '"]').first();
