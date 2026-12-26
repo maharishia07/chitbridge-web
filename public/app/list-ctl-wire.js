@@ -130,13 +130,15 @@ ctx.s = list.s;
   function onChangeCblSort(list, event, ctx) {
     if (ctx.node.hasAttribute('data-cbl-sort')) {
       var currentDir = ctx.s.sort ? ctx.s.sort.dir : 1;
-      ctx.s.sort = { key: ctx.node.value, dir: 1 }; list.asked = null; /* a choice here replaces a heading's */
-      resetLimit(list);
-      saveChoices(list);
-      if (!query(list)) {
-        paintTools(list);
-        paintList(list);
-      }
+      list.asked = null; /* a choice here replaces a heading's */
+      root.CBListParts.click.applySort(list, { key: ctx.node.value, dir: 1 }, function () {
+        resetLimit(list);
+        saveChoices(list);
+        if (!query(list)) {
+          paintTools(list);
+          paintList(list);
+        }
+      });
       var sortSelect = list.el.querySelector('#cbl-sort-' + cssId(list.key));
       if (sortSelect) sortSelect.focus();
       return true;

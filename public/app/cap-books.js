@@ -3054,7 +3054,7 @@ function bkPagerPaint(id, key, reply, word, order, onMore) {
   }
   node.innerHTML =
     '<div class="cbl-end" data-testid="' + key + '-more"><button type="button" data-cbsid="CMP037-B05"' + bkMountAttribute('CMP037') + ' data-bk-more="' + key + '"' + (reply.next ? '' : ' disabled') + '>↓ ' +
-    esc(tx(word)) + ' ' + Math.min(BK_PAGE, total - held) + '</button> <span data-testid="' + key + '-held">' + held + ' ' + esc(tx('of')) + ' ' + total + ' · ' + esc(tx(order)) + '</span></div>'; /* sum-ok: how many rows the next page button adds, a count */
+    esc(tx(word)) + ' ' + Math.min(BK_PAGE, total - held) + '</button> <span data-testid="' + key + '-held">' + held + ' ' + esc(tx('of')) + ' ' + total + ' · ' + esc([].concat(order).map((word) => tx(word)).join(' · ')) + '</span></div>'; /* sum-ok: how many rows the next page button adds, a count */
   var button = node.querySelector('[data-bk-more]');
   if (button) button.onclick = onMore;
 }
@@ -3169,24 +3169,64 @@ function bkLgJoinPage(held, reply) {
   held.next = reply.next;
   held.page = reply.page;
 }
+/** one following page of a ledger, from the cursor */
+function bkLgPage(chosen, after) {
+  return api('booksLedger', { params: { account: chosen.code }, query: Object.assign({ limit: BK_PAGE, after: after }, bkRange('lg')) });
+}
+/** the lines of one more page join the ones held, with their marks */
+function bkLgTake(held, reply) {
+  bkLgJoinPage(held, reply);
+  bkMarksIngest(reply, reply.lines);
+}
+/** the foot under the ledger, in the words of the order in force (CBLedgerOrder.words) */
+function bkLgFoot(held, sort) {
+  bkPagerPaint('lg_pager', 'lg', held, 'Next', CBLedgerOrder.words(sort || (BK.lt.api && BK.lt.api.state().sort), !!held.next), bkLgMore);
+}
 /** "Next": the following page of this ledger (oldest first); its lines join the ones held, the running balance carries on from the server's own page opening */
-async function bkLgMore() {
+async function bkLgMoreRead() {
   var held = BK.lt.r,
     chosen = BK.lt.sel;
   if (!held || !held.next || BK.lt.busy || !chosen || chosen.party) return;
   BK.lt.busy = true;
   try {
-    var reply = await api('booksLedger', { params: { account: chosen.code }, query: Object.assign({ limit: BK_PAGE, after: held.next }, bkRange('lg')) });
+    var reply = await bkLgPage(chosen, held.next);
     if (BK.lt.r !== held) return;
-    bkLgJoinPage(held, reply);
-    bkMarksIngest(reply, reply.lines);
+    bkLgTake(held, reply);
     if (BK.lt.api) BK.lt.api.refresh();
-    bkPagerPaint('lg_pager', 'lg', held, 'Next', 'oldest first', bkLgMore);
+    bkLgFoot(held);
   } catch (e) {
     if (typeof toast === 'function') toast(bkWhy(e));
   } finally {
     BK.lt.busy = false;
   }
+}
+function bkLgMore() {
+  return (BK.lt.more = bkLgMoreRead());
+}
+/** the list asks before it shows another order: the rest of the ledger is read first when that order needs it (books-ledger-order.js) */
+function bkLgSortWaits(sort) {
+  var chosen = BK.lt.sel;
+  if (!chosen || chosen.party) return null;
+  return CBLedgerOrder.waits(
+    {
+      held: () => BK.lt.r,
+      pending: () => BK.lt.more,
+      next: (after) => bkLgPage(chosen, after),
+      join: bkLgTake,
+      told: (read, total) => {
+        var said = document.querySelector('#lg_pager [data-testid="lg-held"]');
+        if (said) said.textContent = tx('Reading') + ' ' + read + ' ' + tx('of') + ' ' + total;
+      },
+      failed: () => {
+        if (typeof toast === 'function') toast(tx('Not every entry could be read, so the order stays as it was.'));
+      },
+      painted: (held, shown) => {
+        if (BK.lt.api) BK.lt.api.refresh();
+        bkLgFoot(held, shown);
+      }
+    },
+    sort
+  );
 }
 /* leave the open ledger and go back to the tree */
 function bkLtBack() {
@@ -3291,6 +3331,11 @@ async function bkLtRead(selection) {
     var reads = await Promise.all([api('booksLedger', { params: { account: selection.code }, query: Object.assign({ limit: BK_PAGE }, bkRange('lg'), ctrl ? { parties_check: 1 } : {}) }), ctrl ? booksDuesLoad(true) : null]); /* MSC-002: a control account asks the server's own parties check (GET /ledger/:account?parties_check=1) */ /* 5-YEAR GROWTH: a page of the period, oldest first (its running balance runs from the opening); "Next" reads the following page */
     answer = reads[0];
     if (ctrl) bkLtTreePaint();
+    /* an order kept from before that needs every line: the rest is read here, so the first paint is already true */
+    if (answer.next && CBLedgerOrder.needsAll(BK.lt.api && BK.lt.api.state().sort)) {
+      answer.rest = (await CBLedgerOrder.readRest({ held: answer, page: (after) => bkLgPage(selection, after), alive: () => BK.lt.sel === selection, told: () => {} })) || [];
+      answer.rest.forEach((reply) => bkLgJoinPage(answer, reply));
+    }
   }
   return answer;
 }
@@ -3305,9 +3350,10 @@ function bkLtLanded(answer, selection) {
     item._ix = index;
   }); /* a line's place in the statement is its row id */
   if (!selection.party) bkMarksIngest(answer, answer.lines); /* ACC-358: the same chip on each ledger line (read + reply; the owner never sets) */
+  (answer.rest || []).forEach((reply) => bkMarksIngest(reply, reply.lines));
   if (BK.lt.api) BK.lt.api.refresh({ filters: bkLgFilters() });
   bkLgOpenWanted(answer.lines || []);
-  bkPagerPaint('lg_pager', 'lg', answer, 'Next', 'oldest first', bkLgMore); if (typeof bkSuspenseAged === 'function') bkSuspenseAged(answer, selection).catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('suspense: the aged list could not be read, the ledger shows without it', failure); }); /* the Suspense ledger shows its aged list (books-suspense-list.js) */
+  bkLgFoot(answer); if (typeof bkSuspenseAged === 'function') bkSuspenseAged(answer, selection).catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('suspense: the aged list could not be read, the ledger shows without it', failure); }); /* the Suspense ledger shows its aged list (books-suspense-list.js) */
 }
 /* fetch the open ledger's lines from the server and paint them */
 async function bkLtLoad() {
@@ -3580,8 +3626,8 @@ function bkLgSorts(currencyOf) {
     { key: 'what', label: tx('Details'), cmp: by((l) => l.what || l.narration || '') },
     { key: 'party', label: tx('Party'), cmp: by((l) => bkPartyLabel(l.party_id, l.party_name)) },
     { key: 'entry', label: tx('Entry no.'), cmp: by((l) => l.entry_no || l.ref || '') },
-    { key: 'bal', label: tx('Balance'), cmp: by((l) => Number(l.running_minor || 0), true) },
-    { key: 'amount', label: tx('Amount'), cmp: by((l) => CBUiMoney.wholeOp('diffWhole', l.dr_minor || 0, l.cr_minor || 0, currencyOf()) || 0, true) },
+    { key: 'bal', label: tx('Balance'), cmp: by((l) => CBLedgerOrder.ownSide(l.running_minor, BK.lt.r && BK.lt.r.account && BK.lt.r.account.nature), true) },
+    { key: 'amount', label: tx('Amount'), cmp: by((l) => CBLedgerOrder.size(CBUiMoney.wholeOp('diffWhole', l.dr_minor || 0, l.cr_minor || 0, currencyOf())), true) },
     { key: 'spent', label: tx('Spent'), cmp: by((l) => Number(l.cr_minor || 0), true) },
     { key: 'received', label: tx('Received'), cmp: by((l) => Number(l.dr_minor || 0), true) }
   ];
@@ -3820,6 +3866,7 @@ function bkLgMount(el) {
     searchHint: tx('Search bill, party, amount'),
     /* OLDEST first: a ledger reads down with its running balance, and the Date header's ▲ (aria-sort ascending) is then true; ▼ reverses it (W15-87) */
     sorts: bkLgSorts(currencyNow),
+    sortWaits: bkLgSortWaits,
     filters: bkLgFilters(),
     group: bkLgGroup(),
     csv: (rows) => bkLgDownload(rows),
