@@ -64,15 +64,18 @@ async function staffSeat(key) {
   if (!got.body.token) throw new Error('staff sign-in ' + key + ' ' + got.status);
   return Object.assign({ role: 'actor' }, got.body);
 }
+/* a page on 127.0.0.1 asks localhost:3000 by itself (app/api-base.js): the walk's own server is named as the stored override */
+const overrideIn = (context, base) => context.addInitScript((own) => { try { localStorage.setItem('cb_api_base', own); } catch (_) { /* a blank page has no storage */ } }, base);
 async function open(browser, base, session) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+  await overrideIn(context, base);
   await context.addInitScript((kept) => { try { localStorage.setItem('cb_sess', JSON.stringify(kept)); } catch (_) { /* a blank page has no storage */ } }, session);
   const page = await context.newPage();
   /* what the page itself saw go wrong, so a tile that is missing says why */
   page.on('response', async (got) => { if (got.status() >= 400) console.log('  seen ' + got.status() + ' ' + new URL(got.url()).pathname + ' ' + (await got.text().catch(() => '')).slice(0, 200)); });
   page.on('pageerror', (failure) => console.log('  seen page error ' + String(failure.message).slice(0, 200)));
   page.on('console', (line) => { if (/warn|error/.test(line.type())) console.log('  seen console ' + line.text().slice(0, 300)); });
-  page.on('requestfailed', (request) => console.log('  seen request failed ' + new URL(request.url()).pathname + ' ' + (request.failure() || {}).errorText));
+  page.on('requestfailed', (request) => console.log('  seen request failed ' + request.url().split('?')[0] + ' ' + (request.failure() || {}).errorText + ' (page at ' + base + ')'));
   await page.goto(base + '/accounts.html#risk');
   await page.waitForLoadState('networkidle').catch(() => {});
   if (!(await seen(page, 'rk-summary'))) console.log('  seen on the page: ' + (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 600));
@@ -143,6 +146,7 @@ async function partsStand(browser, base, session, shape) {
   const name = 'parts ' + shape.width + ' ' + shape.scheme;
   console.log(name);
   const context = await browser.newContext({ viewport: { width: shape.width, height: 800 }, colorScheme: shape.scheme, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+  await overrideIn(context, base);
   await context.addInitScript((kept) => { try { localStorage.setItem('cb_sess', JSON.stringify(kept.session)); localStorage.setItem('cb_books_form', kept.words); } catch (_) { /* a blank page has no storage */ } }, { session, words: PART_WORDS });
   const page = await context.newPage(), asked = [];
   page.on('request', (request) => asked.push(new URL(request.url()).pathname));
@@ -283,6 +287,7 @@ async function pressThrough(browser, base, session, width, taxed) {
   const name = 'press-' + width + (taxed ? '-tax' : '');
   console.log(name);
   const context = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 768 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+  await overrideIn(context, base);
   await context.addInitScript((kept) => { try { localStorage.setItem('cb_sess', JSON.stringify(kept.session)); localStorage.setItem('cb_books_form', kept.words); } catch (_) { /* a blank page has no storage */ } }, { session, words: PART_WORDS });
   const page = await context.newPage();
   await page.goto(base + '/accounts.html#risk');
