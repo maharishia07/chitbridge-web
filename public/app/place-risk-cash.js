@@ -2,8 +2,8 @@
  * ID        LIB015
  * OWNER     cb-compliance
  * OWNS      the registration 'cash' (switch word risk-cash; this file is fetched only when the word is on, books-places.js)
- * CALLED BY app/books-places.js (fetch) · cap-books-risk.js through CBRiskParts (the registration waits in CBRiskQueue until risk-parts.js loads)
- * FLOW      word on ──▶ this file waits in CBRiskQueue ──▶ tile and table from the page's 30-day read ──▶ a press on 60 or 90 reads that view and redraws the table only
+ * CALLED BY app/books-places.js (fetch) · cap-books-risk.js through CBRiskParts (CBRiskParts.add; risk-parts.js is on the page before any part is fetched)
+ * FLOW      word on ──▶ this file adds its part ──▶ tile and table from the page's 30-day read ──▶ a press on 60 or 90 reads that view and redraws the table only
  * CARD      21-compliance-attestation-and-trade/README
  * RISK      ui (the server's figures; nothing is worked out here)
  */
@@ -68,5 +68,5 @@
     });
   }
 
-  (root.CBRiskQueue = root.CBRiskQueue || []).push({ key: 'cash', order: 2, title: 'Cash', tile: tile, body: body });
+  root.CBRiskParts.add({ key: 'cash', order: 2, title: 'Cash', tile: tile, body: body });
 })(typeof window !== 'undefined' ? window : globalThis);
