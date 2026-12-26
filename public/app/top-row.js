@@ -28,7 +28,7 @@
   /** one button with a panel: { key, label, panel, count, testid } */
   function panelHtml(menu) {
     return openerHtml(menu, escape(menu.label) + ' ▾' + (menu.count ? ' <span class="badge">' + menu.count + '</span>' : ''), menu.count, 'dialog') +
-      '<div class="cbl-pop left cbtr-panel" role="dialog" aria-label="' + escape(menu.label) + '" data-cbtr-menu="' + escape(menu.key) + '" hidden>' + menu.panel + '</div></span>';
+      '<div class="cbl-pop left cbtr-panel" role="dialog" data-pop="POP136" aria-label="' + escape(menu.label) + '" data-cbtr-menu="' + escape(menu.key) + '" hidden>' + menu.panel + '</div></span>';
   }
 
   /** one button with its list: { key, label, value, options: [[value, words]], testid, plain: never shown as switched on } */
