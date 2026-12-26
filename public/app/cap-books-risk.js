@@ -3,7 +3,7 @@
  *
  * ⭐ ONE CALCULATION: every count, amount and date is the server's — GET /api/books/risk (api lib/risk-view) and, in the popup, the Dues list's own GET /api/books/dues?late=. This page adds and rounds nothing.
  * ⭐ NOT LOOKED AT AND FAILED NEVER LOOK CLEAN: a kind the server did not check says so; a failed read says "Could not be read".
- * NOT HERE YET: the unusual bank patterns (read through the helper of "What stands out"), accepted with a reason, the Home line.
+ * NOT HERE YET: the unusual bank patterns (read through the helper of "What stands out"), accepted with a reason, a screen for privacy requests.
  * Host globals (accounts.html): api · EP · esc · tx · txf · bkMoney · bkDate · show · toast · cbRefusalSaid · OV_FIND_WORDS.
  * OWNS      RISK (this view's state) and the Risk & Compliance view (rkView · rkLoad · rkPaint · rkPop)
  * CALLED BY public/accounts.html (BK.views.risk)
@@ -28,23 +28,18 @@ var RK_NONE = {
 };
 /** how a kind groups its people, said under its name (Dues groups bills, this page groups customers) */
 var RK_GROUPED = { credit: 'Customers by their oldest late bill' };
-/** a point whose figure no screen shows is not shown (privacy requests have no screen yet) */
-var RK_NO_SCREEN = ['privacy_request'];
 /** where a kind's one button goes (the screen that owns its figures) */
 var RK_OPEN = { credit: ['dues', 'Open Dues'], cash: ['overview', 'Open cash'], operations: ['bank', 'Open Bank'], compliance: ['gstclose', 'Open returns'] };
-var RK_RULES = { late: 'Late', supplier_late: 'We pay late', short: 'Cash short', cash_below_zero: 'Cash below zero', bank_unexplained: 'Bank difference not explained', return_overdue: 'Return not closed in the books', over_limit: 'Over the credit limit' };
+var RK_RULES = { late: 'Late', supplier_late: 'We pay late', short: 'Cash short', cash_below_zero: 'Cash below zero', bank_unexplained: 'Bank difference not explained', return_overdue: 'Return not closed in the books', over_limit: 'Over the credit limit', privacy_request: 'Privacy request' };
 /** a group's own words where the server's say less than the To do does */
 var RK_GROUP_WORDS = { return_overdue: 'Returns not closed in the books' };
 /** above this width a bill opens beside the page, in a pane that is not a window on top (chit-sheet's own place rule) */
 var RK_PANE_OVER = 1100;
-var RK_COST_BLIND = 'Your access does not include costs and margins, so this report is hidden.';
 /** the groups that open the popup, and the late filter each asks for */
 var RK_POPUP = { late: 'any', over_60: 'over_60', '31_60': '31_60', up_to_30: 'up_to_30' };
 
-/** an amount as the books write money, nothing for no amount */
-const rkMoney = (minor) => (minor === null || minor === undefined ? '' : bkMoney(minor));
-/** is this point shown at all */
-const rkShown = (point) => !RK_NO_SCREEN.includes(point.rule);
+/** an amount as the books write money, in the currency the answer came in; nothing for no amount */
+const rkMoney = (minor) => (minor === null || minor === undefined ? '' : bkMoney(minor, RISK.answer && RISK.answer.currency));
 /** a sentence in the small grey type */
 const rkHint = (words) => '<p class="hint">' + esc(words) + '</p>';
 
@@ -61,7 +56,7 @@ function rkView(body) {
 function rkReadCash() {
   return api('booksCashflow', { query: { days: String(RK_CASH_DAYS) } }).catch((error) => {
     console.warn('risk: cash not read', error);
-    return null;
+    return { failed: cbRefusalSaid(error, tx('Could not be read')) };
   });
 }
 /** one read; a newer read wins; a failure is a sentence and a button, never a half page */
@@ -83,7 +78,7 @@ async function rkLoad() {
 }
 /** a refusal in the server's own words; a seat without costs is told what every report tells it */
 function rkRefusedWords(error) {
-  if (error.data && error.data.code === 'COST_BLIND') return tx(RK_COST_BLIND);
+  if (error.data && error.data.code === 'COST_BLIND') return CBRoles.refusal('costs');
   return RISK.refused && error.message ? error.message : tx('Could not be read');
 }
 /** the heading line: cash. No count of late things here: it would open no list of its own, so nobody could check it */
@@ -96,8 +91,13 @@ function rkStateWords(kind, points) {
   if (kind.state === 'not_looked') return tx(RK_NO_DATA[kind.key] || 'Not looked at');
   return points.length ? '' : tx(RK_NONE[kind.key] || 'Nothing open');
 }
-/** when a point falls: a return says the day it was due, anything else its day */
-const rkWhen = (point) => (point.rule === 'return_overdue' && point.date ? txf('was due {date}', { date: bkDate(point.date) }) : point.date ? bkDate(point.date) : '');
+/** when a point falls: a return or a privacy request says the day it is or was due, anything else its day */
+function rkWhen(point) {
+  if (!point.date) return '';
+  const day = { date: bkDate(point.date) };
+  if (point.rule === 'return_overdue' || (point.rule === 'privacy_request' && point.late)) return txf('was due {date}', day);
+  return point.rule === 'privacy_request' ? txf('due {date}', day) : day.date;
+}
 /** the groups that count customers: their number says what it counts, so 30 is not read as days */
 var RK_OF_CUSTOMERS = ['over_60', '31_60', 'up_to_30', 'over_limit'];
 /** how many a group counts */
@@ -133,7 +133,7 @@ function rkCashSentence(cash) {
 }
 /** the cash band's own lines: GET /cashflow as it answers it (nothing added or worked out here) */
 function rkCashLines(cash) {
-  if (!cash) return '<li class="hint">' + esc(tx('The cash figures could not be read')) + '</li>';
+  if (!cash || cash.failed) return '<li class="hint">' + esc((cash && cash.failed) || tx('The cash figures could not be read')) + '</li>';
   const left = cash.uncounted && cash.uncounted.words;
   return rkCashLine(tx('Today'), rkMoney(cash.opening_minor)) +
     rkCashLine(tx('Coming in'), rkMoney(cash.in_minor) + ' · ' + txf('next {n} days', { n: cash.days })) +
@@ -143,8 +143,8 @@ function rkCashLines(cash) {
 }
 /** the points of a band: the named items, else the groups; over the credit limit is no named item, so it stands beside the names; the cash shortfall is already a cash line */
 function rkBandPoints(kind) {
-  const items = kind.items.filter(rkShown);
-  const groups = kind.groups.filter(rkShown).map((group) => Object.assign({}, group, { words: tx(RK_GROUP_WORDS[group.rule] || group.words) }));
+  const items = kind.items;
+  const groups = kind.groups.map((group) => Object.assign({}, group, { words: tx(RK_GROUP_WORDS[group.rule] || group.words) }));
   const points = items.length ? items.concat(groups.filter((group) => group.rule === 'over_limit')) : groups;
   return kind.key === 'cash' ? points.filter((point) => point.rule !== 'short') : points;
 }
@@ -336,12 +336,38 @@ function rkBill(bill, said) {
   const row = '<tr' + kept + '><td>' + esc(bill.bill_no || (bill.date ? bkDate(bill.date) : '')) + '</td><td class="hint">' + esc(due) + '</td><td class="hint">' + esc(lateBy) + '</td><td class="num">' + esc(rkMoney(bill.owed_minor)) + '</td></tr>';
   return bill.chit_id || said ? row : row + '<tr><td colspan="4" class="hint">' + esc(rkNoItems()) + '</td></tr>';
 }
-/** the bills of an opened row, or why they are not shown */
-function rkBills(list) {
+/** one page of a customer's late bills (the server picks them: the reason "overdue", most days late first) */
+function rkLateBills(id, page) {
+  const query = { side: 'customer', tab: 'open', why: 'overdue', sort: 'days', limit: String(RK_PAGE), page: String(page) };
+  return api('booksPartyBills', { params: { id: id }, query: query }).catch((error) => rkLineFailed(error));
+}
+/** money of this customer that is not yet due, on its own quiet line: the server's band, never part of the late sum */
+function rkNotDue(list) {
+  const later = list.bands && list.bands.not_due;
+  return later ? rkHint(txf('Not yet due: {amount}', { amount: rkMoney(later) })) : '';
+}
+/** more late bills than one page: how many are shown of how many, and the house pair of page buttons */
+function rkBillsPager(id, list) {
+  if (!list.next && !(list.page > 1)) return '';
+  const to = (page) => "rkBillsPage('" + id + "'," + page + ')';
+  return rkHint(txf('{shown} of {total} late bills on this page', { shown: list.bills.length, total: list.total })) +
+    CBList.pager({ prev: { label: tx('Previous'), tid: 'rk-bills-prev', act: to(list.page - 1), off: !(list.page > 1) }, next: { label: tx('Next'), tid: 'rk-bills-next', act: to(list.next), off: !list.next } });
+}
+/** the late bills of an opened row under the row's own late sum, or why they are not shown */
+function rkBills(row, list) {
   if (list.failed) return rkHint(list.failed);
+  const id = String(row.party_id);
   const bills = list.bills || [];
   const none = bills.length > 0 && bills.every((bill) => !bill.chit_id);
-  return (none ? rkHint(rkNoItems()) : '') + '<table class="tbl rk-bills"><tbody>' + bills.map((bill) => rkBill(bill, none)).join('') + '</tbody></table>';
+  return '<div data-rk-bills-box="' + esc(id) + '"><p><b>' + esc(txf('{amount} late', { amount: rkMoney(rkLateOf(row)) })) + '</b></p>' + (none ? rkHint(rkNoItems()) : '') +
+    '<table class="tbl rk-bills"><tbody>' + bills.map((bill) => rkBill(bill, none)).join('') + '</tbody></table>' + rkBillsPager(id, list) + rkNotDue(list) + '</div>';
+}
+/** another page of an opened row's late bills, in place */
+async function rkBillsPage(id, page) {
+  const list = await rkLateBills(id, page);
+  const box = RISK.popup && RISK.popup.dialog.querySelector('[data-rk-bills-box="' + id + '"]');
+  const row = RISK.popup && RISK.popup.rows.find((one) => String(one.party_id) === id);
+  if (box && row) box.outerHTML = rkBills(row, list);
 }
 /** the call link, or why there is none */
 function rkPhone(record) {
@@ -352,12 +378,12 @@ function rkPhone(record) {
 async function rkNext(popup, row) {
   const id = String(row.party_id);
   const [record, bills] = await Promise.all([
-    api('crmParty', { params: { id: id } }).catch(rkLineFailed),
-    api('booksPartyBills', { params: { id: id }, query: { side: 'customer', tab: 'open', limit: String(RK_PAGE) } }).catch(rkLineFailed)
+    api('crmParty', { params: { id: id } }).catch((error) => rkLineFailed(error)),
+    rkLateBills(id, 1)
   ]);
   return '<div data-testid="rk-line">' + rkPhone(record) +
     ' <button type="button" class="cbl-tbtn" data-rk-message="' + esc(id) + '" data-testid="rk-message" data-cbsid="BKS031-B07">' + esc(tx('Message')) + '</button>' +
-    ' <a class="cbl-tbtn" data-rk-crm="' + esc(id) + '" data-cbsid="BKS031-B08" ' + rkNewTab('/crm.html#/party/' + encodeURIComponent(id)) + '>' + esc(tx('Open in CRM')) + RK_ARROW + '</a>' + rkBills(bills) + '</div>';
+    ' <a class="cbl-tbtn" data-rk-crm="' + esc(id) + '" data-cbsid="BKS031-B08" ' + rkNewTab('/crm.html#/party/' + encodeURIComponent(id)) + '>' + esc(tx('Open in CRM')) + RK_ARROW + '</a>' + rkBills(row, bills) + '</div>';
 }
 /** the popup's head from the server's own count and total; a seat without costs is told no figure */
 function rkPopHead(answer) {
@@ -398,4 +424,4 @@ function rkCsv(popup, rows) {
   const lines = rows.map((row) => rkCsvLine([row.name || '', bkMinorText(rkLateOf(row), RISK.answer.currency)]));
   bkSaveCsv('late-customers.csv', rkCsvLine([tx('Customer'), tx('Late')]) + lines.join(''));
 }
-if (typeof module !== 'undefined') module.exports = { rkSummary, rkBand };
+if (typeof module !== 'undefined') module.exports = { RISK, rkSummary, rkBand, rkBills, rkReadCash };

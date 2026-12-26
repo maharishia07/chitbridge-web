@@ -3,7 +3,7 @@
 .rk-kind { display: flex; flex-direction: column; }
 .rk-points { list-style: none; margin: 0; padding: 0; }
 .rk-off { border-style: dashed; }
-.rk-points button { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; width: min(100%, 34rem); margin-bottom: 4px; white-space: normal; text-align: start; }
+.rk-points button { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; align-content: center; gap: 2px 12px; width: min(100%, 34rem); margin-bottom: 4px; white-space: normal; text-align: start; }
 .rk-points button .hint { margin-inline-start: auto; text-align: end; }
 dialog.sheet.rk-pop { width: min(820px, calc(100vw - 16px)); }
 .rk-pop .mhd .t { padding-inline-end: 0; min-width: 0; overflow-wrap: anywhere; } /* the amount is never cut */
