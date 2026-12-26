@@ -397,7 +397,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `place-plmonths.js` | — | the new page of the word "plmonths": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
 | `place-risk-cash.js` | — | the Cash part of Risk & Compliance: its tile and its table, both from the cash forecast the page read (GET /cashflow) through CBRiskCash |
 | `place-risk-compliance.js` | — | the Compliance part of Risk & Compliance as a table: What, Period, Due, Days, State, Next step, from the points GET /api/books/risk answers |
-| `place-risk-credit.js` | — | the new page of the word "risk-credit": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-risk-credit.js` | — | the Credit part of Risk & Compliance: its tile says how much is late and from how many customers; the late list below is the page's own |
 | `place-risk-market.js` | — | the new page of the word "risk-market": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
 | `place-risk-operations.js` | — | the new page of the word "risk-operations": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
 | `place-todolist.js` | — | the new page of the word "todolist": empty until its lane writes it (the old page stands until it says CBPlaces.add) |

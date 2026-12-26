@@ -53,5 +53,12 @@ page.rkReadCash().then((cash) => {
   const table = page.rkBand({ key: 'cash', label: 'Cash', state: 'looked', groups: [], items: [] }, drawn);
   assert.ok(table.includes('class="rk-cash"') && table.includes('Short from 2027-01-05') && table.includes('Money late is not counted.') && !table.includes('Nothing open'), 'the cash table: ' + table);
   assert.strictEqual(global.CBRiskParts.tile(part, context).big, 'AUD 300 short');
-  console.log('books-risk-page: 4 painted cases, 0 failed');
+  /* the Credit part: the tile says the server's amount and count, and leaves the late list to the page */
+  require('../public/app/place-risk-credit.js');
+  global.bookForm = (part) => part === 'risk-credit';
+  const credit = global.CBRiskParts.shown({})[0];
+  const late = { kind: { key: 'credit', state: 'looked', amount_minor: 900, late_count: 3 }, say: context.say };
+  assert.deepStrictEqual(global.CBRiskParts.tile(credit, late), { big: 'AUD 900', under: '3 customers late', bad: true });
+  assert.strictEqual(global.CBRiskParts.body(credit, late), '');
+  console.log('books-risk-page: 6 painted cases, 0 failed');
 }).catch((failure) => { console.error(failure.message); process.exit(1); });
