@@ -19,8 +19,8 @@ if (typeof EP !== 'undefined') {
 var DOING = { period: 'ytd', answer: null, risk: null, state: 'loading', gen: 0 };
 var DO_PERIODS = [['ytd', 'This year to date'], ['mtd', 'This month so far'], ['week', 'This week so far'], ['quarter', 'This quarter so far']];
 
-/** "05 Jan 27": day in two digits and the year, as the tables of the new pages write a date */
-const doDate = (day) => CBLocale.date(Date.parse(day + 'T00:00:00Z'), { day: '2-digit', month: 'short', year: '2-digit', timeZone: 'UTC' });
+/** the page's one day form, the shared one: 'short' 05 Jan 27 in its lines, 'full' 05 Jan 2027 in its title line */
+const doDate = (day, form) => shopDay(day, form || 'short');
 const doMoney = (minor) => bkMoney(minor, DOING.answer && DOING.answer.currency);
 const doKind = (risk, key) => ((risk && risk.kinds) || []).filter((kind) => kind.key === key)[0] || null;
 const doLink = (href, words) => '<a href="' + href + '">' + esc(tx(words)) + '</a>';
@@ -126,7 +126,7 @@ function doCharts(answer) {
 function doBar() {
   const answer = DOING.state === 'ready' ? DOING.answer : null;
   return ovCss() + '<div class="do-bar"><h1>' + esc(tx('How we are doing')) + '</h1>' +
-    (answer && answer.books_through ? '<span class="do-hint" data-testid="do-through">' + esc(txf('Books in to {date}', { date: doDate(answer.books_through) })) + '</span>' : '') +
+    (answer && answer.books_through ? '<span class="do-hint" data-testid="do-through">' + esc(txf('Books in to {date}', { date: doDate(answer.books_through, 'full') })) + '</span>' : '') +
     '<select class="inp" data-testid="do-pick" aria-label="' + esc(tx('Which period')) + '" onchange="doPick(this.value)">' +
     DO_PERIODS.map((item) => '<option value="' + item[0] + '"' + (item[0] === DOING.period ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('') + '</select>' + ovCmpSelect().replace('ovCmpPick(this.value)', 'doCmp(this.value)') + '</div>'; /* today's compare picker, painting this page */
 }

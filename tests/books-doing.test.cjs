@@ -1,6 +1,6 @@
 'use strict';
 /**
- * books-doing.test.cjs - How we are doing (the new page, app/cap-books-doing.js) says what the two reads answered and no more: cash below zero today, a failed risk read,
+ * books-doing.test.cjs - How we are doing (the new page, app/place-doing.js) says what the two reads answered and no more: cash below zero today, a failed risk read,
  * a refused one, the bank not looked at, and a past figure the server did not send. No browser, made-up figures.
  */
 const assert = require('assert');
@@ -9,7 +9,7 @@ const path = require('path');
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => String(values[key]));
 Object.assign(global, {
   esc: (s) => String(s), tx: (s) => s, txf: fill, txn: (one, many, n) => fill(n === 1 ? one : many, { count: n }), bkMoney: (minor) => 'M' + minor,
-  CBLocale: { date: (ms) => new Date(ms).toISOString().slice(0, 10) }, OV_FIND_WORDS: { dup: 'Possible duplicate payment' },
+  CBLocale: { date: (ms) => new Date(ms).toISOString().slice(0, 10) }, shopDay: (day) => day, OV_FIND_WORDS: { dup: 'Possible duplicate payment' },
   /* today's page's own pieces, stood in for: this case reads which of them the new page puts where */
   CBTaxReg: { showsTaxWords: () => true }, OVERVIEW: { reg: null }, ovSplitNote: () => '', ovTaxFree: (s) => s, ovHeldNote: (toPay) => (toPay && toPay.held_minor ? 'held M' + toPay.held_minor : ''),
   ovOwesEarlier: (t) => !!t.earlier, ovRefundMinor: () => null, ovTaxLabel: (word) => word, ovOwedParts: () => 'earlier part due', ovTaxLineNote: () => '', ovDeps: () => ({}), MC: { cashNote: () => 'cash words' }
