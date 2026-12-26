@@ -13,6 +13,7 @@
   var NEXT = { return_overdue: ['gstclose', 'Close {period} first'], no_tax_invoice: ['payables', 'Open Payables'] };
   var cell = function (words, classes) { return '<td' + (classes ? ' class="' + classes + '"' : '') + '>' + words + '</td>'; };
 
+  /** the next step of a row: its link, or that there is nothing to do yet */
   function step(rule, say, period, label) {
     var next = NEXT[rule];
     if (rule === 'next') return say.esc(say.tx('Nothing to do yet'));
@@ -20,6 +21,7 @@
     var ask = period ? '?period=' + encodeURIComponent(period) : '';
     return next ? '<a href="/accounts.html' + ask + '#' + next[0] + '" target="_blank" rel="noopener">' + say.esc(label ? say.txf(next[1], { period: label }) : say.tx(next[1])) + '</a>' : '';
   }
+  /** one row of the table */
   function row(one, say) {
     return '<tr>' + cell(say.esc(one.what)) + cell(say.esc(one.period || '')) + cell(say.esc(one.due ? say.date(one.due) : '')) +
       cell(say.esc(one.days || ''), one.late ? 'num rk-neg' : 'num') + cell(say.esc(one.state || '')) + cell(step(one.rule, say, one.opens, one.rule === 'return_overdue' ? one.period : '')) + '</tr>';
@@ -45,12 +47,18 @@
     return rows;
   }
 
-  function tile(ctx) {
-    var say = ctx.say, kind = ctx.kind;
-    if (kind.state !== 'looked') return { big: say.tx(kind.state === 'failed' ? 'Could not be read' : 'Not looked at'), under: '', bad: false };
-    var late = kind.groups.find(function (group) { return group.rule === 'return_overdue'; });
+  /** why the tile can give no return figure: the whole kind, or the returns check, did not run; null when both did */
+  function notRead(kind) {
+    if (kind.state !== 'looked') return kind.state === 'failed' ? 'Could not be read' : 'Not looked at';
     var returns = (kind.checks || []).find(function (check) { return check.key === 'returns'; });
-    if (returns && returns.state !== 'looked') return { big: say.tx(returns.state === 'failed' ? 'Returns could not be read' : 'Returns not looked at'), under: '', bad: false };
+    if (!returns || returns.state === 'looked') return null;
+    return returns.state === 'failed' ? 'Returns could not be read' : 'Returns not looked at';
+  }
+  /** how many returns are late, and when the next one is due */
+  function tile(ctx) {
+    var say = ctx.say, kind = ctx.kind, missing = notRead(kind);
+    if (missing) return { big: say.tx(missing), under: '', bad: false };
+    var late = kind.groups.find(function (group) { return group.rule === 'return_overdue'; });
     var next = ctx.answer && ctx.answer.summary && ctx.answer.summary.next;
     var under = next ? say.txf('next due {date}', { date: say.date(next.date) }) : '';
     if (!late) return { big: say.tx('No return late'), under: under, bad: false };
@@ -60,9 +68,9 @@
   function body(ctx) {
     var rows = ctx.kind.state === 'not_looked' ? [] : rowsOf(ctx);
     if (!rows.length) return '';
-    var say = ctx.say, missing = root.CBRiskWords ? root.CBRiskWords.gaps(ctx.kind, say) : '';
+    var say = ctx.say, unseen = root.CBRiskWords ? root.CBRiskWords.gaps(ctx.kind, say) : '';
     var head = [['What', ''], ['Period', ''], ['Due', ''], ['Days', 'num'], ['State', ''], ['Next step', '']].map(function (col) { return '<th class="' + col[1] + '">' + say.esc(say.tx(col[0])) + '</th>'; }).join('');
-    return '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + rows.map(function (one) { return row(one, say); }).join('') + '</tbody></table></div>' + (missing ? '<p class="hint">' + say.esc(missing) + '</p>' : '');
+    return '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + rows.map(function (one) { return row(one, say); }).join('') + '</tbody></table></div>' + (unseen ? '<p class="hint">' + say.esc(unseen) + '</p>' : '');
   }
 
   (root.CBRiskQueue = root.CBRiskQueue || []).push({ key: 'compliance', order: 5, title: 'Compliance', tile: tile, body: body });

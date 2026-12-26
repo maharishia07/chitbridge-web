@@ -14,8 +14,9 @@
   var cell = function (words, classes) { return '<td' + (classes ? ' class="' + classes + '"' : '') + '>' + words + '</td>'; };
   var sideOf = function (item) { return /_in$/.test(item.kind) ? 'customer' : 'supplier'; };
 
-  function keep(rows, say) {
-    held = { rows: rows, say: say };
+  /** the rows the table drew and the page's writers, for the press that follows */
+  function keep(rows, writers) {
+    held = { rows: rows, say: writers };
   }
   /** tax goes to its screen; a row with a party, or several amounts, opens a window; anything else is words */
   function link(row, at, words) {
@@ -26,10 +27,10 @@
   }
   /** the house sheet with a head and a body */
   function sheet(title) {
-    var say = held.say, dialog = root.document.createElement('dialog');
+    var writers = held.say, dialog = root.document.createElement('dialog');
     dialog.className = 'sheet rk-pop';
     dialog.setAttribute('data-testid', 'rk-open');
-    dialog.innerHTML = '<div class="mhd"><span class="t">' + say.esc(title) + '</span><button type="button" class="mx" data-rk-shut aria-label="' + say.esc(say.tx('Close')) + '">✕</button></div><div class="mbody"></div>';
+    dialog.innerHTML = '<div class="mhd"><span class="t">' + writers.esc(title) + '</span><button type="button" class="mx" data-rk-shut aria-label="' + writers.esc(writers.tx('Close')) + '">✕</button></div><div class="mbody"></div>';
     root.document.body.appendChild(dialog);
     var mine = { dialog: dialog, away: false };
     dialog.addEventListener('close', function () {
@@ -41,6 +42,7 @@
     root.rkNoticeIn(dialog);
     return dialog.querySelector('.mbody');
   }
+  /** what a press inside the window does */
   function pressed(event, mine) {
     var press = event.target.closest('button, tr[data-rk-bill], a[data-rk-item]');
     if (!press) return;
@@ -57,28 +59,29 @@
   }
   /** one amount of one party: what it is, and the party's open bills, the Dues list's own */
   async function party(item) {
-    var say = held.say, body = sheet(item.name || '');
-    var about = item.ref ? say.txf('{amount} due {date}, bill {ref}', { amount: say.money(item.amount_minor), date: say.date(item.due_date), ref: item.ref }) : say.money(item.amount_minor);
-    var head = '<p><b>' + say.esc(about) + '</b></p>';
-    body.innerHTML = head + '<p class="hint">' + say.esc(say.tx('Being read')) + '</p>';
+    var writers = held.say, body = sheet(item.name || '');
+    var about = item.ref ? writers.txf('{amount} due {date}, bill {ref}', { amount: writers.money(item.amount_minor), date: writers.date(item.due_date), ref: item.ref }) : writers.money(item.amount_minor);
+    var head = '<p><b>' + writers.esc(about) + '</b></p>';
+    body.innerHTML = head + '<p class="hint">' + writers.esc(writers.tx('Being read')) + '</p>';
     try {
       var list = await root.api('booksPartyBills', { params: { id: String(item.party_id) }, query: { side: sideOf(item), tab: 'open', limit: '50' } });
-      var more = list.total > list.bills.length ? '<p class="hint">' + say.esc(say.txf('Showing {shown} of {total} open bills', { shown: list.bills.length, total: list.total })) + '</p>' : '';
+      var more = list.total > list.bills.length ? '<p class="hint">' + writers.esc(writers.txf('Showing {shown} of {total} open bills', { shown: list.bills.length, total: list.total })) + '</p>' : '';
       body.innerHTML = head + '<table class="tbl rk-bills"><tbody>' + list.bills.map(function (bill) { return root.rkBill(bill, false); }).join('') + '</tbody></table>' + more;
     } catch (error) {
       console.warn('risk: party bills not read', error);
-      body.innerHTML = head + '<p class="hint">' + say.esc(say.tx('The bills could not be read')) + '</p>';
+      body.innerHTML = head + '<p class="hint">' + writers.esc(writers.tx('The bills could not be read')) + '</p>';
     }
   }
   /** a row of several amounts: each one, with its own way on */
   function several(row, at) {
-    var say = held.say, body = sheet(say.tx('What makes this row'));
+    var writers = held.say, body = sheet(writers.tx('What makes this row'));
     body.innerHTML = '<table class="tbl"><tbody>' + row.items.map(function (item, index) {
-      var name = say.esc(item.name || '');
+      var name = writers.esc(item.name || '');
       if (item.party_id) name = '<a href="/accounts.html#dues" data-rk-item="' + index + '" data-rk-row="' + at + '">' + name + '</a>';
-      return '<tr>' + cell(name) + cell(say.esc(item.due_date ? say.date(item.due_date) : '')) + cell(say.esc(say.money(item.amount_minor)), 'num') + '</tr>';
+      return '<tr>' + cell(name) + cell(writers.esc(item.due_date ? writers.date(item.due_date) : '')) + cell(writers.esc(writers.money(item.amount_minor)), 'num') + '</tr>';
     }).join('') + '</tbody></table>';
   }
+  /** the window for the row pressed: one party's bills, or the row's amounts */
   function open(at) {
     var row = held.rows[at];
     if (!row) return;
