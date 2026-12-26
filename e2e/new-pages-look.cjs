@@ -136,7 +136,8 @@ async function show(page, view) {
       await mid.page.waitForSelector('.dl-step', { timeout: 20000 }).catch(() => {});
       await mid.page.waitForTimeout(700);
       const at = await mid.page.evaluate((name) => {
-        const cell = Array.from(document.querySelectorAll('#bkl_dues [role="cell"]')).find((node) => node.textContent.includes(name));
+        let cell = Array.from(document.querySelectorAll('#bkl_dues .cbl-row *')).find((node) => !node.children.length && node.textContent.includes(name));
+        while (cell && cell.parentElement && !cell.parentElement.classList.contains('cbl-row')) cell = cell.parentElement; /* up to the row's own cell */
         const lefts = Array.from(document.querySelectorAll('.dl-step')).map((step) => ({ step: step.getAttribute('data-step'), left: Math.round(step.querySelector('[data-testid^="dues-' + step.getAttribute('data-step') + '-"]').getBoundingClientRect().left) }));
         return { width: cell ? Math.round(cell.getBoundingClientRect().width) : 0, lefts };
       }, long);
