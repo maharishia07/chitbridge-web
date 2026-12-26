@@ -102,7 +102,6 @@ function _keyAgo(isoDate) {
 /** ⭐ a user-agent is unreadable; the shop only needs to recognise WHICH MACHINE this was */
 var AGENT_OS = [[/Windows/, 'Windows'], [/Android/, 'Android'], [/iPhone|iPad/, 'iPhone/iPad'], [/Mac OS X/, 'Mac'], [/Linux/, 'Linux']];
 var AGENT_BROWSER = [[/Edg\//, 'Edge'], [/Chrome\//, 'Chrome'], [/Firefox\//, 'Firefox'], [/Safari\//, 'Safari']];
-/* the machine and the browser in words ("Windows · Chrome"), or unknown */
 function _agentName(userAgent) {
   var agent = String(userAgent || '');
   var named = function (table) {
