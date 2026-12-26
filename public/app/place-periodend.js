@@ -71,8 +71,8 @@ const periodEndOpensAgain = (step) => step.key !== 'lock' && !!step.action && st
 /** the step's one button: greyed with the server's reason when it cannot be pressed yet; none where the step has nothing to open */
 function periodEndButton(month, step, action, greyed) {
   if (!action) return '';
-  var press = greyed ? ' disabled title="' + esc(greyed) + '"' : ' onclick="periodEndOpen(\'' + escJs(action.view) + '\', \'' + escJs(month.month) + '\')"';
-  return '<button type="button" class="btn' + (step.state === 'now' ? ' supact-pri' : '') + '" data-testid="pe-go-' + esc(month.month) + '-' + esc(step.key) + '"' + press + '>' + esc(action.label) + '</button>';
+  var press = greyed ? ' disabled title="' + esc(greyed) + '"' : ' data-pe-view="' + esc(action.view) + '" data-pe-month="' + esc(month.month) + '"';
+  return '<button type="button" data-cbsid="BKS036-B01" class="btn' + (step.state === 'now' ? ' supact-pri' : '') + '" data-testid="pe-go-' + esc(month.month) + '-' + esc(step.key) + '"' + press + '>' + esc(action.label) + '</button>';
 }
 /** what the step says: what it is, why, the server's reason, and whose it is where this seat has not the page */
 function periodEndStepSays(month, step, shown) {
@@ -116,12 +116,21 @@ function periodEndBackPaint(view) {
     return;
   }
   var title = document.getElementById('title');
-  if (title) title.insertAdjacentHTML('beforebegin', '<button type="button" id="pe_back" class="supback" data-testid="pe-back" onclick="periodEndBack()">‹ ' + esc(tx('Back to Period end')) + '</button>');
+  if (title) title.insertAdjacentHTML('beforebegin', '<button type="button" id="pe_back" class="supback" data-testid="pe-back" data-cbsid="BKS036-B02">‹ ' + esc(tx('Back to Period end')) + '</button>');
 }
 /** Back: the browser's own step back while still on the page the step opened, else to Period end by its address */
 function periodEndBack() {
   if (location.hash === '#' + PERIOD_END.from) history.back();
   else location.hash = 'periodend';
+}
+/* one listener for every button of the page: what to open stands in the button's own data, never in a handler's text */
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest) return;
+    var go = event.target.closest('[data-pe-view]');
+    if (go) periodEndOpen(go.getAttribute('data-pe-view'), go.getAttribute('data-pe-month'));
+    else if (event.target.closest('#pe_back')) periodEndBack();
+  }, true);
 }
 if (typeof BK !== 'undefined' && BK.onTab) {
   var periodEndChrome = BK.onTab;
@@ -137,7 +146,7 @@ function periodEndHead(reply) {
     return '<option value="' + esc(year.key) + '"' + (year.key === reply.fiscal_year ? ' selected' : '') + '>' + esc(year.label) + '</option>';
   }).join('');
   return (
-    '<div class="pe-head">' + (years.length > 1 ? '<select data-testid="pe-year" aria-label="' + esc(tx('Year')) + '" onchange="periodEndPage(document.getElementById(\'bk_body\'), this.value)">' + options + '</select>' : '') +
+    '<div class="pe-head">' + (years.length > 1 ? '<select data-testid="pe-year" data-cbsid="BKS036-I01" aria-label="' + esc(tx('Year')) + '" onchange="periodEndPage(document.getElementById(\'bk_body\'), this.value)">' + options + '</select>' : '') +
     '<span class="muted" data-testid="pe-summary">' + esc(reply.summary || '') + '</span></div><div id="pe_months" data-testid="pe-months"></div>' + periodEndOthers()
   );
 }
@@ -147,7 +156,7 @@ function periodEndOthers() {
   var links = ['lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose'].filter(placeHides).map(function (view) {
     var entry = MENU_VIEWS.filter(function (one) { return one[0] === view; })[0];
     if (!entry) return '';
-    return '<button type="button" class="btn" data-testid="pe-open-' + view + '" onclick="periodEndOpen(\'' + view + '\', \'\')">' + esc(view === 'gstclose' ? tx(entry[1]) : (TITLES[view] || tx(entry[1]))) + '</button>';
+    return '<button type="button" class="btn" data-cbsid="BKS036-B03" data-testid="pe-open-' + view + '" data-pe-view="' + esc(view) + '" data-pe-month="">' + esc(view === 'gstclose' ? tx(entry[1]) : (TITLES[view] || tx(entry[1]))) + '</button>';
   }).join('');
   return links ? '<div class="pe-head" data-testid="pe-others">' + links + '</div>' : '';
 }
