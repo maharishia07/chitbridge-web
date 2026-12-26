@@ -184,6 +184,7 @@ function bkcMountOne(host, account) {
     storeKey: 'cb.bank.chartView', headline: false, /* the card above already says today's figure, once */
     codes: { view: 'BKS014-S02' },
     aria: tx('Month-end balance in your books'),
+    sheetName: [tx('Month-end balance in your books'), account.name].filter(Boolean).join(' · '), /* the arrow's page says which account */
     fmt: (minor) => bkMoney(minor, currency), currency,
     hrefOf: (month) => bkcHrefOf(account, month),
     colourOf: (month) => bkcColourOf(account, month),

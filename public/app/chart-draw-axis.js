@@ -67,7 +67,7 @@
     return texts;
   }
   var OWN_BY = 4; /* px an amount must be nearer its own point than the next */
-  var LABEL_CHAR = 6, AMOUNT_CHAR = 7.1, AMOUNT_HIGH = 11; /* one mono character of a 10px side label and of an 11px amount */
+  var LABEL_CHAR = 6, AMOUNT_CHAR = 7.1, AMOUNT_HIGH = 11, AMOUNT_AIR = 4; /* one mono character of a 10px side label and of an 11px amount */
   /** the short money text of the chart's own currency (opts.currency, ui-money.js shortText); a chart that names none writes its own exact text */
   function shortOf(opts) {
     var write = opts.fmt || function () { return ''; }; /* no writer and no currency: the lines without amounts */
@@ -115,7 +115,7 @@
     return Math.min(one, two) < box.bottom && Math.max(one, two) > box.top;
   }
   function meets(one, two) {
-    return one.left < two.right && two.left < one.right && one.top < two.bottom && two.top < one.bottom;
+    return one.left < two.right + AMOUNT_AIR && two.left < one.right + AMOUNT_AIR && one.top < two.bottom && two.top < one.bottom; /* sum-ok: pixels of an amounts box on the drawing, no money */
   }
   /** the places tried for one amount, nearest first, every one level: above and below, further out, beside the point, then further rows */
   function candidates(mark, box) {
