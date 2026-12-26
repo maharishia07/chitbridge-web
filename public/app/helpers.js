@@ -17,11 +17,11 @@ function billFigure(v) {
 }
 function billTotalOf(summary, raw, wire) {
   if (wire && typeof wire === 'object') return billFigure(wire.total); /* ACC-348b: the api's own bill_total (list row and detail) wins; a withheld null stays null */
-  var s = summary && typeof summary === 'object' ? summary : {};
-  var m = s.money && typeof s.money === 'object' ? billFigure(s.money.total) : null;
-  if (m != null) return m;
-  var t = billFigure(s.total_value);
-  return t != null ? t : billFigure(raw);
+  var header = summary && typeof summary === 'object' ? summary : {};
+  var taxIn = header.money && typeof header.money === 'object' ? billFigure(header.money.total) : null;
+  if (taxIn != null) return taxIn;
+  var stored = billFigure(header.total_value);
+  return stored != null ? stored : billFigure(raw);
 }
 /* the currency a bill's amount is painted in: the api's bill_total first, else the row's own summary (never defaulted: unknown stays undefined) */
 function billCurrencyOf(wire, summary) {
@@ -559,8 +559,8 @@ function shopDayPlain(value) {
   var ts = bare ? Date.UTC(+bare[1], +bare[2] - 1, +bare[3], 12) : value;
   var opts = { day: 'numeric', month: 'short', year: 'numeric' };
   if (bare) opts.timeZone = 'UTC';
-  var out = typeof CBLocale !== 'undefined' && !isNaN(new Date(ts).getTime()) ? CBLocale.date(ts, opts) : '';
-  return out || (isNaN(new Date(ts).getTime()) ? text : text.slice(0, 10));
+  var written = typeof CBLocale !== 'undefined' && !isNaN(new Date(ts).getTime()) ? CBLocale.date(ts, opts) : '';
+  return written || (isNaN(new Date(ts).getTime()) ? text : text.slice(0, 10));
 }
 function shopStamp(value, form) {
   return shopWriter(form, shopStampPlain)(value, form, true);
