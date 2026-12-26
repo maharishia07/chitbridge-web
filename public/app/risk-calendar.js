@@ -103,9 +103,18 @@
     popup.rows.forEach(function (row) { mine[row.party_id] = true; });
     return popup.bills.filter(function (bill) { return mine[bill.party_id] && (popup.band === 'any' ? bill.late : bill.age === popup.band); });
   }
+  /** the server's total for the bills the grid asks about: one day's, else their month's. The page adds nothing */
+  function totalOf(sums) {
+    return function (bills) {
+      if (!bills.length) return 0;
+      var oneDay = bills.every(function (bill) { return bill.due === bills[0].due; });
+      return sums[oneDay ? bills[0].due : bills[0].due.slice(0, 7)];
+    };
+  }
   /** the month tables above the list; a press on a day narrows the list to that day's customers, a second press puts them back */
   function windowGrid(popup) {
-    var says = held.say, currency = root.RISK.answer.currency;
+    var says = held.say;
+    if (popup.q) return '<p class="hint">' + says.esc(says.tx('Clear the search to see the calendar')) + '</p>'; /* the day totals are of everybody */
     if (popup.billsFailed) return '<p class="hint">' + says.esc(popup.billsFailed) + '</p>';
     if (!popup.bills) return '<p class="hint">' + says.esc(says.tx('Loading…')) + '</p>';
     var bills = windowBills(popup);
@@ -113,8 +122,8 @@
     return root.CBDraw.calendar(bills, {
       id: 'risk-window', words: says.tx, selected: popup.day,
       day: function (bill) { return bill.due; },
-      value: function (bill) { return bill.amount_minor; },
-      sum: function (values) { return root.CBMoney.sumMinor(values, currency, function (value) { return value; }); }, /* sum-ok: the grid's own day and month totals */
+      value: function (bill) { return bill; },
+      sum: totalOf(popup.sums[popup.band === 'any' ? 'late' : popup.band]),
       format: says.money,
       count: billsWords,
       onPick: function (day) { popup.day = day; paintWindow(popup); popup.list.refresh(root.rkShown(popup)); }
@@ -132,8 +141,8 @@
     popup.asked = true;
     api('booksDues', { query: { finance: '1', side: 'customer', by_day: '1', limit: '1' } }).then(
       function (answer) {
-        var bills = answer.calendar && answer.calendar.bills;
-        if (bills && bills.every(function (bill) { return 'age' in bill; })) popup.bills = bills;
+        var calendar = answer.calendar;
+        if (calendar && calendar.sums) { popup.sums = calendar.sums; popup.bills = calendar.bills; }
         else popup.billsFailed = held.say.tx('The calendar is not ready yet');
         paintWindow(popup);
       },
