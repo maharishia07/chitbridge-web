@@ -1,7 +1,7 @@
 /* app/risk-parts.js — CBRiskParts: the five parts of Risk & Compliance, each one file with one registration, so a part can be switched off or taken out alone.
  * ID        LIB014
  * OWNER     cb-compliance
- * OWNS      CBRiskParts.add(part) · shown(prefs) · tile(part, ctx) · body(part, ctx) · off(prefs)
+ * OWNS      CBRiskParts.add(part) · shown(prefs) · tile(part, ctx) · body(part, ctx) · above(part, ctx) · off(prefs)
  * CALLED BY cap-books-risk.js · place-risk-<key>.js (each calls add; this file stands on the page before books-places.js, which fetches them)
  * FLOW      add ──▶ shown (the books switch part 'risk-<key>' is on, books-form.js; the person has not hidden it) ──▶ tile / body; a part that throws empties only itself
  * CARD      21-compliance-attestation-and-trade/README
@@ -49,6 +49,12 @@
     return out.failed ? '<p class="hint">' + ctx.say.esc(ctx.say.tx('Could not be read')) + '</p>' : out.said || '';
   }
 
-  root.CBRiskParts = { add: addPart, shown: shown, tile: tile, body: body, off: hiddenKeys };
+  /** what a part puts above the band's own lines, which stay */
+  function above(part, ctx) {
+    var out = safely(part, 'above', ctx);
+    return out.failed ? '' : out.said || '';
+  }
+
+  root.CBRiskParts = { add: addPart, shown: shown, tile: tile, body: body, above: above, off: hiddenKeys };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBRiskParts;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -18,5 +18,5 @@
     return { big: say.money(kind.amount_minor), under: under, bad: !!under };
   }
 
-  root.CBRiskParts.add({ key: 'credit', order: 1, title: 'Credit', tile: tile, body: function () { return ''; } });
+  root.CBRiskParts.add({ key: 'credit', order: 1, title: 'Credit', tile: tile, body: function () { return ''; }, above: function (ctx) { return root.CBRiskDues ? root.CBRiskDues.html('customer', ctx) : ''; } });
 })(typeof window !== 'undefined' ? window : globalThis);

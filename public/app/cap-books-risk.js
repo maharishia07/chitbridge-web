@@ -164,11 +164,11 @@ function rkOpenLink(key) {
 /** the plain lines of a band: the cash read's own, the server's points, then what there is to say */
 const rkBandLines = (kind, points, said) => (kind.key === 'cash' ? rkCashLines(RISK.cash) : '') + points.map((point) => rkPoint(kind, point)).join('') + (said ? '<li class="hint">' + esc(said) + '</li>' : '');
 /** one of the five bands; `table` is what a switched-on part drew for it, standing where the plain lines stand */
-function rkBand(kind, table) {
+function rkBand(kind, table, top) { /* top: what a part puts above the lines */
   const points = rkBandPoints(kind);
   const cashSays = kind.key === 'cash' && kind.state === 'looked' && !!RISK.cash; /* the cash lines already say something: no "Nothing open" under them */
   const said = cashSays && !points.length ? '' : rkStateWords(kind, points);
-  const part = table ? '<div class="rk-cash-part">' + table + '</div>' : '';
+  const part = (top || '') + (table ? '<div class="rk-cash-part">' + table + '</div>' : '');
   const lines = table ? '' : rkBandLines(kind, points, said);
   return '<section class="card rk-band' + (table ? ' rk-wide' : '') + (kind.state === 'not_looked' ? ' rk-off' : '') + '" data-testid="rk-' + esc(kind.key) + '" data-state="' + esc(kind.state) + '">' +
     rkKindHead(kind) + part + '<ul class="rk-points">' + lines + '</ul>' +
@@ -194,7 +194,7 @@ function rkReadyHtml() {
   const tiles = parts.map((part) => { const kind = kinds.find((one) => one.key === part.key); return kind ? rkTile(part, kind) : ''; }).join('');
   const bands = kinds.map((kind) => {
     const part = parts.find((one) => one.key === kind.key);
-    return rkBand(kind, part && !rkStillReading(part) ? CBRiskParts.body(part, rkPartContext(part, kind)) : '');
+    return rkBand(kind, part && !rkStillReading(part) ? CBRiskParts.body(part, rkPartContext(part, kind)) : '', part && CBRiskParts.above(part, rkPartContext(part, kind)));
   }).join('');
   const first = parts.length && typeof CBRiskFirst !== 'undefined' ? CBRiskFirst.html(RISK.answer, { tx: tx, txf: txf, esc: esc, money: rkMoney, date: rkDate }) : '';
   return '<p data-testid="rk-summary">' + esc(rkSummary(RISK.answer.summary)) + '</p>' + first + (tiles ? '<div class="rk-tiles">' + tiles + '</div>' : '') + bands;

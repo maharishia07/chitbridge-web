@@ -76,5 +76,5 @@
     });
   }
 
-  root.CBRiskParts.add({ key: 'cash', order: 2, title: 'Cash', tile: tile, body: body });
+  root.CBRiskParts.add({ key: 'cash', order: 2, title: 'Cash', tile: tile, body: body, above: function (ctx) { return root.CBRiskDues ? root.CBRiskDues.html('supplier', ctx) : ''; } });
 })(typeof window !== 'undefined' ? window : globalThis);
