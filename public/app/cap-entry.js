@@ -104,7 +104,7 @@ function enCss() {
     '#entrysheet .en-ok{color:var(--ok,#27794c);font-weight:700}' +
     '#entrysheet .en-acts{display:flex;gap:8px;justify-content:space-between;padding:8px 14px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line,#E7E2D8);background:var(--paper,#FAF8F4)}' +
     '#entrysheet .en-btn{cursor:pointer;min-height:44px;padding:0 18px;border:1px solid var(--line,#E7E2D8);border-radius:9px;background:transparent;color:inherit;font:inherit;font-weight:700}' +
-    '#entrysheet .en-btn.pri{background:var(--green,#16693F);border-color:var(--green,#16693F);color:#fff}#entrysheet .en-btn:disabled{opacity:.45;cursor:default}';
+    '#entrysheet .en-btn.pri{background:var(--green,#16693F);border-color:var(--green,#16693F);color:#fff}:root[data-themed] #entrysheet .en-btn.pri{background:var(--ok,var(--green,#16693F));border-color:var(--ok,var(--green,#16693F));color:var(--on-ok,#fff)}#entrysheet .en-btn:disabled{opacity:.45;cursor:default}';
   document.head.appendChild(node);
 }
 /** the entry sheet's <dialog>, created on first use */
