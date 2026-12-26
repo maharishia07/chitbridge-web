@@ -96,20 +96,30 @@
       }
     );
   }
-  /** the list's six columns */
+  /** a month written by the server's locale in three letters, as every list writes it (app/date-forms.js): "Sept" is "Sep" */
+  var shortMonths = function (text) { return typeof root.dateFormAligned === 'function' ? root.dateFormAligned(String(text), '') : String(text); };
+  /** the list's six columns; the state and the next step are never left out for width */
   function columns(says) {
     var column = function (key, label, prio, width, words) { return { key: key, label: says.tx(label), prio: prio, w: width, html: true, cell: function (one) { return words(one); } }; };
+    var kept = function (made) { return Object.assign(made, { keep: true }); };
     return [
-      column('what', 'What', 1, 280, function (one) { return says.esc(says.tx(one.what)); }),
-      column('period', 'Period', 3, 120, function (one) { return says.esc(one.period || ''); }),
+      column('what', 'What', 1, 280, function (one) { return says.esc(shortMonths(says.tx(one.what))); }),
+      column('period', 'Period', 3, 120, function (one) { return says.esc(shortMonths(one.period || '')); }),
       column('due', 'Due', 2, 220, function (one) { return says.esc(dueWords(one, says)); }),
-      column('state', 'State', 1, 180, function (one) { return '<span' + (one.state === 'not_in_order' ? ' class="rk-neg"' : '') + '>' + says.esc(stateWords(one, says)) + '</span>'; }),
+      kept(column('state', 'State', 1, 180, function (one) { return '<span' + (one.state === 'not_in_order' ? ' class="rk-neg"' : '') + '>' + says.esc(stateWords(one, says)) + '</span>'; })),
       column('proof', 'Proof', 4, 240, function (one) { return says.esc(proofWords(one, says)); }),
-      column('step', 'Next step', 2, 180, function (one) { return stepLink(one, says) + putBackButton(one, says); })
+      kept(column('step', 'Next step', 2, 180, function (one) { return stepLink(one, says) + putBackButton(one, says); }))
     ];
   }
-  /** the rows of the pressed count, or all */
-  var chosenRows = function () { return view.rows.filter(function (one) { return !view.show || one.state === view.show; }); };
+  /** the rows of the pressed count, or all; a paper that neither applies to the shop nor is on record stands apart (server's word `other`) */
+  var chosenRows = function () { return view.rows.filter(function (one) { return !one.other && (!view.show || one.state === view.show); }); };
+  /** the other papers, closed under one line, each with its own way to add it; in no count */
+  function othersHtml(says) {
+    var others = view.rows.filter(function (one) { return one.other; });
+    if (!others.length) return '';
+    return '<details class="rk-other" data-testid="rk-other"><summary>' + says.esc(says.txf('Other papers you can add: {n}', { n: others.length })) + '</summary><ul>' +
+      others.map(function (one) { return '<li>' + says.esc(says.tx(one.what)) + ' · ' + stepLink(one, says) + '</li>'; }).join('') + '</ul></details>';
+  }
   /** the three counts, each the server's own and each a filter; a nought is not shown */
   function countsHtml(counts, says) {
     return '<div class="rk-counts" data-testid="rk-counts">' + COUNTS.filter(function (one) { return counts[one[0]]; }).map(function (one) {
@@ -187,7 +197,7 @@
     view.say = says;
     setTimeout(mountList, 0);
     return taxOwed(ctx) + '<p class="hint">' + says.esc(says.tx('Checked here: tax returns, supplier tax invoices, privacy requests and the papers you hold.')) + '</p>' + countsHtml(kind.counts, says) +
-      '<div data-rk-reg-list data-testid="rk-register"></div>' + (kind.more_older ? '<p class="hint">' + says.esc(says.tx('Returns closed more than 12 months ago are not listed.')) + '</p>' : '');
+      '<div data-rk-reg-list data-testid="rk-register"></div>' + othersHtml(says) + (kind.more_older ? '<p class="hint">' + says.esc(says.tx('Returns closed more than 12 months ago are not listed.')) + '</p>' : '');
   }
 
   root.CBRiskParts.add({ key: 'compliance', order: 5, title: 'Compliance', tile: tile, body: body });
