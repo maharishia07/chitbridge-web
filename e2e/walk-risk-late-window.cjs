@@ -22,7 +22,7 @@ const answers = {
   '/api/books/risk': { as_of: '2026-12-26', currency: 'AUD', summary: { next_date: null, next: null, short: null, below_zero_now: false, not_counted: [], complete: true, accepted: null },
     kinds: ['credit', 'cash', 'operations', 'market', 'compliance'].map((key) => ({ key: key, label: key[0].toUpperCase() + key.slice(1), state: key === 'market' ? 'not_looked' : 'looked', checks: [], items: [],
       groups: key === 'credit' ? [{ rule: '31_60', words: 'Oldest bill 31 to 60 days late', count: 2, amount_minor: 1580000 }] : [], amount_minor: key === 'credit' ? 1580000 : 0, late_count: key === 'credit' ? 2 : 0 })) },
-  '/api/books/dues': { parties: rows, more: false, late_count: 2, late_total_minor: 1580000, age_count: 2, age_total_minor: 1580000,
+  '/api/books/dues': { parties: rows, more: false, late_count: 2, late_total_minor: 1580000, age_total_minor: 1580000,
     calendar: { bills: [bill('ash', '2026-11-12', 1010000), bill('birch', '2026-11-16', 570000)], sums: { late: totals, over_60: {}, '31_60': totals, up_to_30: {} } } },
   '/api/books/cashflow': { currency: 'AUD', days: 30, opening_minor: 0, in_minor: 0, out_minor: 0, closing_minor: 0, series: [] }
 };

@@ -112,6 +112,7 @@
     if (net) said.push(txf('paid ahead {amount}', { amount: bkMoney(net.paid, currency) }));
     var late = reply.band_totals && reply.band_totals.late;
     if (late) said.push(txf('late {amount}', { amount: bkMoney(late.minor, currency) }));
+    if (late && late.several_ages) said.push(root.cbSeveralAges(late.several_ages));
     return said.join(' · ');
   }
   /** under the tiles: nothing until one is pressed; then the age and its sum, which the list's column of that age adds up to */

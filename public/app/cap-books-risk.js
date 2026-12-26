@@ -151,7 +151,8 @@ function rkBandPoints(kind) {
 function rkKindHead(kind) {
   const grouped = RK_GROUPED[kind.key];
   return '<div class="rk-kind"><b>' + esc(tx(kind.label)) + '</b>' + (kind.amount_minor ? '<span>' + esc(rkMoney(kind.amount_minor)) + '</span>' : '') +
-    (grouped ? '<span class="hint">' + esc(tx(grouped)) + '</span>' : '') + '</div>';
+    (grouped ? '<span class="hint">' + esc(tx(grouped)) + '</span>' : '') +
+    (kind.several_ages ? '<span class="hint" data-rk-several>' + esc(cbSeveralAges(kind.several_ages)) + '</span>' : '') + '</div>';
 }
 var RK_ARROW = ' <span aria-hidden="true">↗</span>';
 /** the house mark, and what makes a link open beside this page: a real link, so the middle button and the keyboard work */
@@ -456,13 +457,13 @@ function rkPopTitle(band) {
 /** under the title, the server's own count and total; a search says how many of the group it found; a seat without costs is told no figure */
 function rkPopCount(popup, answer) {
   if (answer.late_count === null) return tx('Late money');
-  const aged = popup.band !== 'any', all = popup.all[popup.band], found = aged ? answer.age_count : answer.late_count;
+  const aged = popup.band !== 'any', all = popup.all[popup.band], found = answer.late_count; /* a list of an age holds late customers only */
   const count = popup.q && all !== undefined ? txf('{found} of {count} customers', { found: found, count: all }) : txn('{count} customer', '{count} customers', found);
   return count + ' · ' + (aged ? txf('{amount} in bills of this age', { amount: rkMoney(answer.age_total_minor) }) : txf('{amount} late in all', { amount: rkMoney(answer.late_total_minor) })); /* the server's sum of what the list shows */
 }
 /** the window's two head lines, kept for the download */
 function rkPopHead(popup, answer) {
-  if (!popup.q) popup.all[popup.band] = popup.band === 'any' ? answer.late_count : answer.age_count;
+  if (!popup.q) popup.all[popup.band] = answer.late_count;
   const whose = CBBooksSheet.line(txf('late on {date}', { date: shopDay(RISK.answer.as_of) }), RISK.answer.currency);
   popup.head = [whose, rkPopTitle(popup.band), rkPopCount(popup, answer)];
   popup.dialog.querySelector('[data-rk-head]').innerHTML = esc(popup.head[1]) + '<small class="hint rk-count" data-rk-who>' + esc(popup.head[0]) + '</small><small class="hint rk-count" data-rk-count>' + esc(popup.head[2]) + '</small>';
