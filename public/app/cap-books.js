@@ -3676,6 +3676,7 @@ function bkLgHeadSlot(el, ownsParty) {
   if (ownsParty) slotHtml += bkLgPartyButtons();
   el.innerHTML = slotHtml;
   if (typeof BK.slotWho === 'function') BK.slotWho(el);
+  if (window.CBLedgerRow) window.CBLedgerRow.slot(el); /* switch part 'ledgerrow': the head as one row */
 }
 /** the one-party ledger's slot buttons: the party picker, Statement, and Pay / Receive */
 function bkLgPartyButtons() {
@@ -3708,7 +3709,7 @@ function bkLgHead() {
     ownsParty = !!selection.party,
     currency = (ledgerReply && ledgerReply.currency) || BK.duesCur,
     head = { title: bkLtTitle(), chips: [], notices: [] };
-  if (!ownsParty) head.period = bkLgPeriodHead();
+  if (!ownsParty) head.period = window.CBLedgerRow ? window.CBLedgerRow.period(bkLgPeriodHead()) : bkLgPeriodHead();
   if (ledgerReply) bkLgHeadFill(head, { ledgerReply, selection, ownsParty, currency });
   head.slot = (el) => bkLgHeadSlot(el, ownsParty);
   return head;
