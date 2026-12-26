@@ -466,7 +466,7 @@ async function peGstView(body) {
   await CBMay.read('bas'); let returnAnswer = null;
   try {
     const recalled = peRetRecall();
-    PE_RET.q = Object.assign({}, recalled, { stagger: null, emirate: null }, /[?&]period=/.test(location.search) && { period: new URLSearchParams(location.search).get('period') }); /* a link may name the period (Risk & Compliance) */ /* ACC-410: the VAT period and the Emirate are the SHOP's setup answers (the server reads them for any seat); this device sends no guess of its own */
+    PE_RET.q = Object.assign({}, recalled, { stagger: null, emirate: null }, typeof location !== 'undefined' && /[?&]period=/.test(location.search) && { period: new URLSearchParams(location.search).get('period') }); /* a link may name the period (Risk & Compliance) */ /* ACC-410: the VAT period and the Emirate are the SHOP's setup answers (the server reads them for any seat); this device sends no guess of its own */
     /* P2-4: no day is sent - the server's ONE default opens on the earliest period that needs action (overdue or unlodged), never on the part quarter in progress */
     returnAnswer = await peReturnLoad();
     if (returnAnswer && returnAnswer.needs === 'stagger' && (recalled.stagger || recalled.emirate)) returnAnswer = await peSetupKeep(returnAnswer, recalled.stagger, recalled.emirate); /* a pick this device alone held moves into the shop's setup once */
