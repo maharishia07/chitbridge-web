@@ -117,11 +117,9 @@
     var title = typeof TITLES !== 'undefined' && TITLES[id];
     return title || (row && row[1]) || '';
   }
-  /* Back is for a place the menu would lose: a list's position, a filter, work half done. These pages are short summaries: the menu brings them back whole */
-  var NOTHING_TO_LOSE = { todo: true, overview: true, risk: true };
-  /** '' = no way back here: opened from the menu, by its address or first, or from a page with nothing to lose */
+  /** '' = no way back here: the page was opened from the menu, by its address, or first */
   function words() {
-    var name = here.from && !NOTHING_TO_LOSE[here.from.page] ? nameOf(here.from.page) : '';
+    var name = here.from ? nameOf(here.from.page) : '';
     return name ? txf('Back to {page}', { page: name }) : '';
   }
   /** a firm in a client's books has its band's own way out (books-acting.js): not two */

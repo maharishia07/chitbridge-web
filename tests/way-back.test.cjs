@@ -27,7 +27,7 @@ function world(start) {
   const window = {
     Event: function (type) { this.type = type; }, dispatchEvent: (event) => fire(event.type),
     history, location, document, addEventListener(name, fn) { (on[name] = on[name] || []).push(fn); },
-    MENU_VIEWS: [['dues', 'Dues'], ['bank', 'Bank'], ['ledgers', 'Ledgers'], ['tb', 'Trial balance']], TITLES: {},
+    MENU_VIEWS: [['todo', 'To do'], ['overview', 'How we are doing'], ['risk', 'Risk & Compliance'], ['gstclose', 'Tax close & pay'], ['dues', 'Dues'],['bank', 'Bank'], ['ledgers', 'Ledgers'], ['tb', 'Trial balance']], TITLES: {},
     tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]), esc: (s) => String(s),
   };
   window.window = window;
@@ -114,19 +114,24 @@ w.press();
 w.window.history.pushState({ cbConfirm: true }, '', '#tb');
 w.back();
 ok('a question’s own entry is stepped over', w.location.hash === '#dues');
-/* Athi 26 Dec 23:01: Back only where the menu would lose a place. To do, How we are doing and Risk are short summaries. */
-for (const summary of ['#todo', '#overview', '#risk']) {
-  w = world(summary);
-  w.open('#tb');
-  ok('a press on ' + summary + ': the menu brings it back whole, so no Back', none(w));
+/* Athi 26 Dec 04:56: from Risk "Open Dues" there was no way back. A summary page's press gives Back like any other. */
+for (const [from, to, said] of [['#todo', '#bas', 'Back to To do'], ['#risk', '#dues', 'Back to Risk & Compliance'], ['#overview', '#dues', 'Back to How we are doing']]) {
+  w = world(from);
+  ok(from + ' as the first screen, reloaded too: no Back', none(w) && (w.reload(), none(w)));
+  w.open(to);
+  ok('a press on ' + from + ' that opens ' + to + ': ' + said, w.words() === said);
+  w.back();
+  ok('and returns to ' + from, w.location.hash === from && none(w));
 }
+/* a party's detail has a back of its own for the phone app only (app.html, .appwrap.m): the Accounts page never shows it beside the title's Back */
+ok('the party detail back is hidden unless the page is the phone app', /'#bk_back\{display:none\}'/.test(fs.readFileSync(path.join(APP, 'cap-books.js'), 'utf8')) && !/appwrap/.test(fs.readFileSync(path.join(APP, '..', 'accounts.html'), 'utf8')));
 w = world('#dues');
 w.open('#tb');
 w.window.CBBooksActing = { isFirm: () => true };
 ok('a firm’s seat draws none here: "Back to the client" is its way out', w.html() === '');
 
 /* ── no page draws its own ── what is left today, per file: pagers, steps inside one page, and the areas not yet moved. A number may only go down. */
-const LEFT = { 'accounts-start.js': 1, 'bank-group-window.js': 1, 'bank-hub-links.js': 1, 'books-acting.js': 2, 'books-grant-api.js': 1, 'books-grant-asks.js': 1, 'books-grant-member.js': 1, 'books-head.js': 2, 'cap-attention.js': 1, 'cap-bank-opening.js': 3, 'cap-bank.js': 2, 'cap-books-risk.js': 1, 'cap-books.js': 3, 'cap-entry.js': 1, 'chit-sheet.js': 2, 'list-ctl.js': 1, 'page-more-ui.js': 1, 'shell.js': 1, 'step-flow.js': 1, 'ui.js': 1 };
+const LEFT = { 'accounts-start.js': 1, 'bank-group-window.js': 1, 'bank-hub-links.js': 1, 'books-acting.js': 2, 'books-grant-api.js': 1, 'books-grant-asks.js': 1, 'books-grant-member.js': 1, 'books-head.js': 2, 'cap-attention.js': 1, 'cap-bank-opening.js': 3,'cap-books-risk.js': 1, 'cap-books.js': 3, 'cap-entry.js': 1, 'chit-sheet.js': 2, 'list-ctl.js': 1, 'page-more-ui.js': 1, 'shell.js': 1, 'step-flow.js': 1, 'ui.js': 1 };
 const OWN_BACK = /(←|‹)\s*(['"]\s*\+|[A-Z])|(tx|words|T)\('Back( to[^']*)?'/;
 const html = require('../e2e/lib/page-text.cjs').pageText('accounts.html');
 const loaded = [...new Set([...html.matchAll(/src="\/?app\/([\w.-]+\.js)/g)].map((m) => m[1]))].filter((n) => n !== 'way-back.js');
