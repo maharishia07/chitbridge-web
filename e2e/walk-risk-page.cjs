@@ -155,6 +155,12 @@ async function seesThePage(browser, base, who, session) {
  * MIN could-not-read-words
  * MIN string-layer
  */
+/* one part shows at a time: its large figure is pressed */
+const showPart = async (page, key) => {
+  const figure = byId(page, 'cb-figure-item-' + key);
+  await figure.waitFor({ timeout: 30000 }).catch(() => {});
+  await figure.click().catch(() => {});
+};
 /* the Cash part's own table: Operations and Compliance use the same table style */
 const CASH_TABLE = '[data-testid="rk-cash"] table.rk-cash';
 const PART_WORDS ='risk-credit,risk-cash,risk-operations,risk-market,risk-compliance';
@@ -174,21 +180,27 @@ async function partsStand(browser, base, session, shape) {
   const page = await context.newPage(), asked = [];
   page.on('request', (request) => asked.push(new URL(request.url()).pathname));
   await page.goto(base + '/accounts.html#risk');
+  await showPart(page, 'cash');
   await page.locator(CASH_TABLE).first().waitFor({ timeout: 30000 }).catch(() => {});
-  const parts = [path.join(__dirname, '..', 'public', 'app', 'place-risk-cash.js'), path.join(__dirname, '..', 'public', 'app', 'place-risk-compliance.js'),
-    path.join(__dirname, '..', 'public', 'app', 'place-risk-operations.js'), path.join(__dirname, '..', 'public', 'app', 'place-risk-market.js')];
+  const parts =[path.join(__dirname, '..', 'public', 'app', 'place-risk-cash.js'), path.join(__dirname, '..', 'public', 'app', 'place-risk-compliance.js'),
+    path.join(__dirname, '..', 'public', 'app', 'place-risk-operations.js'), path.join(__dirname, '..', 'public', 'app', 'place-risk-market.js'), path.join(__dirname, '..', 'public', 'app', 'place-risk-credit.js')];
+  await showPart(page, 'credit');
+  ok(name + ': the Credit table stands', await shows(byId(page, 'rk-ages')));
+  ok(name + ': the Credit table text is AA', (await contrastOf(page, '[data-testid="rk-ages"] td')) >= 4.5);
+  await showPart(page, 'operations');
   ok(name + ': Operations names stock as not looked at', /Stock/.test(await textOf(page, 'rk-operations')) && /Not looked at yet/.test(await textOf(page, 'rk-operations')));
-  ok(name + ': Market says it is not ready', /Not ready yet/.test(await textOf(page, 'rk-tile-market')));
+  ok(name + ': Market says it is not ready', /Not ready yet/.test(await textOf(page, 'cb-figure-item-market')));
+  await showPart(page, 'cash');
   ok(name + ': the part files of the words that are on were fetched', parts.every((file) => asked.includes('/app/' + path.basename(file))), asked.filter((one) => /place-/.test(one)).join(' '));
   ok(name + ': the Cash table stands', (await page.locator(CASH_TABLE).count()) === 1);
   ok(name + ': the table keeps inside the page', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   ok(name + ': the table text is AA', (await contrastOf(page, CASH_TABLE + ' td')) >= 4.5);
-  await page.locator('[data-rk-days="90"]').click();
+  await byId(page, 'rk-days').selectOption('90');
   await page.waitForFunction((table) => /90/.test((document.querySelector(table + ' tfoot') || {}).textContent || ''), CASH_TABLE, { timeout: 20000 }).catch(() => {});
   ok(name + ': 90 days reads and totals 90 days', /90/.test(await page.locator(CASH_TABLE + ' tfoot').innerText()));
   await page.route('**/api/books/cashflow*', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
   await page.reload();
-  await byId(page, 'rk-summary').waitFor({ timeout: 30000 }).catch(() => {});
+  await showPart(page, 'cash');
   ok(name + ': a failed cash read says it could not be read', /could not be read/i.test(await textOf(page, 'rk')));
   await context.close();
 }
@@ -261,22 +273,17 @@ async function lateRowsAgree(page, name, band) {
   ok(name + ': late ' + band + ': the rows come to the figure at the head ' + money(total), sum === total, money(sum) + ' :: ' + words);
   if (HAND) ok(name + ': late ' + band + ': by hand ' + BY_HAND.bands[band][0] + ' / ' + money(BY_HAND.bands[band][1]), count === BY_HAND.bands[band][0] && total === BY_HAND.bands[band][1], words);
 }
-async function doFirstReturns(page, context, name, link) {
-  const [tab] = await Promise.all([context.waitForEvent('page'), link.click()]);
-  await tab.waitForLoadState('networkidle').catch(() => {});
-  ok(name + ': Do first, the late returns: Tax close opens on the oldest late month', /[?&]period=[^#]+#gstclose/.test(tab.url()), tab.url());
-  await shot(tab, name + '-tax-late');
-  await tab.close();
+async function doFirstReturns(page, name, link) {
+  await link.click();
+  ok(name + ': Do first, the late returns: the Compliance part shows', await shows(byId(page, 'rk-compliance')));
+  await shot(page, name + '-compliance');
 }
-async function doFirstLinks(page, context, name) {
+async function doFirstLinks(page, name) {
   const links = byId(page, 'rk-first').locator('a');
   ok(name + ': Do first names three things', (await links.count()) === 3, await textOf(page, 'rk-first'));
-  await doFirstReturns(page, context, name, links.nth(0));
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await doFirstReturns(page, name, links.nth(0));
   await links.nth(1).click();
-  await page.waitForTimeout(400);
-  const top = await byId(page, 'rk-cash').evaluate((node) => node.getBoundingClientRect().top);
-  ok(name + ': Do first, cash short: the cash part comes to the top', top > -80 && top < 300, top);
+  ok(name + ': Do first, cash short: the Cash part shows', await shows(byId(page, 'rk-cash')));
   await links.nth(2).click();
   await lateRowsAgree(page, name, 'any');
   await shot(page, name + '-late-all');
@@ -303,33 +310,24 @@ async function addTaxedSale(token) {
   const older = await call('POST', '/api/books/events', { kind: 'sale_invoice', customer: id, date: '2026-10-15', due_date: '2027-03-10', doc_no: 'SC-TAX-2', price_includes_tax: true, client_ref: 'risk-taxed-2', lines: [{ name: 'Marine supplies', qty: 1, unit_price: 2200, gst_rate: 10 }] }, token);
   ok('tax step: a taxed sale of an earlier month is in the books', older.status < 300, older.status + ' ' + JSON.stringify(older.body));
 }
-async function taxOwedLine(page, name) {
-  const words = (await seen(page, 'rk-tax')) ? await textOf(page, 'rk-tax') : '';
-  ok(name + ': the tax owed stands beside the late returns', /BAS owed\s*A\$[\d,]+\.\d\d/.test(words), words);
-  ok(name + ': an earlier return has its own part and due day, 21 Nov 26', /due 21 Nov 26/.test(words), words);
-  await byId(page, 'rk-tax').scrollIntoViewIfNeeded().catch(() => {});
-  await shot(page, name + '-owed');
-  /* one page, one answer: what Cash sends out as tax is what Compliance says is owed (the overdue part today, the rest on its due day) */
+async function cashTaxRows(page, name) {
+  /* the tax is said once, in the Cash table: the late part today, the rest on its due day */
   const taxRows = page.locator(CASH_TABLE + ' tbody tr').filter({ has: page.locator('a[href*="#gstclose"]') });
-  const out = [];
-  for (let at = 0; at < (await taxRows.count()); at += 1) {
-    const cell = minorsIn(await taxRows.nth(at).locator('td').nth(3).innerText());
-    out.push(cell.length ? cell[0] : 0);
-  }
-  const owed = minorsIn(words)[0], counted = out.reduce((sum, minor) => sum + minor, 0);
-  ok(name + ': the tax rows in Cash (' + out.map(money).join(' + ') + ') add to the tax owed in Compliance ' + money(owed || 0), out.length === 2 && counted === owed, (await page.locator(CASH_TABLE).innerText()).slice(0, 700));
+  ok(name + ': two tax rows stand in Cash', (await taxRows.count()) === 2, (await page.locator(CASH_TABLE).innerText()).slice(0, 700));
   ok(name + ': Cash does not say there is no tax to pay', !/No BAS to pay/.test(await byId(page, 'rk-cash').innerText()));
   await page.locator(CASH_TABLE).first().scrollIntoViewIfNeeded().catch(() => {});
   await shot(page, name + '-cash');
 }
 async function cashChart(page, name) {
+  await byId(page, 'rk-view').selectOption('curve');
   const chart = page.locator('[data-testid="rk-chart"] svg');
   ok(name + ': the cash chart stands', (await chart.count()) === 1 && (await chart.isVisible()), await chart.count());
   const words = (await chart.textContent().catch(() => '')) || '';
   if (HAND) ok(name + ': the chart writes the short day\'s 24,500.00', words.includes('24,500.00'), words);
-  const wide = await chart.evaluate((node) => [node.getBoundingClientRect().width, node.closest('[data-rk-cash]').getBoundingClientRect().width]).catch(() => [0, 1]);
+  const wide = await chart.evaluate((node) => [node.getBoundingClientRect().width, node.closest('.rk-card-body').getBoundingClientRect().width]).catch(() => [0, 1]);
   ok(name + ': the chart takes the full width', wide[0] > wide[1] * 0.9 && wide[0] <= wide[1] + 1, wide.join(' of '));
-  ok(name + ': the chart is above the table', await page.evaluate(() => !!(document.querySelector('[data-testid="rk-chart"]').compareDocumentPosition(document.querySelector('[data-testid="rk-cash"] table.rk-cash')) & 4)));
+  ok(name + ': with the curve chosen the table is away', (await page.locator(CASH_TABLE).count()) === 0);
+  await byId(page, 'rk-view').selectOption('table');
 }
 async function taxRow(page, context, name) {
   /* the return not yet due (21 Jan 27) opens on its own month; an overdue one opens on what needs action first */
@@ -350,10 +348,11 @@ async function pressThrough(browser, base, session, width, taxed) {
   await context.addInitScript((kept) => { try { localStorage.setItem('cb_sess', JSON.stringify(kept.session)); localStorage.setItem('cb_books_form', kept.words); } catch (_) { /* a blank page has no storage */ } }, { session, words: PART_WORDS });
   const page = await context.newPage();
   await page.goto(base + '/accounts.html#risk');
-  await page.locator(CASH_TABLE).first().waitFor({ timeout: 30000 }).catch(() => {});
   await shot(page, name + '-top');
+  await showPart(page, 'cash');
+  await page.locator(CASH_TABLE).first().waitFor({ timeout: 30000 }).catch(() => {});
   if (taxed) {
-    await taxOwedLine(page, name);
+    await cashTaxRows(page, name);
     await taxRow(page, context, name);
   } else {
     await belowZeroDay(page, name);
@@ -361,8 +360,7 @@ async function pressThrough(browser, base, session, width, taxed) {
     await page.locator(CASH_TABLE).first().scrollIntoViewIfNeeded();
     await shot(page, name + '-cash');
     await pressCashRows(page, name);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await doFirstLinks(page, context, name);
+    await doFirstLinks(page, name);
   }
   await context.close();
 }

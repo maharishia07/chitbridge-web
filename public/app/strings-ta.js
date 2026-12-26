@@ -1176,7 +1176,21 @@
     'Status icon': 'நிலை ஐகான்',
     'Bank statement band': 'வங்கி அறிக்கைப் பட்டை', 'List row': 'பட்டியல் வரிசை',
     '{count} customer has bills in more than one age\u0005one': '{count} வாடிக்கையாளரின் பில்கள் ஒன்றுக்கு மேற்பட்ட கால வரம்பில் உள்ளன',
-    '{count} customer has bills in more than one age\u0005other': '{count} வாடிக்கையாளர்களின் பில்கள் ஒன்றுக்கு மேற்பட்ட கால வரம்பில் உள்ளன'
+    '{count} customer has bills in more than one age\u0005other': '{count} வாடிக்கையாளர்களின் பில்கள் ஒன்றுக்கு மேற்பட்ட கால வரம்பில் உள்ளன',
+    'Late customers, by age': 'தாமதிக்கும் வாடிக்கையாளர்கள், காலத்தின்படி',
+    'Customers': 'வாடிக்கையாளர்கள்',
+    'Nobody is late': 'யாரும் தாமதிக்கவில்லை',
+    'Not due yet': 'இன்னும் செலுத்த வேண்டிய நாள் வரவில்லை',
+    'The next {n} days': 'அடுத்த {n} நாட்கள்',
+    'Days ahead': 'வரும் நாட்கள்',
+    'Curve': 'வரைகோடு',
+    'Table or curve': 'அட்டவணை அல்லது வரைகோடு',
+    'Wages and super count once entered.': 'ஊதியமும் சூப்பரும் பதிந்த பின்பே கணக்கில் வரும்.',
+    'Cash short on {date}': '{date} அன்று பணப் பற்றாக்குறை',
+    'Call the largest late customer': 'மிகப் பெரிய தாமத வாடிக்கையாளரை அழைக்கவும்',
+    'Returns and papers': 'அறிக்கைகளும் ஆவணங்களும்',
+    'Coming: {what}': 'வரவிருப்பது: {what}',
+    'Checked: returns, supplier tax invoices, privacy requests and your papers.': 'சரிபார்த்தவை: அறிக்கைகள், சப்ளையர் வரி விலைப்பட்டியல்கள், தனியுரிமைக் கோரிக்கைகள், உங்கள் ஆவணங்கள்.'
   };
   for (var said in pack) if (Object.prototype.hasOwnProperty.call(pack, said)) target[said] = pack[said];
   try {

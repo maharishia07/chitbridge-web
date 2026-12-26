@@ -44,15 +44,15 @@ const BUTTON = '[data-testid="rk-credit"] [data-rk-pop="31_60"]';
 const claims = { identity_id: 'walk-shop', identity_type: 'entity', exp: 4102444800 };
 const TOKEN = ['{"alg":"none"}', JSON.stringify(claims), 'walk'].map((part) => Buffer.from(part).toString('base64url')).join('.');
 const windows = (page) => page.evaluate(() => ({ open: document.querySelectorAll('dialog.rk-pop[open]').length, all: document.querySelectorAll('dialog.rk-pop').length }));
-async function load(browser, base, width) {
-  const context = await browser.newContext({ viewport: { width: width || 1366, height: 768 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+async function load(browser, base, width, words, height) {
+  const context = await browser.newContext({ viewport: { width: width || 1366, height: height || 768 },locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
   await context.addInitScript((kept) => {
     try {
       localStorage.setItem('cb_api_base', kept.own);
       localStorage.setItem('cb_sess', JSON.stringify({ token: kept.token, role: 'entity', name: 'Walk Shop (demo)', entity: 'Walk Shop (demo)', currency: 'AUD', country: 'AU' }));
-      localStorage.setItem('cb_books_form', 'risk-calendar');
+      localStorage.setItem('cb_books_form', kept.words);
     } catch (_) { /* a blank page has no storage */ }
-  }, { own: base, token: TOKEN });
+  }, { own: base, token: TOKEN, words: words || 'risk-calendar' });
   const page = await context.newPage(), seen = [];
   page.on('pageerror', (failure) => seen.push('page error ' + failure.message));
   page.on('console', (line) => { if (line.type() === 'error') seen.push('console ' + line.text().slice(0, 200)); });
@@ -120,14 +120,20 @@ async function calendarWorks(browser, base) {
   ok('the line says whose it is and the day', who === 'Walk Shop (demo) · late on 26 Dec 2026 · AUD', who);
   await context.close();
 }
-/* the page and the window at the two widths Athi reads them at; the sentence for two ages stands in the part */
-async function pictures(browser, base, width) {
-  const { context, page, stands } = await load(browser, base, width);
+/* the page with its parts on and the window, at the two screens Athi reads them at: one screen, one part at a time */
+async function pictures(browser, base, width, height) {
+  const { context, page, stands } = await load(browser, base, width, 'risk-calendar,risk-credit,risk-cash,risk-compliance', height);
   ok('at ' + width + ': the page stands', stands);
   if (!stands) return context.close();
   await page.waitForTimeout(2000);
   ok('at ' + width + ': it says how many have bills in more than one age', /1 customer has bills in more than one age/.test(await page.locator('body').innerText()));
-  await page.screenshot({ path: path.join(SHOTS, 'page-' + width + '.png'), fullPage: true });
+  for (const part of ['cash', 'compliance', 'credit']) {
+    await page.locator('[data-testid="cb-figure-item-' + part + '"]').click();
+    await page.waitForTimeout(1000);
+    ok('at ' + width + ': ' + part + ' alone is shown', (await page.locator('.rk-card').count()) === 1 && (await page.locator('[data-testid="rk-' + part + '"]').isVisible()));
+    ok('at ' + width + ': ' + part + ' keeps to one screen', await page.evaluate(() => { const box = document.querySelector('.content'); return box.scrollHeight <= box.clientHeight + 1; }));
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, part + '-' + width + '.png') });
+  }
   await mousePress(page, 1);
   await page.waitForTimeout(2000);
   await page.screenshot({ path: path.join(SHOTS, 'window-list-' + width + '.png') });
@@ -147,8 +153,8 @@ async function pictures(browser, base, width) {
   await oneWindow(browser, base, 'two scripted click()s', 0, (page) => page.locator(BUTTON).first().evaluate((node) => { node.click(); node.click(); }));
   await opensAgain(browser, base);
   await calendarWorks(browser, base);
-  await pictures(browser, base, 1138);
-  await pictures(browser, base, 1423);
+  await pictures(browser, base, 1138, 722);
+  await pictures(browser, base, 1423, 903);
   await browser.close();
   server.close();
   console.log(pass + ' ok, ' + fail + ' failed');

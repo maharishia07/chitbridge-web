@@ -3,12 +3,23 @@
 .rk-kind { display: flex; flex-direction: column; }
 .rk-points { list-style: none; margin: 0; padding: 0; }
 .rk-off { border-style: dashed; }
-.rk-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
-.rk-tile { display: flex; flex-direction: column; margin: 0; padding: 10px 12px; max-width: none; }
-.rk-tile strong { font-size: var(--fs-3, 18px); }
-.rk-band.rk-wide { grid-template-columns: minmax(0, 1fr) auto; }
-.rk-band.rk-wide > :not(.rk-kind):not(.btn) { grid-column: 1 / -1; }
-.rk-band.rk-wide > .btn { grid-column: 2; grid-row: 1; }
+.rk-first { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; margin: 0 0 12px; }
+.rk-card { display: flex; flex-direction: column; max-width: none; margin: 0; padding: 10px 14px; }
+.rk-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.rk-card-head h2 { margin: 0; font-size: var(--fs-3, 16px); }
+.rk-card-head .inp { width: auto; }
+.rk-card-head .btn { margin-inline-start: auto; }
+.rk-card-body { flex: 1 1 auto; min-height: 0; overflow: auto; margin-top: 8px; }
+table.rk-ages { width: 100%; border-collapse: collapse; }
+.rk-ages th, .rk-ages td { padding: 8px 10px; text-align: start; border-bottom: 1px solid var(--line, rgba(0, 0, 0, .15)); }
+.rk-ages .num { text-align: right; white-space: nowrap; }
+.rk-ages .rk-bars { width: 45%; }
+.rk-ages tr[data-rk-pop] { cursor: pointer; }
+.rk-ages tr[data-rk-pop]:hover td { background: var(--zebra, rgba(0, 0, 0, .04)); }
+.rk-ages tfoot td { font-weight: 600; border-bottom: 0; }
+.rk-age { background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.rk-bar { display: block; height: 14px; border-radius: 3px; background: var(--ink, #2a2418); }
+.rk-bar-late { background: repeating-linear-gradient(135deg, var(--red-i, #8E3517) 0 3px, transparent 3px 7px); border: 1px solid var(--red-i, #8E3517); }
 .rk-neg { color: var(--red-i, #8E3517); font-weight: 600; } /* the red that carries words: --red fails 4.5 to 1 on the card */
 :root[data-themed] .rk-neg { color: color-mix(in srgb, var(--disp, var(--red-i)) 78%, var(--ink)); }
 .rk-points button { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; align-content: center; gap: 2px 12px; width: min(100%, 34rem); margin-bottom: 4px; white-space: normal; text-align: start; }
@@ -27,7 +38,7 @@ dialog.sheet.rk-pop { width: min(820px, calc(100vw - 16px)); }
 .rk-bills tr:nth-child(odd) td { background: var(--zebra, rgba(0, 0, 0, .04)); }
 .rk-bills td.num { text-align: right; }
 .rk-bills tr[data-rk-bill] { cursor: pointer; }
-@media (max-width: 600px) { .rk-tiles { grid-template-columns: 1fr 1fr; } .rk-band { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .rk-band { grid-template-columns: minmax(0, 1fr); } .rk-ages .rk-bars { display: none; } }
 /* the first line sits under the title, so that Cash is higher on the first screen */
 .rk { margin-top: -16px; }
 .rk > p:first-child { margin-top: 0; }

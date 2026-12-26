@@ -1179,7 +1179,21 @@
     'Status icon': 'Icône d’état',
     'Bank statement band': 'Bandeau du relevé bancaire', 'List row': 'Ligne de liste',
     '{count} customer has bills in more than one age\u0005one': '{count} client a des factures dans plus d’une tranche d’âge',
-    '{count} customer has bills in more than one age\u0005other': '{count} clients ont des factures dans plus d’une tranche d’âge'
+    '{count} customer has bills in more than one age\u0005other': '{count} clients ont des factures dans plus d’une tranche d’âge',
+    'Late customers, by age': 'Clients en retard, par ancienneté',
+    'Customers': 'Clients',
+    'Nobody is late': 'Personne n’est en retard',
+    'Not due yet': 'Pas encore échu',
+    'The next {n} days': 'Les {n} prochains jours',
+    'Days ahead': 'Jours à venir',
+    'Curve': 'Courbe',
+    'Table or curve': 'Tableau ou courbe',
+    'Wages and super count once entered.': 'Les salaires et cotisations ne comptent qu’une fois saisis.',
+    'Cash short on {date}': 'Trésorerie insuffisante le {date}',
+    'Call the largest late customer': 'Appeler le plus gros client en retard',
+    'Returns and papers': 'Déclarations et documents',
+    'Coming: {what}': 'À venir : {what}',
+    'Checked: returns, supplier tax invoices, privacy requests and your papers.': 'Vérifié : déclarations, factures de taxe des fournisseurs, demandes de confidentialité et vos documents.'
   };
   for (var said in pack) if (Object.prototype.hasOwnProperty.call(pack, said)) target[said] = pack[said];
   try {

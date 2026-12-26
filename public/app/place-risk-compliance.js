@@ -157,38 +157,26 @@
     if (!late) return { big: says.tx('No return late'), under: under, bad: false };
     return { big: says.txf(late.count === 1 ? '{n} return late' : '{n} returns late', { n: late.count }), under: under, bad: true };
   }
-  /** the sum owed (or due back) off the tax line; null when nothing is */
-  function taxSum(line) {
-    var earlier = root.ovOwesEarlier(line), refund = root.ovRefundMinor(line);
-    var minor = earlier ? line.owed_total_minor : refund === null ? line.payable_minor : refund;
-    return minor ? { minor: minor, earlier: earlier, back: !earlier && refund !== null } : null;
+  /** what comes next, in one line that shows its rows; '' when nothing is coming */
+  function comingLine(says) {
+    var coming = view.rows.filter(function (one) { return one.state === 'coming'; });
+    if (!coming.length) return '';
+    var next = coming[0];
+    var words = says.txf('Coming: {what}', { what: [says.tx(next.what), next.period, dueWords(next, says)].filter(Boolean).join(', ') });
+    return '<p><button type="button" class="rk-age" data-cbsid="BKS031-B13" data-rk-show="coming" aria-pressed="' + (view.show === 'coming') + '">' + says.esc(words) + '</button></p>';
   }
-  /** what stands under the sum: each earlier return's part, or the return's due day */
-  function taxUnder(line, earlier, says) {
-    if (earlier) return root.ovOwedParts(line);
-    var when = line.due_date ? says.esc(says.txf('return due {date}', { date: says.date(line.due_date) })) : says.esc(line.why || '');
-    return [when, root.ovTaxLineNote(line)].filter(Boolean).join(' · ');
-  }
-  /** the tax the books owe, from the cash read's own tax line, in How we are doing's words and parts (cap-books-overview.js); '' when nothing is owed */
-  function taxOwed(ctx) {
-    var says = ctx.say, line = ctx.data && ctx.data.gst;
-    if (typeof root.ovOwedParts !== 'function') return '';
-    if (ctx.data && ctx.data.failed) return '<p class="hint">' + says.esc(says.tx('The tax owed could not be read')) + '</p>';
-    var sum = line && typeof line.payable_minor === 'number' ? taxSum(line) : null;
-    if (!sum) return '';
-    var word = says.tx(line.short || 'Tax') + ' ' + says.tx(sum.back ? 'refund due' : 'owed');
-    return '<p class="rk-tax" data-testid="rk-tax"><b>' + says.esc(word + ' ' + says.money(sum.minor)) + '</b><br>' + taxUnder(line, sum.earlier, says) + '</p>';
-  }
-  /** the three counts and the one list; a server without the list leaves the page's own words standing */
+  /** the three counts, the one list and what is coming; a server without the list leaves the page's own words standing. What is late shows first */
   function body(ctx) {
     var kind = ctx.kind, says = ctx.say;
     if (!kind.register || !kind.register.length) return '';
+    if (view.rows !== kind.register) view.show = kind.counts && kind.counts.not_in_order ? 'not_in_order' : '';
     view.rows = kind.register;
     view.say = says;
     setTimeout(mountList, 0);
-    return taxOwed(ctx) + '<p class="hint">' + says.esc(says.tx('Checked here: tax returns, supplier tax invoices, privacy requests and the papers you hold.')) + '</p>' + countsHtml(kind.counts, says) +
-      '<div data-rk-reg-list data-testid="rk-register"></div>' + (kind.more_older ? '<p class="hint">' + says.esc(says.tx('Returns closed more than 12 months ago are not listed.')) + '</p>' : '');
+    return countsHtml(kind.counts, says) + '<div data-rk-reg-list data-testid="rk-register"></div>' + comingLine(says) +
+      (kind.more_older ? '<p class="hint">' + says.esc(says.tx('Returns closed more than 12 months ago are not listed.')) + '</p>' : '') +
+      '<p class="hint">' + says.esc(says.tx('Checked: returns, supplier tax invoices, privacy requests and your papers.')) + '</p>';
   }
 
-  root.CBRiskParts.add({ key: 'compliance', order: 5, title: 'Compliance', tile: tile, body: body });
+  root.CBRiskParts.add({ key: 'compliance', order: 5, title: 'Compliance', tile: tile, head: function (ctx) { return { title: ctx.say.tx('Returns and papers') }; }, body: body });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -34,7 +34,8 @@ assert.deepStrictEqual(view.rows.map((row) => [row.from.slice(8), row.to.slice(8
 ]);
 assert.deepStrictEqual(view.short, { from: '2027-01-05', to: '2027-01-11', open: false });
 const painted = cashRows.html(cash, say);
-assert.ok(painted.includes('Short from 2027-01-05 to 2027-01-11, at most A$2450000') && painted.includes('3 bills due') && painted.includes('Coralstone A$4000000 and 2 more'), painted);
+/* the table says no sentence above itself: the page's large figure says what is short */
+assert.ok(!painted.includes('Short from') && painted.includes('3 bills due') && painted.includes('Coralstone A$4000000 and 2 more'), painted);
 
 /* no money moving: the opening line and the foot, nothing short */
 const still = cashRows.table(cashOf(100, {}, 30));
