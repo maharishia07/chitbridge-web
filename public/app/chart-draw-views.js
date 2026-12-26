@@ -454,7 +454,7 @@
   function chartSheet(host, state, options) {
     var drawing = state.view === 'table' ? sheetTable(state.points, options) : root.CBSheetTab.drawingOf(host, '.cb-cv-body svg');
     var months = state.points.length ? [state.points[0], state.points[state.points.length - 1]].map(function (point) { return point.title || point.label; }).join(' – ') : '';
-    return drawing ? root.CBSheetTab.chartPage({ name: options.aria, months: months, currency: options.currency }, drawing) : null;
+    return drawing ? root.CBSheetTab.chartPage({ name: options.sheetName || options.aria, months: months, currency: options.currency }, drawing) : null;
   }
   /** a cell's words without the page's own markup */
   function sheetWords(words) {
