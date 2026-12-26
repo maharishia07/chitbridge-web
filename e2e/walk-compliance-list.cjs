@@ -125,6 +125,9 @@ async function listStands(browser, base, session, width, scheme) {
   ok(name + ': the paper ending in 30 days says Renew soon', /Renew soon/.test(words), words);
   ok(name + ': the ended paper says Expired', /Expired/.test(words), words);
   ok(name + ': the paper without a last day says so', /No end date given/.test(words), words);
+  console.log('  other papers: ' + await textOf(page, 'rk-other') + ' · counts: ' + (await textOf(page, 'rk-counts')).replace(/\n/g, ' '));
+  ok(name + ': months are three letters', !/Sept |June |July /.test(words), words);
+  ok(name + ': the next step is on the page', (await page.locator('[data-testid="rk-register"] a[data-cbsid="BKS031-B14"]').first().isVisible().catch(() => false)));
   ok(name + ': nothing runs past the page', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   ok(name + ': the red state words are AA', (await contrast(page, '[data-testid="rk-compliance"] .rk-neg').catch(() => 0)) >= 4.5, await contrast(page, '[data-testid="rk-compliance"] .rk-neg').catch((e) => e.message));
   ok(name + ': no script error', !broke.length, broke.join(' | '));
