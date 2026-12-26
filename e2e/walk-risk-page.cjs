@@ -33,7 +33,11 @@ function call(method, pathname, body, token) {
 }
 function proxy(api, request, response) {
   const target = new URL(api);
-  const up = http.request({ host: target.hostname, port: target.port, path: request.url, method: request.method, headers: Object.assign({}, request.headers, { host: target.host }) }, (got) => {
+  /* the walk's own server asks the api as a server does: the browser's origin is not on a test box's list of allowed web addresses */
+  const headers = Object.assign({}, request.headers, { host: target.host });
+  delete headers.origin;
+  delete headers.referer;
+  const up = http.request({ host: target.hostname, port: target.port, path: request.url, method: request.method, headers }, (got) => {
     response.writeHead(got.statusCode, got.headers);
     got.pipe(response);
   });
@@ -64,8 +68,9 @@ async function staffSeat(key) {
   if (!got.body.token) throw new Error('staff sign-in ' + key + ' ' + got.status);
   return Object.assign({ role: 'actor' }, got.body);
 }
-/* a page on 127.0.0.1 asks localhost:3000 by itself (app/api-base.js): the walk's own server is named as the stored override */
-const overrideIn = (context, base) => context.addInitScript((own) => { try { localStorage.setItem('cb_api_base', own); } catch (_) { /* a blank page has no storage */ } }, base);
+/* a page on 127.0.0.1 asks localhost:3000 by itself (app/api-base.js): the walk's own server is named as the stored override; the browser is also
+ * the device the sessions were signed in from (call() sends x-device-id), else the api answers DEVICE_MISMATCH */
+const overrideIn = (context, base) => context.addInitScript((own) => { try { localStorage.setItem('cb_api_base', own); localStorage.setItem('cb_device_id', 'walk-risk'); } catch (_) { /* a blank page has no storage */ } }, base);
 async function open(browser, base, session) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
   await overrideIn(context, base);
