@@ -401,6 +401,8 @@
     return !!root.document.getElementById(ID) && root.document.querySelectorAll('dialog[open]').length < 2;
   }
 
+  var popupOpen = function () { var node = root.document.getElementById(ID); return !!(node && node.querySelector && root.CBTopRow && root.CBTopRow.openKey(node)); };
+
   /** the ways out, set once a page: Escape through the shared helper (sheet-keys.js CBSheetKeys), an opened entry first and then the window; the browser's Back */
   function waysOut() {
     if (waysSet) return;
@@ -408,7 +410,7 @@
     var nowhere = function () { return null; };
     root.addEventListener('popstate', close);
     if (!root.CBSheetKeys) return;
-    root.CBSheetKeys.exit(null, { over: true, open: onTop, close: close, opener: nowhere });
+    root.CBSheetKeys.exit(null, { over: true, open: function () { return onTop() && !popupOpen(); }, close: close, opener: nowhere }); /* an open popup of the top row answers Escape itself */
     root.CBSheetKeys.exit(null, { over: true, open: function () { return onTop() && !!openedEntry(); }, close: function () { root.bkTClose(openedEntry().previousElementSibling); }, opener: nowhere });
   }
 

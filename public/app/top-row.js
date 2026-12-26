@@ -89,15 +89,14 @@
   /** Escape shuts the popup only (not the window it stands in); the arrows move between the items */
   function onKey(box, event) {
     var popup = event.target.closest && event.target.closest('[data-cbtr-menu]');
-    if (!popup) return;
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && openKey(box)) {
       event.preventDefault();
       event.stopPropagation();
       var opener = shut(box);
       if (opener) opener.focus();
       return;
     }
-    if (popup.getAttribute('role') !== 'menu' || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
+    if (!popup || popup.getAttribute('role') !== 'menu' || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
     event.preventDefault();
     var items = Array.from(popup.querySelectorAll('button')), at = items.indexOf(event.target);
     items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
