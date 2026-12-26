@@ -882,6 +882,9 @@ jobs:
           node tests/books-bs-form.test.cjs
           node tests/books-print.test.cjs
           node tests/change-percent-1225.test.cjs
+          node tests/month-follow.test.cjs
+          node tests/books-pl-months.test.cjs
+          node tests/books-ledger-groups.test.cjs
           node tests/bas-row9-acc571.test.cjs
           node tests/books-head-1225.test.cjs
           node tests/onep2-bs-one-path.test.cjs

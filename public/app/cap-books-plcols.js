@@ -31,25 +31,34 @@ function plcHeading(column, by) {
   return plcMonthWord(column.from);
 }
 /** P-12 (second level) [Close: pressing the same figure again closes the entries, the page's one drill bkDrillToggle]: a ledger's figure in a month or quarter column opens THAT column's own entries under the row (the page's one drill, bkDrillToggle, from the column's first to last day); a column with nothing is plain */
-function plcDrillCell(minor, account, column, currency) {
-  if (!Number(minor) || !account.code) return '<td class="num">' + bkFig(minor, currency) + '</td>';
-  return '<td class="num"><button type="button" class="bk-dl" data-cbsid="SCR013-B01" data-testid="pl-col-drill" aria-expanded="false" onclick="bkDrillToggle(this,\'' + escJs(account.code) + '\',\'' + escJs(column.from) + '\',\'' + escJs(column.to) + '\',\'pl\',\'' + escJs(tx('Profit and loss')) + '\')">' + bkFig(minor, currency) + '</button></td>';
+function plcDrillCell(minor, account, column, currency, look) {
+  if (!Number(minor) || !account.code) return plcMonthCell(minor, currency, look);
+  return '<td class="num"><button type="button" class="bk-dl" data-cbsid="SCR013-B01" data-testid="pl-col-drill" data-minor="' + Number(minor) + '" aria-expanded="false" onclick="bkDrillToggle(this,\'' + escJs(account.code) + '\',\'' + escJs(column.from) + '\',\'' + escJs(column.to) + '\',\'pl\',\'' + escJs(tx('Profit and loss')) + '\')">' + bkFig(minor, currency) + '</button></td>';
+}
+/** `look` (the new P&L page, books-pl-months.js; absent = the table as it was): its own month heading, and a last column "% of income" from the server's shares */
+function plcShare(look, shareBp) { return look ? '<td class="num">' + bkSharePct(shareBp) + '</td>' : ''; }
+/** one month's or quarter's figure: with `look`, a zero is a short dash whose hover text is the figure ("A$0.00"), so it is never mistaken for bkFig's "—" (the server sent none); the Total column keeps its zeros */
+function plcMonthCell(minor, currency, look) {
+  if (!look || minor !== 0) return '<td class="num">' + bkFig(minor, currency) + '</td>';
+  const figure = esc(bkMoney(minor, currency));
+  return '<td class="num"><span class="plm-quiet" data-minor="0" title="' + figure + '" aria-label="' + figure + '" role="text">–</span></td>';
 }
 /** the table: each ledger a row, each column the api's figure for it; one head row, and a total line per head only when it holds more than one ledger and the section more than one head (P-11: never the same figure twice) */
-function plcTable(reply, columns, currency) {
-  const cell = (minor) => '<td class="num">' + bkFig(minor, currency) + '</td>';
-  const head = '<thead><tr><th>' + esc(tx('Ledger')) + '</th>' + columns.map((column) => '<th class="num">' + esc(plcHeading(column, reply.by)) + '</th>').join('') + '<th class="num">' + esc(tx('Total')) + '</th></tr></thead>';
+function plcTable(reply, columns, currency, look) {
+  const span = columns.length + (look ? 3 : 2), headWords = look ? look.heading : plcHeading;
+  const cell = (minor) => '<td class="num">' + bkFig(minor, currency) + '</td>', monthCell = (minor) => plcMonthCell(minor, currency, look);
+  const head = '<thead><tr><th>' + esc(tx('Ledger')) + '</th>' + columns.map((column) => '<th class="num">' + esc(headWords(column, reply.by)) + '</th>').join('') + '<th class="num">' + esc(tx('Total')) + '</th>' + (look ? '<th class="num">' + esc(tx('% of income')) + '</th>' : '') + '</tr></thead>';
   const section = (title, lines, totals) =>
-    '<tr class="bk-sec"><td colspan="' + (columns.length + 2) + '">' + esc(tx(title)) + '</td></tr>' +
+    '<tr class="bk-sec"><td colspan="' + span + '">' + esc(tx(title)) + '</td></tr>' +
     (lines || []).map((line) => {
       const accounts = line.accounts || [];
-      return '<tr class="bk-grp"><td colspan="' + (columns.length + 2) + '">' + esc(line.label) + '</td></tr>' +
-        accounts.map((account) => '<tr><td><span class="bk-ind">' + esc(account.name) + '</span></td>' + (account.columns_minor || []).map((minor, at) => plcDrillCell(minor, account, columns[at], currency)).join('') + cell(account.amount_minor) + '</tr>').join('') +
-        (accounts.length > 1 && lines.length > 1 ? '<tr class="bk-sub"><td>' + esc(tx('Total') + ' ' + line.label) + '</td>' + (line.columns_minor || []).map(cell).join('') + cell(line.amount_minor) + '</tr>' : '');
+      return '<tr class="bk-grp"><td colspan="' + span + '">' + esc(line.label) + '</td></tr>' +
+        accounts.map((account) => '<tr><td><span class="bk-ind">' + esc(account.name) + '</span></td>' + (account.columns_minor || []).map((minor, at) => plcDrillCell(minor, account, columns[at], currency, look)).join('') + cell(account.amount_minor) + plcShare(look, account.share_bp) + '</tr>').join('') +
+        (accounts.length > 1 && lines.length > 1 ? '<tr class="bk-sub"><td>' + esc(tx('Total') + ' ' + line.label) + '</td>' + (line.columns_minor || []).map(monthCell).join('') + cell(line.amount_minor) + plcShare(look, line.share_bp) + '</tr>' : '');
     }).join('') +
-    '<tr class="bk-tot"><td>' + esc(tx(title === 'Income' ? 'Total income' : 'Total expenses')) + '</td>' + columns.map((column) => cell(column[totals])).join('') + cell(reply['total_' + (title === 'Income' ? 'income' : 'expense') + '_minor']) + '</tr>';
+    '<tr class="bk-tot"><td>' + esc(tx(title === 'Income' ? 'Total income' : 'Total expenses')) + '</td>' + columns.map((column) => monthCell(column[totals])).join('') + cell(reply['total_' + (title === 'Income' ? 'income' : 'expense') + '_minor']) + plcShare(look, reply['total_' + (title === 'Income' ? 'income' : 'expense') + '_share_bp']) + '</tr>';
   const row = columns.map((column) => column.profit_minor).concat(reply.profit_minor);
-  const profit = '<tr class="bk-tot"><td>' + esc(bkProfitWord(row)) + '</td>' + row.map((minor) => cell(bkProfitShown(minor, row))).join('') + '</tr>';
+  const profit = '<tr class="bk-tot' + (look ? ' bk-profit' : '') + '"><td>' + esc(bkProfitWord(row)) + '</td>' + row.map((minor, at) => (at < columns.length ? monthCell : cell)(bkProfitShown(minor, row))).join('') + plcShare(look, reply.profit_share_bp) + '</tr>';
   return '<div class="bk-scroll"><table class="bk-st" data-testid="pl-cols-table">' + head + '<tbody>' + section('Income', (reply.by_line || {}).income, 'income_minor') + section('Expenses', (reply.by_line || {}).expense, 'expense_minor') + profit + '</tbody></table></div>';
 }
 /** the server cut this column's period short of its month's end (a part month, hatched and said in words) */

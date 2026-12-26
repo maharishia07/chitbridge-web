@@ -53,6 +53,7 @@ const opened = async (read) => {
   global.document = { activeElement: null, getElementById: (id) => (id === 'lw_sheet' && made ? node : null), createElement: () => node, head: { appendChild: () => {} }, body: { appendChild: () => { made = true; } } };
   global.addEventListener = () => {};
   Object.assign(global, {
+    CBMonthFollow: { tie: () => ({}), monthAtTop: () => '' }, /* the calendar tie has its own cases (tests/month-follow.test.cjs) */
     bkDrillReadAll: read, bkErr: () => 'Could not read the ledger', tx: (words) => '«' + words + '»', txf: (words) => '«' + words + '»', txn: (one) => one, esc: (text) => text,
     bkMoney: (minor) => String(minor), bkDate: (day) => day, bkDrCr: (minor) => Math.abs(minor) + (minor < 0 ? ' Cr' : ' Dr'), bgpFlags: () => ({}), CBUiMoney: { input: () => '<input>' }, CBDraw: { control: () => '', calendar: () => '' }
   });
@@ -91,6 +92,59 @@ const opened = async (read) => {
   const cut = await opened(() => Promise.resolve(Object.assign({ next: 'more', totals: { dr_minor: 900000, cr_minor: 700000 } }, december)));
   assert.ok(cut.includes('<b>900000</b>') && cut.includes('<b>700000</b>'));
   ok('a cut read shows the sums the read carries');
+  /* REP-86, opened from a statement line. HAND: a Profit and loss expense, opening 200.00 Dr, closing 500.00 Dr: the period's movement is 300.00; a line that said 310.00 differs by 10.00 */
+  const drill = fs.readFileSync(app('cap-books-drill.js'), 'utf8').match(/function bkDrillFigure[\s\S]*?\n\}/)[0];
+  global.bkDrillFigure = vm.runInNewContext('(' + drill + ')', { window: { CBMoney: global.CBMoney }, Number });
+  const rent = { currency: 'AUD', account: { name: 'Rent' }, opening_minor: 20000, closing_minor: 50000, lines: [{ date: '2026-12-02', dr_minor: 30000, cr_minor: 0 }] };
+  const from = async (line) => {
+    const node = { innerHTML: '', open: false, showModal: () => {}, setAttribute: () => {}, addEventListener: () => {}, querySelector: () => ({ scrollTop: 0 }), contains: () => false, remove: () => {} };
+    global.document.getElementById = () => node;
+    global.bkDrillReadAll = () => Promise.resolve(Object.assign({}, rent));
+    await global.CBLedgerWindow.open('6110', '2026-12-01', '2026-12-31', null, line);
+    const drawn = node.innerHTML;
+    global.CBLedgerWindow.close();
+    return drawn;
+  };
+  const agreed = await from({ tab: 'pl', minor: 30000 }), apart = await from({ tab: 'pl', minor: 31000 }), balance = await from({ tab: 'bs', minor: 50000 });
+  assert.ok(agreed.includes('ledger-window-movement') && agreed.includes('<b>30000 Dr</b>') && !agreed.includes('ledger-window-differs'));
+  assert.ok(apart.includes('ledger-window-differs'), 'a line that said something else is told so');
+  assert.ok(!balance.includes('ledger-window-differs') && !balance.includes('ledger-window-movement'), 'a balance sheet line is held against the closing balance');
+  ok('opened from a line, the entries are held against the line\'s own figure');
+  /* REP-86, the press itself: with the window on, a line opens it on its own period; off, or on a netted line, the list under the line as before */
+  const calls = [], press = (on, members) => {
+    const page = { bookForm: () => on, window: null, bkDrillMembers: () => members, CBLedgerWindow: { open: (...given) => calls.push(given) }, Number };
+    page.window = page;
+    const large = fs.readFileSync(app('cap-books-drill.js'), 'utf8').match(/function bkDrillLarge[\s\S]*?\n\}/)[0];
+    return vm.runInNewContext('(' + large + ')', page)({ getAttribute: () => '30000' }, '6110', '2026-12-01', '2026-12-31', 'pl');
+  };
+  assert.strictEqual(press(true, [{ code: '6110' }]), true);
+  assert.deepStrictEqual([calls[0][0], calls[0][1], calls[0][2], calls[0][4].tab, calls[0][4].minor], ['6110', '2026-12-01', '2026-12-31', 'pl', 30000]);
+  assert.strictEqual(press(false, [{ code: '6110' }]), false);
+  assert.strictEqual(press(true, [{ code: '2200' }, { code: '2210' }]), false);
+  assert.strictEqual(calls.length, 1);
+  ok('a statement line opens the large window at once, with the switch on and one ledger');
+  /* a line chosen in the list lights its day: its cell alone, brought into view through the calendar tie; a chit's line shuts the window instead */
+  const cell = (day) => { const set = { 'data-cbcal-day': day, 'aria-selected': 'false' }; return { getAttribute: (name) => set[name], setAttribute: (name, value) => { set[name] = value; } }; };
+  const row = (day) => ({ dataset: { day: day, chit: '' }, classList: { toggle: (_, on) => { row.lit[day] = on; } } });
+  row.lit = {};
+  const cells = [cell('2026-11-30'), cell('2026-12-02'), cell('2026-12-03')], rows = [row('2026-12-02'), row('2026-12-03'), row('2026-11-30')], shown = [];
+  const lit = () => cells.filter((one) => one.getAttribute('aria-selected') === 'true').map((one) => one.getAttribute('data-cbcal-day'));
+  const sheet = { innerHTML: '', open: false, showModal: () => {}, setAttribute: () => {}, addEventListener: () => {}, querySelector: () => ({ scrollTop: 0 }), contains: () => false, remove: () => {},
+    querySelectorAll: (selector) => (selector === '.lw-row' ? rows : cells) };
+  global.document.getElementById = () => sheet;
+  global.CBMonthFollow = { tie: () => ({ show: (item, month) => shown.push(item.getAttribute('data-cbcal-day') + ' ' + month) }), monthAtTop: () => '' };
+  global.bkDrillReadAll = () => Promise.resolve(Object.assign({ account: { name: 'Bank' } }, december));
+  global.bkTPress = () => {};
+  await global.CBLedgerWindow.open('1500', '2026-07-01', '2026-12-25', null);
+  global.CBLedgerWindow.line(rows[0]);
+  assert.deepStrictEqual(lit(), ['2026-12-02']);
+  global.CBLedgerWindow.line(rows[1]);
+  assert.deepStrictEqual(lit(), ['2026-12-03'], 'the first goes out');
+  assert.deepStrictEqual([row.lit['2026-12-02'], row.lit['2026-12-03']], [false, true]);
+  global.CBLedgerWindow.line(rows[2]);
+  assert.deepStrictEqual(shown, ['2026-12-02 2026-12', '2026-12-03 2026-12', '2026-11-30 2026-11'], 'a day of another month is handed to the calendar to show');
+  global.CBLedgerWindow.close();
+  ok('a chosen line lights its day, the one before goes out');
   /* a pressed line is the T-account's press; a chit shuts the window first */
   const pressed = [];
   global.bkTPress = (row) => pressed.push(row.dataset.chit);

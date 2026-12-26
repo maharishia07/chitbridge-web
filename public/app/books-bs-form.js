@@ -53,7 +53,7 @@
     var tx = root.tx, esc = root.esc;
     var pair = line.net_of && line.net_of.length === 2 ? line.net_of : null;
     var note = pair ? '<span class="bk-note" data-testid="st-netof">' + esc(tx('net of') + ' ' + pair[0].name + ' ' + tx('less') + ' ' + pair[1].name) + '</span>' : '';
-    var label = line.code ? root.bkDrillLink(line.code, line.name, 'bs', reply.fy_from, reply.asOf, 'bs', tx('Balance sheet'), pair) : esc(nameOf(line, reply));
+    var label = line.code ? root.bkDrillLink(line.code, line.name, 'bs', reply.fy_from, reply.asOf, 'bs', tx('Balance sheet'), pair, false, line.amount_minor) : esc(nameOf(line, reply));
     return root.bkStRow('', '<span class="bk-ind">' + label + note + '</span>', figureCells(line.amount_minor, wasOfLine(reply, line), line, currency));
   }
   /** a total row: the server's total on each day */
