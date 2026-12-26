@@ -109,7 +109,7 @@
     ];
   }
   /** the rows of the pressed count, or all */
-  var chosenRows = function () { return view.rows.filter(function (one) { return !view.show || one.state === view.show; }); };
+  var chosenRows = function () { return view.rows.filter(function (one) { return view.show ? one.state === view.show : one.state !== 'coming'; }); /* what is coming has its own line */ };
   /** the three counts, each the server's own and each a filter; a nought is not shown */
   function countsHtml(counts, says) {
     return '<div class="rk-counts" data-testid="rk-counts">' + COUNTS.filter(function (one) { return counts[one[0]]; }).map(function (one) {

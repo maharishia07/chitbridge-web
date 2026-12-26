@@ -33,7 +33,7 @@
   }
   function html(answer, say) {
     var links = items(answer, say).map(function (one) {
-      var marks = ' data-rk-pick="' + one.kind + '"' + (one.pop ? ' data-rk-first="' + one.pop + '"' : ' target="_blank" rel="noopener"');
+      var marks = ' data-testid="rk-do-' + one.kind + '" data-rk-pick="' + one.kind + '"' + (one.pop ? ' data-rk-first="' + one.pop + '"' : ' target="_blank" rel="noopener"');
       return '<a href="' + say.esc(one.href) + '"' + marks + '>' + say.esc(one.words) + '</a>';
     });
     return links.length ? '<p class="rk-first" data-testid="rk-first"><b>' + say.esc(say.tx('Do first')) + '</b> ' + links.join(' ') + '</p>' : '';

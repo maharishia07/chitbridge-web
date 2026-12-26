@@ -19,9 +19,15 @@
       return '<option value="' + one[0] + '"' + (String(one[0]) === String(chosen) ? ' selected' : '') + '>' + says.esc(one[1]) + '</option>';
     }).join('') + '</select>';
   }
+  /** a new answer of the page starts again at 30 days; the card's head is drawn before its body, so both ask here */
+  function fresh(ctx) {
+    if (shown.answer !== ctx.answer) shown = { days: 30, cash: null, answer: ctx.answer, ctx: null, curve: shown.curve, failed: false };
+    shown.ctx = ctx;
+  }
   /** the title is the box of days; beside it, table or curve */
   function head(ctx) {
     var says = ctx.say;
+    fresh(ctx);
     var days = VIEWS.map(function (n) { return [n, says.txf('The next {n} days', { n: n })]; });
     var forms = [['table', says.tx('Table')], ['curve', says.tx('Curve')]];
     return { title: '', box: box('days', 'Days ahead', days, shown.days, says) + box('view', 'Table or curve', forms, shown.curve ? 'curve' : 'table', says) };
@@ -38,8 +44,7 @@
   function body(ctx) {
     var cash = read(ctx.data), says = ctx.say;
     if (!cash) return '<p class="hint">' + says.esc((ctx.data && ctx.data.failed) || says.tx('The cash figures could not be read')) + '</p>';
-    if (shown.answer !== ctx.answer) shown = { days: 30, cash: null, answer: ctx.answer, ctx: null, curve: shown.curve, failed: false };
-    shown.ctx = ctx;
+    fresh(ctx);
     var failed = shown.failed ? '<p class="hint">' + says.esc(says.tx('The cash figures could not be read')) + '</p>' : '';
     return failed + inner(shown.cash || cash, says) + bankLines(ctx);
   }
@@ -75,6 +80,7 @@
       console.warn('risk: cash view not read', error);
       if (asked !== shown) return;
       asked.failed = true;
+      asked.days = asked.cash ? asked.cash.days : 30; /* the box says the days of the table still shown */
     }
     rkPaint();
   }

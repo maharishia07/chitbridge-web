@@ -12,7 +12,7 @@
   function tile(ctx) {
     var kind = ctx.kind, say = ctx.say;
     if (kind.state === 'failed') return { big: say.tx('Could not be read'), under: '', bad: false };
-    if (kind.late_count === 0) return { big: say.tx('Nothing late'), under: '', bad: false };
+    if (kind.late_count === 0) return { big: say.tx('Nobody is late'), under: '', bad: false };
     var late = kind.late_count;
     var under = late === 1 ? say.tx('1 customer late') : late ? say.txf('{n} customers late', { n: late }) : '';
     return { big: say.money(kind.amount_minor), under: under, bad: !!under };
@@ -41,7 +41,7 @@
   }
   function line(row, most, say) {
     var words = say.esc(say.tx(row.words)), opens = row.band ? ' data-rk-pop="' + row.band + '"' : '';
-    var name = row.band ? '<button type="button" class="rk-age" data-cbsid="BKS031-B02"' + opens + '>' + words + '</button>' : words;
+    var name = row.band ? '<button type="button" class="rk-age" data-testid="rk-age-' + row.band + '" data-cbsid="BKS031-B02"' + opens + '>' + words + '</button>' : words;
     return '<tr' + opens + '>' + cell(name) + cell(bar(row, most), 'rk-bars') + cell(row.count ? say.esc(String(row.count)) : '', 'num') +
       cell(say.esc(sent(row.minor) ? say.money(row.minor) : row.away || ''), 'num') + '</tr>';
   }
@@ -50,9 +50,8 @@
     var rows = lateRows(ctx).concat(sent(dues.notDue) || dues.away ? [{ words: 'Not due yet', minor: dues.notDue, away: dues.away }] : []);
     var most = Math.max.apply(null, rows.map(function (row) { return row.minor || 0; }).concat(1));
     var head = [['Age', ''], ['', 'rk-bars'], ['Customers', 'num'], ['Amount', 'num']].map(function (col) { return '<th class="' + col[1] + '">' + (col[0] ? say.esc(say.tx(col[0])) : '') + '</th>'; }).join('');
-    var total = sent(dues.owed) ? say.money(dues.owed) : dues.away;
-    return (ctx.kind.late_count === 0 ? '<p data-testid="rk-nobody">' + say.esc(say.tx('Nobody is late')) + '</p>' : '') +
-      '<table class="rk-ages" data-testid="rk-ages"><thead><tr>' + head + '</tr></thead><tbody>' + rows.map(function (row) { return line(row, most, say); }).join('') + '</tbody>' +
+    var total = sent(dues.owed) ? say.money(dues.owed) : ''; /* a read that is away or failed says so once, on the not-due line */
+    return '<table class="rk-ages" data-testid="rk-ages"><thead><tr>' + head + '</tr></thead><tbody>' + rows.map(function (row) { return line(row, most, say); }).join('') + '</tbody>' +
       (total ? '<tfoot><tr>' + cell(say.esc(say.tx('Customers owe you'))) + cell('', 'rk-bars') + cell('') + cell(say.esc(total), 'num') + '</tr></tfoot>' : '') + '</table>';
   }
   /** over the credit limit is no age: it keeps its own line under the table; then the one line about customers counted in more than one age */
