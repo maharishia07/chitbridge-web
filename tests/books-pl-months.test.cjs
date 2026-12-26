@@ -1,14 +1,14 @@
 'use strict';
 // @type: unit
 /**
- * books-pl-months.test.cjs — the new Profit and loss (public/app/books-pl-months.js, switch word plmonths) and the month table it widens.
+ * books-pl-months.test.cjs — the new Profit and loss (public/app/place-plmonths.js, switch word plmonths) and the month table it widens.
  * OWNS      the proof that the month table is as it was without the new page's look, and carries "% of income" from the server's shares with it; the day and month words; what is asked for on a phone
  * CALLED BY ci.yml (the unit checks)
  * CARD      14-accounting/statements-tb-pandl-bs-party-statement
  */
 const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8');
-const page = require('../public/app/books-pl-months.js');
+const page = require('../public/app/place-plmonths.js');
 let ran = 0;
 const ok = (name) => { ran++; console.log('ok  ' + name); };
 

@@ -3,12 +3,11 @@
  * e2e/walk-pl-months.cjs — the new Profit and loss (switch word plmonths) at 1366 and 390, with pictures: month by month, the results line, a month's figure opening the ledger window
  * on that month with the same amount, Whole period, and a phone reading the whole period.
  *
- * OWNS      the pictures and the checks of books-pl-months.js on hand figures
+ * OWNS      the pictures and the checks of place-plmonths.js on hand figures
  * CALLED BY e2e/run-shard.cjs (walk-*.cjs)
  * OWNER     cb-finance
  * CARD      14-accounting/statements-tb-pandl-bs-party-statement
  * Which api: a STAND-IN answering in the page. /config.js is answered by this walk; any request to a production host is aborted and fails the run.
- * Until feat/page-places-1226 wires the page, the walk loads books-pl-months.js itself and hands it the Profit and loss tab.
  *   node e2e/walk-pl-months.cjs
  */
 'use strict';
@@ -61,7 +60,7 @@ W.run('pl-months', async (w) => {
     await ctx.route(/railway\.app/, (r) => { production.push(r.request().url()); return r.abort(); });
     await ctx.route(/\/config\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: 'window.CB_API = location.origin;' }));
     await ctx.route('**/api/**', answer);
-    await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); localStorage.setItem('cb_books_form', 'ledgerwin'); } catch (_) {} }, JSON.parse(W.session('Bondi Grocer', 'Bondi Grocer')));
+    await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); localStorage.setItem('cb_books_form', 'plmonths'); } catch (_) {} }, JSON.parse(W.session('Bondi Grocer', 'Bondi Grocer')));
     const page = await ctx.newPage();
     const errs = []; page.on('pageerror', (e) => errs.push(String(e && e.message || e)));
     const seen = () => page.evaluate(() => {
@@ -79,10 +78,7 @@ W.run('pl-months', async (w) => {
 
     await step('1-page', vp.width > 700 ? 'month by month, the results line and the three totals' : 'a phone reads the whole period', async () => {
       await page.goto(w.base + '/accounts.html#pl');
-      await page.waitForSelector('[data-testid="pl-table"]', { timeout: 30000 });
-      await page.addScriptTag({ url: '/app/books-pl-months.js' });
-      await page.evaluate(() => { window.bkPL = window.CBPlMonths.view; window.bkTab('pl'); });
-      await page.waitForSelector('[data-testid="plm-income"]', { timeout: 15000 });
+      await page.waitForSelector('[data-testid="plm-income"]', { timeout: 30000 });
       await page.waitForTimeout(800);
       const s = await seen();
       const columns = vp.width > 700 ? 8 : 0; /* name, five months, total, % of income */
