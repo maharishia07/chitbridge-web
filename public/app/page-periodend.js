@@ -1,0 +1,87 @@
+/* app/page-periodend.js — PERIOD END ON ONE PAGE (26 Dec 2026): the year's months, the steps of each month with their state, one button per step that opens the page we have today.
+ * ID        BKS031
+ * OWNER     cb-finance (the server read is cb-accounting's: GET /api/books/period-end)
+ * OWNS      periodEndPage (the page) · periodEndColumns · periodEndSteps (one month's steps) · periodEndOpen (a step's button)
+ * CALLED BY the switch word `periodend` of CB Accounts (the common base of the new pages)
+ * FLOW      one read → the year's months in the shared list → a month opens to its steps → a step's button opens the existing view
+ * CARD      16-finance/cb-accounts
+ * RISK      money
+ * The page works nothing out: every state, count and sentence is the server's. A seat that sees no figures gets what the server sends it.
+ */
+'use strict';
+if (typeof EP !== 'undefined') Object.assign(EP, { booksPeriodEnd: { m: 'GET', p: '/api/books/period-end' } });
+var PERIOD_END = { fy: '', reply: null };
+/** the word of a part of a month ({ words } from the server), '' when the server sends none */
+function periodEndSaid(part) {
+  return part && part.words ? '<span class="pe-' + esc(String(part.state || 'plain')) + '">' + esc(part.words) + '</span>' : '';
+}
+/** the list's columns: the month, its entries, then the server's words for the bank, what is left to clear up, the tax return and the lock, and what comes next */
+function periodEndColumns() {
+  return [
+    { key: 'month', label: tx('Month'), prio: 1, w: 110, keep: true, value: function (m) { return m.month; }, cell: function (m) { return '<b>' + esc(m.label || m.month) + '</b>'; } },
+    { key: 'entries', label: tx('Entries'), prio: 3, w: 90, num: true, value: function (m) { return m.entries; }, cell: function (m) { return m.entries ? esc(String(m.entries)) : '–'; } },
+    { key: 'bank', label: tx('Bank'), prio: 3, w: 150, cell: function (m) { return periodEndSaid(m.bank); } },
+    { key: 'clear', label: tx('To clear up'), prio: 3, w: 190, cell: function (m) { return periodEndSaid(m.clear_up); } },
+    { key: 'tax', label: tx('Tax return'), prio: 2, w: 190, cell: function (m) { return periodEndSaid(m.tax); } },
+    { key: 'lock', label: tx('Month lock'), prio: 2, w: 120, cell: function (m) { return m.lock ? '<span class="pe-' + esc(m.lock.state) + '">' + esc(m.lock.state === 'locked' ? tx('locked') : tx('open')) + '</span>' : ''; } },
+    { key: 'next', label: tx('Next'), prio: 1, w: 130, keep: true, cell: function (m) { return '<span class="pe-' + esc(m.state) + '">' + esc(m.next || '') + '</span>'; } }
+  ];
+}
+/** one step: its number, what it is, the server's sentence, and its one button (greyed with the server's reason when it cannot be pressed yet) */
+function periodEndStep(month, step, index) {
+  var action = step.action, blocked = step.blocked_why || '';
+  var button = action
+    ? '<button type="button" class="btn' + (step.state === 'now' ? ' primary' : '') + '" data-testid="pe-go-' + esc(month.month) + '-' + esc(step.key) + '"' +
+      (blocked ? ' disabled title="' + esc(blocked) + '"' : ' onclick="periodEndOpen(\'' + escJs(action.view) + '\')"') + '>' + esc(action.label) + '</button>'
+    : '';
+  return (
+    '<li class="pe-step pe-' + esc(step.state) + '" data-testid="pe-step-' + esc(month.month) + '-' + esc(step.key) + '"><b>' + (step.state === 'done' ? '✓' : index + 1) + '</b>' +
+    '<span>' + esc(step.title) + (step.detail ? '<small>' + esc(step.detail) + '</small>' : '') + (blocked ? '<small>' + esc(blocked) + '</small>' : '') + '</span>' + button + '</li>'
+  );
+}
+/** a month opened: its steps in the server's order, else the month's own sentence */
+function periodEndSteps(month) {
+  var steps = month.steps || [];
+  if (!steps.length) return '<p class="pe-none">' + esc(month.next || tx('Nothing to do')) + '</p>';
+  return '<ol class="pe-steps">' + steps.map(function (step, index) { return periodEndStep(month, step, index); }).join('') + '</ol>';
+}
+/** a step's button: the page we have today for it (the server names the view) */
+function periodEndOpen(view) {
+  bkTab(view, true);
+}
+/** the year's chooser and the server's one line about the year */
+function periodEndHead(reply) {
+  var years = reply.years || [];
+  var options = years.map(function (year) {
+    return '<option value="' + esc(year.key) + '"' + (year.key === reply.fiscal_year ? ' selected' : '') + '>' + esc(year.label) + '</option>';
+  }).join('');
+  return (
+    '<div class="pe-head">' + (years.length > 1 ? '<select data-testid="pe-year" aria-label="' + esc(tx('Year')) + '" onchange="periodEndPage(document.getElementById(\'bk_body\'), this.value)">' + options + '</select>' : '') +
+    '<span class="muted" data-testid="pe-summary">' + esc(reply.summary || '') + '</span></div><div id="pe_months" data-testid="pe-months"></div>'
+  );
+}
+/** the page: one read, the months in the shared list, the first month that waits opened on its steps; a failed read says so in words and can be tried again */
+async function periodEndPage(body, fy) {
+  PERIOD_END.fy = fy || '';
+  try {
+    PERIOD_END.reply = await api('booksPeriodEnd', { query: fy ? { fy: fy } : {} });
+  } catch (failure) {
+    body.innerHTML = scrErr(failure, tx('the months of the year'), 'periodEndPage(document.getElementById(\'bk_body\'), PERIOD_END.fy)');
+    return;
+  }
+  var reply = PERIOD_END.reply;
+  body.innerHTML = periodEndHead(reply);
+  CBList.reset && CBList.reset('periodend');
+  var list = CBList.mount(document.getElementById('pe_months'), {
+    key: 'periodend',
+    t: tx,
+    rows: function () { return PERIOD_END.reply.months || []; },
+    id: function (month) { return month.month; },
+    rowTid: function (month) { return 'pe-month-' + month.month; },
+    columns: periodEndColumns(),
+    next: periodEndSteps,
+    empty: { title: tx('No months yet') }
+  });
+  var waiting = (reply.months || []).filter(function (month) { return month.state === 'waiting'; })[0];
+  if (waiting && list && list.open) list.open(waiting.month, true);
+}
