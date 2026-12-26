@@ -26,7 +26,7 @@ const PACKS = [
   { code: 'NZ', locale: 'en-NZ' }
 ];
 const DAY = new Date(Date.UTC(2026, 11, 2, 6, 0, 0));
-const EXPECT = '2 Dec 2026'; /* row 10: beside a month word the day has no zero */
+const EXPECT = '02 Dec 2026'; /* the owner, 26 Dec: the day in two digits everywhere */
 
 global.window = global;
 let region = null; /* the engine's row for the shop's country: null = the adopted engine has no row (NZ) */

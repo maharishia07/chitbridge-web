@@ -37,4 +37,8 @@ assert.strictEqual(owners[1].run(null, hosts[1]), true);
 assert(written[1].includes('<title>Chart 2</title>'), 'the arrow of one chart opens that chart');
 assert.strictEqual(CBSheetTab.open(() => null), false);
 assert.strictEqual(CBSheetTab.chartPage({ name: 'Sales', months: 'Jul – Dec' }, '<figure></figure>').title, 'Sales Corner Store');
+const noted = CBSheetTab.chartPage({ name: 'Bank', notes: ['Not signed off: Jul to Nov', 'December so far'] }, '<figure></figure>');
+assert.ok(/<p>Not signed off: Jul to Nov<\/p><p>December so far<\/p><figure>/.test(noted.html), 'the months state stands in words over the drawing');
+assert.ok(/id="st_picture"/.test(CBSheetTab.page(noted)), 'a drawn chart can be taken out as a picture');
+assert.ok(!/id="st_picture"/.test(CBSheetTab.page({ title: 't', html: '<table></table>' })), 'a table has no picture: its file is the page');
 console.log('sheet-tab-1226: ok');

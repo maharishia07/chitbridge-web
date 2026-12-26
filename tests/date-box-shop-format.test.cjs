@@ -23,9 +23,10 @@ function world(store) {
 }
 ok('the label and the date box agree, and the Region setting changes both (AU 3 Dec 2026 -> US Dec 3, 2026)', () => {
   const au = world({ cb_locale: 'en-AU', cb_lang: 'en' }), us = world({ cb_locale: 'en-US', cb_lang: 'en' });
-  assert.strictEqual(au.CBShopTime.day('2026-12-03'), '3 Dec 2026');
+  /* the owner, 26 Dec: the day in two digits everywhere */
+  assert.strictEqual(au.CBShopTime.day('2026-12-03'), '03 Dec 2026');
   assert.strictEqual(au.ui.field.dateWords('2026-12-03'), au.CBShopTime.day('2026-12-03'));
-  assert.strictEqual(us.CBShopTime.day('2026-12-03'), 'Dec 3, 2026');
+  assert.strictEqual(us.CBShopTime.day('2026-12-03'), 'Dec 03, 2026');
   assert.strictEqual(us.ui.field.dateWords('2026-12-03'), us.CBShopTime.day('2026-12-03'));
 });
 ok('typed text is read in the shop order; ISO, words and blank work; a non-day is refused', () => {

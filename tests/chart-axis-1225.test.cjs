@@ -73,7 +73,7 @@ console.log('chart-axis-1225: ok');
   const run = (heights) => { const marks = heights.map((y, i) => ({ x: 120 + i * 150, y, text: 'A$58,338.17' })); return page.CBDraw.axis.place(marks, box).map((spot, i) => [Math.sign(spot.x - marks[i].x), spot.bottom < marks[i].y]); };
   assert.deepStrictEqual(run([40, 80, 120, 160]), [[1, true], [1, true], [1, true], [1, true]], 'a falling line: right above each point');
   assert.deepStrictEqual(run([160, 120, 80, 40]), [[-1, true], [-1, true], [-1, true], [-1, true]], 'a rising line: left above each point');
-  const drawn = { console, esc: (text) => String(text), CBUiMoney: { shortText: short } };
+  const drawn = { console, esc: (text) => String(text), CBUiMoney: require('../public/app/ui-money.js') };
   drawn.window = drawn;
   vm.createContext(drawn);
   ['engine/chart-draw.js', 'app/chart-draw-views.js', 'app/chart-draw-axis.js'].forEach((file) => vm.runInContext(read(file), drawn));
@@ -106,7 +106,7 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
 
 /* three repairs before the pull request lands (25 Dec): all months at zero, a ledger's Dr and Cr at the side, level amounts clear of the side amounts */
 {
-  const drawn = { console, esc: (text) => String(text), CBUiMoney: { shortText: short } };
+  const drawn = { console, esc: (text) => String(text), CBUiMoney: require('../public/app/ui-money.js') };
   drawn.window = drawn;
   vm.createContext(drawn);
   ['engine/chart-draw.js', 'app/chart-draw-views.js', 'app/chart-draw-axis.js'].forEach((file) => vm.runInContext(read(file), drawn));
@@ -247,7 +247,7 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
   box.window = box;
   box.globalThis = box;
   box.esc = (text) => String(text);
-  box.CBUiMoney = { shortText: (minor) => 's' + minor };
+  box.CBUiMoney = { shortText: (minor) => 's' + minor, groupedText: String, minorToMajor: () => 1e9 /* every amount here is a large one, written short */ };
   vm.createContext(box);
   ['engine/chart-draw.js', 'engine/chart-draw-rows.js'].forEach((file) => vm.runInContext(read(file), box));
   const points = [{ key: 'a', label: 'a', value: -2450000, line: 0 }, { key: 'b', label: 'b', value: 550000, line: null }];

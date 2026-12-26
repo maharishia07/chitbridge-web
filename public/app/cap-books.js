@@ -65,7 +65,7 @@ function bkLgLeadCols(ctrl) {
       w: 112,
       html: true,
       cell: function (line) {
-        return bkNoWrap(esc(bkDvFmt(String(line.date).slice(0, 10), { day: '2-digit', month: 'short' })));
+        return bkNoWrap(esc(bkDvFmt(String(line.date).slice(0, 10), { day: '2-digit', month: 'short', year: '2-digit' })));
       }
     }
   ];
@@ -767,7 +767,7 @@ function bkRecordedHTML(e, testId) {
     rec = source.recorded_at || e.recorded_at || null; /* P-H: a typed entry has no source: the api's recorded_at (when the ledger took it) stands in */
   if (!bkEnteredLate(doc, post, rec)) return '';
   return (
-    ' <span data-testid="' + esc(testId) + '-rec" style="color:var(--grey);font-weight:400;white-space:nowrap">' + esc(txf('recorded {date}', { date: bkLocaleDay(rec || post, { day: '2-digit', month: 'short' }) })) + '</span>'
+    ' <span data-testid="' + esc(testId) + '-rec" style="color:var(--grey);font-weight:400;white-space:nowrap">' + esc(txf('recorded {date}', { date: bkLocaleDay(rec || post, { day: '2-digit', month: 'short', year: '2-digit' }) })) + '</span>'
   );
 }
 /** opening · each movement with its running balance · closing — the shape every statement has */
@@ -2019,10 +2019,10 @@ function bkDvGroupOf(date, mode) {
       thursday = new Date(monday.getTime() + 3 * 864e5),
       sunday = new Date(monday.getTime() + 6 * 864e5);
     var isoWeek = Math.ceil(((thursday - Date.UTC(thursday.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7),
-      dateFormat = { day: '2-digit', month: 'short' };
+      dateFormat = { day: '2-digit', month: 'short', year: '2-digit' };
     return { key: key, label: txf('Week {n}', { n: isoWeek }) + ' · ' + bkDvFmt(key, dateFormat) + ' – ' + bkDvFmt(sunday.toISOString().slice(0, 10), dateFormat) };
   }
-  return { key: key, label: bkDvFmt(dayKey, { weekday: 'short', day: '2-digit', month: 'short' }) };
+  return { key: key, label: bkDvFmt(dayKey, { weekday: 'short', day: '2-digit', month: 'short', year: '2-digit' }) };
 }
 /** one CSV cell: a cell that starts like a formula is quoted as text (a plain number, negative too, stays a number), a cell with a comma, quote or line break is wrapped (the one reader: Day book and the bank's BRS) */
 function bkCsvCell(value) {
@@ -2156,7 +2156,7 @@ function bkDvGroupSummary(c, drcr, count) {
 /** the " · recorded 29 Nov, 12:30 pm" of a bank-line entry; '' when it has no time or the Bill cell already printed "recorded" (W-57: said once) */
 function bkBankLineRecorded(e) {
   if (!e.recorded_at || bkRecordedHTML(e, 'db-bank-line')) return '';
-  try { return ' · ' + esc(txf('recorded {when}', { when: CBLocale.date(e.recorded_at, { day: '2-digit', month: 'short' }) + ', ' + bkTime(e.recorded_at) })); } catch (failure) { bkQuiet('bank-line-recorded', failure); return ''; }
+  try { return ' · ' + esc(txf('recorded {when}', { when: CBLocale.date(e.recorded_at, { day: '2-digit', month: 'short', year: '2-digit' }) + ', ' + bkTime(e.recorded_at) })); } catch (failure) { bkQuiet('bank-line-recorded', failure); return ''; }
 }
 /**
  * R7-07: an entry posted from a bank statement line names it (the api's bank_line) and says when the ledger took it: "From bank line 6 · recorded 29 Nov, 12:30 pm". The line is a link to that
@@ -2204,7 +2204,7 @@ function bkDvCellAmount(e, currency) {
 /** what the Day book says about an entry — one fact a column (Athi, 2026-10-02: date · entry no · kind · party · bill · tender · counter · amount); the unit draws the caret, the header and the widths */
 function bkDvCols(currency) {
   var date = function (e) {
-    return '<span class="bkdv-dt">' + esc(bkDvFmt(String(e.posting_date).slice(0, 10), { day: '2-digit', month: 'short' })) + '</span>';
+    return '<span class="bkdv-dt">' + esc(bkDvFmt(String(e.posting_date).slice(0, 10), { day: '2-digit', month: 'short', year: '2-digit' })) + '</span>';
   };
   var kind = function (e) {
     return esc(tx(dayBookKind(e)));
@@ -2436,8 +2436,8 @@ function bkDbStep(period, dir) {
   return { preset: period.preset, from: isoOf(first), to: isoOf(last) > today ? today : isoOf(last) };
 }
 function bkDbPeriodLabel(range, preset) {
-  var dayMonth = { day: 'numeric', month: 'short' },
-    dayMonthYear = { day: 'numeric', month: 'short', year: 'numeric' };
+  var dayMonthYear = { day: '2-digit', month: 'short', year: 'numeric' },
+    dayMonth = String(range.from).slice(0, 4) === String(range.to).slice(0, 4) ? { day: '2-digit', month: 'short' } : dayMonthYear; /* no-year-ok: the year is said at the period's end; a period across New Year says it on both sides */
   return preset === 'today' ? bkDvFmt(range.to, dayMonthYear) : bkDvFmt(range.from, dayMonth) + ' – ' + bkDvFmt(range.to, dayMonthYear);
 }
 /**
@@ -2459,7 +2459,7 @@ function bkDvDayCloseNotice(item, index) {
     cls: 'warn',
     tid: index ? 'strip-noclose-' + index : 'strip-noclose',
     onOpen: function () { if (typeof navTo === 'function') navTo('counter'); },
-    text: txf(item.counter && item.counter !== '—' ? 'Walk-ins for {day} not closed yet on {counters} — close the day on the counter' : 'Walk-ins for {day} not closed yet — close the day on the counter', { day: bkDvFmt(item.day, { day: 'numeric', month: 'short' }), counters: item.counter })
+    text: txf(item.counter && item.counter !== '—' ? 'Walk-ins for {day} not closed yet on {counters} — close the day on the counter' : 'Walk-ins for {day} not closed yet — close the day on the counter', { day: bkDvFmt(item.day, { day: '2-digit', month: 'short', year: 'numeric' }), counters: item.counter })
   };
 }
 /** one "what waits on you" notice: a warning that says its count and opens its fix */

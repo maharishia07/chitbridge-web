@@ -206,12 +206,16 @@ jobs:
         run: node tests/chart-draw-status-rows-load-1222.test.cjs
       - name: the value axis of the month charts (round start, amounts at the side, no amount on the line)
         run: node tests/chart-axis-1225.test.cjs
+      - name: columns at most 56 px and small amounts written whole, at one, two and twelve months
+        run: node tests/chart-columns-1226.test.cjs
       - name: the two written forms of a day (02 Jan 27 in tables, 02 Jan 2027 in titles and on paper)
         run: node tests/date-forms-1226.test.cjs
       - name: a chart is drawn by CBDraw, no page file brings its own scale (the named list only shrinks)
         run: node tests/guard-own-chart-scale-1226.test.cjs
       - name: the arrow's own tab carries only the content
         run: node tests/sheet-tab-1226.test.cjs
+      - name: a written day carries its year (UX-294; the named places still to do only shrink)
+        run: node tests/date-year-1226.test.cjs
       - name: the Focus arrow stands on the page title row
         run: node tests/focus-arrow-title-row-1226.test.cjs
       - name: DUP-AUDIT 3,4,5,7 + A8,A9 one definition each (books start, running balance, month of a day, server verdicts)
