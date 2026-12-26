@@ -73,6 +73,20 @@
   }
   /** what one item is, beside its name */
   var KINDS = { due_in: 'bill due', due_out: 'bill due', cheque_in: 'cheque', cheque_out: 'cheque', recurring_in: 'comes round', recurring_out: 'comes round' };
+  /** the tax row says where its figure stands: late returns are owed now; a coming return is an estimate until it is closed */
+  function taxWords(item, say) {
+    var words = item.overdue ? '{form} to pay from late returns' : '{form} to pay, estimated until closed';
+    return say.txf(words, { form: item.name || say.tx('Tax') });
+  }
+  /** why the coming return's tax is in no row: the server's own line for it, never a figure worked here */
+  function missingTax(cash, say) {
+    var tax = cash.gst;
+    if (!tax || tax.counted) return '';
+    var form = tax.short || tax.form || say.tx('Tax');
+    if (!tax.due_date) return say.txf('{form} to pay is not counted: {why}', { form: form, why: tax.why || say.tx('no due date is known') });
+    if (!tax.payable_minor) return say.txf('No {form} to pay in the books for the return due {date}', { form: form, date: say.date(tax.due_date) });
+    return say.txf('Not counted: {form} due {date}, after these {count} days', { form: form, date: say.date(tax.due_date), count: cash.days });
+  }
   /** the What cell: one item by name; several on one day, the largest and how many more; several days, how many are due */
   function whatWords(row, say) {
     var first = row.items[0] || {}, others = row.items.length - 1;
@@ -80,7 +94,8 @@
       var bills = row.items.every(function (item) { return item.kind === 'due_in'; });
       return say.txf(bills ? '{count} bills due' : '{count} amounts due', { count: row.items.length });
     }
-    if (others > 0) return say.txf('{name} {amount} and {count} more', { name: first.name || '', amount: say.money(first.amount_minor), count: others });
+    if (others > 0 && first.kind !== 'gst') return say.txf('{name} {amount} and {count} more', { name: first.name || '', amount: say.money(first.amount_minor), count: others });
+    if (first.kind === 'gst') return taxWords(first, say) + (others > 0 ? ' · ' + say.txf('and {count} more', { count: others }) : '');
     return (first.name || '') + (KINDS[first.kind] ? ' · ' + say.tx(KINDS[first.kind]) : '');
   }
   var cell = function (words, classes) { return '<td' + (classes ? ' class="' + classes + '"' : '') + '>' + words + '</td>'; };
@@ -100,6 +115,7 @@
       return '<p class="hint">' + say.esc(say.txf('Not counted: {form} due {date}, sales not yet made', { form: tax.short || tax.form || say.tx('Tax'), date: say.date(day) })) + '</p>';
     }).join('');
   }
+  var taxHtml = function (cash, say) { var words = missingTax(cash, say); return words ? '<p class="hint">' + say.esc(words) + '</p>' : ''; };
   /** say = { tx, txf, esc, money(minor), date(day) } are the page's own writers */
   function html(cash, say) {
     var view = table(cash), esc = say.esc;
@@ -108,7 +124,7 @@
     var foot = '<tr><td colspan="2">' + esc(say.txf('Next {n} days', { n: cash.days })) + '</td>' + money(cash.in_minor, say, true) + money(cash.out_minor, say, true) + money(cash.closing_minor, say, true) + '</tr>';
     return '<p class="rk-cash-head"><b>' + esc(headWords(cash, view.short, say)) + '</b></p>' +
       '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + today + view.rows.map(function (row) { return rowHtml(row, say); }).join('') + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
-      (view.more ? '<p class="hint">' + esc(say.tx('There are more days: see Open cash.')) + '</p>' : '') + laterHtml(cash, say);
+      (view.more ? '<p class="hint">' + esc(say.tx('There are more days: see Open cash.')) + '</p>' : '') + taxHtml(cash, say) + laterHtml(cash, say);
   }
 
   root.CBRiskCash = { table: table, html: html };

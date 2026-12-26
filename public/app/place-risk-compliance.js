@@ -10,19 +10,19 @@
 'use strict';
 (function (root) {
   /** where a row is put right, by its rule; a privacy request has no screen yet */
-  var NEXT = { return_overdue: ['gstclose', 'Lodge'], no_tax_invoice: ['payables', 'Open Payables'] };
+  var NEXT = { return_overdue: ['gstclose', 'Close {period} first'], no_tax_invoice: ['payables', 'Open Payables'] };
   var cell = function (words, classes) { return '<td' + (classes ? ' class="' + classes + '"' : '') + '>' + words + '</td>'; };
 
-  function step(rule, say, period) {
+  function step(rule, say, period, label) {
     var next = NEXT[rule];
     if (rule === 'next') return say.esc(say.tx('Nothing to do yet'));
-    /* a late return opens on its own period */
+    /* the books close a return's period before anything else; a late return opens on its own period */
     var ask = period ? '?period=' + encodeURIComponent(period) : '';
-    return next ? '<a href="/accounts.html' + ask + '#' + next[0] + '" target="_blank" rel="noopener">' + say.esc(say.tx(next[1])) + '</a>' : '';
+    return next ? '<a href="/accounts.html' + ask + '#' + next[0] + '" target="_blank" rel="noopener">' + say.esc(label ? say.txf(next[1], { period: label }) : say.tx(next[1])) + '</a>' : '';
   }
   function row(one, say) {
     return '<tr>' + cell(say.esc(one.what)) + cell(say.esc(one.period || '')) + cell(say.esc(one.due ? say.date(one.due) : '')) +
-      cell(say.esc(one.days || ''), one.late ? 'num rk-neg' : 'num') + cell(say.esc(one.state || '')) + cell(step(one.rule, say, one.opens)) + '</tr>';
+      cell(say.esc(one.days || ''), one.late ? 'num rk-neg' : 'num') + cell(say.esc(one.state || '')) + cell(step(one.rule, say, one.opens, one.rule === 'return_overdue' ? one.period : '')) + '</tr>';
   }
   /** a named point as a row */
   function pointRow(point, say) {

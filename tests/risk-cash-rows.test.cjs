@@ -57,4 +57,11 @@ assert.deepStrictEqual(cashRows.table(wide).rows.map((row) => [row.from.slice(8)
 ]);
 const taxed = cashRows.html(Object.assign(cashOf(100, {}, 30), { gst: { short: 'BAS', later_due: ['2027-02-28'] } }), say);
 assert.ok(taxed.includes('Not counted: BAS due 2027-02-28, sales not yet made'), taxed);
-console.log('risk-cash-rows: 6 cases, 0 failed');
+/* the tax row says where its figure stands; a return in no row is named */
+const owing = cashRows.html(Object.assign(cashOf(100, { 26: [{ name: 'BAS', amount_minor: 40, kind: 'gst', overdue: false }] }, 30), { gst: { short: 'BAS', counted: true, payable_minor: 40, due_date: '2027-01-21' } }), say);
+assert.ok(owing.includes('BAS to pay, estimated until closed') && !owing.includes('not counted'), owing);
+const nothing = cashRows.html(Object.assign(cashOf(100, {}, 30), { gst: { short: 'BAS', counted: false, payable_minor: 0, due_date: '2027-01-21' } }), say);
+assert.ok(nothing.includes('No BAS to pay in the books for the return due 2027-01-21'), nothing);
+const unknown = cashRows.html(Object.assign(cashOf(100, {}, 30), { gst: { short: 'VAT', counted: false, payable_minor: 9, due_date: null, why: 'pick the period' } }), say);
+assert.ok(unknown.includes('VAT to pay is not counted: pick the period'), unknown);
+console.log('risk-cash-rows: 9 cases, 0 failed');
