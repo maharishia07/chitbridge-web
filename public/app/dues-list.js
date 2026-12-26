@@ -4,6 +4,9 @@
  * FLOW      app/dues-side.js (the part with a side) reads GET /api/books/dues?list=1 ──▶ band_totals = the tiles; a row opens to the party's bills; Receive and Remind are the old page's own
  *           buttons. NOTHING IS ADDED UP HERE: every amount and count is the server's.
  * CARD      16-finance/collections
+ * ID        BKS001
+ * OWNER     cb-finance
+ * RISK      money (it shows figures the books sent; it works none out)
  */
 'use strict';
 (function (root) {
@@ -31,7 +34,7 @@
   }
   /** a pressed tile shows the customers who owe in that band, and nobody else */
   function pressedRows(rows, band) {
-    return band ? rows.filter(function (row) { return row.late_band === band && Number(row.balance_minor) > 0; }) : rows;
+    return band ? rows.filter(function (row) { return row.late_band === band && Number(row.balance_minor) > 0; }) : rows; /* sum-ok: a sign only, no figure is worked out */
   }
   /** a date as tables say it: "02 Jan 27" */
   function tableDay(day) { return shopDay(day, 'short'); }
@@ -68,7 +71,13 @@
     var age = bkDuesAge(row);
     return row.oldest_due ? esc(tableDay(row.oldest_due)) + (age ? ' <span style="color:var(--grey)">· ' + esc(tx(age)) + '</span>' : '') : bkLgDash();
   }
-  function columns(currency, old) {
+  /** true unless the server left this key out of every row (an auditor, a firm): then its column is not drawn at all, never drawn empty */
+  function sent(reply, key) {
+    var parties = (reply && reply.parties) || [];
+    return !parties.length || parties.some(function (row) { return key in row; });
+  }
+  /** the columns of the Dues list; the old list's own cells are reused where the old page had them */
+  function columns(currency, old, reply) {
     var names = Object.assign({}, old.party, {
       cell: function (row) { return old.party.cell(row) + (row.also_supplier ? ' <span style="color:var(--grey)">· ' + esc(tx('also supplier')) + '</span>' : ''); }
     });
@@ -77,9 +86,9 @@
       Object.assign({}, names, { w: 200 }),
       { key: 'late', label: tx('Late'), prio: 1, keep: true, num: true, sort: 'late', w: 130, maxw: 160, html: true, cell: function (row) { return lateCell(row, currency); } },
       { key: 'days', label: tx('Days late'), prio: 1, keep: true, num: true, w: 90, html: true, cell: daysCell },
-      { key: 'contact', label: tx('Last contact'), prio: 4, w: 120, html: true, cell: function (row) { return esc(contactWords(row.last_contact)) || bkLgDash(); } },
-      { key: 'promised', label: tx('Promised'), prio: 3, w: 150, html: true, cell: function (row) { return promisedCell(row, currency); } },
-      { key: 'next', label: tx('Next step'), prio: 2, keep: true, w: 90, html: true, cell: function (row) { return esc(nextWords(row)) || bkLgDash(); } },
+      sent(reply, 'last_contact') && { key: 'contact', label: tx('Last contact'), prio: 4, w: 120, html: true, cell: function (row) { return esc(contactWords(row.last_contact)) || bkLgDash(); } },
+      sent(reply, 'promise') && { key: 'promised', label: tx('Promised'), prio: 3, w: 150, html: true, cell: function (row) { return promisedCell(row, currency); } },
+      sent(reply, 'next_step') && { key: 'next', label: tx('Next step'), prio: 2, keep: true, w: 90, html: true, cell: function (row) { return esc(nextWords(row)) || bkLgDash(); } },
       old.needs && Object.assign({}, old.needs, { prio: 6, w: 170 }),
       old.oldest && Object.assign({}, old.oldest, { prio: 6, w: 170, cell: oldestCell }),
       Object.assign({}, old.act, { w: 150 })
@@ -100,6 +109,7 @@
     var band = BANDS.filter(function (one) { return one[0] === pressed; })[0];
     return band ? txf('{band}: press the tile again to see everybody', { band: tx(band[1]) }) : '';
   }
+  /** what the part with a side needs to draw this page */
   function page() {
     return {
       side: 'rcv', query: { list: '1', pattern: '1' }, tab: 'receivables', docKind: 'sale_invoice',

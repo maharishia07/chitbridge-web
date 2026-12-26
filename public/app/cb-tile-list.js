@@ -5,6 +5,9 @@
  * OPTS      { tiles: [{ key, label, amount (words, already formatted), count (words) }], head: (pressedKey) → words, list: CBList options whose rows(pressedKey) answers the rows }
  *           Nothing is added up here and nothing is read from the server: the caller reads, this draws.
  * CARD      16-finance/collections
+ * ID        BKS001
+ * OWNER     cb-finance
+ * RISK      money (it shows figures the books sent; it works none out)
  */
 'use strict';
 (function (root) {
@@ -22,6 +25,7 @@
       })
       .join('');
   }
+  /** draws the tiles, the heading line and the list; a press on a tile narrows the list and repaints → { list, press, pressed } */
   function mount(host, opts) {
     var pressed = null;
     host.innerHTML = '<div class="cbtl"><div class="cbtl-tiles"></div><div class="cbtl-head" role="status" data-testid="tile-head"></div><div class="cbtl-list"></div></div>';
@@ -47,7 +51,7 @@
   }
   /* the two ways an age is said, in one place: Dues groups a customer by the oldest late bill; "How we are doing" ages each bill by itself */
   var basis = {
-    oldestBill: function () { return tx('Customers by their oldest late bill'); },
+    oldestBill: function () { return tx((root.CB_SAID || {}).oldestLate || ''); }, /* the shared words (day-book-kind.js) */
     eachBill: function () { return tx('by the age of each bill'); }
   };
   root.CBTileList = { mount: mount, tilesHTML: tilesHTML, basis: basis };

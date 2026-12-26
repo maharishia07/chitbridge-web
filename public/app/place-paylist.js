@@ -35,19 +35,21 @@
     var said = [];
     if (row.tile === 'late') said.push(txf('Late since {day}', { day: tableDay(row.due_date) }));
     if (!row.due_date) said.push(tx('No due day: owed now'));
-    if (row.after_minor != null && row.after_minor < 0) said.push(tx('More than the books hold'));
+    if (row.after_minor != null && row.after_minor < 0) said.push(tx('More than the books hold')); /* sum-ok: a sign only, the server's own figure */
     return said.join(' · ');
   }
   /** "After it" is drawn only when the server says the cheques already written are taken off; without them it would show more money than there is */
-  function afterShown(list) { return list.bank_minor != null && list.cheques_counted === true; }
+  function afterShown(list) { return moneyToday(list) != null && list.cheques_counted === true; }
+  /** the money the bills are paid from, as the server says it: bank and drawer (money_minor); an older api sends the one figure as bank_minor */
+  function moneyToday(list) { return list.money_minor != null ? list.money_minor : list.bank_minor; }
   /** the rows as they may be drawn: with no "after" figure to trust, none is carried into a cell or a note */
   function shownRows(list) {
     return afterShown(list) ? list.rows : list.rows.map(function (row) { return Object.assign({}, row, { after_minor: null }); });
   }
   /** what the figures under "After it" start from, and what they leave out */
   function headWords(list, currency) {
-    if (list.bank_minor == null) return tx('Bills by due day');
-    var said = txf('In the books today {amount}.', { amount: bkMoney(list.bank_minor, currency) }) + ' ' + (afterShown(list)
+    if (moneyToday(list) == null) return tx('Bills by due day');
+    var said = txf('Money today {amount}.', { amount: bkMoney(moneyToday(list), currency) }) + ' ' + (afterShown(list)
       ? tx('After it takes off the cheques written and the bills above, not money coming in, tax or pay.')
       : tx('What is left after each bill is not shown yet: cheques already written are not counted.'));
     return list.overdraft_words ? said + ' ' + list.overdraft_words : said;
@@ -71,8 +73,8 @@
   }
   function payButton(row) {
     if (row.kind === 'cheque') return '';
-    return '<button type="button" class="cbl-tbtn" data-testid="pay-bill-' + esc(row.ref) + '" onclick="event.stopPropagation();payOpen(\'supplier\',\'' +
-      esc(row.party_id) + '\',' + esc(JSON.stringify(String(row.name || ''))) + ')">' + esc(tx('Pay')) + '</button>';
+    var who = ' data-party="' + esc(row.party_id) + '" data-name="' + esc(row.name || '') + '"'; /* the values travel as attributes, never inside the handler's own text */
+    return '<button type="button" class="cbl-tbtn" data-testid="pay-bill-' + esc(row.ref) + '"' + who + ' onclick="event.stopPropagation();payOpen(\'supplier\',this.dataset.party,this.dataset.name)">' + esc(tx('Pay')) + '</button>';
   }
   function billCell(row) {
     var said = row.kind === 'cheque' ? txf('Cheque {no}', { no: row.cheque_no || '' }) : row.bill_no || '';
@@ -81,6 +83,7 @@
   function moneyColumn(key, label, currency) {
     return { key: key, label: label, prio: 1, keep: true, num: true, w: 110, html: true, cell: function (row) { return row[key] == null ? bkLgDash() : esc(bkMoney(row[key], currency)); } };
   }
+  /** the columns of the bill list; "After it" only when the server has taken the written cheques off */
   function columns(list, currency) {
     return [
       { key: 'name', label: tx('Supplier'), prio: 1, keep: true, w: 150, html: true, cell: function (row) { return esc(row.name); } },
@@ -92,6 +95,7 @@
       { key: 'act', label: ' ', prio: 1, pin: 'end', w: 70, html: true, cell: payButton }
     ].filter(Boolean);
   }
+  /** the tiles, the heading line and the bill rows, with the disputed bills named above them */
   function drawBills(host, list, currency) {
     var held = heldWords(list.held, currency).map(function (words) { return '<div class="paylist-held" data-testid="pay-held">' + esc(words) + '</div>'; }).join('');
     host.innerHTML = '<div></div>' + held;
@@ -112,11 +116,28 @@
       }
     });
   }
+  /** the server sends the bill rows in pages (pay_after = its own next): read the others → every row. The figures above are already over every bill */
+  function restOfBills(after, got) {
+    return api('booksDues', { query: { list: '1', limit: 1, pay_limit: 200, pay_after: after } }).then(function (reply) {
+      var part = reply.pay_list, rows = got.concat(part.rows);
+      return part.next ? restOfBills(part.next, rows) : rows;
+    });
+  }
+  /** draws the whole list once the other pages are in; if they cannot be read, says how many of the bills are on screen */
+  function drawRest(top, list, currency) {
+    restOfBills(list.next, list.rows).then(function (rows) {
+      if (top.isConnected) drawBills(top, Object.assign({}, list, { rows: rows }), currency);
+    }, function () {
+      top.insertAdjacentHTML('beforeend', '<div class="muted" data-testid="pay-more-failed">' + esc(txf('Showing {n} of {m} bills; the others could not be read', { n: list.rows.length, m: list.rows_total })) + '</div>');
+    });
+  }
   /** the bill rows go above, or one line says why not */
   function billsFrom(top, reply, currency) {
     var why = noBillsWords(reply);
-    if (!why) drawBills(top, reply.pay_list, currency);
-    else top.innerHTML = '<div class="muted" data-testid="pay-no-bills">' + esc(why) + '</div>';
+    if (!why) {
+      drawBills(top, reply.pay_list, currency);
+      if (reply.pay_list.next) drawRest(top, reply.pay_list, currency);
+    } else top.innerHTML = '<div class="muted" data-testid="pay-no-bills">' + esc(why) + '</div>';
     return null; /* the supplier list below keeps its own shape, with no tiles */
   }
   function page(top) {

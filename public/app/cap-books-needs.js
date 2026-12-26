@@ -100,7 +100,7 @@ function bkNeedsOverdueParts(sum, currency, pressed) {
   return parts;
 }
 /** the chips of the header line, the server's counts only: parties that need you, then each reason with its count (overdue says the amount) */
-function bkNeedsChips(sum, side, currency, pressed) {
+function bkNeedsChips(sum, side, currency, pressed, brief) {
   var words = side === 'pay' ? ['supplier', 'suppliers'] : side === 'rcv' ? ['customer', 'customers'] : ['party', 'parties'],
     parts = [];
   if (sum.parties) parts.push(bkNeedsChip('any', esc(txn('{count} ' + words[0] + ' needs you', '{count} ' + words[1] + ' need you', sum.parties)).replace(/^([0-9][0-9,.]*)/, function (n) { return '<b>' + n + '</b>'; }), pressed));
@@ -113,7 +113,7 @@ function bkNeedsChips(sum, side, currency, pressed) {
   ].forEach(function (reason) {
     if (sum[reason[0]]) parts.push(bkNeedsChip(reason[0], '<b>' + sum[reason[0]] + '</b> ' + esc(reason[1]), pressed));
   });
-  if (BK.needsBrief === side) return parts.slice(sum.parties ? 1 : 0); /* a page whose tiles already say who is late and how much: only the other reasons */
+  if (brief) return parts.slice(sum.parties ? 1 : 0); /* a page whose tiles already say who is late and how much: only the other reasons */
   return parts.concat(bkNeedsOverdueParts(sum, currency, pressed));
 }
 /** THE ONE ROW HELPER: the room on the page title's own line (CB Accounts, .title-more), for any page that would otherwise spend a row under its title. Null where the page has none or its title row is not shown: then draw above the list as before */
@@ -130,8 +130,12 @@ function bkNeedsHead() {
     currency = (BK.duesRaw && BK.duesRaw.currency) || bkCur(),
     list = typeof CBList !== 'undefined' && CBList.get('dues'),
     pressed = (list && list.state().filt.need) || '';
-  var parts = bkNeedsChips(sum, side, currency, pressed);
-  if (BK.needsBrief === side && !parts.length) { host.innerHTML = ''; return; }
+  var brief = BK.needsBrief === side;
+  bkNeedsStrip(host, bkNeedsChips(sum, side, currency, pressed, brief), brief);
+}
+/** the strip under the head: the chips, or the quiet line; a page that says the rest in its tiles (brief) shows no strip when there is no chip */
+function bkNeedsStrip(host, parts, brief) {
+  if (brief && !parts.length) { host.innerHTML = ''; return; }
   if (typeof CBAttention !== 'undefined' && CBAttention.styles) CBAttention.styles(); /* the one strip look (Day book, Ledgers, BAS and this line) */
   var line = '<div class="attn-strip" role="status" data-testid="needs-head">' + (parts.length ? parts.join(' · ') : '<span class="attn-ok" data-b="needs-ok">✓ ' + esc(BK.needsQuiet || tx('Nobody needs you')) + '</span>') + '</div>';
   var net = side !== 'pay' && typeof bkDuesNetLine === 'function' ? bkDuesNetLine(BK.duesRaw, currency) : '';
