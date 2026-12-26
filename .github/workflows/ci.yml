@@ -204,6 +204,8 @@ jobs:
         run: node tests/chart-draw-status-rows-load-1222.test.cjs
       - name: the value axis of the month charts (round start, amounts at the side, no amount on the line)
         run: node tests/chart-axis-1225.test.cjs
+      - name: the two written forms of a day (02 Jan 27 in tables, 02 Jan 2027 in titles and on paper)
+        run: node tests/date-forms-1226.test.cjs
       - name: DUP-AUDIT 3,4,5,7 + A8,A9 one definition each (books start, running balance, month of a day, server verdicts)
         run: node tests/books-dup-1211.test.cjs
       - name: FW2 words (Lock skips pre-books months, unpaid tabs, Documents, Day book bank date, Home lines through the catalogue)
@@ -874,6 +876,7 @@ jobs:
           node tests/firm-walk-1225.test.cjs
           node tests/books-daybook-rows.test.cjs
           node tests/books-form-switch.test.cjs
+          node tests/books-places.test.cjs
           node tests/ledger-pick-1225.test.cjs
           node tests/stranger-walk-1225.test.cjs
           node tests/books-bs-form.test.cjs

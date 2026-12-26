@@ -25,7 +25,7 @@ of file each thing is; this says what already does the job.
 | 159 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 151 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 150 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
-| 148 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
+| 149 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 146 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
 | 143 | `pack` | `books-store-packs.js` |  |
 | 142 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
@@ -48,7 +48,7 @@ of file each thing is; this says what already does the job.
 | 100 | `sentence` | `books-overpay.js` | one head's sentence: |
 | 100 | `items` | `books-store.js` | PERF1: |
 | 100 | `account` | `home-facts.js` | OMITTED: |
-| 96 | `body` | `books-acting.js` | a write's body: |
+| 97 | `body` | `books-acting.js` | a write's body: |
 | 96 | `money` | `cart.js` |  |
 | 96 | `ledger` | `tax-lines.js` | ITC only when I am a regular taxpayer AND the seller charged tax (regular seller, not zero-rated to me). |
 | 95 | `open` | `bank-statement-file.js` | The event is written in the same request unless the request is read only (an auditor: |
@@ -71,9 +71,9 @@ of file each thing is; this says what already does the job.
 | 81 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
 | 80 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
 | 79 | `note` | `dbwatch.js` |  |
+| 78 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 78 | `write` | `bank-rules.js` | write: |
 | 78 | `shape` | `books-practice.js` | a client's practice row: |
-| 77 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 76 | `verdict` | `bill-owed.js` | off the list and waiting to post; with no books the step decides, as before. |
 | 76 | `entity` | `mintuserid.js` | Registration chooses this; we only say whether it is allowed. |
 | 75 | `view` | `books-payables.js` | group: |
@@ -95,9 +95,9 @@ of file each thing is; this says what already does the job.
 | 63 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
 | 63 | `entries` | `books-store.js` |  |
 | 62 | `closeModal` | `app.html` |  |
+| 62 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
 | 62 | `back` | `signin-ui.js` | into the next person's sign-in, so the next person's six-digit code was checked as the first person's PIN. |
 | 62 | `header` | `mint.js` | spreading it into each copy is what makes that structural rather than a thing to remember. |
-| 61 | `cbQuiet` | `cb-words.js` | var QUIET_MAX = 200, QUIET = []; |
 | 61 | `sentence` | `one-person.js` |  |
 | 61 | `names` | `shortcuts.js` |  |
 | 61 | `counts` | `capabilities.js` | what the PUBLIC /health shows: |
@@ -107,9 +107,9 @@ of file each thing is; this says what already does the job.
 | 59 | `done` | `dayopen.js` | what the morning settled, in one sentence, for the moment it finishes |
 | 59 | `hold` | `orders.js` |  |
 | 59 | `mine` | `crm.js` | `opt.removedOk`: |
+| 58 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
 | 58 | `shop` | `page-live.js` |  |
 | 58 | `gate` | `country-setup.js` | gate(h, entity): |
-| 57 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
 | 57 | `order` | `cap-iddocs.js` | the document schemes in display order, cut to the ones this country's catalogue offers (all of them until the  |
 | 57 | `missing` | `signin-pending.js` | a store failure that means "b879 is not applied": |
 | 56 | `held` | `books-grant-api.js` |  |
@@ -127,10 +127,10 @@ of file each thing is; this says what already does the job.
 | 52 | `parts` | `books-ledger-window.js` | the scripts the window draws with: |
 | 52 | `bkMoney` | `cap-books.js` | a minor-unit amount as the shop's money (A$1,234.50): |
 | 52 | `guard` | `amend.js` | would disturb what has gone out. |
+| 51 | `form` | `accounts-shell-unsaved.js` | registration.key (optional): |
 | 51 | `group` | `cap-daybook-view.js` | the month's heading says how many entries it holds (the server's count); day and week keep their own figures |
 | 51 | `next` | `cap-stock.js` | the next level: |
 | 51 | `kept` | `cb-lock.js` | a kept value, or null |
-| 50 | `form` | `accounts-shell-unsaved.js` | registration.key (optional): |
 | 50 | `says` | `adopt.js` |  |
 | 50 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
 | 49 | `changes` | `bank-rules.js` | does this act change what the newest row says? a repeat writes nothing (an equal teach with no higher largest  |
