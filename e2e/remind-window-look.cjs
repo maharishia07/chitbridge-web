@@ -62,8 +62,7 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     const p = await ctx.newPage(); p.on('pageerror', (e) => threw.push(e.message));
     const tag = '@' + w, there = (id) => p.locator('[data-testid="' + id + '"]');
     const shown = (id) => there(id).first().waitFor({ state: 'visible', timeout: 20000 }).then(() => true, () => false);
-    /* the sheet clears itself a moment after it closes: wait for that before opening again */
-    const open = async (phone) => { await p.waitForTimeout(500); await p.evaluate((t) => bkRemindOpen(t), target(phone)); return shown('remind_draft'); };
+    const open = async (phone) => { await p.evaluate((t) => bkRemindOpen(t), target(phone)); return shown('remind_draft'); };
     await p.goto(base + '/accounts.html');
     await p.waitForSelector('[data-testid="acc-nav-dues"]', { state: 'attached', timeout: 20000 });
     ok(await open('+61 491 570 006'), tag + ': the window opens with the words written');
@@ -144,6 +143,13 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     ok(third, tag + ': the window opens again after a close' + (third ? '' : ': ' + await p.evaluate(() => { const s = document.getElementById('acc_sheet'); return s ? 'sheet open=' + s.open + ' ' + s.innerHTML.slice(0, 300) : 'no sheet'; })));
     ok(await there('remind_whatsapp').isDisabled() && await there('remind_fix').count() === 1 && await there('remind_call').count() === 1, tag + ': a number without + gives no WhatsApp, leads to the record, Call stays');
     await p.screenshot({ path: path.join(SHOTS, 'remind-nonumber-' + w + '.png') });
+    /* one window closes and the next opens at once: the first one's close event comes late and must not empty the second */
+    await p.evaluate(() => { modal('<p data-testid="sheet_first">one</p>'); closeModal(); modal('<p data-testid="sheet_second">two</p>'); });
+    await p.waitForTimeout(500);
+    ok(await there('sheet_second').count() === 1, tag + ': a window opened right after another closed keeps what it says');
+    await p.evaluate(() => closeModal());
+    await p.waitForTimeout(200);
+    ok(await p.evaluate(() => { const s = document.getElementById('acc_sheet'); return !s.open && s.innerHTML === ''; }), tag + ': closed, it holds nothing');
     await ctx.close();
   }
   ok(threw.length === 0, 'no page error: ' + threw.slice(0, 2).join(' | '));
