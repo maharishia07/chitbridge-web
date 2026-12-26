@@ -59,11 +59,11 @@ async function rdLoadDeclaration() {
   /* ⭐ meNow() — the entity's country is almost always already in UI._me by the time the readiness screen
      opens, and this only wants that one field. */
   try {
-    var me = await meNow();
-    if (me && me.country) {
-      var o = _mapOrigin(me.country);
-      if (o !== UI.laneOrigin) {
-        UI.laneOrigin = o;
+    var shop = await meNow();
+    if (shop && shop.country) {
+      var origin = _mapOrigin(shop.country);
+      if (origin !== UI.laneOrigin) {
+        UI.laneOrigin = origin;
         UI.laneRd = undefined;
       }
     }
@@ -127,6 +127,7 @@ function saveLane() {
       .catch(function () {});
   } catch (_) { /* best effort: failing here changes nothing the user sees */ }
 }
+/** a row's status as its chip: the word and its colour */
 function _rdStatus(st) {
   if (st === 'gathered') return { col: 'var(--ok-3)', ic: '✓', lbl: 'gathered' };
   if (st === 'expiring') return { col: 'var(--warn-2)', ic: '!', lbl: 'renew soon' };
@@ -245,6 +246,7 @@ function _life(std, status) {
     }
   );
 }
+/** a small heading inside a card */
 function _rdSub(t) {
   return '<div style="font-size:var(--fs-1);font-weight:800;color:var(--grey);letter-spacing:.05em;text-transform:uppercase;margin:13px 0 6px">' + t + '</div>';
 }
@@ -288,7 +290,7 @@ function _rdExpand(it) {
       : '') +
     _rdKv('Trust rung', it.rung || '—') +
     _rdKv('Status', it.status || '—') +
-    (it.valid_until ? _rdKv('Valid until', String(it.valid_until).slice(0, 10)) : '') +
+    (it.valid_until ? _rdKv('Valid until', _rdDay(it.valid_until)) : '') + (it.earlier && it.earlier.valid_until ? _rdKv('Earlier', 'valid until ' + esc(_rdDay(it.earlier.valid_until))) : '') +
     (it.rung === 'verified' && it.verified_at
       ? _rdKv('Verified at source', String(it.verified_at).slice(0, 10) + (it.verified_by ? ' · ' + esc(it.verified_by) : ''))
       : '') +
@@ -1153,9 +1155,11 @@ function rdBack() {
   UI.rdMDetail = false;
   if (typeof renderApp === 'function') renderApp();
 }
+/** a paper's day as every page writes a day, "01 Jul 26" (helpers.js shopDay) */
+function _rdDay(day) { var iso = String(day).slice(0, 10); return typeof shopDay === 'function' ? shopDay(iso, 'short') : iso; }
 // Trade ready — FULL-WIDTH, uniform with Task. Tabs: Certification (standing) · Clearance (per-shipment) · Commercial.
 function readinessScreen() {
-  var tab = UI.rdTab || 'certification';
+  var tab = UI.rdTab || 'certification'; rdRenewAsked(); /* a link that names one paper opens its upload box, once */
   if (UI.profile === undefined && typeof rdLoadDeclaration === 'function') rdLoadDeclaration(); // the entity's declaration (checkboxes)
   var shell = function (inner) {
     return '<div style="flex:1;display:flex;flex-direction:column;min-height:0">' + _rdHeader() + _rdTabInfo(tab) + inner + '</div>';

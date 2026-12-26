@@ -4698,7 +4698,7 @@ async function bkBS(body) {
  * Receivables, Payables, Collections and the Day book's overdue chip. The old tables here named the India Schedule III keys (lt_6m, m6_1y …); an Australian shop's pack sends
  * lt_1m / m1_2 …, so its money fell into "Other" and the oldest word read "Not due". No pack bucket is read by any screen now, and there is no "Other": the five keys are
  * the whole answer. A bill with no due date ages from its bill date (follow_up.no_terms_minor says how much; the screen says so).
- * Due today sits in 1–30 days (FIN-72: a collector chases a bill on its due day).
+ * Due today sits in 0–30 days (FIN-72: a collector chases a bill on its due day); the pages call that box 0–30 days, not late.
  */
 var BK_FOLLOW = ['not_due', 'd0_30', 'd31_60', 'd61_90', 'd90_plus'].map(function (key) { return [key, CB_SAID.age[key]]; });
 /** the words of one follow-up code ('' for a code this screen does not know) */
