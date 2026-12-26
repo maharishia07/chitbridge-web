@@ -46,13 +46,23 @@ W.run('bill', async (w) => {
 
   const type = async (name) => { await page.fill('#q', name); await page.waitForTimeout(250); await page.press('#q', 'Enter'); await page.waitForTimeout(500); };
   const cart = () => page.evaluate(() => CART.map((l) => ({ name: l.name, qty: l.qty, price: l.price, mods: (l.mods || []).map((m) => m.option) })));
-  const note = () => page.evaluate(() => (document.getElementById('lastnote') || {}).textContent || '');
+  const figure = (text) => Number(String(text).replace(/[^0-9.]/g, '')); /* the amount in a money text */
+  const note = () =>page.evaluate(() => (document.getElementById('lastnote') || {}).textContent || '');
   const screenText = () => page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
 
   await w.step('TB1', 'Till -> type "Masala Dosa", Enter -> the bill has one Masala Dosa at the shelf price', async () => {
     await type('Masala Dosa'); const c = await cart();
     const total = await page.locator('[data-testid="till-total"]').first().innerText().catch(() => '');
-    return { ok: c.length === 1 && c[0].name === 'Masala Dosa' && c[0].price === 70, saw: JSON.stringify(c) + ' - total on screen: ' + (total || 'not drawn') };
+    /* by hand: prices include the tax (the fixture states no other rule), one dosa at 70.00 -> the screen says 70.00 */
+    w.screen('CTR002', 'one Masala Dosa typed and entered: total 70.00');
+    return { ok: c.length === 1 && c[0].name === 'Masala Dosa' && c[0].price === 70 && figure(total) === 70, saw: JSON.stringify(c) + ' - total on screen: ' + (total || 'not drawn') };
+  });
+  await w.step('TB1a', 'Type "Masala Dosa" and Enter again -> one line of 2, total 140.00 on the screen', async () => {
+    await type('Masala Dosa'); const c = await cart();
+    const total = await page.locator('[data-testid="till-total"]').first().innerText().catch(() => '');
+    /* by hand: 2 x 70.00 = 140.00 */
+    w.screen('CTR006', '2 x Masala Dosa at 70.00: one line, total 140.00');
+    return { ok: c.length === 1 && c[0].qty === 2 && figure(total) === 140, saw: 'lines ' + c.length + ', qty ' + (c[0] && c[0].qty) + ' - total on screen: ' + (total || 'not drawn') };
   });
   /* M40 (walk 2026-10-10): ONE line on the bill with a count and Fix ›; the name sits behind Fix › (billWarnFix) — the same shape till-bill-checks proves.
      F5 W1a (24 Oct, d0f422de) made Fix › the owner's door: a counter that is NOT the owner or a manager sees the same button GREYED with the reason beside it
