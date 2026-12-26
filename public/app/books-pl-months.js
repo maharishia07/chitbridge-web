@@ -72,7 +72,7 @@
     var share = reply.profit_share_bp != null ? '<span class="plm-quiet">' + root.bkSharePct(reply.profit_share_bp) + ' ' + esc(tx('of income')) + '</span>' : '';
     var before = was && typeof was.profit_minor === 'number' ? '<span class="plm-quiet" data-testid="plm-was">' + esc(tx('was')) + ' ' + esc(root.bkMoney(root.bkProfitShown(was.profit_minor, row), currency)) + '</span>' : '';
     var through = (reply.period || {}).through || reply.to;
-    var when = '<span class="plm-quiet" data-testid="plm-period">' + esc(longDay(reply.from) + ' ' + tx('to') + ' ' + longDay(through)) + (currency ? ' · ' + root.bkAmountsIn(currency) : '') + '</span>';
+    var when = '<span class="plm-quiet" data-testid="plm-period">' + esc(longDay(reply.from) + ' ' + tx('to') + ' ' + longDay(through) + ((reply.period || {}).through ? ' · ' + tx('year to date') : '')) +(currency ? ' · ' + root.bkAmountsIn(currency) : '') + '</span>';
     return '<div class="plm-sum">' + part('plm-income', tx('Income'), reply.total_income_minor) + part('plm-expense', tx('Expenses'), reply.total_expense_minor) + profit + share + before + when + '</div>';
   }
 
