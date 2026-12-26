@@ -104,5 +104,22 @@
       return drawing ? chartPage(about, drawing) : null;
     });
   }
-  root.CBSheetTab = { open: open, books: books, offer: offer, chart: chart, chartPage: chartPage, drawingOf: drawingOf, page: page };
+  /** a mounted period chart (root.CBDraw.seriesMount) as it stands, in the form on screen, as a sheet; null when there is nothing drawn */
+  function series(host, state, options) {
+    var drawing = state.view === 'table' ? sheetTable(state.points, options) : drawingOf(host, '.cb-cv-body svg');
+    var months = state.points.length ? [state.points[0], state.points[state.points.length - 1]].map(function (point) { return point.title || point.label; }).join(' – ') : '';
+    return drawing ? chartPage({ name: options.sheetName || options.aria, months: months, currency: options.currency }, drawing) : null;
+  }
+  /** a cell's words without the page's own markup */
+  function sheetWords(words) {
+    return root.esc(String(words == null ? '' : words).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
+  }
+  /** the Table view's rows as a plain table */
+  function sheetTable(points, options) {
+    var rows = (root.CBDraw.seriesRows ? root.CBDraw.seriesRows(points, options) : []).map(function (row) {
+      return '<tr><td>' + sheetWords(row.month) + '</td><td class="n">' + root.esc(row.amount || '–') + '</td><td>' + sheetWords(row.note) + '</td></tr>';
+    });
+    return rows.length ? '<table><tbody>' + rows.join('') + '</tbody></table>' : '';
+  }
+  root.CBSheetTab = { series: series, open: open, books: books, offer: offer, chart: chart, chartPage: chartPage, drawingOf: drawingOf, page: page };
 })(typeof window !== 'undefined' ? window : globalThis);
