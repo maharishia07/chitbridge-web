@@ -499,3 +499,5 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-st tbody t
 /* bank-redesign-1217 step 1: the title row's ONE primary button (accounts.html #title_act). Absolute inside the sticky titlebar, so an empty slot moves nothing on any page. */
 .titlebar .title-act{position:absolute;inset-inline-end:40px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;z-index:11}.titlebar .title-act:empty{display:none}
 @media (max-width:700px){.titlebar .title-act{inset-inline-end:16px}}body:has(#bk_body .pe-bank):not(.bk-on) .titlebar{min-height:56px}
+/* THE MAIN BUTTON, once for every page and sheet of Accounts. #bk_body button above paints every button plain with an id's weight, so a main class had its accent only where a rule of its own had been added. Buttons of another family (.en-btn, .fl-btn, .ra-b) keep their look; a disabled one stays grey. */
+#bk_body button:is(.supact-pri,.pri:not(.en-btn,.fl-btn,.ra-b)):not(:disabled),dialog.sheet button:is(.supact-pri,.pri:not(.en-btn,.fl-btn,.ra-b)):not(:disabled){background:var(--accent);border-color:var(--accent);color:var(--accent-ink,var(--on-accent))}
