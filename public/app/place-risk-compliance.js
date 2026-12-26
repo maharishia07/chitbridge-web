@@ -12,7 +12,7 @@
   var COUNTS = [['not_in_order', 'Not in order'], ['in_order', 'In order'], ['not_looked', 'Not looked at yet']];
   /** which of the three counts is pressed ('' = all), and the list on the page */
   var view = { show: '', rows: [], say: null, list: null };
-  var PAPER_WORDS = { expired: 'Expired', renew_soon: 'Renew soon', valid: 'Valid', no_end: 'No end date given' };
+  var PAPER_WORDS = { expired: 'Expired', renew_soon: 'Renew soon', valid: 'Valid', no_end: 'No end date given', declared: 'Declared, no document' };
   /** where a row is put right, by its screen; a privacy request has no screen yet */
   var STEPS = { gstclose: 'Open returns', payables: 'Open Payables', readiness: 'Renew', daybook: 'Open the Day book' };
 
