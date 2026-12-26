@@ -10,7 +10,7 @@ const page = {
   esc: (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
   shopDay: (iso, form) => 'day:' + form,
   open: () => tab,
-  CBBooksPrint: { sheet: () => made },
+  CBBooksSheet: { sheet: () => made, whose: () => ({ name: 'Corner Store' }), read() {} },
   CBFocusPop: { takeOver: (selector, name, run) => owners.push({ selector, run }), mark: (selector) => marks.push(selector) }
 };
 page.window = page;
@@ -35,5 +35,6 @@ assert.strictEqual(owners.filter((owner) => owner.selector === '[data-cb-sheet]'
 assert.strictEqual(hosts[1].attrs['data-focus'], 'Chart 2');
 assert.strictEqual(owners[1].run(null, hosts[1]), true);
 assert(written[1].includes('<title>Chart 2</title>'), 'the arrow of one chart opens that chart');
-assert.strictEqual(CBSheetTab.open(null), false);
+assert.strictEqual(CBSheetTab.open(() => null), false);
+assert.strictEqual(CBSheetTab.chartPage({ name: 'Sales', months: 'Jul – Dec' }, '<figure></figure>').title, 'Sales Corner Store');
 console.log('sheet-tab-1226: ok');

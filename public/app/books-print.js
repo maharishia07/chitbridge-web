@@ -10,7 +10,8 @@
  */
 'use strict';
 (function (root) {
-  if (typeof root.bookForm !== 'function' || !root.bookForm('head') || !root.document) return;
+  if (!root.document) return;
+  var printing = typeof root.bookForm === 'function' && root.bookForm('head'); /* the print sheet is the part; the sheet for the arrow's tab (sheet-tab.js) is always there */
   var doc = root.document, SHEET = 'bk_print_sheet', OTHER_SHEETS = ['brs-printing', 'ret-printing', 'cs-open'];
   var facts = { owner: null, answer: null };
   var STYLE = '#bk_print_sheet{display:none}@media print{' +
@@ -116,9 +117,11 @@
   }
   var style = doc.createElement('style');
   style.textContent = STYLE;
-  doc.head.appendChild(style);
-  root.addEventListener('beforeprint', build);
-  root.addEventListener('afterprint', clear);
+  if (printing) {
+    doc.head.appendChild(style);
+    root.addEventListener('beforeprint', build);
+    root.addEventListener('afterprint', clear);
+  }
   if (root.CBBooksActing) root.CBBooksActing.onClear(function () { facts = { owner: null, answer: null }; }); /* one client's facts never print on another's books */
   if (typeof root.MutationObserver === 'function') new root.MutationObserver(keepFacts).observe(doc.body || doc.documentElement, { childList: true, subtree: true });
   /** the statement on screen as { title, html }, for a tab of its own (sheet-tab.js); null on any other view */
