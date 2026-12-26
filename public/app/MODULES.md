@@ -184,7 +184,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (270)
+## Shared (282)
 
 | file | loading | what it is |
 |---|---|---|
@@ -281,6 +281,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-head.js` | — | THE ONE LINE at the top of a statement page in a firm seat (the owner, 25 Dec 2026), behind the part 'head' of the books switch (app/books-form.js) |
 | `books-held-ok.js` | — |  |
 | `books-ledger-window.js` | — | one ledger's entries in a WINDOW over the Ledgers page: the control chart of one side, the calendar beside its lines, both sides' totals at the foot ( |
+| `books-places.js` | — | A PLACE FOR EACH NEW BOOKS PAGE (26 Dec 2026): one table says which word puts which new page where an old one stands |
 | `books-practice-band.js` | — |  |
 | `books-practice-cells.js` | — |  |
 | `books-practice-mine.js` | — | public/app/books-practice-mine.js — 'Your books today: <client> · <country>': the first line of a firm seat's Home ID HOM001 OWNER cb |
@@ -388,6 +389,17 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `period-pick.js` | — |  |
 | `phone-menu.js` | — |  |
 | `pick.js` | eager | CBPick: open the catalogue over any screen and hand the selection back. · CARD 06-catalogue-pim/catalogue-picker |
+| `place-doing.js` | — | the new page of the word "doing": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-newentry.js` | — | the new page of the word "newentry": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-paylist.js` | — | the new page of the word "paylist": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-periodend.js` | — | the new page of the word "periodend": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-plmonths.js` | — | the new page of the word "plmonths": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-risk-cash.js` | — | the new page of the word "risk-cash": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-risk-compliance.js` | — | the new page of the word "risk-compliance": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-risk-credit.js` | — | the new page of the word "risk-credit": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-risk-market.js` | — | the new page of the word "risk-market": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-risk-operations.js` | — | the new page of the word "risk-operations": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-todolist.js` | — | the new page of the word "todolist": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
 | `preview-key.js` | eager |  |
 | `price-resolve.js` | eager | WHICH PRICE APPLIES, AND WHY. (classic script, shared global scope) |
 | `product-lab-page-leave.js` | — | Product Lab leave rule: the page's own code |
@@ -476,7 +488,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 204 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 205 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 76 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 22 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 33 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -523,4 +535,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*434 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*446 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

@@ -17,11 +17,11 @@ function billFigure(v) {
 }
 function billTotalOf(summary, raw, wire) {
   if (wire && typeof wire === 'object') return billFigure(wire.total); /* ACC-348b: the api's own bill_total (list row and detail) wins; a withheld null stays null */
-  var s = summary && typeof summary === 'object' ? summary : {};
-  var m = s.money && typeof s.money === 'object' ? billFigure(s.money.total) : null;
-  if (m != null) return m;
-  var t = billFigure(s.total_value);
-  return t != null ? t : billFigure(raw);
+  var header = summary && typeof summary === 'object' ? summary : {};
+  var taxIn = header.money && typeof header.money === 'object' ? billFigure(header.money.total) : null;
+  if (taxIn != null) return taxIn;
+  var stored = billFigure(header.total_value);
+  return stored != null ? stored : billFigure(raw);
 }
 /* the currency a bill's amount is painted in: the api's bill_total first, else the row's own summary (never defaulted: unknown stays undefined) */
 function billCurrencyOf(wire, summary) {
@@ -303,6 +303,12 @@ function nm(v, fb) {
 function fmtAt(ts) {
   return CBLocale.time(ts);
 }
+/** the tags to try for the reader's language: with the country of the format tag, without it, the language alone */
+function cbTagTries(format, lang) {
+  var unicodeExt = (format.match(/-u-.*$/) || [''])[0],
+    region = (format.replace(/-u-.*$/, '').match(/-([A-Za-z]{2})(?:-|$)/) || [])[1];
+  return [region ? lang + '-' + region + unicodeExt : '', lang + unicodeExt, lang];
+}
 /**
  * ONE READER FOR EVERY DATE AND TIME (walks I-F-14, L-F-01, 21 Nov): a UAE shop's format tag is ar-AE, so CBLocale.date/time put "21 نوفمبر 2026" and "01:42 م" inside
  * English sentences, two scripts on one line. The rule: the WORDS (month, weekday, am/pm) are the language the person chose (CBLocale.lang()), the order, numerals and
@@ -316,10 +322,7 @@ function cbReadTag() {
   var format = engine.tag(),
     lang = typeof engine.lang === 'function' ? String(engine.lang() || '') : '';
   if (!lang || lang.split('-')[0].toLowerCase() === format.split('-')[0].toLowerCase()) return format;
-  var unicodeExt = (format.match(/-u-.*$/) || [''])[0],
-    region = (format.replace(/-u-.*$/, '').match(/-([A-Za-z]{2})(?:-|$)/) || [])[1],
-    tries = [region ? lang + '-' + region + unicodeExt : '', lang + unicodeExt, lang];
-  return firstSupportedTag(tries) || format;
+  return firstSupportedTag(cbTagTries(format, lang)) || format;
 }
 function firstSupportedTag(tries) { /* the first of the tags this browser supports, or '' when none (a tag it throws on is skipped) */
   for (var i = 0; i < tries.length; i++)
@@ -544,17 +547,29 @@ shopZoneInstall();
  * l16 polish (R09): THE ONE way a screen writes a day or a moment for a person: the shop's locale (AU: 15 Nov 2026, 1:36 pm), never an ISO string and never the browser's own order.
  * A bare day (YYYY-MM-DD) is a calendar day, read in UTC so no zone moves it; a moment goes through shopDateTime with the year. Unreadable -> the dash.
  */
-function shopDay(value) {
+function shopDay(value, form) {
+  return shopWriter(form, shopDayPlain)(value, form);
+}
+/** the named form ('short' | 'full': date-forms.js, on accounts.html) when one is asked and the page has it, else the plain writer */
+function shopWriter(form, plain) {
+  return form && typeof dateForm === 'function' ? dateForm : plain;
+}
+/** a day as written when no form is named */
+function shopDayPlain(value) {
   var text = String(value == null ? '' : value);
   if (!text) return '—';
   var bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   var ts = bare ? Date.UTC(+bare[1], +bare[2] - 1, +bare[3], 12) : value;
   var opts = { day: 'numeric', month: 'short', year: 'numeric' };
   if (bare) opts.timeZone = 'UTC';
-  var out = typeof CBLocale !== 'undefined' && !isNaN(new Date(ts).getTime()) ? CBLocale.date(ts, opts) : '';
-  return out || (isNaN(new Date(ts).getTime()) ? text : text.slice(0, 10));
+  var written = typeof CBLocale !== 'undefined' && !isNaN(new Date(ts).getTime()) ? CBLocale.date(ts, opts) : '';
+  return written || (isNaN(new Date(ts).getTime()) ? text : text.slice(0, 10));
 }
-function shopStamp(value) {
+function shopStamp(value, form) {
+  return shopWriter(form, shopStampPlain)(value, form, true);
+}
+/** a moment as written when no form is named */
+function shopStampPlain(value) {
   if (!value || isNaN(new Date(value).getTime())) return value ? String(value) : '—';
   return shopDateTime(value, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }

@@ -66,7 +66,7 @@
 <script>Object.assign(EP, CB_BOOKS_EP, CB_SHEET_EP, CB_PARTY_EP, CB_SHOP_EP);</script>   <!-- CB_PARTY_EP: supAdd — a Waiting bill's "Add supplier" (F11) -->
 <script src="/engine/money.js"></script>
 <script src="/engine/locale.js"></script><script src="/app/role-names.js"></script><script src="/app/shop-time.js"></script>
-<script src="/app/helpers.js"></script><script src="/app/day-book-kind.js"></script>
+<script src="/app/date-forms.js"></script><script src="/app/helpers.js"></script><script src="/app/day-book-kind.js"></script>
 <script src="/app/list-ctl-css.js"></script><script src="/app/list-ctl-click.js"></script><script src="/app/list-ctl-wire.js"></script><script src="/app/list-ctl.js"></script>   <!-- CBList: the list control — every list here is mounted on it (a page declares columns, grouping, filters; the unit draws) -->
 <script src="/app/list-legacy.js"></script>   <!-- the Ledgers TREE's search box (listCtl*) — not a column list; goes when the tree has its own search -->
 <script src="/app/late-scripts.js"></script>   <!-- CBLate: the tags written type="cb-late" below load AFTER the page is usable, in this order; a screen that needs them waits on CBLate.ready() (batch 1128 fixSpeed) -->
@@ -122,6 +122,7 @@
 <script src="/app/phone-menu.js"></script><script src="/app/page-frame.js"></script>   <!-- CBFrame.mount({ host }): the frame every page wears; this page's own sidebar stays -->
 <script src="/app/accounts-page-chrome.js"></script>   <!-- the page's chrome: menu · nav · rail · sheet -->
 <script src="/app/accounts-page-views.js"></script>   <!-- the page's views: router table · chrome per view · To do -->
+<script src="/app/books-places.js"></script>   <!-- a place for each new books page: a word on, its own file; off = nothing -->
 <script src="/app/accounts-page-states.js"></script>   <!-- the page's states: signed out · another shop · Ledger off · no country -->
 <script src="/app/accounts-page-start.js"></script>   <!-- the page's start(): who · the Ledger · the first tab; the listeners -->
 <script>
