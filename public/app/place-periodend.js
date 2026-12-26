@@ -53,7 +53,7 @@ function periodEndColumns() {
     { key: 'entries', label: tx('Entries'), prio: 3, w: 70, minw: 80, num: true, keep: true, html: true, value: function (m) { return m.entries; }, cell: function (m) { return typeof m.entries === 'number' ? esc(String(m.entries)) : periodEndUnknown(); } },
     { key: 'bank', label: tx('Bank'), prio: 3, w: 110, minw: 125, keep: true, html: true, cell: function (m) { return periodEndSaid(m.bank); } },
     { key: 'clear', label: tx('To clear up'), prio: 3, w: 160, stretch: true, minw: 120, keep: true, html: true, cell: function (m) { return periodEndSaid(m.clear_up); } },
-    { key: 'tax', label: (typeof packWord === 'function' && packWord('returnName')) || tx('Tax return') /* the shop's own word: BAS, VAT return */, prio: 2, w: 150, minw: 130, keep: true, html: true, cell: function (m) { return periodEndSaid(m.tax); } },
+    { key: 'tax', label: (typeof returnWordNow === 'function' && returnWordNow()) || tx('Tax return') /* the shop's own word, the one the menu uses: BAS, VAT return */, prio: 2, w: 150, minw: 130, keep: true, html: true, cell: function (m) { return periodEndSaid(m.tax); } },
     { key: 'lock', label: tx('Month lock'), prio: 2, w: 90, keep: true, html: true, cell: function (m) { return periodEndLockWord(m.lock); } },
     { key: 'next', label: tx('Next'), prio: 1, w: 100, keep: true, html: true, cell: function (m) { return m.next ? '<span class="pe-' + esc(m.state) + '">' + esc(m.next) + '</span>' : periodEndUnknown(); } }
   ];
@@ -94,7 +94,7 @@ function periodEndBackPaint(view) {
     return;
   }
   var title = document.getElementById('title');
-  if (title) title.insertAdjacentHTML('beforebegin', '<button type="button" id="pe_back" class="btn" data-testid="pe-back" onclick="periodEndBack()">‹ ' + esc(tx('Back to Period end')) + '</button>');
+  if (title) title.insertAdjacentHTML('beforebegin', '<button type="button" id="pe_back" class="supback" data-testid="pe-back" onclick="periodEndBack()">‹ ' + esc(tx('Back to Period end')) + '</button>');
 }
 /** Back: the browser's own step back while still on the page the step opened, else to Period end by its address */
 function periodEndBack() {
@@ -125,7 +125,7 @@ function periodEndOthers() {
   var links = ['lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose'].filter(placeHides).map(function (view) {
     var entry = MENU_VIEWS.filter(function (one) { return one[0] === view; })[0];
     if (!entry) return '';
-    return '<button type="button" class="btn" data-testid="pe-open-' + view + '" onclick="periodEndOpen(\'' + view + '\', \'\')">' + esc(TITLES[view] || tx(entry[1])) + '</button>';
+    return '<button type="button" class="btn" data-testid="pe-open-' + view + '" onclick="periodEndOpen(\'' + view + '\', \'\')">' + esc(view === 'gstclose' ? tx(entry[1]) : (TITLES[view] || tx(entry[1]))) + '</button>';
   }).join('');
   return links ? '<div class="pe-head" data-testid="pe-others">' + links + '</div>' : '';
 }
@@ -139,6 +139,7 @@ async function periodEndPage(body, fy) {
     return;
   }
   var reply = PERIOD_END.reply;
+  if (typeof navPaint === 'function') navPaint('periodend'); /* the read is here, so the shop's tax word is too: the menu says it as this page does */
   body.innerHTML = periodEndHead(reply);
   CBList.reset && CBList.reset('periodend');
   var list = CBList.mount(document.getElementById('pe_months'), {

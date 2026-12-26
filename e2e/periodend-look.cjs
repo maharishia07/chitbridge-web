@@ -61,6 +61,8 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     await p.goto(base + '/accounts.html#periodend');
     ok(await shown('pe-step-2026-10-lock'), tag + ': the address opens Period end');
     ok(await there('acc-nav-periodend').count() > 0, tag + ': the menu has Period end');
+    const said = await there('acc-nav-gstclose').first().textContent().catch(() => '');
+    ok(said.trim() === 'BAS', tag + ': the menu calls the tax return what the page calls it: "' + said.trim() + '"');
     ok(await p.locator('[data-testid^="pe-month-2026-"]').count() === 6, tag + ': six months listed');
     ok(!/<(b|span)[ >]/.test(await there('pe-months').innerText()), tag + ': the cells are drawn, no tag shown as text');
     const keys = await p.locator('[data-testid^="pe-step-2026-10-"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid').slice('pe-step-2026-10-'.length)));

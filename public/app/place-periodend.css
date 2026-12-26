@@ -8,5 +8,7 @@
 .pe-late,.pe-waiting{font-weight:600}
 .pe-late{color:var(--bad,#a32a1f)}
 @media print{.pe-head select,.pe-step .btn{display:none}}
-#pe_back{display:inline-flex;width:auto;align-self:flex-start;justify-self:start;margin:0 10px 6px 0}
+/* the way back looks like the app's other way back (.supback, app.html), which this page does not carry */
+#pe_back{display:inline-flex;align-items:center;gap:4px;width:auto;align-self:flex-start;justify-self:start;flex:0 0 auto;margin:0 10px 6px 0;border:1px solid var(--line);background:var(--card);color:var(--blue);font-weight:700;font-size:var(--fs-2);padding:5px 11px;border-radius:9px;cursor:pointer}
+#pe_back:hover{background:var(--paper)}
 #pe_months b{white-space:nowrap}
