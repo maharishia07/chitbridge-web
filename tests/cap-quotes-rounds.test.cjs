@@ -246,6 +246,26 @@ async function test(name, fn) { try { posts.length = confirms.length = toasts.le
     assert.deepStrictEqual(ids(host), []);
   });
 
+  await test('a seller whose login is not shown the prices gets no "Price it", only Reject and the one sentence', async () => {
+    const host = await mount(SELLER, [round(1, { awaiting_me: true, cost_hidden: true })]);
+    assert.deepStrictEqual(ids(host), ['quote-reject-1']);
+    assert(has(host, /Somebody who sees prices has to answer\./), 'said');
+  });
+
+  await test('a buyer login that is not shown prices gets no line price, also from an answer without the mark', async () => {
+    SEES = false;
+    const host = await mount(BUYER, [round(2, { kind: 'pro_forma', awaiting_me: true, money: { net: 294 }, edits: [{ line_index: 0, line: { particulars: 'Pump', quantity: 2, price: 98 } }] })]);
+    assert(has(host, /Pump × 2<\/li>/), 'the line ends at the quantity');
+    SEES = true;
+  });
+
+  await test('a cancelled order with no round says closed, not that a price is awaited', async () => {
+    CHIT = chitFor(BUYER); CHIT.participants = [{ entity_id: BUYER, current_status: 'cancelled' }]; ROUNDS = [];
+    const host = mkHost(); await Q.mount(host, CH);
+    assert(has(host, /data-testid="quote-closed">Closed</), 'closed');
+    assert(!has(host, /quote-none|quote-tracker/), 'no waiting words, no tracker');
+  });
+
   await test('every control and step the screen paints has an id in the quote- family (the register rule)', async () => {
     const host = await mount(BUYER, [round(1, { mine: true }), round(2, { kind: 'pro_forma', awaiting_me: true, money: { net: 294, total: 294 } })]);
     Q.openForm(CH, 'p2');
