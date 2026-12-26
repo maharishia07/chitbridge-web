@@ -72,6 +72,13 @@ function mountBoard() {
     ok(await listed() === 4 && /4 payments,.*400\.00.*1 of these 12 Mondays is a public holiday/.test(await said()), tag + ': Mondays 400.00 (' + await listed() + ': ' + await said() + ')');
     await p.screenshot({ path: path.join(SHOTS, 'bank-days-' + tag + '.png') });
     await tick('weekday', 1, false);
+    const group = async (name) => { await p.getByRole('button', { name, exact: true }).click(); await p.waitForTimeout(250); };
+    await group('Weekend');
+    ok(await listed() === 2 && /100\.00/.test(await said()), tag + ': the Weekend button keeps Saturday and Sunday, 100.00 (' + await said() + ')');
+    await group('Weekend');
+    await group('Weekdays');
+    ok(await listed() === 5 && /550\.00/.test(await said()), tag + ': the Weekdays button keeps Monday to Friday, 550.00 (' + await said() + ')');
+    await group('Weekdays');
     await tick('holiday', 1, true);
     ok(await listed() === 2 && /2 payments,.*250\.00/.test(await said()), tag + ': public holiday 250.00 (' + await said() + ')');
     await tick('holiday', 1, false);
