@@ -1,6 +1,6 @@
 /* app/shop-days.js — the ONE reader of which days are holidays, busy or closed for a shop (REQ-SHOP-HOLIDAYS H1, H2, H3).
  *
- * OWNS      CBShopDays.of(shop) → { state, days, busy?, closed?, from, to } · CBShopDays.hold(entries) / held(): the shop's own entries, as their one source handed them over.
+ * OWNS      CBShopDays.of(shop) → { state, days, busy?, closed?, special?, from, to } · CBShopDays.hold(entries) / held(): the shop's own entries, as their one source handed them over.
  * CALLED BY app/bank-group-calendar.js (bgcShop: the marks and the Days filter); test tests/shop-days-1226.test.cjs.
  * FLOW      the pack's official lists by state + the shop's state + its own entries ──▶ one map of dates for each kind ──▶ CBDraw.calendar.days (chart-draw-days.js)
  * ⭐ NOTHING IS GUESSED: a day is closed only when the shop's own list says so (never the viewer's "Working days"); with no official list the state says so.
@@ -15,7 +15,7 @@
 (function (root) {
   'use strict';
   /* the kinds of an own entry and the map each one fills: a new kind is one line here */
-  var KINDS = { holiday: 'days', busy: 'busy', closed: 'closed' };
+  var KINDS = { holiday: 'days', busy: 'busy', closed: 'closed', special: 'special' };
   var holding = [];
 
   var two = function (number) {
@@ -99,6 +99,7 @@
     var answer = { state: state, days: maps.days, from: range.from, to: range.to };
     if (maps.busy) answer.busy = maps.busy;
     if (maps.closed) answer.closed = maps.closed;
+    if (maps.special) answer.special = maps.special;
     return answer;
   }
 
