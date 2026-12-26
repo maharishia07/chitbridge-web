@@ -344,9 +344,12 @@ function bkToMinor(v, c) {
   return isFinite(n) ? Math.round(n * Math.pow(10, bkDec(c))) : NaN;
 }
 /**
- * ⭐⭐ THE ONE MONEY INPUT (M36 · R16 · T16): every amount a person TYPES goes through bkMoneyInput, and every amount SHOWN goes through bkMoney / bkDrCr / bkOwes. The input and its readers LIVE in app/ui-money.js (CMP055-I05; ui.field({ kind: 'money' }) draws the same field); these names are one-line wrappers so no caller changed.
- * The unit owns three things and does no money arithmetic: the SYMBOL (CBLocale.symbol), the DECIMALS (CBMoney.decimals via bkDec — 2 for INR, 0 for JPY, 3 for OMR) and MINOR UNITS out (bkMoneyRead — digits are joined as text, never multiplied). A typed amount is KEPT as typed and REFUSED with a sentence when it is a wrong mark, an extra place, a sign or too large (ACC-347).
- * A bare <input inputmode="decimal"> anywhere in CB Accounts or CB CRM fails the build (e2e/money-input-guard.cjs). o: { id, tid?, minor? | text?, cur?, ph?, on? (inline js run on input), extra? (raw attrs on the input), w? (css width of the whole field) }
+ * ⭐⭐ THE ONE MONEY INPUT (M36 · R16 · T16): every amount a person TYPES goes through bkMoneyInput, and every amount SHOWN goes through bkMoney / bkDrCr / bkOwes.
+ * The input and its readers LIVE in app/ui-money.js (CMP055-I05; ui.field({ kind: 'money' }) draws the same field); these names are one-line wrappers so no caller changed.
+ * The unit owns three things and does no money arithmetic: the SYMBOL (CBLocale.symbol), the DECIMALS (CBMoney.decimals via bkDec — 2 for INR, 0 for JPY, 3 for OMR) and
+ * MINOR UNITS out (bkMoneyRead — digits are joined as text, never multiplied). A typed amount is KEPT as typed and REFUSED with a sentence when it is a wrong mark, an extra place, a sign or too large (ACC-347).
+ * A bare <input inputmode="decimal"> anywhere in CB Accounts or CB CRM fails the build (e2e/money-input-guard.cjs).
+ *   o: { id, tid?, minor? | text?, cur?, ph?, on? (inline js run on input), extra? (raw attrs on the input), w? (css width of the whole field) }
  */
 function bkMinorText(minor, c) {
   return CBUiMoney.minorText(minor, c);
@@ -948,9 +951,12 @@ function payNameOf(rowName, prefill) {
   return rowName || (typeof prefill.name === 'string' ? prefill.name : '');
 }
 /**
- * The third argument (every other door calls payOpen(kind, partyId) as before) is ONE of: a name (string) — the Dues / CB Finance row's own name, for pages that load no party lists (WX-O2C);
- *   pre — BR1's payment advice the Bank page read: { amount_minor, mode, reference, name, bills } (payPrefill); opt (F4) — { offer, after }: offer = the server's early-pay offer for one bill (GET /dues?side=supplier&finance=1 → payable.early: { words,
- *          pay_minor, record, gst_note, valid }) — its sentence sits under Amount, the amount starts at the server's pay_minor, and after Record the discount is offered as the owner's journal (record.body, sent as given) beside a GST credit note button the server greys with its sentence.
+ * The third argument (every other door calls payOpen(kind, partyId) as before) is ONE of:
+ *   a name (string) — the Dues / CB Finance row's own name, for pages that load no party lists (WX-O2C);
+ *   pre — BR1's payment advice the Bank page read: { amount_minor, mode, reference, name, bills } (payPrefill);
+ *   opt (F4) — { offer, after }: offer = the server's early-pay offer for one bill (GET /dues?side=supplier&finance=1 → payable.early: { words,
+ *          pay_minor, record, gst_note, valid }) — its sentence sits under Amount, the amount starts at the server's pay_minor, and after Record the
+ *          discount is offered as the owner's journal (record.body, sent as given) beside a GST credit note button the server greys with its sentence.
  *          Nothing here works out a discount. after = called when this form wrote something (a payment, a discount) — CB Finance re-reads its list.
  */
 /** the state of one opened Receive / Pay form: who, a fresh ref, no acknowledgements yet, the offer and what follows it */
@@ -1123,9 +1129,12 @@ function payDayMissing(node) {
   return true;
 }
 /**
- * ⭐⭐ THE ONE PLACE W1's TRIGGER LIVES (owner, 2026-10-08: W1 "nothing owed" fires ONLY when the payment carries an allocation — bills chosen). The server asks the same question of the same body (lib/books.js duplicateWarnings: `allocating`), so what this returns
- * is what makes W1 fire or stay silent. Change it here, and only here. · "Keep it as an advance" on, or a cheque (it settles nothing until it clears) → allocate: 'none'   — no bills meant, no W1
- *   · bills on screen and every one set to 0                                        → allocate: 'none'   — an advance on purpose (not when every bill is held by a dispute: nothing could take money, payAdvanceMeant) · otherwise                                                                      → allocate: 'oldest_first' (+ the ticked list, once recorded)
+ * ⭐⭐ THE ONE PLACE W1's TRIGGER LIVES (owner, 2026-10-08: W1 "nothing owed" fires ONLY when the payment carries an allocation — bills
+ * chosen). The server asks the same question of the same body (lib/books.js duplicateWarnings: `allocating`), so what this returns
+ * is what makes W1 fire or stay silent. Change it here, and only here.
+ *   · "Keep it as an advance" on, or a cheque (it settles nothing until it clears) → allocate: 'none'   — no bills meant, no W1
+ *   · bills on screen and every one set to 0                                        → allocate: 'none'   — an advance on purpose (not when every bill is held by a dispute: nothing could take money, payAdvanceMeant)
+ *   · otherwise                                                                      → allocate: 'oldest_first' (+ the ticked list, once recorded)
  */
 function payIntent(forRecord) {
   if (PAY_FORM.advice || payMode() === 'cheque') return { allocate: 'none' };

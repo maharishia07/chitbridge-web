@@ -131,16 +131,20 @@ function bkNeedsHead() {
     list = typeof CBList !== 'undefined' && CBList.get('dues'),
     pressed = (list && list.state().filt.need) || '';
   var brief = BK.needsBrief === side;
-  bkNeedsStrip(host, bkNeedsChips(sum, side, currency, pressed, brief), brief, side, currency);
+  bkNeedsStrip(host, bkNeedsChips(sum, side, currency, pressed, brief), { brief: brief, side: side, currency: currency });
 }
-/** the strip under the head: the chips, or the quiet line; a page that says the rest in its tiles (brief) shows no strip when there is no chip */
-function bkNeedsStrip(host, parts, brief, side, currency) {
-  if (brief && !parts.length) { host.innerHTML = ''; return; }
+/** the strip: the chips or the quiet line, on the title's own line where there is room; a page that says the rest in its tiles (at.brief) shows no strip when there is no chip, and no net line */
+function bkNeedsStrip(host, parts, at) {
+  var more = bkTitleMore();
+  if (at.brief && !parts.length) {
+    host.innerHTML = '';
+    if (more) more.innerHTML = '';
+    return;
+  }
   if (typeof CBAttention !== 'undefined' && CBAttention.styles) CBAttention.styles(); /* the one strip look (Day book, Ledgers, BAS and this line) */
   var line = '<div class="attn-strip" role="status" data-testid="needs-head">' + (parts.length ? parts.join(' · ') : '<span class="attn-ok" data-b="needs-ok">✓ ' + esc(BK.needsQuiet || tx('Nobody needs you')) + '</span>') + '</div>';
-  var net = side !== 'pay' && typeof bkDuesNetLine === 'function' ? bkDuesNetLine(BK.duesRaw, currency) : '';
+  var net = !at.brief && at.side !== 'pay' && typeof bkDuesNetLine === 'function' ? bkDuesNetLine(BK.duesRaw, at.currency) : '';
   if (net) line += '<span class="muted" data-testid="dues-net">' + esc(net) + '</span>';
-  var more = bkTitleMore();
   if (more) more.innerHTML = line;
   host.innerHTML = more ? '' : line;
 }
