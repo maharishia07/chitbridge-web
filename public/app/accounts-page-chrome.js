@@ -149,7 +149,7 @@ function navGroupShut(text, ids, active, fold) {
 }
 /** the menu ids of one group that are drawn: Dues is left out when the Outstandings twin shows it (UX-211), the return entry when the shop owes no return (AU4-06) */
 function navIdsShown(ids, active, duesHidden) {
-  return ids.filter((id) => !(id === 'dues' && duesHidden) && !(id === 'gstclose' && taxNavHid(active)) && !(id === 'risk' && window.CBBooksActing && CBBooksActing.current())); /* risk: the shop's own page, never a firm's */
+  return ids.filter((id) => !(id === 'dues' && duesHidden) && !(id === 'gstclose' && taxNavHid(active)) && !(id === 'risk' && window.CBBooksActing && CBBooksActing.current()) && !(id !== active && typeof placeHides === 'function' && placeHides(id))); /* risk: the shop's own page, never a firm's · placeHides: books-places.js, the short menu */
 }
 /** paints the top menu row for the page on show (`active`), or clears it when the page is a card */
 function navPaint(active) {
@@ -278,7 +278,7 @@ function closeModal() {
   }
   node.innerHTML = '';
 }
-document.getElementById('acc_sheet').addEventListener('close', () => { document.getElementById('acc_sheet').innerHTML = ''; }); /* W-55: however the dialog closed (Close, Escape, the backdrop, a route change) it holds nothing */
+document.getElementById('acc_sheet').addEventListener('close', () => { const node = document.getElementById('acc_sheet'); if (!node.open) node.innerHTML = ''; }); /* W-55: however the dialog closed (Close, Escape, the backdrop, a route change) it holds nothing. The event comes late: a window opened meanwhile is left alone */
 document.getElementById('acc_sheet').addEventListener('cancel', (e) => {
   e.preventDefault();
   closeModal();

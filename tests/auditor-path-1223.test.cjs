@@ -46,7 +46,10 @@ ok('the lists stay silent on the owner\'s own entry (ACC-501)', real.CBBooksActi
 const drillSource = src('app/books-grant-drill.js');
 ok('the entry sheet fits its lines and hides the list tools on a short entry', /fill: false/.test(drillSource) && /tools: \{ bar: longEntry\(entry\) \}/ .test(drillSource));
 ok('the entry sheet words the marks through the one markLine', /CBEntryHistory\.markLine\(ctx\.mk/.test(drillSource) && !/Mark checked, or ask a question/.test(drillSource));
-ok('the Focus button never covers a control (the way back)', /!coversControl\(left \+ 16, top \+ 16\)/.test(src('app/focus-pop.js')));
+const focusSource = src('app/focus-pop.js');
+const askedAt = (focusSource.match(/function coveredControl\([^)]*\) \{[\s\S]*?\n {2}\}/) || [''])[0].match(/controlAt\(/g);
+ok('the Focus button never covers a control (the way back)', /var shows = [^\n]*!coveredControl\(left, top, size\)/.test(focusSource));
+ok('the control under the Focus button is asked at its four corners and its middle', (askedAt || []).length === 5);
 
 /* P1-3: an entry opened from a ledger line (so from a Trial balance figure) carries the mark chip with words */
 const withMarks = sandbox({ CBBooksActing: { madeByWords: () => '' }, BK: { mk: { state: () => ({ may: true }), mayCheck: () => true, row: () => null, chip: (id) => '<span class="mk" data-id="' + id + '"></span>' } }, bkLgNext: (line) => '<div>JOURNAL ' + line.entry_id + '</div>' });

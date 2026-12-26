@@ -42,7 +42,7 @@ const bulkPhrase = (text) => {
 };
 /** a money-out line that is an ordinary cost the engine has not called something else (a transfer or a tax payment is not bulk-answered) and whose month is open */
 /* sum-ok: a side test (money out) and a limit compare on the line's own minor amount, nothing is added */
-const bulkEligible = (item) => !!item && item.line && item.line.debit_minor > 0 && item.state !== 'closed' && !(item.what && item.what.kind && item.what.kind !== 'expense');
+const bulkEligible = (item) => (typeof bghMayAct !== 'function' || bghMayAct()) && !!item && item.line && item.line.debit_minor > 0 && item.state !== 'closed' && !(item.what && item.what.kind && item.what.kind !== 'expense');
 /** the lines the filters show: strictly under the limit, between the dates, and every typed word inside the narration (any part of it, any case: "coles" finds "SHELL COLES EXPRESS") */
 function bulkShown(items) {
   const terms = String(BULK.words || '').toLowerCase().split(/\s+/).filter(Boolean);
@@ -202,10 +202,23 @@ function bulkStripSet(progress) {
   strip.textContent = bulkStripWords(progress);
 }
 const bulkYield = () => new Promise((resume) => setTimeout(resume, 0));
+/** FIN-210 B25: the accepted marks go with each part, so a run cut off later leaves no entry of an earlier part under "posted from a bank line, not yet accepted" */
+function bulkAcceptPart() {
+  const view = bulkSheet().ctl.view(), results = view.results || {}, parsed = bkshBook().parsed;
+  if (!parsed) return;
+  const refs = bkshPairing(parsed.lines).line_refs || [];
+  const ruleOf = (bulkSheet().ruleOf = bulkSheet().ruleOf || {});
+  (view.items || []).filter((item) => item.rule === 'learned' && item.learned_id).forEach((item) => { ruleOf[item.key] = item.learned_id; }); /* the mark's `how` names the rule that decided the line */
+  bankStoreBatch(() => (bkshBook().rows || []).forEach((row) => {
+    const ref = refs[row.i], done = results[ref];
+    if (done && done.ok && !done.held && done.entry_no && row.status !== 'accepted') bankAccept(bkshHowRule(Object.assign({}, row, { chits: [], books: [{ entry_no: done.entry_no }] }), ref), true, true);
+  }));
+}
 /** after each part: the strip says how far, and the page gets a turn (scroll, view switch) before the next call */
 async function bulkProgress(done, total) {
   BULK.progress = { done, total, so_far: bulkSums(bulkAddedItems()).total };
   bulkStripSet(BULK.progress);
+  try { bulkAcceptPart(); } catch (failure) { bkQuiet('bank-bulk-marks', failure); } /* a mark that fails never stops the run */
   bulkRunPaint();
   await bulkYield();
 }

@@ -182,7 +182,6 @@ async function loadChit2() {
   C2.busy = false;
   c2Paint();
 }
-/* (loadChit2Costs is gone with the Cost tab — the Summary reads the line events, not a second ledger) */
 /**
  * ⚠️⚠️ ONLY WHILE THIS CHIT IS STILL THE ONE ON SCREEN. This wrote `#mainbody` unconditionally, so a load that
  * was still in flight when someone opened a DIFFERENT chit painted design 2 back over it — design 2 for a chit
@@ -222,16 +221,17 @@ function c2Paint() {
 var c2n = function (v) {
   return v === null || v === undefined || v === '' ? null : Number(v);
 };
-var c2q = function (l) {
-  return [l.quantity, l.unit]
-    .filter(function (x) {
-      return x !== null && x !== undefined && x !== '';
-    })
-    .join(' ');
-};
-function c2Money(v) {
-  return v === null || v === undefined ? '—' : inr(v);
-} /* CU4: the shop's currency (inr), not always ₹ (inr_) */
+/** a line's quantity and unit as one text; a missing half is left out */
+var c2q = (line) => [line.quantity, line.unit].filter((part) => part !== null && part !== undefined && part !== '').join(' ');
+/** the open order's own currency: the api's bill_total first, the header's summary_json when an older api sends none */
+function c2Currency(reply) {
+  var summary = (reply.header || {}).summary_json;
+  return (reply.bill_total && reply.bill_total.currency_code) || (summary && summary.currency_code);
+}
+/** an amount on the open order, in the ORDER's currency through chitMoney (UX-120, ACC-640), never the reader's; a missing one is a dash */
+function c2Money(amount) {
+  return amount === null || amount === undefined ? '—' : chitMoney(amount, { currency: c2Currency(C2.data || {}) });
+}
 /** RAIL-146: did the server take the money off this read (a co-assist who may not see cost)? the field it sends, never a sentence */
 function c2CostHidden(read) {
   return !!(read && read.cost_hidden);
@@ -700,7 +700,7 @@ function c2PaneDel(d) {
       ' of ' +
       sum.lines +
       ' complete' +
-      (accrued ? ' · <b data-testid="c2-accrued">' + esc(inr(accrued)) + '</b> ' + tx('so far') : '') +
+      (accrued ? ' · <b data-testid="c2-accrued">' + esc(c2Money(accrued)) + '</b> ' + tx('so far') : '') +
       (sum.divergent ? ' · <span style="color:var(--warn-2)">' + sum.divergent + ' disagreed</span>' : '')
   );
 
@@ -785,7 +785,7 @@ function c2PaneDel(d) {
                   esc(item.particulars || '') +
                   (item.by_actor ? ' · ' + esc(item.by_actor) : '') +
                   '</span>' +
-                  (item.amount ? '<span style="color:var(--ink);font-variant-numeric:tabular-nums">' + esc(inr(item.amount)) + '</span>' : '') +
+                  (item.amount ? '<span style="color:var(--ink);font-variant-numeric:tabular-nums">' + esc(c2Money(item.amount)) + '</span>' : '') +
                   '</div>'
                 );
               })
@@ -795,7 +795,7 @@ function c2PaneDel(d) {
                 'padding-top:3px;border-top:1px solid var(--line)"><span style="color:var(--grey)">' +
                 tx('this line, so far') +
                 '</span><b data-testid="c2-del-charged" style="font-variant-numeric:tabular-nums">' +
-                esc(inr(p.charged)) +
+                esc(c2Money(p.charged)) +
                 '</b></div>'
               : '') +
             '</div>'
@@ -1274,7 +1274,7 @@ function c2WorkRow(e, asg, prog, ctx) {
     (typeof lineStatePill === 'function' ? lineStatePill(p, a) : '') +
     '<span data-testid="c2-work-charged" style="width:74px;text-align:end;font-variant-numeric:tabular-nums;' +
     'font-size:var(--fs-2);color:var(--ok-2,#2f6b4f)">' +
-    (p.charged ? esc(inr(p.charged)) : '') +
+    (p.charged ? esc(c2Money(p.charged)) : '') +
     '</span>' +
     '<span style="width:62px;text-align:end;font-variant-numeric:tabular-nums;font-size:var(--fs-3)">' +
     got +
@@ -1822,7 +1822,7 @@ async function c2Assign(line_id) {
  */
 function c2PaneSummary(d) {
   var prog = d.line_delivery || {};
-  var asg = d.line_assignment || {};
+  var assignments = d.line_assignment || {};
   var lines = (d.live_set || []).filter(function (e) {
     return !e.removed;
   });
@@ -1833,7 +1833,7 @@ function c2PaneSummary(d) {
     .map(function (e) {
       var l = e.live || e.original || {};
       var p = prog[e.line_id] || {};
-      var a = asg[e.line_id] || {};
+      var a = assignments[e.line_id] || {};
       var added = p.added || [];
       var charged = Number(p.charged || 0);
       total += charged;
@@ -1848,7 +1848,7 @@ function c2PaneSummary(d) {
         (typeof lineStatePill === 'function' ? lineStatePill(p, a) : '') +
         (a.assignee_name ? '<span class="c2swho">' + esc(a.assignee_name) + '</span>' : '') +
         '<span class="c2samt">' +
-        (charged ? esc(inr(charged)) : '—') +
+        (charged ? esc(c2Money(charged)) : '—') +
         '</span></div>';
 
       /* ⚠️ Grouped by KIND, not left as one list: "what did the parts come to, and what did the labour" is the
@@ -1874,7 +1874,7 @@ function c2PaneSummary(d) {
             esc(tx(item)) +
             '</span>' +
             '<span>' +
-            (sub && rows.length > 1 ? esc(inr(sub)) : '') +
+            (sub && rows.length > 1 ? esc(c2Money(sub)) : '') +
             '</span></div>' +
             rows
               .map(function (entry) {
@@ -1890,7 +1890,7 @@ function c2PaneSummary(d) {
                   esc(entry.by_actor || '') +
                   '</span>' +
                   '<span class="c2sm">' +
-                  (entry.amount ? esc(inr(entry.amount)) : '') +
+                  (entry.amount ? esc(c2Money(entry.amount)) : '') +
                   '</span></div>'
                 );
               })
@@ -1909,7 +1909,7 @@ function c2PaneSummary(d) {
     tx('Total recorded') +
     '</span>' +
     '<b>' +
-    esc(inr(total)) +
+    esc(c2Money(total)) +
     '</b></div>' +
     '<div class="c2snote">' +
     esc(
@@ -1952,7 +1952,7 @@ function c2SpendHTML(reply, header, delivery) {
           id: C2.id,
           purpose: header.purpose /* AU-F-11: a credit note shows no Mark paid */,
           amt: billTotalOf(summary, (reply.detail && reply.detail.total_value) || header.total_value, wire) || 0,
-          currency: (wire && wire.currency_code) || (summary && summary.currency_code),
+          currency: c2Currency(reply),
           cost_hidden: c2CostHidden(reply) /* RAIL-146: the server took the money off this read (a cost-blind co-assist): the strip says "hidden" */,
           delivery_summary: delivery,
           line_delivery: reply.line_delivery,

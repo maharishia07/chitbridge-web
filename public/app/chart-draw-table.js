@@ -52,4 +52,5 @@
     return true;
   }
   CBDraw.tableMount = tableMount;
+  CBDraw.seriesRows = seriesRows; /* the rows the Table view shows, for its check (e2e/chart-draw-views) */
 })(typeof window !== 'undefined' ? window : globalThis);

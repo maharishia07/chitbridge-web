@@ -5,13 +5,13 @@
  * RISK      ui (screen only; draws the figures the caller hands it, sums nothing)
  * CARD      26-reporting-mis-and-bi/charts
  * CALLED BY chart-draw-views.js (a caller that passes valueLabels 'inside': today the P&L month by month, cap-books-plcols.js); signLooks also by cap-books-findings.js (How we are doing); loaded after chart-draw-views.js
- * FLOW      CBDraw.seriesKit (the views file's geometry) ──▶ CBDraw.inside.column / barsView / tallerBothWays ──▶ svg text
+ * FLOW      CBDraw.seriesKit (the views file's geometry) ──▶ CBDraw.inside.fill / barsView ──▶ svg
  * A part period (point.hatch) is drawn hatched with its words on a plain ground; a bar too short for its words carries them beside it, inside the chart's box.
  */
 'use strict';
 (function (root) {
   var CBDraw = root.CBDraw, views = CBDraw.seriesKit;
-  var CHAR_PX = 6.8, BOTH_WAYS_PLOT = 230; /* one 11px mono character; bars both ways need a taller plot to hold their words */
+  var CHAR_PX = 6.8; /* one 11px mono character */
   /** a part period is drawn hatched in the bar's own colour */
   function barFill(point, opts, rect) {
     var colour = views.colourFor(point, opts);
@@ -29,31 +29,6 @@
     var solid = inBar && !point.hatch;
     var look = solid ? 'fill:var(--card,#fffdf8);stroke:none' : 'fill:' + views.textColour + ';' + root.CBDraw.axis.GROUND;
     return '<text ' + at + ' data-testid="' + views.escape(opts.tid + '-value') + '" data-at="' + (inBar ? 'inside' : 'beside') + '" style="font:600 11px var(--mono,monospace);' + look + '">' + views.escape(text) + '</text>';
-  }
-  /** how long an upright amount is, in pixels */
-  function longOf(point, opts) { return views.textOf(point, opts).length * CHAR_PX + 8; }
-  /** an upright value inside its column, or past the column's own end when it is too short: always on the column's side of the zero line, so a loss is never read beside the profits */
-  function columnValue(point, box, opts) {
-    var text = views.textOf(point, opts), long = longOf(point, opts), inBar = box.height >= long, down = views.figure(point.value) < 0;
-    var y = inBar ? box.top + box.height / 2 : down ? box.top + box.height + long / 2 : box.top - long / 2;
-    return (inBar ? ground(point, box.x - 8, y - long / 2, 16, long) : '') + barWords(text, 'transform="rotate(-90 ' + box.x.toFixed(1) + ' ' + y.toFixed(1) + ')" x="' + box.x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle"', inBar, point, opts);
-  }
-  /** the room an 'inside' chart needs: bars both ways take a taller plot; an amount past the end of a short column takes room under the plot (a loss) or over it (a gain) */
-  function tallerBothWays(points, opts) {
-    var range = views.rangeOf(points, opts);
-    var taller = range.high > 0 && range.lowest < 0 ? Object.assign({}, opts, { plot: BOTH_WAYS_PLOT }) : Object.assign({}, opts);
-    var drawn = views.rangeOf(points, taller), zero = views.heightOf(0, drawn), under = 0, over = 0;
-    points.forEach(function (point) {
-      var value = views.figure(point.value);
-      if (value === null) return;
-      var end = views.heightOf(value, drawn), long = longOf(point, taller);
-      if (Math.abs(end - zero) >= long) return;
-      if (value < 0) under = Math.max(under, end + long + 4 - (drawn.top + drawn.plot)); /* sum-ok: pixels of the drawing, no money */
-      else over = Math.max(over, drawn.top - (end - long)); /* sum-ok: pixels of the drawing, no money */
-    });
-    taller.under = Math.ceil(under); /* whole pixels: the drawing's height stays a whole number */
-    taller.over = Math.ceil(over);
-    return taller;
   }
   var ROW_HEIGHT = 26, ROW_LABEL_WIDTH = 64; /* "Sept 2026" in full; the same gutter as the kit's own bars */
   /** one row of the 'inside' bars: the month, the bar from the zero edge, the value at its end */
@@ -88,10 +63,6 @@
     var body = points.map(function (point, index) { return insideBarRow(point, index, scale, opts); }).join('');
     return views.frame(body, points.length * ROW_HEIGHT, opts);
   }
-  /** one column: its bar and its value */
-  function column(point, box, opts) {
-    return barFill(point, opts, box.at) + columnValue(point, box, opts);
-  }
   var ABOVE = 'var(--green-d,#1f6b46)', BELOW = 'var(--red-i,#8E3517)', NEITHER = 'var(--blue,#2468BD)';
   function signColour(sign) {
     return sign > 0 ? ABOVE : sign < 0 ? BELOW : NEITHER;
@@ -114,5 +85,5 @@
       }
     };
   }
-  CBDraw.inside = { column: column, barsView: insideBarsView, tallerBothWays: tallerBothWays, signLooks: signLooks };
+  CBDraw.inside = { fill: barFill, barsView: insideBarsView, signLooks: signLooks };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -48,6 +48,12 @@ assert.strictEqual(sentence(world({ bhcOwed: () => 0 })), 'Jul to Dec not signed
 const done = world({ bankHomeStateOf: () => 'signed' });
 assert.strictEqual(sentence(done), '');
 months.forEach((month) => assert.strictEqual(note(done, month), '✓'));
+/* both at once: a month with no statement needs a file, a month not signed off needs a signature. HAND: Jul has no file, Aug is signed, Sep is kept and unsigned, Oct and Nov have no file, Dec is kept */
+const states = { '2026-07': 'missing', '2026-08': 'signed', '2026-09': 'open', '2026-10': 'missing', '2026-11': 'missing', '2026-12': 'open' };
+const both = world({ bhcOwed: () => 4, bankHomeStateOf: (data, acct, month) => states[month] });
+assert.strictEqual(sentence(both), 'Sep, Dec not signed off, 4 lines to answer. Jul, Oct to Nov have no statement');
+/* HAND, one month only without a file: the singular; nothing else owed, no other clause */
+assert.strictEqual(sentence(world({ bankHomeStateOf: (data, acct, month) => (month === '2026-10' ? 'missing' : 'signed') })), 'Oct has no statement');
 /* signed off, then the books moved: no tick, and it says which month to check */
 const moved = world({ bankHomeStateOf: () => 'signed', bankHomeLapsed: (data, acct, month) => month === '2026-09' });
 assert.strictEqual(note(moved, '2026-09'), '');

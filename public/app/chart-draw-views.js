@@ -5,7 +5,7 @@
  * CARD 26-reporting-mis-and-bi/charts
  *
  * The owner, 6 Dec walk: a period chart offers Line (default) · Columns · Bars (horizontal) · Table; the viewer's choice is remembered; every month's value is shown WITH its currency symbol
- * (rotated upright on Line and Columns, at the bar end on Bars); the period is Financial year (default) · Last 13 months · Calendar year, stepped by ‹ ›.
+ * (level on Line and Columns, at the column or bar end); the period is Financial year (default) · Last 13 months · Calendar year, stepped by ‹ ›.
  * ⭐ ONE CALCULATION: nothing here adds, rounds or compares money. The component takes a SERIES (months, each a figure or null); the text of a figure comes from opts.fmt
  *   (the caller's ONE shop-currency formatter, so the symbol is always there). A null month is blank (no value, no zero): future months and months before the books start.
  * OWNS      CBDraw.seriesCaption(points, opts) — the caption line · CBDraw.series(view, points, opts) — the svg or table of one view · CBDraw.seriesMount(host, points, opts) — switch + body + click per point + remembered choice ·
@@ -32,9 +32,8 @@
   var CHART_WIDTH = 640,
     TOP = 84, LEVEL_TOP = 30,
     BOTTOM = 22,
-    PLOT = 150; /* the top room holds the upright values: a figure with its symbol is about 70px at 11px type; level figures (opts.valueLabels 'ends') need one line, LEVEL_TOP */
-  var INSIDE_TOP = 12; /* opts.valueLabels 'inside' (chart-draw-inside.js): the values sit in the bars, so columns need no label room on top */
-
+    PLOT = 150; /* every amount stands level: one line over the plot is LEVEL_TOP */
+  
   /** logs a quiet failure through the page's cbQuiet when it has one (the person sees the default instead) */
   function quiet(words, failure) {
     if (typeof root.cbQuiet === 'function') root.cbQuiet(words, failure);
@@ -65,12 +64,13 @@
   }
 
   /* ── geometry shared by the three pictures ── */
+  var AMOUNT_CHAR = 6.8, AMOUNT_LINE = 12, BOTH_WAYS_PLOT = 230; /* one 11px mono character and one line of amounts; bars both ways take a taller plot */
   var isInside = function (opts) { return !!opts && opts.valueLabels === 'inside'; };
   /** 'inside' draws at the host's true width (opts.width), so the words keep their size on a phone; every other chart keeps the fixed frame */
   var widthOf = function (opts) { return (isInside(opts) && opts.width) || (opts && opts.fitWidth) || CHART_WIDTH; };
   /** a page's own svg style may stroke every text: an 'inside' chart says no stroke on its words */
   var noStroke = function (opts) { return isInside(opts) ? ';stroke:none' : ''; };
-  var topOf = function (opts) { if (isInside(opts) && opts.view === 'columns') return INSIDE_TOP + (opts.over || 0); return opts && (opts.valueLabels === 'ends' || (opts.axis && opts.view === 'line')) ? LEVEL_TOP : TOP; }; /* a line's amounts stand level, so it keeps no room for upright ones */ /* the room over the plot: upright figures need TOP, level figures one line, so the months and their words are not pushed out of a box that scrolls */
+  var topOf = function (opts) { if (opts && opts.view === 'columns') return LEVEL_TOP + (opts.over || 0); return opts && (opts.valueLabels === 'ends' || (opts.axis && opts.view === 'line')) ? LEVEL_TOP : TOP; }; /* amounts stand level, one line over the plot, two where neighbours would meet */
   /** the plot's height: the fixed one, or the taller one a caller of this render asked for */
   var plotOf = function (opts) { return (opts && opts.plot) || PLOT; };
   function rangeOf(points, opts) {
@@ -86,10 +86,14 @@
     if (opts && opts.axis) { high = opts.axis.high; lowest = opts.axis.low; } /* chart-draw-axis.js says where the scale starts and ends */
     return { high: high, lowest: lowest, span: high - lowest || 1, top: topOf(opts), plot: plotOf(opts) };
   }
-  function textOf(point, opts, thin) {
+  function textOf(point, opts) {
     var value = figure(point.value);
-    if (thin && opts.shownKeys && !opts.shownKeys[point.key]) return '';
     return value === null ? '' : opts.fmt(value);
+  }
+  /** the amount written at a point or a column: the caller's words without the currency sign, which the headline and the side amounts say (a chart has one currency) */
+  function pointText(point, opts) {
+    var words = textOf(point, opts);
+    return opts.currency ? words.replace(/^([-\u2212(]?)\s*[^\d\-\u2212(]+(?=[-\u2212]?\d)/, '$1') : words;
   }
   /** the register code the caller gave a control of this chart (opts.codes { view · period · step }); '' when none: CBDraw knows no code of its own */
   function codeOf(opts, role) {
@@ -157,37 +161,6 @@
   function levelAnchor(text, x, left, right) {
     var half = text.length * 3.4; return x - half < left ? { x: left, anchor: 'start' } : x + half > right ? { x: right, anchor: 'end' } : { x: x, anchor: 'middle' };
   }
-  /** where one level amount is written: above its point, or beside a bar that goes below zero (aside { y, dx }) */
-  function levelSpot(text, x, y, opts, aside) {
-    var edge = aside ? besideAnchor(text, x, aside.dx, leftOf(opts)) : levelAnchor(text, x, leftOf(opts), widthOf(opts));
-    return { x: edge.x, y: (aside ? aside.y : y) + 4, anchor: edge.anchor };
-  }
-  /** do any two level amounts meet, by the boxes they really take (11px mono: 6.8 a character) */
-  function meet(spots) {
-    var boxes = spots.map(function (spot) {
-      var wide = spot.text.length * 6.8, left = spot.x - (spot.anchor === 'start' ? 0 : spot.anchor === 'end' ? wide : wide / 2); /* sum-ok: pixels of an amount on the drawing, no money */
-      return { left: left, right: left + wide, top: spot.y - 9, bottom: spot.y + 2 }; /* sum-ok: pixels of the drawing, no money */
-    });
-    return boxes.some(function (one, at) {
-      return boxes.slice(at + 1).some(function (two) { return one.left < two.right + 4 && two.left < one.right + 4 && one.top < two.bottom && two.top < one.bottom; }); /* sum-ok: pixels of the drawing, no money */
-    });
-  }
-  /** a figure beside its bar or point: to the left of it, or to the right where the left would run into the side amounts */
-  function besideAnchor(text, x, dx, left) {
-    return x - dx - text.length * 6.8 < left ? { x: x + dx, anchor: 'start' } : { x: x - dx, anchor: 'end' };
-  }
-  /** the value, upright-rotated, standing on (x, y) and reading upwards */
-  function upright(text, x, y, opts, anchor, aside) {
-    if (text && opts.valueLabels === 'ends') {
-      /* level figures (opts.valueLabels 'ends'): above the point; a figure BELOW the zero line stands beside its point (aside { y, dx }), to the left, so it never sits on the dot or the month words */
-      var spot = levelSpot(text, x, y, opts, aside);
-      return '<text x="' + spot.x.toFixed(1) + '" y="' + spot.y.toFixed(1) + '" text-anchor="' + spot.anchor + '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + '">' + escape(text) + '</text>';
-    }
-    return text
-      ? '<text transform="rotate(-90 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="' + (anchor || 'start') +
-          '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + noStroke(opts) + '">' + escape(text) + '</text>'
-      : '';
-  }
   /** the status word under a month, on as many lines as its layout says; it stays inside the box at both ends */
   function monthNote(lines, x, top, opts) {
     var long = Math.max.apply(null, lines.map(function (line) { return line.length; }));
@@ -211,7 +184,7 @@
   function frame(inner, height, opts) {
     return (
       '<svg viewBox="0 0 ' + widthOf(opts) + ' ' + height + '" role="img" aria-label="' + escape(opts.aria || '') + '" data-testid="' + escape(opts.tid + '-chart') + '" data-view="' + escape(opts.view) +
-      '" style="display:block;width:100%;height:auto;aspect-ratio:' + widthOf(opts) + '/' + height + ';max-width:760px;overflow:visible;stroke:none;fill:none">' + inner + '</svg>'
+      '" style="display:block;width:100%;height:auto;aspect-ratio:' + widthOf(opts) + '/' + height + ';max-width:' + Math.max(760, widthOf(opts)) + 'px;overflow:visible;stroke:none;fill:none">' + inner + '</svg>'
     );
   }
   function heightOf(value, range) {
@@ -223,7 +196,7 @@
   }
 
   /* what chart-draw-inside.js draws with: this file's own geometry, never a second copy */
-  CBDraw.seriesKit = { codeOf: codeOf, addStyle: addStyle, escape: escape, figure: figure, hookOf: hookOf, colourFor: colourFor, textOf: textOf, zeroLine: zeroLine, rangeOf: rangeOf, heightOf: heightOf, frame: frame, pointGroup: pointGroup, widthOf: widthOf, linked: linked, textColour: TEXT_COLOUR, muted: MUTED };
+  CBDraw.seriesKit = { codeOf: codeOf, addStyle: addStyle, escape: escape, figure: figure, hookOf: hookOf, colourFor: colourFor, textOf: textOf, pointText: pointText, zeroLine: zeroLine, rangeOf: rangeOf, heightOf: heightOf, frame: frame, pointGroup: pointGroup, widthOf: widthOf, linked: linked, textColour: TEXT_COLOUR, muted: MUTED };
 
   /* ── the four views ── */
   /** a point of the line: filled, or open for a part period (opts.valueLabels 'inside') */
@@ -231,11 +204,19 @@
     var colour = colourFor(point, opts), look = isInside(opts) && point.hatch ? 'fill:var(--card,#fffdf8);stroke:' + colour + ';stroke-width:2' : 'fill:' + colour;
     return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" style="' + look + '"/>';
   }
+  /** the soft area under each unbroken run of the line, down to the zero line, or to the foot of the plot when zero is off the scale */
+  function areaUnder(runs, range, colour, tid) {
+    var floor = heightOf(Math.min(Math.max(0, range.lowest), range.high), range).toFixed(1); /* sum-ok: where the area ends on the drawing: zero, held inside the scale */
+    return runs.filter(function (run) { return run.length > 1; }).map(function (run) {
+      return '<path data-testid="' + escape(tid + '-area') + '" d="M' + run[0].x + ' ' + floor + ' L' + run.map(function (at) { return at.x + ' ' + at.y; }).join(' L') + ' L' + run[run.length - 1].x + ' ' + floor + ' Z" style="fill:' + colour + ';fill-opacity:.12;stroke:none"/>';
+    }).join('');
+  }
   function lineView(points, opts) {
     var range = rangeOf(points, opts),
       amounts = CBDraw.axis.amounts(points, opts, range, function (index) { return middleOf(index, points, opts); }),
       step = stepOf(points, opts),
       path = '',
+      runs = [],
       penDown = false,
       dots = '';
     points.forEach(function (point, index) {
@@ -248,6 +229,8 @@
       }
       var y = heightOf(value, range);
       path += (penDown ? ' L' : ' M') + x.toFixed(1) + ' ' + y.toFixed(1);
+      if (!penDown) runs.push([]);
+      runs[runs.length - 1].push({ x: x.toFixed(1), y: y.toFixed(1) });
       penDown = true;
       dots += pointGroup(point, dotOf(point, x, y, opts) + (amounts[point.key] || ''), opts);
     });
@@ -256,15 +239,51 @@
         return monthLabel(point, index, middleOf(index, points, opts), opts, layout);
       })
       .join('');
-    return frame(CBDraw.axis.ground(opts, range) + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + (opts.lineColour ? opts.lineColour() : LINE) + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts, layout), opts);
+    var colour = opts.lineColour ? opts.lineColour() : LINE;
+    return frame(CBDraw.axis.ground(opts, range) + areaUnder(runs, range, colour, opts.tid) + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + colour + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts, layout), opts);
+  }
+  /** would neighbouring columns' amounts meet on one line, or even on two */
+  function columnLevels(points, opts) {
+    var long = points.map(function (point) { return pointText(point, opts).length * AMOUNT_CHAR; }), step = stepOf(points, opts); /* sum-ok: pixels of an amount on the drawing, no money */
+    var close = function (apart) { return long.some(function (wide, at) { return at >= apart && (wide + long[at - apart]) / 2 + 4 > step * apart; }); }; /* sum-ok: pixels of two amounts side by side, no money */
+    return { meet: close(2) };
+  }
+  /** the box of each column amount: level, at its column's own end (above a gain, below a loss); one that would meet an earlier one stands a line further out */
+  function columnSpots(points, opts) {
+    var range = rangeOf(points, opts), zero = heightOf(0, range), placed = [];
+    return points.map(function (point, index) {
+      var value = figure(point.value), text = pointText(point, opts);
+      if (value === null || !text) return null;
+      var spot = levelAnchor(text, middleOf(index, points, opts), leftOf(opts), widthOf(opts)), wide = text.length * AMOUNT_CHAR; /* sum-ok: pixels of an amount on the drawing, no money */
+      var left = spot.x - (spot.anchor === 'start' ? 0 : spot.anchor === 'end' ? wide : wide / 2); /* sum-ok: pixels of the drawing, no money */
+      var out = value < 0 ? AMOUNT_LINE : -AMOUNT_LINE, y = value < 0 ? Math.max(zero + 1, heightOf(value, range)) + AMOUNT_LINE : Math.min(zero - 1, heightOf(value, range)) - 5; /* sum-ok: where an amount stands on the drawing */
+      var meets = function (other) { return left < other.right + 4 && other.left < left + wide + 4 && Math.abs(y - other.y) < AMOUNT_LINE; }; /* sum-ok: pixels of the drawing, no money */
+      while (placed.some(meets)) y += out; /* sum-ok: one line further out, pixels */
+      var made = { x: spot.x, anchor: spot.anchor, y: y, left: left, right: left + wide, text: text }; /* sum-ok: pixels of the drawing, no money */
+      placed.push(made);
+      return made;
+    });
+  }
+  /** the room the columns' amounts take over the plot and under it */
+  function columnRoom(points, asked) {
+    var loss = points.some(function (point) { return figure(point.value) < 0; });
+    var opts = Object.assign({}, asked, { over: 0, under: 0 });
+    if (isInside(asked) && loss && points.some(function (point) { return figure(point.value) > 0; })) opts.plot = BOTH_WAYS_PLOT;
+    var spots = columnSpots(points, opts).filter(Boolean), foot = topOf(opts) + plotOf(opts);
+    var over = Math.max.apply(null, spots.map(function (spot) { return 10 - spot.y; }).concat(0)); /* sum-ok: pixels of the drawing, no money */
+    var under = Math.max.apply(null, spots.map(function (spot) { return spot.y + 3 - foot; }).concat(0)); /* sum-ok: pixels of the drawing, no money */
+    return Object.assign(opts, { over: Math.ceil(over), under: Math.ceil(under) });
+  }
+  function columnAmount(spot, opts) {
+    return !spot ? '' : '<text x="' + spot.x.toFixed(1) + '" y="' + spot.y.toFixed(1) + '" text-anchor="' + spot.anchor + '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + ';' + CBDraw.axis.GROUND + '">' + escape(spot.text) + '</text>';
   }
   function columnsView(points, asked) {
-    var opts = isInside(asked) ? CBDraw.inside.tallerBothWays(points, asked) : asked,
+    var opts = columnRoom(points, asked),
       range = rangeOf(points, opts),
       step = stepOf(points, opts),
       width = Math.max(4, Math.floor(step * 0.6)),
       zero = heightOf(0, range),
-      level = [];
+      spots = columnSpots(points, opts);
     var body = points
       .map(function (point, index) {
         var value = figure(point.value),
@@ -273,14 +292,10 @@
         var height = Math.max(1, Math.abs(heightOf(value, range) - zero)),
           top = value >= 0 ? zero - height : zero;
         var at = 'x="' + (x - width / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + width + '" height="' + height.toFixed(1) + '"';
-        if (isInside(opts)) return pointGroup(point, CBDraw.inside.column(point, { x: x, top: top, height: height, at: at }, opts), opts);
-        var rect = '<rect ' + at + ' rx="2" style="fill:' + colourFor(point, opts) + '"/>';
-        var label = textOf(point, opts, true), foot = (value >= 0 ? top : zero) - 8, aside = value < 0 ? { y: zero + height / 2, dx: width / 2 + 6 } : null; /* sum-ok: where an amount stands on the drawing */
-        if (label && opts.valueLabels === 'ends') level.push(Object.assign({ text: label }, levelSpot(label, x, foot, opts, aside)));
-        return pointGroup(point, rect + upright(label, x, foot, opts, null, aside), opts);
+        var rect = isInside(opts) ? CBDraw.inside.fill(point, opts, at) : '<rect ' + at + ' rx="2" style="fill:' + colourFor(point, opts) + '"/>';
+        return pointGroup(point, rect + columnAmount(spots[index], opts), opts);
       })
       .join('');
-    if (meet(level)) return columnsView(points, Object.assign({}, asked, { valueLabels: '' })); /* two amounts would meet: all of this chart's stand upright */
     var layout = noteLayout(points, opts), labels = points
       .map(function (point, index) {
         return monthLabel(point, index, middleOf(index, points, opts), opts, layout);
@@ -353,10 +368,10 @@
     side.style.cssText = 'position:absolute;left:0;top:0;width:' + wide + 'px;height:' + high + 'px;background:var(--card,#fffdf8);pointer-events:none';
     body.appendChild(side);
   }
-  /** a narrow page: the chart is drawn at the page's own width so its letters keep their size; months that do not fit scroll inside the chart's box */
+  /** the chart is drawn at its box's own width, narrow or wide, so it fills its card and its letters keep their size; months that do not fit scroll inside the chart's box */
   function fitNarrow(host, state, options) {
     var body = host.querySelector ? host.querySelector('.cb-cv-body') : null, room = body && body.clientWidth; /* a host without a page (a test stand-in) keeps the plain drawing */
-    if (!(room > 0 && room < CHART_WIDTH) || isInside(options) || state.view === 'table') return;
+    if (!(room > 0) || room === CHART_WIDTH || isInside(options) || state.view === 'table') return;
     options.fitWidth = Math.max(room, state.points.length * MONTH_ROOM + SIDE_ROOM); /* sum-ok: the drawing's width in pixels, no money */
     body.innerHTML = series(state.view, state.points, options);
     var drawing = body.querySelector('svg');
@@ -370,7 +385,7 @@
   var STYLE =
     '.cb-cv-head{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 8px}' +
     '.cb-cv-select{display:inline-block;max-width:100%;font:inherit;min-height:40px;border:1px solid var(--line-3,#d8ccb0);border-radius:8px;background:var(--card,#fffdf8);color:var(--ink,#2b2418);padding:0 8px}' +
-        '.cb-cv-body,.cb-cv-caption{flex:0 0 100%;min-width:0}.cb-cv-caption{position:relative;z-index:1;margin:0 0 6px;line-height:1.4;white-space:normal;font-size:13px;color:var(--muted,#6f6450)}.cb-cv-note{color:var(--muted,#6f6450)}.cb-cv-period{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.cb-cv-period button{min-width:36px;min-height:36px}';
+        '.cb-cv-body,.cb-cv-caption{flex:0 0 100%;min-width:0}.cb-cv-figure{flex:0 0 100%;margin:2px 0 4px}.cb-cv-figure b{font-size:24px;font-variant-numeric:tabular-nums}.cb-cv-figure span{font-size:13px;color:var(--muted,#6f6450)}.cb-cv-caption{position:relative;z-index:1;margin:0 0 6px;line-height:1.4;white-space:normal;font-size:13px;color:var(--muted,#6f6450)}.cb-cv-note{color:var(--muted,#6f6450)}[data-cb-sheet] .cb-cv-head{padding-inline-end:44px}.cb-cv-period{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.cb-cv-period button{min-width:36px;min-height:36px}';
   function addStyle(doc) {
     if (!doc || doc.getElementById('cb-cv-style')) return;
     var style = doc.createElement('style');
@@ -390,6 +405,11 @@
     return (
       '<div class="cb-cv-head">' + (opts.title ? '<strong class="cb-cv-title" data-testid="' + escape(opts.tid + '-title') + '" style="flex:1 1 auto;margin-right:auto;min-width:0">' + escape(opts.title) + '</strong>' : '') + (opts.headHtml || '') + '<select class="cb-cv-select" data-cbsid="' + escape(codeOf(opts, 'view')) + '" aria-label="' + escape(words.group || 'Chart view') + '" data-testid="' + escape(opts.tid + '-select') + '">' + options + '</select></div>'
     );
+  }
+  /** the chart's headline: the latest figure and which point it is; '' when the caller shows its own (opts.headline false) or nothing has a figure */
+  function headlineHtml(points, opts) {
+    var last = points.filter(function (point) { return figure(point.value) !== null; }).pop();
+    return !last || opts.headline === false ? '' : '<p class="cb-cv-figure" data-testid="' + escape(opts.tid + '-figure') + '"><b>' + escape(opts.fmt(figure(last.value))) + '</b> <span>' + escape(last.title || last.label || '') + '</span></p>';
   }
   /** the line under the controls: what the chart leaves blank and why (months still to come say it by standing empty, Athi 25 Dec), built from the series (a blank month's reason) and opts.firstKey / opts.monthWord; '' when nothing is blank */
   function seriesCaption(points, opts) {
@@ -424,34 +444,32 @@
       if (point && options.onPoint) options.onPoint(point);
     });
   }
-  /** the keys that carry a level figure on a chart with opts.valueLabels 'ends': the first, the last and the highest point that has a value */
-  function endsOf(points) {
-    var shown = {}, high = null;
-    points.forEach(function (point) {
-      if (figure(point.value) !== null && (high === null || figure(point.value) > figure(high.value))) high = point;
-    });
-    var valued = points.filter(function (point) { return figure(point.value) !== null; });
-    [valued[0], valued[valued.length - 1], high].forEach(function (point) { if (point) shown[point.key] = true; });
-    return shown;
+  /** the form a chart opens in when nobody has chosen one: on a narrow page where the amounts would meet even on two levels, the bars, which give each amount its own row */
+  function openingForm(host, points, options) {
+    var first = viewOf(options.firstView || 'line'), room = host.clientWidth;
+    if (!(room > 0 && room < CHART_WIDTH) || !points.length || first === 'table') return first;
+    return columnLevels(points, { fmt: options.fmt, currency: options.currency, fitWidth: room }).meet ? 'bars' : first;
   }
   function seriesMount(host, list, opts) {
     var options = Object.assign({ tid: 'cv', storeKey: 'cb.chartView' }, opts || {});
-    var state = { points: list || [], view: viewOf(options.view || remembered(options.storeKey, options.firstView || 'line', options.storage)) };
+    var chosen = options.view || remembered(options.storeKey, '', options.storage); /* a form a person has chosen is never changed for them */
+    var state = { points: list || [], view: viewOf(chosen || options.firstView || 'line') };
     addStyle(host.ownerDocument);
     function paint() {
-      options.shownKeys = options.valueLabels === 'ends' ? endsOf(state.points) : null;
       options.fitWidth = 0;
-      host.innerHTML = switchHtml(state.view, options) + captionHtml(state.points, options) + '<div class="cb-cv-body" data-testid="' + escape(options.tid + '-body') + '">' + series(state.view, state.points, options) + '</div>';
+      if (!chosen) state.view = openingForm(host, state.points, options);
+      host.innerHTML = switchHtml(state.view, options) + headlineHtml(state.points, options) + captionHtml(state.points, options) + '<div class="cb-cv-body" data-testid="' + escape(options.tid + '-body') + '">' + series(state.view, state.points, options) + '</div>';
       fitNarrow(host, state, options);
       if (state.view === 'table' && state.points.length) CBDraw.tableMount(host.querySelector('.cb-cv-body'), state.points, options); /* chart-draw-table.js */
     }
     function choose(name) {
-      state.view = viewOf(name);
+      chosen = state.view = viewOf(name);
       remember(options.storeKey, state.view, options.storage);
       paint();
     }
     wireSeries(host, state, options, choose);
     paint();
+    if (root.CBSheetTab) root.CBSheetTab.offer(host, options.aria || options.tid, function () { return root.CBSheetTab.series(host, state, options); }); /* the arrow: this chart on a page of its own, in the form shown */
     return {
       setOptions: function (next) {
         Object.assign(options, next || {});

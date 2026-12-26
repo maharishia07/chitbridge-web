@@ -172,6 +172,8 @@ jobs:
         run: node tests/bank-hub-add-load-1222.test.cjs
       - name: bank left 1223 (Guessed date order, sign-off names the days, due date in words)
         run: node tests/bank-left-1223.test.cjs
+      - name: FIN-210 a busy server gets the same call again; the accepted marks go with each part
+        run: node tests/bank-busy-again.test.cjs
       - name: COV-LOAD-9 the Bank preview line kit (bank-preview-line) is loaded and called
         run: node tests/bank-preview-line-load-1222.test.cjs
       - name: FW5-02 a remembered tax invoice word posts not_asked, an explicit yes posts held
@@ -204,6 +206,14 @@ jobs:
         run: node tests/chart-draw-status-rows-load-1222.test.cjs
       - name: the value axis of the month charts (round start, amounts at the side, no amount on the line)
         run: node tests/chart-axis-1225.test.cjs
+      - name: the two written forms of a day (02 Jan 27 in tables, 02 Jan 2027 in titles and on paper)
+        run: node tests/date-forms-1226.test.cjs
+      - name: a chart is drawn by CBDraw, no page file brings its own scale (the named list only shrinks)
+        run: node tests/guard-own-chart-scale-1226.test.cjs
+      - name: the arrow's own tab carries only the content
+        run: node tests/sheet-tab-1226.test.cjs
+      - name: the Focus arrow stands on the page title row
+        run: node tests/focus-arrow-title-row-1226.test.cjs
       - name: DUP-AUDIT 3,4,5,7 + A8,A9 one definition each (books start, running balance, month of a day, server verdicts)
         run: node tests/books-dup-1211.test.cjs
       - name: FW2 words (Lock skips pre-books months, unpaid tabs, Documents, Day book bank date, Home lines through the catalogue)
@@ -721,6 +731,7 @@ jobs:
           node e2e/bank-stamps-r714.test.cjs
           node e2e/bank-split.test.cjs
           node e2e/bank-seat-may.test.cjs
+          node e2e/month-lock-waits-for-fx.test.cjs
           node e2e/overview-tile-address.test.cjs
           node e2e/action-grant.test.cjs
           node e2e/be-1129.test.cjs
@@ -874,11 +885,16 @@ jobs:
           node tests/firm-walk-1225.test.cjs
           node tests/books-daybook-rows.test.cjs
           node tests/books-form-switch.test.cjs
+          node tests/books-places.test.cjs
+          node tests/newentry-page-1226.test.cjs
           node tests/ledger-pick-1225.test.cjs
           node tests/stranger-walk-1225.test.cjs
           node tests/books-bs-form.test.cjs
           node tests/books-print.test.cjs
           node tests/change-percent-1225.test.cjs
+          node tests/month-follow.test.cjs
+          node tests/books-pl-months.test.cjs
+          node tests/books-ledger-groups.test.cjs
           node tests/bas-row9-acc571.test.cjs
           node tests/books-head-1225.test.cjs
           node tests/onep2-bs-one-path.test.cjs

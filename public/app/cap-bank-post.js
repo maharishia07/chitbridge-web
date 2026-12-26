@@ -281,6 +281,7 @@
       try {
         out = await deps.api('booksEventsBatch', { body: { events: bodies } });
       } catch (failure) {
+        if (failure && failure.status === 503 && failure.retryAfter > 0) throw failure; /* busy: the sender waits and sends the same call again (FIN-210 B8) */
         if (typeof cbQuiet === 'function') cbQuiet('bank-post: the many-entries call could not be used, the lines go one at a time', failure);
         return null;
       }
@@ -290,8 +291,7 @@
     };
     return post;
   }
-  /** a party the books already know: the engine's proposal names it by id in event.party when the line carries no party record (a taught rule or a name found in the narration) */
-  function namedPartyId(event) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(event.party || '')) ? event.party : null; }
+  function namedPartyId(event) { return (root.CBPartyId || require('./party-id.js')).named(event); } /* the one reading (party-id.js) */
   /** the kinds that post through a door of their own, each (deps, item, partyId) → result */
   var OWN_DOORS = { loan_repaid: postLoanEmi, cheque_dishonoured: postChequeReturn, sale_bill: postSaleBill };
   /** one line: its party first (made once), then its one door: POST /payments for money in from / out to a party, else POST /events */

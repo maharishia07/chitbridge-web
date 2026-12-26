@@ -20,7 +20,8 @@ assert.ok(/function bkPlColsPaint\(body, reply, currency\) \{\n  bkPlBasisNote\(
 const kids = [];
 const pctx = { tx: (s) => s, document: { createElement: () => ({ setAttribute() {}, style: {} }) } };
 vm.createContext(pctx);
-vm.runInContext(pick(plc, 'bkPlBasisNote') + ';this.f=bkPlBasisNote;', pctx);
+const basis = plc.split('\n').find((line) => line.startsWith('function plcBasisWords(')); /* the one-line words the note reads */
+vm.runInContext(basis + '\n' + pick(plc, 'bkPlBasisNote') +';this.f=bkPlBasisNote;', pctx);
 const body = { querySelector: () => (kids.length ? kids[0] : null), appendChild: (n) => kids.push(n) };
 pctx.f(body);
 pctx.f(body);

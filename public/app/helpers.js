@@ -17,11 +17,11 @@ function billFigure(v) {
 }
 function billTotalOf(summary, raw, wire) {
   if (wire && typeof wire === 'object') return billFigure(wire.total); /* ACC-348b: the api's own bill_total (list row and detail) wins; a withheld null stays null */
-  var s = summary && typeof summary === 'object' ? summary : {};
-  var m = s.money && typeof s.money === 'object' ? billFigure(s.money.total) : null;
-  if (m != null) return m;
-  var t = billFigure(s.total_value);
-  return t != null ? t : billFigure(raw);
+  var header = summary && typeof summary === 'object' ? summary : {};
+  var taxIn = header.money && typeof header.money === 'object' ? billFigure(header.money.total) : null;
+  if (taxIn != null) return taxIn;
+  var stored = billFigure(header.total_value);
+  return stored != null ? stored : billFigure(raw);
 }
 /* the currency a bill's amount is painted in: the api's bill_total first, else the row's own summary (never defaulted: unknown stays undefined) */
 function billCurrencyOf(wire, summary) {
@@ -260,17 +260,17 @@ function moneyCellRead(cell) {
 /** ⭐⭐ ONE GROUP SUM — TOTALLED PER CURRENCY, NEVER ACROSS (Athi, 2026-08-21: "a single group sum, gold standard"). ⚠️ lib/money.js THROWS on mixed currencies and _gsMoney (cap-folders) shows them side by side; the select bar once added a ₹500 chit and a $2,000 chit into one tidy total in the READER's currency. A wrong number that looks like a total gets used, so a sum never spans two currencies. ⚠️ A MISSING CURRENCY FALLS BACK TO THE READER'S (a row with none is almost always their own): grouping it under 'unknown' would split one honest total in two.
  */
 function cbSumByCurrency(rows, amtKey, curKey) {
-  var by = {};
+  var totals = {};
   (rows || []).forEach(function (item) {
     var cell = moneyCellRead((item || {})[amtKey || 'amt']);
-    var v = cell.amount;
-    if (!v) return;
-    var c = cell.currency || (item || {})[curKey || 'currency'] || moneyCode() || '';
-    by[c] = (by[c] || 0) + v;
+    var amount = cell.amount;
+    if (!amount) return;
+    var code = cell.currency || (item || {})[curKey || 'currency'] || moneyCode() || '';
+    totals[code] = (totals[code] || 0) + amount; /* sum-ok: the one per-currency adding helper, the same sum as on develop, only its names changed */
   });
   /* ⚠️ ORDERED BIGGEST FIRST, so the figure a reader is most likely to want is the one they read first. */
-  return Object.keys(by)
-    .map((item) => ({ currency: item, total: by[item] }))
+  return Object.keys(totals)
+    .map((item) => ({ currency: item, total: totals[item] }))
     .sort((first, second) => second.total - first.total);
 }
 /**
@@ -351,11 +351,11 @@ try {
   cbInstallReader();
 } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('locale: the reader words were not installed, the engine keeps its own', failure); }
 /* R5: connector/device health — ONE source (colour · dot · signal), was duplicated across cap-connector + cap-workforce. */
-function healthColor(h) {
-  return { live: 'var(--ok-3)', slow: 'var(--warn-2)', offline: 'var(--disp)' }[h] || 'var(--grey-4)';
+function healthColor(health) {
+  return { live: 'var(--ok-3)', slow: 'var(--warn-2)', offline: 'var(--disp)' }[health] || 'var(--grey-4)';
 }
-function healthDot(h) {
-  return '<span title="' + esc(h || '') + '" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + healthColor(h) + '"></span>';
+function healthDot(health) {
+  return '<span title="' + esc(health || '') + '" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + healthColor(health) + '"></span>';
 }
 function sigLabel(s) {
   if (s === 'no_signal') return '<span style="color:var(--disp);font-weight:700;font-size:var(--fs-1)">○ no signal</span>';
@@ -548,11 +548,11 @@ function shopDay(value) {
   var text = String(value == null ? '' : value);
   if (!text) return '—';
   var bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-  var ts = bare ? Date.UTC(+bare[1], +bare[2] - 1, +bare[3], 12) : value;
+  var when = bare ? Date.UTC(+bare[1], +bare[2] - 1, +bare[3], 12) : value;
   var opts = { day: 'numeric', month: 'short', year: 'numeric' };
   if (bare) opts.timeZone = 'UTC';
-  var out = typeof CBLocale !== 'undefined' && !isNaN(new Date(ts).getTime()) ? CBLocale.date(ts, opts) : '';
-  return out || (isNaN(new Date(ts).getTime()) ? text : text.slice(0, 10));
+  var written = typeof CBLocale !== 'undefined' && !isNaN(new Date(when).getTime()) ? CBLocale.date(when, opts) : '';
+  return written || (isNaN(new Date(when).getTime()) ? text : text.slice(0, 10));
 }
 function shopStamp(value) {
   if (!value || isNaN(new Date(value).getTime())) return value ? String(value) : '—';

@@ -39,9 +39,9 @@ const sideHeadOf = (row) => { const net = row.balance_minor || 0; if (row.side =
 /** the heads over the whole set, every key present (lib/books-dues.js sideGroups) */
 const sideGroupsOf = (rows) => rows.reduce((heads, row) => { const head = heads[sideHeadOf(row)]; head.count++; head.total_minor += row.balance_minor || 0; return heads; },
   { rcv: { count: 0, total_minor: 0 }, cadv: { count: 0, total_minor: 0 }, adv: { count: 0, total_minor: 0 }, pay: { count: 0, total_minor: 0 } });
-/** each side's owed · paid ahead · net from the heads (lib/books-dues.js sideNets): the customers' two heads as they are, the suppliers' two turned round; null when the answer has no heads */
+/** each side's owed · paid ahead · net from the heads (lib/books-dues.js sideNets, FIN-250): the customers' two heads as they are, the suppliers' two turned round; null when a case hides the heads or plays an older api */
 const sideNetOf = (owed, paid, turned) => ({ owed_minor: turned(owed), paid_ahead_minor: 0 - turned(paid), net_minor: turned(owed + paid) });
-const sideNetsOf = (heads) => (heads ? { customer: sideNetOf(heads.rcv.total_minor, heads.cadv.total_minor, (minor) => minor), supplier: sideNetOf(heads.pay.total_minor, heads.adv.total_minor, (minor) => 0 - minor) } : null);
+const sideNetsOf = (heads) => (heads && heads.cadv ? { customer: sideNetOf(heads.rcv.total_minor, heads.cadv.total_minor, (minor) => minor), supplier: sideNetOf(heads.pay.total_minor, heads.adv.total_minor, (minor) => 0 - minor) } : null);
 /** GET /api/books/dues */
 const dues = (parties, o) => withSideNet(duesAnswer(parties, o));
 const withSideNet = (answer) => (answer.side_net === undefined ? Object.assign(answer, { side_net: sideNetsOf(answer.side_groups) }) : answer);

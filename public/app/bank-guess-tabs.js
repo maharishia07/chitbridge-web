@@ -65,23 +65,32 @@ function bghLineHtml(item, extra, lead) {
   const line = item.line || {};
   return '<div class="bht-row" data-testid="bank-line-' + bkstE(item.key) + '">' + (lead || '') + '<span class="grow"><b>' + bkstE(bghWords('d', line.date, () => bkDate(line.date)) + ' · ' + String(line.narration || '').slice(0, 80)) + '</b><br><small>' + bkstE(bghSmallPrint(item)) + '</small></span>' + (extra || '') + '</div>';
 }
+/** where a group's lines go, in words: the party's name for a party's ledger, else the ledger's name; '' with no ledger */
+function bghGoesTo(group) {
+  const party = group.items[0].party && group.items[0].party.name;
+  if (!group.ledger) return '';
+  return /^party:/.test(group.ledger) && party ? party : bghLedgerName(group.ledger);
+}
 /** a group of lines: its words, how many, where they go, a tick box (Sure tier) and its own Yes */
 function bghGroupHtml(group, tick) {
+  const may = bghMayAct();
   BANK_GUESS_GROUPS.groups[group.id] = group;
-  const id = bkstE(group.id), party = group.items[0].party && group.items[0].party.name, label = group.ledger ? (/^party:/.test(group.ledger) && party ? party : bghLedgerName(group.ledger)) : '', head = '<b>' + bkstE(group.phrase || tx('Lines without words')) + '</b> · ' + bkstE(txn('{count} line', '{count} lines', group.keys.length) + (label ? ' → ' + label : ''));
+  const id = bkstE(group.id), label = bghGoesTo(group), head = '<b>' + bkstE(group.phrase || tx('Lines without words')) + '</b> · ' + bkstE(txn('{count} line', '{count} lines', group.keys.length) + (label ? ' → ' + label : ''));
   group.label = group.phrase + (label ? ' → ' + label : '');
-  return '<div class="bht-group" data-testid="bank-group"><div class="bht-row">' + (tick ? '<input data-cbsid="BKS014-I32" type="checkbox" checked data-g="' + id + '" data-testid="bank-group-tick" aria-label="' + bkstE(tx('Include this group')) + '">' : '') + '<span class="grow">' + head + '</span>' +
-    '<button data-cbsid="BKS014-B98" type="button" class="bks-btn" data-testid="bank-group-yes" data-g="' + id + '" onclick="bghYesPress(this)">' + bkstE(tx('Yes')) + '</button></div>' + group.items.map((item) => bghLineHtml(item)).join('') + '</div>';
+  return '<div class="bht-group" data-testid="bank-group"><div class="bht-row">' + (tick && may ? '<input data-cbsid="BKS014-I32" type="checkbox" checked data-g="' + id + '" data-testid="bank-group-tick" aria-label="' + bkstE(tx('Include this group')) + '">' : '') + '<span class="grow">' + head + '</span>' +
+    (may ? '<button data-cbsid="BKS014-B98" type="button" class="bks-btn" data-testid="bank-group-yes" data-g="' + id + '" onclick="bghYesPress(this)">' + bkstE(tx('Yes')) + '</button>' : '') + '</div>' + group.items.map((item) => bghLineHtml(item)).join('') + '</div>';
 }
 /** the Guessed tab: Sure, then Likely, each with its groups; the Sure tier has ONE Yes over the ticked groups */
 function bghGuessedHtml(groups) {
-  const sure = groups.sure.length ? '<h4>' + bkstE(tx('Sure')) + '</h4><div class="pe-note">' + bkstE(tx('The amount is exactly one open invoice or bill of the party the words name.')) + '</div><button data-cbsid="BKS014-B99" type="button" class="bks-btn" data-testid="bank-sure-yes" onclick="bghYesSure()">' + bkstE(tx('Yes to every ticked group')) + '</button>' + groups.sure.map((one) => bghGroupHtml(one, true)).join('') : '';
+  const sure = groups.sure.length ? '<h4>' + bkstE(tx('Sure')) + '</h4><div class="pe-note">' + bkstE(tx('The amount is exactly one open invoice or bill of the party the words name.')) + '</div>' + (bghMayAct() ? '<button data-cbsid="BKS014-B99" type="button" class="bks-btn" data-testid="bank-sure-yes" onclick="bghYesSure()">' + bkstE(tx('Yes to every ticked group')) + '</button>' : '') + groups.sure.map((one) => bghGroupHtml(one, true)).join('') : '';
   const likely = groups.likely.length ? '<h4>' + bkstE(tx('Likely')) + '</h4><div class="pe-note">' + bkstE(tx('Guessed from words you or your books have used before. A Yes adds the line as it is shown.')) + '</div>' + groups.likely.map((one) => bghGroupHtml(one, false)).join('') : '';
-  const board = typeof bgbBoardHtml === 'function' ? bgbBoardHtml([].concat(...groups.likely.map((one) => one.items)), 'guessed') : ''; /* the same group board as Needs you, over the likely guesses */
+  const board = bghMayAct() && typeof bgbBoardHtml === 'function' ? bgbBoardHtml([].concat(...groups.likely.map((one) => one.items)), 'guessed') : ''; /* the same group board as Needs you, over the likely guesses */
   return board + sure + likely || '<div class="pe-note" data-testid="bank-guess-none">' + bkstE(tx('Nothing is guessed on this statement.')) + '</div>';
 }
+/** may this seat answer or add a line: the Bank page's one rule (cap-bank.js bkbMayAct). A reader sees the lines and draws no Answer, Yes or tick */
+const bghMayAct = () => typeof bkbMayAct !== 'function' || bkbMayAct();
 /** the Answer button of a line: the ONE button, drawn on Needs you and on All lines (it opens the answer in the row) */
-const bghAnswerButton = (item) => '<button data-cbsid="BKS014-B30" type="button" class="bks-btn" data-testid="bank-line-answer" data-key="' + bkstE(item.key) + '" onclick="bghAnswerPress(this)">' + bkstE(tx('Answer')) + '</button>';
+const bghAnswerButton = (item) => !bghMayAct() ? '' : '<button data-cbsid="BKS014-B30" type="button" class="bks-btn" data-testid="bank-line-answer" data-key="' + bkstE(item.key) + '" onclick="bghAnswerPress(this)">' + bkstE(tx('Answer')) + '</button>';
 /** the buttons of a Needs you line: Answer, and Ask me later (or Put back on the list for a line already asked later) */
 function bghNeedButtons(item, asked) {
   const ref = bkstE(item.ref);
@@ -110,7 +119,7 @@ function bghNeedsHtml(account, groups) {
   const row = (item, asked) => bghLineHtml(item, bghNeedButtons(item, asked) + (item.key === bghRow().key ? bgrOpenHtml() : ''), typeof bulkTickHtml === 'function' ? bulkTickHtml(item) : '');
   const shownNow = typeof bulkRows === 'function' ? bulkRows(now) : now, checking = typeof bulkReviewing === 'function' && bulkReviewing();
   const drawn = bghWindow(shownNow, 'needs');
-  return (typeof bgbBoardHtml === 'function' ? bgbBoardHtml(now) : '') + (typeof bulkBarHtml === 'function' ? bulkBarHtml(now) : '') + (drawn.list.map((item) => row(item, false)).join('') + drawn.more || (checking ? '' :  '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>')) +
+  return (bghMayAct() && typeof bgbBoardHtml === 'function' ? bgbBoardHtml(now) : '') + (typeof bulkBarHtml === 'function' ? bulkBarHtml(now) : '') + (drawn.list.map((item) => row(item, false)).join('') + drawn.more || (checking ? '' :  '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>')) +
     (held.length ? '<details data-testid="bank-later"><summary>' + bkstE(txn('{count} line for later', '{count} lines for later', held.length)) + '</summary>' + held.map((item) => row(item, true)).join('') + '</details>' : '');
 }
 /** the Bank page's own row of every controller item, read once per paint (the pairing bkbRawOfKey reads for one key: the row the reconciliation list draws, with its entry and its accept) */

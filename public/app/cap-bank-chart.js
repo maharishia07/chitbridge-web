@@ -4,7 +4,7 @@
  * RISK      money
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNS      "In your books today" (one figure per bank account) · the compact control line ‹ [period ▾] › … [chart type ▾] · the month-end balance chart (Line · Columns · Bars · Table) with the currency on every value ·
- *           a tick under a signed month and ONE sentence above the chart for what is not signed off · each month's link to its statement (#bank/<account>/<YYYY-MM>, the address bankHomeRoute reads).
+ *           a tick under a signed month and ONE sentence above the chart for what is not signed off and what has no statement · each month's link to its statement (#bank/<account>/<YYYY-MM>, the address bankHomeRoute reads).
  * CALLED BY cap-bank-statements.js (bkstHomeHtml draws the figure, bankStmtPaint calls bankChartMount) · cap-bank-home.js (bankHomeGridHtml draws the slot). Loaded after cap-bank-home.js (accounts.html); CBDraw (engine/chart-draw.js + app/chart-draw-views.js) and the list control (CBList) load with the overview group.
  * FLOW      paint → bankChartMount → per account: ONE small ledger read of this month (the figure) + ONE ledger read of the shown period (the months) → CBDraw.periodMount (‹ period ›) → CBDraw.seriesMount (view) → a step to another financial year reloads the box for that year (bankHomePickFy) so the links and words follow.
  * ⭐ ONE READER, NO NEW SUM: every figure is the ledger's OWN running balance in the one reply, cut by the page's one reader bkbAsAt (cap-bank.js): the books figure of a statement's days, the Trial balance bank line and the Balance sheet read the same ledger, so
@@ -105,15 +105,17 @@ function bkcMonthWords(keys, picked) {
   });
   return runs.map((run) => (run.from === run.to ? name(run.from) : txf('{from} to {to}', { from: name(run.from), to: name(run.to) }))).join(', ');
 }
-/** THE ONE SENTENCE above an account's chart: the months not signed off and the lines that wait, the count being the one the "Answer n lines" button says (bhcOwed: the server's, the same on a fresh load and on return); '' when every month is signed off or nothing is known */
+/** THE ONE SENTENCE above an account's chart: the months not signed off (a signature is owed) and the lines that wait, the count being the one the "Answer n lines" button says (bhcOwed: the server's, the same on a fresh load and on return); then the months with no statement (a file is owed); then the months that moved. '' when every month is signed off or nothing is known */
 function bkcUnsignedLine(account, keys) {
   const today = bkcToday().slice(0, 7), past = keys.filter((month) => month <= today);
-  const moved = past.filter((month) => bkcLapsed(account, month)), unsigned = past.filter((month) => ['open', 'missing'].indexOf(bkcStateOf(account, month)) >= 0 && !bkcLapsed(account, month));
+  const moved = past.filter((month) => bkcLapsed(account, month)), owed = (state) => past.filter((month) => bkcStateOf(account, month) === state && !bkcLapsed(account, month));
+  const unsigned = owed('open'), missing = owed('missing');
   const said = [];
   if (unsigned.length) {
     const months = bkcMonthWords(keys, unsigned), count = typeof bhcOwed === 'function' ? bhcOwed(BKST.data, account) : 0;
     said.push(count ? txn('{months} not signed off, {count} line to answer', '{months} not signed off, {count} lines to answer', count, { months }) : txf('{months} not signed off', { months }));
   }
+  if (missing.length) said.push(txn('{months} has no statement', '{months} have no statement', missing.length, { months: bkcMonthWords(keys, missing) }));
   if (moved.length) said.push(txf('{months} changed after sign off', { months: bkcMonthWords(keys, moved) }));
   return said.join('. ');
 }
@@ -179,9 +181,10 @@ function bkcMountOne(host, account) {
   slot.innerHTML = '<p class="bkc-signed" data-testid="bank-chart-signed-' + bkcE(id) + '" role="status"></p><div class="bkc-ctl"><div class="bkc-per" data-bkc-per></div><div class="bkc-view" data-bkc-view></div></div>';
   const view = CBDraw.seriesMount(slot.querySelector('[data-bkc-view]'), [], {
     tid: 'bank-chart-' + id, view: bkcPhoneView(),
-    storeKey: 'cb.bank.chartView',
+    storeKey: 'cb.bank.chartView', headline: false, /* the card above already says today's figure, once */
     codes: { view: 'BKS014-S02' },
     aria: tx('Month-end balance in your books'),
+    sheetName: [tx('Month-end balance in your books'), account.name].filter(Boolean).join(' · '), /* the arrow's page says which account */
     fmt: (minor) => bkMoney(minor, currency), currency,
     hrefOf: (month) => bkcHrefOf(account, month),
     colourOf: (month) => bkcColourOf(account, month),
@@ -190,8 +193,14 @@ function bkcMountOne(host, account) {
     monthWord: (key) => bkstMonth(key) + ' ' + key.slice(0, 4),
     words: { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Month'), amount: tx('Balance'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') }
   });
+  bkcMountPeriod(slot.querySelector('[data-bkc-per]'), account, view);
+}
+/** the account's period picker: every period it shows is read and painted into the chart */
+function bkcMountPeriod(picker, account, view) {
+  const now = bkcToday(),
+    id = String(account.account_id);
   const loaded = { first: true };
-  CBDraw.periodMount(slot.querySelector('[data-bkc-per]'), {
+  CBDraw.periodMount(picker, {
     tid: 'bank-chart-period-' + id,
     storeKey: 'cb.bank.chartPeriod',
     codes: { period: 'BKS014-S03', step: 'BKS014-B70' },
