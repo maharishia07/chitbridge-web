@@ -47,7 +47,7 @@ W.run('bill', async (w) => {
   const type = async (name) => { await page.fill('#q', name); await page.waitForTimeout(250); await page.press('#q', 'Enter'); await page.waitForTimeout(500); };
   const cart = () => page.evaluate(() => CART.map((l) => ({ name: l.name, qty: l.qty, price: l.price, mods: (l.mods || []).map((m) => m.option) })));
   const figure = (text) => Number(String(text).replace(/[^0-9.]/g, '')); /* the amount in a money text */
-  const note = () =>page.evaluate(() => (document.getElementById('lastnote') || {}).textContent || '');
+  const note = () => page.evaluate(() => (document.getElementById('lastnote') || {}).textContent || '');
   const screenText = () => page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
 
   await w.step('TB1', 'Till -> type "Masala Dosa", Enter -> the bill has one Masala Dosa at the shelf price', async () => {
