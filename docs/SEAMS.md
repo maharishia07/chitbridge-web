@@ -23,7 +23,7 @@ of file each thing is; this says what already does the job.
 | 171 | `entry` | `books-store.js` |  |
 | 162 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 159 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
-| 151 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
+| 152 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 150 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
 | 148 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 146 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
@@ -112,10 +112,10 @@ of file each thing is; this says what already does the job.
 | 57 | `changed` | `cap-catalogue.js` | an import landed (the _cfImportRun painter calls this) — |
 | 57 | `order` | `cap-iddocs.js` | the document schemes in display order, cut to the ones this country's catalogue offers (all of them until the  |
 | 57 | `missing` | `signin-pending.js` | a store failure that means "b879 is not applied": |
+| 56 | `load` | `bank-waiting.js` | read the waiting list (kept for HOLD_MS); a failure, or a list not read to its end, is remembered as unknown,  |
 | 56 | `held` | `books-grant-api.js` |  |
 | 56 | `column` | `books-source-gen.js` | the extra insert column of a re-post (generation above 0 only); pushes its value → { columns, marks } |
 | 55 | `CBAction` | `accounts-shell.js` | Every writing control and whether it uses this: |
-| 55 | `load` | `bank-waiting.js` | read the waiting list (kept for HOLD_MS); a failure, or a list not read to its end, is remembered as unknown,  |
 | 55 | `send` | `crm-groups.js` | a real send goes through the ONE sender per allowed member. |
 | 54 | `start` | `app.html` |  |
 | 54 | `options` | `bank-lines.js` | cfg.extra { columns, actions, head, wrapStatus(row, iconHtml) } what a page adds (the owner's page: |
