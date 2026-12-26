@@ -15,8 +15,12 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail
 const J = (r, status, body) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 const PARTY = '11111111-2222-4333-8444-555555555555';
 let logged = [], refuse = false, promised = [], filed = [], server = 'new', many = false;
+/* the bill as the server holds it when it is read again at the press: net of money paid ahead */
+let due = 125000, disputed = false, unreadBill = false, unreadHistory = false;
 async function route(r) {
   const u = new URL(r.request().url()), p = u.pathname;
+  if (p === '/api/books/payments/preview') return unreadBill ? J(r, 500, { error: 'no', message: 'no' }) : J(r, 200, { currency: 'AUD', party: { party_id: PARTY, name: 'Harbour Cafe' }, proposal: [{ against_ref: 'SC-1083', bill_no: 'SC-1083', due_date: '2026-12-01', open_minor: 125000, due_minor: due, disputed }] });
+  if (p === '/api/crm/parties/' + PARTY + '/timeline' && unreadHistory) return J(r, 500, { error: 'no', message: 'no' });
   if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
   if (p === '/api/books/health') return J(r, 200, books.health({ currency: 'AUD', waiting: [] }));
   if (p === '/api/crm/followups') { filed.push(r.request().postDataJSON()); return J(r, 201, { followup: {} }); }
@@ -29,6 +33,7 @@ async function route(r) {
   }
   if (p === '/api/crm/parties/' + PARTY + '/timeline' && many) return J(r, 200, { entries: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ kind: 'interaction', interaction_kind: 'call', at: '2026-12-0' + (8 - n) + 'T03:00:00Z', body: 'Reminder call number ' + n })) });
   if (p === '/api/crm/parties/' + PARTY + '/timeline') return J(r, 200, { entries: [
+    ...logged.map((one) => ({ kind: 'interaction', interaction_kind: one.kind, at: new Date().toISOString(), body: one.body })),
     { kind: 'interaction', interaction_kind: 'message', at: '2026-12-20T03:00:00Z', body: 'Reminder for SC-1083 opened in WhatsApp · A$1,250.00' },
     { kind: 'ledger', at: '2026-12-19T03:00:00Z' },
     { kind: 'interaction', interaction_kind: 'call', at: '2026-12-12T03:00:00Z', body: 'Reminder call for SC-1083 · A$1,250.00' }] });
@@ -52,8 +57,8 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port, b = await chromium.launch(), threw = [];
-  for (const [w, h] of [[1138, 674], [390, 844]]) {
-    logged = []; refuse = false;
+  for (const [w, h] of [[1138, 674], [1366, 768], [390, 844]]) {
+    logged = []; refuse = false; due = 125000;
     const ctx = await b.newContext({ viewport: { width: w, height: h }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
     const outside = [];
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => { outside.push(r.request().url()); return r.abort(); });
@@ -99,6 +104,60 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     ok(link.startsWith('https://wa.me/61491570006?text=') && decodeURIComponent(link.split('text=')[1] || '') === 'Hello Harbour & Sons,\nSC-1083 is due.', tag + ': WhatsApp gets the whole text: ' + link.slice(0, 120));
     await there('remind_close').click();
     ok(await there('remind_draft').count() === 0 || !(await there('remind_draft').isVisible()), tag + ': words already used close without a question');
+    /* pressed again after closing: WhatsApp opens, and there is still one record; the window says when they were last reminded */
+    outside.length = 0;
+    await open('+61 491 570 006');
+    ok(await shown('remind_last') && /^Last reminded /.test(await there('remind_last').innerText()), tag + ': the window says when they were last reminded, in the shop\'s own date form (locale en-AU)');
+    await there('remind_whatsapp').click();
+    await p.waitForTimeout(1500);
+    ok(logged.length === 1 && outside.some((url) => url.startsWith('https://wa.me/')), tag + ': pressed again after closing: one record only (' + logged.length + ')');
+    await there('remind_close').click();
+    /* read again at the press: an amount that moved, a dispute and a bill that cannot be read open nothing */
+    logged = []; outside.length = 0;
+    await open('+61 491 570 006');
+    due = 100000;
+    await there('remind_whatsapp').click();
+    await p.waitForTimeout(1200);
+    ok(logged.length === 0 && !outside.some((url) => url.startsWith('https://wa.me/')) && /The amount is now A\$1,000\.00/.test(await there('remind_note').innerText()) && /A\$1,000\.00/.test(await there('remind_for').innerText()) && /A\$1,000\.00/.test(await there('remind_draft').inputValue()), tag + ': money paid meanwhile: the new amount is shown and nothing opens');
+    disputed = true;
+    await there('remind_whatsapp').click();
+    await p.waitForTimeout(1200);
+    ok(logged.length === 0 && /disputed now/.test(await there('remind_note').innerText()), tag + ': a bill disputed meanwhile opens nothing');
+    disputed = false; unreadBill = true;
+    await there('remind_whatsapp').click();
+    await p.waitForTimeout(1200);
+    ok(logged.length === 0 && !outside.some((url) => url.startsWith('https://wa.me/')) && (await there('remind_note').innerText()).trim().length > 0, tag + ': a bill that could not be read again opens nothing and says why');
+    unreadBill = false; due = 125000;
+    await there('remind_close').click();
+    /* the earlier messages could not be read: said in words, with a way to try again */
+    unreadHistory = true;
+    await open('+61 491 570 006');
+    ok(await shown('remind_history_retry') && /Could not read the earlier messages\./.test(await there('remind_history').innerText()), tag + ': history that could not be read is said');
+    unreadHistory = false;
+    await there('remind_close').click();
+    /* the dark theme: the line about the last reminder keeps AA contrast (at least 4.5 to 1) */
+    await p.evaluate(() => localStorage.setItem('cb_theme', 'dark'));
+    await p.reload();
+    await p.waitForSelector('[data-testid="acc-nav-dues"]', { state: 'attached', timeout: 20000 });
+    logged = [];
+    await open('+61 491 570 006');
+    await shown('remind_last');
+    const contrast = await p.evaluate(() => {
+      const light = (colour) => { const [r, g, b] = colour.match(/[\d.]+/g).slice(0, 3).map((n) => { const c = Number(n) / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const line = document.querySelector('[data-testid="remind_last"]');
+      let under = line;
+      while (under && /rgba\(.*, 0\)|transparent/.test(getComputedStyle(under).backgroundColor)) under = under.parentElement;
+      const [hi, lo] = [light(getComputedStyle(line).color), light(getComputedStyle(under).backgroundColor)].sort((a, c) => c - a);
+      return Math.round(((hi + 0.05) / (lo + 0.05)) * 10) / 10;
+    });
+    ok(contrast >= 4.5, tag + ': dark theme, contrast of the last-reminded line ' + contrast);
+    await there('remind_close').click();
+    await p.evaluate(() => localStorage.removeItem('cb_theme'));
+    await p.reload();
+    await p.waitForSelector('[data-testid="acc-nav-dues"]', { state: 'attached', timeout: 20000 });
+    logged = [];
+    await open('+61 491 570 006');
+    await there('remind_close').click();
     refuse = true; outside.length = 0; logged = []; promised = []; filed = []; server = 'new'; many = true;
     await open('+61 491 570 006');
     await there('remind_earlier').first().waitFor({ state: 'visible', timeout: 20000 });
