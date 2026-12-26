@@ -1,5 +1,5 @@
 /* app/place-plmonths.js — PROFIT AND LOSS, the new form (switch word plmonths, 26 Dec 2026): one title line of choices, one line of results, then the table month by month.
- * OWNS      CBPlMonths.view(body) (the page) · the columns choice and its memory (device key cb_pl_columns) · the results line · the day and month words of the page
+ * OWNS      CBPlMonths.view(body) (the page) · the columns choice and its memory (device key cb_pl_columns) · the results line · the month words of the page
  * CALLED BY app/books-places.js: fetched with place-plmonths.css only when the word is on, it hands over its painter (CBPlaces.add); off, nothing here is loaded or run
  * FLOW      GET /pl (with by=month unless chosen otherwise) → months: plcTable with its own headings and "% of income" · whole period: the page's own table (bkPlTableRows) · a figure or a name opens the ledger's window
  * ⭐ NO SUM HERE: every figure is the server's reply.
@@ -26,10 +26,9 @@
     return chosen() || 'month';
   }
 
-  /** "02 Jan 2027" (titles, paper) */
+  /** "02 Jan 2027" (titles, paper): the one date helper */
   function longDay(day) {
-    var text = String(day);
-    return text.slice(8, 10) + ' ' + root.monthNames('short')[Number(text.slice(5, 7)) - 1] + ' ' + text.slice(0, 4);
+    return root.shopDay(day, 'full');
   }
 
   /** a column's heading in a table: "Jul 26", a quarter "Jul – Sep 26" */

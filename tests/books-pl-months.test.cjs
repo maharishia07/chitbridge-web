@@ -13,7 +13,8 @@ let ran = 0;
 const ok = (name) => { ran++; console.log('ok  ' + name); };
 
 global.monthNames = () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-assert.strictEqual(page.longDay('2027-01-02'), '02 Jan 2027');
+global.shopDay = (day, form) => form + ' ' + day;
+assert.strictEqual(page.longDay('2027-01-02'), 'full 2027-01-02'); /* the one date helper, in its long form (titles, paper) */
 assert.strictEqual(page.heading({ from: '2026-07-01', to: '2026-07-31' }, 'month'), 'Jul 26');
 assert.strictEqual(page.heading({ from: '2026-07-01', to: '2026-09-30' }, 'quarter'), 'Jul – Sep 26');
 ok('days and months in the page\'s words');

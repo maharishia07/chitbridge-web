@@ -19,19 +19,19 @@ const J = C.json;
 const SHOTS = path.join(__dirname, 'shots');
 const example = (key) => { const hit = C.load().routes.filter((e) => e.key === key)[0]; return hit ? JSON.parse(JSON.stringify(hit.example)) : null; };
 
-/* HAND FIGURES: five months, July to November 2026. Sales 2,000.00 a month (10,000.00). Rent eight entries a month of 100.00 + n x 10.00 = 1,080.00 (5,400.00). Profit 920.00 a month, 4,600.00, 46% of income */
-const MONTHS = [['2026-07-01', '2026-07-31'], ['2026-08-01', '2026-08-31'], ['2026-09-01', '2026-09-30'], ['2026-10-01', '2026-10-31'], ['2026-11-01', '2026-11-30']];
-const LINES = [];
-MONTHS.forEach(([from]) => [2, 5, 9, 12, 16, 19, 23, 26].forEach((day, n) => LINES.push({ date: from.slice(0, 8) + String(day).padStart(2, '0'), what: 'Rent, part ' + (n + 1), ref: 'PV/' + from.slice(5, 7) + '/' + (n + 1), dr_minor: 10000 + n * 1000, cr_minor: 0 })));
-const five = (each) => [each, each, each, each, each];
-const account = (code, name, month, share, months) => ({ code, name, role: 'x', amount_minor: month * 5, prior_minor: 0, change_bp: null, share_bp: share, prior_share_bp: null, columns_minor: months ? five(month) : undefined });
+/* HAND FIGURES (the drawing's): 01 Jul to 26 Dec 2026. Sales 2,457,194.90 · 7,797.04 · 0 · 20,541.67 · 30,238.77 · 50,568.10 = 2,566,340.48. Rent 30,000.00 in December. Profit 2,536,340.48. October sales are eight entries: seven of 2,500.00 and one of 3,041.67 */
+const MONTHS = [['2026-07-01', '2026-07-31'], ['2026-08-01', '2026-08-31'], ['2026-09-01', '2026-09-30'], ['2026-10-01', '2026-10-31'], ['2026-11-01', '2026-11-30'], ['2026-12-01', '2026-12-26']];
+const SALES = [245719490, 779704, 0, 2054167, 3023877, 5056810];
+const RENT = [0, 0, 0, 0, 0, 3000000];
+const LINES = [2, 5, 9, 12, 16, 19, 23, 26].map((day, n) => ({ date: '2026-10-' + String(day).padStart(2, '0'), what: 'Sale, part ' + (n + 1), ref: 'INV/10/' + (n + 1), dr_minor: 0, cr_minor: n < 7 ? 250000 : 304167 }));
+const account = (code, name, total, share, columns) => ({ code, name, role: 'x', amount_minor: total, prior_minor: 0, change_bp: null, share_bp: share, prior_share_bp: null, columns_minor: columns });
 const reply = (by) => {
   const months = by === 'month';
-  const line = (id, label, side, code, name, month, share) => ({ line: id, label, side, amount_minor: month * 5, prior_minor: 0, change_bp: null, share_bp: share, accounts: [account(code, name, month, share, months)], columns_minor: months ? five(month) : undefined });
-  const out = { currency: 'AUD', from: '2026-07-01', to: '2026-11-30', income: [], expense: [], total_income_minor: 1000000, total_expense_minor: 540000, profit_minor: 460000, profit_share_bp: 4600, total_income_share_bp: 10000, total_expense_share_bp: 5400,
-    period: { preset: 'ytd', step: 0, can_next: false, from: '2026-07-01', to: '2026-11-30' }, presets: [{ id: 'ytd', label: 'This year to date' }], compare: null,
-    by_line: { income: [line('revenue', 'Revenue', 'income', '4000', 'Sales', 200000, 10000)], expense: [line('other', 'Other expenses', 'expense', '6010', 'Rent', 108000, 5400)] } };
-  if (months) Object.assign(out, { by: 'month', columns: MONTHS.map(([from, to]) => ({ from, to, total_income_minor: 200000, total_expense_minor: 108000, profit_minor: 92000 })) });
+  const line = (id, label, side, code, name, total, share, each) => ({ line: id, label, side, amount_minor: total, prior_minor: 0, change_bp: null, share_bp: share, accounts: [account(code, name, total, share, months ? each : undefined)], columns_minor: months ? each : undefined });
+  const out = { currency: 'AUD', from: '2026-07-01', to: '2026-12-26', income: [], expense: [], total_income_minor: 256634048, total_expense_minor: 3000000, profit_minor: 253634048, profit_share_bp: 9883, total_income_share_bp: 10000, total_expense_share_bp: 117,
+    period: { preset: 'ytd', step: 0, can_next: false, from: '2026-07-01', to: '2026-12-26' }, presets: [{ id: 'ytd', label: 'This year to date' }], compare: null,
+    by_line: { income: [line('revenue', 'Revenue', 'income', '4000', 'Sales', 256634048, 10000, SALES)], expense: [line('other', 'Other expenses', 'expense', '6010', 'Rent', 3000000, 117, RENT)] } };
+  if (months) Object.assign(out, { by: 'month', columns: MONTHS.map(([from, to], n) => ({ from, to, total_income_minor: SALES[n], total_expense_minor: RENT[n], profit_minor: SALES[n] - RENT[n] })) });
   return out;
 };
 
@@ -41,9 +41,9 @@ function answer(route) {
   if (p === '/api/books/health') return J(route, 200, books.health({ currency: 'AUD', year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 }, country: books.csStatus('AU', 'Australia') }));
   if (p === '/api/books/pl') return J(route, 200, reply(u.searchParams.get('by')));
   if (/^\/api\/books\/ledger\//.test(p)) {
-    const from = u.searchParams.get('from') || '2026-07-01', to = u.searchParams.get('to') || '2026-11-30';
-    const inside = LINES.filter((line) => line.date >= from && line.date <= to), sum = inside.reduce((total, line) => total + line.dr_minor, 0);
-    return J(route, 200, books.ledger('6010', 'Rent', inside, { currency: 'AUD', closing_minor: sum }));
+    const from = u.searchParams.get('from') || '2026-07-01', to = u.searchParams.get('to') || '2026-12-26';
+    const inside = LINES.filter((line) => line.date >= from && line.date <= to), sum = inside.reduce((total, line) => total + line.cr_minor, 0);
+    return J(route, 200, books.ledger('4000', 'Sales', inside, { currency: 'AUD', closing_minor: -sum }));
   }
   if (p === '/api/books/may') return J(route, 200, books.may({ owner: true }));
   if (p === '/api/books/periods') return J(route, 200, books.periods([]));
@@ -81,23 +81,23 @@ W.run('pl-months', async (w) => {
       await page.waitForSelector('[data-testid="plm-income"]', { timeout: 30000 });
       await page.waitForTimeout(800);
       const s = await seen();
-      const columns = vp.width > 700 ? 8 : 0; /* name, five months, total, % of income */
-      return { ok: /10,000\.00/.test(s.income) && /5,400\.00/.test(s.expenses) && /4,600\.00/.test(s.profit) && /01 Jul 2026 to 30 Nov 2026/.test(s.period) && s.columns === columns && s.sideways <= 1, saw: s };
+      const columns = vp.width > 700 ? 9 : 0; /* name, six months, total, % of income */
+      return { ok: /2,566,340\.48/.test(s.income) && /30,000\.00/.test(s.expenses) && /2,536,340\.48/.test(s.profit) && /01 Jul 2026 to 26 Dec 2026/.test(s.period) && s.columns === columns && s.sideways <= 1, saw: s };
     });
     if (vp.width > 700) {
-      await step('2-window', 'October rent opens the ledger window on October, with the same amount', async () => {
-        const cell = page.locator('[data-testid="pl-cols-table"] tr', { hasText: 'Rent' }).locator('button.bk-dl').nth(3);
+      await step('2-window', 'October sales open the ledger window on October, with the same amount', async () => {
+        const cell = page.locator('[data-testid="pl-cols-table"] button.bk-dl', { hasText: '20,541.67' }).first();
         await cell.click({ timeout: 8000 });
         await page.waitForSelector('[data-testid="ledger-window-row"]', { timeout: 15000 });
         const s = await page.evaluate(() => ({ title: document.querySelector('[data-testid="ledger-window-title"]').parentElement.textContent, rows: document.querySelectorAll('[data-testid="ledger-window-row"]').length, movement: (document.querySelector('[data-testid="ledger-window-movement"]') || {}).textContent || '', differs: document.querySelectorAll('[data-testid="ledger-window-differs"]').length }));
-        return { ok: s.rows === 8 && /1,080\.00/.test(s.movement) && !s.differs && /Oct/.test(s.title), saw: s };
+        return { ok: s.rows === 8 && /20,541\.67/.test(s.movement) && !s.differs && /Oct/.test(s.title), saw: s };
       });
       await step('3-whole', 'Whole period: the statement as one column', async () => {
         await page.locator('[data-testid="ledger-window-close"]').click({ timeout: 8000 });
         await page.selectOption('#plm_by', 'whole');
         await page.waitForSelector('[data-testid="pl-table"]', { timeout: 15000 });
         const s = await seen();
-        return { ok: s.columns === 0 && /4,600\.00/.test(s.profit), saw: s };
+        return { ok: s.columns === 0 && /2,536,340\.48/.test(s.profit), saw: s };
       });
     }
     await ctx.close();
