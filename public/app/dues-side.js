@@ -46,15 +46,21 @@
       sorts: (page.sorts || []).concat(bkDuesSorts()),
       filters: bkNeedFilters(),
       next: function (row) { return bkDuesNext(row, currency); },
-      empty: { title: tx(page.empty) }
+      empty: { title: tx(page.empty) },
+      bottom: underList /* the rows stop above what stands under the list, so that line is whole */
     };
+  }
+  /** the height of what stands under the list (the payment pattern line) → the room the list leaves for it */
+  function underList() {
+    var box = document.querySelector('[data-testid="pay-pattern"]');
+    return box ? box.offsetHeight + 16 : 8;
   }
   /** the frame: one line at the top with the New document door at its end (page.title), else the door and, on the customers' side, the net line · needs chips · list */
   function frame(body, page, reply, currency) {
     var door = typeof CBBooksStart !== 'undefined' ? CBBooksStart.docDoor(page.docKind, page.tab) : '';
     var said = page.title ? page.title(reply, currency) : '';
     var netLine = !page.title && page.side === 'rcv' ? bkDuesNetLine(reply, currency) : '';
-    var top = page.title ? '<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between"><div data-testid="dues-title">' + esc(said) + '</div>' + door + '</div>' : door;
+    var top = page.title ? '<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:10px"><div data-testid="dues-title">' + esc(said) + '</div>' + door + '</div>' : door;
     body.innerHTML = '<div class="attn-col">' + top + '<div id="bk_needs_head"></div>' +
       (netLine ? '<div data-testid="dues-net" class="muted" style="padding:4px 12px">' + esc(netLine) + '</div>' : '') +
       '<div id="bkl_dues" data-testid="dues-list"></div></div>';
@@ -91,8 +97,8 @@
       if (page.quiet) BK.needsQuiet = page.quiet(reply, currency, BK.needsQuiet);
       BK.needsBrief = page.brief ? page.side : null;
       bkNeedsHead();
+      bkDuesPatternBox(page.side, body, reply); /* before the list: the list measures it */
       draw(host, page, reply, currency, listOptions(page, currency, facts, reply, reread));
-      bkDuesPatternBox(page.side, body, reply);
     } catch (failure) {
       body.innerHTML = scrErr(failure, tx(page.what), 'duesSideAgain()'); /* the one failure card, with Try again */
     }

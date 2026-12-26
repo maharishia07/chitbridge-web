@@ -68,6 +68,12 @@
     var age = bkDuesAge(row);
     return row.oldest_due ? esc(tableDay(row.oldest_due)) + (age ? ' <span style="color:var(--grey)">· ' + esc(tx(age)) + '</span>' : '') : bkLgDash();
   }
+  /** a late row keeps the button of its next step in view (Remind, else Receive); the other buttons come when the row is pointed at */
+  function actCell(row, buttons) {
+    if (!row.days_late) return buttons;
+    var step = row.next_step && row.next_step.step === 'remind' ? 'remind' : 'pay';
+    return '<span class="dl-step" data-step="' + step + '">' + buttons + '</span>';
+  }
   /** true unless the server left this key out of every row (an auditor, a firm): then its column is not drawn at all, never drawn empty */
   function sent(reply, key) {
     var parties = (reply && reply.parties) || [];
@@ -88,7 +94,7 @@
       sent(reply, 'next_step') && { key: 'next', label: tx('Next step'), prio: 2, keep: true, w: 90, html: true, cell: function (row) { return esc(nextWords(row)) || bkLgDash(); } },
       old.needs && Object.assign({}, old.needs, { prio: 6, w: 170 }),
       old.oldest && Object.assign({}, old.oldest, { prio: 6, w: 170, cell: oldestCell }),
-      Object.assign({}, old.act, { w: 150 })
+      old.act && Object.assign({}, old.act, { w: 150, cell: function (row) { return actCell(row, old.act.cell(row)); } })
     ].filter(Boolean);
   }
   /** the one line at the top: whose oldest bill groups them, what is owed and paid ahead, what is late. Every figure is the server's */

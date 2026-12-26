@@ -38,7 +38,7 @@
     if (row.after_minor != null && row.after_minor < 0) said.push(tx('More than the books hold')); /* sum-ok: a sign only, the server's own figure */
     return said.join(' · ');
   }
-  /** "After it" is drawn only when the server says the cheques already written are taken off; without them it would show more money than there is */
+  /** "Left after it" is drawn only when the server says the cheques already written are taken off; without them it would show more money than there is */
   function afterShown(list) { return moneyToday(list) != null && list.cheques_counted === true; }
   /** the money the bills are paid from, as the server says it: bank and drawer (money_minor); an older api sends the one figure as bank_minor */
   function moneyToday(list) { return list.money_minor != null ? list.money_minor : list.bank_minor; }
@@ -46,11 +46,11 @@
   function shownRows(list) {
     return afterShown(list) ? list.rows : list.rows.map(function (row) { return Object.assign({}, row, { after_minor: null }); });
   }
-  /** what the figures under "After it" start from, and what they leave out */
+  /** what the figures under "Left after it" start from, and what they leave out */
   function headWords(list, currency) {
     if (moneyToday(list) == null) return tx('Bills by due day');
     var said = txf('Money today {amount}.', { amount: bkMoney(moneyToday(list), currency) }) + ' ' + (afterShown(list)
-      ? tx('After it takes off the cheques written and the bills above, not money coming in, tax or pay.')
+      ? tx('Left after it: cheques written and the bills above taken off; money coming in, tax and pay not counted.')
       : tx('What is left after each bill is not shown yet: cheques already written are not counted.'));
     return list.overdraft_words ? said + ' ' + list.overdraft_words : said;
   }
@@ -83,14 +83,14 @@
   function moneyColumn(key, label, currency) {
     return { key: key, label: label, prio: 1, keep: true, num: true, w: 110, html: true, cell: function (row) { return row[key] == null ? bkLgDash() : esc(bkMoney(row[key], currency)); } };
   }
-  /** the columns of the bill list; "After it" only when the server has taken the written cheques off */
+  /** the columns of the bill list; "Left after it" only when the server has taken the written cheques off */
   function columns(list, currency) {
     return [
       { key: 'name', label: tx('Supplier'), prio: 1, keep: true, w: 150, html: true, cell: function (row) { return esc(row.name); } },
       { key: 'bill_no', label: tx('Bill'), prio: 3, w: 90, html: true, cell: billCell },
       { key: 'due_date', label: tx('Due'), prio: 1, keep: true, w: 125, minw: 125, html: true, cell: function (row) { return row.due_date ? '<span style="white-space:nowrap">' + esc(tableDay(row.due_date)) + '</span>' : bkLgDash(); } },
       moneyColumn('amount_minor', tx('Amount'), currency),
-      afterShown(list) ? moneyColumn('after_minor', tx('After it'), currency) : null,
+      afterShown(list) ? moneyColumn('after_minor', tx('Left after it'), currency) : null,
       { key: 'note', label: tx('What to know'), prio: 2, keep: true, w: 170, html: true, cell: function (row) { return esc(noteWords(row)) || bkLgDash(); } },
       { key: 'act', label: ' ', prio: 1, pin: 'end', w: 70, html: true, cell: payButton }
     ].filter(Boolean);
