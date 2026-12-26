@@ -32,8 +32,7 @@ require('./lib/ready-manifest.cjs');   /* a plain run starts as CI's shard start
 const { laterWord, stopsLoading, rows, ownFigure } = require('./lib/home-alerts.cjs');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
-const C = require('./lib/contract.cjs');
-const J = C.json;   /* every answer is held to the API contract on the way out (OB-2 answers /api/facts/crm) */
+const C = require('./lib/contract.cjs'), J = C.json;   /* every answer is held to the API contract on the way out (OB-2 answers /api/facts/crm) */
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -494,8 +493,7 @@ function route(S, r) {
 
   const mine = threw.filter((m) => !/fonts|favicon/i.test(m));
   ok(mine.length === 0, 'no page error' + (mine.length ? ' — ' + mine.slice(0, 3).join(' | ').slice(0, 300) : ''));
-  const held = C.finish(); ok(held[0], held[1]);
-  await b.close(); srv.close();
+  const held = C.finish(); ok(held[0], held[1]); await b.close(); srv.close();
   console.log('\n  one-person: ' + pass + ' passed, ' + fail + ' failed');
   process.exitCode = fail ? 1 : 0;
 /* a harness that stops part-way is a failed check, said as one — a break that strands it must still read as caught */
