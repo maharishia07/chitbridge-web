@@ -1,5 +1,7 @@
 /* app/place-doing.css — How we are doing, the new page (place-doing.js). Every rule hangs under .do: nothing reaches another page. */
 .do { padding: 0 12px 12px; color: var(--ink, #2a2418); }
+body:has(.do .do-pics) .titlebar { flex: none; } /* the shared .ov-pics rule makes .main a fixed column: without this the heading is squeezed and its first line (the way back) is cut */
+body:has(.do .do-pics) .content { overflow-y: auto; } /* and this page scrolls in the space under the heading */
 .do .do-bar { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin: 6px 0 10px; }
 .do .do-bar h1 { margin: 0; font-size: var(--fs-4, 22px); }
 .do .do-bar select { margin-left: auto; }
