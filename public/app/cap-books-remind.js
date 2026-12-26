@@ -1,7 +1,7 @@
 /* app/cap-books-remind.js — THE REMINDER FOR A BILL WITH NO MESSAGE THREAD (26 Dec 2026): the whole window, earlier contact on top, the words to change, WhatsApp and Call.
  * ID        BKS001
  * OWNER     cb-finance (the record and its privacy gate are CRM's: POST /crm/parties/:id/interactions; the history is its timeline)
- * OWNS      bkRemindPlain (the window) · bkRemindSay (record, then WhatsApp or the call) · bkRemindHistory · bkRemindPromise (a promise to pay: the call outcome "Will pay") · bkRemindLeave
+ * OWNS      bkRemindPlain (the window) · bkRemindSay (read the bill again, record once, then WhatsApp or the call) · bkRemindHistory · bkRemindPromise (a promise to pay: the call outcome "Will pay") · bkRemindLeave
  * CALLED BY cap-books.js bkRemindOpen, which loads this file the first time it is needed; a bill with a thread keeps the thread
  * FLOW      press Remind ──▶ this window ──▶ WhatsApp / Call ──▶ one record on the party (the server's privacy gate answers first) ──▶ the app on the phone
  * CARD      16-finance/cb-accounts
@@ -43,11 +43,15 @@ function bkRemindDue(day) {
   if (!(late > 0)) return due;
   return due + ', ' + (late === 1 ? tx('1 day late') : txf('{n} days late', { n: late }));
 }
+/** the bill's own line: its number, what is asked, its day */
+function bkRemindForLine(target) {
+  return bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date) + ' · ' + bkMoney(target.bill.due_minor, target.currency) + ' · ' + bkRemindDue(target.bill.due_date);
+}
 /** the window's body: the bill, what was said before, the words, the two ways */
 function bkRemindBody(target, words) {
   return (
     '<div data-testid="remind_for" style="margin-bottom:8px">' +
-    esc(bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date) + ' · ' + bkMoney(target.bill.due_minor, target.currency) + ' · ' + bkRemindDue(target.bill.due_date)) +
+    esc(bkRemindForLine(target)) +
     '</div><div data-testid="remind_nothread">' +
     '<div id="remind_history" data-testid="remind_history" aria-live="polite">' + esc(tx('Reading…')) + '</div>' +
     '<textarea data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' id="remind_words" data-testid="remind_draft" class="inp" rows="3" aria-label="' + esc(tx('Your reminder')) + '" style="width:100%;max-height:14em;overflow:auto" oninput="bkRemindGrow(this)">' + esc(words) + '</textarea>' +
@@ -67,6 +71,58 @@ function bkRemindDay(moment) {
   if (isNaN(at)) return '';
   return shopDay(at.getFullYear() + '-' + String(at.getMonth() + 1).padStart(2, '0') + '-' + String(at.getDate()).padStart(2, '0'), 'short');
 }
+/** the line one reminder of this bill leaves on the party, by the way it went */
+function bkRemindRecord(target, call, amount) {
+  var about = { no: bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date), amt: amount };
+  return txf(call ? 'Reminder call for {no} · {amt}' : 'Reminder for {no} opened in WhatsApp · {amt}', about);
+}
+/** "Last reminded 20 Dec 26": the newest record of either way for this bill; '' when there is none */
+function bkRemindLastLine(target, said) {
+  var starts = [bkRemindRecord(target, false, ''), bkRemindRecord(target, true, '')];
+  var last = said.filter(function (entry) { return starts.some(function (start) { return entry.body.indexOf(start) === 0; }); })[0];
+  return last ? '<p class="sub" data-testid="remind_last">' + esc(txf('Last reminded {date}', { date: bkRemindDay(last.at) })) + '</p>' : '';
+}
+/** was this very reminder recorded today already (a second press, or a press after closing)? */
+async function bkRemindRecorded(body) {
+  await REMIND.history;
+  var today = shopDay(bkToday(), 'short');
+  return (REMIND.entries || []).some(function (entry) { return entry.body === body && bkRemindDay(entry.at) === today; });
+}
+/** the bill as the server holds it now, by the same read the window was opened from; null when it is no longer listed */
+async function bkRemindNow(target) {
+  var reply = await api('booksPayPreview', { body: { party_id: target.party_id, direction: 'in', amount_minor: 1, currency: bkCur(), allocate: 'oldest_first' } });
+  var bill = ((reply && reply.proposal) || []).filter(function (item) { return item.against_ref === target.bill.against_ref; })[0];
+  return bill ? { due_minor: Number(bill.due_minor != null ? bill.due_minor : bill.open_minor), disputed: !!bill.disputed } : null;
+}
+/** a new amount stands in the window; words the person has not touched are written again with it */
+function bkRemindNewAmount(target, amount) {
+  var box = document.getElementById('remind_words');
+  var untouched = !!box && box.value === REMIND.first;
+  target.bill.due_minor = amount;
+  var line = document.querySelector('[data-testid="remind_for"]');
+  if (line) line.textContent = bkRemindForLine(target);
+  if (!untouched) return;
+  var late = !!(target.bill.due_date && target.bill.due_date < bkToday());
+  box.value = REMIND.first = bkRemindWords(target.party || '', target.bill, target.currency, late);
+  bkRemindGrow(box);
+}
+/** '' when the reminder may still go as it stands; else what changed, to be said */
+async function bkRemindChanged(target) {
+  var now = await bkRemindNow(target);
+  if (!now || !(now.due_minor > 0)) return tx('This bill is no longer open, so nothing was opened.');
+  if (now.disputed) return tx('This bill is disputed now, so nothing was opened.');
+  if (now.due_minor === Number(target.bill.due_minor)) return '';
+  bkRemindNewAmount(target, now.due_minor);
+  return txf('The amount is now {amt}. Check the words, then press again.', { amt: bkMoney(now.due_minor, target.currency) });
+}
+/** before anything opens: the bill read again, then the record, once. Answers why nothing may open, '' when it may */
+async function bkRemindClear(target, call) {
+  var changed = await bkRemindChanged(target);
+  if (changed) return changed;
+  var body = bkRemindRecord(target, call, bkMoney(target.bill.due_minor, target.currency));
+  if (!(await bkRemindRecorded(body))) await api('crmLog', { params: { id: target.party_id }, body: { kind: call ? 'call' : 'message', direction: 'out', body: body } });
+  return '';
+}
 /** what was said or done with them before, newest first (the party's own records); a failed read says so and can be tried again */
 async function bkRemindHistory() {
   var target = REMIND.target;
@@ -81,11 +137,12 @@ async function bkRemindHistory() {
     return;
   }
   var said = ((reply && (reply.entries || reply.timeline)) || []).filter(function (entry) { return entry.kind === 'interaction' && entry.body; });
-  box.innerHTML = said.length
+  REMIND.entries = said;
+  box.innerHTML = bkRemindLastLine(target, said) + (said.length
     ? '<ul style="list-style:none;margin:0 0 8px;padding:0;overflow:auto">' + said.map(function (entry) {
         return '<li data-testid="remind_earlier"><span class="muted">' + esc(bkRemindDay(entry.at)) + '</span> · ' + esc(entry.body) + '</li>';
       }).join('') + '</ul>'
-    : '<p class="sub" data-testid="remind_none">' + esc(tx('Nothing recorded with them yet.')) + '</p>';
+    : '<p class="sub" data-testid="remind_none">' + esc(tx('Nothing recorded with them yet.')) + '</p>');
   var rows = box.querySelectorAll('li');
   /* five stand; more scroll in their own part */
   if (rows.length > 5) rows[0].parentNode.style.maxHeight = rows[5].offsetTop - rows[0].offsetTop + 'px';
@@ -156,7 +213,7 @@ function bkRemindWhy(failure, fallback) {
 }
 /** WhatsApp with the words, in the tab opened by the press; a blocked tab gets a link to press */
 function bkRemindToWhatsApp(newTab, phone, words) {
-  var link = 'https://wa.me/' + bkRemindDigits(phone) + '?text=' + encodeURIComponent(words);
+  var link = cbWhatsAppLink(bkRemindDigits(phone), words);
   if (!newTab) return bkRemindNote(esc(tx('Recorded.')) + ' <a data-testid="remind_link" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(tx('Open WhatsApp')) + '</a>');
   newTab.opener = null;
   newTab.location.href = link;
@@ -173,23 +230,25 @@ async function bkRemindSay(channel) {
   var box = document.getElementById('remind_words');
   if (!target || !box || REMIND.busy) return;
   REMIND.busy = true;
-  var words = box.value;
   var call = channel === 'call';
   var newTab = call ? null : window.open('', '_blank'); /* opened in the press itself, or the browser blocks it; filled once the record stands */
-  var about = { no: bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date), amt: bkMoney(target.bill.due_minor, target.currency) };
+  var stop;
   try {
-    await api('crmLog', { params: { id: target.party_id }, body: { kind: call ? 'call' : 'message', direction: 'out', body: txf(call ? 'Reminder call for {no} · {amt}' : 'Reminder for {no} opened in WhatsApp · {amt}', about) } });
+    stop = await bkRemindClear(target, call);
   } catch (failure) {
-    if (newTab) newTab.close();
-    bkRemindNote(esc(bkRemindWhy(failure, tx('It could not be recorded, so nothing was opened.'))));
-    return;
+    stop = bkRemindWhy(failure, tx('It could not be recorded, so nothing was opened.'));
   } finally {
     REMIND.busy = false;
   }
+  if (stop) {
+    if (newTab) newTab.close();
+    return bkRemindNote(esc(stop));
+  }
+  var words = box.value;
   REMIND.said = words;
   if (call) bkRemindToCall(target.phone);
   else bkRemindToWhatsApp(newTab, target.phone, words);
-  bkRemindHistory();
+  REMIND.history = bkRemindHistory();
 }
 /** closing: words changed and not used are asked about, never dropped silently */
 function bkRemindLeave() {
@@ -242,5 +301,5 @@ function bkRemindPlain(target, words) {
   var box = document.getElementById('remind_words');
   if (box) bkRemindGrow(box);
   bkRemindGuardExits();
-  bkRemindHistory();
+  REMIND.history = bkRemindHistory();
 }

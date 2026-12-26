@@ -279,7 +279,7 @@ function crmSharePaint() {
       : '<button data-cbsid="CRM008-B07" type="button" class="act sm" data-crm="scshare" data-testid="crm-sc-share">' + esc(tx('Share on WhatsApp')) + '</button>') +
     '</div>';
 }
-/** the share: the shop's own phone sends it (wa.me, the device), and the out message is LOGGED through the gated route — the server decides again */
+/** the share: the shop's own phone sends it (WhatsApp on the device, whatsapp-link.js), and the out message is LOGGED through the gated route — the server decides again */
 function crmShareGo(btn) {
   var party = SHOW.party;
   if (!party || !crmShopUrl()) return;
@@ -307,7 +307,7 @@ function crmShareGo(btn) {
           );
       },
       outcome: function () {
-        var popup = window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+        var popup = window.open(cbWhatsAppLink(phone, text), '_blank', 'noopener');
         if (!popup && typeof cblog === 'function') cblog('warn', 'share: the WhatsApp window was blocked');
         toast(tx('Shared — the message is on their timeline'));
       }

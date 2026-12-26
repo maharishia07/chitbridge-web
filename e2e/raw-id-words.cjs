@@ -92,7 +92,7 @@ say('INV-new-1: a books bill (ev:) is never read as a chit and gets no thread to
 /* a typed or moved-in bill (its own number for a reference) is not a chit: no thread, its own window (cap-books-remind.js) with the words, WhatsApp and Call. The page's own functions are run */
 const remindFile = read('cap-books-remind.js');
 const chitSource = fnSource(shell, 'cbIsChitId');
-const plainSources = ['bkRemindDigits', 'bkRemindWhatsApp', 'bkRemindCall', 'bkRemindDue', 'bkRemindBody'].map((name) => fnSource(remindFile, name));
+const plainSources = ['bkRemindDigits', 'bkRemindWhatsApp', 'bkRemindCall', 'bkRemindDue', 'bkRemindForLine', 'bkRemindBody'].map((name) => fnSource(remindFile, name));
 if (chitSource && plainSources.every(Boolean) && remindSource && wordsSource) {
   let shown = '', mounted = [];
   const rctx = { tx: (s) => s, txf: ctx.txf, esc: (s) => String(s), bkDate: ctx.bkDate, shopDay: (day) => 'D(' + day + ')',bkMoney: (n) => 'AUD ' + n, bkToday: () => '2026-12-26', bkBillNo: ctx.bkBillNo, cbIsRawId: ctx.cbIsRawId, encodeURIComponent,
