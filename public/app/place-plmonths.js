@@ -1,4 +1,5 @@
 /* app/place-plmonths.js — PROFIT AND LOSS, the new form (switch word "plmonths", 26 Dec 2026): one title line of choices, one line of results, then the table month by month.
+ * ID        BKS005
  * OWNS      CBPlMonths.view(body) (the page) · the columns choice and its memory (device key cb_pl_columns) · the results line · the month words of the page
  * CALLED BY app/books-places.js: fetched with place-plmonths.css only when the word is on, it hands over its painter (CBPlaces.add); off, nothing here is loaded or run
  * FLOW      GET /pl (with by=month unless chosen otherwise) → months: plcTable with its own headings and "% of income" · whole period: the page's own table (bkPlTableRows) · a figure or a name opens the ledger's window
@@ -53,28 +54,39 @@
 
   /** the choices: period, compare, columns, then Chart, Print and Export; in the title line's box when the page has one, else at the top of the page */
   function choicesHTML(reply, by) {
-    var esc = root.esc, tx = root.tx;
+    var escaped = root.esc, translate = root.tx;
     var period = reply.period || {}, custom = root.BK_PL.preset === 'custom';
-    var columns = '<select data-cbsid="CMP041-S01"' + root.bkMountAttribute('CMP041') + ' class="inp" id="plm_by" data-testid="plm-by" aria-label="' + esc(tx('Show by')) + '" onchange="CBPlMonths.pick(this.value)">' +
-      COLUMNS.map(function (item) { return '<option value="' + item[0] + '"' + (item[0] === by ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>'; }).join('') + '</select>';
-    var chart = by === 'whole' ? '' : '<button data-cbsid="CMP005" type="button" class="btn sm ghost" data-testid="plm-chart" aria-pressed="' + chartOpen + '" onclick="CBPlMonths.chart()">' + esc(tx('Chart')) + '</button>';
-    var largeWords = esc(tx('Focus') + ': ' + tx('Open this box large'));
+    var columns = '<select data-cbsid="CMP041-S01"' + root.bkMountAttribute('CMP041') + ' class="inp" id="plm_by" data-testid="plm-by" aria-label="' + escaped(translate('Show by')) + '" onchange="CBPlMonths.pick(this.value)">' +
+      COLUMNS.map(function (item) { return '<option value="' + item[0] + '"' + (item[0] === by ? ' selected' : '') + '>' + escaped(translate(item[1])) + '</option>'; }).join('') + '</select>';
+    var chart = by === 'whole' ? '' : '<button data-cbsid="CMP005" type="button" class="btn sm ghost" data-testid="plm-chart" aria-pressed="' + chartOpen + '" onclick="CBPlMonths.chart()">' + escaped(translate('Chart')) + '</button>';
+    var largeWords = escaped(translate('Focus') + ': ' + translate('Open this box large'));
     var large = '<button data-cbsid="CMP069-B01" type="button" class="btn sm ghost" data-testid="plm-large" title="' + largeWords + '" aria-label="' + largeWords + '" onclick="CBPlMonths.large(this)">⤢</button>';
     return root.bkPeriodBar({ tid: 'pl', aria: 'Period', opts: root.bkPlPresetOpts(reply), cur: root.BK_PL.preset, pick: 'bkPlPick', step: 'bkPlStep', custom: custom, canNext: period.can_next, dates: custom ? root.bkPlDatesHTML(reply, period) : '',
       extra: root.bkPlCompareHTML() + columns + chart + root.bkStmtToolsHTML('pl') + large, range: '' });
   }
 
+  /** the profit of the comparison period, when the server sent one */
+  function beforeWords(reply, row) {
+    var compared = reply.compare;
+    if (!compared || typeof compared.profit_minor !== 'number') return '';
+    return '<span class="plm-quiet" data-testid="plm-was">' + root.esc(root.tx('was')) + ' ' + root.esc(root.bkMoney(root.bkProfitShown(compared.profit_minor, row), reply.currency)) + '</span>';
+  }
+
+  /** the period in words, and the currency every row below is in */
+  function periodWords(reply) {
+    var translate = root.tx, through = (reply.period || {}).through || reply.to;
+    var words = longDay(reply.from) + ' ' + translate('to') + ' ' + longDay(through) + ((reply.period || {}).through ? ' · ' + translate('year to date') : '');
+    return '<span class="plm-quiet" data-testid="plm-period">' + root.esc(words + (reply.currency ? ' · ' + root.bkAmountsIn(reply.currency) : '')) + '</span>';
+  }
+
   /** income, costs, profit, its share, and the period in words; beside a comparison, what the profit was */
   function resultHTML(reply) {
-    var esc = root.esc, tx = root.tx, currency = reply.currency, was = reply.compare;
-    var part = function (tid, words, minor) { return '<span data-testid="' + tid + '">' + esc(words) + ' <b>' + esc(root.bkMoney(minor, currency)) + '</b></span>'; };
-    var row = [reply.profit_minor].concat(was ? was.profit_minor : []);
+    var escaped = root.esc, translate = root.tx;
+    var part = function (tid, words, minor) { return '<span data-testid="' + tid + '">' + escaped(words) + ' <b>' + escaped(root.bkMoney(minor, reply.currency)) + '</b></span>'; };
+    var row = [reply.profit_minor].concat(reply.compare ? reply.compare.profit_minor : []);
     var profit = typeof reply.profit_minor !== 'number' ? '' : part('plm-profit', root.bkProfitWord(row), root.bkProfitShown(reply.profit_minor, row));
-    var share = reply.profit_share_bp != null ? '<span class="plm-quiet">' + root.bkSharePct(reply.profit_share_bp) + ' ' + esc(tx('of income')) + '</span>' : '';
-    var before = was && typeof was.profit_minor === 'number' ? '<span class="plm-quiet" data-testid="plm-was">' + esc(tx('was')) + ' ' + esc(root.bkMoney(root.bkProfitShown(was.profit_minor, row), currency)) + '</span>' : '';
-    var through = (reply.period || {}).through || reply.to;
-    var when = '<span class="plm-quiet" data-testid="plm-period">' + esc(longDay(reply.from) + ' ' + tx('to') + ' ' + longDay(through) + ((reply.period || {}).through ? ' · ' + tx('year to date') : '')) +(currency ? ' · ' + root.bkAmountsIn(currency) : '') + '</span>';
-    return '<div class="plm-sum">' + part('plm-income', tx('Income'), reply.total_income_minor) + part('plm-expense', tx('Expenses'), reply.total_expense_minor) + profit + share + before + when + '</div>';
+    var share = reply.profit_share_bp != null ? '<span class="plm-quiet">' + root.bkSharePct(reply.profit_share_bp) + ' ' + escaped(translate('of income')) + '</span>' : '';
+    return '<div class="plm-sum">' + part('plm-income', translate('Income'), reply.total_income_minor) + part('plm-expense', translate('Expenses'), reply.total_expense_minor) + profit + share + beforeWords(reply, row) + periodWords(reply) + '</div>';
   }
 
   /** the one short line under the table: before tax, and why there is no comparison column */
@@ -101,6 +113,24 @@
     root.document.head.appendChild(node);
   }
 
+  /** the choices put in the title line's box when the page has one; else the words to stand at the top of the page */
+  function placeChoices(reply, months) {
+    var host = typeof root.bkTitleMore === 'function' ? root.bkTitleMore() : null;
+    var choices = choicesHTML(reply, months ? reply.by : 'whole');
+    if (!host) return choices;
+    host.innerHTML = choices;
+    return '';
+  }
+
+  /** the read reply onto the page */
+  function paint(body, reply) {
+    var months = !!(reply.columns && reply.columns.length > 1);
+    var top = placeChoices(reply, months);
+    body.innerHTML = root.bkStmtCss() + '<div class="plm">' + top + resultHTML(reply) + root.bkPlGrossHTML(reply, reply.currency) + tableHTML(reply) + noteHTML(reply, months) + '</div>';
+    if (months && chartOpen) root.plcChartMount(body.querySelector('.plm'), reply, reply.columns, reply.currency);
+    if (reply.compare && !months) root.bkExplainPaint(body);
+  }
+
   /** draw the page */
   async function view(body) {
     var by = wanted();
@@ -108,13 +138,7 @@
     try {
       var reply = root.BK.plLast = await readReply(by);
       await root.bkTbLineLoaded(); /* Print and Export live in the trial balance line's file */
-      var months = !!(reply.columns && reply.columns.length > 1);
-      var host = typeof root.bkTitleMore === 'function' ? root.bkTitleMore() : null;
-      var choices = choicesHTML(reply, months ? reply.by : 'whole');
-      if (host) host.innerHTML = choices;
-      body.innerHTML = root.bkStmtCss() + '<div class="plm">' + (host ? '' : choices) + resultHTML(reply) + root.bkPlGrossHTML(reply, reply.currency) + tableHTML(reply) + noteHTML(reply, months) + '</div>';
-      if (months && chartOpen) root.plcChartMount(body.querySelector('.plm'), reply, reply.columns, reply.currency);
-      if (reply.compare && !months) root.bkExplainPaint(body);
+      paint(body, reply);
     } catch (failure) {
       body.innerHTML = root.bkRefused(failure, 'Profit and loss');
     }

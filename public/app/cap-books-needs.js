@@ -115,10 +115,41 @@ function bkNeedsChips(sum, side, currency, pressed) {
   });
   return parts.concat(bkNeedsOverdueParts(sum, currency, pressed));
 }
+/** ⚑ Needs you for the Dues list: the server's count of parties, each row's own needs, the most late first (W15-116 / W15-117) */
+function bkDuesNeeds() {
+  return {
+    count: function () {
+      return bkNeedsSum(BK.duesSide).parties;
+    },
+    match: function (p) {
+      return !!(p.needs && p.needs.bills > 0);
+    },
+    rank: function (p) {
+      return bkNeedRank(p);
+    }
+  };
+}
+/** A0-16 + FIN-250: the ONE reader of owed · paid ahead · net of one side: the server's own three figures (GET /dues side_net, from that side's two heads), never total_minor (which holds both sides) and never added here; null = nothing to say (an older api, figures hidden, nothing paid ahead, or no net owed) */
+function bkDuesNetParts(reply, side) {
+  var parts = reply && reply.side_net && reply.side_net[side === 'supplier' ? 'supplier' : 'customer'];
+  return parts && parts.paid_ahead_minor > 0 && parts.net_minor > 0 ? { owed: parts.owed_minor, paid: parts.paid_ahead_minor, net: parts.net_minor } : null; /* sum-ok: sign only, the server's own figures */
+}
+function bkDuesNetLine(reply, c) { var p = bkDuesNetParts(reply, 'customer'); return p ? txf('To collect {owed} · paid ahead {paid} · net {net}', { owed: bkMoney(p.owed, c), paid: bkMoney(p.paid, c), net: bkMoney(p.net, c) }) : ''; }
 /** THE ONE ROW HELPER: the room on the page title's own line (CB Accounts, .title-more), for any page that would otherwise spend a row under its title. Null where the page has none or its title row is not shown: then draw above the list as before */
 function bkTitleMore() {
   var host = document.getElementById('bk_title_more'), bar = host && host.closest('.titlebar');
   return bar && bar.offsetWidth > 1 && !document.getElementById('title').hidden ? host : null;
+}
+/** the Receivables header's net words (to collect · paid ahead · net); nothing on the Payables side or when there is none */
+function bkNeedsNet(side, currency) {
+  var words = side !== 'pay' && typeof bkDuesNetLine === 'function' ? bkDuesNetLine(BK.duesRaw, currency) : '';
+  return words ? '<span class="muted" data-testid="dues-net">' + esc(words) + '</span>' : '';
+}
+/** the header line in the title row when it has the room, else at its own place */
+function bkNeedsPlace(host, line) {
+  var more = bkTitleMore();
+  if (more) more.innerHTML = line;
+  host.innerHTML = more ? '' : line;
 }
 /** the header line of Receivables / Payables: "12 suppliers need you · 8 no tax invoice · 3 no terms · A$4,210 overdue" — each a filter (a press again clears it) */
 function bkNeedsHead() {
@@ -132,11 +163,7 @@ function bkNeedsHead() {
   var parts = bkNeedsChips(sum, side, currency, pressed);
   if (typeof CBAttention !== 'undefined' && CBAttention.styles) CBAttention.styles(); /* the one strip look (Day book, Ledgers, BAS and this line) */
   var line = '<div class="attn-strip" role="status" data-testid="needs-head">' + (parts.length ? parts.join(' · ') : '<span class="attn-ok" data-b="needs-ok">✓ ' + esc(tx('Nobody needs you')) + '</span>') + '</div>';
-  var net = side !== 'pay' && typeof bkDuesNetLine === 'function' ? bkDuesNetLine(BK.duesRaw, currency) : '';
-  if (net) line += '<span class="muted" data-testid="dues-net">' + esc(net) + '</span>';
-  var more = bkTitleMore();
-  if (more) more.innerHTML = line;
-  host.innerHTML = more ? '' : line;
+  bkNeedsPlace(host, line + bkNeedsNet(side, currency));
 }
 /** a press on the header line: the list narrows to that reason; the same press again puts it back */
 function bkNeedsHeadPress(kind) {

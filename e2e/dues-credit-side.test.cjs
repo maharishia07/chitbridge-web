@@ -14,7 +14,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 let pass = 0, fail = 0;
 const t = (name, ok, got) => { if (ok) pass++; else { fail++; console.log('  FAIL ' + name + (got !== undefined ? ' ' + JSON.stringify(got) : '')); } };
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', f), 'utf8').replace(/\r/g, '');
-const books = read('cap-books.js'), pattern = read('cap-books-paypattern.js');
+const books = read('cap-books.js') + read('cap-books-needs.js') /* 26 Dec: the net line and its reader live with the Needs-you words */, pattern = read('cap-books-paypattern.js');
 const grab = (src, name) => { const m = src.match(new RegExp('(?:async )?function ' + name + '\\([\\s\\S]*?\\n\\}\\n')); return m ? m[0] : ''; };
 const NAMES = ['bkDuesCustomerCredit', 'bkDuesAdvance', 'bkDuesSide', 'bkDuesCols', 'bkDuesPartyCell', 'bkDuesDueCell', 'bkDuesOldestCell', 'bkDuesForeign', 'bkLgDash', 'bkDuesActs', 'bkPartyKind', 'bkOwes', 'bkDuesServerHead', 'bkDuesGroup', 'bkDuesNetParts', 'bkDuesNetLine', 'bkRemindTarget', 'bkRemindReach'];
 const X = { party_id: 'P3', name: 'Walk Customer 001', side: 'customer', balance_minor: -900 };

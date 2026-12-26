@@ -4899,8 +4899,8 @@ function bkRemindWords(name, bill, currency, late) {
     { name: name, what: what, amt: bkMoney(bill.due_minor, currency), date: shopDay(bill.due_date, 'short') }
   );
 }
-/** the window of a bill with no thread is its own file (cap-books-remind.js), loaded the first time it is needed */
 var bkRemindPlainLoad = null;
+/** the window of a bill with no thread is its own file (cap-books-remind.js), loaded the first time it is needed */
 function bkRemindPlainFile() {
   if (typeof bkRemindPlain === 'function') return Promise.resolve();
   bkRemindPlainLoad = bkRemindPlainLoad || new Promise(function (loaded, failed) {
@@ -5417,32 +5417,12 @@ function bkDuesRows(onlySide) {
     });
   return open;
 }
-/** ⚑ Needs you for the Dues list: the server's count of parties, each row's own needs, the most late first (W15-116 / W15-117) */
-function bkDuesNeeds() {
-  return {
-    count: function () {
-      return bkNeedsSum(BK.duesSide).parties;
-    },
-    match: function (p) {
-      return !!(p.needs && p.needs.bills > 0);
-    },
-    rank: function (p) {
-      return bkNeedRank(p);
-    }
-  };
-}
 /** the server's whole-set head for one Dues group (GET /dues side_groups { rcv, adv, pay } → { count, total_minor }), or null: an older api, or a seat the figures are hidden from */
 function bkDuesServerHead(key) {
   var heads = BK.duesRaw && BK.duesRaw.side_groups, head = heads && heads[key];
   if (heads && !('cadv' in heads)) return null; /* an older api: its To collect head still holds the customers paid ahead, so no server head is believed and the page's own rows say it (DUES-CREDIT-SIDE-1) */
   return head && typeof head.count === 'number' && typeof head.total_minor === 'number' ? head : null;
 }
-/** A0-16 + FIN-250: the ONE reader of owed · paid ahead · net of one side: the server's own three figures (GET /dues side_net, from that side's two heads), never total_minor (which holds both sides) and never added here; null = nothing to say (an older api, figures hidden, nothing paid ahead, or no net owed) */
-function bkDuesNetParts(reply, side) {
-  var parts = reply && reply.side_net && reply.side_net[side === 'supplier' ? 'supplier' : 'customer'];
-  return parts && parts.paid_ahead_minor > 0 && parts.net_minor > 0 ? { owed: parts.owed_minor, paid: parts.paid_ahead_minor, net: parts.net_minor } : null; /* sum-ok: sign only, the server's own figures */
-}
-function bkDuesNetLine(reply, c) { var p = bkDuesNetParts(reply, 'customer'); return p ? txf('To collect {owed} · paid ahead {paid} · net {net}', { owed: bkMoney(p.owed, c), paid: bkMoney(p.paid, c), net: bkMoney(p.net, c) }) : ''; }
 /** They owe you / You owe: one head each, the customers first, with the party count and the net beside it */
 function bkDuesGroup(currency) {
   return {
