@@ -21,8 +21,15 @@ const totals = { not_due: { count: 1, minor: 20000 }, d0_30: { count: 1, minor: 
 const tiles = D.tiles(totals, 'INR');
 ok('four tiles with the server\'s own counts and amounts', tiles.map((tile) => tile.amount + ' ' + tile.count).join(' | ') === '200.00 1 customer | 300.00 1 customer | 650.00 2 customers | 0.00 0 customers', JSON.stringify(tiles));
 
-const rows = D.joined([{ party_id: 'a', balance_minor: 30000 }, { party_id: 'b', balance_minor: -500 }], { a: { late_band: 'd0_30', late_minor: 30000, side: 'both', bill_nos: ['SB-9'] }, b: { late_band: 'd0_30', side: 'customer' } });
-ok('a row carries its late figures and says when it is also a supplier', rows[0].late_minor === 30000 && rows[0].also_supplier === true && rows[0].bill_nos[0] === 'SB-9', JSON.stringify(rows[0]));
+const own = D.facts({ late_band: 'd0_30', late_minor: 30000, side: 'both', bill_nos: ['SB-9'] });
+ok('a row carries its late figures and says when it is also a supplier', own.late_minor === 30000 && own.also_supplier === true && own.bill_nos[0] === 'SB-9', JSON.stringify(own));
+const rows = [Object.assign({ party_id: 'a', balance_minor: 30000 }, own), Object.assign({ party_id: 'b', balance_minor: -500 }, D.facts({ late_band: 'd0_30', side: 'customer' }))];
+/* the side cut (app/dues-side.js): a supplier paid ahead stands on the pay side only */
+const side = { window: null, bkDuesAdvance: (row) => !!row.advance, bkDuesRows: (which) => (which === 'rcv' ? [{ party_id: 'c' }, { party_id: 'v', advance: true }] : [{ party_id: 's' }]) };
+side.window = side;
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'dues-side.js'), 'utf8'), side);
+ok('customers: without the supplier paid ahead', side.CBDuesSide.rows('rcv', {}).map((row) => row.party_id).join() === 'c');
+ok('suppliers: with the supplier paid ahead', side.CBDuesSide.rows('pay', {}).map((row) => row.party_id).join() === 's,v');
 ok('a pressed tile leaves out who paid ahead', D.pressedRows(rows, 'd0_30').map((row) => row.party_id).join() === 'a');
 ok('no tile pressed: everybody', D.pressedRows(rows, null).length === 2);
 ok('last contact in words', D.contactWords({ kind: 'call', day: '02 Jan 27' }) === 'Called 02 Jan 27' && D.contactWords(null) === '');
