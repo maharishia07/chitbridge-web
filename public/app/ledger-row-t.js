@@ -51,18 +51,19 @@
     return '<div class="lrt-head">' + cells + '</div>' + why;
   }
 
-  /** one line: day, name, amount; its entry number, the other account and the reversal stand under it once pressed */
-  function lineHtml(item, side, index, currency) {
+  /** one line: day, name with the line's marks, amount; its entry number and the other account stand under it once pressed; `mark` is the entry the page asked to see */
+  function lineHtml(item, side, index, currency, mark) {
     var line = item.line, number = line.entry_no || line.ref || '';
-    return '<div class="tac-row lrt-row" role="button" tabindex="0" aria-expanded="false" data-cbsid="BKS014-C36" data-key="' + escape(line.entry_id || number) + '" data-chit="' + escape(line.source_chit_id) + '" data-no="' + escape(number) +
-      '" data-testid="tac-' + side + '-' + index + '"><span class="tac-d">' + escape(root.bkDate(line.date)) + '</span><span class="tac-w">' + escape(nameOf(line)) + '</span><span class="num">' + escape(root.bkMoney(item.minor, currency)) + '</span></div>';
+    var marks = typeof root.bkTMarksHTML === 'function' ? root.bkTMarksHTML(item, 'tac-rev-' + side + '-' + index) : '';
+    return '<div class="tac-row lrt-row' + (mark && mark === line.entry_id ? ' hit' : '') + '" role="button" tabindex="0" aria-expanded="false" data-cbsid="BKS014-C36" data-key="' + escape(line.entry_id || number) + '" data-chit="' + escape(line.source_chit_id) + '" data-no="' + escape(number) +
+      '" data-testid="tac-' + side + '-' + index + '"><span class="tac-d">' + escape(root.bkDate(line.date)) + '</span><span class="tac-w">' + escape(nameOf(line)) + marks + '</span><span class="num">' + escape(root.bkMoney(item.minor, currency)) + '</span></div>';
   }
 
-  /** the headings and lines of one side; an empty side shows nothing, not even headings */
-  function rows(reply, split, side, currency) {
-    var items = split[side].map(function (item) { return { line: item.line, minor: item.minor, currency: currency }; });
-    if (!items.length) return '';
-    return headingHtml(side, split.whole) + ordered(items, split.whole).map(function (item, index) { return lineHtml(item, side, index, currency); }).join('');
+  /** the headings and lines of one side; an empty side keeps its headings, as the drawing does */
+  function rows(reply, split, side, currency, mark) {
+    var near = reply.lines || [];
+    var items = split[side].map(function (item) { return { line: item.line, minor: item.minor, currency: currency, near: near }; });
+    return headingHtml(side, split.whole || !items.length) + ordered(items, split.whole).map(function (item, index) { return lineHtml(item, side, index, currency, mark); }).join('');
   }
 
   /** the order asked of the server: newest first only when Date is turned round */
@@ -80,23 +81,41 @@
       ' · <button type="button" data-cbsid="BKS014-C36" class="lrt-do" data-testid="tac-open-entry" data-lrt-do="open">' + escape(root.tx('Open')) + '</button>';
   }
 
+  /** the words open under a line, or null; an entry opened from them stands between the two */
+  function moreOf(row) {
+    for (var next = row.nextElementSibling; next && !next.classList.contains('tac-row'); next = next.nextElementSibling) {
+      if (next.classList.contains('lrt-more')) return next;
+    }
+    return null;
+  }
+
+  /** shut what is open under a line: the words and the entry opened from them */
+  function shut(row) {
+    var more = moreOf(row);
+    if (!more) return false;
+    root.bkTClose(row);
+    more.remove();
+    row.setAttribute('aria-expanded', 'false');
+    return true;
+  }
+
   /** open or shut the words under a line */
   function toggle(row) {
-    var next = row.nextElementSibling;
-    if (next && next.classList.contains('lrt-more')) { next.remove(); row.setAttribute('aria-expanded', 'false'); return; }
+    if (shut(row)) return;
     var found = root.bkTLineAt(row);
     if (!found) return;
     var box = root.document.createElement('div');
     box.className = 'lrt-more';
     box.setAttribute('data-testid', 'tac-more');
     box.innerHTML = detailHtml(found.line);
+    box.lrtRow = row;
     row.after(box);
     row.setAttribute('aria-expanded', 'true');
   }
 
   /** a press inside the words under a line: reverse the entry, or open it as a line press did before */
   function act(button) {
-    var row = button.closest('.lrt-more').previousElementSibling, found = root.bkTLineAt(row);
+    var row = button.closest('.lrt-more').lrtRow, found = root.bkTLineAt(row);
     if (!found) return;
     if (button.getAttribute('data-lrt-do') === 'reverse') root.bkLgActions()[0].run(found.line);
     else root.bkTPress(row);
@@ -121,13 +140,20 @@
   var STYLES = 'html.bf-ledgerrow .lrt-head{display:grid;grid-template-columns:7em 1fr auto;gap:8px;position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);z-index:1}' +
     'html.bf-ledgerrow .lrt-h{border:0;background:none;color:var(--grey);font:inherit;font-size:12px;text-align:start;padding:4px 0;cursor:pointer}html.bf-ledgerrow .lrt-amount{text-align:end}html.bf-ledgerrow .lrt-h:disabled{cursor:default;opacity:.55}' +
     'html.bf-ledgerrow .lrt-why{margin:0;padding:2px 0;color:var(--grey);font-size:12px}html.bf-ledgerrow .lrt-more{padding:6px 8px;background:var(--card);font-size:13px}html.bf-ledgerrow .lrt-do{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;padding:0;cursor:pointer}';
+  /** on a line: Enter or Space is its press, Escape shuts what is open under it */
+  function keyed(event) {
+    if (!event.target.classList.contains('lrt-row')) return;
+    if (event.key === 'Escape') shut(event.target);
+    else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pressed(event); }
+  }
+
   if (root.document && root.document.head && on()) {
     var style = root.document.createElement('style');
     style.id = 'lrt_css';
     style.textContent = STYLES;
     root.document.head.appendChild(style);
     root.document.addEventListener('click', pressed);
-    root.document.addEventListener('keydown', function (event) { if (event.key === 'Enter' || event.key === ' ') { if (event.target.classList.contains('lrt-row')) { event.preventDefault(); pressed(event); } } });
+    root.document.addEventListener('keydown', keyed);
   }
 
   root.CBLedgerT = { on: on, cap: cap, rows: rows, query: query, nameOf: nameOf };

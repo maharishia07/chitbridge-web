@@ -89,11 +89,16 @@ async function bkTOpen(row) {
   await bkLgJournal(found.line);
   box.innerHTML = bkLgNext(found.line, found.currency);
 }
-/** the words of a line: the other account (the ledger's own Details words), the entry number, the contra offer and the reversal link (the page's one renderer, bkRevLinkHTML) */
+/** the marks of a line, in either form of the T: the contra offer and the reversal link (the page's one renderer, bkRevLinkHTML) */
+function bkTMarksHTML(item, revId) {
+  var reversal = typeof bkRevLinkHTML === 'function' ? bkRevLinkHTML(item.line, { near: item.near, go: 'bkTGoto', box: revId, chip: true }) : '';
+  return bkTContraHTML(item.line) + reversal;
+}
+/** the words of a line: the other account (the ledger's own Details words), the entry number and the line's marks */
 function bkTLineWords(item, number, revId) {
-  var line = item.line, reversal = typeof bkRevLinkHTML === 'function' ? bkRevLinkHTML(line, { near: item.near, go: 'bkTGoto', box: revId, chip: true }) : '';
+  var line = item.line;
   var other = bkLgOtherWords(line), press = typeof bkPickOtherHTML === 'function' ? bkPickOtherHTML(line, other) : ''; /* the other side's name opens its ledger (ledgerpick) */
-  return (press || esc(other || bkEntryHeadWord(line))) + (number ? ' <small class="mono">' + esc(number) + '</small>' : '') + bkTContraHTML(line) + reversal;
+  return (press || esc(other || bkEntryHeadWord(line))) + (number ? ' <small class="mono">' + esc(number) + '</small>' : '') + bkTMarksHTML(item, revId);
 }
 /** a line between two bank or cash accounts is a contra: it offers the other side beside it (a split has no single other account, so none is offered) */
 function bkTContraHTML(line) {
@@ -107,7 +112,7 @@ function bkTCarryHTML(testId, day, words, amount, carry) {
 }
 /** the rows of one side that scroll: the balance brought down first, then every line held */
 function bkTRowsHTML(reply, split, side, currency, mark) {
-  if (window.CBLedgerT && window.CBLedgerT.on()) return window.CBLedgerT.rows(reply, split, side, currency);
+  if (window.CBLedgerT && window.CBLedgerT.on()) return window.CBLedgerT.rows(reply, split, side, currency, mark);
   var show = function (minor) { return bkMoney(minor, currency); }, near = reply.lines || [];
   var head = split.opening.side === side && split.opening.minor ? bkTCarryHTML('tac-bd-' + side, reply.from, 'Balance b/d (opening balance)', show(split.opening.minor), false) : '';
   return head + split[side].map(function (item, index) { return bkTLineHTML({ line: item.line, amount: show(item.minor), near: near }, index, side, mark); }).join('');

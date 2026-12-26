@@ -84,13 +84,16 @@
 
   /** the head's slot reshaped: the steps, the Chart button and the list's text button leave; the View box and ⤢ stand at its end. A party's statement keeps its own buttons. */
   function slot(el) {
-    if (!on() || !root.BK.lt.sel) return;
+    if (!on()) return;
+    /* a chart hides the entries only where the View box can bring them back: never on a party's statement, which has none */
+    var mine = root.BK.lt.sel && !root.BK.lt.sel.party;
+    root.document.documentElement.classList.toggle('lg-chartonly', Boolean(mine) && CHARTS.some(function (one) { return one[0] === chosen(); }));
+    if (!root.BK.lt.sel) return;
     el.querySelectorAll('[data-lt^="step"], [data-testid="lg-chart-toggle"]').forEach(function (node) { node.remove(); });
     if (!root.BK.lt.sel.party) {
       el.insertAdjacentHTML('beforeend', viewBox() + '<button type="button" data-cbsid="CMP006-B01" class="cbl-tbtn cbl-ico" data-testid="lr-large" aria-label="' + escape(root.tx('Open this ledger large')) + '" title="' + escape(root.tx('Open this ledger large')) + '">⤢</button>');
       el.querySelector('[data-testid="lg-viewbox"]').addEventListener('change', function (event) { show(event.target.value); });
       el.querySelector('[data-testid="lr-large"]').addEventListener('click', openLarge);
-      root.document.documentElement.classList.toggle('lg-chartonly', CHARTS.some(function (one) { return one[0] === chosen(); }));
     }
     (root.requestAnimationFrame || root.setTimeout)(opener);
   }
