@@ -521,7 +521,7 @@ if (require.main !== module) { module.exports = { standIn, route }; return; }
   /* ⭐ 6c · THE TO-DO — a count and a verb each; each line counted from its own route */
   const todoAccept = await headOf('todo-accept'), todoOver = await headOf('todo-overdue'), todoChq = await headOf('todo-cheques'), todoWait = await headOf('todo-waiting');
   ok(/^3 supplier bills to accept/.test(todoAccept), 'to-do: 3 supplier bills to accept — the health rows "Waiting for you to confirm …" ("' + todoAccept + '")');
-  ok(/^1 customer overdue/.test(todoOver), 'to-do: 1 customer overdue — a bucket past "Not due", customers only ("' + todoOver + '")');
+  ok(/^1 customer late/.test(todoOver), 'to-do: 1 customer late — a bucket past "Not due", customers only ("' + todoOver + '")');
   ok(/^2 cheques to deposit \/ clear/.test(todoChq), 'to-do: 2 cheques to deposit / clear — the one held at the server and the one deposited in the app (held on the server too, 2026-10-02: Accounts reads it from there), each with a step still open; the cleared one not counted ("' + todoChq + '")');
   ok(/^2 waiting to be recorded/.test(todoWait), 'to-do: 2 waiting to be recorded — the health rows that are not supplier bills ("' + todoWait + '")');
   ok(await p.locator('[data-testid="todo-none"]').count() === 0, 'something waits → no quiet line');

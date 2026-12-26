@@ -127,8 +127,23 @@ function measure() {
   return rows;
 }
 
+/* NAMED PLACES outside the circle files (26 Dec, REP-91 · SET-100 · OPS-144): in each, a failed read was shown as "none". Held by name, not by the per-file
+   baseline (those two big files have many calls of their own). `never` = the swallowing shape that may not come back; `says` = what must stay. */
+const PLACES = [
+  { row: 'REP-91', file: 'app/cap-admin.js', never: /api\('sent'\)\.catch|api\('disputeQueue'\)\.catch\(function \(\) \{\s*return \{\};/, says: /mis-disputes-unread[\s\S]*mis-disputes-unread/ },
+  { row: 'SET-100', file: 'app/cap-admin.js', never: /apiEveryPage\('actors', 'actors'\)\s*\.then\(\(reply\) => \(reply \|\| \[\]\)\.map\(mapApiActor\)\)\s*\.catch\(\(\) => \[\]\)/, says: /aa-people-unread/ },
+  { row: 'SET-100', file: 'app/cap-catsetup.js', never: /_UNITSEL = \[\];/, says: /scrErr\(_UNITFAILED/ },
+  { row: 'OPS-144', file: 'app.html', never: /_SUPREQ = \[\];/, says: /scrErr\(_SUPFAILED/ },
+];
+function places() {
+  return PLACES.filter((p) => { const text = fs.readFileSync(path.join(dir, '..', p.file), 'utf8'); return p.never.test(text) || !p.says.test(text); }).map((p) => p.row + ' ' + p.file);
+}
+
 if (require.main === module) {
-  const rows = measure(), leaks = rows.filter((r) => r.how !== 'captured');
+  const hidden = places();
+  hidden.forEach((p) => console.log('FAIL: ' + p + ' shows a failed read as "none" again'));
+  if (hidden.length) process.exitCode = 1;
+  const rows = measure(), leaks =rows.filter((r) => r.how !== 'captured');
   if (process.argv.includes('--table')) {
     const by = {};
     rows.forEach((r) => { const o = by[r.file] || (by[r.file] = { t: 0, l: 0 }); o.t++; if (r.how !== 'captured') o.l++; });

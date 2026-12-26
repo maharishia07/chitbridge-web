@@ -15,7 +15,7 @@ const ok = (c, m) => { assert(c, m); ran++; console.log('ok  ' + m); };
 /* 26 · a rename or a tax number saved in Settings shows in the header now */
 const shell = src('app/shell.js');
 ok(/doc\.addEventListener\('cb:header', readHeader\)/.test(shell) && /headerChanged: function \(\) \{ doc\.dispatchEvent\(new root\.Event\('cb:header'\)\)/.test(shell), 'the shell re-reads the header on cb:header; CBShell.headerChanged says it');
-const shop = src('app/cap-shop.js');
+const shop = src('app/cap-shop.js') + src('app/cap-shop-autosave.js');
 ok((shop.match(/CBShell\.headerChanged\(\)/g) || []).length === 2, 'the Your business autosave and its Save button both tell the header');
 ok(/CBShell\.headerChanged\(\)/.test(src('app/cap-country.js')), 'Country setup (the tax number, GST registration) tells the header: the Trade-ready ticks follow');
 

@@ -26,8 +26,8 @@ var BK_NEED = {
   query: ['open query', 'Answer', 'A question on this entry waits for an answer'],
   held: ['on hold', 'Release', 'Held: not paid or counted until it is released'],
   no_tax_invoice: ['no tax invoice', 'Attach', 'No tax invoice is held for this purchase, so its tax cannot be claimed'],
-  no_terms: ['no terms', 'Set terms', 'No payment terms: the bill is due on its own date, so it is overdue from the next day. Set terms to give it time'],
-  overdue: ['overdue', 'Pay', 'Past its due date: the due date on the bill, else its date plus the terms (no terms: the bill date)']
+  no_terms: ['no terms', 'Set terms', 'No payment terms: the bill is due on its own date, so it is late from the next day. Set terms to give it time'],
+  overdue: ['late', 'Pay', 'Past its due date: the due date on the bill, else its date plus the terms (no terms: the bill date)']
 };
 /** the rule behind a reason, for the chip's hover (title); '' for a kind with none (the "needs you" total) */
 function bkNeedRule(kind) {
@@ -94,9 +94,9 @@ function bkNeedsOverdueParts(sum, currency, pressed) {
   /* FW-35: both sides on one list = two overdue figures, never one sum of what is owed to us and what we owe */
   if (sum.overdue && sum.overdue_sides && sum.overdue_sides.length > 1) {
     sum.overdue_sides.forEach(function (part) {
-      parts.push(bkNeedsChip('overdue', '<b>' + (part.minor != null ? esc(bkMoney(part.minor, currency)) : part.count) + '</b> ' + esc(tx(part.key === 'customer' ? 'overdue from customers' : 'overdue to suppliers')), pressed, '-' + part.key));
+      parts.push(bkNeedsChip('overdue', '<b>' + (part.minor != null ? esc(bkMoney(part.minor, currency)) : part.count) + '</b> ' + esc(tx(part.key === 'customer' ? 'late from customers' : 'late to suppliers')), pressed, '-' + part.key));
     });
-  } else if (sum.overdue) parts.push(bkNeedsChip('overdue', '<b>' + (sum.overdue_minor != null ? esc(bkMoney(sum.overdue_minor, currency)) : sum.overdue) + '</b> ' + esc(tx('overdue')), pressed));
+  } else if (sum.overdue) parts.push(bkNeedsChip('overdue', '<b>' + (sum.overdue_minor != null ? esc(bkMoney(sum.overdue_minor, currency)) : sum.overdue) + '</b> ' + esc(tx('late')), pressed));
   return parts;
 }
 /** the chips of the header line, the server's counts only: parties that need you, then each reason with its count (overdue says the amount) */
