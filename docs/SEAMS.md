@@ -33,7 +33,7 @@ of file each thing is; this says what already does the job.
 | 71 | `shell` | `know-your-business-page.js` | draws the tab strip and the area under it, and puts the keyboard focus back on the tab that had it |
 | 69 | `none` | `place-risk-market.js` | what there is to say when there are no rows |
 | 68 | `state` | `bank-waiting.js` |  |
-| 66 | `helpers` | `cap-books-focus.js` | the three helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and |
+| 67 | `helpers` | `cap-books-focus.js` | the three helper files, once, in order (app.html loads capabilities lazily; accounts.html already has them and |
 | 65 | `items` | `cap-entry-history.js` | the entry's story, oldest first; undated steps (a reversal the read names without a time) come last, in the or |
 | 65 | `word` | `page-more-ui.js` | the library's word for a label when the page has it, the English otherwise |
 | 63 | `once` | `page-more.js` | var options = opt ·· {}, key = rowsKey ·· 'rows', idKey = options.idKey ·· 'id'; |
