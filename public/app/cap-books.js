@@ -2437,7 +2437,7 @@ function bkDbStep(period, dir) {
 }
 function bkDbPeriodLabel(range, preset) {
   var dayMonthYear = { day: '2-digit', month: 'short', year: 'numeric' },
-    dayMonth = String(range.from).slice(0, 4) === String(range.to).slice(0, 4) ? { day: '2-digit', month: 'short' } : dayMonthYear; /* a period across New Year says the year on both sides */
+    dayMonth = String(range.from).slice(0, 4) === String(range.to).slice(0, 4) ? { day: '2-digit', month: 'short' } : dayMonthYear; /* no-year-ok: the year is said at the period's end; a period across New Year says it on both sides */
   return preset === 'today' ? bkDvFmt(range.to, dayMonthYear) : bkDvFmt(range.from, dayMonth) + ' – ' + bkDvFmt(range.to, dayMonthYear);
 }
 /**
