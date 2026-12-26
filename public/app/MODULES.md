@@ -184,7 +184,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (282)
+## Shared (286)
 
 | file | loading | what it is |
 |---|---|---|
@@ -334,6 +334,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `crm-page-globals.js` | — | crm-page-globals.js — THE CRM PAGE'S HOST GLOBALS: what the app's own files expect to find |
 | `crm-page.js` | — | crm-page.js — THE CRM PAGE'S OWN CODE: the gate, the chrome, the router start |
 | `customer-bar.js` | — |  |
+| `date-forms.js` | — | date-forms.js — THE TWO WRITTEN FORMS of a day (the owner, 26 Dec: the day in two digits and always a year, so that all look aligned) |
 | `day-book-kind.js` | eager | day-book-kind.js — the Day book's group and party line: ONE rule for the owner's Day book and the auditor's |
 | `device-id.js` | eager | device-id.js — CBDevice: THIS BROWSER'S DEVICE ID, AND X-Device-Id ON EVERY CALL TO THE API (K-SEC PR A, 2026-10-21) |
 | `edition.js` | — | · CARD 29-qa-test-tooling-ux-locale-and-design-system/editions |
@@ -462,6 +463,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `their-bill.js` | — | their-bill.js — DOES THEIR BILL AGREE WITH WHAT WAS COUNTED? One rule, every host (FX-F10W2, QA-W1 F10) |
 | `till-dayrep.js` | — | THE DAY REPORT'S AGGREGATION AND TABLES, a part of the till page (till.html) kept in its own file to hold the page's size row (2026-11-28; no behaviou |
 | `till-slip.js` | — | THE SLIP, a part of the till page (till.html) kept in its own file to hold the page's size row |
+| `trouble-door.js` | — | the small "Try trouble" button of the Bank page, on a test server in a test shop only |
+| `trouble-maker.js` | — | THE TROUBLE MAKER: trouble tried on purpose, on a test server, in a shop marked for tests. (26 Dec 2026; the line's levels and words are the |
 | `ui-date-face.js` | eager |  |
 | `ui-field.js` | eager |  |
 | `ui-money.js` | eager |  |
@@ -469,6 +472,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `ui-standard.js` | — |  |
 | `ui.js` | eager |  |
 | `units.js` | eager | vendored VERBATIM from chitbridge-api/lib/units.js (one unit · three names: ours · UN/ECE Rec 20 · GST UQC) |
+| `way-back.js` | — | ONE WAY BACK (26 Dec 2026): a single one, to where the person came from |
 | `workflow.js` | — | ADOPTED from chitbridge-engines v1.33.0 · workflow · sha256 f8c7a43048bc1b8453a1c2ec43b6eed7f619feee4c67eaba046c6cea370f0a5b — DO NOT EDIT HERE. Chang |
 
 ## Other scripts under public/ (4)
@@ -488,7 +492,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 205 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 208 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 76 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 22 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 33 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -535,4 +539,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*446 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*450 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

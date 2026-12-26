@@ -122,7 +122,7 @@
   var CODES = { 'bank/lines': 'BKS014-B46', 'bank/acct': 'BKS014-B92', 'bank/add': 'BKS014-B92' };
   function html() {
     if (banded()) return '';
-    return '<button type="button" class="act quiet cb-way" data-cbway data-cbsid="' + (CODES[here.page] || 'CMP006-B01') + '" data-testid="way-back" style="min-height:32px;white-space:nowrap">‹ ' + esc(words()) + '</button>';
+    return '<button type="button" class="act ghost cb-way" data-cbway data-cbsid="' + (CODES[here.page] || 'CMP006-B01') + '" data-testid="way-back" style="height:32px;padding:0 12px;font-size:13px;white-space:nowrap">‹ ' + esc(words()) + '</button>';
   }
   /** the title row's copy, and the words of every other copy on the page */
   function draw() {
@@ -134,7 +134,7 @@
     if (!slot) {
       slot = document.createElement('div');
       slot.id = 'cb_way';
-      row.appendChild(slot);
+      row.insertBefore(slot, row.firstChild); /* the first line of the heading, on every page that has one: never under the title */
     }
     slot.innerHTML = html();
   }

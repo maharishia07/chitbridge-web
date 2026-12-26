@@ -20,6 +20,7 @@ function world() {
     location: { hash: '#bank', reload() {}, assign() {} },
   };
   window.window = window;
+  window.cbStoreRead = (k, fallback, o) => (kept[k] ? (o && o.json ? JSON.parse(kept[k]) : kept[k]) : fallback);
   vm.runInNewContext(read('app', 'trouble-maker.js'), window);
   window.CBTrouble.use({ parts: ['booksEventsBatch'], partSize: 100, asked: () => 150, count: () => Promise.resolve({ books: 150, twice: 0 }) });
   return window.CBTrouble;
@@ -44,7 +45,7 @@ const sender = () => { const sent = []; const send = (how) => { sent.push(how ||
   const pages = fs.readdirSync(PUB).filter((f) => f.endsWith('.html'));
   ok('no page names the file', pages.every((f) => !/trouble-maker\.js/.test(read(f))));
   const door = read('app', 'trouble-door.js');
-  ok('the loader asks the host name and the server before it loads', /LOCAL\.test\(location\.hostname\)/.test(door) && /\/api\/test\/trouble'\)\.then\(function \(r\) \{ if \(r\.ok\) load\(\)/.test(door));
+  ok('the loader asks the host name and the server before it loads', /LOCAL\.test\(location\.hostname\)/.test(door) && /api\('troubleDoor'\)\.then\(load,/.test(door));
 
   ok('first, middle, last of three parts', T.chosen('first', 3) === 1 && T.chosen('middle', 3) === 2 && T.chosen('last', 3) === 3);
   ok('one part only: all three are it', ['first', 'middle', 'last'].every((at) => T.chosen(at, 1) === 1));

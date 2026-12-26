@@ -34,12 +34,19 @@
   var area = null, run = load(), banner = null, ticker = null, offlineUntil = 0;
 
   function load() {
-    try { var kept = JSON.parse(root.sessionStorage.getItem(KEY) || 'null'); return kept && kept.until > Date.now() ? kept : null; } catch (failure) { return null; }
+    var kept = root.cbStoreRead(KEY, null, { json: true, session: true, where: 'trouble-maker' });
+    return kept && kept.until > Date.now() ? kept : null;
   }
   function keep() {
     try { if (run) root.sessionStorage.setItem(KEY, JSON.stringify(run)); else root.sessionStorage.removeItem(KEY); } catch (failure) { /* a full store: the run still shows */ }
   }
-  function note(what) { if (run) { run.log.push({ at: Date.now() - run.started, what: what }); keep(); } }
+  function note(what) { 
+    if (!run) return;
+    var same = run.log.filter(function (line) { return line.what === what; })[0];
+    if (same) same.times = (same.times || 1) + 1;
+    else run.log.push({ at: Date.now() - run.started, what: what });
+    keep();
+  }
   function has(id) { return !!run && run.picked.indexOf(id) >= 0; }
   function labelOf(id) { return (LEVELS[id] || TROUBLES[id]).label; }
 
@@ -73,10 +80,6 @@
     if (has('reload')) { note('the page was reloaded'); root.setTimeout(function () { root.location.reload(); }, 50); }
     if (has('closed')) { note('the tab was left'); root.setTimeout(function () { root.location.assign('about:blank'); }, 50); }
     if (has('moved')) { note('moved to another page'); root.setTimeout(function () { root.location.hash = 'dues'; }, 50); }
-    if (has('twice') && area.yes) {
-      note('Yes was pressed again');
-      root.setTimeout(function () { var button = root.document.querySelector(area.yes); if (button) button.click(); else note('there was no Yes button left to press'); }, 50);
-    }
     if (has('again')) {
       note('the same part was sent a second time');
       var first = send();
@@ -90,7 +93,7 @@
 
   /** the gate around one call of the page: send(options) makes the real request */
   function around(key, send, body) {
-    if (!run || run.done || Date.now() > run.until) return send();
+    if (!run || run.done || Date.now() > run.until || /^trouble/.test(key)) return send();
     var part = area && area.parts.indexOf(key) >= 0;
     if (part) {
       run.sent += 1;
@@ -128,7 +131,7 @@
       banner = doc.createElement('div');
       banner.setAttribute('data-testid', 'trouble-banner');
       banner.setAttribute('role', 'status');
-      banner.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#7a2e0e;color:#fff;padding:8px 14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px';
+      banner.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:var(--amber-t);color:var(--amber-i);border-top:2px solid var(--amber-b);padding:8px 14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px';
       doc.body.appendChild(banner);
     }
     if (ticker) { root.clearInterval(ticker); ticker = null; }
@@ -151,7 +154,7 @@
     var now = run;
     return Promise.resolve(area && area.count ? area.count(now.refs) : null).then(function (counted) {
       return { troubles: now.picked.map(labelOf), at: now.at, parts: now.parts, asked: now.asked, books: counted ? counted.books : null, twice: counted ? counted.twice : null,
-        said: now.log.map(function (line) { return Math.round(line.at / 1000) + ' s · ' + line.what; }), page: area && area.said ? area.said() : '', seconds: Math.round((Date.now() - now.started) / 1000) };
+        said: now.log.map(function (line) { return Math.round(line.at / 1000) + ' s · ' + line.what + (line.times ? ' (' + line.times + ' times)' : ''); }), page: area && area.said ? area.said() : '', seconds: Math.round((Date.now() - now.started) / 1000) };
     });
   }
 
@@ -162,7 +165,7 @@
     var sheet = doc.createElement('dialog');
     sheet.id = id;
     sheet.setAttribute('data-testid', id.replace('_', '-'));
-    sheet.style.cssText = 'max-width:520px;width:calc(100% - 32px);border:1px solid #cfc4ac;border-radius:12px;padding:16px';
+    sheet.style.cssText = 'max-width:520px;width:calc(100% - 32px);border:1px solid var(--line);border-radius:12px;padding:16px';
     sheet.innerHTML = inner + '<p style="text-align:right;margin:12px 0 0"><button type="button" data-trouble="close" data-cbsid="CMP096-B03">Close</button></p>';
     doc.body.appendChild(sheet);
     sheet.showModal();
@@ -182,7 +185,7 @@
     return result().then(function (r) {
       if (!r) return;
       var row = function (what, value) { return '<tr><th style="text-align:left;padding:3px 10px 3px 0;vertical-align:top">' + what + '</th><td data-testid="trouble-row">' + value + '</td></tr>'; };
-      var safe = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+      var safe = root.esc;
       box('trouble_report', '<h3 style="margin:0 0 6px">What happened</h3><table>' +
         row('Tried', safe(r.troubles.join(' · ') + ' · at the ' + r.at + ' part of ' + r.parts)) +
         row('What happened', r.said.map(safe).join('<br>') || 'nothing yet: no part has been sent') +
@@ -217,6 +220,14 @@
     armed: function () { return !!run; }
   };
   if (root.document && root.document.addEventListener) {
+    /* Yes pressed twice: the second press follows the person's own, on the same button, as a shaky finger does */
+    root.document.addEventListener('click', function (event) {
+      var yes = has('twice') && !run.pressed && area && area.yes && event.target.closest && event.target.closest(area.yes);
+      if (!yes) return;
+      run.pressed = true;
+      note('Yes was pressed a second time');
+      root.setTimeout(function () { yes.click(); }, 0);
+    }, true);
     root.document.addEventListener('click', function (event) {
       var button = event.target.closest && event.target.closest('[data-trouble]');
       if (!button) return;
