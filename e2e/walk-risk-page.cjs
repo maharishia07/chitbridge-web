@@ -71,6 +71,8 @@ async function open(browser, base, session) {
   /* what the page itself saw go wrong, so a tile that is missing says why */
   page.on('response', async (got) => { if (got.status() >= 400) console.log('  seen ' + got.status() + ' ' + new URL(got.url()).pathname + ' ' + (await got.text().catch(() => '')).slice(0, 200)); });
   page.on('pageerror', (failure) => console.log('  seen page error ' + String(failure.message).slice(0, 200)));
+  page.on('console', (line) => { if (/warn|error/.test(line.type())) console.log('  seen console ' + line.text().slice(0, 300)); });
+  page.on('requestfailed', (request) => console.log('  seen request failed ' + new URL(request.url()).pathname + ' ' + (request.failure() || {}).errorText));
   await page.goto(base + '/accounts.html#risk');
   await page.waitForLoadState('networkidle').catch(() => {});
   if (!(await seen(page, 'rk-summary'))) console.log('  seen on the page: ' + (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 600));
