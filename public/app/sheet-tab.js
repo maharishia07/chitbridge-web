@@ -73,5 +73,28 @@
     }
     root.CBFocusPop.mark('[data-cb-sheet]', function (box) { return box.getAttribute('data-focus'); });
   }
-  root.CBSheetTab = { open: open, books: books, offer: offer, page: page };
+  /** a chart's sheet: whose, what, its months and currency, then the drawing or table given; { name, months, currency } */
+  function chartPage(chart, drawing) {
+    var whose = (root.CBBooksPrint && root.CBBooksPrint.whose()) || {}, name = chart.name || '';
+    var currency = chart.currency && root.bkAmountsIn ? root.bkAmountsIn(chart.currency) : chart.currency;
+    var lines = [whose.facts, chart.months, currency].filter(Boolean).map(function (line) { return '<p>' + root.esc(line) + '</p>'; }).join('');
+    return { title: [name, whose.name].filter(Boolean).join(' '), html: (whose.name ? '<h1>' + root.esc(whose.name) + '</h1>' : '') + '<h2>' + root.esc(name) + '</h2>' + lines + drawing };
+  }
+  /** the drawing inside a box without anything that can be pressed; '' when it has none */
+  function drawingOf(host, selector) {
+    var svg = host.querySelector(selector || 'svg');
+    if (!svg) return '';
+    var copy = svg.cloneNode(true);
+    Array.prototype.forEach.call(copy.querySelectorAll('a'), function (link) { while (link.firstChild) link.parentNode.insertBefore(link.firstChild, link); link.remove(); });
+    Array.prototype.forEach.call(copy.querySelectorAll('[tabindex],[role=button]'), function (node) { node.removeAttribute('tabindex'); node.removeAttribute('role'); });
+    return '<figure>' + copy.outerHTML + '</figure>';
+  }
+  /** THE ARROW FOR A CHART A PAGE DREW ITSELF (CBDraw.bars in a card): chart(box, { name, months, currency }) once the drawing is in the box */
+  function chart(host, about) {
+    offer(host, about.name, function () {
+      var drawing = drawingOf(host);
+      return drawing ? chartPage(about, drawing) : null;
+    });
+  }
+  root.CBSheetTab = { open: open, books: books, offer: offer, chart: chart, chartPage: chartPage, drawingOf: drawingOf, page: page };
 })(typeof window !== 'undefined' ? window : globalThis);
