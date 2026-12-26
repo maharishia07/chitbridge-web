@@ -3,9 +3,12 @@
 .rk-kind { display: flex; flex-direction: column; }
 .rk-points { list-style: none; margin: 0; padding: 0; }
 .rk-off { border-style: dashed; }
-.rk-band[data-testid="rk-cash"] { grid-template-columns: minmax(0, 1fr) auto; }
-.rk-band[data-testid="rk-cash"] > :not(.rk-kind):not(.btn) { grid-column: 1 / -1; }
-.rk-band[data-testid="rk-cash"] > .btn { grid-column: 2; grid-row: 1; }
+.rk-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
+.rk-tile { display: flex; flex-direction: column; margin: 0; padding: 10px 12px; max-width: none; }
+.rk-tile strong { font-size: var(--fs-3, 18px); }
+.rk-band.rk-wide { grid-template-columns: minmax(0, 1fr) auto; }
+.rk-band.rk-wide > :not(.rk-kind):not(.btn) { grid-column: 1 / -1; }
+.rk-band.rk-wide > .btn { grid-column: 2; grid-row: 1; }
 .rk-cash-part { min-width: 0; }
 .rk-cash-head { margin: 0; }
 .rk-cash-wrap { overflow-x: auto; }
@@ -25,4 +28,4 @@ dialog.sheet.rk-pop { width: min(820px, calc(100vw - 16px)); }
 .rk-bills tr:nth-child(odd) td { background: var(--zebra, rgba(0, 0, 0, .04)); }
 .rk-bills td.num { text-align: right; }
 .rk-bills tr[data-rk-bill] { cursor: pointer; }
-@media (max-width: 600px) { .rk-band { grid-template-columns: minmax(0, 1fr); } .rk-cash th, .rk-cash td { padding: 5px 3px; font-size: var(--fs-1); } }
+@media (max-width: 600px) { .rk-tiles { grid-template-columns: 1fr 1fr; } .rk-band { grid-template-columns: minmax(0, 1fr); } .rk-cash th, .rk-cash td { padding: 5px 3px; font-size: var(--fs-1); } }
