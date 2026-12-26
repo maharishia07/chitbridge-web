@@ -2,9 +2,9 @@
  * CARD      26-reporting-mis-and-bi/mis
  * OWNS      DOING (this page's state) · doView · doLoad · doPaint · doHtml
  * CALLED BY app/books-places.js (fetched only when the word "doing" is on; it hands its painter to CBPlaces.add): off, today's page stands and nothing here runs
- * FLOW      doView() → GET /api/books/overview?period= → doPaint(): the headline · the Risk line · the table · the charts, one under the other at the page's width
+ * FLOW      doView() → GET /api/books/overview?period= → doPaint(): the headline · the Risk line · the table · they owe / you owe · the charts, one under the other at the page's width
  * ⭐ NO FIGURE OF ITS OWN: every amount and date is the read's. Nothing is added or taken away here; what the read does not give is left out, with a word why where a reader would miss it.
- * ⚠️ The dues-by-age charts stay here until Risk & Compliance has them.
+ * ⚠️ They owe / you owe and the dues-by-age charts stay here until Risk & Compliance has them (totals: Sunday).
  * NEEDS     cap-books-findings.js · cap-books-overview.js (its chart cards and state) · mis-charts.js
  * ID        BKS026
  * OWNER     cb-reports
@@ -63,11 +63,42 @@ function doTable(answer) {
   return '<section class="do-card"><table data-testid="do-table"><thead><tr><th>' + esc(tx('In plain words')) + '</th><th class="do-n">' + esc(tx('Now')) + '</th><th class="do-n do-past">' + esc(tx('Same time last year')) +
     '</th><th class="do-says">' + esc(tx('What it says')) + '</th></tr></thead><tbody>' + rows + '</tbody></table>' + (answer.cost_hidden ? '<p class="do-hint" data-testid="do-blind">' + esc(tx('Cost, profit and cash are not shown for your access.')) + '</p>' : '') + '</section>';
 }
+const doPair = (name, minor, href) =>
+  minor === null || minor === undefined ? '' : '<tr><th scope="row"><a href="' + href + '">' + esc(name) + '</a></th><td class="do-n">' + esc(doMoney(minor)) + '</td></tr>';
+const doSide = (tid, title, rows) => (rows ? '<section class="do-card" data-testid="do-' + tid + '"><h2>' + esc(tx(title)) + '</h2><table><tbody>' + rows + '</tbody></table></section>' : '');
+/** under the tax line when nothing earlier is owed: the return's due day (or why there is none) and today's note */
+const doTaxDetail = (tax) => [tax.due_date ? esc(tx('return due') + ' ' + doDate(tax.due_date)) : esc(tax.why || ''), ovTaxLineNote(tax)].filter(Boolean).join(' · ');
+/** the tax line, as today's tile says it: what is owed (with each earlier return's part and due day), or a refund due, the return's own GST beside the total */
+function doTaxRow(tax) {
+  if (!tax || typeof tax.payable_minor !== 'number') return '';
+  const earlier = ovOwesEarlier(tax), refund = earlier ? null : ovRefundMinor(tax);
+  const name = ovTaxLabel(tx(tax.short || 'Tax') + ' ' + tx('owed'), refund, tax);
+  const parts = earlier ? ovOwedParts(tax) : doTaxDetail(tax);
+  const minor = earlier ? tax.owed_total_minor : refund === null ? tax.payable_minor : refund;
+  return '<tr data-testid="do-tax"><th scope="row"><a href="#gstclose">' + esc(tx(name)) + '</a>' + (parts ? '<div class="do-hint">' + parts + '</div>' : '') + '</th><td class="do-n">' + esc(doMoney(minor)) + '</td></tr>';
+}
+/** one side's standing: the server's net figure alone, or (paid ahead) owed · paid ahead · net as the Dues page heads them */
+function doStanding(answer, total, side, words) {
+  if (!total || total.minor === null || total.minor === undefined) return '';
+  const reply = { side_groups: answer.side_groups, side_net: answer.side_net, total_minor: side === 'supplier' ? -total.minor : total.minor }; /* sum-ok: the sign the Dues reply gives a supplier net, no sum */
+  const parts = bkDuesNetParts(reply, side);
+  if (!parts) return doPair(tx(words[0]), total.minor, '#dues');
+  return doPair(tx(words[0]), parts.owed, '#dues') + doPair(tx(words[1]), parts.paid, '#dues') + doPair(tx(words[2]), parts.net, '#dues');
+}
+/** they owe you and you owe: the books' own totals (To collect, To pay); not due yet as Dues ages it */
+function doSides(answer) {
+  const aged = answer.aged_totals && answer.aged_totals.customer;
+  /* "To collect" and "To pay" are the Dues page's own figures under its own words: what is owed, and where someone was paid ahead the net beside it (bkDuesNetParts, the one reader) */
+  const owed = doStanding(answer, answer.to_collect, 'customer', ['To collect', 'Customers paid ahead', 'Net, what customers owe you']) + doPair(tx('Not due yet'), aged ? aged.not_due : null, '#dues');
+  const held = ovHeldNote(answer.to_pay);
+  const owe = doStanding(answer, answer.to_pay, 'supplier', ['To pay', 'Suppliers paid ahead', 'Net, you owe']) + (held ? '<tr><td colspan="2" class="do-hint">' + held + '</td></tr>' : '') + doTaxRow(answer.cash && answer.cash.gst);
+  return '<div class="do-two">' + doSide('owed', 'They owe you', owed) + doSide('owe', 'You owe', owe) + '</div>';
+}
 /** the whole page from the read, in order: today's own headline sentence (the lead figure with its change on last year), the Risk line, the table, the two large charts; below them what still
  * waits for its place on Risk & Compliance. The charts arrive drawn (charts, later), so this stays a reading of the answer. */
 function doHtml(answer, charts, later) {
   const top = (typeof ovHeadline === 'function' ? ovHeadline(answer) : '') + doRiskLine(answer) + doTable(answer) + (charts || '');
-  return top + (later || '');
+  return top + doSides(answer) + (later || '');
 }
 /** today's line that keeps a reader from expecting profit per item: one small line at the foot */
 function doFoot() {
@@ -107,7 +138,8 @@ function doArrows(box) {
 /** the title row: how far the books are in, the period picker and today's compare picker */
 function doBar() {
   const answer = DOING.state === 'ready' ? DOING.answer : null;
-  return ovCss() + '<div class="do-bar"><h1>' + esc(tx('How we are doing')) + '</h1>' +
+  const head = document.getElementById('title'), titled = !!(head && head.getClientRects && head.getClientRects().length && head.textContent.trim() === tx('How we are doing')); /* the page's name once: where the app's own heading already says it, the bar does not */
+  return ovCss() + '<div class="do-bar">' + (titled ? '' : '<h1>' + esc(tx('How we are doing')) + '</h1>') +
     (answer && answer.books_through ? '<span class="do-hint" data-testid="do-through">' + esc(txf('Books in to {date}', { date: doDate(answer.books_through, 'full') })) + '</span>' : '') +
     '<select class="inp" data-testid="do-pick" aria-label="' + esc(tx('Which period')) + '" onchange="doPick(this.value)">' +
     DO_PERIODS.map((item) => '<option value="' + item[0] + '"' + (item[0] === DOING.period ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('') + '</select>' + ovCmpSelect().replace('ovCmpPick(this.value)', 'doCmp(this.value)') + '</div>'; /* today's compare picker, painting this page */
