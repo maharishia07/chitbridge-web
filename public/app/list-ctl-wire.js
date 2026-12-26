@@ -126,12 +126,30 @@ ctx.s = list.s;
     }
     return false;
   }
+  /** a page whose rows are not all here (option sortWaits) may ask for time: rows and head keep the old order until its promise says the new one is true; a later choice replaces the waiting one */
+  function applySort(list, wanted, shown) {
+    var wait = list.o.sortWaits ? list.o.sortWaits(wanted) : null;
+    list.waiting = wait ? wanted : null;
+    if (!wait) {
+      list.s.sort = wanted;
+      shown();
+      return;
+    }
+    wait.then(function (ready) {
+      if (list.waiting !== wanted) return;
+      list.waiting = null;
+      if (ready) {
+        list.s.sort = wanted;
+        shown();
+      }
+    });
+  }
   /** onChange, step 3 of 4 (the data-cbl-sort part, lines 3281-3300 of the one function): true when it handled the call and nothing else should run */
   function onChangeCblSort(list, event, ctx) {
     if (ctx.node.hasAttribute('data-cbl-sort')) {
       var currentDir = ctx.s.sort ? ctx.s.sort.dir : 1;
       list.asked = null; /* a choice here replaces a heading's */
-      root.CBListParts.click.applySort(list, { key: ctx.node.value, dir: 1 }, function () {
+      applySort(list, { key: ctx.node.value, dir: 1 }, function () {
         resetLimit(list);
         saveChoices(list);
         if (!query(list)) {
@@ -317,5 +335,5 @@ ctx.k = event.key;
     searchBoxes[searchBoxes.length - 1].focus();
   }
   if (root.document && root.document.addEventListener) root.document.addEventListener('keydown', onSlash);
-  root.CBListParts.wire = { bind: bind, wire };
+  root.CBListParts.wire = { bind: bind, wire, applySort };
 })(typeof window !== 'undefined' ? window : this);

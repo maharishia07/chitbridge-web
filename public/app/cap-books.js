@@ -3173,61 +3173,6 @@ function bkLgJoinPage(held, reply) {
 function bkLgPage(chosen, after) {
   return api('booksLedger', { params: { account: chosen.code }, query: Object.assign({ limit: BK_PAGE, after: after }, bkRange('lg')) });
 }
-/** the lines of one more page join the ones held, with their marks */
-function bkLgTake(held, reply) {
-  bkLgJoinPage(held, reply);
-  bkMarksIngest(reply, reply.lines);
-}
-/** the foot under the ledger, in the words of the order in force (CBLedgerOrder.words) */
-function bkLgFoot(held, sort) {
-  bkPagerPaint('lg_pager', 'lg', held, 'Next', CBLedgerOrder.words(sort || (BK.lt.api && BK.lt.api.state().sort), !!held.next), bkLgMore);
-}
-/** "Next": the following page of this ledger (oldest first); its lines join the ones held, the running balance carries on from the server's own page opening */
-async function bkLgMoreRead() {
-  var held = BK.lt.r,
-    chosen = BK.lt.sel;
-  if (!held || !held.next || BK.lt.busy || !chosen || chosen.party) return;
-  BK.lt.busy = true;
-  try {
-    var reply = await bkLgPage(chosen, held.next);
-    if (BK.lt.r !== held) return;
-    bkLgTake(held, reply);
-    if (BK.lt.api) BK.lt.api.refresh();
-    bkLgFoot(held);
-  } catch (e) {
-    if (typeof toast === 'function') toast(bkWhy(e));
-  } finally {
-    BK.lt.busy = false;
-  }
-}
-function bkLgMore() {
-  return (BK.lt.more = bkLgMoreRead());
-}
-/** the list asks before it shows another order: the rest of the ledger is read first when that order needs it (books-ledger-order.js) */
-function bkLgSortWaits(sort) {
-  var chosen = BK.lt.sel;
-  if (!chosen || chosen.party) return null;
-  return CBLedgerOrder.waits(
-    {
-      held: () => BK.lt.r,
-      pending: () => BK.lt.more,
-      next: (after) => bkLgPage(chosen, after),
-      join: bkLgTake,
-      told: (read, total) => {
-        var said = document.querySelector('#lg_pager [data-testid="lg-held"]');
-        if (said) said.textContent = tx('Reading') + ' ' + read + ' ' + tx('of') + ' ' + total;
-      },
-      failed: () => {
-        if (typeof toast === 'function') toast(tx('Not every entry could be read, so the order stays as it was.'));
-      },
-      painted: (held, shown) => {
-        if (BK.lt.api) BK.lt.api.refresh();
-        bkLgFoot(held, shown);
-      }
-    },
-    sort
-  );
-}
 /* leave the open ledger and go back to the tree */
 function bkLtBack() {
   var selection = BK.lt.sel;
