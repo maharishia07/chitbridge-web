@@ -85,7 +85,7 @@
     return [
       { key: 'name', label: tx('Supplier'), prio: 1, keep: true, w: 150, html: true, cell: function (row) { return esc(row.name); } },
       { key: 'bill_no', label: tx('Bill'), prio: 3, w: 90, html: true, cell: billCell },
-      { key: 'due_date', label: tx('Due'), prio: 1, keep: true, w: 110, html: true, cell: function (row) { return row.due_date ? '<span style="white-space:nowrap">' + esc(tableDay(row.due_date)) + '</span>' : bkLgDash(); } },
+      { key: 'due_date', label: tx('Due'), prio: 1, keep: true, w: 125, html: true, cell: function (row) { return row.due_date ? '<span style="white-space:nowrap">' + esc(tableDay(row.due_date)) + '</span>' : bkLgDash(); } },
       moneyColumn('amount_minor', tx('Amount'), currency),
       afterShown(list) ? moneyColumn('after_minor', tx('After it'), currency) : null,
       { key: 'note', label: tx('What to know'), prio: 2, keep: true, w: 170, html: true, cell: function (row) { return esc(noteWords(row)) || bkLgDash(); } },
@@ -122,6 +122,7 @@
   function page(top) {
     return {
       side: 'pay', query: { list: '1' }, tab: 'payables', docKind: 'supplier_bill',
+      title: function () { return tx('By supplier'); }, /* the list's heading and its New bill door share one line */
       what: 'what you owe', empty: 'You owe nobody',
       tiles: function (reply, currency) { return billsFrom(top, reply, currency); },
       quiet: function (reply, currency, usual) { return noBillsWords(reply) ? usual : quietWords(reply.pay_list, currency, usual); }
@@ -130,7 +131,7 @@
   /** throws when the two shared files are not loaded: the switch table then shows the old page, never an empty one */
   function payListPage(body) {
     if (!root.CBDuesSide || !root.CBTileList) throw new Error('paylist: dues-side.js and cb-tile-list.js are not loaded');
-    body.innerHTML = '<div class="paylist" data-testid="pay-list-page"><div class="paylist-bills"></div><h2 class="paylist-by">' + esc(tx('By supplier')) + '</h2><div class="paylist-suppliers"></div></div>';
+    body.innerHTML = '<div class="paylist" data-testid="pay-list-page"><div class="paylist-bills"></div><div class="paylist-suppliers"></div></div>';
     return root.CBDuesSide.open(body.querySelector('.paylist-suppliers'), page(body.querySelector('.paylist-bills')));
   }
   root.payListPage = payListPage;
