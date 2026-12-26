@@ -262,7 +262,7 @@
       try {
         return await postLine(deps, made, item);
       } catch (failure) {
-        return { ok: false, why: (failure && failure.message) || 'Could not add this entry.' };
+        if (failure && failure.status === 401) throw failure; /* signed out: the whole run stops */ return { ok: false, why: (failure && failure.message) || 'Could not add this entry.' };
       }
     }
     post.paidSales = paidSalesFor(deps); /* FIN-new-2: the PAID sales of a customer a refund may name */
@@ -281,7 +281,7 @@
       try {
         out = await deps.api('booksEventsBatch', { body: { events: bodies } });
       } catch (failure) {
-        if (failure && failure.status === 503 && failure.retryAfter > 0) throw failure; /* busy: the sender waits and sends the same call again (FIN-210 B8) */
+        if (failure && failure.status === 401) throw failure; /* signed out: the run stops */ if (failure && failure.status === 503 && failure.retryAfter > 0) throw failure; /* busy: the sender waits and sends the same call again (FIN-210 B8) */
         if (typeof cbQuiet === 'function') cbQuiet('bank-post: the many-entries call could not be used, the lines go one at a time', failure);
         return null;
       }

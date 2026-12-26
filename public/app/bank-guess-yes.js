@@ -57,6 +57,7 @@ async function bghYesMany(keys, deps, out) {
 }
 /** one part of a bulk run: lines whose answer changed since the Yes are left for the owner, the rest go in one call. A call that answers `blocked` (a question about the statement is open) or throws entered nothing: its lines are left with THAT reason and the run stops (25 Dec: an Accept of 600 entered nothing and nothing said so) */
 async function bghYesChunk(part, deps, out, where) {
+  let signedOut = false;
   const same = part.filter((key) => !deps.moved || !deps.moved(key));
   part.filter((key) => same.indexOf(key) < 0).forEach((key) => out.skipped.push({ key, why: 'This line changed after you said yes: it stays here for you.' }));
   try {
@@ -64,10 +65,12 @@ async function bghYesChunk(part, deps, out, where) {
     if (sent && sent.blocked) { out.stopped = tx(sent.blocked); same.forEach((key) => out.skipped.push({ key, why: out.stopped })); }
     else same.forEach((key) => bghCount(out, key, deps.done(key)));
   } catch (failure) {
-    out.stopped = tx('The books did not answer, so nothing was added for this line.');
-    same.forEach((key) => out.skipped.push({ key, why: out.stopped }));
+    signedOut = !!failure && failure.status === 401; /* the first one ends the run: the rest stays, and core.js has already asked to sign in */
+    out.stopped = signedOut ? tx('Not sent yet: your session ended. Sign in again, then add it.') : tx('The books did not answer, so nothing was added for this line.');
+    if (signedOut) out.signedOut = true;
+    same.forEach((key) => { const done = signedOut ? deps.done(key) || {} : {}; if (done.added || done.there) bghCount(out, key, done); else out.skipped.push({ key, why: out.stopped }); }); /* signed out part way through a part: what the books already took is counted, never called unsent */
   }
-  if (deps.progress) await deps.progress(Math.min(where.at + part.length, where.all), where.all);
+  if (deps.progress && !signedOut) await deps.progress(Math.min(where.at + part.length, where.all), where.all);
 }
 async function bghRunYes(keys, deps) {
   const out = { added: 0, failed: 0, there: 0, skipped: [] };

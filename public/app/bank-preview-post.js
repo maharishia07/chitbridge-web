@@ -31,6 +31,7 @@
       var reply = await opts.post(itemForPost_(opts, preview, item));
       preview.results[item.key] = resultOf_(reply);
     } catch (failure) {
+      if (failure && failure.status === 401) throw failure; /* signed out: no further line is sent */
       preview.results[item.key] = { ok: false, why: (failure && failure.message) || 'Not added.' };
     }
   }
@@ -122,6 +123,7 @@
         return Array.isArray(replies) && replies.length === run.length ? replies : null;
       } catch (failure) {
         if (busy_(failure) && attempt >= BUSY_TRIES) return run.map(function () { return { ok: false, why: failure.message }; });
+        if (failure && failure.status === 401) throw failure; /* signed out: never line by line after this */
         if (!busy_(failure)) {
           if (typeof root.cbQuiet === 'function') root.cbQuiet('bank-preview: the many-lines call could not be used, the lines go one at a time', failure);
           return null;

@@ -168,5 +168,16 @@
     document.addEventListener('click', function (event) { if (event.target.closest && event.target.closest('[data-cbway]')) goBack(); });
     document.addEventListener('DOMContentLoaded', draw);
   }
-  root.CBBack = { html: html, draw: draw, pageOf: pageOf, go: goBack, words: words };
+  /** a heading that is not the frame's (the ledger's own): the way back is its first line too, the same place as on every other page */
+  function place(row) {
+    var slot = row.querySelector('[data-cbway-slot]');
+    if (!slot) {
+      slot = document.createElement('div');
+      slot.setAttribute('data-cbway-slot', '');
+      slot.style.cssText = 'flex:0 0 100%;order:-2';
+      row.insertBefore(slot, row.firstChild);
+    }
+    slot.innerHTML = html();
+  }
+  root.CBBack = { html: html, place: place, draw: draw, pageOf: pageOf, go: goBack, words: words };
 })(typeof window !== 'undefined' ? window : globalThis);
