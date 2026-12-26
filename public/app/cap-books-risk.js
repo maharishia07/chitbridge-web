@@ -223,9 +223,8 @@ function rkCols() {
 }
 /** the orders offered; the first press on "Late" already shows the biggest first */
 function rkSorts() {
-  const biggest = bkSortBy(rkLateOf, true);
   return [
-    { key: 'late', label: tx('Late'), cmp: (left, right) => biggest(right, left) },
+    { key: 'late', label: tx('Late'), cmp: bkSortBy(rkLateOf, true) },
     { key: 'name', label: tx('Customer'), cmp: bkSortBy((row) => row.name || '') },
     { key: 'oldest', label: tx('Oldest bill due'), cmp: bkSortBy((row) => row.oldest_due || '9999') }
   ];
@@ -243,7 +242,7 @@ function rkListOptions(popup) {
     t: tx,
     store: { get: () => null, set: () => {} } /* the order starts at biggest first each time */,
     fill: false /* the sheet's body scrolls, not the window */,
-    sortDefault: { key: 'late', dir: 1 },
+    sortDefault: { key: 'late', dir: -1 } /* biggest first, shown as the other lists show a descending order */,
     preset: { filt: popup.band === 'any' ? {} : { band: popup.band } },
     rows: [],
     state: () => popup.state,
@@ -270,7 +269,7 @@ function rkPop(band) {
   dialog.className = 'sheet rk-pop';
   dialog.innerHTML = rkPopFrame();
   document.body.appendChild(dialog);
-  const popup = (RISK.popup = { dialog: dialog, band: band, q: '', sort: { key: 'late', dir: 1 }, rows: [], total: 0, state: 'loading', failed: '', gen: 0, away: false, list: null });
+  const popup = (RISK.popup = { dialog: dialog, band: band, q: '', sort: { key: 'late', dir: -1 }, rows: [], total: 0, state: 'loading', failed: '', gen: 0, away: false, list: null });
   dialog.addEventListener('close', () => {
     rkNoticeIn(document.body);
     if (!popup.away) dialog.remove();
@@ -327,18 +326,22 @@ function rkLineFailed(error) {
   console.warn('risk popup: line not read', error);
   return { failed: cbRefusalSaid(error, tx('Could not be read')) };
 }
-/** one bill of an opened row; a bill typed in Accounts has no items to open */
-function rkBill(bill) {
+/** why a bill typed in Accounts opens to nothing */
+const rkNoItems = () => tx('Typed in Accounts: its items were not kept.');
+/** one bill of an opened row; a bill typed in Accounts has no items to open. `said`: the reason already stands above all of them */
+function rkBill(bill, said) {
   const kept = bill.chit_id ? ' data-rk-bill="' + esc(bill.chit_id) + '" tabindex="0"' : '';
   const due = bill.due_date ? txf('due {date}', { date: bkDate(bill.due_date) }) : '';
   const lateBy = bill.overdue ? txf('{n} days late', { n: bill.days_overdue }) : '';
   const row = '<tr' + kept + '><td>' + esc(bill.bill_no || (bill.date ? bkDate(bill.date) : '')) + '</td><td class="hint">' + esc(due) + '</td><td class="hint">' + esc(lateBy) + '</td><td class="num">' + esc(rkMoney(bill.owed_minor)) + '</td></tr>';
-  return bill.chit_id ? row : row + '<tr><td colspan="4" class="hint">' + esc(tx('Typed in Accounts: its items were not kept.')) + '</td></tr>';
+  return bill.chit_id || said ? row : row + '<tr><td colspan="4" class="hint">' + esc(rkNoItems()) + '</td></tr>';
 }
 /** the bills of an opened row, or why they are not shown */
 function rkBills(list) {
   if (list.failed) return rkHint(list.failed);
-  return '<table class="tbl rk-bills"><tbody>' + (list.bills || []).map(rkBill).join('') + '</tbody></table>';
+  const bills = list.bills || [];
+  const none = bills.length > 0 && bills.every((bill) => !bill.chit_id);
+  return (none ? rkHint(rkNoItems()) : '') + '<table class="tbl rk-bills"><tbody>' + bills.map((bill) => rkBill(bill, none)).join('') + '</tbody></table>';
 }
 /** the call link, or why there is none */
 function rkPhone(record) {
