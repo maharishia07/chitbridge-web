@@ -68,6 +68,12 @@ async function refundOf(country, currency, grossText, saleRef, rowOver) {
   assert.strictEqual(nb.against_ref, SALE);
   assert.ok(!('tax_rate' in nb), 'a named sale sends no rate: the api reads the sale\'s own');
   ok('a named paid sale sends only its ref, no tax_rate');
+  for (const [account, modeOf] of [['bank', null], ['1501', (b) => Object.assign({}, b, { paid_from: '1501' })]]) { /* FIN-222: the refund names the statement's own account */
+    const wire = [];
+    await Post.adapter({ api: async (name, args) => (wire.push(args.body), { entry_no: 'T/2' }), who: { role: 'owner' }, modeOf })(named.sent[0]);
+    assert.strictEqual(wire[0].paid_from, account, 'paid_from: ' + JSON.stringify(wire[0]));
+  }
+  ok('a refund names the account it left: the main bank, or the second account by its code (FIN-222)');
   const flat = await refundOf('AU', 'AUD', '550.00'); /* BANK-REFUND-1: with no sale named the line is NOT ready and says so */
   assert.ok(flat.said.ok === false && /sale/i.test(flat.said.why || '') && flat.item.ready !== true, 'no sale named: refused in words, never ready: ' + JSON.stringify(flat.said));
   ok('no sale named: the line is not ready and says to name the sale');
