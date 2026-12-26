@@ -73,7 +73,7 @@ function bhcRuns(data, strip) {
 function bhcChipHtml(account, run) {
   const id = bhcE(account.account_id), many = run.to !== run.month;
   const label = many ? bkstMonth(run.month) + '\u2013' + bkstMonth(run.to) : bkstMonth(run.month), when = many ? bkhMonthLong(run.month) + ' \u2013 ' + bkhMonthLong(run.to) : bkhMonthLong(run.month);
-  return '<button data-cbsid="BKS014-B91" type="button" class="bhc-chip k-' + run.kind + (run.tone ? ' t-' + run.tone : '') + (many ? ' bhc-run' : '') + '" data-testid="bank-hub-chip-' + id + '-' + run.month + '" title="' + bhcE(when + ': ' + run.words) + '" data-code="' + bhcE(account.code) + '" data-tab="months" data-month="' + bhcE(run.month) + '" onclick="bankHubOpen(this.dataset.code,this.dataset.tab,this.dataset.month)">' + (run.mark ? '<i class="bhc-mark" aria-hidden="true">' + run.mark + '</i>' : '') + '<b>' + bhcE(label) + '</b><small>' + bhcE(run.words) + '</small></button>';
+  return '<button data-cbsid="BKS014-B91" type="button" class="bhc-chip k-' + run.kind + (run.tone ? ' t-' + run.tone : '') + (many ? ' bhc-run' : '') + '" data-testid="bank-hub-chip-' + id + '-' + run.month + '" title="' + bhcE(when + ': ' + run.words) + '" data-code="' + bhcE(account.code) + '" data-tab="months" data-month="' + bhcE(run.month) + '" onclick="bankHubOpen(this.dataset.code,this.dataset.tab,this.dataset.month)">' + (run.tone === 'done' ? '<i class="bhc-mark" aria-hidden="true">' + run.mark + '</i>' : '') /* a tick only (26 Dec): the other months show their name, the words stay in the title and for a screen reader */ + '<b>' + bhcE(label) + '</b><small>' + bhcE(run.words) + '</small></button>';
 }
 /** one card */
 function bhcCardHtml(data, account) {
