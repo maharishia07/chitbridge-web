@@ -53,7 +53,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
       const w = load('cb-sw.js', {
         location: { href, origin: 'https://shop.test' }, addEventListener: (type, fn) => { handlers[type] = fn; },
         skipWaiting: () => { log.skipped++; }, clients: { claim: async () => { log.claimed++; } },
-        caches: { open: async (name) => { log.opened.push(name); return cacheOf(name); }, keys: async () => ['cb-shell-v9', 'cb-shop-v9', 'cb-ext-v9', 'cb-shell-v7', 'cb-ext-v6', 'other'], delete: async (k) => { log.deleted.push(k); return true; }, match: async (req) => matches[req.url || req] },
+        caches: { open: async (name) => { log.opened.push(name); return cacheOf(name); }, keys: async () => ['cb-shell-v8', 'cb-shop-v8', 'cb-ext-v8', 'cb-shell-v7', 'cb-ext-v6', 'other'], delete: async (k) => { log.deleted.push(k); return true; }, match: async (req) => matches[req.url || req] },
         fetch: (req) => (net.next instanceof Error ? Promise.reject(net.next) : Promise.resolve(net.next)), Response: { error: () => 'ERR' }
       });
       return { w, log, handlers, matches, net };
@@ -64,8 +64,8 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     const installing = {};
     office.handlers.install({ waitUntil: (p) => { installing.p = p; } });
     await installing.p;
-    assert.deepStrictEqual([office.log.skipped, office.log.opened, office.log.added.length], [1, ['cb-shell-v9'], 18]); /* 19 listed (v9: app/device-health.js, split from helpers.js), /shop.html is missing: the install goes on */
-    assert.ok(office.log.added.includes('cb-shell-v9:/app.html') && !office.log.added.some((x) => x.endsWith('/shop.html')));
+    assert.deepStrictEqual([office.log.skipped, office.log.opened, office.log.added.length], [1, ['cb-shell-v8'], 17]); /* 18 listed, /shop.html is missing: the install goes on */
+    assert.ok(office.log.added.includes('cb-shell-v8:/app.html') && !office.log.added.some((x) => x.endsWith('/shop.html')));
     const activating = {};
     office.handlers.activate({ waitUntil: (p) => { activating.p = p; } });
     await activating.p;
@@ -80,7 +80,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     office.net.next = good;
     assert.strictEqual(await answer(office.handlers, request('https://shop.test/app/core.js')), good);
     await tick();
-    assert.deepStrictEqual(office.log.puts, [['cb-shell-v9', 'https://shop.test/app/core.js']]);
+    assert.deepStrictEqual(office.log.puts, [['cb-shell-v8', 'https://shop.test/app/core.js']]);
     const secret = { ok: true, headers: { get: () => 'private, no-store' }, clone: () => 'copy' };
     office.net.next = secret;
     assert.strictEqual(await answer(office.handlers, request('https://shop.test/app/other.js')), secret);
@@ -100,13 +100,13 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     office.net.next = fontRes;
     assert.strictEqual(await answer(office.handlers, request('https://fonts.gstatic.com/a.woff2')), fontRes);
     await tick();
-    assert.deepStrictEqual(office.log.puts[1], ['cb-ext-v9', 'https://fonts.gstatic.com/a.woff2']);
+    assert.deepStrictEqual(office.log.puts[1], ['cb-ext-v8', 'https://fonts.gstatic.com/a.woff2']);
     /* the shop's own worker (?set=customer): its own cache and pre-cache, and it falls back to the shop, never the back office */
     const shop = worker('https://shop.test/cb-sw.js?set=customer');
     const shopInstall = {};
     shop.handlers.install({ waitUntil: (p) => { shopInstall.p = p; } });
     await shopInstall.p;
-    assert.deepStrictEqual([shop.log.opened, shop.log.added.length], [['cb-shop-v9'], 7]); /* 8 listed, /shop.html missing */
+    assert.deepStrictEqual([shop.log.opened, shop.log.added.length], [['cb-shop-v8'], 7]); /* 8 listed, /shop.html missing */
     assert.ok(!shop.log.added.some((x) => x.includes('/app.html')));
     shop.net.next = new Error('offline');
     shop.matches['/shop.html'] = 'SHOP';
