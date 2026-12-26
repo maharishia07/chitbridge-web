@@ -84,7 +84,7 @@
   }
   /** Year end: the chips say how many are at each stage; only clients in NO stage would be lost, so only then is it said */
   function noStageHTML(parts) {
-    var inStage = parts.reduce(function (sum, p) { return sum + p.value; }, 0), listed = ((practiceKit.practiceState.data || {}).clients || []).length;
+    var inStage = parts.reduce(function (sum, p) { return sum + p.value; }, 0), listed = ((practiceKit.practiceState.data || {}).clients || []).length; /* sum-ok: clients counted, no money */
     if (listed <= inStage) return '';
     return '<span class="sub" data-testid="practice-no-stage">' + practiceKit.escapeHtml(practiceKit.translate('No year-end stage yet:')) + ' ' + (listed - inStage) + ' ' + practiceKit.escapeHtml(practiceKit.translate('of')) + ' ' + listed + ' ' + practiceKit.escapeHtml(practiceKit.translate(listed === 1 ? 'client' : 'clients')) + '</span>';
   }
@@ -94,12 +94,12 @@
     var parts = picParts(shown, spec);
     if (!parts.length) return '';
     if (shown.key === 'pipeline') return noStageHTML(parts);
-    var narrow = root.innerWidth && root.innerWidth <= 700;
-    var statusBarSvg = parts.length < 2 ? '' : root.CBDraw.statusBar(parts, { palette: paletteHere(), width: narrow ? 112 : 200, id: spec.id, tid: spec.id, codes: PIC_CODES.status, title: practiceKit.translate(spec.title), desc: parts.map(function (p) { return p.label; }).join(', ') });
+    var width = root.innerWidth && root.innerWidth <= 700 ? 112 : 200;
+    var statusBarSvg = parts.length < 2 ? '' : root.CBDraw.statusBar(parts, { palette: paletteHere(), width: width, id: spec.id, tid: spec.id, codes: PIC_CODES.status, title: practiceKit.translate(spec.title), desc: parts.map(function (p) { return p.label; }).join(', ') });
     var total = parts.reduce(function (sum, p) { return sum + p.value; }, 0);
     var words = captionWords(spec, parts, total);
     if (!words && !statusBarSvg) return '';
-    return '<div class="bp-pic" style="--pw:' + (narrow ? 112 : 200) + '" data-testid="practice-pic" data-pic="' + practiceKit.escapeHtml(shown.key) + '" data-total="' + total + '">' + statusBarSvg + '<span class="sub" data-cbsid="HOM001-P04" data-testid="practice-pic-count">' + practiceKit.escapeHtml(words) + '</span></div>';
+    return '<div class="bp-pic" style="--pw:' + width + '" data-testid="practice-pic" data-pic="' + practiceKit.escapeHtml(shown.key) + '" data-total="' + total + '">' + statusBarSvg + '<span class="sub" data-cbsid="HOM001-P04" data-testid="practice-pic-count">' + practiceKit.escapeHtml(words) + '</span></div>';
   }
   /* REP-66b (year on year, Athi 16 Nov): sales this year to date against the same dates last year, drawn by CBDraw.compare from the figures the server carried on each client's health
      (sales_ytd_minor, sales_prev_ytd_minor, sales_yoy_pct, the dates and sales_yoy_state). This page adds, subtracts and divides nothing: it picks the rows by state, orders them by the carried change and prints
