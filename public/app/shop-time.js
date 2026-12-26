@@ -103,17 +103,19 @@
     var when = moment(ts);
     if (!when) return '';
     try {
-      var out = when[method](tag(), withZone(plainDay(opts)));
+      var out = shortWords(when[method](tag(), withZone(plainDay(opts))), opts);
       return localeEngine() && localeEngine().ltr ? localeEngine().ltr(out) : out;
     } catch (failure) {
       quiet('a moment could not be written (' + method + ')', failure);
       return '';
     }
   }
-  /** THE ONE DAY RULE (25 Dec): beside a month word the day has no leading zero (2 July 2026); an all-figures date keeps its padding */
-  function plainDay(o) { return o && o.day === '2-digit' && (o.month === 'short' || o.month === 'long') ? Object.assign({}, o, { day: 'numeric' }) : o; }
-  /** the one short day: 2 Dec 2026 (day, month word, year) — what date() writes by default and what a format sample shows (W-31) */
-  var DAY_SHORT = { day: 'numeric', month: 'short', year: 'numeric' };
+  /** THE ONE DAY RULE (26 Dec, replacing 25 Dec's): the day is written in two digits everywhere, so that dates stand aligned (02 Jul 2026) */
+  function plainDay(o) { return o && o.day === 'numeric' && (o.month === 'short' || o.month === 'long') ? Object.assign({}, o, { day: '2-digit' }) : o; }
+  /** an English short month is three letters (Sep, Jun, Jul), one length beside each other */
+  function shortWords(out, o) { return o && o.month === 'short' ? out.replace(/\b(Sept|June|July)\b/, function (word) { return word.slice(0, 3); }) : out; }
+  /** the one short day: 02 Dec 2026 (day, month word, year) — what date() writes by default and what a format sample shows (W-31) */
+  var DAY_SHORT = { day: '2-digit', month: 'short', year: 'numeric' };
   /** W-27 · THE ONE NAME of a time zone a person reads: the common name for the zones people know by city and state (AU), else the zone's city (Asia/Kolkata → Kolkata). The value kept is always the IANA id. */
   var ZONE_NAMES = {
     'Australia/Sydney': 'Sydney (NSW, ACT)',
@@ -172,6 +174,7 @@
     },
     zoneNames: ZONE_NAMES,
     plainDay: plainDay,
+    shortWords: shortWords,
     zoneName: function (zoneId) {
       return (
         ZONE_NAMES[zoneId] ||
@@ -200,7 +203,7 @@
       return through('toLocaleDateString', ts, opts || DAY_SHORT);
     },
     datetime: function (ts, opts) {
-      return through('toLocaleString', ts, opts || { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      return through('toLocaleString', ts, opts || { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
     },
     time: function (ts, opts) {
       return through('toLocaleTimeString', ts, opts || { hour: '2-digit', minute: '2-digit' });

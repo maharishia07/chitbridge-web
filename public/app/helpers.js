@@ -336,14 +336,16 @@ function cbInstallReader() {
   var shapes = {
     time: ['toLocaleTimeString', { hour: '2-digit', minute: '2-digit' }],
     date: ['toLocaleDateString', { day: '2-digit', month: 'short', year: 'numeric' }],
-    datetime: ['toLocaleString', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }]
+    datetime: ['toLocaleString', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }]
   };
   Object.keys(shapes).forEach(function (name) {
     engine[name] = function (ts, opts) {
       var when = engine._d(ts);
       if (!when) return '';
       try {
-        return engine.ltr(when[shapes[name][0]](cbReadTag(), engine.zoned(typeof CBShopTime !== 'undefined' && CBShopTime.plainDay ? CBShopTime.plainDay(opts || shapes[name][1]) : opts || shapes[name][1])));
+        var asked = opts || shapes[name][1], shop = typeof CBShopTime !== 'undefined' && CBShopTime.plainDay ? CBShopTime : null;
+        var out = when[shapes[name][0]](cbReadTag(), engine.zoned(shop ? shop.plainDay(asked) : asked));
+        return engine.ltr(shop && shop.shortWords ? shop.shortWords(out, asked) : out);
       } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('locale: a moment could not be written in the reader words, shown blank', failure); return ''; }
     };
   });
@@ -489,7 +491,7 @@ function plainStatuses(text) {
  * The shop's zone is the entity's own (/me timezone -> window.CB_SHOP_TZ); with none stated the person's own zone stays (CBLocale), so nothing is guessed.
  */
 function shopDateTime(ts, opts) {
-  return typeof CBShopTime !== 'undefined' ? CBShopTime.datetime(ts, opts || { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : String(ts || '').replace('T', ' ').slice(0, 16); /* the one formatter: shop-time.js (shop zone, UI language, country order) */
+  return typeof CBShopTime !== 'undefined' ? CBShopTime.datetime(ts, opts || { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : String(ts || '').replace('T', ' ').slice(0, 16); /* the one formatter: shop-time.js (shop zone, UI language, country order) */
 }
 /**
  * WALK-E E-F-06 (21 Nov): THE SHOP'S CLOCK IS THE SHOP'S ZONE ON EVERY SCREEN. CBLocale (adopted engine) defaults to the DEVICE zone, so an AU shop
