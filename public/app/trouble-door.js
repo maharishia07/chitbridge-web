@@ -27,7 +27,7 @@
     parts: ['booksEventsBatch', 'booksEventPost', 'booksPayRecord'],
     partSize: 100,
     sample: sample,
-    yes: '[data-testid="bank-group-accept"], [data-testid="bank-group-yes"], [data-testid="bank-bulk-add"]',
+    yes: '#cb_confirm [data-testid="confirm-ok"], [data-testid="bank-group-yes"]',
     asked: function () { return typeof BULK !== 'undefined' && BULK.run.length ? BULK.run.length : 1; },
     said: function () {
       var found = document.querySelector('[data-testid="bank-bulk-summary"], [data-testid="bank-bulk-strip"], #toast');

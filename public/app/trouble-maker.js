@@ -73,10 +73,6 @@
     if (has('reload')) { note('the page was reloaded'); root.setTimeout(function () { root.location.reload(); }, 50); }
     if (has('closed')) { note('the tab was left'); root.setTimeout(function () { root.location.assign('about:blank'); }, 50); }
     if (has('moved')) { note('moved to another page'); root.setTimeout(function () { root.location.hash = 'dues'; }, 50); }
-    if (has('twice') && area.yes) {
-      note('Yes was pressed again');
-      root.setTimeout(function () { var button = root.document.querySelector(area.yes); if (button) button.click(); else note('there was no Yes button left to press'); }, 50);
-    }
     if (has('again')) {
       note('the same part was sent a second time');
       var first = send();
@@ -217,6 +213,14 @@
     armed: function () { return !!run; }
   };
   if (root.document && root.document.addEventListener) {
+    /* Yes pressed twice: the second press follows the person's own, on the same button, as a shaky finger does */
+    root.document.addEventListener('click', function (event) {
+      var yes = has('twice') && !run.pressed && area && area.yes && event.target.closest && event.target.closest(area.yes);
+      if (!yes) return;
+      run.pressed = true;
+      note('Yes was pressed a second time');
+      root.setTimeout(function () { yes.click(); }, 0);
+    }, true);
     root.document.addEventListener('click', function (event) {
       var button = event.target.closest && event.target.closest('[data-trouble]');
       if (!button) return;
