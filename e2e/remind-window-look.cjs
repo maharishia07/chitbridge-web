@@ -84,7 +84,8 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     ok(/asked not to be messaged/.test(await there('remind_note').innerText()) && !outside.some((url) => url.startsWith('https://wa.me/')) && ctx.pages().length === before, tag + ': a refusal opens nothing and says why: ' + await there('remind_note').innerText());
     await there('remind_close').click();
     refuse = false;
-    await open('0491 570 006');
+    const third = await open('0491 570 006');
+    ok(third, tag + ': the window opens again after a close' + (third ? '' : ': ' + await p.evaluate(() => { const s = document.getElementById('acc_sheet'); return s ? 'sheet open=' + s.open + ' ' + s.innerHTML.slice(0, 300) : 'no sheet'; })));
     ok(await there('remind_whatsapp').isDisabled() && await there('remind_fix').count() === 1 && await there('remind_call').count() === 1, tag + ': a number without + gives no WhatsApp, leads to the record, Call stays');
     await ctx.close();
   }
