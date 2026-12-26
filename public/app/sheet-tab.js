@@ -1,0 +1,100 @@
+/* app/sheet-tab.js — the arrow opens a new tab with ONLY the content (the owner, 26 Dec: "it has to be very precise what should be projected"):
+ * whose it is, what it is, its period and currency, then the statement or the chart in the form chosen on screen; Print and File, nothing else of the app.
+ * ID        CMP102
+ * OWNER     cb-ux-locale
+ * RISK      ui (shows what the screen already holds; nothing is read, worked out or changed)
+ * OWNS      CBSheetTab.open(sheet) · books() the trial balance, balance sheet and profit and loss (the paper sheet of books-print.js) · offer(host, sheet) a chart's arrow
+ * CALLED BY cap-books-focus.js (books) · chart-draw-views.js seriesMount (offer); accounts.html loads it
+ * FLOW      the arrow (focus-pop.js) → sheet() → { title, html } → a new tab; a box with nothing to show there opens in the popup as before
+ * CARD      29-qa-test-tooling-ux-locale-and-design-system/popup
+ */
+(function (root) {
+  'use strict';
+  var STYLE = ':root{color-scheme:light}body{margin:24px;font:14px/1.4 system-ui,sans-serif;color:#1b1b1b;background:#fff;--mono:ui-monospace,Consolas,monospace}' +
+    'h1{font-size:22px;margin:0}h2{font-size:16px;margin:2px 0 0}p{margin:2px 0;color:#4a4a4a}table{width:100%;border-collapse:collapse;margin-top:14px}thead{display:table-header-group}tr{break-inside:avoid}' +
+    'th,td{padding:3px 6px;border-bottom:1px dotted #999;text-align:left;vertical-align:baseline}.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}' +
+    'th.top{border:0;padding:0;font-weight:400}th.top.name{font-size:22px;font-weight:700}th.top.title{font-size:16px;font-weight:700}tr.cols th{border-bottom:1px solid;padding-top:8px}tr.strong td{font-weight:700}tr.total td{border-top:1px solid}' +
+    'figure{margin:14px 0 0;max-width:1100px}figure svg{width:100%!important;max-width:none!important;height:auto!important}.acts{margin-top:18px;display:flex;gap:10px}.acts button{font:inherit;padding:8px 16px;cursor:pointer}' +
+    '@media print{.acts{display:none}body{margin:0}}';
+
+  function said(text) {
+    return root.tx ? root.tx(text) : text;
+  }
+  /** "Prepared on 02 Jan 2027 by …": the day of this shop, and who is signed in when the page knows */
+  function preparedLine() {
+    var day = root.shopDay(new Date().toISOString(), 'full'), who = (root.SESSION && root.SESSION.actorName) || '';
+    return '<p data-testid="sheet-tab-prepared">' + root.esc(said('Prepared on') + ' ' + day + (who ? ' · ' + who : '')) + '</p>';
+  }
+  /** the whole page of the new tab as one document; every word in it was escaped by whoever wrote sheet.html */
+  function page(sheet) {
+    return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + root.esc(sheet.title) + '</title><style>' + STYLE + '</style></head><body>' +
+      '<main data-testid="sheet-tab">' + sheet.html + preparedLine() + '</main><div class="acts"><button id="st_print">' + root.esc(said('Print')) + '</button><button id="st_file">' + root.esc(said('File')) + '</button></div></body></html>';
+  }
+  /** the file of the sheet: the same page without its buttons, carrying its name */
+  function save(tab, sheet) {
+    var copy = tab.document.documentElement.cloneNode(true);
+    var acts = copy.querySelector('.acts');
+    if (acts) acts.remove();
+    var link = tab.document.createElement('a');
+    link.href = tab.URL.createObjectURL(new tab.Blob(['<!doctype html>' + copy.outerHTML], { type: 'text/html' }));
+    link.download = String(sheet.title).replace(/[^\w\- ]+/g, '').trim() + '.html';
+    link.click();
+  }
+  /** open the sheet in a new tab; false when there is none or the browser refused the tab */
+  function open(sheet) {
+    if (!sheet) return false;
+    var tab = root.open('', '_blank');
+    if (!tab) return false;
+    tab.document.write(page(sheet));
+    tab.document.close();
+    tab.document.getElementById('st_print').onclick = function () { tab.print(); };
+    tab.document.getElementById('st_file').onclick = function () { save(tab, sheet); };
+    return true;
+  }
+  /** the books statement on screen, as its paper sheet says it; null on any other tab */
+  function statement() {
+    var made = root.CBBooksPrint && root.CBBooksPrint.sheet && root.CBBooksPrint.sheet();
+    return made ? { title: made.title, html: made.html } : null;
+  }
+  /** the trial balance, balance sheet and profit and loss take the arrow of the Books body; every other tab keeps the popup */
+  function books() {
+    if (root.CBFocusPop) root.CBFocusPop.takeOver('#bk_body', 'Open large', function () { return open(statement()); });
+  }
+  var charts = false;
+  /** a chart's arrow: host carries sheet() of the form it shows now; registered once for every chart */
+  function offer(host, name, sheet) {
+    if (!root.CBFocusPop || !host.setAttribute) return;
+    host.cbSheet = sheet;
+    host.setAttribute('data-cb-sheet', '1');
+    host.setAttribute('data-focus', name);
+    if (!charts) {
+      charts = true;
+      root.CBFocusPop.takeOver('[data-cb-sheet]', 'Open on its own page', function (button, box) { return open(box.cbSheet()); });
+    }
+    root.CBFocusPop.mark('[data-cb-sheet]', function (box) { return box.getAttribute('data-focus'); });
+  }
+  /** a chart's sheet: whose, what, its months and currency, then the drawing or table given; { name, months, currency } */
+  function chartPage(chart, drawing) {
+    var whose = (root.CBBooksPrint && root.CBBooksPrint.whose()) || {}, name = chart.name || '';
+    var currency = chart.currency && root.bkAmountsIn ? root.bkAmountsIn(chart.currency) : chart.currency;
+    var lines = [whose.facts, chart.months, currency].filter(Boolean).map(function (line) { return '<p>' + root.esc(line) + '</p>'; }).join('');
+    return { title: [name, whose.name].filter(Boolean).join(' '), html: (whose.name ? '<h1>' + root.esc(whose.name) + '</h1>' : '') + '<h2>' + root.esc(name) + '</h2>' + lines + drawing };
+  }
+  /** the drawing inside a box without anything that can be pressed; '' when it has none */
+  function drawingOf(host, selector) {
+    var svg = host.querySelector(selector || 'svg');
+    if (!svg) return '';
+    var copy = svg.cloneNode(true);
+    Array.prototype.forEach.call(copy.querySelectorAll('a'), function (link) { while (link.firstChild) link.parentNode.insertBefore(link.firstChild, link); link.remove(); });
+    Array.prototype.forEach.call(copy.querySelectorAll('[tabindex],[role=button]'), function (node) { node.removeAttribute('tabindex'); node.removeAttribute('role'); });
+    return '<figure>' + copy.outerHTML + '</figure>';
+  }
+  /** THE ARROW FOR A CHART A PAGE DREW ITSELF (CBDraw.bars in a card): chart(box, { name, months, currency }) once the drawing is in the box */
+  function chart(host, about) {
+    offer(host, about.name, function () {
+      var drawing = drawingOf(host);
+      return drawing ? chartPage(about, drawing) : null;
+    });
+  }
+  root.CBSheetTab = { open: open, books: books, offer: offer, chart: chart, chartPage: chartPage, drawingOf: drawingOf, page: page };
+})(typeof window !== 'undefined' ? window : globalThis);
