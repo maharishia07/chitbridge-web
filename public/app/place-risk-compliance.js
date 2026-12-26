@@ -80,7 +80,12 @@
   function putBackButton(one, says) {
     return one.earlier ? ' <button type="button" class="btn" data-cbsid="BKS031-B16" data-rk-putback="' + says.esc(one.key) + '" data-rk-seen="' + says.esc(one.earlier_at || '') + '">' + says.esc(says.tx('Put the earlier one back')) + '</button>' : '';
   }
-  /** pressed once it asks, pressed again it does it; the page is then read again */
+  /** what happened is said in the server's words, and the page is read again */
+  function putBackDone(reply) {
+    if (reply && reply.message && typeof toast === 'function') toast(reply.message);
+    if (typeof rkLoad === 'function') rkLoad();
+  }
+  /** pressed once it asks, pressed again it does it */
   function putBack(button) {
     var says = view.say, paper = button.dataset.rkPutback.split('|');
     if (!button.dataset.sure) {
@@ -90,10 +95,7 @@
     }
     button.disabled = true;
     api('paperPutBack', { body: { standard_key: paper[1], doc_key: paper[2], replaced_at: button.dataset.rkSeen } }).then(
-      function (reply) {
-        if (reply && reply.message && typeof toast === 'function') toast(reply.message); /* what happened, in the server's words */
-        if (typeof rkLoad === 'function') rkLoad();
-      },
+      putBackDone,
       function (failure) {
         button.disabled = false;
         button.textContent = typeof cbRefusalSaid === 'function' ? cbRefusalSaid(failure, says.tx('Not put back')) : says.tx('Not put back');
