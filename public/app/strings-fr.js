@@ -469,7 +469,7 @@
   for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) french[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
-  } catch (_) {}
+  } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('strings-fr: a step of the word pack failed', failure); }
 })();
 
 /** Batch 2 — the remaining 183 keys, so French matches the shared key set exactly. */

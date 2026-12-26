@@ -469,7 +469,7 @@
   for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) tamil[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
-  } catch (_) {}
+  } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('strings-ta: a step of the word pack failed', failure); }
 })();
 
 /** Batch 2 — the remaining keys, so Tamil matches the shared key set exactly. */

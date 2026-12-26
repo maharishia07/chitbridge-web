@@ -548,7 +548,7 @@
   for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) arabic[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
-  } catch (_) {}
+  } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('strings-ar: a step of the word pack failed', failure); }
 })();
 
 /**

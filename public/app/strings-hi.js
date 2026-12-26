@@ -938,7 +938,7 @@
   for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) hindi[k] = pack[k];
   try {
     if (typeof renderApp === 'function') renderApp();
-  } catch (_) {}
+  } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('strings-hi: a step of the word pack failed', failure); }
 })();
 
 /* The worklist screen — the busiest surface, and the least covered because app.html runs --safe. */
