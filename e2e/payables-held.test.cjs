@@ -47,7 +47,7 @@ ok('a debit (an advance) or an older api without the key is no owed line', ctx.P
 /* A0-16 (20 Dec 2026) + FIN-250: the xero2 shop. The server's supplier side: owed 23,687,938 · paid ahead 6,095,183 · net 17,592,755. total_minor holds BOTH sides and is never read for it. The chip says the three, nothing is added on the page. */
 const side = (owed, paid, net) => ({ customer: null, supplier: { owed_minor: owed, paid_ahead_minor: paid, net_minor: net } });
 ctx.PAYABLES_TAB.heldMinor = 0; ctx.PAYABLES_TAB.unnamed = 0; ctx.PAYABLES_TAB.total = 23687938; ctx.PAYABLES_TAB.cur = 'AUD';
-ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: 5, side_net: side(23687938, 6095183, 17592755) });
+ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -17592755, side_net: side(23687938, 6095183, 17592755) });
 ok('A0-16 paid ahead: the head says To pay 23687938 gross, then paid ahead 6095183 and net 17592755, all the server figures', ctx.fpHead().chips.map((chip) => chip.tid + ':' + chip.text).join('|') === 'fp-total:To pay 236879.38|fp-net:Paid ahead 60951.83 · you owe 175927.55', ctx.fpHead().chips.map((chip) => chip.text).join('|'));
 ok('A0-16 hand check: To pay less paid ahead is the net (23687938 - 6095183 = 17592755), the three come from the server', 23687938 - 6095183 === 17592755 && ctx.PAYABLES_TAB.net.net === 17592755);
 ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -23687938, side_net: side(23687938, 0, 23687938) });
