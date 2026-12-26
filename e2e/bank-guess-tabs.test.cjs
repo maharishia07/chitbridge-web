@@ -74,7 +74,7 @@ ok('All lines: the 5 lines not in the books each offer Answer; a booked line the
 /* the row's REAL rule (cap-bank-line-undo.js bankMayUndo) decides: the page's row of d1 stands for MJ/2026-27/000004, live in the ledger and in the record of bank-line posts */
 Object.assign(ctx, { bkshItemOf: (row) => items[row.i], bkbReadOnly: () => false, bankStoreState: { posted: [{ ref: 'bank:d1', entry_no: 'MJ/2026-27/000004' }] }, bkshBook: () => ({}) });
 vm.runInContext(fs.readFileSync(app('cap-bank-line-undo.js'), 'utf8'), ctx, { filename: 'cap-bank-line-undo.js' });
-const ledgerRow = { entry_id: 'u-4', ref: 'MJ/2026-27/000004' };
+const ledgerRow = { entry_id: 'u-4', ref: 'MJ/2026-27/000004', evidence: { bank_line: { via: 'posted' } } }; /* FIN-239: the entry's own row says the Bank page made it */
 Object.assign(ctx.BANK_PAGE, { rows: [{ id: 's5', i: 5, key: 'k5', status: 'matched', books: [{ entry_no: 'MJ/2026-27/000004' }] }], ledgerRaw: { lines: [ledgerRow] } });
 const allNow = () => run('bghTabHtml(' + JSON.stringify(account) + ', ' + JSON.stringify(file) + ', "all")');
 const acted = allNow();
@@ -85,12 +85,22 @@ ledgerRow.event_type = 'payment_received';
 assert.ok(!allNow().includes('data-testid="bank-line-undo"'), 'a receipt keeps its own page');
 delete ledgerRow.event_type;
 ctx.bankStoreState.posted = [];
+ledgerRow.evidence = { bank_line: null }; /* made elsewhere: no bank line made it */
 assert.ok(allNow().includes('data-testid="bank-line-entry"') && !allNow().includes('data-testid="bank-line-undo"'), 'an entry made elsewhere is named, never undone here');
 ctx.BANK_PAGE.rows[0].status = 'accepted';
 assert.ok(allNow().includes('data-testid="bank-line-undo"'), 'an accepted line offers Undo as its row does');
 ctx.bkbReadOnly = () => true;
 assert.ok(!allNow().includes('data-testid="bank-line-undo"'));
 ok('All lines: no Undo for a receipt, for an entry made elsewhere or for a read-only seat; an accepted line keeps it');
+ctx.bkbReadOnly = () => false;
+ctx.BANK_PAGE.rows[0].status = 'matched';
+delete ledgerRow.evidence; /* not known who made it */
+const asked = [];
+ctx.enReverse = (entryId, entryNo) => asked.push(entryNo);
+assert.ok(allNow().includes('data-testid="bank-line-undo"'), 'not known is not "made elsewhere": Undo is offered');
+ctx.bankUndo(ctx.BANK_PAGE.rows[0]);
+assert.deepStrictEqual(asked, ['MJ/2026-27/000004'], 'and the press asks the Reverse question of that entry');
+ok('All lines: with no evidence on the row Undo is offered and asks');
 delete ctx.BANK_PAGE.rows; delete ctx.BANK_PAGE.ledgerRaw;
 
 const yes = fs.readFileSync(app('bank-guess-yes.js'), 'utf8');

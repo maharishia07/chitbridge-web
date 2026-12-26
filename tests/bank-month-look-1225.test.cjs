@@ -1,5 +1,5 @@
-/* bank-month-look-1225.test.cjs — one file over six months with lines waiting: no month of it says "Sign off", a month says its own lines, a month over and unsigned is red with a mark, and the clearing chart is left out only when all is 0.00.
- * OWNS      the proof of bank-hub-next.js bhnMonthLook · cap-bank-chart.js bkcNoteOf, bkcHeldOf, bkcNothingToDraw
+/* bank-month-look-1225.test.cjs — one file over six months with lines waiting: the months not signed off are said once above the chart with the count, a signed month has a tick and no other month has a word, and the clearing chart is left out only when all is 0.00.
+ * OWNS      the proof of bank-hub-next.js bhnMonthLook · cap-bank-chart.js bkcNoteOf, bkcUnsignedLine, bkcNothingToDraw
  * CALLED BY ci.yml
  * FLOW      the real cap-bank-chart.js in a stand-in page
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -22,7 +22,8 @@ const account = { account_id: 'a1', code: '1500' };
 const months = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
 function world(extra) {
   const ctx = Object.assign({
-    console, window: { addEventListener() {} }, tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]),
+    console, window: { addEventListener() {} }, tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]), txn: (one, many, count, v) => (count === 1 ? one : many).replace(/\{(\w+)\}/g, (m, k) => (k === 'count' ? count : v[k])),
+    bkstMonth: (key) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(key.slice(5, 7)) - 1],
     bhnKind: NEXT.bhnKind, bhnMonthLook: NEXT.bhnMonthLook, BKST: { data: { months, files: [file], today: '2026-12-25' } }, bankHomeStateOf: () => 'open', bankHomeLapsed: () => false, bankHomeMayAdd: () => true, bkbLoad: () => null, bkhFileSigned: () => false,
     bhcOpenOf: (files) => files.reduce((sum, one) => sum + (Number(one.open_lines) || 0), 0), bkhClearingLedger: (one) => !!one.clearing
   }, extra || {});
@@ -31,12 +32,26 @@ function world(extra) {
   return (code) => vm.runInContext(code, ctx);
 }
 const note = (run, month) => run('bkcNoteOf')(account, month);
-const unread = world();
-months.forEach((month) => assert.strictEqual(note(unread, month), 'Not signed off', month + ': a line of its file waits, so no Sign off is offered and the file\'s one count is not put on a month'));
-const read = world({ bghPrimed: () => true, bankOpenInMonth: (month) => (month === '2026-08' ? 2 : month === '2026-10' ? 1 : 0) });
-assert.strictEqual(note(read, '2026-08'), '2 to answer');
-assert.strictEqual(note(read, '2026-10'), '1 to answer');
-assert.strictEqual(note(read, '2026-09'), 'Not signed off', 'none of its own, but the file is signed as a whole');
+/* "Not signed off" is said ONCE above the chart, never month by month; under a month stands a tick when it is signed off, else nothing (the owner, 26 Dec). HAND: 80 lines wait on Jul to Dec */
+const unread = world({ bhcOwed: () => 80 });
+months.forEach((month) => assert.strictEqual(note(unread, month), '', month + ': not signed off, so nothing under it'));
+const sentence = (run) => run('bkcUnsignedLine')(account, months);
+assert.strictEqual(sentence(unread), 'Jul to Dec not signed off, 80 lines to answer');
+/* the same facts, the same answer: after the account's lines were read once and one comes back, nothing changes */
+assert.strictEqual(sentence(world({ bhcOwed: () => 80, bghPrimed: () => true, bankOpenInMonth: (month) => (month === '2026-08' ? 13 : 0) })), 'Jul to Dec not signed off, 80 lines to answer');
+/* HAND, a gap: August is signed off. It is named rightly and August has its tick */
+const gap = world({ bhcOwed: () => 1, bankHomeStateOf: (data, acct, month) => (month === '2026-08' ? 'signed' : 'open') });
+assert.strictEqual(sentence(gap), 'Jul, Sep to Dec not signed off, 1 line to answer');
+assert.strictEqual(note(gap, '2026-08'), '✓');
+/* none waits: no count; all signed off: no sentence, six ticks */
+assert.strictEqual(sentence(world({ bhcOwed: () => 0 })), 'Jul to Dec not signed off');
+const done = world({ bankHomeStateOf: () => 'signed' });
+assert.strictEqual(sentence(done), '');
+months.forEach((month) => assert.strictEqual(note(done, month), '✓'));
+/* signed off, then the books moved: no tick, and it says which month to check */
+const moved = world({ bankHomeStateOf: () => 'signed', bankHomeLapsed: (data, acct, month) => month === '2026-09' });
+assert.strictEqual(note(moved, '2026-09'), '');
+assert.strictEqual(sentence(moved), 'Sep changed after sign off');
 const nothing = unread('bkcNothingToDraw');
 assert.strictEqual(nothing({ clearing: true }, { now: 0, values: { a: 0, b: null } }), true);
 assert.strictEqual(nothing({ clearing: true }, { now: 0, values: { a: 500 } }), false, 'one month not zero: the chart is back');
@@ -58,6 +73,7 @@ assert.deepStrictEqual(NEXT.bhnMonthLook('kept', true), { tone: '', mark: '' });
 assert.strictEqual(NEXT.bhnStrip([{ month: '2026-07', state: 'kept' }])[0].words, 'Statement');
 assert.strictEqual(NEXT.bhnNext({ rows: [{ month: '2026-07', state: 'kept' }], files: 1, toAnswer: 0 }).words, '', 'neither "Sign off" nor "All up to date"');
 const notRead = world({ bankHomeStateOf: () => 'kept' });
-assert.strictEqual(note(notRead, '2026-07'), 'Statement');
+assert.strictEqual(note(notRead, '2026-07'), '');
+assert.strictEqual(notRead('bkcUnsignedLine')(account, months), '', 'the sign-off record not read: nothing is claimed');
 assert.strictEqual(notRead('bkcColourOf')(account, '2026-07'), '', 'no colour');
 console.log('bank-month-look-1225: ok');

@@ -45,7 +45,7 @@ const ctx = createContext({
   EP: { attUpload: { m: 'POST', p: '/api/attachments', ok: 'y' } },
   setTimeout, window: {}
 });
-runInContext(readFileSync(join(ROOT, 'public/app/attach-ui.js'), 'utf8'), ctx, { filename: 'attach-ui.js' });
+for (const name of ['attach-pick.js', 'attach-ui.js']) runInContext(readFileSync(join(ROOT, 'public/app', name), 'utf8'), ctx, { filename: name }); /* in the pages' order */
 /* the picker is the one thing a headless run cannot do — hand it whatever the test chose */
 runInContext('cbAttachChoose = async function(){ return __choice; };', ctx);
 

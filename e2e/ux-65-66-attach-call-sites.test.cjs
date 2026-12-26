@@ -56,12 +56,12 @@ ok('rail-thread draws attachments with cbAttachList and the pin button with cbAt
 const defs = {};
 ['cbAttachType', 'cbAttachList', 'cbAttachButton', 'cbAttachAccept'].forEach((name) => {
   const defRe = new RegExp('^(async )?function ' + name + '[(]');
-  defs[name] = [att, app, rail].reduce((n, lines) => n + count(lines, defRe).length, 0);
+  defs[name] = [att, codeLines('app/attach-pick.js'), app, rail].reduce((n, lines) => n + count(lines, defRe).length, 0);
 });
 ok('each of cbAttachType · cbAttachList · cbAttachButton · cbAttachAccept is defined exactly once', Object.values(defs).every((n) => n === 1), JSON.stringify(defs));
 /* the real gate: limit 1000 bytes → hand-computed */
 const toasts = [];
-const gate = vm.runInNewContext(liftFns('public/app/attach-ui.js', ['cbAttachSize', 'cbAttachAccept']) + '; cbAttachAccept', { CBATT: { maxBytes: 1000 }, toast: (m) => toasts.push(m) });
+const gate = vm.runInNewContext(liftFns('public/app/attach-pick.js', ['cbAttachSize', 'cbAttachAccept']) + '; cbAttachAccept', { CBATT: { maxBytes: 1000 }, toast: (m) => toasts.push(m) });
 ok('the gate: no file → false; 500 bytes → true', gate(null) === false && gate({ name: 'a', size: 500 }) === true);
 ok('the gate: 2000 bytes (limit 1000) → false and says "Send a smaller copy"', gate({ name: 'big.pdf', size: 2000 }) === false && toasts.some((m) => /big\.pdf/.test(m) && /Send a smaller copy/.test(m)), JSON.stringify(toasts));
 ok('the gate: an empty file is refused ("is empty")', gate({ name: 'e.txt', size: 0 }) === false && toasts.some((m) => /e\.txt.*is empty/.test(m)), JSON.stringify(toasts));

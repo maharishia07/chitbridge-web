@@ -7,14 +7,6 @@
  * ⚠️ CUSTOMER-DELINK (21 Nov 2026): the string door (tx · txf · txn · cbLang · CBSTR), friendlyErr, toast and CBConfirm MOVED to app/cb-words.js — the neutral floor
  * the customer pages load. This file is back-office only (endpoint maps, CB_HOMES, the Ledger switch); every page that loads it loads cb-words.js first.
  *
- * What lives here, and why it is not in app.html any more:
- *   · CB_BOOKS_EP                — the Ledger's boot endpoints (health · status · enable · setting · dues · statement);
- *                                  app.html adds them to its EP, accounts.html to its own. cap-books.js adds the rest.
- *   · CBAction                   — the action-state helper: busy · confirm for irreversible writes · outcome (M64)
- *   · CBLedger                   — the Ledger's SWITCH: the words, the confirm, the call, in one place. The Settings
- *                                  card (bizLedgerSwitch, cap-admin.js), the CB Accounts page and the index tile each
- *                                  paint their own box and hand this their own dialog and transport.
- *
  * ⚠️ Declares only `var` / function names the app does not declare with let/const (EP, CFG, SESSION, UI are the host
  * page's own). ⚠️ NEVER the banned words on a screen — it is the Ledger / CB Accounts.
  * OWNS      the shared floor: tx · txf · txn · cbLang · CBSTR (strings) · friendlyErr · toast · toastHost · CBConfirm (the question box) · CBAction · CBUnsaved · CBLedger · CB_HOMES · the CB_*_EP endpoint maps · billUseChoiceHTML
@@ -89,6 +81,7 @@ var CB_PARTY_EP = {
   crmParties: { m: 'GET', p: '/api/crm/parties', ok: 'y' }, // { parties:[…], alerts:{…} } — one read, no per-row fetch; terms.customer per party · read by BOTH CB CRM and CB Finance, one name, one place (the registry guard fails a second declaration)
   crmParty: { m: 'GET', p: '/api/crm/parties/:id', ok: 'y' }, // the list row + contacts · prefs · followups · timeline_head … — read by CRM, the Accounts page's add-party (cap-crm-add.js) and the chit sheet
   booksTerms: { m: 'GET', p: '/api/books/terms', ok: 'y' }, // ?party_id&side → { terms_migrated, may_set, why_not, default, party, events } — CB Finance sets, CRM reads
+  booksCashflow: { m: 'GET', p: '/api/books/cashflow', ok: 'y' }, // ?days=7|30 → the cash position (lib/books-cashflow.project) · read by CB Finance › Cash and Accounts › Risk
   /* ⭐ T3-P1-MONEY: written by BOTH CB CRM (the follow-up sheet) and CB Finance › Cheques (Remind me = a follow-up due on the cheque's date) — one name, one place */
   crmFollowAdd: { m: 'POST', p: '/api/crm/followups', ok: 'y' } // { party_id, what, due_at, source: manual|dues|interaction, assignee_user_id? } → 201 { followup }
 };

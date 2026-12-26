@@ -131,7 +131,9 @@ const walk = async (w) => {
     await inp.fill('Austore One Pty Ltd (new)'); await inp.press('Tab'); await page.waitForTimeout(1300);   /* WALK-REG 2026-10-16 R19: the field saves itself on change (no Save button) */
     const put = puts().slice(before)[0], b = (put && put.body) || {};
     const sec = b.patch && b.patch.sections && b.patch.sections['identity|'], rows = sec && sec.rows ? Object.keys(sec.rows) : [];
-    return { ok: puts().length === before + 1 && b.version === '1001' && rows.length === 1 && rows[0] === 't:legal_name' && /new\)/.test(JSON.stringify(sec.rows)) && !b.vault, saw: JSON.stringify(b).slice(0, 160) };
+    const ok = puts().length === before + 1 && b.version === '1001' && rows.length === 1 && rows[0] === 't:legal_name' && /new\)/.test(JSON.stringify(sec.rows)) && !b.vault;
+    if (ok) w.screen('SET010', 'the legal name typed on Your identity saves itself: one PUT with that row only, carrying the version');
+    return { ok, saw: JSON.stringify(b).slice(0, 160) };
   });
   await w.step('A10', 'W25 · the server says 409 (another screen saved first) → "Changed since you opened it — reload?" painted with a Reload button; Reload re-reads the vault', async () => {
     S.conflict = true;

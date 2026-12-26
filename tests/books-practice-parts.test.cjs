@@ -83,6 +83,24 @@ t('the band: a tile is a filter with its count, and the counts are the server\'s
   const html = T.bandHTML(a);
   assert.ok(/data-bp-filter/.test(html) && />8</.test(html) && />4</.test(html), html);
 });
+t('a count button with 0 is not drawn; the chosen one stays; when all are 0 the row is gone', () => {
+  const a = answer([{ key: 'ready', n: 0 }, { key: 'lodged', n: 4 }]);
+  T.use(a);
+  const html = T.bandHTML(a);
+  assert.ok(!/practice-tile-ready/.test(html) && /practice-tile-lodged/.test(html), html);
+  world.CBPracticeKit.practiceState.filter = { stage: 'ready' };
+  assert.ok(/practice-tile-ready/.test(T.bandHTML(a)), 'the chosen button stays');
+  const none = answer([{ key: 'ready', n: 0 }, { key: 'lodged', n: 0 }]);
+  T.use(none);
+  assert.ok(!/class="bp-band"/.test(T.bandHTML(none)), T.bandHTML(none));
+});
+t('the Year end column has something to say only when a row would show it', () => {
+  const says = world.CBPracticeKit.yendSays;
+  assert.strictEqual(says(row({ stage: 'lodged', year_end: { fy: '2025-26', of: 12, locked: 12 } })), false);
+  assert.strictEqual(says(row({ stage: 'books_in', stage_blocker: 'bank', bank: { state: 'none' } })), true);
+  assert.strictEqual(says(row({ stage: null, year_end: { first_year: true } })), true);
+  assert.strictEqual(says(row({ stage: null, year_end: null })), false);
+});
 t('the screen\'s styles draw colours from the page theme (dark follows the page at 1366 and 390)', () => {
   const source = fs.readFileSync(path.join(APP, 'books-practice.js'), 'utf8');
   const css = source.slice(source.indexOf('function practiceCss'), source.indexOf('function draw'));

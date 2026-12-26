@@ -1,5 +1,5 @@
 /* app/cap-books-ltree.js — CB ACCOUNTS: the Ledgers pane's tree handlers (click, keys, drag, fold, width). Split out of cap-books.js, code moved verbatim.
- * OWNS      bkLtClickTree · bkLtFoldSet · bkLtClearFind · bkLtBackToTab · bkLtPayOpenParty · bkLtClickAction · bkLtKeySearch · bkLtArrow · bkLtKeyTree · bkLtBindDrag · bkLtBind · bkLtWidth · bkLtFoldPaint
+ * OWNS      bkLtClickTree · bkLtFoldSet · bkLtClearFind · bkLtBackToTab · bkLtAskedByAddress · bkLtAddressChanged · bkLtBackPressed · bkLtPayOpenParty · bkLtClickAction · bkLtKeySearch · bkLtArrow · bkLtKeyTree · bkLtBindDrag · bkLtBind · bkLtWidth · bkLtFoldPaint
  * CALLED BY public/accounts.html, crm.html, finance.html, tasks.html (script tag right after cap-books-needs.js); cap-books.js calls it at run time (bkLtBind from bkLedgers); its functions are global
  * FLOW      bkLedgers paints the shell → bkLtBind(root) → a click or key → bkLtClickTree / bkLtKeyTree / bkLtClickAction → bkLtFoldPaint · bkLtWidth
  * CARD      16-finance/cb-finance
@@ -63,6 +63,58 @@ function bkLtBackToTab() {
   BK.backTo = null;
   if (back && typeof show === 'function') { show(back.tab); if (window.CBBooksWhere) window.CBBooksWhere.restore(); /* a page that does not load cap-books-where.js (crm, finance, tasks: no statements) just skips it */ }
 }
+/** UX-282: the ledger code the address names (#ledgers/6100); '' when it names none */
+function bkLtAskedCode() {
+  var found = /^#\/?ledgers\/([^/?]+)/.exec(location.hash || '');
+  if (!found) return '';
+  try {
+    return decodeURIComponent(found[1]);
+  } catch (notAnAddress) {
+    return found[1]; /* a broken code ("%") is still a code the books do not have: the list says so */
+  }
+}
+/** UX-282: a link to one ledger opens it, on a phone too (bkOpenLedger's own two flags, read by bkLtReopenSelection); the list goes under it in history, so Back shows the list. A code the books do not have says so over the list. */
+function bkLtAskedByAddress(root) {
+  var code = bkLtAskedCode();
+  if (!code || (history.state && history.state.cbLedger === code)) return;
+  if (!bkLtAcct(code)) {
+    root.insertAdjacentHTML('beforebegin', '<div class="pe-note" role="status" data-testid="bk-lt-unknown">' + esc(txf('There is no ledger {code} in these books.', { code: code })) + '</div>');
+    return;
+  }
+  BK.lt.sel = { code: code };
+  BK.lt.go = true;
+  BK.lt.byAddress = code;
+  history.replaceState(null, '', '#ledgers');
+  history.pushState({ cbLedger: code }, '', '#ledgers/' + encodeURIComponent(code));
+}
+/** the page's own Back on a ledger: where the address opened it, the same one step as the browser's Back */
+function bkLtBackPressed() {
+  if (history.state && BK.lt.sel && history.state.cbLedger === BK.lt.sel.code) return history.back();
+  bkLtBack();
+}
+/** a ledger's address typed or followed while the Ledgers page is already up: no view is painted again, so it opens here */
+function bkLtAddressChanged() {
+  var root = document.getElementById('bk_lt'), code = bkLtAskedCode();
+  if (!root || !code) return;
+  var said = document.querySelector('[data-testid="bk-lt-unknown"]');
+  if (said) said.remove();
+  if (history.state && history.state.cbLedger === code) {
+    if (!BK.lt.sel) {
+      BK.lt.byAddress = code;
+      bkLtOpen({ code: code });
+    }
+    return;
+  }
+  bkLtAskedByAddress(root);
+  if (BK.lt.go) bkLtReopenSelection();
+}
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('hashchange', bkLtAddressChanged);
+if (typeof window !== 'undefined' && window.addEventListener)
+  window.addEventListener('popstate', function () {
+    if (typeof BK === 'undefined' || !BK.lt || !BK.lt.sel || !/^#\/?ledgers$/.test(location.hash) || BK.lt.sel.code !== BK.lt.byAddress) return; /* a ledger opened from the list is not the address's to close */
+    BK.lt.byAddress = null;
+    bkLtBack();
+  });
 /** the Pay button on an open party ledger: opens the payment for that party */
 function bkLtPayOpenParty() {
   var sp = BK.lt.sel && BK.lt.sel.party;
@@ -74,7 +126,7 @@ function bkLtClickAction(action) {
   if (action === 'act-on' || action === 'act-all') { BK.lt.all = action === 'act-all'; bkLtTreePaint(); return; }
   if (action === 'stepback' || action === 'stepnext') { bkLgStep(action === 'stepback' ? -1 : 1); return; }
   if (action === 'fold' || action === 'unfold') { bkLtFoldSet(action === 'fold'); return; }
-  var simple = { back: bkLtBack, backto: bkLtBackToTab, statement: bkLgStatement, pay: bkLtPayOpenParty };
+  var simple = { back: bkLtBackPressed, backto: bkLtBackToTab, statement: bkLgStatement, pay: bkLtPayOpenParty };
   if (simple[action]) simple[action]();
 }
 /** keys in the tree's find box: Escape clears it, ArrowDown steps into the tree; true when the key was handled */
@@ -195,6 +247,7 @@ function bkLtKeyDown(event) {
 }
 /** the tree's three behaviours — click · keyboard · find box · fold · resize — bound ONCE on the pane that holds them */
 function bkLtBind(root) {
+  bkLtAskedByAddress(root);
   root.addEventListener('click', function (ev) {
     var element = ev.target.closest('[data-tn]'),
       nestedNode = ev.target.closest('[data-lt]');

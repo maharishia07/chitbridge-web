@@ -26,8 +26,8 @@ const end = src.indexOf('\n];\n', start);
 ok(start > 0 && end > start, 'the MENU_VIEWS table is found in accounts.html');
 const sb = vm.createContext({});
 const MENU_VIEWS = vm.runInContext('(' + src.slice(start + 'const MENU_VIEWS = '.length, end + 2) + ')', sb);
-const WANT = ['todo', 'overview', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'compare', 'receivables', 'payables', 'dues', 'bills', 'cheques', 'bank', 'lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'packs', 'opening', 'accounts', 'movein', 'access', 'delegate', 'rates'];
-ok(JSON.stringify(MENU_VIEWS.map((n) => n[0])) === JSON.stringify(WANT), 'MENU_VIEWS lists the 27 views, in menu order (' + MENU_VIEWS.length + ')', MENU_VIEWS.map((n) => n[0]).join());
+const WANT = ['todo', 'overview', 'risk', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'compare', 'receivables', 'payables', 'dues', 'bills', 'cheques', 'bank', 'lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'packs', 'opening', 'accounts', 'movein', 'access', 'delegate', 'rates'];
+ok(JSON.stringify(MENU_VIEWS.map((n) => n[0])) === JSON.stringify(WANT), 'MENU_VIEWS lists the 28 views, in menu order, Risk & Compliance after Overview ('+ MENU_VIEWS.length + ')', MENU_VIEWS.map((n) => n[0]).join());
 
 const nonAscii = (s) => /[^\x20-\x7e]/.test(s);
 const coords = (d) => {

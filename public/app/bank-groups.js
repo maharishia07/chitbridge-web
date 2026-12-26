@@ -26,6 +26,8 @@ function bgpGuessOf(items) {
   const ledgers = new Set(items.map((item) => (item.event && item.event.class) || ''));
   return ledgers.size === 1 && !ledgers.has('') ? [...ledgers][0] : null;
 }
+/** do the lines carry DIFFERENT guesses: two or more accounts suggested. A line with none is no guess of its own (FIN-248: "mixed" was said of lines nobody had guessed) */
+const bgpDisagree = (items, pack, entry) => new Set(items.map((item) => bgpLineSuggestion(item, pack, entry).account).filter(Boolean)).size > 1;
 /** the tax kind an account usually carries in the pack: the kind of its bank.charge_classes rows when they all name ONE (AU: bank account fees are input-taxed); '' for an account the pack says nothing about (the person chooses). Used ONLY when the person picks an account, never for what a group opens with. The table is keyed by words, so this is a reading of it: an engines reader (role to kind) should replace it. */
 function bgpKindOfAccount(pack, role) {
   const rows = ((pack && pack.bank && pack.bank.charge_classes) || []).filter((row) => row && row.role === role), kinds = new Set(rows.map((row) => row.kind));
@@ -168,4 +170,4 @@ function bgpFlags(items, asOf, all) {
   });
   return out;
 }
-if (typeof module !== 'undefined') module.exports = { bgpFlags, BGP_VIEWS, BGP_VIEW_WORDS, bgpWeekOf, bgpGroup, bgpGuessOf, bgpWordsOf, bgpSuggest, bgpKindOfAccount, BGP_LONE };
+if (typeof module !== 'undefined') module.exports = { bgpFlags, BGP_VIEWS, BGP_VIEW_WORDS, bgpWeekOf, bgpGroup, bgpGuessOf, bgpDisagree, bgpWordsOf, bgpSuggest, bgpKindOfAccount, BGP_LONE };
