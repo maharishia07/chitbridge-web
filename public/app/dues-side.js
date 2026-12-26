@@ -6,6 +6,9 @@
  * FLOW      GET /api/books/dues (every page, checked whole) ──▶ bkDuesStore (BK.dues / BK.duesRaw, as the six other readers expect) ──▶ chips · net line · tiles · CBList (key 'dues')
  *           A supplier paid ahead stands on the pay side, not the rcv side. NOTHING IS ADDED UP HERE.
  * CARD      16-finance/collections
+ * ID        BKS001
+ * OWNER     cb-finance
+ * RISK      money (it shows figures the books sent; it works none out)
  */
 'use strict';
 (function (root) {
@@ -23,6 +26,7 @@
     bkDuesCols(currency).forEach(function (column) { old[column.key] = column; });
     return page.columns ? page.columns(currency, old) : bkDuesCols(currency);
   }
+  /** the CBList options of the page; a newer dues answer in the books (money taken, a bill saved) reads the page again */
   function listOptions(page, currency, facts, reply, reread) {
     return {
       key: 'dues',
@@ -65,6 +69,7 @@
     host.innerHTML = (page.noTiles ? '<div class="muted" data-testid="dues-no-tiles">' + esc(tx(page.noTiles)) + '</div>' : '') + '<div></div>';
     CBList.mount(host.lastChild, Object.assign({}, options, { rows: function () { return options.rows(null); } }));
   }
+  /** reads every page of the dues for this side and draws it; a failed read shows the one failure card with Try again */
   async function open(body, page) {
     again = function () { open(body, page); };
     try {

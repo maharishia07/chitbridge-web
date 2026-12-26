@@ -81,6 +81,7 @@
   function moneyColumn(key, label, currency) {
     return { key: key, label: label, prio: 1, keep: true, num: true, w: 110, html: true, cell: function (row) { return row[key] == null ? bkLgDash() : esc(bkMoney(row[key], currency)); } };
   }
+  /** the columns of the bill list; "After it" only when the server has taken the written cheques off */
   function columns(list, currency) {
     return [
       { key: 'name', label: tx('Supplier'), prio: 1, keep: true, w: 150, html: true, cell: function (row) { return esc(row.name); } },
@@ -92,6 +93,7 @@
       { key: 'act', label: ' ', prio: 1, pin: 'end', w: 70, html: true, cell: payButton }
     ].filter(Boolean);
   }
+  /** the tiles, the heading line and the bill rows, with the disputed bills named above them */
   function drawBills(host, list, currency) {
     var held = heldWords(list.held, currency).map(function (words) { return '<div class="paylist-held" data-testid="pay-held">' + esc(words) + '</div>'; }).join('');
     host.innerHTML = '<div></div>' + held;

@@ -4,6 +4,9 @@
  * FLOW      app/dues-side.js (the part with a side) reads GET /api/books/dues?list=1 ──▶ band_totals = the tiles; a row opens to the party's bills; Receive and Remind are the old page's own
  *           buttons. NOTHING IS ADDED UP HERE: every amount and count is the server's.
  * CARD      16-finance/collections
+ * ID        BKS001
+ * OWNER     cb-finance
+ * RISK      money (it shows figures the books sent; it works none out)
  */
 'use strict';
 (function (root) {
@@ -65,6 +68,7 @@
     var age = bkDuesAge(row);
     return row.oldest_due ? esc(tableDay(row.oldest_due)) + (age ? ' <span style="color:var(--grey)">· ' + esc(tx(age)) + '</span>' : '') : bkLgDash();
   }
+  /** the columns of the Dues list; the old list's own cells are reused where the old page had them */
   function columns(currency, old) {
     var names = Object.assign({}, old.party, {
       cell: function (row) { return old.party.cell(row) + (row.also_supplier ? ' <span style="color:var(--grey)">· ' + esc(tx('also supplier')) + '</span>' : ''); }
@@ -97,6 +101,7 @@
     var band = BANDS.filter(function (one) { return one[0] === pressed; })[0];
     return band ? txf('{band}: press the tile again to see everybody', { band: tx(band[1]) }) : '';
   }
+  /** what the part with a side needs to draw this page */
   function page() {
     return {
       side: 'rcv', query: { list: '1', pattern: '1' }, tab: 'receivables', docKind: 'sale_invoice',
