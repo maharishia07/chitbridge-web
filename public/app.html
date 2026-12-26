@@ -11766,9 +11766,10 @@ function supReqOpen() {
   renderApp();
   supReqLoad();
 }
-var _SUPREQ = null;
+var _SUPREQ = null, _SUPFAILED = null;
 async function supReqLoad(force) {
   if (_SUPREQ && !force) return;
+  _SUPFAILED = null;
   try {
     const reply = await apiEveryPage('defList', 'definitions', { query: { kind: 'requirement', all: 1 } });
     _SUPREQ = ((reply && reply.definitions) || []).map((item) => ({
@@ -11778,12 +11779,14 @@ async function supReqLoad(force) {
       standards: (item.rules && item.rules.standards) || []
     }));
   } catch (e) {
-    _SUPREQ = [];
+    _SUPREQ = null; /* OPS-144: not read is not an empty list, and it is not kept */
+    _SUPFAILED = e;
   }
   const node = document.getElementById('sup_req');
   if (node) node.innerHTML = supReqHTML();
 }
 function supReqHTML() {
+  if (_SUPFAILED) return scrErr(_SUPFAILED, tx('required certificates'), 'supReqLoad(true)');
   if (_SUPREQ === null) return '<div class="loadwrap"><span class="spin"></span> loading…</div>';
   const rows = _SUPREQ
     .map(function (item) {
