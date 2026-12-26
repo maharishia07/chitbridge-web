@@ -74,9 +74,10 @@
   /** what one item is, beside its name */
   var KINDS = { due_in: 'bill due', due_out: 'bill due', cheque_in: 'cheque', cheque_out: 'cheque', recurring_in: 'comes round', recurring_out: 'comes round' };
   /** the tax row says where its figure stands: late returns are owed now; a coming return is an estimate until it is closed */
-  function taxWords(item, say) {
+  function taxWords(item, others, say) {
     var words = item.overdue ? '{form} to pay from late returns' : '{form} to pay, estimated until closed';
-    return say.txf(words, { form: item.name || say.tx('Tax') });
+    var said = say.txf(words, { form: item.name || say.tx('Tax') });
+    return others > 0 ? said + ' · ' + say.txf('and {count} more', { count: others }) : said;
   }
   /** why the coming return's tax is in no row: the server's own line for it, never a figure worked here */
   function missingTax(cash, say) {
@@ -87,15 +88,17 @@
     if (!tax.payable_minor) return say.txf('No {form} to pay in the books for the return due {date}', { form: form, date: say.date(tax.due_date) });
     return say.txf('Not counted: {form} due {date}, after these {count} days', { form: form, date: say.date(tax.due_date), count: cash.days });
   }
+  /** several days joined in one row: how many are due */
+  function manyDays(row, say) {
+    var bills = row.items.every(function (item) { return item.kind === 'due_in'; });
+    return say.txf(bills ? '{count} bills due' : '{count} amounts due', { count: row.items.length });
+  }
   /** the What cell: one item by name; several on one day, the largest and how many more; several days, how many are due */
   function whatWords(row, say) {
     var first = row.items[0] || {}, others = row.items.length - 1;
-    if (row.from !== row.to) {
-      var bills = row.items.every(function (item) { return item.kind === 'due_in'; });
-      return say.txf(bills ? '{count} bills due' : '{count} amounts due', { count: row.items.length });
-    }
-    if (others > 0 && first.kind !== 'gst') return say.txf('{name} {amount} and {count} more', { name: first.name || '', amount: say.money(first.amount_minor), count: others });
-    if (first.kind === 'gst') return taxWords(first, say) + (others > 0 ? ' · ' + say.txf('and {count} more', { count: others }) : '');
+    if (row.from !== row.to) return manyDays(row, say);
+    if (first.kind === 'gst') return taxWords(first, others, say);
+    if (others > 0) return say.txf('{name} {amount} and {count} more', { name: first.name || '', amount: say.money(first.amount_minor), count: others });
     return (first.name || '') + (KINDS[first.kind] ? ' · ' + say.tx(KINDS[first.kind]) : '');
   }
   var cell = function (words, classes) { return '<td' + (classes ? ' class="' + classes + '"' : '') + '>' + words + '</td>'; };
