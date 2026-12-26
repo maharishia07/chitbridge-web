@@ -389,7 +389,7 @@ const rkNoItems = () => tx('Typed in Accounts: its items were not kept.');
 function rkBill(bill, said) {
   const kept = bill.chit_id ? ' data-rk-bill="' + esc(bill.chit_id) + '" tabindex="0"' : '';
   const due = bill.due_date ? txf('due {date}', { date: rkDate(bill.due_date) }) : '';
-  const lateBy = bill.overdue ? txf('{n} days late', { n: bill.days_overdue }) : '';
+  const lateBy = bill.overdue ? txf(bill.days_overdue === 1 ? '{n} day late' : '{n} days late', { n: bill.days_overdue }) : '';
   const row = '<tr' + kept + '><td>' + esc(bill.bill_no || (bill.date ? rkDate(bill.date) : '')) + '</td><td class="hint">' + esc(due) + '</td><td class="hint">' + esc(lateBy) + '</td><td class="num">' + esc(rkMoney(bill.owed_minor)) + '</td></tr>';
   return bill.chit_id || said ? row : row + '<tr><td colspan="4" class="hint">' + esc(rkNoItems()) + '</td></tr>';
 }

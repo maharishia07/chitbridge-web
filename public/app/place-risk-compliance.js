@@ -21,15 +21,15 @@
     if (one.paper) return say.tx(PAPER_WORDS[one.paper]);
     if (one.check === 'returns' && one.state !== 'coming' && one.state !== 'not_looked') return say.tx(one.state === 'in_order' ? 'Closed in the books' : 'Not closed in the books');
     if (one.state === 'coming') return say.tx('Coming');
-    if (one.check === 'receipts') return say.txf('{n} entries', { n: one.count });
+    if (one.check === 'receipts') return say.txf(one.count === 1 ? '{n} entry' : '{n} entries', { n: one.count });
     if (one.check === 'tax_invoices' && one.count) return say.txf('{n} without one', { n: one.count });
     return say.tx(one.state === 'in_order' ? 'In order' : one.state === 'not_in_order' ? 'Late' : 'Not looked at yet');
   }
   /** the day a row is about: its due day, or the last day a paper is valid, with the days left when it is to be renewed soon */
   function dueWords(one, say) {
     var before = one.earlier_until ? ' · ' + say.txf('earlier: valid until {date}', { date: say.date(one.earlier_until) }) : ''; /* CMP-62: the record before the last save */
-    if (one.valid_until) return say.txf('valid until {date}', { date: say.date(one.valid_until) }) + (one.paper === 'renew_soon' ? ' · ' + say.txf('{n} days left', { n: one.days_left }) : '') + before;
-    var late = one.check === 'returns' && one.state === 'not_in_order' && one.days ? ' · ' + say.txf('{n} days late', { n: one.days }) : '';
+    if (one.valid_until) return say.txf('valid until {date}', { date: say.date(one.valid_until) }) + (one.paper === 'renew_soon' ? ' · ' + say.txf(one.days_left === 1 ? '{n} day left' : '{n} days left', { n: one.days_left }) : '') + before;
+    var late = one.check === 'returns' && one.state === 'not_in_order' && one.days ? ' · ' + say.txf(one.days === 1 ? '{n} day late' : '{n} days late', { n: one.days }) : '';
     return (one.due ? say.date(one.due) + late : '') + before;
   }
   /** what the server holds that says so: what, when, by whom */

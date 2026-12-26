@@ -288,7 +288,7 @@ function _rdExpand(it) {
       : '') +
     _rdKv('Trust rung', it.rung || '—') +
     _rdKv('Status', it.status || '—') +
-    (it.valid_until ? _rdKv('Valid until', String(it.valid_until).slice(0, 10)) : '') + (it.earlier && it.earlier.valid_until ? _rdKv('Earlier', 'valid until ' + esc(String(it.earlier.valid_until).slice(0, 10))) : '') +
+    (it.valid_until ? _rdKv('Valid until', _rdDay(it.valid_until)) : '') + (it.earlier && it.earlier.valid_until ? _rdKv('Earlier', 'valid until ' + esc(_rdDay(it.earlier.valid_until))) : '') +
     (it.rung === 'verified' && it.verified_at
       ? _rdKv('Verified at source', String(it.verified_at).slice(0, 10) + (it.verified_by ? ' · ' + esc(it.verified_by) : ''))
       : '') +
@@ -1154,6 +1154,8 @@ function rdBack() {
   if (typeof renderApp === 'function') renderApp();
 }
 // Trade ready — FULL-WIDTH, uniform with Task. Tabs: Certification (standing) · Clearance (per-shipment) · Commercial.
+/** a paper's day as every page writes a day, "01 Jul 26" (helpers.js shopDay) */
+function _rdDay(day) { var iso = String(day).slice(0, 10); return typeof shopDay === 'function' ? shopDay(iso, 'short') : iso; }
 /** ?renew=standard|doc|title (To do and Risk & Compliance): the upload box for exactly that paper, once; the address then forgets it */
 function rdRenewAsked() {
   var ask = /[?&]renew=([^&#]+)/.exec(location.search);

@@ -24,9 +24,10 @@
     if (shownBefore()) setTimeout(open, 0);
     return '<p><button type="button" class="btn" data-cbsid="BKS031-B17" data-rk-calendar aria-pressed="' + shownBefore() + '">' + ctx.say.esc(ctx.say.tx('Calendar')) + '</button></p><div data-rk-calendar-box data-testid="rk-calendar"></div>';
   }
+  var billsWords = function (n) { return held.say.txf(n === 1 ? '{n} bill' : '{n} bills', { n: n }); };
   function line(label, figure) {
     var say = held.say;
-    return '<p class="hint">' + say.esc(say.tx(label)) + ': <b>' + say.esc(say.money(figure.minor)) + '</b>' + (figure.count ? ' · ' + say.esc(say.txf('{n} bills', { n: figure.count })) : '') + '</p>';
+    return '<p class="hint">' + say.esc(say.tx(label)) + ': <b>' + say.esc(say.money(figure.minor)) + '</b>' + (figure.count ? ' · ' + say.esc(billsWords(figure.count)) : '') + '</p>';
   }
   /** the figures beside the grid, each the server's; a nought is not shown */
   function besides(answer) {
@@ -57,7 +58,7 @@
       value: function (bill) { return bill.amount_minor; },
       sum: function (values) { return root.CBMoney.sumMinor(values, currency, function (value) { return value; }); }, /* sum-ok: the grid's own day and month totals */
       format: say.money,
-      count: function (n) { return say.txf('{n} bills', { n: n }); },
+      count: billsWords,
       onPick: function (day, rows) { held.day = day; held.rows = rows; draw(); }
     }) : '<p class="hint">' + say.esc(say.tx('No open bill falls due up to 30 days from today.')) + '</p>';
     box.innerHTML = grid + dayList() + besides(held.answer);
