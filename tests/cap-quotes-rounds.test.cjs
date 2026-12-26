@@ -308,6 +308,11 @@ async function test(name, fn) { try { posts.length = confirms.length = toasts.le
     SEES = true;
   });
 
+  await test('"3.000" from one side and 3 from the other are one quantity: no arrow', async () => {
+    const host = await mount(BUYER, [round(2, { kind: 'pro_forma', awaiting_me: true, money: { net: 294 }, edits: [{ line_index: 0, line: { particulars: 'Pump', quantity: '3.000', price: 98 } }] })]);
+    assert(has(host, /Pump × 3\.000/) && !has(host, /→/), 'lines: ' + host.innerHTML);
+  });
+
   await test('a cancelled order with no round says closed, not that a price is awaited', async () => {
     CHIT = chitFor(BUYER); CHIT.participants = [{ entity_id: BUYER, current_status: 'cancelled' }]; ROUNDS = [];
     const host = mkHost(); await Q.mount(host, CH);

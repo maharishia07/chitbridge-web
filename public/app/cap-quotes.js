@@ -288,10 +288,10 @@
     var line = (view.chit.lines || [])[idx];
     return line ? line.name : translate('Item');
   }
-  /** "8 → " before the asked quantity, while the round is open and the line now stands at another one; else nothing */
-  function changedFrom(view, round, edit) {
-    var now = (view.chit.lines || [])[edit.line_index];
-    return round.status === 'proposed' && now && now.quantity != null && String(now.quantity) !== String(edit.line.quantity) ? now.quantity + ' → ' : '';
+  /** "8 → 6" while the round is open and the line now stands elsewhere ("3.000" and 3 are one quantity); else the asked one */
+  function quantitiesText(view, round, edit) {
+    var now = (view.chit.lines || [])[edit.line_index], asked = edit.line.quantity, before = round.status === 'proposed' && now && now.quantity != null ? String(Number(now.quantity)) : null;
+    return before === null || before === String(Number(asked)) ? asked : before + ' → ' + String(Number(asked));
   }
   /** what a priced round changes, line by line: item, quantity, and the price where the answer carries one */
   function editsHTML(view, round) {
@@ -301,7 +301,7 @@
       var line = edit.line;
       var words = (line && line.particulars) || lineName(view, edit.line_index);
       if (!line) words += ' · ' + translate('remove');
-      else words += (line.quantity != null ? ' × ' + changedFrom(view, round, edit) + line.quantity : '') + (line.price != null && !round.cost_hidden && !view.chit.noPrices ? ' · ' + root.fmtMoney(line.price, round.currency_code || view.chit.currency, '—') : '');
+      else words += (line.quantity != null ? ' × ' + quantitiesText(view, round, edit) : '') + (line.price != null && !round.cost_hidden && !view.chit.noPrices ? ' · ' + root.fmtMoney(line.price, round.currency_code || view.chit.currency, '—') : '');
       return '<li>' + root.esc(words) + '</li>';
     }).join('') + '</ul>';
   }
