@@ -67,6 +67,22 @@ assert(close[0] !== close[1] && close[1] !== close[2], 'twenty cents apart at a 
 }
 console.log('chart-axis-1225: ok');
 
+/* the side of an amount follows the line (the owner, 26 Dec): falling = right above the point, rising = left above; an amount at every point; a soft area under the line */
+{
+  const box = { left: 0, right: 760, top: 0, bottom: 230, zero: null };
+  const run = (heights) => { const marks = heights.map((y, i) => ({ x: 120 + i * 150, y, text: 'A$58,338.17' })); return page.CBDraw.axis.place(marks, box).map((spot, i) => [Math.sign(spot.x - marks[i].x), spot.bottom < marks[i].y]); };
+  assert.deepStrictEqual(run([40, 80, 120, 160]), [[1, true], [1, true], [1, true], [1, true]], 'a falling line: right above each point');
+  assert.deepStrictEqual(run([160, 120, 80, 40]), [[-1, true], [-1, true], [-1, true], [-1, true]], 'a rising line: left above each point');
+  const drawn = { console, esc: (text) => String(text), CBUiMoney: { shortText: short } };
+  drawn.window = drawn;
+  vm.createContext(drawn);
+  ['engine/chart-draw.js', 'app/chart-draw-views.js', 'app/chart-draw-axis.js'].forEach((file) => vm.runInContext(read(file), drawn));
+  const points = [500, 400, 300, 200, 100, 90].map((value, i) => ({ key: 'm' + i, label: 'M' + i, value: value * 10000, title: 'M' + i }));
+  const svg = drawn.CBDraw.series('line', points, { tid: 't', currency: 'AUD', valueLabels: 'ends', shownKeys: { m0: true }, fmt: (minor) => 'a' + minor });
+  assert.strictEqual(svg.split('data-testid="t-value"').length - 1, 6, 'an amount at every point of the line');
+  assert(svg.includes('data-testid="t-area"'), 'a soft area under the line');
+}
+
 /* guard: no month chart without the axis helper, and every screen that draws one names its book's currency (else the side amounts print in full) */
 {
   const app = path.join(__dirname, '..', 'public', 'app');
