@@ -1,9 +1,12 @@
 /* app/attach-pick.js — PICK A FILE: choose it, decide whether it may be attached, read it to base64. A small part of attach-ui.js for a page that only needs the picker.
+ * ID         LIB013
+ * OWNER      cb-ux-locale
+ * RISK       plain
  * OWNS       CBATT.maxBytes (the 6 MB cap) · cbAttachSize · cbAttachAccept (the ONE size and empty-file rule) · cbAttachB64 · cbAttachChoose
  * CALLED BY  attach-ui.js (loaded after this file) · cap-books.js bkAttachToEntry · cap-evidence.js upload · app.html ccAddFiles
  * FLOW       a press → cbAttachChoose (the system's file dialog) → cbAttachAccept (toast and false when refused) → cbAttachB64 → the caller's own send
  * NEEDS      toast (cb-words.js, or the page's own). No api, no session: that is why it stands alone
- * CARD       16-network (the accountant's view) · 14-accounting/ledger-accounts-day-book-entries-reverse
+ * CARD       14-accounting/ledger-accounts-day-book-entries-reverse
  */
 var CBATT = {
   /* Matches MAX_BYTES in routes/attachments.js (6 MB). Kept client-side so an oversized file is refused in the
@@ -89,9 +92,7 @@ function cbAttachChoose() {
     function finish(f) {
       if (done) return;
       done = true;
-      try {
-        input.remove();
-      } catch (_) { /* best effort: failing here changes nothing the user sees */ }
+      input.remove();
       resolve(f || null);
     }
     input.addEventListener('change', function () {
