@@ -58,8 +58,25 @@ const overlaps = () => {
   return out;
 };
 
+/* the row under the title: no button lies over another, and the entry numbers are whole */
+const rowButtons = () => {
+  const sheet = document.getElementById('lw_sheet');
+  const shown = Array.from(sheet.querySelectorAll('.lw-bar button')).filter((node) => node.getClientRects().length).map((node) => ({ words: node.textContent.trim(), box: node.getBoundingClientRect() }));
+  const covered = [];
+  shown.forEach((one, at) => shown.slice(at + 1).forEach((two) => {
+    if (one.box.right > two.box.left + 1 && one.box.left < two.box.right - 1 && one.box.bottom > two.box.top + 1 && one.box.top < two.box.bottom - 1) covered.push(one.words + ' / ' + two.words);
+  }));
+  const cut = Array.from(sheet.querySelectorAll('.lw-row .lw-ref')).filter((node) => node.getClientRects().length && node.scrollWidth > node.clientWidth + 1).length;
+  return { buttons: shown.length, covered, cut };
+};
+/* in the page: the open list of Group against its own button */
+const underButton = () => {
+  const button = document.querySelector('#lw_sheet [data-testid="ledger-window-group-by"]'), list = button.nextElementSibling.getBoundingClientRect(), from = button.getBoundingClientRect();
+  return { width: Math.round(list.width), gap: Math.round(list.top - from.bottom), left: Math.round(list.left - from.left) };
+};
+
 W.run('ledger-window-room', async (w) => {
-  for (const vp of [{ width: 1138, height: 640 }, { width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+  for (const vp of [{ width: 1138, height: 640 }, { width: 1366, height: 768 }, { width: 1423, height: 800 }, { width: 390, height: 844 }]) {
     const ctx = await w.browser.newContext({ viewport: vp, timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
     const production = [];
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
@@ -89,6 +106,18 @@ W.run('ledger-window-room', async (w) => {
         return { ok: seen.marks > 10 && clear && !errs.length, saw: JSON.stringify(seen) + (errs.length ? ' error ' + errs[0].slice(0, 120) : '') };
       });
     }
+    await w.step(vp.width + '-row', 'no button of the row covers another, the list of Group stands under its button, at ' + vp.width + 'x' + vp.height, async () => {
+      const row = await page.evaluate(rowButtons);
+      let list = null;
+      if (vp.width > 640) {
+        await page.locator('[data-testid="ledger-window-group-by"]').click({ timeout: 8000 });
+        list = await page.evaluate(underButton);
+        await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-row.png') });
+        await page.keyboard.press('Escape');
+      }
+      const under = !list || (list.width < 320 && list.gap >= 0 && list.gap < 12 && Math.abs(list.left) < 4);
+      return { ok: row.buttons >= 5 && !row.covered.length && !row.cut && under, saw: JSON.stringify({ row, list }) };
+    });
     await ctx.close();
   }
 });

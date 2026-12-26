@@ -3,6 +3,7 @@
  *           a menu is a list of choices (options) or a panel the page fills (panel: its html, count: the badge)
  * CALLED BY books-ledger-window.js (first user); the payments window, Dues and Profit and loss are to use this file, never a copy of it
  * RULE      the look is the shared list's own (.cbl-tbtn, .cbl-pop, .cbl-fchip in list-ctl-css.js). The list's popup and chip functions cannot be called from outside CBList.mount, so this file draws its own.
+ * RULE      the row is not a container: .cbl is one, and as a part of a flex line that collapses it to no width, lays its buttons over the next ones and opens its popup as the phone's sheet
  * RULE      it sets nothing and keeps nothing: the page gives the choices and the value, and draws again on a pick
  * FLOW      page draws html(spec) ──▶ bind(box) once ──▶ press: popup opens ──▶ pick or × ──▶ the page's own handler, which draws again
  * CARD      14-accounting/books
@@ -12,7 +13,7 @@
  */
 'use strict';
 (function (root) {
-  var STYLES = '.cbl.cbtr{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;height:auto;min-height:0;overflow:visible;width:auto}.cbtr .cbl-pop button[role="menuitemradio"]{display:block;width:100%;min-height:32px;border:0;background:none;color:inherit;font:inherit;text-align:start;border-radius:7px;padding:4px 10px;cursor:pointer;white-space:nowrap}.cbtr .cbl-pop button[aria-checked="true"]{font-weight:700;background:var(--cl-blue-t)}.cbtr .cbl-pop{max-height:60vh;overflow:auto}.cbtr .cbtr-panel{width:max-content;max-width:min(560px,90vw);padding:8px}';
+  var STYLES = '.cbl.cbtr{container-type:normal;background:none;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;height:auto;min-height:0;overflow:visible;width:auto}.cbtr .cbl-pop button[role="menuitemradio"]{display:block;width:100%;min-height:32px;border:0;background:none;color:inherit;font:inherit;text-align:start;border-radius:7px;padding:4px 10px;cursor:pointer;white-space:nowrap}.cbtr .cbl-pop button[aria-checked="true"]{font-weight:700;background:var(--cl-blue-t)}.cbtr .cbl-pop{max-height:60vh;overflow:auto}.cbtr .cbtr-panel{width:max-content;max-width:min(560px,90vw);padding:8px}';
 
   var escape = function (text) {
     return root.esc(String(text === null || text === undefined ? '' : text));

@@ -1,11 +1,11 @@
 /* books-ledger-window.css — the rows and head of one ledger's window (books-ledger-window.js). The window's frame is bank-hub.css .bgw; every rule here names this window or its own classes, so the payments window (the same frame) is not touched.
    The chosen day is marked here: bank-hub.css takes the calendar's own outline off in every .bgw window. The columns are fixed widths so that the number and the amount stand in straight columns from line to line. */
 #lw_sheet .cbcal td[aria-selected="true"] .cbcal-box{outline:2px solid var(--ink);outline-offset:-2px;border-color:var(--card)}
-.lw-row{cursor:pointer;display:grid;grid-template-columns:7.5em minmax(0,1fr) 9em 10.5em;align-items:start;gap:2px 12px;padding:8px;border-bottom:1px solid var(--line)}
+.lw-row{cursor:pointer;display:grid;grid-template-columns:7.5em minmax(0,1fr) 12em 9.5em;align-items:start;gap:2px 12px;padding:8px;border-bottom:1px solid var(--line)}
 .lw-row.seen{outline:2px solid var(--ink);outline-offset:-2px}
 .lw-row .lw-what{overflow-wrap:anywhere}
 .lw-row .lw-what small{display:block;color:var(--grey)}
-.lw-row .lw-ref{color:var(--grey);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw-row .lw-ref{color:var(--grey);overflow-wrap:anywhere}
 .lw-row .num{text-align:end;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lw-row .lw-flag{grid-column:2/-1;color:var(--amber-i,var(--ink))}
 .lw-row+.tac-open{font-size:13px}
@@ -27,7 +27,7 @@
 #lw_sheet .lw-by small{color:var(--grey);font-size:13px}
 #lw_sheet .lw-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #lw_sheet .lw-limits{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
-#lw_sheet .bgc-list{grid-row:4}#lw_sheet .lw-cols{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:7.5em minmax(0,1fr) 9em 10.5em;gap:2px 12px;padding:0 8px;border-bottom:1px solid var(--line);font-size:12px;color:var(--grey)}
+#lw_sheet .bgc-list{grid-row:4}#lw_sheet .lw-cols{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:7.5em minmax(0,1fr) 12em 9.5em;gap:2px 12px;padding:0 8px;border-bottom:1px solid var(--line);font-size:12px;color:var(--grey)}
 #lw_sheet .lw-col{border:0;background:none;color:inherit;font:inherit;padding:0;min-height:32px;text-align:start;cursor:pointer}
 #lw_sheet .lw-col[data-testid="ledger-window-col-amount"]{text-align:end}
 @media (max-width:620px){.lw-row{grid-template-columns:auto minmax(0,1fr) auto}.lw-row .lw-ref{display:none}#lw_sheet .lw-cols{display:none}}
