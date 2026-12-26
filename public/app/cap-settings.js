@@ -271,11 +271,7 @@ var CBSettings = (function () {
    *  call itself (so a route read nowhere else keeps a literal api('…') the api's endpoint-usage scanner counts — T3-P4-ACCOUNT) */
   function load(key, name, opts, paint) {
     /* GF-14 M3: a reply for a section the person has left is dropped — mount() bumps H.gen; a tab of another file (Print setup) bumps nothing, so the section's box says it too */
-    var generation = H.gen,
-      box = H.box;
-    function left() {
-      return generation !== H.gen || (box && !box.isConnected);
-    }
+    const generation = H.gen, box = H.box, left = () => generation !== H.gen || (box && !box.isConnected);
     if (left()) return Promise.resolve();
     H.data[key] = { state: 'loading', rows: [] };
     paint();

@@ -10,9 +10,9 @@
  */
 (function (root) {
   'use strict';
-  var STYLE = ':root{color-scheme:light}body{margin:24px;font:14px/1.4 system-ui,sans-serif;color:#1b1b1b;background:#fff;--mono:ui-monospace,Consolas,monospace}' +
-    'h1{font-size:22px;margin:0}h2{font-size:16px;margin:2px 0 0}p{margin:2px 0;color:#4a4a4a}table{width:100%;border-collapse:collapse;margin-top:14px}thead{display:table-header-group}tr{break-inside:avoid}' +
-    'th,td{padding:3px 6px;border-bottom:1px dotted #999;text-align:left;vertical-align:baseline}.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}' +
+  var STYLE = ':root{color-scheme:light}body{margin:24px;font:14px/1.4 system-ui,sans-serif;color:var(--ink,#1b1b1b);background:var(--card,#fff);--mono:ui-monospace,Consolas,monospace}' +
+    'h1{font-size:22px;margin:0}h2{font-size:16px;margin:2px 0 0}p{margin:2px 0;color:var(--grey,#4a4a4a)}table{width:100%;border-collapse:collapse;margin-top:14px}thead{display:table-header-group}tr{break-inside:avoid}' +
+    'th,td{padding:3px 6px;border-bottom:1px dotted var(--line,#999);text-align:left;vertical-align:baseline}.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}' +
     'th.top{border:0;padding:0;font-weight:400}th.top.name{font-size:22px;font-weight:700}th.top.title{font-size:16px;font-weight:700}tr.cols th{border-bottom:1px solid;padding-top:8px}tr.strong td{font-weight:700}tr.total td{border-top:1px solid}' +
     'figure{margin:14px 0 0;max-width:1100px}figure svg{width:100%!important;max-width:none!important;height:auto!important}.acts{margin-top:18px;display:flex;gap:10px}.acts button{font:inherit;padding:8px 16px;cursor:pointer}' +
     '@media print{.acts{display:none}body{margin:0}}';
@@ -28,7 +28,7 @@
   /** the whole page of the new tab as one document; every word in it was escaped by whoever wrote sheet.html */
   function page(sheet) {
     return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + root.esc(sheet.title) + '</title><style>' + STYLE + '</style></head><body>' +
-      '<main data-testid="sheet-tab">' + sheet.html + preparedLine() + '</main><div class="acts"><button id="st_print">' + root.esc(said('Print')) + '</button><button id="st_file">' + root.esc(said('File')) + '</button></div></body></html>';
+      '<main data-testid="sheet-tab">' + sheet.html + preparedLine() + '</main><div class="acts"><button id="st_print" data-cbsid="CMP102-B01">' + root.esc(said('Print')) + '</button><button id="st_file" data-cbsid="CMP102-B02">' + root.esc(said('File')) + '</button></div></body></html>';
   }
   /** the file of the sheet: the same page without its buttons, carrying its name */
   function save(tab, sheet) {
@@ -104,5 +104,22 @@
       return drawing ? chartPage(about, drawing) : null;
     });
   }
-  root.CBSheetTab = { open: open, books: books, offer: offer, chart: chart, chartPage: chartPage, drawingOf: drawingOf, page: page };
+  /** a mounted period chart (root.CBDraw.seriesMount) as it stands, in the form on screen, as a sheet; null when there is nothing drawn */
+  function series(host, state, options) {
+    var drawing = state.view === 'table' ? sheetTable(state.points, options) : drawingOf(host, '.cb-cv-body svg');
+    var months = state.points.length ? [state.points[0], state.points[state.points.length - 1]].map(function (point) { return point.title || point.label; }).join(' – ') : '';
+    return drawing ? chartPage({ name: options.sheetName || options.aria, months: months, currency: options.currency }, drawing) : null;
+  }
+  /** a cell's words without the page's own markup */
+  function sheetWords(words) {
+    return root.esc(String(words == null ? '' : words).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
+  }
+  /** the Table view's rows as a plain table */
+  function sheetTable(points, options) {
+    var rows = (root.CBDraw.seriesRows ? root.CBDraw.seriesRows(points, options) : []).map(function (row) {
+      return '<tr><td>' + sheetWords(row.month) + '</td><td class="n">' + root.esc(row.amount || '–') + '</td><td>' + sheetWords(row.note) + '</td></tr>';
+    });
+    return rows.length ? '<table><tbody>' + rows.join('') + '</tbody></table>' : '';
+  }
+  root.CBSheetTab = { series: series, open: open, books: books, offer: offer, chart: chart, chartPage: chartPage, drawingOf: drawingOf, page: page };
 })(typeof window !== 'undefined' ? window : globalThis);

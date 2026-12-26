@@ -193,8 +193,14 @@ function bkcMountOne(host, account) {
     monthWord: (key) => bkstMonth(key) + ' ' + key.slice(0, 4),
     words: { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Month'), amount: tx('Balance'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') }
   });
+  bkcMountPeriod(slot.querySelector('[data-bkc-per]'), account, view);
+}
+/** the account's period picker: every period it shows is read and painted into the chart */
+function bkcMountPeriod(picker, account, view) {
+  const now = bkcToday(),
+    id = String(account.account_id);
   const loaded = { first: true };
-  CBDraw.periodMount(slot.querySelector('[data-bkc-per]'), {
+  CBDraw.periodMount(picker, {
     tid: 'bank-chart-period-' + id,
     storeKey: 'cb.bank.chartPeriod',
     codes: { period: 'BKS014-S03', step: 'BKS014-B70' },

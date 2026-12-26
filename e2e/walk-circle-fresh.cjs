@@ -59,10 +59,6 @@ function statementFile() {
   const f = path.join(os.tmpdir(), 'circlewalk-statement-' + hhmm + '.csv'); fs.writeFileSync(f, csv); return f;
 }
 
-const PANEL_FILE = [path.join(__dirname, 'walk-panel.js'), 'C:/dev/.wt/showwalk-docs/toolset/walk-mocks/walk-panel.js', 'C:/dev/toolset/walk-mocks/walk-panel.js'].find((x) => fs.existsSync(x) && /wspeed/.test(fs.readFileSync(x, 'utf8'))) || 'C:/dev/toolset/walk-mocks/walk-panel.js';   /* the one with the speed selector, else the standard one */
-const PANEL_SRC = fs.existsSync(PANEL_FILE) ? fs.readFileSync(PANEL_FILE, 'utf8') : '';   /* a box has no toolset beside: the panel is the show mode only, so an empty one is fine */   /* the STANDARD walk panel (Athi 3 Dec: app left 75%, "Walk · Claude" right 25%) */
-const PANEL_CODE = 'window.__walkPaint=function(){(function(fetch){' + PANEL_SRC + ';})(window.fetch.bind(window))};window.__walkPaint();';
-
 W.run('circle-fresh', Object.assign(async (w) => {
   const { page } = w, t0 = Date.now(), findings = []; // clock-ok: elapsed time / log stamp, not a business date
   /* the watch: everything the page said since the step began */
@@ -81,15 +77,7 @@ W.run('circle-fresh', Object.assign(async (w) => {
 
   /* the panel: docked right 25%, the app 75% on the left; every caption, PASS/FAIL and what it saw goes in the panel (the skeleton's banner is hidden) */
      /* C24/C25 measure the app alone at 390: the panel must not come back after a navigation */
-  const dock = async () => {
-    if (ST.NODOCK) return;
-    try {
-      await page.evaluate((dwellMs) => { try { if (!localStorage.walk_speed_ms) localStorage.walk_speed_ms = String(dwellMs); } catch (_) {} try { localStorage.walk_geom = JSON.stringify({ l: Math.round(innerWidth * 0.75), t: 0, w: Math.round(innerWidth * 0.25), h: innerHeight }); } catch (_) {} if (!document.getElementById('__walkdock')) { const st = document.createElement('style'); st.id = '__walkdock'; st.textContent = 'html{width:75vw !important;overflow-x:hidden !important}#__walkbanner{display:none !important}'; document.documentElement.appendChild(st); } }, SHOW_FROM ? 10000 : (DWELL || 30000));
-      if (!(await page.evaluate(() => !!document.getElementById('walkpanel') || !document.body))) { await page.evaluate(PANEL_CODE); await page.evaluate(() => { const p = document.getElementById('walkpanel'); if (p) Object.assign(p.style, { left: '75vw', top: '0', width: '25vw', height: '100vh', right: 'auto', bottom: 'auto', borderRadius: '0' }); }); }
-    } catch (_) { /* navigating - the next call docks it */ }
-  };
-  page.on('framenavigated', (f) => { if (f === page.mainFrame()) setTimeout(dock, 900); });
-  const say = async (t) => { await dock(); await page.evaluate((m) => { if (window.walkSay) window.walkSay(m); }, t).catch(() => {}); };
+  const { dock, say } = require('./lib/circle-panel.cjs')(page, { dwellMs: SHOW_FROM ? 10000 : (DWELL || 30000), off: () => ST.NODOCK });
 
   /** one screen: run fn, then the checks, then DWELL; `allow` = regexes of refusals this step expects (named in the step text) */
   

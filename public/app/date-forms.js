@@ -4,7 +4,7 @@
  * RISK      plain
  * OWNS      dateForm(value, form, withTime): 'short' = 02 Jan 27 (tables, lists) · 'full' = 02 Jan 2027 (titles, sentences, printed papers, a return); the month word in three letters.
  *           Chart axes, calendars and "today / 3h ago" write no year and do not come here.
- * CALLED BY helpers.js shopDay(value, form) and shopStamp(value, form); loaded before helpers.js
+ * CALLED BY pages as shopDay(value, form) and shopStamp(value, form): loaded after helpers.js, it takes a named form and leaves every other call to the plain writers there
  * FLOW      a stored day or moment → CBLocale's words (the locale's own language and order of day and month) → day padded, month cut to three letters
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/popup
  */
@@ -43,3 +43,12 @@ function dateForm(value, form, withTime) {
   if (!words) return text.slice(0, 10);
   return dateFormAligned(words, String(CBLocale.date(ts, Object.assign({ day: 'numeric' }, zoned))).replace(/\D/g, ''));
 }
+
+/** a plain writer of helpers.js that also takes a named form: a call with a form is written here, one without stays the writer's own */
+function dateFormOver(plain, withTime) {
+  return function (value, form) {
+    return form ? dateForm(value, form, withTime) : plain(value);
+  };
+}
+if (typeof shopDay === 'function') shopDay = dateFormOver(shopDay, false);
+if (typeof shopStamp === 'function') shopStamp = dateFormOver(shopStamp, true);

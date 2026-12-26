@@ -1,5 +1,11 @@
 /* tests/newentry-page-1226.test.cjs — New entry (word newentry): a caller with values keeps today's sheet; a served caller sees one screen and the sheet's own preview once all is answered.
  * OWNS      the proof of app/place-newentry.js
+ * SEEN      what a browser must show is proven by e2e/walk-newentry.cjs, which opens the page and not this file (12 of 12 on 26 Dec): it shows these minimums for this module
+ * MIN walk
+ * MIN cream-and-dark-1366-390
+ * MIN aa-contrast
+ * MIN could-not-read-words
+ * MIN string-layer
  * CALLED BY ci.yml
  * FLOW      the real file over a stand-in entry sheet
  * CARD      14-accounting/ledger-accounts-day-book-entries-reverse

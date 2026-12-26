@@ -450,23 +450,6 @@
     if (!(room > 0 && room < CHART_WIDTH) || !points.length || first === 'table') return first;
     return columnLevels(points, { fmt: options.fmt, currency: options.currency, fitWidth: room }).meet ? 'bars' : first;
   }
-  /** the chart as it stands, in the form on screen, as a sheet of its own (sheet-tab.js); null when there is nothing drawn */
-  function chartSheet(host, state, options) {
-    var drawing = state.view === 'table' ? sheetTable(state.points, options) : root.CBSheetTab.drawingOf(host, '.cb-cv-body svg');
-    var months = state.points.length ? [state.points[0], state.points[state.points.length - 1]].map(function (point) { return point.title || point.label; }).join(' – ') : '';
-    return drawing ? root.CBSheetTab.chartPage({ name: options.sheetName || options.aria, months: months, currency: options.currency }, drawing) : null;
-  }
-  /** a cell's words without the page's own markup */
-  function sheetWords(words) {
-    return escape(String(words == null ? '' : words).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
-  }
-  /** the Table view's rows as a plain table */
-  function sheetTable(points, options) {
-    var rows = (CBDraw.seriesRows ? CBDraw.seriesRows(points, options) : []).map(function (row) {
-      return '<tr><td>' + sheetWords(row.month) + '</td><td class="n">' + escape(row.amount || '–') + '</td><td>' + sheetWords(row.note) + '</td></tr>';
-    });
-    return rows.length ? '<table><tbody>' + rows.join('') + '</tbody></table>' : '';
-  }
   function seriesMount(host, list, opts) {
     var options = Object.assign({ tid: 'cv', storeKey: 'cb.chartView' }, opts || {});
     var chosen = options.view || remembered(options.storeKey, '', options.storage); /* a form a person has chosen is never changed for them */
@@ -486,7 +469,7 @@
     }
     wireSeries(host, state, options, choose);
     paint();
-    if (root.CBSheetTab) root.CBSheetTab.offer(host, options.aria || options.tid, function () { return chartSheet(host, state, options); }); /* the arrow: this chart on a page of its own, in the form shown */
+    if (root.CBSheetTab) root.CBSheetTab.offer(host, options.aria || options.tid, function () { return root.CBSheetTab.series(host, state, options); }); /* the arrow: this chart on a page of its own, in the form shown */
     return {
       setOptions: function (next) {
         Object.assign(options, next || {});

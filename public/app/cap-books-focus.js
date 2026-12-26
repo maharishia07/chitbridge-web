@@ -44,13 +44,15 @@
       return true;
     });
   }
-  helpers(wire);
-  function wire() {
-  if (!root.CBFocusPop) return;
   var TABS = { tb: 'Trial balance', daybook: 'Day book', pl: 'Profit and loss', bs: 'Balance sheet', overview: 'How we are doing', receivables: 'Receivables', payables: 'Payables', dues: 'Dues', gstclose: 'Tax close & pay' }; /* W6-20: every statement box of the journey opens large too */
+  /** a word as the screen's language says it */
   function said(text) {
     return root.tx ? root.tx(text) : text;
   }
+  helpers(wire);
+  /** tell the popup which boxes of the Books page open large, and what they are called */
+  function wire() {
+  if (!root.CBFocusPop) return;
   root.CBFocusPop.mark('#lt_tree', said('Ledgers'));
   root.CBFocusPop.mark('#lt_pane', said('Ledger entries'));
   ledgerWindow(root);

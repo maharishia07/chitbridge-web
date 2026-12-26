@@ -14,6 +14,8 @@
     var one = (reply && (reply.supplier || reply.customer)) || reply || {};
     return one.supplier_entity_id || one.customer_identity_id || one.customer_entity_id || one.identity_id || one.id || null;
   }
-  root.CBPartyId = { of: of };
+  /** a party the books already know: the engine's proposal names it by id in event.party when the line carries no party record (a taught rule or a name found in the narration) */
+  function named(event) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(event.party || '')) ? event.party : null; }
+  root.CBPartyId = { of: of, named: named };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBPartyId;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

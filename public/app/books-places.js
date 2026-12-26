@@ -65,11 +65,11 @@ async function placePaint(word, view, body, old) {
   try {
     await placeLoad(word);
     if (window.CBLate && !CBLate.isReady()) await CBLate.ready();
-    if (BK.tab !== view || !body.isConnected) return;
+    if (globalThis.BK.tab !== view || !body.isConnected) return;
     if (placePainter(word)) return await placePainter(word)(body, view);
   } catch (failure) {
     if (typeof cbQuiet === 'function') cbQuiet('books places: the new page of "' + word + '" failed, the old one is shown', failure);
-    if (BK.tab !== view || !body.isConnected) return;
+    if (globalThis.BK.tab !== view || !body.isConnected) return;
   }
   return old(body);
 }
@@ -88,8 +88,8 @@ function placesStand() {
   Object.keys(BOOKS_PLACES).filter(placeOn).forEach((word) => {
     placeLoad(word);
     BOOKS_PLACES[word].views.forEach((view) => {
-      const old = BK.views[view] || PLACE_OLD[view];
-      BK.views[view] = (body) => placePaint(word, view, body, old);
+      const old = globalThis.BK.views[view] || PLACE_OLD[view];
+      globalThis.BK.views[view] = (body) => placePaint(word, view, body, old);
     });
   });
 }

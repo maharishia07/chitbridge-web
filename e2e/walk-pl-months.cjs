@@ -15,6 +15,7 @@ const path = require('path');
 const W = require('./lib/walk.cjs');
 const C = require('./lib/contract.cjs');
 const books = require('./lib/books-api.cjs');
+const PAGE = require('../public/app/place-plmonths.js');
 const J = C.json;
 const SHOTS = path.join(__dirname, 'shots');
 const example = (key) => { const hit = C.load().routes.filter((e) => e.key === key)[0]; return hit ? JSON.parse(JSON.stringify(hit.example)) : null; };
@@ -84,6 +85,14 @@ W.run('pl-months', async (w) => {
       const columns = vp.width > 700 ? 9 : 0; /* name, six months, total, % of income */
       const table = vp.width > 700 ? await page.locator('[data-testid="pl-cols-table"]').textContent() : '';
       if (vp.width > 700 && !(table.includes('Sep 26') && !table.includes('Sept') && /Total income[^E]*2,457,194\.90[^E]*50,568\.10/.test(table))) return { ok: false, saw: table.slice(0, 600) };
+      /* the month headings on screen are the page module's own words (the string layer's month names, three letters) */
+      if (vp.width > 700) {
+        const headings = await page.locator('[data-testid="pl-cols-table"] thead th').allTextContents();
+        const names = await page.evaluate(() => window.monthNames('short'));
+        global.monthNames = () => names;
+        const wanted = MONTHS.map(([from, to]) => PAGE.heading({ from, to }, 'month'));
+        if (!wanted.every((word) => headings.includes(word))) return { ok: false, saw: { headings, wanted } };
+      }
       return { ok: /2,566,340\.48/.test(s.income) && /30,000\.00/.test(s.expenses) && /2,536,340\.48/.test(s.profit) && /01 Jul 2026 to 26 Dec 2026/.test(s.period) && s.columns === columns && s.sideways <= 1, saw: s };
     });
     if (vp.width > 700) {
@@ -100,6 +109,32 @@ W.run('pl-months', async (w) => {
         await page.waitForSelector('[data-testid="pl-table"]', { timeout: 15000 });
         const s = await seen();
         return { ok: s.columns === 0 && /2,536,340\.48/.test(s.profit), saw: s };
+      });
+      await step('4-contrast', 'the quiet words pass AA contrast, cream and dark', async () => {
+        const s = {};
+        for (const theme of ['light', 'dark']) {
+          await page.evaluate((name) => document.documentElement.setAttribute('data-theme', name), theme);
+          await page.waitForTimeout(300);
+          s[theme] = await page.evaluate(() => {
+            const parts = (colour) => (colour.match(/[\d.]+/g) || []).map(Number);
+            const light = (rgb) => { const [r, g, b] = rgb.slice(0, 3).map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+            const word = document.querySelector('[data-testid="plm-period"]');
+            let under = word, back = [];
+            while (under && !(back.length && back[3] !== 0)) { back = parts(getComputedStyle(under).backgroundColor); under = under.parentElement; }
+            const one = light(parts(getComputedStyle(word).color)), two = light(back.length ? back : [255, 255, 255]);
+            return Math.round(((Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05)) * 100) / 100;
+          });
+        }
+        await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+        return { ok: s.light >= 4.5 && s.dark >= 4.5, saw: s };
+      });
+      await step('5-refused', 'a read that is refused is said in words, never an empty page', async () => {
+        await page.route('**/api/books/pl**', (route) => J(route, 403, { error: 'not for this sign-in' }));
+        await page.selectOption('#plm_by', 'month');
+        await page.waitForTimeout(1500);
+        const words = await page.evaluate(() => (document.getElementById('bk_body') || {}).textContent || '');
+        await page.unroute('**/api/books/pl**');
+        return { ok: /Profit and loss/.test(words) && !/2,536,340/.test(words), saw: words.slice(0, 200) };
       });
     }
     await ctx.close();

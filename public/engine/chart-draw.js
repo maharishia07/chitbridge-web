@@ -222,14 +222,20 @@
     if (!list.length || !CBDraw.axis) return ''; /* no scale of its own: without the axis helper there is no chart */
     var settings = barsSettings(options),
       width = settings.width,
-      height = settings.height,
-      id = settings.id,
-      testId = settings.testId;
+      height = settings.height;
     var layout = geometryOf(list, settings);
     var spots = amountSpots(list, layout, Object.assign({}, options, { width: width }));
     var over = Math.ceil(Math.max.apply(null, spots.map(function (spot) { return 9 - spot.y; }).concat(0))), under = Math.ceil(Math.max.apply(null, spots.map(function (spot) { return spot.y + 2 - (height - PAD_BOTTOM); }).concat(0))); /* sum-ok: pixels of the drawing, no money */
     layout.actual = settings.actual;
     layout.previous = settings.previous; /* REP-36: a caller that measured the previous colour (palette) passes it; the Trend page does not */
+    return barsSvg(list, layout, settings, options, over, under);
+  }
+  /** the drawing of the bars: hatch, grid, bars, the previous line, the amounts and the labels; over and under = the room the amounts take */
+  function barsSvg(list, layout, settings, options, over, under) {
+    var id = settings.id,
+      testId = settings.testId,
+      width = settings.width,
+      height = settings.height;
     var hatch = hatchDefs(id, layout.actual);
     var scaleWords = options.top ? '<text x="0" y="10" style="font:10px var(--mono,monospace);fill:' + LABEL + '">' + escape(options.top) + '</text>' : '';
     return (

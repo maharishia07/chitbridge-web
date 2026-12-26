@@ -227,18 +227,18 @@
   }
 
   /** a line chosen in the list lights its day: the calendar's cell is marked and brought into view, nothing is drawn again (an opened entry stays open) */
-  function lightDay(day) {
-    var node = day && view && root.document.getElementById(ID);
+  function lightDay(pickedDay) {
+    var node = pickedDay && view && root.document.getElementById(ID);
     if (!node) return;
-    view.state.seen = day;
-    node.querySelectorAll('.lw-row').forEach(function (one) { one.classList.toggle('seen', one.dataset.day === day); });
-    var lit = null;
+    view.state.seen = pickedDay;
+    node.querySelectorAll('.lw-row').forEach(function (one) { one.classList.toggle('seen', one.dataset.day === pickedDay); });
+    var chosenCell = null;
     node.querySelectorAll('[data-cbcal-day]').forEach(function (cell) {
-      var own = cell.getAttribute('data-cbcal-day') === day;
+      var own = cell.getAttribute('data-cbcal-day') === pickedDay;
       cell.setAttribute('aria-selected', String(own));
-      if (own) lit = cell;
+      if (own) chosenCell = cell;
     });
-    if (lit && view.tie) view.tie.show(lit, day.slice(0, 7));
+    if (chosenCell && view.tie) view.tie.show(chosenCell, pickedDay.slice(0, 7));
   }
 
   /** a side's total for the whole period: the read's own sum when it carries one, else the lines held */
@@ -323,14 +323,19 @@
     Object.assign(state, { side: side, over: side === 'above' ? level : '', under: side === 'below' ? level : '' });
   }
 
-  /** a button of the window */
-  function pressed(data) {
-    if (data.what === 'close') return close();
+  /** what a button changes in what is shown */
+  function choose(data) {
     if (data.what === 'swap') swap();
     else if (data.what === 'fold') { var group = view.groups[Number(data.value)]; view.opened[group.key] = !group.open; }
     else if (data.what === 'group') { Object.assign(view, { opened: {} }); Object.assign(view.state, { group: data.value, seen: '' }); /* a new grouping starts closed: no day is chosen */ keepGroup(data.value); }
     else if (data.what === 'ledger') Object.assign(view, { side: view.sides.filter(function (side) { return side.key === data.value; })[0], state: Object.assign({}, START, { group: view.state.group }), opened: {} });
     else view.state[data.what] = data.value;
+  }
+
+  /** a button of the window */
+  function pressed(data) {
+    if (data.what === 'close') return close();
+    choose(data);
     paint();
     if (data.what === 'group') wholeMonth();
     var list = (data.what === 'group' || data.what === 'sort') && grouping() && root.document.querySelector('#' + ID + ' .bgc-list');

@@ -65,11 +65,17 @@ function bghLineHtml(item, extra, lead) {
   const line = item.line || {};
   return '<div class="bht-row" data-testid="bank-line-' + bkstE(item.key) + '">' + (lead || '') + '<span class="grow"><b>' + bkstE(bghWords('d', line.date, () => bkDate(line.date)) + ' · ' + String(line.narration || '').slice(0, 80)) + '</b><br><small>' + bkstE(bghSmallPrint(item)) + '</small></span>' + (extra || '') + '</div>';
 }
+/** where a group's lines go, in words: the party's name for a party's ledger, else the ledger's name; '' with no ledger */
+function bghGoesTo(group) {
+  const party = group.items[0].party && group.items[0].party.name;
+  if (!group.ledger) return '';
+  return /^party:/.test(group.ledger) && party ? party : bghLedgerName(group.ledger);
+}
 /** a group of lines: its words, how many, where they go, a tick box (Sure tier) and its own Yes */
 function bghGroupHtml(group, tick) {
   const may = bghMayAct();
   BANK_GUESS_GROUPS.groups[group.id] = group;
-  const id = bkstE(group.id), party = group.items[0].party && group.items[0].party.name, label = group.ledger ? (/^party:/.test(group.ledger) && party ? party : bghLedgerName(group.ledger)) : '', head = '<b>' + bkstE(group.phrase || tx('Lines without words')) + '</b> · ' + bkstE(txn('{count} line', '{count} lines', group.keys.length) + (label ? ' → ' + label : ''));
+  const id = bkstE(group.id), label = bghGoesTo(group), head = '<b>' + bkstE(group.phrase || tx('Lines without words')) + '</b> · ' + bkstE(txn('{count} line', '{count} lines', group.keys.length) + (label ? ' → ' + label : ''));
   group.label = group.phrase + (label ? ' → ' + label : '');
   return '<div class="bht-group" data-testid="bank-group"><div class="bht-row">' + (tick && may ? '<input data-cbsid="BKS014-I32" type="checkbox" checked data-g="' + id + '" data-testid="bank-group-tick" aria-label="' + bkstE(tx('Include this group')) + '">' : '') + '<span class="grow">' + head + '</span>' +
     (may ? '<button data-cbsid="BKS014-B98" type="button" class="bks-btn" data-testid="bank-group-yes" data-g="' + id + '" onclick="bghYesPress(this)">' + bkstE(tx('Yes')) + '</button>' : '') + '</div>' + group.items.map((item) => bghLineHtml(item)).join('') + '</div>';

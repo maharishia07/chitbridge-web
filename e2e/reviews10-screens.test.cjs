@@ -58,7 +58,7 @@ t('the heat map uses residual only when both are rated', has('app/cap-register.j
 t('gatherReadiness reads UI.laneRd first', has('app/cap-readiness.js', 'var it = ((UI.laneRd && UI.laneRd.clearances) || (UI.readiness && UI.readiness.clearances)'), 'laneRd');
 
 // GF-14 M3 / EL-14 M8 / M9: settings + vault
-t('a settings reply for a section left is dropped', has('app/cap-settings.js', 'if (generation !== H.gen) return reply;') && has('app/cap-settings.js', 'H.gen = (H.gen || 0) + 1;'), 'no gen');
+t('a settings reply for a section left is dropped', has('app/cap-settings.js', 'if (left()) return reply;') && has('app/cap-settings.js', 'generation !== H.gen || (box && !box.isConnected)') && has('app/cap-settings.js', 'H.gen = (H.gen || 0) + 1;'), 'no gen'); /* SET-97: left by its own mount or by another file's tab */
 t('a saved flag is marked answered', has('app/cap-settings.js', 'policyRead.asked[flagName] = true;'), 'asked');
 t('the vault failure line uses failWords', has('app/cap-shop.js', "errorBox.textContent = failWords(failure, tx('Could not save the vault'))"), 'raw message');
 

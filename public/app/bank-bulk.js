@@ -207,8 +207,8 @@ function bulkAcceptPart() {
   const view = bulkSheet().ctl.view(), results = view.results || {}, parsed = bkshBook().parsed;
   if (!parsed) return;
   const refs = bkshPairing(parsed.lines).line_refs || [];
-  BKSH.ruleOf = BKSH.ruleOf || {};
-  (view.items || []).filter((item) => item.rule === 'learned' && item.learned_id).forEach((item) => { BKSH.ruleOf[item.key] = item.learned_id; }); /* the mark's `how` names the rule that decided the line */
+  const ruleOf = (bulkSheet().ruleOf = bulkSheet().ruleOf || {});
+  (view.items || []).filter((item) => item.rule === 'learned' && item.learned_id).forEach((item) => { ruleOf[item.key] = item.learned_id; }); /* the mark's `how` names the rule that decided the line */
   bankStoreBatch(() => (bkshBook().rows || []).forEach((row) => {
     const ref = refs[row.i], done = results[ref];
     if (done && done.ok && !done.held && done.entry_no && row.status !== 'accepted') bankAccept(bkshHowRule(Object.assign({}, row, { chits: [], books: [{ entry_no: done.entry_no }] }), ref), true, true);

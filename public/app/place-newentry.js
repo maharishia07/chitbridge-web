@@ -24,7 +24,7 @@
   }
   /** a kind is chosen and the sheet is on its questions (not saved, refused or still reading) */
   function onQuestions() {
-    return framed && !!EN.ev && !EN.saved && !EN.denied && !EN.err && !!EN.events;
+    return framed && !!root.EN.ev && !root.EN.saved && !root.EN.denied && !root.EN.err && !!root.EN.events;
   }
   function answered() {
     return [1, 2, 3, 4].every(function (step) { return enStepReady(step); });
@@ -33,14 +33,14 @@
   function answerPaint() {
     var box = document.getElementById('enx_answer');
     if (!box) return;
-    box.innerHTML = EN.pv || EN.pvBusy ? enPreviewHTML() : '<div class="en-why" data-testid="enx-wait">' + esc(tx('Answer the questions to see what goes into the books.')) + '</div>';
+    box.innerHTML = root.EN.pv || root.EN.pvBusy ? enPreviewHTML() : '<div class="en-why" data-testid="enx-wait">' + esc(tx('Answer the questions to see what goes into the books.')) + '</div>';
     enActs();
   }
   /** all the questions of the chosen kind, in the sheet's own order */
   function questionsPaint(body) {
     enPaintTitle();
     document.getElementById('en_dots').innerHTML = '';
-    EN.step = 4;
+    root.EN.step = 4;
     body.innerHTML = '<div class="enx" data-testid="enx"><div class="enx-ask">' + [2, 3].map(function (step) { return enFields(step).map(enFieldHTML).join(''); }).join('') +
       '</div><div class="enx-answer" id="enx_answer" aria-live="polite"></div></div>';
     body.onchange = askAgain;
@@ -50,7 +50,7 @@
   function askAgain() {
     if (!onQuestions()) return;
     if (answered()) return enPreview();
-    EN.pv = null;
+    root.EN.pv = null;
     answerPaint();
   }
   root.enOpen = function (preset) {
@@ -69,9 +69,9 @@
   /* Back from the questions goes to "What happened?": there are no steps between */
   root.enBack = function () {
     if (!onQuestions()) return back();
-    EN.ev = null;
-    EN.step = 1;
-    EN.pv = null;
+    root.EN.ev = null;
+    root.EN.step = 1;
+    root.EN.pv = null;
     paint();
   };
 })(window);

@@ -43,8 +43,8 @@ W.run('settings-late', async (w) => {
     await page.goto(w.base + '/settings.html#/account');
     await page.waitForSelector('#sx_ses_bar', { state: 'attached', timeout: 30000 });
     await page.getByText('Print setup', { exact: true }).first().click();
-    await page.waitForSelector('#pr_frame', { state: 'attached', timeout: 15000 }).catch(() => {});
-    const left = state.late === 0;
+    const left = state.late === 0; /* the tab is chosen: the sign-ins have not answered yet */
+    await page.waitForSelector('#pr_paper', { state: 'attached', timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(LATE_MS + 1500);
     const painted = await page.locator('#sx_ses_bar, #sx_dev_bar, [data-testid="sx-ses-count"]').count();
     await page.screenshot({ path: path.join(__dirname, 'shots', 'settings-late.png') }).catch(() => {});
