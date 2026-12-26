@@ -219,8 +219,8 @@ function ovTiles(answer) {
     var word = tx(taxLine.short || 'Tax') + ' ' + tx('owed'),
       note = taxLine.due_date ? esc(tx('return due') + ' ' + CBLocale.date(Date.parse(taxLine.due_date + 'T00:00:00Z'), { day: 'numeric', month: 'short' })) : taxLine.why ? esc(taxLine.why) : '',
       refund = ovRefundMinor(taxLine);
-    if (ovOwesEarlier(taxLine)) return ovTile('gst', word, taxLine.owed_total_minor, ovOwedParts(taxLine), '#returns'); /* basowed-1224: a return of an earlier period is still owed (closed is not paid): the ledger's own total, each part named */
-    return ovTile('gst', ovTaxLabel(word, refund, taxLine), refund == null ? taxLine.payable_minor : refund, ovNote(note, ovTaxLineNote(taxLine)), '#returns');
+    if (ovOwesEarlier(taxLine)) return ovTile('gst', word, taxLine.owed_total_minor, ovOwedParts(taxLine), '#gstclose'); /* basowed-1224: a return of an earlier period is still owed (closed is not paid): the ledger's own total, each part named */
+    return ovTile('gst', ovTaxLabel(word, refund, taxLine), refund == null ? taxLine.payable_minor : refund, ovNote(note, ovTaxLineNote(taxLine)), '#gstclose');
   };
   var salesFig = answer.sales || {},
     cash = answer.cash;
