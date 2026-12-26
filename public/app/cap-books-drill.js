@@ -24,6 +24,7 @@ async function bkDrillReadAll(account, from, to) {
 async function bkDrillToggle(btn, code, from, to, fromTab, label) {
   var row = btn.closest('tr'),
     next = row && row.nextElementSibling;
+  if (bkDrillLarge(btn, code, from, to, fromTab)) return;
   if (next && next.getAttribute('data-drill') === code) {
     next.remove();
     btn.setAttribute('aria-expanded', 'false');
@@ -45,6 +46,13 @@ async function bkDrillToggle(btn, code, from, to, fromTab, label) {
   } catch (failure) {
     td.innerHTML = '<span class="pe-bad">' + bkErr(failure) + '</span>';
   }
+}
+/** REP-86: with the ledger window on, a line opens it at once on the statement's own period, with the line's own figure to be held against the entries; a netted line (two ledgers) keeps the list under it */
+function bkDrillLarge(btn, code, from, to, fromTab) {
+  if (typeof bookForm !== 'function' || !(bookForm('ledgerwin') || bookForm('plmonths')) || !window.CBLedgerWindow || bkDrillMembers(btn, code).length > 1) return false;
+  var said = btn.getAttribute('data-minor');
+  window.CBLedgerWindow.open(code, from, to, btn, { tab: fromTab, minor: said === null ? null : Number(said) });
+  return true;
 }
 /** LW25-07: a line opened low in the pane brings its box and figure line into sight (only where the entries have a box of their own: on a phone the page is left where it is) */
 function bkDrillShow(row) {

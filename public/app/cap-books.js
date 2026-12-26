@@ -4119,7 +4119,7 @@ function bkTbRowHTML(row, reply, compare, currency, asOf, monthCells) {
     '<tr' + (compare && row.change_over ? ' class="bk-over"' : '') + '><td class="mono">' +
     esc(row.code) +
     '</td><td>' +
-    bkDrillLink(row.code, row.name, 'tb', reply.fy_from || bkFyFrom(), asOf, 'tb', tx('Trial balance'), null, true /* W-24: the TB has its own Code column — the name does not repeat it */) +
+    bkDrillLink(row.code, row.name, 'tb', reply.fy_from || bkFyFrom(), asOf, 'tb', tx('Trial balance'), null, true /* W-24: the TB has its own Code column — the name does not repeat it */, row.dr_minor || row.cr_minor) +
     (row.clearing_unmatched ? ' <span class="optchip" data-testid="tb-unmatched-' + esc(row.code) + '">' + esc(tx('not yet matched to sales')) + '</span>' : '') + /* W-23: the api's flag on a clearing ledger in credit, in the engine's words */
     '</td><td class="num" data-l="' + esc(tx('Dr')) + '">' +
     bkStmtAmountText(row.dr_minor, currency) +
@@ -4262,10 +4262,10 @@ function bkCarriedWords(carried, currency) {
   return words + ' · ' + bkDrCr(-Number(carried.retained_minor || 0), currency);
 }
 /** a ledger's name as a button that opens its entries BELOW the line (the server's page of ten), "Open all" going on to the Ledgers page and Back returning here; every line of every statement, one pattern */
-function bkDrillLink(code, name, tid, from, to, tab, label, members, noCode) {
+function bkDrillLink(code, name, tid, from, to, tab, label, members, noCode, minor) {
   if (!code) return esc(name);
   return (
-    '<button data-cbsid="CMP010-B01"' + bkMountAttribute('CMP010') + ' type="button" class="bk-dl" aria-expanded="false"' + (members && members.length > 1 ? ' data-members="' + esc(JSON.stringify(members.map(function (m) { return { code: m.code, name: m.name }; }))) + '"' : '') /* NOPR9 R5#7a: a netted line (GST collected less GST paid) opens EVERY ledger that makes it up */ + ' data-testid="' + esc(tid) + '-open-' + esc(code) + '" onclick="bkDrillToggle(this,\'' +
+    '<button data-cbsid="CMP010-B01"' + bkMountAttribute('CMP010') + ' type="button" class="bk-dl" aria-expanded="false"' + (minor === null || minor === undefined ? '' : ' data-minor="' + Number(minor) + '"') + (members && members.length > 1 ? ' data-members="' + esc(JSON.stringify(members.map(function (m) { return { code: m.code, name: m.name }; }))) + '"' : '') /* NOPR9 R5#7a: a netted line (GST collected less GST paid) opens EVERY ledger that makes it up */ + ' data-testid="' + esc(tid) + '-open-' + esc(code) + '" onclick="bkDrillToggle(this,\'' +
     escJs(code) + '\',\'' + escJs(from) + '\',\'' + escJs(to) + '\',\'' + escJs(tab) + '\',\'' + escJs(label) + '\')" title="' + esc(tx('Show its entries below')) + '">' + (noCode || (members && members.length > 1) ? '' : '<span class="bk-code">' + esc(code) + ' · </span>') /* FABLE-1130-13: a netted line (2200 less 2210) names no single ledger; its members each carry their own code when it opens */ + esc(name) + ' ▸</button>'
   );
 }
@@ -4328,7 +4328,7 @@ function bkPlGroups(lines, currency, compare, from, to) {
       };
       return (
         bkStRow('bk-grp', esc(head.label), []).replace('</tr>', '<td colspan="' + (compare ? 5 : 2) + '"></td></tr>') +
-        accts.map(function (x) { return bkStRow(compare && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + bkDrillLink(x.code, x.name, 'pl', from, to, 'pl', tx('Profit and loss')) + (compare && x.change_over && bkExplainOn() ? '<span class="bk-ex" data-pl-ex="' + esc(bkExplainId(x.code, to)) + '" data-pl-exl="' + esc(String(x.name || x.code).replace(/[<>]/g, '').slice(0, 56) + ' · ' + String(to).slice(0, 10)) + '"></span>' : '') + '</span>', figs(x)); }).join('') +
+        accts.map(function (x) { return bkStRow(compare && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + bkDrillLink(x.code, x.name, 'pl', from, to, 'pl', tx('Profit and loss'), null, false, x.amount_minor) + (compare && x.change_over && bkExplainOn() ? '<span class="bk-ex" data-pl-ex="' + esc(bkExplainId(x.code, to)) + '" data-pl-exl="' + esc(String(x.name || x.code).replace(/[<>]/g, '').slice(0, 56) + ' · ' + String(to).slice(0, 10)) + '"></span>' : '') + '</span>', figs(x)); }).join('') +
         (accts.length > 1 && lines.length > 1 ? bkStRow('bk-sub' + (compare && head.change_over ? ' bk-over' : ''), esc(tx('Total') + ' ' + head.label), figs(head)) : '') /* P-11: one ledger under a head = one line, and one head under the section = no second total beside the section's own */
       );
     })
@@ -4588,13 +4588,13 @@ function bkBsSide(title, items, heads, currency, total, totalWas, testId, asOf, 
     mine.forEach(function (x) {
       var pair = x.net_of && x.net_of.length === 2 ? x.net_of : null;
       var note = pair ? '<span class="bk-note" data-testid="st-netof" title="' + esc(tx('Net of') + ' ' + pair[0].name + ' ' + pair[0].code + ' ' + tx('less') + ' ' + pair[1].name + ' ' + pair[1].code) + '">' + esc(tx('net of') + ' ' + pair[0].name + ' ' + tx('less') + ' ' + pair[1].name) + '</span>' : '';
-      out += bkStRow(change && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet'), pair) : esc(bkBsLineName(x, reply || {}))) + note + '</span>', cells(x));
+      out += bkStRow(change && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet'), pair, false, x.amount_minor) : esc(bkBsLineName(x, reply || {}))) + note + '</span>', cells(x));
     });
     if (!same) out += bkStRow('bk-sub', esc(tx('Total') + ' ' + headGroup.name), cells(headGroup));
   });
   var known = (heads || []).map(function (headGroup) { return headGroup.code; });
   (items || []).filter(function (x) { return known.indexOf(x.group ? x.group.code : null) < 0; }).forEach(function (x) { /* a ledger on no listed head still shows: the lines must foot to the total the server carries (GF-05 M5) */
-    out += bkStRow(change && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet')) : esc(bkBsLineName(x, reply || {}))) + '</span>', cells(x));
+    out += bkStRow(change && x.change_over ? 'bk-over' : '', '<span class="bk-ind">' + (x.code ? bkDrillLink(x.code, x.name, 'bs', fyFrom, asOf, 'bs', tx('Balance sheet'), null, false, x.amount_minor) : esc(bkBsLineName(x, reply || {}))) + '</span>', cells(x));
   });
   return out + bkStRow('bk-tot', esc(tx('Total') + ' ' + title.toLowerCase()), [{ v: bkFig(total, currency), tid: testId }, { v: bkFig(totalWas && totalWas.month, currency), wide: true }, { v: bkFig(totalWas && totalWas.year, currency) }].concat(change ? [{ v: '' }, { v: '' }] : []));
 }
