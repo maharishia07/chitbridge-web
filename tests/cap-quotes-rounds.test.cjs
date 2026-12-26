@@ -54,8 +54,9 @@ globalThis.document = { getElementById: () => stepsHost };
 let pressYes = true;
 globalThis.CBAction = { run: async (btn, fn, o) => { confirms.push(o.confirm); if (!pressYes) return { ok: false, cancelled: true }; try { const value = await fn(); return { ok: true, value }; } catch (e) { return { ok: false, error: e }; } } };
 
-let CHIT = null, ROUNDS = [];
+let CHIT = null, ROUNDS = [], SEES = true;
 globalThis.api = async (key, o) => {
+  if (key === 'canSeeCosts') return { can_see_costs: SEES };
   if (key === 'chit') return CHIT;
   if (key === 'quoteList') return { proposals: ROUNDS, migrated: true };
   posts.push({ key, params: o.params, body: o.body });
@@ -211,6 +212,38 @@ async function test(name, fn) { try { posts.length = confirms.length = toasts.le
     pressYes = false; sent = 0;
     Q.askCross({ name: 'Sydney Spice', country: 'AU', currency: 'AUD' }, () => { sent++; });
     assert.strictEqual(sent, 0, 'a no sends nothing');
+  });
+
+  await test('a round whose prices are not shown says so, lists the changed line without a figure, and offers no Accept', async () => {
+    const hidden = round(2, { kind: 'pro_forma', awaiting_me: true, cost_hidden: true, money: null, edits: [{ line_index: 0, line: { particulars: 'Pump', quantity: 2 } }] });
+    const host = await mount(BUYER, [hidden]);
+    assert(has(host, /Prices are not shown to this login\./) && has(host, /Pump × 2/), 'said, and the quantity listed');
+    assert(!has(host, /quote-money-/), 'no figure slot');
+    assert.deepStrictEqual(ids(host), ['quote-counter-2', 'quote-reject-2']);
+    assert(has(host, /Somebody who sees prices has to answer\./), 'one sentence for the missing button');
+  });
+
+  await test('a seller’s change is listed line by line, with its price where the answer carries one', async () => {
+    const host = await mount(BUYER, [round(2, { kind: 'change', awaiting_me: true, money: { total: 196 }, edits: [{ line_index: 0, line: { particulars: 'Pump', quantity: 2, price: 98 } }, { line_index: 0, line: null }] })]);
+    assert(has(host, /Pump × 2 · AUD 98\.00/) && has(host, /Pump · remove/), 'lines: ' + host.innerHTML);
+  });
+
+  await test('a login that is not shown prices counters by quantity only, also before any round is hidden', async () => {
+    SEES = false;
+    const host = await mount(BUYER, [round(2, { kind: 'pro_forma', awaiting_me: true, money: { net: 294 } })]);
+    Q.openForm(CH, 'p2');
+    assert(!has(host, /data-f="requested_price"/) && has(host, /Say how many\. Sydney Spice sets the price\./), 'no price box');
+    typed['quote-qty-0'] = '2';
+    await Q.send(CH, {});
+    assert.deepStrictEqual(posts[0].body.lines, [{ line_index: 0, quantity: 2 }]);
+    SEES = true;
+  });
+
+  await test('a round on a cancelled order shows as closed, with nothing to press', async () => {
+    CHIT = chitFor(BUYER); CHIT.participants = [{ entity_id: BUYER, current_status: 'cancelled' }]; ROUNDS = [round(2, { kind: 'pro_forma', awaiting_me: true, money: { net: 294 } })];
+    const host = mkHost(); await Q.mount(host, CH);
+    assert(has(host, />Closed</) && !has(host, /quote-ask-again/), 'closed');
+    assert.deepStrictEqual(ids(host), []);
   });
 
   await test('every control and step the screen paints has an id in the quote- family (the register rule)', async () => {

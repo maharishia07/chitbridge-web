@@ -10,15 +10,15 @@
   /** the form: the buyer's request (quantity + asked price per line, text) or the seller's price (a price per line) */
   function formHTML(view) {
     var translate = root.CBQuotes.kit.translate, fill = root.CBQuotes.kit.fill;
-    var seller = view.chit.seller;
+    var seller = view.chit.seller, noPrices = view.chit.noPrices; /* a login that is not shown prices asks by quantity only */
     var rows = (view.chit.lines || []).filter(function (line) { return !line.removed; }).map(function (line) {
-      return '<div class="cq-line" style="display:grid;grid-template-columns:minmax(0,1fr) 84px 110px;gap:6px;align-items:center;margin-top:5px">' +
+      return '<div class="cq-line" style="display:grid;grid-template-columns:minmax(0,1fr) 84px' + (noPrices ? '' : ' 110px') + ';gap:6px;align-items:center;margin-top:5px">' +
         '<span>' + root.esc(line.name) + '</span>' +
         '<input data-cbsid="SCR060-I01" class="inp" type="text" inputmode="numeric" data-testid="quote-qty-' + line.index + '" data-line="' + line.index + '" data-f="quantity" value="' + root.esc(line.quantity != null ? line.quantity : '') + '" aria-label="' + root.esc(fill(translate('Quantity of {name}'), { name: line.name })) + '">' +
-        '<input data-cbsid="SCR060-I02" class="inp" type="text" inputmode="text" data-testid="quote-price-' + line.index + '" data-line="' + line.index + '" data-f="' + (seller ? 'price' : 'requested_price') + '" value="' + (seller ? root.esc(line.price != null ? line.price : '') : '') + '" placeholder="' + root.esc(seller ? view.chit.currency || '' : translate('price you want')) + '" aria-label="' + root.esc(seller ? fill(translate('Price of {name}'), { name: line.name }) : fill(translate('Price you want for {name}'), { name: line.name })) + '"></div>';
+        (noPrices ? '' : '<input data-cbsid="SCR060-I02" class="inp" type="text" inputmode="text" data-testid="quote-price-' + line.index + '" data-line="' + line.index + '" data-f="' + (seller ? 'price' : 'requested_price') + '" value="' + (seller ? root.esc(line.price != null ? line.price : '') : '') + '" placeholder="' + root.esc(seller ? view.chit.currency || '' : translate('price you want')) + '" aria-label="' + root.esc(seller ? fill(translate('Price of {name}'), { name: line.name }) : fill(translate('Price you want for {name}'), { name: line.name })) + '">') + '</div>';
     }).join('');
     return '<div data-quote-form="1" data-testid="quote-form" class="itab" style="padding:9px;margin-top:8px"><div class="sec" style="margin:0">' + root.esc(seller ? translate('Your price') : translate('Your counter')) + '</div>' +
-      '<div style="color:var(--grey);font-size:var(--fs-1)">' + root.esc(seller ? fill(translate('Prices in {cur}. Tax is added when you send.'), { cur: view.chit.currency || '' }) : translate('Say how many and the price you want. {name} sets the price.').replace('{name}', view.chit.other)) + '</div>' +
+      '<div style="color:var(--grey);font-size:var(--fs-1)">' + root.esc(seller ? fill(translate('Prices in {cur}. Tax is added when you send.'), { cur: view.chit.currency || '' }) : translate(noPrices ? 'Say how many. {name} sets the price.' : 'Say how many and the price you want. {name} sets the price.').replace('{name}', view.chit.other)) + '</div>' +
       rows +
       '<textarea data-cbsid="SCR060-T01" class="inp" data-testid="quote-note" rows="2" style="width:100%;margin-top:7px" placeholder="' + root.esc(translate('A note (optional)')) + '"></textarea>' +
       '<div style="margin-top:7px;display:flex;gap:8px"><button data-cbsid="SCR060-B04" type="button" class="pri" data-testid="quote-send" data-action-state="idle" data-cid="' + root.esc(view.chit.id) + '" onclick="CBQuotes.send(this.dataset.cid,this)">' + root.esc(seller ? translate('Send price') : translate('Send counter')) + '</button>' +
