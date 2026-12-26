@@ -74,7 +74,7 @@
         else held.answer = answer;
         draw();
       },
-      function () { held.failed = held.say.tx('Could not be read'); draw(); }
+      function (error) { var words = held.say.tx('Could not be read'); held.failed = typeof cbRefusalSaid === 'function' ? cbRefusalSaid(error, words) : words; draw(); }
     );
   }
   function press(event) {
