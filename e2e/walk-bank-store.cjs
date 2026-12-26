@@ -262,7 +262,7 @@ const NOT_YET = { type: 'about:blank', title: 'Service Unavailable', status: 503
   /* the contract check, whole: ONE line per fault, so the recorded one (e2e/known-lines.json BS-1, "lines[].evidence.bank_line: the answer sends it, the contract does not list it") is known and any other fault is red */
   const fin = C.finish();
   if (fin[0]) ok('F0', true, fin[1]);
-  else C.STATE.bad.forEach((fault) => fault.problems.forEach((problem) => ok('F0', false, fault.where + ': ' + problem)));
+  else new Set([].concat(...C.STATE.bad.map((fault) => fault.problems.map((problem) => fault.where + ': ' + problem)))).forEach((said) => ok('F0', false, said)); /* the same fault served again is said once */
   await b.close(); srv.close();
   console.log('\n  walk-bank-store: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

@@ -32,7 +32,7 @@ require('./lib/ready-manifest.cjs');   /* a plain run starts as CI's shard start
 const { laterWord, stopsLoading, rows, ownFigure } = require('./lib/home-alerts.cjs');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
-const C = require('./lib/contract.cjs'), J = C.json;   /* every answer is held to the API contract on the way out (OB-2 answers /api/facts/crm) */
+const C = require('./lib/contract.cjs'), J = C.json, quiet = (p) => { const a = C.example('GET ' + p); return a.lines ? Object.assign(a, { lines: [] }) : a; };   /* every answer is held to the API contract (OB-2 answers /api/facts/crm); any other read has the contract's own shape, or {} where it lists none */
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -61,7 +61,7 @@ function route(S, r) {
     if (S.slowProducts) return new Promise((res) => setTimeout(() => res(J(r, 200, { items })), S.slowProducts));
     return J(r, 200, { items });
   }
-  if (m === 'GET') return J(r, 200, p === '/api/facts/crm' && shop ? { lines: [shop.items + ' customers'] } : p === '/api/work/facts' ? Object.assign(C.example('GET /api/work/facts'), { lines: [] }) : {});   /* each shop its own figure, by the token; work facts in the contract's shape, no line */
+  if (m === 'GET') return J(r, 200, p === '/api/facts/crm' && shop ? { lines: [shop.items + ' customers'] } : quiet(p));   /* each shop its own figure, by the token */
   return J(r, 200, { ok: true });
 }
 
