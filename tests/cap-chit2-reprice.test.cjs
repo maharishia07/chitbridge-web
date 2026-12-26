@@ -36,6 +36,18 @@ function page(reply) {
     assert.match(sheet, /<s style="color:var\(--grey\)">90<\/s>/);
     assert.match(sheet, /Apply 1/);
   });
+  await step('CUR-1: nothing can be priced and a line still needs a price: the sheet never says that every line matches; with no line left over it does', async () => {
+    const reason = 'The catalogue price is in USD, this order is in INR. Type the price yourself.';
+    const left = page({ has_catalogue: true, will_price: [], needs_price: [{ particulars: 'Oil', price: 100, reason }] });
+    await left.context.c2RepricePreview();
+    const sheet = left.shown[left.shown.length - 1];
+    assert.doesNotMatch(sheet, /every line already matches/);
+    assert.match(sheet, /No price can be taken from the catalogue\./);
+    assert.ok(sheet.includes(reason) && !/c2RepriceApply/.test(sheet), 'the reason is shown and there is nothing to apply');
+    const right = page({ has_catalogue: true, will_price: [], needs_price: [] });
+    await right.context.c2RepricePreview();
+    assert.match(right.shown[right.shown.length - 1], /every line already matches the catalogue/);
+  });
   await step('could not read the catalogue (the api is not reachable): the overlay says so in words with a Close button, never a blank', async () => {
     const view = page(new Error('offline'));
     await view.context.c2RepricePreview();

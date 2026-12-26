@@ -93,9 +93,9 @@ function c2RepriceWillRowHtml(item) {
     '</b></span></div>'
   );
 }
-/** the lines that will change (or the sentence that nothing needs to) */
-function c2RepriceWillHtml(will) {
-  if (!will.length) return '<div style="font-size:var(--fs-2);color:var(--grey)">Nothing to change — every line already matches the catalogue.</div>';
+/** the lines that will change, or the sentence that none will: it says that every line matches only when no line still needs a price */
+function c2RepriceWillHtml(will, need) {
+  if (!will.length) return '<div style="font-size:var(--fs-2);color:var(--grey)">' + (need.length ? 'No price can be taken from the catalogue.' : 'Nothing to change — every line already matches the catalogue.') + '</div>';
   return (
     '<div style="font-size:var(--fs-1);font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--grey);margin-bottom:4px">Will change (' +
     will.length +
@@ -138,7 +138,7 @@ function c2RepricePlanHtml(plan) {
     '<h3 style="margin:0 0 4px">' + c2PriceSign() + 'Price from catalogue</h3>' +
     '<div style="font-size:var(--fs-1);color:var(--grey);margin-bottom:12px">Nothing is written until you confirm. Each change is recorded as an amendment — the old price stays struck through.</div>' +
     c2RepriceScopeChipsHtml() +
-    c2RepriceWillHtml(will) +
+    c2RepriceWillHtml(will, need) +
     c2RepriceNeedHtml(need) +
     '<div style="display:flex;gap:8px;margin-top:16px">' +
     '<button data-cbsid="CMP003" class="btn" style="flex:1" onclick="closeModal()">' +
