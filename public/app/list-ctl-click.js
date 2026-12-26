@@ -422,6 +422,24 @@ ctx.o = list.o;
     var col = columns(list).filter(function (item) { return sortId(item) === key; })[0];
     return { key: key, dir: col && col.dir0 === -1 ? -1 : 1 };
   }
+  /** a page whose rows are not all here (option sortWaits) may ask for time: rows and head keep the old order until its promise says the new one is true; a later choice replaces the waiting one */
+  function applySort(list, wanted, shown) {
+    var wait = list.o.sortWaits ? list.o.sortWaits(wanted) : null;
+    list.waiting = wait ? wanted : null;
+    if (!wait) {
+      list.s.sort = wanted;
+      shown();
+      return;
+    }
+    wait.then(function (ready) {
+      if (list.waiting !== wanted) return;
+      list.waiting = null;
+      if (ready) {
+        list.s.sort = wanted;
+        shown();
+      }
+    });
+  }
   /** a server-paged list asks its page for the order, key and direction; the head waits for the rows (takeAsked) */
   function askSort(list, key) {
     list.asked = nextSort(list, key, list.asked || curSort(list));
@@ -443,10 +461,11 @@ ctx.o = list.o;
         else askSort(list, ctx.d.sort);
         return true;
       }
-      ctx.s.sort = nextSort(list, ctx.d.sort, curSort(list));
-      resetLimit(list);
-      saveChoices(list);
-      paintList(list);
+      applySort(list, nextSort(list, ctx.d.sort, list.waiting || curSort(list)), function () {
+        resetLimit(list);
+        saveChoices(list);
+        paintList(list);
+      });
       return true;
     }
     return false;
@@ -492,5 +511,5 @@ ctx.o = list.o;
     if (steps[at](list, ev, ctx)) return;
   }
   }
-  root.CBListParts.click = { bind: bind, colByKey, cssId, onClick, refocusRz, resize, takeAsked };
+  root.CBListParts.click = { bind: bind, colByKey, cssId, onClick, refocusRz, resize, takeAsked, applySort };
 })(typeof window !== 'undefined' ? window : this);
