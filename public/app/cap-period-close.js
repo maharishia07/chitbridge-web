@@ -67,7 +67,22 @@ function peReturnClosedCard(r) {
   const stillMinor = typeof c.still_total_minor === 'number' ? c.still_total_minor : c.still_to_pay_minor; /* basowed-1224: a BAS closed and not paid still owes its PAYG withheld beside its GST (the server's still_total_minor); a return with one figure keeps still_to_pay_minor */
   const saidAbove = c.still_total_minor > 0 && !(c.paid_minor > 0); /* the headline already reads 'Still to pay' with this amount: nothing paid = not said a second time */ /* sum-ok: a presence test for the sentence, no figure is worked out */
   const left = stillMinor > 0 && !saidAbove ? txf('{amount} still to pay', { amount: peMoney(stillMinor, r.currency) }) : ''; /* room for 'Lodged on …' (Release B) as one more line in `lines` */ /* sum-ok: a presence test for the sentence */
-  return '<div class="pe-card" data-testid="pr-closed"><div class="pe-sub">' + esc(label) + '</div><div class="pe-note" data-testid="pr-closed-state">' + esc([paid, left].filter(Boolean).join(' · ')) + '</div></div>';
+  return '<div class="pe-card" data-testid="pr-closed"><div class="pe-sub">' + esc(label) + '</div><div class="pe-note" data-testid="pr-closed-state">' + esc([paid, left].filter(Boolean).join(' · ')) + '</div>' +
+    peClosedSinceHTML(r) + (c.close_again ? peCloseAgainHTML() : '') + '</div>';
+}
+/** ACC-667 and ACC-666: what was posted after the close (the boxes above are live, the figure to pay is the close's own) and how much of that figure is the period before. Server figures only */
+function peClosedSinceHTML(r) {
+  const c = r.closed_state, changed = c.changed_since, earlier = c.earlier_unpaid, lines = [];
+  if (changed) {
+    const moved = changed.tax_moved_minor, amount = peMoney(Math.abs(moved), r.currency); /* sum-ok: the dropped sign of the server's own figure; the word says which way */
+    lines.push(['pr-changed-since', moved > 0 ? txf('Changed since you closed it: {amount} more {tax}', { amount, tax: peTaxWord() }) : moved < 0 ? txf('Changed since you closed it: {amount} less {tax}', { amount, tax: peTaxWord() }) : tx('Entries were added since you closed it.')]); /* sum-ok: sign tests for the sentence */
+  }
+  if (earlier) lines.push(['pr-earlier-unpaid', txf('Of the amount to pay, {amount} is still unpaid from {period} or before', { amount: peMoney(earlier.minor, r.currency), period: earlier.to_label })]);
+  return lines.map((line) => '<div class="pe-note" data-testid="' + line[0] + '">' + esc(line[1]) + '</div>').join('');
+}
+/** ACC-656: a month of this closed period is open as an amendment: the same Close, said as Close again */
+function peCloseAgainHTML() {
+  return '<div class="supacts">' + peBtn('pr-close', tx('Close again'), 'peGstCloseReturn(this)', undefined, 'POST /gst/close', false) + '</div><div id="pr_close_out" class="pe-slot"></div><div id="pr_close_res"></div>';
 }
 /**
  * C01 (rehearse-1224, the coordinator's decision): what a return's headline says is to pay. A BAS owes its GST AND the PAYG withheld (the server's total_payable_minor), so the headline is that total with its parts named;
