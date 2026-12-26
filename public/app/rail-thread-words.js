@@ -18,6 +18,7 @@
   threadKit.fill = fill;
   threadKit.countText = countText;
   threadKit.unconfirmedMark = unconfirmedMark;
+  threadKit.ctpWords = ctpWords;
   threadKit.sentWords = sentWords;
   threadKit.when = when;
   threadKit.reasonWords = reasonWords;
@@ -77,6 +78,34 @@
   /** RAIL-118: my message the other installation has not confirmed carries the mark until it does */
   function unconfirmedMark(x) {
     return x.ctp_unconfirmed ? '<div class="rt-why" data-testid="rt-unconfirmed" data-tone="warn">⏳ ' + esc(x.ctp_unconfirmed) + '</div>' : '';
+  }
+  /* RAIL-247: why the other installation has not confirmed. The server's ctp_unconfirmed.why is its own sentence (lib/ctptransport, lib/ctpreturn, lib/ctp-answers); each is said shortly with who acts.
+     A reason not listed adds nothing: the line then says only that it is not delivered. */
+  var CTP_WHY = [
+    [/redriven/, 'Sent again. Waiting for their answer.'],
+    [/no longer on another installation/, 'They are no longer on another server. Nothing is left to send.'],
+    [/suspended or retired|no endpoint/, 'Their server is not set up here. Tell the operator.'],
+    [/cannot sign|cannot be sealed/, 'This server cannot send it yet. Tell the operator.'],
+    [/did not answer|could not be reached|no answer$/, 'Their server does not answer.', 'It is tried again by itself.', 'Tell them or the operator.'],
+    [/older than what is held/, 'They already hold something newer. Check with them.'],
+    [/refused by the other side/, 'What this belongs to was refused. Send that again.'],
+    [/did not take it|refused this chit/, 'Their server did not take it. Ask them.'],
+    [/answer we can read/, 'Their server’s answer cannot be read. Tell the operator.']
+  ];
+  /** the reason in a short sentence and the next step, or '' */
+  function ctpReason(mark) {
+    var why = String(mark.why || '');
+    var row = CTP_WHY.filter(function (known) { return known[0].test(why); })[0];
+    if (!row) return '';
+    var next = mark.failed ? row[3] : row[2];
+    return threadText(row[1]) + (next ? ' ' + threadText(next) : '');
+  }
+  /** the one line for a change of mine the other installation has not confirmed (the chit page and the quotation's rounds); where = their installation or their name */
+  function ctpWords(mark, where) {
+    var head = mark.failed ? mark.words || threadText('Not delivered — we could not reach them') : fill(threadText('Waiting for {where} — not delivered yet'), { where: where || threadText('the other side') });
+    var count = mark.count > 1 ? ' · ' + fill(threadText('{n} changes'), { n: mark.count }) : '';
+    var reason = ctpReason(mark);
+    return head + count + (reason ? ' · ' + reason : '');
   }
   /** RAIL-118: what a send says once it is made. A message to a business on another installation that is only QUEUED is not "notified" — say it is waiting (silence is the bug) */
   function isHeld(reply) {

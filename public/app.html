@@ -25903,11 +25903,10 @@ function chitWhere(chit) {
 function ctpBanner(chit) {
   var unconfirmed = chit && chit.ctp_unconfirmed;
   if (!unconfirmed) return '';
-  var where = chitWhere(chit) || chitOtherParty(chit) || tx('the other side');
+  var where = chitWhere(chit) || chitOtherParty(chit);
   return (
     '<div class="banner" data-testid="chit-ctp-unconfirmed" data-tone="warn" role="status" style="color:var(--warn-3);margin:6px 0;padding:7px 10px;border:1px solid var(--gold-line);background:var(--gold-soft);border-radius:8px;font-size:var(--fs-2)">⏳ ' +
-    esc(unconfirmed.failed ? unconfirmed.words || tx('Not delivered — we could not reach them') : txf('Waiting for {where} — not delivered yet', { where: where })) +
-    (unconfirmed.count > 1 ? ' · ' + esc(txf('{n} changes', { n: unconfirmed.count })) : '') +
+    esc(CBThreadKit.ctpWords(unconfirmed, where)) +
     '</div>'
   );
 }

@@ -323,9 +323,7 @@
   }
   /** the "not delivered yet" line while the other installation has not confirmed, or nothing */
   function unconfirmedHTML(chit) {
-    return chit.unconfirmed
-      ? '<div data-testid="quote-unconfirmed" data-tone="warn" style="margin:4px 0;font-size:var(--fs-2)">⏳ ' + root.esc(chit.unconfirmed.words || fill(translate('Waiting for {where} — not delivered yet'), { where: (chit.jurisdiction && (chit.jurisdiction.seller_installation || chit.jurisdiction.buyer_installation)) || chit.other })) + '</div>'
-      : '';
+    return chit.unconfirmed ? '<div data-testid="quote-unconfirmed" data-tone="warn" style="margin:4px 0;font-size:var(--fs-2)">⏳ ' + root.esc(root.CBThreadKit.ctpWords(chit.unconfirmed, whereOf({ chit: chit }) || chit.other)) + '</div>' : '';
   }
   /** the rounds, newest last; before the first one, who we are waiting for */
   function roundListHTML(view) {
