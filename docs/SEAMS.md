@@ -11,10 +11,10 @@ of file each thing is; this says what already does the job.
 |---|---|---|---|
 | 304 | `rows` | `crm-rows.js` | still in them: |
 | 284 | `list` | `amend.js` | list(entity_id, chit_id) — |
-| 272 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
+| 273 | `read` | `bank-rec-log.js` | one account's bank reconciliation log: |
 | 249 | `words` | `variant.browser.js` |  |
 | 220 | `item` | `bank-band.js` |  |
-| 213 | `answer` | `availability.js` | from March; then nearest. |
+| 214 | `answer` | `availability.js` | from March; then nearest. |
 | 189 | `money` | `bill-privacy.js` | the api's line money: |
 | 184 | `list` | `cap-flag.js` |  |
 | 179 | `withEntity` | `books-hooks.js` |  |
@@ -23,7 +23,7 @@ of file each thing is; this says what already does the job.
 | 170 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
 | 162 | `problem` | `problem.js` | problem(req, res, spec) — |
 | 157 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
-| 151 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
+| 152 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 150 | `lines` | `books-close-order.js` | each period's line for the list / the answer: |
 | 148 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 146 | `code` | `signin.js` | a 5-digit string is simply unfinished, whichever one it turns out to be. |
@@ -64,9 +64,9 @@ of file each thing is; this says what already does the job.
 | 85 | `view` | `cap-daybook-view.js` | the list's own view for the mode: |
 | 85 | `name` | `role-names.js` | the one word for the role |
 | 85 | `record` | `access-events.js` | write one access-event row for a change (before/after per field), inside a savepoint when the caller hands in  |
+| 84 | `page` | `crm-followups.js` | page(h, owner, { scope, done, me, party_id?, page? }) → the one envelope { followups, total, page, limit } + l |
 | 83 | `open` | `books-doc.js` | open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) |
 | 83 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
-| 83 | `page` | `crm-followups.js` | page(h, owner, { scope, done, me, party_id?, page? }) → the one envelope { followups, total, page, limit } + l |
 | 82 | `sheet` | `books-ledger-window.js` | the one dialog of the window, made on the first press |
 | 81 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
 | 80 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
@@ -76,11 +76,11 @@ of file each thing is; this says what already does the job.
 | 76 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 76 | `verdict` | `bill-owed.js` | off the list and waiting to post; with no books the step decides, as before. |
 | 76 | `entity` | `mintuserid.js` | Registration chooses this; we only say whether it is allowed. |
-| 74 | `view` | `books-payables.js` | group: |
+| 75 | `view` | `books-payables.js` | group: |
 | 74 | `statement` | `books-practice.js` | SPECBAL G2: |
 | 73 | `owner` | `books.js` | const { postVerdict, openingGate } = require('../lib/books-approval'); /* W25 postVerdict · RC-7 openingGate: |
+| 72 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
 | 72 | `checked` | `capture-contract.js` | the schema check of one route as a list to spread after auth (a route that takes no input has none) |
-| 71 | `change` | `books-grant.js` | change(grantor, by, grantId, { expires_at }) → the grant: |
 | 69 | `state` | `bank-waiting.js` |  |
 | 69 | `shell` | `know-your-business-page.js` | draws the tab strip and the area under it, and puts the keyboard focus back on the tab that had it |
 | 69 | `waiting` | `books-store.js` | FROM books_outbox WHERE entity_id = ${entityRef} AND source_chit_id = ${chitRef} AND done_at IS NULL ORDER BY  |
