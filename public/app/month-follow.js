@@ -1,5 +1,5 @@
 /* app/month-follow.js — a calendar beside a list of dated rows: scroll one and the other goes to the same month. Position only, nothing is filtered or read.
- * OWNS      CBMonthFollow.tie({ calendar, list, state, byDate, moved }) → { follow(from, month), go(month) } · monthAtTop(pane, selector, monthOf) · rowOfMonth(list, month)
+ * OWNS      CBMonthFollow.tie({ calendar, list, state, byDate, moved }) → { follow(from, month), go(month), show(item, month) } · monthAtTop(pane, selector, monthOf) · rowOfMonth(list, month)
  * CALLED BY bank-group-window.js (the payments window) · books-ledger-window.js (a ledger's window)
  * FLOW      a pane scrolls → the month at its top → the other pane goes to that month's first row or table · the list is left alone while its order is not by date (byDate() false)
  * CARD      14-accounting/books
@@ -49,7 +49,17 @@
     calendar.onscroll = function () { state.calTop = calendar.scrollTop; follow('calendar', monthAtTop(calendar, '[data-cbcal-month]', function (table) { return table.dataset.cbcalMonth; })); };
     list.addEventListener('scroll', function () { if (parts.byDate()) follow('list', monthAtTop(list, '[data-day]', function (row) { return row.dataset.day.slice(0, 7); })); });
     /* a month chosen elsewhere (a month box): both panes go there, whatever led before */
-    return { follow: follow, go: function (month) { if (!month) return; leading = ''; state.month = ''; follow('month', month); } };
+    /* show one item of the calendar (a day's cell) without the scroll that takes being read back as a move of the calendar */
+    function show(item, month) {
+      var box = item.getBoundingClientRect(), pane = calendar.getBoundingClientRect();
+      if (box.top >= pane.top && box.bottom <= pane.bottom) return;
+      leading = 'show';
+      clearTimeout(timer);
+      timer = setTimeout(function () { leading = ''; }, LEAD_MS);
+      state.month = month;
+      scrollTo(calendar, item);
+    }
+    return { follow: follow, show: show, go: function (month) { if (!month) return; leading = ''; state.month = ''; follow('month', month); } };
   }
 
   root.CBMonthFollow = { tie: tie, monthAtTop: monthAtTop, rowOfMonth: rowOfMonth };

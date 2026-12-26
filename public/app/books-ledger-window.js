@@ -153,7 +153,23 @@
   /** a line pressed does what it does in the T-account (cap-books-taccount.js bkTPress): a chit opens on the page, so the window shuts first; an entry opens under its line */
   function linePressed(row) {
     if (row.dataset.chit) close();
+    else lightDay(row.dataset.day);
     root.bkTPress(row);
+  }
+
+  /** a line chosen in the list lights its day: the calendar's cell is marked and brought into view, nothing is drawn again (an opened entry stays open) */
+  function lightDay(day) {
+    var node = day && view && root.document.getElementById(ID);
+    if (!node) return;
+    view.state.seen = day;
+    node.querySelectorAll('.lw-row').forEach(function (one) { one.classList.toggle('seen', one.dataset.day === day); });
+    var lit = null;
+    node.querySelectorAll('[data-cbcal-day]').forEach(function (cell) {
+      var own = cell.getAttribute('data-cbcal-day') === day;
+      cell.setAttribute('aria-selected', String(own));
+      if (own) lit = cell;
+    });
+    if (lit && view.tie) view.tie.show(lit, day.slice(0, 7));
   }
 
   /** a side's total for the whole period: the read's own sum when it carries one, else the lines held */
@@ -207,7 +223,7 @@
   function tiePanes(node) {
     var calendar = node.querySelector('.bgc-cal');
     var at = root.CBMonthFollow.monthAtTop(calendar, '[data-cbcal-month]', function (table) { return table.dataset.cbcalMonth; }); /* the month the calendar stands on: a move within it moves nothing */
-    root.CBMonthFollow.tie({ calendar: calendar, list: node.querySelector('.bgc-list'), state: { month: at, calTop: calendar.scrollTop }, byDate: function () { return view.state.sort === 'date'; } });
+    view.tie = root.CBMonthFollow.tie({ calendar: calendar, list: node.querySelector('.bgc-list'), state: { month: at, calTop: calendar.scrollTop }, byDate: function () { return view.state.sort === 'date'; } });
   }
 
   /** a day pressed on the chart or the calendar: outlined in both, its first line brought into view */
