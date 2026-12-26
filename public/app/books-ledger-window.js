@@ -167,7 +167,16 @@
     var parts = view.sides.slice().sort(function (one) { return one.key === 'dr' ? -1 : 1; }).map(function (side) { return '<span data-testid="ledger-window-total-' + side.key + '">' + escape(wording(side.words)) + ' <b>' + escape(amount(sideTotal(side))) + '</b></span>'; });
     var cut = view.reply.next ? '<span class="bd-why">' + escape(wording('Only the first entries of the period are read here.')) + '</span>' : '';
     var opened = '<span data-testid="ledger-window-opening">' + escape(wording('Brought forward')) + ' <b>' + escape(root.bkDrCr(view.reply.opening_minor, view.currency)) + '</b></span>';
-    return '<div class="bgw-foot">' + opened + parts.join('') + cut + '<span class="lw-balance" data-testid="ledger-window-balance">' + escape(wording('Balance')) + ' <b>' + escape(root.bkDrCr(view.reply.closing_minor, view.currency)) + '</b></span></div>';
+    return '<div class="bgw-foot">' + opened + parts.join('') + saidHtml() + cut + '<span class="lw-balance" data-testid="ledger-window-balance">' + escape(wording('Balance')) + ' <b>' + escape(root.bkDrCr(view.reply.closing_minor, view.currency)) + '</b></span></div>';
+  }
+
+  /** REP-86: opened from a statement line: what its entries make (a Profit and loss line is the period's movement), and in one sentence the difference when the line said something else */
+  function saidHtml() {
+    if (!view.said) return '';
+    var made = root.bkDrillFigure(view.reply, view.said.tab, view.currency), said = view.said.minor;
+    var gap = said === null ? 0 : root.CBMoney.diffMinor(Math.abs(said), Math.abs(Number(made.minor)), view.currency);
+    var figure = view.said.tab === 'pl' ? '<span data-testid="ledger-window-movement">' + escape(wording('movement in the period')) + ' <b>' + escape(root.bkDrCr(made.minor, view.currency)) + '</b></span>' : '';
+    return figure + (gap ? '<span class="pe-bad" data-testid="ledger-window-differs">' + escape(fill('The line you pressed says {line} and these entries make {entries}: a difference of {difference}.', { line: amount(Math.abs(said)), entries: amount(Math.abs(Number(made.minor))), difference: amount(Math.abs(gap)) })) + '</span>' : '');
   }
 
   /** the whole window: head, narrowing, chart, calendar beside the lines, foot */
@@ -249,7 +258,7 @@
     view = null;
     if (node) node.remove();
     if (!opener || !opener.isConnected) return;
-    opener.style.display = 'block'; /* focus-pop.js hides its button while the window lies over its corner: a hidden control takes no focus */
+    if (opener.style.display === 'none') opener.style.display = 'block'; /* focus-pop.js hides its button while the window lies over its corner: a hidden control takes no focus */
     opener.focus({ preventScroll: true });
   }
 
@@ -315,8 +324,8 @@
   }
 
   /** open the window on one ledger for one period: every entry of the period is read before anything is drawn */
-  function open(code, from, to, opener) {
-    var mine = { code: code, from: from, to: to, opener: opener, state: Object.assign({}, START) };
+  function open(code, from, to, opener, line) {
+    var mine = { code: code, from: from, to: to, opener: opener, said: line || null, state: Object.assign({}, START) };
     view = mine;
     var node = sheet();
     node.innerHTML = note(wording('Reading the entries…'));

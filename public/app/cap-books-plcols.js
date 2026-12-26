@@ -33,7 +33,7 @@ function plcHeading(column, by) {
 /** P-12 (second level) [Close: pressing the same figure again closes the entries, the page's one drill bkDrillToggle]: a ledger's figure in a month or quarter column opens THAT column's own entries under the row (the page's one drill, bkDrillToggle, from the column's first to last day); a column with nothing is plain */
 function plcDrillCell(minor, account, column, currency) {
   if (!Number(minor) || !account.code) return '<td class="num">' + bkFig(minor, currency) + '</td>';
-  return '<td class="num"><button type="button" class="bk-dl" data-cbsid="SCR013-B01" data-testid="pl-col-drill" aria-expanded="false" onclick="bkDrillToggle(this,\'' + escJs(account.code) + '\',\'' + escJs(column.from) + '\',\'' + escJs(column.to) + '\',\'pl\',\'' + escJs(tx('Profit and loss')) + '\')">' + bkFig(minor, currency) + '</button></td>';
+  return '<td class="num"><button type="button" class="bk-dl" data-cbsid="SCR013-B01" data-testid="pl-col-drill" data-minor="' + Number(minor) + '" aria-expanded="false" onclick="bkDrillToggle(this,\'' + escJs(account.code) + '\',\'' + escJs(column.from) + '\',\'' + escJs(column.to) + '\',\'pl\',\'' + escJs(tx('Profit and loss')) + '\')">' + bkFig(minor, currency) + '</button></td>';
 }
 /** the table: each ledger a row, each column the api's figure for it; one head row, and a total line per head only when it holds more than one ledger and the section more than one head (P-11: never the same figure twice) */
 function plcTable(reply, columns, currency) {

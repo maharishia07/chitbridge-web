@@ -91,6 +91,37 @@ const opened = async (read) => {
   const cut = await opened(() => Promise.resolve(Object.assign({ next: 'more', totals: { dr_minor: 900000, cr_minor: 700000 } }, december)));
   assert.ok(cut.includes('<b>900000</b>') && cut.includes('<b>700000</b>'));
   ok('a cut read shows the sums the read carries');
+  /* REP-86, opened from a statement line. HAND: a Profit and loss expense, opening 200.00 Dr, closing 500.00 Dr: the period's movement is 300.00; a line that said 310.00 differs by 10.00 */
+  const drill = fs.readFileSync(app('cap-books-drill.js'), 'utf8').match(/function bkDrillFigure[\s\S]*?\n\}/)[0];
+  global.bkDrillFigure = vm.runInNewContext('(' + drill + ')', { window: { CBMoney: global.CBMoney }, Number });
+  const rent = { currency: 'AUD', account: { name: 'Rent' }, opening_minor: 20000, closing_minor: 50000, lines: [{ date: '2026-12-02', dr_minor: 30000, cr_minor: 0 }] };
+  const from = async (line) => {
+    const node = { innerHTML: '', open: false, showModal: () => {}, setAttribute: () => {}, addEventListener: () => {}, querySelector: () => ({ scrollTop: 0 }), contains: () => false, remove: () => {} };
+    global.document.getElementById = () => node;
+    global.bkDrillReadAll = () => Promise.resolve(Object.assign({}, rent));
+    await global.CBLedgerWindow.open('6110', '2026-12-01', '2026-12-31', null, line);
+    const drawn = node.innerHTML;
+    global.CBLedgerWindow.close();
+    return drawn;
+  };
+  const agreed = await from({ tab: 'pl', minor: 30000 }), apart = await from({ tab: 'pl', minor: 31000 }), balance = await from({ tab: 'bs', minor: 50000 });
+  assert.ok(agreed.includes('ledger-window-movement') && agreed.includes('<b>30000 Dr</b>') && !agreed.includes('ledger-window-differs'));
+  assert.ok(apart.includes('ledger-window-differs'), 'a line that said something else is told so');
+  assert.ok(!balance.includes('ledger-window-differs') && !balance.includes('ledger-window-movement'), 'a balance sheet line is held against the closing balance');
+  ok('opened from a line, the entries are held against the line\'s own figure');
+  /* REP-86, the press itself: with the window on, a line opens it on its own period; off, or on a netted line, the list under the line as before */
+  const calls = [], press = (on, members) => {
+    const page = { bookForm: () => on, window: null, bkDrillMembers: () => members, CBLedgerWindow: { open: (...given) => calls.push(given) }, Number };
+    page.window = page;
+    const large = fs.readFileSync(app('cap-books-drill.js'), 'utf8').match(/function bkDrillLarge[\s\S]*?\n\}/)[0];
+    return vm.runInNewContext('(' + large + ')', page)({ getAttribute: () => '30000' }, '6110', '2026-12-01', '2026-12-31', 'pl');
+  };
+  assert.strictEqual(press(true, [{ code: '6110' }]), true);
+  assert.deepStrictEqual([calls[0][0], calls[0][1], calls[0][2], calls[0][4].tab, calls[0][4].minor], ['6110', '2026-12-01', '2026-12-31', 'pl', 30000]);
+  assert.strictEqual(press(false, [{ code: '6110' }]), false);
+  assert.strictEqual(press(true, [{ code: '2200' }, { code: '2210' }]), false);
+  assert.strictEqual(calls.length, 1);
+  ok('a statement line opens the large window at once, with the switch on and one ledger');
   /* a pressed line is the T-account's press; a chit shuts the window first */
   const pressed = [];
   global.bkTPress = (row) => pressed.push(row.dataset.chit);
