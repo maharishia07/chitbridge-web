@@ -98,17 +98,19 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     await p.evaluate(() => { bkTab('overview', true); bkTab('gstclose', true); });
     await p.waitForTimeout(2000);
     ok(!asked.some((url) => /[?&]on=2026-10/.test(url)), tag + ': a later visit from the menu does not keep October');
-    ok(await there('pe-back').count() === 0, tag + ': a visit from the menu has no "Back to Period end"');
+    const backs = () => p.locator('button:visible', { hasText: /^[‹←] Back/ }).count(); /* every back control on show, whoever drew it */
+    const wayBack = () => p.locator('[data-testid="way-back"]:visible'); /* the one way back (way-back.js) */
+    ok(await backs() === 0, tag + ': a visit from the menu has no Back');
     /* the lock step: the Month lock with its button, and back again both ways */
     lockReady = true;
     await p.evaluate(() => { location.hash = 'periodend'; });
     ok(await shown('pe-go-2026-10-lock') && await there('pe-go-2026-10-lock').isEnabled(), tag + ': with the steps before it done the lock step can be pressed');
     await there('pe-go-2026-10-lock').click();
     ok(await shown('lk-lock-4'), tag + ': the Month lock opens with the Lock button of October');
-    ok(await shown('pe-back'), tag + ': the Month lock has "Back to Period end"');
+    ok(await backs() === 1 && /Back to Period end/.test(await wayBack().innerText()), tag + ': the Month lock has one Back, "Back to Period end"');
     if (w === 1138) await p.screenshot({ path: path.join(SHOTS, 'periodend-lock-1138.png') });
-    await there('pe-back').click();
-    ok(await shown('pe-go-2026-10-lock') && await there('pe-back').count() === 0, tag + ': the button goes back to Period end');
+    await wayBack().click();
+    ok(await shown('pe-go-2026-10-lock') && await backs() === 0, tag + ': the button goes back to Period end');
     await there('pe-go-2026-10-lock').click();
     ok(await shown('lk-lock-4'), tag + ': the lock step again');
     await p.goBack();
@@ -117,9 +119,9 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     await p.evaluate(() => periodEndPage(document.getElementById('bk_body')));
     ok(await shown('pe-go-2026-10-tax') && await there('pe-go-2026-10-tax').isEnabled() && (await there('pe-step-2026-10-tax').textContent()).includes(WAY), tag + ': a month locked before its return was lodged: the reason stands and its button can be pressed');
     await there('pe-go-2026-10-tax').click();
-    ok(await shown('pe-back') && await shown('lk-unlock-4'), tag + ': it opens the Month lock, where October can be opened again');
+    ok(await shown('lk-unlock-4') && await backs() === 1, tag + ': it opens the Month lock, where October can be opened again');
     relock = false;
-    await there('pe-back').click();
+    await wayBack().click();
     ok(await shown('pe-go-2026-10-lock'), tag + ': and back to Period end');
     /* a seat whose menu has no such page (an adviser or auditor acting for a shop): the step is named, without a button */
     lockReady = false;
@@ -156,8 +158,16 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
   const others = await q.locator('[data-testid^="pe-open-"]').allInnerTexts();
   ok(others.length === 6, 'short menu: the six old pages open from under the months: ' + others.join(', '));
   ok(await q.locator('[data-testid="acc-nav-closingstock"]').count() === 0 || !(await q.locator('[data-testid="acc-nav-closingstock"]').isVisible()), 'short menu: closing stock has left the menu');
-  await q.locator('[data-testid="pe-open-closingstock"]').click().catch(() => {});
-  ok(await q.locator('[data-testid="pe-back"]').waitFor({ state: 'visible', timeout: 20000 }).then(() => true, () => false), 'short menu: closing stock opens, with the way back');
+  /* each page a press opens from Period end shows exactly one Back (Athi 27 Dec: the BAS showed two) */
+  const views = await q.locator('[data-testid^="pe-open-"]').evaluateAll((list) => list.map((one) => one.getAttribute('data-testid')));
+  for (const id of views) {
+    await q.locator('[data-testid="' + id + '"]').click();
+    await q.waitForTimeout(1500);
+    const every = await q.locator('button:visible', { hasText: /^[‹←] Back/ }).count();
+    ok(every === 1 && await q.locator('[data-testid="way-back"]:visible').count() === 1, 'short menu: ' + id + ' opens with exactly one Back (' + every + ')');
+    await q.locator('[data-testid="way-back"]:visible').first().click().catch(() => {});
+    await q.locator('[data-testid="pe-others"]').waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
+  }
   await short.close();
   ok(threw.length === 0, 'no page error: ' + threw.slice(0, 2).join(' | '));
   await b.close(); srv.close();

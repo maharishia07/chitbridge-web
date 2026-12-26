@@ -411,8 +411,9 @@ async function periodEndPresses(browser, base, session) {
     await button.click();
     await page.waitForTimeout(800);
     ok('period end: ' + what + ' opens its page (' + view + ')', new URL(page.url()).hash === '#' + view, page.url());
-    const back = byId(page, 'pe-back');
-    ok('period end: ' + what + ': the way back stands', (await back.count()) === 1, await back.count());
+    const back = page.locator('[data-testid="way-back"]:visible'); /* the one way back (way-back.js) */
+    const every = await page.locator('button:visible', { hasText: /^[‹←] Back/ }).count();
+    ok('period end: ' + what + ': exactly one Back stands', (await back.count()) === 1 && every === 1, every);
     if (await back.count()) await back.click();
     await page.waitForTimeout(800);
     ok('period end: ' + what + ': back is Period end again', new URL(page.url()).hash === '#periodend', page.url());

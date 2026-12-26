@@ -106,22 +106,11 @@ function periodEndOpen(view, monthKey) {
   PERIOD_END.from = view;
   location.hash = view;
 }
-/** the way back, in the title row of the page a step opened; any other page takes it away */
-function periodEndBackPaint(view) {
-  var old = document.getElementById('pe_back');
-  if (old) old.remove();
-  if (view !== PERIOD_END.from) {
-    if (view !== 'periodend') PERIOD_END.picked = null;
-    PERIOD_END.from = '';
-    return;
-  }
-  var title = document.getElementById('title');
-  if (title) title.insertAdjacentHTML('beforebegin', '<button type="button" id="pe_back" class="supback" data-testid="pe-back" data-cbsid="BKS036-B02">‹ ' + esc(tx('Back to Period end')) + '</button>');
-}
-/** Back: the browser's own step back while still on the page the step opened, else to Period end by its address */
-function periodEndBack() {
-  if (location.hash === '#' + PERIOD_END.from) history.back();
-  else location.hash = 'periodend';
+/** the way back on the page a step opened is way-back.js's (CBBack), never a second button here; any other page forgets the step */
+function periodEndLeft(view) {
+  if (view === PERIOD_END.from) return;
+  if (view !== 'periodend') PERIOD_END.picked = null;
+  PERIOD_END.from = '';
 }
 /* one listener for every button of the page: what to open stands in the button's own data, never in a handler's text */
 if (typeof document !== 'undefined' && document.addEventListener) {
@@ -129,14 +118,13 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     if (!event.target.closest) return;
     var go = event.target.closest('[data-pe-view]');
     if (go) periodEndOpen(go.getAttribute('data-pe-view'), go.getAttribute('data-pe-month'));
-    else if (event.target.closest('#pe_back')) periodEndBack();
   }, true);
 }
 if (typeof BK !== 'undefined' && BK.onTab) {
   var periodEndChrome = BK.onTab;
   BK.onTab = function (view) {
     periodEndChrome(view);
-    periodEndBackPaint(view);
+    periodEndLeft(view);
   };
 }
 /** the year's chooser and the server's one line about the year */
