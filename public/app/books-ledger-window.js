@@ -137,7 +137,7 @@
 
   /** "Jul 2026", or the name, or "No name" */
   function groupTitle(group, by) {
-    if (by === 'month') return root.monthNames('short')[Number(group.key.slice(5, 7)) - 1] + ' ' + group.key.slice(0, 4);
+    if (by === 'month') return root.monthNames('short')[Number(group.key.slice(5, 7)) - 1].replace(/\b(Sept|June|July)\b/, function (word) { return word.slice(0, 3); }) + ' ' + group.key.slice(0, 4); /* three letters, as the date helper writes a month */
     return group.name || wording('No name');
   }
 
@@ -323,10 +323,12 @@
     if (data.what === 'close') return close();
     if (data.what === 'swap') swap();
     else if (data.what === 'fold') { var group = view.groups[Number(data.value)]; view.opened[group.key] = !group.open; }
-    else if (data.what === 'group') { Object.assign(view, { opened: {} }); view.state.group = data.value; keepGroup(data.value); }
+    else if (data.what === 'group') { Object.assign(view, { opened: {} }); Object.assign(view.state, { group: data.value, seen: '' }); /* a new grouping starts closed: no day is chosen */ keepGroup(data.value); }
     else if (data.what === 'ledger') Object.assign(view, { side: view.sides.filter(function (side) { return side.key === data.value; })[0], state: Object.assign({}, START, { group: view.state.group }), opened: {} });
     else view.state[data.what] = data.value;
     paint();
+    var list = (data.what === 'group' || data.what === 'sort') && grouping() && root.document.querySelector('#' + ID + ' .bgc-list');
+    if (list) list.scrollTop = 0; /* the groups start at the top of their pane */
   }
 
   /** an amount typed in one of the two boxes */

@@ -117,8 +117,8 @@ W.run('ledger-window-tie', async (w) => {
       await page.locator('[data-testid="ledger-window-group"]', { hasText: 'Sep 2026' }).click({ timeout: 8000 });
       await page.waitForTimeout(400);
       const seen = await groups();
-      /* August holds the day chosen in step 5, so it stands open too */
-      return verdict(seen.groups.length === 5 && seen.groups.every((g) => /1,080\.00/.test(g[2])) && seen.rows === 16 && /5,400\.00/.test(seen.count) && seen.sideways <= 1, seen);
+      /* a new grouping starts closed, whatever day was chosen before: only the group pressed is open */
+      return verdict(seen.groups.length === 5 && seen.groups.every((g) => /1,080\.00/.test(g[2])) && seen.rows === 8 && /5,400\.00/.test(seen.count) && seen.sideways <= 1, seen);
     });
     await step('7-by-name', 'grouped by name, largest first; no name last; the same total; kept after closing', async () => {
       await page.locator('[data-testid="ledger-window-group-party"]').click({ timeout: 8000 });
@@ -126,7 +126,7 @@ W.run('ledger-window-tie', async (w) => {
       await page.waitForTimeout(400);
       const seen = await groups();
       const kept = await page.evaluate(() => localStorage.getItem('cb_lw_group'));
-      return verdict(seen.groups.length === 3 && seen.groups[2][0] === 'No name' && /5,400\.00/.test(seen.count) && kept === 'party' && seen.sideways <= 1, Object.assign({ kept }, seen));
+      return verdict(seen.groups.length === 3 && seen.groups[2][0] === 'No name' && seen.rows === 0 && /5,400\.00/.test(seen.count) && kept === 'party' && seen.sideways <= 1, Object.assign({ kept }, seen));
     });
     await ctx.close();
   }
