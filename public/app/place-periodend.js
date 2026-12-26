@@ -29,10 +29,16 @@ function periodEndStockDay() {
   return month ? month.to : '';
 }
 /** a view that cannot be opened on a month says which one to choose there; the return and closing stock open on the month, the month lock names it on its own button */
-function periodEndChoose(month, view) {
-  if (view === 'lock' || view === 'closingstock' || view === 'gstclose') return '';
-  var words = txf('Choose {month} there', { month: month.label });
-  return '<small data-testid="pe-choose-' + esc(month.month) + '-' + esc(view) + '">' + esc(words) + '</small>';
+function periodEndChoose(month, view, follows) {
+  if (!view || view === 'lock' || view === 'closingstock' || view === 'gstclose') return '';
+  var words = txf(follows ? 'choose {month} there' : 'Choose {month} there', { month: month.label });
+  return '<span data-testid="pe-choose-' + esc(month.month) + '-' + esc(view) + '">' + esc(words) + '</span>';
+}
+/** why a step is there and, on the same line, the month to choose on the page it opens */
+function periodEndWhy(detail, month, view) {
+  var there = periodEndChoose(month, view, !!detail);
+  var why = [detail ? esc(detail) : '', there].filter(Boolean).join('; ');
+  return why ? '<small>' + why + '</small>' : '';
 }
 /** what a cell says where the server's answer is missing: never a blank a person could read as done */
 const periodEndUnknown = () => '<span class="muted">' + esc(tx('not known yet')) + '</span>';
@@ -71,7 +77,7 @@ function periodEndStep(month, step, index) {
     : '';
   return (
     '<li class="pe-step pe-' + esc(step.state) + '" data-testid="pe-step-' + esc(month.month) + '-' + esc(step.key) + '"><b>' + (step.state === 'done' ? '✓' : index + 1) + '</b>' +
-    '<span>' + esc(step.title) + (step.detail ? '<small>' + esc(step.detail) + '</small>' : '') + (blocked ? '<small>' + esc(blocked) + '</small>' : '') + (action && !blocked && step.state !== 'done' ? periodEndChoose(month, action.view) : '') +
+    '<span>' + esc(step.title) + periodEndWhy(step.detail, month, action && !blocked && step.state !== 'done' ? action.view : '') + (blocked ? '<small>' + esc(blocked) + '</small>' : '') +
     (theirs && step.state !== 'done' ? '<small data-testid="pe-theirs-' + esc(month.month) + '-' + esc(step.key) + '">' + esc(tx('The shop does this')) + '</small>' : '') + '</span>' + button + '</li>'
   );
 }
