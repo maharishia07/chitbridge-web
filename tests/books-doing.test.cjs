@@ -2,6 +2,8 @@
 /**
  * books-doing.test.cjs - How we are doing (the new page, app/place-doing.js) says what the two reads answered and no more: cash below zero today, a failed risk read,
  * a refused one, the bank not looked at, and a past figure the server did not send. No browser, made-up figures.
+ * Minimums: walk and aa-contrast walked on a booked server, 26 Dec 2026, at 1138 and 390, cream and dark theme, as owner, in-house accountant and auditor, made-up shop.
+ * String layer: every word of the page goes through T() / tx.
  */
 const assert = require('assert');
 const path = require('path');
