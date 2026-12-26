@@ -5,7 +5,7 @@
  * FLOW      doView() → GET /api/books/overview?period= and GET /api/books/risk together → doPaint(): first lines · the table · they owe / you owe · today's charts
  * ⭐ NO FIGURE OF ITS OWN: every amount and date is one of the two reads' (or the bank page's own ovFindBank). Nothing is added or taken away here; what no read gives is left out, with a word why where a reader would miss it.
  * OLD PAGE  kept: tiles (as lines and pairs, each a press to its page), tax with earlier parts and due days, held note, pictures and their charts, both pickers, findings, year-start and part-way notes.
- *           not carried: the headline sentence and its % change (this year and last stand side by side), the profit-per-item note.
+ *           not carried: the headline sentence (the table's lines say it, each with its change on last year).
  * NEEDS     risk-words.js · cap-books-findings.js (ovFindBank) · cap-books-overview.js (its chart cards and state) · mis-charts.js
  * ID        BKS026
  * OWNER     cb-reports
@@ -79,17 +79,17 @@ const doIncomeName = () => (CBTaxReg.showsTaxWords(OVERVIEW.reg) ? 'Income, befo
 function doRow(tid, name, href, now, past, says) {
   if (now === null || now === undefined) return '';
   return '<tr data-testid="do-row-' + tid + '"><th scope="row"><a href="' + href + '">' + esc(tx(name)) + '</a></th><td class="do-n"><b>' + esc(doMoney(now)) + '</b></td><td class="do-n do-past">' +
-    esc(past === null || past === undefined ? '' : doMoney(past)) + '</td><td class="do-says">' + esc(says || '') + '</td></tr>';
+    esc(past === null || past === undefined ? '' : doMoney(past)) + '</td><td class="do-says">' + (says || '') + '</td></tr>'; /* says arrives as HTML: today's change words carry their own markup */
 }
 function doTable(answer) {
   const sales = answer.sales || {}, income = answer.income, cash = answer.cash;
   const prior = sales.prior ? sales.prior.minor : null;
   const rows = [
-    income ? doRow('income', doIncomeName(), '#pl', income.minor, income.prior_minor, ovSplitNote(answer)) : '',
-    !income || income.minor !== sales.minor ? doRow('sales', ovTaxFree('Sold, tax in'), '#daybook', sales.minor, prior, [doMostIn(answer), sales.partial ? tx('books began part-way') : ''].filter(Boolean).join(' · ')) : '',
+    income ? doRow('income', doIncomeName(), '#pl', income.minor, income.prior_minor, ovNote(ovChange(income), ovSplitNote(answer))) : '',
+    !income || income.minor !== sales.minor ? doRow('sales', ovTaxFree('Sold, tax in'), '#daybook', sales.minor, prior, ovNote(ovChange(sales), esc(doMostIn(answer)), sales.partial ? esc(tx('books began part-way')) : '')) : '',
     answer.expenses ? doRow('cost', 'What it cost', '#pl', answer.expenses.minor, answer.expenses.prior_minor, '') : '',
-    answer.profit ? doRow('profit', 'What is left, the profit', '#pl', answer.profit.minor, answer.profit.prior_minor, ovSplitNote(answer)) : '',
-    cash ? doRow('cash', 'Cash and bank', '/finance.html#/cash', cash.opening_minor, null, cash.words && !(cash.series && cash.series.length) ? MC.cashNote(cash, answer.as_at, ovDeps()) : txf('on {date}', { date: doDate(answer.as_at) })) : ''
+    answer.profit ? doRow('profit', 'What is left, the profit', '#pl', answer.profit.minor, answer.profit.prior_minor, ovNote(ovChange(answer.profit), ovSplitNote(answer))) : '',
+    cash ? doRow('cash', 'Cash and bank', '/finance.html#/cash', cash.opening_minor, null, cash.words && !(cash.series && cash.series.length) ? esc(MC.cashNote(cash, answer.as_at, ovDeps())) : esc(txf('on {date}', { date: doDate(answer.as_at) }))) : ''
   ].join('');
   return '<section class="do-card"><table data-testid="do-table"><thead><tr><th>' + esc(tx('In plain words')) + '</th><th class="do-n">' + esc(tx('Now')) + '</th><th class="do-n do-past">' + esc(tx('Same time last year')) +
     '</th><th class="do-says">' + esc(tx('What it says')) + '</th></tr></thead><tbody>' + rows + '</tbody></table>' + (answer.cost_hidden ? '<p class="do-hint" data-testid="do-blind">' + esc(tx('Cost, profit and cash are not shown for your access.')) + '</p>' : '') + '</section>';
@@ -119,6 +119,10 @@ function doSides(answer, risk) {
 function doHtml(answer, risk, bank) {
   return doFirst(risk, answer, bank) + doTable(answer) + doSides(answer, risk);
 }
+/** today's line that keeps a reader from expecting profit per item: one small line at the foot */
+function doFoot() {
+  return ovItemNote();
+}
 /** today's charts, drawn by today's own cards (one calculation); the line about profit per item is dropped */
 function doCharts(answer) {
   return '<div class="ov-pics">' + ovSalesCards(answer) + ovProfitCard(answer) + ovDuesCard(answer, 'customer') + ovDuesCard(answer, 'supplier') + ovCashCard(answer) + '</div>';
@@ -137,7 +141,7 @@ function doPaint() {
   else if (DOING.state !== 'ready') box.innerHTML = doBar() + '<div data-testid="do-error">' + scrErr(DOING.error, tx('the overview'), '', 'place-doing') + ' <button class="btn" type="button" data-testid="do-retry" onclick="doLoad()">' + esc(tx('Try again')) + '</button></div>';
   else {
     Object.assign(OVERVIEW, { answer: DOING.answer, period: DOING.period });
-    box.innerHTML = doBar() + doHtml(DOING.answer, DOING.risk, ovFindBank()) + '<div class="do-stands"></div><div class="do-pics">' + doCharts(DOING.answer) + '</div>';
+    box.innerHTML = doBar() + doHtml(DOING.answer, DOING.risk, ovFindBank()) + '<div class="do-stands"></div><div class="do-pics">' + doCharts(DOING.answer) + '</div>' + doFoot();
     ovChartWire(box.querySelector('.do-pics'));
     if (typeof ovFindingsPaint === 'function') ovFindingsPaint(box.querySelector('.do-stands')); /* today's part 'findings' stays on the page, under the figures */
   }
