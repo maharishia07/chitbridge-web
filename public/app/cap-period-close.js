@@ -119,8 +119,8 @@ function peFoldedNotes(r) {
 }
 /** what stands under the return's list (the notes, the Close card), measured off the page: the list takes what is left */
 const peBelowList = (list) => {
-  const host = list.closest('#pr_host'), end = host && host.lastElementChild;
-  return end ? Math.ceil(end.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom) + 8 : 8;
+  const host = list.closest('#pr_host'); /* the box's own bottom, never a child's: the Close card is sticky and stands at the window's edge, not where it belongs */
+  return host ? Math.ceil(host.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom) + 8 : 8;
 };
 /** the notes opened or folded: the list is fitted again */
 const peNotesToggled = () => { if (PE_RET.api) PE_RET.api.refresh(); };
