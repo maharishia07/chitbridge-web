@@ -35,6 +35,7 @@
       needs: bkDuesNeeds(),
       id: function (row) { return row.party_id; },
       columns: columnsOf(page, currency),
+      defaultCols: page.defaultCols, /* the list shows three columns unless the page names its own */
       rowTid: function (row) { return 'dues-' + row.party_id; },
       group: page.group === false ? undefined : bkDuesGroup(currency),
       search: function (row) { return bkDuesSearchText(row, currency) + (page.search ? ' ' + page.search(row) : ''); },

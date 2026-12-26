@@ -101,7 +101,7 @@
     return {
       side: 'rcv', query: { list: '1', pattern: '1' }, tab: 'receivables', docKind: 'sale_invoice',
       what: 'what parties owe', empty: 'Nobody owes you money', noTiles: 'The late amounts start after an update',
-      facts: facts, rows: pressedRows, columns: columns, title: titleWords, brief: true, group: false,
+      facts: facts, rows: pressedRows, columns: columns, defaultCols: ['party', 'late', 'days', 'contact', 'promised', 'next'], title: titleWords, brief: true, group: false,
       sorts: [{ key: 'late', label: tx('Late'), cmp: function (left, right) { return (right.late_minor || 0) - (left.late_minor || 0); } } /* most late first: the list opens on it */],
       search: function (row) { return (row.bill_nos || []).join(' '); },
       tiles: function (reply, currency) { return reply.band_totals ? tiles(reply.band_totals, currency) : null; },
