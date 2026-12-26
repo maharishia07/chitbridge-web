@@ -9,7 +9,10 @@ const path = require('path');
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => String(values[key]));
 Object.assign(global, {
   esc: (s) => String(s), tx: (s) => s, txf: fill, txn: (one, many, n) => fill(n === 1 ? one : many, { count: n }), bkMoney: (minor) => 'M' + minor,
-  CBLocale: { date: (ms) => new Date(ms).toISOString().slice(0, 10) }, OV_FIND_WORDS: { dup: 'Possible duplicate payment' }
+  CBLocale: { date: (ms) => new Date(ms).toISOString().slice(0, 10) }, OV_FIND_WORDS: { dup: 'Possible duplicate payment' },
+  /* today's page's own pieces, stood in for: this case reads which of them the new page puts where */
+  CBTaxReg: { showsTaxWords: () => true }, OVERVIEW: { reg: null }, ovSplitNote: () => '', ovTaxFree: (s) => s, ovHeldNote: (toPay) => (toPay && toPay.held_minor ? 'held M' + toPay.held_minor : ''),
+  ovOwesEarlier: (t) => !!t.earlier, ovRefundMinor: () => null, ovTaxLabel: (word) => word, ovOwedParts: () => 'earlier part due', ovTaxLineNote: () => '', ovDeps: () => ({}), MC: { cashNote: () => 'cash words' }
 });
 require(path.join(__dirname, '../public/app/risk-words.js'));
 const { doHtml } = require(path.join(__dirname, '../public/app/cap-books-doing.js'));
@@ -47,4 +50,8 @@ assert.ok(/Could not be looked at/.test(doHtml(answer(), risk({}, { state: 'fail
 
 html = doHtml(answer({ income: undefined, expenses: undefined, profit: undefined, cash: null, cost_hidden: true }), risk({}, {}, {}), unlooked);
 assert.ok(/not shown for your access/.test(html) && !/do-row-profit|do-row-cash/.test(html), 'a seat without costs: the lines are left out, with a word why');
+html = doHtml(answer({ to_collect: { minor: 60 }, to_pay: { minor: 40, held_minor: 7 }, cash: { opening_minor: 55, gst: { payable_minor: 5, owed_total_minor: 12, earlier: { payable_minor: 7 } } } }), risk({}, {}, {}), unlooked);
+assert.ok(/M60/.test(html) && /held M7/.test(html), 'To collect is the books total; To pay says what is held');
+assert.ok(/data-testid="do-tax"[^]*?earlier part due[^]*?M12/.test(html), 'tax from an earlier return: the total with its parts');
+assert.ok(!/do-tax/.test(doHtml(answer({ cash: null }), risk({}, {}, {}), unlooked)), 'a figure that was not sent has no line');
 console.log('books-doing: ok');
