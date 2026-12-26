@@ -398,8 +398,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `place-risk-cash.js` | — | the Cash part of Risk & Compliance: its tile and its table, both from the cash forecast the page read (GET /cashflow) through CBRiskCash |
 | `place-risk-compliance.js` | — | the Compliance part of Risk & Compliance as a table: What, Period, Due, Days, State, Next step, from the points GET /api/books/risk answers |
 | `place-risk-credit.js` | — | the Credit part of Risk & Compliance: its tile says how much is late and from how many customers; the late list below is the page's own |
-| `place-risk-market.js` | — | the new page of the word "risk-market": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
-| `place-risk-operations.js` | — | the new page of the word "risk-operations": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-risk-market.js` | — | the Market part of Risk & Compliance: items that cost more to buy while the selling price has not caught up. Until the server sends them it says so |
+| `place-risk-operations.js` | — | the Operations part of Risk & Compliance as a table: what was looked at, what was found, and what is not looked at yet |
 | `place-todolist.js` | — | the new page of the word "todolist": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
 | `preview-key.js` | eager |  |
 | `price-resolve.js` | eager | WHICH PRICE APPLIES, AND WHY. (classic script, shared global scope) |
