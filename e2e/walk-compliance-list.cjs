@@ -96,7 +96,7 @@ async function open(browser, base, session, { width = 1366, scheme = 'light', wo
   }, { base, device: DEVICE, session, words });
   const page = await context.newPage(), asked = [], broke = [];
   page.on('request', (request) => asked.push(new URL(request.url()).pathname));
-  page.on('pageerror', (failure) => { broke.push(failure.message); console.log('  seen page error ' + failure.message.slice(0, 200)); });
+  page.on('pageerror', (failure) => { broke.push(failure.message); console.log('  seen page error ' + String(failure.stack || failure.message).split('\n').join(' | ').slice(0, 900)); });
   page.on('response', async (got) => { if (got.status() >= 400 && /\/api\//.test(got.url())) console.log('  seen ' + got.status() + ' ' + new URL(got.url()).pathname); });
   await page.goto(base + at);
   await page.waitForLoadState('networkidle').catch(() => {});
@@ -139,7 +139,7 @@ async function listStands(browser, base, session, width, scheme) {
 }
 async function renewAndEarlier(browser, base, session) {
   console.log('renew, then the earlier one');
-  const { context, page } = await open(browser, base, session);
+  const { context, page, broke } = await open(browser, base, session);
   await byId(page, 'rk-register').waitFor({ timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(1200);
   const link = page.locator('[data-testid="rk-compliance"] a[data-cbsid="BKS031-B14"]', { hasText: 'Renew' }).first();
@@ -173,6 +173,7 @@ async function renewAndEarlier(browser, base, session) {
     ok('earlier: put back, the paper is to be renewed again', /Renew soon/.test(after), after);
     await shot(page, 'put-back-1366');
   }
+  ok('renew and put back: no page error', !broke.length, broke.join(' | '));
   await context.close();
 }
 /** the server's time for the page's read without the list (as develop asks it) and with it, by turns on the same server */
@@ -255,5 +256,5 @@ async function stringLayer(browser, base, session) {
   mine.server.close();
   if (theirs) theirs.server.close();
   console.log(pass + ' ok, ' + fail + ' failed');
-  process.exitCode = fail ? 1 : 0;
+  process.exit(fail ? 1 : 0); /* a kept-alive connection held server.close and the run ended on the time limit */
 })().catch((failure) => { console.log('FAIL ' + (failure.stack || failure).toString().split('\n').slice(0, 6).join(' | ')); process.exit(1); });
