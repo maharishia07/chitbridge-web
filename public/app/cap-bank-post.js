@@ -281,6 +281,7 @@
       try {
         out = await deps.api('booksEventsBatch', { body: { events: bodies } });
       } catch (failure) {
+        if (failure && failure.status === 503 && failure.retryAfter > 0) throw failure; /* busy: the sender waits and sends the same call again (FIN-210 B8) */
         if (typeof cbQuiet === 'function') cbQuiet('bank-post: the many-entries call could not be used, the lines go one at a time', failure);
         return null;
       }

@@ -97,7 +97,7 @@ function chrome(view) {
   $('title').hidden = false;
   $('title_act').innerHTML = ''; /* a page that owns a title-row button draws it again after this */
   $('title').textContent = TITLES[activeNav[0]] || activeNav[1];
-  $('summary').textContent = '';
+  $('summary').textContent = ''; $('bk_title_more').textContent = '';
   chromeAddress(activeNav);
   seatTabsPaint(activeNav[0]);
   if (window.CBKural) CBKural.set(KURAL_OF[activeNav[0]] || 'accounts');

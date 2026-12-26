@@ -107,14 +107,27 @@
     if (asking) sum.asking = asking;
     return sum;
   }
-  /** one call for a run of plain-entry lines: the adapter's replies in order, or null when the call could not be used (the caller then goes line by line) */
+  var BUSY_TRIES = 5, BUSY_WAIT_MAX_S = 30; /* FIN-210 B8 */
+  /** a busy server names the seconds to wait; any other failure has none */
+  var busy_ = function (failure) { return !!failure && failure.status === 503 && failure.retryAfter > 0; };
+  var waitFor_ = function (ms) { return new Promise(function (go) { root.setTimeout(go, ms); }); };
+  /**
+   * one call for a run of plain-entry lines: the adapter's replies in order, or null when the call could not be used (the caller then goes line by line).
+   * A busy server is waited for and the SAME call sent again, never one call per line; still busy after BUSY_TRIES: the lines stay, each with the server's own words.
+   */
   async function postMany_(opts, preview, run) {
-    try {
-      var replies = await opts.post.many(run.map(function (item) { return itemForPost_(opts, preview, item); }));
-      return Array.isArray(replies) && replies.length === run.length ? replies : null;
-    } catch (failure) {
-      if (typeof root.cbQuiet === 'function') root.cbQuiet('bank-preview: the many-lines call could not be used, the lines go one at a time', failure);
-      return null;
+    for (var attempt = 1; ; attempt++) {
+      try {
+        var replies = await opts.post.many(run.map(function (item) { return itemForPost_(opts, preview, item); }));
+        return Array.isArray(replies) && replies.length === run.length ? replies : null;
+      } catch (failure) {
+        if (busy_(failure) && attempt >= BUSY_TRIES) return run.map(function () { return { ok: false, why: failure.message }; });
+        if (!busy_(failure)) {
+          if (typeof root.cbQuiet === 'function') root.cbQuiet('bank-preview: the many-lines call could not be used, the lines go one at a time', failure);
+          return null;
+        }
+        await (opts.wait || waitFor_)(Math.min(failure.retryAfter, BUSY_WAIT_MAX_S) * 1000);
+      }
     }
   }
   /** the run of plain-entry lines from this position that one call may carry (empty when the adapter cannot batch) */

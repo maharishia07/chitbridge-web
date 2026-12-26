@@ -205,6 +205,24 @@ function bkLockWhyHTML(p, st, x, blocked, blockWhy) {
   );
 }
 /**
+ * The foreign-balances offer (cap-fx.js) is a later script (late group "people"): the months wait for it, so no month can be locked before the revaluation was offered
+ * (walk-fx F5: on a slow line the line was silently missing for good). → true while waiting. A page with no late loader paints at once, as before.
+ */
+function bkLockWaitsForFx(rows) {
+  if (typeof fxLockLine === 'function') {
+    fxLockLine();
+    return false;
+  }
+  if (!globalThis.CBLate) return false;
+  rows.textContent = tx('Reading…');
+  CBLate.ready('people').then(function () {
+    if (!rows.isConnected) return;
+    if (typeof fxLockLine === 'function') bkLockRowsPaint();
+    else rows.textContent = tx('Foreign balances did not load. Reload the page before you lock a month.');
+  });
+  return true;
+}
+/**
  * the twelve months, April to March: state as a word and a symbol, its entries and sales, and the actions the SERVER says it may do (owner only).
  * M157: ONE rule, read from GET /periods - Lock for a finished month, oldest first (else greyed with the server's sentence); the Reason box and the foot
  * follow reopen.may, so the page never promises what the server will refuse.
@@ -212,8 +230,7 @@ function bkLockWhyHTML(p, st, x, blocked, blockWhy) {
 function bkLockRowsPaint() {
   var el = document.getElementById('lk_rows'),
     isOwner = bkIsOwner();
-  if (!el) return;
-  if (typeof fxLockLine === 'function') fxLockLine();
+  if (!el || bkLockWaitsForFx(el)) return;
   var foot = document.getElementById('lk_foot');
   var toLock = BK.lk && BK.lk.toLock; /* W4-13: the server's one count of months to lock, the same the year box and the practice list say */
   if (foot) foot.textContent = (toLock == null ? '' : txn('{count} month to lock', '{count} months to lock', toLock) + '. ') + (!isOwner ? '' : tx('A locked month opens again with a reason, asked when you press Open again. A closed month opens again only if it is the newest closed month: the owner gives a reason and it is logged.'));

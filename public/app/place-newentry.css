@@ -1,1 +1,6 @@
-/* app/place-newentry.css — the styles of the new page "newentry" (fetched only when the word is on; app/books-places.js) */
+/* app/place-newentry.css — the styles of the new page "newentry" (fetched only when the word is on; app/books-places.js): questions beside the server's lines where there is room */
+.enx { display: grid; gap: var(--sp-3, 12px); }
+@media (min-width: 900px) {
+  #entrysheet:has(.enx) { width: min(920px, 96vw); max-width: 96vw; }
+  .enx { grid-template-columns: 1fr 1fr; align-items: start; }
+}

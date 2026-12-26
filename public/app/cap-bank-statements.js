@@ -216,9 +216,9 @@ function bkstSummary() {
     kept = BKST.last ? txf('{m} kept', { m: bkstMonth(BKST.last) }) + ' · ' : ''; /* C-F-03: "kept", never ✓: on this screen ✓ means signed off */
   return kept + (gaps ? txf('{n} missing', { n: gaps }) : tx('Every month is kept')) + bkstSignedLine();
 }
-/** bkbSeatUnasked() → true when no refusal can be said: a read-only or acting seat, the owner, or the server has not answered the seat question yet */
+/** bkbSeatUnasked() → true when no refusal can be said: a read-only seat, the owner, or the server has not answered yet. An acting adviser IS asked (FIN-245: a firm person may hold a login that only looks) */
 function bkbSeatUnasked() {
-  return bkbReadOnly() || bkbActing() || peOwner() || typeof BK_SEAT === 'undefined' || !BK_SEAT.said;
+  return bkbReadOnly() || peOwner() || typeof BK_SEAT === 'undefined' || !BK_SEAT.said;
 }
 /**
  * FIN-129 (walk 19 Nov W26) · rule 4: a seat the SERVER refuses is shown the action greyed WITH the server's sentence and who can, never a bare gap.
@@ -226,7 +226,7 @@ function bkbSeatUnasked() {
  * kind 'write' = add a statement · match · sign off (the server's may.write), 'post' = add lines to the books (may.post). The page holds no rule of its own.
  */
 function bkbSeatNo(kind) {
-  if (bkbSeatUnasked()) return '';
+  if (bkbSeatUnasked() || (kind === 'post' && bkbActing())) return ''; /* an acting adviser's POSTING keeps its own path (bkbActRefusal; under owner_approves the lines are sent to the owner) */
   if (kind === 'post') return BK_SEAT.write && !BK_SEAT.post ? tx(BK_SEAT.postWhy || 'Only the owner or bookkeeper can record this.') : '';
   return BK_SEAT.write ? '' : bkbSeatNoWrite();
 }

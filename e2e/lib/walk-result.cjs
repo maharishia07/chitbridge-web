@@ -3,7 +3,7 @@
    One file per run: <shots>/walk-result-<name>.json, schema walk-result/1. Per step: id, text, verdict PASS|FAIL|NOTE, route (the page/view the map knows), url, testids and labels pressed,
    endpoints called (METHOD /path, ids as :id, with the status), shots (new png files in the shots folder during the step). Per values cell: hand value against screen value.
    It only RECORDS: it never changes what a walk tests or how a step passes. The docs collector (toolset/coverage/walk-feed.cjs) turns a PASS that cites a shot into "proven by walk".
-   CALLED BY: e2e/walk-circle-fresh.cjs, e2e/firm-parity-connect.cjs.  SHAs: env WALK_API_SHA / WALK_WEB_SHA (the box runners pass them); the collector checks them against develop, the script never claims "develop". */
+   CALLED BY: e2e/walk-circle-fresh.cjs.  SHAs: env WALK_API_SHA / WALK_WEB_SHA (the box runners pass them); the collector checks them against develop, the script never claims "develop". */
 const fs = require('fs'), path = require('path');
 const ISO = () => new Date().toISOString(); /* clock-ok: run timestamps and step durations, not the shop day */
 /** "GET https://x/api/books/entries/123e4567-...?x=1" -> "GET /api/books/entries/:id" (the register's own key shape) */
