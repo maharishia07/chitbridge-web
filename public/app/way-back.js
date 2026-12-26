@@ -110,8 +110,10 @@
     var title = typeof TITLES !== 'undefined' && TITLES[id];
     return title || (row && row[1]) || '';
   }
+  /* opened by its address: the page it sits under; every other page sits under Home */
+  var PARENT = { 'bank/lines': 'bank', 'bank/acct': 'bank', 'bank/add': 'bank', 'bank/parked': 'bank', ledger: 'ledgers' };
   function words() {
-    var name = here.from && nameOf(here.from.page);
+    var name = nameOf(here.from ? here.from.page : PARENT[here.page] || '');
     return name ? txf('Back to {page}', { page: name }) : tx('Back to Home');
   }
   /** a firm in a client's books has its band's own way out (books-acting.js): not two */
@@ -139,6 +141,14 @@
   function goBack() {
     var from = here.from;
     if (from && nameOf(from.page) && from.n < here.n) return history.go(from.n - here.n);
+    var parent = !from && PARENT[here.page];
+    if (parent) {
+      var up = function () {
+        history.replaceState(null, '', '#' + parent);
+        root.dispatchEvent(new root.Event('hashchange'));
+      };
+      return root.CBUnsaved ? root.CBUnsaved.leave(up) : up();
+    }
     var home = function () { location.assign('index.html'); };
     return root.CBUnsaved ? root.CBUnsaved.leave(home) : home();
   }

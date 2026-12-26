@@ -25,6 +25,7 @@ function world(start) {
   };
   const document = { addEventListener(name, fn) { (input[name] = input[name] || []).push(fn); } };
   const window = {
+    Event: function (type) { this.type = type; }, dispatchEvent: (event) => fire(event.type),
     history, location, document, addEventListener(name, fn) { (on[name] = on[name] || []).push(fn); },
     MENU_VIEWS: [['dues', 'Dues'], ['bank', 'Bank'], ['ledgers', 'Ledgers'], ['tb', 'Trial balance']], TITLES: {},
     tx: (s) => s, txf: (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]), esc: (s) => String(s),
@@ -41,6 +42,10 @@ let w = world('#dues');
 ok('opened directly: Back to Home', w.words() === 'Back to Home');
 w.back();
 ok('and it goes Home', w.location.assigned === 'index.html');
+w = world('#bank/acct/B1/lines');
+ok('a sub page opened by its address names the page it sits under', w.words() === 'Back to Bank');
+w.back();
+ok('and goes there, in the same tab', w.location.hash === '#bank' && w.location.assigned === '' && w.words() === 'Back to Home');
 w = world('#dues');
 w.open('#tb');
 ok('a menu press: back to the page it came from', w.words() === 'Back to Dues');
