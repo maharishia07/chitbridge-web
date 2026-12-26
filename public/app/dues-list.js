@@ -47,7 +47,10 @@
   }
   /** one money column: what is late; else what is owed, in grey. The word why it is not late stands under Days late, so the money column stays narrow */
   function lateCell(row, currency) {
-    if (row.days_late) return '<b>' + esc(bkMoney(row.late_minor, currency)) + '</b>';
+    if (row.days_late) {
+      var due = Number(row.balance_minor) > Number(row.late_minor) ? '<br>' + grey(txf('of {amount} due', { amount: bkMoney(row.balance_minor, currency) })) : ''; /* the server's balance: only when more than the late part */
+      return '<b>' + esc(bkMoney(row.late_minor, currency)) + '</b>' + due;
+    }
     return Number(row.balance_minor) ? grey(bkMoney(Math.abs(Number(row.balance_minor)), currency)) : bkLgDash();
   }
   function daysCell(row) {
@@ -72,7 +75,7 @@
     /* the drawing's columns. The list leaves out the highest prio first when the window is narrow; needs and oldest due come back on a wide one */
     return [
       Object.assign({}, names, { w: 200 }),
-      { key: 'late', label: tx('Late'), prio: 1, keep: true, num: true, sort: 'late', w: 130, html: true, cell: function (row) { return lateCell(row, currency); } },
+      { key: 'late', label: tx('Late'), prio: 1, keep: true, num: true, sort: 'late', w: 130, maxw: 160, html: true, cell: function (row) { return lateCell(row, currency); } },
       { key: 'days', label: tx('Days late'), prio: 1, keep: true, num: true, w: 90, html: true, cell: daysCell },
       { key: 'contact', label: tx('Last contact'), prio: 4, w: 120, html: true, cell: function (row) { return esc(contactWords(row.last_contact)) || bkLgDash(); } },
       { key: 'promised', label: tx('Promised'), prio: 3, w: 150, html: true, cell: function (row) { return promisedCell(row, currency); } },
@@ -101,7 +104,7 @@
     return {
       side: 'rcv', query: { list: '1', pattern: '1' }, tab: 'receivables', docKind: 'sale_invoice',
       what: 'what parties owe', empty: 'Nobody owes you money', noTiles: 'The late amounts start after an update',
-      facts: facts, rows: pressedRows, columns: columns, defaultCols: ['party', 'late', 'days', 'contact', 'promised', 'next'], title: titleWords, brief: true, group: false,
+      facts: facts, rows: pressedRows, columns: columns, defaultCols: ['party', 'late', 'days', 'contact', 'promised', 'next', 'needs', 'oldest'], title: titleWords, brief: true, group: false,
       sorts: [{ key: 'late', label: tx('Late'), cmp: function (left, right) { return (right.late_minor || 0) - (left.late_minor || 0); } } /* most late first: the list opens on it */],
       search: function (row) { return (row.bill_nos || []).join(' '); },
       tiles: function (reply, currency) { return reply.band_totals ? tiles(reply.band_totals, currency) : null; },
