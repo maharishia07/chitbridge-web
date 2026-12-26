@@ -18,9 +18,12 @@ const PARTY = '11111111-2222-4333-8444-555555555555';
 let logged = [], refuse = false, promised = [], filed = [], server = 'new', many = false;
 /* the bill as the server holds it when it is read again at the press: net of money paid ahead */
 let due = 125000, disputed = false, unreadBill = false, unreadHistory = false;
+/* the split the preview gives for a case with real figures: [reference, the bill open, what is still to be asked after money paid ahead]; null = the one bill above */
+let split = null;
+const proposalOf = () => (split || [['SC-1083', 125000, due]]).map(([ref, open, ask]) => ({ against_ref: ref, bill_no: ref, due_date: '2026-12-01', open_minor: open, due_minor: ask, disputed }));
 async function route(r) {
   const u = new URL(r.request().url()), p = u.pathname;
-  if (p === '/api/books/payments/preview') return unreadBill ? J(r, 500, { error: 'no', message: 'no' }) : J(r, 200, { currency: 'AUD', party: { party_id: PARTY, name: 'Harbour Cafe' }, proposal: [{ against_ref: 'SC-1083', bill_no: 'SC-1083', due_date: '2026-12-01', open_minor: 125000, due_minor: due, disputed }] });
+  if (p === '/api/books/payments/preview') return unreadBill ? J(r, 500, { error: 'no', message: 'no' }) : J(r, 200, { currency: 'AUD', party: { party_id: PARTY, name: 'Harbour Cafe' }, proposal: proposalOf() });
   if (p === '/api/crm/parties/' + PARTY + '/timeline' && unreadHistory) return J(r, 500, { error: 'no', message: 'no' });
   if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
   if (p === '/api/books/health') return J(r, 200, books.health({ currency: 'AUD', waiting: [] }));
@@ -205,6 +208,23 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     ok(third, tag + ': the window opens again after a close' + (third ? '' : ': ' + await p.evaluate(() => { const s = document.getElementById('acc_sheet'); return s ? 'sheet open=' + s.open + ' ' + s.innerHTML.slice(0, 300) : 'no sheet'; })));
     ok(await there('remind_whatsapp').isDisabled() && await there('remind_fix').count() === 1 && await there('remind_call').count() === 1, tag + ': a number without + gives no WhatsApp, leads to the record, Call stays');
     await p.screenshot({ path: path.join(SHOTS, 'remind-nonumber-' + w + '.png') });
+    await there('remind_close').click();
+    /* real figures through the Remind press itself: a bill of 330.00 with 110.00 paid ahead is asked at 220.00; of two bills, 200.00 then 330.00, the 110.00
+       stands against the older one, which is asked at 90.00; all covered by money paid ahead opens nothing and says so */
+    const press = async () => { await p.waitForTimeout(500); await p.evaluate(async (id) => bkRemindOpen(await bkRemindTarget(id)), PARTY); };
+    split = [['SC-2001', 33000, 22000]];
+    await press();
+    ok(await shown('remind_draft') && /A\$220\.00/.test(await there('remind_for').innerText()) && /A\$220\.00/.test(await there('remind_draft').inputValue()) && !/330\.00/.test(await there('remind_draft').inputValue()), tag + ': 330.00 less 110.00 paid ahead is asked at 220.00: ' + await there('remind_for').innerText());
+    await there('remind_close').click();
+    split = [['SC-2001', 20000, 9000], ['SC-2002', 33000, 33000]];
+    await press();
+    ok(await shown('remind_draft') && /SC-2001 .*A\$90\.00/.test(await there('remind_for').innerText()) && /SC-2001 for A\$90\.00/.test(await there('remind_draft').inputValue()), tag + ': two bills with 110.00 paid ahead name the older one at what is left of it: ' + await there('remind_for').innerText());
+    await there('remind_close').click();
+    split = [['SC-2001', 20000, 0], ['SC-2002', 33000, 0]];
+    await press();
+    await p.waitForTimeout(800);
+    ok((await there('remind_draft').count() === 0 || !(await there('remind_draft').isVisible())) && /Paid ahead covers this bill\./.test(await p.locator('body').innerText()), tag + ': money paid ahead covers everything: said, and no window');
+    split = null;
     await ctx.close();
   }
   ok(threw.length === 0, 'no page error: ' + threw.slice(0, 2).join(' | '));
