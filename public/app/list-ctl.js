@@ -412,18 +412,18 @@
     columns(I).forEach(function (item) {
       by[item.key] = item;
     });
-    var act = keys.filter(function (item) {
+    var cardActs = keys.filter(function (item) {
       return (by[item] || {}).cardAct;
     }); /* a column that is the card's action line (a link to what changed) is not counted against cardMax: drawn under the fields, hidden when empty */
     var keep = keys
       .filter(function (item) {
-        return act.indexOf(item) < 0;
+        return cardActs.indexOf(item) < 0;
       })
       .sort(function (first, second) {
         return ((by[first] || {}).prio || 99) - ((by[second] || {}).prio || 99);
       })
       .slice(0, max)
-      .concat(act);
+      .concat(cardActs);
     return keys.filter(function (item) {
       return keep.indexOf(item) < 0;
     });

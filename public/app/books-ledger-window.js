@@ -274,13 +274,19 @@
       footHtml() + '</div>';
   }
 
+  /** how to find again, after a redraw, the control that has the keyboard: '' when it is not in the window */
+  function focusMark(node) {
+    var active = node.contains(root.document.activeElement) ? root.document.activeElement.dataset : null;
+    if (!active || !active.testid) return '';
+    return '[data-testid="' + active.testid + '"]' + (active.value ? '[data-value="' + active.value + '"]' : '');
+  }
+
   /** draw it again where it stands: the panes keep their place, the control pressed keeps the keyboard */
   function paint() {
     var node = root.document.getElementById(ID);
     if (!node || !view || !view.reply) return;
     var kept = ['.bgc-cal', '.bgc-list'].map(function (css) { var pane = node.querySelector(css); return pane ? pane.scrollTop : 0; });
-    var active = node.contains(root.document.activeElement) ? root.document.activeElement.dataset : null;
-    var mark = active && active.testid ? '[data-testid="' + active.testid + '"]' + (active.value ? '[data-value="' + active.value + '"]' : '') : '';
+    var mark = focusMark(node);
     var openKey = root.CBTopRow ? root.CBTopRow.openKey(node) : '';
     node.innerHTML = bodyHtml();
     fillPanel(node, openKey);
