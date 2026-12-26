@@ -17,6 +17,7 @@
   var on = function () { return typeof root.bookForm === 'function' && root.bookForm('risk-calendar'); };
   var shownBefore = function () { return typeof root.cbStoreRead === 'function' && root.cbStoreRead(KEY, '', { where: 'risk-calendar' }) === '1'; };
 
+  /** the button and the place the calendar is drawn; nothing with the switch off */
   function html(ctx) {
     if (!on() || !root.CBDraw || !root.CBDraw.calendar) return '';
     held.say = ctx.say;
@@ -24,10 +25,12 @@
     if (shownBefore()) setTimeout(open, 0);
     return '<p><button type="button" class="btn" data-cbsid="BKS031-B17" data-rk-calendar aria-pressed="' + shownBefore() + '">' + ctx.say.esc(ctx.say.tx('Calendar')) + '</button></p><div data-rk-calendar-box data-testid="rk-calendar"></div>';
   }
+  /** "1 bill", "3 bills" */
   var billsWords = function (n) { return held.say.txf(n === 1 ? '{n} bill' : '{n} bills', { n: n }); };
+  /** one figure beside the grid, with its count of bills */
   function line(label, figure) {
-    var say = held.say;
-    return '<p class="hint">' + say.esc(say.tx(label)) + ': <b>' + say.esc(say.money(figure.minor)) + '</b>' + (figure.count ? ' · ' + say.esc(billsWords(figure.count)) : '') + '</p>';
+    var says = held.say;
+    return '<p class="hint">' + says.esc(says.tx(label)) + ': <b>' + says.esc(says.money(figure.minor)) + '</b>' + (figure.count ? ' · ' + says.esc(billsWords(figure.count)) : '') + '</p>';
   }
   /** the figures beside the grid, each the server's; a nought is not shown */
   function besides(answer) {
@@ -39,30 +42,33 @@
       net.paid_ahead_minor && line('Paid ahead, not taken off any day', { minor: net.paid_ahead_minor })
     ].filter(Boolean).join('');
   }
+  /** the bills of the picked day */
   function dayList() {
-    var say = held.say;
+    var says = held.say;
     if (!held.day) return '';
-    return '<p><b>' + say.esc(say.date(held.day)) + '</b></p><ul>' + held.rows.map(function (bill) {
-      return '<li>' + say.esc(bill.name || '') + ' · ' + say.esc(say.money(bill.amount_minor)) + (bill.late ? ' · <span class="rk-neg">' + say.esc(say.tx('Late')) + '</span>' : '') + '</li>';
+    return '<p><b>' + says.esc(says.date(held.day)) + '</b></p><ul>' + held.rows.map(function (bill) {
+      return '<li>' + says.esc(bill.name || '') + ' · ' + says.esc(says.money(bill.amount_minor)) + (bill.late ? ' · <span class="rk-neg">' + says.esc(says.tx('Late')) + '</span>' : '') + '</li>';
     }).join('') + '</ul>';
   }
+  /** draws the grid, the picked day and the figures, or why it cannot */
   function draw() {
-    var box = document.querySelector('[data-rk-calendar-box]'), say = held.say;
+    var box = document.querySelector('[data-rk-calendar-box]'), says = held.say;
     if (!box) return;
-    if (held.failed) { box.innerHTML = '<p class="hint">' + say.esc(held.failed) + '</p>'; return; }
+    if (held.failed) { box.innerHTML = '<p class="hint">' + says.esc(held.failed) + '</p>'; return; }
     if (!held.answer) return;
     var currency = held.answer.currency, bills = held.answer.calendar.bills;
     var grid = bills.length ? root.CBDraw.calendar(bills, {
-      id: 'risk-credit', words: say.tx, selected: held.day,
+      id: 'risk-credit', words: says.tx, selected: held.day,
       day: function (bill) { return bill.due; },
       value: function (bill) { return bill.amount_minor; },
       sum: function (values) { return root.CBMoney.sumMinor(values, currency, function (value) { return value; }); }, /* sum-ok: the grid's own day and month totals */
-      format: say.money,
+      format: says.money,
       count: billsWords,
       onPick: function (day, rows) { held.day = day; held.rows = rows; draw(); }
-    }) : '<p class="hint">' + say.esc(say.tx('No open bill falls due up to 30 days from today.')) + '</p>';
+    }) : '<p class="hint">' + says.esc(says.tx('No open bill falls due up to 30 days from today.')) + '</p>';
     box.innerHTML = grid + dayList() + besides(held.answer);
   }
+  /** reads the calendar, then draws */
   function open() {
     held.failed = '';
     held.day = '';
@@ -77,6 +83,7 @@
       function (error) { var words = held.say.tx('Could not be read'); held.failed = typeof cbRefusalSaid === 'function' ? cbRefusalSaid(error, words) : words; draw(); }
     );
   }
+  /** shows or hides the calendar, and remembers the choice on this device */
   function press(event) {
     var button = event.target.closest && event.target.closest('[data-rk-calendar]');
     if (!button) return;

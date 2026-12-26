@@ -16,48 +16,75 @@
   /** where a row is put right, by its screen; a privacy request has no screen yet */
   var STEPS = { gstclose: 'Open returns', payables: 'Open Payables', readiness: 'Renew', daybook: 'Open the Day book' };
 
-  /** the state of a row in words, from what the server said */
-  function stateWords(one, say) {
-    if (one.paper) return say.tx(PAPER_WORDS[one.paper]);
-    if (one.check === 'returns' && one.state !== 'coming' && one.state !== 'not_looked') return say.tx(one.state === 'in_order' ? 'Closed in the books' : 'Not closed in the books');
-    if (one.state === 'coming') return say.tx('Coming');
-    if (one.check === 'receipts') return say.txf(one.count === 1 ? '{n} entry' : '{n} entries', { n: one.count });
-    if (one.check === 'tax_invoices' && one.count) return say.txf('{n} without one', { n: one.count });
-    return say.tx(one.state === 'in_order' ? 'In order' : one.state === 'not_in_order' ? 'Late' : 'Not looked at yet');
+  var STATE_WORDS = { in_order: 'In order', not_in_order: 'Late', not_looked: 'Not looked at yet', coming: 'Coming' };
+  /** the words for a row that is a count: entries with no receipt, supplier bills without a tax invoice; null for any other */
+  function countedWords(one, says) {
+    if (one.check === 'receipts') return says.txf(one.count === 1 ? '{n} entry' : '{n} entries', { n: one.count });
+    return one.check === 'tax_invoices' && one.count ? says.txf('{n} without one', { n: one.count }) : null;
   }
-  /** the day a row is about: its due day, or the last day a paper is valid, with the days left when it is to be renewed soon */
-  function dueWords(one, say) {
-    var before = one.earlier_until ? ' · ' + say.txf('earlier: valid until {date}', { date: say.date(one.earlier_until) }) : ''; /* CMP-62: the record before the last save */
-    if (one.valid_until) return say.txf('valid until {date}', { date: say.date(one.valid_until) }) + (one.paper === 'renew_soon' ? ' · ' + say.txf(one.days_left === 1 ? '{n} day left' : '{n} days left', { n: one.days_left }) : '') + before;
-    var late = one.check === 'returns' && one.state === 'not_in_order' && one.days ? ' · ' + say.txf(one.days === 1 ? '{n} day late' : '{n} days late', { n: one.days }) : '';
-    return (one.due ? say.date(one.due) + late : '') + before;
+  /** whether the books closed a return, for a return that is in order or late; null for any other row */
+  function returnWords(one) {
+    if (one.check !== 'returns' || (one.state !== 'in_order' && one.state !== 'not_in_order')) return null;
+    return one.state === 'in_order' ? 'Closed in the books' : 'Not closed in the books';
+  }
+  /** the state of a row in words, from what the server said */
+  function stateWords(one, says) {
+    if (one.paper) return says.tx(PAPER_WORDS[one.paper]);
+    return countedWords(one, says) || says.tx(returnWords(one) || STATE_WORDS[one.state] || STATE_WORDS.not_looked);
+  }
+  /** how long a late return has been late */
+  function lateWords(one, says) {
+    var late = one.check === 'returns' && one.state === 'not_in_order' && one.days;
+    return late ? ' · ' + says.txf(one.days === 1 ? '{n} day late' : '{n} days late', { n: one.days }) : '';
+  }
+  /** the last day a paper is valid, with the days left when it is to be renewed soon */
+  function validWords(one, says) {
+    var soon = one.paper === 'renew_soon' ? ' · ' + says.txf(one.days_left === 1 ? '{n} day left' : '{n} days left', { n: one.days_left }) : '';
+    return says.txf('valid until {date}', { date: says.date(one.valid_until) }) + soon;
+  }
+  /** the day a row is about: its due day, or how long its paper is valid; and what the paper said before the last save (CMP-62) */
+  function dueWords(one, says) {
+    var before = one.earlier_until ? ' · ' + says.txf('earlier: valid until {date}', { date: says.date(one.earlier_until) }) : '';
+    if (one.valid_until) return validWords(one, says) + before;
+    return (one.due ? says.date(one.due) + lateWords(one, says) : '') + before;
   }
   /** what the server holds that says so: what, when, by whom */
-  function proofWords(one, say) {
+  function proofWords(one, says) {
     var proof = one.proof;
     if (!proof) return '';
-    return [say.tx(proof.what), proof.at ? say.date(proof.at) : '', proof.by || ''].filter(Boolean).join(' · ');
+    return [says.tx(proof.what), proof.at ? says.date(proof.at) : '', proof.by || ''].filter(Boolean).join(' · ');
   }
-  /** the next step's link; nothing for a row in order with nothing to renew, or with no screen */
-  function stepLink(one, say) {
-    var words = STEPS[one.screen];
-    if (!words || (one.state === 'in_order' && one.paper !== 'renew_soon') || (one.state === 'coming' && one.screen !== 'gstclose')) return '';
+  /** whether a row has a next step: not one in order with nothing to renew, nor one still coming (the returns screen apart) */
+  function hasStep(one) {
+    if (!STEPS[one.screen]) return false;
+    if (one.state === 'in_order') return one.paper === 'renew_soon';
+    return one.state !== 'coming' || one.screen === 'gstclose';
+  }
+  /** the accounts page's own screen, with the period of a late return */
+  function screenHref(one) {
+    var period = one.period_key && one.state === 'not_in_order' ? '?period=' + encodeURIComponent(one.period_key) : '';
+    return '/accounts.html' + period + '#' + one.screen;
+  }
+  /** the next step's link; Renew is off until a paper's earlier record is kept (CMP-62, switch "renew") */
+  function stepLink(one, says) {
+    if (!hasStep(one)) return '';
     var paper = one.screen === 'readiness' ? one.key.split('|').slice(1).concat(one.what) : null;
-    if (paper && one.state === 'not_looked') words = 'Add this paper';
-    else if (paper && !(typeof bookForm === 'function' && bookForm('renew'))) return ''; /* Renew is off until a paper's earlier record is kept (CMP-62) */
-    var href = paper ? '/app.html?renew=' + encodeURIComponent(paper.join('|')) : '/accounts.html' + (one.period_key && one.state === 'not_in_order' ? '?period=' + encodeURIComponent(one.period_key) : '') + '#' + one.screen;
-    return '<a data-cbsid="BKS031-B14" href="' + say.esc(href) + '" target="_blank" rel="noopener">' + say.esc(say.tx(words)) + '</a>';
+    var adding = paper && one.state === 'not_looked';
+    if (paper && !adding && !(typeof bookForm === 'function' && bookForm('renew'))) return '';
+    var href = paper ? '/app.html?renew=' + encodeURIComponent(paper.join('|')) : screenHref(one);
+    var words = adding ? 'Add this paper' : STEPS[one.screen];
+    return '<a data-cbsid="BKS031-B14" href="' + says.esc(href) + '" target="_blank" rel="noopener">' + says.esc(says.tx(words)) + '</a>';
   }
   /** a paper saved by mistake: the record before the last save can be made current again (the one replaced is kept too) */
-  function putBackButton(one, say) {
-    return one.earlier ? ' <button type="button" class="btn" data-cbsid="BKS031-B16" data-rk-putback="' + say.esc(one.key) + '">' + say.esc(say.tx('Put the earlier one back')) + '</button>' : '';
+  function putBackButton(one, says) {
+    return one.earlier ? ' <button type="button" class="btn" data-cbsid="BKS031-B16" data-rk-putback="' + says.esc(one.key) + '">' + says.esc(says.tx('Put the earlier one back')) + '</button>' : '';
   }
   /** pressed once it asks, pressed again it does it; the page is then read again */
   function putBack(button) {
-    var say = view.say, paper = button.dataset.rkPutback.split('|');
+    var says = view.say, paper = button.dataset.rkPutback.split('|');
     if (!button.dataset.sure) {
       button.dataset.sure = '1';
-      button.textContent = say.tx('Press again to put it back');
+      button.textContent = says.tx('Press again to put it back');
       return;
     }
     button.disabled = true;
@@ -65,40 +92,43 @@
       function () { if (typeof rkView === 'function') rkView(); },
       function (failure) {
         button.disabled = false;
-        button.textContent = typeof cbRefusalSaid === 'function' ? cbRefusalSaid(failure, say.tx('Not put back')) : say.tx('Not put back');
+        button.textContent = typeof cbRefusalSaid === 'function' ? cbRefusalSaid(failure, says.tx('Not put back')) : says.tx('Not put back');
       }
     );
   }
-  function columns(say) {
-    var column = function (key, label, prio, width, words) { return { key: key, label: say.tx(label), prio: prio, w: width, html: true, cell: function (one) { return words(one); } }; };
+  /** the list's six columns */
+  function columns(says) {
+    var column = function (key, label, prio, width, words) { return { key: key, label: says.tx(label), prio: prio, w: width, html: true, cell: function (one) { return words(one); } }; };
     return [
-      column('what', 'What', 1, 280, function (one) { return say.esc(say.tx(one.what)); }),
-      column('period', 'Period', 3, 120, function (one) { return say.esc(one.period || ''); }),
-      column('due', 'Due', 2, 220, function (one) { return say.esc(dueWords(one, say)); }),
-      column('state', 'State', 1, 180, function (one) { return '<span' + (one.state === 'not_in_order' ? ' class="rk-neg"' : '') + '>' + say.esc(stateWords(one, say)) + '</span>'; }),
-      column('proof', 'Proof', 4, 240, function (one) { return say.esc(proofWords(one, say)); }),
-      column('step', 'Next step', 2, 180, function (one) { return stepLink(one, say) + putBackButton(one, say); })
+      column('what', 'What', 1, 280, function (one) { return says.esc(says.tx(one.what)); }),
+      column('period', 'Period', 3, 120, function (one) { return says.esc(one.period || ''); }),
+      column('due', 'Due', 2, 220, function (one) { return says.esc(dueWords(one, says)); }),
+      column('state', 'State', 1, 180, function (one) { return '<span' + (one.state === 'not_in_order' ? ' class="rk-neg"' : '') + '>' + says.esc(stateWords(one, says)) + '</span>'; }),
+      column('proof', 'Proof', 4, 240, function (one) { return says.esc(proofWords(one, says)); }),
+      column('step', 'Next step', 2, 180, function (one) { return stepLink(one, says) + putBackButton(one, says); })
     ];
   }
+  /** the rows of the pressed count, or all */
   var chosenRows = function () { return view.rows.filter(function (one) { return !view.show || one.state === view.show; }); };
   /** the three counts, each the server's own and each a filter; a nought is not shown */
-  function countsHtml(counts, say) {
+  function countsHtml(counts, says) {
     return '<div class="rk-counts" data-testid="rk-counts">' + COUNTS.filter(function (one) { return counts[one[0]]; }).map(function (one) {
-      return '<button type="button" class="btn" data-cbsid="BKS031-B13" data-rk-show="' + one[0] + '" aria-pressed="' + (view.show === one[0]) + '">' + say.esc(say.tx(one[1])) + ' <b>' + say.esc(String(counts[one[0]])) + '</b></button>';
+      return '<button type="button" class="btn" data-cbsid="BKS031-B13" data-rk-show="' + one[0] + '" aria-pressed="' + (view.show === one[0]) + '">' + says.esc(says.tx(one[1])) + ' <b>' + says.esc(String(counts[one[0]])) + '</b></button>';
     }).join(' ') + '</div>';
   }
   /** the list is put on the page after the part's words stand there */
   function mountList() {
     var host = typeof document === 'undefined' ? null : document.querySelector('[data-rk-reg-list]');
     if (!host || typeof CBList === 'undefined') return;
-    var say = view.say;
+    var says = view.say;
     CBList.reset('rk-compliance');
     view.list = CBList.mount(host, {
-      key: 'rk-compliance', t: say.tx, tools: { bar: false }, fill: false, store: { get: function () { return null; }, set: function () {} },
+      key: 'rk-compliance', t: says.tx, tools: { bar: false }, fill: false, store: { get: function () { return null; }, set: function () {} },
       rows: chosenRows, id: function (one) { return one.key; }, rowTid: function (one) { return 'rk-reg-' + one.check; },
-      columns: columns(say), empty: { title: say.tx('Nothing to list') }
+      columns: columns(says), empty: { title: says.tx('Nothing to list') }
     });
   }
+  /** a press on a count filters the list; on "put the earlier one back" it restores */
   function press(event) {
     var restore = event.target.closest && event.target.closest('[data-rk-putback]');
     if (restore) return putBack(restore);
@@ -119,36 +149,45 @@
   }
   /** how many returns are late, and when the next one is due */
   function tile(ctx) {
-    var say = ctx.say, kind = ctx.kind, missing = notRead(kind);
-    if (missing) return { big: say.tx(missing), under: '', bad: false };
+    var says = ctx.say, kind = ctx.kind, missing = notRead(kind);
+    if (missing) return { big: says.tx(missing), under: '', bad: false };
     var late = kind.groups.find(function (group) { return group.rule === 'return_overdue'; });
     var next = ctx.answer && ctx.answer.summary && ctx.answer.summary.next;
-    var under = next ? say.txf('next due {date}', { date: say.date(next.date) }) : '';
-    if (!late) return { big: say.tx('No return late'), under: under, bad: false };
-    return { big: say.txf(late.count === 1 ? '{n} return late' : '{n} returns late', { n: late.count }), under: under, bad: true };
+    var under = next ? says.txf('next due {date}', { date: says.date(next.date) }) : '';
+    if (!late) return { big: says.tx('No return late'), under: under, bad: false };
+    return { big: says.txf(late.count === 1 ? '{n} return late' : '{n} returns late', { n: late.count }), under: under, bad: true };
+  }
+  /** the sum owed (or due back) off the tax line; null when nothing is */
+  function taxSum(line) {
+    var earlier = root.ovOwesEarlier(line), refund = root.ovRefundMinor(line);
+    var minor = earlier ? line.owed_total_minor : refund === null ? line.payable_minor : refund;
+    return minor ? { minor: minor, earlier: earlier, back: !earlier && refund !== null } : null;
+  }
+  /** what stands under the sum: each earlier return's part, or the return's due day */
+  function taxUnder(line, earlier, says) {
+    if (earlier) return root.ovOwedParts(line);
+    var when = line.due_date ? says.esc(says.txf('return due {date}', { date: says.date(line.due_date) })) : says.esc(line.why || '');
+    return [when, root.ovTaxLineNote(line)].filter(Boolean).join(' · ');
   }
   /** the tax the books owe, from the cash read's own tax line, in How we are doing's words and parts (cap-books-overview.js); '' when nothing is owed */
   function taxOwed(ctx) {
-    var say = ctx.say, line = ctx.data && ctx.data.gst;
+    var says = ctx.say, line = ctx.data && ctx.data.gst;
     if (typeof root.ovOwedParts !== 'function') return '';
-    if (ctx.data && ctx.data.failed) return '<p class="hint">' + say.esc(say.tx('The tax owed could not be read')) + '</p>';
-    if (!line || typeof line.payable_minor !== 'number') return '';
-    var earlier = root.ovOwesEarlier(line), refund = root.ovRefundMinor(line);
-    var minor = earlier ? line.owed_total_minor : refund === null ? line.payable_minor : refund;
-    if (!minor) return '';
-    var word = say.tx(line.short || 'Tax') + ' ' + say.tx(!earlier && refund !== null ? 'refund due' : 'owed');
-    var parts = earlier ? root.ovOwedParts(line) : [line.due_date ? say.esc(say.txf('return due {date}', { date: say.date(line.due_date) })) : say.esc(line.why || ''), root.ovTaxLineNote(line)].filter(Boolean).join(' · ');
-    return '<p class="rk-tax" data-testid="rk-tax"><b>' + say.esc(word + ' ' + say.money(minor)) + '</b><br>' + parts + '</p>';
+    if (ctx.data && ctx.data.failed) return '<p class="hint">' + says.esc(says.tx('The tax owed could not be read')) + '</p>';
+    var sum = line && typeof line.payable_minor === 'number' ? taxSum(line) : null;
+    if (!sum) return '';
+    var word = says.tx(line.short || 'Tax') + ' ' + says.tx(sum.back ? 'refund due' : 'owed');
+    return '<p class="rk-tax" data-testid="rk-tax"><b>' + says.esc(word + ' ' + says.money(sum.minor)) + '</b><br>' + taxUnder(line, sum.earlier, says) + '</p>';
   }
   /** the three counts and the one list; a server without the list leaves the page's own words standing */
   function body(ctx) {
-    var kind = ctx.kind, say = ctx.say;
+    var kind = ctx.kind, says = ctx.say;
     if (!kind.register || !kind.register.length) return '';
     view.rows = kind.register;
-    view.say = say;
+    view.say = says;
     setTimeout(mountList, 0);
-    return taxOwed(ctx) + '<p class="hint">' + say.esc(say.tx('Checked here: tax returns, supplier tax invoices, privacy requests and the papers you hold.')) + '</p>' + countsHtml(kind.counts, say) +
-      '<div data-rk-reg-list data-testid="rk-register"></div>' + (kind.more_older ? '<p class="hint">' + say.esc(say.tx('Returns closed more than 12 months ago are not listed.')) + '</p>' : '');
+    return taxOwed(ctx) + '<p class="hint">' + says.esc(says.tx('Checked here: tax returns, supplier tax invoices, privacy requests and the papers you hold.')) + '</p>' + countsHtml(kind.counts, says) +
+      '<div data-rk-reg-list data-testid="rk-register"></div>' + (kind.more_older ? '<p class="hint">' + says.esc(says.tx('Returns closed more than 12 months ago are not listed.')) + '</p>' : '');
   }
 
   root.CBRiskParts.add({ key: 'compliance', order: 5, title: 'Compliance', tile: tile, body: body });

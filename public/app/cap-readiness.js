@@ -127,6 +127,7 @@ function saveLane() {
       .catch(function () {});
   } catch (_) { /* best effort: failing here changes nothing the user sees */ }
 }
+/** a row's status as its chip: the word and its colour */
 function _rdStatus(st) {
   if (st === 'gathered') return { col: 'var(--ok-3)', ic: '✓', lbl: 'gathered' };
   if (st === 'expiring') return { col: 'var(--warn-2)', ic: '!', lbl: 'renew soon' };
@@ -1153,7 +1154,6 @@ function rdBack() {
   UI.rdMDetail = false;
   if (typeof renderApp === 'function') renderApp();
 }
-// Trade ready — FULL-WIDTH, uniform with Task. Tabs: Certification (standing) · Clearance (per-shipment) · Commercial.
 /** a paper's day as every page writes a day, "01 Jul 26" (helpers.js shopDay) */
 function _rdDay(day) { var iso = String(day).slice(0, 10); return typeof shopDay === 'function' ? shopDay(iso, 'short') : iso; }
 /** ?renew=standard|doc|title (To do and Risk & Compliance): the upload box for exactly that paper, once; the address then forgets it */
@@ -1165,6 +1165,7 @@ function rdRenewAsked() {
   UI.readiness = UI.readiness || { clearances: [{ standard: paper[0], doc: paper[1], title: paper[2] }] };
   setTimeout(gatherReadiness, 0, paper[0], paper[1]);
 }
+// Trade ready — FULL-WIDTH, uniform with Task. Tabs: Certification (standing) · Clearance (per-shipment) · Commercial.
 function readinessScreen() {
   var tab = UI.rdTab || 'certification'; rdRenewAsked(); /* a link that names one paper opens its upload box, once */
   if (UI.profile === undefined && typeof rdLoadDeclaration === 'function') rdLoadDeclaration(); // the entity's declaration (checkboxes)

@@ -14,28 +14,28 @@
   var VIEWS = [30, 60, 90], shown = { days: 30, cash: null, answer: null, ctx: null };
 
   /** the three views as buttons */
-  function buttons(say) {
+  function buttons(says) {
     return '<p class="rk-days">' + VIEWS.map(function (days) {
-      return '<button type="button" class="optchip" data-rk-days="' + days + '" data-cbsid="BKS031-B11" aria-pressed="' + (days === shown.days) + '">' + say.esc(say.txf('{n} days', { n: days })) + '</button>';
+      return '<button type="button" class="optchip" data-rk-days="' + days + '" data-cbsid="BKS031-B11" aria-pressed="' + (days === shown.days) + '">' + says.esc(says.txf('{n} days', { n: days })) + '</button>';
     }).join('') + '</p>';
   }
 
   /** the same spell and the same lowest figure the table's head line says */
   function tile(ctx) {
-    var cash = read(ctx.data), say = ctx.say;
-    if (!cash) return { big: say.tx('Could not be read'), under: '', bad: false };
+    var cash = read(ctx.data), says = ctx.say;
+    if (!cash) return { big: says.tx('Could not be read'), under: '', bad: false };
     var short = root.CBRiskCash.table(cash).short, lowest = cash.lowest || {};
-    if (!short) return { big: say.tx('Nothing short'), under: say.txf('lowest {amount}', { amount: say.money(lowest.balance_minor) }), bad: false };
-    return { big: say.txf('{amount} short', { amount: say.money(Math.abs(lowest.balance_minor)) }), under: say.txf('from {date}', { date: say.date(short.from) }), bad: true };
+    if (!short) return { big: says.tx('Nothing short'), under: says.txf('lowest {amount}', { amount: says.money(lowest.balance_minor) }), bad: false };
+    return { big: says.txf('{amount} short', { amount: says.money(Math.abs(lowest.balance_minor)) }), under: says.txf('from {date}', { date: says.date(short.from) }), bad: true };
   }
   /** the table, what it does not count; or why there is none */
   function body(ctx) {
-    var cash = read(ctx.data), say = ctx.say;
-    var hint = function (words) { return '<p class="hint">' + say.esc(words) + '</p>'; };
-    if (!cash) return hint((ctx.data && ctx.data.failed) || say.tx('The cash figures could not be read'));
+    var cash = read(ctx.data), says = ctx.say;
+    var hint = function (words) { return '<p class="hint">' + says.esc(words) + '</p>'; };
+    if (!cash) return hint((ctx.data && ctx.data.failed) || says.tx('The cash figures could not be read'));
     if (shown.answer !== ctx.answer) shown = { days: 30, cash: null, answer: ctx.answer, ctx: null };
     shown.ctx = ctx;
-    return '<div data-rk-cash>' + inner(shown.cash || cash, say) + '</div>';
+    return '<div data-rk-cash>' + inner(shown.cash || cash, says) + '</div>';
   }
   /** the balance day by day, above the table: How we are doing's own adapter (MC.cashPoints) through the one drawer (CBDraw.cashLine); nothing is worked out here */
   function chart(cash, writers) {
@@ -78,15 +78,15 @@
 
   /** what the bank statement leaves unexplained, a line per currency, as the server gave it from the Bank page's own read */
   function bankLines(ctx) {
-    var bank = ctx.kind.bank, say = ctx.say;
+    var bank = ctx.kind.bank, says = ctx.say;
     if (!bank) return '';
     var line = function (words) { return '<p class="rk-bank" data-testid="rk-bank">' + words + '</p>'; };
-    if (bank.state === 'failed') return line(say.esc(say.tx('The bank difference could not be read')));
-    if (!bank.lines.length) return bank.signed_off ? '' : line(say.esc(bank.words ? say.tx(bank.words) : say.tx('Bank difference not looked at: no bank statement has been signed off')));
+    if (bank.state === 'failed') return line(says.esc(says.tx('The bank difference could not be read')));
+    if (!bank.lines.length) return bank.signed_off ? '' : line(says.esc(bank.words ? says.tx(bank.words) : says.tx('Bank difference not looked at: no bank statement has been signed off')));
     return bank.lines.map(function (one) {
-      var amount = one.unexplained_minor === null ? say.tx('the figure cannot be worked out, a later statement changed it') : bkMoney(Number(one.unexplained_minor), one.currency);
-      var upTo = one.to ? ' · ' + say.txf('statement up to {date}', { date: say.date(one.to) }) : '';
-      return line('<b>' + say.esc(say.tx('Bank difference not explained')) + '</b> ' + say.esc(amount + upTo) + ' · <a data-cbsid="BKS031-B15" href="/accounts.html#bank" target="_blank" rel="noopener">' + say.esc(say.tx('Open Bank')) + '</a>');
+      var amount = one.unexplained_minor === null ? says.tx('the figure cannot be worked out, a later statement changed it') : bkMoney(Number(one.unexplained_minor), one.currency);
+      var upTo = one.to ? ' · ' + says.txf('statement up to {date}', { date: says.date(one.to) }) : '';
+      return line('<b>' + says.esc(says.tx('Bank difference not explained')) + '</b> ' + says.esc(amount + upTo) + ' · <a data-cbsid="BKS031-B15" href="/accounts.html#bank" target="_blank" rel="noopener">' + says.esc(says.tx('Open Bank')) + '</a>');
     }).join('');
   }
 
