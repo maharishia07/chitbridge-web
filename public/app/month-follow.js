@@ -1,4 +1,5 @@
 /* app/month-follow.js — a calendar beside a list of dated rows: scroll one and the other goes to the same month. Position only, nothing is filtered or read.
+ * ID        BKS014
  * OWNS      CBMonthFollow.tie({ calendar, list, state, byDate, moved }) → { follow(from, month), go(month), show(item, month) } · monthAtTop(pane, selector, monthOf) · rowOfMonth(list, month)
  * CALLED BY bank-group-window.js (the payments window) · books-ledger-window.js (a ledger's window)
  * FLOW      a pane scrolls → the month at its top → the other pane goes to that month's first row or table · the list is left alone while its order is not by date (byDate() false)
@@ -35,7 +36,7 @@
   }
 
   /** tie the two panes of a freshly drawn window. `state` keeps { month, calTop } over redraws; `moved(month)` is told after both panes stand on it */
-  function tie(parts) {
+  function tiePanes(parts) {
     var calendar = parts.calendar, list = parts.list, state = parts.state, leading = '', timer = null;
     function follow(from, month) {
       if (!month || month === state.month || (leading && leading !== from)) return;
@@ -64,6 +65,6 @@
     return { follow: follow, show: show, go: function (month) { if (!month) return; leading = ''; state.month = ''; follow('month', month); } };
   }
 
-  root.CBMonthFollow = { tie: tie, monthAtTop: monthAtTop, rowOfMonth: rowOfMonth };
+  root.CBMonthFollow = { tie: tiePanes,monthAtTop: monthAtTop, rowOfMonth: rowOfMonth };
   if (typeof module !== 'undefined') module.exports = root.CBMonthFollow;
 })(typeof window !== 'undefined' ? window : globalThis);
