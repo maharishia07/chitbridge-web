@@ -83,7 +83,7 @@
   }
   function columns(list, currency) {
     return [
-      { key: 'name', label: tx('Supplier'), prio: 1, w: 150, html: true, cell: function (row) { return esc(row.name); } },
+      { key: 'name', label: tx('Supplier'), prio: 1, keep: true, w: 150, html: true, cell: function (row) { return esc(row.name); } },
       { key: 'bill_no', label: tx('Bill'), prio: 3, w: 90, html: true, cell: billCell },
       { key: 'due_date', label: tx('Due'), prio: 1, keep: true, w: 90, html: true, cell: function (row) { return row.due_date ? esc(tableDay(row.due_date)) : bkLgDash(); } },
       moneyColumn('amount_minor', tx('Amount'), currency),
