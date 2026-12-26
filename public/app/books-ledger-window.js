@@ -281,8 +281,7 @@
     var kept = ['.bgc-cal', '.bgc-list'].map(function (css) { var pane = node.querySelector(css); return pane ? pane.scrollTop : 0; });
     var active = node.contains(root.document.activeElement) ? root.document.activeElement.dataset : null;
     var mark = active && active.testid ? '[data-testid="' + active.testid + '"]' + (active.value ? '[data-value="' + active.value + '"]' : '') : '';
-    var openButton = node.querySelector('[data-cbtr-open][aria-expanded="true"]');
-    var openKey = openButton && openButton.getAttribute ? openButton.getAttribute('data-cbtr-open') : '';
+    var openKey = root.CBTopRow ? root.CBTopRow.openKey(node) : '';
     node.innerHTML = bodyHtml();
     fillPanel(node, openKey);
     node.querySelector('.bgc-list').__tReply = view.reply; /* bkTLineAt reads the pressed line from here */

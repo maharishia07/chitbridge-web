@@ -102,6 +102,12 @@
     items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
   }
 
+  /** the popup open now, '' when none: asked before the page draws the row again */
+  function openKey(box) {
+    var button = box.querySelector('[data-cbtr-open][aria-expanded="true"]');
+    return button && button.getAttribute ? button.getAttribute('data-cbtr-open') : '';
+  }
+
   /** after the page drew the row again: the popup that stood open is open again */
   function reopen(box, key) {
     var button = box.querySelector('[data-cbtr-open="' + key + '"]');
@@ -122,6 +128,6 @@
     box.addEventListener('keydown', function (event) { onKey(box, event); }, true);
   }
 
-  root.CBTopRow = { html: html, bind: bind, reopen: reopen };
+  root.CBTopRow = { html: html, bind: bind, openKey: openKey, reopen: reopen };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBTopRow;
 })(typeof window !== 'undefined' ? window : globalThis);
