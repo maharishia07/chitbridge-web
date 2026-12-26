@@ -2479,7 +2479,7 @@ function bkDvTodoNotices(todoCounts) {
   if (todoCounts.supplier)
     notices.push(bkTodoNotice('todo-supplier', txn('{count} supplier to add', '{count} suppliers to add', todoCounts.supplier), () => bkNoticeGo('supplier')));
   if (todoCounts.overdue)
-    notices.push(bkTodoNotice('todo-overdue', todoCounts.overdue + ' ' + tx(todoCounts.overdue === 1 ? 'customer overdue' : 'customers overdue'), () => bkTab('dues')));
+    notices.push(bkTodoNotice('todo-overdue', todoCounts.overdue + ' ' + tx(todoCounts.overdue === 1 ? 'customer late' : 'customers late'), () => bkTab('dues')));
   if (todoCounts.cheques)
     notices.push(bkTodoNotice('todo-cheques', todoCounts.cheques + ' ' + tx(todoCounts.cheques === 1 ? 'cheque to deposit / clear' : 'cheques to deposit / clear'), () => bkTab('cheques')));
   if (todoCounts.waiting) notices.push(bkTodoNotice('todo-waiting', todoCounts.waiting + ' ' + tx('waiting to be recorded'), () => bkTab('waiting')));
@@ -5197,7 +5197,7 @@ function bkPbColumns(pid, on, currency) {
     { k: 'bill', label: docWordOfSide(kind), w: 104, sort: sortable, ln: 1, /* FW-43: a floor, so Date and Bill never print on one another when the side panel narrows the grid */ cell: function (row, index) { return bkBillPart({ ref: row.bill_no || row.ref, chit_id: row.chit_id } /* bkBillPart hides a raw id */, 'bills-' + pid + '-' + index, true); } },
     { k: 'status', label: on === 'needs' ? 'Why' : 'Status', w: 200, ln: 1, cell: function (row) { return bkBillStatus(row, on); } },
     { k: 'due', label: 'Due date', w: 104, sort: sortable, ln: 2, cell: function (row) { return row.no_terms && row.status !== 'paid' ? '<span data-b="no-due-date" style="color:var(--grey)">' + esc(tx('No due date')) + '</span>' : row.due_date ? esc(bkDate(row.due_date)) : '—'; } },
-    { k: 'days', label: 'Days overdue', w: 96, r: true, sort: sortable, ln: 2, cell: function (row) { return row.status === 'paid' ? '—' : row.days_overdue == null ? (row.no_terms ? '—' : esc(tx('not due'))) : row.days_overdue === 0 ? esc(tx('due today')) : esc(String(row.days_overdue)); } },
+    { k: 'days', label: 'Days late', w: 96, r: true, sort: sortable, ln: 2, cell: function (row) { return row.status === 'paid' ? '—' : row.days_overdue == null ? (row.no_terms ? '—' : esc(tx('not due'))) : row.days_overdue === 0 ? esc(tx('due today')) : esc(String(row.days_overdue)); } },
     { k: 'amount', label: 'Amount', w: 100, r: true, sort: sortable, ln: 0, only: 'all', cell: function (row) { return moneyOf(row.amount_minor); } },
     { k: 'owed', label: 'Still owed', w: 104, r: true, sort: sortable, ln: 2, end: true, cell: function (row) { return row.owed_minor == null ? '<span style="' + grey + '">—</span>' : '<b data-b="owed">' + moneyOf(row.owed_minor) + '</b>'; } },
     {
@@ -5343,7 +5343,7 @@ function bkBillStatus(row, onTab) {
     reasons.forEach(function (reason) {
       if (reason === 'overdue' && (!row.overdue || onTab !== 'needs')) return; /* ACC-412: the api's one overdue flag (billBands.overdue; false for a no-terms bill); else the Days overdue column says it */ /* the Days overdue column already says it */
       if (reason === 'no_terms' && onTab !== 'needs') return; /* the Due date cell says it, with the link that fixes it */
-      var word = { disputed: CB_SAID.dispute, query: '? Open query', held: '‖ On hold', no_tax_invoice: '⚠ No tax invoice', no_terms: 'No terms', overdue: 'Overdue' }[reason];
+      var word = { disputed: CB_SAID.dispute, query: '? Open query', held: '‖ On hold', no_tax_invoice: '⚠ No tax invoice', no_terms: 'No terms', overdue: 'Late' }[reason];
       parts.push('<span class="optchip" data-b="why-' + reason + '" ' + warn + '>' + esc(tx(word)) + '</span>');
     });
     if (parts.length > 2) parts.splice(2, parts.length - 2, '<span class="optchip" data-b="why-more" title="' + esc(reasons.map(function (r) { return tx(BK_NEED[r][0]); }).join(' · ')) + '">+' + (parts.length - 2) + '</span>'); /* one why-chip says the main reason; the rest are a count (the full list on hover) */

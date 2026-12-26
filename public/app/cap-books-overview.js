@@ -193,7 +193,7 @@ function ovOwesEarlier(taxLine) {
 /** one named part of the tax owed: "FY27 Q1 A$2,330.00 due 28 Oct · overdue" (the api's label, figure and due day; nothing is worked out) */
 function ovOwedPart(label, minor, dueDate, overdue) {
   var due = dueDate ? ' ' + tx('due') + ' ' + CBLocale.date(Date.parse(dueDate + 'T00:00:00Z'), { day: 'numeric', month: 'short' }) : '';
-  return esc((label ? label + ' ' : '') + ovMoney(minor) + due + (overdue ? ' · ' + tx('overdue') : ''));
+  return esc((label ? label + ' ' : '') + ovMoney(minor) + due + (overdue ? ' · ' + tx('late') : ''));
 }
 /** the parts the total is made of, oldest first: each earlier return the api names, what no return holds, then the period the line holds; every figure is the api's */
 function ovOwedParts(taxLine) {
