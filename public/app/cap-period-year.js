@@ -115,11 +115,11 @@ function peYearReopenHtml(yearState) {
     '<div class="supacts"><button data-cbsid="BKS016-B12" type="button" data-testid="py-reopen" onclick="peYearReopen(this)" title="' + esc(tx('Only the latest closed year can be reopened, with a reason; it is logged.')) + '">🔓 ' + esc(tx('Reopen year')) + '</button></div>'
   );
 }
-/** ACC-290 (B): the api's `needs_answer` — 0% sales that name no GST kind, so no box holds them. Shown as the same warning band as the claim band, with the server's count, total and question; "Answer in the catalogue" opens the catalogue, where the kind is set. Nothing is added up here. */
+/** ACC-290 (B): the api's `needs_answer` — 0% sales that name no GST kind. The page claims no place for the amount (ACC-662): `why` is the pack's own words. Shown as the same warning band as the claim band, with the server's count, total and question; "Answer in the catalogue" opens the catalogue, where the kind is set. Nothing is added up here. */
 function peReturnNeedBand(taxReturn) {
   const need = taxReturn.needs_answer;
   if (!need || !(need.count > 0)) return '';
-  const words = txf(need.count === 1 ? '1 sale at 0% names no tax kind: {amount} is in no box of this return. {ask}' : '{n} sales at 0% name no tax kind: {amount} is in no box of this return. {ask}', { n: String(need.count), amount: peMoney(need.total_minor, need.currency || taxReturn.currency), ask: need.ask || '' });
+  const words = [txf(need.count === 1 ? '1 sale at 0% names no tax kind: {amount}.' : '{n} sales at 0% name no tax kind: {amount}.', { n: String(need.count), amount: peMoney(need.total_minor, need.currency || taxReturn.currency) }), need.why, need.ask].filter(Boolean).join(' ');
   return (
     '<div class="ev-warnbox" role="status" data-testid="pr-need-kind">' +
     esc(words) +

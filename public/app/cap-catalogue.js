@@ -47,7 +47,6 @@ var CB_CATALOGUE_EP = {
   prodTemplate: { m: 'GET', p: '/api/products/template', ok: '✓' }, // the blank sheet in THIS catalogue's format
   prodPreflight: { m: 'POST', p: '/api/products/import/preflight', ok: '✓' }, // read a file before it becomes data — WRITES NOTHING
   prodImport: { m: 'POST', p: '/api/products/import', ok: '✓' }, // the commit half — a decision per column, confirm:true required
-  canSeeCosts: { m: 'GET', p: '/api/entities/me/can-see-costs', ok: 'y' }, // [OFFR-04] may this login see cost and price — a FIELD the client branches on, never a sentence
   /* MOVED from app.html's EP (F5 W1a): the item row's "from shop default" is resolve()'s catalogue rung, so catalogue.html reads the face too */
   catFaceGet: { m: 'GET', p: '/api/catalogue-face', ok: '✓' }, // b112 — load this entity's saved catalogue face (cross-device)
   catFacePut: { m: 'PUT', p: '/api/catalogue-face', ok: '✓' } // b112 — save (upsert) the whole catalogue face config
@@ -113,6 +112,7 @@ function ctField(k, label, v, extra) {
  * next Save. The form must never be the thing that flattens a record it could not display.
  */
 const CT_FIXED_KEYS = ['name', 'unit', 'price', 'code', 'hsn', 'sku', 'desc', 'description', 'note', 'highlight'];
+/** the columns this catalogue declares beyond the fixed ones, as the item form offers them */
 function ctDeclaredList() {
   /* CAT-212: the rate columns (gst_rate · tax_slab · tax_slab_name · cess_rate) are the chip's, never a free box: tax-slab-ui.js names them once */
   var rateKeys = typeof cbRateColumnKeys === 'function' ? cbRateColumnKeys() : [];
@@ -152,14 +152,14 @@ function ctDeclaredRows(d) {
   return rows;
 }
 /** The declared columns that carry a value, as view rows. Only scalars: an object is a record, not a value. */
-function ctDeclaredViewRows(d, kv) {
+function ctDeclaredViewRows(d, pairRow) {
   return ctDeclaredList()
     .filter(function (item) {
       const v = d[item.field_key];
       return v != null && v !== '' && typeof v !== 'object';
     })
     .map(function (item) {
-      return kv(esc(item.field_name || item.field_key), d[item.field_key]);
+      return pairRow(esc(item.field_name || item.field_key), d[item.field_key]);
     })
     .join('');
 }

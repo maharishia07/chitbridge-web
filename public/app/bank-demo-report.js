@@ -51,7 +51,7 @@
       rows.map(function (r) {
         var proposed = r.state === 'proposed',
           mine = /^DEMO-/.test(r.entry_no || '');
-        return '<tr class="' + (proposed ? 'bd-prop' : '') + '"><td class="bd-d">' + esc(host.preview.dateText(r.date)) + '</td><td>' + esc(r.narration) + (proposed ? ' ' + host.tag('go-tag', 'To add') : mine ? ' ' + host.tag('ok', 'Added') : '') + '</td><td class="bd-m">' + (host.preview.minorOf(r.dr) ? esc(host.amountText(r.dr)) : '') + '</td><td class="bd-m">' + (host.preview.minorOf(r.cr) ? esc(host.amountText(r.cr)) : '') + '</td><td class="bd-m">' + esc(host.amountText(r.balance)) + '</td></tr>';
+        return '<tr class="' + (proposed ? 'bd-prop' : '') + '"><td class="bd-d">' + esc(host.preview.dateText(r.date, 'short')) + '</td><td>' + esc(r.narration) + (proposed ? ' ' + host.tag('go-tag', 'To add') : mine ? ' ' + host.tag('ok', 'Added') : '') + '</td><td class="bd-m">' + (host.preview.minorOf(r.dr) ? esc(host.amountText(r.dr)) : '') + '</td><td class="bd-m">' + (host.preview.minorOf(r.cr) ? esc(host.amountText(r.cr)) : '') + '</td><td class="bd-m">' + esc(host.amountText(r.balance)) + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
 
@@ -60,7 +60,7 @@
   }
   /** one line of the report: its date, the words, the carried amount */
   function itemRow(date, words, minor) {
-    return '<tr class="bd-i"><td>' + esc(host.preview.dateText(date)) + '</td><td>' + esc(words) + '</td><td class="bd-r">' + esc(host.amountText({ amount_minor: minor, currency: host.CURRENCY })) + '</td></tr>';
+    return '<tr class="bd-i"><td>' + esc(host.preview.dateText(date, 'short')) + '</td><td>' + esc(words) + '</td><td class="bd-r">' + esc(host.amountText({ amount_minor: minor, currency: host.CURRENCY })) + '</td></tr>';
   }
   /** the group's heading and its lines; a group with none is one row with 0.00, so the statement never looks unfinished */
   function groupRows(heading, rows) {
