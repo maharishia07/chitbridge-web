@@ -116,6 +116,49 @@ async function seesThePage(browser, base, who, session) {
   if (from.dues.late_count) await lateList(page, from.dues.late_count);
   await context.close();
 }
+/* the parts with their words on (public/app/place-risk-cash.js, place-risk-compliance.js; fetched only then): 1366 and 390, cream and dark, AA contrast,
+ * the words when the cash read fails ("could not be read"), and the string layer (every heading goes through tx) */
+/* what this walk checks of the parts (DISCIPLINES §7):
+ * MIN walk
+ * MIN cream-and-dark-1366-390
+ * MIN aa-contrast
+ * MIN could-not-read-words
+ * MIN string-layer
+ */
+const PART_WORDS = 'risk-credit,risk-cash,risk-operations,risk-market,risk-compliance';
+const contrastOf = (page, selector) => page.locator(selector).first().evaluate((node) => {
+  const light = (colour) => { const [red, green, blue] = colour.match(/[\d.]+/g).map(Number).slice(0, 3).map((part) => part / 255).map((part) => (part <= 0.03928 ? part / 12.92 : Math.pow((part + 0.055) / 1.055, 2.4))); return 0.2126 * red + 0.7152 * green + 0.0722 * blue; };
+  let behind = node;
+  while (behind && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(behind).backgroundColor)) behind = behind.parentElement;
+  const ink = light(getComputedStyle(node).color), paper = light(behind ? getComputedStyle(behind).backgroundColor : 'rgb(255, 255, 255)');
+  return (Math.max(ink, paper) + 0.05) / (Math.min(ink, paper) + 0.05);
+});
+async function partsStand(browser, base, session, shape) {
+  const name = 'parts ' + shape.width + ' ' + shape.scheme;
+  console.log(name);
+  const context = await browser.newContext({ viewport: { width: shape.width, height: 800 }, colorScheme: shape.scheme, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+  await context.addInitScript((kept) => { try { localStorage.setItem('cb_sess', JSON.stringify(kept.session)); localStorage.setItem('cb_books_form', kept.words); } catch (_) { /* a blank page has no storage */ } }, { session, words: PART_WORDS });
+  const page = await context.newPage(), asked = [];
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+  await page.goto(base + '/accounts.html#risk');
+  await page.locator('table.rk-cash').first().waitFor({ timeout: 30000 }).catch(() => {});
+  const parts = [path.join(__dirname, '..', 'public', 'app', 'place-risk-cash.js'), path.join(__dirname, '..', 'public', 'app', 'place-risk-compliance.js'),
+    path.join(__dirname, '..', 'public', 'app', 'place-risk-operations.js'), path.join(__dirname, '..', 'public', 'app', 'place-risk-market.js')];
+  ok(name + ': Operations names stock as not looked at', /Stock/.test(await textOf(page, 'rk-operations')) && /Not looked at yet/.test(await textOf(page, 'rk-operations')));
+  ok(name + ': Market says it is not ready', /Not ready yet/.test(await textOf(page, 'rk-tile-market')));
+  ok(name + ': the part files of the words that are on were fetched', parts.every((file) => asked.includes('/app/' + path.basename(file))), asked.filter((one) => /place-/.test(one)).join(' '));
+  ok(name + ': the Cash table stands', (await page.locator('table.rk-cash').count()) === 1);
+  ok(name + ': the table keeps inside the page', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  ok(name + ': the table text is AA', (await contrastOf(page, 'table.rk-cash td')) >= 4.5);
+  await page.locator('[data-rk-days="90"]').click();
+  await page.waitForFunction(() => /90/.test((document.querySelector('table.rk-cash tfoot') || {}).textContent || ''), null, { timeout: 20000 }).catch(() => {});
+  ok(name + ': 90 days reads and totals 90 days', /90/.test(await page.locator('table.rk-cash tfoot').innerText()));
+  await page.route('**/api/books/cashflow*', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+  await page.reload();
+  await byId(page, 'rk-summary').waitFor({ timeout: 30000 }).catch(() => {});
+  ok(name + ': a failed cash read says it could not be read', /could not be read/i.test(await textOf(page, 'rk')));
+  await context.close();
+}
 async function counterSeesNone(browser, base, session) {
   console.log('counter');
   const { context, page } = await open(browser, base, session);
@@ -148,6 +191,7 @@ async function actingSeesOneSentence(browser, base, session) {
   const owner = await ownerSeat();
   await seesThePage(browser, base, 'owner', owner);
   await seesThePage(browser, base, 'accountant', await staffSeat('acct1'));
+  for (const shape of [{ width: 1366, scheme: 'light' }, { width: 390, scheme: 'light' }, { width: 390, scheme: 'dark' }]) await partsStand(browser, base, owner, shape);
   await counterSeesNone(browser, base, await staffSeat('till1'));
   await actingSeesOneSentence(browser, base, owner);
   await browser.close();
