@@ -111,7 +111,7 @@
   function footHtml(view, parts, dayWords) {
     var range = span(view), held = view.held;
     var fewer = range.from > held.from || range.to < held.to;
-    var whose = fewer ? '<small data-testid="ledger-window-foot-days">' + escape(fill('Balances are for {from} to {to}.', { from: dayWords(held.from, 'full'), to: dayWords(held.to, 'full') })) + '</small>' : '';
+    var whose = fewer ? '<small data-testid="ledger-window-foot-days">' + escape(fill('Side counts, brought forward, totals and balance are for {from} to {to}.',{ from: dayWords(held.from, 'full'), to: dayWords(held.to, 'full') })) + '</small>' : '';
     return '<div class="bgw-foot">' + parts.count + parts.opened + parts.totals + saidHtml(view) + parts.cut + whose + parts.balance + '</div>';
   }
 

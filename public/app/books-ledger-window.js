@@ -308,19 +308,20 @@
   function when(value) {
     var mine = view, range = period().pick(mine, value), wanted = period().need(mine, range);
     var apply = function () { Object.assign(mine.state, { from: range.from, to: range.to, day: '', seen: '' }); mine.opened = {}; };
-    mine.failed = '';
+    var pick = mine.picks = (mine.picks || 0) + 1; /* the last pick wins: an older read that ends later is dropped */
+    Object.assign(mine, { failed: '', reading: !!wanted });
     if (!wanted) return apply();
     var started = Date.now();
-    mine.reading = true;
     root.bkDrillReadAll(mine.code, wanted.from, wanted.to).then(function (reply) {
-      if (view !== mine) return;
+      if (view !== mine || mine.picks !== pick) return;
+      if (reply.next) { Object.assign(mine, { reading: false, failed: wording('Too many entries to read the whole year here, so these days stay.') }); return paint(); }
       Object.assign(mine, { reply: reply, held: wanted, reading: false });
       var node = root.document.getElementById(ID);
       if (node) node.setAttribute('data-read-ms', String(Date.now() - started)); /* what the wider read cost, for the walk to report */
       apply();
       paint();
     }).catch(function (failure) {
-      if (view !== mine) return;
+      if (view !== mine || mine.picks !== pick) return;
       mine.reading = false;
       mine.failed = fill('Other days could not be read, so these stay: {why}', { why: root.bkErr(failure) });
       paint();

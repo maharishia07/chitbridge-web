@@ -115,6 +115,34 @@ const opened = async (read) => {
   assert.ok(kept.innerHTML.includes('ledger-window-readfail') && kept.innerHTML.includes('ledger-window-row'), 'the old days stay, with the sentence');
   global.CBLedgerWindow.close();
   ok('a wider read that fails keeps the old view and says so');
+  /* grouped: the heading names the group and each group draws one line (the four group functions once went missing in a move, and no case grouped) */
+  global.document.getElementById = () => kept;
+  global.bkDrillReadAll = () => Promise.resolve(Object.assign({ account: { name: 'Bank' } }, reply));
+  global.bookForm = () => true;
+  await global.CBLedgerWindow.open('1500', '2026-07-01', '2026-12-25', null);
+  global.CBLedgerWindow.press({ what: 'group', value: 'month' });
+  assert.ok(kept.innerHTML.includes('ledger-window-group"') && kept.innerHTML.includes('Sep 2026'), 'a month group is titled in three letters');
+  ok('grouped by month the window draws its groups');
+  global.CBLedgerWindow.press({ what: 'group', value: '' });
+  global.CBLedgerWindow.close();
+  delete global.bookForm;
+  /* a wider read cut short keeps the old days */
+  await global.CBLedgerWindow.open('1500', '2026-09-01', '2026-09-30', null);
+  global.bkDrillReadAll = () => Promise.resolve(Object.assign({ account: { name: 'Bank' } }, reply, { next: 'more', lines: [] }));
+  global.CBLedgerWindow.press({ what: 'when', value: 'year' });
+  await new Promise((done) => setTimeout(done, 0));
+  assert.ok(kept.innerHTML.includes('ledger-window-readfail') && kept.innerHTML.includes('ledger-window-row'), 'a cut read does not replace what is held');
+  ok('a wider read cut short keeps the old view and says so');
+  /* two picks close together: the older read ending last is dropped */
+  let late = null;
+  global.bkDrillReadAll = () => new Promise((done) => { late = done; });
+  global.CBLedgerWindow.press({ what: 'when', value: 'year' });
+  global.CBLedgerWindow.press({ what: 'when', value: '2026-09' });
+  late(Object.assign({ account: { name: 'Bank' } }, reply, { lines: [] }));
+  await new Promise((done) => setTimeout(done, 0));
+  assert.ok(kept.innerHTML.includes('Sep 2026') && !kept.innerHTML.includes('No entries to show'), 'the last pick wins');
+  ok('an older read that ends later is dropped');
+  global.CBLedgerWindow.close();
   /* HAND, the bank ledger in December: brought forward 51,917.24, nothing in, 828.81 out, balance 51,088.43; opening + debit - credit = closing */
   const december = { currency: 'AUD', account: { name: 'Bank' }, opening_minor: 5191724, closing_minor: 5108843, lines: [{ date: '2026-12-02', dr_minor: 0, cr_minor: 82881, entry_id: 'e1' }] };
   const month = await opened(() => Promise.resolve(Object.assign({}, december)));

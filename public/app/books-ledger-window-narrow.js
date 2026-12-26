@@ -91,6 +91,37 @@
     return sort === 'newest' ? two.key.localeCompare(one.key) : one.key.localeCompare(two.key);
   }
 
+  /** Monday 1 … Sunday 7 of a written day */
+  var weekdayOf = function (day) { return new Date(day + 'T12:00:00Z').getUTCDay() || 7; };
+
+  /** what a line is grouped under */
+  function groupKey(entry, by) {
+    if (by === 'day') return entry.day;
+    if (by === 'weekday') return String(weekdayOf(entry.day));
+    return by === 'month' ? entry.day.slice(0, 7) : String(entry.line.party_id || entry.line.party_name || '');
+  }
+
+  /** the lines in groups, each { key, name, lines, minor }: by day, day of the week, month or who the entry names, in the order asked; `total` adds a group's lines. No name is always last */
+  function groupsOf(lines, by, sort, total) {
+    var held = new Map();
+    lines.forEach(function (entry) {
+      var key = groupKey(entry, by);
+      if (!held.has(key)) held.set(key, { key: key, name: by === 'party' ? String(entry.line.party_name || '') : key, lines: [] });
+      held.get(key).lines.push(entry);
+    });
+    var groups = Array.from(held.values());
+    groups.forEach(function (group) { group.minor = total(group.lines); });
+    return groups.sort(function (one, two) { return groupOrder(one, two, sort, by); });
+  }
+
+  /** the day, "Monday", "Jul 2026", or the name, or "No name" */
+  function groupTitle(group, by, dayWords) {
+    if (by === 'day') return dayWords(group.key, 'full');
+    if (by === 'weekday') return root.CBLocale.date(Date.parse('2026-06-0' + group.key + 'T12:00:00Z'), { timeZone: 'UTC', weekday: 'long' }); /* 1 June 2026 was a Monday: the names come from the person's locale */
+    if (by === 'month') return root.monthNames('short')[Number(group.key.slice(5, 7)) - 1].replace(/\b(Sept|June|July)\b/, function (word) { return word.slice(0, 3); }) + ' ' + group.key.slice(0, 4); /* three letters, as the date helper writes a month */
+    return group.name || wording('No name');
+  }
+
   /** the Days ticks in words, '' when none is ticked */
   function daysWords(state) {
     var days = daysPart();
