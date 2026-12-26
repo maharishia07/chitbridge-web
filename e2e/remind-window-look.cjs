@@ -106,7 +106,7 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     await there('remind_promise').last().click();
     await there('remind_promise_save').click();
     ok(promised.length === 0 && /Choose the day/.test(await there('remind_note').innerText()), tag + ': a promise without a day is not noted');
-    ok(/1,250\.00/.test(await there('remind_promise_amt').inputValue()), tag + ': the amount stands at the bill, to be changed');
+    ok(/^1,?250\.00$/.test(await there('remind_promise_amt').inputValue()), tag + ': the amount stands at the bill, to be changed');
     await there('remind_promise_day').fill('2020-01-08');
     await there('remind_promise_save').click();
     ok(promised.length === 0 && /today or a later day/.test(await there('remind_note').innerText()), tag + ': a day before today is refused');

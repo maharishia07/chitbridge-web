@@ -96,7 +96,7 @@ function bkRemindPromise() {
   if (!box) return;
   box.innerHTML =
     '<div class="supacts" style="flex-wrap:wrap;gap:8px;align-items:center"><label>' + esc(tx('They will pay')) + ' ' +
-    bkMoneyInput({ id: 'remind_promise_amt', minor: REMIND.target.bill.due_minor, extra: 'data-testid="remind_promise_amt"' }) + '</label>' +
+    bkMoneyInput({ id: 'remind_promise_amt', minor: REMIND.target.bill.due_minor }) + '</label>' +
     '<label>' + esc(tx('on')) + ' <input type="date" class="inp" style="width:auto" data-testid="remind_promise_day" id="remind_promise_day" min="' + esc(bkToday()) + '"></label>' +
     '<button type="button" data-cbsid="CMP009" class="btn" data-testid="remind_promise_save" onclick="bkRemindPromiseSave()">' + esc(tx('Note it')) + '</button></div>';
   document.getElementById('remind_promise_day').focus();
