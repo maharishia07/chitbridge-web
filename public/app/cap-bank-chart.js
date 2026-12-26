@@ -171,6 +171,16 @@ async function bkcFill(account, keys, view, token) {
 }
 /** on a phone the picture is scaled to a third of its size and its words are unreadable: the month list (Table) is the first choice until the person picks another (their pick is remembered by the chart) */
 const bkcPhoneView = () => (window.innerWidth <= 560 && CBDraw.remembered('cb.bank.chartView', null) === null ? 'table' : undefined);
+/** what the chart's own sheet says in words: the past months not signed off, and the month still running */
+function bkcSheetNotes(account, points) {
+  const now = bkcToday().slice(0, 7),
+    keys = points.map((point) => point.key),
+    open = keys.filter((month) => month < now && bhnMonthLook(bkcKindOf(account, month), true).tone === 'due');
+  return [
+    open.length ? txf('Not signed off: {months}', { months: bkcMonthWords(keys, open) }) : '',
+    keys.indexOf(now) >= 0 ? txf('{month} so far', { month: CBShopTime.day(now, { month: 'long', year: undefined }) }) : ''
+  ].filter(Boolean);
+}
 /** one account: the control line and the chart */
 function bkcMountOne(host, account) {
   const slot = host.querySelector('[data-bkc="' + account.account_id + '"]');
@@ -188,6 +198,7 @@ function bkcMountOne(host, account) {
     fmt: (minor) => bkMoney(minor, currency), currency,
     hrefOf: (month) => bkcHrefOf(account, month),
     colourOf: (month) => bkcColourOf(account, month),
+    sheetAs: { colourOf: null }, sheetNotes: (points) => bkcSheetNotes(account, points), /* on a sheet for others one chart colour, and the months' state in words */
     noteOf: (month) => bkcNoteOf(account, month), /* FW6-11 (Athi 23 Dec): every month's figure stands UPRIGHT (the chart helper's default), never level 'ends' labels that print over each other */
     firstKey: bkhBooksStartDay() ? bkhBooksStartDay().slice(0, 7) : null,
     monthWord: (key) => bkstMonth(key) + ' ' + key.slice(0, 4),
