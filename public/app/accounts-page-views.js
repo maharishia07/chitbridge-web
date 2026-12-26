@@ -233,7 +233,7 @@ function saySoonAfterUpdate() {
 /** a paper to renew opens its own upload box, in Trade ready. Off until a paper's earlier record is kept (CMP-62, switch "renew") */
 function todoOpenRenew(screen, todoItem) {
   if (screen !== 'readiness' || typeof bookForm !== 'function' || !bookForm('renew')) return false;
-  window.open('/app.html?renew=' + encodeURIComponent(((todoItem.items || [])[0] || {}).renew || ''), '_blank', 'noopener');
+  window.open('/app.html?renew=' + encodeURIComponent(((todoItem.items || [])[0] || {}).renew || '') + '#/app/readiness', '_blank', 'noopener');
   return true;
 }
 /** todoGo(i) → opens the screen the i-th To do row names; a row with no known screen says it starts after an update */

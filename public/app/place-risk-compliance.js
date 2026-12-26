@@ -71,7 +71,7 @@
     var paper = one.screen === 'readiness' ? one.key.split('|').slice(1).concat(one.what) : null;
     var adding = paper && one.state === 'not_looked';
     if (paper && !adding && !(typeof bookForm === 'function' && bookForm('renew'))) return '';
-    var href = paper ? '/app.html?renew=' + encodeURIComponent(paper.join('|')) : screenHref(one);
+    var href = paper ? '/app.html?renew=' + encodeURIComponent(paper.join('|')) + '#/app/readiness' /* without it a signed-in owner is sent to Home and the box never opens */ : screenHref(one);
     var words = adding ? 'Add this paper' : STEPS[one.screen];
     return '<a data-cbsid="BKS031-B14" href="' + says.esc(href) + '" target="_blank" rel="noopener">' + says.esc(says.tx(words)) + '</a>';
   }
