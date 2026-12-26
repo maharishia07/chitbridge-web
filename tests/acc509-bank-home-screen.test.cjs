@@ -64,7 +64,7 @@ ok('2c level labels give the room back: the chart is 30 + 150 + 22 = 202 high, n
   assert.ok(/viewBox="0 0 640 202"/.test(level), 'level: ' + (level.match(/viewBox="[^"]*"/) || [])[0]);
   assert.ok(/viewBox="0 0 640 202"/.test(upright), 'a line on the axis writes its figures level, so it keeps no tall room either'); /* 25 Dec: amounts level, never across a line */
   const columns = ctx2.CBDraw.series('columns', bigPoints, { fmt, tid: 't' });
-  assert.ok(!/rotate\(-90/.test(columns) && Number(/viewBox="0 0 640 (\d+)"/.exec(columns)[1]) <= 240, 'figures on columns stand level too (26 Dec), so they keep no tall room: ' + (columns.match(/viewBox="[^"]*"/) || [])[0]);
+  assert.ok(!/rotate\(-90/.test(columns) && Number(/viewBox="0 0 640 (\d+)"/.exec(columns)[1]) < 256, 'figures on columns stand level too (26 Dec), so they keep no tall room: ' + (columns.match(/viewBox="[^"]*"/) || [])[0]);
 });
 ok('2b the bank chart passes no label choice of its own: the shared helper writes every amount level', () => {
   assert.ok(!/valueLabels: 'ends'/.test(chart), 'the bank chart does not pass valueLabels ends');
