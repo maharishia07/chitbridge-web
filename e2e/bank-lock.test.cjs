@@ -21,7 +21,7 @@ require('vm').runInThisContext(require('fs').readFileSync(pub('app/shop-time.js'
 require('vm').runInThisContext(require('fs').readFileSync(pub('app/helpers.js'), 'utf8'), { filename: 'helpers.js' });
 require('vm').runInThisContext(require('fs').readFileSync(pub('app/date-forms.js'), 'utf8'), { filename: 'date-forms.js' }); /* UX-294: the two house forms of a day, as the pages load them after helpers.js */
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (key) => (key === 'cb_locale' ? 'en-AU' : null), setItem() {}, removeItem() {} }, configurable: true }); /* an Australian shop: the order of day and month does not follow the machine */
-require('vm').runInThisContext(require('fs').readFileSync(pub('app/day-book-kind.js'), 'utf8'), { filename: 'day-book-kind.js' }); /* DUP-7:bank-lock asks bkPeriodHolding, which the page loads from here */
+require('vm').runInThisContext(require('fs').readFileSync(pub('app/day-book-kind.js'), 'utf8'), { filename: 'day-book-kind.js' }); /* DUP-7: bank-lock asks bkPeriodHolding, which the page loads from here */
 require(pub('app/lock-words.js')); /* FW24-R18: who locked a month and when is said by the Month lock page's own reader */
 const L = require(pub('app/bank-lock.js'));
 globalThis.CBBankLock = L;

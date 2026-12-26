@@ -155,7 +155,7 @@
   function filtersOf(cfg) {
     var weeks = function (rows) {
       return distinct(rows.slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }), function (row) { return weekOf(row.date); }, function (monday) {
-        return sayText('Week of') + ' ' + root.CBBankBand.dayText(monday).replace(/ \d{4}$/, '');
+        return sayText('Week of') + ' ' + root.CBBankBand.dayText(monday, 'short'); /* it stands in the list's Date filter: the list form, always with its year */
       });
     };
     return [
@@ -205,13 +205,13 @@
         views: viewsOf(cfg),
         columns: [
           { key: 'status', label: sayText('Status'), prio: 1, keep: true, w: 44, sort: 'status', html: true, cell: function (row) { var icon = labKit.statusIcon({ status: ICON[row.status] || row.status, name: sayText(STATUS[row.status]) }); return extra.wrapStatus ? extra.wrapStatus(row, icon) : icon; } },
-          { key: 'date', label: sayText('Date'), prio: 2, w: 112, sort: 'date', cell: function (row) { return root.CBBankPreview.dateText(row.date); } },
+          { key: 'date', label: sayText('Date'), prio: 2, w: 112, sort: 'date', cell: function (row) { return root.CBBankPreview.dateText(row.date, 'short'); } },
           { key: 'payee', label: sayText('Payee or note'), prio: 3, w: 380, html: true, cell: function (row) { return '<span class="bl-pay" data-cbsid="CMP077-D01" data-testid="bank-payee">' + root.esc(row.narration) + '</span>'; } },
           { key: 'out', label: sayText('Out'), prio: 4, keep: true, num: true, w: 140, sort: 'amount', html: true, cell: amountCell(true) },
           { key: 'in', label: sayText('In'), prio: 4, keep: true, num: true, w: 140, html: true, cell: amountCell(false) }
         ].concat(extra.columns || []),
         filters: filtersOf(cfg),
-        search: function (row) { return [row.narration, root.CBBankPreview.dateText(row.date), cfg.fmt(row.amount_minor), row.kind, sayText(STATUS[row.status])].join(' '); },
+        search: function (row) { return [row.narration, root.CBBankPreview.dateText(row.date, 'short'), root.CBBankPreview.dateText(row.date), cfg.fmt(row.amount_minor), row.kind, sayText(STATUS[row.status])].join(' '); },
         sorts: [
           { key: 'status', label: sayText('Pending first'), cmp: function (a, b) { return ORDER[a.status] - ORDER[b.status]; } },
           { key: 'date', label: sayText('Date'), cmp: function (a, b) { return String(a.date).localeCompare(String(b.date)); } },

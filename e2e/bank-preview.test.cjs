@@ -24,7 +24,7 @@ require(pub('app/shop-time.js')); /* the one date formatter: bank-preview-line.j
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (key) => (key === 'cb_locale' ? 'en-AU' : null), setItem() {}, removeItem() {} }, configurable: true });
 globalThis.shopDay = () => ''; /* helpers.js's plain writer stands here; date-forms.js takes every call that names a form, as these calls all do */
 for (const rel of ['engine/locale.js', 'app/date-forms.js']) require('vm').runInThisContext(read(rel), { filename: rel });
-const P =require(pub('app/bank-preview.js')),
+const P = require(pub('app/bank-preview.js')),
   POST = require(pub('app/cap-bank-post.js'));
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
