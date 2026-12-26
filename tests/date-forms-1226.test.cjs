@@ -33,6 +33,6 @@ const helpers = read('helpers.js');
 assert(helpers.includes("return form && typeof dateForm === 'function' ? dateForm : plain;"), 'the one choice');
 assert(helpers.includes('return shopWriter(form, shopDayPlain)(value, form);'), 'shopDay');
 assert(helpers.includes('return shopWriter(form, shopStampPlain)(value, form, true);'), 'shopStamp');
-const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8');
+const html = require('../e2e/lib/page-text.cjs').pageText('accounts.html');   /* the page's html and its own scripts, the one way a check reads a page */
 assert(html.indexOf('/app/date-forms.js') > 0 && html.indexOf('/app/date-forms.js') < html.indexOf('/app/helpers.js'), 'accounts.html loads it first');
 console.log('date-forms-1226: ok');
