@@ -5049,7 +5049,7 @@ function bkNeedAction(pid, row, kind) {
   var word = row.action === 'pay' ? (kind === 'customer' ? 'Receive' : 'Pay') : BK_NEED[row.why] ? BK_NEED[row.why][1] : '';
   if (!word) return '';
   if (row.action === 'terms') return bkSetTermsLink(pid);
-  if ((row.action === 'attach' && !row.chit_id) || (row.action === 'accept' && !bkMayAccept(row))) return '';
+  if ((row.action === 'attach' && !row.chit_id) || (row.action === 'accept' && !(bkMarkControl() && bkMayAccept(row)))) return '';
   return '<button type="button" class="cbl-tbtn bk-act" data-cbsid="CMP038-B01"' + bkMountAttribute('CMP038') + ' data-b="need-act-' + esc(row.action) + '" data-testid="bill-act-' + esc(row.ref) + '" onclick="event.stopPropagation();bkNeedDo(\'' + escJs(pid) + "','" + escJs(row.ref) + '\',this)">' + esc(tx(word)) + '</button>';
 }
 /** Attach: pick the file for the bill's chit; a held bill then offers its release, any other reads again (nothing posts by itself) */

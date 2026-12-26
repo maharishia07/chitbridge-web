@@ -1,6 +1,6 @@
 /* app/cap-books-override.js — CB ACCOUNTS · THE OWNER'S OVERRIDE OF A HOLD (FIN-126, DECISIONS 16 Nov): the owner ends a hold the auditor put on a bill, with a reason; the auditor then accepts it or raises it again.
  * OWNS      bkAskOverride (Release pressed by a seat that may not take the hold off: the question, or the server's words) · bkSendOverride (the one write) · bkMayAccept · bkOpenAccept (the auditor's side)
- * CALLED BY cap-books.js at run time (bkAskRelease, bkNeedAction, bkNeedDo) · loaded by public/accounts.html, crm.html, finance.html, tasks.html (script tag right after cap-books-needs.js) and app.html CAP_WITH books; its functions are global
+ * CALLED BY cap-books.js at run time (bkAskRelease, bkNeedAction, bkNeedDo) · loaded by public/accounts.html only (script tag right after cap-books-needs.js): the one page of the books that loads the mark control (cap-mark.js), and cap-books.js comes here only when that control is there; its functions are global
  * FLOW      Release → marks.mayCheck no → bkAskOverride → the mark's own actions.set_kinds.overridden → yes: bkReasonDialog → marks.set(entry, 'overridden', reason) → the bills are read again · no: its `why` is said
  *           the auditor: a bill whose reason is `overridden` → Check → the mark's sheet (Mark checked · Put on hold · Ask a question) → the bills are read again
  * CARD      16-finance/cb-finance
