@@ -27,13 +27,22 @@
     row.out_minor += day.out_minor; /* sum-ok: the same */
     row.balance_minor = day.balance_minor;
   }
+  /** does this day get a row of its own: it crosses zero; within a month it pays out; beyond a month it is the lowest day */
+  function standsAlone(cash, day, before) {
+    var apart = cash.days > 30 ? day.date === (cash.lowest || {}).date : day.out_minor > 0;
+    return apart || crossed(before, day.balance_minor);
+  }
+  /** may this day go into the row before it */
+  function joins(last, alone, week) {
+    return !!last && !alone && !last.alone && last.week === week;
+  }
   /** the days that move money, as rows: within a month by what they do, beyond it by the week of the view they fall in */
   function rowsOf(cash) {
-    var rows = [], before = cash.opening_minor, long = cash.days > 30, low = (cash.lowest || {}).date;
-    (cash.series || []).forEach(function (day, at) {
+    var rows = [], before = cash.opening_minor;
+    (cash.series || []).forEach(function (day, position) {
       if (!day.in_minor && !day.out_minor) return;
-      var alone = crossed(before, day.balance_minor) || (long ? day.date === low : day.out_minor > 0), last = rows[rows.length - 1], week = long ? Math.floor(at / 7) : 0;
-      if (!alone && last && !last.alone && last.week === week) join(last, day);
+      var alone = standsAlone(cash, day, before), last = rows[rows.length - 1], week = cash.days > 30 ? Math.floor(position / 7) : 0;
+      if (joins(last, alone, week)) join(last, day);
       else rows.push(Object.assign(oneDay(day), { alone: alone, week: week }));
       before = day.balance_minor;
     });

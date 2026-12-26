@@ -14,18 +14,18 @@
 (function (root) {
   var parts = Object.create(null);
 
-  function add(part) {
+  function addPart(part) {
     if (!part || !part.key || typeof part.body !== 'function') throw new Error('a risk part needs a key and a body');
     if (parts[part.key]) throw new Error('the risk part ' + part.key + ' is registered twice');
     parts[part.key] = part;
   }
   /** the keys the person switched off (ui preference risk_parts_off) */
-  var off = function (prefs) { return (prefs && Array.isArray(prefs.risk_parts_off) ? prefs.risk_parts_off : []); };
+  var hiddenKeys = function (prefs) { return (prefs && Array.isArray(prefs.risk_parts_off) ? prefs.risk_parts_off : []); };
   /** is the books switch on for this part: a new form waits for the owner's acceptance there (books-form DEFAULT_PARTS) */
   var switchedOn = function (key) { return typeof root.bookForm === 'function' && root.bookForm('risk-' + key); };
   /** the parts to draw, in order; a part not drawn leaves the server's plain band */
   function shown(prefs) {
-    var hidden = off(prefs);
+    var hidden = hiddenKeys(prefs);
     return Object.keys(parts)
       .map(function (key) { return parts[key]; })
       .filter(function (part) { return hidden.indexOf(part.key) < 0 && switchedOn(part.key); })
@@ -50,8 +50,8 @@
   }
 
   /* a part file is fetched with its switch word and may run before this file: what waits is taken now, what comes later is added at once */
-  (root.CBRiskQueue || []).forEach(add);
-  root.CBRiskQueue = { push: add };
-  root.CBRiskParts = { add: add, shown: shown, tile: tile, body: body, off: off };
+  (root.CBRiskQueue || []).forEach(addPart);
+  root.CBRiskQueue = { push: addPart };
+  root.CBRiskParts = { add: addPart, shown: shown, tile: tile, body: body, off: hiddenKeys };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBRiskParts;
 })(typeof window !== 'undefined' ? window : globalThis);
