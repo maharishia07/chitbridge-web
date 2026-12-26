@@ -14,7 +14,7 @@ var OV_FIND_WORDS = {
   dup: 'Possible duplicate payment',
   high: 'Much higher than usual for that payee',
   no_tax_invoice: 'Supplier bills with no tax invoice',
-  overdue: 'Overdue supplier bills'
+  overdue: 'Late supplier bills'
 };
 var OV_FIND_WAIT_MS = 100, OV_FIND_TRIES = 80;
 /** the supplier side of the one Dues read (cap-books-needs.js owns the reasons): counts as the server sent them; looked false when there is no answer */

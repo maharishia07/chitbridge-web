@@ -551,7 +551,7 @@ async function catsetSelToggle(flag, code, on) {
   }
 }
 
-var _UNITSEL = null; // the entity's chosen units, as last read
+var _UNITSEL = null, _UNITFAILED = null; // the entity's chosen units, as last read · the error of a read that failed (never shown as none)
 /**
  * ⭐⭐ WHAT EACH CHOSEN UNIT ALLOWS — { kg: { decimals, tol, min_qty } } — as last read.
  * Athi, 2026-09-12: *"for each entity we can set decimal allowed, if so tollerance and min qty... and each
@@ -750,12 +750,10 @@ async function catsetUomRuleSet(unit, field, value) {
 }
 
 function catsetUnitsHTML() {
-  var catalogueApi = typeof CBCatalogue !== 'undefined' ? CBCatalogue : null;
-  if (!catalogueApi || !catalogueApi.UNIT_KINDS) return catsetCard('⚖️ Units of measure', '<div class="catset-none">not loaded</div>');
-  if (_UNITSEL === null) {
-    catsetUnitsLoad();
-    return catsetCard('⚖️ Units of measure', '<div class="catset-load">reading…</div>');
-  }
+  if (typeof CBCatalogue === 'undefined' || !CBCatalogue.UNIT_KINDS) return catsetCard('⚖️ Units of measure', '<div class="catset-none">not loaded</div>');
+  var catalogueApi = CBCatalogue;
+  if (_UNITFAILED) return catsetCard('⚖️ Units of measure', scrErr(_UNITFAILED, tx('your units'), '_UNITFAILED=null;catsetPaintDetail()'));
+  if (_UNITSEL === null) { catsetUnitsLoad(); return catsetCard('⚖️ Units of measure', '<div class="catset-load">reading…</div>'); }
 
   var selected = _UNITSEL,
     aliases = catalogueApi.UNIT_ALIASES || {},
@@ -848,18 +846,15 @@ function catsetUnitsHTML() {
 }
 /* loads the shop's chosen units, unit rules and languages (English always kept), then repaints the detail */
 async function catsetUnitsLoad() {
-  try {
-    var reply = await api('policyGet');
-    var flags = (reply && reply.flags) || {};
-    _UNITSEL = flags.units || [];
-    _UNITRULES = flags.unit_rules && typeof flags.unit_rules === 'object' ? flags.unit_rules : {};
-    /* ⚠️ English is forced in even if the stored set somehow lacks it — see catsetLangBar(). */
-    var list = Array.isArray(flags.languages) && flags.languages.length ? flags.languages.slice() : ['en'];
-    if (list.indexOf('en') < 0) list.unshift('en');
-    _LANGSEL = list;
-  } catch (e) {
-    _UNITSEL = [];
-  }
+  var read = await apiRead('policyGet'); /* SET-100: not read is never "nothing ticked": units, unit_rules and languages are each sent whole, so the card holds none of the three */
+  _UNITFAILED = read.state === 'failed' ? read.error : null;
+  var flags = (read.data && read.data.flags) || {};
+  _UNITSEL = _UNITFAILED ? null : flags.units || [];
+  _UNITRULES = _UNITFAILED ? null : flags.unit_rules && typeof flags.unit_rules === 'object' ? flags.unit_rules : {};
+  /* ⚠️ English is forced in even if the stored set somehow lacks it — see catsetLangBar(). */
+  var list = Array.isArray(flags.languages) && flags.languages.length ? flags.languages.slice() : ['en'];
+  if (list.indexOf('en') < 0) list.unshift('en');
+  if (!_UNITFAILED) _LANGSEL = list;
   catsetPaintDetail();
 }
 /**

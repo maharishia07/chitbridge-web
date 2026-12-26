@@ -116,7 +116,7 @@ console.log('books-form-switch: ok');
   assert.ok(/data-find="dues\|overdue"/.test(bill()), 'the adviser: the press stands, the list is Dues');
   assert.strictEqual(F.ovFindBillsPage(), 'dues');
   sandbox.MENU_VIEWS = [['daybook'], ['overview']];
-  assert.ok(/Overdue supplier bills/.test(bill()) && !/<button/.test(bill()), 'neither list: words only');
+  assert.ok(/Late supplier bills/.test(bill()) && !/<button/.test(bill()), 'neither list: words only');
   const unseen = F.ovFindBoxHtml({ looked: false, rows: [] }, { looked: false, rows: [] }, money);
   assert.ok(/Supplier bills: not looked at here</.test(unseen), 'a seat that may not look is told so, not that a read failed');
   delete sandbox.MENU_VIEWS;

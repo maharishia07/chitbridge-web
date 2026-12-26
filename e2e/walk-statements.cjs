@@ -122,7 +122,7 @@ W.run('statements', async (w) => {
     await A.page.waitForSelector('[data-testid="bs-table"]', { timeout: 15000 });
     const net = await text(A.page, '[data-testid="bs-net"]'), html = await A.page.content();
     const noteRow = await A.page.evaluate(() => { const n = document.querySelector('[data-testid="st-netof"]'); const tr = n && n.closest('tr'); return !!(tr && /GST payable/.test(tr.textContent)); });
-    await A.page.click('[data-testid="bs-open-1400"]');
+    await A.page.click('tr.bk-side-assets [data-testid="bs-open-1400"]');
     await A.page.waitForSelector('[data-testid="drill-1400"]', { timeout: 8000 });
     const q = A.S.calls.filter((c) => /ledger\/1400/.test(c)).pop() || '';
     await shot(A.page, 'bs-1366');

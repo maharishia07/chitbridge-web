@@ -65,6 +65,7 @@ globalThis.api = async (key, o) => {
 globalThis.confirmAsk = (title, body, yes, onYes) => { asked = { title, body, yes }; if (pressYes) onYes(); };
 
 (0, eval)(fs.readFileSync(path.join(ROOT, 'public', 'app', 'cap-quotes-form.js'), 'utf8'));
+(0, eval)(fs.readFileSync(path.join(ROOT, 'public', 'app', 'rail-thread-words.js'), 'utf8')); /* RAIL-247: the one "not delivered" line, loaded on every page that loads cap-quotes.js */
 (0, eval)(fs.readFileSync(FILE, 'utf8'));
 const Q = globalThis.CBQuotes;
 assert(Q && typeof Q.mount === 'function', 'cap-quotes.js gives CBQuotes.mount');
@@ -113,6 +114,23 @@ async function test(name, fn) { try { posts.length = confirms.length = toasts.le
     const host = mkHost(); await Q.mount(host, CH);
     assert(has(host, /data-testid="quote-unconfirmed"/) && has(host, /not delivered yet/), 'the held mark is painted');
     assert(has(host, /quote-step-reached" data-step="now"/), 'the reached step is still "now"');
+  });
+
+  await test('RAIL-247: the server says why, the line says it shortly with the next step, for the buyer and for the seller, and names the OTHER side’s installation', async () => {
+    const jurisdiction = { document: 'quotation', seller_country: 'AU', buyer_country: 'IN', seller_installation: 'au-1', buyer_installation: 'in-1' };
+    const more = { business_json: { deal_type: 'rfq', jurisdiction } };
+    for (const [holder, where] of [[BUYER, 'au-1'], [SELLER, 'in-1']]) {
+      CHIT = chitFor(holder, more); CHIT.ctp_unconfirmed = { why: 'the far installation could not be reached — nothing was sent', failed: false, count: 1 }; ROUNDS = [];
+      const host = mkHost(); await Q.mount(host, CH);
+      assert(has(host, new RegExp('Waiting for ' + where + ' — not delivered yet · Their server does not answer\\. It is tried again by itself\\.')), 'the reason and the next step, waiting for ' + where);
+      assert(has(host, new RegExp('</span> Waiting for ' + where + ' — not delivered yet</li>')), 'the step list names the same installation, ' + where);
+    }
+    CHIT = chitFor(BUYER, more); CHIT.ctp_unconfirmed = { why: 'something this screen has never heard of', failed: true, words: 'Could not be confirmed to the other side', count: 2 }; ROUNDS = [];
+    const host = mkHost(); await Q.mount(host, CH);
+    assert(has(host, /Could not be confirmed to the other side · 2 changes · It could not be sent\. Tell the operator\.<\/div>/), 'a reason not on the list is for the operator, the count stays');
+    CHIT.ctp_unconfirmed = { why: 'redriven by the owner', failed: false, count: 1 };
+    const again = mkHost(); await Q.mount(again, CH);
+    assert(has(again, /Waiting for au-1 — not delivered yet<\/div>/), 'the queue’s own note adds nothing');
   });
 
   await test('the seller sees a request: Price it + Reject under round ids, and NO Accept (a request is priced, not accepted)', async () => {

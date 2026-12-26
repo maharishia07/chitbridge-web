@@ -141,7 +141,7 @@ W.run('marks', async (w) => {
   });
   await w.step('T1', 'the Query sheet is titled by the entry (number · day · amount), never the record id', async () => {
     const title = await txt(T('mk-title'));
-    return { ok: /^JV-0002 · 4 Nov 2026 · ₹[0-9,]+.[0-9]{2}$/.test(title) && !title.includes(E[1]), saw: title };
+    return { ok: /^JV-0002 · 04 Nov 2026 · ₹[0-9,]+.[0-9]{2}$/.test(title) && !title.includes(E[1]), saw: title };
   });
   await w.step('A4', 'the auditor · type the question, Ask: ONE write (query + note), the sheet closes, the row says Query', async () => {
     await page.fill(T('mk-note'), 'Why was rent posted to 4100?'); await shot('03-auditor-query-sheet');
@@ -180,7 +180,7 @@ W.run('marks', async (w) => {
     const dot = await txt(T('bell-dot')); await page.click(T('bell-btn')); await page.waitForSelector(T('bell-row'), { timeout: 8000 });
     const row = await txt(T('bell-row')); await shot('06b-owner-bell');
     await page.keyboard.press('Escape');
-    return { ok: dot === '1' && /raised a Query on/.test(row) && /JV-0002 · 4 Nov 2026 · .*880/.test(row), saw: 'dot ' + dot + ' · ' + row };
+    return { ok: dot === '1' && /raised a Query on/.test(row) && /JV-0002 · 04 Nov 2026 · .*880/.test(row), saw: 'dot ' + dot + ' · ' + row };
   });
   await w.step('B1b', 'W15-54 · the owner bell row for the Query is NOT disabled: pressing it opens the Query thread sheet on that entry (the same opener as the Day book chip)', async () => {
     if (!(await page.locator(T('bell-row')).isVisible())) await page.click(T('bell-btn')); await page.waitForSelector(T('bell-row'), { timeout: 8000 });
@@ -231,7 +231,7 @@ W.run('marks', async (w) => {
     S.bellFor = 'auditor'; await page.goto(base + '/network.html'); await page.waitForSelector('[data-testid="bell-dot"]', { timeout: 15000 });
     const dot = await txt(T('bell-dot')); await page.click(T('bell-btn')); await page.waitForSelector(T('bell-row'), { timeout: 8000 });
     const row = await txt(T('bell-row')); await shot('08b-auditor-bell'); await page.keyboard.press('Escape');
-    return { ok: dot === '1' && /replied to the Query on/.test(row) && /JV-0002 · 4 Nov 2026 · .*880/.test(row), saw: 'dot ' + dot + ' · ' + row };
+    return { ok: dot === '1' && /replied to the Query on/.test(row) && /JV-0002 · 04 Nov 2026 · .*880/.test(row), saw: 'dot ' + dot + ' · ' + row };
   });
   await w.step('A6', 'the auditor · opens the Query: the owner\'s reply is in the thread; Mark checked clears it (one write), the bar says 2 of 3, no open queries', async () => {
     await openDaybook();
