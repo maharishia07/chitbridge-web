@@ -77,7 +77,7 @@ const underButton = () => {
 };
 
 W.run('ledger-window-room', async (w) => {
-  for (const vp of [{ width: 1138, height: 640 }, { width: 1366, height: 768 }, { width: 1423, height: 800 }, { width: 390, height: 844 }]) {
+  for (const vp of [{ width: 1138, height: 640 }, { width: 1366, height: 768 }, { width: 1423, height: 800 }, { width: 1536, height: 864 }, { width: 390, height: 844 }]) {
     const ctx = await w.browser.newContext({ viewport: vp, timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
     const production = [];
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
