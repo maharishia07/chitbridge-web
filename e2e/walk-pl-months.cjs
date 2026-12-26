@@ -37,7 +37,7 @@ const reply = (by) => {
 
 function answer(route) {
   const q = route.request(), u = new URL(q.url()), p = u.pathname, m = q.method();
-  if (p === '/api/entities/me') return J(route, 200, { entity: { display_name: 'Bondi Grocer', currency_code: 'AUD' } });
+  if (p === '/api/entities/me') return J(route, 200, { entity: { display_name: 'Bondi Grocer', currency_code: 'AUD', country: 'AU', locale: 'en-AU' } });
   if (p === '/api/books/health') return J(route, 200, books.health({ currency: 'AUD', year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 }, country: books.csStatus('AU', 'Australia') }));
   if (p === '/api/books/pl') return J(route, 200, reply(u.searchParams.get('by')));
   if (/^\/api\/books\/ledger\//.test(p)) {
@@ -54,7 +54,7 @@ function answer(route) {
 
 W.run('pl-months', async (w) => {
   for (const vp of [{ width: 1366, height: 700 }, { width: 390, height: 844 }]) {
-    const ctx = await w.browser.newContext({ viewport: vp, locale: 'en-AU' /* an Australian shop's browser: the date helper keeps the locale's own order of day and month */, timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+    const ctx = await w.browser.newContext({ viewport: vp, locale: 'en-US' /* an American browser: the Australian shop's own country decides how a day is written */, timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
     const production = [];
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     await ctx.route(/railway\.app/, (r) => { production.push(r.request().url()); return r.abort(); });
