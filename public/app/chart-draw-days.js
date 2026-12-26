@@ -22,6 +22,8 @@
     WEEK = [1, 2, 3, 4, 5, 6, 7],
     MANY_DAYS = 3700 /* a range longer than ten years is a mistake, not a period */;
 
+  var NOT_READY = { none: 'No holidays entered yet', loading: 'Reading the holiday list', unread: 'Days of the week only here' };
+
   var same = function (text) {
     return text;
   };
@@ -82,8 +84,10 @@
 
   /** "1 of these 4 Mondays is a public holiday" for each ticked weekday, or what the list does not cover */
   function holidayLines(choice, shop, range, opts) {
-    var words = wordsOf(opts);
-    if (!shop || shop.state !== 'ready' || !range) return [];
+    var words = wordsOf(opts),
+      state = (shop && shop.state) || 'loading';
+    if (state !== 'ready') return choice && choice.holiday ? [words(NOT_READY[state]) + '.'] : []; /* a holiday tick without a list says why it kept nothing */
+    if (!range) return [];
     if (!covers(shop, range)) return shop.from && shop.to ? [words('Public holidays are listed from') + ' ' + dateWords(shop.from) + ' ' + words('to') + ' ' + dateWords(shop.to) + '.'] : [];
     var days = daysIn(range, opts && opts.today);
     return ((choice && choice.weekdays) || []).map(function (weekday) {
@@ -110,9 +114,9 @@
   /** the holiday tick in each state of the list: it stays where it is and says why it cannot be used */
   function holidayTick(choice, shop, words) {
     var state = (shop && shop.state) || 'loading';
-    if (state === 'unread') return '<span class="cbdays-why">' + escape(words('Days of the week only here.')) + '</span>';
+    if (state === 'unread') return '<span class="cbdays-why">' + escape(words(NOT_READY.unread) + '.') + '</span>';
     var unsure = state === 'ready' && Object.keys(shop.days || {}).some(function (day) { return shop.days[day].unsure; });
-    var why = state === 'none' ? words('No holidays entered yet') : state === 'loading' ? words('Reading the list') : unsure ? words('not confirmed') : '';
+    var why = state !== 'ready' ? words(NOT_READY[state]) : unsure ? words('not confirmed') : '';
     return tick('holiday', '1', choice.holiday, words('Public holiday'), state !== 'ready') + (why ? '<span class="cbdays-why">' + escape(why) + '</span>' : '');
   }
   function controlHtml(choice, shop, opts) {

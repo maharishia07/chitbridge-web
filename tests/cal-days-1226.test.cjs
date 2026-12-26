@@ -66,6 +66,7 @@ for (const [state, words] of [['none', 'No holidays entered yet'], ['unread', 'D
   const h = holder();
   days.control(h, {}, { state }, () => {});
   assert.ok(h.innerHTML.includes(words), state);
+  assert.ok(days.sentence({ holiday: true }, { state }, october, null).includes(words), 'the sentence says it too: ' + state);
   assert.strictEqual(/data-days="busy"/.test(h.innerHTML), false);
 }
 ok('no list: said beside the choice; a seat that cannot read it: days of the week only');
