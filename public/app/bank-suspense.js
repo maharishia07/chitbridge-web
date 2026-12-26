@@ -1,5 +1,5 @@
 /* app/bank-suspense.js — what is PARKED in Suspense, in one quick look across all months: the ONE count, the strip, the list page (#bank/suspense) (walk 23 Dec 2026, FW6-09 P1)
- * OWNS      bsuRead (the ONE reader of count · total · oldest · items, from EVERY page of GET /api/books/suspense/items; no figure from a part) · bsuCount / bsuItemsFor · bsuStripHtml (the one tappable row) · bsuPageHtml + bsuDrawn (the list page) · bsuOpen / bsuLeave · bsuParkRule (a rule that is a PARK is never kept as an answer)
+ * OWNS      bsuRead (the ONE reader of count · total · oldest · items, from EVERY page of GET /api/books/suspense/items; no figure from a part) · bsuCount / bsuItemsFor · bsuStripHtml (the one tappable row) · bsuPageHtml + bsuDrawn (the list page) · bsuOpen / bsuParkRule (a rule that is a PARK is never kept as an answer)
  * CALLED BY cap-bank-statements.js bkstHomeHtml (the strip) · bank-hub-tabs.js bankHubPageHtml (the strip) and bankHubDrawn (the page) · bank-hub-card.js (bsuCountFor feeds the card's ONE next action) · cap-bank.js bkbRules (the park guard); tests e2e/bank-suspense.test.cjs
  * FLOW      GET /suspense/items (api lib/books-suspense.itemsAsAt: the SAME reader the sign-off refusal and the trial balance caveat use) ──▶ bsuShape (open items only; the total is the SUM of what is left, never the api's credit-minus-debit net) ──▶ strip, card, list: all read this one object.
  * ⭐ NOTHING IS POSTED HERE. Resolving goes through the existing tax-aware bank answer flow (decided 23 Dec 2026): not built in this slice; the list says how a line is resolved today.
@@ -88,7 +88,7 @@ function bsuRowHtml(item, currency) {
 }
 /** the list page: everything parked, all months, and the total */
 function bsuPageHtml() {
-  const trail = '<nav class="bkh-trail"><button type="button" data-cbsid="BKS014-B99" class="bks-link bkh-back" data-testid="bank-suspense-back" onclick="bsuLeave()">← ' + bkstE(tx('Bank')) + '</button><h3 class="bkh-acct">' + bkstE(tx('Parked in Suspense')) + '</h3></nav>';
+  const trail = '<nav class="bkh-trail"><h3 class="bkh-acct">' + bkstE(tx('Parked in Suspense')) + '</h3></nav>';
   if (PARKED.failed) return trail + PARKED.failed;
   if (!PARKED.answer) return trail + '<div class="pe-note" role="status" data-testid="bank-suspense-reading">' + bkstE(tx('Reading the parked lines…')) + '</div>';
   const answer = PARKED.answer, rows = answer.items.map((item) => bsuRowHtml(item, answer.currency)).join('');
@@ -108,11 +108,6 @@ function bsuDrawn(host) {
 function bsuOpen() {
   bsuStale();
   try { history.pushState({ bsu: 1 }, '', PARKED_ADDRESS); } catch (failure) { bkQuiet('bank-suspense-history', failure); }
-  bankStmtPaint();
-}
-/** "← Bank" */
-function bsuLeave() {
-  try { history.replaceState(null, '', '#bank'); } catch (failure) { bkQuiet('bank-suspense-history', failure); }
   bankStmtPaint();
 }
 window.addEventListener('popstate', () => { if (typeof bankStmtPaint === 'function' && /^#bank/.test(location.hash || '')) bankStmtPaint(); });

@@ -336,7 +336,7 @@ function bankAsAtHtml() {
 }
 /** the one line over a statement's lines: ← Bank, nothing else. ACC-509 (Athi 10 Dec, P-02): the band under it already names the account large and says the period, so the trail no longer says them a second time */
 function bankHomeTrailHtml() {
-  return '<nav class="bkh-trail" data-testid="bank-home-trail" aria-label="' + bkhE(tx('Where you are')) + '"><button data-cbsid="BKS014-B46" type="button" class="bks-btn bkh-back" id="bkh_back" data-testid="bank-home-back" onclick="bankHomeBack()">← ' + bkhE(tx('Bank')) + '</button>' + bankAsAtHtml() + '</nav>';
+  return '<nav class="bkh-trail" data-testid="bank-home-trail" aria-label="' + bkhE(tx('Where you are')) + '">' + (window.CBBack ? CBBack.html() : '') + bankAsAtHtml() + '</nav>';
 }
 /** the lines are on screen (cap-bank.js bankPaint): the view is 'lines' and the browser has an entry to go Back to */
 function bankHomeEnter() {
@@ -353,12 +353,6 @@ function bankHomeEnter() {
     bkQuiet('bank-home-history', failure);
   }
 }
-/** the step back landed on an address that is not the bank's (bankHomeRoute leaves those alone): the home is shown all the same */
-const bankHomeAfterBack = () => {
-  if (BANK_PAGE.view !== 'lines') return;
-  history.replaceState(history.state, '', '#bank'); /* never the bank shown under another page's address */
-  bankHomeShow();
-};
 /** back on the home after a Read: the list is where it was left, on the button pressed (after the chart above has taken its height) */
 function bkstBackToRead() {
   const id = BKST.readFrom;
@@ -376,12 +370,6 @@ function bkstBackToRead() {
 const bankOpenInMonth = (month) => { const read = BANK_PAGE.counts && BANK_PAGE.parsed; return !read || month < String(read.from || '').slice(0, 7) || month > String(read.to || '').slice(0, 7) ? null : bankLineCounts(month).toAdd; }; /* the figure said "to answer": the button's own (a line that waits, is before the books or signed is not in it) */
 /** lines of the month still open for a sign-off (waiting ones too), else 0: a month with none to answer and some open is never offered "Sign off" */
 const bankOpenLinesInMonth = (month) => (bankOpenInMonth(month) === null ? 0 : bankLineCounts(month).open);
-/** Back: one step in the browser's history when the lines were entered from the home (the popstate paints the home), else straight to the home */
-function bankHomeBack() {
-  if (!(history.state && history.state.bk)) return bankHomeShow();
-  window.addEventListener('popstate', bankHomeAfterBack, { once: true }); /* added after bankHomeRoute's own listener, so it runs after it */
-  history.back();
-}
 /** the home over everything: the lines are cleared from the screen, the box is read again (a sign-off just made shows) */
 function bankHomeShow() {
   BANK_PAGE.view = 'home';

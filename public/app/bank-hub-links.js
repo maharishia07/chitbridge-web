@@ -32,7 +32,7 @@ function bhlDuesOn(side) {
 }
 /** the bar's words: "Back to Bank · Everyday · Needs you", the account named by `nameOf(code)` and the tab by `tabWords` */
 function bhlBarHtml(place, nameOf, tabWords) {
-  if (!place) return '';
+  if (!place || window.CBBack) return ''; /* the title row's way back says it (way-back.js) */
   const where = [tx('Bank'), nameOf(place.acct), tabWords[place.tab] ? tx(tabWords[place.tab]) : ''].filter(Boolean).join(' · ');
   return '<button data-cbsid="BKS014-B99" type="button" class="bks-btn" data-testid="bank-return" onclick="bankLinkBack()">← ' + bkstE(tx('Back to')) + ' ' + bkstE(where) + '</button>';
 }
