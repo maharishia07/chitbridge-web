@@ -972,7 +972,7 @@ function payFormHtml(kind, offer) {
 /** the sheet's footer: Cancel · Record (· "Not paid yet — remind me" on Receive) */
 function payFootHtml(kind) {
   return (
-    '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' onclick="closeModal()">' + tx('Cancel') + '</button><button data-cbsid="CMP042-B02"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' class="pri" data-testid="pay_record" data-sheet-save onclick="payRecord()">' + tx('Record') + '</button>' + (kind === 'supplier' ? '' : '<button data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' data-testid="pay_remind" onclick="payRemind()">' + tx('Not paid yet — remind me') + '</button>')
+    '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' onclick="closeModal()">' + tx('Cancel') + '</button><button data-cbsid="CMP042-B02"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' class="pri" data-testid="pay_record" data-sheet-save onclick="payRecord()">' + tx('Record') + '</button>' + (kind === 'supplier' || (typeof bkMayRemind === 'function' && !bkMayRemind()) ? '' : '<button data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' data-testid="pay_remind" onclick="payRemind()">' + tx('Not paid yet — remind me') + '</button>')
   );
 }
 /** the row the ONE dues read holds for a party, or an empty row */
@@ -4808,7 +4808,7 @@ function bkDuesActs(party) {
     ')">' +
     esc(tx(bkDuesAdvance(party) ? 'Get back' : receivable && Number(party.balance_minor) < 0 ? 'Adjust' : receivable ? 'Receive' : 'Pay')) +
     '</button>' +
-    (receivable && !bkDuesCustomerCredit(party)
+    (receivable && (typeof bkMayRemind !== 'function' || bkMayRemind()) && !bkDuesCustomerCredit(party)
       ? '<button data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-testid="dues-remind-' +
         id +
         '" onclick="event.stopPropagation();bkRemind(\'' +
@@ -4875,7 +4875,7 @@ function bkRemindClose() {
   var press = bkRemindBtnId && document.querySelector('[data-testid="' + bkRemindBtnId + '"]'); if (press) press.focus({ preventScroll: true });
 }
 if (typeof CBSheetKeys !== 'undefined') CBSheetKeys.exitWhen('remind_thread', bkRemindClose, function () { return !!document.getElementById('remind_thread'); });
-/* start a reminder to one party by opening their chit thread */
+var bkMayRemind = () => typeof CBBooksActing === 'undefined' || CBBooksActing.mayCall('/api/crm/parties/:id/interactions', 'POST'); /* a reminder is recorded on the client's party: a firm's seat may not */
 function bkRemind(pid, btn) {
   bkRemindBtnId = (btn && btn.getAttribute && btn.getAttribute('data-testid')) || bkRemindBtnId;
   if (typeof CBThread === 'undefined' || !CBThread) {

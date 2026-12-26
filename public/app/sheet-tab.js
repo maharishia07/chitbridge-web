@@ -85,7 +85,11 @@
     if (!make || !make()) return false;
     var tab = root.open('', '_blank');
     if (!tab) return false;
-    var done = function () { write(tab, make()); };
+    var done = function () {
+      var sheet = make();
+      if (sheet) write(tab, sheet);
+      else tab.close(); /* nothing to show after the tax number was read: no empty tab is left */
+    };
     var reading = root.CBBooksSheet && root.CBBooksSheet.read && root.CBBooksSheet.read();
     if (reading && reading.then) reading.then(done, done);
     else done();
