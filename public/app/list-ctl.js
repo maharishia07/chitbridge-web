@@ -2629,14 +2629,14 @@ ctx.pin = cols.filter(function (item) {
      overflow it. Before: every list took the window's rest (an empty sessions list painted 2,400 px of nothing), and a list scrolled up out of
      a scrolling pane (its top NEGATIVE) grew by the scrolled distance. Now: the top is clamped at the window's edge, the natural height is
      measured with the inline height off, and the window height is set only when the content would overflow it. */
-  function fit(I) {
-    if (I.o.fill === false || !I.el.getBoundingClientRect) return;
-    var top = Math.max(0, I.el.getBoundingClientRect().top), below = typeof I.o.bottom === 'function' ? I.o.bottom(I.el) : I.o.bottom, /* a page may MEASURE what stands under its list, and name a lower floor */
-      avail = Math.max(I.o.floor || 300, Math.floor(root.innerHeight - top - (below == null ? 8 : below)));
-    I.el.style.height = '';
-    var natural = I.el.scrollHeight;
-    I.el.style.height = natural > avail ? avail + 'px' : '';
-    I.el.setAttribute('data-cbl-fit', natural > avail ? 'window' : 'content');
+  function fit(inst) {
+    if (inst.o.fill === false || !inst.el.getBoundingClientRect) return;
+    var top = Math.max(0, inst.el.getBoundingClientRect().top), below = typeof inst.o.bottom === 'function' ? inst.o.bottom(inst.el) : inst.o.bottom, /* a page may MEASURE what stands under its list, and name a lower floor */
+      avail = Math.max(inst.o.floor || 300, Math.floor(root.innerHeight - top - (below == null ? 8 : below)));
+    inst.el.style.height = '';
+    var natural = inst.el.scrollHeight;
+    inst.el.style.height = natural > avail ? avail + 'px' : '';
+    inst.el.setAttribute('data-cbl-fit', natural > avail ? 'window' : 'content');
   }
 
   /* ═════ actions ═════ */
