@@ -45,17 +45,16 @@
     if (step === 'call') return tx('Call');
     return step === 'remind' ? tx('Remind') : '';
   }
-  /** one money column: what is late; else what is owed, with the word why it is not late */
+  /** one money column: what is late; else what is owed, in grey. The word why it is not late stands under Days late, so the money column stays narrow */
   function lateCell(row, currency) {
     if (row.days_late) return '<b>' + esc(bkMoney(row.late_minor, currency)) + '</b>';
-    if (!Number(row.balance_minor)) return bkLgDash();
-    var why = bkDuesCustomerCredit(row) ? tx('paid ahead') : tx('not due');
-    return '<span style="color:var(--grey)">' + esc(bkMoney(Math.abs(Number(row.balance_minor)), currency)) + ' · ' + esc(why) + '</span>';
+    return Number(row.balance_minor) ? grey(bkMoney(Math.abs(Number(row.balance_minor)), currency)) : bkLgDash();
   }
   function daysCell(row) {
-    if (!row.days_late) return bkLgDash();
+    if (!row.days_late) return Number(row.balance_minor) ? grey(bkDuesCustomerCredit(row) ? tx('paid ahead') : tx('not due')) : bkLgDash();
     return '<span' + (row.late_band === 'over60' ? ' style="color:var(--red,#a32a1f);font-weight:600"' : '') + '>' + esc(String(row.days_late)) + '</span>';
   }
+  function grey(words) { return '<span style="color:var(--grey)">' + esc(words) + '</span>'; }
   function promisedCell(row, currency) {
     var promise = row.promise;
     if (!promise) return bkLgDash();
@@ -74,10 +73,10 @@
     return [
       Object.assign({}, names, { w: 200 }),
       { key: 'late', label: tx('Late'), prio: 1, keep: true, num: true, sort: 'late', w: 130, html: true, cell: function (row) { return lateCell(row, currency); } },
-      { key: 'days', label: tx('Days late'), prio: 1, num: true, w: 80, html: true, cell: daysCell },
+      { key: 'days', label: tx('Days late'), prio: 1, keep: true, num: true, w: 90, html: true, cell: daysCell },
       { key: 'contact', label: tx('Last contact'), prio: 4, w: 120, html: true, cell: function (row) { return esc(contactWords(row.last_contact)) || bkLgDash(); } },
       { key: 'promised', label: tx('Promised'), prio: 3, w: 150, html: true, cell: function (row) { return promisedCell(row, currency); } },
-      { key: 'next', label: tx('Next step'), prio: 2, w: 100, html: true, cell: function (row) { return esc(nextWords(row)) || bkLgDash(); } },
+      { key: 'next', label: tx('Next step'), prio: 2, keep: true, w: 90, html: true, cell: function (row) { return esc(nextWords(row)) || bkLgDash(); } },
       old.needs && Object.assign({}, old.needs, { prio: 6, w: 170 }),
       old.oldest && Object.assign({}, old.oldest, { prio: 6, w: 170, cell: oldestCell }),
       Object.assign({}, old.act, { w: 150 })
