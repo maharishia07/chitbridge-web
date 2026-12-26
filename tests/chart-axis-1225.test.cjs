@@ -162,10 +162,13 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
     assert(found.length && found.every((one) => one === upright), found.length + ' amounts, upright: ' + found.join(' '));
   };
   const rising = [5100000, 5120000, 5140000, 5160000, 5180000, 5200000, 5220000, 5240000, 5260000, 5280000, 5830000, 5833817];
-  expect('highest beside the last: they meet, all stand upright', () => all(rising, shown(1, 11, 12), true));
-  expect('highest in the middle: level, as before', () => all(rising, shown(1, 6, 12), false));
-  expect('highest beside the first: upright', () => all([5830000, 5833817].concat(rising.slice(2)), shown(1, 2, 12), true));
-  expect('every month shown, twelve of them: upright', () => all(rising, null, true));
+  /* 26 Dec: a column's amount is never turned; every month has one, on two levels where neighbours would meet */
+  expect('twelve months: twelve amounts, all level', () => { all(rising, null, false); assert.strictEqual(amounts(draw(rising)).length, 12); });
+  expect('where neighbours would meet they stand on two levels', () => assert.strictEqual(new Set(Array.from(draw([5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000, 5830000]).matchAll(/<text x="[-\d.]+" y="([-\d.]+)" text-anchor="\w+" data-testid="t-value"/g), (found) => found[1])).size, 2));
+  expect('a loss stands below its column, a gain above', () => {
+    const found = Array.from(draw([500000, -500000]).matchAll(/<text x="[-\d.]+" y="([-\d.]+)" text-anchor="\w+" data-testid="t-value"/g), (hit) => Number(hit[1]));
+    assert(found.length === 2 && found[0] < found[1], found.join(' '));
+  });
   expect('on a 360 wide page the drawing is 360 wide', () => assert(/viewBox="0 0 360 /.test(draw(rising, { fitWidth: 360, shownKeys: shown(1, 6, 12) }))));
   expect('the minus stands as the money writer puts it, at the side and on the month', () => {
     assert.strictEqual(say(-5000000, 'AUD'), '-A$50K');
