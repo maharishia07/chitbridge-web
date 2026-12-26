@@ -47,7 +47,6 @@ var CB_CATALOGUE_EP = {
   prodTemplate: { m: 'GET', p: '/api/products/template', ok: '✓' }, // the blank sheet in THIS catalogue's format
   prodPreflight: { m: 'POST', p: '/api/products/import/preflight', ok: '✓' }, // read a file before it becomes data — WRITES NOTHING
   prodImport: { m: 'POST', p: '/api/products/import', ok: '✓' }, // the commit half — a decision per column, confirm:true required
-  canSeeCosts: { m: 'GET', p: '/api/entities/me/can-see-costs', ok: 'y' }, // [OFFR-04] may this login see cost and price — a FIELD the client branches on, never a sentence
   /* MOVED from app.html's EP (F5 W1a): the item row's "from shop default" is resolve()'s catalogue rung, so catalogue.html reads the face too */
   catFaceGet: { m: 'GET', p: '/api/catalogue-face', ok: '✓' }, // b112 — load this entity's saved catalogue face (cross-device)
   catFacePut: { m: 'PUT', p: '/api/catalogue-face', ok: '✓' } // b112 — save (upsert) the whole catalogue face config

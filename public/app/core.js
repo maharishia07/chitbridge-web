@@ -1693,5 +1693,5 @@ var CB_DEFS_EP = {
   defListAll: { m: 'GET', p: '/api/definitions?all=1', ok: 'y' }, // the shelf, incl. retired
   defAdd: { m: 'POST', p: '/api/definitions', ok: 'y' },
   defSave: { m: 'PUT', p: '/api/definitions/:id', ok: 'y' }, // rules change => NEW VERSION
-  defRetire: { m: 'DELETE', p: '/api/definitions/:id', ok: 'y' } // retires, never deletes
+  defRetire: { m: 'DELETE', p: '/api/definitions/:id', ok: 'y' }, canSeeCosts: { m: 'GET', p: '/api/entities/me/can-see-costs', ok: 'y' } // retires, never deletes · canSeeCosts [OFFR-04]: may this login see cost and price; here because the catalogue and the quote rounds both ask it
 };

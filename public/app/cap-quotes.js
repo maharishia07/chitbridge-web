@@ -21,7 +21,6 @@
 
   var CB_QUOTE_EP = {
     quoteList: { m: 'GET', p: '/api/chits/:id/proposals', ok: 'y' }, // { proposals[], migrated } — my copy's rounds, newest last
-    canSeeCosts: { m: 'GET', p: '/api/entities/me/can-see-costs', ok: 'y' }, // does this login see prices: it decides for the buyer; a seller goes by the rounds' own mark
     quotePropose: { m: 'POST', p: '/api/chits/:id/proposals', ok: 'y', idem: 'attempt' }, // the seller prices · anyone else asks
     quoteAccept: { m: 'POST', p: '/api/chits/:id/proposals/:pid/accept', ok: 'y', idem: 'attempt' },
     quoteReject: { m: 'POST', p: '/api/chits/:id/proposals/:pid/reject', ok: 'y', idem: 'attempt' },
@@ -44,7 +43,8 @@
        the rounds were never registered ("Could not read the rounds" on SIT, 25 Oct). Reach it by name, as core.js epOf does; no page puts
        EP on window. */
     var endpoints = typeof EP !== 'undefined' ? EP : null; // eslint-disable-line no-undef
-    if (endpoints) for (var endpointKey in CB_QUOTE_EP) if (!endpoints[endpointKey]) endpoints[endpointKey] = CB_QUOTE_EP[endpointKey];
+    var tables = [CB_QUOTE_EP, root.CB_DEFS_EP || {}]; /* CB_DEFS_EP (core.js) holds canSeeCosts: one route, one name */
+    if (endpoints) tables.forEach(function (table) { for (var endpointKey in table) if (!endpoints[endpointKey]) endpoints[endpointKey] = table[endpointKey]; });
     return root.api(key, options);
   }
   /** a country (code or name) as a person reads it: "AU" -> Australia; a name stays */
