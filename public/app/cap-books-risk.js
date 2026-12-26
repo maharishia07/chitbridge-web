@@ -69,8 +69,7 @@ async function rkLoad() {
   try {
     const [answer, cash] = await Promise.all([api('booksRisk'), rkReadCash(), rkPartFiles()]);
     if (generation !== RISK.gen) return;
-    /* an answer that is not whole is said, never half drawn */
-    Object.assign(RISK, CBRiskWords.whole(answer) ? { answer: answer, cash: cash, state: 'ready', partData: {} } : { state: tx('Could not be read') });
+    Object.assign(RISK, rkAnswered(answer, cash));
   } catch (error) {
     if (generation !== RISK.gen) return;
     console.warn('risk: not read', error);
@@ -79,6 +78,8 @@ async function rkLoad() {
   }
   rkPaint();
 }
+/** what the page holds after a read: an answer that is not whole is said, never half drawn */
+const rkAnswered = (answer, cash) => (CBRiskWords.whole(answer) ? { answer: answer, cash: cash, state: 'ready', partData: {} } : { state: tx('Could not be read') });
 /** a refusal in the server's own words; a seat without costs is told what every report tells it */
 function rkRefusedWords(error) {
   if (error.data && error.data.code === 'COST_BLIND') return CBRoles.refusal('costs');
