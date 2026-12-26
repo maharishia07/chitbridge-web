@@ -42,8 +42,9 @@ function periodEndStep(month, step, index) {
 /** a month opened: its steps in the server's order, else the month's own sentence */
 function periodEndSteps(month) {
   var steps = month.steps || [];
-  if (!steps.length) return '<p class="pe-none">' + esc(month.next || tx('Nothing to do')) + '</p>';
-  return '<ol class="pe-steps">' + steps.map(function (step, index) { return periodEndStep(month, step, index); }).join('') + '</ol>';
+  var note = month.note && month.note.words ? '<p class="pe-none" data-testid="pe-note-' + esc(month.month) + '">' + esc(month.note.words) + '</p>' : ''; /* a month closed without a bank statement keeps its note */
+  if (!steps.length) return note || '<p class="pe-none">' + esc(month.next || tx('Nothing to do')) + '</p>';
+  return note + '<ol class="pe-steps">' + steps.map(function (step, index) { return periodEndStep(month, step, index); }).join('') + '</ol>';
 }
 /** a step's button: the page we have today for it (the server names the view) */
 function periodEndOpen(view) {
