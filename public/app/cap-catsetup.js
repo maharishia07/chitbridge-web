@@ -753,10 +753,7 @@ function catsetUnitsHTML() {
   var catalogueApi = typeof CBCatalogue !== 'undefined' ? CBCatalogue : null;
   if (!catalogueApi || !catalogueApi.UNIT_KINDS) return catsetCard('⚖️ Units of measure', '<div class="catset-none">not loaded</div>');
   if (_UNITFAILED) return catsetCard('⚖️ Units of measure', scrErr(_UNITFAILED, tx('your units'), '_UNITFAILED=null;catsetPaintDetail()'));
-  if (_UNITSEL === null) {
-    catsetUnitsLoad();
-    return catsetCard('⚖️ Units of measure', '<div class="catset-load">reading…</div>');
-  }
+  if (_UNITSEL === null) { catsetUnitsLoad(); return catsetCard('⚖️ Units of measure', '<div class="catset-load">reading…</div>'); }
 
   var selected = _UNITSEL,
     aliases = catalogueApi.UNIT_ALIASES || {},

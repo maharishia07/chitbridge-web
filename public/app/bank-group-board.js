@@ -238,10 +238,11 @@ const bgbOption = (value, picked, words) => '<option value="' + bgbEsc(value) + 
 const bgbOptions = (list, valueOf, nameOf, picked) => bgbOption('', picked, tx('Choose')) + list.map((one) => bgbOption(valueOf(one), picked, nameOf(one))).join('');
 /** a held line's grey tick says why on a press */
 const bgbHeldPress = (item, row) => (row.held ? ' data-cbsid="BKS014-C19" data-key="' + bgbEsc(item.key) + '" onclick="bgwWhyHeld(this.dataset.key)"' : '');
+const bgbListDay = (day) => (typeof shopDay === 'function' ? shopDay(day, 'short') : bkDate(day)); /* a day as the list says it */
 /** THE ONE ROW of a group's line, used by the Lines list and by the calendar's list: tick · date · the bank's words · amount in a money column; what is said about it goes under.
  * row = { on, odd, seen, see (the words are a button that outlines the day, and the tick picks the line; else the tick keeps it in the group), under (ready HTML) }. A div, not a label: the page stacks labels */
 function bgbRowOfLine(item, row) {
-  const tickId = 'bgl-' + bgbEsc(item.key), lineDay = String(item.line.date).slice(0, 10), listDay = typeof shopDay === 'function' ? shopDay(lineDay, 'short') : bkDate(item.line.date), words = listDay + ' ' + bgbAmount(item.line.debit_minor);
+  const tickId = 'bgl-' + bgbEsc(item.key), lineDay = String(item.line.date).slice(0, 10), listDay = bgbListDay(lineDay), words = listDay + ' ' + bgbAmount(item.line.debit_minor);
   const near = typeof blbDay === 'function' ? blbDay(lineDay) : bkDate(item.line.date); /* a narrow screen says the day without the year: the month captions carry it */
   const said = '<span class="bgc-date"><span class="bgc-long">' + bgbEsc(listDay) + '</span><span class="bgc-short">' + bgbEsc(near) + '</span></span><span class="bgc-desc">' + bgbEsc(item.line.narration) + '</span>';
   const what = row.see

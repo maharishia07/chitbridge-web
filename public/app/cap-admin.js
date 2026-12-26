@@ -263,6 +263,10 @@ function misScreen() {
   );
 }
 
+/** the Trust tile: the suppliers, and the disputes or that they could not be read */
+const misTrustTile = (m) => ({ v: m.suppliers, s: m.open_disputes === null ? 'disputes could not be read' : m.open_disputes ? m.open_disputes + ' disputes' : '0 disputes', tone: m.open_disputes === null || m.open_disputes ? 'warn' : 'ok' });
+/** the open disputes counted by the queue's own total; null when the queue was not read */
+const misOpenDisputes = (queue) => (!queue ? null : queue.total_open != null ? queue.total_open : (queue.my_disputes || []).length + (queue.other_disputes || []).length);
 /* The rail doubles as the summary, so each row needs its own headline — one number and one word of context. */
 function misHeadline(k, m) {
   if (k === 'overview') return { v: MIS_BANDS.length - 1, s: 'bands' };
@@ -275,7 +279,7 @@ function misHeadline(k, m) {
     return { v: m.waiting.length, s: m.waiting.length ? 'oldest ' + m.waiting[0].age : 'nothing stuck', tone: m.waiting.length ? 'warn' : 'ok' };
   }
   if (k === 'plan') return { v: UI._misToday == null ? '·' : UI._misToday, s: 'of ' + PLAN.chitsPerDay + ' today' };
-  if (k === 'trust') return { v: m.suppliers, s: m.open_disputes === null ? 'disputes could not be read' : m.open_disputes ? m.open_disputes + ' disputes' : '0 disputes', tone: m.open_disputes === null || m.open_disputes ? 'warn' : 'ok' };
+  if (k === 'trust') return misTrustTile(m);
   if (k === 'tax') {
     const L = UI._taxLedger;
     if (!L) return { v: '·', s: 'this month' };
@@ -1117,12 +1121,8 @@ async function _loadMIS() {
     const [inboxRows, snt, dq, ac, sp, msgRaw, srv] = await Promise.all([
       api('inbox'),
       api('sent'), /* REP-91: never a board of half the chits — the catch below says so and offers Try again */
-      api('disputeQueue').catch(function () {
-        return null; /* REP-91: not read is not "none" */
-      }),
-      apiEveryPage('actors', 'actors').catch(function () {
-        return [];
-      }),
+      api('disputeQueue').catch(() => null), /* REP-91: not read is not "none" */
+      apiEveryPage('actors', 'actors').catch(() => []),
       apiEveryPage('supList', 'suppliers').catch(function () {
         return [];
       }),
@@ -1284,7 +1284,7 @@ async function _loadMIS() {
         return second.ageMs - first.ageMs;
       });
 
-    const openDisp = !dq ? null : dq.total_open != null ? dq.total_open : (dq.my_disputes || []).length + (dq.other_disputes || []).length;
+    const openDisp = misOpenDisputes(dq);
     /* ⚠ stamped so the freshness guard above has something to measure against */
     UI._misAt = Date.now();
     UI._mis = {

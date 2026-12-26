@@ -4789,11 +4789,11 @@ function bkDuesAge(party) {
   if (follow.worst) return bkFollowWord(follow.worst);
   return Number(follow.not_due) ? bkFollowWord('not_due') : '';
 }
+/** the money button's word on a Dues row */
+const bkDuesVerb = (party, receivable) => (bkDuesAdvance(party) ? 'Get back' : receivable && Number(party.balance_minor) < 0 ? 'Adjust' : receivable ? 'Receive' : 'Pay');
 /** the buttons on a Dues row: Receive (or Pay) opens the ONE unit — an ADVANCE row says what it does: "Get back" (paid ahead to a supplier) or "Adjust" (a customer's advance), never "Pay" (M167); Remind (only on what is owed to you) messages the oldest open bill */
 function bkDuesActs(party) {
-  var kind = bkPartyKind(party.party_id),
-    id = esc(party.party_id),
-    receivable = kind === 'customer';
+  var kind = bkPartyKind(party.party_id), id = esc(party.party_id), receivable = kind === 'customer';
   return (
     '<span data-cbsid="CMP042-P01"' + bkMountAttribute('CMP042') + ' style="display:inline-flex;gap:6px" onclick="event.stopPropagation()">' +
     (kind === 'supplier' ? bkOwedFlags(party.party_id) : '') +
@@ -4806,7 +4806,7 @@ function bkDuesActs(party) {
     "'," +
     esc(JSON.stringify(String(party.name || ''))) +
     ')">' +
-    esc(tx(bkDuesAdvance(party) ? 'Get back' : receivable && Number(party.balance_minor) < 0 ? 'Adjust' : receivable ? 'Receive' : 'Pay')) +
+    esc(tx(bkDuesVerb(party, receivable))) +
     '</button>' +
     (receivable && (typeof bkMayRemind !== 'function' || bkMayRemind()) && !bkDuesCustomerCredit(party)
       ? '<button data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-testid="dues-remind-' +

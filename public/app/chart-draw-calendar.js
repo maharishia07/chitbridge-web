@@ -147,15 +147,15 @@
     return [].concat(options.selected || []);
   };
 
-  function dayCell(day, view) {
-    var has = !!view.data.days[day],
-      classes = ['cbcal-box', has ? 'cbcal-l' + levelOf(view.data.totals[day], view.bounds) : 'cbcal-none'].concat(marksOf(day, view.options).map(function (mark) { return 'cbcal-' + mark.kind; }), day === view.options.seen ? ['cbcal-seen'] : []);
-    var short = has && view.options.short ? String(view.options.short(view.data.totals[day])) : '';
-    var off = view.options.dim && view.options.dim(day) ? ' aria-disabled="true"' : ''; /* a day the caller's filter leaves out: pale, read, not pressed */
+  function dayCell(isoDay, view) {
+    var held = !!view.data.days[isoDay],
+      classes = ['cbcal-box', held ? 'cbcal-l' + levelOf(view.data.totals[isoDay], view.bounds) : 'cbcal-none'].concat(marksOf(isoDay, view.options).map(function (mark) { return 'cbcal-' + mark.kind; }), isoDay === view.options.seen ? ['cbcal-seen'] : []);
+    var short = held && view.options.short ? String(view.options.short(view.data.totals[isoDay])) : '';
+    var dimmed = view.options.dim && view.options.dim(isoDay) ? ' aria-disabled="true"' : ''; /* a day the caller's filter leaves out: pale, read, not pressed */
     var code = view.options.codes.day ? ' data-cbsid="' + escape(view.options.codes.day) + '"' : '';
     return (
-      '<td role="gridcell" data-cbcal-day="' + day + '"' + code + ' tabindex="' + (day === view.tabDay ? 0 : -1) + '" aria-selected="' + (picks(view.options).indexOf(day) >= 0) + '"' + off + ' aria-label="' + escape(sayDay(day, view)) + '">' +
-      '<span class="' + classes.join(' ') + '" aria-hidden="true"><b class="cbcal-d">' + +day.slice(8) + '</b><i class="cbcal-v">' + (short.length < HIDE_FROM ? escape(short) : '') + '</i></span></td>'
+      '<td role="gridcell" data-cbcal-day="' + isoDay + '"' + code + ' tabindex="' + (isoDay === view.tabDay ? 0 : -1) + '" aria-selected="' + (picks(view.options).indexOf(isoDay) >= 0) + '"' + dimmed + ' aria-label="' + escape(sayDay(isoDay, view)) + '">' +
+      '<span class="' + classes.join(' ') + '" aria-hidden="true"><b class="cbcal-d">' + +isoDay.slice(8) + '</b><i class="cbcal-v">' + (short.length < HIDE_FROM ? escape(short) : '') + '</i></span></td>'
     );
   }
 

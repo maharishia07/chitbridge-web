@@ -102,10 +102,14 @@ function bgwDays(choice) {
   board.sel = board.show === 'all' ? bgwTicks(group, board.off) : Object.fromEntries(ticked.filter((key) => shown.has(key)).map((key) => [key, true]));
   bgwPaint();
 }
+/** the lines the statement was read into, before any pick */
+function bgwStatedLines() {
+  const page = typeof BANK_PAGE === 'undefined' ? null : BANK_PAGE, read = page && (page.parsedRaw || page.parsed);
+  return (read || {}).lines || [];
+}
 /** the period the days are counted over: the days the statement covers, inside the chosen month when one is chosen */
 function bgwDaysRange(lines) {
-  const page = typeof BANK_PAGE === 'undefined' ? null : BANK_PAGE, read = page && (page.parsedRaw || page.parsed);
-  const stated = ((read || {}).lines || []).map((line) => String(line.date).slice(0, 10)).filter(Boolean);
+  const stated = bgwStatedLines().map((line) => String(line.date).slice(0, 10)).filter(Boolean);
   const days = (stated.length ? stated : lines.map(bgcDayOf)).sort(), month = bgwBoard().only;
   if (!days.length) return null;
   const range = { from: days[0], to: days[days.length - 1] };
