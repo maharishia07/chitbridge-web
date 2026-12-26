@@ -12,15 +12,15 @@ of file each thing is; this says what already does the job.
 | 223 | `item` | `bank-band.js` |  |
 | 188 | `list` | `cap-flag.js` |  |
 | 176 | `words` | `accounts-shell.js` | var CBLedger = (function () { |
-| 160 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
+| 161 | `line` | `country-compare.js` | and `text`, the one short line the table shows. |
 | 152 | `here` | `screen-id.js` | if (root.addEventListener) root.addEventListener('load', paintHelp); |
 | 149 | `page` | `books-grant-drill.js` | one page of the ledger and, for the same entries, the Day book's lines (party names, who made it) |
 | 144 | `rows` | `books-grant-asks.js` | var GROUP = { me: |
 | 143 | `answer` | `app.html` | answer() is async on purpose so the LLM tier can slot in later WITHOUT changing a single caller. |
 | 140 | `again` | `signin-ui.js` |  |
 | 120 | `read` | `books-grant-asks.js` |  |
+| 113 | `host` | `cap-books-where.js` | the report's own body |
 | 112 | `button` | `bank-preview-ui-parts.js` | var escapeHtml = ctx.escapeHtml; |
-| 112 | `host` | `cap-books-where.js` | the report's own body |
 | 103 | `body` | `books-acting.js` | a write's body: |
 | 103 | `toast` | `cb-words.js` | toast(msg, undo?) shows one notice (error, warning or plain, by its words) for 4.5 s, or until pressed when it |
 | 100 | `lines` | `cart.js` |  |
@@ -127,6 +127,7 @@ of file each thing is; this says what already does the job.
 | 28 | `band` | `books-grant-view.js` | the band: |
 | 27 | `mark` | `focus-pop.js` | mark every box matching `selector` poppable; `title` is text or a function of the box (a screen's name can cha |
 | 27 | `fmtMoney` | `helpers.js` | fmtMoney(amount, code, empty) → the amount written with its currency as Intl writes it for that code; a missin |
+| 27 | `chart` | `place-risk-cash.js` | the balance day by day, above the table: |
 | 26 | `query` | `cap-dispute.js` |  |
 | 26 | `buttons` | `place-risk-cash.js` | the three views as buttons |
 | 26 | `moment` | `shop-time.js` |  |
@@ -208,4 +209,3 @@ of file each thing is; this says what already does the job.
 | 16 | `phone` | `books-grant-view.js` | a phone (the header's 700 px rule) holds the screen pick as ONE select, not seven buttons |
 | 16 | `keep` | `books-grant-visits.js` | the panel keeps the visits of an answer and whether the log may be cut |
 | 16 | `draft` | `cap-assist.js` | CBA step 1 · draft: |
-| 16 | `follow` | `cap-daybook-view.js` | after a paint the strip follows the account the filter was asked with (none asked: |
