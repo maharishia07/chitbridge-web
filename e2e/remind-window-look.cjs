@@ -97,6 +97,7 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     const third = await open('0491 570 006');
     ok(third, tag + ': the window opens again after a close' + (third ? '' : ': ' + await p.evaluate(() => { const s = document.getElementById('acc_sheet'); return s ? 'sheet open=' + s.open + ' ' + s.innerHTML.slice(0, 300) : 'no sheet'; })));
     ok(await there('remind_whatsapp').isDisabled() && await there('remind_fix').count() === 1 && await there('remind_call').count() === 1, tag + ': a number without + gives no WhatsApp, leads to the record, Call stays');
+    await p.screenshot({ path: path.join(SHOTS, 'remind-nonumber-' + w + '.png') });
     await ctx.close();
   }
   ok(threw.length === 0, 'no page error: ' + threw.slice(0, 2).join(' | '));
