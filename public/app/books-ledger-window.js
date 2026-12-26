@@ -293,7 +293,7 @@
 
   /** the Days ticks go into the Filters popup, and a popup that stood open stays open over the redraw */
   function fillPanel(node, openKey) {
-    narrow().daysControl(node, view.state, linesOf(view.reply, view.side), function (choice) { pressed({ what: 'days', value: choice }); });
+    narrow().daysControl(node, view.state, linesOf(view.reply, view.side), function (choice) { pressed({ what: 'days', value: choice }); }, paint);
     if (openKey && root.CBTopRow) root.CBTopRow.reopen(node, openKey);
   }
 

@@ -15,7 +15,7 @@ const BGC_TOP_PX = 142, BGC_FOOT_PX = 24;
 /* the board's own state object, handed in by the board when it paints (its view and pressed day are kept there) */
 let bgcBoard = {};
 /* the lines now on screen, the state of the shop for its holidays (read once), and what the next paint must scroll to or focus */
-let bgcShown = [], bgcShopState = null, bgcStateAsked = false, bgcJump = '', bgcFocusKey = '', bgcShowDay = '';
+let bgcShown = [], bgcShopState = null, bgcStateAsked = false, bgcStateRead = null, bgcJump = '', bgcFocusKey = '', bgcShowDay = '';
 /** the preview switch of this device */
 function bgcSwitchedOn(board = bgcBoard) {
   return cbStoreRead('cb_bank_calendar', '') === '1' || (!!board.wantWin && board.wantWin === board.open); /* the payments window needs no switch of its own: it was asked for by its button */
@@ -35,10 +35,12 @@ const bgcCount = (count) => txn('{count} line', '{count} lines', count, {});
 function bgcState() {
   if (bgcShopState === null && !bgcStateAsked && typeof CBStatePick !== 'undefined' && typeof api === 'function') {
     bgcStateAsked = true;
-    CBStatePick.shopCode(api).then((code) => { bgcShopState = code || ''; bankStmtPaint(); }).catch((failure) => { bgcStateAsked = false; bkQuiet('bank-group-shop-state', failure); });
+    bgcStateRead = CBStatePick.shopCode(api).then((code) => { bgcShopState = code || ''; bankStmtPaint(); }).catch((failure) => { bgcStateAsked = false; bkQuiet('bank-group-shop-state', failure); });
   }
   return bgcShopState;
 }
+/** the read of the shop's state now under way (or ended), null when none was asked: for a window that waits for it */
+const bgcStateAnswer = () => bgcStateRead;
 /** the pack's dated holiday lists by state, null when it has none */
 function bgcStateLists() {
   const pack = typeof bkFyPack === 'function' ? bkFyPack() : null;

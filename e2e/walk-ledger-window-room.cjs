@@ -141,6 +141,18 @@ W.run('ledger-window-room', async (w) => {
       const narrowed = await count();
       const chips = await page.locator('#lw_sheet .cbl-fchip').allTextContents();
       const days = await page.locator('#lw_sheet .cbdays').count();
+      await page.locator('[data-testid="ledger-window-twins"]').click({ timeout: 8000 });
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-filters-twins.png') });
+      /* the two filters' presses are one pill, the date box stands like the amount boxes, and the holiday list is not left "reading" */
+      const look = await page.evaluate(() => {
+        const sheet = document.getElementById('lw_sheet'), css = (node) => getComputedStyle(node);
+        const twins = sheet.querySelector('[data-testid="ledger-window-twins"]'), week = sheet.querySelector('[data-days-week]'), date = sheet.querySelector('input[data-days="day"]');
+        return { twins: [twins.getAttribute('aria-pressed'), css(twins).borderRadius, css(twins).fontWeight], week: css(week).borderRadius, date: date ? css(date).borderRadius : 'no box', holiday: sheet.querySelector('.cbdays').textContent };
+      });
+      if (look.twins[0] !== 'true' || look.twins[2] !== '700' || look.twins[1] !== look.week || look.date !== '999px' || /Reading the holiday list/.test(look.holiday)) return { ok: false, saw: JSON.stringify(look) };
+      await page.locator('[data-testid="ledger-window-twins"]').click({ timeout: 8000 });
+      await page.waitForTimeout(400);
       await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-filters.png') });
       await page.locator('[data-testid="ledger-window-filters"]').click({ timeout: 8000 });
       await page.locator('#lw_sheet [data-cbtr-remove="over"]').click({ timeout: 8000 });

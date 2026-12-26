@@ -1,5 +1,5 @@
 /* app/books-ledger-window-narrow.js — what a ledger's window shows of its lines, and in which order: the Filters panel, the Sort choices, the chips and the list's column headings (Athi, 26 Dec).
- * OWNS      CBLedgerNarrow: typed() · shown() · order() · menus() · chips() · headingHtml() · daysControl()
+ * OWNS      CBLedgerNarrow: typed() · shown() · order() · menus() · chips() · headingHtml() · daysControl() · shopOf() · awaitShop()
  * CALLED BY books-ledger-window.js; the row itself is drawn by top-row.js, the Days ticks by chart-draw-days.js (CBDraw.calendar.days), never a second one
  * RULE      it narrows and orders the server's own lines; it adds no money. ▲ means oldest or smallest on top, ▼ newest or largest.
  * FLOW      the window's state ──▶ shown() picks and orders ──▶ menus() + chips() draw the row ──▶ a press changes the state and the window draws again
@@ -25,9 +25,29 @@
     return minor > 0 ? minor : null; /* sum-ok: a test on a typed limit, nothing is added */
   }
 
+  /* the read of the shop's state, for the holiday list: under way, and whether it ended without an answer */
+  var waiting = false, failed = false;
+
   /** the shop's own days (holidays, closed days) as the payments window reads them; nothing where that reader is not on the page */
   function shopOf(entries) {
-    return typeof root.bgcShop === 'function' ? root.bgcShop(entries.map(function (entry) { return { line: { date: entry.day } }; })) : undefined;
+    if (typeof root.bgcShop !== 'function') return undefined;
+    var shop = root.bgcShop(entries.map(function (entry) { return { line: { date: entry.day } }; }));
+    return failed && shop.state === 'loading' ? { state: 'failed', days: {} } : shop;
+  }
+
+  /** a list still being read: draw again when the read ends; one that ends without the shop's state is said so, never left reading */
+  function awaitShop(entries, again) {
+    var shop = shopOf(entries);
+    if (waiting || !shop || shop.state !== 'loading') return;
+    var read = typeof root.bgcStateAnswer === 'function' ? root.bgcStateAnswer() : null;
+    var ended = function () {
+      waiting = false;
+      var now = shopOf(entries);
+      failed = !!now && now.state === 'loading';
+      again();
+    };
+    waiting = true;
+    (read || Promise.resolve()).then(ended, ended);
   }
 
   /** the lines in the order asked; they arrive oldest first */
@@ -92,7 +112,7 @@
     return '<div class="lw-days" data-testid="ledger-window-days"></div>' +
       '<div class="lw-limits">' + boxHtml(context, 'over', 'At least') + boxHtml(context, 'under', 'Under') +
       '<button data-cbsid="BKS014-C37" type="button" class="bks-btn" data-testid="ledger-window-swap" data-what="swap" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording(state.side === 'below' ? 'Keep under the line' : 'Keep above the line')) + '</button></div>' +
-      context.press('BKS014-C36', 'ledger-window-twins', 'data-what="only" data-value="' + (state.only === 'twins' ? 'all' : 'twins') + '"', state.only === 'twins', wording('Same day, same amount'));
+      '<button data-cbsid="BKS014-C36" type="button" class="cbdays-chip" data-testid="ledger-window-twins" data-what="only" data-value="' + (state.only === 'twins' ? 'all' : 'twins') + '" aria-pressed="' + (state.only === 'twins') + '" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording('Same day, same amount')) + '</button>';
   }
 
   /** the Filters and Sort menus of the top row */
@@ -117,11 +137,13 @@
   }
 
   /** draw the Days ticks into the panel's holder; onChange gets the new choice */
-  function daysControl(node, state, entries, onChange) {
+  function daysControl(node, state, entries, onChange, again) {
     var holder = node.querySelector('[data-testid="ledger-window-days"]'), days = daysPart();
-    if (holder && holder.appendChild && days) days.control(holder, state.days || {}, shopOf(entries), onChange, { words: wording });
+    if (!holder || !holder.appendChild || !days) return;
+    awaitShop(entries, again);
+    days.control(holder, state.days || {}, shopOf(entries), onChange, { words: wording });
   }
 
-  root.CBLedgerNarrow = { typed: typed, shown: shown, order: order, groupOrder: groupOrder, chips: chips, menus: menus, headingHtml: headingHtml, daysControl: daysControl };
+  root.CBLedgerNarrow = { typed: typed, shown: shown, order: order, groupOrder: groupOrder, chips: chips, menus: menus, headingHtml: headingHtml, daysControl: daysControl, shopOf: shopOf, awaitShop: awaitShop };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBLedgerNarrow;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -40,6 +40,18 @@ global.txf = (words, values) => words.replace(/\{(\w+)\}/g, (_, name) => values[
 const chips = narrow.chips({ state: { only: 'twins', over: '55', under: '418', days: null }, currency: 'AUD', amount: (minor) => String(minor) });
 assert.deepStrictEqual(chips.map((chip) => [chip.key, chip.words]), [['over', 'At least 5500'], ['under', 'Under 41800'], ['only', 'Same day, same amount']]);
 ok('a chip for each thing chosen, none for what is not');
+/* a holiday list still being read is drawn again when the read ends; one that ends without the shop's state says so instead of reading for ever */
+global.bgcShop = () => ({ state: 'loading', days: {} });
+global.bgcStateAnswer = () => Promise.resolve();
+let redrawn = 0;
+narrow.awaitShop([], () => redrawn++);
+setTimeout(() => {
+  assert.strictEqual(redrawn, 1);
+  assert.strictEqual(narrow.shopOf([]).state, 'failed');
+  delete global.bgcShop;
+  delete global.bgcStateAnswer;
+  ok('a list that could not be read is said, not left reading');
+}, 0);
 /* the ledger box's button: the window only with the switch on */
 const owned = (on) => {
   const names = [];
