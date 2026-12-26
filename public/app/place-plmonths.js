@@ -1,4 +1,4 @@
-/* app/place-plmonths.js — PROFIT AND LOSS, the new form (switch word plmonths, 26 Dec 2026): one title line of choices, one line of results, then the table month by month.
+/* app/place-plmonths.js — PROFIT AND LOSS, the new form (switch word "plmonths", 26 Dec 2026): one title line of choices, one line of results, then the table month by month.
  * OWNS      CBPlMonths.view(body) (the page) · the columns choice and its memory (device key cb_pl_columns) · the results line · the month words of the page
  * CALLED BY app/books-places.js: fetched with place-plmonths.css only when the word is on, it hands over its painter (CBPlaces.add); off, nothing here is loaded or run
  * FLOW      GET /pl (with by=month unless chosen otherwise) → months: plcTable with its own headings and "% of income" · whole period: the page's own table (bkPlTableRows) · a figure or a name opens the ledger's window
@@ -79,7 +79,7 @@
 
   /** the one short line under the table: before tax, and why there is no comparison column */
   function noteHTML(reply, months) {
-    var words = root.tx('Profit is before income tax and includes exchange gains and losses not yet realised.');
+    var words = root.plcBasisWords();
     if (months && reply.compare) words += ' ' + root.tx('Choose Whole period to see the comparison column by column.');
     return '<div class="plm-quiet" data-testid="pl-basis-note">' + root.esc(words) + '</div>';
   }
@@ -97,7 +97,7 @@
     if (root.CBLedgerWindow || root.document.getElementById('plm_window')) return;
     var node = root.document.createElement('script');
     node.id = 'plm_window';
-    node.src = '/app/books-ledger-window.js?v=' + (typeof root.CB_BUILD !== 'undefined' ? root.CB_BUILD : '');
+    node.src = '/app/books-ledger-window.js?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : '');
     root.document.head.appendChild(node);
   }
 
