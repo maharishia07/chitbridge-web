@@ -72,7 +72,7 @@ function bgwDefaultPicks(group) {
 /** the window has just opened on a group */
 function bgwBegin() {
   const board = bgwBoard();
-  Object.assign(board, { win: board.open, as: 'calendar', show: 'all', side: 'above', month: '', only: '', days: {}, daysOpen: false, calTop: 0, top: 0, odd: {}, move: 'none', seen: '', nothing: null, asked: false, ran: [], off: {} });
+  Object.assign(board, { win: board.open, as: 'calendar', show: 'all', side: 'above', month: '', only: '', days: {}, daysOpen: false, weekOpen: false, calTop: 0, top: 0, odd: {}, move: 'none', seen: '', nothing: null, asked: false, ran: [], off: {} });
   board.sel = bgwDefaultPicks(bgwGroup(board.open));
 }
 /** the ticks All stands with: every unflagged line in view, but for those the person unticked by hand */
@@ -115,7 +115,7 @@ function bgwDaysRange(lines) {
 /** the Days control, shut until asked for, and the sentence that stands while something is ticked */
 function bgwDaysHtml() {
   if (!bgwDaysOn()) return '';
-  return '<details class="bgw-days" data-testid="bank-group-days"' + (bgwBoard().daysOpen ? ' open' : '') + ' ontoggle="bgwBoard().daysOpen=this.open"><summary>' + bgbEsc(tx('Days')) + '</summary><div class="bgw-days-in"><div data-days-box></div><div data-days-table></div></div></details><p class="bgw-days-said" data-testid="bank-group-days-said" role="status"></p>';
+  return '<details class="bgw-days" data-testid="bank-group-days"' + (bgwBoard().daysOpen ? ' open' : '') + ' ontoggle="bgwBoard().daysOpen=this.open"><summary>' + bgbEsc(tx('Days')) + '</summary><div class="bgw-days-in"><div data-days-box></div><details class="bgw-days-week" data-testid="bank-group-days-week"' + (bgwBoard().weekOpen ? ' open' : '') + ' ontoggle="bgwBoard().weekOpen=this.open"><summary>' + bgbEsc(tx('By day of the week')) + '</summary><div data-days-table></div></details></div></details><p class="bgw-days-said" data-testid="bank-group-days-said" role="status"></p>';
 }
 /** the shared part draws its ticks, sentence and weekday table into the window just painted */
 function bgwDaysPaint(node, group) {

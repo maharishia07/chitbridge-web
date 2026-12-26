@@ -82,6 +82,11 @@ function mountBoard() {
     await p.screenshot({ path: path.join(SHOTS, 'bank-days-weekend-' + tag + '.png') });
     const wide = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     ok(wide[0] <= wide[1], tag + ': nothing scrolls sideways (' + wide.join('/') + ')');
+    const cut = await p.evaluate(() => [...document.querySelectorAll('.cbdays label')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.textContent.trim()));
+    ok(cut.length === 0, tag + ': every days tick is inside the screen ' + cut.join(', '));
+    await p.click('[data-testid="bank-group-days-week"] > summary');
+    ok(/650\.00/.test(await p.textContent('.cbdays-table')), tag + ': the weekday table adds to 650.00');
+    await p.screenshot({ path: path.join(SHOTS, 'bank-days-week-' + tag + '.png') });
     const axe = await A.check(p, { include: '#bgw_sheet' });
     ok(axe.violations.length === 0, tag + ': axe WCAG 2.2 AA on the window' + (axe.violations.length ? ' — ' + axe.violations.map((v) => v.id + ' x' + v.count).join(', ') : ''));
     await ctx.close();
