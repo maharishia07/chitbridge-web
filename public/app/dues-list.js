@@ -59,11 +59,12 @@
     var names = Object.assign({}, old.party, {
       cell: function (row) { return old.party.cell(row) + (row.also_supplier ? ' <span style="color:var(--grey)">· ' + esc(tx('also supplier')) + '</span>' : ''); }
     });
+    /* the list leaves out the highest prio first when the window is narrow: what is owed and what is late must never be the ones that go */
     return [
       names,
-      old.needs,
-      old.due,
-      { key: 'late', label: tx('Late'), prio: 1, num: true, sort: 'late', w: 150, html: true, cell: function (row) { return lateCell(row, currency); } },
+      Object.assign({}, old.needs, { prio: 3, w: 170 }),
+      Object.assign({}, old.due, { prio: 1, keep: true }),
+      { key: 'late', label: tx('Late'), prio: 1, keep: true, num: true, sort: 'late', w: 150, html: true, cell: function (row) { return lateCell(row, currency); } },
       Object.assign({}, old.oldest, { w: 170, cell: oldestCell }),
       { key: 'contact', label: tx('Last contact'), prio: 4, w: 140, html: true, cell: function (row) { return esc(contactWords(row.last_contact)) || bkLgDash(); } },
       { key: 'next', label: tx('Next'), prio: 2, w: 220, html: true, cell: function (row) { return esc(nextWords(row, currency)) || bkLgDash(); } },
@@ -83,7 +84,7 @@
       side: 'rcv', query: { list: '1', pattern: '1' }, tab: 'receivables', docKind: 'sale_invoice',
       what: 'what parties owe', empty: 'Nobody owes you money', noTiles: 'The late amounts start after an update',
       facts: facts, rows: pressedRows, columns: columns,
-      sorts: [{ key: 'late', label: tx('Late'), cmp: bkSortBy(function (row) { return row.late_minor || 0; }, true) }],
+      sorts: [{ key: 'late', label: tx('Late'), cmp: function (left, right) { return (right.late_minor || 0) - (left.late_minor || 0); } } /* most late first: the list opens on it */],
       search: function (row) { return (row.bill_nos || []).join(' '); },
       tiles: function (reply, currency) { return reply.band_totals ? tiles(reply.band_totals, currency) : null; },
       head: function (reply, currency) { return headWords(reply.band_totals, currency); }
