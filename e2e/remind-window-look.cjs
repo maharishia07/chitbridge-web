@@ -20,24 +20,29 @@ async function route(r) {
   const u = new URL(r.request().url()), p = u.pathname;
   if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
   if (p === '/api/books/health') return J(r, 200, books.health({ currency: 'AUD', waiting: [] }));
-  if (p === '/api/crm/followups') { filed.push(r.request().postDataJSON()); return J(r, 201, { followup: {} }); }
+  if (p === '/api/crm/followups') { filed.push(r.request().postDataJSON()); return J(r, 201, C.example('POST /api/crm/followups')); }
   if (p === '/api/crm/parties/' + PARTY + '/outcome') {
     if (server === 'refuses') return J(r, 403, { code: 'CONSENT_WITHDRAWN', why: 'They asked not to be called.', error: 'They asked not to be called.', message: 'They asked not to be called.' });
-    if (server === 'old') return J(r, 400, { code: 'BAD_OUTCOME', error: 'Pick what happened on the call.', message: 'Pick what happened on the call.' });
+    if (server === 'old') return J(r, 400, C.example('POST /api/crm/parties/:id/outcome #400'));
     promised.push(r.request().postDataJSON());
     await new Promise((done) => setTimeout(done, 600)); /* slow enough for a second press */
-    return J(r, 201, server === 'unkept' ? { interaction: { interaction_id: 'i2' }, followup: {}, promise_note: 'The reminder is saved.' } : { interaction: { interaction_id: 'i2' }, followup: {}, promise: { day: '2027-01-08', amount_minor: 50000, currency: 'AUD' } });
+    const answer = C.example('POST /api/crm/parties/:id/outcome');
+    if (server !== 'unkept') return J(r, 201, Object.assign(answer, { promise: { day: '2027-01-08', amount_minor: 50000, currency: 'AUD' } }));
+    answer.followup.due_day = '2027-01-06'; /* the server rings on its own next working day */
+    delete answer.promise; /* a promise not kept is not sent; the contract's example now shows a kept one */
+    return J(r, 201, Object.assign(answer, { promise_note: 'The reminder is saved.' }));
   }
   if (p === '/api/crm/parties/' + PARTY + '/timeline' && unreadHistory) return J(r, 500, { error: 'no', message: 'no' });
-  if (p === '/api/crm/parties/' + PARTY + '/timeline' && many) return J(r, 200, { entries: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ kind: 'interaction', interaction_kind: 'call', at: '2026-12-0' + (8 - n) + 'T03:00:00Z', body: 'Reminder call number ' + n })) });
-  if (p === '/api/crm/parties/' + PARTY + '/timeline') return J(r, 200, { entries: [
+  const history = (entries) => J(r, 200, Object.assign(C.example('GET /api/crm/parties/:id/timeline'), { party_id: PARTY, entries, total: entries.length })); /* the server's whole answer, with these entries */
+  if (p === '/api/crm/parties/' + PARTY + '/timeline' && many) return history([1, 2, 3, 4, 5, 6, 7].map((n) => ({ kind: 'interaction', interaction_kind: 'call', at: '2026-12-0' + (8 - n) + 'T03:00:00Z', body: 'Reminder call number ' + n })));
+  if (p === '/api/crm/parties/' + PARTY + '/timeline') return history([
     { kind: 'interaction', interaction_kind: 'message', at: '2026-12-20T03:00:00Z', body: 'Reminder for SC-1083 opened in WhatsApp · A$1,250.00' },
     { kind: 'ledger', at: '2026-12-19T03:00:00Z' },
-    { kind: 'interaction', interaction_kind: 'call', at: '2026-12-12T03:00:00Z', body: 'Reminder call for SC-1083 · A$1,250.00' }] });
+    { kind: 'interaction', interaction_kind: 'call', at: '2026-12-12T03:00:00Z', body: 'Reminder call for SC-1083 · A$1,250.00' }]);
   if (p === '/api/crm/parties/' + PARTY + '/interactions') {
     if (refuse) return J(r, 403, { code: 'CONSENT_WITHDRAWN', why: 'They asked not to be messaged.', error: 'They asked not to be messaged.', message: 'They asked not to be messaged.' });
     logged.push(r.request().postDataJSON());
-    return J(r, 201, { interaction: { interaction_id: 'i1' } });
+    return J(r, 201, C.example('POST /api/crm/parties/:id/interactions'));
   }
   if (p.startsWith('/api/books')) return J(r, 404, { error: 'not served by this look harness', message: 'not served by this look harness' });
   return J(r, 200, r.request().method() === 'GET' ? {} : { ok: true });
@@ -133,7 +138,7 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     await there('remind_promise').last().click();
     await there('remind_promise_day').fill('2027-01-05');
     await there('remind_promise_save').click();
-    ok(await shown('remind_promised') && filed.length === 0 && (await there('remind_promised').innerText()).trim() === 'Follow-up noted for 05 Jan 2027', tag + ': a promise the server did not keep is not called one: ' + await there('remind_promised').innerText());
+    ok(await shown('remind_promised') && filed.length === 0 && (await there('remind_promised').innerText()).trim() === 'The reminder is saved. Follow-up noted for 06 Jan 2027', tag + ': a promise the server did not keep: its words and its day: ' + await there('remind_promised').innerText());
     server = 'new'; filed = []; many = false;
     const before = ctx.pages().length;
     await there('remind_whatsapp').click();
@@ -172,6 +177,19 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     await p.waitForTimeout(500);
     ok(await there('sheet_second').count() === 1, tag + ': a window opened right after another closed keeps what it says');
     await p.evaluate(() => closeModal());
+    /* a firm's seat reads the client's party and may not record on it: no Remind is drawn for it (the Dues row is built by bkDuesActs) */
+    const row = () => p.evaluate((id) => { BK.dues = Object.assign({}, BK.dues, { [id]: { kind: 'customer' } }); return bkDuesActs({ party_id: id, name: 'Harbour Cafe', balance_minor: 100 }); }, PARTY);
+    const owner = await row();
+    const seat = await p.evaluate(() => { const real = window.CBBooksActing.mayCall; window.CBBooksActing.mayCall = () => false; window.__mayCall = real; return true; }) && await row();
+    const foot = await p.evaluate(() => payFootHtml('customer'));
+    await p.evaluate(() => { window.CBBooksActing.mayCall = window.__mayCall; });
+    ok(!/pay_remind/.test(foot) && /pay_remind/.test(await p.evaluate(() => payFootHtml('customer'))), tag + ': nor "Not paid yet, remind me" on the payment sheet');
+    ok(/dues-remind-/.test(owner) && !/dues-remind-/.test(seat) && /dues-pay-/.test(seat), tag + ': the owner has Remind, a seat that may not record it has none');
+    /* the arrow's new tab: the figure is gone once the tax number is read, so the tab closes again */
+    const tabs = ctx.pages().length;
+    await p.evaluate(() => { let calls = 0; const real = window.CBBooksSheet; window.CBBooksSheet = Object.assign({}, real, { read: () => Promise.resolve() }); window.CBSheetTab.open(() => (calls++ ? null : {})); window.CBBooksSheet = real; });
+    await p.waitForTimeout(800);
+    ok(ctx.pages().length === tabs, tag + ': nothing to show after the read, no empty tab stays (' + ctx.pages().length + '/' + tabs + ')');
     await p.waitForTimeout(200);
     ok(await p.evaluate(() => { const s = document.getElementById('acc_sheet'); return !s.open && s.innerHTML === ''; }), tag + ': closed, it holds nothing');
     await ctx.close();

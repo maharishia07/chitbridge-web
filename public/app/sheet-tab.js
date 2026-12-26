@@ -14,7 +14,7 @@
     'h1{font-size:22px;margin:0}h2{font-size:16px;margin:2px 0 0}p{margin:2px 0;color:var(--grey,#4a4a4a)}table{width:100%;border-collapse:collapse;margin-top:14px}thead{display:table-header-group}tr{break-inside:avoid}' +
     'th,td{padding:3px 6px;border-bottom:1px dotted var(--line,#999);text-align:left;vertical-align:baseline}.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}' +
     'th.top{border:0;padding:0;font-weight:400}th.top.name{font-size:22px;font-weight:700}th.top.title{font-size:16px;font-weight:700}tr.cols th{border-bottom:1px solid;padding-top:8px}tr.strong td{font-weight:700}tr.total td{border-top:1px solid}' +
-    'figure{margin:14px 0 0;max-width:1100px}figure svg{width:100%!important;max-width:none!important;height:auto!important}.acts{margin-top:18px;display:flex;gap:10px}.acts button{font:inherit;padding:8px 16px;cursor:pointer}' +
+    'figure{margin:14px 0 0;max-width:1100px}figure svg{width:100%!important;max-width:none!important;height:auto!important}.acts{margin-top:18px;display:flex;gap:10px}.acts button{font:inherit;font-size:13.5px;font-weight:600;min-height:40px;padding:5px 14px;border:1px solid var(--line-3,#d8ccb0);border-radius:9px;background:var(--card,#fffdf8);color:var(--ink,#2b2418);cursor:pointer}' +
     '@media print{.acts{display:none}body{margin:0}}';
 
   function said(text) {
@@ -28,31 +28,69 @@
   /** the whole page of the new tab as one document; every word in it was escaped by whoever wrote sheet.html */
   function page(sheet) {
     return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + root.esc(sheet.title) + '</title><style>' + STYLE + '</style></head><body>' +
-      '<main data-testid="sheet-tab">' + sheet.html + preparedLine() + '</main><div class="acts"><button id="st_print" data-cbsid="CMP102-B01">' + root.esc(said('Print')) + '</button><button id="st_file" data-cbsid="CMP102-B02">' + root.esc(said('File')) + '</button></div></body></html>';
+      '<main data-testid="sheet-tab">' + sheet.html + preparedLine() + '</main><div class="acts"><button id="st_print" data-cbsid="CMP102-B01">' + root.esc(said('Print')) + '</button>' + (sheet.html.indexOf('<figure>') >= 0 ? '<button id="st_picture" data-cbsid="CMP102-B03">' + root.esc(said('Picture')) + '</button>' : '') + '<button id="st_file" data-cbsid="CMP102-B02">' + root.esc(said('File')) + '</button></div></body></html>';
+  }
+  /** hand a file to the person, named after the sheet */
+  function download(tab, href, title, kind) {
+    var link = tab.document.createElement('a');
+    link.href = href;
+    link.download = String(title).replace(/[^\w\- ]+/g, '').trim() + kind;
+    link.click();
   }
   /** the file of the sheet: the same page without its buttons, carrying its name */
   function save(tab, sheet) {
     var copy = tab.document.documentElement.cloneNode(true);
     var acts = copy.querySelector('.acts');
     if (acts) acts.remove();
-    var link = tab.document.createElement('a');
-    link.href = tab.URL.createObjectURL(new tab.Blob(['<!doctype html>' + copy.outerHTML], { type: 'text/html' }));
-    link.download = String(sheet.title).replace(/[^\w\- ]+/g, '').trim() + '.html';
-    link.click();
+    download(tab, tab.URL.createObjectURL(new tab.Blob(['<!doctype html>' + copy.outerHTML], { type: 'text/html' })), sheet.title, '.html');
   }
-  /** write the sheet into the tab and give its two buttons their work */
+  /** the chart as a picture file: its words above, the drawing, then when it was prepared */
+  function picture(opened, sheet) {
+    var main = opened.document.querySelector('main'), drawing = main.querySelector('figure svg'), size = drawing.viewBox.baseVal;
+    var above = Array.prototype.map.call(main.querySelectorAll('h1,h2,p:not([data-testid])'), function (node) { return { words: node.textContent, big: node.tagName !== 'P' }; });
+    var below = main.querySelector('[data-testid="sheet-tab-prepared"]').textContent;
+    var wide = 1100, high = Math.round((wide * size.height) / size.width), top = 16 + above.length * 24; /* sum-ok: pixels of a picture, no money */
+    var copy = drawing.cloneNode(true);
+    copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    copy.setAttribute('width', wide);
+    copy.setAttribute('height', high);
+    var image = new opened.Image();
+    /* once the drawing is read: the words above it, the drawing, the line below, then the file */
+    image.onload = function () {
+      var canvas = opened.document.createElement('canvas');
+      canvas.width = wide + 32; /* sum-ok: pixels of a picture, no money */
+      canvas.height = top + high + 36; /* sum-ok: pixels of a picture, no money */
+      var brush = canvas.getContext('2d');
+      brush.fillStyle = '#fff';
+      brush.fillRect(0, 0, canvas.width, canvas.height);
+      brush.fillStyle = '#1b1b1b';
+      above.forEach(function (line, at) { brush.font = (line.big ? 'bold 18px' : '14px') + ' sans-serif'; brush.fillText(line.words, 16, 28 + at * 24); }); /* sum-ok: pixels of a picture, no money */
+      brush.drawImage(image, 16, top);
+      brush.font = '14px sans-serif';
+      brush.fillText(below, 16, top + high + 22); /* sum-ok: pixels of a picture, no money */
+      download(opened, canvas.toDataURL('image/png'), sheet.title, '.png');
+    };
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new opened.XMLSerializer().serializeToString(copy));
+  }
+  /** write the sheet into the tab and give its buttons their work */
   function write(tab, sheet) {
     tab.document.write(page(sheet));
     tab.document.close();
     tab.document.getElementById('st_print').onclick = function () { tab.print(); };
     tab.document.getElementById('st_file').onclick = function () { save(tab, sheet); };
+    var picked = tab.document.getElementById('st_picture');
+    if (picked) picked.onclick = function () { picture(tab, sheet); };
   }
   /** open what make() gives in a new tab; false when it gives nothing or the browser refused the tab. The tax number is read first when not held yet (books-print.js) */
   function open(make) {
     if (!make || !make()) return false;
-    var tab = root.open('', '_blank');
-    if (!tab) return false;
-    var done = function () { write(tab, make()); };
+    var opened = root.open('', '_blank');
+    if (!opened) return false;
+    var done = function () {
+      var sheet = make();
+      if (sheet) write(opened, sheet);
+      else opened.close(); /* nothing to show after the tax number was read: no empty opened is left */
+    };
     var reading = root.CBBooksSheet && root.CBBooksSheet.read && root.CBBooksSheet.read();
     if (reading && reading.then) reading.then(done, done);
     else done();
@@ -85,7 +123,7 @@
   function chartPage(chart, drawing) {
     var whose = (root.CBBooksSheet && root.CBBooksSheet.whose()) || {}, name = chart.name || '';
     var currency = chart.currency && root.bkAmountsIn ? root.bkAmountsIn(chart.currency) : chart.currency;
-    var lines = [whose.facts, chart.months, currency].filter(Boolean).map(function (line) { return '<p>' + root.esc(line) + '</p>'; }).join('');
+    var lines = [whose.facts, chart.months, currency].concat(chart.notes || []).filter(Boolean).map(function (line) { return '<p>' + root.esc(line) + '</p>'; }).join('');
     return { title: [name, whose.name].filter(Boolean).join(' '), html: (whose.name ? '<h1>' + root.esc(whose.name) + '</h1>' : '') + '<h2>' + root.esc(name) + '</h2>' + lines + drawing };
   }
   /** the drawing inside a box without anything that can be pressed; '' when it has none */
@@ -104,11 +142,20 @@
       return drawing ? chartPage(about, drawing) : null;
     });
   }
+  var SHEET_WIDTH = 1100; /* px of the drawing on its own page */
   /** a mounted period chart (root.CBDraw.seriesMount) as it stands, in the form on screen, as a sheet; null when there is nothing drawn */
   function series(host, state, options) {
-    var drawing = state.view === 'table' ? sheetTable(state.points, options) : drawingOf(host, '.cb-cv-body svg');
+    var drawing = state.view === 'table' ? sheetTable(state.points, options) : sheetDrawing(host, state, options);
     var months = state.points.length ? [state.points[0], state.points[state.points.length - 1]].map(function (point) { return point.title || point.label; }).join(' – ') : '';
-    return drawing ? chartPage({ name: options.sheetName || options.aria, months: months, currency: options.currency }, drawing) : null;
+    var notes = options.sheetNotes ? options.sheetNotes(state.points) : [];
+    return drawing ? chartPage({ name: options.sheetName || options.aria, months: months, currency: options.currency, notes: notes }, drawing) : null;
+  }
+  /** the form on screen, drawn again at the width of a sheet, so that amounts stagger only where they would meet; options.sheetAs = what a sheet for others draws differently */
+  function sheetDrawing(host, state, options) {
+    var box = host.ownerDocument.createElement('div');
+    var wide = Object.assign({}, options, { fitWidth: SHEET_WIDTH, width: SHEET_WIDTH, hrefOf: null }, options.sheetAs);
+    box.innerHTML = '<div class="cb-cv-body">' + root.CBDraw.series(state.view, state.points, wide) + '</div>';
+    return drawingOf(box, '.cb-cv-body svg');
   }
   /** a cell's words without the page's own markup */
   function sheetWords(words) {

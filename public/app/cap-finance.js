@@ -214,7 +214,7 @@ function finTermsNotice() {
 function finFilterOptions() {
   return [
     { v: 'over', label: tx('Over limit') },
-    { v: 'late', label: tx('Overdue') }
+    { v: 'late', label: tx('Late') }
   ].concat(
     FIN_AGES.map(function (item) {
       return { v: item[0], label: tx(item[1]) };
@@ -277,13 +277,13 @@ function finActCol() {
         ',after:function(){finLoad(true)}})">' +
         esc(tx('Receive')) +
         '</button>' +
-        '<button type="button" data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + ' class="cbl-tbtn" data-testid="fin-remind-' +
+        (typeof bkMayRemind !== 'function' || bkMayRemind() ? '<button type="button" data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + ' class="cbl-tbtn" data-testid="fin-remind-' +
         id +
         '" onclick="event.stopPropagation();bkRemind(\'' +
         id +
         '\',this)">' +
         esc(tx('Remind')) +
-        '</button></span>'
+        '</button>' : '') + '</span>'
       );
     }
   };
@@ -349,6 +349,7 @@ function finCols() {
 }
 
 function finDoor(el) { if (typeof CBBooksStart !== 'undefined') el.innerHTML = CBBooksStart.docDoor('sale_invoice', 'collections'); }
+const finBulkActs = () => (typeof bkMayRemind !== 'function' || bkMayRemind() ? [{ id: 'remind', label: tx('Remind'), run: finRemindQueue }] : undefined); /* only a login that may record one */
 /** the Collections screen: its frame, the Ledger-off card, or the tab's own mounter when a tab holds the page */
 function finMount(frame) {
   var node = document.getElementById('screen');
@@ -476,7 +477,7 @@ function finMount(frame) {
     next: function (p) {
       return bkDuesNext(p, FIN.cur, 'fin-collect'); /* R76: the statement read repaints THIS list */
     },
-    bulk: [{ id: 'remind', label: tx('Remind'), run: finRemindQueue }]
+    bulk: finBulkActs()
   });
   if (!frame) finLoad(FIN.rows.length > 0);
 }

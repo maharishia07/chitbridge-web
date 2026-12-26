@@ -52,10 +52,15 @@
     if (!words) return '';
     return ' <span class="dbv-by" data-testid="db-made-by" title="' + root.esc(words) + '">' + root.esc(who || words) + '</span>';
   }
-  /** one row an entry: the reader's own firm on every row says nothing (the name stays on the cell's hover) */
+  /** one row an entry: is the maker the reader's own seat? (a firm then reads the short "Your firm"; empty already means the owner, ACC-501) */
   function ownName(entry) {
     var stamp = entry.posted_by, acting = root.CBBooksActing;
     return !!(stamp && acting && acting.isShopName && acting.isShopName(stamp.name || stamp.firm));
+  }
+  /** the chip of the reader's own firm: two words, the whole sentence on hover; nothing for a reader who is no firm */
+  function yourFirm(entry) {
+    var acting = root.CBBooksActing;
+    return acting.isFirm && acting.isFirm() ? ' <span class="dbv-by" data-testid="db-made-by" title="' + root.esc(root.bkPostedByText ? root.bkPostedByText(entry) : '') + '">' + root.esc(root.CBRoles.ownFirm()) + '</span>' : '';
   }
   /** the classification, small, under the big reason: the account the entry is counted as (P-08: "the reason is the big text and the classification small beside it") */
   function classLine(entry) {
@@ -67,7 +72,7 @@
   /** the Table row's first line, across the whole row: the description (two lines at most, the whole of it on hover, on focus and in the opened row), who made it, the auditor's question */
   function headLine(entry, oneRow) {
     var what = reason(entry), said = oneRow ? what.replace(/^Bank statement [^:]{6,30}: /, '') : what; /* one row an entry: the date has its own column, the bank's own words come first; the whole on hover */
-    return '<span class="dbv-d" title="' + root.esc(what) + '">' + keepNumbers(said) + '</span>' + (oneRow && ownName(entry) ? '' : madeBy(entry)) + revLine(entry) + askLine(entry);
+    return '<span class="dbv-d" title="' + root.esc(what) + '">' + keepNumbers(said) + '</span>' + (oneRow && ownName(entry) ? yourFirm(entry) : madeBy(entry)) + revLine(entry) + askLine(entry);
   }
   /** the start of the second line: the date (hidden by cap-daybook.css while the Date column stands), the account it is counted as and the entry number */
   function metaLine(entry) {

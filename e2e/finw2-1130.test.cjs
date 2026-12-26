@@ -38,9 +38,9 @@ vm.createContext(sb3);
 vm.runInContext(require('../tests/said-kit.cjs').SAID, sb3);
 vm.runInContext(['bkNeedsSum'].map((n) => grabFrom('cap-books.js', n)).concat(['bkNeedRule', 'bkNeedsChip', 'bkNeedsOverdueParts', 'bkNeedsChips'].map((n) => grabFrom('cap-books-needs.js', n))).join(';') + ';this.bkNeedsSum=bkNeedsSum;this.bkNeedsChips=bkNeedsChips;', sb3);
 const heads = sb3.bkNeedsChips(sb3.bkNeedsSum('all'), 'all', 'AUD', '').join(' ');
-ok(/A\$350\.00<\/b> overdue from customers/.test(heads) && /A\$34,030\.50<\/b> overdue to suppliers/.test(heads) && !/34,380\.50/.test(heads), 'FW-35: two overdue chips, no 34,380.50: ' + heads.replace(/<[^>]+>/g, ''));
+ok(/A\$350\.00<\/b> late from customers/.test(heads) && /A\$34,030\.50<\/b> late to suppliers/.test(heads) && !/34,380\.50/.test(heads), 'FW-35: two late chips, no 34,380.50: ' + heads.replace(/<[^>]+>/g, ''));
 const one = sb3.bkNeedsChips(sb3.bkNeedsSum('pay'), 'pay', 'AUD', '').join(' ');
-ok(/A\$34,030\.50<\/b> overdue</.test(one), 'FW-35: one side keeps its single overdue chip');
+ok(/A\$34,030\.50<\/b> late</.test(one), 'FW-35: one side keeps its single late chip');
 /* FW-36 / FW-37: source-level pins (the bank page is too tied to the DOM to lift whole): one writer of the Home count; a kept statement is never asked its currency; the ask is not repeated as a red refusal */
 const bankSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank.js'), 'utf8'), stmtSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-bank-statements.js'), 'utf8');
 /* GUARD (FIN-218, FIN-227): the count of bank lines to answer has ONE keeper, the server. Nothing is kept in the browser, its files are added up in one place, and only the statement screen writes it. */

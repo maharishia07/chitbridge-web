@@ -153,7 +153,7 @@ function ftLateRows(prefix, interest, inheritedInterest, greyed) {
   return (
     ftField(
       prefix + '_ion',
-      tx('Interest on overdue'),
+      tx('Interest on late payments'),
       '<input data-cbsid="FIN004-I02" type="checkbox" id="' +
         prefix +
         '_ion" data-testid="' +

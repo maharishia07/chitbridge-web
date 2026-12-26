@@ -157,9 +157,9 @@ W.run('x-r2r', async (w) => {
     await page.setViewportSize({ width: 1366, height: 768 });
 
     /* ── what the screens SAY about the shop's year and money (the AU July year; India April) ── */
-    await w.step('Y1', 'Day book opens on the shop\'s year: the period chip starts 1 ' + FIRST, async () => {
+    await w.step('Y1', 'Day book opens on the shop\'s year: the period chip starts 01 ' + FIRST, async () => {
       await open(page, base, 'daybook'); const t = await content(page);
-      return { ok: new RegExp('\\b1 ' + FIRST + '\\b').test(t), saw: (t.match(/\d{1,2} \w{3} – \d{1,2} \w{3} \d{4}/) || ['(no period chip)'])[0] };
+      return { ok: new RegExp('\\b01 ' + FIRST + '\\b').test(t), saw: (t.match(/\d{1,2} \w{3} – \d{1,2} \w{3} \d{4}/) || ['(no period chip)'])[0] };
     });
     await w.step('Y2', 'P&L shows a result for this year — never "stays inside one fiscal year"', async () => {
       await open(page, base, 'pl'); const t = await content(page);
