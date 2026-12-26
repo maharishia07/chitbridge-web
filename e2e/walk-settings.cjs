@@ -69,7 +69,8 @@ const walk = async (w) => {
     S.refuseSave = true; await shop();
     await page.fill('#pf_addr', '15 Bazaar Street'); await page.press('#pf_addr', 'Tab'); await page.waitForTimeout(1300);   /* WALK-REG 2026-10-16 R19: autosave */
     const e = await txt('[data-testid="shop-err"]'); S.refuseSave = false;
-    return { ok: /Only the owner can change the shop details/.test(e) && !/403|undefined|Error/.test(e), saw: '"' + e + '"' };
+    await page.click('text=Country >> nth=0'); await page.waitForTimeout(500); const asked = await txt('#cb_confirm'); await page.click('#cb_confirm [data-testid="confirm-ok"]'); await page.waitForTimeout(500);   /* UX-270: leaving with a refused field asks and names it; Discard goes on */
+    return { ok: /Only the owner can change the shop details/.test(e) && !/403|undefined|Error/.test(e) && /Address is not saved\./.test(asked) && /#\/country$/.test(page.url()), saw: '"' + e + '" · ' + asked };
   });
   /* SET-WALK1 W25: Save sends a MERGE-PATCH of what moved (nothing moved → nothing sent, said in words); the state row's change travels alone, with the version */
   await w.step('T4', 'Your shop -> the identity card -> Save with nothing changed -> no PUT, "Nothing to save."; change the state -> one PUT: the version + a patch of that row only', async () => {
