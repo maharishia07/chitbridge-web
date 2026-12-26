@@ -893,6 +893,7 @@ jobs:
           node tests/firm-walk-1225.test.cjs
           node tests/books-daybook-rows.test.cjs
           node tests/shop-autosave-leave.test.cjs
+          node tests/shop-profile-autosave-1227.test.cjs
           node tests/books-form-switch.test.cjs
           node tests/books-places.test.cjs
           node tests/newentry-page-1226.test.cjs
