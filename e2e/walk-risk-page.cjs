@@ -118,6 +118,13 @@ async function seesThePage(browser, base, who, session) {
 }
 /* the parts with their words on (public/app/place-risk-cash.js, place-risk-compliance.js; fetched only then): 1366 and 390, cream and dark, AA contrast,
  * the words when the cash read fails ("could not be read"), and the string layer (every heading goes through tx) */
+/* what this walk checks of the parts (DISCIPLINES §7):
+ * MIN walk
+ * MIN cream-and-dark-1366-390
+ * MIN aa-contrast
+ * MIN could-not-read-words
+ * MIN string-layer
+ */
 const PART_WORDS = 'risk-credit,risk-cash,risk-compliance';
 const contrastOf = (page, selector) => page.locator(selector).first().evaluate((node) => {
   const light = (colour) => { const [red, green, blue] = colour.match(/[\d.]+/g).map(Number).slice(0, 3).map((part) => part / 255).map((part) => (part <= 0.03928 ? part / 12.92 : Math.pow((part + 0.055) / 1.055, 2.4))); return 0.2126 * red + 0.7152 * green + 0.0722 * blue; };
@@ -131,9 +138,12 @@ async function partsStand(browser, base, session, shape) {
   console.log(name);
   const context = await browser.newContext({ viewport: { width: shape.width, height: 800 }, colorScheme: shape.scheme, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
   await context.addInitScript((kept) => { try { localStorage.setItem('cb_sess', JSON.stringify(kept.session)); localStorage.setItem('cb_books_form', kept.words); } catch (_) { /* a blank page has no storage */ } }, { session, words: PART_WORDS });
-  const page = await context.newPage();
+  const page = await context.newPage(), asked = [];
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname));
   await page.goto(base + '/accounts.html#risk');
   await page.locator('table.rk-cash').first().waitFor({ timeout: 30000 }).catch(() => {});
+  const parts = [path.join(__dirname, '..', 'public', 'app', 'place-risk-cash.js'), path.join(__dirname, '..', 'public', 'app', 'place-risk-compliance.js')];
+  ok(name + ': the part files of the words that are on were fetched', parts.every((file) => asked.includes('/app/' + path.basename(file))), asked.filter((one) => /place-/.test(one)).join(' '));
   ok(name + ': the Cash table stands', (await page.locator('table.rk-cash').count()) === 1);
   ok(name + ': the table keeps inside the page', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   ok(name + ': the table text is AA', (await contrastOf(page, 'table.rk-cash td')) >= 4.5);
