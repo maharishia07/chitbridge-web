@@ -72,12 +72,13 @@
     var adding = paper && one.state === 'not_looked';
     if (paper && !adding && !(typeof bookForm === 'function' && bookForm('renew'))) return '';
     var href = paper ? '/app.html?renew=' + encodeURIComponent(paper.join('|')) + '#/app/readiness' /* without it a signed-in owner is sent to Home and the box never opens */ : screenHref(one);
-    var words = adding ? 'Add this paper' : one.paper === 'no_end' ? 'Add the date' : STEPS[one.screen];
+    var onRecord = adding && (one.valid_until || one.paper === 'declared'); /* a day or the shop's own word is kept, nothing is held */
+    var words = adding ? (onRecord ? 'Add the document or its number' : 'Add this paper') : one.paper === 'no_end' ? 'Add the date' : STEPS[one.screen];
     return '<a data-cbsid="BKS031-B14" href="' + says.esc(href) + '" target="_blank" rel="noopener">' + says.esc(says.tx(words)) + '</a>';
   }
   /** a paper saved by mistake: the record before the last save can be made current again (the one replaced is kept too) */
   function putBackButton(one, says) {
-    return one.earlier ? ' <button type="button" class="btn" data-cbsid="BKS031-B16" data-rk-putback="' + says.esc(one.key) + '">' + says.esc(says.tx('Put the earlier one back')) + '</button>' : '';
+    return one.earlier ? ' <button type="button" class="btn" data-cbsid="BKS031-B16" data-rk-putback="' + says.esc(one.key) + '" data-rk-seen="' + says.esc(one.earlier_at || '') + '">' + says.esc(says.tx('Put the earlier one back')) + '</button>' : '';
   }
   /** pressed once it asks, pressed again it does it; the page is then read again */
   function putBack(button) {
@@ -88,7 +89,7 @@
       return;
     }
     button.disabled = true;
-    api('paperPutBack', { body: { standard_key: paper[1], doc_key: paper[2] } }).then(
+    api('paperPutBack', { body: { standard_key: paper[1], doc_key: paper[2], replaced_at: button.dataset.rkSeen } }).then(
       function () { if (typeof rkLoad === 'function') rkLoad(); },
       function (failure) {
         button.disabled = false;
@@ -120,10 +121,15 @@
     return '<details class="rk-other" data-testid="rk-other"><summary>' + says.esc(says.txf('Other papers you can add: {n}', { n: others.length })) + '</summary><ul>' +
       others.map(function (one) { return '<li>' + says.esc(says.tx(one.what)) + ' · ' + stepLink(one, says) + '</li>'; }).join('') + '</ul></details>';
   }
+  /** a count's words; "In order" says so too when it takes in a return closed in the books, which is not a return lodged */
+  function countWords(one) {
+    var closed = one[0] === 'in_order' && view.rows.some(function (row) { return row.check === 'returns' && row.state === 'in_order'; });
+    return closed ? 'In order or closed in the books' : one[1];
+  }
   /** the three counts, each the server's own and each a filter; a nought is not shown */
   function countsHtml(counts, says) {
     return '<div class="rk-counts" data-testid="rk-counts">' + COUNTS.filter(function (one) { return counts[one[0]]; }).map(function (one) {
-      return '<button type="button" class="btn" data-cbsid="BKS031-B13" data-rk-show="' + one[0] + '" aria-pressed="' + (view.show === one[0]) + '">' + says.esc(says.tx(one[1])) + ' <b>' + says.esc(String(counts[one[0]])) + '</b></button>';
+      return '<button type="button" class="btn" data-cbsid="BKS031-B13" data-rk-show="' + one[0] + '" aria-pressed="' + (view.show === one[0]) + '">' + says.esc(says.tx(countWords(one))) + ' <b>' + says.esc(String(counts[one[0]])) + '</b></button>';
     }).join(' ') + '</div>';
   }
   /** the list is put on the page after the part's words stand there */
