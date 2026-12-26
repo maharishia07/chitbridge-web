@@ -17,7 +17,7 @@ const BOOKS_PLACES = {
   paylist: { views: ['payables'], menu: [] },
   plmonths: { views: ['pl'], menu: [] },
   todolist: { views: ['todo'], menu: [] },
-  doing: { views: ['overview'], menu: [] },
+  doing: { views: ['overview'], menu: [], js: ['figure-page', 'place-doing'], css: ['figure-page', 'place-doing'] },
   newentry: { views: [], menu: [] },
   periodend: { views: ['periodend'], menu: ['lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose'] },
   'risk-credit': { views: [], menu: [] },
