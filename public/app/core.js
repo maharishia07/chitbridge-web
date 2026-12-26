@@ -455,8 +455,8 @@ function catgIdsOf(d) {
  * product in "Dried Fruits". The engine matches ids exactly and stays pure, so the LINE carries its categories AND
  * their ancestors (rules.parent, up the tree). One helper for compose, the product preview and the storefront cart.
  */
-/* ⚠ module-scoped: the guard is about the one READ in flight, not about any one caller */
-var _catgKick = false;
+var _catgKick = false; /* ⚠ module-scoped: the guard is about the one READ in flight, not about any one caller */
+/** the given category ids and every ancestor of each, without repeats */
 function catgWithAncestors(ids) {
   var out = (ids || []).map(String).filter(Boolean),
     seen = {};

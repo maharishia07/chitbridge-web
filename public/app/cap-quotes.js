@@ -307,19 +307,24 @@
     if (round.note) out += '<div style="font-style:italic">“' + root.esc(round.note) + '”</div>';
     return out;
   }
+  /** the sentence for a login that may not answer a round whose prices it cannot see; else nothing */
+  function needsPrices(view, round) {
+    return round.cost_hidden && (round.kind !== 'request' || view.chit.seller) ? '<div data-testid="quote-needs-prices-' + round.round + '">' + root.esc(translate('Somebody who sees prices has to answer.')) + '</div>' : '';
+  }
+  /** the buttons under a round that waits on this login; nothing on a round that does not, or on a closed order */
+  function roundActs(view, round) {
+    if (!round.awaiting_me || view.chit.closed) return '';
+    return needsPrices(view, round) + '<div class="cq-acts" style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">' +
+      (round.kind !== 'request' && !round.cost_hidden ? '<button data-cbsid="SCR060-B01" type="button" class="pri" data-testid="quote-accept-' + round.round + '" data-action-state="idle" data-cid="' + root.esc(view.chit.id) + '" data-pid="' + root.esc(round.proposal_id) + '" onclick="CBQuotes.accept(this.dataset.cid,this.dataset.pid,this)">' + root.esc(translate('Accept')) + '</button>' : '') +
+      (view.chit.seller && round.cost_hidden ? '' : '<button data-cbsid="SCR060-B02" type="button" data-testid="quote-counter-' + round.round + '" data-cid="' + root.esc(view.chit.id) + '" data-pid="' + root.esc(round.proposal_id) + '" onclick="CBQuotes.openForm(this.dataset.cid,this.dataset.pid)">' + root.esc(view.chit.seller ? translate('Price it') : translate('Counter')) + '</button>') +
+      '<button data-cbsid="SCR060-B03" type="button" class="warn" data-testid="quote-reject-' + round.round + '" data-cid="' + root.esc(view.chit.id) + '" data-pid="' + root.esc(round.proposal_id) + '" onclick="CBQuotes.reject(this.dataset.cid,this.dataset.pid,this)">' + root.esc(translate('Reject')) + '</button></div>';
+  }
+  /** one round as it stands: who spoke, what, its state, and what this login may do */
   function roundHTML(view, round) {
     var speaker = round.mine ? translate('You') : round.from_name || view.chit.other;
     var label = round.label || KIND[round.kind] || '';
     var statusText = translate(view.chit.closed && round.status === 'proposed' ? 'Closed' : STATUS[round.status] || round.status || '');
-    var acts = '';
-    if (round.awaiting_me && !view.chit.closed) {
-      acts =
-        '<div class="cq-acts" style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">' +
-        (round.kind !== 'request' && !round.cost_hidden ? '<button data-cbsid="SCR060-B01" type="button" class="pri" data-testid="quote-accept-' + round.round + '" data-action-state="idle" data-cid="' + root.esc(view.chit.id) + '" data-pid="' + root.esc(round.proposal_id) + '" onclick="CBQuotes.accept(this.dataset.cid,this.dataset.pid,this)">' + root.esc(translate('Accept')) + '</button>' : '') +
-        (view.chit.seller && round.cost_hidden ? '' : '<button data-cbsid="SCR060-B02" type="button" data-testid="quote-counter-' + round.round + '" data-cid="' + root.esc(view.chit.id) + '" data-pid="' + root.esc(round.proposal_id) + '" onclick="CBQuotes.openForm(this.dataset.cid,this.dataset.pid)">' + root.esc(view.chit.seller ? translate('Price it') : translate('Counter')) + '</button>') +
-        '<button data-cbsid="SCR060-B03" type="button" class="warn" data-testid="quote-reject-' + round.round + '" data-cid="' + root.esc(view.chit.id) + '" data-pid="' + root.esc(round.proposal_id) + '" onclick="CBQuotes.reject(this.dataset.cid,this.dataset.pid,this)">' + root.esc(translate('Reject')) + '</button></div>';
-      if (round.cost_hidden && (round.kind !== 'request' || view.chit.seller)) acts = '<div data-testid="quote-needs-prices-' + round.round + '">' + root.esc(translate('Somebody who sees prices has to answer.')) + '</div>' + acts;
-    }
+    var acts = roundActs(view, round);
     return '<div class="itab" data-testid="quote-round-' + round.round + '" data-status="' + root.esc(round.status) + '" style="padding:9px;margin-top:7px">' +
       '<div style="display:flex;justify-content:space-between;gap:8px"><span><b>' + root.esc(fill(translate('Round {n}'), { n: round.round })) + '</b> · ' + root.esc(speaker) + ' · ' + root.esc(label) + '</span>' +
       '<span data-testid="quote-status-' + round.round + '" style="color:var(--grey)">' + root.esc(statusText) + '</span></div>' + roundBody(view, round) + acts + '</div>';

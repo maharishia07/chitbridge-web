@@ -1,4 +1,7 @@
 /* app/cap-quotes-form.js — QUOTES, the form: the buyer's counter and the seller's price, and the confirm before either goes out. Split out of cap-quotes.js (a file may not pass its size).
+ * ID        SCR060
+ * OWNER     cb-orders
+ * RISK      money
  * OWNS      CBQuoteForm.html(view) · read(view) · badNumber(lines) · confirm(view)
  * CALLED BY app/cap-quotes.js (openForm, send) · loaded with it: app.html CAP_WITH.quotes, and crm.html and tasks.html (<script src>)
  * FLOW      a view of the rounds ──▶ html(view) ──▶ typed ──▶ read(view) ──▶ confirm(view) ──▶ cap-quotes sends it

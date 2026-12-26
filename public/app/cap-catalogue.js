@@ -112,6 +112,7 @@ function ctField(k, label, v, extra) {
  * next Save. The form must never be the thing that flattens a record it could not display.
  */
 const CT_FIXED_KEYS = ['name', 'unit', 'price', 'code', 'hsn', 'sku', 'desc', 'description', 'note', 'highlight'];
+/** the columns this catalogue declares beyond the fixed ones, as the item form offers them */
 function ctDeclaredList() {
   /* CAT-212: the rate columns (gst_rate · tax_slab · tax_slab_name · cess_rate) are the chip's, never a free box: tax-slab-ui.js names them once */
   var rateKeys = typeof cbRateColumnKeys === 'function' ? cbRateColumnKeys() : [];
