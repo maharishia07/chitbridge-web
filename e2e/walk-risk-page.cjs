@@ -71,6 +71,12 @@ async function staffSeat(key) {
 /* a page on 127.0.0.1 asks localhost:3000 by itself (app/api-base.js): the walk's own server is named as the stored override; the browser is also
  * the device the sessions were signed in from (call() sends x-device-id), else the api answers DEVICE_MISMATCH */
 const overrideIn = (context, base) => context.addInitScript((own) => { try { localStorage.setItem('cb_api_base', own); localStorage.setItem('cb_device_id', 'walk-risk'); } catch (_) { /* a blank page has no storage */ } }, base);
+/* the owner gives a second accountant the right to see costs (the seat's own switch), and that one signs in */
+async function accountantWithCosts(token) {
+  const made = await call('POST', '/api/actors', { display_name: 'Accountant Kim (demo)', actor_key: 'acct2', actor_role: 'Accountant', hat: 'manager', access_level: 'editor', can_see_costs: true, whole_entity: true, email: OWNER.replace('@', '.acc2@') }, token);
+  ok('a second accountant with the right to see costs is made', made.status < 300 || /already/i.test(JSON.stringify(made.body)), made.status + ' ' + JSON.stringify(made.body).slice(0, 200));
+  return staffSeat('acct2');
+}
 async function open(browser, base, session) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
   await overrideIn(context, base);
@@ -129,6 +135,7 @@ async function seesThePage(browser, base, who, session) {
   ok(who + ': the menu has Risk & Compliance', await seen(page, 'acc-nav-risk'));
   const from = await sources(session.token);
   /* a seat that may not see costs is refused the whole page, in words: checked as such, then nothing more is asked of it */
+  ok(who + ': only the seat without the right to see costs is refused', (from.risk.code === 'COST_BLIND') === (who === 'accountant'), from.risk.code || 'answered');
   if (from.risk.code === 'COST_BLIND') {
     ok(who + ': without the right to see costs the page says so and shows no figure', /cannot see costs/i.test(await textOf(page, 'rk')) && !(await seen(page, 'rk-credit')), await textOf(page, 'rk'));
     return context.close();
@@ -357,6 +364,7 @@ async function actingSeesOneSentence(browser, base, session) {
   const owner = await ownerSeat();
   await seesThePage(browser, base, 'owner', owner);
   await seesThePage(browser, base, 'accountant', await staffSeat('acct1'));
+  await seesThePage(browser, base, 'accountant who may see costs', await accountantWithCosts(owner.token));
   for (const shape of [{ width: 1366, scheme: 'light' }, { width: 390, scheme: 'light' }, { width: 390, scheme: 'dark' }]) await partsStand(browser, base, owner, shape);
   await counterSeesNone(browser, base, await staffSeat('till1'));
   await actingSeesOneSentence(browser, base, owner);
