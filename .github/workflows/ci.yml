@@ -339,6 +339,7 @@ jobs:
           node tests/home-draws-manifest.test.cjs
           node tests/ledger-columns.test.cjs
           node tests/list-count-total.test.cjs
+          node tests/menu-opens-at-top-1227.test.cjs
           node tests/lock-words-shop-day.test.cjs
           node tests/acct-c-f01-lock-income.test.cjs
           node tests/acct-c-f02-lock-month.test.cjs

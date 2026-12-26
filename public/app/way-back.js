@@ -2,7 +2,7 @@
  * ID        BKS001
  * OWNER     cb-ux-locale
  * RISK      ui
- * OWNS      CBBack: the stamp on every history entry · "Back to <page>" after a press INSIDE a page, nothing after the menu, an address or the first page · the place in the list on the way back
+ * OWNS      CBBack: the stamp on every history entry · a page chosen from the menu opens at its top (CBBack.top) · "Back to <page>" after a press INSIDE a page, nothing after the menu, an address or the first page · the place in the list on the way back
  * CALLED BY accounts.html (<script src>, straight after accounts-shell-unsaved.js, whose Back guard must hear the press first) · the pages whose title row
  *           is hidden (an open ledger, a bank account's lines) put CBBack.html() in their own row
  * FLOW      every pushState / replaceState / typed #address ──▶ the entry gets {n: its number, from: {page, n}} ──▶ the button says where from
@@ -109,6 +109,20 @@
     })();
   }
 
+  /** a page chosen from the menu opens at its top: the window and every box that had been scrolled go back to 0, now and once the page has painted. Only "Back to <page>" returns to the old place (restore) */
+  function top() {
+    var n = here.n;
+    function up() {
+      if (here.n !== n) return;
+      if (root.scrollTo) root.scrollTo(0, 0);
+      if (document.querySelectorAll) Array.prototype.forEach.call(document.querySelectorAll('.content, .content *'), function (box) { if (box.scrollTop) box.scrollTop = 0; });
+      (places[n] = {});
+    }
+    settling = Date.now() + 500;
+    up();
+    soon(function () { n = here.n; up(); });
+  }
+
   /* ── the button ── */
   /** the page's own name: the title the menu gives it (never stored text) */
   function nameOf(page) {
@@ -199,5 +213,5 @@
     document.addEventListener('click', function (event) { if (event.target.closest && event.target.closest('[data-cbway]')) goBack(); });
     document.addEventListener('DOMContentLoaded', draw);
   }
-  root.CBBack = { html: html, place: place, draw: draw, pageOf: pageOf, go: goBack, words: words };
+  root.CBBack = { html: html, place: place, draw: draw, pageOf: pageOf, go: goBack, top: top, words: words };
 })(typeof window !== 'undefined' ? window : globalThis);
