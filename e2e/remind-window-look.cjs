@@ -73,7 +73,7 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     ok(await p.evaluate(() => document.documentElement.scrollWidth) <= w, tag + ': no sideways scroll');
     await p.screenshot({ path: path.join(SHOTS, 'remind-window-' + w + '.png') });
     const forLine = await there('remind_for').innerText();
-    ok(/due 01 Dec 26(, \d+ days late)?$/.test(forLine.trim()) && /01 Dec 26/.test(await there('remind_draft').inputValue()), tag + ': the bill line says what its date is, the words carry the same form: ' + forLine);
+    ok(/due 01 Dec 2026(, \d+ days late)?$/.test(forLine.trim()) && /01 Dec 2026/.test(await there('remind_draft').inputValue()), tag + ': the bill line says what its date is, the words carry the same full form: ' + forLine);
     ok(!/thread/i.test(await p.locator('#acc_sheet').innerText()), tag + ': no word of our own about threads');
     if (w > 700) ok(await p.evaluate(() => { const s = document.getElementById('acc_sheet'), last = document.getElementById('remind_promise').getBoundingClientRect(), foot = s.querySelector('.mfoot').getBoundingClientRect(); return foot.top - last.bottom < 80 && s.getBoundingClientRect().height < window.innerHeight * 0.94; }), tag + ': the window is as tall as what it says');
     await there('remind_draft').fill('Hello Harbour & Sons,\nSC-1083 is due.');

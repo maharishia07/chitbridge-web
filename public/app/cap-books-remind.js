@@ -38,7 +38,7 @@ function bkRemindCall(phone) {
 /** the bill's day, and how late it is: "due 01 Dec 26, 25 days late" (calendar days to the shop's today) */
 function bkRemindDue(day) {
   if (!day) return '';
-  var due = txf('due {date}', { date: shopDay(day, 'short') });
+  var due = txf('due {date}', { date: shopDay(day, 'full') });
   var late = Math.round((Date.parse(bkToday()) - Date.parse(day)) / 864e5);
   if (!(late > 0)) return due;
   return due + ', ' + (late === 1 ? tx('1 day late') : txf('{n} days late', { n: late }));
@@ -139,7 +139,7 @@ async function bkRemindPromiseSave() {
     REMIND.busy = false;
   }
   var box = document.getElementById('remind_promise');
-  var said = { amt: bkMoney(amount, target.currency), date: shopDay(promisedDay, 'short') };
+  var said = { amt: bkMoney(amount, target.currency), date: shopDay(promisedDay, 'full') };
   if (box) box.innerHTML = '<p class="sub" data-testid="remind_promised">' + esc(kept ? txf('Promise noted: {amt} on {date}.', said) : txf('Follow-up noted for {date}', said)) + '</p>';
   bkRemindNote('');
   bkRemindHistory();

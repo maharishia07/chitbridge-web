@@ -4893,10 +4893,10 @@ function bkRemind(pid, btn) {
 /** the reminder's words: a bill with a number says "bill INV-0042", one without says "your bill of 13 Dec 2026" (never "bill Bill of …"); the due or was-due verb follows the day */
 function bkRemindWords(name, bill, currency, late) {
   var number = bill.bill_no || (bill.against_ref && !cbIsRawId(bill.against_ref) ? bill.against_ref : '');
-  var what = number ? txf('bill {no}', { no: number }) : txf('your bill of {date}', { date: shopDay(bill.due_date, 'short') });
+  var what = number ? txf('bill {no}', { no: number }) : txf('your bill of {date}', { date: shopDay(bill.due_date, 'full') });
   return txf(
     late ? 'Hello {name}, a reminder: {what} for {amt} was due on {date}. Please pay when you can.' : 'Hello {name}, a reminder: {what} for {amt} is due on {date}. Please pay by then.',
-    { name: name, what: what, amt: bkMoney(bill.due_minor, currency), date: shopDay(bill.due_date, 'short') }
+    { name: name, what: what, amt: bkMoney(bill.due_minor, currency), date: shopDay(bill.due_date, 'full') }
   );
 }
 var bkRemindPlainLoad = null;

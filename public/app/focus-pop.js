@@ -28,7 +28,7 @@
     '.fp-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line,#DDD6C6);font-weight:700}' +
     '.fp-head .fp-t{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '.fp-body{flex:1;min-height:0;overflow:auto;padding:12px 14px}' +
-    '@media (max-width:700px){.titlebar{min-height:45px!important}}'; /* a phone: the title row is at least as high as the arrow's touch target, so it stands inside it */
+    '@media (max-width:700px){body:not(.lg-on) .titlebar{min-height:45px!important}}'; /* a phone: the title row is at least as high as the arrow's touch target, so it stands inside it; on Ledgers (lg-on, set as the page opens) no arrow stands there */
   function ensureCss() {
     if (doc.getElementById('fp_css')) return;
     var style = doc.createElement('style');
@@ -168,15 +168,20 @@
     var top = doc.elementFromPoint(x, y);
     return !!top && box.contains(top);
   }
-  /** is a control of the page (a button, link or field) under this point: the Focus button never sits on one (P1-1: it covered the way back, "← Client") */
-  function coversControl(x, y) {
+  /** the control of the page (a button, link or field) under this point, or null */
+  function controlAt(x, y) {
     var under = doc.elementFromPoint(x, y);
-    return !!under && !under.classList.contains('fp-btn') && !!under.closest('button,a,select,input,[role=button]');
+    return under && !under.classList.contains('fp-btn') ? under.closest('button,a,select,input,[role=button]') : null;
+  }
+  /** the control the arrow would lie on at this place: asked at its four corners (2px inside) and its middle, with its real size (P1-1: it covered the way back, "← Client", by its edge) */
+  function coveredControl(left, top, size) {
+    var right = left + size.wide - 2, foot = top + size.tall - 2; /* sum-ok: pixels, no money */
+    return controlAt(left + 2, top + 2) || controlAt(right, top + 2) || controlAt(left + 2, foot) || controlAt(right, foot) || controlAt(left + size.wide / 2, top + size.tall / 2);
   }
   /** the corner slot's top: above the box when there is room and no control is there, else inside the box's top corner */
-  function cornerTop(rect, left, tall) {
-    var above = rect.top >= 90 ? rect.top - tall : null; /* the button's own height (44 on a phone), so it ends where the box begins and never lies over its first control */
-    return above !== null && !coversControl(left + 16, above + 16) ? above : Math.max(rect.top, 0) + 4;
+  function cornerTop(rect, left, size) {
+    var above = rect.top >= 90 ? rect.top - size.tall : null; /* the button's own height (44 on a phone), so it ends where the box begins and never lies over its first control */
+    return above !== null && !coveredControl(left, above, size) ? above : Math.max(rect.top, 0) + 4;
   }
   /** a box standing just under the page's title row: its button belongs to that row, centred on it, left of the row's own button; else null (rect, row, act = measured boxes; tall = the button) */
   function titleSlot(rect, row, act, tall, width) {
@@ -185,22 +190,30 @@
     if (act && act.width) left = Math.min(left, act.left - 40); /* sum-ok: pixels, no money */
     return { left: left, top: row.top + (row.height - tall) / 2 }; /* sum-ok: pixels, no money */
   }
-  /** where a box's button stands: in the title row when the box stands under it, else in the box's own corner slot */
-  function slotOf(rect, tall) {
+  /** that place when no control is under the arrow there, else just left of the control it met, else null */
+  function freeSlot(slot, size) {
+    var met = coveredControl(slot.left, slot.top, size);
+    if (!met) return slot;
+    var aside = { left: met.getBoundingClientRect().left - size.wide, top: slot.top }; /* sum-ok: pixels, no money */
+    return aside.left >= 0 && !coveredControl(aside.left, aside.top, size) ? aside : null;
+  }
+  /** where a box's button stands: in the title row when the box stands under it and there is a free place, else in the box's own corner slot */
+  function slotOf(rect, size) {
     var row = doc.querySelector('.titlebar'), act = doc.querySelector('.titlebar .title-act');
-    var titled = titleSlot(rect, row && row.getBoundingClientRect(), act && act.getBoundingClientRect(), tall, root.innerWidth);
-    if (titled) return titled;
+    var titled = titleSlot(rect, row && row.getBoundingClientRect(), act && act.getBoundingClientRect(), size.tall, root.innerWidth);
+    var free = titled && freeSlot(titled, size);
+    if (free) return free;
     var left = Math.min(rect.right, root.innerWidth) - 40; /* sum-ok: pixels on the page, no money */
-    return { left: left, top: cornerTop(rect, left, tall) }; /* the corner slot: above the box (the title line's empty end) when there is room and no control is there, else inside it */
+    return { left: left, top: cornerTop(rect, left, size) }; /* the corner slot: above the box (the title line's empty end) when there is room and no control is there, else inside it */
   }
   /** the buttons follow their boxes: top-right corner, held inside the window; hidden while the box is gone, in a popup, or covered */
   function place() {
     buttons = buttons.filter(function (entry) {
       var box = entry.box, rect = box.isConnected && box.hasAttribute('data-focus') ? box.getBoundingClientRect() : null;
       if (!rect) { entry.button.remove(); return false; }
-      entry.button.style.display = 'block'; var tall = Math.max(34, entry.button.offsetHeight); entry.button.style.display = 'none'; /* measured, then out of its own probes */
-      var slot = slotOf(rect, tall), left = slot.left, top = slot.top;
-      var shows = rect.width > 80 && rect.height > 40 && rect.bottom > 40 && !box.closest('.fp-body') && cornerShows(box, left + 30, Math.max(rect.top, 0) + 6) && !coversControl(left + 16, top + 16); /* a control already there (the way back) wins: the Focus button hides rather than cover it */
+      entry.button.style.display = 'block'; var size = { wide: Math.max(34, entry.button.offsetWidth), tall: Math.max(34, entry.button.offsetHeight) }; entry.button.style.display = 'none'; /* measured, then out of its own probes */
+      var slot = slotOf(rect, size), left = slot.left, top = slot.top;
+      var shows = rect.width > 80 && rect.height > 40 && rect.bottom > 40 && !box.closest('.fp-body') && cornerShows(box, left + 30, Math.max(rect.top, 0) + 6) && !coveredControl(left, top, size); /* a control already there (the way back) wins: the Focus button hides rather than cover it */
       entry.button.style.display = shows ? 'block' : 'none';
       entry.button.style.left = left + 'px';
       entry.button.style.top = top + 'px';

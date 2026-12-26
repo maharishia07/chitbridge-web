@@ -51,7 +51,7 @@ function standIn() {
 }
 /** the advice block of a payment the stand-in knows (recorded here, or named by a statement line) — as routes/books.js adviceFor answers it */
 function adviceOf(S, pid) {
-  const row = S.adv.rows[pid] || (S.adv.rows[pid] = { body: { party_id: 's1', direction: 'out', amount_minor: 112000, currency: 'INR', mode: 'cash' }, settled: [{ against_ref: 'bill-a', bill_no: 'KT-0007', amount_minor: 112000 }], entry_no: 'PY/2026-27/000001', state: 'none', chit_id: null, shared_at: null });
+  const row = S.adv.rows[pid] || (S.adv.rows[pid] = { body: { party_id: 's1', direction: 'out', amount_minor: 112000, currency: 'INR', mode: 'cash' }, settled: [{ against_ref: CHIT.a, bill_no: 'KT-0007', amount_minor: 112000 }], entry_no: 'PY/2026-27/000001', state: 'none', chit_id: null, shared_at: null });
   return books.payAdvice(pid, row.body, NAME, { on_rail: S.adv.on_rail, state: row.state, chit_id: row.chit_id, shared_at: row.shared_at, entry_no: row.entry_no, settled: row.settled, may: S.adv.may || undefined });
 }
 const DUES = [
@@ -59,8 +59,10 @@ const DUES = [
   { party_id: 's1', party_no: 'P-00003', name: 'Agro Mills', side: 'supplier', balance_minor: -150000, oldest_due: '2026-09-03', disputed_minor: 0, buckets: { not_due: -150000 } },
   { party_id: 's2', party_no: 'P-00004', name: 'Kavi Traders', side: 'supplier', balance_minor: -100000, oldest_due: '2026-09-04', disputed_minor: 0, buckets: { not_due: -100000 } }];
 /* the supplier of the spec's worked example: four open bills, 1,120.00 · 560.00 · 1,050.00 · 990.12 = 3,720.12 */
+/* the three bills that came on the rail are held under their chit's id (that is what gives a bill a thread); the fourth was typed and is held under its own number */
+const CHIT = { a: 'aaaaaaaa-0000-4000-8000-000000000001', b: 'bbbbbbbb-0000-4000-8000-000000000002', c: 'cccccccc-0000-4000-8000-000000000003' };
 const KT = () => ([['a', 'KT-0007', '2026-09-01', 112000], ['b', 'KT-0008', '2026-09-05', 56000], ['c', 'KT-0010', '2026-09-10', 105000], ['d', 'KT-0011', '2026-09-12', 99012]]
-  .map((x) => ({ against_ref: 'bill-' + x[0], bill_no: x[1], due_date: x[2], open_minor: x[3], disputed: false })));
+  .map((x) => ({ against_ref: CHIT[x[0]] || x[1], bill_no: x[1], due_date: x[2], open_minor: x[3], disputed: false })));
 const NAME = 'Agro Mills';
 /** the shop's payments so far (the stand-in's books): bills open, payments recorded, every POST that arrived */
 function payBooks(o) { return Object.assign({ bills: KT(), done: [], posts: [], previews: [] }, o || {}); }
@@ -131,7 +133,7 @@ async function route(S, r) {
     let b = {}; try { b = JSON.parse(q.postData() || '{}'); } catch (_) {}
     S.reverses = S.reverses || []; S.reverses.push({ id: x[1], body: b });
     return J(r, 200, { ok: true, entry_id: 'e-rev' + S.reverses.length, entry_no: 'MJ/2026-27/00000' + S.reverses.length, posting_date: '2026-10-06', moved: false, reverses: 'PY/2026-27/000001', reverses_entry_id: x[1], items: 3,
-      reopened: [{ against_ref: 'bill-a', bill_no: 'KT-0007' }], words: 'Reversed PY/2026-27/000001 — ₹1,120 — by MJ/2026-27/00000' + S.reverses.length + '. Reopened 1 bill (KT-0007).' });
+      reopened: [{ against_ref: CHIT.a, bill_no: 'KT-0007' }], words: 'Reversed PY/2026-27/000001 — ₹1,120 — by MJ/2026-27/00000' + S.reverses.length + '. Reopened 1 bill (KT-0007).' });
   }
   if ((x = p.match(/^\/api\/books\/party\/([^/]+)\/statement$/)) && S.stmt && S.stmt[x[1]]) return J(r, 200, books.statement(x[1], S.stmt[x[1]]));
   if ((x = p.match(/^\/api\/books\/party\/([^/]+)\/statement$/))) {
@@ -302,7 +304,7 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
     ok(/2,000\.00 part-pays 3 bills, ₹?730\.00 still open/.test(await text(p, 'pay_left')) && !/advance/.test(await text(p, 'pay_left')) && await p.locator('[data-testid="pay_band"]').isHidden(), 'E3 the line says 3 bills, nothing left over, and no band');
     await p.click('[data-testid="pay_record"]'); await yesPay(p);
     await p.waitForSelector('[data-testid="pay_outcome"]', { timeout: 8000 });
-    ok(posts(S) === 1 && JSON.stringify(S.pay.posts[0].allocations) === JSON.stringify([{ against_ref: 'bill-a', amount_minor: 112000 }, { against_ref: 'bill-b', amount_minor: 56000 }, { against_ref: 'bill-c', amount_minor: 32000 }]), 'E3 ONE call, with the allocations in it');
+    ok(posts(S) === 1 && JSON.stringify(S.pay.posts[0].allocations) === JSON.stringify([{ against_ref: CHIT.a, amount_minor: 112000 }, { against_ref: CHIT.b, amount_minor: 56000 }, { against_ref: CHIT.c, amount_minor: 32000 }]), 'E3 ONE call, with the allocations in it');
     ok(await text(p, 'pay_outcome') === 'Paid ₹2,000 cash to Agro Mills. Settled 3 bills (₹2,000).', 'E3 outcome words, exact (' + (await text(p, 'pay_outcome')) + ')');
     ok(await text(p, 'pay_settled') === 'Settled: KT-0007, KT-0008, KT-0010', 'E3 the outcome names the bills settled (' + (await text(p, 'pay_settled')) + ')');
     ok(/^Balance: they owe you|^Balance: you owe/.test(await text(p, 'pay_balance') || ''), 'E3 the balance is in words, never a minus (' + (await text(p, 'pay_balance')) + ')');
@@ -404,14 +406,18 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
     await p.fill('[data-testid="msg-body"]', prefill + ' Thank you.');
     await p.click('[data-testid="msg-send"]'); await p.waitForFunction(() => /notified|Note added|Sent/.test((document.querySelector('[data-testid="rt-out"]') || {}).textContent || ''), null, { timeout: 8000 });
     const mp = S.msgPosts;
-    ok(mp.length === 1 && mp[0].chit_id === 'bill-a' && mp[0].body.line_id === 'ln-bill-a-1' && mp[0].body.thread_type === 'external' && /Thank you\.$/.test(mp[0].body.message_text), 'E10 ONE message lands on the oldest open bill\'s line, with the person\'s edit (' + JSON.stringify(mp.map((x) => [x.chit_id, x.body.line_id, x.body.thread_type])) + ')');
+    ok(mp.length === 1 && mp[0].chit_id === CHIT.a && mp[0].body.line_id === 'ln-' + CHIT.a + '-1' && mp[0].body.thread_type === 'external' && /Thank you\.$/.test(mp[0].body.message_text), 'E10 ONE message lands on the oldest open bill\'s line, with the person\'s edit (' + JSON.stringify(mp.map((x) => [x.chit_id, x.body.line_id, x.body.thread_type])) + ')');
     ok(!S.calls.some((c) => /^POST \/api\/chits(\/send)?$/.test(c)) && S.calls.filter((c) => /^POST /.test(c) && !/\/messages$/.test(c) && !/payments\/preview$/.test(c)).length === 0 && S.pay.posts.length === 0, 'E10 Remind makes no new chit and posts nothing to the books (' + S.calls.filter((c) => /^POST /.test(c)).join(', ') + ')');
     await closeIf(p);
     S.msgPosts.length = 0;
     await p.click('[data-testid="dues-pay-c1"]'); await p.waitForSelector('[data-testid="pay_remind"]', { timeout: 8000 });
     await p.click('[data-testid="pay_remind"]'); await p.waitForSelector('[data-testid="msg-body"]', { timeout: 8000 });
     ok(await p.locator('[data-testid="pay_amt"]').count() === 0 && /KT-0007/.test(await p.inputValue('[data-testid="msg-body"]')) && S.pay.posts.length === 0 && S.msgPosts.length === 0, 'E10 "Not paid yet — remind me" closes the payment and opens the same Remind; nothing is posted or sent until the person sends');
-    await closeIf(p);
+    await closeIf(p); await p.waitForTimeout(200);
+    /* a bill with a typed number has no thread: its own window, no chit read, no message */
+    S.pay.bills = KT().slice(3); S.msgPosts.length = 0; S.calls.length = 0;
+    await p.click('[data-testid="dues-remind-c1"]'); await p.waitForSelector('[data-testid="remind_draft"]', { timeout: 8000 });
+    ok(await p.locator('[data-testid="msg-body"]').count() === 0 && /KT-0011/.test(await p.inputValue('[data-testid="remind_draft"]')) && S.msgPosts.length === 0 && !S.calls.some((c) => /\/api\/chits/.test(c)), 'E10 a typed bill\'s Remind opens the window without a thread: no chit is read and no message is posted');
     await ctx.close();
   }
   /* ── E10 · the LEDGER door and the ₹5,000 ledger test ── */
@@ -444,7 +450,7 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
     S.stmt = { s1: { opening_minor: 0, closing_minor: -38000, code: '2100', lines: [
       { date: '2026-10-06', what: 'Payment made', ref: 'PY/2026-27/000001', entry_id: 'e-pay1', entry_no: 'PY/2026-27/000001', event_type: 'payment_made', payment_id: 'pay1', unapplied_minor: 0,
         advice: { chit_id: null, state: 'none', shared_at: null }, party_id: 's1', source_chit_id: null, source: null, dr_minor: 112000, cr_minor: 0, running_minor: -38000 },
-      { date: '2026-09-01', what: 'Purchase', ref: 'PV/2026-27/000001', entry_id: 'e-bill1', entry_no: 'PV/2026-27/000001', event_type: 'purchase_bill', party_id: 's1', source_chit_id: 'bill-a', source: { chit_id: 'bill-a', ref: 'KT-0007' },
+      { date: '2026-09-01', what: 'Purchase', ref: 'PV/2026-27/000001', entry_id: 'e-bill1', entry_no: 'PV/2026-27/000001', event_type: 'purchase_bill', party_id: 's1', source_chit_id: CHIT.a, source: { chit_id: CHIT.a, ref: 'KT-0007' },
         dr_minor: 0, cr_minor: 150000, running_minor: -150000 }] } };
     const { ctx, p } = await open('/accounts.html', S);
     await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { timeout: 15000 });
@@ -487,7 +493,7 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
     const sent = S.adv.sends[0] || {}, bj = sent.business_json || {}, pa = bj.payment_advice || {};
     ok(S.adv.sends.length === 1 && sent.purpose === 'general' && bj.kind === 'payment_advice' && sent.client_ref === 'advice:pay:pay1' && JSON.stringify(sent.recipients) === JSON.stringify([{ entity_id: 'pid-0001', role: 'to' }]),
       'E5 ONE POST /api/chits/send with the server\'s body: purpose general, kind payment_advice, client_ref advice:pay:pay1, to the party (' + JSON.stringify(sent).slice(0, 160) + ')');
-    ok(pa.action === 'paid' && pa.amount_minor === 200000 && JSON.stringify((sent.line_items || []).map((l) => [l.ref_chit_id, l.applied_minor])) === JSON.stringify([['bill-a', 112000], ['bill-b', 56000], ['bill-c', 32000]]), 'E5 the body names the bills by chit_id with what each took, and the amount in minor units — the page composed none of it');
+    ok(pa.action === 'paid' && pa.amount_minor === 200000 && JSON.stringify((sent.line_items || []).map((l) => [l.ref_chit_id, l.applied_minor])) === JSON.stringify([[CHIT.a, 112000], [CHIT.b, 56000], [CHIT.c, 32000]]), 'E5 the body names the bills by chit_id with what each took, and the amount in minor units — the page composed none of it');
     ok(S.adv.patches.length === 1 && S.adv.patches[0].id === 'pay1' && S.adv.patches[0].body.advice_chit_id === 'chit-adv-1', 'E5 then ONE PATCH /payments/pay1 { advice_chit_id } (' + JSON.stringify(S.adv.patches) + ')');
     ok(await text(p, 'adv-out') === 'Advice sent to Agro Mills ✓' && await text(p, 'adv-state') === '✉ advice sent', 'E5 the outcome says it: "Advice sent to Agro Mills ✓", the state chip "✉ advice sent" (' + (await text(p, 'adv-out')) + ')');
     ok((await p.getAttribute('[data-testid="adv-send"]', 'class') || '').split(' ').includes('off') && await text(p, 'adv-why-send') === 'An advice is already sent for this payment.', 'E5 one advice per payment: Send greys with its sentence');
@@ -512,7 +518,7 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
   /* ── E5 · the statement row: the chip, the Advice button mounts the unit (one read); the To-do row; a viewer ── */
   {
     const S = standIn();
-    S.adv.rows.pay1 = { body: { party_id: 's1', direction: 'out', amount_minor: 112000, currency: 'INR', mode: 'cash' }, settled: [{ against_ref: 'bill-a', bill_no: 'KT-0007', amount_minor: 112000 }], entry_no: 'PY/2026-27/000001', state: 'delivered', chit_id: 'chit-adv-9', shared_at: null };
+    S.adv.rows.pay1 = { body: { party_id: 's1', direction: 'out', amount_minor: 112000, currency: 'INR', mode: 'cash' }, settled: [{ against_ref: CHIT.a, bill_no: 'KT-0007', amount_minor: 112000 }], entry_no: 'PY/2026-27/000001', state: 'delivered', chit_id: 'chit-adv-9', shared_at: null };
     S.stmt = { s1: { opening_minor: 0, closing_minor: -38000, code: '2100', lines: [
       { date: '2026-10-06', what: 'Payment made', ref: 'PY/2026-27/000001', entry_id: 'e-pay1', entry_no: 'PY/2026-27/000001', event_type: 'payment_made', payment_id: 'pay1', unapplied_minor: 0,
         advice: { chit_id: 'chit-adv-9', state: 'delivered', shared_at: null }, party_id: 's1', source_chit_id: null, source: null, dr_minor: 112000, cr_minor: 0, running_minor: -38000 },
