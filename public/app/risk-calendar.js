@@ -135,6 +135,9 @@
     if (!slot) return;
     var choice = function (as, words) { return '<button type="button" class="optchip" data-cbsid="BKS031-B17" data-rk-as="' + as + '" aria-pressed="' + (shown.as === as) + '">' + says.esc(says.tx(words)) + '</button>'; };
     slot.innerHTML = '<p class="rk-days">' + choice('list', 'List') + choice('calendar', 'Calendar') + '</p>' + (shown.as === 'calendar' ? windowGrid(popup) : '');
+    if (popup.dialog.classList) popup.dialog.classList.toggle('rk-cal', shown.as === 'calendar'); /* wide screens: calendar left, list right */
+    var body = popup.dialog.querySelector('.mbody');
+    if (body && !popup.day) body.scrollTop = 0; /* the month's name and arrows stay in view */
   }
   /** the open bills by day, read once for this window */
   function readWindow(popup) {
