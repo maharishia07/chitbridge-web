@@ -1,7 +1,7 @@
 /* app/place-risk-cash.js — the Cash part of Risk & Compliance: its tile and its table, both from the cash forecast the page read (GET /cashflow) through CBRiskCash.
  * ID        LIB015
  * OWNER     cb-compliance
- * OWNS      the registration 'cash' (switch word risk-cash; this file is fetched only when the word is on, books-places.js)
+ * OWNS      the registration 'cash' (switch word "risk-cash"; this file is fetched only when the word is on, books-places.js)
  * CALLED BY app/books-places.js (fetch) · cap-books-risk.js through CBRiskParts (CBRiskParts.add; risk-parts.js is on the page before any part is fetched)
  * FLOW      word on ──▶ this file adds its part ──▶ tile and table from the page's 30-day read ──▶ a press on 60 or 90 reads that view and redraws the table only
  * CARD      21-compliance-attestation-and-trade/README

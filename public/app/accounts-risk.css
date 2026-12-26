@@ -9,7 +9,8 @@
 .rk-band.rk-wide { grid-template-columns: minmax(0, 1fr) auto; }
 .rk-band.rk-wide > :not(.rk-kind):not(.btn) { grid-column: 1 / -1; }
 .rk-band.rk-wide > .btn { grid-column: 2; grid-row: 1; }
-.rk-neg { color: var(--red); font-weight: 600; }
+.rk-neg { color: var(--red-i, #8E3517); font-weight: 600; } /* the red that carries words: --red fails 4.5 to 1 on the card */
+:root[data-themed] .rk-neg { color: color-mix(in srgb, var(--disp, var(--red-i)) 78%, var(--ink)); }
 .rk-points button { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; align-content: center; gap: 2px 12px; width: min(100%, 34rem); margin-bottom: 4px; white-space: normal; text-align: start; }
 .rk-points button .hint { margin-inline-start: auto; text-align: end; }
 dialog.sheet.rk-pop { width: min(820px, calc(100vw - 16px)); }

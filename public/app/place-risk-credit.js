@@ -1,7 +1,7 @@
 /* app/place-risk-credit.js — the Credit part of Risk & Compliance: its tile says how much is late and from how many customers; the late list below is the page's own.
  * ID        LIB017
  * OWNER     cb-compliance
- * OWNS      the registration 'credit' (switch word risk-credit; this file is fetched only when the word is on, books-places.js)
+ * OWNS      the registration 'credit' (switch word "risk-credit"; this file is fetched only when the word is on, books-places.js)
  * CALLED BY app/books-places.js (fetch) · cap-books-risk.js through CBRiskParts (CBRiskParts.add; risk-parts.js is on the page before any part is fetched)
  * FLOW      word on ──▶ this file adds its part ──▶ tile from the credit figures of GET /api/books/risk; body '' keeps the page's late list
  * CARD      21-compliance-attestation-and-trade/README

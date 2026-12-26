@@ -1,7 +1,7 @@
 /* app/place-risk-operations.js — the Operations part of Risk & Compliance as a table: what was looked at, what was found, and what is not looked at yet.
  * ID        LIB018
  * OWNER     cb-compliance
- * OWNS      the registration 'operations' (switch word risk-operations; this file is fetched only when the word is on, books-places.js)
+ * OWNS      the registration 'operations' (switch word "risk-operations"; this file is fetched only when the word is on, books-places.js)
  * CALLED BY app/books-places.js (fetch) · cap-books-risk.js through CBRiskParts (CBRiskParts.add; risk-parts.js is on the page before any part is fetched)
  * FLOW      word on ──▶ this file adds its part ──▶ the server's operations checks and points of GET /api/books/risk, one row a check; cash drawer counts and stock named as not looked at
  * CARD      21-compliance-attestation-and-trade/README

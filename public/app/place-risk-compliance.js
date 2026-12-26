@@ -1,7 +1,7 @@
 /* app/place-risk-compliance.js — the Compliance part of Risk & Compliance as a table: What, Period, Due, Days, State, Next step, from the points GET /api/books/risk answers.
  * ID        LIB016
  * OWNER     cb-compliance
- * OWNS      the registration 'compliance' (switch word risk-compliance; this file is fetched only when the word is on, books-places.js)
+ * OWNS      the registration 'compliance' (switch word "risk-compliance"; this file is fetched only when the word is on, books-places.js)
  * CALLED BY app/books-places.js (fetch) · cap-books-risk.js through CBRiskParts (CBRiskParts.add; risk-parts.js is on the page before any part is fetched)
  * FLOW      word on ──▶ this file adds its part ──▶ the server's compliance points, then the return that comes next, as rows
  * CARD      21-compliance-attestation-and-trade/README
