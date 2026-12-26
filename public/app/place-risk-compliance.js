@@ -43,6 +43,7 @@
     if (!words || (one.state === 'in_order' && one.paper !== 'renew_soon') || (one.state === 'coming' && one.screen !== 'gstclose')) return '';
     var paper = one.screen === 'readiness' ? one.key.split('|').slice(1).concat(one.what) : null;
     if (paper && one.state === 'not_looked') words = 'Add this paper';
+    else if (paper && !(typeof bookForm === 'function' && bookForm('renew'))) return ''; /* Renew is off until a paper's earlier record is kept (CMP-62) */
     var href = paper ? '/app.html?renew=' + encodeURIComponent(paper.join('|')) : '/accounts.html' + (one.period_key && one.state === 'not_in_order' ? '?period=' + encodeURIComponent(one.period_key) : '') + '#' + one.screen;
     return '<a data-cbsid="BKS031-B14" href="' + say.esc(href) + '" target="_blank" rel="noopener">' + say.esc(say.tx(words)) + '</a>';
   }
