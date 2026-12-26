@@ -137,7 +137,7 @@
   /** the tracker ON the chit, read from the rounds and the unconfirmed mark: Request sent · Reached · Priced · Accepted */
   /** the "Reached …" step, or "Waiting for …" while the other installation has not confirmed */
   function reachedStep(chit) {
-    var where = (chit.jurisdiction && (chit.chit_installation || chit.jurisdiction.seller_installation || chit.jurisdiction.buyer_installation)) || chit.other;
+    var where = whereOf({ chit: chit }) || chit.other; /* the OTHER side's installation, as the line above it says */
     return chit.unconfirmed
       ? stepLi(fill(translate('Waiting for {where} — not delivered yet'), { where: where }), 'now', 'quote-step-reached')
       : stepLi(fill(translate('Reached {name}'), { name: chit.other }), 'done', 'quote-step-reached');
@@ -323,9 +323,7 @@
   }
   /** the "not delivered yet" line while the other installation has not confirmed, or nothing */
   function unconfirmedHTML(chit) {
-    return chit.unconfirmed
-      ? '<div data-testid="quote-unconfirmed" data-tone="warn" style="margin:4px 0;font-size:var(--fs-2)">⏳ ' + root.esc(chit.unconfirmed.words || fill(translate('Waiting for {where} — not delivered yet'), { where: (chit.jurisdiction && (chit.jurisdiction.seller_installation || chit.jurisdiction.buyer_installation)) || chit.other })) + '</div>'
-      : '';
+    return chit.unconfirmed ? '<div data-testid="quote-unconfirmed" data-tone="warn" style="margin:4px 0;font-size:var(--fs-2)">⏳ ' + root.esc(root.CBThreadKit.ctpWords(chit.unconfirmed, whereOf({ chit: chit }) || chit.other)) + '</div>' : '';
   }
   /** the rounds, newest last; before the first one, who we are waiting for */
   function roundListHTML(view) {
