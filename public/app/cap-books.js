@@ -324,10 +324,10 @@ function bkDuesWords(side, minor, c) {
 function bkFxText(fx) {
   var places = bkDec(fx.currency);
   var given = (String(fx.rate).split('.')[1] || '').length;
-  var num = function (n, lo, hi) {
+  var written = function (n, lo, hi) {
     return typeof CBLocale !== 'undefined' && CBLocale.number ? CBLocale.number(n, { minimumFractionDigits: lo, maximumFractionDigits: hi }) : Number(n).toFixed(lo);
   };
-  return fx.currency + ' ' + num(CBUiMoney.minorToMajor(fx.foreign_minor || 0, fx.currency), places, places) + ' @ ' + num(Number(fx.rate), 2, Math.max(2, given));
+  return fx.currency + ' ' + written(CBUiMoney.minorToMajor(fx.foreign_minor || 0, fx.currency), places, places) + ' @ ' + written(Number(fx.rate), 2, Math.max(2, given));
 }
 /** a balance the way a ledger writes it: the amount, then Dr or Cr — never a minus sign (the server's figure is Dr − Cr) */
 function bkDrCr(v, c) {

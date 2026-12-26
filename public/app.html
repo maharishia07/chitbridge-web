@@ -10331,7 +10331,7 @@ async function supportNoteLoad(b) {
 }
 
 function supportNoteHTML(r) {
-  var box = function (bg, bd, h) {
+  var noteBox = function (bg, bd, h) {
     return (
       '<div style="background:' +
       bg +
@@ -10344,11 +10344,11 @@ function supportNoteHTML(r) {
     );
   };
 
-  if (!r) return box('var(--card)', 'var(--line)', '<span class="spin"></span> ' + esc(tx('checking where this will go…')));
+  if (!r) return noteBox('var(--card)', 'var(--line)', '<span class="spin"></span> ' + esc(tx('checking where this will go…')));
 
   /* ⭐ unknown is its OWN state, said plainly — not dressed as a yes and not dressed as a no. */
   if (r.ok === null)
-    return box(
+    return noteBox(
       'var(--card)',
       'var(--line)',
       '<b>' +
@@ -10359,7 +10359,7 @@ function supportNoteHTML(r) {
     );
 
   if (r.ok === false)
-    return box('var(--warn-tint)', 'var(--warn-2)', '<b>' + esc(tx('This will not reach anyone yet')) + '</b><div>' + esc(r.why || '') + '</div>');
+    return noteBox('var(--warn-tint)', 'var(--warn-2)', '<b>' + esc(tx('This will not reach anyone yet')) + '</b><div>' + esc(r.why || '') + '</div>');
 
   /* ⭐ WHO, then WHERE, then WHY — the order a person reads it in. */
   var who = r.is_self ? tx('your own Task list') : (r.to_name || tx('them')) + (r.to_bridge_id ? ' · ' + r.to_bridge_id : '');
@@ -10368,7 +10368,7 @@ function supportNoteHTML(r) {
     : r.folder_will_be_created
       ? tx('a folder called') + ' ' + r.folder_will_be_created + ' ' + tx('will be made for it')
       : tx('not filed anywhere in particular');
-  return box(
+  return noteBox(
     'var(--ok-tint)',
     'var(--ok-2)',
     '<b>' +
