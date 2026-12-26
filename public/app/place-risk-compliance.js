@@ -54,10 +54,10 @@
     if (!proof) return '';
     return [says.tx(proof.what), proof.at ? says.date(proof.at) : '', proof.by || ''].filter(Boolean).join(' · ');
   }
-  /** whether a row has a next step: not one in order with nothing to renew, nor one still coming (the returns screen apart) */
+  /** whether a row has a next step: not one in order with nothing to renew or to date, nor one still coming (the returns screen apart) */
   function hasStep(one) {
     if (!STEPS[one.screen]) return false;
-    if (one.state === 'in_order') return one.paper === 'renew_soon';
+    if (one.state === 'in_order') return one.paper === 'renew_soon' || one.paper === 'no_end';
     return one.state !== 'coming' || one.screen === 'gstclose';
   }
   /** the accounts page's own screen, with the period of a late return */
@@ -72,7 +72,7 @@
     var adding = paper && one.state === 'not_looked';
     if (paper && !adding && !(typeof bookForm === 'function' && bookForm('renew'))) return '';
     var href = paper ? '/app.html?renew=' + encodeURIComponent(paper.join('|')) + '#/app/readiness' /* without it a signed-in owner is sent to Home and the box never opens */ : screenHref(one);
-    var words = adding ? 'Add this paper' : STEPS[one.screen];
+    var words = adding ? 'Add this paper' : one.paper === 'no_end' ? 'Add the date' : STEPS[one.screen];
     return '<a data-cbsid="BKS031-B14" href="' + says.esc(href) + '" target="_blank" rel="noopener">' + says.esc(says.tx(words)) + '</a>';
   }
   /** a paper saved by mistake: the record before the last save can be made current again (the one replaced is kept too) */

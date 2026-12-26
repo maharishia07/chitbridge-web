@@ -129,6 +129,7 @@ async function listStands(browser, base, session, width, scheme) {
   ok(name + ': months are three letters', !/Sept |June |July /.test(words), words);
   console.log('  columns: ' + JSON.stringify(await page.evaluate(() => { const box = document.querySelector('[data-testid="rk-register"]'); const row = box.querySelector('[data-testid="rk-reg-own_papers"]'); return { box: box.clientWidth, scroll: box.scrollWidth, template: row && (row.style.gridTemplateColumns || getComputedStyle(row).gridTemplateColumns), head: box.innerText.slice(0, 90).replace(/\n/g, '|'), links: box.querySelectorAll('a[data-cbsid="BKS031-B14"]').length, row: row && row.innerHTML.slice(0, 500) }; })));
   ok(name + ': the next step is on the page',(await page.locator('[data-testid="rk-register"] a[data-cbsid="BKS031-B14"]').first().isVisible().catch(() => false)));
+  ok(name + ': a paper with no end date offers to add it', (await page.locator('[data-testid="rk-register"] a[data-cbsid="BKS031-B14"]', { hasText: 'Add the date' }).count()) === 1);
   const head = (await byId(page, 'rk-register').innerText()).slice(0, 120).replace(/\s+/g, ' ');
   if (width > 600) ok(name + ': when it is due stands in the row', / DUE /i.test(head), head);
   ok(name + ': nothing runs past the page',await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
