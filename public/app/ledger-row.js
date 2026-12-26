@@ -44,6 +44,12 @@
     else if (chart) root.bkLgChartMount();
   }
 
+  /** is the Statement in another order than the date, under the one-row head */
+  function otherOrder(list) {
+    var sort = on() && list && list.state ? list.state().sort : null;
+    return !!(sort && sort.key && sort.key !== 'date');
+  }
+
   /** the View box, naming the view that shows */
   function viewBox() {
     var option = function (value, words) { return '<option value="' + value + '"' + (chosen() === value ? ' selected' : '') + '>' + escape(root.tx(words)) + '</option>'; };
@@ -130,6 +136,6 @@
     root.document.head.appendChild(style);
   }
 
-  root.CBLedgerRow = { on: on, slot: slot, period: period, spans: spans, show: show };
+  root.CBLedgerRow = { on: on, otherOrder: otherOrder, slot: slot, period: period, spans: spans, show: show };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBLedgerRow;
 })(typeof window !== 'undefined' ? window : globalThis);

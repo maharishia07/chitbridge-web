@@ -3459,6 +3459,7 @@ function bkLgMoneyCols(currency, ctrl, bank) {
     w: 160,
     html: true,
     cell: function (l) {
+      if (window.CBLedgerRow && window.CBLedgerRow.otherOrder(BK.lt.api)) return ''; /* a running balance says nothing in another order than the date */
       return bkNoWrap(esc(bkDrCr(l.running_minor, currency)));
     }
   });
