@@ -19,7 +19,8 @@ globalThis.window = globalThis;
 require('vm').runInThisContext(require('fs').readFileSync(pub('engine/locale.js'), 'utf8'), { filename: 'locale.js' }); /* loaded before helpers.js, as the pages do: helpers gives it the shop zone */
 require('vm').runInThisContext(require('fs').readFileSync(pub('app/shop-time.js'), 'utf8'), { filename: 'shop-time.js' }); /* monthNames reads the one date formatter */
 require('vm').runInThisContext(require('fs').readFileSync(pub('app/helpers.js'), 'utf8'), { filename: 'helpers.js' });
-require('vm').runInThisContext(require('fs').readFileSync(pub('app/day-book-kind.js'), 'utf8'), { filename: 'day-book-kind.js' }); /* DUP-7: bank-lock asks bkPeriodHolding, which the page loads from here */
+require('vm').runInThisContext(require('fs').readFileSync(pub('app/date-forms.js'), 'utf8'), { filename: 'date-forms.js' }); /* UX-294: the two house forms of a day, as the pages load them after helpers.js */
+require('vm').runInThisContext(require('fs').readFileSync(pub('app/day-book-kind.js'), 'utf8'), { filename: 'day-book-kind.js' }); /* DUP-7:bank-lock asks bkPeriodHolding, which the page loads from here */
 require(pub('app/lock-words.js')); /* FW24-R18: who locked a month and when is said by the Month lock page's own reader */
 const L = require(pub('app/bank-lock.js'));
 globalThis.CBBankLock = L;
@@ -61,7 +62,7 @@ ok('a month whose trail names nobody is just "locked": nothing is filled in; a h
 const twoLocked = ROWS.concat([{ fiscal_year: '2026-27', period: 5, start_date: '2026-11-01', end_date: '2026-11-30', status: 'open' }]).map((row) => (row.period === 4 ? Object.assign({}, row, { status: 'soft_locked' }) : row));
 assert.strictEqual(L.lockedOf(twoLocked, '2026-09-15').next.date, '2026-11-01');
 ok('the next OPEN month skips a locked one');
-assert.strictEqual(L.lateWords({ posting_date: '2026-10-01', doc_date: '2026-09-15' }), 'posted 1 Oct 2026 (September locked)');
+assert.strictEqual(L.lateWords({ posting_date: '2026-10-01', doc_date: '2026-09-15' }), 'posted 01 Oct 2026 (September locked)');
 assert.strictEqual(L.lateWords({ posting_date: '2026-09-15', doc_date: '2026-09-15' }), null);
 assert.strictEqual(L.lateWords({ posting_date: '2026-09-15' }), null);
 ok('the late-posted words read the two carried dates (a normal line says nothing)');
@@ -174,9 +175,9 @@ ok('"Keep them out" takes it back');
   assert.strictEqual(reread.state, 'in_books');
   assert.strictEqual(reread.closed, null);
   assert.strictEqual(reread.moveTo, null);
-  assert.strictEqual(reread.alreadyWhy, 'posted 1 Oct 2026 (September locked)');
+  assert.strictEqual(reread.alreadyWhy, 'posted 01 Oct 2026 (September locked)');
   assert.strictEqual(again.ctl.view().items[1].state, 'closed');
-  ok('read again: the moved line is "In your books · posted 1 Oct 2026 (September locked)"; the unmoved one is still held');
+  ok('read again: the moved line is "In your books · posted 01 Oct 2026 (September locked)"; the unmoved one is still held');
   assert.strictEqual(again.ctl.readyCount(), 1);
   assert.deepStrictEqual(L.groupsOf(again.ctl.view().items, {}).map((g) => g.count), [1]);
   ok('it is not offered again: the band counts only the lines still to do');

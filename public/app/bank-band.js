@@ -19,10 +19,11 @@
   function many(count, one, other) {
     return count + ' ' + sayText(count === 1 ? one : other);
   }
-  /** '2026-10-02' → '2 Oct 2026' */
-  function dayText(iso) {
-    var parts = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
-    return parts ? +parts[3] + ' ' + monthNames('short')[+parts[2] - 1] + ' ' + parts[1] : String(iso || '');
+  /** '2026-10-02' → the house day: '02 Oct 2026' in a sentence, 'short' '02 Oct 26' in a list */
+  function dayText(iso, form) {
+    var day = /^\d{4}-\d{2}-\d{2}/.exec(String(iso || ''));
+    if (!day) return String(iso || '');
+    return typeof root.shopDay === 'function' ? root.shopDay(day[0], form || 'full') : day[0];
   }
   /** the period as a person says it: "2 Oct to 31 Oct 2026" (the year once when both ends share it) */
   function periodText(from, to) {

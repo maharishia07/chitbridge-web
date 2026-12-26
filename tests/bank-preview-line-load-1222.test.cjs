@@ -38,7 +38,10 @@ assert.strictEqual(K.minorOf({ amount_minor: 'x' }), 0);
 assert.strictEqual(K.moneyText({ amount_minor: 1234, currency: 'AUD' }), 'AUD G1234AUD');
 assert.strictEqual(K.moneyText(500, 'INR'), 'INR G500INR', 'a plain number takes the account currency');
 assert.strictEqual(K.moneyText(500), 'G500', 'no currency: no prefix');
-assert.strictEqual(K.dateText('2026-04-07'), '7 M04 2026', 'the day number loses its zero');
+box.shopDay = (day, form) => form + ':' + day; /* UX-294: the day is written by the house helper, in the form the place asks for */
+assert.strictEqual(K.dateText('2026-04-07'), 'full:2026-04-07', 'a sentence takes the full form');
+assert.strictEqual(K.dateText('2026-04-07', 'short'), 'short:2026-04-07', 'a list takes the short form');
+assert.strictEqual(K.dateText('2026-04-07', 12), 'full:2026-04-07', 'String.replace hands a number: still the sentence form');
 assert.strictEqual(K.dateText('nope'), '');
 assert.strictEqual(K.dateText(''), '');
 assert.strictEqual(K.sentenceOf('x'), '', 'no project words loaded: empty');

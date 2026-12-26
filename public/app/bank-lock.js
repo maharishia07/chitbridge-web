@@ -27,10 +27,11 @@
   function monthLabel(iso) {
     return monthName(iso) + ' ' + String(iso || '').slice(0, 4);
   }
-  /** "1 Oct 2026" */
-  function dayText(iso) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
-    return m ? +m[3] + ' ' + monthNames('short')[+m[2] - 1] + ' ' + m[1] : '';
+  /** the house day: 01 Oct 2026 in a sentence, 'short' 01 Oct 26 in a list */
+  function dayText(iso, form) {
+    var day = /^\d{4}-\d{2}-\d{2}/.exec(String(iso || ''));
+    if (!day) return '';
+    return typeof root.shopDay === 'function' ? root.shopDay(day[0], form || 'full') : day[0];
   }
   /** the month row (1-12, never the opening period 0) that a day falls in, from the server's own start_date…end_date; null when the rows do not cover it */
   function rowOfDay(rows, iso) {
