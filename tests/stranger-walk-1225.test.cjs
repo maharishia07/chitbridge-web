@@ -12,11 +12,10 @@ function practice(clients) {
   kit.clientCount = (data) => Math.max(data.total || 0, data.clients.length);
   return kit;
 }
-const caption = (html) => (/practice-pic-count">([^<]*)</.exec(html) || [])[1];
 const stage = (tiles) => ({ key: 'pipeline', tiles });
 assert.strictEqual(practice(4).pictureHTML(stage([{ key: 'books_in', n: 4 }])), '', 'one stage, every client: the title said it, nothing more is drawn');
-assert.strictEqual(caption(practice(4).pictureHTML(stage([{ key: 'books_in', n: 3 }, { key: 'complete', n: 1 }]))), '', 'the bar stays, the repeated number does not');
-assert.strictEqual(caption(practice(4).pictureHTML(stage([{ key: 'books_in', n: 3 }]))), '3 of 4 clients', 'a different number still stands');
+assert.strictEqual(practice(4).pictureHTML(stage([{ key: 'books_in', n: 3 }, { key: 'complete', n: 1 }])), '', 'Year end draws no bar: the chips carry the counts');
+assert.ok(/>No year-end stage yet: 1 of 4 clients</.test(practice(4).pictureHTML(stage([{ key: 'books_in', n: 3 }]))), 'a client in no stage is still said');
 console.log('  ok   the firm Home says the number of clients once');
 
 /* 2. the band's tax number: grouped on a second paint when the pack was late, and never on another client's band */

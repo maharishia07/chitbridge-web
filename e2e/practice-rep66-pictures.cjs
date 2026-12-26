@@ -23,13 +23,11 @@ const num = (label) => Number(String(label).split(': ').pop());
 const stages = [{ key: 'books_in', n: 10 }, { key: 'complete', n: 10 }, { key: 'checked', n: 2 }, { key: 'ready', n: 4 }, { key: 'lodged', n: 4 }];
 const left = [{ key: 'queries_on_us', n: 3 }, { key: 'queries_over_14', n: 1 }, { key: 'bank_unexplained', n: 7 }, { key: 'to_check', n: 41 }, { key: 'months_unlocked', n: 12 }];
 
-t('Year end: the picture segments sum to the tile counts (10/10/2/4/4)', () => {
-  const html = T.pictureHTML({ key: 'pipeline', tiles: stages });
-  const parts = titles(html).map(num);
-  assert.deepStrictEqual(parts, [10, 10, 2, 4, 4]);
-  assert.strictEqual(parts.reduce((a, b) => a + b, 0), stages.reduce((a, t2) => a + t2.n, 0));
-  assert.ok(/data-total="30"/.test(html) && />30 clients</.test(html), 'visible count');
-  assert.ok(/<desc[^>]*>Books in: 10, Complete: 10, Checked: 2, Ready to file: 4, Filed \(owner&#39;s word\): 4<\/desc>/.test(html) || /<desc[^>]*>Books in: 10/.test(html), html.slice(0, 400));
+t('Year end: no bar beside the title (the chips carry the counts); only a client in no stage is said', () => {
+  T.use({ band: { bands: [] }, clients: new Array(30).fill({}) });
+  assert.strictEqual(T.pictureHTML({ key: 'pipeline', tiles: stages }), '');
+  T.use({ band: { bands: [] }, clients: new Array(31).fill({}) });
+  assert.ok(/data-testid="practice-no-stage">No year-end stage yet: 1 of 31 clients</.test(T.pictureHTML({ key: 'pipeline', tiles: stages })));
 });
 t('On us today: the three kinds of work left equal their tiles, each in its own words', () => {
   const html = T.pictureHTML({ key: 'on_us', tiles: left });
@@ -38,10 +36,7 @@ t('On us today: the three kinds of work left equal their tiles, each in its own 
   assert.ok(/data-testid="practice-pic-count">7 bank not explained · 41 to check · 12 to lock</.test(html), 'FW2-11: each figure under the picture says what it counts, never a bare "7 · 41 · 12"');
 });
 t('a tile with no count or zero is left out, never drawn as 0; no parts = no picture; the advice band has none', () => {
-  assert.deepStrictEqual(titles(T.pictureHTML({ key: 'pipeline', tiles: [{ key: 'books_in', n: 5 }, { key: 'complete', n: 3 }, { key: 'checked', n: 0 }, { key: 'ready', n: null }] })).map(num), [5, 3]);
-  const one = T.pictureHTML({ key: 'pipeline', tiles: [{ key: 'books_in', n: 5 }, { key: 'complete', n: 0 }] }); /* W-RH1-P2-PRACTICE: one status = no bar, the count stays in words */
-  assert.deepStrictEqual(titles(one).map(num), []);
-  assert.ok(/practice-pic-count/.test(one), 'the count in words stays');
+  assert.deepStrictEqual(titles(T.pictureHTML({ key: 'on_us', tiles: [{ key: 'queries_on_us', n: 3 }, { key: 'bank_unexplained', n: 7 }, { key: 'to_check', n: 0 }, { key: 'months_unlocked', n: 12 }] })).map(num), [7, 12]);
   assert.strictEqual(T.pictureHTML({ key: 'pipeline', tiles: [{ key: 'books_in', n: 0 }] }), '');
   assert.strictEqual(T.pictureHTML({ key: 'advisory', tiles: [{ key: 'cash_low', n: 3 }] }), '');
 });
