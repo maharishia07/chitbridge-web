@@ -393,6 +393,38 @@ async function actingSeesOneSentence(browser, base, session) {
   await context.close();
 }
 
+/* Period end's buttons carry what they open in their data and one listener presses them: each kind of button is pressed once */
+async function periodEndPresses(browser, base, session) {
+  console.log('period end presses');
+  const context = await browser.newContext({ viewport: { width: 1138, height: 768 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+  await overrideIn(context, base);
+  await context.addInitScript((kept) => { try { localStorage.setItem('cb_sess', JSON.stringify(kept.session)); localStorage.setItem('cb_books_form', kept.words); } catch (_) { /* a blank page has no storage */ } }, { session, words: 'periodend,shortmenu' });
+  const page = await context.newPage();
+  const broke = [];
+  page.on('pageerror', (failure) => broke.push(failure.message));
+  await page.goto(base + '/accounts.html#periodend');
+  const steps = page.locator('[data-testid^="pe-go-"]:not([disabled])');
+  await steps.first().waitFor({ timeout: 30000 }).catch(() => {});
+  ok('period end: a month stands open with a step button', (await steps.count()) > 0, await steps.count());
+  const pressAndBack = async (button, what) => {
+    const view = await button.getAttribute('data-pe-view');
+    await button.click();
+    await page.waitForTimeout(800);
+    ok('period end: ' + what + ' opens its page (' + view + ')', new URL(page.url()).hash === '#' + view, page.url());
+    const back = byId(page, 'pe-back');
+    ok('period end: ' + what + ': the way back stands', (await back.count()) === 1, await back.count());
+    if (await back.count()) await back.click();
+    await page.waitForTimeout(800);
+    ok('period end: ' + what + ': back is Period end again', new URL(page.url()).hash === '#periodend', page.url());
+  };
+  if (await steps.count()) await pressAndBack(steps.first(), 'a month step');
+  const others = page.locator('[data-testid^="pe-open-"]');
+  ok('period end: the pages no step names have their buttons', (await others.count()) > 0, await others.count());
+  if (await others.count()) await pressAndBack(others.first(), 'a page no step names');
+  ok('period end: no script error', !broke.length, broke.join(' | '));
+  await context.close();
+}
+
 (async () => {
   const { server, base } = await serve(), browser = await chromium.launch();
   const owner = await ownerSeat();
@@ -402,6 +434,7 @@ async function actingSeesOneSentence(browser, base, session) {
   for (const shape of [{ width: 1366, scheme: 'light' }, { width: 390, scheme: 'light' }, { width: 390, scheme: 'dark' }]) await partsStand(browser, base, owner, shape);
   await counterSeesNone(browser, base, await staffSeat('till1'));
   await actingSeesOneSentence(browser, base, owner);
+  await periodEndPresses(browser, base, owner);
   for (const width of [1138, 390]) await pressThrough(browser, base, owner, width, false);
   if (HAND) {
     await addTaxedSale(owner.token);
