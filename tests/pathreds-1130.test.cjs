@@ -68,8 +68,8 @@ const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
   const cx = vm.createContext({ BKST: { data: {} }, bkcToday: () => '2026-12-16', bkcStateOf: (account, month) => states[month], bkcLapsed: () => false, bkstMonth: (month) => ({ '2026-09': 'Sep', '2026-10': 'Oct', '2026-11': 'Nov' })[month], txf: fill, txn: (one, many, count, values) => fill(count === 1 ? one : many, values) });
   vm.runInContext([chartLine('const bkcSigned'), chartFn('function bkcNoteOf'), chartFn('function bkcMonthWords'), chartFn('function bkcUnsignedLine'), 'this.note = bkcNoteOf; this.said = bkcUnsignedLine;'].join(nl), cx);
   const notes = Object.keys(states).map((month) => cx.note({}, month));
-  check(!bank.includes('bkh-key') && !chartSrc.includes("tx('Sign off')") && cx.said({}, Object.keys(states)) === 'Oct to Nov not signed off' && same(notes, ['✓', '', '']), 'ACC-459: the symbol key is gone; what is owed is said once, in the sentence above the chart, never under a month: ' + cx.said({}, Object.keys(states)));
-  check(!bank.includes('bank-stmts-miss-') && !chartSrc.includes("tx('Missing')") && notes[2] === '' && cx.said({}, ['2026-11']) === 'Nov not signed off', 'ACC-459: a gap month is named in that sentence and nowhere else, the gap cells are gone');
+  check(!bank.includes('bkh-key') && !chartSrc.includes("tx('Sign off')") && cx.said({}, Object.keys(states)) === 'Oct not signed off. Nov has no statement' && same(notes, ['✓', '', '']), 'ACC-459: the symbol key is gone; what is owed is said once, in the sentence above the chart, never under a month: ' + cx.said({}, Object.keys(states)));
+  check(!bank.includes('bank-stmts-miss-') && !chartSrc.includes("tx('Missing')") && notes[2] === '' && cx.said({}, ['2026-11']) === 'Nov has no statement', 'ACC-459: a gap month is named in that sentence and nowhere else, the gap cells are gone');
 }
 
 /* ── RW3-16: the BAS tab word on a page that loads no pack registry (network.html: the firm's client books) ── */

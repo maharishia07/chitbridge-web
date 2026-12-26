@@ -21,7 +21,7 @@ const money = (minor) => (Number(minor) / 100).toFixed(2);
 const ctx = { esc: (x) => String(x), tx: (x) => String(x), ovMoney: money, bkMoney: money, fpColsKey: () => '', PAYABLES_TAB: { state: 'ready', total: 125000, heldMinor: 40000, books: 0, cur: 'INR' } };
 vm.createContext(ctx);
 vm.runInContext(require('../tests/said-kit.cjs').SAID, ctx);
-vm.runInContext(slice(read('app/cap-books-overview.js'), 'ovHeldNote') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpHead') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpTotalWords') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpKeepTotals') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpKeepBooks') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpUnnamedOwed') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpUnnamedWords') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpEmptyWords') + '\n' + slice(read('app/cap-books.js'), 'bkDuesNetNone') + '\n' + slice(read('app/cap-books.js'), 'bkDuesNetParts'), ctx);
+vm.runInContext(slice(read('app/cap-books-overview.js'), 'ovHeldNote') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpHead') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpTotalWords') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpKeepTotals') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpKeepBooks') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpUnnamedOwed') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpUnnamedWords') + '\n' + slice(read('app/cap-finance-pay.js'), 'fpEmptyWords') + '\n' + slice(read('app/cap-books-needs.js'), 'bkDuesNetParts'), ctx);
 
 ok('Overview To pay says what it includes: 400.00 held in dispute', ctx.ovHeldNote({ minor: 165000, held_minor: 40000, held_bills: 1 }) === 'includes 400.00 held in dispute');
 ok('no held bills: no note (nothing to explain)', ctx.ovHeldNote({ minor: 165000, held_minor: 0, held_bills: 0 }) === '' && ctx.ovHeldNote({ minor: 165000 }) === '' && ctx.ovHeldNote(null) === '');
@@ -44,22 +44,22 @@ ok('an empty list with only unnamed owed says so, never "You owe no supplier"', 
 ctx.fpKeepTotals({ payables: { total_minor: 0 }, total_minor: 0, tb_control: { supplier: { unnamed_minor: 50000 } } });
 ok('a debit (an advance) or an older api without the key is no owed line', ctx.PAYABLES_TAB.unnamed === 0);
 
-/* A0-16 (20 Dec 2026): the xero2 shop. Server heads: pay 23,687,938 (50 owing) · adv 6,095,183 (16 paid ahead), net total_minor -17,592,755 (= 23,687,938 - 6,095,183). The chip says them, nothing is added on the page. */
-const heads = { rcv: { count: 0, total_minor: 0 }, cadv: { count: 0, total_minor: 0 }, adv: { count: 16, total_minor: 6095183 }, pay: { count: 50, total_minor: -23687938 } };
+/* A0-16 (20 Dec 2026) + FIN-250: the xero2 shop. The server's supplier side: owed 23,687,938 · paid ahead 6,095,183 · net 17,592,755. total_minor holds BOTH sides and is never read for it. The chip says the three, nothing is added on the page. */
+const side = (owed, paid, net) => ({ customer: null, supplier: { owed_minor: owed, paid_ahead_minor: paid, net_minor: net } });
 ctx.PAYABLES_TAB.heldMinor = 0; ctx.PAYABLES_TAB.unnamed = 0; ctx.PAYABLES_TAB.total = 23687938; ctx.PAYABLES_TAB.cur = 'AUD';
-ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -17592755, side_groups: heads });
+ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -17592755, side_net: side(23687938, 6095183, 17592755) });
 ok('A0-16 paid ahead: the head says To pay 23687938 gross, then paid ahead 6095183 and net 17592755, all the server figures', ctx.fpHead().chips.map((chip) => chip.tid + ':' + chip.text).join('|') === 'fp-total:To pay 236879.38|fp-net:Paid ahead 60951.83 · you owe 175927.55', ctx.fpHead().chips.map((chip) => chip.text).join('|'));
 ok('A0-16 hand check: To pay less paid ahead is the net (23687938 - 6095183 = 17592755), the three come from the server', 23687938 - 6095183 === 17592755 && ctx.PAYABLES_TAB.net.net === 17592755);
-ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -23687938, side_groups: Object.assign({}, heads, { adv: { count: 0, total_minor: 0 } }) });
+ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -23687938, side_net: side(23687938, 0, 23687938) });
 ok('A0-16 nobody paid ahead: no net chip', !ctx.fpHead().chips.some((chip) => chip.tid === 'fp-net'));
-ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -17592755, side_groups: { adv: heads.adv, pay: heads.pay } });
-ok('A0-16 an older api (no cadv key) shows no net chip', !ctx.fpHead().chips.some((chip) => chip.tid === 'fp-net'));
-ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -17592755, side_groups: null });
-ok('A0-16 a seat the heads are hidden from (null) shows no net chip', !ctx.fpHead().chips.some((chip) => chip.tid === 'fp-net'));
-ctx.bkDuesWords = (side, minor) => 'credit ' + money(minor);
-ctx.fpKeepTotals({ payables: { total_minor: 0 }, total_minor: 600000, side_groups: heads });
-ok('A0-16 a net supplier credit (positive): the existing credit chip speaks, no net chip', !ctx.fpHead().chips.some((chip) => chip.tid === 'fp-net'));
-ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -18592755, side_groups: heads, tb_control: { supplier: { unnamed_minor: -1000000 } } });
-ok('A0-16 unnamed owed beside: the net is still the server figure, read apart from the unnamed line (never added)', ctx.PAYABLES_TAB.net.net === 18592755 && ctx.PAYABLES_TAB.unnamed === 1000000);
+ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -17592755 });
+ok('FIN-250 an older api (no side_net) shows no net chip, never one from total_minor', !ctx.fpHead().chips.some((chip) => chip.tid === 'fp-net'));
+ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -17592755, side_net: null });
+ok('A0-16 a seat the figures are hidden from (null) shows no net chip', !ctx.fpHead().chips.some((chip) => chip.tid === 'fp-net'));
+ctx.bkDuesWords = (s, minor) => 'credit ' + money(minor);
+ctx.fpKeepTotals({ payables: { total_minor: 0 }, total_minor: 600000, side_net: side(0, 600000, -600000) });
+ok('A0-16 a net supplier credit: the existing credit chip speaks, no net chip', !ctx.fpHead().chips.some((chip) => chip.tid === 'fp-net'));
+ctx.fpKeepTotals({ payables: { total_minor: 23687938 }, total_minor: -18592755, side_net: side(23687938, 6095183, 17592755), tb_control: { supplier: { unnamed_minor: -1000000 } } });
+ok('A0-16 unnamed owed beside: the net is still the server figure, read apart from the unnamed line (never added)', ctx.PAYABLES_TAB.net.net === 17592755 && ctx.PAYABLES_TAB.unnamed === 1000000);
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

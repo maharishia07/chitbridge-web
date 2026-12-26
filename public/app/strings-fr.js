@@ -1056,6 +1056,8 @@
     'Closed — prepared, not lodged': 'Clôturée — préparée, non déposée',
     'overdue': 'en retard',
     'Overdue': 'En retard',
+    'late': 'en retard',
+    'Late': 'En retard',
     'Return late': 'Déclaration en retard',
     'Closed on {day} by {name}': 'Clôturé le {day} par {name}',
     'Closed on {day}': 'Clôturé le {day}',

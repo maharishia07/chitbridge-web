@@ -210,7 +210,8 @@ const back = (no, amount, at) => ({ no, kind: 'credit_note', total: -amount, at,
   const yest = days[0] || null;                            /* null on a Monday: there is no earlier day this week */
   days.push(today);
   for (const d of days) {
-    fs.writeFileSync(path.join(fdir, 'bills-' + d + '.jsonl'), JSON.stringify(sale('X', 10, d + 'T10:00:00Z')) + '\n');
+    /* a bill number of its own per day: a real number never repeats, and a number standing in a neighbouring day's summary counts as the same bill (printer.js unsummed) */
+    fs.writeFileSync(path.join(fdir, 'bills-' + d + '.jsonl'), JSON.stringify(sale('X-' + d, 10, d + 'T10:00:00Z')) + '\n');
   }
   const c2 = await counter(fresh, 7322);
   await sleep(700);
@@ -230,7 +231,7 @@ const back = (no, amount, at) => ({ no, kind: 'credit_note', total: -amount, at,
   fs.writeFileSync(path.join(shut, 'connector.json'), JSON.stringify({ api, key, till: { id: 'C3' } }, null, 2));
   const gdir = path.join(shut, 'till-data', '127.0.0.1-' + cb.srv.address().port, 'CB-SUMMY');
   fs.mkdirSync(gdir, { recursive: true });
-  week.slice(0, 5).forEach((d) => fs.writeFileSync(path.join(gdir, 'bills-' + d + '.jsonl'), JSON.stringify(sale('X', 10, d + 'T10:00:00Z')) + '\n'));
+  week.slice(0, 5).forEach((d) => fs.writeFileSync(path.join(gdir, 'bills-' + d + '.jsonl'), JSON.stringify(sale('X-' + d, 10, d + 'T10:00:00Z')) + '\n'));
   const c3 = await counter(shut, 7323);
   await sleep(700);
   const gf = fs.readdirSync(path.join(gdir, 'summary'));

@@ -36,6 +36,18 @@ function page(reply) {
     assert.match(sheet, /<s style="color:var\(--grey\)">90<\/s>/);
     assert.match(sheet, /Apply 1/);
   });
+  await step('CUR-1: nothing can be priced and a line still needs a price: the sheet never says that every line matches; with no line left over it does', async () => {
+    const reason = 'The catalogue price is in USD, this order is in INR. Type the price yourself.';
+    const left = page({ has_catalogue: true, will_price: [], needs_price: [{ particulars: 'Oil', price: 100, reason }] });
+    await left.context.c2RepricePreview();
+    const sheet = left.shown[left.shown.length - 1];
+    assert.doesNotMatch(sheet, /every line already matches/);
+    assert.match(sheet, /No price can be taken from the catalogue\./);
+    assert.ok(sheet.includes(reason) && !/c2RepriceApply/.test(sheet), 'the reason is shown and there is nothing to apply');
+    const right = page({ has_catalogue: true, will_price: [], needs_price: [] });
+    await right.context.c2RepricePreview();
+    assert.match(right.shown[right.shown.length - 1], /every line already matches the catalogue/);
+  });
   await step('could not read the catalogue (the api is not reachable): the overlay says so in words with a Close button, never a blank', async () => {
     const view = page(new Error('offline'));
     await view.context.c2RepricePreview();
@@ -96,6 +108,34 @@ function page(reply) {
     assert.match(sheet, /An invoice was issued, so the prices are fixed\./);
     assert.match(sheet, /data-cb-error-code="INVOICE_MONEY_LOCKED"/);
     assert.match(sheet, /Close/);
+  });
+  /* ACC-640: the open order's amounts, by the real c2Money, c2Currency and c2PaneSummary of cap-chit2.js and the real chitMoney of app.html; the reader's shop is Australian. Put inr() back on that page and these fail */
+  const { liftFns } = require('../e2e/lib/lift-fn.cjs');
+  const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
+  const orderPage = (reply) => {
+    const context = vm.createContext({ C2: { id: 'chit-1', data: reply }, esc: (value) => String(value), tx: (words) => words, txf: (words, parts) => words.replace('{n}', parts.n).replace('{m}', parts.m), myCur: () => 'AUD', fmtMoney: (amount, code) => code + ' ' + Number(amount).toFixed(2) });
+    vm.runInContext(read('app.html').match(/^const chitMoney = .*$/m)[0] + '\n' + liftFns('public/app/cap-chit2.js', ['c2Currency', 'c2Money', 'c2PaneSummary']), context);
+    return context;
+  };
+  const order = (extra) => Object.assign({ live_set: [{ line_id: 'l1', live: { particulars: 'Oil change' } }, { line_id: 'l2', live: { particulars: 'Filter' } }], line_delivery: { l1: { charged: 500, added: [{ amount: 200, quantity: 1, reference: 'R1' }, { amount: 300, quantity: 2, reference: 'R2' }] } } }, extra);
+  await step('ACC-640 · an order in rupees read by an Australian shop: every amount of "Everything recorded" is INR, none AUD', async () => {
+    const reply = order({ bill_total: { currency_code: 'INR' } }), html = orderPage(reply).c2PaneSummary(reply);
+    assert.strictEqual((html.match(/INR 500\.00/g) || []).length, 3, 'the line, its two parts together, the total');
+    assert.match(html, /INR 200\.00/);
+    assert.match(html, /INR 300\.00/);
+    assert.doesNotMatch(html, /AUD/);
+  });
+  await step('ACC-640 · the currency: bill_total first, else the header summary, else the shop\'s own; a missing amount is a dash, nought is written', async () => {
+    assert.strictEqual(orderPage({ bill_total: { currency_code: 'INR' }, header: { summary_json: { currency_code: 'USD' } } }).c2Money(5), 'INR 5.00');
+    assert.strictEqual(orderPage({ header: { summary_json: { currency_code: 'USD' } } }).c2Money(5), 'USD 5.00');
+    assert.strictEqual(orderPage({}).c2Money(5), 'AUD 5.00');
+    assert.strictEqual(orderPage(null).c2Money(5), 'AUD 5.00');
+    assert.strictEqual(orderPage({}).c2Money(null), '—');
+    assert.strictEqual(orderPage({}).c2Money(0), 'AUD 0.00');
+  });
+  await step('ACC-640 · cap-chit2.js never writes an amount in the reader\'s currency: no inr() call on the order page', async () => {
+    assert.ok(!/\binr\(/.test(read('app/cap-chit2.js')), 'inr() is the reader\'s currency: use c2Money');
+    assert.ok((read('app/cap-chit2.js').match(/c2Money\(/g) || []).length >= 9, 'the eight amounts go through c2Money');
   });
   console.log('cap-chit2-reprice: ' + steps + ' steps passed');
 })().catch((failure) => { console.error(failure); process.exit(1); });

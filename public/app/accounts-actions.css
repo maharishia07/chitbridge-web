@@ -1,0 +1,4 @@
+/* public/app/accounts-actions.css — CB Accounts: the main button's look and the height of the reminder window (out of accounts-page.css, which is at its 500-line cap; linked right after it, so the cascade is as it was) */
+@media (min-width:701px){dialog.sheet.wide:has(#remind_words){height:fit-content}}   /* the reminder is as tall as what it says */
+/* THE MAIN BUTTON, once for every page and sheet of Accounts. #bk_body button above paints every button plain with an id's weight, so a main class had its accent only where a rule of its own had been added. Buttons of another family (.en-btn, .fl-btn, .ra-b) keep their look; a disabled one stays grey. */
+#bk_body button:is(.supact-pri,.pri:not(.en-btn,.fl-btn,.ra-b)):not(:disabled),dialog.sheet button:is(.supact-pri,.pri:not(.en-btn,.fl-btn,.ra-b)):not(:disabled){background:var(--accent);border-color:var(--accent);color:var(--accent-ink,var(--on-accent))}

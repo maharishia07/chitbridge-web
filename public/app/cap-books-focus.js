@@ -44,19 +44,23 @@
       return true;
     });
   }
-  helpers(wire);
-  function wire() {
-  if (!root.CBFocusPop) return;
   var TABS = { tb: 'Trial balance', daybook: 'Day book', pl: 'Profit and loss', bs: 'Balance sheet', overview: 'How we are doing', receivables: 'Receivables', payables: 'Payables', dues: 'Dues', gstclose: 'Tax close & pay' }; /* W6-20: every statement box of the journey opens large too */
+  /** a word as the screen's language says it */
   function said(text) {
     return root.tx ? root.tx(text) : text;
   }
+  helpers(wire);
+  /** tell the popup which boxes of the Books page open large, and what they are called */
+  function wire() {
+  if (!root.CBFocusPop) return;
   root.CBFocusPop.mark('#lt_tree', said('Ledgers'));
   root.CBFocusPop.mark('#lt_pane', said('Ledger entries'));
   ledgerWindow(root);
+  if (root.CBSheetTab) root.CBSheetTab.books();
   /* the body of the Books page is one box for every tab: only these tabs are poppable, the title follows the tab */
   root.CBFocusPop.mark('#bk_body', function () {
     var tab = root.BK && root.BK.tab;
+    if (tab === 'pl' && root.document.querySelector('[data-testid="plm-large"]')) return ''; /* the new Profit and loss has the button in its own row: no second, floating one */
     return TABS[tab] ? said(TABS[tab]) : '';
   });
   /** a ledger's name pressed inside a popup: its newest entries (the same read and the same drawing as the line that opens below it) in a popup on top */

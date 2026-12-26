@@ -10,7 +10,8 @@
  */
 'use strict';
 (function (root) {
-  if (typeof root.bookForm !== 'function' || !root.bookForm('head') || !root.document) return;
+  if (!root.document) return;
+  var printing = typeof root.bookForm === 'function' && root.bookForm('head'); /* the print sheet is the part; the sheet for the arrow's tab (sheet-tab.js) is always there */
   var doc = root.document, SHEET = 'bk_print_sheet', OTHER_SHEETS = ['brs-printing', 'ret-printing', 'cs-open'];
   var facts = { owner: null, answer: null };
   var STYLE = '#bk_print_sheet{display:none}@media print{' +
@@ -109,17 +110,27 @@
     var owner = business();
     if (facts.owner === owner) return;
     facts = { owner: owner, answer: null };
-    root.CBTaxReg.readAnswer().then(function (answer) {
+    return root.CBTaxReg.readAnswer().then(function (answer) {
       if (facts.owner === owner && answer) facts.answer = answer;
       else if (facts.owner === owner) root.setTimeout(function () { if (facts.owner === owner) facts.owner = null; }, 5000); /* a failed read is asked again, not at every redraw */
     });
   }
-  var style = doc.createElement('style');
-  style.textContent = STYLE;
-  doc.head.appendChild(style);
-  root.addEventListener('beforeprint', build);
-  root.addEventListener('afterprint', clear);
+  /** the statement on screen as { title, html }, for a tab of its own (sheet-tab.js); null on any other view */
+  function sheet() {
+    var page = onScreen();
+    return page ? { title: page.name + ' ' + whose().name, html: sheetHTML(page) } : null;
+  }
+  /** paper: the style, the browser's print, and the facts kept ready for it */
+  function paper() {
+    var style = doc.createElement('style');
+    style.textContent = STYLE;
+    doc.head.appendChild(style);
+    root.addEventListener('beforeprint', build);
+    root.addEventListener('afterprint', clear);
+    if (typeof root.MutationObserver === 'function') new root.MutationObserver(keepFacts).observe(doc.body || doc.documentElement, { childList: true, subtree: true });
+    root.CBBooksPrint = { build: build, clear: clear, whose: whose };
+  }
+  if (printing) paper();
   if (root.CBBooksActing) root.CBBooksActing.onClear(function () { facts = { owner: null, answer: null }; }); /* one client's facts never print on another's books */
-  if (typeof root.MutationObserver === 'function') new root.MutationObserver(keepFacts).observe(doc.body || doc.documentElement, { childList: true, subtree: true });
-  root.CBBooksPrint = { build: build, clear: clear, whose: whose };
+  root.CBBooksSheet = { sheet: sheet, whose: whose, read: keepFacts };
 })(typeof window !== 'undefined' ? window : globalThis);

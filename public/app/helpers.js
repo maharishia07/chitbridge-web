@@ -17,11 +17,11 @@ function billFigure(v) {
 }
 function billTotalOf(summary, raw, wire) {
   if (wire && typeof wire === 'object') return billFigure(wire.total); /* ACC-348b: the api's own bill_total (list row and detail) wins; a withheld null stays null */
-  var s = summary && typeof summary === 'object' ? summary : {};
-  var m = s.money && typeof s.money === 'object' ? billFigure(s.money.total) : null;
-  if (m != null) return m;
-  var t = billFigure(s.total_value);
-  return t != null ? t : billFigure(raw);
+  var header = summary && typeof summary === 'object' ? summary : {};
+  var taxIn = header.money && typeof header.money === 'object' ? billFigure(header.money.total) : null;
+  if (taxIn != null) return taxIn;
+  var stored = billFigure(header.total_value);
+  return stored != null ? stored : billFigure(raw);
 }
 /* the currency a bill's amount is painted in: the api's bill_total first, else the row's own summary (never defaulted: unknown stays undefined) */
 function billCurrencyOf(wire, summary) {
@@ -260,17 +260,17 @@ function moneyCellRead(cell) {
 /** ⭐⭐ ONE GROUP SUM — TOTALLED PER CURRENCY, NEVER ACROSS (Athi, 2026-08-21: "a single group sum, gold standard"). ⚠️ lib/money.js THROWS on mixed currencies and _gsMoney (cap-folders) shows them side by side; the select bar once added a ₹500 chit and a $2,000 chit into one tidy total in the READER's currency. A wrong number that looks like a total gets used, so a sum never spans two currencies. ⚠️ A MISSING CURRENCY FALLS BACK TO THE READER'S (a row with none is almost always their own): grouping it under 'unknown' would split one honest total in two.
  */
 function cbSumByCurrency(rows, amtKey, curKey) {
-  var by = {};
+  var totals = {};
   (rows || []).forEach(function (item) {
     var cell = moneyCellRead((item || {})[amtKey || 'amt']);
-    var v = cell.amount;
-    if (!v) return;
-    var c = cell.currency || (item || {})[curKey || 'currency'] || moneyCode() || '';
-    by[c] = (by[c] || 0) + v;
+    var amount = cell.amount;
+    if (!amount) return;
+    var code = cell.currency || (item || {})[curKey || 'currency'] || moneyCode() || '';
+    totals[code] = (totals[code] || 0) + amount; /* sum-ok: the one per-currency adding helper, the same sum as on develop, only its names changed */
   });
   /* ⚠️ ORDERED BIGGEST FIRST, so the figure a reader is most likely to want is the one they read first. */
-  return Object.keys(by)
-    .map((item) => ({ currency: item, total: by[item] }))
+  return Object.keys(totals)
+    .map((item) => ({ currency: item, total: totals[item] }))
     .sort((first, second) => second.total - first.total);
 }
 /**
@@ -333,14 +333,14 @@ function cbInstallReader() {
   var shapes = {
     time: ['toLocaleTimeString', { hour: '2-digit', minute: '2-digit' }],
     date: ['toLocaleDateString', { day: '2-digit', month: 'short', year: 'numeric' }],
-    datetime: ['toLocaleString', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }]
+    datetime: ['toLocaleString', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }]
   };
   Object.keys(shapes).forEach(function (name) {
     engine[name] = function (ts, opts) {
       var when = engine._d(ts);
       if (!when) return '';
       try {
-        return engine.ltr(when[shapes[name][0]](cbReadTag(), engine.zoned(typeof CBShopTime !== 'undefined' && CBShopTime.plainDay ? CBShopTime.plainDay(opts || shapes[name][1]) : opts || shapes[name][1])));
+        var asked = opts || shapes[name][1], shop = typeof CBShopTime !== 'undefined' && CBShopTime.plainDay ? CBShopTime : null; var out = when[shapes[name][0]](cbReadTag(), engine.zoned(shop ? shop.plainDay(asked) : asked)); return engine.ltr(shop && shop.shortWords ? shop.shortWords(out, asked) : out);
       } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('locale: a moment could not be written in the reader words, shown blank', failure); return ''; }
     };
   });
@@ -351,11 +351,11 @@ try {
   cbInstallReader();
 } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('locale: the reader words were not installed, the engine keeps its own', failure); }
 /* R5: connector/device health — ONE source (colour · dot · signal), was duplicated across cap-connector + cap-workforce. */
-function healthColor(h) {
-  return { live: 'var(--ok-3)', slow: 'var(--warn-2)', offline: 'var(--disp)' }[h] || 'var(--grey-4)';
+function healthColor(health) {
+  return { live: 'var(--ok-3)', slow: 'var(--warn-2)', offline: 'var(--disp)' }[health] || 'var(--grey-4)';
 }
-function healthDot(h) {
-  return '<span title="' + esc(h || '') + '" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + healthColor(h) + '"></span>';
+function healthDot(health) {
+  return '<span title="' + esc(health || '') + '" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + healthColor(health) + '"></span>';
 }
 function sigLabel(s) {
   if (s === 'no_signal') return '<span style="color:var(--disp);font-weight:700;font-size:var(--fs-1)">○ no signal</span>';
@@ -511,7 +511,7 @@ function plainStatuses(text) {
  * The shop's zone is the entity's own (/me timezone -> window.CB_SHOP_TZ); with none stated the person's own zone stays (CBLocale), so nothing is guessed.
  */
 function shopDateTime(ts, opts) {
-  return typeof CBShopTime !== 'undefined' ? CBShopTime.datetime(ts, opts || { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : String(ts || '').replace('T', ' ').slice(0, 16); /* the one formatter: shop-time.js (shop zone, UI language, country order) */
+  return typeof CBShopTime !== 'undefined' ? CBShopTime.datetime(ts, opts || { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : String(ts || '').replace('T', ' ').slice(0, 16); /* the one formatter: shop-time.js (shop zone, UI language, country order) */
 }
 /**
  * WALK-E E-F-06 (21 Nov): THE SHOP'S CLOCK IS THE SHOP'S ZONE ON EVERY SCREEN. CBLocale (adopted engine) defaults to the DEVICE zone, so an AU shop
@@ -525,7 +525,7 @@ function shopZoneInstall() {
   var ownTimezone = localeEngine.timezone, zoneOk = {}; /* a zone is asked of Intl once: every date on every screen reads it (a Day book froze the tab, 25 Dec) */
   localeEngine.timezone = function () {
     var chosen = '';
-    try { chosen = localStorage.getItem('cb_tz') || ''; } catch (failure) { chosen = ''; if (typeof cbQuiet === 'function') cbQuiet('locale: the chosen time zone could not be read, the shop zone is used', failure); }
+    try { chosen = localStorage.getItem('cb_tz'); } catch (failure) { chosen = ''; if (typeof cbQuiet === 'function') cbQuiet('locale: the chosen time zone could not be read, the shop zone is used', failure); }
     var shop = typeof window !== 'undefined' && window.CB_SHOP_TZ ? String(window.CB_SHOP_TZ) : '';
     if (!chosen && shop) {
       try { zoneOk[shop] = zoneOk[shop] || new Intl.DateTimeFormat('en', { timeZone: shop }); return shop; /* zone-ok: a zone validity check, formats nothing */ } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('locale: the shop time zone is unknown, the device zone is used', failure); }
@@ -544,19 +544,17 @@ shopZoneInstall();
  * l16 polish (R09): THE ONE way a screen writes a day or a moment for a person: the shop's locale (AU: 15 Nov 2026, 1:36 pm), never an ISO string and never the browser's own order.
  * A bare day (YYYY-MM-DD) is a calendar day, read in UTC so no zone moves it; a moment goes through shopDateTime with the year. Unreadable -> the dash.
  */
-function shopDay(value, form) {
-  if (form && typeof dateForm === 'function') return dateForm(value, form); /* date-forms.js (accounts.html): short 02 Jan 27, full 02 Jan 2027; a page without it writes as before */
+function shopDay(value) {
   var text = String(value == null ? '' : value);
   if (!text) return '—';
   var bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-  var ts = bare ? Date.UTC(+bare[1], +bare[2] - 1, +bare[3], 12) : value;
+  var when = bare ? Date.UTC(+bare[1], +bare[2] - 1, +bare[3], 12) : value;
   var opts = { day: 'numeric', month: 'short', year: 'numeric' };
   if (bare) opts.timeZone = 'UTC';
-  var out = typeof CBLocale !== 'undefined' && !isNaN(new Date(ts).getTime()) ? CBLocale.date(ts, opts) : '';
-  return out || (isNaN(new Date(ts).getTime()) ? text : text.slice(0, 10));
+  var written = typeof CBLocale !== 'undefined' && !isNaN(new Date(when).getTime()) ? CBLocale.date(when, opts) : '';
+  return written || (isNaN(new Date(when).getTime()) ? text : text.slice(0, 10));
 }
-function shopStamp(value, form) {
-  if (form && typeof dateForm === 'function') return dateForm(value, form, true);
+function shopStamp(value) {
   if (!value || isNaN(new Date(value).getTime())) return value ? String(value) : '—';
   return shopDateTime(value, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }

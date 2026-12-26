@@ -51,6 +51,7 @@ globalThis.C2 = { id: 'c1' };
 globalThis.billTotalOf = () => 100;
 globalThis.billNoticeHTML = () => '';
 globalThis.c2CostHidden = () => false;
+globalThis.c2Currency = () => 'INR'; /* ACC-640: the page's one reader of the order's currency; its own cases are in cap-chit2-reprice */
 globalThis.chitSpendStrip = (c) => { handed = c; return chitMarkPaidButton(c, c.amt); };
 eval(c2rest.slice(0, c2rest.search(/\n(?:\/\*\*|async function |function )/)) + '\nglobalThis.c2SpendHTML = c2SpendHTML;');
 for (const st of ['cancelled', 'rejected']) {
@@ -58,4 +59,5 @@ for (const st of ['cancelled', 'rejected']) {
   assert(handed._status === st && /aria-disabled="true"/.test(html) && !/onclick=/.test(html), 'design 2 ' + st + ': Mark paid disabled');
 }
 assert(/onclick="chitMarkPaid\(this\.dataset\.xa, 100\)"/.test(c2SpendHTML({}, { current_status: 'pending', summary_json: {} }, null)), 'design 2 open bill: live');
+assert.strictEqual(handed.currency, 'INR', 'design 2 hands the strip the currency its amounts are written in');
 console.log('chit-mark-paid-dead: ok');

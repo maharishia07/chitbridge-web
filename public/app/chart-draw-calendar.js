@@ -1,6 +1,7 @@
 /* app/chart-draw-calendar.js — CBDraw part: ONE day grid for any dated rows (SPEC-group-calendar, 2026-12-24). The caller says what a row's day, value and words are; this file only draws and moves focus.
  *
  * OWNS      CBDraw.calendar(rows, opts) → HTML of one month table after another (role="grid") · CBDraw.calendar.months(rows, opts) — the month totals the grid's captions show ·
+ *           opts.dim(day) → that day is drawn pale and cannot be pressed · CBDraw.calendar.weekdayOf / shiftDays for the parts beside it ·
  *           CBDraw.calendar.holidaysInAll(lists) — the days every jurisdiction list holds · one document listener for press and keys (it survives the caller's repaints).
  * CALLED BY app/bank-group-calendar.js (first use, behind a switch); tests e2e/chart-draw-calendar.test.cjs, e2e/walk-group-calendar.cjs. Loaded AFTER engine/chart-draw.js.
  * FLOW      rows ──▶ collect per day (opts.sum) ──▶ 4 shade levels ──▶ month tables ──▶ press/keys ──▶ opts.onPick(day, rows)
@@ -48,6 +49,10 @@
   }
   var dateWords = function (day, shape) {
     return root.CBLocale.date(stamp(day), Object.assign({ timeZone: 'UTC' }, shape));
+  };
+  /** a day in the product's written form (date-forms.js: 'short' 05 Oct 26, 'full' 05 Oct 2026); a page without it writes the same shape itself */
+  var dayWords = function (day, form) {
+    return typeof root.dateForm === 'function' ? root.dateForm(day, form) : dateWords(day, { day: '2-digit', month: 'short', year: form === 'short' ? '2-digit' : 'numeric' });
   };
   var addAll = function (values) {
     return values.reduce(function (total, value) { /* sum-ok: the default adds counts or minutes; a money caller passes CBMoney.sumMinor as opts.sum */
@@ -132,7 +137,7 @@
   /** the day said whole: weekday and date, value, count, then its marks */
   function sayDay(day, view) {
     var rows = view.data.days[day];
-    var head = dateWords(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ': ';
+    var head = dateWords(day, { weekday: 'short' }) + ', ' + dayWords(day, 'full') + ': ';
     var body = rows ? view.options.format(view.data.totals[day]) + ', ' + view.options.count(rows.length) : view.options.words('nothing');
     return head + body + marksOf(day, view.options).map(function (mark) { return ', ' + mark.words; }).join('');
   }
@@ -142,14 +147,15 @@
     return [].concat(options.selected || []);
   };
 
-  function dayCell(day, view) {
-    var has = !!view.data.days[day],
-      classes = ['cbcal-box', has ? 'cbcal-l' + levelOf(view.data.totals[day], view.bounds) : 'cbcal-none'].concat(marksOf(day, view.options).map(function (mark) { return 'cbcal-' + mark.kind; }), day === view.options.seen ? ['cbcal-seen'] : []);
-    var short = has && view.options.short ? String(view.options.short(view.data.totals[day])) : '';
+  function dayCell(isoDay, view) {
+    var held = !!view.data.days[isoDay],
+      classes = ['cbcal-box', held ? 'cbcal-l' + levelOf(view.data.totals[isoDay], view.bounds) : 'cbcal-none'].concat(marksOf(isoDay, view.options).map(function (mark) { return 'cbcal-' + mark.kind; }), isoDay === view.options.seen ? ['cbcal-seen'] : []);
+    var short = held && view.options.short ? String(view.options.short(view.data.totals[isoDay])) : '';
+    var dimmed = view.options.dim && view.options.dim(isoDay) ? ' aria-disabled="true"' : ''; /* a day the caller's filter leaves out: pale, read, not pressed */
     var code = view.options.codes.day ? ' data-cbsid="' + escape(view.options.codes.day) + '"' : '';
     return (
-      '<td role="gridcell" data-cbcal-day="' + day + '"' + code + ' tabindex="' + (day === view.tabDay ? 0 : -1) + '" aria-selected="' + (picks(view.options).indexOf(day) >= 0) + '" aria-label="' + escape(sayDay(day, view)) + '">' +
-      '<span class="' + classes.join(' ') + '" aria-hidden="true"><b class="cbcal-d">' + +day.slice(8) + '</b><i class="cbcal-v">' + (short.length < HIDE_FROM ? escape(short) : '') + '</i></span></td>'
+      '<td role="gridcell" data-cbcal-day="' + isoDay + '"' + code + ' tabindex="' + (isoDay === view.tabDay ? 0 : -1) + '" aria-selected="' + (picks(view.options).indexOf(isoDay) >= 0) + '"' + dimmed + ' aria-label="' + escape(sayDay(isoDay, view)) + '">' +
+      '<span class="' + classes.join(' ') + '" aria-hidden="true"><b class="cbcal-d">' + +isoDay.slice(8) + '</b><i class="cbcal-v">' + (short.length < HIDE_FROM ? escape(short) : '') + '</i></span></td>'
     );
   }
 
@@ -254,7 +260,7 @@
   /** press a day: the same day again clears it (opts.multi: the pressed day is handed on and the caller keeps the list); the caller repaints, then focus returns to the day */
   function press(id, day) {
     var held = instances[id];
-    if (!held || !held.options.onPick) return;
+    if (!held || !held.options.onPick || (held.options.dim && held.options.dim(day))) return;
     var picked = !held.options.multi && held.options.selected === day ? '' : day;
     held.focus = day;
     held.options.onPick(picked, picked ? held.data.days[day] || [] : []);
@@ -333,13 +339,13 @@
     '.cbcal th{font-size:11px;font-weight:400;color:var(--muted-2,var(--grey,#5E594D));padding:0;border:0;background:none;text-align:center}.cbcal td{padding:0;border:0;background:none;cursor:default}.cbcal td[data-cbcal-day]{cursor:pointer}' +
     '.cbcal-box{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;box-sizing:border-box;min-height:24px;aspect-ratio:1;border-radius:4px;border:1px solid transparent;font-size:12px;line-height:1.2;overflow:hidden}' +
     '.cbcal-box b{font-weight:600}.cbcal-box i{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}.cbcal-small .cbcal-box i{font-size:10px}.cbcal-none{background:var(--sub,var(--paper,#F3EFE6))}' +
-    ramp('.cbcal', [14, 24, 34, 44]) + bars('.cbcal-figures') + ramp('.cbcal-compact', [22, 45, 70, 100]) + ramp('.cbcal-legend', [22, 45, 70, 100]) +
+    ramp('.cbcal', [14, 24, 34, 44]) + bars('.cbcal-figures') + ramp('.cbcal-compact', [22, 45, 70, 100]) + ramp('.cbcal-legend', [22, 45, 70, 100]) + ramp('.cbcal-figures .cbcal-legend', [14, 24, 34, 44]) /* a swatch is the shade its cells are painted with */ +
     '.cbcal-compact td .cbcal-d,.cbcal-compact td .cbcal-v{display:none}.cbcal-figures .cbcal-box{aspect-ratio:auto;min-height:44px}' +
     '.cbcal-closed{border:1px dashed var(--muted-2,var(--grey,#5E594D))}.cbcal-holiday::after{content:"";position:absolute;top:0;right:0;border-top:9px solid var(--ink,#1D1B16);border-left:9px solid transparent}' +
     '.cbcal-flag::before{content:"";position:absolute;left:2px;top:2px;width:7px;height:7px;border-radius:50%;background:var(--amber,#B4690E);box-shadow:0 0 0 1px var(--card,#fff)}' +
     '.cbcal-seen{outline:2px dashed var(--ink,#1D1B16);outline-offset:0}.cbcal td[aria-selected="true"] .cbcal-box{outline:2px solid var(--ink,#1D1B16);outline-offset:0;border:2px solid var(--card,#fff)}.cbcal td:focus-visible{outline:2px solid var(--blue,#2468BD);outline-offset:1px}' +
     '.cbcal-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:12px;color:var(--muted-2,var(--grey,#5E594D))}.cbcal-legend span{display:inline-flex;align-items:center;gap:5px}.cbcal-legend .cbcal-box{width:14px;height:14px;min-height:0}.cbcal-legend .cbcal-holiday::after{border-top-width:6px;border-left-width:6px}' +
-    '.cbcal-read,.cbcal-note{margin:6px 0 0;font-size:13px}' +
+    '.cbcal-read,.cbcal-note{margin:6px 0 0;font-size:13px}.cbcal td[aria-disabled="true"]{cursor:default}.cbcal td[aria-disabled="true"] .cbcal-box{opacity:.38}' +
     /* a narrow box (a phone): one month per row, every cell shows its day and figure */
     '@container (max-width:400px){.cbcal-months{grid-template-columns:minmax(0,1fr)}.cbcal td .cbcal-box{aspect-ratio:auto;min-height:44px}.cbcal-compact td .cbcal-d,.cbcal-compact td .cbcal-v{display:block}.cbcal-long td .cbcal-box i{display:none}' + ramp('.cbcal-compact td', [14, 24, 34, 44]) + ramp('.cbcal-legend', [14, 24, 34, 44]) + bars('.cbcal-compact td') + bars('.cbcal-legend') + '}';
 
@@ -360,5 +366,8 @@
   }
   calendar.months = months;
   calendar.holidaysInAll = holidaysInAll;
+  calendar.weekdayOf = weekdayOf;
+  calendar.dayWords = dayWords;
+  calendar.shiftDays = shiftDays;
   CBDraw.calendar = calendar;
 })(typeof window !== 'undefined' ? window : globalThis);

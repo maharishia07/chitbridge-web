@@ -1,7 +1,7 @@
 'use strict';
 // @type: unit
 /* tests/said-words-1225.test.cjs — the same thing is said one way (the owner, 25 Dec) on the pages of the Sunday path.
- * HAND-COMPUTED  2 July 2026 reads "2 ..." (never "02 ..."); an all-figures date stays 02/07; the five age words are Not due · 1–30 · 31–60 · 61–90 days · Over 90 days.
+ * HAND-COMPUTED  2 July 2026 reads "02 Jul 2026" (the owner, 26 Dec); an all-figures date stays 02/07; the five age words are Not due · 1–30 · 31–60 · 61–90 days · Over 90 days.
  * GUARD: each screen that says one of these reads CB_SAID (day-book-kind.js); the old wording typed again in that file fails here.
  * OWNS CB_SAID and CBShopTime.plainDay's proof. */
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
@@ -46,7 +46,8 @@ ok('LW25-28: the columns table: one month profit, one loss keeps the minus and r
   const ctx = vm.createContext({ tx: (w) => w, esc: String, bkFig: (m) => '[' + m + ']', plcHeading: () => 'month', plcDrillCell: () => '' });
   const books = src('cap-books.js'), line = (name) => books.slice(books.indexOf('function ' + name), books.indexOf('\n', books.indexOf('function ' + name)));
   const cols = src('cap-books-plcols.js').replace(/\r\n/g, '\n'), at = cols.indexOf('function plcTable(');
-  vm.runInContext(line('bkProfitWord(') + '\n' + line('bkProfitShown(') + '\n' + cols.slice(at, cols.indexOf('\n}\n', at) + 3), ctx);
+  const cellAt = cols.indexOf('function plcMonthCell('); /* 26 Dec: a month's figure has its own small writer (the new P&L page writes a dash for nil); without a `look` it is the plain figure */
+  vm.runInContext(line('bkProfitWord(') + '\n' + line('bkProfitShown(') + '\n' + cols.slice(cols.indexOf('function plcShare(')).split('\n')[0] + '\n' + cols.slice(cellAt, cols.indexOf('\n}\n', cellAt) + 3) + cols.slice(at, cols.indexOf('\n}\n', at) + 3), ctx);
   const bottom = (a, b) => /<tr class="bk-tot"><td>([^<]*)<\/td>((?:<td class="num">\[-?\d+\]<\/td>)+)<\/tr><\/tbody>/.exec(ctx.plcTable({ profit_minor: a + b }, [{ profit_minor: a }, { profit_minor: b }], 'AUD')).slice(1).join(' ').replace(/<[^>]+>/g, '');
   assert.strictEqual(bottom(450000, -1260136), 'Profit (loss) [450000][-1260136][-810136]');
   assert.strictEqual(bottom(0, 0), 'Profit [0][0][0]');
@@ -83,12 +84,13 @@ function shop() {
   ['engine/locale.js', 'app/shop-time.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(PUB, f), 'utf8'), ctx, { filename: f }));
   return root;
 }
-ok('a day beside a month word has no leading zero, however the caller asked; all figures keep it', () => {
+ok('a day beside a month word is two digits and the month three letters, however the caller asked (26 Dec); all figures keep theirs', () => {
   const w = shop(), at = '2026-07-02T02:00:00Z';
   const day = (o) => w.CBShopTime.date(at, o);
-  assert.ok(/^2 /.test(day()), 'default: ' + day());
-  assert.ok(/^2 /.test(day({ day: '2-digit', month: 'short' })), 'a caller asking 2-digit: ' + day({ day: '2-digit', month: 'short' }));
-  assert.ok(/^2 /.test(w.CBShopTime.day('2026-07-02', { day: '2-digit', month: 'short', year: 'numeric' })));
+  assert.ok(/^02 Jul 2026/.test(day()), 'default: ' + day());
+  assert.ok(/^02 Jul/.test(day({ day: 'numeric', month: 'short' })), 'a caller asking numeric: ' + day({ day: 'numeric', month: 'short' }));
+  assert.ok(/^02 Sep 2026/.test(w.CBShopTime.day('2026-09-02')), 'September: ' + w.CBShopTime.day('2026-09-02'));
+  assert.ok(/^02 Jul 26/.test(w.CBShopTime.datetime(at)), 'a moment carries the year: ' + w.CBShopTime.datetime(at));
   assert.ok(/02.07/.test(day({ day: '2-digit', month: '2-digit', year: 'numeric' })), 'all figures: ' + day({ day: '2-digit', month: '2-digit', year: 'numeric' }));
 });
 ok('BAS Copy figures and Print are not solid: solid is the main action', () => {

@@ -278,7 +278,7 @@ function closeModal() {
   }
   node.innerHTML = '';
 }
-document.getElementById('acc_sheet').addEventListener('close', () => { document.getElementById('acc_sheet').innerHTML = ''; }); /* W-55: however the dialog closed (Close, Escape, the backdrop, a route change) it holds nothing */
+document.getElementById('acc_sheet').addEventListener('close', () => { const node = document.getElementById('acc_sheet'); if (!node.open) node.innerHTML = ''; }); /* W-55: however the dialog closed (Close, Escape, the backdrop, a route change) it holds nothing. The event comes late: a window opened meanwhile is left alone */
 document.getElementById('acc_sheet').addEventListener('cancel', (e) => {
   e.preventDefault();
   closeModal();

@@ -50,7 +50,7 @@ function fpGroupFig(rows) {
 function fpBillKey(bill) {
   return bill[PAYABLES_TAB.view === 'due' ? 'bucket' : 'bucket_' + PAYABLES_TAB.view];
 }
-var FP_GROUPS = { overdue: 'Overdue', msme: 'MSME at risk', week: 'Due this week', later: 'Later' };
+var FP_GROUPS = { overdue: 'Late', msme: 'MSME at risk', week: 'Due this week', later: 'Later' };
 
 /** the two totals of a Payables read: To pay (payables) and the api's own supplier balance (BF-F-01: + = a supplier credit; worded by bkDuesWords, the same sentence Unpaid bills reads) */
 function fpKeepTotals(reply) {
@@ -267,7 +267,7 @@ function fpBillRow(party, item, currency) {
       '<span data-b="bill">' + esc(bkDate(item.date)) + '</span>',
       '<span class="due give">' + esc(bkMoney(item.open_minor, currency)) + '</span>'
     ]) +
-    fpLine('due', tx(label) + ' · ' + (item.overdue ? tx('overdue since') : tx('due')) + ' ' + bkDate(item.due_date)) +
+    fpLine('due', tx(label) + ' · ' + (item.overdue ? tx('late since') : tx('due')) + ' ' + bkDate(item.due_date)) +
     (item.no_terms ? fpLine('terms', tx('No terms set: due on the bill date')) : '') /* ACC-412: the api's no_terms flag, said beside the date (no date or terms worked here) */ +
     (item.note ? fpLine('note', item.note, true) : '') /* R106: the bill's own word — "₹250 short against their ₹2,940" */ +
     (item.msme_words ? fpLine('msme', item.msme_words, item.msme_risk) : '') +

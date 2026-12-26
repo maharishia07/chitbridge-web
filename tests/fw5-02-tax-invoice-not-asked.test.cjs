@@ -28,6 +28,7 @@ const postBox = { console };
 postBox.window = postBox;
 postBox.globalThis = postBox;
 vm.createContext(postBox);
+load('party-id.js', postBox); /* accounts.html loads it before cap-bank-post.js */
 load('cap-bank-post.js', postBox);
 const Post = postBox.CBBankPost;
 

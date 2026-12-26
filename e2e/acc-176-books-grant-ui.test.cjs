@@ -34,7 +34,10 @@ const dup = codes.filter((c, i) => codes.indexOf(c) !== i && c !== 'NET005-B02')
 check(dup.length === 0, 'no code written twice (NET005-B02 is the one generated tab button)' + (dup.length ? ': ' + dup.join(',') : ''));
 
 /* (2) the view is read only */
-check(!/CBAction/.test(view) && !/\b(POST|PATCH|PUT|DELETE)\b/.test(view.replace(/\/\*[^]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'the auditor\'s view has no CBAction and no write verb');
+/* one write lives in these files and it is not the auditor's: the firm's ADVISER adds a receipt (REQ-FIRM-SEAT-WRONG-DOCUMENT A6, FIN-234), offered only when the one seat decider says adviser; the server decides again */
+const RECEIPT_UPLOAD = "return grantKit.viewState.o.call('POST', '/api/books/evidence', body, root.CBBooksActing.headers());";
+check(view.split(RECEIPT_UPLOAD).length === 2 && /function firmMayAttach\(\) \{\s*return root\.CBBooksActing\.isAdviser\(\);/.test(view), 'the one upload of a receipt is offered to the adviser seat only');
+check(!/CBAction/.test(view) && !/\b(POST|PATCH|PUT|DELETE)\b/.test(view.split(RECEIPT_UPLOAD).join('').replace(/\/\*[^]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'the auditor\'s view has no CBAction and no other write verb');
 check(!/csv|export|download|print/i.test(view.replace(/\/\*[^]*?\*\//g, '').split('csv: false').join('')), 'the auditor\'s view offers no export or copy');
 
 /* (3) the header */

@@ -56,7 +56,7 @@ W.run('finance', async (w) => {
     }
     if (/\/pay(ments)?(\/|-)preview$/.test(p)) {   /* the contract's own example answer, with the one open bill (or none) this walk needs: every key the API lists is sent (M43) */
       const ex = JSON.parse(JSON.stringify((C.load().routes.filter((e) => e.key === 'POST /api/books/payments/preview')[0] || {}).example || {}));
-      const bill = Object.assign({}, (ex.proposal || [])[0] || {}, { against_ref: 'ev:bill-1', bill_no: 'B-77', due_minor: 12000000, open_minor: 12000000, due_date: '2026-07-01', disputed: false, apply_minor: 12000000 });
+      const bill = Object.assign({}, (ex.proposal || [])[0] || {}, { against_ref: 'B-77', bill_no: 'B-77', due_minor: 12000000, open_minor: 12000000, due_date: '2026-07-01', disputed: false, apply_minor: 12000000 });
       return J(r, 200, Object.assign(ex, { proposal: S.bill ? [bill] : [], warnings: [], currency: 'INR', open_minor: S.bill ? 12000000 : 0, apply_minor: 0, on_account_minor: 0, skipped: [], party: Object.assign({}, ex.party || {}, { party_id: 'pa', name: 'Sri Hardware', on_rail: false }) }));
     }
     if (/^\/api\/crm\/parties\/[^/]+$/.test(p) && q.method() === 'GET') return J(r, 200, Object.assign(crmApi.party({ party_id: 'pa', display_name: 'Sri Hardware', user_id: null, bridge_id: null, phone: '+91 98450 00001', kind: 'business', roles: ['customer'] }), { may: crmApi.mayOf(r), merged_from: null, relationship: null, points: null, migrated: true, unbilled: { n: 0, minor: 0, currency: null }, bills: { n: 0, on_account: 0, last_at: null }, contact_prefs: crmApi.prefsBefore(), followups: [] }));   /* the contract's party record, from the one builder (api #2006 restored its keys) */   /* no open bill: Remind has nothing to remind about */
@@ -180,8 +180,11 @@ W.run('finance', async (w) => {
     await page.locator('[data-testid^="fin-queue-go-"]').first().click(); await page.waitForTimeout(700); const early = await txt('#toast').catch(() => ''); await page.waitForSelector('[data-testid="remind_title"]', { timeout: 8000 }).catch(async () => { const errs = await page.evaluate(() => (window.CBERRS || []).map((x) => x.what).join(' | ')).catch(() => ''); throw new Error('Remind on the first party opened no reminder popup; toast "' + early + '"; CBERRS "' + errs.slice(0, 200) + '"; page errors "' + w.errs.slice(0, 2).join(' | ').slice(0, 200) + '"; asked ' + JSON.stringify(S.asked.slice(-3)) + '; thread ' + (await page.evaluate(() => typeof CBThread)) + '; queue sheet still ' + (await page.locator('[data-testid="fin-queue-title"]').count() ? 'open' : 'closed')); });
     const remindFor = await txt('[data-testid="remind_for"]'), noThread = await page.locator('[data-testid="remind_nothread"]').count();
     if (!/B-77/.test(remindFor) || !/1,20,000/.test(remindFor)) throw new Error('the reminder names the wrong bill or amount: "' + remindFor + '"');
+    /* a typed bill (its number for a reference) has no chit: no thread, no Send, nothing says "sees this" */
+    const sendBox = await page.locator('[data-testid="msg-body"]').count(), sees = /sees this/.test(await body());
+    if (noThread !== 1 || sendBox || sees) throw new Error('a typed bill offers a message: no-thread words ' + noThread + ', message boxes ' + sendBox + ', "sees this" ' + sees);
     await page.getByRole('button', { name: /^(Close|Done)$/ }).last().click(); await page.waitForTimeout(500);
-    const back = await page.locator('[data-testid="fin-queue-title"]').count(), asked = /Asked/.test(await body());
+    const back =await page.locator('[data-testid="fin-queue-title"]').count(), asked = /Asked/.test(await body());
     if (!back) throw new Error('the queue sheet did not come back after the reminder was closed');
     w.checked('closed', 'POP094');
     await page.getByRole('button', { name: /^(Close|Done)$/ }).last().click(); await page.waitForTimeout(400);

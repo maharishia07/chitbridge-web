@@ -263,6 +263,10 @@ function misScreen() {
   );
 }
 
+/** the Trust tile: the suppliers, and the disputes or that they could not be read */
+const misTrustTile = (m) => ({ v: m.suppliers, s: m.open_disputes === null ? 'disputes could not be read' : m.open_disputes ? m.open_disputes + ' disputes' : '0 disputes', tone: m.open_disputes === null || m.open_disputes ? 'warn' : 'ok' });
+/** the open disputes counted by the queue's own total; null when the queue was not read */
+const misOpenDisputes = (queue) => (!queue ? null : queue.total_open != null ? queue.total_open : (queue.my_disputes || []).length + (queue.other_disputes || []).length);
 /* The rail doubles as the summary, so each row needs its own headline — one number and one word of context. */
 function misHeadline(k, m) {
   if (k === 'overview') return { v: MIS_BANDS.length - 1, s: 'bands' };
@@ -275,7 +279,7 @@ function misHeadline(k, m) {
     return { v: m.waiting.length, s: m.waiting.length ? 'oldest ' + m.waiting[0].age : 'nothing stuck', tone: m.waiting.length ? 'warn' : 'ok' };
   }
   if (k === 'plan') return { v: UI._misToday == null ? '·' : UI._misToday, s: 'of ' + PLAN.chitsPerDay + ' today' };
-  if (k === 'trust') return { v: m.suppliers, s: m.open_disputes ? m.open_disputes + ' disputes' : '0 disputes', tone: m.open_disputes ? 'warn' : 'ok' };
+  if (k === 'trust') return misTrustTile(m);
   if (k === 'tax') {
     const L = UI._taxLedger;
     if (!L) return { v: '·', s: 'this month' };
@@ -833,7 +837,7 @@ function misFriction(m) {
   return (
     _misHead('Friction', 'Where time is being lost — and whose clock is running.') +
     '<div class="misstatus">' +
-    (m.open_disputes
+    (m.open_disputes === null ? '<span data-testid="mis-disputes-unread"><b>' + tx('Could not be read') + '</b> <button data-cbsid="CMP009" class="btn" data-testid="err-retry" onclick="loadMIS(true)">' + tx('Try again') + '</button></span>' : m.open_disputes
       ? '<i class="dot" style="background:var(--disp);color:var(--on-danger)"></i> <b>' +
         m.open_disputes +
         ' open dispute' +
@@ -843,7 +847,7 @@ function misFriction(m) {
     '<span class="misnote" style="margin-inline-start:8px">· ' +
     m.chits +
     ' chits · ' +
-    (m.open_disputes ? 'needs resolving' : 'nothing to resolve') +
+    (m.open_disputes === null ? 'disputes not read' : m.open_disputes ? 'needs resolving' : 'nothing to resolve') +
     '</span></div>' +
     _misOverdue(m) +
     _misAgeing(m) +
@@ -1028,7 +1032,7 @@ function misOverview(m) {
       'Friction',
       'Where is time being lost?',
       '<div class="misstatus">' +
-        (m.open_disputes
+        (m.open_disputes === null ? '<span data-testid="mis-disputes-unread"><b>' + tx('Could not be read') + '</b> <button data-cbsid="CMP009" class="btn" data-testid="err-retry" onclick="loadMIS(true)">' + tx('Try again') + '</button></span>' : m.open_disputes
           ? '<i class="dot" style="background:var(--disp);color:var(--on-danger)"></i> <b>' + m.open_disputes + ' open</b>'
           : '<i class="dot" style="background:var(--ok);color:var(--on-ok)"></i> <b>' + tx('No open disputes') + '</b>') +
         '<span style="margin-inline-start:9px">' +
@@ -1116,13 +1120,9 @@ async function _loadMIS() {
     const _since = misWindow(misPeriod()); /* ONE window rule (app/cap-mis.js, T3-P4-ACCOUNT): the same `since` CB Finance › Reports sends */
     const [inboxRows, snt, dq, ac, sp, msgRaw, srv] = await Promise.all([
       api('inbox'),
-      api('sent').catch((failure) => (cbQuiet('mis-sent', failure), [])),
-      api('disputeQueue').catch(function () {
-        return {};
-      }),
-      apiEveryPage('actors', 'actors').catch(function () {
-        return [];
-      }),
+      api('sent'), /* REP-91: never a board of half the chits — the catch below says so and offers Try again */
+      api('disputeQueue').catch(() => null), /* REP-91: not read is not "none" */
+      apiEveryPage('actors', 'actors').catch(() => []),
       apiEveryPage('supList', 'suppliers').catch(function () {
         return [];
       }),
@@ -1284,7 +1284,7 @@ async function _loadMIS() {
         return second.ageMs - first.ageMs;
       });
 
-    const openDisp = dq.total_open != null ? dq.total_open : (dq.my_disputes || []).length + (dq.other_disputes || []).length;
+    const openDisp = misOpenDisputes(dq);
     /* ⚠ stamped so the freshness guard above has something to measure against */
     UI._misAt = Date.now();
     UI._mis = {
@@ -1353,7 +1353,7 @@ async function _loadMIS() {
       }).join('');
   } catch (e) {
     const node = document.getElementById('misbody');
-    if (node) node.innerHTML = scrErr(e);
+    if (node) node.innerHTML = scrErr(e, tx('your figures'), 'loadMIS(true)');
   }
 }
 
@@ -4847,7 +4847,7 @@ function goCoassistAI() {
 async function loadSettings() {
   const node = document.getElementById('setbody');
   if (!node) return;
-  if (UI._set) {
+  if (UI._set && UI._set.daOpts !== null) {
     return (function () {
       var r = paintSettings(UI._set.s, UI._set.daOpts);
       setSnapshot();
@@ -4859,10 +4859,10 @@ async function loadSettings() {
       api('getSettings').then((reply) => reply || {}),
       apiEveryPage('actors', 'actors')
         .then((reply) => (reply || []).map(mapApiActor))
-        .catch(() => [])
+        .catch(() => null) /* SET-100: people not read is not "nobody": no choice and no Save until the read works */
     ]);
-    const _assign = _acts.filter((item) => hatAssignable(item));
-    const _daOpts =
+    const _assign = (_acts || []).filter((item) => hatAssignable(item));
+    const _daOpts = !_acts ? null :
       '<option value="">— none (leave in pool) —</option>' +
       _assign.map((item) => `<option value="${item.id}"${s.default_assignee_actor_id === item.id ? ' selected' : ''}>${esc(item.name)}</option>`).join('');
     UI._set = { s: s, daOpts: _daOpts };
@@ -9759,7 +9759,7 @@ function autoAssignCard(s, daOpts) {
       <option value="default_assignee"${m === 'default_assignee' ? ' selected' : ''}>${tx('Default assignee — all to one person')}</option>
       <option value="least_loaded"${m === 'least_loaded' ? ' selected' : ''}>${tx('Least-loaded — balance across the team')}</option>
     </select>
-    <label class="fl">${tx('Default / overflow assignee')}</label><select data-cbsid="ACC002-S18" class="inp" id="st_ada">${daOpts}</select>
+    <label class="fl">${tx('Default / overflow assignee')}</label>${daOpts === null ? `<div role="alert" data-testid="aa-people-unread"><b>${tx('Could not be read')}</b> <button data-cbsid="CMP009" class="btn" data-testid="err-retry" onclick="loadSettings()">${tx('Try again')}</button></div>` : `<select data-cbsid="ACC002-S18" class="inp" id="st_ada">${daOpts}</select>`}
     ${
       /* ⚠️⚠️ THE PARAGRAPH THAT WAS HERE IS NOW BEHIND THE "?". Athi, 2026-08-20: *"do we need this message —
           again a ? can take it to assistant and can answer the same."* It explained three separate rules at once:
@@ -9770,13 +9770,13 @@ function autoAssignCard(s, daOpts) {
           ⚠️ IT WAS ALSO WRONG UNTIL AN HOUR AGO: it said "Act / Manager", two levels retired in b173. A
           paragraph nobody re-reads is a paragraph nobody corrects, which is its own argument for moving it. */ ''
     }
-    <div class="err" id="st_aerr"></div><button data-cbsid="ACC002-B60" class="composebtn" style="margin-top:9px" onclick="saveAutoAssign()">${tx('Save auto-assign')}</button></div>`;
+    <div class="err" id="st_aerr"></div><button data-cbsid="ACC002-B60" class="composebtn" style="margin-top:9px" onclick="saveAutoAssign()"${daOpts === null ? ' disabled' : ''}>${tx('Save auto-assign')}</button></div>`;
 }
 async function saveAutoAssign() {
   const x = document.getElementById('st_aerr');
   if (x) x.textContent = '';
-  const mode = val('st_aam'),
-    da = val('st_ada');
+  if (!document.getElementById('st_ada')) return false; /* SET-100: never a save on top of a failed read of the people */
+  const mode = val('st_aam'), da = val('st_ada');
   if (mode === 'default_assignee' && !da) {
     if (x) x.textContent = 'Pick a default assignee for this mode.';
     return false;

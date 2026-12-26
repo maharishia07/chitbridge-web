@@ -55,7 +55,7 @@ const ROWS = [
     const label = vp.width + ': ';
     const dis = await text('p-dis'), sup = await text('p-sup'), not = await text('p-not'), nul = await text('p-nul');
     ok(/In dispute/.test(dis) && /250/.test(dis), label + 'a disputed part is said with its amount (' + dis.replace(/\s+/g, ' ') + ')');
-    ok(/overdue since/.test(sup) && /5 Oct|2026-10-05|05\/10|Oct/.test(sup), label + 'a supplier we owe says late since its own oldest due day (' + sup.replace(/\s+/g, ' ') + ')');
+    ok(/late since/.test(sup) && /5 Oct|2026-10-05|05\/10|Oct/.test(sup), label + 'a supplier we owe says late since its own oldest due day (' + sup.replace(/\s+/g, ' ') + ')');
     ok(/no terms/i.test(not) && !/late|overdue/.test(not), label + 'a supplier with no terms says so, never late (' + not.replace(/\s+/g, ' ') + ')');
     ok(!/dispute|overdue|late|no terms/i.test(nul) && /\d/.test(nul), label + 'a null key paints nothing, never 0 (' + nul.replace(/\s+/g, ' ') + ')');
     await p.screenshot({ path: path.join(SHOTS, 'crm-dues-facts-' + vp.width + '.png') });

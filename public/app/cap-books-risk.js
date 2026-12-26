@@ -384,7 +384,7 @@ async function rkNext(popup, row) {
     rkLateBills(id, 1)
   ]);
   return '<div data-testid="rk-line">' + rkPhone(record) +
-    ' <button type="button" class="cbl-tbtn" data-rk-message="' + esc(id) + '" data-testid="rk-message" data-cbsid="BKS031-B07">' + esc(tx('Message')) + '</button>' +
+    (typeof bkMayRemind !== 'function' || bkMayRemind() ? ' <button type="button" class="cbl-tbtn" data-rk-message="' + esc(id) + '" data-testid="rk-message" data-cbsid="BKS031-B07">' + esc(tx('Message')) + '</button>' : '') +
     ' <a class="cbl-tbtn" data-rk-crm="' + esc(id) + '" data-cbsid="BKS031-B08" ' + rkNewTab('/crm.html#/party/' + encodeURIComponent(id)) + '>' + esc(tx('Open in CRM')) + RK_ARROW + '</a>' + rkBills(row, bills) + '</div>';
 }
 /** which late list this is, in the words of the group or the filter that chose it */

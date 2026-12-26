@@ -102,6 +102,7 @@ function _keyAgo(isoDate) {
 /** ⭐ a user-agent is unreadable; the shop only needs to recognise WHICH MACHINE this was */
 var AGENT_OS = [[/Windows/, 'Windows'], [/Android/, 'Android'], [/iPhone|iPad/, 'iPhone/iPad'], [/Mac OS X/, 'Mac'], [/Linux/, 'Linux']];
 var AGENT_BROWSER = [[/Edg\//, 'Edge'], [/Chrome\//, 'Chrome'], [/Firefox\//, 'Firefox'], [/Safari\//, 'Safari']];
+/** a browser's short name and system, from the text it sends about itself */
 function _agentName(userAgent) {
   var agent = String(userAgent || '');
   var named = function (table) {
@@ -241,11 +242,12 @@ var CBSettings = (function () {
   }
   function frame(parts) {
     H.host.innerHTML = parts.join('');
+    H.box = H.host.firstElementChild; /* this section's own box: gone once another tab is painted into the host */
   }
   function lineOut(id) {
     return '<div class="sx-out" id="' + id + '" role="status" data-testid="' + id.replace(/_/g, '-') + '"></div>';
   }
-  function bar(inner) {
+  function toolBar(inner) {
     return '<div class="sx-bar">' + inner + '</div>';
   }
   function btn(id, label, allowed, cssClass, stampCode) {
@@ -269,19 +271,21 @@ var CBSettings = (function () {
   /** one read per list: loading under the kept header, the answer, or could-not-read with Try again. `name` is the EP name, or a function that makes the
    *  call itself (so a route read nowhere else keeps a literal api('…') the api's endpoint-usage scanner counts — T3-P4-ACCOUNT) */
   function load(key, name, opts, paint) {
+    /* GF-14 M3: a reply for a section the person has left is dropped — mount() bumps H.gen; a tab of another file (Print setup) bumps nothing, so the section's box says it too */
+    const generation = H.gen, box = H.box, left = () => generation !== H.gen || (box && !box.isConnected);
+    if (left()) return Promise.resolve();
     H.data[key] = { state: 'loading', rows: [] };
     paint();
-    var generation = H.gen; /* GF-14 M3: a reply for a section the person has left is dropped — mount() bumps H.gen */
     return (typeof name === 'function' ? name() : api(name, opts || {})).then(
       function (reply) {
-        if (generation !== H.gen) return reply;
+        if (left()) return reply;
         H.data[key] = { state: 'ok', r: reply || {} };
         paint();
         return reply;
       },
       function (e) {
         if (typeof cblog === 'function') cblog('error', 'settings ' + key + ': ' + ((e && e.message) || e));
-        if (generation !== H.gen) return;
+        if (left()) return;
         H.data[key] = { state: 'error', err: e };
         paint();
       }
@@ -333,7 +337,7 @@ var CBSettings = (function () {
         open = rows.filter(function (item) {
           return item.state === 'open' || item.state === 'break';
         }).length;
-      $('sx_ctr_bar').innerHTML = bar(
+      $('sx_ctr_bar').innerHTML = toolBar(
         '<span class="sx-count" data-testid="sx-ctr-count"><b>' +
           rows.length +
           '</b> ' +
@@ -660,7 +664,7 @@ var CBSettings = (function () {
       return keyRow.seen && keyRow.seen.at ? _keyAgo(keyRow.seen.at) + (keyRow.seen.ip ? ' · ' + keyRow.seen.ip : '') : translate('Never reached us');
     }
     function paintKeyBar() {
-      $('sx_key_bar').innerHTML = bar(
+      $('sx_key_bar').innerHTML = toolBar(
         '<span class="sx-add"><label class="sx-lbl" for="sx_key_name">' +
           esc(translate('New key')) +
           '</label><input data-cbsid="ACC002-I10" class="inp" id="sx_key_name" data-testid="sx-key-name" placeholder="' +
@@ -1935,7 +1939,7 @@ var CBSettings = (function () {
     function paintSesBar() {
       var data = H.data.ses || {},
         rows = sesRows();
-      $('sx_ses_bar').innerHTML = bar(
+      $('sx_ses_bar').innerHTML = toolBar(
         '<span class="sx-count" data-testid="sx-ses-count"><b>' +
           rows.length +
           '</b> ' +
@@ -2104,7 +2108,7 @@ var CBSettings = (function () {
         live = rows.filter(function (item) {
           return !item.revoked_at && Number(item.sessions) > 0;
         }).length;
-      $('sx_dev_bar').innerHTML = bar(
+      $('sx_dev_bar').innerHTML = toolBar(
         '<span class="sx-count" data-testid="sx-dev-count">' +
           (meter && meter.ok === false
             ? '<span class="sx-why" data-testid="sx-dev-why">' + esc(meter.why || translate('Not allowed for this sign-in.')) + '</span>'
@@ -2306,7 +2310,7 @@ var CBSettings = (function () {
     });
     paintSesBar();
     paintDevBar();
-    CBSettingsProvider.mount({ H: H, bar: bar, btn: btn, load: load });
+    CBSettingsProvider.mount({ H: H, bar: toolBar, btn: btn, load: load });
     readSes().then(readDev);
     /* SET-34 (Athi, 6 Nov 2026): the keys are SHOWN here, in the one list with Make a key, Copy and Revoke — no door to an empty Connectors page */
     keysSection();
@@ -2327,6 +2331,7 @@ var CBSettings = (function () {
     H.lists = [];
     H.data = {};
     H.gen = (H.gen || 0) + 1;
+    H.box = null;
     H.host = host;
     H.sec = section;
     (PAINT[section] || counters)();

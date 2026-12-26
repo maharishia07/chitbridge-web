@@ -1272,7 +1272,7 @@ var CRM_RECORD_CLICKS = {
   mail: crmLogAfterContact,
   message: (party, rec) => crmMessage(party, rec),
   rfudone: (party, rec, node) => crmFuAct(node.getAttribute('data-id'), { done: true }, () => setTimeout(crmRecordReopen, 0)),
-  rremind: (party) => crmFuAddOpen(party.party_id, crmRecordReopen, { what: tx('Remind about the overdue dues'), source: 'dues' }),
+  rremind: (party) => crmFuAddOpen(party.party_id, crmRecordReopen, { what: tx('Remind about the late dues'), source: 'dues' }),
   rpay: crmRecordPay,
   rgtheirs: (party, rec) => crmGstinTheirs(party, rec),
   rgmine: (party, rec) => {
