@@ -4899,8 +4899,8 @@ function bkRemindWords(name, bill, currency, late) {
     { name: name, what: what, amt: bkMoney(bill.due_minor, currency), date: shopDay(bill.due_date, 'short') }
   );
 }
-/** the window of a bill with no thread is its own file (cap-books-remind.js), loaded the first time it is needed */
 var bkRemindPlainLoad = null;
+/** the window of a bill with no thread is its own file (cap-books-remind.js), loaded the first time it is needed */
 function bkRemindPlainFile() {
   if (typeof bkRemindPlain === 'function') return Promise.resolve();
   bkRemindPlainLoad = bkRemindPlainLoad || new Promise(function (loaded, failed) {

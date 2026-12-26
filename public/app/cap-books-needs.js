@@ -140,6 +140,11 @@ function bkTitleMore() {
   var host = document.getElementById('bk_title_more'), bar = host && host.closest('.titlebar');
   return bar && bar.offsetWidth > 1 && !document.getElementById('title').hidden ? host : null;
 }
+/** the Receivables header's net words (to collect · paid ahead · net); nothing on the Payables side or when there is none */
+function bkNeedsNet(side, currency) {
+  var words = side !== 'pay' && typeof bkDuesNetLine === 'function' ? bkDuesNetLine(BK.duesRaw, currency) : '';
+  return words ? '<span class="muted" data-testid="dues-net">' + esc(words) + '</span>' : '';
+}
 /** the header line of Receivables / Payables: "12 suppliers need you · 8 no tax invoice · 3 no terms · A$4,210 overdue" — each a filter (a press again clears it) */
 function bkNeedsHead() {
   var host = document.getElementById('bk_needs_head');
@@ -152,8 +157,7 @@ function bkNeedsHead() {
   var parts = bkNeedsChips(sum, side, currency, pressed);
   if (typeof CBAttention !== 'undefined' && CBAttention.styles) CBAttention.styles(); /* the one strip look (Day book, Ledgers, BAS and this line) */
   var line = '<div class="attn-strip" role="status" data-testid="needs-head">' + (parts.length ? parts.join(' · ') : '<span class="attn-ok" data-b="needs-ok">✓ ' + esc(tx('Nobody needs you')) + '</span>') + '</div>';
-  var net = side !== 'pay' && typeof bkDuesNetLine === 'function' ? bkDuesNetLine(BK.duesRaw, currency) : '';
-  if (net) line += '<span class="muted" data-testid="dues-net">' + esc(net) + '</span>';
+  line += bkNeedsNet(side, currency);
   var more = bkTitleMore();
   if (more) more.innerHTML = line;
   host.innerHTML = more ? '' : line;
