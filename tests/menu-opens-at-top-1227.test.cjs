@@ -8,7 +8,7 @@ const moved = [], later = [];
 const window = {
   history: { state: null, pushState() {}, replaceState() {}, go() {} },
   location: { hash: '#overview' },
-  document: { addEventListener() {}, querySelector: () => null, querySelectorAll: (selector) => (selector === '.main, .main *, .content, .content *' ? [main, pane, still] : []) },
+  document: { addEventListener() {}, querySelector: () => null, querySelectorAll: (selector) => [].concat(/\.main(?![\w-])/.test(selector) ? [main] : [], /\.content/.test(selector) ? [pane, still] : []) },
   addEventListener() {}, scrollTo: (x, y) => moved.push([x, y]), setTimeout: (work) => later.push(work), txf: (words) => words
 };
 window.window = window;
