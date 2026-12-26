@@ -1,6 +1,9 @@
 /**
  * todo-list.js — THE TO DO PAGE AS A LIST BY DAY (switch word `todolist`): three groups, Late · Coming · No fixed day, and columns By when · What · Amount · one button.
  * It takes the place of accounts-page-views.js accTodo when the switch is on; off, nothing here runs.
+ * ID        BKS001
+ * OWNER     cb-accounting
+ * RISK      money (it shows figures the books sent; it works none out)
  * OWNS      CBTodoList.page(body) (reads and paints) · CBTodoList.html(rows) (the list's markup from a todo answer) · CBTodoList.again()
  * CALLED BY the page-places table (word todolist → this file)
  * FLOW      GET /api/books/todo (todoRowsRead) → the SERVER's order, group, day and figures → painted; a button opens what the old row opened (todoGo)
