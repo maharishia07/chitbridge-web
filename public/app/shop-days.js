@@ -18,7 +18,7 @@
   var KINDS = { holiday: 'days', busy: 'busy', closed: 'closed', special: 'special' };
   var holding = [];
 
-  var two = function (number) {
+  var twoDigits = function (number) {
     return (number < 10 ? '0' : '') + number;
   };
 
@@ -29,11 +29,11 @@
     if (!lists) return out;
     var calendar = root.CBDraw && root.CBDraw.calendar; /* "held by every list" is the calendar's one answer, never a second one here */
     var everywhere = calendar && calendar.holidaysInAll ? Object.keys(calendar.holidaysInAll(lists)) : [];
-    var own = shop.state ? lists[shop.state] : null;
+    var stateList = shop.state ? lists[shop.state] : null;
     everywhere.forEach(function (day) { out[day] = { name: '', source: 'official' }; });
-    ((own && own.days) || []).forEach(function (day) {
+    ((stateList && stateList.days) || []).forEach(function (day) {
       out[day] = { name: '', source: 'official' };
-      if (own.list_status !== 'verified') out[day].unsure = true;
+      if (stateList.list_status !== 'verified') out[day].unsure = true;
     });
     return out;
   }
@@ -44,7 +44,7 @@
     if (!entry.every_year) return [date];
     return (years || []).map(function (year) { return year + date.slice(4); }).filter(function (day) {
       var at = new Date(day + 'T12:00:00Z');
-      return !isNaN(at) && day === at.getUTCFullYear() + '-' + two(at.getUTCMonth() + 1) + '-' + two(at.getUTCDate());
+      return !isNaN(at) && day === at.getUTCFullYear() + '-' + twoDigits(at.getUTCMonth() + 1) + '-' + twoDigits(at.getUTCDate());
     });
   }
 
@@ -61,7 +61,7 @@
   }
 
   /** the shop's own entries laid beside the official days; the same kind twice on a day is one day with both names */
-  function lay(maps, entries, years) {
+  function layEntries(maps, entries, years) {
     (entries || []).forEach(function (entry) {
       var slot = KINDS[entry && entry.kind];
       if (!slot) return;
@@ -83,6 +83,12 @@
     return last && shop.from ? { from: shop.from, to: last.slice(0, 4) + '-12-31' } : { from: '', to: '' };
   }
 
+  /** 'loading' until the shop's state is answered, then 'ready' when a day is marked, else 'none' */
+  function stateOf(asked, days) {
+    if (asked.lists && asked.state === null) return 'loading';
+    return Object.keys(days).length ? 'ready' : 'none';
+  }
+
   /**
    * shop = { lists: { NSW: { days, list_status } } | null, from: 'YYYY-MM-DD', state: 'NSW' | '' | null (not answered), entries?: [{ date, name, kind, every_year }],
    *          removed?: ['YYYY-MM-DD'] (official days that are not holidays for this shop), closedWeekdays?: [7], years: ['2026'], firm: boolean }
@@ -92,11 +98,9 @@
     if (asked.firm) return { state: 'unread', days: {}, from: '', to: '' };
     var maps = { days: official(asked) };
     (asked.removed || []).forEach(function (day) { delete maps.days[day]; });
-    lay(maps, (asked.entries || holding).concat(weekly(asked.closedWeekdays, asked.years)), asked.years);
-    var range = cover(asked),
-      waiting = !!asked.lists && asked.state === null;
-    var state = waiting ? 'loading' : Object.keys(maps.days).length ? 'ready' : 'none';
-    var answer = { state: state, days: maps.days, from: range.from, to: range.to };
+    layEntries(maps, (asked.entries || holding).concat(weekly(asked.closedWeekdays, asked.years)), asked.years);
+    var range = cover(asked);
+    var answer = { state: stateOf(asked, maps.days), days: maps.days, from: range.from, to: range.to };
     if (maps.busy) answer.busy = maps.busy;
     if (maps.closed) answer.closed = maps.closed;
     if (maps.special) answer.special = maps.special;

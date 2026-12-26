@@ -4790,7 +4790,9 @@ function bkDuesAge(party) {
   return Number(follow.not_due) ? bkFollowWord('not_due') : '';
 }
 /** the money button's word on a Dues row */
-const bkDuesVerb = (party, receivable) => (bkDuesAdvance(party) ? 'Get back' : receivable && Number(party.balance_minor) < 0 ? 'Adjust' : receivable ? 'Receive' : 'Pay');
+function bkDuesVerb(party, receivable) {
+  return bkDuesAdvance(party) ? 'Get back' : receivable && Number(party.balance_minor) < 0 ? 'Adjust' : receivable ? 'Receive' : 'Pay';
+}
 /** the buttons on a Dues row: Receive (or Pay) opens the ONE unit — an ADVANCE row says what it does: "Get back" (paid ahead to a supplier) or "Adjust" (a customer's advance), never "Pay" (M167); Remind (only on what is owed to you) messages the oldest open bill */
 function bkDuesActs(party) {
   var kind = bkPartyKind(party.party_id), id = esc(party.party_id), receivable = kind === 'customer';

@@ -78,7 +78,7 @@ const CASES = {
     assert.ok(!p.UI._mis, 'no figures are kept');
   },
   'REP-91 disputes: not read is not "none"': async () => {
-    const p = load(page({}), fn(ADMIN, 'misHeadline'));
+    const p = load(page({}), fn(ADMIN, 'misHeadline') + '\n' + ADMIN.match(/^const misTrustTile = .*$/m)[0]); /* the tile's words stand in their own line */
     const tile = run(p, 'misHeadline("trust", { suppliers: 2, open_disputes: null })');
     assert.strictEqual(tile.s, 'disputes could not be read');
     assert.strictEqual(tile.tone, 'warn');

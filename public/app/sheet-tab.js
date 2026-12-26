@@ -45,31 +45,32 @@
     download(tab, tab.URL.createObjectURL(new tab.Blob(['<!doctype html>' + copy.outerHTML], { type: 'text/html' })), sheet.title, '.html');
   }
   /** the chart as a picture file: its words above, the drawing, then when it was prepared */
-  function picture(tab, sheet) {
-    var main = tab.document.querySelector('main'), svg = main.querySelector('figure svg'), size = svg.viewBox.baseVal;
+  function picture(opened, sheet) {
+    var main = opened.document.querySelector('main'), drawing = main.querySelector('figure svg'), size = drawing.viewBox.baseVal;
     var above = Array.prototype.map.call(main.querySelectorAll('h1,h2,p:not([data-testid])'), function (node) { return { words: node.textContent, big: node.tagName !== 'P' }; });
     var below = main.querySelector('[data-testid="sheet-tab-prepared"]').textContent;
     var wide = 1100, high = Math.round((wide * size.height) / size.width), top = 16 + above.length * 24; /* sum-ok: pixels of a picture, no money */
-    var copy = svg.cloneNode(true);
+    var copy = drawing.cloneNode(true);
     copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     copy.setAttribute('width', wide);
     copy.setAttribute('height', high);
-    var image = new tab.Image();
+    var image = new opened.Image();
+    /* once the drawing is read: the words above it, the drawing, the line below, then the file */
     image.onload = function () {
-      var canvas = tab.document.createElement('canvas');
+      var canvas = opened.document.createElement('canvas');
       canvas.width = wide + 32; /* sum-ok: pixels of a picture, no money */
       canvas.height = top + high + 36; /* sum-ok: pixels of a picture, no money */
-      var pen = canvas.getContext('2d');
-      pen.fillStyle = '#fff';
-      pen.fillRect(0, 0, canvas.width, canvas.height);
-      pen.fillStyle = '#1b1b1b';
-      above.forEach(function (line, at) { pen.font = (line.big ? 'bold 18px' : '14px') + ' sans-serif'; pen.fillText(line.words, 16, 28 + at * 24); }); /* sum-ok: pixels of a picture, no money */
-      pen.drawImage(image, 16, top);
-      pen.font = '14px sans-serif';
-      pen.fillText(below, 16, top + high + 22); /* sum-ok: pixels of a picture, no money */
-      download(tab, canvas.toDataURL('image/png'), sheet.title, '.png');
+      var brush = canvas.getContext('2d');
+      brush.fillStyle = '#fff';
+      brush.fillRect(0, 0, canvas.width, canvas.height);
+      brush.fillStyle = '#1b1b1b';
+      above.forEach(function (line, at) { brush.font = (line.big ? 'bold 18px' : '14px') + ' sans-serif'; brush.fillText(line.words, 16, 28 + at * 24); }); /* sum-ok: pixels of a picture, no money */
+      brush.drawImage(image, 16, top);
+      brush.font = '14px sans-serif';
+      brush.fillText(below, 16, top + high + 22); /* sum-ok: pixels of a picture, no money */
+      download(opened, canvas.toDataURL('image/png'), sheet.title, '.png');
     };
-    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new tab.XMLSerializer().serializeToString(copy));
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new opened.XMLSerializer().serializeToString(copy));
   }
   /** write the sheet into the tab and give its buttons their work */
   function write(tab, sheet) {
@@ -83,12 +84,12 @@
   /** open what make() gives in a new tab; false when it gives nothing or the browser refused the tab. The tax number is read first when not held yet (books-print.js) */
   function open(make) {
     if (!make || !make()) return false;
-    var tab = root.open('', '_blank');
-    if (!tab) return false;
+    var opened = root.open('', '_blank');
+    if (!opened) return false;
     var done = function () {
       var sheet = make();
-      if (sheet) write(tab, sheet);
-      else tab.close(); /* nothing to show after the tax number was read: no empty tab is left */
+      if (sheet) write(opened, sheet);
+      else opened.close(); /* nothing to show after the tax number was read: no empty opened is left */
     };
     var reading = root.CBBooksSheet && root.CBBooksSheet.read && root.CBBooksSheet.read();
     if (reading && reading.then) reading.then(done, done);

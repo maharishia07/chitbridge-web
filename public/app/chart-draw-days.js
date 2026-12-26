@@ -39,13 +39,11 @@
   /* the two groups a person asks for in one press: the words are theirs, the days are the ticks */
   var GROUPS = [['CMP104-B04', 'Weekend', [6, 7]], ['CMP104-B05', 'Weekdays', [1, 2, 3, 4, 5]]];
 
+  var OWN_MAPS = [['days', 'holiday'], ['closed', 'closed'], ['busy', 'busy'], ['special', 'special']]; /* the shop's map, and the kind a date in it is */
   /** what a day is: its weekday number as 'd1'..'d7', then 'holiday', 'closed', 'busy', 'special' as the shop's list says, else 'other' */
   function kinds(day, shop) {
     var list = ['d' + calendar.weekdayOf(day)];
-    if (shop && shop.days && shop.days[day]) list.push('holiday');
-    if (shop && shop.closed && shop.closed[day]) list.push('closed');
-    if (shop && shop.busy && shop.busy[day]) list.push('busy');
-    if (shop && shop.special && shop.special[day]) list.push('special');
+    OWN_MAPS.forEach(function (pair) { if (shop && shop[pair[0]] && shop[pair[0]][day]) list.push(pair[1]); });
     if (list.length === 1) list.push('other'); /* a weekday is not a kind of day: a plain Monday is Monday and other */
     return list;
   }
@@ -65,7 +63,7 @@
   }
 
   /** the rows the ticks keep and the rows they hide, each row once; dim(day) is for the calendar (opts.dim) */
-  function fit(rows, dayOf, choice, shop) {
+  function splitRows(rows, dayOf, choice, shop) {
     var kept = [],
       out = [];
     (rows || []).forEach(function (row) {
@@ -86,13 +84,19 @@
     return !!(shop && shop.state === 'ready' && shop.from && shop.to && range && shop.from <= range.from && shop.to >= range.to);
   }
 
-  /** "1 of these 4 Mondays is a public holiday" for each ticked weekday, or what the list does not cover */
-  function holidayLines(choice, shop, range, opts) {
-    var words = wordsOf(opts),
-      state = (shop && shop.state) || 'loading';
+  /** what is said when the list does not answer for the period; null when it does */
+  function listGap(choice, shop, range, words) {
+    var state = (shop && shop.state) || 'loading';
     if (state !== 'ready') return choice && choice.holiday ? [words(NOT_READY[state]) + '.'] : []; /* a holiday tick without a list says why it kept nothing */
     if (!range) return [];
     if (!covers(shop, range)) return shop.from && shop.to ? [words('Public holidays are listed from') + ' ' + calendar.dayWords(shop.from, 'full') + ' ' + words('to') + ' ' + calendar.dayWords(shop.to, 'full') + '.'] : [];
+    return null;
+  }
+  /** "1 of these 4 Mondays is a public holiday" for each ticked weekday, or what the list does not cover */
+  function holidayLines(choice, shop, range, opts) {
+    var words = wordsOf(opts),
+      gap = listGap(choice, shop, range, words);
+    if (gap) return gap;
     var days = daysIn(range, opts && opts.today);
     return ((choice && choice.weekdays) || []).map(function (weekday) {
       var these = days.filter(function (day) { return calendar.weekdayOf(day) === weekday; }); /* sum-ok: days are counted, no money */
@@ -123,6 +127,9 @@
     var why = state !== 'ready' ? words(NOT_READY[state]) : unsure ? words('not confirmed') : '';
     return tick('holiday', '1', choice.holiday, words('Public holiday'), state !== 'ready') + (why ? '<span class="cbdays-why">' + escape(why) + '</span>' : '');
   }
+  function otherTick(choice, shop, words) { /* a list not read cannot say which days are other */
+    return shop && (shop.state === 'ready' || shop.state === 'none') ? tick('other', '1', choice.other, words('Other days')) : '';
+  }
   function controlHtml(choice, shop, opts) {
     var words = wordsOf(opts),
       week = WEEK.map(function (weekday) { return tick('weekday', weekday, (choice.weekdays || []).indexOf(weekday) >= 0, dayName(weekday)); }).join(''),
@@ -137,20 +144,24 @@
       (shop && shop.closed ? tick('closed', '1', choice.closed, words('Closed day')) : '') +
       (shop && shop.busy ? tick('busy', '1', choice.busy, words('Busy day')) : '') +
       (shop && shop.special ? tick('special', '1', choice.special, words('Special day')) : '') +
-      (shop && (shop.state === 'ready' || shop.state === 'none') ? tick('other', '1', choice.other, words('Other days')) : '') + /* a list not read cannot say which days are other */
+      otherTick(choice, shop, words) +
       '<label class="cbdays-tick">' + escape(words('One day')) + ' <input data-cbsid="CMP104-B03" type="date" data-cbdate data-days="day"></label>' + singles + '</fieldset>'
     );
+  }
+  /** a day chosen by date stands once */
+  function addDay(days, day) {
+    if (day && days.indexOf(day) < 0) days.push(day);
   }
   /** the choice after one tick, date or chip */
   function changed(choice, target) {
     var next = { weekdays: (choice.weekdays || []).slice(), days: (choice.days || []).slice() };
     TICKS.forEach(function (kind) { next[kind] = !!choice[kind]; });
     var name = target.getAttribute('data-days'),
-      off = target.getAttribute('data-days-off'),
+      takenOff = target.getAttribute('data-days-off'),
       week = target.getAttribute('data-days-week');
     if (week) next.weekdays = next.weekdays.join(',') === week ? [] : week.split(',').map(Number); /* pressed again, the group is taken off */
-    else if (off) next.days = next.days.filter(function (day) { return day !== off; });
-    else if (name === 'day' && target.value && next.days.indexOf(target.value) < 0) next.days.push(target.value);
+    else if (takenOff) next.days = next.days.filter(function (day) { return day !== takenOff; });
+    else if (name === 'day') addDay(next.days, target.value);
     else if (TICKS.indexOf(name) >= 0) next[name] = target.checked;
     else if (name === 'weekday') next.weekdays = WEEK.filter(function (weekday) { return weekday === +target.value ? target.checked : next.weekdays.indexOf(weekday) >= 0; });
     return next;
@@ -218,5 +229,5 @@
     return typeof root.cbStoreRead === 'function' && root.cbStoreRead('cb_bank_days', '') === '1';
   }
 
-  calendar.days = { on: on, kinds: kinds, fit: fit, control: control, sentence: sentence, table: table };
+  calendar.days = { on: on, kinds: kinds, fit: splitRows, control: control, sentence: sentence, table: table };
 })(typeof window !== 'undefined' ? window : globalThis);
