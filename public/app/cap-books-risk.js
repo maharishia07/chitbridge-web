@@ -195,7 +195,8 @@ function rkReadyHtml() {
     const part = parts.find((one) => one.key === kind.key);
     return rkBand(kind, part && !rkStillReading(part) ? CBRiskParts.body(part, rkPartContext(part, kind)) : '');
   }).join('');
-  return '<p data-testid="rk-summary">' + esc(rkSummary(RISK.answer.summary)) + '</p>' + (tiles ? '<div class="rk-tiles">' + tiles + '</div>' : '') + bands;
+  const first = parts.length && typeof CBRiskFirst !== 'undefined' ? CBRiskFirst.html(RISK.answer, { tx: tx, txf: txf, esc: esc, money: rkMoney, date: bkDate }) : '';
+  return '<p data-testid="rk-summary">' + esc(rkSummary(RISK.answer.summary)) + '</p>' + first + (tiles ? '<div class="rk-tiles">' + tiles + '</div>' : '') + bands;
 }
 /** after the paint: each part with its own read asks once, so the other bands never wait for it */
 function rkLoadParts() {

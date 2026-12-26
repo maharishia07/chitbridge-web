@@ -184,7 +184,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (285)
+## Shared (287)
 
 | file | loading | what it is |
 |---|---|---|
@@ -419,6 +419,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `register-country.js` | eager | register-country.js — THE COUNTRY STEP OF THE REGISTER FORM: the country is asked FIRST, from the server's list (REQ-COUNTRY-FIRST, the owner 30 Nov 2 |
 | `register-form.js` | eager | register-form.js — THE REGISTER FORM: a new shop's User ID · e-mail → the code · the gov panel (reg-agree) → verify (FX-UX2, 2026-10-14) |
 | `risk-cash-rows.js` | — | CBRiskCash: the Cash part of Risk & Compliance as a table: what moves, and what is left after it |
+| `risk-first.js` | — | CBRiskFirst: the line on top of Risk & Compliance that names at most three things to do first, each a link to its place |
+| `risk-open.js` | — | CBRiskOpen: a row of the Cash table opens what it is made of: the party's open bills (each opens the bill), the tax return's screen, or the row's own |
 | `risk-parts.js` | — | CBRiskParts: the five parts of Risk & Compliance, each one file with one registration, so a part can be switched off or taken out alone |
 | `risk-words.js` | — | CBRiskWords: the one set of words for the summary of GET /api/books/risk: cash short, what is not counted |
 | `role-names.js` | eager |  |
@@ -538,4 +540,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*449 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*451 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

@@ -40,7 +40,12 @@
   /** the buttons, the table of the view asked, what it does not count */
   function inner(cash, writers) {
     var left = cash.uncounted && cash.uncounted.words, hint = function (words) { return '<p class="hint">' + writers.esc(words) + '</p>'; };
-    return buttons(writers) + root.CBRiskCash.html(cash, writers) + (left ? hint(left) : '') + hint(writers.tx('Wages and super are counted only if entered as bills or entries that repeat.'));
+    var pressable = writers;
+    if (root.CBRiskOpen) {
+      root.CBRiskOpen.keep(root.CBRiskCash.table(cash).rows, writers);
+      pressable = Object.assign({}, writers, { link: root.CBRiskOpen.link });
+    }
+    return buttons(writers) + root.CBRiskCash.html(cash, pressable) + (left ? hint(left) : '') + hint(writers.tx('Wages and super are counted only if entered as bills or entries that repeat.'));
   }
   /** one view asked: read it, then redraw the table only */
   async function view(days) {
