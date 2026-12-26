@@ -62,9 +62,9 @@ function rkReadCash() {
     return { failed: cbRefusalSaid(error, tx('Could not be read')) };
   });
 }
-/** one read; a newer read wins; a failure is a sentence and a button, never a half page */
 /** what the page holds after a read: an answer that is not whole is said, never half drawn */
 const rkAnswered = (answer, cash) => (CBRiskWords.whole(answer) ? { answer: answer, cash: cash, state: 'ready', partData: {} } : { state: tx('Could not be read') });
+/** one read; a newer read wins; a failure is a sentence and a button, never a half page */
 async function rkLoad() {
   const generation = ++RISK.gen;
   Object.assign(RISK, { state: 'loading', refused: false });
