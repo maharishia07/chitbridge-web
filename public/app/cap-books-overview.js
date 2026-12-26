@@ -419,9 +419,11 @@ function ovPaint() { /* unsaved-exempt: the two pickers (period, compare with) o
     if (typeof ovFindingsPaint === 'function') ovFindingsPaint(main); /* what stands out, first on the page (cap-books-findings.js, bookForm findings) */
   }
 }
+/* the charts are drawn to the window's width, so a resize draws them again: here, or by the page that draws these cards elsewhere (it leaves its painter in OVERVIEW.redraw) */
 window.addEventListener('resize', function () {
   clearTimeout(OVERVIEW.timer);
   OVERVIEW.timer = setTimeout(function () {
-    if (document.getElementById('ov_main') && OVERVIEW.state === 'ready') ovPaint();
+    if (document.getElementById('ov_main')) { if (OVERVIEW.state === 'ready') ovPaint(); }
+    else if (OVERVIEW.redraw) OVERVIEW.redraw();
   }, 150);
 });

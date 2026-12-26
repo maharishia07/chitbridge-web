@@ -186,6 +186,7 @@ function doPaint() {
     Object.assign(OVERVIEW, { answer: DOING.answer, period: DOING.period });
     box.innerHTML = doBar() + doHtml(DOING.answer, DOING.risk, ovFindBank()) + '<div class="do-stands"></div><div class="do-pics">' + doCharts(DOING.answer) + '</div>' + doFoot();
     ovChartWire(box.querySelector('.do-pics'));
+    OVERVIEW.redraw = doPaint; /* a resized window draws the charts again (cap-books-overview's one listener) */
     if (typeof ovFindingsPaint === 'function') ovFindingsPaint(box.querySelector('.do-stands')); /* today's part 'findings' stays on the page, under the figures */
   }
 }

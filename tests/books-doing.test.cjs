@@ -90,6 +90,7 @@ const riskAsks = () => asked.filter((name) => name === 'booksRisk').length;
   page.doView({ innerHTML: '' });
   await settle();
   assert.ok(/data-testid="do-table"/.test(boxes.do_main.innerHTML) && /Working it out/.test(boxes.do_main.innerHTML), '1: the page stands while the card is still being worked out');
+  assert.strictEqual(typeof global.OVERVIEW.redraw, 'function', 'the page leaves its painter for the resize redraw of the charts');
   assert.ok(/id="do_top"/.test(boxes.do_main.innerHTML) && /data-testid="do-late"/.test(boxes.do_main.innerHTML) && /ITEM NOTE/.test(boxes.do_main.innerHTML), '1: the card and the late figure have their places already');
 
   const painted = boxes.do_main.innerHTML;
