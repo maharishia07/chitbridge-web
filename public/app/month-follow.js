@@ -29,7 +29,9 @@
     var rows = Array.prototype.slice.call(list.querySelectorAll('[data-day]'));
     var own = rows.filter(function (row) { return row.dataset.day.slice(0, 7) === month; })[0];
     if (own) return own;
-    return rows.reduce(function (best, row) { return row.dataset.day.slice(0, 7) < month && (!best || row.dataset.day > best.dataset.day) ? row : best; }, null);
+    var best = null;
+    rows.forEach(function (row) { if (row.dataset.day.slice(0, 7) < month && (!best || row.dataset.day > best.dataset.day)) best = row; });
+    return best;
   }
 
   /** tie the two panes of a freshly drawn window. `state` keeps { month, calTop } over redraws; `moved(month)` is told after both panes stand on it */

@@ -1,7 +1,7 @@
 'use strict';
 // @type: unit
 /**
- * books-ledger-groups.test.cjs - Group by in the ledger's window (Athi, 26 Dec): by date, customer or month, every view adds up to the same total.
+ * books-ledger-groups.test.cjs - Group by in the ledger's window (26 Dec): by date, customer or month, every view adds up to the same total.
  * OWNS      the proof, by the hand figures of Saltbush Cove's Sales (175 entries, more than one page), of the month groups, the customer groups, the order (months in order · names by the alphabet ·
  *           largest first · No name last) and that the words and the switch are in the window
  * CALLED BY ci.yml (the unit checks)
