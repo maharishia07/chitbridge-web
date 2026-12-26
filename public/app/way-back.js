@@ -116,9 +116,11 @@
   }
   /** a firm in a client's books has its band's own way out (books-acting.js): not two */
   function banded() { return !!(root.CBBooksActing && root.CBBooksActing.isFirm()); }
+  /* the bank pages' way back keeps its register codes */
+  var CODES = { 'bank/lines': 'BKS014-B46', 'bank/acct': 'BKS014-B92', 'bank/add': 'BKS014-B92' };
   function html() {
     if (banded()) return '';
-    return '<button type="button" class="act quiet cb-way" data-cbway data-cbsid="CMP006-B01" data-testid="way-back" style="min-height:32px;white-space:nowrap">‹ ' + esc(words()) + '</button>';
+    return '<button type="button" class="act quiet cb-way" data-cbway data-cbsid="' + (CODES[here.page] || 'CMP006-B01') + '" data-testid="way-back" style="min-height:32px;white-space:nowrap">‹ ' + esc(words()) + '</button>';
   }
   /** the title row's copy, and the words of every other copy on the page */
   function draw() {
