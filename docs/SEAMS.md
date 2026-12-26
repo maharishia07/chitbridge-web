@@ -65,9 +65,9 @@ of file each thing is; this says what already does the job.
 | 48 | `said` | `cap-books-focus.js` | var TABS = { tb: |
 | 48 | `bkDate` | `cap-books.js` |  |
 | 48 | `keys` | `focus-pop-frame.js` | arrow keys on a focused handle: |
-| 48 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
 | 48 | `record` | `network-books.js` | record the client now open (or the list, id null) in history: |
 | 47 | `note` | `books-ledger-window.js` | a short state of the window: |
+| 47 | `escJs` | `helpers.js` | function partyNameOf(party, opt) { return party ? ((opt && opt.for === 'document' ? [party.name, party.display |
 | 46 | `call` | `assign-bar.js` | one call to the api; a network failure is NOT thrown: |
 | 46 | `side` | `books-grant-reports.js` |  |
 | 46 | `reason` | `cap-daybook-view.js` | the reason for an entry, big: |
