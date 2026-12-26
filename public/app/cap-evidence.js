@@ -55,6 +55,8 @@
     boxWord: 'Box',
     claimSee: 'See them',
     attach: 'Attach receipt',
+    addedBy: 'Added by {who}',
+    already: 'This file is already on this entry.',
     attaching: 'Attaching…',
     attached: 'Receipt attached.',
     attachFailed: 'Could not attach that file. Nothing was changed.',
@@ -75,12 +77,16 @@
     '.ev-warnbox{border:1px solid var(--warn,#B7791F);background:var(--warn-tint,#FFF4D6);color:var(--warn-3,#7A4B00);border-radius:8px;padding:8px 10px;font-size:var(--fs-2,14px);font-weight:700}' +
     '.ev-warnbox small{display:block;font-weight:400;margin-top:4px;font-size:var(--fs-1,12px)}' +
     '.ev-list{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}' +
-    '.ev-file{display:flex;gap:8px;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;border:1px solid var(--line,#DDD6C6);border-radius:10px;background:var(--card,#fff);color:inherit;font:inherit;font-size:var(--fs-2,14px);padding:8px 12px;min-height:44px;cursor:pointer;text-align:start}' +
-    '.ev-file b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev-file span{color:var(--grey,#5E594D);font-size:var(--fs-1,12px);white-space:nowrap}' +
+    '.ev-file{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;border:1px solid var(--line,#DDD6C6);border-radius:10px;background:var(--card,#fff);color:inherit;font:inherit;font-size:var(--fs-2,14px);padding:8px 12px;min-height:44px;cursor:pointer;text-align:start}' +
+    '.ev-file b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev-file span{color:var(--grey,#5E594D);font-size:var(--fs-1,12px);}' +
     '.ev-out{font-size:var(--fs-1,12px);min-height:1em}.ev-out[data-tone=error]{color:var(--disp,#8E3517);font-weight:700}' +
     '@media (max-width:700px){.ev{min-height:44px;padding:3px 12px}' +
-    /* phone, Lines view: the 44px chip has a line of its own, so it never lies over the date line or the check buttons under it */
-    '.cbl .cbl-lines .cbl-lflow>span:has(.ev){flex-basis:100%;padding-block:8px}.cbl .cbl-lines .cbl-lflow>span:has(.ev)::after{content:none}.cbl .cbl-lines .cbl-lflow button.ev{margin-block:0}}';
+    /* (:not(#_) as list-ctl writes its own rules, or these lose to them) phone, Lines view: the chip, the risk count and the star share ONE line under the words (::after breaks it), none of them pulled over
+       its neighbours (list-ctl's -6px), so nothing lies on anything and the card keeps its height; no lone dot beside the chip */
+    '.cbl:not(#_) .cbl-lines .cbl-lflow:has(.ev){row-gap:2px}.cbl:not(#_) .cbl-lines .cbl-lflow:has(.ev)::after{content:"";order:1;flex-basis:100%;height:0}' +
+    '.cbl:not(#_) .cbl-lines .cbl-lflow:has(.ev)>span:has(button){order:2;padding-block:1px}.cbl:not(#_) .cbl-lines .cbl-lflow>span:has(.ev){margin-inline-end:8px}' +
+    '.cbl:not(#_) .cbl-lines .cbl-lflow>span:has(.ev)::after,.cbl:not(#_) .cbl-lines .cbl-lflow>span:has(+ span .ev)::after{content:none}' +
+    '.cbl:not(#_) .cbl-lines .cbl-lflow:has(.ev) button,.cbl:not(#_) .cbl-lines .cbl-lflow:has(.ev) .cbl-chip{margin-block:0}}';
   var cssDone = false;
   function addCss() {
     if (cssDone || !doc) return;
@@ -244,7 +250,7 @@
   function filesHTML(evidence) {
     var files = (evidence.files || []).length
     ? '<ul class="ev-list" data-testid="ev-files">' + evidence.files.map(function (f, n) {
-        return '<li><button type="button" class="ev-file" data-cbsid="CMP063-B02" data-ev-file="' + n + '" data-testid="ev-file-' + n + '"><b>' + esc(f.name) + '</b><span>' + esc(sizeWords(f.size)) + ' · ' + esc(evidenceText(EVIDENCE_WORDS.open)) + '</span></button></li>';
+        return '<li><button type="button" class="ev-file" data-cbsid="CMP063-B02" data-ev-file="' + n + '" data-testid="ev-file-' + n + '"><b>' + esc(f.name) + '</b><span>' + esc(sizeWords(f.size)) + ' · ' + esc(evidenceText(EVIDENCE_WORDS.open)) + addedBy(f) + '</span></button></li>';
       }).join('') + '</ul>'
     : evidence.doc ? '<div class="ev-sub" data-testid="ev-nofiles">' + esc(evidenceText(sourceKind(evidence) === 'bill' ? EVIDENCE_WORDS.billIsDoc : EVIDENCE_WORDS.noFiles)) + '</div>' : '';
     return files;
@@ -283,6 +289,20 @@
     });
     return out;
   }
+  /** THE ONE pick-and-send of a receipt on an entry, for the shop's Day book and the firm's view of it: attach-ui.js picks and checks the file, `send(body)` is the seat's own call. null = nothing picked */
+  function upload(entry, send) {
+    return root.cbAttachChoose().then(function (file) {
+      if (!file || !root.cbAttachAccept(file)) return null;
+      return root.cbAttachB64(file).then(function (data) {
+        return send({ entry_id: entry.entry_id, name: file.name, mime: file.type || 'application/octet-stream', data_base64: data });
+      });
+    });
+  }
+  /** who put a file there, when the server says so (a firm's seat under a grant): ' · Added by <name>, <firm>' */
+  function addedBy(file) {
+    var who = file.added_by && [file.added_by.name, file.added_by.firm].filter(function (part, at, parts) { return part && parts.indexOf(part) === at; }).join(', '); /* a firm signing in as itself is named once */
+    return who ? ' · ' + esc(evidenceText(EVIDENCE_WORDS.addedBy).replace('{who}', who)) : '';
+  }
   /** S1: pick a file and put it on the entry through the page's own door (cfg.attach(entry) → a promise; it refuses in the server's words); then the page repaints (cfg.after) and the sheet closes */
   function attachFile(control, entry, dialog, out) {
     out.removeAttribute('data-tone');
@@ -290,6 +310,7 @@
     return control.cfg.attach(entry).then(
       function (done) {
         if (!done) return; /* cancelled: nothing to say */
+        if (done.already) return void (out.textContent = evidenceText(EVIDENCE_WORDS.already)); /* nothing was added: the sheet stays and says why */
         out.textContent = evidenceText(EVIDENCE_WORDS.attached);
         if (control.cfg.after) control.cfg.after(entry);
         dialog.close();
@@ -376,5 +397,5 @@
       .replace('{n}', String(u.count));
   }
 
-  root.CBEvidence = { use: useEvidence, stateOf: stateOf, claimWarning: claimWarning, claimTie: claimTie, claimRisk: claimRisk, words: { flag: EVIDENCE_WORDS.flag, none: EVIDENCE_WORDS.none, nodoc: EVIDENCE_WORDS.nodoc, held: 'File or bank line' } };
+  root.CBEvidence = { use: useEvidence, upload: upload, stateOf: stateOf, claimWarning: claimWarning, claimTie: claimTie, claimRisk: claimRisk, words: { flag: EVIDENCE_WORDS.flag, none: EVIDENCE_WORDS.none, nodoc: EVIDENCE_WORDS.nodoc, held: 'File or bank line' } };
 })(typeof window !== 'undefined' ? window : globalThis);
