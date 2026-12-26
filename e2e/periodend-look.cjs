@@ -70,8 +70,19 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     ok(await lock.isDisabled() && (await lock.getAttribute('title')) === 'After steps 1 to 3', tag + ': the lock step is greyed with the server\'s sentence');
     ok(await p.evaluate(() => document.documentElement.scrollWidth) <= w, tag + ': no sideways scroll');
     await p.screenshot({ path: path.join(SHOTS, 'periodend-' + w + '.png') });
+    ok(/Choose Oct 26 there/.test(await p.locator('[data-testid="pe-step-2026-10-clear_up"]').textContent()), tag + ': a page that takes no month: the step says which one to choose there');
+    ok(/Check that Oct 26 is in the period shown there/.test(await p.locator('[data-testid="pe-step-2026-10-tax"]').textContent()), tag + ': the tax step says to check the period for October');
+    const asked = []; p.on('request', (q) => asked.push(q.url()));
     await p.locator('[data-testid="pe-go-2026-10-clear_up"]').click();
     ok(await p.evaluate(() => BK.tab) === 'daybook', tag + ': the step opens the page we have today');
+    /* October: the tax return is asked for the period holding the chosen month, once; a later visit from the menu asks as before */
+    await p.evaluate(() => periodEndOpen('gstclose', '2026-10'));
+    await p.waitForTimeout(1500);
+    ok(asked.some((url) => /[?&]on=2026-10-28/.test(url)), tag + ': the BAS is asked for October: ' + asked.filter((url) => /return/.test(url)).join(' '));
+    asked.length = 0;
+    await p.evaluate(() => bkTab('gstclose', true));
+    await p.waitForTimeout(1500);
+    ok(!asked.some((url) => /[?&]on=2026-10/.test(url)), tag + ': a later visit from the menu does not keep October');
     broken = true;
     await p.evaluate(() => periodEndPage(document.getElementById('bk_body')));
     ok(await p.locator('[data-testid="err-retry"]').count() === 1, tag + ': a failed read says so and offers to try again');

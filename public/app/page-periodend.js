@@ -1,7 +1,7 @@
 /* app/page-periodend.js — PERIOD END ON ONE PAGE (26 Dec 2026): the year's months, the steps of each month with their state, one button per step that opens the page we have today.
  * ID        BKS031
  * OWNER     cb-finance (the server read is cb-accounting's: GET /api/books/period-end)
- * OWNS      periodEndPage (the page) · periodEndColumns · periodEndSteps (one month's steps) · periodEndOpen (a step's button)
+ * OWNS      periodEndPage (the page) · periodEndColumns · periodEndSteps (one month's steps) · periodEndOpen (a step's button) · periodEndReturnPick + periodEndStockDay (the chosen month, taken once by the page opened)
  * CALLED BY the switch word `periodend` of CB Accounts (the common base of the new pages)
  * FLOW      one read → the year's months in the shared list → a month opens to its steps → a step's button opens the existing view
  * CARD      16-finance/cb-accounts
@@ -10,7 +10,30 @@
  */
 'use strict';
 if (typeof EP !== 'undefined') Object.assign(EP, { booksPeriodEnd: { m: 'GET', p: '/api/books/period-end' } });
-var PERIOD_END = { fy: '', reply: null };
+var PERIOD_END = { fy: '', reply: null, picked: null };
+/** the month a step was pressed for, given ONCE to the view it opened, so a later visit from the menu opens as it always did */
+function periodEndTake(view) {
+  var picked = PERIOD_END.picked;
+  if (!picked || picked.view !== view) return null;
+  PERIOD_END.picked = null;
+  return picked.month;
+}
+/** the tax return is asked for the period holding the chosen month (cap-period.js peGstView: its `on` day) */
+function periodEndReturnPick() {
+  var month = periodEndTake('gstclose');
+  return month ? { on: month.to } : null;
+}
+/** closing stock opens on the chosen month's end (cap-period-stock.js peStockView) */
+function periodEndStockDay() {
+  var month = periodEndTake('closingstock');
+  return month ? month.to : '';
+}
+/** the views that cannot be opened on a month say which one to choose there; the month lock names the month on its own button */
+function periodEndChoose(month, view) {
+  if (view === 'lock' || view === 'closingstock') return '';
+  var words = view === 'gstclose' ? txf('Check that {month} is in the period shown there', { month: month.label }) : txf('Choose {month} there', { month: month.label });
+  return '<small data-testid="pe-choose-' + esc(month.month) + '-' + esc(view) + '">' + esc(words) + '</small>';
+}
 /** the word of a part of a month ({ words } from the server), '' when the server sends none */
 function periodEndSaid(part) {
   return part && part.words ? '<span class="pe-' + esc(String(part.state || 'plain')) + '">' + esc(part.words) + '</span>' : '';
@@ -32,11 +55,11 @@ function periodEndStep(month, step, index) {
   var action = step.action, blocked = step.blocked_why || '';
   var button = action
     ? '<button type="button" class="btn' + (step.state === 'now' ? ' primary' : '') + '" data-testid="pe-go-' + esc(month.month) + '-' + esc(step.key) + '"' +
-      (blocked ? ' disabled title="' + esc(blocked) + '"' : ' onclick="periodEndOpen(\'' + escJs(action.view) + '\')"') + '>' + esc(action.label) + '</button>'
+      (blocked ? ' disabled title="' + esc(blocked) + '"' : ' onclick="periodEndOpen(\'' + escJs(action.view) + '\', \'' + escJs(month.month) + '\')"') + '>' + esc(action.label) + '</button>'
     : '';
   return (
     '<li class="pe-step pe-' + esc(step.state) + '" data-testid="pe-step-' + esc(month.month) + '-' + esc(step.key) + '"><b>' + (step.state === 'done' ? '✓' : index + 1) + '</b>' +
-    '<span>' + esc(step.title) + (step.detail ? '<small>' + esc(step.detail) + '</small>' : '') + (blocked ? '<small>' + esc(blocked) + '</small>' : '') + '</span>' + button + '</li>'
+    '<span>' + esc(step.title) + (step.detail ? '<small>' + esc(step.detail) + '</small>' : '') + (blocked ? '<small>' + esc(blocked) + '</small>' : '') + (action && !blocked && step.state !== 'done' ? periodEndChoose(month, action.view) : '') + '</span>' + button + '</li>'
   );
 }
 /** a month opened: its steps in the server's order, else the month's own sentence */
@@ -46,8 +69,10 @@ function periodEndSteps(month) {
   if (!steps.length) return note || '<p class="pe-none">' + esc(month.next || tx('Nothing to do')) + '</p>';
   return note + '<ol class="pe-steps">' + steps.map(function (step, index) { return periodEndStep(month, step, index); }).join('') + '</ol>';
 }
-/** a step's button: the page we have today for it (the server names the view) */
-function periodEndOpen(view) {
+/** a step's button: the page we have today for it (the server names the view), on the month of the step where that page can take one */
+function periodEndOpen(view, monthKey) {
+  var month = ((PERIOD_END.reply && PERIOD_END.reply.months) || []).filter(function (one) { return one.month === monthKey; })[0];
+  PERIOD_END.picked = month ? { view: view, month: month } : null;
   bkTab(view, true);
 }
 /** the year's chooser and the server's one line about the year */
