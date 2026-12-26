@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (164)
+## Capabilities (165)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -58,6 +58,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-books-party.js` | — | CB ACCOUNTS: the party's own fields, edited where the party is shown (name, phone, tax ids, terms), and the PICK CONTROLS that move between parties an |
 | `cap-books-paypattern.js` | — | cap-books-paypattern.js — the PAYMENT PATTERN of customers (Journey 11 Receivables + 12 Customer; mock docs/walks/mocks/journey/11-receivables.html, w |
 | `cap-books-plcols.js` | — | cap-books-plcols.js — the PROFIT AND LOSS by month / by quarter, and its chart (P-14, P-11; mock docs/walks/mocks/journey/08-pl.html, walk W6-30..34, |
+| `cap-books-remind.js` | — | THE REMINDER FOR A BILL WITH NO MESSAGE THREAD (26 Dec 2026): the whole window, earlier contact on top, the words to change, WhatsApp and Call |
 | `cap-books-risk.js` | — | CB ACCOUNTS › RISK & COMPLIANCE: what is late, short or to look at in five kinds, one read, painted (REQ-RISK-COMPLIANCE step 1) |
 | `cap-books-taccount.js` | — | cap-books-taccount.js — any ledger as a T-account (the auditor's "T table", 23 Dec 2026): debit lines on the left, credit lines on the right, the bala |
 | `cap-books-tbline.js` | — | cap-books-tbline.js — the TRIAL BALANCE's one line (ACC-471, BKS004; mock docs/walks/mocks/journey/06-trial-balance.html, walk W6-24..27, 7 Dec 2026) |
@@ -184,7 +185,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (286)
+## Shared (285)
 
 | file | loading | what it is |
 |---|---|---|
@@ -368,6 +369,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `modal-dialog.js` | eager | THE DIALOG PATTERN for every shop popup: a name, focus in, Tab kept inside |
 | `modal-host.js` | — |  |
 | `modal-leave.js` | eager | a popup drawn by modal() into #modalhost (app.html) asks before it throws away what the person typed or chose in it |
+| `month-follow.js` | — | a calendar beside a list of dated rows: scroll one and the other goes to the same month. Position only, nothing is filtered or read |
 | `network-app.js` | — |  |
 | `network-books.js` | — |  |
 | `network-design-page-sketch.js` | — | Network Lab sketch rows: the page's own code |
@@ -391,10 +393,10 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `phone-menu.js` | — |  |
 | `pick.js` | eager | CBPick: open the catalogue over any screen and hand the selection back. · CARD 06-catalogue-pim/catalogue-picker |
 | `place-doing.js` | — | the new page of the word "doing": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
-| `place-newentry.js` | — | the new page of the word "newentry": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-newentry.js` | — | NEW ENTRY, first version, the word "newentry": today's sheet with all of one kind's questions on one screen, the server's lines under them, one Save |
 | `place-paylist.js` | — | the new page of the word "paylist": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
 | `place-periodend.js` | — | the new page of the word "periodend": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
-| `place-plmonths.js` | — | the new page of the word "plmonths": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
+| `place-plmonths.js` | — | PROFIT AND LOSS, the new form (switch word "plmonths", 26 Dec 2026): one title line of choices, one line of results, then the table month by month |
 | `place-risk-cash.js` | — | the new page of the word "risk-cash": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
 | `place-risk-compliance.js` | — | the new page of the word "risk-compliance": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
 | `place-risk-credit.js` | — | the new page of the word "risk-credit": empty until its lane writes it (the old page stands until it says CBPlaces.add) |
@@ -429,6 +431,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `settings-page.js` | — | settings-page.js — THE SETTINGS PAGE'S OWN CODE (moved out of settings.html's inline script, 20 Dec 2026) |
 | `sheet-dialog.js` | eager |  |
 | `sheet-keys.js` | — |  |
+| `sheet-tab.js` | — | the arrow opens a new tab with ONLY the content (the owner, 26 Dec: "it has to be very precise what should be projected"): |
 | `shell-facts.js` | — |  |
 | `shell.js` | — | .html public/app/ |
 | `shop-privacy.js` | — |  |
@@ -463,8 +466,6 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `their-bill.js` | — | their-bill.js — DOES THEIR BILL AGREE WITH WHAT WAS COUNTED? One rule, every host (FX-F10W2, QA-W1 F10) |
 | `till-dayrep.js` | — | THE DAY REPORT'S AGGREGATION AND TABLES, a part of the till page (till.html) kept in its own file to hold the page's size row (2026-11-28; no behaviou |
 | `till-slip.js` | — | THE SLIP, a part of the till page (till.html) kept in its own file to hold the page's size row |
-| `trouble-door.js` | — | the small "Try trouble" button of the Bank page, on a test server in a test shop only |
-| `trouble-maker.js` | — | THE TROUBLE MAKER: trouble tried on purpose, on a test server, in a shop marked for tests. (26 Dec 2026; the line's levels and words are the |
 | `ui-date-face.js` | eager |  |
 | `ui-field.js` | eager |  |
 | `ui-money.js` | eager |  |
@@ -472,7 +473,6 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `ui-standard.js` | — |  |
 | `ui.js` | eager |  |
 | `units.js` | eager | vendored VERBATIM from chitbridge-api/lib/units.js (one unit · three names: ours · UN/ECE Rec 20 · GST UQC) |
-| `way-back.js` | — | ONE WAY BACK (26 Dec 2026): a single one, to where the person came from |
 | `workflow.js` | — | ADOPTED from chitbridge-engines v1.33.0 · workflow · sha256 f8c7a43048bc1b8453a1c2ec43b6eed7f619feee4c67eaba046c6cea370f0a5b — DO NOT EDIT HERE. Chang |
 
 ## Other scripts under public/ (4)
