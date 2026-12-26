@@ -30,7 +30,7 @@ for (const count of [1, 2, 12]) {
   assert.strictEqual(drawn.length, count, count + ' columns');
   assert.ok(drawn.every(([, width]) => width <= 56), count + ': ' + drawn.map((b) => b[1]).join(','));
   if (count > 1) {
-    const step = drawn[1][0] - drawn[0][0];
+    const step = (drawn[count - 1][0] - drawn[0][0]) / (count - 1); /* over the whole row: one pair's rounding would add up */
     assert.ok(drawn.every(([x, width], i) => Math.abs(x + width / 2 - (drawn[0][0] + drawn[0][1] / 2 + i * step)) < 0.2), 'one column a month, evenly centred');
   }
   assert.ok(amounts(svg).length === count && amounts(svg).every((text) => text === '1,000'), count + ': ' + amounts(svg).join(' '));
