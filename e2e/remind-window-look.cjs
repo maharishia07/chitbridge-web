@@ -1,6 +1,7 @@
 /* remind-window-look.cjs - THE REMINDER WINDOW of a bill with no message thread, PAINTED: CB Accounts in a real browser, a stand-in api answering inside the page (nothing leaves the browser; wa.me is cut off).
  * Proof: earlier contact stands on top, newest first; the words are written and can be changed; WhatsApp names the number and opens wa.me with the whole text (an ampersand and a line break intact) only after one record; the record says "opened", never "sent";
  * a privacy refusal opens nothing and says why; a number without + gives no WhatsApp and leads to the record; changed words are asked about on Close, the corner and Escape; no sideways scroll at 390.
+ * Covers app/cap-books-remind.js: theme cream and dark at 1366 and 390, contrast (AA), a read that could not be made said in words, the shop's locale for dates.
  * Pictures: e2e/shots/remind-window-{1138,390}.png
  * Run: node e2e/remind-window-look.cjs
  */
