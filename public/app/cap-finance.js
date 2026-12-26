@@ -214,7 +214,7 @@ function finTermsNotice() {
 function finFilterOptions() {
   return [
     { v: 'over', label: tx('Over limit') },
-    { v: 'late', label: tx('Overdue') }
+    { v: 'late', label: tx('Late') }
   ].concat(
     FIN_AGES.map(function (item) {
       return { v: item[0], label: tx(item[1]) };
