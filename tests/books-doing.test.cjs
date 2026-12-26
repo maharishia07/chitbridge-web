@@ -36,6 +36,17 @@ const answer = (over) => Object.assign({
 const show = (read, state) => { Object.assign(page.DOING, { answer: read, state: state || 'ready', ticked: null, measure: 'income', kind: 'columns' }); return page.doHtml(); };
 const size = { width: 800, high: 200 };
 
+/* ── string layer: every word the page asks for is in all four languages ── */
+const source = require('fs').readFileSync(path.join(__dirname, '../public/app/place-doing.js'), 'utf8');
+const words = (source.match(/\b(?:tx|txf)\('[^'\\]+'/g) || []).map((call) => call.slice(call.indexOf("'") + 1, -1))
+  .concat(['Income', 'Cost', 'Profit', 'Sales', 'This year to date', 'This quarter so far', 'This month so far', 'This week so far',
+    'Open dot = this month so far', 'Hatched = this month so far', 'no sales posted in this period']);
+for (const lang of ['hi', 'ta', 'ar', 'fr']) {
+  const CBSTR = { [lang]: {} };
+  new Function('CBSTR', 'renderApp', require('fs').readFileSync(path.join(__dirname, '../public/app/strings-' + lang + '.js'), 'utf8'))(CBSTR, () => {});
+  assert.deepStrictEqual(words.filter((word) => !Object.prototype.hasOwnProperty.call(CBSTR[lang], word)), [], lang + ' lacks words of How we are doing');
+}
+
 /* ── the figures ── */
 let html = show(answer());
 assert.ok(/cb-figure-item-income"[^>]*aria-pressed="true"/.test(html) && /cb-figure-item-expense"[^>]*aria-pressed="false"/.test(html) && /cb-figure-item-profit/.test(html), 'three figures are choices, Income chosen at first');
