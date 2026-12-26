@@ -30,7 +30,12 @@ const total = (list) => list.reduce((sum, row) => sum + row.minor, 0);
 const kept = (choice) => { const out = days.fit(rows, dayOf, choice, tn); return [out.fit.length, total(out.fit), out.out.length]; };
 
 assert.deepStrictEqual(plain(days.kinds('2027-10-29', tn)), ['d5', 'holiday', 'busy']);
+assert.deepStrictEqual(plain(days.kinds('2027-01-13', tn)), ['d3', 'other']);
 ok('a day is found under each thing it is');
+const shut = Object.assign({}, tn, { closed: { '2027-01-17': true } });
+const sum = (choice) => total(days.fit(rows, dayOf, choice, shut).fit);
+assert.deepStrictEqual([sum({ closed: true }), sum({ other: true }), sum({ holiday: true, closed: true, busy: true, other: true })], [30000, 10000, 150000]);
+ok('REQ S2, S4, S6: closed 300.00, other 100.00, every kind together 1,500.00');
 assert.deepStrictEqual(kept({ holiday: true }), [3, 110000, 2]);
 assert.deepStrictEqual(kept({ busy: true }), [1, 50000, 4]);
 assert.deepStrictEqual(kept({ holiday: true, busy: true }), [3, 110000, 2], 'counted once, not 1,600.00');
