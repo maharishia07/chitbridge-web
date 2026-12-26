@@ -138,7 +138,8 @@ function doArrows(box) {
 /** the title row: how far the books are in, the period picker and today's compare picker */
 function doBar() {
   const answer = DOING.state === 'ready' ? DOING.answer : null;
-  return ovCss() + '<div class="do-bar"><h1>' + esc(tx('How we are doing')) + '</h1>' +
+  const head = document.getElementById('title'), titled = !!(head && head.getClientRects && head.getClientRects().length && head.textContent.trim() === tx('How we are doing')); /* the page's name once: where the app's own heading already says it, the bar does not */
+  return ovCss() + '<div class="do-bar">' + (titled ? '' : '<h1>' + esc(tx('How we are doing')) + '</h1>') +
     (answer && answer.books_through ? '<span class="do-hint" data-testid="do-through">' + esc(txf('Books in to {date}', { date: doDate(answer.books_through, 'full') })) + '</span>' : '') +
     '<select class="inp" data-testid="do-pick" aria-label="' + esc(tx('Which period')) + '" onchange="doPick(this.value)">' +
     DO_PERIODS.map((item) => '<option value="' + item[0] + '"' + (item[0] === DOING.period ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('') + '</select>' + ovCmpSelect().replace('ovCmpPick(this.value)', 'doCmp(this.value)') + '</div>'; /* today's compare picker, painting this page */

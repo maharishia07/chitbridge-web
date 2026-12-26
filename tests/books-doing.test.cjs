@@ -86,6 +86,12 @@ const settle = () => new Promise((done) => setImmediate(done));
   const whole = doHtml(answer({ to_collect: { minor: 60 } }), 'LARGE-CHARTS', 'LATER-CHARTS');
   const at = (mark) => whole.indexOf(mark);
   assert.ok(at('do-table') < at('LARGE-CHARTS') && at('LARGE-CHARTS') < at('do-owed') && at('do-owed') < at('LATER-CHARTS'), 'the two large charts come before what still waits for Risk & Compliance');
+  assert.ok(/<h1>How we are doing</.test(boxes.do_main.innerHTML), 'no app heading (an accountant acting for a client): the bar names the page');
+  boxes.title = { textContent: 'How we are doing', getClientRects: () => [1] };
+  page.doView({ innerHTML: '' });
+  await settle();
+  assert.ok(!/<h1>/.test(boxes.do_main.innerHTML), 'the app\'s own heading says it: the page\'s name once');
+  delete boxes.title;
   /* a read that could not be had is said in words, never an empty page or a 0 */
   global.api = () => Promise.reject(new Error('down'));
   page.doView({ innerHTML: '' });
