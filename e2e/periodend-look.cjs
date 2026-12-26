@@ -65,6 +65,8 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     ok(!/<(b|span)[ >]/.test(await there('pe-months').innerText()), tag + ': the cells are drawn, no tag shown as text');
     const keys = await p.locator('[data-testid^="pe-step-2026-10-"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid').slice('pe-step-2026-10-'.length)));
     ok(keys.join() === 'clear_up,bank,tax,lock', tag + ': October is open on its four steps in order: ' + keys.join());
+    const october = (await there('pe-month-2026-10').innerText()).toLowerCase();
+    ok(['37', 'no statement', '37 sales without tax kind', 'late, was due 21 nov 26', 'open', '4 steps'].every((said) => october.includes(said)), tag + ': October\'s line holds entries, bank, to clear up, the return, the lock and what comes next: ' + october.replace(/\s+/g, ' '));
     const november = await there('pe-month-2026-11').innerText();
     ok(/not known yet/i.test(november) && !/done|closed|locked/i.test(november), tag + ': a month the server does not answer for says "not known yet", never done: ' + november.replace(/\s+/g, ' '));
     ok(await p.locator('[data-testid="pe-months"] i').count() === 0 && (await there('pe-month-2026-12').innerText()).includes('still <i>runs</i> & goes'), tag + ': a server text with markup in it is shown as text, never run');

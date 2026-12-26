@@ -135,6 +135,7 @@ async function periodEndPage(body, fy) {
     key: 'periodend',
     t: tx,
     tools: { bar: false }, /* one year's months: nothing to search, sort or download here */
+    defaultCols: ['month', 'entries', 'bank', 'clear', 'tax', 'lock', 'next'], /* the whole line of a month: none left for a chooser nobody sees */
     rows: function () { return PERIOD_END.reply.months || []; },
     id: function (month) { return month.month; },
     rowTid: function (month) { return 'pe-month-' + month.month; },
