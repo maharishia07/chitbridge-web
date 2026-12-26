@@ -30,7 +30,7 @@ function realMoneyUi() {
 }
 const box = vm.createContext({
   CBUiMoney: realMoneyUi(), esc: String, tx: (x) => x, txf: (text, vars) => String(text).replace(/\{(\w+)\}/g, (m, k) => vars[k]), txn: (one, many, n) => (n === 1 ? one : many).replace('{count}', n),
-  bkMoney: money, bkCur: () => 'AUD', bkFailedRead: () => {}, api: async (key) => (key === 'booksPayPreview' ? { currency: 'AUD', party: { name: 'X' }, proposal: box.proposal } : { phone: '1' }), bkMountAttribute: () => '', bkTapAttribute: () => '', bkOwedFlags: () => '', bkDuesForeign: () => '', bkNeedChips: () => '', bkPartyLabel: (id, name) => name, escJs: String,
+  bkMoney: money, bkCur: () => 'AUD', bkFailedRead: () => {}, cbIsChitId: () => false, api:async (key) => (key === 'booksPayPreview' ? { currency: 'AUD', party: { name: 'X' }, proposal: box.proposal } : { phone: '1' }), bkMountAttribute: () => '', bkTapAttribute: () => '', bkOwedFlags: () => '', bkDuesForeign: () => '', bkNeedChips: () => '', bkPartyLabel: (id, name) => name, escJs: String,
   BK: { dues: { P3: X, P4: Y }, duesRaw: { side_groups: { rcv: { count: 1, total_minor: 1100 }, cadv: { count: 1, total_minor: -900 }, adv: { count: 0, total_minor: 0 }, pay: { count: 0, total_minor: 0 } } } }
 });
 t('the page has its credit helper', !!grab(books, 'bkDuesCustomerCredit'));

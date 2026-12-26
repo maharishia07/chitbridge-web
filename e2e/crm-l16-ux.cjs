@@ -22,7 +22,7 @@ async function l16Ux(env) {
     ok(await p.locator('[data-testid="crm-act-addcontact"]').count() === 0 && await p.locator('[data-testid="crm-next-add"]').count() === 1, 'L16-2 @' + w + ': "Add phone or e-mail" appears once (the Next band)');
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'L16 @' + w + ': no sideways page scroll');
     await p.screenshot({ path: path.join(SH, 'party-' + w + '.png') }).catch(() => {});
-    await p.route('**/api/books/payments/preview', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ currency: 'INR', bills_currency: 'INR', party: { name: 'Chola Auto Care' }, proposal: [{ against_ref: 'ch-1', bill_no: 'HP-INV-2', due_date: '2026-10-08', open_minor: 1245000, due_minor: 1245000, apply_minor: 1245000 }], warnings: [] }) }));
+    await p.route('**/api/books/payments/preview', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ currency: 'INR', bills_currency: 'INR', party: { name: 'Chola Auto Care' }, proposal: [{ against_ref: '00000000-0000-4000-8000-000000000001', bill_no: 'HP-INV-2', due_date: '2026-10-08', open_minor: 1245000, due_minor: 1245000, apply_minor: 1245000 }], warnings: [] }) }));
     /* keyboard only: focus the Receive button and press Enter */
     await p.focus('[data-testid="crm-next-pay"]'); await p.keyboard.press('Enter'); await p.waitForSelector('[data-testid="pay_title"]', { timeout: 8000 }); await p.waitForTimeout(900);
     const amt = await p.inputValue('#pay_amt'), mode = await p.inputValue('#pay_mode');
