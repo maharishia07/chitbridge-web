@@ -1174,7 +1174,9 @@
     '{a} unexplained': '{a} விளக்கமில்லாதது',
     '{n} older statements kept': '{n} பழைய அறிக்கைகள் வைக்கப்பட்டுள்ளன',
     'Status icon': 'நிலை ஐகான்',
-    'Bank statement band': 'வங்கி அறிக்கைப் பட்டை', 'List row': 'பட்டியல் வரிசை'
+    'Bank statement band': 'வங்கி அறிக்கைப் பட்டை', 'List row': 'பட்டியல் வரிசை',
+    '{count} customer has bills in more than one age\u0005one': '{count} வாடிக்கையாளரின் பில்கள் ஒன்றுக்கு மேற்பட்ட கால வரம்பில் உள்ளன',
+    '{count} customer has bills in more than one age\u0005other': '{count} வாடிக்கையாளர்களின் பில்கள் ஒன்றுக்கு மேற்பட்ட கால வரம்பில் உள்ளன'
   };
   for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
   try {

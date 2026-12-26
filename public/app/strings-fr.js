@@ -1177,7 +1177,9 @@
     '{a} unexplained': '{a} inexpliqué',
     '{n} older statements kept': '{n} relevés plus anciens conservés',
     'Status icon': 'Icône d’état',
-    'Bank statement band': 'Bandeau du relevé bancaire', 'List row': 'Ligne de liste'
+    'Bank statement band': 'Bandeau du relevé bancaire', 'List row': 'Ligne de liste',
+    '{count} customer has bills in more than one age\u0005one': '{count} client a des factures dans plus d’une tranche d’âge',
+    '{count} customer has bills in more than one age\u0005other': '{count} clients ont des factures dans plus d’une tranche d’âge'
   };
   for (var k in pack) if (Object.prototype.hasOwnProperty.call(pack, k)) target[k] = pack[k];
   try {
