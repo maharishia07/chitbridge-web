@@ -1,7 +1,7 @@
 /* app/cap-books-remind.js — THE REMINDER FOR A BILL WITH NO MESSAGE THREAD (26 Dec 2026): the whole window, earlier contact on top, the words to change, WhatsApp and Call.
  * ID        BKS001
  * OWNER     cb-finance (the record and its privacy gate are CRM's: POST /crm/parties/:id/interactions; the history is its timeline)
- * OWNS      bkRemindPlain (the window) · bkRemindSay (record, then WhatsApp or the call) · bkRemindHistory · bkRemindLeave (changed words are asked about)
+ * OWNS      bkRemindPlain (the window) · bkRemindSay (record, then WhatsApp or the call) · bkRemindHistory · bkRemindPromise (a promise to pay, noted as a follow-up) · bkRemindLeave
  * CALLED BY cap-books.js bkRemindOpen, which loads this file the first time it is needed; a bill with a thread keeps the thread
  * FLOW      press Remind ──▶ this window ──▶ WhatsApp / Call ──▶ one record on the party (the server's privacy gate answers first) ──▶ the app on the phone
  * CARD      16-finance/cb-accounts
@@ -12,6 +12,7 @@
 if (typeof EP !== 'undefined') {
   EP.crmLog = EP.crmLog || { m: 'POST', p: '/api/crm/parties/:id/interactions', ok: 'y' };
   EP.crmTimeline = EP.crmTimeline || { m: 'GET', p: '/api/crm/parties/:id/timeline', ok: 'y' };
+  EP.crmFollowAdd = EP.crmFollowAdd || { m: 'POST', p: '/api/crm/followups', ok: 'y' };
 }
 var REMIND = { target: null, first: '', said: '', busy: false };
 /** the number as WhatsApp takes it: only one stored with + and its country code; else '' (the shop's number is never guessed into another country's) */
@@ -22,7 +23,7 @@ function bkRemindDigits(phone) {
 }
 /** the WhatsApp button, or why there is none with the way to put it right */
 function bkRemindWhatsApp(target) {
-  if (bkRemindDigits(target.phone)) return '<button type="button" data-cbsid="CMP009" class="btn" style="background:var(--accent);border-color:var(--accent);color:var(--accent-ink)" data-testid="remind_whatsapp" onclick="bkRemindSay(\'whatsapp\')">' + esc(tx('WhatsApp') + ' ' + target.phone) + '</button>';
+  if (bkRemindDigits(target.phone)) return '<button type="button" data-cbsid="CMP009" class="supact-pri" data-testid="remind_whatsapp" onclick="bkRemindSay(\'whatsapp\')">' + esc(tx('WhatsApp') + ' ' + target.phone) + '</button>';
   var why = target.phone ? tx('WhatsApp needs the number with + and the country code.') : tx('No phone number is kept for them.');
   return (
     '<button type="button" data-cbsid="CMP009" class="btn" data-testid="remind_whatsapp" disabled>' + esc(tx('WhatsApp')) + '</button>' +
@@ -33,17 +34,25 @@ function bkRemindWhatsApp(target) {
 function bkRemindCall(phone) {
   return phone ? '<button type="button" data-cbsid="CMP009" class="btn" data-testid="remind_call" onclick="bkRemindSay(\'call\')">' + esc(tx('Call') + ' ' + phone) + '</button>' : '';
 }
+/** the bill's day, and how late it is: "due 01 Dec 26, 25 days late" (calendar days to the shop's today) */
+function bkRemindDue(day) {
+  if (!day) return '';
+  var due = txf('due {date}', { date: shopDay(day, 'short') });
+  var late = Math.round((Date.parse(bkToday()) - Date.parse(day)) / 864e5);
+  if (!(late > 0)) return due;
+  return due + ', ' + (late === 1 ? tx('1 day late') : txf('{n} days late', { n: late }));
+}
 /** the window's body: the bill, what was said before, the words, the two ways */
 function bkRemindBody(target, words) {
   return (
     '<div data-testid="remind_for" style="margin-bottom:8px">' +
-    esc(bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date) + ' · ' + bkMoney(target.bill.due_minor, target.currency) + ' · ' + bkDate(target.bill.due_date)) +
+    esc(bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date) + ' · ' + bkMoney(target.bill.due_minor, target.currency) + ' · ' + bkRemindDue(target.bill.due_date)) +
     '</div><div data-testid="remind_nothread">' +
     '<div id="remind_history" data-testid="remind_history" aria-live="polite">' + esc(tx('Reading…')) + '</div>' +
     '<textarea id="remind_words" data-testid="remind_draft" class="inp" rows="3" aria-label="' + esc(tx('Your reminder')) + '" style="width:100%;max-height:14em;overflow:auto" oninput="bkRemindGrow(this)">' + esc(words) + '</textarea>' +
     '<div class="supacts" style="flex-wrap:wrap;gap:8px;margin-top:8px">' + bkRemindWhatsApp(target) + bkRemindCall(target.phone) + '</div>' +
     '<p id="remind_note" data-testid="remind_note" role="status" class="sub"></p>' +
-    '<p class="sub">' + esc(tx('This bill has no message thread. For a promise to pay, add a follow-up.')) + '</p></div>'
+    '<div id="remind_promise" style="margin-top:8px"><button type="button" data-cbsid="CMP009" class="btn" data-testid="remind_promise" onclick="bkRemindPromise()">' + esc(tx('Note a promise to pay')) + '</button></div></div>'
   );
 }
 /** the box grows with the words; past its most it scrolls */
@@ -55,7 +64,7 @@ function bkRemindGrow(box) {
 function bkRemindDay(moment) {
   var at = new Date(moment);
   if (isNaN(at)) return '';
-  return bkDate(at.getFullYear() + '-' + String(at.getMonth() + 1).padStart(2, '0') + '-' + String(at.getDate()).padStart(2, '0'));
+  return shopDay(at.getFullYear() + '-' + String(at.getMonth() + 1).padStart(2, '0') + '-' + String(at.getDate()).padStart(2, '0'), 'short');
 }
 /** what was said or done with them before, newest first (the party's own records); a failed read says so and can be tried again */
 async function bkRemindHistory() {
@@ -70,12 +79,45 @@ async function bkRemindHistory() {
     box.innerHTML = '<p class="sub">' + esc(tx('Could not read the earlier messages.')) + ' <button type="button" data-cbsid="CMP009" class="btn" data-testid="remind_history_retry" onclick="bkRemindHistory()">' + esc(tx('Try again')) + '</button></p>';
     return;
   }
-  var said = ((reply && (reply.entries || reply.timeline)) || []).filter(function (entry) { return entry.kind === 'interaction' && entry.body; }).slice(0, 8);
+  var said = ((reply && (reply.entries || reply.timeline)) || []).filter(function (entry) { return entry.kind === 'interaction' && entry.body; });
   box.innerHTML = said.length
-    ? '<ul style="list-style:none;margin:0 0 8px;padding:0;max-height:10em;overflow:auto">' + said.map(function (entry) {
+    ? '<ul style="list-style:none;margin:0 0 8px;padding:0;overflow:auto">' + said.map(function (entry) {
         return '<li data-testid="remind_earlier"><span class="muted">' + esc(bkRemindDay(entry.at)) + '</span> · ' + esc(entry.body) + '</li>';
       }).join('') + '</ul>'
     : '<p class="sub" data-testid="remind_none">' + esc(tx('Nothing recorded with them yet.')) + '</p>';
+  var rows = box.querySelectorAll('li');
+  /* five stand; more scroll in their own part */
+  if (rows.length > 5) rows[0].parentNode.style.maxHeight = rows[5].offsetTop - rows[0].offsetTop + 'px';
+}
+/** "Note a promise to pay": the day they named, then one follow-up on their record */
+function bkRemindPromise() {
+  var box = document.getElementById('remind_promise');
+  if (!box) return;
+  box.innerHTML =
+    '<div class="supacts" style="flex-wrap:wrap;gap:8px"><label>' + esc(tx('They will pay on')) + ' <input type="date" class="inp" style="width:auto" data-testid="remind_promise_day" id="remind_promise_day" min="' + esc(bkToday()) + '"></label>' +
+    '<button type="button" data-cbsid="CMP009" class="btn" data-testid="remind_promise_save" onclick="bkRemindPromiseSave()">' + esc(tx('Note it')) + '</button></div>';
+  document.getElementById('remind_promise_day').focus();
+}
+/** the promise is filed as a follow-up due on that day; a refusal says why and keeps the day */
+async function bkRemindPromiseSave() {
+  var target = REMIND.target;
+  var input = document.getElementById('remind_promise_day');
+  if (!target || !input || REMIND.busy) return;
+  var day = input.value;
+  if (!day) return bkRemindNote(esc(tx('Choose the day they will pay.')));
+  REMIND.busy = true;
+  var about = { no: bkBillNo(target.bill.bill_no, target.bill.against_ref, target.bill.due_date), amt: bkMoney(target.bill.due_minor, target.currency) };
+  try {
+    await api('crmFollowAdd', { body: { party_id: target.party_id, what: txf('Promise to pay · {no} · {amt}', about), due_at: day, source: 'dues' } });
+  } catch (failure) {
+    REMIND.busy = false;
+    bkRemindNote(esc((typeof errWhy === 'function' ? errWhy(failure) : failure.message) || tx('It could not be noted.')));
+    return;
+  }
+  REMIND.busy = false;
+  var box = document.getElementById('remind_promise');
+  if (box) box.innerHTML = '<p class="sub" data-testid="remind_promised">' + esc(txf('Promise noted: a follow-up on {date}.', { date: shopDay(day, 'short') })) + '</p>';
+  bkRemindNote('');
 }
 /** the line under the buttons */
 function bkRemindNote(html) {

@@ -4893,10 +4893,10 @@ function bkRemind(pid, btn) {
 /** the reminder's words: a bill with a number says "bill INV-0042", one without says "your bill of 13 Dec 2026" (never "bill Bill of …"); the due or was-due verb follows the day */
 function bkRemindWords(name, bill, currency, late) {
   var number = bill.bill_no || (bill.against_ref && !cbIsRawId(bill.against_ref) ? bill.against_ref : '');
-  var what = number ? txf('bill {no}', { no: number }) : txf('your bill of {date}', { date: bkDate(bill.due_date) });
+  var what = number ? txf('bill {no}', { no: number }) : txf('your bill of {date}', { date: shopDay(bill.due_date, 'short') });
   return txf(
     late ? 'Hello {name}, a reminder: {what} for {amt} was due on {date}. Please pay when you can.' : 'Hello {name}, a reminder: {what} for {amt} is due on {date}. Please pay by then.',
-    { name: name, what: what, amt: bkMoney(bill.due_minor, currency), date: bkDate(bill.due_date) }
+    { name: name, what: what, amt: bkMoney(bill.due_minor, currency), date: shopDay(bill.due_date, 'short') }
   );
 }
 /** the window of a bill with no thread is its own file (cap-books-remind.js), loaded the first time it is needed */

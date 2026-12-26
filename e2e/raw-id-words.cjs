@@ -82,7 +82,7 @@ const remindSource = fnSource(books, 'bkRemindOpen') || '', targetSource = fnSou
 say('INV-new-1: the Remind heading carries the bill number through bkBillNo, the draft through bkRemindWords', (remindSource.match(/bkBillNo\(target\.bill\.bill_no, target\.bill\.against_ref/g) || []).length === 1 && /bkRemindWords\(name, target\.bill/.test(remindSource) && !/bill_no \|\| ''/.test(remindSource));
 const wordsSource = fnSource(books, 'bkRemindWords');
 if (wordsSource && ctx.cbIsRawId) {
-  ctx.bkMoney = (n) => 'AED ' + n; vm.runInContext(wordsSource + '\nthis.bkRemindWords = bkRemindWords;', ctx);
+  ctx.bkMoney = (n) => 'AED ' + n; ctx.shopDay = (day) => 'D(' + day + ')'; vm.runInContext(wordsSource + '\nthis.bkRemindWords = bkRemindWords;', ctx);
   const withNo = ctx.bkRemindWords('Harbour Cafe', { bill_no: 'INV-0042', against_ref: EV, due_date: '2026-12-13', due_minor: 100000 }, 'AED', false);
   const noNo = ctx.bkRemindWords('Harbour Cafe', { bill_no: '', against_ref: EV, due_date: '2026-12-13', due_minor: 100000 }, 'AED', false);
   say('INV-new-1: with a number the draft says "bill INV-0042 for"', /a reminder: bill INV-0042 for AED 100000 is due on D\(2026-12-13\)/.test(withNo), withNo);
@@ -92,10 +92,10 @@ say('INV-new-1: a books bill (ev:) is never read as a chit and gets no thread to
 /* a typed or moved-in bill (its own number for a reference) is not a chit: no thread, its own window (cap-books-remind.js) with the words, WhatsApp and Call. The page's own functions are run */
 const remindFile = read('cap-books-remind.js');
 const chitSource = fnSource(shell, 'cbIsChitId');
-const plainSources = ['bkRemindDigits', 'bkRemindWhatsApp', 'bkRemindCall', 'bkRemindBody'].map((name) => fnSource(remindFile, name));
+const plainSources = ['bkRemindDigits', 'bkRemindWhatsApp', 'bkRemindCall', 'bkRemindDue', 'bkRemindBody'].map((name) => fnSource(remindFile, name));
 if (chitSource && plainSources.every(Boolean) && remindSource && wordsSource) {
   let shown = '', mounted = [];
-  const rctx = { tx: (s) => s, txf: ctx.txf, esc: (s) => String(s), bkDate: ctx.bkDate, bkMoney: (n) => 'AUD ' + n, bkToday: () => '2026-12-26', bkBillNo: ctx.bkBillNo, cbIsRawId: ctx.cbIsRawId, encodeURIComponent,
+  const rctx = { tx: (s) => s, txf: ctx.txf, esc: (s) => String(s), bkDate: ctx.bkDate, shopDay: (day) => 'D(' + day + ')',bkMoney: (n) => 'AUD ' + n, bkToday: () => '2026-12-26', bkBillNo: ctx.bkBillNo, cbIsRawId: ctx.cbIsRawId, encodeURIComponent,
     bkDialogMount: () => '', bkMountAttribute: () => '', ui: { dialog: (o) => { shown = o.body; } }, CBThread: { mount: (id, o) => mounted.push(o.chit_id) },
     bkRemindPlainFile: () => ({ then: (loaded) => loaded() }), show: (html) => { shown = html; } };
   vm.createContext(rctx);
@@ -103,7 +103,7 @@ if (chitSource && plainSources.every(Boolean) && remindSource && wordsSource) {
   say('a chit id is one; a bill number, a books event and nothing are not', rctx.isChit(UUID) && !rctx.isChit('SC-1083') && !rctx.isChit(EV) && !rctx.isChit(''));
   const bill = { bill_no: 'SC-1083', against_ref: 'SC-1083', due_date: '2026-12-01', due_minor: 125000 };
   rctx.open({ chit_id: '', bill: bill, currency: 'AUD', party: 'Harbour Cafe', reach: true, phone: '0491 570 006' });
-  say('a typed bill: no thread is mounted, the words say so, Call is offered with the number', mounted.length === 0 && /remind_nothread/.test(shown) && /has no message thread/.test(shown) && /data-testid="remind_call"[^>]*>Call 0491 570 006/.test(shown) && !/sees this/.test(shown), shown);
+  say('a typed bill: no thread is mounted, a promise can be noted, Call is offered with the number', mounted.length === 0 && /remind_nothread/.test(shown) && /Note a promise to pay/.test(shown) && !/message thread/.test(shown) &&/data-testid="remind_call"[^>]*>Call 0491 570 006/.test(shown) && !/sees this/.test(shown), shown);
   say('a number without + and the country code gives no WhatsApp, says why and leads to the record', /data-testid="remind_whatsapp" disabled/.test(shown) && /needs the number with \+/.test(shown) && /data-testid="remind_fix"/.test(shown), shown);
   rctx.open({ chit_id: '', bill: bill, currency: 'AUD', party: 'Harbour Cafe', reach: true, phone: '+61 491 570 006' });
   say('a number with + and the country code offers WhatsApp and names the number first', /data-testid="remind_whatsapp" onclick[^>]*>WhatsApp \+61 491 570 006/.test(shown), shown);

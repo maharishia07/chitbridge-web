@@ -14,11 +14,13 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 const J = (r, status, body) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 const PARTY = '11111111-2222-4333-8444-555555555555';
-let logged = [], refuse = false;
+let logged = [], refuse = false, promised = [], many = false;
 async function route(r) {
   const u = new URL(r.request().url()), p = u.pathname;
   if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
   if (p === '/api/books/health') return J(r, 200, books.health({ currency: 'AUD', waiting: [] }));
+  if (p === '/api/crm/followups') { promised.push(r.request().postDataJSON()); return J(r, 201, { followup: { due_at: promised[0].due_at } }); }
+  if (p === '/api/crm/parties/' + PARTY + '/timeline' && many) return J(r, 200, { entries: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ kind: 'interaction', interaction_kind: 'call', at: '2026-12-0' + (8 - n) + 'T03:00:00Z', body: 'Reminder call number ' + n })) });
   if (p === '/api/crm/parties/' + PARTY + '/timeline') return J(r, 200, { entries: [
     { kind: 'interaction', interaction_kind: 'message', at: '2026-12-20T03:00:00Z', body: 'Reminder for SC-1083 opened in WhatsApp · A$1,250.00' },
     { kind: 'ledger', at: '2026-12-19T03:00:00Z' },
@@ -58,10 +60,14 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     await p.goto(base + '/accounts.html');
     await p.waitForSelector('[data-testid="acc-nav-dues"]', { state: 'attached', timeout: 20000 });
     ok(await open('+61 491 570 006'), tag + ': the window opens with the words written');
-    ok(await shown('remind_earlier') && await there('remind_earlier').count() === 2 && /20 Dec 2026|20 Dec 26/.test(await there('remind_earlier').first().innerText()), tag + ': earlier contact on top, newest first: ' + (await there('remind_history').innerText()).replace(/\s+/g, ' '));
+    ok(await shown('remind_earlier') && await there('remind_earlier').count() === 2 && /20 Dec 26/.test(await there('remind_earlier').first().innerText()), tag + ': earlier contact on top, newest first: ' + (await there('remind_history').innerText()).replace(/\s+/g, ' '));
     ok(/SC-1083/.test(await there('remind_draft').inputValue()) && /WhatsApp \+61 491 570 006/.test(await there('remind_whatsapp').innerText()), tag + ': the words name the bill and the button names the number');
     ok(await p.evaluate(() => document.documentElement.scrollWidth) <= w, tag + ': no sideways scroll');
     await p.screenshot({ path: path.join(SHOTS, 'remind-window-' + w + '.png') });
+    const forLine = await there('remind_for').innerText();
+    ok(/due 01 Dec 26(, \d+ days late)?$/.test(forLine.trim()) && /01 Dec 26/.test(await there('remind_draft').inputValue()), tag + ': the bill line says what its date is, the words carry the same form: ' + forLine);
+    ok(!/thread/i.test(await p.locator('#acc_sheet').innerText()), tag + ': no word of our own about threads');
+    if (w > 700) ok(await p.evaluate(() => { const s = document.getElementById('acc_sheet'), last = document.getElementById('remind_promise').getBoundingClientRect(), foot = s.querySelector('.mfoot').getBoundingClientRect(); return foot.top - last.bottom < 80 && s.getBoundingClientRect().height < window.innerHeight * 0.94; }), tag + ': the window is as tall as what it says');
     await there('remind_draft').fill('Hello Harbour & Sons,\nSC-1083 is due.');
     await there('remind_close').click();
     ok(await p.getByRole('button', { name: 'Discard' }).waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false), tag + ': changed words are asked about on Close');
@@ -86,8 +92,17 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     ok(link.startsWith('https://wa.me/61491570006?text=') && decodeURIComponent(link.split('text=')[1] || '') === 'Hello Harbour & Sons,\nSC-1083 is due.', tag + ': WhatsApp gets the whole text: ' + link.slice(0, 120));
     await there('remind_close').click();
     ok(await there('remind_draft').count() === 0 || !(await there('remind_draft').isVisible()), tag + ': words already used close without a question');
-    refuse = true; outside.length = 0; logged = [];
+    refuse = true; outside.length = 0; logged = []; promised = []; many = true;
     await open('+61 491 570 006');
+    await there('remind_earlier').first().waitFor({ state: 'visible', timeout: 20000 });
+    ok(await there('remind_earlier').count() === 7 && await p.evaluate(() => { const list = document.querySelector('#remind_history ul'); const box = list.getBoundingClientRect(); return list.scrollHeight > list.clientHeight && [...list.children].filter((li) => li.getBoundingClientRect().bottom <= box.bottom + 1).length === 5; }), tag + ': seven earlier contacts, five stand and the rest scroll in their own part');
+    await there('remind_promise').last().click();
+    await there('remind_promise_save').click();
+    ok(promised.length === 0 && /Choose the day/.test(await there('remind_note').innerText()), tag + ': a promise without a day is not filed');
+    await there('remind_promise_day').fill('2027-01-08');
+    await there('remind_promise_save').click();
+    ok(await shown('remind_promised') && promised.length === 1 && promised[0].party_id === PARTY && promised[0].due_at === '2027-01-08' && /Promise to pay · SC-1083/.test(promised[0].what) && /08 Jan 27/.test(await there('remind_promised').innerText()), tag + ': one follow-up on their record: ' + JSON.stringify(promised[0] || null));
+    many = false;
     const before = ctx.pages().length;
     await there('remind_whatsapp').click();
     await p.waitForTimeout(1500);
