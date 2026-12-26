@@ -29,6 +29,7 @@ const OFFICE_PRECACHE = [
   '/app.html',
   '/app/core.js',
   '/app/helpers.js',
+  '/app/device-health.js',
   '/app/cap-admin.js',
   '/app/cap-dispute.js',
   '/app/cap-connector.js', '/app/cap-connector-reissue.js',
