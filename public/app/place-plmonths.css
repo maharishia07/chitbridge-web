@@ -4,6 +4,12 @@
 .plm-sum b { font-size: 19px }
 .plm-quiet { color: var(--grey); font-size: var(--fs-1) }
 .plm .bk-scroll { overflow: auto; min-height: 0; flex: 0 1 auto }
+/* the table stands inside .plm, not straight in #bk_body, so the page says the column layout here: only the rows scroll; with the chart open and a short window the part under the title scrolls and the table keeps room */
+@media screen and (min-width: 701px) {
+  .content > #bk_body:has(> .plm) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column }
+  .plm { overflow: auto }
+  .plm .bk-scroll { min-height: 180px }
+}
 .plm .bk-st th:first-child, .plm .bk-st td:first-child { position: sticky; left: 0; background: var(--card) }
 .plm .bk-st tr.bk-profit td { position: sticky; bottom: 0; background: var(--card); border-top: 2px solid var(--line) }
 .plm .bk-st td.num, .plm .bk-st th.num { white-space: nowrap }
