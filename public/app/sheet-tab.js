@@ -137,5 +137,31 @@
       return drawing ? chartPage(about, drawing) : null;
     });
   }
-  root.CBSheetTab = { open: open, books: books, offer: offer, chart: chart, chartPage: chartPage, drawingOf: drawingOf, page: page };
+  var SHEET_WIDTH = 1100; /* px of the drawing on its own page */
+  /** a mounted period chart (root.CBDraw.seriesMount) as it stands, in the form on screen, as a sheet; null when there is nothing drawn */
+  function series(host, state, options) {
+    var drawing = state.view === 'table' ? sheetTable(state.points, options) : sheetDrawing(host, state, options);
+    var months = state.points.length ? [state.points[0], state.points[state.points.length - 1]].map(function (point) { return point.title || point.label; }).join(' – ') : '';
+    var notes = options.sheetNotes ? options.sheetNotes(state.points) : [];
+    return drawing ? chartPage({ name: options.sheetName || options.aria, months: months, currency: options.currency, notes: notes }, drawing) : null;
+  }
+  /** the form on screen, drawn again at the width of a sheet, so that amounts stagger only where they would meet; options.sheetAs = what a sheet for others draws differently */
+  function sheetDrawing(host, state, options) {
+    var box = host.ownerDocument.createElement('div');
+    var wide = Object.assign({}, options, { fitWidth: SHEET_WIDTH, width: SHEET_WIDTH, hrefOf: null }, options.sheetAs);
+    box.innerHTML = '<div class="cb-cv-body">' + root.CBDraw.series(state.view, state.points, wide) + '</div>';
+    return drawingOf(box, '.cb-cv-body svg');
+  }
+  /** a cell's words without the page's own markup */
+  function sheetWords(words) {
+    return root.esc(String(words == null ? '' : words).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
+  }
+  /** the Table view's rows as a plain table */
+  function sheetTable(points, options) {
+    var rows = (root.CBDraw.seriesRows ? root.CBDraw.seriesRows(points, options) : []).map(function (row) {
+      return '<tr><td>' + sheetWords(row.month) + '</td><td class="n">' + root.esc(row.amount || '–') + '</td><td>' + sheetWords(row.note) + '</td></tr>';
+    });
+    return rows.length ? '<table><tbody>' + rows.join('') + '</tbody></table>' : '';
+  }
+  root.CBSheetTab = { series: series, open: open, books: books, offer: offer, chart: chart, chartPage: chartPage, drawingOf: drawingOf, page: page };
 })(typeof window !== 'undefined' ? window : globalThis);

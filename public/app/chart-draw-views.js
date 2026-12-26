@@ -29,7 +29,6 @@
     LINE = 'var(--green-d,#1f6b46)',
     GRID = 'var(--line-3,#d8ccb0)',
     MUTED = 'var(--muted,#6f6450)';
-  var SHEET_WIDTH = 1100; /* px of the drawing on its own page */
   var CHART_WIDTH = 640,
     TOP = 84, LEVEL_TOP = 30,
     BOTTOM = 22,
@@ -451,31 +450,6 @@
     if (!(room > 0 && room < CHART_WIDTH) || !points.length || first === 'table') return first;
     return columnLevels(points, { fmt: options.fmt, currency: options.currency, fitWidth: room }).meet ? 'bars' : first;
   }
-  /** the chart as it stands, in the form on screen, as a sheet of its own (sheet-tab.js); null when there is nothing drawn */
-  function chartSheet(host, state, options) {
-    var drawing = state.view === 'table' ? sheetTable(state.points, options) : sheetDrawing(host, state, options);
-    var months = state.points.length ? [state.points[0], state.points[state.points.length - 1]].map(function (point) { return point.title || point.label; }).join(' – ') : '';
-    var notes = options.sheetNotes ? options.sheetNotes(state.points) : [];
-    return drawing ? root.CBSheetTab.chartPage({ name: options.sheetName || options.aria, months: months, currency: options.currency, notes: notes }, drawing) : null;
-  }
-  /** the form on screen, drawn again at the width of a sheet, so that amounts stagger only where they would meet; options.sheetAs = what a sheet for others draws differently */
-  function sheetDrawing(host, state, options) {
-    var box = host.ownerDocument.createElement('div');
-    var wide = Object.assign({}, options, { fitWidth: SHEET_WIDTH, width: SHEET_WIDTH, hrefOf: null }, options.sheetAs);
-    box.innerHTML = '<div class="cb-cv-body">' + series(state.view, state.points, wide) + '</div>';
-    return root.CBSheetTab.drawingOf(box, '.cb-cv-body svg');
-  }
-  /** a cell's words without the page's own markup */
-  function sheetWords(words) {
-    return escape(String(words == null ? '' : words).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
-  }
-  /** the Table view's rows as a plain table */
-  function sheetTable(points, options) {
-    var rows = (CBDraw.seriesRows ? CBDraw.seriesRows(points, options) : []).map(function (row) {
-      return '<tr><td>' + sheetWords(row.month) + '</td><td class="n">' + escape(row.amount || '–') + '</td><td>' + sheetWords(row.note) + '</td></tr>';
-    });
-    return rows.length ? '<table><tbody>' + rows.join('') + '</tbody></table>' : '';
-  }
   function seriesMount(host, list, opts) {
     var options = Object.assign({ tid: 'cv', storeKey: 'cb.chartView' }, opts || {});
     var chosen = options.view || remembered(options.storeKey, '', options.storage); /* a form a person has chosen is never changed for them */
@@ -495,7 +469,7 @@
     }
     wireSeries(host, state, options, choose);
     paint();
-    if (root.CBSheetTab) root.CBSheetTab.offer(host, options.aria || options.tid, function () { return chartSheet(host, state, options); }); /* the arrow: this chart on a page of its own, in the form shown */
+    if (root.CBSheetTab) root.CBSheetTab.offer(host, options.aria || options.tid, function () { return root.CBSheetTab.series(host, state, options); }); /* the arrow: this chart on a page of its own, in the form shown */
     return {
       setOptions: function (next) {
         Object.assign(options, next || {});
