@@ -27,7 +27,7 @@
       var legs = root.CBBankWords.legWords(entry.lines || [], moneyIn, function (leg) { return host.nameOf(leg.account); }).map(function (one) {
         return '<tr><td>' + (one.lead ? one.lead.charAt(0).toUpperCase() + one.lead.slice(1, -1) : 'For') + '</td><td>' + esc(one.name) + '</td><td class="bd-r">' + amountMarkup(one.minor) + '</td></tr>'; /* FW2-01 (d): "Paid from" / "For", never Dr and Cr */
       }).join('');
-      return '<li><div class="bd-lp-top"><span>' + esc(host.payeeOf(item)) + '</span><span>' + esc(host.preview.dateText(item.line.date)) + '</span></div><div class="bd-lp-sub">' + esc(host.accountOf(item)) + (item.party && item.party.status === 'new' ? ' · new payee made first' : '') + '</div><table class="bd-jt"><tbody>' + legs + '</tbody></table>' +
+      return '<li><div class="bd-lp-top"><span>' + esc(host.payeeOf(item)) + '</span><span>' + esc(host.preview.dateText(item.line.date, 'short')) + '</span></div><div class="bd-lp-sub">' + esc(host.accountOf(item)) + (item.party && item.party.status === 'new' ? ' · new payee made first' : '') + '</div><table class="bd-jt"><tbody>' + legs + '</tbody></table>' +
         (entry.balanced ? '<div class="bd-lp-sub">Both sides agree ✓</div>' : '') + '</li>';
     }).join('');
     var facts = text.lines.map(function (words) { return esc(words.replace(/new part(y|ies)/g, function (_, tail) { return tail === 'y' ? 'new payee' : 'new payees'; })); });

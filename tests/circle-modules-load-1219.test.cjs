@@ -47,9 +47,12 @@ const money = (minor) => (minor / 100).toFixed(2);
     assert.strictEqual(x.brApart(100, 250), 150);
   });
   await say('bank-line-beside: one row per line, the open one marked, an entry only in the books said in words', () => {
-    const b = load('bank-line-beside', { monthNames: () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] }), x = b.module.exports;
+    const b = load('bank-line-beside'), x = b.module.exports;
+    /* UX-294: the day is written by the house helper, so the page's own files stand here in the page's order, for an Australian shop */
+    b.localStorage.setItem('cb_locale', 'en-AU');
+    ['engine/locale.js', 'app/shop-time.js', 'app/helpers.js', 'app/date-forms.js'].forEach((rel) => { const file = path.join(ROOT, 'public', rel); vm.runInContext(fs.readFileSync(file, 'utf8'), b, { filename: file }); });
     const html = x.blbHtml([{ id: 'a', date: '2026-11-03', narration: 'COFFEE', amount_minor: 550, out: true, status: 'in' }, { id: 'b', date: '2026-11-04', narration: 'RENT', amount_minor: 120000, out: false, status: 'books' }], 'b', (w) => w, money, esc);
-    assert.ok(html.includes('3 Nov') && html.includes('-5.50') && html.includes('✓ in'));
+    assert.ok(html.includes('03 Nov 26') && html.includes('-5.50') && html.includes('✓ in'));
     assert.ok(html.includes('aria-current="true"') && html.includes('an entry in your books, not on the statement'));
     assert.strictEqual((html.match(/<li /g) || []).length, 2);
   });

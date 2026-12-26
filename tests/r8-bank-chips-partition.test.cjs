@@ -22,4 +22,19 @@ t('the auditor sees the same count with a non-action word, never 0', () => {
   assert.strictEqual(count(owner, rows), 1); assert.strictEqual(count(aud, rows), 1);
   assert.ok(/Needs you/.test(owner.label) && /Not yet explained/.test(aud.label) && !/Needs you/.test(aud.label), aud.label);
 });
+/* UX-294: the list's days are written by the house helper, in the list's short form and always with their year */
+ctx.CBBankPreview.dateText = (day, form) => (form || 'full') + ':' + day;
+ctx.CBBankBand = { dayText: (day, form) => (form || 'full') + ':' + day };
+const listRow = { id: 'd1', status: 'need', date: '2026-11-05', narration: 'Telstra', amount_minor: 11000, kind: 'bill' };
+const listOf = () => L.options({ key: 'k', rows: () => [listRow, Object.assign({}, listRow, { id: 'd2', date: '2026-11-12' })], fmt: String });
+t('the Date column says the day in the list form', () => {
+  assert.strictEqual(listOf().columns.filter((c) => c.key === 'date')[0].cell(listRow), 'short:2026-11-05');
+});
+t('the search finds a day by its list form and by its full year', () => {
+  const text = listOf().search(listRow);
+  assert.ok(text.includes('short:2026-11-05') && text.includes('full:2026-11-05'), text);
+});
+t('"Week of" keeps its year, in the list form', () => {
+  assert.strictEqual(listOf().filters.filter((f) => f.key === 'week')[0].options()[0].label, 'Week of short:2026-11-02');
+});
 if (bad) { console.log(bad + ' failed'); process.exit(1); }

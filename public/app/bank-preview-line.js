@@ -64,12 +64,11 @@
     var minor = minorOf(money), code = (money && money.currency) || currency;
     return (code ? code + ' ' : '') + uiMoney().groupedText(minor, code);
   }
-  /** "5 Nov 2026" from 'YYYY-MM-DD'; '' when there is no date */
-  function dateText(iso) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
-    if (!m) return '';
-    var month = CBShopTime.day(m[1] + '-' + m[2], { month: 'short', year: undefined });
-    return Number(m[3]) + ' ' + month + ' ' + m[1];
+  /** the house day from 'YYYY-MM-DD': 05 Nov 2026 in a sentence, 'short' 05 Nov 26 in a list; '' when there is no date. Anything but 'short' is the sentence form (String.replace hands a number here) */
+  function dateText(iso, form) {
+    var day = /^\d{4}-\d{2}-\d{2}/.exec(iso || '');
+    if (!day) return '';
+    return typeof root.shopDay === 'function' ? root.shopDay(day[0], form === 'short' ? 'short' : 'full') : day[0];
   }
 
   /** a line's standing: its state, the words for it and whether it may be posted; a locked month holds a line the books do not have yet (never one already in them) */
