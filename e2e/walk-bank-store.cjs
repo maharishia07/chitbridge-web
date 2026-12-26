@@ -41,10 +41,13 @@ const EXCEPTION = { code: 'POSTED_NOT_ACCEPTED', entry_id: 'e-9', entry_no: 'MJ/
 /** the server's state: ready=false is "before b864" (every bank door answers 503) */
 function stand(ready) {
   const S = { ready, reqs: [], posts: [], marks: [], statements: [] };
-  S.lines = [{ date: '2026-09-01', what: 'Receipt: Ravi Stores', ref: 'MJ/26-27/0001', source: { how_ref: 'UTR778899001' }, dr_minor: 1200000, cr_minor: 0 },
-    { date: '2026-09-07', what: 'Payment: KV Traders', ref: 'MJ/26-27/0002', source: { how_ref: '0001234' }, dr_minor: 0, cr_minor: 500000 }];
+  /* FIN-239: the api says on each entry whether the bank line MADE it (via 'posted') or was only matched to it (via 'accepted'). Line 1 is one of each, so Undo is seen from both sides */
+  S.lines = [{ date: '2026-09-01', what: 'Receipt: Ravi Stores', ref: 'MJ/26-27/0001', source: { how_ref: 'UTR778899001' }, dr_minor: 1200000, cr_minor: 0, evidence: markedBy('posted', '2026-09-01', 1) },
+    { date: '2026-09-07', what: 'Payment: KV Traders', ref: 'MJ/26-27/0002', source: { how_ref: '0001234' }, dr_minor: 0, cr_minor: 500000, evidence: markedBy('accepted', '2026-09-07', 2) }];
   return S;
 }
+/** the evidence of one ledger line carrying its bank_line link, the api's shape (lib/bank-source-ref linkShape) */
+const markedBy = (via, date, lineNo) => ({ doc: null, files: [], count: 0, flag: null, bank_line: { via, file_name: null, line_no: lineNo, date, how: null, account_code: '1500' } });
 const NOT_YET = { type: 'about:blank', title: 'Service Unavailable', status: 503, code: 'BOOKS_NOT_MIGRATED', error: 'Service Unavailable', message: 'The shared bank reconciliation record arrives after the next update.' };
 
 (async () => {
@@ -117,8 +120,11 @@ const NOT_YET = { type: 'about:blank', title: 'Service Unavailable', status: 503
     await pg.click('[data-testid="bank-row-s' + i + '"] [data-caret]');
     await pg.waitForSelector('[data-testid="bank-next-s' + i + '"]', { timeout: 5000 });
     await pg.click('[data-next="s' + i + '"] [data-testid="bank-accept"]');
-    await pg.waitForFunction((n) => { const e = document.querySelector('[data-testid="bank-chip-s' + n + '"]'); return e && e.getAttribute('data-status') === 'accepted'; }, i, { timeout: 5000 }).catch(() => {});
+    await must('F1', pg.waitForFunction((n) => { const e = document.querySelector('[data-testid="bank-chip-s' + n + '"]'); return e && e.getAttribute('data-status') === 'accepted'; }, i, { timeout: 5000 }), 'line s' + i + ' did not show Accepted within 5 s of pressing Accept');
   };
+  /* a wait that runs out is a FAIL with its own sentence, never a silent skip */
+  const must = (id, wait, sentence) => wait.then(() => true, () => { ok(id, false, sentence); return false; });
+  const press = async (pg, id, testid, sentence) => must(id, pg.click('[data-testid="' + testid + '"]', { timeout: 3000 }), sentence);
   const sent = (S) => S.reqs.filter((x) => x.m !== 'GET' && /\/bank\/(marks|statements)/.test(x.u));
 
   /* ── F1 · before the SQL runs ── */
@@ -156,25 +162,45 @@ const NOT_YET = { type: 'about:blank', title: 'Service Unavailable', status: 503
   await p.click('[data-testid="bank-row-s0"] [data-caret]');
   await p.waitForSelector('[data-testid="bank-next-s0"]');
   await p.click('[data-next="s0"] [data-testid="bank-undo"]');
-  await p.waitForSelector('[data-testid="en-reason"]', { timeout: 4000 }).catch(() => {}); await p.fill('[data-testid="en-reason"]', 'Wrong line').catch(() => {}); await p.click('dialog[open] [data-testid="confirm-ok"]').catch(() => {}); /* Undo asks first: the Day book's Reverse question with its reason (walk row 48) */
+  /* Undo of an entry the bank line made asks first: the Day book's Reverse question with its reason (walk row 48) */
+  if (await must('F2', p.waitForSelector('[data-testid="en-reason"]', { timeout: 4000 }), 'Undo of an entry this bank line made did not ask for a reason within 4 s')) {
+    await must('F2', p.fill('[data-testid="en-reason"]', 'Wrong line', { timeout: 3000 }), 'the reason box of the Undo could not be filled');
+    await must('F2', p.click('dialog[open] [data-testid="confirm-ok"]', { timeout: 3000 }), 'the Undo question has no button to confirm it');
+  }
   await p.waitForTimeout(1800);
   ok('F2', S.marks.length === 2 && S.marks[1].act === 'undo', 'an undo is a NEW mark (the log keeps both: ' + S.marks.map((x) => x.act).join(', ') + ')');
+  ok('F2', S.reqs.filter((x) => x.m === 'POST' && /\/reverse$/.test(x.u)).length === 1, 'and the entry the line made is reversed, once');
+
+  /* ── F2 · the other side (FIN-239): an entry only matched to the line is not reversed and no reason is asked ── */
+  {
+    const matched = stand(true);
+    const other = await open(matched);
+    await load(other.p);
+    await accept(other.p, 1);
+    await other.p.click('[data-testid="bank-row-s1"] [data-caret]');
+    await must('F2', other.p.waitForSelector('[data-testid="bank-next-s1"]', { timeout: 3000 }), 'the matched line did not open');
+    await must('F2', other.p.click('[data-next="s1"] [data-testid="bank-undo"]', { timeout: 3000 }), 'the matched, accepted line offers no Undo');
+    await must('F2', other.p.waitForSelector('text=Only the match is taken back', { timeout: 4000 }), 'Undo of a matched line did not say that the entry stays');
+    ok('F2', (await other.p.locator('[data-testid="en-reason"]').count()) === 0, 'no reason is asked for an entry the line did not make');
+    ok('F2', matched.marks.map((x) => x.act).join(',') === 'accept,undo' && !matched.reqs.some((x) => /\/reverse$/.test(x.u)), 'the accept is taken back and nothing is reversed (' + matched.marks.map((x) => x.act).join(', ') + ')');
+    await other.ctx.close();
+  }
 
   /* ── F3 · a note ── */
   if (!(await p.locator('[data-testid="bank-next-s0"]').count())) await p.click('[data-testid="bank-row-s0"] [data-caret]');
   await p.waitForSelector('[data-testid="bank-next-s0"]');
   await p.click('[data-next="s0"] [data-testid="bank-note"]');
-  await p.waitForSelector('[data-testid="bank-note-text"]', { timeout: 3000 }).catch(() => {});
-  ok('F3', /shared record/.test(await p.textContent('.mbody').catch(() => '')), 'the note box says the note is kept on the shared record');
-  await p.fill('[data-testid="bank-note-text"]', 'Cheque seen at the branch').catch(() => {});
-  await p.click('[data-testid="bank-note-save"]').catch(() => {});
+  await must('F3', p.waitForSelector('[data-testid="bank-note-text"]', { timeout: 3000 }), 'the note box did not open within 3 s');
+  ok('F3', /shared record/.test(await p.textContent('.mbody', { timeout: 3000 }).catch(() => '')), 'the note box says the note is kept on the shared record');
+  await must('F3', p.fill('[data-testid="bank-note-text"]', 'Cheque seen at the branch', { timeout: 3000 }), 'the note could not be typed');
+  await press(p, 'F3', 'bank-note-save', 'the note box has no Save to press');
   await p.waitForTimeout(500);
   const note = S.marks.filter((x) => x.act === 'note')[0];
   ok('F3', !!note && note.note === 'Cheque seen at the branch', 'the note travels as the owner\'s own text');
 
   /* ── F5 · the exceptions ── */
   await p.click('[data-testid="bank-more"]'); await p.click('[data-testid="bank-tab-brs"]'); /* the exceptions and the signed list live on the Statement view */
-  const ex = await p.textContent('[data-testid="bank-exceptions"]').catch(() => '');
+  const ex = await p.textContent('[data-testid="bank-exceptions"]', { timeout: 3000 }).catch(() => ''); /* '' fails F5 below with its sentence */
   ok('F5', /MJ\/26-27\/0009/.test(ex) && /1,234\.00/.test(ex), 'the posted-not-accepted line is a named row: ' + ex.replace(/\s+/g, ' ').trim().slice(0, 90));
 
   /* ── F4 · sign off, keyboard only ── */
@@ -184,8 +210,8 @@ const NOT_YET = { type: 'about:blank', title: 'Service Unavailable', status: 503
   await btn.focus();
   ok('F4', await btn.evaluate((e) => document.activeElement === e), 'it takes the keyboard focus');
   await p.keyboard.press('Enter');
-  await p.waitForSelector('dialog[open], .confirm, #cb_confirm', { timeout: 3000 }).catch(() => {});
-  const reach = await p.textContent('[data-testid="bank-signoff-reach"]').catch(() => '');
+  await must('F4', p.waitForSelector('dialog[open], .confirm, #cb_confirm', { timeout: 3000 }), 'Enter on Sign off opened no popup within 3 s');
+  const reach = await p.textContent('[data-testid="bank-signoff-reach"]', { timeout: 3000 }).catch(() => ''); /* '' fails the next check with its sentence */
   ok('F4', /Bank/.test(reach) && /Difference/.test(reach) && /2026/.test(reach), 'the popup names the account, the period and the difference: ' + reach.replace(/\s+/g, ' ').trim().slice(0, 120));
   await p.screenshot({ path: path.join(SHOTS, 'walk-bank-store-confirm.png') });
   await p.keyboard.press('Escape');
@@ -233,7 +259,10 @@ const NOT_YET = { type: 'about:blank', title: 'Service Unavailable', status: 503
   }
 
   ok('F0', threw.length === 0, 'no page error' + (threw.length ? ': ' + threw[0] : ''));
-  const fin = C.finish(); ok('F0', fin[0], fin[1]);
+  /* the contract check, whole: ONE line per fault, so the recorded one (e2e/known-lines.json BS-1, "lines[].evidence.bank_line: the answer sends it, the contract does not list it") is known and any other fault is red */
+  const fin = C.finish();
+  if (fin[0]) ok('F0', true, fin[1]);
+  else new Set([].concat(...C.STATE.bad.map((fault) => fault.problems.map((problem) => fault.where + ': ' + problem)))).forEach((said) => ok('F0', false, said)); /* the same fault served again is said once */
   await b.close(); srv.close();
   console.log('\n  walk-bank-store: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
