@@ -79,7 +79,8 @@ W.run('ledger-window-room', async (w) => {
           await page.waitForSelector('[data-testid="ledger-window-row"]', { timeout: 15000 });
         }
         await page.evaluate((name) => document.documentElement.setAttribute('data-theme', name), theme);
-        await page.locator('[data-testid="ledger-window-group-' + group + '"]').click({ timeout: 8000 });
+        await page.locator('[data-testid="ledger-window-group-by"]').click({ timeout: 8000 });
+        await page.locator('[data-testid="ledger-window-group-by-' + (group === 'date' ? 'none' : group) + '"]').click({ timeout: 8000 });
         await page.waitForTimeout(700);
         const seen = await page.evaluate(overlaps);
         await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-' + group + '-' + theme + '.png') });
