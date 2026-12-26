@@ -1,6 +1,6 @@
 /* tests/acc509-bank-home-screen.test.cjs — ACC-509 (P1, the owner 10 Dec 2026, walk P-01 · P-02 · W-111): the Bank home (BKS014) and the statement header read cleanly.
  * Each check fails when its fix is taken out (the fix named in the message):
- *   1 a month box says what to do: Done · Check · Sign off · Add (Missing for a seat that may not add) · "N to answer"; before the books / not begun / in progress say nothing (bkcNoteOf)
+ *   1 a month box carries a tick when it is signed off and no word otherwise; what is not signed off is said once above the chart (bkcNoteOf)
  *   2 the chart's value labels stand level (valueLabels 'ends') and a long figure on the first or last month is held inside the frame (chart-draw-views.js upright)
  *   3 the Focus button's corner is left free on the Statements bar, so it never overprints Add statement / Hide
  *   4 the trail over a statement's lines is "← Bank" only (the band names the account and the period)
@@ -32,22 +32,15 @@ function chartWorld(mayAdd) {
     bankHomeMayAdd: () => mayAdd, bkcServerFiles: (account, month) => (month === '2026-12' ? [{ open_lines: 3 }] : null), bhcOpenOf: (files) => files[0].open_lines
   };
   vm.createContext(ctx);
-  const owedIn = chart.split('\n').filter((text) => text.startsWith('const bkcOwedIn')).join('');
-  vm.runInContext(owedIn + '\n' + fn(chart, 'bkcToAnswer') + fn(chart, 'bkcStateOf') + fn(chart, 'bkcNoteOf') + "const bkcSignWords = " + chart.slice(chart.indexOf('const bkcSignWords = ') + 21, chart.indexOf('\n', chart.indexOf('const bkcSignWords = '))) + "\nconst bkcLapsed = (account, month) => !!BKST.data && BKST.data.months.indexOf(month) >= 0 && bankHomeLapsed(BKST.data, account, month);this.note = bkcNoteOf;", ctx);
+  const lines = chart.split('\n').filter((text) => text.startsWith('const bkcSigned')).join('');
+  vm.runInContext(fn(chart, 'bkcStateOf') + lines + '\n' + fn(chart, 'bkcNoteOf') + "const bkcLapsed = (account, month) => !!BKST.data && BKST.data.months.indexOf(month) >= 0 && bankHomeLapsed(BKST.data, account, month);this.note = bkcNoteOf;", ctx);
   return ctx.note;
 }
-ok('1 a month box says Done · Check · Sign off · Add, and nothing where nothing is owed', () => {
+ok('1 a month box carries a tick when it is signed off, and no word otherwise (26 Dec: the rest is said once above the chart)', () => {
   const note = chartWorld(true), account = { code: '1500', account_id: 'acc-1500' };
-  assert.strictEqual(note(account, '2026-08'), 'Done');
-  assert.strictEqual(note(account, '2026-09'), 'Check');
-  assert.strictEqual(note(account, '2026-10'), 'Sign off');
-  assert.strictEqual(note(account, '2026-11'), 'Add');
-  assert.strictEqual(note(account, '2026-06'), 'Done', 'signed off with no file kept is still Done');
-  assert.strictEqual(note(account, '2026-12'), '3 to answer', 'the month the server keeps a count for says the count first');
-  ['2026-07', '2027-01'].forEach((month) => assert.strictEqual(note(account, month), '', month + ' is before the books or not begun: no word'));
-});
-ok('1b a seat that may not add is told Missing, never an Add it cannot press (show-action rule)', () => {
-  assert.strictEqual(chartWorld(false)({ code: '1500', account_id: 'acc-1500' }, '2026-11'), 'Missing');
+  assert.strictEqual(note(account, '2026-08'), '✓');
+  assert.strictEqual(note(account, '2026-06'), '✓', 'signed off with no file kept is still signed off');
+  ['2026-09', '2026-10', '2026-11', '2026-12', '2026-07', '2027-01'].forEach((month) => assert.strictEqual(note(account, month), '', month + ': no word under it'));
 });
 
 /* 2 · level value labels, held inside the frame */
