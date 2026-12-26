@@ -25,6 +25,10 @@
    "group": "enrol-ci-after-fix",
    "reason": "a real finding, the guard itself bites on develop (triage DR-1/DR-2 and the guard-ratchet baselines): owner fixes the hits, then the ci.yml step"
   },
+  "e2e/hold-override.test.cjs": {
+   "group": "enrol-ci-after-fix",
+   "reason": "FIN-126: its cases for bkAskRelease, bkNeedAction and the Status word need the lines in public/app/cap-books.js that land in web bundle 2; with them, enrol it in toolset/packs.json and drop this line - added 26 Dec 2026"
+  },
   "e2e/secreopen-xss-handler.test.cjs": {
    "group": "enrol-ci-after-fix",
    "reason": "red on develop 1fad7700b (box run 13 Dec), cause not yet triaged: requireStack: [ '/work/e2e/secreopen-xss-handler.test.cjs' ] | } | Node.js v22.23.5"

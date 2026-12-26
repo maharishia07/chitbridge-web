@@ -20,7 +20,7 @@ const ok = (condition, what) => { checks++; if (!condition) failures++; console.
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (whole, key) => values[key]);
 
-const WHY = 'You can override a hold the auditor put on this entry, and only while it is on hold. Say why.';
+const WHY = 'Only the owner can override a hold, and only one the auditor put on.';
 const heldBill = (verdict) => ({
   ref: 'B-7', bill_no: 'B-7', entry_id: 'e7', date: '2026-12-02', status: 'unpaid', reasons: ['held'], why: 'held', action: 'release',
   mark: { class: 'hold', kind: 'on_hold', by_name: 'Priya (auditor)', at: '2026-12-20', actions: Object.assign({ set: { ok: false } }, verdict ? { set_kinds: { overridden: verdict } } : {}) }

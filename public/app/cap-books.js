@@ -5049,7 +5049,7 @@ function bkNeedAction(pid, row, kind) {
   var word = row.action === 'pay' ? (kind === 'customer' ? 'Receive' : 'Pay') : BK_NEED[row.why] ? BK_NEED[row.why][1] : '';
   if (!word) return '';
   if (row.action === 'terms') return bkSetTermsLink(pid);
-  if ((row.action === 'attach' && !row.chit_id) || (row.action === 'accept' && !(bkMarkControl() && bkMayAccept(row)))) return '';
+  if (row.action === 'attach' && !row.chit_id) return '';
   return '<button type="button" class="cbl-tbtn bk-act" data-cbsid="CMP038-B01"' + bkMountAttribute('CMP038') + ' data-b="need-act-' + esc(row.action) + '" data-testid="bill-act-' + esc(row.ref) + '" onclick="event.stopPropagation();bkNeedDo(\'' + escJs(pid) + "','" + escJs(row.ref) + '\',this)">' + esc(tx(word)) + '</button>';
 }
 /** Attach: pick the file for the bill's chit; a held bill then offers its release, any other reads again (nothing posts by itself) */
@@ -5092,7 +5092,6 @@ async function bkNeedDo(pid, ref, button) {
   else if (row.action === 'attach') await bkNeedAttach(pid, row);
   else if (row.action === 'release') bkAskRelease(pid, row);
   else if (row.action === 'answer') bkNeedAnswer(row, button);
-  else if (row.action === 'accept') bkOpenAccept(pid, row, button);
 }
 function bkBillTitle(row) {
   return [row.bill_no || (row.ref && !cbIsRawId(row.ref) ? row.ref : ''), row.date ? bkDate(row.date) : ''].filter(Boolean).join(' · ');
@@ -5107,7 +5106,10 @@ function bkHeldBy(m) {
 function bkAskRelease(pid, row) {
   var marks = bkMarkControl();
   /* the hold is the AUDITOR's mark (api lib/mark-adopters: only grant:auditor sets): an owner who may not set one is told, not offered a button that would be refused */
-  if (marks && row.entry_id && !marks.mayCheck(row.entry_id)) return bkAskOverride(pid, row, marks); /* FIN-126 (cap-books-override.js): the owner may end it with a reason, when the server says so */
+  if (marks && row.entry_id && !marks.mayCheck(row.entry_id)) {
+    if (typeof toast === 'function') toast(bkHeldBy(row.mark)); /* whoever set the hold releases it (DECISIONS 16 Nov); the owner's override is FIN-126 */
+    return bkPbSet(pid, {}, true);
+  }
   if (!marks || !row.entry_id || typeof CBConfirm !== 'function') return bkPbSet(pid, {}, true);
   CBConfirm(
     tx('Release the hold?'),
@@ -5327,7 +5329,7 @@ function bkBillStatus(row, onTab) {
     reasons.forEach(function (reason) {
       if (reason === 'overdue' && (!row.overdue || onTab !== 'needs')) return; /* ACC-412: the api's one overdue flag (billBands.overdue; false for a no-terms bill); else the Days overdue column says it */ /* the Days overdue column already says it */
       if (reason === 'no_terms' && onTab !== 'needs') return; /* the Due date cell says it, with the link that fixes it */
-      var word = { disputed: CB_SAID.dispute, query: '? Open query', held: '‖ On hold', overridden: 'Waits for the auditor', no_tax_invoice: '⚠ No tax invoice', no_terms: 'No terms', overdue: 'Overdue' }[reason];
+      var word = { disputed: CB_SAID.dispute, query: '? Open query', held: '‖ On hold', no_tax_invoice: '⚠ No tax invoice', no_terms: 'No terms', overdue: 'Overdue' }[reason];
       parts.push('<span class="optchip" data-b="why-' + reason + '" ' + warn + '>' + esc(tx(word)) + '</span>');
     });
     if (parts.length > 2) parts.splice(2, parts.length - 2, '<span class="optchip" data-b="why-more" title="' + esc(reasons.map(function (r) { return tx(BK_NEED[r][0]); }).join(' · ')) + '">+' + (parts.length - 2) + '</span>'); /* one why-chip says the main reason; the rest are a count (the full list on hover) */
