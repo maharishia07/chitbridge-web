@@ -74,8 +74,10 @@ function errLine(testid, words) {
 /** cardScreen(e, screen) → the screen the failure card names (data-cb-screen, ERROR ROUND p6): the error's own, else the caller's, else the screen open now (screenCode, app.html), else '' (QA-201, 14 Dec) */
 function cardScreen(e, screen) { return e.screen || screen || (typeof screenCode === 'function' && screenCode()) || ''; }
 /**
- * ONE SHAPE FOR "IT DID NOT LOAD" (four spellings of it were measured in the app): the failure card the ERROR ROUND reads from the api register row. It shows the register sentence (e.message), the next step (e.hint), Try again when the page gives a retry call, and the code with the request id, small, for support. data-cb-error-code
- * carries the code (ERR-14); data-cb-screen (e.screen) names the screen where the action failed. e.fix = {action | link | none, label} rides on the error (core-answers.js, cbRefusalError) and errFix (core-answers.js, with its cb-fix moves) draws it as ONE button or link (CMP068-B01), nothing when absent. LANGUAGE: the sentence and the fix label read tx keys err.<CODE>.why / err.<CODE>.fix (errWhy), the api's English when a key is missing; data-cb-lang names the card's language. `subject` names what failed; `retry` is a call expression; `screen` is the module's screen id (p6), e.screen wins; with neither, the register code of the screen open now (screenCode, app.html), nothing when none is open (14 Dec, QA-201: 27 of 31 callers passed no screen).
+ * ONE SHAPE FOR "IT DID NOT LOAD" (four spellings of it were measured in the app): the failure card the ERROR ROUND reads from the api register row.
+ * It shows the register sentence (e.message), the next step (e.hint), Try again when the page gives a retry call, and the code with the request id, small, for support. data-cb-error-code
+ * carries the code (ERR-14); data-cb-screen (e.screen) names the screen where the action failed. e.fix = {action | link | none, label} rides on the error (core-answers.js, cbRefusalError)
+ * and errFix (core-answers.js, with its cb-fix moves) draws it as ONE button or link (CMP068-B01), nothing when absent. LANGUAGE: the sentence and the fix label read tx keys err.<CODE>.why / err.<CODE>.fix (errWhy), the api's English when a key is missing; data-cb-lang names the card's language. `subject` names what failed; `retry` is a call expression; `screen` is the module's screen id (p6), e.screen wins; with neither, the register code of the screen open now (screenCode, app.html), nothing when none is open (14 Dec, QA-201: 27 of 31 callers passed no screen).
  */
 function scrErr(raw, subject, retry, screen) {
   var e = raw || {}, name = subject || e.capability || '', where = cardScreen(e, screen), ref = [e.code, e.requestId && (e.status >= 500 ? tx('Quote this reference:') + ' ' : '') + e.requestId].filter(Boolean).join(' · ');
@@ -183,8 +185,10 @@ function packRegForm(cc) {
   return (pack && pack.tax && pack.tax.registrationForm) || REG_FORM_NONE;
 }
 /* ⭐ FX-QA1 + STD2: THE PACK'S OWN WORDS for what a form asks — the tax id, the postal code, the region. ONE helper; a screen never types "GSTIN" or "PIN".
-   The pack's `words` first (engines: `words: { taxId, postcode, region }` — not yet carried); then the words keyed by the pack's id here — the tax id is the api's profile.taxIdWordOf answer for the same pack (what GET /entities/constitutions sends as countries[].tax.id); NO pack known → NEUTRAL words,
-   never India's (STD2: no India for an unstated country). English is the key: the caller passes the word through tx. NAMES-1 (2026-10-17, Athi): `stock` = what the shop calls the goods it holds — Inventory for a US shop, Stock elsewhere and with no country.
+   The pack's `words` first (engines: `words: { taxId, postcode, region }` — not yet carried); then the words keyed by the pack's id here — the tax id is
+   the api's profile.taxIdWordOf answer for the same pack (what GET /entities/constitutions sends as countries[].tax.id); NO pack known → NEUTRAL words,
+   never India's (STD2: no India for an unstated country). English is the key: the caller passes the word through tx.
+   NAMES-1 (2026-10-17, Athi): `stock` = what the shop calls the goods it holds — Inventory for a US shop, Stock elsewhere and with no country.
    A row names only the words that differ; a missing word is the neutral one. A page without the registry (Home loads no engine/tax.js) keys the
    row by the country code the caller passes — each pack's id is its country's code. */
 var PACK_WORDS = {
@@ -270,7 +274,8 @@ function cbSumByCurrency(rows, amtKey, curKey) {
     .sort((first, second) => second.total - first.total);
 }
 /**
- * Render what cbSumByCurrency returns. One currency prints as a plain amount; several print side by side with the reason stated, because a reader seeing two figures will otherwise wonder which one is the answer.
+ * Render what cbSumByCurrency returns. One currency prints as a plain amount; several print side by side with
+ * the reason stated, because a reader seeing two figures will otherwise wonder which one is the answer.
  */
 function cbMoneyList(list, opts) {
   opts = opts || {};
@@ -290,8 +295,10 @@ function nm(v, fb) {
   return esc(v || fb || '—');
 } /* R3: one name-with-fallback — esc(display_name || fallback) */
 /**
- * ⚠️ THE en-IN PIN IS GONE. It was deliberate and its reason was good — "so time is deterministic across browsers" for the tests — but it showed 09:15 pm to a reader in Tokyo (21:15) and Dubai (09:15 م). Keeping
- * the test honest and the product wrong is the wrong trade: determinism belongs in the TEST, by setting a locale, not in the product by denying every reader their own. ⚠️ A reader who has chosen nothing gets their shop's country format, else the browser's (engines locale, XC-1119) — never a fixed country.
+ * ⚠️ THE en-IN PIN IS GONE. It was deliberate and its reason was good — "so time is deterministic across
+ * browsers" for the tests — but it showed 09:15 pm to a reader in Tokyo (21:15) and Dubai (09:15 م). Keeping
+ * the test honest and the product wrong is the wrong trade: determinism belongs in the TEST, by setting a locale, not in the product by denying every reader their own.
+ * ⚠️ A reader who has chosen nothing gets their shop's country format, else the browser's (engines locale, XC-1119) — never a fixed country.
  */
 function fmtAt(ts) {
   return CBLocale.time(ts);
@@ -303,8 +310,10 @@ function cbTagTries(format, lang) {
   return [region ? lang + '-' + region + unicodeExt : '', lang + unicodeExt, lang];
 }
 /**
- * ONE READER FOR EVERY DATE AND TIME (walks I-F-14, L-F-01, 21 Nov): a UAE shop's format tag is ar-AE, so CBLocale.date/time put "21 نوفمبر 2026" and "01:42 م" inside English sentences, two scripts on one line. The rule: the WORDS (month, weekday, am/pm) are the language the person chose (CBLocale.lang()), the order, numerals and
- * clock come from the format tag's region, the zone is CBLocale.zoned() (the chosen zone). en + ar-AE reads through "en-AE" ("21 Nov 2026", "1:42 pm"); a person whose language IS the format's language gets the engine's own tag untouched. Never a mix inside one sentence.
+ * ONE READER FOR EVERY DATE AND TIME (walks I-F-14, L-F-01, 21 Nov): a UAE shop's format tag is ar-AE, so CBLocale.date/time put "21 نوفمبر 2026" and "01:42 م" inside
+ * English sentences, two scripts on one line. The rule: the WORDS (month, weekday, am/pm) are the language the person chose (CBLocale.lang()), the order, numerals and
+ * clock come from the format tag's region, the zone is CBLocale.zoned() (the chosen zone). en + ar-AE reads through "en-AE" ("21 Nov 2026", "1:42 pm");
+ * a person whose language IS the format's language gets the engine's own tag untouched. Never a mix inside one sentence.
  * The engine file is adopted (DO NOT EDIT), so the one reader is installed over CBLocale.date/time/datetime here, once; every call site is covered.
  */
 function cbReadTag() {
@@ -370,9 +379,12 @@ function timeAgo(ts) {
   return Math.floor(hours / 24) + 'd ago';
 }
 /**
- * R7: one empty-state + one loader — every list re-hand-rolled these. (sub may contain HTML; title is escaped.) *
- * ⭐ `act` — THE EMPTY STATE OFFERS THE NEXT STEP. An empty screen is the FIRST screen: it is what a new user and every prospect sees before there is any data to look at, and ours described the next step in prose ("Add one with + New product") while making them go find the button. Naming the action and not offering it is the one thing an empty state must never do — it is the only moment where the app knows exactly what the
- * person should do next. *
+ * R7: one empty-state + one loader — every list re-hand-rolled these. (sub may contain HTML; title is escaped.)
+ *
+ * ⭐ `act` — THE EMPTY STATE OFFERS THE NEXT STEP. An empty screen is the FIRST screen: it is what a new user and every prospect sees before there is any data to look at, and ours described the next step in prose
+ * ("Add one with + New product") while making them go find the button. Naming the action and not offering it is the one thing an empty state must never do — it is the only moment where the app knows exactly what the
+ * person should do next.
+ *
  *   act = { label:'+ New product', onclick:"newProduct()" }
  */
 function emptyState(icon, title, sub, node) {
@@ -391,9 +403,12 @@ function loader(label) {
   );
 }
 /**
- * ⚠️⚠️ CCY_LOCALE IS GONE, AND ITS REMOVAL IS THE POINT. It mapped a CURRENCY to a LOCALE — INR→en-IN, USD→en-US — and then formatted money with the locale of the MONEY instead of the locale of the READER.
- * Measured: every viewer of a USD price saw $123,456.50 (US grouping) and every viewer of an INR price saw ₹1,23,456.50 (Indian lakh grouping), whoever they were. A French reader got lakh grouping. An Indian reader
- * got US grouping. Both wrong, and wrong for everyone except the one reader the mapping happened to suit. *
+ * ⚠️⚠️ CCY_LOCALE IS GONE, AND ITS REMOVAL IS THE POINT. It mapped a CURRENCY to a LOCALE — INR→en-IN,
+ * USD→en-US — and then formatted money with the locale of the MONEY instead of the locale of the READER.
+ * Measured: every viewer of a USD price saw $123,456.50 (US grouping) and every viewer of an INR price saw
+ * ₹1,23,456.50 (Indian lakh grouping), whoever they were. A French reader got lakh grouping. An Indian reader
+ * got US grouping. Both wrong, and wrong for everyone except the one reader the mapping happened to suit.
+ *
  * The currency decides the SYMBOL. The reader decides the FORMAT. They are independent.
  */
 /* ONE money formatter, and it now asks the localisation layer. See the note above CCY_LOCALE's removal. */
