@@ -64,6 +64,8 @@ jobs:
         run: node e2e/date-field-guard.cjs
       - name: Circle error capture (every api read and write of the auditor circle paints its failure through the one renderer; leaks only fall)
         run: node e2e/guard-circle-errors.cjs --leaks --all --table
+      - name: A failed read is said, never shown as none (REP-91, SET-100, OPS-144)
+        run: node e2e/failed-reads-said.cjs
       - name: No function declared and never called (a split that drops a call; orphan ratchet)
         run: node e2e/guard-orphan-fns.cjs
       - name: The keyboard-shortcut register is well formed (MNT-63)
@@ -206,12 +208,18 @@ jobs:
         run: node tests/chart-draw-status-rows-load-1222.test.cjs
       - name: the value axis of the month charts (round start, amounts at the side, no amount on the line)
         run: node tests/chart-axis-1225.test.cjs
+      - name: columns at most 56 px and small amounts written whole, at one, two and twelve months
+        run: node tests/chart-columns-1226.test.cjs
       - name: the two written forms of a day (02 Jan 27 in tables, 02 Jan 2027 in titles and on paper)
         run: node tests/date-forms-1226.test.cjs
+      - name: An English short month is three letters, all twelve; other languages keep their own
+        run: node tests/month-three-letters-1227.test.cjs
       - name: a chart is drawn by CBDraw, no page file brings its own scale (the named list only shrinks)
         run: node tests/guard-own-chart-scale-1226.test.cjs
       - name: the arrow's own tab carries only the content
         run: node tests/sheet-tab-1226.test.cjs
+      - name: a written day carries its year (UX-294; the named places still to do only shrink)
+        run: node tests/date-year-1226.test.cjs
       - name: the Focus arrow stands on the page title row
         run: node tests/focus-arrow-title-row-1226.test.cjs
       - name: DUP-AUDIT 3,4,5,7 + A8,A9 one definition each (books start, running balance, month of a day, server verdicts)
@@ -884,6 +892,8 @@ jobs:
           node tests/dispute-state-word.test.cjs
           node tests/firm-walk-1225.test.cjs
           node tests/books-daybook-rows.test.cjs
+          node tests/shop-autosave-leave.test.cjs
+          node tests/shop-profile-autosave-1227.test.cjs
           node tests/books-form-switch.test.cjs
           node tests/books-places.test.cjs
           node tests/newentry-page-1226.test.cjs
@@ -1228,6 +1238,8 @@ jobs:
             e2e/bank-groups.test.cjs \
             e2e/bank-group-board.test.cjs \
             e2e/chart-draw-calendar.test.cjs \
+            tests/cal-days-1226.test.cjs \
+            tests/shop-days-1226.test.cjs \
             e2e/chart-draw-control.test.cjs \
             e2e/bank-group-answer-1224.test.cjs \
             e2e/bank-group-leave.test.cjs \

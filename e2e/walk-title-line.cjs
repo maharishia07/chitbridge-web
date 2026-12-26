@@ -43,7 +43,18 @@ const measure = () => {
   const parts = shown(bar) ? Array.from(bar.querySelectorAll('*')).filter(shown) : [];
   const lowest = parts.reduce((low, node) => Math.max(low, Math.round(node.getBoundingClientRect().bottom)), 0);
   const choices = document.querySelector('[data-testid="pl-bar"]'), pick = choices && choices.querySelector('select');
-  return { pane: true, paneTop: top, lowest, barEnds: shown(bar) ? Math.round(bar.getBoundingClientRect().bottom) : 0, inTitle: !!(more && more.children.length),
+  /* a box cuts its words when it is narrower than the same box left to its own width */
+  const cut = choices ? Array.from(choices.querySelectorAll('select')).filter((one) => {
+    const free = one.cloneNode(true);
+    free.style.cssText = 'width:auto;max-width:none;min-width:0;flex:0 0 auto';
+    /* Export is a list of actions: the box only ever shows its own word, so only that word has to be whole */
+    if (/-export$/.test(one.getAttribute('data-testid') || '')) Array.from(free.options).forEach((item) => { if (item.index !== one.selectedIndex) item.textContent = ''; });
+    one.parentNode.appendChild(free);
+    const wanted = free.offsetWidth;
+    free.remove();
+    return one.offsetWidth < wanted - 1;
+  }).map((one) => (one.options[one.selectedIndex] || {}).textContent || '') : [];
+  return { cut, pane: true, paneTop: top, lowest, barEnds: shown(bar) ? Math.round(bar.getBoundingClientRect().bottom) : 0, inTitle: !!(more && more.children.length),
     choices: choices ? Math.round(choices.getBoundingClientRect().height) : 0, choice: pick ? Math.round(pick.getBoundingClientRect().height) : 0, sideways: document.documentElement.scrollWidth - window.innerWidth };
 };
 
@@ -70,7 +81,7 @@ W.run('title-line', async (w) => {
           await page.screenshot({ path: path.join(SHOTS, 'title-' + tab + '-' + vp.width + '-' + theme + '.png') });
         }
         if (production.length) throw new Error('a request went to a production host');
-        const fine = (s) => s.pane && s.lowest <= s.paneTop + 1 && s.barEnds <= s.paneTop + 1 && s.sideways <= 1 && (tab !== 'pl' || (s.choice > 0 && s.choices < s.choice * 1.6));
+        const fine = (s) => s.pane && s.lowest <= s.paneTop + 1 && s.barEnds <= s.paneTop + 1 && s.sideways <= 1 && (tab !== 'pl' || (s.choice > 0 && s.choices < s.choice * 1.6 && !s.cut.length));
         return { ok: fine(saw.light) && fine(saw.dark), saw: JSON.stringify(saw) };
       });
     }

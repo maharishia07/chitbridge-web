@@ -647,7 +647,7 @@
        values, and Cream (no overrides, so no data-themed) is left alone, so a page that never chooses a theme is byte-for-byte what it was. */
     ':root[data-tokens="list"][data-themed]{--page:var(--paper,#FCFAF5);--panel:var(--gold-soft,#F3EFE6);--line-soft:var(--line,#E6E0D2);--hair:var(--gold-soft,#F0ECE2);' +
     '--muted:var(--grey,#5E594D);--faint:var(--grey-3,#8A8374);--ghost:var(--grey-4,#A8A295);--green:var(--ok,#16693F);--green-d:var(--ok-2,#0D4A2B);--green-t:var(--ok-tint,#E8F4ED);--green-b:var(--ok-3,#A9D3BC);' +
-    '--red:var(--disp,#C4562F);--red-t:var(--danger-tint,#FBEAE3);--red-b:var(--disp-2,#E7B9A8);--red-i:var(--disp-2,#8E3517);--amber-t:var(--warn-tint,#FDF3DC);--amber-i:var(--warn-2,#7A5205);' +
+    '--red:var(--disp,#C4562F);--red-t:var(--danger-tint,#FBEAE3);--red-b:var(--disp-2,#E7B9A8);--red-i:color-mix(in srgb,var(--disp-2,#8E3517) 70%,var(--ink,#2A2418));--amber-t:var(--warn-tint,#FDF3DC);--amber-i:var(--warn-2,#7A5205);' +
     '--blue-t:var(--blue-tint-bg,var(--blue-tint,#E4EEFA));--blue-b:var(--blue-tint-line,#B9D2EF);--blue-i:var(--blue-d,#174A87)}' +
     /* LW25-24: names the pages read with a fixed light fallback that no theme defined (the BAS link 2.68 to 1 in Slate, the Bank warning boxes 1.1 to 1): a CHOSEN theme now gives each its own token; the untouched default keeps the fallbacks, so it looks as before */
     ':root[data-themed]{--link:var(--blue-d,#1a5f8a);--amber-bg:var(--warn-tint,#FFF6E0);--red-bg:var(--danger-tint,#FDECEA);--hl:var(--blue-tint,#eef4ff);--hov:var(--gold-soft,#f1f1f1);--sh-mut:var(--grey,#6b7280)}' +

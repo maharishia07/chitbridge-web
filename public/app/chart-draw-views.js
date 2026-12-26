@@ -281,7 +281,7 @@
     var opts = columnRoom(points, asked),
       range = rangeOf(points, opts),
       step = stepOf(points, opts),
-      width = Math.max(4, Math.floor(step * 0.6)),
+      width = Math.max(4, Math.min(56 /* widest column, centred on its month */, Math.floor(step * 0.6))),
       zero = heightOf(0, range),
       spots = columnSpots(points, opts);
     var body = points
