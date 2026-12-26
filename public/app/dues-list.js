@@ -33,13 +33,15 @@
   function pressedRows(rows, band) {
     return band ? rows.filter(function (row) { return row.late_band === band && Number(row.balance_minor) > 0; }) : rows;
   }
+  /** a date as tables say it: "02 Jan 27" */
+  function tableDay(day) { return CBLocale.date(day, { day: '2-digit', month: 'short', year: '2-digit' }); }
   function contactWords(contact) {
     if (!contact) return '';
-    return txf(CONTACT[contact.kind] || '{day}', { day: bkDate(contact.day) });
+    return txf(CONTACT[contact.kind] || '{day}', { day: tableDay(contact.day) });
   }
   function nextWords(row, currency) {
     var said = [];
-    if (row.promise) said.push(txf('Promised {amount} on {day}', { amount: bkMoney(row.promise.amount_minor, currency), day: bkDate(row.promise.day) }));
+    if (row.promise) said.push(txf('Promised {amount} on {day}', { amount: bkMoney(row.promise.amount_minor, currency), day: tableDay(row.promise.day) }));
     var step = row.next_step && row.next_step.step;
     if (step === 'call') said.push(tx('Call: the promised day has passed'));
     if (step === 'remind') said.push(tx('Remind'));
@@ -48,6 +50,10 @@
   function lateCell(row, currency) {
     if (!row.days_late) return bkLgDash();
     return '<b>' + esc(bkMoney(row.late_minor, currency)) + '</b> <span style="color:var(--grey)">· ' + esc(txn('{n} day', '{n} days', row.days_late, { n: row.days_late })) + '</span>';
+  }
+  function oldestCell(row) {
+    var age = bkDuesAge(row);
+    return row.oldest_due ? esc(tableDay(row.oldest_due)) + (age ? ' <span style="color:var(--grey)">· ' + esc(tx(age)) + '</span>' : '') : bkLgDash();
   }
   function columns(currency, old) {
     var names = Object.assign({}, old.party, {
@@ -58,7 +64,7 @@
       old.needs,
       old.due,
       { key: 'late', label: tx('Late'), prio: 1, num: true, sort: 'late', w: 150, html: true, cell: function (row) { return lateCell(row, currency); } },
-      old.oldest,
+      Object.assign({}, old.oldest, { w: 170, cell: oldestCell }),
       { key: 'contact', label: tx('Last contact'), prio: 4, w: 140, html: true, cell: function (row) { return esc(contactWords(row.last_contact)) || bkLgDash(); } },
       { key: 'next', label: tx('Next'), prio: 2, w: 220, html: true, cell: function (row) { return esc(nextWords(row, currency)) || bkLgDash(); } },
       old.act
@@ -68,7 +74,7 @@
   function headWords(totals, currency) {
     return function (pressed) {
       var band = BANDS.filter(function (one) { return one[0] === pressed; })[0];
-      if (!band) return txf('Customers by their oldest late bill · late in all {amount}', { amount: bkMoney(totals.late.minor, currency) });
+      if (!band) return txf('{basis} · late in all {amount}', { basis: root.CBTileList.basis.oldestBill(), amount: bkMoney(totals.late.minor, currency) });
       return txf('{band}: press the tile again to see everybody', { band: tx(band[1]) });
     };
   }
