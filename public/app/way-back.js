@@ -52,6 +52,7 @@
     pressed = '';
     note(stamp, page);
     untouched = true;
+    if (page !== leaving) top(true); /* another page opened by a press starts at its top; a period, a filter or a tab keeps the address's page and the place */
   };
   history.replaceState = function (state, title, url) {
     var current = stampOf(history.state) || { n: here.n, from: here.from };
@@ -73,10 +74,12 @@
       if (returning) restore(stamp.n);
       return;
     }
+    var another = page !== here.page;
     stamp = { n: here.n + 1, from: pressed === 'menu' ? null : page === here.page ? here.from : pressed === 'inside' ? { page: here.page, n: here.n } : null };
     replace(stamped(history.state, stamp), '');
     pressed = '';
     note(stamp, page);
+    if (another) top(true);
   }
 
   /* ── the place in the list ── */
@@ -105,18 +108,19 @@
         box.scrollTop = wanted[key];
         return Math.abs(box.scrollTop - wanted[key]) > 2;
       });
-      if (left.length && ++tries < 20 && here.n === n) root.setTimeout(again, 150);
+      /* Back arrives before the page is painted: the place can "hold" on the page being left and be lost when its own content comes, so it is set again for a moment, until a press */
+      if ((left.length || tries < 8) && ++tries < 20 && here.n === n && !pressed) root.setTimeout(again, 150);
       else settling = 0;
     })();
   }
 
   /** a page chosen from the menu opens at its top: the window and every box that had been scrolled go back to 0, now and once the page has painted. Only "Back to <page>" returns to the old place (restore) */
-  function top() {
+  function top(pageOnly) {
     var opened = here.n;
     function reset() {
       if (here.n !== opened) return;
       if (root.scrollTo) root.scrollTo(0, 0);
-      if (document.querySelectorAll) Array.prototype.forEach.call(document.querySelectorAll('.main, .main *, .content, .content *'), function (box) { if (box.scrollTop) box.scrollTop = 0; }); /* accounts.html scrolls <main class="main">, above .content */
+      if (document.querySelectorAll) Array.prototype.forEach.call(document.querySelectorAll(pageOnly ? '.main, .content' : '.main, .main *, .content, .content *'), function (box) { if (box.scrollTop) box.scrollTop = 0; }); /* accounts.html scrolls <main class="main">, above .content; after a press in the page its inner panes (a ledger tree) keep their place */
       (places[opened] = {});
     }
     settling = Date.now() + 500;
