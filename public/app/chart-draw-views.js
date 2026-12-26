@@ -237,26 +237,40 @@
     var colour = opts.lineColour ? opts.lineColour() : LINE;
     return frame(CBDraw.axis.ground(opts, range) + areaUnder(runs, range, colour, opts.tid) + (path ? '<path d="' + path.trim() + '" style="fill:none;stroke:' + colour + ';stroke-width:2"/>' : '') + dots + labels, chartHeight(points, opts, layout), opts);
   }
-  /** one column's amounts stand level, so two neighbours can be wider than their months: then every second one stands a line further out; meet = do they still */
+  /** would neighbouring columns' amounts meet on one line, or even on two */
   function columnLevels(points, opts) {
-    var long = points.map(function (point) { return textOf(point, opts).length * AMOUNT_CHAR; }), step = stepOf(points, opts);
+    var long = points.map(function (point) { return textOf(point, opts).length * AMOUNT_CHAR; }), step = stepOf(points, opts); /* sum-ok: pixels of an amount on the drawing, no money */
     var close = function (apart) { return long.some(function (wide, at) { return at >= apart && (wide + long[at - apart]) / 2 + 4 > step * apart; }); }; /* sum-ok: pixels of two amounts side by side, no money */
-    return { two: close(1), meet: close(2) };
+    return { meet: close(2) };
   }
-  /** the amount at a column's own end: above a gain, below a loss, level */
-  function columnAmount(point, at, box, opts) {
-    var text = textOf(point, opts);
-    if (!text) return '';
-    var spot = levelAnchor(text, at.x, leftOf(opts), widthOf(opts)), y = at.down ? box.foot + 12 + at.out : box.top - 5 - at.out; /* sum-ok: where an amount stands on the drawing */
-    return '<text x="' + spot.x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + spot.anchor + '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + ';' + CBDraw.axis.GROUND + '">' + escape(text) + '</text>';
+  /** the box of each column amount: level, at its column's own end (above a gain, below a loss); one that would meet an earlier one stands a line further out */
+  function columnSpots(points, opts) {
+    var range = rangeOf(points, opts), zero = heightOf(0, range), placed = [];
+    return points.map(function (point, index) {
+      var value = figure(point.value), text = textOf(point, opts);
+      if (value === null || !text) return null;
+      var spot = levelAnchor(text, middleOf(index, points, opts), leftOf(opts), widthOf(opts)), wide = text.length * AMOUNT_CHAR; /* sum-ok: pixels of an amount on the drawing, no money */
+      var left = spot.x - (spot.anchor === 'start' ? 0 : spot.anchor === 'end' ? wide : wide / 2); /* sum-ok: pixels of the drawing, no money */
+      var out = value < 0 ? AMOUNT_LINE : -AMOUNT_LINE, y = value < 0 ? Math.max(zero + 1, heightOf(value, range)) + AMOUNT_LINE : Math.min(zero - 1, heightOf(value, range)) - 5; /* sum-ok: where an amount stands on the drawing */
+      var meets = function (other) { return left < other.right + 4 && other.left < left + wide + 4 && Math.abs(y - other.y) < AMOUNT_LINE; }; /* sum-ok: pixels of the drawing, no money */
+      while (placed.some(meets)) y += out; /* sum-ok: one line further out, pixels */
+      var made = { x: spot.x, anchor: spot.anchor, y: y, left: left, right: left + wide, text: text }; /* sum-ok: pixels of the drawing, no money */
+      placed.push(made);
+      return made;
+    });
   }
   /** the room the columns' amounts take over the plot and under it */
   function columnRoom(points, asked) {
-    var two = columnLevels(points, asked).two ? AMOUNT_LINE : 0;
     var loss = points.some(function (point) { return figure(point.value) < 0; });
-    var opts = Object.assign({}, asked, { over: two, under: loss ? AMOUNT_LINE + 2 + two : 0 }); /* sum-ok: pixels of the drawing, no money */
+    var opts = Object.assign({}, asked, { over: 0, under: 0 });
     if (isInside(asked) && loss && points.some(function (point) { return figure(point.value) > 0; })) opts.plot = BOTH_WAYS_PLOT;
-    return opts;
+    var spots = columnSpots(points, opts).filter(Boolean), foot = topOf(opts) + plotOf(opts);
+    var over = Math.max.apply(null, spots.map(function (spot) { return 10 - spot.y; }).concat(0)); /* sum-ok: pixels of the drawing, no money */
+    var under = Math.max.apply(null, spots.map(function (spot) { return spot.y + 3 - foot; }).concat(0)); /* sum-ok: pixels of the drawing, no money */
+    return Object.assign(opts, { over: Math.ceil(over), under: Math.ceil(under) });
+  }
+  function columnAmount(spot, opts) {
+    return !spot ? '' : '<text x="' + spot.x.toFixed(1) + '" y="' + spot.y.toFixed(1) + '" text-anchor="' + spot.anchor + '" data-testid="' + escape(opts.tid + '-value') + '" style="font:11px var(--mono,monospace);fill:' + TEXT_COLOUR + ';' + CBDraw.axis.GROUND + '">' + escape(spot.text) + '</text>';
   }
   function columnsView(points, asked) {
     var opts = columnRoom(points, asked),
@@ -264,7 +278,7 @@
       step = stepOf(points, opts),
       width = Math.max(4, Math.floor(step * 0.6)),
       zero = heightOf(0, range),
-      two = columnLevels(points, opts).two;
+      spots = columnSpots(points, opts);
     var body = points
       .map(function (point, index) {
         var value = figure(point.value),
@@ -274,7 +288,7 @@
           top = value >= 0 ? zero - height : zero;
         var at = 'x="' + (x - width / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + width + '" height="' + height.toFixed(1) + '"';
         var rect = isInside(opts) ? CBDraw.inside.fill(point, opts, at) : '<rect ' + at + ' rx="2" style="fill:' + colourFor(point, opts) + '"/>';
-        return pointGroup(point, rect + columnAmount(point, { x: x, down: value < 0, out: two && index % 2 ? AMOUNT_LINE : 0 }, { top: top, foot: top + height }, opts), opts);
+        return pointGroup(point, rect + columnAmount(spots[index], opts), opts);
       })
       .join('');
     var layout = noteLayout(points, opts), labels = points
