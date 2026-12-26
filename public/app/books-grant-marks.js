@@ -110,7 +110,7 @@
   }
   /** a receipt from the firm's seat: an adviser may add one, an auditor never; the server decides again (POST /api/books/evidence) and its words are shown */
   function firmMayAttach() {
-    return grantKit.viewState.o.member.role === 'adviser';
+    return root.CBBooksActing.isAdviser(); /* the one decider; the view entered this client's books with the member's role before any mark is drawn */
   }
   function firmAttach(entry) {
     return root.CBEvidence.upload(entry, function (body) { return grantKit.viewState.o.call('POST', '/api/books/evidence', body, root.CBBooksActing.headers()); });
