@@ -1,7 +1,7 @@
 /* app/place-risk-market.js — the Market part of Risk & Compliance: items that cost more to buy while the selling price has not caught up. Until the server sends them it says so.
  * ID        LIB019
  * OWNER     cb-compliance
- * OWNS      the registration 'market' (switch word risk-market; this file is fetched only when the word is on, books-places.js)
+ * OWNS      the registration 'market' (switch word "risk-market"; this file is fetched only when the word is on, books-places.js)
  * CALLED BY app/books-places.js (fetch) · cap-books-risk.js through CBRiskParts (CBRiskParts.add; risk-parts.js is on the page before any part is fetched)
  * FLOW      word on ──▶ this file adds its part ──▶ the market figures of GET /api/books/risk (none yet: "not ready yet"), else one row an item
  * CARD      21-compliance-attestation-and-trade/README
