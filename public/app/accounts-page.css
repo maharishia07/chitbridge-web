@@ -451,6 +451,16 @@ body.bk-on #bkl_bank>.cbl{flex:1 1 auto;min-height:0}
   #bk_body [data-testid="pr-close-card"] .supacts{margin:0}
   #bk_body .pe-fold{max-width:none;padding:6px 14px;margin:6px 0 0;gap:4px}#bk_body .pe-fold>summary{cursor:pointer}#bk_body .pe-notes{margin:0;padding-inline-start:18px;list-style:disc;display:flex;flex-direction:column;gap:4px}#pr_host:has(>[data-testid="pr-basis"][open])>.pe-sticky-foot{position:static;box-shadow:none}/* the opened notes are never under the Close card */
 }
+/* a short wide window (1138x640): the Close box stands beside the boxes table, the folded notes above it - the table reaches the window foot and six boxes are read */
+@media (min-width:1137px) and (max-height:700px){ /* 1137: the narrowest window that leaves the table its 621 px beside the box (below it the list draws cards) */
+  #bk_body #pr_host:has(>[data-testid="pr-close-card"]){display:grid;grid-template-columns:minmax(0,1fr) 178px;grid-template-rows:auto auto auto 1fr;column-gap:8px;align-content:start}
+  #bk_body #pr_host:has(>[data-testid="pr-close-card"])>*{grid-column:1/-1;min-width:0}
+  #bk_body #pr_host:has(>[data-testid="pr-close-card"])>#pr_list{grid-column:1;grid-row:span 2}
+  #bk_body #pr_host>.pe-fold:not([open]),#bk_body #pr_host>[data-testid="pr-close-card"].pe-card{grid-column:2;align-self:start}
+  #bk_body #pr_host>[data-testid="pr-close-card"].pe-card{position:static;box-shadow:none;flex-direction:column;align-items:stretch;gap:6px;padding:8px}
+  #bk_body #pr_host>[data-testid="pr-close-card"] .supacts button{white-space:normal;width:100%;padding-inline:6px}
+}
+
 /* the repeat rule (Athi 21 Nov): an action that is the same on every row shows on the row you point at or tab into, not 40 times down the page (Dues: Receive and Remind x40). Opacity, not display: a keyboard still reaches it and the row does not jump. A touch screen has no pointing, so it keeps them. */
 @media (hover:hover){.cbl-list:has(.cbl-row~.cbl-row~.cbl-row~.cbl-row) .cbl-row:not(:hover):not(:focus-within) [data-testid^="dues-pay-"],.cbl-list:has(.cbl-row~.cbl-row~.cbl-row~.cbl-row) .cbl-row:not(:hover):not(:focus-within) [data-testid^="dues-remind-"]{opacity:0}}/* RW1-15 (Athi 21 Nov: at most 3 repeats a screen): a list of 3 rows or fewer shows the action on every row, never a blank column; only a list of 4+ rows keeps it for the row pointed at */
 
