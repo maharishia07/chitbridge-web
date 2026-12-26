@@ -142,6 +142,7 @@ async function renewAndEarlier(browser, base, session) {
   const { context, page, broke } = await open(browser, base, session);
   await byId(page, 'rk-register').waitFor({ timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(1200);
+  const before = await textOf(page, 'rk-compliance');
   const link = page.locator('[data-testid="rk-compliance"] a[data-cbsid="BKS031-B14"]', { hasText: 'Renew' }).first();
   ok('renew: a Renew link stands', (await link.count()) === 1);
   const [box] = await Promise.all([context.waitForEvent('page'), link.click()]);
@@ -170,7 +171,7 @@ async function renewAndEarlier(browser, base, session) {
     await back.click();
     await page.waitForTimeout(3000);
     const after = await textOf(page, 'rk-compliance');
-    ok('earlier: put back, the paper is to be renewed again', /Renew soon/.test(after), after);
+    ok('earlier: put back, the list says what it said before the renewal', after === before && !/earlier: valid until/.test(after), after + ' || before: ' + before);
     await shot(page, 'put-back-1366');
   }
   ok('renew and put back: no page error', !broke.length, broke.join(' | '));
