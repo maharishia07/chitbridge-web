@@ -31,6 +31,15 @@ assert.strictEqual(amounts(win.shownLines(out, { only: 'all', over: '', under: '
 assert.strictEqual(amounts(win.shownLines(out, { only: 'all', over: '', under: '', sort: 'amount' }, {})), '41800,5500,4400');
 assert.strictEqual(amounts(win.shownLines(out, { only: 'twins', over: '', under: '', sort: 'date' }, { 1: true })), '4400', 'only the marked twins');
 ok('At least, Under, Largest first and the twins keep what they say');
+assert.strictEqual(amounts(win.shownLines(out, { only: 'all', over: '', under: '', sort: 'newest' }, {})), '41800,5500,4400', 'newest first: October, September, August');
+assert.strictEqual(amounts(win.shownLines(out, { only: 'all', over: '', under: '', sort: 'smallest' }, {})), '4400,5500,41800');
+ok('Newest first and Smallest first order the same lines');
+/* what is chosen shows as a chip each, with its own ×; HAND: 55.00 is 5500, 418.00 is 41800 */
+const narrow = require('../public/app/books-ledger-window-narrow.js');
+global.txf = (words, values) => words.replace(/\{(\w+)\}/g, (_, name) => values[name]);
+const chips = narrow.chips({ state: { only: 'twins', over: '55', under: '418', days: null }, currency: 'AUD', amount: (minor) => String(minor) });
+assert.deepStrictEqual(chips.map((chip) => [chip.key, chip.words]), [['over', 'At least 5500'], ['under', 'Under 41800'], ['only', 'Same day, same amount']]);
+ok('a chip for each thing chosen, none for what is not');
 /* the ledger box's button: the window only with the switch on */
 const owned = (on) => {
   const names = [];
@@ -68,11 +77,13 @@ const opened = async (read) => {
   const html = await opened(() => Promise.resolve(Object.assign({ account: { name: 'Bank' }, closing_minor: 1 }, reply)));
   ['«Money out» · 3', '«Money in» · 1', '«At least»', '«Under»', '«Balance»', '«Largest first»'].forEach((words) => assert.ok(html.includes(words), words));
   assert.strictEqual(win.linesOf(reply, bank[0]).length, 3);
-  ['ledger-window-all', 'ledger-window-twins', 'ledger-window-largest'].forEach((id) => assert.ok(new RegExp('class="bgb-views"[^>]*>(<button[^<]*</button>)*<button[^>]*data-testid="' + id + '"').test(html), id));
   ok('the window opens on money out, both counts shown, words through the string layer');
-  /* Athi 25 Dec 15:10: the two sides stand beside the account name, Close alone after them; how many and how much heads the list, not the filter row */
+  /* Athi 26 Dec, the drawing ledger-top.html: title and Close on the first row; the two sides, Filters and Sort in ONE row under it; how many and how much heads the list */
   const at = (id) => html.indexOf('data-testid="' + id + '"');
-  assert.ok(at('ledger-window-title') < at('ledger-window-side') && at('ledger-window-side') < at('ledger-window-close') && !html.includes('class="grow"'));
+  assert.ok(at('ledger-window-title') < at('ledger-window-close') && at('ledger-window-close') < at('ledger-window-side') && !html.includes('class="grow"'));
+  assert.ok(at('ledger-window-side') < at('ledger-window-filters') && at('ledger-window-filters') < at('ledger-window-sort') && at('ledger-window-sort') < at('ledger-window-chart'), 'one row');
+  ['ledger-window-twins', 'ledger-window-sort-amount', 'ledger-window-col-date', 'ledger-window-col-amount'].forEach((id) => assert.ok(at(id) > 0, id));
+  assert.ok(html.includes('▲') && !html.includes('data-cbtr-remove'), 'oldest first marked, no chip with nothing chosen');
   assert.ok(html.includes('<div class="bgc-side"><div class="lw-head"><b data-testid="ledger-window-count">'), 'the count heads the list');
   assert.ok(at('ledger-window-count') > at('ledger-window-chart') && html.split('ledger-window-count').length === 2, 'and is said once');
   ok('the two sides beside the name, the count over the list');
