@@ -1,0 +1,101 @@
+/* app/top-row.js — the ONE top row of a window or page that shows entries: a button for each thing to set (Group first), its popup, and a chip for what is chosen (Athi, 26 Dec).
+ * OWNS      CBTopRow.html(spec) · CBTopRow.bind(box, handlers): opening and shutting a popup, arrows and Escape, the pick and the chip's ×
+ * CALLED BY books-ledger-window.js (first user); the payments window, Dues and Profit and loss are to use this file, never a copy of it
+ * RULE      the look is the shared list's own (.cbl-tbtn, .cbl-pop, .cbl-fchip in list-ctl-css.js). The list's popup and chip functions cannot be called from outside CBList.mount, so this file draws its own.
+ * RULE      it sets nothing and keeps nothing: the page gives the choices and the value, and draws again on a pick
+ * CARD      14-accounting/books
+ */
+'use strict';
+(function (root) {
+  var STYLES = '.cbl.cbtr{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;height:auto;min-height:0;overflow:visible;width:auto}.cbtr .cbl-pop button{display:block;width:100%;min-height:32px;border:0;background:none;color:inherit;font:inherit;text-align:start;border-radius:7px;padding:4px 10px;cursor:pointer;white-space:nowrap}.cbtr .cbl-pop button[aria-checked="true"]{font-weight:700;background:var(--cl-blue-t)}.cbtr .cbl-pop{max-height:60vh;overflow:auto}';
+
+  var escape = function (text) {
+    return root.esc(String(text === null || text === undefined ? '' : text));
+  };
+
+  /** one button with its list: { key, label, value, options: [[value, words]], testid } */
+  function menuHtml(menu) {
+    var chosen = menu.options.filter(function (option) { return option[0] === menu.value; })[0] || menu.options[0];
+    return '<span class="cbl-anchor"><button type="button" data-cbsid="CMP033-B01" class="cbl-tbtn' + (menu.value ? ' on' : '') + '" data-cbtr-open="' + escape(menu.key) + '" data-testid="' + escape(menu.testid) + '" aria-haspopup="menu" aria-expanded="false">' +
+      escape(menu.label) + ': ' + escape(chosen[1]) + ' ▾</button><div class="cbl-pop left" role="menu" aria-label="' + escape(menu.label) + '" data-cbtr-menu="' + escape(menu.key) + '" hidden>' +
+      menu.options.map(function (option) {
+        return '<button type="button" data-cbsid="CMP035-S01" role="menuitemradio" aria-checked="' + (option[0] === menu.value) + '" data-cbtr-pick="' + escape(menu.key) + '" data-value="' + escape(option[0]) + '" data-testid="' + escape(menu.testid + '-' + (option[0] || 'none')) + '">' + escape(option[1]) + '</button>';
+      }).join('') + '</div></span>';
+  }
+
+  /** the row: { testid, menus: [menu], chips: [{ key, words, remove }] } */
+  function html(spec) {
+    return '<div class="cbl cbtr" data-testid="' + escape(spec.testid) + '">' + (spec.menus || []).map(menuHtml).join('') +
+      (spec.chips || []).map(function (chip) {
+        return '<span class="cbl-fchip">' + escape(chip.words) + '<button type="button" data-cbsid="CMP014-B01" data-cbtr-remove="' + escape(chip.key) + '" aria-label="' + escape(chip.remove) + '">×</button></span>';
+      }).join('') + '</div>';
+  }
+
+  /** shut every popup under the box; answers the button of the one that was open, if any */
+  function shut(box) {
+    var opener = null;
+    box.querySelectorAll('[data-cbtr-open][aria-expanded="true"]').forEach(function (button) {
+      button.setAttribute('aria-expanded', 'false');
+      button.nextElementSibling.hidden = true;
+      opener = button;
+    });
+    return opener;
+  }
+
+  /** open one popup on its button, the chosen item holding the keyboard; a second press shuts it */
+  function toggle(box, button) {
+    var was = button.getAttribute('aria-expanded') === 'true';
+    shut(box);
+    if (was) return;
+    button.setAttribute('aria-expanded', 'true');
+    var pop = button.nextElementSibling;
+    pop.hidden = false;
+    var first = pop.querySelector('[aria-checked="true"]') || pop.querySelector('button');
+    if (first) first.focus();
+  }
+
+  function onClick(box, handlers, event) {
+    var opener = event.target.closest('[data-cbtr-open]');
+    if (opener) return toggle(box, opener);
+    var item = event.target.closest('[data-cbtr-pick]');
+    if (item) {
+      shut(box);
+      return handlers.pick(item.getAttribute('data-cbtr-pick'), item.getAttribute('data-value'));
+    }
+    var chip = event.target.closest('[data-cbtr-remove]');
+    if (chip) return handlers.remove(chip.getAttribute('data-cbtr-remove'));
+    if (!event.target.closest('[data-cbtr-menu]')) shut(box);
+  }
+
+  /** Escape shuts the popup only (not the window it stands in); the arrows move between the items */
+  function onKey(box, event) {
+    var pop = event.target.closest && event.target.closest('[data-cbtr-menu]');
+    if (!pop) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      var opener = shut(box);
+      if (opener) opener.focus();
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    var items = Array.from(pop.querySelectorAll('button')), at = items.indexOf(event.target);
+    items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+  }
+
+  /** once per box (a window, a page part); the rows inside may be drawn again as often as the page likes */
+  function bind(box, handlers) {
+    if (!root.document.getElementById('cbtr_css')) {
+      var style = root.document.createElement('style');
+      style.id = 'cbtr_css';
+      style.textContent = STYLES;
+      root.document.head.appendChild(style);
+    }
+    box.addEventListener('click', function (event) { onClick(box, handlers, event); });
+    box.addEventListener('keydown', function (event) { onKey(box, event); }, true);
+  }
+
+  root.CBTopRow = { html: html, bind: bind };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.CBTopRow;
+})(typeof window !== 'undefined' ? window : globalThis);
