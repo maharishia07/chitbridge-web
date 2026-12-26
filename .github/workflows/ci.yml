@@ -1002,6 +1002,7 @@ jobs:
           node e2e/list-top-row.test.cjs
           node e2e/ledger-row.test.cjs
           node tests/bas-row9-acc571.test.cjs
+          node tests/acc620-asset-sale-form.test.cjs
           node tests/books-head-1225.test.cjs
           node tests/onep2-bs-one-path.test.cjs
           node tests/journey-1210-reports.test.cjs
