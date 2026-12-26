@@ -126,9 +126,14 @@
       : '';
   }
 
+  /** an amount at a point: whole below 10,000 (1,000, never 1K); short only where the whole does not fit its month (6 px a character) */
+  function pointAmount(minor, currency, room) {
+    var money = root.CBUiMoney, whole = money.groupedText(minor, currency).replace(/\.0+$/, '');
+    return Math.abs(money.minorToMajor(minor, currency)) < 10000 && whole.length * 6 <= room ? whole : money.shortText(minor, currency); /* sum-ok: pixels of the drawing, no money */
+  }
   /** where each bar's amount stands: level, above a gain and below a loss; one that would meet an earlier one a line further out. The words: the caller's writer, else the short money of the side amounts */
   function amountSpots(points, layout, options) {
-    var write = options.fmt || (options.currency && root.CBUiMoney && function (minor) { return root.CBUiMoney.shortText(minor, options.currency); });
+    var write = options.fmt || (options.currency && root.CBUiMoney && function (minor) { return pointAmount(minor, options.currency, layout.step); });
     var placed = [];
     if (write) points.forEach(function (point, index) {
       var value = figure(point.value);
@@ -179,7 +184,7 @@
       made: made,
       left: made.gutter,
       step: step,
-      width: Math.max(2, Math.floor(step * 0.7)),
+      width: Math.max(2, Math.min(56 /* widest column, centred on its month */, Math.floor(step * 0.7))),
       yOf: function (value) {
         return PAD_TOP + ((made.high - value) / (made.high - made.low)) * plot;
       }
