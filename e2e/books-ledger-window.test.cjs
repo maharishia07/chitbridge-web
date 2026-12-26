@@ -53,6 +53,7 @@ const opened = async (read) => {
   global.document = { activeElement: null, getElementById: (id) => (id === 'lw_sheet' && made ? node : null), createElement: () => node, head: { appendChild: () => {} }, body: { appendChild: () => { made = true; } } };
   global.addEventListener = () => {};
   Object.assign(global, {
+    CBMonthFollow: { tie: () => ({}), monthAtTop: () => '' }, /* the calendar tie has its own cases (tests/month-follow.test.cjs) */
     bkDrillReadAll: read, bkErr: () => 'Could not read the ledger', tx: (words) => '«' + words + '»', txf: (words) => '«' + words + '»', txn: (one) => one, esc: (text) => text,
     bkMoney: (minor) => String(minor), bkDate: (day) => day, bkDrCr: (minor) => Math.abs(minor) + (minor < 0 ? ' Cr' : ' Dr'), bgpFlags: () => ({}), CBUiMoney: { input: () => '<input>' }, CBDraw: { control: () => '', calendar: () => '' }
   });

@@ -7,12 +7,13 @@
 const assert = require('assert');
 const F = require('../public/app/month-follow.js');
 
-/** a pane with items 20 high: item i stands at 20*i - scrollTop */
+/** a pane with items H high (taller than the 24 px below the top edge that month-follow looks at): item i stands at H*i - scrollTop */
+const H = 100;
 function pane(items) {
   const listeners = [];
   const self = { scrollTop: 0, items: items, getBoundingClientRect: () => ({ top: 0 }),
     addEventListener: (_, run) => listeners.push(run), move: (top) => { self.scrollTop = top; listeners.concat(self.onscroll ? [self.onscroll] : []).forEach((run) => run()); } };
-  items.forEach((item, at) => { item.getBoundingClientRect = () => ({ top: at * 20 - self.scrollTop, bottom: at * 20 + 20 - self.scrollTop }); });
+  items.forEach((item, at) => { item.getBoundingClientRect = () => ({ top: at * H - self.scrollTop, bottom: at * H + H - self.scrollTop }); });
   self.querySelectorAll = () => items;
   self.querySelector = (selector) => items.filter((item) => selector.indexOf('"' + item.dataset.cbcalMonth + '"') >= 0)[0] || null;
   return self;
@@ -45,24 +46,24 @@ const calendar = pane(months()), list = pane(rows()), moved = [];
 let byDate = true;
 const tied = F.tie({ calendar: calendar, list: list, state: { month: '2026-01', calTop: 0 }, byDate: () => byDate, moved: (month) => moved.push(month) });
 
-calendar.move(40);
-ok('the calendar moved to March: the list goes to its first entry, past the first hundred', list.scrollTop === 100 * 20 && moved.join() === '2026-03');
+calendar.move(2 * H);
+ok('the calendar moved to March: the list goes to its first entry, past the first hundred', list.scrollTop === 100 * H && moved.join() === '2026-03');
 list.move(list.scrollTop);
-ok('the scroll that caused does not come back to the calendar', calendar.scrollTop === 40 && moved.length === 1);
+ok('the scroll that caused does not come back to the calendar', calendar.scrollTop === 2 * H && moved.length === 1);
 led();
 list.move(0);
 ok('the list moved back: the calendar follows', calendar.scrollTop === 0 && moved.join() === '2026-03,2026-01');
 led();
-calendar.move(20);
-ok('a month with no entry: the list stands at the next earlier entry', list.scrollTop === 99 * 20 && calendar.scrollTop === 20);
+calendar.move(H);
+ok('a month with no entry: the list stands at the next earlier day, on its first entry (25 January is entry 97)', list.scrollTop === 96 * H && calendar.scrollTop === H);
 led();
 byDate = false;
 list.scrollTop = 200;
-calendar.move(40);
+calendar.move(2 * H);
 ok('in amount order the calendar moves and the list is left where it is', list.scrollTop === 200);
 led();
 list.move(0);
-ok('and a move of the list moves nothing', calendar.scrollTop === 40);
+ok('and a move of the list moves nothing', calendar.scrollTop === 2 * H);
 byDate = true;
 tied.go('2026-01');
 ok('a month chosen elsewhere takes both there', calendar.scrollTop === 0 && list.scrollTop === 0);
