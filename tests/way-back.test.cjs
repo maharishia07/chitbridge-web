@@ -114,6 +114,12 @@ w.press();
 w.window.history.pushState({ cbConfirm: true }, '', '#tb');
 w.back();
 ok('a question’s own entry is stepped over', w.location.hash === '#dues');
+/* Athi 26 Dec 23:01: Back only where the menu would lose a place. To do, How we are doing and Risk are short summaries. */
+for (const summary of ['#todo', '#overview', '#risk']) {
+  w = world(summary);
+  w.open('#tb');
+  ok('a press on ' + summary + ': the menu brings it back whole, so no Back', none(w));
+}
 w = world('#dues');
 w.open('#tb');
 w.window.CBBooksActing = { isFirm: () => true };
