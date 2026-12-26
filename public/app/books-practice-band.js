@@ -87,12 +87,13 @@
     if (!spec || !root.CBDraw) return '';
     var parts = picParts(shown, spec);
     if (!parts.length) return '';
-    var narrow = root.innerWidth && root.innerWidth <= 700;
-    var statusBarSvg = parts.length < 2 ? '' : root.CBDraw.statusBar(parts, { palette: paletteHere(), width: narrow ? 112 : 200, id: spec.id, tid: spec.id, codes: PIC_CODES.status, title: practiceKit.translate(spec.title), desc: parts.map(function (p) { return p.label; }).join(', ') });
+    if (shown.key === 'pipeline') return ''; /* Year end: the title counts the clients, the chips count the stages */
+    var width = root.innerWidth && root.innerWidth <= 700 ? 112 : 200;
+    var statusBarSvg = parts.length < 2 ? '' : root.CBDraw.statusBar(parts, { palette: paletteHere(), width: width, id: spec.id, tid: spec.id, codes: PIC_CODES.status, title: practiceKit.translate(spec.title), desc: parts.map(function (p) { return p.label; }).join(', ') });
     var total = parts.reduce(function (sum, p) { return sum + p.value; }, 0);
     var words = captionWords(spec, parts, total);
     if (!words && !statusBarSvg) return '';
-    return '<div class="bp-pic" style="--pw:' + (narrow ? 112 : 200) + '" data-testid="practice-pic" data-pic="' + practiceKit.escapeHtml(shown.key) + '" data-total="' + total + '">' + statusBarSvg + '<span class="sub" data-cbsid="HOM001-P04" data-testid="practice-pic-count">' + practiceKit.escapeHtml(words) + '</span></div>';
+    return '<div class="bp-pic" style="--pw:' + width + '" data-testid="practice-pic" data-pic="' + practiceKit.escapeHtml(shown.key) + '" data-total="' + total + '">' + statusBarSvg + '<span class="sub" data-cbsid="HOM001-P04" data-testid="practice-pic-count">' + practiceKit.escapeHtml(words) + '</span></div>';
   }
   /* REP-66b (year on year, Athi 16 Nov): sales this year to date against the same dates last year, drawn by CBDraw.compare from the figures the server carried on each client's health
      (sales_ytd_minor, sales_prev_ytd_minor, sales_yoy_pct, the dates and sales_yoy_state). This page adds, subtracts and divides nothing: it picks the rows by state, orders them by the carried change and prints
@@ -174,18 +175,27 @@
     if (t.key === 'to_check' && typeof t.entries === 'number') return practiceKit.translate('Entries to check') + ' · ' + t.n + ' ' + practiceKit.translate(t.n === 1 ? 'client' : 'clients');
     return practiceKit.translate(STAGE_WORDS[t.key] ? stageWord(t.key) : def[0]);
   }
+  /** a count button is drawn when there is something to count; the one chosen stays while chosen, so nobody is held in a filter without its button */
+  function drawnTile(t) {
+    var def = TILE[t.key];
+    return !!def && (t.n !== 0 || sameFilter(practiceKit.practiceState.filter, def[1]));
+  }
+  /** no buttons, no row */
+  function tileRowHTML(inner) {
+    return inner ? '<div class="bp-band">' + inner + '</div>' : '';
+  }
   function bandHTML(data) {
     var bands = (data.band && data.band.bands) || [], shown = bandShown(data);
     if (!shown) return '';
     var tabs = bands.length > 1 ? '<div class="bp-bands" role="tablist" aria-label="' + practiceKit.escapeHtml(practiceKit.translate('Practice bands')) + '">' + bands.map(function (x) {
       return '<button type="button" role="tab" class="bp-bandtab' + (x.key === shown.key ? ' on' : '') + '" aria-selected="' + (x.key === shown.key) + '" data-cbsid="CMP036-D01" data-bp-band="' + practiceKit.escapeHtml(x.key) + '" data-testid="practice-band-' + practiceKit.escapeHtml(x.key) + '">' + practiceKit.escapeHtml(practiceKit.translate(BAND_NAME[x.key] || x.key)) + '</button>';
     }).join('') + '</div>' : '';
-    var tiles = shown.tiles.filter(function (t) { return TILE[t.key]; }).map(function (t) {
+    var tiles = shown.tiles.filter(drawnTile).map(function (t) {
       var def = TILE[t.key], on = sameFilter(practiceKit.practiceState.filter, def[1]);
       return '<button type="button" class="bp-tile ' + practiceKit.escapeHtml(t.key) + (on ? ' on' : '') + '" data-cbsid="CMP060-D01" data-bp-filter="' + practiceKit.escapeHtml(JSON.stringify(def[1])) + '" aria-pressed="' + on + '"' + (t.key === 'lodged' ? ' title="' + practiceKit.escapeHtml(practiceKit.translate('Marked lodged by the owner: the returns were lodged outside these books, on the owner’s word')) + '"' : '') + ' data-testid="practice-tile-' + practiceKit.escapeHtml(t.key) + '"><b>' + practiceKit.escapeHtml(tileFigure(t)) + '</b><span>' + practiceKit.escapeHtml(tileWords(t, def)) + '</span></button>';
     }).join('');
     var note = shown.costs_not_shared ? '<p class="bp-note sub" data-testid="practice-costs-note">' + practiceKit.escapeHtml(shown.costs_not_shared) + ' ' + practiceKit.escapeHtml(practiceKit.translate('clients: costs not shared')) + '</p>' : '';
-    return '<div class="bp-bandbox" data-testid="practice-band" data-band="' + practiceKit.escapeHtml(shown.key) + '" role="group" aria-label="' + practiceKit.escapeHtml(practiceKit.translate('Practice counts')) + '">' + tabs + '<div class="bp-band">' + tiles + (shown.key === 'advisory' ? compareHTML(data) : '') + '</div>' + note + '</div>';
+    return '<div class="bp-bandbox" data-testid="practice-band" data-band="' + practiceKit.escapeHtml(shown.key) + '" role="group" aria-label="' + practiceKit.escapeHtml(practiceKit.translate('Practice counts')) + '">' + tabs + tileRowHTML(tiles + (shown.key === 'advisory' ? compareHTML(data) : '')) + note + '</div>';
   }
   function ruleHTML(rule) {
     return (

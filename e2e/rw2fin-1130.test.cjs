@@ -59,7 +59,17 @@ assert.strictEqual(hsb.words(un), 'A$354.32 unexplained');
 assert.strictEqual(hsb.un({ account_id: 'a1' }, '2026-09'), null);
 ok('October signed with A$354.32 unexplained says so; September signed clean says nothing');
 const chartSrc = fs.readFileSync(path.join(root, 'app', 'cap-bank-chart.js'), 'utf8');
-assert.ok(chartSrc.includes("bankHomeLapsed(") && chartSrc.includes("bkcLapsed(account, month)) return tx('Check')"), 'the chart names a signed month that still carries a remainder');
+/* the chart's own two answers for October signed with the remainder (lapsed) and September signed clean, run, not read */
+const nl = String.fromCharCode(10);
+const chartLine = (head) => { const a = chartSrc.indexOf(head); return chartSrc.slice(a, chartSrc.indexOf(nl, a)); };
+const chartFn = (head) => { const a = chartSrc.indexOf(head); return chartSrc.slice(a, chartSrc.indexOf(nl + '}' + nl, a) + 3); };
+const fill = (words, values) => words.replace(/\{(\w+)\}/g, (whole, key) => values[key]);
+const csb = { BKST: { data: {} }, bkcToday: () => '2026-11-16', bkcStateOf: () => 'signed', bkcLapsed: (account, month) => month === '2026-10', bkstMonth: (month) => ({ '2026-09': 'Sep', '2026-10': 'Oct' })[month], txf: fill, txn: (one, many, count, values) => fill(count === 1 ? one : many, values) };
+vm.createContext(csb);
+vm.runInContext([chartLine('const bkcSigned'), chartFn('function bkcNoteOf'), chartFn('function bkcMonthWords'), chartFn('function bkcUnsignedLine'), 'this.note = bkcNoteOf; this.said = bkcUnsignedLine;'].join(nl), csb);
+assert.strictEqual(csb.said({ account_id: 'a1' }, ['2026-09', '2026-10']), 'Oct changed after sign off', 'the chart names a signed month that still carries a remainder');
+assert.strictEqual(csb.note({ account_id: 'a1' }, '2026-10'), '', 'no tick under it');
+assert.strictEqual(csb.note({ account_id: 'a1' }, '2026-09'), '✓', 'a tick under the month signed clean');
 ok('the chart names a signed month that still carries the remainder');
 require(path.join(root, 'app', 'bank-tb-line.js'));
 const line = globalThis.CBBankTbLine.wordsOf;

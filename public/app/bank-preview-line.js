@@ -33,7 +33,7 @@
     interest: 'Interest needed',
     which_loan: 'Which loan?',
     no_loan: 'No loan in your books to pay: add the loan in Books first, then load the statement again',
-    which_receipt: 'Which receipt did the bank send back?',
+    which_receipt: 'Which payment from a customer did the bank send back?',
     place_of_supply: 'Which state is the sale in?',
     which_invoice: BankWords.say('whichInvoice'),
     interest_too_big: 'Interest is more than the payment',

@@ -18,6 +18,7 @@
   practiceKit.queriesCell = queriesCell;
   practiceKit.checkedHeader = checkedHeader;
   practiceKit.yendCell = yendCell;
+  practiceKit.yendSays = yendSays;
   practiceKit.bankWords = bankWords;
   practiceKit.checkedWords = checkedWords;
   practiceKit.checkedLeft = checkedLeft;
@@ -45,7 +46,7 @@
   function whyBesideName(r) {
     var status = r.health && r.health.status;
     if (r.pack_missing || practiceKit.bandNow() !== 'pipeline' || (status !== 'help' && status !== 'watch') || !r.health.reasons || !r.health.reasons.length) return '';
-    return ' <span class="sub bp-why" data-testid="practice-why-' + practiceKit.escapeHtml(r.entity_id) + '">· ' + practiceKit.escapeHtml(r.health.reasons.slice(0, 2).join(' · ')) + '</span>';
+    return ' <span class="sub bp-why" data-testid="practice-why-' + practiceKit.escapeHtml(r.entity_id) + '">' + practiceKit.escapeHtml(r.health.reasons.slice(0, 2).join(' · ')) + '</span>';
   }
   /** the Status column once the list is grouped by health (the group heading says Needs help · Watch · Doing well, so the row never repeats it): only what the heading cannot say, the pack sentence or the reasons; blank otherwise */
   function statusWhy(r) {
@@ -113,6 +114,14 @@
     /* F4 (17 Nov): ONE line per client, the stage and the one blocker; the figures sit in the title and one press away on the sheet (no second statement of the blocker, so the row is not two lines) */
     return r.stage ? stageLine(r, figures.replace(/<[^>]*>/g, '')) : figures;
   }
+  /** would the Year end column show this row anything: a first year, what stands in its way, or (on a phone card only) its stage word */
+  function yendSays(r) {
+    var y = r.year_end, narrow = !!(root.innerWidth && root.innerWidth <= 700);
+    if (y && y.first_year) return true;
+    if (r.stage) return narrow || !!blockerWords(r);
+    if (y) return true;
+    return !!blockerWords(r);
+  }
   /** Athi 21 Nov (no repeats): the stage is a FILTER CHIP with its count (the band's tiles), so the row says only what stands in its way; the stage word stays in the row's title and its opened sheet. Blank when nothing does. */
   function stageLine(r, figures) {
     var word = practiceKit.escapeHtml(practiceKit.translate(practiceKit.stageWord(r.stage))), why = blockerWords(r).replace(/^ · /, '');
@@ -163,6 +172,11 @@
     if (r.year_end && r.year_end.fy != null) return String(r.year_end.fy);
     return countedPeriods().length > 1 ? periodOf(r) : '';
   }
+  /** "FY27 Q1 (Jul–Sept 2026)" broke the cell in two: the cell says "FY27 Q1", the title says the whole of it */
+  function periodHTML(period) {
+    var full = String(period), short = full.replace(/\s*\(.*\)\s*$/, '');
+    return ' <span class="sub" data-testid="pr-checked-period"' + (short === full ? '' : ' title="' + practiceKit.escapeHtml(full) + '"') + '>' + practiceKit.escapeHtml(short) + '</span>';
+  }
   function checkedCell(r) {
     var e = r.year_end && r.year_end.entries, period = rowPeriod(r);
     if (!e && r.checked && r.checked.of > 0) {
@@ -170,7 +184,7 @@
       /* L-F-14: the count names its period; the client's own day book counts every entry, so "0 of 4" beside five entries was two counts of different spans, said as one.
          The REPEAT RULE (Athi 21 Nov): a quarter every row shares is said ONCE, in the column header (checkedHeader); rows that differ name their own; a year-end count still names its year on its row */
     }
-    return e ? practiceKit.escapeHtml(checkedWords(e)) + (period ? ' <span class="sub" data-testid="pr-checked-period">' + practiceKit.escapeHtml(period) + '</span>' : '') + (e.capped ? ' <span class="sub">' + practiceKit.escapeHtml(practiceKit.translate('over 5000')) + '</span>' : '') : '—';
+    return e ? practiceKit.escapeHtml(checkedWords(e)) + (period ? periodHTML(period) : '') + (e.capped ? ' <span class="sub">' + practiceKit.escapeHtml(practiceKit.translate('over 5000')) + '</span>' : '') : '—';
   }
   /** what a client row opens to: the health figures read from the client's own books, each with its words; a figure the server holds back says so */
   /** B7: why a figure is not there, from the server's health.withheld: costs the grant does not show → "costs not shared"; more than one currency → said so; null otherwise (then "—" is no data). Never 0. */

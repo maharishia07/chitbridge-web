@@ -22,7 +22,7 @@ assert.ok(read('app/books-practice.js').includes('#bp_list .cbl-row[aria-expande
 assert.ok(read('app/books-grant-drill.js').includes("(longEntry(entry) ? '' : ' bd-fit')") && networkPage.includes('.bd-list.bd-fit{height:auto;min-height:0;flex:none}'), 'a short entry takes its lines\' height');
 assert.ok(read('app/books-practice.js').includes('html.bp-firm .cbsh-main[data-tab=home] .cbsh-inner{max-width:none}'), 'a firm\'s Home uses the whole width');
 const practice = read('app/books-practice.js');
-assert.ok(practice.indexOf('practiceKit.bandHTML(practiceKit.practiceState.data) + (practiceKit.addClient') > 0 && read('app/books-practice-mine.js').includes('<p class="bp-addline">'), 'Add a client ends the title line');
+assert.ok(practice.indexOf("flagButton() + '</span>' + (practiceKit.addClient") > 0 && read('app/books-practice-mine.js').includes('<p class="bp-addline">'), 'Add a client ends the title line');
 /* LW25-15: one name for the journal act, read by the button, the menu and the sheet */
 const acting = read('app/books-acting.js'), view = read('app/books-grant-view.js');
 const nameFor = (role, posting) => vm.runInNewContext(acting.slice(acting.indexOf('  function journalWords() {'), acting.indexOf('  /** LW25-13:')) + 'journalWords();', { context: role && { role, posting }, words: (s) => s });

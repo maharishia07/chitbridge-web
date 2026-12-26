@@ -1656,7 +1656,7 @@ body.lab-only #cbtestpanel{
 <!-- ATTACH + VIEW, shared. Loaded here so `cbAttachType` is the SINGLE type→icon mapping for every screen; the
      copy that used to live in this file is gone. See BACKLOG-attach-ui-sweep.md for what is deliberately NOT
      swept yet and why. -->
-<script src="/app/attach-ui.js"></script>
+<script src="/app/attach-pick.js"></script><script src="/app/attach-ui.js"></script>
 <script src="/engine/rail.js"></script>   <!-- CBRail: the rail engine's refusal words and their sentences (R01) — what a greyed rail action says -->
 <script src="/app/rail-thread-words.js"></script><script src="/app/rail-thread.js"></script>   <!-- CBThread.mount: THE ONE COMPOSER + list for a chit's messages, threaded by line (R02) -->
 <script src="/app/rail-advice.js"></script>   <!-- CBAdvice.mount: the payment advice OUT (M30) — the Ledger's statement rows and the Pay outcome mount it -->
@@ -2788,6 +2788,37 @@ function stampScreenHelp(codeTag, code) {
   } catch (e) { cbQuiet('app.html: the screen help slot could not be placed', e); }
 }
 
+/** what goes with a screen code once it is drawn: the count and help beside it, the visit, the walk panel; each is best effort on its own */
+function noteScreenVisit(tag, info) {
+  /* ⭐ the count rides beside the code, from the one place that already knows both */
+  try {
+    stampTestChip(tag.parentNode, info.code, info.label);
+    stampScreenHelp(tag, info.code); /* CMP019: the one help slot, beside the code; the note is the screen's row in app/screen-notes.js */
+  } catch (_) { /* best effort: the screen is drawn; only its code chip goes without the count and the help */ }
+  /* ⭐ the visit is recorded here, not while drawing the Speed area — otherwise the table that compares
+     screens only ever holds the screens somebody had already gone looking at */
+  try {
+    if (typeof testVisitTouch === 'function') testVisitTouch(info.code);
+  } catch (_) { /* best effort: a visit that is not recorded changes nothing on the screen */ }
+  /**
+   * ⚠️ A SCREEN THAT ASKS THE SERVER FOR NOTHING STILL COUNTS AS A VISIT. The visit number is normally
+   * advanced by the call recorder, which is early enough to catch a screen’s own load. But leave the
+   * Catalogue for a screen already in memory and come back, and not one call is made — so the number never
+   * moved, and the panel went on presenting the FIRST visit’s calls as this one’s.
+   *
+   * ⭐ Same key, same comparison, so the two never fight: whichever notices the change first advances it,
+   * and the other sees it has already happened.
+   */
+  /* ⭐ the counter belongs to core.js; this is the second place that NOTICES, not a second owner */
+  try {
+    if (typeof cbVisitTick === 'function' && typeof navScreenKey === 'function') cbVisitTick(navScreenKey());
+  } catch (_) { /* best effort: only the test panel's visit counter would miss this visit */ }
+  /* ⭐ the panel keeps up with the walk, from the same place the code is written */
+  try {
+    if (typeof screenCasesFollow === 'function') screenCasesFollow();
+  } catch (_) { /* best effort: the walk panel stays on the screen before */ }
+}
+
 function stampScreenHeading() {
   try {
     var body = document.getElementById('mainbody');
@@ -2845,34 +2876,8 @@ function stampScreenHeading() {
      */
     if (loose) head.insertBefore(tag, head.firstChild);
     else placeCodeTag(head, tag);
-    /* ⭐ the count rides beside the code, from the one place that already knows both */
-    try {
-      stampTestChip(tag.parentNode, info.code, info.label);
-      stampScreenHelp(tag, info.code); /* CMP019: the one help slot, beside the code; the note is the screen's row in app/screen-notes.js */
-    } catch (_) {}
-    /* ⭐ the visit is recorded here, not while drawing the Speed area — otherwise the table that compares
-       screens only ever holds the screens somebody had already gone looking at */
-    try {
-      if (typeof testVisitTouch === 'function') testVisitTouch(info.code);
-    } catch (_) {}
-    /**
-     * ⚠️ A SCREEN THAT ASKS THE SERVER FOR NOTHING STILL COUNTS AS A VISIT. The visit number is normally
-     * advanced by the call recorder, which is early enough to catch a screen’s own load. But leave the
-     * Catalogue for a screen already in memory and come back, and not one call is made — so the number never
-     * moved, and the panel went on presenting the FIRST visit’s calls as this one’s.
-     *
-     * ⭐ Same key, same comparison, so the two never fight: whichever notices the change first advances it,
-     * and the other sees it has already happened.
-     */
-    /* ⭐ the counter belongs to core.js; this is the second place that NOTICES, not a second owner */
-    try {
-      if (typeof cbVisitTick === 'function' && typeof navScreenKey === 'function') cbVisitTick(navScreenKey());
-    } catch (_) {}
-    /* ⭐ the panel keeps up with the walk, from the same place the code is written */
-    try {
-      if (typeof screenCasesFollow === 'function') screenCasesFollow();
-    } catch (_) {}
-  } catch (e) {}
+    noteScreenVisit(tag, info);
+  } catch (e) { /* best effort: the code label is a help for testers; a screen never fails for it */ }
 }
 
 /** the register's row for wherever we are: code, icon and name, or null when this is not a registered screen */
@@ -9579,16 +9584,16 @@ async function sendChit(v) {
  * a file may be attached, and all three callers ask it. The old comment was right that a shared NUMBER beats
  * three literals; it just stopped one step short of the thing that actually diverged.
  *
- * ⚠️ NO FALLBACK BRANCH ON PURPOSE. attach-ui.js is a plain `<script src>` in this file, so it is loaded before
- * any of this can run — and a fallback would be a fourth copy of the rule, reintroducing the bug for the case
+ * ⚠️ NO FALLBACK BRANCH ON PURPOSE. The gate is in app/attach-pick.js (the cap and the picker, moved out of attach-ui.js),
+ * a plain `<script src>` in this file, so it is loaded before any of this can run — and a fallback would be a fourth copy of the rule, reintroducing the bug for the case
  * nobody can reach.
  */
 function ccAddFiles(files) {
   CC.files = CC.files || [];
   for (var index = 0; index < files.length; index++) {
-    var f = files[index];
-    if (!cbAttachAccept(f)) continue;
-    CC.files.push(f);
+    var file = files[index];
+    if (!cbAttachAccept(file)) continue;
+    CC.files.push(file);
   }
   ccRenderFiles();
 }

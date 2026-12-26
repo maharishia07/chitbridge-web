@@ -1,5 +1,5 @@
-/* app/cap-bank-line-undo.js — the "↶ Undo" of one accepted Bank line: it TAKES THE ENTRY BACK (walk row 48, 14 Dec 2026)
- * OWNS      bankLineEntries (the live books entry a line stands for) · bankMayUndo (is Undo offered) · bankUndo (the press) · bankEntryFreed (what follows EVERY reversal, wherever it was pressed) · bankUndoMark (the accept taken back on this device, what was done said)
+/* app/cap-bank-line-undo.js — the "↶ Undo" of one accepted Bank line: it takes back the entry the line MADE (walk row 48, 14 Dec 2026); an entry only matched to the line stays (FIN-239)
+ * OWNS      bankLineEntries (the live books entry a line stands for) · bankEntryMadeHere (was the entry made from a bank line) · bankMayUndo (is Undo offered) · bankUndo (the press) · bankEntryFreed (what follows EVERY reversal, wherever it was pressed) · bankUndoMark (the accept taken back on this device, what was done said)
  * CALLED BY cap-bank-rows.js (the row action Undo) · bank-guess-tabs.js (All lines: the same Undo) · cap-entry.js enReversed (the one reverse tells the Bank page); tests e2e/bank-line-undo-row48.test.cjs, e2e/bank-reverse-frees-line.test.cjs
  * FLOW      press (the row's Undo, or Reverse on the Day book) ──▶ the Day book's own Reverse question (reason required; POST /entries/:id/reverse, the reversal Undo this statement also uses) ──▶ enReversed ──▶ bankEntryFreed: the accept taken back + the words ──▶ books read again
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -37,12 +37,22 @@ function bankEntryHasOwnPage(entryId) {
   const row = bankLedgerRowOf(entryId) || {};
   return !!row.source_chit_id || /^payment_/.test(String(row.event_type || ''));
 }
-/** the one live entry a line stands for that the BANK PAGE ITSELF added as a plain bank entry (the shared record of bank-line posts of THIS account, or this session's own post): the entry Undo may take back, or null. A line matched to an entry made elsewhere (a receipt typed in Dues), a receipt or payment, and a bill raised from the line are not this Undo's */
+/** the one live entry a line stands for that Undo may take back, or null: a plain bank entry the Bank page added (or one it cannot tell about). A line matched to an entry made elsewhere (a receipt typed in Dues), a receipt or payment, and a bill raised from the line are not this Undo's */
 function bankLineUndoEntry(line) {
   const entries = bankLineEntries(line);
   if (entries.length !== 1 || bankEntryHasOwnPage(entries[0].entry_id)) return null;
-  const fromBank = new Set((bankStoreState.posted || []).map((row) => String(row.entry_no)).concat(Object.values((typeof bkshBook === 'function' && bkshBook().postedLocal) || {}).map(String)));
-  return fromBank.has(String(entries[0].entry_no)) ? entries[0] : null;
+  return bankEntryMadeHere(entries[0].entry_no) === false ? null : entries[0];
+}
+/**
+ * FIN-239: the ONE answer to "was this entry made from a bank line?": true · false · null (NOT KNOWN). The entry's own ledger row says it (evidence.bank_line.via: 'posted' or 'accepted'), and this session's own post counts before
+ * the books are read again. The shared record of posts is NOT asked: it is cut at 500 and empty when it cannot be read. No row, or a row without evidence, says nothing either way.
+ */
+function bankEntryMadeHere(entryNo) {
+  const own = Object.values((typeof bkshBook === 'function' && bkshBook().postedLocal) || {}).map(String);
+  if (own.includes(String(entryNo))) return true;
+  const row = (((typeof BANK_PAGE !== 'undefined' && BANK_PAGE.ledgerRaw) || {}).lines || []).filter((item) => String(item.ref) === String(entryNo))[0];
+  if (!row || !row.evidence) return null;
+  return !!row.evidence.bank_line && row.evidence.bank_line.via === 'posted';
 }
 /** A15: is Undo offered on this line? An accepted line (as before), and a line in the books by an entry the Bank page added, accepted or not (posted by an adviser, on another device, or before the accept mark was kept) */
 function bankMayUndo(line) {
@@ -52,6 +62,7 @@ function bankMayUndo(line) {
 function bankUndo(line) {
   const entries = bankLineEntries(line);
   if (!entries.length) return bankUndoMark(line, tx('Accept taken back. Your notes stay.'));
+  if (entries.every((entry) => bankEntryMadeHere(entry.entry_no) === false)) return bankUndoMark(line, tx('The entry stays. Only the match is taken back.')); /* FIN-239: nothing the line did not make is reversed */
   if (entries.length > 1 || typeof enReverse !== 'function') return void toast(tx('This line is in your books as more than one entry. Reverse each in the Day book.'));
   enReverse(entries[0].entry_id, entries[0].entry_no, false);
 }

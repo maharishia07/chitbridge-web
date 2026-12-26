@@ -34,7 +34,7 @@ globalThis.api = async (k, o) => { posts.push(o.body); return { id: 'a1', name: 
 globalThis.CBAction = { run: async (btn, fn, o) => { const res = { ok: false }; try { res.value = await fn(); res.ok = true; o.outcome && o.outcome(res.value); } catch (e) { res.error = e; } return res; } };
 globalThis.FileReader = function () { this.readAsDataURL = () => { this.result = 'data:;base64,QUJD'; setTimeout(() => this.onload(), 0); }; };
 // attach-ui's chooser makes an <input>; replace it by wrapping after load
-const src = fs.readFileSync(path.join(ROOT, 'public', 'app', 'attach-ui.js'), 'utf8');
+const src = ['attach-pick.js', 'attach-ui.js'].map((name) => fs.readFileSync(path.join(ROOT, 'public', 'app', name), 'utf8')).join('\n'); /* in the pages' order */
 (0, eval)(src + '\n;globalThis.cbAttachChoose = function(){ return Promise.resolve(globalThis.__chosen); };globalThis.__att = { CBATT: CBATT };');
 // eval'd function declarations land on globalThis in sloppy indirect eval, but cbAttachChoose is reassigned above
 assert.strictEqual(typeof CBAttach.mount, 'function', 'attach-ui.js gives CBAttach.mount');

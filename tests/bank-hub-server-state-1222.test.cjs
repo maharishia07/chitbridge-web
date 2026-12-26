@@ -1,6 +1,6 @@
 'use strict';
 /* tests/bank-hub-server-state-1222.test.cjs — FW4-02 (months from the account's own first day) and FW4-04 (the hub's next step from the server's count, never the browser's last fetch), both directions.
- * OWNS      bhcServerOpen (the server's open_lines per unsigned kept file: counted, never counted, or an older server that sends none) · bkhBeforeAccount (no month before accounts[].starts_on is asked) · the hub's next step identical whatever this browser last read · bkcSignWords
+ * OWNS      bhcServerOpen (the server's open_lines per unsigned kept file: counted, never counted, or an older server that sends none) · bkhBeforeAccount (no month before accounts[].starts_on is asked) · the hub's next step identical whatever this browser last read
  * CALLED BY .github/workflows/ci.yml (web check job)
  * FLOW      the real bank-hub-card.js, bank-hub-next.js, cap-bank-home.js and cap-bank-chart.js lines, run in a stand-in page; no network
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -19,7 +19,7 @@ let ran = 0; const ok = (c, m) => { assert(c, m); ran++; console.log('  ok  ' + 
 const home = app('cap-bank-home.js'), card = app('bank-hub-card.js'), chart = app('cap-bank-chart.js');
 const device = { todo: null };
 const cx = vm.createContext({ bkhFileSigned: () => false, bkbLoad: (key) => (key === 'todo' ? device.todo : null), BKST: { data: null } });
-vm.runInContext(line(home, 'bkhBeforeAccount') + line(card, 'bhcOpenOf') + fn(card, 'bhcServerOpen') + fn(chart, 'bkcServerFiles') + line(chart, 'bkcSignWords').replace('tx(', 'String(').replace(/tx\(/g, 'String(') + fn(chart, 'bkcToAnswer'), cx);
+vm.runInContext(line(home, 'bkhBeforeAccount') + line(card, 'bhcOpenOf') + fn(card, 'bhcServerOpen') + fn(chart, 'bkcServerFiles') + fn(chart, 'bkcToAnswer'), cx);
 const NEXT = require('../public/app/bank-hub-next.js');
 const acct = { account_id: 'a1', code: '1500', starts_on: '2026-12-02' }, older = { account_id: 'a2', code: '1510' };
 const file = (over) => Object.assign({ id: 'f1', account_id: 'a1', period_from: '2026-12-02', period_to: '2026-12-18' }, over);

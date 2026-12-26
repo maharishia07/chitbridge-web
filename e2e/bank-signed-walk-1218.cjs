@@ -135,8 +135,10 @@ function stand() {
   /* 1 · September is owed a sign-off on the home */
   await p.waitForSelector('[data-testid="bank-chart-acc-1500-pt-2026-09"]', { timeout: 15000 });
   await p.waitForFunction(() => !/…/.test((document.querySelector('[data-testid="bank-chart-now-acc-1500"]') || {}).textContent || '…'), null, { timeout: 15000 });
-  const sepBefore = (await text('[data-testid="bank-chart-acc-1500-body"]'));
-  ok(/Sign off/.test(sepBefore), 'before: the home says Sign off for September: ' + sepBefore.replace(/\s+/g, ' ').slice(0, 120));
+  const sepBefore = (await text('[data-testid="bank-chart-signed-acc-1500"]'));
+  const ticks = async () => (await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents()).filter((word) => word === '✓').length;
+  const ticksBefore = await ticks();
+  ok(/Sep[^.]*not signed off/.test(sepBefore), 'before: the home says September is not signed off: ' + sepBefore.replace(/\s+/g, ' ').slice(0, 120));
   const signedBefore = await p.evaluate(() => (BANK_HOME.signed['acc-1500'] || []).map((s) => s.period_to));
   ok(signedBefore.length === 1 && signedBefore[0] === '2026-08-29', 'before: only August is signed in the hub: ' + JSON.stringify(signedBefore));
   await shot('s1-before.png');
@@ -153,8 +155,8 @@ function stand() {
   /* 3 · back on the home: the stale log has not been read again, yet September is signed */
   await p.click('[data-testid="bank-home-back"]');
   await p.waitForSelector('[data-testid="bank-chart-acc-1500-pt-2026-09"]', { timeout: 15000 });
-  const sepAfter = await text('[data-testid="bank-chart-acc-1500-body"]');
-  ok(!/Sign off/.test(sepAfter), 'after: the home no longer asks to sign off September: ' + sepAfter.replace(/\s+/g, ' ').slice(0, 120));
+  const sepAfter = await text('[data-testid="bank-chart-signed-acc-1500"]');
+  ok(!/Sep[^.]*not signed off/.test(sepAfter) && (await ticks()) === ticksBefore + 1, 'after: September is no longer named as not signed off and wears a tick: ' + sepAfter.replace(/\s+/g, ' ').slice(0, 120));
   await shot('s3-after.png');
   ok(threw.length === 0, 'no page error' + (threw.length ? ': ' + threw[0] : ''));
   await b.close(); srv.close();

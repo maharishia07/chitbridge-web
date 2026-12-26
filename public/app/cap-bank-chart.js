@@ -4,7 +4,7 @@
  * RISK      money
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNS      "In your books today" (one figure per bank account) · the compact control line ‹ [period ▾] › … [chart type ▾] · the month-end balance chart (Line · Columns · Bars · Table) with the currency on every value ·
- *           the status word under every month that has a state (Done · Check · Sign off · Add · N to answer; Missing for a seat that may not add) · each month's link to its statement (#bank/<account>/<YYYY-MM>, the address bankHomeRoute reads).
+ *           a tick under a signed month and ONE sentence above the chart for what is not signed off · each month's link to its statement (#bank/<account>/<YYYY-MM>, the address bankHomeRoute reads).
  * CALLED BY cap-bank-statements.js (bkstHomeHtml draws the figure, bankStmtPaint calls bankChartMount) · cap-bank-home.js (bankHomeGridHtml draws the slot). Loaded after cap-bank-home.js (accounts.html); CBDraw (engine/chart-draw.js + app/chart-draw-views.js) and the list control (CBList) load with the overview group.
  * FLOW      paint → bankChartMount → per account: ONE small ledger read of this month (the figure) + ONE ledger read of the shown period (the months) → CBDraw.periodMount (‹ period ›) → CBDraw.seriesMount (view) → a step to another financial year reloads the box for that year (bankHomePickFy) so the links and words follow.
  * ⭐ ONE READER, NO NEW SUM: every figure is the ledger's OWN running balance in the one reply, cut by the page's one reader bkbAsAt (cap-bank.js): the books figure of a statement's days, the Trial balance bank line and the Balance sheet read the same ledger, so
@@ -70,8 +70,6 @@ function bkcStateOf(account, month) {
   const data = BKST.data;
   return data && data.months.indexOf(month) >= 0 ? bankHomeStateOf(data, account, month) : '';
 }
-/** FW2-02: "Sign off" under a kept month, but "Check lines" while this page has not read that month's lines (an unknown count is not nothing to answer) */
-const bkcSignWords = (account, month) => { const kept = typeof bkcServerFiles === 'function' ? bkcServerFiles(account, month) : null; return (kept ? kept.some((file) => file.open_lines === null) : typeof bhcUnreadMonth === 'function' && BKST.data && bhcUnreadMonth(BKST.data, account)) ? tx('Check lines') : tx('Sign off'); }; /* FW4-04: never counted on the server = Check lines, never Sign off */
 /** 'open' while a line of the month or of its files still waits (a waiting line holds back Sign off), 'unknown' when never counted, else '' */
 function bkcOpenWord(files, read, month) {
   if (read && typeof bankOpenLinesInMonth === 'function' && bankOpenLinesInMonth(month) > 0) return 'open';
@@ -87,21 +85,37 @@ function bkcHeldOf(account, month) {
   const open = bkcOpenWord(files, read, month);
   return { own: read ? bankOpenInMonth(month) : null, open, many: files.some((file) => String(file.period_from || '').slice(0, 7) !== String(file.period_to || '').slice(0, 7)) };
 }
-/** the lines to answer said under a month: its own once read; a file over several months keeps ONE count, which is never put on its last month */
-const bkcOwedIn = (account, month, held) => (held.own !== null ? held.own : held.many ? 0 : bkcToAnswer(account, month));
 /** a month's kind for the one look (bank-hub-next.js bhnMonthLook), from the state the page already knows */
 const bkcKindOf = (account, month) => bhnKind({ state: bkcStateOf(account, month), lapsed: bkcLapsed(account, month) }); /* the card's own step from state to kind */
-/** the status word under EVERY month that has a state (Athi, 10 Dec P-01: a box says what to do, not only where it is late): "Done" (signed, and it holds) · "Check" (signed, then the books moved or a difference is carried) · "Sign off" (kept, lines to do) · "Add" (no statement, and this seat may add one; else "Missing") · "3 to answer"; a month before the books, not begun, or in progress says nothing */
+/** signed off and still holding: its sign-off is recorded (or the month needs none) and the books have not moved since */
+const bkcSigned = (account, month) => ['signed', 'unfiled'].indexOf(bkcStateOf(account, month)) >= 0 && !bkcLapsed(account, month);
+/** under a month: a tick when it is signed off, else nothing (the owner, 26 Dec: "Not signed off" repeated under every month; it is said once above the chart, bkcUnsignedLine) */
 function bkcNoteOf(account, month) {
-  const held = typeof bkcHeldOf === 'function' ? bkcHeldOf(account, month) : { own: null, open: '', many: false };
-  const owed = bkcOwedIn(account, month, held);
-  if (owed) return txf('{n} to answer', { n: owed });
-  const state = bkcStateOf(account, month);
-  if (bkcLapsed(account, month)) return tx('Check');
-  const said = { signed: 'Done', unfiled: 'Done', kept: 'Statement' }[state]; /* kept: the sign-off record was not read, nothing is claimed */
-  if (said) return tx(said);
-  if (state === 'open') return held.open === 'open' ? tx('Not signed off') : bkcSignWords(account, month); /* a sign-off is made over the whole file: no month of it is offered while a line of it waits */
-  return state === 'missing' ? (bankHomeMayAdd() ? tx('Add') : tx('Missing')) : '';
+  return bkcSigned(account, month) ? '\u2713' : '';
+}
+/** months of `keys` that are in `picked`, in words, neighbours joined: "Jul, Sep to Dec"; the year is said when the months cross one */
+function bkcMonthWords(keys, picked) {
+  const years = new Set(picked.map((month) => month.slice(0, 4))).size > 1, name = (month) => bkstMonth(month) + (years ? ' ' + month.slice(0, 4) : '');
+  const runs = [];
+  keys.forEach((month, at) => {
+    if (picked.indexOf(month) < 0) return;
+    const last = runs[runs.length - 1];
+    if (last && last.at === at - 1) Object.assign(last, { to: month, at }); /* sum-ok: the month before, by its place; no money */
+    else runs.push({ from: month, to: month, at });
+  });
+  return runs.map((run) => (run.from === run.to ? name(run.from) : txf('{from} to {to}', { from: name(run.from), to: name(run.to) }))).join(', ');
+}
+/** THE ONE SENTENCE above an account's chart: the months not signed off and the lines that wait, the count being the one the "Answer n lines" button says (bhcOwed: the server's, the same on a fresh load and on return); '' when every month is signed off or nothing is known */
+function bkcUnsignedLine(account, keys) {
+  const today = bkcToday().slice(0, 7), past = keys.filter((month) => month <= today);
+  const moved = past.filter((month) => bkcLapsed(account, month)), unsigned = past.filter((month) => ['open', 'missing'].indexOf(bkcStateOf(account, month)) >= 0 && !bkcLapsed(account, month));
+  const said = [];
+  if (unsigned.length) {
+    const months = bkcMonthWords(keys, unsigned), count = typeof bhcOwed === 'function' ? bhcOwed(BKST.data, account) : 0;
+    said.push(count ? txn('{months} not signed off, {count} line to answer', '{months} not signed off, {count} lines to answer', count, { months }) : txf('{months} not signed off', { months }));
+  }
+  if (moved.length) said.push(txf('{months} changed after sign off', { months: bkcMonthWords(keys, moved) }));
+  return said.join('. ');
 }
 /** R7-09: a month signed off and then overtaken by the books, or signed with a difference still unexplained, owes a fresh look, so it wears words like any month owed */
 const bkcLapsed = (account, month) => !!BKST.data && BKST.data.months.indexOf(month) >= 0 && bankHomeLapsed(BKST.data, account, month);
@@ -142,7 +156,11 @@ async function bkcFill(account, keys, view, token) {
     const first = bkhBooksStartDay() ? bkhBooksStartDay().slice(0, 7) : null;
     const slot = document.querySelector('[data-bkc="' + account.account_id + '"]');
     if (slot) slot.hidden = bkcNothingToDraw(account, figures); /* it comes back by itself when a month is not zero */
-    view.setPoints(CBDraw.periodFill(keys, figures.values, { first, last: today.slice(0, 7) }, (key, long) => (long ? bkhMonthLong(key) : bkstMonth(key))));
+    const points = CBDraw.periodFill(keys, figures.values, { first, last: today.slice(0, 7) }, (key, long) => (long ? bkhMonthLong(key) : bkstMonth(key)));
+    points.filter((point) => bkcSigned(account, point.key)).forEach((point) => (point.title = bkhMonthLong(point.key) + ', ' + tx('signed off'))); /* the tick's words for a screen reader and the pointer */
+    const line = document.querySelector('[data-testid="bank-chart-signed-' + account.account_id + '"]');
+    if (line) line.textContent = bkcUnsignedLine(account, keys);
+    view.setPoints(points);
   } catch (failure) {
     if (hero) bkcHeroSay(hero, cbRefusalSaid(failure, tx('Could not read your books')), true); /* the api's code rides on the line (data-cb-error-code, cbStampRefusal) */
     bkQuiet('bank-chart', failure);
@@ -158,7 +176,7 @@ function bkcMountOne(host, account) {
   const now = bkcToday(),
     currency = BKST.data.currency,
     id = String(account.account_id);
-  slot.innerHTML = '<div class="bkc-ctl"><div class="bkc-per" data-bkc-per></div><div class="bkc-view" data-bkc-view></div></div>';
+  slot.innerHTML = '<p class="bkc-signed" data-testid="bank-chart-signed-' + bkcE(id) + '" role="status"></p><div class="bkc-ctl"><div class="bkc-per" data-bkc-per></div><div class="bkc-view" data-bkc-view></div></div>';
   const view = CBDraw.seriesMount(slot.querySelector('[data-bkc-view]'), [], {
     tid: 'bank-chart-' + id, view: bkcPhoneView(),
     storeKey: 'cb.bank.chartView',
