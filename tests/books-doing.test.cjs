@@ -15,7 +15,7 @@ Object.assign(global, {
   ovOwesEarlier: (t) => !!t.earlier, ovRefundMinor: () => null, ovTaxLabel: (word) => word, ovOwedParts: () => 'earlier part due', ovTaxLineNote: () => '', ovDeps: () => ({}), MC: { cashNote: () => 'cash words' }
 });
 require(path.join(__dirname, '../public/app/risk-words.js'));
-const { doHtml } = require(path.join(__dirname, '../public/app/cap-books-doing.js'));
+const { doHtml } = require(path.join(__dirname, '../public/app/place-doing.js'));
 
 const answer = (over) => Object.assign({
   currency: 'AUD', as_at: '2026-12-26', period: { word: 'ytd', from: '2026-07-01', to: '2026-12-26' }, sales: { minor: 110, prior: { minor: null }, partial: true },
