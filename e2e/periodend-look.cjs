@@ -1,8 +1,8 @@
-/* periodend-look.cjs - PERIOD END on one page, PAINTED: the page's own files in CB Accounts in a real browser, a stand-in api answering inside the page (nothing leaves the browser).
+/* periodend-look.cjs - PERIOD END on one page, PAINTED: CB Accounts in a real browser with the switch word `periodend` on, a stand-in api answering inside the page (nothing leaves the browser).
  * The read's shape is the one agreed with cb-accounting on 26 Dec 2026 (GET /api/books/period-end). Made-up shop: three months done, October waiting with four steps.
- * Proof: six months listed, October opened on its four steps in the server's order; the step that is now has the one main button, the lock step is greyed with the server's sentence;
- * a press opens the page we have today; a failed read says so and offers to try again; no sideways scroll at 390. Pictures: e2e/shots/periodend-{1138,390}.png
- * The switch word is not here: the script is added to the page and the function called, so this stands before the common base does.
+ * Proof: the menu's Period end opens the page; six months listed, October opened on its four steps in the server's order; one main button; the lock step is greyed with the server's sentence until the steps before it are done;
+ * a step on a page that takes no month says which month to choose; the tax step asks the return for October, once; the lock step opens the Month lock with its Lock button, with "Back to Period end" and the browser's Back both leading back;
+ * a failed read says so and offers to try again; no sideways scroll at 390. Pictures: e2e/shots/periodend-{1138,390}.png, periodend-lock-1138.png
  * Run: node e2e/periodend-look.cjs
  */
 'use strict';
@@ -19,21 +19,22 @@ const month = (key, label, entries, state, next, more) => Object.assign({ month:
   lock: { state: 'locked', at: null, by: null, may: false, why: '', closed_without_statement: null, statement_added_after: null }, next, steps: [], note: null }, more || {});
 const step = (key, state, title, detail, label, view, blocked) => ({ key, state, title, detail, action: { label, view, params: { month: '2026-10' } }, blocked_why: blocked || null });
 const open = { state: 'open', at: null, by: null, may: false, why: '', closed_without_statement: null, statement_added_after: null };
-const REPLY = { currency: 'AUD', fiscal_year: '2026-27', years: [{ key: '2026-27', label: 'Year 2026-27' }], summary: '3 months done, 2 are waiting, Dec 26 still runs', months: [
+const reply = (lockReady) => ({ currency: 'AUD', fiscal_year: '2026-27', years: [{ key: '2026-27', label: 'Year 2026-27' }], summary: '3 months done, 2 are waiting, Dec 26 still runs', months: [
   month('2026-07', 'Jul 26', 15, 'done', 'Done'), month('2026-08', 'Aug 26', 16, 'done', 'Done'),
   month('2026-09', 'Sep 26', 0, 'done', 'Done', { note: { words: 'Closed without a bank statement, 26 Dec 26', by: 'Look', at: '2026-12-26' } }),
-  month('2026-10', 'Oct 26', 37, 'waiting', '4 steps', { lock: open, tax: { state: 'late', due: '2026-11-21', words: 'late, was due 21 Nov 26', submitted: null }, clear_up: { count: 37, words: '37 sales without tax kind' }, steps: [
-    step('clear_up', 'now', 'Say which tax applies to 37 sales', 'They stand at 0% and name no tax kind', 'Answer', 'daybook'),
-    step('bank', 'later', 'Add the bank statement for Oct 26', 'So that the bank balance in the books is checked', 'Add', 'bank'),
-    step('tax', 'later', 'Check and close the BAS for Oct 26', 'It was due 21 Nov 26', 'Open BAS', 'gstclose'),
-    step('lock', 'later', 'Lock Oct 26', 'No bank statement was added for this month', 'Lock', 'lock', 'After steps 1 to 3')] }),
-  month('2026-11', 'Nov 26', 77, 'later', 'after Oct 26', { lock: open }), month('2026-12', 'Dec 26', 33, 'running', 'still runs', { lock: open })] };
-let broken = false;
+  month('2026-10', 'Oct 26', 37, 'waiting', lockReady ? '1 step' : '4 steps', { lock: open, tax: { state: 'late', due: '2026-11-21', words: 'late, was due 21 Nov 26', submitted: null }, clear_up: { count: 37, words: '37 sales without tax kind' }, steps: [
+    step('clear_up', lockReady ? 'done' : 'now', 'Say which tax applies to 37 sales', 'They stand at 0% and name no tax kind', 'Answer', 'daybook'),
+    step('bank', lockReady ? 'done' : 'later', 'Add the bank statement for Oct 26', 'So that the bank balance in the books is checked', 'Add', 'bank'),
+    step('tax', lockReady ? 'done' : 'later', 'Check and close the BAS for Oct 26', 'It was due 21 Nov 26', 'Open BAS', 'gstclose'),
+    step('lock', lockReady ? 'now' : 'later', 'Lock Oct 26', 'No bank statement was added for this month', 'Lock', 'lock', lockReady ? null : 'After steps 1 to 3')] }),
+  month('2026-11', 'Nov 26', 77, 'later', 'after Oct 26', { lock: open }), month('2026-12', 'Dec 26', 33, 'running', 'still runs', { lock: open })] });
+let broken = false, lockReady = false;
 async function route(r) {
   const u = new URL(r.request().url()), p = u.pathname;
   if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
   if (p === '/api/books/health') return J(r, 200, books.health({ currency: 'AUD', waiting: [] }));
-  if (p === '/api/books/period-end') return broken ? J(r, 500, { error: 'the books did not answer', message: 'the books did not answer' }) : J(r, 200, REPLY);
+  if (p === '/api/books/period-end') return broken ? J(r, 500, { error: 'the books did not answer', message: 'the books did not answer' }) : J(r, 200, reply(lockReady));
+  if (p === '/api/books/periods') return J(r, 200, { periods: [] });
   if (p.startsWith('/api/books')) return J(r, 404, { error: 'not served by this look harness', message: 'not served by this look harness' });
   return J(r, 200, r.request().method() === 'GET' ? {} : { ok: true });
 }
@@ -49,43 +50,54 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port, b = await chromium.launch(), threw = [];
   for (const [w, h] of [[1138, 674], [390, 844]]) {
-    broken = false;
+    broken = false; lockReady = false;
     const ctx = await b.newContext({ viewport: { width: w, height: h }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
     await ctx.route('**/api/**', route);
-    await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); } catch (_) {} }, { token: tok(), role: 'entity', name: 'Look', entity: 'Look Shop' });
+    await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); localStorage.setItem('cb_books_form', 'periodend'); } catch (_) {} }, { token: tok(), role: 'entity', name: 'Look', entity: 'Look Shop' });
     const p = await ctx.newPage(); p.on('pageerror', (e) => threw.push(e.message));
-    await p.goto(base + '/accounts.html');
-    await p.waitForSelector('[data-testid="acc-nav-dues"]', { state: 'attached', timeout: 20000 });
-    await p.addScriptTag({ url: base + '/app/page-periodend.js' });
-    await p.addStyleTag({ url: base + '/app/page-periodend.css' });
-    await p.evaluate(() => periodEndPage(document.getElementById('bk_body')));
-    await p.waitForSelector('[data-testid="pe-step-2026-10-lock"]', { timeout: 20000 }).catch(() => {});
-    const tag = '@' + w;
+    const tag = '@' + w, there = (id) => p.locator('[data-testid="' + id + '"]');
+    const shown = (id) => there(id).first().waitFor({ state: 'visible', timeout: 20000 }).then(() => true, () => false);
+    await p.goto(base + '/accounts.html#periodend');
+    ok(await shown('pe-step-2026-10-lock'), tag + ': the address opens Period end');
+    ok(await there('acc-nav-periodend').count() > 0, tag + ': the menu has Period end');
     ok(await p.locator('[data-testid^="pe-month-2026-"]').count() === 6, tag + ': six months listed');
-    const keys = await p.locator('[data-testid^="pe-step-2026-10-"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid').slice(17)));
+    const keys = await p.locator('[data-testid^="pe-step-2026-10-"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid').slice('pe-step-2026-10-'.length)));
     ok(keys.join() === 'clear_up,bank,tax,lock', tag + ': October is open on its four steps in order: ' + keys.join());
     ok(await p.locator('.pe-steps .btn.primary').count() === 1, tag + ': one main button');
-    const lock = p.locator('[data-testid="pe-go-2026-10-lock"]');
+    const lock = there('pe-go-2026-10-lock');
     ok(await lock.isDisabled() && (await lock.getAttribute('title')) === 'After steps 1 to 3', tag + ': the lock step is greyed with the server\'s sentence');
+    ok(/Choose Oct 26 there/.test(await there('pe-step-2026-10-clear_up').textContent()), tag + ': a page that takes no month: the step says which one to choose there');
+    ok(/Check that Oct 26 is in the period shown there/.test(await there('pe-step-2026-10-tax').textContent()), tag + ': the tax step says to check the period for October');
     ok(await p.evaluate(() => document.documentElement.scrollWidth) <= w, tag + ': no sideways scroll');
     await p.screenshot({ path: path.join(SHOTS, 'periodend-' + w + '.png') });
-    ok(/Choose Oct 26 there/.test(await p.locator('[data-testid="pe-step-2026-10-clear_up"]').textContent()), tag + ': a page that takes no month: the step says which one to choose there');
-    ok(/Check that Oct 26 is in the period shown there/.test(await p.locator('[data-testid="pe-step-2026-10-tax"]').textContent()), tag + ': the tax step says to check the period for October');
-    const asked = []; p.on('request', (q) => asked.push(q.url()));
-    await p.locator('[data-testid="pe-go-2026-10-clear_up"]').click();
-    ok(await p.evaluate(() => BK.tab) === 'daybook', tag + ': the step opens the page we have today');
     /* October: the tax return is asked for the period holding the chosen month, once; a later visit from the menu asks as before */
+    const asked = []; p.on('request', (q) => asked.push(q.url()));
     await p.evaluate(() => periodEndOpen('gstclose', '2026-10'));
-    await p.waitForTimeout(1500);
-    ok(asked.some((url) => /[?&]on=2026-10-28/.test(url)), tag + ': the BAS is asked for October: ' + asked.filter((url) => /return/.test(url)).join(' '));
+    await p.waitForTimeout(2000);
+    ok(asked.some((url) => /[?&]on=2026-10-28/.test(url)), tag + ': the BAS is asked for October: ' + asked.filter((url) => /books/.test(url)).map((url) => url.replace(/^.*\/api\//, '')).join(' '));
     asked.length = 0;
-    await p.evaluate(() => bkTab('gstclose', true));
-    await p.waitForTimeout(1500);
+    await p.evaluate(() => { bkTab('overview', true); bkTab('gstclose', true); });
+    await p.waitForTimeout(2000);
     ok(!asked.some((url) => /[?&]on=2026-10/.test(url)), tag + ': a later visit from the menu does not keep October');
+    ok(await there('pe-back').count() === 0, tag + ': a visit from the menu has no "Back to Period end"');
+    /* the lock step: the Month lock with its button, and back again both ways */
+    lockReady = true;
+    await p.evaluate(() => { location.hash = 'periodend'; });
+    ok(await shown('pe-go-2026-10-lock') && await there('pe-go-2026-10-lock').isEnabled(), tag + ': with the steps before it done the lock step can be pressed');
+    await there('pe-go-2026-10-lock').click();
+    ok(await shown('lk-lock-4'), tag + ': the Month lock opens with the Lock button of October');
+    ok(await shown('pe-back'), tag + ': the Month lock has "Back to Period end"');
+    if (w === 1138) await p.screenshot({ path: path.join(SHOTS, 'periodend-lock-1138.png') });
+    await there('pe-back').click();
+    ok(await shown('pe-go-2026-10-lock') && await there('pe-back').count() === 0, tag + ': the button goes back to Period end');
+    await there('pe-go-2026-10-lock').click();
+    ok(await shown('lk-lock-4'), tag + ': the lock step again');
+    await p.goBack();
+    ok(await shown('pe-go-2026-10-lock'), tag + ': the browser\'s Back goes back to Period end too');
     broken = true;
     await p.evaluate(() => periodEndPage(document.getElementById('bk_body')));
-    ok(await p.locator('[data-testid="err-retry"]').count() === 1, tag + ': a failed read says so and offers to try again');
+    ok(await shown('err-retry'), tag + ': a failed read says so and offers to try again');
     await ctx.close();
   }
   ok(threw.length === 0, 'no page error: ' + threw.slice(0, 2).join(' | '));
