@@ -5428,7 +5428,7 @@ function bkDuesNetParts(reply, side) {
   var parts = reply && reply.side_net && reply.side_net[side === 'supplier' ? 'supplier' : 'customer'];
   return parts && parts.paid_ahead_minor > 0 && parts.net_minor > 0 ? { owed: parts.owed_minor, paid: parts.paid_ahead_minor, net: parts.net_minor } : null; /* sum-ok: sign only, the server's own figures */
 }
-function bkDuesNetLine(reply, c) { var p = bkDuesNetParts(reply, 'customer'); return p ? txf('To collect {owed} · Customers paid ahead {paid} · net, what customers owe you: {net}', { owed: bkMoney(p.owed, c), paid: bkMoney(p.paid, c), net: bkMoney(p.net, c) }) : ''; }
+function bkDuesNetLine(reply, c) { var p = bkDuesNetParts(reply, 'customer'); return p ? txf('To collect {owed} · paid ahead {paid} · net {net}', { owed: bkMoney(p.owed, c), paid: bkMoney(p.paid, c), net: bkMoney(p.net, c) }) : ''; }
 /** They owe you / You owe: one head each, the customers first, with the party count and the net beside it */
 function bkDuesGroup(currency) {
   return {
@@ -5560,8 +5560,6 @@ async function bkDues(body, onlySide) {
       },
       empty: { title: tx(bkDuesEmptyWord(onlySide)) }
     }); bkDuesPatternBox(onlySide, body, reply);
-    var netLine = onlySide === 'pay' ? '' : bkDuesNetLine(reply, currency), netHost = document.getElementById('bkl_dues');
-    if (netLine && netHost) netHost.insertAdjacentHTML('beforebegin', '<div data-testid="dues-net" class="muted" style="padding:4px 12px">' + esc(netLine) + '</div>');
   } catch (failure) {
     body.innerHTML = scrErr(failure, tx('what parties owe')); /* the ONE failure card: the api's code and words, never a private sentence */
   }
