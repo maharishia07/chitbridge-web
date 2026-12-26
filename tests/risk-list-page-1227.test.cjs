@@ -16,7 +16,7 @@ const code = read('public/app/cap-books-risk.js').replace(/\/\*[\s\S]*?\*\//g, '
 for (const rule of [/\bMath\./, /\.reduce\(/, /parseFloat|parseInt|Number\(/, /getTime\(|86400|\bnew Date\(/, /\.query\(|\bfetch\(/]) assert.ok(!rule.test(code), 'cap-books-risk.js does its own work: ' + rule);
 
 /* a part file is fetched by books-places.js and adds itself at once, so the frame is a plain script before that fetcher */
-const accounts = read('public/accounts.html');
+const accounts = require('../e2e/lib/page-text.cjs').pageText('accounts.html'); /* the page with its page scripts, through the one reader */
 const frameAt = accounts.indexOf('<script src="/app/risk-parts.js">');
 assert.ok(frameAt >= 0 && frameAt < accounts.indexOf('<script src="/app/books-places.js">'), 'risk-parts.js must stand before books-places.js');
 
