@@ -115,6 +115,26 @@ function bkNeedsChips(sum, side, currency, pressed) {
   });
   return parts.concat(bkNeedsOverdueParts(sum, currency, pressed));
 }
+/** ⚑ Needs you for the Dues list: the server's count of parties, each row's own needs, the most late first (W15-116 / W15-117) */
+function bkDuesNeeds() {
+  return {
+    count: function () {
+      return bkNeedsSum(BK.duesSide).parties;
+    },
+    match: function (p) {
+      return !!(p.needs && p.needs.bills > 0);
+    },
+    rank: function (p) {
+      return bkNeedRank(p);
+    }
+  };
+}
+/** A0-16 + FIN-250: the ONE reader of owed · paid ahead · net of one side: the server's own three figures (GET /dues side_net, from that side's two heads), never total_minor (which holds both sides) and never added here; null = nothing to say (an older api, figures hidden, nothing paid ahead, or no net owed) */
+function bkDuesNetParts(reply, side) {
+  var parts = reply && reply.side_net && reply.side_net[side === 'supplier' ? 'supplier' : 'customer'];
+  return parts && parts.paid_ahead_minor > 0 && parts.net_minor > 0 ? { owed: parts.owed_minor, paid: parts.paid_ahead_minor, net: parts.net_minor } : null; /* sum-ok: sign only, the server's own figures */
+}
+function bkDuesNetLine(reply, c) { var p = bkDuesNetParts(reply, 'customer'); return p ? txf('To collect {owed} · paid ahead {paid} · net {net}', { owed: bkMoney(p.owed, c), paid: bkMoney(p.paid, c), net: bkMoney(p.net, c) }) : ''; }
 /** THE ONE ROW HELPER: the room on the page title's own line (CB Accounts, .title-more), for any page that would otherwise spend a row under its title. Null where the page has none or its title row is not shown: then draw above the list as before */
 function bkTitleMore() {
   var host = document.getElementById('bk_title_more'), bar = host && host.closest('.titlebar');
