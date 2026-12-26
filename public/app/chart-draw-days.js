@@ -36,9 +36,8 @@
   var dayName = function (weekday, shape) {
     return root.CBLocale.date(Date.parse(calendar.shiftDays('2026-06-01', weekday - 1) + 'T12:00:00Z'), { timeZone: 'UTC', weekday: shape || 'short' });
   };
-  var dateWords = function (day) {
-    return root.CBLocale.date(Date.parse(day + 'T12:00:00Z'), { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' });
-  };
+  /* the two groups a person asks for in one press: the words are theirs, the days are the ticks */
+  var GROUPS = [['CMP104-B04', 'Weekend', [6, 7]], ['CMP104-B05', 'Weekdays', [1, 2, 3, 4, 5]]];
 
   /** what a day is: its weekday number as 'd1'..'d7', then 'holiday', 'closed', 'busy', 'special' as the shop's list says, else 'other' */
   function kinds(day, shop) {
@@ -93,7 +92,7 @@
       state = (shop && shop.state) || 'loading';
     if (state !== 'ready') return choice && choice.holiday ? [words(NOT_READY[state]) + '.'] : []; /* a holiday tick without a list says why it kept nothing */
     if (!range) return [];
-    if (!covers(shop, range)) return shop.from && shop.to ? [words('Public holidays are listed from') + ' ' + dateWords(shop.from) + ' ' + words('to') + ' ' + dateWords(shop.to) + '.'] : [];
+    if (!covers(shop, range)) return shop.from && shop.to ? [words('Public holidays are listed from') + ' ' + calendar.dayWords(shop.from, 'full') + ' ' + words('to') + ' ' + calendar.dayWords(shop.to, 'full') + '.'] : [];
     var days = daysIn(range, opts && opts.today);
     return ((choice && choice.weekdays) || []).map(function (weekday) {
       var these = days.filter(function (day) { return calendar.weekdayOf(day) === weekday; }); /* sum-ok: days are counted, no money */
@@ -108,7 +107,7 @@
     if (!chosen(choice)) return '';
     var words = wordsOf(opts);
     var names = ((choice.weekdays) || []).map(function (weekday) { return dayName(weekday, 'long') + 's'; })
-      .concat((choice.days || []).map(dateWords), TICKS.filter(function (name) { return choice[name]; }).map(function (name) { return words(NAMED[name]); }));
+      .concat((choice.days || []).map(function (day) { return calendar.dayWords(day, 'full'); }), TICKS.filter(function (name) { return choice[name]; }).map(function (name) { return words(NAMED[name]); }));
     var head = names.join(', ') + (totals ? ': ' + totals.count + ', ' + totals.value : '') + '.';
     return [head].concat(holidayLines(choice, shop, range, opts)).join(' ');
   }
@@ -127,11 +126,14 @@
   function controlHtml(choice, shop, opts) {
     var words = wordsOf(opts),
       week = WEEK.map(function (weekday) { return tick('weekday', weekday, (choice.weekdays || []).indexOf(weekday) >= 0, dayName(weekday)); }).join(''),
+      groups = GROUPS.map(function (group) {
+        return '<button data-cbsid="' + group[0] + '" type="button" class="cbdays-chip" data-days-week="' + group[2].join(',') + '" aria-pressed="' + ((choice.weekdays || []).join(',') === group[2].join(',')) + '">' + escape(words(group[1])) + '</button>';
+      }).join(''),
       singles = (choice.days || []).map(function (day) {
-        return '<button data-cbsid="CMP104-B02" type="button" class="cbdays-chip" data-days-off="' + day + '" aria-label="' + escape(words('Take off') + ' ' + dateWords(day)) + '">' + escape(dateWords(day)) + ' ×</button>';
+        return '<button data-cbsid="CMP104-B02" type="button" class="cbdays-chip" data-days-off="' + day + '" aria-label="' + escape(words('Take off') + ' ' + calendar.dayWords(day, 'short')) + '">' + escape(calendar.dayWords(day, 'short')) + ' ×</button>';
       }).join('');
     return (
-      '<fieldset data-cbsid="CMP104" class="cbdays"><legend>' + escape(words('Days')) + '</legend>' + week + holidayTick(choice, shop, words) +
+      '<fieldset data-cbsid="CMP104" class="cbdays"><legend>' + escape(words('Days')) + '</legend>' + week + groups + holidayTick(choice, shop, words) +
       (shop && shop.closed ? tick('closed', '1', choice.closed, words('Closed day')) : '') +
       (shop && shop.busy ? tick('busy', '1', choice.busy, words('Busy day')) : '') +
       (shop && shop.special ? tick('special', '1', choice.special, words('Special day')) : '') +
@@ -144,8 +146,10 @@
     var next = { weekdays: (choice.weekdays || []).slice(), days: (choice.days || []).slice() };
     TICKS.forEach(function (kind) { next[kind] = !!choice[kind]; });
     var name = target.getAttribute('data-days'),
-      off = target.getAttribute('data-days-off');
-    if (off) next.days = next.days.filter(function (day) { return day !== off; });
+      off = target.getAttribute('data-days-off'),
+      week = target.getAttribute('data-days-week');
+    if (week) next.weekdays = next.weekdays.join(',') === week ? [] : week.split(',').map(Number); /* pressed again, the group is taken off */
+    else if (off) next.days = next.days.filter(function (day) { return day !== off; });
     else if (name === 'day' && target.value && next.days.indexOf(target.value) < 0) next.days.push(target.value);
     else if (TICKS.indexOf(name) >= 0) next[name] = target.checked;
     else if (name === 'weekday') next.weekdays = WEEK.filter(function (weekday) { return weekday === +target.value ? target.checked : next.weekdays.indexOf(weekday) >= 0; });
@@ -159,7 +163,7 @@
     var box = holder.querySelector('.cbdays');
     box.addEventListener('change', function (event) { onChange(changed(held, event.target)); });
     box.addEventListener('click', function (event) {
-      var chip = event.target.closest ? event.target.closest('[data-days-off]') : null;
+      var chip = event.target.closest ? event.target.closest('[data-days-off],[data-days-week]') : null;
       if (chip) onChange(changed(held, chip));
     });
   }
@@ -167,6 +171,7 @@
   /** one line of the table: how many such days the period holds, the rows on them, their total and the average per day */
   function lineOf(days, rows, opts) {
     var held = rows.filter(function (row) { return days.indexOf(opts.dayOf(row)) >= 0; });
+    if (!held.length) return { days: days.length, count: '', total: '—', average: '—' }; /* nothing paid: a dash, never a written zero */
     var total = opts.sum(held.map(opts.value));
     return { days: days.length, count: held.length, total: opts.format(total), average: days.length && opts.average ? opts.format(opts.average(total, days.length)) : '' };
   }
@@ -196,7 +201,7 @@
   var STYLESHEET =
     '.cbdays{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;border:0;padding:0;margin:0;font-size:13px}.cbdays legend{float:left;font-weight:700;padding:0;margin-inline-end:12px}' +
     '.cbdays-tick{display:inline-flex;align-items:center;gap:4px;min-height:32px}.cbdays-why{color:var(--muted-2,var(--grey,#5E594D))}.cbdays-chip{min-height:32px;border:1px solid var(--line-2,#DDD6C6);border-radius:9px;background:var(--card,#fff);color:var(--ink,#1D1B16);padding:0 8px;font:inherit}' +
-    '.cbdays-scroll{overflow-x:auto}.cbdays-table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink,#1D1B16)}.cbdays-table caption{text-align:start;font-weight:700;padding:4px 0}' +
+    '.cbdays-chip[aria-pressed="true"]{border-color:var(--ink,#1D1B16);font-weight:700}.cbdays-scroll{overflow-x:auto}.cbdays-table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink,#1D1B16)}.cbdays-table caption{text-align:start;font-weight:700;padding:4px 0}' +
     '.cbdays-table th,.cbdays-table td{padding:3px 8px;border-bottom:1px solid var(--line,#E6E0D2);text-align:end;white-space:nowrap}.cbdays-table th:first-child{text-align:start}.cbdays-table tfoot tr:first-child>*{font-weight:700}' +
     '@media (max-width:620px){.cbdays-tick,.cbdays-chip{min-height:44px}}';
   function injectCss() {
