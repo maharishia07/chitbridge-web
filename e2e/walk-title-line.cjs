@@ -47,6 +47,8 @@ const measure = () => {
   const cut = choices ? Array.from(choices.querySelectorAll('select')).filter((one) => {
     const free = one.cloneNode(true);
     free.style.cssText = 'width:auto;max-width:none;min-width:0;flex:0 0 auto';
+    /* Export is a list of actions: the box only ever shows its own word, so only that word has to be whole */
+    if (/-export$/.test(one.getAttribute('data-testid') || '')) Array.from(free.options).forEach((item) => { if (item.index !== one.selectedIndex) item.textContent = ''; });
     one.parentNode.appendChild(free);
     const wanted = free.offsetWidth;
     free.remove();
