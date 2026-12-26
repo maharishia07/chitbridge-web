@@ -20,7 +20,7 @@ const example = (key) => { const hit = C.load().routes.filter((e) => e.key === k
 /* eight rent entries in each of July to November 2026, 100.00 to 170.00: 1,080.00 a month, 5,400.00 in all */
 const LINES = [];
 for (let month = 7; month <= 11; month++) {
-  [2, 5, 9, 12, 16, 19, 23, 26].forEach((day, n) => LINES.push({ date: '2026-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0'), what: 'Rent, part ' + (n + 1), ref: 'PV/' + month + '/' + (n + 1), dr_minor: 10000 + n * 1000, cr_minor: 0, party_name: null }));
+  [2, 5, 9, 12, 16, 19, 23, 26].forEach((day, n) => LINES.push({ date: '2026-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0'), what: 'Rent, part ' + (n + 1), ref: 'MJ/2026-27/' + String(month * 100 + n + 1).padStart(6, '0'), dr_minor: 10000 + n * 1000, cr_minor: 0, party_name: n % 4 === 0 ? 'Kelpfield Charters and Marine Moorings Supplies of Saltbush Cove (demo)' : null }));
 }
 const SUM = 540000;
 const RENT = { code: '6010', name: 'Rent', role: 'x', amount_minor: SUM, prior_minor: 0, change_bp: 0, share_bp: 10000, prior_share_bp: null };
@@ -118,6 +118,19 @@ W.run('ledger-window-room', async (w) => {
       }
       const under = !list || (list.position === 'absolute' && list.row < 60 && list.width < 320 && list.gap >= 0 && list.gap < 12 && Math.abs(list.left) < 4);
       return { ok: row.buttons >= 5 && !row.covered.length && !row.cut && under, saw: JSON.stringify({ row, list }) };
+    });
+    await w.step(vp.width + '-rows', 'not grouped: a long name and a long entry number stand whole, and Sort opens its four orders, at ' + vp.width + 'x' + vp.height, async () => {
+      await page.locator('[data-testid="ledger-window-group-by"]').click({ timeout: 8000 });
+      await page.locator('[data-testid="ledger-window-group-by-none"]').click({ timeout: 8000 });
+      await page.waitForTimeout(400);
+      const row = await page.evaluate(rowButtons);
+      await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-rows.png') });
+      await page.locator('[data-testid="ledger-window-sort"]').click({ timeout: 8000 });
+      const orders = await page.locator('#lw_sheet [data-cbtr-pick="sort"]').count();
+      await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-sort.png') });
+      await page.keyboard.press('Escape');
+      const stands = await page.locator('#lw_sheet').count();
+      return { ok: orders === 4 && stands === 1 && !row.cut, saw: JSON.stringify({ orders, stands, cut: row.cut }) };
     });
     await w.step(vp.width + '-filters', 'At least 150.00 keeps three of the eight a month, says so on a chip, and its × gives them back, at ' + vp.width + 'x' + vp.height, async () => {
       const count = () => page.locator('[data-testid="ledger-window-count"]').textContent();
