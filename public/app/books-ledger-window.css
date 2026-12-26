@@ -11,23 +11,30 @@
 .lw-row+.tac-open{font-size:13px}
 #lw_sheet .lw-title{min-width:0;overflow-wrap:anywhere}
 #lw_sheet .lw-top .bgb-views,#lw_sheet .lw-close{flex:0 0 auto}
-#lw_sheet .lw-close{margin-inline-start:auto}
+#lw_sheet .lw-top .cbtr{margin-inline-start:auto;flex:0 0 auto}
+#lw_sheet .lw-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 12px 4px}
 @media (min-width:621px){#lw_sheet .lw-top{flex-wrap:nowrap}}
-#lw_sheet .bgc-side{grid-template-rows:auto auto auto minmax(0,1fr)}
-#lw_sheet .bgc-side .lw-head{grid-column:1/-1;grid-row:1;font-size:12px;padding:0 8px}
 #lw_sheet .seg2-btn,#lw_sheet .bgw-filters .mi{min-height:32px;font-size:14px}
 #lw_sheet .bgw-filters .mi{gap:4px;padding:0 10px;border-radius:999px}
 #lw_sheet .bgw-filters .mi input.mi-in{width:6.5em;padding:4px 0;font-size:14px}
-#lw_sheet .lw-group{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(7em,auto);gap:12px;align-items:baseline;width:100%;min-height:36px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+#lw_sheet .lw-group{display:grid;grid-template-columns:minmax(0,1fr) 7em 10em;gap:12px;align-items:baseline;width:100%;min-height:36px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
 #lw_sheet .lw-group b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#lw_sheet .lw-group small{color:var(--grey)}
+#lw_sheet .lw-group small{color:var(--grey);text-align:end}
+#lw_sheet .lw-cols.grouped{grid-template-columns:minmax(0,1fr) 7em 10em;gap:12px;padding:0 4px}
+#lw_sheet .lw-cols.grouped .lw-col+.lw-col{text-align:end}
 #lw_sheet .lw-group .num{text-align:end;font-weight:700}
 #lw_sheet .lw-balance{margin-inline-start:auto}
 #lw_sheet .lw-by{display:inline-flex;align-items:center;gap:6px;margin-inline-end:16px}
 #lw_sheet .lw-by small{color:var(--grey);font-size:13px}
 #lw_sheet .lw-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+/* the Filters panel: a name, then its choices; it opens leftwards from its button, which stands at the right of the head */
+#lw_sheet .lw-filters{display:grid;grid-template-columns:5em minmax(0,1fr);gap:10px 12px;align-items:start;width:min(520px,88vw)}
+#lw_sheet .lw-filters .lw-name{color:var(--grey);padding-top:6px}
+#lw_sheet .lw-set{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px}
+@media (min-width:621px){#lw_sheet .lw-top .cbtr-panel.cbl-pop.left{inset-inline-start:auto;inset-inline-end:0}}
+@media (max-width:620px){#lw_sheet .lw-top .cbtr-panel.cbl-pop.left{position:fixed;inset-inline:8px;top:auto;bottom:8px;max-height:70vh}#lw_sheet .lw-filters{width:auto}}
 #lw_sheet .lw-limits{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
-#lw_sheet .bgc-list{grid-row:4}#lw_sheet .lw-cols{grid-column:1/-1;grid-row:3;display:grid;align-items:center;grid-template-columns:7.5em minmax(0,1fr) 12em 9.5em;gap:2px 12px;padding:0 8px;border-bottom:1px solid var(--line);color:var(--grey)}
+#lw_sheet .bgc-side{grid-template-rows:auto minmax(0,1fr)}#lw_sheet .bgc-list{grid-row:2}#lw_sheet .lw-cols{grid-column:1/-1;grid-row:1;display:grid;align-items:center;grid-template-columns:7.5em minmax(0,1fr) 12em 9.5em;gap:2px 12px;padding:0 8px;border-bottom:1px solid var(--line);color:var(--grey)}
 #lw_sheet .lw-col{border:0;background:none;color:inherit;font:inherit;padding:0;min-height:32px;text-align:start;cursor:pointer}
 #lw_sheet .lw-col[data-testid="ledger-window-col-amount"]{text-align:end}
 #lw_sheet .lw-cols>*{font-size:12px} /* on the cells, not the grid: the columns are counted in em and must be the rows' own */

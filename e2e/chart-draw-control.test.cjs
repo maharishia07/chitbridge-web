@@ -106,6 +106,13 @@ assert.deepStrictEqual(classes.filter((name) => !new RegExp('\\.' + name + '(?![
 assert.ok(/\.cbctl-grip-hit\{fill:transparent;stroke:none\}/.test(styles[0].textContent), 'the grab area of the grip paints nothing');
 ok('the file loads in a page, with one style sheet naming every part it draws');
 
+/* the caller's own span (27 Dec): the months of the span are named and pressable, whether or not a point stands in them */
+const spanned = browser.CBDraw.control(mixed, { format: money, from: '2026-07-01', to: '2026-12-31', onMonth: () => {} });
+assert.deepStrictEqual((spanned.match(/data-cbctl-month="[^"]+"/g) || []).map((found) => found.slice(-8, -1)), ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
+assert.ok(!/data-cbctl-month/.test(browser.CBDraw.control(mixed, { format: money })), 'without onMonth no name is pressable');
+assert.ok(/\.cbctl\{[^}]*border:1px solid var\(--line/.test(styles[0].textContent), 'the chart stands in a frame of the house line');
+ok('a span of the caller names each of its months, and the chart is framed');
+
 if (process.env.CB_PAY_LINES) {
   const lines = JSON.parse(/\[\[.*\]\]/s.exec(fs.readFileSync(process.env.CB_PAY_LINES, 'utf8'))[0]).map((line, i) => ({ key: 'p' + i, day: line[0], minor: line[1], held: false, shown: true }));
   assert.strictEqual(lines.length, 153);

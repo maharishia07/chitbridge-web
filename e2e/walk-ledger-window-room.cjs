@@ -117,20 +117,30 @@ W.run('ledger-window-room', async (w) => {
         await page.keyboard.press('Escape');
       }
       const under = !list || (list.position === 'absolute' && list.row < 60 && list.width < 320 && list.gap >= 0 && list.gap < 12 && Math.abs(list.left) < 4);
-      return { ok: row.buttons >= 5 && !row.covered.length && !row.cut && under, saw: JSON.stringify({ row, list }) };
+      return { ok: row.buttons >= 3 && !row.covered.length && !row.cut && under, saw: JSON.stringify({ row, list }) };
     });
-    await w.step(vp.width + '-rows', 'not grouped: a long name and a long entry number stand whole, and Sort opens its four orders, at ' + vp.width + 'x' + vp.height, async () => {
+    await w.step(vp.width + '-rows', 'not grouped: a long name and a long entry number stand whole, and a heading orders the list and turns it over, at ' + vp.width + 'x' + vp.height, async () => {
       await page.locator('[data-testid="ledger-window-group-by"]').click({ timeout: 8000 });
       await page.locator('[data-testid="ledger-window-group-by-none"]').click({ timeout: 8000 });
       await page.waitForTimeout(400);
       const row = await page.evaluate(rowButtons);
       await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-rows.png') });
-      await page.locator('[data-testid="ledger-window-sort"]').click({ timeout: 8000 });
-      const orders = await page.locator('#lw_sheet [data-cbtr-pick="sort"]').count();
-      await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-sort.png') });
-      await page.keyboard.press('Escape');
+      /* on a phone the headings are not drawn: the order is the one kept */
+      let orders = [];
+      if (vp.width > 620) {
+        const amounts = () => page.$$eval('#lw_sheet .lw-row .num', (nodes) => nodes.map((node) => Number(node.textContent.replace(/[^0-9.]/g, ''))));
+        await page.locator('[data-testid="ledger-window-col-amount"]').click({ timeout: 8000 });
+        await page.waitForTimeout(300);
+        const down = await amounts();
+        await page.locator('[data-testid="ledger-window-col-amount"]').click({ timeout: 8000 });
+        await page.waitForTimeout(300);
+        const up = await amounts();
+        orders = [down[0] > down[down.length - 1], up[0] < up[up.length - 1]];
+        await page.locator('[data-testid="ledger-window-col-date"]').click({ timeout: 8000 });
+        await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-sort.png') });
+      }
       const stands = await page.locator('#lw_sheet').count();
-      return { ok: orders === 4 && stands === 1 && !row.cut, saw: JSON.stringify({ orders, stands, cut: row.cut }) };
+      return { ok: orders.every(Boolean) && stands === 1 && !row.cut, saw: JSON.stringify({ orders, stands, cut: row.cut }) };
     });
     await w.step(vp.width + '-filters', 'At least 150.00 keeps three of the eight a month, says so on a chip, and its × gives them back, at ' + vp.width + 'x' + vp.height, async () => {
       const count = () => page.locator('[data-testid="ledger-window-count"]').textContent();
@@ -159,7 +169,38 @@ W.run('ledger-window-room', async (w) => {
       await page.waitForTimeout(400);
       const whole = await count();
       /* HAND: 100.00 to 170.00 in eight steps, so 150.00, 160.00 and 170.00 a month: 15 entries, 2,400.00 */
-      return { ok: /15 of 40 entries/.test(narrowed) && /2,400\.00/.test(narrowed) && chips.length === 1 && days === 1 && /^40 entries/.test(whole), saw: JSON.stringify({ narrowed, chips, days, whole }) };
+      return { ok: /15 of 40 entries/.test(narrowed) && /2,400\.00/.test(narrowed) && chips.length === 1 && days === 1 && /Shown 40 of 40/.test(whole), saw: JSON.stringify({ narrowed, chips, days, whole }) };
+    });
+    /* HAND: eight entries a month, 1,080.00; September alone, then August by its name under the points, then one day */
+    await w.step(vp.width + '-when', 'a month in Filters, a month under the points and a pressed day each keep their entries, with a label, at ' + vp.width + 'x' + vp.height, async () => {
+      const count = () => page.locator('[data-testid="ledger-window-count"]').textContent();
+      const chips = () => page.locator('#lw_sheet .cbl-fchip').allTextContents();
+      const unchip = async (key) => { await page.locator('#lw_sheet [data-cbtr-remove="' + key + '"]').click({ timeout: 8000 }); await page.waitForTimeout(400); };
+      const seen = {};
+      await page.locator('[data-testid="ledger-window-filters"]').click({ timeout: 8000 });
+      await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-when-panel.png') });
+      await page.locator('[data-testid="ledger-window-when-2026-09"]').click({ timeout: 8000 });
+      await page.waitForTimeout(600);
+      await page.locator('[data-testid="ledger-window-filters"]').click({ timeout: 8000 });
+      seen.month = [await count(), await chips()];
+      await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-when-month.png') });
+      await unchip('when');
+      await page.locator('#lw_sheet [data-cbctl-month="2026-08"]').click({ timeout: 8000 });
+      await page.waitForTimeout(600);
+      seen.name = [await count(), await chips()];
+      await unchip('when');
+      await page.locator('#lw_sheet [data-cbcal-day="2026-08-12"]').click({ timeout: 8000 });
+      await page.waitForTimeout(600);
+      seen.day = [await count(), await chips()];
+      await unchip('day');
+      seen.back = await count();
+      await page.locator('[data-testid="ledger-window-filters"]').click({ timeout: 8000 });
+      await page.locator('[data-testid="ledger-window-when-year"]').click({ timeout: 8000 });
+      await page.waitForTimeout(900);
+      seen.year = [await count(), await page.locator('#lw_sheet').getAttribute('data-read-ms')];
+      await page.locator('[data-testid="ledger-window-filters"]').click({ timeout: 8000 });
+      await unchip('when');
+      return { ok: /Shown 8 of 40/.test(seen.month[0]) && /Sep 2026/.test(seen.month[1].join()) && /Shown 8 of 40/.test(seen.name[0]) && /Aug 2026/.test(seen.name[1].join()) && /Shown 1 of 40/.test(seen.day[0]) && /Shown 40 of 40/.test(seen.back) && /Shown 40 of 40/.test(seen.year[0]) && !errs.length, saw: JSON.stringify(seen) + (errs[0] || '') };
     });
     await ctx.close();
   }

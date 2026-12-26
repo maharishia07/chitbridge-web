@@ -13,6 +13,12 @@ const app = (name) => path.join(__dirname, '..', 'public', 'app', name);
 global.CBMoney = require(path.join(__dirname, '..', 'public', 'engine', 'money.js'));
 global.tx = (words) => words;
 const win = require('../public/app/books-ledger-window.js');
+require('../public/app/top-row.js');
+require('../public/app/sort-heads.js');
+require('../public/app/books-ledger-window-period.js'); /* the window's own parts, held so that open() does not wait for a script tag */
+global.bkFyFrom = () => '2026-07-01';
+global.bkToday = () => '2026-12-25';
+global.monthNames = () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 /* HAND FIGURES: a bank ledger with 60,000.00 in once and three out: 44.00, 55.00, 418.00 */
@@ -87,18 +93,28 @@ const opened = async (read) => {
   assert.ok((await opened(() => Promise.reject(new Error('down')))).includes('Could not read the ledger'));
   ok('a ledger that could not be read is said in words');
   const html = await opened(() => Promise.resolve(Object.assign({ account: { name: 'Bank' }, closing_minor: 1 }, reply)));
-  ['«Money out» · 3', '«Money in» · 1', '«At least»', '«Under»', '«Balance»', '«Largest first»'].forEach((words) => assert.ok(html.includes(words), words));
+  ['«Money out» · 3', '«Money in» · 1', '«At least»', '«Under»', '«Balance»', '«When»'].forEach((words) => assert.ok(html.includes(words), words));
   assert.strictEqual(win.linesOf(reply, bank[0]).length, 3);
   ok('the window opens on money out, both counts shown, words through the string layer');
-  /* Athi 26 Dec, the drawing ledger-top.html: title and Close on the first row; the two sides, Filters and Sort in ONE row under it; how many and how much heads the list */
+  /* Athi 27 Dec, the drawing ledger-window-top2.html: title, Filters and Close on ONE row, the sides and When inside Filters, the list ordered by its own headings, no Sort button; how many and how much at the foot */
   const at = (id) => html.indexOf('data-testid="' + id + '"');
-  assert.ok(at('ledger-window-title') < at('ledger-window-close') && at('ledger-window-close') < at('ledger-window-side') && !html.includes('class="grow"'));
-  assert.ok(at('ledger-window-side') < at('ledger-window-filters') && at('ledger-window-filters') < at('ledger-window-sort') && at('ledger-window-sort') < at('ledger-window-chart'), 'one row');
-  ['ledger-window-twins', 'ledger-window-sort-amount', 'ledger-window-col-date', 'ledger-window-col-amount'].forEach((id) => assert.ok(at(id) > 0, id));
+  assert.ok(at('ledger-window-title') < at('ledger-window-filters') && at('ledger-window-filters') < at('ledger-window-close') && !html.includes('class="grow"'), 'one row');
+  assert.ok(at('ledger-window-filters') < at('ledger-window-side') && at('ledger-window-side') < at('ledger-window-chart') && at('ledger-window-sort') < 0, 'the sides stand in Filters, Sort is gone');
+  ['ledger-window-when-year', 'ledger-window-when-2026-07', 'ledger-window-from', 'ledger-window-to', 'ledger-window-twins', 'ledger-window-col-date', 'ledger-window-col-name', 'ledger-window-col-amount'].forEach((id) => assert.ok(at(id) > 0, id));
   assert.ok(html.includes('▲') && !html.includes('data-cbtr-remove'), 'oldest first marked, no chip with nothing chosen');
-  assert.ok(html.includes('<div class="bgc-side"><div class="lw-head"><b data-testid="ledger-window-count">'), 'the count heads the list');
-  assert.ok(at('ledger-window-count') > at('ledger-window-chart') && html.split('ledger-window-count').length === 2, 'and is said once');
-  ok('the two sides beside the name, the count over the list');
+  assert.ok(at('ledger-window-count') > at('ledger-window-list') && html.split('ledger-window-count').length === 2, 'the count is at the foot, said once');
+  ok('one row on top, the headings order the list, the count at the foot');
+  /* a wider read that fails keeps what is on screen and says so */
+  const kept = { innerHTML: '', open: false, showModal: () => {}, setAttribute: () => {}, addEventListener: () => {}, querySelector: () => ({ scrollTop: 0 }), contains: () => false, remove: () => {} };
+  global.document.getElementById = () => kept;
+  global.bkDrillReadAll = () => Promise.resolve(Object.assign({ account: { name: 'Bank' } }, reply));
+  await global.CBLedgerWindow.open('1500', '2026-09-01', '2026-09-30', null);
+  global.bkDrillReadAll = () => Promise.reject(new Error('down'));
+  global.CBLedgerWindow.press({ what: 'when', value: 'year' });
+  await new Promise((done) => setTimeout(done, 0));
+  assert.ok(kept.innerHTML.includes('ledger-window-readfail') && kept.innerHTML.includes('ledger-window-row'), 'the old days stay, with the sentence');
+  global.CBLedgerWindow.close();
+  ok('a wider read that fails keeps the old view and says so');
   /* HAND, the bank ledger in December: brought forward 51,917.24, nothing in, 828.81 out, balance 51,088.43; opening + debit - credit = closing */
   const december = { currency: 'AUD', account: { name: 'Bank' }, opening_minor: 5191724, closing_minor: 5108843, lines: [{ date: '2026-12-02', dr_minor: 0, cr_minor: 82881, entry_id: 'e1' }] };
   const month = await opened(() => Promise.resolve(Object.assign({}, december)));
