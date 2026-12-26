@@ -2,6 +2,7 @@
  * OWNS      CBQuotes.mount(host, chitId) · refresh(chitId) · steps(host, ...) · askCross(party, onYes) · crossOf(chit) · CB_QUOTE_EP
  * CALLED BY app.html (ensureCap('quotes') then CBQuotes in the chit pane's Rounds section mount and the first-send confirm, CBQuotes.askCross) · app/chit-sheet.js quotesMount (the chit sheet on crm.html and tasks.html — F8) · loaded by crm.html and tasks.html (<script src>) · tasks.html?view=quotes is ORD-68, not built (no such view in app/cap-tasks.js)
  * FLOW      mount(host, chitId) ──▶ load: GET chit + GET proposals ──▶ paint (banner · tracker · rounds · buttons · form) ──▶ accept / reject / send ──▶ writeRound: confirm ──▶ steps ──▶ load again ──▶ paint
+ * FORM      app/cap-quotes-form.js (CBQuoteForm), loaded with this file
  * CARD      01-rail-core-the-chit/chit-proposal
  *
  * The owner, 2026-10-25 (DECISIONS 13:10 · 13:50 · 14:10): a price from another installation or in another currency is a QUOTATION until the seller
@@ -298,23 +299,6 @@
       '<div style="display:flex;justify-content:space-between;gap:8px"><span><b>' + root.esc(fill(translate('Round {n}'), { n: round.round })) + '</b> · ' + root.esc(speaker) + ' · ' + root.esc(label) + '</span>' +
       '<span data-testid="quote-status-' + round.round + '" style="color:var(--grey)">' + root.esc(statusText) + '</span></div>' + roundBody(view, round) + acts + '</div>';
   }
-  /** the form: the buyer's request (quantity + asked price per line, text) or the seller's price (a price per line) */
-  function formHTML(view) {
-    var seller = view.chit.seller;
-    var rows = (view.chit.lines || []).filter(function (line) { return !line.removed; }).map(function (line) {
-      return '<div class="cq-line" style="display:grid;grid-template-columns:minmax(0,1fr) 84px 110px;gap:6px;align-items:center;margin-top:5px">' +
-        '<span>' + root.esc(line.name) + '</span>' +
-        '<input data-cbsid="SCR060-I01" class="inp" type="text" inputmode="numeric" data-testid="quote-qty-' + line.index + '" data-line="' + line.index + '" data-f="quantity" value="' + root.esc(line.quantity != null ? line.quantity : '') + '" aria-label="' + root.esc(fill(translate('Quantity of {name}'), { name: line.name })) + '">' +
-        '<input data-cbsid="SCR060-I02" class="inp" type="text" inputmode="text" data-testid="quote-price-' + line.index + '" data-line="' + line.index + '" data-f="' + (seller ? 'price' : 'requested_price') + '" value="' + (seller ? root.esc(line.price != null ? line.price : '') : '') + '" placeholder="' + root.esc(seller ? view.chit.currency || '' : translate('price you want')) + '" aria-label="' + root.esc(seller ? fill(translate('Price of {name}'), { name: line.name }) : fill(translate('Price you want for {name}'), { name: line.name })) + '"></div>';
-    }).join('');
-    return '<div data-quote-form="1" data-testid="quote-form" class="itab" style="padding:9px;margin-top:8px"><div class="sec" style="margin:0">' + root.esc(seller ? translate('Your price') : translate('Your counter')) + '</div>' +
-      '<div style="color:var(--grey);font-size:var(--fs-1)">' + root.esc(seller ? fill(translate('Prices in {cur}. Tax is added when you send.'), { cur: view.chit.currency || '' }) : translate('Say how many and the price you want. {name} sets the price.').replace('{name}', view.chit.other)) + '</div>' +
-      rows +
-      '<textarea data-cbsid="SCR060-T01" class="inp" data-testid="quote-note" rows="2" style="width:100%;margin-top:7px" placeholder="' + root.esc(translate('A note (optional)')) + '"></textarea>' +
-      '<div style="margin-top:7px;display:flex;gap:8px"><button data-cbsid="SCR060-B04" type="button" class="pri" data-testid="quote-send" data-action-state="idle" data-cid="' + root.esc(view.chit.id) + '" onclick="CBQuotes.send(this.dataset.cid,this)">' + root.esc(seller ? translate('Send price') : translate('Send counter')) + '</button>' +
-      '<button type="button" data-testid="quote-cancel" data-cid="' + root.esc(view.chit.id) + '" onclick="CBQuotes.closeForm(this.dataset.cid)" data-cbsid="CMP003">' + root.esc(translate('Cancel')) + '</button></div>' +
-      '<div data-testid="quote-out" role="status" style="margin-top:5px"></div>' + '</div>';
-  }
   /** the jurisdiction banner (Quotation only … / Pro-forma …), or nothing */
   function bannerHTML(words) {
     return words.text
@@ -348,7 +332,7 @@
   function html(view) {
     var chit = view.chit;
     var head = '<div class="sec">' + root.esc(translate('Rounds')) + '</div>';
-    return head + bannerHTML(wordsOf(chit, view.rounds)) + unconfirmedHTML(chit) + trackerHTML(chit, view.rounds) + roundListHTML(view) + startButtonsHTML(view) + (view.form ? formHTML(view) : '') + '<div data-testid="quote-steps-host" id="quote-steps-' + root.esc(chit.id) + '"></div>';
+    return head + bannerHTML(wordsOf(chit, view.rounds)) + unconfirmedHTML(chit) + trackerHTML(chit, view.rounds) + roundListHTML(view) + startButtonsHTML(view) + (view.form ? root.CBQuoteForm.html(view) : '') + '<div data-testid="quote-steps-host" id="quote-steps-' + root.esc(chit.id) + '"></div>';
   }
 
   /* ── doing ────────────────────────────────────────────────────────────────────────────────────── */
@@ -447,40 +431,12 @@
     view.form = null;
     paint(String(id));
   }
-  /** the form's lines, as typed: a text price is kept as typed (the buyer's is never computed on) */
-  function readForm(view) {
-    var byLine = {};
-    view.host.querySelectorAll('[data-quote-form] input[data-line]').forEach(function (input) {
-      var lineIndex = input.getAttribute('data-line'),
-        field = input.getAttribute('data-f'),
-        value = String(input.value || '').trim();
-      byLine[lineIndex] = byLine[lineIndex] || { line_index: Number(lineIndex) };
-      if (field === 'quantity' && value !== '') byLine[lineIndex].quantity = Number(value);
-      else if (field === 'price' && value !== '') byLine[lineIndex].price = Number(value);
-      else if (field === 'requested_price' && value !== '') byLine[lineIndex].requested_price = value;
-    });
-    var note = view.host.querySelector('[data-testid="quote-note"]');
-    return { lines: Object.keys(byLine).map(function (key) { return byLine[key]; }), note: note ? String(note.value || '').trim() : '' };
-  }
-  /** a typed quantity or price that is not a number */
-  function hasBadNumber(lines) {
-    return lines.some(function (line) { return (line.quantity != null && !isFinite(line.quantity)) || (line.price != null && !isFinite(line.price)); });
-  }
-  /** the confirm before a price or a counter goes out (money promise): names who and what binds */
-  function sendConfirm(view) {
-    var seller = view.chit.seller;
-    return {
-      title: seller ? fill(translate('Send your price to {name}?'), { name: view.chit.other }) : fill(translate('Send this counter to {name}?'), { name: view.chit.other }),
-      body: '<div>' + root.esc(seller ? fill(translate('It is a quotation in {cur}. Nothing binds until {name} accepts it.'), { cur: view.chit.currency || '', name: view.chit.other }) : fill(translate('{name} sets the price. Nothing binds until you accept it.'), { name: view.chit.other })) + '</div>',
-      yes: translate('Send'), danger: false
-    };
-  }
   function send(id, button) {
     var view = STATE[String(id)];
     if (!view || !view.form) return;
-    var body = readForm(view),
+    var body = root.CBQuoteForm.read(view),
       out = view.host.querySelector('[data-testid="quote-out"]');
-    if (hasBadNumber(body.lines)) {
+    if (root.CBQuoteForm.badNumber(body.lines)) {
       if (out) { out.textContent = translate('A price and a quantity must be numbers.'); out.setAttribute('data-tone', 'error'); }
       return;
     }
@@ -488,13 +444,13 @@
     var seller = view.chit.seller;
     return writeRound(id, button, {
       key: proposalId ? 'quoteCounter' : 'quotePropose', tid: 'quote-send', params: proposalId ? { id: id, pid: proposalId } : { id: id }, body: body,
-      confirm: sendConfirm(view),
+      confirm: root.CBQuoteForm.confirm(view),
       done: seller ? translate('Price sent') : translate('Counter sent')
     });
   }
 
   root.CBQuotes = {
     mount: mount, refresh: refresh, steps: steps, askCross: askCross, crossOf: crossOf, wordsOf: wordsOf,
-    accept: accept, reject: reject, openForm: openForm, closeForm: closeForm, send: send, onChange: null, EP: CB_QUOTE_EP
+    accept: accept, reject: reject, openForm: openForm, closeForm: closeForm, send: send, onChange: null, EP: CB_QUOTE_EP, kit: { translate: translate, fill: fill }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

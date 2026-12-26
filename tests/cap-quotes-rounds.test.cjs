@@ -63,6 +63,7 @@ globalThis.api = async (key, o) => {
 };
 globalThis.confirmAsk = (title, body, yes, onYes) => { asked = { title, body, yes }; if (pressYes) onYes(); };
 
+(0, eval)(fs.readFileSync(path.join(ROOT, 'public', 'app', 'cap-quotes-form.js'), 'utf8'));
 (0, eval)(fs.readFileSync(FILE, 'utf8'));
 const Q = globalThis.CBQuotes;
 assert(Q && typeof Q.mount === 'function', 'cap-quotes.js gives CBQuotes.mount');

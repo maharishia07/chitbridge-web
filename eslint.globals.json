@@ -224,6 +224,7 @@
  "public/app/cap-period-year.js":["public/accounts.html"],
  "public/app/cap-period.js":["public/accounts.html"],
  "public/app/cap-print.js":["public/settings.html"],
+ "public/app/cap-quotes-form.js":["public/crm.html","public/tasks.html"],
  "public/app/cap-quotes.js":["public/crm.html","public/tasks.html"],
  "public/app/cap-readiness-ai.js":"*",
  "public/app/cap-readiness.js":"*",

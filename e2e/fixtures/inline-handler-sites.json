@@ -305,6 +305,7 @@
   "|handler"
  ],
  "app/cap-print.js": [],
+ "app/cap-quotes-form.js": [],
  "app/cap-quotes.js": [],
  "app/cap-readiness-ai.js": [],
  "app/cap-readiness.js": [],
