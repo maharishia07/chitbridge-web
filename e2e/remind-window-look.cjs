@@ -10,11 +10,12 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), SHOTS = path.join(__dirname, 'shots');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const books = require('./lib/books-api.cjs');
+const C = require('./lib/contract.cjs'); /* every stand-in answer for a contract route is held to the API's shape */
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 const J = (r, status, body) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 const PARTY = '11111111-2222-4333-8444-555555555555';
-let logged = [], refuse = false, promised = [], filed = [], server = 'new', many = false;
+let logged = [], refuse = false, promised = [], filed = [], server = 'new', many = false, unreadHistory = false;
 async function route(r) {
   const u = new URL(r.request().url()), p = u.pathname;
   if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
@@ -27,6 +28,7 @@ async function route(r) {
     await new Promise((done) => setTimeout(done, 600)); /* slow enough for a second press */
     return J(r, 201, server === 'unkept' ? { interaction: { interaction_id: 'i2' }, followup: {}, promise_note: 'The reminder is saved.' } : { interaction: { interaction_id: 'i2' }, followup: {}, promise: { day: '2027-01-08', amount_minor: 50000, currency: 'AUD' } });
   }
+  if (p === '/api/crm/parties/' + PARTY + '/timeline' && unreadHistory) return J(r, 500, { error: 'no', message: 'no' });
   if (p === '/api/crm/parties/' + PARTY + '/timeline' && many) return J(r, 200, { entries: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ kind: 'interaction', interaction_kind: 'call', at: '2026-12-0' + (8 - n) + 'T03:00:00Z', body: 'Reminder call number ' + n })) });
   if (p === '/api/crm/parties/' + PARTY + '/timeline') return J(r, 200, { entries: [
     { kind: 'interaction', interaction_kind: 'message', at: '2026-12-20T03:00:00Z', body: 'Reminder for SC-1083 opened in WhatsApp · A$1,250.00' },
@@ -52,12 +54,12 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port, b = await chromium.launch(), threw = [];
-  for (const [w, h] of [[1138, 674], [390, 844]]) {
+  for (const [w, h] of [[1138, 674], [1366, 768], [390, 844]]) {
     logged = []; refuse = false;
     const ctx = await b.newContext({ viewport: { width: w, height: h }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
     const outside = [];
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => { outside.push(r.request().url()); return r.abort(); });
-    await ctx.route('**/api/**', route);
+    await ctx.route('**/api/**', (r) => route(C.wrap(r)));
     await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); } catch (_) {} }, { token: tok(), role: 'entity', name: 'Look', entity: 'Look Shop' });
     const p = await ctx.newPage(); p.on('pageerror', (e) => threw.push(e.message));
     const tag = '@' + w, there = (id) => p.locator('[data-testid="' + id + '"]');
@@ -144,9 +146,32 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     ok(third, tag + ': the window opens again after a close' + (third ? '' : ': ' + await p.evaluate(() => { const s = document.getElementById('acc_sheet'); return s ? 'sheet open=' + s.open + ' ' + s.innerHTML.slice(0, 300) : 'no sheet'; })));
     ok(await there('remind_whatsapp').isDisabled() && await there('remind_fix').count() === 1 && await there('remind_call').count() === 1, tag + ': a number without + gives no WhatsApp, leads to the record, Call stays');
     await p.screenshot({ path: path.join(SHOTS, 'remind-nonumber-' + w + '.png') });
+    ok(await p.evaluate((name) => typeof window[name] === 'function', 'bkRemindPlain'), tag + ': the window\'s own file, public/app/cap-books-remind.js, is loaded on first need');
+    await there('remind_close').click();
+    /* the earlier messages could not be read: said in words, with a way to try again; the dates are the shop's locale (en-AU) */
+    unreadHistory = true;
+    await open('+61 491 570 006');
+    ok(await shown('remind_history_retry') && /Could not read the earlier messages\./.test(await there('remind_history').innerText()), tag + ': history that could not be read is said in words');
+    unreadHistory = false;
+    await there('remind_close').click();
+    /* the dark theme: the bill's line keeps AA contrast (at least 4.5 to 1) */
+    await p.evaluate(() => localStorage.setItem('cb_theme', 'dark'));
+    await p.reload();
+    await p.waitForSelector('[data-testid="acc-nav-dues"]', { state: 'attached', timeout: 20000 });
+    await open('+61 491 570 006');
+    const contrast = await p.evaluate(() => {
+      const light = (colour) => { const [red, green, blue] = colour.match(/[\d.]+/g).slice(0, 3).map((n) => { const c = Number(n) / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); return 0.2126 * red + 0.7152 * green + 0.0722 * blue; };
+      const line = document.querySelector('[data-testid="remind_for"]');
+      let under = line;
+      while (under && /rgba\(.*, 0\)|transparent/.test(getComputedStyle(under).backgroundColor)) under = under.parentElement;
+      const [hi, lo] = [light(getComputedStyle(line).color), light(under ? getComputedStyle(under).backgroundColor : 'rgb(255,255,255)')].sort((a, c) => c - a);
+      return Math.round(((hi + 0.05) / (lo + 0.05)) * 10) / 10;
+    });
+    ok(contrast >= 4.5, tag + ': dark theme, contrast of the bill line ' + contrast);
     await ctx.close();
   }
   ok(threw.length === 0, 'no page error: ' + threw.slice(0, 2).join(' | '));
+  ok(...C.finish());
   await b.close(); srv.close();
   console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log('  XX crashed ' + e.stack); process.exit(1); });

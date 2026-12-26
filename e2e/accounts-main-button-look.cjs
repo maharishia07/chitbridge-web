@@ -9,6 +9,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), SHOTS = path.join(__dirname, 'shots');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const books = require('./lib/books-api.cjs');
+const C = require('./lib/contract.cjs'); /* every stand-in answer for a contract route is held to the API's shape */
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 const J = (r, status, body) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
@@ -32,7 +33,7 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
   const b = await chromium.launch(), threw = [];
   const ctx = await b.newContext({ viewport: { width: 1138, height: 674 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-  await ctx.route('**/api/**', route);
+  await ctx.route('**/api/**', (r) => route(C.wrap(r)));
   await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); } catch (_) {} }, { token: tok(), role: 'entity', name: 'Look', entity: 'Look Shop' });
   const p = await ctx.newPage(); p.on('pageerror', (e) => threw.push(e.message));
   await p.goto('http://127.0.0.1:' + srv.address().port + '/accounts.html');
@@ -82,6 +83,7 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     await p.screenshot({ path: path.join(SHOTS, 'accounts-main-button-' + theme + '.png') });
   }
   ok(threw.length === 0, 'no page error: ' + threw.slice(0, 2).join(' | '));
+  ok(...C.finish());
   await b.close(); srv.close();
   console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log('  XX crashed ' + e.stack); process.exit(1); });
