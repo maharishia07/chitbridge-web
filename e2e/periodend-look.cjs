@@ -27,7 +27,7 @@ const reply = (lockReady) => ({ currency: 'AUD', fiscal_year: '2026-27', years: 
     step('bank', lockReady ? 'done' : 'later', 'Add the bank statement for Oct 26', 'So that the bank balance in the books is checked', 'Add', 'bank'),
     step('tax', lockReady ? 'done' : 'later', 'Check and close the BAS for Oct 26', 'It was due 21 Nov 26', 'Open BAS', 'gstclose'),
     step('lock', lockReady ? 'now' : 'later', 'Lock Oct 26', 'No bank statement was added for this month', 'Lock', 'lock', lockReady ? null : 'After steps 1 to 3')] }),
-  month('2026-11', 'Nov 26', 77, 'later', null, { lock: null, bank: null, tax: null }), month('2026-12', 'Dec 26', 33, 'running', 'still runs', { lock: open })] });
+  month('2026-11', 'Nov 26', 77, 'later', null, { lock: null, bank: null, tax: null }), month('2026-12', 'Dec 26', 33, 'running', 'still <i>runs</i> & goes', { lock: open })] });
 let broken = false, lockReady = false;
 async function route(r) {
   const u = new URL(r.request().url()), p = u.pathname;
@@ -67,6 +67,7 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     ok(keys.join() === 'clear_up,bank,tax,lock', tag + ': October is open on its four steps in order: ' + keys.join());
     const november = await there('pe-month-2026-11').innerText();
     ok(/not known yet/i.test(november) && !/done|closed|locked/i.test(november), tag + ': a month the server does not answer for says "not known yet", never done: ' + november.replace(/\s+/g, ' '));
+    ok(await p.locator('[data-testid="pe-months"] i').count() === 0 && (await there('pe-month-2026-12').innerText()).includes('still <i>runs</i> & goes'), tag + ': a server text with markup in it is shown as text, never run');
     ok(await p.locator('.pe-steps .btn.primary').count() === 1, tag + ': one main button');
     const lock = there('pe-go-2026-10-lock');
     ok(await lock.isDisabled() && (await lock.getAttribute('title')) === 'After steps 1 to 3', tag + ': the lock step is greyed with the server\'s sentence');
