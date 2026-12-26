@@ -15,9 +15,10 @@ const read = (name) => fs.readFileSync(path.join(__dirname, '..', name), 'utf8')
 const code = read('public/app/cap-books-risk.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 for (const rule of [/\bMath\./, /\.reduce\(/, /parseFloat|parseInt|Number\(/, /getTime\(|86400|\bnew Date\(/, /\.query\(|\bfetch\(/]) assert.ok(!rule.test(code), 'cap-books-risk.js does its own work: ' + rule);
 
-/* the frame stands before the page that uses it */
+/* a part file is fetched by books-places.js and adds itself at once, so the frame is a plain script before that fetcher */
 const accounts = read('public/accounts.html');
-assert.ok(accounts.indexOf('src="/app/risk-parts.js') >= 0 && accounts.indexOf('src="/app/risk-parts.js') < accounts.indexOf('src="/app/cap-books-risk.js'), 'risk-parts.js must load before cap-books-risk.js');
+const frameAt = accounts.indexOf('<script src="/app/risk-parts.js">');
+assert.ok(frameAt >= 0 && frameAt < accounts.indexOf('<script src="/app/books-places.js">'), 'risk-parts.js must stand before books-places.js');
 
 const fill = (words, values) => words.replace(/\{(\w+)\}/g, (all, name) => (name in values ? values[name] : all));
 let apiAnswer = () => Promise.reject(new Error('the books are asleep'));
