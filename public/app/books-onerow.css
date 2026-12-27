@@ -25,6 +25,14 @@ body:has([data-testid="bsp-bar"]) [data-testid="bs-bar"] { display: none }
 [data-testid=bs-table] tr.bk-tot:last-child td, [data-testid=bs-months-table] tfoot td { position: sticky; bottom: 0; background: var(--card); border-top: 2px solid var(--line) }
 [data-testid=bs-months-table] th:first-child, [data-testid=bs-months-table] td:first-child { position: sticky; left: 0; background: var(--card) }
 [data-testid=bs-months-table] .num { white-space: nowrap }
+/* on a phone the three figures over the columns take the Profit and loss tiles' size, so the table starts where its table does */
+@media (max-width: 620px) {
+  .bsp-part-host .bsf-cards { gap: 12px; margin: 4px 0 8px }
+  .bsp-part-host .bsf-card { border-radius: 12px; padding: 10px 14px; gap: 0 }
+  .bsp-part-host .bsf-card span { color: inherit; font-weight: 700 }
+  .bsp-part-host .bsf-card b { font-size: 24px; line-height: 1.25 }
+  .bsp-part-host .bsf-card small { font-size: var(--fs-1) }
+}
 .bsp-content.bk-scroll { overflow: auto; max-height: 62vh }
 .bsp-equation { font-weight: 700; margin: 6px 0 }
 .bsp-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px }
