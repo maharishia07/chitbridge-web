@@ -22,7 +22,7 @@
   function partsOn() {
     if (typeof root.cbStoreRead !== 'function') return [];
     var saved = root.cbStoreRead(KEY, null, { where: 'books-form', root: root });
-    if (saved === null) return DEFAULT_PARTS.slice();
+    if (saved === null) return PARTS.filter(function (part) { return DEFAULT_PARTS.indexOf(part) >= 0; }); /* the classes stand in one order, however chosen */
     var named = String(saved).split(',').map(function (word) { return word.trim(); });
     return PARTS.filter(function (part) { return named.indexOf(part) >= 0; });
   }
