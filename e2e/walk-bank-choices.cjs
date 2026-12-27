@@ -81,6 +81,9 @@ function answer(S, route) {
     return json(route, 200, { currency: 'AUD', today: '2026-11-16', months, accounts: [{ account_id: 'acc-1500', code: '1500', name: 'Bank', label: null }], cells, files: [FILE], total: 1, next: null, older: 0 });
   }
   if (at === '/api/books/bank/statement-files/f1/file') return route.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream' }, body: CSV });
+  /* the two reads the server always answers whole: a bare {} is rightly said by the page as "could not be read", and that card takes a line's room at 390 */
+  if (at === '/api/books/bank/rules') return json(route, 200, { kept: true, rules: [], total: 0, page: 1, limit: 200, conditions_kept: false, conditions: [], ordered: false, posting: false });
+  if (at === '/api/books/suspense/items') return json(route, 200, { currency: 'AUD', items_total: 0, parked: [], page: 1, limit: 200 });
   const known = C.example(method + ' ' + at);
   return json(route, 200, known || {});
 }

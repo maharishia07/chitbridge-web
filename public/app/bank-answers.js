@@ -68,7 +68,8 @@ async function bkaLoad() {
     BANK_ANSWERS.rows[code] = (reply && reply.answers) || [];
     BANK_ANSWERS.said = '';
   } catch (failure) {
-    BANK_ANSWERS.said = cbRefusalSaid(failure, tx('Past answers could not be read; guesses from them are off.')); /* the sheet's first words say it, with the api's code */
+    const refused = failure && failure.status === 403; /* a refusal is said in the server's own words, never as a read that failed */
+    BANK_ANSWERS.said = cbRefusalSaid(failure, (refused && failure.message) || tx('Past answers could not be read; guesses from them are off.')); /* the sheet's first words say it, with the api's code */
     bkQuiet('bank-answers', failure);
     BANK_ANSWERS.rows[code] = []; /* the page works from the device's own rules */
   }

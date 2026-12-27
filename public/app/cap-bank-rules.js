@@ -13,7 +13,7 @@
  */
 'use strict';
 if (typeof EP !== 'undefined') Object.assign(EP, { booksBankRules: { m: 'GET', p: '/api/books/bank/rules' }, booksBankRulesSave: { m: 'POST', p: '/api/books/bank/rules' } });
-const BANK_RULES = { server: false, rows: [], said: '', failed: false, sent: [], pending: {} }; /* server: the book's rules came from the server (else the device's own are used); rows: every rule row the server holds, switched-off ones too */
+const BANK_RULES = { server: false, rows: [], said: '', failed: false, refused: false, sent: [], pending: {} }; /* server: the book's rules came from the server (else the device's own are used); rows: every rule row the server holds, switched-off ones too */
 const BANK_RULES_PAGE = 200;
 /** the answer of an engine rule as flat ids and kind words (the event's fields, and the party id), or null when it holds a number or a nested value */
 function bkrFlatAnswer(rule) {
@@ -85,6 +85,7 @@ async function bkrReadPages() {
 async function bkrLoad() {
   BANK_RULES.server = false;
   BANK_RULES.failed = false;
+  BANK_RULES.refused = false;
   await bkrSettle();
   if (typeof bkbReadOnly === 'function' && bkbReadOnly()) return null; /* the read-only seat (auditor) never answers a line and the api refuses it the rules (matrix: auditor deny): the page does not ask, so no 403 is made */
   try {
@@ -96,15 +97,26 @@ async function bkrLoad() {
     bkbSave('rules', live); /* the device copy is overwritten from the server (B9) */
     return live;
   } catch (failure) {
-    BANK_RULES.failed = true;
     BANK_RULES.status = failure && failure.status;
-    BANK_RULES.said = cbRefusalSaid(failure, tx('The rules kept for this book could not be read; this device\'s own are used.'));
+    if (BANK_RULES.status === 403) bkrRefused(failure); /* a refusal is not a failed read: asking again cannot help */
+    else {
+      BANK_RULES.failed = true;
+      BANK_RULES.said = cbRefusalSaid(failure, tx('The rules kept for this book could not be read; this device\'s own are used.'));
+    }
     bkQuiet('bank-rules-read', failure);
     return null;
   }
 }
-/** the sentence and the way to try again when the rules could not be read; '' when they were read, or the server says it keeps none. `again` names the page's own function */
-const bkrUnreadHtml = (testid, again) => (!BANK_RULES.failed ? '' : '<p class="pe-bad" data-testid="' + testid + '">' + esc(tx('The rules of this book could not be read.')) +
+/** this login may not read the book's rules: none are kept from another book, and the server's own words are what is said */
+function bkrRefused(failure) {
+  BANK_RULES.refused = true;
+  BANK_RULES.conditionsKept = false;
+  BANK_RULES.conditions = [];
+  const data = failure.data || {};
+  BANK_RULES.said = cbRefusalSaid(failure, data.why || data.message || data.detail || failure.message || '');
+}
+/** the sentence and the way to try again when the rules could not be read; one quiet line when this login is refused them; '' when they were read, or the server says it keeps none. `again` names the page's own function */
+const bkrUnreadHtml = (testid, again) => (BANK_RULES.refused ? '<p class="pe-note" data-testid="' + testid + '-refused">' + esc(BANK_RULES.said) + '</p>' : !BANK_RULES.failed ? '' : '<p class="pe-bad" data-testid="' + testid + '">' + esc(tx('The rules of this book could not be read.')) +
   ' <button type="button" data-cbsid="CMP009-B01" class="btn" data-testid="' + testid + '-retry" onclick="' + again + '()">' + esc(tx('Try again')) + '</button></p>');
 /** send these acts; a failure is quiet (the device copy stays and the next load shows what the server holds) */
 async function bkrSend(rules) {
