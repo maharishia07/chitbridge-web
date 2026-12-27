@@ -41,13 +41,35 @@ function billsOf(url) {
 }
 const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
+/* the stand-in's customers: 40, or as many as a case asks for, with their four figures */
+const shopOf = (count) => {
+  const parties = Array.from({ length: count }, (_, at) => party(at));
+  const of = (key) => ({ count: parties.filter((one) => one.age_minor[key]).length, minor: parties.reduce((sum, one) => sum + one.age_minor[key], 0) });
+  return { parties, totals: { not_due: of('not_due'), d0_30: of('d0_30'), d31_60: of('d31_60'), over60: of('over60') } };
+};
+let shop = { parties: PARTIES, totals: TOTALS };
+
+/* where the total line, the line above it and "Show more" stand against the part of the list that can be seen, after the list's own scroll box is put at `at` (0 start, 0.5 middle, 1 end) */
+const totalAt = (page, at) => page.evaluate((share) => {
+  const pane = document.querySelector('.duesrow .dr-pane');
+  const scrolls = [pane, ...pane.querySelectorAll('*')].filter((box) => /auto|scroll/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight + 2);
+  scrolls.forEach((box) => { box.scrollTop = Math.round((box.scrollHeight - box.clientHeight) * share); });
+  const rect = (node) => node.getBoundingClientRect();
+  const totals = pane.querySelectorAll('.cbl-row.cbl-total'), total = totals[0], lines = pane.querySelectorAll('.cbl-row:not(.cbl-total)');
+  const more = pane.querySelector('[data-testid^="cbl-more-"] button'), last = lines[lines.length - 1];
+  const seen = rect(pane), top = Math.max(seen.top, 0), bottom = Math.min(seen.bottom, window.innerHeight), own = total && rect(total);
+  const crosses = (node) => !!node && !!own && rect(node).bottom > own.top + 1 && rect(node).top < own.bottom - 1;
+  return { totals: totals.length, scrolls: scrolls.length, inside: !!own && own.top >= top - 1 && own.bottom <= bottom + 1, onLast: share === 1 && crosses(last), onMore: share === 1 && crosses(more), more: !!more,
+    lastCard: !!own && !!last && own.top >= rect(last).bottom - 1 && getComputedStyle(total).position !== 'sticky', box: own ? [Math.round(own.top), Math.round(own.bottom), Math.round(top), Math.round(bottom)] : null };
+}, at);
+
 let unreadable = false;
 function answer(route) {
   const name = new URL(route.request().url()).pathname;
   if (name === '/api/entities/me') return json(route, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
   if (name === '/api/books/health') return json(route, 200, books.health({ currency: 'AUD', waiting: [] }));
   if (name === '/api/books/dues' && unreadable) return json(route, 500, { error: 'INTERNAL', message: 'refused by this walk' });
-  if (name === '/api/books/dues') return json(route, 200,Object.assign(books.dues(PARTIES, { asOf: '2026-12-27', currency: 'AUD' }), { currency: 'AUD', band_totals: TOTALS, pay_list: PAY, side_net: { customer: { paid_ahead_minor: 50000, owed_minor: 1, net_minor: 1 }, supplier: { paid_ahead_minor: 0, owed_minor: 0, net_minor: 0 } } }));
+  if (name === '/api/books/dues') return json(route, 200,Object.assign(books.dues(shop.parties, { asOf: '2026-12-27', currency: 'AUD' }), { currency: 'AUD', band_totals: shop.totals, pay_list: PAY, side_net: { customer: { paid_ahead_minor: 50000, owed_minor: 1, net_minor: 1 }, supplier: { paid_ahead_minor: 0, owed_minor: 0, net_minor: 0 } } }));
   if (/^\/api\/books\/party\/[^/]+\/bills$/.test(name)) return json(route, 200, billsOf(new URL(route.request().url())));
   if (name === '/api/books/accounts') return json(route, 200, { accounts: [] });
   if (name.startsWith('/api/books')) return json(route, 404, { error: 'not served by this walk', message: 'not served by this walk' });
@@ -167,6 +189,31 @@ const show = async (page, view) => {
       await context.close();
     }
   }
+  /* THE TOTAL LINE with 40 and 70 customers: in sight from start to end on a desktop, over nothing; on a phone the last card */
+  for (const count of [40, 70]) {
+    shop = shopOf(count);
+    for (const size of [{ width: 1366, height: 768 }, { width: 1138, height: 610 }, { width: 390, height: 844 }]) {
+      const tag = '@' + size.width + ' ' + count + ' customers';
+      const { context, page } = await open(browser, base, size, 'cream', 'duesrow', '', thrown);
+      await show(page, 'dues');
+      const drawn = await page.waitForSelector('.duesrow .cbl-row.cbl-total', { timeout: 20000 }).then(() => true, () => false);
+      ok(drawn, tag + ': the list and its total are drawn');
+      if (drawn && size.width > 700) {
+        for (const share of [0, 0.5, 1]) {
+          const seen = await totalAt(page, share);
+          ok(seen.totals === 1 && seen.scrolls > 0 && seen.inside && !seen.onLast && !seen.onMore, tag + ': at ' + ['the start', 'the middle', 'the end'][share * 2] + ' one total, inside the visible list, over neither the last line nor Show more ' + JSON.stringify(seen));
+          await page.screenshot({ path: path.join(SHOTS, 'duesrow-total-' + size.width + '-' + count + '-' + share * 2 + '.png') });
+        }
+      } else if (drawn) {
+        const seen = await totalAt(page, 1);
+        ok(seen.totals === 1 && seen.lastCard, tag + ': one total, and it is the last card ' + JSON.stringify(seen));
+        await page.locator('.duesrow .cbl-row.cbl-total').scrollIntoViewIfNeeded();
+        await page.screenshot({ path: path.join(SHOTS, 'duesrow-total-' + size.width + '-' + count + '.png') });
+      }
+      await context.close();
+    }
+  }
+  shop = { parties: PARTIES, totals: TOTALS };
   const marked = await open(browser, base, { width: 1366, height: 768 }, 'cream', 'duesrow', '', thrown);
   await marked.page.waitForFunction(() => typeof window.tx === 'function');
   await marked.page.evaluate(() => { const plain = window.tx; window.tx = (words) => '\u00a7' + plain(words); });
