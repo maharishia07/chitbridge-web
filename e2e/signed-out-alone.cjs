@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* signed-out-alone.cjs — requirement 23 (Athi 27 Dec, network.html signed out: "it is having network in the left side panel, that is why i was confused").
+/* signed-out-alone.cjs — requirement 23 (the owner, 27 Dec, network.html signed out: "it is having network in the left side panel, that is why i was confused").
  * Proves (exit 1 on any failure), for each page: signed out, the page holds NO menu entry at all (not only hidden), no section name, no switcher,
  * no kept practice hint painted, no second "Sign in above" block, one sign-in window; the same after a 401 on an open page.
  * Signed in, the three pages with a menu written in their own html get it back.

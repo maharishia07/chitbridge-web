@@ -1,4 +1,4 @@
-/* app/cap-bank-rules-page.js — BANK RULES: every rule of this client on one page (Athi 27 Dec 2026: "we need to have a menu item to see all the rules together under bank"): made, changed, switched off, deleted.
+/* app/cap-bank-rules-page.js — BANK RULES: every rule of this client on one page (the owner 27 Dec 2026: "we need to have a menu item to see all the rules together under bank"): made, changed, switched off, deleted.
  * OWNS      bkpView(body) (the view 'bankrules') · bkpNew(side) · bkpEdit(id) · bkpSwitch / bkpAsk / bkpForget · bkpLearned* (the answers the page was taught)
  * CALLED BY accounts-page-views.js (BK.views.bankrules) · cap-bank-written-rules.js (bkwSend repaints this page)
  * FLOW      the menu → the accounts and the rules are read → one table → a row's buttons → POST /bank/rules → read again → painted again
