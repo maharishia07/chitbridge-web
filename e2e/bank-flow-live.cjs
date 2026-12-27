@@ -179,6 +179,21 @@ async function home(page) {
     await shot(page, '16-pressed');
     const pressed = await text(page, 'bank-flow-month');
     ok(/December 2026/.test(pressed) && (await page.locator(id('bank-flow-line')).count()) > 0, 'the press reads the newest month not signed off, on step 2 with its lines (saw ' + pressed.slice(0, 120) + ')');
+    /* the months beside, and the menu's Bank from inside a month */
+    await page.setViewportSize({ width: 1138, height: 700 });
+    await page.click(id('bank-flow-before'));
+    await page.waitForTimeout(6000);
+    const earlier = await text(page, 'bank-flow-month');
+    await shot(page, '17-month-before');
+    await page.click(id('bank-flow-after'));
+    await page.waitForTimeout(6000);
+    const again = await text(page, 'bank-flow-month');
+    ok(/November 2026/.test(earlier) && /December 2026/.test(again), 'the month page steps to the month before and after (saw ' + earlier.slice(0, 40) + ' | ' + again.slice(0, 40) + ')');
+    await page.click('#nav .nav-btn[data-view="bank"]');
+    await page.waitForTimeout(5000);
+    await shot(page, '18-menu-bank');
+    ok((await page.locator(id('bank-flow-home')).count()) === 1 && !(await page.locator(id('bank-flow-month')).count()) && /#bank$/.test(page.url()), 'the menu entry Bank opens the Bank home from a month (saw ' + page.url().split('accounts.html')[1] + ')');
+    await page.setViewportSize({ width: 390, height: 800 });
     await home(page);
     ok(/^\d+$/.test(await text(page, 'bank-flow-tile-open')), 'read once, the count stays on the start page (saw ' + (await text(page, 'bank-flow-tile-open')) + ')');
     await shot(page, '9-phone');
