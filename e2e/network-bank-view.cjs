@@ -75,7 +75,10 @@ async function layout(page, tag, width) {
   ok(look.boxed === '2px', tag + ' · the chosen count is boxed');
   const missing = page.locator('.bpb-sq i.none');
   if (width > 700 && (await missing.count())) ok((await missing.first().evaluate((node) => getComputedStyle(node).borderTopStyle)) === 'dashed', tag + ' · a missing month is drawn as a dashed square');
-  if (width >= 1100) ok(await page.evaluate(() => { const box = document.querySelector('.bpb-wrap'); return box.scrollWidth <= box.clientWidth + 1; }), tag + ' · every column is in sight, Why too');
+  if (width >= 1100) {
+    const over = await page.evaluate(() => { const box = document.querySelector('.bpb-wrap'); return box.scrollWidth - box.clientWidth; });
+    ok(over <= 1, tag + ' · every column is in sight, Why too (' + over + ' px over)');
+  }
   if (width >= 1100) ok((await page.locator('.bpb-row .bpb-name b').first().evaluate((node) => node.offsetHeight)) <= 26, tag + ' · a client name stands on one line');
   if (width === 1366) {
     const tall = await page.evaluate(() => Array.from(document.querySelectorAll('.bpb-row')).filter((row) => row.getBoundingClientRect().height > 50).map((row) => row.querySelector('.bpb-name b').textContent));
