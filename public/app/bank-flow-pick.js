@@ -57,6 +57,7 @@ function bflLineHtml(row) {
   else {
     account = (bflTakesPick(row) ? bflSelects('bank-flow-own', BFL_PICK.own[key] || {}, 'bflOwn', key) : '') + (item.resolveWhy ? '<small>' + bkstE(item.resolveWhy) + '</small>' : '');
   }
+  if (bflTakesPick(row) && BFL_PICK.all.account && BFL_PICK.on[key] && bflUnsafe(row, BFL_PICK.all.tax_kind)) account += ' <small data-testid="bank-flow-own-why">' + bkstE(tx('Its words point at another tax: choose here')) + '</small>';
   if (!row.ready) account += ' <button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-flow-answer" data-key="' + bkstE(key) + '" onclick="bgrToggle(this.dataset.key)">' + bkstE(tx('Answer')) + '</button>';
   const hub = typeof bhtAccount === 'function' ? bhtAccount() : null, later = !!hub && typeof bghLater === 'function' && bghLater(hub).has(item.ref);
   if (later) account += ' <small>' + bkstE(tx('Later')) + '</small>';
@@ -110,11 +111,10 @@ function bflAnswer(held, field, value) {
   else if (!next.byPerson) next.tax_kind = bgbUsualKind(value, bulkChart());
   return next;
 }
-/** the line's own words point at another tax kind: the common pick is not laid on it, it asks for itself */
-const bflUnsafe = (row, kind) => {
-  const own = typeof bgpLineSuggestion === 'function' ? bgpLineSuggestion(row.item, bgbPack(), bgbEntry()).kind : '';
-  return !!own && own !== kind;
-};
+/** the tax kind the line's own words point at, '' when they say nothing */
+const bflOwnKind = (row) => (typeof bgpLineSuggestion === 'function' ? bgpLineSuggestion(row.item, bgbPack(), bgbEntry()).kind : '');
+/** the common pick is not laid on a line whose words point at another tax kind: it asks for itself */
+const bflUnsafe = (row, kind) => !!bflOwnKind(row) && bflOwnKind(row) !== kind;
 /** laid on the lines that have no answer, by the payee window's own door (ctl.resolveMany) */
 function bflLay(rows, answer) {
   if (answer.account && answer.tax_kind && rows.length) bulkSheet().ctl.resolveMany(rows.map((row) => row.item.key), { account: answer.account, tax_kind: answer.tax_kind });
@@ -125,8 +125,10 @@ function bflCommon(field, value) {
   bflLay(bflTicked(bflPickRows(BANK_HUB.month)).filter((row) => bflTakesPick(row) && !bflUnsafe(row, BFL_PICK.all.tax_kind)), BFL_PICK.all);
 }
 function bflOwn(field, value, key) {
-  BFL_PICK.own[key] = bflAnswer(BFL_PICK.own[key], field, value);
-  bflLay(bflPickRows(BANK_HUB.month).filter((row) => row.item.key === key && bflTakesPick(row)), BFL_PICK.own[key]);
+  const rows = bflPickRows(BANK_HUB.month).filter((row) => row.item.key === key && bflTakesPick(row)), answer = bflAnswer(BFL_PICK.own[key], field, value);
+  if (!answer.byPerson && rows.some((row) => bflUnsafe(row, answer.tax_kind))) answer.tax_kind = ''; /* the account's usual kind is not filled in against the line's own words: the person picks */
+  BFL_PICK.own[key] = answer;
+  bflLay(rows, answer);
 }
 /** the same question and the same run as the Needs you tab's Add, only when every ticked line has its account; the books are read again when the run ends */
 function bflAccept() {
