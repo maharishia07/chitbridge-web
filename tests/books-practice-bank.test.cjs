@@ -66,4 +66,11 @@ for (const [shared, sentence] of [[true, "~Your firm's owner has not opened the 
   assert.ok(shown.indexOf('Gullwing Ferries (demo)') >= 0 && shown.indexOf('Saltpan Joinery (demo)') >= 0, 'the names stay');
   assert.strictEqual(shown.indexOf('firmbank-tile-'), -1, 'no tiles of 0');
 }
+/* a statement the Bank page has never read holds no count of open lines: said as unread, not as unexplained */
+const unreadData = JSON.parse(JSON.stringify(DATA));
+unreadData.clients[0].bank_books.accounts[0].uncounted_statements = 1;
+const unreadPage = load(true, unreadData);
+unreadPage.view.draw(unreadPage.section, () => {});
+assert.ok(unreadPage.section.innerHTML.indexOf('~statement not read yet: open the bank of this client') >= 0);
+assert.strictEqual(unreadPage.section.innerHTML.indexOf('~not explained by open lines'), -1);
 console.log('books-practice-bank: passed');

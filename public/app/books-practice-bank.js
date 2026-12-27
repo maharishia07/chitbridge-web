@@ -112,6 +112,9 @@
     var months = Object.keys(gone).sort();
     var shown = (facts.months || []).filter(function (m) { return m.have !== null; }).length;
     if (months.length) said.push(months.length === shown && shown > 1 ? tr('no statement for the last') + ' ' + shown + ' ' + tr('months') : tr('no statement for') + ' ' + months.map(monthWord).join(', '));
+    /* the count of lines still to answer is kept when the Bank page reads a statement: a file never read is said so, never "not explained" */
+    var unread = (facts.accounts || []).some(function (a) { return a.state === 'differ' && a.uncounted_statements > 0; });
+    if (!facts.open_lines && facts.state === 'differ' && unread) said.push(tr('statement not read yet: open the bank of this client'));
     if (!said.length && facts.state === 'differ') said.push(tr('not explained by open lines'));
     return escapeText(said.join(' · '));
   }
