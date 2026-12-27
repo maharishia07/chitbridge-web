@@ -187,10 +187,10 @@
   /** what the list unit is told (CBList, app/list-ctl.js): it draws the header that stays, the columns a person can size, the order and the opened row */
   function listSpec(data) {
     return {
-      key: 'firmbank', t: tr, tools: { bar: false }, hl: false, wrapCut: false, oneOpen: true, bottom: 44,
+      key: 'firmbank-rows' /* not 'firmbank': the unit names its own count after the key, and firmbank-count is our line */, t: tr, tools: { bar: false }, hl: false, wrapCut: false, oneOpen: true, bottom: 44,
       rows: function () { return rowsOf(data); }, id: function (c) { return String(c.entity_id); },
       rowClass: function () { return 'bpb-row'; }, rowTid: function (c) { return 'firmbank-row-' + c.entity_id; },
-      columns: columnsNow, sorts: SORTS, sortDefault: { key: 'difference', dir: -1 },
+      columns: columnsNow, defaultCols: function () { return columnsNow().map(function (column) { return column.key; }); } /* every one: the unit's own default is three */, sorts: SORTS, sortDefault: { key: 'difference', dir: -1 },
       next: accountsHTML, onOpen: function (c) { openBank(data, String(c.entity_id)); },
       empty: { title: tr('No clients match') }
     };

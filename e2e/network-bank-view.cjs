@@ -99,6 +99,7 @@ async function layout(page, tag, width) {
   }));
   if (width > 700) ok(look.square !== 'rgba(0, 0, 0, 0)', tag + ' · the month squares are painted (' + look.square + ')');
   ok(look.boxed === '2px', tag + ' · the chosen count is boxed');
+  if (width > 700) ok((await page.locator('.bpb-wrap [role=columnheader]').count()) === 6, tag + ' · all six columns have their head');
   const missing = page.locator('.bpb-sq i.none');
   if (width > 700 && (await missing.count())) ok((await missing.first().evaluate((node) => getComputedStyle(node).borderTopStyle)) === 'dashed', tag + ' · a missing month is drawn as a dashed square');
   if (width >= 1100) {
