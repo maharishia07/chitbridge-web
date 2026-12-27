@@ -84,7 +84,21 @@ W.run('firm-add-client', async (w) => {
     const filled = { preset: await page.locator(T('bg-preset')).inputValue(), costs: await page.isChecked(T('bg-costs')), posting: await page.isChecked(T('bg-post-owner_approves')), folded: !(await page.isVisible(T('bg-preset'))), tick: await page.isVisible(T('bg-yes')), yes: await txt(T('bg-go')), no: await txt(T('bg-cancel')) };
     return { ok: /Acme Books Pty Ltd/.test(said) && /I prepare, the owner approves/.test(said) && /does not ask to see your costs/.test(costs) && filled.preset === 'adviser' && !filled.costs && filled.posting && filled.folded && !filled.tick && filled.yes === 'Yes' && filled.no === 'No' && fits, saw: said + ' | ' + JSON.stringify(filled) };
   });
-  await w.step('A4', 'the owner says yes once: one write, with the ask and the costs said outright, and no connect call of its own', async () => {
+  await w.step('A3b', 'the owner reaches the folded fields: Change is pressed, the choices show, one is changed and changed back, at both widths', async () => {
+    const press = () => page.click(T('bg-details') + ' > summary');
+    const shown = async () => ({ preset: await page.isVisible(T('bg-preset')), posting: await page.isVisible(T('bg-post-owner_approves')) });
+    const seen = {};
+    for (const [at, size] of [['wide', WIDE], ['narrow', NARROW]]) {
+      await page.setViewportSize(size); await press(); const open = await shown();
+      await page.click(T('bg-costs')); const changed = await page.isChecked(T('bg-costs'));
+      await page.click(T('bg-costs')); const back = !(await page.isChecked(T('bg-costs')));
+      await press(); const shut = await shown();
+      seen[at] = { open: open.preset && open.posting, changed, back, shut: !shut.preset && !shut.posting };
+    }
+    await page.setViewportSize(WIDE);
+    return { ok: Object.values(seen).every((one) => one.open && one.changed && one.back && one.shut), saw: JSON.stringify(seen) };
+  });
+  await w.step('A4','the owner says yes once: one write, with the ask and the costs said outright, and no connect call of its own', async () => {
     await page.click(T('bg-go'));
     await page.waitForSelector(T('confirm'), { timeout: 5000 }); await page.click(T('confirm-ok')); await page.waitForTimeout(700);
     const sent = wrote(/owner POST \/api\/books-grants [{]/), one = sent[0] || '';
