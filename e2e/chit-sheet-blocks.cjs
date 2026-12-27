@@ -112,6 +112,7 @@ async function documentColumn(env) {
   const where = await doc.evaluateAll((all) => all.map((e) => e.tagName + '.' + e.className + ' in ' + e.parentElement.className + ' shown ' + (e.getClientRects().length > 0)));
   const heads = await fresh.p.locator('.cbl-head').first().textContent().catch(() => 'no head');
   ok(where.length === 0, 'the one-row Day book opens without the Document column — got ' + JSON.stringify(where) + ' · head ' + heads);
+  await fresh.p.click('[data-testid="cbl-view-menu-daybook-rows"]'); /* the one-row Day book keeps the chooser inside its View menu */
   await fresh.p.click('[data-testid="cols-btn-daybook-rows"]');
   await fresh.p.check('input[data-col="bill"]');
   await doc.first().waitFor({ state: 'attached', timeout: 8000 }).catch(() => {});
