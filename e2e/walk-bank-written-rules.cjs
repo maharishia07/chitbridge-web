@@ -32,7 +32,7 @@ const READS = {
   '/api/books/ledger/1500': (S, range) => books.ledger('1500', 'Bank', [], Object.assign({ opening_minor: 12320000, closing_minor: 12320000 }, range)),
   '/api/books/ledger/debtors': (S, range) => books.ledger('debtors', 'Sundry debtors', [], Object.assign({ opening_minor: 0, closing_minor: 0 }, range)),
   '/api/books/bank/rail': (S, range) => Object.assign({ currency: 'INR', me: 'Fixture Shop', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: [], parties: [], may: { ask: { ok: true } } }, range),
-  '/api/books/bank/rules': (S) => ({ kept: true, rules: [], total: 0, page: 1, limit: 200, conditions_kept: S.on, conditions: S.written })
+  '/api/books/bank/rules': (S) => ({ kept: true, rules: [], total: 0, page: 1, limit: 200, conditions_kept: S.on, conditions: S.written, posting: !!S.posting })
 };
 const answer = (S) => (r) => {
   const u = new URL(r.request().url()), p = u.pathname, write = r.request().method() !== 'GET';
@@ -152,7 +152,8 @@ const walk = async (w) => {
     await page.locator(RULE + ':visible').first().click({ timeout: 8000 });
     await page.waitForSelector('[data-testid="bkw-window"]', { timeout: 8000 });
   };
-  await w.step('R7', 'the rule window: untouched it closes without a question; typed words are asked about first, and Stay keeps them', async () => {
+  page.on('dialog', (question) => question.accept().catch(() => {})); /* the browser's own leave question while a typed word stands: the walk says leave */
+  await w.step('R7','the rule window: untouched it closes without a question; typed words are asked about first, and Stay keeps them', async () => {
     await openRuleWindow();
     await page.keyboard.press('Escape'); await settle(page);
     const quiet = !(await has(page, '#cb_confirm[open]')) && !(await page.locator('[data-testid="bkw-window"]:visible').count());
@@ -183,6 +184,26 @@ const walk = async (w) => {
     await elsewhere().click();
     const question = await asked();
     return { ok: quiet && question, saw: JSON.stringify({ quiet, question }) };
+  });
+  await w.step('R9', 'the amount window of posting by itself: untouched it closes; a typed amount is asked about first', async () => {
+    S.on = true; S.posting = true;
+    S.written = [{ id: 'a0000000-0000-4000-8000-000000000009', side: 'out', on: true, general: false, when: { match: 'all', text: [{ field: 'description', op: 'has', value: 'sms alert' }] }, answer: { type: 'expense', class: 'bank_charges' } }];
+    const openAmount = async () => {
+      await page.goto(w.base + '/accounts.html#bankrules');
+      await page.reload();
+      await page.click('[data-testid="bkp-post-on"]', { timeout: 20000 });
+      await page.waitForSelector('[data-testid="bkp-post-limit"]', { timeout: 8000 });
+    };
+    await openAmount();
+    await page.keyboard.press('Escape'); await settle(page);
+    const quiet = !(await has(page, '#cb_confirm[open]')) && !(await page.locator('[data-testid="bkp-post-limit"]:visible').count());
+    await openAmount();
+    await page.locator('[data-testid="bkp-post-limit"]').pressSequentially('50');
+    await page.keyboard.press('Escape');
+    const question = await asked();
+    if (question) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
+    const kept = await page.inputValue('[data-testid="bkp-post-limit"]').catch(() => '');
+    return { ok: quiet && question && kept === '50', saw: JSON.stringify({ quiet, question, kept }) };
   });
   if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
 };
