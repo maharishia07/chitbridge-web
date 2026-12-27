@@ -2,6 +2,11 @@
  * cap-entry-journal.js — ACC-676: "Save as draft" and "Send for approval" on the journal form (cap-entry.js, which may not grow).
  * OWNS      the two buttons in the entry sheet's button row, and the draft this open sheet has saved.
  * DECIDES   nothing: the server keeps the draft, checks it when it is sent, says who may approve it and posts it.
+ * OWNER     cb-accounting
+ * CARD      16-finance/cb-finance
+ * RISK      money
+ * ID        SCR022
+ * CALLED BY public/accounts.html (script tag, after cap-entry.js, whose button row it adds to)
  * SWITCH    the server's: the draft list answering 404 (CB_JOURNALS off) or refusing leaves the sheet exactly as it was.
  * FLOW      the sheet's buttons are painted (enActs) → on a journal, ours are added → Save as draft: POST or PUT /api/books-actions/drafts → Send for approval: save, then …/send
  *           → a firm that may post, or a client with such a firm, waits for a second person; a client alone posts it (the answer says which).
@@ -34,7 +39,7 @@
     return storeBody({ narration: EN.v.narration || '', date: EN.v.date || '', lines: lines });
   }
 
-  function say(text, failed) {
+  function tell(text, failed) {
     var at = document.getElementById('en_journal_said');
     if (!at) return;
     at.textContent = text;
@@ -54,9 +59,9 @@
     await bkOnce('journal-draft', button, async function () {
       try {
         await keep();
-        say(words('Saved as a draft. Nothing is posted.'));
+        tell(words('Saved as a draft. Nothing is posted.'));
       } catch (failure) {
-        say(bkWhy(failure, words('Could not save the draft. Nothing was changed.')), true);
+        tell(bkWhy(failure, words('Could not save the draft. Nothing was changed.')), true);
       }
     });
   }
@@ -72,7 +77,7 @@
           escHtml(words(posted ? 'It is now in the books.' : 'Another person approves it. It is not posted until then.')) + '</div>';
         document.getElementById('en_acts').innerHTML = '<button type="button" class="en-btn pri" data-testid="en-done" onclick="enClose()">' + escHtml(words('Done')) + '</button>';
       } catch (failure) {
-        say(bkWhy(failure, words('Could not send the journal. Nothing was posted.')), true);
+        tell(bkWhy(failure, words('Could not send the journal. Nothing was posted.')), true);
       }
     });
   }
@@ -88,7 +93,7 @@
     return made;
   }
 
-  function add() {
+  function addButtons() {
     var acts = document.getElementById('en_acts');
     if (!on || !acts || !isJournal() || EN.step < 2 || acts.querySelector('[data-testid="en-draft"]')) return;
     var save = acts.querySelector('[data-testid="en-save"]');
@@ -110,9 +115,9 @@
     if (!isJournal()) return;
     if (on === null) {
       on = false;
-      api('booksDrafts', { query: { limit: 1 } }).then(function () { on = true; add(); }, function () { on = false; /* switched off or not this seat: the sheet stays as it was */ });
+      api('booksDrafts', { query: { limit: 1 } }).then(function () { on = true; addButtons(); }, function () { on = false; /* switched off or not this seat: the sheet stays as it was */ });
       return;
     }
-    add();
+    addButtons();
   };
 })(typeof window !== 'undefined' ? window : globalThis);

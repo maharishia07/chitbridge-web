@@ -3,6 +3,11 @@
  * OWNS      the section "Manual journals" under the client list: the state buttons, each WAITING journal whole (date, writer, comment, every line with its account and Dr or Cr) with Approve under it,
  *           the rows (client · journal no · date · narration · amount · who), Show more.
  * DECIDES   nothing: the rows, their states and their order are GET /api/books-grants/journals. No amount is added up: two clients may be in two currencies.
+ * OWNER     cb-accounting
+ * CARD      04-network/ACC-176B-ADVISER-REQUIREMENT
+ * RISK      money
+ * ID        SCR022
+ * CALLED BY index.html (script tag, after books-practice.js); it draws itself under that section
  * SWITCH    the server's: while it answers 404 (CB_JOURNALS off), or refuses this seat, nothing is drawn at all.
  * FLOW      the client list section (#bp_practice, books-practice.js) appears → one read → the section after it; a state button reads again; Show more reads the next page.
  * REUSE     CBList (the list) · CBBooksActing.figure (money with its currency) · shopStamp (the date) · CBApiBase · cbShownToken.
@@ -16,7 +21,7 @@
   var view = { state: '', why: null, rows: [], total: 0, page: 1, more: false, unreadable: 0, cut: 0, list: null, host: null, askedFor: null };
 
   function words(s) { return typeof root.tx === 'function' ? root.tx(s) : s; }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function escapeHtml(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function token() { return root.cbShownToken ? root.cbShownToken() : null; }
   function figure(row) { return row.total_minor == null ? '—' : root.CBBooksActing.figure(row.total_minor, row.currency); }
   function whoWords(row) {
@@ -41,7 +46,7 @@
       col('client', words('Client'), 1, 180, function (row) { return row.client.name || '—'; }),
       col('no', words('Journal no'), 2, 110, function (row) { return row.journal_no || '—'; }),
       col('date', words('Date'), 1, 110, function (row) { return row.date ? root.shopDay(row.date) : '—'; }, function (row) { return row.date || ''; }),
-      col('narration', words('Narration'), 1, 260, function (row) { return row.narration || '—'; }),
+      col('narration', words('Comment'), 1, 260, function (row) { return row.narration || '—'; }),
       col('amount', words('Amount'), 1, 130, figure, function (row) { return row.total_minor == null ? 0 : Number(row.total_minor); }),
       col('state', words('State'), 1, 170, function (row) { return words(WORD[row.state] || row.state); }),
       col('who', words('Who'), 2, 260, whoWords)
@@ -53,14 +58,17 @@
     var base = root.CBApiBase ? root.CBApiBase.get() : root.CB_API || '';
     var headers = { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json', 'X-Books-For': row.client.entity_id, 'X-Books-Store': row.client.entity_id, 'X-Books-Role': 'adviser', 'Idempotency-Key': 'jn-' + (row.draft_id || row.action_id) + '-' + method };
     return root.fetch(base + '/api/books-actions' + path, { method: method, headers: headers, body: JSON.stringify(Object.assign({ store_id: row.client.entity_id }, body)) }).then(function (answer) {
-      return answer.json().catch(function () { return {}; }).then(function (said) {
+      return answer.json().catch(function (failure) {
+        if (root.cbQuiet) root.cbQuiet('journals: the answer carried no words; the person is told nothing was changed', failure);
+        return {};
+      }).then(function (said) {
         if (!answer.ok) throw new Error(said.detail || said.message || words('Nothing was changed.'));
         return said;
       });
     });
   }
 
-  function ask(question, run) {
+  function askThen(question, run) {
     if (!root.confirm(question)) return;
     run().then(function () { load(1); }, function (failure) { view.why = failure.message; paint(); });
   }
@@ -68,33 +76,35 @@
   function actions() {
     return [
       { id: 'send', tid: 'jn-send', label: words('Send for approval'), when: function (row) { return row.state === 'draft'; }, run: function (row) {
-        ask(words('Send this journal for approval?') + ' ' + row.client.name, function () { return write(row, 'POST', '/drafts/' + row.draft_id + '/send', {}); });
+        askThen(words('Send this journal for approval?') + ' ' + row.client.name, function () { return write(row, 'POST', '/drafts/' + row.draft_id + '/send', {}); });
       } },
       { id: 'delete', tid: 'jn-delete', label: words('Delete draft'), when: function (row) { return row.state === 'draft'; }, run: function (row) {
-        ask(words('Delete this draft?') + ' ' + row.client.name, function () { return write(row, 'DELETE', '/drafts/' + row.draft_id, {}); });
+        askThen(words('Delete this draft?') + ' ' + row.client.name, function () { return write(row, 'DELETE', '/drafts/' + row.draft_id, {}); });
       } }
     ];
   }
 
   /* the approver reads the whole journal first: the button stands under the lines and only where the server sent them whole */
   function approve(row) {
-    ask(words('Approve and post into the books of') + ' ' + row.client.name + ': ' + (row.narration || '') + ' ' + figure(row) + '?', function () { return write(row, 'POST', '/' + row.action_id + '/approve', { body_hash: row.body_hash, total_minor: row.total_minor, currency: row.currency }); });
+    askThen(words('Approve and post into the books of') + ' ' + row.client.name + ': ' + (row.narration || '') + ' ' + figure(row) + '?', function () { return write(row, 'POST', '/' + row.action_id + '/approve', { body_hash: row.body_hash, total_minor: row.total_minor, currency: row.currency }); });
   }
 
+  var MONEY_CELL = ' style="text-align:right;padding:2px 0 2px 32px;font-variant-numeric:tabular-nums"';
+
   function lineRow(line) {
-    var amount = esc(root.CBBooksActing.figure(line.amount_minor, line.currency));
-    return '<tr data-testid="jn-line"><td>' + esc(line.code) + ' ' + esc(line.name || '') + '</td><td style="text-align:right">' + (line.side === 'dr' ? amount : '') + '</td><td style="text-align:right">' + (line.side === 'cr' ? amount : '') + '</td></tr>';
+    var amount = escapeHtml(root.CBBooksActing.figure(line.amount_minor, line.currency));
+    return '<tr data-testid="jn-line"><td>' + escapeHtml(line.code) + ' ' + escapeHtml(line.name || '') + '</td><td' + MONEY_CELL + '>' + (line.side === 'dr' ? amount : '') + '</td><td' + MONEY_CELL + '>' + (line.side === 'cr' ? amount : '') + '</td></tr>';
   }
 
   function waitingCard(row) {
-    var head = '<div><b>' + esc(row.client.name) + '</b> · ' + esc(row.date ? root.shopDay(row.date) : '—') + ' · ' + esc(whoWords(row)) + '</div><div>' + esc(row.narration || '—') + '</div>';
+    var head = '<div><b>' + escapeHtml(row.client.name) + '</b> · ' + escapeHtml(row.date ? root.shopDay(row.date) : '—') + ' · ' + escapeHtml(whoWords(row)) + '</div><div>' + escapeHtml(row.narration || '—') + '</div>';
     var whole = row.lines && row.lines.length;
     var body = whole
-      ? '<table><thead><tr><th>' + esc(words('Account')) + '</th><th style="text-align:right">' + esc(words('Dr')) + '</th><th style="text-align:right">' + esc(words('Cr')) + '</th></tr></thead><tbody>' + row.lines.map(lineRow).join('') +
-        '</tbody><tfoot><tr><th>' + esc(words('Total')) + '</th><th style="text-align:right">' + esc(figure(row)) + '</th><th style="text-align:right">' + esc(figure(row)) + '</th></tr></tfoot></table>' +
-        '<button type="button" class="act" data-testid="jn-approve" data-jn-approve="' + esc(row.action_id) + '">' + esc(words('Approve and post')) + '</button>'
-      : '<div class="sub" data-testid="jn-no-lines">' + esc(words('The lines could not be shown, so it cannot be approved here. Open the client\'s books.')) + '</div>';
-    return '<article data-testid="jn-waiting-' + esc(row.action_id) + '" style="border:1px solid #ddd5c8;border-radius:10px;padding:12px;margin:10px 0;max-width:640px">' + head + body + '</article>';
+      ? '<table style="border-collapse:collapse;margin:8px 0"><thead><tr><th style="text-align:left">' + escapeHtml(words('Account')) + '</th><th' + MONEY_CELL + '>' + escapeHtml(words('Debit')) + '</th><th' + MONEY_CELL + '>' + escapeHtml(words('Credit')) + '</th></tr></thead><tbody>' + row.lines.map(lineRow).join('') +
+        '</tbody><tfoot><tr><th style="text-align:left">' + escapeHtml(words('Total')) + '</th><th' + MONEY_CELL + '>' + escapeHtml(figure(row)) + '</th><th' + MONEY_CELL + '>' + escapeHtml(figure(row)) + '</th></tr></tfoot></table>' +
+        '<button type="button" class="ix-door pri" data-testid="jn-approve" data-jn-approve="' + escapeHtml(row.action_id) + '">' + escapeHtml(words('Approve and post')) + '</button>'
+      : '<div class="sub" data-testid="jn-no-lines">' + escapeHtml(words('The lines could not be shown, so it cannot be approved here. Open the client\'s books.')) + '</div>';
+    return '<article data-testid="jn-waiting-' + escapeHtml(row.action_id) + '" style="border:1px solid #ddd5c8;border-radius:10px;padding:12px;margin:10px 0;max-width:640px">' + head + body + '</article>';
   }
 
   function waitingCards() {
@@ -111,10 +121,10 @@
 
   function paint() {
     var buttons = STATES.map(function (pair) {
-      return '<button type="button" class="act' + (view.state === pair[0] ? '' : ' quiet') + '" data-jn-state="' + pair[0] + '" data-testid="jn-state-' + (pair[0] || 'all') + '" aria-pressed="' + (view.state === pair[0]) + '">' + esc(words(pair[1])) + '</button>';
-    }).join(' ');
-    view.host.innerHTML = '<h2>' + esc(words('Manual journals')) + '</h2><div role="group">' + buttons + '</div><div class="sub" data-testid="jn-note">' + esc(notes()) + '</div><div data-testid="jn-waiting">' + waitingCards() + '</div><div id="jn_list" data-testid="jn-list"></div>' +
-      (view.more ? '<button type="button" class="act quiet" data-testid="jn-more">' + esc(words('Show more')) + '</button>' : '');
+      return '<button type="button" data-jn-state="' + pair[0] + '" data-testid="jn-state-' + (pair[0] || 'all') + '" aria-pressed="' + (view.state === pair[0]) + '">' + escapeHtml(words(pair[1])) + '</button>';
+    }).join('');
+    view.host.innerHTML = '<h2>' + escapeHtml(words('Manual journals')) + '</h2><div class="cbl"><div class="cbl-seg" role="group">' + buttons + '</div></div><div class="sub" data-testid="jn-note">' + escapeHtml(notes()) + '</div><div data-testid="jn-waiting">' + waitingCards() + '</div><div id="jn_list" data-testid="jn-list"></div>' +
+      (view.more ? '<button type="button" class="ix-door" data-testid="jn-more">' + escapeHtml(words('Show more')) + '</button>' : '');
     [].forEach.call(view.host.querySelectorAll('[data-jn-state]'), function (button) {
       button.onclick = function () { view.state = button.getAttribute('data-jn-state'); load(1); };
     });
@@ -144,7 +154,7 @@
       view.total = answer.total; view.page = answer.page; view.more = answer.has_more; view.unreadable = answer.unreadable; view.cut = answer.cut;
       paint();
     }, function (failure) {
-      view.host.innerHTML = '<h2>' + esc(words('Manual journals')) + '</h2><div role="status" data-testid="jn-why">' + esc(failure.message) + '</div>';
+      view.host.innerHTML = '<h2>' + escapeHtml(words('Manual journals')) + '</h2><div role="status" data-testid="jn-why">' + escapeHtml(failure.message) + '</div>';
     });
   }
 
