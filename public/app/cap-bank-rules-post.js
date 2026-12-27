@@ -75,7 +75,7 @@ async function bkrpRun() {
   try {
     reply = await api('booksBankRulesPost', { body: { account: bkshRefAccount(), currency: bkCur(), lines: lines.slice(0, 200), statement_refs: pairing.line_refs.filter(Boolean).slice(0, 2000) } });
   } catch (failure) {
-    return bkQuiet('bank-rules-post', failure) || toast(cbRefusalSaid(failure, tx('Your rules could not post.')));
+    return bkQuiet('bank-rules-post', failure) || toast(cbRefusalSaid(failure, (failure && failure.detail) || tx('Your rules could not post.')));
   }
   if (reply.posted.length) {
     BANK_PAGE.ledger = await bankLedger();
