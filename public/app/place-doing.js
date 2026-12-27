@@ -32,7 +32,8 @@ function doPast(figure) {
   const past = figure && (figure.prior ? figure.prior.minor : figure.prior_minor);
   return doHas(past) && !(figure.change_why && !past) ? past : null;
 }
-const doHasPast = (answer) => ['income', 'expenses', 'profit', 'sales'].some((name) => doPast(answer[name]) !== null);
+/** is there anything to compare with: a last year of nothing but nil (books that did not exist then) is none */
+const doHasPast = (answer) => ['income', 'expenses', 'profit', 'sales'].some((name) => !!doPast(answer[name]));
 /** the tick: what was pressed on this visit; else on where there is a last year, unless this device took it off */
 function doTicked(answer) {
   if (DOING.ticked !== null) return DOING.ticked;
@@ -47,7 +48,7 @@ function doTicked(answer) {
 function doFigureItem(measure, answer, ticked) {
   const about = DO_MEASURES[measure], figure = answer[about[2]], past = doPast(figure);
   const part = past !== null && !!(figure.change_why || (figure.prior && figure.prior.partial)); /* the server says the books held only part of that time */
-  const last = ticked ? esc(past === null ? tx('last year: no figures') : txf(part ? 'last year: {amount} (part period)' : 'last year: {amount}', { amount: doMoney(past) })) : '';
+  const last = ticked && doHasPast(answer) ?esc(past === null ? tx('last year: no figures') : txf(part ? 'last year: {amount} (part period)' : 'last year: {amount}', { amount: doMoney(past) })) : '';
   const split = measure === 'income' || measure === 'profit' ? ovSplitNote(answer) : '';
   const held = figure && doHas(figure.minor), why = !held && figure && figure.why; /* the server's own reason for no amount, said as it is */
   return { key: measure, label: tx(about[0]), figure: held ? doMoney(figure.minor) : why ? '—' : doUnread(), notes: [why ? esc(tx(why)) : '', last, split] };
@@ -135,7 +136,7 @@ function doOwedRow(answer) {
 function doControls(answer) {
   const times = DO_PERIODS.map((item) => '<option value="' + item[0] + '"' + (item[0] === DOING.period ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('');
   return '<select class="inp" data-testid="do-pick" aria-label="' + esc(tx('Which period')) + '" onchange="doPick(this.value)">' + times + '</select>' +
-    (answer ? '<label><input type="checkbox" data-testid="do-last"' + (doTicked(answer) ? ' checked' : '') + ' onchange="doLast(this.checked)">' + esc(tx('Last year')) + '</label>' : '');
+    (answer && doHasPast(answer) ? '<label><input type="checkbox" data-testid="do-last"' + (doTicked(answer) ? ' checked' : '') + ' onchange="doLast(this.checked)">' + esc(tx('Last year')) + '</label>' : '');
 }
 /** the state's own sentence, where there are no figures to show */
 function doSay() {
@@ -158,10 +159,24 @@ const doHtml = () => CBFigurePage.html(doAbout());
 function doDraw(box) {
   const host = box.querySelector('[data-testid="do-chart"]');
   if (!host) return;
-  const size = { width: Math.max(220, host.clientWidth || 640), high: Math.max(140, (host.clientHeight || 240) - 40) };
+  const under = DOING.kind === 'columns' ? 4 : 40; /* the columns' drawing holds its own month names: it takes the whole card */
+  const size = { width: Math.max(220, host.clientWidth || 640), high: Math.max(140, (host.clientHeight || 240) - under) };
   host.innerHTML = doChartHtml(DOING.answer, size);
   if (typeof window === 'undefined' || !window.CBSheetTab || DOING.kind === 'table') return;
   window.CBSheetTab.chart(host, { name: tx(DO_MEASURES[doMeasureShown(DOING.answer)][0]), months: tx(DO_PERIODS.filter((item) => item[0] === DOING.period)[0][1]), currency: DOING.answer.currency });
+}
+/** the period and the tick stand on the page's title line where there is one, which saves a row */
+function doTitleLine(box) {
+  const host = typeof bkTitleMore === 'function' ? bkTitleMore() : null;
+  const controls = host && box.querySelector('.cb-figure-controls');
+  if (!controls) return;
+  const bar = document.createElement('span');
+  bar.className = 'do-titled';
+  host.innerHTML = '';
+  host.appendChild(bar);
+  const row = controls.parentNode;
+  bar.appendChild(controls);
+  if (!row.querySelector('h1')) row.style.display = 'none';
 }
 /** the whole page as it stands now */
 function doPaint() {
@@ -169,6 +184,7 @@ function doPaint() {
   if (!box) return;
   if (DOING.state === 'ready') Object.assign(OVERVIEW, { answer: DOING.answer, period: DOING.period });
   CBFigurePage.paint(box, doAbout(), doMeasure);
+  doTitleLine(box);
   doDraw(box);
   OVERVIEW.redraw = doPaint; /* a resized window draws the chart again (cap-books-overview's one listener) */
 }

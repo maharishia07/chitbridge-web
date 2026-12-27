@@ -21,3 +21,12 @@
   .do .do-owes { grid-template-columns: 1fr; }
   .do .do-owe + .do-owe { border-inline-start: 0; border-top: 1px solid var(--line-3, #d8ccb0); }
 }
+/* the period and the tick on the title line: side by side, the box before its word */
+.titlebar:has(.title-more .do-titled) { flex: 0 0 auto; }
+.do-titled .cb-figure-controls { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.do-titled .inp { width: auto; }
+.do-titled label, .cb-figure .cb-figure-controls label { display: flex; flex-direction: row; gap: 8px; align-items: center; cursor: pointer; white-space: nowrap; }
+@media print { .do-titled { display: none; } }
+/* a long amount shrinks to its card instead of touching the edge */
+.do .cb-figure-item { container-type: inline-size; }
+.do .cb-figure-item strong { font-size: clamp(15px, 10.5cqi, 25px); }
