@@ -134,6 +134,8 @@
     var more = view.host.querySelector('[data-testid="jn-more"]');
     if (more) more.onclick = function () { load(view.page + 1); };
     if (view.list) { try { view.list.destroy(); } catch (failure) { if (root.cbQuiet) root.cbQuiet('journals:destroy', failure); } }
+    view.list = null;
+    if (waitingCards() && view.rows.every(function (row) { return row.state === 'waiting'; })) return; /* every row is a card above: no second, empty list under them */
     view.list = root.CBList.mount(view.host.querySelector('#jn_list'), {
       key: 'books-journals-all', t: words, rows: function () { return view.rows.filter(function (row) { return row.state !== 'waiting'; }); }, /* a waiting journal is its card above, once */
       id: function (row) { return row.client.entity_id + '/' + (row.entry_id || row.action_id || row.draft_id); },
@@ -166,6 +168,7 @@
     view.askedFor = tok;
     view.host = root.document.createElement('section');
     view.host.setAttribute('data-testid', 'journals-all');
+    view.host.style.cssText = 'flex:0 1 auto;max-height:55%;min-height:0;overflow:auto'; /* the client list above keeps its room; this part scrolls by itself */
     afterNode.parentNode.insertBefore(view.host, afterNode.nextSibling);
     load(1);
   }
