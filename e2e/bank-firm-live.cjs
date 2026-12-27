@@ -119,6 +119,8 @@ async function signOff(page, base) {
   ok(/firm|Rig/i.test(JSON.stringify([kept.by_firm, kept.by_name, kept.by])) && !!kept.by_firm, 'person and firm are kept (by ' + kept.by_name + ', firm ' + JSON.stringify(kept.by_firm) + ')');
   const words = await text(page, 'bank-flow-takeback'), back = await page.getByText('Re-open', { exact: false }).count();
   ok(words === 'Only the owner can take this back.' && !back, 'step 4 says who can take it back (saw "' + words + '", re-open offers ' + back + ')');
+  const signedLine = await text(page, 'bank-signed-line');
+  ok(!!signedLine && !/\(owner\)/.test(signedLine), 'the signed line does not call the firm the owner (saw "' + signedLine + '")');
   const tried = await fetch(process.env.API + '/api/books/bank/statements/' + kept.seq + '/reopen', { method: 'POST', headers: { authorization: 'Bearer ' + firm.token, 'content-type': 'application/json', 'x-books-for': shop.entity, 'x-books-store': shop.entity, 'x-books-role': 'adviser','x-device-id': process.env.CB_DEVICE_ID || 'sitfull-device-0001' }, body: JSON.stringify({ account: '1500', reason: 'walk' }) });
   console.log('  .. the firm tries to take it back: ' + tried.status + ' ' + flat(await tried.text()).slice(0, 200));
 }
