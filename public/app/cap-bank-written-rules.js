@@ -50,7 +50,7 @@ const bkwByNumber = (a, b) => bflNumber(bkwKey(a)).localeCompare(bflNumber(bkwKe
 /** the answers a rule may post for a line's side: a cost, money that is not a sale, a move between own accounts; each named as the page names it, by number under its kind's words */
 function bkwChoices(out) {
   const said = CBBankEntry.whatIsThis(bkwEngineOpts());
-  return (said.items || []).filter((item) => ['expense', 'other_income', 'transfer'].includes(item.id) && (item.side === 'both' || item.side === (out ? 'out' : 'in')))
+  return (said.items || []).filter((item) => ['expense', 'other_income', 'transfer'].includes(item.id) && (item.side === 'both' || item.side === (out ? 'out' : 'in'))) /* sum-ok: builds the list of accounts to choose from, no number is added */
     .reduce((list, item) => list.concat(item.accounts.slice().sort(bkwByNumber).map((one) => ({ value: item.id + '|' + bkwKey(one), keys: [one.code, one.role], group: tx(item.words), label: bflNamed(bkwKey(one), one.name) }))), []);
 }
 /** the options of "post to": the kind's words head its own accounts, so each line stays as short as on the page; a kept rule's account is chosen */

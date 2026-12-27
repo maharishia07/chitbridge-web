@@ -66,7 +66,7 @@
   }
   /** the bills the pressed amount is made of: the same due date, and the same number where one of them has it */
   function pressedBills(item, list) {
-    var sameDay = list.filter(function (bill) { return bill.due_date === item.due_date; });
+    var sameDay = list.filter(function (bill) { return bill.due_date === item.due_date; }); /* sum-ok: matches bills by due date, not by amount */
     var sameNo = sameDay.filter(function (bill) { return bill.bill_no === item.ref; });
     return sameNo.length ? sameNo : sameDay;
   }

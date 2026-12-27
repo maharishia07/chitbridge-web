@@ -23,7 +23,7 @@
   }
   /** a running balance (debit positive) read on the ledger's own side */
   function ownSide(minor, nature) {
-    return (CREDIT_SIDE.test(String(nature)) ? -1 : 1) * (Number(minor) || 0);
+    return (CREDIT_SIDE.test(String(nature)) ? -1 : 1) * (Number(minor) || 0); /* sum-ok: the server's running balance with its sign turned for a credit-side ledger; nothing is added */
   }
   /** does this order need every line? Oldest first, the order the pages arrive in, does not */
   function needsAll(sort) {

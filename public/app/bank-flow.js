@@ -188,7 +188,7 @@ function bflRowHtml(data, account) {
 }
 /** the total row's last cell: the lines still to answer, and the accounts with no statement */
 function bflLeftWords(data) {
-  const accounts = bflAsked(data), missing = accounts.filter((account) => !bflFiles(data, account).length).length;
+  const accounts = bflAsked(data), missing = accounts.filter((account) => !bflFiles(data, account).length).length; /* sum-ok: a count of the accounts with no statement */
   const counted = accounts.map((account) => bflOpen(data, account)), opens = counted.filter((open) => open !== null), unread = counted.length - opens.length;
   const lines = opens.reduce((sum, one) => sum + one, 0); /* sum-ok: a count of lines */
   return [lines || !unread ? txf('{n} to answer', { n: lines }) : '', unread ? txn('{count} not opened yet', '{count} not opened yet', unread, {}) : '', missing ? txn('{count} without a statement', '{count} without a statement', missing, {}) : ''].filter(Boolean).join(' · ');

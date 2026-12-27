@@ -104,7 +104,7 @@
     var months = facts.months || [];
     if (!months.length) return '';
     var dueMonths = months.filter(function (m) { return m.have !== null; });
-    var have = months.filter(function (m) { return m.have; }).length;
+    var have = months.filter(function (m) { return m.have; }).length; /* sum-ok: a count of months that have a statement, from the server's list */
     var marks = months.map(function (m) {
       if (m.have === null) return '<i class="early" title="' + escapeText(monthWord(m.month) + ' · ' + tr('before the books began')) + '"></i>';
       return '<i class="' + (m.have ? 'ok' : 'none') + '" title="' + escapeText(monthWord(m.month) + ' · ' + tr(m.have ? 'statement kept' : 'no statement')) + '"></i>';
@@ -133,7 +133,7 @@
     (facts.accounts || []).forEach(function (a) { (a.missing_months || []).forEach(function (m) { gone[m] = 1; }); });
     var months = Object.keys(gone).sort();
     if (!months.length) return '';
-    var shown = (facts.months || []).filter(function (m) { return m.have !== null; }).length;
+    var shown = (facts.months || []).filter(function (m) { return m.have !== null; }).length; /* sum-ok: a count of months the server says something about */
     if (months.length === shown && shown > 1) return tr('no statement for the last') + ' ' + shown + ' ' + tr('months');
     return tr('no statement for') + ' ' + months.map(function (m) { return monthWord(m, rowCode !== null); }).join(', ');
   }

@@ -29,7 +29,7 @@
   }
   /** does this day get a row of its own: it crosses zero; within a month it pays out; beyond a month it is the lowest day */
   function standsAlone(cash, day, before) {
-    var apart = cash.days > 30 ? day.date === (cash.lowest || {}).date : day.out_minor > 0;
+    var apart = cash.days > 30 ? day.date === (cash.lowest || {}).date : day.out_minor > 0; /* sum-ok: chooses which days stand apart; a zero test */
     return apart || crossed(before, day.balance_minor);
   }
   /** may this day go into the row before it */
@@ -51,9 +51,9 @@
   /** the first spell below zero → { from, to, open } (open: still below on the last day of the view), or null */
   function spellOf(cash) {
     var series = cash.series || [];
-    var start = series.findIndex(function (day) { return day.balance_minor < 0; });
+    var start = series.findIndex(function (day) { return day.balance_minor < 0; }); /* sum-ok: finds the first day below zero */
     if (start < 0) return null;
-    var back = series.findIndex(function (day, at) { return at > start && day.balance_minor >= 0; });
+    var back = series.findIndex(function (day, at) { return at > start && day.balance_minor >= 0; }); /* sum-ok: finds the day the server's balance is back above zero */
     var end = back < 0 ? series.length - 1 : back - 1;
     return { from: series[start].date, to: series[end].date, open: back < 0 };
   }
@@ -122,7 +122,7 @@
     var head = [['When', ''], ['What', ''], ['In', 'num'], ['Out', 'num'], ['Left', 'num']].map(function (col) { return '<th class="' + col[1] + '">' + esc(say.tx(col[0])) + '</th>'; }).join('');
     var today = '<tr>' + cell(esc(say.tx('Today')), 'rk-when') + cell(esc(say.tx('Cash and bank'))) + cell('', 'num') + cell('', 'num') + moneyCell(cash.opening_minor, say, true) + '</tr>';
     var foot = '<tr><td colspan="2">' + esc(say.txf('Next {n} days', { n: cash.days })) + '</td>' + moneyCell(cash.in_minor, say, true) + moneyCell(cash.out_minor, say, true) + moneyCell(cash.closing_minor, say, true) + '</tr>';
-    return '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + today + view.rows.map(function (row, at) { return rowHtml(row, say, at, at === view.rows.findIndex(function (one) { return one.balance_minor < 0; })); }).join('') + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
+    return '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + today + view.rows.map(function (row, at) { return rowHtml(row, say, at, at === view.rows.findIndex(function (one) { return one.balance_minor < 0; })); }).join('') + '</tbody><tfoot>' + foot + '</tfoot></table></div>' + /* sum-ok: marks the first day below zero */
       (view.more ? '<p class="hint">' + esc(say.tx('There are more days: see Open cash.')) + '</p>' : '') + taxHtml(cash, say) + laterHtml(cash, say);
   }
 

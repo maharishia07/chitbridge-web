@@ -48,7 +48,7 @@ function bkrpLines(pairing) {
   return (BANK_PAGE.m.unmatched_stmt || []).filter((line) => refs[line.i] && !(pairing.posted || {})[refs[line.i]]).map((line) => ({
     ref: refs[line.i], date: line.date, amount_minor: +line.debit_minor || +line.credit_minor || 0, side: +line.debit_minor ? 'out' : 'in',
     description: String(line.narration || '').slice(0, 500), reference: String(line.ref || '').slice(0, 140)
-  })).filter((line) => line.side === 'out' && line.amount_minor > 0);
+  })).filter((line) => line.side === 'out' && line.amount_minor > 0); /* sum-ok: picks the money-out lines to send; a zero test */
 }
 /** what the books answered, above the statement */
 function bkrpSay(reply, lines) {

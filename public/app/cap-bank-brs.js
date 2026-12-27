@@ -59,7 +59,7 @@ const bankSoEntryId = (listed) => String((((bankStoreState.view && bankStoreStat
 /** always sent, empty too: an entry holding two lines on the bank account is named once */
 const bankSoTimingItems = () => [...new Set(bankSoListed().map(bankSoEntryId).filter(Boolean))].map((id) => ({ entry_id: id }));
 /** why Sign off cannot go: a listed line the server cannot be told by name, '' when none */
-const bankSoUnnamedWords = (count = bankSoListed().filter((listed) => !bankSoEntryId(listed)).length) => (count ? txf('{n} listed lines cannot be named to the server: open the Bank page again, then sign off', { n: count }) : '');
+const bankSoUnnamedWords = (count = bankSoListed().filter((listed) => !bankSoEntryId(listed)).length) => (count ? txf('{n} listed lines cannot be named to the server: open the Bank page again, then sign off', { n: count }) : ''); /* sum-ok: a count of listed items with no entry */
 /** the open items of the last LIVE sign-off before this period (a sign-off taken back is not in `statements`): [{ entry_id, posting_date }]. None when the server has not kept a list */
 async function bankSoCarried(acct, to) {
   let log;
@@ -97,7 +97,7 @@ function bankSoOnTheWayHtml() {
   const from = String(BANK_PAGE.from || '').slice(0, 10);
   const line = (list, minor, testid, one, many) => {
     if (!list || !list.length) return '';
-    const carried = list.filter((item) => item.date && String(item.date).slice(0, 10) < from).length;
+    const carried = list.filter((item) => item.date && String(item.date).slice(0, 10) < from).length; /* sum-ok: a count of items dated before the window */
     return '<details class="bkt-onway" data-testid="' + testid + '"><summary>' + bkbE(txn(one, many, list.length, {}) + ' · ' + bkbFig(minor, undefined) + (carried ? ' · ' + txf('{n} from before this statement', { n: carried }) : '')) + '</summary>' +
       list.map((item) => '<div class="pe-row"><span>' + bkbE([item.date ? bkDate(item.date) : '', item.name || '', item.ref || ''].filter(Boolean).join(' · ')) + '</span><span class="mono">' + bkbE(bkbFig(item.amount_minor, undefined)) + '</span></div>').join('') + '</details>';
   };
@@ -107,7 +107,7 @@ function bankSoOnTheWayHtml() {
 /** the books lines the statement is matched against: the window's, plus those carried entries (older than the window) until a bank line answers them. The as-at figures are worked from the whole read, before the older lines are left out */
 async function bankSoLedger(acct, window, from, to) {
   const carried = await bankSoCarried(acct, to);
-  const start = carried.reduce((day, item) => (String(item.posting_date) < day ? String(item.posting_date) : day), window.from);
+  const start = carried.reduce((day, item) => (String(item.posting_date) < day ? String(item.posting_date) : day), window.from); /* sum-ok: the earliest of some dates, no amount */
   const full = await CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: acct }, query: Object.assign({ from: start, to: window.to, limit }, after ? { after } : {}) })); /* REQ-1133: the match needs every line of the period, read page after page through `next` */
   const asat = bkbAsAt(full, from, to),
     ids = new Set(carried.map((item) => String(item.entry_id))),

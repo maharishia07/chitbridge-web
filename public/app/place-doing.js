@@ -80,7 +80,7 @@ const doMeasureShown = (answer) => (answer.cost_hidden ? 'sales' : DOING.measure
 function doMonths(answer, measure) {
   const list = (measure === 'sales' ? answer.bars : answer.profit_by_month) || [];
   const short = answer.period.word === 'mtd' || answer.period.word === 'week';
-  const shown = short ? list.slice(-3) : list.filter((month) => month.to >= answer.period.from);
+  const shown = short ? list.slice(-3) : list.filter((month) => month.to >= answer.period.from); /* sum-ok: chooses the months to draw by their dates */
   return shown.map((month) => Object.assign({ pale: month.to < answer.period.from }, month));
 }
 /** the chart's points, made by the one month adapter (its labels, titles and the hatched month so far, the same for every measure) */
@@ -96,7 +96,7 @@ function doTableHtml(months, measure) {
 }
 function doColumnsSvg(points, months, size, aria) {
   const chart = CBDraw.bars(points, { width: size.width, height: size.high, currency: DOING.answer.currency, id: 'doing', tid: 'do-chart', aria: aria });
-  return months.filter((month) => month.pale).reduce((drawn, month) => drawn.replace('data-testid="do-chart-bar-' + month.from + '"', 'opacity="0.3" data-testid="do-chart-bar-' + month.from + '"'), chart);
+  return months.filter((month) => month.pale).reduce((drawn, month) => drawn.replace('data-testid="do-chart-bar-' + month.from + '"', 'opacity="0.3" data-testid="do-chart-bar-' + month.from + '"'), chart); /* sum-ok: fades bars in the drawn chart, no number is added */
 }
 /** what stands under the title of the chart card: the drawing in the chosen form, or a sentence for what is not there */
 function doChartHtml(answer, size) {

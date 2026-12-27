@@ -29,7 +29,7 @@
   function totalOf(sums) {
     return function (bills) {
       if (!bills.length) return 0;
-      var oneDay = bills.every(function (bill) { return bill.due === bills[0].due; });
+      var oneDay = bills.every(function (bill) { return bill.due === bills[0].due; }); /* sum-ok: compares due dates, not amounts */
       return sums[oneDay ? bills[0].due : bills[0].due.slice(0, 7)];
     };
   }

@@ -408,7 +408,7 @@
    */
   function looksLike(item) {
     var kind = item && item.what && item.what.kind,
-      out = !!(item && item.line && item.line.debit_minor > 0);
+      out = !!(item && item.line && item.line.debit_minor > 0); /* sum-ok: a zero test: is the line money out */
     if (kind === 'transfer') return 'Looks like a transfer ' + (out ? 'to' : 'from') + ' your own account. Which one?';
     if (kind === 'tax_payment') return 'Looks like tax paid to the tax office.';
     if (kind === 'card_settlement') return 'Looks like your card takings paid into the bank.';

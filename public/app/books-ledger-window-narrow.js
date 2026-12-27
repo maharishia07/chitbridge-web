@@ -169,7 +169,7 @@
 
   /** the Filters menu of the top row; the pressed day is its own label and is not counted as a filter */
   function menus(context) {
-    var count = chips(context).filter(function (chip) { return chip.key !== 'day'; }).length;
+    var count = chips(context).filter(function (chip) { return chip.key !== 'day'; }).length; /* sum-ok: a count of the narrowing choices in force */
     return [{ key: 'filters', testid: 'ledger-window-filters', label: wording('Filters'), count: count, panel: panelHtml(context) }];
   }
 

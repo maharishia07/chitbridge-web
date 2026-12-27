@@ -109,9 +109,9 @@ function bkRemindNewAmount(target, amount) {
 /** '' when the reminder may still go as it stands; else what changed, to be said */
 async function bkRemindChanged(target) {
   var now = await bkRemindNow(target);
-  if (!now || !(now.due_minor > 0)) return tx('This bill is no longer open, so nothing was opened.');
+  if (!now || !(now.due_minor > 0)) return tx('This bill is no longer open, so nothing was opened.'); /* sum-ok: a zero test of the server's amount due */
   if (now.disputed) return tx('This bill is disputed now, so nothing was opened.');
-  if (now.due_minor === Number(target.bill.due_minor)) return '';
+  if (now.due_minor === Number(target.bill.due_minor)) return ''; /* sum-ok: asks whether the server's amount due changed since the screen was drawn; nothing is added */
   bkRemindNewAmount(target, now.due_minor);
   return txf('The amount is now {amt}. Check the words, then press again.', { amt: bkMoney(now.due_minor, target.currency) });
 }

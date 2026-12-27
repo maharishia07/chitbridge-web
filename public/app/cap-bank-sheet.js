@@ -156,7 +156,7 @@ function bkshCheckInput() {
     today: bkToday(),
     accounts: [{ id: String(acct.code || bkshBook().acct), name: acct.name || null, number: bkshHeldNumber() }],
     saved_account_id: String(acct.code || bkshBook().acct) /* the owner already picked this account for the statement in the Bank view */,
-    books: { opening_minor: asAtOpening() }, opening_explained: typeof bankSoExplainsOpening === 'function' && typeof bankStatedOpening === 'function' && bankSoExplainsOpening(Number(bankStatedOpening().minor) - Number(asAtOpening())), /* R7-02: the statement's own day before, never the window's · FIN-261: carried items explain it */
+    books: { opening_minor: asAtOpening() }, opening_explained: typeof bankSoExplainsOpening === 'function' && typeof bankStatedOpening === 'function' && bankSoExplainsOpening(Number(bankStatedOpening().minor) - Number(asAtOpening())), /* R7-02: the statement's own day before, never the window's · FIN-261: carried items explain it */ /* sum-ok: the statement file's opening, read on this device, less the books' opening: handed to the carried-items check, shown nowhere; the server does not hold the file's figure */
     log: { statements: bkshLoggedStatements() }, gap_lines: bkshBook().gapLines || undefined, /* the books' line dates in the gap the engine named (bhdSheetGapRead); absent = the engine keeps its warning */
     posted: bkshPostedFeed()
   };
@@ -336,7 +336,7 @@ function bkshEntry(key) {
 function bkshBankEnd(line) {
   const code = String(bkshBook().stmtAcct || bkshBook().acct),
     end = bkbModeOf(bkshBook().accts, code) || code;
-  return (+line.debit_minor || 0) > 0 ? { paid_from: end, from: end } : { into: end, to: end };
+  return (+line.debit_minor || 0) > 0 ? { paid_from: end, from: end } : { into: end, to: end }; /* sum-ok: a zero test: which side of the line the other account is on */
 }
 /** a line that posted keeps the answer it was taught as a rule, and records which rule decided it */
 function bkshKeepTaught(items, results) {

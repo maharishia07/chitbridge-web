@@ -55,7 +55,7 @@
   /** one money column: what is late; else what is owed, in grey. The word why it is not late stands under Days late, so the money column stays narrow */
   function lateCell(row, currency) {
     if (row.days_late) {
-      var due = Number(row.balance_minor) > Number(row.late_minor) ? '<br>' + grey(txf('of {amount} due', { amount: bkMoney(row.balance_minor, currency) })) : ''; /* the server's balance: only when more than the late part */
+      var due = Number(row.balance_minor) > Number(row.late_minor) ? '<br>' + grey(txf('of {amount} due', { amount: bkMoney(row.balance_minor, currency) })) : ''; /* the server's balance: only when more than the late part */ /* sum-ok: two of the server's figures compared to choose whether a second line is written; nothing is added */
       return '<b>' + esc(bkMoney(row.late_minor, currency)) + '</b>' + due;
     }
     return Number(row.balance_minor) ? grey(bkMoney(Math.abs(Number(row.balance_minor)), currency)) : bkLgDash();

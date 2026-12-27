@@ -29,7 +29,7 @@ function bflRuleParts(item) {
 /** the form, opened on this line */
 function bflRuleOpen(key) {
   const item = (bulkSheet().ctl.view().items || []).filter((one) => one.key === key)[0];
-  if (item && item.line) bkwOpen({ stmt: item.line, in: +item.line.credit_minor > 0 });
+  if (item && item.line) bkwOpen({ stmt: item.line, in: +item.line.credit_minor > 0 }); /* sum-ok: a zero test: is the line money in */
 }
 /** a rule changed: the sheet's controller read the rules when it was made, so it is made again (the person's own answers go back on their lines).
  * → true when the Bank flow is on and its page was drawn again at the same place (the caller then paints nothing over it) */

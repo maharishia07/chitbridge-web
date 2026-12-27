@@ -132,7 +132,7 @@
   /** one line as today's page draws it; "New" where nothing was before */
   function rowHtml(read, row) {
     var said = root.bkTbRowHTML(row, read.reply, read.monthly ? null : read.comparison, read.currency, read.asOf, read.monthly ? root.bkTbMonthCells(row, read.reply, read.comparison, read.currency) : '');
-    var fresh = !read.monthly && !!read.comparison && row.prior_net_minor != null && Number(row.prior_net_minor) === 0 && Number(row.change_minor || 0) !== 0;
+    var fresh = !read.monthly && !!read.comparison && row.prior_net_minor != null && Number(row.prior_net_minor) === 0 && Number(row.change_minor || 0) !== 0; /* sum-ok: zero tests of the server's prior figure and change: is the account new this period */
     return fresh ? said.replace(/(data-testid="tb-prior">[^]*?<\/td><td class="num">)/, '$1<span class="tbr-new" data-testid="tbr-new">' + root.esc(root.tx('New')) + '</span> ') : said;
   }
   function sortHead(key, words, num) {

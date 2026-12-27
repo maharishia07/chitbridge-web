@@ -37,7 +37,7 @@
       out.push({ from: from, to: end > today ? today : end, words: root.bkDate(from) + ' – ' + root.bkDate(end > today ? today : end) });
     }
     var now = quarter(year, month), prior = quarter(year, month - 3);
-    out.push({ from: now.from, to: now.to > today ? today : now.to, words: root.tx('This quarter') });
+    out.push({ from: now.from, to: now.to > today ? today : now.to, words: root.tx('This quarter') }); /* sum-ok: a quarter not yet ended stops today; dates only */
     out.push({ from: prior.from, to: prior.to, words: root.tx('Last quarter') });
     out.push({ from: root.bkFyFrom(), to: today, words: root.tx('This year to date') });
     return out;
@@ -49,7 +49,7 @@
   /** what is wrong with two typed days, '' when they can be read */
   function refusal(from, to, today) {
     if (!/^(19|20)\d\d-\d\d-\d\d$/.test(from) || !/^(19|20)\d\d-\d\d-\d\d$/.test(to)) return root.tx('Pick both days');
-    if (from > to || to > today) return root.tx('The first day must come before the last, and not after today');
+    if (from > to || to > today) return root.tx('The first day must come before the last, and not after today'); /* sum-ok: checks the two days the person typed */
     return bookYear(from) === bookYear(to) ? '' : root.tx('Pick two days inside one financial year');
   }
   /** the box: the offered periods, then two other days */
@@ -74,14 +74,14 @@
     return Number(minor) > 0 ? root.esc(root.bkMoney(minor, currency)) : '–';
   }
   function changed(row) {
-    return Number(row.period_dr_minor) > 0 || Number(row.period_cr_minor) > 0;
+    return Number(row.period_dr_minor) > 0 || Number(row.period_cr_minor) > 0; /* sum-ok: a zero test: did the account move in the period */
   }
   /** what a column orders by: a balance on the credit side reads below nothing */
   var VALUES = {
-    opening: function (row) { return Number(row.opening_dr_minor) > 0 ? Number(row.opening_dr_minor) : -Number(row.opening_cr_minor || 0); },
+    opening: function (row) { return Number(row.opening_dr_minor) > 0 ? Number(row.opening_dr_minor) : -Number(row.opening_cr_minor || 0); }, /* sum-ok: the server's debit or credit opening, whichever it sent, signed for sorting */
     debit: function (row) { return Number(row.period_dr_minor || 0); },
     credit: function (row) { return Number(row.period_cr_minor || 0); },
-    closing: function (row) { return Number(row.dr_minor) > 0 ? Number(row.dr_minor) : -Number(row.cr_minor || 0); }
+    closing: function (row) { return Number(row.dr_minor) > 0 ? Number(row.dr_minor) : -Number(row.cr_minor || 0); } /* sum-ok: the server's debit or credit closing, whichever it sent, signed for sorting */
   };
   var COLUMNS = [['code', 'Code'], ['ledger', 'Ledger'], ['opening', 'Opening {d}', 'from'], ['debit', 'Debit'], ['credit', 'Credit'], ['closing', 'Closing {d}', 'asOf']];
   function heads(read) {

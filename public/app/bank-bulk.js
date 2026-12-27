@@ -230,7 +230,7 @@ function bulkRunPaint() {
 }
 /** what a finished run added, in one line: how many entries, to which account when it was one, the lines' total and tax, the first and last entry number. Read from the run's own results before the books are read again; null when nothing was added */
 function bulkSummaryOf(left) {
-  const held = BULK.run.filter((key) => bulkDone(key).held).length, items = BULK.run.filter((key) => bulkDone(key).added && !bulkDone(key).held).map((key) => bkshGuessItem(key).item).filter(Boolean);
+  const held = BULK.run.filter((key) => bulkDone(key).held).length, items = BULK.run.filter((key) => bulkDone(key).added && !bulkDone(key).held).map((key) => bkshGuessItem(key).item).filter(Boolean); /* sum-ok: counts of the lines just sent in this run, on this device */
   if (!items.length && !left && !held) return null;
   const sums = bulkSums(items), results = bulkSheet().ctl.view().results || {}, numbers = items.map((item) => (results[item.key] || {}).entry_no).filter(Boolean);
   const classes = [...new Set(items.map((item) => (item.event && item.event.class) || ''))], account = classes.length === 1 && typeof bgbAccountName === 'function' ? bgbAccountName(bulkChart(), classes[0]) : '';

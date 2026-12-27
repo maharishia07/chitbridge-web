@@ -150,7 +150,7 @@
     var profit = typeof reply.profit_minor !== 'number' ? '' : tileHTML('profit', root.bkProfitWord(row), root.bkMoney(root.bkProfitShown(reply.profit_minor, row), reply.currency),
       [of(reply.profit_share_bp), escaped(translate('before income tax'))].filter(Boolean).join(', ') + wasWords(reply, prior.profit_minor, row, 'plm-was'));
     return '<div class="plm-tiles">' + tileHTML('income', translate('Income'), root.bkMoney(reply.total_income_minor, reply.currency), escaped(income.length === 1 ? income[0].label : '') + wasWords(reply, prior.total_income_minor, null, 'plm-was-income')) +
-      tileHTML('expense', translate('Expenses'), root.bkMoney(reply.total_expense_minor, reply.currency), costs + wasWords(reply, prior.total_expense_minor, null, 'plm-was-expense')) + profit + '</div>';
+      tileHTML('expense', translate('Expenses'), root.bkMoney(reply.total_expense_minor, reply.currency), costs + wasWords(reply, prior.total_expense_minor, null, 'plm-was-expense')) + profit + '</div>'; /* sum-ok: joins words and markup; the figures in them are the server's */
   }
 
   /** the lines under the table: gross profit when a cost of sales is booked, what is highlighted or why nothing is compared, and what the profit holds */
@@ -158,7 +158,7 @@
     var gross = reply.gross_profit && reply.gross_profit.cost_of_sales_minor ? root.bkPlGrossHTML(reply, reply.currency) : '';
     var compared = months ? '' : reply.compare ? root.bkOverNote(reply.over_rule, reply.currency) : asked.compared ? root.bkPlNoCompareNote(reply) : '';
     var basis = reply.has_exchange === false ? '' : '<div class="plm-quiet" data-testid="pl-basis-note">' + root.esc(root.plcBasisWords()) + '</div>'; /* the server says none: nothing to say */
-    return gross + compared + basis;
+    return gross + compared + basis; /* sum-ok: three pieces of markup joined, no number */
   }
 
   /** a column's heading here: the running month or quarter says "to date" */

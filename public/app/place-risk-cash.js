@@ -104,7 +104,7 @@
     return bank.lines.map(function (one) {
       var amount = one.unexplained_minor === null ? says.tx('the figure cannot be worked out, a later statement changed it') : bkMoney(Number(one.unexplained_minor), one.currency);
       var upTo = one.to ? ' · ' + says.txf('statement up to {date}', { date: says.date(one.to) }) : '';
-      return line('<b>' + says.esc(says.tx('Bank difference not explained')) + '</b> ' + says.esc(amount + upTo) + ' · <a data-cbsid="BKS031-B15" href="/accounts.html#bank" target="_blank" rel="noopener">' + says.esc(says.tx('Open Bank')) + '</a>');
+      return line('<b>' + says.esc(says.tx('Bank difference not explained')) + '</b> ' + says.esc(amount + upTo) + ' · <a data-cbsid="BKS031-B15" href="/accounts.html#bank" target="_blank" rel="noopener">' + says.esc(says.tx('Open Bank')) + '</a>'); /* sum-ok: joins words: the server's unexplained figure, formatted, and the date words */
     }).join('');
   }
 

@@ -44,13 +44,13 @@
     var range = span(view);
     range = { from: range.from, to: range.to };
     if (value.day) range[value.end] = value.day;
-    return range.from > range.to ? { from: range.to, to: range.from } : range;
+    return range.from > range.to ? { from: range.to, to: range.from } : range; /* sum-ok: puts the two days the person chose in order */
   }
 
   /** the period to read for these days, or null when what is read holds them: the whole year is read with it, so the next pick needs no read */
   function need(view, range) {
     var held = view.held, wanted = range.from ? range : { from: view.from, to: view.to };
-    if (wanted.from >= held.from && wanted.to <= held.to) return null;
+    if (wanted.from >= held.from && wanted.to <= held.to) return null; /* sum-ok: is the period asked for already read */
     var year = yearOf(view);
     return { from: earlier(earlier(wanted.from, year.from), held.from), to: later(later(wanted.to, year.to), held.to) };
   }
@@ -122,7 +122,7 @@
   /** the foot: what is shown of what was read, then the server's figures for the period read; parts = { count, opened, totals, cut, balance } as html */
   function footHtml(view, parts, dayWords) {
     var range = span(view), held = view.held;
-    var fewer = range.from > held.from || range.to < held.to;
+    var fewer = range.from > held.from || range.to < held.to; /* sum-ok: is the period asked for narrower than the one read */
     var whose = fewer ? '<small data-testid="ledger-window-foot-days">' + escape(fill('Side counts, brought forward, totals and balance are for {from} to {to}.',{ from: dayWords(held.from, 'full'), to: dayWords(held.to, 'full') })) + '</small>' : '';
     return '<div class="bgw-foot">' + parts.count + parts.opened + parts.totals + saidHtml(view) + parts.cut + whose + parts.balance + '</div>';
   }

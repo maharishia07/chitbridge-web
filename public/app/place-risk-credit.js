@@ -37,7 +37,7 @@
   /** the bar's width against the largest line: a picture of the amounts beside it, no figure of its own */
   function bar(row, most) {
     if (!(row.minor > 0)) return '';
-    return '<span class="rk-bar' + (row.band ? ' rk-bar-late' : '') + '" style="width:' + Math.max(1, Math.round((100 * row.minor) / most)) + '%"></span>';
+    return '<span class="rk-bar' + (row.band ? ' rk-bar-late' : '') + '" style="width:' + Math.max(1, Math.round((100 * row.minor) / most)) + '%"></span>'; /* sum-ok: the width of a bar in percent, a picture of the amount written beside it */
   }
   function line(row, most, say) {
     var words = say.esc(say.tx(row.words)), opens = row.band ? ' data-rk-pop="' + row.band + '"' : '';
