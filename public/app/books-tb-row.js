@@ -101,7 +101,7 @@
   }
   /** on paper the controls are not printed, so the day the server says these figures are of is written out */
   function printedDay(read) {
-    return '<div class="tbr-printed" role="heading" aria-level="2" data-testid="tb-heading">' + root.esc(root.txf('Trial balance as at {d}', { d: root.bkDate(root.bkShownAsAt(read.reply) || read.asOf) })) + '</div>';
+    return '<div class="tbr-printed" role="heading" aria-level="2" data-testid="tbr-heading">' + root.esc(root.txf('Trial balance as at {d}', { d: root.bkDate(root.bkShownAsAt(read.reply) || read.asOf) })) + '</div>';
   }
   function html(read) {
     var heads = [sortHead('code', root.tx('Code')), sortHead('ledger', root.tx('Ledger')), sortHead('debit', root.tx('Debit'), 1), sortHead('credit', root.tx('Credit'), 1)].concat(compareHeads(read));

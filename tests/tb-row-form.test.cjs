@@ -56,7 +56,8 @@ assert.ok(!/data-tbr-only/.test(form.html(answer())), 'not for the months, as to
 /* ── the page paints: every line, the printed day, nothing thrown ── */
 html = form.html(answer({ reply: { total_dr_minor: 900, shown_as_at: '2026-12-31' } }));
 assert.strictEqual((html.match(/data-code="/g) || []).length, 2, 'every line of the answer is drawn');
-assert.ok(/data-testid="tb-heading">Trial balance as at B2026-12-31</.test(html), 'paper says the day the server answered');
+assert.ok(/data-testid="tbr-heading">Trial balance as at B2026-12-31</.test(html), 'paper says the day the server answered');
+assert.ok(!html.includes('data-testid="tb-heading"'), 'not today\'s heading mark: books-head.js would treat this page as today\'s and wipe the heading buttons');
 const listeners = [], head = { addEventListener() {}, querySelector: () => null };
 const page = { innerHTML: '', addEventListener: (kind, run) => listeners.push([kind, run]), querySelector: (find) => (find === '.tbr-head' ? head : null), querySelectorAll: () => [] };
 form.paint(page, answer());
