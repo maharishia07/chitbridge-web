@@ -90,7 +90,9 @@ async function pickAndAccept(page) {
   await page.waitForTimeout(12000);
   await shot(page, '6-after-' + MODE);
   console.log('  .. after Accept the page says: ' + (await text(page, 'bank-flow-month')).slice(0, 700));
+  const note = await text(page, 'bank-bulk-summary');
   console.log('  .. toasts and sheets: ' + flat((await page.locator('.toast, [role="status"], [role="dialog"]').allInnerTexts().catch(() => [])).join(' | ')).slice(0, 500));
+  if (MODE === 'owner_approves') ok(/3 sent to the owner to approve/.test(note) && !/added/.test(note), 'the run says what waits, never "added" (saw "' + note + '")');
 }
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
