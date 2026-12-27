@@ -94,7 +94,7 @@
       return proposal;
     }
     delete preview.resolveRefusal[ref], resolved = Line.asAnswered(entry, answers, resolved, suggestOpts);
-    Reach.teach(preview, ref, resolved.taught && Line.taughtWith(resolved.taught, preview.invoice[ref] === 'waits' ? undefined : preview.invoice[ref]));
+    Reach.teach(preview, ref, resolved.taught && Line.taughtWith(resolved.taught, preview.invoice[ref]));
     return holdProposal_(Line.waitingInvoice(Line.withBillPick(resolved, preview.billPick[ref], opts.currency), preview.invoice[ref]), opts, preview, ref, line);
   }
   /** the statement as the engine's project() reads it: its currency is what the FILE or the person said (B5-05), its balances and the rows the reader skipped */

@@ -120,7 +120,7 @@
   }
   /** FW3-01: the owner's word on the tax invoice ('held' or 'none') is part of the rule the answer teaches, so the next line of this payee is not asked it again */
   function taughtWith(rule, word) {
-    return word ? Object.assign({}, rule, { tax_invoice: word }) : rule;
+    return word && word !== 'waits' ? Object.assign({}, rule, { tax_invoice: word }) : rule; /* 'waits' is about this line only: nothing is taught */
   }
   /** the event types an expense or income answer composes: the only ones whose account and tax kind the answer itself names */
   var BOOKED_BY_ACCOUNT = ['expense', 'other_income'];
