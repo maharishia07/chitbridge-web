@@ -47,5 +47,5 @@ assert.strictEqual(shown('53004931591'), '53 004 931 591');
 assert.strictEqual(shown('123'), '123');
 assert.ok(reg.includes('.bv-band .bv-slot:empty{display:none}') && /\.ba-reg\{[^}]*white-space:nowrap/.test(reg) && !/\.ba-reg\{[^}]*white-space:normal/.test(reg));
 /* LW25-26: under 1280 the period line of a statement has a line of its own in the firm's seat */
-assert.ok(/@media \(min-width:701px\) and \(max-width:1279px\)\{[^}]*\.supacts\{flex-wrap:wrap\}/.test(read('app/accounts-page.css')));
+assert.ok(/@media \(min-width:701px\) and \(max-width:1279px\)\{[^}]*\.supacts\{flex-wrap:wrap\}/.test(read('app/accounts-seat.css')));
 console.log('firm-walk-1225: ok');
