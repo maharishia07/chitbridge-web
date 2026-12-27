@@ -909,6 +909,16 @@ jobs:
           node tests/risk-parts.test.cjs
           node tests/trouble-maker.test.cjs
           node tests/way-back.test.cjs
+          node tests/bank-signed-out.test.cjs
+          node tests/dues-list-page.test.cjs
+          node e2e/bank-amountless-row.test.cjs
+          node e2e/bank-carried-opening.test.cjs
+          node e2e/bank-flow-find.test.cjs
+          node e2e/bank-flow-held.test.cjs
+          node e2e/bank-flow-later.test.cjs
+          node e2e/bank-flow-rest.test.cjs
+          node e2e/bank-flow-waits.test.cjs
+          node e2e/books-ledger-order.test.cjs
           node tests/books-practice-bank.test.cjs
           node tests/books-places.test.cjs
           node tests/books-doing.test.cjs
