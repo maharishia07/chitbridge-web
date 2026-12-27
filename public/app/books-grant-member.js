@@ -233,7 +233,7 @@
       '<label class="sub" for="bg_until">' + esc(words('Until')) + '</label><input data-cbsid="NET004-I02" id="bg_until" class="inp" type="date" value="' + DATES.inAYear() + '" data-testid="bg-until">' +
       '<label class="bg-tick"><input data-cbsid="NET004-I03" id="bg_costs" type="checkbox" checked data-testid="bg-costs"> ' + esc(words('They can see my costs and margins')) + '</label>' + (asked ? '</details>' : '') +
       '<div id="bg_consent" class="bg-consent" role="status" data-testid="bg-consent"' + (asked ? ' style="max-height:40vh;overflow-y:auto"' : '') + '><span class="spin"></span></div>' +
-      '<div class="bg-foot" data-testid="bg-foot">' + /* the words stand above the yes and nothing covers them; on a firm's ask the Yes button is the yes */
+      '<div class="bg-foot" data-testid="bg-foot"' + (asked ? '' : ' style="position:sticky;bottom:0;background:var(--card,#fff);padding-top:6px;border-top:1px solid var(--line,#DDD6C6)"') + '>' + /* W-20: the yes, the button and the refusal stay in view; on a firm's ask the words scroll in their own box and Yes is the yes */
       '<label class="bg-tick"' + (asked ? ' style="display:none"' : '') + '><input data-cbsid="NET004-I04" id="bg_yes" type="checkbox" data-testid="bg-yes"> ' + esc(words('I have read this, and I say yes')) + '</label>' +
       '<div class="nw-out" id="bg_out" data-testid="bg-out" role="status"></div>' +
       '<div class="nw-acts"><button data-cbsid="NET004-B04" type="button" class="act" id="bg_go" data-testid="bg-go" disabled aria-disabled="true" title="' + esc(words('Tick yes to go on.')) + '">' + esc(words(asked ? 'Yes' : 'Give access')) + '</button>' +

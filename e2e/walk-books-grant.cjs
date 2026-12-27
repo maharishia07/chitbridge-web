@@ -296,7 +296,6 @@ W.run('books-grant', async (w) => {
   });
   await w.step('M3b', 'the member · W-20: the yes and the button stand together under the words, nothing over them; a refusal stays IN the open sheet, in the server words, nothing posted', async () => {
     const inView = async (sel) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; }, sel);
-    await page.locator(T('bg-go')).scrollIntoViewIfNeeded(); /* the words stand above the yes and nothing lies over them, so the form is scrolled to it */
     const yesIn = await inView(T('bg-yes')), goIn = await inView(T('bg-go'));
     S.refuseGive = true; await page.check(T('bg-yes')); await page.click(T('bg-go')); await page.waitForSelector(T('confirm'), { timeout: 5000 }); await page.click(T('confirm-ok')); await page.waitForTimeout(600);
     S.refuseGive = false;
