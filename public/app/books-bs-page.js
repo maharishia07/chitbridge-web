@@ -262,6 +262,7 @@
     var currency = series.currency;
     var axis = root.CBDraw.axis.frame(drawn, { currency: currency, fmt: function (minor) { return root.bkMoney(minor, currency); } }, true);
     if (!axis) return '';
+    axis.gutter += 12; /* the side amounts are written a little wider than the gutter counts: without this the first digit is cut */
     var width = 720, height = 300, left = axis.gutter, foot = 250, top = 30, slot = (width - left - 8) / series.months.length; /* sum-ok: pixels */
     var y = function (minor) { return foot - (minor - axis.low) * (foot - top) / (axis.high - axis.low); }; /* sum-ok: a figure's height on screen */
     var box = function (x, from, to, wide, cls) { return '<rect x="' + x.toFixed(1) + '" y="' + Math.min(y(from), y(to)).toFixed(1) + '" width="' + wide.toFixed(1) + '" height="' + Math.abs(y(from) - y(to)).toFixed(1) + '" class="' + cls + '"/>'; }; /* sum-ok: pixels */

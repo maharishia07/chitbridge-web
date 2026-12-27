@@ -25,4 +25,7 @@ body:has([data-testid="bsp-bar"]) [data-testid="bs-bar"] { display: none }
 .bsp-owes { fill: var(--line) }
 .bsp-axis { font: 11px var(--mono, monospace); fill: var(--grey) }
 .bsp-content svg.cb-chart-frame { width: 100%; max-width: 900px; height: auto; display: block }
+.bsp-content .cb-chart-frame .cb-cv-select { display: none } /* the chart's form is chosen in the row */
+.bsp-content .bsp-axis { stroke: none }
+[data-testid=bsp-large], [data-testid=plm-large] { align-self: center; min-width: 34px; height: 34px; min-height: 0; padding: 0; background: transparent; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); cursor: pointer }
 @media print { .bsp-content.bk-scroll { overflow: visible; max-height: none } .plm-row { display: none } }
