@@ -34,7 +34,7 @@
   function mount(items, say) {
     if (!root.CBList || !root.document) return;
     Array.from(root.document.querySelectorAll('[data-rk-market]:not(.cbl)')).forEach(function (host) {
-      root.CBList.mount(host, { key: 'rk-market', t: say.tx, rows: items, id: function (item) { return item.item_id || item.name; }, columns: columns(say) });
+      root.CBList.mount(host, { key: 'rk-market', t: say.tx, rows: items, id: function (item) { return item.item_id || item.name; }, columns: columns(say), defaultCols: columns(say).map(function (c) { return c.key; }) });
     });
   }
   /** no rows: '' and the page's own words stand */
