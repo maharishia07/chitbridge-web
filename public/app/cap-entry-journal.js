@@ -107,7 +107,10 @@
     said.id = 'en_journal_said';
     said.className = 'sub';
     said.setAttribute('role', 'status');
+    said.style.cssText = 'order:-1;flex:1 0 100%';
     acts.appendChild(said);
+    acts.style.flexWrap = 'wrap';
+    [].forEach.call(acts.querySelectorAll('button'), function (one) { one.style.whiteSpace = 'nowrap'; });
   }
 
   root.enActs = function () {
