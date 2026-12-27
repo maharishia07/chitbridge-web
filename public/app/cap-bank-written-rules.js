@@ -30,8 +30,7 @@ async function bkwSend(change) {
   const live = await bkrLoad();
   if (live) BANK_PAGE.rules = live;
   bankExplain();
-  bankPaint();
-  if (typeof bflRulesRedraw === 'function') bflRulesRedraw();
+  if (typeof bflRulesRedraw !== 'function' || !bflRulesRedraw()) bankPaint();
   return true;
 }
 /** Forget: the rule and its words are deleted from the book */
