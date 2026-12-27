@@ -81,4 +81,19 @@ const twinRule = read('app/cap-books-needs.js').match(/window\.cbDuesTwin = func
 const twin = (on1) => { const ctx = { window: {}, BK: { duesRaw: {} }, bkDuesRows: (side) => (side === 'rcv' ? [1] : []), placeOn: (word) => on1 && word === 'duesrow' }; vm.createContext(ctx); vm.runInContext(twinRule, ctx); return ctx.window.cbDuesTwin('receivables'); };
 assert.strictEqual(twin(false), true, 'off: a one-sided book folds Dues into that side');
 assert.strictEqual(twin(true), false, 'on: Dues is never folded into one side');
+/* under the supplier list: what "Left after it" leaves out is said with the money it starts from, and nowhere that column does not stand */
+const pageCode = read('app/place-duesrow.js');
+const footRule = pageCode.match(/function leftOutWords\(list\)[^\n]*/)[0] + '\n' + pageCode.match(/function footHTML\(\) {[\s\S]*?\r?\n {2}}/)[0];
+const foot = (view, side, list) => {
+  const ctx = { state: { view, data: { currency: 'AUD', payList: list } }, onSuppliers: () => side === 'pay', tx: (words) => words, txf: (words, values) => words.replace(/\{(\w+)\}/g, (all, name) => values[name]), bkMoney: (minor) => 'M' + minor, esc: (words) => words, aheadHTML: () => '' };
+  vm.createContext(ctx);
+  vm.runInContext(footRule, ctx);
+  return ctx.footHTML();
+};
+const owing = { money_minor: 500, cheques_counted: true, rows: [], held: [] };
+const leftOut = 'money coming in, tax and pay not counted.';
+assert.ok(foot('list', 'pay', owing).includes('Money today M500. Left after it: cheques written and the bills above taken off; ' + leftOut), 'suppliers, the list: said');
+assert.ok(!foot('calendar', 'pay', owing).includes(leftOut) && !foot('pattern', 'pay', owing).includes(leftOut), 'no such column: not said');
+assert.ok(!foot('list', 'rcv', owing).includes(leftOut), 'customers: not said');
+assert.ok(!foot('list', 'pay', Object.assign({}, owing, { money_minor: null })).includes(leftOut) && !foot('list', 'pay', Object.assign({}, owing, { cheques_counted: false })).includes(leftOut), 'no money figure, or cheques not counted: not said');
 console.log('duesrow-page: ok');

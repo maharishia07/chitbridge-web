@@ -189,10 +189,12 @@
     }).join('') + '</ul>';
     return '<p class="dr-note" data-testid="duesrow-ahead">' + esc(said) + ' <button data-cbsid="BKS001-B23" type="button" class="dr-name" data-ahead aria-expanded="' + !!state.shownAhead + '">' + esc(tx('Show')) + '</button></p>' + list;
   }
+  /** what "Left after it" takes off and what it does not, said only where that column stands (the list) */
+  function leftOutWords(list) { return state.view === 'list' && list.cheques_counted === true ? ' ' + tx('Left after it: cheques written and the bills above taken off; money coming in, tax and pay not counted.') : ''; }
   function footHTML() {
     var list = state.data.payList, said = [];
     if (!onSuppliers()) return aheadHTML();
-    if (list && list.money_minor != null) said.push(txf('Money today {amount}.', { amount: bkMoney(list.money_minor, state.data.currency) }) + (list.overdraft_words ? ' ' + list.overdraft_words : ''));
+    if (list && list.money_minor != null) said.push(txf('Money today {amount}.', { amount: bkMoney(list.money_minor, state.data.currency) }) + leftOutWords(list) + (list.overdraft_words ? ' ' + list.overdraft_words : ''));
     (list && list.held || []).forEach(function (bill) { said.push(txf('{name} {bill} {amount} is in dispute, not counted above', { name: bill.name, bill: bill.bill_no || '', amount: bkMoney(bill.amount_minor, state.data.currency) })); });
     (list && list.rows || []).forEach(function (row) { if (row.kind === 'cheque') said.push(txf('Cheque {no} to {name}, {amount}, not yet paid by the bank', { no: row.cheque_no || '', name: row.name, amount: bkMoney(row.amount_minor, state.data.currency) })); });
     return said.map(function (words) { return '<p class="dr-note">' + esc(words) + '</p>'; }).join('') + aheadHTML();
