@@ -360,7 +360,7 @@
   function bankLeft(r) {
     var b = r.bank, lines = b.by_currency || [];
     if (b.why === 'contradicted') return ''; /* FABLE-1130C-01: no figure beside a later statement; the words carry the file */
-    return lines.length ? lines.map(function (l) { return practiceKit.money(l.unexplained_minor, l.currency); }).join(' · ') : practiceKit.money(b.unexplained_minor, b.currency || r.currency);
+    return lines.length ? lines.map(function (l) { return practiceKit.money(Math.abs(l.unexplained_minor), l.currency); }).join(' · ') : practiceKit.money(Math.abs(b.unexplained_minor), b.currency || r.currency);
   }
   /** the bank as the client's signed statements carry it: reconciled to a date, or the amount left unexplained, or no statement signed */
   function bankCell(r) {

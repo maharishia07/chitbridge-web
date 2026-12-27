@@ -35,8 +35,7 @@ function bflLine(data, account, wide) {
   const w = wide ? 100 * keys.length : 160, h = wide ? 180 : 40, x = (i) => (keys.length === 1 ? w / 2 : 6 + (i * (w - 12)) / (keys.length - 1)), y = (v) => h - 6 - ((v - low) / span) * (h - 12);
   const path = '<svg class="bfl-svg' + (wide ? ' bfl-wide' : '') + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true">' + (low < 0 ? '<line class="bfl-zero" x1="0" x2="' + w + '" y1="' + y(0) + '" y2="' + y(0) + '"/>' : '') +
     '<polyline points="' + values.map((v, i) => x(i) + ',' + y(v)).join(' ') + '"/></svg>';
-  if (!wide) return path;
-  return path + '<div class="bfl-points">' + keys.map((month) => bflPress('month', account, month, '<b>' + bkstE(bkMoney(ends[month].minor, ends[month].currency)) + '</b><span>' + bkstE(bkstMonth(month)) + '</span>', 'bank-flow-point-' + month)).join('') + '</div>';
+  return path;
 }
 const bflPress = (what, account, month, inner, testid, cls) => '<button type="button" data-cbsid="CMP005" class="' + (cls || 'bfl-press') + '" data-testid="' + testid + '" data-what="' + what + '" data-code="' + bkstE(account ? account.code : '') + '" data-month="' + bkstE(month || '') + '" onclick="bflGo(this)">' + inner + '</button>';
 /** a press inside the flow */
@@ -48,7 +47,7 @@ function bflGo(button) {
   }
   if (what === 'account') return bankHubShow(code, 'statements', '');
   if (what === 'month') {
-    const account = bkhAccountByCode(code), waits = account && bkcToAnswer(account, month) > 0;
+    const account = bkhAccountByCode(code), waits = account && (bkcToAnswer(account, month) > 0 || (typeof bkcHeldOf === 'function' && !!bkcHeldOf(account, month).open)); /* never counted waits too: reading it answers */
     return bflStep(code, waits ? 'needs' : account && bkcSigned(account, month) ? 'months' : 'all', month);
   }
   return bflStep(code, what, month);
@@ -104,7 +103,7 @@ function bflRowHtml(data, account) {
 }
 const BFL_TILES = [['accounts', 'bank accounts'], ['books', 'in your books today'], ['bank', 'at the bank'], ['open', 'lines to answer']];
 function bflHomeHtml(data) {
-  return '<div class="bfl" data-testid="bank-flow-home"><div class="bfl-tiles">' + BFL_TILES.map((tile) => '<div><b data-testid="bank-flow-tile-' + tile[0] + '">…</b><span>' + bkstE(tx(tile[1])) + '</span></div>').join('') + '</div>' +
+  return '<div class="bfl" data-testid="bank-flow-home"><div class="bfl-tiles">' + BFL_TILES.map((tile) => '<div><b data-testid="bank-flow-tile-' + tile[0] + '">…</b><span data-testid="bank-flow-label-' + tile[0] + '">' + bkstE(tx(tile[1])) + '</span></div>').join('') + '</div>' +
     '<div class="bfl-tools">' + bflPress('year', null, '', bkstE(tx('Statements by month')), 'bank-flow-year', 'bks-btn') + (typeof bankNewButton === 'function' ? bankNewButton('bks-btn') : '') + '</div>' +
     '<div class="bfl-scroll"><table class="bfl-table bfl-accounts"><thead><tr><th>' + bkstE(tx('Account')) + '</th><th></th><th class="num">' + bkstE(tx('Books on that day')) + '</th><th class="num">' + bkstE(tx('Bank')) + '</th><th class="num">' + bkstE(tx('Difference')) + '</th><th class="num">' + bkstE(tx('Unreconciled')) + '</th></tr></thead><tbody>' +
     data.accounts.map((account) => bflRowHtml(data, account)).join('') + '</tbody></table></div></div>';
@@ -113,6 +112,7 @@ function bflHomeHtml(data) {
 function bflFill(data) {
   const box = ++BFL.box, asked = bflAsked(data), opens = asked.map((account) => bflOpen(data, account));
   bflSay('bank-flow-tile-accounts', String(asked.length));
+  bflSay('bank-flow-label-accounts', txn('bank account', 'bank accounts', asked.length, {}));
   const unread = asked[opens.indexOf(null)], tile = document.querySelector('[data-testid="bank-flow-tile-open"]');
   if (unread && tile) tile.innerHTML = bflToRead(data, unread, 'bank-flow-tile-read');
   else bflSay('bank-flow-tile-open', String(opens.reduce((sum, one) => sum + one, 0))); /* sum-ok: a count of lines */
@@ -152,9 +152,10 @@ function bflYearHtml(data) {
 }
 /* ── page 2: one account ── */
 function bflAccountHtml(data, account) {
-  const strip = bhnStrip(bhcRows(data, account), tx).filter((chip) => chip.kind);
+  const strip = bhnStrip(bhcRows(data, account), tx).filter((chip) => chip.kind), ends = bflEnds(data, account);
+  const end = (month) => (ends[month] ? '<span data-testid="bank-flow-point-' + month + '">' + bkstE(bkMoney(ends[month].minor, ends[month].currency)) + '</span>' : '');
   return '<div class="bfl" data-testid="bank-flow-account"><h3>' + bkstE(bkstAccountName(account)) + '</h3><p class="pe-note">' + bkstE(tx('The balance at the end of each statement. Press a month.')) + '</p>' + bflLine(data, account, true) +
-    '<div class="bfl-months">' + strip.map((chip) => bflPress('month', account, chip.month, '<b>' + bkstE(bkstMonth(chip.month)) + '</b><span>' + bkstE(chip.words) + '</span>', 'bank-flow-month-' + chip.month)).join('') + '</div>' +
+    '<div class="bfl-months">' + strip.map((chip) => bflPress('month', account, chip.month, '<b>' + bkstE(bkstMonth(chip.month)) + '</b>' + end(chip.month) + '<span>' + bkstE(chip.words) + '</span>', 'bank-flow-month-' + chip.month)).join('') + '</div>' +
     '<details data-testid="bank-flow-statements"><summary>' + bkstE(tx('Earlier statements')) + '</summary>' + bhtStatementsHtml(account) + '</details></div>';
 }
 /* ── page 3: one month ── */
