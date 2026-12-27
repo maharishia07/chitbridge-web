@@ -16,7 +16,7 @@ const bkwAccount = () => String(BANK_PAGE.stmtAcct || BANK_PAGE.acct || '');
 /** a kept rule → the rule the engine reads */
 function bkwEngineRule(row) {
   const answer = row.answer || {};
-  return { id: row.id, side: row.side, when: row.when, has: '', party: answer.party || null, event: bkrEventOf(answer), tax_invoice: answer.tax_invoice || null,
+  return { id: row.id, side: row.side, when: row.when, has: '', general: !!row.general, clash: row.waits ? tx(row.waits) : undefined, party: answer.party || null, event: bkrEventOf(answer), tax_invoice: answer.tax_invoice || null,
     source: { date: (row.at && bankStoreDayOf(row.at)) || null, narration: '', at: row.at || null, by: row.by_name || null }, from_server: true };
 }
 /** send one change, read the rules again and propose the lines again; → true when the book took it */
@@ -77,7 +77,7 @@ function bkwCondRow(cond, at, match) {
     bkwSelect('BKS017-S08', 'bkw_how' + number, tx('How it must match'), bkwKind(cond.what)[2], cond.how) +
     (cond.what === 'account' ? '' : box('BKS017-I01', 'bkw_value' + number, cond.v, tx('Value'))) +
     (cond.how === 'between' ? '<span>' + esc(tx('and')) + '</span>' + box('BKS017-I02', 'bkw_upper' + number, cond.w, tx('Upper value')) : '') +
-    (WRITTEN.conds.length > 1 ? '<button data-cbsid="BKS017-B05" type="button" class="btn" data-testid="bkw-remove' + number + '" onclick="bkwRemove(' + at + ')" aria-label="' + esc(tx('Remove this condition')) + '">✕</button>' : '') + '</div>';
+    (WRITTEN.conds.length > 1 ? '<button data-cbsid="BKS017-B05" type="button" class="btn" data-testid="bkw-remove' + number + '" onclick="bkwRemove(' + at + ')" aria-label="' + esc(tx('Remove this condition')) + '" title="' + esc(tx('Remove this condition')) + '">✕</button>' : '') + '</div>';
 }
 const bkwField = (id) => String((document.getElementById(id) || {}).value || '').trim();
 /** what is on the screen → WRITTEN.conds, so a redraw keeps what was typed; a changed "what" starts its "how" again */
@@ -124,7 +124,7 @@ function bkwFormHtml(line) {
     '<label>' + esc(tx('Match')) + ' ' + bkwSelect('BKS017-S09', 'bkw_match', tx('Match'), [['all', tx('all conditions')], ['any', tx('any condition')]], 'all') + '</label></div>' +
     '<div class="bkw-row"><b>' + esc(tx('Then')) + '</b><label>' + esc(tx('post to')) + ' <select data-cbsid="BKS017-S10" class="inp" id="bkw_post" data-testid="bkw-post">' + bkwOption('', tx('Choose'), '') + bkwPostOptions(out) + '</select></label>' +
     (kinds.length ? '<select data-cbsid="BKS017-S11" class="inp" id="bkw_tax" data-testid="bkw-tax" aria-label="' + esc(packWord('taxName')) + '">' + bkwOption('', packWord('taxName') + ' …', '') + kinds.map((one) => bkwOption(one.id, one.name, '')).join('') + '</select>' : '') + '</div>' +
-    '<div class="mfoot"><button data-cbsid="CMP005" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button><button data-cbsid="BKS017-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button></div>';
+    '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button><button data-cbsid="BKS017-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button></div>';
 }
 /** what a kept rule asks for, in words */
 function bkwWhenWords(when) {
@@ -150,9 +150,9 @@ function bkwListHtml() {
   const rows = BANK_RULES.conditions || [];
   if (!rows.length) return '';
   return '<h3>' + esc(tx('Your rules')) + '</h3><table class="bkw-list" data-testid="bkw-list">' + rows.map((row) =>
-    '<tr><td>' + esc(row.side === 'out' ? tx('Money out') : tx('Money in')) + '</td><td>' + esc(bkwWhenWords(row.when)) + '</td><td>' + esc(bkwAnswerWords(row)) + '</td>' +
-    '<td><button data-cbsid="BKS017-B02" type="button" class="btn" data-testid="bkw-switch" onclick="bkwSwitch(\'' + esc(row.id) + '\')">' + esc(row.on ? tx('Switch off') : tx('Switch on')) + '</button> ' +
-    '<button data-cbsid="BKS017-B03" type="button" class="btn" data-testid="bkw-forget" onclick="bkwDrop(\'' + esc(row.id) + '\')">' + esc(tx('Forget')) + '</button></td></tr>').join('') + '</table>';
+    '<tr><td>' + esc(row.side === 'out' ? tx('Money out') : tx('Money in')) + '</td><td>' + esc(bkwWhenWords(row.when)) + '</td>' + bkgForCell(row) + '<td>' + esc(bkwAnswerWords(row)) + '</td>' +
+    '<td>' + (row.general ? esc(tx('For a different answer here, make your own rule.')) : '<button data-cbsid="BKS017-B02" type="button" class="btn" data-testid="bkw-switch" onclick="bkwSwitch(\'' + escJs(row.id) + '\')">' + esc(row.on ? tx('Switch off') : tx('Switch on')) + '</button> ' +
+    '<button data-cbsid="BKS017-B03" type="button" class="btn" data-testid="bkw-forget" onclick="bkwDrop(\'' + escJs(row.id) + '\')">' + esc(tx('Forget')) + '</button>') + bkgButtons(row) + '</td></tr>').join('') + '</table>';
 }
 function bkwOpen(line) {
   WRITTEN.line = line;
@@ -202,9 +202,11 @@ async function bkwSave() {
     said = bkwWhen(),
     made = said.why ? said : bkwAnswer(line);
   if (made.why) return toast(made.why);
-  const took = await bkwSend({ act: 'save', id: crypto.randomUUID(), side: line.in ? 'in' : 'out', when: said.when, answer: made.answer, pack: bkrPackStamp() });
+  const id = crypto.randomUUID(),
+    took = await bkwSend({ act: 'save', id, side: line.in ? 'in' : 'out', when: said.when, answer: made.answer, pack: bkrPackStamp() });
   if (!took) return;
   closeModal();
+  if (bkgAsk(id)) return;
   toast(tx('Rule saved. It suggests; you accept.'));
 }
 async function bkwSwitch(id) {

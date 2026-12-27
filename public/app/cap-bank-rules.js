@@ -61,6 +61,8 @@ function bkrPackStamp() {
 function bkrKeepWritten(reply) {
   BANK_RULES.conditionsKept = !!reply.conditions_kept;
   BANK_RULES.conditions = reply.conditions || [];
+  BANK_RULES.mayShare = reply.may_share; /* a firm seat only: true for its owner or manager, false for its other people */
+  BANK_RULES.clients = reply.clients || 0;
 }
 /** the largest amount a rule has decided, when it keeps one */
 const bkrLargestOf = (rule) => (rule.max_minor != null ? rule.max_minor : rule.amount_minor) || 0;
