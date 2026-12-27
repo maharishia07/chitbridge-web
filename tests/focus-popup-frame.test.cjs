@@ -102,7 +102,7 @@ ok('focus-pop.js opens through the frame (90%, remembered per box) and the Close
   const pop = fs.readFileSync(path.join(__dirname, '..', 'public/app/focus-pop.js'), 'utf8');
   assert.ok(pop.includes('frame.recall(title) || frame.opening(room, level)'));
   assert.ok(pop.includes('frame.attach('));
-  assert.ok(pop.includes('wrap.querySelector(\'.fp-head button\').onclick = close'));
+  assert.ok(pop.includes('wrap.querySelector(\'.fp-head [data-cbsid="CMP069-B02"]\')') && pop.includes('closeButton.onclick = close'), 'Close is found by its code, not as the first button, and closes');
   assert.ok(pop.includes('event.target === wrap'));
 });
 ok('minimise: one press goes 90% -> 50% (aria-pressed true, state kept), the next restores 90%; movable and resizable at either size', () => {
