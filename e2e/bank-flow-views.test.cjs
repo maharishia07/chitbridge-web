@@ -8,8 +8,9 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 const item = (at, debit_minor) => ({ key: 'k' + at, ref: 'r' + at, line: { date: '2026-12-0' + at, narration: 'PAYEE ' + at, debit_minor, credit_minor: 0 } });
 const open = [item(1, 6000), item(2, 8000), item(3, 9000)], done = [item(4, 1000), item(5, 2000)];
 
-function page(readOnly) {
+function page(readOnly, signed) {
   const box = {
+    bkcSigned: () => signed === true, bflPress: (step, account, month, words, testid) => '<button data-testid="' + testid + '">' + words + '</button>',
     console, bankRowNow: () => ({ key: '' }), bghGroups: () => ({ sure: [], likely: [], needs: [{ items: open }], done: [{ items: done }] }),
     bulkSheet: () => ({ ctl: {} }), bulkWillPost: () => true, bulkCurrency: () => 'AUD', bkMoney: (minor) => (minor / 100).toFixed(2), bkDate: (day) => day, bkstE: (value) => String(value),
     tx: (words) => words, txf: (words, with_) => words.replace(/\{(\w+)\}/g, (_, key) => with_[key]), txn: (one, many, count, with_) => (count === 1 ? one : many).replace('{count}', count).replace('{date}', with_.date),
@@ -40,7 +41,14 @@ test('the three counts and the named line add up to the statement: 2 + 1 + 2 + 1
   assert.match(html, /For later \(1\)/);
   assert.match(html, /Answered \(2\)/);
   assert.match(html, /1 line is from before your books start \(2026-12-01\)\./);
-  assert.match(html, /includes the lines put off for later \(1\)/);
+  assert.doesNotMatch(html, /includes the lines put off/);
+});
+
+test('a signed month has no Undo, the words, and the way to step 4', () => {
+  const html = page(false, true)('answered');
+  assert.strictEqual(count(html, 'bank-line-undo'), 0);
+  assert.match(html, /Re-open the sign-off first, then undo a line\./);
+  assert.strictEqual(count(html, 'bank-flow-go-signoff'), 1);
 });
 
 test('a person who only reads sees the booked lines and no Undo', () => {

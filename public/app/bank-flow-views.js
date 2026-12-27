@@ -48,26 +48,32 @@ function bflDoneAccount(row) {
   if (!line) return '';
   return typeof bkLgOtherWords === 'function' ? bkLgOtherWords(line) : [line.other && line.other.name, line.party_name].filter(Boolean).join(' · ');
 }
-function bflDoneLineHtml(item, rows) {
+function bflDoneLineHtml(item, rows, signed) {
   const row = rows.get(item), money = (minor) => (minor > 0 ? bkstE(bkMoney(minor, bulkCurrency())) : ''); /* sum-ok: a zero test on the line's own amount */
-  const undo = row && bankMayUndo(row) && !bkbReadOnly() ? ' <button type="button" data-cbsid="BKS014-B37" class="bks-btn" data-testid="bank-line-undo" data-key="' + bkstE(item.key) + '" onclick="bkbLineAct(this.dataset.key,\'undo\')">↶ ' + bkstE(tx('Undo')) + '</button>' : '';
+  const undo = !signed && row && bankMayUndo(row) && !bkbReadOnly() ? ' <button type="button" data-cbsid="BKS014-B37" class="bks-btn" data-testid="bank-line-undo" data-key="' + bkstE(item.key) + '" onclick="bkbLineAct(this.dataset.key,\'undo\')">↶ ' + bkstE(tx('Undo')) + '</button>' : '';
   const account = row ? bkstE(bflDoneAccount(row)) + '<small data-testid="bank-flow-did">' + bkstE(bflWhatDidIt(item, row)) + '</small>' : '';
   return '<tr data-testid="bank-flow-done"><td></td><td>' + bkstE(bkDate(item.line.date)) + '</td><td>' + bkstE(item.line.narration || '') + '</td><td class="num">' + money(item.line.credit_minor) + '</td><td class="num">' + money(item.line.debit_minor) + '</td><td>' + account + undo + '</td></tr>';
 }
-/** a signed or locked month says so before anything is taken back */
-function bflMonthShut(account, month, items) {
-  const said = [], lock = typeof CBBankLock !== 'undefined' && typeof bkshMonthRows === 'function' && items.length ? CBBankLock.lockedOf(bkshMonthRows(), items[0].line.date) : null;
-  /* the server allows both: a signed month only stops "Undo this statement" (api lib/bank-statement-undo.js), and a locked one takes the reversal on the first open day (api lib/books-reversal-date.js), so Undo stays and the words say what happens */
-  if (typeof bkcSigned === 'function' && bkcSigned(account, month)) said.push(tx('This month is signed off. Taking an entry back changes the books it was signed on.'));
-  if (lock) said.push(txf('{m} is locked: a reversal is dated in the next open month.', { m: bkhMonthLong(month) }));
-  return said.length ? '<p class="pe-warn" role="status" data-testid="bank-flow-shut">' + bkstE(said.join(' ')) + '</p>' : '';
+/** is the month signed off (a sign-off that no longer agrees with the books still counts) */
+function bflSigned(account, month) {
+  return (typeof bkcSigned === 'function' && !!bkcSigned(account, month)) || (typeof bkhNewestCovering === 'function' && !!bkhNewestCovering(account, month));
+}
+/** a signed month: no line is undone here until the sign-off is re-opened (as "Undo this statement", api lib/bank-statement-undo.js); step 4 holds the Re-open */
+function bflSignedHtml(account, month) {
+  return '<p class="pe-warn" role="status" data-testid="bank-flow-shut">' + bkstE(tx('This month is signed off. Re-open the sign-off first, then undo a line.')) + ' ' +
+    bflPress('months', account, month, bkstE(tx('4 Sign off')), 'bank-flow-go-signoff', 'bks-link') + '</p>';
+}
+/** a locked month says before the press where the reversal will be dated (api lib/books-reversal-date.js: the first open day), so Undo stays */
+function bflLockedHtml(month, items) {
+  const lock = typeof CBBankLock !== 'undefined' && items.length ? CBBankLock.lockedOf(typeof bkshMonthRows === 'function' ? bkshMonthRows() : [], items[0].line.date) : null;
+  return lock ? '<p class="pe-warn" role="status" data-testid="bank-flow-locked">' + bkstE(txf('{m} is locked: a reversal is dated in the next open month.', { m: bkhMonthLong(month) })) + '</p>' : '';
 }
 function bflAnsweredHtml(account, month, items) {
   if (!items.length) return '<p class="pe-note" data-testid="bank-flow-none-done">' + bkstE(tx('No line of this month is in your books yet.')) + '</p>';
-  const rows = bghPageRows(), head = [['', ''], ['Date', ''], ['Bank transaction', ''], ['Money in', 'num'], ['Money out', 'num'], ['Account', '']];
-  return bflMonthShut(account, month, items) + '<div class="bfl-scroll"><table class="bfl-table bfl-lines"><thead><tr>' + head.map((cell) => '<th class="' + cell[1] + '">' + (cell[0] ? bkstE(tx(cell[0])) : '') + '</th>').join('') + '</tr></thead><tbody>' + items.map((item) => bflDoneLineHtml(item, rows)).join('') + '</tbody></table></div>';
+  const signed = bflSigned(account, month), rows = bghPageRows(), head = [['', ''], ['Date', ''], ['Bank transaction', ''], ['Money in', 'num'], ['Money out', 'num'], ['Account', '']];
+  return (signed ? bflSignedHtml(account, month) : bflLockedHtml(month, items)) + '<div class="bfl-scroll"><table class="bfl-table bfl-lines"><thead><tr>' + head.map((cell) => '<th class="' + cell[1] + '">' + (cell[0] ? bkstE(tx(cell[0])) : '') + '</th>').join('') + '</tr></thead><tbody>' + items.map((item) => bflDoneLineHtml(item, rows, signed)).join('') + '</tbody></table></div>';
 }
-/** the month's statement lines the three choices do not hold, named, so the counts tie; and that Bank home's count holds the lines put off */
+/** the month's statement lines the three choices do not hold, named by their reason, so the counts tie; nothing when there is no rest */
 function bflTieHtml(month, views) {
   const said = [];
   if (typeof bankPageNow === 'function' && typeof bkbLineRow === 'function') {
@@ -82,7 +88,6 @@ function bflTieHtml(month, views) {
     left -= waits; /* sum-ok: a count of lines */
     if (left > 0) said.push(txn('{count} line is not in your books.', '{count} lines are not in your books.', left, {}));
   }
-  if (views.later.length) said.push(txf('The count on Bank home includes the lines put off for later ({n}).', { n: views.later.length }));
   return said.length ? '<p class="pe-note" data-testid="bank-flow-tie">' + bkstE(said.join(' ')) + '</p>' : '';
 }
 /** the choices with no tick list: Answered (the table), or a choice that has no line now */

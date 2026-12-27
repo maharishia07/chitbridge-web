@@ -207,6 +207,17 @@ async function home(page) {
     ok((await page.locator(id('bank-flow-done')).count()) === 1 && (await page.locator(id('bank-line-undo')).count()) === 0, 'a person who only reads sees the line and no Undo');
     await page.evaluate(() => { window.bkReadOnlySeat = window.realSeat; window.bankStmtPaint(); });
     await page.waitForTimeout(800);
+    /* a month with a difference cannot be signed for real here: the signed and the locked state are set in the page, and the page's own words and buttons are read */
+    await page.evaluate(() => { window.realSigned = window.bflSigned; window.bflSigned = () => true; window.bankStmtPaint(); });
+    await page.waitForTimeout(800);
+    await shot(page, '21b-signed');
+    ok((await page.locator(id('bank-line-undo')).count()) === 0 && /signed off\. Re-open the sign-off first/.test(await text(page, 'bank-flow-shut')) && (await page.locator(id('bank-flow-go-signoff')).count()) === 1, 'a signed month: no Undo, the words, and the way to step 4 (saw ' + (await text(page, 'bank-flow-shut')) + ')');
+    await page.evaluate(() => { window.bflSigned = window.realSigned; window.realLock = window.CBBankLock.lockedOf; window.CBBankLock.lockedOf = () => ({ key: '2026-12' }); window.bankStmtPaint(); });
+    await page.waitForTimeout(800);
+    await shot(page, '21c-locked');
+    ok((await page.locator(id('bank-line-undo')).count()) === 1 && /locked: a reversal is dated in the next open month/.test(await text(page, 'bank-flow-locked')), 'a locked month: Undo stays and says where the reversal goes (saw ' + (await text(page, 'bank-flow-locked')) + ')');
+    await page.evaluate(() => { window.CBBankLock.lockedOf = window.realLock; window.bankStmtPaint(); });
+    await page.waitForTimeout(800);
     await page.click(id('bank-line-undo'));
     await page.locator('[name="en_reason"]').fill('added to the wrong account');
     await page.getByRole('button', { name: 'Reverse', exact: true }).last().click();
