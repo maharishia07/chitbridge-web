@@ -130,6 +130,21 @@
     return '<line class="cbctl-' + kind + '" x1="0" x2="100%" y1="' + y + '" y2="' + y + '"/>';
   }
 
+  /** the side of the chart: round amounts from the lowest to the knee (above it the drawing is squeezed, so no amount stands there), light lines across, the upright and bottom lines, the currency once */
+  function sideScale(view) {
+    var axis = root.CBDraw.axis, scale = view.scale;
+    if (!axis) return '';
+    var made = axis.frame([scale.low, scale.knee], { fmt: view.options.format }, false);
+    var ticks = made.ticks.filter(function (tick) { return tick >= scale.low && tick <= scale.knee; });
+    var cut = axis.bare(made.ticks.map(function (tick) { return view.options.format(tick); }));
+    var lines = ticks.map(function (tick) {
+      var y = heightOf(tick, scale).toFixed(1);
+      return '<line class="cbctl-step" x1="0" x2="100%" y1="' + y + '" y2="' + y + '"/><text class="cbctl-amt" x="-6" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" data-axis="amount">' + escape(cut.texts[made.ticks.indexOf(tick)]) + '</text>';
+    }).join('');
+    var top = BASE_Y - scale.normal - (scale.squeezed ? SQUEEZE_PX : 0);
+    return lines + axis.side(0, top, BASE_Y) + axis.base(0, '100%', BASE_Y) + (cut.unit ? '<text class="cbctl-amt" x="-6" y="' + (top - 9) + '" text-anchor="end" data-axis="unit">' + escape(cut.unit) + '</text>' : '');
+  }
+
   /** the words of a line at its right end: drawn after the dots, so that no dot covers them */
   function ruleWords(kind, minor, words, view) {
     var y = +heightOf(minor, view.scale).toFixed(1) + (kind === 'usual' ? 13 : -4); /* sum-ok: drawing geometry, no figure is made */
@@ -183,7 +198,7 @@
     var now = view.level === null ? (view.below ? view.scale.most : 0) : view.level;
     return '<svg class="cbctl-plot" width="100%" height="' + HEIGHT + '" tabindex="0" role="slider" aria-orientation="vertical" aria-label="' + escape(label) + '"' + codeOf(options, 'line') +
       ' aria-valuemin="0" aria-valuemax="' + view.scale.most / 100 + '" aria-valuenow="' + now / 100 + '" aria-valuetext="' + escape(wordsOfLevel(view)) + '">' + /* sum-ok: drawing geometry, no figure is made */
-      monthBox(view) + rules(view) + marks(view) + monthNames(view) + pullLine(view) + words(view) + '</svg>';
+      sideScale(view) + monthBox(view) + rules(view) + marks(view) + monthNames(view) + pullLine(view) + words(view) + '</svg>';
   }
 
   function legend(view) {
@@ -331,6 +346,7 @@
     '.cbctl-usual{stroke:var(--accent,#1f5f5b);stroke-width:1.5}.cbctl-limit{stroke:var(--amber,#B4690E);stroke-width:1.5;stroke-dasharray:3 4}.cbctl-break{stroke:var(--muted-2,var(--grey,#5E594D));stroke-width:1;stroke-dasharray:1 6}' +
     '.cbctl-pull{stroke:var(--ink,#1D1B16);stroke-width:2;stroke-dasharray:7 4}.cbctl-grip{fill:var(--ink,#1D1B16)}.cbctl-grip-words{fill:var(--surface,var(--card,#fff));font-size:12px}' +
     '.cbctl-plot text{font-variant-numeric:tabular-nums}.cbctl-axis,.cbctl-usual-words,.cbctl-limit-words{pointer-events:none;fill:var(--ink,#1D1B16);font-size:12px}.cbctl{--words-ground:var(--surface,var(--card,#fff))}' +
+    '.cbctl-step{stroke:var(--line-3,#d8ccb0);stroke-width:.5;pointer-events:none}.cbctl-amt{fill:var(--muted,#6f6450);font-size:10px;pointer-events:none}' +
     '.cbctl-month{fill:none;stroke:var(--accent,#1f5f5b);stroke-width:1.5;pointer-events:none}';
 
   /** while the line is pulled the page selects no text */

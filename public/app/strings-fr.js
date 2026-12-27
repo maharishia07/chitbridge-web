@@ -1161,6 +1161,7 @@
     'Trial balance as at {d}': 'Balance de vérification au {d}',
     'Week': 'Semaine',
     'Which period': 'Quelle période',
+    'The scale does not start at nil.': 'L\'échelle ne part pas de zéro.',
     'Which periods': 'Quelles périodes',
     'With a note': 'Avec une note',
     'Work order': 'Ordre de travail',

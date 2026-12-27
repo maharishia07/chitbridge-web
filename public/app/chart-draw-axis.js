@@ -1,7 +1,8 @@
 /* app/chart-draw-axis.js — CBDraw part: the value axis of a month chart — where it starts, where it ends and its round steps (25 Dec 2026).
  * OWNS      CBDraw.axis.scale(values, fromZero) → { low, high, step, ticks } in the values' own minor units · CBDraw.axis.labels(ticks, short) → one text for each tick, no two neighbours alike ·
  *           CBDraw.axis.frame(values, opts, fromZero) → the scale with its texts and the left gutter · CBDraw.axis.grid(made, yOf, width) → the lines and their amounts · CBDraw.axis.place(marks, box) → where each level amount stands, clear of the line ·
- *           CBDraw.axis.amounts and CBDraw.axis.ground → the two parts the line and column views put in their svg
+ *           CBDraw.axis.amounts and CBDraw.axis.ground → the two parts the line and column views put in their svg · CBDraw.axis.side / base → the upright and bottom lines ·
+ *           CBDraw.axis.bare(texts) → the side amounts without their currency, and that currency · CBDraw.axis.note(made) → the sentence for a scale that does not start at nil
  * ID        CHS009
  * OWNER     cb-ux-locale
  * RISK      ui (screen only; picks the ends and steps of a scale, adds no money)
@@ -13,6 +14,7 @@
  * "depends on the size of the money, starting point can vary" · "here it can start from 50K, closest to the chart begining".
  * The rule: the step is 1, 2 or 5 times a power of ten, chosen from the spread so that there are about 4 to 6 lines. A line chart starts at the nearest multiple of the step below the lowest value
  * (one step lower when the lowest lies exactly on it, so no point sits on the floor), never below zero when every value is above it; where values cross or come near zero, zero is on the axis.
+ * The owner, 27 Dec: "it has to have y column and amt" · "draw x and y line and with amount": every chart has its side line with round amounts (the currency once, on top), its bottom line and light lines across.
  * Columns and bars always start from zero (their length is the amount). Values all equal: a step above and below. Charts side by side that are compared are handed one list of values, so they share a scale.
  */
 'use strict';
@@ -79,12 +81,26 @@
     var side = opts.sideWord || function () { return ''; }; /* a ledger says Dr or Cr, where its bars carry no sign */
     return function (tick, places) { return root.CBUiMoney.shortText(bare ? Math.abs(tick) : tick, opts.currency, places) + side(tick); }; /* sum-ok: the side amount without its sign, as the points are written */
   }
+  /** the side amounts without their currency sign, and the sign: it is written once, over the side line */
+  function bare(texts) {
+    var unit = '';
+    var out = texts.map(function (text) {
+      return String(text).replace(/^([-\u2212(]?)\s*([^\d\-\u2212(]+)(?=[-\u2212]?\d)/, function (all, minus, sign) { unit = unit || sign.trim(); return minus; });
+    });
+    return { texts: out, unit: unit };
+  }
   /** a chart's axis: its scale, the short text of each line and the room they need at the left; null when the chart has no figure */
   function frame(values, opts, fromZero) {
     var made = scale(values, fromZero);
     if (!made) return null;
     made.texts = labels(made.ticks, shortOf(opts));
-    made.gutter = Math.max.apply(null, made.texts.map(function (text) { return text.length; })) * LABEL_CHAR + 8;
+    made.unit = '';
+    if (opts.currency && root.CBUiMoney) { /* the short money writer names the currency on every amount; a caller's own writer is left as it writes */
+      var cut = bare(made.texts);
+      made.texts = cut.texts;
+      made.unit = cut.unit;
+    }
+    made.gutter = Math.max.apply(null, made.texts.concat(made.unit).map(function (text) { return text.length; })) * LABEL_CHAR + 8;
     return made;
   }
   /** a thin line across at every step with its amount at the side; zero, where it is on the chart, is the stronger line. These texts are drawn only: no page reads them back */
@@ -98,13 +114,33 @@
     if (count > 1 && on.filter(Boolean).length < 2) on[base * 2 < count - 1 ? count - 1 : 0] = true; /* sum-ok: the end farther from the first amount */
     return on;
   }
+  var EDGE = 'stroke:var(--muted,#6f6450);stroke-width:1';
+  /** the upright line of the side, at x, from y1 down to y2 */
+  function side(x, y1, y2) {
+    return '<line x1="' + x + '" x2="' + x + '" y1="' + y1 + '" y2="' + y2 + '" data-axis="side" style="' + EDGE + '"/>';
+  }
+  /** the bottom line, from x1 to x2 at y */
+  function base(x1, x2, y) {
+    return '<line x1="' + x1 + '" x2="' + x2 + '" y1="' + y + '" y2="' + y + '" data-axis="base" style="' + EDGE + '"/>';
+  }
+  /** the side line, the bottom line (where nil is not itself the bottom) and the currency over the side */
+  function edges(made, yOf, width) {
+    var top = Number(yOf(made.high).toFixed(1)), foot = yOf(made.low).toFixed(1);
+    return side(made.gutter, top.toFixed(1), foot) + (made.low === 0 ? '' : base(made.gutter, width, foot)) +
+      (!made.unit ? '' : '<text x="' + (made.gutter - 6) + '" y="' + (top - 8).toFixed(1) + '" text-anchor="end" data-axis="unit" style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450);stroke:none">' + root.CBDraw.kit.escape(made.unit) + '</text>');
+  }
+  /** a scale that does not start (or end) at nil says so: one sentence, from here for every chart */
+  function note(made) {
+    var words = 'The scale does not start at nil.';
+    return made && (made.low > 0 || made.high < 0) ? (typeof root.tx === 'function' ? root.tx('The scale does not start at nil.') : words) : '';
+  }
   function grid(made, yOf, width, zeroMark, dashedZero) {
     var written = writtenOn(made, yOf);
     return made.ticks.map(function (tick, at) {
       var y = yOf(tick).toFixed(1), zero = tick === 0;
       return '<line x1="' + made.gutter + '" x2="' + width + '" y1="' + y + '" y2="' + y + '" data-axis="' + (zero ? 'zero' : 'step') + '" style="stroke:' + (zero ? 'var(--muted,#6f6450)' : 'var(--line-3,#d8ccb0)') + ';stroke-width:' + (zero ? 1.5 : 0.5) + (zero && dashedZero ? ';stroke-dasharray:4 3' : '') + '"/>' +
         (!written[at] ? '' : '<text x="' + (made.gutter - 6) + '" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" data-axis="amount"' + (zero && zeroMark ? ' data-testid="cv-zero"' : '') + ' style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450);stroke:none">' + root.CBDraw.kit.escape(made.texts[at]) + '</text>');
-    }).join('');
+    }).join('') + edges(made, yOf, width);
   }
   /** does the straight run from a to b pass through the box */
   function crosses(a, b, box) {
@@ -187,5 +223,5 @@
     var kit = root.CBDraw.seriesKit;
     return opts.axis ? grid(opts.axis, function (value) { return kit.heightOf(value, range); }, kit.widthOf(opts), opts.valueLabels === 'inside' && opts.view === 'columns') : kit.zeroLine(range, kit.widthOf(opts));
   }
-  if (root.CBDraw) root.CBDraw.axis = { scale: scale, labels: labels, frame: frame, grid: grid, place: place, amounts: amounts, ground: ground, GROUND: GROUND };
+  if (root.CBDraw) root.CBDraw.axis = { scale: scale, labels: labels, frame: frame, grid: grid, place: place, amounts: amounts, ground: ground, GROUND: GROUND, side: side, base: base, bare: bare, note: note };
 })(typeof window !== 'undefined' ? window : globalThis);

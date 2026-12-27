@@ -1325,6 +1325,7 @@
     'Trial balance as at {d}': 'ميزان المراجعة كما في {d}',
     'Week': 'الأسبوع',
     'Which period': 'أي فترة',
+    'The scale does not start at nil.': 'المقياس لا يبدأ من الصفر.',
     'Which periods': 'أي فترات',
     'With a note': 'مع ملاحظة',
     'Work order': 'أمر عمل',

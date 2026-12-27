@@ -1218,6 +1218,7 @@
     'Trial balance as at {d}': '{d} तक का तलपट',
     'Week': 'सप्ताह',
     'Which period': 'कौन सी अवधि',
+    'The scale does not start at nil.': 'पैमाना शून्य से शुरू नहीं होता।',
     'Which periods': 'कौन सी अवधियाँ',
     'With a note': 'नोट के साथ',
     'Work order': 'कार्य आदेश',

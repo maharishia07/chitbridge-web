@@ -1158,6 +1158,7 @@
     'Trial balance as at {d}': '{d} வரையிலான சரிபார்ப்பு இருப்பு',
     'Week': 'வாரம்',
     'Which period': 'எந்தக் காலம்',
+    'The scale does not start at nil.': 'அளவுகோல் சுழியத்தில் தொடங்கவில்லை.',
     'Which periods': 'எந்தக் காலங்கள்',
     'With a note': 'குறிப்புடன்',
     'Work order': 'வேலை ஆணை',

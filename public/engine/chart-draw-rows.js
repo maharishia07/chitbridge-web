@@ -100,6 +100,10 @@
     return '<g data-testid="' + layout.tid + '-row-' + index + '"' + codeAttr(layout.codes, 'part') + ' data-state="' + escape(row.state || '') + '"><title>' + escape(row.title || '') + '</title>' + inner + '</g>';
   }
   /** the geometry of a compare chart: the size, the label and text columns, the room for the bars, the highest figure and the mode (change or money) */
+  /** the upright line where the names end and the bars begin; the amounts stand at the bars' ends, so there is no second scale */
+  function sideLine(x, height) {
+    return CBDraw.axis ? CBDraw.axis.side(x, 0, height) : '';
+  }
   function compareLayout(list, options) {
     var width = options.width || 320, id = escape(options.id || 'cd-cmp'), rowH = options.row || COMPARE_SIZE.row, labelW = options.labelW || COMPARE_SIZE.labelW;
     var area = Math.max(20, width - labelW - COMPARE_SIZE.textW - COMPARE_SIZE.gap * 2), high = 0;
@@ -117,7 +121,7 @@
     if (!list.length) return '';
     var layout = compareLayout(list, options),
       id = layout.id;
-    var inner = hatchDefs(id, 'var(--rp-actual)') + list.map(function (row, index) { return compareRow(row, index, layout); }).join('');
+    var inner = hatchDefs(id, 'var(--rp-actual)') + list.map(function (row, index) { return compareRow(row, index, layout); }).join('') + sideLine(layout.labelW + COMPARE_SIZE.gap, list.length * layout.row);
     return accessibleSvg(layout.width, list.length * layout.row, { id: options.id || 'cd-cmp', tid: options.tid || 'cd-cmp', title: options.title, desc: options.desc, palette: options.palette, codes: options.codes }, inner);
   }
 
@@ -169,7 +173,7 @@
     if (!list.length) return '';
     var layout = hbarsLayout(list, options),
       id = layout.id;
-    var inner = hatchDefs(id, 'var(--rp-actual)') + list.map(function (row, index) { return hbarRow(row, index, layout); }).join('');
+    var inner = hatchDefs(id, 'var(--rp-actual)') + list.map(function (row, index) { return hbarRow(row, index, layout); }).join('') + sideLine(layout.labelW + HBAR_SIZE.gap, list.length * layout.row);
     return accessibleSvg(layout.width, list.length * layout.row, { id: options.id || 'cd-hb', tid: options.tid || 'cd-hb', title: options.title, desc: options.desc, palette: options.palette, codes: options.codes }, inner);
   }
 
@@ -259,6 +263,11 @@
     return (
       '<text x="0" y="' + (height - 4) + '" style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450)">' + escape(list[0].label || '') + '</text><text x="' + width + '" y="' + (height - 4) + '" text-anchor="end" style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450)">' + escape(list[last].label || '') + '</text>')
   }
+  /** the line's own sentence when its scale does not start at nil, at the top right of the drawing */
+  function offNilWords(made, width) {
+    var words = CBDraw.axis.note ? CBDraw.axis.note(made) : '';
+    return words ? '<text x="' + width + '" y="9" text-anchor="end" data-axis="note" style="font:10px var(--mono,monospace);fill:var(--muted,#6f6450)">' + escape(words) + '</text>' : '';
+  }
   /** two days at least, one figure among them, and the axis helper on the page: the line has no scale of its own, so without it there is no chart */
   function cashDrawable(list) {
     return list.length >= 2 && !!CBDraw.axis && list.some(function (p) { return figure(p.value) !== null; });
@@ -275,7 +284,7 @@
       height = options.height || 150,
       geometry = cashGeometry(list, options, width, height),
       testId = escape(options.tid || 'cd-cash');
-    var inner = CBDraw.axis.grid(geometry.made, geometry.yAtValue, width, false, geometry.crosses) + (options.shade === 'below' ? cashShade(geometry, testId) : '') + '<path d="' + cashPath(geometry, options.step) + '" data-testid="' + testId + '-line" style="fill:none;stroke:var(--rp-actual);stroke-width:2;stroke-linejoin:round"/>' + cashMarks(geometry, options, width, testId, height) + cashNamed(geometry, options.marks, width, testId, height) + cashEnds(list, width, height);
+    var inner = CBDraw.axis.grid(geometry.made, geometry.yAtValue, width, false, geometry.crosses) + offNilWords(geometry.made, width) + (options.shade === 'below' ? cashShade(geometry, testId) : '') + '<path d="' + cashPath(geometry, options.step) + '" data-testid="' + testId + '-line" style="fill:none;stroke:var(--rp-actual);stroke-width:2;stroke-linejoin:round"/>' + cashMarks(geometry, options, width, testId, height) + cashNamed(geometry, options.marks, width, testId, height) + cashEnds(list, width, height);
     return accessibleSvg(width, height, { id: options.id || 'cd-cash', tid: options.tid || 'cd-cash', title: options.title, desc: options.desc, palette: options.palette, codes: options.codes }, inner);
   }
 
