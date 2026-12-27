@@ -10,7 +10,7 @@
 'use strict';
 const bflRulesOn = () => typeof BANK_RULES !== 'undefined' && !!BANK_RULES.conditionsKept && (typeof bghMayAct !== 'function' || bghMayAct());
 /** the engine says "your rule" for a rule a person wrote or taught; only a written one carries that name in quotes */
-const bflByRule = (item) => item.rule === 'learned' && /^your rule "/.test(String(item.why || ''));
+const bflByRule = (item) => item.rule === 'learned' && /^your rule "/i.test(String(item.why || ''));
 /** → { said: under the account, button: under the opened card } for this line; both '' when rules are not offered */
 function bflRuleParts(item) {
   if (!bflRulesOn()) return { said: '', button: '' };

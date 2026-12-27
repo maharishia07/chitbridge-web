@@ -167,6 +167,7 @@ async function month(page, account, key) {
     await add(page, NOV, 'nov.csv');
     await month(page, bank.account_id, '2026-11');
     await shot(page, '5-november-laptop');
+    console.log('  items: ' + (await page.evaluate(() => JSON.stringify((bulkSheet().ctl.view().items || []).map((one) => [one.line && one.line.narration, one.rule, one.why, one.learned_id ? 'id' : '', one.source && typeof one.source])))).slice(0, 500));
     const within = page.locator(id('bank-flow-line')).filter({ hasText: 'GLOBEX WINDOW CLEAN' }).filter({ hasNotText: 'EXTRA' }), over = lineWith(page, 'EXTRA');
     ok('next month\'s 55.00 line shows its account with "your rule"', (await within.locator(id('bank-flow-your-rule')).count()) === 1, flat(await within.innerText()));
     ok('the 88.00 line, over the limit, does not', (await over.count()) === 1 && (await over.locator(id('bank-flow-your-rule')).count()) === 0, flat(await over.innerText()));
@@ -185,7 +186,7 @@ async function month(page, account, key) {
       await small.waitForSelector(id('bkw-window'), { timeout: 10000 });
       await shot(small, '8-form-phone');
     } catch (failure) {
-      ok('the phone width reaches the month, the card and the form', false, failure.message);
+      ok('the phone width reaches the month, the card and the form', false, failure.message.slice(0, 400));
       await shot(small, '9-phone-stopped');
     }
     await small.context().close();
@@ -198,7 +199,11 @@ async function month(page, account, key) {
     await shot(page, '10-ticked-laptop');
     await page.click(id('bank-flow-accept'));
     await page.waitForTimeout(1500);
-    await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
+    /* October's line is left unanswered, so November opens 55.00 below the books: the page asks to confirm that first */
+    const opening2 = page.getByRole('button', { name: 'Confirm', exact: true });
+    if (await opening2.count()) { await opening2.last().click(); await page.waitForTimeout(1500); }
+    const yes = page.getByRole('button', { name: 'Yes, add them', exact: true });
+    if (await yes.count()) await yes.last().click();
     await page.waitForTimeout(9000);
     await shot(page, '11-accepted-laptop');
     const range = '?from=2026-07-01&to=2026-12-31';
