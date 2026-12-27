@@ -50,3 +50,10 @@
 }
 .bfl-bar .bulk-held { display: flex; gap: 8px; align-items: center; justify-content: flex-start; }
 .bfl-bar .bulk-held input { width: auto; flex: 0 0 auto; }
+.bfl-bar .bkp-pri:not(:disabled) { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+/* the bar on a phone: two short rows */
+@media (max-width: 700px) {
+  .bfl-bar .bfl-foot { justify-content: space-between; font-size: .85rem; }
+  .bfl-bar .bkp-pri, .bfl-bar .bks-btn { min-width: 0; min-height: 36px; }
+  .bfl-bar p, .bfl-bar .bulk-held, .bfl-bar .bfl-common { font-size: .85rem; margin: 2px 0; }
+}

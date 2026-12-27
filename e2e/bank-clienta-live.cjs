@@ -140,7 +140,8 @@ let cheque = {};
     await page.waitForTimeout(6000);
     const second = await all();
     await shot(page, '8-history-laptop');
-    console.log('  .. November lines: ' + (await page.locator(id('bank-flow-line')).allInnerTexts()).map(flat).join(' ; '));
+    console.log('  .. November items: ' + (await page.evaluate(() => JSON.stringify(window.bulkSheet().ctl.view().items.filter((one) => one.line && /2026-11/.test(one.line.date)).map((one) => ({ words: one.line.narration, class: one.event && one.event.class, tax: one.event && one.event.tax_kind, state: one.state, needs: one.needs, blockers: one.blockers, why: one.why, source: one.source && one.source.narration, rule: one.rule_flag }))))));
+    console.log('  .. November lines: '+ (await page.locator(id('bank-flow-line')).allInnerTexts()).map(flat).join(' ; '));
     ok(/^2 of 2/.test(second.picked) && !(await page.locator(id('bank-flow-need')).count()), 'the second statement comes answered by history (saw ' + second.picked + ' ' + (await text(page, 'bank-flow-need')) + ')');
     if (!(await page.locator(id('bank-flow-need')).count())) {
       await page.click(id('bank-flow-accept'));
@@ -157,7 +158,14 @@ let cheque = {};
     await page.waitForTimeout(3000);
     await shot(page, '9-money-in-card');
     console.log('  .. card: ' + flat(await page.locator('#bgr_host').innerText().catch(() => 'no card')).slice(0, 500));
-    console.log('  .. card controls: ' + (await page.locator('#bgr_host select, #bgr_host input, #bgr_host button').evaluateAll((list) => list.map((one) => one.tagName + ' ' + (one.getAttribute('data-testid') || one.name || one.id || one.textContent.trim().slice(0, 30)) + (one.options ? ' [' + [...one.options].map((o) => o.textContent.trim()).join('/') + ']' : '')).join(' ; ')).catch(() => 'none')).slice(0, 900));
+    const other = page.locator('#bgr_host button').filter({ hasText: 'Something else' });
+    if (await other.count()) {
+      await other.first().click();
+      await page.waitForTimeout(3000);
+      await shot(page, '9b-money-in-else');
+      console.log('  .. something else: ' + flat(await page.locator('#bgr_host').innerText().catch(() => 'no card')).slice(0, 900));
+    }
+    console.log('  .. card controls: ' +(await page.locator('#bgr_host select, #bgr_host input, #bgr_host button').evaluateAll((list) => list.map((one) => one.tagName + ' ' + (one.getAttribute('data-testid') || one.name || one.id || one.textContent.trim().slice(0, 30)) + (one.options ? ' [' + [...one.options].map((o) => o.textContent.trim()).join('/') + ']' : '')).join(' ; ')).catch(() => 'none')).slice(0, 900));
     await page.setViewportSize({ width: 390, height: 800 });
     await home(page);
     await shot(page, '6-list-phone');
