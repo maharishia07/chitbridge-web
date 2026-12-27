@@ -130,6 +130,14 @@ const show = async (page, view) => {
   const oldAddress = await open(browser, base, { width: 1366, height: 768 }, 'cream', 'duesrow', '#payables', thrown);
   ok(await oldAddress.page.waitForSelector('tr[data-party="s1"]', { timeout: 20000 }).then(() => true, () => false), 'the old address of Payables opens the suppliers\' side');
   await oldAddress.context.close();
+  /* the doors from elsewhere are addresses: To do opens #receivables, Risk and the party page open #dues; on and off each must open a list of customers */
+  for (const [hash, door] of [['#dues', 'Risk and the party page'], ['#receivables', 'To do']]) {
+    for (const [words, drawn, said] of [['duesrow', 'tr[data-party="c1"]', 'on'], ['none', '#bk_body .cbl-row', 'off']]) {
+      const at = await open(browser, base, { width: 1366, height: 768 }, 'cream', words, hash, thrown);
+      ok(await at.page.waitForSelector(drawn, { timeout: 20000 }).then(() => true, () => false), 'the door of ' + door + ' (' + hash + ') opens the customers, ' + said);
+      await at.context.close();
+    }
+  }
   const off = await open(browser, base, { width: 1366, height: 768 }, 'cream', 'none', '', thrown);
   await show(off.page, 'dues');
   ok(await off.page.waitForSelector('[data-testid="dues-list"]', { timeout: 20000 }).then(() => true, () => false) && await off.page.locator('.duesrow').count() === 0, 'off, today\'s page stands');
