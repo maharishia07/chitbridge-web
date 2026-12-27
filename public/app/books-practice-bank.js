@@ -104,18 +104,29 @@
     return '<span class="' + (b.state === 'agree' ? 'bpb-g' : 'sub') + '">' + escapeText(tr(STATE_WORDS[b.state] || b.state)) + '</span>';
   }
   /** what is stored about the reason */
-  function reasonText(facts) {
-    var said = [];
-    if (facts.open_lines) said.push(facts.open_lines + ' ' + tr(facts.open_lines === 1 ? 'line not in books' : 'lines not in books'));
+  function missingText(facts) {
     var gone = {};
     (facts.accounts || []).forEach(function (a) { (a.missing_months || []).forEach(function (m) { gone[m] = 1; }); });
     var months = Object.keys(gone).sort();
+    if (!months.length) return '';
     var shown = (facts.months || []).filter(function (m) { return m.have !== null; }).length;
-    if (months.length) said.push(months.length === shown && shown > 1 ? tr('no statement for the last') + ' ' + shown + ' ' + tr('months') : tr('no statement for') + ' ' + months.map(monthWord).join(', '));
-    /* the count of lines still to answer is kept when the Bank page reads a statement: a file never read is said so, never "not explained" */
+    if (months.length === shown && shown > 1) return tr('no statement for the last') + ' ' + shown + ' ' + tr('months');
+    return tr('no statement for') + ' ' + months.map(monthWord).join(', ');
+  }
+  /** the count of lines still to answer is kept when the Bank page reads a statement: a file never read is said so, never "not explained" */
+  function differsText(facts, saidAlready) {
+    if (facts.state !== 'differ' || facts.open_lines) return '';
     var unread = (facts.accounts || []).some(function (a) { return a.state === 'differ' && a.uncounted_statements > 0; });
-    if (!facts.open_lines && facts.state === 'differ' && unread) said.push(tr('statement not read yet'));
-    if (!said.length && facts.state === 'differ') said.push(tr('not explained by open lines'));
+    if (unread) return tr('statement not read yet');
+    return saidAlready ? '' : tr('not explained by open lines');
+  }
+  function reasonText(facts) {
+    var said = [];
+    if (facts.open_lines) said.push(facts.open_lines + ' ' + tr(facts.open_lines === 1 ? 'line not in books' : 'lines not in books'));
+    var missing = missingText(facts);
+    if (missing) said.push(missing);
+    var why = differsText(facts, said.length > 0);
+    if (why) said.push(why);
     return escapeText(said.join(' · '));
   }
   /** the accounts of the opened client */
