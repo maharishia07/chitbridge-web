@@ -11,6 +11,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), SHOTS = path.join(__dirname, 'shots');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const books = require('./lib/books-api.cjs');
+const C = require('./lib/contract.cjs');
 let pass = 0, fail = 0;
 const ok = (held, words) => { if (held) { pass++; console.log('  ok  ' + words); } else { fail++; console.log('  XX  ' + words); } };
 
@@ -72,7 +73,7 @@ const token = () => { const part = (o) => Buffer.from(JSON.stringify(o)).toStrin
 async function open(browser, base, size, theme, broken, thrown) {
   const context = await browser.newContext({ viewport: size, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
-  await context.route('**/api/**', (route) => answer(route, broken));
+  await context.route('**/api/**', (route) => answer(C.wrap(route), broken));
   await context.addInitScript((given) => {
     localStorage.setItem('cb_sess', JSON.stringify(given.session));
     localStorage.setItem('cb_books_form', 'dueslist,paylist,todolist');
@@ -171,6 +172,7 @@ async function show(page, view) {
   ok(thrown.length === 0,'no page error: ' + thrown.slice(0, 3).join(' | '));
   await browser.close();
   server.close();
+  ok(...C.finish());
   console.log(pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })().catch((failure) => { console.log('  XX crashed ' + failure.stack); process.exit(1); });
