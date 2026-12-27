@@ -166,19 +166,19 @@
       '</table><button data-cbsid="BKP675-B01" type="button" class="btn" data-bpb-bank="' + escapeText(c.entity_id) + '" data-testid="firmbank-open-' + escapeText(c.entity_id) + '">' + escapeText(tr('Open the bank of this client')) + '</button></div>';
   }
   function nameColumn() {
-    return { key: 'name', label: tr('Client'), sort: 'name', keep: true, stretch: false, w: 210, minw: 150, cl: 1, html: true, cell: function (c) { return '<span class="bpb-name"><b title="' + escapeText(c.name) + '">' + escapeText(c.name) + '</b></span>'; } };
+    return { key: 'name', label: tr('Client'), sort: 'name', keep: true, w: 190, minw: 170, maxw: 230, cl: 1, html: true, cell: function (c) { return '<span class="bpb-name"><b title="' + escapeText(c.name) + '">' + escapeText(c.name) + '</b></span>'; } };
   }
   /** the difference also names the currency when all figures are in one */
   function differenceColumn() {
-    return { key: 'difference', label: tr('Difference') + (rowCode ? ', ' + rowCode : ''), sort: 'difference', num: true, keep: true, w: 130, cl: 1, nl: true, html: true, cell: function (c) { return differenceCell(c.bank_books); } };
+    return { key: 'difference', label: tr('Difference') + (rowCode ? ', ' + rowCode : ''), sort: 'difference', num: true, keep: true, w: 150, maxw: 170, cl: 1, nl: true, html: true, cell: function (c) { return differenceCell(c.bank_books); } };
   }
   /** a phone shows the client and the difference; a wider screen all six (none is left out for width: squeezed instead) */
   function columnsNow() {
     var pair = [nameColumn(), differenceColumn()];
     if (root.matchMedia && root.matchMedia('(max-width:700px)').matches) return pair;
-    var balance = function (key, label, field) { return { key: key, label: tr(label), num: true, keep: true, w: 120, html: true, cell: function (c) { return balanceCell(c.bank_books, field); } }; };
+    var balance = function (key, label, field) { return { key: key, label: tr(label), num: true, keep: true, w: 112, maxw: 116, html: true, cell: function (c) { return balanceCell(c.bank_books, field); } }; };
     return pair.concat([
-      { key: 'months', label: tr('Statements, last 6 months'), keep: true, w: 140, html: true, cell: function (c) { return squares(c.bank_books); } },
+      { key: 'months', label: tr('Statements, last 6 months'), keep: true, w: 120, maxw: 124, html: true, cell: function (c) { return squares(c.bank_books); } },
       balance('bank', 'Bank balance', 'bank_minor'),
       balance('books', 'Books balance', 'books_minor'),
       { key: 'why', label: tr('Why'), keep: true, stretch: true, w: 200, html: true, cell: function (c) { return '<span class="sub">' + reasonText(c.bank_books) + '</span>'; } }
@@ -210,7 +210,9 @@
     node.id = 'bpb_css';
     node.textContent = ROW_CSS + '.bpb{flex:1 1 100%;min-width:0}.bpb-t{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0}.bpb-t button{text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer}' +
       '.bpb-t button[aria-pressed=true]{border:2px solid var(--green)}.bpb-t b{display:block;font-size:28px;line-height:1.15}.bpb-f{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.bpb-f input{font:inherit;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px}.bpb-n{margin-inline-start:auto}' +
-      '.bpb-wrap{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}.bpb-x{color:var(--red-i)}.bpb-g{color:var(--green)}.bpb-sq{display:inline-grid;grid-template-columns:repeat(6,14px);gap:3px;margin-inline-end:8px;vertical-align:middle}.bpb-sq i{height:13px;border-radius:3px;background:var(--green)}.bpb-sq i.early{background:var(--line)}.bpb-sq i.none{background:transparent;border:1px dashed var(--warn)}' +
+      '.bpb-wrap{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}.bpb-x{color:var(--red-i)}.bpb-g{color:var(--green)}.bpb-sq{display:inline-grid;grid-template-columns:repeat(6,14px);gap:3px;margin-inline-end:8px;vertical-align:middle}.bpb-sq i{height:13px;border-radius:3px;background:var(--green)}.bpb-sq i.early{background:transparent}.bpb-sq i.none{background:transparent;border:1.5px dashed var(--warn,var(--amber-i,currentColor))}' +
+      /* a list head of two words or more takes a second line, so the six columns stand beside each other from 1100 px */
+      '.bpb-wrap [role=columnheader] .cbl-hl{white-space:normal}.bpb-wrap .cbl-cell .sub{font-family:var(--sans,inherit)}' +
       '.bpb-closed{display:flex;flex-direction:column;gap:4px;padding:12px 14px;margin:8px 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}' +
       '.bpb-open{padding:4px 12px 8px}.bpb-open table{width:auto;border-collapse:collapse}.bpb-open th{text-align:left;font-size:13px}.bpb-open td,.bpb-open th{padding:4px 12px}.bpb-open .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}@media(max-width:700px){.bpb-open table{display:block;overflow-x:auto}.bpb-t{grid-template-columns:repeat(2,1fr)}.bpb-t b{font-size:20px}}';
     doc.head.appendChild(node);

@@ -60,7 +60,7 @@ async function look(browser, base, clients, width, height) {
   ok(Number(figures[0]) === Number(figures[1]) + Number(figures[2]) + Number(figures[3]), tag + ': agree + difference + not checked = clients (' + figures.join(' ') + ')');
   await page.screenshot({ path: path.join(SHOTS, 'firm-bank-' + tag + '.png') });
   const contrast = await page.evaluate(() => {
-    const parts = (colour) => colour.match(/[\d.]+/g).map(Number);
+    const parts = (colour) => colour.match(/[\d.]+/g).map(Number).map((v, k) => (colour.indexOf('color(srgb') === 0 && k < 3 ? v * 255 : v)); /* a mixed colour (the list's stripe) is written 0 to 1 */
     const light = (colour) => parts(colour).slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))).reduce((sum, v, k) => sum + v * [0.2126, 0.7152, 0.0722][k], 0);
     const behind = (node) => { for (let at = node; at; at = at.parentElement) { const c = getComputedStyle(at).backgroundColor, p = parts(c); if (p.length < 4 || p[3] > 0) return c; } return 'rgb(255,255,255)'; };
     return ['.bpb-x', '.bpb-g', '.bpb-row .sub', '.bpb [role=columnheader]'].map((sel) => {
