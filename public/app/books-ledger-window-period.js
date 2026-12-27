@@ -77,6 +77,18 @@
     return fill('{from} to {to}', { from: dayWords(state.from, 'full'), to: dayWords(state.to, 'full') });
   }
 
+  /** the month before and after, for the window's top line: from a longer period the earlier arrow takes the newest month of the year; at either end an arrow is off */
+  function stepHtml(view) {
+    var months = monthsOf(yearOf(view)), range = span(view), month = range.from.slice(0, 7);
+    var one = range.from === month + '-01' && range.to >= earlier(monthEnd(month), view.to) && range.to <= monthEnd(month);
+    var at = one && months.indexOf(month) >= 0 ? months.indexOf(month) : months.length;
+    var arrow = function (end, mark, label, to) {
+      return '<button data-cbsid="BKS014-C36" type="button" class="seg2-btn lw-step" data-testid="ledger-window-month-' + end + '" data-what="when" data-value="' + (to || '') + '" aria-label="' + escape(wording(label)) + '"' + (to ? '' : ' disabled') + ' onclick="CBLedgerWindow.press(this.dataset)">' + mark + '</button>';
+    };
+    var name = at < months.length ? shortMonth(month) + ' ' + month.slice(0, 4) : wording('All months');
+    return '<span class="lw-month">' + arrow('before', '‹', 'Month before', months[at - 1]) + '<span data-testid="ledger-window-month">' + escape(name) + '</span>' + arrow('after', '›', 'Month after', months[at + 1]) + '</span>';
+  }
+
   /** When: the whole year, each month of it, and From and to in the house date box */
   function whenHtml(view) {
     var year = yearOf(view), state = view.state;
@@ -149,6 +161,6 @@
     });
   }
 
-  root.CBLedgerPeriod = { yearOf: yearOf, span: span, inSpan: inSpan, pick: pick, need: need, words: words, whenHtml: whenHtml, countHtml: countHtml, footHtml: footHtml, ledgerFoot: ledgerFoot, wholeMonth: wholeMonth, newestMonth: newestMonth, openAtNewest: openAtNewest };
+  root.CBLedgerPeriod = { yearOf: yearOf, span: span, inSpan: inSpan, pick: pick, need: need, words: words, whenHtml: whenHtml, stepHtml: stepHtml, countHtml: countHtml, footHtml: footHtml, ledgerFoot: ledgerFoot, wholeMonth: wholeMonth, newestMonth: newestMonth, openAtNewest: openAtNewest };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBLedgerPeriod;
 })(typeof window !== 'undefined' ? window : globalThis);

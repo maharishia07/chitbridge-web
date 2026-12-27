@@ -82,7 +82,7 @@
     var days = fill('{from} to {to}', { from: dayWords(range.from, 'full'), to: dayWords(range.to, 'full') }), title = view.host ? view.host.title : view.code + ' ' + (account.name || '');
     var whose = root.CBBooksSheet && root.CBBooksSheet.line ? root.CBBooksSheet.line(days, view.currency) : days; /* business · period · currency */
     if (view.host) whose = view.host.whose;
-    return '<div class="bgw-head lw-top lw-bar"><span class="lw-title"><b data-testid="ledger-window-title">' + escape(title) + '</b> <small data-testid="ledger-window-whose">' + escape(whose) + '</small></span>' + rowHtml +
+    return '<div class="bgw-head lw-top lw-bar"><span class="lw-title"><b data-testid="ledger-window-title">' + escape(title) + '</b> <small data-testid="ledger-window-whose">' + escape(whose) + '</small></span>' + turnHtml() + rowHtml +
       '<button data-cbsid="CMP005" type="button" class="bks-btn lw-close" data-testid="ledger-window-close" data-what="close" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording('Close')) + '</button></div>';
   }
 
@@ -138,10 +138,16 @@
   var groupWord = function (by) { return { day: 'Day', weekday: 'Weekday', month: 'Month', party: partyWord() }[by] || ''; };
   /** what the shared row is drawn from: Group and Filters, and a chip for each thing chosen */
   function topContext() {
-    var sides = view.sides.map(function (side) {
-      return press('BKS014-C36', 'ledger-window-side', 'data-what="ledger" data-value="' + side.key + '"', side.key === view.side.key, wording(side.words) + ' · ' + linesOf(view.reply, side).length);
-    }).join('');
-    return { state: view.state, currency: view.currency, amount: amount, sideHtml: view.sides.length > 1 ? sides : '', whenHtml: period().whenHtml(view), when: period().words(view, dayWords), day: view.state.day ? dayWords(view.state.day, 'full') : '' };
+    return { state: view.state, currency: view.currency, amount: amount, whenHtml: period().whenHtml(view), when: period().words(view, dayWords), day: view.state.day ? dayWords(view.state.day, 'full') : '' };
+  }
+  /** always on the top line, over the chart, the calendar and the list: each side with its count for the days shown (one with none stays pressable), and the month before and after; a host's own list has neither */
+  function turnHtml() {
+    if (view.host) return '';
+    var range = period().span(view);
+    var sides = view.sides.length > 1 ? view.sides.map(function (side) {
+      return press('BKS014-C36', 'ledger-window-side', 'data-what="ledger" data-value="' + side.key + '"', side.key === view.side.key, wording(side.words) + ' · ' + period().inSpan(linesOf(view.reply, side), range).length);
+    }).join('') : '';
+    return '<span class="lw-turn">' + (sides ? '<span class="lw-sides" role="group" aria-label="' + escape(wording('Side')) + '">' + sides + '</span>' : '') + period().stepHtml(view) + '</span>';
   }
   /** Group and Filters, for the head's row */
   function rowOnTopHtml(context) {

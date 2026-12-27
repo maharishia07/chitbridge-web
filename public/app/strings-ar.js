@@ -1395,6 +1395,8 @@
     'Compare': 'قارن',
     'No comparison': 'بلا مقارنة',
     'Month before': 'الشهر السابق',
+    'Month after': 'الشهر التالي',
+    'All months': 'كل الأشهر',
     '12-month trend': 'اتجاه 12 شهرًا',
     '12 months': '12 شهرًا',
     '4 quarters': '4 أرباع',

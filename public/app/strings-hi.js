@@ -1288,6 +1288,8 @@
     'Compare': 'तुलना',
     'No comparison': 'कोई तुलना नहीं',
     'Month before': 'पिछला महीना',
+    'Month after': 'अगला महीना',
+    'All months': 'सभी महीने',
     '12-month trend': '12 महीनों का रुझान',
     '12 months': '12 महीने',
     '4 quarters': '4 तिमाहियाँ',

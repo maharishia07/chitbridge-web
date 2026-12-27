@@ -12,6 +12,9 @@
 #lw_sheet .lw-title{min-width:0;overflow-wrap:anywhere}
 #lw_sheet .lw-top .bgb-views,#lw_sheet .lw-close{flex:0 0 auto}
 #lw_sheet .lw-top .cbtr{margin-inline-start:auto;flex:0 0 auto}
+/* the side and the month, on the top line over the chart, the calendar and the list; on a phone they take a line of their own */
+#lw_sheet .lw-turn,#lw_sheet .lw-sides,#lw_sheet .lw-month{display:flex;align-items:center;gap:6px;white-space:nowrap}#lw_sheet .lw-turn{flex:0 0 auto;gap:14px}#lw_sheet .lw-step{min-width:32px}#lw_sheet .lw-step:disabled{opacity:.4;cursor:default}
+@media (max-width:620px){#lw_sheet .lw-turn{flex:1 0 100%;flex-wrap:wrap;order:1;justify-content:space-between;gap:6px}}
 #lw_sheet .lw-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 12px 4px}
 @media (min-width:621px){#lw_sheet .lw-top{flex-wrap:nowrap}}
 #lw_sheet .seg2-btn,#lw_sheet .bgw-filters .mi{min-height:32px;font-size:14px}
