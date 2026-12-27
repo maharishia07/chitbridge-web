@@ -105,6 +105,58 @@ async function answer(page, card) {
   await page.waitForTimeout(9000);
   await shot(page, '5-accepted');
 }
+/** every icon and button of the Bank pages pressed once, each drawing its page: the list's icons, an account, a month, each step of the month, the months beside */
+async function press(page, seat, account) {
+  const drew = async (what, testid) => {
+    await page.waitForSelector(id(testid), { state: 'attached', timeout: 30000 }).catch(() => {});
+    await page.waitForTimeout(2500);
+    ok((await page.locator(id(testid)).count()) > 0, seat + ': ' + what);
+    await shot(page, seat + '-press-' + testid);
+  };
+  await home(page);
+  await page.click(id('bank-flow-year'));
+  await drew('the Statements by month icon', 'bank-flow-year-page');
+  await home(page);
+  if (await page.locator(id('bank-flow-new-account')).count()) {
+    await page.click(id('bank-flow-new-account'));
+    await page.waitForTimeout(3000);
+    await shot(page, seat + '-press-new-account');
+    await page.keyboard.press('Escape');
+  }
+  await home(page);
+  await page.click(id('bank-flow-add'));
+  await drew('the Add a statement button', 'bank-add-file');
+  await home(page);
+  await page.click(id('bank-flow-open-' + account.account_id));
+  await drew('the account name', 'bank-flow-account');
+  await page.click(id('bank-flow-month-2026-11'));
+  await drew('November', 'bank-flow-month');
+  for (const [step, testid] of [['statements', 'bank-flow-files'], ['all', 'bank-flow-check'], ['months', 'bank-flow-sign'], ['needs', 'bank-flow-pick']]) {
+    await page.click(id('bank-flow-step-' + step));
+    await drew('the step ' + step, testid);
+  }
+  for (const beside of ['bank-flow-before', 'bank-flow-after']) {
+    if (await page.locator(id(beside) + ':not([disabled])').count()) {
+      await page.click(id(beside));
+      await drew(beside, 'bank-flow-month');
+    }
+  }
+}
+/** the same presses by the shop's accountant, under a grant the owner gives now */
+async function asFirm(browser, base, account) {
+  const firm = JSON.parse(fs.readFileSync(process.env.FIRM, 'utf8'));
+  const send = async (route, token, body) => (await fetch(process.env.API + route, { method: 'POST', headers: { authorization: 'Bearer ' + token, 'x-device-id': DEVICE, 'content-type': 'application/json' }, body: JSON.stringify(body) })).json().catch(() => ({}));
+  const asked = await send('/api/network/connections', firm.token, { childBridgeId: shop.bridge, type: 'agency' });
+  const edge = asked.id || (asked.edge && asked.edge.id);
+  if (edge) await send('/api/network/connections/' + edge + '/approve', shop.token, {});
+  await send('/api/books-grants', shop.token, { grantee: firm.entity, preset: 'adviser', posting: 'adviser_posts', purpose: 'accountant of the books', expires_at: '2027-03-31', consent: true });
+  const { page } = await L.open(browser, base, firm.token, { width: 1366, height: 768 }, 'Rig Australia shop', '/accounts.html?acting=' + shop.entity + '#bank', 'body');
+  await page.evaluate(() => localStorage.setItem('cb_books_form', 'bankflow,addbank'));
+  await page.reload();
+  await page.waitForTimeout(6000);
+  page.on('pageerror', (failure) => ok(false, 'firm: page error ' + failure.message.slice(0, 200)));
+  await press(page, 'firm', account);
+}
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const [main, savings, card] = await accounts();
@@ -132,6 +184,8 @@ async function answer(page, card) {
     const after = await home(page, '6-bank-after');
     console.log('  .. ' + after);
     ok(/agrees/.test(after) && /done/.test(after) && /8 to answer/.test(after), 'back on Bank the card agrees and is done; eight are left');
+    await press(page, 'owner', main);
+    if (process.env.FIRM) await asFirm(browser, base, main);
   } catch (failure) {
     fail++;
     console.log('  XX  the walk stopped: ' + String(failure && failure.message).slice(0, 400));
