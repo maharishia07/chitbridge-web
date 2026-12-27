@@ -371,7 +371,7 @@
     if (context.role === 'auditor') band.setAttribute('data-readonly', 'true');
     shell.parentNode.insertBefore(band, shell.nextSibling);
     wireBanner(band, { onBack: function () { root.location.assign(clientAddress(context.store, carriedOf(root.location.search))); } });
-    if (/[?&]prepare=journal/.test(root.location.search)) openSheet({ kind: 'journal' });
+    if (/[?&]prepare=journal/.test(root.location.search)) openSheet({ kind: 'journal' });  if (/[?&]back=journals/.test(root.location.search)) root.document.addEventListener('close', function (event) { if (event.target && event.target.id === 'entrysheet') root.location.assign('/index.html?journals=1'); }, true); /* + New journal: closing the sheet goes back */
   }
   /** the role a held grant gives on one store: an adviser grant acts, anything else reads */
   function roleOf(held, id) {

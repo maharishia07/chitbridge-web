@@ -29,7 +29,8 @@ const ROWS = [
   row({ state: 'draft', action_id: null, draft_id: 'd1', body_hash: null, narration: 'A draft with no amount', total_minor: null, currency: null, lines: undefined }),
   row({ state: 'draft', action_id: null, draft_id: 'd2', body_hash: null, narration: 'Accrued electricity', total_minor: 88000, credit_minor: 88000, lines: [{ code: '6020', name: 'Electricity', side: 'dr', amount_minor: 88000, currency: 'AUD' }, { code: '2300', name: 'Accrued expenses', side: 'cr', amount_minor: 88000, currency: 'AUD' }] }),
   row({ state: 'returned', action_id: 'a4', narration: 'Sent back one', returned_by: 'Arun (demo)', return_reason: 'Wrong account', lines: undefined }),
-  row({ state: 'posted', action_id: 'a3', entry_id: 'e1', journal_no: 'MJ/2026-27/000001', narration: 'Posted one', approver_name: 'Arun (demo)', lines: undefined })
+  row({ state: 'posted', action_id: 'a3', entry_id: 'e1', journal_no: 'MJ/2026-27/000001', narration: 'Posted one', approver_name: 'Arun (demo)', lines: undefined }),
+  row({ state: 'posted', action_id: null, entry_id: 'e2', journal_no: 'MJ/2026-27/000002', narration: 'Typed by the business', author_name: null, by_client: true, lines: undefined })
 ];
 const list = (rows) => ({ rows, total: rows.length, page: 1, limit: 50, has_more: false, clients: 1, unreadable: 0, cut: 0, waiting_for_me: rows.filter((r) => r.state === 'waiting' && !r.mine).length,
   counts: ['waiting', 'draft', 'returned', 'posted', 'withdrawn'].reduce((c, state) => Object.assign(c, { [state]: rows.filter((r) => r.state === state).length }), { moved_in: rows.length ? 2203 : 0 }) });
@@ -78,8 +79,12 @@ async function look(browser, base, width, height) {
   await page.click('[data-testid="jn-door"]');
   await page.waitForSelector('[data-testid="jn-waiting-a1"]', { timeout: 15000 });
   await page.waitForSelector('[data-testid="jn-row-e1"]', { timeout: 15000 });
+  ok((await page.locator('[data-testid="jn-clients"]').textContent()) === '‹ Back to All clients: bank against books', tag + ': the way back says where it goes');
+  await page.click('[data-testid="jn-new"]'); /* the stand-in's one client is read only: nobody is offered */
+  ok(await page.locator('[data-testid="jn-pick-none"]').count() === 1 && await page.locator('[data-jn-client]').count() === 0, tag + ': a client this seat may only look at is not offered, said in a sentence');
+  await page.click('[data-testid="jn-pick-no"]');
   const tabs = (await page.locator('[data-jn-state]').allTextContents()).join(' | ');
-  ok(tabs === 'All | Waiting 2 | Drafts 2 | Sent back 1 | Posted 1 | Withdrawn 0 | Moved in 2203', tag + ': what waits comes first and every tab carries its count: ' + tabs);
+  ok(tabs === 'All | Waiting 2 | Drafts 2 | Sent back 1 | Posted 2 | Withdrawn 0 | Moved in 2203', tag + ': what waits comes first and every tab carries its count: ' + tabs);
   const card = await page.locator('[data-testid="jn-waiting-a1"]').textContent();
   ok(/Rent/.test(card) && /GST paid on purchases/.test(card) && (card.match(/110\.00/g) || []).length >= 3, tag + ': the journal stands whole, both totals, before Approve');
   ok(await page.locator('[data-testid="jn-waiting-a2"] [data-testid="jn-approve"]').count() === 0 && await page.locator('[data-testid="jn-waiting-a2"] [data-testid="jn-mine"]').count() === 1, tag + ': the writer has no Approve on their own');
@@ -113,6 +118,7 @@ async function look(browser, base, width, height) {
   ok(sent.length === 1 && /\/a1\/return$/.test(sent[0].path) && sent[0].body.reason === 'Wrong month' && sent[0].body.store_id === client.entity_id, tag + ': Send back goes to that journal of that client with the reason');
   const back = await page.locator('[data-testid="jn-row-a4"]').textContent();
   ok(/By Priya \(demo\) · Sent back by Arun \(demo\): Wrong account/.test(back), tag + ': who wrote it stays, and the reason stands under the name of who sent it back');
+  ok(/By the client/.test(await page.locator('[data-testid="jn-row-e2"]').textContent()), tag + ': an entry the business wrote says so');
   const draft = await page.locator('[data-testid="jn-draft-d2"]').textContent();
   ok(/Electricity/.test(draft) && /Accrued expenses/.test(draft) && (draft.match(/880\.00/g) || []).length === 4, tag + ': a draft stands with its amount, its lines and both totals');
   ok(await page.locator('[data-testid="jn-draft-d1"] [data-testid="jn-send"]').count() === 0 && /No lines typed yet/.test(await page.locator('[data-testid="jn-draft-d1"]').textContent()), tag + ': a draft with no line says so and cannot be sent');
