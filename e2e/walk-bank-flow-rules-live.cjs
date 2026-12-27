@@ -54,10 +54,10 @@ function serve() {
 /** an Australian shop made through the api's own doors, signed in, books on from 1 July */
 async function makeShop(registered = true) {
   const handle = 'rulesau' + Date.now().toString(36).slice(-6), email = handle + '@test.chitbridge', name = 'Walk Australia shop';
-  const registered = await call('POST', '/api/entities/register', { email, user_id: handle, display_name: name, context: { country: 'AU', currency_code: 'AUD', timezone: 'Australia/Sydney' } });
+  const made = await call('POST', '/api/entities/register', { email, user_id: handle, display_name: name, context: { country: 'AU', currency_code: 'AUD', timezone: 'Australia/Sydney' } });
   await call('POST', '/api/signin/ask', { mode: 'login', email });
   const got = await call('POST', '/api/signin/verify', { mode: 'login', email, otp: CODE });
-  if (!got.body.token) throw new Error('shop sign-in ' + got.status + ' (register ' + registered.status + ')');
+  if (!got.body.token) throw new Error('shop sign-in ' + got.status + ' (register ' + made.status + ')');
   const token = got.body.token;
   const setup = await call('PUT', '/api/governance/country-setup', { country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: 'Australia/Sydney', tax: registered ? { registered: true, number: '12345679016', scheme: 'regular' } : { registered: false }, particulars: { period: 'quarterly', basis: 'accrual' }, source: { country: 'rig', currency: 'rig', fy_start_month: 'rig', tax: 'typed' } }, token);
   const on = await call('POST', '/api/books/enable', { walkin_grain: 'bill', start_date: '2026-07-01' }, token);
