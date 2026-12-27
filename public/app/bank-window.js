@@ -129,7 +129,7 @@ function bwnWhyNot(picks) {
   if (!picks.plain.length && !picks.held.length) return bgbTickWords();
   if (BANK_WIN.later) return '';
   if (!GROUP_BOARD.account) return tx('Choose the account first.');
-  return GROUP_BOARD.kind ? '' : tx('Now choose the tax kind.');
+  return GROUP_BOARD.kind ? '' : bgbKindWords();
 }
 function bwnButtonsHtml(picks) {
   const off = bwnWhyNot(picks) || bgbPosting() ? ' disabled' : '';
