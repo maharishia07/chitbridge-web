@@ -46,7 +46,7 @@ function bwnMonthHtml() {
 function bwnOneHtml(items) {
   const incoming = items.filter((item) => item.line.credit_minor > 0).length; /* sum-ok: a count of lines */
   const words = GROUP_BOARD.single ? tx('Show by payee') : txn('One by one: {count} line', 'One by one: {count} lines', items.length, {}) + (incoming ? ' · ' + txn('{count} of them money in', '{count} of them money in', incoming, {}) : '');
-  return '<button data-cbsid="BKS014-C18" type="button" class="bgb-row bwn-row" data-testid="bank-window-one" onclick="bwnSingle(' + !GROUP_BOARD.single + ')">' + bgbEsc(words) + '</button>';
+  return '<button data-cbsid="BKS014-C18" type="button" class="bgb-row bwn-row" data-testid="bank-window-one" data-single="' + !GROUP_BOARD.single + '" onclick="bwnSingle(this.dataset.single === \'true\')">' + bgbEsc(words) + '</button>';
 }
 /** the open group's lines that can still be answered, as the board reads them */
 function bwnGroup() {
@@ -90,7 +90,7 @@ function bwnPick(day, key) {
   const rows = BANK_WIN.shown.filter((one) => !held[one] && bgbItem(one) && bgcDayOf(bgbItem(one)) === day), all = rows.every((one) => bwnTicked(one, held));
   rows.forEach((one) => bwnSet(one, !all, held));
 }
-const bwnAct = (code, testid, extra, call, words) => '<button data-cbsid="' + code + '" type="button" class="bks-btn" data-testid="' + testid + '"' + extra + ' onclick="' + call + '">' + bgbEsc(words) + '</button>';
+const bwnAct = (code, testid, extra, call, words) => '<button data-cbsid="' + code + '" type="button" class="bks-btn" data-testid="' + testid + '"' + extra + ' onclick="' + escJs(call) + '">' + bgbEsc(words) + '</button>';
 function bwnRowOf(entry, seen) {
   const held = bwnHeldMap(), reason = typeof bulkLeft === 'function' ? bulkLeft()[entry.key] : '', on = bwnTicked(entry.key, held);
   const note = (held[entry.key] ? '<small class="lw-flag" data-testid="bank-window-held">' + bgbEsc(tx('Please look') + ': ' + held[entry.key]) + '</small>' : '') + (reason ? '<small class="lw-flag">' + bgbEsc(reason) + '</small>' : '');

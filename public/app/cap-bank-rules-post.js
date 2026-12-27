@@ -65,6 +65,19 @@ function bkrpSay(reply, lines) {
     reply.waits.map((wait) => { const line = byRef.get(wait.ref) || {}; return '<p class="pe-note">' + esc([line.date ? bkDate(line.date) : '', line.description, tx(wait.why)].filter(Boolean).join(' · ')) + '</p>'; }).join('');
   out.parentNode.insertBefore(note, out);
 }
+/** after the rules posted: the books and the page read again; a failed read is said, the posted lines stand */
+async function bkrpReadAgain() {
+  try {
+    BANK_PAGE.ledger = await bankLedger();
+    BANK_PAGE.rec = await bankStoreLoad(BANK_PAGE);
+    BANK_PAGE.rules = (await bkrLoad()) || null;
+    bankExplain();
+    bankBrs();
+    bankPaint();
+  } catch (failure) {
+    toast(cbRefusalSaid(failure, tx('Could not read the bank ledger')));
+  }
+}
 /** after a statement is read: let the switched-on rules post; an auditor never asks */
 async function bkrpRun() {
   if (bkbReadOnly() || !BANK_RULES.posting || !(BANK_RULES.conditions || []).some((rule) => rule.posts && rule.on)) return;
@@ -77,13 +90,6 @@ async function bkrpRun() {
   } catch (failure) {
     return bkQuiet('bank-rules-post', failure) || toast(cbRefusalSaid(failure, (failure && failure.detail) || tx('Your rules could not post.')));
   }
-  if (reply.posted.length) {
-    BANK_PAGE.ledger = await bankLedger();
-    BANK_PAGE.rec = await bankStoreLoad(BANK_PAGE);
-    BANK_PAGE.rules = (await bkrLoad()) || null;
-    bankExplain();
-    bankBrs();
-    bankPaint();
-  }
+  if (reply.posted.length) await bkrpReadAgain();
   bkrpSay(reply, lines);
 }

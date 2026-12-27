@@ -81,7 +81,7 @@ function bkwCondRow(cond, at, match) {
     bkwSelect('BKS017-S08', 'bkw_how' + number, tx('How it must match'), bkwKind(cond.what)[2], cond.how) +
     (cond.what === 'account' ? '' : box('BKS017-I01', 'bkw_value' + number, cond.v, tx('Value'))) +
     (cond.how === 'between' ? '<span>' + esc(tx('and')) + '</span>' + box('BKS017-I02', 'bkw_upper' + number, cond.w, tx('Upper value')) : '') +
-    (WRITTEN.conds.length > 1 ? '<button data-cbsid="BKS017-B05" type="button" class="btn" data-testid="bkw-remove' + number + '" onclick="bkwRemove(' + at + ')" aria-label="' + esc(tx('Remove this condition')) + '" title="' + esc(tx('Remove this condition')) + '">✕</button>' : '') + '</div>';
+    (WRITTEN.conds.length > 1 ? '<button data-cbsid="BKS017-B05" type="button" class="btn" data-testid="bkw-remove' + number + '" data-at="' + at + '" onclick="bkwRemove(Number(this.dataset.at))" aria-label="' + esc(tx('Remove this condition')) + '" title="' + esc(tx('Remove this condition')) + '">✕</button>' : '') + '</div>';
 }
 const bkwField = (id) => String((document.getElementById(id) || {}).value || '').trim();
 /** what is on the screen → WRITTEN.conds, so a redraw keeps what was typed; a changed "what" starts its "how" again */

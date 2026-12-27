@@ -200,7 +200,7 @@
       var side = (/bk-side-(\w+)/.exec(row.className) || [])[1];
       if (!/\bbk-sec\b/.test(row.className) || !side) return;
       var cell = row.cells[0];
-      cell.innerHTML = '<button type="button" data-cbsid="CMP033-B01" class="plm-fold" data-testid="bsp-fold-' + side + '" aria-expanded="' + !page.shut[side] + '" onclick="CBBsPage.fold(\'' + side + '\')">' + (page.shut[side] ? '▸ ' : '▾ ') + root.esc(cell.textContent.replace(/^[▸▾] /, '')) + '</button>';
+      cell.innerHTML = '<button type="button" data-cbsid="CMP033-B01" class="plm-fold" data-testid="bsp-fold-' + side + '" aria-expanded="' + !page.shut[side] + '" data-side="' + side + '" onclick="CBBsPage.fold(this.dataset.side)">' + (page.shut[side] ? '▸ ' : '▾ ') + root.esc(cell.textContent.replace(/^[▸▾] /, '')) + '</button>';
     });
   }
   /** the three figure cards become buttons that press their side */
@@ -245,7 +245,7 @@
     var line = function (cls, label, entry) { return '<tr class="' + cls + '"><td>' + label + '</td>' + cells(entry, /bk-side-liabilities/.test(cls)) + '</tr>'; };
     var body = SIDES.filter(function (side) { return !picked || picked === side; }).map(function (side) {
       var rows = (series.rows || []).filter(function (row) { return row.side === side; });
-      var open = '<tr class="bk-sec bk-side-' + side + '"><td colspan="' + wide + '"><button type="button" data-cbsid="CMP033-B01" class="plm-fold" data-testid="bsp-fold-' + side + '" aria-expanded="' + !shut[side] + '" onclick="CBBsPage.fold(\'' + side + '\')">' + (shut[side] ? '▸ ' : '▾ ') + escaped(root.tx(SIDE_WORDS[side])) + '</button></td></tr>';
+      var open = '<tr class="bk-sec bk-side-' + side + '"><td colspan="' + wide + '"><button type="button" data-cbsid="CMP033-B01" class="plm-fold" data-testid="bsp-fold-' + side + '" aria-expanded="' + !shut[side] + '" data-side="' + side + '" onclick="CBBsPage.fold(this.dataset.side)">' + (shut[side] ? '▸ ' : '▾ ') + escaped(root.tx(SIDE_WORDS[side])) + '</button></td></tr>';
       var lines = shut[side] ? '' : rows.map(function (row) { return line('bk-side-' + side, '<span class="bk-ind">' + nameHTML(row) + '</span>', row); }).join('');
       return open + lines + line('bk-tot bk-side-' + side, escaped(root.tx('Total') + ' ' + root.tx(SIDE_WORDS[side]).toLowerCase()), series.totals[TOTALS[side]]);
     }).join('');
@@ -295,7 +295,7 @@
   /** one part of a group: its name, its latest figure, its line with side and bottom lines; a press opens it large */
   function partHTML(key, title, entry, big) {
     var last = (entry.minor || [])[(entry.minor || []).length - 1];
-    return '<button type="button" data-cbsid="CMP033-B01" class="bsp-part' + (big ? ' bsp-total' : '') + '" data-testid="bsp-part-' + key + '" onclick="CBBsPage.show(\'' + key + '\')"><span class="bsp-name">' + root.esc(title) + '</span> <b>' +
+    return '<button type="button" data-cbsid="CMP033-B01" class="bsp-part' + (big ? ' bsp-total' : '') + '" data-testid="bsp-part-' + key + '" data-key="' + key + '" onclick="CBBsPage.show(this.dataset.key)"><span class="bsp-name">' + root.esc(title) + '</span> <b>' +
       (last == null ? root.esc(root.tx('could not be read')) : root.esc(root.bkMoney(last, page.series.currency))) + '</b><small>' + movedSince(entry.change_first_minor) + '</small>' +
       root.CBDraw.series('line', points(entry), seriesOptions('bsp-mini-' + key.replace(/[^\w-]/g, '-'), title, { fitWidth: 360, plot: big ? 110 : 60 })) + '</button>';
   }

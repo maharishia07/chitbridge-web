@@ -130,7 +130,7 @@
   /** one of the three figures: a press shows only its part, a second press all of it */
   function tileHTML(key, words, figure, small) {
     var escaped = root.esc, marked = picked === key || (!picked && asked.view === 'chart' && key === 'profit'); /* over a chart the marked figure is the one drawn */
-    return '<button type="button" data-cbsid="CMP033-B01" class="plm-tile" data-testid="plm-' + key + '" aria-pressed="' + marked + '" onclick="CBPlMonths.tile(\'' + key + '\')">' +
+    return '<button type="button" data-cbsid="CMP033-B01" class="plm-tile" data-testid="plm-' + key + '" aria-pressed="' + marked + '" data-key="' + key + '" onclick="CBPlMonths.tile(this.dataset.key)">' +
       '<span>' + escaped(words) + '</span> <b>' + escaped(figure) + '</b><small>' + small + '</small></button>';
   }
 
@@ -243,7 +243,7 @@
     rowsShown(kinds, picked, shut).forEach(function (on, at) { rows[at].hidden = !on; });
     sections.forEach(function (row, at) {
       var cell = row.cells[0], key = SECTIONS[at];
-      cell.innerHTML = '<button type="button" data-cbsid="CMP033-B01" class="plm-fold" data-testid="plm-fold-' + key + '" aria-expanded="' + !shut[key] + '" onclick="CBPlMonths.fold(\'' + key + '\')">' + (shut[key] ? '▸ ' : '▾ ') + cell.innerHTML + '</button>';
+      cell.innerHTML = '<button type="button" data-cbsid="CMP033-B01" class="plm-fold" data-testid="plm-fold-' + key + '" aria-expanded="' + !shut[key] + '" data-key="' + key + '" onclick="CBPlMonths.fold(this.dataset.key)">' + (shut[key] ? '▸ ' : '▾ ') + cell.innerHTML + '</button>';
     });
     if (part.querySelector('[data-testid="pl-table"]')) rows.forEach(pressable);
   }

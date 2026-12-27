@@ -33,6 +33,7 @@ async function bhdSend(code, last4, replace) {
     bhdForget(code);
     if (kept.last4 !== last4) toast(txf('{name} already has {digits} kept. That number is used.', { name: account.name, digits: kept.last4 }));
   } catch (failure) {
+    if (replace) toast(cbRefusalSaid(failure, tx('The digits are kept on this device only, for now.'))); /* typed by hand: said; the quiet retry of held digits stays quiet */
     bkQuiet('bank-last4', failure);
   }
 }
