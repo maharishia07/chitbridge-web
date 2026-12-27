@@ -165,7 +165,7 @@ const money = (minor) => (minor / 100).toFixed(2);
     assert.strictEqual(w(null), "Couldn't save the group. Try again.");
   });
   await say('cap-finance-cheques: the reminder switch before the server answers, the search text, the To-deposit sort', () => {
-    const b = load('cap-finance-cheques', { bkCur: (c) => c || 'AUD', bkMoney: (m, c) => c + ' ' + money(m) });
+    const b = load('cap-finance-cheques', { bkCur: (c) => c || 'AUD', bkMoney: (m, c) => c + ' ' + money(m), bkMoneyShown: (m, c) => (m === null ? 'hidden' : c + ' ' + money(m)) });
     const rm = b.get('fqRemind'), tab = b.get('CHEQUES_TAB');
     assert.deepStrictEqual([rm().known, rm().on, rm().lead_days], [false, true, 7]);
     tab.r = { currency: 'AUD', remind: { on: false, lead_days: 3 } };
