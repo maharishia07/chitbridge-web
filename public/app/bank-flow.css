@@ -1,0 +1,26 @@
+/* app/bank-flow.css — the Bank flow (switch bankflow); only classes the flow draws */
+.bfl{display:flex;flex-direction:column;gap:12px;min-width:0}
+.bfl h3{margin:0}
+.bfl-tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.bfl-scroll{overflow:auto;max-height:70vh}
+.bfl-table{width:100%;border-collapse:collapse}
+.bfl-table th,.bfl-table td{padding:8px;border-bottom:1px solid var(--line,#E6DCC4);text-align:left;vertical-align:middle}
+.bfl-table th{position:sticky;top:0;background:var(--paper,#FFFDF7)}
+.bfl-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.bfl-year td,.bfl-year th{text-align:center;padding:6px 4px}
+.bfl-year td:first-child,.bfl-year th:first-child{text-align:left}
+.bfl-press,.bfl-cell,.bfl-step{background:none;border:1px solid transparent;border-radius:8px;cursor:pointer;color:inherit;font:inherit;padding:6px 8px}
+.bfl-cell{min-width:36px;min-height:32px;border-color:var(--line,#E6DCC4)}
+.bfl-cell.is-done{color:var(--green,#1F5F5B)}
+.bfl-cell.is-due{color:var(--amber,#B97A00);font-weight:700}
+.bfl-svg{width:160px;height:40px;fill:none;stroke:var(--green,#1F5F5B);stroke-width:2.5}
+.bfl-svg polyline{vector-effect:non-scaling-stroke}
+.bfl-svg .bfl-zero{stroke:var(--line,#E6DCC4);stroke-width:1}
+.bfl-wide{width:100%;height:200px}
+.bfl-points,.bfl-months,.bfl-steps{display:flex;gap:6px;flex-wrap:wrap}
+.bfl-points{justify-content:space-between}
+.bfl-points button,.bfl-months button{display:flex;flex-direction:column;align-items:center}
+.bfl-months button{border-color:var(--line,#E6DCC4)}
+.bfl-step{flex:1 1 150px;border-color:var(--line,#E6DCC4)}
+.bfl-step.is-on{background:var(--green,#1F5F5B);color:#fff}
+@media (max-width:700px){.bfl-graph{display:none}.bfl-table th:nth-child(2){display:none}}

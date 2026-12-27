@@ -12,7 +12,7 @@
 'use strict';
 /* key = the open group ('' = shut); off = ordinary lines unticked by hand; held = held lines ticked by hand; holds = "I hold a tax invoice"; invoice = the lines the dry run would ask one for */
 const BANK_WIN = { key: '', label: '', off: {}, held: {}, shown: [], holds: false, later: false, invoice: { sign: '', keys: {} }, reply: null };
-const bwnOn = () => typeof bookForm === 'function' && bookForm('bankwin');
+const bwnOn = () => typeof bookForm === 'function' && (bookForm('bankwin') || bookForm('bankflow')); /* the payee window is part of the flow */
 /** the board's row under the switch: one pressable line, no button inside it; the lines that are no payee stand under One by one */
 function bwnRowHtml(group, head, bar) {
   const press = group.key ? 'onclick="bwnOpen(this.dataset.group)"' : 'onclick="bwnSingle(true)"';
