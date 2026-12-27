@@ -76,8 +76,12 @@ safe('net line', () => {
 (async () => {
   try {
     box.proposal = [{ against_ref: 'ev:1', due_minor: 0, open_minor: 1100 }]; /* one bill of 11.00 open, a larger advance of 20.00 already against it: the api's due_minor is net of receipts on account */
+    const said = []; box.toast = (words) => said.push(words);
+    const none = await box.target('P3');
+    t('one bill open and a larger advance (due 0): Remind offers nothing, and says why', none === null && said.join() === 'Paid ahead covers this bill.', [none, said]);
+    box.proposal = [];
     let refused = null; try { await box.target('P3'); } catch (failure) { refused = failure; }
-    t('one bill open and a larger advance (due 0): Remind offers nothing', !!refused && /nothing open/.test(refused.message), refused && refused.message);
+    t('no open bill at all: the press is refused as before', !!refused && /nothing open/.test(refused.message), refused && refused.message);
     box.proposal = [{ against_ref: 'ev:1', due_minor: 700, open_minor: 1100 }];
     const target = await box.target('P4');
     t('the same bill with only 4.00 advance (due 7.00): Remind is offered for 7.00', target.bill.due_minor === 700, target);
