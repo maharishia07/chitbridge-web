@@ -1,6 +1,5 @@
 /* app/place-risk-cash.css — the styles of the new page "risk-cash" (fetched only when the word is on; app/books-places.js) */
 .rk-cash-part { min-width: 0; }
-.rk-cash-head { margin: 10px 0 4px; }
 .rk-cash-wrap { overflow-x: auto; }
 table.rk-cash { width: 100%; border-collapse: collapse; }
 .rk-cash th, .rk-cash td { padding: 6px 10px; text-align: start; }

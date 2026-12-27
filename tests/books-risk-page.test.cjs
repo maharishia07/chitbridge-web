@@ -52,7 +52,7 @@ page.rkReadCash().then((cash) => {
   page.RISK.cash = cash;
   const shown = page.rkBand({ key: 'cash', label: 'Cash', state: 'looked', groups: [], items: [] });
   assert.ok(shown.includes('the books are asleep') && !shown.includes('Nothing open'), 'a failed cash read: ' + shown);
-  /* the switched-on Cash part: its table and its tile say the same figure, standing where the plain lines stand */
+  /* the switched-on Cash part: its table and its figure agree; the table says what is not counted in one line */
   global.CBRiskCash = require('../public/app/risk-cash-rows.js');
   global.CBRiskParts = require('../public/app/risk-parts.js');
   require('../public/app/place-risk-cash.js');
@@ -60,17 +60,16 @@ page.rkReadCash().then((cash) => {
   const cashRead = { days: 30, opening_minor: 100, in_minor: 0, out_minor: 400, closing_minor: -300, lowest: { date: '2027-01-05', balance_minor: -300 }, uncounted: { words: 'Money late is not counted.' },
     series: [{ date: '2027-01-05', in_minor: 0, out_minor: 400, balance_minor: -300, items: [{ name: 'Quartzline', amount_minor: 400, kind: 'due_out' }] }] };
   const part = global.CBRiskParts.shown({})[0];
-  const context = { kind: { key: 'cash' }, data: cashRead, say: { tx: (words) => words, txf: fill, esc: (words) => String(words), money: (minor) => 'AUD ' + minor, date: (day) => day } };
+  const context = { kind: { key: 'cash', state: 'looked' }, data: cashRead, answer: {}, say: { tx: (words) => words, txf: fill, esc: (words) => String(words), money: (minor) => 'AUD ' + minor, date: (day) => day } };
   const drawn = global.CBRiskParts.body(part, context);
-  const table = page.rkBand({ key: 'cash', label: 'Cash', state: 'looked', groups: [], items: [] }, drawn);
-  assert.ok(table.includes('class="rk-cash"') && table.includes('Short from 2027-01-05') && table.includes('Money late is not counted.') && !table.includes('Nothing open'), 'the cash table: ' + table);
+  assert.ok(drawn.includes('class="rk-cash"') && !drawn.includes('Short from') && drawn.includes('Money late is not counted. Wages and super count once entered.') && !drawn.includes('rk-dues'), 'the cash table: ' + drawn);
+  assert.ok(global.CBRiskParts.head(part, context).box.includes('The next 30 days'), 'the days are one small box');
   assert.strictEqual(global.CBRiskParts.tile(part, context).big, 'AUD 300 short');
-  /* the Credit part: the tile says the server's amount and count, and leaves the late list to the page */
+  /* the Credit part: the figure is the server's amount and count */
   require('../public/app/place-risk-credit.js');
   global.bookForm = (part) => part === 'risk-credit';
   const credit = global.CBRiskParts.shown({})[0];
   const late = { kind: { key: 'credit', state: 'looked', amount_minor: 900, late_count: 3 }, say: context.say };
   assert.deepStrictEqual(global.CBRiskParts.tile(credit, late), { big: 'AUD 900', under: '3 customers late', bad: true });
-  assert.strictEqual(global.CBRiskParts.body(credit, late), '');
   console.log('books-risk-page: 6 painted cases, 0 failed');
 }).catch((failure) => { console.error(failure.message); process.exit(1); });

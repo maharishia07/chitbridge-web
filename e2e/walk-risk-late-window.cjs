@@ -6,7 +6,7 @@
  */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = process.env.WEB || path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), SHOTS = process.env.SHOTS || '';
+const ROOT = process.env.WEB || path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), SHOTS = process.env.SHOTS || path.join(ROOT, 'e2e', 'shots-risk-window'); /* a box run brings the pictures home */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 let pass = 0, fail = 0;
 const ok = (what, cond, info) => { if (cond) { pass++; console.log('  ok   ' + what); } else { fail++; console.log('  FAIL ' + what + (info === undefined ? '' : ' :: ' + String(info).slice(0, 400))); } };
@@ -21,8 +21,8 @@ const totals = { '2026-11-12': 1010000, '2026-11-16': 570000, '2026-11': 1580000
 const answers = {
   '/api/books/risk': { as_of: '2026-12-26', currency: 'AUD', summary: { next_date: null, next: null, short: null, below_zero_now: false, not_counted: [], complete: true, accepted: null },
     kinds: ['credit', 'cash', 'operations', 'market', 'compliance'].map((key) => ({ key: key, label: key[0].toUpperCase() + key.slice(1), state: key === 'market' ? 'not_looked' : 'looked', checks: [], items: [],
-      groups: key === 'credit' ? [{ rule: '31_60', words: 'Oldest bill 31 to 60 days late', count: 2, amount_minor: 1580000 }] : [], amount_minor: key === 'credit' ? 1580000 : 0, late_count: key === 'credit' ? 2 : 0 })) },
-  '/api/books/dues': { parties: rows, more: false, late_count: 2, late_total_minor: 1580000, age_count: 2, age_total_minor: 1580000,
+      groups: key === 'credit' ? [{ rule: '31_60', words: 'Oldest bill 31 to 60 days late', count: 2, amount_minor: 1580000 }] : [], amount_minor: key === 'credit' ? 1580000 : 0, late_count: key === 'credit' ? 2 : 0, several_ages: key === 'credit' ? 1 : undefined })) },
+  '/api/books/dues': { parties: rows, currency: 'AUD', side_net: { customer: { owed_minor: 1580000, paid_ahead_minor: 0, net_minor: 1580000 } }, aged_totals: { customer: { not_due: 0, d0_30: 0, d31_60: 1580000, d61_90: 0, d90_plus: 0 } }, more: false, late_count: 2, late_total_minor: 1580000, age_total_minor: 1580000,
     calendar: { bills: [bill('ash', '2026-11-12', 1010000), bill('birch', '2026-11-16', 570000)], sums: { late: totals, over_60: {}, '31_60': totals, up_to_30: {} } } },
   '/api/books/cashflow': { currency: 'AUD', days: 30, opening_minor: 0, in_minor: 0, out_minor: 0, closing_minor: 0, series: [] }
 };
@@ -40,15 +40,19 @@ function serve() {
   return new Promise((res) => server.listen(0, '127.0.0.1', () => res({ server, base: 'http://127.0.0.1:' + server.address().port })));
 }
 const BUTTON = '[data-testid="rk-credit"] [data-rk-pop="31_60"]';
+/* a made-up token of the shape the page reads (app/one-person.js): no server ever checks it here */
+const claims = { identity_id: 'walk-shop', identity_type: 'entity', exp: 4102444800 };
+const TOKEN = ['{"alg":"none"}', JSON.stringify(claims), 'walk'].map((part) => Buffer.from(part).toString('base64url')).join('.');
 const windows = (page) => page.evaluate(() => ({ open: document.querySelectorAll('dialog.rk-pop[open]').length, all: document.querySelectorAll('dialog.rk-pop').length }));
-async function load(browser, base) {
-  const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
-  await context.addInitScript((own) => {
+async function load(browser, base, width, words, height) {
+  const context = await browser.newContext({ viewport: { width: width || 1366, height: height || 768 },locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+  await context.addInitScript((kept) => {
     try {
-      localStorage.setItem('cb_api_base', own);
-      localStorage.setItem('cb_sess', JSON.stringify({ token: 'walk', role: 'entity', entity: { entity_id: 'walk-shop', display_name: 'Walk Shop (demo)', currency: 'AUD', country: 'AU' }, identity: { display_name: 'Walk Shop (demo)' } }));
+      localStorage.setItem('cb_api_base', kept.own);
+      localStorage.setItem('cb_sess', JSON.stringify({ token: kept.token, role: 'entity', name: 'Walk Shop (demo)', entity: 'Walk Shop (demo)', currency: 'AUD', country: 'AU' }));
+      localStorage.setItem('cb_books_form', kept.words);
     } catch (_) { /* a blank page has no storage */ }
-  }, base);
+  }, { own: base, token: TOKEN, words: words || 'risk-calendar' });
   const page = await context.newPage(), seen = [];
   page.on('pageerror', (failure) => seen.push('page error ' + failure.message));
   page.on('console', (line) => { if (line.type() === 'error') seen.push('console ' + line.text().slice(0, 200)); });
@@ -113,7 +117,29 @@ async function calendarWorks(browser, base) {
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'calendar.png') });
   }
   const who = await window_.locator('[data-rk-who]').innerText().catch(() => '');
-  ok('the line says whose it is and the day', /late on 26 Dec 2026 · AUD$/.test(who), who);
+  ok('the line says whose it is and the day', who === 'Walk Shop (demo) · late on 26 Dec 2026 · AUD', who);
+  await context.close();
+}
+/* the page with its parts on and the window, at the two screens Athi reads them at: one screen, one part at a time */
+async function pictures(browser, base, width, height) {
+  const { context, page, stands } = await load(browser, base, width, 'risk-calendar,risk-credit,risk-cash,risk-compliance', height);
+  ok('at ' + width + ': the page stands', stands);
+  if (!stands) return context.close();
+  await page.waitForTimeout(2000);
+  ok('at ' + width + ': it says how many have bills in more than one age', /1 customer has bills in more than one age/.test(await page.locator('body').innerText()));
+  for (const part of ['cash', 'compliance', 'credit']) {
+    await page.locator('[data-testid="cb-figure-item-' + part + '"]').click();
+    await page.waitForTimeout(1000);
+    ok('at ' + width + ': ' + part + ' alone is shown', (await page.locator('.rk-card').count()) === 1 && (await page.locator('[data-testid="rk-' + part + '"]').isVisible()));
+    ok('at ' + width + ': ' + part + ' keeps to one screen', await page.evaluate(() => { const box = document.querySelector('.content'); return box.scrollHeight <= box.clientHeight + 1; }));
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, part + '-' + width + '.png') });
+  }
+  await mousePress(page, 1);
+  await page.waitForTimeout(2000);
+  await page.screenshot({ path: path.join(SHOTS, 'window-list-' + width + '.png') });
+  await page.locator('dialog.rk-pop[open] [data-rk-as="calendar"]').click().catch(() => {});
+  await page.waitForTimeout(2000);
+  await page.screenshot({ path: path.join(SHOTS, 'window-calendar-' + width + '.png') });
   await context.close();
 }
 
@@ -127,6 +153,8 @@ async function calendarWorks(browser, base) {
   await oneWindow(browser, base, 'two scripted click()s', 0, (page) => page.locator(BUTTON).first().evaluate((node) => { node.click(); node.click(); }));
   await opensAgain(browser, base);
   await calendarWorks(browser, base);
+  await pictures(browser, base, 1138, 722);
+  await pictures(browser, base, 1423, 903);
   await browser.close();
   server.close();
   console.log(pass + ' ok, ' + fail + ' failed');

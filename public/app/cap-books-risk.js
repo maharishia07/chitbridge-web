@@ -153,7 +153,8 @@ function rkBandPoints(kind) {
 function rkKindHead(kind) {
   const grouped = RK_GROUPED[kind.key];
   return '<div class="rk-kind"><b>' + esc(tx(kind.label)) + '</b>' + (kind.amount_minor ? '<span>' + esc(rkMoney(kind.amount_minor)) + '</span>' : '') +
-    (grouped ? '<span class="hint">' + esc(tx(grouped)) + '</span>' : '') + '</div>';
+    (grouped ? '<span class="hint">' + esc(tx(grouped)) + '</span>' : '') +
+    (kind.several_ages ? '<span class="hint" data-rk-several>' + esc(cbSeveralAges(kind.several_ages)) + '</span>' : '') + '</div>';
 }
 var RK_ARROW = ' <span aria-hidden="true">↗</span>';
 /** the house mark, and what makes a link open beside this page: a real link, so the middle button and the keyboard work */
@@ -165,15 +166,13 @@ function rkOpenLink(key) {
 }
 /** the plain lines of a band: the cash read's own, the server's points, then what there is to say */
 const rkBandLines = (kind, points, said) => (kind.key === 'cash' ? rkCashLines(RISK.cash) : '') + points.map((point) => rkPoint(kind, point)).join('') + (said ? '<li class="hint">' + esc(said) + '</li>' : '');
-/** one of the five bands; `table` is what a switched-on part drew for it, standing where the plain lines stand */
-function rkBand(kind, table, top) { /* top: what a part puts above the lines */
+/** one of the five bands of the plain page (with a part switched on, app/risk-form.js draws the page) */
+function rkBand(kind) {
   const points = rkBandPoints(kind);
   const cashSays = kind.key === 'cash' && kind.state === 'looked' && !!RISK.cash; /* the cash lines already say something: no "Nothing open" under them */
   const said = cashSays && !points.length ? '' : rkStateWords(kind, points);
-  const part = (top || '') + (table ? '<div class="rk-cash-part">' + table + '</div>' : '');
-  const lines = table ? '' : rkBandLines(kind, points, said);
-  return '<section class="card rk-band' + (table ? ' rk-wide' : '') + (kind.state === 'not_looked' ? ' rk-off' : '') + '" data-testid="rk-' + esc(kind.key) + '" data-state="' + esc(kind.state) + '">' +
-    rkKindHead(kind) + part + '<ul class="rk-points">' + lines + '</ul>' +
+  return '<section class="card rk-band' + (kind.state === 'not_looked' ? ' rk-off' : '') + '" data-testid="rk-' + esc(kind.key) + '" data-state="' + esc(kind.state) + '">' +
+    rkKindHead(kind) + '<ul class="rk-points">' + rkBandLines(kind, points, said) + '</ul>' +
     rkOpenLink(kind.key) + '</section>';
 }
 /** what a part is given: the server's entry for its kind, its own read if it has one, and the page's writers */
@@ -183,24 +182,12 @@ function rkPartContext(part, kind) {
 }
 /** a part with its own read that has not answered yet */
 const rkStillReading = (part) => !!part.load && !RISK.partData[part.key];
-/** one tile of a switched-on part */
-function rkTile(part, kind) {
-  const said = rkStillReading(part) ? { big: tx('Being read'), under: '' } : CBRiskParts.tile(part, rkPartContext(part, kind));
-  return said ? '<div class="card rk-tile" data-testid="rk-tile-' + esc(part.key) + '"><b>' + esc(tx(part.title)) + '</b><strong' + (said.bad ? ' class="rk-neg"' : '') + '>' + esc(said.big) + '</strong><span class="hint">' + esc(said.under) + '</span></div>' : '';
-}
 /** the switched-on parts of this page */
 const rkParts = () => (typeof CBRiskParts === 'undefined' ? [] : CBRiskParts.shown({}));
-/** the tiles on top and the five bands; with no part switched on the page is the plain one */
+/** the plain page: the head line and the five bands; a word that is off draws nothing of its part */
 function rkReadyHtml() {
-  const rkDrawn = (kind) => !/^(operations|market)$/.test(kind.key) || typeof placeOn !== 'function' || placeOn('risk-' + kind.key); /* a word that is off draws nothing of its part */
-  const parts = rkParts(), kinds = RISK.answer.kinds;
-  const tiles = parts.map((part) => { const kind = kinds.find((one) => one.key === part.key); return kind ? rkTile(part, kind) : ''; }).join('');
-  const bands = kinds.filter(rkDrawn).map((kind) => {
-    const part = parts.find((one) => one.key === kind.key);
-    return rkBand(kind, part && !rkStillReading(part) ? CBRiskParts.body(part, rkPartContext(part, kind)) : '', part && CBRiskParts.above(part, rkPartContext(part, kind)));
-  }).join('');
-  const first = parts.length && typeof CBRiskFirst !== 'undefined' ? CBRiskFirst.html(RISK.answer, { tx: tx, txf: txf, esc: esc, money: rkMoney, date: rkDate }) : '';
-  return '<p data-testid="rk-summary">' + esc(rkSummary(RISK.answer.summary)) + '</p>' + first + (tiles ? '<div class="rk-tiles">' + tiles + '</div>' : '') + bands;
+  const rkDrawn = (kind) => !/^(operations|market)$/.test(kind.key) || typeof placeOn !== 'function' || placeOn('risk-' + kind.key);
+  return '<p data-testid="rk-summary">' + esc(rkSummary(RISK.answer.summary)) + '</p>' + RISK.answer.kinds.filter(rkDrawn).map(rkBand).join('');
 }
 /** after the paint: each part with its own read asks once, so the other bands never wait for it */
 function rkLoadParts() {
@@ -235,13 +222,15 @@ function rkPageHtml() {
 function rkPaint() {
   const host = document.querySelector('[data-testid="rk"]');
   if (!host) return;
-  host.innerHTML = rkPageHtml();
+  const parts = RISK.state === 'ready' ? rkParts() : [];
+  if (parts.length && typeof CBFigurePage !== 'undefined' && typeof CBRiskForm !== 'undefined') CBRiskForm.paint(host, parts);
+  else host.innerHTML = rkPageHtml();
   rkLoadParts();
   host.onclick = rkPress;
 }
 /** the page's presses */
 function rkPress(event) {
-  const press = event.target.closest('button');
+  const press = event.target.closest('button, tr[data-rk-pop]');
   if (!press) return;
   if (press.hasAttribute('data-rk-retry')) rkLoad();
   else if (press.dataset.rkPop) rkPop(press.dataset.rkPop);
@@ -458,13 +447,13 @@ function rkPopTitle(band) {
 /** under the title, the server's own count and total; a search says how many of the group it found; a seat without costs is told no figure */
 function rkPopCount(popup, answer) {
   if (answer.late_count === null) return tx('Late money');
-  const aged = popup.band !== 'any', all = popup.all[popup.band], found = aged ? answer.age_count : answer.late_count;
+  const aged = popup.band !== 'any', all = popup.all[popup.band], found = answer.late_count; /* a list of an age holds late customers only */
   const count = popup.q && all !== undefined ? txf('{found} of {count} customers', { found: found, count: all }) : txn('{count} customer', '{count} customers', found);
   return count + ' · ' + (aged ? txf('{amount} in bills of this age', { amount: rkMoney(answer.age_total_minor) }) : txf('{amount} late in all', { amount: rkMoney(answer.late_total_minor) })); /* the server's sum of what the list shows */
 }
 /** the window's two head lines, kept for the download */
 function rkPopHead(popup, answer) {
-  if (!popup.q) popup.all[popup.band] = popup.band === 'any' ? answer.late_count : answer.age_count;
+  if (!popup.q) popup.all[popup.band] = answer.late_count;
   const whose = CBBooksSheet.line(txf('late on {date}', { date: shopDay(RISK.answer.as_of) }), RISK.answer.currency);
   popup.head = [whose, rkPopTitle(popup.band), rkPopCount(popup, answer)];
   popup.dialog.querySelector('[data-rk-head]').innerHTML = esc(popup.head[1]) + '<small class="hint rk-count" data-rk-who>' + esc(popup.head[0]) + '</small><small class="hint rk-count" data-rk-count>' + esc(popup.head[2]) + '</small>';

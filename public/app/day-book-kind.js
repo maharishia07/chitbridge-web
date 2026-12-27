@@ -23,6 +23,10 @@ var DAY_BOOK_KINDS = [
   ['Receipts', /received|receipt/, 'receipt'],
   ['Payments', /payment/, 'payment']
 ];
+/** why the age boxes can add up to more than the customers late, the same words on Dues and on Risk & Compliance; the number is the server's */
+function cbSeveralAges(count) {
+  return txn('{count} customer has bills in more than one age', '{count} customers have bills in more than one age', count);
+}
 /** ONE rule: the line of a Day book entry that names its party (the first with one): the owner Day book (cap-books.js bkDvParty) and the auditor Day book (books-grant-view.js) both read it */
 function dayBookPartyLine(entry) {
   return ((entry && entry.lines) || []).filter(function (line) {

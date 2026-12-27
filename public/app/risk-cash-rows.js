@@ -62,15 +62,6 @@
     return { rows: rows.slice(0, most), more: rows.length > most, short: spellOf(cash) };
   }
 
-  /** the head line: how long and how deep the money is short, else the lowest it goes */
-  function headWords(cash, short, say) {
-    var lowest = cash.lowest || {};
-    if (!short) return say.txf('Nothing short. The lowest is {amount} on {date}', { amount: say.money(lowest.balance_minor), date: say.date(lowest.date) });
-    var most = say.money(Math.abs(lowest.balance_minor));
-    if (short.open) return say.txf('Short from {from}, still short on {to}, at most {amount}', { from: say.date(short.from), to: say.date(short.to), amount: most });
-    if (short.from === short.to) return say.txf('Short on {date}, at most {amount}', { date: say.date(short.from), amount: most });
-    return say.txf('Short from {from} to {to}, at most {amount}', { from: say.date(short.from), to: say.date(short.to), amount: most });
-  }
   /** what one item is, beside its name */
   var KINDS = { due_in: 'bill due', due_out: 'bill due', cheque_in: 'cheque', cheque_out: 'cheque', recurring_in: 'comes round', recurring_out: 'comes round' };
   /** the tax row says where its figure stands: late returns are owed now; a coming return is an estimate until it is closed */
@@ -131,8 +122,7 @@
     var head = [['When', ''], ['What', ''], ['In', 'num'], ['Out', 'num'], ['Left', 'num']].map(function (col) { return '<th class="' + col[1] + '">' + esc(say.tx(col[0])) + '</th>'; }).join('');
     var today = '<tr>' + cell(esc(say.tx('Today')), 'rk-when') + cell(esc(say.tx('Cash and bank'))) + cell('', 'num') + cell('', 'num') + moneyCell(cash.opening_minor, say, true) + '</tr>';
     var foot = '<tr><td colspan="2">' + esc(say.txf('Next {n} days', { n: cash.days })) + '</td>' + moneyCell(cash.in_minor, say, true) + moneyCell(cash.out_minor, say, true) + moneyCell(cash.closing_minor, say, true) + '</tr>';
-    return '<p class="rk-cash-head"><b>' + esc(headWords(cash, view.short, say)) + '</b></p>' +
-      '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + today + view.rows.map(function (row, at) { return rowHtml(row, say, at, at === view.rows.findIndex(function (one) { return one.balance_minor < 0; })); }).join('') + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
+    return '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + today + view.rows.map(function (row, at) { return rowHtml(row, say, at, at === view.rows.findIndex(function (one) { return one.balance_minor < 0; })); }).join('') + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
       (view.more ? '<p class="hint">' + esc(say.tx('There are more days: see Open cash.')) + '</p>' : '') + taxHtml(cash, say) + laterHtml(cash, say);
   }
 

@@ -20,11 +20,11 @@ const BOOKS_PLACES = {
   doing: { views: ['overview'], menu: [], js: ['figure-page', 'place-doing'], css: ['figure-page', 'place-doing'] },
   newentry: { views: [], menu: [] },
   periodend: { views: ['periodend'], menu: ['lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose'] },
-  'risk-credit': { views: [], menu: [] },
-  'risk-cash': { views: [], menu: [] },
-  'risk-operations': { views: [], menu: [] },
-  'risk-market': { views: [], menu: [] },
-  'risk-compliance': { views: [], menu: [] }
+  'risk-credit': { views: [], menu: [], js: ['figure-page', 'place-risk-credit'], css: ['figure-page', 'place-risk-credit'] },
+  'risk-cash': { views: [], menu: [], js: ['figure-page', 'place-risk-cash'], css: ['figure-page', 'place-risk-cash'] },
+  'risk-operations': { views: [], menu: [], js: ['figure-page', 'place-risk-operations'], css: ['figure-page', 'place-risk-operations'] },
+  'risk-market': { views: [], menu: [], js: ['figure-page', 'place-risk-market'], css: ['figure-page', 'place-risk-market'] },
+  'risk-compliance': { views: [], menu: [], js: ['figure-page', 'place-risk-compliance'], css: ['figure-page', 'place-risk-compliance'] }
 };
 /** is the word on for this device (no switch on the page: off) */
 const placeOn = (word) => typeof bookForm === 'function' && bookForm(word);

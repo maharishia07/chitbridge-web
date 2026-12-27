@@ -3,7 +3,7 @@
  * OWNER     cb-compliance
  * OWNS      the registration 'cash' (switch word "risk-cash"; this file is fetched only when the word is on, books-places.js)
  * CALLED BY app/books-places.js (fetch) · cap-books-risk.js through CBRiskParts (CBRiskParts.add; risk-parts.js is on the page before any part is fetched)
- * FLOW      word on ──▶ this file adds its part ──▶ tile and table from the page's 30-day read ──▶ a press on 60 or 90 reads that view and redraws the table only
+ * FLOW      word on ──▶ this file adds its part ──▶ tile and table from the page's 30-day read ──▶ the box of days reads 60 or 90 and paints again; Curve shows the same days as a line
  * CARD      21-compliance-attestation-and-trade/README
  * RISK      ui (the server's figures; nothing is worked out here)
  */
@@ -11,15 +11,27 @@
 (function (root) {
   var read = function (cash) { return cash && !cash.failed ? cash : null; };
   /* 30 days is the page's own read; 60 and 90 are read here when asked, and hold until the page reads again */
-  var VIEWS = [30, 60, 90], shown = { days: 30, cash: null, answer: null, ctx: null };
+  var VIEWS = [30, 60, 90], shown = { days: 30, cash: null, answer: null, ctx: null, curve: false, failed: false };
 
-  /** the three views as buttons */
-  function buttons(says) {
-    return '<p class="rk-days">' + VIEWS.map(function (days) {
-      return '<button type="button" class="optchip" data-rk-days="' + days + '" data-cbsid="BKS031-B11" aria-pressed="' + (days === shown.days) + '">' + says.esc(says.txf('{n} days', { n: days })) + '</button>';
-    }).join('') + '</p>';
+  /** one small box: its choices as [value, words] */
+  function box(name, label, choices, chosen, says) {
+    return '<select class="inp" data-testid="rk-' + name + '" data-rk-box="' + name + '" data-cbsid="BKS031-B11" aria-label="' + says.esc(says.tx(label)) + '">' + choices.map(function (one) {
+      return '<option value="' + one[0] + '"' + (String(one[0]) === String(chosen) ? ' selected' : '') + '>' + says.esc(one[1]) + '</option>';
+    }).join('') + '</select>';
   }
-
+  /** a new answer of the page starts again at 30 days; the card's head is drawn before its body, so both ask here */
+  function fresh(ctx) {
+    if (shown.answer !== ctx.answer) shown = { days: 30, cash: null, answer: ctx.answer, ctx: null, curve: shown.curve, failed: false };
+    shown.ctx = ctx;
+  }
+  /** the title is the box of days; beside it, table or curve */
+  function head(ctx) {
+    var says = ctx.say;
+    fresh(ctx);
+    var days = VIEWS.map(function (n) { return [n, says.txf('The next {n} days', { n: n })]; });
+    var forms = [['table', says.tx('Table')], ['curve', says.tx('Curve')]];
+    return { title: '', box: box('days', 'Days ahead', days, shown.days, says) + box('view', 'Table or curve', forms, shown.curve ? 'curve' : 'table', says) };
+  }
   /** the same spell and the same lowest figure the table's head line says */
   function tile(ctx) {
     var cash = read(ctx.data), says = ctx.say;
@@ -28,14 +40,13 @@
     if (!short) return { big: says.tx('Nothing short'), under: says.txf('lowest {amount}', { amount: says.money(lowest.balance_minor) }), bad: false };
     return { big: says.txf('{amount} short', { amount: says.money(Math.abs(lowest.balance_minor)) }), under: says.txf('from {date}', { date: says.date(short.from) }), bad: true };
   }
-  /** the table, what it does not count; or why there is none */
+  /** the table or the curve, one sentence about what is not counted; or why there is none */
   function body(ctx) {
     var cash = read(ctx.data), says = ctx.say;
-    var hint = function (words) { return '<p class="hint">' + says.esc(words) + '</p>'; };
-    if (!cash) return hint((ctx.data && ctx.data.failed) || says.tx('The cash figures could not be read'));
-    if (shown.answer !== ctx.answer) shown = { days: 30, cash: null, answer: ctx.answer, ctx: null };
-    shown.ctx = ctx;
-    return '<div data-rk-cash>' + inner(shown.cash || cash, says) + '</div>';
+    if (!cash) return '<p class="hint">' + says.esc((ctx.data && ctx.data.failed) || says.tx('The cash figures could not be read')) + '</p>';
+    fresh(ctx);
+    var failed = shown.failed ? '<p class="hint">' + says.esc(says.tx('The cash figures could not be read')) + '</p>' : '';
+    return failed + inner(shown.cash || cash, says) + bankLines(ctx);
   }
   /** the balance day by day, above the table: How we are doing's own adapter (MC.cashPoints) through the one drawer (CBDraw.cashLine); nothing is worked out here */
   function chart(cash, writers) {
@@ -45,34 +56,41 @@
     var svg = root.CBDraw.cashLine(drawn.points, { width: Math.max(260, (host ? host.clientWidth : 640) - 34), height: 200, currency: cash.currency, id: 'rkcash', tid: 'rk-cashline', title: writers.tx('Cash day by day'), desc: root.MC.cashWords(cash, deps), startWords: drawn.startWords, endWords: drawn.endWords, lowestAt: drawn.lowestAt, lowestWords: drawn.lowestWords });
     return svg ? '<div class="rk-chart" data-testid="rk-chart">' + svg + '</div>' : '';
   }
-  /** the buttons, the table of the view asked, what it does not count */
+  /** the view asked, and what it does not count */
   function inner(cash, writers) {
-    var left = cash.uncounted && cash.uncounted.words, hint = function (words) { return '<p class="hint">' + writers.esc(words) + '</p>'; };
     var pressable = writers;
     if (root.CBRiskOpen) {
       root.CBRiskOpen.keep(root.CBRiskCash.table(cash).rows, writers, shown.ctx.answer.summary.next);
       pressable = Object.assign({}, writers, { link: root.CBRiskOpen.link });
     }
-    return buttons(writers) + chart(cash, writers) + root.CBRiskCash.html(cash, pressable) + (left ? hint(left) : '') + hint(writers.tx('Wages and super are counted only if entered as bills or entries that repeat.'));
+    var drawn = shown.curve ? chart(cash, writers) : root.CBRiskCash.html(cash, pressable);
+    var left = [cash.uncounted && cash.uncounted.words, writers.tx('Wages and super count once entered.')].filter(Boolean).join(' ');
+    return drawn + '<p class="hint" data-testid="rk-uncounted">' + writers.esc(left) + '</p>';
   }
-  /** one view asked: read it, then redraw the table only */
+  /** one view asked: read it, then paint again */
   async function view(days) {
-    var asked = shown, writers = asked.ctx.say, box = root.document.querySelector('[data-rk-cash]');
+    var asked = shown;
     asked.days = days;
+    asked.failed = false;
     try {
       var cash = days === 30 ? asked.ctx.data : await root.api('booksCashflow', { query: { days: String(days) } });
       if (asked !== shown || asked.days !== days) return;
       asked.cash = cash;
-      if (box) box.innerHTML = inner(cash, writers);
     } catch (error) {
       console.warn('risk: cash view not read', error);
-      if (box && asked === shown) box.insertAdjacentHTML('afterbegin', '<p class="hint">' + writers.esc(writers.tx('The cash figures could not be read')) + '</p>');
+      if (asked !== shown) return;
+      asked.failed = true;
+      asked.days = asked.cash ? asked.cash.days : 30; /* the box says the days of the table still shown */
     }
+    rkPaint();
   }
   if (root.document) {
-    root.document.addEventListener('click', function (event) {
-      var press = event.target.closest && event.target.closest('[data-rk-days]');
-      if (press && shown.ctx) view(Number(press.getAttribute('data-rk-days')));
+    root.document.addEventListener('change', function (event) {
+      var chosen = event.target.getAttribute && event.target.getAttribute('data-rk-box');
+      if (!chosen || !shown.ctx) return;
+      if (chosen === 'days') return view(Number(event.target.value));
+      shown.curve = event.target.value === 'curve';
+      rkPaint();
     });
   }
 
@@ -90,5 +108,5 @@
     }).join('');
   }
 
-  root.CBRiskParts.add({ key: 'cash', order: 2, title: 'Cash', tile: tile, body: body, above: function (ctx) { return bankLines(ctx) + (root.CBRiskDues ? root.CBRiskDues.html('supplier', ctx) : ''); } });
+  root.CBRiskParts.add({ key: 'cash', order: 2, title: 'Cash', tile: tile, head: head, body: body });
 })(typeof window !== 'undefined' ? window : globalThis);
