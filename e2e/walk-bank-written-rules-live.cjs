@@ -7,7 +7,8 @@
  * Walked on the Bank page a person gets (the Bank flow): the statement is added on Add a statement, the lines are on the month's step "Answer the lines".
  * The two statements are two MONTHS (November, then December): step 2 shows one month.
  * Pictures: rules-live-*.png at laptop (1366) and phone (390) width.
- * env: API (the box's api, never production), OWNER (@test seat), CODE (the tester code), WEB (repo root, default this repo). The page is served from this repo with /api proxied to API.
+ * The statements and figures are Indian (INR, 23.60 = 20 and GST): OWNER is an Indian shop's seat, its books open from 1 Nov 2026 or earlier.
+ * env: API (the box's api, never production), OWNER (@test seat),CODE (the tester code), WEB (repo root, default this repo). The page is served from this repo with /api proxied to API.
  */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
