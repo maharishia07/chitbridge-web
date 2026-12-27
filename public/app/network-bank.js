@@ -46,8 +46,8 @@
   /** the row's own buttons, each only when it can do its job */
   function buttons() {
     var add = root.CBAddClient && typeof root.CBAddClient.open === 'function';
-    return (kept.asks === null ? '' : '<button type="button" class="nw-act" data-nwasks="1" data-testid="nw-requests">' + root.esc(tr('Requests')) + ' ' + Number(kept.asks) + '</button>') +
-      (add ? '<button type="button" class="nw-act" data-nwadd="1" data-testid="nw-add-client">' + root.esc(tr('Add a client')) + '</button>' : '');
+    return (kept.asks === null ? '' : '<button data-cbsid="BKP675-B07" type="button" class="nw-act" data-nwasks="1" data-testid="nw-requests">' + root.esc(tr('Requests')) + ' ' + Number(kept.asks) + '</button>') +
+      (add ? '<button data-cbsid="BKP675-B08" type="button" class="nw-act" data-nwadd="1" data-testid="nw-add-client">' + root.esc(tr('Add a client')) + '</button>' : '');
   }
   /** every client, with what the bank words add; a failure is an answer too */
   function readAll(call) {

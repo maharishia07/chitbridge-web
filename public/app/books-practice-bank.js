@@ -229,7 +229,7 @@
     return held === ' none' ? !names.length : names.indexOf(held) >= 0;
   }
   function selectHTML(key, label, options) {
-    return '<label>' + escapeText(tr(label)) + ' <select data-bpb-filt="' + key + '" data-testid="firmbank-filt-' + key + '"><option value="">' + escapeText(tr('All')) + '</option>' +
+    return '<label>' + escapeText(tr(label)) + ' <select data-cbsid="BKP675-S02" data-bpb-filt="' + key + '" data-testid="firmbank-filt-' + key + '"><option value="">' + escapeText(tr('All')) + '</option>' +
       options.map(function (o) { return '<option value="' + escapeText(o[0]) + '"' + (view.filt[key] === o[0] ? ' selected' : '') + '>' + escapeText(o[1]) + '</option>'; }).join('') + '</select></label>';
   }
   /** Held by is offered only where the server sends holders */
