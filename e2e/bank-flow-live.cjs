@@ -85,7 +85,7 @@ async function home(page) {
     ok((await page.locator(id('bank-row-open')).count()) === 1 && (await page.locator(id('bank-line-later')).count()) === 1, 'Answer opens the card under its line, with Ask me later in it');
     await page.click(id('bank-row-close'));
     await page.waitForTimeout(1000);
-    for (const step of [['statements', '4-step1', 'bank-flow-files'], ['all', '5-step3', 'bank-flow-month-row'], ['months', '6-step4', 'bank-flow-month-row']]) {
+    for (const step of [['statements', '4-step1', 'bank-flow-files'], ['all', '5-step3', 'bank-flow-check'], ['months', '6-step4', 'bank-flow-sign']]) {
       await page.click(id('bank-flow-step-' + step[0]));
       await page.waitForTimeout(3000);
       await shot(page, step[1]);
