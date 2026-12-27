@@ -144,9 +144,9 @@ function bflRowHtml(data, account) {
 /** the total row's last cell: the lines still to answer, and the accounts with no statement */
 function bflLeftWords(data) {
   const accounts = bflAsked(data), missing = accounts.filter((account) => !bflFiles(data, account).length).length;
-  const opens = accounts.map((account) => bflOpen(data, account)).filter((open) => open !== null);
+  const counted = accounts.map((account) => bflOpen(data, account)), opens = counted.filter((open) => open !== null), unread = counted.length - opens.length;
   const lines = opens.reduce((sum, one) => sum + one, 0); /* sum-ok: a count of lines */
-  return [txf('{n} to answer', { n: lines }), missing ? txn('{count} without a statement', '{count} without a statement', missing, {}) : ''].filter(Boolean).join(' · ');
+  return [lines || !unread ? txf('{n} to answer', { n: lines }) : '', unread ? txn('{count} not opened yet', '{count} not opened yet', unread, {}) : '', missing ? txn('{count} without a statement', '{count} without a statement', missing, {}) : ''].filter(Boolean).join(' · ');
 }
 /** the accounts the total adds up: those with a statement, so books, bank and difference are of the same accounts */
 const bflSummed = (data) => bflAsked(data).filter((account) => bflFiles(data, account).length);
