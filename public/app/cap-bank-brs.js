@@ -72,6 +72,30 @@ async function bankSoCarried(acct, to) {
   const last = ((log && log.statements) || []).filter((item) => String(item.period_to) < String(to)).sort((x, y) => String(y.period_to).localeCompare(String(x.period_to)) || Number(y.seq) - Number(x.seq))[0];
   return (last && last.timing_items) || [];
 }
+/** FIN-261: the statement's opening is apart from the books by exactly what was still on the way when it began (the engine's own two book-side lists, dated before it): then nothing is asked about the account */
+function bankSoExplainsOpening(apart) {
+  const worked = BANK_PAGE.brs, from = String(BANK_PAGE.from || '').slice(0, 10);
+  if (!worked || !worked.ok || !from) return false;
+  const before = (list) => (list || []).filter((item) => item.date && String(item.date).slice(0, 10) < from);
+  const paid = before(worked.issued_not_presented), banked = before(worked.deposited_not_credited);
+  if (!(paid.length || banked.length) || !paid.concat(banked).every((item) => Number.isSafeInteger(item.amount_minor))) return false;
+  const total = (list) => list.reduce((sum, item) => sum + item.amount_minor, 0); /* sum-ok: carried amounts of one account, compared with the carried opening gap */
+  return total(paid) - total(banked) === apart;
+}
+/** the summary's own line for what is not at the bank yet, the engine's totals; a press shows the items */
+function bankSoOnTheWayHtml() {
+  const worked = BANK_PAGE.brs;
+  if (!worked || !worked.ok || !worked.totals) return '';
+  const from = String(BANK_PAGE.from || '').slice(0, 10);
+  const line = (list, minor, testid, one, many) => {
+    if (!list || !list.length) return '';
+    const carried = list.filter((item) => item.date && String(item.date).slice(0, 10) < from).length;
+    return '<details class="bkt-onway" data-testid="' + testid + '"><summary>' + bkbE(txn(one, many, list.length, {}) + ' · ' + bkbFig(minor, undefined) + (carried ? ' · ' + txf('{n} from before this statement', { n: carried }) : '')) + '</summary>' +
+      list.map((item) => '<div class="pe-row"><span>' + bkbE([item.date ? bkDate(item.date) : '', item.name || '', item.ref || ''].filter(Boolean).join(' · ')) + '</span><span class="mono">' + bkbE(bkbFig(item.amount_minor, undefined)) + '</span></div>').join('') + '</details>';
+  };
+  return line(worked.issued_not_presented, worked.totals.issued_not_presented_minor, 'bank-onway-out', '{count} payment not yet at the bank', '{count} payments not yet at the bank') +
+    line(worked.deposited_not_credited, worked.totals.deposited_not_credited_minor, 'bank-onway-in', '{count} deposit not yet at the bank', '{count} deposits not yet at the bank');
+}
 /** the books lines the statement is matched against: the window's, plus those carried entries (older than the window) until a bank line answers them. The as-at figures are worked from the whole read, before the older lines are left out */
 async function bankSoLedger(acct, window, from, to) {
   const carried = await bankSoCarried(acct, to);

@@ -712,7 +712,7 @@ function bankStatedOpening() {
 function bankOpeningFacts() {
   const stated = bankStatedOpening(),
     books = bankBooksOpening();
-  if (BANK_PAGE.openingOk || stated.minor == null || books == null || Number(stated.minor) === Number(books)) return null;
+  if (BANK_PAGE.openingOk || stated.minor == null || books == null || Number(stated.minor) === Number(books) || (typeof bankSoExplainsOpening === 'function' && bankSoExplainsOpening(Number(stated.minor) - Number(books)))) return null;
   return Object.assign({ worked: stated.worked, statement: bkbFig(stated.minor, undefined), books: bkbFig(books, undefined), apart: bkbFig(brApart(stated.minor, books), undefined) }, typeof bankOpeningOffer === 'function' && !stated.worked ? bankOpeningOffer(stated.minor, books) : {}); /* a worked-out opening is never offered as the books' opening */
 }
 /** "Choose another account": the load form opens again over the lines */

@@ -64,6 +64,10 @@ async function sign(page, month, name) {
     await page.waitForTimeout(1500);
   }
   await shot(page, name + '-before');
+  /* FIN-261: what the summary says about the account and about what is still on the way */
+  const onway = flat((await page.locator(id('bank-onway-out')).allInnerTexts()).join(' ')), asked = await page.locator(id('bank-opening-check')).count();
+  console.log('  .. ' + name + ': opening question ' + asked + ' · on the way: ' + onway);
+  if (name === '6-october') ok(!asked && /150\.00/.test(onway), 'October: the carried cheque is shown and the account is not questioned');
   const button = page.locator(id('bank-signoff')).first();
   if (await button.isDisabled()) {
     const why = flat((await page.locator(id('bank-signoff-why')).allInnerTexts()).join(' ') || (await button.getAttribute('title')) || '');

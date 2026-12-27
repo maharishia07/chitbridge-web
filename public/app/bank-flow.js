@@ -69,6 +69,11 @@ function bflApart(bank, books) {
   if (!bank || !books || books.minor === null || String(bank.currency) !== String(books.currency)) return null;
   return bank.minor - books.minor; /* sum-ok: two carried balances of one currency, the same day */
 }
+/** a difference as it is said everywhere in the flow: the figure without a sign, then who shows more (the Bank page's own words, bank-band.js) */
+function bflApartWords(apart, currency) {
+  const amount = bkMoney(Math.abs(apart), currency);
+  return amount + ' · ' + CBBankBand.differenceWords(apart, amount);
+}
 /** a total over the accounts: every one known and in one currency, else null */
 function bflTotal(list) {
   if (!list.length || list.some((one) => !one || one.minor === null) || new Set(list.map((one) => String(one.currency))).size > 1) return null;
@@ -113,7 +118,7 @@ function bflFill(data) {
     const then = { minor: bkcBalanceAt(reply, from, day), currency: reply.currency || figures.currency }, apart = bflApart(bank, then), id = account.account_id;
     if (box !== BFL.box) return null;
     bflSay('bank-flow-books-' + id, then.minor === null ? tx('Could not read your books') : bkMoney(then.minor, then.currency));
-    if (bank) bflSay('bank-flow-diff-' + id, apart === null ? tx('not known') : apart ? bkMoney(apart, then.currency) : tx('agrees'));
+    if (bank) bflSay('bank-flow-diff-' + id, apart === null ? tx('not known') : apart ? bflApartWords(apart, then.currency) : tx('agrees'));
     return { minor: figures.now, currency: figures.currency };
   };
   Promise.all(data.accounts.map((account) => read(account).catch((failure) => {

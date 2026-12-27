@@ -149,7 +149,7 @@ function bulkBarHtml(allItems) {
 /** what one line's own result says after the one post: added, or failed with its words */
 function bulkDone(key) {
   const result = (bulkSheet().ctl.view().results || {})[key] || {};
-  return result.same ? { there: 1 } : result.ok ? { added: 1 } : result.why ? { failed: 1 } : {}; /* the runner's own words name a line nothing was added for */
+  return result.same ? { there: 1 } : result.ok ? { added: 1, held: !!result.held } : /* held: sent to the owner (owner_approves): answered, not in the books */ result.why ? { failed: 1 } : {}; /* the runner's own words name a line nothing was added for */
 }
 /** widened bghRunYes deps for a bulk add: no tier test, the answer is laid, and a line is settled only when it is ready with no question */
 function bulkDeps() {
@@ -230,20 +230,21 @@ function bulkRunPaint() {
 }
 /** what a finished run added, in one line: how many entries, to which account when it was one, the lines' total and tax, the first and last entry number. Read from the run's own results before the books are read again; null when nothing was added */
 function bulkSummaryOf(left) {
-  const items = bulkAddedItems();
-  if (!items.length && !left) return null;
+  const held = BULK.run.filter((key) => bulkDone(key).held).length, items = BULK.run.filter((key) => bulkDone(key).added && !bulkDone(key).held).map((key) => bkshGuessItem(key).item).filter(Boolean);
+  if (!items.length && !left && !held) return null;
   const sums = bulkSums(items), results = bulkSheet().ctl.view().results || {}, numbers = items.map((item) => (results[item.key] || {}).entry_no).filter(Boolean);
   const classes = [...new Set(items.map((item) => (item.event && item.event.class) || ''))], account = classes.length === 1 && typeof bgbAccountName === 'function' ? bgbAccountName(bulkChart(), classes[0]) : '';
-  return { count: items.length, account, total: sums.total, tax: sums.tax, first: numbers[0] || '', last: numbers[numbers.length - 1] || '', left: left || 0 };
+  return { count: items.length, account, total: sums.total, tax: sums.tax, first: numbers[0] || '', last: numbers[numbers.length - 1] || '', left: left || 0, held };
 }
 /** the summary in words (the figures are the run's own, nothing is added here) */
 function bulkSummaryWords(summary) {
   const amountOf = (minor) => bkMoney(minor, bulkCurrency());
   const stays = summary.left ? txn('{count} left, shown on this page', '{count} left, shown on this page', summary.left, {}) : '';
-  if (!summary.count) return stays;
+  const waits = summary.held ? bankHeldWords(summary.held) : ''; /* never "added" for what waits for the owner */
+  if (!summary.count) return [waits, stays].filter(Boolean).join(' · ');
   const head = summary.account ? txn('{count} entry added to {account}', '{count} entries added to {account}', summary.count, { account: summary.account }) : txn('{count} entry added', '{count} entries added', summary.count, {});
   const numbers = !summary.first ? '' : summary.first === summary.last ? summary.first : txf('entries {first} … {last}', { first: summary.first, last: summary.last });
-  return [head, amountOf(summary.total), summary.tax > 0 ? bulkTaxWords(amountOf(summary.tax)) : '', numbers, stays].filter(Boolean).join(' · '); /* sum-ok: words joined side by side, no figure made */
+  return [head, amountOf(summary.total), summary.tax > 0 ? bulkTaxWords(amountOf(summary.tax)) : '', numbers, waits, stays].filter(Boolean).join(' · '); /* sum-ok: words joined side by side, no figure made */
 }
 /** the summary stays on the page after a run (the strip's own place), with the way to the Day book; it goes at its cross, at the next run or when the owner leaves Bank */
 function bulkSummarySet(summary) {

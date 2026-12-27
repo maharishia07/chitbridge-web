@@ -50,7 +50,7 @@ function bflPickAccount(row) {
 /** the bank, the books and the difference as the page read them from the server */
 function bflFiguresHtml() {
   const figures = typeof bankFigures === 'function' ? bankFigures() : null;
-  return figures ? '<p class="bfl-figures" data-testid="bank-flow-figures">' + bkstE(txf('Statement {s} · Your books {b} · Difference {d}', { s: figures.statement, b: figures.books, d: figures.gap })) + '</p>' : '';
+  return figures ? '<p class="bfl-figures" data-testid="bank-flow-figures">' + bkstE(txf('Statement {s} · Your books {b} · Difference {d}', { s: figures.statement, b: figures.books, d: figures.gap })) + (figures.dir ? ' · ' + bkstE(figures.dir) : '') + '</p>' : '';
 }
 function bflLineHtml(row) {
   const item = row.item, key = item.key, words = bkstE(item.line.narration || ''), money = (minor) => (minor > 0 ? bkstE(bkMoney(minor, bulkCurrency())) : '');
