@@ -35,7 +35,7 @@ const bkpButton = (code, id, words, call) => '<button data-cbsid="' + code + '" 
 /** who made a rule and on what day */
 const bkpMade = (row) => [row.by_name, row.at ? bankStoreDayOf(row.at) : ''].filter(Boolean).join(' · ');
 /** what a rule does with a line, in words */
-const bkpPosting = (row) => (row.on ? tx('Suggests, a person accepts') : tx('Switched off'));
+const bkpPosting = (row) => (typeof bkrpWords === 'function' ? bkrpWords(row) : row.on ? tx('Suggests, a person accepts') : tx('Switched off'));
 /** one written rule: its conditions, for whom, what it posts, who and when, its buttons */
 function bkpRow(row) {
   const id = escJs(row.id);
@@ -43,7 +43,7 @@ function bkpRow(row) {
     ? '<small>' + esc(tx('For a different answer here, make your own rule.')) + '</small>'
     : bkpButton('BKS017-B66', 'bkp-change', tx('Change'), 'bkpEdit(\'' + id + '\')') + ' ' +
       bkpButton('BKS017-B02', 'bkp-switch', row.on ? tx('Switch off') : tx('Switch on'), 'bkpSwitch(\'' + id + '\')') + ' ' +
-      bkpButton('BKS017-B03', 'bkp-forget', tx('Delete'), 'bkpAsk(\'' + id + '\')');
+      bkpButton('BKS017-B03', 'bkp-forget', tx('Delete'), 'bkpAsk(\'' + id + '\')') + (typeof bkrpButton === 'function' ? bkrpButton(row) : '');
   return '<tr data-testid="bkp-row"><td>' + esc(row.side === 'out' ? tx('Money out') : tx('Money in')) + '</td><td>' + esc(bkwWhenWords(row.when)) + '</td>' +
     (bkgForCell(row) || '<td>' + esc(tx('This client')) + '</td>') +
     '<td>' + esc(bkwAnswerWords(row)) + '</td><td>' + esc(bkpPosting(row)) + '</td><td>' + esc(bkpMade(row)) + '</td><td>' + buttons + bkgButtons(row) + '</td></tr>';
