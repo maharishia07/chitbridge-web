@@ -131,6 +131,7 @@ function stand() {
       if (S.box && p === '/api/books/bank/statement-files' && m === 'GET') return J(r, 200, boxAnswer(u.searchParams));
       if (S.box && p === '/api/books/bank/statement-files/f1/file') return r.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream' }, body: CSV });
       if (S.box && p === '/api/books/bank/log') return J(r, 200, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: [], posted: [], exceptions: [] });
+      if (p === '/api/test/trouble') return J(r, 404, { error: 'Not found', message: 'stand-in' }); /* a shop that is not a test shop: no "Try trouble" button floats over the page */
       return J(r, 200, {});
     });
     const seed = 'try { if (!sessionStorage.getItem("w")) { sessionStorage.setItem("w","1"); localStorage.setItem("cb_sess", ' + JSON.stringify(JSON.stringify(o.who || OWNER)) + '); '
@@ -438,10 +439,18 @@ function stand() {
   ok('B12', moved.n === 1 && moved.under.includes(await narration(p, 1)), 'the next line\'s press moves the card to that line: one card at a time');
   await openCard(p, 1);
   ok('B12', (await cards(p)).n === 0, 'the same press again shuts the card');
-  const box = p.locator(sel('bank-flow-own')).first();
-  const picked = (await box.locator('option').count()) > 1 ? (await box.selectOption({ index: 1 }))[0] : '';
-  await p.waitForTimeout(600);
-  ok('B12', !!picked && (await p.locator(sel('bank-flow-own')).first().inputValue()) === picked && writes().length === w2, 'an account picked in the row stays picked, and nothing is written by opening or picking (' + picked + ')');
+  /* the row's own box: with its tax kind known the pick is laid on the line and the box gives way to the account's name, so the row is read again by its place */
+  const boxOf = sel('bank-flow-own-account');
+  const at = await p.locator(sel('bank-flow-line')).evaluateAll((rows, own) => rows.findIndex((r) => r.querySelector(own)), boxOf);
+  const line = p.locator(sel('bank-flow-line')).nth(at);
+  let picked = '', named = '';
+  if (at >= 0) {
+    picked = (await line.locator(boxOf).selectOption({ index: 1 }))[0];
+    named = (await line.locator(boxOf + ' option').nth(1).textContent()).trim();
+    await p.waitForTimeout(600);
+  }
+  const stays = !!picked && ((await line.locator(boxOf).count()) ? (await line.locator(boxOf).inputValue()) === picked : (await line.locator('td:nth-child(6)').innerText()).includes(named));
+  ok('B12', stays && writes().length === w2, 'an account picked in the row stays on that line, and nothing is written by opening or picking (' + picked + ' ' + named + ')');
   await ctx.close();
 
   /* ── B9 · rule 13 ── */
