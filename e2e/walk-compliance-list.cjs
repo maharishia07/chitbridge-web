@@ -15,7 +15,7 @@ const PARTS = ['public/app/place-risk-compliance.js', 'public/app/cap-readiness-
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 let pass = 0, fail = 0;
 const ok = (what, cond, info) => { if (cond) { pass++; console.log('  ok   ' + what); } else { fail++; console.log('  FAIL ' + what + (info === undefined ? '' : ' :: ' + String(info).replace(/\s+/g, ' ').slice(0, 400))); } };
-const day = (offset) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + offset * 864e5));
+const day = (offset) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + offset * 864e5)); // clock-ok: the day is read in Sydney, the walk's shop country, not the server's clock day
 
 async function call(method, where, body, token) {
   await new Promise((r) => setTimeout(r, 400));
