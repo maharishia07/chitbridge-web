@@ -119,3 +119,5 @@
   .bfl-lines tr[data-testid="bank-flow-line"] td:nth-child(6) select { flex: 1 1 0; min-width: 0; }
   .bfl-lines tr[data-testid="bank-flow-line"] td:nth-child(6) small { flex-basis: 100%; }
 }
+/* Answered on a wide page: the account over what did it, Undo at the end of the cell, so a line is two high */
+@media (min-width: 701px) { .bfl-done { display: flex; gap: 8px; align-items: center; justify-content: space-between; } }

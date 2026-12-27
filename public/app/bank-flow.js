@@ -257,8 +257,10 @@ function bflFill(data) {
   });
 }
 /* ── page 4: statements by month ── */
+/** the shop's day: the read's own when it sends one (the statements box does not), else the page's */
+const bflToday = (data) => String(data.today || (typeof bkToday === 'function' ? bkToday() : ''));
 function bflCellHtml(data, account, month) {
-  if (month > String(data.today || '').slice(0, 7)) return '<td></td>';
+  if (month > bflToday(data).slice(0, 7)) return '<td></td>';
   const id = 'bank-flow-cell-' + bkstE(account.account_id) + '-' + month, waits = bkcToAnswer(account, month), name = bkstAccountName(account) + ' · ' + bkhMonthLong(month);
   const look = bkcSigned(account, month) ? ['done', '✓', tx('Signed off')] : waits > 0 ? ['due', String(waits), txn('{count} line to answer', '{count} lines to answer', waits, {})] : bflFilesOf(data, account, month).length ? ['open', '·', tx('Not signed off')] : ['gap', tx('Add'), tx('No statement')];
   return '<td>' + bflPress(look[0] === 'gap' ? 'add' : 'month', account, month, '<span aria-hidden="true">' + bkstE(look[1]) + '</span><span class="sr-only">' + bkstE(name + ': ' + look[2]) + '</span>', id, 'bfl-cell is-' + look[0]) + '</td>';
@@ -309,7 +311,7 @@ function bflStepBody(data, account, month, tab) {
 /** steps 3 and 4: the figures or the sign-off once the statement is read, else the month's own row */
 function bflCheckBody(data, account, month, tab) {
   const row = bhcRows(data, account).filter((one) => one.month === month)[0], read = bflReadHtml(account, month, tab);
-  if (read) return read + (tab === 'months' && row && bkcSigned(account, month) ? bhtMonthRow(account, row) : '') ;
+  if (read) return read + (tab === 'months' && row && (typeof bflSigned === 'function' ? bflSigned(account, month) : bkcSigned(account, month)) ? bhtMonthRow(account, row) : ''); /* a sign-off the books moved under still has its Re-open here */
   return row ?'<div data-testid="bank-flow-month-row">' + bhtMonthRow(account, row) + '</div>' : '<p class="pe-note">' + bkstE(tx('No statement')) + '</p>';
 }
 /** the months before and after that have a statement, so nobody is held on one month */
@@ -327,7 +329,7 @@ function bflMonthHtml(data, account) {
 /** a door that names no month: the newest statement's */
 function bflNameMonth(data, account) {
   if (bankHubNow().month || bankHubNow().tab === 'statements') return;
-  bankHubNow().month = String((bhtNewestFile(account) || {}).period_to || data.today || '').slice(0, 7);
+  bankHubNow().month = String((bhtNewestFile(account) || {}).period_to || bflToday(data)).slice(0, 7);
 }
 /** one account's page: the month when one is named, else the account */
 function bflAccountPage(data, account) {

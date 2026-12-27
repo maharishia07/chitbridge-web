@@ -52,7 +52,7 @@ function bflDoneLineHtml(item, rows, signed) {
   const row = rows.get(item), money = (minor) => (minor > 0 ? bkstE(bkMoney(minor, bulkCurrency())) : ''); /* sum-ok: a zero test on the line's own amount */
   const undo = !signed && row && bankMayUndo(row) && !bkbReadOnly() ? ' <button type="button" data-cbsid="BKS014-B37" class="bks-btn" data-testid="bank-line-undo" data-key="' + bkstE(item.key) + '" onclick="bkbLineAct(this.dataset.key,\'undo\')">↶ ' + bkstE(tx('Undo')) + '</button>' : '';
   const account = '<span data-testid="bank-flow-done-account">' + bkstE(bflDoneAccount(row)) + '</span>' + (row ? '<small data-testid="bank-flow-did">' + bkstE(bflWhatDidIt(item, row)) + '</small>' : '');
-  return '<tr data-testid="bank-flow-done"><td></td><td>' + bkstE(bkDate(item.line.date)) + '</td><td>' + bkstE(item.line.narration || '') + '</td><td class="num">' + money(item.line.credit_minor) + '</td><td class="num">' + money(item.line.debit_minor) + '</td><td>' + account + undo + '</td></tr>';
+  return '<tr data-testid="bank-flow-done"><td></td><td>' + bkstE(bkDate(item.line.date)) + '</td><td>' + bkstE(item.line.narration || '') + '</td><td class="num">' + money(item.line.credit_minor) + '</td><td class="num">' + money(item.line.debit_minor) + '</td><td><div class="bfl-done"><div>' + account + '</div>' + undo + '</div></td></tr>';
 }
 /** is the month signed off (a sign-off that no longer agrees with the books still counts) */
 function bflSigned(account, month) {
@@ -60,8 +60,10 @@ function bflSigned(account, month) {
 }
 /** a signed month: no line is undone here until the sign-off is re-opened (as "Undo this statement", api lib/bank-statement-undo.js); step 4 holds the Re-open */
 function bflSignedHtml(account, month) {
-  return '<p class="pe-warn" role="status" data-testid="bank-flow-shut">' + bkstE(tx('This month is signed off. Re-open the sign-off first, then undo a line.')) + ' ' +
-    bflPress('months', account, month, bkstE(tx('4 Sign off')), 'bank-flow-go-signoff', 'bks-link') + '</p>';
+  /* only the newest sign-off can be re-opened: with a later month signed, the words and the press go there first */
+  const newest = typeof bkhNewestSignOff === 'function' ? String((bkhNewestSignOff(account) || {}).period_to || '').slice(0, 7) : '', first = newest > month ? newest : month;
+  const words = first === month ? tx('This month is signed off. Re-open the sign-off first, then undo a line.') : txf('This month is signed off. Re-open the sign-off of {m} first: only the newest can be re-opened.', { m: bkhMonthLong(first) });
+  return '<p class="pe-warn" role="status" data-testid="bank-flow-shut">' + bkstE(words) + ' ' + bflPress('months', account, first, bkstE(tx('4 Sign off')), 'bank-flow-go-signoff', 'bks-link') + '</p>';
 }
 /** a locked month says before the press where the reversal will be dated (api lib/books-reversal-date.js: the first open day), so Undo stays */
 function bflLockedHtml(month, items) {
