@@ -98,6 +98,10 @@ function bgbStatementChanged() {
   Object.assign(GROUP_BOARD, { stamp, open: '', odd: {}, move: 'none', as: 'lines', sel: {}, seen: '', top: 0 }, BGB_NO_ANSWER, BGB_NO_LIMITS);
   if (typeof bulkForgetLeft === 'function') bulkForgetLeft();
 }
+/** a group of the other tab is not open here */
+function bgbEnterTab(shown) {
+  if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }, BGB_NO_ANSWER, BGB_NO_LIMITS);
+}
 /** the board: the groups, and how much of the statement they hold (a share of the money, whole percent read from the lines' own totals) */
 /** the ONE board is on two tabs: Needs you (the lines nobody guessed) and Guessed (the likely guesses, confirmed by group); each tab hands in its own lines, and the pick, the review line, the post are the same */
 function bgbBoardHtml(items, tabName) {
@@ -106,7 +110,7 @@ function bgbBoardHtml(items, tabName) {
   if (typeof bgwLater === 'function') bgwLater();
   if (typeof bwnLater === 'function') bwnLater();
   const shown = tabName === 'guessed' ? 'guessed' : 'needs';
-  if (GROUP_BOARD.tab !== shown) Object.assign(GROUP_BOARD, { tab: shown, open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }, BGB_NO_ANSWER, BGB_NO_LIMITS); /* a group of the other tab is not open here */
+  bgbEnterTab(shown);
   GROUP_BOARD.guessedKeys = shown === 'guessed' ? items.map((item) => item.key) : [];
   const groups = bgbGroups(shown === 'needs' && typeof bulkRunItems === 'function' ? bulkRunItems(items) : items); /* a run's own lines stay on the board until each is added (bank-bulk.js bulkRunItems) */
   if (groups.length < 1 || (GROUP_BOARD.view === 'payee' && !groups.some((group) => group.key))) return ''; /* a payee view with nothing to group has no board; the other views always split what there is */
@@ -431,12 +435,16 @@ function bgbInvoiceWords(count, pointer) {
 const bgbNeedItems = () => (GROUP_BOARD.tab === 'guessed' ? GROUP_BOARD.guessedKeys.map((key) => bgbItem(key)).filter(Boolean) : bulkNeedItems()); /* the lines of the tab the board is on */
 /** each line once (a laid line may still be listed on Needs you) */
 const bgbUnique = (items) => [...new Map(items.map((item) => [item.key, item])).values()];
+/** what keeps the run's progress on screen: the window's own, else the picked calendar's; 0 = neither */
+function bgbRunTimer() {
+  return GROUP_BOARD.win ? setInterval(bgwProgressPaint, 250) : GROUP_BOARD.pickedOnly ? setInterval(bwnLater, 500) : 0;
+}
 /** the run after Yes: one runner, one post for both sets; the lines left for later are not in it. The calendar view stays open with its picks cleared, so what was left is read where it was picked */
 async function bgbRun(keys) {
   BULK.keys = keys;
   BULK.held = false;
   if (GROUP_BOARD.win || GROUP_BOARD.wantWin) GROUP_BOARD.ran = keys; /* the window says how far the run is */
-  const moving = GROUP_BOARD.win ? setInterval(bgwProgressPaint, 250) : GROUP_BOARD.pickedOnly ? setInterval(bwnLater, 500) : 0;
+  const moving = bgbRunTimer();
   if (moving && GROUP_BOARD.win) queueMicrotask(bgwStart); /* at the run's first wait: by then it says it is on */
   try {
     await bulkRun(keys);

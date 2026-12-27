@@ -1,6 +1,7 @@
 /* app/trouble-door.js — the small "Try trouble" button of the Bank page, on a test server in a test shop only.
  * ID        CMP096
  * OWNER     cb-structure
+ * CARD      29-qa-test-tooling-ux-locale-and-design-system/walks-and-the-e2e-harness
  * RISK      security
  * OWNS      the three locks on the trouble maker: (1) a local or SIT host name, (2) the server's own yes (GET /api/test/trouble: a test server AND a shop marked is_test),
  *           (3) the file trouble-maker.js is named here and nowhere else, so no page loads it by itself · what the Bank page tells the trouble maker
@@ -33,23 +34,27 @@
       return words.filter(Boolean).join(' · ').slice(0, 300);
     },
     count: function (refs) {
-      return api('troubleCount', { body: { refs: refs } }).catch(function () { return null; });
+      return api('troubleCount', { body: { refs: refs } }).catch(function (failure) {
+        if (window.cbQuiet) window.cbQuiet('trouble:count', failure); /* shown as "not read" */
+        return null;
+      });
     }
   };
+  /** the "Try trouble" button: shown on the Bank page, or while a run is on */
   function button() {
-    var one = document.createElement('button');
-    one.type = 'button';
-    one.textContent = 'Try trouble';
-    one.setAttribute('data-testid', 'try-trouble');
-    one.setAttribute('data-cbsid', 'CMP096-B06');
-    one.style.cssText = 'position:fixed;right:14px;bottom:56px;z-index:2147483000;border:1px solid var(--amber-i);background:var(--surface);color:var(--amber-i);border-radius:20px;padding:6px 14px';
-    one.addEventListener('click', function () { window.CBTrouble.open(); });
+    var control = document.createElement('button');
+    control.type = 'button';
+    control.textContent = 'Try trouble';
+    control.setAttribute('data-testid', 'try-trouble');
+    control.setAttribute('data-cbsid', 'CMP096-B06');
+    control.style.cssText = 'position:fixed;right:14px;bottom:56px;z-index:2147483000;border:1px solid var(--amber-i);background:var(--card);color:var(--amber-i);border-radius:20px;padding:6px 14px';
+    control.addEventListener('click', function () { window.CBTrouble.open(); });
     /* an open payments window sits above the page: the button goes with it */
     setInterval(function () {
       var onBank = /^#bank/.test(location.hash) || window.CBTrouble.armed();
       var home = document.querySelector('dialog[open]:not([id^="trouble"])') || document.body;
-      if (one.parentNode !== home) home.appendChild(one);
-      one.hidden = !onBank;
+      if (control.parentNode !== home) home.appendChild(control);
+      control.hidden = !onBank;
     }, 1000);
   }
   function load() {

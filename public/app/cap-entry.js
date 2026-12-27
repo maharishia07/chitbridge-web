@@ -555,19 +555,19 @@ function enOwnField(k, lab, tid, v, on, select) {
     box = opened
       ? '<span class="en-addown" data-testid="en-addown"><input data-cbsid="SCR022-I09" data-testid="en-addown-name" id="en_addown_name" maxlength="60" placeholder="' + esc(tx(door.hint)) + '" value="' + esc(EN.addOwnName || '') + '" oninput="EN.addOwnName=this.value"> <button data-cbsid="CMP007" type="button" class="en-btn pri" data-testid="en-addown-go" onclick="enOwnAdd(this.dataset.k)" data-k="' + esc(k) + '">' + esc(tx('Add account')) + '</button> <button data-cbsid="CMP003" type="button" class="en-btn" onclick="EN.addOwn=null;enPaint()">' + esc(tx('Cancel')) + '</button></span>' + (EN.addOwnErr ? '<span class="en-bad" role="alert">' + esc(EN.addOwnErr) + '</span>' : '')
       : '<button data-cbsid="CMP007" type="button" class="en-btn" data-testid="en-addown-open" data-k="' + esc(k) + '" onclick="EN.addOwn=this.dataset.k;EN.addOwnErr=&quot;&quot;;enPaint()">+ ' + esc(tx(door.open)) + '</button>';
-  if (ours) box = bankNewShown() ? '<button data-cbsid="CMP007" type="button" class="en-btn" data-testid="en-addown-open" data-k="' + esc(k) + '" onclick="enBankNew(this.dataset.k)">+ ' + esc(tx('Add a bank account')) + '</button>' : '';
+  if (ours) box = typeof bankNewShown === 'function' && bankNewShown() ? '<button data-cbsid="CMP007" type="button" class="en-btn" data-testid="en-addown-open" data-k="' + esc(k) + '" onclick="enBankNew(this.dataset.k)">+ ' + esc(tx('Add a bank account')) + '</button>' : '';
   return '<label class="en-f"><span>' + esc(lab) + '</span>' + (select || enSelect(tid, enOwnOptions(), v, on)) + '</label>' + box;
 }
 /** the new bank account is read in and put in the field that asked for it */
 function enBankNew(k) {
-  bankNewOpen(async function (code) {
+  if (typeof bankNewOpen === 'function') bankNewOpen(async function (code) {
     try {
       var again = await api('booksAccounts', { fresh: true });
       EN.accounts = (again && again.accounts) || EN.accounts;
       EN.v[k] = code;
       EN.pv = null;
     } catch (failure) {
-      bkQuiet('entry bank account', failure);
+      toast(cbRefusalSaid(failure, tx('Could not read your accounts.')));
     }
     enPaint();
   });
@@ -915,7 +915,7 @@ async function enSaveWrite() {
   var body = enBody();
   if (EN.photo) body.attachment = EN.photo;
   try {
-    var reply = enActingAdviser() ? await CBBooksActing.prepare(api, tx, body, bkToday().slice(0, 7)) : await api('booksEventPost', { body: body });
+    var reply = enActingAdviser() ? await CBBooksActing.prepareJournal(api, tx, body, bkToday().slice(0, 7)) : await api('booksEventPost', { body: body });
     EN.saved = reply || {}; EN.saving = false; EN.ref = null;
     if (EN.saved.state === 'waiting_accept' && EN.saved.action_id && !EN.saved.entry_no) enSavedHeld(EN.saved);
     else if (!EN.saved.prepared || EN.saved.posted) enSavedTell(EN.saved);

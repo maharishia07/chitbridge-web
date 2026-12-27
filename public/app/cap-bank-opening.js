@@ -126,6 +126,10 @@ function bankAddBlocker() {
   const offer = facts.offer || null;
   return { words: offer ? txf('First record the opening balance ({figure})', offer) : tx('First confirm this is the right bank account'), offer };
 }
+/** what Confirm will do, said before the press */
+function bankConfirmWords(code) {
+  return code === 'future_dated_lines' ? tx('The books do not take a line dated in the future, so it will not be added. Confirm to go on with the other lines.') : tx('Confirm it to go on.');
+}
 /** ACC-447: the second reason Add is held, said BEFORE the press: the statement check has a question still unanswered (a line dated after today, a line before the books start). { words: the check's own sentence, confirm: its code } or null; the Confirm button is the controller's own confirmCheck, nothing new */
 function bankCheckBlocker() {
   const check = typeof bkbCheck === 'function' ? bkbCheck() : null,
@@ -133,7 +137,7 @@ function bankCheckBlocker() {
     item = owed.length ? ((check.items || []).filter((one) => one.code === (owed[0].code || owed[0]))[0] || null) : null;
   if (!item) return null;
   /* the books refuse a line dated in the future (POST /events: "That date is in the future.", seen on sit-x3), so confirming is only "go on with the others": it says so before the press */
-  const then = item.code === 'future_dated_lines' ? tx('The books do not take a line dated in the future, so it will not be added. Confirm to go on with the other lines.') : tx('Confirm it to go on.');
+  const then = bankConfirmWords(item.code);
   return { words: [tx(item.why), item.code === 'opening_not_books' && typeof bankSoRemainderWords === 'function' ? bankSoRemainderWords() : '', then].filter(Boolean).join(' '), offer: null, confirm: item.code };
 }
 /** ACC-447: the owner of the books ticks the question the statement check asked; the statement is read again and the page paints */
@@ -320,14 +324,16 @@ function bankSummaryNextWords(waiting) {
 function bankAnswerButton(testid, label) {
   return '<button data-cbsid="BKS014-B72" type="button" class="pri bk-primary" data-testid="' + testid + '" onclick="bankTraverseAnswer()">' + bkbE(label) + '</button>';
 }
+/** the sign-off button of a stored statement, where that part is loaded */
+const bankSignHtml = () => (typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '');
 /** the button of the summary: record the opening (the blocker's button, while the opening question is open) · answer the lines · sign off; '' for a reader who may do none */
 function bankSummaryButtonHtml(figures, keys) {
-  if (bkbReadOnly()) return typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
+  if (bkbReadOnly()) return bankSignHtml();
   const record = bankSummaryRecord(); /* ACC-518: the blocker's own button, the same words the row and the Add button say */
   if (record) return record;
   if (bankBeforeDoorHtml('bank-summary-before-door')) return bankBeforeDoorHtml('bank-summary-before-door').replace('class="act bb-door"', 'class="pri bk-primary"'); /* ACC-510b: every line is before the books start: the one button is the door to the opening balance */
   if (keys.length && bkbMayAct() && !bkbSeatNoPost()) return bankAnswerButton('bank-summary-answer', bankSummaryNextWords(keys.length));
-  return (figures.nil || figures.explained) && typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
+  return figures.nil || figures.explained ? bankSignHtml() : '';
 }
 /** the sentence under the figures is drawn only when it says more than the button (lines waiting, lines before the books start); otherwise only a screen reader hears it */
 const bankSaySpoken = (waits, before, ready) => (waits || before || ready ? '' : ' sr-only');
@@ -360,6 +366,10 @@ function bankSummaryChipsHtml(before, mismatch) {
   const counts = bankLineCounts(), toGo = counts.toAdd, waits = counts.waiting, status = before && !toGo ? 'Before your books start' : toGo ? 'In progress' : waits ? 'Waiting for the owner' : CBBankWaiting.state() === 'unknown' ? 'Not known' : 'Matched'; /* ACC-447b: Matched only when nothing waits and the waiting list was read */
   return '<div class="bkt-chips"><span class="bkt-chip' + (status === 'In progress' || status === 'Matched' ? ' sr-only' : '') + '" data-testid="bank-summary-status">' + bkbE(tx(status)) + '</span>' + (mismatch ? '<span class="bkt-chip" data-testid="bank-summary-account-ok">○ ' + bkbE(tx('Check the account')) + '</span>' : '') + '</div>';
 }
+/** the bar says how far the answers are: not drawn at 0 */
+function bankSummaryBarHtml(total) {
+  return bankLineCounts().inBooks ? CBBankBand.progressHtml({ total: total, inBooks: bankLineCounts().inBooks }, 'bank-summary') : '';
+}
 /** screen 1: the account and period, opens to closes, the status, ONE sentence, ONE button, and the two ways on */
 function bankSummaryHtml(figures) {
   const parsed = BANK_PAGE.parsed, facts = bankOpeningFacts(), offer = facts && facts.offer, keys = bankTraverseKeys(), before = bankBeforeStart().count;
@@ -372,7 +382,7 @@ function bankSummaryHtml(figures) {
     (typeof bankSummaryFiguresHtml === 'function' ? bankSummaryFiguresHtml(figures) : '') + (typeof bankSoOnTheWayHtml === 'function' ? bankSoOnTheWayHtml() : '') + /* mock 04: three LABELLED figures, no unlabelled range */
     bankSummaryChipsHtml(before, mismatch) + bankSummaryHeldHtml() +
     '<p class="bkt-say' + bankSaySpoken(waits, before, ready) + '" data-testid="bank-summary-say" aria-live="polite">' + bkbE(sentence) + '</p>' +
-    (bankLineCounts().inBooks ? CBBankBand.progressHtml({ total: parsed.lines.length, inBooks: bankLineCounts().inBooks }, 'bank-summary') : '') + /* the bar says how far the answers are: not drawn at 0 */
+    bankSummaryBarHtml(parsed.lines.length) +
     '<div class="bkt-acts">' +
     '<button data-cbsid="BKS014-B74" type="button" class="bks-link" data-testid="bank-summary-all" onclick="bankTraverseGo(\'all\')">' + bkbE(tx('All lines')) + '</button>' +
     bankSummaryMoreHtml() + '</div>' + bankSummaryDetailsHtml(figures) + '</div>'

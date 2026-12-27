@@ -35,7 +35,7 @@ for (const name of pages) {
   if (users.length) assert.ok(at('risk-parts.js') >= 0 && users.every((found) => at('risk-parts.js') < found), name + ': risk-parts.js must load before the parts and cap-books-risk.js');
 }
 /* a part file is fetched by books-places.js and adds itself at once, so the frame stands on that page before the fetcher */
-const accounts = fs.readFileSync(path.join(__dirname, '../public/accounts.html'), 'utf8');
+const accounts = require('../e2e/lib/page-text.cjs').pageText('accounts.html');
 assert.ok(accounts.indexOf('<script src="/app/risk-parts.js">') >= 0 && accounts.indexOf('<script src="/app/risk-parts.js">') < accounts.indexOf('<script src="/app/books-places.js">'), 'risk-parts.js must stand before books-places.js');
 require('../public/app/place-risk-operations.js');
 on = ['risk-operations'];

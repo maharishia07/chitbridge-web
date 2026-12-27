@@ -55,7 +55,9 @@ const valueOf = (html, id) => { const tag = (html.match(new RegExp('<input[^>]* 
   check(!/required/.test(sandbox.REG.err) && valueOf(html, 'r_name') === 'reedaudit' && valueOf(html, 'r_email') === 'not-an-email', 'a bad email keeps both boxes and names the email, not "required"');
   /* THE SHAPE, swept over every app file (W3-01 pattern): a function that reads boxes with val() and then sets an error and repaints is a "refusal repaint".
      Only the Register form does today; a new one fails here until it is named in KNOWN with its own keep-what-was-typed proof. */
-  const KNOWN = ['register-form.js', 'register-country.js']; /* the second-contact step (regSecondGo) is the same screen: its proof is the source pin below */
+  const KNOWN = ['register-form.js', 'register-country.js', 'books-journals-all.js']; /* the second-contact step (regSecondGo) is the same screen: its proof is the source pin below; so is the journal's send-back reason */
+  const journals = read('app/books-journals-all.js'), sendBack = journals.slice(journals.indexOf('function sendBack'));
+  check(sendBack.indexOf('view.reason = reason') > -1 && sendBack.indexOf('view.reason = reason') < sendBack.indexOf('view.why = failure.message') && journals.includes("value=\"' + root.esc(view.reason || '')"), 'a refused send-back keeps the typed reason in its box');
   const appDir = path.join(__dirname, '..', 'public', 'app');
   const ERR = /\.(err|error|msg|why|warn|problem)\s*=\s*(?!null|''|""|false)[^;=]+;/, REPAINT = /(render|paint|draw|redraw|refresh|show|open)\w*\(/i;
   const flagged = new Set();

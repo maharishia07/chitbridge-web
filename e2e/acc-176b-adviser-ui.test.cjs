@@ -69,7 +69,7 @@ check(new Set(codeList).size === codeList.length - 0 || codeList.filter((c, i) =
 /* (9) prepare: the entry sheet PREPARES under an adviser, from the owner's books page opened for the store */
 const pub = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8');
 const entry = pub('app/cap-entry.js') + pub('app/cap-entry-preview.js'), core = pub('app/core.js'), accounts = pageText('accounts.html');
-check(entry.includes("enActingAdviser() ? await CBBooksActing.prepare(api, tx, body, bkToday().slice(0, 7)) : await api('booksEventPost'"), 'Save under an adviser grant prepares; any other login posts as before');
+check(entry.includes("enActingAdviser() ? await CBBooksActing.prepareJournal(api, tx, body, bkToday().slice(0, 7)) : await api('booksEventPost'"), 'Save under an adviser grant prepares; any other login posts as before');
 check(acting.includes("body({ kind: 'journal', body: journal, client_ref: entry.client_ref, working_month: month })") && acting.includes('if (!entry.date) throw'), 'prepare sends store_id, kind journal, the body, client_ref and working_month, and needs the date');
 check(core.includes("typeof CBBooksActing !== 'undefined' ? CBBooksActing.headers() : {}") && core.includes('...actingHeaders()'), 'every request of a page acting for a store carries its headers; other pages send none');
 check(accounts.includes('CBBooksActing.fromAddress(location.search)') && acting.includes("band.id = 'acting-band'") && accounts.includes('CBBooksActing.startPage(') && view.includes('CBBooksActing.journalWords()') && acting.includes("'Prepare a journal'"), 'the books page reads the store from its address and shows the banner; the workspace offers Prepare a journal');

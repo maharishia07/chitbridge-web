@@ -85,7 +85,8 @@ const run = (expr) => vm.runInContext(expr, box);
 
   // menu data and hash words
   assert.ok(run('MENU_VIEWS.length') > 20 && run("MENU_VIEWS.some((v) => v[0] === 'daybook')"));
-  same(run("NAV_GROUPS.map((g) => g[0])"), ['', 'Books', 'Outstandings', 'Period end', 'Setup']);
+  same(run("NAV_GROUPS.map((g) => g[0])"), ['', 'Books', 'Outstandings', 'Period end', 'Setup', '']);
+  same(run('NAV_GROUPS[NAV_GROUPS.length - 1][1]'), ['overview', 'risk']); /* 27 Dec: the two pages about the business stand last, with no heading */
   box.location.hash = '#/bas/x';
   assert.strictEqual(run('hashPageOf')(), 'gstclose', 'bas is the tax close view');
   box.location.hash = '#daybook';
@@ -109,7 +110,8 @@ const run = (expr) => vm.runInContext(expr, box);
   assert.strictEqual(box.navGroupShut('Books', ['tb'], 'daybook', { Books: true }), true);
   assert.strictEqual(box.navGroupShut('Books', ['tb'], 'daybook', { Books: false }), false);
   box.innerHeight = 700;
-  assert.strictEqual(box.navGroupShut('Books', ['tb'], 'daybook', {}), true, 'a short window folds the groups');
+  assert.strictEqual(box.navGroupShut('Setup', ['packs'], 'daybook', {}), true, 'a short window folds the groups');
+  assert.strictEqual(box.navGroupShut('Books', ['tb'], 'daybook', {}), false, 'but Books stays open: Bank at its head must show (27 Dec)');
   box.innerWidth = 700;
   assert.strictEqual(box.navGroupShut('Books', ['tb'], 'daybook', {}), false, 'but not on a narrow one');
   box.innerHeight = 900; box.innerWidth = 1200;

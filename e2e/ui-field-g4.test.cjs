@@ -32,6 +32,7 @@ sandbox.window = sandbox;
 vm.runInContext(read('app/ui.js'), sandbox);
 vm.runInContext(read('app/ui-field.js'), sandbox);
 vm.runInContext(read('app/cap-readiness.js'), sandbox);
+vm.runInContext(read('app/cap-readiness-renew.js'), sandbox); /* CMP-62: the sheet asks what is already held (rdPaper), loaded as the page loads it */
 
 const inputOf = (id) => (sheet.match(new RegExp('<(?:input|textarea)[^>]* id="' + id + '"[^>]*>')) || [''])[0];
 

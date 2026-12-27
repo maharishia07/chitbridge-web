@@ -16,7 +16,7 @@
   var SUPPLIER_ONLY_NOT = { query: 1 };
   var AGE_BANDS = { not_due: ['not_due'], d0_30: ['d0_30'], d31_60: ['d31_60'], over60: ['d61_90', 'd90_plus'] };
 
-  function money(minor) { return minor == null ? '—' : esc(bkMoney(minor, state.data.currency)); }
+  function moneyCell(minor) { return minor == null ? '—' : esc(bkMoney(minor, state.data.currency)); }
   function dayWords(value) { return value ? esc(shopDay(value, 'short')) : '—'; }
   function onSuppliers() { return state.side === 'pay'; }
   function option(value, words, chosen) { return '<option value="' + esc(value) + '"' + (value === chosen ? ' selected' : '') + '>' + esc(tx(words)) + '</option>'; }
@@ -64,12 +64,12 @@
   function lastCells(row) {
     if (!onSuppliers()) return '<td class="dr-n">' + lateWords(row) + '</td>';
     var short = row.after != null && row.after < 0; /* sum-ok: a sign only */
-    return '<td class="dr-n">' + dayWords(row.due) + '</td><td class="dr-n' + (short ? ' dr-late' : '') + '">' + money(row.after) + '</td><td>' + (short ? '<span class="dr-flag">' + esc(tx('More than you have')) + '</span>' : '') + '</td>';
+    return '<td class="dr-n">' + dayWords(row.due) + '</td><td class="dr-n' + (short ? ' dr-late' : '') + '">' + moneyCell(row.after) + '</td><td>' + (short ? '<span class="dr-flag">' + esc(tx('More than you have')) + '</span>' : '') + '</td>';
   }
   function lineHTML(row) {
     var open = state.open === row.id;
     return '<tr class="dr-row" data-party="' + esc(row.id) + '" data-testid="dues-' + esc(row.id) + '"><td><button type="button" class="dr-name" data-open="' + esc(row.id) + '" aria-expanded="' + open + '">' + esc(bkPartyLabel(row.id, row.name) || tx('Unnamed party')) + '</button>' + besideName(row.id) + '</td>' +
-      '<td class="dr-n">' + money(row.owed) + '</td>' + lastCells(row) + '</tr>' + (open ? '<tr class="dr-open"><td colspan="' + (onSuppliers() ? 5 : 3) + '">' + openHTML(row) + '</td></tr>' : '');
+      '<td class="dr-n">' + moneyCell(row.owed) + '</td>' + lastCells(row) + '</tr>' + (open ? '<tr class="dr-open"><td colspan="' + (onSuppliers() ? 5 : 3) + '">' + openHTML(row) + '</td></tr>' : '');
   }
   /** what stands beside a name, the old list's own: a foreign balance, and that this party is also on the other side */
   function besideName(id) {
@@ -86,7 +86,7 @@
     var heads = headsHTML();
     var who = onSuppliers() ? ['{n} supplier', '{n} suppliers'] : ['{n} customer', '{n} customers'];
     var total = rowsUnit().totalOf(rows, tileList(), state, state.data.currency);
-    return '<table class="dr-table" data-testid="duesrow-list"><thead><tr>' + heads + '</tr></thead><tbody>' + rows.map(lineHTML).join('') + '</tbody><tfoot><tr><td>' + esc(txn(who[0], who[1], rows.length, { n: rows.length })) + '</td><td class="dr-n" data-testid="duesrow-total">' + money(total) + '</td><td colspan="' + (onSuppliers() ? 3 : 1) + '"></td></tr></tfoot></table>';
+    return '<table class="dr-table" data-testid="duesrow-list"><thead><tr>' + heads + '</tr></thead><tbody>' + rows.map(lineHTML).join('') + '</tbody><tfoot><tr><td>' + esc(txn(who[0], who[1], rows.length, { n: rows.length })) + '</td><td class="dr-n" data-testid="duesrow-total">' + moneyCell(total) + '</td><td colspan="' + (onSuppliers() ? 3 : 1) + '"></td></tr></tfoot></table>';
   }
   /* ── an opened line: its bills, then what can be done ── */
   function actionsHTML(row) {
@@ -124,7 +124,7 @@
     var number = bill.bill_no || (bill.ref && !cbIsRawId(bill.ref) ? bill.ref : '');
     var said = (number ? txf('Bill {no}', { no: number }) : tx('Bill')) + (bill.date ? ' · ' + shopDay(bill.date, 'short') : '') + (bill.due_date ? ' · ' + txf('due {day}', { day: shopDay(bill.due_date, 'short') }) : '');
     var late = bill.days_overdue > 0 ? txn('{n} day late', '{n} days late', bill.days_overdue, { n: bill.days_overdue }) : bill.days_overdue === 0 ? tx('due today') : tx('not due'); /* sum-ok: a count of days, the server's */
-    return '<li><span>' + esc(said) + '</span><span class="dr-n">' + money(bill.owed_minor) + '</span><span>' + esc(late) + '</span><span>' + billDoor(bill, partyId) + billExtras(bill, partyId) + '</span></li>';
+    return '<li><span>' + esc(said) + '</span><span class="dr-n">' + moneyCell(bill.owed_minor) + '</span><span>' + esc(late) + '</span><span>' + billDoor(bill, partyId) + billExtras(bill, partyId) + '</span></li>';
   }
   function openHTML(row) {
     var held = state.bills[row.id];
@@ -161,15 +161,15 @@
     var cells = '';
     for (var n = 1; n <= last; n++) {
       var key = month + '-' + String(n).padStart(2, '0'), dayDue = found[key];
-      cells += '<div class="dr-day' + (dayDue ? ' dr-has' : '') + '" data-testid="duesrow-day-' + key + '"><span>' + n + '</span>' + (dayDue ? '<strong>' + money(dayDue.minor) + '</strong><small>' + esc(txn('{n} bill', '{n} bills', dayDue.count, { n: dayDue.count })) + '</small>' : '') + '</div>';
+      cells += '<div class="dr-day' + (dayDue ? ' dr-has' : '') + '" data-testid="duesrow-day-' + key + '"><span>' + n + '</span>' + (dayDue ? '<strong>' + moneyCell(dayDue.minor) + '</strong><small>' + esc(txn('{n} bill', '{n} bills', dayDue.count, { n: dayDue.count })) + '</small>' : '') + '</div>';
     }
-    return '<div class="dr-month"><button type="button" data-month="-1" aria-label="' + esc(tx('Previous')) + '">‹</button><h3>' + esc(shopDay(month + '-01', 'full').replace(/^0?1 /, '')) + '</h3><button type="button" data-month="1" aria-label="' + esc(tx('Next')) + '">›</button></div>' +
+    return '<div class="dr-month"><button type="button" data-month="-1" title="' + esc(tx('Previous')) + '" aria-label="' + esc(tx('Previous')) + '">‹</button><h3>' + esc(shopDay(month + '-01', 'full').replace(/^0?1 /, '')) + '</h3><button type="button" data-month="1" title="' + esc(tx('Next')) + '" aria-label="' + esc(tx('Next')) + '">›</button></div>' +
       '<div class="dr-cal">' + names + '<i></i>'.repeat(lead) + cells + '</div>';
   }
   function patternHTML(rows) {
     var line = function (row) {
       var known = row.pattern && typeof payPatternWords === 'function';
-      return '<tr><td><button type="button" class="dr-name" data-ledger="' + esc(row.id) + '">' + esc(bkPartyLabel(row.id, row.name)) + '</button></td><td class="dr-n">' + money(row.owed) + '</td><td>' + (known ? payPatternWords(row.pattern) : '—') + '</td><td>' + (known ? payPatternLine(row.pattern) : '') + '</td></tr>';
+      return '<tr><td><button type="button" class="dr-name" data-ledger="' + esc(row.id) + '">' + esc(bkPartyLabel(row.id, row.name)) + '</button></td><td class="dr-n">' + moneyCell(row.owed) + '</td><td>' + (known ? payPatternWords(row.pattern) : '—') + '</td><td>' + (known ? payPatternLine(row.pattern) : '') + '</td></tr>';
     };
     return '<table class="dr-table" data-testid="duesrow-pattern"><thead><tr><th scope="col">' + esc(tx('Customer')) + '</th><th scope="col" class="dr-n">' + esc(tx('Owed')) + '</th><th scope="col">' + esc(tx('Usually pays')) + '</th><th scope="col">' + esc(tx('Days late per invoice')) + '</th></tr></thead><tbody>' + rows.map(line).join('') + '</tbody></table>';
   }
@@ -179,7 +179,7 @@
     if (!ahead) return '';
     var said = txf(onSuppliers() ? 'Paid ahead to a supplier: {amount}, not taken off here.' : 'Paid ahead by a customer: {amount}, not taken off here.', { amount: bkMoney(ahead.minor, state.data.currency) });
     var list = !state.shownAhead ? '' : '<ul class="dr-bills">' + ahead.parties.map(function (row) {
-      return '<li><span>' + esc(row.name || tx('Unnamed party')) + '</span><span class="dr-n">' + money(Math.abs(Number(row.balance_minor))) + '</span><span></span><span><button type="button" data-pay="' + (bkDuesAdvance(row) ? 'supplier' : 'customer') + '" data-id="' + esc(row.party_id) + '">' + esc(tx(bkDuesAdvance(row) ? 'Get back' : 'Adjust')) + '</button></span></li>';
+      return '<li><span>' + esc(row.name || tx('Unnamed party')) + '</span><span class="dr-n">' + moneyCell(Math.abs(Number(row.balance_minor))) + '</span><span></span><span><button type="button" data-pay="' + (bkDuesAdvance(row) ? 'supplier' : 'customer') + '" data-id="' + esc(row.party_id) + '">' + esc(tx(bkDuesAdvance(row) ? 'Get back' : 'Adjust')) + '</button></span></li>';
     }).join('') + '</ul>';
     return '<p class="dr-note" data-testid="duesrow-ahead">' + esc(said) + ' <button type="button" class="dr-name" data-ahead aria-expanded="' + !!state.shownAhead + '">' + esc(tx('Show')) + '</button></p>' + list;
   }

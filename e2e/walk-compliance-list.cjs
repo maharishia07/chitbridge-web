@@ -7,6 +7,7 @@
  */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
+const C = require('./lib/contract.cjs');
 const API = process.env.API, ROOT = process.env.WEB || path.join(__dirname, '..'), DEVWEB = process.env.DEVWEB || '', SHOTS = process.env.SHOTS || '';
 if (!API || /railway|vercel/i.test(API)) throw new Error('STOP: API must name a test box; production is never a target');
 const CODES = JSON.parse(fs.readFileSync(0, 'utf8'));
@@ -15,7 +16,7 @@ const PARTS = ['public/app/place-risk-compliance.js', 'public/app/cap-readiness-
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 let pass = 0, fail = 0;
 const ok = (what, cond, info) => { if (cond) { pass++; console.log('  ok   ' + what); } else { fail++; console.log('  FAIL ' + what + (info === undefined ? '' : ' :: ' + String(info).replace(/\s+/g, ' ').slice(0, 400))); } };
-const day = (offset) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + offset * 864e5));
+const day = (offset) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + offset * 864e5)); // clock-ok: the day is read in Sydney, the walk's shop country, not the server's clock day
 
 async function call(method, where, body, token) {
   await new Promise((r) => setTimeout(r, 400));
@@ -230,7 +231,7 @@ async function switchOff(browser, base, devBase, session) {
 async function notRead(browser, base, session) {
   console.log('the page cannot be read');
   const { context, page } = await open(browser, base, session);
-  await page.route('**/api/books/risk*',(route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+  await page.route('**/api/books/risk*',(route) => C.wrap(route).fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
   await page.reload();
   await page.waitForTimeout(3000);
   ok('a failed read is said in words: could not be read', /could not be read/i.test(await textOf(page, 'rk')), await textOf(page, 'rk'));
@@ -266,6 +267,8 @@ async function stringLayer(browser, base, session) {
   await browser.close();
   mine.server.close();
   if (theirs) theirs.server.close();
+  const [conforms, said] = C.finish();
+  ok(said, conforms);
   console.log(pass + ' ok, ' + fail + ' failed');
   process.exit(fail ? 1 : 0); /* a kept-alive connection held server.close and the run ended on the time limit */
 })().catch((failure) => { console.log('FAIL ' + (failure.stack || failure).toString().split('\n').slice(0, 6).join(' | ')); process.exit(1); });

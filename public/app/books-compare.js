@@ -10,7 +10,7 @@
  */
 'use strict';
 (function (root) {
-  var BYS = [['', 'Off'], ['month', 'Months'], ['quarter', 'Quarters'], ['half', 'Half years'], ['year', 'Years'], ['yoy', 'Year on year']];
+  var BY_CHOICES = [['', 'Off'], ['month', 'Months'], ['quarter', 'Quarters'], ['half', 'Half years'], ['year', 'Years'], ['yoy', 'Year on year']];
   var PERIODS = [['month', 'Month'], ['quarter', 'Quarter'], ['half', 'Half year']];
   var PHONE = '(max-width:620px)';
   var COUNTS = ['2', '3', '4', '5', '6', '8', '12'];
@@ -51,7 +51,7 @@
   }
 
   function menus() {
-    var row = [menu('by', 'Compare by', state.every ? 'yoy' : state.by, BYS)];
+    var row = [menu('by', 'Compare by', state.every ? 'yoy' : state.by, BY_CHOICES)];
     if (!state.by) return row;
     if (state.every) row.push(menu('period', 'Period', state.by, PERIODS));
     row.push(menu('count', 'How many', state.count, COUNTS.map(function (word) { return [word, word]; })));
@@ -96,6 +96,7 @@
     state.ending = lastFinished(by);
   }
 
+  /** a choice of the row: kept, and the P&L tab drawn again */
   function pick(key, value) {
     if (key === 'by' && value === 'yoy') yearOnYear('quarter');
     else if (key === 'period') yearOnYear(value);
@@ -128,16 +129,16 @@
     var from = 0;
     while (from < columns.length - 1 && columns[from].before_books) from += 1; /* sum-ok: a count of columns */
     if (!from) return reply;
-    var cut = function (line) {
+    var shorn = function (line) {
       var out = Object.assign({}, line);
       ['columns_minor', 'columns_change_minor', 'columns_change_bp'].forEach(function (name) {
         if (out[name]) out[name] = out[name].slice(from);
       });
-      if (out.accounts) out.accounts = out.accounts.map(cut);
+      if (out.accounts) out.accounts = out.accounts.map(shorn);
       return out;
     };
     var lines = reply.by_line || {};
-    return Object.assign({}, reply, { columns: columns.slice(from), by_line: Object.assign({}, lines, { income: (lines.income || []).map(cut), expense: (lines.expense || []).map(cut) }), dropped: from });
+    return Object.assign({}, reply, { columns: columns.slice(from), by_line: Object.assign({}, lines, { income: (lines.income || []).map(shorn), expense: (lines.expense || []).map(shorn) }), dropped: from });
   }
 
   var quiet = function (testid, words) {
@@ -179,11 +180,11 @@
 
   /** what plcTable is handed when the reply answers a number of periods (reply.count) */
   function look(reply, base) {
-    var why = (reply.columns || []).map(function (column) { return column.change_why || ''; });
+    var reasons = (reply.columns || []).map(function (column) { return column.change_why || ''; });
     /* a row's period cells, with its change cell after every period but the first */
     var spread = function (cells, minor, bp, costs) {
       return cells.map(function (cell, at) {
-        return at === 0 ? cell : cell + changeCell((minor || [])[at], (bp || [])[at], reply.currency, costs, why[at]);
+        return at === 0 ? cell : cell + changeCell((minor || [])[at], (bp || [])[at], reply.currency, costs, reasons[at]);
       }).join('');
     };
     var heads = function (list) {

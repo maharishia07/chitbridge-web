@@ -10,6 +10,7 @@
 // @type: system
 const { chromium } = require('@playwright/test'), fs = require('fs'), path = require('path');
 const L = require('./lib/live-harbour.cjs');
+const C = require('./lib/contract.cjs');
 if (!process.env.SHOP) { console.log('SKIP: SHOP (a json with token) is not set: this runs on a SIT box'); process.exit(0); }
 const OUT = process.env.OUT || 'e2e/shots', shop = JSON.parse(fs.readFileSync(process.env.SHOP, 'utf8')), REFUSED = process.env.WANT === 'refused';
 const flat = (text) => String(text || '').replace(/\s+/g, ' ').trim();
@@ -106,7 +107,7 @@ async function takeBack(period_to) {
     await add(page, csv(['01/09/2026,DEPOSIT,,1150.00,1150.00']), 'sep.csv');
     if (!REFUSED) {
       let wrong = deposit.entry_id;
-      await page.route('**/api/books/bank/statements', (route) => (route.request().method() === 'POST' ? route.fallback({ postData: /* fallback, not continue: the harbour's own route sends the call on to the api; continue went to localhost:3000 and was never answered */ JSON.stringify(Object.assign(JSON.parse(route.request().postData()), { timing_items: [{ entry_id: wrong }] })) }) : route.fallback()));
+      await page.route('**/api/books/bank/statements', (r) => { const route = C.wrap(r); return route.request().method() === 'POST' ? route.fallback({ postData: /* fallback, not continue: the harbour's own route sends the call on to the api; continue went to localhost:3000 and was never answered */ JSON.stringify(Object.assign(JSON.parse(route.request().postData()), { timing_items: [{ entry_id: wrong }] })) }) : route.fallback(); });
       let answer = await sign(page, '2026-09', '1-wrong-item');
       ok(answer.status === 409, 'a list naming the deposit instead of the cheque stays refused: ' + said(answer));
       wrong = '00000000-0000-4000-8000-000000000000';
@@ -155,6 +156,7 @@ async function takeBack(period_to) {
     await shot(page, '9-stopped').catch(() => {});
   }
   ok(thrown.length === 0, 'no page error' + (thrown.length ? ': ' + thrown.join(' | ') : ''));
+  ok(...C.finish());
   console.log(pass + ' ok, ' + fail + ' failed');
   await browser.close().catch(() => {});
   process.exit(fail ? 1 : 0);

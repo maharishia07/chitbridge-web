@@ -85,11 +85,16 @@ function bhcCardHtml(data, account) {
 }
 /** the cards of every bank account the box lists */
 const bankHubCardsHtml = (data) => data.accounts.map((account) => bhcCardHtml(data, account)).join('');
+/** no single line stays open behind the groups */
+function bankHubNoRow() {
+  GROUP_BOARD.single = false;
+  if (typeof BANK_ROW !== 'undefined') BANK_ROW.key = '';
+}
 /** a press on a card: 'add' opens the one Add a statement box; any other tab opens the account's page at that tab (and month) */
 function bankHubOpen(code, tabName, month) {
   if (tabName === 'suspense') return bsuOpen(); /* FW6-09: parked lines are one list, not a tab */
   if (tabName === 'add') return bankAddOpen(); /* bank-redesign-1218 step 3: its own page */
-  if (tabName === 'needs' && typeof bwnOn === 'function' && bwnOn()) { GROUP_BOARD.single = false; if (typeof BANK_ROW !== 'undefined') BANK_ROW.key = ''; }
+  if (tabName === 'needs' && typeof bwnOn === 'function' && bwnOn()) bankHubNoRow();
   const read = bankHubShow(code, tabName, month);
   if (tabName === 'needs' && read) read.then(() => bankHubNoNeeds(code));
   if (tabName === 'needs' && typeof bgrOpenFirst === 'function') bgrOpenFirst(); /* the button "Answer n lines" opens the first row in place */
