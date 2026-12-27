@@ -74,7 +74,7 @@
   function columns() {
     var name = column('name', onSuppliers() ? 'Supplier' : 'Customer', { prio: 1, w: 220, stretch: true, totalled: true }, function (row) { return row._total ? esc(row.name) : nameWords(row); });
     var owed = column('owed', onSuppliers() ? 'You owe' : 'Owed', { prio: 2, num: true, w: 130, totalled: true }, amountOwed);
-    if (!onSuppliers()) return [name, owed, column('days', 'Days late', { prio: 3, num: true, w: 110 }, lateWords)];
+    if (!onSuppliers()) return [name, owed, column('days', 'Days late', { prio: 3, num: true, w: 110, tid: function (row) { return 'duesrow-days-' + row.id; } }, lateWords)];
     return [name, owed, column('due', 'Due', { prio: 3, num: true, w: 110 }, function (row) { return dayWords(row.due); }), column('after', 'Left after it', { prio: 4, num: true, w: 220 }, leftCell)];
   }
   function listHTML(rows) {

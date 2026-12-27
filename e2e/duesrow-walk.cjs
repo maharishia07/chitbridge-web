@@ -107,24 +107,38 @@ const show = async (page, view) => {
       if (!drawn) { await context.close(); continue; }
       ok(await page.locator('[data-testid^="tile-"]').count() === 4, tag + ': four figures');
       ok(await page.locator('[data-testid="acc-nav-receivables"], [data-testid="acc-nav-payables"]').count() === 0, tag + ': Receivables and Payables are not in the menu');
-      ok(await page.locator('.duesrow .dr-table tbody button:not(.dr-name)').count() === 0, tag + ': no buttons in the rows');
+      ok(await page.locator('.duesrow .cbl-row [data-pay], .duesrow .cbl-row [data-remind]').count() === 0, tag + ': no buttons in the rows');
       ok(await page.evaluate(() => document.documentElement.scrollWidth) <= size.width, tag + ': no sideways scroll');
       if (size.width > 700) {
         ok(await page.evaluate(() => {
           const pane = document.querySelector('.duesrow .dr-pane');
           const still = (box) => box.scrollHeight <= box.clientHeight + 2;
           for (let at = pane.parentElement; at; at = at.parentElement) if (/auto|scroll/.test(getComputedStyle(at).overflowY) && !still(at)) return false;
-          return pane.scrollHeight > pane.clientHeight && still(document.scrollingElement);
+          return [pane, ...pane.querySelectorAll('*')].some((box) => /auto|scroll/.test(getComputedStyle(box).overflowY) && !still(box)) && still(document.scrollingElement);
         }), tag + ': only the list scrolls');
         const middles = await page.locator('.dr-head > select, .dr-head > input, .dr-head > button').evaluateAll((all) => all.map((one) => { const at = one.getBoundingClientRect(); return { middle: Math.round(at.top + at.height / 2), right: Math.round(at.right) }; }));
         ok(middles.length === 6 && middles.every((one) => Math.abs(one.middle - middles[0].middle) <= 4 && one.right <= size.width), tag + ': the six controls stand on one row, inside the window (' + JSON.stringify(middles) + ')');
       }
       await page.screenshot({ path: path.join(SHOTS, 'duesrow-list-' + size.width + '-' + theme + '.png') });
+      /* THE SUM: the total under the list is the server's four figures together, and stands last, whichever column and whichever way it is sorted */
+      const whole = 'A$' + (Object.values(TOTALS).reduce((sum, one) => sum + one.minor, 0) / 100).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const foot = () => page.evaluate(() => { const rows = Array.from(document.querySelectorAll('.duesrow .cbl-row')), total = document.querySelector('[data-testid="duesrow-total"]'); return { total: total && total.textContent.trim(), last: !!rows.length && rows[rows.length - 1].classList.contains('cbl-total') }; });
+      for (const key of ['name', 'name', 'owed', 'owed', 'days', 'days']) {
+        const head = page.locator('.duesrow [data-sort="' + key + '"]');
+        if (!await head.count()) continue; /* a phone draws cards, without sort heads */
+        await head.first().click();
+        const seen = await foot();
+        ok(seen.total === whole && seen.last, tag + ': sorted by ' + key + ', the total is the server\'s ' + whole + ' and stands last (' + JSON.stringify(seen) + ')');
+      }
+      const held = await foot();
+      ok(held.total === whole, tag + ': the total is the server\'s ' + whole + ' (' + held.total + ')');
       await page.click('[data-testid="tile-d31_60"]');
-      ok(await page.locator('tr[data-party]').count() === TOTALS.d31_60.count, tag + ': a pressed figure keeps only its lines');
-      await page.waitForFunction(() => { const line = document.querySelector('tr[data-party="c5"]'); return !!line && /45/.test(line.cells[2].textContent); }, null, { timeout: 10000 }).catch(() => {});
-      ok(await page.evaluate(() => Array.from(document.querySelectorAll('tr[data-party]')).every((line) => line.cells[2].textContent.trim() === '45')), tag + ': under a figure every line says the days of that box\'s bill, also for a customer with an older one');
-      await page.locator('[data-open]').first().press('Enter');
+      const lines = page.locator('.duesrow .cbl-row:not(.cbl-total)');
+      ok(await lines.count() === TOTALS.d31_60.count, tag + ': a pressed figure keeps only its lines');
+      const days = () => page.locator('[data-testid^="duesrow-days-c"]').allTextContents();
+      await page.waitForFunction(() => { const cell = document.querySelector('[data-testid="duesrow-days-c5"]'); return !!cell && /45/.test(cell.textContent); }, null, { timeout: 10000 }).catch(() => {});
+      ok((await days()).every((words) => words.trim() === '45'), tag + ': under a figure every line says the days of that box\'s bill, also for a customer with an older one');
+      await lines.first().press('Enter');
       await page.waitForSelector('[data-testid="duesrow-bills"]', { timeout: 10000 }).catch(() => {});
       ok(await page.locator('[data-testid^="dues-pay-"]').count() === 1 && await page.locator('[data-testid^="dues-remind-"]').count() === 1 && await page.locator('[data-testid^="bill-open-"]').count() === 1, tag + ': by the keyboard, a line opens with Receive, Remind and Open the bill');
       const low = await faint(page);
@@ -133,7 +147,7 @@ const show = async (page, view) => {
       await page.selectOption('[data-testid="duesrow-view"]', 'pattern');
       ok(await page.locator('[data-testid="duesrow-pattern"]').count() === 1, tag + ': How they pay is drawn');
       await page.selectOption('[data-testid="duesrow-side"]', 'pay');
-      ok(await page.locator('tr[data-party="s1"]').count() === 1 && /More than you have/.test(await page.locator('.duesrow').innerText()), tag + ': the suppliers\' side says More than you have');
+      ok(await page.locator('[data-testid="dues-s1"]').count() === 1 && /More than you have/.test(await page.locator('.duesrow').innerText()), tag + ': the suppliers\' side says More than you have');
       const lowPay = await faint(page);
       ok(lowPay.length === 0, tag + ': AA contrast on the suppliers\' side' + (lowPay.length ? ', too faint: ' + lowPay.slice(0, 6).join(' | ') : ''));
       await page.selectOption('[data-testid="duesrow-view"]', 'calendar');
@@ -151,11 +165,11 @@ const show = async (page, view) => {
   ok((await marked.page.locator('.duesrow').innerText()).split('\u00a7').length > 6, 'its words go through the string layer');
   await marked.context.close();
   const oldAddress = await open(browser, base, { width: 1366, height: 768 }, 'cream', 'duesrow', '#payables', thrown);
-  ok(await oldAddress.page.waitForSelector('tr[data-party="s1"]', { timeout: 20000 }).then(() => true, () => false), 'the old address of Payables opens the suppliers\' side');
+  ok(await oldAddress.page.waitForSelector('[data-testid="dues-s1"]', { timeout: 20000 }).then(() => true, () => false), 'the old address of Payables opens the suppliers\' side');
   await oldAddress.context.close();
   /* the doors from elsewhere are addresses: To do opens #receivables, Risk and the party page open #dues; on and off each must open a list of customers */
   for (const [hash, door] of [['#dues', 'Risk and the party page'], ['#receivables', 'To do']]) {
-    for (const [words, drawn, said] of [['duesrow', 'tr[data-party="c1"]', 'on'], ['none', '#bk_body .cbl-row', 'off']]) {
+    for (const [words, drawn, said] of [['duesrow', '[data-testid="dues-c1"]', 'on'], ['none', '#bk_body .cbl-row', 'off']]) {
       const at = await open(browser, base, { width: 1366, height: 768 }, 'cream', words, hash, thrown);
       ok(await at.page.waitForSelector(drawn, { timeout: 20000 }).then(() => true, () => false), 'the door of ' + door + ' (' + hash + ') opens the customers, ' + said);
       await at.context.close();
