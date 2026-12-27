@@ -16,6 +16,9 @@
   var paintPreview = root.enPaint2;
   var back = root.enBack;
   var framed = false;
+  /* true only while what is shown, or on its way, was asked of the answers now on the form */
+  var fresh = false;
+  var preview = root.enPreview;
   if (typeof open !== 'function' || typeof paint !== 'function') return;
 
   /** a caller this layout serves: no preset, or one that names no more than the kind and what to do after */
@@ -33,6 +36,7 @@
   function answerPaint() {
     var box = document.getElementById('enx_answer');
     if (!box) return;
+    if (!fresh) root.EN.pv = null; /* an answer that lands after the form changed is not shown, and Save stays off */
     box.innerHTML = root.EN.pv || root.EN.pvBusy ? enPreviewHTML() : '<div class="en-why" data-testid="enx-wait">' + esc(tx('Answer the questions to see what goes into the books.')) + '</div>';
     /* the refusal under the date box was about the date it was asked for: once the whole entry has been asked, the answer below speaks */
     var under = document.getElementById('en_dateref');
@@ -47,6 +51,7 @@
     body.innerHTML = '<div class="enx" data-testid="enx"><div class="enx-ask">' + [2, 3].map(function (step) { return enFields(step).map(enFieldHTML).join(''); }).join('') +
       '</div><div class="enx-answer" id="enx_answer" aria-live="polite"></div></div>';
     body.onchange = askAgain;
+    if (!body.enxBound) { body.enxBound = true; body.addEventListener('input', typing); body.addEventListener('focusout', left); }
     /* a repaint can follow a line added or removed, or a new bank account put in a box: what is shown is asked again, never kept from before the change */
     askAgain();
   }
@@ -54,9 +59,27 @@
   function askAgain() {
     if (!onQuestions()) return;
     if (answered()) return enPreview();
+    drop();
+  }
+  /** what was asked no longer fits the form. EN.seq is left alone: the date box's own check may be out, and it must still land */
+  function drop() {
+    fresh = false;
     root.EN.pv = null;
+    root.EN.pvBusy = false;
     answerPaint();
   }
+  /** a box is being typed in: the older lines go at once, not when the box is left */
+  function typing() {
+    if (onQuestions()) drop();
+  }
+  /** a box left as it was found sends no change: ask again for the lines that typing took away */
+  function left() {
+    if (onQuestions() && !fresh && !root.EN.pvBusy && answered()) enPreview();
+  }
+  root.enPreview = function () {
+    fresh = true;
+    return preview();
+  };
   root.enOpen = function (preset) {
     framed = serves(preset);
     return open(preset);

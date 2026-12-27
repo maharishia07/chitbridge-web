@@ -109,7 +109,7 @@ async function route(S, r) {
   if (p === '/api/books/accounts') return J(r, 200, { accounts: ACCOUNTS.map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: 'Group', nature: 'asset', parent_code: 'G1000', active: true }, a)) });
   if (p === '/api/books/events' && m === 'GET') return J(r, 200, { may: { post: { ok: true, code: null, why: null } }, events: EVENTS.map((e) => Object.assign({ ledger_group: null }, e)), picks: Object.assign({ debit_reason: [] }, PICKS), pending: [], golden: GOLDEN });
   if (p === '/api/books/events' && m === 'POST') { const b0 = body(); S.saves.push({ path: p, body: b0 }); await new Promise((z) => setTimeout(z, S.delay)); if (S.failSave) return J(r, 500, { error: 'Server error' }); return J(r, 200, { ok: true, kind: b0.event, entry_id: 'mj' + S.saves.length, entry_no: 'MJ/2026-27/00000' + S.saves.length, posting_date: b0.date || TODAY, doc_date: b0.date || TODAY, moved: false, lines: 2, items: 0, note: null }); }
-  if (p === '/api/books/preview') { const b = body(); S.previews.push(b); return J(r, 200, compose(b, S)); }
+  if (p === '/api/books/preview') { const b = body(); S.previews.push(b); const answer = compose(b, S); if (S.hold) await S.hold; return J(r, 200, answer); }
   let x;
   if ((x = p.match(/^\/api\/books\/entries\/([^/]+)\/reverse$/))) { S.reverses.push({ id: x[1], body: body() }); await new Promise((z) => setTimeout(z, S.delay));
     /* the API refuses a reversal with no reason (lib/books B.reverseEntry: "A reversal needs a reason.", 422) */
@@ -302,6 +302,31 @@ async function route(S, r) {
     ok(await t(p, 'en-save').isDisabled() && await t(p, 'en-refusal-PERIOD_LOCKED').count() >= 1, 'with the last answer given the date is still refused, Save off');
     await fillDate(t(p, 'en-f-date'), TODAY); await saveOn(p);
     ok(await t(p, 'en-refusal-PERIOD_LOCKED').count() === 0, 'a good date leaves no refusal about the old one on the screen (' + await t(p, 'en-refusal-PERIOD_LOCKED').count() + ')');
+    await ctx.close();
+  }
+
+  /* a check still out when an answer is emptied, or while a box is being typed in, must not come back with Save on */
+  {
+    const S = standIn(); const { ctx, p } = await open(S);
+    let go = null;
+    const hold = () => { S.hold = new Promise((z) => { go = () => { S.hold = null; z(); }; }); };
+    const landed = () => p.evaluate(() => window.EN.q);   /* every question asked so far has been answered */
+    const off = async () => await t(p, 'en-save').isDisabled() && await p.locator('[data-testid^="en-pline-"]').count() === 0;
+    await t(p, 'db-add').click(); await t(p, 'en-event-expense').click(); await t(p, 'enx').waitFor();
+    await t(p, 'en-f-class').selectOption('rent'); await typed(t(p, 'en-f-amount'), '1500');
+    hold(); await t(p, 'en-f-paid_from').selectOption('cash'); await t(p, 'en-f-paid_from').selectOption('');
+    go(); await landed();
+    ok(await off(), 'a required answer emptied while the check is out: the late answer shows no line and Save stays off');
+    hold(); await t(p, 'en-f-paid_from').selectOption('cash');
+    await t(p, 'en-f-amount').press('End'); await t(p, 'en-f-amount').pressSequentially('0');
+    go(); await landed();
+    ok(await off(), 'typing while the check is out, the box not yet left: no older line and Save stays off');
+    await t(p, 'en-f-amount').blur(); await saveOn(p);
+    ok(S.previews[S.previews.length - 1].amount_minor === 1500000, 'leaving the box asks with what is now typed');
+    await t(p, 'en-f-amount').press('End'); await t(p, 'en-f-amount').pressSequentially('0');
+    ok(await off(), 'typing over a checked entry takes the older lines and Save away at once');
+    await t(p, 'en-f-amount').press('Backspace'); await t(p, 'en-f-amount').blur(); await saveOn(p);
+    ok(await p.locator('[data-testid^="en-pline-"]').count() === 2 && S.saves.length === 0, 'typed back to what it was and left: the lines return, nothing posted');
     await ctx.close();
   }
 
