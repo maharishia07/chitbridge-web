@@ -85,7 +85,7 @@ assert.strictEqual(twin(true), false, 'on: Dues is never folded into one side');
 const pageCode = read('app/place-duesrow.js');
 const footRule = pageCode.match(/function leftOutWords\(list\)[^\n]*/)[0] + '\n' + pageCode.match(/function footHTML\(\) {[\s\S]*?\r?\n {2}}/)[0];
 const foot = (view, side, list) => {
-  const ctx = { state: { view, data: { currency: 'AUD', payList: list } }, onSuppliers: () => side === 'pay', tx: (words) => words, txf: (words, values) => words.replace(/\{(\w+)\}/g, (all, name) => values[name]), bkMoney: (minor) => 'M' + minor, esc: (words) => words, aheadHTML: () => '' };
+  const ctx = { state: { view, data: { currency: 'AUD', payList: list } }, onSuppliers: () => side === 'pay', tx: (words) => words, txf: (words, values) => words.replace(/\{(\w+)\}/g, (all, name) => values[name]), bkMoney: (minor) => 'M' + minor, esc: (words) => words, aheadHTML: () => '', CBPlaces: { leftAfterWords: () => 'Left after it: cheques written and the bills above taken off; money coming in, tax and pay not counted.' } /* app/books-places.js holds the words */ };
   vm.createContext(ctx);
   vm.runInContext(footRule, ctx);
   return ctx.footHTML();

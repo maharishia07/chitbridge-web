@@ -24,7 +24,7 @@ function bflTransferWords(event, out) {
   return hit ? txf(out ? 'Transfer to {name}' : 'Transfer from {name}', { name: hit.name }) : '';
 }
 /** kinds that are whole in their own words */
-const BFL_KIND_SAID = { tax_payment: 'Tax paid to the tax office', loan_taken: 'Loan received', loan_repaid: 'Loan repaid', walkin_day: 'Sales paid into the bank' };
+const BFL_KIND_SAID = { loan_taken: 'Loan received', loan_repaid: 'Loan repaid', walkin_day: 'Sales paid into the bank' };
 /** the kinds that need the name of who */
 const BFL_PARTY_KINDS = { payment_received: 'Invoice {no}', payment_made: 'Bill {no}', sale_bill: '', return: '', cheque_dishonoured: '' };
 /** who the money of this line is from or to, a new customer or supplier said as new; '' when the proposal names nobody */
@@ -54,8 +54,13 @@ function bflSaidParty(item) {
 const bflSaidTransfer = (item) => bflTransferWords(item.event, item.line.debit_minor > 0); /* sum-ok: a zero test */
 /** an entry written by hand has words only when it is the owner's drawings */
 const bflSaidByHand = (item) => (item.event.drawings ? tx('Drawings') : '');
+/** a kind's fixed words: tax paid is said as the Bank lines say it */
+const bflKindSaid = (type) => (type === 'tax_payment' ? CBBankLines.KIND_WORDS.tax_payment : BFL_KIND_SAID[type]);
 /** every other kind: its fixed words, or nothing */
-const bflSaidFixed = (item) => (BFL_KIND_SAID[item.event.type] ? tx(BFL_KIND_SAID[item.event.type]) : '');
+function bflSaidFixed(item) {
+  const said = bflKindSaid(item.event.type);
+  return said ? tx(said) : '';
+}
 /** which of the above says a kind of line */
 const BFL_SAID_BY = { payment_received: bflSaidParty, payment_made: bflSaidParty, sale_bill: bflSaidParty, return: bflSaidParty, cheque_dishonoured: bflSaidParty, contra: bflSaidTransfer, manual: bflSaidByHand };
 /** WHAT Accept will post for a line, in the page's words; '' = nothing to show, and a line with nothing to show is never ready */
@@ -116,7 +121,7 @@ function bflDoneAccount(row, isIn) {
 function bflDoneLineHtml(item, rows, signed) {
   const row = rows.get(item), money = (minor) => (minor > 0 ? bkstE(bkMoney(minor, bulkCurrency())) : ''); /* sum-ok: a zero test on the line's own amount */
   const undo = !signed && row && bankMayUndo(row) && !bkbReadOnly() ? ' <button type="button" data-cbsid="BKS014-B37" class="bks-btn" data-testid="bank-line-undo" data-key="' + bkstE(item.key) + '" onclick="bkbLineAct(this.dataset.key,\'undo\')">↶ ' + bkstE(tx('Undo')) + '</button>' : '';
-  const account = '<span data-testid="bank-flow-done-account">' + bkstE(bflDoneAccount(row, item.line.credit_minor > 0)) + '</span>' + (row ? '<small data-testid="bank-flow-did">' + bkstE(bflWhatDidIt(item, row)) + '</small>' : '');
+  const account = '<span data-testid="bank-flow-done-account">' + bkstE(bflDoneAccount(row, item.line.credit_minor > 0)) + '</span>' + (row ? '<small data-testid="bank-flow-did">' + bkstE(bflWhatDidIt(item, row)) + '</small>' : ''); /* sum-ok: a zero test: did the money come in */
   return '<tr data-testid="bank-flow-done"><td></td><td>' + bkstE(bkDate(item.line.date)) + '</td><td>' + bkstE(item.line.narration || '') + '</td><td class="num">' + money(item.line.credit_minor) + '</td><td class="num">' + money(item.line.debit_minor) + '</td><td><div class="bfl-done"><div>' + account + '</div>' + undo + '</div></td></tr>';
 }
 /** is the month signed off (a sign-off that no longer agrees with the books still counts) */

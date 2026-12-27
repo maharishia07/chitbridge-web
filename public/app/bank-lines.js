@@ -267,6 +267,6 @@
       }
     };
   }
-  root.CBBankLines = { options: options, mount: mount, rowOfItem: rowOfItem, rowsOfModel: rowsOfModel, sorted: sorted, statusOfStanding: statusOfStanding, STATUS: STATUS, markLookAlikes: markLookAlikes, weekOf: weekOf };
+  root.CBBankLines = { options: options, mount: mount, rowOfItem: rowOfItem, rowsOfModel: rowsOfModel, sorted: sorted, statusOfStanding: statusOfStanding, STATUS: STATUS, KIND_WORDS: KIND_WORDS, markLookAlikes: markLookAlikes, weekOf: weekOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankLines;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
