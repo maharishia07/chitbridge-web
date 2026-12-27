@@ -184,7 +184,7 @@
       host.innerHTML = '<div data-testid="nw-fail"></div>';
       return root.CBShell.readFailed(host.firstChild, { what: T('Your clients'), status: 0, retry: start });
     }
-    host.innerHTML = '<div class="empty" data-testid="nw-none"><div class="t">' + esc(T('Not in a network yet')) + '</div><div>' + esc(T('When a brand adds this shop to its network, it shows here.')) + '</div>' + firmsLine() + '</div>' + booksDoor();
+    host.innerHTML = '<div data-testid="nw-none">' + emptyState('🤝', T('Not in a network yet'), esc(T('When a brand adds this shop to its network, it shows here.')) + firmsLine()) + '</div>' + booksDoor();
     if ($('nw_books_door')) $('nw_books_door').onclick = openBooksDoor;
   }
   function paintMine(host) {
