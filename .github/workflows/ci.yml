@@ -923,8 +923,8 @@ jobs:
           node tests/todo-list-page.test.cjs
           node tests/books-pl-months.test.cjs
           node tests/books-ledger-groups.test.cjs
-          node tests/list-top-row.test.cjs
-          node tests/ledger-row.test.cjs
+          node e2e/list-top-row.test.cjs
+          node e2e/ledger-row.test.cjs
           node tests/bas-row9-acc571.test.cjs
           node tests/books-head-1225.test.cjs
           node tests/onep2-bs-one-path.test.cjs
