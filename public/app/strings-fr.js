@@ -1161,7 +1161,6 @@
     'Trial balance as at {d}': 'Balance de vérification au {d}',
     'Week': 'Semaine',
     'Which period': 'Quelle période',
-    'The scale does not start at nil.': 'L\'échelle ne part pas de zéro.',
     'Other dates': 'Autres dates',
     'View': 'Affichage',
     'Chart type': 'Type de graphique',

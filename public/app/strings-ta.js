@@ -1158,7 +1158,6 @@
     'Trial balance as at {d}': '{d} வரையிலான சரிபார்ப்பு இருப்பு',
     'Week': 'வாரம்',
     'Which period': 'எந்தக் காலம்',
-    'The scale does not start at nil.': 'அளவுகோல் சுழியத்தில் தொடங்கவில்லை.',
     'Other dates': 'வேறு தேதிகள்',
     'View': 'பார்வை',
     'Chart type': 'விளக்கப்பட வகை',

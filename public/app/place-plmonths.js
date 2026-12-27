@@ -252,14 +252,6 @@
     var chart = root.plcBookChart(reply, columns, reply.currency, mount, SHOWN[picked || 'profit']);
     var points = chart.points(), options = Object.assign({ title: chart.title(), tid: 'pl-cols-chart', aria: root.tx('Profit and loss by period'), words: root.plcChartWords(), codes: { view: 'CMP040-S01' } }, chart.options, { view: chartType(), headline: false });
     root.CBDraw.seriesMount(mount, points, options);
-    if (offNil(points, options)) mount.insertAdjacentHTML('beforeend', '<p class="plm-quiet" data-testid="plm-off-nil">' + root.esc(root.tx('The scale does not start at nil.')) + '</p>');
-  }
-
-  /** does the line's scale start above (or end below) nil: the shared axis says where it starts */
-  function offNil(points, options) {
-    if (options.view !== 'line' || !root.CBDraw.axis) return false;
-    var made = root.CBDraw.axis.frame(points.map(function (point) { return point.value; }), options, false);
-    return !!made && (made.low > 0 || made.high < 0);
   }
 
   /** the ledger's window, loaded with the page so a press on a figure finds it */

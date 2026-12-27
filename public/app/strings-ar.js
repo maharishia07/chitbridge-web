@@ -1325,7 +1325,6 @@
     'Trial balance as at {d}': 'ميزان المراجعة كما في {d}',
     'Week': 'الأسبوع',
     'Which period': 'أي فترة',
-    'The scale does not start at nil.': 'المقياس لا يبدأ من الصفر.',
     'Other dates': 'تواريخ أخرى',
     'View': 'العرض',
     'Chart type': 'نوع الرسم',
