@@ -71,7 +71,11 @@ W.run('ledger-window-one', async (w) => {
       const seen = await stands(page);
       return verdict(seen.sides.join('|') === 'Debit · 0|Credit · 1' && seen.rows.length === 1 && /500\.00/.test(seen.rows[0]) && /500\.00/.test(seen.count) && seen.onTop && seen.sideways <= 1, seen);
     });
-    await step('2-line-chosen', 'the line chosen lights 9 October in the calendar', async () => {
+    await step('1b-chosen-side', 'the chosen side is marked: filled unlike the other, and said to a screen reader', async () => {
+      const looks = await page.evaluate(() => [...document.querySelectorAll('#lw_sheet [data-testid="ledger-window-side"]')].map((one) => ({ words: one.textContent, pressed: one.getAttribute('aria-pressed'), fill: getComputedStyle(one).backgroundColor, weight: getComputedStyle(one).fontWeight })));
+      return verdict(looks.length === 2 && looks[0].pressed === 'false' && looks[1].pressed === 'true' && looks[0].fill !== looks[1].fill && +looks[1].weight > +looks[0].weight, looks);
+    });
+    await step('2-line-chosen','the line chosen lights 9 October in the calendar', async () => {
       await page.locator('#lw_sheet .lw-row[data-day="2026-10-09"]').click({ timeout: 8000 });
       await page.waitForTimeout(600);
       const seen = await stands(page);
