@@ -85,6 +85,11 @@ function bflOpen(data, account) {
   const found = bhcServerOpen(data, account);
   return !found ? (bflFiles(data, account).every((file) => bkhFileSigned(account, file)) ? 0 : null) : found.unknown ? null : found.open;
 }
+/** a count never taken is not "not known" for good: one press opens step 2 of that month, which reads the statement and keeps the count */
+function bflToRead(data, account, testid) {
+  const found = bhcServerOpen(data, account), month = (found && found.unknown) || String((bflFiles(data, account)[0] || {}).period_to || '').slice(0, 7);
+  return bflPress('needs', account, month, bkstE(tx('press to read')), testid, 'bks-btn');
+}
 const bflSay = (testid, words) => {
   const cell = document.querySelector('[data-testid="' + testid + '"]');
   if (cell) cell.textContent = words;
@@ -95,7 +100,7 @@ function bflRowHtml(data, account) {
   const id = bkstE(account.account_id), bank = bflBankOf(data, account), open = bflOpen(data, account);
   return '<tr data-testid="bank-flow-row-' + id + '"><td>' + bflPress('account', account, '', '<b>' + bkstE(bkstAccountName(account)) + '</b>', 'bank-flow-open-' + id) + '</td><td class="bfl-graph">' + bflLine(data, account, false) +
     '</td><td class="num" ' + bflLabel('Books on that day') + ' data-testid="bank-flow-books-' + id + '">…</td><td class="num" ' + bflLabel('Bank') + ' data-testid="bank-flow-bank-' + id + '">' + (bank ? bkstE(bkMoney(bank.minor, bank.currency)) + '<small>' + bkstE(bkDate(bank.day)) + '</small>' : bkstE(tx('No statement'))) +
-    '</td><td class="num" ' + bflLabel('Difference') + ' data-testid="bank-flow-diff-' + id + '">' + (bank ? '…' : '') + '</td><td class="num" ' + bflLabel('Unreconciled') + ' data-testid="bank-flow-todo-' + id + '">' + bkstE(open === null ? tx('not known') : open ? String(open) : tx('none')) + '</td></tr>';
+    '</td><td class="num" ' + bflLabel('Difference') + ' data-testid="bank-flow-diff-' + id + '">' + (bank ? '…' : '') + '</td><td class="num" ' + bflLabel('Unreconciled') + ' data-testid="bank-flow-todo-' + id + '">' + (open === null ? bflToRead(data, account, 'bank-flow-read-' + id) : bkstE(open ? String(open) : tx('none'))) + '</td></tr>';
 }
 const BFL_TILES = [['accounts', 'bank accounts'], ['books', 'in your books today'], ['bank', 'at the bank'], ['open', 'lines to answer']];
 function bflHomeHtml(data) {
@@ -108,7 +113,9 @@ function bflHomeHtml(data) {
 function bflFill(data) {
   const box = ++BFL.box, asked = bflAsked(data), opens = asked.map((account) => bflOpen(data, account));
   bflSay('bank-flow-tile-accounts', String(asked.length));
-  bflSay('bank-flow-tile-open', opens.some((one) => one === null) ? tx('not known') : String(opens.reduce((sum, one) => sum + one, 0))); /* sum-ok: a count of lines */
+  const unread = asked[opens.indexOf(null)], tile = document.querySelector('[data-testid="bank-flow-tile-open"]');
+  if (unread && tile) tile.innerHTML = bflToRead(data, unread, 'bank-flow-tile-read');
+  else bflSay('bank-flow-tile-open', String(opens.reduce((sum, one) => sum + one, 0))); /* sum-ok: a count of lines */
   const bankTotal = bflTotal(asked.map((account) => bflBankOf(data, account)));
   bflSay('bank-flow-tile-bank', bankTotal ? bkMoney(bankTotal.minor, bankTotal.currency) : tx('not known'));
   const read = async (account) => {
