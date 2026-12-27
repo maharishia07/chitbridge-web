@@ -4,7 +4,7 @@
  * RISK      money
  * OWNS      boot · render · pick · resolve · drawForm · issue · loadInstance · drawDoc · sign · attach · ordersLoad · orderSelect · paintPill · the page's api() · the CBFrame mount
  * CALLED BY authority-forms.html (<script src>, the page's last script: after cb-offline.js and sign-in-above.js)
- * FLOW      load → CBFrame.mount → no token → signInAbove · token → boot → GET /api/forms → render → a card → resolve → drawForm → issue → drawDoc → sign · attach
+ * FLOW      load → CBFrame.mount → no token → the sign-in alone · token → boot → GET /api/forms → render → a card → resolve → drawForm → issue → drawDoc → sign · attach
  * CARD      16-finance/authority-forms
  * ⚠️ A CLASSIC SCRIPT, NOT A MODULE: its top-level var/function are the page's shared globals (the html's own onclick handlers call them), exactly as when they sat inline.
  */
@@ -419,6 +419,4 @@ var FRAME = CBFrame.mount({ app: 'documents', work: document.querySelector('.wra
 sessionToken = FRAME.token;
 if (sessionToken) {
   boot();
-} else {
-  signInAbove(el('app'), 'forms-signin'); /* sign-in-above.js: the one signed-out pane */
-}
+} /* signed out: the sign-in stands alone (page-frame.js) */

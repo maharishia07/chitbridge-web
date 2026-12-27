@@ -4,7 +4,7 @@
  * RISK      personal-data
  * OWNS      load · showTab · go · tabFromHash · renderYourself · addCred · renderPosition · renderRisk · renderField · runField · shell · the page's api() · paintPill
  * CALLED BY know-your-business.html (<script src>, the page's last script: after cb-offline.js and sign-in-above.js)
- * FLOW      load → CBFrame.mount → no token → signInAbove · token → load → GET /api/entities/me · /api/kyb/* → the tab's render
+ * FLOW      load → CBFrame.mount → no token → the sign-in alone · token → load → GET /api/entities/me · /api/kyb/* → the tab's render
  * CARD      28-platform-and-operations/know-your-business
  * ⚠️ A CLASSIC SCRIPT, NOT A MODULE: its top-level var/function are the page's shared globals (the html's own onclick handlers call them), exactly as when they sat inline.
  */
@@ -417,6 +417,4 @@ if (sessionToken) {
   activeTab = tabFromHash();
   shell();
   load();
-} else {
-  signInAbove(el('app'), 'kyb-signin'); /* sign-in-above.js: the one signed-out pane */
-}
+} /* signed out: the sign-in stands alone (page-frame.js) */

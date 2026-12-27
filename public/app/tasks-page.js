@@ -4,7 +4,7 @@
  * RISK      plain
  * OWNS      pane · start · openChit · openChitPage · renderApp · CB_TASKS_ENDED · the CBFrame mount · the embed token hand-off
  * CALLED BY tasks.html (<script src>, the page's last script, after cap-assist.js and sign-in-above.js)
- * FLOW      load → CBFrame.mount (skeleton) → no token → signInAbove · token → pane(first) → CBTasks.mount · embed → ask the host for the token
+ * FLOW      load → CBFrame.mount (skeleton) → no token → the sign-in alone (embedded: signInAbove) · token → pane(first) → CBTasks.mount · embed → ask the host for the token
  * CARD      01-rail-core-the-chit/tasks-page
  * ⚠️ A CLASSIC SCRIPT, NOT A MODULE: its top-level names are the page's shared globals, exactly as when they sat inline.
  */
@@ -102,7 +102,7 @@
   /* open Tasks for this session: sign-in line when there is no token, else set the session and mount the tasks app into the page */
   function start(token, api, startView, openedId) {
     if (!token) {
-      signInAbove(host, 'tk-signin', embed ? 'Sign in first' : 'Sign in above'); /* sign-in-above.js: the one signed-out pane */
+      if (embed) signInAbove(host, 'tk-signin', 'Sign in first'); /* inside the till there is no window of its own; a page of its own shows the sign-in alone */
       return;
     }
     SESSION.token = token;

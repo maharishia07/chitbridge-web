@@ -4,7 +4,7 @@
  * RISK      plain
  * OWNS      the page start (the ?bridge= redirect to network-shop.html · the CBFrame mount with the sideSections · the renderApp word refresh · CBNetworkApp.mount)
  * CALLED BY network.html (<script src>, the page's last script: after network-books.js, network-app.js and sign-in-above.js)
- * FLOW      load → ?bridge= → redirect · CBFrame.mount (skeleton) → no token → signInAbove · CBNetworkApp.mount(host) → a section tap → app.go(k)
+ * FLOW      load → ?bridge= → redirect · CBFrame.mount (skeleton) → no token → stop · CBNetworkApp.mount(host) → a section tap → app.go(k)
  * CARD      04-network/network-app-member-view
  * ⚠️ A CLASSIC SCRIPT, NOT A MODULE.
  */
@@ -51,10 +51,7 @@
         }
       }
     });
-  if (!frame.token) {
-    signInAbove(host, 'nw-signin'); /* sign-in-above.js: the one signed-out pane */
-    return;
-  }
+  if (!frame.token) return; /* the sign-in stands alone (page-frame.js) */
   app = CBNetworkApp.mount(host, {
     token: frame.token,
     base: API,
