@@ -9,7 +9,7 @@
 const { chromium } = require('@playwright/test'), fs = require('fs'), path = require('path');
 const L = require('./lib/live-harbour.cjs');
 if (!process.env.SHOP || !process.env.FIRM) { console.log('SKIP: SHOP and FIRM are not set: this runs on a SIT box'); process.exit(0); }
-const OUT = process.env.OUT || 'e2e/shots', COUNT = Number(process.env.COUNT || 100);
+const OUT = process.env.OUT || 'e2e/shots', COUNT = Number(process.env.COUNT || 70); /* over the 60 the server once answered for; one bank group has room for about 79 */
 const shop = JSON.parse(fs.readFileSync(process.env.SHOP, 'utf8')), firm = JSON.parse(fs.readFileSync(process.env.FIRM, 'utf8'));
 const flat = (text) => String(text || '').replace(/\s+/g, ' ').trim();
 const id = (testid) => '[data-testid="' + testid + '"]';
