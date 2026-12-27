@@ -7,13 +7,28 @@
 const { chromium } = require('@playwright/test'), fs = require('fs'), path = require('path');
 const L = require('./lib/live-harbour.cjs');
 if (!process.env.SHOP) { console.log('SKIP: SHOP is not set: this runs on a SIT box'); process.exit(0); }
-const OUT = process.env.OUT || 'e2e/shots', CASE = process.env.CASE || 'registered', shop = JSON.parse(fs.readFileSync(process.env.SHOP, 'utf8'));
+const PHONE = /-phone$/.test(process.env.CASE || ''), OUT = process.env.OUT || 'e2e/shots', CASE = String(process.env.CASE || 'registered').replace('-phone', ''), shop = JSON.parse(fs.readFileSync(process.env.SHOP, 'utf8'));
 const flat = (text) => String(text || '').replace(/\s+/g, ' ').trim();
 const id = (testid) => '[data-testid="' + testid + '"]';
 let pass = 0, fail = 0;
 const ok = (cond, message) => { if (cond) { pass++; console.log('  ok  ' + message); } else { fail++; console.log('  XX  ' + message); } };
 const text = async (page, testid) => flat(await page.locator(id(testid)).first().innerText().catch(() => ''));
-const shot = (page, name) => page.screenshot({ path: path.join(OUT, CASE + '-' + name + '.png'), fullPage: true });
+const shot = (page, name) => page.screenshot({ path: path.join(OUT, CASE + (PHONE ? '-phone' : '') + '-' + name + '.png') });
+/* what a person sees: lines wholly between the page's heading and the bar */
+const inSight = (page) => page.evaluate(() => { const bar = document.querySelector('.bfl-bar').getBoundingClientRect(), rows = [...document.querySelectorAll('[data-testid="bank-flow-line"]')].map((row) => row.getBoundingClientRect()); return { lines: rows.filter((box) => box.top >= 56 && box.bottom <= bar.top).length, bar: Math.round(bar.height) }; });
+/* Answer on the third line: the card is in view, its line on top */
+async function card(page) {
+  const press = page.locator(id('bank-flow-answer')).nth(2);
+  await press.click();
+  await page.waitForTimeout(1500);
+  const top = await page.evaluate(() => { const open = document.querySelector('.bfl-table tr.bfl-card-row'); return open ? [Math.round(open.previousElementSibling.getBoundingClientRect().top), Math.round(open.getBoundingClientRect().top)] : []; });
+  await shot(page, '0-card');
+  ok(top.length === 2 && top[0] >= 56 && top[0] < 260 && top[1] < page.viewportSize().height - 200, 'Answer brings the card into view, its line on top (line, card at ' + top.join(', ') + ')');
+  await page.locator(id('bank-flow-answer')).nth(2).click();
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { document.querySelector('[data-testid="bank-flow-line"]').scrollIntoView({ block: 'start' }); });
+  await page.waitForTimeout(500);
+}
 const CSV = 'Date,Description,Debit,Credit,Balance\n01/12/2026,FUEL DEPOT,64.20,,-64.20\n03/12/2026,FUEL DEPOT,72.35,,-136.55\n05/12/2026,FUEL DEPOT,55.95,,-192.50\n07/12/2026,FUEL DEPOT,118.50,,-311.00\n09/12/2026,FUEL DEPOT,131.00,,-442.00';
 
 /* the page's own sentence of the two balances */
@@ -76,7 +91,7 @@ async function ruleLine(page) {
     ok(res.status === 200, 'the shop is set to not registered (saw ' + res.status + ' ' + (await res.text()).slice(0, 200) + ')');
   }
   const { base } = await L.serve(), browser = await chromium.launch();
-  const { page } = await L.open(browser, base, shop.token, { width: 1366, height: 700 }, shop.entity || 'Rig Australia shop', '/accounts.html#bank', id('bank-stmts-toggle') + ', ' + id('bank-add-file'));
+  const { page } = await L.open(browser, base, shop.token, PHONE ? { width: 390, height: 844 } : { width: 1366, height: 700 },shop.entity || 'Rig Australia shop', '/accounts.html#bank', id('bank-stmts-toggle') + ', ' + id('bank-add-file'));
   const thrown = [], sent = [];
   page.on('pageerror', (failure) => thrown.push(failure.message.slice(0, 200)));
   page.on('request', (request) => { if (request.method() === 'POST' && /\/api\/books\/events/.test(request.url())) sent.push(request.postData() || ''); });
@@ -90,7 +105,11 @@ async function ruleLine(page) {
     await statement(page, 'fuel.csv', CSV);
     await page.click(id('bank-flow-all'));
     await page.waitForTimeout(1000);
-    const account = await page.locator(id('bank-flow-common-account') + ' option').evaluateAll((list) => (list.filter((one) => /fuel|motor|vehicle|sundry/i.test(one.textContent))[0] || {}).value || '');
+    await card(page);
+    console.log('  .. in sight, bar shut: ' + JSON.stringify(await inSight(page)));
+    await shot(page, '1-shut');
+    if (PHONE) { await page.click(id('bank-flow-common-press')); await page.waitForTimeout(800); }
+    const account =await page.locator(id('bank-flow-common-account') + ' option').evaluateAll((list) => (list.filter((one) => /fuel|motor|vehicle|sundry/i.test(one.textContent))[0] || {}).value || '');
     console.log('  .. account picked: ' + account);
     await page.selectOption(id('bank-flow-common-account'), account);
     await page.waitForTimeout(2000);
@@ -101,6 +120,12 @@ async function ruleLine(page) {
     await kind.selectOption(await kind.locator('option').evaluateAll((list) => (list.filter((one) => /^taxable/i.test(one.textContent.trim()))[0] || {}).value || ''));
     await page.waitForTimeout(2000);
     console.log('  .. before: ' + (await money(page)));
+    if (PHONE) {
+      await page.click(id('bank-flow-common-press')); /* shut again: the choice is kept */
+      await page.waitForTimeout(800);
+      const seen = await inSight(page);
+      ok(seen.lines >= 3, 'at least three lines stay in sight on the phone (' + JSON.stringify(seen) + ')');
+    }
     await shot(page, '2-bar');
     console.log('  .. bar: ' + (await text(page, 'bank-flow-bar')));
     await page.click(id('bank-flow-accept'));

@@ -133,11 +133,13 @@ ok('a firm’s seat draws none here: "Back to the client" is its way out', w.htm
 /* ── no page draws its own ── what is left today, per file: pagers, steps inside one page, and the areas not yet moved. A number may only go down. */
 const LEFT = { 'accounts-start.js': 1, 'bank-group-window.js': 1, 'bank-hub-links.js': 1, 'books-acting.js': 2, 'books-grant-api.js': 1, 'books-grant-asks.js': 1, 'books-grant-member.js': 1, 'books-head.js': 2, 'cap-attention.js': 1, 'cap-bank-opening.js': 3,'cap-books-risk.js': 1, 'cap-books.js': 3, 'cap-entry.js': 1, 'chit-sheet.js': 2, 'list-ctl.js': 1, 'page-more-ui.js': 1, 'shell.js': 1, 'step-flow.js': 1, 'ui.js': 1 };
 const OWN_BACK = /(←|‹)\s*(['"]\s*\+|[A-Z])|(tx|words|T)\('Back( to[^']*)?'/;
+/* a step to the month before is no way back: only a button that carries the mark AND names a month is skipped */
+const MONTH_STEP = /data-step="month".*bkstMonth\(/;
 const html = require('../e2e/lib/page-text.cjs').pageText('accounts.html');
 const loaded = [...new Set([...html.matchAll(/src="\/?app\/([\w.-]+\.js)/g)].map((m) => m[1]))].filter((n) => n !== 'way-back.js');
 ok('the page loads the helper', /app\/way-back\.js/.test(html));
 for (const name of loaded) {
-  const count = fs.readFileSync(path.join(APP, name), 'utf8').split('\n').filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line) && OWN_BACK.test(line)).length;
+  const count = fs.readFileSync(path.join(APP, name), 'utf8').split('\n').filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line) && OWN_BACK.test(line) && !MONTH_STEP.test(line)).length;
   ok(name + ' draws no new way back of its own (has ' + count + ', may have ' + (LEFT[name] || 0) + ')', count <= (LEFT[name] || 0));
 }
 

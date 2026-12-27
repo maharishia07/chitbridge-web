@@ -88,6 +88,7 @@ const load = (box, name) => {
   st.peBad = (out, f, w) => log2.bad.push([out, w]);
   st.bkbNoCountryWords = () => st.noCountry || '';
   vm.createContext(st);
+  load(st, 'bank-preview-check.js');
   load(st, 'cap-bank-statements-add.js');
   same(st.bkstPeriod({ lines: [{ date: '2026-05-03' }, { date: '2026-04-10T01:00' }, {}] }), { from: '2026-04-10', to: '2026-05-03' }, 'from the earliest and latest line dates');
   same(st.bkstPeriod({ from: '2026-01-01', to: '2026-01-31', lines: [] }), { from: '2026-01-01', to: '2026-01-31' }, 'the file own period wins');

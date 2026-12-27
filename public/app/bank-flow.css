@@ -82,3 +82,13 @@
 .bfl .bfl-lines td,.bfl .bfl-lines th{padding-top:3px;padding-bottom:3px}
 .bfl .bfl-lines td select,.bfl .bfl-lines td button{height:28px;min-height:28px;padding-top:2px;padding-bottom:2px}
 .bfl-find{max-width:280px}
+/* Answer brings its line to the top: under the page's heading and the column names */
+.bfl-lines tr[data-testid="bank-flow-line"] { scroll-margin-top: 130px; }
+/* a phone's bar is the count, the sums and Accept; the account and its tax kind open above it on a press, so the lines stay in sight */
+@media (min-width: 701px) { #bk_body .bfl-bar button.bfl-common-press, .bfl-bar button.bfl-common-press { display: none; } }
+@media (max-width: 700px) {
+  .bfl-bar .bfl-common { display: none; }
+  .bfl-bar .bfl-common.is-open { display: flex; }
+  .bfl-bar .bfl-foot { gap: 2px 8px; padding: 2px 0; }
+  .bfl-lines tr[data-testid="bank-flow-line"] { scroll-margin-top: 110px; }
+}
