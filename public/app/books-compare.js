@@ -153,12 +153,6 @@
     return lines;
   }
 
-  /** on a phone the table opens at its newest period */
-  function newest(box) {
-    var wide = phone() && box && box.querySelector && box.querySelector('[data-testid=pl-cols-table]');
-    if (wide && wide.parentElement) wide.parentElement.scrollLeft = wide.parentElement.scrollWidth;
-  }
-
   var monthOf = function (day) {
     return root.monthNames('short')[Number(day.slice(5, 7)) - 1];
   };
@@ -198,5 +192,5 @@
     return Object.assign({}, base, { heading: heading, change: { spread: spread, heads: heads } });
   }
 
-  root.CBCompare = { on: on, active: active, query: query, rowHTML: rowHTML, bind: bind, heading: heading, look: look, pick: pick, trim: trim, note: note, newest: newest };
+  root.CBCompare = { on: on, active: active, query: query, rowHTML: rowHTML, bind: bind, heading: heading, look: look, pick: pick, trim: trim, note: note };
 })(typeof window === 'undefined' ? globalThis : window);

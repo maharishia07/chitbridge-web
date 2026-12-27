@@ -80,14 +80,20 @@ W.run('pl-compare', async (w) => {
       const s = await page.evaluate(() => ({
         heads: Array.from(document.querySelectorAll('[data-testid="pl-cols-table"] thead th')).map((one) => one.textContent),
         rows: Array.from(document.querySelectorAll('[data-testid="pl-cols-table"] tbody tr.bk-tot')).map((row) => Array.from(row.cells).map((one) => one.textContent.trim())),
-        sideways: document.documentElement.scrollWidth - window.innerWidth
+        sideways: document.documentElement.scrollWidth - window.innerWidth,
+        /* the first column's names (Ledger, Income, each ledger, Profit) are in view when the table opens, at every width */
+        hidden: Array.from(document.querySelectorAll('[data-testid="pl-cols-table"] tr')).map((row) => row.cells[0]).filter((cell) => cell.textContent.trim()).filter((cell) => {
+          const range = document.createRange(); range.selectNodeContents(cell);
+          const words = range.getBoundingClientRect(), box = cell.closest('.bk-scroll').getBoundingClientRect();
+          return words.width > 0 && (words.left < box.left - 1 || words.right > Math.min(box.right, window.innerWidth) + 1); /* a row the page does not draw has no width */
+        }).map((cell) => cell.textContent.trim())
       }));
       await page.screenshot({ path: path.join(SHOTS, 'pl-compare-' + vp.width + '.png') });
       const last = asked[asked.length - 1] || '';
       const heads = s.heads.join(' | ');
       const profit = (s.rows[s.rows.length - 1] || []).join(' | ');
-      const ok = /by=quarter/.test(last) && /count=4/.test(last) && !/from=|preset=/.test(last) && s.heads.length === 8 && /Jan – Mar 2026/.test(heads) && /to date/.test(heads) && /30,000\.00.*38,000\.00.*\+.*8,000\.00.*51,000\.00.*\+.*13,000\.00.*12,000\.00.*–/.test(profit) && s.sideways <= 1;
-      return { ok: ok && !errs.length && !production.length, saw: JSON.stringify({ asked: last, heads: s.heads, profit, sideways: s.sideways, error: errs[0] }) };
+      const ok = /by=quarter/.test(last) && /count=4/.test(last) && !/from=|preset=/.test(last) && s.heads.length === 8 && /Jan – Mar 2026/.test(heads) && /to date/.test(heads) && /30,000\.00.*38,000\.00.*\+.*8,000\.00.*51,000\.00.*\+.*13,000\.00.*12,000\.00.*–/.test(profit) && s.sideways <= 1 && !s.hidden.length;
+      return { ok: ok && !errs.length && !production.length, saw: JSON.stringify({ asked: last, heads: s.heads, profit, sideways: s.sideways, hidden: s.hidden, error: errs[0] }) };
     });
     await ctx.close();
   }

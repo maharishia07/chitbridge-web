@@ -295,7 +295,6 @@
     part.innerHTML = tableHTML(reply);
     if (!months) root.bkPlHideShare(part, reply);
     dress(part);
-    if (reply.count && root.CBCompare) root.CBCompare.newest(part);
     if (reply.compare && !months) root.bkExplainPaint(body);
   }
 
