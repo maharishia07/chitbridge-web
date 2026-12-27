@@ -35,9 +35,19 @@ assert.strictEqual(row.otherOrder({ state: () => ({ sort: { key: 'date' } }) }),
 assert.strictEqual(row.otherOrder(null), false);
 ok('a running balance is said only in date order');
 
-const split = { opening: { side: 'credit', minor: 0 } };
-assert.strictEqual(side.cap(split, 'debit', 'AUD'), '');
-assert.ok(side.cap(split, 'credit', 'AUD').includes('Opening A$0.00'));
+require('../public/app/cap-books-ledger-order.js'); /* the one rule for which side an account normally stands on */
+global.bkTCarryHTML = (testId, day, words, amount) => '<div data-testid="' + testId + '">' + words + ' <b>' + amount + '</b></div>';
+const firstOf = (opening, nature, at) => side.rows({ account: { nature } }, { opening, debit: [], credit: [], whole: true }, at, 'AUD');
+/* a zero opening stands on the account's normal side: 2400 Customer deposits (a liability) on the credit side, 1300 Customers (an asset) on the debit side */
+assert.ok(firstOf({ side: 'debit', minor: 0 }, 'liability', 'credit').includes('tac-opening-credit">Balance b/d (opening balance) <b>A$0.00'));
+assert.ok(!firstOf({ side: 'debit', minor: 0 }, 'liability', 'debit').includes('tac-opening-'));
+assert.ok(firstOf({ side: 'debit', minor: 0 }, 'asset', 'debit').includes('tac-opening-debit'));
+assert.ok(!firstOf({ side: 'debit', minor: 0 }, 'asset', 'credit').includes('tac-opening-'));
+/* a real opening stands on its own side, whatever the account's normal side */
+assert.ok(firstOf({ side: 'debit', minor: 50000 }, 'liability', 'debit').includes('<b>A$500.00'));
+assert.ok(!firstOf({ side: 'debit', minor: 50000 }, 'liability', 'credit').includes('tac-opening-'));
+assert.ok(firstOf({ side: 'credit', minor: 50000 }, 'asset', 'credit').includes('<b>A$500.00'));
+assert.ok(!firstOf({ side: 'credit', minor: 50000 }, 'asset', 'debit').includes('tac-opening-'));
 assert.strictEqual(side.nameOf({ party_name: '', other: { name: 'Cash' } }), 'Cash');
 assert.ok(side.rows({}, { debit: [], whole: true }, 'debit', 'AUD').includes('tac-sort-debit-date'));
 ok('the opening stands on its side only; a line is named by its party, else the other account; an empty side keeps its headings');
@@ -51,7 +61,7 @@ assert.ok(drawn.includes('tac-rev-debit-0'));
 ok('the line the page asked to see is marked, and keeps the marks of the old line');
 
 const classes = new Set(['lg-chartonly']);
-global.document = { documentElement: { classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)), add: (name) => classes.add(name), remove: (name) => classes.delete(name) } } };
+global.document = { querySelector: () => null, documentElement:{ classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)), add: (name) => classes.add(name), remove: (name) => classes.delete(name) } } };
 global.BK = { lt: { sel: { party: 'p1' } } };
 global.cbStoreRead = () => 'line';
 row.slot({ querySelectorAll: () => [], insertAdjacentHTML: () => {}, querySelector: () => null });

@@ -16,6 +16,7 @@ const win = require('../public/app/books-ledger-window.js');
 require('../public/app/top-row.js');
 require('../public/app/sort-heads.js');
 require('../public/app/books-ledger-window-period.js'); /* the window's own parts, held so that open() does not wait for a script tag */
+require('../public/app/books-ledger-window-rows.js');
 global.bkFyFrom = () => '2026-07-01';
 global.bkToday = () => '2026-12-25';
 global.monthNames = () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -99,7 +100,9 @@ const opened = async (read) => {
   /* Athi 27 Dec, the drawing ledger-window-top2.html: title, Filters and Close on ONE row, the sides and When inside Filters, the list ordered by its own headings, no Sort button; how many and how much at the foot */
   const at = (id) => html.indexOf('data-testid="' + id + '"');
   assert.ok(at('ledger-window-title') < at('ledger-window-filters') && at('ledger-window-filters') < at('ledger-window-close') && !html.includes('class="grow"'), 'one row');
-  assert.ok(at('ledger-window-filters') < at('ledger-window-side') && at('ledger-window-side') < at('ledger-window-chart') && at('ledger-window-sort') < 0, 'the sides stand in Filters, Sort is gone');
+  assert.ok(at('ledger-window-title') < at('ledger-window-side') && at('ledger-window-side') < at('ledger-window-filters') && at('ledger-window-filters') < at('ledger-window-chart') && at('ledger-window-sort') < 0, 'the sides stand on the top line, out of Filters, Sort is gone');
+  assert.strictEqual(html.split('data-value="dr"').length + html.split('data-value="cr"').length, 4, 'each side is offered once');
+  assert.ok(at('ledger-window-month-before') > 0 && at('ledger-window-month-after') < at('ledger-window-filters'), 'the month arrows stand on the top line too');
   ['ledger-window-when-year', 'ledger-window-when-2026-07', 'ledger-window-from', 'ledger-window-to', 'ledger-window-twins', 'ledger-window-col-date', 'ledger-window-col-name', 'ledger-window-col-amount'].forEach((id) => assert.ok(at(id) > 0, id));
   assert.ok(html.includes('▲') && !html.includes('data-cbtr-remove'), 'oldest first marked, no chip with nothing chosen');
   assert.ok(at('ledger-window-count') > at('ledger-window-list') && html.split('ledger-window-count').length === 2, 'the count is at the foot, said once');

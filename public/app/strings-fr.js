@@ -1231,6 +1231,8 @@
     'Compare': 'Comparer',
     'No comparison': 'Sans comparaison',
     'Month before': 'Mois précédent',
+    'Month after': 'Mois suivant',
+    'All months': 'Tous les mois',
     '12-month trend': 'Tendance sur 12 mois',
     '12 months': '12 mois',
     '4 quarters': '4 trimestres',

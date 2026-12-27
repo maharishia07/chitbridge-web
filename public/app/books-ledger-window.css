@@ -12,6 +12,9 @@
 #lw_sheet .lw-title{min-width:0;overflow-wrap:anywhere}
 #lw_sheet .lw-top .bgb-views,#lw_sheet .lw-close{flex:0 0 auto}
 #lw_sheet .lw-top .cbtr{margin-inline-start:auto;flex:0 0 auto}
+/* the side and the month, on the top line over the chart, the calendar and the list; on a phone they take a line of their own */
+#lw_sheet .lw-turn,#lw_sheet .lw-sides,#lw_sheet .lw-month{display:flex;align-items:center;gap:6px;white-space:nowrap}#lw_sheet .lw-turn{flex:0 0 auto;gap:14px}#lw_sheet .lw-step{min-width:32px}#lw_sheet .lw-step:disabled{opacity:.4;cursor:default}
+@media (max-width:620px){#lw_sheet .lw-turn{flex:1 0 100%;flex-wrap:wrap;order:1;justify-content:space-between;gap:6px}}
 #lw_sheet .lw-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 12px 4px}
 @media (min-width:621px){#lw_sheet .lw-top{flex-wrap:nowrap}}
 #lw_sheet .seg2-btn,#lw_sheet .bgw-filters .mi{min-height:32px;font-size:14px}
@@ -38,11 +41,11 @@
 #lw_sheet .lw-col{border:0;background:none;color:inherit;font:inherit;padding:0;min-height:32px;text-align:start;cursor:pointer}
 #lw_sheet .lw-col[data-testid="ledger-window-col-amount"]{text-align:end}
 #lw_sheet .lw-cols>*{font-size:12px} /* on the cells, not the grid: the columns are counted in em and must be the rows' own */
-@media (max-width:620px){.lw-row{grid-template-columns:auto minmax(0,1fr) auto}.lw-row .lw-ref{display:none}#lw_sheet .lw-cols{display:none}}
-/* the Filters popup: the date box stands like the amount boxes, and every press there is the same pill (the days part's own) */
-#lw_sheet .lw-days .cbdays-tick input[data-days="day"]{min-height:32px;margin-inline-start:4px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit}
+@media (max-width:620px){.lw-row{grid-template-columns:auto minmax(0,1fr) auto}.lw-row .lw-ref{display:none}#lw_sheet .lw-cols{display:flex;gap:2px 14px;justify-content:space-between}#lw_sheet .lw-cols>span{display:none}} /* a phone keeps the headings: they are the only way to order the list */
+/* the Filters popup: the date box stands like the amount boxes, and every press there is the same pill (the days part's own); the side switch on the top line wears it too, the chosen side filled like any chosen chip */
+#lw_sheet .lw-sides .seg2-btn,#lw_sheet .lw-days .cbdays-tick input[data-days="day"]{min-height:32px;margin-inline-start:4px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit}
 #lw_sheet .cbtr-panel .cbdays-chip,#lw_sheet .cbtr-panel .bks-btn{min-height:32px;border-radius:999px;padding:0 12px}
-#lw_sheet .cbtr-panel .cbdays-chip[aria-pressed="true"]{border-color:var(--cl-blue-b);background:var(--cl-blue-t);color:var(--cl-blue-i);font-weight:700}
+#lw_sheet .lw-sides .seg2-btn[aria-pressed="true"],#lw_sheet .cbtr-panel .cbdays-chip[aria-pressed="true"]{border-color:var(--cl-blue-b,var(--blue-b));background:var(--cl-blue-t,var(--blue-t));color:var(--cl-blue-i,var(--blue-i));font-weight:700}
 /* the calendar's shades in this window: mixes of the theme's own tokens, the busiest day in the accent with its own text (measured on the drawing for all 16 themes) */
 #lw_sheet .cbcal .cbcal-box.cbcal-none{background:color-mix(in srgb,var(--ink) 4%,var(--card))}
 #lw_sheet .cbcal .cbcal-box.cbcal-l1{background:color-mix(in srgb,var(--accent) 22%,var(--card))}

@@ -96,7 +96,7 @@ W.run('ledger-window-room', async (w) => {
           await page.locator('[data-testid="pl-table"] button.bk-dl', { hasText: 'Rent' }).first().click({ timeout: 8000 });
           await page.waitForSelector('[data-testid="ledger-window-row"]', { timeout: 15000 });
         }
-        await page.evaluate((name) => document.documentElement.setAttribute('data-theme', name), theme);
+        await page.evaluate((name) => { localStorage.setItem('cb_theme', name); window.CBAvatar.apply(); }, theme); /* a theme is the avatar's variables, not the attribute alone */
         await page.locator('[data-testid="ledger-window-group-by"]').click({ timeout: 8000 });
         await page.locator('[data-testid="ledger-window-group-by-' + (group === 'date' ? 'none' : group) + '"]').click({ timeout: 8000 });
         await page.waitForTimeout(700);
@@ -206,7 +206,7 @@ W.run('ledger-window-room', async (w) => {
     await w.step(vp.width + '-themes', 'the chart stands in its frame on each theme, at ' + vp.width + 'x' + vp.height, async () => {
       const seen = {};
       for (const name of ['cream', 'dark', 'terminal', 'hcdark']) {
-        await page.evaluate((theme) => document.documentElement.setAttribute('data-theme', theme), name);
+        await page.evaluate((theme) => { localStorage.setItem('cb_theme', theme); window.CBAvatar.apply(); }, name);
         await page.waitForTimeout(300);
         seen[name] = await page.evaluate(() => { const frame = getComputedStyle(document.querySelector('#lw_sheet .cbctl')); return [frame.borderTopWidth, frame.backgroundColor]; });
         await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-theme-' + name + '.png') });

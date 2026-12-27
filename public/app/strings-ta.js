@@ -1228,6 +1228,8 @@
     'Compare': 'ஒப்பிடு',
     'No comparison': 'ஒப்பீடு இல்லை',
     'Month before': 'முந்தைய மாதம்',
+    'Month after': 'அடுத்த மாதம்',
+    'All months': 'எல்லா மாதங்களும்',
     '12-month trend': '12 மாதப் போக்கு',
     '12 months': '12 மாதங்கள்',
     '4 quarters': '4 காலாண்டுகள்',

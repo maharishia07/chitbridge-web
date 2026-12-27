@@ -1,6 +1,6 @@
-/* app/ledger-row-t.js — the T-account under the one-row head (switch part 'ledgerrow'): the opening stands in the heading of its side, the columns sort, a pressed line says its entry.
- * OWNS      CBLedgerT.on() · .cap(split, side, currency) · .rows(reply, split, side, currency, mark) · .query(): the side's heading words, its column headings and lines, and the order asked of the server
- * CALLED BY cap-books-taccount.js (bkTHTML, bkTRowsHTML, bkTFootHTML, bkTFetch), each through window.CBLedgerT
+/* app/ledger-row-t.js — the T-account under the one-row head (switch part 'ledgerrow'): the opening is the first line of its side, the columns sort, a pressed line says its entry.
+ * OWNS      CBLedgerT.on() · .rows(reply, split, side, currency, mark) · .query(): a side's column headings, its opening balance and lines, and the order asked of the server
+ * CALLED BY cap-books-taccount.js (bkTRowsHTML, bkTFootHTML, bkTFetch), each through window.CBLedgerT
  * FLOW      the T's own split (sides, opening, closing, totals) ──▶ lines ordered as chosen ──▶ a heading press orders them again; Date the other way is read from the server when not every entry is held
  * RULE      it adds up nothing and changes no figure: opening, closing and totals are the split's; an order by name or amount is offered only when every entry of the period is loaded, and said so otherwise
  * CARD      14-accounting/books
@@ -24,10 +24,12 @@
     return line.party_name || (line.other && line.other.name) || line.what || '';
   }
 
-  /** the side's heading, with the opening balance on the side it belongs to */
-  function cap(split, side, currency) {
-    var opening = split.opening.side === side ? '<span data-testid="tac-opening-' + side + '">' + escape(root.tx('Opening') + ' ' + root.bkMoney(split.opening.minor, currency)) + '</span>' : '';
-    return opening;
+  /** the opening balance as the first line of its side, drawn by the closing line's own helper (bkTCarryHTML), in bold; '' on the other side. A zero opening has no side of its own, so it stands on the account's normal side */
+  function openingHtml(reply, split, side, currency) {
+    var opening = split.opening;
+    if (!opening) return '';
+    var normal = root.CBLedgerOrder && root.CBLedgerOrder.ownSide(1, reply.account && reply.account.nature) < 0 ? 'credit' : 'debit';
+    return (opening.minor ? opening.side : normal) === side ? root.bkTCarryHTML('tac-opening-' + side, reply.from, 'Balance b/d (opening balance)', money(opening.minor, currency), false) : '';
   }
 
   /** the lines of one side in the chosen order; the order they came in stands where nothing else is asked */
@@ -75,7 +77,7 @@
   function rows(reply, split, side, currency, mark) {
     var near = reply.lines || [];
     var items = split[side].map(function (item) { return { line: item.line, minor: item.minor, currency: currency, near: near }; });
-    return headingHtml(side, split.whole || !items.length, currency) + ordered(items, split.whole).map(function (item, index) { return lineHtml(item, side, index, currency, mark); }).join('');
+    return headingHtml(side, split.whole || !items.length, currency) + openingHtml(reply, split, side, currency) + ordered(items, split.whole).map(function (item, index) { return lineHtml(item, side, index, currency, mark); }).join('');
   }
 
   /** the order asked of the server: newest first only when Date is turned round */
@@ -149,7 +151,7 @@
     else if (row && (event.type === 'click' || event.key === 'Enter' || event.key === ' ')) toggle(row);
   }
 
-  var STYLES = 'html.bf-ledgerrow .lrt-head{display:grid;grid-template-columns:7em 1fr auto;gap:8px;position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);z-index:1}' +
+  var STYLES = 'html.bf-ledgerrow .lrt-head,html.bf-ledgerrow .tac .tac-row{display:grid;grid-template-columns:6rem minmax(0,1fr) auto;gap:8px}html.bf-ledgerrow .lrt-head{padding-inline:12px;position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);z-index:1}' +
     'html.bf-ledgerrow #bk_lt button.lrt-h{border:0;border-radius:0;background:none;min-height:28px;color:var(--grey);font:inherit;font-size:12px;text-align:start;padding:4px 0;cursor:pointer}html.bf-ledgerrow #bk_lt button.lrt-amount{text-align:end}html.bf-ledgerrow #bk_lt button.lrt-h:disabled{cursor:default;opacity:.55}' +
     'html.bf-ledgerrow .lrt-why{margin:0;padding:2px 0;color:var(--grey);font-size:12px}html.bf-ledgerrow .lrt-more{padding:6px 8px;background:var(--card);font-size:13px}html.bf-ledgerrow #bk_lt button.lrt-do{border:0;background:none;min-height:0;color:inherit;font:inherit;text-decoration:underline;padding:0;cursor:pointer}';
   /** on a line: Enter or Space is its press, Escape shuts what is open under it */
@@ -168,6 +170,6 @@
     root.document.addEventListener('keydown', keyed);
   }
 
-  root.CBLedgerT = { on: on, cap: cap, rows: rows, query: query, nameOf: nameOf, money: money, day: day };
+  root.CBLedgerT = { on: on, rows: rows, query: query, nameOf: nameOf, money: money, day: day };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBLedgerT;
 })(typeof window !== 'undefined' ? window : globalThis);
