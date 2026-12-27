@@ -52,7 +52,7 @@
     var table = body.querySelector('[data-testid="bs-table"]');
     var sheetReply = table && root.cbBsForm && root.cbBsForm.lastReply(); /* the balance sheet's day and currency: books-bs-form.js keeps them */
     var months = body.querySelector('[data-testid="bs-months-table"]');
-    if (months && sheetReply) { var heads = months.tHead.rows[0].cells; return { table: months, name: root.tx('Balance sheet'), when: cellWords(heads[1]) + ' ' + root.tx('to') + ' ' + cellWords(heads[heads.length - 2]), currency: sheetReply.currency }; }
+    if (months && sheetReply) { var heads = months.tHead.rows[0].cells; return { table: months, name: root.tx('Balance sheet'), when: cellWords([].slice.call(heads, 1, -1).filter(function (head) { return !head.getAttribute('data-before'); })[0] || heads[1]) +' ' + root.tx('to') + ' ' + cellWords(heads[heads.length - 2]), currency: sheetReply.currency }; }
     var pane = table && table.closest && table.closest('.bk-scroll'); /* a chart stands over a hidden sheet: the screen is printed, never the sheet behind it */
     if (pane && pane.style && pane.style.display === 'none') return null;
     if (sheetReply) return { table: table, name: root.tx('Balance sheet'), day: root.bkBsShownDay(sheetReply), currency: sheetReply.currency };

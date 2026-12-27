@@ -20,7 +20,7 @@
   var TOTALS = { assets: 'total_assets', liabilities: 'total_liabilities', equity: 'total_equity' };
   var TILE_SIDE = { 'bs-owns': 'assets', 'bs-owes': 'liabilities', 'bsf-net': 'equity' };
   var TILE_TOTAL = { assets: ['What the business owns', 'total_assets'], liabilities: ['What it owes', 'total_liabilities'], equity: ['Net assets', 'net_assets'] };
-  var page = { body: null, reply: null, series: null, asked: '', period: 'fy:0', shown: 'groups', picked: '', shut: {}, token: 0 };
+  var page = { body: null, reply: null, series: null, asked: '', period: 'fy:0', shown: 'groups', picked: '', shut: {}, token: 0, older: false, byDate: false };
 
   function remembered(key, fallback) {
     var saved = typeof root.cbStoreRead === 'function' ? root.cbStoreRead(key, null, { where: 'books-bs-page', root: root }) : null;
@@ -53,6 +53,7 @@
   }
   function dayValue(list) {
     var state = root.BK_BS;
+    if (page.byDate) return 'custom'; /* "Pick a date" keeps its box even on a day the list also names */
     if (state.kind === 'today' || state.kind === 'year') return state.kind;
     var asked = 'd:' + (state.kind === 'custom' ? state.asOf : page.reply.asOf);
     return list.some(function (item) { return item[0] === asked; }) ? asked : 'custom';
@@ -170,7 +171,7 @@
     page.series = series;
     var months = series.months, escaped = root.esc, wide = months.length + 2;
     var head = '<thead><tr><th>' + escaped(root.tx('Ledger')) + '</th>' + months.map(function (month) {
-      return '<th class="num">' + escaped(monthName(month.month)) + (month.before_books ? '<small> ' + escaped(root.tx('before your books')) + '</small>' : month.to_date ? '<small> ' + escaped(root.tx('to date')) + '</small>' : '') + '</th>';
+      return '<th class="num"' + (month.before_books ? ' data-before="1"' : '') + '>' + escaped(monthName(month.month)) + (month.before_books ? '<small> ' + escaped(root.tx('before your books')) + '</small>' : month.to_date ? '<small> ' + escaped(root.tx('to date')) + '</small>' : '') + '</th>';
     }).join('') + '<th class="num">' + escaped(root.tx('Since') + ' ' + firstMonth()) + '</th></tr></thead>';
     var cells = function (entry) {
       return months.map(function (month, at) { return '<td class="num">' + figureWords((entry.minor || [])[at], month) + '</td>'; }).join('') +
@@ -192,7 +193,9 @@
     var note = pair ? '<span class="bk-note" data-testid="st-netof">' + escaped(root.tx('net of') + ' ' + pair[0].name + ' ' + root.tx('less') + ' ' + pair[1].name) + '</span>' : '';
     var other = row.code && (page.series.rows || []).filter(function (twin) { return twin !== row && twin.code === row.code; })[0];
     if (other) note += '<span class="bk-note" data-testid="st-otherside">' + escaped(root.tx('Also under') + ' ' + root.tx(SIDE_WORDS[other.side])) + '</span>';
-    return escaped(row.name) + note;
+    var held = (row.minor || []).filter(function (minor) { return minor != null; });
+    var name = row.role === 'profit_to_date' && held.length ? String(row.name).replace(/^Profit(?= for )/, root.bkProfitWord(held)) : row.name; /* Profit or Loss by the page's one helper */
+    return escaped(name) + note;
   }
   /** the three figures of the last month shown that has books, with the change since the first */
   function monthTiles() {
@@ -273,7 +276,7 @@
     var key = '<rect x="' + left + '" y="' + (height - 16) + '" width="10" height="10" class="bsp-net"/><text x="' + (left + 14) + '" y="' + (height - 7) + '" class="bsp-axis">' + root.esc(root.tx('Net assets')) + '</text>' +
       '<rect x="' + (left + 140) + '" y="' + (height - 16) + '" width="10" height="10" class="bsp-owes"/><text x="' + (left + 154) + '" y="' + (height - 7) + '" class="bsp-axis">' + root.esc(root.tx('What it owes')) + '</text>';
     return '<svg class="cb-chart-frame" data-testid="bsp-column" data-stacked="' + stacked + '" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + root.esc(root.tx('One column')) + '">' +
-      root.CBDraw.axis.grid(axis, y, left, width - 8) + bars + key + '</svg>';
+      root.CBDraw.axis.grid(axis, y, width - 8) + bars + key + '</svg>';
   }
   /** the advances of customers stand under liabilities: said beside the Customers ledger, with the server's amount */
   function advanceWords(row) {
@@ -294,7 +297,8 @@
     if (page.shown === 'groups') { part.innerHTML = groupsHTML(); return; }
     var close = '<button type="button" data-cbsid="CMP033-B01" class="btn sm" data-testid="bsp-close" onclick="CBBsPage.show(\'groups\')">' + root.esc(root.tx('Close')) + ' ×</button>';
     var found = page.shown === 'column' ? null : chosenEntry(page.shown);
-    if (!found) { part.innerHTML = close + columnSVG(page.series); return; }
+    if (!found && page.shown !== 'column') { page.shown = 'groups'; part.innerHTML = groupsHTML(); return; } /* a ledger the new months do not hold */
+    if (!found){ part.innerHTML = close + columnSVG(page.series); return; }
     part.innerHTML = close + '<strong class="cb-cv-title" data-testid="bsp-title">' + root.esc(found.title) + '</strong>' + (found.row ? advanceWords(found.row) : '') + '<div class="cb-chart-frame" data-testid="bsp-one"></div>';
     var options = seriesOptions('bsp-one', found.title, { view: typeNow(), headline: false, words: root.plcChartWords ? root.plcChartWords() : undefined, valueLabels: 'ends', title: '' });
     root.CBDraw.seriesMount(part.querySelector('[data-testid=bsp-one]'), points(found.entry), options);
@@ -316,7 +320,8 @@
 
   /** draw what is chosen from what is held */
   function paint() {
-    var view = viewNow(), series = view === 'day' ? null : page.series;
+    if (!page.body || !page.body.querySelector('[data-testid=bs-table]')) return; /* another tab was opened while the months were read */
+    var view = viewNow(), series = view === 'day' ? null : page.series, oldChart = view !== 'day' && !series && page.older;
     var own = page.body.querySelector('.bsp-part-host');
     if (own) own.remove();
     hide('[data-testid=bs-bar], [data-testid=bs-compare], [data-testid=bs-beside], [data-testid=bs-range], .bk-tb-foot');
@@ -325,9 +330,10 @@
     scroll.style.display = view === 'day' || !series ? '' : 'none';
     cards.style.display = series ? 'none' : '';
     if (older) {
-      older.style.display = view !== 'day' && !series ? '' : 'none';
-      if (view !== 'day' && !series) older.open = true; /* an answer with no months: today's month chart */
+      older.style.display = oldChart ? '' : 'none';
+      if (oldChart) older.open = true; /* only after an answer with no months: today's month chart, never read before */
     }
+    if (root.document && root.document.querySelectorAll) [].forEach.call(root.document.querySelectorAll('[data-testid=bs-bar] #bs_asof'), function (box) { box.remove(); }); /* one date box: the row's */
     placeRow(view);
     if (!series) {
       dressTiles(pick);
@@ -351,6 +357,7 @@
     var reply = await root.api('booksBS', { query: { by: 'month', from: keys[0], to: keys[keys.length - 1] } });
     if (token !== page.token) return false;
     page.series = reply && reply.months && reply.months.length ? reply : null;
+    page.older = !page.series;
     return true;
   }
 
@@ -360,6 +367,7 @@
       if (await readMonths()) paint();
     } catch (failure) {
       page.series = null;
+      if (!page.body.querySelector('[data-testid=bs-table]')) return; /* the tab was left: nothing to refuse on */
       paint();
       page.body.insertAdjacentHTML('beforeend', root.bkRefused(failure, 'Balance sheet'));
     }
@@ -371,6 +379,7 @@
     page.body = body;
     page.reply = reply;
     page.series = null; /* a fresh read of the sheet: months held from before may predate an entry */
+    page.older = false;
     paint();
     if (viewNow() !== 'day') return refresh();
   }
@@ -382,6 +391,7 @@
     if (key === 'period') { page.period = value; return refresh(); }
     if (key === 'compare') { root.cbBsForm.beside(value); return root.cbBsForm.paint(page.body, page.reply); }
     if (key === 'download') return download(value);
+    page.byDate = value === 'custom';
     if (value === 'today' || value === 'year' || value === 'custom') return root.bkBsPick(value);
     root.BK_BS.asOf = value.slice(2);
     root.bkBsPick('custom');
@@ -458,7 +468,7 @@
     if (event.key === 'Escape' && page.body && page.body.querySelector('[data-testid=bsp-close]')) { event.stopPropagation(); show('groups'); }
   });
   /* one client's months are never handed to another's books */
-  if (root.CBBooksActing) root.CBBooksActing.onClear(function () { page.series = null; page.reply = null; page.picked = ''; page.shown = 'groups'; });
+  if (root.CBBooksActing) root.CBBooksActing.onClear(function () { page.series = null; page.reply = null; page.picked = ''; page.shown = 'groups'; page.byDate = false; });
 
   root.CBBsPage = { draw: draw, large: large, fold: fold, show: show, all: all };
   if (typeof module !== 'undefined') module.exports = { days: days, periods: periods, rowShown: rowShown, monthsHTML: monthsHTML, columnSVG: columnSVG, csv: csv, menus: menus, hold: function (state) { Object.assign(page, state); }, groupsHTML: groupsHTML, verdict: verdict, advanceWords: advanceWords };
