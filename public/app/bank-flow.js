@@ -205,10 +205,30 @@ function bflTotalHtml(data) {
   };
   return '<tr class="bfl-sum" data-testid="bank-flow-total">' + BFL_COLUMNS.map((column) => '<td class="' + column.cls + '"' + (column.key === 'diff' ? ' ' + bflLabel(column.words) : '') + ' data-testid="bank-flow-total-' + column.key + '">' + cells[column.key] + '</td>').join('') + '</tr>';
 }
+/** the months of an account a warning is about: signed and no longer agreeing, two statements over one month, or the books moved under its newest sign-off */
+function bflWarnMonths(data, account) {
+  const months = data.months.filter((month) => bankHomeLapsed(data, account, month) || (bkhCellOf(account, month) || {}).overlaps === true);
+  const moved = ((data.unexplained && data.unexplained.accounts) || []).some((one) => one.account_id === account.account_id && one.status !== 'reconciled');
+  const newest = moved ? bkhNewestSignOff(account) : null;
+  if (newest) months.push(String(newest.period_to).slice(0, 7));
+  return Array.from(new Set(months)).sort();
+}
+/** a press to each month a warning is about */
+const bflWarnWays = (data) => bflAsked(data).map((account) => bflWarnMonths(data, account).map((month) =>
+  bflPress('month', account, month, bkstE(bkstAccountName(account) + ' · ' + bkhMonthLong(month)), 'bank-home-warn-' + bkstE(account.account_id) + '-' + month, 'bks-btn')).join('')).join('');
+/** under the list, only when there is something: what the month-end record warns of, in the old Bank home's own words (cap-bank-home.js). A failed read of the sign-offs is said, never shown as no warning */
+function bflWarnsHtml(data) {
+  const hidden = BFL_SIGHT.blind || BANK_HOME.blind;
+  const unread = BANK_HOME.said && !BFL_SIGHT.blind ? '<p class="pe-note" role="alert" data-testid="bank-home-signoffs-unread">' + bkstE(BANK_HOME.said) + '</p>' : '';
+  const signed = hidden ? '' : bkhSignedLinesHtml(data), ways = hidden ? '' : bflWarnWays(data);
+  const found = unread + (signed ? '<div class="pe-note bkh-signed" data-testid="bank-home-signed">' + signed + '</div>' : '') + bkhStatusHtml(data, hidden) + bkhCardFlagHtml(data, hidden) +
+    (ways ? '<div class="bfl-tools" data-testid="bank-home-warn-ways">' + ways + '</div>' : '');
+  return found ? '<div data-testid="bank-home-warnings"><div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + found + '</div>' : '';
+}
 function bflHomeHtml(data) {
   const head = BFL_COLUMNS.map((column) => '<th class="' + column.cls + '">' + (column.words ? bkstE(tx(column.words) + (column.money && data.currency ? ', ' + data.currency : '')) : '') + '</th>').join('');
   return '<div class="bfl" data-testid="bank-flow-home"><div class="bfl-scroll"><table class="bfl-table bfl-accounts"><thead><tr>' + head + '</tr></thead><tbody>' +
-    bflInOrder(data).map((account) => bflRowHtml(data, account)).join('') + bflTotalHtml(data) + '</tbody></table></div>' + (BFL_SIGHT.blind ? bflBlindHtml() : bflUnreadHtml()) + '</div>';
+    bflInOrder(data).map((account) => bflRowHtml(data, account)).join('') + bflTotalHtml(data) + '</tbody></table></div>' + (BFL_SIGHT.blind ? bflBlindHtml() : bflUnreadHtml()) + bflWarnsHtml(data) + '</div>';
 }
 /** one account's books on the day of the bank's balance (today when it has no statement), said in its row → { books, bank } */
 async function bflReadRow(data, account, box) {

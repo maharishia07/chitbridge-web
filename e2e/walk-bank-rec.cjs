@@ -76,6 +76,13 @@ function boxAnswer(query) {
   const cells = months.map((month) => { const here = month === '2026-09'; return { account_id: 'acc-1500', month, missing: !here, file_ids: here ? ['f1'] : [], overlaps: false, newest_id: here ? 'f1' : null, newest_name: here ? file.name : null, newest_to: here ? file.period_to : null }; });
   return { currency: 'INR', today: TD.TODAY, months, accounts: [{ account_id: 'acc-1500', code: '1500', name: 'Bank', label: null }], cells, files: [file], total: 1, next: null, older: 0 };
 }
+/** B14: what the server adds to that answer for one warning: card takings not settled, or an account whose books and signed statement are apart */
+const warnBox = (warn) => ({
+  card: { card_unsettled: { accounts: [{ account_id: 'acc-1900', code: '1900', name: 'Card settlements', currency: 'INR', balance_minor: 250000, aged_minor: 250000, since: '2026-09-02', age_days: 12 }] } },
+  status: { unexplained: { count: 1, to: '2026-09-30', by_currency: [], accounts: [{ account_id: 'acc-1500', status: 'unexplained', why: 'unexplained', apart_minor: 35432, currency: 'INR', since: [], since_n: 0 }] } }
+}[warn] || {});
+/** B14: September signed off, then an entry dated in it: the month no longer agrees */
+const OVERTAKEN = { account_id: 'acc-1500', seq: 1, period_from: '2026-09-01', period_to: '2026-09-30', overtaken: true, difference_minor: 0, status: 'reconciled', currency: 'INR' };
 function stand() {
   const S = { reqs: [], bodies: [], opened: [], who: 'owner' };
   S.lines = [
@@ -128,9 +135,10 @@ function stand() {
       if (p === '/api/books/ledger/debtors') return J(r, 200, books.ledger('debtors', 'Sundry debtors', [], { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 0, closing_minor: 0 }));   /* the line screen's Add asks for the party's account; the stand-in used to answer {} */
       if (p === '/api/books/dues')return J(r, 200, books.dues([]));
       /* S.box: the statements box answers, so the page is the one a shop gets (the Bank flow). Without it (B1-B11) the box does not answer and the page under it is walked */
-      if (S.box && p === '/api/books/bank/statement-files' && m === 'GET') return J(r, 200, boxAnswer(u.searchParams));
+      if (S.box && p === '/api/books/bank/statement-files' && m === 'GET') return J(r, 200, Object.assign(boxAnswer(u.searchParams), warnBox(S.warn)));
       if (S.box && p === '/api/books/bank/statement-files/f1/file') return r.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream' }, body: CSV });
-      if (S.box && p === '/api/books/bank/log') return J(r, 200, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: [], posted: [], exceptions: [] });
+      if (S.box && p === '/api/books/bank/log' && S.warn === 'unread') return J(r, 500, { error: 'Failed', message: 'stand-in: the sign-offs could not be read' });
+      if (S.box && p === '/api/books/bank/log') return J(r, 200, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: S.warn === 'record' ? [OVERTAKEN] : [], posted: [], exceptions: [] });
       if (p === '/api/test/trouble') return J(r, 404, { error: 'Not found', message: 'stand-in' }); /* a shop that is not a test shop: no "Try trouble" button floats over the page */
       return J(r, 200, {});
     });
@@ -452,6 +460,28 @@ function stand() {
   const stays = !!picked && ((await line.locator(boxOf).count()) ? (await line.locator(boxOf).inputValue()) === picked : (await line.locator('td:nth-child(6)').innerText()).includes(named));
   ok('B12', stays && writes().length === w2, 'an account picked in the row stays on that line, and nothing is written by opening or picking (' + picked + ' ' + named + ')');
   await ctx.close();
+
+  /* ── B14 · the money warnings of the month-end record stand under the Bank list (they stood under the old home's chart): there with the warning in the data, absent without ── */
+  const warnAt = { card: sel('bank-home-card-unsettled-acc-1900'), record: sel('bank-home-signed-acc-1500'), status: sel('bank-home-status'), unread: sel('bank-home-signoffs-unread'), way: sel('bank-home-warn-acc-1500-2026-09') };
+  for (const vp of [{ width: 1366, height: 900 }, { width: 390, height: 844 }]) {
+    for (const warn of ['', 'card', 'record', 'status', 'unread']) {
+      S.warn = warn;
+      ({ ctx, p } = await open(S, { vp }));
+      await p.waitForSelector(sel('bank-flow-home'), { timeout: 15000 });
+      if (warn) await p.waitForSelector(warnAt[warn], { timeout: 8000 }).catch(() => {});
+      await settle(p);
+      const seen = [];
+      for (const key of ['card', 'record', 'status', 'unread']) if (await p.locator(warnAt[key]).count()) seen.push(key);
+      ok('B14', seen.join() === warn, vp.width + ': ' + (warn ? 'the ' + warn + ' warning is under the list, and only it' : 'with nothing to warn of, no warning is drawn') + ' (' + seen.join() + ')');
+      if (warn) {
+        const under = await p.evaluate(() => document.querySelector('[data-testid="bank-home-warnings"]').getBoundingClientRect().top >= document.querySelector('.bfl-accounts').closest('.bfl-scroll').getBoundingClientRect().bottom - 1);
+        ok('B14', under, vp.width + ': ' + warn + ' · the warning is below the list, nothing is pushed down above it');
+      }
+      if (warn === 'record') ok('B14', (await p.locator(warnAt.way).count()) === 1, vp.width + ': the month that no longer agrees has its press');
+      await ctx.close();
+    }
+  }
+  S.warn = '';
 
   /* ── B9 · rule 13 ── */
   for (const theme of ['cream', 'dark']) for (const vp of [{ width: 1366, height: 900 }, { width: 390, height: 844 }]) {

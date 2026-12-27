@@ -250,17 +250,19 @@ function bkhHeldCount(data, account) {
 function bkhCrossedWords(data, account) {
   return data.months.filter((month) => (bkhCellOf(account, month) || {}).overlaps === true).map((month) => ' · ' + bkstMonth(month) + ': ' + tx('two statements cover this month')).join('');
 }
+/** an amount in a warning: the words "hidden" for a seat that may not see the books, else the money */
+const bkhWarnMoney = (hidden) => (hidden ? () => tx('hidden') : bkMoney);
 /** the words of one account's status (the api's why): the later statement named with no figure, the books moved, an untied earlier month, or the plain amount unexplained */
-function bkhStatusSentence(one) {
-  return one.why === 'contradicted' ? CBBankTbLine.laterWords(txf, one.later_statement) : one.why === 'not_comparable' ? CBBankTbLine.notComparableWords(tx) : one.why === 'books_moved' ? txf('Books changed since the sign-off: {a} apart from the statement', { a: bkMoney(one.apart_minor, one.currency) }) : one.why === 'earlier_untied' ? txf('An earlier month is signed with {a} unexplained', { a: bkMoney(one.apart_minor, one.currency) }) : txf('{a} unexplained', { a: bkMoney(one.apart_minor, one.currency) });
+function bkhStatusSentence(one, money = bkMoney) {
+  return one.why === 'contradicted' ? CBBankTbLine.laterWords(txf, one.later_statement) : one.why === 'not_comparable' ? CBBankTbLine.notComparableWords(tx) : one.why === 'books_moved' ? txf('Books changed since the sign-off: {a} apart from the statement', { a: money(one.apart_minor, one.currency) }) : one.why === 'earlier_untied' ? txf('An earlier month is signed with {a} unexplained', { a: money(one.apart_minor, one.currency) }) : txf('{a} unexplained', { a: money(one.apart_minor, one.currency) });
 }
 /** bankfix2 (FABLE-1130-1/-3): the api's ONE status of an account (unexplained.accounts[]): when the books changed after the sign-off or a month is untied, the amount in words and the entries that make it up; '' when reconciled */
-function bkhStatusHtml(data) {
+function bkhStatusHtml(data, hidden) {
   const status = (data.unexplained && data.unexplained.accounts) || [];
   return status.filter((one) => one.status !== 'reconciled' && data.accounts.some((account) => account.account_id === one.account_id)).map((one) => {
-    const sentence = bkhStatusSentence(one);
-    const items = (one.since || []).map((item) => '<li data-testid="bank-home-since-item">' + bkhE(bkDate(item.date) + ' · ' + (item.narration || item.entry_no) + ' · ' + bkMoney(item.amount_minor, one.currency)) + '</li>').join('');
-    const more = one.since_n > (one.since || []).length ? '<li>' + bkhE(txf('and {n} more', { n: one.since_n - one.since.length })) + '</li>' : '';
+    const sentence = bkhStatusSentence(one, bkhWarnMoney(hidden));
+    const items = (hidden ? [] : one.since || []).map((item) => '<li data-testid="bank-home-since-item">' + bkhE(bkDate(item.date) + ' · ' + (item.narration || item.entry_no) + ' · ' + bkMoney(item.amount_minor, one.currency)) + '</li>').join('');
+    const more = !hidden && one.since_n > (one.since || []).length ? '<li>' + bkhE(txf('and {n} more', { n: one.since_n - one.since.length })) + '</li>' : '';
     return '<div class="pe-note bkh-status" role="status" data-testid="bank-home-status">⚠ ' + bkhE(sentence) + (items ? '<div class="sub">' + bkhE(tx('Entries made after the sign-off:')) + '</div><ul>' + items + more + '</ul>' : '') + '</div>';
   }).join('');
 }
@@ -282,10 +284,10 @@ function bkhSignedWords(data, account) {
   return (due === null ? txf('Monthly sign-offs: {n} signed, how many are due is not known', { n: held.held }) : txf('Monthly sign-offs: {n} of {m}', { n: held.held, m: due })) + (held.lapsed ? ' · ' + txn('{count} signed month no longer agrees: sign it again', '{count} signed months no longer agree: sign them again', held.lapsed) : '') + bkhUnexplainedMonths(data, account) + bkhCrossedWords(data, account) + noRun;
 }
 /** P2-11: card and EFTPOS takings still unsettled beyond the server's threshold, each with its oldest day and age; the owner and the shop's auditor read the same line (the server's figures, none made here) */
-function bkhCardFlagHtml(data) {
+function bkhCardFlagHtml(data, hidden) {
   const owed = (data.card_unsettled && data.card_unsettled.accounts) || [];
   return owed
-    .map((item) => '<div class="pe-note bkh-cardflag" role="status" data-testid="bank-home-card-unsettled-' + bkhE(item.account_id) + '">⚠ ' + bkhE(txf('{account}: {amount} of card takings not yet settled to the bank, the oldest from {day} ({days} days). Check the settlements against the bank statement.', { account: item.name || item.code, amount: bkMoney(item.aged_minor, item.currency), day: bkDate(item.since), days: item.age_days })) + '</div>')
+    .map((item) => '<div class="pe-note bkh-cardflag" role="status" data-testid="bank-home-card-unsettled-' + bkhE(item.account_id) + '">⚠ ' + bkhE(txf('{account}: {amount} of card takings not yet settled to the bank, the oldest from {day} ({days} days). Check the settlements against the bank statement.', { account: item.name || item.code, amount: bkhWarnMoney(hidden)(item.aged_minor, item.currency), day: bkDate(item.since), days: item.age_days })) + '</div>')
     .join('');
 }
 /** the home under the figure: the sign-off lines (with Re-open), the api's status, the card flags, then the slot the chart is drawn into (cap-bank-chart.js; the months are the chart's, no grid of cells) */
