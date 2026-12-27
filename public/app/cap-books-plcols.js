@@ -191,7 +191,6 @@ function bkPlColsPaint(body, reply, currency) {
   if (reply.count && typeof CBCompare !== 'undefined') { /* periods side by side with their changes: the table alone */
     const shown = CBCompare.trim(reply);
     if (holder) holder.outerHTML = plcTable(shown, shown.columns, currency, CBCompare.look(shown)) + CBCompare.note(shown);
-    CBCompare.newest(body);
     return;
   }
   if (holder) holder.outerHTML = plcTable(reply, reply.columns, currency);
