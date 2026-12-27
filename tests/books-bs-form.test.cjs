@@ -98,7 +98,7 @@ const sides = Object.assign({}, one, {
 });
 ctx.cbBsForm.beside('month');
 const sided = words(ctx.cbBsForm.tableHTML(sides));
-assert.ok(sided.includes('Business bank accountOverdrawn a month ago, see Liabilities | A$500.00 | A$0.00 | A$500.00 | — |'), sided);
+assert.ok(sided.includes('Business bank accountOverdrawn a month ago, see Liabilities | A$500.00 | A$0.00 | +A$500.00 | — |'), sided);
 assert.ok(sided.includes('Business bank accountIn credit now, see Assets | A$0.00 | A$200.00 | -A$200.00 | — |'), sided);
 assert.ok(/Cash float \| A\$0\.00 \| A\$100\.00 \| -A\$100\.00 \| -100\.0% \|/.test(sided), sided);
 /* on the other side only a year ago: the month column says nothing about it, the year column says "a year ago", and the old form (both columns) too; on both days it says both */
