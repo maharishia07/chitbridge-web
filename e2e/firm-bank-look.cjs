@@ -19,7 +19,7 @@ function client(n, name, state, difference, missing, open) {
   const none = state === 'statement_missing';
   const account = {
     account_id: id(9000 + n), code: '1100', name: 'Bank', label: null, state: none ? 'no_statement' : state, statement_to: none ? null : '2026-11-30', days_old: none ? null : 27, currency: 'AUD',
-    bank_minor: none || state === 'no_balance' ? null : 1000000 + difference, books_minor: none ? null : 1000000, bank_minus_books_minor: state === 'agree' || state === 'differ' ? difference : null, missing_months: missing, open_lines: open, uncounted_statements: 0
+    bank_minor: none || state === 'no_balance' ? null : 1000000 + difference, books_minor: 1000000, bank_minus_books_minor: state === 'agree' || state === 'differ' ? difference : null, missing_months: missing, open_lines: open, uncounted_statements: 0
   };
   return {
     entity_id: id(n), name, country: 'AU', role: 'auditor', grant: { can_see_costs: true, read_only: true }, health: { status: 'good', words: 'Doing well', reasons: [] },
@@ -35,6 +35,7 @@ const SEVEN = [
   client(6, 'Marram Grass Nursery (demo)', 'no_balance', 0, [], 0),
   client(7, 'Curlew Bay Bakery (demo)', 'differ', -220000, ['2026-09'], 2)
 ];
+SEVEN[0].bank_books.months[0].have = null; /* books that began in July: June is not due */
 const MANY = SEVEN.concat(Array.from({ length: 143 }, (_, k) => {
   const n = k + 8, kind = n % 9;
   const name = ['Seagrass', 'Tern Point', 'Driftwood', 'Sandbar', 'Breakwater', 'Mooring', 'Lantern'][n % 7] + ' ' + ['Joinery', 'Cafe', 'Cleaning', 'Motors', 'Florist', 'Studio'][n % 6] + ' ' + n + ' (demo)';
@@ -45,7 +46,7 @@ const MANY = SEVEN.concat(Array.from({ length: 143 }, (_, k) => {
 function answer(clients) {
   const of = (state) => clients.filter((c) => c.bank_books.state === state);
   const differing = of('differ');
-  const tiles = { clients: clients.length, agree: of('agree').length, differ: differing.length, statement_missing: clients.filter((c) => c.bank_books.statement_missing).length, not_shown: 0, difference: differing.length ? [{ currency: 'AUD', difference_minor: differing.reduce((sum, c) => sum + c.bank_books.difference[0].difference_minor, 0), accounts_differing: differing.length }] : [] };
+  const tiles = { clients: clients.length, agree: of('agree').length, differ: differing.length, statement_missing: clients.filter((c) => c.bank_books.statement_missing).length, not_checked: clients.filter((c) => c.bank_books.state !== 'agree' && c.bank_books.state !== 'differ').length, not_shown: 0, difference: differing.length ? [{ currency: 'AUD', difference_minor: differing.reduce((sum, c) => sum + c.bank_books.difference[0].difference_minor, 0), accounts_differing: differing.length }] : [] };
   return { rule: 'x', words: {}, today: '2026-12-27', band: { pipeline: [], health: [] }, clients, total: clients.length, page: 1, limit: 200, has_more: false, truncated: false, ended: [], own_trade: false, bank_books: { as_at: '2026-12-27', months: MONTHS, tiles } };
 }
 const token = () => { const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'); return b64({ alg: 'none' }) + '.' + b64({ identity_id: 'ent-firm', identity_type: 'entity', exp: 4102444800 }) + '.x'; };
@@ -68,6 +69,7 @@ async function look(browser, base, clients, width, height) {
     localStorage.setItem('cb_practice_hint', '1:' + tok.slice(-12));
     localStorage.setItem('cb_sess', JSON.stringify({ token: tok, identity_id: 'ent-firm', identity_type: 'entity', display_name: 'Wattle Ridge Practice (demo)' }));
     localStorage.setItem('cb_books_form', 'firmbank');
+    localStorage.setItem('cb_locale', 'en-AU'); /* an Australian shop's form of a day */
   }, token());
   await page.goto(base + '/index.html');
   const drawn = await page.waitForSelector('[data-testid="firmbank"]', { timeout: 25000 }).then(() => true, () => false);
@@ -83,6 +85,15 @@ async function look(browser, base, clients, width, height) {
   ok(first.name.indexOf('Curlew Bay') >= 0 || first.name.length > 0 && /\d/.test(first.text), tag + ': a client with a difference is on top: ' + first.name + ' ' + first.text);
   ok(first.right <= width && first.wide <= width + 1, tag + ': the difference is in sight without sideways scroll (cell right ' + first.right + ', page ' + first.wide + ')');
   ok(await page.getByText('statement missing', { exact: false }).count() > 0, tag + ': a missing statement is said in words');
+  const painted = await page.locator('[data-testid="firmbank"]').textContent();
+  ok(painted.indexOf('27 Dec 2026') >= 0, tag + ': the day is written 27 Dec 2026');
+  const saltpan = await page.locator('[data-testid="firmbank-row-' + id(5) + '"]').textContent().catch(() => '');
+  if (clients.length === 7) ok(/10,000\.00/.test(saltpan) && saltpan.indexOf('no statement for the last 6 months') >= 0, tag + ': no statement still shows the books balance, and six months in one phrase: ' + saltpan);
+  if (clients.length === 7 && width > 700) ok((await page.locator('[data-testid="firmbank-row-' + id(1) + '"]').textContent()).indexOf('5 of 5') >= 0, tag + ': books from July count 5 of 5, June is an empty place');
+  if (clients.length === 150) ok(painted.indexOf('not explained by open lines') >= 0, tag + ': a difference with nothing to show for it says so');
+  ok((await page.locator('[data-testid="firmbank-count"]').getAttribute('title') || '').indexOf('without their signs') >= 0, tag + ': the total says how it is added, on hover');
+  const figures = await page.locator('.bpb-t b').allTextContents();
+  ok(Number(figures[0]) === Number(figures[1]) + Number(figures[2]) + Number(figures[3]), tag + ': agree + difference + not checked = clients (' + figures.join(' ') + ')');
   await page.screenshot({ path: path.join(SHOTS, 'firm-bank-' + tag + '.png') });
   await page.locator('[data-testid="firmbank-row-' + id(2) + '"]').click().catch((error) => errors.push('press: ' + error.message.slice(0, 120)));
   await page.waitForTimeout(1500);
