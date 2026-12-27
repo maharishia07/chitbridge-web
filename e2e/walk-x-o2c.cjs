@@ -22,6 +22,7 @@
 const path = require('path'), fs = require('fs');
 const W = require('./lib/walk.cjs');
 const R = require('./lib/real-stack.cjs');
+const P = require('./lib/new-pages.cjs');
 const REAL = process.argv.includes('--real');
 const ONLY = (() => { const i = process.argv.indexOf('--only'); return i > 0 ? String(process.argv[i + 1] || '').split(',').filter(Boolean) : null; })();
 const want = (s) => !ONLY || ONLY.includes(s);
@@ -375,7 +376,7 @@ W.run('x-o2c', async (w) => {
   const lastBill = async () => { if (bill) return; const no = await R.lastWalkBill().catch(() => null); if (no) bill = { no: no.no, chit_id: no.chit_id, total: no.total }; };
   /* ════ S6 · RECEIPT — Ledger › Unpaid bills › Receive · Receivables · CB Finance › Collections ═════════════════════ */
   const esc = (s) => String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const acc = async (pg, view, until) => { await pg.goto(base + '/accounts.html#' + view); await pg.waitForSelector(until || '[data-testid="bk-body"]', { timeout: 20000 }).catch(() => {}); await settle(pg, 2500); };
+  const acc = async (pg, view, until) => { await pg.goto(base + '/accounts.html#' + view); await pg.waitForSelector(until || '[data-testid="bk-body"]', { timeout: 20000 }).catch(() => {}); await settle(pg, 2500); if (view === 'daybook') await P.documentColumn(pg); };
   if (want('S6')) {
     if (!REAL) w.note('O6.0', 'Receive against the bill', 'needs the real stack (--real); the fixture Finance screen is walked by e2e/walk-finance.cjs');
     else {
@@ -402,7 +403,8 @@ W.run('x-o2c', async (w) => {
       });
       await w.step('O6.3', 'Receivables -> Ravi Stores -> Receive -> the sheet names Ravi Stores and lists the open bills oldest first; 128.99 Cash, Record -> the receipt is recorded', async () => {
         /* Receive lives at Receivables › the party (payOpen) — the bill's own sheet offers none (finding F-O6a) */
-        await acc(page, 'receivables', '[data-testid="dues-list"]');
+        await acc(page, 'receivables', '[data-testid="duesrow-page"]');
+        await P.openDue(page);
         const btn = page.locator('[data-testid^="dues-pay-"]').first();
         await btn.click().catch(() => {}); await page.waitForSelector('[data-testid="pay_title"]', { timeout: 10000 }).catch(() => {});
         const title = await txt(page, '[data-testid="pay_title"]');
@@ -420,7 +422,7 @@ W.run('x-o2c', async (w) => {
         const said = (out + ' ' + t).match(/(Recorded|Received|recorded|saved)[^.]{0,80}/);
         return { ok: /Ravi Stores/.test(title) && /Oldest (bill|invoice) first/.test(bills) && !!said, saw: 'sheet "' + title + '" · bills "' + bills.slice(0, 80) + '" · after Record: "' + (said ? said[0] : (out || 'nothing said').slice(0, 100)) + '"' };
       });
-      await acc(page, 'receivables', '[data-testid="dues-list"]');
+      await acc(page, 'receivables', '[data-testid="duesrow-page"]');
       await w.step('O6.4', 'Ledger › Receivables -> after the receipt Ravi Stores still owes the rest, in Dr/Cr words (the receipt went to the oldest bill)', async () => {
         const t = await body(page);
         return { ok: /Nobody owes you money/.test(t) || /Ravi Stores/.test(t) && /owe you/.test(t), saw: '"' + t.replace(/^.*?Receivables Simulated Stores/, '').slice(0, 120) + '"' };
