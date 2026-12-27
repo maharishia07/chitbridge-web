@@ -48,7 +48,7 @@
   /* the row's one button, only when the server named an action; a row the server could not check waits */
   function buttonHtml(line, filled) {
     const action = line.row.action || {};
-    if (!action.screen && !action.label) return '';
+    if ((!action.screen && !action.label) || (typeof todoHasNoPage === 'function' && todoHasNoPage(action))) return '';
     return '<button data-cbsid="BKS001-B05" type="button" class="act' + (filled ? '' : ' ghost') + ' tl-go" data-testid="todo-go-' + esc(line.kind) + (line.again ? '-' + line.again : '') + '" data-i="' + line.index + '"' + (todoOff(line.row) ? ' disabled' : '') + '>' + esc(action.label || tx('Open')) + '</button>';
   }
   /** the returns inside the one line: period, due day, how late, and the way to it */

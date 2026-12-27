@@ -238,10 +238,12 @@ function todoGo(i) {
   if (targetTab) show(targetTab);
   else saySoonAfterUpdate();
 }
+/** a row whose job has no page here says its words and no more: no button, no link */
+const todoHasNoPage = (action) => action.screen === 'readiness' && !todoTab('readiness');
 /* the row's one button — only when the server named an action; a row with none (bills not in the books) is a count and a sentence, no dead button */
 function todoButton(item, index, notChecked) {
   const action = item.action || {};
-  if (!action.screen && !action.label) return '';
+  if ((!action.screen && !action.label) || todoHasNoPage(action)) return '';
   return `<button data-cbsid="BKS001-B05" type="button" class="act todo-go" data-testid="todo-go-${esc(item.kind)}" data-i="${index}"${notChecked ? ' disabled' : ''}>${esc(action.label || tx('Open'))}</button>`;
 }
 /* one To do row: symbol · count · sentence · the button when there is one (W-14: the return due next is calm, 🗓, never ⚠; the api lists rows late → due soon → tidy) */
