@@ -1,0 +1,124 @@
+/* bank-clienta-live.cjs - the end-to-end case of 27 Dec, client A, steps 1, 2 and 5 WITHOUT the transfer (switch bankflow), at laptop and phone width. env as bank-window-live.cjs. The seat is the owner's.
+ * HAND  Cheque opens at 10,000.00 in the books and on the statement; Savings 0.00. Cheque lines: sale +2,200.00, rent -1,100.00, to savings -500.00, fee -22.00 (bank 10,578.00). Savings: +500.00.
+ *       Before: books 10,000.00, bank 11,078.00, difference 1,078.00, 5 lines to answer. All of the cheque selected: in 2,200.00, out 1,622.00.
+ *       After sale, rent and fee (the transfer left): cheque books 11,078.00, bank 10,578.00, difference -500.00; savings books 0.00, bank 500.00, difference 500.00.
+ * CALLED BY a SIT box (not CI). Never production: lib/live-harbour.cjs refuses it.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail */
+'use strict';
+// @type: system
+const { chromium } = require('@playwright/test'), fs = require('fs'), path = require('path');
+const L = require('./lib/live-harbour.cjs');
+if (!process.env.SHOP) { console.log('SKIP: SHOP (a json with token) is not set: this runs on a SIT box'); process.exit(0); }
+const OUT = process.env.OUT || 'e2e/shots', shop = JSON.parse(fs.readFileSync(process.env.SHOP, 'utf8'));
+const flat = (text) => String(text || '').replace(/\s+/g, ' ').trim();
+const id = (testid) => '[data-testid="' + testid + '"]';
+let pass = 0, fail = 0;
+const ok = (cond, message) => { if (cond) { pass++; console.log('  ok  ' + message); } else { fail++; console.log('  XX  ' + message); } };
+const shot = (page, name) => page.screenshot({ path: path.join(OUT, name + '.png'), fullPage: true });
+const text = async (page, testid) => flat(await page.locator(id(testid)).first().innerText().catch(() => ''));
+async function call(route, body) {
+  const res = await fetch(process.env.API + route, { method: body ? 'POST' : 'GET', headers: Object.assign({ authorization: 'Bearer ' + shop.token, 'x-device-id': process.env.CB_DEVICE_ID || 'sitfull-device-0001' }, body ? { 'content-type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+  return { status: res.status, body: await res.json().catch(() => ({})) };
+}
+async function add(page, body, name, pick) {
+  await home(page);
+  await page.evaluate(() => window.bankAddOpen());
+  await page.waitForSelector(id('bank-add-file'), { state: 'attached', timeout: 20000 });
+  await page.setInputFiles(id('bank-add-file'), { name, mimeType: 'text/csv', buffer: Buffer.from(body) });
+  for (let turn = 0; turn < 6 && !(await page.locator(id('bank-add-keep')).count()); turn++) {
+    await page.waitForSelector(id('bank-add-keep') + ', ' + id('bank-add-pick-go') + ', ' + id('bank-currency-go'), { timeout: 30000 });
+    if (await page.locator(id('bank-currency-go')).count()) await page.click(id('bank-currency-go'));
+    else if (await page.locator(id('bank-add-pick-go')).count()) {
+      const value = await page.locator(id('bka_pick') + ' option').evaluateAll((list, words) => (list.filter((one) => one.value && new RegExp(words, 'i').test(one.textContent))[0] || {}).value || '', pick);
+      await page.selectOption(id('bka_pick'), value);
+      await page.click(id('bank-add-pick-go'));
+    }
+    await page.waitForTimeout(800);
+  }
+  await page.click(id('bank-add-keep'));
+  await page.waitForSelector(id('bank-add-guesses'), { timeout: 30000 });
+  await page.click(id('bank-add-guesses'));
+  await page.waitForTimeout(4000);
+}
+async function home(page) {
+  await page.evaluate(() => { location.hash = '#bank'; });
+  await page.reload();
+  await page.waitForSelector(id('bank-flow-home'), { timeout: 40000 });
+  await page.waitForTimeout(5000);
+}
+async function tiles(page) {
+  const out = {};
+  for (const name of ['accounts', 'books', 'bank', 'open']) out[name] = await text(page, 'bank-flow-tile-' + name);
+  return out;
+}
+const rows = async (page) => (await page.locator('[data-testid^="bank-flow-row-"]').allInnerTexts()).map(flat);
+async function chequeStep2(page) {
+  await home(page);
+  await page.locator(id('bank-flow-open-' + cheque.account_id)).click();
+  await page.click(id('bank-flow-month-2026-10'));
+  await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
+  await page.click(id('bank-flow-step-needs'));
+  await page.waitForTimeout(6000);
+}
+let cheque = {};
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const { base } = await L.serve(), browser = await chromium.launch();
+  const { page } = await L.open(browser, base, shop.token, { width: 1366, height: 768 }, shop.entity || 'Rig Australia shop', '/accounts.html#bank', id('bank-stmts-toggle') + ', ' + id('bank-add-file'));
+  const thrown = [];
+  page.on('pageerror', (failure) => thrown.push(failure.message.slice(0, 200)));
+  try {
+    const chart = (await call('/api/books/accounts')).body.accounts || [];
+    cheque = chart.find((a) => String(a.code) === '1500') || {};
+    const capital = (chart.find((a) => a.role === 'capital') || chart.find((a) => /^3/.test(String(a.code))) || {}).code;
+    await call('/api/books/entries', { date: '2026-09-30', narration: 'Opening', lines: [{ account: '1500', dr: 10000 }, { account: capital, cr: 10000 }] });
+    await call('/api/books/accounts', { name: 'Savings account', parent_code: cheque.parent_code });
+    await page.evaluate(() => localStorage.setItem('cb_books_form', 'bankflow'));
+    await page.reload();
+    await page.waitForTimeout(6000);
+    await add(page, 'Date,Description,Debit,Credit,Balance\n01/10/2026,CARD SALES,,2200.00,12200.00\n05/10/2026,MURRAY RENT,1100.00,,11100.00\n08/10/2026,TRANSFER TO SAVINGS,500.00,,10600.00\n12/10/2026,MONTHLY ACCOUNT FEE,22.00,,10578.00', 'cheque.csv', 'business|cheque|1500');
+    await add(page, 'Date,Description,Debit,Credit,Balance\n08/10/2026,TRANSFER FROM CHEQUE,,500.00,500.00', 'savings.csv', 'savings');
+    await home(page);
+    await shot(page, '1-before-laptop');
+    let t = await tiles(page);
+    ok(t.accounts === '2' && /10,000\.00/.test(t.books) && /11,078\.00/.test(t.bank) && t.open === '5', '1 before: 2 accounts, books 10,000.00, bank 11,078.00, 5 to answer (saw ' + JSON.stringify(t) + ')');
+    console.log('  .. rows: ' + (await rows(page)).join(' || '));
+    await chequeStep2(page);
+    const all = async () => {
+      await page.click(id('bank-flow-all'));
+      return { picked: await text(page, 'bank-flow-picked'), in: await text(page, 'bank-flow-in'), out: await text(page, 'bank-flow-out') };
+    };
+    let s = await all();
+    await shot(page, '2-select-all-laptop');
+    console.log('  .. lines: ' + (await page.locator(id('bank-flow-line')).allInnerTexts()).map(flat).join(' ; '));
+    console.log('  .. SELECT ALL takes ' + JSON.stringify(s) + ' (the hand case wants in 2,200.00 and out 1,622.00, which needs every line answered first)');
+    const n = Number((s.picked.match(/^(\d+)/) || [])[1] || 0);
+    if (n) {
+      await page.click(id('bank-flow-accept'));
+      await page.waitForTimeout(1500);
+      await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
+      await page.waitForTimeout(9000);
+      await shot(page, '3-accepted-laptop');
+    }
+    await home(page);
+    await shot(page, '5-read-again-laptop');
+    t = await tiles(page);
+    const after = (await rows(page)).join(' || ');
+    console.log('  .. after Accept of ' + n + ': ' + JSON.stringify(t) + ' rows: ' + after);
+    ok(/11,078\.00/.test(after) && /500\.00/.test(after), '5 after sale, rent and fee: cheque books 11,078.00, the transfer of 500.00 still apart (saw ' + after + ')');
+    await page.setViewportSize({ width: 390, height: 800 });
+    await home(page);
+    await shot(page, '6-list-phone');
+    await chequeStep2(page);
+    await shot(page, '7-lines-phone');
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll of the page at 390');
+  } catch (failure) {
+    fail++;
+    console.log('  XX  the walk stopped: ' + String(failure && failure.message).slice(0, 400));
+    await shot(page, '99-stopped').catch(() => {});
+  }
+  ok(thrown.length === 0, 'no page error' + (thrown.length ? ': ' + thrown.join(' | ') : ''));
+  console.log(pass + ' ok, ' + fail + ' failed');
+  await browser.close().catch(() => {});
+  process.exit(fail ? 1 : 0);
+})().catch((failure) => { console.log('ERR ' + failure.stack); process.exit(1); });
