@@ -166,12 +166,13 @@
     return '<div class="dr-month"><button data-cbsid="BKS001-B19" type="button" data-month="-1" title="' + esc(tx('Previous')) + '" aria-label="' + esc(tx('Previous')) + '">‹</button><h3>' + esc(shopDay(month + '-01', 'full').replace(/^0?1 /, '')) + '</h3><button data-cbsid="BKS001-B20" type="button" data-month="1" title="' + esc(tx('Next')) + '" aria-label="' + esc(tx('Next')) + '">›</button></div>' +
       '<div class="dr-cal">' + names + '<i></i>'.repeat(lead) + cells + '</div>';
   }
-  function patternHTML(rows) {
-    var line = function (row) {
-      var known = row.pattern && typeof payPatternWords === 'function';
-      return '<tr><td><button data-cbsid="BKS001-B21" type="button" class="dr-name" data-ledger="' + esc(row.id) + '">' + esc(bkPartyLabel(row.id, row.name)) + '</button></td><td class="dr-n">' + moneyCell(row.owed) + '</td><td>' + (known ? payPatternWords(row.pattern) : '—') + '</td><td>' + (known ? payPatternLine(row.pattern) : '') + '</td></tr>';
-    };
-    return '<table class="dr-table" data-testid="duesrow-pattern"><thead><tr><th scope="col">' + esc(tx('Customer')) + '</th><th scope="col" class="dr-n">' + esc(tx('Owed')) + '</th><th scope="col">' + esc(tx('Usually pays')) + '</th><th scope="col">' + esc(tx('Days late per invoice')) + '</th></tr></thead><tbody>' + rows.map(line).join('') + '</tbody></table>';
+  /** how they pay is one row per customer: the shared list, with the columns the Receivables page already gives it (payPatternCols) */
+  function patternHTML() { return '<div data-testid="duesrow-pattern"></div>'; }
+  function mountPattern(host, rows) {
+    if (!host || !root.CBList) return;
+    var shaped = rows.map(function (row) { return { party_id: row.id, name: row.name, balance_minor: row.owed, pattern: row.pattern || {} }; });
+    root.CBList.mount(host, { key: 'duesrow-pattern', t: tx, rows: shaped, id: function (row) { return row.party_id; }, rowTid: function (row) { return 'duesrow-pattern-' + row.party_id; },
+      columns: payPatternCols(state.data.currency), empty: { title: tx('Nobody has a payment pattern yet') } });
   }
   /* ── the lines under the list: what is not in the figures, said ── */
   function aheadHTML() {
@@ -204,6 +205,7 @@
     var again = held && page.contains(held) && held.getAttribute && (held.getAttribute('data-open') || held.getAttribute('data-tile'));
     page.querySelector('.dr-tiles').innerHTML = onSuppliers() && !state.data.payList ? '' : tilesHTML();
     pane.innerHTML = paneHTML();
+    if (state.view === 'pattern') mountPattern(pane.querySelector('[data-testid="duesrow-pattern"]'), rowsOnScreen());
     page.querySelector('.dr-foot').innerHTML = footHTML();
     pane.scrollTop = top;
     var back = again && page.querySelector('[data-open="' + again + '"], [data-tile="' + again + '"]');
@@ -299,6 +301,7 @@
   ];
   /** a press: an old page's door, or a change of what the list shows */
   function pressed(event) {
+    if (event.target.closest('.cbl [data-sort]')) return; /* a shared list's own sort head carries data-sort too: the list's business, not the page's */
     var target = event.target.closest('button');
     var carries = function (one) { return target && target.hasAttribute(one[0]); };
     var door = DOORS.filter(carries)[0];
