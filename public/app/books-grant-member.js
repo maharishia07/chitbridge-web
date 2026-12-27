@@ -160,6 +160,7 @@
     if ($('bg_give')) $('bg_give').onclick = openGive;
     if ($('bg_invite')) $('bg_invite').onclick = function () { root.CBBooksGrantFirms.invite(firmsCtx()); };
     Array.prototype.forEach.call(panel.host.querySelectorAll('[data-firm]'), function (button) { button.onclick = function () { root.CBBooksGrantFirms.answer(firmsCtx(), button); }; });
+    Array.prototype.forEach.call(panel.host.querySelectorAll('[data-give]'), function (button) { button.onclick = function () { openAsked(panel.firms[Number(button.getAttribute('data-give'))].ask); }; });
     if ($('bg_seethem')) $('bg_seethem').onclick = function () { panel.view = 'posted'; panel.seeThem = false; reload(); };
     ({ looks: paintLooks, given: paintGiven, accept: paintAccept, posted: paintPosted, asks: paintAsks })[panel.view]($('bg_list'));
   }
@@ -174,7 +175,7 @@
   }
   /** the requests to connect, as the owner: the asks card owns its own reads and answers */
   function paintAsks(host) {
-    root.CBBooksGrantAsks.mount(host, { call: panel.o.call, sheet: panel.o.sheet, closeSheet: panel.o.closeSheet, mountList: panel.o.mountList, afterAccept: giveTo });
+    root.CBBooksGrantAsks.mount(host, { call: panel.o.call, sheet: panel.o.sheet, closeSheet: panel.o.closeSheet, mountList: panel.o.mountList, afterAccept: giveTo, giveAsked: openAsked });
   }
   /** what the firm posted for the owner this week: the delegated list, the same answer the weekly line read */
   function paintPosted() {
@@ -238,9 +239,9 @@
   }
   /* ── Give access: the consent, then a confirm that names the reach ── */
   /** the Give access form: role, who posts (adviser only: right under the role, above the long consent words, so it is never below the fold), who, why, until, costs, the consent words and the yes */
-  function giveForm(parents, picked) {
+  function giveForm(parents, picked, asked) {
     return (
-      '<h2>' + esc(words('Give access to your books')) + '</h2><div class="bg-form" data-testid="bg-form">' +
+      '<h2>' + esc(words('Give access to your books')) + '</h2><div class="bg-form" data-testid="bg-form">' + (asked ? askedLines(asked) : '') +
       '<label class="sub" for="bg_preset">' + esc(words('Role')) + '</label><select data-cbsid="NET004-S02" id="bg_preset" class="inp" data-testid="bg-preset">' +
       Object.keys(ROLE).map(function (k) { return '<option value="' + k + '">' + esc(words(ROLE[k])) + '</option>'; }).join('') + '</select>' +
       '<div id="bg_posting" class="bg-consent" role="group" hidden data-testid="bg-posting"></div>' +
@@ -257,6 +258,33 @@
       '<button data-cbsid="NET004-B05" type="button" class="act quiet" id="bg_cancel" data-testid="bg-cancel">' + esc(words('Cancel')) + '</button></div></div></div>'
     );
   }
+  /** what the firm asked, above the form that is filled with it; the costs are said on a line of their own */
+  function askedLines(ask) {
+    var may = root.CBAddClient ? words(root.CBAddClient.MAY[ask.access.may]) : ask.access.may;
+    return '<div class="bg-consent" data-testid="bg-asked"><b>' + esc(ask.name) + ' ' + esc(words('asks:')) + ' ' + esc(may) + '</b>' +
+      '<div data-testid="bg-asked-costs">' + esc(words(ask.access.can_see_costs ? 'It asks to see your costs and margins.' : 'It does not ask to see your costs and margins.')) + '</div>' +
+      '<div>' + esc(words('Saying yes connects you and gives this access. You can end it any time.')) + '</div></div>';
+  }
+  /** the Give access page filled with what a firm asked: one yes connects and gives (POST with ask_id); the firm is the one that asked and the yes is not ticked */
+  function openAsked(ask) {
+    panel.o.sheet(giveForm([{ id: ask.edge_id, handle: '', name: ask.name }], ask.edge_id, ask));
+    $('bg_who').innerHTML = '<option value="' + esc(ask.edge_id) + '">' + esc(ask.name) + '</option>';
+    if ($('bg_who_q')) $('bg_who_q').hidden = true;
+    $('bg_preset').value = ask.access.preset;
+    $('bg_until').value = dayValue(new Date(ask.access.expires_at));
+    $('bg_costs').checked = ask.access.can_see_costs;
+    wireGive(ask);
+  }
+  /** the form's controls; `ask` is the request this yes answers, if any */
+  function wireGive(ask) {
+    panel.asked = ask || null;
+    $('bg_cancel').onclick = panel.o.closeSheet;
+    $('bg_costs').onchange = readConsent;
+    $('bg_preset').onchange = readConsent;
+    $('bg_yes').onchange = tickYes;
+    $('bg_go').onclick = askGive;
+    readConsent();
+  }
   /** open the Give access sheet for the network parents this store may open its books to */
   function openGive(pickedHandle) {
     var parents = allParents();
@@ -265,13 +293,8 @@
       return;
     }
     var firm = parents.filter(function (p) { return pickedHandle && p.handle === pickedHandle; })[0]; panel.o.sheet(giveForm(parents, firm ? firm.id : ''));
-    $('bg_cancel').onclick = panel.o.closeSheet;
     root.CBBooksGrantWho.wire(parents, readConsent);
-    $('bg_costs').onchange = readConsent;
-    $('bg_preset').onchange = readConsent;
-    $('bg_yes').onchange = tickYes;
-    $('bg_go').onclick = askGive;
-    readConsent();
+    wireGive();
     $('bg_who').focus();
   }
   /** Accept and choose access: the firm is connected, now the Give access sheet opens at once on that firm; closed unfinished, the screen says it is connected with no access yet */
@@ -321,7 +344,7 @@
     var box = $('bg_posting');
     var choices = (consent && consent.posting_choices) || [];
     box.hidden = !choices.length;
-    box.innerHTML = choices.length ? postingHtml(choices, 'bg_post', pickedPosting('bg_post')) : ''; /* a costs tick re-reads the words: the pick already made stays */
+    box.innerHTML = choices.length ? postingHtml(choices, 'bg_post', pickedPosting('bg_post') || (panel.asked && panel.asked.access.posting)) : ''; /* a costs tick re-reads the words: the pick already made stays */
     Array.prototype.forEach.call(box.querySelectorAll('input'), function (radio) { radio.onchange = tickYes; });
     tickYes();
   }
@@ -342,7 +365,8 @@
   function giveBody() {
     return {
       preset: $('bg_preset').value,
-      grantee: $('bg_who').value,
+      ask_id: panel.asked ? panel.asked.edge_id : undefined,
+      grantee: panel.asked ? undefined : $('bg_who').value,
       purpose: $('bg_purpose').value.trim() || undefined,
       expires_at: $('bg_until').value || undefined,
       can_see_costs: $('bg_costs').checked,
@@ -368,7 +392,7 @@
     var until = $('bg_until').value;
     var body = giveBody();
     var adviser = body.preset === 'adviser';
-    if (!body.grantee) return sayInSheet(words('Pick a firm first.')); /* NET-105: the search can leave no firm shown */
+    if (!body.grantee && !body.ask_id) return sayInSheet(words('Pick a firm first.')); /* NET-105: the search can leave no firm shown */
     if (!body.consent || (adviser && !body.posting)) return sayInSheet(words(body.consent ? 'Say who posts, then tick yes.' : 'Tick yes to go on.')); /* W-20: never a confirm without the yes (CBAction puts a button back to enabled after any run) */
     root.CBAction.run(
       $('bg_go'),
