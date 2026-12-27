@@ -91,7 +91,7 @@ W.run('statements', async (w) => {
     await A.page.click('[data-testid="plm-by"]'); await A.page.click('[data-testid="plm-by-whole"]');
     await A.page.waitForFunction(() => /Last year/.test((document.querySelector('[data-testid="pl-table"]') || {}).textContent || ''), null, { timeout: 8000 });
     const share = await text(A.page, '[data-testid="plm-profit"]');
-    const profit = await text(A.page, '[data-testid="pl-profit"]'), html = await A.page.content();
+    const html = await A.page.content();
     /* P-11 (Athi 10 Dec, SCREEN-DECISIONS): a section with ONE head shows no head subtotal (the section's own total says it); a section with 2+ heads shows one subtotal per head that holds more than one ledger. The expected count is derived from the shop's own sections, no magic number. */
     const heads = await A.page.locator('[data-testid="pl-table"] thead').count(), subs = await A.page.locator('[data-testid="pl-table"] tr.bk-sub').count();
     const wantSubs = await A.page.evaluate(() => {
@@ -107,7 +107,7 @@ W.run('statements', async (w) => {
     });
     const older = (await A.page.locator('[data-testid="pl_pick-quarter:-1"]').count()) === 1;
     await shot(A.page, 'pl-1366');
-    return { ok: /Profit\s*A\$79,284\.98/.test(profit) && /40\.7% of income/.test(share) && heads === 1 && subs === wantSubs && /\+25\.0%/.test(html) && older && (await A.page.locator('[data-testid="pl_pick"]').count()) === 1 && (await A.page.locator('#pl_from').count()) === 0 && A.errs.length === 0, saw: profit + ' · ' + share + ' · heading x' + heads + ' · subtotals ' + subs + ' (rule says ' + wantSubs + ')' };
+    return { ok: /Profit\s*A\$79,284\.98/.test(share) && /40\.7% of income/.test(share) && heads === 1 && subs === wantSubs && /\+25\.0%/.test(html) && older && (await A.page.locator('[data-testid="pl_pick"]').count()) === 1 && (await A.page.locator('#pl_from').count()) === 0 && A.errs.length === 0, saw: share + ' · heading x' + heads + ' · subtotals ' + subs + ' (rule says ' + wantSubs + ')' };
   });
   await w.step('S2', 'a P&L ledger line opens its entries in a window for the same period; closing it leaves the person on the P&L', async () => {
     await A.page.click('[data-testid="pl-open-6010"]');
