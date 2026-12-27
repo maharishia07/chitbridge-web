@@ -176,8 +176,8 @@
   const tabOpen = (tab) => roleOpens(context && context.role, tab);
   /** THE ONE answer to "does this acting seat open this books tab" (R8-18, P-E): the menu above and the client page's tab buttons (books-grant-view.js) both ask it, so a tab the seat may open is never hidden by a second rule. */
   function roleOpens(role, tab) {
-    if (tab === 'bankrules') { if (role === 'auditor') return false; tab = 'bank'; } /* an auditor cannot read the rules: no menu line */
     if (role === 'auditor') return AUDITOR_TABS.indexOf(tab) >= 0; /* the auditor's other reads are the network's own books view; here only what needs the books page, read only: the Bank, the Month lock and the tax return (F-73: GET /returns is on the grant's read list, peGstView shows a reader the return and never the Close card) */
+    if (tab === 'bankrules') tab = 'bank'; /* an auditor cannot read the rules: AUDITOR_TABS has no line for them */
     if (tab === 'payables' && typeof root.bookForm === 'function' && (root.bookForm('dueslist') || root.bookForm('duesrow'))) return true; /* the new Dues page is the money owed to us: a seat that had both sides there keeps the supplier side */
     return TABS.indexOf(tab) >= 0 || ((tab === 'bank' || tab === 'gstclose') && role === 'adviser'); /* ONEP-1: the adviser reads the return on the owner's screen too (GET /returns is on the grant's read list; the close form stays the owner's) */
   }
@@ -326,13 +326,7 @@
   function wireBanner(host, handlers) {
     var back = host.querySelector('#ba_back');
     var box = host.querySelector('#ba_switch');
-    Array.prototype.forEach.call(host.querySelectorAll ? host.querySelectorAll('.ba-crumbs a') : [], function (link) {
-      link.onclick = function (event) {
-        if (!root.CBUnsaved || !root.CBUnsaved.isDirty()) return;
-        event.preventDefault(); /* a filled form asks in the page's own words before the breadcrumb leaves it */
-        root.CBUnsaved.leave(function () { root.location.assign(link.getAttribute('href')); });
-      };
-    });
+    if (root.CBUnsaved && root.CBUnsaved.holdLinks && host.querySelectorAll) root.CBUnsaved.holdLinks(host.querySelectorAll('.ba-crumbs a')); /* a filled form asks before the breadcrumb leaves it */
     if (back) back.onclick = function (event) { root.CBUnsaved.leave(function () { handlers.onBack(event); }); }; /* UNSAVED-LEAVE-2: typed words in a registered form ask first; Stay puts the switch back */
     if (box)
       box.onchange = function () {
