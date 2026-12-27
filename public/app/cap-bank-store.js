@@ -214,7 +214,7 @@ function bankStoreAsk(body) {
       '<br>' +
       bksE(txf('Difference {amount}.', { amount: bkbFig(Math.abs(body.difference_minor), body.currency) })) +
       '<br>' +
-      bksE(tx('It is kept for your accountant and cannot be edited. Signing again adds a new record.')) +
+      bksE(typeof bkbActing === 'function' && bkbActing() ? tx('It is kept with your name. Only the owner can take it back.') : tx('It is kept for your accountant and cannot be edited. Signing again adds a new record.')) +
       '</div>',
     yes: tx('Sign off'),
     danger: false

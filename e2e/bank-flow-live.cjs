@@ -100,7 +100,10 @@ async function home(page) {
     ok(cells.indexOf('2026-10=5') >= 0 && cells.indexOf('2026-11=4') >= 0, 'statements by month: October 5, November 4 (saw ' + cells.join(' ') + ')');
     await page.click('[data-testid^="bank-flow-cell-"][data-testid$="-2026-11"]');
     await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
-    await page.waitForTimeout(5000);
+    const asked = Date.now();
+    await page.waitForSelector(id('bank-flow-line'), { timeout: 40000 }).catch(() => console.log('  .. no line after 40 s'));
+    console.log('  .. November lines from the year cell after ' + (Date.now() - asked) + ' ms');
+    await page.waitForTimeout(2000);
     lines = (await page.locator(id('bank-flow-line')).allInnerTexts()).map(flat);
     await shot(page, '8-from-year');
     ok(lines.length === 4 && lines.some((one) => /MILK BAR/.test(one)) && !lines.some((one) => /CAR WASH/.test(one)), 'the November cell opens November (saw ' + lines.join(' ; ') + ')');
@@ -189,6 +192,9 @@ async function home(page) {
     await page.waitForTimeout(6000);
     const again = await text(page, 'bank-flow-month');
     ok(/November 2026/.test(earlier) && /December 2026/.test(again), 'the month page steps to the month before and after (saw ' + earlier.slice(0, 40) + ' | ' + again.slice(0, 40) + ')');
+    await page.evaluate(() => window.bankPaint()); /* a late answer of the read must not paint the old statement screen over the month page */
+    await page.waitForTimeout(2000);
+    ok((await page.locator(id('bank-flow-month')).count()) === 1 && /#bank\/acct\//.test(page.url()), 'a late paint leaves the month page where it is (saw ' + page.url().split('accounts.html')[1] + ')');
     await page.click('#nav .nav-btn[data-view="bank"]');
     await page.waitForTimeout(5000);
     await shot(page, '18-menu-bank');

@@ -1,0 +1,106 @@
+/* bank-flow-tax-live.cjs - step 2's tax questions, on a SIT box. env: SHOP, API, OUT; CASE = registered (default) | unregistered (the shop's registration is set to no first).
+ * HAND  five fuel lines 64.20, 72.35, 55.95, 118.50, 131.00 = 442.00. Registered, taxable, tick empty: GST 5.84 + 6.58 + 5.09 = 17.51 claimed, 10.77 + 11.91 = 22.68 waits.
+ *       Not registered: no tax kind is asked, 442.00 is cost, no tax key is sent.
+ * CALLED BY a SIT box (not CI). CARD 16-finance/bank-reconciliation-and-bank-rail */
+'use strict';
+// @type: system
+const { chromium } = require('@playwright/test'), fs = require('fs'), path = require('path');
+const L = require('./lib/live-harbour.cjs');
+if (!process.env.SHOP) { console.log('SKIP: SHOP is not set: this runs on a SIT box'); process.exit(0); }
+const OUT = process.env.OUT || 'e2e/shots', CASE = process.env.CASE || 'registered', shop = JSON.parse(fs.readFileSync(process.env.SHOP, 'utf8'));
+const flat = (text) => String(text || '').replace(/\s+/g, ' ').trim();
+const id = (testid) => '[data-testid="' + testid + '"]';
+let pass = 0, fail = 0;
+const ok = (cond, message) => { if (cond) { pass++; console.log('  ok  ' + message); } else { fail++; console.log('  XX  ' + message); } };
+const text = async (page, testid) => flat(await page.locator(id(testid)).first().innerText().catch(() => ''));
+const shot = (page, name) => page.screenshot({ path: path.join(OUT, CASE + '-' + name + '.png'), fullPage: true });
+const CSV = 'Date,Description,Debit,Credit,Balance\n01/12/2026,FUEL DEPOT,64.20,,-64.20\n03/12/2026,FUEL DEPOT,72.35,,-136.55\n05/12/2026,FUEL DEPOT,55.95,,-192.50\n07/12/2026,FUEL DEPOT,118.50,,-311.00\n09/12/2026,FUEL DEPOT,131.00,,-442.00';
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  if (CASE === 'unregistered') {
+    const res = await fetch(process.env.API + '/api/governance/country-setup', { method: 'PUT', headers: { authorization: 'Bearer ' + shop.token, 'content-type': 'application/json', 'x-device-id': process.env.CB_DEVICE_ID || 'sitfull-device-0001' }, body: JSON.stringify({ country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: 'Australia/Sydney', tax: { registered: false }, particulars: {}, source: { country: 'rig', currency: 'rig', fy_start_month: 'rig', tax: 'typed' } }) });
+    ok(res.status === 200, 'the shop is set to not registered (saw ' + res.status + ' ' + (await res.text()).slice(0, 200) + ')');
+  }
+  const { base } = await L.serve(), browser = await chromium.launch();
+  const { page } = await L.open(browser, base, shop.token, { width: 1366, height: 700 }, shop.entity || 'Rig Australia shop', '/accounts.html#bank', id('bank-stmts-toggle') + ', ' + id('bank-add-file'));
+  const thrown = [], sent = [];
+  page.on('pageerror', (failure) => thrown.push(failure.message.slice(0, 200)));
+  page.on('request', (request) => { if (request.method() === 'POST' && /\/api\/books\/events/.test(request.url())) sent.push(request.postData() || ''); });
+  page.on('response', async (response) => { if (/\/api\/books\/events/.test(response.url())) console.log('  .. ' + response.status() + ' ' + (await response.text().catch(() => '')).slice(0, 200)); });
+  try {
+    await page.evaluate(() => localStorage.setItem('cb_books_form', 'bankflow'));
+    await page.reload();
+    await page.waitForTimeout(6000);
+    await page.evaluate(() => { location.hash = '#bank'; window.bankAddOpen(); });
+    await page.waitForSelector(id('bank-add-file'), { state: 'attached', timeout: 20000 });
+    await page.setInputFiles(id('bank-add-file'), { name: 'fuel.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
+    for (let turn = 0; turn < 6 && !(await page.locator(id('bank-add-keep')).count()); turn++) {
+      await page.waitForSelector(id('bank-add-keep') + ', ' + id('bank-add-pick-go') + ', ' + id('bank-currency-go'), { timeout: 30000 });
+      if (await page.locator(id('bank-currency-go')).count()) await page.click(id('bank-currency-go'));
+      else if (await page.locator(id('bank-add-pick-go')).count()) {
+        const first = await page.locator(id('bka_pick') + ' option').evaluateAll((list) => (list.filter((one) => one.value)[0] || {}).value || '');
+        await page.selectOption(id('bka_pick'), first);
+        await page.click(id('bank-add-pick-go'));
+      }
+      await page.waitForTimeout(800);
+    }
+    await page.click(id('bank-add-keep'));
+    await page.waitForSelector(id('bank-add-guesses'), { timeout: 30000 });
+    await page.click(id('bank-add-guesses'));
+    await page.waitForTimeout(4000);
+    await page.evaluate(() => { location.hash = '#bank'; });
+    await page.reload();
+    await page.waitForSelector(id('bank-flow-home'), { timeout: 40000 });
+    await page.locator('[data-testid^="bank-flow-open-"]').first().click();
+    await page.click(id('bank-flow-month-2026-12'));
+    await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
+    await page.click(id('bank-flow-step-needs'));
+    await page.waitForSelector(id('bank-flow-pick'), { timeout: 30000 });
+    await page.waitForTimeout(3000);
+    await page.click(id('bank-flow-all'));
+    await page.waitForTimeout(1000);
+    const account = await page.locator(id('bank-flow-common-account') + ' option').evaluateAll((list) => (list.filter((one) => /fuel|motor|vehicle|sundry/i.test(one.textContent))[0] || {}).value || '');
+    console.log('  .. account picked: ' + account);
+    await page.selectOption(id('bank-flow-common-account'), account);
+    await page.waitForTimeout(2000);
+    const kind = page.locator(id('bank-flow-common-tax_kind'));
+    if (CASE === 'unregistered') ok(!(await kind.count()), 'no tax kind is asked of a shop that is not registered');
+    else {
+      await shot(page, '1-kind');
+      if (!(await kind.inputValue())) ok(/Choose the GST kind/.test(await text(page, 'bank-flow-need')), 'a missing kind is called by its name (saw ' + (await text(page, 'bank-flow-need')) + ')');
+      await kind.selectOption(await kind.locator('option').evaluateAll((list) => (list.filter((one) => /^taxable/i.test(one.textContent.trim()))[0] || {}).value || ''));
+    }
+    await page.waitForTimeout(2000);
+    await shot(page, '2-bar');
+    console.log('  .. bar: ' + (await text(page, 'bank-flow-bar')));
+    await page.click(id('bank-flow-accept'));
+    await page.waitForTimeout(2000);
+    const confirm = page.getByRole('button', { name: 'Confirm', exact: true });
+    if (await confirm.count()) { await confirm.last().click(); await page.waitForTimeout(2500); }
+    await shot(page, '3-asks');
+    const asks = flat((await page.locator('[role="dialog"]').allInnerTexts()).join(' '));
+    if (CASE === 'unregistered') ok(/Add these lines/.test(asks) && !/tax invoice/.test(asks), 'Accept asks to add, with no word about tax (saw ' + asks.slice(0, 200) + ')');
+    else ok(/2 lines without a tax invoice: their GST waits/.test(asks), 'the empty tick is an answer, said in one line (saw ' + asks.slice(0, 200) + ')');
+    await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
+    await page.waitForTimeout(12000);
+    await shot(page, '4-added');
+    const body = sent.join(' '), waits = (body.match(/"tax_invoice":"not_asked"/g) || []).length, taxed = (body.match(/"input_tax_minor":\d+/g) || []).map((one) => +one.split(':')[1]);
+    console.log('  .. sent tax: ' + taxed.join(' ') + ' | not asked: ' + waits);
+    if (CASE === 'unregistered') ok(sent.length > 0 && !taxed.length && !/tax_invoice|tax_kind/.test(body), 'no tax key is sent');
+    else ok(taxed.reduce((sum, one) => sum + one, 0) === 4019 && waits === 2, 'five GST figures of 40.19 in all go out, two marked not asked (saw ' + taxed.join(' ') + ', ' + waits + ')');
+    await page.evaluate(() => { location.hash = '#gstclose'; });
+    await page.waitForTimeout(9000);
+    await shot(page, '5-bas');
+    console.log('  .. BAS waiting: ' + (await text(page, 'pr-credit-waiting')));
+    console.log('  .. BAS page: ' + flat(await page.locator('#content').innerText()).slice(0, 500));
+  } catch (failure) {
+    fail++;
+    console.log('  XX  the walk stopped: ' + String(failure && failure.message).slice(0, 400));
+    await shot(page, '99-stopped').catch(() => {});
+  }
+  ok(thrown.length === 0, 'no page error' + (thrown.length ? ': ' + thrown.join(' | ') : ''));
+  console.log(pass + ' ok, ' + fail + ' failed');
+  await browser.close().catch(() => {});
+  process.exit(fail ? 1 : 0);
+})().catch((failure) => { console.log('ERR ' + failure.stack); process.exit(1); });
