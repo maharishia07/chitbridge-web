@@ -213,6 +213,8 @@ const TODO_HOME = { catalogue: 'catalogue', till: 'counter' };
 const TODO_KIND_SCREEN = { books_start_outside: 'movein' };
 /** todoTab(screen) → the tab a To do row opens: a listed one, else any screen the api names that is already a tab here (gstclose, todo), so a new tab needs no second list; null = no page yet */
 function todoTab(screen) {
+  /* a paper to renew has no page in a small app yet (TRD1): Risk & Compliance shows the same paper and its dates, when that part is on. Never the workshop from a To do row */
+  if (screen === 'readiness') return typeof bookForm === 'function' && bookForm('risk-compliance') ? 'risk' : null;
   return TODO_SCREEN[screen] || (MENU_VIEWS.some((entry) => entry[0] === screen) ? screen : null);
 }
 /* an item the server could not check (503 · not migrated yet) is not a task: it says so, and its button waits */
@@ -223,18 +225,11 @@ function saySoonAfterUpdate() {
   if (window.CBLate && !CBLate.isReady()) CBLate.ready('bank').then(say);
   else say();
 }
-/** a paper to renew opens its own upload box, in Trade ready. Off until a paper's earlier record is kept (CMP-62, switch "renew") */
-function todoOpenRenew(screen, todoItem) {
-  if (screen !== 'readiness' || typeof bookForm !== 'function' || !bookForm('renew')) return false;
-  window.open('/app.html?renew=' + encodeURIComponent(((todoItem.items || [])[0] || {}).renew || '') + '#/app/readiness', '_blank', 'noopener');
-  return true;
-}
 /** todoGo(i) → opens the screen the i-th To do row names; a row with no known screen says it starts after an update */
 function todoGo(i) {
   const todoItem = ACCOUNTS_PAGE.todo && ACCOUNTS_PAGE.todo[i];
   if (!todoItem || (todoItem.kind === 'entries_to_ok' && CBBooksHeldOk.showFirst())) return; /* walk P2 row 24: the button lands ON the waiting entry (focus on its Accept), not on the whole Day book */
   const screen = TODO_KIND_SCREEN[todoItem.kind] || (todoItem.action || {}).screen;
-  if (todoOpenRenew(screen, todoItem)) return;
   if (TODO_HOME[screen]) {
     navTo(TODO_HOME[screen]);
     return;
