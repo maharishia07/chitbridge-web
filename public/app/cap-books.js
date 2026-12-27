@@ -310,6 +310,10 @@ function bkMoney(minor, currency) {
     return major.toFixed(bkDec(currency));
   }
 }
+/** a hidden figure is not a zero: a money value the server answers as null is said as "hidden"; a real 0 stays 0. A key the server did not send is the caller's case, as before */
+function bkMoneyShown(minor, currency) {
+  return minor === null ? tx('hidden') : bkMoney(minor, currency);
+}
 /** BF-F-01: ONE wording of what the api's dues balance says, for Unpaid bills and Payables alike. The api's sign: + they owe you, - you owe them. Read, never recomputed:
  *  a supplier balance that is + is a supplier credit (paid ahead), never "owed to suppliers"; a customer balance that is - is a customer credit. */
 function bkDuesWords(side, minor, c) {
@@ -331,11 +335,13 @@ function bkFxText(fx) {
 }
 /** a balance the way a ledger writes it: the amount, then Dr or Cr — never a minus sign (the server's figure is Dr − Cr) */
 function bkDrCr(v, c) {
+  if (v === null) return tx('hidden');
   v = Number(v || 0);
   return bkMoney(Math.abs(v), c) + (v ? ' ' + tx(v > 0 ? 'Dr' : 'Cr') : '');
 }
 /** ⭐ A BALANCE IN WORDS, never a minus (spec T59; R30): the server's dues figure is signed, + they owe you. Chips and sentences say it; a ledger table says Dr/Cr (bkDrCr above). */
 function bkOwes(v, c) {
+  if (v === null) return tx('hidden');
   v = Number(v || 0);
   return v ? tx(v > 0 ? 'they owe you' : 'you owe') + ' ' + bkMoney(Math.abs(v), c) : tx('settled');
 }
@@ -917,7 +923,7 @@ function bkStmtRowOpenAttrs(item) {
 }
 /** the money text of a statement debit or credit cell: empty when the line has none on that side */
 function bkStmtAmountText(minor, currency) {
-  return minor ? esc(bkMoney(minor, currency)) : '';
+  return minor === null ? esc(tx('hidden')) : minor ? esc(bkMoney(minor, currency)) : '';
 }
 /** one line of a party's statement: date, what (entry, who posted it, chips, Reverse link), debit, credit and the running balance */
 function bkStmtRowHTML(item, index, statement, partyId) {
@@ -2128,8 +2134,9 @@ function bkDvByGroup(name, mode, fold, start) {
 /** a day's Dr and Cr added to a group's: a group with no currency or a non-whole day figure has no Dr and Cr (CUR-1 D0), the total turns null and stays null */
 function bkDvAddDrCr(total, day, currency) {
   if (!total) return null;
-  var one = day || {},
-    dr = CBUiMoney.wholeOp('addWhole', total.dr, one.dr_minor || 0, currency),
+  var one = day || {};
+  if (one.dr_minor === null || one.cr_minor === null) return null; /* a group with a hidden day has no sum */
+  var dr = CBUiMoney.wholeOp('addWhole', total.dr, one.dr_minor || 0, currency),
     cr = CBUiMoney.wholeOp('addWhole', total.cr, one.cr_minor || 0, currency);
   return dr == null || cr == null ? null : { dr: dr, cr: cr };
 }
@@ -2359,7 +2366,7 @@ function bkDvNext(entry, currency, asLines, noParty, mine) {
 /** ACC-463: the entry's lines, one per account - Debit | Credit, no signs; the ledger you are in is bold */
 function bkDvJournalLines(entry, currency, noParty, mine) {
   /* ⭐ THE RATE (Athi, 2026-10-02): "Output CGST 6%", "Sales @12%" — as the line carries it, never worked out here (R6 P2-13: CBLineWords.lineWords) */
-  var side = function (minor) { return minor ? esc(bkMoney(minor, currency)) : ''; };
+  var side = function (minor) { return minor === null ? esc(tx('hidden')) : minor ? esc(bkMoney(minor, currency)) : ''; };
   return (entry.lines || []).map(function (item) {
     var party = item.party_name && !noParty ? ' · ' + esc(CBLineWords.lineWords(item, { no: (BK.dues && BK.dues[item.party_id] || {}).party_no }).party) : '';
     var account = '<span class="mono">' + esc(item.code) + '</span> ' + esc(item.name) + esc(CBLineWords.lineWords(item).rate) + (item.fx ? ' · ' + esc(bkFxText(item.fx)) : '') + party; /* C4: AUD 350.00 @ 54.60 */
@@ -3426,6 +3433,7 @@ function bkLgDefaultCols(kind) {
 function bkLgMoneyCols(currency, ctrl, bank) {
   var dash = bkLgDash(),
     money = function (v, ix, word) {
+      if (v === null) return esc(tx('hidden'));
       return v ? bkNoWrap('<b data-testid="stmt-amt-' + ix + '">' + esc(bkMoney(v, currency) + (word ? ' ' + tx(word) : '')) + '</b>') : dash;
     },
     base = { num: true, w: BK_LG_MONEY_W, html: true };
@@ -3628,8 +3636,8 @@ function bkLgPartiesCheck(ledgerReply, selection) {
  * about the parties: it never compares the two itself (MSC-002).
  */
 function bkLgFigs(ledgerReply, currency, selection) {
-  var opening = Number(ledgerReply.opening_minor || 0),
-    closing = Number(ledgerReply.closing_minor || 0),
+  var opening = ledgerReply.opening_minor === null ? null : Number(ledgerReply.opening_minor || 0),
+    closing = ledgerReply.closing_minor === null ? null : Number(ledgerReply.closing_minor || 0),
     same = opening === closing,
     parts = same ? [tx('Balance') + ' ' + bkDrCr(closing, currency)] : [tx('Opening') + ' ' + bkDrCr(opening, currency), tx('Closing') + ' ' + bkDrCr(closing, currency)],
     check = bkLgPartiesCheck(ledgerReply, selection);

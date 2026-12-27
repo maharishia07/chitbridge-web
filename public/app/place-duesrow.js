@@ -78,6 +78,7 @@
     return [name, owed, column('due', 'Due', { prio: 3, num: true, w: 110 }, function (row) { return dayWords(row.due); }), column('after', 'Left after it', { prio: 4, num: true, w: 200, keep: true /* the warning stands in it: never left out for width */ }, leftCell)];
   }
   function listHTML(rows) {
+    if (onSuppliers() && state.data.payList && state.data.payList.cost_hidden) return '<p class="dr-empty" data-testid="duesrow-empty">' + esc(tx('Amounts paid to suppliers are hidden for you')) + '</p>';
     if (!rows.length) return '<p class="dr-empty" data-testid="duesrow-empty">' + esc(tx(state.tile || state.filter || state.words ? 'Nothing matches' : onSuppliers() ? 'You owe nobody' : 'Nobody owes you money')) + '</p>';
     return '<div data-testid="duesrow-list"></div>';
   }
@@ -205,7 +206,7 @@
     if (!page) return;
     var pane = page.querySelector('.dr-pane'), top = pane.scrollTop, held = document.activeElement;
     var again = held && page.contains(held) && held.getAttribute && (held.getAttribute('data-tile'));
-    page.querySelector('.dr-tiles').innerHTML = onSuppliers() && !state.data.payList ? '' : tilesHTML();
+    page.querySelector('.dr-tiles').innerHTML = onSuppliers() && (!state.data.payList || state.data.payList.cost_hidden) ? '' : tilesHTML();
     pane.innerHTML = paneHTML();
     mountList(pane.querySelector('[data-testid="duesrow-list"]'), rowsOnScreen());
     if (state.view === 'pattern') mountPattern(pane.querySelector('[data-testid="duesrow-pattern"]'), rowsOnScreen());
