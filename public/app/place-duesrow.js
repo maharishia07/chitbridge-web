@@ -25,10 +25,10 @@
   }
   /** the views a side has: the calendar needs each bill's due day (the server sends it for suppliers only); how they pay is the customers' */
   function views() { return onSuppliers() ? [['list', 'List'], ['calendar', 'Calendar']] : [['list', 'List'], ['pattern', 'How they pay']]; }
-  /** a seat the server gives no supplier list, and no word that it is hidden, is not offered that side */
+  /** a seat the server gives no supplier list (hidden amounts, or customers only) is not offered that side; its Payables address shows today's page */
   function sides() {
     var own = [['rcv', 'Customers owe you']];
-    return state.data.payList || state.data.costHidden ? own.concat([['pay', 'You owe suppliers']]) : own;
+    return state.data.payList ? own.concat([['pay', 'You owe suppliers']]) : own;
   }
   function headerHTML() {
     var door = typeof CBBooksStart !== 'undefined' ? CBBooksStart.docDoor(onSuppliers() ? 'supplier_bill' : 'sale_invoice', onSuppliers() ? 'payables' : 'receivables') : '';
@@ -190,7 +190,6 @@
     return said.map(function (words) { return '<p class="dr-note">' + esc(words) + '</p>'; }).join('') + aheadHTML();
   }
   function paneHTML() {
-    if (onSuppliers() && !state.data.payList) return '<p class="dr-empty" data-testid="duesrow-hidden">' + esc(tx('Amounts paid to suppliers are hidden for you')) + '</p>';
     if (state.view === 'calendar') return calendarHTML();
     var rows = rowsOnScreen();
     return state.view === 'pattern' ? patternHTML(rows) : listHTML(rows);
@@ -353,7 +352,7 @@
     try {
       var data = await read();
       if (!body.isConnected) return;
-      if (view === 'payables' && !data.payList && !data.costHidden) throw new Error('duesrow: no supplier list for this seat'); /* the old page is shown */
+      if (view === 'payables' && !data.payList) throw new Error('duesrow: no supplier list for this seat'); /* the old page is shown */
       state = { body: body, data: data, month: String((data.reply.asOf || bkToday())).slice(0, 7) };
       setSide(view === 'payables' ? 'pay' : 'rcv');
       watchBooks();
