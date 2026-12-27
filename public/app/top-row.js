@@ -35,7 +35,8 @@
   function menuHtml(menu) {
     if (menu.panel) return panelHtml(menu);
     var chosen = menu.options.filter(function (option) { return option[0] === menu.value; })[0] || menu.options[0];
-    return openerHtml(menu, escape(menu.label) + ': ' + escape(chosen[1]) + ' ▾', menu.value && !menu.plain, 'menu') + '<div class="cbl-pop left" role="menu" aria-label="' + escape(menu.label) + '" data-cbtr-menu="' + escape(menu.key) + '" hidden>' +
+    var said = !menu.bare ? escape(menu.label) + ': ' + escape(chosen[1]) : escape(menu.value ? chosen[1] : menu.label); /* bare: the choice says enough by itself; with none chosen, the menu's name */
+    return openerHtml(menu, said + ' ▾', menu.value && !menu.plain, 'menu') + '<div class="cbl-pop left" role="menu" aria-label="' + escape(menu.label) + '" data-cbtr-menu="' + escape(menu.key) + '" hidden>' +
       menu.options.map(function (option) {
         return '<button type="button" data-cbsid="CMP035-S01" role="menuitemradio" aria-checked="' + (option[0] === menu.value) + '" data-cbtr-pick="' + escape(menu.key) + '" data-value="' + escape(option[0]) + '" data-testid="' + escape(menu.testid + '-' + (option[0] || 'none')) + '">' + escape(option[1]) + '</button>';
       }).join('') + '</div></span>';

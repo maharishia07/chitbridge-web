@@ -9,7 +9,6 @@
 #bk_body .duesrow .dr-tiles { flex: none; }
 #bk_body .duesrow .cbtl-tile { align-items: flex-start; text-align: start; background: var(--surface, var(--card)); }
 #bk_body .duesrow .cbtl-tile[aria-pressed='true'] { border: 2px solid var(--accent); background: var(--hover); }
-#bk_body .duesrow .cbtl-amount { font-size: 1.5rem; }
 #bk_body .duesrow .dr-pane { flex: 1 1 auto; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface, var(--card)); }
 #bk_body .duesrow .dr-table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
 #bk_body .duesrow .dr-table td, #bk_body .duesrow .dr-table th { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: start; }

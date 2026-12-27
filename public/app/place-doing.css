@@ -27,6 +27,3 @@
 .do-titled .inp { width: auto; }
 .do-titled label, .cb-figure .cb-figure-controls label { display: flex; flex-direction: row; gap: 8px; align-items: center; cursor: pointer; white-space: nowrap; }
 @media print { .do-titled { display: none; } }
-/* a long amount shrinks to its card instead of touching the edge */
-.do .cb-figure-item { container-type: inline-size; }
-.do .cb-figure-item strong { font-size: clamp(15px, 10.5cqi, 25px); }
