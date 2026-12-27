@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.111.1 · bank-recon-match · sha256 d356c3cc9a465a8f97d0d0591ee56099236da982b4d1ee1136eb9859d0a28273 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.111.1 · bank-recon-match · sha256 73082608f3c31c9fcc87842866dbd388e16f7fc32d993641b7c62d1f1ce4d40c — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon-match. Edited ONLY in chitbridge-engines/src/bank-recon-match.js; every platform adopts a released version of it. */
 /*
  * src/bank-recon-match.js — the matching step of a bank reconciliation, statement lines against the books
@@ -410,7 +410,23 @@
     return other ? Object.assign({}, fits[0], { clash: 'two of your rules fit this line, "' + ruleName_(fits[0]) + '" and "' + ruleName_(other) + '": choose' }) : fits[0];
   }
 
-  var EXPORTS = { ruled: ruled, ruleName: ruleName_, match: match, nearMatches: nearMatches, side: SIDE_, lineMoney: lineMoney_, dayNo: dayNo_, refKey: refKey_, keysOf: keysOf_, share: share_, subset: subset_, dayGap: dayGap_, byProximity: byProximity_ };
+  /** does the rule post where this event does? the same kind of entry to the same party, class and account */
+  function sameEntry_(rule, event) {
+    var own = rule.event || { type: event.type, party: rule.party };
+    return ['type', 'class', 'party', 'account', 'ledger'].every(function (name) { return String(own[name] || '') === String(event[name] || ''); });
+  }
+  /**
+   * ⭐ overLimit(line, rules, side, account, event) → true when a written rule that posts where `event` does fits the line in all but its upper amount: the line is over that rule's limit.
+   */
+  function overLimit(line, rules, side, account, event) {
+    return !!event && !ruled(line || {}, rules, side, account) && (rules || []).some(function (rule) {
+      if (!rule || !rule.when || rule.side !== side || rule.when.amount_to == null || !sameEntry_(rule, event)) return false;
+      var open = Object.assign({}, rule.when, { amount_to: Number.MAX_SAFE_INTEGER });
+      return whenFits_(open, line || {}, account) && !whenFits_(rule.when, line || {}, account);
+    });
+  }
+
+  var EXPORTS = { overLimit: overLimit, ruled: ruled, ruleName: ruleName_, match: match, nearMatches: nearMatches, side: SIDE_, lineMoney: lineMoney_, dayNo: dayNo_, refKey: refKey_, keysOf: keysOf_, share: share_, subset: subset_, dayGap: dayGap_, byProximity: byProximity_ };
   /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBBankReconMatch. */
   if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
   if (root && typeof root.window !== 'undefined') root.window.CBBankReconMatch = EXPORTS;
