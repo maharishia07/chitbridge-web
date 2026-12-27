@@ -21,7 +21,7 @@
     'html.bf-head #ba_band.bk-headed #ba_back .ba-back-txt{font-size:0}html.bf-head #ba_band.bk-headed #ba_back .ba-arr{font-size:16px;margin:0}' +
     'html.bf-head .bk-headline [data-testid=bk-head-reg]{border:0;background:none;padding:0 6px;min-height:30px;min-width:30px;font-size:15px;color:var(--grey);cursor:pointer}html.bf-head .bk-headline [data-testid=bk-head-client]{font-size:13px;font-weight:600}' +
     'html.bf-head .bk-facts{position:absolute;inset-inline-end:0;top:100%;z-index:20;background:var(--card,#fffdf8);border:1px solid var(--line-3,#d8ccb0);border-radius:8px;padding:8px 10px;font-size:13px;max-width:min(420px,90vw)}' +
-    'html.bf-head body.bk-head-on #bk_body [data-testid=bs-net]{display:none}' +
+    'html.bf-head body.bk-head-on #bk_body [data-testid=bs-net]{display:none}html.bf-head #ba_band.bk-headed .bv-ro{order:1}' + /* "read only" stands behind the page's name */
     /* the profit and loss with dates typed: one row; the date boxes are smaller and the range line, which then says only the currency, goes */
     '@media (min-width:701px){html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar]:has(input[data-cbdate]){flex-wrap:nowrap!important}' +
     'html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar] input[data-cbdate]{flex:0 0 8em;width:8em;min-width:0}html.bf-head body.bk-head-on #bk_body [data-testid=pl-bar]:has(input[data-cbdate]) select{flex:0 1 auto;min-width:0}' +
@@ -70,7 +70,7 @@
     var row = find('pl-profit');
     var figure = row ? textOf(row.querySelector('[data-testid="pl-total-profit"]')) : '';
     var word = figure ? textOf(row.querySelector('td')) : '';
-    return { figure: figure ? word + ' ' + figure : '', tone: word === words('Loss') ? 'bad' : 'ok', period: daysOf('pl-range') };
+    return { figure: figure && !find('plm-income') /* the three figures on the page say it */ ? word + ' ' + figure : '', tone: word === words('Loss') ? 'bad' : 'ok', period: daysOf('pl-range') };
   }
   /** a part of the page's own bar, on the page or already lifted into the band */
   function findHere(testId) { return find(testId) || doc.querySelector('#ba_band [data-testid="' + testId + '"]'); }
@@ -87,7 +87,7 @@
     var balanced = textOf(chip).indexOf('✓') === 0;
     var figure = balanced || !chip ? net : [textOf(chip), net].filter(Boolean).join(': ');
     var oneLine = !onBody('[data-testid="bs-bar"] input[data-cbdate]');
-    return { figure: figure, tone: sheetTone(chip, balanced), period: daysOf('bs-range'), oneLine: oneLine, bar: '[data-testid="bs-bar"]' };
+    return { figure: find('bs-cards') ? '' /* the three figures on the page say it, and any fault under them */ : figure, tone: sheetTone(chip, balanced), period: daysOf('bs-range'), oneLine: oneLine, bar: '[data-testid="bs-bar"]' };
   }
   /** the picked word ("Today") carries its day, as the trial balance's picker does, unless the column heads already say the date */
   function sayDay() {

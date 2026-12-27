@@ -76,6 +76,7 @@ W.run('books-grant', async (w) => {
           by_line: { income: [head('Revenue', 5120000, 4100000, 2488, true, [acc('4000', 'Sales', 5000000, 4000000, 2500, true), acc('4100', 'Other income', 120000, 100000, 2000, false)])], expense: [head('Costs', 3600000, 3000000, 2000, true, [acc('5000', 'Rent', 1500000, 1000000, 5000, true), acc('5100', 'Wages', 2100000, 2000000, 500, false)])] },
           compare: { how: 'year', from: '2025-04-01', to: '2026-03-31', total_income_minor: 4100000, total_expense_minor: 3000000, profit_minor: 1100000, income_change_bp: 2488, expense_change_bp: 2000, profit_change_bp: 3818, income_change_minor: 1020000, expense_change_minor: 600000, profit_change_minor: 420000, income_change_over: true, expense_change_over: true, profit_change_over: true },
           over_rule: { pct_bp: 1000, min_major: 1000, min_minor: 100000 } });
+        if (/preset=quarter/.test(r.request().url())) Object.assign(body, { total_income_minor: 900000, total_expense_minor: 200000, profit_minor: 700000 }); /* A4p: another period, other figures */
         return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }); }
       if (p === '/api/books/periods') { /* W22: the books start Jul 2025, Jul-Jan locked, Feb open under later locked months; two empty months in 2024 sit before the start */
         const ex = example('GET ' + p), row = (fy, n, ym, status, entries) => Object.assign({}, ex.periods[0], { fiscal_year: fy, period: n, start_date: ym + '-01', end_date: ym + '-28', status, entries, sales_minor: 0, before_books: fy === '2024-25' ? true : undefined });
@@ -202,7 +203,14 @@ W.run('books-grant', async (w) => {
     const sales = await flatRow('pl', '4000'), wages = await flatRow('pl', '5100'), other = await flatRow('pl', '4100');
     return { ok: /last year/i.test(head) && /change/i.test(head) && dots.join() === '4000,5000' && tint.join() === '4000,5000' && /10,000/.test(sales) && /[+]25[.]0%/.test(sales) && /[+]5[.]0%/.test(wages) && /[+].*1,000/.test(wages) && !/●/.test(wages) && !/●/.test(other) && /Highlighted: change of 10% and .*1,000 or more/.test(note) && a.x, saw: 'dots ' + dots + ' tinted ' + tint + ' · ' + note + ' · Sales: ' + sales + ' · Wages: ' + wages + ' · no sideways ' + a.x };
   });
-  await w.step('A4d', 'the auditor · trial balance: Last year (Dr/Cr), Change and % beside each account; only Cash is highlighted (+1,034.00 on 200.00), Sales (credit rose 34.00, so +34.00 Cr: F3, on its own side) is not; the note states the rule under the list', async () => {
+  await w.step('A4p', 'the auditor · Profit and loss: the row of choices is on the screen, the period is pressed there, this quarter is read with the seat\'s header and the figures follow', async () => {
+    const box = await page.locator(T('plm-row')).boundingBox(), before = await txt(T('plm-profit')), since = S.calls.length;
+    await page.click(T('pl_pick'), { timeout: 10000 }); await page.click(T('pl_pick-quarter:0'), { timeout: 10000 });
+    await page.waitForFunction((sel) => /7,000/.test((document.querySelector(sel) || {}).textContent || ''), T('plm-profit'), { timeout: 10000 }).catch(() => {});
+    const after = await txt(T('plm-profit')), asked = S.calls.slice(since).filter((c) => c.p === '/api/books/pl'), a = await noScroll();
+    return { ok: !!box && box.y >= 56 && box.width > 300 && /15,200/.test(before) && /7,000/.test(after) && asked.length > 0 && asked.every((c) => c.h['x-books-for'] === MEMBER && /preset=quarter/.test(c.q)) && a.x, saw: 'row ' + JSON.stringify(box) + ' · ' + before + ' then ' + after + ' · asked ' + asked.map((c) => c.q) };
+  });
+  await w.step('A4d','the auditor · trial balance: Last year (Dr/Cr), Change and % beside each account; only Cash is highlighted (+1,034.00 on 200.00), Sales (credit rose 34.00, so +34.00 Cr: F3, on its own side) is not; the note states the rule under the list', async () => {
     await openBooks(); await doorPress('tb', T('tb-balanced'));
     await tbLastYear();
     const head = await txt('table.bk-tbm'), dots = await marked('tb', 'dot'), tint = await marked('tb', 'tint'), note = await txt(T('tb-over-note')), a = await noScroll();

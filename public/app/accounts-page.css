@@ -476,6 +476,10 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) .content{padding-top:0;
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band{margin:0 0 2px}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band :is(.act,#ba_switch,.ba-tools){min-height:30px;max-height:34px}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body{display:flex;flex-direction:column}
+/* a firm seat's three figures (P&L, balance sheet) are one line each: name left, amount right; what "was" stands in the table. An amount never breaks. */
+body:has(#acting-band) #bk_body :is(.plm-tile,.bsf-card){display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 8px;padding:5px 12px}
+body:has(#acting-band) #bk_body :is(.plm-tile,.bsf-card) b{margin-inline-start:auto;font-size:18px;line-height:1.3;white-space:nowrap}
+body:has(#acting-band) #bk_body :is(.plm-tile,.bsf-card) small{display:none}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-scroll{order:1;flex:0 1 auto}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body :is(.bv-bankline,[data-testid=bs-net],.bk-over-note,.bk-tb-foot){order:2}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{margin-bottom:2px;gap:4px 6px}
