@@ -13,7 +13,8 @@
 (function (root) {
   var KEY = 'cb_books_form';
   var PARTS = ['head', 'plchart', 'ledgerwin', 'ledgergroup', 'bas', 'letters', 'bs', 'daybook', 'ledgerpick', 'findings', 'bankwin',
-    'dueslist', 'paylist', 'duesrow', 'plmonths', 'todolist', 'doing', 'newentry', 'periodend', 'daybookrow', 'risk-credit', 'risk-cash', 'risk-operations', 'risk-market', 'risk-compliance', 'shortmenu', 'tbrow', 'ledgerrow'];
+    'dueslist', 'paylist', 'duesrow', 'plmonths', 'todolist', 'doing', 'newentry', 'periodend', 'daybookrow', 'risk-credit', 'risk-cash', 'risk-operations', 'risk-market', 'risk-compliance', 'shortmenu', 'tbrow', 'ledgerrow',
+    'addbank', 'renew', 'risk-calendar']; /* three words the preview's joins had dropped: their pages could not be switched on */
   var DEFAULT_PARTS = []; /* what a device that never chose gets */
   /** the parts this device has switched on: the known words of the saved list */
   function partsOn() {
