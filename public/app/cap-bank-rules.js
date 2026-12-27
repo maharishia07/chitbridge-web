@@ -13,7 +13,7 @@
  */
 'use strict';
 if (typeof EP !== 'undefined') Object.assign(EP, { booksBankRules: { m: 'GET', p: '/api/books/bank/rules' }, booksBankRulesSave: { m: 'POST', p: '/api/books/bank/rules' } });
-const BANK_RULES = { server: false, rows: [], said: '', sent: [], pending: {} }; /* server: the book's rules came from the server (else the device's own are used); rows: every rule row the server holds, switched-off ones too */
+const BANK_RULES = { server: false, rows: [], said: '', failed: false, sent: [], pending: {} }; /* server: the book's rules came from the server (else the device's own are used); rows: every rule row the server holds, switched-off ones too */
 const BANK_RULES_PAGE = 200;
 /** the answer of an engine rule as flat ids and kind words (the event's fields, and the party id), or null when it holds a number or a nested value */
 function bkrFlatAnswer(rule) {
@@ -74,7 +74,8 @@ async function bkrReadPages() {
   do {
     reply = (await api('booksBankRules', { query: { page, limit: BANK_RULES_PAGE }, fresh: true })) || {};
     bkrKeepWritten(reply);
-    if (!reply.kept) return null;
+    if (reply.kept === false) return null; /* the server's own "not set up": the one answer that may say the book keeps no rules */
+    if (!reply.kept) throw new Error('the rules were not answered');
     rows = rows.concat(reply.rules || []);
     page += 1;
   } while (rows.length < (reply.total || 0) && (reply.rules || []).length && page < 100);
@@ -83,6 +84,7 @@ async function bkrReadPages() {
 /** the book's rules: every page of GET /bank/rules; the switched-off ones are kept in BANK_RULES.rows and left out of what the engine reads. Falls back to the device's own when the record is not set up (kept:false) or unreachable. */
 async function bkrLoad() {
   BANK_RULES.server = false;
+  BANK_RULES.failed = false;
   await bkrSettle();
   if (typeof bkbReadOnly === 'function' && bkbReadOnly()) return null; /* the read-only seat (auditor) never answers a line and the api refuses it the rules (matrix: auditor deny): the page does not ask, so no 403 is made */
   try {
@@ -94,11 +96,16 @@ async function bkrLoad() {
     bkbSave('rules', live); /* the device copy is overwritten from the server (B9) */
     return live;
   } catch (failure) {
+    BANK_RULES.failed = true;
+    BANK_RULES.status = failure && failure.status;
     BANK_RULES.said = cbRefusalSaid(failure, tx('The rules kept for this book could not be read; this device\'s own are used.'));
     bkQuiet('bank-rules-read', failure);
     return null;
   }
 }
+/** the sentence and the way to try again when the rules could not be read; '' when they were read, or the server says it keeps none. `again` names the page's own function */
+const bkrUnreadHtml = (testid, again) => (!BANK_RULES.failed ? '' : '<p class="pe-bad" data-testid="' + testid + '">' + esc(tx('The rules of this book could not be read.')) +
+  ' <button type="button" data-cbsid="CMP009-B01" class="btn" data-testid="' + testid + '-retry" onclick="' + again + '()">' + esc(tx('Try again')) + '</button></p>');
 /** send these acts; a failure is quiet (the device copy stays and the next load shows what the server holds) */
 async function bkrSend(rules) {
   if (!BANK_RULES.server || !rules.length) return false;

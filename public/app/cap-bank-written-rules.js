@@ -193,12 +193,19 @@ function bkwAnswerWords(row) {
 }
 /** the written rules of this book, each with its switch and Forget */
 function bkwListHtml() {
+  if (BANK_RULES.failed) return bkrUnreadHtml('bkw-unread', 'bkwAgain');
   const rows = BANK_RULES.conditions || [];
   if (!rows.length) return '';
   return '<h3>' + esc(tx('Your rules')) + '</h3><table class="bkw-list" data-testid="bkw-list">' + rows.map((row) =>
     '<tr><td>' + esc(row.side === 'out' ? tx('Money out') : tx('Money in')) + '</td><td>' + esc(bkwWhenWords(row.when)) + '</td>' + bkgForCell(row) + '<td>' + esc(bkwAnswerWords(row)) + '</td>' +
     '<td>' + (row.general ? esc(tx('For a different answer here, make your own rule.')) : '<button data-cbsid="BKS029-B02" type="button" class="btn" data-testid="bkw-switch" onclick="bkwSwitch(\'' + escJs(row.id) + '\')">' + esc(row.on ? tx('Switch off') : tx('Switch on')) + '</button> ' +
     '<button data-cbsid="BKS029-B03" type="button" class="btn" data-testid="bkw-forget" onclick="bkwDrop(\'' + escJs(row.id) + '\')">' + esc(tx('Forget')) + '</button>') + bkgButtons(row) + '</td></tr>').join('') + '</table>';
+}
+/** read the rules once more, then the window again on the same line */
+async function bkwAgain() {
+  const live = await bkrLoad();
+  if (live) BANK_PAGE.rules = live;
+  bkwOpen(WRITTEN.line);
 }
 function bkwOpen(line) {
   WRITTEN.line = line;

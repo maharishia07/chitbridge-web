@@ -19,12 +19,22 @@ async function bkpView(body) {
   try {
     const accounts = await api('booksAccounts');
     BANK_PAGE.accts = (accounts && accounts.accounts) || [];
-    if (!(await bkrLoad())) throw new Error(BANK_RULES.said || tx('The book does not keep rules yet.'));
   } catch (failure) {
-    body.innerHTML = '<div class="pe-bad" data-testid="bkp-failed">' + bkErr(failure) + '</div>';
+    bkQuiet('bank-rules-accounts', failure);
+    return bkpUnread(body, failure && failure.status);
+  }
+  const live = await bkrLoad();
+  if (BANK_RULES.failed) return bkpUnread(body, BANK_RULES.status);
+  if (!live) {
+    body.innerHTML = '<div class="pe-note" data-testid="bkp-none">' + esc(tx('The book does not keep rules yet.')) + '</div>';
     return;
   }
   bkpDraw(body);
+}
+/** a failed read is said as one, with the way to try again: never an empty list, never "no rules" */
+function bkpUnread(body, status) {
+  body.innerHTML = '<div data-testid="bkp-failed"></div>';
+  CBShell.readFailed(body.firstChild, { what: tx('The rules of this book'), status: status || 0, retry: () => bkpView(body) });
 }
 /** the page as it stands after a change */
 async function bkpRedraw() {
