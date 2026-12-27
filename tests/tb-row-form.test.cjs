@@ -85,6 +85,15 @@ form.pick('get', 'pdf');
 assert.deepStrictEqual(set, ['compare=trend', 'day=2026-11-30']);
 assert.deepStrictEqual(exported, ['csv:tb', 'print']);
 
+/* ── the file follows the screen's order (Debit, largest first, was pressed above) ── */
+const held = { rows: lines };
+let written = null;
+global.BK.tbLast = held;
+global.bkTbExport = () => { written = global.BK.tbLast.rows.map((row) => row.code); };
+form.pick('get', 'csv');
+assert.deepStrictEqual(written, ['1300', '1500']);
+assert.strictEqual(global.BK.tbLast, held, 'the answer read is put back as it was');
+
 /* ── string layer ── */
 const words = (read('books-tb-row.js').match(/\btx\('[^'\\]+'/g) || []).map((call) => call.slice(4, -1))
   .concat(['No comparison', 'Month before', 'Last year', '12-month trend', '12 months', '4 quarters', 'Print', 'Print or save as PDF', 'CSV file (Excel opens it)', '✓ balances', '⚠ does not balance']);

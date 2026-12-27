@@ -110,6 +110,16 @@
       root.bkTable(heads, rows, root.bkTbTotalRowHTML(read.reply, read.currency, read.comparison, read.moved.hidden), root.bkTbTableClass(read.monthly)) +
       '</div>' + root.bkTbPhoneCompareStyle(read.comparison) + noteUnder(read) + '</div>';
   }
+  /** the file in the order the screen shows: today's writer reads the answer last read, handed to it with its lines in that order for this one export */
+  function csv() {
+    var held = root.BK.tbLast;
+    if (held) root.BK.tbLast = Object.assign({}, held, { rows: sorted(held.rows || []) });
+    try {
+      root.bkTbExport({ value: 'csv', getAttribute: function () { return 'tb'; } });
+    } finally {
+      root.BK.tbLast = held;
+    }
+  }
   function pick(key, value) {
     if (key === 'day') return root.bkTbSet('day', value);
     if (key === 'compare') {
@@ -117,7 +127,7 @@
       return root.bkTbSet('compare', value);
     }
     if (value !== 'csv') return root.print();
-    return root.bkTbExport({ value: 'csv', getAttribute: function () { return 'tb'; } });
+    return csv();
   }
   /** a whole day, not one half typed (a year of 0002 while the figures go in) and not one still to come */
   function wholeDay(value) {
