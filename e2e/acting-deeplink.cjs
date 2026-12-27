@@ -67,7 +67,7 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
   const text = (p) => p.evaluate(() => (document.body.innerText || '').replace(/\s+/g, ' '));
   const G = (o) => Object.assign({ grant_id: 'g1', grantor_entity: CLIENT, grantor_name: 'Eastlake Fresh', preset: 'auditor', state: 'live', revoked_at: null, ended_at: null }, o);
   const here = (p) => new URL(p.url()).pathname;
-  const BANK = '[data-testid="bank-home-chart"], [data-testid="bank-start"]' /* an empty shop shows the start sentence, not the chart */, BAND = '[data-testid="ba-band"]', NO = '[data-testid="acting-refused"]';
+  const BANK = '[data-testid="bank-flow-home"]' /* the Bank list (app/bank-flow.js, on by default), with a row per bank account */, BAND ='[data-testid="ba-band"]', NO = '[data-testid="acting-refused"]';
   const cases = [
     ['A', [G()], 'acting=' + CLIENT, BANK, true, /Eastlake Fresh[\s\S]*read only/],
     ['B', [G({ preset: 'adviser' })], 'acting=' + CLIENT, BANK, true, /Acting for Eastlake Fresh/],
@@ -80,7 +80,7 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
     const { ctx, p, S, threw } = await open(grants, q, '#/bank', wait);
     const t = await text(p);
     ok(here(p) === '/accounts.html', id + ' · the page stays on accounts.html (no bounce): ' + here(p));
-    if (lands) { ok((await p.locator(BANK).count()) === 1 && (await p.locator(BAND).count()) === 1, id + ' · the Bank is open under the acting band'); ok(say.test(t), id + ' · the band says whose books: ' + say); }
+    if (lands) { ok((await p.locator(BANK).count()) === 1 && (await p.locator(BANK + ' tbody tr').count()) >= 1 && (await p.locator(BAND).count()) === 1, id + ' · the Bank is open under the acting band, the bank account listed');ok(say.test(t), id + ' · the band says whose books: ' + say); }
     else {
       ok((await p.locator(NO).count()) === 1 && say.test(t), id + ' · refused in place with a sentence');
       const read = S.reqs.filter((x) => x.indexOf('/api/books/bank') >= 0 || x.indexOf('/api/books/daybook') >= 0 || x.indexOf('/api/books/health') >= 0 || x.indexOf('/api/books/accounts') >= 0);
