@@ -126,7 +126,7 @@ async function home(page) {
     await page.waitForTimeout(1500);
     ok(/^2 lines need an account/.test(await text(page, 'bank-flow-need')) && !(await page.getByRole('button', { name: 'Yes, add them', exact: true }).count()), 'Accept with no account asks for it and adds nothing');
     await shot(page, '10b-need-account');
-    const fee = await page.locator(id('bank-flow-common-account') + ' option').evaluateAll((list) => (list.filter((one) => /bank.*(fee|charge)|fees/i.test(one.textContent))[0] || {}).value || '');
+    const fee = await page.locator(id('bank-flow-common-account') + ' option').evaluateAll((list) => (list.filter((one) => /input-taxed/i.test(one.textContent))[0] || {}).value || '');
     console.log('  .. accounts offered: ' + flat((await page.locator(id('bank-flow-common-account') + ' option').allInnerTexts()).join(' ; ')));
     await page.selectOption(id('bank-flow-common-account'), fee);
     if (!(await page.locator(id('bank-flow-common-tax_kind')).count() === 0) && !(await page.locator(id('bank-flow-common-tax_kind')).inputValue())) await page.locator(id('bank-flow-common-tax_kind')).selectOption({ index: 1 });

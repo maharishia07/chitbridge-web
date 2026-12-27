@@ -109,7 +109,7 @@ let cheque = {};
     };
     console.log('  .. accounts offered: ' + flat((await line('MURRAY RENT').locator(id('bank-flow-own-account') + ' option').allInnerTexts()).join(' ; ')));
     await pick('MURRAY RENT', 'rent', 'taxable|GST on');
-    await pick('MONTHLY ACCOUNT FEE', 'bank.*(fee|charge)|fees', 'input');
+    await pick('MONTHLY ACCOUNT FEE', 'input-taxed', 'input'); /* the pack's own account for a bank's account fee */
     await line('CARD SALES').locator(id('bank-flow-tick')).uncheck();
     await line('TRANSFER TO SAVINGS').locator(id('bank-flow-tick')).uncheck();
     await shot(page, '2b-picked-laptop');
