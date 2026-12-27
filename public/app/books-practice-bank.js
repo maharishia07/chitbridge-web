@@ -218,6 +218,18 @@
   function toggle(id) {
     view.open = view.open === id ? null : id;
   }
+  /* the one Escape of this view, registered once; it shuts the row open in the view drawn last */
+  var rowExit = null, shutRow = null;
+  /** Escape shuts the open client row, through the one helper every box uses */
+  function offerEscape(shut) {
+    shutRow = shut;
+    if (rowExit || !root.CBSheetKeys) return;
+    rowExit = root.CBSheetKeys.exit(null, {
+      open: function () { return view.open !== null && !!doc.querySelector('[data-testid="firmbank"]'); },
+      close: function () { shutRow(); },
+      opener: function () { return null; }
+    });
+  }
   /** one listener set on the view; the search repaints the rows only, so the box keeps the cursor */
   function wire(box, data, redraw) {
     var body = box.querySelector('[data-bpb-body]');
@@ -230,6 +242,7 @@
       body.innerHTML = bodyHTML(rows);
       box.querySelector('[data-testid="firmbank-count"]').textContent = countLine(rows, data);
     };
+    offerEscape(function () { view.open = null; repaintRows(); });
     /** a press: a tile, a sort, the work list, a client row or its bank */
     box.onclick = function (event) {
       var at = event.target.closest && event.target.closest('[data-bpb-pick],[data-bpb-sort],[data-bpb-list],[data-bpb-bank],[data-bpb-more],[data-bpb-row]');
