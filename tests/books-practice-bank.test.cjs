@@ -31,10 +31,12 @@ function load(chosen, data) {
   /* the list unit, stood in for: what it is told is what it would draw (app/list-ctl.js is proved by its own tests) */
   const mounts = [];
   window.CBList = { mount: (host, spec) => { mounts.push(spec); return { refresh: () => {} }; } };
+  window.location = {};
+  window.CBBooksActing = { auditAddressOf: (to, page) => '/accounts.html?acting=' + to.id + '#' + page };
   vm.runInNewContext(source, { window });
   const section = { innerHTML: '', querySelector: () => box };
   const box = { querySelector: (sel) => (sel === '[data-bpb-names]' && section.innerHTML.indexOf('data-bpb-names') < 0 ? null : {}) };
-  return { view: window.CBPracticeBank, section, styles, mounts, painted: () => section.innerHTML + mounts.map(listed).join('') };
+  return { window, view: window.CBPracticeBank, section, styles, mounts, painted: () => section.innerHTML + mounts.map(listed).join('') };
 }
 /** a list's heads and cells, in its own first order */
 function listed(spec) {
@@ -79,6 +81,15 @@ for (const [shared, sentence] of [[true, "~Your firm's owner has not opened the 
   assert.ok(shown.indexOf(sentence) >= 0, 'one sentence says why: ' + sentence);
   assert.ok(shown.indexOf('Gullwing Ferries (demo)') >= 0 && shown.indexOf('Saltpan Joinery (demo)') >= 0, 'the names stay');
   assert.strictEqual(shown.indexOf('firmbank-tile-'), -1, 'no tiles of 0');
+}
+/* with the figures closed a client's name still opens that client's Bank, on the firm's Home and in the Network page's row form */
+for (const given of [undefined, { data: hidden(false), lead: '' }]) {
+  const closed = load(true, hidden(false));
+  closed.view.draw(closed.section, () => {}, given);
+  const names = closed.mounts[0];
+  assert.strictEqual(typeof names.onOpen, 'function', 'a name can be pressed');
+  names.onOpen(names.rows[1]);
+  assert.strictEqual(closed.window.location.href, '/accounts.html?acting=c2#bank', "that client's Bank");
 }
 /* a statement the Bank page has never read holds no count of open lines: said as unread, not as unexplained */
 const unreadData = JSON.parse(JSON.stringify(DATA));

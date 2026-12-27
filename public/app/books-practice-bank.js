@@ -193,7 +193,7 @@
       rows: function () { return rowsOf(data); }, id: function (c) { return String(c.entity_id); },
       rowClass: function () { return 'bpb-row'; }, rowTid: function (c) { return 'firmbank-row-' + c.entity_id; },
       columns: columnsNow, defaultCols: function () { return columnsNow().map(function (column) { return column.key; }); } /* every one: the unit's own default is three */, sorts: SORTS, sortDefault: { key: 'difference', dir: -1 },
-      next: accountsHTML, onOpen: function (c) { openBank(data, String(c.entity_id)); },
+      next: accountsHTML, onOpen: opener(data),
       empty: { title: tr('No clients match') }
     };
   }
@@ -229,13 +229,13 @@
     var ownSight = data.clients.some(function (c) { return c.grant && c.grant.can_see_costs === true; });
     var said = ownSight ? "Your firm's owner has not opened the figures to you." : 'No client has shared costs with your practice.';
     var where = ownSight ? 'The owner opens them in CB Employees: your name, then Access.' : 'Each client opens them where it gave your practice access to its books.';
-    var head = lead ? '<div class="bpb-one">' + lead + '</div>' : '<div class="bp-head"><h2>' + escapeText(tr(PAGE_TITLE)) + '</h2><button data-cbsid="BKP675-B04" type="button" class="btn" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>';
+    var head = lead ? '<div class="bpb-one">' + lead + '</div>' : '<div class="bp-head"><h2>' + escapeText(tr(PAGE_TITLE)) + '</h2><button data-cbsid="BKP675-B04" type="button" class="bp-bandtab" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>';
     return '<div class="bpb" data-testid="firmbank">' + head +
       '<div class="bpb-closed" role="status" data-testid="firmbank-closed"><b>' + escapeText(tr(said)) + '</b><span class="sub">' + escapeText(tr(where)) + '</span></div>' +
       '<div class="bpb-wrap" data-bpb-names="1"></div></div>';
   }
-  function closedSpec(data) {
-    return { key: 'firmbank-names', t: tr, tools: { bar: false }, hl: false, rows: data.clients, id: function (c) { return String(c.entity_id); }, rowClass: function () { return 'bpb-row'; }, columns: [nameColumn()] };
+  function closedSpec(data) { /* no figure to show, but each client's Bank still opens */
+    return { key: 'firmbank-names', t: tr, tools: { bar: false }, hl: false, rows: data.clients, id: function (c) { return String(c.entity_id); }, rowClass: function () { return 'bpb-row'; }, columns: [nameColumn()], onOpen: opener(data) };
   }
   /** the row form's two filters, over what the client list filters today: the health word and who holds the client */
   var STATUS = [['good', 'Doing well'], ['watch', 'Watch'], ['help', 'Needs help'], ['none', 'Not enough books yet']];
@@ -297,6 +297,8 @@
     return '<div class="bpb" data-testid="firmbank"><div class="bp-head"><h2>' + escapeText(tr(PAGE_TITLE)) + '</h2><span class="sub">' + escapeText(asAtWords(data)) + '</span><button data-cbsid="BKP675-B06" type="button" class="bp-bandtab" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>' +
       '<div class="bpb-t">' + tilesHTML(tiles) + '</div><div class="bpb-f">' + searchHTML() + countHTML(rows, data) + sumHTML(data) + '</div>' + tableHTML() + '</div>';
   }
+  /** a row's press, the same from the list and from the names alone */
+  function opener(data) { return function (c) { openBank(data, String(c.entity_id)); }; }
   /** open this client's bank page */
   function openBank(data, id) {
     var client = data.clients.filter(function (c) { return String(c.entity_id) === id; })[0] || {};
