@@ -32,7 +32,7 @@ assert.strictEqual(nameFor(null), 'Write a journal');
 assert.strictEqual(view.split('CBBooksActing.journalWords()').length, 3, 'the button and the menu option');
 assert.ok(!view.includes("'Prepare a journal'") && read('app/cap-entry.js').includes("e.kind === 'journal' ? enJournalWords()"));
 /* LW25-13 and 14: the ways back read alike; the prepare button is quiet */
-assert.ok(view.includes('class="act quiet" id="bv_prepare"') && view.includes("CBBooksActing.backWords(words('Clients'))") && acting.includes('.bv-band .act.quiet,#bd_back,#bd_src_back{background:transparent'));
+assert.ok(view.includes('class="act quiet" id="bv_prepare"') && !view.includes('id="bv_back"') && acting.includes('class="ba-crumbs"') && /* the band itself has no second way back: Clients stands in the crumb line */acting.includes('.bv-band .act.quiet,#bd_back,#bd_src_back{background:transparent'));
 /* LW25-12: a client never marked is never told that nothing changed */
 const list = read('app/books-grant-list.js');
 const empty = (seen) => vm.runInNewContext(list.slice(list.indexOf('  function sinceEmpty() {'), list.indexOf('  /** UX-223:')) + 'sinceEmpty();', { Number, grantKit: { viewState: { seen }, words: (s) => s, neverCheckedWords: (n) => n + ' entries posted since your access began.' } });

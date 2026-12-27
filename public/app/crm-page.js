@@ -127,6 +127,7 @@ function whoPaint() {
   const frameOpts = {
     host: $('shell'),
     signin: false,
+    signinAlone: true,
     level,
     avatar: {
       onSignIn: signinScrollIntoView

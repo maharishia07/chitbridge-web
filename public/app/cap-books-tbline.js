@@ -121,20 +121,20 @@ function bkTbExtraHeads(reply, comparison) {
 }
 /** the period columns' heads, a "Change" after each period but the first */
 function bkTbPeriodHeads(reply, comparison) {
-  return [].concat.apply([], (reply.series || []).slice(bkTbLeading(reply, comparison)).map(function (day, at) {
+  return [].concat.apply([], CBCompare.arrange((reply.series || []).slice(bkTbLeading(reply, comparison)).map(function (day, at) {
     var head = { t: esc(bkTbPeriodHead(day)), num: 1 };
-    return at ? [head, { t: esc(tx('Change')), num: 1 }] : [head];
-  }));
+    return at && CBCompare.changeHead() ? [head, { t: esc(tx('Change')), num: 1 }] : [head];
+  })));
 }
 /** one line's period cells: the server's balance, and after each period but the first its change on the side it stands on, coloured only where the server says a rise is good or bad */
 function bkTbPeriodCells(row, reply, comparison, currency) {
   var from = bkTbLeading(reply, comparison), months = row.months_minor || [];
-  return (reply.series || []).slice(from).map(function (day, shown) {
+  return CBCompare.arrange((reply.series || []).slice(from).map(function (day, shown) {
     var at = from + shown, cell = '<td class="num">' + (months[at] == null ? bkFig(null, currency) : esc(bkDrCr(months[at], currency))) + '</td>';
     if (!shown) return cell;
     var change = CBTbChange.column(row, at), good = (row.columns_rise_good || [])[at];
     return cell + CBCompare.changeCell(change.change_minor, change.change_bp, currency, good ? good < 0 : null, day.change_why, change.side);
-  }).join('');
+  })).join('');
 }
 /** under the period columns: income and expense are year to date, last year's profit moved where a new year began, the books' first day, and why a column has no change */
 function bkTbPeriodNotes(reply, comparison) {

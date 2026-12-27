@@ -62,7 +62,7 @@ function moneyClosed() {
   if (!seat || seat.money !== false || CBBooksActing.current()) return false;
   $('nav').innerHTML = '';
   card('<div id="seat_closed" data-testid="acc-money-closed"></div>', true);
-  CBShell.readFailed($('seat_closed'), { what: '', status: 403, detail: tx('The books are for the owner and the shop’s accountant. Your login sells at the till.'), back: { href: '/', label: tx('Back to Home') } });
+  CBShell.readFailed($('seat_closed'), { what: '', status: 403, detail: tx('The books are for the owner, the shop’s accountant and people the owner gave access. Ask the owner.'), back: { href: '/', label: tx('Back to Home') } });
   return true;
 }
 /** loadFocusPopups() → the Focus popup half of the Books screens (ACC-472): cap-books-focus.js brings sheet-keys.js and focus-pop.js itself, and cap-books-lgchart.js is the Ledgers page's chart (ACC-470); loaded here so accounts.html needs no new tag */

@@ -52,8 +52,7 @@
   });
   var sess = frame.session;
   if (!sess || !sess.token) {
-    signInAbove(host, 'ops-signin'); /* sign-in-above.js: the one signed-out pane */
-    return;
+    return; /* the sign-in stands alone (page-frame.js) */
   }
   SESSION = Object.assign({}, SESSION, { token: sess.token, role: sess.role, name: sess.name, entity: sess.entity, bridgeId: sess.bridgeId });
   window.addEventListener('hashchange', function () {

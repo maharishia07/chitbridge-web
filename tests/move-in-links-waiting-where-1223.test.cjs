@@ -27,7 +27,7 @@ ok(/<ul class="pe-notes"><li class="pe-note" data-testid="pr-note-0">A note<\/li
 console.log('\n== B: Home To do ==');
 const views = fs.readFileSync(path.join(__dirname, '..', 'public/app/accounts-page-views.js'), 'utf8');
 const chrome = fs.readFileSync(path.join(__dirname, '..', 'public/app/accounts-page-chrome.js'), 'utf8');
-const sb2 = { esc, tx: (s) => s };
+const sb2 = { esc, tx: (s) => s, todoHasNoPage: () => false /* the move-in page is there */ };
 const cx2 = vm.createContext(sb2);
 vm.runInContext(liftFns('public/app/accounts-page-views.js', ['todoButton', 'todoRow']) + '\nvar todoOff = (item) => item && (item.status === 503 || item.not_migrated === true || item.migrated === false || item.available === false);', cx2);
 const row = vm.runInContext('todoRow(' + JSON.stringify({ kind: 'move_in_links_waiting', count: 1, words: WORDS, action: { label: 'Add the last file', screen: 'movein', call: 'POST /api/books/move-in/import' } }) + ', 0)', cx2);

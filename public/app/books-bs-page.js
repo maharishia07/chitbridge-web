@@ -111,7 +111,7 @@
       { key: 'day', label: root.tx('As at'), value: dayValue(list), options: list, testid: 'bsp-day', plain: true, bare: true },
       { key: 'compare', label: root.tx(chooser ? 'Beside' : 'Compare'), value: root.cbBsForm.besideNow(), options: words(COMPARES), testid: 'bsp-compare', plain: true }
     ];
-    if (chooser) row.push(Object.assign(root.CBCompare.menus('bs')[0], { value: '' }));
+    if (chooser) row.push(Object.assign(root.CBCompare.byMenu('bs'), { value: '' }));
     return row;
   }
   /** the boxes of the columns: how they step and which months; none until the months are held */
@@ -228,18 +228,19 @@
     var found = page.series.months.filter(function (month) { return !month.before_books; })[0];
     return found ? monthName(found.month, true) : '';
   }
+  var asHeld = function (list) { return list; };
   /** the month table: a ledger a row, a month a column, the change since the first month with books */
   function monthsHTML(series, picked, shut) {
     page.series = series;
     var months = series.months, escaped = root.esc, spans = !!series.by, wide = spans ? months.length * 2 : months.length + 2;
-    var head = '<thead><tr><th>' + escaped(root.tx('Ledger')) + '</th>' + months.map(function (month, at) {
-      return (spans && at ? '<th class="num">' + escaped(root.tx('Change')) + '</th>' : '') + '<th class="num"' + (month.before_books ? ' data-before="1"' : '') + '>' + escaped(monthName(month.month)) + (month.before_books ? '<small> ' + escaped(root.tx('before your books')) + '</small>' : month.to_date ? '<small> ' + escaped(root.tx('to date')) + '</small>' : '') + '</th>';
-    }).join('') + (spans ? '' : '<th class="num">' + escaped(root.tx('Since') + ' ' + firstMonth()) + '</th>') + '</tr></thead>';
+    var head = '<thead><tr><th>' + escaped(root.tx('Ledger')) + '</th>' + (spans ? root.CBCompare.arrange : asHeld)(months.map(function (month, at) {
+      return '<th class="num"' + (month.before_books ? ' data-before="1"' : '') + '>' + escaped(monthName(month.month)) + (month.before_books ? '<small> ' + escaped(root.tx('before your books')) + '</small>' : month.to_date ? '<small> ' + escaped(root.tx('to date')) + '</small>' : '') + '</th>' + (spans && at ? root.CBCompare.changeHead() : '');
+    })).join('') + (spans ? '' : '<th class="num">' + escaped(root.tx('Since') + ' ' + firstMonth()) + '</th>') + '</tr></thead>';
     var cells = function (entry, costs) {
-      return months.map(function (month, at) {
+      return (spans ? root.CBCompare.arrange : asHeld)(months.map(function (month, at) {
         var change = spans && at ? changeHTML(entry, at, costs) : '';
-        return change + '<td class="num">' + figureWords((entry.minor || [])[at], month) + '</td>';
-      }).join('') + (spans ? '' : '<td class="num">' + (entry.change_first_minor == null ? '' : root.bkFig(entry.change_first_minor, series.currency)) + '</td>');
+        return '<td class="num">' + figureWords((entry.minor || [])[at], month) + '</td>' + change; /* the figure, then its change, as on every report */
+      })).join('') + (spans ? '' : '<td class="num">' + (entry.change_first_minor == null ? '' : root.bkFig(entry.change_first_minor, series.currency)) + '</td>');
     };
     var line = function (cls, label, entry) { return '<tr class="' + cls + '"><td>' + label + '</td>' + cells(entry, /bk-side-liabilities/.test(cls)) + '</tr>'; };
     var body = SIDES.filter(function (side) { return !picked || picked === side; }).map(function (side) {

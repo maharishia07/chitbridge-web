@@ -191,7 +191,7 @@
 
   /* ── MY NETWORK ── */
   function paintMine(host) {
-    if (N.opened) return books.paintOpened(host);
+    if (N.opened || (root.CBNetworkBank && root.CBNetworkBank.paint(host, N, paint))) return N.opened ? books.paintOpened(host) : undefined; /* or the view "Bank against books" */
     if (N.unread && !N.networks.length && !N.stores.length) {
       host.innerHTML = '<div data-testid="nw-fail"></div>';
       return root.CBShell.readFailed(host.firstChild, { what: T('Your clients'), status: 0, retry: start });
@@ -220,9 +220,9 @@
     N.tab = 'books';
     paint();
   }
-  /** RW3-16: a login that holds live received grants (a firm) heads its list Your clients, the Home card's own words; "Who can see my books" is the owner's door and names only that door */
+  /** RW3-16: a firm (it holds live received grants) heads its list with the view picker; "Who can see my books" is the owner's door */
   function clientsHead() {
-    return Object.keys(N.held || {}).length ? '<h2 class="sub" data-testid="nw-clients-head">' + esc(T('Your clients')) + '</h2>' : '';
+    return Object.keys(N.held || {}).length ? (root.CBNetworkBank ? root.CBNetworkBank.picker('all') : '') : ''; /* the view picker is the heading */
   }
   /** the door to the member's own screen, "Who can see my books": always drawn: a shop linked to a firm only by a books grant sits in no network */
   function booksDoor() {

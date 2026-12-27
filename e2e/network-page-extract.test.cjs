@@ -4,7 +4,7 @@
  * network-page-extract.test.cjs - the Network page's own code moved out of network.html into app/network-page*.js (20 Dec 2026).
  *
  * OWNS      the proof that each network-page file parses as a classic script, carries its module header, is loaded by network.html in the order
- *           the cap files -> sign-in-above -> page, and that the page keeps NO inline function. The recorder (toolset/coverage runrec-reduce.cjs loadedOf)
+ *           the cap files -> page, and that the page keeps NO inline function. The recorder (toolset/coverage runrec-reduce.cjs loadedOf)
  *           counts a page only when its inline code is a bootstrap (3 functions at most).
  * CALLED BY .github/workflows/ci.yml (the proofs list beside accounts-page-extract) · by hand: this file's own name under node
  * FLOW      read network.html -> the script tags in order -> each own file: parse, header, declared names -> count the inline functions left
@@ -22,7 +22,7 @@ const PIECES = [['app/network-page.js', /CBFrame\.mount\(/]];
 const html = read('network.html');
 const at = (name) => html.indexOf('"/' + name + '"');
 check(PIECES.every(([file]) => at(file) > 0), 'network.html loads every piece: ' + PIECES.map(([file]) => file.slice(4)).join(' '));
-check(at('app/network-app.js') < at(PIECES[0][0]) && at('app/sign-in-above.js') < at(PIECES[0][0]), 'the page code loads after network-app.js and sign-in-above.js');
+check(at('app/network-app.js') < at(PIECES[0][0]) && at('app/sign-in-above.js') < 0, 'the page code loads after network-app.js; signed out the sign-in stands alone, so no sign-in-above.js');
 for (const [file, shape] of PIECES) {
   const text = read(file);
   let parsed = true;

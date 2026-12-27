@@ -130,11 +130,12 @@ async function startWhole() {
     /* SPEED (batch 1128): the avatar already read /me for this page; when it has answered, its ledger_on is the answer - no second /me round trip before the ledger read */
     /* FW-02: acting for a client, the Ledger that matters is the CLIENT'S, and booksHealth (sent with the acting headers) answers for it. The avatar's switch and /me are the firm's OWN books, so an adviser whose practice keeps none was told "Accounts is not switched on" in the middle of a client's journal */
     const profile = await ledgerProfile(CBBooksActing.current());
+    if (!MINE) return; /* a 401 on the way has put the sign-in card up: nothing is painted over it */
     if (typeof profile.ledger_on === 'boolean' && !profile.ledger_on) return profileOffCard(profile); /* an api that does not say (no ledger_on) is asked the old way below: 404 = off — never "off" for every shop */
     const reply = await api('booksHealth');
     noteHealth(reply);
   } catch (e) {
-    return startFailedCard(e);
+    return MINE ? startFailedCard(e) : undefined; /* signed out meanwhile: the sign-in card stays */
   }
   if (!ON) return offCardChecked();
   showFirstTab();

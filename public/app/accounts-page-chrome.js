@@ -15,6 +15,7 @@
 const MENU_VIEWS = [
   ['todo', 'To do', 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9'],
   ['bank', 'Bank', 'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18M9 14h6'],
+  ['bankrules', 'Bank rules', 'M4 6h10M4 12h10M4 18h7M17 11l2 2 3-4'] /* every rule of this client, one page (app/cap-bank-rules-page.js) */,
   ['daybook', 'Day book', 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5'],
   ['ledgers', 'Ledgers', 'M5 3h14v18H5zM9 7h6M9 11h6M9 15h4'],
   ['tb', 'Trial balance', 'M12 3v18M5 21h14M4 8h16M7 8l-3 7h6zM17 8l-3 7h6z'],
@@ -105,7 +106,7 @@ const isOwner = () => SESSION.role === 'entity'; /* the shop's own session is it
 const NAV_GROUPS = [
   ['', ['todo']],
   /* Waiting is retired from the menu (DECISIONS 2026-10, line 397): no button, no badge. The failed-posting list (Try again) stays reachable ONLY from To do's "waiting to be recorded" row. */
-  ['Books', ['bank', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'compare']],
+  ['Books', ['bank', 'bankrules', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'compare']],
   /* Athi, 2026-10-03 (T20/T21): Outstandings > Receivables · Payables · Bills · Cheques; Dues is the two sides together and has its button, lit while open (ACC-175) */
   ['Outstandings', ['dues', 'receivables', 'payables', 'bills', 'cheques']],
   ['Period end', ['lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose']],
@@ -234,6 +235,7 @@ function whoPaint() {
     deepLink: true, /* T3: an ended session shows the plain sign-in window, no register door */
     host: $('shell'),
     signin: false,
+    signinAlone: true, /* signed out: the card below is the whole page */
     avatar: {
       onSignIn: () => {
         const signinHost = $('signin-host');
