@@ -156,14 +156,18 @@ console.log('\n6 · one global, one owner');
   const loadable = (f) => app.includes(f) || CAPS.some((o) => o !== f && o !== 'assets.js' && srcOf[o].includes(f));
   const files = [['app.html', app]].concat(CAPS.filter(loadable).map((f) => [f, srcOf[f]]))
     .map(([name, src]) => [name, decomment(src)]);
+  /* `root.X = root.X || {}` adds to a shared namespace and loses nothing: a name is a clash only when some file assigns it another way */
+  const SHARING = /\b(root|window|globalThis)\.([A-Z][A-Za-z0-9_$]*)\s*=\s*\1\.\2\s*\|\|\s*\{\s*\}/g;
   const owners = {};
+  const replaced = new Set(); /* names some file assigns outright */
   files.forEach(([name, src]) => {
+    [...src.replace(SHARING, ' ').matchAll(/\b(?:root|window|globalThis)\.([A-Z][A-Za-z0-9_$]*)\s*=(?!=)/g)].forEach((m) => replaced.add(m[1]));
     /* `root.X = `, `window.X = `, `globalThis.X = ` at an assignment, not a read. */
     [...src.matchAll(/\b(?:root|window|globalThis)\.([A-Z][A-Za-z0-9_$]*)\s*=(?!=)/g)].forEach((m) => {
       (owners[m[1]] = owners[m[1]] || new Set()).add(name);
     });
   });
-  const clashes = Object.keys(owners).filter((k) => owners[k].size > 1);
+  const clashes = Object.keys(owners).filter((k) => owners[k].size > 1 && replaced.has(k));
   if (clashes.length) {
     clashes.forEach((k) => fail('`' + k + '` is assigned by ' + [...owners[k]].join(' AND ')
       + ' — whichever loads last wins and the other file\'s API silently disappears'));
