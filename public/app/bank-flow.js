@@ -71,8 +71,7 @@ function bflApart(bank, books) {
 }
 /** a difference as it is said everywhere in the flow: the figure without a sign, then who shows more (the Bank page's own words, bank-band.js) */
 function bflApartWords(apart, currency) {
-  const amount = bkMoney(Math.abs(apart), currency);
-  return amount + ' · ' + CBBankBand.differenceWords(apart, amount);
+  return CBBankBand.differenceWords(apart, bkMoney(Math.abs(apart), currency)); /* the figure once, with who shows more */
 }
 /** a total over the accounts: every one known and in one currency, else null */
 function bflTotal(list) {

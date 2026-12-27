@@ -22,7 +22,9 @@
       chosen_account_id: preview.chosenAccount || undefined,
       confirmed: preview.confirmed || []
     };
-    return Object.assign(base, opts.checkInput({ parsed: parsed }));
+    var input = Object.assign(base, opts.checkInput({ parsed: parsed }));
+    if (input.opening_explained) input.confirmed = input.confirmed.concat('opening_not_books'); /* FIN-261: the host's carried items explain the opening to the cent: that question is not asked */
+    return input;
   }
   /** the words that stop line work: the refusals of the check, joined; '' when none */
   function refusalWords(result) {

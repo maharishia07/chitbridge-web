@@ -155,7 +155,7 @@ function bkshCheckInput() {
     today: bkToday(),
     accounts: [{ id: String(acct.code || bkshBook().acct), name: acct.name || null, number: bkshHeldNumber() }],
     saved_account_id: String(acct.code || bkshBook().acct) /* the owner already picked this account for the statement in the Bank view */,
-    books: { opening_minor: ((bkshBook().ledgerRaw || {}).asat || {}).opening_minor }, /* R7-02: the statement's own day before, never the window's */
+    books: { opening_minor: ((bkshBook().ledgerRaw || {}).asat || {}).opening_minor }, opening_explained: typeof bankSoExplainsOpening === 'function' && typeof bankStatedOpening === 'function' && bankSoExplainsOpening(Number(bankStatedOpening().minor) - Number(((bkshBook().ledgerRaw || {}).asat || {}).opening_minor)), /* R7-02: the statement's own day before, never the window's · FIN-261: carried items explain it */
     log: { statements: bkshLoggedStatements() }, gap_lines: bkshBook().gapLines || undefined, /* the books' line dates in the gap the engine named (bhdSheetGapRead); absent = the engine keeps its warning */
     posted: bkshPostedFeed()
   };

@@ -57,6 +57,11 @@ async function sign(page, month, name) {
   await page.reload();
   await page.getByText('All lines', { exact: true }).first().waitFor({ timeout: 40000 });
   await page.waitForTimeout(2500);
+  /* FIN-261: what the SUMMARY says about the account and what is still on the way (read before any press: the lines view carries neither) */
+  const onway = flat((await page.locator(id('bank-onway-out')).allInnerTexts()).join(' ')), asked = await page.locator(id('bank-opening-check')).count();
+  const why = (await page.getByText('Say why before going on').count()) + (await page.getByRole('button', { name: 'Confirm and go on' }).count());
+  console.log('  .. ' + name + ': opening question ' + asked + ' · second asker ' + why + ' · on the way: ' + onway);
+  if (name === '6-october') ok(!asked && !why && /150\.00/.test(onway), 'October: the carried cheque is shown and nothing asks about the account (banner ' + asked + ', second asker ' + why + ')');
   if (!(await page.locator(id('bank-signoff')).count())) {
     await shot(page, name + '-summary');
     await page.getByText('All lines', { exact: true }).first().click(); /* the month's summary carries no Sign off when the account is in the address: it is on the lines view */
@@ -64,10 +69,6 @@ async function sign(page, month, name) {
     await page.waitForTimeout(1500);
   }
   await shot(page, name + '-before');
-  /* FIN-261: what the summary says about the account and about what is still on the way */
-  const onway = flat((await page.locator(id('bank-onway-out')).allInnerTexts()).join(' ')), asked = await page.locator(id('bank-opening-check')).count();
-  console.log('  .. ' + name + ': opening question ' + asked + ' · on the way: ' + onway);
-  if (name === '6-october') ok(!asked && /150\.00/.test(onway), 'October: the carried cheque is shown and the account is not questioned');
   const button = page.locator(id('bank-signoff')).first();
   if (await button.isDisabled()) {
     const why = flat((await page.locator(id('bank-signoff-why')).allInnerTexts()).join(' ') || (await button.getAttribute('title')) || '');

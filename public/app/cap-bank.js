@@ -726,7 +726,7 @@ function bankOpeningHtml() {
   if (!facts) return '';
   return (
     '<div class="pe-bad bk-wrong" role="alert" data-testid="bank-opening-check"><span>' +
-    bkbE(txf(facts.worked ? 'This statement works out to open at {s}; your books show {b} the day before. Is it the right bank account?' : 'This statement opens at {s}; your books show {b} the day before. Is it the right bank account?', { s: facts.statement, b: facts.books })) + ' ' + bkbE(txf('The difference is {d}.', { d: facts.apart })) +
+    bkbE(txf(facts.worked ? 'This statement works out to open at {s}; your books show {b} the day before. Is it the right bank account?' : 'This statement opens at {s}; your books show {b} the day before. Is it the right bank account?', { s: facts.statement, b: facts.books })) + ' ' + bkbE(txf('The difference is {d}.', { d: facts.apart })) + (typeof bankSoRemainderWords === 'function' ? ' ' + bkbE(bankSoRemainderWords()) : '') +
     '</span><span class="bk-wrong-acts">' + (typeof bankOpeningAnswer === 'function' ? bankOpeningAnswer(facts) : '') + bkbWrongAccountButton('bank-opening-other', 'Choose another account') +
     '<button data-cbsid="BKS014-B24" type="button" class="act" data-testid="bank-opening-go" onclick="bankRightAnswer()">' +
     bkbE(tx('It is right, go on')) +
