@@ -120,11 +120,16 @@ html = form.html(answer({ reply: figures }));
 assert.ok(!html.includes('tb-open-3000') && html.includes('1 lines that did not move') === false && html.includes('tb-open-1300'), 'only what had a debit or a credit');
 global.BK.tbShowOnly = 'all';
 assert.ok(form.html(answer({ reply: { rows: [] } })).includes('could not be read'), 'a server without opening figures is said, never drawn as nothing');
-assert.strictEqual(period.csv(figures, figures.rows).split('\r\n')[2], '3000,Capital,0,20,0,0,0,20', 'the file holds the same columns');
+const file = period.csv(figures, figures.rows, '2026-12-27').split('\r\n');
+assert.strictEqual(file[2], '3000,Capital,0,20,0,0,0,20', 'the file holds the same columns');
+assert.strictEqual(file[0], 'Code,Ledger,Opening B2026-12-01 Dr,Opening B2026-12-01 Cr,Debit,Credit,Closing B2026-12-27 Dr,Closing B2026-12-27 Cr', 'headed with the days, as on screen');
+global.bkCarriedWords = (carried) => 'rolled from ' + carried.from_year;
+const carriedRow = [Object.assign({ carried: { from_year: '2025-26' } }, figures.rows[1])];
+assert.ok(form.html(answer({ reply: Object.assign({}, figures, { rows: carriedRow }) })).includes('data-testid="tb-carried" style="display:block">rolled from 2025-26<'), 'retained earnings carry the computed roll\'s words');
 
 /* ── string layer ── */
-const words = (read('books-tb-row.js').match(/\btx\('[^'\\]+'/g) || []).map((call) => call.slice(4, -1))
-  .concat(['No comparison', 'Month before', 'Last year', '12-month trend', '12 months', '4 quarters', 'Print', 'Print or save as PDF', 'CSV file (Excel opens it)', '✓ balances', '⚠ does not balance']);
+const words = (read('books-tb-row.js') + read('books-tb-period.js')).match(/\btx\('[^'\\]+'/g).map((call) => call.slice(4, -1)).filter((word) => word !== 'not yet matched to sales') /* today's page's word, in no pack yet */
+  .concat(['Opening to closing', 'Opening {d}', 'Closing {d}', 'From', 'To', 'Code', 'Ledger', 'Debit', 'Credit', 'No comparison','Month before', 'Last year', '12-month trend', '12 months', '4 quarters', 'Print', 'Print or save as PDF', 'CSV file (Excel opens it)', '✓ balances', '⚠ does not balance']);
 for (const lang of ['hi', 'ta', 'ar', 'fr']) {
   const CBSTR = { [lang]: {} };
   new Function('CBSTR', 'renderApp', read('strings-' + lang + '.js'))(CBSTR, () => {});

@@ -140,7 +140,7 @@
     var held = root.BK.tbLast;
     if (held) root.BK.tbLast = Object.assign({}, held, { rows: sorted(held.rows || []) });
     try {
-      if (opening() && held && held.from) return root.bkSaveCsv('trial-balance-' + held.from + '-to-' + root.BK.tbDayShown + '.csv', root.CBTbPeriod.csv(held, root.BK.tbShowOnly === 'moved' ? root.BK.tbLast.rows.filter(root.CBTbPeriod.changed) : root.BK.tbLast.rows));
+      if (opening() && held && held.from) return root.bkSaveCsv('trial-balance-' + held.from + '-to-' + root.BK.tbDayShown + '.csv', root.CBTbPeriod.csv(held, root.BK.tbShowOnly === 'moved' ? root.BK.tbLast.rows.filter(root.CBTbPeriod.changed) : root.BK.tbLast.rows, root.BK.tbDayShown));
       root.bkTbExport({ value: 'csv', getAttribute: function () { return 'tb'; } });
     } finally {
       root.BK.tbLast = held;

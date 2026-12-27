@@ -94,7 +94,9 @@
     var link = root.bkDrillLink(row.code, row.name, 'tb', read.from, read.asOf, 'tb', root.tx('Trial balance'), null, true, row.dr_minor || row.cr_minor);
     var unmatched = row.clearing_unmatched ? ' <span class="optchip" data-testid="tb-unmatched-' + root.esc(row.code) + '">' + root.esc(root.tx('not yet matched to sales')) + '</span>' : '';
     var cell = function (testid, words) { return '<td class="num" data-testid="' + testid + '">' + words + '</td>'; };
-    return '<tr><td class="mono">' + root.esc(row.code) + '</td><td>' + link + unmatched + '</td>' +
+    var carried = row.carried ? root.bkCarriedWords(row.carried, read.currency) : ''; /* retained earnings: the computed roll, said in the page's one sentence */
+    var said = carried ? '<small data-testid="tb-carried" style="display:block">' + root.esc(carried) + '</small>' : '';
+    return '<tr><td class="mono">' + root.esc(row.code) + '</td><td>' + link + unmatched + said + '</td>' +
       cell('tb-opening', side(row.opening_dr_minor, row.opening_cr_minor, read.currency)) + cell('tb-period-dr', moved(row.period_dr_minor, read.currency)) +
       cell('tb-period-cr', moved(row.period_cr_minor, read.currency)) + cell('tb-closing', side(row.dr_minor, row.cr_minor, read.currency)) + '</tr>';
   }
@@ -107,9 +109,11 @@
       '<td class="num"><b><span data-testid="tb-dr">' + money(reply.total_dr_minor) + '</span> Dr<br><span data-testid="tb-cr">' + money(reply.total_cr_minor) + '</span> Cr</b></td></tr>';
   }
   /** the file: the same columns, a balance as a debit and a credit column so a spreadsheet reads numbers; the lines in the order given */
-  function csv(reply, rows) {
+  function csv(reply, rows, asOf) {
     var money = function (minor) { return root.bkTbCsvMoney(minor, reply.currency); };
-    var lines = [['code', 'ledger', 'opening debit', 'opening credit', 'debit', 'credit', 'closing debit', 'closing credit']].concat(rows.map(function (row) {
+    var opening = root.txf('Opening {d}', { d: root.bkDate(reply.from) }), closing = root.txf('Closing {d}', { d: root.bkDate(asOf) });
+    var names = [root.tx('Code'), root.tx('Ledger'), opening + ' Dr', opening + ' Cr', root.tx('Debit'), root.tx('Credit'), closing + ' Dr', closing + ' Cr']; /* the screen's own headings */
+    var lines = [names].concat(rows.map(function (row) {
       return [row.code, row.name].concat([row.opening_dr_minor, row.opening_cr_minor, row.period_dr_minor, row.period_cr_minor, row.dr_minor, row.cr_minor].map(money));
     }));
     lines.push(['', 'Total'].concat([reply.total_opening_dr_minor, reply.total_opening_cr_minor, reply.total_period_dr_minor, reply.total_period_cr_minor, reply.total_dr_minor, reply.total_cr_minor].map(money)));
