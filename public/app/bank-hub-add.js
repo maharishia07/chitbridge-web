@@ -66,7 +66,7 @@ function bhdParse(text) {
   const tries = [{ preset: BANK_PAGE.preset || undefined, mapping: undefined }].concat(bhdRemembered());
   let parsed = null;
   for (const one of tries) {
-    parsed = CBBankRecon.parse(text, { format: 'auto', preset: one.preset, mapping: one.mapping, country: bkbCountry() });
+    parsed = CBBankPreviewCheck.parse(CBBankRecon, text, { format: 'auto', preset: one.preset, mapping: one.mapping, country: bkbCountry() });
     if (parsed && parsed.ok) return parsed;
   }
   return parsed;

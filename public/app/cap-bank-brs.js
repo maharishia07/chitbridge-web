@@ -72,15 +72,23 @@ async function bankSoCarried(acct, to) {
   const last = ((log && log.statements) || []).filter((item) => String(item.period_to) < String(to)).sort((x, y) => String(y.period_to).localeCompare(String(x.period_to)) || Number(y.seq) - Number(x.seq))[0];
   return (last && last.timing_items) || [];
 }
-/** FIN-261: the statement's opening is apart from the books by exactly what was still on the way when it began (the engine's own two book-side lists, dated before it): then nothing is asked about the account */
-function bankSoExplainsOpening(apart) {
+/** FIN-261: what was still on the way when this statement began, in minor units (payments out less deposits, the engine's own two book-side lists, dated before it); null when nothing is carried or a figure is missing */
+function bankSoCarriedNet() {
   const worked = BANK_PAGE.brs, from = String(BANK_PAGE.from || '').slice(0, 10);
-  if (!worked || !worked.ok || !from) return false;
+  if (!worked || !worked.ok || !from) return null;
   const before = (list) => (list || []).filter((item) => item.date && String(item.date).slice(0, 10) < from);
   const paid = before(worked.issued_not_presented), banked = before(worked.deposited_not_credited);
-  if (!(paid.length || banked.length) || !paid.concat(banked).every((item) => Number.isSafeInteger(item.amount_minor))) return false;
+  if (!(paid.length || banked.length) || !paid.concat(banked).every((item) => Number.isSafeInteger(item.amount_minor))) return null;
   const total = (list) => list.reduce((sum, item) => sum + item.amount_minor, 0); /* sum-ok: carried amounts of one account, compared with the carried opening gap */
-  return total(paid) - total(banked) === apart;
+  return total(paid) - total(banked);
+}
+/** THE one test both askers use (the red bar and the statement check): the opening is apart from the books by exactly what is carried, to the minor unit */
+const bankSoExplainsOpening = (apart) => bankSoCarriedNet() === apart;
+/** what is left to explain when something is carried but not all of the difference, said by both askers; '' otherwise */
+function bankSoRemainderWords() {
+  const net = bankSoCarriedNet(), opening = bankStatedOpening().minor, books = bankBooksOpening();
+  if (net === null || opening == null || books == null || Number(opening) - Number(books) === net) return '';
+  return txf('Items carried from before come to {c}; {r} is not explained.', { c: bkbFig(net, undefined), r: bkbFig(Math.abs(Number(opening) - Number(books) - net), undefined) }); /* sum-ok: what two carried figures are apart */
 }
 /** the summary's own line for what is not at the bank yet, the engine's totals; a press shows the items */
 function bankSoOnTheWayHtml() {

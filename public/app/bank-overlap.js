@@ -109,7 +109,7 @@ async function bankOverlapRun(parsed, name) {
   const key = String(boPage().acct);
   return boApply(parsed, account, { name, from: period.from, to: period.to }, data, {
     textOf: async (file) => { const res = await bkstFetchFile(file.id, 'read'); return res.ok ? res.text() : null; },
-    parse: (text) => CBBankRecon.parse(text, { format: 'auto', preset: blPresetFor(BANK_PAGE, data, boPage().acct), mapping: blMappingFor(BANK_PAGE, data, boPage().acct), country: bkbCountry() }),
+    parse: (text) => CBBankPreviewCheck.parse(CBBankRecon, text, { format: 'auto', preset: blPresetFor(BANK_PAGE, data, boPage().acct), mapping: blMappingFor(BANK_PAGE, data, boPage().acct), country: bkbCountry() }),
     fpOf: (line) => engine.project.fingerprintOf(line, key),
     say: tx,
     quiet: bkQuiet

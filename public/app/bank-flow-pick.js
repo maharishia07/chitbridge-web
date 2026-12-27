@@ -1,5 +1,5 @@
 /* app/bank-flow-pick.js — step 2 of the Bank flow: every line that is ready to go into the books, with a tick, "Select all", money in and money out of the ticked ones, and one Accept (FIN-264, the auditor's words 27 Dec).
- * OWNS      bflPickHtml (the block) · bflPickRows (which lines) · bflPickSums (in and out of the ticked) · bflTick · bflTickAll · bflHolds · bflCommon · bflOwn (the payee window's account and tax lists) · bflAccept
+ * OWNS      bflPickHtml (the block) · bflRest / bflRestHtml (what is true of a month with no line left to tick) · bflPickRows (which lines) · bflPickSums (in and out of the ticked) · bflTick · bflTickAll · bflHolds · bflCommon · bflOwn (the payee window's account and tax lists) · bflAccept
  * CALLED BY bank-flow.js (step 2); tests e2e/bank-flow-live.cjs
  * FLOW      the statement's ready lines ──▶ ticks ──▶ Accept n ──▶ the same confirm and run as the Needs you tab (bank-bulk.js bulkRun) ──▶ the books are read again
  * ⭐ NOTHING NEW IS WORKED OUT OR POSTED HERE: ready = bulkWillPost, suspicious = the payee window's own flags (never ticked here), posting = bulkRun. The two totals are sums of the ticked lines' own minor amounts.
@@ -36,21 +36,25 @@ function bflPickSums(rows) {
 /** a line the payee window's one answer can be laid on: money out, not answered yet (an answered line is never overwritten) */
 const bflTakesPick = (row) => !row.ready && bflPickable(row) && !bflAsksInvoice(row) && row.item.line.debit_minor > 0;
 const bflTicked = (rows) => rows.filter((row) => bflPickable(row) && BFL_PICK.on[row.item.key]);
+/** an account's ledger number in this business's books, '' when the page holds none; and the number with its name, the way the profit and loss says it */
+const bflNumber = (role) => String(((BANK_PAGE.accts || []).filter((one) => one.role === role || one.code === role)[0] || {}).code || '');
+const bflNamed = (role, name) => [bflNumber(role), name].filter(Boolean).join(' · ');
 /** the payee window's own two lists (account, tax kind), for the bar and for one line */
 function bflSelects(testid, picked, call, key) {
   const chart = bulkChart();
   const select = (field, label, list, valueOf, nameOf) => '<select data-cbsid="CMP005" class="inp bfl-sel" data-testid="' + testid + '-' + field + '" data-key="' + bkstE(key || '') + '" aria-label="' + bkstE(label) + '" onchange="' + call + '(\'' + field + '\',this.value,this.dataset.key)">' +
     '<option value="">' + bkstE(label) + '</option>' + list.map((one) => '<option value="' + bkstE(valueOf(one)) + '"' + (picked[field] === valueOf(one) ? ' selected' : '') + '>' + bkstE(nameOf(one)) + '</option>').join('') + '</select>';
-  return select('account', tx('Account'), chart.expense, (one) => one.role, (one) => one.name) + (picked.account ? ' ' + select('tax_kind', bulkTaxName(), chart.taxKinds, (one) => one.id, (one) => one.name) : '');
+  const byNumber = chart.expense.slice().sort((a, b) => bflNumber(a.role).localeCompare(bflNumber(b.role), undefined, { numeric: true }));
+  return select('account', tx('Account'), byNumber, (one) => one.role, (one) => bflNamed(one.role, one.name)) + (picked.account ? ' ' + select('tax_kind', bulkTaxName(), chart.taxKinds, (one) => one.id, (one) => one.name) : '');
 }
 function bflPickAccount(row) {
   const code = (row.item.event && row.item.event.class) || '';
-  return code && typeof bgbAccountName === 'function' ? bgbAccountName(bulkChart(), code) || code : '';
+  return code && typeof bgbAccountName === 'function' ? bflNamed(code, bgbAccountName(bulkChart(), code) || code) : '';
 }
 /** the bank, the books and the difference as the page read them from the server */
 function bflFiguresHtml() {
   const figures = typeof bankFigures === 'function' ? bankFigures() : null;
-  return figures ? '<p class="bfl-figures" data-testid="bank-flow-figures">' + bkstE(txf('Statement {s} · Your books {b} · Difference {d}', { s: figures.statement, b: figures.books, d: figures.gap })) + (figures.dir ? ' · ' + bkstE(figures.dir) : '') + '</p>' : '';
+  return figures ? '<p class="bfl-figures" data-testid="bank-flow-figures">' + bkstE(txf('Statement {s} · Your books {b}', { s: figures.statement, b: figures.books })) + ' · ' + bkstE(figures.dir || txf('Difference {d}', { d: figures.gap })) + '</p>' : '';
 }
 /** one line of step 2: its tick, the figures, its account (or what it waits for) and, when open, the answer card under it */
 function bflLineHtml(row) {
@@ -82,16 +86,41 @@ function bflBarHtml(rows) {
   return '<div class="bfl-bar" data-testid="bank-flow-bar">' + inWords + common + invoice + '<div class="bfl-foot"><span data-testid="bank-flow-picked">' + bkstE(words) + '</span><span data-testid="bank-flow-in">' + bkstE(tx('Money in')) + ' <b>' + money(sums.in) + '</b></span><span data-testid="bank-flow-out">' + bkstE(tx('Money out')) + ' <b>' + money(sums.out) + '</b></span>' + need +
     '<button type="button" data-cbsid="CMP005" class="' + (ready ? 'bkp-pri' : 'bks-btn') + '" data-testid="bank-flow-accept"' + (ticked.length && !bulkSheet().posting ? '' : ' disabled') + ' onclick="bflAccept()">' + bkstE(ticked.length ? txf('Accept {count}', { count: ticked.length }) : tx('Accept')) + '</button></div></div>';
 }
-/** step 2 of the flow: before the lines are read the old list reads them; after, the table is the only list (an open line's card is a row of it) */
+/** step 2 of the flow: before THIS account's lines are read the old list reads them; after, the table is the only list (an open line's card is a row of it) */
 function bflStepHtml(account, month) {
   const sheet = typeof bulkSheet === 'function' ? bulkSheet() : null;
-  return sheet && sheet.ctl ? bflPickHtml(account, month) : bhtLinesHtml(account);
+  return sheet && sheet.ctl && (typeof bghPrimed !== 'function' || bghPrimed(account)) ? bflPickHtml(account, month) : bhtLinesHtml(account);
+}
+/**
+ * No line is left to tick: what is TRUE of the month, from the page's own standings (bankLineCounts) and the statement's two differences. "Every line is in your books" only when every line is and nothing is apart.
+ * facts: { total (statement lines of the month the page holds), inBooks, waiting, opening, start (the books' first day, said), apart, left (the engine's gap and unexplained, null = not known), money(minor) }
+ * → { words, door: 'opening' | '' }
+ */
+function bflRest(facts) {
+  if (!facts.total) return { words: tx('The lines of this month are not read yet.'), door: '' };
+  const said = [], other = facts.total - facts.inBooks - facts.waiting - facts.opening; /* sum-ok: a count of lines */
+  if (facts.opening > 0) said.push(txn('{count} line is from before your books start ({date}).', '{count} lines are from before your books start ({date}).', facts.opening, { date: facts.start }));
+  if (facts.waiting > 0) said.push(txn('{count} line waits for the owner.', '{count} lines wait for the owner.', facts.waiting, {}));
+  if (other > 0) said.push(txn('{count} line is not in your books.', '{count} lines are not in your books.', other, {}));
+  if (!said.length) {
+    if (facts.apart === null || facts.left === null) said.push(tx('No line is left to answer. The difference is not known.'));
+    else if (facts.left !== 0) said.push(txf('No line is left to answer, but {d} is not explained.', { d: facts.money(Math.abs(facts.left)) }));
+    else if (facts.apart !== 0) said.push(txf('No line is left to answer. The {d} apart is items not yet at the bank.', { d: facts.money(Math.abs(facts.apart)) }));
+    else said.push(tx('Every line of this month is in your books.'));
+  }
+  return { words: said.join(' '), door: facts.opening > 0 ? 'opening' : '' };
+}
+function bflRestHtml(month) {
+  const counts = bankLineCounts(month), worked = BANK_PAGE.brs && BANK_PAGE.brs.ok ? BANK_PAGE.brs : null;
+  const rest = bflRest({ total: BANK_PAGE.rows.map(bkbLineRow).filter((row) => String(row.date).slice(0, 7) === month && row.status !== 'books').length, inBooks: counts.inBooks, waiting: counts.waiting, opening: counts.opening,
+    start: bkDate(booksStartOf()), apart: worked ? worked.gap_minor : null, left: worked ? worked.difference_minor : null, money: (minor) => bkbFig(minor, undefined) });
+  return '<p class="pe-note" data-testid="bank-flow-all-in">' + bkstE(rest.words) + '</p>' + (rest.door && !bkbReadOnly() ? bankReviewButton('bank-flow-before-door', 'Enter the opening balance', 'bkp-pri', 'door') : '');
 }
 function bflPickHtml(account, month) {
   const key = account.code + '|' + month;
   if (BFL_PICK.key !== key) Object.assign(BFL_PICK, { key, on: {}, own: {}, all: {}, asked: false, holds: false });
   const rows = bflPickRows(month);
-  if (!rows.length) return bflFiguresHtml() + '<p class="pe-note" data-testid="bank-flow-all-in">' + bkstE(tx('Every line of this month is in your books.')) + '</p>';
+  if (!rows.length) return bflFiguresHtml() + bflRestHtml(month);
   const press = (on, testid, words) => '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="' + testid + '" onclick="bflTickAll(' + on + ')">' + bkstE(words) + '</button>';
   return '<section class="bfl-pick" data-testid="bank-flow-pick">' + bflFiguresHtml() + '<div class="bfl-tools">' + press(true, 'bank-flow-all', tx('Select all')) + press(false, 'bank-flow-none', tx('Select none')) + '</div>' +
     '<div class="bfl-scroll"><table class="bfl-table bfl-lines"><thead><tr><th></th><th>' + bkstE(tx('Date')) + '</th><th>' + bkstE(tx('Bank transaction')) + '</th><th class="num">' + bkstE(tx('Money in')) + '</th><th class="num">' + bkstE(tx('Money out')) + '</th><th>' + bkstE(tx('Account')) + '</th></tr></thead><tbody>' + rows.map(bflLineHtml).join('') + '</tbody></table></div>' + bflBarHtml(rows) + '</section>';
@@ -156,4 +185,4 @@ function bflAccept() {
     return bulkRun(keys);
   });
 }
-if (typeof module !== 'undefined') module.exports = { bflPickSums, bflPickable };
+if (typeof module !== 'undefined') module.exports = { bflPickSums, bflPickable, bflRest };

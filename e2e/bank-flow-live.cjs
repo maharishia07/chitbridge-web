@@ -85,7 +85,7 @@ async function home(page) {
     ok((await page.locator(id('bank-row-open')).count()) === 1 && (await page.locator(id('bank-line-later')).count()) === 1, 'Answer opens the card under its line, with Ask me later in it');
     await page.click(id('bank-row-close'));
     await page.waitForTimeout(1000);
-    for (const step of [['statements', '4-step1', 'bank-flow-files'], ['all', '5-step3', 'bank-flow-month-row'], ['months', '6-step4', 'bank-flow-month-row']]) {
+    for (const step of [['statements', '4-step1', 'bank-flow-files'], ['all', '5-step3', 'bank-flow-check'], ['months', '6-step4', 'bank-flow-sign']]) {
       await page.click(id('bank-flow-step-' + step[0]));
       await page.waitForTimeout(3000);
       await shot(page, step[1]);
@@ -109,7 +109,7 @@ async function home(page) {
     ok((await page.locator(id('bank-flow-year-page')).count()) === 1, 'Back returns to the months');
     /* FIN-264: December, two lines the page can answer itself. HAND: fee 10.00 out, interest 2.00 in; after Accept the books say 8.00 overdrawn, the bank 241.00 overdrawn, difference 233.00 (October and November not added) */
     await home(page);
-    await add(page, 'Date,Description,Debit,Credit,Balance\n01/12/2026,MONTHLY ACCOUNT FEE,10.00,,-243.00\n02/12/2026,CREDIT INTEREST,,2.00,-241.00', 'dec.csv');
+    await add(page, 'Date,Description,Debit,Credit,Balance\n01/12/2026,OPENING BALANCE 2026-12,,,-233.00\n01/12/2026,MONTHLY ACCOUNT FEE,10.00,,-243.00\n02/12/2026,CREDIT INTEREST,,2.00,-241.00', 'dec.csv');
     await home(page);
     await page.locator('[data-testid^="bank-flow-open-"]').first().click();
     await page.click(id('bank-flow-month-2026-12'));
@@ -132,8 +132,12 @@ async function home(page) {
     if (!(await page.locator(id('bank-flow-common-tax_kind')).count() === 0) && !(await page.locator(id('bank-flow-common-tax_kind')).inputValue())) await page.locator(id('bank-flow-common-tax_kind')).selectOption({ index: 1 });
     await page.waitForTimeout(2000);
     await page.locator(id('bank-flow-line')).filter({ hasText: 'CREDIT INTEREST' }).locator(id('bank-flow-tick')).uncheck(); /* money in has no common pick: it is answered on its own card */
+    console.log('  .. the steps: ' + (await page.locator('.bfl-step').evaluateAll((list) => list.map((one) => one.className + ' ' + getComputedStyle(one).backgroundColor).join(' | '))));
     await page.click(id('bank-flow-accept'));
     await page.waitForTimeout(1500);
+    /* books 0.00 and the statement opens overdrawn: the statement check asks before the first Add, nothing being carried */
+    const confirm = page.getByRole('button', { name: 'Confirm', exact: true });
+    if (await confirm.count()) { await confirm.last().click(); await page.waitForTimeout(2500); }
     await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
     await page.waitForTimeout(9000);
     await shot(page, '11-accepted');
@@ -142,8 +146,29 @@ async function home(page) {
     const diff = flat((await page.locator('[data-testid^="bank-flow-diff-"]').allInnerTexts())[0]), books = flat((await page.locator('[data-testid^="bank-flow-books-"]').allInnerTexts())[0]);
     ok(/10\.00/.test(books) && /231\.00/.test(diff), 'read again after Accept of the fee: books 10.00 overdrawn, difference 231.00 (saw ' + books + ' | ' + diff + ')');
 
+    /* one row of months, '1 bank account', a count never taken. Lines before the books start are NOT walked here (these shops' books start before every month the page shows): hand cases in bank-flow-rest.test.cjs */
+    await home(page);
+    await page.locator('[data-testid^="bank-flow-open-"]').first().click();
+    await page.waitForSelector(id('bank-flow-account'), { timeout: 30000 });
+    await page.waitForTimeout(3000);
+    await shot(page, '13-account-one-row');
+    ok((await page.locator('.bfl-points').count()) === 0, 'the account page has one row of month buttons');
     await page.setViewportSize({ width: 390, height: 800 });
     await home(page);
+    await shot(page, '9-phone');
+    ok(/^bank account$/.test(await text(page, 'bank-flow-label-accounts')), '1 bank account, not accounts');
+    await page.evaluate(() => { BKST.data.files.forEach((file) => { file.open_lines = null; }); bankStmtPaint(); });
+    await page.waitForTimeout(4000);
+    await shot(page, '15-press-to-read');
+    ok(/press to read/.test(await text(page, 'bank-flow-tile-open')), 'a count never taken is a press, not "not known" (saw ' + (await text(page, 'bank-flow-tile-open')) + ')');
+    await page.click(id('bank-flow-tile-read'));
+    await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
+    await page.waitForTimeout(8000);
+    await shot(page, '16-pressed');
+    const pressed = await text(page, 'bank-flow-month');
+    ok(/December 2026/.test(pressed) && (await page.locator(id('bank-flow-line')).count()) > 0, 'the press reads the newest month not signed off, on step 2 with its lines (saw ' + pressed.slice(0, 120) + ')');
+    await home(page);
+    ok(/^\d+$/.test(await text(page, 'bank-flow-tile-open')), 'read once, the count stays on the start page (saw ' + (await text(page, 'bank-flow-tile-open')) + ')');
     await shot(page, '9-phone');
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll of the page at 390');
   } catch (failure) {

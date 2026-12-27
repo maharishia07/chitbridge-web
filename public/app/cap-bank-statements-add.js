@@ -29,7 +29,7 @@ async function bkstFileText(file) {
 }
 /** the checks before a statement is kept: the reader's parse, the period and currency it names, the file's fingerprint → { ok: true, period, currency, hash } or { ok: false, why } */
 async function bkstChecked(text, code) {
-  const parsed = CBBankRecon.parse(text, { format: 'auto', preset: blPresetFor(BANK_PAGE, BKST.data, code), mapping: blMappingFor(BANK_PAGE, BKST.data, code), country: bkbCountry() }); /* the ONE reader: its period and currency, nothing parsed here */
+  const parsed = CBBankPreviewCheck.parse(CBBankRecon, text, { format: 'auto', preset: blPresetFor(BANK_PAGE, BKST.data, code), mapping: blMappingFor(BANK_PAGE, BKST.data, code), country: bkbCountry() }); /* the ONE reader: its period and currency, nothing parsed here */
   if (!parsed || !parsed.ok) return { ok: false, why: (parsed && parsed.why) || CBBankWords.say('unreadableAsStatement') };
   const period = bkstPeriod(parsed);
   if (!period) return { ok: false, why: tx('We could not tell which dates this statement covers, so it cannot be kept. Check it is a bank statement.') };

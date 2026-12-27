@@ -301,7 +301,7 @@ function bankKeepRead(text, name, hash, parsed) {
 async function bankTake(text, name, remembered) {
   const hash = await bkbHash(text);
   if (bkbNoCountryWords()) return peBad('bk_out', bkbNoCountryWords());
-  const parsed = CBBankRecon.parse(text, { format: 'auto', preset: (typeof bankLayoutPreset === 'function' ? bankLayoutPreset() : BANK_PAGE.preset) || undefined, mapping: typeof bankLayoutMapping === 'function' ? bankLayoutMapping() : BANK_PAGE.mapping, country: bkbCountry() }); /* BANK_PAGE.mapping: the column map's answer, for this one read (cap-bank-map.js) */
+  const parsed = CBBankPreviewCheck.parse(CBBankRecon, text, { format: 'auto', preset: (typeof bankLayoutPreset === 'function' ? bankLayoutPreset() : BANK_PAGE.preset) || undefined, mapping: typeof bankLayoutMapping === 'function' ? bankLayoutMapping() : BANK_PAGE.mapping, country: bkbCountry() }); /* BANK_PAGE.mapping: the column map's answer, for this one read (cap-bank-map.js) */
   if (!parsed || !parsed.ok) return bankRefused(parsed, text, name, remembered);
   if (!remembered) bkbSave('stmt:' + BANK_PAGE.acct, { name, text }); /* the page opens on the latest statement of this account next time; only this device keeps it */
   bankKeepRead(text, name, hash, parsed); if (typeof bankOverlapApply === 'function') await bankOverlapApply(parsed, name); /* bank flow v2: a file whose lines are in an earlier statement lists only its new lines */
@@ -726,7 +726,7 @@ function bankOpeningHtml() {
   if (!facts) return '';
   return (
     '<div class="pe-bad bk-wrong" role="alert" data-testid="bank-opening-check"><span>' +
-    bkbE(txf(facts.worked ? 'This statement works out to open at {s}; your books show {b} the day before. Is it the right bank account?' : 'This statement opens at {s}; your books show {b} the day before. Is it the right bank account?', { s: facts.statement, b: facts.books })) + ' ' + bkbE(txf('The difference is {d}.', { d: facts.apart })) +
+    bkbE(txf(facts.worked ? 'This statement works out to open at {s}; your books show {b} the day before. Is it the right bank account?' : 'This statement opens at {s}; your books show {b} the day before. Is it the right bank account?', { s: facts.statement, b: facts.books })) + ' ' + bkbE(txf('The difference is {d}.', { d: facts.apart })) + (typeof bankSoRemainderWords === 'function' ? ' ' + bkbE(bankSoRemainderWords()) : '') +
     '</span><span class="bk-wrong-acts">' + (typeof bankOpeningAnswer === 'function' ? bankOpeningAnswer(facts) : '') + bkbWrongAccountButton('bank-opening-other', 'Choose another account') +
     '<button data-cbsid="BKS014-B24" type="button" class="act" data-testid="bank-opening-go" onclick="bankRightAnswer()">' +
     bkbE(tx('It is right, go on')) +
