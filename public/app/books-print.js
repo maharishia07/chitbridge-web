@@ -45,6 +45,22 @@
     var period = reply.period || {};
     return { table: table, name: root.tx('Profit and loss'), when: root.bkSpan(reply.from, period.through || reply.to), currency: reply.currency };
   }
+  /** the balance sheet's month table: from its first month with books to its last */
+  function monthsOnScreen(months, sheetReply) {
+    var heads = months.tHead.rows[0].cells;
+    return { table: months, name: root.tx('Balance sheet'), when: cellWords([].slice.call(heads, 1, -1).filter(function (head) { return !head.getAttribute('data-before'); })[0] || heads[1]) +' ' + root.tx('to') + ' ' + cellWords(heads[heads.length - 2]), currency: sheetReply.currency };
+  }
+  /** a chart stands over a hidden sheet */
+  function sheetHidden(table) {
+    var pane = table && table.closest && table.closest('.bk-scroll');
+    return !!(pane && pane.style && pane.style.display === 'none');
+  }
+  /** the trial balance on screen; null when it is not drawn */
+  function trialOnScreen(body) {
+    var total = body.querySelector('[data-testid="tb-dr"]'), books = root.BK || {}, reply = books.tbLast;
+    if (total && reply && total.closest('table')) return { table: total.closest('table'), name: root.tx('Trial balance'), day: root.bkShownAsAt(reply), currency: reply.currency };
+    return null;
+  }
   /** the statement on screen: its table, its name and its day; null when neither statement is drawn */
   function onScreen() {
     var body = doc.getElementById('bk_body');
@@ -52,15 +68,12 @@
     var table = body.querySelector('[data-testid="bs-table"]');
     var sheetReply = table && root.cbBsForm && root.cbBsForm.lastReply(); /* the balance sheet's day and currency: books-bs-form.js keeps them */
     var months = body.querySelector('[data-testid="bs-months-table"]');
-    if (months && sheetReply) { var heads = months.tHead.rows[0].cells; return { table: months, name: root.tx('Balance sheet'), when: cellWords([].slice.call(heads, 1, -1).filter(function (head) { return !head.getAttribute('data-before'); })[0] || heads[1]) +' ' + root.tx('to') + ' ' + cellWords(heads[heads.length - 2]), currency: sheetReply.currency }; }
-    var pane = table && table.closest && table.closest('.bk-scroll'); /* a chart stands over a hidden sheet: the screen is printed, never the sheet behind it */
-    if (pane && pane.style && pane.style.display === 'none') return null;
+    if (months && sheetReply) return monthsOnScreen(months, sheetReply);
+    if (sheetHidden(table)) return null; /* the screen is printed, never the sheet behind the chart */
     if (sheetReply) return { table: table, name: root.tx('Balance sheet'), day: root.bkBsShownDay(sheetReply), currency: sheetReply.currency };
     var profitAndLoss = profitOnScreen(body);
     if (profitAndLoss) return profitAndLoss;
-    var total = body.querySelector('[data-testid="tb-dr"]'), books = root.BK || {}, reply = books.tbLast;
-    if (total && reply && total.closest('table')) return { table: total.closest('table'), name: root.tx('Trial balance'), day: root.bkShownAsAt(reply), currency: reply.currency };
-    return null;
+    return trialOnScreen(body);
   }
   /** the business the books belong to, by the books' one name helper */
   function business() {

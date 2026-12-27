@@ -21,11 +21,15 @@
   var pressed = ''; /* HOW the next page is being opened: 'inside' (a press in the page), 'menu' (the menu or the top bar), '' (by itself: an address, a reload, the first paint) */
   var MENU = '#side, #shell, .cbsh-head, .cbsh-nav'; /* everything else on the screen is the page, its sheets and popups included */
 
+  /** an account, adding one and the parked lines are their own pages; anything else under bank is the lines */
+  function bankPageOf(part) {
+    return part === 'acct' || part === 'add' || part === 'parked' ? 'bank/' + part : 'bank/lines';
+  }
   /** the PAGE an address names: a bank account's tabs and months are one page, the lines another; one open ledger is its own page */
   function pageOf(address) {
     var hash = String(address == null ? location.hash : address);
     var parts = (hash.indexOf('#') < 0 ? '' : hash.slice(hash.indexOf('#') + 1)).replace(/^\//, '').split('?')[0].split('/');
-    if (parts[0] === 'bank' && parts[1]) return parts[1] === 'acct' || parts[1] === 'add' || parts[1] === 'parked' ? 'bank/' + parts[1] : 'bank/lines';
+    if (parts[0] === 'bank' && parts[1]) return bankPageOf(parts[1]);
     if (parts[0] === 'ledgers' && parts[1]) return 'ledger';
     return { bas: 'gstclose', gst: 'gstclose', vat: 'gstclose' }[parts[0]] || parts[0];
   }
@@ -42,6 +46,7 @@
   }
   function soon(work) { if (root.setTimeout) root.setTimeout(work, 0); else work(); }
 
+  /* a new entry: stamped with its number and where "Back to" points; a second step of one arrival replaces instead */
   history.pushState = function (state, title, url) {
     var current = stampOf(history.state) || { n: here.n, from: here.from };
     var leaving = pageOf(location.hash);
@@ -100,6 +105,7 @@
     var wanted = places[stampNo], tries = 0;
     if (!wanted) return;
     settling = Date.now() + 3000;
+    /* sets each box to its place; tried again while any has not held */
     (function again() {
       var left = Object.keys(wanted).filter(function (key) {
         if (!key) { root.scrollTo(0, wanted[key]); return Math.abs(root.scrollY - wanted[key]) > 2; }
