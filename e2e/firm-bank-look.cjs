@@ -1,6 +1,7 @@
 /* firm-bank-look.cjs - THE FIRM'S FIRST PAGE "All clients: bank against books" PAINTED: the Home in a real browser, a stand-in api answering inside the page (nothing leaves the browser).
  * NOT a signed-in run against a server: the answers are made here in the shape lib/books-practice-bank.js gives (proved apart on a real database); names and figures are invented.
  * Proof: the difference stands beside the name and is in sight at laptop and phone width; clients that differ are on top; a client without a statement is said in words; one press on a client opens that client's Bank.
+ * Covers public/app/books-practice-bank.js: AA contrast of the table's words, a list that could not be read is said in words and never "0 clients", every word goes through the string layer T( = tx ).
  * Pictures: e2e/shots/firm-bank-{7,150}-{1366,390}.png
  * Run: node e2e/firm-bank-look.cjs
  */
@@ -95,9 +96,51 @@ async function look(browser, base, clients, width, height) {
   const figures = await page.locator('.bpb-t b').allTextContents();
   ok(Number(figures[0]) === Number(figures[1]) + Number(figures[2]) + Number(figures[3]), tag + ': agree + difference + not checked = clients (' + figures.join(' ') + ')');
   await page.screenshot({ path: path.join(SHOTS, 'firm-bank-' + tag + '.png') });
+  const contrast = await page.evaluate(() => {
+    const parts = (colour) => colour.match(/[\d.]+/g).map(Number);
+    const light = (colour) => parts(colour).slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))).reduce((sum, v, k) => sum + v * [0.2126, 0.7152, 0.0722][k], 0);
+    const behind = (node) => { for (let at = node; at; at = at.parentElement) { const c = getComputedStyle(at).backgroundColor, p = parts(c); if (p.length < 4 || p[3] > 0) return c; } return 'rgb(255,255,255)'; };
+    return ['.bpb-x', '.bpb-g', '.bpb td.sub', '.bpb th'].map((sel) => {
+      const node = document.querySelector(sel);
+      if (!node || !node.offsetParent) return [sel, null];
+      const a = light(getComputedStyle(node).color), b = light(behind(node));
+      return [sel, Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100];
+    });
+  });
+  ok(contrast.every(([, ratio]) => ratio === null || ratio >= 4.5), tag + ': AA contrast of the words ' + JSON.stringify(contrast));
+  const through = await page.evaluate(() => {
+    const own = window.tx;
+    window.tx = (words) => '~' + words; /* the product's own string layer, wrapped for one redraw */
+    document.querySelector('[data-testid="firmbank-tile-all"]').click();
+    const said = [document.querySelector('[data-testid="firmbank"] h2').textContent, document.querySelector('[data-testid="firmbank-tile-unchecked"] span').textContent];
+    window.tx = own;
+    document.querySelector('[data-testid="firmbank-tile-all"]').click();
+    return said;
+  });
+  ok(through.every((words) => words.charAt(0) === '~'), tag + ': the words go through the string layer: ' + through.join(' | '));
   await page.locator('[data-testid="firmbank-row-' + id(2) + '"]').click().catch((error) => errors.push('press: ' + error.message.slice(0, 120)));
   await page.waitForTimeout(1500);
   ok(page.url().indexOf(id(2)) >= 0 && /bank/i.test(page.url()), tag + ': one press opens that client on Bank: ' + page.url().replace(base, ''));
+  await context.close();
+}
+
+/** the list read fails: said in words, never a page of "0 clients" */
+async function unread(browser, base) {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  const page = await context.newPage();
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
+  await page.route('**/api/**', (route) => {
+    if (new URL(route.request().url()).pathname === '/api/books-grants/practice') return route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
+    return reply(route, {});
+  });
+  await page.addInitScript((tok) => {
+    localStorage.setItem('cb_practice_hint', '1:' + tok.slice(-12));
+    localStorage.setItem('cb_sess', JSON.stringify({ token: tok, identity_id: 'ent-firm', identity_type: 'entity', display_name: 'Wattle Ridge Practice (demo)' }));
+    localStorage.setItem('cb_books_form', 'firmbank');
+  }, token());
+  await page.goto(base + '/index.html');
+  const said = await page.waitForSelector('[data-testid="practice-failed"]', { timeout: 25000 }).then((node) => node.textContent(), () => '');
+  ok(/could not/i.test(said) && await page.locator('[data-testid="firmbank"]').count() === 0, 'a list that could not be read is said in words, no empty bank page: ' + said.slice(0, 120));
   await context.close();
 }
 
@@ -114,6 +157,7 @@ async function look(browser, base, clients, width, height) {
   const base = 'http://127.0.0.1:' + server.address().port;
   const browser = await chromium.launch();
   for (const clients of [SEVEN, MANY]) for (const [width, height] of [[1366, 768], [390, 844]]) await look(browser, base, clients, width, height);
+  await unread(browser, base);
   await browser.close();
   server.close();
   console.log(pass + ' passed, ' + fail + ' failed (firm bank look)');
