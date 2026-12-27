@@ -128,7 +128,7 @@
   }
 
   /** a press inside the words under a line: reverse the entry, or open it as a line press did before */
-  function pressed(button) {
+  function detailPress(button) {
     var row = button.closest('.lrt-more').lrtRow, found = root.bkTLineAt(row);
     if (!found) return;
     if (button.getAttribute('data-lrt-do') === 'reverse') root.bkLgActions()[0].run(found.line);
@@ -147,7 +147,7 @@
     if (!on() || !event.target.closest('#lg_t') || event.target.closest('a')) return;
     var head = event.target.closest('[data-lrt-sort]'), button = event.target.closest('[data-lrt-do]'), row = event.target.closest('.lrt-row');
     if (head) sortBy(head.getAttribute('data-lrt-sort'));
-    else if (button) pressed(button);
+    else if (button) detailPress(button);
     else if (row && (event.type === 'click' || event.key === 'Enter' || event.key === ' ')) toggle(row);
   }
 
