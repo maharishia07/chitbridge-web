@@ -112,6 +112,12 @@ async function takeBack(period_to) {
       console.log('  .. the server says of the list: ' + String(answer.body.timing_words || '(nothing)'));
       await entry('2026-10-05', 'DEPOSIT OCTOBER', '1500', capital, 200);
       await add(page, csv(['05/10/2026,DEPOSIT OCTOBER,,200.00,1350.00']), 'oct.csv');
+      if (/not kept/.test(String(answer.body.timing_words || ''))) {
+        /* a server without b937 keeps no list: the second month has nothing to carry. It must stay shut and name the 150.00, never 0.00 */
+        answer = await sign(page, '2026-10', '4-october-without-b937');
+        console.log('  .. WITHOUT b937, October: ' + said(answer));
+        ok(!signed(answer) && /150\.00/.test(said(answer)) && !/(^|[^\d.])0\.00 unexplained/.test(said(answer)), 'without b937 October is not signed and the words name the 150.00, not 0.00');
+      } else {
       await takeBack('2026-09-01');
       answer = await sign(page, '2026-10', '4-october-without-september');
       ok(!signed(answer), 'a sign-off taken back does not carry: ' + said(answer));
@@ -124,6 +130,7 @@ async function takeBack(period_to) {
       answer = await sign(page, '2026-11', '7-november');
       console.log('  .. NOVEMBER (the bank pays the cheque): ' + said(answer) + ' ' + (answer.status ? sentOf(answer) : ''));
       if (signed(answer)) figures(answer, 120000, 120000, 0, 'November: 1,200.00 both sides, nothing listed');
+      }
       /* a transfer posted from the business bank's line: what the other account's sign-off says */
       const made = await call('/api/books/accounts', { name: 'Savings account', parent_code: bank.parent_code });
       const second = String((made.body.account || {}).code);
