@@ -101,7 +101,7 @@ const walk = async (w) => {
   });
   await w.step('R3', 'both charges now say "your rule"; the other line does not; nothing posted', async () => {
     await settle(page);
-    const why = await page.evaluate(() => (BANK_PAGE.rows || []).map((row) => (row.suggestion && row.suggestion.why) || ''));
+    const why = await page.evaluate(() => (BANK_PAGE.rows || []).map((row) => (row.sugg && row.sugg.why) || ''));
     const byRule = why.filter((text) => /your rule "sms alert"/.test(text)).length;
     return { ok: byRule === 2 && S.posted.length === 0, saw: why.join(' // ').slice(0, 300) };
   });
