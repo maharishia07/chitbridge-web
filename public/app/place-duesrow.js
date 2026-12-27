@@ -87,6 +87,7 @@
     var who = onSuppliers() ? ['{n} supplier', '{n} suppliers'] : ['{n} customer', '{n} customers'];
     var total = { _total: true, id: '_total', name: txn(who[0], who[1], rows.length, { n: rows.length }), owed: rowsUnit().totalOf(rows, tileList(), state, state.data.currency) };
     root.CBList.mount(host, { key: 'duesrow-' + state.side, t: tx, rows: rows.concat(total), id: function (row) { return row.id; }, rowTid: function (row) { return 'dues-' + row.id; },
+      tools: { search: false, csv: false } /* the page's head has the one search (name, number, bill, amount, day) and the one Download */,
       columns: columns(), defaultCols: columns().map(function (c) { return c.key; }) /* every column of this short list: the shared default is the first three */, next: function (row) { return row._total ? '' : openHTML(row); } });
   }
   /* ── an opened line: its bills, then what can be done ── */
@@ -173,7 +174,7 @@
     if (!host || !root.CBList) return;
     var shaped = rows.map(function (row) { return { party_id: row.id, name: row.name, balance_minor: row.owed, pattern: row.pattern || {} }; });
     root.CBList.mount(host, { key: 'duesrow-pattern', t: tx, rows: shaped, id: function (row) { return row.party_id; }, rowTid: function (row) { return 'duesrow-pattern-' + row.party_id; },
-      columns: payPatternCols(state.data.currency), defaultCols: payPatternCols(state.data.currency).map(function (c) { return c.key; }), empty: { title: tx('Nobody has a payment pattern yet') } });
+      columns: payPatternCols(state.data.currency), defaultCols: payPatternCols(state.data.currency).map(function (c) { return c.key; }), empty: payPatternEmpty() });
   }
   /* ── the lines under the list: what is not in the figures, said ── */
   function aheadHTML() {
@@ -225,6 +226,16 @@
     if (more) hear(more.firstElementChild);
     paintList();
     fitHeight();
+  }
+  /* the paid-ahead list opens under its line: Escape shuts it, through the one helper every box uses */
+  var aheadExit = null;
+  function offerAheadExit() {
+    if (aheadExit || typeof root.CBSheetKeys === 'undefined') return;
+    aheadExit = root.CBSheetKeys.exit(null, {
+      open: function () { return !!(state && state.shownAhead && state.body.isConnected); },
+      close: function () { state.shownAhead = false; paintList(); },
+      opener: function () { return state.body.querySelector('[data-ahead]'); }
+    });
   }
   function hear(box) {
     box.addEventListener('click', pressed);
@@ -280,7 +291,7 @@
   var PRESS = [
     ['data-tile', function (el) { var key = el.getAttribute('data-tile'); state.tile = state.tile === key ? '' : key; if (state.view === 'calendar') state.view = 'list'; }],
     ['data-month', function (el) { state.month = monthStep(state.month, Number(el.getAttribute('data-month'))); }],
-    ['data-ahead', function () { state.shownAhead = !state.shownAhead; }]
+    ['data-ahead', function () { state.shownAhead = !state.shownAhead; offerAheadExit(); }]
   ];
   /** presses that leave the list as it is: the old pages' own doors */
   var DOORS = [

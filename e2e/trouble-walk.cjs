@@ -10,6 +10,7 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const books = require('./lib/books-api.cjs');
 const C = require('./lib/contract.cjs');
+const { ratio } = require('./lib/contrast.cjs');
 const PUB = path.join(__dirname, '..', 'public'), SHOTS = path.join(__dirname, 'shots');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const OTHER_HOST = 'shop.example.com';
@@ -82,9 +83,27 @@ async function reload(page) {
   } finally { page.off('request', add); page.off('requestfinished', done); page.off('requestfailed', done); }
 }
 
+/* AA contrast: the words of the trouble maker's button, box and band against the first painted ground behind them; lib/contrast does the maths */
+async function faint(page, selector) {
+  const seen = await page.evaluate((root) => {
+    const hex = (text) => { const found = (text.replace('srgb', '').match(/[\d.]+/g) || []).map(Number); const rgb = text.startsWith('color(') ? found.slice(0, 3).map((v) => v * 255) : found.slice(0, 3); return '#' + rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join(''); };
+    const ground = (node) => { for (let at = node; at; at = at.parentElement) { const c = getComputedStyle(at).backgroundColor; const parts = c.match(/[\d.]+/g) || []; if (c !== 'transparent' && (c.startsWith('color(') || parts.length < 4 || Number(parts[3]) > 0.5)) return hex(c); } return '#ffffff'; };
+    return Array.from(document.querySelectorAll(root)).flatMap((box) => [box].concat(Array.from(box.querySelectorAll('*'))))
+      .filter((node) => !node.closest('[disabled],option,svg') && node.getClientRects().length && Array.from(node.childNodes).some((n) => n.nodeType === 3 && /[A-Za-z0-9]/.test(n.textContent)))
+      .map((node) => ({ words: node.textContent.trim().slice(0, 30), ink: hex(getComputedStyle(node).color), ground: ground(node) }));
+  }, selector);
+  return { read: seen.length, low: seen.filter((one) => !(ratio(one.ink, one.ground) >= 4.5)).map((one) => one.words + ' ' + one.ink + ' on ' + one.ground) };
+}
+async function readable(page, selector, tag, what) {
+  const seen = await faint(page, selector);
+  ok(seen.read > 0 && seen.low.length === 0, tag + ': AA contrast of ' + what + ' (' + seen.read + ' read' + (seen.low.length ? '; LOW ' + seen.low.slice(0, 3).join('; ') : '') + ')');
+}
+
 /** a press on the button, one tick, Start */
 async function arm(page, trouble) {
+  await readable(page, '[data-testid="try-trouble"]', '@' + page.viewportSize().width + ' ' + trouble, 'the button');
   await page.click('[data-testid="try-trouble"]');
+  await readable(page, '[data-pop="POP236"]', '@' + page.viewportSize().width + ' ' + trouble, 'the box of choices');
   await page.check('[data-testid="trouble-' + trouble + '"]');
   await page.click('[data-testid="trouble-start"]');
 }
@@ -99,6 +118,7 @@ async function noNetwork(browser, base, size, thrown) {
   if (!offered) return context.close();
   await arm(page, 'off');
   ok(await bandSays(page, 'No network'), tag + ': the band says what is pretended');
+  await readable(page, '[data-testid="trouble-banner"]', tag, 'the band');
   await show(page);
   ok(await appears(page, '[data-testid="do-error"]') && await figures(page) === 0 && !/0\.00/.test(await page.locator('#do_main').innerText()), tag + ': the page under it says the read failed, never an amount');
   const lost = await sendLine(page);

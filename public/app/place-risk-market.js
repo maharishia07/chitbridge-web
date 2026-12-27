@@ -25,10 +25,10 @@
   }
   /** one row per item, in the shared list (sort, column widths, the head that stays); the figures are the server's */
   function columns(say) {
-    var money = function (key, label, classes) { return { key: key, label: say.tx(label), num: true, html: true, w: 120, sort: true, value: function (item) { return item[key]; },
+    var moneyColumn = function (key, label, classes) { return { key: key, label: say.tx(label), num: true, html: true, w: 120, sort: true, value: function (item) { return item[key]; },
       cell: function (item) { return '<span' + (classes ? ' class="' + classes + '"' : '') + '>' + say.esc(say.money(item[key])) + '</span>'; } }; };
     return [{ key: 'name', label: say.tx('Item'), prio: 1, w: 220, stretch: true, sort: true, cell: function (item) { return item.name; } },
-      money('paid_minor', 'You paid'), money('pay_now_minor', 'You pay now'), money('sell_minor', 'You sell at'), money('less_a_month_minor', 'Less a month', 'rk-neg')];
+      moneyColumn('paid_minor', 'You paid'), moneyColumn('pay_now_minor', 'You pay now'), moneyColumn('sell_minor', 'You sell at'), moneyColumn('less_a_month_minor', 'Less a month', 'rk-neg')];
   }
   /** the frame puts the returned words on the page in one go; the list is mounted into its place right after */
   function mount(items, say) {
