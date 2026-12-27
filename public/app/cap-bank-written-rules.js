@@ -40,11 +40,20 @@ const bkwForget = (id) => bkwSend({ act: 'forget', id });
 function bkwEngineOpts() {
   return Object.assign({ country: bkbCountry(), own_accounts: bkshOwnAccounts(), statement_account: bkshStatementOwn() }, bkshInputCredit(), bkshGstBasisOpt());
 }
-/** the answers a rule may post for a line's side: a cost, money that is not a sale, a move between own accounts */
+/** an account's key, and two accounts in the order of their ledger numbers, the numbers the page shows */
+const bkwKey = (one) => one.code || one.role;
+const bkwByNumber = (a, b) => bflNumber(bkwKey(a)).localeCompare(bflNumber(bkwKey(b)), undefined, { numeric: true });
+/** the answers a rule may post for a line's side: a cost, money that is not a sale, a move between own accounts; each named as the page names it, by number under its kind's words */
 function bkwChoices(out) {
   const said = CBBankEntry.whatIsThis(bkwEngineOpts());
   return (said.items || []).filter((item) => ['expense', 'other_income', 'transfer'].includes(item.id) && (item.side === 'both' || item.side === (out ? 'out' : 'in')))
-    .reduce((list, item) => list.concat(item.accounts.map((one) => ({ value: item.id + '|' + (one.code || one.role), keys: [one.code, one.role], label: tx(item.words) + ' · ' + one.name }))), []);
+    .reduce((list, item) => list.concat(item.accounts.slice().sort(bkwByNumber).map((one) => ({ value: item.id + '|' + bkwKey(one), keys: [one.code, one.role], group: tx(item.words), label: bflNamed(bkwKey(one), one.name) }))), []);
+}
+/** the options of "post to": the kind's words head its own accounts, so each line stays as short as on the page */
+function bkwPostOptions(out) {
+  const choices = bkwChoices(out);
+  return [...new Set(choices.map((one) => one.group))].map((group) =>
+    '<optgroup label="' + esc(group) + '">' + choices.filter((one) => one.group === group).map((one) => bkwOption(one.value, one.label, '')).join('') + '</optgroup>').join('');
 }
 /** the engine's list of tax kinds for the pack; none when it names none */
 function bkwTaxKinds(dayText) {
@@ -113,7 +122,7 @@ function bkwFormHtml(line) {
     '<div id="bkw_rows">' + bkwRowsHtml('all') + '</div>' +
     '<div class="bkw-row"><button data-cbsid="BKS017-B04" type="button" class="btn" data-testid="bkw-add" onclick="bkwAdd()">' + esc(tx('+ Add a condition')) + '</button>' +
     '<label>' + esc(tx('Match')) + ' ' + bkwSelect('BKS017-S09', 'bkw_match', tx('Match'), [['all', tx('all conditions')], ['any', tx('any condition')]], 'all') + '</label></div>' +
-    '<div class="bkw-row"><b>' + esc(tx('Then')) + '</b><label>' + esc(tx('post to')) + ' <select data-cbsid="BKS017-S10" class="inp" id="bkw_post" data-testid="bkw-post">' + bkwOption('', tx('Choose'), '') + bkwChoices(out).map((one) => bkwOption(one.value, one.label, '')).join('') + '</select></label>' +
+    '<div class="bkw-row"><b>' + esc(tx('Then')) + '</b><label>' + esc(tx('post to')) + ' <select data-cbsid="BKS017-S10" class="inp" id="bkw_post" data-testid="bkw-post">' + bkwOption('', tx('Choose'), '') + bkwPostOptions(out) + '</select></label>' +
     (kinds.length ? '<select data-cbsid="BKS017-S11" class="inp" id="bkw_tax" data-testid="bkw-tax" aria-label="' + esc(packWord('taxName')) + '">' + bkwOption('', packWord('taxName') + ' …', '') + kinds.map((one) => bkwOption(one.id, one.name, '')).join('') + '</select>' : '') + '</div>' +
     '<div class="mfoot"><button data-cbsid="CMP005" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button><button data-cbsid="BKS017-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button></div>';
 }

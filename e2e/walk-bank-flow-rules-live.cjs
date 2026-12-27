@@ -52,14 +52,14 @@ function serve() {
 }
 
 /** an Australian shop made through the api's own doors, signed in, books on from 1 July */
-async function makeShop() {
+async function makeShop(registered = true) {
   const handle = 'rulesau' + Date.now().toString(36).slice(-6), email = handle + '@test.chitbridge', name = 'Walk Australia shop';
-  const registered = await call('POST', '/api/entities/register', { email, user_id: handle, display_name: name, context: { country: 'AU', currency_code: 'AUD', timezone: 'Australia/Sydney' } });
+  const made = await call('POST', '/api/entities/register', { email, user_id: handle, display_name: name, context: { country: 'AU', currency_code: 'AUD', timezone: 'Australia/Sydney' } });
   await call('POST', '/api/signin/ask', { mode: 'login', email });
   const got = await call('POST', '/api/signin/verify', { mode: 'login', email, otp: CODE });
-  if (!got.body.token) throw new Error('shop sign-in ' + got.status + ' (register ' + registered.status + ')');
+  if (!got.body.token) throw new Error('shop sign-in ' + got.status + ' (register ' + made.status + ')');
   const token = got.body.token;
-  const setup = await call('PUT', '/api/governance/country-setup', { country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: 'Australia/Sydney', tax: { registered: true, number: '12345679016', scheme: 'regular' }, particulars: { period: 'quarterly', basis: 'accrual' }, source: { country: 'rig', currency: 'rig', fy_start_month: 'rig', tax: 'typed' } }, token);
+  const setup = await call('PUT', '/api/governance/country-setup', { country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: 'Australia/Sydney', tax: registered ? { registered: true, number: '12345679016', scheme: 'regular' } : { registered: false }, particulars: { period: 'quarterly', basis: 'accrual' }, source: { country: 'rig', currency: 'rig', fy_start_month: 'rig', tax: 'typed' } }, token);
   const on = await call('POST', '/api/books/enable', { walkin_grain: 'bill', start_date: '2026-07-01' }, token);
   if (setup.status >= 300 || on.status >= 300) throw new Error('setup ' + setup.status + ' · books on ' + on.status + ' ' + JSON.stringify(on.body).slice(0, 160));
   return Object.assign({ role: 'entity' }, got.body);
@@ -123,6 +123,62 @@ async function month(page, account, key) {
   await page.click(id('bank-flow-step-needs'));
   await page.waitForSelector(id('bank-flow-line'), { timeout: 30000 });
   await page.waitForTimeout(4000);
+}
+
+/** a shop NOT registered for GST: its rule keeps a tax kind (the engine asks it of every expense), and the line it suggests is accepted and posted. By hand: bank 10,000.00 - 55.00 = 9,945.00 · the whole 55.00 is cost · no GST account moves */
+async function notRegistered(browser, base, posted) {
+  const session = await makeShop(false), token = session.token;
+  const get = async (route) => (await call('GET', route, null, token)).body;
+  const chart = (await get('/api/books/accounts')).accounts || [];
+  const bank = chart.filter((one) => String(one.code) === '1500')[0] || {}, capital = chart.filter((one) => one.role === 'capital')[0] || chart.filter((one) => /^3/.test(String(one.code)) && !one.is_group)[0] || {};
+  await call('POST', '/api/books/entries', { date: '2026-09-30', narration: 'Opening', lines: [{ account: '1500', dr: 10000 }, { account: capital.code, cr: 10000 }] }, token);
+  const page = await open(browser, base, session, { width: 1366, height: 768 }, posted);
+  await add(page, OCT, 'plain-oct.csv');
+  await month(page, bank.account_id, '2026-10');
+  await lineWith(page, 'WINDOW CLEAN').locator(id('bank-flow-answer')).click();
+  await page.waitForSelector(id('bank-flow-rule'), { timeout: 20000 });
+  await page.click(id('bank-flow-rule'));
+  await page.waitForSelector(id('bkw-window'), { timeout: 10000 });
+  await page.fill(id('bkw-value1'), 'window clean');
+  await page.fill(id('bkw-value2'), '60.00');
+  const offered = await page.locator(id('bkw-post') + ' option').allInnerTexts();
+  const label = offered.filter((one) => /clean/i.test(one))[0] || offered.filter((one) => /repair|maintenance|office/i.test(one))[0];
+  ok('not registered: the account list shows ledger numbers', /^\d{3,} · /.test(label || ''), label);
+  await page.selectOption(id('bkw-post'), { label });
+  ok('not registered: the rule window asks the tax kind', (await page.locator(id('bkw-tax')).count()) === 1);
+  const kinds = await page.locator(id('bkw-tax') + ' option').evaluateAll((list) => list.map((one) => [one.value, one.textContent]));
+  await page.selectOption(id('bkw-tax'), (kinds.filter((one) => /^taxable$/i.test(one[0]))[0] || kinds[1])[0]);
+  await page.click(id('bkw-save'));
+  await page.waitForSelector(id('bkw-window'), { state: 'detached', timeout: 15000 });
+  await add(page, NOV, 'plain-nov.csv');
+  await month(page, bank.account_id, '2026-11');
+  const within = page.locator(id('bank-flow-line')).filter({ hasText: 'GLOBEX WINDOW CLEAN' }).filter({ hasNotText: 'EXTRA' });
+  ok('not registered: next month\'s 55.00 line shows its account with "your rule"', (await within.locator(id('bank-flow-your-rule')).count()) === 1, flat(await within.innerText()));
+  for (const box of await page.locator(id('bank-flow-tick')).all()) if (await box.isChecked()) await box.uncheck();
+  await within.locator(id('bank-flow-tick')).check();
+  await page.waitForTimeout(800);
+  if (await page.locator(id('bank-flow-invoice')).count()) await page.locator(id('bank-flow-invoice')).check();
+  await page.waitForTimeout(800);
+  await shot(page, '13-not-registered-ticked');
+  await page.click(id('bank-flow-accept'));
+  await page.waitForTimeout(1500);
+  const confirm = page.getByRole('button', { name: 'Confirm', exact: true });
+  if (await confirm.count()) { await confirm.last().click(); await page.waitForTimeout(1500); }
+  const yes = page.getByRole('button', { name: 'Yes, add them', exact: true });
+  if (await yes.count()) await yes.last().click();
+  await page.waitForTimeout(9000);
+  await shot(page, '14-not-registered-accepted');
+  const range = '?from=2026-07-01&to=2026-12-31';
+  const closing = async (code) => { const got = await get('/api/books/ledger/' + encodeURIComponent(code) + range); return got.closing_minor != null ? got.closing_minor : JSON.stringify(got).slice(0, 160); };
+  const after = (await get('/api/books/accounts')).accounts || [];
+  const costName = String(label || '').split(' · ').pop();
+  const bankNow = await closing('1500'), costNow = await closing((after.filter((one) => one.name === costName)[0] || {}).code);
+  const taxes = [];
+  for (const one of after.filter((each) => /GST/i.test(each.name) && !each.is_group)) taxes.push([one.name, await closing(one.code)]);
+  ok('not registered, books by hand: bank 9,945.00 (the line is posted)', Math.abs(Number(bankNow)) === 994500, bankNow);
+  ok('not registered, books by hand: ' + costName + ' 55.00, the whole amount', Math.abs(Number(costNow)) === 5500, costNow);
+  ok('not registered, books by hand: no GST account moved', taxes.every((one) => Number(one[1]) === 0), JSON.stringify(taxes));
+  await page.context().close();
 }
 
 (async () => {
@@ -229,6 +285,7 @@ async function month(page, account, key) {
     ok('books by hand: bank 9,945.00', Math.abs(Number(bankNow)) === 994500, bankNow);
     ok('books by hand: ' + costName + ' 50.00', Math.abs(Number(costNow)) === 5000, costNow);
     ok('books by hand: GST 5.00', taxes.some((one) => Math.abs(Number(one[1])) === 500), JSON.stringify(taxes));
+    await notRegistered(browser, base, posted);
   } catch (failure) {
     ok('the walk ran to its end', false, failure.message);
     if (page) await shot(page, '99-stopped').catch(() => {});
