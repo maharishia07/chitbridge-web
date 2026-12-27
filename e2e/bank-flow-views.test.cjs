@@ -28,6 +28,37 @@ function page(readOnly, signed) {
 }
 const count = (html, testid) => (html.match(new RegExp('data-testid="' + testid + '"', 'g')) || []).length;
 
+/* the flow's one message slot: on the list, the account and the month; its words outlive a repaint of the same page and no other */
+function flow() {
+  const place = { acct: null, month: '', tab: 'statements' };
+  const box = { console, tx: (words) => words, bkstE: String, bkhMonthLong: (month) => month, bkstMonth: String, bkstAccountName: () => 'Bank', bankHubNow: () => place, bhcRows: () => [], bhnStrip: () => [], bhtStatementsHtml: () => '' };
+  box.window = box;
+  vm.createContext(box);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/app/bank-flow.js'), 'utf8'), box, { filename: 'bank-flow.js' });
+  Object.assign(box, { bflRowHtml: () => '', bflTotalHtml: () => '', bflInOrder: () => [], bflUnreadHtml: () => '', bflWarnsHtml: () => '', bflEnds: () => ({}), bflLine: () => '', bflBesideHtml: () => '', bflStepsHtml: () => '', bflStepBody: () => '' });
+  return { box, place };
+}
+
+test('one message slot, on the list, an account, a month and the year', () => {
+  const { box, place } = flow();
+  const data = { accounts: [], months: [], currency: 'AUD' }, account = { code: '1500', account_id: 'a1' };
+  place.month = '2026-12';
+  for (const html of [box.bflHomeHtml(data), box.bflAccountHtml(data, account), box.bflMonthHtml(data, account), box.bflYearHtml(data)]) assert.strictEqual(count(html, 'bank-stmts-out'), 1, html);
+});
+
+test('the words stay over a repaint of the same page and go on another', () => {
+  const { box, place } = flow();
+  const slot = { innerHTML: '' }, host = { querySelector: () => slot };
+  place.acct = '1500';
+  box.bflSaidKeep(host, '');
+  box.bflSaidKeep(host, 'refused');
+  assert.strictEqual(slot.innerHTML, 'refused');
+  slot.innerHTML = '';
+  place.month = '2026-11';
+  box.bflSaidKeep(host, 'refused');
+  assert.strictEqual(slot.innerHTML, '');
+});
+
 test('Answered with two booked lines draws the two, each with Undo, and no tick list', () => {
   const html = page(false)('answered');
   assert.strictEqual(count(html, 'bank-flow-done'), 2);

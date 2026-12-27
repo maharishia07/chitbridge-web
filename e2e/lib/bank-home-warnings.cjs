@@ -69,10 +69,42 @@ async function oneCase({ open, S, ok, settle }, vp, warn) {
   await ctx.close();
 }
 
+/** is the node drawn inside the window */
+const inSight = (p, selector) => p.evaluate((wanted) => { const node = document.querySelector(wanted); if (!node) return false; const at = node.getBoundingClientRect(); return at.height > 0 && at.top >= 0 && at.bottom <= window.innerHeight; }, selector);
+
+/** what the server refuses is said in sight on an account's pages. The sign-off's refusal is handed to the page's own handler on step 4 (the stand-in does not bring a month to a live Sign off button) */
+async function saidWalk({ open, S, ok, settle }, vp) {
+  S.warn = 'parked';
+  const { ctx, p } = await open(S, { vp });
+  await p.waitForSelector(sel('bank-flow-home'), { timeout: 15000 });
+  await p.click(sel('bank-flow-open-acc-1500'));
+  await p.waitForSelector(sel('bank-flow-account'), { timeout: 8000 });
+  await p.click(sel('bank-flow-month-2026-09'));
+  await p.click(sel('bank-flow-step-months'));
+  await settle(p);
+  await p.evaluate(() => bswFailed('1500', '2026-09-30', { code: 'BANK_SIGNOFF_SUSPENSE', message: '1 line is parked in Suspense for this month, so it cannot be signed off.' }));
+  await p.waitForTimeout(600);
+  ok('B14', await inSight(p, sel('bank-signoff-refused')), vp.width + ': step 4 · a refused sign-off is said in sight');
+  await p.click(sel('bank-signoff-see-parked'));
+  await p.waitForSelector(sel('bank-suspense-list'), { timeout: 8000 }).catch(() => {});
+  ok('B14', (await p.locator(sel('bank-suspense-list')).count()) === 1, vp.width + ': "See what is parked" opens the list');
+  await p.goBack();
+  await p.goBack();
+  await p.waitForSelector(sel('bank-flow-account'), { timeout: 8000 }).catch(() => {});
+  await p.route('**/api/books/bank/statement-files/*/file', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"Failed","message":"stand-in: not opened"}' }));
+  await p.click(sel('bank-flow-statements') + ' summary');
+  await p.click(sel('bank-hub-read-f1'));
+  await p.waitForSelector(sel('pe-refused'), { timeout: 8000 }).catch(() => {});
+  await p.waitForTimeout(600);
+  ok('B14', await inSight(p, sel('pe-refused')), vp.width + ': "Earlier statements" · a statement that cannot be opened says so, in sight');
+  await ctx.close();
+}
+
 /** B14 · the money warnings stand under the Bank list (they stood on the old home): there with the warning in the data, absent without. `walk` = { open, S, ok, settle } of the walk that runs it */
 async function warningsWalk(walk) {
   for (const vp of [{ width: 1366, height: 900 }, { width: 390, height: 844 }]) {
     for (const warn of [''].concat(WARNS)) await oneCase(walk, vp, warn);
+    await saidWalk(walk, vp);
   }
   walk.S.warn = '';
 }
