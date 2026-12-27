@@ -10,7 +10,7 @@
  */
 'use strict';
 /** who the money is from or to, in words */
-const bflWho = (isIn, name) => txf(isIn ? 'Received from {name}' : 'Paid to {name}', { name });
+const bflFromOrTo = (isIn, name) => txf(isIn ? 'Received from {name}' : 'Paid to {name}', { name });
 /** the name of the customer or supplier a proposal names; '' when the page holds none */
 function bflPartyName(item) {
   const id = item.event && item.event.party, known = id && typeof bkshParties === 'function' ? bkshParties().find((one) => one.id === id) : null;
@@ -27,23 +27,43 @@ function bflTransferWords(event, out) {
 const BFL_KIND_SAID = { tax_payment: 'Tax paid to the tax office', loan_taken: 'Loan received', loan_repaid: 'Loan repaid', walkin_day: 'Sales paid into the bank' };
 /** the kinds that need the name of who */
 const BFL_PARTY_KINDS = { payment_received: 'Invoice {no}', payment_made: 'Bill {no}', sale_bill: '', return: '', cheque_dishonoured: '' };
+/** who the money of this line is from or to, a new customer or supplier said as new; '' when the proposal names nobody */
+function bflPartyWords(item) {
+  const name = bflPartyName(item);
+  if (!name) return '';
+  const fresh = item.party && item.party.status === 'new' ? ' (' + tx(item.party.kind === 'supplier' ? 'new supplier' : 'new customer') + ')' : '';
+  return bflFromOrTo(!(item.line.debit_minor > 0), name) + fresh; /* sum-ok: a zero test: is the line money out */
+}
+/** a line that names an account: the account's name, then from or to whom */
+function bflSaidAccount(item) {
+  const event = item.event;
+  const account = typeof bgbAccountName === 'function' ? bflNamed(event.class, bgbAccountName(bulkChart(), event.class) || event.class) : '';
+  return [account, bflPartyWords(item)].filter(Boolean).join(' · ');
+}
+/** what a party line is, when the name alone does not say it */
+const BFL_PARTY_WHAT = { cheque_dishonoured: () => tx('Returned cheque'), return: () => tx('Refund of a sale'), sale_bill: () => tx('A sale') };
+/** a line between the shop and a customer or supplier: what it is, the name, the bills it settles; '' without a name */
+function bflSaidParty(item) {
+  const type = item.event.type, partyWords = bflPartyWords(item);
+  if (!partyWords) return '';
+  const bills = (item.against || []).map((one) => one.bill_no).filter(Boolean).join(', ');
+  const what = BFL_PARTY_WHAT[type] ? BFL_PARTY_WHAT[type]() : '';
+  return [what, partyWords, bills && BFL_PARTY_KINDS[type] ? txf(BFL_PARTY_KINDS[type], { no: bills }) : ''].filter(Boolean).join(' · ');
+}
+/** a transfer between two of the shop's own places: the other end */
+const bflSaidTransfer = (item) => bflTransferWords(item.event, item.line.debit_minor > 0); /* sum-ok: a zero test */
+/** an entry written by hand has words only when it is the owner's drawings */
+const bflSaidByHand = (item) => (item.event.drawings ? tx('Drawings') : '');
+/** every other kind: its fixed words, or nothing */
+const bflSaidFixed = (item) => (BFL_KIND_SAID[item.event.type] ? tx(BFL_KIND_SAID[item.event.type]) : '');
+/** which of the above says a kind of line */
+const BFL_SAID_BY = { payment_received: bflSaidParty, payment_made: bflSaidParty, sale_bill: bflSaidParty, return: bflSaidParty, cheque_dishonoured: bflSaidParty, contra: bflSaidTransfer, manual: bflSaidByHand };
 /** WHAT Accept will post for a line, in the page's words; '' = nothing to show, and a line with nothing to show is never ready */
 function bflSaid(item) {
   const event = item.event;
   if (!event) return '';
-  const name = bflPartyName(item), out = item.line.debit_minor > 0; /* sum-ok: a zero test: is the line money out */
-  const fresh = item.party && item.party.status === 'new' ? ' (' + tx(item.party.kind === 'supplier' ? 'new supplier' : 'new customer') + ')' : '';
-  const who = name ? bflWho(!out, name) + fresh : '';
-  if (event.class) return [typeof bgbAccountName === 'function' ? bflNamed(event.class, bgbAccountName(bulkChart(), event.class) || event.class) : '', who].filter(Boolean).join(' · ');
-  if (event.type in BFL_PARTY_KINDS) {
-    if (!who) return '';
-    const bills = (item.against || []).map((one) => one.bill_no).filter(Boolean).join(', ');
-    const kind = event.type === 'cheque_dishonoured' ? tx('Returned cheque') : event.type === 'return' ? tx('Refund of a sale') : event.type === 'sale_bill' ? tx('A sale') : '';
-    return [kind, who, bills && BFL_PARTY_KINDS[event.type] ? txf(BFL_PARTY_KINDS[event.type], { no: bills }) : ''].filter(Boolean).join(' · ');
-  }
-  if (event.type === 'contra') return bflTransferWords(event, out);
-  if (event.type === 'manual') return event.drawings ? tx('Drawings') : '';
-  return BFL_KIND_SAID[event.type] ? tx(BFL_KIND_SAID[event.type]) : '';
+  if (event.class) return bflSaidAccount(item);
+  return (Object.prototype.hasOwnProperty.call(BFL_SAID_BY, event.type) ? BFL_SAID_BY[event.type] : bflSaidFixed)(item);
 }
 /** the month's lines the books already hold */
 function bflDoneItems(month) {
@@ -81,7 +101,7 @@ function bflWhatDidIt(item, row) {
 /** the account the line's entry went to, by the books' own words; said in words when the page holds none, never an empty space */
 function bflDoneAccount(row, isIn) {
   const entry = row ? bankLineEntries(row)[0] : null, line = entry ? bankLedgerRowOf(entry.entry_id) : null;
-  if (line && line.party_name) return [bflWho(isIn, line.party_name), line.other && line.other.name !== line.party_name ? line.other.name : ''].filter(Boolean).join(' · '); /* the same words as before Accept */
+  if (line && line.party_name) return [bflFromOrTo(isIn, line.party_name), line.other && line.other.name !== line.party_name ? line.other.name : ''].filter(Boolean).join(' · '); /* the same words as before Accept */
   const words = !line ? '' : typeof bkLgOtherWords === 'function' ? bkLgOtherWords(line) : [line.other && line.other.name, line.party_name].filter(Boolean).join(' · ');
   return words || tx('Account not shown here: see the Day book');
 }

@@ -410,11 +410,7 @@ W.run('x-o2c', async (w) => {
         const title = await txt(page, '[data-testid="pay_title"]');
         await page.fill('#pay_amt', '128.99').catch(() => {}); await settle(page, 1500);
         const bills = await txt(page, '[data-testid="pay_bills"]');
-        const mode = page.locator('[data-testid="pay_mode"]').first();
-        if (await mode.count()) await mode.selectOption('cash').catch(() => {});
-        await settle(page, 800);
-        await page.click('[data-testid="pay_record"]').catch(() => {});
-        await page.click('dialog[open] [data-testid="confirm-ok"]', { timeout: 5000 }).catch(() => {}); /* R102b: Record asks first — "Record ₹… from <who> by cash?" */
+        await P.recordCash(page, settle);
         await page.waitForFunction(() => /Received ₹|Recorded/.test(document.body.innerText), null, { timeout: 8000 }).catch(() => {});
         const out = await txt(page, '[data-testid="pay_outcome"], [data-testid="pay_settled"], [data-testid="pay_done"], .toast'), t = await body(page);
         await shot(page, 'ledger-receive');
