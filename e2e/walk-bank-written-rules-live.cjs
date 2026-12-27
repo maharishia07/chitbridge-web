@@ -66,6 +66,7 @@ async function open(browser, base, session, csv, viewport, posted) {
   await context.addInitScript((kept) => { try { localStorage.setItem('cb_sess', JSON.stringify(kept)); localStorage.setItem('cb_api_base', location.origin); } catch (_) { /* a blank page has no storage */ } }, session);
   const page = await context.newPage();
   page.on('pageerror', (failure) => console.log('  page error: ' + failure.message.slice(0, 200)));
+  page.on('response', (response) => { if (response.status() >= 400) console.log('  page: ' + response.status() + ' ' + response.url().replace(base, '').split('?')[0]); });
   page.on('request', (request) => { if (request.method() === 'POST' && /\/api\/books\/events/.test(request.url())) posted.push(request.url()); });
   await page.goto(base + '/accounts.html#bank');
   try {
