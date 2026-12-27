@@ -123,7 +123,7 @@ W.run('books-grant', async (w) => {
   /* a pressed Cash row opens the ledger window with this client's entries, read under the seat's header, and closes back to the report */
   const cashWindow = async () => {
     const since = S.calls.length;
-    await page.click(T('tb-open-1000')); await page.waitForSelector(T('ledger-window-list'), { timeout: 10000 }); await page.waitForFunction((sel) => /Cash sale/.test((document.querySelector(sel) || {}).textContent || ''), T('ledger-window'), { timeout: 10000 });
+    await page.click(T('tb-open-1000')); await page.waitForSelector(T('ledger-window-list'), { timeout: 10000 }); await page.waitForFunction((sel) => /Cash sale/.test((document.querySelector(sel) || {}).textContent || ''), T('ledger-window'), { timeout: 10000 }).catch(() => {}); /* not there: the check below fails and says what the window does show */
     const seen = await txt(T('ledger-window')), asked = S.calls.slice(since).filter((c) => c.p === '/api/books/ledger/1000'), a = await noScroll();
     await page.click(T('ledger-window-close')); await page.waitForSelector(T('ledger-window'), { state: 'detached', timeout: 10000 });
     const back = await has(T('tb-balanced'));
@@ -207,7 +207,7 @@ W.run('books-grant', async (w) => {
     await tbLastYear();
     const head = await txt('table.bk-tbm'), dots = await marked('tb', 'dot'), tint = await marked('tb', 'tint'), note = await txt(T('tb-over-note')), a = await noScroll();
     const cash = await flatRow('tb', '1000'), sales = await flatRow('tb', '4000');
-    return { ok: /last year/i.test(head) && /change/i.test(head) && dots.join() === '1000' && tint.join() === '1000' && /200[.]00 Dr/.test(cash) && /[+]₹1,034[.]00/.test(cash) && /[+]517[.]0%/.test(cash) && /1,200[.]00 Cr/.test(sales) && /[+]₹34[.]00\sCr/.test(sales) && /[+]2[.]8%/.test(sales) && !/●/.test(sales) && /Highlighted: change of 10% and .*1,000 or more/.test(note) && a.x, saw: 'list head: ' + head.slice(0, 160) + ' · dots ' + dots + ' tinted ' + tint + ' · ' + note + ' · Cash: ' + cash + ' · Sales: ' + sales + ' · no sideways ' + a.x };
+    return { ok: /30 Jun 2025/i.test(head) /* the earlier column is headed with its real day */ && /change/i.test(head) && dots.join() === '1000'&& tint.join() === '1000' && /200[.]00 Dr/.test(cash) && /[+]₹1,034[.]00/.test(cash) && /[+]517[.]0%/.test(cash) && /1,200[.]00 Cr/.test(sales) && /[+]₹34[.]00\sCr/.test(sales) && /[+]2[.]8%/.test(sales) && !/●/.test(sales) && /Highlighted: change of 10% and .*1,000 or more/.test(note) && a.x, saw: 'list head: ' + head.slice(0, 160) + ' · dots ' + dots + ' tinted ' + tint + ' · ' + note + ' · Cash: ' + cash + ' · Sales: ' + sales + ' · no sideways ' + a.x };
   });
   await w.step('D1b', 'the auditor drill · on the owner\'s trial balance a pressed row (Cash) opens the ledger window with this client\'s entries, read with the seat\'s header, and closes back to the report', cashWindow);
   await w.step('A4e', 'the auditor · balance sheet: Last year (a year ago), Change and % beside each account; Cash highlighted (+1,034.00 on 200.00), the loan (+20.00, 4.2%) not; the note states the rule', async () => {
