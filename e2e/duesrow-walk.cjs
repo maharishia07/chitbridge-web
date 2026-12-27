@@ -207,7 +207,7 @@ const show = async (page, view) => {
       } else if (drawn) {
         const seen = await totalAt(page, 1);
         ok(seen.totals === 1 && seen.lastCard, tag + ': one total, and it is the last card ' + JSON.stringify(seen));
-        await page.locator('.duesrow .cbl-row.cbl-total').scrollIntoViewIfNeeded();
+        await page.evaluate(() => { const total = document.querySelector('.duesrow .cbl-row.cbl-total'); if (total) total.scrollIntoView({ block: 'end' }); }); /* the list repaints on a phone: the line is found and scrolled in one step */
         await page.screenshot({ path: path.join(SHOTS, 'duesrow-total-' + size.width + '-' + count + '.png') });
       }
       await context.close();
