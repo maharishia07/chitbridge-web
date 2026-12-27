@@ -310,7 +310,7 @@
       head: function () {
         return { title: 'Stock (600 rows, drawn 50 at a time)' };
       },
-      columns: stockColumns(),
+      defaultCols: 'top3', columns: stockColumns(),
       search: function (item) {
         return item.no + ' ' + item.name;
       },

@@ -204,7 +204,7 @@
     view.list = null;
     if (view.rows.every(carded)) { /* no table without a row */
       /* the tabs wear the list's own style, which the list unit writes on its first mount: mounted once off the page, so no tab is a raw browser button */
-      root.CBList.mount(root.document.createElement('div'), { key: 'books-journals-look', t: words, rows: function () { return []; }, id: function () { return ''; }, columns: columns(), empty: { title: '' } }).destroy();
+      root.CBList.mount(root.document.createElement('div'), { key: 'books-journals-look', t: words, rows: function () { return []; }, id: function () { return ''; }, defaultCols: 'top3', columns: columns(), empty: { title: '' } }).destroy();
       if (!view.rows.length && !view.held) view.host.querySelector('#jn_list').innerHTML = '<p class="sub" data-testid="jn-none">' + root.esc(words('No journals here.')) + '</p>'; /* held back is not "none": the note says it */
       return;
     }

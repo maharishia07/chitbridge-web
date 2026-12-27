@@ -300,7 +300,7 @@ function rkListOptions(popup) {
     onRetry: () => rkPopLoad(),
     id: (row) => row.party_id,
     rowTid: (row) => 'rk-party-' + row.party_id,
-    columns: () => rkCols(popup.band),
+    defaultCols: () => rkCols(popup.band).filter(Boolean).map((column) => column.key), columns: () => rkCols(popup.band),
     cardMax: 3 /* on a phone the date is the field left out */,
     sorts: rkSorts(popup.band),
     search: (row) => row.name || '',

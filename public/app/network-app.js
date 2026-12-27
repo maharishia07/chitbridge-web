@@ -330,7 +330,7 @@
       rowTid: function (s) {
         return 'nw-store-' + s.entity_id;
       },
-      columns: storeColumns(),
+      defaultCols: 'top3', columns: storeColumns(),
       search: function (s) {
         return [s.name, s.city, s.purpose].join(' ');
       },
@@ -371,7 +371,7 @@
       rowTid: function (o) {
         return 'nw-offer-' + o.id;
       },
-      columns: [
+      defaultCols: 'top3', columns: [
         {
           key: 'name',
           label: T('Offer'),

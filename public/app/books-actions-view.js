@@ -215,7 +215,7 @@
       rowTid: function (row) {
         return 'ba-row-' + row.action_id;
       },
-      columns: columns(),
+      defaultCols: 'top3', columns: columns(),
       actions: actionsFor(),
       bulk: view.o.mode === 'owner' && view.queue === 'accept' ? [{ id: 'accept', label: words('Accept'), run: function (picked) { askAccept(picked.filter(function (r) { return mayAccept(view.o.mode === 'owner', r); })); } }] : undefined,
       search: function (row) {

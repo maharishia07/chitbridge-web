@@ -76,7 +76,7 @@
       rows: function () { return rows; },
       id: function (a) { return a.action_id; },
       rowTid: function (a) { return 'bg-posted-' + a.action_id; },
-      columns: [
+      defaultCols: 'top3', columns: [
         col('at', 'Date', 1, 170, function (a) { return when(actionAt(a)); }, function (a) { return actionAt(a); }),
         col('kind', 'What', 1, 160, function (a) { return tell(KIND[a.kind] || a.kind || '—'); }),
         col('amount', 'Amount', 1, 140, function (a) { return root.CBBooksActing.figure(a.total_minor, a.currency); }, function (a) { return Number(a.total_minor) || 0; }),

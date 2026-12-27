@@ -502,6 +502,7 @@ jobs:
           node e2e/cb-build-guard-selftest.cjs
           node e2e/empty-states.cjs
           node e2e/list-standard.cjs
+          node e2e/list-defaults.cjs
           node e2e/silent-control.cjs
           node e2e/token-check.cjs
           node e2e/tooltip-length.cjs

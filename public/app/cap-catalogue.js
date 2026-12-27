@@ -1425,7 +1425,7 @@ var CBCatalogueApp = (function () {
       rowTid: function (c) {
         return 'catg-row-' + c.id;
       },
-      columns: [
+      defaultCols: 'top3', columns: [
         {
           key: 'name',
           label: T('Category'),
