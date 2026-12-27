@@ -14,7 +14,7 @@
   var doc = root.document;
   var headCss =
     'html.bf-head #ba_band.bk-headed{align-items:center}html.bf-head #ba_band.bk-headed .ba-reg{display:none}html.bf-head #ba_band.bk-headed .ba-crumbs,html.bf-head #ba_band.bk-headed .ba-acting,html.bf-head #ba_band.bk-headed .bv-slot:empty{display:none}' +
-    'html.bf-head #ba_band.bk-headed{position:relative;margin-top:4px;padding-inline-end:44px}html.bf-head #ba_band.bk-headed .bv-slot{order:2}html.bf-head #ba_band.bk-headed .ba-tools{order:3;margin-inline-start:auto}' +
+    'html.bf-head #ba_band.bk-headed{position:relative;margin-top:0;padding-inline-end:44px}html.bf-head #ba_band.bk-headed .bv-slot{order:2}html.bf-head #ba_band.bk-headed .ba-tools{order:3;margin-inline-start:auto}' +
     'html.bf-head .bk-headline{display:flex;flex:1 1 auto;min-width:0;align-items:center;gap:0 12px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}' +
     'html.bf-head .bk-headline b{font-size:16px}html.bf-head .bk-headline [data-testid=bk-head-fig]{font-size:14px;font-weight:600;white-space:nowrap}' +
     'html.bf-head .bk-headline [data-testid=bk-head-period],html.bf-head .bk-headline [data-testid=bk-head-basis]{font-size:12.5px;color:var(--grey);white-space:nowrap}' +
