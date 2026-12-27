@@ -15,7 +15,8 @@ const flat = (text) => String(text || '').replace(/\s+/g, ' ').trim();
 let pass = 0, fail = 0;
 const ok = (cond, message) => { if (cond) { pass++; console.log('  ok  ' + message); } else { fail++; console.log('  XX  ' + message); } };
 const ROWS = [['01', 'CAR WASH', '15.00', '-15.00'], ['05', 'ACCOUNT KEEPING FEE', '10.00', '-25.00'], ['08', 'CAR WASH', '15.00', '-40.00'], ['11', 'PUMP HOUSE', '61.60', '-101.60'], ['11', 'PUMP HOUSE', '61.60', '-163.20'],
-  ['12', 'ACCOUNT KEEPING FEE', '10.00', '-173.20'], ['15', 'CAR WASH', '15.00', '-188.20'], ['18', 'PUMP HOUSE', '44.00', '-232.20'], ['19', 'ACCOUNT KEEPING FEE', '10.00', '-242.20'], ['22', 'CAR WASH', '15.00', '-257.20']];
+  ['12', 'ACCOUNT KEEPING FEE', '10.00', '-173.20'], ['15', 'CAR WASH', '15.00', '-188.20'], ['18', 'PUMP HOUSE', '44.00', '-232.20'], ['19', 'ACCOUNT KEEPING FEE', '10.00', '-242.20'], ['22', 'CAR WASH', '15.00', '-257.20'],
+  ['23', 'BIG SUPPLIES', '110.00', '-367.20'], ['24', 'BIG SUPPLIES', '22.00', '-389.20'], ['25', 'BIG SUPPLIES', '33.00', '-422.20']]; /* over A$82.50 asks for a tax invoice; the filter and the box are walked on these three */
 const CSV = ['Date,Description,Debit,Credit,Balance'].concat(ROWS.map((row) => row[0] + '/10/2026,' + row[1] + ',' + row[2] + ',,' + row[3])).join('\n');
 const WIN = '#lw_sheet';
 const id = (testid) => '[data-testid="' + testid + '"]';
@@ -96,10 +97,10 @@ async function yes(page, words) {
     await addStatement(page);
     await shot(page, '1-list');
     ok((await page.locator(id('bank-group') + ' button').count()) === 0 && (await page.locator(id('bank-group-open')).count()) === 0, 'no button inside a row');
-    ok((await page.locator(id('bank-line-answer')).count()) === 0 && /10 lines/.test(flat(await page.locator(id('bank-window-one')).innerText())), 'no single line and no row button under the list; One by one says 10 lines');
+    ok((await page.locator(id('bank-line-answer')).count()) === 0 && /13 lines/.test(flat(await page.locator(id('bank-window-one')).innerText())), 'no single line and no row button under the list; One by one says 13 lines');
     await page.click(id('bank-window-one'));
     await page.waitForTimeout(1200);
-    ok((await page.locator(id('bank-line-answer')).count()) === 10, 'One by one shows the ten lines as before');
+    ok((await page.locator(id('bank-line-answer')).count()) === 13, 'One by one shows all thirteen lines as before');
     await shot(page, '1b-one-by-one');
     await page.click(id('bank-window-one'));
     await page.waitForTimeout(800);
@@ -192,6 +193,59 @@ async function yes(page, words) {
     ok(motor.dr_minor === 19292, 'the server posted Motor vehicle expenses 19292, got ' + motor.dr_minor);
     ok(rows.some((row) => row.dr_minor === 1928), 'the server posted GST 1928');
     ok(!rows.some((row) => String(row.code) === '6095' || String(row.code) === '6090'), 'nothing posted to the fees by opening their window');
+
+    /* a line a filter hides is not posted; the tax invoice box. HAND: At least 30 hides 22.00. Without the box only 33.00 goes (GST 3.00, motor 30.00); with it 110.00 (GST 10.00, motor 100.00) */
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.waitForTimeout(800);
+    await openWindow(page, 'BIG SUPPLIES');
+    await page.locator(WIN).getByRole('button', { name: /Filters/ }).click();
+    await page.fill(id('ledger-window-over'), '30');
+    await page.locator(id('ledger-window-over')).press('Enter');
+    await page.waitForTimeout(900);
+    await answer(page);
+    let big = await seen(page);
+    await shot(page, '10-filtered');
+    ok(big.ticks.length === 2 && /Accept 2/.test(big.accept) && /143\.00/.test(big.sum), 'At least 30: two lines shown and picked, 143.00 (saw ' + big.sum + ' | ' + big.accept + ')');
+    ok((await page.locator(id('bank-window-invoice')).count()) === 1, 'the tax invoice box is asked for the 110.00 line');
+    await page.click(id('bank-group-accept'));
+    let asked = await yes(page, 'Yes, add them');
+    const without = await books('without the invoice');
+    ok(without.count('other', 3300) === 1 || without.entries.some((e) => e.minor === 3300), 'without the box only the 33.00 line is added (question: ' + asked + ')');
+    ok(!without.entries.some((e) => e.minor === 11000 || e.minor === 2200), 'the 110.00 waits and the hidden 22.00 is not added');
+    big = await seen(page);
+    await shot(page, '11-invoice-waits');
+    if ((await page.locator(id('bank-group-kind')).count()) || (await page.locator(id('bank-group-account')).count())) await answer(page);
+    await page.locator(id('bank-window-invoice')).check();
+    await page.waitForTimeout(600);
+    await page.click(id('bank-group-accept'));
+    asked = await yes(page, 'Yes, add them');
+    ok(/A\$110\.00, GST A\$10\.00/.test(asked), 'with the box the 110.00 line carries GST 10.00 (saw: ' + asked + ')');
+    const full = await books('with the invoice');
+    ok(!full.entries.some((e) => e.minor === 2200) && full.entries.length === 8, 'eight entries, the hidden 22.00 never posted');
+    ok((full.rows.find((r) => r[0] === '6080') || [])[1] === 32292 && (full.rows.find((r) => r[0] === '2210') || [])[1] === 3228, '6080 = 322.92, GST 32.28');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(800);
+
+    /* Ask me later: the fee lines leave the list and the window; nothing is posted */
+    await openWindow(page, 'ACCOUNT KEEPING FEE');
+    await page.selectOption(id('bank-group-account'), 'later');
+    await page.waitForTimeout(500);
+    await page.click(id('bank-window-later'));
+    await page.waitForTimeout(1500);
+    big = await seen(page);
+    await shot(page, '12-later');
+    ok(big.ticks.length === 0, 'set aside: the window has no line left to tick (saw ' + big.ticks.length + ')');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(800);
+    ok((await rowOf(page, 'ACCOUNT KEEPING FEE').count()) === 0 && (await books('after Ask me later')).entries.length === 8, 'the group is off the list and nothing was posted');
+    await page.getByRole('button', { name: 'Week', exact: true }).click();
+    await page.waitForTimeout(900);
+    await shot(page, '13-week');
+    await page.locator(id('bank-group')).first().click();
+    await page.waitForTimeout(2000);
+    await shot(page, '14-week-window');
+    ok((await page.locator(WIN + ' ' + id('bank-group-line')).count()) > 0, 'a row of the Week view opens the same window with its lines');
   } catch (failure) {
     fail++;
     console.log('  XX  the walk stopped: ' + String(failure && failure.message).slice(0, 400));

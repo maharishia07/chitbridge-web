@@ -36,7 +36,11 @@ function bwnGroup() {
   const listed = GROUP_BOARD.view === 'payee' ? bgwGroup(key) : bgbGroups(bgbNeedItems()).filter((one) => one.key === key)[0];
   return listed || { key, label: BANK_WIN.label, items: [], count: 0, total_minor: 0, guess: '' };
 }
-const bwnItems = () => bwnGroup().items.map((item) => bgbItem(item.key) || item).filter(bulkEligible);
+/** of those, the ones not set aside with Ask me later: the board does not count them, so the window does not tick or show them */
+function bwnItems() {
+  const account = typeof bhtAccount === 'function' ? bhtAccount() : null, later = account && typeof bghLater === 'function' ? bghLater(account) : new Set();
+  return bwnGroup().items.map((item) => bgbItem(item.key) || item).filter((item) => bulkEligible(item) && !later.has(item.ref));
+}
 /** one line of the window's list, in the ledger window's own shape */
 const bwnEntry = (item) => ({ key: item.key, day: bgcDayOf(item), minor: item.line.debit_minor, line: { date: bgcDayOf(item), what: String(item.line.narration || ''), party_name: '', ref: '' } });
 /** why each held line is held: { key: words }; flags are read over every money-out line of the statement */
@@ -145,6 +149,7 @@ function bwnAskLater() {
   picks.plain.concat(picks.held).forEach((key) => bgtLaterToggle(window.localStorage, bghPlace(account), bgbItem(key).ref));
   BANK_WIN.later = false;
   bankStmtPaint();
+  bwnRepaint();
 }
 function bwnAccount(value) {
   BANK_WIN.later = value === 'later';
