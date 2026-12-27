@@ -40,13 +40,7 @@
     return read(undefined, undefined, tok).then(function (answer) { return restOf(answer, Number(answer && answer.page) + 1, Number(answer && answer.limit), tok); });
   }
   function restOf(answer, page, limit, tok) {
-    if (!answer || answer.failed === true || answer.has_more !== true || !Array.isArray(answer.clients) || !(limit >= 1) || page > 50) return answer;
-    return read(undefined, '?page=' + page + '&limit=' + limit, tok).then(function (next) {
-      if (!next || next.failed === true || !Array.isArray(next.clients) || !next.clients.length) return answer;
-      answer.clients = answer.clients.concat(next.clients);
-      answer.has_more = next.has_more === true;
-      return restOf(answer, page + 1, limit, tok);
-    });
+    return root.CBBooksGrantApi.restOfClients(answer, page, limit, function (query) { return read(undefined, query, tok); });
   }
   function read(left, query, tok) {
     left = left === undefined ? 3 : left; tok = tok || token(); /* the token the read was asked for: a slow answer is never sent on under another login's token */
