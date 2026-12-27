@@ -125,12 +125,13 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
   /* the ledger's own words, as cap-books-lgchart.js hands them */
   const ledger = { fmt: (minor) => money(Math.abs(minor)), sideWord: (minor) => (minor ? (minor > 0 ? ' Dr' : ' Cr') : '') };
   expect('a credit ledger says Cr at the side', () => {
-    const texts = sides(draw([-5000000, -5200000, -5400000, -5600000, -5800000, -6000000], ledger)).filter((text) => text !== 'A$0');
+    const texts = sides(draw([-5000000, -5200000, -5400000, -5600000, -5800000, -6000000], ledger)).filter((text) => text !== '0');
     assert(texts.length && texts.every((text) => / Cr$/.test(text)), texts.join(' · '));
   });
   expect('a ledger that crosses zero says which side each end is', () => {
-    const texts = sides(draw([-2000000, -1000000, 0, 1000000, 2000000], ledger));
-    assert(texts.includes('A$20K Cr') && texts.includes('A$20K Dr'), texts.join(' · '));
+    const svg = draw([-2000000, -1000000, 0, 1000000, 2000000], ledger), texts = sides(svg);
+    assert(texts.includes('20K Cr') && texts.includes('20K Dr'), texts.join(' · '));
+    assert.deepStrictEqual(Array.from(svg.matchAll(/data-axis="unit"[^>]*>([^<]*)</g), (found) => found[1]), ['A$'], 'the currency once on top');
   });
   expect('the ledger chart hands the side word', () => assert(/sideWord: \(minor\) => bkDrCr\(/.test(read('app/cap-books-lgchart.js'))));
   /* 11px mono is about 6.8px a character */
@@ -256,14 +257,15 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
   assert.strictEqual(box.CBDraw.cashLine(days, { currency: 'AUD' }), '', 'the cash line without the shared axis: no chart');
   vm.runInContext(read('app/chart-draw-axis.js'), box);
   const sides = (svg) => Array.from(svg.matchAll(/data-axis="amount"[^>]*>([^<]*)</g), (found) => found[1]);
-  const fromTo = ['s-3000000', 's-2000000', 's-1000000', 's0', 's1000000'];
+  const fromTo = ['-3000000', '-2000000', '-1000000', '0', '1000000'];
+  assert.strictEqual(box.CBDraw.bars(points, { currency: 'AUD' }).split('data-axis="unit"').length - 1, 1, 'the currency once on top');
   assert.deepStrictEqual(sides(box.CBDraw.bars(points, { currency: 'AUD' })), fromTo, 'columns: a loss keeps its minus at the side');
   assert.deepStrictEqual(sides(box.CBDraw.cashLine(days, { currency: 'AUD' })), fromTo, 'the cash line: a balance below zero keeps its minus at the side');
   /* a writer that drops the sign (a loss chart) does not take the minus off the scale: profit 4,000 and loss -6,000 read -s below zero */
   const bare = (minor) => 'x' + Math.abs(minor);
   const sided = (values) => Array.from(box.CBDraw.axis.frame(values, { currency: 'AUD', fmt: bare }, true).texts);
-  assert(sided([400000, -600000]).some((text) => text === 's-600000'), 'profit and loss on one chart: ' + sided([400000, -600000]).join(' '));
-  assert(sided([-200000, -100000]).some((text) => text.startsWith('s-')), 'all losses: the scale below zero keeps its minus');
+  assert(sided([400000, -600000]).some((text) => text === '-600000'),'profit and loss on one chart: ' + sided([400000, -600000]).join(' '));
+  assert(sided([-200000, -100000]).some((text) => text.startsWith('-')), 'all losses: the scale below zero keeps its minus');
   /* one axis, no two side amounts alike; losses only keep the minus, profits only none; with a currency and without one */
   const both = [2000000, -1000000, 500000, -2000000];
   for (const more of [{ currency: 'AUD', fmt: bare }, { fmt: bare }]) {
@@ -289,7 +291,7 @@ assert.strictEqual(at([6000000, 6000000, 6000000, 6000000, 6000000, 6000000]), '
       const at = Array.from(svg.matchAll(/<text x="[^"]*" y="([\d.]+)" text-anchor="end" data-axis="amount"/g), (found) => Number(found[1])).sort((one, two) => one - two);
       assert(at.length >= 2, height + ' high: ' + at.length + ' amounts');
       at.slice(1).forEach((y, i) => assert(y - at[i] >= 12.9, height + ' high: two amounts ' + (y - at[i]).toFixed(1) + ' apart'));
-      if (/data-axis="zero"/.test(svg)) assert(sides(svg).includes('s0'), height + ' high: zero keeps its amount');
+      if (/data-axis="zero"/.test(svg)) assert(sides(svg).includes('0'), height + ' high: zero keeps its amount');
     });
   }
   /* a day's amount stands on its own ground: a dashed zero line running into it reads as a minus */

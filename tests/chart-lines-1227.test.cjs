@@ -11,7 +11,7 @@ const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'public', file
 
 global.CBMoney = require('../public/engine/money.js');
 require('../public/engine/locale.js');
-const page = { console, esc: (text) => String(text), CBUiMoney: require('../public/app/ui-money.js') };
+const page = { console, esc: (text) => String(text), CBUiMoney: require('../public/app/ui-money.js'), CBLocale }; /* CBLocale: the full amounts are written by the currency's own writer */
 page.window = page;
 vm.createContext(page);
 ['engine/chart-draw.js', 'engine/chart-draw-rows.js', 'app/chart-draw-views.js', 'app/chart-draw-axis.js', 'app/chart-draw-inside.js'].forEach((file) => vm.runInContext(read(file), page));
