@@ -277,7 +277,7 @@ function bankStoreMadeBy(row) {
 /** the signer with the firm when an adviser made it: "Pat Lee, Bayside Bookkeeping - demo" */
 function bankStoreSignerFull(item) {
   const who = bankStoreSigner(item);
-  if (who && bankStoreIsShopName(who)) return who + ' ' + tx('(owner)'); /* R8-06: a company name is no preparer: the sign-off says it was the owner's seat, as every entry's "made by" does */
+  if (who && !(item && item.by_firm) && bankStoreIsShopName(who)) return who + ' ' + tx('(owner)'); /* R8-06: a company name is no preparer: the sign-off says it was the owner's seat, as every entry's "made by" does */
   return who && item && item.by_firm && item.by_firm !== who ? who + ', ' + item.by_firm : who; /* a firm that signs as itself is said once */
 }
 /** R7-14: when a sign-off was made — the day AND the time of day (an audit trail needs both), the server's stamp worded in the shop's zone; the day alone for a record whose stamp carries no time */
@@ -389,7 +389,7 @@ function bankStoreExceptions() {
 function bankStoreSignedLine(signed) {
   if (!signed || bankStoreState.view.tab === 'brs') return '';
   const open = bankStoreOpenLines(); /* walk A06: never "signed off" over lines still unmatched on this page: said, in the same line */
-  return '<span class="bk-signed" data-testid="bank-signed-line">' + (open ? '' : '✓ ') + bksE(signed) + bankStoreUnmatchedWords(open) + '</span>' + bankStoreCaveatHtml();
+  return '<span class="bk-signed" data-testid="bank-signed-line">' + (open ? '' : '✓ ') + bksE(signed) + bankStoreUnmatchedWords(open) + '</span>' + (typeof bkbActing === 'function' && bkbActing() ? ' <small data-testid="bank-flow-takeback">' + bksE(tx('Only the owner can take this back.')) + '</small>' : '') + bankStoreCaveatHtml(); /* FIN-142: a firm signs, only the owner takes back */
 }
 /**
  * SUSPENSE: a month signed with items parked in Suspense says so, in the server's own words ("Includes A$75.00 of unreconciled items in suspense (2900): 1 item, oldest 2026-10-02. Not yet classified; ..."),

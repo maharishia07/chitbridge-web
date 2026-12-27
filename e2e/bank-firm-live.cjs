@@ -39,7 +39,7 @@ const rows = async (page) => (await page.locator('[data-testid^="bank-flow-row-"
 async function addStatement(page) {
   await page.evaluate(() => window.bankAddOpen());
   await page.waitForSelector(id('bank-add-file'), { state: 'attached', timeout: 20000 });
-  await page.setInputFiles(id('bank-add-file'), { name: 'oct.csv', mimeType: 'text/csv', buffer: Buffer.from('Date,Description,Debit,Credit,Balance\n05/10/2026,CAR WASH,30.00,,-30.00\n08/10/2026,PUMP HOUSE,44.00,,-74.00\n12/10/2026,MILK BAR,20.00,,-94.00\n15/10/2026,EFTPOS SETTLEMENT,,550.00,456.00') });
+  await page.setInputFiles(id('bank-add-file'), { name: 'oct.csv', mimeType: 'text/csv', buffer: Buffer.from('Date,Description,Debit,Credit,Balance\n05/10/2026,CAR WASH,30.00,,-30.00\n08/10/2026,PUMP HOUSE,44.00,,-74.00\n12/10/2026,MILK BAR,20.00,,-94.00' + (process.env.SIGN ? '' : '\n15/10/2026,EFTPOS SETTLEMENT,,550.00,456.00')) });
   for (let turn = 0; turn < 6 && !(await page.locator(id('bank-add-keep')).count()); turn++) {
     await page.waitForSelector(id('bank-add-keep') + ', ' + id('bank-add-pick-go') + ', ' + id('bank-currency-go'), { timeout: 30000 });
     if (await page.locator(id('bank-currency-go')).count()) await page.click(id('bank-currency-go'));
@@ -94,6 +94,36 @@ async function pickAndAccept(page) {
   console.log('  .. toasts and sheets: ' + flat((await page.locator('.toast, [role="status"], [role="dialog"]').allInnerTexts().catch(() => [])).join(' | ')).slice(0, 500));
   if (MODE === 'owner_approves') ok(/3 sent to the owner to approve/.test(note) && !/added/.test(note), 'the run says what waits, never "added" (saw "' + note + '")');
 }
+/** SIGN=1: the three costs are in the books, nothing is apart and no line is open: the firm signs off on step 4, may not take it back, and is told who can */
+async function signOff(page, base) {
+  await page.locator('[data-testid^="bank-flow-open-"]').first().click();
+  await page.click(id('bank-flow-month-2026-10'));
+  await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
+  await page.click(id('bank-flow-step-months'));
+  await page.waitForTimeout(8000);
+  await shot(page, '8-step4-before');
+  console.log('  .. step 4: ' + (await text(page, 'bank-flow-month')).slice(0, 300));
+  await page.locator(id('bank-flow-sign') + ' ' + id('bank-signoff')).first().click();
+  await page.waitForTimeout(1500);
+  const dialog = page.getByRole('button', { name: 'Sign off', exact: true });
+  console.log('  .. asks: ' + (await dialog.count()) + ' ' + (await text(page, 'bank-signoff-reach')));
+  if (await dialog.count()) await dialog.last().click();
+  await page.waitForTimeout(1200);
+  const toast = flat((await page.locator('.toast, [role="status"]').allInnerTexts().catch(() => [])).join(' | '));
+  await page.waitForTimeout(5000);
+  await shot(page, '9-step4-after');
+  ok(/Signed off\./.test(toast), 'the firm signs off: "Signed off." (saw ' + toast.slice(0, 200) + ')');
+  const log = await call('/api/books/bank/log?account=1500', shop.token);
+  const kept = ((log.body && log.body.statements) || [])[0] || {};
+  console.log('  .. kept: ' + log.status + ' ' + flat(JSON.stringify(kept)).slice(0, 400));
+  ok(/firm|Rig/i.test(JSON.stringify([kept.by_firm, kept.by_name, kept.by])) && !!kept.by_firm, 'person and firm are kept (by ' + kept.by_name + ', firm ' + JSON.stringify(kept.by_firm) + ')');
+  const words = await text(page, 'bank-flow-takeback'), back = await page.getByText('Re-open', { exact: false }).count();
+  ok(words === 'Only the owner can take this back.' && !back, 'step 4 says who can take it back (saw "' + words + '", re-open offers ' + back + ')');
+  const signedLine = await text(page, 'bank-signed-line');
+  ok(!!signedLine && !/\(owner\)/.test(signedLine), 'the signed line does not call the firm the owner (saw "' + signedLine + '")');
+  const tried = await fetch(process.env.API + '/api/books/bank/statements/' + kept.seq + '/reopen', { method: 'POST', headers: { authorization: 'Bearer ' + firm.token, 'content-type': 'application/json', 'x-books-for': shop.entity, 'x-books-store': shop.entity, 'x-books-role': 'adviser','x-device-id': process.env.CB_DEVICE_ID || 'sitfull-device-0001' }, body: JSON.stringify({ account: '1500', reason: 'walk' }) });
+  console.log('  .. the firm tries to take it back: ' + tried.status + ' ' + flat(await tried.text()).slice(0, 200));
+}
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   await give();
@@ -121,12 +151,14 @@ async function pickAndAccept(page) {
     await page.click(id('bank-flow-step-needs'));
     await page.waitForTimeout(6000);
     const mine = await text(page, 'bank-flow-owner-only');
-    if (MODE === 'adviser_posts') ok(mine === 'Only the owner can add this one.', 'the deposit line says it is the owner\'s (saw "' + mine + '")');
+    if (MODE === 'adviser_posts' && !process.env.SIGN) ok(mine === 'Only the owner can add this one.', 'the deposit line says it is the owner\'s (saw "' + mine + '")');
     await pickAndAccept(page);
     await home(page, base);
+    if (process.env.SIGN) await signOff(page, base);
     await shot(page, '7-read-again-' + MODE);
     const after = await rows(page);
-    if (MODE === 'adviser_posts') {
+    if (process.env.SIGN) console.log('  .. signed above; rows: ' + after);
+    else if (MODE === 'adviser_posts') {
       ok(/94\.00/.test(after) && /550\.00/.test(after), 'the firm posts: 3 costs in the books (94.00 overdrawn), the 550.00 still apart (saw ' + after + ')');
       ok(refused.length === 0, 'nothing was sent that the server refuses (403: ' + refused.join(' ') + ')');
     } else {
