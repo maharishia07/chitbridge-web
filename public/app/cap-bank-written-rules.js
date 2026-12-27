@@ -128,11 +128,11 @@ function bkwFormHtml(line) {
 }
 /** what a kept rule asks for, in words */
 function bkwWhenWords(when) {
-  const money = (minor) => bkMoney(minor, bkCur());
+  const currency = bkCur();
   const parts = (when.text || []).map((test) => (test.field === 'reference' ? tx('Reference') : tx('Description')) + ' ' + bkwTextHows().filter((one) => one[0] === test.op)[0][1] + ' "' + test.value + '"');
-  if (when.amount_from != null && when.amount_to != null) parts.push(tx('Amount') + ' ' + money(when.amount_from) + ' – ' + money(when.amount_to));
-  else if (when.amount_from != null) parts.push(tx('Amount from') + ' ' + money(when.amount_from));
-  else if (when.amount_to != null) parts.push(tx('Amount up to') + ' ' + money(when.amount_to));
+  if (when.amount_from != null && when.amount_to != null) parts.push(tx('Amount') + ' ' + bkMoney(when.amount_from, currency) + ' – ' + bkMoney(when.amount_to, currency));
+  else if (when.amount_from != null) parts.push(tx('Amount from') + ' ' + bkMoney(when.amount_from, currency));
+  else if (when.amount_to != null) parts.push(tx('Amount up to') + ' ' + bkMoney(when.amount_to, currency));
   if (when.day_from != null) parts.push(tx('Day of month from') + ' ' + when.day_from);
   if (when.day_to != null) parts.push(tx('Day of month up to') + ' ' + when.day_to);
   if (when.account) parts.push(tx('Only this bank account') + ' (' + when.account + ')');
@@ -160,10 +160,10 @@ function bkwOpen(line) {
 }
 /** one amount line into the rule's two ends; a figure that is no number is left as typed so the server refuses it in words */
 function bkwAmountInto(when, cond) {
-  const money = (typed) => CBMoney.toMinor(typed.replace(/,/g, ''), bkCur()),
+  const minorOf = (typed) => CBMoney.toMinor(typed.replace(/,/g, ''), bkCur()),
     upper = { to: cond.v, between: cond.w }[cond.how];
-  if (cond.how !== 'to' && cond.v) when.amount_from = money(cond.v);
-  if (upper) when.amount_to = money(upper);
+  if (cond.how !== 'to' && cond.v) when.amount_from = minorOf(cond.v);
+  if (upper) when.amount_to = minorOf(upper);
 }
 function bkwDayInto(when, cond) {
   if (cond.v) when.day_from = Number(cond.v);
