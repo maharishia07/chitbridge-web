@@ -88,8 +88,7 @@ async function saidWalk({ open, S, ok, settle }, vp) {
   await p.click(sel('bank-signoff-see-parked'));
   await p.waitForSelector(sel('bank-suspense-list'), { timeout: 8000 }).catch(() => {});
   ok('B14', (await p.locator(sel('bank-suspense-list')).count()) === 1, vp.width + ': "See what is parked" opens the list');
-  await p.goBack();
-  await p.goBack();
+  await p.evaluate(() => bankHubShow('1500', 'statements', ''));
   await p.waitForSelector(sel('bank-flow-account'), { timeout: 8000 }).catch(() => {});
   await p.route('**/api/books/bank/statement-files/*/file', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"Failed","message":"stand-in: not opened"}' }));
   await p.click(sel('bank-flow-statements') + ' summary');
