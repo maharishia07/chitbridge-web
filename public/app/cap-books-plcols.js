@@ -140,6 +140,8 @@ function plcBookChart(reply, columns, currency, mount, show) {
     options: Object.assign({ valueLabels: 'inside', firstView: 'columns', width }, plcLooks(reply, columns, currency))
   };
 }
+/** the chart's spoken name, one home for both forms of the page */
+function plcChartAria() { return tx('Profit and loss by period'); }
 /** the shared chart's words for these charts, one place for both forms of the page */
 function plcChartWords() {
   return { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Period'), amount: tx('Amount'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') };
@@ -161,7 +163,7 @@ function plcChartMount(body, reply, columns, currency) {
     titleOf = chart.title,
     view = window.CBDraw.seriesMount(mount, chart.points(), Object.assign({
     title: titleOf(), headHtml: showHTML(),
-    tid: 'pl-cols-chart', storeKey: 'cb.pl.chartView', codes: { view: 'CMP040-S01' }, aria: tx('Profit and loss by period'),
+    tid: 'pl-cols-chart', storeKey: 'cb.pl.chartView', codes: { view: 'CMP040-S01' }, aria: plcChartAria(),
     words: plcChartWords()
   }, chart.options));
   mount.addEventListener('change', (event) => {

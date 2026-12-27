@@ -52,13 +52,13 @@
   function periods(today, fyFrom, booksStart) {
     var list = [['ytd:0', root.tx('This year to date')], ['quarter:0', root.tx('This quarter')], ['quarter:-1', root.tx('Last quarter')]];
     var now = Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7)) - 1; /* sum-ok: a count of months, no money */
-    var first = Number(fyFrom.slice(0, 4)) * 12 + Number(fyFrom.slice(5, 7)) - 1;
+    var first = Number(fyFrom.slice(0, 4)) * 12 + Number(fyFrom.slice(5, 7)) - 1; /* sum-ok: a count of months, no money */
     for (var index = now; index >= first; index--) {
       list.push(['mtd:' + (index - now), root.monthNames('short')[index % 12] + ' ' + Math.floor(index / 12)]);
     }
     list.push(['year:0', root.tx('Last year')]);
     var month = function (at) { return root.monthNames('short')[at % 12] + ' ' + Math.floor(at / 12); };
-    var started = booksStart ? Number(booksStart.slice(0, 4)) * 12 + Number(booksStart.slice(5, 7)) - 1 : first;
+    var started = booksStart ? Number(booksStart.slice(0, 4)) * 12 + Number(booksStart.slice(5, 7)) - 1 : first; /* sum-ok: a count of months, no money */
     for (var year = first - 24, back = -1; year + 11 >= started; year -= 12, back--) list.push(['year:' + back, month(year) + ' – ' + month(year + 11)]);
     return list.concat([['custom', root.tx('Other dates')]]);
   }
@@ -146,7 +146,7 @@
     var row = [reply.profit_minor].concat(reply.compare ? prior.profit_minor : []);
     var of = function (bp) { return bp == null ? '' : root.bkSharePct(bp) + ' ' + escaped(translate('of income')); };
     var income = ((reply.by_line || {}).income || []);
-    var costs = reply.total_expense_minor === 0 ? escaped(translate('None in this period')) : of(reply.total_expense_share_bp);
+    var costs = reply.total_expense_minor === 0 ? escaped(translate('None in this period')) : of(reply.total_expense_share_bp); /* sum-ok: a zero test of the server's total, nothing is added */
     var profit = typeof reply.profit_minor !== 'number' ? '' : tileHTML('profit', root.bkProfitWord(row), root.bkMoney(root.bkProfitShown(reply.profit_minor, row), reply.currency),
       [of(reply.profit_share_bp), escaped(translate('before income tax'))].filter(Boolean).join(', ') + wasWords(reply, prior.profit_minor, row, 'plm-was'));
     return '<div class="plm-tiles">' + tileHTML('income', translate('Income'), root.bkMoney(reply.total_income_minor, reply.currency), escaped(income.length === 1 ? income[0].label : '') + wasWords(reply, prior.total_income_minor, null, 'plm-was-income')) +
@@ -264,7 +264,7 @@
     part.innerHTML = '<div class="cb-chart-frame" data-testid="pl-cols-chart"></div>';
     var mount = part.firstChild;
     var chart = root.plcBookChart(reply, columns, reply.currency, mount, SHOWN[picked || 'profit']);
-    var points = chart.points(), options = Object.assign({ title: chart.title(), tid: 'pl-cols-chart', aria: root.tx('Profit and loss by period'), words: root.plcChartWords(), codes: { view: 'CMP040-S01' } }, chart.options, { view: chartType(), headline: false });
+    var points = chart.points(), options = Object.assign({ title: chart.title(), tid: 'pl-cols-chart', aria: root.plcChartAria(), words: root.plcChartWords(), codes: { view: 'CMP040-S01' } }, chart.options, { view: chartType(), headline: false });
     root.CBDraw.seriesMount(mount, points, options);
   }
 
@@ -275,15 +275,6 @@
     node.id = 'plm_window';
     node.src = '/app/books-ledger-window.js?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : '');
     root.document.head.appendChild(node);
-  }
-
-  /** the choices put in the title line's box when the page has one; else the words to stand at the top of the page */
-  function placeChoices(reply, months) {
-    var host = typeof root.bkTitleMore === 'function' ? root.bkTitleMore() : null;
-    var choices = choicesHTML(reply, months ? reply.by : 'whole');
-    if (!host) return choices;
-    host.innerHTML = choices;
-    return '';
   }
 
   /** the table under the tiles, dressed; a whole period's comparison gets its explanations */
@@ -361,6 +352,15 @@
     shut[key] = !shut[key];
     again();
   }
+
+  /** the way out of a filtered or folded table: Escape shows every part again */
+  function showAll() {
+    picked = '';
+    shut = {};
+    again();
+  }
+  var narrowed = function () { return !!(picked || shut.income || shut.expense) && !!root.document.querySelector('[data-testid="pl-bar"]'); };
+  if (root.CBSheetKeys) root.CBSheetKeys.exitWhen('plm-narrowed', showAll, narrowed);
 
   /** a choice kept on the device, and the page read again */
   function keep(key, value) {

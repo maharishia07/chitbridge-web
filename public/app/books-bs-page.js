@@ -14,8 +14,6 @@
   var VIEWS = [['day', 'One day'], ['months', 'Month by month'], ['chart', 'Chart']];
   var TYPES = [['line', 'Line'], ['columns', 'Columns'], ['bars', 'Bars']];
   var COMPARES = [['month', 'A month ago'], ['year', 'A year ago'], ['none', 'No comparison']];
-  var EVERY = [['month', 'Months'], ['quarter', 'Quarters'], ['half', 'Half years'], ['year', 'Years'], ['yoy', 'Year on year']]; /* requirements 14-17: the sheet at the end of each period */
-  var COUNT = { quarter: 4, half: 4, year: 3 };
   var DOWNLOADS = [['print', 'Print'], ['pdf', 'Print or save as PDF'], ['csv', 'CSV file (Excel opens it)']];
   var SIDES = ['assets', 'liabilities', 'equity'];
   var SIDE_WORDS = { assets: 'Assets', liabilities: 'Liabilities', equity: 'Equity' };
@@ -77,16 +75,13 @@
   function comparing() {
     return !!(root.CBCompare && root.CBCompare.on());
   }
-  /** what GET /bs is asked for periods side by side; null = the month view as it was */
+  /** what GET /bs is asked for periods side by side (the chooser every report shares); null = the month view as it was */
   function periodsAsked() {
-    if (!comparing() || !page.by || page.by === 'month') return null;
-    if (page.by === 'yoy') return { by: 'quarter', count: 2, every: 'year', last: root.CBCompare.lastFinished('quarter') };
-    return { by: page.by, count: COUNT[page.by] };
+    return comparing() && root.CBCompare.active('bs') ? root.CBCompare.query('bs') : null;
   }
   /** the reply without the leading periods that stand wholly before the books; nothing is added up, columns are only left out */
   function trimmed(series) {
-    var from = 0;
-    while (from < series.months.length - 1 && series.months[from].before_books) from += 1; /* sum-ok: a count of columns */
+    var from = root.CBCompare.leading(series.months);
     if (!from) return series;
     var shorn = function (entry) {
       var out = Object.assign({}, entry);
@@ -108,19 +103,22 @@
   /** the same code stands on two sides (an overdrawn bank): a ledger is known by its side and code, else its role */
   function rowKey(row) { return 'l:' + row.side + ':' + (row.code || row.role); }
 
-  /** the boxes of the one-day sheet: the day and what stands beside it */
+  /** the boxes of the one-day sheet: the day, what stands beside it and, where the chooser is on, its "Compare by" (a pick there opens the columns) */
   function dayMenus(today) {
     var list = days(today, page.reply.fy_from || root.bkFyFrom());
-    return [
+    var chooser = comparing();
+    var row = [
       { key: 'day', label: root.tx('As at'), value: dayValue(list), options: list, testid: 'bsp-day', plain: true, bare: true },
-      { key: 'compare', label: root.tx('Compare'), value: root.cbBsForm.besideNow(), options: words(COMPARES), testid: 'bsp-compare', plain: true }
+      { key: 'compare', label: root.tx(chooser ? 'Beside' : 'Compare'), value: root.cbBsForm.besideNow(), options: words(COMPARES), testid: 'bsp-compare', plain: true }
     ];
+    if (chooser) row.push(Object.assign(root.CBCompare.menus('bs')[0], { value: '' }));
+    return row;
   }
   /** the boxes of the columns: how they step and which months; none until the months are held */
   function seriesMenus(today) {
     var row = [];
     if (!page.series) return row;
-    if (comparing()) row.push({ key: 'by', label: root.tx('Columns'), value: page.by || 'month', options: words(EVERY), testid: 'bsp-by', plain: true });
+    if (comparing()) row.push.apply(row, root.CBCompare.menus('bs'));
     if (!page.series.by) row.push({ key: 'period', label: root.tx('Months'), value: page.period, options: periods(today, root.bkBooksStart()), testid: 'bsp-period', plain: true, bare: true });
     return row;
   }
@@ -496,13 +494,18 @@
     root.BK_BS.asOf = value.slice(2);
     root.bkBsPick('custom');
   }
+  /** a choice of the chooser: on the one-day sheet it opens the columns */
+  function columnsChosen() {
+    if (viewNow() === 'day') keep('cb_bs_view', 'months');
+    return refresh();
+  }
   /** what a choice in the row does */
   function chose(key, value) {
     if (key === 'view') { keep('cb_bs_view', value); return refresh(); }
     if (key === 'type') { keep('cb_bs_chart', value); return paint(); }
     if (key === 'shown') return show(value);
     if (key === 'period') { page.period = value; return refresh(); }
-    if (key === 'by') { page.by = value; return refresh(); }
+    if (comparing() && root.CBCompare.choose('bs', key, value)) return columnsChosen();
     if (key === 'compare') { root.cbBsForm.beside(value); return root.cbBsForm.paint(page.body, page.reply); }
     if (key === 'download') return download(value);
     return pickDay(value);
