@@ -24,3 +24,8 @@
 .bfl-step{flex:1 1 150px;border-color:var(--line,#E6DCC4)}
 .bfl-step.is-on{background:var(--green,#1F5F5B);color:#fff}
 @media (max-width:700px){.bfl-graph{display:none}.bfl-table th:nth-child(2){display:none}}
+.bfl-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3, 12px); margin-bottom: var(--sp-3, 12px); }
+.bfl-tiles > div { border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px; background: var(--card); }
+.bfl-tiles b { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.bfl-tiles span, .bfl-table small { display: block; color: var(--ink-2); font-size: .85rem; }
+@media (max-width: 700px) { .bfl-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

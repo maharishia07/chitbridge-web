@@ -56,7 +56,14 @@ async function home(page) {
     await home(page);
     await shot(page, '1-list');
     const row = flat(await page.locator('[data-testid^="bank-flow-row-"]').first().innerText());
-    ok(/23 Nov 2026/.test(row) && /9 lines/.test(row) && /0\.00/.test(row), 'the list: last statement 23 Nov, 9 lines to do, books 0.00 (saw ' + row + ')');
+    ok(/23 Nov 2026/.test(row) && /233\.00/.test(row) && /0\.00/.test(row), 'the list: bank 233.00 overdrawn on 23 Nov, books 0.00 (saw ' + row + ')');
+    const tiles = {};
+    for (const name of ['accounts', 'books', 'bank', 'open']) tiles[name] = await text(page, 'bank-flow-tile-' + name);
+    ok(tiles.accounts === '1' && /0\.00/.test(tiles.books) && /233\.00/.test(tiles.bank) && tiles.open === '9', 'the four tiles: 1 account, books 0.00, at the bank 233.00 overdrawn, 9 lines to answer (saw ' + JSON.stringify(tiles) + ')');
+    const code = await page.locator('[data-testid^="bank-flow-diff-"]').first().innerText();
+    ok(/233\.00/.test(code), 'the difference is the bank less the books on the bank\'s day: 233.00 (saw ' + code + ')');
+    ok(await page.evaluate(() => CBBooksActing.opensOnBank('adviser') && CBBooksActing.opensOnBank('auditor')), 'with the switch on, an accountant\'s and an auditor\'s seat open a client on Bank');
+    ok(await page.evaluate(() => { localStorage.removeItem('cb_books_form'); const off = CBBooksActing.opensOnBank('adviser'); localStorage.setItem('cb_books_form', 'bankflow'); return !off; }), 'with the switch off, not');
     ok((await page.locator(id('bank-flow-add')).count()) === 1, 'one title button: Add a statement');
 
     await page.locator('[data-testid^="bank-flow-open-"]').first().click();
