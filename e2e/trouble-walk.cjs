@@ -23,14 +23,17 @@ const OVERVIEW = {
   compare: { how: 'year', from: '2025-07-01', to: '2025-12-26' }, may_read_risk: true, cost_hidden: false,
   side_groups: { rcv: { count: 3, total_minor: 1260000 }, cadv: { count: 0, total_minor: 0 }, adv: { count: 0, total_minor: 0 }, pay: { count: 2, total_minor: -480000 } },
   side_net: { customer: { owed_minor: 1260000, paid_ahead_minor: 0, net_minor: 1260000 }, supplier: { owed_minor: 480000, paid_ahead_minor: 0, net_minor: 480000 } },
-  income: { minor: 8420000, prior_minor: 7900000 }, expenses: { minor: 3150000, prior_minor: 3000000 }, profit: { minor: 5270000, prior_minor: 4900000 }, sales: { minor: 8600000, prior: { minor: 8000000 }, change_bp: 750 },
+  income: { minor: 8420000, prior_minor: 7900000, change_bp: 658 }, expenses: { minor: 3150000, prior_minor: 3000000, change_bp: 500 }, profit: { minor: 5270000, prior_minor: 4900000, change_bp: 755 }, sales: { minor: 8600000, prior: { minor: 8000000 }, change_bp: 750 },
   aged_totals: {
     customer: { not_due: 1260000, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0, worst: null, no_terms_minor: 0, terms: 'ok', balance_minor: 1260000, not_itemised_minor: 0, books_minor: 1260000 },
     supplier: { not_due: 480000, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0, worst: null, no_terms_minor: 0, terms: 'ok', balance_minor: -480000, not_itemised_minor: 0, books_minor: -480000 } },
-  to_collect: { minor: 1260000, parties: 3 }, to_pay: { minor: 480000, parties: 2 }, bars: [{ from: '2026-12-01', to: '2026-12-26', sold_minor: 900000, running: true, last_year_minor: null }],
+  to_collect: { minor: 1260000, parties: 3 }, to_pay: { minor: 480000, parties: 2, held_minor: 0, held_bills: 0 }, bars: [{ from: '2026-12-01', to: '2026-12-26', sold_minor: 900000, running: true, last_year_minor: null }],
   weekdays: [{ iso: 1, day: '2026-12-21', sold_minor: 180000, last_year_day: '2025-12-22', last_year_minor: null }],
   profit_by_month: [month('2026-07-01', '2026-07-31', 1400000, 500000), month('2026-12-01', '2026-12-26', 920000, 400000, true)],
-  cash: { opening_minor: 2345000, gst: { payable_minor: 310000, due_date: '2027-01-21', short: 'BAS', period_label: 'Dec 2026' } }
+  gross: null, profit_share_bp: null,
+  cash: { days: 30, opening_minor: 2345000, overdraft_minor: 0, overdraft_words: null, in_transit: [], in_transit_minor: 0, headline_includes: [], headline_minor: 2345000,
+    gst: { payable_minor: 310000, owed_total_minor: 310000, due_date: '2027-01-21', counted: true, estimated: false, why: null, form: 'BAS', short: 'BAS' },
+    closing_minor: 2035000, series: [], lowest: { date: '2027-01-21', balance_minor: 2035000 }, shortfall: null, words: null }
 };
 const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
