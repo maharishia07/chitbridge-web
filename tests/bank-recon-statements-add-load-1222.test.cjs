@@ -115,7 +115,7 @@ const load = (box, name) => {
   // checked
   st.BANK_PAGE.accts = [{ code: 7, currency: 'AUD' }];
   st.bkCur = () => 'AUD';
-  st.parsed = { ok: true, lines: [{ date: '2026-04-01' }, { date: '2026-04-30' }], account: '99887766' };
+  st.parsed = { ok: true, lines: [{ date: '2026-04-01', debit_minor: 1 }, { date: '2026-04-30', credit_minor: 1 }], account: '99887766' }; /* a real line carries money: the one reader drops a row with none */
   same(await st.bkstChecked('csv', 7), { ok: true, period: { from: '2026-04-01', to: '2026-04-30' }, currency: 'AUD', hash: 'a'.repeat(64), closing: 4200, account: '****7766' });
   same(st.lastParse, { format: 'auto', preset: 'preset', mapping: 'mapping', country: 'AU' }, 'the one reader gets the account layout');
   st.parsed = null;
