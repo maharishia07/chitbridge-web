@@ -161,6 +161,91 @@ async function home(page) {
     const diff = flat((await page.locator('[data-testid^="bank-flow-diff-"]').allInnerTexts())[0]), books = flat((await page.locator('[data-testid^="bank-flow-books-"]').allInnerTexts())[0]);
     ok(/10\.00/.test(books) && /231\.00/.test(diff), 'read again after Accept of the fee: books 10.00 overdrawn, difference 231.00 (saw ' + books + ' | ' + diff + ')');
 
+    /* the three choices above step 2: put off, found again, added, taken back, added again. HAND (December): bank 241.00 overdrawn; with the fee in the books they say 10.00 and the difference is 231.00; taken back they say 0.00 and it is 241.00 */
+    const month = async (key) => {
+      await home(page);
+      await page.locator('[data-testid^="bank-flow-open-"]').first().click();
+      await page.click(id('bank-flow-month-' + key));
+      await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
+      await page.click(id('bank-flow-step-needs'));
+      await page.waitForSelector(id('bank-flow-pick'), { timeout: 30000 });
+      await page.waitForTimeout(3000);
+    };
+    const choices = async () => (await page.locator(id('bank-flow-show') + ' option').allInnerTexts()).map(flat).join(' / ');
+    const choose = async (value) => { await page.selectOption(id('bank-flow-show'), value); await page.waitForTimeout(1500); };
+    const widths = async (name) => {
+      for (const [width, height] of [[1366, 768], [1100, 700], [390, 844]]) {
+        await page.setViewportSize({ width, height });
+        await page.waitForTimeout(800);
+        await page.screenshot({ path: path.join(OUT, name + '-' + width + '.png') });
+      }
+      await page.setViewportSize({ width: 1138, height: 700 });
+    };
+    const openCard = async (words) => { await page.locator(id('bank-flow-line')).filter({ hasText: words }).locator(id('bank-flow-answer') + ', ' + id('bank-flow-change')).click(); await page.waitForSelector(id('bank-line-later'), { timeout: 20000 }); };
+    const standing = async () => { await home(page); return flat((await page.locator('[data-testid^="bank-flow-books-"]').allInnerTexts())[0]) + ' | ' + flat((await page.locator('[data-testid^="bank-flow-diff-"]').allInnerTexts())[0]); };
+    await month('2026-12');
+    ok(await choices() === 'To answer (1) / For later (0) / Answered (1)', 'after the Accept: one line to answer, none for later, one answered (saw ' + await choices() + ')');
+    await openCard('CREDIT INTEREST');
+    await page.click(id('bank-line-later'));
+    await page.waitForTimeout(1500);
+    ok(await choices() === 'To answer (0) / For later (1) / Answered (1)', 'Ask me later moves the line to For later (saw ' + await choices() + ')');
+    await choose('later');
+    await widths('19-for-later');
+    ok((await page.locator(id('bank-flow-line')).filter({ hasText: 'CREDIT INTEREST' }).count()) === 1, 'For later lists the line put off');
+    await openCard('CREDIT INTEREST');
+    await page.click(id('bank-line-later'));
+    await page.waitForTimeout(1500);
+    await choose('answer');
+    await widths('20-to-answer');
+    ok(await choices() === 'To answer (1) / For later (0) / Answered (1)', 'put back, it is under To answer again (saw ' + await choices() + ')');
+    await choose('answered');
+    await widths('21-answered');
+    const done = flat((await page.locator(id('bank-flow-done')).allInnerTexts()).join(' ; '));
+    ok((await page.locator(id('bank-flow-done')).count()) === 1 && /01 Dec 2026/.test(done) && /MONTHLY ACCOUNT FEE/.test(done) && /10\.00/.test(done) && (await text(page, 'bank-flow-did')).length > 0 && (await page.locator(id('bank-line-undo')).count()) === 1, 'Answered: date, words, amount, what did it and Undo (saw ' + done + ')');
+    await page.evaluate(() => { window.realSeat = window.bkReadOnlySeat; window.bkReadOnlySeat = () => true; window.bankStmtPaint(); });
+    await page.waitForTimeout(800);
+    ok((await page.locator(id('bank-flow-done')).count()) === 1 && (await page.locator(id('bank-line-undo')).count()) === 0, 'a person who only reads sees the line and no Undo');
+    await page.evaluate(() => { window.bkReadOnlySeat = window.realSeat; window.bankStmtPaint(); });
+    await page.waitForTimeout(800);
+    await page.click(id('bank-line-undo'));
+    await page.locator('[name="en_reason"]').fill('added to the wrong account');
+    await page.getByRole('button', { name: 'Reverse', exact: true }).last().click();
+    await page.waitForTimeout(9000);
+    ok(await choices() === 'To answer (2) / For later (0) / Answered (0)', 'after Undo, with no reload, the line is under To answer and Answered is one less (saw ' + await choices() + ')');
+    await shot(page, '22-after-undo');
+    const undone = await standing();
+    ok(/^0\.00 \| .*241\.00/.test(undone), 'the books say 0.00 and the difference is 241.00 (saw ' + undone + ')');
+    await month('2026-12');
+    await page.click(id('bank-flow-all'));
+    await page.locator(id('bank-flow-line')).filter({ hasText: 'CREDIT INTEREST' }).locator(id('bank-flow-tick')).uncheck();
+    if (await page.locator(id('bank-flow-common-account')).count()) {
+      await page.selectOption(id('bank-flow-common-account'), fee);
+      if ((await page.locator(id('bank-flow-common-tax_kind')).count()) && !(await page.locator(id('bank-flow-common-tax_kind')).inputValue())) await page.locator(id('bank-flow-common-tax_kind')).selectOption({ index: 1 });
+      await page.waitForTimeout(2000);
+    }
+    await page.click(id('bank-flow-accept'));
+    await page.waitForTimeout(1500);
+    if (await confirm.count()) { await confirm.last().click(); await page.waitForTimeout(2500); }
+    await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
+    await page.waitForTimeout(9000);
+    const added = await standing();
+    ok(/10\.00/.test(added) && /231\.00/.test(added), 'added again once: books 10.00 overdrawn, difference 231.00, nothing twice (saw ' + added + ')');
+    await month('2026-12');
+    ok(await choices() === 'To answer (1) / For later (0) / Answered (1)', 'and one line answered (saw ' + await choices() + ')');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await month('2026-10');
+    await page.locator(id('bank-flow-line')).first().evaluate((row) => row.scrollIntoView({ block: 'start' }));
+    await page.waitForTimeout(800);
+    const whole = await page.locator(id('bank-flow-line')).evaluateAll((list) => list.filter((row) => { const box = row.getBoundingClientRect(); return box.top >= 0 && box.bottom <= window.innerHeight; }).length);
+    await page.screenshot({ path: path.join(OUT, '23-five-lines-390.png') });
+    ok(whole >= 5, 'at 390 five whole lines are in sight (saw ' + whole + ')');
+    await page.setViewportSize({ width: 1100, height: 700 });
+    await page.waitForTimeout(800);
+    const tall = await page.locator(id('bank-flow-line')).evaluateAll((list) => Math.max(...list.map((row) => Math.round(row.getBoundingClientRect().height))));
+    await page.screenshot({ path: path.join(OUT, '24-rows-1100.png') });
+    ok(tall <= 44, 'at 1100 a line is one line high (tallest ' + tall + ' px)');
+    await page.setViewportSize({ width: 1138, height: 700 });
+
     /* one row of months, '1 bank account', a count never taken. Lines before the books start are NOT walked here (these shops' books start before every month the page shows): hand cases in bank-flow-rest.test.cjs */
     await home(page);
     await page.locator('[data-testid^="bank-flow-open-"]').first().click();
