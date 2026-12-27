@@ -206,7 +206,10 @@ async function month(page, account, key) {
     if (await yes.count()) await yes.last().click();
     await page.waitForTimeout(9000);
     await shot(page, '11-accepted-laptop');
-    /* the 55.00 just accepted teaches the payee, so the 88.00 is now guessed to the same account: the line says it is over the rule's limit */
+    /* the payee is also one the person has answered before (taught through the api's own door, to the rule's account, at 88.00), so the 88.00 is guessed to the same account: the line says it is over the rule's limit */
+    const ruled = (await get('/api/books/bank/rules')).conditions || [], stamp = await page.evaluate(() => bkrPackStamp());
+    const taught = await call('POST', '/api/books/bank/rules', { rules: [{ act: 'teach', side: 'out', key: 'GLOBEX WINDOW', answer: ruled[0] && ruled[0].event, pack: stamp, max_minor: 8800 }] }, token);
+    ok('the person\'s earlier answer for this payee is kept by the api', taught.status < 300, taught.status + ' ' + JSON.stringify(taught.body).slice(0, 200));
     page = await open(browser, base, session, { width: 1366, height: 768 }, posted);
     await add(page, NOV, 'nov-again.csv');
     await month(page, bank.account_id, '2026-11');
