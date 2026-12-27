@@ -82,7 +82,7 @@ async function home(page) {
     await page.locator(id('bank-group')).first().click();
     await page.waitForTimeout(3000);
     await shot(page, '3b-window');
-    ok((await page.locator(id('bank-group-window')).count()) === 1, 'a payee opens the large window');
+    ok((await page.getByText(/2 of 2 picked/).count()) + (await page.getByText(/3 of 3 picked/).count()) === 1, 'a payee opens the large window with its lines ticked');
     await page.click(id('ledger-window-close'));
     await page.waitForTimeout(1000);
     for (const step of [['statements', '4-step1', 'bank-flow-files'], ['all', '5-step3', 'bank-flow-month-row'], ['months', '6-step4', 'bank-flow-month-row']]) {
@@ -124,13 +124,23 @@ async function home(page) {
     ok(/^2 of 2/.test(picked) && /2\.00/.test(moneyIn) && /10\.00/.test(moneyOut), 'Select all takes both lines: money in 2.00, money out 10.00 (saw ' + [picked, moneyIn, moneyOut].join(' | ') + ')');
     await page.click(id('bank-flow-accept'));
     await page.waitForTimeout(1500);
+    ok(/^2 lines need an account/.test(await text(page, 'bank-flow-need')) && !(await page.getByRole('button', { name: 'Yes, add them', exact: true }).count()), 'Accept with no account asks for it and adds nothing');
+    await shot(page, '10b-need-account');
+    const fee = await page.locator(id('bank-flow-common-account') + ' option').evaluateAll((list) => (list.filter((one) => /bank.*(fee|charge)|fees/i.test(one.textContent))[0] || {}).value || '');
+    console.log('  .. accounts offered: ' + flat((await page.locator(id('bank-flow-common-account') + ' option').allInnerTexts()).join(' ; ')));
+    await page.selectOption(id('bank-flow-common-account'), fee);
+    if (!(await page.locator(id('bank-flow-common-tax_kind')).count() === 0) && !(await page.locator(id('bank-flow-common-tax_kind')).inputValue())) await page.locator(id('bank-flow-common-tax_kind')).selectOption({ index: 1 });
+    await page.waitForTimeout(2000);
+    await page.locator(id('bank-flow-line')).filter({ hasText: 'CREDIT INTEREST' }).locator(id('bank-flow-tick')).uncheck(); /* money in has no common pick: it is answered on its own card */
+    await page.click(id('bank-flow-accept'));
+    await page.waitForTimeout(1500);
     await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
     await page.waitForTimeout(9000);
     await shot(page, '11-accepted');
     await home(page);
     await shot(page, '12-read-again');
     const diff = flat((await page.locator('[data-testid^="bank-flow-diff-"]').allInnerTexts())[0]), books = flat((await page.locator('[data-testid^="bank-flow-books-"]').allInnerTexts())[0]);
-    ok(/8\.00/.test(books) && /233\.00/.test(diff), 'read again after Accept: books 8.00 overdrawn, difference 233.00 (saw ' + books + ' | ' + diff + ')');
+    ok(/10\.00/.test(books) && /231\.00/.test(diff), 'read again after Accept of the fee: books 10.00 overdrawn, difference 231.00 (saw ' + books + ' | ' + diff + ')');
 
     await page.setViewportSize({ width: 390, height: 800 });
     await home(page);

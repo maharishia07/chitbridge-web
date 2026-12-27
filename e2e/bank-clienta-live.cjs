@@ -92,20 +92,64 @@ let cheque = {};
     await shot(page, '2-select-all-laptop');
     console.log('  .. lines: ' + (await page.locator(id('bank-flow-line')).allInnerTexts()).map(flat).join(' ; '));
     console.log('  .. SELECT ALL takes ' + JSON.stringify(s) + ' (the hand case wants in 2,200.00 and out 1,622.00, which needs every line answered first)');
-    const n = Number((s.picked.match(/^(\d+)/) || [])[1] || 0);
-    if (n) {
-      await page.click(id('bank-flow-accept'));
+    ok(/^4 of 4/.test(s.picked) && /2,200\.00/.test(s.in) && /1,622\.00/.test(s.out), '2 select all: 4 of 4, money in 2,200.00, money out 1,622.00 (saw ' + JSON.stringify(s) + ')');
+    const line = (words) => page.locator(id('bank-flow-line')).filter({ hasText: words });
+    /* rent and fee picked by hand, each on its own line; the sale is money in (its own card) and the transfer is not for today */
+    const pick = async (words, account, kind) => {
+      const list = line(words).locator(id('bank-flow-own-account'));
+      const value = await list.locator('option').evaluateAll((all2, re) => (all2.filter((one) => new RegExp(re, 'i').test(one.textContent))[0] || {}).value || '', account);
+      await list.selectOption(value);
       await page.waitForTimeout(1500);
-      await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
-      await page.waitForTimeout(9000);
-      await shot(page, '3-accepted-laptop');
-    }
+      const tax = line(words).locator(id('bank-flow-own-tax_kind'));
+      if (await tax.count()) {
+        const want = await tax.locator('option').evaluateAll((all2, re) => (all2.filter((one) => new RegExp(re, 'i').test(one.textContent))[0] || {}).value || '', kind);
+        if (kind && want && !(await tax.inputValue())) await tax.selectOption(want);
+      }
+      await page.waitForTimeout(2000);
+    };
+    console.log('  .. accounts offered: ' + flat((await line('MURRAY RENT').locator(id('bank-flow-own-account') + ' option').allInnerTexts()).join(' ; ')));
+    await pick('MURRAY RENT', 'rent', 'taxable|GST on');
+    await pick('MONTHLY ACCOUNT FEE', 'bank.*(fee|charge)|fees', 'input');
+    await line('CARD SALES').locator(id('bank-flow-tick')).uncheck();
+    await line('TRANSFER TO SAVINGS').locator(id('bank-flow-tick')).uncheck();
+    await shot(page, '2b-picked-laptop');
+    console.log('  .. ' + (await text(page, 'bank-flow-picked')) + ' | need: ' + (await text(page, 'bank-flow-need')));
+    await page.click(id('bank-flow-accept'));
+    await page.waitForTimeout(1500);
+    await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
+    await page.waitForTimeout(9000);
+    await shot(page, '3-accepted-laptop');
     await home(page);
     await shot(page, '5-read-again-laptop');
     t = await tiles(page);
     const after = (await rows(page)).join(' || ');
-    console.log('  .. after Accept of ' + n + ': ' + JSON.stringify(t) + ' rows: ' + after);
-    ok(/11,078\.00/.test(after) && /500\.00/.test(after), '5 after sale, rent and fee: cheque books 11,078.00, the transfer of 500.00 still apart (saw ' + after + ')');
+    ok(/8,878\.00/.test(after) && /1,700\.00/.test(after), '5 after rent and fee: cheque books 8,878.00, difference 1,700.00 (saw ' + after + ')');
+    /* a second statement of the same payees: answered by history. HAND: books 8,878.00 less 1,122.00 = 7,756.00 */
+    await add(page, 'Date,Description,Debit,Credit,Balance\n05/11/2026,MURRAY RENT,1100.00,,9478.00\n12/11/2026,MONTHLY ACCOUNT FEE,22.00,,9456.00', 'cheque-nov.csv', 'business|cheque|1500');
+    await home(page);
+    await page.locator(id('bank-flow-open-' + cheque.account_id)).click();
+    await page.click(id('bank-flow-month-2026-11'));
+    await page.click(id('bank-flow-step-needs'));
+    await page.waitForTimeout(6000);
+    const second = await all();
+    await shot(page, '8-history-laptop');
+    console.log('  .. November lines: ' + (await page.locator(id('bank-flow-line')).allInnerTexts()).map(flat).join(' ; '));
+    ok(/^2 of 2/.test(second.picked) && !(await page.locator(id('bank-flow-need')).count()), 'the second statement comes answered by history (saw ' + second.picked + ' ' + (await text(page, 'bank-flow-need')) + ')');
+    if (!(await page.locator(id('bank-flow-need')).count())) {
+      await page.click(id('bank-flow-accept'));
+      await page.waitForTimeout(1500);
+      await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
+      await page.waitForTimeout(9000);
+      await home(page);
+      const last = (await rows(page)).join(' || ');
+      ok(/7,756\.00/.test(last), 'read again: cheque books 7,756.00 (saw ' + last + ')');
+    }
+    /* the money-in line: what its own card offers */
+    await chequeStep2(page);
+    await line('CARD SALES').locator(id('bank-flow-answer')).click();
+    await page.waitForTimeout(3000);
+    await shot(page, '9-money-in-card');
+    console.log('  .. card: ' + flat(await page.locator('#bgr_host').innerText().catch(() => 'no card')).slice(0, 500));
     await page.setViewportSize({ width: 390, height: 800 });
     await home(page);
     await shot(page, '6-list-phone');
