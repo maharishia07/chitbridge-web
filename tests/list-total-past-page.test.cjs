@@ -10,7 +10,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'list-ctl.js'), 'utf8');
 const lift = (name) => (source.match(new RegExp('  function ' + name + '\\([\\s\\S]*?\\r?\\n  \\}')) || [''])[0];
-const names = ['isTotalLine', 'paintListStep6', 'paintListStep7', 'paintListStep8'];
+const names = ['isTotalLine', 'pastPage', 'paintListStep6','paintListStep7', 'paintListStep8'];
 const paint = new Function('remote', 'rowHTML', 'lineHTML', 'moreControl', 'esc', 'T',
   names.map(lift).join('\n') + '\nreturn function (inst, ctx) { paintListStep6(inst, ctx); paintListStep7(inst, ctx); paintListStep8(inst, ctx); return ctx; };')(
   () => false,

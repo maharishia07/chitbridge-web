@@ -2027,7 +2027,7 @@ ctx.items = itemsOf(inst, ctx.m.rows);
     ctx.items = ctx.items.filter(function (x) { return x.group != null || !(x.g != null && ctx.R.gcol[x.g]); });
     ctx.drawn = ctx.count = 0;
 ctx.total = ctx.items.filter(function (x) { return x.group == null && !isTotalLine(x); }).length; /* a total line is no row of the list: not paged, not counted */
-    ctx.totals = ctx.items.filter(isTotalLine).length; ctx.full = false;
+    ctx.rows = ctx.items.filter(function (x) { return x.group == null; }).length; ctx.full = false; /* every line for the grid's row count, the total too */
     ctx.limit = inst.limit;
     if (ctx.limit > ctx.total) ctx.limit = inst.limit = Math.max(50, Math.min(ctx.limit, ctx.total));
     ctx.body = '';
@@ -2096,7 +2096,7 @@ ctx.total = ctx.items.filter(function (x) { return x.group == null && !isTotalLi
       (ctx.s.view === 'lines' ? ' cbl-lines' : '') +
       (inst.auto ? ' cbl-fit' : '') +
       '" role="' + gridRole(inst, ctx.items) + '" aria-rowcount="' +
-      (ctx.total + ctx.totals) +
+      ctx.rows +
       '">' +
       (ctx.s.view === 'grid' ? ctx.hdr : '') +
       ctx.body +
