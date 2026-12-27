@@ -1,5 +1,5 @@
-/* remind-window-look.cjs - THE REMINDER WINDOW of a bill with no message thread, PAINTED: CB Accounts in a real browser, a stand-in api answering inside the page (nothing leaves the browser; wa.me is cut off).
- * Proof: earlier contact stands on top, newest first; the words are written and can be changed; WhatsApp names the number and opens wa.me with the whole text (an ampersand and a line break intact) only after one record; the record says "opened", never "sent";
+/* remind-window-look.cjs - THE REMINDER WINDOW of a bill with no message thread, PAINTED: CB Accounts in a real browser, a stand-in api answering inside the page (nothing leaves the browser; WhatsApp is cut off).
+ * Proof: earlier contact stands on top, newest first; the words are written and can be changed; WhatsApp names the number and opens (WhatsApp Web on a computer, wa.me on a phone) with the number and the whole text (an ampersand and a line break intact) only after one record; the record says "opened", never "sent";
  * a privacy refusal opens nothing and says why; a number without + gives no WhatsApp and leads to the record; changed words are asked about on Close, the corner and Escape; no sideways scroll at 390.
  * Pictures: e2e/shots/remind-window-{1138,390}.png
  * Run: node e2e/remind-window-look.cjs
@@ -15,6 +15,8 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 const J = (r, status, body) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 const PARTY = '11111111-2222-4333-8444-555555555555';
+/** either address public/app/whatsapp-link.js writes */
+const isWhatsApp = (url) => url.startsWith('https://wa.me/') || url.startsWith('https://web.whatsapp.com/');
 let logged = [], refuse = false, promised = [], filed = [], server = 'new', many = false, unreadHistory = false, billReads = 0;
 /** the window reads the bill again at the press (bkRemindNow): the same open bill, as the server's preview answers it */
 const openBills = [{ against_ref: 'SC-1083', bill_no: 'SC-1083', due_date: '2026-12-01', open_minor: 125000 }];
@@ -105,9 +107,10 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     await there('remind_whatsapp').click();
     await p.waitForTimeout(1500);
     ok(billReads === 1, tag + ': the bill is read again at the press, once: ' + billReads);
-    const link =outside.filter((url) => url.startsWith('https://wa.me/'))[0] || '';
+    const link =outside.filter(isWhatsApp)[0] || '';
     ok(logged.length === 1 && logged[0].kind === 'message' && logged[0].direction === 'out' && /opened in WhatsApp/.test(logged[0].body) && !/sent/i.test(logged[0].body), tag + ': one record, "opened", never "sent": ' + JSON.stringify(logged[0] || null));
-    ok(link.startsWith('https://wa.me/61491570006?text=') && decodeURIComponent(link.split('text=')[1] || '') === 'Hello Harbour & Sons,\nSC-1083 is due.', tag + ': WhatsApp gets the whole text: ' + link.slice(0, 120));
+    ok(await p.evaluate(() => cbWhatsAppLink('61491570006', 'a', { userAgent: 'iPhone' }) === 'https://wa.me/61491570006?text=a'), tag + ': on a phone the same press is wa.me, which opens the app');
+    ok(link.startsWith('https://web.whatsapp.com/send?phone=61491570006&text=') &&decodeURIComponent(link.split('text=')[1] || '') === 'Hello Harbour & Sons,\nSC-1083 is due.', tag + ': WhatsApp gets the whole text: ' + link.slice(0, 120));
     await there('remind_close').click();
     ok(await there('remind_draft').count() === 0 || !(await there('remind_draft').isVisible()), tag + ': words already used close without a question');
     refuse = true; outside.length = 0; logged = []; promised = []; filed = []; server = 'new'; many = true;
@@ -148,7 +151,7 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     const before = ctx.pages().length;
     await there('remind_whatsapp').click();
     await p.waitForTimeout(1500);
-    ok(/asked not to be messaged/.test(await there('remind_note').innerText()) && !outside.some((url) => url.startsWith('https://wa.me/')) && ctx.pages().length === before, tag + ': a refusal opens nothing and says why: ' + await there('remind_note').innerText());
+    ok(/asked not to be messaged/.test(await there('remind_note').innerText()) && !outside.some(isWhatsApp) && ctx.pages().length === before, tag + ': a refusal opens nothing and says why: ' + await there('remind_note').innerText());
     await there('remind_close').click();
     refuse = false;
     const third = await open('0491 570 006');
