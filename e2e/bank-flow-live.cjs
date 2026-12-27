@@ -57,13 +57,13 @@ async function home(page) {
     await shot(page, '1-list');
     const row = flat(await page.locator('[data-testid^="bank-flow-row-"]').first().innerText());
     ok(/23 Nov 2026/.test(row) && /233\.00/.test(row) && /0\.00/.test(row), 'the list: bank 233.00 overdrawn on 23 Nov, books 0.00 (saw ' + row + ')');
-    const tiles = {};
-    for (const name of ['accounts', 'books', 'bank', 'open']) tiles[name] = await text(page, 'bank-flow-tile-' + name);
-    ok(tiles.accounts === '1' && /0\.00/.test(tiles.books) && /233\.00/.test(tiles.bank) && tiles.open === '9', 'the four tiles: 1 account, books 0.00, at the bank 233.00 overdrawn, 9 lines to answer (saw ' + JSON.stringify(tiles) + ')');
+    const total = {};
+    for (const name of ['account', 'books', 'bank', 'todo']) total[name] = await text(page, 'bank-flow-total-' + name);
+    ok(total.account === '1 account' && /0\.00/.test(total.books) && /233\.00/.test(total.bank) && /^9 to answer/.test(total.todo), 'the total row: 1 account, books 0.00, at the bank 233.00 overdrawn, 9 lines to answer (saw ' + JSON.stringify(total) + ')');
     const code = await page.locator('[data-testid^="bank-flow-diff-"]').first().innerText();
     ok(/233\.00/.test(code), 'the difference is the bank less the books on the bank\'s day: 233.00 (saw ' + code + ')');
     ok(await page.evaluate(() => CBBooksActing.opensOnBank('adviser') && CBBooksActing.opensOnBank('auditor')), 'with the switch on, an accountant\'s and an auditor\'s seat open a client on Bank');
-    ok(await page.evaluate(() => { localStorage.removeItem('cb_books_form'); const off = CBBooksActing.opensOnBank('adviser'); localStorage.setItem('cb_books_form', 'bankflow'); return !off; }), 'with the switch off, not');
+    ok(await page.evaluate(() => { localStorage.setItem('cb_books_form', 'none'); const off = CBBooksActing.opensOnBank('adviser'); localStorage.setItem('cb_books_form', 'bankflow'); return !off; }), 'with the switch off, not'); /* off = a saved choice without it: no saved choice is the default, which has it */
     ok((await page.locator(id('bank-flow-add')).count()) === 1, 'one title button: Add a statement');
 
     await page.locator('[data-testid^="bank-flow-open-"]').first().click();
@@ -267,7 +267,7 @@ async function home(page) {
     await page.setViewportSize({ width: 390, height: 800 });
     await home(page);
     await shot(page, '9-phone');
-    ok(/^bank account$/.test(await text(page, 'bank-flow-label-accounts')), '1 bank account, not accounts');
+    ok((await text(page, 'bank-flow-total-account')) === '1 account', '1 account, not accounts');
     await page.evaluate(() => { BKST.data.files.forEach((file) => { file.open_lines = null; }); bankStmtPaint(); });
     await page.waitForTimeout(4000);
     await shot(page, '15-press-to-read');

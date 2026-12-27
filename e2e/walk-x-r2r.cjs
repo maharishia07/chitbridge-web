@@ -30,6 +30,7 @@ const path = require('path'), fs = require('fs'), cp = require('child_process'),
 const W = require('./lib/walk.cjs');
 const books = require('./lib/books-api.cjs');
 const C = require('./lib/contract.cjs');
+const P = require('./lib/new-pages.cjs');
 
 const REAL = process.argv.includes('--real');
 const argOf = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
@@ -212,12 +213,13 @@ W.run('x-r2r', async (w) => {
       return { ok: h === '#ledgers' && !!want && money(closing) === money(want), saw: 'TB Cash ' + want + ' · the Cash ledger says Closing ' + (closing || '(none)') };
     });
     await w.step('D6c', 'Balance sheet: the two Totals agree on screen', async () => {
-      await open(page, base, 'bs'); const t = await content(page);
-      const tots = (t.match(/Total\s+-?[^\s\d-]*-?[\d,.]+/g) || []).map((x) => money(x.replace(/^Total\s+/, '')));
-      return { ok: tots.length >= 2 && tots[0] === tots[tots.length - 1], saw: tots.join(' · ') };
+      await open(page, base, 'bs');
+      const tots = [];
+      for (const id of ['bs-total-assets', 'bs-total-le']) tots.push(money(await page.locator(T(id)).first().innerText().catch(() => '')));
+      return { ok: tots[0] > 0 && tots[0] === tots[1], saw: tots.join(' · ') };
     });
     await w.step('D2', 'step 2 day close: the Day book carries the counter\'s posted walk-in days', async () => {
-      await open(page, base, 'daybook'); const t = await content(page);
+      await open(page, base, 'daybook'); await P.documentColumn(page); const t = await content(page);
       const n = (t.match(/Walk-in day/g) || []).length;
       return { ok: n > 0, saw: n + ' walk-in day rows on the first page' + (SHOP === 'AU' ? ' (AU: the engine does not fold the GST head — see E1)' : '') };
     });
@@ -226,12 +228,12 @@ W.run('x-r2r', async (w) => {
     {
     await w.step('D1a', 'step 1 an entry: ＋ Entry → Pay expense → Rent, cash, dated in a CLOSED month → the server refuses in words, with its fix (and nothing else)', async () => {
       await open(page, base, 'daybook'); await page.click(T('db-add')); await page.waitForSelector(T('en-event-expense'), { timeout: 15000 });
-      await page.click(T('en-event-expense')); await page.selectOption(T('en-f-class'), 'rent'); await page.click(T('en-next'));
+      await page.click(T('en-event-expense')); await page.selectOption(T('en-f-class'), 'rent'); /* every question of the kind stands on one screen */
       await page.waitForTimeout(800);
       if (await page.locator(T('en-f-paid_from')).count()) await page.selectOption(T('en-f-paid_from'), { index: 1 }).catch(() => {});
       await page.fill(T('en-f-amount'), '123');
       await page.fill(T('en-f-date'), SHOP === 'AU' ? '2026-08-15' : '2026-06-15').catch(() => {});   /* a month the loader closed for good */
-      await page.click(T('en-next')).catch(() => {}); await page.waitForTimeout(2500);
+      await page.keyboard.press('Tab'); await page.waitForTimeout(2500); /* a typed answer is taken when the box is left */
       const t = await page.evaluate(() => (document.getElementById('entrysheet') || {}).innerText || '');
       await page.screenshot({ path: path.join(SHOTS, 'wx-r2r-' + TAG + '-entry-closed.png') });
       return { ok: /closed|locked/i.test(t) && /(open|month|lock|date)/i.test(t) && !/do not match/.test(t), saw: t.replace(/\n/g, ' | ').slice(0, 220) };
@@ -243,10 +245,8 @@ W.run('x-r2r', async (w) => {
       const open1 = (r.periods || []).filter((x) => x.status === 'open' && x.period >= 1).sort((a, b) => String(a.start_date).localeCompare(String(b.start_date)))[0];
       if (!open1) return { ok: false, saw: 'no open month in the books' };
       const day = String(open1.start_date).slice(0, 10);
-      if (await page.locator(T('en-back')).count()) await page.click(T('en-back')).catch(() => {});
-      await page.waitForTimeout(500);
       await page.fill(T('en-f-date'), day).catch(() => {});
-      await page.click(T('en-next')).catch(() => {}); await page.waitForTimeout(2500);
+      await page.keyboard.press('Tab'); await page.waitForTimeout(2500);
       const pv = await page.evaluate(() => (document.getElementById('entrysheet') || {}).innerText || '');
       if (!(await page.locator(T('en-save')).isEnabled().catch(() => false))) return { ok: false, saw: 'Save not offered: ' + pv.replace(/\n/g, ' | ').slice(0, 200) };
       await page.click(T('en-save')); await page.waitForSelector(T('en-saved') + ',' + T('en-err'), { timeout: 15000 });
