@@ -34,8 +34,8 @@ async function give() {
 }
 /** the firm posts the four through the books' own batch door, saying nothing of a tax invoice */
 async function postFour() {
-  const rows = [['05', 4500], ['08', 8900], ['12', 4500], ['15', 9900]];
-  const events = rows.map(([day, minor], n) => ({ kind: 'expense', amount_minor: minor, date: '2026-10-' + day, mode: 'bank', account: '1500', description: 'BLUE DEPOT', client_ref: 'bank:taxword-' + n, tax_kind: 'taxable', tax_invoice: 'not_asked' }));
+  const rows = [['05', 40.91, 409], ['08', 80.91, 809], ['12', 40.91, 409], ['15', 90, 900]]; /* the page's own body: the NET as amount, the tax inside the figure */
+  const events = rows.map(([day, net, tax], n) => ({ kind: 'expense', date: '2026-10-' + day, amount: net, input_tax_minor: tax, narration: 'BLUE DEPOT', client_ref: 'bank:taxword-' + n, tax_invoice: 'not_asked' }));
   let posted = { status: 200 };
   for (const one of events) if (posted.status < 300) posted = await call('/api/books/events', firm.token, one, asFirm()); /* one by one: the door every version of the server opens to a posting firm */
   console.log('  .. the firm posts four: ' + posted.status + ' ' + flat(JSON.stringify(posted.body)).slice(0, 700));
