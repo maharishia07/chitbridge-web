@@ -137,6 +137,7 @@
     var made = axis.frame([scale.low, scale.knee], { fmt: view.options.format }, false);
     var ticks = made.ticks.filter(function (tick) { return tick >= scale.low && tick <= scale.knee; });
     var cut = axis.bare(made.ticks.map(function (tick) { return view.options.format(tick); }));
+    if (cut.texts.every(function (text) { return /[.,]00$/.test(text); })) cut.texts = cut.texts.map(function (text) { return text.slice(0, -3); });
     var lines = ticks.map(function (tick) {
       var y = heightOf(tick, scale).toFixed(1);
       return '<line class="cbctl-step" x1="0" x2="100%" y1="' + y + '" y2="' + y + '"/><text class="cbctl-amt" x="-6" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" data-axis="amount">' + escape(cut.texts[made.ticks.indexOf(tick)]) + '</text>';

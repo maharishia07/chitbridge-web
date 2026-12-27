@@ -68,6 +68,20 @@
     } while (places < 11 && texts.some(function (text, at) { return text === texts[at + 1]; }));
     return texts;
   }
+  var FULL_SIDE = 10; /* the longest amount written in full at the side ("24,500,000"); a longer one is written short */
+  /** every side amount in full as the currency's own writer groups it, without the sign; whole amounts without their zeros. null when one is too long for the side, or there is no such writer */
+  function fullTexts(ticks, opts) {
+    if (!root.CBLocale || !root.CBLocale.money || !root.CBUiMoney.minorToMajor) return null;
+    var word = opts.sideWord || function () { return ''; };
+    var written = ticks.map(function (tick) {
+      var amount = root.CBUiMoney.minorToMajor(opts.sideWord ? Math.abs(tick) : tick, opts.currency); /* sum-ok: the side amount without its sign, its word says the side */
+      return String(root.CBLocale.money(amount, opts.currency)).replace(/[\u200e\u200f\u061c\u2066-\u2069]/g, '');
+    });
+    var texts = bare(written).texts;
+    if (texts.every(function (text) { return /[.,]00$/.test(text); })) texts = texts.map(function (text) { return text.slice(0, -3); });
+    if (texts.some(function (text) { return text.length > FULL_SIDE; })) return null;
+    return texts.map(function (text, at) { return text + word(ticks[at]); });
+  }
   var OWN_BY = 4; /* px an amount must be nearer its own point than the next */
   var LABEL_CHAR = 6, AMOUNT_CHAR = 7.1, AMOUNT_HIGH = 11, AMOUNT_AIR = 4; /* one mono character of a 10px side label and of an 11px amount */
   /** the short money text of the chart's own currency (opts.currency, ui-money.js shortText); a chart that names none writes its own exact text */
@@ -97,7 +111,7 @@
     made.unit = '';
     if (opts.currency && root.CBUiMoney) { /* the short money writer names the currency on every amount; a caller's own writer is left as it writes */
       var cut = bare(made.texts);
-      made.texts = cut.texts;
+      made.texts = fullTexts(made.ticks, opts) || cut.texts;
       made.unit = cut.unit;
     }
     made.gutter = Math.max.apply(null, made.texts.concat(made.unit).map(function (text) { return text.length; })) * LABEL_CHAR + 8;

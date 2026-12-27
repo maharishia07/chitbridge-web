@@ -31,6 +31,11 @@ assert.strictEqual(count(high, 'zero'), 0);
 assert.strictEqual(unit(high), 'A$', 'the currency once on top');
 assert.ok(sides(high).length >= 2 && sides(high).every((text) => /^\d/.test(text)), 'the side amounts carry no currency: ' + sides(high).join(' '));
 
+/* amounts in full where they fit, short only where they do not */
+const scaleOf = (top, currency) => draw.axis.frame([0, top], { currency, fmt: money }, true).texts.join(' ');
+assert.strictEqual(scaleOf(245000000, 'AUD'), '0 500,000 1,000,000 1,500,000 2,000,000 2,500,000');
+assert.ok(/ 10B$/.test(scaleOf(999900000000, 'AUD')), 'too long for the side: written short');
+
 /* columns stand on nil: the nil line is the bottom line, never drawn twice */
 const columns = draw.series('columns', points([10000, 30000]), options);
 assert.strictEqual(count(columns, 'side') + ' ' + count(columns, 'base') + ' ' + count(columns, 'zero'), '1 0 1');
