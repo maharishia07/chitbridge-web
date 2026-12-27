@@ -225,7 +225,7 @@ function bankOpeningSaved() {
       BANK_PAGE.openingSaved = own.length ? { figure: net === null ? tx('not known') : bkbFig(Math.abs(net), undefined), date: bkDate(reply.date), day: String(reply.date || '').slice(0, 10) } : null;
       if (bankReadThroughOpening() && typeof bankExplain === 'function' && BANK_PAGE.rail) { bankExplain(); if (typeof bankBrs === 'function') bankBrs(); }
       bankPaint();
-    }).catch(function (failure) { BANK_PAGE.openingSaved = null; bkQuiet('bank-opening-saved', failure); toast(cbRefusalSaid(failure, tx('Could not be read'))); /* the saved opening could not be read: said, with the api's code */ });
+    }).catch(function (failure) { bkQuiet('bank-opening-saved', failure); toast(cbRefusalSaid(failure, bkWhy(failure))); /* not read, so it stays unknown and nothing is offered; the server's reason is said */ });
   }
   return BANK_PAGE.openingSaved;
 }

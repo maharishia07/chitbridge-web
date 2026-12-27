@@ -1220,7 +1220,7 @@ async function peYearStatus() {
     yearStatus = (await api('perYearStatus', { params: { fy: fyWord } })) || {};
   } catch (problem) {
     const refusal = peWhy(problem, tx('Could not be read'));
-    if (problem && problem.status === 403) { host.innerHTML = bkRefused(problem, 'Year close'); return; } /* STAFF-BOOKS: the server's sentence in the one refused state */
+    if (problem && problem.status === 403 && problem.code !== 'COST_BLIND') { host.innerHTML = bkRefused(problem, 'Year close'); return; } /* STAFF-BOOKS: the server's sentence in the one refused state */
     host.innerHTML = '<div class="' + (refusal.calm ? 'pe-calm' : 'pe-bad') + '" data-testid="pe-refused">' + (refusal.calm ? '⏳ ' : '') + esc(refusal.text) + '</div>';
     return;
   }

@@ -221,6 +221,13 @@
   var alive = []; /* the blob urls of opened files: kept until this page goes, so a tab that is reloaded still finds its file (nothing is stored beyond the page) */
   if (root.addEventListener) root.addEventListener('pagehide', function () { alive.forEach(function (u) { try { root.URL.revokeObjectURL(u); } catch (failure) { if (root.cbQuiet) root.cbQuiet('evidence:revoke', failure); /* gone */ } }); alive = []; });
 
+  /** a refused read says the server's reason (bkWhy, the books pages' one reader of it); the "access ended" words only when the server says access ended */
+  function refusedWords(refusal) {
+    if (refusal && refusal.code === 'BOOKS_GRANT_ENDED') return evidenceText(EVIDENCE_WORDS.ended);
+    var failed = evidenceText(EVIDENCE_WORDS.failed);
+    return typeof root.bkWhy === 'function' ? root.bkWhy(refusal, failed) : (refusal && refusal.code && refusal.message) || failed;
+  }
+
   /** open one file through the seat's own door: images and PDFs in a new tab titled with the file's name; anything else downloads */
   function openFile(control, file, out) {
     function fail(text) {
@@ -231,7 +238,7 @@
     out.textContent = '';
     return control.cfg.raw('/api/books/evidence/' + encodeURIComponent(file.id)).then(
       function (res) {
-        if (!res.ok) return fail(res.status === 403 ? evidenceText(EVIDENCE_WORDS.ended) : evidenceText(EVIDENCE_WORDS.failed));
+        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (body) { fail(refusedWords({ status: res.status, code: body.code, message: body.detail || body.message })); });
         return res.blob().then(function (blob) {
           var mime = String(blob.type || '').toLowerCase();
           var fileUrl = root.URL.createObjectURL(blob);
@@ -243,7 +250,7 @@
           pressLink(page, file.name, false);
         });
       },
-      function (refusal) { fail(cbRefusalSaid(refusal, refusal && refusal.status === 403 ? evidenceText(EVIDENCE_WORDS.ended) : evidenceText(EVIDENCE_WORDS.failed))); }
+      function (refusal) { fail(cbRefusalSaid(refusal, refusedWords(refusal))); }
     );
   }
 
