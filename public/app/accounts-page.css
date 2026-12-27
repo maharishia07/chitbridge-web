@@ -134,6 +134,7 @@ h1{margin:0;font-family:var(--f-display,'Bricolage Grotesque',sans-serif);font-s
 .inp{width:100%;border:1px solid var(--line-3);border-radius:9px;padding:10px 12px;font:inherit;font-size:14px;background:var(--surface);color:var(--ink)}
 .supacts{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.supacts button,#bk_body button{min-height:40px;border:1px solid var(--line-3);background:var(--surface);color:var(--ink);border-radius:9px;padding:5px 12px;font-size:13.5px;font-weight:600}
 .supacts button:hover,#bk_body button:hover{background:var(--hover)}
+#bk_body .bd-picks .bd-pick{min-height:max-content} /* an answer card is as tall as its words: the #bk_body button floor above let a squeezed grid row cut the second line (27 Dec) */
 .optchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line-3);border-radius:999px;padding:3px 10px;font-size:var(--fs-1);font-weight:600;background:var(--surface)}
 .bktodo{min-height:44px}
 .srch{display:flex;align-items:center;gap:7px;background:var(--paper);border:1px solid var(--line-3);border-radius:9px;padding:6px 10px;font-size:var(--fs-2);color:var(--grey)}

@@ -178,12 +178,13 @@ const walk = async (w) => {
       await leave(); await settle(page);
       const quiet = !(await has(page, '#cb_confirm[open]'));
       await openRuleWindow();
+      const stood = await page.inputValue('[data-testid="bkw-value1"]');
       await page.locator('[data-testid="bkw-value1"]').pressSequentially(' paper');
       const typed = await page.inputValue('[data-testid="bkw-value1"]'); /* the field is filled already: the words go in where the cursor stands, not always at the end */
       await leave();
       const question = await asked();
       if (question) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
-      const kept = / paper$/.test(await page.inputValue('[data-testid="bkw-value1"]').catch(() => ''));
+      const kept = typed !== stood && typed.includes('paper') && (await page.inputValue('[data-testid="bkw-value1"]').catch(() => '')) === typed;
       saw[way] = { quiet, question, kept };
     }
     await openRuleWindow();
