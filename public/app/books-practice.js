@@ -240,6 +240,7 @@
   /** the heading's count: how many clients stand under it; nothing when that is every client, which the title has already said */
   function healthFig(rows) { return rows.length >= clientCount(practiceKit.practiceState.data) ? '' : rows.length + ' ' + translate(rows.length === 1 ? 'client' : 'clients'); }
   /** the list unit is loaded when the practice has answered (Home carries no list otherwise) */
+  practiceKit.withList = withList;
   function withList(then) {
     if (root.CBList) return then();
     var queue = ['list-ctl-css', 'list-ctl-click', 'list-ctl-wire', 'list-ctl'];
