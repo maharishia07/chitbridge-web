@@ -1,0 +1,56 @@
+/* tests/books-practice-bank.test.cjs - public/app/books-practice-bank.js (ACC-675, "All clients: bank against books") over a fake page: the switch, the words of the one read, the drawing.
+ * RULES: off unless this device chose it; nothing drawn when the list could not be read (no data: the list's own frame says it in words, never "0 clients"); every word goes through the string layer T( = tx );
+ * the colours are the page's own tokens only, so a dark theme carries them (AA contrast is measured in e2e/firm-bank-look.cjs, at 1366 and 390).
+ * HAND: two clients, one differs by -45.00 (statements from July, June not due: 5 of 5) and one has no statement. CARD 04-network/ACC-176-AUDITOR-GRANT */
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-practice-bank.js'), 'utf8');
+
+const MONTHS = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
+const account = (state, difference) => ({ account_id: 'a1', code: '1100', name: 'Bank', state, currency: 'AUD', statement_to: state === 'no_statement' ? null : '2026-11-30', bank_minor: state === 'no_statement' ? null : 995500, books_minor: 1000000, bank_minus_books_minor: difference, missing_months: state === 'no_statement' ? MONTHS : [] });
+const DATA = {
+  clients: [
+    { entity_id: 'c1', name: 'Gullwing Ferries (demo)', bank_books: { state: 'differ', open_lines: 0, months: MONTHS.map((month, n) => ({ month, have: n ? true : null })), difference: [{ currency: 'AUD', difference_minor: 4500, accounts_differing: 1 }], accounts: [account('differ', -4500)] } },
+    { entity_id: 'c2', name: 'Saltpan Joinery (demo)', bank_books: { state: 'statement_missing', statement_missing: true, open_lines: 0, months: MONTHS.map((month) => ({ month, have: false })), difference: [], accounts: [account('no_statement', null)] } }
+  ],
+  bank_books: { as_at: '2026-12-27', months: MONTHS, tiles: { clients: 2, agree: 0, differ: 1, statement_missing: 1, not_checked: 1, not_shown: 0, difference: [{ currency: 'AUD', difference_minor: 4500, accounts_differing: 1 }] } }
+};
+
+/** the module over a fake page; `chosen` = this device switched the view on */
+function load(chosen, data) {
+  const styles = [];
+  const window = {
+    bookForm: (part) => chosen && part === 'firmbank',
+    tx: (words) => '~' + words,
+    esc: (words) => String(words).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
+    fmtMoney: (value) => value.currency + ' ' + value.amount_minor,
+    shopDay: (day) => day,
+    document: { getElementById: () => null, createElement: () => ({}), head: { appendChild: (node) => styles.push(node.textContent) } },
+    CBPracticeKit: { practiceState: { data } }
+  };
+  vm.runInNewContext(source, { window });
+  const box = { querySelector: () => ({}) };
+  const section = { innerHTML: '', querySelector: () => box };
+  return { view: window.CBPracticeBank, section, styles };
+}
+
+const off = load(false, DATA);
+assert.strictEqual(off.view.words('?page=2'), '?page=2', 'switched off: the read is asked as before');
+assert.strictEqual(off.view.draw(off.section, () => {}), false, 'switched off: the client list stays');
+const on = load(true, DATA);
+assert.strictEqual(on.view.words(''), '?bank_books=1');
+assert.strictEqual(on.view.words('?page=2'), '?page=2&bank_books=1');
+const unread = load(true, null);
+assert.strictEqual(unread.view.draw(unread.section, () => {}), false, 'the list could not be read: nothing of this view is drawn');
+assert.strictEqual(unread.section.innerHTML, '');
+
+assert.strictEqual(on.view.draw(on.section, () => {}), true);
+const painted = on.section.innerHTML;
+for (const words of ['~All clients: bank against books', '~not checked', '~difference', '~agree', '~Work list', '~Difference', '~not explained by open lines', '~statement missing', '~before the books began']) assert.ok(painted.indexOf(words) >= 0, 'through the string layer: ' + words);
+assert.ok(painted.indexOf('5 ~of 5') >= 0, 'a month before the books began is not counted');
+assert.ok(painted.indexOf('~no statement for the last 6 ~months') >= 0, 'six missing months in one phrase');
+assert.ok(painted.indexOf('AUD -4500') < painted.indexOf('Saltpan'), 'the difference stands on the row that differs, on top');
+assert.ok(painted.indexOf('AUD 1000000') >= 0, 'no statement still shows the books balance');
+assert.strictEqual(on.styles.length, 1);
+assert.strictEqual(/#[0-9a-fA-F]{3,8}\b|rgb\(/.test(on.styles[0]), false, 'page tokens only, so the dark theme carries the colours');
+console.log('books-practice-bank: passed');
