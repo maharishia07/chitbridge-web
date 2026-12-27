@@ -648,8 +648,8 @@ function bankBrsShellHtml() {
 }
 /** the result of the last read: warnings, the opening check, the tabs and the lines or the BRS under them */
 function bankPaint() {
-  const res = BANK_PAGE.hubQuiet || (BANK_PAGE.hubHeld && BANK_PAGE.view !== 'lines') ? null : bkbEl('bk_res'); /* a late answer of a read made for the account's tabs never paints the reader over their page */ /* SPD-1223: the hub reads a file for ITS tabs and leaves the reader at once; the reader's list of 2,000 rows (2 s) was painted, measured and thrown away; a later paint, with hubQuiet off, paints it whole */
-  if (!res) return;
+  const res = BANK_PAGE.hubQuiet ? null : bkbEl('bk_res'); /* SPD-1223: the hub reads a file for ITS tabs and leaves the reader at once, so its list is not painted then */
+  if (!res || (BANK_PAGE.hubHeld && BANK_PAGE.view !== 'lines')) return; /* nor by a late answer of that read, over the account's page */
   bankPaintWatch(res);
   const parsed = BANK_PAGE.parsed;
   if (bankPaintInstead(res, parsed)) return;
