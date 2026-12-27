@@ -1270,6 +1270,7 @@
     'Trial balance': 'ट्रायल बैलेंस',
     '✓ balances': '✓ मिलान है',
     '⚠ does not balance': '⚠ मिलान नहीं',
+    'The scale does not start at nil.': 'पैमाना शून्य से शुरू नहीं होता।',
     'Which periods': 'कौन सी अवधियाँ',
     'With a note': 'नोट के साथ',
     'Work order': 'कार्य आदेश',

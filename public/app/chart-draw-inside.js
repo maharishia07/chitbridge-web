@@ -61,7 +61,7 @@
     var range = views.rangeOf(points, opts), area = views.widthOf(opts) - ROW_LABEL_WIDTH, flipped = range.high === 0;
     var scale = { span: range.span, area: area, flipped: flipped, zero: ROW_LABEL_WIDTH + (flipped ? 0 : (-range.lowest / range.span) * area) };
     var body = points.map(function (point, index) { return insideBarRow(point, index, scale, opts); }).join('');
-    return views.frame(body, points.length * ROW_HEIGHT, opts);
+    return views.frame(body + (CBDraw.axis ? CBDraw.axis.side(scale.zero.toFixed(1), 0, points.length * ROW_HEIGHT) : ''), points.length * ROW_HEIGHT, opts);
   }
   var ABOVE = 'var(--green-d,#1f6b46)', BELOW = 'var(--red-i,#8E3517)', NEITHER = 'var(--blue,#2468BD)';
   function signColour(sign) {

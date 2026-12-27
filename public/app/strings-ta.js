@@ -1210,6 +1210,7 @@
     'Trial balance': 'இருப்பாய்வு',
     '✓ balances': '✓ சமநிலையில்',
     '⚠ does not balance': '⚠ சமநிலை இல்லை',
+    'The scale does not start at nil.': 'அளவுகோல் சுழியத்தில் தொடங்கவில்லை.',
     'Which periods': 'எந்தக் காலங்கள்',
     'With a note': 'குறிப்புடன்',
     'Work order': 'வேலை ஆணை',

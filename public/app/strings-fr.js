@@ -1213,6 +1213,7 @@
     'Trial balance': 'Balance de vérification',
     '✓ balances': '✓ équilibrée',
     '⚠ does not balance': '⚠ déséquilibrée',
+    'The scale does not start at nil.': 'L\'échelle ne part pas de zéro.',
     'Which periods': 'Quelles périodes',
     'With a note': 'Avec une note',
     'Work order': 'Ordre de travail',
