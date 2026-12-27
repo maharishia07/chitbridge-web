@@ -52,6 +52,7 @@ const periods = (global.tx = (s) => s, page.periods('2026-12-27', '2026-07-01'))
 assert.deepStrictEqual(periods.map((item) => item[0]), ['ytd:0', 'quarter:0', 'quarter:-1', 'mtd:0', 'mtd:-1', 'mtd:-2', 'mtd:-3', 'mtd:-4', 'mtd:-5', 'year:0', 'custom']);
 assert.strictEqual(periods[3][1], 'Dec 2026');
 assert.strictEqual(periods[8][1], 'Jul 2026');
+assert.deepStrictEqual(page.periods('2026-12-27', '2026-07-01', '2023-08-15').slice(9), [['year:0', 'Last year'], ['year:-1', 'Jul 2024 – Jun 2025'], ['year:-2', 'Jul 2023 – Jun 2024'], ['custom', 'Other dates']], 'each older year the books hold');
 global.BK_PL = { preset: 'ytd', step: 0, compare: 'year' };
 global.bkPlQuery = () => ({ compare: global.BK_PL.compare, preset: global.BK_PL.preset, step: global.BK_PL.step });
 assert.deepStrictEqual(page.queryFor('month'), { query: { compare: 'none', preset: 'ytd', step: 0 }, by: 'month' }, 'months are never compared');

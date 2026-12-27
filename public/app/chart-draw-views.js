@@ -383,6 +383,7 @@
 
   /* ── the type dropdown: a select at every width (Athi 6 Dec), never a segmented switch ── */
   var STYLE =
+    '.cb-chart-frame{border:1px solid var(--line,#d8ccb0);border-radius:12px;background:var(--card,#fffdf8);padding:10px 12px}.cb-chart-frame .cb-cv-title{font-size:22px}' + /* the one frame of a page's chart (ledger window, P&L, Balance sheet, bank page): what is drawn, said large in its box */
     '.cb-cv-head{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 8px}' +
     '.cb-cv-select{display:inline-block;max-width:100%;font:inherit;min-height:40px;border:1px solid var(--line-3,#d8ccb0);border-radius:8px;background:var(--card,#fffdf8);color:var(--ink,#2b2418);padding:0 8px}' +
         '.cb-cv-body,.cb-cv-caption{flex:0 0 100%;min-width:0}.cb-cv-figure{flex:0 0 100%;margin:2px 0 4px}.cb-cv-figure b{font-size:24px;font-variant-numeric:tabular-nums}.cb-cv-figure span{font-size:13px;color:var(--muted,#6f6450)}.cb-cv-caption{position:relative;z-index:1;margin:0 0 6px;line-height:1.4;white-space:normal;font-size:13px;color:var(--muted,#6f6450)}.cb-cv-note{color:var(--muted,#6f6450)}[data-cb-sheet] .cb-cv-head{padding-inline-end:44px}.cb-cv-period{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.cb-cv-period button{min-width:36px;min-height:36px}';

@@ -47,15 +47,19 @@
     return by === 'quarter' ? names[Number(from.slice(5, 7)) - 1] + ' – ' + last : names[Number(from.slice(5, 7)) - 1] + ' ' + from.slice(2, 4);
   }
 
-  /** the choices of the period row: this year to date · this quarter · last quarter · each month of this year, newest first · last year · other dates */
-  function periods(today, fyFrom) {
+  /** the choices of the period row: this year to date · this quarter · last quarter · each month of this year, newest first · last year and each older year the books hold · other dates */
+  function periods(today, fyFrom, booksStart) {
     var list = [['ytd:0', root.tx('This year to date')], ['quarter:0', root.tx('This quarter')], ['quarter:-1', root.tx('Last quarter')]];
     var now = Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7)) - 1; /* sum-ok: a count of months, no money */
     var first = Number(fyFrom.slice(0, 4)) * 12 + Number(fyFrom.slice(5, 7)) - 1;
     for (var index = now; index >= first; index--) {
       list.push(['mtd:' + (index - now), root.monthNames('short')[index % 12] + ' ' + Math.floor(index / 12)]);
     }
-    return list.concat([['year:0', root.tx('Last year')], ['custom', root.tx('Other dates')]]);
+    list.push(['year:0', root.tx('Last year')]);
+    var month = function (at) { return root.monthNames('short')[at % 12] + ' ' + Math.floor(at / 12); };
+    var started = booksStart ? Number(booksStart.slice(0, 4)) * 12 + Number(booksStart.slice(5, 7)) - 1 : first;
+    for (var year = first - 24, back = -1; year + 11 >= started; year -= 12, back--) list.push(['year:' + back, month(year) + ' – ' + month(year + 11)]);
+    return list.concat([['custom', root.tx('Other dates')]]);
   }
 
   /** the value of the period chosen now, as the list writes it */
@@ -91,7 +95,7 @@
   function menus(view) {
     var translate = root.tx;
     var words = function (list) { return list.map(function (item) { return [item[0], translate(item[1])]; }); };
-    var value = periodValue(), list = periods(root.bkToday(), root.bkFyFrom());
+    var value = periodValue(), list = periods(root.bkToday(), root.bkFyFrom(), root.bkBooksStart());
     if (!list.some(function (item) { return item[0] === value; })) list.push([value, translate('Other dates')]);
     var row = [{ key: 'period', label: translate('Period'), value: value, options: list, testid: 'pl_pick', plain: true },
       { key: 'view', label: translate('View'), value: view, options: words(COLUMNS), testid: 'plm-by', plain: true }];
@@ -243,7 +247,7 @@
       part.innerHTML = tableHTML(reply);
       return dress(part);
     }
-    part.innerHTML = '<div class="plm-chart" data-testid="pl-cols-chart"></div>';
+    part.innerHTML = '<div class="cb-chart-frame" data-testid="pl-cols-chart"></div>';
     var mount = part.firstChild;
     var chart = root.plcBookChart(reply, columns, reply.currency, mount, SHOWN[picked || 'profit']);
     var points = chart.points(), options = Object.assign({ title: chart.title(), tid: 'pl-cols-chart', aria: root.tx('Profit and loss by period'), words: root.plcChartWords(), codes: { view: 'CMP040-S01' } }, chart.options, { view: chartType(), headline: false });
