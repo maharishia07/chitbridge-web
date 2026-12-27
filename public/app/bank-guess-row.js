@@ -37,7 +37,7 @@ function bgrToggle(key) {
 }
 /** the title button on the Needs you tab: the first line opens in place */
 function bgrOpenFirst() {
-  if (BANK_ROW.key || !bgrSheet().ctl) return;
+  if (BANK_ROW.key || !bgrSheet().ctl || (typeof bwnListOnly === 'function' && bwnListOnly())) return; /* switch bankwin: no row is opened under the list of groups */
   const first = bgrNextKey('');
   if (first) bgrToggle(first);
 }
