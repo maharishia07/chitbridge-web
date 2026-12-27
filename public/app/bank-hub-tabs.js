@@ -49,7 +49,7 @@ function bhtMoveTo(tabName) {
 }
 /** a press on a tab of the page already open */
 function bankHubTab(tab) {
-  bankHubShow(BANK_HUB.acct, tab, '');
+  bankHubShow(BANK_HUB.acct, tab, typeof bwnOn === 'function' && bwnOn() ? BANK_HUB.month : '');
 }
 /** "← Bank": the page is left and the hub is drawn again (the place stays: the box is not read again) */
 function bankHubBack() {
@@ -120,12 +120,13 @@ function bankHubOlder() {
   bankHomePickFy(state.fy >= state.cur ? state.fy - 1 : state.fy + 1);
 }
 /** the newest kept file of the account (the box lists newest first), or null */
-const bhtNewestFile = (account) => bhtBankState().data.files.filter((file) => file.account_id === account.account_id)[0] || null;
+const bhtNewestFile = (account) => { const files = bhtBankState().data.files.filter((file) => file.account_id === account.account_id); return typeof bwnFileOf === 'function' ? bwnFileOf(files, BANK_HUB.month) : files[0] || null; }; /* switch bankwin: the month pressed decides */
 const BHT_TRIED = {};
 /** FW-03: an account page whose lines the device has not read yet reads the newest file ONCE by itself, so the tabs show the lines and the one button names the real next step ("Answer the 8 lines" before "Sign off"); a failed read is not retried (the "Read the lines" button stays for that) */
 function bhtAutoRead() {
   const account = bhtAccount(), file = account ? bhtNewestFile(account) : null, tried = file ? account.code + ':' + file.id : '';
-  if (!file || bghPrimed(account) || BHT_TRIED[tried]) return;
+  const other = !!file && typeof bwnOn === 'function' && bwnOn() && !!BANK_HUB.readId && BANK_HUB.readId !== file.id; /* another month's statement is on the page: read this one */
+  if (!file || (!other && (bghPrimed(account) || BHT_TRIED[tried]))) return;
   BHT_TRIED[tried] = true;
   return bghReadFile(file, account).catch((failure) => bkQuiet('bank-hub-autoread', failure));
 }
