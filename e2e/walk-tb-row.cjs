@@ -22,10 +22,14 @@ for (let n = 1; n <= 30; n++) {
   const credit = n % 2 === 0;
   ROWS.push({ code: String(1000 + n * 10), name: 'Ledger number ' + n + ' with a longer name', dr_minor: credit ? 0 : 1234500, cr_minor: credit ? 1234500 : 0, net_minor: credit ? -1234500 : 1234500 });
 }
-function trial(compare) {
+function trial(compare, from) {
   const reply = { currency: 'AUD', asOf: '2026-12-27', shown_as_at: '2026-12-27', fy_from: '2026-07-01', total_dr_minor: 18517500, total_cr_minor: 18517500, balanced: true, over_rule: { pct_bp: 1000, min_minor: 100000 }, compare: null,
     bank: [{ account_id: 'b1', code: '1010', name: 'Ledger number 1 with a longer name', currency: 'AUD', state: 'never' }],
     rows: ROWS.map((row) => Object.assign({}, row)) };
+  if (from) {
+    Object.assign(reply, { from, total_opening_dr_minor: 18517500, total_opening_cr_minor: 18517500, total_period_dr_minor: 0, total_period_cr_minor: 0 });
+    reply.rows.forEach((row) => Object.assign(row, { opening_dr_minor: row.dr_minor, opening_cr_minor: row.cr_minor, period_dr_minor: 0, period_cr_minor: 0 }));
+  }
   if (compare === 'month_before') {
     reply.compare = { how: 'month', as_at: '2026-11-27' };
     reply.rows.forEach((row, at) => Object.assign(row, { prior_net_minor: at === 2 ? 0 : row.net_minor, change_minor: at === 2 ? row.net_minor : 0, change_bp: null }));
@@ -42,7 +46,7 @@ function answer(route) {
   const q = route.request(), u = new URL(q.url()), p = u.pathname, m = q.method();
   if (p === '/api/entities/me') return J(route, 200, { entity: { display_name: 'Bondi Grocer', currency_code: 'AUD', country: 'AU', locale: { format: 'en-AU', langs: ['en'], cur: ['AUD'] } } });
   if (p === '/api/books/health') return J(route, 200, books.health({ currency: 'AUD', year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 }, country: books.csStatus('AU', 'Australia') }));
-  if (p === '/api/books/trial-balance') return J(route, 200, trial(u.searchParams.get('compare')));
+  if (p === '/api/books/trial-balance') return J(route, 200, trial(u.searchParams.get('compare'), u.searchParams.get('from')));
   if (p === '/api/books/may') return J(route, 200, books.may({ owner: true }));
   if (p === '/api/books/periods') return J(route, 200, books.periods([]));
   if (p === '/api/books/todo') return J(route, 200, []);
@@ -103,6 +107,14 @@ W.run('tb-row', async (w) => {
         });
         await shot('twelve');
         return { ok: (vp.width < 701 || !left.moved || left.held < 90) && clean(), saw: JSON.stringify(left) + (errs[0] || '') };
+      });
+      await w.step(at + '-open-close', 'Opening to closing: the period box, its four money columns and the totals in sight', async () => {
+        await press('tbr-compare');
+        await press('tbr-compare-open');
+        await page.waitForSelector('[data-testid="tb-opening"]', { timeout: 15000 });
+        await shot('open-close');
+        const s = await page.evaluate(seen);
+        return { ok: /Opening/.test(s.heads) && /Closing/.test(s.heads) && s.wide <= 0 && (vp.width < 1100 || s.total) && clean(), saw: JSON.stringify(s) + (errs[0] || '') };
       });
       await ctx.close();
     }
