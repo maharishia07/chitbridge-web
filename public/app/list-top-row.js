@@ -1,4 +1,4 @@
-/* app/list-top-row.js — a list's own choices on the ONE top row (top-row.js): Group, Sort and the page's further dropdowns, in the list's line of controls (Athi, 27 Dec).
+/* app/list-top-row.js — a list's own choices on the ONE top row (top-row.js): Group, Sort and the page's further dropdowns, in the list's line of controls (27 Dec).
  * OWNS      CBListTopRow.html(options, now) · CBListTopRow.bind(box, choose): the list's grouping and sorting said as menus, and a pick handed back
  * CALLED BY list-ctl.js, for a list declared with `toprow` (first: the Day book, cap-books.js bkDvMount)
  * FLOW      list-ctl ──▶ html(list options, { group, sort, sorts, t }) ──▶ CBTopRow.html ──▶ a pick ──▶ choose(key, value): Group and Sort are the list's, any other key is the page's
