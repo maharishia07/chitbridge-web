@@ -1,5 +1,5 @@
 'use strict';
-/** bank-signed-walk-1218.cjs - P1 (walk bank-fable-1217 row 15): a sign-off just made shows on the hub at once. A box walk on the bank-home stand-in (same harness as bank-home.cjs); the log read is STALE (it still lists only August) so only the at-once path can show September as signed. The writer bankStoreSignOff is not driven (it is another lane's); the outcome screen path bankStorePaintLine is. */
+/** bank-signed-walk-1218.cjs - P1 (walk bank-fable-1217 row 15): a sign-off just made shows on the hub at once. A box walk on the bank-home stand-in (same harness as bank-home.cjs); right after the sign-off the log read is STALE (it still lists only August), so only the at-once path can show September as signed; the menu reads the log again, which by then lists it. The writer bankStoreSignOff is not driven (it is another lane's); the outcome screen path bankStorePaintLine is. */
 const { chromium } = require('@playwright/test');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), SHOTS = process.env.OUT || path.join(__dirname, "shots");
@@ -56,7 +56,7 @@ function stand() {
     const limit = query.get('limit') ? Number(query.get('limit')) : match.length, after = query.get('after');
     const from = after ? match.findIndex((f) => f.id === after) + 1 : 0, page = match.slice(from, from + limit);
     S.maxFiles = Math.max(S.maxFiles, page.length);
-    return { currency: 'INR', months, accounts: S.accts, cells, files: page.map((f) => Object.assign({}, f, { text: undefined, sha: undefined })), total: match.length, next: from + limit < match.length ? page[page.length - 1].id : null, older: S.files.length - inWin.length };
+    return { currency: 'INR', today: '2026-11-16', months, accounts: S.accts, cells, files: page.map((f) => Object.assign({}, f, { text: undefined, sha: undefined })), total: match.length, next: from + limit < match.length ? page[page.length - 1].id : null, older: S.files.length - inWin.length };
   };
   return S;
 }
@@ -148,7 +148,13 @@ function stand() {
   });
   const signedAfter = await p.evaluate(() => (BANK_HOME.signed['acc-1500'] || []).map((s) => s.period_to));
   ok(signedAfter[0] === '2026-09-25' && signedAfter.length === 2, 'at once: the hub list holds September 25 first (no read between): ' + JSON.stringify(signedAfter));
-  /* 3 · back on the months: the stale log has not been read again, yet September is signed */
+  /* 3 · still no read of the log: step 4 of the month says Signed */
+  await p.click('[data-testid="bank-flow-step-months"]');
+  await p.waitForSelector('[data-testid="bank-hub-month-2026-09"]', { timeout: 15000 });
+  const onStep = (await p.textContent('[data-testid="bank-hub-month-2026-09"]')).replace(/\s+/g, ' ');
+  ok(/Signed/.test(onStep) && !/Not signed/.test(onStep), 'at once: step 4 says September is signed: ' + onStep);
+  /* 4 · the menu reads the log again, and by then the server's record holds the sign-off */
+  S.signed = [{ period_from: '2026-09-01', period_to: '2026-09-25', at: '2026-11-16T10:00:00Z', by_name: 'Mayur', difference_minor: 0, tied: true, currency: 'INR' }].concat(S.signed);
   const sepAfter = await sepCell();
   ok(/Signed off/.test(sepAfter), 'after: September reads as signed off: ' + sepAfter);
   await shot('s3-after.png');
