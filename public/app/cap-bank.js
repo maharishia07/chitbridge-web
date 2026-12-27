@@ -27,7 +27,7 @@
  */
 'use strict';
 /* stmtAcct = the account the statement on screen was read FOR; stmtCur = the currency the person said the file is in (B5-05: never the account's by default) */
-const BANK_PAGE = { acct: '', stmtAcct: '', stmtCur: '', preset: '', file: null, parsed: null, ledger: null, m: null, rows: [], tab: 'lines', bal: '', view: 'home' }; /* view: 'home' (the page the menu's Bank always opens on) | 'lines' (a statement's lines; cap-bank-home.js) */ /** the hub reads a file for its own tabs with the reader's paint held back (on) and lets it paint again (off) */ function bankHubQuiet(on) { BANK_PAGE.hubQuiet = on; } function bankMayPaint(res) { return !!res && !(BANK_PAGE.hubHeld && BANK_PAGE.view !== 'lines'); }
+const BANK_PAGE = { acct: '', stmtAcct: '', stmtCur: '', preset: '', file: null, parsed: null, ledger: null, m: null, rows: [], tab: 'lines', bal: '', view: 'home' }; /* view: 'home' (the page the menu's Bank always opens on) | 'lines' (a statement's lines; cap-bank-home.js) */ /** the hub reads a file for its own tabs with the reader's paint held back (on) and lets it paint again (off) */ function bankHubQuiet(on) { BANK_PAGE.hubQuiet = on; } const bankSignNext = (fig) => !!fig && !!(fig.nil || fig.explained) && typeof bankStoreSignButton === 'function'; /* bankSignNext: ready to sign, and the box that draws the button is there */ function bankMayPaint(res) { return !!res && !(BANK_PAGE.hubHeld && BANK_PAGE.view !== 'lines'); }
 const bkbE = (v) => esc(v);
 /** W-20 (CUR-1): a figure on a bank screen ALWAYS names its currency (A$20,535.00): the ONE formatter, bkMoney. There is no bare mode (a bare amount reads as no money; guard: e2e/money-input-guard.cjs). A figure of another currency passes its code as c. */
 function bkbFig(minor, c) {
@@ -737,7 +737,7 @@ function bankOpeningHtml() {
 function bankPrimaryHtml(fig) {
   if (bkbReadOnly()) return typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : ''; /* the auditor: the sign-off is SAID whenever the month is signed, whatever the difference; no button */
   const canAdd = bankCanOpenSheet(), no = bankSeatRefusal(fig); /* app.html loads cap-bank.js without the Statements box */
-  if (fig && (fig.nil || fig.explained) && typeof bankStoreSignButton === 'function') return bankStoreSignButton();
+  if (bankSignNext(fig)) return bankStoreSignButton();
   if (no || !canAdd || (fig && !bankLineCounts().toAdd)) return bankPrimaryGreyed(no) + bankStoreGreySign(fig); /* FIN-129: a seat the server refuses sees the button greyed, with why and who can */
   return bankAddReadyHtml(fig);
 }

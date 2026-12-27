@@ -204,8 +204,8 @@ function bflStepBody(data, account, month, tab) {
 /** the months before and after that have a statement, so nobody is held on one month */
 function bflBesideHtml(data, account, month) {
   const has = data.months.filter((one) => bflFilesOf(data, account, one).length), before = has.filter((one) => one < month).pop(), after = has.find((one) => one > month);
-  const press = (target, words, testid) => bflPress('month', account, target, bkstE(words), testid, 'bks-btn');
-  return '<div class="bfl-tools" data-testid="bank-flow-beside">' + (before ? press(before, '‹ ' + bkstMonth(before), 'bank-flow-before') : '') + (after ? press(after, bkstMonth(after) + ' ›', 'bank-flow-after') : '') + '</div>';
+  const press = (target, words, testid, mark) => bflPress('month', account, target, bkstE(words), testid, 'bks-btn').replace('<button ', '<button ' + mark + ' ');
+  return '<div class="bfl-tools" data-testid="bank-flow-beside">' + (before ? press(before, '‹ ' + bkstMonth(before), 'bank-flow-before', 'data-step="month"') : '') + (after ? press(after, bkstMonth(after) + ' ›', 'bank-flow-after', 'data-step="month"') : '') + '</div>';
 }
 function bflMonthHtml(data, account) {
   const month = BANK_HUB.month, tab = bflStepOf(BANK_HUB.tab);
