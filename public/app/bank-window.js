@@ -44,7 +44,7 @@ function bwnMonthHtml() {
 }
 function bwnOneHtml(items) {
   const incoming = items.filter((item) => item.line.credit_minor > 0).length; /* sum-ok: a count of lines */
-  const words = GROUP_BOARD.single ? tx('← By payee') : txn('One by one: {count} line', 'One by one: {count} lines', items.length, {}) + (incoming ? ' · ' + txn('{count} of them money in', '{count} of them money in', incoming, {}) : '');
+  const words = GROUP_BOARD.single ? tx('Show by payee') : txn('One by one: {count} line', 'One by one: {count} lines', items.length, {}) + (incoming ? ' · ' + txn('{count} of them money in', '{count} of them money in', incoming, {}) : '');
   return '<button data-cbsid="BKS014-C18" type="button" class="bgb-row bwn-row" data-testid="bank-window-one" onclick="bwnSingle(' + !GROUP_BOARD.single + ')">' + bgbEsc(words) + '</button>';
 }
 /** the open group's lines that can still be answered, as the board reads them */
@@ -138,7 +138,7 @@ function bwnButtonsHtml(picks) {
 }
 function bwnFootHtml(shown, all) {
   const left = typeof bgbLeftHtml === 'function' ? bgbLeftHtml() : '', progress = bgwProgressHtml();
-  if (!all.length) return '<div class="bgw-foot"><b data-testid="bank-group-done">' + bgbEsc(bgwDoneWords(bwnGroup())) + '</b>' + progress + left + bwnAct('CMP005', 'bank-group-back', '', 'CBLedgerWindow.close()', tx('Back to Bank')) + '</div>';
+  if (!all.length) return '<div class="bgw-foot"><b data-testid="bank-group-done">' + bgbEsc(bgwDoneWords(bwnGroup())) + '</b>' + progress + left + bwnAct('CMP005', 'bank-group-back', '', 'CBLedgerWindow.close()', tx('Close')) + '</div>';
   const picks = bwnPicks(), items = bwnItems(), chosen = new Set(picks.plain.concat(picks.held)), asks = bwnAsksInvoice(items), why = bwnWhyNot(picks);
   const sum = bgbSetFigures(items.filter((item) => chosen.has(item.key))).total;
   const words = txf('{n} of {all} picked · {total}', { n: chosen.size, all: all.length, total: bgbAmount(sum) });
