@@ -266,7 +266,7 @@
   /** who said the tax invoice is held: person, firm (an outside accountant), day; nothing when nobody said it */
   function heldHTML(held) {
     if (!held) return '';
-    var day = root.CBLocale && root.CBLocale.date ? root.CBLocale.date(held.at, { day: 'numeric', month: 'short', year: 'numeric' }) : String(held.at).slice(0, 10);
+    var day = root.CBLocale && root.CBLocale.date ? root.CBLocale.date(held.at, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
     var who = [held.by_name, held.by_firm, day].filter(Boolean).join(', ');
     return '<div class="ev-sub" data-testid="ev-held">' + esc(evidenceText(EVIDENCE_WORDS.heldBy).replace('{who}', who)) + '</div>';
   }
