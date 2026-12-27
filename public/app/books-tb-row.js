@@ -86,12 +86,17 @@
     if (!read.comparison) return '';
     return read.monthly ? root.bkTbLegend() : root.bkOverNote(read.reply.over_rule, read.currency, 'BKS004-P03', 'tb-over-note');
   }
+  /** what a line orders by under the heading picked */
+  function sortKey(row, field, number, value) {
+    if (value) return value(row);
+    return number ? Number(row[field] || 0) : String(row[field] || '');
+  }
   /** the lines in the order the headings say; only the order changes, never a figure */
   function sorted(rows) {
     var field = SORTS[order.by], number = order.by === 'debit' || order.by === 'credit';
     var value = opening() && root.CBTbPeriod.values[order.by];
     return rows.slice().sort(function (one, two) {
-      var a = value ? value(one) : number ? Number(one[field] || 0) : String(one[field] || ''), b = value ? value(two) : number ? Number(two[field] || 0) : String(two[field] || '');
+      var a = sortKey(one, field, number, value), b = sortKey(two, field, number, value);
       return (a < b ? -1 : a > b ? 1 : 0) * order.dir;
     });
   }
@@ -136,7 +141,7 @@
       '</div>' + (opening() ? '' : root.bkTbPhoneCompareStyle(read.comparison) + noteUnder(read)) + '</div>';
   }
   /** the file in the order the screen shows: today's writer reads the answer last read, handed to it with its lines in that order for this one export */
-  function csv() {
+  function csvFile() {
     var held = root.BK.tbLast;
     if (held) root.BK.tbLast = Object.assign({}, held, { rows: sorted(held.rows || []) });
     try {
@@ -165,7 +170,7 @@
       return root.bkTbSet('compare', value);
     }
     if (value !== 'csv') return root.print();
-    return csv();
+    return csvFile();
   }
   /** a whole day, not one half typed (a year of 0002 while the figures go in) and not one still to come */
   function wholeDay(value) {
