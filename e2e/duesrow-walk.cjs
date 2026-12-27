@@ -154,6 +154,12 @@ const show = async (page, view) => {
       ok(await page.locator('[data-testid="dues-s1"]').count() === 1 && /More than you have/.test(paySide), tag + ': the suppliers\' side says More than you have (lines s1: ' + await page.locator('[data-testid="dues-s1"]').count() + '; the page says: ' + paySide.replace(/\s+/g, ' ').slice(0, 260) + ')');
       const lowPay = await faint(page);
       ok(lowPay.length === 0, tag + ': AA contrast on the suppliers\' side' + (lowPay.length ? ', too faint: ' + lowPay.slice(0, 6).join(' | ') : ''));
+      /* a supplier's "All entries" opens under the suppliers' control account, not the customers' */
+      await page.evaluate(() => { window.__picked = null; window.bkTab = () => {}; window.bkLtPickParty = (id, control) => { window.__picked = [id, control]; }; });
+      await page.locator('[data-testid="dues-s1"]').press('Enter');
+      await page.locator('[data-testid="duesrow-ledger-s1"]').click({ timeout: 10000 }).catch(() => {});
+      const picked = await page.evaluate(() => window.__picked);
+      ok(JSON.stringify(picked) === '["s1","2100"]', tag + ': a supplier\'s All entries opens under Payables 2100 (' + JSON.stringify(picked) + ')');
       await page.selectOption('[data-testid="duesrow-view"]', 'calendar');
       for (let at = 0; at < 2 && await page.locator('[data-testid="duesrow-day-2027-01-05"]').count() === 0; at++) await page.click('[data-month="1"]');
       ok(await page.locator('[data-testid="duesrow-day-2027-01-05"].dr-has').count() === 1, tag + ': the calendar shows the bill on its due day');

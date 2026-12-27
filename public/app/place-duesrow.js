@@ -298,7 +298,7 @@
     ['data-pay', payPress],
     ['data-remind', function (el) { bkRemind(el.getAttribute('data-remind'), el); }],
     ['data-bill', function (el) { openChitSheet(el.getAttribute('data-bill')); }],
-    ['data-ledger', function (el) { bkPayPatternOpen(el.getAttribute('data-ledger')); }]
+    ['data-ledger', function (el) { bkPayPatternOpen(el.getAttribute('data-ledger'), state.side); }]
   ];
   /** a press: an old page's door, or a change of what the list shows */
   function pressed(event) {

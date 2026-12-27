@@ -71,9 +71,9 @@ function bkPayPatternMount(body, reply) {
   const host = document.getElementById('bk_pay_pattern_list');
   if (host && window.CBList) CBList.mount(host, { key: 'pay-pattern', t: tx, rows: () => payPatternRowsOf(reply.parties), id: (row) => row.party_id, rowTid: (row) => 'pay-pattern-row-' + row.party_id, defaultCols: payPatternCols(reply.currency).map(function (column) { return column.key; }), columns: payPatternCols(reply.currency), empty: payPatternEmpty() });
 }
-/** a name pressed: that customer's page (the Ledgers tab on the customer) */
-function bkPayPatternOpen(partyId) {
-  const control = Object.keys(BK_CTRL).filter((code) => BK_CTRL[code].side === 'rcv')[0];
+/** a name pressed: that party's page (the Ledgers tab), under the control account of its side ('rcv' when none is said, 'pay' for a supplier) */
+function bkPayPatternOpen(partyId, side) {
+  const control = Object.keys(BK_CTRL).filter((code) => BK_CTRL[code].side === (side || 'rcv'))[0];
   bkTab('ledgers');
   if (control) bkLtPickParty(partyId, control);
 }
