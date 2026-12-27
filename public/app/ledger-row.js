@@ -111,26 +111,26 @@
   /** the further periods, since the arrows leave: last month, last financial year and the five months before this one, each a span the period already knows */
   function spans(today) {
     var year = Number(today.slice(0, 4)), month = Number(today.slice(5, 7)), list = [];
-    var iso = function (date) { return date.toISOString().slice(0, 10); };
+    var isoDay = function (date) { return date.toISOString().slice(0, 10); };
     for (var back = 1; back <= 5; back++) {
       var from = new Date(Date.UTC(year, month - 1 - back, 1)), to = new Date(Date.UTC(year, month - back, 0));
-      var words = back === 1 ? root.tx('Last month') : root.bkDvFmt(iso(from), { month: 'short', year: 'numeric' });
-      list.push(['r:' + iso(from) + ':' + iso(to), words]);
+      var words = back === 1 ? root.tx('Last month') : root.bkDvFmt(isoDay(from), { month: 'short', year: 'numeric' });
+      list.push(['r:' + isoDay(from) + ':' + isoDay(to), words]);
     }
     var starts = root.bkFyFrom();
     var before = String(Number(starts.slice(0, 4)) - 1) + starts.slice(4);
     var ends = new Date(starts + 'T00:00:00Z');
     ends.setUTCDate(ends.getUTCDate() - 1);
-    list.splice(1, 0, ['r:' + before + ':' + iso(ends), root.tx('Last FY')]);
+    list.splice(1, 0, ['r:' + before + ':' + isoDay(ends), root.tx('Last FY')]);
     return list;
   }
 
   /** the period box with the further spans; a span is picked as a custom period */
   function period(declared) {
     if (!on() || !declared) return declared;
-    var own = declared.presets.slice(0, -1), custom = declared.presets.slice(-1), pick = declared.onPick;
+    var declaredSpans = declared.presets.slice(0, -1), custom = declared.presets.slice(-1), pick = declared.onPick;
     return Object.assign({}, declared, {
-      presets: own.concat(spans(root.bkToday()), custom),
+      presets: declaredSpans.concat(spans(root.bkToday()), custom),
       onPick: function (value, range) {
         if (value.indexOf('r:') !== 0) return pick(value, range);
         var parts = value.split(':');

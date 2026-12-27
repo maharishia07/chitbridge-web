@@ -41,11 +41,17 @@ function doTicked(answer) {
   return doHasPast(answer) && stored !== '0';
 }
 
+/** what the same time last year held, in words, as markup */
+function doLastWords(figure) {
+  const past = doPast(figure);
+  if (past === null) return esc(tx('last year: no figures'));
+  const part = !!(figure.change_why || (figure.prior && figure.prior.partial)); /* the server says the books held only part of that time */
+  return esc(txf(part ? 'last year: {amount} (part period)' : 'last year: {amount}', { amount: doMoney(past) }));
+}
 /** one of Income, Expenses, Profit (or Sales for a seat without costs): pressing it chooses the chart */
 function doFigureItem(measure, answer, ticked) {
-  const about = DO_MEASURES[measure], figure = answer[about[2]], past = doPast(figure);
-  const part = past !== null && !!(figure.change_why || (figure.prior && figure.prior.partial)); /* the server says the books held only part of that time */
-  const last = ticked && doHasPast(answer) ?esc(past === null ? tx('last year: no figures') : txf(part ? 'last year: {amount} (part period)' : 'last year: {amount}', { amount: doMoney(past) })) : '';
+  const about = DO_MEASURES[measure], figure = answer[about[2]];
+  const last = ticked && doHasPast(answer) ? doLastWords(figure) : '';
   const split = measure === 'income' || measure === 'profit' ? ovSplitNote(answer) : '';
   const held = figure && doHas(figure.minor), why = !held && figure && figure.why; /* the server's own reason for no amount, said as it is */
   return { key: measure, label: tx(about[0]), figure: held ? doMoney(figure.minor) : why ? '—' : doUnread(), notes: [why ? esc(tx(why)) : '', last, split] };
@@ -126,15 +132,16 @@ function doReturnNote(owed, earlier) {
   if (earlier) return ovOwedParts(owed);
   return esc(owed.due_date ? tx('due') + ' ' + doDate(owed.due_date) : owed.why || '');
 }
+/** not registered (the one reader, as the menu) and nothing owed: no amount and no due date. Something owed (wages withheld) is still shown */
+function doNoReturn(owed, earlier) {
+  return !!window.CBTaxReg && CBTaxReg.known() === false && !owed.payable_minor && !earlier;
+}
 /** the next return by its own name (BAS, GST return, VAT return), what it comes to and its day; an earlier one still owed is named with its part */
 function doReturnBox(answer) {
   const owed = answer.cash && answer.cash.gst;
   if (!owed || !doHas(owed.payable_minor)) return '';
   const earlier = ovOwesEarlier(owed);
-  /* not registered (the one reader, as the menu) and nothing owed: no amount and no due date. Something owed (wages withheld) is still shown */
-  if (window.CBTaxReg && CBTaxReg.known() === false && !owed.payable_minor && !earlier) {
-    return '<div class="do-owe" data-testid="do-tax"><span>' + esc(txf('Not registered for {tax}', { tax: packWord('taxName') })) + '</span></div>';
-  }
+  if (doNoReturn(owed, earlier)) return '<div class="do-owe" data-testid="do-tax"><span>' + esc(txf('Not registered for {tax}', { tax: packWord('taxName') })) + '</span></div>';
   const refund = earlier ? null : ovRefundMinor(owed), word = tx(owed.short || 'Tax');
   const named = owed.period_label ? txf('{name} for {period}', { name: word, period: owed.period_label }) : word;
   return doBox('tax', '#gstclose', refund === null ? named : named + ' · ' + tx('Refund due'), doMoney(doReturnAmount(owed, earlier, refund)), doReturnNote(owed, earlier));
