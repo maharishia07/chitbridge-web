@@ -7,7 +7,7 @@
 .tbr .tbr-bad { color: var(--warn-2); border-color: var(--warn-2); }
 .tbr .tbr-only { display: flex; gap: 8px; align-items: center; min-height: 40px; cursor: pointer; }
 .tbr .tbr-list tbody tr { cursor: pointer; }
-.tbr .tbr-list .bk-scroll { max-height: none; overflow: visible; } /* the list below is the one box that scrolls */
+.tbr .tbr-printed { display: none; }
 .tbr .tbr-list thead th { position: sticky; top: 0; z-index: 2; background: var(--card); }
 .tbr .tbr-list tfoot td { position: sticky; bottom: 0; z-index: 2; background: var(--card); border-top: 1.5px solid var(--ink); }
 .tbr .tbr-sort { border: 0; background: none; padding: 4px 0; min-height: 32px; font: inherit; color: inherit; cursor: pointer; }
@@ -30,7 +30,9 @@
   body:has(.tbr) .content > #bk_body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .tbr { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .tbr .tbr-list { flex: 1 1 auto; min-height: 0; overflow: auto; }
+  .tbr .tbr-list .bk-scroll { max-height: none; overflow: visible; } /* wide: the list is the one box that scrolls; narrower, the table keeps its own sideways scroll */
 }
 @media print {
-  .tbr .tbr-head .cbtr, .tbr .tbr-only { display: none; }
+  .tbr .tbr-head .cbtr, .tbr .tbr-only, .tbr .tbr-bank { display: none; }
+  .tbr .tbr-printed { display: block; font-weight: 700; margin-bottom: 6px; }
 }

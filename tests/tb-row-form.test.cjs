@@ -9,7 +9,7 @@ const read = (file) => fs.readFileSync(path.join(__dirname, '../public/app', fil
 const set = [], exported = [];
 let onParts = [];
 Object.assign(global, {
-  esc: (s) => String(s), tx: (s) => s, BK: { tbCmp: undefined, tbShowOnly: 'all' },
+  esc: (s) => String(s), tx: (s) => s, txf: (s, o) => s.replace('{d}', o.d), bkShownAsAt: (reply) => reply.shown_as_at, BK:{ tbCmp: undefined, tbShowOnly: 'all' },
   bookForm: (part) => onParts.indexOf(part) >= 0,
   CBTopRow: { html: (spec) => spec.menus.map((menu) => '[' + menu.key + ':' + (menu.panel || menu.options.map((o) => o[0]).join(',')) + ']').join(''), bind() {} },
   bkToday: () => '2026-12-27', bkTbDays: () => ['2026-12-27', '2026-11-30'], bkTbDayWords: (day) => 'D' + day, bkDate: (day) => 'B' + day,
@@ -52,6 +52,27 @@ assert.ok(html.includes('B2026-11-27'), 'the comparison is headed with the day t
 assert.strictEqual((html.match(/data-testid="tbr-new"/g) || []).length, 1, 'New on the one line that had nothing before');
 global.BK.tbCmp = 'side';
 assert.ok(!/data-tbr-only/.test(form.html(answer())), 'not for the months, as today');
+
+/* ── the page paints: every line, the printed day, nothing thrown ── */
+html = form.html(answer({ reply: { total_dr_minor: 900, shown_as_at: '2026-12-31' } }));
+assert.strictEqual((html.match(/data-code="/g) || []).length, 2, 'every line of the answer is drawn');
+assert.ok(/data-testid="tb-heading">Trial balance as at B2026-12-31</.test(html), 'paper says the day the server answered');
+const listeners = [], head = { addEventListener() {}, querySelector: () => null };
+const page = { innerHTML: '', addEventListener: (kind, run) => listeners.push([kind, run]), querySelector: (find) => (find === '.tbr-head' ? head : null), querySelectorAll: () => [] };
+form.paint(page, answer());
+assert.ok(/data-code="1500"/.test(page.innerHTML), 'painted into the page box');
+const press = listeners.filter((item) => item[0] === 'click')[0][1];
+const heading = { getAttribute: () => 'debit' };
+press({ target: { closest: (find) => (find === '[data-tbr-sort]' ? heading : null) } });
+press({ target: { closest: (find) => (find === '[data-tbr-sort]' ? heading : null) } });
+assert.ok(page.innerHTML.indexOf('data-code="1300"') < page.innerHTML.indexOf('data-code="1500"'), 'a second press on Debit: largest first');
+const changed = listeners.filter((item) => item[0] === 'change')[0][1];
+const typed = (value) => changed({ target: { value, hasAttribute: (name) => name === 'data-tbr-date' } });
+const before = set.length;
+typed('0002-11-30');
+typed('2027-01-01');
+assert.strictEqual(set.length, before, 'a half typed year and a day to come repaint nothing');
+assert.ok(read('books-print.js').includes('.tbr-bank'), 'the bank\'s words and buttons stay off paper');
 
 /* ── a pick goes to the page's own doors ── */
 global.BK.tbShowOnly = 'moved';

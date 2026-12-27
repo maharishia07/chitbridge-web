@@ -10,6 +10,9 @@
  */
 'use strict';
 (function (root) {
+  var SORTS = { code: 'code', ledger: 'name', debit: 'dr_minor', credit: 'cr_minor' };
+  var order = { by: 'code', dir: 1 }; /* this visit only */
+  var last = null; /* what was painted last: a press on a heading draws it again, without a second read */
   var COMPARE = [['none', 'No comparison'], ['month', 'Month before'], ['year', 'Last year'], ['trend', '12-month trend'], ['side', '12 months'], ['quarters', '4 quarters']];
 
   /** is the new form on for this device (the shared top row has to be on the page) */
@@ -36,10 +39,10 @@
       { key: 'compare', label: root.tx('Compare'), value: chosen, plain: chosen === 'none', testid: 'tbr-compare', options: COMPARE.map(function (item) { return [item[0], root.tx(item[1])]; }) },
       { key: 'get', label: root.tx('Download'), panel: downloads, testid: 'tbr-get' }] });
   }
-  /** "Only the lines that changed": only while a comparison of one earlier day stands */
+  /** "Only what changed": only while a comparison of one earlier day stands */
   function onlyTick() {
     if (root.BK.tbCmp !== 'month' && root.BK.tbCmp !== 'year') return '';
-    return '<label class="tbr-only"><input type="checkbox" data-cbsid="BKS004-S03" data-testid="tbr-only" data-tbr-only' + (root.BK.tbShowOnly === 'moved' ? ' checked' : '') + '> ' + root.esc(root.tx('Only the lines that changed')) + '</label>';
+    return '<label class="tbr-only"><input type="checkbox" data-cbsid="BKS004-S03" data-testid="tbr-only" data-tbr-only' + (root.BK.tbShowOnly === 'moved' ? ' checked' : '') + '> ' + root.esc(root.tx('Only what changed')) + '</label>';
   }
   function headHtml(read) {
     var named = root.document.getElementById && root.document.getElementById('title');
@@ -49,31 +52,62 @@
       (read.currency ? '<span class="sub" data-testid="amounts-in">' + root.esc(root.bkAmountsIn(read.currency)) + '</span>' : '') +
       '<span class="tbr-gap"></span>' + onlyTick() + topRow(read) + '<input type="hidden" id="tb_asof" value="' + root.esc(read.asOf) + '"></div>';
   }
-  /** the bank's note for the account on this code, in the one helper's own words and buttons; '' when the line is not a bank account */
-  function bankNote(read, line) {
-    return root.CBBankTbLine.html([line], root.bkTbBankOptions(read.reply, read.asOf));
+  /** an account never signed off gets the short chip (a press goes to the bank's sign-off); every other state says what the one helper says */
+  function bankBox(line, options) {
+    if (line.state !== 'never' || !options.canSign) return root.CBBankTbLine.html([line], options);
+    return '<button type="button" class="tbr-flag" data-cbsid="BKS004-B02" data-testid="bv-tb-bank-open-' + root.esc(line.account_id) + '" data-account="' + root.esc(line.account_id) + '" title="' + root.esc(root.CBBankTbLine.wordsOf(line, options)) + '">' + root.esc(root.tx('Not signed off yet')) + '</button>';
   }
-  /** each bank account's note put inside its own line; a bank account with no line on screen keeps its note above the list */
+  /** each bank account's note put inside its own line; a bank account with no line on screen keeps its note above the list. .tbr-bank is left off paper (books-print.js) */
   function placeBank(body, read) {
     if (!root.CBBankTbLine || !read.reply.bank) return;
-    var above = body.querySelector('[data-tbr-above]');
+    var above = body.querySelector('[data-tbr-above]'), options = root.bkTbBankOptions(read.reply, read.asOf);
     read.reply.bank.filter(Boolean).forEach(function (line) {
       var at = body.querySelector('[data-testid="tb-open-' + line.code + '"]');
       var box = root.document.createElement('span');
-      box.innerHTML = bankNote(read, line);
+      box.className = 'tbr-bank';
+      box.innerHTML = bankBox(line, options);
       (at && at.parentNode ? at.parentNode : above).appendChild(box);
     });
-    root.CBBankTbLine.wire(body, read.reply.bank, root.bkTbBankOptions(read.reply, read.asOf));
+    root.CBBankTbLine.wire(body, read.reply.bank, options);
   }
   /** what stands under the list: the highlight rule for one earlier day, the colour legend for the 12 months */
   function noteUnder(read) {
     if (!read.comparison) return '';
     return read.monthly ? root.bkTbLegend() : root.bkOverNote(read.reply.over_rule, read.currency, 'BKS004-P03', 'tb-over-note');
   }
+  /** the lines in the order the headings say; only the order changes, never a figure */
+  function sorted(rows) {
+    var field = SORTS[order.by], number = order.by === 'debit' || order.by === 'credit';
+    return rows.slice().sort(function (one, two) {
+      var a = number ? Number(one[field] || 0) : String(one[field] || ''), b = number ? Number(two[field] || 0) : String(two[field] || '');
+      return (a < b ? -1 : a > b ? 1 : 0) * order.dir;
+    });
+  }
+  /** one line as today's page draws it; "New" where nothing was before */
+  function rowHtml(read, row) {
+    var said = root.bkTbRowHTML(row, read.reply, read.monthly ? null : read.comparison, read.currency, read.asOf, read.monthly ? root.bkTbMonthCells(row, read.reply, read.comparison, read.currency) : '');
+    var fresh = !read.monthly && !!read.comparison && row.prior_net_minor != null && Number(row.prior_net_minor) === 0 && Number(row.change_minor || 0) !== 0;
+    return fresh ? said.replace(/(data-testid="tb-prior">[^]*?<\/td><td class="num">)/, '$1<span class="tbr-new" data-testid="tbr-new">' + root.esc(root.tx('New')) + '</span> ') : said;
+  }
+  function sortHead(key, words, num) {
+    var on = order.by === key, mark = on ? (order.dir === 1 ? '↑' : '↓') : '↕';
+    return { num: num, t: '<button type="button" class="tbr-sort" data-cbsid="CMP039-B01" data-tbr-sort="' + key + '" data-testid="tbr-sort-' + key + '"' + (on ? ' data-on="' + (order.dir === 1 ? 'ascending' : 'descending') + '"' : '') + '>' + root.esc(words) + ' <span aria-hidden="true">' + mark + '</span></button>' };
+  }
+  /** a comparison with one earlier day is headed with that day, as the server answered it */
+  function compareHeads(read) {
+    var heads = root.bkTbExtraHeads(read.reply, read.comparison), seen = read.comparison;
+    if (seen && !read.monthly && !seen.none && seen.as_at && heads.length) heads[0] = { t: root.esc(root.bkDate(seen.as_at)), num: 1 };
+    return heads;
+  }
+  /** on paper the controls are not printed, so the day the server says these figures are of is written out */
+  function printedDay(read) {
+    return '<div class="tbr-printed" role="heading" aria-level="2" data-testid="tb-heading">' + root.esc(root.txf('Trial balance as at {d}', { d: root.bkDate(root.bkShownAsAt(read.reply) || read.asOf) })) + '</div>';
+  }
   function html(read) {
-    var heads = [{ t: root.tx('Code') }, { t: root.tx('Ledger') }, { t: root.tx('Debit'), num: 1 }, { t: root.tx('Credit'), num: 1 }].concat(root.bkTbExtraHeads(read.reply, read.comparison));
-    return root.bkStmtCss() + '<div class="tbr" data-testid="tbr">' + headHtml(read) + '<div data-tbr-above></div><div class="tbr-list">' +
-      root.bkTable(heads, read.rows, root.bkTbTotalRowHTML(read.reply, read.currency, read.comparison, read.moved.hidden), root.bkTbTableClass(read.monthly)) +
+    var heads = [sortHead('code', root.tx('Code')), sortHead('ledger', root.tx('Ledger')), sortHead('debit', root.tx('Debit'), 1), sortHead('credit', root.tx('Credit'), 1)].concat(compareHeads(read));
+    var rows = sorted(read.moved.rows).map(function (row) { return rowHtml(read, row); }).join('');
+    return root.bkStmtCss() + '<div class="tbr" data-testid="tbr">' + headHtml(read) + printedDay(read) + '<div data-tbr-above></div><div class="tbr-list">' +
+      root.bkTable(heads, rows, root.bkTbTotalRowHTML(read.reply, read.currency, read.comparison, read.moved.hidden), root.bkTbTableClass(read.monthly)) +
       '</div>' + root.bkTbPhoneCompareStyle(read.comparison) + noteUnder(read) + '</div>';
   }
   function pick(key, value) {
@@ -85,13 +119,17 @@
     if (value !== 'csv') return root.print();
     return root.bkTbExport({ value: 'csv', getAttribute: function () { return 'tb'; } });
   }
+  /** a whole day, not one half typed (a year of 0002 while the figures go in) and not one still to come */
+  function wholeDay(value) {
+    return /^(19|20)\d\d-\d\d-\d\d$/.test(value) && value <= root.bkToday();
+  }
   /** once per page box: the picks, the typed day, the tick, and a press anywhere on a line opening its account */
   function wire(body) {
     if (body.tbrWired) return;
     body.tbrWired = true;
     body.addEventListener('change', function (event) {
       var from = event.target;
-      if (from.hasAttribute && from.hasAttribute('data-tbr-date') && from.value) root.bkTbSet('day', from.value);
+      if (from.hasAttribute && from.hasAttribute('data-tbr-date') && wholeDay(from.value)) root.bkTbSet('day', from.value);
       if (from.hasAttribute && from.hasAttribute('data-tbr-only')) root.bkTbSet('only', from.checked ? 'moved' : 'all');
     });
     body.addEventListener('click', function (event) {
