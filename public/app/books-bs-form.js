@@ -92,13 +92,13 @@
   /* today's page redraws its own body: the rule that hides its nil rows stands in the head, put there once */
   if (root.document && root.document.head) root.document.head.insertAdjacentHTML('beforeend', '<style data-testid="bs-nil-style">' + NIL_STYLE + '</style>');
   /** one row's four figure cells: this day, the earlier day, change, % (the server's change and percent where it sends them: a ledger or a total) */
-  function figureCells(now, was, served, currency, testId) {
+  function figureCells(now, was, served, currency, testId, over) {
     var first = { v: root.bkFig(now, currency), tid: testId };
     if (was === undefined) return [first];
     var mine = servedChange(served);
     var minor = mine ? mine.minor : changeMinor(now, was, currency);
     var bp = mine ? mine.bp : changeBp(minor, now, was, currency);
-    return [first, { v: root.bkFig(was, currency) }, { v: root.bkFig(minor, currency), wide: true }, { v: root.bkChangePct(bp, undefined, was, currency), wide: true }];
+    return [first, { v: root.bkFig(was, currency) }, { v: root.bkChange(minor, over, currency, 'BKS005-P02'), wide: true }, { v: root.bkChangePct(bp, true, was, currency), wide: true }]; /* signed, with the dot: the same cells as the profit and loss, and a highlight that does not rest on colour */
   }
   /** a ledger's figure on the earlier day beside (undefined: no earlier column) */
   function wasOfLine(reply, line) {
@@ -127,7 +127,7 @@
     note += sideNote(line, reply, [form.beside]);
     var label = line.code ? root.bkDrillLink(line.code, line.name, 'bs', reply.fy_from, reply.asOf, 'bs', tx('Balance sheet'), pair, false, line.amount_minor) : esc(nameOf(line, reply));
     var over = earlierDay(reply) && line[form.beside === 'year' ? 'change_over' : 'month_change_over'] ? ' bk-over' : '';
-    return root.bkStRow('bk-side-' + side + over, '<span class="bk-ind">' + label + note + '</span>', figureCells(line.amount_minor, wasOfLine(reply, line), line, currency));
+    return root.bkStRow('bk-side-' + side + over, '<span class="bk-ind">' + label + note + '</span>', figureCells(line.amount_minor, wasOfLine(reply, line), line, currency, undefined, !!over));
   }
   /** a total row: the server's total on each day */
   function totalRow(label, reply, side, currency, testId) {
