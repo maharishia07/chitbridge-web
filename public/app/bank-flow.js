@@ -155,7 +155,8 @@ function bflTodoCell(data, account) {
   if (!bflFiles(data, account).length) return '';
   const open = bflOpen(data, account);
   if (open === 0) return '<span class="bfl-done">✓ ' + bkstE(tx('done')) + '</span>';
-  return bflTodoPress(data, account, open === null ? tx('Count the lines') : txn('{count} line to answer', '{count} lines to answer', open, {}));
+  const putOff = typeof bghLater === 'function' && bghLater(account).size > 0; /* the count is the statement's: it holds the lines put off for later, and says so */
+  return bflTodoPress(data, account, open === null ? tx('Count the lines') : txn('{count} line to answer', '{count} lines to answer', open, {}) + (putOff ? ' · ' + tx('put off ones included') : ''));
 }
 /** the row's button: it opens the oldest month with something open, else the newest statement's */
 function bflTodoPress(data, account, words) {

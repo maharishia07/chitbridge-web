@@ -105,7 +105,7 @@ function bflNotesHtml(row, later, rule) {
   const key = row.item.key;
   let account = '';
   if (bflTakesPick(row) && BFL_PICK.all.account && BFL_PICK.on[key] && bflUnsafe(row, BFL_PICK.all.tax_kind)) account += ' <small data-testid="bank-flow-own-why">' + bkstE(tx('Its words point at another tax: choose here')) + '</small>';
-  if (!row.ready && !row.owner) account += ' <button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-flow-answer" data-key="' + bkstE(key) + '" onclick="bflAnswerPress(this.dataset.key)">' + bkstE(tx('Answer')) + '</button>';
+  if (!row.owner) account += ' <button type="button" data-cbsid="CMP005" class="' + (row.ready ? 'bks-link' : 'bks-btn') + '" data-testid="bank-flow-' + (row.ready ? 'change' : 'answer') + '" data-key="' + bkstE(key) + '" onclick="bflAnswerPress(this.dataset.key)">' + bkstE(tx(row.ready ? 'Change' : 'Answer')) + '</button>';
   if (later) account += ' <small>' + bkstE(tx('Later')) + '</small>';
   return account + rule.said;
 }
@@ -223,12 +223,12 @@ function bflRestHtml(month) {
 /** step 2: the whole list with its ticks and the bar */
 function bflPickHtml(account, month) {
   const key = account.code + '|' + month;
-  if (BFL_PICK.key !== key) Object.assign(BFL_PICK, { key, on: {}, own: {}, all: {}, asked: false, holds: false, find: '', commonOpen: false });
-  const rows = bflPickRows(month);
-  if (!rows.length) return bflFiguresHtml() + bflRestHtml(month);
+  if (BFL_PICK.key !== key) Object.assign(BFL_PICK, { key, on: {}, own: {}, all: {}, asked: false, holds: false, find: '', commonOpen: false, show: '' });
+  const views = bflViews(month), choice = bflViewSelect(views), rows = bflViewNow() === 'answered' ? [] : views[bflViewNow()] || [];
+  if (!rows.length) return bflViewWithoutList(account, month, views, choice);
   const shown = bflShown(rows), find = '<input type="search" data-cbsid="CMP005" class="inp bfl-find" data-testid="bank-flow-find" placeholder="' + bkstE(tx('Find a name or an amount')) + '" aria-label="' + bkstE(tx('Find a name or an amount')) + '" value="' + bkstE(BFL_PICK.find) + '" oninput="bflFind(this.value)">';
   const press = (on, testid, words) => '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="' + testid + '" data-on="' + on + '" onclick="bflTickAll(this.dataset.on === \'true\')">' + bkstE(words) + '</button>';
-  return '<section class="bfl-pick" data-testid="bank-flow-pick">' + bflFiguresHtml() + '<div class="bfl-tools">' + find + press(true, 'bank-flow-all', tx('Select all')) + press(false, 'bank-flow-none', tx('Select none')) + '</div>' +
+  return '<section class="bfl-pick" data-testid="bank-flow-pick">' + bflFiguresHtml() + '<div class="bfl-tools">' + choice + find + press(true, 'bank-flow-all', tx('Select all')) + press(false, 'bank-flow-none', tx('Select none')) + '</div>' + bflTieHtml(month, views) +
     '<div class="bfl-scroll"><table class="bfl-table bfl-lines"><thead><tr><th></th><th>' + bkstE(tx('Date')) + '</th><th><button type="button" data-cbsid="CMP005" class="bks-link" data-testid="bank-flow-sort" aria-pressed="' + BFL_PICK.byPayer + '" onclick="bflSortPayer()">' + bkstE(tx('Bank transaction')) + '</button></th><th class="num">' + bkstE(tx('Money in')) + '</th><th class="num">' + bkstE(tx('Money out')) + '</th><th>' + bkstE(tx('Account')) + '</th></tr></thead><tbody>' + shown.map(bflLineHtml).join('') + '</tbody></table></div>' + bflBarHtml(rows, shown) + '</section>';
 }
 function bflHolds(on) {
@@ -242,7 +242,7 @@ function bflTick(key, on) {
 }
 function bflTickAll(on) {
   /* only the lines shown are ticked or cleared: a tick on a line the Find box hides stays, and the bar says it */
-  bflShown(bflPickRows(bankHubNow().month)).filter(bflPickable).forEach((row) => (on ? (BFL_PICK.on[row.item.key] = true) : delete BFL_PICK.on[row.item.key]));
+  bflShown(bflViewRows(bankHubNow().month)).filter(bflPickable).forEach((row) => (on ? (BFL_PICK.on[row.item.key] = true) : delete BFL_PICK.on[row.item.key]));
   BFL_PICK.asked = false;
   bankStmtPaint();
 }
@@ -264,7 +264,7 @@ function bflLay(rows, answer) {
 }
 function bflCommon(field, value) {
   BFL_PICK.all = bflAnswer(BFL_PICK.all, field, value);
-  bflLay(bflTicked(bflPickRows(bankHubNow().month)).filter((row) => bflTakesPick(row) && !bflUnsafe(row, BFL_PICK.all.tax_kind)), BFL_PICK.all);
+  bflLay(bflTicked(bflViewRows(bankHubNow().month)).filter((row) => bflTakesPick(row) && !bflUnsafe(row, BFL_PICK.all.tax_kind)), BFL_PICK.all);
 }
 function bflOwn(field, value, key) {
   const rows = bflPickRows(bankHubNow().month).filter((row) => row.item.key === key && bflTakesPick(row)), answer = bflAnswer(BFL_PICK.own[key], field, value);
@@ -282,7 +282,7 @@ function bflShowUnanswered() {
 }
 /** add the ticked lines, after one question */
 function bflAccept() {
-  const ticked = bflTicked(bflPickRows(bankHubNow().month)), keys = ticked.map((row) => row.item.key);
+  const ticked = bflTicked(bflViewRows(bankHubNow().month)), keys = ticked.map((row) => row.item.key);
   if (!keys.length || bulkSheet().posting || (typeof bghMayAct === 'function' && !bghMayAct()) || typeof confirmAsk !== 'function') return;
   if (ticked.some((row) => !row.ready && !bflAsksInvoice(row))) return bflShowUnanswered();
   if (bulkAskFirst(bflAccept)) return;
