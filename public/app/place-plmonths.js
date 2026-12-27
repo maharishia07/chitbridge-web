@@ -146,7 +146,7 @@
     var row = [reply.profit_minor].concat(reply.compare ? prior.profit_minor : []);
     var of = function (bp) { return bp == null ? '' : root.bkSharePct(bp) + ' ' + escaped(translate('of income')); };
     var income = ((reply.by_line || {}).income || []);
-    var costs = reply.total_expense_minor === 0 ? escaped(translate('None in this period')) : of(reply.total_expense_share_bp);
+    var costs = reply.total_expense_minor === 0 ? escaped(translate('None in this period')) : of(reply.total_expense_share_bp); /* sum-ok: a zero test of the server's total, nothing is added */
     var profit = typeof reply.profit_minor !== 'number' ? '' : tileHTML('profit', root.bkProfitWord(row), root.bkMoney(root.bkProfitShown(reply.profit_minor, row), reply.currency),
       [of(reply.profit_share_bp), escaped(translate('before income tax'))].filter(Boolean).join(', ') + wasWords(reply, prior.profit_minor, row, 'plm-was'));
     return '<div class="plm-tiles">' + tileHTML('income', translate('Income'), root.bkMoney(reply.total_income_minor, reply.currency), escaped(income.length === 1 ? income[0].label : '') + wasWords(reply, prior.total_income_minor, null, 'plm-was-income')) +
@@ -352,6 +352,15 @@
     shut[key] = !shut[key];
     again();
   }
+
+  /** the way out of a filtered or folded table: Escape shows every part again */
+  function showAll() {
+    picked = '';
+    shut = {};
+    again();
+  }
+  var narrowed = function () { return !!(picked || shut.income || shut.expense) && !!root.document.querySelector('[data-testid="pl-bar"]'); };
+  if (root.CBSheetKeys) root.CBSheetKeys.exitWhen('plm-narrowed', showAll, narrowed);
 
   /** a choice kept on the device, and the page read again */
   function keep(key, value) {
