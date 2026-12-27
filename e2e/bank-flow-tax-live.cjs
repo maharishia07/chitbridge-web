@@ -19,7 +19,7 @@ const CSV = 'Date,Description,Debit,Credit,Balance\n01/12/2026,FUEL DEPOT,64.20,
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   if (CASE === 'unregistered') {
-    const res = await fetch(process.env.API + '/api/governance/country-setup', { method: 'PUT', headers: { authorization: 'Bearer ' + shop.token, 'content-type': 'application/json', 'x-device-id': process.env.CB_DEVICE_ID || 'sitfull-device-0001' }, body: JSON.stringify({ country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: 'Australia/Sydney', tax: { registered: false }, particulars: {}, source: { country: 'rig', currency: 'rig', fy_start_month: 'rig', tax: 'typed' } }) });
+    const res = await fetch(process.env.API + '/api/governance/country-setup', { method: 'PUT', headers: { authorization: 'Bearer ' + shop.token, 'content-type': 'application/json', 'x-device-id': process.env.CB_DEVICE_ID || 'sitfull-device-0001' }, body: JSON.stringify({ country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: 'Australia/Sydney', tax: { registered: false }, confirm_deregister: true, particulars: {}, source: { country: 'rig', currency: 'rig', fy_start_month: 'rig', tax: 'typed' } }) });
     ok(res.status === 200, 'the shop is set to not registered (saw ' + res.status + ' ' + (await res.text()).slice(0, 200) + ')');
   }
   const { base } = await L.serve(), browser = await chromium.launch();
@@ -79,9 +79,9 @@ const CSV = 'Date,Description,Debit,Credit,Balance\n01/12/2026,FUEL DEPOT,64.20,
     const confirm = page.getByRole('button', { name: 'Confirm', exact: true });
     if (await confirm.count()) { await confirm.last().click(); await page.waitForTimeout(2500); }
     await shot(page, '3-asks');
-    const asks = flat((await page.locator('[role="dialog"]').allInnerTexts()).join(' '));
-    if (CASE === 'unregistered') ok(/Add these lines/.test(asks) && !/tax invoice/.test(asks), 'Accept asks to add, with no word about tax (saw ' + asks.slice(0, 200) + ')');
-    else ok(/2 lines without a tax invoice: their GST waits/.test(asks), 'the empty tick is an answer, said in one line (saw ' + asks.slice(0, 200) + ')');
+    const asks = flat(await page.locator('body').innerText()); /* the question has no dialog role; its sentences are nowhere else on the page */
+    if (CASE === 'unregistered') ok(/Add these lines/.test(asks) && !/tax invoice/.test(asks), 'Accept asks to add, with no word about tax');
+    else ok(/2 lines without a tax invoice: their GST waits/.test(asks), 'the empty tick is an answer, said in one line');
     await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
     await page.waitForTimeout(12000);
     await shot(page, '4-added');
@@ -91,8 +91,12 @@ const CSV = 'Date,Description,Debit,Credit,Balance\n01/12/2026,FUEL DEPOT,64.20,
     else ok(taxed.reduce((sum, one) => sum + one, 0) === 4019 && waits === 2, 'five GST figures of 40.19 in all go out, two marked not asked (saw ' + taxed.join(' ') + ', ' + waits + ')');
     await page.evaluate(() => { location.hash = '#gstclose'; });
     await page.waitForTimeout(9000);
+    const quarter = page.locator('#content select').filter({ hasText: 'FY27 Q2' }).first();
+    await quarter.selectOption(await quarter.locator('option').evaluateAll((list) => (list.filter((one) => /FY27 Q2/.test(one.textContent))[0] || {}).value || ''));
+    await page.waitForTimeout(8000);
     await shot(page, '5-bas');
     console.log('  .. BAS waiting: ' + (await text(page, 'pr-credit-waiting')));
+    if (CASE !== 'unregistered') ok(/22\.68/.test(await text(page, 'pr-credit-waiting')), 'the return for Oct to Dec holds 22.68 as waiting');
     console.log('  .. BAS page: ' + flat(await page.locator('#content').innerText()).slice(0, 500));
   } catch (failure) {
     fail++;
