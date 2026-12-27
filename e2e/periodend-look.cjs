@@ -11,6 +11,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), SHOTS = path.join(__dirname, 'shots');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const books = require('./lib/books-api.cjs');
+const C = require('./lib/contract.cjs');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 const J = (r, status, body) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
@@ -60,7 +61,7 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
     broken = false; lockReady = false;
     const ctx = await b.newContext({ viewport: { width: w, height: h }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-    await ctx.route('**/api/**', route);
+    await ctx.route('**/api/**', (r, request) => route(C.wrap(r), request));
     await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); localStorage.setItem('cb_books_form', 'periodend'); } catch (_) {} }, { token: tok(), role: 'entity', name: 'Look', entity: 'Look Shop' });
     const p = await ctx.newPage(); p.on('pageerror', (e) => threw.push(e.message));
     const tag = '@' + w, there = (id) => p.locator('[data-testid="' + id + '"]');
@@ -150,7 +151,7 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
   broken = false; lockReady = false;
   const short = await b.newContext({ viewport: { width: 1138, height: 674 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
   await short.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-  await short.route('**/api/**', route);
+  await short.route('**/api/**', (r, request) => route(C.wrap(r), request));
   await short.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); localStorage.setItem('cb_books_form', 'periodend,shortmenu'); } catch (_) {} }, { token: tok(), role: 'entity', name: 'Look', entity: 'Look Shop' });
   const q = await short.newPage(); q.on('pageerror', (e) => threw.push(e.message));
   await q.goto(base + '/accounts.html#periodend');
@@ -171,5 +172,6 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
   await short.close();
   ok(threw.length === 0, 'no page error: ' + threw.slice(0, 2).join(' | '));
   await b.close(); srv.close();
+  ok(...C.finish());
   console.log(pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log('  XX crashed ' + e.stack); process.exit(1); });

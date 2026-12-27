@@ -1,6 +1,7 @@
-/* app/books-tb-row.js — the TRIAL BALANCE on one row: one title, the day, Compare and Download on the shared top row, the bank's note beside the bank account, only the list scrolling (Athi, 27 Dec).
+/* app/books-tb-row.js — the TRIAL BALANCE on one row: one title, the day, Compare and Download on the shared top row, the bank's note beside the bank account, only the list scrolling (the owner, 27 Dec).
  * ID        BKS004
  * OWNER     cb-accounting
+ *           the period chooser every report shares (books-compare.js, requirement 17): while it is on, its "Ending" is the trial balance's day
  * OWNS      CBTbRow.on() · CBTbRow.prepare() · CBTbRow.paint(body, read): the form of the page behind bookForm('tbrow'); off = today's page, untouched
  * CALLED BY cap-books.js bkTB; loaded by accounts.html; tests/tb-row-form.test.cjs
  * FLOW      bkTB reads the server's trial balance ──▶ paint: the top row (top-row.js) + bkTable of today's own row, total and compare cells ──▶ a pick goes back through bkTbSet / bkTbExport
@@ -23,8 +24,25 @@
   function opening() {
     return root.BK.tbCmp === 'open' && !!root.CBTbPeriod;
   }
-  /** what the read asks: Opening to closing carries its first day and no comparison; every other pick is today's question */
+  /** the period chooser (books-compare.js) is on for this device, and has a period picked */
+  function chooser() {
+    return !!(root.CBCompare && root.CBCompare.on());
+  }
+  /** periods are picked for the trial balance */
+  function periods() {
+    return chooser() && root.CBCompare.active('tb');
+  }
+  /** the day the columns end at: the chooser's "Ending", else today */
+  function endingDay() {
+    return root.CBCompare.query('tb').last || root.bkToday();
+  }
+  /** what the read asks: periods end at the day; Opening to closing carries its first day and no comparison; every other pick is today's question */
   function query(asOf) {
+    if (on() && periods()) {
+      var asked = root.CBCompare.query('tb');
+      delete asked.last; /* the trial balance's read takes the day as asOf */
+      return Object.assign({ asOf: asOf }, asked);
+    }
     if (!on() || !opening()) return { asOf: asOf, compare: root.bkTbKind() };
     root.BK.tbFrom = root.CBTbPeriod.fit(root.BK.tbFrom, asOf);
     return { asOf: asOf, from: root.BK.tbFrom, compare: 'none' };
@@ -40,15 +58,24 @@
   function dayMenu(asOf) {
     if (opening()) return { key: 'day', label: root.bkDate(root.BK.tbFrom) + ' – ' + root.bkDate(asOf), panel: root.CBTbPeriod.panel(root.BK.tbFrom, asOf), testid: 'tbr-day' };
     var list = root.bkTbDays(asOf).map(function (day) { return pickButton('day', day, root.bkTbDayWords(day), day === asOf, 'BKS004-S01'); }).join('');
-    var other = '<label style="display:flex;gap:8px;align-items:center;padding:6px 10px">' + root.esc(root.tx('Another day')) + ' <input type="date" data-cbsid="BKS004-S01" data-testid="tbr-date" data-tbr-date max="' + root.esc(root.bkToday()) + '" value="' + root.esc(asOf) + '"></label>';
+    var other = '<label style="display:flex;gap:8px;align-items:center;padding:6px 10px">' + root.esc(root.tx('Another day')) + ' <input type="date" data-cbdate data-cbsid="BKS004-S01" data-testid="tbr-date" data-tbr-date max="' + root.esc(root.bkToday()) + '" value="' + root.esc(asOf) + '"></label>';
     return { key: 'day', label: root.bkTbDayWords(asOf), panel: list + other, testid: 'tbr-day' };
   }
-  function topRow(read) {
+  /** the old Compare box; beside the period chooser it is "Show", without the two picks the chooser holds (12 months, 4 quarters) */
+  function compareMenu(read) {
     var chosen = root.BK.tbCmp || 'none';
+    var offered = COMPARE.filter(function (item) {
+      if (chooser() && (item[0] === 'side' || item[0] === 'quarters')) return false;
+      return item[0] !== 'open' || !!(read.reply && (read.reply.can_open_from || read.reply.from)); /* "Opening to closing" only when the server says it can give opening figures (REP-96) */
+    });
+    return { key: 'compare', label: root.tx(chooser() ? 'Show' : 'Compare'), value: chosen, plain: chosen === 'none', testid: 'tbr-compare', options: offered.map(function (item) { return [item[0], root.tx(item[1])]; }) };
+  }
+  /** the one row: the day (or the chooser), Show or Compare, Download */
+  function topRow(read) {
     var downloads = [['print', 'Print'], ['pdf', 'Print or save as PDF'], ['csv', 'CSV file (Excel opens it)']].map(function (item) { return pickButton('get', item[0], root.tx(item[1]), false, 'BKS004-B05'); }).join('');
-    return root.CBTopRow.html({ testid: 'tbr-row', menus: [dayMenu(read.asOf),
-      { key: 'compare', label: root.tx('Compare'), value: chosen, plain: chosen === 'none', testid: 'tbr-compare', options: COMPARE.filter(function (item) { return item[0] !== 'open' || !!(read.reply && (read.reply.can_open_from || read.reply.from)); }).map(function (item) { return [item[0], root.tx(item[1])]; }) }, /* "Opening to closing" is offered only when the server says it can give opening figures (REP-96) */
-      { key: 'get', label: root.tx('Download'), panel: downloads, testid: 'tbr-get' }] });
+    var menus = periods() ? [] : [dayMenu(read.asOf)]; /* with periods picked the chooser's "Ending" is the day */
+    if (chooser()) menus = menus.concat(root.CBCompare.menus('tb'));
+    return root.CBTopRow.html({ testid: 'tbr-row', menus: menus.concat([compareMenu(read), { key: 'get', label: root.tx('Download'), panel: downloads, testid: 'tbr-get' }]) });
   }
   /** "Only what changed": only while a comparison of one earlier day stands */
   function onlyTick() {
@@ -84,14 +111,21 @@
   /** what stands under the list: the highlight rule for one earlier day, the colour legend for the 12 months */
   function noteUnder(read) {
     if (!read.comparison) return '';
-    return read.monthly ? root.bkTbLegend() : root.bkOverNote(read.reply.over_rule, read.currency, 'BKS004-P03', 'tb-over-note');
+    if (read.comparison.how === 'periods') return root.bkTbPeriodNotes(read.reply, read.comparison);
+    var why = read.comparison.change_why ? root.CBCompare.note({ columns: [{ from: read.asOf, to: read.asOf, change_why: read.comparison.change_why }], by: 'month' }) : ''; /* the period columns' own sentence */
+    return read.monthly ? root.bkTbLegend() : why + root.bkOverNote(read.reply.over_rule, read.currency, 'BKS004-P03', 'tb-over-note');
+  }
+  /** what a line orders by under the heading picked */
+  function sortKey(row, field, number, value) {
+    if (value) return value(row);
+    return number ? Number(row[field] || 0) : String(row[field] || '');
   }
   /** the lines in the order the headings say; only the order changes, never a figure */
   function sorted(rows) {
     var field = SORTS[order.by], number = order.by === 'debit' || order.by === 'credit';
     var value = opening() && root.CBTbPeriod.values[order.by];
     return rows.slice().sort(function (one, two) {
-      var a = value ? value(one) : number ? Number(one[field] || 0) : String(one[field] || ''), b = value ? value(two) : number ? Number(two[field] || 0) : String(two[field] || '');
+      var a = sortKey(one, field, number, value), b = sortKey(two, field, number, value);
       return (a < b ? -1 : a > b ? 1 : 0) * order.dir;
     });
   }
@@ -136,7 +170,7 @@
       '</div>' + (opening() ? '' : root.bkTbPhoneCompareStyle(read.comparison) + noteUnder(read)) + '</div>';
   }
   /** the file in the order the screen shows: today's writer reads the answer last read, handed to it with its lines in that order for this one export */
-  function csv() {
+  function csvFile() {
     var held = root.BK.tbLast;
     if (held) root.BK.tbLast = Object.assign({}, held, { rows: sorted(held.rows || []) });
     try {
@@ -157,15 +191,27 @@
     if (why) body.querySelector('[data-testid="tbr-days-said"]').textContent = why;
     else days(from, to);
   }
+  /** a choice of the period chooser: the old Compare box steps back, and the day follows the chooser */
+  function choosePeriods() {
+    root.BK.tbCmp = 'none';
+    root.BK.tbShowOnly = 'all';
+    root.BK.tbDay = periods() ? endingDay() : root.BK.tbDayShown;
+    return root.bkTab('tb');
+  }
+  /** a pick in the old Compare box: the chooser steps back */
+  function pickCompare(value) {
+    if (['month', 'year', 'open'].indexOf(value) < 0 || value === 'open') root.BK.tbShowOnly = 'all';
+    if (value !== 'none' && chooser()) root.CBCompare.choose('tb', 'cmp_by', '');
+    return root.bkTbSet('compare', value);
+  }
+  /** a pick on the trial balance's row */
   function pick(key, value) {
+    if (chooser() && root.CBCompare.choose('tb', key, value)) return choosePeriods();
     if (key === 'day') return root.bkTbSet('day', value);
     if (key === 'period') return days(value.split('|')[0], value.split('|')[1]);
-    if (key === 'compare') {
-      if (['month', 'year', 'open'].indexOf(value) < 0 || value === 'open') root.BK.tbShowOnly = 'all';
-      return root.bkTbSet('compare', value);
-    }
+    if (key === 'compare') return pickCompare(value);
     if (value !== 'csv') return root.print();
-    return csv();
+    return csvFile();
   }
   /** a whole day, not one half typed (a year of 0002 while the figures go in) and not one still to come */
   function wholeDay(value) {
@@ -212,7 +258,9 @@
     wire(bar);
     return bar;
   }
+  /** draws the page from one read; with periods picked the day is the one the server read (their last) */
   function paint(body, read) {
+    if (periods()) read = Object.assign({}, read, { asOf: read.reply.asOf });
     last = read;
     root.BK.tbDayShown = read.asOf;
     body.innerHTML = html(read);

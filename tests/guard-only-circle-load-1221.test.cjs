@@ -96,7 +96,8 @@ function load(name, extra) {
       bhnWhere: (arg) => { seen.push(arg); return { how: 'number', code: '1510', options: [] }; },
       bhtBankState: () => ({ data: { accounts: [{ code: '1500' }, { code: '1510' }, { code: '1520' }] } }),
       blStoredFor: (data, code) => (code === '1520' ? null : { preset: 'CBA', columns: { date: 1 } }),
-      CBBankRecon: { parse: (text, opts) => { parseCalls.push(opts); return { ok: opts.preset === 'CBA' && text === 'file' }; } }
+      CBBankRecon: { parse: (text, opts) => { parseCalls.push(opts); return { ok: opts.preset === 'CBA' && text === 'file' }; } },
+      CBBankPreviewCheck: require('../public/app/bank-preview-check.js') /* the page reads a file through the statement check */
     };
     const b = load('bank-hub-add', ctx);
     assert.strictEqual(b.get('bhdHeld')('1500'), '1111');

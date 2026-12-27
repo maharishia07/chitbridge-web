@@ -7,7 +7,7 @@
 const { chromium } = require('@playwright/test'), fs = require('fs'), path = require('path');
 const L = require('./lib/live-harbour.cjs');
 if (!process.env.SHOP) { console.log('SKIP: SHOP is not set: this runs on a SIT box'); process.exit(0); }
-const PHONE = /-phone$/.test(process.env.CASE || ''), OUT = process.env.OUT || 'e2e/shots', CASE = String(process.env.CASE || 'registered').replace('-phone', ''), shop = JSON.parse(fs.readFileSync(process.env.SHOP, 'utf8'));
+const HELD = /-held$/.test(process.env.CASE || ''), PHONE = /-phone$/.test(process.env.CASE || ''), OUT = process.env.OUT || 'e2e/shots', CASE = String(process.env.CASE || 'registered').replace('-phone', '').replace('-held', ''), shop = JSON.parse(fs.readFileSync(process.env.SHOP, 'utf8'));
 const flat = (text) => String(text || '').replace(/\s+/g, ' ').trim();
 const id = (testid) => '[data-testid="' + testid + '"]';
 let pass = 0, fail = 0;
@@ -129,6 +129,7 @@ async function ruleLine(page) {
       const seen = await inSight(page);
       ok(seen.lines >= 3, 'at least three lines stay in sight on the phone (' + JSON.stringify(seen) + ')');
     }
+    if (HELD) { await page.click(id('bank-flow-invoice')); await page.waitForTimeout(1500); }
     await shot(page, '2-bar');
     console.log('  .. bar: ' + (await text(page, 'bank-flow-bar')));
     await page.click(id('bank-flow-accept'));
@@ -138,6 +139,7 @@ async function ruleLine(page) {
     await shot(page, '3-asks');
     const asks = flat(await page.locator('body').innerText()); /* the question has no dialog role; its sentences are nowhere else on the page */
     if (CASE === 'unregistered') ok(/Add these lines/.test(asks) && !/tax invoice/.test(asks), 'Accept asks to add, with no word about tax');
+    else if (HELD) ok(!/their GST waits/.test(asks.split('Add these lines?')[1] || ''), 'the ticked box: nothing said of waiting');
     else ok(/2 lines without a tax invoice: their GST waits/.test(asks), 'the empty tick is an answer, said in one line');
     await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
     await page.waitForTimeout(12000);
@@ -148,8 +150,10 @@ async function ruleLine(page) {
     console.log('  .. after: ' + after);
     ok(/books A\$442\.00 overdrawn/i.test(after) && !/ more| less/.test(after), 'the five are in the books: books 442.00 overdrawn, no difference left');
     if (CASE === 'unregistered') ok(sent.length > 0 && !taxed.some((one) => one > 0) && !waits, 'no GST is claimed and none waits');
-    else ok(taxed.reduce((sum, one) => sum + one, 0) === 4019 && waits === 2, 'five GST figures of 40.19 in all go out, two marked not asked (saw ' + taxed.join(' ') + ', ' + waits + ')');
-    await ruleLine(page);
+    else if (HELD) ok(taxed.reduce((sum, one) => sum + one, 0) === 4019 && !waits && (body.match(/"tax_invoice":"held"/g) || []).length === 2, 'held: five GST figures go out, two said held (saw ' + taxed.join(' ') + ')');
+    else ok(taxed.reduce((sum, one) => sum + one, 0) === 4019 && waits === 2,'five GST figures of 40.19 in all go out, two marked not asked (saw ' + taxed.join(' ') + ', ' + waits + ')');
+    if (HELD) ok(!(await text(page, 'bank-flow-note')), 'the owner: no note, the word was kept (saw "' + (await text(page, 'bank-flow-note')) + '")');
+    else await ruleLine(page);
     await page.evaluate(() => { location.hash = '#gstclose'; });
     await page.waitForTimeout(9000);
     const quarter = page.locator('#content select').filter({ hasText: 'FY27 Q2' }).first();
@@ -157,7 +161,8 @@ async function ruleLine(page) {
     await page.waitForTimeout(8000);
     await shot(page, '5-bas');
     console.log('  .. BAS waiting: ' + (await text(page, 'pr-credit-waiting')));
-    if (CASE !== 'unregistered') ok(/22\.68/.test(await text(page, 'pr-credit-waiting')), 'the return for Oct to Dec holds 22.68 as waiting');
+    if (HELD) ok(!(await text(page, 'pr-credit-waiting')), 'the return holds nothing as waiting (saw "' + (await text(page, 'pr-credit-waiting')) + '")');
+    else if (CASE !== 'unregistered') ok(/22\.68/.test(await text(page, 'pr-credit-waiting')), 'the return for Oct to Dec holds 22.68 as waiting');
     console.log('  .. BAS page: ' + flat(await page.locator('#content').innerText()).slice(0, 500));
   } catch (failure) {
     fail++;

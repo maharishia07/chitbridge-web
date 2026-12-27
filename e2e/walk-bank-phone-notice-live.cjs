@@ -62,7 +62,7 @@ async function load(browser, base, session, viewport) {
   if (!(await page.locator('#bk_preset:visible').count())) await add.first().click();
   await page.waitForSelector('[data-testid="bank-file"]', { state: 'attached', timeout: 15000 });
   if (await page.locator('#bk_preset:visible').count()) await page.selectOption('#bk_preset', 'hdfc');
-  await page.setInputFiles('[data-testid="bank-file"]', { name: 'statement-' + Date.now() + '.csv', mimeType: 'text/csv', buffer: Buffer.from(statement) });
+  await page.setInputFiles('[data-testid="bank-file"]', { name: 'statement-' + Date.now() + '.csv', mimeType: 'text/csv', buffer: Buffer.from(statement) }); // clock-ok: the clock only makes the file name unique
   await page.waitForSelector([CUR, ALL, NOTICE].join(', '), { timeout: 20000 });
   if (await page.locator(CUR).count()) { await page.fill(CUR, 'INR'); await page.click('[data-testid="bank-currency-go"]'); }
   await page.waitForSelector([ALL, NOTICE].join(', '), { timeout: 20000 });

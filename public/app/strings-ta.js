@@ -1296,10 +1296,31 @@
     'Table or curve': 'அட்டவணை அல்லது வரைகோடு',
     'Wages and super count once entered.': 'ஊதியமும் சூப்பரும் பதிந்த பின்பே கணக்கில் வரும்.',
     'Cash short on {date}': '{date} அன்று பணப் பற்றாக்குறை',
+    'Not registered for {tax}': '{tax}-க்கு பதிவு செய்யப்படவில்லை',
+    '{n} line not in books': '{n} வரி கணக்கேட்டில் இல்லை',
+    '{n} lines not in books': '{n} வரிகள் கணக்கேட்டில் இல்லை',
     'Call the largest late customer': 'மிகப் பெரிய தாமத வாடிக்கையாளரை அழைக்கவும்',
     'Returns and papers': 'அறிக்கைகளும் ஆவணங்களும்',
     'Coming: {what}': 'வரவிருப்பது: {what}',
-    'Checked: returns, supplier tax invoices, privacy requests and your papers.': 'சரிபார்த்தவை: அறிக்கைகள், சப்ளையர் வரி விலைப்பட்டியல்கள், தனியுரிமைக் கோரிக்கைகள், உங்கள் ஆவணங்கள்.'
+    'Checked: returns, supplier tax invoices, privacy requests and your papers.': 'சரிபார்த்தவை: அறிக்கைகள், சப்ளையர் வரி விலைப்பட்டியல்கள், தனியுரிமைக் கோரிக்கைகள், உங்கள் ஆவணங்கள்.',
+    /* TO TRANSLATE: compare-by words of 27 Dec, English until a translation is given */
+    'Quarters': 'Quarters',
+    'Half years': 'Half years',
+    'Years': 'Years',
+    'Year on year': 'Year on year',
+    'Compare by': 'Compare by',
+    'How many': 'How many',
+    'Ending': 'Ending',
+    'Show': 'Show',
+    'Where a new financial year begins, last year\'s profit moved into retained earnings.': 'Where a new financial year begins, last year\'s profit moved into retained earnings.',
+    'Income and expenses are year to date.': 'Income and expenses are year to date.',
+    'income and expenses start again each financial year': 'income and expenses start again each financial year',
+    'this period is still running, so a change would compare part of a period with a whole one': 'this period is still running, so a change would compare part of a period with a whole one',
+    'the books began inside this period or the one before it, so a change would compare part of a period with a whole one': 'the books began inside this period or the one before it, so a change would compare part of a period with a whole one',
+    'Quarter': 'Quarter',
+    'Half year': 'Half year',
+    'Your books begin': 'Your books begin',
+    'no change shown': 'no change shown',
   };
   for (var said in pack) if (Object.prototype.hasOwnProperty.call(pack, said)) target[said] = pack[said];
   try {

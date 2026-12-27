@@ -113,16 +113,25 @@ function bghMore(tab) {
   BGH_DRAWN[tab] += BGH_PAGE;
   bankStmtPaint();
 }
+/** switch bankwin: with a board, the groups only, the lines one press away */
+function bghWindowed(board) {
+  return !!board && typeof bwnOn === 'function' && bwnOn();
+}
+const bghBulkBar = (now) => (typeof bulkBarHtml === 'function' ? bulkBarHtml(now) : '');
+/** the lines waiting (or that nothing does), then the ones asked about later, folded */
+function bghListHtml(drawn, checking, held, row) {
+  return (drawn.list.map((item) => row(item, false)).join('') + drawn.more || (checking ? '' : '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>')) +
+    (held.length ? '<details data-testid="bank-later"><summary>' + bkstE(txn('{count} line for later', '{count} lines for later', held.length)) + '</summary>' + held.map((item) => row(item, true)).join('') + '</details>' : '');
+}
 /** the Needs you tab: each line with its reason, Answer (the existing dialog) and Ask me later; the lines asked about later are folded below */
 function bghNeedsHtml(account, groups) {
   const later = bghLater(account), items = bgtByDate([].concat(...groups.needs.map((one) => one.items))), now = items.filter((item) => !later.has(item.ref)), held = items.filter((item) => later.has(item.ref));
   const row = (item, asked) => bghLineHtml(item, bghNeedButtons(item, asked) + (item.key === bghRow().key ? bgrOpenHtml() : ''), typeof bulkTickHtml === 'function' ? bulkTickHtml(item) : '');
   const shownNow = typeof bulkRows === 'function' ? bulkRows(now) : now, checking = typeof bulkReviewing === 'function' && bulkReviewing();
   const drawn = bghWindow(shownNow, 'needs');
-  const board = bghMayAct() && typeof bgbBoardHtml === 'function' ? bgbBoardHtml(now) : '', windowed = !!board && typeof bwnOn === 'function' && bwnOn(); /* switch bankwin: the groups only, the lines one press away */
+  const board = bghMayAct() && typeof bgbBoardHtml === 'function' ? bgbBoardHtml(now) : '', windowed = bghWindowed(board);
   if (windowed && bwnListOnly() && !checking) return bwnMonthHtml() + board + bwnOneHtml(now);
-  return (windowed ? bwnMonthHtml() + bwnOneHtml(now) : '') + board + (typeof bulkBarHtml === 'function' ? bulkBarHtml(now) : '') + (drawn.list.map((item) => row(item, false)).join('') + drawn.more || (checking ? '' :  '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>')) +
-    (held.length ? '<details data-testid="bank-later"><summary>' + bkstE(txn('{count} line for later', '{count} lines for later', held.length)) + '</summary>' + held.map((item) => row(item, true)).join('') + '</details>' : '');
+  return (windowed ? bwnMonthHtml() + bwnOneHtml(now) : '') + board + bghBulkBar(now) + bghListHtml(drawn, checking, held, row);
 }
 /** the Bank page's own row of every controller item, read once per paint (the pairing bkbRawOfKey reads for one key: the row the reconciliation list draws, with its entry and its accept) */
 const bghPageRows = () => new Map((BANK_PAGE.rows || []).filter((row) => row.i !== undefined).map((row) => [bkshItemOf(row), row]));

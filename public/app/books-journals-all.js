@@ -22,7 +22,6 @@
   var view = { state: '', why: null, rows: [], total: 0, counts: {}, held: 0, page: 1, more: false, unreadable: 0, cut: 0, list: null, host: null, clients: [], sending: null };
 
   function words(s) { return typeof root.tx === 'function' ? root.tx(s) : s; }
-  function escapeHtml(value) { return root.esc(value); } /* the one esc (helpers.js) */
   function token() { return root.CBPractice ? root.CBPractice.token() : null; } /* the client list's own token reader: never a second one */
   function figure(row) { return row.total_minor == null ? '—' : root.CBBooksActing.figure(row.total_minor, row.currency); }
   /** the reason stands under the name of whoever sent it back, never under the writer's */
@@ -41,8 +40,8 @@
     var query = '?limit=' + (limit || 50) + '&page=' + page + (view.state && !limit ? '&state=' + view.state : '');
     return root.fetch(base + PATH + query, { cache: 'no-store', headers: { Authorization: 'Bearer ' + token() } }).then(function (answer) {
       if (answer.status === 404 || answer.status === 403) return null; /* switched off, or not this seat's page */
-      if (!answer.ok) throw new Error(words("Couldn't read the journals. Nothing was changed."));
-      return answer.json();
+      if (answer.ok) return answer.json();
+      return root.cbRefusalRead(answer, words("Couldn't read the journals. Nothing was changed.")).then(function (refusal) { throw refusal; });
     });
   }
 
@@ -68,7 +67,7 @@
         if (root.cbQuiet) root.cbQuiet('journals: the answer carried no words; the person is told nothing was changed', failure);
         return {};
       }).then(function (said) {
-        if (!answer.ok) throw new Error(said.detail || said.message || words('Nothing was changed.'));
+        if (!answer.ok) throw root.cbRefusalError(answer, said, words('Nothing was changed.'));
         return said;
       });
     });
@@ -76,7 +75,7 @@
 
   /* every act asks in the product's own box first: the client, the comment, the amount; the coloured button names the act */
   function askThen(title, row, act, run, danger) {
-    var body = '<p style="margin:0"><b>' + escapeHtml(row.client.name) + '</b><br>' + escapeHtml(row.narration || '—') + '<br><b data-testid="jn-ask-amount">' + escapeHtml(figure(row)) + '</b></p>';
+    var body = '<p style="margin:0"><b>' + root.esc(row.client.name) + '</b><br>' + root.esc(row.narration || '—') + '<br><b data-testid="jn-ask-amount">' + root.esc(figure(row)) + '</b></p>';
     root.CBConfirm(words(title), body, words(act), function () {
       run().then(function () { load(1); }, function (failure) { view.why = failure.message; paint(); });
     }, danger);
@@ -97,8 +96,8 @@
   var MONEY_CELL = ' style="text-align:right;padding:2px 0 2px 32px;font-variant-numeric:tabular-nums"';
 
   function lineRow(line) {
-    var amount = escapeHtml(root.CBBooksActing.figure(line.amount_minor, line.currency));
-    return '<tr data-testid="jn-line"><td>' + escapeHtml(line.code) + ' ' + escapeHtml(line.name || '') + '</td><td' + MONEY_CELL + '>' + (line.side === 'dr' ? amount : '') + '</td><td' + MONEY_CELL + '>' + (line.side === 'cr' ? amount : '') + '</td></tr>';
+    var amount = root.esc(root.CBBooksActing.figure(line.amount_minor, line.currency));
+    return '<tr data-testid="jn-line"><td>' + root.esc(line.code) + ' ' + root.esc(line.name || '') + '</td><td' + MONEY_CELL + '>' + (line.side === 'dr' ? amount : '') + '</td><td' + MONEY_CELL + '>' + (line.side === 'cr' ? amount : '') + '</td></tr>';
   }
 
   /** a journal that still needs a person stands as a card: a waiting one, and a draft */
@@ -106,40 +105,44 @@
 
   /** account, debit, credit and both totals; the totals are the server's own (a waiting journal balances, a draft may not yet) */
   function linesHTML(row) {
-    var money = function (minor) { return '<th' + MONEY_CELL + '>' + escapeHtml(minor == null ? '—' : root.CBBooksActing.figure(minor, row.currency)) + '</th>'; };
-    return '<table style="border-collapse:collapse;margin:8px 0"><thead><tr><th style="text-align:left">' + escapeHtml(words('Account')) + '</th><th' + MONEY_CELL + '>' + escapeHtml(words('Debit')) + '</th><th' + MONEY_CELL + '>' + escapeHtml(words('Credit')) + '</th></tr></thead><tbody>' + row.lines.map(lineRow).join('') +
-      '</tbody><tfoot><tr><th style="text-align:left">' + escapeHtml(words('Total')) + '</th>' + money(row.total_minor) + money(row.state === 'draft' ? row.credit_minor : row.total_minor) + '</tr></tfoot></table>';
+    var totalCell = function (minor) { return '<th' + MONEY_CELL + '>' + root.esc(minor == null ? '—' : root.CBBooksActing.figure(minor, row.currency)) + '</th>'; };
+    return '<table style="border-collapse:collapse;margin:8px 0"><thead><tr><th style="text-align:left">' + root.esc(words('Account')) + '</th><th' + MONEY_CELL + '>' + root.esc(words('Debit')) + '</th><th' + MONEY_CELL + '>' + root.esc(words('Credit')) + '</th></tr></thead><tbody>' + row.lines.map(lineRow).join('') +
+      '</tbody><tfoot><tr><th style="text-align:left">' + root.esc(words('Total')) + '</th>' + totalCell(row.total_minor) + totalCell(row.state === 'draft' ? row.credit_minor : row.total_minor) + '</tr></tfoot></table>';
   }
 
+  /** why a card has no lines, said on it */
+  function noLinesHTML(draft) {
+    var none = draft ? 'No lines typed yet.' : 'The lines could not be shown, so it cannot be approved here. Open the client\'s books.';
+    return '<div class="sub" data-testid="jn-no-lines">' + root.esc(words(none)) + '</div>';
+  }
   function cardHTML(row) {
     var draft = row.state === 'draft', key = draft ? row.draft_id : row.action_id;
-    var head = '<div><b>' + escapeHtml(row.client.name) + '</b> · ' + escapeHtml(row.date ? root.shopDay(row.date) : '—') + (whoWords(row) ? ' · ' + escapeHtml(whoWords(row)) : '') + (draft ? ' · ' + escapeHtml(words('Draft')) : '') + '</div><div>' + escapeHtml(row.narration || '—') + '</div>';
-    var whole = !!(row.lines && row.lines.length);
-    var none = draft ? 'No lines typed yet.' : 'The lines could not be shown, so it cannot be approved here. Open the client\'s books.';
-    var body = whole ? linesHTML(row) : '<div class="sub" data-testid="jn-no-lines">' + escapeHtml(words(none)) + '</div>';
-    return '<article data-testid="jn-' + (draft ? 'draft-' : 'waiting-') + escapeHtml(key) + '" style="border:1px solid #ddd5c8;border-radius:10px;padding:12px;flex:1 1 360px;min-width:0;max-width:640px">' + head + body + (draft ? draftButtons(row) : decide(row, whole)) + '</article>';
+    var head = '<div><b>' + root.esc(row.client.name) + '</b> · ' + root.esc(row.date ? root.shopDay(row.date) : '—') + (whoWords(row) ? ' · ' + root.esc(whoWords(row)) : '') + (draft ? ' · ' + root.esc(words('Draft')) : '') + '</div><div>' + root.esc(row.narration || '—') + '</div>';
+    var whole = !!(row.lines && row.lines.length), body = whole ? linesHTML(row) : noLinesHTML(draft);
+    return '<article data-testid="jn-' + (draft ? 'draft-' : 'waiting-') + root.esc(key) + '" style="border:1px solid var(--line);border-radius:10px;padding:12px;flex:1 1 360px;min-width:0;max-width:640px">' + head + body + (draft ? draftButtons(row) : decide(row, whole)) + '</article>';
   }
 
   /* sent only with its lines in front of the person */
   function draftButtons(row) {
-    var id = escapeHtml(row.draft_id);
-    var send = row.lines && row.lines.length ? '<button type="button" class="ix-door pri" data-testid="jn-send" data-jn-send="' + id + '">' + escapeHtml(words('Send for approval')) + '</button> ' : '';
-    return '<div>' + send + '<button type="button" class="ix-door" data-testid="jn-delete" data-jn-delete="' + id + '">' + escapeHtml(words('Delete draft')) + '</button></div>';
+    var id = root.esc(row.draft_id);
+    var send = row.lines && row.lines.length ? '<button type="button" class="ix-door pri" data-testid="jn-send" data-jn-send="' + id + '">' + root.esc(words('Send for approval')) + '</button> ' : '';
+    return '<div>' + send + '<button type="button" class="ix-door" data-testid="jn-delete" data-jn-delete="' + id + '">' + root.esc(words('Delete draft')) + '</button></div>';
   }
 
   /* what the reader may do with a waiting journal: nothing on their own; else Approve (only with the lines in front of them) and Send back with a reason */
   function decide(row, whole) {
-    if (row.mine) return '<div class="sub" data-testid="jn-mine">' + escapeHtml(words('You wrote it. Another person approves it.')) + '</div>';
-    var id = escapeHtml(row.action_id);
-    var approveButton = whole ? '<button type="button" class="ix-door pri" data-testid="jn-approve" data-jn-approve="' + id + '">' + escapeHtml(words('Approve and post')) + '</button> ' : '';
-    if (view.sending !== row.action_id) return '<div>' + approveButton + '<button type="button" class="ix-door" data-testid="jn-back" data-jn-back="' + id + '">' + escapeHtml(words('Send back')) + '</button></div>';
-    return '<div><label class="sub">' + escapeHtml(words('Why is it sent back?')) + ' <input type="text" maxlength="300" data-testid="jn-reason" style="width:100%;margin:4px 0 8px"></label>' +
-      '<button type="button" class="ix-door pri" data-testid="jn-back-send" data-jn-return="' + id + '">' + escapeHtml(words('Send back')) + '</button> <button type="button" class="ix-door" data-testid="jn-back-no" data-jn-back="">' + escapeHtml(words('Cancel')) + '</button></div>';
+    if (row.mine) return '<div class="sub" data-testid="jn-mine">' + root.esc(words('You wrote it. Another person approves it.')) + '</div>';
+    var id = root.esc(row.action_id);
+    var approveButton = whole ? '<button type="button" class="ix-door pri" data-testid="jn-approve" data-jn-approve="' + id + '">' + root.esc(words('Approve and post')) + '</button> ' : '';
+    if (view.sending !== row.action_id) return '<div>' + approveButton + '<button type="button" class="ix-door" data-testid="jn-back" data-jn-back="' + id + '">' + root.esc(words('Send back')) + '</button></div>';
+    return '<div><label class="sub">' + root.esc(words('Why is it sent back?')) + ' <input type="text" maxlength="300" data-testid="jn-reason" value="' + root.esc(view.reason || '') + '" style="width:100%;margin:4px 0 8px"></label>' +
+      '<button type="button" class="ix-door pri" data-testid="jn-back-send" data-jn-return="' + id + '">' + root.esc(words('Send back')) + '</button> <button type="button" class="ix-door" data-testid="jn-back-no" data-jn-back="">' + root.esc(words('Cancel')) + '</button></div>';
   }
 
   function sendBack(row) {
     var reason = view.host.querySelector('[data-testid="jn-reason"]').value.trim();
-    write(row, 'POST', '/' + row.action_id + '/return', { body_hash: row.body_hash, reason: reason }).then(function () { view.sending = null; load(1); }, function (failure) { view.why = failure.message; paint(); });
+    view.reason = reason; /* a refusal repaints: what was typed stays in the box */
+    write(row, 'POST', '/' + row.action_id + '/return', { body_hash: row.body_hash, reason: reason }).then(function () { view.sending = null; view.reason = ''; load(1); }, function (failure) { view.why = failure.message; paint(); });
   }
 
   function cards() {
@@ -158,10 +161,10 @@
   function paint() {
     var buttons = STATES.filter(function (pair) { return pair[0] !== 'moved_in' || view.counts.moved_in > 0; }).map(function (pair) {
       var count = pair[0] && view.counts[pair[0]] != null ? ' ' + view.counts[pair[0]] : ''; /* the server's own count, so nobody searches */
-      return '<button type="button" data-jn-state="' + pair[0] + '" data-testid="jn-state-' + (pair[0] || 'all') + '" aria-pressed="' + (view.state === pair[0]) + '">' + escapeHtml(words(pair[1]) + count) + '</button>';
+      return '<button type="button" data-jn-state="' + pair[0] + '" data-testid="jn-state-' + (pair[0] || 'all') + '" aria-pressed="' + (view.state === pair[0]) + '">' + root.esc(words(pair[1]) + count) + '</button>';
     }).join('');
-    view.host.innerHTML = titleHTML() + '<div class="cbl"><div class="cbl-seg" role="group" style="flex-wrap:wrap">' + buttons + '</div></div><div class="sub" data-testid="jn-note">' + escapeHtml(notes()) + '</div><div data-testid="jn-waiting" style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin:10px 0">' + cards() + '</div><div id="jn_list" data-testid="jn-list"></div>' +
-      (view.more ? '<button type="button" class="ix-door" data-testid="jn-more">' + escapeHtml(words('Show more')) + '</button>' : '');
+    view.host.innerHTML = titleHTML() + '<div class="cbl"><div class="cbl-seg" role="group" style="flex-wrap:wrap">' + buttons + '</div></div><div class="sub" data-testid="jn-note">' + root.esc(notes()) + '</div><div data-testid="jn-waiting" style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin:10px 0">' + cards() + '</div><div id="jn_list" data-testid="jn-list"></div>' +
+      (view.more ? '<button type="button" class="ix-door" data-testid="jn-more">' + root.esc(words('Show more')) + '</button>' : '');
     wire();
     drawList();
   }
@@ -202,7 +205,7 @@
     if (view.rows.every(carded)) { /* no table without a row */
       /* the tabs wear the list's own style, which the list unit writes on its first mount: mounted once off the page, so no tab is a raw browser button */
       root.CBList.mount(root.document.createElement('div'), { key: 'books-journals-look', t: words, rows: function () { return []; }, id: function () { return ''; }, columns: columns(), empty: { title: '' } }).destroy();
-      if (!view.rows.length && !view.held) view.host.querySelector('#jn_list').innerHTML = '<p class="sub" data-testid="jn-none">' + escapeHtml(words('No journals here.')) + '</p>'; /* held back is not "none": the note says it */
+      if (!view.rows.length && !view.held) view.host.querySelector('#jn_list').innerHTML = '<p class="sub" data-testid="jn-none">' + root.esc(words('No journals here.')) + '</p>'; /* held back is not "none": the note says it */
       return;
     }
     view.list = root.CBList.mount(view.host.querySelector('#jn_list'), {
@@ -224,20 +227,20 @@
       view.total = answer.total; view.counts = answer.counts || {}; view.held = answer.held_back || 0;view.page = answer.page; view.more = answer.has_more; view.unreadable = answer.unreadable; view.cut = answer.cut;
       paint();
     }, function (failure) {
-      view.host.innerHTML = titleHTML() + '<div role="status" data-testid="jn-why">' + escapeHtml(failure.message) + '</div>';
+      view.host.innerHTML = titleHTML() + '<div role="status" data-testid="jn-why">' + root.esc(failure.message) + '</div>';
       wireBack();
     });
   }
 
   /** the way back says where it goes, in the product's one wording ("Back to <page>"), and stands on the title's first line */
   function titleHTML() {
-    var page = words('All clients: bank against books');
+    var page = words(root.CBPracticeBank.PAGE_TITLE); /* the page's own name, held where the page is drawn */
     var back = typeof root.txf === 'function' ? root.txf('Back to {page}', { page: page }) : 'Back to ' + page;
-    return '<div class="bp-head"><div style="flex:0 0 100%"><button type="button" class="bp-bandtab" data-testid="jn-clients">‹ ' + escapeHtml(back) + '</button></div><h2>' + escapeHtml(words('Manual journals')) + '</h2><button type="button" class="bp-bandtab" data-testid="jn-new">+ ' + escapeHtml(words('New journal')) + '</button></div>';
+    return '<div class="bp-head"><div style="flex:0 0 100%"><button type="button" class="bp-bandtab" data-testid="jn-clients">‹ ' + root.esc(back) + '</button></div><h2>' + root.esc(words('Manual journals')) + '</h2><button type="button" class="bp-bandtab" data-testid="jn-new">+ ' + root.esc(words('New journal')) + '</button></div>';
   }
 
   /** the clients in whose books this person may write: the server's own two words on the list the first page read (an adviser's access, and this seat not read only) */
-  function writable(client) { return !!client.grant && client.grant.role === 'adviser' && client.grant.read_only !== true; }
+  function writable(client) { return root.CBBooksActing.mayWriteFor(client.grant); }
 
   /** the client's own journal form, with the way back to this page */
   function formAddress(id) { return root.CBBooksActing.auditAddressOf({ id: id }, 'bank', '&prepare=journal&back=journals', 'adviser'); }
@@ -257,12 +260,12 @@
 
   function pickHTML(able) {
     var rows = able.map(function (client) {
-      return '<button type="button" data-jn-client="' + escapeHtml(client.entity_id) + '" style="display:block;width:100%;min-height:44px;text-align:left;font:inherit;color:inherit;background:transparent;border:0;border-top:1px solid var(--line,#DDD6C6);cursor:pointer">' + escapeHtml(client.name) + '</button>';
+      return '<button type="button" data-jn-client="' + root.esc(client.entity_id) + '" style="display:block;width:100%;min-height:44px;text-align:left;font:inherit;color:inherit;background:transparent;border:0;border-top:1px solid var(--line,#DDD6C6);cursor:pointer">' + root.esc(client.name) + '</button>';
     }).join('');
-    var find = '<input type="search" data-testid="jn-pick-find" placeholder="' + escapeHtml(words('Find a client')) + '" aria-label="' + escapeHtml(words('Find a client')) + '" style="box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;font:inherit;margin-bottom:8px">';
-    var none = '<p data-testid="jn-pick-none">' + escapeHtml(words('No client has given you an access that lets you write a journal.')) + '</p>';
-    return '<h3 style="margin:0 0 10px">' + escapeHtml(words('New journal: which client?')) + '</h3>' + (able.length ? find + '<div style="max-height:50vh;overflow:auto">' + rows + '</div>' : none) +
-      '<div style="text-align:right;margin-top:10px"><button type="button" class="bp-bandtab" style="min-height:44px;padding:0 18px" data-testid="jn-pick-no">' + escapeHtml(words('Cancel')) + '</button></div>';
+    var find = '<input type="search" data-testid="jn-pick-find" placeholder="' + root.esc(words('Find a client')) + '" aria-label="' + root.esc(words('Find a client')) + '" style="box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;font:inherit;margin-bottom:8px">';
+    var none = '<p data-testid="jn-pick-none">' + root.esc(words('No client has given you an access that lets you write a journal.')) + '</p>';
+    return '<h3 style="margin:0 0 10px">' + root.esc(words('New journal: which client?')) + '</h3>' + (able.length ? find + '<div style="max-height:50vh;overflow:auto">' + rows + '</div>' : none) +
+      '<div style="text-align:right;margin-top:10px"><button type="button" class="bp-bandtab" style="min-height:44px;padding:0 18px" data-testid="jn-pick-no">' + root.esc(words('Cancel')) + '</button></div>';
   }
 
   function wirePick(box) {

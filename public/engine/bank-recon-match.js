@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.111.1 · bank-recon-match · sha256 73082608f3c31c9fcc87842866dbd388e16f7fc32d993641b7c62d1f1ce4d40c — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.179.0 · bank-recon-match · sha256 a5695f28ef424d7d6e430eebbd73ea25a554798a5645e588728d4aa3d1e28855 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon-match. Edited ONLY in chitbridge-engines/src/bank-recon-match.js; every platform adopts a released version of it. */
 /*
  * src/bank-recon-match.js — the matching step of a bank reconciliation, statement lines against the books
@@ -320,18 +320,18 @@
       var money = lineMoney_(line),
         out = money.debit > 0,
         minor = money.debit || money.credit,
-        day = dayNo_(line.date);
+        lineDay = dayNo_(line.date);
       if (!minor) return;
       var hits = books
         .filter(function (row) {
-          return row.side === SIDE_(out) && row.m === minor && Math.abs(row.day - day) <= lookBack;
+          return row.side === SIDE_(out) && row.m === minor && Math.abs(row.day - lineDay) <= lookBack;
         })
         .sort(function (first, second) {
-          return Math.abs(first.day - day) - Math.abs(second.day - day) || first.k - second.k;
+          return Math.abs(first.day - lineDay) - Math.abs(second.day - lineDay) || first.k - second.k;
         });
       if (hits.length)
         found[line.i != null ? line.i : at] = hits.map(function (row) {
-          return { id: row.line.id, date: row.line.date, entry_no: row.line.entry_no || null, narration: row.line.narration || '', gap_days: Math.abs(row.day - day) };
+          return { id: row.line.id, date: row.line.date, entry_no: row.line.entry_no || null, narration: row.line.narration || '', gap_days: Math.abs(row.day - lineDay) };
         });
     });
     return found;
@@ -365,24 +365,41 @@
   function inside_(figure, from, to) {
     return (from == null || figure >= from) && (to == null || figure <= to);
   }
+  /** does the rule ask about the amount, or about the day of the month? */
+  function asksAmount_(when) {
+    return when.amount_from != null || when.amount_to != null;
+  }
+  function asksDay_(when) {
+    return when.day_from != null || when.day_to != null;
+  }
+  /** is the line's amount, on whichever side, inside the rule's ends? */
+  function amountHolds_(when, line) {
+    var money = lineMoney_(line);
+    return inside_(money.debit || money.credit, when.amount_from, when.amount_to);
+  }
+  /** is the line's day of the month inside the rule's ends? a line with no day never is */
+  function dayHolds_(when, line) {
+    return inside_(+String(line.date || '').slice(8, 10) || -1, when.day_from, when.day_to);
+  }
   /** each condition of a rule, as true or false for this line; `account` is the bank ledger of the statement (a rule that names one never fits when the caller names none) */
   function conditions_(when, line, account) {
     var results = (when.text || []).map(function (test) {
       return textHolds_(test, line);
     });
-    if (when.amount_from != null || when.amount_to != null) {
-      var money = lineMoney_(line);
-      results.push(inside_(money.debit || money.credit, when.amount_from, when.amount_to));
-    }
+    if (asksAmount_(when)) results.push(amountHolds_(when, line));
     if (when.account) results.push(String(when.account) === String(account || ''));
-    if (when.day_from != null || when.day_to != null) results.push(inside_(+String(line.date || '').slice(8, 10) || -1, when.day_from, when.day_to));
+    if (asksDay_(when)) results.push(dayHolds_(when, line));
     return results;
+  }
+  /** a rule that only says what the words are NOT, with nothing else asked: it would take almost every line */
+  function onlyNot_(when) {
+    var words = when.text || [];
+    return !!words.length && words.every(function (test) { return test.op === 'not'; }) && !asksAmount_(when) && !when.account && !asksDay_(when);
   }
   /** does a written rule fit this line? all its conditions, or any one of them when the rule says so */
   function whenFits_(when, line, account) {
-    var onlyNot = (when.text || []).length && (when.text || []).every(function (test) { return test.op === 'not'; }) && when.amount_from == null && when.amount_to == null && !when.account && when.day_from == null && when.day_to == null;
     var results = conditions_(when, line, account);
-    if (onlyNot || !results.length) return false;
+    if (onlyNot_(when) || !results.length) return false;
     return when.match === 'any' ? results.some(Boolean) : results.every(Boolean);
   }
   /** what a rule is called in a sentence to the person: its name, else its first phrase */
@@ -398,6 +415,8 @@
   /**
    * ⭐ ruled(line, rules, side, account) → the written rule that fits the line, the one written last first; null when none does.
    * Two that fit and would post DIFFERENT entries: the rule comes back with `clash`, the sentence naming both, so the line waits for the person.
+   * A rule marked `general` (an accounting firm's rule for all its clients) counts only when no rule of the client's own fits: the client's own always comes first.
+   * The client's own rule that fits but for its upper amount blocks the general ones: it comes back marked `over`, with `clash`, so the line is asked.
    */
   function ruled(line, rules, side, account) {
     var fits = (rules || []).filter(function (rule) {
@@ -406,6 +425,12 @@
       return String((second.source || {}).at || '').localeCompare(String((first.source || {}).at || ''));
     });
     if (!fits.length) return null;
+    var clientsOwn = fits.filter(function (rule) { return !rule.general; });
+    if (clientsOwn.length) fits = clientsOwn;
+    else {
+      var held = (rules || []).filter(function (rule) { return !!rule && !rule.general && rule.side === side && butForLimit_(rule, line, account); })[0];
+      if (held) return Object.assign({}, held, { over: true, clash: 'over your rule\'s limit: please look' });
+    }
     var other = fits.filter(function (rule) { return answerOf_(rule) !== answerOf_(fits[0]); })[0];
     return other ? Object.assign({}, fits[0], { clash: 'two of your rules fit this line, "' + ruleName_(fits[0]) + '" and "' + ruleName_(other) + '": choose' }) : fits[0];
   }
@@ -415,18 +440,47 @@
     var own = rule.event || { type: event.type, party: rule.party };
     return ['type', 'class', 'party', 'account', 'ledger'].every(function (name) { return String(own[name] || '') === String(event[name] || ''); });
   }
+  /** does a written rule fit the line in all but its upper amount? */
+  function butForLimit_(rule, line, account) {
+    if (!rule.when || rule.when.amount_to == null) return false;
+    var open = Object.assign({}, rule.when, { amount_to: Number.MAX_SAFE_INTEGER });
+    return whenFits_(open, line || {}, account) && !whenFits_(rule.when, line || {}, account);
+  }
   /**
    * ⭐ overLimit(line, rules, side, account, event) → true when a written rule that posts where `event` does fits the line in all but its upper amount: the line is over that rule's limit.
    */
   function overLimit(line, rules, side, account, event) {
-    return !!event && !ruled(line || {}, rules, side, account) && (rules || []).some(function (rule) {
-      if (!rule || !rule.when || rule.side !== side || rule.when.amount_to == null || !sameEntry_(rule, event)) return false;
-      var open = Object.assign({}, rule.when, { amount_to: Number.MAX_SAFE_INTEGER });
-      return whenFits_(open, line || {}, account) && !whenFits_(rule.when, line || {}, account);
+    var won = event && ruled(line || {}, rules, side, account);
+    return !!event && (!won || !!won.over) && (rules || []).some(function (rule) {
+      return !!rule && rule.side === side && sameEntry_(rule, event) && butForLimit_(rule, line, account);
     });
   }
 
-  var EXPORTS = { overLimit: overLimit, ruled: ruled, ruleName: ruleName_, match: match, nearMatches: nearMatches, side: SIDE_, lineMoney: lineMoney_, dayNo: dayNo_, refKey: refKey_, keysOf: keysOf_, share: share_, subset: subset_, dayGap: dayGap_, byProximity: byProximity_ };
+  /* TAUGHT RULES: the answer a person gave once, kept under the line's key (bank-recon learns it and makes the key). */
+  /** is this a taught rule for this side whose key EQUALS the line's (a handle, name@bank, by containment)? */
+  function taughtFits_(item, side, key, lower) {
+    if (!item || item.when || !item.has || (item.side && item.side !== side)) return false;
+    return item.has.indexOf('@') >= 0 ? lower.indexOf(item.has) >= 0 : item.has === key;
+  }
+  /** does this rule beat the best so far? the longer words win; on a tie the one taught later */
+  function isBetterRule_(item, best) {
+    return (
+      !best ||
+      item.has.length > best.has.length ||
+      (item.has.length === best.has.length && String((item.source || {}).at || '') > String((best.source || {}).at || ''))
+    );
+  }
+  /** the taught rule for this line: the best of those that fit; null when none */
+  function taughtBy(rules, side, key, narration) {
+    var lower = String(narration || '').toLowerCase(),
+      best = null;
+    rules.forEach(function (item) {
+      if (taughtFits_(item, side, key, lower) && isBetterRule_(item, best)) best = item;
+    });
+    return best;
+  }
+
+  var EXPORTS = { taughtBy: taughtBy, overLimit: overLimit, ruled: ruled, ruleName: ruleName_, match: match, nearMatches: nearMatches, side: SIDE_, lineMoney: lineMoney_, dayNo: dayNo_, refKey: refKey_, keysOf: keysOf_, share: share_, subset: subset_, dayGap: dayGap_, byProximity: byProximity_ };
   /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBBankReconMatch. */
   if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
   if (root && typeof root.window !== 'undefined') root.window.CBBankReconMatch = EXPORTS;

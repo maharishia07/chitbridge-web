@@ -1,4 +1,4 @@
-/* app/books-tb-period.js — the Trial balance's "Opening to closing": the period box, the columns Opening · Debit · Credit · Closing and their file (Athi, 27 Dec).
+/* app/books-tb-period.js — the Trial balance's "Opening to closing": the period box, the columns Opening · Debit · Credit · Closing and their file (the owner, 27 Dec).
  * ID        BKS004
  * OWNER     cb-accounting
  * OWNS      CBTbPeriod.list(asOf) · fit(from, asOf) · panel(from, asOf) · heads() · rows() · total() · changed(row) · csv(reply, rows)
@@ -12,7 +12,7 @@
 (function (root) {
   var MONTHS_BACK = 24;
 
-  function iso(year, month, day) {
+  function isoDate(year, month, day) {
     return new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10);
   }
   /** the year of the books a day is in, named by the year it starts */
@@ -26,24 +26,24 @@
   /** the quarter of the books' year holding a month (0-based): its first day and its last */
   function quarter(year, month) {
     var into = (month - (root.bkYearStart() - 1) + 12) % 3;
-    return { from: iso(year, month - into, 1), to: iso(year, month - into + 3, 0) };
+    return { from: isoDate(year, month - into, 1), to: isoDate(year, month - into + 3, 0) };
   }
   /** the periods offered: each month back to the books' start, this quarter, last quarter, this year to date */
   function list(today) {
     var first = root.bkBooksStartMonth() || '', year = Number(today.slice(0, 4)), month = Number(today.slice(5, 7)) - 1, out = [];
     for (var back = 0; back < MONTHS_BACK; back++) {
-      var from = iso(year, month - back, 1), end = iso(year, month - back + 1, 0);
+      var from = isoDate(year, month - back, 1), end = isoDate(year, month - back + 1, 0);
       if (first && from.slice(0, 7) < first) break;
       out.push({ from: from, to: end > today ? today : end, words: root.bkDate(from) + ' – ' + root.bkDate(end > today ? today : end) });
     }
-    var now = quarter(year, month), was = quarter(year, month - 3);
+    var now = quarter(year, month), prior = quarter(year, month - 3);
     out.push({ from: now.from, to: now.to > today ? today : now.to, words: root.tx('This quarter') });
-    out.push({ from: was.from, to: was.to, words: root.tx('Last quarter') });
+    out.push({ from: prior.from, to: prior.to, words: root.tx('Last quarter') });
     out.push({ from: root.bkFyFrom(), to: today, words: root.tx('This year to date') });
     return out;
   }
   /** the first day the read may carry with this last day: the one picked, else the month's first (never after it, never another year) */
-  function fit(from, asOf) {
+  function fitFrom(from, asOf) {
     return from && from <= asOf && bookYear(from) === bookYear(asOf) ? from : monthOf(asOf);
   }
   /** what is wrong with two typed days, '' when they can be read */
@@ -60,7 +60,7 @@
       return '<button type="button" data-cbsid="BKS004-S01" role="menuitemradio" aria-checked="' + on + '" data-cbtr-pick="period" data-value="' + item.from + '|' + item.to + '" data-testid="tbr-period-' + item.from + '-' + item.to + '">' + root.esc(item.words) + '</button>';
     }).join('');
     var box = function (name, words, value) {
-      return '<label style="display:flex;gap:8px;align-items:center;padding:4px 10px">' + root.esc(root.tx(words)) + ' <input type="date" data-cbsid="BKS004-S01" data-testid="tbr-' + name + '" data-tbr-' + name + ' max="' + today + '" value="' + root.esc(value) + '"></label>';
+      return '<label style="display:flex;gap:8px;align-items:center;padding:4px 10px">' + root.esc(root.tx(words)) + ' <input type="date" data-cbdate data-cbsid="BKS004-S01" data-testid="tbr-' + name + '" data-tbr-' + name + ' max="' + today + '" value="' + root.esc(value) + '"></label>';
     };
     return picks + box('from', 'From', from) + box('to', 'To', asOf) +
       '<p data-testid="tbr-days-said" role="status" style="margin:0;padding:2px 10px"></p><button type="button" data-cbsid="BKS004-B05" data-testid="tbr-days" data-tbr-days style="margin:4px 10px">' + root.esc(root.tx('Show these days')) + '</button>';
@@ -109,17 +109,17 @@
       '<td class="num"><b><span data-testid="tb-dr">' + money(reply.total_dr_minor) + '</span> Dr<br><span data-testid="tb-cr">' + money(reply.total_cr_minor) + '</span> Cr</b></td></tr>';
   }
   /** the file: the same columns, a balance as a debit and a credit column so a spreadsheet reads numbers; the lines in the order given */
-  function csv(reply, rows, asOf) {
-    var money = function (minor) { return root.bkTbCsvMoney(minor, reply.currency); };
+  function csvText(reply, rows, asOf) {
+    var csvFigure = function (minor) { return root.bkTbCsvMoney(minor, reply.currency); };
     var opening = root.txf('Opening {d}', { d: root.bkDate(reply.from) }), closing = root.txf('Closing {d}', { d: root.bkDate(asOf) });
     var names = [root.tx('Code'), root.tx('Ledger'), opening + ' Dr', opening + ' Cr', root.tx('Debit'), root.tx('Credit'), closing + ' Dr', closing + ' Cr']; /* the screen's own headings */
     var lines = [names].concat(rows.map(function (row) {
-      return [row.code, row.name].concat([row.opening_dr_minor, row.opening_cr_minor, row.period_dr_minor, row.period_cr_minor, row.dr_minor, row.cr_minor].map(money));
+      return [row.code, row.name].concat([row.opening_dr_minor, row.opening_cr_minor, row.period_dr_minor, row.period_cr_minor, row.dr_minor, row.cr_minor].map(csvFigure));
     }));
-    lines.push(['', 'Total'].concat([reply.total_opening_dr_minor, reply.total_opening_cr_minor, reply.total_period_dr_minor, reply.total_period_cr_minor, reply.total_dr_minor, reply.total_cr_minor].map(money)));
+    lines.push(['', 'Total'].concat([reply.total_opening_dr_minor, reply.total_opening_cr_minor, reply.total_period_dr_minor, reply.total_period_cr_minor, reply.total_dr_minor, reply.total_cr_minor].map(csvFigure)));
     return lines.map(function (line) { return line.map(root.bkCsvCell).join(','); }).join('\r\n') + '\r\n';
   }
 
-  root.CBTbPeriod = { list: list, fit: fit, refusal: refusal, panel: panel, heads: heads, rowHtml: rowHtml, total: total, changed: changed, values: VALUES, csv: csv };
+  root.CBTbPeriod = { list: list, fit: fitFrom, refusal: refusal, panel: panel, heads: heads, rowHtml: rowHtml, total: total, changed: changed, values: VALUES, csv: csvText };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBTbPeriod;
 })(typeof window !== 'undefined' ? window : globalThis);

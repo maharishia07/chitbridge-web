@@ -42,6 +42,7 @@
     close: 'Close',
     open: 'Open',
     flagWhy: '{tax} is claimed on this purchase and no tax invoice is held on it.',
+    heldBy: 'Tax invoice held: {who}',
     rule: 'Rule read',
     failed: 'Could not open that file. Nothing was changed.',
     ended: 'Access to these books has ended.',
@@ -262,6 +263,13 @@
     var button = canAttach ? '<button type="button" class="ev-file" data-cbsid="CMP063-B03" data-ev-attach="1" data-testid="ev-attach"><b>' + esc(evidenceText(EVIDENCE_WORDS.attach)) + '</b><span>JPEG · PNG · PDF</span></button>' : '';
     return note + button;
   }
+  /** who said the tax invoice is held: person, firm (an outside accountant), day; nothing when nobody said it */
+  function heldHTML(held) {
+    if (!held) return '';
+    var day = root.CBLocale && root.CBLocale.date ? root.CBLocale.date(held.at, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    var who = [held.by_name, held.by_firm === held.by_name ? null : held.by_firm, day].filter(Boolean).join(', '); /* the firm's own login: its name once */
+    return '<div class="ev-sub" data-testid="ev-held">' + esc(evidenceText(EVIDENCE_WORDS.heldBy).replace('{who}', who)) + '</div>';
+  }
   /** the sheet's body: the flag's reason, where the entry's source is, and its files */
   function sheetHTML(evidence, no, canAttach) {
     var flag = evidence.flag === 'no_tax_invoice' ? '<div class="ev-warnbox" role="status" data-testid="ev-flag">' + esc(evidence.flag_why || evidenceText(EVIDENCE_WORDS.flagWhy).replace('{tax}', (typeof packWord === 'function' && packWord('taxName')) || 'Tax')) + (evidence.cite ? '<small>' + esc(evidenceText(EVIDENCE_WORDS.rule)) + ': ' + esc(evidence.cite) + '</small>' : '') + '</div>' : '';
@@ -270,7 +278,7 @@
     return (
       '<div class="ev-in"><div class="ev-hd"><h2 data-testid="ev-title">' + esc(evidenceText(EVIDENCE_WORDS.head).replace('{no}', no)) + '</h2>' +
       '<button type="button" class="ev-x" data-cbsid="CMP063-B01" data-ev-close="1" aria-label="' + esc(evidenceText(EVIDENCE_WORDS.close)) + '">✕</button></div>' +
-      flag + srcLine + files + attachHTML(evidence, canAttach) + '<div class="ev-out" role="status" data-testid="ev-out"></div></div>'
+      flag + heldHTML(evidence.held) + srcLine + files + attachHTML(evidence, canAttach) + '<div class="ev-out" role="status" data-testid="ev-out"></div></div>'
     );
   }
   /** a press in the sheet closes it or opens a file; closing gives the focus back to the chip that opened it */

@@ -24,12 +24,8 @@
 .bfl-step{flex:1 1 150px;border-color:var(--line,#E6DCC4)}
 /* the shared button look sits later and is as specific: the pressed step must win */
 .bfl .bfl-steps button.bfl-step.is-on{background:var(--green,#1F5F5B)!important;color:#fff!important;border-color:var(--green,#1F5F5B)}
-@media (max-width:700px){.bfl-graph{display:none}.bfl-table:not(.bfl-lines) th:nth-child(2){display:none}}
-.bfl-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3, 12px); margin-bottom: var(--sp-3, 12px); }
-.bfl-tiles > div { border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px; background: var(--card); }
-.bfl-tiles b { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.bfl-tiles span, .bfl-table small { display: block; color: var(--ink-2); font-size: .85rem; }
-@media (max-width: 700px) { .bfl-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width:700px){.bfl-graph{display:none}.bfl-table:not(.bfl-lines):not(.bfl-accounts) th:nth-child(2){display:none}}
+.bfl-table small { display: block; color: var(--ink-2); font-size: .85rem; }
 .bfl-pick { margin-bottom: var(--sp-3, 12px); }
 .bfl-foot { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; justify-content: flex-end; padding: 8px 0; font-variant-numeric: tabular-nums; }
 .bfl-figures { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -63,21 +59,6 @@
 #bk_body .bfl-bar label.bulk-held input { width: auto; flex: 0 0 auto; }
 #bk_body .bfl-bar button.bkp-pri:not(:disabled), .bfl-bar button.bkp-pri:not(:disabled) { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
-/* a phone's list of accounts: name and difference first, books, bank and the count below; nothing off the edge */
-@media (max-width: 700px) {
-  .bfl-accounts thead, .bfl-table.bfl-accounts td.bfl-graph { display: none; }
-  .bfl-tiles b { font-size: 1.2rem; overflow-wrap: normal; }
-  .bfl-table.bfl-accounts, .bfl-accounts tbody { display: block; }
-  .bfl-accounts tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--line, #E6DCC4); padding: 6px 0; }
-  .bfl-table.bfl-accounts td { display: block; border: 0; padding: 4px 6px; overflow-wrap: anywhere; }
-  .bfl-accounts td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-2); font-size: .75rem; }
-  .bfl-accounts td[data-label]:empty { display: none; }
-  .bfl-accounts td:first-child { grid-row: 1; grid-column: 1; }
-  .bfl-accounts td:nth-child(5) { grid-row: 1; grid-column: 2; font-weight: 700; }
-  .bfl-accounts td:nth-child(3) { grid-row: 2; grid-column: 1; text-align: left; }
-  .bfl-accounts td:nth-child(4) { grid-row: 2; grid-column: 2; }
-  .bfl-accounts td:nth-child(6) { grid-row: 3; grid-column: 1 / -1; text-align: left; }
-}
 /* closer rows: a laptop at 700 high shows the month, and the pick and Answer stand at one height */
 .bfl .bfl-lines td,.bfl .bfl-lines th{padding-top:3px;padding-bottom:3px}
 .bfl .bfl-lines td select,.bfl .bfl-lines td button{height:28px;min-height:28px;padding-top:2px;padding-bottom:2px}
@@ -95,3 +76,25 @@
   #bk_body .bfl-bar .bfl-foot button, .bfl-bar .bfl-foot button { padding: 4px 8px; white-space: nowrap; }
   .bfl-lines tr[data-testid="bank-flow-line"] { scroll-margin-top: 145px; }
 }
+/* the Bank list: an amount is one line at every width; a narrow screen gives each account its own block */
+.bfl-table .num, .bfl-table .bfl-day { white-space: nowrap; }
+.bfl-of { color: var(--ink-2); white-space: nowrap; }
+.bfl-done { color: var(--green, #1F5F5B); }
+.bfl-todo { text-align: right; }
+.bfl-todo button { white-space: nowrap; }
+.bfl-accounts tr.bfl-sum td { font-weight: 700; border-top: 2px solid var(--line, #E6DCC4); }
+@media (max-width: 1150px) { .bfl-accounts th, .bfl-accounts td { padding: 8px 5px; font-size: .9rem; } }
+@media (max-width: 700px) {
+  .bfl-accounts thead { display: none; }
+  .bfl-table.bfl-accounts, .bfl-accounts tbody { display: block; }
+  .bfl-accounts tr { display: flex; flex-direction: column; padding: 8px 0; border-bottom: 1px solid var(--line, #E6DCC4); }
+  .bfl-table.bfl-accounts td { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border: 0; padding: 2px; text-align: right; }
+  .bfl-accounts td[data-label]::before { content: attr(data-label); color: var(--ink-2); text-align: left; }
+  .bfl-accounts td[data-testid^="bank-flow-account-"]::before { content: none; }
+  .bfl-accounts td[data-testid^="bank-flow-account-"] { justify-content: flex-start; }
+  .bfl-accounts td.bfl-todo { justify-content: flex-end; }
+}
+.bfl-ic { position: relative; width: 50px; height: 44px; padding: 0; border: 1px solid var(--line, #E6DCC4); border-radius: 10px; background: var(--card, #fff); cursor: pointer; color: inherit; }
+.bfl-ic svg { width: 27px; height: 27px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.bfl-ic span { position: absolute; right: 0; top: 50px; background: #2a2418; color: #fff; border-radius: 7px; padding: 5px 10px; font-size: 14px; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 5; }
+.bfl-ic:hover span, .bfl-ic:focus-visible span { opacity: 1; }

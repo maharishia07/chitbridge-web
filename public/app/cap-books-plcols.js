@@ -45,7 +45,7 @@ function plcMonthCell(minor, currency, look) {
 }
 /** the table: each ledger a row, each column the api's figure for it; one head row, and a total line per head only when it holds more than one ledger and the section more than one head (P-11: never the same figure twice) */
 function plcTable(reply, columns, currency, look) {
-  const change = look && look.change;
+  const change = look && look.change, groups = reply.by_line || {};
   const span = change ? columns.length * 2 : columns.length + (look ? 3 : 2), headWords = look ? look.heading : plcHeading;
   const spread = (cells, line, costs) => (change ? change.spread(cells, line.columns_change_minor, line.columns_change_bp, costs) : cells.join(''));
   const ofTotals = (side) => ({ columns_change_minor: columns.map((column) => column[side + '_change_minor']), columns_change_bp: columns.map((column) => column[side + '_change_bp']) });
@@ -66,7 +66,7 @@ function plcTable(reply, columns, currency, look) {
   const row = columns.map((column) => column.profit_minor).concat(reply.profit_minor);
   const shown = (minor) => (change ? minor : bkProfitShown(minor, row));
   const profit = '<tr class="bk-tot' + (look ? ' bk-profit' : '') + '"><td>' + esc(change ? tx('Profit') : bkProfitWord(row)) + '</td>' + spread(columns.map((column) => monthCell(shown(column.profit_minor))), ofTotals('profit'), false) + tail(cell(shown(reply.profit_minor)) + plcShare(look, reply.profit_share_bp)) + '</tr>';
-  return '<div class="bk-scroll"><table class="bk-st" data-testid="pl-cols-table">' + head + '<tbody>' + section('Income', (reply.by_line || {}).income, 'income_minor') + section('Expenses', (reply.by_line || {}).expense, 'expense_minor') + profit + '</tbody></table></div>';
+  return '<div class="bk-scroll"><table class="bk-st" data-testid="pl-cols-table">' + head + '<tbody>' + section('Income', groups.income, 'income_minor') + section('Expenses', groups.expense, 'expense_minor') + profit + '</tbody></table></div>';
 }
 /** the server cut this column's period short of its month's end (a part month, hatched and said in words) */
 const plcIsPart = (column) => new Date(Date.parse(column.to + 'T00:00:00Z') + 86400000).getUTCDate() !== 1; /* sum-ok: a date test (does the period end on a month's last day), no money */
@@ -140,6 +140,8 @@ function plcBookChart(reply, columns, currency, mount, show) {
     options: Object.assign({ valueLabels: 'inside', firstView: 'columns', width }, plcLooks(reply, columns, currency))
   };
 }
+/** the chart's spoken name, one home for both forms of the page */
+function plcChartAria() { return tx('Profit and loss by period'); }
 /** the shared chart's words for these charts, one place for both forms of the page */
 function plcChartWords() {
   return { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Period'), amount: tx('Amount'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') };
@@ -161,7 +163,7 @@ function plcChartMount(body, reply, columns, currency) {
     titleOf = chart.title,
     view = window.CBDraw.seriesMount(mount, chart.points(), Object.assign({
     title: titleOf(), headHtml: showHTML(),
-    tid: 'pl-cols-chart', storeKey: 'cb.pl.chartView', codes: { view: 'CMP040-S01' }, aria: tx('Profit and loss by period'),
+    tid: 'pl-cols-chart', storeKey: 'cb.pl.chartView', codes: { view: 'CMP040-S01' }, aria: plcChartAria(),
     words: plcChartWords()
   }, chart.options));
   mount.addEventListener('change', (event) => {

@@ -170,13 +170,17 @@
       sideRows(tx('Equity'), { list: 'equity', total: 'equity', testId: 'bs-total-equity' }, reply, currency) +
       totalRow(tx('Total liabilities and equity'), reply, 'liab_equity', currency, 'bs-total-le') + '</tbody>';
   }
+  /** the change in net assets: the server's own, else worked from its two net asset figures */
+  function movedMinor(reply, earlier) {
+    return earlier.net_assets_change_minor != null ? earlier.net_assets_change_minor : changeMinor(reply.net_assets_minor, earlier.net_assets_minor, reply.currency);
+  }
   /** "A$x less than a month ago" from the server's net assets on both days; '' when there is no earlier day */
   function movedWords(reply) {
     var earlier = earlierDay(reply), picked = (reply.compare || {})[form.beside];
     var ago = root.tx(form.beside === 'year' ? 'a year ago' : 'a month ago');
     if (form.beside === 'none') return ''; /* no comparison chosen: nothing to say under Net assets */
     if (!earlier) return ago + ': ' + root.tx(picked && picked.before_books ? 'before your books' : 'could not be read');
-    var minor = earlier.net_assets_change_minor != null ? earlier.net_assets_change_minor : changeMinor(reply.net_assets_minor, earlier.net_assets_minor, reply.currency);
+    var minor = movedMinor(reply, earlier);
     if (minor == null) return ago + ': ' + root.tx('could not be read');
     if (!minor) return root.tx('The same as') + ' ' + ago;
     return root.bkMoney(Math.abs(minor), reply.currency) + ' ' + root.tx(minor < 0 ? 'less than' : 'more than') + ' ' + ago;

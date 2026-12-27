@@ -14,6 +14,7 @@ if (typeof EP !== 'undefined') {
   Object.assign(EP, {
     booksStmtList: { m: 'GET', p: '/api/books/bank/statement-files' },
     booksStmtAdd: { m: 'POST', p: '/api/books/bank/statement-files' },
+    booksBankLast4: { m: 'POST', p: '/api/books/bank/last4' }, /* b985: the last four of a bank account's number, kept by the server */
     booksStmtCount: { m: 'POST', p: '/api/books/bank/statement-files/:id/count' } /* FW4-04 (b961): how many lines of a kept file still need an answer, kept by the server */
   });
 }
@@ -36,7 +37,6 @@ const bkstBanks = () => BKST.banks.map((item) => ({ code: String(item.code), nam
 /* R6-10: the account's name is the ACCOUNT record's own name field; a statement file's label is the file's (the api refuses a period there, LABEL_IS_PERIOD) and never names the account */
 const bkstAccountName = (account) => account.name || tx('Bank account');
 const bkstAccountOf = (id) => ((BKST.data && BKST.data.accounts) || []).filter((item) => item.account_id === id)[0] || {};
-
 /* ── the box ── */
 /** draw the box into #bk_stmts and read the list; `banks` is bkbBanks(accts) (the Bank page's own list) */
 function bankStmtMount(banks) {
@@ -242,7 +242,7 @@ function bkstBodyHtml() {
 }
 /** the home's page, top to bottom: the quiet line · the Add form when open (never at the bottom of a scroller) · the cards · the chart, then the notes, the kept files and the quiet "just read a file" */
 function bkstHomeHtml(ready) {
-  const cards = ready && BKST.data && BKST.data.accounts.length ? (typeof bankHubCardsHtml === 'function' ? bankHubCardsHtml(BKST.data) : bkcHeroHtml(BKST.data)) : '';
+  const cardsHtml = () => (typeof bankHubCardsHtml === 'function' ? bankHubCardsHtml(BKST.data) : bkcHeroHtml(BKST.data)); const cards = ready && BKST.data && BKST.data.accounts.length ? cardsHtml() : '';
   const start = bkstStartHtml(ready);
   const add = ready && typeof bankNewButton === 'function' ? bankNewButton('bank-home-new') : '';
   if (start) return start + add;

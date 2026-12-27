@@ -383,6 +383,11 @@ function bgwKeydown(event) {
   event.stopPropagation();
   bgwClose();
 }
+/** the page's message box is moved out before the window is redrawn, so it is not wiped */
+function bgwKeepToast(node) {
+  const toastBox = document.getElementById('toast');
+  if (toastBox && node.contains(toastBox)) document.body.appendChild(toastBox);
+}
 /** draw the window for the open group, or take it away */
 function bgwPaint() {
   if (typeof bwnOn === 'function' && bwnOn()) return; /* bankwin: no window of its own, and the run's lines (ran) are the new window's to say */
@@ -393,8 +398,7 @@ function bgwPaint() {
   board.as = 'calendar'; /* what is posted follows the picks (bgcPicking): the window never paints in any other form */
   const node = bgwNode(), focused = bgwFocused(node), footTop = bgwFootAt(node);
   node.dataset.show = board.show;
-  const toastBox = document.getElementById('toast');
-  if (toastBox && node.contains(toastBox)) document.body.appendChild(toastBox);
+  bgwKeepToast(node);
   node.innerHTML = bgwHtml(bgwGroup(board.open));
   if (!node.open) node.showModal();
   bgwDaysPaint(node, bgwGroup(board.open));

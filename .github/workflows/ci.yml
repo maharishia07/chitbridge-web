@@ -901,6 +901,24 @@ jobs:
           node tests/shop-autosave-leave.test.cjs
           node tests/shop-profile-autosave-1227.test.cjs
           node tests/books-form-switch.test.cjs
+          node tests/duesrow-page.test.cjs
+          node tests/pay-list-page.test.cjs
+          node tests/readiness-renew.test.cjs
+          node tests/risk-cash-rows.test.cjs
+          node tests/risk-late-window.test.cjs
+          node tests/risk-parts.test.cjs
+          node tests/trouble-maker.test.cjs
+          node tests/way-back.test.cjs
+          node tests/bank-signed-out.test.cjs
+          node tests/dues-list-page.test.cjs
+          node e2e/bank-amountless-row.test.cjs
+          node e2e/bank-carried-opening.test.cjs
+          node e2e/bank-flow-find.test.cjs
+          node e2e/bank-flow-held.test.cjs
+          node e2e/bank-flow-later.test.cjs
+          node e2e/bank-flow-rest.test.cjs
+          node e2e/bank-flow-waits.test.cjs
+          node e2e/books-ledger-order.test.cjs
           node tests/books-practice-bank.test.cjs
           node tests/books-places.test.cjs
           node tests/books-doing.test.cjs
@@ -915,8 +933,8 @@ jobs:
           node tests/todo-list-page.test.cjs
           node tests/books-pl-months.test.cjs
           node tests/books-ledger-groups.test.cjs
-          node tests/list-top-row.test.cjs
-          node tests/ledger-row.test.cjs
+          node e2e/list-top-row.test.cjs
+          node e2e/ledger-row.test.cjs
           node tests/bas-row9-acc571.test.cjs
           node tests/books-head-1225.test.cjs
           node tests/onep2-bs-one-path.test.cjs
@@ -928,6 +946,7 @@ jobs:
           node tests/tb-compare-line.test.cjs
           node tests/tb-row-form.test.cjs
           node tests/tb-date-typed.test.cjs
+          node tests/focus-popup-frame.test.cjs
           node tests/tb-heading-asat.test.cjs
           node tests/tb-twelve-months.test.cjs
           node e2e/tb-csv-money.test.cjs

@@ -52,13 +52,13 @@
   function periods(today, fyFrom, booksStart) {
     var list = [['ytd:0', root.tx('This year to date')], ['quarter:0', root.tx('This quarter')], ['quarter:-1', root.tx('Last quarter')]];
     var now = Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7)) - 1; /* sum-ok: a count of months, no money */
-    var first = Number(fyFrom.slice(0, 4)) * 12 + Number(fyFrom.slice(5, 7)) - 1;
+    var first = Number(fyFrom.slice(0, 4)) * 12 + Number(fyFrom.slice(5, 7)) - 1; /* sum-ok: a count of months, no money */
     for (var index = now; index >= first; index--) {
       list.push(['mtd:' + (index - now), root.monthNames('short')[index % 12] + ' ' + Math.floor(index / 12)]);
     }
     list.push(['year:0', root.tx('Last year')]);
     var month = function (at) { return root.monthNames('short')[at % 12] + ' ' + Math.floor(at / 12); };
-    var started = booksStart ? Number(booksStart.slice(0, 4)) * 12 + Number(booksStart.slice(5, 7)) - 1 : first;
+    var started = booksStart ? Number(booksStart.slice(0, 4)) * 12 + Number(booksStart.slice(5, 7)) - 1 : first; /* sum-ok: a count of months, no money */
     for (var year = first - 24, back = -1; year + 11 >= started; year -= 12, back--) list.push(['year:' + back, month(year) + ' – ' + month(year + 11)]);
     return list.concat([['custom', root.tx('Other dates')]]);
   }
@@ -84,15 +84,15 @@
       asked = { view: view, compared: false, fell: false };
       return root.api('booksPL', { query: root.bkPlQuery() });
     }
-    var ask = queryFor(view);
-    asked = { view: view, compared: !ask.by || (view !== 'chart' && ask.query.preset === 'mtd') };
-    if (!ask.by) return root.api('booksPL', { query: ask.query });
+    var plan = queryFor(view);
+    asked = { view: view, compared: !plan.by || (view !== 'chart' && plan.query.preset === 'mtd') };
+    if (!plan.by) return root.api('booksPL', { query: plan.query });
     try {
-      return await root.api('booksPL', { query: Object.assign({ by: ask.by }, ask.query) });
+      return await root.api('booksPL', { query: Object.assign({ by: plan.by }, plan.query) });
     } catch (failure) {
       if (root.cbQuiet) root.cbQuiet('pl-months:by', failure); /* shown below: the whole period, or the refusal of that read */
       asked.compared = true;
-      return root.api('booksPL', { query: Object.assign({}, ask.query, { compare: root.BK_PL.compare }) });
+      return root.api('booksPL', { query: Object.assign({}, plan.query, { compare: root.BK_PL.compare }) });
     }
   }
 
@@ -142,15 +142,15 @@
 
   /** Income, Expenses and Profit: the server's figures and shares, each with what it was when compared */
   function tilesHTML(reply) {
-    var escaped = root.esc, translate = root.tx, was = reply.compare || {};
-    var row = [reply.profit_minor].concat(reply.compare ? was.profit_minor : []);
+    var escaped = root.esc, translate = root.tx, prior = reply.compare || {};
+    var row = [reply.profit_minor].concat(reply.compare ? prior.profit_minor : []);
     var of = function (bp) { return bp == null ? '' : root.bkSharePct(bp) + ' ' + escaped(translate('of income')); };
     var income = ((reply.by_line || {}).income || []);
-    var costs = reply.total_expense_minor === 0 ? escaped(translate('None in this period')) : of(reply.total_expense_share_bp);
+    var costs = reply.total_expense_minor === 0 ? escaped(translate('None in this period')) : of(reply.total_expense_share_bp); /* sum-ok: a zero test of the server's total, nothing is added */
     var profit = typeof reply.profit_minor !== 'number' ? '' : tileHTML('profit', root.bkProfitWord(row), root.bkMoney(root.bkProfitShown(reply.profit_minor, row), reply.currency),
-      [of(reply.profit_share_bp), escaped(translate('before income tax'))].filter(Boolean).join(', ') + wasWords(reply, was.profit_minor, row, 'plm-was'));
-    return '<div class="plm-tiles">' + tileHTML('income', translate('Income'), root.bkMoney(reply.total_income_minor, reply.currency), escaped(income.length === 1 ? income[0].label : '') + wasWords(reply, was.total_income_minor, null, 'plm-was-income')) +
-      tileHTML('expense', translate('Expenses'), root.bkMoney(reply.total_expense_minor, reply.currency), costs + wasWords(reply, was.total_expense_minor, null, 'plm-was-expense')) + profit + '</div>';
+      [of(reply.profit_share_bp), escaped(translate('before income tax'))].filter(Boolean).join(', ') + wasWords(reply, prior.profit_minor, row, 'plm-was'));
+    return '<div class="plm-tiles">' + tileHTML('income', translate('Income'), root.bkMoney(reply.total_income_minor, reply.currency), escaped(income.length === 1 ? income[0].label : '') + wasWords(reply, prior.total_income_minor, null, 'plm-was-income')) +
+      tileHTML('expense', translate('Expenses'), root.bkMoney(reply.total_expense_minor, reply.currency), costs + wasWords(reply, prior.total_expense_minor, null, 'plm-was-expense')) + profit + '</div>';
   }
 
   /** the lines under the table: gross profit when a cost of sales is booked, what is highlighted or why nothing is compared, and what the profit holds */
@@ -189,6 +189,14 @@
     return '<div class="bk-scroll"><table class="bk-st" data-testid="pl-table">' + root.bkPlHeadHTML(comparison) + '<tbody>' + root.bkPlTableRows(reply, comparison, currency) + '</tbody></table></div>';
   }
 
+  /** does one row stand under the figure pressed and the folded sections */
+  function stands(kind, section, groups, pick, folded) {
+    if (kind === 'result') return !pick || pick === 'profit';
+    if (pick && pick !== 'profit' && pick !== section) return false;
+    if (SECTIONS.indexOf(kind) >= 0 || kind === 'total') return true;
+    return !folded[section] && (kind !== 'group' || groups[section] > 1);
+  }
+
   /** which rows stand: a subgroup's name only when its section has more than one, a section only when the figure pressed is its own (or profit, or none), a folded one only its total */
   function rowsShown(kinds, pick, folded) {
     var groups = {}, section = '';
@@ -199,10 +207,7 @@
     section = '';
     return kinds.map(function (kind) {
       if (SECTIONS.indexOf(kind) >= 0) section = kind;
-      if (kind === 'result') return !pick || pick === 'profit';
-      if (pick && pick !== 'profit' && pick !== section) return false;
-      if (SECTIONS.indexOf(kind) >= 0 || kind === 'total') return true;
-      return !folded[section] && (kind !== 'group' || groups[section] > 1);
+      return stands(kind, section, groups, pick, folded);
     });
   }
 
@@ -259,7 +264,7 @@
     part.innerHTML = '<div class="cb-chart-frame" data-testid="pl-cols-chart"></div>';
     var mount = part.firstChild;
     var chart = root.plcBookChart(reply, columns, reply.currency, mount, SHOWN[picked || 'profit']);
-    var points = chart.points(), options = Object.assign({ title: chart.title(), tid: 'pl-cols-chart', aria: root.tx('Profit and loss by period'), words: root.plcChartWords(), codes: { view: 'CMP040-S01' } }, chart.options, { view: chartType(), headline: false });
+    var points = chart.points(), options = Object.assign({ title: chart.title(), tid: 'pl-cols-chart', aria: root.plcChartAria(), words: root.plcChartWords(), codes: { view: 'CMP040-S01' } }, chart.options, { view: chartType(), headline: false });
     root.CBDraw.seriesMount(mount, points, options);
   }
 
@@ -272,13 +277,12 @@
     root.document.head.appendChild(node);
   }
 
-  /** the choices put in the title line's box when the page has one; else the words to stand at the top of the page */
-  function placeChoices(reply, months) {
-    var host = typeof root.bkTitleMore === 'function' ? root.bkTitleMore() : null;
-    var choices = choicesHTML(reply, months ? reply.by : 'whole');
-    if (!host) return choices;
-    host.innerHTML = choices;
-    return '';
+  /** the table under the tiles, dressed; a whole period's comparison gets its explanations */
+  function paintTable(body, part, reply, months) {
+    part.innerHTML = tableHTML(reply);
+    if (!months) root.bkPlHideShare(part, reply);
+    dress(part);
+    if (reply.compare && !months) root.bkExplainPaint(body);
   }
 
   /** the read reply onto the page */
@@ -292,10 +296,7 @@
     if (root.CBCompare) root.CBCompare.bind(host || body);
     var part = body.querySelector('.plm-part');
     if (view === 'chart') return chartMount(part, reply);
-    part.innerHTML = tableHTML(reply);
-    if (!months) root.bkPlHideShare(part, reply);
-    dress(part);
-    if (reply.compare && !months) root.bkExplainPaint(body);
+    paintTable(body, part, reply, months);
   }
 
   /** the row's presses, bound on the row itself, new at each paint: the boxes around it outlive the tab and would take another page's picks */
@@ -351,6 +352,15 @@
     shut[key] = !shut[key];
     again();
   }
+
+  /** the way out of a filtered or folded table: Escape shows every part again */
+  function showAll() {
+    picked = '';
+    shut = {};
+    again();
+  }
+  var narrowed = function () { return !!(picked || shut.income || shut.expense) && !!root.document.querySelector('[data-testid="pl-bar"]'); };
+  if (root.CBSheetKeys) root.CBSheetKeys.exitWhen('plm-narrowed', showAll, narrowed);
 
   /** a choice kept on the device, and the page read again */
   function keep(key, value) {

@@ -53,7 +53,7 @@ function serve() {
 
 /** an Australian shop made through the api's own doors, signed in, books on from 1 July */
 async function makeShop(registered = true) {
-  const handle = 'rulesau' + Date.now().toString(36).slice(-6), email = handle + '@test.chitbridge', name = 'Walk Australia shop';
+  const handle = 'rulesau' + Date.now().toString(36).slice(-6), email = handle + '@test.chitbridge', name = 'Walk Australia shop'; // clock-ok: the clock only makes the name unique
   const made = await call('POST', '/api/entities/register', { email, user_id: handle, display_name: name, context: { country: 'AU', currency_code: 'AUD', timezone: 'Australia/Sydney' } });
   await call('POST', '/api/signin/ask', { mode: 'login', email });
   const got = await call('POST', '/api/signin/verify', { mode: 'login', email, otp: CODE });

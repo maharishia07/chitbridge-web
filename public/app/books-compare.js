@@ -1,7 +1,8 @@
 /* app/books-compare.js — months, quarters, half years, years or year on year side by side, with the change between them (requirements 14-17, 27 Dec 2026).
  * ID        BKS005
  * OWNS      CBCompare: the row of choices (Compare by · Period, for year on year · How many · Ending; one Compare panel on a phone) · the leading before-books columns left out · what the read asks · a column's heading · the change cells of the columns table
- * CALLED BY cap-books.js (bkPlQuery, bkPL) · cap-books-plcols.js (bkPlColsPaint, plcTable through `look`) · place-plmonths.js
+ *           ONE chooser for every report (requirement 17): each report keeps its own choice (`report`: 'pl' the default, 'bs', 'tb'); away from the P&L its menu keys start "cmp_" so they cannot meet the page's own
+ * CALLED BY cap-books.js (bkPlQuery, bkPL) · cap-books-plcols.js (bkPlColsPaint, plcTable through `look`) · place-plmonths.js · books-bs-page.js · books-tb-row.js · cap-books-tbline.js
  * FLOW      a pick → bkTab('pl') → GET /pl?by=&count=&last=&every= → plcTable with look → one change column beside each period after the first
  * ⭐ NO SUM HERE: every figure, change and percent is the server's. Behind the switch bookForm('compare'); off = the page as it was.
  * CARD      14-accounting/statements-tb-pandl-bs-party-statement
@@ -10,23 +11,35 @@
  */
 'use strict';
 (function (root) {
-  var BYS = [['', 'Off'], ['month', 'Months'], ['quarter', 'Quarters'], ['half', 'Half years'], ['year', 'Years'], ['yoy', 'Year on year']];
+  var BY_CHOICES = [['', 'Off'], ['month', 'Months'], ['quarter', 'Quarters'], ['half', 'Half years'], ['year', 'Years'], ['yoy', 'Year on year']];
   var PERIODS = [['month', 'Month'], ['quarter', 'Quarter'], ['half', 'Half year']];
   var PHONE = '(max-width:620px)';
   var COUNTS = ['2', '3', '4', '5', '6', '8', '12'];
   var ENDINGS = 24;
-  var state = { by: '', count: '4', every: '', ending: '' };
+  var KEY_MARK = 'cmp_';
+  var chosen = {};
+  var stateOf = function (report) {
+    var name = report || 'pl';
+    if (!chosen[name]) chosen[name] = { by: '', count: '4', every: '', ending: '' };
+    return chosen[name];
+  };
 
   var on = function () {
     return !!(root.bookForm && root.bookForm('compare') && root.CBTopRow);
   };
-  var active = function () {
-    return on() && !!state.by;
+  var active = function (report) {
+    return on() && !!stateOf(report).by;
+  };
+  /** the period word picked ('month' · 'quarter' · 'half' · 'year'), '' when off */
+  var byOf = function (report) {
+    return stateOf(report).by;
   };
 
-  /** what GET /pl is asked: the periods, never dates of the page's own */
-  function query() {
-    var asked = { by: state.by, count: state.count, compare: 'none' };
+  /** what the report's read is asked: the periods, never dates of the page's own. The balance sheet's read takes no `compare` word */
+  function query(report) {
+    var state = stateOf(report);
+    var asked = { by: state.by, count: state.count };
+    if (report !== 'bs') asked.compare = 'none';
     if (state.ending) asked.last = state.ending;
     if (state.every && state.by !== 'year') asked.every = state.every;
     return asked;
@@ -45,17 +58,20 @@
     return list;
   }
 
-  function menu(key, label, value, pairs) {
+  function menu(report, key, label, value, pairs) {
     var options = pairs.map(function (pair) { return [pair[0], root.tx(pair[1])]; });
-    return { key: key, label: root.tx(label), value: value, options: options, testid: 'cmp-' + key, plain: true };
+    var marked = report && report !== 'pl' ? KEY_MARK + key : key;
+    return { key: marked, label: root.tx(label), value: value, options: options, testid: 'cmp-' + key, plain: true };
   }
 
-  function menus() {
-    var row = [menu('by', 'Compare by', state.every ? 'yoy' : state.by, BYS)];
+  /** the chooser's boxes for one report: "Compare by" and, once picked, Period · How many · Ending */
+  function menus(report) {
+    var state = stateOf(report);
+    var row = [menu(report, 'by', 'Compare by', state.every ? 'yoy' : state.by, BY_CHOICES)];
     if (!state.by) return row;
-    if (state.every) row.push(menu('period', 'Period', state.by, PERIODS));
-    row.push(menu('count', 'How many', state.count, COUNTS.map(function (word) { return [word, word]; })));
-    var last = menu('ending', 'Ending', state.ending, []);
+    if (state.every) row.push(menu(report, 'period', 'Period', state.by, PERIODS));
+    row.push(menu(report, 'count', 'How many', state.count, COUNTS.map(function (word) { return [word, word]; })));
+    var last = menu(report, 'ending', 'Ending', state.ending, []);
     last.options = endings();
     row.push(last);
     return row;
@@ -89,17 +105,23 @@
     return new Date(Date.UTC(Number(today.slice(0, 4)), back, 0)).toISOString().slice(0, 10); /* sum-ok: the day before, a date */
   }
 
-  function yearOnYear(by) {
+  /** year on year: two columns ending at the last finished period */
+  function yearOnYear(state, by) {
     state.by = by;
     state.every = 'year';
     state.count = '2';
     state.ending = lastFinished(by);
   }
 
-  function pick(key, value) {
-    if (key === 'by' && value === 'yoy') yearOnYear('quarter');
-    else if (key === 'period') yearOnYear(value);
-    else if (!Object.prototype.hasOwnProperty.call(state, key)) return;
+  /** a choice of the row kept for its report → true when it was one of the chooser's */
+  function choose(report, marked, value) {
+    var state = stateOf(report);
+    var ours = String(marked).indexOf(KEY_MARK) === 0;
+    if (report !== 'pl' && !ours) return false; /* the balance sheet's own "period" box is not the chooser's */
+    var key = ours ? String(marked).slice(KEY_MARK.length) : marked;
+    if (key === 'by' && value === 'yoy') yearOnYear(state, 'quarter');
+    else if (key === 'period') yearOnYear(state, value);
+    else if (!Object.prototype.hasOwnProperty.call(state, key)) return false;
     else {
       if (key === 'by' && state.every) {
         state.every = '';
@@ -108,7 +130,12 @@
       }
       state[key] = value;
     }
-    root.bkTab('pl');
+    return true;
+  }
+
+  /** a choice on the P&L's own row: kept, and the tab drawn again */
+  function pick(key, value) {
+    if (choose('pl', key, value)) root.bkTab('pl');
   }
 
   /** the row's presses, bound again at each paint */
@@ -122,22 +149,28 @@
     });
   }
 
-  /** the reply without the leading columns that stand wholly before the books (a gap in the middle stays). Nothing is added up: columns are only left out */
-  function trim(reply) {
-    var columns = reply.columns || [];
+  /** how many leading columns stand wholly before the books: left out on every report (a gap in the middle stays) */
+  function leading(columns) {
     var from = 0;
     while (from < columns.length - 1 && columns[from].before_books) from += 1; /* sum-ok: a count of columns */
+    return from;
+  }
+
+  /** the reply without the leading columns that stand wholly before the books. Nothing is added up: columns are only left out */
+  function trim(reply) {
+    var columns = reply.columns || [];
+    var from = leading(columns);
     if (!from) return reply;
-    var cut = function (line) {
+    var shorn = function (line) {
       var out = Object.assign({}, line);
       ['columns_minor', 'columns_change_minor', 'columns_change_bp'].forEach(function (name) {
         if (out[name]) out[name] = out[name].slice(from);
       });
-      if (out.accounts) out.accounts = out.accounts.map(cut);
+      if (out.accounts) out.accounts = out.accounts.map(shorn);
       return out;
     };
     var lines = reply.by_line || {};
-    return Object.assign({}, reply, { columns: columns.slice(from), by_line: Object.assign({}, lines, { income: (lines.income || []).map(cut), expense: (lines.expense || []).map(cut) }), dropped: from });
+    return Object.assign({}, reply, { columns: columns.slice(from), by_line: Object.assign({}, lines, { income: (lines.income || []).map(shorn), expense: (lines.expense || []).map(shorn) }), dropped: from });
   }
 
   var quiet = function (testid, words) {
@@ -168,22 +201,22 @@
     return column.partial ? words + ' · ' + root.tx('to date') : words;
   }
 
-  /** one change cell: the server's amount and percent; where it gives none, a dash that says why. `costs`: more is worse */
-  function changeCell(minor, bp, currency, costs, why) {
+  /** one change cell: the server's amount and percent; where it gives none, a dash that says why. `costs`: more is worse (null: neither good nor bad). `side`: said after the amount (Dr, Cr) */
+  function changeCell(minor, bp, currency, costs, why, side) {
     if (minor === null || minor === undefined) return '<td class="num cmp-chg"' + (why ? ' title="' + root.esc(root.tx(why)) + '"' : '') + '>–</td>';
     var up = Number(minor) > 0; /* sum-ok: the sign of the server's figure picks the mark, nothing is added */
-    var colour = Number(minor) === 0 ? '' : up === !costs ? 'var(--green,#17694a)' : 'var(--red,#8f3a12)'; /* sum-ok: a zero test */
+    var colour = costs === null || Number(minor) === 0 ? '' : up === !costs ? 'var(--green,#17694a)' : 'var(--red,#8f3a12)'; /* sum-ok: a zero test */
     var percent = bp === null || bp === undefined ? '' : ' <small>' + root.esc(root.bkSharePct(bp)) + '</small>';
-    return '<td class="num cmp-chg"' + (colour ? ' style="color:' + colour + '"' : '') + '>' + (up ? '+' : '') + root.bkFig(minor, currency) + percent + '</td>';
+    return '<td class="num cmp-chg"' + (colour ? ' style="color:' + colour + '"' : '') + '>' + (up ? '+' : '') + root.bkFig(minor, currency) + (side && Number(minor) !== 0 ? ' ' + side : '') + percent + '</td>';
   }
 
   /** what plcTable is handed when the reply answers a number of periods (reply.count) */
   function look(reply, base) {
-    var why = (reply.columns || []).map(function (column) { return column.change_why || ''; });
+    var reasons = (reply.columns || []).map(function (column) { return column.change_why || ''; });
     /* a row's period cells, with its change cell after every period but the first */
     var spread = function (cells, minor, bp, costs) {
       return cells.map(function (cell, at) {
-        return at === 0 ? cell : cell + changeCell((minor || [])[at], (bp || [])[at], reply.currency, costs, why[at]);
+        return at === 0 ? cell : cell + changeCell((minor || [])[at], (bp || [])[at], reply.currency, costs, reasons[at]);
       }).join('');
     };
     var heads = function (list) {
@@ -192,5 +225,5 @@
     return Object.assign({}, base, { heading: heading, change: { spread: spread, heads: heads } });
   }
 
-  root.CBCompare = { on: on, active: active, query: query, rowHTML: rowHTML, bind: bind, heading: heading, look: look, pick: pick, trim: trim, note: note, changeCell: changeCell, lastFinished: lastFinished, sheet: sheet, phone: phone };
+  root.CBCompare = { on: on, active: active, query: query, menus: menus, choose: choose, by: byOf, leading: leading, rowHTML: rowHTML, bind: bind, heading: heading, look: look, pick: pick, trim: trim, note: note, changeCell: changeCell, lastFinished: lastFinished, sheet: sheet, phone: phone };
 })(typeof window === 'undefined' ? globalThis : window);

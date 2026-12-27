@@ -1,4 +1,5 @@
 /* app/bank-flow-pick.js — step 2 of the Bank flow: every line that is ready to go into the books, with a tick, "Select all", money in and money out of the ticked ones, and one Accept (FIN-264, the auditor's words 27 Dec).
+ * ID        BKS014
  * OWNS      bflPickHtml (the block) · bflRest / bflRestHtml (what is true of a month with no line left to tick) · bflPickRows (which lines) · bflPickSums (in and out of the ticked) · bflTick · bflTickAll · bflHolds · bflCommon · bflOwn (the payee window's account and tax lists) · bflAccept
  * CALLED BY bank-flow.js (step 2); tests e2e/bank-flow-live.cjs
  * FLOW      the statement's ready lines ──▶ ticks ──▶ Accept n ──▶ the same confirm and run as the Needs you tab (bank-bulk.js bulkRun) ──▶ the books are read again
@@ -120,14 +121,16 @@ function bflCardHtml(row, later, rule) {
   return typeof bgrOpenHtml === 'function' && BANK_ROW.key === key ? '<tr class="bfl-card-row"><td colspan="6">' + bgrOpenHtml() + rule.button + '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-line-later" data-ref="' + bkstE(item.ref) + '" onclick="bghLaterPress(this)">' + bkstE(tx(later ? 'Put back on the list' : 'Ask me later')) + '</button></td></tr>' : '';
 }
 /** one line of the list, with its tick */
+function bflTickHtml(row, words) {
+  const key = row.item.key, may = bflPickable(row);
+  return '<input type="checkbox" data-cbsid="CMP005" data-testid="bank-flow-tick" data-key="' + bkstE(key) + '" aria-label="' + words + '"' + (may ? '' : ' disabled') + (may && BFL_PICK.on[key] ? ' checked' : '') + ' onchange="bflTick(this.dataset.key,this.checked)">';
+}
 function bflLineHtml(row) {
   const item = row.item, key = item.key, words = bkstE(item.line.narration || ''), money = (minor) => (minor > 0 ? bkstE(bkMoney(minor, bulkCurrency())) : '');
   const hub = typeof bhtAccount === 'function' ? bhtAccount() : null, later = !!hub && typeof bghLater === 'function' && bghLater(hub).has(item.ref);
   const rule = bflRuleParts(item), account = bflNameHtml(row) + bflNotesHtml(row, later, rule), open = bflCardHtml(row, later, rule);
-  return '<tr data-testid="bank-flow-line"' + (BFL_PICK.asked && BFL_PICK.on[key] && !row.ready ? ' class="is-asked"' : '') + '><td><input type="checkbox" data-cbsid="CMP005" data-testid="bank-flow-tick" data-key="' + bkstE(key) + '" aria-label="' + words + '"' + (bflPickable(row) ? '' : ' disabled') + (bflPickable(row) && BFL_PICK.on[key] ? ' checked' : '') +
-    ' onchange="bflTick(this.dataset.key,this.checked)"></td><td>' + bkstE(bkDate(item.line.date)) + '</td><td>' + words + '</td><td class="num">' + money(item.line.credit_minor) + '</td><td class="num">' + money(item.line.debit_minor) + '</td><td>' + account + '</td></tr>' + open;
+  return '<tr data-testid="bank-flow-line"' + (BFL_PICK.asked && BFL_PICK.on[key] && !row.ready ? ' class="is-asked"' : '') + '><td>' + bflTickHtml(row, words) + '</td><td>' + bkstE(bkDate(item.line.date)) + '</td><td>' + words + '</td><td class="num">' + money(item.line.credit_minor) + '</td><td class="num">' + money(item.line.debit_minor) + '</td><td>' + account + '</td></tr>' + open;
 }
-/** the bar over the list: what is ticked, and the buttons on it */
 /** what the ticked lines still lack, by its own name: the account, or (every one has its account) the tax kind */
 function bflNeedHtml(needs) {
   if (!needs.length) return '';
@@ -151,22 +154,40 @@ function bflCommonPress() {
   BFL_PICK.commonOpen = !BFL_PICK.commonOpen;
   bankStmtPaint();
 }
+/** the one tick for the tax invoices of the ticked lines that need one; '' when none does */
+function bflInvoiceHtml(count) {
+  if (!count) return '';
+  return '<label class="bulk-held"><input type="checkbox" data-cbsid="CMP005" data-testid="bank-flow-invoice"' + (BFL_PICK.holds ? ' checked' : '') + ' onchange="bflHolds(this.checked)"> ' + bkstE(txn('I hold a tax invoice for this line. Without one its {tax} waits.', 'I hold a tax invoice for each of these {count} lines. Without one their {tax} waits.', count, { tax: bulkTaxName() })) + '</label>';
+}
+/** the bar over the list: what is ticked, and the buttons on it */
 function bflBarHtml(rows, shown) {
   const ticked = bflTicked(rows), sums = bflPickSums(ticked), needs = ticked.filter((row) => !row.ready && !bflAsksInvoice(row)), asks = ticked.filter((row) => bflAsksInvoice(row) || bflAsksAgain(row)), moneyIn = ticked.filter((row) => !row.ready && row.item.line.credit_minor > 0).length, takes = needs.filter(bflTakesPick), held = rows.filter((row) => row.held).length, money = (minor) => bkstE(bkMoney(minor, bulkCurrency()));
   const hidden = ticked.filter((row) => shown && shown.indexOf(row) < 0).length;
   const words = [txf('{n} of {total} selected', { n: ticked.length, total: rows.length }), hidden ? txf('{n} more selected, not shown', { n: hidden }) : '', held ? txf('{n} held: please look', { n: held }) : ''].filter(Boolean).join(' · ');
   const need = bflNeedHtml(needs);
   const common = bflCommonHtml(takes.length);
-  const invoice = asks.length ? '<label class="bulk-held"><input type="checkbox" data-cbsid="CMP005" data-testid="bank-flow-invoice"' + (BFL_PICK.holds ? ' checked' : '') + ' onchange="bflHolds(this.checked)"> ' + bkstE(txn('I hold a tax invoice for this line. Without one its {tax} waits.', 'I hold a tax invoice for each of these {count} lines. Without one their {tax} waits.', asks.length, { tax: bulkTaxName() })) + '</label>' : '';
+  const invoice = bflInvoiceHtml(asks.length);
   const inWords = moneyIn ? '<p class="bfl-money-in" data-testid="bank-flow-money-in">' + bkstE(tx('Money in: answer on the line')) + '</p>' : '';
   const ready = ticked.length && !needs.length;
   return '<div class="bfl-bar" data-testid="bank-flow-bar">' + inWords + common + invoice + '<div class="bfl-foot"><span data-testid="bank-flow-picked">' + bkstE(words) + '</span><span data-testid="bank-flow-in">' + bkstE(tx('Money in')) + ' <b>' + money(sums.in) + '</b></span><span data-testid="bank-flow-out">' + bkstE(tx('Money out')) + ' <b>' + money(sums.out) + '</b></span>' + need + bflCommonPressHtml(takes.length) +
     '<button type="button" data-cbsid="CMP005" class="' + (ready ? 'bkp-pri' : 'bks-btn') + '" data-testid="bank-flow-accept"' + (ticked.length && !bulkSheet().posting ? '' : ' disabled') + ' onclick="bflAccept()">' + bkstE(ticked.length ? txf('Accept {count}', { count: ticked.length }) : tx('Accept')) + '</button></div></div>';
 }
+/** the server's note on the last lines added (a tax invoice word it did not keep): it stays on that month until the next Accept */
+function bflNoteHtml(key) {
+  const note = typeof window !== 'undefined' && BFL_PICK.key === key && window.bkPostNote;
+  return note ? '<p class="pe-warn" role="status" data-testid="bank-flow-note">' + bkstE(note) + '</p>' : '';
+}
 /** step 2 of the flow: before THIS account's lines are read the old list reads them; after, the table is the only list (an open line's card is a row of it) */
 function bflStepHtml(account, month) {
   const sheet = typeof bulkSheet === 'function' ? bulkSheet() : null;
-  return sheet && sheet.ctl && (typeof bghPrimed !== 'function' || bghPrimed(account)) ? bflPickHtml(account, month) : bhtLinesHtml(account);
+  return bflNoteHtml(account.code + '|' + month) + (sheet && sheet.ctl && (typeof bghPrimed !== 'function' || bghPrimed(account)) ? bflPickHtml(account, month) : bhtLinesHtml(account));
+}
+/** no line is left to answer: whether the two balances meet, in words */
+function bflNoneLeft(facts) {
+  if (facts.apart === null || facts.left === null) return tx('No line is left to answer. The difference is not known.');
+  if (facts.left !== 0) return txf('No line is left to answer, but {d} is not explained.', { d: facts.money(Math.abs(facts.left)) });
+  if (facts.apart !== 0) return txf('No line is left to answer. The {d} apart is items not yet at the bank.', { d: facts.money(Math.abs(facts.apart)) });
+  return tx('Every line of this month is in your books.');
 }
 /**
  * No line is left to tick: what is TRUE of the month, from the page's own standings (bankLineCounts) and the statement's two differences. "Every line is in your books" only when every line is and nothing is apart.
@@ -179,12 +200,7 @@ function bflRest(facts) {
   if (facts.opening > 0) said.push(txn('{count} line is from before your books start ({date}).', '{count} lines are from before your books start ({date}).', facts.opening, { date: facts.start }));
   if (facts.waiting > 0) said.push(txn('{count} line waits for the owner.', '{count} lines wait for the owner.', facts.waiting, {}));
   if (other > 0) said.push(txn('{count} line is not in your books.', '{count} lines are not in your books.', other, {}));
-  if (!said.length) {
-    if (facts.apart === null || facts.left === null) said.push(tx('No line is left to answer. The difference is not known.'));
-    else if (facts.left !== 0) said.push(txf('No line is left to answer, but {d} is not explained.', { d: facts.money(Math.abs(facts.left)) }));
-    else if (facts.apart !== 0) said.push(txf('No line is left to answer. The {d} apart is items not yet at the bank.', { d: facts.money(Math.abs(facts.apart)) }));
-    else said.push(tx('Every line of this month is in your books.'));
-  }
+  if (!said.length) said.push(bflNoneLeft(facts));
   return { words: said.join(' '), door: facts.opening > 0 ? 'opening' : '' };
 }
 function bflRestHtml(month) {
@@ -246,17 +262,20 @@ function bflOwn(field, value, key) {
   bflLay(rows, answer);
 }
 /** the same question and the same run as the Needs you tab's Add, only when every ticked line has its account; the books are read again when the run ends */
+/** Accept with a line still unanswered: the lines are marked and the first is brought into sight */
+function bflShowUnanswered() {
+  BFL_PICK.asked = true;
+  bankStmtPaint();
+  const first = document.querySelector('.bfl-table tr.is-asked');
+  if (first && first.scrollIntoView) first.scrollIntoView({ block: 'center' });
+}
+/** add the ticked lines, after one question */
 function bflAccept() {
   const ticked = bflTicked(bflPickRows(BANK_HUB.month)), keys = ticked.map((row) => row.item.key);
   if (!keys.length || bulkSheet().posting || (typeof bghMayAct === 'function' && !bghMayAct()) || typeof confirmAsk !== 'function') return;
-  if (ticked.some((row) => !row.ready && !bflAsksInvoice(row))) {
-    BFL_PICK.asked = true;
-    bankStmtPaint();
-    const first = document.querySelector('.bfl-table tr.is-asked');
-    if (first && first.scrollIntoView) first.scrollIntoView({ block: 'center' });
-    return;
-  }
+  if (ticked.some((row) => !row.ready && !bflAsksInvoice(row))) return bflShowUnanswered();
   if (bulkAskFirst(bflAccept)) return;
+  window.bkPostNote = '';
   if (BANK_ROW.key) bgrToggle(BANK_ROW.key); /* an open card is closed first: the run is for the ticked lines, not the one */
   const invoiced = ticked.filter((row) => bflAsksInvoice(row) || bflAsksAgain(row));
   invoiced.forEach((row) => bulkSheet().ctl.invoice(row.item.key, BFL_PICK.holds ? 'held' : 'waits')); /* an empty tick is an answer too: the tax waits */

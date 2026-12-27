@@ -326,6 +326,7 @@ const money = (minor) => (minor / 100).toFixed(2);
   await say('bank-hub-add: the day before a day, how an account was found, the remembered layouts once each, the file read with the next layout', () => {
     const seen = [], layouts = { 1500: { preset: 'CBA', columns: { date: 1 } }, 1501: { preset: 'CBA', columns: { date: 1 } }, 1502: null };
     const b = load('bank-hub-add', {
+      CBBankPreviewCheck: require('../public/app/bank-preview-check.js'), /* the page reads a file through the statement check */
       bkbLoad: (k, d) => d, bhtBankState: () => ({ data: { accounts: [{ code: 1500 }, { code: 1501 }, { code: 1502 }] } }), blStoredFor: (data, code) => layouts[code], BANK_PAGE: { preset: '' }, bkbCountry: () => 'AU',
       CBBankRecon: { parse: (text, o) => { seen.push(String(o.preset)); return { ok: o.preset === 'CBA' }; } }
     });

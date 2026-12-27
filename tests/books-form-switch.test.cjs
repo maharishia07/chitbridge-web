@@ -17,10 +17,13 @@ function load(saved) {
   vm.runInNewContext(source, { window });
   return { bookForm: window.bookForm, classes };
 }
-const PARTS = ['head', 'plchart', 'ledgerwin', 'bas', 'letters', 'bs', 'daybook', 'ledgerpick', 'findings'];
+/* every word the switch knows, and the three of them a device that never chose does not get */
+const PARTS = ['head', 'plchart', 'ledgerwin', 'ledgergroup', 'bas', 'letters', 'bs', 'daybook', 'ledgerpick', 'findings', 'bankwin', 'dueslist', 'paylist', 'duesrow', 'plmonths', 'todolist', 'doing', 'newentry',
+  'periodend', 'daybookrow', 'risk-credit', 'risk-cash', 'risk-operations', 'risk-market', 'risk-compliance', 'shortmenu', 'tbrow', 'ledgerrow', 'addbank', 'renew', 'risk-calendar', 'firmbank', 'compare', 'bankflow'];
+const NOT_BY_DEFAULT = ['risk-operations', 'risk-market', 'shortmenu'];
 const on = (saved) => { const page = load(saved); return PARTS.filter((part) => page.bookForm(part)); };
 
-assert.deepStrictEqual(on(undefined), [], 'missing key: the default');
+assert.deepStrictEqual(on(undefined), PARTS.filter((part) => NOT_BY_DEFAULT.indexOf(part) < 0), 'missing key: the default, one version for everybody');
 assert.deepStrictEqual(on(new Error('private mode')), on(undefined), 'a blocked store: the default, as for no key');
 assert.deepStrictEqual(on(''), [], 'an empty key: all off');
 assert.deepStrictEqual(on('none'), [], '"none": all off');

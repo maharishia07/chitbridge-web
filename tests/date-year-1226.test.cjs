@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '..', 'public');
 const LATER = ['till.html', 'engine'];
 const TO_DO = {
   'app.html': 3, 'offer-lab-next.html': 1, 'shop.html': 1, 'testing.html': 1,
-  'app/cap-books-overview.js': 2, 'app/cap-chit2.js': 1, 'app/cap-crm-chits.js': 1, 'app/cap-daybook-view.js': 1, 'app/cap-evidence.js': 1,
+  'app/cap-books-overview.js': 1,'app/cap-chit2.js': 1, 'app/cap-crm-chits.js': 1, 'app/cap-daybook-view.js': 1, 'app/cap-evidence.js': 1,
   'app/cap-messages.js': 1, 'app/cap-settings.js': 1, 'app/cap-tasks-assign.js': 1, 'app/cap-tasks-words.js': 1, 'app/cap-worklist.js': 1, 'app/cart.js': 1,
   'app/chart-draw-control.js': 1, 'app/list-lab-page-lists.js': 1, 'app/list-lab-page-sample.js': 1, 'app/mis-charts.js': 1, 'app/rail-bell-html.js': 1,
 };

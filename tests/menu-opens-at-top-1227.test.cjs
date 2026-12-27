@@ -18,7 +18,7 @@ window.CBBack.top();
 assert.deepStrictEqual(moved, [[0, 0]], 'the window goes to its top at once');
 assert.strictEqual(pane.scrollTop, 0, 'a box left scrolled by the page before goes to its top');
 assert.strictEqual(main.scrollTop, 0, 'the scrolling box of the Accounts window goes to its top');
-assert.ok(/<main class="main[ "]/.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'accounts.html'), 'utf8')), 'the box reset above is the one the page has');
+assert.ok(/<main class="main[ "]/.test(require('../e2e/lib/page-text.cjs').pageText('accounts.html')), 'the box reset above is the one the page has');
 pane.scrollTop = 300; /* the page paints after the press */
 later.splice(0).forEach((work) => work());
 assert.strictEqual(pane.scrollTop, 0, 'and again once the page has painted');

@@ -1,4 +1,7 @@
-/**
+/* app/cap-books-ledger-order.js — the order of one ledger's lines, and reading the rest of a paged ledger for it
+ * ID        BKS003
+ * OWNER     cb-accounting
+ * RISK      money
  * OWNS      (cap-books-ledger-order.js) CBLedgerOrder · the orders of one ledger's lines: how Amount and Balance are ordered, which orders need every line, reading the rest of a paged ledger before such an order is shown,
  *           and the words the foot says about the order in force.
  * CALLED BY cap-books.js (bkLgSorts, bkLtRead, the list's sortWaits); cap-books-taccount.js (bkLgMore)
@@ -10,7 +13,7 @@
  */
 (function (root) {
   'use strict';
-  var CAP = 2000;
+  var LINE_CAP = 2000;
   var WORDS = { what: 'by details', party: 'by party', entry: 'by entry no.', bal: 'by balance', amount: 'by amount', spent: 'by amount spent', received: 'by amount received' };
   var CREDIT_SIDE = /^(liability|equity|income)$/;
 
@@ -37,18 +40,18 @@
    * host: { held: { lines, next, total }, page(next) -> reply, alive() -> still wanted, told(read, total) }. Answers the replies, or null when no longer wanted. A failed page throws.
    */
   async function readRest(host) {
-    var got = [],
+    var replies = [],
       next = host.held.next,
       count = (host.held.lines || []).length;
-    while (next && count < CAP) {
+    while (next && count < LINE_CAP) {
       if (!host.alive()) return null;
       host.told(count, host.held.total);
       var reply = await host.page(next);
-      got.push(reply);
+      replies.push(reply);
       next = reply.next;
       count += (reply.lines || []).length;
     }
-    return host.alive() ? got : null;
+    return host.alive() ? replies : null;
   }
   var asked = 0;
   /**
@@ -62,24 +65,24 @@
     var wanted = function () {
       return ticket === asked && page.held() === held;
     };
-    if (!held || !held.next || !needsAll(sort) || (held.lines || []).length >= CAP) {
+    if (!held || !held.next || !needsAll(sort) || (held.lines || []).length >= LINE_CAP) {
       if (held && held.next) page.painted(held, sort);
       return null;
     }
     return (async function () {
-      var got = null;
+      var replies = null;
       try {
         await page.pending();
-        got = await readRest({ held: held, page: page.next, alive: wanted, told: page.told });
-        if (got) got.forEach(function (reply) { page.join(held, reply); });
+        replies = await readRest({ held: held, page: page.next, alive: wanted, told: page.told });
+        if (replies) replies.forEach(function (reply) { page.join(held, reply); });
       } catch (failure) {
         if (wanted()) page.failed(failure);
       }
-      if (wanted()) page.painted(held, got ? sort : null);
-      return !!got;
+      if (wanted()) page.painted(held, replies ? sort : null);
+      return !!replies;
     })();
   }
-  var api = { CAP: CAP, size: size, ownSide: ownSide, needsAll: needsAll, words: words, readRest: readRest, waits: waits };
+  var api = { CAP: LINE_CAP, size: size, ownSide: ownSide, needsAll: needsAll, words: words, readRest: readRest, waits: waits };
   root.CBLedgerOrder = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -123,14 +126,18 @@ function bkLgSortWaits(sort) {
     {
       held: () => BK.lt.r,
       pending: () => BK.lt.more,
-      next: (after) => bkLgPage(chosen, after),
+      /* a page the server refuses is said where it is read, with the api's code on the words */
+      next: (after) => bkLgPage(chosen, after).catch((failure) => {
+        if (typeof toast === 'function') toast(cbRefusalSaid(failure, tx('Not every entry could be read, so the order stays as it was.')));
+        throw failure;
+      }),
       join: bkLgTake,
       told: (read, total) => {
         var said = document.querySelector('#lg_pager [data-testid="lg-held"]');
         if (said) said.textContent = tx('Reading') + ' ' + read + ' ' + tx('of') + ' ' + total;
       },
-      failed: () => {
-        if (typeof toast === 'function') toast(tx('Not every entry could be read, so the order stays as it was.'));
+      failed: (failure) => {
+        if (!(failure && failure.status) && typeof toast === 'function') toast(tx('Not every entry could be read, so the order stays as it was.')); /* a refusal was already said above */
       },
       painted: (held, shown) => {
         if (BK.lt.api) BK.lt.api.refresh();
