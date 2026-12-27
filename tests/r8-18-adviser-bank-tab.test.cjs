@@ -13,6 +13,6 @@ ok(A.roleOpens('adviser', 'bank') === true && A.roleOpens('auditor', 'bank') ===
 ok(A.roleOpens('adviser', 'journal') === false && A.roleOpens('auditor', 'journal') === false, 'a tab nobody lists stays shut for both firm seats');
 const gv = read('public/app/books-grant-view.js');
 ok(!/function bankButton\(\) \{\s*return !isAdviser\(\)/.test(gv) && /CBBooksActing\.roleOpens\(/.test(gv), 'the Bank button reads the seat rule, not isAdviser()');
-ok(/if \(root\.CBBooksActing\.roleOpens\([^)]*\)\) options\.push\(\{ value: '_bank'/.test(gv), "the phone's pick lists Bank for every seat the rule opens");
+ok(/if \(root\.CBBooksActing\.roleOpens\([^)]*\)\) options\.(?:push|unshift)\(\{ value: '_bank'/.test(gv) /* 27 Dec: Bank stands first in the pick */, "the phone's pick lists Bank for every seat the rule opens");
 
 console.log(n + ' checks passed');

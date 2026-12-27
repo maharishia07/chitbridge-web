@@ -124,7 +124,7 @@ for (const [from, to, said] of [['#todo', '#bas', 'Back to To do'], ['#risk', '#
   ok('and returns to ' + from, w.location.hash === from && none(w));
 }
 /* a party's detail has a back of its own for the phone app only (app.html, .appwrap.m): the Accounts page never shows it beside the title's Back */
-ok('the party detail back is hidden unless the page is the phone app', /'#bk_back\{display:none\}'/.test(fs.readFileSync(path.join(APP, 'cap-books.js'), 'utf8')) && !/appwrap/.test(fs.readFileSync(path.join(APP, '..', 'accounts.html'), 'utf8')));
+ok('the party detail back is hidden unless the page is the phone app', /'#bk_back\{display:none\}'/.test(fs.readFileSync(path.join(APP, 'cap-books.js'), 'utf8')) && !/appwrap/.test(require('../e2e/lib/page-text.cjs').pageText('accounts.html')));
 w = world('#dues');
 w.open('#tb');
 w.window.CBBooksActing = { isFirm: () => true };

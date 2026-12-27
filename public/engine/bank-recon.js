@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.162.0 · bank-recon · sha256 0bc1d37cca89cc39ca472cee89b61676d2f08d1d36e89383120119a8a413e8b9 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.179.0 · bank-recon · sha256 f588859e9d92455aa43220237d3373f422b4980b79cd0daec7bf5193e3cf9d30 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -1028,10 +1028,10 @@
     if (!key) return false;
     if (tokenRunNames_(text, key)) return true;
     if (!tail) return false;
-    var hit = new RegExp('(^|[^A-Z0-9])(INV|INVOICE|BILL|DOC|REF)[\\s#.:\\-]*0*' + String(+tail[1]) + '([^0-9]|$)').exec(String(text).toUpperCase()),
+    var numberNamed = new RegExp('(^|[^A-Z0-9])(INV|INVOICE|BILL|DOC|REF)[\\s#.:\\-]*0*' + String(+tail[1]) + '([^0-9]|$)').exec(String(text).toUpperCase()),
       prefix = key.replace(/[0-9]+$/, '');
     /* a key with a letter prefix ("S2", "HPINV2") is named by that word's own prefix: "REF 2" does not stand in for "S" */
-    return !!hit && (!prefix || prefix.indexOf(hit[2]) >= 0 || (hit[2] === 'INVOICE' && prefix.indexOf('INV') >= 0));
+    return !!numberNamed && (!prefix || prefix.indexOf(numberNamed[2]) >= 0 || (numberNamed[2] === 'INVOICE' && prefix.indexOf('INV') >= 0));
   }
   /** the open documents (options.open_items: { ref, bill_no, party, side: 'customer'|'supplier', open_minor, currency? }) this line could be paying: this side, this very amount, this currency; `orMore` (FW2-01 b): a document whose open balance is this amount OR MORE (the part-payment reader, the same filter widened, never a second one) */
   function openCandidates_(situation, orMore) {
@@ -1827,28 +1827,16 @@
   function keyOf(narration, pack) {
     return keyParts_(narration, pack).key;
   }
-  /** the rule for this line: a WRITTEN one (several conditions, `when`) first; else the taught one whose key EQUALS the line's key on the same side (a handle by containment), the later one winning a tie */
+  /**
+   * the rule for this line, in order: the client's own WRITTEN one (several conditions, `when`) · the answer the client taught · a firm's `general` written rule (or the own rule whose limit
+   * blocks it, marked `over`) · a guess from the books' past entries (`from_books`). With no general rule the order is: written, then taught.
+   */
   function learnedFor_(line, rules, out, pack, account) {
     if (!rules || !rules.length) return null;
     var written = bankMatch_().ruled(line, rules, SIDE_(out), account);
-    if (written) return written;
-    var key = keyOf(line.narration, pack),
-      lower = String(line.narration || '').toLowerCase(),
-      best = null;
-    rules.forEach(function (item) {
-      if (!item || item.when || !item.has || (item.side && item.side !== SIDE_(out))) return;
-      if (item.has.indexOf('@') >= 0 ? lower.indexOf(item.has) < 0 : item.has !== key) return;
-      if (isBetterRule_(item, best)) best = item;
-    });
-    return best;
-  }
-  /** does this rule beat the best so far? the longer words win; on a tie the one taught later */
-  function isBetterRule_(item, best) {
-    return (
-      !best ||
-      item.has.length > best.has.length ||
-      (item.has.length === best.has.length && String((item.source || {}).at || '') > String((best.source || {}).at || ''))
-    );
+    if (written && !written.general && !written.over) return written;
+    var taught = bankMatch_().taughtBy(rules, SIDE_(out), keyOf(line.narration, pack), line.narration);
+    return taught && !(taught.from_books && written) ? taught : written;
   }
   /**
    * ⭐ learn(line, { party?, party_name?, event?, label? }, { at?, by? }) → { ok, rule } | { ok: false, why }

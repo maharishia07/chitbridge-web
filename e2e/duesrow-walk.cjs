@@ -9,6 +9,7 @@
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const books = require('./lib/books-api.cjs');
+const C = require('./lib/contract.cjs');
 const { ratio } = require('./lib/contrast.cjs');
 const PUB = path.join(__dirname, '..', 'public'), SHOTS = path.join(__dirname, 'shots');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -68,7 +69,7 @@ const token = () => { const part = (o) => Buffer.from(JSON.stringify(o)).toStrin
 async function open(browser, base, size, theme, words, hash, thrown) {
   const context = await browser.newContext({ viewport: size, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
-  await context.route('**/api/**', answer);
+  await context.route('**/api/**', (r, request) => answer(C.wrap(r), request));
   await context.addInitScript((given) => {
     localStorage.setItem('cb_sess', JSON.stringify(given.session));
     localStorage.setItem('cb_books_form', given.words);
@@ -169,6 +170,7 @@ const show = async (page, view) => {
   ok(thrown.length === 0, 'no page error: ' + thrown.slice(0, 3).join(' | '));
   await browser.close();
   server.close();
+  ok(...C.finish());
   console.log(pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })().catch((failure) => { console.log('  XX crashed ' + failure.stack); process.exit(1); });

@@ -3658,7 +3658,7 @@ function bkLgDiffNotice(figures, currency) {
 /** the grid's top-bar slot: back, fold and download buttons (the party's statement and Pay / Receive when the ledger is one party's) */
 function bkLgHeadSlot(el, ownsParty) {
   var slotHtml = '';
-  if (window.CBBack) CBBack.place(el.closest('.cbl-title') || el.parentNode); /* the one way back, the heading's first line: from a return's box it goes to the return (ACC-357) */
+  if (typeof CBBack !== 'undefined') CBBack.place(el.closest('.cbl-title') || el.parentNode); /* the one way back, the heading's first line: from a return's box it goes to the return (ACC-357) */
   else if (bkLtNarrow())
     slotHtml += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn cbl-ico" data-lt="back" data-testid="lt-back" aria-label="' + esc(tx('Back to all ledgers')) + '">‹</button>';
   if (!ownsParty) slotHtml += bkLgStepHTML() + (typeof bkLgChartButtonHTML === 'function' ? bkLgChartButtonHTML() : ''); /* ACC-367: the year stepper · ACC-470: the Chart button */
@@ -4192,9 +4192,9 @@ async function bkTB(body) {
   var asOf = bkTbDay();
   BK.tbDay = '';
   await bkTbLineLoaded();
-  if (window.CBTbRow) CBTbRow.prepare(); /* the one-row form opens with no comparison */
+  if (typeof CBTbRow !== 'undefined') CBTbRow.prepare(); /* the one-row form opens with no comparison */
   try {
-    var reply = BK.tbLast = await api('booksTB', { query: window.CBTbRow ? CBTbRow.query(asOf) : { asOf: asOf, compare: bkTbKind() } }); /* the Export pick reads what is on screen */
+    var reply = BK.tbLast = await api('booksTB', { query: typeof CBTbRow !== 'undefined' ? CBTbRow.query(asOf) : { asOf: asOf, compare: bkTbKind() } }); /* the Export pick reads what is on screen */
     var currency = reply && reply.currency;
     var comparison = bkTbComparison(reply); /* leader-compare #2: the same day last year, the server's read (null in the first year of the books), shown unless the person picks Compare: nothing (ACC-471) */
     var monthly = bkTbMonthly(comparison); var moved = bkTbMoved(reply, comparison); var bankLine = window.CBBankTbLine && reply.bank; /* the 12 months draw their own columns; the line's file was awaited above */
@@ -4204,7 +4204,7 @@ async function bkTB(body) {
       })
       .join('');
     var ok = !!reply.balanced; /* DUP-A8: the server's own verdict (routes/books.js /trial-balance balanced), never a browser compare of the two totals */
-    if (window.CBTbRow && CBTbRow.on()) return CBTbRow.paint(body, { reply: reply, asOf: asOf, currency: currency, comparison: comparison, monthly: monthly, moved: moved, ok: ok });
+    if (typeof CBTbRow !== 'undefined' && CBTbRow.on()) return CBTbRow.paint(body, { reply: reply, asOf: asOf, currency: currency, comparison: comparison, monthly: monthly, moved: moved, ok: ok });
     body.innerHTML =
       bkStmtCss() + '<style>.bktab .bk-over td{background:var(--amber-t)}</style>' +
       bkTbBarHTML(asOf, ok, bkShownAsAt(reply), currency) +

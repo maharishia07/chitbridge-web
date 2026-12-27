@@ -46,7 +46,7 @@
   function html(spec) {
     return '<div class="cbl cbtr" data-testid="' + escape(spec.testid) + '">' + (spec.menus || []).map(menuHtml).join('') +
       (spec.chips || []).map(function (chip) {
-        return '<span class="cbl-fchip">' + escape(chip.words) + '<button type="button" data-cbsid="CMP014-B01" data-cbtr-remove="' + escape(chip.key) + '" aria-label="' + escape(chip.remove) + '">×</button></span>';
+        return '<span class="cbl-fchip">' + escape(chip.words) + '<button type="button" data-cbsid="CMP014-B01" data-cbtr-remove="' + escape(chip.key) + '" title="' + escape(chip.remove) + '" aria-label="' + escape(chip.remove) + '">×</button></span>';
       }).join('') + '</div>';
   }
 

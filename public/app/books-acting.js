@@ -30,8 +30,7 @@
       fn();
     });
   }
-  /** work in this store's books as this role ('adviser' · 'auditor' · 'owner'); another store than the one in hand clears everything of the first, first */
-  /** the header names the client being worked on (shell.js setWorking); nothing for the owner's own books */
+  /** work in this store's books as this role ('adviser' · 'auditor' · 'owner'); another store than the one in hand clears everything of the first, first; the header names the client being worked on (shell.js setWorking); nothing for the owner's own books */
   function showWorking() {
     var name = context && context.role !== 'owner' && context.store.name ? context.store.name : null; if (root.CBShell && root.CBShell.setWorking) root.CBShell.setWorking(name, name && root.CBClientBadge ? root.CBClientBadge.part(context.store) : null);
   }
@@ -101,8 +100,7 @@
   function addressOf(store, doing) {
     return '/accounts.html?acting=' + encodeURIComponent(store.id) + (doing ? '&prepare=' + doing : '') + '#/daybook';
   }
-  /** W15-71: the auditor's way to the client's Bank (and Month lock) on the books page: the same page, the auditor's seat, read only */
-  /** UX-223: `role` is the seat the firm HOLDS for this client ('adviser' = a grant that acts for the shop); the page enters that seat, never an auditor seat the firm has no grant for (that answered "You do not have access") */
+  /** W15-71: the auditor's way to the client's Bank (and Month lock) on the books page: the same page, the auditor's seat, read only; UX-223: `role` is the seat the firm HOLDS for this client ('adviser' = a grant that acts for the shop); the page enters that seat, never an auditor seat the firm has no grant for (that answered "You do not have access") */
   function auditAddressOf(store, tab, carry, role) {
     return '/accounts.html?acting=' + encodeURIComponent(store.id) + (role === 'adviser' || role === 'auditor' ? '&role=' + role : '') + (carry || '') + '#/' + (tab || 'bank'); /* walk 16 Dec row 3: no role → no &role, the grant gives the seat (a default auditor refused an Accountant grant) */
   }
@@ -289,7 +287,7 @@
     var node = root.document.getElementById('ba_screen');
     if (node && label) node.textContent = label;
   }
-  /** the band's one way back goes up ONE level: from a screen of the books to the client's page, from the client's page to the practice list */
+  /** ONE way back per page (the owner, 27 Dec): it is the breadcrumb. The button below is not shown; only the statement pages' one-line head (books-head.js), which hides the breadcrumb, shows it as its arrow. It goes up ONE level: from a screen of the books to the client's page, from the client's page to the practice list */
   function backLabel(onScreen) {
     if (!onScreen && root.CBQueueBack && root.CBQueueBack.on()) return root.CBQueueBack.label(words); /* TSK004: he came from his queue, so the one way back says so */
     return onScreen ? words('Client') : words('Clients'); /* FW4-06: the level, never the client's name a second time (the crumb carries it) */
@@ -316,7 +314,7 @@
       '.ba-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}' +
       '.bv-band.bv-band{flex-wrap:nowrap;gap:0 8px;min-height:28px}.bv-band .ba-crumbs{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.bv-band .ba-crumbs,.ba-acting .ba-crumbs{display:flex;align-items:baseline;gap:0 4px}.ba-crumbs>*{flex:none}.ba-crumbs>[data-testid=crumb-client]{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.ba-crumbs #ba_screen{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}' +
       '.bv-band .ba-acting{font-size:13px;white-space:nowrap}.bv-band .bv-ctx{flex:none;flex-wrap:nowrap;white-space:nowrap}.bv-band .bv-slot{flex:1 1 0;min-width:120px}.bv-band .ba-tools{flex:0 1 auto;min-width:0;max-width:100%;flex-wrap:wrap;gap:6px}' +
-      '.bv-band .act.quiet,#bd_back,#bd_src_back{background:transparent;border-color:var(--line-3,#d8ccb0);color:var(--ink,#2a2418)}.ba-arr{color:var(--accent-text,var(--accent,#1f5f5b));margin-inline-end:2px}' +
+      '.bv-band #ba_back{display:none}.bv-band .act.quiet,#bd_back,#bd_src_back{background:transparent;border-color:var(--line-3,#d8ccb0);color:var(--ink,#2a2418)}.ba-arr{color:var(--accent-text,var(--accent,#1f5f5b));margin-inline-end:2px}' +
       '@media (min-width:701px){.bv-band .ba-tools{flex-wrap:nowrap;flex:none}.bv-band .ba-tools #ba_back{flex:none}}.bv-band .ba-tools .act{flex:0 1 auto;min-width:0;max-width:min(260px,100%);overflow:hidden;display:inline-flex;align-items:center;justify-content:flex-start}.ba-tools .ba-back-txt{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}.bv-band #ba_switch{max-width:min(170px,100%);min-width:0;min-height:28px}.bv-band .bv-tabsel{display:none}.bv-band .bv-lock{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.bv-marks{min-height:28px}.bv-marks .mk-bar{margin:0}.bv-dues-side{margin:0}.bv-dues-side>h3.sub{margin:8px 0 4px}.bv-dues-nil{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.bv-dues-nil>h3.sub{margin:8px 0 4px}' +
       '@media (max-width:700px){.bv-band.bv-band{flex-wrap:wrap;gap:4px 8px}.bv-band .ba-crumbs>.ba-sep-page,.bv-band .ba-crumbs>#ba_screen{display:none}.bv-band .ba-crumbs{flex:1 1 calc(100% - 210px);order:1;flex-wrap:wrap;white-space:normal;overflow:visible}.bv-band .ba-crumbs>[data-testid=crumb-client]{flex:0 1 auto;white-space:normal;overflow:visible;overflow-wrap:anywhere}.bv-band .bv-ro,.bv-band .ba-acting{order:2}.bv-band .ba-tools{order:3}' +
@@ -327,6 +325,13 @@
   function wireBanner(host, handlers) {
     var back = host.querySelector('#ba_back');
     var box = host.querySelector('#ba_switch');
+    Array.prototype.forEach.call(host.querySelectorAll ? host.querySelectorAll('.ba-crumbs a') : [], function (link) {
+      link.onclick = function (event) {
+        if (!root.CBUnsaved || !root.CBUnsaved.isDirty()) return;
+        event.preventDefault(); /* a filled form asks in the page's own words before the breadcrumb leaves it */
+        root.CBUnsaved.leave(function () { root.location.assign(link.getAttribute('href')); });
+      };
+    });
     if (back) back.onclick = function (event) { root.CBUnsaved.leave(function () { handlers.onBack(event); }); }; /* UNSAVED-LEAVE-2: typed words in a registered form ask first; Stay puts the switch back */
     if (box)
       box.onchange = function () {
@@ -338,7 +343,7 @@
   /** this page acts for a store as the adviser */
   function isAdviser() { return !!context && context.role === 'adviser'; }
   /** an adviser's Save: POST /api/books-actions { store_id, kind: 'journal', body, client_ref, working_month } through the screen's own api; the journal's date is required; under the grant's adviser_posts the server posts it at once (state accepted, with its entry), otherwise it waits for review and the owner's accept */
-  async function prepare(api, tx, entry, month) {
+  async function prepareJournal(api, tx, entry, month) {
     if (entry.event !== 'journal') throw new Error(tx('An accountant prepares journals. Pick Journal.'));
     if (!entry.date) throw new Error(tx('Give the journal its date.'));
     var journal = Object.assign({}, entry, { event: undefined, client_ref: undefined }); /* both leave with JSON */
@@ -496,5 +501,7 @@
     return words(context && context.role === 'adviser' ? 'This part of the books is not open to an accountant.' : 'This part of the books is not open to an auditor.');
   }
 
-  root.CBBooksActing = { opensOnBank: opensOnBank, isFirm: isFirm, roleOpens: roleOpens, isShopName: isShopName, booksName: booksName, madeByWords: madeByWords, madeByWho: madeByWho, personAtFirm: personAtFirm, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, journalWords: journalWords, backWords: backWords, proposes: proposes, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepare: prepare, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
+  /** may this grant write in the client's books: an accountant's access that is not read only (the one place that says it) */
+  function mayWriteFor(grant) { return !!grant && grant.role === 'adviser' && grant.read_only !== true; }
+  root.CBBooksActing = { mayWriteFor: mayWriteFor, opensOnBank: opensOnBank, isFirm: isFirm, roleOpens: roleOpens, isShopName: isShopName, booksName: booksName, madeByWords: madeByWords, madeByWho: madeByWho, personAtFirm: personAtFirm, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, journalWords: journalWords, backWords: backWords, proposes: proposes, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepareJournal: prepareJournal, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
 })(typeof window !== 'undefined' ? window : globalThis);

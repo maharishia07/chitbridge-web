@@ -99,7 +99,7 @@ const has = (f, text) => src(f).includes(text);
 
   // EL-13 M1 / M3 / M6
   t('Readiness never PUTs an unread profile', has('app/cap-readiness.js', 'if (UI.profileUnread) return;'), 'writes the stand-in');
-  t('Gather says when the document did not go', has('app/cap-readiness.js', 'attached ? ') && has('app/cap-readiness.js', 'did not go'), 'toast on file chosen');
+  t('Gather says when the document did not go', has('app/cap-readiness-renew.js', 'if (file && !evidence.attached)') && has('app/cap-readiness-renew.js', 'did not go') && has('app/cap-readiness.js', 'await rdSave('), 'toast on file chosen'); /* CMP-62: the save and its words moved to cap-readiness-renew.js */
   t('a register made once is used again after a failed entry', has('app/cap-register.js', 'RG.madeNew'), 'made twice');
 
   // GF-14 M1 / M2, EL-14 M2

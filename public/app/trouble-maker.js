@@ -143,7 +143,7 @@
       banner = doc.createElement('div');
       banner.setAttribute('data-testid', 'trouble-banner');
       banner.setAttribute('role', 'status');
-      banner.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:var(--amber-t);color:var(--amber-i);border-top:2px solid var(--amber-b);padding:8px 14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px';
+      banner.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:var(--amber-t);color:var(--amber-i);border-top:2px solid var(--warn-line);padding:8px 14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px';
       doc.body.appendChild(banner);
     }
     if (ticker) { root.clearInterval(ticker); ticker = null; }

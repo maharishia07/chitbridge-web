@@ -47,7 +47,7 @@
     control.textContent = 'Try trouble';
     control.setAttribute('data-testid', 'try-trouble');
     control.setAttribute('data-cbsid', 'CMP096-B06');
-    control.style.cssText = 'position:fixed;right:14px;bottom:56px;z-index:2147483000;border:1px solid var(--amber-i);background:var(--surface);color:var(--amber-i);border-radius:20px;padding:6px 14px';
+    control.style.cssText = 'position:fixed;right:14px;bottom:56px;z-index:2147483000;border:1px solid var(--amber-i);background:var(--card);color:var(--amber-i);border-radius:20px;padding:6px 14px';
     control.addEventListener('click', function () { window.CBTrouble.open(); });
     /* an open payments window sits above the page: the button goes with it */
     setInterval(function () {

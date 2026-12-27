@@ -62,6 +62,7 @@ function bankDetailsSave() {
   const refusal = bankDetailsRefusal(branch, last4);
   if (refusal) return refuse(refusal);
   bkbSave('acctdetails:' + (BANK_PAGE.stmtAcct || BANK_PAGE.acct), { bank, branch, last4 });
+  if (typeof bhdSend === 'function') bhdSend(BANK_PAGE.stmtAcct || BANK_PAGE.acct, last4, true);
   if (typeof BKSH !== 'undefined') BKSH.ctl = null; /* the statement is checked again with the number */
   closeModal();
   if (typeof bkshPrime === 'function') bkshPrime().then(() => bankPaint()).catch((failure) => bkQuiet('bank-details', failure));

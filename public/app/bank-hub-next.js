@@ -78,6 +78,12 @@ async function bhnByBooks(input, accounts) {
   for (const one of accounts) if ((await input.booksAt(one.code)) === input.opening) hits.push(one);
   return hits.length === 1 ? { how: 'books', code: String(hits[0].code), options: accounts } : null;
 }
+/** a file number that no account holds is never taken as "the only one": the only account is confirmed by name once, several are asked (the one whose books fit is offered first) */
+async function bhnNewNumber(input, accounts) {
+  if (accounts.length === 1) return { how: 'confirm', code: String(accounts[0].code), options: accounts };
+  const fits = await bhnByBooks(input, accounts.filter((one) => !one.held));
+  return { how: 'ask', code: '', likely: fits ? fits.code : '', options: accounts };
+}
 /**
  * which of the shop's bank accounts a file is for → { how: 'number' | 'books' | 'only' | 'ask', code, options }.
  * input { number (the file's account number, may be ''), opening (the file's opening in minor units or null), accounts: [{ code, name, held (the last four the device holds, or '') }], checkAccount (the engine's check, injected), booksAt(code) → minor|null (the books' balance the day before the file starts) }
@@ -89,6 +95,7 @@ async function bhnWhere(input) {
   const byNumber = bhnByNumber(input, accounts);
   if (byNumber === 'other') return question;
   if (byNumber) return byNumber;
+  if (input.number) return bhnNewNumber(input, accounts);
   if (accounts.length === 1) return { how: 'only', code: String(accounts[0].code), options: accounts };
   return (await bhnByBooks(input, accounts)) || question;
 }
