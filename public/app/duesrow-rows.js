@@ -80,7 +80,7 @@
     var words = String(ask.words || '').trim().toLowerCase();
     cut = cut.filter(function (row) {
       if (!needs(row, ask.filter)) return false;
-      return !words || (row.name + ' ' + row.no + ' ' + row.bills.map(function (bill) { return typeof bill === 'string' ? bill : bill.bill_no || ''; }).join(' ')).toLowerCase().indexOf(words) >= 0;
+      return !words || (row.name + ' ' + row.no + ' ' + [row.owed, row.due, row.after, row.days].join(' ') + ' ' + row.bills.map(function (bill) { return typeof bill === 'string' ? bill : bill.bill_no || ''; }).join(' ')).toLowerCase().indexOf(words) >= 0;
     });
     return cut.slice().sort(orderOf(ask.sort));
   }
