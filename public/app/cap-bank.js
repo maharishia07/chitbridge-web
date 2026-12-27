@@ -228,7 +228,7 @@ async function bankView(body) {
   BANK_PAGE.accts = accts;
   const banks = bkbBanks(accts);
   if (!banks.length) {
-    bkstFrameEnd(body, '<div class="pe-note" data-testid="bank-none">' + bkbE(tx('There is no bank ledger yet. Add one under Shop ledgers.')) + '</div>');
+    bkstFrameEnd(body, '<div class="pe-note" data-testid="bank-none">' + bkbE(bkbNoBankWords()) + '</div>');
     return;
   }
   if (!banks.some((item) => item.code === BANK_PAGE.acct)) BANK_PAGE.acct = banks[0].code;

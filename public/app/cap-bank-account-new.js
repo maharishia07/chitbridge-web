@@ -27,7 +27,7 @@ async function bankNewOpen(then) {
     return toast(cbRefusalSaid(failure, tx('Could not be read')));
   }
   const main = accounts.filter((item) => item.role === 'bank')[0];
-  if (!main) return toast(tx('There is no bank ledger yet. Add one under Shop ledgers.'));
+  if (!main) return toast(bkbNoBankWords());
   Object.assign(BANK_NEW, { busy: false, asked: '', then: typeof then === 'function' ? then : null, group: main.parent_code, banks: bkbBanks(accounts) });
   bankNewForm();
 }
@@ -39,7 +39,7 @@ function bankNewForm() {
     bodyStyle: 'display:flex;flex-direction:column;gap:8px',
     body: '<div data-testid="bank-new" style="display:flex;flex-direction:column;gap:8px">' +
       peField('bk_nname', 'Name', peInput('bk_nname', '', tx('Name, e.g. Savings account'), 'text', ' maxlength="60" autocomplete="off"')) +
-      peField('bk_nlast4', 'Last 4 digits of the account number', peInput('bk_nlast4', '', '', 'text', ' maxlength="4" inputmode="numeric" autocomplete="off"')) +
+      bankLast4Field('bk_nlast4', '') +
       '<details data-testid="bank-new-more"><summary>' + bkbE(tx('More')) + '</summary>' +
       peField('bk_nbank', 'Bank', peInput('bk_nbank', '', '', 'text', ' maxlength="60" autocomplete="off"')) +
       peField('bk_nbranch', words[0], peInput('bk_nbranch', '', tx('For example') + ' ' + ((bkbBranchRule() || {}).example || ''), 'text', ' maxlength="20" autocomplete="off"')) +
