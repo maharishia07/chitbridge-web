@@ -901,6 +901,14 @@ jobs:
           node tests/shop-autosave-leave.test.cjs
           node tests/shop-profile-autosave-1227.test.cjs
           node tests/books-form-switch.test.cjs
+          node tests/duesrow-page.test.cjs
+          node tests/pay-list-page.test.cjs
+          node tests/readiness-renew.test.cjs
+          node tests/risk-cash-rows.test.cjs
+          node tests/risk-late-window.test.cjs
+          node tests/risk-parts.test.cjs
+          node tests/trouble-maker.test.cjs
+          node tests/way-back.test.cjs
           node tests/books-practice-bank.test.cjs
           node tests/books-places.test.cjs
           node tests/books-doing.test.cjs
