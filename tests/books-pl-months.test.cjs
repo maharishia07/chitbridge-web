@@ -63,6 +63,7 @@ assert.strictEqual(page.queryFor('month').query.compare, 'period', 'one month re
 assert.strictEqual(page.queryFor('chart').query.compare, 'none');
 global.bkToday = () => '2026-12-27';
 global.bkFyFrom = () => '2026-07-01';
+global.bkBooksStart = () => '';
 global.cbStoreRead = () => null;
 assert.deepStrictEqual(page.menus('month').map((menu) => menu.key), ['period', 'view', 'download']);
 assert.deepStrictEqual(page.menus('chart').map((menu) => menu.key), ['period', 'view', 'type', 'download']);
