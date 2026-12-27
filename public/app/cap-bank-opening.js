@@ -470,6 +470,7 @@ function bankTraverseGo(screen) {
 }
 /** the summary's button: the first line still to answer; the whole list when the sheet's controller is not there yet */
 function bankTraverseAnswer() {
+  if (typeof bwnOn === 'function' && bwnOn()) return bwnDoor(BANK_PAGE.acct, bkhMonthOf()); /* switch bankwin: the payee list of this statement */
   if (!bankTraverseKeys().length) return bankTraverseGo('all');
   BANK_PAGE.lineKey = '';
   bankTraverseGo('line');

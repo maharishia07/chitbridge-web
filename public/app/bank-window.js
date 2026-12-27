@@ -25,6 +25,18 @@ function bwnSingle(on) {
   if (!on && typeof BANK_ROW !== 'undefined') BANK_ROW.key = '';
   bankStmtPaint();
 }
+/** every door that says "Answer n lines" ends here: the payee list of THAT statement (the month pressed), never the one-line screen */
+function bwnDoor(code, month) {
+  if (typeof bankHomeShow === 'function' && typeof BANK_PAGE !== 'undefined' && BANK_PAGE.view === 'lines') bankHomeShow();
+  bankHubOpen(code, 'needs', month);
+}
+/** the statement of the month asked for, else the newest */
+const bwnFileOf = (files, month) => (bwnOn() && month && files.filter((file) => String(file.period_to || '').slice(0, 7) === month)[0]) || files[0] || null;
+/** which statement the list below is read from */
+function bwnMonthHtml() {
+  const account = typeof bhtAccount === 'function' ? bhtAccount() : null, file = account ? bhtNewestFile(account) : null;
+  return file ? '<p class="pe-note" data-testid="bank-window-month">' + bgbEsc(txf('Statement {from} to {to}', { from: bkDate(file.period_from), to: bkDate(file.period_to) })) + '</p>' : '';
+}
 function bwnOneHtml(items) {
   const incoming = items.filter((item) => item.line.credit_minor > 0).length; /* sum-ok: a count of lines */
   const words = GROUP_BOARD.single ? tx('← By payee') : txn('One by one: {count} line', 'One by one: {count} lines', items.length, {}) + (incoming ? ' · ' + txn('{count} of them money in', '{count} of them money in', incoming, {}) : '');
@@ -222,4 +234,4 @@ const CBBankWindow = {
   account: bwnAccount, accept: bwnAccept, askLater: bwnAskLater,
 };
 if (typeof window !== 'undefined') window.CBBankWindow = CBBankWindow;
-if (typeof module !== 'undefined') module.exports = { BANK_WIN, bwnOn, bwnListOnly, bwnOneHtml, bwnRowHtml, bwnPicks, bwnSet, bwnPick, bwnShown, bwnWhyNot, bwnAccept };
+if (typeof module !== 'undefined') module.exports = { BANK_WIN, bwnDoor, bwnFileOf, bwnOn, bwnListOnly, bwnOneHtml, bwnRowHtml, bwnPicks, bwnSet, bwnPick, bwnShown, bwnWhyNot, bwnAccept };

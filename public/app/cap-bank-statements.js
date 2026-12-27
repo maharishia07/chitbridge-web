@@ -464,6 +464,7 @@ function bankStmtCardPress(event, button) {
 async function bankStmtReadFile(id, hint) {
   const target = bkstReadTarget(id, hint);
   if (!target.code || !(target.file || hint)) return peBad('bks_out', CBBankWords.say('statementGone'));
+  if (typeof BANK_HUB !== 'undefined') BANK_HUB.readId = id; /* which kept statement the page's lines are from */
   let res;
   try {
     res = await bkstFetchFile(id, 'read');
