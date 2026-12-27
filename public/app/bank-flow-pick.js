@@ -9,7 +9,7 @@
  * RISK      money (adds entries through the existing run)
  */
 'use strict';
-const BFL_PICK = { key: '', on: {}, own: {}, all: {}, asked: false, holds: false };
+const BFL_PICK = { key: '', on: {}, own: {}, all: {}, asked: false, holds: false, find: '', byPayer: false };
 /** the lines of the month not in the books yet: { item, ready, held } — held = the payee window would hold it back (same amount twice in a day, or far above usual) */
 function bflPickRows(month) {
   const sheet = typeof bulkSheet === 'function' ? bulkSheet() : null;
@@ -35,6 +35,32 @@ function bflPickSums(rows) {
 }
 /** a line the payee window's one answer can be laid on: money out, not answered yet (an answered line is never overwritten) */
 const bflTakesPick = (row) => !row.ready && bflPickable(row) && !bflAsksInvoice(row) && row.item.line.debit_minor > 0;
+/** does a line answer the Find box: words of the bank transaction, or its amount (in or out) */
+function bflMatches(row, find, plain) {
+  const sought = String(find || '').trim().toLowerCase();
+  if (!sought) return true;
+  if (String(row.item.line.narration || '').toLowerCase().indexOf(sought) >= 0) return true;
+  const figure = sought.replace(/,/g, '');
+  return [row.item.line.credit_minor, row.item.line.debit_minor].some((minor) => minor > 0 && [figure, figure + '.00'].indexOf(plain(minor)) >= 0);
+}
+/** the rows on the screen: what the Find box leaves, by date, or by the bank's words when the column head was pressed */
+function bflShown(rows) {
+  const shown = BFL_PICK.find ? rows.filter((row) => bflMatches(row, BFL_PICK.find, (minor) => bkMinorText(minor, bulkCurrency()))) : rows;
+  return BFL_PICK.byPayer ? shown.slice().sort((a, b) => String(a.item.line.narration || '').localeCompare(String(b.item.line.narration || ''))) : shown;
+}
+function bflFind(value) {
+  BFL_PICK.find = value;
+  bankStmtPaint();
+  const box = document.querySelector('[data-testid="bank-flow-find"]');
+  if (box) {
+    box.focus();
+    box.setSelectionRange(value.length, value.length);
+  }
+}
+function bflSortPayer() {
+  BFL_PICK.byPayer = !BFL_PICK.byPayer;
+  bankStmtPaint();
+}
 const bflTicked = (rows) => rows.filter((row) => bflPickable(row) && BFL_PICK.on[row.item.key]);
 /** an account's ledger number in this business's books, '' when the page holds none; and the number with its name, the way the profit and loss says it */
 const bflNumber = (role) => String(((BANK_PAGE.accts || []).filter((one) => one.role === role || one.code === role)[0] || {}).code || '');
@@ -74,9 +100,10 @@ function bflLineHtml(row) {
   return '<tr data-testid="bank-flow-line"' + (BFL_PICK.asked && BFL_PICK.on[key] && !row.ready ? ' class="is-asked"' : '') + '><td><input type="checkbox" data-cbsid="CMP005" data-testid="bank-flow-tick" data-key="' + bkstE(key) + '" aria-label="' + words + '"' + (bflPickable(row) ? '' : ' disabled') + (bflPickable(row) && BFL_PICK.on[key] ? ' checked' : '') +
     ' onchange="bflTick(this.dataset.key,this.checked)"></td><td>' + bkstE(bkDate(item.line.date)) + '</td><td>' + words + '</td><td class="num">' + money(item.line.credit_minor) + '</td><td class="num">' + money(item.line.debit_minor) + '</td><td>' + account + '</td></tr>' + open;
 }
-function bflBarHtml(rows) {
+function bflBarHtml(rows, shown) {
   const ticked = bflTicked(rows), sums = bflPickSums(ticked), needs = ticked.filter((row) => !row.ready && !bflAsksInvoice(row)), asks = ticked.filter((row) => bflAsksInvoice(row) || bflAsksAgain(row)), moneyIn = ticked.filter((row) => !row.ready && row.item.line.credit_minor > 0).length, takes = needs.filter(bflTakesPick), held = rows.filter((row) => row.held).length, money = (minor) => bkstE(bkMoney(minor, bulkCurrency()));
-  const words = [txf('{n} of {total} selected', { n: ticked.length, total: rows.length }), held ? txf('{n} held: please look', { n: held }) : ''].filter(Boolean).join(' · ');
+  const hidden = ticked.filter((row) => shown && shown.indexOf(row) < 0).length;
+  const words = [txf('{n} of {total} selected', { n: ticked.length, total: rows.length }), hidden ? txf('{n} more selected, not shown', { n: hidden }) : '', held ? txf('{n} held: please look', { n: held }) : ''].filter(Boolean).join(' · ');
   const need = needs.length ? '<b data-testid="bank-flow-need">' + bkstE(txn('{count} line needs an account', '{count} lines need an account', needs.length, {})) + '</b>' : '';
   const common = takes.length ? '<div class="bfl-common" data-testid="bank-flow-common"><span>' + bkstE(tx('Account for the ticked lines without one')) + '</span> ' + bflSelects('bank-flow-common', BFL_PICK.all, 'bflCommon') + '</div>' : '';
   const invoice = asks.length ? '<label class="bulk-held"><input type="checkbox" data-cbsid="CMP005" data-testid="bank-flow-invoice"' + (BFL_PICK.holds ? ' checked' : '') + ' onchange="bflHolds(this.checked)"> ' + bkstE(txn('I hold a tax invoice for this line. Without one the tax is not claimed.', 'I hold a tax invoice for each of these {count} lines. Without one the tax is not claimed.', asks.length, {})) + '</label>' : '';
@@ -117,12 +144,13 @@ function bflRestHtml(month) {
 }
 function bflPickHtml(account, month) {
   const key = account.code + '|' + month;
-  if (BFL_PICK.key !== key) Object.assign(BFL_PICK, { key, on: {}, own: {}, all: {}, asked: false, holds: false });
+  if (BFL_PICK.key !== key) Object.assign(BFL_PICK, { key, on: {}, own: {}, all: {}, asked: false, holds: false, find: '' });
   const rows = bflPickRows(month);
   if (!rows.length) return bflFiguresHtml() + bflRestHtml(month);
+  const shown = bflShown(rows), find = '<input type="search" data-cbsid="CMP005" class="inp bfl-find" data-testid="bank-flow-find" placeholder="' + bkstE(tx('Find a name or an amount')) + '" aria-label="' + bkstE(tx('Find a name or an amount')) + '" value="' + bkstE(BFL_PICK.find) + '" oninput="bflFind(this.value)">';
   const press = (on, testid, words) => '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="' + testid + '" onclick="bflTickAll(' + on + ')">' + bkstE(words) + '</button>';
-  return '<section class="bfl-pick" data-testid="bank-flow-pick">' + bflFiguresHtml() + '<div class="bfl-tools">' + press(true, 'bank-flow-all', tx('Select all')) + press(false, 'bank-flow-none', tx('Select none')) + '</div>' +
-    '<div class="bfl-scroll"><table class="bfl-table bfl-lines"><thead><tr><th></th><th>' + bkstE(tx('Date')) + '</th><th>' + bkstE(tx('Bank transaction')) + '</th><th class="num">' + bkstE(tx('Money in')) + '</th><th class="num">' + bkstE(tx('Money out')) + '</th><th>' + bkstE(tx('Account')) + '</th></tr></thead><tbody>' + rows.map(bflLineHtml).join('') + '</tbody></table></div>' + bflBarHtml(rows) + '</section>';
+  return '<section class="bfl-pick" data-testid="bank-flow-pick">' + bflFiguresHtml() + '<div class="bfl-tools">' + find + press(true, 'bank-flow-all', tx('Select all')) + press(false, 'bank-flow-none', tx('Select none')) + '</div>' +
+    '<div class="bfl-scroll"><table class="bfl-table bfl-lines"><thead><tr><th></th><th>' + bkstE(tx('Date')) + '</th><th><button type="button" data-cbsid="CMP005" class="bks-link" data-testid="bank-flow-sort" aria-pressed="' + BFL_PICK.byPayer + '" onclick="bflSortPayer()">' + bkstE(tx('Bank transaction')) + '</button></th><th class="num">' + bkstE(tx('Money in')) + '</th><th class="num">' + bkstE(tx('Money out')) + '</th><th>' + bkstE(tx('Account')) + '</th></tr></thead><tbody>' + shown.map(bflLineHtml).join('') + '</tbody></table></div>' + bflBarHtml(rows, shown) + '</section>';
 }
 function bflHolds(on) {
   BFL_PICK.holds = on;
@@ -134,7 +162,8 @@ function bflTick(key, on) {
   bankStmtPaint();
 }
 function bflTickAll(on) {
-  BFL_PICK.on = on ? Object.fromEntries(bflPickRows(BANK_HUB.month).filter(bflPickable).map((row) => [row.item.key, true])) : {};
+  /* only the lines shown are ticked or cleared: a tick on a line the Find box hides stays, and the bar says it */
+  bflShown(bflPickRows(BANK_HUB.month)).filter(bflPickable).forEach((row) => (on ? (BFL_PICK.on[row.item.key] = true) : delete BFL_PICK.on[row.item.key]));
   BFL_PICK.asked = false;
   bankStmtPaint();
 }
@@ -184,4 +213,4 @@ function bflAccept() {
     return bulkRun(keys);
   });
 }
-if (typeof module !== 'undefined') module.exports = { bflPickSums, bflPickable, bflRest };
+if (typeof module !== 'undefined') module.exports = { bflPickSums, bflPickable, bflRest, bflMatches };

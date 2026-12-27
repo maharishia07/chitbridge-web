@@ -117,6 +117,18 @@ async function home(page) {
     await page.click(id('bank-flow-step-needs'));
     await page.waitForSelector(id('bank-flow-pick'), { timeout: 30000 });
     await page.waitForTimeout(3000);
+    /* the auditor's Find: only what is shown is ticked, and a hidden tick is said */
+    await page.fill(id('bank-flow-find'), 'account fee');
+    await page.waitForTimeout(1000);
+    await page.click(id('bank-flow-all'));
+    const found = (await page.locator(id('bank-flow-line')).count()) + ' | ' + (await text(page, 'bank-flow-picked'));
+    await page.fill(id('bank-flow-find'), 'interest');
+    await page.waitForTimeout(1000);
+    const other = await text(page, 'bank-flow-picked');
+    await shot(page, '9b-find');
+    ok(/^1 \| 1 of 2 selected$/.test(found) && /1 more selected, not shown/.test(other), 'Find leaves one line, Select all ticks it, and it stays counted when hidden (saw ' + found + ' | ' + other + ')');
+    await page.fill(id('bank-flow-find'), '');
+    await page.waitForTimeout(1000);
     await page.click(id('bank-flow-all'));
     const picked = await text(page, 'bank-flow-picked'), moneyIn = await text(page, 'bank-flow-in'), moneyOut = await text(page, 'bank-flow-out');
     await shot(page, '10-select-all');

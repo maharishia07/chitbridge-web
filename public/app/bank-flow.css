@@ -78,3 +78,7 @@
   .bfl-accounts td:nth-child(4) { grid-row: 2; grid-column: 2; }
   .bfl-accounts td:nth-child(6) { grid-row: 3; grid-column: 1 / -1; text-align: left; }
 }
+/* closer rows: a laptop at 700 high shows the month, and the pick and Answer stand at one height */
+.bfl .bfl-lines td,.bfl .bfl-lines th{padding-top:3px;padding-bottom:3px}
+.bfl .bfl-lines td select,.bfl .bfl-lines td button{height:28px;min-height:28px;padding-top:2px;padding-bottom:2px}
+.bfl-find{max-width:280px}
