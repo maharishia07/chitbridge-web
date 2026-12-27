@@ -129,6 +129,7 @@
       id: function (row) { return row.client.entity_id + '/' + (row.entry_id || row.action_id || row.draft_id); },
       rowTid: function (row) { return 'jn-row-' + (row.entry_id || row.action_id || row.draft_id); },
       columns: columns(),
+      defaultCols: ['client', 'no', 'date', 'narration', 'amount', 'state', 'who'],
       actions: actions(),
       search: function (row) { return [row.client.name, row.journal_no, row.narration, whoWords(row)].join(' '); },
       empty: { title: words('Nothing else to list here') }
