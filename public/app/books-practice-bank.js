@@ -14,7 +14,7 @@
 (function (root) {
   'use strict';
   var doc = root.document;
-  var view = { pick: 'all', sort: 'difference', dir: -1, q: '', open: null, list: false };
+  var view = { pick: 'all', sort: 'difference', dir: -1, q: '', open: null, list: !!root.location && root.location.hash === '#clients' /* Network's "Client admin" lands on the work list */ };
 
   /** is this view switched on, on this device */
   function on() {
@@ -177,7 +177,7 @@
     if (doc.getElementById('bpb_css')) return;
     var node = doc.createElement('style');
     node.id = 'bpb_css';
-    node.textContent = '.bpb{flex:1 1 100%;min-width:0}.bpb-t{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0}.bpb-t button{text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer}' +
+    node.textContent = ROW_CSS + '.bpb{flex:1 1 100%;min-width:0}.bpb-t{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0}.bpb-t button{text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer}' +
       '.bpb-t button[aria-pressed=true]{border:2px solid var(--green)}.bpb-t b{display:block;font-size:28px;line-height:1.15}.bpb-f{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.bpb-f input{font:inherit;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px}.bpb-n{margin-inline-start:auto}' +
       '.bpb-wrap{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:12px;background:var(--card)}.bpb table{border-collapse:collapse;width:100%}.bpb th{position:sticky;top:0;background:var(--card);text-align:left;font-size:13px;padding:8px 10px;white-space:nowrap}.bpb th button{all:unset;cursor:pointer}.bpb th button:focus-visible{outline:2px solid var(--blue)}' +
       '.bpb td{padding:8px 10px;border-top:1px solid var(--line)}.bpb .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bpb-row{cursor:pointer}.bpb-x{color:var(--red-i)}.bpb-g{color:var(--green)}.bpb-sq{display:inline-grid;grid-template-columns:repeat(6,14px);gap:3px;margin-inline-end:8px;vertical-align:middle}.bpb-sq i{height:13px;border-radius:3px;background:var(--green)}.bpb-sq i.early{background:transparent}.bpb-sq i.none{background:transparent;border:1.5px dashed var(--warn)}' +
@@ -187,27 +187,47 @@
     doc.head.appendChild(node);
   }
   /** no client's figures may be shown: one sentence with the place where it is changed, then the client names; never tiles of 0 */
-  function closedHTML(data) {
+  function closedHTML(data, lead) {
     /* what the client shared stands in grant.can_see_costs whoever reads: shared and still not shown = this person's own sight of costs */
     var own = data.clients.some(function (c) { return c.grant && c.grant.can_see_costs === true; });
     var said = own ? "Your firm's owner has not opened the figures to you." : 'No client has shared costs with your practice.';
     var where = own ? 'The owner opens them in CB Employees: your name, then Access.' : 'Each client opens them where it gave your practice access to its books.';
-    return '<div class="bpb" data-testid="firmbank"><div class="bp-head"><h2>' + escapeText(tr(PAGE_TITLE)) + '</h2><button type="button" class="btn" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>' +
+    var head = lead ? '<div class="bpb-one">' + lead + '</div>' : '<div class="bp-head"><h2>' + escapeText(tr(PAGE_TITLE)) + '</h2><button type="button" class="btn" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>';
+    return '<div class="bpb" data-testid="firmbank">' + head +
       '<div class="bpb-closed" role="status" data-testid="firmbank-closed"><b>' + escapeText(tr(said)) + '</b><span class="sub">' + escapeText(tr(where)) + '</span></div>' +
       '<div class="bpb-wrap"><table><thead><tr><th>' + escapeText(tr('Client')) + '</th></tr></thead><tbody>' +
       data.clients.map(function (c) { return '<tr><td><b>' + escapeText(c.name) + '</b></td></tr>'; }).join('') + '</tbody></table></div></div>';
   }
-  /** the whole view */
-  function html(data) {
-    var tiles = data.bank_books.tiles;
-    if (tiles.clients > 0 && tiles.not_shown === tiles.clients) return closedHTML(data);
+  /** the four counts, the server's own */
+  function tilesHTML(tiles) {
     var counts = { all: tiles.clients, agree: tiles.agree, differ: tiles.differ, unchecked: tiles.not_checked };
+    return TILES.map(function (t) {
+      return '<button type="button" aria-pressed="' + (view.pick === t[0]) + '" data-bpb-pick="' + t[0] + '" data-testid="firmbank-tile-' + t[0] + '"><b>' + counts[t[0]] + '</b><span>' + escapeText(tr(t[1])) + '</span></button>';
+    }).join('');
+  }
+  function searchHTML() {
+    return '<input type="search" data-bpb-q="1" data-testid="firmbank-search" value="' + escapeText(view.q) + '" placeholder="' + escapeText(tr('Find a client')) + '" aria-label="' + escapeText(tr('Find a client')) + '">';
+  }
+  function countHTML(rows, data) {
+    return '<span class="sub bpb-n" data-testid="firmbank-count" title="' + escapeText(tr('Differences are added up without their signs')) + '">' + escapeText(countLine(rows, data)) + '</span>';
+  }
+  function tableHTML(rows) {
+    return '<div class="bpb-wrap"><table><thead><tr>' + headHTML() + '</tr></thead><tbody data-bpb-body="1">' + bodyHTML(rows) + '</tbody></table></div>';
+  }
+  /** the Network page's form: the view picker (lead), the four counts and the search in ONE row, the count line under the list */
+  function rowHTML(data, lead) {
+    var rows = rowsOf(data);
+    return '<div class="bpb" data-testid="firmbank"><div class="bpb-one">' + lead + '<div class="bpb-t">' + tilesHTML(data.bank_books.tiles) + '</div>' + searchHTML() + '</div>' + tableHTML(rows) +
+      '<div class="bpb-f">' + countHTML(rows, data) + '<span class="sub">' + escapeText(tr('to') + ' ' + dayText(data.bank_books.as_at)) + '</span></div></div>';
+  }
+  /** the whole view; lead = the Network page's view picker (row form), none = the firm's Home */
+  function html(data, lead) {
+    var tiles = data.bank_books.tiles;
+    if (tiles.clients > 0 && tiles.not_shown === tiles.clients) return closedHTML(data, lead);
+    if (lead) return rowHTML(data, lead);
     var rows = rowsOf(data);
     return '<div class="bpb" data-testid="firmbank"><div class="bp-head"><h2>' + escapeText(tr(PAGE_TITLE)) + '</h2><span class="sub">' + escapeText(tr('to') + ' ' + dayText(data.bank_books.as_at)) + '</span><button type="button" class="bp-bandtab" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>' +
-      '<div class="bpb-t">' + TILES.map(function (t) {
-        return '<button type="button" aria-pressed="' + (view.pick === t[0]) + '" data-bpb-pick="' + t[0] + '" data-testid="firmbank-tile-' + t[0] + '"><b>' + counts[t[0]] + '</b><span>' + escapeText(tr(t[1])) + '</span></button>';
-      }).join('') + '</div><div class="bpb-f"><input type="search" data-bpb-q="1" data-testid="firmbank-search" value="' + escapeText(view.q) + '" placeholder="' + escapeText(tr('Find a client')) + '" aria-label="' + escapeText(tr('Find a client')) + '"><span class="sub bpb-n" data-testid="firmbank-count" title="' + escapeText(tr('Differences are added up without their signs')) + '">' + escapeText(countLine(rows, data)) + '</span></div>' +
-      '<div class="bpb-wrap"><table><thead><tr>' + headHTML() + '</tr></thead><tbody data-bpb-body="1">' + bodyHTML(rows) + '</tbody></table></div></div>';
+      '<div class="bpb-t">' + tilesHTML(tiles) + '</div><div class="bpb-f">' + searchHTML() + countHTML(rows, data) + '</div>' + tableHTML(rows) + '</div>';
   }
   /** open this client's bank page */
   function openBank(data, id) {
@@ -234,7 +254,8 @@
   function wire(box, data, redraw) {
     var body = box.querySelector('[data-bpb-body]');
     if (!body) { /* the closed view: only the way to the work list */
-      box.querySelector('[data-bpb-list]').onclick = function () { view.list = true; redraw(); };
+      var toList = box.querySelector('[data-bpb-list]');
+      if (toList) toList.onclick = function () { view.list = true; redraw(); };
       return;
     }
     var repaintRows = function () {
@@ -283,19 +304,22 @@
       head.appendChild(button);
     }, 0);
   }
+  /** the row form's styles (Network page): one line from 1100 px up; a phone shows the picker, the counts, then the search */
+  var ROW_CSS = '.bpb-one{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.bpb-one .bpb-t{display:flex;gap:6px;margin:0}.bpb-one .bpb-t button{display:flex;gap:4px;align-items:baseline;padding:3px 7px;font-size:12px}.bpb-one .bpb-t b{font-size:18px}.bpb-one input{font:inherit;flex:1 1 60px;min-width:0;min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:9px}' +
+    '@media(max-width:700px){.bpb-one select{flex:1 1 100%}.bpb-one .bpb-t{flex:1 1 100%}.bpb-one .bpb-t button{flex:1;flex-direction:column;align-items:center;gap:0}.bpb-one input{flex:1 1 100%}}';
   /** → true when this view is drawn in the section; false leaves the client list as it is (switch off, an older server, or the person chose the work list) */
-  function draw(section, redraw) {
+  function draw(section, redraw, given) {
     var practice = root.CBPracticeKit && root.CBPracticeKit.practiceState;
-    var data = practice && practice.data;
-    if (!on() || !data || !data.bank_books || !Array.isArray(data.clients)) return false;
-    if (view.list) {
+    var data = given ? given.data : practice && practice.data;
+    if (!(given || on()) || !data || !data.bank_books || !Array.isArray(data.clients)) return false;
+    if (view.list && !given) {
       offerReturn(section, redraw);
       return false;
     }
     addStyles();
-    section.innerHTML = html(data);
+    section.innerHTML = html(data, given && given.lead);
     wire(section.querySelector('[data-testid="firmbank"]'), data, redraw);
-    if (root.CBFirmJournals && root.CBFirmJournals.offer) root.CBFirmJournals.offer(section.querySelector('.bp-head'), section, redraw, data.clients); /* the journals view's own button, after "Work list"; its file draws it only when the server has it on */
+    if (!given && root.CBFirmJournals && root.CBFirmJournals.offer) root.CBFirmJournals.offer(section.querySelector('.bp-head'), section, redraw, data.clients); /* the journals view's own button, after "Work list"; its file draws it only when the server has it on */
     return true;
   }
 
