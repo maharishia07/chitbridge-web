@@ -113,7 +113,14 @@ let cheque = {};
     await line('CARD SALES').locator(id('bank-flow-tick')).uncheck();
     await line('TRANSFER TO SAVINGS').locator(id('bank-flow-tick')).uncheck();
     await shot(page, '2b-picked-laptop');
-    console.log('  .. ' + (await text(page, 'bank-flow-picked')) + ' | need: ' + (await text(page, 'bank-flow-need')));
+    console.log('  .. ' + (await text(page, 'bank-flow-picked')) + ' | need: ' + (await text(page, 'bank-flow-need')) + ' | money in: ' + (await text(page, 'bank-flow-money-in')));
+    if (await page.locator(id('bank-flow-invoice')).count()) await page.locator(id('bank-flow-invoice')).check(); /* rent 1,100.00 with GST: the business holds the invoice */
+    await page.waitForTimeout(1000);
+    await shot(page, '2c-bar-laptop');
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.waitForTimeout(1000);
+    await shot(page, '2d-bar-phone');
+    await page.setViewportSize({ width: 1366, height: 768 });
     await page.click(id('bank-flow-accept'));
     await page.waitForTimeout(1500);
     await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
