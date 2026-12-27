@@ -70,8 +70,11 @@ async function open(browser, base, session, csv, viewport, posted) {
   page.on('request', (request) => { if (request.method() === 'POST' && /\/api\/books\/events/.test(request.url())) posted.push(request.url()); });
   await page.goto(base + '/accounts.html#bank');
   try {
-    await page.waitForSelector('[data-testid="bank-file"]', { state: 'attached', timeout: 30000 });
-    if (await has(page, '#bk_preset')) await page.selectOption('#bk_preset', 'hdfc');
+    const add = page.getByRole('button', { name: /Add a statement|Load another statement/ });
+    await add.or(page.locator('#bk_preset:visible')).first().waitFor({ timeout: 30000 });
+    if (!(await page.locator('#bk_preset:visible').count())) await add.first().click();
+    await page.waitForSelector('[data-testid="bank-file"]', { state: 'attached', timeout: 15000 });
+    if (await page.locator('#bk_preset:visible').count()) await page.selectOption('#bk_preset', 'hdfc');
     await page.setInputFiles('[data-testid="bank-file"]', { name: 'statement-' + Date.now() + '.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     await page.waitForSelector([CUR, ALL, LINES].join(', '), { timeout: 20000 });
     if (await has(page, CUR)) { await page.fill(CUR, 'INR'); await page.click('[data-testid="bank-currency-go"]'); }
