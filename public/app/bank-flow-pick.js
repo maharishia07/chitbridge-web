@@ -17,7 +17,8 @@ function bflPickRows(month) {
   /* the page's ONE grouping says which lines are still open (a line the books hold is 'done' and is never offered again) */
   const groups = bghGroups(), open = [].concat(...[].concat(groups.sure, groups.likely, groups.needs).map((group) => group.items)).filter((item) => item && item.line);
   const out = open.filter((item) => item.line.debit_minor > 0), latest = out.map((item) => String(item.line.date || '')).sort().pop() || '';
-  const flags = typeof bgpFlags === 'function' ? bgpFlags(out, latest, out) : {};
+  const whole = typeof bgcAllLines === 'function' ? bgcAllLines(out) : out; /* every money-out line, the booked ones too, as the payee window reads: a payee's usual amount must not change when its neighbours are accepted */
+  const flags = typeof bgpFlags === 'function' ? bgpFlags(out, latest, whole) : {};
   return open.filter((item) => String(item.line.date || '').startsWith(month))
     .map((item) => ({ item, ready: bulkWillPost(item), owner: bflFirmNo(item), held: (flags[item.key] || []).some((flag) => BGW_HOLDS.indexOf(flag.code) >= 0) }))
     .sort((a, b) => String(a.item.line.date).localeCompare(String(b.item.line.date)));
