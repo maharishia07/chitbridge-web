@@ -47,7 +47,7 @@ function fqKeepLoaded(loaded) {
   /* the server's rows, in its order — never this session's leftovers (bkChequeList keeps a cleared one until the page reloads) */
   CHEQUES_TAB.rows = ((loaded && loaded.cheques) || [])
     .map(function (item) {
-      return BK.cheques[item.payment_id] || bkChequeKeep(item);
+      return globalThis.BK.cheques[item.payment_id] || bkChequeKeep(item);
     })
     .filter(Boolean);
 }
@@ -59,7 +59,7 @@ async function fqLoad(quiet) {
     if (CHEQUES_TAB.api) CHEQUES_TAB.api.refresh();
   }
   try {
-    var loaded = await bkChequesLoad(); /* the workshop's own read: GET /api/books/cheques, each row kept in BK.cheques (the steps read it there) */
+    var loaded = await bkChequesLoad(); /* the workshop's own read: GET /api/books/cheques, each row kept in globalThis.BK.cheques (the steps read it there) */
     if (generation !== CHEQUES_TAB.gen) return;
     fqKeepLoaded(loaded);
     CHEQUES_TAB.state = 'ready';
@@ -175,7 +175,7 @@ function fqSave(btn) {
 
 /* ── Remind me: a follow-up on the party, due on the cheque's date (overdue: due today), through CB CRM's own route ── */
 function fqRemindMe(id, btn) {
-  var cheque = BK.cheques[id],
+  var cheque = globalThis.BK.cheques[id],
     postDated = CHEQUES_TAB.pdc[id];
   if (!cheque || !postDated || !cheque.party_id) return;
   var what =
@@ -200,7 +200,7 @@ function fqRemindMe(id, btn) {
 }
 /** flip the ROW's reminder cell — never the view */
 function fqRepaint(id) {
-  var c = BK.cheques[id];
+  var c = globalThis.BK.cheques[id];
   if (!c) return;
   var cell = document.querySelector('[data-testid="fq-due-' + id + '"]');
   if (cell) cell.innerHTML = fqDueCell(c);
