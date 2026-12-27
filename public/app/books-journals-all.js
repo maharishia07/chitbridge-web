@@ -1,0 +1,107 @@
+/**
+ * books-journals-all.js — ACC-677: THE MANUAL JOURNALS OF EVERY CLIENT, in one list on a firm's own page.
+ * OWNS      the section "Manual journals" under the client list: the state buttons, the rows (client · journal no · date · narration · amount · who), Show more.
+ * DECIDES   nothing: the rows, their states and their order are GET /api/books-grants/journals. No amount is added up: two clients may be in two currencies.
+ * SWITCH    the server's: while it answers 404 (CB_JOURNALS off), or refuses this seat, nothing is drawn at all.
+ * FLOW      the client list section (#bp_practice, books-practice.js) appears → one read → the section after it; a state button reads again; Show more reads the next page.
+ * REUSE     CBList (the list) · CBBooksActing.figure (money with its currency) · shopStamp (the date) · CBApiBase · cbShownToken.
+ * API       CBBooksJournalsAll = { show(afterNode), STATES }
+ */
+(function (root) {
+  'use strict';
+  var PATH = '/api/books-grants/journals';
+  var STATES = [['', 'All'], ['waiting', 'Waiting'], ['posted', 'Posted'], ['returned', 'Sent back'], ['withdrawn', 'Withdrawn']];
+  var WORD = { waiting: 'Waiting for approval', posted: 'Posted', returned: 'Sent back', withdrawn: 'Withdrawn: access ended' };
+  var view = { state: '', rows: [], total: 0, page: 1, more: false, unreadable: 0, cut: 0, list: null, host: null, askedFor: null };
+
+  function words(s) { return typeof root.tx === 'function' ? root.tx(s) : s; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function token() { return root.cbShownToken ? root.cbShownToken() : null; }
+  function figure(row) { return row.total_minor == null ? '—' : root.CBBooksActing.figure(row.total_minor, row.currency); }
+  function whoWords(row) {
+    var writer = row.author_name ? words('By') + ' ' + row.author_name : '';
+    var approver = row.approver_name ? words('Approved by') + ' ' + row.approver_name : '';
+    return [writer, approver, row.return_reason || ''].filter(Boolean).join(' · ') || '—';
+  }
+
+  function read(page) {
+    var base = root.CBApiBase ? root.CBApiBase.get() : root.CB_API || '';
+    var query = '?limit=50&page=' + page + (view.state ? '&state=' + view.state : '');
+    return root.fetch(base + PATH + query, { cache: 'no-store', headers: { Authorization: 'Bearer ' + token() } }).then(function (answer) {
+      if (answer.status === 404 || answer.status === 403) return null; /* switched off, or not this seat's page */
+      if (!answer.ok) throw new Error(words("Couldn't read the journals. Nothing was changed."));
+      return answer.json();
+    });
+  }
+
+  function col(key, label, prio, width, text, sortValue) { return { key: key, label: label, prio: prio, w: width, cell: text, value: sortValue || text }; }
+  function columns() {
+    return [
+      col('client', words('Client'), 1, 180, function (row) { return row.client.name || '—'; }),
+      col('no', words('Journal no'), 2, 110, function (row) { return row.journal_no || '—'; }),
+      col('date', words('Date'), 1, 110, function (row) { return row.date ? root.shopStamp(row.date) : '—'; }, function (row) { return row.date || ''; }),
+      col('narration', words('Narration'), 1, 260, function (row) { return row.narration || '—'; }),
+      col('amount', words('Amount'), 1, 130, figure, function (row) { return row.total_minor == null ? 0 : Number(row.total_minor); }),
+      col('state', words('State'), 1, 170, function (row) { return words(WORD[row.state] || row.state); }),
+      col('who', words('Who'), 2, 260, whoWords)
+    ];
+  }
+
+  function notes() {
+    var said = [];
+    if (view.total > view.rows.length) said.push(words('Showing the first') + ' ' + view.rows.length + ' ' + words('of') + ' ' + view.total + '.');
+    if (view.unreadable) said.push(view.unreadable + ' ' + words('clients could not be read.'));
+    if (view.cut) said.push(view.cut + ' ' + words('clients have older journals than are listed here.'));
+    return said.join(' ');
+  }
+
+  function paint() {
+    var buttons = STATES.map(function (pair) {
+      return '<button type="button" class="act' + (view.state === pair[0] ? '' : ' quiet') + '" data-jn-state="' + pair[0] + '" data-testid="jn-state-' + (pair[0] || 'all') + '" aria-pressed="' + (view.state === pair[0]) + '">' + esc(words(pair[1])) + '</button>';
+    }).join(' ');
+    view.host.innerHTML = '<h2>' + esc(words('Manual journals')) + '</h2><div role="group">' + buttons + '</div><div class="sub" data-testid="jn-note">' + esc(notes()) + '</div><div id="jn_list" data-testid="jn-list"></div>' +
+      (view.more ? '<button type="button" class="act quiet" data-testid="jn-more">' + esc(words('Show more')) + '</button>' : '');
+    [].forEach.call(view.host.querySelectorAll('[data-jn-state]'), function (button) {
+      button.onclick = function () { view.state = button.getAttribute('data-jn-state'); load(1); };
+    });
+    var more = view.host.querySelector('[data-testid="jn-more"]');
+    if (more) more.onclick = function () { load(view.page + 1); };
+    if (view.list) { try { view.list.destroy(); } catch (failure) { if (root.cbQuiet) root.cbQuiet('journals:destroy', failure); } }
+    view.list = root.CBList.mount(view.host.querySelector('#jn_list'), {
+      key: 'books-journals-all', t: words, rows: function () { return view.rows; },
+      id: function (row) { return row.client.entity_id + '/' + (row.entry_id || row.action_id); },
+      rowTid: function (row) { return 'jn-row-' + (row.entry_id || row.action_id); },
+      columns: columns(),
+      search: function (row) { return [row.client.name, row.journal_no, row.narration, whoWords(row)].join(' '); },
+      empty: { title: words('No manual journals here') }
+    });
+  }
+
+  function load(page) {
+    return read(page).then(function (answer) {
+      if (!answer) return;
+      view.rows = page > 1 ? view.rows.concat(answer.rows) : answer.rows;
+      view.total = answer.total; view.page = answer.page; view.more = answer.has_more; view.unreadable = answer.unreadable; view.cut = answer.cut;
+      paint();
+    }, function (failure) {
+      view.host.innerHTML = '<h2>' + esc(words('Manual journals')) + '</h2><div role="status" data-testid="jn-why">' + esc(failure.message) + '</div>';
+    });
+  }
+
+  /** draw the section after a node (the firm's client list); once per signed-in token */
+  function show(afterNode) {
+    var tok = token();
+    if (!tok || !afterNode || !root.CBList || !root.CBBooksActing) return;
+    if (view.askedFor === tok && view.host && view.host.isConnected) return;
+    view.askedFor = tok;
+    view.host = root.document.createElement('section');
+    view.host.setAttribute('data-testid', 'journals-all');
+    afterNode.parentNode.insertBefore(view.host, afterNode.nextSibling);
+    load(1);
+  }
+
+  if (root.document && root.setInterval) {
+    root.setInterval(function () { show(root.document.getElementById('bp_practice')); }, 1000);
+  }
+  root.CBBooksJournalsAll = { show: show, STATES: STATES };
+})(typeof window !== 'undefined' ? window : globalThis);
