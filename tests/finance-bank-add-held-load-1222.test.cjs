@@ -36,7 +36,7 @@ function page(extra) {
   box.window = box; box.globalThis = box;
   vm.createContext(box);
   vm.runInContext(require('./said-kit.cjs').SAID, box);
-  for (const f of ['bank-hub-add.js', 'cap-finance-pay-held.js']) {
+  for (const f of ['bank-preview-check.js', 'bank-hub-add.js', 'cap-finance-pay-held.js']) { /* the page reads a file through the statement check, so it stands first here as on the page */
     const full = path.join(APP, f);
     vm.runInContext(fs.readFileSync(full, 'utf8'), box, { filename: full });
   }
