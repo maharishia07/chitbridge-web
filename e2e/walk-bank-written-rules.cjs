@@ -144,6 +144,46 @@ const walk = async (w) => {
     await settle(page);
     return { ok: (await has(page, '[data-testid="bkw-tax"]')) && S.sent.length === sent, saw: 'rules sent ' + (S.sent.length - sent) };
   });
+  const asked = () => page.waitForSelector('#cb_confirm[open]', { timeout: 4000 }).then(() => true, () => false);
+  const openRuleWindow = async () => {
+    await page.reload();
+    await load(page, w.base);
+    await openRow(page, 0);
+    await page.locator(RULE + ':visible').first().click({ timeout: 8000 });
+    await page.waitForSelector('[data-testid="bkw-window"]', { timeout: 8000 });
+  };
+  await w.step('R7', 'the rule window: untouched it closes without a question; typed words are asked about first, and Stay keeps them', async () => {
+    await openRuleWindow();
+    await page.keyboard.press('Escape'); await settle(page);
+    const quiet = !(await has(page, '#cb_confirm[open]')) && !(await page.locator('[data-testid="bkw-window"]:visible').count());
+    await openRuleWindow();
+    await page.locator('[data-testid="bkw-value1"]').fill('paper');
+    await page.keyboard.press('Escape');
+    const question = await asked();
+    if (question) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
+    const kept = await page.inputValue('[data-testid="bkw-value1"]').catch(() => '');
+    return { ok: quiet && question && kept === 'paper', saw: JSON.stringify({ quiet, question, kept }) };
+  });
+  await w.step('R8', 'the statement currency: left as painted the side menu just goes; changed, it asks', async () => {
+    const elsewhere = () => page.locator('[data-view]:visible:not([data-view="bank"])').first();
+    const toCurrencyAsk = async () => {
+      await page.evaluate(() => localStorage.clear());
+      await page.goto(w.base + '/accounts.html#bank');
+      await page.reload();
+      await page.waitForSelector('[data-testid="bank-file"]', { timeout: 20000 });
+      await page.selectOption('#bk_preset', 'hdfc');
+      await page.setInputFiles('[data-testid="bank-file"]', { name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
+      await page.waitForSelector(CUR, { timeout: 15000 });
+    };
+    await toCurrencyAsk();
+    await elsewhere().click(); await settle(page);
+    const quiet = !(await has(page, '#cb_confirm[open]'));
+    await toCurrencyAsk();
+    await page.fill(CUR, 'AUD');
+    await elsewhere().click();
+    const question = await asked();
+    return { ok: quiet && question, saw: JSON.stringify({ quiet, question }) };
+  });
   if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
 };
 walk.opts = { viewport: { width: 1366, height: 900 } };
