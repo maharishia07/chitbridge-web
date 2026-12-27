@@ -85,7 +85,7 @@ const TITLES = { ledgers: 'Ledgers', todo: 'To do' }; /* the Ledgers view keeps 
 const $ = (id) => document.getElementById(id);
 /* SHELL-ONE: the shop · Home · avatar are the frame's (CBShell in #shell) — never moved into a list's title row any more; the frame stays on every view */
 let FRAME = null;
-const ACCOUNTS_PAGE = { billTab: 'B-2100', billPicked: false, gen: 0 };
+const ACCOUNTS_PAGE = { billTab: 'B-2100', billPicked: false, gen: 0 }; const accountsPageState = () => ACCOUNTS_PAGE; /* for the scripts that are not this page's own parts */
 let SESS = null,
   MINE = null,
   ON = false;

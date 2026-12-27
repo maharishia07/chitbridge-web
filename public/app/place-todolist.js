@@ -97,7 +97,7 @@
     return '<div class="tl" data-testid="todo-list">' + head + groups + quiet.map(footHtml).join('') + '</div>';
   }
   function paint(body, rows) {
-    ACCOUNTS_PAGE.todo = rows;
+    accountsPageState().todo = rows;
     body.innerHTML = rows.length ? html(rows) : todoNoneHtml(ON);
     const switchOn = body.querySelector('[data-testid="todo-switch-on"]');
     if (switchOn) switchOn.onclick = () => offCardChecked(undefined, true);
@@ -107,13 +107,13 @@
   /** page(body) → reads the to-do rows and paints them; the bank rows and their words as the old page has them; a failed read says so and can be tried again */
   async function page(body) {
     host = body;
-    const generation = ACCOUNTS_PAGE.gen;
+    const generation = accountsPageState().gen;
     try {
       const read = await todoRowsRead();
-      if (generation !== ACCOUNTS_PAGE.gen) return;
+      if (generation !== accountsPageState().gen) return;
       const rows = todoRowsOf(read.reply);
       const show = () => { wordBankUnexplained(rows); paint(body, rows); };
-      bankTodoRows(rows, () => { if (generation === ACCOUNTS_PAGE.gen && body.isConnected) show(); });
+      bankTodoRows(rows, () => { if (generation === accountsPageState().gen && body.isConnected) show(); });
       show();
     } catch (failure) {
       body.innerHTML = failure && failure.status === 503 ? '<div class="todo-ok off" data-testid="todo-503">⏳ ' + esc(tx('Starts after an update')) + '</div>' : scrErr(failure, tx('the To do list'), 'CBTodoList.again()');

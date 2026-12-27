@@ -1,5 +1,5 @@
 /* app/cap-bank-account-new.js — ADD A BANK ACCOUNT: one small form (name, last four digits; bank and branch code under "More"), opened by the Bank page and by Move money.
- * OWNS      bankNewOn · bankNewShown · bankNewPlace · bankNewButton · bankNewDoor · enBankNew · bankNewOpen (the dialog) · bankNewSave
+ * OWNS      bankNewOn · bankNewShown · bankNewPlace · bankNewButton · bankNewDoor · bankNewOpen (the dialog) · bankNewSave
  * CALLED BY cap-bank-statements.js bkstHomeHtml and bank-add-page.js (the button), cap-entry.js enOwnField (Move money's door); loaded on accounts.html in the late group "bank"
  * FLOW      the button → bankNewOpen → the accounts read → bankNewSave → POST /accounts under the bank ledger's own group → the details kept as cap-bank-details.js keeps them → the two next steps
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -157,17 +157,3 @@ function bankNewOpening() {
 /** Move money's own "Add a bank account" button (cap-entry.js enOwnField), '' when this seat may not */
 const bankNewDoor = (k) => (bankNewShown()
   ? '<button data-cbsid="CMP007" type="button" class="en-btn" data-testid="en-addown-open" data-k="' + esc(k) + '" onclick="enBankNew(this.dataset.k)">+ ' + esc(tx('Add a bank account')) + '</button>' : '');
-/** the new bank account is read in and put in the field that asked for it */
-function enBankNew(k) {
-  if (typeof bankNewOpen === 'function') bankNewOpen(async function (code) {
-    try {
-      var again = await api('booksAccounts', { fresh: true });
-      EN.accounts = (again && again.accounts) || EN.accounts;
-      EN.v[k] = code;
-      EN.pv = null;
-    } catch (failure) {
-      toast(cbRefusalSaid(failure, tx('Could not read your accounts.')));
-    }
-    enPaint();
-  });
-}

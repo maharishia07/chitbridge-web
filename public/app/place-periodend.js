@@ -120,9 +120,9 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     if (go) periodEndOpen(go.getAttribute('data-pe-view'), go.getAttribute('data-pe-month'));
   }, true);
 }
-if (typeof BK !== 'undefined' && BK.onTab) {
-  var periodEndChrome = BK.onTab;
-  BK.onTab = function (view) {
+if (window.BK && window.BK.onTab) {
+  var periodEndChrome = window.BK.onTab;
+  window.BK.onTab = function (view) {
     periodEndChrome(view);
     periodEndLeft(view);
   };
