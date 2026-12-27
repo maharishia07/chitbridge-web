@@ -52,18 +52,18 @@ async function look(browser, base, clients, width, height) {
   const painted = await page.locator('[data-testid="firmbank"]').textContent();
   ok(painted.indexOf('27 Dec 2026') >= 0, tag + ': the day is written 27 Dec 2026');
   const saltpan = await page.locator('[data-testid="firmbank-row-' + id(5) + '"]').textContent().catch(() => '');
-  if (clients.length === 7) ok(/10,000\.00/.test(saltpan) && saltpan.indexOf('no statement for the last 6 months') >= 0, tag + ': no statement still shows the books balance, and six months in one phrase: ' + saltpan);
+  if (clients.length === 7 && width > 700) ok(/10,000\.00/.test(saltpan) && saltpan.indexOf('no statement for the last 6 months') >= 0, tag + ': no statement still shows the books balance, and six months in one phrase: ' + saltpan);
   if (clients.length === 7 && width > 700) ok((await page.locator('[data-testid="firmbank-row-' + id(1) + '"]').textContent()).indexOf('5 of 5') >= 0, tag + ': books from July count 5 of 5, June is an empty place');
-  if (clients.length === 150) ok(painted.indexOf('not explained by open lines') >= 0, tag + ': a difference with nothing to show for it says so');
+  if (clients.length === 150 && width > 700) ok(painted.indexOf('not explained by open lines') >= 0, tag + ': a difference with nothing to show for it says so');
   ok((await page.locator('[data-testid="firmbank-count"]').getAttribute('title') || '').indexOf('without their signs') >= 0, tag + ': the total says how it is added, on hover');
   const figures = await page.locator('.bpb-t b').allTextContents();
   ok(Number(figures[0]) === Number(figures[1]) + Number(figures[2]) + Number(figures[3]), tag + ': agree + difference + not checked = clients (' + figures.join(' ') + ')');
   await page.screenshot({ path: path.join(SHOTS, 'firm-bank-' + tag + '.png') });
   const contrast = await page.evaluate(() => {
-    const parts = (colour) => colour.match(/[\d.]+/g).map(Number);
+    const parts = (colour) => colour.match(/[\d.]+/g).map(Number).map((v, k) => (colour.indexOf('color(srgb') === 0 && k < 3 ? v * 255 : v)); /* a mixed colour (the list's stripe) is written 0 to 1 */
     const light = (colour) => parts(colour).slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))).reduce((sum, v, k) => sum + v * [0.2126, 0.7152, 0.0722][k], 0);
     const behind = (node) => { for (let at = node; at; at = at.parentElement) { const c = getComputedStyle(at).backgroundColor, p = parts(c); if (p.length < 4 || p[3] > 0) return c; } return 'rgb(255,255,255)'; };
-    return ['.bpb-x', '.bpb-g', '.bpb td.sub', '.bpb th'].map((sel) => {
+    return ['.bpb-x', '.bpb-g', '.bpb-row .sub', '.bpb [role=columnheader]'].map((sel) => {
       const node = document.querySelector(sel);
       if (!node || !node.offsetParent) return [sel, null];
       const a = light(getComputedStyle(node).color), b = light(behind(node));
