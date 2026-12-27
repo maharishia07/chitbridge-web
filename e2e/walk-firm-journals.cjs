@@ -106,14 +106,20 @@ async function look(browser, base, width, height) {
   await context.close();
 }
 
-/** nothing to show: a sentence, never an empty table */
+/** nothing to show: a sentence, never an empty table; the tabs keep the list's style; rows held back for a lack of right are never called "no journals" */
 async function none(browser, base) {
-  const { context, page } = await open(browser, base, 1366, 768, (route) => reply(route, list([])));
-  await page.waitForSelector('[data-testid="jn-door"]', { timeout: 25000 });
-  await page.click('[data-testid="jn-door"]');
-  await page.waitForSelector('[data-testid="jn-none"]', { timeout: 15000 });
-  ok(await page.locator('#jn_list table').count() === 0, 'no journals: a sentence and no table');
-  await context.close();
+  for (const held of [0, 1]) {
+    const { context, page } = await open(browser, base, 1366, 768, (route) => reply(route, Object.assign(list([]), { held_back: held })));
+    await page.waitForSelector('[data-testid="jn-door"]', { timeout: 25000 });
+    await page.click('[data-testid="jn-door"]');
+    await page.waitForSelector('[data-testid="jn-state-all"]', { timeout: 15000 });
+    await page.waitForTimeout(800);
+    const note = await page.locator('[data-testid="jn-note"]').textContent();
+    if (held) ok(/has not opened the figures to you/.test(note) && await page.locator('[data-testid="jn-none"]').count() === 0, 'held back: said once, never "no journals": ' + note);
+    else ok(await page.locator('[data-testid="jn-none"]').count() === 1 && !/not opened/.test(note), 'no journals: a sentence');
+    ok(await page.locator('#jn_list table').count() === 0 && await page.locator('#cblist_css').count() === 1, 'no table, and the tabs wear the list style');
+    await context.close();
+  }
 }
 
 /** the list read fails after the button was drawn: said in words, never an empty list */
