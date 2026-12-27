@@ -211,9 +211,9 @@ function bflHomeHtml(data) {
 }
 /** one account's books on the day of the bank's balance (today when it has no statement), said in its row → { books, bank } */
 async function bflReadRow(data, account, box) {
-  const bank = bflBankOf(data, account), day = bank ? String(bank.day).slice(0, 10) : bkcToday(), from = day.slice(0, 7) + '-01';
-  const reply = await bkcRead(account, from, day);
-  const books = { minor: bkcBalanceAt(reply, from, day), currency: reply.currency || (bank && bank.currency) }, id = account.account_id;
+  const bank = bflBankOf(data, account), asOfDay = bank ? String(bank.day).slice(0, 10) : bkcToday(), from = asOfDay.slice(0, 7) + '-01';
+  const reply = await bkcRead(account, from, asOfDay);
+  const books = { minor: bkcBalanceAt(reply, from, asOfDay), currency: reply.currency || (bank && bank.currency) }, id = account.account_id;
   if (box !== BFL_PAGE.box) return null;
   if (reply.cost_hidden) return bflRowHidden(account); /* the read answered with its figures taken off: never worked out as 0 */
   bflSay('bank-flow-books-' + id, books.minor === null ? tx('Could not read your books') : bflFigure(books.minor, books.currency));
