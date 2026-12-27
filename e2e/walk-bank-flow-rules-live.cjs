@@ -206,6 +206,15 @@ async function month(page, account, key) {
     if (await yes.count()) await yes.last().click();
     await page.waitForTimeout(9000);
     await shot(page, '11-accepted-laptop');
+    /* the 55.00 just accepted teaches the payee, so the 88.00 is now guessed to the same account: the line says it is over the rule's limit */
+    page = await open(browser, base, session, { width: 1366, height: 768 }, posted);
+    await add(page, NOV, 'nov-again.csv');
+    await month(page, bank.account_id, '2026-11');
+    const again = lineWith(page, 'EXTRA');
+    await again.locator(id('bank-flow-over-limit')).waitFor({ timeout: 15000 }).catch(() => {});
+    console.log('  items after: ' + (await page.evaluate(() => JSON.stringify((bulkSheet().ctl.view().items || []).map((one) => [one.line && one.line.narration, one.rule, one.why])))).slice(0, 500));
+    await shot(page, '12-over-limit-laptop');
+    ok('the 88.00 line, guessed to the same account anyway, says "over your rule’s limit"', (await again.locator(id('bank-flow-over-limit')).count()) === 1, flat(await again.innerText()));
     const range = '?from=2026-07-01&to=2026-12-31';
     const closing = async (code) => { const got = await get('/api/books/ledger/' + encodeURIComponent(code) + range); return got.closing_minor != null ? got.closing_minor : JSON.stringify(got).slice(0, 160); };
     const after = (await get('/api/books/accounts')).accounts || [];
