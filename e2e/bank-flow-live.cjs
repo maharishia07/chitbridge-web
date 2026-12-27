@@ -107,6 +107,31 @@ async function home(page) {
     await page.goBack();
     await page.waitForTimeout(3000);
     ok((await page.locator(id('bank-flow-year-page')).count()) === 1, 'Back returns to the months');
+    /* FIN-264: December, two lines the page can answer itself. HAND: fee 10.00 out, interest 2.00 in; after Accept the books say 8.00 overdrawn, the bank 241.00 overdrawn, difference 233.00 (October and November not added) */
+    await home(page);
+    await add(page, 'Date,Description,Debit,Credit,Balance\n01/12/2026,MONTHLY ACCOUNT FEE,10.00,,-243.00\n02/12/2026,CREDIT INTEREST,,2.00,-241.00', 'dec.csv');
+    await home(page);
+    await page.locator('[data-testid^="bank-flow-open-"]').first().click();
+    await page.click(id('bank-flow-month-2026-12'));
+    await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
+    await page.click(id('bank-flow-step-needs'));
+    await page.waitForSelector(id('bank-flow-pick'), { timeout: 30000 });
+    await page.waitForTimeout(3000);
+    await page.click(id('bank-flow-all'));
+    const picked = await text(page, 'bank-flow-picked'), moneyIn = await text(page, 'bank-flow-in'), moneyOut = await text(page, 'bank-flow-out');
+    await shot(page, '10-select-all');
+    console.log('  .. December rows: ' + flat((await page.locator(id('bank-flow-line')).allInnerTexts()).join(' ; ')));
+    ok(/^2 of 2/.test(picked) && /2\.00/.test(moneyIn) && /10\.00/.test(moneyOut), 'Select all takes both lines: money in 2.00, money out 10.00 (saw ' + [picked, moneyIn, moneyOut].join(' | ') + ')');
+    await page.click(id('bank-flow-accept'));
+    await page.waitForTimeout(1500);
+    await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
+    await page.waitForTimeout(9000);
+    await shot(page, '11-accepted');
+    await home(page);
+    await shot(page, '12-read-again');
+    const diff = flat((await page.locator('[data-testid^="bank-flow-diff-"]').allInnerTexts())[0]), books = flat((await page.locator('[data-testid^="bank-flow-books-"]').allInnerTexts())[0]);
+    ok(/8\.00/.test(books) && /233\.00/.test(diff), 'read again after Accept: books 8.00 overdrawn, difference 233.00 (saw ' + books + ' | ' + diff + ')');
+
     await page.setViewportSize({ width: 390, height: 800 });
     await home(page);
     await shot(page, '9-phone');
