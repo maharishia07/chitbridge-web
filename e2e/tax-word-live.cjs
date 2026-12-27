@@ -42,7 +42,17 @@ async function postFour() {
   return posted;
 }
 const book = async () => (await call('/api/books/daybook?from=2026-10-01&to=2026-12-31&limit=50', shop.token)).body.entries || [];
-const press = (role) => call('/api/books/tax-invoice/confirm', firm.token, { all: true, from: '2026-10-01', to: '2026-12-31' }, asFirm(role));
+const press = (role, token) => call('/api/books/tax-invoice/confirm', token || firm.token, { all: true, from: '2026-10-01', to: '2026-12-31' }, asFirm(role));
+const STAFF_NAME = 'Priya Sample';
+/** a person the firm adds to its own team, signed in: the token their press carries */
+async function staffSeat() {
+  const key = 'priya' + Date.now().toString(36).slice(-4);
+  const made = await call('/api/actors', firm.token, { display_name: STAFF_NAME, actor_key: key, access_level: 'editor', whole_entity: true });
+  const otp = made.body.dev_otp || made.body.otp || (made.body.delivery && made.body.delivery.otp);
+  const signed = await call('/api/actors/login', null, { username: key + '@' + firm.handle, otp });
+  console.log('  .. staff added ' + made.status + ' · signed in ' + signed.status + (signed.body.token ? '' : ' ' + said(signed)) + (otp ? '' : ' · ' + said(made)));
+  return signed.body.token || null;
+}
 async function refusedSeats() {
   const auditor = await press('auditor');
   ok(auditor.status === 403, 'the firm asking as auditor is refused (' + said(auditor) + ')');
@@ -86,14 +96,17 @@ async function ownerSees(browser, base, label) {
     const before = await ownerSees(browser, base, '1-before');
     ok(/17\.09/.test(before.waiting) && !before.line, 'before: 17.09 waits and no entry names anyone (saw "' + before.waiting + '")');
     await refusedSeats();
-    const done = await press();
+    const staff = process.env.STAFF ? await staffSeat() : null;
+    const done = await press(undefined, staff);
     ok(done.status === 200 && done.body.confirmed === 2, 'the firm confirms the two entries already posted (' + said(done) + ')');
     const entries = await book(), held = entries.map((one) => one.evidence && one.evidence.held).filter(Boolean);
     console.log('  .. held in the day book answer: ' + JSON.stringify(held));
     ok(held.length === 2 && held.every((one) => one.by_name && one.by_firm), 'two entries carry her name and the firm\'s');
+    if (staff) ok(held.length === 2 && held.every((one) => one.by_name === STAFF_NAME && one.by_firm !== STAFF_NAME), 'a firm staff person is named by their own name, then the firm (' + held.map((one) => one.by_name + ' / ' + one.by_firm).join('; ') + ')');
     const after = await ownerSees(browser, base, '2-after');
     ok(!after.waiting && /25\.27/.test(after.whole), 'after: nothing waits and 25.27 is claimed');
-    ok(!!held[0] && after.line.indexOf('Tax invoice held: ' + held[0].by_name + ', ' + held[0].by_firm) === 0, 'the entry says who, of which firm, and the day (saw "' + after.line + '")');
+    const who = !held[0] ? '' : held[0].by_name === held[0].by_firm ? held[0].by_name : held[0].by_name + ', ' + held[0].by_firm;
+    ok(!!who && after.line.indexOf('Tax invoice held: ' + who) === 0 && after.line.split(held[0].by_firm).length === 2, 'the entry says who and the day, the firm named once (saw "' + after.line + '")');
     const cut = await call('/api/books-grants/' + grantId + '/revoke', shop.token, {});
     const gone = await press();
     ok(cut.status < 300 && gone.status === 403, 'a cut connection is refused (' + said(gone) + ')');
