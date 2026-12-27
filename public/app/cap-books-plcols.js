@@ -188,7 +188,7 @@ function bkPlColsPaint(body, reply, currency) {
   if (!reply.columns || !reply.columns.length) return bkPlHideShare(body, reply);
   const plain = body.querySelector('[data-testid=pl-table]'),
     holder = plain && plain.closest('.bk-scroll');
-  if (reply.count && window.CBCompare) { /* periods side by side with their changes: the table alone */
+  if (reply.count && typeof CBCompare !== 'undefined') { /* periods side by side with their changes: the table alone */
     if (holder) holder.outerHTML = plcTable(reply, reply.columns, currency, CBCompare.look(reply));
     return;
   }
