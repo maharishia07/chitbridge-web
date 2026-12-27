@@ -85,11 +85,23 @@ function bflOpen(data, account) {
   const found = bhcServerOpen(data, account);
   return !found ? (bflFiles(data, account).every((file) => bkhFileSigned(account, file)) ? 0 : null) : found.unknown ? null : found.open;
 }
-/** a count never taken is not "not known" for good: one press opens step 2 of that month, which reads the statement and keeps the count */
+/** a count never taken is not "not known" for good: one press opens step 2 of the month the row's figures belong to (the newest statement; bflFill moves it when that day agrees) */
 function bflToRead(data, account, testid) {
-  const newest = (list) => String(list.map((file) => file.period_to).sort().pop() || '').slice(0, 7), unsigned = bflFiles(data, account).filter((file) => !bkhFileSigned(account, file));
-  const month = newest(unsigned.filter((file) => file.open_lines === null)) || newest(unsigned) || newest(bflFiles(data, account)); /* the newest month not signed off */
+  const month = String(bflFiles(data, account).map((file) => file.period_to).sort().pop() || '').slice(0, 7);
   return bflPress('needs', account, month, bkstE(tx('press to read')), testid, 'bks-btn');
+}
+/** the newest day agrees: the oldest month not signed off with a difference or lines to answer, else the oldest never counted; '' when there is none */
+function bflOldestOpen(data, account, books) {
+  const ends = bflEnds(data, account), months = data.months.filter((month) => bflFilesOf(data, account, month).length && !bkcSigned(account, month));
+  const apart = (month) => !!ends[month] && books[month] !== undefined && books[month] !== null && ends[month].minor !== books[month];
+  const waits = (month) => bkcToAnswer(account, month) > 0 || (typeof bkcHeldOf === 'function' && !!bkcHeldOf(account, month).open);
+  return months.find((month) => apart(month) || waits(month)) || months.find((month) => bflFilesOf(data, account, month).some((file) => file.open_lines === null)) || '';
+}
+/** the row's and the tile's "press to read" of an account that agrees on the newest day */
+function bflReadAt(data, account, books) {
+  const month = bflOldestOpen(data, account, books);
+  if (!month) return;
+  document.querySelectorAll('[data-testid="bank-flow-read-' + account.account_id + '"],[data-testid="bank-flow-tile-read"][data-code="' + account.code + '"]').forEach((button) => button.setAttribute('data-month', month));
 }
 const bflSay = (testid, words) => {
   const cell = document.querySelector('[data-testid="' + testid + '"]');
@@ -127,6 +139,7 @@ function bflFill(data) {
     if (box !== BFL.box) return null;
     bflSay('bank-flow-books-' + id, then.minor === null ? tx('Could not read your books') : bkMoney(then.minor, then.currency));
     if (bank) bflSay('bank-flow-diff-' + id, apart === null ? tx('not known') : apart ? bflApartWords(apart, then.currency) : tx('agrees'));
+    if (apart === 0) bflReadAt(data, account, figures.values || {});
     return { minor: figures.now, currency: figures.currency };
   };
   Promise.all(data.accounts.map((account) => read(account).catch((failure) => {
@@ -170,6 +183,10 @@ function bflReadHtml(account, month, tab) {
   const figures = read && typeof bankFigures === 'function' ? bankFigures() : null;
   if (!figures) return '';
   if (tab === 'all') return '<div data-testid="bank-flow-check">' + bankSummaryFiguresHtml(figures) + bankSoOnTheWayHtml() + '</div>';
+  return bflSignHtml();
+}
+/** step 4: the sign-off button, or the one sentence why there is none or it is shut */
+function bflSignHtml() {
   const refused = typeof bkbActRefusal === 'function' ? bkbActRefusal() : '', drawn = refused ? '' : bankStoreSignButton();
   const held = /data-testid="bank-signoff" disabled[^>]*? title="([^"]*)"/.exec(drawn), why = held && drawn.indexOf('bank-signoff-why') < 0 ? held[1] : ''; /* the greyed button's own reason, said as a sentence (already escaped) */
   return '<div data-testid="bank-flow-sign">' + (drawn || '<p class="pe-note">' + bkstE(refused || tx('Only the owner can sign off.')) + '</p>') + (why ? '<p class="pe-note" data-testid="bank-flow-sign-why">' + why + '</p>' : '') + '</div>';
@@ -184,9 +201,15 @@ function bflStepBody(data, account, month, tab) {
   if (read) return read + (tab === 'months' && row && bkcSigned(account, month) ? bhtMonthRow(account, row) : '') ;
   return row ?'<div data-testid="bank-flow-month-row">' + bhtMonthRow(account, row) + '</div>' : '<p class="pe-note">' + bkstE(tx('No statement')) + '</p>';
 }
+/** the months before and after that have a statement, so nobody is held on one month */
+function bflBesideHtml(data, account, month) {
+  const has = data.months.filter((one) => bflFilesOf(data, account, one).length), before = has.filter((one) => one < month).pop(), after = has.find((one) => one > month);
+  const press = (target, words, testid) => bflPress('month', account, target, bkstE(words), testid, 'bks-btn');
+  return '<div class="bfl-tools" data-testid="bank-flow-beside">' + (before ? press(before, '‹ ' + bkstMonth(before), 'bank-flow-before') : '') + (after ? press(after, bkstMonth(after) + ' ›', 'bank-flow-after') : '') + '</div>';
+}
 function bflMonthHtml(data, account) {
   const month = BANK_HUB.month, tab = bflStepOf(BANK_HUB.tab);
-  return '<div class="bfl" data-testid="bank-flow-month"><h3>' + bkstE(bkhMonthLong(month) + ' · ' + bkstAccountName(account)) + '</h3>' + bflStepsHtml(account, month, tab) + bflStepBody(data, account, month, BANK_HUB.tab) + '</div>';
+  return '<div class="bfl" data-testid="bank-flow-month"><h3>' + bkstE(bkhMonthLong(month) + ' · ' + bkstAccountName(account)) + '</h3>' + bflBesideHtml(data, account, month) + bflStepsHtml(account, month, tab) + bflStepBody(data, account, month, BANK_HUB.tab) + '</div>';
 }
 /* ── the page ── */
 /** draw the flow into the Bank host: false when the switch is off or the box has not answered */
@@ -204,4 +227,12 @@ function bflDrawn(host) {
 }
 /** the title row's one button: add a statement, wherever the person stands */
 const bflPrimaryHtml = () => (typeof bkaMay === 'function' && bkaMay() ? '<button type="button" data-cbsid="CMP005" class="bkp-pri" data-testid="bank-flow-add" onclick="bankAddOpen()">' + bkstE(tx('Add a statement')) + '</button>' : '');
+/** the menu's Bank always opens the Bank home, from wherever the person stands */
+function bflMenuHome(event) {
+  if (!bflOn() || !event.target.closest || !event.target.closest('#nav .nav-btn[data-view="bank"]')) return;
+  Object.assign(BANK_HUB, { acct: null, tab: 'statements', month: '' });
+  BFL.year = false;
+  if (/^#bank\//.test(location.hash)) history.replaceState(null, '', '#bank');
+}
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', bflMenuHome, true);
 if (typeof module !== 'undefined') module.exports = { bflOn, bflEnds, bflStepOf, bflApart, bflTotal };
