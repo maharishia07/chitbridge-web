@@ -26,4 +26,10 @@
 .do-titled .cb-figure-controls { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 .do-titled .inp { width: auto; }
 .do-titled label, .cb-figure .cb-figure-controls label { display: flex; flex-direction: row; gap: 8px; align-items: center; cursor: pointer; white-space: nowrap; }
+/* how far the books reach: small, on the line of the period box. On a phone the box gives way, so it takes no line of its own */
+.do-through { color: var(--muted, #6f6450); font-size: var(--fs-1, 12px); white-space: nowrap; }
+@media (max-width: 680px) {
+  .do .cb-figure-controls:has(.do-through), .do-titled .cb-figure-controls:has(.do-through) { flex-wrap: nowrap; gap: 8px; }
+  .do .cb-figure-controls:has(.do-through) select, .do-titled .cb-figure-controls:has(.do-through) select { flex: 0 1 auto; min-width: 0; }
+}
 @media print { .do-titled { display: none; } }

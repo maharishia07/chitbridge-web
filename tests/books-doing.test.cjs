@@ -10,7 +10,7 @@ const path = require('path');
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => String(values[key]));
 const kept = {}, drawn = [];
 Object.assign(global, {
-  esc: (s) => String(s), tx: (s) => s, txf: fill, bkMoney: (minor) => 'M' + minor, shopDay: (day) => 'D' + day,
+  esc: (s) => String(s), tx: (s) => s, txf: fill, bkMoney: (minor) => 'M' + minor, shopDay: (day) => 'D' + day, bkDate: (day) => 'B' + day,
   localStorage: { getItem: (key) => (key in kept ? kept[key] : null), setItem: (key, value) => { kept[key] = value; } },
   cbStoreRead: (key, fallback) => (key in kept ? kept[key] : fallback),
   document: { getElementById: () => null },
@@ -50,6 +50,10 @@ for (const lang of ['hi', 'ta', 'ar', 'fr']) {
 
 /* ── the figures ── */
 let html = show(answer());
+/* how far the books reach stands beside the period box, so a time with nothing entered does not read as a bad one; no day from the server, nothing said */
+assert.ok(html.includes('data-testid="do-through">Books in to B2026-12-20</small>') && html.indexOf('data-testid="do-through"') < html.indexOf('cb-figure-item'), 'how far the books reach is said above the figures: ' + html);
+assert.ok(!show(answer({ books_through: undefined })).includes('do-through') && !show(answer({ books_through: null })).includes('do-through') && !show(answer({ books_through: '' })).includes('Books in to'), 'no day sent: nothing said');
+html = show(answer());
 assert.ok(/cb-figure-item-income"[^>]*aria-pressed="true"/.test(html) && /cb-figure-item-expense"[^>]*aria-pressed="false"/.test(html) && /cb-figure-item-profit/.test(html), 'three figures are choices, Income chosen at first');
 assert.ok(/<a class="cb-figure-item" data-testid="cb-figure-item-cash" href="#bank">/.test(html) && html.includes('on D2026-12-26'), 'Cash and bank opens the Bank page, with its day');
 assert.ok(!/do-risk|#risk|What can go wrong|Recent average|Compare with/.test(html), 'no line to Risk & Compliance and no compare box');

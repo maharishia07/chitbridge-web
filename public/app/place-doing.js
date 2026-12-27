@@ -159,11 +159,13 @@ function doReturnOwedBox(owed, earlier) {
 function doOwedRow(answer) {
   return '<section class="do-card do-owes">' + doSideBox('owed', tx('Customers owe you'), answer.to_collect) + doSideBox('owe', tx('You owe suppliers'), answer.to_pay) + doReturnBox(answer) + '</section>';
 }
-/** the two boxes at the title: which time, and last year */
+/** how far the books reach (the server's newest entry day): a time with nothing entered must not read as a bad one. Nothing where no day is sent */
+const doThrough = (answer) => (answer && answer.books_through ? '<small class="do-through" data-testid="do-through">' + esc(txf('Books in to {date}', { date: bkDate(answer.books_through) })) + '</small>' : '');
+/** the two boxes at the title (which time, and last year), and how far the books reach beside them */
 function doControls(answer) {
   const times = DO_PERIODS.map((item) => '<option value="' + item[0] + '"' + (item[0] === DOING.period ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('');
   return '<select data-cbsid="BKS026-S04" class="inp" data-testid="do-pick" aria-label="' + esc(tx('Which period')) + '" onchange="doPick(this.value)">' + times + '</select>' +
-    (answer && doHasPast(answer) ? '<label><input data-cbsid="BKS026-I01" type="checkbox" data-testid="do-last"' + (doTicked(answer) ? ' checked' : '') + ' onchange="doLast(this.checked)">' + esc(tx('Last year')) + '</label>' : '');
+    (answer && doHasPast(answer) ? '<label><input data-cbsid="BKS026-I01" type="checkbox" data-testid="do-last"' + (doTicked(answer) ? ' checked' : '') + ' onchange="doLast(this.checked)">' + esc(tx('Last year')) + '</label>' : '') + doThrough(answer);
 }
 /** the state's own sentence, where there are no figures to show */
 function doSay() {
