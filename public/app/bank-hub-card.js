@@ -48,7 +48,7 @@ function bhcNextOf(shown, account) {
 const bhcSaysTwice = (next) => !!next.go && (next.once || next.words.indexOf(next.go) === 0 || (/^(Add|Sign off) /.test(next.words) && next.words.split(' ')[0] === next.go.split(' ')[0]));
 /** one month's look for its chip: the tone, the mark and the word */
 function bhcLookOf(data, chip) {
-  const look = bhnMonthLook(chip.kind, chip.month < String(data.today || '').slice(0, 7));
+  const look = bhnMonthLook(chip.kind, chip.month < String(data.today || (typeof bkToday === 'function' ? bkToday() : '')).slice(0, 7));
   return { month: chip.month, kind: chip.kind, tone: look.tone, mark: look.mark, words: look.tone === 'due' && chip.kind === 'statement' ? tx('Not signed off') : chip.words };
 }
 /** months side by side with the same kind and tone become ONE run: the signed ones, and the open ones too when `open` says so */

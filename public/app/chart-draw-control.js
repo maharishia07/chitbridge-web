@@ -189,11 +189,11 @@
   }
 
   /** the pulled line with its grip in the left gutter; parked at the open end while nothing is cut */
-  function pullLine(view) {
+  function pullLine(view, held) {
     var parked = view.below ? TOP_Y - 4 : BASE_Y;
     var y = view.level === null ? parked : Math.max(TOP_Y - 4, Math.min(BASE_Y, heightOf(Math.min(view.level, view.scale.most), view.scale))); /* sum-ok: drawing geometry, no figure is made */
     var words = view.level === null ? translated('pull') : view.options.format(view.level);
-    return '<line class="cbctl-pull" x1="0" x2="100%" y1="' + y + '" y2="' + y + '"/><g class="cbctl-grab" data-cbctl-pull><line class="cbctl-pull-hit" x1="0" x2="100%" y1="' + y + '" y2="' + y + '"/><rect class="cbctl-grip-hit" x="-74" y="' + (y - 16) + '" width="74" height="32"/><rect class="cbctl-grip" x="-72" y="' + (y - 10) + '" width="70" height="20" rx="6"/>' +
+    return '<line class="cbctl-pull" x1="0" x2="100%" y1="' + y + '" y2="' + y + '"/><g class="cbctl-grab" data-cbctl-pull' + (held || '') + '><line class="cbctl-pull-hit" x1="0" x2="100%" y1="' + y + '" y2="' + y + '"/><rect class="cbctl-grip-hit" x="-74" y="' + (y - 16) + '" width="74" height="32"/><rect class="cbctl-grip" x="-72" y="' + (y - 10) + '" width="70" height="20" rx="6"/>' +
       '<text class="cbctl-grip-words" x="-37" y="' + (y + 4) + '" text-anchor="middle">' + escape(words) + '</text></g>';
   }
 
@@ -207,9 +207,11 @@
     var names = view.options.plain ? ['Show entries under this amount', 'Show entries of at least this amount'] : ['Show payments under this amount', 'Show payments of at least this amount'];
     var label = translated(names[view.below ? 0 : 1]);
     var now = view.level === null ? (view.below ? view.scale.most : 0) : view.level;
-    return '<svg class="cbctl-plot" width="100%" height="' + HEIGHT + '" tabindex="0" role="slider" aria-orientation="vertical" aria-label="' + escape(label) + '"' + codeOf(options, 'line') +
-      ' aria-valuemin="0" aria-valuemax="' + view.scale.most / 100 + '" aria-valuenow="' + now / 100 + '" aria-valuetext="' + escape(wordsOfLevel(view)) + '">' + /* sum-ok: drawing geometry, no figure is made */
-      sideScale(view) + monthBox(view) + rules(view) + marks(view) + monthNames(view) + pullLine(view) + words(view) + '</svg>';
+    var held = ' tabindex="0" role="slider" aria-orientation="vertical" aria-label="' + escape(label) + '" aria-valuemin="0" aria-valuemax="' + view.scale.most / 100 + '" aria-valuenow="' + now / 100 + '" aria-valuetext="' + escape(wordsOfLevel(view)) + '"'; /* sum-ok: drawing geometry, no figure is made */
+    /* where a month's name can be pressed the slider is the pulled line itself: a slider may hold no press inside it (screen readers do not reach it) */
+    var inside = Boolean(options.onMonth);
+    return '<svg class="cbctl-plot" width="100%" height="' + HEIGHT + '"' + (inside ? ' role="group" aria-label="' + escape(label) + '"' : held) + codeOf(options, 'line') + '>' +
+      sideScale(view) + monthBox(view) + rules(view) + marks(view) + monthNames(view) + pullLine(view, inside ? held : '') + words(view) + '</svg>';
   }
 
   function legend(view) {
@@ -252,6 +254,9 @@
     var host = hostOf(id);
     if (host) host.querySelector(selector).focus();
   }
+
+  /** what holds the keyboard: the whole plot, or the pulled line where the plot holds pressable months */
+  var keyed = function (view) { return view && view.options.onMonth ? '.cbctl-grab' : '.cbctl-plot'; };
 
   /** tell the caller the new level of the pulled line (the other limit is cleared: one line, one side), only when it moved */
   function move(id, level) {
@@ -328,13 +333,13 @@
     var level = keyLevel(event.key, view);
     if (level === undefined) return;
     event.preventDefault();
-    if (move(id, level)) focusOn(id, '.cbctl-plot');
+    if (move(id, level)) focusOn(id, keyed(view));
   }
 
   /** the keyboard on the chart for a mouse pull: no ring round the whole plot, the arrows work from where the mouse left it */
   function keyboardTo(id) {
     var host = hostOf(id);
-    var plot = host && host.querySelector('.cbctl-plot');
+    var plot = host && host.querySelector(keyed(instances[dragging]));
     if (!plot) return;
     if (plot.style) plot.style.outline = 'none'; /* Chrome draws the keyboard's ring on a focus given by script, asked or not */
     plot.focus({ preventScroll: true });
@@ -362,7 +367,7 @@
     '.cbctl-legend{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--muted-2,var(--grey,#5E594D));font-size:12px}' +
     '.cbctl{-webkit-user-select:none;user-select:none}.cbctl-grab{cursor:ns-resize;touch-action:none}.cbctl-pull-hit{fill:none;stroke:transparent;stroke-width:15}.cbctl-grip-hit{fill:transparent;stroke:none}' +
     '.cbctl-plot{display:block;overflow:visible;cursor:default;margin-left:72px;width:calc(100% - 76px)}' +
-    '.cbctl-side:focus-visible,.cbctl-plot:focus-visible{outline:3px solid var(--amber,#B4690E);outline-offset:2px}' +
+    '.cbctl-side:focus-visible,.cbctl-plot:focus-visible,.cbctl-grab:focus-visible{outline:3px solid var(--amber,#B4690E);outline-offset:2px}' +
     '.cbctl-mark{cursor:pointer}.cbctl-hit{fill:transparent}.cbctl-in{fill:var(--accent,#1f5f5b)}.cbctl-out{fill:none;stroke:var(--muted-2,var(--grey,#5E594D));stroke-width:1.5}.cbctl-out .cbctl-hit,.cbctl-held .cbctl-hit{stroke:none}' +
     '.cbctl-held{fill:var(--amber,#B4690E)}.cbctl-held.cbctl-off{fill:none;stroke:var(--amber,#B4690E);stroke-width:1.5}.cbctl-mark .cbctl-seen{fill:none;stroke:var(--ink,#1D1B16);stroke-width:2.5}' +
     '.cbctl-usual{stroke:var(--accent,#1f5f5b);stroke-width:1.5}.cbctl-limit{stroke:var(--warn-2,var(--amber,#B4690E));stroke-width:1.5;stroke-dasharray:3 4}.cbctl-break{stroke:var(--muted-2,var(--grey,#5E594D));stroke-width:1;stroke-dasharray:1 6}' +
