@@ -262,7 +262,7 @@
     var find = '<input type="search" data-testid="jn-pick-find" placeholder="' + escapeHtml(words('Find a client')) + '" aria-label="' + escapeHtml(words('Find a client')) + '" style="box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;font:inherit;margin-bottom:8px">';
     var none = '<p data-testid="jn-pick-none">' + escapeHtml(words('No client has given you an access that lets you write a journal.')) + '</p>';
     return '<h3 style="margin:0 0 10px">' + escapeHtml(words('New journal: which client?')) + '</h3>' + (able.length ? find + '<div style="max-height:50vh;overflow:auto">' + rows + '</div>' : none) +
-      '<div style="text-align:right;margin-top:10px"><button type="button" class="ix-door" data-testid="jn-pick-no">' + escapeHtml(words('Cancel')) + '</button></div>';
+      '<div style="text-align:right;margin-top:10px"><button type="button" class="bp-bandtab" style="min-height:44px;padding:0 18px" data-testid="jn-pick-no">' + escapeHtml(words('Cancel')) + '</button></div>';
   }
 
   function wirePick(box) {
