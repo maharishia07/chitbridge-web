@@ -14,8 +14,8 @@ const BFL_PICK = { key: '', on: {}, own: {}, all: {}, asked: false, holds: false
 function bflPickRows(month) {
   const sheet = typeof bulkSheet === 'function' ? bulkSheet() : null;
   if (!sheet || !sheet.ctl) return [];
-  const view = sheet.ctl.view(), results = view.results || {};
-  const open = (view.items || []).filter((item) => item && item.line && item.state !== 'closed' && !(results[item.key] && (results[item.key].ok || results[item.key].same)));
+  /* the page's ONE grouping says which lines are still open (a line the books hold is 'done' and is never offered again) */
+  const groups = bghGroups(), open = [].concat(...[].concat(groups.sure, groups.likely, groups.needs).map((group) => group.items)).filter((item) => item && item.line);
   const out = open.filter((item) => item.line.debit_minor > 0), latest = out.map((item) => String(item.line.date || '')).sort().pop() || '';
   const flags = typeof bgpFlags === 'function' ? bgpFlags(out, latest, out) : {};
   return open.filter((item) => String(item.line.date || '').startsWith(month))
