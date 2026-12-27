@@ -140,12 +140,18 @@ let cheque = {};
     await page.waitForTimeout(6000);
     const second = await all();
     await shot(page, '8-history-laptop');
-    console.log('  .. November items: ' + (await page.evaluate(() => JSON.stringify(window.bulkSheet().ctl.view().items.filter((one) => one.line && /2026-11/.test(one.line.date)).map((one) => ({ words: one.line.narration, class: one.event && one.event.class, tax: one.event && one.event.tax_kind, state: one.state, needs: one.needs, blockers: one.blockers, why: one.why, source: one.source && one.source.narration, rule: one.rule_flag }))))));
+    console.log('  .. November items: ' + (await page.evaluate(() => JSON.stringify(bulkSheet().ctl.view().items.filter((one) => one.line && /2026-11/.test(one.line.date)).map((one) => ({ words: one.line.narration, class: one.event && one.event.class, tax: one.event && one.event.tax_kind, state: one.state, needs: one.needs, blockers: one.blockers, why: one.why, source: one.source && one.source.narration, rule: one.rule_flag, invoice: [one.event && one.event.tax_invoice, one.tax_invoice], tax_minor: one.tax && one.tax.tax_minor, resolveWhy: one.resolveWhy, ready: one.ready }))))));
     console.log('  .. November lines: '+ (await page.locator(id('bank-flow-line')).allInnerTexts()).map(flat).join(' ; '));
     ok(/^2 of 2/.test(second.picked) && !(await page.locator(id('bank-flow-need')).count()), 'the second statement comes answered by history (saw ' + second.picked + ' ' + (await text(page, 'bank-flow-need')) + ')');
     if (!(await page.locator(id('bank-flow-need')).count())) {
       await page.click(id('bank-flow-accept'));
       await page.waitForTimeout(1500);
+      const confirm = page.getByRole('button', { name: 'Confirm', exact: true }); /* November opens apart from the books (the sale is not in): the page asks first */
+      if (await confirm.count()) {
+        await shot(page, '8b-opens-apart');
+        await confirm.last().click();
+        await page.waitForTimeout(2500);
+      }
       await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
       await page.waitForTimeout(9000);
       await home(page);
