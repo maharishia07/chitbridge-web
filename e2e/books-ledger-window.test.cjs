@@ -75,7 +75,7 @@ assert.strictEqual(/#[0-9a-fA-F]{3,6}\b|rgb\(/.test(source), false);
 ok('the window names no colour of its own, so both themes follow the page');
 /* a read that fails is said in words, and a read that works is drawn with every word through tx */
 const opened = async (read) => {
-  const node = { innerHTML: '', open: false, showModal: () => {}, setAttribute: () => {}, addEventListener: () => {}, querySelector: () => ({ scrollTop: 0 }), contains: () => false, remove: () => {} };
+  const node = { innerHTML: '', open: false, showModal: () => {}, setAttribute: () => {}, addEventListener: () => {}, querySelector: () => ({ scrollTop: 0, querySelector: () => null }), contains: () => false, remove: () => {} };
   let made = false;
   global.document = { activeElement: null, getElementById: (id) => (id === 'lw_sheet' && made ? node : null), createElement: () => node, head: { appendChild: () => {} }, body: { appendChild: () => { made = true; } } };
   global.addEventListener = () => {};
@@ -105,7 +105,7 @@ const opened = async (read) => {
   assert.ok(at('ledger-window-count') > at('ledger-window-list') && html.split('ledger-window-count').length === 2, 'the count is at the foot, said once');
   ok('one row on top, the headings order the list, the count at the foot');
   /* a wider read that fails keeps what is on screen and says so */
-  const kept = { innerHTML: '', open: false, showModal: () => {}, setAttribute: () => {}, addEventListener: () => {}, querySelector: () => ({ scrollTop: 0 }), contains: () => false, remove: () => {} };
+  const kept = { innerHTML: '', open: false, showModal: () => {}, setAttribute: () => {}, addEventListener: () => {}, querySelector: () => ({ scrollTop: 0, querySelector: () => null }), contains: () => false, remove: () => {} };
   global.document.getElementById = () => kept;
   global.bkDrillReadAll = () => Promise.resolve(Object.assign({ account: { name: 'Bank' } }, reply));
   await global.CBLedgerWindow.open('1500', '2026-09-01', '2026-09-30', null);
@@ -164,7 +164,7 @@ const opened = async (read) => {
   global.bkDrillFigure = vm.runInNewContext('(' + drill + ')', { window: { CBMoney: global.CBMoney }, Number });
   const rent = { currency: 'AUD', account: { name: 'Rent' }, opening_minor: 20000, closing_minor: 50000, lines: [{ date: '2026-12-02', dr_minor: 30000, cr_minor: 0 }] };
   const from = async (line) => {
-    const node = { innerHTML: '', open: false, showModal: () => {}, setAttribute: () => {}, addEventListener: () => {}, querySelector: () => ({ scrollTop: 0 }), contains: () => false, remove: () => {} };
+    const node = { innerHTML: '', open: false, showModal: () => {}, setAttribute: () => {}, addEventListener: () => {}, querySelector: () => ({ scrollTop: 0, querySelector: () => null }), contains: () => false, remove: () => {} };
     global.document.getElementById = () => node;
     global.bkDrillReadAll = () => Promise.resolve(Object.assign({}, rent));
     await global.CBLedgerWindow.open('6110', '2026-12-01', '2026-12-31', null, line);
@@ -196,7 +196,7 @@ const opened = async (read) => {
   row.lit = {};
   const cells = [cell('2026-11-30'), cell('2026-12-02'), cell('2026-12-03')], rows = [row('2026-12-02'), row('2026-12-03'), row('2026-11-30')], shown = [];
   const lit = () => cells.filter((one) => one.getAttribute('aria-selected') === 'true').map((one) => one.getAttribute('data-cbcal-day'));
-  const sheet = { innerHTML: '', open: false, showModal: () => {}, setAttribute: () => {}, addEventListener: () => {}, querySelector: () => ({ scrollTop: 0 }), contains: () => false, remove: () => {},
+  const sheet = { innerHTML: '', open: false, showModal: () => {}, setAttribute: () => {}, addEventListener: () => {}, querySelector: () => ({ scrollTop: 0, querySelector: () => null }), contains: () => false, remove: () => {},
     querySelectorAll: (selector) => (selector === '.lw-row' ? rows : cells) };
   global.document.getElementById = () => sheet;
   global.CBMonthFollow = { tie: () => ({ show: (item, month) => shown.push(item.getAttribute('data-cbcal-day') + ' ' + month) }), monthAtTop: () => '' };
