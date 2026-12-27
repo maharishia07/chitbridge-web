@@ -19,3 +19,8 @@
   .tl-act{grid-column:1 / -1;text-align:left}
 }
 @media print{.tl-act{display:none}}
+.tl-open>summary{list-style:none;cursor:pointer}
+.tl-open>summary::-webkit-details-marker{display:none}
+.tl-each{margin:0;padding:4px 6px 8px 140px;list-style:none;border-bottom:1px solid var(--line-3)}
+.tl-each li{display:flex;flex-wrap:wrap;gap:4px 18px;padding:6px 0;font-size:13px}
+@media (max-width:640px){.tl-each{padding-left:6px}}

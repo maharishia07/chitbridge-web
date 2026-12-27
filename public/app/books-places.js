@@ -16,7 +16,7 @@ const BOOKS_PLACES = {
   dueslist: { views: ['dues', 'receivables'], menu: ['receivables'], js: ['cb-tile-list', 'dues-side', 'dues-list'], css: ['cb-tile-list'], page: 'duesListPage' },
   paylist: { views: ['payables'], menu: [], js: ['cb-tile-list', 'dues-side', 'place-paylist'], css: ['cb-tile-list', 'place-paylist'] },
   plmonths: { views: ['pl'], menu: [] },
-  todolist: { views: ['todo'], menu: [] },
+  todolist: { views: ['todo'], menu: [], js: ['return-words', 'place-todolist'], css: ['place-todolist'] },
   doing: { views: ['overview'], menu: [], js: ['figure-page', 'place-doing'], css: ['figure-page', 'place-doing'] },
   newentry: { views: [], menu: [] },
   periodend: { views: ['periodend'], menu: ['lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose'] },

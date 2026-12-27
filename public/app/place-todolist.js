@@ -12,20 +12,18 @@
  */
 (function (root) {
   'use strict';
-  const RETURN_LINES = 3; /* the returns past their day that get a line each; the rest share one */
   const GROUPS = [['late', 'Late'], ['soon', 'Coming'], ['tidy', 'No fixed day']];
   let host = null;
 
   const dayWords = (day) => CBLocale.date(day, { day: '2-digit', month: 'short', year: '2-digit' });
   function farWords(days) {
     if (days === 0) return tx('today');
-    if (days === -1) return tx('1 day late');
     if (days === 1) return tx('in 1 day');
-    return days < 0 ? txf('{n} days late', { n: -days }) : txf('in {n} days', { n: days });
+    return days < 0 ? root.CBReturnWords.lateWords(-days) : txf('in {n} days', { n: days });
   }
   /** the By when cell: the server's day and how far it is; the late customers say Now; a row with no fixed day says so; a late row with no day says nothing */
   function whenHtml(line) {
-    if (line.by) return '<span class="tl-day">' + esc(dayWords(line.by)) + '</span><span class="tl-far">' + esc(farWords(line.days)) + '</span>';
+    if (line.by) return '<span class="tl-day">' + esc(dayWords(line.by)) + '</span>' + (line.days === null ? '' : '<span class="tl-far">' + esc(farWords(line.days)) + '</span>');
     if (line.kind === 'customers_late') return '<span class="tl-day">' + esc(tx('Now')) + '</span><span class="tl-far">' + esc(tx('all past their day')) + '</span>';
     return line.group === 'tidy' ? '<span class="tl-far">' + esc(tx('When you can')) + '</span>' : '';
   }
@@ -39,15 +37,13 @@
     const amount = amountOf(row);
     return amount.minor === null || amount.minor === undefined || typeof bkMoney !== 'function' ? '' : esc(bkMoney(amount.minor, amount.currency));
   }
-  /** one line per row; the returns past their day get one each, the oldest first, then one for the rest */
+  /** one line per row; several returns past their day are ONE line that opens into them, oldest first (the server's count and order) */
   function linesOf(row, index) {
     const plain = { kind: row.kind, group: row.group || 'tidy', by: row.by, days: row.days, words: row.words, amount: amountHtml(row), row, index };
-    const returns = row.kind === 'return_overdue' && Array.isArray(row.items) ? row.items.filter((item) => item.due && item.form).sort((a, b) => (a.due < b.due ? -1 : 1)) : [];
-    if (returns.length < 2) return [plain];
-    const lines = returns.slice(0, RETURN_LINES).map((item) => Object.assign({}, plain, { by: item.due, days: -item.days_late, words: txf('{form} {period} is not closed in the books. Close the period, or lodge it and say so when you close the year.', { form: item.form, period: item.label }) }));
-    const rest = returns.length - lines.length;
-    if (rest) lines.push(Object.assign({}, plain, { by: null, words: rest === 1 ? tx('1 more return is past its day.') : txf('{n} more returns are past their day.', { n: rest }) }));
-    return lines;
+    const items = row.kind === 'return_overdue' && Array.isArray(row.items) ? row.items.filter((item) => item.due && item.form) : [];
+    if (!items.length) return [plain];
+    const count = Number(row.count) || items.length;
+    return [Object.assign(plain, { by: items[0].due, days: null, words: root.CBReturnWords.sentence(count, items[0]), each: count > 1 ? items : null })];
   }
   /* the row's one button, only when the server named an action; a row the server could not check waits */
   function buttonHtml(line, filled) {
@@ -55,8 +51,22 @@
     if (!action.screen && !action.label) return '';
     return '<button data-cbsid="BKS001-B05" type="button" class="act' + (filled ? '' : ' ghost') + ' tl-go" data-testid="todo-go-' + esc(line.kind) + (line.again ? '-' + line.again : '') + '" data-i="' + line.index + '"' + (todoOff(line.row) ? ' disabled' : '') + '>' + esc(action.label || tx('Open')) + '</button>';
   }
+  /** the returns inside the one line: period, due day, how late, and the way to it */
+  function eachHtml(line) {
+    const label = (line.row.action || {}).label || tx('Open');
+    return '<ul class="tl-each">' + line.each.map((item, at) => '<li data-testid="todo-return-' + at + '"><span>' + esc(item.label) + '</span><span>' + esc(txf('due {day}', { day: dayWords(item.due) })) + '</span><span>' +
+      esc(root.CBReturnWords.lateWords(item.days_late)) + '</span><button type="button" class="tl-link tl-go" data-testid="todo-go-' + esc(line.kind) + '-' + at + '" data-i="' + line.index + '">' + esc(label) + '</button></li>').join('') + '</ul>';
+  }
+  /** one line that opens in place: the house's own open and close row, the line itself is what is pressed */
+  function openHtml(line, filled) {
+    return '<details class="tl-open" data-testid="todo-row-' + esc(line.kind) + '" data-kind="' + esc(line.kind) + '" data-group="' + esc(line.group) + '">' +
+      '<summary class="tl-line" data-group="' + esc(line.group) + '"><div class="tl-when">' + whenHtml(line) + '</div>' +
+      '<div class="tl-what" data-testid="todo-words-' + esc(line.kind) + '">' + esc(line.words) + '</div><div class="tl-amt mono">' + line.amount + '</div>' +
+      '<div class="tl-act"><span class="act' + (filled ? '' : ' ghost') + '" data-testid="todo-open-' + esc(line.kind) + '">' + esc(txf('Show the {n}', { n: line.each.length })) + '</span></div></summary>' + eachHtml(line) + '</details>';
+  }
   function lineHtml(line, filled) {
     const off = todoOff(line.row);
+    if (line.each && !off) return openHtml(line, filled);
     return '<div class="tl-line' + (off ? ' off' : '') + '" data-testid="todo-row-' + esc(line.kind) + (line.again ? '-' + line.again : '') + '" data-kind="' + esc(line.kind) + '" data-group="' + esc(line.group) + '">' +
       '<div class="tl-when">' + (off ? '' : whenHtml(line)) + '</div>' +
       '<div class="tl-what" data-testid="todo-words-' + esc(line.kind) + (line.again ? '-' + line.again : '') + '">' + esc(off ? tx('Starts after an update') : line.words) + '</div>' +
