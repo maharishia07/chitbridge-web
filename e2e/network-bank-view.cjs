@@ -73,6 +73,9 @@ async function layout(page, tag, width) {
   }));
   ok(look.square !== 'rgba(0, 0, 0, 0)', tag + ' · the month squares are painted (' + look.square + ')');
   ok(look.boxed === '2px', tag + ' · the chosen count is boxed');
+  const missing = page.locator('.bpb-sq i.none');
+  if (width > 700 && (await missing.count())) ok((await missing.first().evaluate((node) => getComputedStyle(node).borderTopStyle)) === 'dashed', tag + ' · a missing month is drawn as a dashed square');
+  if (width >= 1100) ok(await page.evaluate(() => { const box = document.querySelector('.bpb-wrap'); return box.scrollWidth <= box.clientWidth + 1; }), tag + ' · every column is in sight, Why too');
   if (width >= 1100) ok((await page.locator('.bpb-row .bpb-name b').first().evaluate((node) => node.offsetHeight)) <= 26, tag + ' · a client name stands on one line');
 }
 
