@@ -19,10 +19,9 @@ const RISK = {
 };
 /* the menu's views in the menu's order (A1), plus Bank and the Month & year end pages — [tab id, label, a test id that only that screen paints] */
 const VIEWS = [
-  ['todo', 'To do', '[data-testid="todo-list"]'], ['overview', 'How we are doing', '[data-testid="ov"]'], ['risk', 'Risk & Compliance', '[data-testid="rk-summary"]'],['daybook', 'Day book', '[data-testid^="db-entry-"]'], ['ledgers', 'Ledgers', '[data-testid="lt-band-people"]'],
+  ['todo', 'To do', '[data-testid="todo-list"]'], ['bank', 'Bank', '[data-testid="bank-form"], [data-testid="bank-none"]'], ['daybook', 'Day book','[data-testid^="db-entry-"]'], ['ledgers', 'Ledgers', '[data-testid="lt-band-people"]'],
   ['tb', 'Trial balance', '[data-testid="tb-balanced"]'], ['pl', 'Profit and loss', '[data-testid="pl-profit"]'],
   ['bs', 'Balance sheet', '[data-testid="bs-balanced"]'], ['compare', 'Parallel run', '[data-testid="cmp"]'],   /* PR1 (e2e/walk-compare.cjs walks it) */
-  ['bank', 'Bank', '[data-testid="bank-form"], [data-testid="bank-none"]'],
   /* A1 (Athi, 2026-10-03 · T20/T21): Outstandings > Receivables · Payables · Bills · Cheques; Waiting is not a menu item (a failed posting is a To do item) */
   /* ACC-175: Dues (both sides together) has its own button, first in Outstandings; the bills item is named "Invoices and bills" */
   ['dues', 'Dues', '[data-testid="dues-list"]'], ['receivables', 'Receivables', '[data-testid="dues-side-rcv"]'], ['payables', 'Payables', '[data-testid="dues-side-pay"]'],
@@ -34,6 +33,8 @@ const VIEWS = [
   ['accounts', 'Shop ledgers', '[data-testid="ac_name"]'],
   ['movein', 'Move in', '[data-testid="mi-steps"]'],   /* IM1: move in from Xero / QuickBooks (e2e/walk-move-in.cjs walks it) */
   ['rates', 'Rates', '[data-testid="fx"]'], ['delegate', 'Delegate work', '[data-testid="emp-give"]'], ['access', 'Who can see my books', '[data-testid="bg-head"]'],   /* FX1: exchange rates, the last Setup item (e2e/walk-fx.cjs walks it) */
+  /* Athi, 2026-12-27: last, with no heading of their own */
+  ['overview', 'How we are doing', '[data-testid="ov"]'], ['risk', 'Risk & Compliance', '[data-testid="rk-summary"]'],
 ];
 /* the control accounts' own statements: every line carries its party_id; the cashier (`by`) is the owner, never the party */
 const LINE = (id, date, no, party, dr, cr, run, kind, by) => ({ date, what: kind === 'purchase' ? 'Purchase' : 'Sale', ref: null, party_id: party, source_chit_id: id, dr_minor: dr, cr_minor: cr, running_minor: run,

@@ -14,8 +14,7 @@
 /* the sidebar: the designer's NAV_ITEMS (data.js), with Bills after Dues. [id = the app's tab id, label, icon path] */
 const MENU_VIEWS = [
   ['todo', 'To do', 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9'],
-  ['overview', 'How we are doing', 'M4 20V10M10 20V4M16 20v-7M22 20H2'] /* REP-26: the owner's overview, one read (app/cap-books-overview.js) */,
-  ['risk', 'Risk & Compliance', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4'] /* REQ-RISK-COMPLIANCE: five kinds, one read, the owner and the accountant (app/cap-books-risk.js) */,
+  ['bank', 'Bank', 'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18M9 14h6'],
   ['daybook', 'Day book', 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5'],
   ['ledgers', 'Ledgers', 'M5 3h14v18H5zM9 7h6M9 11h6M9 15h4'],
   ['tb', 'Trial balance', 'M12 3v18M5 21h14M4 8h16M7 8l-3 7h6zM17 8l-3 7h6z'],
@@ -35,7 +34,6 @@ const MENU_VIEWS = [
   ] /* both sides together: To do opens it, and the Outstandings group holds its button (ACC-175) */,
   ['bills', 'Invoices and bills', 'M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4'],
   ['cheques', 'Cheques', 'M3 6h18v12H3zM7 14h5M15 10h2'],
-  ['bank', 'Bank', 'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18M9 14h6'],
   ['lock', 'Month lock', 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4'],
   ['closingstock', 'Closing stock', 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10M8 14l2 2 4-4'],
   ['assets', 'Assets & depreciation', 'M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6'],
@@ -47,7 +45,9 @@ const MENU_VIEWS = [
   ['accounts', 'Shop ledgers', 'M3 6h6l2 2h10v11H3z'],
   ['movein', 'Move in', 'M4 12h12M12 8l4 4-4 4M20 4v16'] /* IM1: move in from Xero / QuickBooks — the five exports, each file → columns → preview → import */,
   ['access', 'Who can see my books', 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 .01'] /* the second door: the owner gives, changes or ends an adviser's view (in place, books-grant-member.js; ACC-384) */,
-  ['delegate', 'Delegate work', 'M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21c0-4 4-6 8-6s8 2 8 6'] /* the People access panel mounted where the work is given (DECISIONS 19 Nov) */, ['rates', 'Rates', 'M4 7h13l-3-3M20 17H7l3 3'] /* FX1: exchange rates — a foreign bill posts at its day's rate (cap-fx.js) */
+  ['delegate', 'Delegate work', 'M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21c0-4 4-6 8-6s8 2 8 6'] /* the People access panel mounted where the work is given (DECISIONS 19 Nov) */, ['rates', 'Rates', 'M4 7h13l-3-3M20 17H7l3 3'] /* FX1: exchange rates — a foreign bill posts at its day's rate (cap-fx.js) */,
+  ['overview', 'How we are doing', 'M4 20V10M10 20V4M16 20v-7M22 20H2'] /* REP-26: the owner's overview, one read (app/cap-books-overview.js) */,
+  ['risk', 'Risk & Compliance', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4'] /* REQ-RISK-COMPLIANCE: five kinds, one read, the owner and the accountant (app/cap-books-risk.js) */,
 ];
 /* the kural of each view (docs/design/kural-kit/kurals.json routes): one per screen. The open LEDGER picks its own (cap-books.js bkKuralFor); the API does not send `ledger.kural` yet */
 const KURAL_OF = {
@@ -105,11 +105,13 @@ const isOwner = () => SESSION.role === 'entity'; /* the shop's own session is it
 const NAV_GROUPS = [
   ['', ['todo']],
   /* Waiting is retired from the menu (DECISIONS 2026-10, line 397): no button, no badge. The failed-posting list (Try again) stays reachable ONLY from To do's "waiting to be recorded" row. */
-  ['Books', ['overview', 'risk', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'compare', 'bank']],
+  ['Books', ['bank', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'compare']],
   /* Athi, 2026-10-03 (T20/T21): Outstandings > Receivables · Payables · Bills · Cheques; Dues is the two sides together and has its button, lit while open (ACC-175) */
   ['Outstandings', ['dues', 'receivables', 'payables', 'bills', 'cheques']],
   ['Period end', ['lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose']],
-  ['Setup', ['packs', 'opening', 'accounts', 'movein', 'rates', 'delegate', 'access']]
+  ['Setup', ['packs', 'opening', 'accounts', 'movein', 'rates', 'delegate', 'access']],
+  /* Athi, 2026-12-27: the two pages about the business rather than the books stand last, with no heading of their own, like To do */
+  ['', ['overview', 'risk']]
 ];
 const navFolded = () => {
   try {
