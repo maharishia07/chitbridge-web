@@ -199,7 +199,7 @@
     var host = root.document.getElementById('content');
     if (!host) return root.location.replace('/network.html');
     host.innerHTML = '<div class="en-why" data-testid="' + (unread ? 'acting-unread' : 'acting-refused') + '"></div>';
-    root.CBShell.readFailed(host.firstChild, { what: words('Your client list'), status: unread ? 0 : 403, retry: unread ? function () { root.location.reload(); } : null, back: { href: '/network.html', label: words('Back to My network') } });
+    root.CBShell.readFailed(host.firstChild, { what: words('Your client list'), status: unread ? 0 : 403, retry: unread ? function () { root.location.reload(); } : null, back: { href: '/network.html', label: words('Back to My network') } });  if (root.paintRefusedMenu) root.paintRefusedMenu(); /* the page stops here: the menu is the firm's own, not grey bars */
   }
   /** the menu entry the address names (an auditor with none lands on Bank) */
   function openingScreen(menu) {

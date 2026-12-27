@@ -421,17 +421,21 @@
     };
   }
   /**
-   * quietFirmNav() — a firm seat is never shown "Not ready yet" in a page's side menu (Athi, 23 Dec rehearsal): once the practice answer says this is a firm,
-   * the hint on each side-menu item is taken off, and an item that is not the page it is on is left out. One watcher per page; shell.js still draws the hints for every other seat.
+   * quietFirmNav() — neither an owner nor a firm is shown "Not ready yet" (Athi, 16 and 23 Dec): the hint is taken off a side-menu item and off a link, and a
+   * side-menu item that is not ready is left out unless it is the page it is on. A staff seat keeps the hints. One watcher per page; shell.js still draws them.
    */
   var meSaysFirm = false; /* /api/entities/me says is_practice (avatar.js announces it): a firm with no client yet has no practice list to say so */
+  function quietSeat() {
+    var person = root.CBAvatar && root.CBAvatar.sessionPerson && root.CBAvatar.sessionPerson();
+    return !person || person.owner || isFirm() || meSaysFirm;
+  }
   function quietFirmNav() {
     var doc = root.document;
-    if (!doc || !doc.body || !root.MutationObserver || !(isFirm() || meSaysFirm)) return;
-    [].forEach.call(doc.querySelectorAll('.nav-btn[data-sec] > .cbsh-hint'), function (hint) {
+    if (!doc || !doc.body || !root.MutationObserver || !quietSeat()) return;
+    [].forEach.call(doc.querySelectorAll('.nav-btn[data-sec] > .cbsh-hint, a[href] > .cbsh-hint'), function (hint) {
       var item = hint.parentNode;
       hint.remove();
-      if (!item.classList.contains('active')) { item.hidden = true; item.style.display = 'none'; }
+      if (item.tagName === 'BUTTON' && !item.classList.contains('active')) { item.hidden = true; item.style.display = 'none'; }
     });
   }
   function watchFirmNav() {
