@@ -11,6 +11,7 @@
 const { chromium } = require('@playwright/test');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), SHOTS = path.join(__dirname, 'shots');
+const UNIT = path.join(ROOT, 'public', 'app', 'books-journals-all.js'); /* the unit walked: the page has to ask for it */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 let pass = 0, fail = 0;
 const ok = (cond, what) => { if (cond) { pass++; console.log('  ok  ' + what); } else { fail++; console.log('  XX  ' + what); } };
@@ -42,6 +43,8 @@ async function open(browser, base, width, height, journals) {
   const page = await context.newPage();
   const errors = [], sent = [];
   page.on('pageerror', (error) => errors.push(String(error).slice(0, 200)));
+  const loaded = [];
+  page.on('request', (request) => loaded.push(new URL(request.url()).pathname));
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort()); /* registered first: the later routes win */
   await page.route('**/config.js', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: 'window.CB_API = location.origin;' }));
   await page.route('**/api/**', (route) => {
@@ -59,15 +62,16 @@ async function open(browser, base, width, height, journals) {
     localStorage.setItem('cb_locale', 'en-AU');
   }, token());
   await page.goto(base + '/index.html');
-  return { context, page, errors, sent };
+  return { context, page, errors, sent, loaded };
 }
 
 async function look(browser, base, width, height) {
   const tag = String(width);
-  const { context, page, errors, sent } = await open(browser, base, width, height, (route) => reply(route, list(ROWS)));
+  const { context, page, errors, sent, loaded } = await open(browser, base, width, height, (route) => reply(route, list(ROWS)));
   const door = await page.waitForSelector('[data-testid="jn-door"]', { timeout: 25000 }).then((node) => node.textContent(), () => '');
   ok(door === 'Journals 1', tag + ': the button counts what waits on this reader: "' + door + '" (errors: ' + errors.slice(0, 3).join(' | ') + ')');
   if (!door) { await context.close(); return; }
+  ok(loaded.indexOf('/' + path.relative(PUB, UNIT).split(path.sep).join('/')) >= 0, tag + ': the page asked for the unit under walk');
   await page.click('[data-testid="jn-door"]');
   await page.waitForSelector('[data-testid="jn-waiting-a1"]', { timeout: 15000 });
   await page.waitForSelector('[data-testid="jn-row-e1"]', { timeout: 15000 });
