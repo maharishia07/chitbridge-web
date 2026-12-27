@@ -109,7 +109,7 @@ async function home(page) {
     ok((await page.locator(id('bank-flow-year-page')).count()) === 1, 'Back returns to the months');
     /* FIN-264: December, two lines the page can answer itself. HAND: fee 10.00 out, interest 2.00 in; after Accept the books say 8.00 overdrawn, the bank 241.00 overdrawn, difference 233.00 (October and November not added) */
     await home(page);
-    await add(page, 'Date,Description,Debit,Credit,Balance\n01/12/2026,MONTHLY ACCOUNT FEE,10.00,,-243.00\n02/12/2026,CREDIT INTEREST,,2.00,-241.00', 'dec.csv');
+    await add(page, 'Date,Description,Debit,Credit,Balance\n01/12/2026,OPENING BALANCE 2026-12,,,-233.00\n01/12/2026,MONTHLY ACCOUNT FEE,10.00,,-243.00\n02/12/2026,CREDIT INTEREST,,2.00,-241.00', 'dec.csv');
     await home(page);
     await page.locator('[data-testid^="bank-flow-open-"]').first().click();
     await page.click(id('bank-flow-month-2026-12'));
