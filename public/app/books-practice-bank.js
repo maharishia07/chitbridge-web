@@ -76,16 +76,16 @@
   }
 
   /** one square a month, and how many have a statement */
-  function squares(b) {
-    var months = b.months || [];
+  function squares(facts) {
+    var months = facts.months || [];
     if (!months.length) return '';
-    var due = months.filter(function (m) { return m.have !== null; });
+    var dueMonths = months.filter(function (m) { return m.have !== null; });
     var have = months.filter(function (m) { return m.have; }).length;
     var marks = months.map(function (m) {
       if (m.have === null) return '<i class="early" title="' + escapeText(monthWord(m.month) + ' · ' + tr('before the books began')) + '"></i>';
       return '<i class="' + (m.have ? 'ok' : 'none') + '" title="' + escapeText(monthWord(m.month) + ' · ' + tr(m.have ? 'statement kept' : 'no statement')) + '"></i>';
     }).join('');
-    return '<span class="bpb-sq">' + marks + '</span><span class="sub">' + have + ' ' + escapeText(tr('of')) + ' ' + due.length + '</span>';
+    return '<span class="bpb-sq">' + marks + '</span><span class="sub">' + have + ' ' + escapeText(tr('of')) + ' ' + dueMonths.length + '</span>';
   }
   /** one balance column of the client row: the one account's figure, or how many accounts there are */
   function balanceCell(b, key) {
@@ -104,15 +104,15 @@
     return '<span class="' + (b.state === 'agree' ? 'bpb-g' : 'sub') + '">' + escapeText(tr(STATE_WORDS[b.state] || b.state)) + '</span>';
   }
   /** what is stored about the reason */
-  function reasonText(b) {
+  function reasonText(facts) {
     var said = [];
-    if (b.open_lines) said.push(b.open_lines + ' ' + tr(b.open_lines === 1 ? 'line not in books' : 'lines not in books'));
+    if (facts.open_lines) said.push(facts.open_lines + ' ' + tr(facts.open_lines === 1 ? 'line not in books' : 'lines not in books'));
     var gone = {};
-    (b.accounts || []).forEach(function (a) { (a.missing_months || []).forEach(function (m) { gone[m] = 1; }); });
+    (facts.accounts || []).forEach(function (a) { (a.missing_months || []).forEach(function (m) { gone[m] = 1; }); });
     var months = Object.keys(gone).sort();
-    var shown = (b.months || []).filter(function (m) { return m.have !== null; }).length;
+    var shown = (facts.months || []).filter(function (m) { return m.have !== null; }).length;
     if (months.length) said.push(months.length === shown && shown > 1 ? tr('no statement for the last') + ' ' + shown + ' ' + tr('months') : tr('no statement for') + ' ' + months.map(monthWord).join(', '));
-    if (!said.length && b.state === 'differ') said.push(tr('not explained by open lines'));
+    if (!said.length && facts.state === 'differ') said.push(tr('not explained by open lines'));
     return escapeText(said.join(' · '));
   }
   /** the accounts of the opened client */
