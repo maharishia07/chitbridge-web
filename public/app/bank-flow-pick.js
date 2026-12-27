@@ -53,7 +53,7 @@ function bflLineHtml(row) {
   let account = '';
   if (row.held) account = bkstE(tx('Please look: open the payee'));
   else if (row.ready) account = bkstE(bflPickAccount(row));
-  else if (bflAsksInvoice(row)) account = bkstE(bflPickAccount(row)) + ' <small>' + bkstE(tx('Tax invoice?')) + '</small>';
+  else if (bflAsksInvoice(row)) account = bkstE(bflPickAccount(row)) + (BFL_PICK.holds ? '' : ' <small>' + bkstE(tx('Tax invoice?')) + '</small>');
   else {
     account = (bflTakesPick(row) ? bflSelects('bank-flow-own', BFL_PICK.own[key] || {}, 'bflOwn', key) : '') + (item.resolveWhy ? '<small>' + bkstE(item.resolveWhy) + '</small>' : '');
   }
@@ -66,7 +66,7 @@ function bflLineHtml(row) {
     ' onchange="bflTick(this.dataset.key,this.checked)"></td><td>' + bkstE(bkDate(item.line.date)) + '</td><td>' + words + '</td><td class="num">' + money(item.line.credit_minor) + '</td><td class="num">' + money(item.line.debit_minor) + '</td><td>' + account + '</td></tr>' + open;
 }
 function bflBarHtml(rows) {
-  const ticked = bflTicked(rows), sums = bflPickSums(ticked), needs = ticked.filter((row) => !row.ready && !bflAsksInvoice(row)), asks = ticked.filter(bflAsksInvoice), moneyIn = rows.filter((row) => !row.ready && !row.held && row.item.line.credit_minor > 0).length, takes = needs.filter(bflTakesPick), held = rows.filter((row) => row.held).length, money = (minor) => bkstE(bkMoney(minor, bulkCurrency()));
+  const ticked = bflTicked(rows), sums = bflPickSums(ticked), needs = ticked.filter((row) => !row.ready && !bflAsksInvoice(row)), asks = ticked.filter(bflAsksInvoice), moneyIn = ticked.filter((row) => !row.ready && row.item.line.credit_minor > 0).length, takes = needs.filter(bflTakesPick), held = rows.filter((row) => row.held).length, money = (minor) => bkstE(bkMoney(minor, bulkCurrency()));
   const words = [txf('{n} of {total} selected', { n: ticked.length, total: rows.length }), held ? txf('{n} held: please look', { n: held }) : ''].filter(Boolean).join(' · ');
   const need = needs.length ? '<b data-testid="bank-flow-need">' + bkstE(txn('{count} line needs an account', '{count} lines need an account', needs.length, {})) + '</b>' : '';
   const common = takes.length ? '<div class="bfl-common" data-testid="bank-flow-common"><span>' + bkstE(tx('Account for the ticked lines without one')) + '</span> ' + bflSelects('bank-flow-common', BFL_PICK.all, 'bflCommon') + '</div>' : '';

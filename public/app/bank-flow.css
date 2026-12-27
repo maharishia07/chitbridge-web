@@ -57,3 +57,7 @@
   .bfl-bar .bkp-pri, .bfl-bar .bks-btn { min-width: 0; min-height: 36px; }
   .bfl-bar p, .bfl-bar .bulk-held, .bfl-bar .bfl-common { font-size: .85rem; margin: 2px 0; }
 }
+/* the page's own rule for labels and buttons under #bk_body wins over a class: the tick and Accept are said with the same weight */
+#bk_body .bfl-bar label.bulk-held { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; margin: 4px 0; }
+#bk_body .bfl-bar label.bulk-held input { width: auto; flex: 0 0 auto; }
+#bk_body .bfl-bar button.bkp-pri:not(:disabled), .bfl-bar button.bkp-pri:not(:disabled) { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
