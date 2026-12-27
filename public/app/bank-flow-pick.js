@@ -67,8 +67,8 @@ const bflTicked = (rows) => rows.filter((row) => bflPickable(row) && BFL_PICK.on
 /** an account's ledger number in this business's books, '' when the page holds none; and the number with its name, the way the profit and loss says it */
 const bflNumber = (role) => String(((BANK_PAGE.accts || []).filter((one) => one.role === role || one.code === role)[0] || {}).code || '');
 const bflNamed = (role, name) => [bflNumber(role), name].filter(Boolean).join(' · ');
-/** is a tax kind asked at all: the engine's own condition (a shop that is not registered has no tax to split, and one that never said is asked nothing) */
-const bflAsksKind = () => typeof bkshTaxRegisteredFor !== 'function' || bkshTaxRegisteredFor(BKSH.taxRegistered) === true;
+/** is a tax kind asked at all: always, registered or not, for the engine asks it of every expense it builds (bank-entry.js taxKindMissing_); hiding it left the line unable to be added */
+const bflAsksKind = () => true;
 /** the payee window's own two lists (account, tax kind), for the bar and for one line */
 function bflSelects(testid, picked, call, key) {
   const chart = bulkChart();
