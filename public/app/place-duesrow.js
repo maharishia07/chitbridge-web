@@ -303,7 +303,7 @@
   /** the one dues answer as this page holds it */
   async function read() {
     var reply = await bkDuesPages(function (more) { return api('booksDues', { query: Object.assign({ list: '1', pattern: '1' }, more) }); });
-    if (!reply.band_totals && !reply.cost_hidden) throw new Error('duesrow: the server does not send the figures of this page yet'); /* the old page is shown */
+    if (!reply.band_totals) throw new Error('duesrow: the server does not send the figures of this page yet'); /* the old page is shown */
     var currency = reply.currency, payList = reply.pay_list ? await restOfBills(reply.pay_list) : null;
     bkDuesStore(reply);
     var all = reply.parties || [], needsOf = {};
@@ -311,7 +311,7 @@
     all.map(function (row) { return bkSideHalf(row, 'supplier'); }).forEach(function (row) { needsOf[String(row.party_id)] = row.needs || {}; });
     var customerHalves = all.map(function (row) { return bkSideHalf(row, 'customer'); }).filter(function (row) { return row.side !== 'supplier'; });
     return {
-      reply: reply, currency: currency, totals: reply.band_totals, payList: payList, costHidden: !!reply.cost_hidden,
+      reply: reply, currency: currency, totals: reply.band_totals, payList: payList,
       rcv: rowsUnit().customers(customerHalves, currency),
       pay: rowsUnit().suppliers(payList, needsOf, currency),
       aheads: { rcv: rowsUnit().aheads(reply, 'rcv', customerHalves.filter(bkDuesCustomerCredit)), pay: rowsUnit().aheads(reply, 'pay', all.filter(bkDuesAdvance)) }
