@@ -41,8 +41,8 @@
     var query = '?limit=' + (limit || 50) + '&page=' + page + (view.state && !limit ? '&state=' + view.state : '');
     return root.fetch(base + PATH + query, { cache: 'no-store', headers: { Authorization: 'Bearer ' + token() } }).then(function (answer) {
       if (answer.status === 404 || answer.status === 403) return null; /* switched off, or not this seat's page */
-      if (!answer.ok) throw new Error(words("Couldn't read the journals. Nothing was changed."));
-      return answer.json();
+      if (answer.ok) return answer.json();
+      return root.cbRefusalRead(answer, words("Couldn't read the journals. Nothing was changed.")).then(function (refusal) { throw refusal; });
     });
   }
 
@@ -68,7 +68,7 @@
         if (root.cbQuiet) root.cbQuiet('journals: the answer carried no words; the person is told nothing was changed', failure);
         return {};
       }).then(function (said) {
-        if (!answer.ok) throw new Error(said.detail || said.message || words('Nothing was changed.'));
+        if (!answer.ok) throw root.cbRefusalError(answer, said, words('Nothing was changed.'));
         return said;
       });
     });
@@ -111,13 +111,16 @@
       '</tbody><tfoot><tr><th style="text-align:left">' + escapeHtml(words('Total')) + '</th>' + money(row.total_minor) + money(row.state === 'draft' ? row.credit_minor : row.total_minor) + '</tr></tfoot></table>';
   }
 
+  /** why a card has no lines, said on it */
+  function noLinesHTML(draft) {
+    var none = draft ? 'No lines typed yet.' : 'The lines could not be shown, so it cannot be approved here. Open the client\'s books.';
+    return '<div class="sub" data-testid="jn-no-lines">' + escapeHtml(words(none)) + '</div>';
+  }
   function cardHTML(row) {
     var draft = row.state === 'draft', key = draft ? row.draft_id : row.action_id;
     var head = '<div><b>' + escapeHtml(row.client.name) + '</b> · ' + escapeHtml(row.date ? root.shopDay(row.date) : '—') + (whoWords(row) ? ' · ' + escapeHtml(whoWords(row)) : '') + (draft ? ' · ' + escapeHtml(words('Draft')) : '') + '</div><div>' + escapeHtml(row.narration || '—') + '</div>';
-    var whole = !!(row.lines && row.lines.length);
-    var none = draft ? 'No lines typed yet.' : 'The lines could not be shown, so it cannot be approved here. Open the client\'s books.';
-    var body = whole ? linesHTML(row) : '<div class="sub" data-testid="jn-no-lines">' + escapeHtml(words(none)) + '</div>';
-    return '<article data-testid="jn-' + (draft ? 'draft-' : 'waiting-') + escapeHtml(key) + '" style="border:1px solid #ddd5c8;border-radius:10px;padding:12px;flex:1 1 360px;min-width:0;max-width:640px">' + head + body + (draft ? draftButtons(row) : decide(row, whole)) + '</article>';
+    var whole = !!(row.lines && row.lines.length), body = whole ? linesHTML(row) : noLinesHTML(draft);
+    return '<article data-testid="jn-' + (draft ? 'draft-' : 'waiting-') + escapeHtml(key) + '" style="border:1px solid var(--line);border-radius:10px;padding:12px;flex:1 1 360px;min-width:0;max-width:640px">' + head + body + (draft ? draftButtons(row) : decide(row, whole)) + '</article>';
   }
 
   /* sent only with its lines in front of the person */
@@ -133,13 +136,14 @@
     var id = escapeHtml(row.action_id);
     var approveButton = whole ? '<button type="button" class="ix-door pri" data-testid="jn-approve" data-jn-approve="' + id + '">' + escapeHtml(words('Approve and post')) + '</button> ' : '';
     if (view.sending !== row.action_id) return '<div>' + approveButton + '<button type="button" class="ix-door" data-testid="jn-back" data-jn-back="' + id + '">' + escapeHtml(words('Send back')) + '</button></div>';
-    return '<div><label class="sub">' + escapeHtml(words('Why is it sent back?')) + ' <input type="text" maxlength="300" data-testid="jn-reason" style="width:100%;margin:4px 0 8px"></label>' +
+    return '<div><label class="sub">' + escapeHtml(words('Why is it sent back?')) + ' <input type="text" maxlength="300" data-testid="jn-reason" value="' + escapeHtml(view.reason || '') + '" style="width:100%;margin:4px 0 8px"></label>' +
       '<button type="button" class="ix-door pri" data-testid="jn-back-send" data-jn-return="' + id + '">' + escapeHtml(words('Send back')) + '</button> <button type="button" class="ix-door" data-testid="jn-back-no" data-jn-back="">' + escapeHtml(words('Cancel')) + '</button></div>';
   }
 
   function sendBack(row) {
     var reason = view.host.querySelector('[data-testid="jn-reason"]').value.trim();
-    write(row, 'POST', '/' + row.action_id + '/return', { body_hash: row.body_hash, reason: reason }).then(function () { view.sending = null; load(1); }, function (failure) { view.why = failure.message; paint(); });
+    view.reason = reason; /* a refusal repaints: what was typed stays in the box */
+    write(row, 'POST', '/' + row.action_id + '/return', { body_hash: row.body_hash, reason: reason }).then(function () { view.sending = null; view.reason = ''; load(1); }, function (failure) { view.why = failure.message; paint(); });
   }
 
   function cards() {
@@ -237,7 +241,7 @@
   }
 
   /** the clients in whose books this person may write: the server's own two words on the list the first page read (an adviser's access, and this seat not read only) */
-  function writable(client) { return !!client.grant && client.grant.role === 'adviser' && client.grant.read_only !== true; }
+  function writable(client) { return root.CBBooksActing.mayWriteFor(client.grant); }
 
   /** the client's own journal form, with the way back to this page */
   function formAddress(id) { return root.CBBooksActing.auditAddressOf({ id: id }, 'bank', '&prepare=journal&back=journals', 'adviser'); }

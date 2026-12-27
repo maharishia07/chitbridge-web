@@ -30,8 +30,7 @@
       fn();
     });
   }
-  /** work in this store's books as this role ('adviser' · 'auditor' · 'owner'); another store than the one in hand clears everything of the first, first */
-  /** the header names the client being worked on (shell.js setWorking); nothing for the owner's own books */
+  /** work in this store's books as this role ('adviser' · 'auditor' · 'owner'); another store than the one in hand clears everything of the first, first; the header names the client being worked on (shell.js setWorking); nothing for the owner's own books */
   function showWorking() {
     var name = context && context.role !== 'owner' && context.store.name ? context.store.name : null; if (root.CBShell && root.CBShell.setWorking) root.CBShell.setWorking(name, name && root.CBClientBadge ? root.CBClientBadge.part(context.store) : null);
   }
@@ -101,8 +100,7 @@
   function addressOf(store, doing) {
     return '/accounts.html?acting=' + encodeURIComponent(store.id) + (doing ? '&prepare=' + doing : '') + '#/daybook';
   }
-  /** W15-71: the auditor's way to the client's Bank (and Month lock) on the books page: the same page, the auditor's seat, read only */
-  /** UX-223: `role` is the seat the firm HOLDS for this client ('adviser' = a grant that acts for the shop); the page enters that seat, never an auditor seat the firm has no grant for (that answered "You do not have access") */
+  /** W15-71: the auditor's way to the client's Bank (and Month lock) on the books page: the same page, the auditor's seat, read only; UX-223: `role` is the seat the firm HOLDS for this client ('adviser' = a grant that acts for the shop); the page enters that seat, never an auditor seat the firm has no grant for (that answered "You do not have access") */
   function auditAddressOf(store, tab, carry, role) {
     return '/accounts.html?acting=' + encodeURIComponent(store.id) + (role === 'adviser' || role === 'auditor' ? '&role=' + role : '') + (carry || '') + '#/' + (tab || 'bank'); /* walk 16 Dec row 3: no role → no &role, the grant gives the seat (a default auditor refused an Accountant grant) */
   }
@@ -496,5 +494,7 @@
     return words(context && context.role === 'adviser' ? 'This part of the books is not open to an accountant.' : 'This part of the books is not open to an auditor.');
   }
 
-  root.CBBooksActing = { opensOnBank: opensOnBank, isFirm: isFirm, roleOpens: roleOpens, isShopName: isShopName, booksName: booksName, madeByWords: madeByWords, madeByWho: madeByWho, personAtFirm: personAtFirm, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, journalWords: journalWords, backWords: backWords, proposes: proposes, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepareJournal: prepareJournal, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
+  /** may this grant write in the client's books: an accountant's access that is not read only (the one place that says it) */
+  function mayWriteFor(grant) { return !!grant && grant.role === 'adviser' && grant.read_only !== true; }
+  root.CBBooksActing = { mayWriteFor: mayWriteFor, opensOnBank: opensOnBank, isFirm: isFirm, roleOpens: roleOpens, isShopName: isShopName, booksName: booksName, madeByWords: madeByWords, madeByWho: madeByWho, personAtFirm: personAtFirm, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, journalWords: journalWords, backWords: backWords, proposes: proposes, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepareJournal: prepareJournal, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: postedByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
 })(typeof window !== 'undefined' ? window : globalThis);

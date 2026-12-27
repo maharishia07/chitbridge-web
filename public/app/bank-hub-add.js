@@ -11,8 +11,38 @@
  * RISK      money (reads and a file record; no entry is made)
  */
 'use strict';
-/** the last four digits the device holds for a bank account ('' when none was given) */
-const bhdHeld = (code) => String((bkbLoad('acctdetails:' + code, {}) || {}).last4 || '');
+/** the account as the bank list carries it (its id and the digits the server keeps), or null before the list is read */
+const bhdListed = (code) => ((typeof BKST !== 'undefined' && BKST.data && BKST.data.accounts) || []).filter((one) => String(one.code) === String(code))[0] || null;
+/** the digits this device still holds for an account, not yet sent */
+const bhdOnDevice = (code) => String((bkbLoad('acctdetails:' + code, {}) || {}).last4 || '');
+/** the last four digits of a bank account: the server's, else this device's until they are sent ('' when none was given) */
+const bhdHeld = (code) => String((bhdListed(code) || {}).last4 || '') || bhdOnDevice(code);
+/** the device forgets the digits of one account (the bank and branch names stay) */
+function bhdForget(code) {
+  const kept = Object.assign({}, bkbLoad('acctdetails:' + code, {}));
+  delete kept.last4;
+  bkbSave('acctdetails:' + code, kept);
+}
+/** send an account's digits to the server → the device forgets them; `replace` = typed by hand, else an empty one only. Not sent (an older server, offline): the device keeps them */
+async function bhdSend(code, last4, replace) {
+  const account = bhdListed(code);
+  if (!account || !/^[0-9]{4}$/.test(last4) || typeof bkaMay !== 'function' || !bkaMay() || account.last4 === undefined) return;
+  try {
+    const kept = await api('booksBankLast4', { body: { account_id: account.account_id, last4, only_if_empty: !replace } });
+    account.last4 = kept.last4;
+    bhdForget(code);
+    if (kept.last4 !== last4) toast(txf('{name} already has {digits} kept. That number is used.', { name: account.name, digits: kept.last4 }));
+  } catch (failure) {
+    bkQuiet('bank-last4', failure);
+  }
+}
+/** the digits typed on this device before the server kept them: sent once, at the next use */
+function bhdSendHeld() {
+  ((typeof BKST !== 'undefined' && BKST.data && BKST.data.accounts) || []).forEach((account) => {
+    const held = bhdOnDevice(account.code);
+    if (held) bhdSend(account.code, held, false);
+  });
+}
 /** the day before an ISO day */
 const bhdDayBefore = (day) => new Date(Date.parse(day.slice(0, 10) + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
 /** the bank accounts a file can be for: the page's bank ledgers, without a clearing ledger (card or UPI settlements) nobody has asked a statement for (bkhNotAsked, the Bank home's own rule) */

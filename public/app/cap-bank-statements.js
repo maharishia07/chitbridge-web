@@ -14,6 +14,7 @@ if (typeof EP !== 'undefined') {
   Object.assign(EP, {
     booksStmtList: { m: 'GET', p: '/api/books/bank/statement-files' },
     booksStmtAdd: { m: 'POST', p: '/api/books/bank/statement-files' },
+    booksBankLast4: { m: 'POST', p: '/api/books/bank/last4' }, /* b985: the last four of a bank account's number, kept by the server */
     booksStmtCount: { m: 'POST', p: '/api/books/bank/statement-files/:id/count' } /* FW4-04 (b961): how many lines of a kept file still need an answer, kept by the server */
   });
 }

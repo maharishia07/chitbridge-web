@@ -1,4 +1,4 @@
-/* app/bank-window.js — a payee's lines (or a guess's, or a week's) in the LARGE LEDGER WINDOW with a tick in front of each and one answer at the foot (switch word bankwin; Athi, 27 Dec 2026).
+/* app/bank-window.js — a payee's lines (or a guess's, or a week's) in the LARGE LEDGER WINDOW with a tick in front of each and one answer at the foot (switch word bankwin; the owner, 27 Dec 2026).
  * OWNS      bwnOn() · bwnRowHtml() (the board's row, the whole row pressable) · bwnOpen(key) · CBBankWindow (ticks, the answer, Accept, "Authorise and add" for held lines, ask me later) · BANK_WIN (what the person ticked)
  * CALLED BY bank-group-board.js (bgbRowHtml, bgbWindowButton, bgbBoardHtml → bwnLater); tests e2e/bank-window.test.cjs
  * FLOW      a row pressed ──▶ CBLedgerWindow.list(host) (the ONE window) ──▶ ticks ──▶ the board's answer and bgbAccept (the same confirm, run and post as before)

@@ -1,4 +1,4 @@
-/* app/books-ledger-window-narrow.js — what a ledger's window shows of its lines, and in which order: the Filters panel, the Sort choices, the chips and the list's column headings (Athi, 26 Dec).
+/* app/books-ledger-window-narrow.js — what a ledger's window shows of its lines, and in which order: the Filters panel, the Sort choices, the chips and the list's column headings (the owner, 26 Dec).
  * OWNS      CBLedgerNarrow: typed() · shown() · order() · menus() · chips() · headingHtml() · daysControl() · shopOf() · awaitShop()
  * CALLED BY books-ledger-window.js; the row itself is drawn by top-row.js, the Days ticks by chart-draw-days.js (CBDraw.calendar.days), never a second one
  * RULE      it narrows and orders the server's own lines; it adds no money. ▲ means oldest or smallest on top, ▼ newest or largest.

@@ -53,8 +53,14 @@ function doFigureItem(measure, answer, ticked) {
   const about = DO_MEASURES[measure], figure = answer[about[2]];
   const last = ticked && doHasPast(answer) ? doLastWords(figure) : '';
   const split = measure === 'income' || measure === 'profit' ? ovSplitNote(answer) : '';
-  const held = figure && doHas(figure.minor), why = !held && figure && figure.why; /* the server's own reason for no amount, said as it is */
-  return { key: measure, label: tx(about[0]), figure: held ? doMoney(figure.minor) : why ? '—' : doUnread(), notes: [why ? esc(tx(why)) : '', last, split] };
+  const shown = doFigureShown(figure);
+  return { key: measure, label: tx(about[0]), figure: shown.figure, notes: [shown.why, last, split] };
+}
+/** the amount, or a dash with the server's own reason for none, said as it is */
+function doFigureShown(figure) {
+  if (figure && doHas(figure.minor)) return { figure: doMoney(figure.minor), why: '' };
+  if (figure && figure.why) return { figure: '—', why: esc(tx(figure.why)) };
+  return { figure: doUnread(), why: '' };
 }
 function doCashItem(answer) {
   const cash = answer.cash, held = cash && doHas(cash.opening_minor);
@@ -142,6 +148,10 @@ function doReturnBox(answer) {
   if (!owed || !doHas(owed.payable_minor)) return '';
   const earlier = ovOwesEarlier(owed);
   if (doNoReturn(owed, earlier)) return '<div class="do-owe" data-testid="do-tax"><span>' + esc(txf('Not registered for {tax}', { tax: packWord('taxName') })) + '</span></div>';
+  return doReturnOwedBox(owed, earlier);
+}
+/** the return's box: what is owed or due back, for which return */
+function doReturnOwedBox(owed, earlier) {
   const refund = earlier ? null : ovRefundMinor(owed), word = tx(owed.short || 'Tax');
   const named = owed.period_label ? txf('{name} for {period}', { name: word, period: owed.period_label }) : word;
   return doBox('tax', '#gstclose', refund === null ? named : named + ' · ' + tx('Refund due'), doMoney(doReturnAmount(owed, earlier, refund)), doReturnNote(owed, earlier));

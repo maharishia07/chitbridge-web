@@ -39,7 +39,7 @@ const rows = async (page) => (await page.locator('[data-testid^="bank-flow-row-"
 async function addStatement(page) {
   await page.evaluate(() => window.bankAddOpen());
   await page.waitForSelector(id('bank-add-file'), { state: 'attached', timeout: 20000 });
-  await page.setInputFiles(id('bank-add-file'), { name: 'oct.csv', mimeType: 'text/csv', buffer: Buffer.from('Date,Description,Debit,Credit,Balance\n05/10/2026,CAR WASH,30.00,,-30.00\n08/10/2026,PUMP HOUSE,44.00,,-74.00\n12/10/2026,MILK BAR,20.00,,-94.00' + (process.env.SIGN ? '' : '\n15/10/2026,EFTPOS SETTLEMENT,,550.00,456.00')) });
+  await page.setInputFiles(id('bank-add-file'), { name: 'oct.csv', mimeType: 'text/csv', buffer: Buffer.from(process.env.INVOICE ? FOUR : 'Date,Description,Debit,Credit,Balance\n05/10/2026,CAR WASH,30.00,,-30.00\n08/10/2026,PUMP HOUSE,44.00,,-74.00\n12/10/2026,MILK BAR,20.00,,-94.00' + (process.env.SIGN ? '' : '\n15/10/2026,EFTPOS SETTLEMENT,,550.00,456.00')) });
   for (let turn = 0; turn < 6 && !(await page.locator(id('bank-add-keep')).count()); turn++) {
     await page.waitForSelector(id('bank-add-keep') + ', ' + id('bank-add-pick-go') + ', ' + id('bank-currency-go'), { timeout: 30000 });
     if (await page.locator(id('bank-currency-go')).count()) await page.click(id('bank-currency-go'));
@@ -54,6 +54,13 @@ async function addStatement(page) {
   await page.waitForSelector(id('bank-add-guesses'), { timeout: 30000 });
   await page.click(id('bank-add-guesses'));
   await page.waitForTimeout(4000);
+}
+/* INVOICE=1: two costs under A$82.50 and two over, the box ticked. HAND 45.00 89.00 45.00 99.00 = 278.00; GST 4.09 + 4.09 = 8.18 claimed; 8.09 + 9.00 = 17.09 waits, because the firm's word is not kept, and the page says so. */
+const FOUR = 'Date,Description,Debit,Credit,Balance\n05/10/2026,BLUE DEPOT,45.00,,-45.00\n08/10/2026,BLUE DEPOT,89.00,,-134.00\n12/10/2026,BLUE DEPOT,45.00,,-179.00\n15/10/2026,BLUE DEPOT,99.00,,-278.00';
+async function invoiceNote(page) {
+  const note = await text(page, 'bank-flow-note');
+  await shot(page, '10-note');
+  ok(/tax invoice is held was not kept here/.test(note), 'the page says the word was not kept (saw "' + note + '")');
 }
 /** the firm that posts takes all; the one that proposes ticks the three costs only */
 async function tick(page) {
@@ -72,9 +79,10 @@ async function pickAndAccept(page) {
     await common.selectOption(value);
     await page.waitForTimeout(1000);
     const tax = page.locator(id('bank-flow-common-tax_kind'));
-    if ((await tax.count()) && !(await tax.inputValue())) await tax.selectOption({ index: 1 });
+    if ((await tax.count()) && !(await tax.inputValue())) await tax.selectOption(await tax.locator('option').evaluateAll((list) => (list.filter((one) => /^taxable/i.test(one.textContent.trim()))[0] || list[1] || {}).value || ''));
     await page.waitForTimeout(2000);
   }
+  if (process.env.INVOICE) { await page.click(id('bank-flow-invoice')); await page.waitForTimeout(1500); }
   await shot(page, '5-bar-' + MODE);
   console.log('  .. bar: ' + (await text(page, 'bank-flow-bar')));
   await page.click(id('bank-flow-accept'));
@@ -89,6 +97,7 @@ async function pickAndAccept(page) {
   else console.log('  .. no "Yes, add them" after Accept');
   await page.waitForTimeout(12000);
   await shot(page, '6-after-' + MODE);
+  if (process.env.INVOICE) await invoiceNote(page);
   console.log('  .. after Accept the page says: ' + (await text(page, 'bank-flow-month')).slice(0, 700));
   const note = await text(page, 'bank-bulk-summary');
   console.log('  .. toasts and sheets: ' + flat((await page.locator('.toast, [role="status"], [role="dialog"]').allInnerTexts().catch(() => [])).join(' | ')).slice(0, 500));
@@ -151,13 +160,13 @@ async function signOff(page, base) {
     await page.click(id('bank-flow-step-needs'));
     await page.waitForTimeout(6000);
     const mine = await text(page, 'bank-flow-owner-only');
-    if (MODE === 'adviser_posts' && !process.env.SIGN) ok(mine === 'Only the owner can add this one.', 'the deposit line says it is the owner\'s (saw "' + mine + '")');
+    if (MODE === 'adviser_posts' && !process.env.SIGN && !process.env.INVOICE) ok(mine === 'Only the owner can add this one.', 'the deposit line says it is the owner\'s (saw "' + mine + '")');
     await pickAndAccept(page);
     await home(page, base);
     if (process.env.SIGN) await signOff(page, base);
     await shot(page, '7-read-again-' + MODE);
     const after = await rows(page);
-    if (process.env.SIGN) console.log('  .. signed above; rows: ' + after);
+    if (process.env.SIGN || process.env.INVOICE) console.log('  .. rows after: ' + after);
     else if (MODE === 'adviser_posts') {
       ok(/94\.00/.test(after) && /550\.00/.test(after), 'the firm posts: 3 costs in the books (94.00 overdrawn), the 550.00 still apart (saw ' + after + ')');
       ok(refused.length === 0, 'nothing was sent that the server refuses (403: ' + refused.join(' ') + ')');

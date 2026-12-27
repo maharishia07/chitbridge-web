@@ -1,4 +1,4 @@
-/* app/books-ledger-window-period.js — which days of a ledger its window shows: the period it was opened with, the whole year, one month or From and to (Athi, 27 Dec), and the foot under them.
+/* app/books-ledger-window-period.js — which days of a ledger its window shows: the period it was opened with, the whole year, one month or From and to (the owner, 27 Dec), and the foot under them.
  * OWNS      CBLedgerPeriod: span() · inSpan() · pick() · need() · whenHtml() · words() · countHtml() · footHtml() · wholeMonth() · newestMonth() · openAtNewest()
  * CALLED BY books-ledger-window.js (it reads a wider period when need() asks for one)
  * RULE      it picks days; it adds no money. Brought forward, both totals and the balance are the server's figures for the period READ, and say which days they are when fewer are shown
