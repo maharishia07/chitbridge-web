@@ -119,14 +119,14 @@ function bwnAsksInvoice(items) {
 function bwnAnswerHtml(chart) {
   const picked = BANK_WIN.later ? 'later' : GROUP_BOARD.account, busy = bgbPosting() ? ' disabled' : '';
   const choices = bgbOptions(chart.expense, (one) => one.role, (one) => one.name, picked).replace(bgbEsc(tx('Choose')), bgbEsc(tx('What was it?'))) +
-    (bgbPersonalOk(bgbTakes()) ? bgbOption('drawings', picked, tx('Personal (owner drawings, no tax)')) : '') + (GROUP_BOARD.tab === 'needs' ? bgbOption('later', picked, tx('Ask me later')) : '');
+    (bgbPersonalOk(bgbTakes()) ? bgbOption('drawings', picked, bgbPersonalWords()) : '') + (GROUP_BOARD.tab === 'needs' ? bgbOption('later', picked, tx('Ask me later')) : '');
   const kind = !BANK_WIN.later && GROUP_BOARD.account && GROUP_BOARD.account !== 'drawings' && (!GROUP_BOARD.kind || GROUP_BOARD.kindBy === 'person');
   return '<select data-cbsid="BKS014-C14" data-testid="bank-group-account" aria-label="' + bgbEsc(tx('What was it?')) + '" onchange="CBBankWindow.account(this.value)"' + busy + '>' + choices + '</select>' +
     (kind ? ' <select data-cbsid="BKS014-C15" data-testid="bank-group-kind" aria-label="' + bgbEsc(tx('Tax kind')) + '" onchange="bgbAnswer(\'kind\',this.value)"' + busy + '>' + bgbOptions(chart.taxKinds, (one) => one.id, (one) => one.name, GROUP_BOARD.kind) + '</select>' : '');
 }
 /** why nothing can be added yet ('' when it can) */
 function bwnWhyNot(picks) {
-  if (!picks.plain.length && !picks.held.length) return tx('Tick at least one line for this answer.');
+  if (!picks.plain.length && !picks.held.length) return bgbTickWords();
   if (BANK_WIN.later) return '';
   if (!GROUP_BOARD.account) return tx('Choose the account first.');
   return GROUP_BOARD.kind ? '' : tx('Now choose the tax kind.');

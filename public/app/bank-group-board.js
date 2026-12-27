@@ -237,6 +237,9 @@ function bgbSets(group) {
   const odd = items.filter((item) => GROUP_BOARD.odd[item.key]), rest = items.filter((item) => !GROUP_BOARD.odd[item.key]);
   return { odd, rest };
 }
+/** two sentences the board and the large window both say: kept here only */
+const bgbPersonalWords = () => tx('Personal (owner drawings, no tax)');
+const bgbTickWords = () => tx('Tick at least one line for this answer.');
 const bgbOption = (value, picked, words) => '<option value="' + bgbEsc(value) + '"' + (picked === value ? ' selected' : '') + '>' + bgbEsc(words) + '</option>';
 const bgbOptions = (list, valueOf, nameOf, picked) => bgbOption('', picked, tx('Choose')) + list.map((one) => bgbOption(valueOf(one), picked, nameOf(one))).join('');
 /** a held line's grey tick says why on a press */
@@ -269,7 +272,7 @@ function bgbWhyHtml(key) {
 function bgbMoveHtml(oddCount) {
   if (!oddCount) return '';
   const known = bgbPersonalOk(bgbTakes()), move = GROUP_BOARD.move;
-  const choices = bgbOption('none', move, tx('Choose')) + (known ? bgbOption('personal', move, tx('Personal (owner drawings, no tax)')) : '') + bgbOption('account', move, tx('Another account (the one answer below)')) + bgbOption('later', move, tx('Leave for later'));
+  const choices = bgbOption('none', move, tx('Choose')) + (known ? bgbOption('personal', move, bgbPersonalWords()) : '') + bgbOption('account', move, tx('Another account (the one answer below)')) + bgbOption('later', move, tx('Leave for later'));
   return '<div class="bgb-move"><b>' + bgbEsc(txn('Move {count} line to…', 'Move {count} lines to…', oddCount, {})) + '</b> <select data-cbsid="BKS014-C13" data-testid="bank-group-move" aria-label="' + bgbEsc(tx('Move to')) + '" onchange="bgbSet(\'move\',this.value)">' + choices + '</select>' + (known ? '' : '<small data-testid="bank-group-nopersonal"> ' + bgbEsc(bgbNoPersonalWords(bgbTakes())) + '</small>' + GROUP_BOARD.failed) + '</div>';
 }
 /** the group's one answer: the account and the tax kind, each showing exactly what the board holds (the group's own suggestion from its opening, or the person's choice), and one line that says which */
@@ -297,7 +300,7 @@ function bgbKindHint(chart) {
 function bgbWhyNot(sets, busy) {
   if (busy) return '';
   if (GROUP_BOARD.dead) return bgwHeldWords(GROUP_BOARD.dead);
-  if (!sets.rest.length) return tx('Tick at least one line for this answer.');
+  if (!sets.rest.length) return bgbTickWords();
   if (!GROUP_BOARD.account) return tx('Choose the account first.');
   if (!GROUP_BOARD.kind) return tx('Now choose the tax kind.');
   return sets.odd.length ? txn('Say where the unticked line goes.', 'Say where the {count} unticked lines go.', sets.odd.length, {}) : '';
