@@ -2,7 +2,7 @@
 /**
  * e2e/walk-firm-add-client.cjs — NET-131: the whole way with two seats: a firm asks a business for access, the business says yes on its own page. On a STAND-IN api.
  *
- * OWNS      the proof that the firm's Add a client sheet sends the typed name and the two choices and then waits; that the owner's #asks opens Give access filled with them, the yes not ticked; that one press sends one
+ * OWNS      the proof that the firm's Add a client sheet sends the typed name and the two choices and then waits; that the owner's #asks opens the answer page filled with them, with Yes and No; that one press sends one
  *           write with ask_id, the firm as grantee and the costs said outright; that a No shows on the firm's side and Close uses its own door; no sideways scroll at 390.
  * CALLED BY e2e/run-shard.cjs (walk-*.cjs) · CARD 04-network/connections-and-invitations
  * Which api: a STAND-IN with one memory both seats read. The server's rules are the api's own tests (net-131, on a real database).
@@ -78,14 +78,14 @@ W.run('firm-add-client', async (w) => {
     await page.click(T('ac-done'));
     return { ok: /"childHandle":"bluegum"/.test(sent) && /"may":"prepare"/.test(sent) && /"costs":false/.test(sent) && /Waiting for an answer/.test(wait) && /none of its books/.test(wait), saw: sent + ' | ' + wait };
   });
-  await w.step('A3', 'the owner: #asks opens Give access filled with what was asked, the costs on their own line, the yes not ticked', async () => {
+  await w.step('A3', 'the owner: #asks opens the answer page with what was asked, the costs on their own line, the fields folded under Change, Yes and No', async () => {
     await open('owner', '#asks'); await page.waitForSelector(T('bg-asked'), { timeout: 15000 }); await page.waitForSelector(T('bg-post-owner_approves'), { timeout: 5000 });
     const said = await txt(T('bg-asked')), costs = await txt(T('bg-asked-costs')), fits = await narrow();
-    const filled = { preset: await page.locator(T('bg-preset')).inputValue(), costs: await page.isChecked(T('bg-costs')), posting: await page.isChecked(T('bg-post-owner_approves')), yes: await page.isChecked(T('bg-yes')), held: await page.locator(T('bg-go')).isDisabled() };
-    return { ok: /Acme Books Pty Ltd/.test(said) && /I prepare, the owner approves/.test(said) && /does not ask to see your costs/.test(costs) && filled.preset === 'adviser' && !filled.costs && filled.posting && !filled.yes && filled.held && fits, saw: said + ' | ' + JSON.stringify(filled) };
+    const filled = { preset: await page.locator(T('bg-preset')).inputValue(), costs: await page.isChecked(T('bg-costs')), posting: await page.isChecked(T('bg-post-owner_approves')), folded: !(await page.isVisible(T('bg-preset'))), tick: await page.isVisible(T('bg-yes')), yes: await txt(T('bg-go')), no: await txt(T('bg-cancel')) };
+    return { ok: /Acme Books Pty Ltd/.test(said) && /I prepare, the owner approves/.test(said) && /does not ask to see your costs/.test(costs) && filled.preset === 'adviser' && !filled.costs && filled.posting && filled.folded && !filled.tick && filled.yes === 'Yes' && filled.no === 'No' && fits, saw: said + ' | ' + JSON.stringify(filled) };
   });
   await w.step('A4', 'the owner says yes once: one write, with the ask and the costs said outright, and no connect call of its own', async () => {
-    await page.click(T('bg-yes')); await page.click(T('bg-go'));
+    await page.click(T('bg-go'));
     await page.waitForSelector(T('confirm'), { timeout: 5000 }); await page.click(T('confirm-ok')); await page.waitForTimeout(700);
     const sent = wrote(/owner POST \/api\/books-grants [{]/), one = sent[0] || '';
     return { ok: sent.length === 1 && /"ask_id":"e1"/.test(one) && /"preset":"adviser"/.test(one) && /"posting":"owner_approves"/.test(one) && /"can_see_costs":false/.test(one) && /"consent":true/.test(one) && one.indexOf('"grantee":"' + FIRM + '"') > 0 && wrote(/approve/).length === 0 && !(await has(T('bg-form'))), saw: one };

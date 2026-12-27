@@ -217,6 +217,14 @@
   function answerBody(text, request) { return request && request.i_am === 'firm' && text.bodyFirm ? text.bodyFirm : text.body; }
   function askAccept(request) { answer(request, 'netApprove', ANSWER_TEXT.netApprove); }
   function askRefuse(request) { answer(request, 'netDecline', ANSWER_TEXT.netDecline); }
+  /** No on the answer page: the same refusal, with the same words; o = { button, call, onFail, done } (the page's own, so it works before this list is drawn) */
+  function refuseAsked(ask, o) {
+    var text = ANSWER_TEXT.netDecline;
+    root.CBAction.run(o.button, function () {
+      return o.call(ENDPOINTS.netDecline.m, ENDPOINTS.netDecline.p.replace(':id', encodeURIComponent(ask.edge_id)), {}).catch(function (failure) { throw refusal(failure); });
+    }, { key: 'bg-no-' + ask.edge_id, confirm: { title: words(text.title), body: esc(words(text.body)), yes: words(text.yes), danger: true }, failed: words(text.failed), done: words(text.done), out: 'bg_out', onFail: o.onFail,
+      outcome: function () { o.done(); if (root.CBBell && root.CBBell.refreshAll) root.CBBell.refreshAll(); } });
+  }
   /** a connection that runs the wrong way round (this business is the parent of its firm): one yes ends it, then the firm is asked again the right way */
   function askUndo(request) {
     answer(request, 'netDisconnect', { title: 'Undo this connection?', body: 'You are connected the wrong way round: your firm must be the one that looks after the books. Undo it, then ask your firm again (or ask to be asked).', yes: 'Undo', failed: "Couldn't undo", done: 'Undone. Now ask again.', danger: true });
@@ -369,5 +377,5 @@
       return { reload: reload };
     });
   }
-  root.CBBooksGrantAsks = { answerText: ANSWER_TEXT, answerBody: answerBody, WORDS: WORDS, mount: mount, refusal: refusal, openAsk: openAsk, askBody: askBody };
+  root.CBBooksGrantAsks = { answerText: ANSWER_TEXT, answerBody: answerBody, refuseAsked: refuseAsked, WORDS: WORDS, mount: mount, refusal: refusal, openAsk: openAsk, askBody: askBody };
 })(typeof window !== 'undefined' ? window : globalThis);

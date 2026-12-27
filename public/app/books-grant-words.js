@@ -142,13 +142,18 @@
     d.setMonth(d.getMonth() + 12); /* the default the server's consent words promise: 12 months from today */
     return dayValue(d);
   }
-  /** what the firm asked, above the form that is filled with it; the costs are said on a line of their own */
+  /** the head of the answer page: who asks, and what for */
+  function askedTitle(ask) {
+    return ask.name + ' ' + words(ask.access.may === 'look' ? 'wants to look at your books' : 'wants to keep your books');
+  }
+  /** the request in plain lines, above the words the owner agrees to: what is asked, the costs, until when */
   function askedLines(ask) {
     var esc2 = root.esc || String;
     var may = root.CBAddClient ? words(root.CBAddClient.MAY[ask.access.may]) : ask.access.may;
     return '<div class="bg-consent" data-testid="bg-asked"><b>' + esc2(ask.name) + ' ' + esc2(words('asks:')) + ' ' + esc2(may) + '</b>' +
       '<div data-testid="bg-asked-costs">' + esc2(words(ask.access.can_see_costs ? 'It asks to see your costs and margins.' : 'It does not ask to see your costs and margins.')) + '</div>' +
+      '<div>' + esc2(words('Until')) + ' <span data-testid="bg-asked-until">' + esc2(dayWords(ask.access.expires_at)) + '</span></div>' +
       '<div>' + esc2(words('Saying yes connects you and gives this access. You can end it any time.')) + '</div></div>';
   }
-  root.CBBooksGrantWords = { route: route, weekly: weekly, groupGiven: groupGiven, posted: posted, choose: choose, dayWords: dayWords, whenWords: whenWords, dayValue: dayValue, inAYear: inAYear, askedLines: askedLines };
+  root.CBBooksGrantWords = { route: route, weekly: weekly, groupGiven: groupGiven, posted: posted, choose: choose, dayWords: dayWords, whenWords: whenWords, dayValue: dayValue, inAYear: inAYear, askedTitle: askedTitle, askedLines: askedLines };
 })(typeof window !== 'undefined' ? window : globalThis);
