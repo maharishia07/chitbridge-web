@@ -49,6 +49,13 @@ function bkbBrsList(title, list, testId) {
     .join('');
   return '<div class="pe-sub">' + bkbE(tx(title)) + '</div><div class="pe-rows" data-testid="' + testId + '">' + rows + '</div>';
 }
+/** BNK-new-4: the sign-off names the books entries its net rests on, from the statement's OWN two book-side lists (cheques not presented, deposits not credited); no amounts and no second sum: the server reads each entry's figures and
+ * refuses a list that does not come to exceptions_minor. `ledger` is the read those lists were matched against (entry_no -> entry_id). Nothing listed: the key is left out */
+function bankStoreTimingPart(worked, ledger) {
+  const ids = new Map(((ledger && ledger.lines) || []).map((line) => [String(line.ref), line.entry_id]));
+  const listed = (worked.issued_not_presented || []).concat(worked.deposited_not_credited || []).map((line) => ids.get(String(line.entry_no))).filter(Boolean);
+  return listed.length ? { timing_items: [...new Set(listed)].map((id) => ({ entry_id: id })) } : {};
+}
 /** MSC-030: the listed items' net and the lines with no amount, exactly as the engine's brs() returned them ({ minor, missing }); an older engine (no exceptions_minor) gives the net the page always worked out, only when both its figures are numbers; otherwise minor is undefined = not known */
 function bankStoreListedItems(worked) {
   if (worked.exceptions_minor !== undefined) return { minor: worked.exceptions_minor, missing: worked.exceptions_missing };
