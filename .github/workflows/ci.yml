@@ -903,6 +903,7 @@ jobs:
           node tests/stranger-walk-1225.test.cjs
           node tests/books-bs-form.test.cjs
           node tests/books-print.test.cjs
+          node tests/books-bs-page.test.cjs
           node tests/change-percent-1225.test.cjs
           node tests/month-follow.test.cjs
           node tests/books-pl-months.test.cjs
