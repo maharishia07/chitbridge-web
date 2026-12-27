@@ -3,7 +3,7 @@
  * e2e/walk-firm-add-client.cjs — NET-131: the whole way with two seats: a firm asks a business for access, the business says yes on its own page. On a STAND-IN api.
  *
  * OWNS      the proof that the firm's Add a client sheet sends the typed name and the two choices and then waits; that the owner's #asks opens Give access filled with them, the yes not ticked; that one press sends one
- *           write with ask_id and the costs said outright, no grantee; that a No shows on the firm's side and Close uses its own door; no sideways scroll at 390.
+ *           write with ask_id, the firm as grantee and the costs said outright; that a No shows on the firm's side and Close uses its own door; no sideways scroll at 390.
  * CALLED BY e2e/run-shard.cjs (walk-*.cjs) · CARD 04-network/connections-and-invitations
  * Which api: a STAND-IN with one memory both seats read. The server's rules are the api's own tests (net-131, on a real database).
  *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-firm-add-client.cjs
@@ -14,6 +14,7 @@ const C = require('./lib/contract.cjs');
 const books = require('./lib/books-api.cjs');
 const T = (id) => '[data-testid="' + id + '"]';
 const WIDE = { width: 1366, height: 768 }, NARROW = { width: 390, height: 844 };
+const FIRM = 'b0000000-0000-4000-8000-000000000009';
 const YEAR = () => new Date(W.nowMs() + 364 * 86400000).toISOString();
 const CHOICES = { post: { preset: 'adviser', posting: 'adviser_posts' }, prepare: { preset: 'adviser', posting: 'owner_approves' }, look: { preset: 'auditor' } };
 
@@ -25,7 +26,7 @@ W.run('firm-add-client', async (w) => {
   const example = (key) => { const hit = C.load().routes.filter((e) => e.key === key)[0]; return hit ? JSON.parse(JSON.stringify(hit.example)) : {}; };
   const access = (a) => Object.assign({ may: a.may, can_see_costs: a.costs, expires_at: YEAR() }, CHOICES[a.may]);
   const lists = () => ({
-    to_me: S.seat === 'owner' ? S.asks.map((a) => ({ edge_id: a.id, kind: 'firm', i_am: 'shop', name: 'Acme Books Pty Ltd', bridge_id: 'CB0ACME001', country: 'AU', asked_at: a.at, access: access(a) })) : [],
+    to_me: S.seat === 'owner' ? S.asks.map((a) => ({ edge_id: a.id, kind: 'firm', i_am: 'shop', name: 'Acme Books Pty Ltd', bridge_id: 'CB0ACME001', country: 'AU', asked_at: a.at, access: access(a), grantee: FIRM })) : [],
     by_me: S.seat === 'firm' ? S.asks.map((a) => ({ edge_id: a.id, kind: 'firm', i_am: 'firm', name: a.typed, bridge_id: null, country: null, asked_at: a.at, access: access(a) })) : [],
     refused: S.seat === 'firm' ? S.refused.map((a) => ({ edge_id: a.id, name: a.typed, asked_at: a.at, answered_at: a.at })) : []
   });
@@ -87,7 +88,7 @@ W.run('firm-add-client', async (w) => {
     await page.click(T('bg-yes')); await page.click(T('bg-go'));
     await page.waitForSelector(T('confirm'), { timeout: 5000 }); await page.click(T('confirm-ok')); await page.waitForTimeout(700);
     const sent = wrote(/owner POST \/api\/books-grants [{]/), one = sent[0] || '';
-    return { ok: sent.length === 1 && /"ask_id":"e1"/.test(one) && /"preset":"adviser"/.test(one) && /"posting":"owner_approves"/.test(one) && /"can_see_costs":false/.test(one) && /"consent":true/.test(one) && !/grantee/.test(one) && wrote(/approve/).length === 0 && !(await has(T('bg-form'))), saw: one };
+    return { ok: sent.length === 1 && /"ask_id":"e1"/.test(one) && /"preset":"adviser"/.test(one) && /"posting":"owner_approves"/.test(one) && /"can_see_costs":false/.test(one) && /"consent":true/.test(one) && one.indexOf('"grantee":"' + FIRM + '"') > 0 && wrote(/approve/).length === 0 && !(await has(T('bg-form'))), saw: one };
   });
   await w.step('A5', 'a second ask answered No: the firm reads it and Close uses its own door', async () => {
     await ask('wattle', 'look', 'yes'); await page.click(T('ac-done'));
