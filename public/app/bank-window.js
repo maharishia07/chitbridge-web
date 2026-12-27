@@ -32,6 +32,11 @@ function bwnDoor(code, month) {
 }
 /** the statement of the month asked for, else the newest */
 const bwnFileOf = (files, month) => (bwnOn() && month && files.filter((file) => String(file.period_to || '').slice(0, 7) === month)[0]) || files[0] || null;
+/** the title button on the payee list counts the statement shown, not the account: the same count its "Needs you" tab says */
+function bwnNext(account, next) {
+  const shown = bwnOn() && BANK_HUB.tab === 'needs' && next.tab === 'needs' ? bghCountOf(account, 'needs') : 0;
+  return shown > 0 ? Object.assign({}, next, { month: BANK_HUB.month, go: txf(shown === 1 ? 'Answer {n} line' : 'Answer {n} lines', { n: shown }), words: txf(shown === 1 ? '{n} line needs you' : '{n} lines need you', { n: shown }) }) : next;
+}
 /** which statement the list below is read from */
 function bwnMonthHtml() {
   const account = typeof bhtAccount === 'function' ? bhtAccount() : null, file = account ? bhtNewestFile(account) : null;
@@ -234,4 +239,4 @@ const CBBankWindow = {
   account: bwnAccount, accept: bwnAccept, askLater: bwnAskLater,
 };
 if (typeof window !== 'undefined') window.CBBankWindow = CBBankWindow;
-if (typeof module !== 'undefined') module.exports = { BANK_WIN, bwnDoor, bwnFileOf, bwnOn, bwnListOnly, bwnOneHtml, bwnRowHtml, bwnPicks, bwnSet, bwnPick, bwnShown, bwnWhyNot, bwnAccept };
+if (typeof module !== 'undefined') module.exports = { BANK_WIN, bwnNext, bwnDoor, bwnFileOf, bwnOn, bwnListOnly, bwnOneHtml, bwnRowHtml, bwnPicks, bwnSet, bwnPick, bwnShown, bwnWhyNot, bwnAccept };

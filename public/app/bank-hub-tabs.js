@@ -173,7 +173,7 @@ function bhtPrimaryPaint() {
 }
 /** the one button: Read the lines when a lines tab has none read yet, else the card's own next action (nothing when all is done or the seat may not act) */
 function bhtPrimaryHtml(account) {
-  const reading = BANK_HUB.tab !== 'statements' && BANK_HUB.tab !== 'months' && !bghPrimed(account) ? bhtNewestFile(account) : null, next = bhcNextOf(bhtBankState().data, account);
+  const reading = BANK_HUB.tab !== 'statements' && BANK_HUB.tab !== 'months' && !bghPrimed(account) ? bhtNewestFile(account) : null, said = bhcNextOf(bhtBankState().data, account), next = typeof bwnNext === 'function' ? bwnNext(account, said) : said;
   if (reading) return '<button data-cbsid="BKS014-B95" type="button" class="bkp-pri" data-testid="bank-hub-lines-open" data-file="' + bkstE(reading.id) + '" onclick="bghLoad(this)">' + bkstE(tx('Read the lines')) + '</button>';
   return next.done || !next.go ? '' : '<button data-cbsid="BKS014-B90" type="button" class="bkp-pri" data-testid="bank-hub-primary" title="' + bkstE(next.words) + '" data-code="' + bkstE(account.code) + '" data-tab="' + bkstE(next.tab) + '" data-month="' + bkstE(next.month) + '" onclick="bankHubOpen(this.dataset.code,this.dataset.tab,this.dataset.month)">' + bkstE(next.go) + '</button>';
 }
