@@ -39,8 +39,8 @@
     var strong = total || /(^| )bk-(tot|sub|sec|grp)( |$)/.test(row.className);
     return '<tr class="' + (strong ? 'strong' : '') + (total || /(^| )bk-tot( |$)/.test(row.className) ? ' total' : '') + '">' + cells + '</tr>';
   }
-  /** what the statement's own screen says is wrong or missing, in the screen's words ('' when all is well): read off the page, nothing is worked out again. Each list: the first mark that speaks wins */
   var TB_SAYS = [['tb-balanced'], ['tbr-noopen']], BS_SAYS = [['bsf-unbalanced', 'bsp-verdict', 'bs-balanced']], MONTHS_SAY = [['bsp-verdict', 'bsf-unbalanced', 'bs-balanced']];
+  /** what the statement's own screen says is wrong or missing, in the screen's words ('' when all is well): read off the page, nothing is worked out again. Each list: the first mark that speaks wins */
   function screenSays(body, marks) {
     var said = (marks || []).map(function (names) {
       for (var at = 0; at < names.length; at++) {
