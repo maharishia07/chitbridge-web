@@ -27,6 +27,8 @@ const ROWS = [
   row({}),
   row({ action_id: 'a2', mine: true, narration: 'Written by me' }),
   row({ state: 'draft', action_id: null, draft_id: 'd1', body_hash: null, narration: 'A draft with no amount', total_minor: null, currency: null, lines: undefined }),
+  row({ state: 'draft', action_id: null, draft_id: 'd2', body_hash: null, narration: 'Accrued electricity', total_minor: 88000, credit_minor: 88000, lines: [{ code: '6020', name: 'Electricity', side: 'dr', amount_minor: 88000, currency: 'AUD' }, { code: '2300', name: 'Accrued expenses', side: 'cr', amount_minor: 88000, currency: 'AUD' }] }),
+  row({ state: 'returned', action_id: 'a4', narration: 'Sent back one', returned_by: 'Arun (demo)', return_reason: 'Wrong account', lines: undefined }),
   row({ state: 'posted', action_id: 'a3', entry_id: 'e1', journal_no: 'MJ/2026-27/000001', narration: 'Posted one', approver_name: 'Arun (demo)', lines: undefined })
 ];
 const list = (rows) => ({ rows, total: rows.length, page: 1, limit: 50, has_more: false, clients: 1, unreadable: 0, cut: 0, waiting_for_me: rows.filter((r) => r.state === 'waiting' && !r.mine).length,
@@ -43,7 +45,8 @@ async function open(browser, base, width, height, journals) {
   const page = await context.newPage();
   const errors = [], sent = [];
   page.on('pageerror', (error) => errors.push(String(error).slice(0, 200)));
-  const loaded = [];
+  const loaded = [], native = [];
+  page.on('dialog', (dialog) => { native.push(dialog.type()); dialog.dismiss(); });
   page.on('request', (request) => loaded.push(new URL(request.url()).pathname));
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort()); /* registered first: the later routes win */
   await page.route('**/config.js', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: 'window.CB_API = location.origin;' }));
@@ -62,12 +65,12 @@ async function open(browser, base, width, height, journals) {
     localStorage.setItem('cb_locale', 'en-AU');
   }, token());
   await page.goto(base + '/index.html');
-  return { context, page, errors, sent, loaded };
+  return { context, page, errors, sent, loaded, native };
 }
 
 async function look(browser, base, width, height) {
   const tag = String(width);
-  const { context, page, errors, sent, loaded } = await open(browser, base, width, height, (route) => reply(route, list(ROWS)));
+  const { context, page, errors, sent, loaded, native } = await open(browser, base, width, height, (route) => reply(route, list(ROWS)));
   const door = await page.waitForSelector('[data-testid="jn-door"]', { timeout: 25000 }).then((node) => node.textContent(), () => '');
   ok(door === 'Journals 1', tag + ': the button counts what waits on this reader: "' + door + '" (errors: ' + errors.slice(0, 3).join(' | ') + ')');
   if (!door) { await context.close(); return; }
@@ -76,7 +79,7 @@ async function look(browser, base, width, height) {
   await page.waitForSelector('[data-testid="jn-waiting-a1"]', { timeout: 15000 });
   await page.waitForSelector('[data-testid="jn-row-e1"]', { timeout: 15000 });
   const tabs = (await page.locator('[data-jn-state]').allTextContents()).join(' | ');
-  ok(tabs === 'All | Waiting 2 | Drafts 1 | Sent back 0 | Posted 1 | Withdrawn 0 | Moved in 2203', tag + ': what waits comes first and every tab carries its count: ' + tabs);
+  ok(tabs === 'All | Waiting 2 | Drafts 2 | Sent back 1 | Posted 1 | Withdrawn 0 | Moved in 2203', tag + ': what waits comes first and every tab carries its count: ' + tabs);
   const card = await page.locator('[data-testid="jn-waiting-a1"]').textContent();
   ok(/Rent/.test(card) && /GST paid on purchases/.test(card) && (card.match(/110\.00/g) || []).length >= 3, tag + ': the journal stands whole, both totals, before Approve');
   ok(await page.locator('[data-testid="jn-waiting-a2"] [data-testid="jn-approve"]').count() === 0 && await page.locator('[data-testid="jn-waiting-a2"] [data-testid="jn-mine"]').count() === 1, tag + ': the writer has no Approve on their own');
@@ -108,6 +111,23 @@ async function look(browser, base, width, height) {
   await page.click('[data-testid="jn-back-send"]');
   await page.waitForTimeout(800);
   ok(sent.length === 1 && /\/a1\/return$/.test(sent[0].path) && sent[0].body.reason === 'Wrong month' && sent[0].body.store_id === client.entity_id, tag + ': Send back goes to that journal of that client with the reason');
+  const back = await page.locator('[data-testid="jn-row-a4"]').textContent();
+  ok(/By Priya \(demo\) · Sent back by Arun \(demo\): Wrong account/.test(back), tag + ': who wrote it stays, and the reason stands under the name of who sent it back');
+  const draft = await page.locator('[data-testid="jn-draft-d2"]').textContent();
+  ok(/Electricity/.test(draft) && /Accrued expenses/.test(draft) && (draft.match(/880\.00/g) || []).length === 4, tag + ': a draft stands with its amount, its lines and both totals');
+  ok(await page.locator('[data-testid="jn-draft-d1"] [data-testid="jn-send"]').count() === 0 && /No lines typed yet/.test(await page.locator('[data-testid="jn-draft-d1"]').textContent()), tag + ': a draft with no line says so and cannot be sent');
+  await page.click('[data-testid="jn-draft-d2"] [data-testid="jn-send"]');
+  const box = await page.waitForSelector('[data-testid="confirm"]', { timeout: 5000 }).then((node) => node.textContent(), () => '');
+  ok(/Send this journal for approval\?/.test(box) && box.indexOf(client.name) >= 0 && /880\.00/.test(box) && (await page.locator('[data-testid="confirm-ok"]').textContent()) === 'Send for approval', tag + ': the product asks with title, client and amount, and the button names the act');
+  await page.screenshot({ path: path.join(SHOTS, 'firm-journals-ask-' + tag + '.png') });
+  await page.click('[data-testid="confirm-cancel"]');
+  await page.waitForTimeout(500);
+  ok(sent.length === 1, tag + ': Cancel sends nothing');
+  await page.click('[data-testid="jn-draft-d2"] [data-testid="jn-send"]');
+  await page.click('[data-testid="confirm-ok"]');
+  await page.waitForTimeout(800);
+  ok(sent.length === 2 && /\/drafts\/d2\/send$/.test(sent[1].path) && sent[1].body.store_id === client.entity_id, tag + ': the Yes sends that draft of that client');
+  ok(native.length === 0, tag + ': no grey browser box');
   await page.click('[data-testid="jn-state-waiting"]');
   await page.waitForTimeout(800);
   await context.close();
