@@ -392,6 +392,7 @@ async function bankRun() {
   bankExplain();
   bankBrs();
   bankPaint();
+  if (typeof bkrpRun === 'function') bkrpRun().catch((failure) => bkQuiet('bank-rules-post', failure)); /* rules a person switched on post their lines */
   /* ONE split per line: the rows read the controller the Add sheet runs (cap-bank-sheet.js), so the page, the sheet and the demo say the same of one file */
   if (typeof bkshPrime === 'function') bkshPrime().then(() => bankPaint()).catch((failure) => bkQuiet('bank-prime', failure));
 }
