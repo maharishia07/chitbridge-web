@@ -93,7 +93,7 @@ async function ruleLine(page) {
     ok(res.status === 200, 'the shop is set to not registered (saw ' + res.status + ' ' + (await res.text()).slice(0, 200) + ')');
   }
   const { base } = await L.serve(), browser = await chromium.launch();
-  const { page } = await L.open(browser, base, shop.token, PHONE ? { width: 390, height: 844 } : { width: 1366, height: 700 },shop.entity || 'Rig Australia shop', '/accounts.html#bank', id('bank-stmts-toggle') + ', ' + id('bank-add-file'));
+  const { page } = await L.open(browser, base, shop.token, PHONE ? { width: 390, height: 844 } : { width: 1366, height: 700 },shop.entity || 'Rig Australia shop', '/accounts.html#bank', id('bank-stmts-toggle') + ', ' + id('bank-add-file') + ', ' + id('bank-flow-home'));
   const thrown = [], sent = [];
   page.on('pageerror', (failure) => thrown.push(failure.message.slice(0, 200)));
   page.on('request', (request) => { if (request.method() === 'POST' && /\/api\/books\/events/.test(request.url())) sent.push(request.postData() || ''); });

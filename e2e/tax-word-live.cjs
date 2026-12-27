@@ -96,7 +96,8 @@ async function ownerSees(browser, base, label) {
     const before = await ownerSees(browser, base, '1-before');
     ok(/17\.09/.test(before.waiting) && !before.line, 'before: 17.09 waits and no entry names anyone (saw "' + before.waiting + '")');
     await refusedSeats();
-    const staff = process.env.STAFF ? await staffSeat() : null;
+    const staff = process.env.STAFF ? firm.staff_token || await staffSeat() : null; /* the box's sign-in code is not this walk's to hold: the token comes with the firm's json where it can */
+    if (process.env.STAFF) ok(!!staff, 'the firm\'s staff person is signed in');
     const done = await press(undefined, staff);
     ok(done.status === 200 && done.body.confirmed === 2, 'the firm confirms the two entries already posted (' + said(done) + ')');
     const entries = await book(), held = entries.map((one) => one.evidence && one.evidence.held).filter(Boolean);
