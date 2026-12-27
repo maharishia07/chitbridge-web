@@ -15,7 +15,7 @@ function world(on) {
   ctx.window = ctx;
   vm.createContext(ctx);
   ['engine/money.js', 'app/ui-money.js'].forEach((f) => vm.runInContext(src(f), ctx, { filename: f }));
-  vm.runInContext(['bkChangePct', 'bkSharePct', 'bkPctCell', 'bkFig', 'bkOverDot', 'bkStRow', 'bkShownAsAt', 'bkBsShownDay', 'bkProfitWord', 'bkBsBalanced'].map(block).join('\n') + '\nfunction bkBsChart() { mounted++; }', ctx);
+  vm.runInContext(['bkChangePct', 'bkSharePct', 'bkPctCell', 'bkFig', 'bkOverDot', 'bkChange', 'bkStRow', 'bkShownAsAt', 'bkBsShownDay', 'bkProfitWord', 'bkBsBalanced'].map(block).join('\n') + '\nfunction bkBsChart() { mounted++; }', ctx);
   vm.runInContext(src('app/books-bs-form.js'), ctx);
   return ctx;
 }
@@ -46,7 +46,7 @@ const two = {
 };
 ctx.cbBsForm.beside('year');
 table = words(ctx.cbBsForm.tableHTML(two));
-for (const expected of ['Ledger | 2026-12-25 | 2025-12-25 | Change | % |', '1500 · Bank | A$5000.00 | A$4000.00 | A$1000.00 | 25.0% |', '2100 · Suppliers | A$1100.00 | A$0.00 | A$1100.00 |', '3000 · Capital | A$3900.00 | A$4000.00 | -A$100.00 | -2.5% |', 'Total liabilities | A$1100.00 | A$0.00 | A$1100.00 |']) assert.ok(table.includes(expected), expected + '\n' + table);
+for (const expected of ['Ledger | 2026-12-25 | 2025-12-25 | Change | % |', '1500 · Bank | A$5000.00 | A$4000.00 | +A$1000.00 | +25.0% |', '2100 · Suppliers | A$1100.00 | A$0.00 | +A$1100.00 |', '3000 · Capital | A$3900.00 | A$4000.00 | -A$100.00 | -2.5% |', 'Total liabilities | A$1100.00 | A$0.00 | +A$1100.00 |' /* a rise says +, as on the profit and loss */]) assert.ok(table.includes(expected), expected + '\n' + table);
 assert.ok(words(ctx.cbBsForm.cardsHTML(two)).includes('A$100.00 less than a year ago'));
 /* a sheet that does not balance says so beside the three figures; a balanced one does not */
 assert.ok(!ctx.cbBsForm.cardsHTML(two).includes('does not balance'));
@@ -66,7 +66,7 @@ assert.ok(off.includes('Net assets do not agree with equity') && !off.includes('
 /* each group keeps its total, on both days: two ledgers under Current assets, 3,000.00 + 2,000.00 against 2,500.00 + 2,000.00 */
 const head = { code: 'CA', name: 'Current assets', amount_minor: 500000, prior_month_minor: 450000, prior_year_minor: null };
 const grouped = Object.assign({}, one, { groups: { assets: [head] }, assets: [line('1500', 'Bank', 300000, 250000, null, { group: { code: 'CA' } }), line('1100', 'Debtors', 200000, 200000, null, { group: { code: 'CA' } })] });
-assert.ok(words(ctx.cbBsForm.tableHTML(grouped)).includes('Total Current assets | A$5000.00 | A$4500.00 | A$500.00 | 11.1% |'), words(ctx.cbBsForm.tableHTML(grouped)));
+assert.ok(words(ctx.cbBsForm.tableHTML(grouped)).includes('Total Current assets | A$5000.00 | A$4500.00 | +A$500.00 | +11.1% |'), words(ctx.cbBsForm.tableHTML(grouped)));
 /* the common head lifts the bar out of the body: changing the choice then must not make a second box */
 const made = [], removed = () => {};
 const boxEl = { value: 'year' };
@@ -145,6 +145,6 @@ assert.ok(words(ctx.cbBsForm.tableHTML(moved)).includes('Total Current assets | 
 /* the server's highlight is taken for the column beside: the row is tinted AND its change cell carries the dot (never colour alone), with the figure's own sign */
 const marked = ctx.cbBsForm.tableHTML(Object.assign({}, one, { assets: [line('1500', 'Bank', 50000, 1000, null, { month_change_minor: 49000, month_change_bp: 490000, month_change_over: true })] }));
 assert.ok(marked.includes('bk-over'));
-assert.ok(words(marked).includes('1500 · Bank | A$500.00 | A$10.00 | ● A$490.00 |'), words(marked));
+assert.ok(words(marked).includes('1500 · Bank | A$500.00 | A$10.00 | ● +A$490.00 |'), words(marked));
 assert.equal((marked.match(/bk-over-dot/g) || []).length, 1, 'one dot, on the row the server marked: ' + words(marked));
 console.log('books-bs-form: ok');

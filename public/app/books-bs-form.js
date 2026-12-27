@@ -98,7 +98,7 @@
     var mine = servedChange(served);
     var minor = mine ? mine.minor : changeMinor(now, was, currency);
     var bp = mine ? mine.bp : changeBp(minor, now, was, currency);
-    return [first, { v: root.bkFig(was, currency) }, { v: (over ? root.bkOverDot() : '') + root.bkFig(minor, currency), wide: true }, { v: root.bkChangePct(bp, undefined, was, currency), wide: true }];
+    return [first, { v: root.bkFig(was, currency) }, { v: root.bkChange(minor, over, currency), wide: true }, { v: root.bkChangePct(bp, true, was, currency), wide: true }]; /* the profit and loss's own change cells: a rise says +, the dot beside an over */
   }
   /** a ledger's figure on the earlier day beside (undefined: no earlier column) */
   function wasOfLine(reply, line) {
