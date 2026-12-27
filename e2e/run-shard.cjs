@@ -104,6 +104,11 @@ console.log(REP_N ? ('repeat ×' + REP_N + ' · ' + mine.join(' · '))
 let failed = 0, known = 0;
 /* labsGrey 1128: a walk that checks the REAL ready flags (the three Labs are ready:false, grey) opts out of lib/ready-manifest.cjs, as that file's header allows */
 const REAL_READY = new Set(['labs-flow.cjs']);
+/** what every walk is preloaded with; CB_WALK_JOINED=1 also runs it with nothing chosen (lib/joined-default.cjs), off unless asked */
+function walkOptions() {
+  const preload = ['ready-manifest.cjs'].concat(process.env.CB_WALK_JOINED ? ['joined-default.cjs'] : []);
+  return preload.reduce((options, name) => options + ' --require ' + path.join(E2E, 'lib', name), process.env.NODE_OPTIONS || '').trim();
+}
 const runs = [];
 for (const f of mine) for (let k = 1, n = REP_N || (REPEAT[f] ? REPEAT[f][0] : 1); k <= n; k++) runs.push([f, k, n]);
 for (const [f, k, n] of runs) {
@@ -112,7 +117,7 @@ for (const [f, k, n] of runs) {
   const t0 = Date.now();
   const r = spawnSync(process.execPath, [path.join(E2E, f)], {
     encoding: 'utf8', timeout: SLOT_MS[f] || 240000,
-    env: Object.assign({}, process.env, REAL_READY.has(f) ? { CB_REAL_READY: '1' } : {}, { NODE_PATH: path.join(E2E, 'node_modules'), NODE_OPTIONS: ((process.env.NODE_OPTIONS || '') + ' --require ' + path.join(E2E, 'lib', 'ready-manifest.cjs')).trim() }), /* 1128 greyready: walks see every Home entry ready (lib/ready-manifest.cjs) */
+    env: Object.assign({}, process.env, REAL_READY.has(f) ? { CB_REAL_READY: '1' } : {}, { NODE_PATH: path.join(E2E, 'node_modules'), NODE_OPTIONS: walkOptions() }), /* 1128 greyready: walks see every Home entry ready (lib/ready-manifest.cjs) */
   });
   const s = ((Date.now() - t0) / 1000).toFixed(0) + 's';
   /* SEC1: exit 78 = the harness SKIPPED itself (a missing secret, said in its output) — counted as SKIP, never PASS, never FAIL */
