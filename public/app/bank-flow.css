@@ -89,6 +89,9 @@
 @media (max-width: 700px) {
   .bfl-bar .bfl-common { display: none; }
   .bfl-bar .bfl-common.is-open { display: flex; }
-  .bfl-bar .bfl-foot { gap: 2px 8px; padding: 2px 0; }
-  .bfl-lines tr[data-testid="bank-flow-line"] { scroll-margin-top: 110px; }
+  .bfl-bar .bfl-foot { gap: 2px 6px; padding: 2px 0; }
+  /* two rows: the sums, then what is missing beside the buttons */
+  .bfl-bar .bfl-foot b[data-testid="bank-flow-need"] { flex: 1 1 80px; min-width: 0; }
+  #bk_body .bfl-bar .bfl-foot button, .bfl-bar .bfl-foot button { padding: 4px 8px; white-space: nowrap; }
+  .bfl-lines tr[data-testid="bank-flow-line"] { scroll-margin-top: 145px; }
 }

@@ -23,7 +23,9 @@ async function card(page) {
   await page.waitForTimeout(1500);
   const top = await page.evaluate(() => { const open = document.querySelector('.bfl-table tr.bfl-card-row'); return open ? [Math.round(open.previousElementSibling.getBoundingClientRect().top), Math.round(open.getBoundingClientRect().top)] : []; });
   await shot(page, '0-card');
-  ok(top.length === 2 && top[0] >= 56 && top[0] < 260 && top[1] < page.viewportSize().height - 200, 'Answer brings the card into view, its line on top (line, card at ' + top.join(', ') + ')');
+  const bare = await page.evaluate(() => { const open = document.querySelector('.bfl-table tr.bfl-card-row'), row = open && open.previousElementSibling, words = row && row.children[2].getBoundingClientRect(); return !!words && row.contains(document.elementFromPoint(words.left + 2, words.top + words.height / 2)); });
+  ok(bare, 'the line\'s own words are not hidden under the heading');
+  ok(top.length === 2 && top[0] >= 56 && top[0] < 260 &&top[1] < page.viewportSize().height - 200, 'Answer brings the card into view, its line on top (line, card at ' + top.join(', ') + ')');
   await page.locator(id('bank-flow-answer')).nth(2).click();
   await page.waitForTimeout(1500);
   await page.evaluate(() => { document.querySelector('[data-testid="bank-flow-line"]').scrollIntoView({ block: 'start' }); });
@@ -107,6 +109,7 @@ async function ruleLine(page) {
     await page.waitForTimeout(1000);
     await card(page);
     console.log('  .. in sight, bar shut: ' + JSON.stringify(await inSight(page)));
+    if (PHONE) ok(await page.evaluate(() => new Set([...document.querySelectorAll('.bfl-foot > *')].map((one) => Math.round((one.getBoundingClientRect().top + one.getBoundingClientRect().bottom) / 40))).size <= 2 && document.querySelector('.bfl-foot').getBoundingClientRect().height <= 90), 'the phone\'s bar is two rows');
     await shot(page, '1-shut');
     if (PHONE) { await page.click(id('bank-flow-common-press')); await page.waitForTimeout(800); }
     const account =await page.locator(id('bank-flow-common-account') + ' option').evaluateAll((list) => (list.filter((one) => /fuel|motor|vehicle|sundry/i.test(one.textContent))[0] || {}).value || '');
