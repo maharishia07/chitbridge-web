@@ -49,6 +49,7 @@ function bkRemindForLine(target) {
 }
 /** the window's body: the bill, what was said before, the words, the two ways */
 function bkRemindBody(target, words) {
+  /* unsaved-popup-in: public/app/cap-books-remind.js::bkRemindPlain (this body sits in a ui.dialog popup; its ✕ and Escape ask when the words were changed, Back and reload through sheet-dialog.js) */
   return (
     '<div data-testid="remind_for" style="margin-bottom:8px">' +
     esc(bkRemindForLine(target)) +

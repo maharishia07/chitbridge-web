@@ -131,18 +131,24 @@ function bkwTaxPick(kinds, kept) {
 }
 /** the form, filled from the line it was opened on: its words, and its amount as the most the rule takes */
 function bkwFormHtml(line, kept) {
+  return '<h3>' + esc(kept ? tx('Change the rule') : tx('Make a rule')) + '</h3>' + bkwFieldsHtml(line, kept) + '<div class="mfoot">' + bkwFootHtml() + '</div>';
+}
+function bkwFieldsHtml(line, kept) {
   const out = !line.in,
     stmt = line.stmt || {},
     match = kept ? kept.when.match : 'all';
   WRITTEN.conds = bkwStartConds(line, kept);
   WRITTEN.id = kept ? kept.id : null;
-  return '<h3>' + esc(kept ? tx('Change the rule') : tx('Make a rule')) + '</h3><p class="pe-note">' + esc(stmt.narration || '') + '</p><p data-testid="bkw-only-suggests"><b>' + esc(tx('Suggests only, you accept.')) + '</b> ' + esc(out ? tx('For money out') : tx('For money in')) + '</p>' +
+  return '<p class="pe-note">' + esc(stmt.narration || '') + '</p><p data-testid="bkw-only-suggests"><b>' + esc(tx('Suggests only, you accept.')) + '</b> ' + esc(out ? tx('For money out') : tx('For money in')) + '</p>' +
     '<div id="bkw_rows">' + bkwRowsHtml(match) + '</div>' +
     '<div class="bkw-row"><button data-cbsid="BKS029-B04" type="button" class="btn" data-testid="bkw-add" onclick="bkwAdd()">' + esc(tx('+ Add a condition')) + '</button>' +
     '<label>' + esc(tx('Match')) + ' ' + bkwSelect('BKS017-S09', 'bkw_match', tx('Match'), [['all', tx('all conditions')], ['any', tx('any condition')]], match) + '</label></div>' +
     '<div class="bkw-row"><b>' + esc(tx('Then')) + '</b><label>' + esc(tx('post to')) + ' <select data-cbsid="BKS017-S10" class="inp" id="bkw_post" data-testid="bkw-post">' + bkwOption('', tx('Choose'), '') + bkwPostOptions(out, kept) + '</select></label>' +
     bkwTaxPick(bkwTaxKinds(stmt.date), kept) + '</div>' +
-    '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button><button data-cbsid="BKS029-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button></div>';
+    '';
+}
+function bkwFootHtml() {
+  return '<button data-cbsid="CMP003" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button><button data-cbsid="BKS029-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button>';
 }
 /** what a kept rule asks for, in words */
 function bkwWhenWords(when) {
@@ -195,7 +201,7 @@ function bkwListHtml() {
 }
 function bkwOpen(line) {
   WRITTEN.line = line;
-  modal('<div class="bkw" data-testid="bkw-window">' + bkwFormHtml(line) + bkwListHtml() + '</div>', true);
+  ui.dialog({ mount: 'BKS029-U02', titleText: tx('Make a rule'), testid: 'bkw-window', wide: true, body: '<div class="bkw">' + bkwFieldsHtml(line) + bkwListHtml() + '</div>', footerHtml: bkwFootHtml() });
 }
 /** one amount line into the rule's two ends; a figure that is no number is left as typed so the server refuses it in words */
 function bkwAmountInto(when, cond) {

@@ -157,6 +157,7 @@
   }
   /** open(o) → the sheet; o.call, o.sheet, o.closeSheet are the page's own where it has them; o.onSent runs after an ask or a take-back */
   function open(o) {
+    /* unsaved-popup-in: public/app/add-client.js::show (a native dialog.sheet: what was typed or chosen here asks through sheet-dialog.js on Esc, the dimmed area, Back and reload; an untouched sheet just closes) */
     page = o || {};
     show(form());
     $('ac_ask').onclick = sendAsk;
