@@ -1,1 +1,5 @@
 /* app/place-risk-compliance.css — the styles of the new page "risk-compliance" (fetched only when the word is on; app/books-places.js) */
+/* the short list says no "end of list"; what is coming is a line of text with a link */
+[data-testid="cbl-end-rk-compliance"]{display:none}
+.rk-coming{margin:8px 0 0;font-size:13px}
+.rk-link{border:0;background:none;padding:0;color:var(--accent-text);text-decoration:underline;cursor:pointer;font:inherit}

@@ -107,13 +107,15 @@
   }
   /** a month written by the server's locale in three letters, as every list writes it (app/date-forms.js): "Sept" is "Sep" */
   var shortMonths = function (text) { return typeof root.dateFormAligned === 'function' ? root.dateFormAligned(String(text), '') : String(text); };
+  /** a return named by its month needs no year mark: "BAS FY27 Jul 2026" is "BAS Jul 2026"; a quarter keeps it */
+  var monthNamed = function (text) { return shortMonths(text).replace(/\bFY\d\d (?=(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4})/g, ''); };
   /** the list's six columns; the paper, when it is due, the state and the next step (the only way to renew from here) are never left out for width; with little room the proof goes first */
   function columns(says) {
     var column = function (key, label, prio, width, words) { return { key: key, label: says.tx(label), prio: prio, w: width, html: true, cell: function (one) { return words(one); } }; };
     var kept = function (made) { return Object.assign(made, { keep: true }); };
     return [
-      kept(column('what', 'What', 1, 240, function (one) { return says.esc(shortMonths(says.tx(one.what))); })),
-      column('period', 'Period', 3, 120, function (one) { return says.esc(shortMonths(one.period || '')); }),
+      kept(column('what', 'What', 1, 240, function (one) { return says.esc(monthNamed(says.tx(one.what))); })),
+      column('period', 'Period', 3, 120, function (one) { return says.esc(monthNamed(one.period || '')); }),
       kept(column('due', 'Due', 2, 190, function (one) { return says.esc(dueWords(one, says)); })),
       kept(column('state', 'State', 1, 140, function (one) { return '<span' + (one.state === 'not_in_order' ? ' class="rk-neg"' : '') + '>' + says.esc(stateWords(one, says)) + '</span>'; })),
       column('proof', 'Proof', 4, 240, function (one) { return says.esc(proofWords(one, says)); }),
@@ -203,13 +205,17 @@
     var word = says.tx(line.short || 'Tax') + ' ' + says.tx(sum.back ? 'refund due' : 'owed');
     return '<p class="rk-tax" data-testid="rk-tax"><b>' + says.esc(word + ' ' + says.money(sum.minor)) + '</b><br>' + taxUnder(line, sum.earlier, says) + '</p>';
   }
-  /** what comes next, in one line that shows its rows; '' when nothing is coming */
+  /** what comes next: its name (the period once) and its day */
+  function comingWords(next, says) {
+    var name = monthNamed(says.tx(next.what)), period = monthNamed(next.period || '');
+    var when = !next.valid_until && next.due ? says.txf('due {date}', { date: says.date(next.due) }) : dueWords(next, says);
+    return says.txf('Coming: {what}', { what: [name, name.indexOf(period) < 0 ? period : '', when].filter(Boolean).join(', ') });
+  }
+  /** what comes next, one plain line with a link that shows its rows; '' when nothing is coming */
   function comingLine(says) {
     var coming = view.rows.filter(function (one) { return one.state === 'coming'; });
     if (!coming.length) return '';
-    var next = coming[0];
-    var words = says.txf('Coming: {what}', { what: [says.tx(next.what), next.period, dueWords(next, says)].filter(Boolean).join(', ') });
-    return '<p><button type="button" class="rk-age" data-cbsid="BKS031-B13" data-rk-show="coming" aria-pressed="' + (view.show === 'coming') + '">' + says.esc(words) + '</button></p>';
+    return '<p class="rk-coming">' + says.esc(comingWords(coming[0], says)) + ' <button type="button" class="rk-link" data-cbsid="BKS031-B13" data-rk-show="coming" aria-pressed="' + (view.show === 'coming') + '">' + says.esc(says.tx('Show')) + '</button></p>';
   }
   /** the three counts, the one list and what is coming; a server without the list leaves the page's own words standing. What is late shows first */
   function body(ctx) {
