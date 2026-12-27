@@ -63,7 +63,7 @@ const has = async (page, sel) => (await page.locator(sel).count()) > 0;
 async function open(browser, base, session, csv, viewport, posted) {
   const context = await browser.newContext({ viewport, locale: 'en-IN', timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
   await context.route(/railway\.app/, (route) => route.abort());
-  await context.addInitScript((kept) => { try { localStorage.setItem('cb_sess', JSON.stringify(kept)); localStorage.setItem('cb_api_base', location.origin); } catch (_) { /* a blank page has no storage */ } }, session);
+  await context.addInitScript((kept) => { try { localStorage.setItem('cb_sess', JSON.stringify(kept)); localStorage.setItem('cb_api_base', location.origin); localStorage.setItem('cb_device_id', 'walk-rules'); /* the token is bound to the device that signed in */ } catch (_) { /* a blank page has no storage */ } }, session);
   const page = await context.newPage();
   page.on('pageerror', (failure) => console.log('  page error: ' + failure.message.slice(0, 200)));
   page.on('response', (response) => { if (response.status() >= 400) console.log('  page: ' + response.status() + ' ' + response.url().replace(base, '').split('?')[0]); });
