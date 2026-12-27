@@ -221,7 +221,7 @@ const walk = async (w) => {
     const chip = await txt('[data-testid="crm-sc-may"]'), lit = !(await page.locator('[data-testid="crm-sc-share"]').isDisabled());
     await page.click('[data-testid="crm-sc-share"]'); await page.waitForTimeout(700);
     const logs = posts(/\/interactions$/), body = logs.length ? logs[logs.length - 1].body : {}, opened = await page.evaluate(() => window.__opened || []), toast = await txt('#toast');
-    const ok = /agreed/.test(chip) && lit && logs.length === 1 && body.kind === 'message' && body.direction === 'out' && body.channel === 'whatsapp' && body.purpose === 'marketing' && /shop\.html%3Fs%3DCBWALK0001/.test(body.body || '') === false && /shop\.html\?s=CBWALK0001/.test(body.body || '') && opened.length === 1 && /wa\.me\/919443320877\?text=/.test(opened[0]) && /timeline/.test(toast);
+    const ok = /agreed/.test(chip) && lit && logs.length === 1 && body.kind === 'message' && body.direction === 'out' && body.channel === 'whatsapp' && body.purpose === 'marketing' && /shop\.html%3Fs%3DCBWALK0001/.test(body.body || '') === false && /shop\.html\?s=CBWALK0001/.test(body.body || '') && opened.length === 1 && /* a computer gets WhatsApp Web (app/whatsapp-link.js), carrying the very words that were logged */ opened[0].startsWith('https://web.whatsapp.com/send?phone=919443320877&text=') && decodeURIComponent(opened[0].split('&text=')[1] || '') === body.body && /timeline/.test(toast);
     return { ok, saw: '"' + chip + '" · log ' + JSON.stringify(body).slice(0, 110) + ' · opened ' + (opened[0] || 'nothing').slice(0, 60) + ' · "' + toast + '"' };
   });
   await w.step('S4', 'Share with a group: the groups with their reach -> Workshops -> the Send sheet opens with the link already written', async () => {
