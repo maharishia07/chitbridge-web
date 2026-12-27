@@ -567,7 +567,7 @@ function enBankNew(k) {
       EN.v[k] = code;
       EN.pv = null;
     } catch (failure) {
-      bkQuiet('entry bank account', failure);
+      toast(cbRefusalSaid(failure, tx('Could not read your accounts.')));
     }
     enPaint();
   });

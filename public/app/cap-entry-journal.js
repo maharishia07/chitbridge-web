@@ -46,7 +46,7 @@
     at.setAttribute('data-tone', failed ? 'error' : 'ok');
   }
 
-  async function keep() {
+  async function keepDraft() {
     if (draft.ref !== EN.ref) draft = { ref: EN.ref, id: null, at: null };
     var body = typed();
     var saved = draft.id ? await api('booksDraftSave', { params: { id: draft.id }, body: Object.assign({ updated_at: draft.at }, body) }) : await api('booksDraftNew', { body: body });
@@ -58,7 +58,7 @@
   async function saveDraft(button) {
     await bkOnce('journal-draft', button, async function () {
       try {
-        await keep();
+        await keepDraft();
         tell(words('Saved as a draft. Nothing is posted.'));
       } catch (failure) {
         tell(bkWhy(failure, words('Could not save the draft. Nothing was changed.')), true);
@@ -69,7 +69,7 @@
   async function sendOn(button) {
     await bkOnce('journal-send', button, async function () {
       try {
-        await keep();
+        await keepDraft();
         var made = await api('booksDraftSend', { params: { id: draft.id }, body: storeBody({}) });
         draft = { ref: null, id: null, at: null };
         var posted = made.state === 'accepted';
@@ -118,7 +118,7 @@
     if (!isJournal()) return;
     if (on === null) {
       on = false;
-      api('booksDrafts', { query: { limit: 1 } }).then(function () { on = true; addButtons(); }, function () { on = false; /* switched off or not this seat: the sheet stays as it was */ });
+      api('booksDrafts', { query: { limit: 1 } }).then(function () { on = true; addButtons(); }, function (failure) { on = false; if (failure.status !== 404 && failure.status !== 403) toast(cbRefusalSaid(failure, words('Could not be read'))); /* 404 · 403 = switched off or not this seat: the sheet stays as it was */ });
       return;
     }
     addButtons();
