@@ -17,6 +17,13 @@
 #bk_body .duesrow .cbtl-tile { align-items: flex-start; text-align: start; background: var(--surface, var(--card)); }
 #bk_body .duesrow .cbtl-tile[aria-pressed='true'] { border: 2px solid var(--accent); background: var(--hover); }
 #bk_body .duesrow .dr-pane { flex: 1 1 auto; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface, var(--card)); }
+/* The list takes the pane's height and scrolls inside itself, so its pinned total stays in view. The list sizes itself to the window's foot, which is under the
+ * foot line: it then stood taller than the pane and the total was cut off below it. A phone scrolls as a whole, and the total is the last card. */
+@media (min-width: 701px) {
+  #bk_body .duesrow .dr-pane:has(> [data-testid="duesrow-list"]) { display: flex; flex-direction: column; }
+  #bk_body .duesrow .dr-pane > [data-testid="duesrow-list"] { flex: 1 1 auto; min-height: 0; }
+  .content:has(.duesrow) { padding-bottom: 8px; }
+}
 #bk_body .duesrow .dr-bills .dr-n { text-align: end; white-space: nowrap; }
 #bk_body .duesrow button.dr-name { overflow-wrap: anywhere; }
 #bk_body .duesrow .dr-late { color: color-mix(in srgb, var(--red, #a32a1f) 70%, var(--ink, #2a2418)); }
