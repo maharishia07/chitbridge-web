@@ -150,6 +150,7 @@ let cheque = {};
     await page.waitForTimeout(3000);
     await shot(page, '9-money-in-card');
     console.log('  .. card: ' + flat(await page.locator('#bgr_host').innerText().catch(() => 'no card')).slice(0, 500));
+    console.log('  .. card controls: ' + (await page.locator('#bgr_host select, #bgr_host input, #bgr_host button').evaluateAll((list) => list.map((one) => one.tagName + ' ' + (one.getAttribute('data-testid') || one.name || one.id || one.textContent.trim().slice(0, 30)) + (one.options ? ' [' + [...one.options].map((o) => o.textContent.trim()).join('/') + ']' : '')).join(' ; ')).catch(() => 'none')).slice(0, 900));
     await page.setViewportSize({ width: 390, height: 800 });
     await home(page);
     await shot(page, '6-list-phone');
