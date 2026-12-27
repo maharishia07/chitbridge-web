@@ -185,8 +185,7 @@ function bankStoreClosingTyped() {
 const bankStoreMissingWords = (missing = ((bankStoreState.view && bankStoreState.view.brs) || {}).exceptions_missing || []) => (missing.length ? txf('{n} listed lines have no amount ({names}): give the amount first, then sign off', { n: missing.length, names: missing.map((item) => item.name || item.id || item.date).join(', ') }) : typeof bankSoUnnamedWords === 'function' ? bankSoUnnamedWords() : '');
 /** the statement the page carries: the BRS figures as the Statement tab shows them */
 function bankStoreBody() {
-  const worked = bankStoreState.view.brs,
-    ledger = bankStoreState.view.ledgerRaw || {};
+  const worked = bankStoreState.view.brs, ledger = bankStoreState.view.ledgerRaw || {};
   return {
     account: bankStoreState.view.stmtAcct || bankStoreState.view.acct, /* B5-07: bound to the statement, not the dropdown */
     period_from: bankStoreState.view.from,
@@ -196,7 +195,8 @@ function bankStoreBody() {
     closing_books_minor: worked.book_balance_minor,
     statement_end: bankStoreStatementEnd(), /* walk AU-R5: the statement's OWN last day (the one parser's `to`), so the api refuses a sign-off that claims a later day */
     unmatched_lines: bankStoreUnmatchedCount(), /* walk A06: equal and opposite unmatched lines cancel in the figures; the count says so, the api refuses a month above 0 */
-    exceptions_minor: bankStoreListedItems(worked).minor, ...(typeof bankSoTimingItems === 'function' ? { timing_items: bankSoTimingItems() } : {}), /* BA-F-07 / MSC-030: the engine's own net of the listed items (brs().exceptions_minor), sent as returned; left out when it is not known, and the server then asks for it */
+    exceptions_minor: bankStoreListedItems(worked).minor, /* BA-F-07 / MSC-030: the engine's own net of the listed items (brs().exceptions_minor), sent as returned; left out when it is not known, and the server then asks for it */
+    timing_items: bankSoTimingItems(), /* BNK-new-4: always sent, empty too; cap-bank-brs.js */
     difference_minor: worked.difference_minor,
     currency: String(ledger.currency || bkCur() || '').toUpperCase(),
     file_hash: bankStoreState.view.file && bankStoreState.view.file.hash,
