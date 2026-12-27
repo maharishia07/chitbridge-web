@@ -987,6 +987,10 @@
       '</a>'
     );
   }
+  /** the bell, where the page loaded it; person null = signed out: no bell, even with a token still saved */
+  function mountBell(slot, base, token, person) {
+    if (root.CBBell && root.CBBell.mount) root.CBBell.mount(slot, { apiBase: base, token: token, person: person });
+  }
   function mount(el, o) {
     if (!el) return null;
     o = o || {};
@@ -1565,17 +1569,13 @@
       });
       root.CBAvatar.mount($('.cbsh-av'), ao);
     } else if (root.console) root.console.error('CBShell: load /app/avatar.js before the shell — the avatar is CBAvatar, never drawn here');
-    if (root.CBBell && root.CBBell.mount)
-      root.CBBell.mount(slots.bell, { apiBase: base, token: token, person: person }); /* person null = signed out: no bell, even with a token still saved */
+    mountBell(slots.bell, base, token, person);
     /* ⭐ M14: signed out, the shell's own slot holds THE ONE SIGN-IN WINDOW (CBSignin.mount) — the page hands its contract through
        o.signin (surface · need · onIn · deviceId …); the avatar's Sign in door only brings the person to it. */
     /* signin:false (FX-UX2) — a public section that loads the sign-in unit for its own use (CB Settings › New shop reads CBSignin.sessionOf): no window over it */
     if (!person && mode !== 'bar' && o.signin !== false && root.CBSignin && typeof root.CBSignin.mount === 'function') {
-      var so = { apiBase: base, surface: 'index', need: 'person' };
-      Object.keys(o.signin || {}).forEach(function (item) {
-        so[item] = o.signin[item];
-      });
-      root.CBSignin.mount($('.cbsh-signin'), so);
+      var signinOpts = Object.assign({ apiBase: base, surface: 'index', need: 'person' }, o.signin);
+      root.CBSignin.mount($('.cbsh-signin'), signinOpts);
     }
 
     var sidesApi = sides
