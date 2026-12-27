@@ -52,6 +52,16 @@ function paintFrame() {
   if (v0 !== 'ledgers')
     $('content').innerHTML = '<div class="bk-skel" aria-busy="true" data-testid="acc-skeleton"><i></i><i></i><i></i><i></i><i></i><i></i></div>';
 }
+/** client books refused: the firm's own menu, each entry a fresh load of that page without the client */
+function paintRefusedMenu() {
+  navPaint('');
+  $('nav').addEventListener('click', (event) => {
+    const entry = event.target.closest('.nav-btn[data-sec]');
+    if (!entry) return;
+    event.stopPropagation();
+    location.assign('/accounts.html#' + entry.getAttribute('data-sec'));
+  }, true);
+}
 /** the card for a start that failed: Accounts off (404), a country not set up yet (422 with its code), else the failure itself */
 function startFailedCard(e) {
   if (!MINE) return; /* signed out meanwhile: the sign-in card stays */
