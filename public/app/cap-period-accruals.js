@@ -154,7 +154,7 @@ async function peRecList() {
     id: (t) => t.recurring_id,
     rowTid: (t) => 'rec-' + t.recurring_id,
     head: () => ({ notices: periodState.rec.filter(isDue).length ? [{ cls: 'warn', tid: 'pr-due', text: txf('{n} due', { n: periodState.rec.filter(isDue).length }) }] : [] }),
-    columns: peRecColumns(isDue),
+    defaultCols: 'top3', columns: peRecColumns(isDue),
     search: (t) => [t.name, t.frequency, t.next_on, (t.event || {}).kind].join(' '),
     sorts: [
       { key: 'next', label: tx('Next due'), cmp: (a, b) => String(a.next_on).localeCompare(String(b.next_on)) },
@@ -357,7 +357,7 @@ function peAccrList() {
     id: (a) => a.ref,
     rowTid: (a) => 'accr-' + a.ref,
     head: peAccrHead(isDue),
-    columns: peAccrColumns(isDue),
+    defaultCols: 'top3', columns: peAccrColumns(isDue),
     search: (a) => [a.ref, a.kind, a.entry_no].join(' '),
     sorts: [
       { key: 'back', label: tx('Turns back on'), cmp: (a, b) => String(a.reverses_on).localeCompare(String(b.reverses_on)) },

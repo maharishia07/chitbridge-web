@@ -238,7 +238,7 @@ function taxCell(supplier) {
       rowTid: function (x) {
         return 'sup-row-' + x.supplier_list_id;
       },
-      columns: cols,
+      defaultCols: 'top3', columns: cols,
       rows: function () {
         return S.rows || [];
       },

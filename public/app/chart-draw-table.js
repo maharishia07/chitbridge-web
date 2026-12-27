@@ -48,7 +48,7 @@
   function tableMount(body, points, opts) {
     if (!root.CBList || typeof root.CBList.mount !== 'function') return false;
     var rows = seriesRows(points, opts);
-    root.CBList.mount(body, { key: opts.tid + '-table', rows: function () { return rows; }, id: function (row) { return row.key; }, columns: seriesColumns(opts), rowTid: function (row) { return opts.tid + '-row-' + row.key; } });
+    root.CBList.mount(body, { key: opts.tid + '-table', rows: function () { return rows; }, id: function (row) { return row.key; }, defaultCols: 'top3', columns: seriesColumns(opts), rowTid: function (row) { return opts.tid + '-row-' + row.key; } });
     return true;
   }
   CBDraw.tableMount = tableMount;

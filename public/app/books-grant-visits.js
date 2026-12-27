@@ -54,7 +54,7 @@
       rows: function () { return data; },
       id: function (v) { return v.row_id; },
       rowTid: function (v) { return 'bg-visit-' + (v.refused ? 'refused' : 'looked'); },
-      columns: [
+      defaultCols: 'top3', columns: [
         screen.col('at', words('When'), 1, 170, function (v) { return screen.when(v.from); }, function (v) { return v.from || ''; }),
         screen.col('who', words('Who'), 1, 240, function (v) { return whoOf(v, screen.nameOf); }),
         screen.col('what', words('What they did'), 2, 130, function (v) { return pagesWords(v.pages); }, function (v) { return v.pages; }),

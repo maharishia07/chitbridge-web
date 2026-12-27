@@ -219,7 +219,7 @@ async function peAssetsList() {
     id: (a) => a.asset_id,
     rowTid: (a) => 'asset-' + a.asset_id,
     head: () => peAssetsHead(assetsAnswer, list),
-    columns: peAssetColumns(),
+    defaultCols: 'top3', columns: peAssetColumns(),
     search: (a) => [a.name, a.asset_class, PE_CLASS_WORD[a.asset_class]].join(' '),
     sorts: peAssetSorts(),
     actions: peAssetActions(),

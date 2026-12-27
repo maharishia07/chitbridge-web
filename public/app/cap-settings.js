@@ -726,7 +726,7 @@ var CBSettings = (function () {
         readKeys();
       },
       empty: { title: translate('No keys yet') },
-      columns: [
+      defaultCols: 'top3', columns: [
         {
           key: 'name',
           label: translate('Name'),
@@ -970,7 +970,7 @@ var CBSettings = (function () {
         readCat();
       },
       empty: { title: translate('No connectors published yet') },
-      columns: [
+      defaultCols: 'top3', columns: [
         {
           key: 'name',
           label: translate('Connector'),
@@ -1166,7 +1166,7 @@ var CBSettings = (function () {
         readRun();
       },
       empty: { title: translate('None has checked in yet') },
-      columns: [
+      defaultCols: 'top3', columns: [
         {
           key: 'name',
           label: translate('Connector'),
@@ -1989,7 +1989,7 @@ var CBSettings = (function () {
         readSes();
       },
       empty: { title: translate('No listed sign-in'), sub: translate('Sign in again and this device is listed here.') },
-      columns: [
+      defaultCols: 'top3', columns: [
         {
           key: 'device',
           label: translate('Device'),
@@ -2167,7 +2167,7 @@ var CBSettings = (function () {
         readDev();
       },
       empty: { title: translate('No device listed yet') },
-      columns: [
+      defaultCols: 'top3', columns: [
         {
           key: 'id',
           label: translate('Device'),

@@ -373,10 +373,7 @@
         return item.key;
       }),
       want = val(I.o.defaultCols); /* a function when a view has columns of its own (STD-COMPARE) */
-    if (Array.isArray(want) && want.length)
-      return want.filter(function (item) {
-        return keys.indexOf(item) >= 0;
-      });
+    if (want !== 'top3') return Array.isArray(want) && want.length ? want.filter(function (item) { return keys.indexOf(item) >= 0; }) : keys; /* no defaults named: every column; 'top3': the three of highest priority */
     var byPrio = list
       .slice()
       .sort(function (first, second) {

@@ -83,7 +83,7 @@ function miPaintSkipped() {
     rowTid: function (row) {
       return 'mi-skip-' + row.line;
     },
-    columns: miSkippedColumns(),
+    defaultCols: 'top3', columns: miSkippedColumns(),
     sorts: [
       {
         key: 'line',
@@ -153,7 +153,7 @@ function miPaintProof() {
     rowTid: function (row) {
       return 'mi-proof-' + (row.code || row.name);
     },
-    columns: miProofColumns(),
+    defaultCols: 'top3', columns: miProofColumns(),
     sorts: [{ key: 'ledger', label: tx('Ledger'), cmp: function (left, right) { return String(left.code || left.name).localeCompare(String(right.code || right.name)); } }],
     search: function (row) {
       return [row.code, row.name, row.explained_by].join(' ');

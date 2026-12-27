@@ -5550,7 +5550,7 @@ async function bkDues(body, onlySide) {
       id: function (p) {
         return p.party_id;
       },
-      columns: bkDuesCols(currency),
+      defaultCols: 'top3', columns: bkDuesCols(currency),
       rowTid: function (p) {
         return 'dues-' + p.party_id;
       },
