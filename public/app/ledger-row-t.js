@@ -42,13 +42,20 @@
   }
 
   /** the column headings: a press orders by that column, a second press turns it */
-  function headingHtml(side, whole) {
+  function headingHtml(side, whole, currency) {
+    var unit = currency && typeof root.bkSymbol === 'function' ? ' ' + root.bkSymbol(currency) : ''; /* the currency once, in the head */
     var cells = HEADS.map(function (head) {
       var key = head[0], held = key === 'date' || whole, mark = state.by === key ? (state.dir > 0 ? ' ↑' : ' ↓') : '';
-      return '<button type="button" data-cbsid="BKS014-C36" class="lrt-h lrt-' + key + '" data-testid="tac-sort-' + side + '-' + key + '" data-lrt-sort="' + key + '"' + (held ? '' : ' disabled') + '>' + escape(root.tx(head[1]) + mark) + '</button>';
+      return '<button type="button" data-cbsid="BKS014-C36" class="lrt-h lrt-' + key + '" data-testid="tac-sort-' + side + '-' + key + '" data-lrt-sort="' + key + '"' + (held ? '' : ' disabled') + '>' + escape(root.tx(head[1]) + (key === 'amount' ? unit : '') + mark) + '</button>';
     }).join('');
     var why = whole ? '' : '<p class="lrt-why" data-testid="tac-sort-why">' + escape(root.tx('Name and amount sort once every entry of the period is loaded.')) + '</p>';
     return '<div class="lrt-head">' + cells + '</div>' + why;
+  }
+
+  /** an amount without its symbol, as the Day book writes one (the column head names the currency) */
+  function money(minor, currency) {
+    var view = root.CBDayView;
+    return view && view.plain ? view.plain(minor, currency) : root.bkMoney(minor, currency);
   }
 
   /** one line: day, name with the line's marks, amount; its entry number and the other account stand under it once pressed; `mark` is the entry the page asked to see */
@@ -56,14 +63,14 @@
     var line = item.line, number = line.entry_no || line.ref || '';
     var marks = typeof root.bkTMarksHTML === 'function' ? root.bkTMarksHTML(item, 'tac-rev-' + side + '-' + index) : '';
     return '<div class="tac-row lrt-row' + (mark && mark === line.entry_id ? ' hit' : '') + '" role="button" tabindex="0" aria-expanded="false" data-cbsid="BKS014-C36" data-key="' + escape(line.entry_id || number) + '" data-chit="' + escape(line.source_chit_id) + '" data-no="' + escape(number) +
-      '" data-testid="tac-' + side + '-' + index + '"><span class="tac-d">' + escape(root.bkDate(line.date)) + '</span><span class="tac-w">' + escape(nameOf(line)) + marks + '</span><span class="num">' + escape(root.bkMoney(item.minor, currency)) + '</span></div>';
+      '" data-testid="tac-' + side + '-' + index + '"><span class="tac-d">' + escape(root.bkDate(line.date)) + '</span><span class="tac-w">' + escape(nameOf(line)) + marks + '</span><span class="num">' + escape(money(item.minor, currency)) + '</span></div>';
   }
 
   /** the headings and lines of one side; an empty side keeps its headings, as the drawing does */
   function rows(reply, split, side, currency, mark) {
     var near = reply.lines || [];
     var items = split[side].map(function (item) { return { line: item.line, minor: item.minor, currency: currency, near: near }; });
-    return headingHtml(side, split.whole || !items.length) + ordered(items, split.whole).map(function (item, index) { return lineHtml(item, side, index, currency, mark); }).join('');
+    return headingHtml(side, split.whole || !items.length, currency) + ordered(items, split.whole).map(function (item, index) { return lineHtml(item, side, index, currency, mark); }).join('');
   }
 
   /** the order asked of the server: newest first only when Date is turned round */
@@ -138,8 +145,8 @@
   }
 
   var STYLES = 'html.bf-ledgerrow .lrt-head{display:grid;grid-template-columns:7em 1fr auto;gap:8px;position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);z-index:1}' +
-    'html.bf-ledgerrow .lrt-h{border:0;background:none;color:var(--grey);font:inherit;font-size:12px;text-align:start;padding:4px 0;cursor:pointer}html.bf-ledgerrow .lrt-amount{text-align:end}html.bf-ledgerrow .lrt-h:disabled{cursor:default;opacity:.55}' +
-    'html.bf-ledgerrow .lrt-why{margin:0;padding:2px 0;color:var(--grey);font-size:12px}html.bf-ledgerrow .lrt-more{padding:6px 8px;background:var(--card);font-size:13px}html.bf-ledgerrow .lrt-do{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;padding:0;cursor:pointer}';
+    'html.bf-ledgerrow #bk_lt button.lrt-h{border:0;border-radius:0;background:none;min-height:28px;color:var(--grey);font:inherit;font-size:12px;text-align:start;padding:4px 0;cursor:pointer}html.bf-ledgerrow #bk_lt button.lrt-amount{text-align:end}html.bf-ledgerrow #bk_lt button.lrt-h:disabled{cursor:default;opacity:.55}' +
+    'html.bf-ledgerrow .lrt-why{margin:0;padding:2px 0;color:var(--grey);font-size:12px}html.bf-ledgerrow .lrt-more{padding:6px 8px;background:var(--card);font-size:13px}html.bf-ledgerrow #bk_lt button.lrt-do{border:0;background:none;min-height:0;color:inherit;font:inherit;text-decoration:underline;padding:0;cursor:pointer}';
   /** on a line: Enter or Space is its press, Escape shuts what is open under it */
   function keyed(event) {
     if (!event.target.classList.contains('lrt-row')) return;
@@ -156,6 +163,6 @@
     root.document.addEventListener('keydown', keyed);
   }
 
-  root.CBLedgerT = { on: on, cap: cap, rows: rows, query: query, nameOf: nameOf };
+  root.CBLedgerT = { on: on, cap: cap, rows: rows, query: query, nameOf: nameOf, money: money };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBLedgerT;
 })(typeof window !== 'undefined' ? window : globalThis);

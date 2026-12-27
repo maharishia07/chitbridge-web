@@ -100,3 +100,23 @@
 #bk_dvlist .dbr-proof { display: inline-flex; gap: 2px; align-items: center; flex-wrap: wrap; }
 /* the one line of controls (switch part daybookrow): the sentence about entries with nothing behind them ends the line, it does not lead it */
 html.bf-daybookrow #bk_dvlist .cbl-tools .cbl-needs-quiet{order:9;margin-inline-start:auto}
+/* one line of controls, as drawn (27 Dec): date · search · Filters · Group · Sort · View as · More · arrows · + Entry. The count and the no-bill sentence are not said in it. */
+@media (min-width:701px){
+html.bf-daybookrow #bk_dvlist.cbl:not(#_){display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;grid-template-rows:auto auto minmax(0,1fr);align-content:stretch}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > *{grid-column:1/-1}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-list{grid-row:3;min-height:0}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-title,html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-title > .cbl-slot{display:contents!important}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-title > *{grid-column:1/-1}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-title > .cbl-anchor{grid-column:1;grid-row:1;align-self:center;padding-inline-start:10px}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-tools{grid-column:2;grid-row:1;border:0;padding-inline:8px;gap:6px}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-tools .cbl-search{flex:1 1 110px;min-width:90px}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-tools :is(.cbl-count,.cbl-needs-quiet){display:none}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) [data-testid="db-amounts-in"]{display:none}
+html.bf-daybookrow #bk_body #bk_dvlist :is([data-testid="db-step-back"],[data-testid="db-step-next"]){grid-row:1;align-self:center;min-width:28px!important;width:28px;padding:0}
+html.bf-daybookrow #bk_body #bk_dvlist [data-testid="db-step-back"]{grid-column:3}
+html.bf-daybookrow #bk_body #bk_dvlist [data-testid="db-step-next"]{grid-column:4}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) [data-testid="db-add"]{grid-column:5;grid-row:1;align-self:center;margin-inline:6px 8px;white-space:nowrap}
+}
+/* an entry is one line: what it was, the accounts cut with an ellipsis; its number is on hover and in the opened entry */
+html.bf-daybookrow #bk_dvlist .dbr-no{display:none}
+html.bf-daybookrow #bk_dvlist .dbr-what .dbv-d,html.bf-daybookrow #bk_dvlist .dbr-acct{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}

@@ -121,7 +121,7 @@ function bkTRowsHTML(reply, split, side, currency, mark) {
 var BK_T_BLANK = '<div class="tac-row tac-blank" aria-hidden="true">&nbsp;</div>';
 /** the frozen foot of one side, never scrolled: c/d (on the lighter side), the Total under its rule, the balance brought down under the double rule */
 function bkTFootHTML(reply, split, side, currency) {
-  var show = function (minor) { return bkMoney(minor, currency); }, any = split.carriedDown.minor > 0;
+  var show = function (minor) { return window.CBLedgerT && window.CBLedgerT.on() ? window.CBLedgerT.money(minor, currency) : bkMoney(minor, currency); }, any = split.carriedDown.minor > 0;
   var carried = split.carriedDown.side === side && any ? bkTCarryHTML('tac-cd-' + side, reply.to, 'Balance c/d (closing balance)', show(split.carriedDown.minor), true) : any ? BK_T_BLANK : '';
   if (window.CBLedgerT && window.CBLedgerT.on()) return '<div class="tac-foot" data-testid="tac-foot-' + side + '">' + carried + '<div class="tac-tot" data-testid="tac-total-' + side + '"><span>' + esc(tx('Total')) + '</span><b class="num">' + esc(show(split.totals[side])) + '</b></div></div>'; /* no b/d line: the opening is counted inside its side's total and stands in its heading (cb-accounting) */
   var under = split.closing.side === side && any ? bkTCarryHTML('tac-bd2-' + side, reply.to, 'Balance b/d (next period’s opening)', show(split.closing.minor), false) : any ? BK_T_BLANK : '';

@@ -1154,7 +1154,7 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
       '" aria-haspopup="dialog" aria-expanded="' +
       open +
       '">' +
-      esc(T(list, 'View')) +
+      esc(T(list, list.o.toprow ? 'More' : 'View')) +
       ' ▾</button>' +
       (list.pop === 'view'
         ? '<div data-cbsid="CMP033-D01"' + mountAttribute('CMP033') + ' class="cbl-pop left" role="dialog" data-pop="POP135" aria-label="' + esc(T(list, 'View')) + '" data-testid="cbl-view-pop-' + keyText + '"><div class="cbl-viewpop">' + inner + '</div></div>'
@@ -1362,7 +1362,7 @@ ctx.groupHtml = groupToolsHTML(list, ctx.k);
   function paintToolsBarStep4(list, ctx) {
     if (ctx.o.toprow) ctx.h += topRowHTML(list, ctx.sorts);
     else if (!ctx.narrow) ctx.h += ctx.groupHtml;
-    ctx.h += viewToolsHTML(list, ctx.k, ctx.tids, ctx.tl, ctx.narrow && !ctx.o.toprow ? ctx.groupHtml : null);
+    ctx.h += viewToolsHTML(list, ctx.k, ctx.tids, ctx.tl, ctx.o.toprow ? '' : ctx.narrow ? ctx.groupHtml : null); /* a list with a top row: the rest of the view tools are one More */
     if (ctx.tl.count !== false)
       ctx.h +=
         '<span class="cbl-count" id="cbl-count-' +

@@ -2526,13 +2526,18 @@ function bkDvStepSlot(period, dayRange) {
 function bkDvCanAdd() {
   return typeof enOpen === 'function' && !(typeof SESSION !== 'undefined' && SESSION && SESSION.role === 'customer');
 }
+/** the to-do counts the Day book's head says: late customers are Dues' business where the head is one line of controls (daybookrow) */
+function bkDvOwnCounts(counts) {
+  var oneLine = window.CBDayView && window.CBDayView.topRow();
+  return oneLine ? Object.assign({}, counts, { overdue: 0 }) : counts;
+}
 /** the head the Day book declares: its period, and what waits on you as notices that open their fix (a counter's day not closed, the to-do rows) */
 function bkDvHead() {
   var view = BK.dv,
     reply = view.r,
     currency = reply && reply.currency,
     dayRange = view.range,
-    todoCounts = view.todo,
+    todoCounts = bkDvOwnCounts(view.todo),
     period = BK.dbp || bkDbPeriod('fy');
   var chips = [],
     notices = bkDvChoreNotices(reply && reply.day_close, todoCounts, bkSeatChores()); /* the api's day_close and the to-do rows; the ONE needs count and its filter are the list's pill */

@@ -339,7 +339,7 @@
     var accountColumn = function (key, label, field, testid) {
       return { key: key, label: root.tx(label), prio: 1, keep: true, html: true, w: 200, maxw: 200, minw: 120, cell: function (entry) { return sideHTML(entry, field, testid); }, value: function (entry) { return side(entry, field).name; } };
     };
-    var amount = { key: 'amount', label: root.tx('Amount'), prio: 1, num: true, keep: true, html: true, w: 92, sort: 'amount', cell: function (entry) { var total = root.dayBookTotal(entry); return '<span data-testid="db-amount-' + root.esc(entry.entry_no) + '">' + (total == null ? '' : plain(total, currency)) + '</span>'; } };
+    var amount = { key: 'amount', label: root.tx('Amount') + (oneRow() ? ' ' + currency : ''), /* the currency once, in the head */ prio: 1, num: true, keep: true, html: true, w: 92, sort: 'amount', cell: function (entry) { var total = root.dayBookTotal(entry); return '<span data-testid="db-amount-' + root.esc(entry.entry_no) + '">' + (total == null ? '' : plain(total, currency)) + '</span>'; } };
     return [accountColumn('dracc', 'Debit a/c', 'dr_minor', 'db-dracc'), accountColumn('cracc', 'Credit a/c', 'cr_minor', 'db-cracc'), amount];
   }
   /** the month's heading says how many entries it holds (the server's count); day and week keep their own figures */
@@ -360,7 +360,7 @@
   }
   /** the declared list, redrawn as one row an entry; its own saved columns and grouping (key 'daybook-rows'), so the old view's choices do not fold into it */
   function options(declared, currency) {
-    var byKey = {}, what = { key: 'desc', label: root.tx('What'), prio: 1, stretch: true, minw: 110, maxw: root.innerWidth < 1300 ? 160 : 0 /* narrower windows: "What" is cut before the account names are */, html: true, cell: function (entry) { return '<span class="dbr-what" title="' + root.esc([reason(entry), entry.entry_no, root.bkPostedByText && root.bkPostedByText(entry)].filter(Boolean).join(' · ')) + '">' + headLine(entry, true) + '<span class="dbr-no">' + root.esc(entry.entry_no || '') + '</span></span>'; }, value: function (entry) { return reason(entry); } };
+    var byKey = {}, what = { key: 'desc', label: root.tx('What'), prio: 1, stretch: true, minw: oneRow() ? 220 : 110, maxw: !oneRow() && root.innerWidth < 1300 ? 160 : 0 /* narrower windows: "What" is cut before the account names are */, html: true, cell: function (entry) { return '<span class="dbr-what" title="' + root.esc([reason(entry), entry.entry_no, root.bkPostedByText && root.bkPostedByText(entry)].filter(Boolean).join(' · ')) + '">' + headLine(entry, true) + '<span class="dbr-no">' + root.esc(entry.entry_no || '') + '</span></span>'; }, value: function (entry) { return reason(entry); } };
     declared.columns.forEach(function (column) { byKey[column.key] = column; });
     var date = Object.assign({}, byKey.date, { w: 104, maxw: 104, minw: 100, keep: true });
     var shown = [date, what].concat(columns(currency), proof(byKey));
