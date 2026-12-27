@@ -38,7 +38,7 @@ async function postFour() {
   const events = rows.map(([day, minor], n) => ({ kind: 'expense', amount_minor: minor, date: '2026-10-' + day, mode: 'bank', account: '1500', description: 'BLUE DEPOT', client_ref: 'bank:taxword-' + n, tax_kind: 'taxable', tax_invoice: 'not_asked' }));
   let posted = { status: 200 };
   for (const one of events) if (posted.status < 300) posted = await call('/api/books/events', firm.token, one, asFirm()); /* one by one: the door every version of the server opens to a posting firm */
-  console.log('  .. the firm posts four: ' + said(posted));
+  console.log('  .. the firm posts four: ' + posted.status + ' ' + flat(JSON.stringify(posted.body)).slice(0, 700));
   return posted;
 }
 const book = async () => (await call('/api/books/daybook?from=2026-10-01&to=2026-12-31&limit=50', shop.token)).body.entries || [];
