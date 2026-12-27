@@ -22,6 +22,7 @@
     netConnect: { m: 'POST', p: '/api/network/connections' } /* the shop asks its firm { parentHandle, type } or the firm asks a shop { childBridgeId, type } */,
     netApprove: { m: 'POST', p: '/api/network/connections/:id/approve' },
     netDecline: { m: 'POST', p: '/api/network/connections/:id/decline' } /* Refuse, and Cancel of my own request */,
+    netClose: { m: 'POST', p: '/api/network/connections/:id/close' } /* a request of mine that was refused comes off my list */,
     netDisconnect: { m: 'POST', p: '/api/network/connections/:id/disconnect' } /* Undo a connection that runs the wrong way round (either end may end it) */,
     netInvite: { m: 'POST', p: '/api/network/firm-invites' } /* { email } → { sent, delivered, message, invite_id } */,
     netInvites: { m: 'GET', p: '/api/network/firm-invites' } /* { invites[] }: invite_id · hint (masked address) · sent_at */,
@@ -225,7 +226,7 @@
   }
   /** a No that was read comes off the list; the record stays */
   function closeNo(request) {
-    root.CBAction.run(null, function () { return callEndpoint('netDecline', { params: { id: request.edge_id }, body: {} }); }, { key: 'ba-close-' + request.edge_id, failed: words("Couldn't close it"), outcome: reload });
+    root.CBAction.run(null, function () { return callEndpoint('netClose', { params: { id: request.edge_id }, body: {} }); }, { key: 'ba-close-' + request.edge_id, failed: words("Couldn't close it"), outcome: reload });
   }
   function askCancel(request) {
     answer(request, 'netDecline', { title: 'Cancel request?', body: 'You can ask again.', yes: 'Cancel request', failed: "Couldn't cancel", done: 'Request cancelled.', danger: true });
