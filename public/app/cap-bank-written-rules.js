@@ -197,6 +197,7 @@ function bkwAnswer(line) {
   const answer = made && made.event ? bkrFlatAnswer({ event: JSON.parse(JSON.stringify(made.event)) }) : null;
   return answer ? { answer } : { why: (made && made.why) || tx('This answer cannot be kept as a rule.') };
 }
+/** keep what the box holds as a written rule; what is missing or refused is said to the person */
 async function bkwSave() {
   const line = WRITTEN.line,
     said = bkwWhen(),

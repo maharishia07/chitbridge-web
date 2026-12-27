@@ -26,9 +26,9 @@ const bkgWords = (rule) => ((rule.when || {}).text || []).map((test) => '"' + te
 function bkgAsk(id) {
   const rule = (BANK_RULES.conditions || []).filter((one) => one.id === id)[0];
   if (!rule || !BANK_RULES.mayShare) return false;
-  const why = bkgCannot(rule);
-  if (why) {
-    toast(why);
+  const refusal = bkgCannot(rule);
+  if (refusal) {
+    toast(refusal);
     return false;
   }
   const words = bkgWords(rule);
