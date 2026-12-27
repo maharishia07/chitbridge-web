@@ -87,10 +87,12 @@
     if (!on()) return;
     /* a chart hides the entries only where the View box can bring them back: never on a party's statement, which has none */
     var mine = root.BK.lt.sel && !root.BK.lt.sel.party;
+    root.document.documentElement.classList.remove('lr-mine');
     root.document.documentElement.classList.toggle('lg-chartonly', Boolean(mine) && CHARTS.some(function (one) { return one[0] === chosen(); }));
     if (!root.BK.lt.sel) return;
     el.querySelectorAll('[data-lt^="step"], [data-testid="lg-chart-toggle"]').forEach(function (node) { node.remove(); });
     if (!root.BK.lt.sel.party) {
+      root.document.documentElement.classList.add('lr-mine'); /* one enlarge arrow: the row's own; the floating one is shut while it stands */
       el.insertAdjacentHTML('beforeend', viewBox() + '<button type="button" data-cbsid="CMP006-B01" class="cbl-tbtn cbl-ico" data-testid="lr-large" aria-label="' + escape(root.tx('Open this ledger large')) + '" title="' + escape(root.tx('Open this ledger large')) + '">⤢</button>');
       el.querySelector('[data-testid="lg-viewbox"]').addEventListener('change', function (event) { show(event.target.value); });
       el.querySelector('[data-testid="lr-large"]').addEventListener('click', openLarge);
@@ -129,13 +131,18 @@
     });
   }
 
+  /* the head is ONE line (the drawing): the grid gives the name the whole row, so it is narrowed here with two ids; the View word stands beside its box (#bk_body's label and button styles would win without the id) */
+  var ONE_LINE = '@media (min-width:701px){html.bf-ledgerrow #bk_lt #lg_out > .cbl-title{flex-wrap:nowrap;align-items:center;gap:8px;padding-inline-end:52px}' +
+    'html.bf-ledgerrow #bk_lt #lg_out > .cbl-title h1{flex:0 1 25ch;min-width:12ch;font-size:18px;margin:0}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title > .cbl-chip{flex:0 1 auto;min-width:0}' +
+    'html.bf-ledgerrow #bk_lt #lg_out > .cbl-title > .cbl-slot{flex:0 0 auto}}' +
+    'html.bf-ledgerrow #bk_lt .lr-view{display:inline-flex;flex-direction:row;gap:6px;align-items:center;margin:0;width:auto}html.bf-ledgerrow #bk_lt .lr-view select{width:auto}';
   var STYLES = 'html.bf-ledgerrow #bk_lt .lp-step,html.bf-ledgerrow #bk_lt [data-testid="lg-view"],html.bf-ledgerrow #bk_lt [data-testid="lt-unfold"]{display:none!important}' +
-    'html.bf-ledgerrow .lr-view{display:inline-flex;gap:6px;align-items:center}html.bf-ledgerrow .lr-view select{min-height:32px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;padding:2px 8px}' +
+    ONE_LINE + 'html.bf-ledgerrow #bk_lt .lr-view select{min-height:32px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;padding:2px 8px}' +
     'html.bf-ledgerrow.lg-chartonly #bk_lt #lg_out > :not(.cbl-title),html.bf-ledgerrow.lg-chartonly #bk_lt #lg_pager,html.bf-ledgerrow.lg-chartonly #bk_lt #lg_t{display:none!important}';
   if (root.document && root.document.head && on()) {
     var style = root.document.createElement('style');
     style.id = 'lr_css';
-    style.textContent = STYLES;
+    style.textContent = STYLES + (root.tx ? '.lr-mine .fp-btn[aria-label$="' + root.tx('Open this ledger large') + '"]{display:none!important}' : '');
     root.document.head.appendChild(style);
   }
 
