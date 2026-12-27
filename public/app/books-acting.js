@@ -287,6 +287,8 @@
   function setScreen(label) {
     var node = root.document.getElementById('ba_screen');
     if (node && label) node.textContent = label;
+    var tag = label && root.document.querySelector && root.document.querySelector('#ba_band .bv-ro');
+    if (tag) tag.setAttribute('data-screen', label);
   }
   /** ONE way back per page (the owner, 27 Dec): it is the breadcrumb. The button below is not shown; only the statement pages' one-line head (books-head.js), which hides the breadcrumb, shows it as its arrow. It goes up ONE level: from a screen of the books to the client's page, from the client's page to the practice list */
   function backLabel(onScreen) {
@@ -298,8 +300,8 @@
     if (!context) return '';
     headerCss();
     var actingTag = context.role === 'auditor'
-      ? '<span class="tag bv-ro" data-testid="bv-readonly">' + esc(words('read only')) + '</span>'
-      : '<b class="bv-ro ba-acting" data-testid="ba-acting" title="' + esc(words('Acting for') + ' ' + context.store.name + (context.currency ? ', ' + context.currency : '')) + '"><span class="ba-sr">' + esc(words('Acting for')) + ' ' + esc(context.store.name) + (context.currency ? ', ' + esc(context.currency) : '') + '</span><span aria-hidden="true">' + esc(roleWord(context.role)) + (context.currency ? ' · ' + esc(context.currency) : '') + '</span></b>';
+      ? '<span class="tag bv-ro" data-testid="bv-readonly" data-screen="' + esc(screen || '') + '">' + esc(words('read only')) + '</span>'
+      : '<b class="bv-ro ba-acting" data-screen="' + esc(screen || '') + '" data-testid="ba-acting" title="' + esc(words('Acting for') + ' ' + context.store.name + (context.currency ? ', ' + context.currency : '')) + '"><span class="ba-sr">' + esc(words('Acting for')) + ' ' + esc(context.store.name) + (context.currency ? ', ' + esc(context.currency) : '') + '</span><span aria-hidden="true">' + esc(roleWord(context.role)) + (context.currency ? ' · ' + esc(context.currency) : '') + '</span></b>';
     return (
       '<div class="bv-band ba-band" id="ba_band" role="status" data-testid="ba-band">' + crumbs(screen, onScreen) + actingTag + (extra || '') + periodSlot() +
       '<span class="ba-tools">' + switchBox(stores) + '<button data-cbsid="NET006-B01" type="button" class="act quiet" id="ba_back" data-testid="ba-back" title="← ' + esc(backLabel(onScreen)) + '"><span class="ba-back-txt" data-testid="ba-back-txt">' + backWords(backLabel(onScreen)) + '</span></button></span></div>'
@@ -318,7 +320,7 @@
       '.bv-band #ba_back{display:none}.bv-band .act.quiet,#bd_back,#bd_src_back{background:transparent;border-color:var(--line-3,#d8ccb0);color:var(--ink,#2a2418)}.ba-arr{color:var(--accent-text,var(--accent,#1f5f5b));margin-inline-end:2px}' +
       '@media (min-width:701px){.bv-band .ba-tools{flex-wrap:nowrap;flex:none}.bv-band .ba-tools #ba_back{flex:none}}.bv-band .ba-tools .act{flex:0 1 auto;min-width:0;max-width:min(260px,100%);overflow:hidden;display:inline-flex;align-items:center;justify-content:flex-start}.ba-tools .ba-back-txt{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}.bv-band #ba_switch{max-width:min(170px,100%);min-width:0;min-height:28px}.bv-band .bv-tabsel{display:none}.bv-band .bv-lock{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.bv-marks{min-height:28px}.bv-marks .mk-bar{margin:0}.bv-dues-side{margin:0}.bv-dues-side>h3.sub{margin:8px 0 4px}.bv-dues-nil{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.bv-dues-nil>h3.sub{margin:8px 0 4px}' +
-      '@media (max-width:700px){.bv-band.bv-band{flex-wrap:wrap;gap:4px 8px}.bv-band .ba-crumbs>.ba-sep-page,.bv-band .ba-crumbs>#ba_screen{display:none}.bv-band .ba-crumbs{flex:1 1 calc(100% - 210px);order:1;flex-wrap:wrap;white-space:normal;overflow:visible}.bv-band .ba-crumbs>[data-testid=crumb-client]{flex:0 1 auto;white-space:normal;overflow:visible;overflow-wrap:anywhere}.bv-band .bv-ro,.bv-band .ba-acting{order:2}.bv-band .ba-tools{order:3}' +
+      '@media (max-width:700px){.bv-band.bv-band{flex-wrap:wrap;gap:4px 8px}.bv-band .ba-crumbs>.ba-sep-page,.bv-band .ba-crumbs>#ba_screen{display:none}.bv-band .ba-crumbs{flex:1 1 calc(100% - 210px);order:1;flex-wrap:wrap;white-space:normal;overflow:visible}.bv-band .ba-crumbs>[data-testid=crumb-client]{flex:0 1 auto;white-space:normal;overflow:visible;overflow-wrap:anywhere}.bv-band .bv-ro,.bv-band .ba-acting{order:2}.bv-band .bv-ro[data-screen]:not([data-screen=""])::before{content:attr(data-screen) " · "}.bv-band .ba-tools{order:3}' +
       '.ba-crumbs a{display:inline-flex;align-items:center;padding:13px 2px;margin:-13px -2px}.bv-band .bv-ctx{display:none}.bv-band #ba_switch{display:none}.bv-band .bv-lock{order:6;flex:1 1 100%}.bv-band .bv-tabsel{display:block;order:4;flex:1 1 45%;min-width:0}.bv-band .bv-slot{order:5;flex:1 1 45%;min-width:0}.bv-band .bv-tabsel .cbs,.bv-band .bv-slot .cbs{margin:0}.bv-band .bv-tabsel select,.bv-band .bv-slot select{width:100%;max-width:none}}';
     doc.head.appendChild(style);
   }

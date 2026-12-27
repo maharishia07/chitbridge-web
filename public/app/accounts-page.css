@@ -488,7 +488,10 @@ body:has(#acting-band) #bk_body :is(.plm-tile,.bsf-card) small{flex-basis:100%}b
 #bk_body :is(.plm-tiles,.bsf-cards){grid-template-columns:1fr;gap:0;margin:2px 0}
 #bk_body :is(.plm-tile,.bsf-card){display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 8px;border:0;border-radius:0;background:none;padding:2px 0;min-height:0}
 #bk_body :is(.plm-tile,.bsf-card) b{margin-inline-start:auto;font-size:16px;line-height:22px;white-space:nowrap}#bk_body :is(.plm-tile,.bsf-card) small{flex:0 1 auto;min-width:0}
-#bk_body :is(.plm-tile [data-testid^=plm-was],.bsf-was){display:none}}
+#bk_body :is(.plm-tile [data-testid^=plm-was],.bsf-was){display:none}
+:is([data-testid=plm-dates],[data-testid=bsp-dates]){display:flex;flex-wrap:nowrap;align-items:center;gap:4px}:is([data-testid=plm-dates],[data-testid=bsp-dates]) .inp{flex:0 0 auto;width:9.5em}
+/* the trial balance: the account's name on its own line, the bank's words under it */
+#bk_body .tbr table.bk-tbm tbody td:nth-child(2){flex-wrap:wrap;justify-content:flex-start}#bk_body .tbr table.bk-tbm tbody td:nth-child(2) .tbr-bank{flex-basis:100%;text-align:start}#bk_body .tbr table.bk-tbm tbody td:nth-child(2) .tbr-bank .bv-bankline{margin:0}}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-scroll{order:1;flex:0 1 auto}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body :is(.bv-bankline,[data-testid=bs-net],.bk-over-note,.bk-tb-foot){order:2}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{margin-bottom:2px;gap:4px 6px}
