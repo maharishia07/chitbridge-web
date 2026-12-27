@@ -111,7 +111,13 @@
     var was = wasOfLine(reply, line);
     var said = [line.amount_minor].concat(was == null ? [] : [was]).map(function (minor) { return root.bkProfitWord(minor); });
     var word = said.every(function (one) { return one === said[0]; }) ? said[0] : root.tx('Profit (loss)');
-    return String(line.name).replace(/^Profit(?= for )/, word);
+    var name = String(line.name).replace(/^Profit(?= for )/, word);
+    return / for /.test(name) ? name : name + ' · ' + periodOfProfit(reply); /* "Net profit" alone does not say the profit of when */
+  }
+  /** from where the year's profit starts (the year, or the books' first day when later); a column of an earlier year beside it makes that "year to date" */
+  function periodOfProfit(reply) {
+    var books = root.bkBooksStart(), from = books && books > reply.fy_from ? books : reply.fy_from, earlier = earlierDay(reply);
+    return from && !(earlier && earlier.as_at < from) ? root.tx('from') + ' ' + root.bkDate(from) : root.tx('year to date');
   }
   /** one ledger's row: its drill, its net-of note, its figures */
   function lineRow(line, reply, currency, side) {
