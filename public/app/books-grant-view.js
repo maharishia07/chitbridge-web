@@ -274,8 +274,7 @@
     root.CBBooksActing.css(); /* the one header line's rules, for the auditor's band too (the adviser's banner draws them itself) */
     if (isAdviser()) return root.CBBooksActing.banner(grantKit.viewState.o.stores, screenName(), false, ctx);
     return (
-      '<div class="bv-band" role="status" data-testid="bv-band">' + root.CBBooksActing.crumbs(screenName(), false) + '<span class="tag bv-ro" data-testid="bv-readonly">' + esc(words('read only')) + '</span>' + ctx + root.CBBooksActing.periodSlot() +
-      '<button data-cbsid="NET005-B01" type="button" class="act quiet" id="bv_back" data-testid="bv-back">' + root.CBBooksActing.backWords(words('Clients')) + '</button></div>'
+      '<div class="bv-band" role="status" data-testid="bv-band">' + root.CBBooksActing.crumbs(screenName(), false) + '<span class="tag bv-ro" data-testid="bv-readonly">' + esc(words('read only')) + '</span>' + ctx + root.CBBooksActing.periodSlot() + '</div>' /* one way back: the breadcrumb (no page of this band hides it) */
     );
   }
   /** the name of the screen on show, for the breadcrumb */
@@ -291,7 +290,6 @@
   function wireBand() {
     var back = function () { root.CBBooksActing.leave(); grantKit.viewState.o.onBack(); };
     if (isAdviser()) root.CBBooksActing.wireBanner(grantKit.viewState.host, { onBack: back, onSwitch: grantKit.viewState.o.onSwitch });
-    else $('bv_back').onclick = back;
   }
   /** the screen pick changes form at the phone width: repaint once when the width crosses it (bound once per page) */
   var breakpointBound = false;

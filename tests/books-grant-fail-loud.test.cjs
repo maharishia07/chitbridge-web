@@ -58,7 +58,7 @@ const settle = () => new Promise((r) => setTimeout(r, 60));
   });
   await ok('control: with the door markup present nothing is flagged and the screen paints its band', async () => {
     const w = world(true, 'auditor'); w.mount(); await settle();
-    assert.ok(!/read-failed/.test(w.host.innerHTML) && /bv_back/.test(w.host.innerHTML), w.host.innerHTML.slice(0, 120) + ' ' + w.logs.join('|'));
+    assert.ok(!/read-failed/.test(w.host.innerHTML) && /data-testid="bv-band"/.test(w.host.innerHTML), w.host.innerHTML.slice(0, 120) + ' ' + w.logs.join('|'));
   });
   await ok('MUTATION: the rejection swallowed again (no catch in reload) goes red', async () => {
     const swallowed = read(PARTS[7]).replace('.catch(function (failure) { paintFailed(mine, failure); })', '');
