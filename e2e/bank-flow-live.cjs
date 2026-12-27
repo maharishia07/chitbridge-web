@@ -219,7 +219,7 @@ async function home(page) {
     await page.evaluate(() => { window.CBBankLock.lockedOf = window.realLock; window.bankStmtPaint(); });
     await page.waitForTimeout(800);
     await page.click(id('bank-line-undo'));
-    await page.locator('[name="en_reason"]').fill('added to the wrong account');
+    await page.locator('[data-testid="en-reason"]').fill('added to the wrong account');
     await page.getByRole('button', { name: 'Reverse', exact: true }).last().click();
     await page.waitForTimeout(9000);
     ok(await choices() === 'To answer (2) / For later (0) / Answered (0)', 'after Undo, with no reload, the line is under To answer and Answered is one less (saw ' + await choices() + ')');

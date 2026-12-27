@@ -153,7 +153,7 @@ function answer(S, route) {
     await page.waitForTimeout(400);
 
     await page.locator(id('bank-flow-done')).filter({ hasText: 'MONTHLY ACCOUNT FEE' }).locator(id('bank-line-undo')).click();
-    await page.locator('[name="en_reason"]').fill('added to the wrong account');
+    await page.locator('[data-testid="en-reason"]').fill('added to the wrong account');
     await page.getByRole('button', { name: 'Reverse', exact: true }).last().click();
     await page.waitForTimeout(4000);
     ok(S.reversed.join() === 'e-fee', 'Undo asks the one reversal door once, for the fee (saw ' + S.reversed.join() + ')');
