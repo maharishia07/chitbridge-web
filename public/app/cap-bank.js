@@ -694,7 +694,7 @@ function bankFigures() {
       .filter(Boolean)
       .join(' · '),
     unexplained: figureWords(Math.abs(worked.difference_minor)), toAdd: notIn /* lines not yet in the books: while any, the gap is still to explain (FW-03 c) */,
-    nil: difference === 0 && worked.difference_minor === 0
+    nil: difference === 0 && worked.difference_minor === 0, explained: difference !== 0 && worked.difference_minor === 0 && !notIn /* FIN-261: apart only by named items: sign-off is offered */
   };
 }
 /** the books' balance the day before the STATEMENT starts, not the window (R7-02), or null when the books were not asked */
@@ -737,7 +737,7 @@ function bankOpeningHtml() {
 function bankPrimaryHtml(fig) {
   if (bkbReadOnly()) return typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : ''; /* the auditor: the sign-off is SAID whenever the month is signed, whatever the difference; no button */
   const canAdd = bankCanOpenSheet(), no = bankSeatRefusal(fig); /* app.html loads cap-bank.js without the Statements box */
-  if (fig && fig.nil && typeof bankStoreSignButton === 'function') return bankStoreSignButton();
+  if (fig && (fig.nil || fig.explained) && typeof bankStoreSignButton === 'function') return bankStoreSignButton();
   if (no || !canAdd || (fig && !bankLineCounts().toAdd)) return bankPrimaryGreyed(no) + bankStoreGreySign(fig); /* FIN-129: a seat the server refuses sees the button greyed, with why and who can */
   return bankAddReadyHtml(fig);
 }
