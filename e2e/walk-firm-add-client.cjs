@@ -99,4 +99,15 @@ W.run('firm-add-client', async (w) => {
     await page.waitForSelector(T('ba-close-no'), { timeout: 5000 }); await page.click(T('ba-close-no')); await page.waitForTimeout(700);
     return { ok: /The answer was no/i.test(before) && /wattle/.test(before) && wrote(/firm POST \/api\/network\/connections\/e2\/close/).length === 1 && wrote(/decline/).length === 0 && !/wattle/.test(await txt(T('ba-list'))), saw: before.slice(0, 200) };
   });
+  await w.step('A6', 'the form left untouched closes without a question; a typed name is asked about first, and Stay keeps it', async () => {
+    await open('firm', '#add'); await page.waitForSelector(T('ac-form'), { timeout: 15000 });
+    await page.press(T('ac-name'), 'Escape'); await page.waitForTimeout(300);
+    const quiet = !(await has('#cb_confirm[open]')) && !(await has(T('ac-name') + ':visible'));
+    await open('firm', '#add'); await page.waitForSelector(T('ac-form'), { timeout: 15000 });
+    await page.locator(T('ac-name')).pressSequentially('quandong'); await page.press(T('ac-name'), 'Escape');
+    const asked = await page.waitForSelector('#cb_confirm[open]', { timeout: 5000 }).then(() => true, () => false);
+    if (asked) await page.click('#cb_confirm ' + T('confirm-cancel'));
+    const kept = await page.locator(T('ac-name')).inputValue().catch(() => '');
+    return { ok: quiet && asked && kept === 'quandong' && wrote(/quandong/).length === 0, saw: JSON.stringify({ quiet, asked, kept }) };
+  });
 });
