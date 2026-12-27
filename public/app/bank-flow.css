@@ -23,7 +23,7 @@
 .bfl-months button{border-color:var(--line,#E6DCC4)}
 .bfl-step{flex:1 1 150px;border-color:var(--line,#E6DCC4)}
 .bfl-step.is-on{background:var(--green,#1F5F5B);color:#fff}
-@media (max-width:700px){.bfl-graph{display:none}.bfl-table th:nth-child(2){display:none}}
+@media (max-width:700px){.bfl-graph{display:none}.bfl-table:not(.bfl-lines) th:nth-child(2){display:none}}
 .bfl-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3, 12px); margin-bottom: var(--sp-3, 12px); }
 .bfl-tiles > div { border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px; background: var(--card); }
 .bfl-tiles b { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -39,3 +39,14 @@
 .bfl-bar p { margin: 4px 0; }
 .bfl-sel { max-width: 16em; }
 @media (max-width: 700px) { .bfl-lines tr.bfl-card-row { display: block; } .bfl-sel { max-width: 100%; } }
+/* the lines on a phone: one line is one block, the amounts beside the words, the account under them */
+@media (max-width: 700px) {
+  .bfl-lines thead { display: none; }
+  .bfl-lines tr { display: grid; grid-template-columns: 28px auto minmax(0, 1fr) auto auto; gap: 0 8px; padding: 6px 0; border-bottom: 1px solid var(--line, #E6DCC4); }
+  .bfl-lines td { border: 0; padding: 2px; }
+  .bfl-lines td:nth-child(6) { grid-column: 2 / -1; }
+  .bfl-lines tr.bfl-card-row { display: block; }
+  .bfl-bar .bfl-foot { gap: 4px 12px; padding: 4px 0; }
+}
+.bfl-bar .bulk-held { display: flex; gap: 8px; align-items: center; justify-content: flex-start; }
+.bfl-bar .bulk-held input { width: auto; flex: 0 0 auto; }

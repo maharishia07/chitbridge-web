@@ -87,7 +87,7 @@ function bflPickHtml(account, month) {
   if (!rows.length) return bflFiguresHtml() + '<p class="pe-note" data-testid="bank-flow-all-in">' + bkstE(tx('Every line of this month is in your books.')) + '</p>';
   const press = (on, testid, words) => '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="' + testid + '" onclick="bflTickAll(' + on + ')">' + bkstE(words) + '</button>';
   return '<section class="bfl-pick" data-testid="bank-flow-pick">' + bflFiguresHtml() + '<div class="bfl-tools">' + press(true, 'bank-flow-all', tx('Select all')) + press(false, 'bank-flow-none', tx('Select none')) + '</div>' +
-    '<div class="bfl-scroll"><table class="bfl-table"><thead><tr><th></th><th>' + bkstE(tx('Date')) + '</th><th>' + bkstE(tx('Bank transaction')) + '</th><th class="num">' + bkstE(tx('Money in')) + '</th><th class="num">' + bkstE(tx('Money out')) + '</th><th>' + bkstE(tx('Account')) + '</th></tr></thead><tbody>' + rows.map(bflLineHtml).join('') + '</tbody></table></div>' + bflBarHtml(rows) + '</section>';
+    '<div class="bfl-scroll"><table class="bfl-table bfl-lines"><thead><tr><th></th><th>' + bkstE(tx('Date')) + '</th><th>' + bkstE(tx('Bank transaction')) + '</th><th class="num">' + bkstE(tx('Money in')) + '</th><th class="num">' + bkstE(tx('Money out')) + '</th><th>' + bkstE(tx('Account')) + '</th></tr></thead><tbody>' + rows.map(bflLineHtml).join('') + '</tbody></table></div>' + bflBarHtml(rows) + '</section>';
 }
 function bflHolds(on) {
   BFL_PICK.holds = on;
