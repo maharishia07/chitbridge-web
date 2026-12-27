@@ -42,6 +42,7 @@ const EXCEPTIONS = {
   'app/cap-books.js::bkPlHeadHTML': 'the PROFIT AND LOSS statement on screen (income, costs, profit with this year and last year): a statement with a totals foot read top to bottom, like bkTable. Not a list a person sorts or resizes. (Athi 17 Nov)',
   'app/cap-books-plcols.js::plcTable': 'P&L by period: a financial statement read top to bottom, fixed period order + total column; Athi 10 Dec',
   'app/cap-books.js::bkBsHeadHTML': 'the BALANCE SHEET on screen (assets, liabilities, equity with a check line): a statement, like bkTable. (Athi 17 Nov)',
+  'app/bank-flow.js::bflYearHtml': 'STATEMENTS BY MONTH: a fixed grid, one column per month of the year in calendar order, each cell the sign-off state of that month; read across as a calendar, the months are never sorted, hidden or resized.',
   'app/books-print.js::sheetHTML': 'the PAPER copy of the trial balance and balance sheet (BKS034): every row of the statement on screen, never shown on screen, nothing to sort or resize. (the owner 25 Dec)',
   'app/books-bs-form.js::headRow':'the same BALANCE SHEET statement in its new form (two dates, change, %): a statement with total lines, read top to bottom, like bkBsHeadHTML. (the owner 25 Dec)',
   'app/cap-books-lock.js::bkLockRowsPaint': 'the 12-MONTH lock calendar: one fixed row per month of the year in calendar order. Not a list a person sorts or resizes. (Athi 17 Nov)',
