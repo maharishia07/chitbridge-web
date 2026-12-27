@@ -176,11 +176,13 @@
   function columnsNow() {
     var pair = [nameColumn(), differenceColumn()];
     if (root.matchMedia && root.matchMedia('(max-width:700px)').matches) return pair;
+    /* the unit never draws a column narrower than its head's words (9 px a letter): short heads where six columns must share less than 1300 px */
+    var room = root.innerWidth >= 1300;
     var balance = function (key, label, field) { return { key: key, label: tr(label), num: true, keep: true, w: 112, maxw: 116, html: true, cell: function (c) { return balanceCell(c.bank_books, field); } }; };
     return pair.concat([
-      { key: 'months', label: tr('Statements, last 6 months'), keep: true, w: 120, maxw: 124, html: true, cell: function (c) { return squares(c.bank_books); } },
-      balance('bank', 'Bank balance', 'bank_minor'),
-      balance('books', 'Books balance', 'books_minor'),
+      { key: 'months', label: tr('Statements'), keep: true, w: 120, maxw: 124, html: true, cell: function (c) { return squares(c.bank_books); } },
+      balance('bank', room ? 'Bank balance' : 'Bank', 'bank_minor'),
+      balance('books', room ? 'Books balance' : 'Books', 'books_minor'),
       { key: 'why', label: tr('Why'), keep: true, stretch: true, w: 200, html: true, cell: function (c) { return '<span class="sub">' + reasonText(c.bank_books) + '</span>'; } }
     ]);
   }
@@ -211,8 +213,7 @@
     node.textContent = ROW_CSS + '.bpb{flex:1 1 100%;min-width:0}.bpb-t{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0}.bpb-t button{text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer}' +
       '.bpb-t button[aria-pressed=true]{border:2px solid var(--green)}.bpb-t b{display:block;font-size:28px;line-height:1.15}.bpb-f{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.bpb-f input{font:inherit;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px}.bpb-n{margin-inline-start:auto}' +
       '.bpb-wrap{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}.bpb-x{color:var(--red-i)}.bpb-g{color:var(--green)}.bpb-sq{display:inline-grid;grid-template-columns:repeat(6,14px);gap:3px;margin-inline-end:8px;vertical-align:middle}.bpb-sq i{height:13px;border-radius:3px;background:var(--green)}.bpb-sq i.early{background:transparent}.bpb-sq i.none{background:transparent;border:1.5px dashed var(--warn,var(--amber-i,currentColor))}' +
-      /* a list head of two words or more takes a second line, so the six columns stand beside each other from 1100 px */
-      '.bpb-wrap [role=columnheader] .cbl-hl{white-space:normal}.bpb-wrap .cbl-cell .sub{font-family:var(--sans,inherit)}' +
+      '.bpb-wrap .cbl-cell .sub{font-family:var(--sans,inherit)}' +
       '.bpb-closed{display:flex;flex-direction:column;gap:4px;padding:12px 14px;margin:8px 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}' +
       '.bpb-open{padding:4px 12px 8px}.bpb-open table{width:auto;border-collapse:collapse}.bpb-open th{text-align:left;font-size:13px}.bpb-open td,.bpb-open th{padding:4px 12px}.bpb-open .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}@media(max-width:700px){.bpb-open table{display:block;overflow-x:auto}.bpb-t{grid-template-columns:repeat(2,1fr)}.bpb-t b{font-size:20px}}';
     doc.head.appendChild(node);
@@ -271,11 +272,15 @@
   function tableHTML() {
     return '<div class="bpb-wrap" data-bpb-body="1"></div>';
   }
+  /** the day the figures stand at, and what the month squares cover */
+  function asAtWords(data) {
+    return tr('to') + ' ' + dayText(data.bank_books.as_at) + ' · ' + tr('statements of the last 6 months');
+  }
   /** the Network page's form: the view picker (lead), the four counts, the search, Filters and the page's own buttons (tail) in ONE row, the count line under the list */
   function rowHTML(data, given) {
     var rows = rowsOf(data);
     return '<div class="bpb bpb-page" data-testid="firmbank"><div class="bpb-one">' + given.lead + '<div class="bpb-t">' + tilesHTML(data.bank_books.tiles) + '</div>' + searchHTML() + filtersHTML(data) + (given.tail || '') + '</div>' + tableHTML() +
-      '<div class="bpb-f">' + countHTML(rows, data) + '<span class="sub">' + escapeText(tr('to') + ' ' + dayText(data.bank_books.as_at)) + '</span></div></div>';
+      '<div class="bpb-f">' + countHTML(rows, data) + '<span class="sub">' + escapeText(asAtWords(data)) + '</span></div></div>';
   }
   /** the whole view; given = the Network page's row form (its view picker and buttons), none = the firm's Home */
   function html(data, given) {
@@ -284,7 +289,7 @@
     if (tiles.clients > 0 && tiles.not_shown === tiles.clients) return closedHTML(data, given && given.lead);
     if (given) return rowHTML(data, given);
     var rows = rowsOf(data);
-    return '<div class="bpb" data-testid="firmbank"><div class="bp-head"><h2>' + escapeText(tr(PAGE_TITLE)) + '</h2><span class="sub">' + escapeText(tr('to') + ' ' + dayText(data.bank_books.as_at)) + '</span><button data-cbsid="BKP675-B06" type="button" class="bp-bandtab" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>' +
+    return '<div class="bpb" data-testid="firmbank"><div class="bp-head"><h2>' + escapeText(tr(PAGE_TITLE)) + '</h2><span class="sub">' + escapeText(asAtWords(data)) + '</span><button data-cbsid="BKP675-B06" type="button" class="bp-bandtab" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>' +
       '<div class="bpb-t">' + tilesHTML(tiles) + '</div><div class="bpb-f">' + searchHTML() + countHTML(rows, data) + '</div>' + tableHTML() + '</div>';
   }
   /** open this client's bank page */
