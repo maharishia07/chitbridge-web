@@ -48,10 +48,14 @@
     var failed = shown.failed ? '<p class="hint">' + says.esc(says.tx('The cash figures could not be read')) + '</p>' : '';
     return failed + inner(shown.cash || cash, says) + bankLines(ctx);
   }
+  /** what MC's adapters are given: the page's one text, money and date makers */
+  function adapterDeps(cash, writers) { return { tx: writers.tx, money: root.bkMoney, date: root.CBLocale.date, cur: cash.currency }; }
+  /** card or UPI money still on the way is not in the forecast, and is said in How we are doing's own words; '' when none */
+  function onTheWay(cash, writers) { return root.MC ? root.MC.transitWords(cash, adapterDeps(cash, writers)) : ''; }
   /** the balance day by day, above the table: How we are doing's own adapter (MC.cashPoints) through the one drawer (CBDraw.cashLine); nothing is worked out here */
   function chart(cash, writers) {
     if (!root.MC || !root.CBDraw || !root.CBDraw.cashLine || !(cash.series || []).length) return '';
-    var deps = { tx: writers.tx, money: root.bkMoney, date: root.CBLocale.date, cur: cash.currency }, drawn = root.MC.cashPoints(cash, deps);
+    var deps = adapterDeps(cash, writers), drawn = root.MC.cashPoints(cash, deps);
     var host = root.document && root.document.querySelector('.rk');
     var svg = root.CBDraw.cashLine(drawn.points, { width: Math.max(260, (host ? host.clientWidth : 640) - 34), height: 200, currency: cash.currency, id: 'rkcash', tid: 'rk-cashline', title: writers.tx('Cash day by day'), desc: root.MC.cashWords(cash, deps), startWords: drawn.startWords, endWords: drawn.endWords, lowestAt: drawn.lowestAt, lowestWords: drawn.lowestWords });
     return svg ? '<div class="rk-chart" data-testid="rk-chart">' + svg + '</div>' : '';
@@ -65,7 +69,7 @@
     }
     var drawn = shown.curve ? chart(cash, writers) : root.CBRiskCash.html(cash, pressable);
     var left = [cash.uncounted && cash.uncounted.words, writers.tx('Wages and super count once entered.')].filter(Boolean).join(' ');
-    return drawn + '<p class="hint" data-testid="rk-uncounted">' + writers.esc(left) + '</p>';
+    return drawn + '<p class="hint" data-testid="rk-uncounted">' + writers.esc([onTheWay(cash, writers), left].filter(Boolean).join(' · ')) + '</p>';
   }
   /** one view asked: read it, then paint again */
   async function view(days) {
