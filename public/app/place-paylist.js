@@ -68,7 +68,7 @@
   }
   /** why no bill list is drawn, or '' when it may be: money hidden for this seat (the reply says cost_hidden) draws no bill and no cash figure */
   function noBillsWords(reply) {
-    if (reply.cost_hidden) return tx('Amounts paid to suppliers are hidden for you');
+    if (reply.cost_hidden) return root.CBPlaces.paidHiddenWords();
     return reply.pay_list ? '' : tx('The bill by bill list is not shown here');
   }
   function payButton(row) {

@@ -80,7 +80,7 @@
   /** the suppliers side whose paid amounts this login may not see */
   function costHidden() { return !!(onSuppliers() && state.data.payList && state.data.payList.cost_hidden); }
   function listHTML(rows) {
-    if (costHidden()) return '<p class="dr-empty" data-testid="duesrow-empty">' + esc(tx('Amounts paid to suppliers are hidden for you')) + '</p>';
+    if (costHidden()) return '<p class="dr-empty" data-testid="duesrow-empty">' + esc(root.CBPlaces.paidHiddenWords()) + '</p>';
     if (!rows.length) return '<p class="dr-empty" data-testid="duesrow-empty">' + esc(tx(state.tile || state.filter || state.words ? 'Nothing matches' : onSuppliers() ? 'You owe nobody' : 'Nobody owes you money')) + '</p>';
     return '<div data-testid="duesrow-list"></div>';
   }
