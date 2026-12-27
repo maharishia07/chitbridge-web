@@ -14,6 +14,7 @@
   var Place = root.CBBankPlace || (typeof require === 'function' ? require('./bank-place.js') : null); /* where the money in was supplied (ratedOutputKeysOf) */
   function stampedFor(deps, body) { return deps.stampBody ? deps.stampBody(body) : body; } /* an entry from a KEPT statement names that file (api b942): the sheet's stampBody adds statement_file_id; no stamp, no change */
   var PARTY_DOORS = { supplier: 'supAdd', customer: 'custAdd' };
+  function firmRefusal(who, type) { return who && who.posts && (type === 'walkin_day' || type === 'drawings') ? catalogueText('Only the owner can add this one.') : null; } /** a firm that posts adds expense, other income, a transfer and a tax payment (api BANK_EVENT_KINDS); takings as a sale and drawings are the owner's: said on the line, never sent */
   /** an adviser acting for a client: the grant's posting decides (it posts, or it proposes to the owner); null when it may */
   function adviserRefusal(who) {
     if (who.posts || who.proposes) return null;
@@ -24,11 +25,10 @@
     if (who && who.role === 'adviser') return adviserRefusal(who); /* an adviser acting for a client: the grant's posting decides; the server stays the authority */
     return who && who.role && who.role !== 'owner' && who.role !== 'bookkeeper' ? catalogueText('Adding entries is for the owner. Ask the owner to confirm this statement.') : null;
   }
-  /** one catalogue sentence: the page's tx() when it has one */
-  function catalogueText(s) { return typeof root.tx === 'function' ? root.tx(s) : s; }
+  function catalogueText(s) { return typeof root.tx === 'function' ? root.tx(s) : s; } /* one catalogue sentence: the page's tx() when it has one */
   /** BB-P1-2: an adviser whose grant PROPOSES (owner_approves) sends entries to the owner to approve; a receipt or payment with a named party, and a loan instalment, have no held form yet (the server refuses them), so they are said up front */
   function proposeRefusal(who, type) {
-    var proposing = !!who && !who.posts && !!who.proposes; /* only an adviser grant carries proposes (cap-bank-sheet.js seat object): no second role compare here */
+    var proposing = !!who && !who.posts && !!who.proposes, notMine = firmRefusal(who, type); if (notMine) return notMine; /* only an adviser grant carries posts or proposes (cap-bank-sheet.js seat object): no second role compare */
     var noHeldForm = !!PAYMENT_DIRECTION[type] || type === 'loan_repaid';
     return proposing && noHeldForm ? catalogueText('The owner records payments and loan instalments. Send the other lines to the owner to approve.') : null;
   }
@@ -495,6 +495,6 @@
     return { ok: true, duplicate: !!(reply && reply.payment && reply.payment.duplicate), entry_no: (reply && reply.posted && reply.posted.entry_no) || null, posting_date: (reply && reply.posted && reply.posted.posting_date) || null };
   }
 
-  root.CBBankPost = { stampedFor: stampedFor, saleBillBody: saleBillBody, typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: entryBodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
+  root.CBBankPost = { stampedFor: stampedFor, saleBillBody: saleBillBody, typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, firmRefusal: firmRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: entryBodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPost;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

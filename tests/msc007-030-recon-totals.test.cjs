@@ -57,12 +57,12 @@ countCtx.BANK_PAGE.counts = { needs_you: 0 };
 check(vm.runInContext('bankStoreUnmatchedCount()', countCtx), 0, 'lines read and none open: a known 0');
 countCtx.BANK_PAGE.counts = { needs_you: 3 };
 check(vm.runInContext('bankStoreUnmatchedCount()', countCtx), 3, 'lines read, 3 open');
-/* the sign-off BODY carries only the keys the api's contract lists for POST /bank/statements (13 on develop; timing_items and file_sha256 come with api #1831 and the sign-off module): a key outside the list is refused by the walk (walk-bank-store F4) */
+/* the sign-off BODY carries only the keys the api's contract lists for POST /bank/statements (14: timing_items came with api #1831; file_sha256 is not sent): a key outside the list is refused by the walk (walk-bank-store F4) */
 const bodyAt = read('cap-bank-store.js').indexOf('function bankStoreBody'), bodyText = read('cap-bank-store.js').slice(bodyAt, read('cap-bank-store.js').indexOf('\n}\n', bodyAt));
 const bodyKeys = (bodyText.slice(bodyText.indexOf('return ')).match(/^ {4}(\w+):/gm) || []).map((line) => line.trim().replace(':', ''));
-const apiKeys = ['account', 'period_from', 'period_to', 'opening_minor', 'closing_bank_minor', 'closing_books_minor', 'statement_end', 'unmatched_lines', 'exceptions_minor', 'difference_minor', 'currency', 'file_hash', 'closing_typed'];
+const apiKeys = ['account', 'period_from', 'period_to', 'opening_minor', 'closing_bank_minor', 'closing_books_minor', 'statement_end', 'unmatched_lines', 'exceptions_minor', 'difference_minor', 'currency', 'file_hash', 'closing_typed', 'timing_items'];
 check(bodyKeys.filter((key) => apiKeys.indexOf(key) < 0).join(','), '', 'no body key outside the api\'s list (exceptions_missing is not sent)');
-check(bodyKeys.length, 13, 'the 13 keys of the api contract');
+check(bodyKeys.length, 14, 'the 14 keys of the api contract');
 /* a name two bank files both declare is silently replaced by the later script (the first draft of the listed-items reader shared a name with the store's posted-not-accepted painter): every top-level function or const of the files loaded together is declared once */
 const declared = {};
 ['cap-bank-store.js', 'cap-bank-brs.js'].forEach((file) => (read(file).match(/^(?:async )?function \w+|^const \w+ =/gm) || []).forEach((head) => { const name = head.replace(/^(?:async )?function |^const | =$/g, ''); declared[name] = (declared[name] || []).concat(file); }));

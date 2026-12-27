@@ -12,7 +12,7 @@
 'use strict';
 /* key = the open group ('' = shut); off = ordinary lines unticked by hand; held = held lines ticked by hand; holds = "I hold a tax invoice"; invoice = the lines the dry run would ask one for */
 const BANK_WIN = { key: '', label: '', off: {}, held: {}, shown: [], holds: false, later: false, invoice: { sign: '', keys: {} }, reply: null };
-const bwnOn = () => typeof bookForm === 'function' && bookForm('bankwin');
+const bwnOn = () => typeof bookForm === 'function' && (bookForm('bankwin') || bookForm('bankflow')); /* the payee window is part of the flow */
 /** the board's row under the switch: one pressable line, no button inside it; the lines that are no payee stand under One by one */
 function bwnRowHtml(group, head, bar) {
   const press = group.key ? 'onclick="bwnOpen(this.dataset.group)"' : 'onclick="bwnSingle(true)"';
@@ -32,6 +32,11 @@ function bwnDoor(code, month) {
 }
 /** the statement of the month asked for, else the newest */
 const bwnFileOf = (files, month) => (bwnOn() && month && files.filter((file) => String(file.period_to || '').slice(0, 7) === month)[0]) || files[0] || null;
+/** the title button on the payee list counts the statement shown, not the account: the same count its "Needs you" tab says */
+function bwnNext(account, next) {
+  const shown = bwnOn() && BANK_HUB.tab === 'needs' && next.tab === 'needs' ? bghCountOf(account, 'needs') : 0;
+  return shown > 0 ? Object.assign({}, next, { month: BANK_HUB.month, go: txf(shown === 1 ? 'Answer {n} line' : 'Answer {n} lines', { n: shown }), words: txf(shown === 1 ? '{n} line needs you' : '{n} lines need you', { n: shown }) }) : next;
+}
 /** which statement the list below is read from */
 function bwnMonthHtml() {
   const account = typeof bhtAccount === 'function' ? bhtAccount() : null, file = account ? bhtNewestFile(account) : null;
@@ -234,4 +239,4 @@ const CBBankWindow = {
   account: bwnAccount, accept: bwnAccept, askLater: bwnAskLater,
 };
 if (typeof window !== 'undefined') window.CBBankWindow = CBBankWindow;
-if (typeof module !== 'undefined') module.exports = { BANK_WIN, bwnDoor, bwnFileOf, bwnOn, bwnListOnly, bwnOneHtml, bwnRowHtml, bwnPicks, bwnSet, bwnPick, bwnShown, bwnWhyNot, bwnAccept };
+if (typeof module !== 'undefined') module.exports = { BANK_WIN, bwnNext, bwnDoor, bwnFileOf, bwnOn, bwnListOnly, bwnOneHtml, bwnRowHtml, bwnPicks, bwnSet, bwnPick, bwnShown, bwnWhyNot, bwnAccept };

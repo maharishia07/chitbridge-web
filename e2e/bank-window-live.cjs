@@ -224,9 +224,11 @@ async function yes(page, words) {
     const full = await books('with the invoice');
     ok(!full.entries.some((e) => e.minor === 2200) && full.entries.length === 8, 'eight entries, the hidden 22.00 never posted');
     ok((full.rows.find((r) => r[0] === '6080') || [])[1] === 32292 && (full.rows.find((r) => r[0] === '2210') || [])[1] === 3228, '6080 = 322.92, GST 32.28');
+    await page.evaluate(() => document.addEventListener('keydown', (event) => event.key === 'Escape' && setTimeout(() => { window.__esc = { prevented: event.defaultPrevented, target: event.target.tagName + ' ' + (event.target.dataset.testid || event.target.id), dialogs: [...document.querySelectorAll('dialog[open]')].map((d) => d.id) }; }), true));
     await page.keyboard.press('Escape');
     await page.waitForTimeout(800);
     if (await page.locator(WIN).count()) {
+      console.log('  .. the Escape: ' + JSON.stringify(await page.evaluate(() => window.__esc || null)));
       console.log('  .. still open after Esc: ' + JSON.stringify(await page.evaluate(() => ({ dialogs: [...document.querySelectorAll('dialog[open]')].map((d) => d.id), popup: String(window.CBTopRow && window.CBTopRow.openKey(document.getElementById('lw_sheet'))), focus: document.activeElement && (document.activeElement.tagName + ' ' + (document.activeElement.dataset.testid || document.activeElement.id)), moved: typeof bgbMoved === 'function' && bgbMoved(), posting: typeof bgbPosting === 'function' && !!bgbPosting() }))));
       await shot(page, '11b-still-open');
       await page.click(id('ledger-window-close'));

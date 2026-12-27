@@ -202,7 +202,7 @@
   /** W-RH1-P2-LAND: where a firm seat opens a client: the blocker's screen when there is one, else the Trial balance (acting only; the owner's landing is unchanged) */
   function landAddress(id, blockerAddress) {
     var rows = (practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || [], row = rows.filter(function (x) { return String(x.entity_id) === String(id); })[0] || {};
-    return blockerAddress || root.CBBooksActing.auditAddressOf({ id: id }, 'tb', '', row.role);
+    return blockerAddress || root.CBBooksActing.auditAddressOf({ id: id }, root.CBBooksActing.opensOnBank && root.CBBooksActing.opensOnBank(row.role) ? 'bank' : 'tb', '', row.role); /* FIN-263 */
   }
   function sheetAddress(r, view) {
     var A = root.CBBooksActing, fy = r.year_end && r.year_end.fy;

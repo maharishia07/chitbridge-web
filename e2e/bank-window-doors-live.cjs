@@ -66,6 +66,8 @@ async function month(page, value, payee, words, name) {
   await shot(page, name + '-list');
   ok(now.lineScreen === 0 && now.groups.some((row) => row.indexOf(payee) === 0) && now.month.indexOf(words) >= 0, value + ': the press opens the payee list of that month (saw ' + now.month + ' | ' + now.groups.join(' ; ') + ')');
   ok(now.ways.length <= 1, value + ': one way back on the list (saw ' + now.ways.join(' | ') + ')');
+  const top = flat(await page.locator(id('bank-hub-primary')).innerText().catch(() => '')), own = value === '2026-10' ? 'Answer 5 lines' : 'Answer 4 lines';
+  ok(top === own, value + ': the top button counts the statement shown, ' + own + ' (saw ' + top + ')');
 }
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });

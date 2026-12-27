@@ -1,0 +1,158 @@
+/* bank-flow-live.cjs - the Bank flow's frame (switch bankflow): list, one account, one month in four steps, statements by month. env as bank-window-live.cjs.
+ * HAND  October: CAR WASH 3 x 15.00, PUMP HOUSE 2 x 44.00 = 5 lines, the bank ends at 133.00 overdrawn. November: MILK BAR 2 x 20.00, TYRE SHOP 2 x 30.00 = 4 lines, ends at 233.00 overdrawn. Nothing is posted: the books say 0.00.
+ * CALLED BY a SIT box through toolset/in-income-rig/run.sh (not CI). Never production: lib/live-harbour.cjs refuses it.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail */
+'use strict';
+// @type: system
+const { chromium } = require('@playwright/test'), fs = require('fs'), path = require('path');
+const L = require('./lib/live-harbour.cjs');
+if (!process.env.SHOP) { console.log('SKIP: SHOP (a json with token) is not set: this runs on a SIT box'); process.exit(0); }
+const OUT = process.env.OUT || 'e2e/shots', shop = JSON.parse(fs.readFileSync(process.env.SHOP, 'utf8'));
+const flat = (text) => String(text || '').replace(/\s+/g, ' ').trim();
+const id = (testid) => '[data-testid="' + testid + '"]';
+let pass = 0, fail = 0;
+const ok = (cond, message) => { if (cond) { pass++; console.log('  ok  ' + message); } else { fail++; console.log('  XX  ' + message); } };
+const OCT = 'Date,Description,Debit,Credit,Balance\n01/10/2026,CAR WASH,15.00,,-15.00\n08/10/2026,CAR WASH,15.00,,-30.00\n12/10/2026,PUMP HOUSE,44.00,,-74.00\n15/10/2026,CAR WASH,15.00,,-89.00\n19/10/2026,PUMP HOUSE,44.00,,-133.00';
+const NOV = 'Date,Description,Debit,Credit,Balance\n02/11/2026,MILK BAR,20.00,,-153.00\n09/11/2026,MILK BAR,20.00,,-173.00\n16/11/2026,TYRE SHOP,30.00,,-203.00\n23/11/2026,TYRE SHOP,30.00,,-233.00';
+const shot = (page, name) => page.screenshot({ path: path.join(OUT, name + '.png'), fullPage: true });
+const text = async (page, testid) => flat(await page.locator(id(testid)).first().innerText().catch(() => ''));
+async function add(page, body, name) {
+  await page.evaluate(() => { location.hash = '#bank'; window.bankAddOpen(); });
+  await page.waitForSelector(id('bank-add-file'), { state: 'attached', timeout: 20000 });
+  await page.setInputFiles(id('bank-add-file'), { name, mimeType: 'text/csv', buffer: Buffer.from(body) });
+  for (let turn = 0; turn < 6 && !(await page.locator(id('bank-add-keep')).count()); turn++) {
+    await page.waitForSelector(id('bank-add-keep') + ', ' + id('bank-add-pick-go') + ', ' + id('bank-currency-go'), { timeout: 30000 });
+    if (await page.locator(id('bank-currency-go')).count()) await page.click(id('bank-currency-go'));
+    else if (await page.locator(id('bank-add-pick-go')).count()) {
+      const first = await page.locator(id('bka_pick') + ' option').evaluateAll((list) => (list.filter((one) => one.value)[0] || {}).value || '');
+      await page.selectOption(id('bka_pick'), first);
+      await page.click(id('bank-add-pick-go'));
+    }
+    await page.waitForTimeout(800);
+  }
+  await page.click(id('bank-add-keep'));
+  await page.waitForSelector(id('bank-add-guesses'), { timeout: 30000 });
+  await page.click(id('bank-add-guesses'));
+  await page.waitForTimeout(4000);
+}
+async function home(page) {
+  await page.evaluate(() => { location.hash = '#bank'; });
+  await page.reload();
+  await page.waitForSelector(id('bank-flow-home'), { timeout: 40000 });
+  await page.waitForTimeout(5000);
+}
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const { base } = await L.serve(), browser = await chromium.launch();
+  const { page } = await L.open(browser, base, shop.token, { width: 1138, height: 700 }, shop.entity || 'Rig Australia shop', '/accounts.html#bank', id('bank-stmts-toggle') + ', ' + id('bank-add-file'));
+  const thrown = [];
+  page.on('pageerror', (failure) => thrown.push(failure.message.slice(0, 200)));
+  try {
+    await page.evaluate(() => localStorage.setItem('cb_books_form', 'bankflow'));
+    await page.reload();
+    await page.waitForTimeout(6000);
+    await add(page, OCT, 'oct.csv');
+    await add(page, NOV, 'nov.csv');
+    await home(page);
+    await shot(page, '1-list');
+    const row = flat(await page.locator('[data-testid^="bank-flow-row-"]').first().innerText());
+    ok(/23 Nov 2026/.test(row) && /233\.00/.test(row) && /0\.00/.test(row), 'the list: bank 233.00 overdrawn on 23 Nov, books 0.00 (saw ' + row + ')');
+    const tiles = {};
+    for (const name of ['accounts', 'books', 'bank', 'open']) tiles[name] = await text(page, 'bank-flow-tile-' + name);
+    ok(tiles.accounts === '1' && /0\.00/.test(tiles.books) && /233\.00/.test(tiles.bank) && tiles.open === '9', 'the four tiles: 1 account, books 0.00, at the bank 233.00 overdrawn, 9 lines to answer (saw ' + JSON.stringify(tiles) + ')');
+    const code = await page.locator('[data-testid^="bank-flow-diff-"]').first().innerText();
+    ok(/233\.00/.test(code), 'the difference is the bank less the books on the bank\'s day: 233.00 (saw ' + code + ')');
+    ok(await page.evaluate(() => CBBooksActing.opensOnBank('adviser') && CBBooksActing.opensOnBank('auditor')), 'with the switch on, an accountant\'s and an auditor\'s seat open a client on Bank');
+    ok(await page.evaluate(() => { localStorage.removeItem('cb_books_form'); const off = CBBooksActing.opensOnBank('adviser'); localStorage.setItem('cb_books_form', 'bankflow'); return !off; }), 'with the switch off, not');
+    ok((await page.locator(id('bank-flow-add')).count()) === 1, 'one title button: Add a statement');
+
+    await page.locator('[data-testid^="bank-flow-open-"]').first().click();
+    await page.waitForSelector(id('bank-flow-account'), { timeout: 30000 });
+    await page.waitForTimeout(3000);
+    await shot(page, '2-account');
+    const oct = await text(page, 'bank-flow-point-2026-10'), nov = await text(page, 'bank-flow-point-2026-11');
+    ok(/133\.00/.test(oct) && /233\.00/.test(nov), 'the account: the bank ends October at 133.00 and November at 233.00 (saw ' + oct + ' | ' + nov + ')');
+
+    await page.click(id('bank-flow-month-2026-10'));
+    await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
+    await page.waitForTimeout(6000);
+    await shot(page, '3-step2');
+    let lines = (await page.locator(id('bank-flow-line')).allInnerTexts()).map(flat);
+    ok(lines.length === 5 && lines.filter((one) => /CAR WASH/.test(one)).length === 3 && !lines.some((one) => /MILK BAR/.test(one)) && !(await page.locator(id('bank-group')).count()), 'October opens at step 2 as one table of its 5 lines, nothing listed twice (saw ' + lines.join(' ; ') + ')');
+    await page.locator(id('bank-flow-answer')).first().click();
+    await page.waitForTimeout(3000);
+    await shot(page, '3b-card');
+    ok((await page.locator(id('bank-row-open')).count()) === 1 && (await page.locator(id('bank-line-later')).count()) === 1, 'Answer opens the card under its line, with Ask me later in it');
+    await page.click(id('bank-row-close'));
+    await page.waitForTimeout(1000);
+    for (const step of [['statements', '4-step1', 'bank-flow-files'], ['all', '5-step3', 'bank-flow-month-row'], ['months', '6-step4', 'bank-flow-month-row']]) {
+      await page.click(id('bank-flow-step-' + step[0]));
+      await page.waitForTimeout(3000);
+      await shot(page, step[1]);
+      ok((await page.locator(id(step[2])).count()) === 1 && (await page.locator(id('bank-flow-steps')).count()) === 1, 'step ' + step[0] + ' draws under the four steps (saw ' + (await text(page, step[2])) + ')');
+    }
+    await home(page);
+    await page.click(id('bank-flow-year'));
+    await page.waitForSelector(id('bank-flow-year-page'), { timeout: 30000 });
+    await page.waitForTimeout(1500);
+    await shot(page, '7-year');
+    const cells = await page.locator('[data-testid^="bank-flow-cell-"]').evaluateAll((list) => list.map((one) => one.dataset.testid.slice(-7) + '=' + one.querySelector('[aria-hidden]').innerText));
+    ok(cells.indexOf('2026-10=5') >= 0 && cells.indexOf('2026-11=4') >= 0, 'statements by month: October 5, November 4 (saw ' + cells.join(' ') + ')');
+    await page.click('[data-testid^="bank-flow-cell-"][data-testid$="-2026-11"]');
+    await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
+    await page.waitForTimeout(5000);
+    lines = (await page.locator(id('bank-flow-line')).allInnerTexts()).map(flat);
+    await shot(page, '8-from-year');
+    ok(lines.length === 4 && lines.some((one) => /MILK BAR/.test(one)) && !lines.some((one) => /CAR WASH/.test(one)), 'the November cell opens November (saw ' + lines.join(' ; ') + ')');
+    await page.goBack();
+    await page.waitForTimeout(3000);
+    ok((await page.locator(id('bank-flow-year-page')).count()) === 1, 'Back returns to the months');
+    /* FIN-264: December, two lines the page can answer itself. HAND: fee 10.00 out, interest 2.00 in; after Accept the books say 8.00 overdrawn, the bank 241.00 overdrawn, difference 233.00 (October and November not added) */
+    await home(page);
+    await add(page, 'Date,Description,Debit,Credit,Balance\n01/12/2026,MONTHLY ACCOUNT FEE,10.00,,-243.00\n02/12/2026,CREDIT INTEREST,,2.00,-241.00', 'dec.csv');
+    await home(page);
+    await page.locator('[data-testid^="bank-flow-open-"]').first().click();
+    await page.click(id('bank-flow-month-2026-12'));
+    await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
+    await page.click(id('bank-flow-step-needs'));
+    await page.waitForSelector(id('bank-flow-pick'), { timeout: 30000 });
+    await page.waitForTimeout(3000);
+    await page.click(id('bank-flow-all'));
+    const picked = await text(page, 'bank-flow-picked'), moneyIn = await text(page, 'bank-flow-in'), moneyOut = await text(page, 'bank-flow-out');
+    await shot(page, '10-select-all');
+    console.log('  .. December rows: ' + flat((await page.locator(id('bank-flow-line')).allInnerTexts()).join(' ; ')));
+    ok(/^2 of 2/.test(picked) && /2\.00/.test(moneyIn) && /10\.00/.test(moneyOut), 'Select all takes both lines: money in 2.00, money out 10.00 (saw ' + [picked, moneyIn, moneyOut].join(' | ') + ')');
+    await page.click(id('bank-flow-accept'));
+    await page.waitForTimeout(1500);
+    ok(/^2 lines need an account/.test(await text(page, 'bank-flow-need')) && !(await page.getByRole('button', { name: 'Yes, add them', exact: true }).count()), 'Accept with no account asks for it and adds nothing');
+    await shot(page, '10b-need-account');
+    const fee = await page.locator(id('bank-flow-common-account') + ' option').evaluateAll((list) => (list.filter((one) => /input-taxed/i.test(one.textContent))[0] || {}).value || '');
+    console.log('  .. accounts offered: ' + flat((await page.locator(id('bank-flow-common-account') + ' option').allInnerTexts()).join(' ; ')));
+    await page.selectOption(id('bank-flow-common-account'), fee);
+    if (!(await page.locator(id('bank-flow-common-tax_kind')).count() === 0) && !(await page.locator(id('bank-flow-common-tax_kind')).inputValue())) await page.locator(id('bank-flow-common-tax_kind')).selectOption({ index: 1 });
+    await page.waitForTimeout(2000);
+    await page.locator(id('bank-flow-line')).filter({ hasText: 'CREDIT INTEREST' }).locator(id('bank-flow-tick')).uncheck(); /* money in has no common pick: it is answered on its own card */
+    await page.click(id('bank-flow-accept'));
+    await page.waitForTimeout(1500);
+    await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
+    await page.waitForTimeout(9000);
+    await shot(page, '11-accepted');
+    await home(page);
+    await shot(page, '12-read-again');
+    const diff = flat((await page.locator('[data-testid^="bank-flow-diff-"]').allInnerTexts())[0]), books = flat((await page.locator('[data-testid^="bank-flow-books-"]').allInnerTexts())[0]);
+    ok(/10\.00/.test(books) && /231\.00/.test(diff), 'read again after Accept of the fee: books 10.00 overdrawn, difference 231.00 (saw ' + books + ' | ' + diff + ')');
+
+    await page.setViewportSize({ width: 390, height: 800 });
+    await home(page);
+    await shot(page, '9-phone');
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll of the page at 390');
+  } catch (failure) {
+    fail++;
+    console.log('  XX  the walk stopped: ' + String(failure && failure.message).slice(0, 400));
+    await shot(page, '99-stopped').catch(() => {});
+  }
+  ok(thrown.length === 0, 'no page error' + (thrown.length ? ': ' + thrown.join(' | ') : ''));
+  console.log(pass + ' ok, ' + fail + ' failed');
+  await browser.close().catch(() => {});
+  process.exit(fail ? 1 : 0);
+})().catch((failure) => { console.log('ERR ' + failure.stack); process.exit(1); });
