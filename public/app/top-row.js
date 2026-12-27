@@ -22,7 +22,7 @@
 
   /** the button that opens a popup */
   function openerHtml(menu, words, on, kind) {
-    return '<span class="cbl-anchor"><button type="button" data-cbsid="CMP033-B01" class="cbl-tbtn' + (on ? ' on' : '') + '" data-cbtr-open="' + escape(menu.key) + '" data-testid="' + escape(menu.testid) + '" aria-haspopup="' + kind + '" aria-expanded="false">' + words + '</button>';
+    return '<span class="cbl-anchor"><button type="button" data-cbsid="CMP033-B01" class="cbl-tbtn' + (on ? ' on' : '') + '" data-cbtr-open="' + escape(menu.key) + '" data-testid="' + escape(menu.testid) + '"' + (menu.bare ? ' title="' + escape(menu.label) + '"' : '') + ' aria-haspopup="' + kind + '" aria-expanded="false">' + words + '</button>';
   }
 
   /** one button with a panel: { key, label, panel, count, testid } */
