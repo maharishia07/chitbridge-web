@@ -37,10 +37,7 @@ const doHasPast = (answer) => ['income', 'expenses', 'profit', 'sales'].some((na
 /** the tick: what was pressed on this visit; else on where there is a last year, unless this device took it off */
 function doTicked(answer) {
   if (DOING.ticked !== null) return DOING.ticked;
-  let stored = null;
-  try {
-    stored = localStorage.getItem(DO_LAST_KEY);
-  } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('doing: the tick could not be read, the page starts without it', failure); }
+  const stored = cbStoreRead(DO_LAST_KEY, null);
   return doHasPast(answer) && stored !== '0';
 }
 
@@ -86,8 +83,8 @@ function doTableHtml(months, measure) {
   return '<table data-testid="do-table"><thead><tr><th scope="col">' + esc(tx('Month')) + '</th><th scope="col" class="do-n">' + esc(tx(DO_MEASURES[measure][0])) + '</th></tr></thead><tbody>' + rows + '</tbody></table>';
 }
 function doColumnsSvg(points, months, size, aria) {
-  const svg = CBDraw.bars(points, { width: size.width, height: size.high, currency: DOING.answer.currency, id: 'doing', tid: 'do-chart', aria: aria });
-  return months.filter((month) => month.pale).reduce((drawn, month) => drawn.replace('data-testid="do-chart-bar-' + month.from + '"', 'opacity="0.3" data-testid="do-chart-bar-' + month.from + '"'), svg);
+  const chart = CBDraw.bars(points, { width: size.width, height: size.high, currency: DOING.answer.currency, id: 'doing', tid: 'do-chart', aria: aria });
+  return months.filter((month) => month.pale).reduce((drawn, month) => drawn.replace('data-testid="do-chart-bar-' + month.from + '"', 'opacity="0.3" data-testid="do-chart-bar-' + month.from + '"'), chart);
 }
 /** what stands under the title of the chart card: the drawing in the chosen form, or a sentence for what is not there */
 function doChartHtml(answer, size) {
@@ -113,11 +110,21 @@ function doCard(answer) {
     '<select class="inp" data-testid="do-kind" aria-label="' + esc(tx('Chart type')) + '" onchange="doKind(this.value)">' + kinds + '</select></div>' +
     '<div class="do-draw"><div class="do-in" data-testid="do-chart"></div></div><p class="do-hint">' + esc(doKey(answer)) + '</p></section>';
 }
-const doBox = (tid, href, name, amount, small) => '<a class="do-owe" data-testid="do-' + tid + '" href="' + href + '"><span>' + esc(name) + '</span><strong>' + esc(amount) + '</strong><small>' + small + '</small></a>';
+const doBox = (testId, href, name, amount, small) => '<a class="do-owe" data-testid="do-' + testId + '" href="' + href + '"><span>' + esc(name) + '</span><strong>' + esc(amount) + '</strong><small>' + small + '</small></a>';
 /** what one side owes, in the books' own total; a side not read, or not this seat's, is said in words */
-function doSideBox(tid, name, total) {
-  if (total && doHas(total.minor)) return doBox(tid, '#dues', name, doMoney(total.minor), [esc(tx('Open Dues')), ovHeldNote(total)].filter(Boolean).join(' · '));
-  return doBox(tid, '#dues', name, total && total.why === 'cost hidden' ? tx('not shown for your access') : doUnread(), esc(tx('Open Dues')));
+function doSideBox(testId, name, total) {
+  if (total && doHas(total.minor)) return doBox(testId, '#dues', name, doMoney(total.minor), [esc(tx('Open Dues')), ovHeldNote(total)].filter(Boolean).join(' · '));
+  return doBox(testId, '#dues', name, total && total.why === 'cost hidden' ? tx('not shown for your access') : doUnread(), esc(tx('Open Dues')));
+}
+/** the figure on the return's box: all that is owed where an earlier return still is, else what this one comes to or gives back */
+function doReturnAmount(owed, earlier, refund) {
+  if (earlier) return owed.owed_total_minor;
+  return refund === null ? owed.payable_minor : refund;
+}
+/** the small line under it: the earlier part, else the day it is due, else why no day is known */
+function doReturnNote(owed, earlier) {
+  if (earlier) return ovOwedParts(owed);
+  return esc(owed.due_date ? tx('due') + ' ' + doDate(owed.due_date) : owed.why || '');
 }
 /** the next return by its own name (BAS, GST return, VAT return), what it comes to and its day; an earlier one still owed is named with its part */
 function doReturnBox(answer) {
@@ -125,9 +132,7 @@ function doReturnBox(answer) {
   if (!owed || !doHas(owed.payable_minor)) return '';
   const earlier = ovOwesEarlier(owed), refund = earlier ? null : ovRefundMinor(owed), word = tx(owed.short || 'Tax');
   const named = owed.period_label ? txf('{name} for {period}', { name: word, period: owed.period_label }) : word;
-  const amount = earlier ? owed.owed_total_minor : refund === null ? owed.payable_minor : refund;
-  const small = earlier ? ovOwedParts(owed) : esc(owed.due_date ? tx('due') + ' ' + doDate(owed.due_date) : owed.why || '');
-  return doBox('tax', '#gstclose', refund === null ? named : named + ' · ' + tx('Refund due'), doMoney(amount), small);
+  return doBox('tax', '#gstclose', refund === null ? named : named + ' · ' + tx('Refund due'), doMoney(doReturnAmount(owed, earlier, refund)), doReturnNote(owed, earlier));
 }
 function doOwedRow(answer) {
   return '<section class="do-card do-owes">' + doSideBox('owed', tx('Customers owe you'), answer.to_collect) + doSideBox('owe', tx('You owe suppliers'), answer.to_pay) + doReturnBox(answer) + '</section>';

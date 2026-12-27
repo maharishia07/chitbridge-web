@@ -12,6 +12,7 @@ const kept = {}, drawn = [];
 Object.assign(global, {
   esc: (s) => String(s), tx: (s) => s, txf: fill, bkMoney: (minor) => 'M' + minor, shopDay: (day) => 'D' + day,
   localStorage: { getItem: (key) => (key in kept ? kept[key] : null), setItem: (key, value) => { kept[key] = value; } },
+  cbStoreRead: (key, fallback) => (key in kept ? kept[key] : fallback),
   document: { getElementById: () => null },
   /* today's page's own readers, stood in for */
   ovSplitNote: () => '', ovHeldNote: (total) => (total && total.held_minor ? 'held M' + total.held_minor : ''), ovDeps: () => ({}),
