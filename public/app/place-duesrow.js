@@ -25,10 +25,15 @@
   }
   /** the views a side has: the calendar needs each bill's due day (the server sends it for suppliers only); how they pay is the customers' */
   function views() { return onSuppliers() ? [['list', 'List'], ['calendar', 'Calendar']] : [['list', 'List'], ['pattern', 'How they pay']]; }
+  /** a seat the server gives no supplier list, and no word that it is hidden, is not offered that side */
+  function sides() {
+    var own = [['rcv', 'Customers owe you']];
+    return state.data.payList || state.data.costHidden ? own.concat([['pay', 'You owe suppliers']]) : own;
+  }
   function headerHTML() {
     var door = typeof CBBooksStart !== 'undefined' ? CBBooksStart.docDoor(onSuppliers() ? 'supplier_bill' : 'sale_invoice', onSuppliers() ? 'payables' : 'receivables') : '';
     return '<div class="dr-head">' +
-      select('side', 'Whose', [['rcv', 'Customers owe you'], ['pay', 'You owe suppliers']], state.side) + '<span class="dr-gap"></span>' +
+      select('side', 'Whose', sides(), state.side) + '<span class="dr-gap"></span>' +
       '<input class="inp" type="search" data-dr="words" data-testid="duesrow-search" aria-label="' + esc(tx('Search')) + '" placeholder="' + esc(tx('Search')) + '" value="' + esc(state.words) + '">' +
       select('filter', 'Filter', FILTERS.filter(function (one) { return !(onSuppliers() && SUPPLIER_ONLY_NOT[one[0]]); }), state.filter) +
       select('view', 'View', views(), state.view) +
@@ -185,7 +190,7 @@
     return said.map(function (words) { return '<p class="dr-note">' + esc(words) + '</p>'; }).join('') + aheadHTML();
   }
   function paneHTML() {
-    if (onSuppliers() && !state.data.payList) return '<p class="dr-empty" data-testid="duesrow-hidden">' + esc(tx(state.data.costHidden ? 'Amounts paid to suppliers are hidden for you' : 'The bill by bill list is not shown here')) + '</p>';
+    if (onSuppliers() && !state.data.payList) return '<p class="dr-empty" data-testid="duesrow-hidden">' + esc(tx('Amounts paid to suppliers are hidden for you')) + '</p>';
     if (state.view === 'calendar') return calendarHTML();
     var rows = rowsOnScreen();
     return state.view === 'pattern' ? patternHTML(rows) : listHTML(rows);
@@ -348,6 +353,7 @@
     try {
       var data = await read();
       if (!body.isConnected) return;
+      if (view === 'payables' && !data.payList && !data.costHidden) throw new Error('duesrow: no supplier list for this seat'); /* the old page is shown */
       state = { body: body, data: data, month: String((data.reply.asOf || bkToday())).slice(0, 7) };
       setSide(view === 'payables' ? 'pay' : 'rcv');
       watchBooks();
