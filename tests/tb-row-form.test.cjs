@@ -1,0 +1,74 @@
+'use strict';
+/**
+ * tb-row-form.test.cjs - the Trial balance on one row (app/books-tb-row.js, switch word "tbrow"): off leaves today's page; on, every control of today's page has its place and no figure is made here.
+ * No browser, made-up figures. String layer: every new word is in hi, ta, ar and fr.
+ */
+const assert = require('assert'), fs = require('fs'), path = require('path');
+const read = (file) => fs.readFileSync(path.join(__dirname, '../public/app', file), 'utf8');
+
+const set = [], exported = [];
+let onParts = [];
+Object.assign(global, {
+  esc: (s) => String(s), tx: (s) => s, BK: { tbCmp: undefined, tbShowOnly: 'all' },
+  bookForm: (part) => onParts.indexOf(part) >= 0,
+  CBTopRow: { html: (spec) => spec.menus.map((menu) => '[' + menu.key + ':' + (menu.panel || menu.options.map((o) => o[0]).join(',')) + ']').join(''), bind() {} },
+  bkToday: () => '2026-12-27', bkTbDays: () => ['2026-12-27', '2026-11-30'], bkTbDayWords: (day) => 'D' + day, bkDate: (day) => 'B' + day,
+  bkTbSet: (which, value) => set.push(which + '=' + value), bkTbExport: (from) => exported.push(from.value + ':' + from.getAttribute()),
+  print: () => exported.push('print'),
+  bkStmtCss: () => '', bkAmountsIn: (c) => 'All amounts in ' + c, bkTbTableClass: () => 'bk-tbm', bkTbPhoneCompareStyle: () => '',
+  bkTbExtraHeads: (reply, comparison) => (comparison ? [{ t: 'Month before' }, { t: 'Change' }, { t: '%' }] : []),
+  bkTbRowHTML: (row, reply, comparison) => '<tr data-code="' + row.code + '">' + (comparison ? '<td class="num" data-testid="tb-prior">' + row.prior_net_minor + '</td><td class="num">' + row.change_minor + '</td>' : '') + '</tr>',
+  bkTbTotalRowHTML: (reply) => '<tr><td>T' + reply.total_dr_minor + '</td></tr>', bkTbLegend: () => 'LEGEND', bkOverNote: () => 'OVER',
+  bkTable: (heads, rows, total) => '<table>' + heads.map((h) => h.t).join('|') + rows + total + '</table>'
+});
+const form = require(path.join(__dirname, '../public/app/books-tb-row.js'));
+
+/* ── the switch ── */
+assert.strictEqual(form.on(), false, 'off: today\'s page stands');
+form.prepare();
+assert.strictEqual(global.BK.tbCmp, undefined, 'off: nothing is changed');
+onParts = ['tbrow'];
+assert.strictEqual(form.on(), true);
+form.prepare();
+assert.strictEqual(global.BK.tbCmp, 'none', 'on: the page opens with no comparison');
+assert.ok(read('books-form.js').includes('\'tbrow\''), 'the switch knows the word');
+
+/* ── every control of today's page has its place ── */
+const lines = [{ code: '1500', name: 'Bank', dr_minor: 5, cr_minor: 0, prior_net_minor: 5, change_minor: 0 }, { code: '1300', name: 'Customers', dr_minor: 9, cr_minor: 0, prior_net_minor: 0, change_minor: 9 }];
+const answer = (over) => Object.assign({ reply: { total_dr_minor: 900 }, asOf: '2026-12-27', currency: 'AUD', comparison: null, monthly: false, moved: { hidden: 0, rows: lines }, ok: true }, over);
+let html = form.html(answer());
+assert.ok(/data-value="2026-11-30"/.test(html) && /data-tbr-date/.test(html) && /id="tb_asof" value="2026-12-27"/.test(html), 'the day: each month end, another day, and the day held for the next read');
+assert.ok(html.includes('[compare:none,month,year,trend,side,quarters]'), 'all five comparisons and none');
+['print', 'pdf', 'csv'].forEach((word) => assert.ok(html.includes('data-value="' + word + '"'), word + ' is under Download'));
+assert.ok(/data-testid="tb-balanced">✓ balances/.test(html) && html.includes('All amounts in AUD') && html.includes('T900'), 'the server\'s verdict, currency and total');
+assert.ok(!/data-tbr-only|tb-step-/.test(html), 'no arrows; "only changed" not offered without a comparison');
+['code', 'ledger', 'debit', 'credit'].forEach((key) => assert.ok(html.includes('data-tbr-sort="' + key + '"'), key + ' orders from its heading'));
+assert.ok(html.indexOf('data-code="1300"') < html.indexOf('data-code="1500"'), 'by code at first');
+assert.ok(!/tbr-new/.test(html), 'no New without a comparison');
+global.BK.tbCmp = 'month';
+html = form.html(answer({ comparison: { how: 'month', as_at: '2026-11-27' } }));
+assert.ok(/data-tbr-only/.test(html), 'offered while comparing');
+assert.ok(html.includes('B2026-11-27'), 'the comparison is headed with the day the server answered');
+assert.strictEqual((html.match(/data-testid="tbr-new"/g) || []).length, 1, 'New on the one line that had nothing before');
+global.BK.tbCmp = 'side';
+assert.ok(!/data-tbr-only/.test(form.html(answer())), 'not for the months, as today');
+
+/* ── a pick goes to the page's own doors ── */
+global.BK.tbShowOnly = 'moved';
+form.pick('compare', 'trend');
+assert.strictEqual(global.BK.tbShowOnly, 'all', 'leaving a comparison of one day shows every line again');
+form.pick('day', '2026-11-30');
+form.pick('get', 'csv');
+form.pick('get', 'pdf');
+assert.deepStrictEqual(set, ['compare=trend', 'day=2026-11-30']);
+assert.deepStrictEqual(exported, ['csv:tb', 'print']);
+
+/* ── string layer ── */
+const words = (read('books-tb-row.js').match(/\btx\('[^'\\]+'/g) || []).map((call) => call.slice(4, -1))
+  .concat(['No comparison', 'Month before', 'Last year', '12-month trend', '12 months', '4 quarters', 'Print', 'Print or save as PDF', 'CSV file (Excel opens it)', '✓ balances', '⚠ does not balance']);
+for (const lang of ['hi', 'ta', 'ar', 'fr']) {
+  const CBSTR = { [lang]: {} };
+  new Function('CBSTR', 'renderApp', read('strings-' + lang + '.js'))(CBSTR, () => {});
+  assert.deepStrictEqual(words.filter((word) => !Object.prototype.hasOwnProperty.call(CBSTR[lang], word)), [], lang + ' lacks words of the Trial balance');
+}
+console.log('tb-row-form: ok');

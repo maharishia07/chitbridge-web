@@ -1,0 +1,36 @@
+/* app/books-tb-row.css — the Trial balance on one row (books-tb-row.js). Every rule hangs under .tbr, which only that form draws. */
+.tbr { font-variant-numeric: tabular-nums; }
+.tbr .tbr-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 10px; }
+.tbr .tbr-head h1 { margin: 0; font-size: var(--fs-4, 22px); }
+.tbr .tbr-gap { flex: 1; }
+.tbr .tbr-ok { color: var(--ok-2); border-color: var(--ok-2); }
+.tbr .tbr-bad { color: var(--warn-2); border-color: var(--warn-2); }
+.tbr .tbr-only { display: flex; gap: 8px; align-items: center; min-height: 40px; cursor: pointer; }
+.tbr .tbr-list tbody tr { cursor: pointer; }
+.tbr .tbr-list .bk-scroll { max-height: none; overflow: visible; } /* the list below is the one box that scrolls */
+.tbr .tbr-list thead th { position: sticky; top: 0; z-index: 2; background: var(--card); }
+.tbr .tbr-list tfoot td { position: sticky; bottom: 0; z-index: 2; background: var(--card); border-top: 1.5px solid var(--ink); }
+.tbr .tbr-sort { border: 0; background: none; padding: 4px 0; min-height: 32px; font: inherit; color: inherit; cursor: pointer; }
+.tbr .tbr-new { font-size: var(--fs-1, 12px); border: 1px solid var(--grey); border-radius: 10px; padding: 1px 7px; margin-inline-end: 6px; }
+.tbr .tbr-flag { margin-inline-start: 10px; min-height: 28px; border: 1px solid var(--line, #d8ccb0); border-radius: 20px; background: var(--amber-t); color: inherit; font: inherit; font-size: var(--fs-1, 12px); padding: 2px 11px; cursor: pointer; }
+/* twelve months scroll sideways: the code and the name stay */
+@media (min-width: 701px) {
+  .tbr table.bk-tbm-series tr > td:nth-child(1), .tbr table.bk-tbm-series tr > th:nth-child(1) { position: sticky; inset-inline-start: 0; width: 70px; min-width: 70px; background: var(--card); z-index: 1; }
+  .tbr table.bk-tbm-series tr > td:nth-child(2), .tbr table.bk-tbm-series tr > th:nth-child(2) { position: sticky; inset-inline-start: 70px; background: var(--card); z-index: 1; }
+  .tbr table.bk-tbm-series thead th:nth-child(-n+2), .tbr table.bk-tbm-series tfoot td:nth-child(-n+2) { z-index: 3; }
+}
+.tbr .bk-over td { background: var(--amber-t); }
+.tbr .bv-bankline { display: inline-block; margin: 0 0 0 10px; padding: 2px 8px; font-size: var(--fs-1, 12px); }
+.tbr .bv-bankline div { display: inline; }
+/* one screen on a wide window: the head and the totals stay, only the list scrolls */
+@media screen and (min-width: 1100px) and (min-height: 600px) {
+  body:has(.tbr) .main { display: flex; flex-direction: column; overflow: hidden; }
+  body:has(.tbr) .titlebar { flex: none; }
+  body:has(.tbr) .content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+  body:has(.tbr) .content > #bk_body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .tbr { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .tbr .tbr-list { flex: 1 1 auto; min-height: 0; overflow: auto; }
+}
+@media print {
+  .tbr .tbr-head .cbtr, .tbr .tbr-only { display: none; }
+}

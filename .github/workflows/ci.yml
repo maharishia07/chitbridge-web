@@ -914,6 +914,7 @@ jobs:
           node tests/r8-15-last-bill-date.test.cjs
           node tests/r8-see-them-list.test.cjs
           node tests/tb-compare-line.test.cjs
+          node tests/tb-row-form.test.cjs
           node tests/tb-date-typed.test.cjs
           node tests/tb-heading-asat.test.cjs
           node tests/tb-twelve-months.test.cjs
