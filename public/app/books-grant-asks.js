@@ -128,10 +128,10 @@
     if ($('ba_invite')) { grey($('ba_invite')); $('ba_invite').onclick = openInvite; } /* a firm sends its client the sign-up address from Add a client instead */
     paintList($('ba_list'));
   }
-  /** the line under the button: where a waiting request says what access it wants, the yes gives it */
+  /** the line under the button: a yes to a request that says its access gives it. A firm never gives access, and Add a client always says it; only a plain request made before does not */
   function noteWords() {
     var asked = function (a) { return !!a.access; };
-    if (firmSeat()) return panel.by_me.some(asked) ? words('Their yes connects you and gives the access you ask for.') : words('Connecting gives no access. You give access later.');
+    if (firmSeat()) return panel.by_me.length && !panel.by_me.some(asked) ? words('Connecting gives no access. They give access later.') : words('Their yes connects you and gives the access you ask for.');
     return panel.to_me.some(asked) ? words('Give access shows you first what they get. Your yes connects you both and gives it.') : words('Connecting gives no access. You give access later.');
   }
   /** this seat is a firm (the one reader the screens share: CBPractice.isFirm, the data says so) */
