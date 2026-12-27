@@ -126,14 +126,18 @@ function bkLgSortWaits(sort) {
     {
       held: () => BK.lt.r,
       pending: () => BK.lt.more,
-      next: (after) => bkLgPage(chosen, after),
+      /* a page the server refuses is said where it is read, with the api's code on the words */
+      next: (after) => bkLgPage(chosen, after).catch((failure) => {
+        if (typeof toast === 'function') toast(cbRefusalSaid(failure, tx('Not every entry could be read, so the order stays as it was.')));
+        throw failure;
+      }),
       join: bkLgTake,
       told: (read, total) => {
         var said = document.querySelector('#lg_pager [data-testid="lg-held"]');
         if (said) said.textContent = tx('Reading') + ' ' + read + ' ' + tx('of') + ' ' + total;
       },
-      failed: () => {
-        if (typeof toast === 'function') toast(tx('Not every entry could be read, so the order stays as it was.'));
+      failed: (failure) => {
+        if (!(failure && failure.status) && typeof toast === 'function') toast(tx('Not every entry could be read, so the order stays as it was.')); /* a refusal was already said above */
       },
       painted: (held, shown) => {
         if (BK.lt.api) BK.lt.api.refresh();

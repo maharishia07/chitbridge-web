@@ -915,7 +915,7 @@ async function enSaveWrite() {
   var body = enBody();
   if (EN.photo) body.attachment = EN.photo;
   try {
-    var reply = enActingAdviser() ? await CBBooksActing.prepare(api, tx, body, bkToday().slice(0, 7)) : await api('booksEventPost', { body: body });
+    var reply = enActingAdviser() ? await CBBooksActing.prepareJournal(api, tx, body, bkToday().slice(0, 7)) : await api('booksEventPost', { body: body });
     EN.saved = reply || {}; EN.saving = false; EN.ref = null;
     if (EN.saved.state === 'waiting_accept' && EN.saved.action_id && !EN.saved.entry_no) enSavedHeld(EN.saved);
     else if (!EN.saved.prepared || EN.saved.posted) enSavedTell(EN.saved);
