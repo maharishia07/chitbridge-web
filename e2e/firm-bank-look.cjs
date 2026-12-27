@@ -57,14 +57,15 @@ async function look(browser, base, clients, width, height) {
   const page = await context.newPage();
   const asked = [], errors = [];
   page.on('pageerror', (error) => errors.push(String(error).slice(0, 200)));
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort()); /* registered first: the later route wins, so the api stand-in below still answers */
   await page.route('**/api/**', (route) => {
     const at = new URL(route.request().url());
     if (at.pathname === '/api/books-grants/practice') { asked.push(at.search); return reply(route, answer(clients)); }
     if (at.pathname === '/api/entities/me') return reply(route, { is_practice: true, entity: { display_name: 'Wattle Ridge Practice (demo)', currency_code: 'AUD', country: 'AU' } });
     return reply(route, route.request().method() === 'GET' ? {} : { ok: true });
   });
-  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
   await page.addInitScript((tok) => {
+    localStorage.setItem('cb_practice_hint', '1:' + tok.slice(-12));
     localStorage.setItem('cb_sess', JSON.stringify({ token: tok, identity_id: 'ent-firm', identity_type: 'entity', display_name: 'Wattle Ridge Practice (demo)' }));
     localStorage.setItem('cb_books_form', 'firmbank');
   }, token());
