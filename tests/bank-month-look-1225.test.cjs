@@ -65,7 +65,7 @@ assert.strictEqual(nothing({ clearing: true }, { now: null, values: {} }), false
 assert.strictEqual(nothing({}, { now: 0, values: { a: 0 } }), false, 'a bank account at zero is still drawn');
 /* one row for a year: signed months side by side join into one chip; the open ones join only when more than six chips would be left (HAND: Jul-Feb signed = 1 chip, Mar-Jun open = 4) */
 const year = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06'];
-const card = { window: {}, document: { addEventListener() {} }, tx: (s) => s, bhnMonthLook: NEXT.bhnMonthLook };
+const card = { window: {}, document: { addEventListener() {} }, tx: (s) => s, bhnMonthLook: NEXT.bhnMonthLook, bkhThisMonth: () => '2027-07' }; /* bkhThisMonth: cap-bank-home.js's one month of the shop's day */
 vm.createContext(card); vm.runInContext(app('bank-hub-card.js'), card, { filename: 'bank-hub-card.js' });
 const runs = (kinds) => card.bhcRuns({ today: '2027-07-10' }, kinds.map((kind, i) => ({ month: year[i], kind: kind, words: kind }))).map((r) => r.month.slice(5) + '-' + r.to.slice(5)).join(' ');
 const of = (signed, open) => Array(signed).fill('signed').concat(Array(open).fill('statement'));

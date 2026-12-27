@@ -36,6 +36,7 @@ function world() {
   box.bhcNextOf = () => ({ tab: 'needs' });
   box.bhcToAnswer = () => 3; box.bhcOwed = () => 3;
   box.bhnKind = (row) => row.kind;
+  box.bkhThisMonth = () => '2026-12'; /* cap-bank-home.js's one month of the shop's day, not loaded in this world */
   box.BKST = { data: null, fy: 2026, cur: 2026, mode: 'server', busy: false };
   box.BANK_HOME = { signed: {} };
   box.bkhAccountByCode = (code) => (code === 'A1' || code === 'B 1' ? { code, account_id: 'a1', name: 'Main' } : null);

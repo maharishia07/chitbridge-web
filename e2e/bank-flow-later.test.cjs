@@ -15,7 +15,7 @@ test('a list with one Later line draws all its rows, the Later one marked', () =
   };
   box.window = box;
   vm.createContext(box);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/app/bank-flow-pick.js'), 'utf8'), box, { filename: 'bank-flow-pick.js' });
+  for (const file of ['bank-flow-pick.js', 'bank-flow-views.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/app', file), 'utf8'), box, { filename: file }); /* the words of a line (bflSaid) are in the views file, as accounts.html loads both */
   const html = vm.runInContext("bflPickRows('2026-12').map(bflLineHtml).join('')", box);
   assert.strictEqual((html.match(/data-testid="bank-flow-line"/g) || []).length, 3);
   assert.strictEqual((html.match(/<small>Later<\/small>/g) || []).length, 1);
