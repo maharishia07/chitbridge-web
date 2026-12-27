@@ -124,7 +124,7 @@ const load = (box, name) => {
   same(await st.bkstChecked('x', 7), { ok: false, why: 'Bad file' });
   st.parsed = { ok: true, lines: [] };
   assert.ok((await st.bkstChecked('x', 7)).why.startsWith('We could not tell which dates'));
-  st.parsed = { ok: true, lines: [{ date: '2026-04-01' }], currency: '' };
+  st.parsed = { ok: true, lines: [{ date: '2026-04-01', debit_minor: 1 }], currency: '' };
   st.BANK_PAGE.accts = []; st.bkCur = () => '';
   same(await st.bkstChecked('x', 7), { ok: false, why: 'W:whichCurrency' });
   st.bkCur = () => 'AUD';
