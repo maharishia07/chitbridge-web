@@ -55,7 +55,7 @@ async function look(browser, base, clients, width, height) {
   if (clients.length === 7 && width > 700) ok(/10,000\.00/.test(saltpan) && saltpan.indexOf('no statement for the last 6 months') >= 0, tag + ': no statement still shows the books balance, and six months in one phrase: ' + saltpan);
   if (clients.length === 7 && width > 700) ok((await page.locator('[data-testid="firmbank-row-' + id(1) + '"]').textContent()).indexOf('5 of 5') >= 0, tag + ': books from July count 5 of 5, June is an empty place');
   if (clients.length === 150 && width > 700) ok(painted.indexOf('not explained by open lines') >= 0, tag + ': a difference with nothing to show for it says so');
-  ok((await page.locator('[data-testid="firmbank-count"]').getAttribute('title') || '').indexOf('without their signs') >= 0, tag + ': the total says how it is added, on hover');
+  ok((await page.locator('[data-testid="firmbank-sum"]').getAttribute('title') || '').indexOf('without their signs') >= 0, tag + ': the total says how it is added, on hover');
   const figures = await page.locator('.bpb-t b').allTextContents();
   ok(Number(figures[0]) === Number(figures[1]) + Number(figures[2]) + Number(figures[3]), tag + ': agree + difference + not checked = clients (' + figures.join(' ') + ')');
   await page.screenshot({ path: path.join(SHOTS, 'firm-bank-' + tag + '.png') });

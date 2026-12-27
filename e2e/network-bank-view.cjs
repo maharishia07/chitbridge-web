@@ -129,6 +129,9 @@ async function said(page, tag, width) {
   if (width > 700) ok(/6$/.test(String(text.count).trim()) && text.seen <= 1, tag + ' · "n of 6" is for the screen reader only');
   ok(/to \d{1,2} [A-Z][a-z]{2} \d{4}/.test(text.foot), tag + ' · the date is day month year');
   ok(!/no statement for [A-Z][a-z]+ \d{4}/.test(text.body), tag + ' · a missing month is named without its year');
+  const foot = await page.evaluate(() => { const count = document.querySelector('[data-testid="firmbank-count"]'), sum = document.querySelector('[data-testid="firmbank-sum"]'); return { count: count.textContent, right: sum ? Math.round(sum.parentNode.getBoundingClientRect().right - sum.getBoundingClientRect().right) : -1 }; });
+  ok(!/\d\.\d{2}/.test(foot.count) && foot.right >= 0 && foot.right <= 2, tag + ' · the count has no amount beside it, the sum stands at the right end (' + foot.right + ')');
+  if (width > 700) ok((await page.locator('.bpb-row .cbl-cell:has(.bpb-sq)').evaluateAll((cells) => cells.filter((cell) => cell.scrollWidth > cell.clientWidth + 1).length)) === 0, tag + ' · no statement squares are cut');
   ok(text.tags === 0, tag + ' · no "Not ready yet" tag in a firm\'s menu (' + text.tags + ' at ' + width + ')');
 }
 
