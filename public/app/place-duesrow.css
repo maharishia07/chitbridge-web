@@ -17,18 +17,8 @@
 #bk_body .duesrow .cbtl-tile { align-items: flex-start; text-align: start; background: var(--surface, var(--card)); }
 #bk_body .duesrow .cbtl-tile[aria-pressed='true'] { border: 2px solid var(--accent); background: var(--hover); }
 #bk_body .duesrow .dr-pane { flex: 1 1 auto; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface, var(--card)); }
-#bk_body .duesrow .dr-table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
-#bk_body .duesrow .dr-table td, #bk_body .duesrow .dr-table th { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: start; }
-#bk_body .duesrow .dr-table thead th { position: sticky; top: 0; z-index: 2; background: var(--surface, var(--card)); font-weight: 500; font-size: 13px; color: var(--grey); }
-#bk_body .duesrow .dr-table tfoot td { position: sticky; bottom: 0; background: var(--surface, var(--card)); border-top: 2px solid var(--ink); font-weight: 700; }
-#bk_body .duesrow .dr-table .dr-n, #bk_body .duesrow .dr-bills .dr-n { text-align: end; white-space: nowrap; }
-#bk_body .duesrow .dr-row { cursor: pointer; }
-#bk_body .duesrow .dr-row:hover td { background: var(--hover); }
-#bk_body .duesrow .dr-open > td { background: var(--hover); }
-#bk_body .duesrow button.dr-name, #bk_body .duesrow button.dr-th { min-height: 28px; border: 0; background: none; padding: 0; text-align: start; }
+#bk_body .duesrow .dr-bills .dr-n { text-align: end; white-space: nowrap; }
 #bk_body .duesrow button.dr-name { overflow-wrap: anywhere; }
-#bk_body .duesrow button.dr-th { font-weight: 500; color: var(--grey); font-size: 13px; }
-#bk_body .duesrow button.dr-name:hover, #bk_body .duesrow button.dr-th:hover { text-decoration: underline; }
 #bk_body .duesrow .dr-late { color: color-mix(in srgb, var(--red, #a32a1f) 70%, var(--ink, #2a2418)); }
 #bk_body .duesrow .dr-flag { border: 1px solid var(--warn, #b7791f); border-radius: 20px; padding: 2px 9px; font-size: 13px; white-space: nowrap; }
 #bk_body .duesrow .dr-bills { list-style: none; margin: 0; padding: 0; }
@@ -45,7 +35,6 @@
 @media (max-width: 700px) {
   #bk_body .duesrow .dr-head .inp, #bk_body .duesrow .dr-acts button, #bk_body .duesrow button.dr-name { min-height: 44px; }
   #bk_body .duesrow .dr-pane { overflow-x: auto; }
-  #bk_body .duesrow .dr-table td, #bk_body .duesrow .dr-table th { padding: 6px 4px; }
   #bk_body .duesrow .dr-bills li { grid-template-columns: minmax(0, 1fr) auto; }
   #bk_body .duesrow .dr-foot { max-height: none; }
 }
