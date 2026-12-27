@@ -16,7 +16,7 @@ const id = (name) => '[data-testid="' + name + '"]';
 
 async function grant(token, firm) {
   const res = await fetch(process.env.API + '/api/books-grants', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token, 'x-device-id': process.env.CB_DEVICE_ID || 'sitfull-device-0001' },
-    body: JSON.stringify({ grantee: firm, preset: 'adviser', posting: 'adviser_posts', expires_at: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10), consent: true }) });
+    body: JSON.stringify({ grantee: firm, preset: 'adviser', posting: 'adviser_posts', expires_at: require('./lib/today.cjs').dayPlus(30), consent: true }) });
   if (res.status >= 300 && res.status !== 409) throw new Error('grant refused: ' + res.status);
 }
 async function addStatement(page) {

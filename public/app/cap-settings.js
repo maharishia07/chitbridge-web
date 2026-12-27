@@ -1555,9 +1555,8 @@ var CBSettings = (function () {
           prio: 3,
           w: 200,
           html: true,
-          value: function (x) {
-            return x.may.ok === false ? 'no' : 'yes';
-          },
+          value: function (x) { return x.may.ok === false ? 'no' : 'yes'; },
+          /* who may change this policy, as a tag: green when this login may */
           cell: function (x) {
             var no = x.may.ok === false;
             return (
@@ -1639,7 +1638,6 @@ var CBSettings = (function () {
     });
     read();
   }
-
   /* ═════ PLAN & USAGE — GET /entities/entitlements (the plan, every quota as a STATE) + GET /entities/usage (what was billed) ═════ */
   /** FW-41: a usage meter in words ("chit.send" -> "Chits sent"); a meter not listed reads humanised ("ai.draft" -> "Ai draft"), never a dotted key */
   var USE_WORDS = { 'chit.send': 'Chits sent', 'coassist.create': 'CB Assist answers', 'ai.draft': 'Drafts written for you' };

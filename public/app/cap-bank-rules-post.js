@@ -28,7 +28,7 @@ function bkrpButton(row) {
     : '<button data-cbsid="BKS029-B73" type="button" class="btn" data-testid="bkp-post-on" data-id="' + id + '" onclick="bkrpAsk(this.dataset.id)">' + esc(tx('Post by itself')) + '</button>');
 }
 function bkrpAsk(id) {
-  ui.dialog({
+  ui.dialog({ pop: 'POP233',
     mount: 'BKS029-U01', titleText: tx('Post by itself up to what amount?'), testid: 'bkp-post-ask',
     body: '<div class="bkw"><p class="pe-note">' + esc(tx('A line this rule fits is posted when the statement is opened. Anything unsure waits for you.')) + '</p>' +
       '<input data-cbsid="BKS029-I01" id="bkrp_limit" inputmode="decimal" data-testid="bkp-post-limit"></div>',

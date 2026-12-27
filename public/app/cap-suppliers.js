@@ -151,6 +151,7 @@ function taxCell(supplier) {
       { key: 'tax', label: t('Tax number'), prio: 4, w: 230, html: true, cell: taxCell }
     ];
   }
+  /* the opened supplier row: why it is or is not ready, and its notes */
   function next(x) {
     var r = ready(x);
     return (

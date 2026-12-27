@@ -133,6 +133,7 @@ function bkwTaxPick(kinds, kept) {
 function bkwFormHtml(line, kept) {
   return '<h3>' + esc(kept ? tx('Change the rule') : tx('Make a rule')) + '</h3>' + bkwFieldsHtml(line, kept) + '<div class="mfoot">' + bkwFootHtml() + '</div>';
 }
+/* the form's fields for a new rule (from this line) or for a kept one: conditions, match, what to post to, the tax kind */
 function bkwFieldsHtml(line, kept) {
   const out = !line.in,
     stmt = line.stmt || {},
@@ -201,7 +202,7 @@ function bkwListHtml() {
 }
 function bkwOpen(line) {
   WRITTEN.line = line;
-  ui.dialog({ mount: 'BKS029-U02', titleText: tx('Make a rule'), testid: 'bkw-window', wide: true, body: '<div class="bkw">' + bkwFieldsHtml(line) + bkwListHtml() + '</div>', footerHtml: bkwFootHtml() });
+  ui.dialog({ pop: 'POP234', mount: 'BKS029-U02', titleText: tx('Make a rule'), testid: 'bkw-window', wide: true, body: '<div class="bkw">' + bkwFieldsHtml(line) + bkwListHtml() + '</div>', footerHtml: bkwFootHtml() });
 }
 /** one amount line into the rule's two ends; a figure that is no number is left as typed so the server refuses it in words */
 function bkwAmountInto(when, cond) {

@@ -134,6 +134,7 @@ function ctDeclaredFields(d) {
     `<div id="ct_declared" data-testid="cat-declared">${rows}</div></div>`
   );
 }
+/* the rows of the fields this business declared for itself, or nothing when it has none */
 function ctDeclaredRows(d) {
   const list = ctDeclaredList();
   if (!list.length) return '';
@@ -181,7 +182,6 @@ function prodDiff(cur, next) {
   });
   return out;
 }
-
 /* ══ MOVED FROM app.html (F5 W1b, walk R85) — the category chips on the item form, ONE builder for the workshop and catalogue.html ══ */
 /** one chip: ✓ when the item sits in the category; `extra` carries the retired-but-cited state ("gone", kept so a save never strips it unasked) */
 function ctCatgChip_(id, name, on, extra) {

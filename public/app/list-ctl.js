@@ -2024,25 +2024,27 @@ ctx.items = itemsOf(inst, ctx.m.rows);
   /** paintList, step 6 of 10 (part 6, lines 2129-2139 of the one function): runs on, nothing here ends the call */
   function paintListStep6(inst, ctx) {
     /* the rows that can be drawn: a collapsed group's rows are not among them (so a collapsed group never leaves a "show more" behind) */
-    ctx.items = ctx.items.filter(function (x) {
-      return x.group != null || !(x.g != null && ctx.R.gcol[x.g]);
-    });
-    ctx.drawn = 0;
-ctx.count = 0;
+    ctx.items = ctx.items.filter(function (x) { return x.group != null || !(x.g != null && ctx.R.gcol[x.g]); });
+    ctx.drawn = ctx.count = 0;
 ctx.total = ctx.items.filter(function (x) { return x.group == null && !isTotalLine(x); }).length; /* a total line is no row of the list: not paged, not counted */
     ctx.totals = ctx.items.filter(isTotalLine).length; ctx.full = false;
-ctx.limit = inst.limit;
+    ctx.limit = inst.limit;
     if (ctx.limit > ctx.total) ctx.limit = inst.limit = Math.max(50, Math.min(ctx.limit, ctx.total));
     ctx.body = '';
   }
   function isTotalLine(item) { /* the total line a page appends: its row is flagged _total */
     return item.group == null && !!(item.row && item.row._total);
   }
+  /** is this item past the page of rows (from the first such row on, only a total line is still drawn) */
+  function pastPage(inst, ctx, item) {
+    if (item.group == null && !isTotalLine(item) && !remote(inst) && ctx.drawn >= ctx.limit) ctx.full = true;
+    return ctx.full && !isTotalLine(item);
+  }
   /** paintList, step 7 of 10 (part 7, lines 2140-2168 of the one function): runs on, nothing here ends the call */
   function paintListStep7(inst, ctx) {
     for (var index = 0; index < ctx.items.length; index++) {
       var it = ctx.items[index], totalLine = isTotalLine(it);
-      if (ctx.full && !totalLine) continue; /* past the page of rows only a total line is still drawn */
+      if (pastPage(inst, ctx, it)) continue;
       if (it.group != null) {
         ctx.count = 0; /* the stripe starts again under each group head */
         var shut = !!ctx.R.gcol[it.gkey],
@@ -2065,7 +2067,6 @@ ctx.limit = inst.limit;
           '</span></div>';
         continue;
       }
-      if (!totalLine && !remote(inst) && ctx.drawn >= ctx.limit) { ctx.full = true; continue; }
       if (!totalLine) ctx.drawn++;
       var zb = !totalLine && ctx.count++ % 2 === 1; /* ZEBRA: the 2nd, 4th … data row of the list (or of its group) */
       ctx.body += ctx.s.view === 'grid' ? rowHTML(inst, it, ctx.cols, ctx.tpl, zb) : lineHTML(inst, it, ctx.cols, zb);
@@ -2079,8 +2080,7 @@ ctx.limit = inst.limit;
   function paintListStep8(inst, ctx) {
     /* ctx.end starts undefined */
     if (!remote(inst) && ctx.drawn < ctx.total) ctx.end = moreControl(function (words, vars) { return T(inst, words, vars); }, inst.key, ctx.drawn, ctx.total, 50);
-    else
-      ctx.end = remote(inst)
+    else ctx.end = remote(inst)
         ? ''
         : '<div class="cbl-end" data-testid="cbl-end-' +
           esc(inst.key) +
