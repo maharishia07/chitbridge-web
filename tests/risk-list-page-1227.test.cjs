@@ -48,8 +48,8 @@ const body = frame.body(part, { kind: kind, say: say });
 assert.ok(body.includes('In order <b>1</b>') && body.includes('data-testid="rk-register"') && !body.includes('returns closed more than'), 'the part: ' + body);
 assert.strictEqual(frame.body(part, { kind: { key: 'compliance', register: [] }, say: say }), '', 'a server without the list leaves the page as it is');
 /* what comes next is one line: a month needs no year mark, the period is said once, a quarter keeps its year */
-const fill = { tx: (words) => words, date: (day) => day, esc: say.esc, money: say.money, txf: (words, vars) => words.replace(/\{(\w+)\}/g, (all, name) => vars[name]) };
-const nextUp = (what, period) => frame.body(part, { kind: Object.assign({}, kind, { register: [{ key: 'returns|N', check: 'returns', what: what, period: period, due: '2027-01-21', state: 'coming', screen: 'gstclose' }] }), say: fill });
+const sayFilled = { tx: (words) => words, date: (day) => day, esc: say.esc, money: say.money, txf: (words, vars) => words.replace(/\{(\w+)\}/g, (all, name) => vars[name]) };
+const nextUp = (what, period) => frame.body(part, { kind: Object.assign({}, kind, { register: [{ key: 'returns|N', check: 'returns', what: what, period: period, due: '2027-01-21', state: 'coming', screen: 'gstclose' }] }), say: sayFilled });
 assert.ok(nextUp('BAS FY27 Dec 2026', 'FY27 Dec 2026').includes('Coming: BAS Dec 2026, due 2027-01-21'), 'the month once, no year mark: ' + nextUp('BAS FY27 Dec 2026', 'FY27 Dec 2026'));
 assert.ok(nextUp('BAS FY27 Q2', 'FY27 Q2').includes('Coming: BAS FY27 Q2, due 2027-01-21'), 'a quarter keeps its year');
 /* a return closed in the books is not a return lodged: the count that takes it in says so */

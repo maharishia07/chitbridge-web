@@ -112,7 +112,7 @@
       /** the End key (or a jump to the last record): every remaining page, one after another, so the key never stops at an invisible fence */
       all: function (limitPages) {
         var left = limitPages || 500;
-        return (function step(added) { return pager.hasMore() && left-- > 0 && !state.failed ? pager.more().then(function (got) { return got.length ? step(added.concat(got)) : added; }) : added; })([]);
+        return (function step(added) { return pager.hasMore() && left-- > 0 && !state.failed ? pager.more().then(function (got) { return got.length ? step(added.concat(got)) : added; }) : Promise.resolve(added); })([]);
       },
       /** back to page 1 when the QUESTION changes (a filter, a search, a day): no stale rows, ticks kept */
       reset: function (first) { state = freshState(first || null); },

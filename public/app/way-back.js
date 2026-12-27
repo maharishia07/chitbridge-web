@@ -96,8 +96,8 @@
     (places[here.n] = places[here.n] || {})[key] = box === document ? root.scrollY : box.scrollTop;
   }
   /** the page paints after the address moved, and its list after the read: try until the place holds, three seconds at most */
-  function restore(n) {
-    var wanted = places[n], tries = 0;
+  function restore(stampNo) {
+    var wanted = places[stampNo], tries = 0;
     if (!wanted) return;
     settling = Date.now() + 3000;
     (function again() {
@@ -109,7 +109,7 @@
         return Math.abs(box.scrollTop - wanted[key]) > 2;
       });
       /* Back arrives before the page is painted: the place can "hold" on the page being left and be lost when its own content comes, so it is set again for a moment, until a press */
-      if ((left.length || tries < 8) && ++tries < 20 && here.n === n && !pressed) root.setTimeout(again, 150);
+      if (root.setTimeout && (left.length || tries < 8) && ++tries < 20 && here.n === stampNo && !pressed) root.setTimeout(again, 150);
       else settling = 0;
     })();
   }
