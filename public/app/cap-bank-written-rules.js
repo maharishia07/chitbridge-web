@@ -4,7 +4,7 @@
  * FLOW      a line → one line per condition, filled from it → "Then post to" from the engine's own list (whatIsThis) composed by the engine (eventOfAnswer) → POST /bank/rules { conditions } → the rules are read again → the lines are proposed again
  * ⭐ MATCHING IS THE ENGINE'S (bank-recon-match ruled): this file reads and writes rules and never decides which line one fits. A rule only SUGGESTS; the person accepts.
  * ⭐ SHOWN ONLY WHEN THE BOOK KEEPS THEM (the server's switch): otherwise there is no button and no list.
- * ID        BKS017
+ * ID        BKS029
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-finance
  * RISK      money (the entry a later line is proposed with)
@@ -81,7 +81,7 @@ function bkwCondRow(cond, at, match) {
     bkwSelect('BKS017-S08', 'bkw_how' + number, tx('How it must match'), bkwKind(cond.what)[2], cond.how) +
     (cond.what === 'account' ? '' : box('BKS017-I01', 'bkw_value' + number, cond.v, tx('Value'))) +
     (cond.how === 'between' ? '<span>' + esc(tx('and')) + '</span>' + box('BKS017-I02', 'bkw_upper' + number, cond.w, tx('Upper value')) : '') +
-    (WRITTEN.conds.length > 1 ? '<button data-cbsid="BKS017-B05" type="button" class="btn" data-testid="bkw-remove' + number + '" data-at="' + at + '" onclick="bkwRemove(Number(this.dataset.at))" aria-label="' + esc(tx('Remove this condition')) + '" title="' + esc(tx('Remove this condition')) + '">✕</button>' : '') + '</div>';
+    (WRITTEN.conds.length > 1 ? '<button data-cbsid="BKS029-B05" type="button" class="btn" data-testid="bkw-remove' + number + '" data-at="' + at + '" onclick="bkwRemove(Number(this.dataset.at))" aria-label="' + esc(tx('Remove this condition')) + '" title="' + esc(tx('Remove this condition')) + '">✕</button>' : '') + '</div>';
 }
 const bkwField = (id) => String((document.getElementById(id) || {}).value || '').trim();
 /** what is on the screen → WRITTEN.conds, so a redraw keeps what was typed; a changed "what" starts its "how" again */
@@ -127,11 +127,11 @@ function bkwFormHtml(line, kept) {
   else if (!words) WRITTEN.conds[0].v = '';
   return '<h3>' + esc(kept ? tx('Change the rule') : tx('Make a rule')) + '</h3><p class="pe-note">' + esc(stmt.narration || '') + '</p><p data-testid="bkw-only-suggests"><b>' + esc(tx('Suggests only, you accept.')) + '</b> ' + esc(out ? tx('For money out') : tx('For money in')) + '</p>' +
     '<div id="bkw_rows">' + bkwRowsHtml(kept ? kept.when.match : 'all') + '</div>' +
-    '<div class="bkw-row"><button data-cbsid="BKS017-B04" type="button" class="btn" data-testid="bkw-add" onclick="bkwAdd()">' + esc(tx('+ Add a condition')) + '</button>' +
+    '<div class="bkw-row"><button data-cbsid="BKS029-B04" type="button" class="btn" data-testid="bkw-add" onclick="bkwAdd()">' + esc(tx('+ Add a condition')) + '</button>' +
     '<label>' + esc(tx('Match')) + ' ' + bkwSelect('BKS017-S09', 'bkw_match', tx('Match'), [['all', tx('all conditions')], ['any', tx('any condition')]], kept ? kept.when.match : 'all') + '</label></div>' +
     '<div class="bkw-row"><b>' + esc(tx('Then')) + '</b><label>' + esc(tx('post to')) + ' <select data-cbsid="BKS017-S10" class="inp" id="bkw_post" data-testid="bkw-post">' + bkwOption('', tx('Choose'), '') + bkwPostOptions(out, kept) + '</select></label>' +
     (kinds.length ? '<select data-cbsid="BKS017-S11" class="inp" id="bkw_tax" data-testid="bkw-tax" aria-label="' + esc(packWord('taxName')) + '">' + bkwOption('', packWord('taxName') + ' …', '') + kinds.map((one) => bkwOption(one.id, one.name, ((kept || {}).answer || {}).tax_kind || '')).join('') + '</select>' : '') + '</div>' +
-    '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button><button data-cbsid="BKS017-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button></div>';
+    '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button><button data-cbsid="BKS029-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button></div>';
 }
 /** what a kept rule asks for, in words */
 function bkwWhenWords(when) {
@@ -171,8 +171,8 @@ function bkwListHtml() {
   if (!rows.length) return '';
   return '<h3>' + esc(tx('Your rules')) + '</h3><table class="bkw-list" data-testid="bkw-list">' + rows.map((row) =>
     '<tr><td>' + esc(row.side === 'out' ? tx('Money out') : tx('Money in')) + '</td><td>' + esc(bkwWhenWords(row.when)) + '</td>' + bkgForCell(row) + '<td>' + esc(bkwAnswerWords(row)) + '</td>' +
-    '<td>' + (row.general ? esc(tx('For a different answer here, make your own rule.')) : '<button data-cbsid="BKS017-B02" type="button" class="btn" data-testid="bkw-switch" onclick="bkwSwitch(\'' + escJs(row.id) + '\')">' + esc(row.on ? tx('Switch off') : tx('Switch on')) + '</button> ' +
-    '<button data-cbsid="BKS017-B03" type="button" class="btn" data-testid="bkw-forget" onclick="bkwDrop(\'' + escJs(row.id) + '\')">' + esc(tx('Forget')) + '</button>') + bkgButtons(row) + '</td></tr>').join('') + '</table>';
+    '<td>' + (row.general ? esc(tx('For a different answer here, make your own rule.')) : '<button data-cbsid="BKS029-B02" type="button" class="btn" data-testid="bkw-switch" onclick="bkwSwitch(\'' + escJs(row.id) + '\')">' + esc(row.on ? tx('Switch off') : tx('Switch on')) + '</button> ' +
+    '<button data-cbsid="BKS029-B03" type="button" class="btn" data-testid="bkw-forget" onclick="bkwDrop(\'' + escJs(row.id) + '\')">' + esc(tx('Forget')) + '</button>') + bkgButtons(row) + '</td></tr>').join('') + '</table>';
 }
 function bkwOpen(line) {
   WRITTEN.line = line;
