@@ -1,4 +1,4 @@
-/* app/ledger-row.js — the Ledgers head as ONE row (switch part 'ledgerrow'; drawing ledgers-polished-2, Athi's yes 27 Dec): ☰ · the box to type a ledger in · the period · Closing · View · ⤢.
+/* app/ledger-row.js — the Ledgers head as ONE row (switch part 'ledgerrow'; drawing ledgers-polished-2, the owner's yes 27 Dec): ☰ · the box to type a ledger in · the period · Closing · View · ⤢.
  * OWNS      CBLedgerRow.on() · .slot(el) · .period(period): what the row adds to the head (☰, the View box, ⤢, the further periods) and what leaves it (the arrows, the Chart button, the row of view words)
  * CALLED BY cap-books.js (bkLgHeadSlot, bkLgHead) · cap-books-ledgerpick.js (the box is on for this row too)
  * FLOW      the head is drawn by the list ──▶ slot(el) reshapes it ──▶ a View pick: the T-account, the Statement or one of the three charts, through the page's own bkTShow and bkLgChartMount

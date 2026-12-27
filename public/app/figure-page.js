@@ -1,4 +1,4 @@
-/* app/figure-page.js — THE ONE SHAPE of a front page: a title row with its small boxes, a row of large figures (the pressed one says what shows below), then the part that shows (Athi, 27 Dec).
+/* app/figure-page.js — THE ONE SHAPE of a front page: a title row with its small boxes, a row of large figures (the pressed one says what shows below), then the part that shows (the owner, 27 Dec).
  * ID        CMP105
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/popup
  * OWNS      CBFigurePage.html(about) · CBFigurePage.paint(host, about, onPick)

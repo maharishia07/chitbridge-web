@@ -221,7 +221,7 @@ async function doLoad() {
   DOING.state = 'loading';
   doPaint();
   try {
-    const registration = window.CBTaxReg && CBTaxReg.read(); /* never throws; asked beside the figures */
+    const registration = typeof CBTaxReg !== 'undefined' && CBTaxReg.read(); /* never throws; asked beside the figures */
     const answer = await api('booksOverview', { query: { period: DOING.period } });
     await registration;
     if (generation !== DOING.gen) return;

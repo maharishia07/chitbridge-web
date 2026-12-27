@@ -1,5 +1,5 @@
 /**
- * e2e/bank-rules-seats.test.cjs - who gets the "Bank rules" menu line (Athi 27 Dec 2026): the same question as the Bank page, except an auditor, who cannot read the rules.
+ * e2e/bank-rules-seats.test.cjs - who gets the "Bank rules" menu line (the owner, 27 Dec 2026): the same question as the Bank page, except an auditor, who cannot read the rules.
  * The real public/app/books-acting.js; a firm seat's menu is cut by keepTabs through roleOpens. One case per seat.
  */
 // @guard

@@ -99,12 +99,13 @@ W.run('firm-connect', async (w) => {
     const sent = wrote(/POST \/api\/network\/connections [{]/)[0] || '';
     return { ok: !asked && held === 'true' && /"parentHandle":"acme"/.test(sent) && /"type":"agency"/.test(sent) && !/childBridgeId/.test(sent), saw: sent };
   });
-  await w.step('F6', 'a firm asking a shop sends the child end by bridge id', async () => {
-    await open('#add'); await page.waitForSelector(T('ba-form'), { timeout: 15000 }); /* the firm's Add a client door opens the finder at once */
-    await page.fill(T('ba-q'), 'acme'); await page.click(T('ba-find')); await page.waitForSelector(T('ba-pick'), { timeout: 5000 });
-    await page.click(T('ba-pick')); await page.click(T('ba-send')); await page.waitForTimeout(600);
+  await w.step('F6', 'a firm adds a client: the name it typed and what it asks for, then the wait', async () => {
+    await open('#add'); await page.waitForSelector(T('ac-form'), { timeout: 15000 }); /* the firm's Add a client door opens its sheet at once */
+    await page.fill(T('ac-name'), 'acme'); await page.selectOption(T('ac-may'), 'prepare'); await page.click(T('ac-costs-no'));
+    await page.click(T('ac-ask')); await page.waitForSelector(T('ac-waiting'), { timeout: 5000 });
     const sent = wrote(/POST \/api\/network\/connections [{]/)[1] || '';
-    return { ok: /"childBridgeId":"CB0ACME001"/.test(sent) && !/parentHandle/.test(sent), saw: sent };
+    await page.click(T('ac-done'));
+    return { ok: /"childHandle":"acme"/.test(sent) && /"may":"prepare"/.test(sent) && /"costs":false/.test(sent) && !/parentHandle/.test(sent), saw: sent };
   });
   await w.step('F7', 'a refusal is a plain sentence, the sheet stays open and nothing is promised (EXISTS, ASK_COOLING_OFF)', async () => {
     const said = [];

@@ -41,7 +41,17 @@
           return e.type === 'agency' && e.state === 'requested' && String(e.child_id) === String(node) && String(e.requested_by) === String(e.parent_id);
         });
       });
-    }).then(function () {}, function () { panel.firms = []; }); /* a list that cannot be read hides the block; the grants list stays */
+    }).then(function () { return askedWith(ctx); }).then(function () {}, function () { panel.firms = []; }); /* a list that cannot be read hides the block; the grants list stays */
+  }
+  /** which of these asks say what they want (the owner's list of asks carries it): their yes is the filled Give access page; unread, Accept stays, which gives nothing */
+  function askedWith(ctx) {
+    var panel = ctx.panel;
+    if (!panel.firms.length) return Promise.resolve();
+    return panel.o.call('GET', NETWORK + '/asks').then(function (asks) {
+      ((asks && asks.to_me) || []).forEach(function (ask) {
+        panel.firms.forEach(function (firm) { if (ask.access && firm.id === ask.edge_id) firm.ask = ask; });
+      });
+    }, function (failure) { if (root.cbQuiet) root.cbQuiet('books-grant-firms:asks', failure); });
   }
   /** the block above the list: each firm waiting, with Accept and Decline (owner only; the server refuses any other seat) */
   function firmsHtml(ctx) {
@@ -49,7 +59,9 @@
     if (!panel.firms.length) return '';
     return '<div class="nw-why" id="bg_firms" role="group" data-testid="bg-firms"><strong>' + escapeHtml(words('Firms asking to read your books')) + '</strong>' + panel.firms.map(function (f, i) {
       return '<div class="nw-acts" data-testid="bg-firm-' + i + '"><span>' + escapeHtml(f.parent_name || words('A firm')) + '</span> ' +
-        '<button data-cbsid="NET004-B14" type="button" class="act" id="bg_firm_accept_' + i + '" data-firm="' + escapeHtml(f.id) + '" data-say="approve" data-testid="bg-firm-accept-' + i + '">' + escapeHtml(words('Accept')) + '</button>' +
+        (f.ask
+          ? '<button data-cbsid="NET004-B30" type="button" class="act" id="bg_firm_give_' + i + '" data-give="' + i + '" data-testid="bg-firm-give-' + i + '">' + escapeHtml(words('Give access')) + '</button>'
+          : '<button data-cbsid="NET004-B14" type="button" class="act" id="bg_firm_accept_' + i + '" data-firm="' + escapeHtml(f.id) + '" data-say="approve" data-testid="bg-firm-accept-' + i + '">' + escapeHtml(words('Accept')) + '</button>') +
         '<button data-cbsid="NET004-B15" type="button" class="act quiet" id="bg_firm_decline_' + i + '" data-firm="' + escapeHtml(f.id) + '" data-say="decline" data-testid="bg-firm-decline-' + i + '">' + escapeHtml(words('Decline')) + '</button></div>';
     }).join('') + '</div>';
   }
