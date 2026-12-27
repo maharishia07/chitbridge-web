@@ -9,16 +9,17 @@
  * ID        SCR022
  * CALLED BY books-practice-bank.js after each draw of its view (CBFirmJournals.offer)
  * SWITCH    the server's: while it answers 404 (CB_JOURNALS off), or refuses this seat, nothing is drawn at all.
- * FLOW      offer(head, section, back) → one read for the count → the button "Journals n" → a press puts this view in the section, with one way back (back()); a state button reads again; Show more reads the next page.
+ * NEW       "+ New journal": the clients this person may write for, off the list the first page read (writable) → that client's own form (?prepare=journal&back=journals) → closing it comes back (?journals=1).
+ * FLOW      offer(head, section, back, clients) → one read for the count → the button "Journals n" → a press puts this view in the section, with one way back (back()); a state button reads again; Show more reads the next page.
  * REUSE     CBList (the list) · CBBooksActing.figure (money with its currency) · shopStamp (the date) · CBApiBase · CBPractice.token · helpers esc.
- * API       CBFirmJournals = { offer(head, section, back), STATES }
+ * API       CBFirmJournals = { offer(head, section, back, clients), STATES }
  */
 (function (root) {
   'use strict';
   var PATH = '/api/books-grants/journals';
   var STATES = [['', 'All'], ['waiting', 'Waiting'], ['draft', 'Drafts'], ['returned', 'Sent back'], ['posted', 'Posted'], ['withdrawn', 'Withdrawn'], ['moved_in', 'Moved in']]; /* the server's order: what waits on top; move-in entries are their own tab */
   var WORD = { draft: 'Draft', waiting: 'Waiting for approval', posted: 'Posted', returned: 'Sent back', withdrawn: 'Withdrawn: access ended', moved_in: 'Moved in' };
-  var view = { state: '', why: null, rows: [], total: 0, counts: {}, held: 0, page: 1, more: false, unreadable: 0, cut: 0, list: null, host: null, sending: null };
+  var view = { state: '', why: null, rows: [], total: 0, counts: {}, held: 0, page: 1, more: false, unreadable: 0, cut: 0, list: null, host: null, clients: [], sending: null };
 
   function words(s) { return typeof root.tx === 'function' ? root.tx(s) : s; }
   function escapeHtml(value) { return root.esc(value); } /* the one esc (helpers.js) */
@@ -232,9 +233,69 @@
   function titleHTML() {
     var page = words('All clients: bank against books');
     var back = typeof root.txf === 'function' ? root.txf('Back to {page}', { page: page }) : 'Back to ' + page;
-    return '<div class="bp-head"><div style="flex:0 0 100%"><button type="button" class="bp-bandtab" data-testid="jn-clients">‹ ' + escapeHtml(back) + '</button></div><h2>' + escapeHtml(words('Manual journals')) + '</h2></div>';
+    return '<div class="bp-head"><div style="flex:0 0 100%"><button type="button" class="bp-bandtab" data-testid="jn-clients">‹ ' + escapeHtml(back) + '</button></div><h2>' + escapeHtml(words('Manual journals')) + '</h2><button type="button" class="bp-bandtab" data-testid="jn-new">+ ' + escapeHtml(words('New journal')) + '</button></div>';
   }
-  function wireBack() { view.host.querySelector('[data-testid="jn-clients"]').onclick = view.back; }
+
+  /** the clients in whose books this person may write: the server's own two words on the list the first page read (an adviser's access, and this seat not read only) */
+  function writable(client) { return !!client.grant && client.grant.role === 'adviser' && client.grant.read_only !== true; }
+
+  /** the client's own journal form, with the way back to this page */
+  function formAddress(id) { return root.CBBooksActing.auditAddressOf({ id: id }, 'bank', '&prepare=journal&back=journals', 'adviser'); }
+
+  /** one small window: find a client by name, one press opens the form there; Enter takes the first found, Escape closes */
+  function pickClient() {
+    var able = view.clients.filter(writable).sort(function (one, two) { return String(one.name).localeCompare(String(two.name)); });
+    var box = root.document.createElement('dialog');
+    box.setAttribute('data-testid', 'jn-pick');
+    box.setAttribute('aria-label', words('New journal'));
+    box.style.cssText = 'border:1px solid var(--line,#DDD6C6);border-radius:14px;padding:16px;width:min(420px,92vw);background:var(--card,#fff);color:var(--ink,#1D1B16)';
+    box.innerHTML = pickHTML(able);
+    root.document.body.appendChild(box);
+    wirePick(box);
+    box.showModal();
+  }
+
+  function pickHTML(able) {
+    var rows = able.map(function (client) {
+      return '<button type="button" data-jn-client="' + escapeHtml(client.entity_id) + '" style="display:block;width:100%;min-height:44px;text-align:left;font:inherit;color:inherit;background:transparent;border:0;border-top:1px solid var(--line,#DDD6C6);cursor:pointer">' + escapeHtml(client.name) + '</button>';
+    }).join('');
+    var find = '<input type="search" data-testid="jn-pick-find" placeholder="' + escapeHtml(words('Find a client')) + '" aria-label="' + escapeHtml(words('Find a client')) + '" style="box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;font:inherit;margin-bottom:8px">';
+    var none = '<p data-testid="jn-pick-none">' + escapeHtml(words('No client has given you an access that lets you write a journal.')) + '</p>';
+    return '<h3 style="margin:0 0 10px">' + escapeHtml(words('New journal: which client?')) + '</h3>' + (able.length ? find + '<div style="max-height:50vh;overflow:auto">' + rows + '</div>' : none) +
+      '<div style="text-align:right;margin-top:10px"><button type="button" class="ix-door" data-testid="jn-pick-no">' + escapeHtml(words('Cancel')) + '</button></div>';
+  }
+
+  function wirePick(box) {
+    var found = [].slice.call(box.querySelectorAll('[data-jn-client]'));
+    var find = box.querySelector('[data-testid="jn-pick-find"]');
+    box.addEventListener('close', function () { box.remove(); });
+    box.querySelector('[data-testid="jn-pick-no"]').onclick = function () { box.close(); };
+    found.forEach(function (button) { button.onclick = function () { root.location.assign(formAddress(button.getAttribute('data-jn-client'))); }; });
+    if (!find) return;
+    find.oninput = function () {
+      var typed = find.value.trim().toLowerCase();
+      found.forEach(function (button) { button.style.display = button.textContent.toLowerCase().indexOf(typed) >= 0 ? 'block' : 'none'; });
+    };
+    find.onkeydown = function (event) {
+      if (event.key !== 'Enter') return;
+      var first = found.filter(function (button) { return button.style.display !== 'none'; })[0];
+      if (first) first.click();
+    };
+  }
+  function wireBack() {
+    view.host.querySelector('[data-testid="jn-clients"]').onclick = view.back;
+    view.host.querySelector('[data-testid="jn-new"]').onclick = pickClient;
+  }
+
+  /** back from a client's form (?journals=1): the page opens again, once; the word leaves the address */
+  function returned() {
+    var query = new root.URLSearchParams(root.location.search);
+    if (query.get('journals') !== '1') return false;
+    query.delete('journals');
+    var rest = String(query);
+    root.history.replaceState(root.history.state, '', root.location.pathname + (rest ? '?' + rest : '') + root.location.hash);
+    return true;
+  }
 
   function open(section, back) {
     if (view.list) { try { view.list.destroy(); } catch (failure) { if (root.cbQuiet) root.cbQuiet('journals:destroy', failure); } view.list = null; }
@@ -248,7 +309,7 @@
   }
 
   /** the button after what stands in the title row: "Journals 2" with the number another person waits on this reader for, "Journals" at none; nothing while the server has the journals off */
-  function offer(head, section, back) {
+  function offer(head, section, back, clients) {
     if (!head || !token() || !root.CBBooksActing) return;
     read(1, 1).then(function (answer) {
       if (!answer || !head.isConnected || head.querySelector('[data-testid="jn-door"]')) return;
@@ -259,6 +320,8 @@
       button.textContent = words('Journals') + (answer.waiting_for_me > 0 ? ' ' + answer.waiting_for_me : '');
       button.onclick = function () { open(section, back); };
       head.appendChild(button);
+      view.clients = clients || [];
+      if (returned()) open(section, back);
     }, function (failure) { if (root.cbQuiet) root.cbQuiet('journals:count', failure); });
   }
   root.CBFirmJournals = { offer: offer, STATES: STATES };
