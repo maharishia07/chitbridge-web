@@ -16,9 +16,9 @@
 (function (root) {
   'use strict';
   var PATH = '/api/books-grants/journals';
-  var STATES = [['', 'All'], ['draft', 'Drafts'], ['waiting', 'Waiting'], ['posted', 'Posted'], ['returned', 'Sent back'], ['withdrawn', 'Withdrawn']];
-  var WORD = { draft: 'Draft', waiting: 'Waiting for approval', posted: 'Posted', returned: 'Sent back', withdrawn: 'Withdrawn: access ended' };
-  var view = { state: '', why: null, rows: [], total: 0, page: 1, more: false, unreadable: 0, cut: 0, list: null, host: null, sending: null };
+  var STATES = [['', 'All'], ['waiting', 'Waiting'], ['draft', 'Drafts'], ['returned', 'Sent back'], ['posted', 'Posted'], ['withdrawn', 'Withdrawn'], ['moved_in', 'Moved in']]; /* the server's order: what waits on top; move-in entries are their own tab */
+  var WORD = { draft: 'Draft', waiting: 'Waiting for approval', posted: 'Posted', returned: 'Sent back', withdrawn: 'Withdrawn: access ended', moved_in: 'Moved in' };
+  var view = { state: '', why: null, rows: [], total: 0, counts: {}, held: 0, page: 1, more: false, unreadable: 0, cut: 0, list: null, host: null, sending: null };
 
   function words(s) { return typeof root.tx === 'function' ? root.tx(s) : s; }
   function escapeHtml(value) { return root.esc(value); } /* the one esc (helpers.js) */
@@ -103,7 +103,7 @@
       ? '<table style="border-collapse:collapse;margin:8px 0"><thead><tr><th style="text-align:left">' + escapeHtml(words('Account')) + '</th><th' + MONEY_CELL + '>' + escapeHtml(words('Debit')) + '</th><th' + MONEY_CELL + '>' + escapeHtml(words('Credit')) + '</th></tr></thead><tbody>' + row.lines.map(lineRow).join('') +
         '</tbody><tfoot><tr><th style="text-align:left">' + escapeHtml(words('Total')) + '</th><th' + MONEY_CELL + '>' + escapeHtml(figure(row)) + '</th><th' + MONEY_CELL + '>' + escapeHtml(figure(row)) + '</th></tr></tfoot></table>'
       : '<div class="sub" data-testid="jn-no-lines">' + escapeHtml(words('The lines could not be shown, so it cannot be approved here. Open the client\'s books.')) + '</div>';
-    return '<article data-testid="jn-waiting-' + escapeHtml(row.action_id) + '" style="border:1px solid #ddd5c8;border-radius:10px;padding:12px;margin:10px 0;max-width:640px">' + head + body + decide(row, whole) + '</article>';
+    return '<article data-testid="jn-waiting-' + escapeHtml(row.action_id) + '" style="border:1px solid #ddd5c8;border-radius:10px;padding:12px;flex:1 1 360px;min-width:0;max-width:640px">' + head + body + decide(row, whole) + '</article>';
   }
 
   /* what the reader may do with a waiting journal: nothing on their own; else Approve (only with the lines in front of them) and Send back with a reason */
@@ -127,6 +127,7 @@
 
   function notes() {
     var said = view.why ? [view.why] : [];
+    if (view.held) said.push(words("Some journals are not shown: your firm's owner has not opened the figures to you") + '.');
     if (view.total > view.rows.length) said.push(words('Showing the first') + ' ' + view.rows.length + ' ' + words('of') + ' ' + view.total + '.');
     if (view.unreadable) said.push(view.unreadable + ' ' + words('clients could not be read.'));
     if (view.cut) said.push(view.cut + ' ' + words('clients have older journals than are listed here.'));
@@ -134,10 +135,11 @@
   }
 
   function paint() {
-    var buttons = STATES.map(function (pair) {
-      return '<button type="button" data-jn-state="' + pair[0] + '" data-testid="jn-state-' + (pair[0] || 'all') + '" aria-pressed="' + (view.state === pair[0]) + '">' + escapeHtml(words(pair[1])) + '</button>';
+    var buttons = STATES.filter(function (pair) { return pair[0] !== 'moved_in' || view.counts.moved_in > 0; }).map(function (pair) {
+      var count = pair[0] && view.counts[pair[0]] != null ? ' ' + view.counts[pair[0]] : ''; /* the server's own count, so nobody searches */
+      return '<button type="button" data-jn-state="' + pair[0] + '" data-testid="jn-state-' + (pair[0] || 'all') + '" aria-pressed="' + (view.state === pair[0]) + '">' + escapeHtml(words(pair[1]) + count) + '</button>';
     }).join('');
-    view.host.innerHTML = titleHTML() + '<div class="cbl"><div class="cbl-seg" role="group">' + buttons + '</div></div><div class="sub" data-testid="jn-note">' + escapeHtml(notes()) + '</div><div data-testid="jn-waiting">' + waitingCards() + '</div><div id="jn_list" data-testid="jn-list"></div>' +
+    view.host.innerHTML = titleHTML() + '<div class="cbl"><div class="cbl-seg" role="group" style="flex-wrap:wrap">' + buttons + '</div></div><div class="sub" data-testid="jn-note">' + escapeHtml(notes()) + '</div><div data-testid="jn-waiting" style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin:10px 0">' + waitingCards() + '</div><div id="jn_list" data-testid="jn-list"></div>' +
       (view.more ? '<button type="button" class="ix-door" data-testid="jn-more">' + escapeHtml(words('Show more')) + '</button>' : '');
     wireBack();
     [].forEach.call(view.host.querySelectorAll('[data-jn-back]'), function (button) {
@@ -157,7 +159,9 @@
     if (view.list) { try { view.list.destroy(); } catch (failure) { if (root.cbQuiet) root.cbQuiet('journals:destroy', failure); } }
     view.list = null;
     if (view.rows.every(function (row) { return row.state === 'waiting'; })) { /* no table without a row */
-      if (!view.rows.length) view.host.querySelector('#jn_list').innerHTML = '<p class="sub" data-testid="jn-none">' + escapeHtml(words('No journals here.')) + '</p>';
+      /* the tabs wear the list's own style, which the list unit writes on its first mount: mounted once off the page, so no tab is a raw browser button */
+      root.CBList.mount(root.document.createElement('div'), { key: 'books-journals-look', t: words, rows: function () { return []; }, id: function () { return ''; }, columns: columns(), empty: { title: '' } }).destroy();
+      if (!view.rows.length && !view.held) view.host.querySelector('#jn_list').innerHTML = '<p class="sub" data-testid="jn-none">' + escapeHtml(words('No journals here.')) + '</p>'; /* held back is not "none": the note says it */
       return;
     }
     view.list = root.CBList.mount(view.host.querySelector('#jn_list'), {
@@ -177,7 +181,7 @@
       if (!answer) return;
       view.why = null;
       view.rows = page > 1 ? view.rows.concat(answer.rows) : answer.rows;
-      view.total = answer.total; view.page = answer.page; view.more = answer.has_more; view.unreadable = answer.unreadable; view.cut = answer.cut;
+      view.total = answer.total; view.counts = answer.counts || {}; view.held = answer.held_back || 0;view.page = answer.page; view.more = answer.has_more; view.unreadable = answer.unreadable; view.cut = answer.cut;
       paint();
     }, function (failure) {
       view.host.innerHTML = titleHTML() + '<div role="status" data-testid="jn-why">' + escapeHtml(failure.message) + '</div>';
@@ -195,6 +199,7 @@
     view.state = ''; view.why = null; view.sending = null; view.back = back;
     view.host = root.document.createElement('div');
     view.host.setAttribute('data-testid', 'journals-all');
+    view.host.style.cssText = '--card:var(--page,#FCFAF5);--zebra:var(--panel,#F3EFE6)'; /* the cream form of Accounts, not grey on white */
     section.innerHTML = '';
     section.appendChild(view.host);
     root.CBPractice.withList(function () { load(1); }); /* the list unit is loaded by whoever first draws a list; this view may be the first */
