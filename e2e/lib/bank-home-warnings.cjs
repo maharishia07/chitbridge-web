@@ -3,7 +3,7 @@
  * bank-home-warnings.cjs - the money warnings under the Bank list, walked: what the stand-in answers for each one, and the steps of B14.
  *
  * OWNS      warnBox (what the statements answer gains) · warnSigned (the sign-offs of the log) · warnRoute (the reads that are a warning, or fail, of their own) · warningsWalk (B14)
- * CALLED BY e2e/walk-bank-rec.cjs
+ * CALLED BY e2e/walk-bank-home-warnings.cjs (B14) · e2e/lib/bank-rec-stand.cjs (warnBox, warnSigned, warnRoute)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
 /* what the server adds to the statements answer for one warning: card takings not settled, or an account whose books and signed statement are apart */

@@ -12,7 +12,7 @@
  */
 'use strict';
 const path = require('path'), { spawnSync } = require('child_process');
-const CIRCLE_WALKS = ['walk-held-accept.cjs', 'walk-finance.cjs', 'walk-finance-money.cjs', 'walk-finance-keys.cjs', 'walk-repeat-supply.cjs', 'walk-bank-rec.cjs', 'walk-bank-store.cjs', 'walk-press-rec.cjs'];
+const CIRCLE_WALKS = ['walk-held-accept.cjs', 'walk-finance.cjs', 'walk-finance-money.cjs', 'walk-finance-keys.cjs', 'walk-repeat-supply.cjs', 'walk-bank-rec.cjs', 'walk-bank-home-warnings.cjs', 'walk-bank-store.cjs', 'walk-press-rec.cjs'];
 const pick = process.env.PRESS_ONLY ? process.env.PRESS_ONLY.split(',').filter(Boolean) : CIRCLE_WALKS;
 const r = spawnSync(process.execPath, [path.join(__dirname, 'run-shard.cjs'), '1', '1'], { stdio: 'inherit', env: Object.assign({}, process.env, { WALKS_ONLY: pick.join(',') }) });
 process.exit(r.status === null ? 1 : r.status);
