@@ -65,6 +65,15 @@ async function layout(page, tag, width) {
   if (width >= 1100) ok(at.row <= 52, tag + ' · one row above the list (' + at.row + ' px)');
   if (width === 1366) ok(at.top <= 170, tag + ' · first client row at ' + at.top + ' px');
   if (width === 390) ok((await page.locator('.bpb-row td.bpb-wide').first().isVisible()) === false, tag + ' · a phone shows Client and Difference');
+  /* what the drawing shows and a count cannot: the month squares are painted, the chosen count is boxed, a client's name stands on one line on a wide screen */
+  const look = await page.evaluate(() => ({
+    square: getComputedStyle(document.querySelector('.bpb-sq i:not(.none):not(.early)')).backgroundColor,
+    boxed: getComputedStyle(document.querySelector('.bpb-t button[aria-pressed=true]')).borderTopWidth,
+    name: Math.round(document.querySelector('.bpb-row .bpb-name b').getClientRects().length)
+  }));
+  ok(look.square !== 'rgba(0, 0, 0, 0)', tag + ' · the month squares are painted (' + look.square + ')');
+  ok(look.boxed === '2px', tag + ' · the chosen count is boxed');
+  if (width >= 1100) ok((await page.locator('.bpb-row .bpb-name b').first().evaluate((node) => node.offsetHeight)) <= 26, tag + ' · a client name stands on one line');
 }
 
 async function rowButtons(page, tag, clients) {
