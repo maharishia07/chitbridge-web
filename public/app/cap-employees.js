@@ -261,7 +261,7 @@
         sort: 'access',
         hfilter: 'access',
         cell: function (p) {
-          return p.access.label;
+          return p.access.books === false ? p.access.label + ' · ' + T('cannot open the books') : p.access.label;
         },
         value: function (p) {
           return p.access.label;
