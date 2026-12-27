@@ -25,6 +25,12 @@
     if (!on()) return query || '';
     return (query ? query + '&' : '?') + 'bank_books=1';
   }
+  var PAGE_TITLE = 'All clients: bank against books';
+  /** how many lines are not in the books, in words: the count is named in the sentence, never added to it */
+  function countedLines(count) {
+    if (typeof root.txn === 'function') return root.txn('{n} line not in books', '{n} lines not in books', count, { n: count });
+    return [count, tr('lines not in books')].join(' ');
+  }
   /** the words in the person's language */
   function tr(s) {
     return typeof root.tx === 'function' ? root.tx(s) : s;
@@ -122,7 +128,7 @@
   }
   function reasonText(facts) {
     var said = [];
-    if (facts.open_lines) said.push(facts.open_lines + ' ' + tr(facts.open_lines === 1 ? 'line not in books' : 'lines not in books'));
+    if (facts.open_lines) said.push(countedLines(facts.open_lines));
     var missing = missingText(facts);
     if (missing) said.push(missing);
     var why = differsText(facts, said.length > 0);
@@ -174,7 +180,7 @@
     node.textContent = '.bpb{flex:1 1 100%;min-width:0}.bpb-t{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0}.bpb-t button{text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer}' +
       '.bpb-t button[aria-pressed=true]{border:2px solid var(--green)}.bpb-t b{display:block;font-size:28px;line-height:1.15}.bpb-f{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.bpb-f input{font:inherit;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px}.bpb-n{margin-inline-start:auto}' +
       '.bpb-wrap{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:12px;background:var(--card)}.bpb table{border-collapse:collapse;width:100%}.bpb th{position:sticky;top:0;background:var(--card);text-align:left;font-size:13px;padding:8px 10px;white-space:nowrap}.bpb th button{all:unset;cursor:pointer}.bpb th button:focus-visible{outline:2px solid var(--blue)}' +
-      '.bpb td{padding:8px 10px;border-top:1px solid var(--line)}.bpb .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bpb-row{cursor:pointer}.bpb-x{color:var(--red-i)}.bpb-g{color:var(--green)}.bpb-sq{display:inline-grid;grid-template-columns:repeat(6,14px);gap:3px;margin-inline-end:8px;vertical-align:middle}.bpb-sq i{height:13px;border-radius:3px;background:var(--green)}.bpb-sq i.early{background:transparent}.bpb-sq i.none{background:transparent;border:1.5px dashed var(--amber)}' +
+      '.bpb td{padding:8px 10px;border-top:1px solid var(--line)}.bpb .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bpb-row{cursor:pointer}.bpb-x{color:var(--red-i)}.bpb-g{color:var(--green)}.bpb-sq{display:inline-grid;grid-template-columns:repeat(6,14px);gap:3px;margin-inline-end:8px;vertical-align:middle}.bpb-sq i{height:13px;border-radius:3px;background:var(--green)}.bpb-sq i.early{background:transparent}.bpb-sq i.none{background:transparent;border:1.5px dashed var(--warn)}' +
       '.bpb-name{display:flex;align-items:center}.bpb-more{all:unset;flex:none;display:inline-block;width:28px;min-height:28px;text-align:center;cursor:pointer}.bpb-more:focus-visible{outline:2px solid var(--blue)}@media(max-width:700px){.bpb>.bpb-wrap>table>thead .bpb-wide,.bpb>.bpb-wrap>table>tbody>tr>td.bpb-wide{display:none}.bpb-open table{display:block;overflow-x:auto}}' +
       '.bpb-closed{display:flex;flex-direction:column;gap:4px;padding:12px 14px;margin:8px 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}' +
       '.bpb-open table{width:auto}.bpb-open th{position:static}.bpb-open td{border:0;padding:4px 12px}@media(max-width:700px){.bpb-t{grid-template-columns:repeat(2,1fr)}.bpb-t b{font-size:20px}}';
@@ -186,7 +192,7 @@
     var own = data.clients.some(function (c) { return c.grant && c.grant.can_see_costs === true; });
     var said = own ? "Your firm's owner has not opened the figures to you." : 'No client has shared costs with your practice.';
     var where = own ? 'The owner opens them in CB Employees: your name, then Access.' : 'Each client opens them where it gave your practice access to its books.';
-    return '<div class="bpb" data-testid="firmbank"><div class="bp-head"><h2>' + escapeText(tr('All clients: bank against books')) + '</h2><button type="button" class="btn" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>' +
+    return '<div class="bpb" data-testid="firmbank"><div class="bp-head"><h2>' + escapeText(tr(PAGE_TITLE)) + '</h2><button type="button" class="btn" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>' +
       '<div class="bpb-closed" role="status" data-testid="firmbank-closed"><b>' + escapeText(tr(said)) + '</b><span class="sub">' + escapeText(tr(where)) + '</span></div>' +
       '<div class="bpb-wrap"><table><thead><tr><th>' + escapeText(tr('Client')) + '</th></tr></thead><tbody>' +
       data.clients.map(function (c) { return '<tr><td><b>' + escapeText(c.name) + '</b></td></tr>'; }).join('') + '</tbody></table></div></div>';
@@ -197,7 +203,7 @@
     if (tiles.clients > 0 && tiles.not_shown === tiles.clients) return closedHTML(data);
     var counts = { all: tiles.clients, agree: tiles.agree, differ: tiles.differ, unchecked: tiles.not_checked };
     var rows = rowsOf(data);
-    return '<div class="bpb" data-testid="firmbank"><div class="bp-head"><h2>' + escapeText(tr('All clients: bank against books')) + '</h2><span class="sub">' + escapeText(tr('to') + ' ' + dayText(data.bank_books.as_at)) + '</span><button type="button" class="bp-bandtab" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>' +
+    return '<div class="bpb" data-testid="firmbank"><div class="bp-head"><h2>' + escapeText(tr(PAGE_TITLE)) + '</h2><span class="sub">' + escapeText(tr('to') + ' ' + dayText(data.bank_books.as_at)) + '</span><button type="button" class="bp-bandtab" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>' +
       '<div class="bpb-t">' + TILES.map(function (t) {
         return '<button type="button" aria-pressed="' + (view.pick === t[0]) + '" data-bpb-pick="' + t[0] + '" data-testid="firmbank-tile-' + t[0] + '"><b>' + counts[t[0]] + '</b><span>' + escapeText(tr(t[1])) + '</span></button>';
       }).join('') + '</div><div class="bpb-f"><input type="search" data-bpb-q="1" data-testid="firmbank-search" value="' + escapeText(view.q) + '" placeholder="' + escapeText(tr('Find a client')) + '" aria-label="' + escapeText(tr('Find a client')) + '"><span class="sub bpb-n" data-testid="firmbank-count" title="' + escapeText(tr('Differences are added up without their signs')) + '">' + escapeText(countLine(rows, data)) + '</span></div>' +

@@ -29,7 +29,7 @@
     var opening = split.opening;
     if (!opening) return '';
     var normal = root.CBLedgerOrder && root.CBLedgerOrder.ownSide(1, reply.account && reply.account.nature) < 0 ? 'credit' : 'debit';
-    return (opening.minor ? opening.side : normal) === side ? root.bkTCarryHTML('tac-opening-' + side, reply.from, 'Balance b/d (opening balance)', money(opening.minor, currency), false) : '';
+    return (opening.minor ? opening.side : normal) === side ? root.bkTCarryHTML('tac-opening-' + side, reply.from, 'Balance b/d (opening balance)', plainAmount(opening.minor, currency), false) : '';
   }
 
   /** the lines of one side in the chosen order; the order they came in stands where nothing else is asked */
@@ -60,7 +60,7 @@
   }
 
   /** an amount without its symbol, as the Day book writes one (the column head names the currency) */
-  function money(minor, currency) {
+  function plainAmount(minor, currency) {
     var view = root.CBDayView;
     return view && view.plain ? view.plain(minor, currency) : root.bkMoney(minor, currency);
   }
@@ -70,7 +70,7 @@
     var line = item.line, number = line.entry_no || line.ref || '';
     var marks = typeof root.bkTMarksHTML === 'function' ? root.bkTMarksHTML(item, 'tac-rev-' + side + '-' + index) : '';
     return '<div class="tac-row lrt-row' + (mark && mark === line.entry_id ? ' hit' : '') + '" role="button" tabindex="0" aria-expanded="false" data-cbsid="BKS014-C36" data-key="' + escape(line.entry_id || number) + '" data-chit="' + escape(line.source_chit_id) + '" data-no="' + escape(number) +
-      '" data-testid="tac-' + side + '-' + index + '"><span class="tac-d">' + escape(shortDay(line.date)) + '</span><span class="tac-w">' + escape(nameOf(line)) + marks + '</span><span class="num">' + escape(money(item.minor, currency)) + '</span></div>';
+      '" data-testid="tac-' + side + '-' + index + '"><span class="tac-d">' + escape(shortDay(line.date)) + '</span><span class="tac-w">' + escape(nameOf(line)) + marks + '</span><span class="num">' + escape(plainAmount(item.minor, currency)) + '</span></div>';
   }
 
   /** the headings and lines of one side; an empty side keeps its headings, as the drawing does */
@@ -170,6 +170,6 @@
     root.document.addEventListener('keydown', keyed);
   }
 
-  root.CBLedgerT = { on: on, rows: rows, query: query, nameOf: nameOf, money: money, day: shortDay };
+  root.CBLedgerT = { on: on, rows: rows, query: query, nameOf: nameOf, money: plainAmount, day: shortDay };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBLedgerT;
 })(typeof window !== 'undefined' ? window : globalThis);

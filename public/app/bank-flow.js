@@ -1,4 +1,4 @@
-/* app/bank-flow.js — the Bank page as one flow (Athi, 27 Dec 2026; drawing shots/walk-1225/bank-flow.html), switch `bankflow`, off by default.
+/* app/bank-flow.js — the Bank page as one flow (the owner, 27 Dec 2026; drawing shots/walk-1225/bank-flow.html), switch `bankflow`, off by default.
  * ID        BKS014
  * OWNS      bflOn() · bflDrawn(host) (the four pages: Bank list · one account · one month in four steps · statements by month) · bflPrimaryHtml (the title button) · bflGo (a press)
  * CALLED BY bank-hub-tabs.js bankHubDrawn / bhtPrimaryPaint; bank-window.js bwnOn (the payee window is part of the flow)
