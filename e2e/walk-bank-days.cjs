@@ -70,9 +70,9 @@ function mountBoard() {
       };
       const tick = async (name, value, on) => { await openDays(); await tickBox(name, value).setChecked(on); await p.waitForTimeout(250); };
       const group = async (name) => { await openDays(); await p.getByRole('button', { name, exact: true }).click(); await p.waitForTimeout(250); };
-      const listed = () => p.locator('[data-testid="ledger-window-row"]').count();
-      const said = async () => String(await p.textContent('[data-testid="ledger-window-count"]')).replace(/\s+/g, ' ');
-      const holds = async (rows, money, what) => ok(await listed() === rows && (await said()).indexOf(money) >= 0, tag + ': ' + what + ' ' + money + ' (' + await listed() + ' rows: ' + await said() + ')');
+      const listed = () => p.locator('[data-testid="bank-group-row"]').count();
+      const said = async () => String(await p.textContent('[data-testid="bank-group-summary"]')).replace(/\s+/g, ' '); /* the window's foot: the lines ticked and on screen, and what they add to */
+      const holds = async (rows, money, what) => ok(await listed() === rows && (await said()).indexOf(rows + ' of ') === 0 && (await said()).indexOf(money) >= 0, tag + ': ' + what + ' ' + money + ' (' + await listed() + ' rows: ' + await said() + ')');
       await holds(7, '650.00', 'nothing ticked, 7 payments');
       await tick('weekday', 1, true);
       await holds(4, '400.00', 'Mondays');
