@@ -158,7 +158,7 @@ const poolOf = (opts, fake) => fake.win.CBAssign.bulk(opts).find((button) => but
   check(!/createElement\(['"](style|dialog)|showModal/.test(source), 'assign-bar.js injects no style sheet and builds no <dialog> of its own');
   const bareColours = [...source.matchAll(/(?:color|background|border-color):\s*(?!var\()[^;}'"]*/g)].filter((hit) => /#[0-9A-Fa-f]{3,6}/.test(hit[0]));
   check(bareColours.length === 0 && /var\(--card,#fff\)/.test(source), 'every colour is a design token (var(--x, fallback)): cream and dark follow the theme');
-  check(/ui\.dialog\(/.test(source) && /POP212/.test(source), 'the person popover is ui.dialog (CMP002) with its register code');
+  check(/ui\.dialog\(/.test(source) && /POP222/.test(source), 'the person popover is ui.dialog (CMP002) with its register code');
   check(/min-height:44px/.test(source), 'the touch targets are 44px');
 
   /* the chip: the cell is the control, shown on the server's verdict only */
