@@ -49,18 +49,11 @@ async function statement(page, name, csv) {
 }
 /* one line answered by a rule saved here: 55.00 more, books 497.00 */
 async function ruleLine(page) {
-  await statement(page, 'clean.csv', 'Date,Description,Debit,Credit,Balance\n15/12/2026,GLOBEX WINDOW CLEAN,55.00,,-497.00');
-  await page.locator(id('bank-flow-line')).filter({ hasText: 'WINDOW CLEAN' }).locator(id('bank-flow-answer')).click();
-  await page.click(id('bank-flow-rule'));
-  await page.waitForSelector(id('bkw-window'), { timeout: 10000 });
-  await page.fill(id('bkw-value1'), 'window clean');
-  await page.fill(id('bkw-value2'), '60.00');
-  await page.selectOption(id('bkw-post'), { label: (await page.locator(id('bkw-post') + ' option').allInnerTexts()).filter((one) => /clean|repair|maintenance|office/i.test(one))[0] });
-  const tax = page.locator(id('bkw-tax'));
-  if (await tax.count()) await tax.selectOption(await tax.locator('option').evaluateAll((list) => (list.filter((one) => /^taxable/i.test(one.textContent.trim()))[0] || list[1] || {}).value || ''));
-  await page.click(id('bkw-save'));
-  await page.waitForSelector(id('bank-flow-your-rule'), { timeout: 20000 });
-  ok(true, 'a saved rule answers the line');
+  /* the rule is the one the books kept when the five were added (the api here takes no written rule): a new line of the same payee comes answered */
+  await statement(page, 'more.csv', 'Date,Description,Debit,Credit,Balance\n15/12/2026,FUEL DEPOT,55.00,,-497.00');
+  const said = flat(await page.locator(id('bank-flow-line')).first().innerText());
+  console.log('  .. the new line: ' + said);
+  ok(/Motor vehicle/.test(said) && !/say the tax kind/.test(said), 'the saved answer fills the new line');
   if (!/1 of 1 selected/.test(await text(page, 'bank-flow-bar'))) await page.click(id('bank-flow-all'));
   await page.waitForTimeout(1500);
   await shot(page, '6-rule');
