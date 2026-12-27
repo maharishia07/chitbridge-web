@@ -95,7 +95,7 @@ const show = async (page, view) => {
   const base = 'http://127.0.0.1:' + server.address().port, browser = await chromium.launch(), thrown = [];
   const served = new Set();
   server.on('request', (request) => served.add('public' + request.url.split('?')[0]));
-  for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+  for (const size of [{ width: 1366, height: 768 }, { width: 1138, height: 610 }, { width: 390, height: 844 }]) {
     for (const theme of ['cream', 'dark']) {
       const tag = '@' + size.width + ' ' + theme;
       const { context, page } = await open(browser, base, size, theme, 'duesrow', '', thrown);
@@ -107,7 +107,17 @@ const show = async (page, view) => {
       ok(await page.locator('[data-testid="acc-nav-receivables"], [data-testid="acc-nav-payables"]').count() === 0, tag + ': Receivables and Payables are not in the menu');
       ok(await page.locator('.duesrow .dr-table tbody button:not(.dr-name)').count() === 0, tag + ': no buttons in the rows');
       ok(await page.evaluate(() => document.documentElement.scrollWidth) <= size.width, tag + ': no sideways scroll');
-      if (size.width > 700) ok(await page.evaluate(() => { const pane = document.querySelector('.duesrow .dr-pane'); return pane.scrollHeight > pane.clientHeight && document.scrollingElement.scrollHeight <= window.innerHeight + 2; }), tag + ': only the list scrolls');
+      if (size.width > 700) {
+        ok(await page.evaluate(() => {
+          const pane = document.querySelector('.duesrow .dr-pane');
+          const still = (box) => box.scrollHeight <= box.clientHeight + 2;
+          for (let at = pane.parentElement; at; at = at.parentElement) if (/auto|scroll/.test(getComputedStyle(at).overflowY) && !still(at)) return false;
+          return pane.scrollHeight > pane.clientHeight && still(document.scrollingElement);
+        }), tag + ': only the list scrolls');
+        const middles = await page.locator('.dr-head > select, .dr-head > input, .dr-head > button').evaluateAll((all) => all.map((one) => { const at = one.getBoundingClientRect(); return { middle: Math.round(at.top + at.height / 2), right: Math.round(at.right) }; }));
+        ok(middles.length === 6 && middles.every((one) => Math.abs(one.middle - middles[0].middle) <= 4 && one.right <= size.width), tag + ': the six controls stand on one row, inside the window (' + JSON.stringify(middles) + ')');
+      }
+      await page.screenshot({ path: path.join(SHOTS, 'duesrow-list-' + size.width + '-' + theme + '.png') });
       await page.click('[data-testid="tile-d31_60"]');
       ok(await page.locator('tr[data-party]').count() === TOTALS.d31_60.count, tag + ': a pressed figure keeps only its lines');
       await page.waitForFunction(() => { const line = document.querySelector('tr[data-party="c5"]'); return !!line && /45/.test(line.cells[2].textContent); }, null, { timeout: 10000 }).catch(() => {});

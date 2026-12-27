@@ -233,22 +233,48 @@
     var back = again && page.querySelector('[data-open="' + again + '"], [data-tile="' + again + '"]');
     if (back) back.focus({ preventScroll: true });
   }
-  /** the header line and the empty places once; the presses are heard on the page itself */
+  /** the header line and the empty places once; the presses are heard on the header and on the page. The controls stand on the title's own line when it has one (a phone: in the page) */
   function paintPage() {
-    state.body.innerHTML = '<div class="duesrow" data-testid="duesrow-page">' + headerHTML() + '<div class="dr-tiles cbtl-tiles" data-testid="duesrow-tiles"></div><div class="dr-pane"></div><div class="dr-foot"></div></div>';
-    var page = state.body.querySelector('.duesrow'), more = bkTitleMore();
-    if (more) more.innerHTML = ''; /* another page's words must not stand beside this title */
-    page.addEventListener('click', pressed);
-    page.addEventListener('change', chosen);
-    page.addEventListener('input', typed);
-    page.addEventListener('keydown', function (event) { if (event.key === 'Escape' && state.open) { var was = state.open; state.open = null; paintList(); var line = page.querySelector('[data-open="' + was + '"]'); if (line) line.focus(); } });
+    var more = root.innerWidth > 700 ? bkTitleMore() : null, old = bkTitleMore();
+    if (old) old.innerHTML = ''; /* another page's words must not stand beside this title */
+    state.body.innerHTML = '<div class="duesrow" data-testid="duesrow-page"><div class="dr-tiles cbtl-tiles" data-testid="duesrow-tiles"></div><div class="dr-pane"></div><div class="dr-foot"></div></div>';
+    var page = state.body.querySelector('.duesrow');
+    if (more) more.innerHTML = headerHTML();
+    else page.insertAdjacentHTML('afterbegin', headerHTML());
+    hear(page);
+    if (more) hear(more.firstElementChild);
     paintList();
     fitHeight();
   }
-  /** only the list scrolls: the page is as tall as what is left of the window (a phone scrolls as a whole) */
+  function hear(box) {
+    box.addEventListener('click', pressed);
+    box.addEventListener('change', chosen);
+    box.addEventListener('input', typed);
+    box.addEventListener('keydown', escaped);
+  }
+  function escaped(event) {
+    if (event.key !== 'Escape' || !state.open) return;
+    var was = state.open;
+    state.open = null;
+    paintList();
+    var line = state.body.querySelector('[data-open="' + was + '"]');
+    if (line) line.focus();
+  }
+  /** the box that would scroll the page: the nearest one that scrolls its own content, else the window */
+  function scrollerOf(node) {
+    for (var at = node.parentElement; at; at = at.parentElement) if (/auto|scroll/.test(root.getComputedStyle(at).overflowY)) return at;
+    return document.scrollingElement;
+  }
+  /** only the list scrolls: the page takes what is left of the window, less whatever still stands below it (a phone scrolls as a whole) */
   function fitHeight() {
     var page = state && state.body.querySelector('.duesrow');
-    if (page) page.style.height = root.innerWidth > 700 ? Math.max(360, root.innerHeight - page.getBoundingClientRect().top - 8) + 'px' : '';
+    if (!page) return;
+    page.style.height = '';
+    if (root.innerWidth <= 700) return;
+    var scroller = scrollerOf(page), height = root.innerHeight - page.getBoundingClientRect().top - 8;
+    page.style.height = Math.max(240, height) + 'px';
+    var over = scroller.scrollHeight - scroller.clientHeight; /* sum-ok: pixels */
+    if (over > 0) page.style.height = Math.max(240, height - over) + 'px';
   }
   function typed(event) {
     if (event.target.getAttribute('data-dr') !== 'words') return;
