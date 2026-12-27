@@ -56,7 +56,7 @@
     return '<label class="tbr-only"><input type="checkbox" data-cbsid="BKS004-S03" data-testid="tbr-only" data-tbr-only' + (root.BK.tbShowOnly === 'moved' ? ' checked' : '') + '> ' + root.esc(root.tx('Only what changed')) + '</label>';
   }
   function headHtml(read) {
-    var named = root.document.getElementById && root.document.getElementById('title');
+    var named = root.document && root.document.getElementById && root.document.getElementById('title');
     var said = named && named.getClientRects && named.getClientRects().length && named.textContent.trim() === root.tx('Trial balance');
     return '<div class="tbr-head">' + (said ? '' : '<h1>' + root.esc(root.tx('Trial balance')) + '</h1>') +
       '<span class="optchip ' + (read.ok ? 'tbr-ok' : 'tbr-bad') + '" data-testid="tb-balanced">' + root.esc(root.tx(read.ok ? '✓ balances' : '⚠ does not balance')) + '</span>' +
