@@ -54,6 +54,7 @@ function paintFrame() {
 }
 /** the card for a start that failed: Accounts off (404), a country not set up yet (422 with its code), else the failure itself */
 function startFailedCard(e) {
+  if (!MINE) return; /* signed out meanwhile: the sign-in card stays */
   if (e && e.status === 404) return offCardChecked();
   if (e && e.status === 422 && e.data && /^(NO_COUNTRY_PACK|NO_COUNTRY|COUNTRY_SETUP_PENDING)$/.test(String(e.data.code || ''))) return countryCard(e.data);
   return failedCard(e);
@@ -110,6 +111,8 @@ async function waitActing() {
 async function start() {
   return (await waitActing()) ? startWhole() : failedCard({ status: 0 });
 }
+/** the profile SAYS the Ledger is off; one that does not say is not "off" */
+const saysOff = (profile) => typeof profile.ledger_on === 'boolean' && !profile.ledger_on;
 /** reads who is signed in, whether the Ledger is on, then shows the card or the first tab */
 async function startWhole() {
   SESS = session(); CBBooksActing.fromAddress(location.search); /* ACC-176b: before the first read, so every request names the store */
@@ -131,11 +134,11 @@ async function startWhole() {
     /* FW-02: acting for a client, the Ledger that matters is the CLIENT'S, and booksHealth (sent with the acting headers) answers for it. The avatar's switch and /me are the firm's OWN books, so an adviser whose practice keeps none was told "Accounts is not switched on" in the middle of a client's journal */
     const profile = await ledgerProfile(CBBooksActing.current());
     if (!MINE) return; /* a 401 on the way has put the sign-in card up: nothing is painted over it */
-    if (typeof profile.ledger_on === 'boolean' && !profile.ledger_on) return profileOffCard(profile); /* an api that does not say (no ledger_on) is asked the old way below: 404 = off — never "off" for every shop */
+    if (saysOff(profile)) return profileOffCard(profile); /* an api that does not say (no ledger_on) is asked the old way below: 404 = off — never "off" for every shop */
     const reply = await api('booksHealth');
     noteHealth(reply);
   } catch (e) {
-    return MINE ? startFailedCard(e) : undefined; /* signed out meanwhile: the sign-in card stays */
+    return startFailedCard(e);
   }
   if (!ON) return offCardChecked();
   showFirstTab();
