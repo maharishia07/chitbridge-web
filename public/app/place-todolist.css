@@ -17,6 +17,8 @@
   .tl-line{grid-template-columns:minmax(0,1fr) auto}
   .tl-what{grid-column:1 / -1}
   .tl-act{grid-column:1 / -1;text-align:left}
+  /* a finger's press: 44 px */
+  .tl-line .tl-act .tl-go{min-height:44px}
 }
 @media print{.tl-act{display:none}}
 .tl-open>summary{list-style:none;cursor:pointer}

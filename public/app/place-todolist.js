@@ -39,7 +39,8 @@
   }
   /** one line per row; several returns past their day are ONE line that opens into them, oldest first (the server's count and order) */
   function linesOf(row, index) {
-    const plain = { kind: row.kind, group: row.group || 'tidy', by: row.by, days: row.days, words: row.words, amount: amountHtml(row), row, index };
+    /* a group this page has no head for still shows, under "No fixed day": a row is never dropped */
+    const plain = { kind: row.kind, group: GROUPS.some((one) => one[0] === row.group) ? row.group : 'tidy',by: row.by, days: row.days, words: row.words, amount: amountHtml(row), row, index };
     const items = row.kind === 'return_overdue' && Array.isArray(row.items) ? row.items.filter((item) => item.due && item.form) : [];
     if (!items.length) return [plain];
     const count = Number(row.count) || items.length;

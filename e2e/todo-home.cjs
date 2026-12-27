@@ -78,10 +78,11 @@ const SEVERAL = [
     ok(labels[0] === 'To do' && labels.indexOf('Day book') > 0, 'To do is first in the sidebar, before Day book (the MIS overview "How we are doing", merged 232f497d, sits between) (' + labels.slice(0, 3).join(' · ') + ')');
     ok(await p.evaluate(() => document.querySelector('.nav-btn.active').getAttribute('aria-label')) === 'To do' && (await p.textContent('#title')).trim() === 'To do', 'Accounts opens on To do, and it is the lit entry');
     ok(S.calls.filter((c) => c === 'GET /api/books/todo').length === 1, 'one read of GET /api/books/todo');
-    const rows = await p.$$eval('.todo-row', (r) => r.map((x) => ({ kind: x.getAttribute('data-kind'), n: x.querySelector('.todo-n').textContent.trim(), words: x.querySelector('.todo-words').textContent.trim(), btn: Array.from(x.querySelectorAll('button')).map((b) => b.textContent.trim()), sym: x.querySelector('.todo-sym').textContent.trim() })));
+    /* the list by day: one line per item, inside each group in the API's order (these items carry no group, so they stand under one head). The count is in the server's own sentence; the line has no symbol and no count cell */
+    const rows = await p.$$eval('[data-testid="todo-list"] .tl-line[data-kind]', (r) => r.map((x) => ({ kind: x.getAttribute('data-kind'), words: x.querySelector('.tl-what').textContent.trim(), btn: Array.from(x.querySelectorAll('button')).map((b) => b.textContent.trim()) })));
     ok(rows.length === SEVERAL.length && rows.every((r, i) => r.kind === SEVERAL[i].kind), 'one row per item, in the API\'s order (' + rows.map((r) => r.kind).join(', ') + ')');
-    ok(rows.every((r, i) => r.n === String(SEVERAL[i].count) && r.words === SEVERAL[i].words), 'each row shows the API\'s count and its sentence word for word — the page adds and re-words nothing');
-    ok(rows.every((r, i) => r.btn.length === 1 && r.btn[0] === SEVERAL[i].action.label && r.sym), 'every row has a symbol and ONE button carrying the API\'s label (' + rows.map((r) => r.btn.join('/')).join(' | ') + ')');
+    ok(rows.every((r, i) => r.words === SEVERAL[i].words), 'each row shows the API\'s sentence word for word, where a count of more than one is said — the page adds and re-words nothing');
+    ok(rows.every((r, i) => r.btn.length === 1 && r.btn[0] === SEVERAL[i].action.label), 'every row has ONE button carrying the API\'s label (' + rows.map((r) => r.btn.join('/')).join(' | ') + ')');
     ok(await p.locator('[data-testid="todo-none"]').count() === 0, 'with items there is no "up to date" line');
     ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), 'no sideways scroll at 1360');
     await p.screenshot({ path: path.join(SHOTS, 'todo-home-laptop.png') });
@@ -115,7 +116,7 @@ const SEVERAL = [
     const S = stand([]), { ctx, p } = await open(S);
     await p.waitForSelector('[data-testid="todo-none"]', { timeout: 15000 });
     ok((await p.textContent('[data-testid="todo-none"]')).trim() === '✓ Books up to date', 'nothing to do → one line "✓ Books up to date"');
-    ok(await p.locator('.todo-row').count() === 0 && await p.locator('#bk_body button').count() === 0, 'no rows, no buttons');
+    ok(await p.locator('.tl-line').count() === 0 && await p.locator('#bk_body button').count() === 0, 'no rows, no buttons');
     await ctx.close();
   }
 
@@ -141,9 +142,9 @@ const SEVERAL = [
     await p.waitForSelector('[data-testid="todo-list"]', { timeout: 15000 });
     await p.waitForTimeout(300);
     const m = await p.evaluate(() => {
-      const rows = Array.from(document.querySelectorAll('.todo-row')), main = document.querySelector('.main');
+      const rows = Array.from(document.querySelectorAll('.tl-line[data-kind]')), main = document.querySelector('.main');
       return { dsw: document.documentElement.scrollWidth, iw: innerWidth, msw: main.scrollWidth, mcw: main.clientWidth,
-        btns: Array.from(document.querySelectorAll('.todo-go')).map((b) => { const r = b.getBoundingClientRect(), w = b.closest('.todo-row').querySelector('.todo-words').getBoundingClientRect(); return { h: Math.round(r.height), l: Math.round(r.left), r: Math.round(r.right), under: r.top >= w.bottom - 1 }; }),
+        btns: Array.from(document.querySelectorAll('.tl-line .tl-go')).map((b) => { const r = b.getBoundingClientRect(), w = b.closest('.tl-line').querySelector('.tl-what').getBoundingClientRect(); return { h: Math.round(r.height), l: Math.round(r.left), r: Math.round(r.right), under: r.top >= w.bottom - 1 }; }),
         rowsIn: rows.every((r) => r.getBoundingClientRect().right <= innerWidth + 1) };
     });
     ok(m.dsw === 390 && m.msw <= m.mcw, 'at 390 px nothing scrolls sideways (' + m.dsw + ', ' + m.msw + '/' + m.mcw + ')');
