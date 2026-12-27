@@ -28,7 +28,7 @@ async function unsaid({ p, ok }, width) {
 
 /** the line says who, the question says how much in and out, and Accept sends exactly that */
 async function accepted({ p, S, ok }) {
-  const before = S.bodies.filter((x) => x.p === '/api/books/payments').length;
+  const before = S.bodies.filter((x) => x.p === '/api/books/payments').length, written = S.bodies.length;
   await lineOf(p).locator(sel('bank-flow-tick')).check();
   await p.click(sel('bank-flow-accept'));
   await p.waitForSelector(sel('bank-flow-confirm-sums'), { timeout: 8000 });
@@ -37,7 +37,13 @@ async function accepted({ p, S, ok }) {
   await p.getByRole('button', { name: 'Yes, add them' }).click({ timeout: 8000 });
   await p.waitForTimeout(4000);
   const sent = S.bodies.filter((x) => x.p === '/api/books/payments').slice(before), said = JSON.stringify(sent);
-  ok('B12', sent.length === 1 && /p-unk/.test(said) && /4200/.test(said) && /"in"/.test(said), 'Accept sends one receipt from Unknown Traders of 4,200.00 (' + said.slice(0, 300) + ')');
+  const right = sent.length === 1 && /p-unk/.test(said) && /4200/.test(said) && /"in"/.test(said);
+  /* nothing sent says nothing by itself: every write after the press, what the page holds of the line, and the words on screen */
+  const why = right ? '' : ' · writes ' + JSON.stringify(S.bodies.slice(written).map((x) => x.p)) + ' · ' + await p.evaluate(() => {
+    const model = BKSH.ctl.view(), item = model.items.find((one) => /UNKNOWN TRADERS/.test(one.line.narration));
+    return JSON.stringify({ ready: item && item.ready, why: item && item.why, blockers: item && item.blockers, party: item && item.party, event: item && item.event, result: item && (model.results || {})[item.key], posting: BKSH.posting, said: Array.from(document.querySelectorAll('[role="alert"], [role="status"], dialog[open], .pe-warn, .pe-bad')).map((el) => el.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean) });
+  });
+  ok('B12', right, 'Accept sends one receipt from Unknown Traders of 4,200.00 (' + said.slice(0, 300) + why.slice(0, 900) + ')');
 }
 
 /** `walk` = { open, S, ok, settle, toStepTwo } of the walk that runs it */
