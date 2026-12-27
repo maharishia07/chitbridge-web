@@ -180,7 +180,7 @@
     var room = root.innerWidth >= 1300;
     var balance = function (key, label, field) { return { key: key, label: tr(label), num: true, keep: true, w: 112, maxw: 116, html: true, cell: function (c) { return balanceCell(c.bank_books, field); } }; };
     return pair.concat([
-      { key: 'months', label: tr('Statements'), keep: true, w: 120, maxw: 124, html: true, cell: function (c) { return squares(c.bank_books); } },
+      { key: 'months', label: tr('Statements'), keep: true, w: 132, maxw: rowCode === null ? 190 /* the firm's Home shows "5 of 6" beside the squares */ : 132, html: true, cell: function (c) { return squares(c.bank_books); } },
       balance('bank', room ? 'Bank balance' : 'Bank', 'bank_minor'),
       balance('books', room ? 'Books balance' : 'Books', 'books_minor'),
       { key: 'why', label: tr('Why'), keep: true, stretch: true, w: 200, html: true, cell: function (c) { return '<span class="sub">' + reasonText(c.bank_books) + '</span>'; } }
@@ -189,7 +189,7 @@
   /** what the list unit is told (CBList, app/list-ctl.js): it draws the header that stays, the columns a person can size, the order and the opened row */
   function listSpec(data) {
     return {
-      key: 'firmbank-rows' /* not 'firmbank': the unit names its own count after the key, and firmbank-count is our line */, t: tr, tools: { bar: false }, hl: false, wrapCut: false, oneOpen: true, bottom: 44,
+      key: 'firmbank-rows' /* not 'firmbank': the unit names its own count after the key, and firmbank-count is our line */, t: tr, tools: { bar: false }, hl: false, wrapCut: false, oneOpen: true, bottom: 56 /* the count line under the list may take two lines on a phone */,
       rows: function () { return rowsOf(data); }, id: function (c) { return String(c.entity_id); },
       rowClass: function () { return 'bpb-row'; }, rowTid: function (c) { return 'firmbank-row-' + c.entity_id; },
       columns: columnsNow, defaultCols: function () { return columnsNow().map(function (column) { return column.key; }); } /* every one: the unit's own default is three */, sorts: SORTS, sortDefault: { key: 'difference', dir: -1 },
@@ -197,13 +197,18 @@
       empty: { title: tr('No clients match') }
     };
   }
-  /** how many are shown, and the differences together */
+  /** how many are shown */
   function countLine(rows, data) {
     var tiles = data.bank_books.tiles;
     var line = rows.length + ' ' + tr('of') + ' ' + tiles.clients + ' ' + tr('clients');
-    if (tiles.difference.length) line += ' · ' + tr('differences together') + ' ' + tiles.difference.map(function (p) { return amountText(p.difference_minor, p.currency); }).join(' · ');
     if (tiles.not_shown) line += ' · ' + tiles.not_shown + ' ' + tr('not shown: costs not shared');
     return line;
+  }
+  /** the differences added up, one figure for each currency (never one across two); it stands at the right end under its own words, never beside a count */
+  function sumHTML(data) {
+    var parts = data.bank_books.tiles.difference.map(function (p) { return amountText(p.difference_minor, p.currency); });
+    if (!parts.length) return '';
+    return '<span class="sub bpb-sum" data-testid="firmbank-sum" title="' + escapeText(tr('Differences are added up without their signs')) + '">' + escapeText(tr('differences together')) + ' <b>' + escapeText(parts.join(' · ')) + '</b></span>';
   }
   /** the view's own styles, added once */
   function addStyles() {
@@ -211,7 +216,7 @@
     var node = doc.createElement('style');
     node.id = 'bpb_css';
     node.textContent = ROW_CSS + '.bpb{flex:1 1 100%;min-width:0}.bpb-t{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0}.bpb-t button{text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer}' +
-      '.bpb-t button[aria-pressed=true]{border:2px solid var(--green)}.bpb-t b{display:block;font-size:28px;line-height:1.15}.bpb-f{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.bpb-f input{font:inherit;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px}.bpb-n{margin-inline-start:auto}' +
+      '.bpb-t button[aria-pressed=true]{border:2px solid var(--green)}.bpb-t b{display:block;font-size:28px;line-height:1.15}.bpb-f{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.bpb-f input{font:inherit;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px}.bpb-sum{margin-inline-start:auto;white-space:nowrap}' +
       '.bpb-wrap{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}.bpb-x{color:var(--red-i)}.bpb-g{color:var(--green)}.bpb-sq{display:inline-grid;grid-template-columns:repeat(6,14px);gap:3px;margin-inline-end:8px;vertical-align:middle}.bpb-sq i{height:13px;border-radius:3px;background:var(--green)}.bpb-sq i.early{background:transparent}.bpb-sq i.none{background:transparent;border:1.5px dashed var(--warn,var(--amber-i,currentColor))}' +
       '.bpb-wrap .cbl-cell .sub{font-family:var(--sans,inherit)}' +
       '.bpb-closed{display:flex;flex-direction:column;gap:4px;padding:12px 14px;margin:8px 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}' +
@@ -267,7 +272,7 @@
     return '<input data-cbsid="BKP675-I01" type="search" data-bpb-q="1" data-testid="firmbank-search" value="' + escapeText(view.q) + '" placeholder="' + escapeText(tr('Find a client')) + '" aria-label="' + escapeText(tr('Find a client')) + '">';
   }
   function countHTML(rows, data) {
-    return '<span class="sub bpb-n" data-testid="firmbank-count" title="' + escapeText(tr('Differences are added up without their signs')) + '">' + escapeText(countLine(rows, data)) + '</span>';
+    return '<span class="sub" data-testid="firmbank-count">' + escapeText(countLine(rows, data)) + '</span>';
   }
   function tableHTML() {
     return '<div class="bpb-wrap" data-bpb-body="1"></div>';
@@ -280,7 +285,7 @@
   function rowHTML(data, given) {
     var rows = rowsOf(data);
     return '<div class="bpb bpb-page" data-testid="firmbank"><div class="bpb-one">' + given.lead + '<div class="bpb-t">' + tilesHTML(data.bank_books.tiles) + '</div>' + searchHTML() + filtersHTML(data) + (given.tail || '') + '</div>' + tableHTML() +
-      '<div class="bpb-f">' + countHTML(rows, data) + '<span class="sub">' + escapeText(asAtWords(data)) + '</span></div></div>';
+      '<div class="bpb-f">' + countHTML(rows, data) + '<span class="sub">' + escapeText(asAtWords(data)) + '</span>' + sumHTML(data) + '</div></div>';
   }
   /** the whole view; given = the Network page's row form (its view picker and buttons), none = the firm's Home */
   function html(data, given) {
@@ -290,7 +295,7 @@
     if (given) return rowHTML(data, given);
     var rows = rowsOf(data);
     return '<div class="bpb" data-testid="firmbank"><div class="bp-head"><h2>' + escapeText(tr(PAGE_TITLE)) + '</h2><span class="sub">' + escapeText(asAtWords(data)) + '</span><button data-cbsid="BKP675-B06" type="button" class="bp-bandtab" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>' +
-      '<div class="bpb-t">' + tilesHTML(tiles) + '</div><div class="bpb-f">' + searchHTML() + countHTML(rows, data) + '</div>' + tableHTML() + '</div>';
+      '<div class="bpb-t">' + tilesHTML(tiles) + '</div><div class="bpb-f">' + searchHTML() + countHTML(rows, data) + sumHTML(data) + '</div>' + tableHTML() + '</div>';
   }
   /** open this client's bank page */
   function openBank(data, id) {
@@ -350,7 +355,7 @@
     }, 0);
   }
   /** the row form's styles (Network page): one line from 1100 px up; a phone shows the picker, the counts, then the search */
-  var ROW_CSS = '.bpb-page{--green:var(--green-d);--warn:var(--amber-i);--card:var(--surface,Canvas)}.bpb.bpb-page .bpb-f{margin:6px 0 0}.bpb.bpb-page .bpb-sq+.sub{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}@media(min-width:701px){.bpb.bpb-page .bpb-name b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:17em}}' +
+  var ROW_CSS = '.bpb-page{--green:var(--green-d);--warn:var(--amber-i);--card:var(--surface,Canvas)}.bpb.bpb-page .bpb-f{margin:6px 0 0}.bpb.bpb-page .bpb-sq+.sub{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.bpb.bpb-page .bpb-sq{margin:0}@media(min-width:701px){.bpb.bpb-page .bpb-name b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:17em}}' +
     '.bpb-one{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.bpb-one .bpb-t{display:flex;gap:6px;margin:0}.bpb-one .bpb-t button{display:flex;gap:4px;align-items:baseline;padding:3px 7px;font-size:12px}.bpb-one .bpb-t b{font-size:18px}.bpb-one input{font:inherit;flex:1 1 60px;min-width:0;min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:9px}' +
     '.bpb-filters{position:relative}.bpb-filters summary,.bpb-one .nw-act{list-style:none;cursor:pointer;font:inherit;font-size:13px;line-height:20px;padding:7px 8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:inherit;text-decoration:none}.bpb-filters>div{position:absolute;right:0;z-index:20;display:flex;flex-direction:column;gap:8px;padding:10px;min-width:220px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px var(--line)}.bpb-filters label{display:flex;justify-content:space-between;gap:8px}' +
     '.bpb-one .nw-act[data-nwadd]{margin-inline-start:auto;background:var(--green);border-color:var(--green);color:var(--accent-ink);font-weight:600}' +
