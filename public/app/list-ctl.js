@@ -2026,8 +2026,8 @@ ctx.items = itemsOf(inst, ctx.m.rows);
     /* the rows that can be drawn: a collapsed group's rows are not among them (so a collapsed group never leaves a "show more" behind) */
     ctx.items = ctx.items.filter(function (x) { return x.group != null || !(x.g != null && ctx.R.gcol[x.g]); });
     ctx.drawn = ctx.count = 0;
-ctx.total = ctx.items.filter(function (x) { return x.group == null && !isTotalLine(x); }).length; /* a total line is no row of the list: not paged, not counted */
-    ctx.rows = ctx.items.filter(function (x) { return x.group == null; }).length; ctx.full = false; /* every line for the grid's row count, the total too */
+    var lines = ctx.items.filter(function (x) { return x.group == null; }); ctx.rows = lines.length; ctx.full = false; /* every line, for the grid's row count */
+    ctx.total = lines.filter(function (x) { return !isTotalLine(x); }).length; /* a total line is no row of the list: not paged, not counted */
     ctx.limit = inst.limit;
     if (ctx.limit > ctx.total) ctx.limit = inst.limit = Math.max(50, Math.min(ctx.limit, ctx.total));
     ctx.body = '';
