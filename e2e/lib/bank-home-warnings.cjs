@@ -17,6 +17,7 @@ const warnSigned = (warn) => (warn === 'record' ? [OVERTAKEN] : []);
 /* one line parked in Suspense from the bank account */
 const PARKED_ONE = { currency: 'INR', items_total: 1, parked: [{ ref: 'MJ/26-27/0009', entry_no: 'MJ/26-27/0009', date: '2026-09-08', narration: 'Unknown transfer', side: 'dr', open_minor: 4500, accounts: ['acc-1500'] }] };
 const PARKED_NONE = { currency: 'INR', items_total: 0, parked: [], page: 1, limit: 200 };
+const RULES_NONE = { kept: true, rules: [], total: 0, page: 1, limit: 200, conditions_kept: false, conditions: [], ordered: false, posting: false };
 const failed = (what) =>[500, { error: 'Failed', message: 'stand-in: ' + what + ' could not be read' }];
 /** → [status, body] for a read this warning answers its own way, else null */
 function warnRoute(warn, path) {
@@ -24,6 +25,7 @@ function warnRoute(warn, path) {
   if (path === '/api/books/suspense/items' && warn === 'parkedfail') return failed('the parked lines');
   if (path === '/api/books/suspense/items' && warn === 'parked') return [200, PARKED_ONE];
   if (path === '/api/books/suspense/items') return [200, PARKED_NONE]; /* the server always sends the currency and the count, also when nothing is parked */
+  if (path === '/api/books/bank/rules') return [200, RULES_NONE]; /* the server always says whether it keeps rules */
   return null;
 }
 

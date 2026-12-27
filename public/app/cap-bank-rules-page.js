@@ -25,6 +25,10 @@ async function bkpView(body) {
   }
   const live = await bkrLoad();
   if (BANK_RULES.failed) return bkpUnread(body, BANK_RULES.status);
+  if (BANK_RULES.refused) {
+    body.innerHTML = bkrUnreadHtml('bkp', '');
+    return;
+  }
   if (!live) {
     body.innerHTML = '<div class="pe-note" data-testid="bkp-none">' + esc(tx('The book does not keep rules yet.')) + '</div>';
     return;
