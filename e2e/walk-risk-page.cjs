@@ -6,6 +6,7 @@
  * A firm acting for the client is stood in for by the page's own question (CBBooksActing.current); the api's refusal to a firm seat is the api suite's.
  */
 const { chromium } = require('playwright');
+const C = require('./lib/contract.cjs');
 const http = require('http'), fs = require('fs'), path = require('path');
 const API = process.env.API || 'http://127.0.0.1:3991', CODE = process.env.CODE, OWNER = process.env.OWNER;
 if (/railway|vercel/i.test(API)) throw new Error('STOP: production is never a target');
@@ -198,7 +199,7 @@ async function partsStand(browser, base, session, shape) {
   await byId(page, 'rk-days').selectOption('90');
   await page.waitForFunction((table) => /90/.test((document.querySelector(table + ' tfoot') || {}).textContent || ''), CASH_TABLE, { timeout: 20000 }).catch(() => {});
   ok(name + ': 90 days reads and totals 90 days', /90/.test(await page.locator(CASH_TABLE + ' tfoot').innerText()));
-  await page.route('**/api/books/cashflow*', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+  await page.route('**/api/books/cashflow*', (route) => C.wrap(route).fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
   await page.reload();
   await showPart(page, 'cash');
   ok(name + ': a failed cash read says it could not be read', /could not be read/i.test(await textOf(page, 'rk')));
@@ -441,6 +442,8 @@ async function periodEndPresses(browser, base, session) {
   }
   await browser.close();
   server.close();
+  const [conforms, said] = C.finish();
+  ok(said, conforms);
   console.log(pass + ' ok, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })().catch((failure) => { console.error(failure); process.exit(1); });
