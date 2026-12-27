@@ -160,7 +160,7 @@ function doOwedRow(answer) {
   return '<section class="do-card do-owes">' + doSideBox('owed', tx('Customers owe you'), answer.to_collect) + doSideBox('owe', tx('You owe suppliers'), answer.to_pay) + doReturnBox(answer) + '</section>';
 }
 /** how far the books reach (the server's newest entry day): a time with nothing entered must not read as a bad one. Nothing where no day is sent */
-const doThrough = (answer) => (answer && answer.books_through ? '<small class="do-through" data-testid="do-through">' + esc(txf('Books in to {date}', { date: bkDate(answer.books_through) })) + '</small>' : '');
+const doThrough = (answer) => (answer && answer.books_through ? '<small class="do-through" data-testid="do-through">' + esc(txf('Books in to {date}', { date: bkDate(answer.books_through).replace(/ /g, '\u00a0') })) + '</small>' : '');
 /** the two boxes at the title (which time, and last year), and how far the books reach beside them */
 function doControls(answer) {
   const times = DO_PERIODS.map((item) => '<option value="' + item[0] + '"' + (item[0] === DOING.period ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('');

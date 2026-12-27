@@ -31,5 +31,7 @@
 @media (max-width: 680px) {
   .do .cb-figure-controls:has(.do-through), .do-titled .cb-figure-controls:has(.do-through) { flex-wrap: nowrap; gap: 8px; }
   .do .cb-figure-controls:has(.do-through) select, .do-titled .cb-figure-controls:has(.do-through) select { flex: 0 1 auto; min-width: 0; }
+  /* the words give way first and break before the date, which stays whole */
+  .do-through { flex: 0 100 auto; min-width: 0; white-space: normal; line-height: 1.25; overflow-wrap: break-word; }
 }
 @media print { .do-titled { display: none; } }

@@ -100,6 +100,8 @@ const show = (page) => page.evaluate(() => document.querySelector('[data-testid=
       ok(await page.locator('[data-testid^="cb-figure-item-"]').count() === 4, tag + ': four figures');
       ok(await page.locator('[data-testid="do-chart"] svg').count() === 1 && await page.locator('[data-testid="do-owed"]').count() === 1 && await page.locator('[data-testid="do-tax"]').count() === 1, tag + ': the chart, who owes whom and the return');
       ok(await page.evaluate(() => document.documentElement.scrollWidth) <= size.width, tag + ': no sideways scroll');
+      const through = await page.evaluate(() => { const words = document.querySelector('[data-testid="do-through"]'); if (!words) return null; const range = document.createRange(); range.selectNodeContents(words); return { right: Math.max(...[...range.getClientRects()].map((line) => line.right)), edge: words.parentElement.getBoundingClientRect().right }; });
+      ok(through !== null && through.right <= Math.min(through.edge, size.width - 8) + 0.5, tag + ': how far the books reach is read to its end ' + JSON.stringify(through));
       const low = await faint(page);
       ok(low.length === 0, tag + ': AA contrast of its words' + (low.length ? ', too faint: ' + low.slice(0, 6).join(' | ') : ''));
       await page.screenshot({ path: path.join(SHOTS, 'doing-' + size.width + '-' + theme + '.png') });
