@@ -16,10 +16,14 @@ let pass = 0, fail = 0;
 const ok = (held, words) => { if (held) { pass++; console.log('  ok  ' + words); } else { fail++; console.log('  XX  ' + words); } };
 
 const names = ['Western Tidewater and Coastal Restoration Cooperative of the Northern Lagoon Moorings', 'Made-up Sailmakers'];
+/* the stand-in shop holds one bill per customer and age box: its amount is the box's, its days the box's */
+const DAYS = { d0_30: 12, d31_60: 45, over60: 95 };
+const BAND = { not_due: 'not_due', d0_30: 'd0_30', d31_60: 'd31_60', over60: 'd90_plus' };
 const party = (at) => {
   const ages = { not_due: at === 1 ? 4000000 : 0, d0_30: at % 3 === 0 ? 3000 + at : 0, d31_60: at % 3 === 2 ? 2000 + at : 0, over60: at % 3 === 1 && at !== 1 ? 1000 + at : 0 };
+  if (at === 5) ages.over60 = 500; /* one customer with bills in two boxes: under the younger box its days must be that box's, not the oldest bill's */
   const late = ages.d0_30 + ages.d31_60 + ages.over60, owed = late + ages.not_due;
-  return { party_id: 'c' + at, party_no: 'P-' + at, name: names[at] || 'Made-up Trader ' + at, side: 'customer', balance_minor: owed, age_minor: ages, late_minor: late, days_late: late ? 5 + at : null,
+  return { party_id: 'c' + at, party_no: 'P-' + at, name: names[at] || 'Made-up Trader ' + at, side: 'customer', balance_minor: owed, age_minor: ages, late_minor: late, days_late: late ? DAYS[ages.over60 ? 'over60' : ages.d31_60 ? 'd31_60' : 'd0_30'] : null,
     oldest_due: late ? '2026-11-01' : '2027-01-03', needs: {}, bill_nos: ['B-' + at], follow_up: {}, pattern: { paid: [], open: [], usual_days: null, tone: 'no_history' } };
 };
 const PARTIES = Array.from({ length: 40 }, (_, at) => party(at));
@@ -27,7 +31,12 @@ const figure = (key) => ({ count: PARTIES.filter((one) => one.age_minor[key]).le
 const TOTALS = { not_due: figure('not_due'), d0_30: figure('d0_30'), d31_60: figure('d31_60'), over60: figure('over60') };
 const PAY = { money_minor: 550000, cheques_counted: true, rows: [{ kind: 'bill', ref: 'q', party_id: 's1', name: 'Made-up Wholesale', bill_no: 'MW-501', due_date: '2027-01-05', amount_minor: 3000000, after_minor: -2450000, tile: 'month' }],
   next: null, held: [], tiles: { late: { count: 0, minor: 0 }, week: { count: 0, minor: 0 }, month: { count: 1, minor: 3000000 }, later: { count: 0, minor: 0 } } };
-const BILLS = { bills: [{ ref: 'b1', bill_no: 'INV-7', date: '2026-10-22', due_date: '2026-11-05', days_overdue: 52, band: 'd31_60', owed_minor: 99161, chit_id: 'ch-1' }], total: 1 };
+function billsOf(url) {
+  const id = url.pathname.split('/')[4], band = url.searchParams.get('band'), held = PARTIES.filter((one) => one.party_id === id)[0];
+  const bills = ['over60', 'd31_60', 'd0_30', 'not_due'].filter((key) => held && held.age_minor[key] && (!band || BAND[key] === band))
+    .map((key) => ({ ref: id + key, bill_no: 'INV-' + id + '-' + key, date: '2026-10-01', due_date: '2026-11-15', days_overdue: key === 'not_due' ? null : DAYS[key], band: BAND[key], owed_minor: held.age_minor[key], chit_id: 'ch-' + id }));
+  return { bills, total: bills.length };
+}
 const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
 function answer(route) {
@@ -35,7 +44,7 @@ function answer(route) {
   if (name === '/api/entities/me') return json(route, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
   if (name === '/api/books/health') return json(route, 200, books.health({ currency: 'AUD', waiting: [] }));
   if (name === '/api/books/dues') return json(route, 200, Object.assign(books.dues(PARTIES, { asOf: '2026-12-27', currency: 'AUD' }), { currency: 'AUD', band_totals: TOTALS, pay_list: PAY, side_net: { customer: { paid_ahead_minor: 50000, owed_minor: 1, net_minor: 1 } } }));
-  if (/^\/api\/books\/party\/[^/]+\/bills$/.test(name)) return json(route, 200, BILLS);
+  if (/^\/api\/books\/party\/[^/]+\/bills$/.test(name)) return json(route, 200, billsOf(new URL(route.request().url())));
   if (name === '/api/books/accounts') return json(route, 200, { accounts: [] });
   if (name.startsWith('/api/books')) return json(route, 404, { error: 'not served by this walk', message: 'not served by this walk' });
   return json(route, 200, route.request().method() === 'GET' ? {} : { ok: true });
@@ -86,7 +95,7 @@ const show = async (page, view) => {
   const base = 'http://127.0.0.1:' + server.address().port, browser = await chromium.launch(), thrown = [];
   const served = new Set();
   server.on('request', (request) => served.add('public' + request.url.split('?')[0]));
-  for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+  for (const size of [{ width: 1366, height: 768 }, { width: 1138, height: 610 }, { width: 390, height: 844 }]) {
     for (const theme of ['cream', 'dark']) {
       const tag = '@' + size.width + ' ' + theme;
       const { context, page } = await open(browser, base, size, theme, 'duesrow', '', thrown);
@@ -98,9 +107,21 @@ const show = async (page, view) => {
       ok(await page.locator('[data-testid="acc-nav-receivables"], [data-testid="acc-nav-payables"]').count() === 0, tag + ': Receivables and Payables are not in the menu');
       ok(await page.locator('.duesrow .dr-table tbody button:not(.dr-name)').count() === 0, tag + ': no buttons in the rows');
       ok(await page.evaluate(() => document.documentElement.scrollWidth) <= size.width, tag + ': no sideways scroll');
-      if (size.width > 700) ok(await page.evaluate(() => { const pane = document.querySelector('.duesrow .dr-pane'); return pane.scrollHeight > pane.clientHeight && document.scrollingElement.scrollHeight <= window.innerHeight + 2; }), tag + ': only the list scrolls');
+      if (size.width > 700) {
+        ok(await page.evaluate(() => {
+          const pane = document.querySelector('.duesrow .dr-pane');
+          const still = (box) => box.scrollHeight <= box.clientHeight + 2;
+          for (let at = pane.parentElement; at; at = at.parentElement) if (/auto|scroll/.test(getComputedStyle(at).overflowY) && !still(at)) return false;
+          return pane.scrollHeight > pane.clientHeight && still(document.scrollingElement);
+        }), tag + ': only the list scrolls');
+        const middles = await page.locator('.dr-head > select, .dr-head > input, .dr-head > button').evaluateAll((all) => all.map((one) => { const at = one.getBoundingClientRect(); return { middle: Math.round(at.top + at.height / 2), right: Math.round(at.right) }; }));
+        ok(middles.length === 6 && middles.every((one) => Math.abs(one.middle - middles[0].middle) <= 4 && one.right <= size.width), tag + ': the six controls stand on one row, inside the window (' + JSON.stringify(middles) + ')');
+      }
+      await page.screenshot({ path: path.join(SHOTS, 'duesrow-list-' + size.width + '-' + theme + '.png') });
       await page.click('[data-testid="tile-d31_60"]');
       ok(await page.locator('tr[data-party]').count() === TOTALS.d31_60.count, tag + ': a pressed figure keeps only its lines');
+      await page.waitForFunction(() => { const line = document.querySelector('tr[data-party="c5"]'); return !!line && /45/.test(line.cells[2].textContent); }, null, { timeout: 10000 }).catch(() => {});
+      ok(await page.evaluate(() => Array.from(document.querySelectorAll('tr[data-party]')).every((line) => line.cells[2].textContent.trim() === '45')), tag + ': under a figure every line says the days of that box\'s bill, also for a customer with an older one');
       await page.locator('[data-open]').first().press('Enter');
       await page.waitForSelector('[data-testid="duesrow-bills"]', { timeout: 10000 }).catch(() => {});
       ok(await page.locator('[data-testid^="dues-pay-"]').count() === 1 && await page.locator('[data-testid^="dues-remind-"]').count() === 1 && await page.locator('[data-testid^="bill-open-"]').count() === 1, tag + ': by the keyboard, a line opens with Receive, Remind and Open the bill');

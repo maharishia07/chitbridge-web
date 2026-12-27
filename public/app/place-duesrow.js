@@ -58,6 +58,7 @@
   }
   function lateWords(row) {
     if (state.tile === 'not_due') return esc(tx('not due'));
+    if (row.unread) return '…';
     if (row.days) return '<b class="dr-late">' + esc(String(row.days)) + '</b>';
     return row.due ? esc(txf('due {day}', { day: shopDay(row.due, 'short') })) : '—';
   }
@@ -129,7 +130,7 @@
   function openHTML(row) {
     var held = state.bills[row.id];
     if (!held) { readBills(row.id); return '<p role="status">' + esc(tx('Reading the bills…')) + '</p>' + actionsHTML(row); }
-    if (held.failed) return '<p role="alert">' + esc(tx('The bills could not be read')) + ' <button type="button" data-again="' + esc(row.id) + '">' + esc(tx('Try again')) + '</button></p>' + actionsHTML(row);
+    if (held.failure) return scrErr(held.failure, tx('the open bills'), 'CBDuesRow.retry()') + actionsHTML(row);
     var wanted = !onSuppliers() && state.tile ? AGE_BANDS[state.tile] : null;
     var bills = held.bills.filter(function (bill) { return !wanted || wanted.indexOf(bill.band) >= 0; });
     var more = held.total > held.bills.length ? '<p class="dr-note">' + esc(txf('Showing {n} of {m} bills', { n: held.bills.length, m: held.total })) + '</p>' : '';
@@ -146,10 +147,34 @@
       bkPbIngestMarks(reply);
       bkPbOf(id).ans = reply; /* the old bill buttons (Attach · Release · Answer) find their bill here */
     } catch (failure) {
-      mine.bills[id] = bkFailedRead('duesrow-bills', failure, tx('The bills could not be read'), { bills: [], total: 0 });
+      /* a seat that may not read bills (the auditor's) is not told something broke: the line opens to its actions */
+      mine.bills[id] = { bills: [], total: 0, failure: failure && failure.status !== 403 ? failure : null };
+      console.warn('duesrow: the bills of one line were not read', failure);
     }
     mine.reading[id] = false;
     if (state === mine) paintList();
+  }
+  /** under a box, a customer who also has an older bill: the days of the oldest bill of THIS box, the server's own count, a few reads at a time */
+  async function readBoxDays() {
+    var mine = state, tile = mine.tile;
+    if (onSuppliers() || !tile || mine.daysBusy) return;
+    var wanted = rowsOnScreen().filter(function (row) { return row.unread; }).slice(0, 6);
+    if (!wanted.length) return;
+    mine.daysBusy = true;
+    await Promise.all(wanted.map(function (row) { return readDaysOf(row.id, tile); }));
+    mine.daysBusy = false;
+    if (state === mine) paintList();
+  }
+  async function readDaysOf(id, tile) {
+    var held = state.data.rcv.filter(function (one) { return one.id === id; })[0], days = null;
+    try {
+      var reply = await api('booksPartyBills', { params: { id: id }, query: { side: 'customer', tab: 'open', band: tile, sort: 'days', dir: 'desc', limit: 1 } });
+      days = reply.bills && reply.bills[0] ? reply.bills[0].days_overdue : null;
+    } catch (failure) {
+      console.warn('duesrow: the days of one box were not read', failure);
+    }
+    held.boxDays = held.boxDays || {};
+    held.boxDays[tile] = days;
   }
   /* ── the two other views ── */
   function calendarHTML() {
@@ -204,25 +229,52 @@
     pane.innerHTML = paneHTML();
     page.querySelector('.dr-foot').innerHTML = footHTML();
     pane.scrollTop = top;
+    readBoxDays();
     var back = again && page.querySelector('[data-open="' + again + '"], [data-tile="' + again + '"]');
     if (back) back.focus({ preventScroll: true });
   }
-  /** the header line and the empty places once; the presses are heard on the page itself */
+  /** the header line and the empty places once; the presses are heard on the header and on the page. The controls stand on the title's own line when it has one (a phone: in the page) */
   function paintPage() {
-    state.body.innerHTML = '<div class="duesrow" data-testid="duesrow-page">' + headerHTML() + '<div class="dr-tiles cbtl-tiles" data-testid="duesrow-tiles"></div><div class="dr-pane"></div><div class="dr-foot"></div></div>';
-    var page = state.body.querySelector('.duesrow'), more = bkTitleMore();
-    if (more) more.innerHTML = ''; /* another page's words must not stand beside this title */
-    page.addEventListener('click', pressed);
-    page.addEventListener('change', chosen);
-    page.addEventListener('input', typed);
-    page.addEventListener('keydown', function (event) { if (event.key === 'Escape' && state.open) { var was = state.open; state.open = null; paintList(); var line = page.querySelector('[data-open="' + was + '"]'); if (line) line.focus(); } });
+    var more = root.innerWidth > 700 ? bkTitleMore() : null, old = bkTitleMore();
+    if (old) old.innerHTML = ''; /* another page's words must not stand beside this title */
+    state.body.innerHTML = '<div class="duesrow" data-testid="duesrow-page"><div class="dr-tiles cbtl-tiles" data-testid="duesrow-tiles"></div><div class="dr-pane"></div><div class="dr-foot"></div></div>';
+    var page = state.body.querySelector('.duesrow');
+    if (more) more.innerHTML = headerHTML();
+    else page.insertAdjacentHTML('afterbegin', headerHTML());
+    hear(page);
+    if (more) hear(more.firstElementChild);
     paintList();
     fitHeight();
   }
-  /** only the list scrolls: the page is as tall as what is left of the window (a phone scrolls as a whole) */
+  function hear(box) {
+    box.addEventListener('click', pressed);
+    box.addEventListener('change', chosen);
+    box.addEventListener('input', typed);
+    box.addEventListener('keydown', escaped);
+  }
+  function escaped(event) {
+    if (event.key !== 'Escape' || !state.open) return;
+    var was = state.open;
+    state.open = null;
+    paintList();
+    var line = state.body.querySelector('[data-open="' + was + '"]');
+    if (line) line.focus();
+  }
+  /** the box that would scroll the page: the nearest one that scrolls its own content, else the window */
+  function scrollerOf(node) {
+    for (var at = node.parentElement; at; at = at.parentElement) if (/auto|scroll/.test(root.getComputedStyle(at).overflowY)) return at;
+    return document.scrollingElement;
+  }
+  /** only the list scrolls: the page takes what is left of the window, less whatever still stands below it (a phone scrolls as a whole) */
   function fitHeight() {
     var page = state && state.body.querySelector('.duesrow');
-    if (page) page.style.height = root.innerWidth > 700 ? Math.max(360, root.innerHeight - page.getBoundingClientRect().top - 8) + 'px' : '';
+    if (!page) return;
+    page.style.height = '';
+    if (root.innerWidth <= 700) return;
+    var scroller = scrollerOf(page), height = root.innerHeight - page.getBoundingClientRect().top - 8;
+    page.style.height = Math.max(240, height) + 'px';
+    var over = scroller.scrollHeight - scroller.clientHeight; /* sum-ok: pixels */
+    if (over > 0) page.style.height = Math.max(240, height - over) + 'px';
   }
   function typed(event) {
     if (event.target.getAttribute('data-dr') !== 'words') return;
@@ -260,7 +312,6 @@
     ['data-sort', function (el) { state.sort = el.getAttribute('data-sort'); }],
     ['data-month', function (el) { state.month = monthStep(state.month, Number(el.getAttribute('data-month'))); }],
     ['data-ahead', function () { state.shownAhead = !state.shownAhead; }],
-    ['data-again', function (el) { delete state.bills[el.getAttribute('data-again')]; }],
     ['data-open', function (el) { var id = el.getAttribute('data-open'); state.open = state.open === id ? null : id; }]
   ];
   /** presses that leave the list as it is: the old pages' own doors */
@@ -363,6 +414,10 @@
       root.CBDuesRow.again = function () { paint(body, view); };
     }
   }
-  root.CBDuesRow = { paint: paint };
+  function retry() {
+    delete state.bills[state.open];
+    paintList();
+  }
+  root.CBDuesRow = { paint: paint, retry: retry };
   if (root.CBPlaces) root.CBPlaces.add('duesrow', paint);
 })(typeof window !== 'undefined' ? window : globalThis);

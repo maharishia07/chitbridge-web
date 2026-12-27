@@ -2,10 +2,17 @@
  * Every rule hangs under #bk_body .duesrow: the page's own "#bk_body button" rule carries an id, so a class alone would lose. Tokens only, so every theme holds.
  */
 #bk_body .duesrow { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-#bk_body .duesrow .dr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-#bk_body .duesrow .dr-gap { flex: 1; }
-#bk_body .duesrow .dr-head .inp { width: auto; min-height: 40px; margin: 0; }
-#bk_body .duesrow .dr-head input { width: 160px; }
+/* the header line: on the title's own line (.title-more, outside #bk_body) as one row whose search gives way first; on a phone it stands in the page and wraps */
+.dr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.dr-head .dr-gap { flex: 1 1 0; }
+.dr-head .inp { width: auto; max-width: none; margin: 0; min-height: 36px; padding-inline: 6px; font-size: 13px; }
+.dr-head input { width: 160px; }
+.titles:has(.title-more .dr-head) { flex-wrap: nowrap; }
+.title-more:has(.dr-head) { flex: 1 1 0; min-width: 0; }
+.title-more .dr-head { flex-wrap: nowrap; }
+.title-more .dr-head .inp { flex: 0 1 auto; min-width: 0; }
+.title-more .dr-head input.inp { flex: 1 1 60px; max-width: 200px; }
+.title-more .dr-head button { flex: none; white-space: nowrap; min-height: 36px; }
 #bk_body .duesrow .dr-tiles { flex: none; }
 #bk_body .duesrow .cbtl-tile { align-items: flex-start; text-align: start; background: var(--surface, var(--card)); }
 #bk_body .duesrow .cbtl-tile[aria-pressed='true'] { border: 2px solid var(--accent); background: var(--hover); }
@@ -37,13 +44,22 @@
 #bk_body .duesrow .dr-day { display: flex; flex-direction: column; min-height: 60px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; font-size: 13px; overflow-wrap: anywhere; }
 #bk_body .duesrow .dr-day.dr-has { background: var(--hover); }
 @media (max-width: 700px) {
-  #bk_body .duesrow .dr-head .inp, #bk_body .duesrow .dr-head input, #bk_body .duesrow .dr-acts button, #bk_body .duesrow button.dr-name { min-height: 44px; }
+  #bk_body .duesrow .dr-head .inp, #bk_body .duesrow .dr-acts button, #bk_body .duesrow button.dr-name { min-height: 44px; }
   #bk_body .duesrow .dr-pane { overflow-x: auto; }
   #bk_body .duesrow .dr-table td, #bk_body .duesrow .dr-table th { padding: 6px 4px; }
   #bk_body .duesrow .dr-bills li { grid-template-columns: minmax(0, 1fr) auto; }
   #bk_body .duesrow .dr-foot { max-height: none; }
 }
 @media print {
-  #bk_body .duesrow .dr-head .inp, #bk_body .duesrow .dr-tiles { display: none; }
+  .dr-head .inp, #bk_body .duesrow .dr-tiles { display: none; }
   #bk_body .duesrow .dr-pane { overflow: visible; border: 0; }
 }
+/* the widths on the title line, so that every word chosen can be read at 1138 wide: each choice as wide as its usual word, the search takes the rest */
+.title-more .dr-head { gap: 5px; }
+.title-more .dr-head .inp { font-size: 12.5px; padding-inline: 4px; }
+.title-more .dr-head select[data-dr="side"] { flex: none; width: 152px; }
+.title-more .dr-head select[data-dr="filter"] { flex: none; width: 100px; }
+.title-more .dr-head select[data-dr="view"] { flex: none; width: 84px; }
+.title-more .dr-head select[data-dr="down"] { flex: none; width: 96px; }
+.title-more .dr-head input.inp { min-width: 80px; }
+#bk_title_more .dr-head button { padding-inline: 9px; font-size: 12.5px; }
