@@ -1,6 +1,6 @@
 /* app/bank-flow-views.js — step 2 of the Bank flow, the one choice above the list: To answer · For later · Answered, so a line put off or added by mistake is always found again.
  * ID        BKS014
- * OWNS      bflViews (the lines of each choice) · bflViewRows (the ones a tick and Accept reach) · bflViewSelect (the drop-down with the counts) · bflViewWithoutList · bflShow · bflAnsweredHtml (the lines already in the books: what did it, and Undo)
+ * OWNS      bflViews (the lines of each choice) · bflViewRows (the ones a tick and Accept reach) · bflViewSelect (the drop-down with the counts) · bflViewWithoutList · bflTieHtml (the lines the three do not hold) · bflShow · bflAnsweredHtml (the lines already in the books: what did it, and Undo)
  * CALLED BY bank-flow-pick.js (bflPickHtml, bflTickAll, bflCommon, bflAccept)
  * FLOW      the page's ONE grouping (bghGroups) ──▶ open lines (bflPickRows), less or only the ones put off (bghLater) · 'done' lines ──▶ a table; Undo is the old page's own (bankMayUndo, bkbLineAct)
  * ⭐ NOTHING IS WORKED OUT OR POSTED HERE: every amount is the statement line's own, the account is the books entry's own words.
@@ -57,8 +57,9 @@ function bflDoneLineHtml(item, rows) {
 /** a signed or locked month says so before anything is taken back */
 function bflMonthShut(account, month, items) {
   const said = [], lock = typeof CBBankLock !== 'undefined' && typeof bkshMonthRows === 'function' && items.length ? CBBankLock.lockedOf(bkshMonthRows(), items[0].line.date) : null;
-  if (typeof bkcSigned === 'function' && bkcSigned(account, month)) said.push(tx('This month is signed off. Taking an entry back changes what was signed.'));
-  if (lock) said.push(txf('{m} is locked in your books.', { m: bkhMonthLong(month) }));
+  /* the server allows both: a signed month only stops "Undo this statement" (api lib/bank-statement-undo.js), and a locked one takes the reversal on the first open day (api lib/books-reversal-date.js), so Undo stays and the words say what happens */
+  if (typeof bkcSigned === 'function' && bkcSigned(account, month)) said.push(tx('This month is signed off. Taking an entry back changes the books it was signed on.'));
+  if (lock) said.push(txf('{m} is locked: a reversal is dated in the next open month.', { m: bkhMonthLong(month) }));
   return said.length ? '<p class="pe-warn" role="status" data-testid="bank-flow-shut">' + bkstE(said.join(' ')) + '</p>' : '';
 }
 function bflAnsweredHtml(account, month, items) {
@@ -66,12 +67,30 @@ function bflAnsweredHtml(account, month, items) {
   const rows = bghPageRows(), head = [['', ''], ['Date', ''], ['Bank transaction', ''], ['Money in', 'num'], ['Money out', 'num'], ['Account', '']];
   return bflMonthShut(account, month, items) + '<div class="bfl-scroll"><table class="bfl-table bfl-lines"><thead><tr>' + head.map((cell) => '<th class="' + cell[1] + '">' + (cell[0] ? bkstE(tx(cell[0])) : '') + '</th>').join('') + '</tr></thead><tbody>' + items.map((item) => bflDoneLineHtml(item, rows)).join('') + '</tbody></table></div>';
 }
+/** the month's statement lines the three choices do not hold, named, so the counts tie; and that Bank home's count holds the lines put off */
+function bflTieHtml(month, views) {
+  const said = [];
+  if (typeof bankPageNow === 'function' && typeof bkbLineRow === 'function') {
+    const total = (bankPageNow().rows || []).map(bkbLineRow).filter((row) => String(row.date).slice(0, 7) === month && row.status !== 'books').length; /* sum-ok: a count of the month's statement lines */
+    const counts = bankLineCounts(month);
+    let left = total - views.answer.length - views.later.length - views.answered.length; /* sum-ok: a count of lines */
+    const before = Math.max(0, Math.min(counts.opening, left));
+    if (before) said.push(txn('{count} line is from before your books start ({date}).', '{count} lines are from before your books start ({date}).', before, { date: bkDate(booksStartOf()) }));
+    left -= before; /* sum-ok: a count of lines */
+    const waits = Math.max(0, Math.min(counts.waiting, left));
+    if (waits) said.push(txn('{count} line waits for the owner.', '{count} lines wait for the owner.', waits, {}));
+    left -= waits; /* sum-ok: a count of lines */
+    if (left > 0) said.push(txn('{count} line is not in your books.', '{count} lines are not in your books.', left, {}));
+  }
+  if (views.later.length) said.push(txf('The count on Bank home includes the lines put off for later ({n}).', { n: views.later.length }));
+  return said.length ? '<p class="pe-note" data-testid="bank-flow-tie">' + bkstE(said.join(' ')) + '</p>' : '';
+}
 /** the choices with no tick list: Answered (the table), or a choice that has no line now */
 function bflViewWithoutList(account, month, views, choice) {
   const note = (words, testid) => '<p class="pe-note" data-testid="' + testid + '">' + bkstE(tx(words)) + '</p>';
   const body = bflViewNow() === 'answered' ? bflAnsweredHtml(account, month, views.answered)
     : bflViewNow() === 'later' ? note('No line is put off for later.', 'bank-flow-none-later')
       : views.later.length ? note('Only lines put off for later are left.', 'bank-flow-only-later') : bflRestHtml(month);
-  return '<section class="bfl-pick" data-testid="bank-flow-pick">' + bflFiguresHtml() + '<div class="bfl-tools">' + choice + '</div>' + body + '</section>';
+  return '<section class="bfl-pick" data-testid="bank-flow-pick">' + bflFiguresHtml() + '<div class="bfl-tools">' + choice + '</div>' + bflTieHtml(month, views) + body + '</section>';
 }
 if (typeof module !== 'undefined') module.exports = { bflViews, bflViewRows };

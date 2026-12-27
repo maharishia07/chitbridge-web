@@ -108,3 +108,5 @@
 .bfl-ic svg { width: 27px; height: 27px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .bfl-ic span { position: absolute; right: 0; top: 50px; background: #2a2418; color: #fff; border-radius: 7px; padding: 5px 10px; font-size: 14px; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 5; }
 .bfl-ic:hover span, .bfl-ic:focus-visible span { opacity: 1; }
+/* step 2 on a phone: the one choice stands on the find box's row, so it costs no line */
+@media (max-width: 700px) { .bfl-pick .bfl-tools .bfl-sel { flex: 0 0 auto; max-width: 10em; } .bfl-pick .bfl-tools .bfl-find { flex: 1 1 8em; min-width: 0; } }
