@@ -168,10 +168,10 @@ W.run('marks', async (w) => {
   });
   await w.step('O1b', 'the owner · W15-25: the queried row has a coloured bar on its LEFT edge; the one Needs you pill shows only what still waits for his answer; pressed again it shows all', async () => {
     const bar = await page.evaluate((id) => { const h = document.querySelector('[data-mark*="' + id + '"]'), r = h && h.closest('.cbl-row,.cbl-lrec'); return r ? { cls: r.className, shadow: getComputedStyle(r).boxShadow } : null; }, E[1]);
-    const chipTxt = await txt(T('cbl-needs-daybook'));
-    await page.click(T('cbl-needs-daybook')); await page.waitForTimeout(400);
-    const rowsOn = await page.locator('[data-mark] button[data-mk]').count(), pressed = await page.getAttribute(T('cbl-needs-daybook'), 'aria-pressed'); await shot('06c-owner-waiting-filter');
-    await page.click(T('cbl-needs-daybook')); await page.waitForTimeout(400);
+    const chipTxt = await txt(T('cbl-needs-daybook-rows'));
+    await page.click(T('cbl-needs-daybook-rows')); await page.waitForTimeout(400);
+    const rowsOn = await page.locator('[data-mark] button[data-mk]').count(), pressed = await page.getAttribute(T('cbl-needs-daybook-rows'), 'aria-pressed'); await shot('06c-owner-waiting-filter');
+    await page.click(T('cbl-needs-daybook-rows')); await page.waitForTimeout(400);
     const rowsAll = await page.locator('[data-mark] button[data-mk]').count();
     return { ok: !!bar && /mk-wait/.test(bar.cls) && /rgb/.test(bar.shadow) && /Needs you/.test(chipTxt) && pressed === 'true' && rowsOn >= 1 && rowsOn <= rowsAll && rowsAll === 2, saw: JSON.stringify(bar) + ' · ' + chipTxt + ' · pressed ' + pressed + ' · rows ' + rowsOn + ' → ' + rowsAll };
   });

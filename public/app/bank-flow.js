@@ -155,7 +155,8 @@ function bflTodoCell(data, account) {
   if (!bflFiles(data, account).length) return '';
   const open = bflOpen(data, account);
   if (open === 0) return '<span class="bfl-done">✓ ' + bkstE(tx('done')) + '</span>';
-  return bflTodoPress(data, account, open === null ? tx('Count the lines') : txn('{count} line to answer', '{count} lines to answer', open, {}));
+  const putOff = typeof bghLater === 'function' && bghLater(account).size > 0; /* the count is the statement's: it holds the lines put off for later, and says so */
+  return bflTodoPress(data, account, open === null ? tx('Count the lines') : txn('{count} line to answer', '{count} lines to answer', open, {}) + (putOff ? ' · ' + tx('put off ones included') : ''));
 }
 /** the row's button: it opens the oldest month with something open, else the newest statement's */
 function bflTodoPress(data, account, words) {
@@ -257,7 +258,7 @@ function bflFill(data) {
 }
 /* ── page 4: statements by month ── */
 function bflCellHtml(data, account, month) {
-  if (month > String(data.today || '').slice(0, 7)) return '<td></td>';
+  if (month > bkhThisMonth()) return '<td></td>';
   const id = 'bank-flow-cell-' + bkstE(account.account_id) + '-' + month, waits = bkcToAnswer(account, month), name = bkstAccountName(account) + ' · ' + bkhMonthLong(month);
   const look = bkcSigned(account, month) ? ['done', '✓', tx('Signed off')] : waits > 0 ? ['due', String(waits), txn('{count} line to answer', '{count} lines to answer', waits, {})] : bflFilesOf(data, account, month).length ? ['open', '·', tx('Not signed off')] : ['gap', tx('Add'), tx('No statement')];
   return '<td>' + bflPress(look[0] === 'gap' ? 'add' : 'month', account, month, '<span aria-hidden="true">' + bkstE(look[1]) + '</span><span class="sr-only">' + bkstE(name + ': ' + look[2]) + '</span>', id, 'bfl-cell is-' + look[0]) + '</td>';
@@ -308,7 +309,7 @@ function bflStepBody(data, account, month, tab) {
 /** steps 3 and 4: the figures or the sign-off once the statement is read, else the month's own row */
 function bflCheckBody(data, account, month, tab) {
   const row = bhcRows(data, account).filter((one) => one.month === month)[0], read = bflReadHtml(account, month, tab);
-  if (read) return read + (tab === 'months' && row && bkcSigned(account, month) ? bhtMonthRow(account, row) : '') ;
+  if (read) return read + (tab === 'months' && row && (typeof bflSigned === 'function' ? bflSigned(account, month) : bkcSigned(account, month)) ? bhtMonthRow(account, row) : ''); /* a sign-off the books moved under still has its Re-open here */
   return row ?'<div data-testid="bank-flow-month-row">' + bhtMonthRow(account, row) + '</div>' : '<p class="pe-note">' + bkstE(tx('No statement')) + '</p>';
 }
 /** the months before and after that have a statement, so nobody is held on one month */
@@ -326,7 +327,7 @@ function bflMonthHtml(data, account) {
 /** a door that names no month: the newest statement's */
 function bflNameMonth(data, account) {
   if (bankHubNow().month || bankHubNow().tab === 'statements') return;
-  bankHubNow().month = String((bhtNewestFile(account) || {}).period_to || data.today || '').slice(0, 7);
+  bankHubNow().month = String((bhtNewestFile(account) || {}).period_to || bkhThisMonth()).slice(0, 7);
 }
 /** one account's page: the month when one is named, else the account */
 function bflAccountPage(data, account) {

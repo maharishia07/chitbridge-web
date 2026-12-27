@@ -77,6 +77,18 @@ W.run('pl-compare', async (w) => {
       }
       await page.waitForSelector('[data-testid="pl-cols-table"] .cmp-chg', { timeout: 15000 });
       await page.waitForTimeout(600);
+      /* the change opens as a percent; the amounts are one pick away */
+      const percents = await page.locator('[data-testid="pl-cols-table"] tbody tr.bk-tot').last().innerText().then((said) => said.replace(/\s+/g, ' '));
+      if (vp.width < 620) {
+        const box = page.locator('select[data-testid="cmp-change"]');
+        if (!(await box.isVisible())) await page.locator('[data-testid="cmp-sheet"]').click({ timeout: 8000 });
+        await box.selectOption('amt');
+      } else {
+        await page.locator('[data-testid="cmp-change"]').click({ timeout: 8000 });
+        await page.locator('[data-testid="cmp-change-amt"]').click({ timeout: 8000 });
+      }
+      await page.waitForFunction(() => /8,000[.]00/.test((document.querySelector('[data-testid="pl-cols-table"]') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
+      await page.waitForTimeout(400);
       const s = await page.evaluate(() => ({
         heads: Array.from(document.querySelectorAll('[data-testid="pl-cols-table"] thead th')).map((one) => one.textContent),
         rows: Array.from(document.querySelectorAll('[data-testid="pl-cols-table"] tbody tr.bk-tot')).map((row) => Array.from(row.cells).map((one) => one.textContent.trim())),
@@ -92,8 +104,8 @@ W.run('pl-compare', async (w) => {
       const last = asked[asked.length - 1] || '';
       const heads = s.heads.join(' | ');
       const profit = (s.rows[s.rows.length - 1] || []).join(' | ');
-      const ok = /by=quarter/.test(last) && /count=4/.test(last) && !/from=|preset=/.test(last) && s.heads.length === 8 && /Jan – Mar 2026/.test(heads) && /to date/.test(heads) && /30,000\.00.*38,000\.00.*\+.*8,000\.00.*51,000\.00.*\+.*13,000\.00.*12,000\.00.*–/.test(profit) && s.sideways <= 1 && !s.hidden.length;
-      return { ok: ok && !errs.length && !production.length, saw: JSON.stringify({ asked: last, heads: s.heads, profit, sideways: s.sideways, hidden: s.hidden, error: errs[0] }) };
+      const ok = /by=quarter/.test(last) && /count=4/.test(last) && !/from=|preset=/.test(last) && s.heads.length === 8 && /Jan – Mar 2026/.test(heads) && /to date/.test(heads) && /30,000\.00.*38,000\.00.*\+.*8,000\.00.*51,000\.00.*\+.*13,000\.00.*12,000\.00.*–/.test(profit) && /30,000[.]00.*38,000[.]00.*[+]26[.]7%.*51,000[.]00.*[+]34[.]2%/.test(percents) && s.sideways <= 1 && !s.hidden.length;
+      return { ok: ok && !errs.length && !production.length, saw: JSON.stringify({ asked: last, heads: s.heads, percents, profit, sideways: s.sideways, hidden: s.hidden, error: errs[0] }) };
     });
     await ctx.close();
   }

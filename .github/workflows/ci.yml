@@ -924,6 +924,7 @@ jobs:
           node e2e/bank-flow-later.test.cjs
           node e2e/bank-flow-rest.test.cjs
           node e2e/bank-flow-waits.test.cjs
+          node e2e/bank-flow-views.test.cjs
           node e2e/books-ledger-order.test.cjs
           node tests/books-practice-bank.test.cjs
           node tests/books-places.test.cjs

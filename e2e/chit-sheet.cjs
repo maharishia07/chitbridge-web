@@ -182,14 +182,14 @@ async function route(S, r) {
     await p.waitForSelector('#cb_confirm [data-testid="confirm-ok"]', { timeout: 5000 });
     await p.click('#cb_confirm [data-testid="confirm-ok"]');
   }
-  async function open(S, width) {
+  async function open(S, width, bare) {   /* bare: a reader who never chose columns */
     const ctx = await b.newContext({ viewport: { width: width || 1360, height: 900 }, locale: 'en-IN', timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     await ctx.route('**/api/**', (r) => route(S, r));
-    await ctx.addInitScript(([shop]) => { try {
+    await ctx.addInitScript(([shop, noPick]) => { try {
       const b64 = (o) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
       const tok = b64({ alg: 'none' }) + '.' + b64({ identity_id: 'ent-books', identity_type: 'entity', exp: Math.floor(Date.now() / 1000) + 3600 }) + '.x';
-      localStorage.setItem('cb_sess', JSON.stringify({ token: tok, role: 'entity', name: shop })); localStorage.setItem('cb.db.viewas', 'A'); localStorage.setItem('cblist.daybook', JSON.stringify({ cols: ['date', 'desc', 'debit', 'credit', 'mark', 'no', 'kind', 'party', 'bill', 'how', 'counter'], view: 'grid' })); /* ACC-467: the Table opens on five columns; this walk reads the source link, bill and counter ones, so it picks the Table (a phone opens on Words, which has no source link) and the columns as a reader does */ } catch (_) {} window._firmLandingDone = true; /* RW3-25: the app shell is driven directly */ }, [SHOP]);
+      localStorage.setItem('cb_sess', JSON.stringify({ token: tok, role: 'entity', name: shop })); localStorage.setItem('cb.db.viewas', 'A'); if (!noPick) localStorage.setItem('cblist.daybook-rows', JSON.stringify({ cols: ['date', 'desc', 'debit', 'credit', 'mark', 'no', 'kind', 'party', 'bill', 'how', 'counter'], view: 'grid' })); /* ACC-467: the Table opens on a few columns; this walk reads the source link, bill and counter ones, so it picks the Table (a phone opens on Words, which has no source link) and the columns as a reader does; the one-row Day book keeps them under 'daybook-rows' */ } catch (_) {} window._firmLandingDone = true; /* RW3-25: the app shell is driven directly */ }, [SHOP]);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => threw.push(e.message));
     /* the Ledger lives on /accounts.html (the in-app door redirects there) — the sheet is opened from CB Accounts' own Day book */
@@ -210,9 +210,25 @@ async function route(S, r) {
   /* ── 1 · the counter bill, from the Day book ─────────────────────────────────────────────────────── */
   {
     const S = standIn(); const { ctx, p } = await open(S);
-    const head1 = await p.textContent('[data-testid="db-entry-JV/2026-27/000001"]');
-    ok(!/rung by|Maker not recorded|Made by|Books Shop/.test(head1), 'by == the shop\'s own name → the owner\'s entry names no maker (V2-03/ACC-501: posted_by role owner says nothing) — got ' + head1.replace(/\s+/g, ' ').slice(0, 120));
-    ok(!/Mani \(owner\)/.test(await p.textContent('[data-testid="db-head-JV/2026-27/000002"]')), 'another person is not marked (owner)');
+    /* the one-row Day book says the maker in the What cell's title and in the opened entry (ACC-501: nothing for the owner's own), not in a column of its own */
+    const makerSaid = async (no) => {
+      const row = '[data-testid="db-entry-' + no + '"]', opened = '[data-next="' + no + '"]';
+      const title = await p.getAttribute(row + ' .dbr-what', 'title');
+      await p.locator(row + ' [data-caret]').click(); await p.waitForSelector(opened);
+      const by = (await p.locator(opened + ' [data-testid="db-posted-by"]').allTextContents()).join(' ');
+      await p.locator(row + ' [data-caret]').click();
+      return { title: String(title), by };
+    };
+    const own = await makerSaid('JV/2026-27/000001'), other = await makerSaid('JV/2026-27/000002');
+    ok(own.by === '' && !/rung by|Maker not recorded|Made by|Books Shop/.test(own.title), 'by == the shop\'s own name → the owner\'s entry names no maker (V2-03/ACC-501: posted_by role owner says nothing) — got ' + own.title + ' | ' + own.by);
+    ok(/Made by Mani/.test(other.title) && /Made by Mani/.test(other.by) && !/\(owner\)/.test(other.title + other.by), 'another person is named, in the title and the opened entry, and is not marked (owner) — got ' + other.title + ' | ' + other.by);
+    { /* the Document column is off until a reader switches it on in the Columns chooser */
+      const fresh = await open(standIn(), 1360, true); const doc = fresh.p.locator('[data-testid="db-head-JV/2026-27/000002"]');
+      ok(await doc.count() === 0, 'the one-row Day book opens without the Document column');
+      await fresh.p.click('[data-testid="cols-btn-daybook-rows"]'); await fresh.p.check('input[data-col="bill"]'); await doc.first().waitFor({ state: 'attached', timeout: 8000 }).catch(() => {});
+      ok(await doc.count() === 1, 'the Columns chooser switches the Document column on');
+      await fresh.ctx.close();
+    }
     await B.wideRung(env); await B.openDuringBoot(env);   /* 3g · a chit opened before the boot list load finishes stays open */
     /* scroll the page down to a row far from the top, remember where */
     const scroller = await p.evaluateHandle(() => { let e = document.querySelector('[data-testid="db-entry-JV/2026-27/000001"]'); while (e && e !== document.documentElement) { if (e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return e; e = e.parentElement; } return document.scrollingElement; });

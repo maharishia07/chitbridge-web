@@ -151,7 +151,7 @@ function bhtMonthRow(account, row) {
   const kind = bhnKind(row), words = { signed: 'Signed', statement: 'Not signed', kept: 'Statement', none: 'No statement', check: 'Books changed after signing' }[kind];
   if (!words) return '';
   const cell = bkhCellOf(account, row.month), mine = BANK_HUB.month === row.month;
-  const look = bhnMonthLook(kind, row.month < String(bhtBankState().data.today || '').slice(0, 7)), open = bhtOpenHtml(account, row, kind, cell);
+  const look = bhnMonthLook(kind, row.month < bkhThisMonth()), open = bhtOpenHtml(account, row, kind, cell);
   return '<div class="bht-row' + (kind === 'none' || kind === 'check' ? ' gap' : '') + '" data-testid="bank-hub-month-' + row.month + '"' + (mine ? ' aria-current="true"' : '') + '><span class="grow">' + bhtMarkHtml(look) + '<b>' + bkstE(bkhMonthLong(row.month)) + '</b> · ' + bkstE(tx(words)) + (typeof bswHtml === 'function' ? bswHtml(account.code, row.month, bkstE) : '') + '</span>' + open + bkhReopenHtml(account, row.month, bkstE(account.account_id) + '-' + row.month) + '</div>';
 }
 /** the press that hands the signed months over as a file, drawn only when the account has a sign-off */
