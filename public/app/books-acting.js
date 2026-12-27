@@ -286,8 +286,7 @@
   /** the screen's name in the breadcrumb, when the screen changes without a repaint of the band */
   function setScreen(label) {
     var node = root.document.getElementById('ba_screen');
-    if (node && label) node.textContent = label;
-    var tag = label && root.document.querySelector && root.document.querySelector('#ba_band .bv-ro'); if (tag) tag.setAttribute('data-screen', label);
+    if (node && label) node.textContent = label; var tag = label && root.document.querySelector && root.document.querySelector('#ba_band .bv-ro'); if (tag) tag.setAttribute('data-screen', label);
   }
   /** ONE way back per page (the owner, 27 Dec): it is the breadcrumb. The button below is not shown; only the statement pages' one-line head (books-head.js), which hides the breadcrumb, shows it as its arrow. It goes up ONE level: from a screen of the books to the client's page, from the client's page to the practice list */
   function backLabel(onScreen) {
