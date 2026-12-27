@@ -218,6 +218,8 @@ const bflWarnWays = (data) => bflAsked(data).map((account) => bflWarnMonths(data
   bflPress('month', account, month, bkstE(bkstAccountName(account) + ' · ' + bkhMonthLong(month)), 'bank-home-warn-' + bkstE(account.account_id) + '-' + month, 'bks-btn')).join('')).join('');
 /** lines parked in Suspense, on the list and on an account's page: the old home's own strip (bank-suspense.js), its press to #bank/suspense; a failed read is its own card */
 const bflParkedHtml = (account) => (typeof bsuStripHtml === 'function' ? bsuStripHtml(account, BFL_SIGHT.blind || BANK_HOME.blind) : '');
+/** where the Bank's messages land (peBad · peOk · a refused sign-off): ONE slot on every page of the flow, under its title or steps; empty it takes no height */
+const BFL_SLOT = '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>';
 /** under the list, only when there is something: what the month-end record warns of, in the old Bank home's own words (cap-bank-home.js). A failed read of the sign-offs is said, never shown as no warning */
 function bflWarnsHtml(data) {
   const hidden = BFL_SIGHT.blind || BANK_HOME.blind;
@@ -225,11 +227,11 @@ function bflWarnsHtml(data) {
   const signed = hidden ? '' : bkhSignedLinesHtml(data), ways = hidden ? '' : bflWarnWays(data);
   const found = bflParkedHtml() + unread + (signed ? '<div class="pe-note bkh-signed" data-testid="bank-home-signed">' + signed + '</div>' : '') + bkhStatusHtml(data, hidden) + bkhCardFlagHtml(data, hidden) +
     (ways ? '<div class="bfl-tools" data-testid="bank-home-warn-ways">' + ways + '</div>' : '');
-  return found ? '<div data-testid="bank-home-warnings"><div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + found + '</div>' : '';
+  return found ? '<div data-testid="bank-home-warnings">' + found + '</div>' : '';
 }
 function bflHomeHtml(data) {
   const head = BFL_COLUMNS.map((column) => '<th class="' + column.cls + '">' + (column.words ? bkstE(tx(column.words) + (column.money && data.currency ? ', ' + data.currency : '')) : '') + '</th>').join('');
-  return '<div class="bfl" data-testid="bank-flow-home"><div class="bfl-scroll"><table class="bfl-table bfl-accounts"><thead><tr>' + head + '</tr></thead><tbody>' +
+  return '<div class="bfl" data-testid="bank-flow-home">' + BFL_SLOT + '<div class="bfl-scroll"><table class="bfl-table bfl-accounts"><thead><tr>' + head + '</tr></thead><tbody>' +
     bflInOrder(data).map((account) => bflRowHtml(data, account)).join('') + bflTotalHtml(data) + '</tbody></table></div>' + (BFL_SIGHT.blind ? bflBlindHtml() : bflUnreadHtml()) + bflWarnsHtml(data) + '</div>';
 }
 /** one account's books on the day of the bank's balance (today when it has no statement), said in its row → { books, bank } */
@@ -286,7 +288,7 @@ function bflCellHtml(data, account, month) {
   return '<td>' + bflPress(look[0] === 'gap' ? 'add' : 'month', account, month, '<span aria-hidden="true">' + bkstE(look[1]) + '</span><span class="sr-only">' + bkstE(name + ': ' + look[2]) + '</span>', id, 'bfl-cell is-' + look[0]) + '</td>';
 }
 function bflYearHtml(data) {
-  return '<div class="bfl" data-testid="bank-flow-year-page"><div class="bfl-tools">' + bflPress('list', null, '', bkstE(tx('Accounts')), 'bank-flow-accounts', 'bks-btn') + '</div><div class="bfl-scroll"><table class="bfl-table bfl-year"><thead><tr><th>' + bkstE(tx('Account')) + '</th>' +
+  return '<div class="bfl" data-testid="bank-flow-year-page"><div class="bfl-tools">' + bflPress('list', null, '', bkstE(tx('Accounts')), 'bank-flow-accounts', 'bks-btn') + '</div>' + BFL_SLOT + '<div class="bfl-scroll"><table class="bfl-table bfl-year"><thead><tr><th>' + bkstE(tx('Account')) + '</th>' +
     data.months.map((month) => '<th>' + bkstE(bkstMonth(month)) + '</th>').join('') + '</tr></thead><tbody>' +
     data.accounts.map((account) => '<tr><td>' + bkstE(bkstAccountName(account)) + '</td>' + data.months.map((month) => bflCellHtml(data, account, month)).join('') + '</tr>').join('') + '</tbody></table></div></div>';
 }
@@ -294,7 +296,7 @@ function bflYearHtml(data) {
 function bflAccountHtml(data, account) {
   const strip = bhnStrip(bhcRows(data, account), tx).filter((chip) => chip.kind), ends = bflEnds(data, account);
   const end = (month) => (ends[month] ? '<span data-testid="bank-flow-point-' + month + '">' + bkstE(bkMoney(ends[month].minor, ends[month].currency)) + '</span>' : '');
-  return '<div class="bfl" data-testid="bank-flow-account"><h3>' + bkstE(bkstAccountName(account)) + '</h3><p class="pe-note">' + bkstE(tx('The balance at the end of each statement. Press a month.')) + '</p>' + bflLine(data, account, true) +
+  return '<div class="bfl" data-testid="bank-flow-account"><h3>' + bkstE(bkstAccountName(account)) + '</h3>' + BFL_SLOT + '<p class="pe-note">' + bkstE(tx('The balance at the end of each statement. Press a month.')) + '</p>' + bflLine(data, account, true) +
     '<div class="bfl-months">' + strip.map((chip) => bflPress('month', account, chip.month, '<b>' + bkstE(bkstMonth(chip.month)) + '</b>' + end(chip.month) + '<span>' + bkstE(chip.words) + '</span>', 'bank-flow-month-' + chip.month)).join('') + '</div>' +
     '<details data-testid="bank-flow-statements"><summary>' + bkstE(tx('Earlier statements')) + '</summary>' + bhtStatementsHtml(account) + '</details></div>';
 }
@@ -342,7 +344,7 @@ function bflBesideHtml(data, account, month) {
 }
 function bflMonthHtml(data, account) {
   const month = bankHubNow().month, tab = bflStepOf(bankHubNow().tab);
-  return '<div class="bfl" data-testid="bank-flow-month"><h3>' + bkstE(bkhMonthLong(month) + ' · ' + bkstAccountName(account)) + '</h3>' + bflBesideHtml(data, account, month) + bflStepsHtml(account, month, tab) + bflStepBody(data, account, month, bankHubNow().tab) + '</div>';
+  return '<div class="bfl" data-testid="bank-flow-month"><h3>' + bkstE(bkhMonthLong(month) + ' · ' + bkstAccountName(account)) + '</h3>' + bflBesideHtml(data, account, month) + bflStepsHtml(account, month, tab) + BFL_SLOT + bflStepBody(data, account, month, bankHubNow().tab) + '</div>';
 }
 /* ── the page ── */
 /** draw the flow into the Bank host: false when the switch is off or the box has not answered */
@@ -363,9 +365,25 @@ function bflDrawn(host) {
   const account = bhtAccount();
   host.style.display = '';
   bflSight(data, () => bankStmtPaint());
+  const old = host.querySelector && host.querySelector('#bks_out'), said = old ? old.innerHTML : '';
   if (account) bflAccountDrawn(host, data, account);
   else bflListDrawn(host, data);
+  bflSaidKeep(host, said);
   return true;
+}
+/** the words said on this page outlive a repaint of the SAME page (the box read again); another page starts clean. Words that arrive are brought into sight */
+function bflSaidKeep(host, said) {
+  const place = [bankHubNow().acct, bankHubNow().month, bankHubNow().tab, BFL_PAGE.year].join('|'), same = host.bflPlace === place;
+  host.bflPlace = place;
+  const slot = host.querySelector && host.querySelector('#bks_out');
+  if (!slot) return;
+  if (typeof MutationObserver !== 'undefined') new MutationObserver(() => { if (slot.firstChild) slot.scrollIntoView({ block: 'nearest' }); }).observe(slot, { childList: true });
+  if (same && said) slot.innerHTML = said;
+}
+/** the next press on the page takes the last words away (a press inside them is theirs) */
+function bflSaidDone(event) {
+  const slot = document.getElementById('bks_out');
+  if (slot && slot.closest && slot.closest('.bfl') && event.target.closest && event.target.closest('button, summary, a') && !slot.contains(event.target)) slot.innerHTML = '';
 }
 /** one account drawn, its month named first */
 function bflAccountDrawn(host, data, account) {
@@ -401,5 +419,8 @@ function bflMenuHome(event) {
   BFL_PAGE.year = false;
   if (/^#bank\//.test(location.hash)) history.replaceState(null, '', '#bank');
 }
-if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', bflMenuHome, true);
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', bflMenuHome, true);
+  document.addEventListener('click', bflSaidDone, true);
+}
 if (typeof module !== 'undefined') module.exports = { bflOn, bflEnds, bflStepOf, bflApart, bflTotal };
