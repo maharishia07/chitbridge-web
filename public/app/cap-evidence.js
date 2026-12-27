@@ -267,7 +267,7 @@
   function heldHTML(held) {
     if (!held) return '';
     var day = root.CBLocale && root.CBLocale.date ? root.CBLocale.date(held.at, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-    var who = [held.by_name, held.by_firm, day].filter(Boolean).join(', ');
+    var who = [held.by_name, held.by_firm === held.by_name ? null : held.by_firm, day].filter(Boolean).join(', '); /* the firm's own login: its name once */
     return '<div class="ev-sub" data-testid="ev-held">' + esc(evidenceText(EVIDENCE_WORDS.heldBy).replace('{who}', who)) + '</div>';
   }
   /** the sheet's body: the flag's reason, where the entry's source is, and its files */
