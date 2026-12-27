@@ -82,7 +82,7 @@ function load(name, extra) {
     const seen = [], quiet = [], balAt = [];
     const parseCalls = [];
     const ctx = {
-      BANK_PAGE: { preset: 'Westpac' },
+      BANK_PAGE: { preset: 'Westpac' }, bankPageNow: () => ctx.BANK_PAGE,
       bkbLoad: (key, dflt) => held[key] || dflt,
       bkbCountry: () => 'AU',
       bkstBanks: () => [{ code: '1500', name: 'Everyday' }, { code: '1510', name: 'Savings' }, { code: '1520', name: 'Card clearing' }],

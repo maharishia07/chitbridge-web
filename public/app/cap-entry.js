@@ -206,7 +206,7 @@ async function enOpen(preset) {
 }
 /** the accounts read was refused: say so, and carry on with none */
 function enAccountsRefused(failure) {
-  toast(cbRefusalSaid(failure, tx('Could not read your accounts.')));
+  toast(cbRefusalSaid(failure, enAccountsUnread()));
   return { accounts: [] };
 }
 /** the dues read failed: logged, and the sheet opens without them */
@@ -551,7 +551,7 @@ function enStaffParent() {
 function enOwnField(k, lab, tid, v, on, select) {
   var door = EN_DOOR[k] || EN_DOOR.other,
     opened = EN.addOwn === k,
-    box = k !== 'ledger' && typeof bankNewOn === 'function' && bankNewOn() ? bankNewDoor(k) /* "Add a bank account": the one window of the Bank page, when that part is on */ : opened
+    box = k !== 'ledger' && typeof bankNewOn === 'function' && typeof bankNewDoor === 'function' && bankNewOn() ? bankNewDoor(k) /* "Add a bank account": the one window of the Bank page, when that part is on */ : opened
       ? '<span class="en-addown" data-testid="en-addown"><input data-cbsid="SCR022-I09" data-testid="en-addown-name" id="en_addown_name" maxlength="60" placeholder="' + esc(tx(door.hint)) + '" value="' + esc(EN.addOwnName || '') + '" oninput="EN.addOwnName=this.value"> <button data-cbsid="CMP007" type="button" class="en-btn pri" data-testid="en-addown-go" onclick="enOwnAdd(this.dataset.k)" data-k="' + esc(k) + '">' + esc(tx('Add account')) + '</button> <button data-cbsid="CMP003" type="button" class="en-btn" onclick="EN.addOwn=null;enPaint()">' + esc(tx('Cancel')) + '</button></span>' + (EN.addOwnErr ? '<span class="en-bad" role="alert">' + esc(EN.addOwnErr) + '</span>' : '')
       : '<button data-cbsid="CMP007" type="button" class="en-btn" data-testid="en-addown-open" data-k="' + esc(k) + '" onclick="EN.addOwn=this.dataset.k;EN.addOwnErr=&quot;&quot;;enPaint()">+ ' + esc(tx(door.open)) + '</button>';
   return '<label class="en-f"><span>' + esc(lab) + '</span>' + (select || enSelect(tid, enOwnOptions(), v, on)) + '</label>' + box;

@@ -62,6 +62,7 @@ assert.ok(band.includes('Privacy request') && !band.includes('Nothing open'), 'a
 
 /* the renewal box: the same number keeps the stored reference and so the check; another number or a file is a new record; a read that fails opens no box and says so */
 global.UI = { readiness: { clearances: [{ standard: 'std', doc: 'licence', verified_at: '2026-01-01', evidence_ref: 'AB 12' }] } };
+require('../public/app/chit-send.js'); /* the one mint the renewal box uses (CBChitSend), real: it sends through the api stood in above */
 const renew = new Function(read('public/app/cap-readiness-renew.js') + '\nreturn { rdPaper, rdKeptRef, rdEvidence, rdSave, rdRenewAsked };')();
 const paper = renew.rdPaper('std', 'licence');
 assert.strictEqual(renew.rdKeptRef(paper, null, ''), 'AB 12');
