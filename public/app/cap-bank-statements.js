@@ -242,8 +242,7 @@ function bkstBodyHtml() {
 }
 /** the home's page, top to bottom: the quiet line · the Add form when open (never at the bottom of a scroller) · the cards · the chart, then the notes, the kept files and the quiet "just read a file" */
 function bkstHomeHtml(ready) {
-  const cardsHtml = () => (typeof bankHubCardsHtml === 'function' ? bankHubCardsHtml(BKST.data) : bkcHeroHtml(BKST.data));
-  const cards = ready && BKST.data && BKST.data.accounts.length ? cardsHtml() : '';
+  const cardsHtml = () => (typeof bankHubCardsHtml === 'function' ? bankHubCardsHtml(BKST.data) : bkcHeroHtml(BKST.data)); const cards = ready && BKST.data && BKST.data.accounts.length ? cardsHtml() : '';
   const start = bkstStartHtml(ready);
   const add = ready && typeof bankNewButton === 'function' ? bankNewButton('bank-home-new') : '';
   if (start) return start + add;
