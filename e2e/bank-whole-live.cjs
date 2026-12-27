@@ -21,8 +21,11 @@ async function call(route, body) {
   const res = await fetch(process.env.API + route, { method: body ? 'POST' : 'GET', headers: Object.assign({ authorization: 'Bearer ' + shop.token, 'x-device-id': DEVICE }, body ? { 'content-type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
   return { status: res.status, body: await res.json().catch(() => ({})) };
 }
+/* DEMO=1: the shop a person is shown, with balances brought in (Everyday 8,000.00 held, Savings 2,000.00 held, the card 500.00 owed), so the books are not 0.00; no presses at the end. SHOPNAME names it. */
+const DEMO = process.env.DEMO === '1', SHOPNAME = process.env.SHOPNAME || 'Rig Australia shop';
+const START = DEMO ? { '06200012344417': 8000, '06200055559032': 2000, '45640000006620': -500 } : {};
 const csv = (digits, rows) => {
-  let balance = 0;
+  let balance = START[digits] || 0;
   const lines = rows.map(([day, words, out, into]) => {
     balance += into - out;
     return [day, words, out ? out.toFixed(2) : '', into ? into.toFixed(2) : '', balance.toFixed(2)].join(',');
@@ -47,7 +50,16 @@ async function accounts() {
     const kept = await call('/api/books/bank/last4', { account_id: three[at].account_id, last4 });
     ok(kept.status === 200, three[at].name + ': the last four digits are kept (' + kept.status + ')');
   }
+  if (DEMO) await openings(all, three);
   return three;
+}
+/** the balances brought in on the books' first day, the other side to the owner's capital */
+async function openings(all, three) {
+  const capital = all.filter((one) => !one.is_group && /capital/i.test(one.name))[0];
+  const rows = [{ code: three[0].code, dr_minor: 800000 }, { code: three[1].code, dr_minor: 200000 }, { code: three[2].code, cr_minor: 50000 }];
+  if (capital) rows.push({ code: capital.code, cr_minor: 950000 });
+  const made = await call('/api/books/opening', { rows, date: '2026-07-01' });
+  ok(made.status === 200, 'the opening balances are in (' + made.status + ' ' + JSON.stringify(made.body).slice(0, 200) + ')');
 }
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, name + '.png'), fullPage: true });
 /** the Add a statement button, the file, and whatever the page asks until it keeps it; returns what was asked */
@@ -85,24 +97,31 @@ async function home(page, name) {
   if (name) await shot(page, name);
   return flat(await page.locator('.bfl-accounts').innerText());
 }
-/** the card's lines, all ticked, one account and its tax answer for all, accepted */
+/** the card's lines answered as a person would: the fuel to the vehicle's account, the packaging to its own, each found by its words, ticked and accepted */
 async function answer(page, card) {
   await page.click(id('bank-flow-answer-' + card.account_id));
   await page.waitForSelector(id('bank-flow-pick'), { timeout: 40000 });
   await page.waitForTimeout(3000);
-  await page.click(id('bank-flow-all'));
-  const fee = await page.locator(id('bank-flow-common-account') + ' option').evaluateAll((list) => (list.filter((one) => /input-taxed|fuel|bank charges|office|expense/i.test(one.textContent))[0] || {}).value || '');
-  await page.selectOption(id('bank-flow-common-account'), fee);
-  const kind = page.locator(id('bank-flow-common-tax_kind'));
-  if (await kind.count() && !(await kind.inputValue())) await kind.selectOption({ index: 1 });
-  await page.waitForTimeout(2000);
-  await shot(page, '4-lines-answered');
-  await page.click(id('bank-flow-accept'));
-  await page.waitForTimeout(2000);
-  const confirm = page.getByRole('button', { name: 'Confirm', exact: true });
-  if (await confirm.count()) { await confirm.last().click(); await page.waitForTimeout(2500); }
-  await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
-  await page.waitForTimeout(9000);
+  for (const [at, [words, wanted]] of [['FUEL', [/fuel/i, /motor|vehicle/i]], ['PACKAGING', [/packag/i, /purchase/i, /suppl|material/i]]].entries()) {
+    await page.fill(id('bank-flow-find'), words);
+    await page.waitForTimeout(1000);
+    await page.click(id('bank-flow-all'));
+    const offered = await page.locator(id('bank-flow-common-account') + ' option').evaluateAll((list) => list.filter((one) => one.value).map((one) => [one.value, one.textContent]));
+    if (!at) console.log('  .. accounts offered: ' + offered.map((one) => flat(one[1])).join(' ; ').slice(0, 900));
+    const pick = wanted.map((test) => offered.filter((one) => test.test(one[1]))[0]).filter(Boolean)[0] || offered[0];
+    console.log('  .. ' + words + ' goes to ' + flat(pick[1]));
+    await page.selectOption(id('bank-flow-common-account'), pick[0]);
+    const kind = page.locator(id('bank-flow-common-tax_kind'));
+    if (await kind.count() && !(await kind.inputValue())) await kind.selectOption({ index: 1 });
+    await page.waitForTimeout(2000);
+    await shot(page, '4-lines-answered-' + words.toLowerCase());
+    await page.click(id('bank-flow-accept'));
+    await page.waitForTimeout(2000);
+    const confirm = page.getByRole('button', { name: 'Confirm', exact: true });
+    if (await confirm.count()) { await confirm.last().click(); await page.waitForTimeout(2500); }
+    await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
+    await page.waitForTimeout(9000);
+  }
   await shot(page, '5-accepted');
 }
 /** every icon and button of the Bank pages pressed once, each drawing its page: the list's icons, an account, a month, each step of the month, the months beside */
@@ -150,7 +169,7 @@ async function asFirm(browser, base, account) {
   const edge = asked.id || (asked.edge && asked.edge.id);
   if (edge) await send('/api/network/connections/' + edge + '/approve', shop.token, {});
   await send('/api/books-grants', shop.token, { grantee: firm.entity, preset: 'adviser', posting: 'adviser_posts', purpose: 'accountant of the books', expires_at: '2027-03-31', consent: true });
-  const { page } = await L.open(browser, base, firm.token, { width: 1366, height: 768 }, 'Rig Australia shop', '/accounts.html?acting=' + shop.entity + '#bank', 'body');
+  const { page } = await L.open(browser, base, firm.token, { width: 1366, height: 768 }, SHOPNAME, '/accounts.html?acting=' + shop.entity + '#bank', 'body');
   await page.evaluate(() => localStorage.setItem('cb_books_form', 'bankflow,addbank'));
   await page.reload();
   await page.waitForTimeout(6000);
@@ -161,7 +180,7 @@ async function asFirm(browser, base, account) {
   fs.mkdirSync(OUT, { recursive: true });
   const [main, savings, card] = await accounts();
   const { base } = await L.serve(), browser = await chromium.launch();
-  const { page } = await L.open(browser, base, shop.token, { width: 1366, height: 768 }, 'Rig Australia shop', '/accounts.html#bank', 'body');
+  const { page } = await L.open(browser, base, shop.token, { width: 1366, height: 768 }, SHOPNAME, '/accounts.html#bank', 'body');
   const thrown = [];
   page.on('pageerror', (failure) => thrown.push(failure.message.slice(0, 200)));
   try {
@@ -184,7 +203,7 @@ async function asFirm(browser, base, account) {
     const after = await home(page, '6-bank-after');
     console.log('  .. ' + after);
     ok(/agrees/.test(after) && /done/.test(after) && /8 to answer/.test(after), 'back on Bank the card agrees and is done; eight are left');
-    await press(page, 'owner', main);
+    if (!DEMO) await press(page, 'owner', main);
     if (process.env.FIRM) await asFirm(browser, base, main);
   } catch (failure) {
     fail++;
