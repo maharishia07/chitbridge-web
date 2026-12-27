@@ -47,12 +47,12 @@
     return at.toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' });
   }
 
-  var TILES = [['all', 'clients'], ['agree', 'agree'], ['differ', 'difference'], ['missing', 'statement missing']];
+  var TILES = [['all', 'clients'], ['agree', 'agree'], ['differ', 'difference'], ['unchecked', 'not checked']];
   var KEEP = {
     all: function () { return true; },
     agree: function (b) { return b.state === 'agree'; },
     differ: function (b) { return b.state === 'differ'; },
-    missing: function (b) { return !!b.statement_missing; }
+    unchecked: function (b) { return b.state !== 'agree' && b.state !== 'differ' && b.state !== 'not_shown'; }
   };
   /** the word under a client's difference when there is no figure */
   var STATE_WORDS = { agree: 'agrees', statement_missing: 'statement missing', no_statement: 'no statement', no_balance: 'no balance in the file', not_comparable: 'another currency', no_bank: 'no bank account yet', not_shown: 'costs not shared' };
@@ -166,7 +166,7 @@
   /** the whole view */
   function html(data) {
     var tiles = data.bank_books.tiles;
-    var counts = { all: tiles.clients, agree: tiles.agree, differ: tiles.differ, missing: tiles.statement_missing };
+    var counts = { all: tiles.clients, agree: tiles.agree, differ: tiles.differ, unchecked: tiles.not_checked };
     var rows = rowsOf(data);
     return '<div class="bpb" data-testid="firmbank"><div class="bp-head"><h2>' + escapeText(tr('All clients: bank against books')) + '</h2><span class="sub">' + escapeText(tr('to') + ' ' + dayText(data.bank_books.as_at)) + '</span><button type="button" class="bp-bandtab" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>' +
       '<div class="bpb-t">' + TILES.map(function (t) {
