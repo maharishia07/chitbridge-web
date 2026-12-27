@@ -1,7 +1,7 @@
 'use strict';
 // @type: unit
 /**
- * chart-lines-1227.test.cjs — Athi, 27 Dec: "draw x and y line and with amount": every chart of the shared drawing has its side line, its bottom line, light lines across and the currency once on top.
+ * chart-lines-1227.test.cjs — The owner, 27 Dec:"draw x and y line and with amount": every chart of the shared drawing has its side line, its bottom line, light lines across and the currency once on top.
  * OWNS      the proof for line, columns, money bars, the cash line, the control chart and the sideways bars (side line only, no second scale)
  * CALLED BY ci.yml (the unit checks)
  * CARD      26-reporting-mis-and-bi/charts

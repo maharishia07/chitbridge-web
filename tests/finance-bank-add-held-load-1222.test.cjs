@@ -138,7 +138,7 @@ function page(extra) {
   await say('bhdParse: the page\'s layout first, then each remembered one; the first that reads wins; none reading gives the last answer', async () => {
     const calls = [];
     const make = (readOn, preset) => page({
-      BANK_PAGE: { preset }, bkbCountry: () => 'AU', bhtBankState: () => ({ data: { accounts: [{ code: 'A' }] } }), blStoredFor: () => ({ preset: 'mem', columns: { d: 0 } }),
+      BANK_PAGE: { preset }, bankPageNow: () => ({ preset }),bkbCountry: () => 'AU', bhtBankState: () => ({ data: { accounts: [{ code: 'A' }] } }), blStoredFor: () => ({ preset: 'mem', columns: { d: 0 } }),
       CBBankRecon: { parse: (text, o) => { calls.push([text, o.preset, o.mapping, o.country, o.format]); return { ok: o.preset === readOn, tried: o.preset }; } },
     });
     const first = make('pg', 'pg');

@@ -1024,6 +1024,7 @@ jobs:
             e2e/attach-clip-one.test.cjs \
             e2e/audbs-same-asat.test.cjs \
             e2e/bank-answers-stay.test.cjs \
+            e2e/bank-flow-blind.test.cjs \
             tests/ui-identity-waiting.test.cjs \
             e2e/bank-cheque-loan-1141.test.cjs \
             e2e/bank-drawings-answer.test.cjs \

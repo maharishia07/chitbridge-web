@@ -1,7 +1,7 @@
 'use strict';
 /**
  * books-doing.test.cjs - How we are doing (app/place-doing.js on the shared shape app/figure-page.js): four figures, one chart of the pressed one, who owes whom and the next return
- * (the form Athi accepted on 27 Dec). It says what the overview read answered and no more; what was not read is said in words, never 0.00. No browser, made-up figures.
+ * (the form the owner accepted on 27 Dec). It says what the overview read answered and no more; what was not read is said in words, never 0.00. No browser, made-up figures.
  * String layer: every word of the page goes through tx / txf.
  */
 const assert = require('assert');

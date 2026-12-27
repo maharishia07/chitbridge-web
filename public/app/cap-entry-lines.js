@@ -62,6 +62,10 @@ function enLineDel(i) {
   if (EN.lines.length > 2) EN.lines.splice(i, 1);
   enPaint();
 }
+/** the one sentence for a chart of accounts that was not read */
+function enAccountsUnread() {
+  return tx('Could not read your accounts.');
+}
 /** the new bank account is read in and put in the field that asked for it */
 function enBankNew(k) {
   if (typeof bankNewOpen === 'function') bankNewOpen(async function (code) {
@@ -71,7 +75,7 @@ function enBankNew(k) {
       EN.v[k] = code;
       EN.pv = null;
     } catch (failure) {
-      toast(cbRefusalSaid(failure, tx('Could not read your accounts.')));
+      toast(cbRefusalSaid(failure, enAccountsUnread()));
     }
     enPaint();
   });
