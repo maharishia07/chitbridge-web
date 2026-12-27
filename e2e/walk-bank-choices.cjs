@@ -35,7 +35,7 @@ const across = (code, name) => ({ other: { code, name } }); /* the account on th
 
 /** the stand-in's books: two bank entries, and the reversal the Undo makes */
 function stand(signed) {
-  const S = { lines: [entry('e-fee', 'MJ/26-27/0001', '2026-09-01', 'Payment: bank charges', 'FEE0001', 0, 1000, across('6090', 'Bank charges')), entry('e-clean', 'MJ/26-27/0002', '2026-09-03', 'Payment: cleaning', 'CLN0002', 0, 4000, across('6100', 'Cleaning'))], reversed: [], signed: [] };
+  const S = { posts: [], lines: [entry('e-fee', 'MJ/26-27/0001', '2026-09-01', 'Payment: bank charges', 'FEE0001', 0, 1000, across('6090', 'Bank charges')), entry('e-clean', 'MJ/26-27/0002', '2026-09-03', 'Payment: cleaning', 'CLN0002', 0, 4000, across('6100', 'Cleaning'))], reversed: [], signed: [] };
   if (signed) S.signed = [{ period_from: '2026-09-01', period_to: '2026-09-30', at: '2026-10-02T01:00:00Z', by_name: 'Sam', difference_minor: 5800, tied: true, currency: 'AUD', seq: 1 }];
   S.reverse = (entryId) => {
     const was = S.lines.find((one) => one.entry_id === entryId);
@@ -46,8 +46,19 @@ function stand(signed) {
   };
   return S;
 }
+/** what an add leaves in the stand-in's books: the bank entry of that day and amount, so the line agrees on the next read; → the answer of POST /events */
+function added(S, body) {
+  const minor = Math.round(Number(body.amount) * 100), n = S.lines.length + 1, entry_no = 'MJ/26-27/' + String(100 + n).padStart(4, '0'); /* sum-ok: the stand-in's own books */
+  S.lines.push(entry('e-new-' + n, entry_no, body.date, 'Payment: bank charges', null, 0, minor, across('6090', 'Bank charges')));
+  return Object.assign({ kind: body.kind, payee_id: null }, { ok: true, entry_id: 'e-new-' + n, entry_no, posting_date: body.date, doc_date: body.date, moved: false, lines: 2, items: 0, note: null });
+}
 function answer(S, route) {
   const request = route.request(), url = new URL(request.url()), at = url.pathname, method = request.method();
+  if (method === 'POST' && (at === '/api/books/events' || at === '/api/books/events/batch')) {
+    const body = request.postDataJSON();
+    S.posts.push({ at, body });
+    return json(route, 200, at.endsWith('batch') ? { results: body.events.map((one) => added(S, one)) } : added(S, body));
+  }
   const reverse = /^\/api\/books\/entries\/([^/]+)\/reverse$/.exec(at);
   if (reverse && method === 'POST') return json(route, 200, S.reverse(decodeURIComponent(reverse[1])));
   if (at === '/api/entities/me') return json(route, 200, { entity: { display_name: 'Sample Couriers', currency_code: 'AUD', ledger_on: true } });
@@ -62,7 +73,7 @@ function answer(S, route) {
     return json(route, 200, books.ledger('1500', 'Bank', S.lines, { currency: 'AUD', from: url.searchParams.get('from'), to: url.searchParams.get('to'), opening_minor: 100000, closing_minor: closing }));
   }
   if (at === '/api/books/periods' && method === 'GET') return json(route, 200, books.periods([]));
-  if (at === '/api/books/events' && method === 'GET') return json(route, 200, books.eventsAnswer({ events: [], picks: {} }));
+  if (at === '/api/books/events' && method === 'GET') return json(route, 200, books.eventsAnswer({ events: [], picks: { mode: ['cash', 'bank'], expense_class: [{ role: 'bank_charges', code: '6090', name: 'Bank charges' }] } }));
   if (at === '/api/books/bank/statement-files' && method === 'GET') {
     const month = url.searchParams.get('to') || '2026-11', months = [];
     for (let back = Number(url.searchParams.get('months') || 6) - 1; back >= 0; back--) months.push(new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 - back, 1)).toISOString().slice(0, 7));
@@ -199,6 +210,40 @@ function answer(S, route) {
     ok((await signed.page.locator('[data-testid^="bank-home-reopen-"]').count()) >= 1, 'the press leads to step 4, where Re-open is');
     await signed.page.screenshot({ path: path.join(SHOTS, 'bank-choices-7-step4-1366.png') });
     await signed.context.close();
+
+    /* THE WORK ITSELF: one line added from its card, then two ticked lines accepted. Each 12.00 out, to Bank charges */
+    const work = stand(false), books2 = await open(work), at = books2.page;
+    await toStepTwo(at);
+    const lineOf = (words) => at.locator(id('bank-flow-line')).filter({ hasText: words });
+    const pick = async (words) => {
+      await lineOf(words).locator(id('bank-flow-own-account')).selectOption('bank_charges');
+      await at.waitForTimeout(800);
+      const tax = lineOf(words).locator(id('bank-flow-own-tax_kind'));
+      if (await tax.count() && !await tax.inputValue()) await tax.selectOption({ index: 1 });
+      await at.waitForTimeout(500);
+    };
+    const said = (body) => JSON.stringify(body);
+    const right = (body, date) => Number(body.amount) === 12 && body.date === date && /bank_charges/.test(said(body));
+    await pick('CAR WASH NORTH');
+    await lineOf('CAR WASH NORTH').locator(id('bank-flow-answer') + ', ' + id('bank-flow-change')).click();
+    await at.locator(id('bank-row-add')).click({ timeout: 15000 });
+    await at.waitForTimeout(5000);
+    ok(work.posts.length === 1 && work.posts[0].at === '/api/books/events' && right(work.posts[0].body, '2026-09-07'), 'Add from the card: one request, 12.00 of 7 Sep to Bank charges (saw ' + said(work.posts) + ')');
+    ok((await lineOf('CAR WASH NORTH').count()) === 0 && await choices(at) === 'To answer (5) / For later (0) / Answered (3)', 'the line leaves To answer and the count is one less (saw ' + await choices(at) + ')');
+    const under = await at.evaluate(() => { const c = document.querySelectorAll('.bfl-card-row'); return c.length === 1 ? c[0].previousElementSibling.textContent : String(c.length) + ' cards'; });
+    ok(/PUMP HOUSE/.test(under), 'the next line\'s card is open (saw ' + flat(under).slice(0, 80) + ')');
+    await at.screenshot({ path: path.join(SHOTS, 'bank-choices-8-added-1366.png') });
+    await pick('PUMP HOUSE');
+    await pick('MILK BAR');
+    for (const words of ['PUMP HOUSE', 'MILK BAR']) if (!await lineOf(words).locator(id('bank-flow-tick')).isChecked()) await lineOf(words).locator(id('bank-flow-tick')).check();
+    await at.click(id('bank-flow-accept'));
+    await at.getByRole('button', { name: 'Yes, add them' }).click({ timeout: 15000 });
+    await at.waitForTimeout(6000);
+    const run = work.posts.slice(1), sent = [].concat(...run.map((one) => one.body.events || [one.body]));
+    ok(sent.length === 2 && right(sent[0], '2026-09-09') && right(sent[1], '2026-09-11'), 'Accept with two ticked: those two, 12.00 each, 9 and 11 Sep, to Bank charges (saw ' + said(run) + ')');
+    ok((await lineOf('PUMP HOUSE').count()) + (await lineOf('MILK BAR').count()) === 0 && await choices(at) === 'To answer (3) / For later (0) / Answered (5)', 'both leave To answer and Answered has five (saw ' + await choices(at) + ')');
+    await at.screenshot({ path: path.join(SHOTS, 'bank-choices-9-accepted-1366.png') });
+    await books2.context.close();
   } catch (failure) {
     ok(false, 'the walk stopped: ' + String(failure && failure.message).slice(0, 400));
   }

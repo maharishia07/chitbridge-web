@@ -20,6 +20,9 @@
  *   B9  rule 13 — light AND dark at 1366 and 390: AA contrast of every text, no inner sideways scroll, no clipped text, no floating control over the
  *       list, no link to app.html, the copy within the budget
  *
+ * ⚠ NOT THE DEFAULT PAGE: B1-B11, B13 and B0 walk the page a shop gets WHEN THE STATEMENTS BOX DOES NOT ANSWER (the stand-in gives no /bank/statement-files): the file is read
+ *   on the device and "Answer the lines" opens the one-line screen. The page a shop normally gets is the Bank flow: B12 and B9 here, and walk-bank-choices.cjs.
+ *
  *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-bank-rec.cjs
  * Screenshots: e2e/shots/walk-bank-rec-*.png
  */
@@ -343,10 +346,72 @@ function stand() {
   ok('B11', (await p.locator('[data-testid="bank-list"]').count()) === 1 && (await p.locator('[data-testid="bank-brs-print"]').count()) === 0, 'B22: Back to the lines shows the lines again and leaves the reconciliation');
   await ctx.close();
 
-  /* ── B12 · step 2 as a shop gets it: the list, a line's card, the next line's card, an account picked in the row. The one-line screen with Previous / Next is no longer
-     reached by any press (bank-window.js bwnDoor: every "Answer" door ends on step 2). The summary screen's own presses (B73, B74, B79, B17, B18) are not walked here now ── */
-  S.box = true;
+  /* ── B13 · the statements box did not answer: the summary and the one-line screen, each button pressed for what it must do (MAP-new-1, slice 2) ── */
+  ({ ctx, p } = await open(S, {}));
+  await load(p);
   const sel = (t) => '[data-testid="' + t + '"]';
+  const ofWords = async () => ((await p.locator(sel('bank-line-of')).count()) ? (await p.textContent(sel('bank-line-of'))).trim() : '');
+  const listN = () => p.locator(sel('bank-list') + '.cbl [data-status]').count();
+  const nAll = await listN();
+  await p.click(sel('bank-all-summary'));   /* B79 */
+  await p.waitForSelector(sel('bank-summary-answer'), { timeout: 6000 }).catch(() => {});
+  ok('B13', (await p.locator(sel('bank-summary-answer')).count()) === 1 && (await listN()) === 0, 'B79: "Summary" leaves the list and shows the summary with its one button (' + nAll + ' lines were listed)');
+  await p.click(sel('bank-more')); /* bank-redesign-1218: Details sits in the one ... menu */
+  await p.click(sel('bank-summary-details-open'));   /* B73 */
+  const dOpen = await p.getAttribute(sel('bank-summary-details-open'), 'aria-expanded');
+  const dTotals = (await p.locator(sel('bank-summary-totals')).isVisible()) ? (await p.textContent(sel('bank-summary-totals'))).trim() : '';
+  ok('B13', dOpen === 'true' && dTotals.length > 5, 'B73: Details opens the totals under the summary ("' + dTotals.replace(/[0-9]/g, '#').slice(0, 50) + '")');
+  await p.click(sel('bank-more'));
+  await p.click(sel('bank-summary-details-open'));
+  ok('B13', (await p.getAttribute(sel('bank-summary-details-open'), 'aria-expanded')) === 'false' && !(await p.locator(sel('bank-summary-totals')).isVisible()), 'B73: Details again folds them');
+  await p.click(sel('bank-summary-all'));   /* B74 */
+  await p.waitForSelector(sel('bank-list') + '.cbl [data-status]', { timeout: 6000 }).catch(() => {});
+  ok('B13', (await listN()) === nAll && nAll >= 6, 'B74: "See all lines" lists every line again (' + (await listN()) + ' of ' + nAll + ')');
+  await p.click(sel('bank-all-summary'));
+  await p.waitForSelector(sel('bank-summary-answer'), { timeout: 6000 });
+  await p.click(sel('bank-summary-answer'));   /* B72 */
+  await p.waitForSelector(sel('bank-line-screen'), { timeout: 6000 }).catch(() => {});
+  const first = await ofWords();
+  ok('B13', /\b1\b/.test(first) && (await p.locator(sel('bank-line-prev')).isDisabled()), 'B72: "Answer the lines" is not a dead press without the box: it opens the first line (' + first + ') with Previous held');
+  await p.click(sel('bank-line-next'));   /* B77 */
+  const second = await ofWords();
+  ok('B13', second !== first && /\b2\b/.test(second) && (await p.locator(sel('bank-line-prev')).isEnabled()), 'B77: Next moves to the second line (' + second + ') and frees Previous');
+  await p.click(sel('bank-line-prev'));   /* B76 */
+  ok('B13', (await ofWords()) === first && (await p.locator(sel('bank-line-prev')).isDisabled()), 'B76: Previous returns to the first line (' + (await ofWords()) + ')');
+  /* the Add button is held until the line has an answer ready: step on to the first line that has one */
+  for (let i = 0; i < 3 && !(await p.locator(sel('bank-line-add')).isEnabled()); i++) await p.click(sel('bank-line-next'));
+  const was = await ofWords();
+  ok('B13', await p.locator(sel('bank-line-add')).isEnabled(), 'B78: a line with its answer ready has Add this line live (' + was + ')');
+  const wr = writes().length;
+  await p.click(sel('bank-line-add'), { timeout: 5000 }).catch(() => {});   /* B78: a held button fails the check above, not the whole walk */
+  await p.waitForFunction(() => /Not added:/.test((document.querySelector('[data-testid="bank-line-host"]') || {}).textContent || ''), null, { timeout: 5000 }).catch(() => {});
+  /* this line is the bank-only one (no party yet): the owner's Add is refused with the words that say why, and nothing is written (the refusal sentence only: no row words in the log) */
+  const said = (await p.locator(sel('bank-line-host')).count()) ? (((await p.textContent(sel('bank-line-host'))).match(/Not added: [^.]*\./) || [''])[0]) : '';
+  ok('B13', said.length > 12 && writes().length === wr, 'B78: "Add this line" with no party picked is refused with its words and writes nothing ("' + said + '")');
+  await p.click(sel('bank-line-back')).catch(() => {});   /* B75 */
+  await p.waitForSelector(sel('bank-summary-answer') + ',' + sel('bank-summary-all'), { timeout: 6000 }).catch(() => {});
+  ok('B13', (await p.locator(sel('bank-line-screen')).count()) === 0 && (await p.locator(sel('bank-summary-all')).count()) === 1, 'B75: "Summary" leaves the line screen for the summary');
+  /* B18 Add to your books opens the sheet (POP092) · B17 Close keeps the page and writes nothing */
+  await p.click(sel('bank-summary-all'));
+  await p.waitForSelector(sel('bank-list') + '.cbl [data-status]', { timeout: 6000 });
+  const sheetBtn = p.locator(sel('bank-sheet-open'));
+  const w1 = writes().length;
+  if (await sheetBtn.count() && await sheetBtn.isEnabled()) {
+    await sheetBtn.click();   /* B18 */
+    await p.waitForSelector(sel('bank-sheet-title'), { timeout: 6000 }).catch(() => {});
+    ok('B13', (await p.locator('dialog[open]').count()) === 1 && /Add to your books/.test(await p.locator('dialog[open]').innerText()), 'B18: "Add to your books" opens the sheet');
+    await p.click(sel('bank-sheet-close'));   /* B17 */
+    await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 10000 }).catch(() => {});
+    await p.waitForSelector(sel('bank-list') + '.cbl [data-status]', { timeout: 10000 }).catch(() => {});   /* closing the sheet reads the statement again: the rows are back when it is done, not at the instant the dialog goes */
+    ok('B13', (await p.locator('dialog[open]').count()) === 0 && writes().length === w1 && (await listN()) >= 6, 'B17: Close on the sheet closes it, the list stays, nothing is written');
+  } else {
+    ok('B13', false, 'B18: the Add to your books button is on the list and live (' + (await sheetBtn.count()) + ' found)');
+  }
+  await ctx.close();
+
+  /* ── B12 · step 2 as a shop gets it: the list, a line's card, the next line's card, an account picked in the row. The one-line screen with Previous / Next is no longer
+     reached by any press here (bank-window.js bwnDoor: every "Answer" door ends on step 2). A real Add and Accept are walk-bank-choices' last steps ── */
+  S.box = true;
   const toStepTwo = async (pg) => {
     await pg.locator('[data-testid^="bank-flow-open-"]').first().click();
     await pg.click(sel('bank-flow-month-2026-09'));
