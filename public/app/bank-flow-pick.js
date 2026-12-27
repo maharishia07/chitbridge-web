@@ -73,7 +73,7 @@ const bflAsksKind = () => true;
 /** the payee window's own two lists (account, tax kind), for the bar and for one line */
 function bflSelects(testid, picked, call, key) {
   const chart = bulkChart();
-  const select = (field, label, list, valueOf, nameOf) => '<select data-cbsid="CMP005" class="inp bfl-sel" data-testid="' + testid + '-' + field + '" data-key="' + bkstE(key || '') + '" aria-label="' + bkstE(label) + '" onchange="' + call + '(\'' + field + '\',this.value,this.dataset.key)">' +
+  const select = (field, label, list, valueOf, nameOf) => '<select data-cbsid="CMP005" class="inp bfl-sel" data-testid="' + testid + '-' + field + '" data-key="' + bkstE(key || '') + '" aria-label="' + bkstE(label) + '" data-call="' + call + '" data-field="' + field + '" onchange="window[this.dataset.call](this.dataset.field,this.value,this.dataset.key)">' +
     '<option value="">' + bkstE(label) + '</option>' + list.map((one) => '<option value="' + bkstE(valueOf(one)) + '"' + (picked[field] === valueOf(one) ? ' selected' : '') + '>' + bkstE(nameOf(one)) + '</option>').join('') + '</select>';
   const byNumber = chart.expense.slice().sort((a, b) => bflNumber(a.role).localeCompare(bflNumber(b.role), undefined, { numeric: true }));
   return select('account', tx('Account'), byNumber, (one) => one.role, (one) => bflNamed(one.role, one.name)) + (picked.account && bflAsksKind() ? ' ' + select('tax_kind', bulkTaxName(), chart.taxKinds, (one) => one.id, (one) => one.name) : '');
@@ -150,8 +150,19 @@ function bflCommonHtml(count) {
 function bflCommonPressHtml(count) {
   return count ? '<button type="button" data-cbsid="CMP005" class="bks-btn bfl-common-press" data-testid="bank-flow-common-press" aria-expanded="' + !!BFL_PICK.commonOpen + '" onclick="bflCommonPress()">' + bkstE(tx('Choose account')) + '</button>' : '';
 }
+/* the phone's account choice shuts on Escape, through the one helper every box uses */
+var bflExit = null;
+function bflOfferEscape() {
+  if (bflExit || typeof CBSheetKeys === 'undefined') return;
+  bflExit = CBSheetKeys.exit(null, {
+    open: () => BFL_PICK.commonOpen && !!document.querySelector('[data-testid="bank-flow-common"].is-open'),
+    close: () => { BFL_PICK.commonOpen = false; bankStmtPaint(); },
+    opener: () => null
+  });
+}
 function bflCommonPress() {
   BFL_PICK.commonOpen = !BFL_PICK.commonOpen;
+  bflOfferEscape();
   bankStmtPaint();
 }
 /** the one tick for the tax invoices of the ticked lines that need one; '' when none does */
@@ -216,7 +227,7 @@ function bflPickHtml(account, month) {
   const rows = bflPickRows(month);
   if (!rows.length) return bflFiguresHtml() + bflRestHtml(month);
   const shown = bflShown(rows), find = '<input type="search" data-cbsid="CMP005" class="inp bfl-find" data-testid="bank-flow-find" placeholder="' + bkstE(tx('Find a name or an amount')) + '" aria-label="' + bkstE(tx('Find a name or an amount')) + '" value="' + bkstE(BFL_PICK.find) + '" oninput="bflFind(this.value)">';
-  const press = (on, testid, words) => '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="' + testid + '" onclick="bflTickAll(' + on + ')">' + bkstE(words) + '</button>';
+  const press = (on, testid, words) => '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="' + testid + '" data-on="' + on + '" onclick="bflTickAll(this.dataset.on === \'true\')">' + bkstE(words) + '</button>';
   return '<section class="bfl-pick" data-testid="bank-flow-pick">' + bflFiguresHtml() + '<div class="bfl-tools">' + find + press(true, 'bank-flow-all', tx('Select all')) + press(false, 'bank-flow-none', tx('Select none')) + '</div>' +
     '<div class="bfl-scroll"><table class="bfl-table bfl-lines"><thead><tr><th></th><th>' + bkstE(tx('Date')) + '</th><th><button type="button" data-cbsid="CMP005" class="bks-link" data-testid="bank-flow-sort" aria-pressed="' + BFL_PICK.byPayer + '" onclick="bflSortPayer()">' + bkstE(tx('Bank transaction')) + '</button></th><th class="num">' + bkstE(tx('Money in')) + '</th><th class="num">' + bkstE(tx('Money out')) + '</th><th>' + bkstE(tx('Account')) + '</th></tr></thead><tbody>' + shown.map(bflLineHtml).join('') + '</tbody></table></div>' + bflBarHtml(rows, shown) + '</section>';
 }
@@ -275,7 +286,7 @@ function bflAccept() {
   if (!keys.length || bulkSheet().posting || (typeof bghMayAct === 'function' && !bghMayAct()) || typeof confirmAsk !== 'function') return;
   if (ticked.some((row) => !row.ready && !bflAsksInvoice(row))) return bflShowUnanswered();
   if (bulkAskFirst(bflAccept)) return;
-  window.bkPostNote = '';
+  delete window.bkPostNote; /* cap-bank-post.js owns the note; this run has said it */
   if (BANK_ROW.key) bgrToggle(BANK_ROW.key); /* an open card is closed first: the run is for the ticked lines, not the one */
   const invoiced = ticked.filter((row) => bflAsksInvoice(row) || bflAsksAgain(row));
   invoiced.forEach((row) => bulkSheet().ctl.invoice(row.item.key, BFL_PICK.holds ? 'held' : 'waits')); /* an empty tick is an answer too: the tax waits */

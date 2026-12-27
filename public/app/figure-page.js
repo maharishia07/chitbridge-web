@@ -17,7 +17,7 @@
     const inner = '<span class="cb-figure-name">' + root.esc(item.label) + (item.href ? ' <span aria-hidden="true">↗</span>' : '') + '</span><strong>' + root.esc(item.figure) + '</strong>' + notes;
     const mark = ' class="cb-figure-item' + (item.warn ? ' cb-figure-warn' : '') + '" data-testid="cb-figure-item-' + root.esc(item.key) + '"';
     if (item.href) return '<a' + mark + ' href="' + root.esc(item.href) + '">' + inner + '</a>';
-    return '<button type="button"' + mark + ' data-cb-figure-key="' + root.esc(item.key) + '" aria-pressed="' + (item.key === pressed) + '">' + inner + '</button>';
+    return '<button data-cbsid="CMP105-B01" type="button"' + mark + ' data-cb-figure-key="' + root.esc(item.key) + '" aria-pressed="' + (item.key === pressed) + '">' + inner + '</button>';
   }
   /** does the app's own heading already say this page's name */
   function headingSays(title) {

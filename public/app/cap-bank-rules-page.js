@@ -4,7 +4,7 @@
  * FLOW      the menu → the accounts and the rules are read → one table → a row's buttons → POST /bank/rules → read again → painted again
  * ⭐ ONE FORM: a rule made here and a rule made from a bank line are the same window (cap-bank-written-rules bkwFormHtml); this file only fills it.
  * ⭐ Only what is recorded is shown: nothing is counted or guessed here. An auditor has no menu line and, by the typed address, the usual refusal.
- * ID        BKS017
+ * ID        BKS029
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-finance
  * RISK      money (the entry a later line is proposed with)
@@ -40,17 +40,17 @@ const bkpPosting = (row) => (typeof bkrpWords === 'function' ? bkrpWords(row) : 
 function bkpMoves(row) {
   const own = (BANK_RULES.conditions || []).filter((one) => !one.general), at = own.indexOf(row), id = escJs(row.id);
   if (!BANK_RULES.ordered || at < 0 || own.length < 2) return '';
-  return (at > 0 ? ' ' + bkpButton('BKS017-B75', 'bkp-up', tx('Move up'), 'bkwSend({ act: \'up\', id: \'' + id + '\' })') : '') +
-    (at < own.length - 1 ? ' ' + bkpButton('BKS017-B76', 'bkp-down', tx('Move down'), 'bkwSend({ act: \'down\', id: \'' + id + '\' })') : '');
+  return (at > 0 ? ' ' + bkpButton('BKS029-B75', 'bkp-up', tx('Move up'), 'bkwSend({ act: \'up\', id: \'' + id + '\' })') : '') +
+    (at < own.length - 1 ? ' ' + bkpButton('BKS029-B76', 'bkp-down', tx('Move down'), 'bkwSend({ act: \'down\', id: \'' + id + '\' })') : '');
 }
 /** one written rule: its conditions, for whom, what it posts, who and when, its buttons */
 function bkpRow(row) {
   const id = escJs(row.id);
   const buttons = row.general
     ? '<small>' + esc(tx('For a different answer here, make your own rule.')) + '</small>'
-    : bkpButton('BKS017-B66', 'bkp-change', tx('Change'), 'bkpEdit(\'' + id + '\')') + ' ' +
-      bkpButton('BKS017-B02', 'bkp-switch', row.on ? tx('Switch off') : tx('Switch on'), 'bkpSwitch(\'' + id + '\')') + ' ' +
-      bkpButton('BKS017-B03', 'bkp-forget', tx('Delete'), 'bkpAsk(\'' + id + '\')') + (typeof bkrpButton === 'function' ? bkrpButton(row) : '') + bkpMoves(row);
+    : bkpButton('BKS029-B66', 'bkp-change', tx('Change'), 'bkpEdit(\'' + id + '\')') + ' ' +
+      bkpButton('BKS029-B02', 'bkp-switch', row.on ? tx('Switch off') : tx('Switch on'), 'bkpSwitch(\'' + id + '\')') + ' ' +
+      bkpButton('BKS029-B03', 'bkp-forget', tx('Delete'), 'bkpAsk(\'' + id + '\')') + (typeof bkrpButton === 'function' ? bkrpButton(row) : '') + bkpMoves(row);
   return '<tr data-testid="bkp-row"><td>' + esc(row.side === 'out' ? tx('Money out') : tx('Money in')) + '</td><td>' + esc(bkwWhenWords(row.when)) + '</td>' +
     (bkgForCell(row) || '<td>' + esc(tx('This client')) + '</td>') +
     '<td>' + esc(bkwAnswerWords(row)) + '</td><td>' + esc(bkpPosting(row)) + '</td><td>' + esc(bkpMade(row)) + '</td><td>' + buttons + bkgButtons(row) + '</td></tr>';
@@ -59,14 +59,14 @@ function bkpRow(row) {
 function bkpLearnedRow(row, at) {
   return '<tr data-testid="bkp-learned"><td>' + esc(row.side === 'out' ? tx('Money out') : tx('Money in')) + '</td><td>' + esc(tx('Description') + ' "' + row.key + '"') + '</td><td>' + esc(tx('This client')) + '</td>' +
     '<td>' + esc(bkwAnswerWords(row)) + '</td><td>' + esc(bkpPosting(row)) + '</td><td>' + esc(bkpMade(row)) + '</td><td>' +
-    bkpButton('BKS017-B67', 'bkp-learned-switch', row.on ? tx('Switch off') : tx('Switch on'), 'bkpLearnedSwitch(' + at + ')') + ' ' +
-    bkpButton('BKS017-B68', 'bkp-learned-forget', tx('Delete'), 'bkpLearnedAsk(' + at + ')') + '</td></tr>';
+    bkpButton('BKS029-B67', 'bkp-learned-switch', row.on ? tx('Switch off') : tx('Switch on'), 'bkpLearnedSwitch(' + at + ')') + ' ' +
+    bkpButton('BKS029-B68', 'bkp-learned-forget', tx('Delete'), 'bkpLearnedAsk(' + at + ')') + '</td></tr>';
 }
 function bkpDraw(body) {
   const rows = (BANK_RULES.conditions || []).map(bkpRow).concat(BANK_RULES.rows.map(bkpLearnedRow)).join(''),
     heads = [tx('Money'), tx('When'), tx('For'), tx('Posts to'), tx('Posting'), tx('Made by'), ''];
   const make = BANK_RULES.conditionsKept
-    ? '<div class="bkw-row">' + bkpButton('BKS017-B69', 'bkp-new-out', tx('+ Rule for money out'), 'bkpNew(\'out\')') + ' ' + bkpButton('BKS017-B70', 'bkp-new-in', tx('+ Rule for money in'), 'bkpNew(\'in\')') + '</div>'
+    ? '<div class="bkw-row">' + bkpButton('BKS029-B69', 'bkp-new-out', tx('+ Rule for money out'), 'bkpNew(\'out\')') + ' ' + bkpButton('BKS029-B70', 'bkp-new-in', tx('+ Rule for money in'), 'bkpNew(\'in\')') + '</div>'
     : '<p class="pe-note">' + esc(tx('This book does not keep written rules yet.')) + '</p>';
   body.innerHTML = '<div class="bkw" data-testid="bkp-page"><h2>' + esc(tx('Bank rules')) + '</h2>' + make +
     '<p class="pe-note">' + esc(tx('A client’s own rule always comes first.') + (BANK_RULES.ordered ? ' ' + tx('When two of them fit, the higher one is used.') : '')) + '</p>' +
@@ -90,7 +90,7 @@ async function bkpSwitch(id) {
 function bkpConfirm(words, call) {
   modal('<div class="bkw" data-testid="bkp-confirm"><h3>' + esc(tx('Delete this rule?')) + '</h3><p class="pe-note">' + esc(words) + '</p>' +
     '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button>' +
-    bkpButton('BKS017-B71', 'bkp-delete-yes', tx('Delete'), call) + '</div></div>', false);
+    bkpButton('BKS029-B71', 'bkp-delete-yes', tx('Delete'), call) + '</div></div>', false);
 }
 const bkpAsk = (id) => bkpById(id) && bkpConfirm(bkwWhenWords(bkpById(id).when), 'bkpForget(\'' + escJs(id) + '\')');
 async function bkpForget(id) {

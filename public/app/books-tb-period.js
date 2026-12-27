@@ -57,7 +57,7 @@
     var today = root.bkToday();
     var picks = list(today).map(function (item) {
       var on = item.from === from && item.to === asOf;
-      return '<button type="button" data-cbsid="BKS004-S01" role="menuitemradio" aria-checked="' + on + '" data-cbtr-pick="period" data-value="' + item.from + '|' + item.to + '" data-testid="tbr-period-' + item.from + '-' + item.to + '">' + root.esc(item.words) + '</button>';
+      return root.CBTopRow.pickButton({ key: 'period', value: item.from + '|' + item.to, words: item.words, chosen: on, code: 'BKS004-S01', testid: 'tbr-period-' + item.from + '-' + item.to });
     }).join('');
     var box = function (name, words, value) {
       return '<label style="display:flex;gap:8px;align-items:center;padding:4px 10px">' + root.esc(root.tx(words)) + ' <input type="date" data-cbdate data-cbsid="BKS004-S01" data-testid="tbr-' + name + '" data-tbr-' + name + ' max="' + today + '" value="' + root.esc(value) + '"></label>';

@@ -1,7 +1,7 @@
 /* add-bank-account-look.cjs - ADD A BANK ACCOUNT on the Bank page, PAINTED: CB Accounts in a real browser with the switch word `addbank` on, a stand-in api answering inside the page (nothing leaves the browser).
  * Proof: the button stands on the Bank page; a name is asked for; one press twice adds one account; only the name and the bank group are sent (no number); the details stay on this device;
  * the new card stands at once; a twin is asked about, not refused; the two next steps open the opening balances page or Add a statement; Move money opens the same window and takes the account;
- * a seat that is not the owner sees no button; with the switch off nothing changes.
+ * a seat the server does not grant (its may map), and an older server that has no map for the screen, see no button and no error; with the switch off nothing changes.
  * Pictures: e2e/shots/add-bank-*.png
  * Run: node e2e/add-bank-account-look.cjs
  */
@@ -15,12 +15,14 @@ const C = require('./lib/contract.cjs');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 const J = (r, status, body) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-const ledger = (code, name, more) => Object.assign({ account_id: 'acc-' + code, code, name, tally_group: 'Bank Accounts', nature: 'asset', active: true, is_group: false, role: null }, more);
+const ledger = (code, name, more) => Object.assign({ account_id: 'acc-' + code, code, name, tally_group: 'Bank Accounts', nature: 'asset', active: true, is_group: false, role: null, parent_code: null }, more);
 const LEDGERS = [ledger('1400', 'Bank accounts', { is_group: true }), ledger('1500', 'Business bank account', { role: 'bank', parent_code: '1400' }), ledger('1600', 'Cash', { role: 'cash', parent_code: '1400' })];
 const posts = [];
+let may = 'owner'; /* what GET /api/books/may?screen=bank answers: owner · other (not granted) · older (a server with no map for this screen) */
 async function route(r) {
   const u = new URL(r.request().url()), p = u.pathname, m = r.request().method();
-  if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
+  if (p === '/api/books/may') return may === 'older' ? J(r, 404, { error: 'unknown screen', message: 'unknown screen' }) : J(r, 200, { may: { 'POST /accounts': { ok: may === 'owner', why: may === 'owner' ? '' : 'Only the owner can add a bank account.', show: may === 'owner' } } });
+  if (p === '/api/entities/me')return J(r, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
   if (p === '/api/books/health') return J(r, 200, books.health({ currency: 'AUD', waiting: [], country: { books: true, code: null, why: null, required: false, country: { code: 'AU', name: 'Australia' }, pack: 'AU', version: '1.0.0' } }));
   if (p === '/api/books/accounts' && m === 'GET') return J(r, 200, { accounts: LEDGERS });
   if (p === '/api/books/events' && m === 'GET') return J(r, 200, books.eventsAnswer({ events: [{ kind: 'contra', words: 'Move money', icon: 'swap', band: 'money', preview: true, fields: [{ key: 'from', kind: 'pick', pick: 'mode' }, { key: 'to', kind: 'pick', pick: 'mode' }, { key: 'amount', kind: 'amount', required: true }, { key: 'date', kind: 'date' }, { key: 'narration', kind: 'text' }] }], picks: { mode: ['cash', 'bank', 'upi', 'card'] } }));
@@ -152,10 +154,15 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
   await page.waitForFunction((k) => typeof EN !== 'undefined' && EN.v && EN.v[k] === '1540', field, { timeout: 10000 });
   ok(await page.evaluate(() => Array.from(document.querySelectorAll('#entrysheet option')).some((o) => o.textContent.trim() === 'Term deposit')), 'the new account is in Move money\'s list and chosen');
   ok(await at('bank-new-next').count() === 0, 'from Move money the entry stays on screen: no second window');
-  /* another seat: no button */
-  await page.evaluate(() => { window.bkIsOwner = () => false; enClose(); });
-  ok(await page.evaluate(() => bankNewButton('x') === ''), 'a seat that is not the owner is given no button');
   await ctx.close();
+  /* another seat, and an older server: no button, nothing said, no page error */
+  for (const [who, words] of [['other', 'a seat the server does not grant is given no button'], ['older', 'a server with no answer for this screen: no button and no error']]) {
+    may = who;
+    const seat = await open('addbank');
+    ok(await seat.page.locator('[data-testid="bank-home-new"], [data-testid="bank-flow-new-account"]').count() === 0, words);
+    await seat.ctx.close();
+  }
+  may = 'owner';
   const off = await open('none');
   ok(await off.page.locator('[data-testid="bank-home-new"]').count() === 0, 'switch off: the Bank page is as it was');
   await off.ctx.close();

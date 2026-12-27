@@ -32,7 +32,8 @@ function bflEnds(data, account) {
 function bflLine(data, account, wide) {
   const ends = bflEnds(data, account), keys = data.months.filter((month) => ends[month]);
   if (!keys.length) return '';
-  const values = keys.map((month) => ends[month].minor), low = Math.min(0, ...values), high = Math.max(0, ...values), span = high - low || 1;
+  const values = keys.map((month) => ends[month].minor), made = typeof CBDraw !== 'undefined' && CBDraw.axis ? CBDraw.axis.scale(values, true) : null; /* the shared axis: from nil, round ends */
+  const low = made ? made.low : Math.min(0, ...values), high = made ? made.high : Math.max(0, ...values), span = high - low || 1;
   const w = wide ? 100 * keys.length : 160, h = wide ? 180 : 40, x = (i) => (keys.length === 1 ? w / 2 : 6 + (i * (w - 12)) / (keys.length - 1)), y = (v) => h - 6 - ((v - low) / span) * (h - 12);
   const path = '<svg class="bfl-svg' + (wide ? ' bfl-wide' : '') + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true">' + (low < 0 ? '<line class="bfl-zero" x1="0" x2="' + w + '" y1="' + y(0) + '" y2="' + y(0) + '"/>' : '') +
     '<polyline points="' + values.map((v, i) => x(i) + ',' + y(v)).join(' ') + '"/></svg>';
@@ -268,7 +269,7 @@ function bflStepBody(data, account, month, tab) {
 /** the months before and after that have a statement, so nobody is held on one month */
 function bflBesideHtml(data, account, month) {
   const has = data.months.filter((one) => bflFilesOf(data, account, one).length), before = has.filter((one) => one < month).pop(), after = has.find((one) => one > month);
-  const press = (target, words, testid, mark) => bflPress('month', account, target, bkstE(words), testid, 'bks-btn').replace('<button ', '<button ' + mark + ' ');
+  const press = (target, words, testid, mark) => bflPress('month', account, target, bkstE(words), testid, 'bks-btn').replace(/^<(button) /, '<$1 ' + mark + ' ');
   return '<div class="bfl-tools" data-testid="bank-flow-beside">' + (before ? press(before, '‹ ' + bkstMonth(before), 'bank-flow-before', 'data-step="month"') : '') + (after ? press(after, bkstMonth(after) + ' ›', 'bank-flow-after', 'data-step="month"') : '') + '</div>';
 }
 function bflMonthHtml(data, account) {
@@ -319,7 +320,7 @@ const bflIcon = (testid, words, press, paths, box) => '<button type="button" dat
 function bflIconsHtml() {
   if ((typeof bhtAccount === 'function' && bhtAccount()) || BFL_PAGE.year) return '';
   const year = bflIcon('bank-flow-year', 'Statements by month', 'data-what="year" data-code="" data-month="" onclick="bflGo(this)"', 'M6 3h9l4 4v14H6V3Zm3 7h7M9 14h7M9 18h4', 24);
-  const add = typeof bankNewShown === 'function' && bankNewShown() ? bflIcon('bank-flow-new-account', 'Add a bank account', 'onclick="bankNewOpen()"', 'M3 10 12 4l9 6H3Zm2 2v6m4.7-6v6m4.6-6v6M19 12v6M3 20h18M26 5v7M22.5 8.5h7', 30) : '';
+  const add = typeof bankNewPlace === 'function' ? bankNewPlace('bank-flow-new-account', () => bflIcon('bank-flow-new-account', 'Add a bank account', 'onclick="bankNewOpen()"', 'M3 10 12 4l9 6H3Zm2 2v6m4.7-6v6m4.6-6v6M19 12v6M3 20h18M26 5v7M22.5 8.5h7', 30)) : '';
   return year + add;
 }
 /** the title row: the icons, then the one button, the same words wherever the person stands */

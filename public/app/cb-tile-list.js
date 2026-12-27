@@ -20,7 +20,7 @@
   function tilesHTML(tiles, pressed) {
     return (tiles || [])
       .map(function (tile) {
-        return '<button type="button" class="cbtl-tile" data-testid="tile-' + text(tile.key) + '" data-tile="' + text(tile.key) + '" aria-pressed="' + (tile.key === pressed) + '">' +
+        return '<button data-cbsid="BKS001-B13" type="button" class="cbtl-tile" data-testid="tile-' + text(tile.key) + '" data-tile="' + text(tile.key) + '" aria-pressed="' + (tile.key === pressed) + '">' +
           '<span class="cbtl-label">' + text(tile.label) + '</span><b class="cbtl-amount">' + text(tile.amount) + '</b><span class="cbtl-count">' + text(tile.count) + '</span></button>';
       })
       .join('');

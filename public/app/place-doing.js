@@ -119,7 +119,7 @@ function doCard(answer) {
   const title = txf('{name} by month', { name: tx(DO_MEASURES[doMeasureShown(answer)][0]) });
   const kinds = DO_KINDS.map((kind) => '<option value="' + kind[0] + '"' + (kind[0] === DOING.kind ? ' selected' : '') + '>' + esc(tx(kind[1])) + '</option>').join('');
   return '<section class="do-card do-chart cb-figure-grow"><div class="do-head"><h2>' + esc(title) + '</h2>' + (answer.cost_hidden ? '' : '<a href="#pl">' + esc(tx('Open Profit and loss')) + '</a>') +
-    '<select class="inp" data-testid="do-kind" aria-label="' + esc(tx('Chart type')) + '" onchange="doKind(this.value)">' + kinds + '</select></div>' +
+    '<select data-cbsid="BKS026-S03" class="inp" data-testid="do-kind" aria-label="' + esc(tx('Chart type')) + '" onchange="doKind(this.value)">' + kinds + '</select></div>' +
     '<div class="do-draw"><div class="do-in" data-testid="do-chart"></div></div><p class="do-hint">' + esc(doKey(answer)) + '</p></section>';
 }
 const doBox = (testId, href, name, amount, small) => '<a class="do-owe" data-testid="do-' + testId + '" href="' + href + '"><span>' + esc(name) + '</span><strong>' + esc(amount) + '</strong><small>' + small + '</small></a>';
@@ -162,14 +162,14 @@ function doOwedRow(answer) {
 /** the two boxes at the title: which time, and last year */
 function doControls(answer) {
   const times = DO_PERIODS.map((item) => '<option value="' + item[0] + '"' + (item[0] === DOING.period ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>').join('');
-  return '<select class="inp" data-testid="do-pick" aria-label="' + esc(tx('Which period')) + '" onchange="doPick(this.value)">' + times + '</select>' +
-    (answer && doHasPast(answer) ? '<label><input type="checkbox" data-testid="do-last"' + (doTicked(answer) ? ' checked' : '') + ' onchange="doLast(this.checked)">' + esc(tx('Last year')) + '</label>' : '');
+  return '<select data-cbsid="BKS026-S04" class="inp" data-testid="do-pick" aria-label="' + esc(tx('Which period')) + '" onchange="doPick(this.value)">' + times + '</select>' +
+    (answer && doHasPast(answer) ? '<label><input data-cbsid="BKS026-I01" type="checkbox" data-testid="do-last"' + (doTicked(answer) ? ' checked' : '') + ' onchange="doLast(this.checked)">' + esc(tx('Last year')) + '</label>' : '');
 }
 /** the state's own sentence, where there are no figures to show */
 function doSay() {
   if (DOING.state === 'loading') return '<p class="do-hint" data-testid="do-reading">' + esc(tx('Reading the books…')) + '</p>';
   if (DOING.state !== 'ready') {
-    return '<div data-testid="do-error">' + scrErr(DOING.error, tx('the overview'), '', 'place-doing') + ' <button class="btn" type="button" data-testid="do-retry" onclick="doLoad()">' + esc(tx('Try again')) + '</button></div>';
+    return '<div data-testid="do-error">' + scrErr(DOING.error, tx('the overview'), '', 'place-doing') + ' <button data-cbsid="BKS026-B17" class="btn" type="button" data-testid="do-retry" onclick="doLoad()">' + esc(tx('Try again')) + '</button></div>';
   }
   return '<p class="do-hint" data-testid="do-empty">' + esc(tx('No entries yet. The figures appear once a sale, a bill or a bank line is in the books.')) + '</p>';
 }

@@ -136,7 +136,7 @@ const run = async (spec) => {
     Object.assign(global, had);
     ok('a run shows its progress: 50 to a call, the amount so far, the summary with its entry numbers, what is left, and the way to the Day book');
   }
-  assert.ok(/finally \{\s*await bulkReadAfter\(\)/.test(src('bank-bulk.js')) && (src('bank-bulk.js').match(/bulkReadAfter\(\)/g) || []).length === 2, 'the books are read once, in a finally');
+  assert.ok(/finally \{\s*if \(!signedOut\) await bulkReadAfter\(\)/.test(src('bank-bulk.js')) && (src('bank-bulk.js').match(/bulkReadAfter\(\)/g) || []).length === 2, 'the books are read once, in a finally');
   assert.ok(/async function bulkReadAfter\(\) \{\s*if \(typeof bhtPlace !== 'function' \|\| !bhtPlace\(\)\.acct\) return bkshAfterPost\(\);\s*bankHubQuiet\(true\);\s*try \{\s*await bkshAfterPost\(\);\s*await bghReadSettled\(bhtAccount\(\)\);[^\n]*\s*\} finally \{\s*bankHubQuiet\(false\);\s*\}\s*bgrBackToPage\(\);/.test(src('bank-bulk.js')), 'a run made on an account page ends on that page: the reader is quiet while the books are read, the quiet is always lifted, the page is drawn again at its tab (calshow-1224: every Accept had left the board for the reader\'s summary)');
   assert.ok(/needs === 'tax_invoice' \? 'Needs a tax invoice: say you hold it, or answer this line on its own\.'/.test(src('bank-bulk.js')), 'a line held for a tax invoice says so when it is left');
   assert.ok(/confirmAsk\(/.test(src('bank-bulk.js')), 'the owner is asked with the count before anything is added');

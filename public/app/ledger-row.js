@@ -63,7 +63,7 @@
     var go = function () { root.CBLedgerWindow.open(ledger.code, range.from, range.to); };
     if (root.CBLedgerWindow) return go();
     var node = root.document.createElement('script');
-    node.src = '/app/books-ledger-window.js?v=' + (typeof root.CB_BUILD !== 'undefined' ? root.CB_BUILD : '');
+    node.src = '/app/books-ledger-window.js?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : '');
     node.onload = go;
     root.document.head.appendChild(node);
   }

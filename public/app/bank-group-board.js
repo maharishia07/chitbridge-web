@@ -244,6 +244,7 @@ function bgbSets(group) {
 /** two sentences the board and the large window both say: kept here only */
 const bgbPersonalWords = () => tx('Personal (owner drawings, no tax)');
 const bgbTickWords = () => tx('Tick at least one line for this answer.');
+const bgbKindWords = () => tx('Now choose the tax kind.');
 const bgbOption = (value, picked, words) => '<option value="' + bgbEsc(value) + '"' + (picked === value ? ' selected' : '') + '>' + bgbEsc(words) + '</option>';
 const bgbOptions = (list, valueOf, nameOf, picked) => bgbOption('', picked, tx('Choose')) + list.map((one) => bgbOption(valueOf(one), picked, nameOf(one))).join('');
 /** a held line's grey tick says why on a press */
@@ -306,7 +307,7 @@ function bgbWhyNot(sets, busy) {
   if (GROUP_BOARD.dead) return bgwHeldWords(GROUP_BOARD.dead);
   if (!sets.rest.length) return bgbTickWords();
   if (!GROUP_BOARD.account) return tx('Choose the account first.');
-  if (!GROUP_BOARD.kind) return tx('Now choose the tax kind.');
+  if (!GROUP_BOARD.kind) return bgbKindWords();
   return sets.odd.length ? txn('Say where the unticked line goes.', 'Say where the {count} unticked lines go.', sets.odd.length, {}) : '';
 }
 /** the person's own answer on the open group that no Accept has sent yet: an account or a tax kind they chose, a line unticked, or where the unticked ones go. The group's own suggestion is ours, not work. */

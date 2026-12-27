@@ -4,7 +4,7 @@
  * FLOW      a rule saved by the firm's owner or manager → "is it for everyone?" → POST /bank/rules { conditions: [{ act: 'share', id }] } → the rules are read again
  * ⭐ THE SERVER DECIDES who may (may_share), what can be general and which account fits at another client; this file asks and shows.
  * ⭐ A client's own seats never receive a general rule, so nothing here shows to them.
- * ID        BKS017
+ * ID        BKS029
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-finance
  * RISK      money (the entry a later line is proposed with) · security (one business's words read at another)
@@ -36,8 +36,8 @@ function bkgAsk(id) {
     '<p class="pe-note">' + esc(tx('Saved for this client.')) + '</p>' +
     (words ? '<p data-testid="bkg-words">' + esc(tx('These words will be used at every client:')) + ' <b>' + esc(words) + '</b><br>' + esc(tx('No customer or payer names.')) + '</p>' : '') +
     '<p class="pe-note">' + esc(tx('A client’s own rule always comes first.')) + '</p>' +
-    '<div class="mfoot"><button data-cbsid="BKS017-B61" type="button" class="btn" data-testid="bkg-no" onclick="closeModal()">' + esc(tx('No, only this client')) + '</button>' +
-    '<button data-cbsid="BKS017-B62" type="button" class="btn pri" data-testid="bkg-yes" onclick="bkgShare(\'' + escJs(id) + '\')">' + esc(tx('Yes, all clients, also ones added later')) + ' (' + esc(String(BANK_RULES.clients || 0)) + ')</button></div></div>', true);
+    '<div class="mfoot"><button data-cbsid="BKS029-B61" type="button" class="btn" data-testid="bkg-no" onclick="closeModal()">' + esc(tx('No, only this client')) + '</button>' +
+    '<button data-cbsid="BKS029-B62" type="button" class="btn pri" data-testid="bkg-yes" onclick="bkgShare(\'' + escJs(id) + '\')">' + esc(tx('Yes, all clients, also ones added later')) + ' (' + esc(String(BANK_RULES.clients || 0)) + ')</button></div></div>', true);
   return true;
 }
 async function bkgShare(id) {
@@ -49,7 +49,7 @@ async function bkgShare(id) {
 function bkgRemove(id) {
   modal('<div class="bkw" data-testid="bkg-remove-ask"><h3>' + esc(tx('Remove for all clients?')) + ' (' + esc(String(BANK_RULES.clients || 0)) + ')</h3>' +
     '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button>' +
-    '<button data-cbsid="BKS017-B63" type="button" class="btn pri" data-testid="bkg-remove-yes" onclick="bkgUnshare(\'' + escJs(id) + '\')">' + esc(tx('Remove')) + '</button></div></div>', true);
+    '<button data-cbsid="BKS029-B63" type="button" class="btn pri" data-testid="bkg-remove-yes" onclick="bkgUnshare(\'' + escJs(id) + '\')">' + esc(tx('Remove')) + '</button></div></div>', true);
 }
 async function bkgUnshare(id) {
   if (await bkwSend({ act: 'unshare', id })) bkwOpen(WRITTEN.line);
@@ -62,6 +62,6 @@ function bkgForCell(row) {
 /** what the firm's owner or manager may do with one rule beyond its switch */
 function bkgButtons(row) {
   if (!BANK_RULES.mayShare) return '';
-  if (row.general || row.shared) return ' <button data-cbsid="BKS017-B64" type="button" class="btn" data-testid="bkg-unshare" onclick="bkgRemove(\'' + escJs(row.id) + '\')">' + esc(tx('Remove for all clients')) + '</button>';
-  return bkgCannot(row) ? '' : ' <button data-cbsid="BKS017-B65" type="button" class="btn" data-testid="bkg-share" onclick="bkgAsk(\'' + escJs(row.id) + '\')">' + esc(tx('Use for all clients')) + '</button>';
+  if (row.general || row.shared) return ' <button data-cbsid="BKS029-B64" type="button" class="btn" data-testid="bkg-unshare" onclick="bkgRemove(\'' + escJs(row.id) + '\')">' + esc(tx('Remove for all clients')) + '</button>';
+  return bkgCannot(row) ? '' : ' <button data-cbsid="BKS029-B65" type="button" class="btn" data-testid="bkg-share" onclick="bkgAsk(\'' + escJs(row.id) + '\')">' + esc(tx('Use for all clients')) + '</button>';
 }

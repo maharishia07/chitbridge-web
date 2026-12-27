@@ -3,7 +3,7 @@
  * CALLED BY cap-bank-rules-page.js (the row) · cap-bank.js (bankRun, once the statement is painted)
  * FLOW      statement read ──▶ the lines not yet in the books, as facts ──▶ POST /bank/rules/post ──▶ the books decide ──▶ read again, say what posted and what waits
  * ⭐ THE PAGE DECIDES NOTHING: which line posts, to what and whether it waits is the server's answer. Nothing runs unless a person has the statement open.
- * ID        BKS017
+ * ID        BKS029
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-finance
  * RISK      money (entries nobody pressed for, only for rules a person switched on)
@@ -24,14 +24,14 @@ function bkrpButton(row) {
   if (!bkrpCan(row) || !row.on) return '';
   const id = escJs(row.id);
   return ' ' + (row.posts
-    ? '<button data-cbsid="BKS017-B72" type="button" class="btn" data-testid="bkp-post-off" onclick="bkrpOff(\'' + id + '\')">' + esc(tx('Stop posting by itself')) + '</button>'
-    : '<button data-cbsid="BKS017-B73" type="button" class="btn" data-testid="bkp-post-on" onclick="bkrpAsk(\'' + id + '\')">' + esc(tx('Post by itself')) + '</button>');
+    ? '<button data-cbsid="BKS029-B72" type="button" class="btn" data-testid="bkp-post-off" onclick="bkrpOff(\'' + id + '\')">' + esc(tx('Stop posting by itself')) + '</button>'
+    : '<button data-cbsid="BKS029-B73" type="button" class="btn" data-testid="bkp-post-on" onclick="bkrpAsk(\'' + id + '\')">' + esc(tx('Post by itself')) + '</button>');
 }
 function bkrpAsk(id) {
   modal('<div class="bkw" data-testid="bkp-post-ask"><h3>' + esc(tx('Post by itself up to what amount?')) + '</h3><p class="pe-note">' + esc(tx('A line this rule fits is posted when the statement is opened. Anything unsure waits for you.')) + '</p>' +
-    '<input id="bkrp_limit" inputmode="decimal" data-testid="bkp-post-limit">' +
+    '<input data-cbsid="BKS029-I01" id="bkrp_limit" inputmode="decimal" data-testid="bkp-post-limit">' +
     '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button>' +
-    '<button data-cbsid="BKS017-B74" type="button" class="btn pri" data-testid="bkp-post-yes" onclick="bkrpOn(\'' + escJs(id) + '\')">' + esc(tx('Post by itself')) + '</button></div></div>', false);
+    '<button data-cbsid="BKS029-B74" type="button" class="btn pri" data-testid="bkp-post-yes" onclick="bkrpOn(\'' + escJs(id) + '\')">' + esc(tx('Post by itself')) + '</button></div></div>', false);
 }
 async function bkrpOn(id) {
   const box = document.getElementById('bkrp_limit');
@@ -65,6 +65,19 @@ function bkrpSay(reply, lines) {
     reply.waits.map((wait) => { const line = byRef.get(wait.ref) || {}; return '<p class="pe-note">' + esc([line.date ? bkDate(line.date) : '', line.description, tx(wait.why)].filter(Boolean).join(' · ')) + '</p>'; }).join('');
   out.parentNode.insertBefore(note, out);
 }
+/** after the rules posted: the books and the page read again; a failed read is said, the posted lines stand */
+async function bkrpReadAgain() {
+  try {
+    BANK_PAGE.ledger = await bankLedger();
+    BANK_PAGE.rec = await bankStoreLoad(BANK_PAGE);
+    BANK_PAGE.rules = (await bkrLoad()) || null;
+    bankExplain();
+    bankBrs();
+    bankPaint();
+  } catch (failure) {
+    toast(cbRefusalSaid(failure, tx('Could not read the bank ledger')));
+  }
+}
 /** after a statement is read: let the switched-on rules post; an auditor never asks */
 async function bkrpRun() {
   if (bkbReadOnly() || !BANK_RULES.posting || !(BANK_RULES.conditions || []).some((rule) => rule.posts && rule.on)) return;
@@ -77,13 +90,6 @@ async function bkrpRun() {
   } catch (failure) {
     return bkQuiet('bank-rules-post', failure) || toast(cbRefusalSaid(failure, (failure && failure.detail) || tx('Your rules could not post.')));
   }
-  if (reply.posted.length) {
-    BANK_PAGE.ledger = await bankLedger();
-    BANK_PAGE.rec = await bankStoreLoad(BANK_PAGE);
-    BANK_PAGE.rules = (await bkrLoad()) || null;
-    bankExplain();
-    bankBrs();
-    bankPaint();
-  }
+  if (reply.posted.length) await bkrpReadAgain();
   bkrpSay(reply, lines);
 }

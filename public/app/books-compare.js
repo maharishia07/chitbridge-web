@@ -123,7 +123,7 @@
   function sheet(list) {
     var fields = list.map(function (one) {
       if (one.panel) return one.panel;
-      return '<label style="display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px">' + root.esc(one.label) + ' <select data-cmp="' + one.key + '" data-testid="' + one.testid + '">' +
+      return '<label style="display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px">' + root.esc(one.label) + ' <select data-cbsid="BKS005-S01" data-cmp="' + one.key + '" data-testid="' + one.testid + '">' +
         one.options.map(function (option) {
           return '<option value="' + root.esc(option[0]) + '"' + (option[0] === one.value ? ' selected' : '') + '>' + root.esc(option[1]) + '</option>';
         }).join('') + '</select></label>';
@@ -160,28 +160,41 @@
     root.bkTab(to);
   }
 
+  /** a period choice kept in the report's own state → true when the word was one of the chooser's */
+  function keepPeriod(state, key, value) {
+    if (key === 'by' && value === 'yoy') yearOnYear(state, 'quarter');
+    else if (key === 'period') yearOnYear(state, value);
+    else if (!Object.prototype.hasOwnProperty.call(state, key)) return false;
+    else {
+      if (key === 'by' && state.every) leaveYearOnYear(state);
+      state[key] = value;
+    }
+    return true;
+  }
+
+  /** back from year on year: the usual four periods ending today */
+  function leaveYearOnYear(state) {
+    state.every = '';
+    state.count = '4';
+    state.ending = '';
+  }
+
+  /** the chooser's own word of a menu key, null for a key that is the page's (away from the P&L only "cmp_" keys are the chooser's) */
+  function ownKey(report, marked) {
+    if (String(marked).indexOf(KEY_MARK) === 0) return String(marked).slice(KEY_MARK.length);
+    return report === 'pl' ? marked : null;
+  }
+
   /** a choice of the row kept for its report → true when the page is to draw its columns again */
   function choose(report, marked, value) {
-    var state = stateOf(report);
-    var ours = String(marked).indexOf(KEY_MARK) === 0;
-    if (report !== 'pl' && !ours) return false; /* the balance sheet's own "period" box is not the chooser's */
-    var key = ours ? String(marked).slice(KEY_MARK.length) : marked;
+    var key = ownKey(report, marked);
+    if (key === null) return false; /* the balance sheet's own "period" box is not the chooser's */
     if (key === 'report') {
       openReport(report || 'pl', value);
       return false;
     }
-    if (key === 'change' || key === 'order') shape[key] = value;
-    else if (key === 'by' && value === 'yoy') yearOnYear(state, 'quarter');
-    else if (key === 'period') yearOnYear(state, value);
-    else if (!Object.prototype.hasOwnProperty.call(state, key)) return false;
-    else {
-      if (key === 'by' && state.every) {
-        state.every = '';
-        state.count = '4';
-        state.ending = '';
-      }
-      state[key] = value;
-    }
+    if (key !== 'change' && key !== 'order') return keepPeriod(stateOf(report), key, value);
+    shape[key] = value;
     return true;
   }
 
@@ -253,16 +266,30 @@
     return column.partial ? words + ' · ' + root.tx('to date') : words;
   }
 
-  /** one change cell: the server's amount and percent; where it gives none, a dash that says why. `costs`: more is worse (null: neither good nor bad). `side`: said after the amount (Dr, Cr) */
+  /** no amount from the server: a dash, with its reason on a press */
+  function noChangeCell(why) {
+    return '<td class="num cmp-chg"' + (why ? ' title="' + root.esc(root.tx(why)) + '"' : '') + '>–</td>';
+  }
+
+  /** green for better, red for worse, by the sign of the server's figure; none at zero or where neither is better (`costs` null) */
+  function toneOf(minor, costs) {
+    if (costs === null || Number(minor) === 0) return '';
+    return Number(minor) > 0 === !costs ? 'var(--green,#17694a)' : 'var(--red,#8f3a12)'; /* sum-ok: the sign only picks the colour */
+  }
+
+  /** what the cell says: the percent when "in %" is picked and the server gives one, else the amount (income and expenses inside one year have no percent, and are never left blank) */
+  function changeWords(minor, bp, currency, side) {
+    var sign = Number(minor) > 0 ? '+' : ''; /* sum-ok: a sign, nothing is added */
+    if (shape.change === 'pct' && bp !== null && bp !== undefined) return sign + root.esc(root.bkSharePct(bp));
+    return sign + root.bkFig(minor, currency) + (side && Number(minor) !== 0 ? ' ' + side : '');
+  }
+
+  /** one change cell. `costs`: more is worse (null: neither good nor bad). `side`: said after the amount (Dr, Cr) */
   function changeCell(minor, bp, currency, costs, why, side) {
     if (shape.change === 'none') return '';
-    if (minor === null || minor === undefined) return '<td class="num cmp-chg"' + (why ? ' title="' + root.esc(root.tx(why)) + '"' : '') + '>–</td>';
-    var up = Number(minor) > 0; /* sum-ok: the sign of the server's figure picks the mark, nothing is added */
-    var colour = costs === null || Number(minor) === 0 ? '' : up === !costs ? 'var(--green,#17694a)' : 'var(--red,#8f3a12)'; /* sum-ok: a zero test */
-    var amount = (up ? '+' : '') + root.bkFig(minor, currency) + (side && Number(minor) !== 0 ? ' ' + side : '');
-    /* "in %": where the server gives no percent (income and expenses inside one year) the amount stands, never a blank */
-    var percent = shape.change === 'pct' && bp !== null && bp !== undefined ? (up ? '+' : '') + root.esc(root.bkSharePct(bp)) : '';
-    return '<td class="num cmp-chg"' + (colour ? ' style="color:' + colour + '"' : '') + '>' + (percent || amount) + '</td>';
+    if (minor === null || minor === undefined) return noChangeCell(why);
+    var colour = toneOf(minor, costs);
+    return '<td class="num cmp-chg"' + (colour ? ' style="color:' + colour + '"' : '') + '>' + changeWords(minor, bp, currency, side) + '</td>';
   }
 
   /** what plcTable is handed when the reply answers a number of periods (reply.count) */

@@ -177,7 +177,7 @@
     if (old) old.remove();
     var sheet = doc.createElement('dialog');
     sheet.id = id;
-    sheet.setAttribute('data-testid', id.replace('_', '-'));
+    sheet.setAttribute('data-testid', id.replace('_', '-')); sheet.setAttribute('data-pop', 'POP236');
     sheet.style.cssText = 'max-width:520px;width:calc(100% - 32px);border:1px solid var(--line);border-radius:12px;padding:16px';
     sheet.innerHTML = inner + '<p style="text-align:right;margin:12px 0 0"><button type="button" class="act ghost" data-trouble="close" data-cbsid="CMP096-B03">Close</button></p>';
     doc.body.appendChild(sheet);

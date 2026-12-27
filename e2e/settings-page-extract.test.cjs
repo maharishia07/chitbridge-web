@@ -58,7 +58,7 @@ check(out.names('CBCountry.mount').length === 0, 'page: signed out mounts no sec
 
 const reg = boot('#/new', null);
 const rf = reg.names('CBFrame.mount')[0][1][0];
-check(rf.skeleton === null && rf.signin === false && rf.title.name === 'Register', 'new: a visitor at #/new sees the register form with no side menu and no sign-in window');
+check(rf.skeleton.off === true &&rf.signin === false && rf.title.name === 'Register', 'new: a visitor at #/new sees the register form with no side menu and no sign-in window');
 const regIn = boot('#/new', { token: 't', role: 'owner', name: 'N', entity: 'E', bridgeId: 'B' }).names('CBFrame.mount')[0][1][0];
 check(regIn.skeleton.sections.length === 1 && regIn.skeleton.sections[0].k === 'new' && regIn.skeleton.name === 'Register', 'new: signed in, the one New shop section as before');
 check(reg.names('CBRegistration.mount').length === 1 && reg.classes.reg === true, 'new: the register form mounts into the host');

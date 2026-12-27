@@ -1,5 +1,6 @@
 /* app/top-row.js — the ONE top row of a window or page that shows entries: a button for each thing to set (Group first), its popup, and a chip for what is chosen (Athi, 26 Dec).
- * OWNS      CBTopRow.html(spec) · CBTopRow.bind(box, handlers) · CBTopRow.reopen(box, key): opening and shutting a popup, arrows and Escape, the pick and the chip's ×
+ * OWNS      CBTopRow.pickButton(one): the ONE button of a choice, for a list here and for a panel a page fills ({ key, value, words, chosen, testid, code? })
+ *           CBTopRow.html(spec) · CBTopRow.bind(box, handlers) · CBTopRow.reopen(box, key): opening and shutting a popup, arrows and Escape, the pick and the chip's ×
  *           a menu is a list of choices (options) or a panel the page fills (panel: its html, count: the badge)
  * CALLED BY books-ledger-window.js (first user); the payments window, Dues and Profit and loss are to use this file, never a copy of it
  * RULE      the look is the shared list's own (.cbl-tbtn, .cbl-pop, .cbl-fchip in list-ctl-css.js). The list's popup and chip functions cannot be called from outside CBList.mount, so this file draws its own.
@@ -31,6 +32,11 @@
       '<div class="cbl-pop left cbtr-panel" role="dialog" data-pop="POP136" aria-label="' + escape(menu.label) + '" data-cbtr-menu="' + escape(menu.key) + '" hidden>' + menu.panel + '</div></span>';
   }
 
+  /** the one button of a choice: a list's, or one a page puts in its own panel (`code`: the page's own control id) */
+  function pickButton(one) {
+    return '<button type="button" data-cbsid="' + escape(one.code || 'CMP035-S01') + '" role="menuitemradio" aria-checked="' + !!one.chosen + '" data-cbtr-pick="' + escape(one.key) + '" data-value="' + escape(one.value) + '" data-testid="' + escape(one.testid) + '">' + escape(one.words) + '</button>';
+  }
+
   /** one button with its list: { key, label, value, options: [[value, words]], testid, plain: never shown as switched on } */
   function menuHtml(menu) {
     if (menu.panel) return panelHtml(menu);
@@ -38,7 +44,7 @@
     var said = !menu.bare ? escape(menu.label) + ': ' + escape(chosen[1]) : escape(menu.value ? chosen[1] : menu.label); /* bare: the choice says enough by itself; with none chosen, the menu's name */
     return openerHtml(menu, said + ' ▾', menu.value && !menu.plain, 'menu') + '<div class="cbl-pop left" role="menu" aria-label="' + escape(menu.label) + '" data-cbtr-menu="' + escape(menu.key) + '" hidden>' +
       menu.options.map(function (option) {
-        return '<button type="button" data-cbsid="CMP035-S01" role="menuitemradio" aria-checked="' + (option[0] === menu.value) + '" data-cbtr-pick="' + escape(menu.key) + '" data-value="' + escape(option[0]) + '" data-testid="' + escape(menu.testid + '-' + (option[0] || 'none')) + '">' + escape(option[1]) + '</button>';
+        return pickButton({ key: menu.key, value: option[0], words: option[1], chosen: option[0] === menu.value, testid: menu.testid + '-' + (option[0] || 'none') });
       }).join('') + '</div></span>';
   }
 
@@ -130,6 +136,6 @@
     box.addEventListener('keydown', function (event) { onKey(box, event); }, true);
   }
 
-  root.CBTopRow = { html: html, bind: bind, openKey: openKey, reopen: reopen };
+  root.CBTopRow = { pickButton: pickButton, html: html, bind: bind, openKey: openKey, reopen: reopen };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBTopRow;
 })(typeof window !== 'undefined' ? window : globalThis);

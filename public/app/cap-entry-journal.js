@@ -75,7 +75,7 @@
         var posted = made.state === 'accepted';
         document.getElementById('en_body').innerHTML = '<h3 data-testid="en-journal-' + (posted ? 'posted' : 'sent') + '"><span class="en-ok">✓</span> ' + esc(words(posted ? 'Posted' : 'Sent for approval')) + '</h3><div class="en-why" style="border:0;margin-top:10px">' +
           esc(words(posted ? 'It is now in the books.' : 'Another person approves it. It is not posted until then.')) + '</div>';
-        document.getElementById('en_acts').innerHTML = '<button type="button" class="en-btn pri" data-testid="en-done" onclick="enClose()">' + esc(words('Done')) + '</button>';
+        document.getElementById('en_acts').innerHTML = '<button data-cbsid="SCR022-U01-B04" type="button" class="en-btn pri" data-testid="en-done" onclick="enClose()">' + esc(words('Done')) + '</button>';
       } catch (failure) {
         tell(bkWhy(failure, words('Could not send the journal. Nothing was posted.')), true);
       }

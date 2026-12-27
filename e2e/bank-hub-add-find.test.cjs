@@ -41,7 +41,8 @@ const parsed = { account: '000-000 000000', from: '2026-07-01', to: '2026-11-28'
 
 (async () => {
   let found = await run('bhdFind')(parsed);
-  assert.deepStrictEqual([found.how, found.code], ['only', '1100'], 'one bank account and one clearing ledger: the bank account is the only bank account');
+  assert.deepStrictEqual([found.how, found.code], ['confirm', '1100'], 'one bank account and one clearing ledger: the only bank account, asked once by name because the file\'s number is new');
+  assert.strictEqual((await run('bhdFind')(Object.assign({}, parsed, { account: '' }))).how, 'only', 'a file with no number is taken for the only bank account');
   assert.deepStrictEqual(found.options.map((one) => one.code), ['1100'], 'the clearing ledger is not on the list');
   ok('a clearing ledger nobody asked a statement for is not a bank account: the file is for the only bank account');
 

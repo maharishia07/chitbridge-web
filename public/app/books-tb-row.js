@@ -52,7 +52,7 @@
     if (on() && !root.BK.tbCmp) root.BK.tbCmp = 'none';
   }
   function pickButton(key, value, words, chosen, code) {
-    return '<button type="button" data-cbsid="' + code + '" role="menuitemradio" aria-checked="' + !!chosen + '" data-cbtr-pick="' + key + '" data-value="' + root.esc(value) + '" data-testid="tbr-' + key + '-' + root.esc(value) + '">' + root.esc(words) + '</button>';
+    return root.CBTopRow.pickButton({ key: key, value: value, words: words, chosen: chosen, code: code, testid: 'tbr-' + key + '-' + value });
   }
   /** the day box: today and each month end, or another day typed */
   function dayMenu(asOf) {
