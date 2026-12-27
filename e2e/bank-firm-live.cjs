@@ -152,10 +152,11 @@ async function signOff(page, base) {
     if (MODE === 'adviser_posts' && !process.env.SIGN) ok(mine === 'Only the owner can add this one.', 'the deposit line says it is the owner\'s (saw "' + mine + '")');
     await pickAndAccept(page);
     await home(page, base);
-    if (process.env.SIGN) { await signOff(page, base); return; }
+    if (process.env.SIGN) await signOff(page, base);
     await shot(page, '7-read-again-' + MODE);
     const after = await rows(page);
-    if (MODE === 'adviser_posts') {
+    if (process.env.SIGN) console.log('  .. signed above; rows: ' + after);
+    else if (MODE === 'adviser_posts') {
       ok(/94\.00/.test(after) && /550\.00/.test(after), 'the firm posts: 3 costs in the books (94.00 overdrawn), the 550.00 still apart (saw ' + after + ')');
       ok(refused.length === 0, 'nothing was sent that the server refuses (403: ' + refused.join(' ') + ')');
     } else {
