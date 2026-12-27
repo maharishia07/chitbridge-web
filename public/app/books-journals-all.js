@@ -125,18 +125,18 @@
   /* sent only with its lines in front of the person */
   function draftButtons(row) {
     var id = root.esc(row.draft_id);
-    var send = row.lines && row.lines.length ? '<button type="button" class="ix-door pri" data-testid="jn-send" data-jn-send="' + id + '">' + root.esc(words('Send for approval')) + '</button> ' : '';
-    return '<div>' + send + '<button type="button" class="ix-door" data-testid="jn-delete" data-jn-delete="' + id + '">' + root.esc(words('Delete draft')) + '</button></div>';
+    var send = row.lines && row.lines.length ? '<button data-cbsid="SCR022-B91" type="button" class="ix-door pri" data-testid="jn-send" data-jn-send="' + id + '">' + root.esc(words('Send for approval')) + '</button> ' : '';
+    return '<div>' + send + '<button data-cbsid="SCR022-B92" type="button" class="ix-door" data-testid="jn-delete" data-jn-delete="' + id + '">' + root.esc(words('Delete draft')) + '</button></div>';
   }
 
   /* what the reader may do with a waiting journal: nothing on their own; else Approve (only with the lines in front of them) and Send back with a reason */
   function decide(row, whole) {
     if (row.mine) return '<div class="sub" data-testid="jn-mine">' + root.esc(words('You wrote it. Another person approves it.')) + '</div>';
     var id = root.esc(row.action_id);
-    var approveButton = whole ? '<button type="button" class="ix-door pri" data-testid="jn-approve" data-jn-approve="' + id + '">' + root.esc(words('Approve and post')) + '</button> ' : '';
-    if (view.sending !== row.action_id) return '<div>' + approveButton + '<button type="button" class="ix-door" data-testid="jn-back" data-jn-back="' + id + '">' + root.esc(words('Send back')) + '</button></div>';
-    return '<div><label class="sub">' + root.esc(words('Why is it sent back?')) + ' <input type="text" maxlength="300" data-testid="jn-reason" value="' + root.esc(view.reason || '') + '" style="width:100%;margin:4px 0 8px"></label>' +
-      '<button type="button" class="ix-door pri" data-testid="jn-back-send" data-jn-return="' + id + '">' + root.esc(words('Send back')) + '</button> <button type="button" class="ix-door" data-testid="jn-back-no" data-jn-back="">' + root.esc(words('Cancel')) + '</button></div>';
+    var approveButton = whole ? '<button data-cbsid="SCR022-B93" type="button" class="ix-door pri" data-testid="jn-approve" data-jn-approve="' + id + '">' + root.esc(words('Approve and post')) + '</button> ' : '';
+    if (view.sending !== row.action_id) return '<div>' + approveButton + '<button data-cbsid="SCR022-B94" type="button" class="ix-door" data-testid="jn-back" data-jn-back="' + id + '">' + root.esc(words('Send back')) + '</button></div>';
+    return '<div><label class="sub">' + root.esc(words('Why is it sent back?')) + ' <input data-cbsid="SCR022-I10" type="text" maxlength="300" data-testid="jn-reason" value="' + root.esc(view.reason || '') + '" style="width:100%;margin:4px 0 8px"></label>' +
+      '<button data-cbsid="SCR022-B95" type="button" class="ix-door pri" data-testid="jn-back-send" data-jn-return="' + id + '">' + root.esc(words('Send back')) + '</button> <button data-cbsid="SCR022-B96" type="button" class="ix-door" data-testid="jn-back-no" data-jn-back="">' + root.esc(words('Cancel')) + '</button></div>';
   }
 
   function sendBack(row) {
@@ -161,10 +161,10 @@
   function paint() {
     var buttons = STATES.filter(function (pair) { return pair[0] !== 'moved_in' || view.counts.moved_in > 0; }).map(function (pair) {
       var count = pair[0] && view.counts[pair[0]] != null ? ' ' + view.counts[pair[0]] : ''; /* the server's own count, so nobody searches */
-      return '<button type="button" data-jn-state="' + pair[0] + '" data-testid="jn-state-' + (pair[0] || 'all') + '" aria-pressed="' + (view.state === pair[0]) + '">' + root.esc(words(pair[1]) + count) + '</button>';
+      return '<button data-cbsid="SCR022-B97" type="button" data-jn-state="' + pair[0] + '" data-testid="jn-state-' + (pair[0] || 'all') + '" aria-pressed="' + (view.state === pair[0]) + '">' + root.esc(words(pair[1]) + count) + '</button>';
     }).join('');
     view.host.innerHTML = titleHTML() + '<div class="cbl"><div class="cbl-seg" role="group" style="flex-wrap:wrap">' + buttons + '</div></div><div class="sub" data-testid="jn-note">' + root.esc(notes()) + '</div><div data-testid="jn-waiting" style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin:10px 0">' + cards() + '</div><div id="jn_list" data-testid="jn-list"></div>' +
-      (view.more ? '<button type="button" class="ix-door" data-testid="jn-more">' + root.esc(words('Show more')) + '</button>' : '');
+      (view.more ? '<button data-cbsid="SCR022-B98" type="button" class="ix-door" data-testid="jn-more">' + root.esc(words('Show more')) + '</button>' : '');
     wire();
     drawList();
   }
@@ -236,7 +236,7 @@
   function titleHTML() {
     var page = words(root.CBPracticeBank.PAGE_TITLE); /* the page's own name, held where the page is drawn */
     var back = typeof root.txf === 'function' ? root.txf('Back to {page}', { page: page }) : 'Back to ' + page;
-    return '<div class="bp-head"><div style="flex:0 0 100%"><button type="button" class="bp-bandtab" data-testid="jn-clients">‹ ' + root.esc(back) + '</button></div><h2>' + root.esc(words('Manual journals')) + '</h2><button type="button" class="bp-bandtab" data-testid="jn-new">+ ' + root.esc(words('New journal')) + '</button></div>';
+    return '<div class="bp-head"><div style="flex:0 0 100%"><button data-cbsid="SCR022-B99" type="button" class="bp-bandtab" data-testid="jn-clients">‹ ' + root.esc(back) + '</button></div><h2>' + root.esc(words('Manual journals')) + '</h2><button data-cbsid="SCR022-U01-B01" type="button" class="bp-bandtab" data-testid="jn-new">+ ' + root.esc(words('New journal')) + '</button></div>';
   }
 
   /** the clients in whose books this person may write: the server's own two words on the list the first page read (an adviser's access, and this seat not read only) */
@@ -249,7 +249,7 @@
   function pickClient() {
     var able = view.clients.filter(writable).sort(function (one, two) { return String(one.name).localeCompare(String(two.name)); });
     var box = root.document.createElement('dialog');
-    box.setAttribute('data-testid', 'jn-pick');
+    box.setAttribute('data-testid', 'jn-pick'); box.setAttribute('data-pop', 'POP235');
     box.setAttribute('aria-label', words('New journal'));
     box.style.cssText = 'border:1px solid var(--line,#DDD6C6);border-radius:14px;padding:16px;width:min(420px,92vw);background:var(--card,#fff);color:var(--ink,#1D1B16)';
     box.innerHTML = pickHTML(able);
@@ -260,12 +260,12 @@
 
   function pickHTML(able) {
     var rows = able.map(function (client) {
-      return '<button type="button" data-jn-client="' + root.esc(client.entity_id) + '" style="display:block;width:100%;min-height:44px;text-align:left;font:inherit;color:inherit;background:transparent;border:0;border-top:1px solid var(--line,#DDD6C6);cursor:pointer">' + root.esc(client.name) + '</button>';
+      return '<button data-cbsid="SCR022-U01-B02" type="button" data-jn-client="' + root.esc(client.entity_id) + '" style="display:block;width:100%;min-height:44px;text-align:left;font:inherit;color:inherit;background:transparent;border:0;border-top:1px solid var(--line,#DDD6C6);cursor:pointer">' + root.esc(client.name) + '</button>';
     }).join('');
-    var find = '<input type="search" data-testid="jn-pick-find" placeholder="' + root.esc(words('Find a client')) + '" aria-label="' + root.esc(words('Find a client')) + '" style="box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;font:inherit;margin-bottom:8px">';
+    var find = '<input data-cbsid="SCR022-I11" type="search" data-testid="jn-pick-find" placeholder="' + root.esc(words('Find a client')) + '" aria-label="' + root.esc(words('Find a client')) + '" style="box-sizing:border-box;width:100%;min-height:44px;padding:0 12px;font:inherit;margin-bottom:8px">';
     var none = '<p data-testid="jn-pick-none">' + root.esc(words('No client has given you an access that lets you write a journal.')) + '</p>';
     return '<h3 style="margin:0 0 10px">' + root.esc(words('New journal: which client?')) + '</h3>' + (able.length ? find + '<div style="max-height:50vh;overflow:auto">' + rows + '</div>' : none) +
-      '<div style="text-align:right;margin-top:10px"><button type="button" class="bp-bandtab" style="min-height:44px;padding:0 18px" data-testid="jn-pick-no">' + root.esc(words('Cancel')) + '</button></div>';
+      '<div style="text-align:right;margin-top:10px"><button data-cbsid="SCR022-U01-B03" type="button" class="bp-bandtab" style="min-height:44px;padding:0 18px" data-testid="jn-pick-no">' + root.esc(words('Cancel')) + '</button></div>';
   }
 
   function wirePick(box) {

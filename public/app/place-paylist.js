@@ -74,7 +74,7 @@
   function payButton(row) {
     if (row.kind === 'cheque') return '';
     var who = ' data-party="' + esc(row.party_id) + '" data-name="' + esc(row.name || '') + '"'; /* the values travel as attributes, never inside the handler's own text */
-    return '<button type="button" class="cbl-tbtn" data-testid="pay-bill-' + esc(row.ref) + '"' + who + ' onclick="event.stopPropagation();payOpen(\'supplier\',this.dataset.party,this.dataset.name)">' + esc(tx('Pay')) + '</button>';
+    return '<button data-cbsid="BKS001-B24" type="button" class="cbl-tbtn" data-testid="pay-bill-' + esc(row.ref) + '"' + who + ' onclick="event.stopPropagation();payOpen(\'supplier\',this.dataset.party,this.dataset.name)">' + esc(tx('Pay')) + '</button>';
   }
   function billCell(row) {
     var said = row.kind === 'cheque' ? txf('Cheque {no}', { no: row.cheque_no || '' }) : row.bill_no || '';

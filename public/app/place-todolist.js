@@ -55,7 +55,7 @@
   function eachHtml(line) {
     const label = (line.row.action || {}).label || tx('Open');
     return '<ul class="tl-each">' + line.each.map((item, at) => '<li data-testid="todo-return-' + at + '"><span>' + esc(item.label) + '</span><span>' + esc(txf('due {day}', { day: dayWords(item.due) })) + '</span><span>' +
-      esc(root.CBReturnWords.lateWords(item.days_late)) + '</span><button type="button" class="tl-link tl-go" data-testid="todo-go-' + esc(line.kind) + '-' + at + '" data-i="' + line.index + '">' + esc(label) + '</button></li>').join('') + '</ul>';
+      esc(root.CBReturnWords.lateWords(item.days_late)) + '</span><button data-cbsid="BKS001-B25" type="button" class="tl-link tl-go" data-testid="todo-go-' + esc(line.kind) + '-' + at + '" data-i="' + line.index + '">' + esc(label) + '</button></li>').join('') + '</ul>';
   }
   /** one line that opens in place: the house's own open and close row, the line itself is what is pressed */
   function openHtml(line, filled) {
@@ -76,7 +76,7 @@
   /** the entries with no receipt are a quiet line at the foot, not a warning */
   function footHtml(line) {
     return '<div class="tl-foot" data-testid="todo-row-' + esc(line.kind) + '"><span data-testid="todo-words-' + esc(line.kind) + '">' + esc(line.words) + '</span> ' +
-      '<button type="button" class="tl-link tl-go" data-testid="todo-go-' + esc(line.kind) + '" data-i="' + line.index + '">' + esc((line.row.action || {}).label || tx('Open')) + '</button></div>';
+      '<button data-cbsid="BKS001-B26" type="button" class="tl-link tl-go" data-testid="todo-go-' + esc(line.kind) + '" data-i="' + line.index + '">' + esc((line.row.action || {}).label || tx('Open')) + '</button></div>';
   }
   /** the list from the server's rows, in the server's order inside each group; only the first late button is filled */
   function html(rows) {

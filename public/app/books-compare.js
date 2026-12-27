@@ -123,7 +123,7 @@
   function sheet(list) {
     var fields = list.map(function (one) {
       if (one.panel) return one.panel;
-      return '<label style="display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px">' + root.esc(one.label) + ' <select data-cmp="' + one.key + '" data-testid="' + one.testid + '">' +
+      return '<label style="display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px">' + root.esc(one.label) + ' <select data-cbsid="BKS005-S01" data-cmp="' + one.key + '" data-testid="' + one.testid + '">' +
         one.options.map(function (option) {
           return '<option value="' + root.esc(option[0]) + '"' + (option[0] === one.value ? ' selected' : '') + '>' + root.esc(option[1]) + '</option>';
         }).join('') + '</select></label>';

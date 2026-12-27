@@ -21,7 +21,7 @@
   function onSuppliers() { return state.side === 'pay'; }
   function option(value, words, chosen) { return '<option value="' + esc(value) + '"' + (value === chosen ? ' selected' : '') + '>' + esc(tx(words)) + '</option>'; }
   function select(id, label, list, chosen) {
-    return '<select class="inp" data-dr="' + id + '" data-testid="duesrow-' + id + '" aria-label="' + esc(tx(label)) + '">' + list.map(function (one) { return option(one[0], one[1], chosen); }).join('') + '</select>';
+    return '<select data-cbsid="BKS001-S01" class="inp" data-dr="' + id + '" data-testid="duesrow-' + id + '" aria-label="' + esc(tx(label)) + '">' + list.map(function (one) { return option(one[0], one[1], chosen); }).join('') + '</select>';
   }
   /** the views a side has: the calendar needs each bill's due day (the server sends it for suppliers only); how they pay is the customers' */
   function views() { return onSuppliers() ? [['list', 'List'], ['calendar', 'Calendar']] : [['list', 'List'], ['pattern', 'How they pay']]; }
@@ -34,7 +34,7 @@
     var door = typeof CBBooksStart !== 'undefined' ? CBBooksStart.docDoor(onSuppliers() ? 'supplier_bill' : 'sale_invoice', onSuppliers() ? 'payables' : 'receivables') : '';
     return '<div class="dr-head">' +
       select('side', 'Whose', sides(), state.side) + '<span class="dr-gap"></span>' +
-      '<input class="inp" type="search" data-dr="words" data-testid="duesrow-search" aria-label="' + esc(tx('Search')) + '" placeholder="' + esc(tx('Search')) + '" value="' + esc(state.words) + '">' +
+      '<input data-cbsid="BKS001-I02" class="inp" type="search" data-dr="words" data-testid="duesrow-search" aria-label="' + esc(tx('Search')) + '" placeholder="' + esc(tx('Search')) + '" value="' + esc(state.words) + '">' +
       select('filter', 'Filter', FILTERS.filter(function (one) { return !(onSuppliers() && SUPPLIER_ONLY_NOT[one[0]]); }), state.filter) +
       select('view', 'View', views(), state.view) +
       select('down', 'Download', [['', 'Download'], ['csv', 'CSV'], ['print', 'Print']], '') + door + '</div>';
@@ -54,7 +54,7 @@
   }
   function headCell(key, words, num) {
     var on = state.sort === key;
-    return '<th scope="col"' + (num ? ' class="dr-n"' : '') + (on ? ' aria-sort="' + (key === 'name' || key === 'due' ? 'ascending' : 'descending') + '"' : '') + '><button type="button" class="dr-th" data-sort="' + key + '">' + esc(tx(words)) + (on ? ' ▾' : '') + '</button></th>';
+    return '<th scope="col"' + (num ? ' class="dr-n"' : '') + (on ? ' aria-sort="' + (key === 'name' || key === 'due' ? 'ascending' : 'descending') + '"' : '') + '><button data-cbsid="BKS001-B14" type="button" class="dr-th" data-sort="' + key + '">' + esc(tx(words)) + (on ? ' ▾' : '') + '</button></th>';
   }
   function lateWords(row) {
     if (state.tile === 'not_due') return esc(tx('not due'));
@@ -68,7 +68,7 @@
   }
   function lineHTML(row) {
     var open = state.open === row.id;
-    return '<tr class="dr-row" data-party="' + esc(row.id) + '" data-testid="dues-' + esc(row.id) + '"><td><button type="button" class="dr-name" data-open="' + esc(row.id) + '" aria-expanded="' + open + '">' + esc(bkPartyLabel(row.id, row.name) || tx('Unnamed party')) + '</button>' + besideName(row.id) + '</td>' +
+    return '<tr class="dr-row" data-party="' + esc(row.id) + '" data-testid="dues-' + esc(row.id) + '"><td><button data-cbsid="BKS001-B15" type="button" class="dr-name" data-open="' + esc(row.id) + '" aria-expanded="' + open + '">' + esc(bkPartyLabel(row.id, row.name) || tx('Unnamed party')) + '</button>' + besideName(row.id) + '</td>' +
       '<td class="dr-n">' + moneyCell(row.owed) + '</td>' + lastCells(row) + '</tr>' + (open ? '<tr class="dr-open"><td colspan="' + (onSuppliers() ? 5 : 3) + '">' + openHTML(row) + '</td></tr>' : '');
   }
   /** what stands beside a name, the old list's own: a foreign balance, and that this party is also on the other side */
@@ -92,13 +92,13 @@
   function actionsHTML(row) {
     var kind = onSuppliers() ? 'supplier' : 'customer', said = '<button type="button" class="act" data-cbsid="CMP042-B01"' + bkMountAttribute('CMP042') + ' data-pay="' + kind + '" data-id="' + esc(row.id) + '" data-testid="dues-pay-' + esc(row.id) + '">' + esc(tx(row.verb || (onSuppliers() ? 'Pay' : 'Receive'))) + '</button>';
     var late = !onSuppliers() && row.days && (typeof bkMayRemind !== 'function' || bkMayRemind());
-    var ledger = '<button type="button" data-ledger="' + esc(row.id) + '" data-testid="duesrow-ledger-' + esc(row.id) + '">' + esc(tx('All entries')) + '</button>';
+    var ledger = '<button data-cbsid="BKS001-B16" type="button" data-ledger="' + esc(row.id) + '" data-testid="duesrow-ledger-' + esc(row.id) + '">' + esc(tx('All entries')) + '</button>';
     if (late) said += '<button type="button" data-cbsid="CMP042-B03"' + bkMountAttribute('CMP042') + ' data-remind="' + esc(row.id) + '" data-testid="dues-remind-' + esc(row.id) + '">' + esc(tx('Remind')) + '</button>';
     return '<div class="dr-acts">' + said + ledger + '</div>';
   }
   function billDoor(bill, partyId) {
-    if (bill.chit_id && typeof openChitSheet === 'function') return '<button type="button" data-bill="' + esc(bill.chit_id) + '" data-testid="bill-open-' + esc(bill.ref) + '">' + esc(tx('Open the bill')) + '</button>';
-    return '<button type="button" data-ledger="' + esc(partyId) + '" data-testid="bill-ledger-' + esc(bill.ref) + '">' + esc(tx('Open in Ledgers')) + '</button>';
+    if (bill.chit_id && typeof openChitSheet === 'function') return '<button data-cbsid="BKS001-B17" type="button" data-bill="' + esc(bill.chit_id) + '" data-testid="bill-open-' + esc(bill.ref) + '">' + esc(tx('Open the bill')) + '</button>';
+    return '<button data-cbsid="BKS001-B18" type="button" data-ledger="' + esc(partyId) + '" data-testid="bill-ledger-' + esc(bill.ref) + '">' + esc(tx('Open in Ledgers')) + '</button>';
   }
   /** why a bill needs a person, its one fix, and the reviewer's mark: the old bills table's own words and buttons */
   function billExtras(bill, partyId) {
@@ -163,13 +163,13 @@
       var key = month + '-' + String(n).padStart(2, '0'), dayDue = found[key];
       cells += '<div class="dr-day' + (dayDue ? ' dr-has' : '') + '" data-testid="duesrow-day-' + key + '"><span>' + n + '</span>' + (dayDue ? '<strong>' + moneyCell(dayDue.minor) + '</strong><small>' + esc(txn('{n} bill', '{n} bills', dayDue.count, { n: dayDue.count })) + '</small>' : '') + '</div>';
     }
-    return '<div class="dr-month"><button type="button" data-month="-1" title="' + esc(tx('Previous')) + '" aria-label="' + esc(tx('Previous')) + '">‹</button><h3>' + esc(shopDay(month + '-01', 'full').replace(/^0?1 /, '')) + '</h3><button type="button" data-month="1" title="' + esc(tx('Next')) + '" aria-label="' + esc(tx('Next')) + '">›</button></div>' +
+    return '<div class="dr-month"><button data-cbsid="BKS001-B19" type="button" data-month="-1" title="' + esc(tx('Previous')) + '" aria-label="' + esc(tx('Previous')) + '">‹</button><h3>' + esc(shopDay(month + '-01', 'full').replace(/^0?1 /, '')) + '</h3><button data-cbsid="BKS001-B20" type="button" data-month="1" title="' + esc(tx('Next')) + '" aria-label="' + esc(tx('Next')) + '">›</button></div>' +
       '<div class="dr-cal">' + names + '<i></i>'.repeat(lead) + cells + '</div>';
   }
   function patternHTML(rows) {
     var line = function (row) {
       var known = row.pattern && typeof payPatternWords === 'function';
-      return '<tr><td><button type="button" class="dr-name" data-ledger="' + esc(row.id) + '">' + esc(bkPartyLabel(row.id, row.name)) + '</button></td><td class="dr-n">' + moneyCell(row.owed) + '</td><td>' + (known ? payPatternWords(row.pattern) : '—') + '</td><td>' + (known ? payPatternLine(row.pattern) : '') + '</td></tr>';
+      return '<tr><td><button data-cbsid="BKS001-B21" type="button" class="dr-name" data-ledger="' + esc(row.id) + '">' + esc(bkPartyLabel(row.id, row.name)) + '</button></td><td class="dr-n">' + moneyCell(row.owed) + '</td><td>' + (known ? payPatternWords(row.pattern) : '—') + '</td><td>' + (known ? payPatternLine(row.pattern) : '') + '</td></tr>';
     };
     return '<table class="dr-table" data-testid="duesrow-pattern"><thead><tr><th scope="col">' + esc(tx('Customer')) + '</th><th scope="col" class="dr-n">' + esc(tx('Owed')) + '</th><th scope="col">' + esc(tx('Usually pays')) + '</th><th scope="col">' + esc(tx('Days late per invoice')) + '</th></tr></thead><tbody>' + rows.map(line).join('') + '</tbody></table>';
   }
@@ -179,9 +179,9 @@
     if (!ahead) return '';
     var said = txf(onSuppliers() ? 'Paid ahead to a supplier: {amount}, not taken off here.' : 'Paid ahead by a customer: {amount}, not taken off here.', { amount: bkMoney(ahead.minor, state.data.currency) });
     var list = !state.shownAhead ? '' : '<ul class="dr-bills">' + ahead.parties.map(function (row) {
-      return '<li><span>' + esc(row.name || tx('Unnamed party')) + '</span><span class="dr-n">' + moneyCell(Math.abs(Number(row.balance_minor))) + '</span><span></span><span><button type="button" data-pay="' + (bkDuesAdvance(row) ? 'supplier' : 'customer') + '" data-id="' + esc(row.party_id) + '">' + esc(tx(bkDuesAdvance(row) ? 'Get back' : 'Adjust')) + '</button></span></li>';
+      return '<li><span>' + esc(row.name || tx('Unnamed party')) + '</span><span class="dr-n">' + moneyCell(Math.abs(Number(row.balance_minor))) + '</span><span></span><span><button data-cbsid="BKS001-B22" type="button" data-pay="' + (bkDuesAdvance(row) ? 'supplier' : 'customer') + '" data-id="' + esc(row.party_id) + '">' + esc(tx(bkDuesAdvance(row) ? 'Get back' : 'Adjust')) + '</button></span></li>';
     }).join('') + '</ul>';
-    return '<p class="dr-note" data-testid="duesrow-ahead">' + esc(said) + ' <button type="button" class="dr-name" data-ahead aria-expanded="' + !!state.shownAhead + '">' + esc(tx('Show')) + '</button></p>' + list;
+    return '<p class="dr-note" data-testid="duesrow-ahead">' + esc(said) + ' <button data-cbsid="BKS001-B23" type="button" class="dr-name" data-ahead aria-expanded="' + !!state.shownAhead + '">' + esc(tx('Show')) + '</button></p>' + list;
   }
   function footHTML() {
     var list = state.data.payList, said = [];

@@ -45,7 +45,7 @@ function bankNewPlace(name, draw) {
   return '<span style="display:contents" data-bank-new="' + name + '">' + (bankNewShown() ? CBMay.button(BANK_NEW_KEY, draw(), false) : '') + '</span>';
 }
 /** the one button, the same words wherever it stands */
-const bankNewButton = (testid) => bankNewPlace(testid, () => '<button data-cbsid="BKS014-B100" type="button" class="btn" data-testid="' + testid + '" onclick="bankNewOpen()">' + bkbE(tx('Add a bank account')) + '</button>');
+const bankNewButton = (testid) => bankNewPlace(testid, () => '<button data-cbsid="BKS014-U08-B01" type="button" class="btn" data-testid="' + testid + '" onclick="bankNewOpen()">' + bkbE(tx('Add a bank account')) + '</button>');
 /** open the form; `then(code)` is for a form that opened us and takes the new account itself (Move money) */
 async function bankNewOpen(then) {
   if (typeof CBLate !== 'undefined') await CBLate.ready('bank');
@@ -74,7 +74,7 @@ function bankNewForm() {
       peField('bk_nbank', 'Bank', peInput('bk_nbank', '', '', 'text', ' maxlength="60" autocomplete="off"')) +
       peField('bk_nbranch', words[0], peInput('bk_nbranch', '', tx('For example') + ' ' + ((bkbBranchRule() || {}).example || ''), 'text', ' maxlength="20" autocomplete="off"')) +
       '</details><div class="pe-note">' + bkbE(tx('Bank details are kept on this device only.')) + '</div><div id="bk_nout" class="pe-slot"></div></div>',
-    footerHtml: '<button data-cbsid="BKS014-B101" type="button" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button><button data-cbsid="BKS014-B102" type="button" class="pri" id="bk_nsave" data-testid="bank-new-save" onclick="bankNewSave()">' + bkbE(tx('Add')) + '</button>'
+    footerHtml: '<button data-cbsid="BKS014-U08-B02" type="button" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button><button data-cbsid="BKS014-U08-B03" type="button" class="pri" id="bk_nsave" data-testid="bank-new-save" onclick="bankNewSave()">' + bkbE(tx('Add')) + '</button>'
   });
 }
 const bankNewSay = (words) => {
@@ -144,8 +144,8 @@ function bankNewNext(code, name) {
     mount: 'BKS014-U08', pop: 'POP190',
     titleText: txf('{name} is added.', { name: name }),
     body: '<p class="pe-note" data-testid="bank-new-next">' + bkbE(tx('A statement brings its first balance with it. Without one, enter the balance it starts with.')) + '</p>',
-    footerHtml: '<button data-cbsid="BKS014-B103" type="button" data-testid="bank-new-opening" onclick="bankNewOpening()">' + bkbE(tx('Enter its starting balance')) + '</button>' +
-      '<button data-cbsid="BKS014-B104" type="button" class="pri" data-testid="bank-new-statement" onclick="closeModal();bankHubOpen(BANK_NEW.code,\'add\')">' + bkbE(tx('Add a statement')) + '</button>'
+    footerHtml: '<button data-cbsid="BKS014-U08-B04" type="button" data-testid="bank-new-opening" onclick="bankNewOpening()">' + bkbE(tx('Enter its starting balance')) + '</button>' +
+      '<button data-cbsid="BKS014-U08-B05" type="button" class="pri" data-testid="bank-new-statement" onclick="closeModal();bankHubOpen(BANK_NEW.code,\'add\')">' + bkbE(tx('Add a statement')) + '</button>'
   });
 }
 /** the existing Opening balances page with this account's row ready; nothing is posted from here */

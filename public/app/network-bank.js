@@ -23,7 +23,7 @@
   /** → the picker's markup with `chosen` selected */
   function picker(chosen) {
     var style = 'font:600 14px inherit;min-height:36px;padding:6px 8px;border:1px solid var(--green,#17694A);border-radius:9px;background:var(--card,#fff);color:inherit';
-    return '<select data-nwview="1" data-testid="nw-view" aria-label="' + root.esc(tr('View')) + '" style="' + style + '">' +
+    return '<select data-cbsid="BKP675-S01" data-nwview="1" data-testid="nw-view" aria-label="' + root.esc(tr('View')) + '" style="' + style + '">' +
       VIEWS.map(function (v) { return '<option value="' + v[0] + '"' + (v[0] === chosen ? ' selected' : '') + '>' + root.esc(tr(v[1])) + '</option>'; }).join('') + '</select>';
   }
   /** a choice in the picker: client admin is its own page; the two views stay here, named in the address */
