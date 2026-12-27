@@ -573,7 +573,7 @@ function miPaintRows() {
     rowTid: function (row) {
       return 'mi-row-' + row.line;
     },
-    columns: miRowColumns(),
+    defaultCols: 'top3', columns: miRowColumns(),
     filters: miRowFilters(),
     sorts: miRowSorts(),
     search: function (row) {

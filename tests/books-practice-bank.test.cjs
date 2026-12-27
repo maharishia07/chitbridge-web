@@ -28,10 +28,21 @@ function load(chosen, data) {
     document: { getElementById: () => null, createElement: () => ({}), head: { appendChild: (node) => styles.push(node.textContent) } },
     CBPracticeKit: { practiceState: { data } }
   };
+  /* the list unit, stood in for: what it is told is what it would draw (app/list-ctl.js is proved by its own tests) */
+  const mounts = [];
+  window.CBList = { mount: (host, spec) => { mounts.push(spec); return { refresh: () => {} }; } };
   vm.runInNewContext(source, { window });
-  const box = { querySelector: () => ({}) };
   const section = { innerHTML: '', querySelector: () => box };
-  return { view: window.CBPracticeBank, section, styles };
+  const box = { querySelector: (sel) => (sel === '[data-bpb-names]' && section.innerHTML.indexOf('data-bpb-names') < 0 ? null : {}) };
+  return { view: window.CBPracticeBank, section, styles, mounts, painted: () => section.innerHTML + mounts.map(listed).join('') };
+}
+/** a list's heads and cells, in its own first order */
+function listed(spec) {
+  const columns = typeof spec.columns === 'function' ? spec.columns() : spec.columns;
+  const rows = (typeof spec.rows === 'function' ? spec.rows() : spec.rows).slice();
+  const first = spec.sortDefault && spec.sorts.filter((sort) => sort.key === spec.sortDefault.key)[0];
+  if (first) rows.sort((a, b) => first.cmp(a, b) * spec.sortDefault.dir);
+  return columns.map((column) => column.label).join('|') + rows.map((row) => columns.map((column) => column.cell(row)).join('|') + (spec.next ? spec.next(row) : '')).join('\n');
 }
 
 const off = load(false, DATA);
@@ -45,13 +56,15 @@ assert.strictEqual(unread.view.draw(unread.section, () => {}), false, 'the list 
 assert.strictEqual(unread.section.innerHTML, '');
 
 assert.strictEqual(on.view.draw(on.section, () => {}), true);
-const painted = on.section.innerHTML;
+const painted = on.painted();
 for (const words of ['~All clients: bank against books', '~not checked', '~difference', '~agree', '~Work list', '~Difference', '~not explained by open lines', '~statement missing', '~before the books began']) assert.ok(painted.indexOf(words) >= 0, 'through the string layer: ' + words);
 assert.ok(painted.indexOf('5 ~of 5') >= 0, 'a month before the books began is not counted');
 assert.ok(painted.indexOf('~no statement for the last 6 ~months') >= 0, 'six missing months in one phrase');
 assert.ok(painted.indexOf('AUD -4500') < painted.indexOf('Saltpan'), 'the difference stands on the row that differs, on top');
 assert.ok(painted.indexOf('AUD 1000000') >= 0, 'no statement still shows the books balance');
 assert.strictEqual(on.styles.length, 1);
+assert.strictEqual(on.mounts.length, 1, 'the clients are a CBList mount');
+assert.strictEqual(on.mounts[0].columns().length, 6);
 assert.strictEqual(/#[0-9a-fA-F]{3,8}\b|rgb\(/.test(on.styles[0]), false, 'page tokens only, so the dark theme carries the colours');
 /* the person may see no client's figures: one sentence and the names, never tiles of 0 */
 const hidden = (shared) => ({
@@ -61,7 +74,8 @@ const hidden = (shared) => ({
 for (const [shared, sentence] of [[true, "~Your firm's owner has not opened the figures to you."], [false, '~No client has shared costs with your practice.']]) {
   const closed = load(true, hidden(shared));
   assert.strictEqual(closed.view.draw(closed.section, () => {}), true);
-  const shown = closed.section.innerHTML.replace(/&#39;/g, "'");
+  const shown = closed.painted().replace(/&#39;/g, "'");
+  assert.strictEqual(closed.mounts.length, 1, 'the names are a CBList mount too');
   assert.ok(shown.indexOf(sentence) >= 0, 'one sentence says why: ' + sentence);
   assert.ok(shown.indexOf('Gullwing Ferries (demo)') >= 0 && shown.indexOf('Saltpan Joinery (demo)') >= 0, 'the names stay');
   assert.strictEqual(shown.indexOf('firmbank-tile-'), -1, 'no tiles of 0');
@@ -71,6 +85,6 @@ const unreadData = JSON.parse(JSON.stringify(DATA));
 unreadData.clients[0].bank_books.accounts[0].uncounted_statements = 1;
 const unreadPage = load(true, unreadData);
 unreadPage.view.draw(unreadPage.section, () => {});
-assert.ok(unreadPage.section.innerHTML.indexOf('~statement not read yet') >= 0);
-assert.strictEqual(unreadPage.section.innerHTML.indexOf('~not explained by open lines'), -1);
+assert.ok(unreadPage.painted().indexOf('~statement not read yet') >= 0);
+assert.strictEqual(unreadPage.painted().indexOf('~not explained by open lines'), -1);
 console.log('books-practice-bank: passed');

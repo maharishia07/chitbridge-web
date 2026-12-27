@@ -27,7 +27,11 @@ function into(box, file) {
 function make(extra) {
   const box = Object.assign({ console, esc, escJs, tx: (s) => s, txf, URLSearchParams, setTimeout, clearTimeout }, extra || {});
   box.window = box; box.globalThis = box;
-  return vm.createContext(box);
+  const made = vm.createContext(box);
+  /* network.html loads helpers.js first: its own emptyState, never an invented one, so this case fails if the page's helper is gone */
+  const helpers = fs.readFileSync(path.join(APP, 'helpers.js'), 'utf8');
+  vm.runInContext(helpers.match(/^function emptyState\([\s\S]*?^}/m)[0], made);
+  return made;
 }
 const memoryStorage = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
 

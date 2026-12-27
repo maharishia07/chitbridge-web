@@ -146,7 +146,7 @@
       id: function (a) { return a.edge_id; },
       rowTid: function (a) { return isInvite(a) ? 'ba-invite-row' : 'ba-ask-' + a.g; },
       group: { default: 'on', tid: 'ba', order: ['me', 'them', 'no', 'wrong'], by: function (a) { return [words(GROUP[a.g]), a.g]; } },
-      columns: [
+      defaultCols: ['name', 'bridge', 'country', 'may', 'asked'], columns: [
         Object.assign(col('name', words('Business'), 1, 230, function (a) { return a.name; }), { stretch: true, minw: 200 }) /* the name takes the free width: it never drops under the row's arrow */,
         col('bridge', words('Bridge id'), 1, 150, function (a) { return a.user_id || a.bridge_id || '—'; }),
         col('country', words('Country'), 2, 110, function (a) { return a.country || '—'; }),

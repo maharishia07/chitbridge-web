@@ -273,7 +273,7 @@
       head: function () {
         return { title: opts.title };
       },
-      columns: opts.columns.map(function (column, index) {
+      defaultCols: 'top3', columns: opts.columns.map(function (column, index) {
         return {
           key: column.key,
           label: column.label,

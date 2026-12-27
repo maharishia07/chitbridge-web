@@ -192,7 +192,7 @@
       rowTid: function (g) {
         return 'bg-grant-' + g.grant_id;
       },
-      columns: [
+      defaultCols: 'top3', columns: [
         col('who', words('Who'), 1, 200, function (g) { return nameOf(g.grantee_entity); }),
         col('role', words('Role'), 2, 170, function (g) { return g.presets.length > 1 ? g.presets.map(function (p) { return words(ROLE_NAME[p]); }).join(' + ') : words(ROLE[g.preset] || ROLE.auditor); }),
         col('purpose', words('Why'), 2, 260, function (g) { return g.purpose || '—'; }),

@@ -152,7 +152,8 @@ const walk = async (w) => {
     await page.locator(RULE + ':visible').first().click({ timeout: 8000 });
     await page.waitForSelector('[data-testid="bkw-window"]', { timeout: 8000 });
   };
-  page.on('dialog', (question) => question.accept().catch(() => {})); /* the browser's own leave question while a typed word stands: the walk says leave */
+  let browserAsked = 0;
+  page.on('dialog', (question) => { if (question.type() === 'beforeunload') browserAsked++; question.accept().catch(() => {}); }); /* the browser's own leave question while a typed word stands: counted, and the walk says leave */
   await w.step('R7','the rule window: untouched it closes without a question; typed words are asked about first, and Stay keeps them', async () => {
     await openRuleWindow();
     await page.keyboard.press('Escape'); await settle(page);
@@ -164,6 +165,37 @@ const walk = async (w) => {
     if (question) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
     const kept = await page.inputValue('[data-testid="bkw-value1"]').catch(() => '');
     return { ok: quiet && question && kept === 'paper', saw: JSON.stringify({ quiet, question, kept }) };
+  });
+  await w.step('R10', 'the rule window left by X, by the dimmed area, by Back and by a reload: untouched it does not ask, with typed words it asks', async () => {
+    const ways = {
+      x: () => page.click('#acc_sheet .mx'),
+      dimmed: () => page.mouse.click(10, 10),
+      back: async () => { await page.evaluate(() => history.pushState(history.state, '', location.href)); await page.evaluate(() => history.back()); } /* one step of the person's own to come back from */
+    };
+    const saw = {};
+    for (const [way, leave] of Object.entries(ways)) {
+      await openRuleWindow();
+      await leave(); await settle(page);
+      const quiet = !(await has(page, '#cb_confirm[open]'));
+      await openRuleWindow();
+      await page.locator('[data-testid="bkw-value1"]').pressSequentially(' paper');
+      await leave();
+      const question = await asked();
+      if (question) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
+      const kept = / paper$/.test(await page.inputValue('[data-testid="bkw-value1"]').catch(() => ''));
+      saw[way] = { quiet, question, kept };
+    }
+    await openRuleWindow();
+    let before = browserAsked;
+    await page.reload();
+    const quiet = browserAsked === before;
+    await load(page, w.base);
+    await openRuleWindow();
+    await page.locator('[data-testid="bkw-value1"]').pressSequentially(' paper');
+    before = browserAsked;
+    await page.reload();
+    saw.reload = { quiet, question: browserAsked === before + 1 };
+    return { ok: Object.values(saw).every((one) => one.quiet && one.question && one.kept !== false), saw: JSON.stringify(saw) };
   });
   await w.step('R8', 'the statement currency: left as painted the side menu just goes; changed, it asks', async () => {
     const elsewhere = () => page.locator('[data-view]:visible:not([data-view="bank"])').first();

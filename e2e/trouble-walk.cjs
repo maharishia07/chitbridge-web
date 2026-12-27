@@ -19,6 +19,9 @@ const ok = (held, words) => { if (held) { pass++; console.log('  ok  ' + words);
 const month = (from, to, income, expense, running) => ({ from, to, running: !!running, income_minor: income, expense_minor: expense, profit_minor: income - expense });
 const OVERVIEW = {
   currency: 'AUD', as_at: '2026-12-26', books_through: '2026-12-20', period: { word: 'ytd', from: '2026-07-01', to: '2026-12-26' },
+  compare: { how: 'year', from: '2025-07-01', to: '2025-12-26' }, may_read_risk: true, cost_hidden: false,
+  side_groups: { rcv: { count: 3, total_minor: 1260000 }, cadv: { count: 0, total_minor: 0 }, adv: { count: 0, total_minor: 0 }, pay: { count: 2, total_minor: -480000 } },
+  side_net: { customer: { owed_minor: 1260000, paid_ahead_minor: 0, net_minor: 1260000 }, supplier: { owed_minor: 480000, paid_ahead_minor: 0, net_minor: 480000 } },
   income: { minor: 8420000, prior_minor: 7900000 }, expenses: { minor: 3150000, prior_minor: 3000000 }, profit: { minor: 5270000, prior_minor: 4900000 }, sales: { minor: 8600000, prior: { minor: 8000000 } },
   to_collect: { minor: 1260000 }, to_pay: { minor: 480000 }, bars: [{ from: '2026-12-01', to: '2026-12-26', sold_minor: 900000, running: true }],
   profit_by_month: [month('2026-07-01', '2026-07-31', 1400000, 500000), month('2026-12-01', '2026-12-26', 920000, 400000, true)],
@@ -67,6 +70,17 @@ const figures = (page) => page.locator('[data-testid^="cb-figure-item-"]').count
 const banner = (page) => page.locator('[data-testid="trouble-banner"]');
 const bandSays = async (page, words) => (await banner(page).isVisible()) && (await banner(page).innerText()).includes(words);
 
+/** a reload that does not finish says why before it fails: what was still being fetched, and whether the page itself still answers */
+async function reload(page) {
+  const open = new Set(), add = (request) => open.add(request), done = (request) => open.delete(request);
+  page.on('request', add); page.on('requestfinished', done); page.on('requestfailed', done);
+  try { await page.reload(); } catch (failure) {
+    const state = await Promise.race([page.evaluate(() => document.readyState), new Promise((late) => setTimeout(() => late('no answer in 5 s: the page is busy'), 5000))]).catch((e) => e.message);
+    console.log('  XX  reload did not finish at width ' + page.viewportSize().width + ' · page: ' + state + ' · still fetching: ' + ([...open].map((r) => r.url()).join(' ') || 'nothing'));
+    throw failure;
+  } finally { page.off('request', add); page.off('requestfinished', done); page.off('requestfailed', done); }
+}
+
 /** a press on the button, one tick, Start */
 async function arm(page, trouble) {
   await page.click('[data-testid="try-trouble"]');
@@ -95,7 +109,7 @@ async function noNetwork(browser, base, size, thrown) {
   ok(await appears(page, '[data-testid="cb-figure-item-income"]') && /84,200/.test(await page.locator('[data-testid="cb-figure-item-income"]').innerText()), tag + ': the page is as before, with the same figure');
   const again = await sendLine(page);
   ok(again === 'sent' && seen.sent.length === 1 && seen.sent[0].client_ref === 'trouble-walk-1', tag + ': the same line now goes, once (' + again + ', ' + seen.sent.length + ')');
-  await page.reload();
+  await reload(page);
   await page.waitForTimeout(3500);
   ok(!(await banner(page).isVisible()) && await page.evaluate(() => sessionStorage.getItem('cb_trouble')) === null, tag + ': after Stop a reload shows no trouble and keeps none');
   await context.close();
@@ -115,14 +129,14 @@ async function slowAnswer(browser, base, size, thrown) {
   ok(await appears(page, '[data-testid="cb-figure-item-income"]', 60000), tag + ': the slow answer then draws the page');
   await page.screenshot({ path: path.join(SHOTS, 'trouble-' + size.width + '-slow.png') });
   await page.evaluate(() => { location.hash = 'bank'; });
-  await page.reload();
+  await reload(page);
   ok(await appears(page, '[data-testid="trouble-banner"]', 60000) && await bandSays(page, 'Internet slow'), tag + ': a reload keeps a run that is on');
   const other = await context.newPage();
   other.on('pageerror', (failure) => thrown.push(failure.message));
   await other.goto(base + '/accounts.html#bank');
   ok(await appears(other, '[data-testid="try-trouble"]') && !(await banner(other).isVisible()), tag + ': another tab has no trouble on');
   await page.evaluate(() => { const run = JSON.parse(sessionStorage.getItem('cb_trouble')); run.until = Date.now() - 1000; sessionStorage.setItem('cb_trouble', JSON.stringify(run)); });
-  await page.reload();
+  await reload(page);
   await page.waitForTimeout(3500);
   ok(!(await banner(page).isVisible()), tag + ': past its minutes a reload shows none');
   await context.close();

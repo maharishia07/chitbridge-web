@@ -87,7 +87,7 @@
     var who = onSuppliers() ? ['{n} supplier', '{n} suppliers'] : ['{n} customer', '{n} customers'];
     var total = { _total: true, id: '_total', name: txn(who[0], who[1], rows.length, { n: rows.length }), owed: rowsUnit().totalOf(rows, tileList(), state, state.data.currency) };
     root.CBList.mount(host, { key: 'duesrow-' + state.side, t: tx, rows: rows.concat(total), id: function (row) { return row.id; }, rowTid: function (row) { return 'dues-' + row.id; },
-      columns: columns(), next: function (row) { return row._total ? '' : openHTML(row); } });
+      columns: columns(), defaultCols: columns().map(function (c) { return c.key; }) /* every column of this short list: the shared default is the first three */, next: function (row) { return row._total ? '' : openHTML(row); } });
   }
   /* ── an opened line: its bills, then what can be done ── */
   function actionsHTML(row) {
@@ -173,7 +173,7 @@
     if (!host || !root.CBList) return;
     var shaped = rows.map(function (row) { return { party_id: row.id, name: row.name, balance_minor: row.owed, pattern: row.pattern || {} }; });
     root.CBList.mount(host, { key: 'duesrow-pattern', t: tx, rows: shaped, id: function (row) { return row.party_id; }, rowTid: function (row) { return 'duesrow-pattern-' + row.party_id; },
-      columns: payPatternCols(state.data.currency), empty: { title: tx('Nobody has a payment pattern yet') } });
+      columns: payPatternCols(state.data.currency), defaultCols: payPatternCols(state.data.currency).map(function (c) { return c.key; }), empty: { title: tx('Nobody has a payment pattern yet') } });
   }
   /* ── the lines under the list: what is not in the figures, said ── */
   function aheadHTML() {

@@ -67,7 +67,7 @@ function bkPayPatternMount(body, reply) {
   if (old) old.remove();
   body.insertAdjacentHTML('beforeend', bkPayPatternHTML(reply.parties));
   const host = document.getElementById('bk_pay_pattern_list');
-  if (host && window.CBList) CBList.mount(host, { key: 'pay-pattern', t: tx, rows: () => payPatternRowsOf(reply.parties), id: (row) => row.party_id, rowTid: (row) => 'pay-pattern-row-' + row.party_id, columns: payPatternCols(reply.currency), empty: { title: tx('Nobody has a payment pattern yet') } });
+  if (host && window.CBList) CBList.mount(host, { key: 'pay-pattern', t: tx, rows: () => payPatternRowsOf(reply.parties), id: (row) => row.party_id, rowTid: (row) => 'pay-pattern-row-' + row.party_id, defaultCols: payPatternCols(reply.currency).map(function (column) { return column.key; }), columns: payPatternCols(reply.currency), empty: { title: tx('Nobody has a payment pattern yet') } });
 }
 /** a name pressed: that customer's page (the Ledgers tab on the customer) */
 function bkPayPatternOpen(partyId) {

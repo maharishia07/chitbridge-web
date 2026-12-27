@@ -95,7 +95,7 @@ async function bkChequesView(body) {
       t: tx,
       rows: bkChequeList,
       id: function (c) { return c.payment_id; },
-      columns: bkChequeCols(),
+      defaultCols: 'top3', columns: bkChequeCols(),
       rowTid: function (c) { return 'chq-' + c.payment_id; },
       search: function (c) { return [c.name, c.cheque_no, c.cheque_bank, c.status, bkPlainMinor(c.amount_minor, c.currency)].join(' '); },
       sorts: bkChequeSorts(),

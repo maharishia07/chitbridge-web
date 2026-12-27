@@ -82,7 +82,7 @@ async function peStockList() {
     rows: () => PE_STOCK.lines,
     id: (l) => String(l.ref) + '#' + l.i,
     rowTid: (l) => 'stock-' + l.i,
-    columns: peStockColumns(),
+    defaultCols: 'top3', columns: peStockColumns(),
     search: (l) => [l.date, l.ref, l.what].join(' '),
     sorts: [{ key: 'date', label: tx('Newest first'), cmp: (a, b) => String(b.date).localeCompare(String(a.date)) }],
     empty: { title: tx('No counts yet') }
