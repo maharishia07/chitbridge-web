@@ -139,11 +139,11 @@ W.run('finance', async (w) => {
     return { ok: /Your ledger is off/.test(t1) && on1 && asked && sent === 0 && /Your ledger is off/.test(t2), saw: '"' + t1 + '"; enabled ' + on1 + '; asked first ' + asked + '; writes before yes ' + sent + '; Terms: "' + t2 + '"' };
   });
   /* FIN-72 · the follow-up view: the server's days-past-due split, painted and never computed */
-  await w.step('F14', 'Collections -> the head shows the totals by days past due (1–30 · 31–60 · 61–90 · Over 90) and "Not due" apart, in money', async () => {
+  await w.step('F14', 'Collections -> the head shows the totals by days past due (0–30 · 31–60 · 61–90 · Over 90) and "Not due" apart, in money', async () => {
     await open();   /* F13 left the page on the Terms tab with the ledger off: read Collections afresh (mode is ok again) */
     const chips = await page.locator('[data-testid^="fin-age-"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-testid') + '=' + el.textContent.replace(/\s+/g, ' ').trim()));
     const t = chips.join(' | ');
-    const ok = chips.length === 5 && /d90_plus=Over 90 days .*1,?20,?000/.test(t) && /d61_90=61–90 days .*45,?000/.test(t) && /d0_30=1–30 days/.test(t) && /not_due=Not due .*8,?000/.test(t);
+    const ok = chips.length === 5 && /d90_plus=Over 90 days .*1,?20,?000/.test(t) && /d61_90=61–90 days .*45,?000/.test(t) && /d0_30=0–30 days/.test(t) /* one age words list (day-book-kind.js CB_SAID, dues-list.js): a bill due today stands in 0–30 days */ && /not_due=Not due .*8,?000/.test(t);
     return { ok, saw: t.slice(0, 260) };
   });
   await w.step('F15', 'Collections -> each Age says its oldest late bucket in days (Sri Hardware "Over 90 days", Lakshmi "61–90 days"); Kumar, not yet due, says "Not due"', async () => {
