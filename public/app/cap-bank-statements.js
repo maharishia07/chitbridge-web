@@ -37,7 +37,6 @@ const bkstBanks = () => BKST.banks.map((item) => ({ code: String(item.code), nam
 /* R6-10: the account's name is the ACCOUNT record's own name field; a statement file's label is the file's (the api refuses a period there, LABEL_IS_PERIOD) and never names the account */
 const bkstAccountName = (account) => account.name || tx('Bank account');
 const bkstAccountOf = (id) => ((BKST.data && BKST.data.accounts) || []).filter((item) => item.account_id === id)[0] || {};
-
 /* ── the box ── */
 /** draw the box into #bk_stmts and read the list; `banks` is bkbBanks(accts) (the Bank page's own list) */
 function bankStmtMount(banks) {
