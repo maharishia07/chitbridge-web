@@ -7,7 +7,7 @@ const html = pageText('accounts.html');
 const start = html.indexOf('const todoOff'), end = html.indexOf('function todoGo');
 const rowAt = html.indexOf('function todoButton'), rowEnd = html.indexOf('async function accTodo');
 assert(start > 0 && rowAt > end && rowEnd > rowAt, 'todo helpers found');
-const ctx = { esc: (v) => String(v), tx: (v) => v };
+const ctx = { esc: (v) => String(v), tx: (v) => v, todoHasNoPage: () => false /* every action here has its page */ };
 vm.createContext(ctx);
 vm.runInContext(html.slice(start, end) + html.slice(rowAt, rowEnd), ctx);
 const withGo = ctx.todoRow({ kind: 'ledgers', count: 2, words: 'two to sort', action: { screen: 'ledgers', label: 'Sort' } }, 0);
