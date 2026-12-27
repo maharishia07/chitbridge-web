@@ -90,7 +90,7 @@ async function saidWalk({ open, S, ok, settle }, vp) {
   ok('B14', (await p.locator(sel('bank-suspense-list')).count()) === 1, vp.width + ': "See what is parked" opens the list');
   await p.evaluate(() => bankHubShow('1500', 'statements', ''));
   await p.waitForSelector(sel('bank-flow-account'), { timeout: 8000 }).catch(() => {});
-  await p.route('**/api/books/bank/statement-files/*/file', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"Failed","message":"stand-in: not opened"}' }));
+  await p.route(/\/api\/books\/bank\/statement-files\/[^/]+\/file(\?|$)/, /* the press asks .../file?use=read: a glob that ends at /file does not match it */(route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"Failed","message":"stand-in: not opened"}' }));
   await p.click(sel('bank-flow-statements') + ' summary');
   await p.click(sel('bank-hub-read-f1'));
   await p.waitForSelector(sel('pe-refused'), { timeout: 8000 }).catch(() => {});
