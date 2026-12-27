@@ -18,6 +18,7 @@ const ok = (held, words) => { if (held) { pass++; console.log('  ok  ' + words);
 const month = (from, to, income, expense, running) => ({ from, to, running: !!running, income_minor: income, expense_minor: expense, profit_minor: income - expense });
 const OVERVIEW = {
   currency: 'AUD', as_at: '2026-12-26', books_through: '2026-12-20', period: { word: 'ytd', from: '2026-07-01', to: '2026-12-26' },
+  compare: { how: 'year', from: '2025-07-01', to: '2025-12-26' }, may_read_risk: true,
   income: { minor: 8420000, prior_minor: 7900000 }, expenses: { minor: 3150000, prior_minor: 3000000 }, profit: { minor: 5270000, prior_minor: 4900000 }, sales: { minor: 8600000, prior: { minor: 8000000 } },
   to_collect: { minor: 1260000 }, to_pay: { minor: 480000 }, bars: [{ from: '2026-12-01', to: '2026-12-26', sold_minor: 900000, running: true }],
   profit_by_month: [month('2026-07-01', '2026-07-31', 1400000, 500000), month('2026-08-01', '2026-08-31', 1500000, 520000), month('2026-09-01', '2026-09-30', 1300000, 480000),

@@ -127,7 +127,7 @@ const show = async (page, view) => {
       const foot = () => page.evaluate(() => { const rows = Array.from(document.querySelectorAll('.duesrow .cbl-row')), total = document.querySelector('[data-testid="duesrow-total"]'); return { total: total && total.textContent.trim(), last: !!rows.length && rows[rows.length - 1].classList.contains('cbl-total') }; });
       for (const key of ['name', 'name', 'owed', 'owed', 'days', 'days']) {
         const head = page.locator('.duesrow [data-sort="' + key + '"]');
-        if (!await head.count()) continue; /* a phone draws cards, without sort heads */
+        if (!await head.count() || !await head.first().isVisible()) continue; /* a phone draws cards, without sort heads */
         await head.first().click();
         const seen = await foot();
         ok(seen.total === whole && seen.last, tag + ': sorted by ' + key + ', the total is the server\'s ' + whole + ' and stands last (' + JSON.stringify(seen) + ')');
