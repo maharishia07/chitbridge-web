@@ -16,6 +16,7 @@ const ctx = {
 };
 ctx.window = ctx;
 vm.createContext(ctx);
+vm.runInContext(src('app/books-bs-chart.js'), ctx); /* the chart and the file, loaded first as accounts.html loads them */
 vm.runInContext(src('app/books-bs-page.js'), ctx);
 const page = ctx.module.exports;
 
