@@ -2030,16 +2030,23 @@ ctx.items = itemsOf(inst, ctx.m.rows);
     ctx.drawn = 0;
 ctx.count = 0;
 ctx.total = ctx.items.filter(function (x) {
-        return x.group == null;
+        return x.group == null && !isTotalLine(x); /* a total line is no row of the list: not paged, not counted */
       }).length;
+    ctx.totals = ctx.items.filter(isTotalLine).length;
+    ctx.full = false;
 ctx.limit = inst.limit;
     if (ctx.limit > ctx.total) ctx.limit = inst.limit = Math.max(50, Math.min(ctx.limit, ctx.total));
     ctx.body = '';
   }
+  /** is this item the total line a page appends (its row is flagged _total) */
+  function isTotalLine(item) {
+    return item.group == null && !!(item.row && item.row._total);
+  }
   /** paintList, step 7 of 10 (part 7, lines 2140-2168 of the one function): runs on, nothing here ends the call */
   function paintListStep7(inst, ctx) {
     for (var index = 0; index < ctx.items.length; index++) {
-      var it = ctx.items[index];
+      var it = ctx.items[index], totalLine = isTotalLine(it);
+      if (ctx.full && !totalLine) continue; /* past the page of rows only a total line is still drawn */
       if (it.group != null) {
         ctx.count = 0; /* the stripe starts again under each group head */
         var shut = !!ctx.R.gcol[it.gkey],
@@ -2062,9 +2069,9 @@ ctx.limit = inst.limit;
           '</span></div>';
         continue;
       }
-      if (!remote(inst) && ctx.drawn >= ctx.limit) break;
-      ctx.drawn++;
-      var zb = ctx.count++ % 2 === 1; /* ZEBRA: the 2nd, 4th … data row of the list (or of its group) */
+      if (!totalLine && !remote(inst) && ctx.drawn >= ctx.limit) { ctx.full = true; continue; }
+      if (!totalLine) ctx.drawn++;
+      var zb = !totalLine && ctx.count++ % 2 === 1; /* ZEBRA: the 2nd, 4th … data row of the list (or of its group) */
       ctx.body += ctx.s.view === 'grid' ? rowHTML(inst, it, ctx.cols, ctx.tpl, zb) : lineHTML(inst, it, ctx.cols, zb);
     }
   }
@@ -2093,7 +2100,7 @@ ctx.limit = inst.limit;
       (ctx.s.view === 'lines' ? ' cbl-lines' : '') +
       (inst.auto ? ' cbl-fit' : '') +
       '" role="' + gridRole(inst, ctx.items) + '" aria-rowcount="' +
-      ctx.total +
+      (ctx.total + ctx.totals) +
       '">' +
       (ctx.s.view === 'grid' ? ctx.hdr : '') +
       ctx.body +
