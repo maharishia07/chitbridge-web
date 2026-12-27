@@ -33,7 +33,8 @@ const sb = {
   bkDrCr: (v) => 'M' + Math.abs(v) + (v > 0 ? ' Dr' : v < 0 ? ' Cr' : ''),
   bkLgDash: () => '-',
   bkBillPart: () => '',
-  bkQuiet: () => {}
+  bkQuiet: () => {},
+  window: {} /* no new-form part on this page */
 };
 vm.createContext(sb);
 vm.runInContext(
