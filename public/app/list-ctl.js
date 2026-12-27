@@ -2299,7 +2299,7 @@ ctx.limit = inst.limit;
 ctx.row = entry.row;
 ctx.id = entry.id;
 var R = inst.r;
-ctx.nx = hasNext(inst);
+ctx.nx = hasNext(inst) && !(ctx.row && ctx.row._total); /* a total line opens nothing: no arrow */
 ctx.open = ctx.nx && isOpen(inst, ctx.id);
 var o = inst.o;
     ctx.cls = (o.rowClass
@@ -2410,7 +2410,7 @@ var o = inst.o;
   function lineHTMLStep1(inst, entry, cols, zebra, ctx) {
 ctx.row = entry.row;
 ctx.id = entry.id;
-ctx.nx = hasNext(inst);
+ctx.nx = hasNext(inst) && !(ctx.row && ctx.row._total); /* a total line opens nothing: no arrow */
 ctx.open = ctx.nx && isOpen(inst, ctx.id);
 ctx.o = inst.o;
 ctx.pin = cols.filter(function (item) {
