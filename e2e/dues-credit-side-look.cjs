@@ -74,7 +74,10 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
       });
       console.log('  ROWS ' + view + ' @' + w + 'x' + h + ': ' + seen.whole + ' whole, head on the title row ' + seen.onTitle);
       ok(seen.rows > 0 && seen.side === (pay ? 'pay' : 'rcv'), view + ' @' + w + ': the address opens its side of Dues with the lines (' + seen.side + ', ' + seen.rows + ')');
-      ok(await p.locator('[data-testid="acc-nav-dues"]').count() === 1 && await p.locator('[data-testid="acc-nav-receivables"], [data-testid="acc-nav-payables"]').count() === 0, view + ' @' + w + ': the menu has Dues and no second entry for one side');
+      /* Dues is the one entry for both sides; only a page opened by its old address keeps its own button, as every open view does (navIdsShown) */
+      const entries = [];
+      for (const id of ['receivables', 'payables']) if (await p.locator('[data-testid="acc-nav-' + id + '"]').count()) entries.push(id);
+      ok(await p.locator('[data-testid="acc-nav-dues"]').count() === 1 && entries.join() === (view === 'dues' ? '' : view), view + ' @' + w + ': the menu has Dues and no entry for a side that is not the open view (' + entries.join() + ')');
       ok(await p.evaluate(() => document.documentElement.scrollWidth) <= w, view + ' @' + w + ': no sideways scroll with thirty parties');
       await p.screenshot({ path: path.join(SHOTS, 'dues-head-' + view + '-' + w + '.png') });
       await ctx.close();
