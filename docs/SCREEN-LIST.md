@@ -22,6 +22,7 @@ Register: `public/app/screen-id.js` (declared rows, merged into `CBSCREENS`) + `
 | BKS011 | Invoices and bills | Accounts | /accounts.html | /accounts.html#bills · Accounts › Invoices and bills |
 | BKS012 | Cheques | Accounts | /accounts.html | /accounts.html#cheques · Accounts › Cheques |
 | BKS014 | Bank | Accounts | /accounts.html | /accounts.html#bank · Accounts › Bank |
+| BKS029 | Bank rules | Accounts | /accounts.html | /accounts.html#bankrules · Accounts › Bank rules |
 | BKS015 | Month lock | Accounts | /accounts.html | /accounts.html#lock · Accounts › Month lock |
 | BKS016 | Closing stock | Accounts | /accounts.html | /accounts.html#closingstock · Accounts › Closing stock |
 | BKS017 | Assets & depreciation | Accounts | /accounts.html | /accounts.html#assets · Accounts › Assets & depreciation |
