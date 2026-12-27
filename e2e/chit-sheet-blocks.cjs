@@ -127,4 +127,14 @@ async function makerAndDocument(env, p) {
   await documentColumn(env);
 }
 
-module.exports = { makerAndDocument, openDuringBoot,wideRung, windowScrollSpy, spyOnPageDoor, checkPageDoorCall, billStepBlocks, acceptUseBlocks };
+/* what a person needs after the sheet closes: the row they pressed is in sight and holds the focus (the scroll number itself may move by a row) */
+async function openerKept(env, p, scroller, before, words) {
+  const after = await scroller.evaluate((e) => e.scrollTop);
+  const seen = await p.locator('[data-testid="db-src-JV/2026-27/000001"]').evaluate((a) => {
+    const r = a.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { inSight: r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight && !!hit && (a === hit || a.contains(hit)), focus: document.activeElement === a };
+  });
+  env.ok(seen.inSight && seen.focus, words + ' — got ' + JSON.stringify(seen) + ' · scroll ' + before + ' -> ' + after);
+}
+
+module.exports = { openerKept, makerAndDocument,openDuringBoot,wideRung, windowScrollSpy, spyOnPageDoor, checkPageDoorCall, billStepBlocks, acceptUseBlocks };

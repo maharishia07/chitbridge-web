@@ -260,10 +260,10 @@ async function route(S, r) {
     /* Esc closes; the Day book is exactly where it was */
     await p.keyboard.press('Escape'); await p.waitForTimeout(250);
     ok(!(await sheetOpen(p)), 'Esc closes the sheet');
-    ok(Math.abs((await scroller.evaluate((e) => e.scrollTop)) - before) <= 24 && before > 0, 'back on the Day book at the same scroll position, within a row repaint (' + before + ')');
+    await B.openerKept(env, p, scroller, before, 'back on the Day book, the pressed row is in sight and holds the focus');
     await p.locator('[data-testid="db-src-JV/2026-27/000001"]').evaluate((e) => e.click()); await waitSheet(p, 'C2/26-27/0002');
     await p.click('[data-testid="cs-close"]'); await p.waitForTimeout(250);
-    ok(!(await sheetOpen(p)) && Math.abs((await scroller.evaluate((e) => e.scrollTop)) - before) <= 24, 'Close does the same');
+    ok(!(await sheetOpen(p)), 'Close shuts the sheet'); await B.openerKept(env, p, scroller, before, 'Close does the same');
     /* RW1-27: a bill credited in full greys the button WITH the reason (the server's read says credit.full); the Day book's sale entry offers the same Credit note */
     S.chits.ch2.credit = { bill_minor: 118000, credited_minor: 118000, left_minor: 0, full: true, notes: 1 };
     await p.evaluate(() => openChitSheet('ch2')); await waitSheet(p, 'C1/26-27/0003');
