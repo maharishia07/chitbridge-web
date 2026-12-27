@@ -41,11 +41,13 @@ function billsOf(url) {
 }
 const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
+let unreadable = false;
 function answer(route) {
   const name = new URL(route.request().url()).pathname;
   if (name === '/api/entities/me') return json(route, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
   if (name === '/api/books/health') return json(route, 200, books.health({ currency: 'AUD', waiting: [] }));
-  if (name === '/api/books/dues') return json(route, 200, Object.assign(books.dues(PARTIES, { asOf: '2026-12-27', currency: 'AUD' }), { currency: 'AUD', band_totals: TOTALS, pay_list: PAY, side_net: { customer: { paid_ahead_minor: 50000, owed_minor: 1, net_minor: 1 } } }));
+  if (name === '/api/books/dues' && unreadable) return json(route, 500, { error: 'INTERNAL', message: 'refused by this walk' });
+  if (name === '/api/books/dues') return json(route, 200,Object.assign(books.dues(PARTIES, { asOf: '2026-12-27', currency: 'AUD' }), { currency: 'AUD', band_totals: TOTALS, pay_list: PAY, side_net: { customer: { paid_ahead_minor: 50000, owed_minor: 1, net_minor: 1 } } }));
   if (/^\/api\/books\/party\/[^/]+\/bills$/.test(name)) return json(route, 200, billsOf(new URL(route.request().url())));
   if (name === '/api/books/accounts') return json(route, 200, { accounts: [] });
   if (name.startsWith('/api/books')) return json(route, 404, { error: 'not served by this walk', message: 'not served by this walk' });
@@ -179,6 +181,14 @@ const show = async (page, view) => {
   await show(off.page, 'dues');
   ok(await off.page.waitForSelector('[data-testid="dues-list"]', { timeout: 20000 }).then(() => true, () => false) && await off.page.locator('.duesrow').count() === 0, 'off, today\'s page stands');
   await off.context.close();
+  /* dues that could not be read: said in words with a way to try again, and no list that looks like nobody owes */
+  unreadable = true;
+  const unread = await open(browser, base, { width: 390, height: 844 }, 'dark', 'duesrow', '', thrown);
+  await show(unread.page, 'dues');
+  ok(await unread.page.waitForFunction(() => /could not|couldn.t/i.test((document.getElementById('bk_body') || document.body).innerText), null, { timeout: 20000 }).then(() => true, () => false)
+    && await unread.page.locator('[data-testid="duesrow-list"], [data-testid="duesrow-empty"]').count() === 0, 'dues that could not be read are said in words, with no list');
+  await unread.context.close();
+  unreadable = false;
   /* the walk ran the pages' own files, not a stand-in of them */
   for (const file of ['public/app/duesrow-rows.js', 'public/app/place-duesrow.js']) ok(served.has(file), 'the walk loaded ' + file);
   ok(thrown.length === 0, 'no page error: ' + thrown.slice(0, 3).join(' | '));
