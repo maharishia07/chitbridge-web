@@ -16,22 +16,28 @@ const BFL_PAGE = { year: false, box: 0 };
 const bflOn = () => typeof bookForm === 'function' && bookForm('bankflow');
 const BFL_STEPS = [['statements', '1 Statement'], ['needs', '2 Answer the lines'], ['all', '3 Check the balance'], ['months', '4 Sign off']];
 /* requirement 21: an accountant without sight of costs reads the bank record, and the api refuses them the answers and the rules (403) */
-const BFL_SIGHT = { data: null, blind: false };
+const BFL_SIGHT = { data: null, blind: false, said: '' };
+/** why the answers to the lines could not be read, in the api's words; nothing where they were */
+const bflUnreadHtml = () => (BFL_SIGHT.said ? '<p class="pe-note" role="alert" data-testid="bank-flow-unread">' + bkstE(BFL_SIGHT.said) + '</p>' : '');
 const bflBlindHtml = () => '<p class="pe-note" data-testid="bank-flow-blind">' + bkstE(tx('The lines are answered by someone who may see costs.')) + '</p>';
 /** there is an account to ask about, a way to ask, and the seat is not the read-only one (the api refuses it these doors anyway) */
 const bflMayAsk = (account) => !!account && typeof api === 'function' && !(typeof bkbReadOnly === 'function' && bkbReadOnly());
-/** asked once per reading of the bank: the answers of one account. Only that refusal counts; any other failure leaves the page as it was, and its own reads say their words */
+/** asked once per reading of the bank: the answers of one account. That refusal closes the answering steps; any other failure is said on the page and the page stays as it was */
 async function bflSight(data, again) {
   const account = bflAsked(data)[0];
   if (BFL_SIGHT.data === data || !bflMayAsk(account)) return;
   BFL_SIGHT.data = data;
+  BFL_SIGHT.said = '';
   try {
     await api('booksBankAnswers', { query: { account: account.code } });
     BFL_SIGHT.blind = false;
   } catch (failure) {
     BFL_SIGHT.blind = bksCostBlind(failure);
-    if (BFL_SIGHT.blind) again();
-    else bkQuiet('bank-flow-sight', failure);
+    if (!BFL_SIGHT.blind) {
+      BFL_SIGHT.said = cbRefusalSaid(failure, tx('The answers to the lines could not be loaded.'));
+      bkQuiet('bank-flow-sight', failure);
+    }
+    again();
   }
 }
 const bflStepOf = (tab) => (tab === 'guessed' ? 'needs' : tab);
@@ -201,7 +207,7 @@ function bflTotalHtml(data) {
 function bflHomeHtml(data) {
   const head = BFL_COLUMNS.map((column) => '<th class="' + column.cls + '">' + (column.words ? bkstE(tx(column.words) + (column.money && data.currency ? ', ' + data.currency : '')) : '') + '</th>').join('');
   return '<div class="bfl" data-testid="bank-flow-home"><div class="bfl-scroll"><table class="bfl-table bfl-accounts"><thead><tr>' + head + '</tr></thead><tbody>' +
-    bflInOrder(data).map((account) => bflRowHtml(data, account)).join('') + bflTotalHtml(data) + '</tbody></table></div>' + (BFL_SIGHT.blind ? bflBlindHtml() : '') + '</div>';
+    bflInOrder(data).map((account) => bflRowHtml(data, account)).join('') + bflTotalHtml(data) + '</tbody></table></div>' + (BFL_SIGHT.blind ? bflBlindHtml() : bflUnreadHtml()) + '</div>';
 }
 /** one account's books on the day of the bank's balance (today when it has no statement), said in its row → { books, bank } */
 async function bflReadRow(data, account, box) {
