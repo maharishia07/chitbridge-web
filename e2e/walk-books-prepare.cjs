@@ -95,16 +95,19 @@ W.run('books-prepare', async (w) => {
     return { ok: /Acting for Store One/.test(band) && /accounts\.html\?acting=/.test(where), saw: band + ' · ' + where.replace(base, '') };
   });
   await w.step('P2', 'the books page · the frozen banner says Store One and its currency; every books request named the store and the adviser role', async () => {
-    await page.waitForSelector(T('en-step-2'), { timeout: 20000 }); await page.waitForTimeout(400);
+    await page.waitForSelector(T('enx'), { timeout: 20000 }); await page.waitForTimeout(400);
     const band = await txt(T('ba-band')), reads = S.calls.filter((c) => c.p.indexOf('/api/books/') === 0 || c.p === '/api/books-actions');
     return { ok: /Acting for Store One, INR/.test(band) && reads.length > 2 && reads.every((c) => c.h['x-books-for'] === S1 && c.h['x-books-role'] === 'adviser'), saw: band + ' · ' + reads.length + ' books requests, all with both headers' };
   });
   await w.step('P3', 'the sheet · a journal is written in the existing entry sheet (two lines), the preview comes from the server', async () => {
-    await page.selectOption(T('en-line-code-0'), '6090'); await page.fill(T('en-line-amt-0'), '250'); await page.selectOption(T('en-line-side-0'), 'dr');
-    await page.selectOption(T('en-line-code-1'), '1500'); await page.fill(T('en-line-amt-1'), '250'); await page.selectOption(T('en-line-side-1'), 'cr');
-    await page.click(T('en-next')); await page.waitForSelector(T('en-step-3'), { timeout: 10000 }); await page.fill(T('en-f-narration'), 'Bank charges for October');
-    await page.click(T('en-next')); await page.waitForSelector(T('en-step-4'), { timeout: 10000 }); await page.waitForSelector('[data-testid^="en-pline-"]', { timeout: 10000 });
-    return { ok: await page.locator(T('en-save')).isEnabled(), saw: 'balanced by the server, Save on' };
+    /* all the questions are on one screen; a typed answer is taken when the box is left */
+    const typed = async (sel, v) => { await page.fill(sel, v); await page.locator(sel).blur(); };
+    await page.selectOption(T('en-line-code-0'), '6090'); await typed(T('en-line-amt-0'), '250'); await page.selectOption(T('en-line-side-0'), 'dr');
+    await page.selectOption(T('en-line-code-1'), '1500'); await typed(T('en-line-amt-1'), '250'); await page.selectOption(T('en-line-side-1'), 'cr');
+    const before = await page.locator(T('en-save')).isDisabled();
+    await typed(T('en-f-narration'), 'Bank charges for October');
+    await page.waitForSelector('[data-testid^="en-pline-"]', { timeout: 10000 }); await page.waitForSelector(T('en-save') + ':not([disabled])', { timeout: 10000 });
+    return { ok: before && await page.locator(T('en-save')).isEnabled(), saw: 'Save off before the note ' + before + ' · balanced by the server, Save on' };
   });
   await w.step('P4', 'the sheet · Save PREPARES: one POST /api/books-actions with store_id, kind journal, the body with its date, client_ref and working_month; nothing is posted; it says "Prepared, waiting for review"', async () => {
     await page.click(T('en-save')); await page.waitForSelector(T('en-prepared'), { timeout: 10000 });
@@ -124,7 +127,7 @@ W.run('books-prepare', async (w) => {
     return { ok: !!miss && miss[0] === 'ACTION_DATE_REQUIRED' && S.prepared.every((b) => b.body.date), saw: 'stand-in answers ' + (miss && miss[0]) + '; the one sent carried ' + (S.prepared[0] && S.prepared[0].body.date) };
   });
   await w.step('P7', 'the books page · 1366×768 and 390×844 with the banner and the sheet: no sideways scroll', async () => {
-    await page.goto(base + '/accounts.html?acting=' + S1 + '&actingName=Store%20One&prepare=journal#/daybook'); await page.waitForSelector(T('en-step-2'), { timeout: 20000 });
+    await page.goto(base + '/accounts.html?acting=' + S1 + '&actingName=Store%20One&prepare=journal#/daybook'); await page.waitForSelector(T('enx'), { timeout: 20000 });
     const a = await noScroll(); await page.setViewportSize(NARROW); await page.waitForTimeout(400); const b = await noScroll();
     return { ok: a.x && b.x && (await page.locator(T('ba-band')).count()) === 1, saw: 'wide ' + a.y + '/' + a.x + ' · narrow ' + b.y + '/' + b.x };
   });
