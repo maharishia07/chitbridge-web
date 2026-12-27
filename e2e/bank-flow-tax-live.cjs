@@ -89,7 +89,7 @@ async function ruleLine(page) {
   page.on('request', (request) => { if (request.method() === 'POST' && /\/api\/books\/events/.test(request.url())) sent.push(request.postData() || ''); });
   page.on('response', async (response) => { if (/\/api\/books\/events/.test(response.url())) console.log('  .. ' + response.status() + ' ' + (await response.text().catch(() => '')).slice(0, 200)); });
   try {
-    await page.evaluate(() => localStorage.setItem('cb_books_form', 'bankflow'));
+    await page.evaluate(() => localStorage.setItem('cb_books_form', 'head,bankflow')); /* as shown: the written rules come with 'head' */
     await page.reload();
     await page.waitForTimeout(6000);
     await page.evaluate(() => { location.hash = '#bank'; window.bankAddOpen(); });
