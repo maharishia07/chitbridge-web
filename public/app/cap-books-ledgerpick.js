@@ -223,7 +223,7 @@ function bkPickArrow(testId, glyph, word, entry) {
 /** the box that holds the open ledger's name */
 function bkPickBoxHTML(name) {
   return '<input data-cbsid="CMP079-B05"' + bkPickMark() + ' id="lp_q" data-testid="lp-box" class="lp-box" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lp_list" autocomplete="off" spellcheck="false" aria-label="' +
-    esc(tx('Ledger: number or name')) + '" value="' + esc(name) + '" data-name="' + esc(name) + '">';
+    esc(tx('Ledger: number or name')) + '" value="' + esc(name) + '" title="' + esc(name) + '" data-name="' + esc(name) + '">';
 }
 
 /** the (hidden) list under the box */
