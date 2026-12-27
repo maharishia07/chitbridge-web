@@ -197,12 +197,27 @@
     var again = body.querySelector('[data-testid="tbr-sort-' + key + '"]');
     if (again) again.focus();
   }
+  /** the verdict, the tick and the menus stand on the page's title line where there is one; the currency line stays above the list */
+  function titleLine(head) {
+    var host = typeof root.bkTitleMore === 'function' ? root.bkTitleMore() : null;
+    if (!host) return head;
+    var bar = root.document.createElement('span');
+    bar.className = 'plm-row tbr-bar';
+    ['[data-testid="tb-balanced"]', '.tbr-only', '[data-testid="tbr-row"]'].forEach(function (selector) {
+      var part = head.querySelector(selector);
+      if (part) bar.appendChild(part);
+    });
+    host.innerHTML = '';
+    host.appendChild(bar);
+    wire(bar);
+    return bar;
+  }
   function paint(body, read) {
     last = read;
     root.BK.tbDayShown = read.asOf;
     body.innerHTML = html(read);
     Array.prototype.forEach.call(body.querySelectorAll('[data-on]'), function (button) { button.closest('th').setAttribute('aria-sort', button.getAttribute('data-on')); });
-    var box = body.querySelector('.tbr-head');
+    var box = titleLine(body.querySelector('.tbr-head'));
     root.CBTopRow.bind(box, { pick: pick, remove: function () {} });
     wire(body);
     placeBank(body, read);

@@ -1,6 +1,11 @@
 /* books-onerow.css — what the one-row statement pages share (Profit and loss, Balance sheet): the row, the three figures as buttons, the folding section. Loaded by accounts.html. */
 .plm-row { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center }
-.plm-fold { font: inherit; color: inherit; font-weight: 700; background: none; border: 0; padding: 0; cursor: pointer }
+.plm-fold, #bk_body button.plm-fold { font: inherit; color: inherit; font-weight: 700; background: none; border: 0; border-radius: 0; padding: 0; min-height: 26px; height: 26px; cursor: pointer }
+/* statement rows about 34 px, as in the drawings (27 Dec) */
+@media screen and (min-width: 701px) { /* a phone keeps the 44 px press target */
+  #bk_body :is(.plm, .tbr, [data-testid=bs-table], [data-testid=bs-months-table]) tbody td { padding-block: 4px }
+  #bk_body :is(.plm, .tbr, [data-testid=bs-table], [data-testid=bs-months-table]) tbody :is(button, a, .bk-dl) { min-height: 26px !important; height: auto; padding-block: 0 }
+}
 .plm-quiet { color: var(--grey); font-size: var(--fs-1) }
 .titlebar:has(.title-more [data-testid="bsp-bar"]) { flex: 0 0 auto }
 .title-more [data-testid="bsp-bar"] .inp { width: auto; max-width: none; padding-inline: 6px }

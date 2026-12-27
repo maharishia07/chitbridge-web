@@ -10,9 +10,9 @@
 .tbr .tbr-printed { display: none; }
 .tbr .tbr-list thead th { position: sticky; top: 0; z-index: 2; background: var(--card); }
 .tbr .tbr-list tfoot td { position: sticky; bottom: 0; z-index: 2; background: var(--card); border-top: 1.5px solid var(--ink); }
-.tbr .tbr-sort { border: 0; background: none; padding: 4px 0; min-height: 32px; font: inherit; color: inherit; cursor: pointer; }
+#bk_body .tbr button.tbr-sort { border: 0; border-radius: 0; background: none; padding: 4px 0; min-height: 28px; font: inherit; font-weight: 700; color: inherit; white-space: nowrap; cursor: pointer; }
 .tbr .tbr-new { font-size: var(--fs-1, 12px); border: 1px solid var(--grey); border-radius: 10px; padding: 1px 7px; margin-inline-end: 6px; }
-.tbr .tbr-flag { margin-inline-start: 10px; min-height: 28px; border: 1px solid var(--line, #d8ccb0); border-radius: 20px; background: var(--amber-t); color: inherit; font: inherit; font-size: var(--fs-1, 12px); padding: 2px 11px; cursor: pointer; }
+#bk_body .tbr button.tbr-flag { font-weight: 400; white-space: nowrap; margin-inline-start: 10px; min-height: 26px; border: 1px solid var(--line, #d8ccb0); border-radius: 20px; background: var(--amber-t); color: inherit; font: inherit; font-size: var(--fs-1, 12px); padding: 2px 11px; cursor: pointer; }
 /* twelve months scroll sideways: the code and the name stay */
 @media (min-width: 701px) {
   .tbr table.bk-tbm-series tr > td:nth-child(1), .tbr table.bk-tbm-series tr > th:nth-child(1) { position: sticky; inset-inline-start: 0; width: 70px; min-width: 70px; background: var(--card); z-index: 1; }
@@ -32,7 +32,12 @@
   .tbr .tbr-list { flex: 1 1 auto; min-height: 0; overflow: auto; }
   .tbr .tbr-list .bk-scroll { max-height: none; overflow: visible; } /* wide: the list is the one box that scrolls; narrower, the table keeps its own sideways scroll */
 }
+/* the controls on the title line, as on Profit and loss */
+.titlebar:has(.title-more .tbr-bar) { flex: 0 0 auto; }
+.tbr-bar .tbr-ok { color: var(--ok-2); border-color: var(--ok-2); }
+.tbr-bar .tbr-bad { color: var(--warn-2); border-color: var(--warn-2); }
+.tbr-bar .tbr-only { display: flex; gap: 8px; align-items: center; cursor: pointer; }
 @media print {
-  .tbr .tbr-head .cbtr, .tbr .tbr-only, .tbr .tbr-bank { display: none; }
+  .tbr-bar, .tbr .tbr-head .cbtr, .tbr .tbr-only, .tbr .tbr-bank { display: none; }
   .tbr .tbr-printed { display: block; font-weight: 700; margin-bottom: 6px; }
 }
