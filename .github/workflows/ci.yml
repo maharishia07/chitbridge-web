@@ -1253,6 +1253,7 @@ jobs:
             e2e/books-ledger-window.test.cjs \
             e2e/ledger-window-group.test.cjs \
             e2e/list-top-row.test.cjs \
+            e2e/ledger-row.test.cjs \
             e2e/books-bas-head.test.cjs \
             e2e/bank-answer-wins-1225.test.cjs \
             e2e/bank-finish-1217.test.cjs \

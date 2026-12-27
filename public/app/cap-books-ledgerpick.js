@@ -17,7 +17,7 @@ var BK_PICK_BOX = null;
 
 /** is the part switched on for this device */
 function bkPickOn() {
-  return typeof bookForm === 'function' && bookForm('ledgerpick');
+  return typeof bookForm === 'function' && (bookForm('ledgerpick') || bookForm('ledgerrow')); /* the one-row head types its ledger in this box */
 }
 
 /** every ledger of the tree, in the order of the list on the left (a band's control accounts, then its groups) */
