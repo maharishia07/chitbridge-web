@@ -32,7 +32,8 @@ function bflEnds(data, account) {
 function bflLine(data, account, wide) {
   const ends = bflEnds(data, account), keys = data.months.filter((month) => ends[month]);
   if (!keys.length) return '';
-  const values = keys.map((month) => ends[month].minor), low = Math.min(0, ...values), high = Math.max(0, ...values), span = high - low || 1;
+  const values = keys.map((month) => ends[month].minor), made = typeof CBDraw !== 'undefined' && CBDraw.axis ? CBDraw.axis.scale(values, true) : null; /* the shared axis: from nil, round ends */
+  const low = made ? made.low : Math.min(0, ...values), high = made ? made.high : Math.max(0, ...values), span = high - low || 1;
   const w = wide ? 100 * keys.length : 160, h = wide ? 180 : 40, x = (i) => (keys.length === 1 ? w / 2 : 6 + (i * (w - 12)) / (keys.length - 1)), y = (v) => h - 6 - ((v - low) / span) * (h - 12);
   const path = '<svg class="bfl-svg' + (wide ? ' bfl-wide' : '') + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true">' + (low < 0 ? '<line class="bfl-zero" x1="0" x2="' + w + '" y1="' + y(0) + '" y2="' + y(0) + '"/>' : '') +
     '<polyline points="' + values.map((v, i) => x(i) + ',' + y(v)).join(' ') + '"/></svg>';
