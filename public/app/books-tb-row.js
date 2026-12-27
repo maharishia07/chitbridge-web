@@ -85,10 +85,11 @@
   function headHtml(read) {
     var named = root.document && root.document.getElementById && root.document.getElementById('title');
     var said = named && named.getClientRects && named.getClientRects().length && named.textContent.trim() === root.tx('Trial balance');
-    return '<div class="tbr-head">' + (said ? '' : '<h1>' + root.esc(root.tx('Trial balance')) + '</h1>') +
-      '<span class="optchip ' + (read.ok ? 'tbr-ok' : 'tbr-bad') + '" data-testid="tb-balanced">' + root.esc(root.tx(read.ok ? '✓ balances' : '⚠ does not balance')) + '</span>' +
-      (read.currency ? '<span class="sub" data-testid="amounts-in">' + root.esc(root.bkAmountsIn(read.currency)) + '</span>' : '') +
-      '<span class="tbr-gap"></span>' + onlyTick() + topRow(read) + '<input type="hidden" id="tb_asof" value="' + root.esc(read.asOf) + '"></div>';
+    var chip = '<span class="optchip ' + (read.ok ? 'tbr-ok' : 'tbr-bad') + '" data-testid="tb-balanced">' + root.esc(root.tx(read.ok ? '✓ balances' : '⚠ does not balance')) + '</span>';
+    /* books that balance: the chip ends the row of choices, as on the balance sheet. Books that do not keep their own line, first */
+    return '<div class="tbr-head">' + (said ? '' : '<h1>' + root.esc(root.tx('Trial balance')) + '</h1>') + (read.ok ? '' : '<div class="tbr-alarm">' + chip + '</div>') +
+      (opening() && read.currency ? '<span class="sub" data-testid="amounts-in">' + root.esc(root.bkAmountsIn(read.currency)) + '</span>' : '') + /* opening to closing has no Debit and Credit head to carry it */
+      '<span class="tbr-gap"></span>' + onlyTick() + topRow(read) + (read.ok ? chip : '') + '<input type="hidden" id="tb_asof" value="' + root.esc(read.asOf) + '"></div>';
   }
   /** an account never signed off gets the short chip (a press goes to the bank's sign-off); every other state says what the one helper says */
   function bankBox(line, options) {
@@ -161,7 +162,8 @@
   }
   function html(read) {
     if (opening()) return page(read, periodTable(read));
-    var heads = [sortHead('code', root.tx('Code')), sortHead('ledger', root.tx('Ledger')), sortHead('debit', root.tx('Debit'), 1), sortHead('credit', root.tx('Credit'), 1)].concat(compareHeads(read));
+    var inMoney = read.currency ? ', ' + read.currency : '';
+    var heads = [sortHead('code', root.tx('Code')), sortHead('ledger', root.tx('Ledger')), sortHead('debit', root.tx('Debit') + inMoney, 1), sortHead('credit', root.tx('Credit') + inMoney, 1)].concat(compareHeads(read));
     var rows = sorted(read.moved.rows).map(function (row) { return rowHtml(read, row); }).join('');
     return page(read, root.bkTable(heads, rows, root.bkTbTotalRowHTML(read.reply, read.currency, read.comparison, read.moved.hidden), root.bkTbTableClass(read.monthly)));
   }
@@ -243,13 +245,13 @@
     var again = body.querySelector('[data-testid="tbr-sort-' + key + '"]');
     if (again) again.focus();
   }
-  /** the verdict, the tick and the menus stand on the page's title line where there is one; the currency line stays above the list */
+  /** the verdict, the tick and the menus stand on the page's title line where there is one; books that do not balance keep their line above the list */
   function titleLine(head) {
     var host = typeof root.bkTitleMore === 'function' ? root.bkTitleMore() : null;
     if (!host) return head;
     var bar = root.document.createElement('span');
     bar.className = 'plm-row tbr-bar';
-    ['[data-testid="tb-balanced"]', '.tbr-only', '[data-testid="tbr-row"]'].forEach(function (selector) {
+    ['.tbr-only', '[data-testid="tbr-row"]', '.tbr-head > [data-testid="tb-balanced"]'].forEach(function (selector) {
       var part = head.querySelector(selector);
       if (part) bar.appendChild(part);
     });
