@@ -37,6 +37,10 @@ function bflSelects(testid, picked, call, key) {
   const select = (field, label, list, valueOf, nameOf) => '<select data-cbsid="CMP005" data-testid="' + testid + '-' + field + '" data-key="' + bkstE(key || '') + '" aria-label="' + bkstE(label) + '" onchange="' + call + '(\'' + field + '\',this.value,this.dataset.key)">' + options(list, valueOf, nameOf, picked[field]) + '</select>';
   return select('account', tx('Account'), chart.expense, (one) => one.role, (one) => one.name) + ' ' + select('tax_kind', tx('Tax kind'), chart.taxKinds, (one) => one.id, (one) => one.name);
 }
+function bflPickAccount(row) {
+  const code = (row.item.event && row.item.event.class) || '';
+  return code && typeof bgbAccountName === 'function' ? bgbAccountName(bulkChart(), code) || code : '';
+}
 /** the bank, the books and the difference as the page read them from the server */
 function bflFiguresHtml() {
   const figures = typeof bankFigures === 'function' ? bankFigures() : null;
