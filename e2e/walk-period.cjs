@@ -110,7 +110,7 @@ W.run('period', async (w) => {
     const q = lastCall('/api/books/bs', since), rows = await txt(T('bs-table'));
     /* the sheet's new form keeps the server's own name (Net profit), says where its period starts, and heads the column with the day it ends: both ends are on the sheet, and the name never stands bare */
     const line = (/Net profit.{0,40}/.exec(rows) || [''])[0];
-    return { ok: q.get('asOf') === '2026-06-30' && /30 Jun 2026/.test(rows) && /Net profit · from 1 Jul 2025/.test(rows) && !/Net profit(?! · from 1 Jul 2025)/.test(rows), saw: 'asOf ' + q.get('asOf') + ' · ' + line + ' · ' + rows.slice(0, 160) };
+    return { ok: q.get('asOf') === '2026-06-30' && /30 Jun 2026/.test(rows) && /Net profit · from 01 Jul 2025/.test(rows) && !/Net profit(?! · from 01 Jul 2025)/.test(rows), saw: 'asOf ' + q.get('asOf') + ' · ' + line + ' · ' + rows.slice(0, 160) };
   });
   await w.step('P6', 'Who owes whom reads as at the year end (capped at the shop day, E1); Months lists the months of the chosen year only', async () => {
     await back(); await tab('dues'); const d = lastCall('/api/books/dues');
