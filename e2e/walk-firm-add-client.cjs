@@ -88,7 +88,7 @@ W.run('firm-add-client', async (w) => {
     await page.click(T('bg-yes')); await page.click(T('bg-go'));
     await page.waitForSelector(T('confirm'), { timeout: 5000 }); await page.click(T('confirm-ok')); await page.waitForTimeout(700);
     const sent = wrote(/owner POST \/api\/books-grants [{]/), one = sent[0] || '';
-    return { ok: sent.length === 1 && /"ask_id":"e1"/.test(one) && /"preset":"adviser"/.test(one) && /"posting":"owner_approves"/.test(one) && /"can_see_costs":false/.test(one) && /"consent":true/.test(one) && one.indexOf('"grantee":"' + FIRM + '"') > 0 && wrote(/approve/).length === 0 && !(await has(T('bg-form'))), saw: one };
+    return { ok: sent.length === 1 && /"ask_id":"e1"/.test(one) && /"preset":"adviser"/.test(one) && /"posting":"owner_approves"/.test(one) && /"can_see_costs":false/.test(one) && /"consent":true/.test(one) && one.indexOf('"grantee":"' + FIRM + '"') > 0 && wrote(/^\S+ \S+ \S*approve/).length === 0 /* the path only: the body says owner_approves */ && !(await has(T('bg-form'))), saw: one };
   });
   await w.step('A5', 'a second ask answered No: the firm reads it and Close uses its own door', async () => {
     await ask('wattle', 'look', 'yes'); await page.click(T('ac-done'));
