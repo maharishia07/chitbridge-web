@@ -107,6 +107,7 @@ function bsuDrawn(host) {
 /** open the list (its own address, so Back works) */
 function bsuOpen() {
   bsuStale();
+  if (typeof BANK_HUB !== 'undefined') BANK_HUB.acct = null; /* the account is left, as Add a statement leaves it: a read still running for it must not take the page and its address back (bghReadFile) */
   try { history.pushState({ bsu: 1 }, '', PARKED_ADDRESS); } catch (failure) { bkQuiet('bank-suspense-history', failure); }
   bankStmtPaint();
 }

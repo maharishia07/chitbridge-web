@@ -44,6 +44,10 @@ async function parkedPress(p, ok, width) {
   await p.click(AT.parked);
   await p.waitForTimeout(600);
   ok('B14', (await p.evaluate(() => location.hash)) === '#bank/suspense', width + ': its press opens the parked list');
+  ok('B14', (await p.locator(sel('bank-suspense-list')).count()) === 1, width + ': and the parked lines are shown');
+  await p.goBack();
+  await p.waitForSelector(sel('bank-flow-account'), { timeout: 8000 }).catch(() => {});
+  ok('B14', /^#bank\/acct\/[^/]+\/statements$/.test(await p.evaluate(() => location.hash)) && (await p.locator(sel('bank-flow-account')).count()) === 1, width + ': the browser\'s Back returns to the account');
 }
 
 /** one width, one case: the warning named is under the list and no other; '' = none at all */
