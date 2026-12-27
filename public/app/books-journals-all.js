@@ -197,12 +197,12 @@
     view.host.setAttribute('data-testid', 'journals-all');
     section.innerHTML = '';
     section.appendChild(view.host);
-    load(1);
+    root.CBPractice.withList(function () { load(1); }); /* the list unit is loaded by whoever first draws a list; this view may be the first */
   }
 
   /** the button after what stands in the title row: "Journals 2" with the number another person waits on this reader for, "Journals" at none; nothing while the server has the journals off */
   function offer(head, section, back) {
-    if (!head || !token() || !root.CBList || !root.CBBooksActing) return;
+    if (!head || !token() || !root.CBBooksActing) return;
     read(1, 1).then(function (answer) {
       if (!answer || !head.isConnected || head.querySelector('[data-testid="jn-door"]')) return;
       var button = root.document.createElement('button');
