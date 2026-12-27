@@ -74,10 +74,6 @@ function bflApart(bank, books) {
   if (!bank || !books || books.minor === null || String(bank.currency) !== String(books.currency)) return null;
   return bank.minor - books.minor; /* sum-ok: two carried balances of one currency, the same day */
 }
-/** a difference as it is said everywhere in the flow: the figure without a sign, then who shows more (the Bank page's own words, bank-band.js) */
-function bflApartWords(apart, currency) {
-  return CBBankBand.differenceWords(apart, bkMoney(Math.abs(apart), currency)); /* the figure once, with who shows more */
-}
 /** a total over the accounts: every one known and in one currency, else null */
 function bflTotal(list) {
   if (!list.length || list.some((one) => !one || one.minor === null) || new Set(list.map((one) => String(one.currency))).size > 1) return null;
@@ -164,10 +160,16 @@ async function bflReadRow(data, account, box) {
   const books = { minor: bkcBalanceAt(reply, from, day), currency: reply.currency || (bank && bank.currency) }, apart = bflApart(bank, books), id = account.account_id;
   if (box !== BFL_PAGE.box) return null;
   bflSay('bank-flow-books-' + id, books.minor === null ? tx('Could not read your books') : bkMoney(books.minor, books.currency));
-  if (bank) bflSay('bank-flow-diff-' + id, bflDiffWords(apart, books.currency));
+  if (bank) bflSayApart('bank-flow-diff-' + id, apart, books.currency);
   return { books, bank };
 }
-const bflDiffWords = (apart, currency) => (apart === null ? tx('not known') : apart ? bflApartWords(apart, currency) : tx('agrees'));
+/** a difference in a cell: the amount alone, who shows more in small words under it */
+function bflSayApart(testid, apart, currency) {
+  const cell = document.querySelector('[data-testid="' + testid + '"]');
+  if (!cell) return;
+  if (!apart) cell.textContent = apart === null ? tx('not known') : tx('agrees');
+  else cell.innerHTML = bkstE(bkMoney(Math.abs(apart), currency)) + '<small>' + bkstE(tx(apart > 0 ? 'bank shows more' : 'books show more')) + '</small>';
+}
 /** an account whose books could not be read says so; the others are still drawn */
 function bflRowFailed(account, failure) {
   bflSay('bank-flow-books-' + account.account_id, tx('Could not read your books'));
@@ -191,7 +193,8 @@ function bflFill(data) {
     const counted = rows.filter((row, at) => asked.includes(data.accounts[at]));
     const books = bflTotal(counted.map((row) => row && row.books)), bank = bflTotal(counted.map((row) => row && row.bank));
     bflSay('bank-flow-total-books', books ? bkMoney(books.minor, books.currency) : tx('not known'));
-    bflSay('bank-flow-total-diff', books && bank ? bflDiffWords(bflApart(bank, books), books.currency) : tx('not known'));
+    if (books && bank) bflSayApart('bank-flow-total-diff', bflApart(bank, books), books.currency);
+    else bflSay('bank-flow-total-diff', tx('not known'));
   });
 }
 /* ── page 4: statements by month ── */
