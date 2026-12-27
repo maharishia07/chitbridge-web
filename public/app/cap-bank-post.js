@@ -273,7 +273,7 @@
       return type !== SALE_BILL /* the send door, one at a time */ && !lineRefusal(deps.who, type) && type !== 'loan_repaid' && type !== 'return' && !PAYMENT_DIRECTION[type] && !billDoorOf(item) && !(item.party && item.party.status === 'new') && bodyOf(item, item.party && item.party.id, null).kind !== SUPPLIER_EXPENSE; /* a supplier expense keeps its own door, one entry at a time */
     };
     /** the plain-entry lines in ONE call: a reply per line in order (same shape as post), or null when the call cannot be used so the caller posts them one by one (an owner-approval shop answers 409; every line has its client_ref, so a repeat posts nothing twice) */
-    post.many = async function (items) { if (deps.who && deps.who.posts) return null; /* a firm's access does not list /events/batch (403): its lines go one at a time, each with its client_ref */
+    post.many = async function (items) {
       var bodies = items.map(function (item) {
         return stampedFor(deps, bodyOf(item, item.party && item.party.status === 'existing' ? item.party.id : null, deps.modeOf));
       });
