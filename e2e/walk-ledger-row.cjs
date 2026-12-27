@@ -57,7 +57,7 @@ const head = () => {
 };
 
 W.run('ledger-row', async (w) => {
-  for (const vp of [{ width: 1366, height: 768 }, { width: 1138, height: 640 }, { width: 390, height: 844 }]) {
+  for (const vp of [{ width: 1138, height: 720 }, { width: 910, height: 640 }, { width: 1366, height: 768 }, { width: 390, height: 844 }]) {
     const ctx = await w.browser.newContext({ viewport: vp, timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
     const production = [];
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
