@@ -58,7 +58,7 @@
   function dayMenu(asOf) {
     if (opening()) return { key: 'day', label: root.bkDate(root.BK.tbFrom) + ' – ' + root.bkDate(asOf), panel: root.CBTbPeriod.panel(root.BK.tbFrom, asOf), testid: 'tbr-day' };
     var list = root.bkTbDays(asOf).map(function (day) { return pickButton('day', day, root.bkTbDayWords(day), day === asOf, 'BKS004-S01'); }).join('');
-    var other = '<label style="display:flex;gap:8px;align-items:center;padding:6px 10px">' + root.esc(root.tx('Another day')) + ' <input type="date" data-cbsid="BKS004-S01" data-testid="tbr-date" data-tbr-date max="' + root.esc(root.bkToday()) + '" value="' + root.esc(asOf) + '"></label>';
+    var other = '<label style="display:flex;gap:8px;align-items:center;padding:6px 10px">' + root.esc(root.tx('Another day')) + ' <input type="date" data-cbdate data-cbsid="BKS004-S01" data-testid="tbr-date" data-tbr-date max="' + root.esc(root.bkToday()) + '" value="' + root.esc(asOf) + '"></label>';
     return { key: 'day', label: root.bkTbDayWords(asOf), panel: list + other, testid: 'tbr-day' };
   }
   /** the old Compare box; beside the period chooser it is "Show", without the two picks the chooser holds (12 months, 4 quarters) */
