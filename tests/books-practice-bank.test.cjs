@@ -53,4 +53,17 @@ assert.ok(painted.indexOf('AUD -4500') < painted.indexOf('Saltpan'), 'the differ
 assert.ok(painted.indexOf('AUD 1000000') >= 0, 'no statement still shows the books balance');
 assert.strictEqual(on.styles.length, 1);
 assert.strictEqual(/#[0-9a-fA-F]{3,8}\b|rgb\(/.test(on.styles[0]), false, 'page tokens only, so the dark theme carries the colours');
+/* the person may see no client's figures: one sentence and the names, never tiles of 0 */
+const hidden = (shared) => ({
+  clients: DATA.clients.map((client) => ({ entity_id: client.entity_id, name: client.name, grant: { can_see_costs: shared }, bank_books: { state: 'not_shown' } })),
+  bank_books: { as_at: '2026-12-27', months: MONTHS, tiles: { clients: 2, agree: 0, differ: 0, statement_missing: 0, not_checked: 0, not_shown: 2, difference: [] } }
+});
+for (const [shared, sentence] of [[true, "~Your firm's owner has not opened the figures to you."], [false, '~No client has shared costs with your practice.']]) {
+  const closed = load(true, hidden(shared));
+  assert.strictEqual(closed.view.draw(closed.section, () => {}), true);
+  const shown = closed.section.innerHTML.replace(/&#39;/g, "'");
+  assert.ok(shown.indexOf(sentence) >= 0, 'one sentence says why: ' + sentence);
+  assert.ok(shown.indexOf('Gullwing Ferries (demo)') >= 0 && shown.indexOf('Saltpan Joinery (demo)') >= 0, 'the names stay');
+  assert.strictEqual(shown.indexOf('firmbank-tile-'), -1, 'no tiles of 0');
+}
 console.log('books-practice-bank: passed');
