@@ -15,6 +15,7 @@
 const BOOKS_PLACES = {
   dueslist: { views: ['dues', 'receivables'], menu: ['receivables'], js: ['cb-tile-list', 'dues-side', 'dues-list'], css: ['cb-tile-list'], page: 'duesListPage' },
   paylist: { views: ['payables'], menu: [], js: ['cb-tile-list', 'dues-side', 'place-paylist'], css: ['cb-tile-list', 'place-paylist'] },
+  duesrow: { views: ['dues', 'receivables', 'payables'], menu: ['receivables', 'payables'], always: true, js: ['cb-tile-list', 'duesrow-rows', 'place-duesrow'], css: ['cb-tile-list', 'place-duesrow'] },
   plmonths: { views: ['pl'], menu: [] },
   todolist: { views: ['todo'], menu: [], js: ['return-words', 'place-todolist'], css: ['place-todolist'] },
   doing: { views: ['overview'], menu: [], js: ['figure-page', 'place-doing'], css: ['figure-page', 'place-doing'] },
@@ -30,8 +31,8 @@ const BOOKS_PLACES = {
 const placeOn = (word) => typeof bookForm === 'function' && bookForm(word);
 /** does a new page that is on, with the short menu on, take this entry out of the menu; Receivables stays while its twin, Dues, is not drawn */
 function placeHides(id) {
-  if (!placeOn('shortmenu') || (id === 'receivables' && window.cbDuesNavHid)) return false;
-  return Object.keys(BOOKS_PLACES).some((word) => placeOn(word) && BOOKS_PLACES[word].menu.indexOf(id) >= 0);
+  if (id === 'receivables' && window.cbDuesNavHid && !placeOn('duesrow')) return false;
+  return Object.keys(BOOKS_PLACES).some((word) => placeOn(word) && (BOOKS_PLACES[word].always || placeOn('shortmenu')) && BOOKS_PLACES[word].menu.indexOf(id) >= 0);
 }
 const PLACE_PAINTS = {};
 const PLACE_LOADS = {};
@@ -93,4 +94,6 @@ function placesStand() {
     });
   });
 }
+/* the one Dues page holds both sides, so the menu never folds it into one of them */
+if (placeOn('duesrow')) window.cbDuesTwin = () => false;
 placesStand();
