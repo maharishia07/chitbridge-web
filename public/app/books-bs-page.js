@@ -2,7 +2,7 @@
  * ID        BKS037
  * OWNS      the one row (day or months · Balances · Compare · View · Download · large) · the three figures as filters and the folding sections · Month by month · the chart "In groups" and its large view · the CSV of what is on screen
  * CALLED BY accounts.html after books-bs-form.js, whose paint() hands over the page and the reply
- * FLOW      one day: the reply bkBS already read · months and chart: ONE read GET /bs?by=month&from&to (ACC-475) → months, totals, rows: minor per month and change since the first month
+ * FLOW      one day: the reply bkBS already read · months and chart: ONE read GET /bs?by=month&from&to (ACC-475) → by_month: months, totals, rows: minor per month and change since the first month
  *           an answer with no `months` (an older server) keeps today's month chart under the sheet
  * ⭐ NO SUM HERE: every figure is the server's. A figure not known is said so, never written as nil; "Balances" only when every month shown was read and agrees.
  * CARD      14-accounting/books
@@ -349,7 +349,7 @@
     if (!groups) dressTiles(view === 'chart' ? function (side) { show(side); } : pick);
   }
 
-  /** the months, read once for the period chosen; a reply without `months` is an older server's sheet and leaves series empty */
+  /** the months, read once for the period chosen; a reply without `by_month` is an older server's sheet and leaves series empty */
   async function readMonths() {
     var token = ++page.token, today = root.bkToday();
     if (!(root.CBDraw && root.CBDraw.periodKeys) && root.CBLate) await root.CBLate.ready('overview');
@@ -357,7 +357,8 @@
     var keys = keysOf(page.period, today).filter(function (key) { return key <= today.slice(0, 7); });
     var reply = await root.api('booksBS', { query: { by: 'month', from: keys[0], to: keys[keys.length - 1] } });
     if (token !== page.token) return false;
-    page.series = reply && reply.months && reply.months.length ? reply : null;
+    var months = reply && reply.by_month; /* the server's one key for the month ends (ACC-475); its figures carry no currency of their own */
+    page.series = months && months.months && months.months.length ? Object.assign({ currency: reply.currency }, months) : null;
     page.older = !page.series;
     return true;
   }
