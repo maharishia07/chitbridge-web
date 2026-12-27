@@ -101,7 +101,7 @@ async function takeBack(period_to) {
     await add(page, csv(['01/09/2026,DEPOSIT,,1150.00,1150.00']), 'sep.csv');
     if (!REFUSED) {
       let wrong = deposit.entry_id;
-      await page.route('**/api/books/bank/statements', (route) => (route.request().method() === 'POST' ? route.continue({ postData: JSON.stringify(Object.assign(JSON.parse(route.request().postData()), { timing_items: [{ entry_id: wrong }] })) }) : route.fallback()));
+      await page.route('**/api/books/bank/statements', (route) => (route.request().method() === 'POST' ? route.fallback({ postData: /* fallback, not continue: the harbour's own route sends the call on to the api; continue went to localhost:3000 and was never answered */ JSON.stringify(Object.assign(JSON.parse(route.request().postData()), { timing_items: [{ entry_id: wrong }] })) }) : route.fallback()));
       let answer = await sign(page, '2026-09', '1-wrong-item');
       ok(answer.status === 409, 'a list naming the deposit instead of the cheque stays refused: ' + said(answer));
       wrong = '00000000-0000-4000-8000-000000000000';
