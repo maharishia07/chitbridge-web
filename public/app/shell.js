@@ -1027,7 +1027,7 @@
       main = $('.cbsh-main');
     var slots = { bell: $('.cbsh-bell'), alerts: null, home: null, work: $('[data-slot="work"]') };
     /* SCREEN-ID: the app's screen code in the bar — the one chip (CBScreenId); a frame with sections names the section (page-frame.js setActive) */
-    if ((mode !== 'bar' || appId) && root.CBScreenId) {
+    if (!o.alone && (mode !== 'bar' || appId) && root.CBScreenId) {
       root.CBScreenId.here(appId || 'home');
       $('.cbsh-sid').appendChild(root.CBScreenId.chip()), stampMounts(node); /* the chip names the screen: now the bar's coded buttons get their mount */
     }
