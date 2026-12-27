@@ -42,16 +42,16 @@ function bflWhatDidIt(item, row) {
   const how = row.status === 'accepted' ? tx('You accepted it') : made ? tx('Added from this line') : matched;
   return [how, words].filter(Boolean).join(' · ');
 }
-/** the account the line's entry went to, by the books' own words; '' when the page holds no entry of it */
+/** the account the line's entry went to, by the books' own words; said in words when the page holds none, never an empty space */
 function bflDoneAccount(row) {
-  const entry = bankLineEntries(row)[0], line = entry ? bankLedgerRowOf(entry.entry_id) : null;
-  if (!line) return '';
-  return typeof bkLgOtherWords === 'function' ? bkLgOtherWords(line) : [line.other && line.other.name, line.party_name].filter(Boolean).join(' · ');
+  const entry = row ? bankLineEntries(row)[0] : null, line = entry ? bankLedgerRowOf(entry.entry_id) : null;
+  const words = !line ? '' : typeof bkLgOtherWords === 'function' ? bkLgOtherWords(line) : [line.other && line.other.name, line.party_name].filter(Boolean).join(' · ');
+  return words || tx('Account not shown here: see the Day book');
 }
 function bflDoneLineHtml(item, rows, signed) {
   const row = rows.get(item), money = (minor) => (minor > 0 ? bkstE(bkMoney(minor, bulkCurrency())) : ''); /* sum-ok: a zero test on the line's own amount */
   const undo = !signed && row && bankMayUndo(row) && !bkbReadOnly() ? ' <button type="button" data-cbsid="BKS014-B37" class="bks-btn" data-testid="bank-line-undo" data-key="' + bkstE(item.key) + '" onclick="bkbLineAct(this.dataset.key,\'undo\')">↶ ' + bkstE(tx('Undo')) + '</button>' : '';
-  const account = row ? bkstE(bflDoneAccount(row)) + '<small data-testid="bank-flow-did">' + bkstE(bflWhatDidIt(item, row)) + '</small>' : '';
+  const account = '<span data-testid="bank-flow-done-account">' + bkstE(bflDoneAccount(row)) + '</span>' + (row ? '<small data-testid="bank-flow-did">' + bkstE(bflWhatDidIt(item, row)) + '</small>' : '');
   return '<tr data-testid="bank-flow-done"><td></td><td>' + bkstE(bkDate(item.line.date)) + '</td><td>' + bkstE(item.line.narration || '') + '</td><td class="num">' + money(item.line.credit_minor) + '</td><td class="num">' + money(item.line.debit_minor) + '</td><td>' + account + undo + '</td></tr>';
 }
 /** is the month signed off (a sign-off that no longer agrees with the books still counts) */

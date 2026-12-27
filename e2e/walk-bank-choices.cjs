@@ -31,10 +31,11 @@ const FILE = { id: 'f1', account_id: 'acc-1500', label: null, period_from: '2026
 const CHART = [{ code: 'G-BANK', name: 'Bank accounts', is_group: true, role: null, parent_code: null }, { code: '1500', name: 'Bank', is_group: false, role: 'bank', parent_code: 'G-BANK' }]
   .map((one) => Object.assign({ account_id: 'acc-' + one.code, tally_group: 'Group', nature: 'asset', active: true }, one));
 const entry = (entry_id, ref, date, what, how, dr_minor, cr_minor, more) => Object.assign({ entry_id, ref, date, what, source: { how_ref: how }, dr_minor, cr_minor, evidence: null }, more);
+const across = (code, name) => ({ other: { code, name } }); /* the account on the entry's other side, as the ledger read sends it */
 
 /** the stand-in's books: two bank entries, and the reversal the Undo makes */
 function stand(signed) {
-  const S = { lines: [entry('e-fee', 'MJ/26-27/0001', '2026-09-01', 'Payment: bank charges', 'FEE0001', 0, 1000), entry('e-clean', 'MJ/26-27/0002', '2026-09-03', 'Payment: cleaning', 'CLN0002', 0, 4000)], reversed: [], signed: [] };
+  const S = { lines: [entry('e-fee', 'MJ/26-27/0001', '2026-09-01', 'Payment: bank charges', 'FEE0001', 0, 1000, across('6090', 'Bank charges')), entry('e-clean', 'MJ/26-27/0002', '2026-09-03', 'Payment: cleaning', 'CLN0002', 0, 4000, across('6100', 'Cleaning'))], reversed: [], signed: [] };
   if (signed) S.signed = [{ period_from: '2026-09-01', period_to: '2026-09-30', at: '2026-10-02T01:00:00Z', by_name: 'Sam', difference_minor: 5800, tied: true, currency: 'AUD', seq: 1 }];
   S.reverse = (entryId) => {
     const was = S.lines.find((one) => one.entry_id === entryId);
@@ -111,15 +112,31 @@ function answer(S, route) {
   };
   try {
     const S = stand(false), { context, page } = await open(S);
+    /* whole lines in sight as the page opens at 390: nothing is scrolled, and the foot that stays on screen covers what is under it */
+    const inSight = async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(500);
+      return page.locator(id('bank-flow-line')).evaluateAll((list) => { const foot = document.querySelector('.bfl-bar'), end = Math.min(window.innerHeight, foot ? foot.getBoundingClientRect().top : window.innerHeight); return list.filter((row) => { const box = row.getBoundingClientRect(); return box.top >= 0 && box.bottom <= end + 1; }).length; });
+    };
+    if (process.env.MEASURE) { /* run this file on an earlier head with MEASURE=1: it says how many lines that head showed and stops */
+      await page.locator('[data-testid^="bank-flow-open-"]').first().click();
+      await page.click(id('bank-flow-month-2026-09'));
+      if (await count(page, 'bank-flow-step-needs')) await page.click(id('bank-flow-step-needs'));
+      await page.waitForSelector(id('bank-flow-line'), { timeout: 30000 });
+      await page.waitForTimeout(1500);
+      console.log('MEASURE whole lines in sight at 390: ' + await inSight());
+      await browser.close();
+      server.close();
+      process.exit(0);
+    }
     await toStepTwo(page);
     ok(await choices(page) === 'To answer (6) / For later (0) / Answered (2)', 'eight lines: 6 to answer, 2 answered (saw ' + await choices(page) + ')');
     await widths(page, '1-to-answer');
 
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.locator(id('bank-flow-line')).first().evaluate((row) => row.scrollIntoView({ block: 'start' }));
-    await page.waitForTimeout(400);
-    const whole = await page.locator(id('bank-flow-line')).evaluateAll((list) => list.filter((row) => { const box = row.getBoundingClientRect(); return box.top >= 0 && box.bottom <= window.innerHeight; }).length);
-    ok(whole >= 5, 'at 390 five whole lines are in sight (saw ' + whole + ')');
+    const whole = await inSight(), want = Number(process.env.WANT_LINES || 5);
+    ok(whole >= want, 'at 390, unscrolled, ' + want + ' whole lines are in sight (saw ' + whole + ')');
+    const oneRow = await page.locator(id('bank-flow-line')).first().evaluate((row) => { const box = row.querySelector('select'), press = row.querySelector('[data-testid="bank-flow-answer"], [data-testid="bank-flow-change"]'); return !box || !press || Math.abs((box.getBoundingClientRect().top + box.getBoundingClientRect().height / 2) - (press.getBoundingClientRect().top + press.getBoundingClientRect().height / 2)) < 12; });
+    ok(oneRow, 'at 390 the account box and its press stand on one row');
     await page.setViewportSize({ width: 1100, height: 700 });
     await page.waitForTimeout(400);
     const tall = await page.locator(id('bank-flow-line')).evaluateAll((list) => Math.max(...list.map((row) => Math.round(row.getBoundingClientRect().height))));
@@ -140,6 +157,8 @@ function answer(S, route) {
     const done = flat((await page.locator(id('bank-flow-done')).allInnerTexts()).join(' ; '));
     ok((await count(page, 'bank-flow-done')) === 2 && /01 Sep 2026/.test(done) && /MONTHLY ACCOUNT FEE/.test(done) && /10\.00/.test(done) && /40\.00/.test(done) && (await count(page, 'bank-line-undo')) === 2, 'Answered: the two booked lines with date, words, amount and Undo (saw ' + done + ')');
     ok((await text(page, 'bank-flow-did')).length > 0, 'and says what did it (saw ' + await text(page, 'bank-flow-did') + ')');
+    const names = (await page.locator(id('bank-flow-done-account')).allInnerTexts()).map(flat).join(' / ');
+    ok(names === 'Bank charges / Cleaning', 'each answered line names its account: Bank charges, Cleaning (saw ' + names + ')');
     await widths(page, '3-answered');
 
     await page.evaluate(() => { window.realSeat = window.bkReadOnlySeat; window.bkReadOnlySeat = () => true; window.bankStmtPaint(); });
