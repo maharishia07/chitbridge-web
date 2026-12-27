@@ -1,5 +1,5 @@
 /* app/cap-entry-lines.js — ＋ ENTRY, the JOURNAL LINES capability: the journal's own lines (the accountant's door): ledger · Dr/Cr · amount, add and remove a line. Split out of cap-entry.js, code moved verbatim; the server says whether the lines balance, nothing is added up here.
- * OWNS      enLinesHTML · enLine · enLineAdd · enLineDel
+ * OWNS      enLinesHTML · enLine · enLineAdd · enLineDel · enBankNew (a bank account added from the entry)
  * CALLED BY public/accounts.html and public/finance.html (script tag, before cap-entry.js); cap-entry.js (enFormHTML, the journal step) calls it at run time; its functions are global
  * FLOW      the Journal step → enLinesHTML → enLine / enLineAdd / enLineDel (EN.lines) → enPaint (cap-entry.js) → the server's preview says whether it balances
  * CARD      16-finance/cb-finance
@@ -61,4 +61,18 @@ function enLineAdd() {
 function enLineDel(i) {
   if (EN.lines.length > 2) EN.lines.splice(i, 1);
   enPaint();
+}
+/** the new bank account is read in and put in the field that asked for it */
+function enBankNew(k) {
+  if (typeof bankNewOpen === 'function') bankNewOpen(async function (code) {
+    try {
+      var again = await api('booksAccounts', { fresh: true });
+      EN.accounts = (again && again.accounts) || EN.accounts;
+      EN.v[k] = code;
+      EN.pv = null;
+    } catch (failure) {
+      toast(cbRefusalSaid(failure, tx('Could not read your accounts.')));
+    }
+    enPaint();
+  });
 }

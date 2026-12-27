@@ -73,7 +73,7 @@
   }
   /** what stands beside a name, the old list's own: a foreign balance, and that this party is also on the other side */
   function besideName(id) {
-    var party = BK.dues && BK.dues[id];
+    var party = root.BK.dues && root.BK.dues[id];
     if (!party) return '';
     return bkDuesForeign(party) + (party.side === 'both' ? ' <span class="dr-note">· ' + esc(tx(onSuppliers() ? 'also customer' : 'also supplier')) + '</span>' : '');
   }
@@ -117,7 +117,7 @@
     if (row.contact) said.push(txf({ call: 'Called {day}', message: 'Message sent {day}', visit: 'Visited {day}' }[row.contact.kind] || '{day}', { day: shopDay(row.contact.day, 'short') }));
     if (row.promise) said.push(txf('Promised {amount} by {day}', { amount: bkMoney(row.promise.amount_minor, state.data.currency), day: shopDay(row.promise.day, 'short') }));
     if (row.next && row.next.step) said.push(nextWords(row.next));
-    var notes = BK.dues && BK.dues[row.id] ? bkDuesNotes(BK.dues[row.id], state.data.currency) : '';
+    var notes = root.BK.dues && root.BK.dues[row.id] ? bkDuesNotes(root.BK.dues[row.id], state.data.currency) : '';
     return (said.length ? '<p class="dr-note" data-testid="duesrow-follow">' + esc(said.join(' · ')) + '</p>' : '') + (notes ? '<div class="cbl-nstrip">' + notes + '</div>' : '');
   }
   function billHTML(bill, partyId) {
@@ -274,7 +274,7 @@
     paintList();
   }
   function payPress(button) {
-    var id = button.getAttribute('data-id'), party = BK.dues && BK.dues[id];
+    var id = button.getAttribute('data-id'), party = root.BK.dues && root.BK.dues[id];
     payOpen(button.getAttribute('data-pay'), id, String((party && party.name) || ''));
   }
   function monthStep(month, step) {

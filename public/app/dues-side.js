@@ -32,7 +32,7 @@
       key: 'dues',
       t: tx,
       rows: function (pressed) {
-        if (BK.duesRaw !== reply) reread(); /* money was taken or a bill saved: the balances moved, so the page is read again */
+        if (root.BK.duesRaw !== reply) reread(); /* money was taken or a bill saved: the balances moved, so the page is read again */
         var all = rows(page.side, facts, !!pressed && page.side === 'rcv');
         return page.rows ? page.rows(all, pressed) : all;
       },
@@ -83,7 +83,7 @@
       var currency = reply && reply.currency;
       await bkDuesHeldRead(reply, page.side); /* the pay side's head says what is held in dispute, or why it could not be read */
       bkDuesStore(reply);
-      BK.duesSide = page.side;
+      root.BK.duesSide = page.side;
       var facts = {};
       (reply.parties || []).forEach(function (row) { if (page.facts) facts[row.party_id] = page.facts(row); });
       var waiting = false;
@@ -93,9 +93,9 @@
         setTimeout(function () { if (body.isConnected) open(body, page); }, 0);
       };
       var host = frame(body, page, reply, currency);
-      BK.needsQuiet = tx('Nothing late or disputed') + ''; /* the chips line when there is nothing to chip; a page may put its own facts in front */
-      if (page.quiet) BK.needsQuiet = page.quiet(reply, currency, BK.needsQuiet);
-      BK.needsBrief = page.brief ? page.side : null;
+      root.BK.needsQuiet = tx('Nothing late or disputed') + ''; /* the chips line when there is nothing to chip; a page may put its own facts in front */
+      if (page.quiet) root.BK.needsQuiet = page.quiet(reply, currency, root.BK.needsQuiet);
+      root.BK.needsBrief = page.brief ? page.side : null;
       bkNeedsHead();
       bkDuesPatternBox(page.side, body, reply); /* before the list: the list measures it */
       draw(host, page, reply, currency, listOptions(page, currency, facts, reply, reread));

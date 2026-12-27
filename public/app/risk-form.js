@@ -11,7 +11,7 @@
 (function (root) {
   /** the person's choice ('' = not chosen yet) and the kinds now on the page */
   var view = { picked: '', keys: [] };
-  var kindOf = function (key) { return RISK.answer.kinds.find(function (kind) { return kind.key === key; }); };
+  var kindOf = function (key) { return root.RISK.answer.kinds.find(function (kind) { return kind.key === key; }); };
 
   function figure(part) {
     var said = rkStillReading(part) ? { big: tx('Being read'), under: '' } : CBRiskParts.tile(part, rkPartContext(part, kindOf(part.key)));
@@ -42,9 +42,9 @@
     var onPage = parts.filter(function (part) { return !!kindOf(part.key); });
     var items = onPage.map(figure).filter(Boolean);
     view.keys = items.map(function (item) { return item.key; });
-    var at = shownKey(CBRiskFirst.items(RISK.answer, say));
+    var at = shownKey(CBRiskFirst.items(root.RISK.answer, say));
     var part = onPage.find(function (one) { return one.key === at; });
-    CBFigurePage.paint(host, { title: tx('Risk & Compliance'), lead: CBRiskFirst.html(RISK.answer, say), items: items, pressed: at, body: part ? card(part) : '' }, pick);
+    CBFigurePage.paint(host, { title: tx('Risk & Compliance'), lead: CBRiskFirst.html(root.RISK.answer, say), items: items, pressed: at, body: part ? card(part) : '' }, pick);
   }
   function pick(key) {
     if (view.keys.indexOf(key) < 0) return false;
