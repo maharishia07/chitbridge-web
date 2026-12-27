@@ -201,13 +201,13 @@
     return column.partial ? words + ' · ' + root.tx('to date') : words;
   }
 
-  /** one change cell: the server's amount and percent; where it gives none, a dash that says why. `costs`: more is worse */
-  function changeCell(minor, bp, currency, costs, why) {
+  /** one change cell: the server's amount and percent; where it gives none, a dash that says why. `costs`: more is worse (null: neither good nor bad). `side`: said after the amount (Dr, Cr) */
+  function changeCell(minor, bp, currency, costs, why, side) {
     if (minor === null || minor === undefined) return '<td class="num cmp-chg"' + (why ? ' title="' + root.esc(root.tx(why)) + '"' : '') + '>–</td>';
     var up = Number(minor) > 0; /* sum-ok: the sign of the server's figure picks the mark, nothing is added */
-    var colour = Number(minor) === 0 ? '' : up === !costs ? 'var(--green,#17694a)' : 'var(--red,#8f3a12)'; /* sum-ok: a zero test */
+    var colour = costs === null || Number(minor) === 0 ? '' : up === !costs ? 'var(--green,#17694a)' : 'var(--red,#8f3a12)'; /* sum-ok: a zero test */
     var percent = bp === null || bp === undefined ? '' : ' <small>' + root.esc(root.bkSharePct(bp)) + '</small>';
-    return '<td class="num cmp-chg"' + (colour ? ' style="color:' + colour + '"' : '') + '>' + (up ? '+' : '') + root.bkFig(minor, currency) + percent + '</td>';
+    return '<td class="num cmp-chg"' + (colour ? ' style="color:' + colour + '"' : '') + '>' + (up ? '+' : '') + root.bkFig(minor, currency) + (side && Number(minor) !== 0 ? ' ' + side : '') + percent + '</td>';
   }
 
   /** what plcTable is handed when the reply answers a number of periods (reply.count) */

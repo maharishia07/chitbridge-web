@@ -108,16 +108,12 @@
     });
     root.CBBankTbLine.wire(body, read.reply.bank, options);
   }
-  /** periods before the books are left out of the columns: said once, in the P&L's and balance sheet's words */
-  function booksBegin(read) {
-    if (!root.CBCompare.leading(read.reply.series || []) || !root.bkBooksStart()) return '';
-    return '<div class="muted" data-testid="cmp-begins" style="font-size:12px;margin-top:4px">' + root.esc(root.tx('Your books begin') + ' ' + root.shopDay(root.bkBooksStart())) + '</div>';
-  }
   /** what stands under the list: the highlight rule for one earlier day, the colour legend for the 12 months */
   function noteUnder(read) {
     if (!read.comparison) return '';
-    if (read.comparison.how === 'periods') return booksBegin(read);
-    return read.monthly ? root.bkTbLegend() : root.bkOverNote(read.reply.over_rule, read.currency, 'BKS004-P03', 'tb-over-note');
+    if (read.comparison.how === 'periods') return root.bkTbPeriodNotes(read.reply, read.comparison);
+    var why = read.comparison.change_why ? root.CBCompare.note({ columns: [{ from: read.asOf, to: read.asOf, change_why: read.comparison.change_why }], by: 'month' }) : ''; /* the period columns' own sentence */
+    return read.monthly ? root.bkTbLegend() : why + root.bkOverNote(read.reply.over_rule, read.currency, 'BKS004-P03', 'tb-over-note');
   }
   /** what a line orders by under the heading picked */
   function sortKey(row, field, number, value) {
