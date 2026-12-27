@@ -226,6 +226,14 @@ async function yes(page, words) {
     ok((full.rows.find((r) => r[0] === '6080') || [])[1] === 32292 && (full.rows.find((r) => r[0] === '2210') || [])[1] === 3228, '6080 = 322.92, GST 32.28');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(800);
+    if (await page.locator(WIN).count()) {
+      console.log('  .. still open after Esc: ' + JSON.stringify(await page.evaluate(() => ({ dialogs: [...document.querySelectorAll('dialog[open]')].map((d) => d.id), popup: String(window.CBTopRow && window.CBTopRow.openKey(document.getElementById('lw_sheet'))), focus: document.activeElement && (document.activeElement.tagName + ' ' + (document.activeElement.dataset.testid || document.activeElement.id)), moved: typeof bgbMoved === 'function' && bgbMoved(), posting: typeof bgbPosting === 'function' && !!bgbPosting() }))));
+      await shot(page, '11b-still-open');
+      await page.click(id('ledger-window-close'));
+      await page.waitForTimeout(800);
+      ok(false, 'Esc shuts the window after a filter and two Accepts');
+      ok((await page.locator(WIN).count()) === 0, 'Close shuts it');
+    }
 
     /* Ask me later: the fee lines leave the list and the window; nothing is posted */
     await openWindow(page, 'ACCOUNT KEEPING FEE');
