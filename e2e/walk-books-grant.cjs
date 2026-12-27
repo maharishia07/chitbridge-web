@@ -117,6 +117,18 @@ W.run('books-grant', async (w) => {
   const flatRow = (tid, code) => page.locator('tr', { has: page.locator(T(tid + '-open-' + code)) }).first().innerText().then((s) => s.replace(/\s+/g, ' ')).catch(() => '');
   const marked = (tid, what) => page.$$eval('[data-testid^="' + tid + '-open-"]', (els, w2) => els.filter((e) => (w2 === 'dot' ? !!e.closest('tr').querySelector('.bk-over-dot') : e.closest('tr').classList.contains('bk-over'))).map((e) => e.getAttribute('data-testid').replace(/^.*-open-/, '')), what); /* the account rows that carry the highlight (code list), by the dot and by the tint */
   const inScreen = (sel) => page.evaluate((s) => { const n = document.querySelector(s); return !!n && n.getBoundingClientRect().bottom <= window.innerHeight; }, sel);
+  /* the earlier day is picked as a person picks it: the Trial balance opens without a comparison ("Show" → Vs last year), the Balance sheet beside a month ago ("A year ago") */
+  const tbLastYear = async () => { await page.click(T('tbr-compare')); await page.click(T('tbr-compare-year')); await page.waitForSelector(T('tb-over-note'), { timeout: 10000 }); await page.waitForTimeout(300); };
+  const bsYearAgo = async () => { await page.click(T('bsp-compare')); await page.click(T('bsp-compare-year')); await page.waitForFunction((sel) => /30 Jun 2025/.test((document.querySelector(sel) || {}).textContent || ''), T('bs-table'), { timeout: 10000 }); await page.waitForTimeout(300); };
+  /* a pressed Cash row opens the ledger window with this client's entries, read under the seat's header, and closes back to the report */
+  const cashWindow = async () => {
+    const since = S.calls.length;
+    await page.click(T('tb-open-1000')); await page.waitForSelector(T('ledger-window-list'), { timeout: 10000 }); await page.waitForFunction((sel) => /Cash sale/.test((document.querySelector(sel) || {}).textContent || ''), T('ledger-window'), { timeout: 10000 }).catch(() => {}); /* not there: the check below fails and says what the window does show */
+    const seen = await txt(T('ledger-window')), asked = S.calls.slice(since).filter((c) => c.p === '/api/books/ledger/1000'), a = await noScroll();
+    await page.click(T('ledger-window-close')); await page.waitForSelector(T('ledger-window'), { state: 'detached', timeout: 10000 });
+    const back = await has(T('tb-balanced'));
+    return { ok: /Cash/.test(seen) && /Cash sale/.test(seen) && /1,234/.test(seen) && /Dr/.test(seen) && asked.length === 1 && asked.every((c) => c.h['x-books-for'] === MEMBER) && a.x && back, saw: seen.slice(0, 120) + ' · ledger reads ' + asked.length + ' · with the header ' + asked.filter((c) => c.h['x-books-for'] === MEMBER).length + ' · no sideways ' + a.x + ' · back on the report ' + back };
+  };
   await w.step('A2', 'the auditor · keyboard: focus "Open books", Enter → the header line names Store One with the read only tag; the Trial balance door opens the owner\'s trial balance in the seat (same band, read only) and it is listed', async () => {
     await page.focus(T('nw-books-' + MEMBER)); await page.keyboard.press('Enter');
     await page.waitForSelector(T('bv-band'), { timeout: 10000 });
@@ -192,22 +204,19 @@ W.run('books-grant', async (w) => {
   });
   await w.step('A4d', 'the auditor · trial balance: Last year (Dr/Cr), Change and % beside each account; only Cash is highlighted (+1,034.00 on 200.00), Sales (credit rose 34.00, so +34.00 Cr: F3, on its own side) is not; the note states the rule under the list', async () => {
     await openBooks(); await doorPress('tb', T('tb-balanced'));
+    await tbLastYear();
     const head = await txt('table.bk-tbm'), dots = await marked('tb', 'dot'), tint = await marked('tb', 'tint'), note = await txt(T('tb-over-note')), a = await noScroll();
     const cash = await flatRow('tb', '1000'), sales = await flatRow('tb', '4000');
-    return { ok: /last year/i.test(head) && /change/i.test(head) && dots.join() === '1000' && tint.join() === '1000' && /200[.]00 Dr/.test(cash) && /[+]₹1,034[.]00/.test(cash) && /[+]517[.]0%/.test(cash) && /1,200[.]00 Cr/.test(sales) && /[+]₹34[.]00\sCr/.test(sales) && /[+]2[.]8%/.test(sales) && !/●/.test(sales) && /Highlighted: change of 10% and .*1,000 or more/.test(note) && a.x, saw: 'list head: ' + head.slice(0, 160) + ' · dots ' + dots + ' tinted ' + tint + ' · ' + note + ' · Cash: ' + cash + ' · Sales: ' + sales + ' · no sideways ' + a.x };
+    return { ok: /30 Jun 2025/i.test(head) /* the earlier column is headed with its real day */ && /change/i.test(head) && dots.join() === '1000'&& tint.join() === '1000' && /200[.]00 Dr/.test(cash) && /[+]₹1,034[.]00/.test(cash) && /[+]517[.]0%/.test(cash) && /1,200[.]00 Cr/.test(sales) && /[+]₹34[.]00\sCr/.test(sales) && /[+]2[.]8%/.test(sales) && !/●/.test(sales) && /Highlighted: change of 10% and .*1,000 or more/.test(note) && a.x, saw: 'list head: ' + head.slice(0, 160) + ' · dots ' + dots + ' tinted ' + tint + ' · ' + note + ' · Cash: ' + cash + ' · Sales: ' + sales + ' · no sideways ' + a.x };
   });
-  await w.step('D1b', 'the auditor drill · on the owner\'s trial balance a row (Cash) opens its entries under it, read with the seat\'s header, with "Open all" to the ledger', async () => {
-    const since = S.calls.length;
-    await page.click(T('tb-open-1000')); await page.waitForSelector(T('drill-1000'), { timeout: 10000 });
-    const drill = await txt(T('drill-1000')), asked = S.calls.slice(since).filter((c) => c.p === '/api/books/ledger/1000');
-    return { ok: /Cash sale/.test(drill) && /1,234/.test(drill) && /Dr/.test(drill) && (await has(T('drill-all-1000'))) && asked.length === 1 && asked[0].h['x-books-for'] === MEMBER, saw: drill.slice(0, 100) + ' · ledger reads ' + asked.length };
-  });
+  await w.step('D1b', 'the auditor drill · on the owner\'s trial balance a pressed row (Cash) opens the ledger window with this client\'s entries, read with the seat\'s header, and closes back to the report', cashWindow);
   await w.step('A4e', 'the auditor · balance sheet: Last year (a year ago), Change and % beside each account; Cash highlighted (+1,034.00 on 200.00), the loan (+20.00, 4.2%) not; the note states the rule', async () => {
     await openBooks(); await doorPress('bs', T('bs-table'));
+    await bsYearAgo();
     const head = await txt(T('bs-table')), dots = await marked('bs', 'dot'), tint = await marked('bs', 'tint'), note = await txt(T('bs-over-note')), a = await noScroll();
     const cash = await flatRow('bs', '1000'), loan = await flatRow('bs', '2000');
-    /* the owner's balance sheet heads the year-ago column "A year ago" (the firm painter said "Last year"): the same column */
-    return { ok: /a year ago/i.test(head) && /change/i.test(head) && dots.join() === '1000' && tint.join() === '1000' && /1,234[.]00/.test(cash) && /200[.]00/.test(cash) && /[+]₹1,034[.]00/.test(cash) && /[+]517[.]0%/.test(cash) && /[+]₹20[.]00/.test(loan) && /[+]4[.]2%/.test(loan) && !/●/.test(loan) && /Highlighted: change of 10% and .*1,000 or more/.test(note) && a.x, saw: 'dots ' + dots + ' tinted ' + tint + ' · ' + note + ' · Cash: ' + cash + ' · Loan: ' + loan + ' · no sideways ' + a.x };
+    /* the balance sheet heads the year-ago column with its real day (30 Jun 2025): the same column as "Last year" */
+    return { ok: /30 Jun 2025/.test(head) && /change/i.test(head) && /%/.test(head)&& dots.join() === '1000' && tint.join() === '1000' && /1,234[.]00/.test(cash) && /200[.]00/.test(cash) && /[+]₹1,034[.]00/.test(cash) && /[+]517[.]0%/.test(cash) && /[+]₹20[.]00/.test(loan) && /[+]4[.]2%/.test(loan) && !/●/.test(loan) && /Highlighted: change of 10% and .*1,000 or more/.test(note) && a.x, saw: 'dots ' + dots + ' tinted ' + tint + ' · ' + note + ' · Cash: ' + cash + ' · Loan: ' + loan + ' · no sideways ' + a.x };
   });
   await w.step('A5', 'the auditor · a part the server refuses is said in words, not shown as an empty table', async () => {
     S.refuse = { path: '/api/books/bs', words: 'This part of the books is not open to an auditor.' };
@@ -250,11 +259,16 @@ W.run('books-grant', async (w) => {
     const seen = [];
     for (const [tab, tid, ready] of [['tb', 'tb', T('tb-balanced')], ['bs', 'bs', T('bs-table')]]) {
       await openBooks(); await phoneDoor(tab, ready); await page.waitForTimeout(500);
+      await (tab === 'tb' ? tbLastYear() : bsYearAgo());
       const a = await noScroll(), dots = await marked(tid, 'dot'), noteIn = await inScreen(T(tid + '-over-note'));
       seen.push(tab + ': no vertical scroll ' + a.y + ' · no sideways ' + a.x + ' · dots ' + dots + ' · note in the screen ' + noteIn);
       if (!(a.y && a.x && dots.length === 1 && noteIn)) return { ok: false, saw: seen.join(' | ') };
     }
     return { ok: true, saw: seen.join(' | ') };
+  });
+  await w.step('D7', 'the auditor drill · 390×844: a pressed Cash row on the trial balance opens the ledger window, read with the seat\'s header, and closes back', async () => {
+    await openBooks(); await phoneDoor('tb', T('tb-balanced')); await page.waitForTimeout(500);
+    return cashWindow();
   });
   await w.step('A9', 'the auditor · Months: one lock line (Books start Jul 2025 · Locked to 31 Jan 2026 · Open: Feb 2026 (gap)); no month before Jul 2025 is listed', async () => {
     await openBooks();
