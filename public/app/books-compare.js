@@ -17,7 +17,11 @@
   var COUNTS = ['2', '3', '4', '5', '6', '8', '12'];
   var ENDINGS = 24;
   var KEY_MARK = 'cmp_';
+  var REPORTS = [['pl', 'Profit and loss'], ['bs', 'Balance sheet'], ['tb', 'Trial balance']];
+  var CHANGES = [['none', 'No change column'], ['amt', 'Change as an amount'], ['pct', 'Change in %']];
+  var ORDERS = [['', 'Oldest first'], ['newest', 'Newest first']];
   var chosen = {};
+  var shape = { change: 'pct', order: '' }; /* how the columns are shown, one for every report: nothing is asked again for it */
   var stateOf = function (report) {
     var name = report || 'pl';
     if (!chosen[name]) chosen[name] = { by: '', count: '4', every: '', ending: '' };
@@ -64,18 +68,52 @@
     return { key: marked, label: root.tx(label), value: value, options: options, testid: 'cmp-' + key, plain: true };
   }
 
-  /** the chooser's boxes for one report: "Compare by" and, once picked, Period · How many · Ending */
+  /** the "Compare" box alone (the balance sheet's one day holds only this one) */
+  function byMenu(report) {
+    var state = stateOf(report);
+    return menu(report, 'by', 'Compare', state.every ? 'yoy' : state.by, BY_CHOICES);
+  }
+
+  /** find a ledger's line in the table on screen */
+  function findMenu() {
+    return { key: 'find', label: root.tx('Find'), testid: 'cmp-find', panel: '<input type="search" data-cbsid="CMP035-S01" data-cmp-find data-testid="cmp-find-box" class="inp" style="margin:4px" placeholder="' + root.esc(root.tx('Find a ledger')) + '" aria-label="' + root.esc(root.tx('Find a ledger')) + '">' };
+  }
+
+  /** the one bar of every report: Report · Compare and, once picked, Period · How many · Ending · Change · Order · Find */
   function menus(report) {
     var state = stateOf(report);
-    var row = [menu(report, 'by', 'Compare by', state.every ? 'yoy' : state.by, BY_CHOICES)];
+    var row = [menu(report, 'report', 'Report', report || 'pl', REPORTS), byMenu(report)];
     if (!state.by) return row;
     if (state.every) row.push(menu(report, 'period', 'Period', state.by, PERIODS));
     row.push(menu(report, 'count', 'How many', state.count, COUNTS.map(function (word) { return [word, word]; })));
     var last = menu(report, 'ending', 'Ending', state.ending, []);
     last.options = endings();
-    row.push(last);
+    row.push(last, menu(report, 'change', 'Change', shape.change, CHANGES), menu(report, 'order', 'Order', shape.order, ORDERS), findMenu());
     return row;
   }
+
+  /** the period columns in the order picked, each with its own change beside it */
+  function arrange(list) {
+    return shape.order === 'newest' ? list.slice().reverse() : list;
+  }
+
+  /** the head of a change column, nothing where no change column is shown */
+  function changeHead() {
+    return shape.change === 'none' ? '' : '<th class="num">' + root.esc(root.tx('Change')) + '</th>';
+  }
+
+  /** the lines whose first cell holds the words typed; the rest are put out of sight */
+  function find(input) {
+    var words = String(input.value).trim().toLowerCase();
+    var page = root.document.getElementById('bk_body');
+    [].forEach.call(page ? page.querySelectorAll('table tbody tr') : [], function (line) {
+      var first = line.cells && line.cells[0];
+      line.style.display = !words || (first && first.textContent.toLowerCase().indexOf(words) >= 0) ? '' : 'none';
+    });
+  }
+  if (root.document && root.document.addEventListener) root.document.addEventListener('input', function (event) {
+    if (event.target && event.target.hasAttribute && event.target.hasAttribute('data-cmp-find')) find(event.target);
+  });
 
   var phone = function () {
     return !!(root.matchMedia && root.matchMedia(PHONE).matches);
@@ -84,6 +122,7 @@
   /** on a phone the choices stand in one panel behind "Compare", so the figures start in the first screen */
   function sheet(list) {
     var fields = list.map(function (one) {
+      if (one.panel) return one.panel;
       return '<label style="display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px">' + root.esc(one.label) + ' <select data-cmp="' + one.key + '" data-testid="' + one.testid + '">' +
         one.options.map(function (option) {
           return '<option value="' + root.esc(option[0]) + '"' + (option[0] === one.value ? ' selected' : '') + '>' + root.esc(option[1]) + '</option>';
@@ -113,13 +152,26 @@
     state.ending = lastFinished(by);
   }
 
-  /** a choice of the row kept for its report → true when it was one of the chooser's */
+  /** another report picked in the bar: it opens with the same periods */
+  function openReport(from, to) {
+    if (to === from) return;
+    var state = stateOf(from);
+    chosen[to] = { by: state.by, count: state.count, every: state.every, ending: state.ending };
+    root.bkTab(to);
+  }
+
+  /** a choice of the row kept for its report → true when the page is to draw its columns again */
   function choose(report, marked, value) {
     var state = stateOf(report);
     var ours = String(marked).indexOf(KEY_MARK) === 0;
     if (report !== 'pl' && !ours) return false; /* the balance sheet's own "period" box is not the chooser's */
     var key = ours ? String(marked).slice(KEY_MARK.length) : marked;
-    if (key === 'by' && value === 'yoy') yearOnYear(state, 'quarter');
+    if (key === 'report') {
+      openReport(report || 'pl', value);
+      return false;
+    }
+    if (key === 'change' || key === 'order') shape[key] = value;
+    else if (key === 'by' && value === 'yoy') yearOnYear(state, 'quarter');
     else if (key === 'period') yearOnYear(state, value);
     else if (!Object.prototype.hasOwnProperty.call(state, key)) return false;
     else {
@@ -203,11 +255,14 @@
 
   /** one change cell: the server's amount and percent; where it gives none, a dash that says why. `costs`: more is worse (null: neither good nor bad). `side`: said after the amount (Dr, Cr) */
   function changeCell(minor, bp, currency, costs, why, side) {
+    if (shape.change === 'none') return '';
     if (minor === null || minor === undefined) return '<td class="num cmp-chg"' + (why ? ' title="' + root.esc(root.tx(why)) + '"' : '') + '>–</td>';
     var up = Number(minor) > 0; /* sum-ok: the sign of the server's figure picks the mark, nothing is added */
     var colour = costs === null || Number(minor) === 0 ? '' : up === !costs ? 'var(--green,#17694a)' : 'var(--red,#8f3a12)'; /* sum-ok: a zero test */
-    var percent = bp === null || bp === undefined ? '' : ' <small>' + root.esc(root.bkSharePct(bp)) + '</small>';
-    return '<td class="num cmp-chg"' + (colour ? ' style="color:' + colour + '"' : '') + '>' + (up ? '+' : '') + root.bkFig(minor, currency) + (side && Number(minor) !== 0 ? ' ' + side : '') + percent + '</td>';
+    var amount = (up ? '+' : '') + root.bkFig(minor, currency) + (side && Number(minor) !== 0 ? ' ' + side : '');
+    /* "in %": where the server gives no percent (income and expenses inside one year) the amount stands, never a blank */
+    var percent = shape.change === 'pct' && bp !== null && bp !== undefined ? (up ? '+' : '') + root.esc(root.bkSharePct(bp)) : '';
+    return '<td class="num cmp-chg"' + (colour ? ' style="color:' + colour + '"' : '') + '>' + (percent || amount) + '</td>';
   }
 
   /** what plcTable is handed when the reply answers a number of periods (reply.count) */
@@ -215,15 +270,15 @@
     var reasons = (reply.columns || []).map(function (column) { return column.change_why || ''; });
     /* a row's period cells, with its change cell after every period but the first */
     var spread = function (cells, minor, bp, costs) {
-      return cells.map(function (cell, at) {
+      return arrange(cells.map(function (cell, at) {
         return at === 0 ? cell : cell + changeCell((minor || [])[at], (bp || [])[at], reply.currency, costs, reasons[at]);
-      }).join('');
+      })).join('');
     };
     var heads = function (list) {
-      return list.map(function (cell, at) { return at === 0 ? cell : cell + '<th class="num">' + root.esc(root.tx('Change')) + '</th>'; }).join('');
+      return arrange(list.map(function (cell, at) { return at === 0 ? cell : cell + changeHead(); })).join('');
     };
     return Object.assign({}, base, { heading: heading, change: { spread: spread, heads: heads } });
   }
 
-  root.CBCompare = { on: on, active: active, query: query, menus: menus, choose: choose, by: byOf, leading: leading, rowHTML: rowHTML, bind: bind, heading: heading, look: look, pick: pick, trim: trim, note: note, changeCell: changeCell, lastFinished: lastFinished, sheet: sheet, phone: phone };
+  root.CBCompare = { byMenu: byMenu, arrange: arrange, changeHead: changeHead, find: find, on: on, active: active, query: query, menus: menus, choose: choose, by: byOf, leading: leading, rowHTML: rowHTML, bind: bind, heading: heading, look: look, pick: pick, trim: trim, note: note, changeCell: changeCell, lastFinished: lastFinished, sheet: sheet, phone: phone };
 })(typeof window === 'undefined' ? globalThis : window);
