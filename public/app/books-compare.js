@@ -192,5 +192,5 @@
     return Object.assign({}, base, { heading: heading, change: { spread: spread, heads: heads } });
   }
 
-  root.CBCompare = { on: on, active: active, query: query, rowHTML: rowHTML, bind: bind, heading: heading, look: look, pick: pick, trim: trim, note: note };
+  root.CBCompare = { on: on, active: active, query: query, rowHTML: rowHTML, bind: bind, heading: heading, look: look, pick: pick, trim: trim, note: note, changeCell: changeCell, lastFinished: lastFinished };
 })(typeof window === 'undefined' ? globalThis : window);
