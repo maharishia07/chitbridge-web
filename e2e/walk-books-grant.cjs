@@ -270,7 +270,16 @@ W.run('books-grant', async (w) => {
     const a = await noScroll(), dots = await marked('pl', 'dot'), note = await has(T('pl-over-note')), noteIn = await inScreen(T('pl-over-note'));
     return { ok: a.y && a.x && dots.length === 2 && note && noteIn, saw: 'no vertical scroll ' + a.y + ' · no sideways ' + a.x + ' · dots ' + dots + ' · note ' + note + ' in the screen ' + noteIn };
   });
-  await w.step('A8d', 'the auditor · 390×844: the trial balance and the balance sheet keep their Amount and Change, the note shows, one highlighted row is marked each, no page scroll, no sideways scroll', async () => {
+  await w.step('A8e', 'the auditor · 390×844: the P&L choices slide sideways: the period stands first, and Tab reaches the last choice and brings it inside the screen', async () => {
+    await openBooks(); await phoneDoor('pl', T('pl-table')); await page.waitForTimeout(300);
+    const ids = await page.$$eval('[data-testid="pl-bar"] button', (els) => els.filter((e) => e.offsetParent).map((e) => e.getAttribute('data-testid') || e.textContent.trim()));
+    await page.locator('[data-testid="pl-bar"] button:visible').first().focus();
+    const at = () => page.evaluate(() => { const n = document.activeElement, r = n.getBoundingClientRect(); return { id: n.getAttribute('data-testid') || n.textContent.trim(), left: Math.round(r.left), right: Math.round(r.right), wide: window.innerWidth }; });
+    let now = await at();
+    for (let i = 0; i < 12 && now.id !== ids[ids.length - 1]; i++) { await page.keyboard.press('Tab'); now = await at(); }
+    return { ok: /pl_pick/.test(ids[0] || '') && now.id === ids[ids.length - 1] && now.left >= 0 && now.right <= now.wide, saw: 'choices ' + ids.join(' · ') + ' | focus on ' + JSON.stringify(now) };
+  });
+  await w.step('A8d','the auditor · 390×844: the trial balance and the balance sheet keep their Amount and Change, the note shows, one highlighted row is marked each, no page scroll, no sideways scroll', async () => {
     const seen = [];
     for (const [tab, tid, ready] of [['tb', 'tb', T('tb-balanced')], ['bs', 'bs', T('bs-table')]]) {
       await openBooks(); await phoneDoor(tab, ready); await page.waitForTimeout(500);
