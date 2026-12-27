@@ -16,12 +16,14 @@
 
   /* ---- the chart ---- */
 
+  /** one ledger or total as the points of its line */
   function points(entry) {
     var series = page.series;
     return series.months.map(function (month, at) {
       return { key: month.month, label: monthName(month.month).slice(0, 3), title: monthName(month.month, true), value: month.before_books ? null : (entry.minor || [])[at], reason: month.before_books ? 'before' : null };
     });
   }
+  /** what every drawing of a series is told */
   function seriesOptions(tid, aria, more) {
     var currency = page.series.currency;
     return Object.assign({ tid: tid, aria: aria, currency: currency, fmt: function (minor) { return root.bkMoney(minor, currency); }, valueLabels: 'ends' }, more);
@@ -45,6 +47,7 @@
     var say = function (side) { return root.tx(SIDE_WORDS[side]) + ' ' + figureWords((series.totals[TOTALS[side]].minor || [])[at], series.months[at]); };
     return verdict('chart') === 'ok' ? say('assets') + ' = ' + say('liabilities') + ' + ' + say('equity') : SIDES.map(say).join(' · ');
   }
+  /** the "In groups" view: each side with its total and the two ledgers that moved most */
   function groupsHTML() {
     return '<p class="bsp-equation" data-testid="bsp-equation">' + equationWords() + '</p><div class="bsp-groups">' + SIDES.map(function (side) {
       var rows = movers(side);
@@ -94,6 +97,7 @@
     var row = (page.series.rows || []).filter(function (one) { return rowKey(one) === key; })[0];
     return row ? { title: row.name, entry: row, row: row } : null;
   }
+  /** draws into the page what "Shown" asks for */
   function chartMount(part) {
     if (page.shown === 'groups') { part.innerHTML = groupsHTML(); return; }
     var close = '<button type="button" data-cbsid="CMP033-B01" class="btn sm" data-testid="bsp-close" onclick="CBBsPage.show(\'groups\')">' + root.esc(root.tx('Close')) + ' ×</button>';
@@ -143,6 +147,7 @@
     var lines = series ? seriesCsvLines(series, csvFigure) : dayCsvLines(reply, csvFigure);
     return lines.map(function (row) { return row.map(root.bkCsvCell).join(','); }).join('\r\n') + '\r\n';
   }
+  /** print, PDF or the CSV file, as picked */
   function download(value) {
     if (value === 'print' || value === 'pdf') return root.print();
     if (value !== 'csv') return;
@@ -151,6 +156,7 @@
     root.bkSaveCsv('balance-sheet-' + day + '.csv', csvText());
   }
 
+  /** keeps the page's parts and hands back what the page draws and files */
   root.CBBsChart = function (parts) {
     page = parts.page;
     monthName = parts.monthName;
