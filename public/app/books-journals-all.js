@@ -1,6 +1,6 @@
 /**
  * books-journals-all.js — ACC-677: THE MANUAL JOURNALS OF EVERY CLIENT, in one list on a firm's own page.
- * OWNS      the view "Manual journals" and the button that opens it in the firm list's title row: the state buttons, each WAITING journal whole (date, writer, comment, every line with its account and Dr or Cr) with Approve and Send back under it,
+ * OWNS      the view "Manual journals" and the button that opens it in the firm list's title row: the state buttons, each WAITING journal and each DRAFT whole (date, writer, comment, every line with its account, debit and credit, both totals) with Approve and Send back under it,
  *           the rows (client · journal no · date · narration · amount · who), Show more.
  * DECIDES   nothing: the rows, their states and their order are GET /api/books-grants/journals. No amount is added up: two clients may be in two currencies.
  * OWNER     cb-accounting
@@ -24,10 +24,15 @@
   function escapeHtml(value) { return root.esc(value); } /* the one esc (helpers.js) */
   function token() { return root.CBPractice ? root.CBPractice.token() : null; } /* the client list's own token reader: never a second one */
   function figure(row) { return row.total_minor == null ? '—' : root.CBBooksActing.figure(row.total_minor, row.currency); }
+  /** the reason stands under the name of whoever sent it back, never under the writer's */
+  function sentBackWords(row) {
+    if (!row.return_reason) return '';
+    return words('Sent back') + (row.returned_by ? ' ' + words('by') + ' ' + row.returned_by : '') + ': ' + row.return_reason;
+  }
   function whoWords(row) {
     var writer = row.author_name ? words('By') + ' ' + row.author_name : '';
     var approver = row.approver_name ? words('Approved by') + ' ' + row.approver_name : '';
-    return [writer, approver, row.return_reason || ''].filter(Boolean).join(' · ') || '—';
+    return [writer, approver, sentBackWords(row)].filter(Boolean).join(' · '); /* nothing known, an empty cell: a dash would mean nothing */
   }
 
   function read(page, limit) {
@@ -68,25 +73,24 @@
     });
   }
 
-  function askThen(question, run) {
-    if (!root.confirm(question)) return;
-    run().then(function () { load(1); }, function (failure) { view.why = failure.message; paint(); });
+  /* every act asks in the product's own box first: the client, the comment, the amount; the coloured button names the act */
+  function askThen(title, row, act, run, danger) {
+    var body = '<p style="margin:0"><b>' + escapeHtml(row.client.name) + '</b><br>' + escapeHtml(row.narration || '—') + '<br><b data-testid="jn-ask-amount">' + escapeHtml(figure(row)) + '</b></p>';
+    root.CBConfirm(words(title), body, words(act), function () {
+      run().then(function () { load(1); }, function (failure) { view.why = failure.message; paint(); });
+    }, danger);
   }
 
-  function actions() {
-    return [
-      { id: 'send', tid: 'jn-send', label: words('Send for approval'), when: function (row) { return row.state === 'draft'; }, run: function (row) {
-        askThen(words('Send this journal for approval?') + ' ' + row.client.name, function () { return write(row, 'POST', '/drafts/' + row.draft_id + '/send', {}); });
-      } },
-      { id: 'delete', tid: 'jn-delete', label: words('Delete draft'), when: function (row) { return row.state === 'draft'; }, run: function (row) {
-        askThen(words('Delete this draft?') + ' ' + row.client.name, function () { return write(row, 'DELETE', '/drafts/' + row.draft_id, {}); });
-      } }
-    ];
+  function sendDraft(row) {
+    askThen('Send this journal for approval?', row, 'Send for approval', function () { return write(row, 'POST', '/drafts/' + row.draft_id + '/send', {}); });
+  }
+  function deleteDraft(row) {
+    askThen('Delete this draft?', row, 'Delete draft', function () { return write(row, 'DELETE', '/drafts/' + row.draft_id, {}); }, true);
   }
 
   /* the approver reads the whole journal first: the button stands under the lines and only where the server sent them whole */
   function approve(row) {
-    askThen(words('Approve and post into the books of') + ' ' + row.client.name + ': ' + (row.narration || '') + ' ' + figure(row) + '?', function () { return write(row, 'POST', '/' + row.action_id + '/approve', { body_hash: row.body_hash, total_minor: row.total_minor, currency: row.currency }); });
+    askThen('Approve and post this journal?', row, 'Approve and post', function () { return write(row, 'POST', '/' + row.action_id + '/approve', { body_hash: row.body_hash, total_minor: row.total_minor, currency: row.currency }); });
   }
 
   var MONEY_CELL = ' style="text-align:right;padding:2px 0 2px 32px;font-variant-numeric:tabular-nums"';
@@ -96,14 +100,30 @@
     return '<tr data-testid="jn-line"><td>' + escapeHtml(line.code) + ' ' + escapeHtml(line.name || '') + '</td><td' + MONEY_CELL + '>' + (line.side === 'dr' ? amount : '') + '</td><td' + MONEY_CELL + '>' + (line.side === 'cr' ? amount : '') + '</td></tr>';
   }
 
-  function waitingCard(row) {
-    var head = '<div><b>' + escapeHtml(row.client.name) + '</b> · ' + escapeHtml(row.date ? root.shopDay(row.date) : '—') + ' · ' + escapeHtml(whoWords(row)) + '</div><div>' + escapeHtml(row.narration || '—') + '</div>';
-    var whole = row.lines && row.lines.length;
-    var body = whole
-      ? '<table style="border-collapse:collapse;margin:8px 0"><thead><tr><th style="text-align:left">' + escapeHtml(words('Account')) + '</th><th' + MONEY_CELL + '>' + escapeHtml(words('Debit')) + '</th><th' + MONEY_CELL + '>' + escapeHtml(words('Credit')) + '</th></tr></thead><tbody>' + row.lines.map(lineRow).join('') +
-        '</tbody><tfoot><tr><th style="text-align:left">' + escapeHtml(words('Total')) + '</th><th' + MONEY_CELL + '>' + escapeHtml(figure(row)) + '</th><th' + MONEY_CELL + '>' + escapeHtml(figure(row)) + '</th></tr></tfoot></table>'
-      : '<div class="sub" data-testid="jn-no-lines">' + escapeHtml(words('The lines could not be shown, so it cannot be approved here. Open the client\'s books.')) + '</div>';
-    return '<article data-testid="jn-waiting-' + escapeHtml(row.action_id) + '" style="border:1px solid #ddd5c8;border-radius:10px;padding:12px;flex:1 1 360px;min-width:0;max-width:640px">' + head + body + decide(row, whole) + '</article>';
+  /** a journal that still needs a person stands as a card: a waiting one, and a draft */
+  function carded(row) { return row.state === 'waiting' || row.state === 'draft'; }
+
+  /** account, debit, credit and both totals; the totals are the server's own (a waiting journal balances, a draft may not yet) */
+  function linesHTML(row) {
+    var money = function (minor) { return '<th' + MONEY_CELL + '>' + escapeHtml(minor == null ? '—' : root.CBBooksActing.figure(minor, row.currency)) + '</th>'; };
+    return '<table style="border-collapse:collapse;margin:8px 0"><thead><tr><th style="text-align:left">' + escapeHtml(words('Account')) + '</th><th' + MONEY_CELL + '>' + escapeHtml(words('Debit')) + '</th><th' + MONEY_CELL + '>' + escapeHtml(words('Credit')) + '</th></tr></thead><tbody>' + row.lines.map(lineRow).join('') +
+      '</tbody><tfoot><tr><th style="text-align:left">' + escapeHtml(words('Total')) + '</th>' + money(row.total_minor) + money(row.state === 'draft' ? row.credit_minor : row.total_minor) + '</tr></tfoot></table>';
+  }
+
+  function cardHTML(row) {
+    var draft = row.state === 'draft', key = draft ? row.draft_id : row.action_id;
+    var head = '<div><b>' + escapeHtml(row.client.name) + '</b> · ' + escapeHtml(row.date ? root.shopDay(row.date) : '—') + (whoWords(row) ? ' · ' + escapeHtml(whoWords(row)) : '') + (draft ? ' · ' + escapeHtml(words('Draft')) : '') + '</div><div>' + escapeHtml(row.narration || '—') + '</div>';
+    var whole = !!(row.lines && row.lines.length);
+    var none = draft ? 'No lines typed yet.' : 'The lines could not be shown, so it cannot be approved here. Open the client\'s books.';
+    var body = whole ? linesHTML(row) : '<div class="sub" data-testid="jn-no-lines">' + escapeHtml(words(none)) + '</div>';
+    return '<article data-testid="jn-' + (draft ? 'draft-' : 'waiting-') + escapeHtml(key) + '" style="border:1px solid #ddd5c8;border-radius:10px;padding:12px;flex:1 1 360px;min-width:0;max-width:640px">' + head + body + (draft ? draftButtons(row) : decide(row, whole)) + '</article>';
+  }
+
+  /* sent only with its lines in front of the person */
+  function draftButtons(row) {
+    var id = escapeHtml(row.draft_id);
+    var send = row.lines && row.lines.length ? '<button type="button" class="ix-door pri" data-testid="jn-send" data-jn-send="' + id + '">' + escapeHtml(words('Send for approval')) + '</button> ' : '';
+    return '<div>' + send + '<button type="button" class="ix-door" data-testid="jn-delete" data-jn-delete="' + id + '">' + escapeHtml(words('Delete draft')) + '</button></div>';
   }
 
   /* what the reader may do with a waiting journal: nothing on their own; else Approve (only with the lines in front of them) and Send back with a reason */
@@ -121,8 +141,8 @@
     write(row, 'POST', '/' + row.action_id + '/return', { body_hash: row.body_hash, reason: reason }).then(function () { view.sending = null; load(1); }, function (failure) { view.why = failure.message; paint(); });
   }
 
-  function waitingCards() {
-    return view.rows.filter(function (row) { return row.state === 'waiting'; }).map(waitingCard).join('');
+  function cards() {
+    return view.rows.filter(carded).map(cardHTML).join('');
   }
 
   function notes() {
@@ -139,15 +159,25 @@
       var count = pair[0] && view.counts[pair[0]] != null ? ' ' + view.counts[pair[0]] : ''; /* the server's own count, so nobody searches */
       return '<button type="button" data-jn-state="' + pair[0] + '" data-testid="jn-state-' + (pair[0] || 'all') + '" aria-pressed="' + (view.state === pair[0]) + '">' + escapeHtml(words(pair[1]) + count) + '</button>';
     }).join('');
-    view.host.innerHTML = titleHTML() + '<div class="cbl"><div class="cbl-seg" role="group" style="flex-wrap:wrap">' + buttons + '</div></div><div class="sub" data-testid="jn-note">' + escapeHtml(notes()) + '</div><div data-testid="jn-waiting" style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin:10px 0">' + waitingCards() + '</div><div id="jn_list" data-testid="jn-list"></div>' +
+    view.host.innerHTML = titleHTML() + '<div class="cbl"><div class="cbl-seg" role="group" style="flex-wrap:wrap">' + buttons + '</div></div><div class="sub" data-testid="jn-note">' + escapeHtml(notes()) + '</div><div data-testid="jn-waiting" style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin:10px 0">' + cards() + '</div><div id="jn_list" data-testid="jn-list"></div>' +
       (view.more ? '<button type="button" class="ix-door" data-testid="jn-more">' + escapeHtml(words('Show more')) + '</button>' : '');
     wire();
     drawList();
   }
 
+  /** the two presses on a draft's card */
+  function wireDrafts() {
+    [['data-jn-send', sendDraft], ['data-jn-delete', deleteDraft]].forEach(function (pair) {
+      [].forEach.call(view.host.querySelectorAll('[' + pair[0] + ']'), function (button) {
+        button.onclick = function () { view.rows.filter(function (row) { return row.draft_id === button.getAttribute(pair[0]); }).forEach(pair[1]); };
+      });
+    });
+  }
+
   /** the presses of what paint() drew */
   function wire() {
     wireBack();
+    wireDrafts();
     [].forEach.call(view.host.querySelectorAll('[data-jn-back]'), function (button) {
       button.onclick = function () { view.sending = button.getAttribute('data-jn-back') || null; view.why = null; paint(); };
     });
@@ -168,19 +198,18 @@
   function drawList() {
     if (view.list) { try { view.list.destroy(); } catch (failure) { if (root.cbQuiet) root.cbQuiet('journals:destroy', failure); } }
     view.list = null;
-    if (view.rows.every(function (row) { return row.state === 'waiting'; })) { /* no table without a row */
+    if (view.rows.every(carded)) { /* no table without a row */
       /* the tabs wear the list's own style, which the list unit writes on its first mount: mounted once off the page, so no tab is a raw browser button */
       root.CBList.mount(root.document.createElement('div'), { key: 'books-journals-look', t: words, rows: function () { return []; }, id: function () { return ''; }, columns: columns(), empty: { title: '' } }).destroy();
       if (!view.rows.length && !view.held) view.host.querySelector('#jn_list').innerHTML = '<p class="sub" data-testid="jn-none">' + escapeHtml(words('No journals here.')) + '</p>'; /* held back is not "none": the note says it */
       return;
     }
     view.list = root.CBList.mount(view.host.querySelector('#jn_list'), {
-      key: 'books-journals-all', t: words, rows: function () { return view.rows.filter(function (row) { return row.state !== 'waiting'; }); }, /* a waiting journal is its card above, once */
+      key: 'books-journals-all', t: words, rows: function () { return view.rows.filter(function (row) { return !carded(row); }); }, /* a waiting journal or a draft is its card above, once */
       id: function (row) { return row.client.entity_id + '/' + (row.entry_id || row.action_id || row.draft_id); },
       rowTid: function (row) { return 'jn-row-' + (row.entry_id || row.action_id || row.draft_id); },
       columns: columns(),
       defaultCols: ['client', 'no', 'date', 'narration', 'amount', 'state', 'who'],
-      actions: actions(),
       search: function (row) { return [row.client.name, row.journal_no, row.narration, whoWords(row)].join(' '); },
       empty: { title: words('No journals match') }
     });
