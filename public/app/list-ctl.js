@@ -601,8 +601,7 @@
   }
 
   function inOrder(rows, cmp, direction) { /* the chosen order, on a copy; a line flagged _total is no item and stays last whichever way the list is sorted */
-    var lines = rows.filter(function (row) { return !(row && row._total); }).sort(function (first, second) { return cmp(first, second) * direction; });
-    return lines.concat(rows.filter(function (row) { return row && row._total; }));
+    return rows.filter(function (row) { return !(row && row._total); }).sort(function (first, second) { return cmp(first, second) * direction; }).concat(rows.filter(function (row) { return row && row._total; }));
   }
   /** the sort of the list: a declared one by key, else the column's own values, else (none chosen) the first declared; null when nothing can compare */
   function sortOf(I, cols) {
