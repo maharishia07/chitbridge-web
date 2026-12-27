@@ -140,3 +140,9 @@ html.bf-daybookrow #bk_dvlist .dbr-what{display:flex;align-items:center;gap:6px;
 html.bf-daybookrow #bk_dvlist .dbr-what:has(.dbv-ask){flex-wrap:wrap}
 html.bf-daybookrow #bk_dvlist .dbr-what > .dbv-d{flex:0 1 auto;min-width:0}
 html.bf-daybookrow #bk_body #bk_dvlist .cbl-title button{min-height:32px!important}
+/* the six columns the Day book opens with are set here: the list sizes the headed columns wider than the box (855 px in 810, measured), so the names give way and nothing scrolls sideways */
+@media (min-width:701px){
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) :is(.cbl-hdr,.cbl-row):has(> :nth-child(6):last-child){grid-template-columns:128px minmax(0,1fr) 104px 104px 112px 96px!important}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) .cbl-hc{padding-inline:6px}
+}
+@media (min-width:701px) and (max-width:1300px){ html.bf-daybookrow #bk_dvlist .dbr-what > .dbv-cls{display:none} }
