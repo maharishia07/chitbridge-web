@@ -4528,11 +4528,6 @@ function bkPlTableRows(reply, comparison, currency) {
     bkPlProfitRow(reply, comparison, currency)
   );
 }
-/** the P&L bar's compare choices: the compare row where it is on, else the two selects */
-function bkPlChoiceHTML() {
-  if (typeof CBCompare !== 'undefined' && CBCompare.on()) return CBCompare.rowHTML();
-  return bkPlCompareHTML() + (typeof bkPlByHTML === 'function' ? bkPlByHTML() : '');
-}
 /* the P&L tab: profit first, then income and expenses by the pack's heads with a subtotal each, beside the same range last year */
 async function bkPL(body) {
   var query = bkPlQuery();
@@ -4544,7 +4539,8 @@ async function bkPL(body) {
       custom = BK_PL.preset === 'custom';
     var opts = bkPlPresetOpts(reply);
     var dates = custom ? bkPlDatesHTML(reply, period) : '';
-    var cmpSel = bkPlChoiceHTML();
+    var choices = function () { return typeof CBCompare !== 'undefined' && CBCompare.on() ? CBCompare.rowHTML() : bkPlCompareHTML() + (typeof bkPlByHTML === 'function' ? bkPlByHTML() : ''); };
+    var cmpSel = choices();
     var range = bkPlRangeHTML(reply, period, comparison, custom) + (currency ? ' · ' + bkAmountsIn(currency) : ''); /* W-22: the currency, in the range line (escaped there) */
     var lead = bkPlLeadFor(reply, comparison, currency) + bkPlGrossHTML(reply, currency);
     var head = bkPlHeadHTML(comparison);
