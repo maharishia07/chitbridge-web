@@ -62,6 +62,10 @@ const SKIP = {
   'walk-client-nav.cjs': 'needs a SIT box: a live api (:3991), seeded firm users and tokens in /out — the runner has none; run on sit-grund seede (Athi 17 Nov)',
   'walk-circle-fresh.cjs': 'needs a SIT box: a live api + a fresh shop per country, and C:/dev/toolset helpers; run it with e2e/box-circle-run.sh on a booked box (18 Dec)',
   'walk-shop-switch-tabs.cjs': 'needs the real local stack (api :3100 + database, two shops signed in) — the runner has neither (dev PC only)',
+  'walk-bank-flow-rules-live.cjs': 'needs a SIT box: a throwaway api (API, CODE) it makes its own shop on; the runner has none — run by hand on a booked box (28 Dec)',
+  'walk-bank-phone-notice-live.cjs': 'needs a SIT box: a live api (API, CODE, OWNER test seat); the runner has none — run by hand on a booked box (28 Dec)',
+  'walk-bank-written-rules-live.cjs': 'needs a SIT box: a live api that keeps the rule (API, CODE, OWNER); the runner has none — run by hand on a booked box (28 Dec)',
+  'walk-compliance-list.cjs': 'needs a SIT box: a live api (API, tester codes on stdin, develop copy in DEVWEB); no stand-in way in the file — run by hand on a booked box (28 Dec)',
 };
 /* a file that needs more than the 240 s slot, with its reason (ms): the fault probe looks at ~1,200 screens (470 s on a SIT box, 18 Nov) */
 const SLOT_MS = { 'one-person.cjs': 600000 /* 11 steps in ~8 browser contexts: 239 s on a runner (20 Dec), the 240 s slot was one second from a kill */, 'crm.cjs': 600000 /* 311 checks across 13 screens and two widths: 175 s on an idle SIT box (20 Dec) */, 'walk-leave-sweep.cjs': 900000 /* UNSAVED-LEAVE-1: 20 popups and forms, five ways out each */, 'walk-home-after-signin.cjs': 900000 /* HOME-AFTER-SIGNIN-1: eight sign-ins, four of them with a practice read held 30 s */, 'walk-probe-faults.cjs': 900000, 'labs-flow.cjs': 480000 /* 3 Labs x 4 states + the index x 4 with real ready (1128): 240 s ran out at offer out-1280 on CI */ };
