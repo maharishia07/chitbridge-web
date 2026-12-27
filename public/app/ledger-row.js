@@ -96,13 +96,11 @@
     if (!on()) return;
     /* a chart hides the entries only where the View box can bring them back: never on a party's statement, which has none */
     var mine = root.BK.lt.sel && !root.BK.lt.sel.party;
-    root.document.documentElement.classList.remove('lr-mine');
     root.document.documentElement.classList.toggle('lg-chartonly', Boolean(mine) && CHARTS.some(function (one) { return one[0] === chosen(); }));
     if (!root.BK.lt.sel) return;
     el.querySelectorAll('[data-lt^="step"], [data-testid="lg-chart-toggle"]').forEach(function (node) { node.remove(); });
     shortSum(el.parentElement);
     if (!root.BK.lt.sel.party) {
-      root.document.documentElement.classList.add('lr-mine'); /* one enlarge arrow: the row's own; the floating one is shut while it stands */
       el.insertAdjacentHTML('beforeend', viewBox() + '<button type="button" data-cbsid="CMP006-B01" class="cbl-tbtn cbl-ico" data-testid="lr-large" aria-label="' + escape(root.tx('Open this ledger large')) + '" title="' + escape(root.tx('Open this ledger large')) + '">⤢</button>');
       el.querySelector('[data-testid="lg-viewbox"]').addEventListener('change', function (event) { show(event.target.value); });
       el.querySelector('[data-testid="lr-large"]').addEventListener('click', openLarge);
@@ -153,7 +151,7 @@
   if (root.document && root.document.head && on()) {
     var style = root.document.createElement('style');
     style.id = 'lr_css';
-    style.textContent = STYLES + (root.tx ? ['Open this ledger large', 'Ledger entries'].map(function (name) { return '.lr-mine .fp-btn[aria-label$="' + root.tx(name) + '"]{display:none!important}'; }).join('') : '');
+    style.textContent = STYLES + 'html.bf-ledgerrow:has(#bk_lt [data-testid="lr-large"]) .fp-btn{display:none!important}'; /* one enlarge arrow: the row's own; the floating one is shut while it stands */
     root.document.head.appendChild(style);
   }
 

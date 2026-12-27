@@ -51,7 +51,7 @@ assert.ok(drawn.includes('tac-rev-debit-0'));
 ok('the line the page asked to see is marked, and keeps the marks of the old line');
 
 const classes = new Set(['lg-chartonly']);
-global.document = { documentElement: { classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) } } };
+global.document = { documentElement: { classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)), add: (name) => classes.add(name), remove: (name) => classes.delete(name) } } };
 global.BK = { lt: { sel: { party: 'p1' } } };
 global.cbStoreRead = () => 'line';
 row.slot({ querySelectorAll: () => [], insertAdjacentHTML: () => {}, querySelector: () => null });
