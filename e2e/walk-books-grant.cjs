@@ -136,9 +136,10 @@ W.run('books-grant', async (w) => {
     const firmBand = await txt(T('bv-band'));
     const since = await doorPress('tb', T('bv-tb-bank')); /* acc17 / listreg 17 Nov: wait on a trial-balance-only element (the bank line), not a row the Day book also draws */
     const band = await txt(T('ba-band')), rows = await txt('table.bk-tbm');
+    const way = await page.getAttribute(T('ba-back'), 'aria-label').catch(() => ''), twice = await page.locator(T('crumb-clients')).isVisible(); /* one way back: the arrow, and no breadcrumb beside it */
     const asked = S.calls.slice(since).filter((c) => c.p === '/api/books/trial-balance');
     const bankLine = await txt(T('bv-tb-bank')).catch(() => ''); /* RANK 9: the bank agreement of the day, under the trial balance, with its Open Bank button */
-    return { ok: /Signed off to/.test(bankLine) && /Statement/.test(bankLine) && /nothing unexplained/.test(bankLine) && (await has(T('bv-tb-bank-open-acc-1000'))) && /Store One/.test(firmBand) && /read only/.test(firmBand) && /Store One/.test(band) && /read only/.test(band) && /Cash/.test(rows) && /1,234|1234/.test(rows) && asked.length > 0 && asked.every((c) => c.h['x-books-for'] === MEMBER), saw: firmBand.slice(0, 50) + ' → owner seat: ' + band.slice(0, 60) + ' · ' + rows.slice(0, 80) + ' · header sent ' + asked.length + '×' };
+    return { ok: /Signed off to/.test(bankLine) && /Statement/.test(bankLine) && /nothing unexplained/.test(bankLine) && (await has(T('bv-tb-bank-open-acc-1000'))) && /Store One/.test(firmBand) && /read only/.test(firmBand) && /Trial balance/.test(band) && /read only/.test(band) && /Back to Store One/.test(way || '') && !twice && (await page.locator(T('ba-back')).isVisible()) && /Cash/.test(rows) && /1,234|1234/.test(rows) && asked.length > 0 && asked.every((c) => c.h['x-books-for'] === MEMBER), saw: firmBand.slice(0, 50) + ' → owner seat: ' + band.slice(0, 60) + ' · ' + rows.slice(0, 80) + ' · header sent ' + asked.length + '×' };
   });
   await w.step('A2b', 'FIN-145 · two bank accounts, one item in Suspense → the trial balance puts the A$75.00 exception under the account it was parked from, and none under the other', async () => {
     await openBooks(); S.twoBanks = true;

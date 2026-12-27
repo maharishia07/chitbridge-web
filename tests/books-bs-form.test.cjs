@@ -48,6 +48,7 @@ ctx.cbBsForm.beside('year');
 table = words(ctx.cbBsForm.tableHTML(two));
 for (const expected of ['Ledger | 2026-12-25 | 2025-12-25 | Change | % |', '1500 · Bank | A$5000.00 | A$4000.00 | +A$1000.00 | +25.0% |', '2100 · Suppliers | A$1100.00 | A$0.00 | +A$1100.00 |', '3000 · Capital | A$3900.00 | A$4000.00 | -A$100.00 | -2.5% |', 'Total liabilities | A$1100.00 | A$0.00 | +A$1100.00 |' /* a rise says +, as on the profit and loss */]) assert.ok(table.includes(expected), expected + '\n' + table);
 assert.ok(words(ctx.cbBsForm.cardsHTML(two)).includes('A$100.00 less than a year ago'));
+assert.ok(ctx.cbBsForm.cardsHTML(two).includes('<small class="bsf-was">'), 'a real comparison is marked, so a seat may leave it to the table');
 /* a sheet that does not balance says so beside the three figures; a balanced one does not */
 assert.ok(!ctx.cbBsForm.cardsHTML(two).includes('does not balance'));
 assert.ok(ctx.cbBsForm.cardsHTML(Object.assign({}, two, { balanced: false })).includes('⚠ does not balance'));
@@ -59,6 +60,7 @@ assert.ok(words(ctx.cbBsForm.cardsHTML(lone)).includes('a month ago: before your
 ctx.cbBsForm.beside('year');
 assert.ok(words(ctx.cbBsForm.cardsHTML(lone)).includes('a year ago: before your books'));
 assert.ok(words(ctx.cbBsForm.cardsHTML(Object.assign({}, one, { compare: {} }))).includes('a year ago: could not be read'), 'the server sent nothing for that day');
+assert.ok(!ctx.cbBsForm.cardsHTML(lone).includes('bsf-was') && !ctx.cbBsForm.cardsHTML(Object.assign({}, one, { compare: {} })).includes('bsf-was'), 'words about a missing or failed day are never marked for hiding');
 ctx.cbBsForm.beside('month');
 /* a sheet that balances whose net assets disagree with equity says that, not that it does not balance */
 const off = words(ctx.cbBsForm.cardsHTML(Object.assign({}, one, { net_assets_ok: false })));

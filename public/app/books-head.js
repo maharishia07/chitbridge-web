@@ -125,6 +125,7 @@
   function read() {
     var heading = find('tb-heading');
     if (heading) return tbHead(heading);
+    if (find('tb-balanced')) return { figure: '', tone: '', oneLine: false, period: '' }; /* the new trial balance says its balance and day in its own row: the line gives the one way back and the name */
     if (find('pl-bar')) return plHead();
     return find('bs-table') ? bsHead() : null;
   }
