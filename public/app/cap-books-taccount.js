@@ -123,7 +123,7 @@ var BK_T_BLANK = '<div class="tac-row tac-blank" aria-hidden="true">&nbsp;</div>
 function bkTFootHTML(reply, split, side, currency) {
   var show = function (minor) { return window.CBLedgerT && window.CBLedgerT.on() ? window.CBLedgerT.money(minor, currency) : bkMoney(minor, currency); }, any = split.carriedDown.minor > 0;
   var carried = split.carriedDown.side === side && any ? bkTCarryHTML('tac-cd-' + side, reply.to, 'Balance c/d (closing balance)', show(split.carriedDown.minor), true) : any ? BK_T_BLANK : '';
-  if (window.CBLedgerT && window.CBLedgerT.on()) return '<div class="tac-foot" data-testid="tac-foot-' + side + '">' + carried + '<div class="tac-tot" data-testid="tac-total-' + side + '"><span>' + esc(tx('Total')) + '</span><b class="num">' + esc(show(split.totals[side])) + '</b></div></div>'; /* no b/d line: the opening is counted inside its side's total and stands in its heading (cb-accounting) */
+  if (window.CBLedgerT && window.CBLedgerT.on()) return '<div class="tac-foot" data-testid="tac-foot-' + side + '">' + carried + '<div class="tac-tot" data-testid="tac-total-' + side + '"><span>' + esc(tx('Total')) + '</span><b class="num">' + esc(show(split.totals[side])) + '</b></div></div>'; /* no b/d line under the Total here: the opening is counted inside its side's total and is that side's first line (cb-accounting) */
   var under = split.closing.side === side && any ? bkTCarryHTML('tac-bd2-' + side, reply.to, 'Balance b/d (next period’s opening)', show(split.closing.minor), false) : any ? BK_T_BLANK : '';
   return '<div class="tac-foot" data-testid="tac-foot-' + side + '">' + carried + '<div class="tac-tot" data-testid="tac-total-' + side + '"><span>' + esc(tx('Total')) + '</span><b class="num">' + esc(show(split.totals[side])) + '</b></div>' + under + '</div>';
 }
@@ -144,7 +144,7 @@ function bkTCountHTML(reply, split) {
 /** the T for one split: the account's name over the two sides (rows that scroll, a foot that does not), then how much is read; a mismatch is said in words, never balanced with a made-up figure */
 function bkTHTML(reply, split, currency, testId, mark) {
   var side = function (name, word) {
-    return '<div class="tac-side"><div class="tac-cap">' + esc(tx(word)) + (window.CBLedgerT && window.CBLedgerT.on() ? ' ' + window.CBLedgerT.cap(split, name, currency) : '') + '</div><div class="tac-rows" tabindex="0" role="group" aria-label="' + esc(tx(word)) + '" data-side="' + name + '" data-testid="tac-rows-' + name + '">' + bkTRowsHTML(reply, split, name, currency, mark) + '</div>' + bkTFootHTML(reply, split, name, currency) + '</div>';
+    return '<div class="tac-side"><div class="tac-cap">' + esc(tx(word)) + '</div><div class="tac-rows" tabindex="0" role="group" aria-label="' + esc(tx(word)) + '" data-side="' + name + '" data-testid="tac-rows-' + name + '">' + bkTRowsHTML(reply, split, name, currency, mark) + '</div>' + bkTFootHTML(reply, split, name, currency) + '</div>';
   };
   var account = reply.account || {}, moneyLedger = BK_CASHBANK.test(String(account.code || '')); /* ACC-555: "money in / money out" is true of a cash or bank ledger only */
   return '<div class="tac" data-testid="' + testId + '"><div class="tac-head"><span>' + esc(tx('Dr')) + '</span><b>' + esc((account.code || '') + ' ' + (account.name || '')) + '</b><span>' + esc(tx('Cr')) + '</span></div><div class="tac-sides">' + side('debit', moneyLedger ? 'Debit · money in' : 'Debit') + side('credit', moneyLedger ? 'Credit · money out' : 'Credit') + '</div>' +
