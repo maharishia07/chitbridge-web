@@ -217,12 +217,13 @@ function bflWarnMonths(data, account) {
 const bflWarnWays = (data) => bflAsked(data).map((account) => bflWarnMonths(data, account).map((month) =>
   bflPress('month', account, month, bkstE(bkstAccountName(account) + ' · ' + bkhMonthLong(month)), 'bank-home-warn-' + bkstE(account.account_id) + '-' + month, 'bks-btn')).join('')).join('');
 /** lines parked in Suspense, on the list and on an account's page: the old home's own strip (bank-suspense.js), its press to #bank/suspense; a failed read is its own card */
-const bflParkedHtml = (account) => (typeof bsuStripHtml === 'function' ? bsuStripHtml(account, BFL_SIGHT.blind || BANK_HOME.blind) : '');
+const bflBlind = () => BFL_SIGHT.blind || BANK_HOME.blind; /* no sight of the books, as either read learnt it */
+const bflParkedHtml = (account) => (typeof bsuStripHtml === 'function' ? bsuStripHtml(account, bflBlind()) : '');
 /** where the Bank's messages land (peBad · peOk · a refused sign-off): ONE slot on every page of the flow, under its title or steps; empty it takes no height */
 const BFL_SLOT = '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>';
 /** under the list, only when there is something: what the month-end record warns of, in the old Bank home's own words (cap-bank-home.js). A failed read of the sign-offs is said, never shown as no warning */
 function bflWarnsHtml(data) {
-  const hidden = BFL_SIGHT.blind || BANK_HOME.blind;
+  const hidden = bflBlind();
   const unread = BANK_HOME.said && !BFL_SIGHT.blind ? '<p class="pe-note" role="alert" data-testid="bank-home-signoffs-unread">' + bkstE(BANK_HOME.said) + '</p>' : '';
   const signed = hidden ? '' : bkhSignedLinesHtml(data), ways = hidden ? '' : bflWarnWays(data);
   const found = bflParkedHtml() + unread + (signed ? '<div class="pe-note bkh-signed" data-testid="bank-home-signed">' + signed + '</div>' : '') + bkhStatusHtml(data, hidden) + bkhCardFlagHtml(data, hidden) +

@@ -955,6 +955,7 @@ jobs:
           node tests/tb-date-typed.test.cjs
           node tests/focus-popup-frame.test.cjs
           node e2e/bank-rules-seats.test.cjs
+          node e2e/bank-rules-refused.test.cjs
           node tests/tb-heading-asat.test.cjs
           node tests/tb-twelve-months.test.cjs
           node e2e/tb-csv-money.test.cjs
