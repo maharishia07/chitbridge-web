@@ -66,8 +66,8 @@ function bwnHeldMap() {
   if (BANK_WIN.flagged) return BANK_WIN.flagged; /* read once for each drawing of the window */
   const group = bwnGroup(), flags = bgwFlags(group), out = {};
   group.items.forEach((item) => {
-    const why = (flags[item.key] || []).filter((flag) => BGW_HOLDS.indexOf(flag.code) >= 0);
-    if (why.length) out[item.key] = why.map(bgcFlagWords).join('; ');
+    const reason = (flags[item.key] || []).filter((flag) => BGW_HOLDS.indexOf(flag.code) >= 0);
+    if (reason.length) out[item.key] = reason.map(bgcFlagWords).join('; ');
   });
   BANK_WIN.flagged = out;
   return out;
@@ -92,8 +92,8 @@ function bwnPick(day, key) {
 }
 const bwnAct = (code, testid, extra, call, words) => '<button data-cbsid="' + code + '" type="button" class="bks-btn" data-testid="' + testid + '"' + extra + ' onclick="' + call + '">' + bgbEsc(words) + '</button>';
 function bwnRowOf(entry, seen) {
-  const held = bwnHeldMap(), why = typeof bulkLeft === 'function' ? bulkLeft()[entry.key] : '', on = bwnTicked(entry.key, held);
-  const note = (held[entry.key] ? '<small class="lw-flag" data-testid="bank-window-held">' + bgbEsc(tx('Please look') + ': ' + held[entry.key]) + '</small>' : '') + (why ? '<small class="lw-flag">' + bgbEsc(why) + '</small>' : '');
+  const held = bwnHeldMap(), reason = typeof bulkLeft === 'function' ? bulkLeft()[entry.key] : '', on = bwnTicked(entry.key, held);
+  const note = (held[entry.key] ? '<small class="lw-flag" data-testid="bank-window-held">' + bgbEsc(tx('Please look') + ': ' + held[entry.key]) + '</small>' : '') + (reason ? '<small class="lw-flag">' + bgbEsc(reason) + '</small>' : '');
   return '<label class="lw-row bwn-line' + (seen === entry.day ? ' seen' : '') + '" data-testid="bank-group-row" data-day="' + entry.day + '"><input data-cbsid="BKS014-C19" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(entry.key) + '"' + (on ? ' checked' : '') + (bgbPosting() ? ' disabled' : '') + ' onchange="CBBankWindow.tick(this.dataset.key,this.checked)"><span>' + bgbEsc(bgbListDay(entry.day)) + '</span><span class="lw-what">' + bgbEsc(entry.line.what) + '</span><span class="num">' + bgbEsc(bgbAmount(entry.minor)) + '</span>' + note + '</label>';
 }
 /** the headings, with the one tick for every ordinary line shown in front */
@@ -141,13 +141,13 @@ function bwnButtonsHtml(picks) {
 function bwnFootHtml(shown, all) {
   const left = typeof bgbLeftHtml === 'function' ? bgbLeftHtml() : '', progress = bgwProgressHtml();
   if (!all.length) return '<div class="bgw-foot"><b data-testid="bank-group-done">' + bgbEsc(bgwDoneWords(bwnGroup())) + '</b>' + progress + left + bwnAct('CMP005', 'bank-group-back', '', 'CBLedgerWindow.close()', tx('Close')) + '</div>';
-  const picks = bwnPicks(), items = bwnItems(), chosen = new Set(picks.plain.concat(picks.held)), asks = bwnAsksInvoice(items), why = bwnWhyNot(picks);
+  const picks = bwnPicks(), items = bwnItems(), chosen = new Set(picks.plain.concat(picks.held)), asks = bwnAsksInvoice(items), reason = bwnWhyNot(picks);
   const sum = bgbSetFigures(items.filter((item) => chosen.has(item.key))).total;
   const words = txf('{n} of {all} picked · {total}', { n: chosen.size, all: all.length, total: bgbAmount(sum) });
   const invoice = [...chosen].filter((key) => asks[key]).length; /* sum-ok: a count of lines */
   const box = invoice && !BANK_WIN.later ? '<label class="bulk-held"><input data-cbsid="BKS014-C09" type="checkbox" data-testid="bank-window-invoice"' + (BANK_WIN.holds ? ' checked' : '') + ' onchange="CBBankWindow.holds(this.checked)"> ' + bgbEsc(txn('I hold a tax invoice for this line. Without one the tax is not claimed.', 'I hold a tax invoice for each of these {count} lines. Without one the tax is not claimed.', invoice, {})) + '</label>' : '';
   return '<div class="bgw-foot"><b class="bgw-sum" data-testid="bank-group-summary" aria-live="polite">' + bgbEsc(words) + '</b>' + progress + (typeof bulkQuestionHtml === 'function' ? bulkQuestionHtml() : '') + left + box +
-    '<div class="bgw-answer">' + bwnAnswerHtml(bulkChart()) + (why ? ' <small class="bd-why" role="status" data-testid="bank-group-why">' + bgbEsc(why) + '</small> ' : ' ') + bwnButtonsHtml(picks) + '</div></div>';
+    '<div class="bgw-answer">' + bwnAnswerHtml(bulkChart()) + (reason ? ' <small class="bd-why" role="status" data-testid="bank-group-why">' + bgbEsc(reason) + '</small> ' : ' ') + bwnButtonsHtml(picks) + '</div></div>';
 }
 /** the lines on screen; a line a filter or the pulled line hides is not in them, so it is not accepted */
 function bwnShown(entries) {
