@@ -216,6 +216,7 @@ function bkaKeepDigits(code) {
   const digits = String((BANK_ADD.parsed || {}).account || '').replace(/[^0-9]/g, '');
   if (digits.length < 4 || bhdHeld(code)) return;
   bkbSave('acctdetails:' + code, Object.assign({}, bkbLoad('acctdetails:' + code, {}), { last4: digits.slice(-4) }));
+  bhdSend(code, digits.slice(-4), false);
 }
 /** the file is for an account the shop has not added yet: the one add-account form, then the checks on the account it made */
 function bankAddNewAccount() {

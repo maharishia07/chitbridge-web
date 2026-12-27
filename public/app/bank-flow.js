@@ -291,6 +291,7 @@ function bflListDrawn(host, data) {
   }
   host.innerHTML = bflHomeHtml(data);
   bflFill(data);
+  if (typeof bhdSendHeld === 'function') bhdSendHeld();
 }
 /** an icon of the title row, its name shown on hover and focus */
 const bflIcon = (testid, words, press, paths, box) => '<button type="button" data-cbsid="CMP005" class="bfl-ic" data-testid="' + testid + '" aria-label="' + bkstE(tx(words)) + '" ' + press + '><svg viewBox="0 0 ' + box + ' 24" aria-hidden="true"><path d="' + paths + '"/></svg><span aria-hidden="true">' + bkstE(tx(words)) + '</span></button>';
