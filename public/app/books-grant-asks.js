@@ -294,7 +294,7 @@
   /* ── Invite by email: one address; nothing connects ── */
   function openInvite() {
     panel.o.sheet(
-      '<h2>' + esc(words('Invite your firm by email')) + '</h2><div class="bg-form" data-testid="ba-invite-form">' +
+      '<h2>' + esc(words(firmSeat() ? 'Invite a client by email' : 'Invite your firm by email')) + '</h2><div class="bg-form" data-testid="ba-invite-form">' +
       '<div class="sub">' + esc(words('They get an email to join. Nothing connects until they sign up and you ask.')) + '</div>' +
       '<label class="sub" for="ba_email">' + esc(words('Email address')) + '</label><input data-cbsid="NET004-I10" id="ba_email" class="inp" type="email" maxlength="120" autocomplete="off" data-testid="ba-email">' +
       '<div class="nw-out" id="ba_iout" data-testid="ba-iout" role="status"></div>' +

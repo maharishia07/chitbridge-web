@@ -1143,7 +1143,9 @@ jobs:
             tests/seatgate-escapes-title.test.cjs \
             tests/page-global-collision.test.cjs \
             tests/page-loads-ui-select.test.cjs \
+            tests/page-more-limits.test.cjs \
             tests/page-more-selbar.test.cjs \
+            tests/page-more-ui.test.cjs \
             tests/page-more-selection.test.cjs \
             tests/page-more.test.cjs \
             tests/party-id-one.test.cjs \
