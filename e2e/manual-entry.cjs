@@ -165,27 +165,34 @@ async function route(S, r) {
   /* the date box is a text box showing the day in the shop's words (W-51): a typed day is taken when the box changes, as it is when a person leaves it */
   const fillDate = async (box, day) => { await box.fill(day); await box.dispatchEvent('change'); };
   const OFFERED = EVENTS.filter((e) => e.preview !== false);
-  const stepOf = (f) => (f.kind === 'lines' || (f.kind === 'pick' && f.pick !== 'mode') ? 2 : 3);
+  /* ALL the questions of a kind are on one screen (app/place-newentry.js, on by default); the server's lines come under them once all are answered. A typed answer is taken when the box is left */
+  const typed = async (el, v) => { await el.fill(v); await el.blur(); };
+  /* the server has answered the newest question asked of it */
+  const settled = (p) => p.waitForFunction(() => !!(window.EN && window.EN.pv && !window.EN.pvBusy));
+  const saveOn = (p) => p.waitForSelector('[data-testid="en-save"]:not([disabled])');
+  const stray = async (p) => !/\[object|undefined|NaN/.test(await p.evaluate(() => document.getElementById('en_body').innerText));
   /* fill whatever the event asks, the way a person would: only the fields the event lists */
-  async function fillStep(p, ev, step) {
+  async function answerAll(p, ev) {
     for (const f of ev.fields) {
-      if (stepOf(f) !== step) continue;
       const el = t(p, 'en-f-' + f.key);
-      if (f.kind === 'amount') await el.fill('1500');
-      else if (f.kind === 'date') await el.fill(TODAY);
+      if (f.kind === 'amount') await typed(el, '1500');
+      else if (f.kind === 'date') await fillDate(el, TODAY);
       else if (f.kind === 'pick') await el.selectOption({ index: f.key === 'to' ? 2 : 1 });
     }
   }
   async function flow(p, ev, o) {
     o = o || {};
     await t(p, 'en-event-' + ev.kind).click();
-    const has2 = ev.fields.some((f) => stepOf(f) === 2);
-    if (has2) { await t(p, 'en-step-2').waitFor(); await fillStep(p, ev, 2); ok(!/\[object|undefined|NaN/.test(await p.evaluate(() => document.getElementById('en_body').innerText)), ev.kind + ': step 2 prints no stray [object Object] / undefined / NaN'); if (o.shot) await shot(p, 'form', o.tag); await t(p, 'en-next').click(); }
-    await t(p, 'en-step-3').waitFor(); await fillStep(p, ev, 3);
-    ok(!/\[object|undefined|NaN/.test(await p.evaluate(() => document.getElementById('en_body').innerText)), ev.kind + ': step 3 prints no stray [object Object] / undefined / NaN');
-    if (!has2 && o.shot) await shot(p, 'form', o.tag);
-    await t(p, 'en-next').click();
-    await t(p, 'en-step-4').waitFor(); await p.waitForSelector('[data-testid^="en-pline-"]');
+    await t(p, 'enx').waitFor();
+    let asked = 0;
+    for (const f of ev.fields) asked += await t(p, 'en-f-' + f.key).count() === 1 ? 1 : 0;
+    ok(asked === ev.fields.length, ev.kind + ': every question of the kind is on the one screen (' + asked + ' of ' + ev.fields.length + ')');
+    ok(await t(p, 'en-save').isDisabled() && await t(p, 'enx-wait').count() === 1 && await p.locator('[data-testid^="en-pline-"]').count() === 0, ev.kind + ': before the answers, Save is off and no line is shown');
+    ok(await stray(p), ev.kind + ': the empty questions print no stray [object Object] / undefined / NaN');
+    await answerAll(p, ev);
+    await p.waitForSelector('[data-testid^="en-pline-"]'); await settled(p);
+    ok(await stray(p), ev.kind + ': the answered screen prints no stray [object Object] / undefined / NaN');
+    if (o.shot) await shot(p, 'form', o.tag);
   }
 
   /* ── the page's own source ── */
@@ -239,8 +246,8 @@ async function route(S, r) {
     S.flag = true; await t(p, 'db-add').click(); await flow(p, EVENTS[0], {});
     const w = await p.$$eval('[data-testid^="en-warning-"]', (e) => e.map((x) => !!x.querySelector('button')));
     ok(w.length === 1 && w.every(Boolean), 'a GST warning is shown and it has its fix button');
-    await t(p, 'en-wfix-FLAG0').click(); await t(p, 'en-step-2').waitFor();
-    ok(true, 'the fix button takes the person back to the form');
+    await t(p, 'en-wfix-FLAG0').click(); await t(p, 'enx').waitFor();
+    ok(await t(p, 'en-f-class').isVisible() && await t(p, 'en-f-class').inputValue() === 'rent', 'the fix button leaves the person on the questions, the answers kept');
     await t(p, 'en-close').click();
     await ctx.close();
   }
@@ -272,16 +279,29 @@ async function route(S, r) {
   /* ── 4 · locked month ── */
   {
     const S = standIn(); const { ctx, p } = await open(S);
-    await t(p, 'db-add').click(); await t(p, 'en-event-capital').click(); await t(p, 'en-step-3').waitFor();
-    await t(p, 'en-f-amount').fill('500'); await t(p, 'en-f-into').selectOption('cash'); await fillDate(t(p, 'en-f-date'), '2020-01-15');
-    await t(p, 'en-refusal-PERIOD_LOCKED').waitFor();
-    ok(await t(p, 'en-next').isDisabled(), 'a locked month is refused as soon as the date is picked (Next is off)');
+    await t(p, 'db-add').click(); await t(p, 'en-event-capital').click(); await t(p, 'enx').waitFor();
+    await typed(t(p, 'en-f-amount'), '500'); await t(p, 'en-f-into').selectOption('cash'); await fillDate(t(p, 'en-f-date'), '2020-01-15');
+    await t(p, 'en-refusal-PERIOD_LOCKED').first().waitFor(); await settled(p);
+    ok(await t(p, 'en-save').isDisabled(), 'a locked month is refused as soon as the date is picked (Save is off)');
     ok(S.previews.some((x) => x.date === '2020-01-15') && S.previews.every((x) => !x.lines), 'the refusal came from the server, at the date, not from the page');
-    ok(/Pick another date/.test(await t(p, 'en-fix-PERIOD_LOCKED').innerText()), 'the refusal has its fix button');
+    ok(/Pick another date/.test(await t(p, 'en-fix-PERIOD_LOCKED').first().innerText()), 'the refusal has its fix button');
     await shot(p, 'locked', 'laptop');
-    await t(p, 'en-fix-PERIOD_LOCKED').click();
-    await fillDate(t(p, 'en-f-date'), TODAY); await p.waitForFunction(() => !document.querySelector('[data-testid="en-refusal-PERIOD_LOCKED"]'));
-    ok(await t(p, 'en-next').isEnabled(), 'a good date lifts the refusal and Next is on again');
+    await t(p, 'en-fix-PERIOD_LOCKED').first().click();
+    await fillDate(t(p, 'en-f-date'), TODAY); await saveOn(p);
+    ok(await t(p, 'en-refusal-PERIOD_LOCKED').count() === 0, 'a good date lifts the refusal and Save is on');
+    await ctx.close();
+  }
+  /* the date picked before the last answer: the refusal stands under the date box, and goes with the date it was about */
+  {
+    const S = standIn(); const { ctx, p } = await open(S);
+    await t(p, 'db-add').click(); await t(p, 'en-event-capital').click(); await t(p, 'enx').waitFor();
+    await typed(t(p, 'en-f-amount'), '500'); await fillDate(t(p, 'en-f-date'), '2020-01-15');
+    await t(p, 'en-refusal-PERIOD_LOCKED').waitFor();
+    ok(await t(p, 'en-save').isDisabled(), 'the locked date is refused before every question is answered, Save off');
+    await t(p, 'en-f-into').selectOption('cash');
+    ok(await t(p, 'en-save').isDisabled() && await t(p, 'en-refusal-PERIOD_LOCKED').count() >= 1, 'with the last answer given the date is still refused, Save off');
+    await fillDate(t(p, 'en-f-date'), TODAY); await saveOn(p);
+    ok(await t(p, 'en-refusal-PERIOD_LOCKED').count() === 0, 'a good date leaves no refusal about the old one on the screen (' + await t(p, 'en-refusal-PERIOD_LOCKED').count() + ')');
     await ctx.close();
   }
 
@@ -306,23 +326,26 @@ async function route(S, r) {
   /* ── 6 · Write a journal ── */
   {
     const S = standIn(); const { ctx, p } = await open(S);
-    await t(p, 'db-add').click(); await t(p, 'en-event-journal').click(); await t(p, 'en-step-2').waitFor();
-    ok(await t(p, 'en-next').isDisabled(), 'journal: Next is off until every line has a ledger and an amount');
-    await t(p, 'en-line-code-0').selectOption('6090'); await t(p, 'en-line-amt-0').fill('250'); await t(p, 'en-line-side-0').selectOption('dr');
-    await t(p, 'en-line-code-1').selectOption('1500'); await t(p, 'en-line-amt-1').fill('250'); await t(p, 'en-line-side-1').selectOption('cr');
+    await t(p, 'db-add').click(); await t(p, 'en-event-journal').click(); await t(p, 'enx').waitFor();
+    ok(await t(p, 'en-save').isDisabled(), 'journal: Save is off until every line has a ledger and an amount');
+    await t(p, 'en-line-code-0').selectOption('6090'); await typed(t(p, 'en-line-amt-0'), '250'); await t(p, 'en-line-side-0').selectOption('dr');
+    await t(p, 'en-line-code-1').selectOption('1500'); await typed(t(p, 'en-line-amt-1'), '250'); await t(p, 'en-line-side-1').selectOption('cr');
+    ok(await t(p, 'en-save').isDisabled() && S.previews.length === 0, 'journal: Save is off, and nothing is asked, until the note is written (the server asks for it)');
+    await typed(t(p, 'en-f-narration'), 'Correct a mis-posting'); await p.waitForSelector('[data-testid^="en-pline-"]'); await saveOn(p);
     await t(p, 'en-line-add').click(); ok(await p.locator('[data-testid^="en-line-code-"]').count() === 3, 'journal: lines can be added');
-    await t(p, 'en-line-del-2').click();
+    ok(await t(p, 'en-save').isDisabled(), 'journal: an added line with nothing in it turns Save off, though two lines were already checked');
+    const before = S.previews.length;
+    await t(p, 'en-line-del-2').click(); await saveOn(p);
+    ok(S.previews.length > before, 'journal: after a line is removed the server is asked again before Save is on');
     await shot(p, 'journal', 'laptop');
-    await t(p, 'en-next').click(); await t(p, 'en-step-3').waitFor();
-    ok(await t(p, 'en-next').isDisabled(), 'journal: Next is off until the note is written (the server asks for it)');
-    await t(p, 'en-f-narration').fill('Correct a mis-posting'); await t(p, 'en-next').click(); await t(p, 'en-step-4').waitFor(); await p.waitForSelector('[data-testid^="en-pline-"]');
     const jb = S.previews.filter((x) => x.event === 'journal' && x.lines && x.narration).pop();
     ok(jb && jb.lines.length === 2 && jb.lines[0].dr_minor === 25000 && jb.lines[1].cr_minor === 25000 && jb.lines[0].cr_minor === undefined, 'journal: the lines go to the server as typed, the way it reads them (dr_minor 25000 · cr_minor 25000)');
     ok(/^MJ · Journal/.test(await t(p, 'en-voucher').innerText()), 'journal: MJ shown with its kind');
     ok(await t(p, 'en-save').isEnabled(), 'journal: balanced by the server, Save is on');
-    await t(p, 'en-back').click(); await t(p, 'en-back').click(); await t(p, 'en-line-amt-1').fill('240'); S.skew = true;
-    await t(p, 'en-next').click(); await t(p, 'en-f-narration').fill('Correct a mis-posting'); await t(p, 'en-next').click(); await t(p, 'en-unbalanced').waitFor();
+    S.skew = true; await typed(t(p, 'en-line-amt-1'), '240'); await t(p, 'en-unbalanced').waitFor(); await settled(p);
     ok(await t(p, 'en-save').isDisabled(), 'journal: when the server says it does not balance, Save is OFF');
+    await t(p, 'en-back').click();
+    ok(await t(p, 'en-event-journal').count() === 1 && S.saves.length === 0, 'journal: Back goes to What happened, nothing posted');
     await ctx.close();
   }
 
@@ -352,16 +375,17 @@ async function route(S, r) {
     w = await sw(p); ok(w.sw === 390 && w.dlg <= w.dcw + 1, 'phone: the grid, scrollWidth === 390 (' + w.sw + ', sheet body ' + w.dlg + '/' + w.dcw + ')');
     ok(await p.$$eval('[data-testid^="en-event-"]', (e) => e.every((x) => x.getBoundingClientRect().height >= 44 && x.getBoundingClientRect().right <= 390)), 'phone: every tile is a 44 px+ target inside the screen');
     await shot(p, 'grid', 'phone');
-    await t(p, 'en-event-expense').click(); await t(p, 'en-step-2').waitFor(); w = await sw(p); ok(w.sw === 390, 'phone: step 2, scrollWidth === 390');
-    await t(p, 'en-f-class').selectOption('rent'); await shot(p, 'form', 'phone'); await t(p, 'en-next').click();
-    await t(p, 'en-step-3').waitFor(); w = await sw(p); ok(w.sw === 390, 'phone: step 3, scrollWidth === 390');
-    await t(p, 'en-f-amount').fill('1500'); await t(p, 'en-f-paid_from').selectOption('cash'); await fillDate(t(p, 'en-f-date'), '2020-02-02'); await t(p, 'en-refusal-PERIOD_LOCKED').waitFor();
-    await shot(p, 'locked', 'phone'); await fillDate(t(p, 'en-f-date'), TODAY); await p.waitForFunction(() => !document.querySelector('[data-testid="en-refusal-PERIOD_LOCKED"]'));
-    await t(p, 'en-next').click(); await t(p, 'en-step-4').waitFor(); await p.waitForSelector('[data-testid^="en-pline-"]'); w = await sw(p); ok(w.sw === 390 && w.dlg <= w.dcw + 1, 'phone: the preview, scrollWidth === 390 (' + w.sw + ')');
+    await t(p, 'en-event-expense').click(); await t(p, 'enx').waitFor(); w = await sw(p); ok(w.sw === 390 && w.dlg <= w.dcw + 1, 'phone: the questions, scrollWidth === 390 (' + w.sw + ')');
+    await t(p, 'en-f-class').selectOption('rent'); await shot(p, 'form', 'phone');
+    await typed(t(p, 'en-f-amount'), '1500'); await t(p, 'en-f-paid_from').selectOption('cash'); await fillDate(t(p, 'en-f-date'), '2020-02-02'); await t(p, 'en-refusal-PERIOD_LOCKED').first().waitFor();
+    w = await sw(p); ok(w.sw === 390 && w.dlg <= w.dcw + 1, 'phone: the refusal, scrollWidth === 390 (' + w.sw + ')');
+    await shot(p, 'locked', 'phone'); await fillDate(t(p, 'en-f-date'), TODAY); await saveOn(p);
+    ok(await t(p, 'en-refusal-PERIOD_LOCKED').count() === 0, 'phone: a good date lifts the refusal');
+    await p.waitForSelector('[data-testid^="en-pline-"]'); w = await sw(p); ok(w.sw === 390 && w.dlg <= w.dcw + 1, 'phone: the preview, scrollWidth === 390 (' + w.sw + ')');
     await shot(p, 'preview', 'phone');
     await t(p, 'en-save').click(); await t(p, 'en-saved').waitFor(); w = await sw(p); ok(w.sw === 390, 'phone: saved, scrollWidth === 390'); await shot(p, 'saved', 'phone');
     await t(p, 'en-done').click();
-    await t(p, 'db-add').click(); await t(p, 'en-event-journal').click(); await t(p, 'en-step-2').waitFor();
+    await t(p, 'db-add').click(); await t(p, 'en-event-journal').click(); await t(p, 'enx').waitFor();
     await t(p, 'en-line-add').click(); w = await sw(p); ok(w.sw === 390 && w.dlg <= w.dcw + 1, 'phone: the journal lines, scrollWidth === 390 (' + w.sw + ')'); await shot(p, 'journal', 'phone');
     ok(!/accounting|books of account/i.test(await p.evaluate(() => document.body.innerText)), 'phone: "accounting" appears nowhere');
     await ctx.close();
