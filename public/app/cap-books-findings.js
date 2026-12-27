@@ -112,6 +112,9 @@ function ovFindBillsPage() {
 function ovFindGoDues(kind) {
   var page = ovFindBillsPage(), side = page === 'payables' ? 'pay' : null;
   location.hash = '#' + page;
+  if (typeof placeOn === 'function' && placeOn('duesrow')) { /* the one-line Dues page narrows by its own Filter, not by a chip */
+    return ovFindWhen(function () { return document.querySelector('[data-testid="duesrow-filter"]'); }, function (select) { select.value = kind; select.dispatchEvent(new Event('change', { bubbles: true })); }, 0);
+  }
   var chipNow = function () {
     if (BK.duesSide !== side) return null;
     return document.querySelector('[data-testid="needs-head-' + kind + '-supplier"]') || document.querySelector('[data-testid="needs-head-' + kind + '"]');

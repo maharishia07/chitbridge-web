@@ -140,7 +140,7 @@
   /** one side: its heading, its ledgers under the server's heads (a head said once when it only repeats), their totals, its total */
   function sideRows(title, side, reply, currency) {
     var lines = (reply[side.list] || []).filter(function (line) { return saysSomething(line, reply); }), heads = (reply.groups || {})[side.list] || [], columns = earlierDay(reply) ? 5 : 2;
-    var across = function (cls, text) { return '<tr class="' + cls + '"><td colspan="' + columns + '">' + root.esc(text) + '</td></tr>'; };
+    var across = function (cls, text) { return '<tr class="' + cls + ' bk-side-' + side.list + '"><td colspan="' + columns + '">' + root.esc(text) + '</td></tr>'; };
     var listed = heads.map(function (head) { return head.code; });
     var out = across('bk-sec', title);
     heads.forEach(function (head) {
@@ -149,10 +149,10 @@
       var same = !head.name || String(head.name).toLowerCase() === String(title).toLowerCase() || (mine.length === 1 && String(mine[0].code) === String(head.code));
       if (!same) out += across('bk-grp', head.name);
       out += mine.map(function (line) { return lineRow(line, reply, currency, side.list); }).join('');
-      if (!same) out += headTotalRow(head, reply, currency, mine.some(function (line) { return !!twinOf(line, reply); }));
+      if (!same) out += headTotalRow(head, reply, currency, mine.some(function (line) { return !!twinOf(line, reply); })).replace('class="bk-sub', 'class="bk-sub bk-side-' + side.list);
     });
     out += lines.filter(function (line) { return listed.indexOf(line.group ? line.group.code : null) < 0; }).map(function (line) { return lineRow(line, reply, currency, side.list); }).join('');
-    return out + totalRow(root.tx('Total') + ' ' + title.toLowerCase(), reply, side.total, currency, side.testId);
+    return out + totalRow(root.tx('Total') + ' ' + title.toLowerCase(), reply, side.total, currency, side.testId).replace('class="bk-tot', 'class="bk-tot bk-side-' + side.list);
   }
   /** the column heads: real dates */
   function headRow(reply) {
@@ -174,6 +174,7 @@
   function movedWords(reply) {
     var earlier = earlierDay(reply), picked = (reply.compare || {})[form.beside];
     var ago = root.tx(form.beside === 'year' ? 'a year ago' : 'a month ago');
+    if (form.beside === 'none') return ''; /* no comparison chosen: nothing to say under Net assets */
     if (!earlier) return ago + ': ' + root.tx(picked && picked.before_books ? 'before your books' : 'could not be read');
     var minor = earlier.net_assets_change_minor != null ? earlier.net_assets_change_minor : changeMinor(reply.net_assets_minor, earlier.net_assets_minor, reply.currency);
     if (minor == null) return ago + ': ' + root.tx('could not be read');
@@ -223,20 +224,21 @@
     form.reply = reply;
     form.body = body;
     var note = body.querySelector('[data-testid=bs-over-note]');
-    if (note) note.remove();
+    if (note && !root.CBBsPage) note.remove(); /* the one-row page keeps the sentence that says what the highlight means */
     var amber = body.querySelector('[data-testid=bs-net]'); /* kept, not shown: the common head reads its figure */
     if (amber) amber.style.display = 'none';
     var said = body.querySelector('[data-testid=bs-range]'); /* the column heads say the days; the bar's own words for them are kept for the common head, not shown */
     if (said) said.style.display = 'none';
     draw(body, reply);
     mountChoice(body);
+    if (root.CBBsPage) root.CBBsPage.draw(body, reply); /* books-bs-page.js: the one row, the months, the chart */
   }
   /* the seam: today's page calls bkBsChart(body, reply) once it is drawn; the form draws over it then. No edit to cap-books.js, and with the part off paint() does nothing */
   var chart = root.bkBsChart, drawn = null;
   if (chart) root.bkBsChart = function (body, reply) { drawn = reply; chart(body, reply); paint(body, reply); };
   /* the reply of the last draw, part bs on or off, for whoever needs its day and currency (the paper form). One client's reply is never handed to another's books */
   if (root.CBBooksActing) root.CBBooksActing.onClear(function () { drawn = null; });
-  root.cbBsForm = { dayRows: dayRows, nilEverywhere: nilEverywhere, rowClass: rowClass, paint: paint, tableHTML: tableHTML, cardsHTML: cardsHTML, beside: function (which) { form.beside = which; }, lastReply: function () { return drawn; },
+  root.cbBsForm = { dayRows: dayRows, nilEverywhere: nilEverywhere, rowClass: rowClass, paint: paint, tableHTML: tableHTML, cardsHTML: cardsHTML, beside: function (which) { form.beside = which; }, besideNow: function () { return form.beside; }, lastReply: function () { return drawn; },
     /* the old form (cap-books bkBsSide) shows both earlier columns and says the same words as this one */
     sideNote: function (line, reply) { return sideNote(line, reply, ['month', 'year']); } };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,1 +1,26 @@
-/* app/place-todolist.css — the styles of the new page "todolist" (fetched only when the word is on; app/books-places.js) */
+/* app/place-todolist.css — the To do list by day (place-todolist.js; fetched only when the word todolist is on). Every rule begins .tl so nothing reaches another page. */
+.tl{max-width:960px}
+.tl-head,.tl-line{display:grid;grid-template-columns:120px minmax(0,1fr) 130px 170px;gap:6px 14px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--line-3)}
+.tl-head{font-size:12px;color:var(--muted-2)}
+.tl-group{margin:18px 0 0;padding:0 6px;font-size:14px}
+.tl-day{display:block;font-weight:700;white-space:nowrap}
+.tl-far{display:block;font-size:12px;color:var(--muted-2)}
+.tl-line[data-group="late"] .tl-far{color:var(--amber-i)}
+.tl-what{font-size:14px;overflow-wrap:anywhere}
+.tl-amt{text-align:right;white-space:nowrap}
+.tl-act{text-align:right}
+.tl-line.off{color:var(--muted-2)}
+.tl-foot{margin-top:16px;padding:0 6px;font-size:13px;color:var(--muted-2)}
+.tl-link{border:0;background:none;padding:0;color:var(--accent-text);text-decoration:underline;cursor:pointer;font:inherit}
+@media (max-width:640px){
+  .tl-head{display:none}
+  .tl-line{grid-template-columns:minmax(0,1fr) auto}
+  .tl-what{grid-column:1 / -1}
+  .tl-act{grid-column:1 / -1;text-align:left}
+}
+@media print{.tl-act{display:none}}
+.tl-open>summary{list-style:none;cursor:pointer}
+.tl-open>summary::-webkit-details-marker{display:none}
+.tl-each{margin:0;padding:4px 6px 8px 140px;list-style:none;border-bottom:1px solid var(--line-3)}
+.tl-each li{display:flex;flex-wrap:wrap;gap:4px 18px;padding:6px 0;font-size:13px}
+@media (max-width:640px){.tl-each{padding-left:6px}}

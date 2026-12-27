@@ -18,7 +18,7 @@ var CB_SAID = globalThis.CB_SAID || { age: {} }; /* the shared words (day-book-k
 if (typeof EP !== 'undefined') {
   Object.assign(EP, {
     booksAccounts: { m: 'GET', p: '/api/books/accounts' },
-    booksAccountAdd: { m: 'POST', p: '/api/books/accounts' },
+    booksAccountAdd: { m: 'POST', p: '/api/books/accounts', idem: 'attempt' },
     booksDaybook: { m: 'GET', p: '/api/books/daybook' },
     booksLedger: { m: 'GET', p: '/api/books/ledger/:account' },
     booksBankRail: {
@@ -3060,7 +3060,7 @@ function bkPagerPaint(id, key, reply, word, order, onMore) {
   }
   node.innerHTML =
     '<div class="cbl-end" data-testid="' + key + '-more"><button type="button" data-cbsid="CMP037-B05"' + bkMountAttribute('CMP037') + ' data-bk-more="' + key + '"' + (reply.next ? '' : ' disabled') + '>↓ ' +
-    esc(tx(word)) + ' ' + Math.min(BK_PAGE, total - held) + '</button> <span data-testid="' + key + '-held">' + held + ' ' + esc(tx('of')) + ' ' + total + ' · ' + esc(tx(order)) + '</span></div>'; /* sum-ok: how many rows the next page button adds, a count */
+    esc(tx(word)) + ' ' + Math.min(BK_PAGE, total - held) + '</button> <span data-testid="' + key + '-held">' + held + ' ' + esc(tx('of')) + ' ' + total + ' · ' + esc([].concat(order).map((word) => tx(word)).join(' · ')) + '</span></div>'; /* sum-ok: how many rows the next page button adds, a count */
   var button = node.querySelector('[data-bk-more]');
   if (button) button.onclick = onMore;
 }
@@ -3175,24 +3175,9 @@ function bkLgJoinPage(held, reply) {
   held.next = reply.next;
   held.page = reply.page;
 }
-/** "Next": the following page of this ledger (oldest first); its lines join the ones held, the running balance carries on from the server's own page opening */
-async function bkLgMore() {
-  var held = BK.lt.r,
-    chosen = BK.lt.sel;
-  if (!held || !held.next || BK.lt.busy || !chosen || chosen.party) return;
-  BK.lt.busy = true;
-  try {
-    var reply = await api('booksLedger', { params: { account: chosen.code }, query: Object.assign({ limit: BK_PAGE, after: held.next }, bkRange('lg')) });
-    if (BK.lt.r !== held) return;
-    bkLgJoinPage(held, reply);
-    bkMarksIngest(reply, reply.lines);
-    if (BK.lt.api) BK.lt.api.refresh();
-    bkPagerPaint('lg_pager', 'lg', held, 'Next', 'oldest first', bkLgMore);
-  } catch (e) {
-    if (typeof toast === 'function') toast(bkWhy(e));
-  } finally {
-    BK.lt.busy = false;
-  }
+/** one following page of a ledger, from the cursor */
+function bkLgPage(chosen, after) {
+  return api('booksLedger', { params: { account: chosen.code }, query: Object.assign({ limit: BK_PAGE, after: after }, bkRange('lg')) });
 }
 /* leave the open ledger and go back to the tree */
 function bkLtBack() {
@@ -3297,6 +3282,11 @@ async function bkLtRead(selection) {
     var reads = await Promise.all([api('booksLedger', { params: { account: selection.code }, query: Object.assign({ limit: BK_PAGE }, bkRange('lg'), ctrl ? { parties_check: 1 } : {}) }), ctrl ? booksDuesLoad(true) : null]); /* MSC-002: a control account asks the server's own parties check (GET /ledger/:account?parties_check=1) */ /* 5-YEAR GROWTH: a page of the period, oldest first (its running balance runs from the opening); "Next" reads the following page */
     answer = reads[0];
     if (ctrl) bkLtTreePaint();
+    /* an order kept from before that needs every line: the rest is read here, so the first paint is already true */
+    if (answer.next && CBLedgerOrder.needsAll(BK.lt.api && BK.lt.api.state().sort)) {
+      answer.rest = (await CBLedgerOrder.readRest({ held: answer, page: (after) => bkLgPage(selection, after), alive: () => BK.lt.sel === selection, told: () => {} })) || [];
+      answer.rest.forEach((reply) => bkLgJoinPage(answer, reply));
+    }
   }
   return answer;
 }
@@ -3311,9 +3301,10 @@ function bkLtLanded(answer, selection) {
     item._ix = index;
   }); /* a line's place in the statement is its row id */
   if (!selection.party) bkMarksIngest(answer, answer.lines); /* ACC-358: the same chip on each ledger line (read + reply; the owner never sets) */
+  (answer.rest || []).forEach((reply) => bkMarksIngest(reply, reply.lines));
   if (BK.lt.api) BK.lt.api.refresh({ filters: bkLgFilters() });
   bkLgOpenWanted(answer.lines || []);
-  bkPagerPaint('lg_pager', 'lg', answer, 'Next', 'oldest first', bkLgMore); if (typeof bkSuspenseAged === 'function') bkSuspenseAged(answer, selection).catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('suspense: the aged list could not be read, the ledger shows without it', failure); }); /* the Suspense ledger shows its aged list (books-suspense-list.js) */
+  bkLgFoot(answer); if (typeof bkSuspenseAged === 'function') bkSuspenseAged(answer, selection).catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('suspense: the aged list could not be read, the ledger shows without it', failure); }); /* the Suspense ledger shows its aged list (books-suspense-list.js) */
 }
 /* fetch the open ledger's lines from the server and paint them */
 async function bkLtLoad() {
@@ -3587,8 +3578,8 @@ function bkLgSorts(currencyOf) {
     { key: 'what', label: tx('Details'), cmp: by((l) => l.what || l.narration || '') },
     { key: 'party', label: tx('Party'), cmp: by((l) => bkPartyLabel(l.party_id, l.party_name)) },
     { key: 'entry', label: tx('Entry no.'), cmp: by((l) => l.entry_no || l.ref || '') },
-    { key: 'bal', label: tx('Balance'), cmp: by((l) => Number(l.running_minor || 0), true) },
-    { key: 'amount', label: tx('Amount'), cmp: by((l) => CBUiMoney.wholeOp('diffWhole', l.dr_minor || 0, l.cr_minor || 0, currencyOf()) || 0, true) },
+    { key: 'bal', label: tx('Balance'), cmp: by((l) => CBLedgerOrder.ownSide(l.running_minor, BK.lt.r && BK.lt.r.account && BK.lt.r.account.nature), true) },
+    { key: 'amount', label: tx('Amount'), cmp: by((l) => CBLedgerOrder.size(CBUiMoney.wholeOp('diffWhole', l.dr_minor || 0, l.cr_minor || 0, currencyOf())), true) },
     { key: 'spent', label: tx('Spent'), cmp: by((l) => Number(l.cr_minor || 0), true) },
     { key: 'received', label: tx('Received'), cmp: by((l) => Number(l.dr_minor || 0), true) }
   ];
@@ -3667,9 +3658,8 @@ function bkLgDiffNotice(figures, currency) {
 /** the grid's top-bar slot: back, fold and download buttons (the party's statement and Pay / Receive when the ledger is one party's) */
 function bkLgHeadSlot(el, ownsParty) {
   var slotHtml = '';
-  if (BK.backTo) /* ACC-357: opened from a return's box: Back goes to the return, on the same period */
-    slotHtml += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn" data-lt="backto" data-testid="lt-backto">‹ ' + esc(txf('Back to {form}', { form: BK.backTo.label })) + '</button>';
-  if (bkLtNarrow())
+  if (window.CBBack) CBBack.place(el.closest('.cbl-title') || el.parentNode); /* the one way back, the heading's first line: from a return's box it goes to the return (ACC-357) */
+  else if (bkLtNarrow())
     slotHtml += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn cbl-ico" data-lt="back" data-testid="lt-back" aria-label="' + esc(tx('Back to all ledgers')) + '">‹</button>';
   if (!ownsParty) slotHtml += bkLgStepHTML() + (typeof bkLgChartButtonHTML === 'function' ? bkLgChartButtonHTML() : ''); /* ACC-367: the year stepper · ACC-470: the Chart button */
   if (bkLtFolded() && !bkLtNarrow())
@@ -3828,6 +3818,7 @@ function bkLgMount(el) {
     searchHint: tx('Search bill, party, amount'),
     /* OLDEST first: a ledger reads down with its running balance, and the Date header's ▲ (aria-sort ascending) is then true; ▼ reverses it (W15-87) */
     sorts: bkLgSorts(currencyNow),
+    sortWaits: bkLgSortWaits,
     filters: bkLgFilters(),
     group: bkLgGroup(),
     csv: (rows) => bkLgDownload(rows),
@@ -4201,8 +4192,9 @@ async function bkTB(body) {
   var asOf = bkTbDay();
   BK.tbDay = '';
   await bkTbLineLoaded();
+  if (window.CBTbRow) CBTbRow.prepare(); /* the one-row form opens with no comparison */
   try {
-    var reply = BK.tbLast = await api('booksTB', { query: { asOf: asOf, compare: bkTbKind() } }); /* the Export pick reads what is on screen */
+    var reply = BK.tbLast = await api('booksTB', { query: window.CBTbRow ? CBTbRow.query(asOf) : { asOf: asOf, compare: bkTbKind() } }); /* the Export pick reads what is on screen */
     var currency = reply && reply.currency;
     var comparison = bkTbComparison(reply); /* leader-compare #2: the same day last year, the server's read (null in the first year of the books), shown unless the person picks Compare: nothing (ACC-471) */
     var monthly = bkTbMonthly(comparison); var moved = bkTbMoved(reply, comparison); /* the 12 months draw their own columns; the line's file was awaited above */
@@ -4212,6 +4204,7 @@ async function bkTB(body) {
       })
       .join('');
     var ok = !!reply.balanced; /* DUP-A8: the server's own verdict (routes/books.js /trial-balance balanced), never a browser compare of the two totals */
+    if (window.CBTbRow && CBTbRow.on()) return CBTbRow.paint(body, { reply: reply, asOf: asOf, currency: currency, comparison: comparison, monthly: monthly, moved: moved, ok: ok });
     body.innerHTML =
       bkStmtCss() + '<style>.bktab .bk-over td{background:var(--amber-t)}</style>' +
       bkTbBarHTML(asOf, ok, bkShownAsAt(reply), currency) +
@@ -4851,12 +4844,19 @@ async function bkRemindTarget(pid) {
   var bill = ((reply && reply.proposal) || []).filter(function (item) {
     return dueOf(item) > 0 && !item.disputed;
   })[0];
-  if (!bill) throw new Error('nothing open');
+  if (!bill) return bkRemindNone(reply, dueOf);
   bill = Object.assign({}, bill, { due_minor: dueOf(bill) });
   var isChit = cbIsChitId(bill.against_ref); /* INV-new-1: a bill typed, keyed or moved in has no chit, so no chit read and no thread */
   var chit = isChit ? await bkRemindChit(bill.against_ref) : { line: null, acts: null };
   var reach = await bkRemindReach(pid);
   return { party_id: pid, chit_id: isChit ? bill.against_ref : '', line_id: chit.line, actions: chit.acts, bill: bill, currency: reply.currency, party: (reply.party && reply.party.name) || '', reach: reach.reach, phone: reach.phone };
+}
+/** nothing to ask for: when money paid ahead covers the open bills that is said, else the press says there is no open bill */
+function bkRemindNone(reply, dueOf) {
+  var covered = ((reply && reply.proposal) || []).some(function (item) { return !item.disputed && Number(item.open_minor) > 0 && dueOf(item) <= 0; });
+  if (!covered) throw new Error('nothing open');
+  toast(tx('Paid ahead covers this bill.'));
+  return null;
 }
 /** the chit behind a bill: its actions and its first live line; a failed read says so once and the reminder goes without them */
 async function bkRemindChit(chitId) {
@@ -4924,6 +4924,7 @@ function bkRemindPlainFile() {
 }
 /* open the reminder thread for one bill with the reminder words already written */
 function bkRemindOpen(target) {
+  if (!target) return; /* nothing to ask for, and that was said */
   var name = target.party || '';
   /* R73: a bill not yet late IS due, not WAS due — the day decides the sentence (bkToday: the shop's day, never UTC) */
   var late = !!(target.bill.due_date && target.bill.due_date < bkToday());

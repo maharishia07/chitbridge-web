@@ -202,6 +202,8 @@ jobs:
         run: node tests/accounts-page-chrome-views-load-1222.test.cjs
       - name: REQ-RISK-COMPLIANCE the risk page does no arithmetic of its own
         run: node tests/books-risk-page.test.cjs
+      - name: Risk and Compliance in the front page shape
+        run: node tests/books-risk-form.test.cjs
       - name: COV-LOAD-11 the Accounts page cards and start (accounts-page-states, -start) are loaded and called
         run: node tests/accounts-page-states-start-load-1222.test.cjs
       - name: COV-LOAD-11 the status bar, month strip and row charts (chart-draw-status, chart-draw-rows) are loaded and called
@@ -339,6 +341,7 @@ jobs:
           node tests/home-draws-manifest.test.cjs
           node tests/ledger-columns.test.cjs
           node tests/list-count-total.test.cjs
+          node tests/menu-opens-at-top-1227.test.cjs
           node tests/lock-words-shop-day.test.cjs
           node tests/acct-c-f01-lock-income.test.cjs
           node tests/acct-c-f02-lock-month.test.cjs
@@ -829,6 +832,7 @@ jobs:
           node tests/offline-409.test.cjs
           node tests/repeat-supply-render.test.cjs
           node tests/rewards-pane.test.cjs
+          node tests/risk-list-page-1227.test.cjs
           node tests/qa-131-bulk-status.test.cjs
           node tests/sheets-links.test.cjs
           node tests/showcase-templates.test.cjs
@@ -896,6 +900,7 @@ jobs:
           node tests/shop-profile-autosave-1227.test.cjs
           node tests/books-form-switch.test.cjs
           node tests/books-places.test.cjs
+          node tests/books-doing.test.cjs
           node tests/newentry-page-1226.test.cjs
           node tests/ledger-pick-1225.test.cjs
           node tests/stranger-walk-1225.test.cjs
@@ -1247,8 +1252,7 @@ jobs:
             e2e/bank-group-window.test.cjs \
             e2e/books-ledger-window.test.cjs \
             e2e/ledger-window-group.test.cjs \
-            e2e/list-top-row.test.cjs \
-            e2e/ledger-row.test.cjs \
+            e2e/ledger-window-period.test.cjs \
             e2e/books-bas-head.test.cjs \
             e2e/bank-answer-wins-1225.test.cjs \
             e2e/bank-finish-1217.test.cjs \

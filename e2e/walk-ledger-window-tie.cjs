@@ -124,8 +124,7 @@ W.run('ledger-window-tie', async (w) => {
     await step('7-by-name', 'grouped by name, largest first; no name last; the same total; kept after closing', async () => {
       await page.locator('[data-testid="ledger-window-group-by"]').click({ timeout: 8000 });
       await page.locator('[data-testid="ledger-window-group-by-party"]').click({ timeout: 8000 });
-      await page.locator('[data-testid="ledger-window-sort"]').click({ timeout: 8000 });
-      await page.locator('[data-testid="ledger-window-sort-amount"]').click({ timeout: 8000 });
+      await page.locator('[data-testid="ledger-window-col-amount"]').click({ timeout: 8000 });
       await page.waitForTimeout(400);
       const seen = await groups();
       const kept = await page.evaluate(() => localStorage.getItem('cb_lw_group'));

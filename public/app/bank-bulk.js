@@ -275,7 +275,7 @@ async function bulkRun(keys) {
   bulkSheet().posting = true;
   bulkSummarySet(null);
   BULK.run = keys.slice();
-  let summary = null;
+  let summary = null, signedOut = false;
   const leftBefore = Object.fromEntries(Object.entries(BULK.left).filter(([key]) => keys.indexOf(key) < 0)); /* what an earlier run left keeps its reason until that line is answered: only this run's own lines are judged again */
   BULK.left = leftBefore;
   BULK.frozen = {};
@@ -286,6 +286,7 @@ async function bulkRun(keys) {
   bkshPaint();
   try {
     const res = await bghRunYes(keys, bulkDeps());
+    signedOut = !!res.signedOut;
     bkshSay(bghYesOf(res), !res.failed);
     summary = bulkRunLeft(bulkLeftOf(res, keys), leftBefore);
     BULK.picked = {};
@@ -297,7 +298,7 @@ async function bulkRun(keys) {
     bkshSayAddFailed();
     summary = bulkRunLeft(bulkLeftOf({ skipped: [] }, keys, 'The run stopped before this line: nothing was added for it.'), leftBefore); /* a run that broke: what was added has left, every other line stays with these words */
   } finally {
-    await bulkReadAfter().catch((failure) => bkQuiet('bank-bulk-after', failure));
+    if (!signedOut) await bulkReadAfter().catch((failure) => bkQuiet('bank-bulk-after', failure));
     window.removeEventListener('beforeunload', bulkLeaving);
     BULK.progress = null;
     BULK.run = [];

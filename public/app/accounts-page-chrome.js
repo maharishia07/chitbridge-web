@@ -196,7 +196,7 @@ $('nav').addEventListener('click', (event) => {
   }
   const navButton = event.target.closest('.nav-btn');
   if (navButton && navButton.getAttribute('aria-disabled') === 'true') return; /* M-F-08: greyed, the reason is on the entry */
-  if (navButton) CBUnsaved.leave(() => show(navButton.dataset.view)); /* UNSAVED-LEAVE-2: typed words in a registered form ask first (Save · Discard), as app.html navTo does */
+  if (navButton) CBUnsaved.leave(() => { show(navButton.dataset.view); if (window.CBBack) CBBack.top(); }); /* UNSAVED-LEAVE-2: typed words in a registered form ask first (Save · Discard), as app.html navTo does */
 });
 $('toggleNav').addEventListener('click', () => {
   if (document.body.classList.contains('lg-on') && window.matchMedia('(min-width:761px)').matches) return lgNamesToggle(); /* ACC-511: on Ledgers the toggle opens the folded menu with its words */

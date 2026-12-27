@@ -20,6 +20,10 @@ const fs = require('fs'),
 const pub = (rel) => path.join(__dirname, '..', 'public', rel);
 const read = (rel) => fs.readFileSync(pub(rel), 'utf8').split('\r\n').join('\n');
 require(pub('app/shop-time.js')); /* the one date formatter: bank-preview-line.js words its dates through the CBShopTime global */
+/* UX-294: a day is written by the house helper, so the page's own two files stand here, for an Australian shop */
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (key) => (key === 'cb_locale' ? 'en-AU' : null), setItem() {}, removeItem() {} }, configurable: true });
+globalThis.shopDay = () => ''; /* helpers.js's plain writer stands here; date-forms.js takes every call that names a form, as these calls all do */
+for (const rel of ['engine/locale.js', 'app/date-forms.js']) require('vm').runInThisContext(read(rel), { filename: rel });
 const P = require(pub('app/bank-preview.js')),
   POST = require(pub('app/cap-bank-post.js'));
 let ran = 0;
@@ -193,7 +197,7 @@ const make = (over) => {
   /* popup */
   const text = m.ctl.confirmText();
   const all = text.title + text.lines.join('|');
-  ['Add 3 entries', 'AUD 12.50', 'AUD 132.00', '23 Oct 2026 to 5 Nov 2026', 'AUD', '1 new party', '1 still need you'].forEach((w) => assert.ok(all.includes(w), w + ' in ' + all));
+  ['Add 3 entries', 'AUD 12.50', 'AUD 132.00', '23 Oct 2026 to 05 Nov 2026', 'AUD', '1 new party', '1 still need you'].forEach((w) => assert.ok(all.includes(w), w + ' in ' + all));
   ok('the popup says count, in, out, range, currency, new parties and who still needs you; two lines naming one payee make one party');
   m.seen.noTotals = true;
   m.ctl.answer('x', 1);

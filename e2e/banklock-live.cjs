@@ -102,7 +102,7 @@ const count = (list, key) => list.filter((s) => s === key).length;
   await p.waitForSelector('[data-testid="bank-sheet-lines"] .bd-row', { timeout: 20000 });
   await p.waitForTimeout(900);
   const sheetText = flat(await p.locator('[data-testid="bank-sheet-lines"]').innerText());
-  ok(/Posts 01 Nov 2026 · October locked/.test(sheetText), 'each line in the sheet says "Posts 1 Nov 2026 · October locked"');
+  ok(/Posts 01 Nov 26 · October locked/.test(sheetText), 'each line in the sheet says "Posts 01 Nov 26 · October locked"');
   await p.screenshot({ path: path.join(OUT, 'bl-06-sheet-1366.png') });
   const addBtn = p.locator('#acc_sheet button', { hasText: /Add (these \d+ ready lines|this line)/ }).first();
   const readyBefore = flat(await addBtn.innerText().catch(() => ''));

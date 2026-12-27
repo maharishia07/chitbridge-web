@@ -1,0 +1,13 @@
+/* app/cb-tile-list.css — the tiles over a list (app/cb-tile-list.js). The list below is CBList and brings its own look. */
+.cbtl { display: flex; flex-direction: column; gap: 10px; }
+.cbtl-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.cbtl-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; padding: 8px 12px; text-align: left; font: inherit; color: inherit; background: transparent; border: 1px solid var(--line, #d8d8d8); border-radius: 8px; cursor: pointer; }
+.cbtl-tile[aria-pressed='true'] { border-width: 2px; border-color: var(--brand, #1f4fd1); }
+.cbtl-label, .cbtl-count { font-size: 0.85em; color: var(--grey, #5b5b5b); }
+.cbtl-amount { font-variant-numeric: tabular-nums; }
+.cbtl-head { font-weight: 600; }
+@media (max-width: 700px) { .cbtl-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Dues: a late row shows the button of its next step without pointing at it (accounts-page.css hides repeated row buttons until hover) */
+.dl-step[data-step='remind'] [data-testid^='dues-remind-'], .dl-step[data-step='pay'] [data-testid^='dues-pay-'] { opacity: 1 !important; }
+/* the step's button is the first of the pair in every row, so it stands at one x position whether it is Remind or Receive */
+.dl-step[data-step='remind'] [data-testid^='dues-remind-'] { order: -1; }

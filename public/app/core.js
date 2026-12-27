@@ -455,8 +455,8 @@ function catgIdsOf(d) {
  * product in "Dried Fruits". The engine matches ids exactly and stays pure, so the LINE carries its categories AND
  * their ancestors (rules.parent, up the tree). One helper for compose, the product preview and the storefront cart.
  */
-/* ⚠ module-scoped: the guard is about the one READ in flight, not about any one caller */
-var _catgKick = false;
+var _catgKick = false; /* ⚠ module-scoped: the guard is about the one READ in flight, not about any one caller */
+/** the given category ids and every ancestor of each, without repeats */
 function catgWithAncestors(ids) {
   var out = (ids || []).map(String).filter(Boolean),
     seen = {};
@@ -1417,18 +1417,18 @@ async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
           }, 90000)
         : null;
       try {
-        res = await fetch(url, {
+        const send = (how) => fetch(url, {
           signal: _ac ? _ac.signal : undefined,
           method: ep.m,
           cache: 'no-store',
           headers: {
             'Content-Type': 'application/json',
-            'X-Request-Id': _rid,
-            ...(idemKey ? { 'Idempotency-Key': idemKey } : {}),
-            ...(SESSION.token ? { Authorization: 'Bearer ' + SESSION.token } : {}), ...actingHeaders() /* ACC-176b: a page acting for a store names it on every request */
+            'X-Request-Id': how && how.second ? _rid + 'b' : _rid,
+            ...(idemKey && !(how && how.second) ? { 'Idempotency-Key': idemKey } : {}),
+            ...(SESSION.token && !(how && how.noToken) ? { Authorization: 'Bearer ' + SESSION.token } : {}), ...actingHeaders() /* ACC-176b: a page acting for a store names it on every request */
           },
           body: body ? JSON.stringify(body) : undefined
-        }).then((answer) => settleAttempt(ep, attempt, answer));
+        }); /* one gate: the trouble maker, when a test server loaded it, disturbs the call here */ res = await (window.CBTrouble ? window.CBTrouble.around(key, send, body) : send()).then((answer) => settleAttempt(ep, attempt, answer));
       } finally {
         if (_to) clearTimeout(_to);
       }
@@ -1693,5 +1693,5 @@ var CB_DEFS_EP = {
   defListAll: { m: 'GET', p: '/api/definitions?all=1', ok: 'y' }, // the shelf, incl. retired
   defAdd: { m: 'POST', p: '/api/definitions', ok: 'y' },
   defSave: { m: 'PUT', p: '/api/definitions/:id', ok: 'y' }, // rules change => NEW VERSION
-  defRetire: { m: 'DELETE', p: '/api/definitions/:id', ok: 'y' } // retires, never deletes
+  defRetire: { m: 'DELETE', p: '/api/definitions/:id', ok: 'y' }, canSeeCosts: { m: 'GET', p: '/api/entities/me/can-see-costs', ok: 'y' } // retires, never deletes · canSeeCosts [OFFR-04]: may this login see cost and price; here because the catalogue and the quote rounds both ask it
 };

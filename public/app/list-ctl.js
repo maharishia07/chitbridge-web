@@ -2664,13 +2664,13 @@ ctx.pin = cols.filter(function (item) {
   function query(I, why, sort, now) {
     if (!remote(I)) return false;
     clearTimeout(I.qt);
-    var go = function () {
+    var send = function () {
       safe(function () {
-        I.o.remote.onQuery({ why: why || 'search', q: I.r.q, filt: JSON.parse(JSON.stringify(I.r.filt)), sort: sort || curSort(I), group: I.s.group });
+        I.o.remote.onQuery({ why: why || 'search', q: I.r.q, filt: JSON.parse(JSON.stringify(I.r.filt)), sort: sort || I.asked || curSort(I), group: I.s.group });
       });
     };
-    if (now) go();
-    else I.qt = setTimeout(go, 250);
+    if (now) send();
+    else I.qt = setTimeout(send, 250);
     return true;
   }
   function refresh(I, x) {
@@ -2682,7 +2682,7 @@ ctx.pin = cols.filter(function (item) {
         else I.o[item] = x[item];
       });
     }
-    I.nextCache = {};
+    I.nextCache = {}; if (I.asked) root.CBListParts.click.takeAsked(I); /* a server-paged list's heading waits for the rows */
     paintAll(I);
   }
   /* LOAD-ALL (VOLUME-2026-11-20): a list that holds one page of a long range declares loadAll: { incomplete(), run() → Promise }. A search or the CSV needs every row, never the page held:

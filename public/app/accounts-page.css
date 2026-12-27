@@ -117,7 +117,7 @@ h1{margin:0;font-family:var(--f-display,'Bricolage Grotesque',sans-serif);font-s
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .tab{height:40px;padding:0 14px;display:flex;align-items:center;gap:8px;border:1px solid var(--line-3);border-radius:999px;background:var(--surface);color:var(--ink);font-size:13.5px;font-weight:600}
 .tab .n{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
-.tab[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--ground)}
+.tab[aria-pressed="true"],#bk_body .tab[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--ground)}
 .tab[aria-pressed="true"] .n{color:var(--tab-n)}
 .bills{display:flex;flex-direction:column;gap:8px}
 .step{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line-3);font-size:12px;font-weight:700;background:var(--panel,#F3EFE6);color:var(--ink-2);justify-self:end}
@@ -212,7 +212,7 @@ body:has(.bk-scroll,.ov-pics) .content{flex:1 1 auto;min-height:0;padding-bottom
 .pe-check{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-bottom:1px solid var(--line-2);font-size:14px}
 .pe-check.ok>span:first-child{color:var(--green-d)}.pe-check.bad>span:first-child{color:var(--red-i)}.pe-check.warn>span:first-child{color:var(--amber-i)}
 .pe-tab{height:40px;padding:0 14px;display:flex;align-items:center;gap:8px;border:1px solid var(--line-3);border-radius:999px;background:var(--surface);color:var(--ink);font-size:13.5px;font-weight:600}
-.pe-tab[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--ground)}
+.pe-tab[aria-pressed="true"],#bk_body .pe-tab[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--ground)}
 .pe-bank{display:flex;flex-direction:column;gap:12px}
 @media (max-width:620px){.pe-card{padding:12px}#bk_body .pe-fix,#bk_body .pe-bar button,#bk_body .pe-card .supacts button,.pe-tab{min-height:44px}#bk_body .pe-card .supacts button{flex:1 1 100%}}
 
@@ -239,7 +239,7 @@ dialog.sheet.wide .mbody{flex:1 1 auto;min-height:0;max-height:none}
 dialog.sheet.wide .bks-lines{max-height:none;flex:1 1 auto}
 dialog.sheet .mfoot .bks-keep{margin-inline-end:auto;align-self:center;font-size:12.5px;color:var(--muted)}
 @media (max-width:700px){dialog.sheet.wide{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}dialog.sheet.wide .mfoot .bks-keep{flex:1 1 100%}}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;max-width:min(520px,92vw)}
+#toast{position:fixed;left:50%;bottom:calc(20px + var(--cb-band,0px));transform:translateX(-50%);z-index:60;max-width:min(520px,92vw)}
 #toast .toast{background:var(--ink);color:var(--ground);padding:12px 16px;border-radius:10px;font-size:14px;box-shadow:var(--shadow-toast)}
 #toast .toast.err{background:var(--red-i)}
 #toast .toast.warn{background:var(--amber-i)}
@@ -295,9 +295,8 @@ body.lg-on.lg-sel .titlebar{display:none}   /* the list's own title row is the v
 .bkh-files{margin-top:8px}.bkh-files summary{cursor:pointer;min-height:32px;display:list-item;list-style-position:inside;line-height:32px;font-size:13px;color:var(--muted-2)}
 .bkh-trail{display:flex;align-items:center;gap:8px;min-height:24px;font-size:13.5px}
 .bkh-trail .bkh-back{flex:none;white-space:nowrap} /* R6 16: "← Bank" never wraps to two lines over the heading at 390 */
-.pe-bank.bk-loaded .pe-card.bks:has(.bkh-trail){padding:0;border:0;background:none;box-shadow:none}
+.pe-bank.bk-loaded .pe-card.bks:has(.bkh-trail){padding:0;border:0;background:none;box-shadow:none;margin-bottom:-8px}
 #bk_body .bkh-trail .bkh-back{min-height:24px;height:24px;padding:0 10px;font-size:13px}
-.pe-bank.bk-loaded .pe-card.bks:has(.bkh-trail){margin-bottom:-8px}
 .pe-bank.bk-home [data-testid="bank-form"] .pe-form,.pe-bank.bk-home [data-testid="bank-private"]{display:none}
 .pe-bank.bk-home [data-testid="bank-form"]:not(:has(#bk_out:not(:empty))){display:none}
 .bks-grid,.bks-files{border-collapse:collapse;width:100%;font-size:13px}
@@ -407,7 +406,6 @@ body.bk-on #bkl_bank>.cbl{flex:1 1 auto;min-height:0}
 .bks-lines .bd-group td{padding:4px 8px;background:var(--sub)}
 .bks-lines .bd-open{min-height:32px;margin-inline-start:6px;padding:2px 10px}
 .bks-lines .bd-row.bd-is-open{background:var(--sub)}
-.bks-lines .bd-table th{position:static}
 .bks-lines .bd-table{width:100%;border-collapse:collapse;font-size:13px}
 .bks-lines .bd-table th{position:sticky;top:0;background:var(--sub);text-align:left;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .bks-lines .bd-table td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -452,6 +450,16 @@ body.bk-on #bkl_bank>.cbl{flex:1 1 auto;min-height:0}
   #bk_body [data-testid="pr-close-card"] .supacts{margin:0}
   #bk_body .pe-fold{max-width:none;padding:6px 14px;margin:6px 0 0;gap:4px}#bk_body .pe-fold>summary{cursor:pointer}#bk_body .pe-notes{margin:0;padding-inline-start:18px;list-style:disc;display:flex;flex-direction:column;gap:4px}#pr_host:has(>[data-testid="pr-basis"][open])>.pe-sticky-foot{position:static;box-shadow:none}/* the opened notes are never under the Close card */
 }
+/* a short wide window (1138x640): the Close box stands beside the boxes table, the folded notes above it - the table reaches the window foot and six boxes are read */
+@media (min-width:1137px) and (max-height:700px){ /* 1137: the narrowest window that leaves the table its 621 px beside the box (below it the list draws cards) */
+  #bk_body #pr_host:has(>[data-testid="pr-close-card"]){display:grid;grid-template-columns:minmax(0,1fr) 178px;grid-template-rows:auto auto auto 1fr;column-gap:8px;align-content:start}
+  #bk_body #pr_host:has(>[data-testid="pr-close-card"])>*{grid-column:1/-1;min-width:0}
+  #bk_body #pr_host:has(>[data-testid="pr-close-card"])>#pr_list{grid-column:1;grid-row:span 2}
+  #bk_body #pr_host>.pe-fold:not([open]),#bk_body #pr_host>[data-testid="pr-close-card"].pe-card{grid-column:2;align-self:start}
+  #bk_body #pr_host>[data-testid="pr-close-card"].pe-card{position:static;box-shadow:none;flex-direction:column;align-items:stretch;gap:6px;padding:8px}
+  #bk_body #pr_host>[data-testid="pr-close-card"] .supacts button{white-space:normal;width:100%;padding-inline:6px}
+}
+
 /* the repeat rule (Athi 21 Nov): an action that is the same on every row shows on the row you point at or tab into, not 40 times down the page (Dues: Receive and Remind x40). Opacity, not display: a keyboard still reaches it and the row does not jump. A touch screen has no pointing, so it keeps them. */
 @media (hover:hover){.cbl-list:has(.cbl-row~.cbl-row~.cbl-row~.cbl-row) .cbl-row:not(:hover):not(:focus-within) [data-testid^="dues-pay-"],.cbl-list:has(.cbl-row~.cbl-row~.cbl-row~.cbl-row) .cbl-row:not(:hover):not(:focus-within) [data-testid^="dues-remind-"]{opacity:0}}/* RW1-15 (Athi 21 Nov: at most 3 repeats a screen): a list of 3 rows or fewer shows the action on every row, never a blank column; only a list of 4+ rows keeps it for the row pointed at */
 

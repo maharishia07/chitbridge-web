@@ -51,7 +51,7 @@ function answer(days, nodate) {
     const in_minor = items.filter((x) => /_in$/.test(x.kind)).reduce((t, x) => t + x.amount_minor, 0), out_minor = items.filter((x) => !/_in$/.test(x.kind)).reduce((t, x) => t + x.amount_minor, 0);
     bal += in_minor - out_minor; inT += in_minor; outT += out_minor;
     if (bal < low.balance_minor) low = { date, balance_minor: bal };
-    if (bal < 0 && !short) short = { date, short_minor: -bal, balance_minor: bal, driver: { kind: 'due_out', ref: 'PB-1', name: 'Sri Traders', amount_minor: 9000000 }, words: 'On ' + DMY(date) + ' you will be ₹15,000 short — Sri Traders’ ₹90,000 is due that day.' };
+    if (bal < 0 && !short) short = { date, short_minor: -bal, balance_minor: bal, driver: { kind: 'due_out', ref: 'PB-1', name: 'Sri Traders', amount_minor: 9000000 }, words: 'On ' + DMY(date) + ' you will be ₹15,000 short: Sri Traders’ ₹90,000 is due that day.' };
     rows.push({ date, in_minor, out_minor, balance_minor: bal, items });
   }
   const gstDue = days === 30 ? dayN(20) : dayN(45);
@@ -59,7 +59,7 @@ function answer(days, nodate) {
     : { payable_minor: 800000, owed_total_minor: 800000, form: 'GSTR-3B', short: 'GST', due_date: gstDue, counted: days === 30, estimated: false, why: null };
   return { asOf: dayN(0), days, from: dayN(0), to: dayN(days - 1), currency: 'INR', opening_minor: 5000000, drawer_minor: 1000000, bank_minor: 4000000, in_transit: [{ role: 'card', code: '1520', name: 'Card settlements', balance_minor: 92400 }], in_transit_minor: 92400, headline_includes: [], headline_minor: 5000000, overdraft_minor: 0, overdraft_words: null, opening: [{ role: 'cash', code: '1400', name: 'Cash', balance_minor: 1000000 }, { role: 'bank', code: '1500', name: 'Bank', balance_minor: 4000000 }],
     in_minor: inT, out_minor: outT, closing_minor: bal, lowest: low, shortfall: short, words: short.words,
-    uncounted: { overdue_in_minor: 1200000, overdue_parties: 1, disputed_in_minor: 0, disputed_out_minor: 0, words: '₹12,000 overdue from 1 party is not counted until it is promised or paid.' },
+    uncounted: { overdue_in_minor: 1200000, overdue_parties: 1, disputed_in_minor: 0, disputed_out_minor: 0, words: '₹12,000 late from 1 customer is not counted until it is promised or paid.' },
     gst, series: rows };
 }
 
@@ -97,7 +97,7 @@ W.run('finance-cash', async (w) => {
   await w.step('C1', 'Finance -> Cash -> the shortfall sentence is on top, word for word the server\'s; the Cash nav is the current one', async () => {
     /* R8-19 (web #893): a shortfall is drawn with a leading warning mark (cap-finance-cash.js fcWhereHtml); the words after the mark are the server's, byte for byte */
     const shown = await txt('[data-testid="fc-words"]'), mark = /^⚠ /.test(shown), words = shown.replace(/^⚠ /, ''), cur = await page.locator('[data-testid="fin-nav-cash"][aria-current="page"]').count();
-    return { ok: words === 'On ' + DMY(D3) + ' you will be ₹15,000 short — Sri Traders’ ₹90,000 is due that day.' && mark && cur === 1, saw: '"' + shown + '"; nav current ' + cur };
+    return { ok: words === 'On ' + DMY(D3) + ' you will be ₹15,000 short: Sri Traders’ ₹90,000 is due that day.' && mark && cur === 1, saw: '"' + shown + '"; nav current ' + cur };
   });
   await w.step('C2', 'Cash -> the page asked for 7 days and only READ: nothing was written', async () => {
     return { ok: /days=7/.test(S.asked[0] || '') && S.writes.length === 0, saw: 'asked ' + (S.asked[0] || 'nothing') + '; writes ' + S.writes.length };
@@ -130,9 +130,9 @@ W.run('finance-cash', async (w) => {
     const t = await txt('[data-testid="fc-next-' + d1 + '"]');
     return { ok: /Cheque in hand 000777/.test(t) && /Mala Stores/.test(t) && /5,000/.test(t), saw: '"' + t.slice(0, 120) + '"' };
   });
-  await w.step('C7', 'Cash -> what is left out is said: "₹12,000 overdue from 1 party is not counted…" (honest numbers)', async () => {
+  await w.step('C7', 'Cash -> what is left out is said: "₹12,000 late from 1 customer is not counted…" (honest numbers)', async () => {
     const t = await txt('[data-testid="fc-uncounted"]');
-    return { ok: /₹12,000 overdue from 1 party is not counted until it is promised or paid\./.test(t), saw: '"' + t + '"' };
+    return { ok: /₹12,000 late from 1 customer is not counted until it is promised or paid\./.test(t), saw: '"' + t + '"' };
   });
   await w.step('C8', 'Cash -> 30 days -> the page asks the server again (days=30), the money days only (today + 3 + the GST day), the GST chip now says the challan is inside the window', async () => {
     await page.click('[data-testid="fc-days-30"]'); await page.waitForTimeout(700);

@@ -86,7 +86,7 @@ const bkaWaitHtml = () => bkaCard('bank-add-wait', '<span class="bkh-sk" style="
 /** step 2, only when the account is not certain: bank accounts only, nothing chosen for the person */
 function bkaAccountHtml() {
   const options = BANK_ADD.options;
-  if (!options.length) return bkaCard('bank-add-account-step', '<p class="bka-q">' + bkstE(tx('There is no bank account to keep this for yet.')) + '</p>' + bkaNot() + '');
+  if (!options.length) return bkaCard('bank-add-account-step', '<p class="bka-q">' + bkstE(tx('There is no bank account to keep this for yet.')) + '</p>' + (typeof bankNewButton === 'function' ? bankNewButton('bank-add-account-new') : '') + bkaNot() + '');
   return bkaCard('bank-add-account-step',
     '<p class="bka-q">' + bkstE(tx('Which account is this?')) + '</p><p class="pe-note">' + bkstE(BANK_ADD.file.name + ' · ' + txn('{count} line', '{count} lines', BANK_ADD.parsed.lines.length)) + '</p>' +
     peSel('bka_pick', [['', tx('Choose an account')]].concat(options.map((one) => [one.code, one.name])), '', '') +
@@ -120,7 +120,7 @@ function bkaDoneHtml() {
 /** the page: ← Bank, the stepper, the step's card, and the slot every refusal is said in */
 function bankAddPageHtml() {
   const body = BANK_ADD.busy && BANK_ADD.step !== 3 ? bkaWaitHtml() : [bkaFileHtml, bkaAccountHtml, bkaChecksHtml, bkaDoneHtml][BANK_ADD.step - 1]();
-  return '<div class="bka" data-testid="bank-add-page"><nav class="bkh-trail"><button data-cbsid="BKS014-B92" type="button" class="bks-btn bkh-back" data-testid="bank-add-back" onclick="bankAddLeave()">← ' + bkstE(tx('Bank')) + '</button></nav>' +
+  return '<div class="bka" data-testid="bank-add-page">' +
     '<h3>' + bkstE(tx('Add a statement')) + '</h3>' + bkaStepsHtml() + body + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div></div>';
 }
 /** the host takes the page when #bank/add is open (and the person may add); false = the Bank page is drawn */

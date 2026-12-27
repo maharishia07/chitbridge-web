@@ -66,7 +66,7 @@
   function basOverdueWords(r) {
     var o = r.bas && r.bas.overdue;
     if (!o) return '';
-    return practiceKit.translate('overdue') + ': ' + (o.label || o.form) + ' · ' + practiceKit.translate('due') + ' ' + practiceKit.dayWords(o.due) + (o.n > 1 ? ' (+' + (o.n - 1) + ')' : '');
+    return root.CBReturnWords.short(o.n, o);
   }
   function basCell(r) {
     var late = basOverdueWords(r);
@@ -281,10 +281,8 @@
   }
   /** the oldest late return, the same shape as the next one due: the day it was due, then the form, how late (the server's count) and the period */
   function lateCard(bas, late) {
-    var say = practiceKit.escapeHtml, tell = practiceKit.translate, form = late.form || bas.form || '';
-    var days = late.days_late == null ? '' : say(late.days_late) + ' ' + say(tell('days late'));
-    var period = late.label ? say(late.label) + (late.n > 1 ? ' (+' + say(late.n - 1) + ')' : '') : ''; /* sum-ok: how many more late returns than the one named */
-    return card('return', say(tell('Return late')), say(practiceKit.dayWords(late.due)), [say(form), days, period].filter(Boolean).join(' · '), true);
+    var say = practiceKit.escapeHtml, tell = practiceKit.translate, oldest = Object.assign({}, late, { form: late.form || bas.form || '' });
+    return card('return', say(tell('Return late')), say(practiceKit.dayWords(late.due)), say(root.CBReturnWords.sentence(late.n, oldest)), true);
   }
   /** the return: the oldest late one in amber, else the next one due */
   function returnCard(client) {

@@ -32,7 +32,7 @@ for (const [picked, engine, shown, have, title] of cases) {
   ok(picked + ' -> ' + shown + ' ' + engine + 's, titled "' + title + '", running bucket hatched');
 }
 OVERVIEW.period = 'mtd'; OVERVIEW.trend = null;
-assert(ovSalesCards(a).includes('Sales by month, tax in'), 'a refused trend read keeps the overview months'); ok('no series read: the overview months stay');
+assert(ovSalesCards(a).includes('Sales by month, including tax'), 'a refused trend read keeps the overview months'); ok('no series read: the overview months stay');
 ctx.OVERVIEW = OVERVIEW; const sw = ovCmpSelect();
 assert(/value="last_year"[^>]*>Same time last year/.test(sw) && /value="average" disabled/.test(sw), 'average greyed'); ok('compare switch: last year ready, recent average greyed with its sentence');
 assert(!/reduce\(|\/ *slots\.length|sum\(/.test(read('public/app/cap-books-overview.js')), 'no sum or average in the page'); ok('no second sum in the page');

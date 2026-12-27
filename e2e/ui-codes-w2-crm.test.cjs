@@ -23,11 +23,11 @@ const CODES = [
   ['app/cap-quotes.js', 'SCR060-B01', 'button', 'data-testid="quote-accept-'],
   ['app/cap-quotes.js', 'SCR060-B02', 'button', 'data-testid="quote-counter-'],
   ['app/cap-quotes.js', 'SCR060-B03', 'button', 'data-testid="quote-reject-'],
-  ['app/cap-quotes.js', 'SCR060-I01', 'input', 'data-f="quantity"'],
-  ['app/cap-quotes.js', 'SCR060-I02', 'input', 'data-testid="quote-price-'],
-  ['app/cap-quotes.js', 'SCR060-T01', 'textarea', 'data-testid="quote-note"'],
-  ['app/cap-quotes.js', 'SCR060-B04', 'button', 'data-testid="quote-send"'],
-  ['app/cap-quotes.js', 'CMP003', 'button', 'data-testid="quote-cancel"'],
+  ['app/cap-quotes-form.js', 'SCR060-I01', 'input', 'data-f="quantity"'],
+  ['app/cap-quotes-form.js', 'SCR060-I02', 'input', 'data-testid="quote-price-'],
+  ['app/cap-quotes-form.js', 'SCR060-T01', 'textarea', 'data-testid="quote-note"'],
+  ['app/cap-quotes-form.js', 'SCR060-B04', 'button', 'data-testid="quote-send"'],
+  ['app/cap-quotes-form.js', 'CMP003', 'button', 'data-testid="quote-cancel"'],
   ['app/cap-quotes.js', 'SCR060-B05', 'button', 'data-testid="quote-price-new"'],
   ['app/cap-quotes.js', 'SCR060-B06', 'button', 'data-testid="quote-ask-again"'],
   ['app/cap-showcase.js', 'SCR061-B01', 'button', 'type="button"'],
@@ -46,6 +46,7 @@ const HEADERS = [
   ['app/cap-showcase.js', [/cap-crm-groups\.js/, /cap-admin\.js/], [/cart\.js/]],
   ['app/showcase-templates.js', [/shop\.html/, /cap-showcase\.js/], [/cap-definitions/, /cap-mis-trend/]],
   ['app/cap-quotes.js', [/chit-sheet\.js/, /tasks\.html/]],
+  ['app/cap-quotes-form.js', [/cap-quotes\.js/, /tasks\.html/]], /* the form of the rounds, in its own file (ORD-113) */
   ['app/cap-tasks.js', [/cap-dispute\.js/, /cap-assist\.js/]],
   ['app/shop-privacy.js', [/shop\.html/]],
   ['crm.html', [/manifest/, /Marketing/]]
@@ -74,7 +75,7 @@ for (const [f, code, tag, marker] of CODES) {
   check(!!found && found.name === tag && found.body.indexOf(marker) >= 0, f + ' ' + code + ' sits in its own <' + tag + '> (' + marker + ')');
 }
 const seen = {};
-for (const f of ['app/cap-quotes.js', 'app/cap-showcase.js', 'app/showcase-templates.js']) {
+for (const f of ['app/cap-quotes.js', 'app/cap-quotes-form.js', 'app/cap-showcase.js', 'app/showcase-templates.js']) {
   for (const m of text(f).matchAll(/data-cbsid="((?:SCR|CMP)\d{3}(?:-[A-Z]\d{2})?)"/g)) seen[m[1]] = (seen[m[1]] || 0) + 1;
 }
 const dup = Object.keys(seen).filter((c) => seen[c] > 1);

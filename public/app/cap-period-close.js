@@ -224,3 +224,7 @@ function peBasExport(pick) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);
 }
+/** the period a link names (?period=, a late return on Risk & Compliance), or nothing */
+function peLinkedPeriod() {
+  return typeof location !== 'undefined' && /[?&]period=/.test(location.search) ? { period: new URLSearchParams(location.search).get('period') } : null;
+}
