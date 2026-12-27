@@ -1,6 +1,6 @@
 /* bank-flow-tax-live.cjs - step 2's tax questions, on a SIT box. env: SHOP, API, OUT; CASE = registered (default) | unregistered (the shop's registration is set to no first).
  * HAND  five fuel lines 64.20, 72.35, 55.95, 118.50, 131.00 = 442.00. Registered, taxable, tick empty: GST 5.84 + 6.58 + 5.09 = 17.51 claimed, 10.77 + 11.91 = 22.68 waits.
- *       Not registered: no tax kind is asked, 442.00 is cost, no tax key is sent.
+ *       Not registered: the kind is picked too (the engine asks it), 442.00 is cost, no GST claimed or waiting. Both: then one line 55.00 answered by a saved rule; books 497.00.
  * CALLED BY a SIT box (not CI). CARD 16-finance/bank-reconciliation-and-bank-rail */
 'use strict';
 // @type: system
@@ -15,6 +15,66 @@ const ok = (cond, message) => { if (cond) { pass++; console.log('  ok  ' + messa
 const text = async (page, testid) => flat(await page.locator(id(testid)).first().innerText().catch(() => ''));
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, CASE + '-' + name + '.png'), fullPage: true });
 const CSV = 'Date,Description,Debit,Credit,Balance\n01/12/2026,FUEL DEPOT,64.20,,-64.20\n03/12/2026,FUEL DEPOT,72.35,,-136.55\n05/12/2026,FUEL DEPOT,55.95,,-192.50\n07/12/2026,FUEL DEPOT,118.50,,-311.00\n09/12/2026,FUEL DEPOT,131.00,,-442.00';
+
+/* the page's own sentence of the two balances */
+const money = async (page) => (flat(await page.locator('#content').innerText()).match(/Statement A\$.{0,110}/) || [''])[0].split(' Find ')[0];
+/* add a statement and open December's lines that need an answer */
+async function statement(page, name, csv) {
+  await page.evaluate(() => { location.hash = '#bank'; window.bankAddOpen(); });
+  await page.waitForSelector(id('bank-add-file'), { state: 'attached', timeout: 20000 });
+  await page.setInputFiles(id('bank-add-file'), { name, mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  for (let turn = 0; turn < 6 && !(await page.locator(id('bank-add-keep')).count()); turn++) {
+    await page.waitForSelector(id('bank-add-keep') + ', ' + id('bank-add-pick-go') + ', ' + id('bank-currency-go'), { timeout: 30000 });
+    if (await page.locator(id('bank-currency-go')).count()) await page.click(id('bank-currency-go'));
+    else if (await page.locator(id('bank-add-pick-go')).count()) {
+      const first = await page.locator(id('bka_pick') + ' option').evaluateAll((list) => (list.filter((one) => one.value)[0] || {}).value || '');
+      await page.selectOption(id('bka_pick'), first);
+      await page.click(id('bank-add-pick-go'));
+    }
+    await page.waitForTimeout(800);
+  }
+  await page.click(id('bank-add-keep'));
+  await page.waitForSelector(id('bank-add-guesses'), { timeout: 30000 });
+  await page.click(id('bank-add-guesses'));
+  await page.waitForTimeout(4000);
+  await page.evaluate(() => { location.hash = '#bank'; });
+  await page.reload();
+  await page.waitForSelector(id('bank-flow-home'), { timeout: 40000 });
+  await page.locator('[data-testid^="bank-flow-open-"]').first().click();
+  await page.click(id('bank-flow-month-2026-12'));
+  await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
+  await page.click(id('bank-flow-step-needs'));
+  await page.waitForSelector(id('bank-flow-pick'), { timeout: 30000 });
+  await page.waitForTimeout(3000);
+}
+/* one line answered by a rule saved here: 55.00 more, books 497.00 */
+async function ruleLine(page) {
+  await statement(page, 'clean.csv', 'Date,Description,Debit,Credit,Balance\n15/12/2026,GLOBEX WINDOW CLEAN,55.00,,-497.00');
+  await page.locator(id('bank-flow-line')).filter({ hasText: 'WINDOW CLEAN' }).locator(id('bank-flow-answer')).click();
+  await page.click(id('bank-flow-rule'));
+  await page.waitForSelector(id('bkw-window'), { timeout: 10000 });
+  await page.fill(id('bkw-value1'), 'window clean');
+  await page.fill(id('bkw-value2'), '60.00');
+  await page.selectOption(id('bkw-post'), { label: (await page.locator(id('bkw-post') + ' option').allInnerTexts()).filter((one) => /clean|repair|maintenance|office/i.test(one))[0] });
+  const tax = page.locator(id('bkw-tax'));
+  if (await tax.count()) await tax.selectOption(await tax.locator('option').evaluateAll((list) => (list.filter((one) => /^taxable/i.test(one.textContent.trim()))[0] || list[1] || {}).value || ''));
+  await page.click(id('bkw-save'));
+  await page.waitForSelector(id('bank-flow-your-rule'), { timeout: 20000 });
+  ok(true, 'a saved rule answers the line');
+  if (!/1 of 1 selected/.test(await text(page, 'bank-flow-bar'))) await page.click(id('bank-flow-all'));
+  await page.waitForTimeout(1500);
+  await shot(page, '6-rule');
+  console.log('  .. rule bar: ' + (await text(page, 'bank-flow-bar')));
+  await page.click(id('bank-flow-accept'));
+  await page.waitForTimeout(2000);
+  const sure = page.getByRole('button', { name: 'Confirm', exact: true });
+  if (await sure.count()) { await sure.last().click(); await page.waitForTimeout(2500); }
+  await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
+  await page.waitForTimeout(12000);
+  const after = await money(page);
+  console.log('  .. rule after: ' + after);
+  ok(/books A\$497\.00 overdrawn/i.test(after) && !/ more| less/.test(after), 'the rule line is in the books: books 497.00 overdrawn, no difference left');
+}
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
@@ -34,30 +94,7 @@ const CSV = 'Date,Description,Debit,Credit,Balance\n01/12/2026,FUEL DEPOT,64.20,
     await page.waitForTimeout(6000);
     await page.evaluate(() => { location.hash = '#bank'; window.bankAddOpen(); });
     await page.waitForSelector(id('bank-add-file'), { state: 'attached', timeout: 20000 });
-    await page.setInputFiles(id('bank-add-file'), { name: 'fuel.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
-    for (let turn = 0; turn < 6 && !(await page.locator(id('bank-add-keep')).count()); turn++) {
-      await page.waitForSelector(id('bank-add-keep') + ', ' + id('bank-add-pick-go') + ', ' + id('bank-currency-go'), { timeout: 30000 });
-      if (await page.locator(id('bank-currency-go')).count()) await page.click(id('bank-currency-go'));
-      else if (await page.locator(id('bank-add-pick-go')).count()) {
-        const first = await page.locator(id('bka_pick') + ' option').evaluateAll((list) => (list.filter((one) => one.value)[0] || {}).value || '');
-        await page.selectOption(id('bka_pick'), first);
-        await page.click(id('bank-add-pick-go'));
-      }
-      await page.waitForTimeout(800);
-    }
-    await page.click(id('bank-add-keep'));
-    await page.waitForSelector(id('bank-add-guesses'), { timeout: 30000 });
-    await page.click(id('bank-add-guesses'));
-    await page.waitForTimeout(4000);
-    await page.evaluate(() => { location.hash = '#bank'; });
-    await page.reload();
-    await page.waitForSelector(id('bank-flow-home'), { timeout: 40000 });
-    await page.locator('[data-testid^="bank-flow-open-"]').first().click();
-    await page.click(id('bank-flow-month-2026-12'));
-    await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
-    await page.click(id('bank-flow-step-needs'));
-    await page.waitForSelector(id('bank-flow-pick'), { timeout: 30000 });
-    await page.waitForTimeout(3000);
+    await statement(page, 'fuel.csv', CSV);
     await page.click(id('bank-flow-all'));
     await page.waitForTimeout(1000);
     const account = await page.locator(id('bank-flow-common-account') + ' option').evaluateAll((list) => (list.filter((one) => /fuel|motor|vehicle|sundry/i.test(one.textContent))[0] || {}).value || '');
@@ -65,13 +102,12 @@ const CSV = 'Date,Description,Debit,Credit,Balance\n01/12/2026,FUEL DEPOT,64.20,
     await page.selectOption(id('bank-flow-common-account'), account);
     await page.waitForTimeout(2000);
     const kind = page.locator(id('bank-flow-common-tax_kind'));
-    if (CASE === 'unregistered') ok(!(await kind.count()), 'no tax kind is asked of a shop that is not registered');
-    else {
-      await shot(page, '1-kind');
-      if (!(await kind.inputValue())) ok(/Choose the GST kind/.test(await text(page, 'bank-flow-need')), 'a missing kind is called by its name (saw ' + (await text(page, 'bank-flow-need')) + ')');
-      await kind.selectOption(await kind.locator('option').evaluateAll((list) => (list.filter((one) => /^taxable/i.test(one.textContent.trim()))[0] || {}).value || ''));
-    }
+    await shot(page, '1-kind');
+    ok((await kind.count()) === 1, 'the GST kind is offered beside the account');
+    if (!(await kind.inputValue())) ok(/Choose the GST kind/.test(await text(page, 'bank-flow-need')), 'a missing kind is called by its name (saw ' + (await text(page, 'bank-flow-need')) + ')');
+    await kind.selectOption(await kind.locator('option').evaluateAll((list) => (list.filter((one) => /^taxable/i.test(one.textContent.trim()))[0] || {}).value || ''));
     await page.waitForTimeout(2000);
+    console.log('  .. before: ' + (await money(page)));
     await shot(page, '2-bar');
     console.log('  .. bar: ' + (await text(page, 'bank-flow-bar')));
     await page.click(id('bank-flow-accept'));
@@ -87,8 +123,12 @@ const CSV = 'Date,Description,Debit,Credit,Balance\n01/12/2026,FUEL DEPOT,64.20,
     await shot(page, '4-added');
     const body = sent.join(' '), waits = (body.match(/"tax_invoice":"not_asked"/g) || []).length, taxed = (body.match(/"input_tax_minor":\d+/g) || []).map((one) => +one.split(':')[1]);
     console.log('  .. sent tax: ' + taxed.join(' ') + ' | not asked: ' + waits);
-    if (CASE === 'unregistered') ok(sent.length > 0 && !taxed.length && !/tax_invoice|tax_kind/.test(body), 'no tax key is sent');
+    const after = await money(page);
+    console.log('  .. after: ' + after);
+    ok(/books A\$442\.00 overdrawn/i.test(after) && !/ more| less/.test(after), 'the five are in the books: books 442.00 overdrawn, no difference left');
+    if (CASE === 'unregistered') ok(sent.length > 0 && !taxed.some((one) => one > 0) && !waits, 'no GST is claimed and none waits');
     else ok(taxed.reduce((sum, one) => sum + one, 0) === 4019 && waits === 2, 'five GST figures of 40.19 in all go out, two marked not asked (saw ' + taxed.join(' ') + ', ' + waits + ')');
+    await ruleLine(page);
     await page.evaluate(() => { location.hash = '#gstclose'; });
     await page.waitForTimeout(9000);
     const quarter = page.locator('#content select').filter({ hasText: 'FY27 Q2' }).first();
