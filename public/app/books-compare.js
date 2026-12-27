@@ -140,10 +140,17 @@
     return Object.assign({}, reply, { columns: columns.slice(from), by_line: Object.assign({}, lines, { income: (lines.income || []).map(cut), expense: (lines.expense || []).map(cut) }), dropped: from });
   }
 
-  /** the quiet line under the table when columns were left out */
+  var quiet = function (testid, words) {
+    return '<div class="muted" data-testid="' + testid + '" style="font-size:12px;margin-top:4px">' + root.esc(words) + '</div>';
+  };
+
+  /** the quiet lines under the table: the columns left out, and in words why a period has no change (a dash alone says nothing, above all on a phone) */
   function note(reply) {
-    if (!reply.dropped || !reply.books_from) return '';
-    return '<div class="muted" data-testid="cmp-begins" style="font-size:12px;margin-top:4px">' + root.esc(root.tx('Your books begin') + ' ' + root.shopDay(reply.books_from)) + '</div>';
+    var lines = reply.dropped && reply.books_from ? quiet('cmp-begins', root.tx('Your books begin') + ' ' + root.shopDay(reply.books_from)) : '';
+    (reply.columns || []).forEach(function (column) {
+      if (column.change_why) lines += quiet('cmp-why', heading(Object.assign({}, column, { partial: false, before_books: false }), reply.by) + ': ' + root.tx('no change shown') + ', ' + root.tx(column.change_why));
+    });
+    return lines;
   }
 
   /** on a phone the table opens at its newest period */
