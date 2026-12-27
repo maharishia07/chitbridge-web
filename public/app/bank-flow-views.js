@@ -1,6 +1,6 @@
 /* app/bank-flow-views.js — step 2 of the Bank flow, the one choice above the list: To answer · For later · Answered, so a line put off or added by mistake is always found again.
  * ID        BKS014
- * OWNS      bflViews (the lines of each choice) · bflViewRows (the ones a tick and Accept reach) · bflViewSelect (the drop-down with the counts) · bflViewWithoutList · bflTieHtml (the lines the three do not hold) · bflShow · bflAnsweredHtml (the lines already in the books: what did it, and Undo)
+ * OWNS      bflSaid (what Accept will post for a line, in words) · bflViews (the lines of each choice) · bflViewRows (the ones a tick and Accept reach) · bflViewSelect (the drop-down with the counts) · bflViewWithoutList · bflTieHtml (the lines the three do not hold) · bflShow · bflAnsweredHtml (the lines already in the books: what did it, and Undo)
  * CALLED BY bank-flow-pick.js (bflPickHtml, bflTickAll, bflCommon, bflAccept)
  * FLOW      the page's ONE grouping (bghGroups) ──▶ open lines (bflPickRows), less or only the ones put off (bghLater) · 'done' lines ──▶ a table; Undo is the old page's own (bankMayUndo, bkbLineAct)
  * ⭐ NOTHING IS WORKED OUT OR POSTED HERE: every amount is the statement line's own, the account is the books entry's own words.
@@ -9,6 +9,42 @@
  * RISK      money (which lines the Accept can reach; the door to Undo)
  */
 'use strict';
+/** who the money is from or to, in words */
+const bflWho = (isIn, name) => txf(isIn ? 'Received from {name}' : 'Paid to {name}', { name });
+/** the name of the customer or supplier a proposal names; '' when the page holds none */
+function bflPartyName(item) {
+  const id = item.event && item.event.party, known = id && typeof bkshParties === 'function' ? bkshParties().find((one) => one.id === id) : null;
+  return (item.party && item.party.name) || item.partyName || (known ? partyNameOf(known) : '');
+}
+/** the other end of a transfer: the page's own words for cash, else the ledger's name; '' when the page holds no name */
+function bflTransferWords(event, out) {
+  const fixed = bkbWords['contra:' + event.from + '>' + event.to];
+  if (fixed) return tx(fixed);
+  const code = String((out ? event.to : event.from) || ''), hit = (BANK_PAGE.accts || []).find((one) => String(one.code) === code || one.role === code);
+  return hit ? txf(out ? 'Transfer to {name}' : 'Transfer from {name}', { name: hit.name }) : '';
+}
+/** kinds that are whole in their own words */
+const BFL_KIND_SAID = { tax_payment: 'Tax paid to the tax office', loan_taken: 'Loan received', loan_repaid: 'Loan repaid', walkin_day: 'Sales paid into the bank' };
+/** the kinds that need the name of who */
+const BFL_PARTY_KINDS = { payment_received: 'Invoice {no}', payment_made: 'Bill {no}', sale_bill: '', return: '', cheque_dishonoured: '' };
+/** WHAT Accept will post for a line, in the page's words; '' = nothing to show, and a line with nothing to show is never ready */
+function bflSaid(item) {
+  const event = item.event;
+  if (!event) return '';
+  const name = bflPartyName(item), out = item.line.debit_minor > 0; /* sum-ok: a zero test: is the line money out */
+  const fresh = item.party && item.party.status === 'new' ? ' (' + tx(item.party.kind === 'supplier' ? 'new supplier' : 'new customer') + ')' : '';
+  const who = name ? bflWho(!out, name) + fresh : '';
+  if (event.class) return [typeof bgbAccountName === 'function' ? bflNamed(event.class, bgbAccountName(bulkChart(), event.class) || event.class) : '', who].filter(Boolean).join(' · ');
+  if (event.type in BFL_PARTY_KINDS) {
+    if (!who) return '';
+    const bills = (item.against || []).map((one) => one.bill_no).filter(Boolean).join(', ');
+    const kind = event.type === 'cheque_dishonoured' ? tx('Returned cheque') : event.type === 'return' ? tx('Refund of a sale') : event.type === 'sale_bill' ? tx('A sale') : '';
+    return [kind, who, bills && BFL_PARTY_KINDS[event.type] ? txf(BFL_PARTY_KINDS[event.type], { no: bills }) : ''].filter(Boolean).join(' · ');
+  }
+  if (event.type === 'contra') return bflTransferWords(event, out);
+  if (event.type === 'manual') return event.drawings ? tx('Drawings') : '';
+  return BFL_KIND_SAID[event.type] ? tx(BFL_KIND_SAID[event.type]) : '';
+}
 /** the month's lines the books already hold */
 function bflDoneItems(month) {
   return [].concat(...(bghGroups().done || []).map((group) => group.items)).filter((item) => item && item.line && String(item.line.date || '').startsWith(month))
@@ -43,15 +79,16 @@ function bflWhatDidIt(item, row) {
   return [how, words].filter(Boolean).join(' · ');
 }
 /** the account the line's entry went to, by the books' own words; said in words when the page holds none, never an empty space */
-function bflDoneAccount(row) {
+function bflDoneAccount(row, isIn) {
   const entry = row ? bankLineEntries(row)[0] : null, line = entry ? bankLedgerRowOf(entry.entry_id) : null;
+  if (line && line.party_name) return [bflWho(isIn, line.party_name), line.other && line.other.name !== line.party_name ? line.other.name : ''].filter(Boolean).join(' · '); /* the same words as before Accept */
   const words = !line ? '' : typeof bkLgOtherWords === 'function' ? bkLgOtherWords(line) : [line.other && line.other.name, line.party_name].filter(Boolean).join(' · ');
   return words || tx('Account not shown here: see the Day book');
 }
 function bflDoneLineHtml(item, rows, signed) {
   const row = rows.get(item), money = (minor) => (minor > 0 ? bkstE(bkMoney(minor, bulkCurrency())) : ''); /* sum-ok: a zero test on the line's own amount */
   const undo = !signed && row && bankMayUndo(row) && !bkbReadOnly() ? ' <button type="button" data-cbsid="BKS014-B37" class="bks-btn" data-testid="bank-line-undo" data-key="' + bkstE(item.key) + '" onclick="bkbLineAct(this.dataset.key,\'undo\')">↶ ' + bkstE(tx('Undo')) + '</button>' : '';
-  const account = '<span data-testid="bank-flow-done-account">' + bkstE(bflDoneAccount(row)) + '</span>' + (row ? '<small data-testid="bank-flow-did">' + bkstE(bflWhatDidIt(item, row)) + '</small>' : '');
+  const account = '<span data-testid="bank-flow-done-account">' + bkstE(bflDoneAccount(row, item.line.credit_minor > 0)) + '</span>' + (row ? '<small data-testid="bank-flow-did">' + bkstE(bflWhatDidIt(item, row)) + '</small>' : '');
   return '<tr data-testid="bank-flow-done"><td></td><td>' + bkstE(bkDate(item.line.date)) + '</td><td>' + bkstE(item.line.narration || '') + '</td><td class="num">' + money(item.line.credit_minor) + '</td><td class="num">' + money(item.line.debit_minor) + '</td><td><div class="bfl-done"><div>' + account + '</div>' + undo + '</div></td></tr>';
 }
 /** is the month signed off (a sign-off that no longer agrees with the books still counts) */
