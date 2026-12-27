@@ -51,7 +51,8 @@ function mountBoard() {
       const body = p === '/api/entities/me' ? { entity: { display_name: 'Sample Couriers', currency_code: 'AUD' } } : C.example(r.request().method() + ' ' + p);
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     });
-    await ctx.addInitScript(([s, t]) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); localStorage.setItem('cb_theme', t); } catch (_) {} }, [SESSION, theme]);
+    /* the Days ticks are a part of the payments window, which the page shows when the new large window (form words bankwin, bankflow) is not chosen: this walk chooses that form ('none') */
+    await ctx.addInitScript(([s, t]) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); localStorage.setItem('cb_theme', t); localStorage.setItem('cb_books_form', 'none'); } catch (_) {} }, [SESSION, theme]);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => threw.push(e.message));
     await p.goto(srv.url('/accounts.html#bank'));
