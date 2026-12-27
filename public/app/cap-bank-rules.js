@@ -62,6 +62,8 @@ async function bkrReadPages() {
   let page = 1, rows = [], reply;
   do {
     reply = (await api('booksBankRules', { query: { page, limit: BANK_RULES_PAGE }, fresh: true })) || {};
+    BANK_RULES.conditionsKept = !!reply.conditions_kept;
+    BANK_RULES.conditions = reply.conditions || [];
     if (!reply.kept) return null;
     rows = rows.concat(reply.rules || []);
     page += 1;
@@ -111,7 +113,7 @@ function bkrTeach(rule) {
 /** a rule still on its way up is waited for, so the read after it cannot overwrite it (FW3-01 A) */
 const bkrSettle = () => Promise.all(BANK_RULES.sent.splice(0));
 /** the engine's rules of the server's rows that are on, and the ones taught here that the server does not hold yet */
-const bkrLive = (rows) => rows.filter((row) => row.on).map(bkrEngineRule).concat(bkrUnsent(rows)).filter((rule) => !rule.event || typeof bkaKindLive !== 'function' || bkaKindLive(rule.event.tax_kind));
+const bkrLive = (rows) => rows.filter((row) => row.on).map(bkrEngineRule).concat(bkrUnsent(rows), (BANK_RULES.conditions || []).filter((row) => row.on).map(bkwEngineRule)).filter((rule) => !rule.event || typeof bkaKindLive !== 'function' || bkaKindLive(rule.event.tax_kind));
 /** FW3-01 A: the rules taught here that the server does not hold yet (the send failed or is late): kept on the page so the next read does not lose them */
 function bkrUnsent(rows) {
   const held = rows.filter((row) => row.on).map(bkrEngineRule).map((rule) => rule.id);
@@ -119,6 +121,7 @@ function bkrUnsent(rows) {
 }
 /** Forget → the server forgets that payee and side */
 function bkrForget(rule) {
+  if (rule && rule.when) return bkwForget(rule.id); /* a written rule is deleted by its id */
   return rule && rule.has && rule.side ? bkrSend([{ act: 'forget', side: rule.side, key: rule.has }]) : Promise.resolve(false);
 }
 /** REQ-BANK-PAYEE-MEMORY B3: a line a rule decided and the owner added raises the rule's largest amount when it was bigger, and the book keeps the new figure (the next line asks past 5 times it) */
@@ -127,5 +130,5 @@ function bkrRaise(item) {
     line = item.line || {},
     amount = Math.max(+line.debit_minor || 0, +line.credit_minor || 0),
     largest = rule && rule.max_minor != null ? rule.max_minor : rule && rule.amount_minor;
-  if (rule && amount > (largest || 0)) bkbKeepRule(Object.assign({}, rule, { max_minor: amount }));
+  if (rule && !rule.when && amount > (largest || 0)) bkbKeepRule(Object.assign({}, rule, { max_minor: amount }));
 }

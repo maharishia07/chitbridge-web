@@ -496,7 +496,7 @@ function bankExplain() {
     byChit = bkbById(pays, (item) => item.chit_id),
     asks = bkbAsksOf(chits);
   const pairing = typeof bkshPairing === 'function' ? bkshPairing(parsed.lines) : {};
-  const explained = CBBankRecon.explain(parsed.lines, BANK_PAGE.ledger, pays, { window_days: 3, asks, line_refs: pairing.line_refs, posted: pairing.posted, parties: bkbBookParties(), open_items: bkbOpenItems(), learned: bkbRules(), bank: BANK_PAGE.preset || undefined, country: bkbCountry() });
+  const explained = CBBankRecon.explain(parsed.lines, BANK_PAGE.ledger, pays, { window_days: 3, asks, bank_account: bkwAccount(), line_refs: pairing.line_refs, posted: pairing.posted, parties: bkbBookParties(), open_items: bkbOpenItems(), learned: bkbRules(), bank: BANK_PAGE.preset || undefined, country: bkbCountry() });
   BANK_PAGE.m = {
     unmatched_ledger: explained.unmatched_ledger || [],
     unmatched_stmt: explained.rows.filter((item) => !item.ledger.length).map((item) => Object.assign({ i: item.i }, parsed.lines[item.i]))
