@@ -57,11 +57,19 @@ function bkrPackStamp() {
   const pack = typeof CBRegulation !== 'undefined' && bkbCountry() ? CBRegulation.resolve({ country: bkbCountry() }) : null;
   return pack && pack.version ? bkbCountry() + '@' + pack.version : '';
 }
+/** the written rules the same reply carries, and whether this book keeps them */
+function bkrKeepWritten(reply) {
+  BANK_RULES.conditionsKept = !!reply.conditions_kept;
+  BANK_RULES.conditions = reply.conditions || [];
+}
+/** the largest amount a rule has decided, when it keeps one */
+const bkrLargestOf = (rule) => (rule.max_minor != null ? rule.max_minor : rule.amount_minor) || 0;
 /** every page of the book's rule rows, or null when the record is not set up (kept:false) */
 async function bkrReadPages() {
   let page = 1, rows = [], reply;
   do {
     reply = (await api('booksBankRules', { query: { page, limit: BANK_RULES_PAGE }, fresh: true })) || {};
+    bkrKeepWritten(reply);
     if (!reply.kept) return null;
     rows = rows.concat(reply.rules || []);
     page += 1;
@@ -111,7 +119,7 @@ function bkrTeach(rule) {
 /** a rule still on its way up is waited for, so the read after it cannot overwrite it (FW3-01 A) */
 const bkrSettle = () => Promise.all(BANK_RULES.sent.splice(0));
 /** the engine's rules of the server's rows that are on, and the ones taught here that the server does not hold yet */
-const bkrLive = (rows) => rows.filter((row) => row.on).map(bkrEngineRule).concat(bkrUnsent(rows)).filter((rule) => !rule.event || typeof bkaKindLive !== 'function' || bkaKindLive(rule.event.tax_kind));
+const bkrLive = (rows) => rows.filter((row) => row.on).map(bkrEngineRule).concat(bkrUnsent(rows), (BANK_RULES.conditions || []).filter((row) => row.on).map(bkwEngineRule)).filter((rule) => !rule.event || typeof bkaKindLive !== 'function' || bkaKindLive(rule.event.tax_kind));
 /** FW3-01 A: the rules taught here that the server does not hold yet (the send failed or is late): kept on the page so the next read does not lose them */
 function bkrUnsent(rows) {
   const held = rows.filter((row) => row.on).map(bkrEngineRule).map((rule) => rule.id);
@@ -119,13 +127,13 @@ function bkrUnsent(rows) {
 }
 /** Forget → the server forgets that payee and side */
 function bkrForget(rule) {
+  if (rule && rule.when) return bkwForget(rule.id); /* a written rule is deleted by its id */
   return rule && rule.has && rule.side ? bkrSend([{ act: 'forget', side: rule.side, key: rule.has }]) : Promise.resolve(false);
 }
 /** REQ-BANK-PAYEE-MEMORY B3: a line a rule decided and the owner added raises the rule's largest amount when it was bigger, and the book keeps the new figure (the next line asks past 5 times it) */
 function bkrRaise(item) {
   const rule = bkbRules().filter((one) => one.id === item.learned_id)[0],
     line = item.line || {},
-    amount = Math.max(+line.debit_minor || 0, +line.credit_minor || 0),
-    largest = rule && rule.max_minor != null ? rule.max_minor : rule && rule.amount_minor;
-  if (rule && amount > (largest || 0)) bkbKeepRule(Object.assign({}, rule, { max_minor: amount }));
+    amount = Math.max(+line.debit_minor || 0, +line.credit_minor || 0);
+  if (rule && !rule.when && amount > bkrLargestOf(rule)) bkbKeepRule(Object.assign({}, rule, { max_minor: amount }));
 }

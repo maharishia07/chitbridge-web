@@ -12,6 +12,7 @@ const kept = {}, drawn = [];
 Object.assign(global, {
   esc: (s) => String(s), tx: (s) => s, txf: fill, bkMoney: (minor) => 'M' + minor, shopDay: (day) => 'D' + day,
   localStorage: { getItem: (key) => (key in kept ? kept[key] : null), setItem: (key, value) => { kept[key] = value; } },
+  cbStoreRead: (key, fallback) => (key in kept ? kept[key] : fallback),
   document: { getElementById: () => null },
   /* today's page's own readers, stood in for */
   ovSplitNote: () => '', ovHeldNote: (total) => (total && total.held_minor ? 'held M' + total.held_minor : ''), ovDeps: () => ({}),
@@ -39,7 +40,7 @@ const size = { width: 800, high: 200 };
 /* ── string layer: every word the page asks for is in all four languages ── */
 const source = require('fs').readFileSync(path.join(__dirname, '../public/app/place-doing.js'), 'utf8');
 const words = (source.match(/\b(?:tx|txf)\('[^'\\]+'/g) || []).map((call) => call.slice(call.indexOf("'") + 1, -1))
-  .concat(['Income', 'Cost', 'Profit', 'Sales', 'This year to date', 'This quarter so far', 'This month so far', 'This week so far',
+  .concat(['Income', 'Expenses', 'Profit', 'Sales', 'This year to date', 'This quarter so far', 'This month so far', 'This week so far',
     'Open dot = this month so far', 'Hatched = this month so far', 'no sales posted in this period']);
 for (const lang of ['hi', 'ta', 'ar', 'fr']) {
   const CBSTR = { [lang]: {} };
@@ -86,7 +87,7 @@ assert.strictEqual(page.doChartHtml(answer(), size), 'LINE 4');
 page.DOING.kind = 'columns';
 page.DOING.measure = 'expense';
 const old = answer({ profit_by_month: [{ from: '2026-12-01', to: '2026-12-26', running: true, income_minor: 1, profit_minor: 1 }] });
-assert.ok(page.doChartHtml(old, size).includes('Cost by month is not given yet.'), 'a server that sends no cost by month: said, never worked out here');
+assert.ok(page.doChartHtml(old, size).includes('Expenses by month is not given yet.'), 'a server that sends no cost by month: said, never worked out here');
 
 /* ── the states ── */
 assert.ok(show(null, 'loading').includes('Reading the books…'));

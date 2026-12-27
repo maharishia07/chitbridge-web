@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.162.0 · bank-recon · sha256 54442f18619582003d6ce4c4267991f454ab3c871ef268e0219136b516ee169d — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.162.0 · bank-recon · sha256 0bc1d37cca89cc39ca472cee89b61676d2f08d1d36e89383120119a8a413e8b9 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -852,7 +852,13 @@
   function ruleSuggestion_(situation) {
     var taught = withOpenInvoice_(situation, learnedSuggestion_(situation));
     if (taught && taught.rule_flag) taught = openItemSuggestion_(situation) || taught; /* a taught rule that only part-fits never outranks an exact open-item match */
-    return taught || openItemSuggestion_(situation) || withOpenInvoice_(situation, partySuggestion_(situation)) || (situation.out ? debitWordSuggestion_(situation) : creditWordSuggestion_(situation)) || notAPartySuggestion_(situation) || openAmountSuggestion_(situation);
+    return overLimitSaid_(situation, taught || openItemSuggestion_(situation) || withOpenInvoice_(situation, partySuggestion_(situation)) || (situation.out ? debitWordSuggestion_(situation) : creditWordSuggestion_(situation)) || notAPartySuggestion_(situation) || openAmountSuggestion_(situation));
+  }
+  /** a guess that posts where a written rule would have, on a line above that rule's limit, says so in a few words: the guess itself is unchanged */
+  function overLimitSaid_(situation, guess) {
+    var options = situation.options;
+    if (guess && bankMatch_().overLimit(situation.line, options.learned, SIDE_(situation.out), options.bank_account, guess.event)) guess.why += ' — over your rule\'s limit';
+    return guess;
   }
   /**
    * l16-bank-rules: a narration the pack's own words call a tax-office payment or a card settlement is no supplier or customer: it is PROPOSED as that answer of bank-entry.whatIsThis (tax paid against the tax head, card takings into the card account),
@@ -894,7 +900,7 @@
   }
   /** BR1: a rule a person taught (learn()) is tried first — still only a PROPOSAL, shown with where it came from */
   function learnedSuggestion_(situation) {
-    var learnedRule = learnedFor_(situation.line, situation.options.learned, situation.out, situation.pack);
+    var learnedRule = learnedFor_(situation.line, situation.options.learned, situation.out, situation.pack, situation.options.bank_account);
     if (!learnedRule) return null;
     var learnedEvent = learnedRule.event
       ? JSON.parse(JSON.stringify(learnedRule.event))
@@ -911,7 +917,7 @@
   function ruleFlagOf_(learnedRule, situation) {
     var not = bankEntry_().notAParty(situation.text, { rules: situation.rules, out: situation.out, has: hasWord_ });
     if ((not && not.kind === 'tax_payment') || (learnedRule.event && learnedRule.event.type === 'tax_payment')) return 'a payment to the tax office is always asked, whatever was taught';
-    return amountFlag_(learnedRule, situation);
+    return learnedRule.clash || amountFlag_(learnedRule, situation);
   }
   /** B5: a line of more than 5 times the largest amount the rule has decided asks ("amount differs"); a rule with no amount kept asks nothing */
   function amountFlag_(learnedRule, situation) {
@@ -923,6 +929,7 @@
     var who = learnedRule.party_name || learnedRule.party || learnedRule.label,
       kind = learnedRule.event && (learnedRule.event.class || learnedRule.event.type),
       date = learnedRule.source && learnedRule.source.date ? ' (' + learnedRule.source.date + ')' : '';
+    if (learnedRule.when) return 'your rule "' + bankMatch_().ruleName(learnedRule) + '" fits this line' + date;
     /* no payee named: say what the entry was ("expense bank charges"), never the empty word "this" */
     if (!who) return 'you answered a line with "' + learnedRule.has + '" as ' + (kind ? String(kind).replace(/_/g, ' ') : 'the same entry') + date;
     return 'you said a line with "' + learnedRule.has + '" was ' + who + date;
@@ -1593,7 +1600,7 @@
   }
   /** nothing explains the line: asked (the other party was asked), suggested (a rule's proposal) or unexplained */
   function setOpenState_(row, item, options) {
-    var suggestion = suggest(item, { parties: options.parties, open_items: options.open_items, learned: options.learned, bank: options.bank, rules: options.rules, pack: options.pack, country: options.country });
+    var suggestion = suggest(item, { parties: options.parties, open_items: options.open_items, learned: options.learned, bank_account: options.bank_account, bank: options.bank, rules: options.rules, pack: options.pack, country: options.country });
     row.suggestion = suggestion && suggestion.event ? suggestion : null;
     if (row.asked) {
       row.state = 'asked';
@@ -1820,14 +1827,16 @@
   function keyOf(narration, pack) {
     return keyParts_(narration, pack).key;
   }
-  /** the taught rule for this line: the one whose key EQUALS the line's key on the same side (a handle by containment); the one taught later wins a tie */
-  function learnedFor_(line, rules, out, pack) {
+  /** the rule for this line: a WRITTEN one (several conditions, `when`) first; else the taught one whose key EQUALS the line's key on the same side (a handle by containment), the later one winning a tie */
+  function learnedFor_(line, rules, out, pack, account) {
     if (!rules || !rules.length) return null;
+    var written = bankMatch_().ruled(line, rules, SIDE_(out), account);
+    if (written) return written;
     var key = keyOf(line.narration, pack),
       lower = String(line.narration || '').toLowerCase(),
       best = null;
     rules.forEach(function (item) {
-      if (!item || !item.has || (item.side && item.side !== SIDE_(out))) return;
+      if (!item || item.when || !item.has || (item.side && item.side !== SIDE_(out))) return;
       if (item.has.indexOf('@') >= 0 ? lower.indexOf(item.has) < 0 : item.has !== key) return;
       if (isBetterRule_(item, best)) best = item;
     });

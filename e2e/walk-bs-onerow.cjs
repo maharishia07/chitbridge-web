@@ -56,7 +56,8 @@ function answer(route) {
   if (p === '/api/books/bs') {
     if (u.searchParams.get('by') !== 'month') return J(route, 200, dayReply());
     monthReads++;
-    return J(route, 200, monthsReply());
+    const { currency, ...months } = monthsReply(); /* the server's shape: the day's answer and one more key */
+    return J(route, 200, Object.assign(dayReply(), { currency, by_month: months }));
   }
   if (p === '/api/books/may') return J(route, 200, books.may({ owner: true }));
   if (p === '/api/books/periods') return J(route, 200, books.periods([]));

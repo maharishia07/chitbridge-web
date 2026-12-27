@@ -50,7 +50,7 @@
   }
   function read(left, query, tok) {
     left = left === undefined ? 3 : left; tok = tok || token(); /* the token the read was asked for: a slow answer is never sent on under another login's token */
-    return root.fetch(base() + PRACTICE_ENDPOINT.practice.p + (query || ''), { method: PRACTICE_ENDPOINT.practice.m, headers: { Authorization: 'Bearer ' + tok } }).then(function (r) {
+    return root.fetch(base() + PRACTICE_ENDPOINT.practice.p + (root.CBPracticeBank ? root.CBPracticeBank.words(query) : query || ''), { method: PRACTICE_ENDPOINT.practice.m, headers: { Authorization: 'Bearer ' + tok } }).then(function (r) {
       if (r.status === 503 && left > 0) {
         return new Promise(function (go) { root.setTimeout(go, Math.min(10, Number(r.headers.get('Retry-After')) || 2) * 1000); }).then(function () { return read(left - 1, query, tok); });
       }
@@ -357,7 +357,7 @@
     var held = root.document.activeElement, heldId = held && section.contains(held) && held.getAttribute ? held.getAttribute('data-testid') : null; /* B3: where the keyboard was, put back after the redraw */
     var door = root.document.getElementById('bcd_card');
     if (door && door.parentNode) door.parentNode.removeChild(door);
-    section.innerHTML = sectionHTML();
+    if (root.CBPracticeBank && root.CBPracticeBank.draw(section, draw)) return (practiceKit.practiceState.drawn = true); section.innerHTML = sectionHTML(); /* ACC-675 */
     wireSection(section); practiceKit.paintWaiting(section); /* W-22: a business waiting to connect, with Accept */
     mountList();
     wireFlagButton(section);
@@ -556,7 +556,7 @@
   }
   if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', start);
   else start();
-  root.CBPractice = { settled: settled, hasData: function () { return !!practiceKit.practiceState.data; }, holding: function () { return holding; }, isFirm: isFirm, unsure: function () { return !practiceKit.practiceState.data && meSays !== false && hintRaw() !== '0'; }, hidesShopCards: hidesShopCards, movesToSetup: function (id) { return isFirm() && !!FIRM_SETUP[id]; }, start: start, checkedWords: practiceKit.checkedWords, checkedLeft: practiceKit.checkedLeft, checkedCell: practiceKit.checkedCell, checkedHeader: practiceKit.checkedHeader,
+  root.CBPractice = { token: token, withList: withList, settled: settled, hasData: function () { return !!practiceKit.practiceState.data; }, holding: function () { return holding; }, isFirm: isFirm, unsure: function () { return !practiceKit.practiceState.data && meSays !== false && hintRaw() !== '0'; }, hidesShopCards: hidesShopCards, movesToSetup: function (id) { return isFirm() && !!FIRM_SETUP[id]; }, start: start, checkedWords: practiceKit.checkedWords, checkedLeft: practiceKit.checkedLeft, checkedCell: practiceKit.checkedCell, checkedHeader: practiceKit.checkedHeader,
     /* the pure pieces, for e2e/practice-rep73-fable.cjs (no browser): feed an answer, read the words */
     parts: { clientCount: clientCount, healthGroup: healthGroup, healthFig: healthFig, readAll: readAll, bankWords: practiceKit.bankWords, openBooks: openBooks, use: function (d) { practiceKit.practiceState.data = d; practiceKit.practiceState.band = null; practiceKit.practiceState.filter = null; }, compareHTML: practiceKit.compareHTML, pairHTML: practiceKit.pairHTML, yendCell: practiceKit.yendCell, detailHTML: practiceKit.detailHTML, sorts: sorts, statusCell: practiceKit.statusCell, workOrder: workOrder, sheetHTML: practiceKit.sheetHTML, pictureHTML: practiceKit.pictureHTML, stripHTML: practiceKit.stripHTML, columns: columns, filters: filters, bandHTML: practiceKit.bandHTML, stageWord: practiceKit.stageWord, BAND_COLS: BAND_COLS } };
 })(typeof window !== 'undefined' ? window : globalThis);

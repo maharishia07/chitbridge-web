@@ -94,6 +94,4 @@ function placesStand() {
     });
   });
 }
-/* the one Dues page holds both sides, so the menu never folds it into one of them */
-if (placeOn('duesrow')) window.cbDuesTwin = () => false;
 placesStand();

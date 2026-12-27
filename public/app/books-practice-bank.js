@@ -1,0 +1,284 @@
+/**
+ * books-practice-bank.js — ACC-675: a firm's first page as "All clients: bank against books": four tiles, one row per client, its accounts on opening.
+ *
+ * OWNER     cb-finance
+ * RISK      ui (screen only, behind its own switch; computes no figure)
+ * ID        BKP675
+ * OWNS      the view and its own switch (bookForm('firmbank'), off unless this device chose it): the words it adds to the client list's read (bank_books=1), the tiles, the table, the search, the sort and the opened row
+ * CALLED BY app/books-practice.js (read(): words(query) · draw(): draw(section, redraw)); index.html (script tag)
+ * FLOW      the SAME read as the client list (GET /api/books-grants/practice) with bank_books=1 → data.bank_books.tiles and each client's bank_books → drawn here; no second read, no second list
+ * CARD      04-network/ACC-176-AUDITOR-GRANT
+ *
+ * Computes no figure: every balance, difference and state is the server's (lib/books-practice-bank.js). It only filters, sorts and counts the month squares.
+ */
+(function (root) {
+  'use strict';
+  var doc = root.document;
+  var view = { pick: 'all', sort: 'difference', dir: -1, q: '', open: null, list: false };
+
+  /** is this view switched on, on this device */
+  function on() {
+    return typeof root.bookForm === 'function' && root.bookForm('firmbank');
+  }
+  /** the query of the client list's read, with the bank words when the view is on */
+  function words(query) {
+    if (!on()) return query || '';
+    return (query ? query + '&' : '?') + 'bank_books=1';
+  }
+  /** the words in the person's language */
+  function tr(s) {
+    return typeof root.tx === 'function' ? root.tx(s) : s;
+  }
+  /** text made safe for the page */
+  function escapeText(s) {
+    return root.esc(s);
+  }
+  /** a figure with its currency, or a dash */
+  function amountText(minor, currency) {
+    return minor == null ? '—' : root.fmtMoney({ amount_minor: minor, currency: currency }, currency);
+  }
+  /** a day in the shop's form */
+  function dayText(value) {
+    return value ? (typeof root.shopDay === 'function' ? root.shopDay(value) : String(value).slice(0, 10)) : '—';
+  }
+  /** a month as words */
+  function monthWord(month) {
+    var at = new Date(month + '-01T00:00:00Z');
+    return at.toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+
+  var TILES = [['all', 'clients'], ['agree', 'agree'], ['differ', 'difference'], ['unchecked', 'not checked']];
+  var KEEP = {
+    all: function () { return true; },
+    agree: function (b) { return b.state === 'agree'; },
+    differ: function (b) { return b.state === 'differ'; },
+    unchecked: function (b) { return b.state !== 'agree' && b.state !== 'differ' && b.state !== 'not_shown'; }
+  };
+  /** the word under a client's difference when there is no figure */
+  var STATE_WORDS = { agree: 'agrees', statement_missing: 'statement missing', no_statement: 'no statement', no_balance: 'no balance in the file', not_comparable: 'another currency', no_bank: 'no bank account yet', not_shown: 'costs not shared' };
+
+  /** the size a row is ordered by */
+  function sizeOf(b) {
+    return (b.difference || []).reduce(function (most, part) { return Math.max(most, part.difference_minor); }, 0) /* sum-ok: the largest part, only to order the rows */;
+  }
+  /** the clients the tile, the search and the sort leave */
+  function rowsOf(data) {
+    var needle = view.q.toLowerCase();
+    var rows = data.clients.filter(function (c) {
+      return c.bank_books && KEEP[view.pick](c.bank_books) && String(c.name || '').toLowerCase().indexOf(needle) >= 0;
+    });
+    var by = view.sort === 'name' ? function (c) { return String(c.name || '').toLowerCase(); } : function (c) { return sizeOf(c.bank_books); };
+    return rows.sort(function (a, b) {
+      var x = by(a), y = by(b);
+      if (x === y) return String(a.name || '').localeCompare(String(b.name || ''));
+      return (x > y ? 1 : -1) * view.dir;
+    });
+  }
+
+  /** one square a month, and how many have a statement */
+  function squares(facts) {
+    var months = facts.months || [];
+    if (!months.length) return '';
+    var dueMonths = months.filter(function (m) { return m.have !== null; });
+    var have = months.filter(function (m) { return m.have; }).length;
+    var marks = months.map(function (m) {
+      if (m.have === null) return '<i class="early" title="' + escapeText(monthWord(m.month) + ' · ' + tr('before the books began')) + '"></i>';
+      return '<i class="' + (m.have ? 'ok' : 'none') + '" title="' + escapeText(monthWord(m.month) + ' · ' + tr(m.have ? 'statement kept' : 'no statement')) + '"></i>';
+    }).join('');
+    return '<span class="bpb-sq">' + marks + '</span><span class="sub">' + have + ' ' + escapeText(tr('of')) + ' ' + dueMonths.length + '</span>';
+  }
+  /** one balance column of the client row: the one account's figure, or how many accounts there are */
+  function balanceCell(b, key) {
+    var accounts = b.accounts || [];
+    if (!accounts.length) return '—';
+    if (accounts.length > 1) return '<span class="sub">' + accounts.length + ' ' + escapeText(tr('accounts')) + '</span>';
+    return escapeText(amountText(accounts[0][key], accounts[0].currency));
+  }
+  /** the difference, or the word for why there is none */
+  function differenceCell(b) {
+    var one = (b.accounts || []).length === 1 ? b.accounts[0] : null;
+    if (b.state === 'differ') {
+      var text = one ? amountText(one.bank_minus_books_minor, one.currency) : b.difference.map(function (p) { return amountText(p.difference_minor, p.currency); }).join(' · ');
+      return '<b class="bpb-x">' + escapeText(text) + '</b>';
+    }
+    return '<span class="' + (b.state === 'agree' ? 'bpb-g' : 'sub') + '">' + escapeText(tr(STATE_WORDS[b.state] || b.state)) + '</span>';
+  }
+  /** what is stored about the reason */
+  function missingText(facts) {
+    var gone = {};
+    (facts.accounts || []).forEach(function (a) { (a.missing_months || []).forEach(function (m) { gone[m] = 1; }); });
+    var months = Object.keys(gone).sort();
+    if (!months.length) return '';
+    var shown = (facts.months || []).filter(function (m) { return m.have !== null; }).length;
+    if (months.length === shown && shown > 1) return tr('no statement for the last') + ' ' + shown + ' ' + tr('months');
+    return tr('no statement for') + ' ' + months.map(monthWord).join(', ');
+  }
+  /** the count of lines still to answer is kept when the Bank page reads a statement: a file never read is said so, never "not explained" */
+  function differsText(facts, saidAlready) {
+    if (facts.state !== 'differ' || facts.open_lines) return '';
+    var unread = (facts.accounts || []).some(function (a) { return a.state === 'differ' && a.uncounted_statements > 0; });
+    if (unread) return tr('statement not read yet');
+    return saidAlready ? '' : tr('not explained by open lines');
+  }
+  function reasonText(facts) {
+    var said = [];
+    if (facts.open_lines) said.push(facts.open_lines + ' ' + tr(facts.open_lines === 1 ? 'line not in books' : 'lines not in books'));
+    var missing = missingText(facts);
+    if (missing) said.push(missing);
+    var why = differsText(facts, said.length > 0);
+    if (why) said.push(why);
+    return escapeText(said.join(' · '));
+  }
+  /** the accounts of the opened client */
+  function accountRows(c) {
+    var accounts = (c.bank_books.accounts || []).map(function (a) {
+      return '<tr><td>' + escapeText(a.label || a.name || a.code || '') + '</td><td>' + escapeText(dayText(a.statement_to)) + '</td><td class="r">' + escapeText(amountText(a.bank_minor, a.currency)) + '</td><td class="r">' + escapeText(amountText(a.books_minor, a.currency)) + '</td><td class="r">' +
+        (a.bank_minus_books_minor == null ? '<span class="sub">' + escapeText(tr(STATE_WORDS[a.state] || a.state)) + '</span>' : escapeText(amountText(a.bank_minus_books_minor, a.currency))) + '</td></tr>';
+    }).join('');
+    return '<tr class="bpb-open"><td colspan="6"><table><tr><th>' + escapeText(tr('Account')) + '</th><th>' + escapeText(tr('Statement to')) + '</th><th class="r">' + escapeText(tr('Bank balance')) + '</th><th class="r">' + escapeText(tr('Books balance')) + '</th><th class="r">' + escapeText(tr('Bank minus books')) + '</th></tr>' + accounts +
+      '</table><button type="button" class="btn" data-bpb-bank="' + escapeText(c.entity_id) + '" data-testid="firmbank-open-' + escapeText(c.entity_id) + '">' + escapeText(tr('Open the bank of this client')) + '</button></td></tr>';
+  }
+  /** the table rows */
+  function bodyHTML(rows) {
+    if (!rows.length) return '<tr><td colspan="6" class="sub">' + escapeText(tr('No clients match')) + '</td></tr>';
+    return rows.map(function (c) {
+      var b = c.bank_books;
+      var open = view.open === String(c.entity_id);
+      var more = (b.accounts || []).length ? '<button type="button" class="bpb-more" aria-expanded="' + open + '" aria-label="' + escapeText(tr('Show the accounts')) + '" data-bpb-more="' + escapeText(c.entity_id) + '" data-testid="firmbank-more-' + escapeText(c.entity_id) + '">' + (open ? '▾' : '▸') + '</button>' : '<span class="bpb-more"></span>';
+      return '<tr class="bpb-row" tabindex="0" data-bpb-row="' + escapeText(c.entity_id) + '" data-testid="firmbank-row-' + escapeText(c.entity_id) + '"><td><span class="bpb-name">' + more + '<b>' + escapeText(c.name) + '</b></span></td><td class="r">' + differenceCell(b) + '</td><td class="bpb-wide">' + squares(b) + '</td><td class="r bpb-wide">' + balanceCell(b, 'bank_minor') + '</td><td class="r bpb-wide">' +
+        balanceCell(b, 'books_minor') + '</td><td class="sub bpb-wide">' + reasonText(b) + '</td></tr>' + (open && (b.accounts || []).length ? accountRows(c) : '');
+    }).join('');
+  }
+  /** how many are shown, and the differences together */
+  function countLine(rows, data) {
+    var tiles = data.bank_books.tiles;
+    var line = rows.length + ' ' + tr('of') + ' ' + tiles.clients + ' ' + tr('clients');
+    if (tiles.difference.length) line += ' · ' + tr('differences together') + ' ' + tiles.difference.map(function (p) { return amountText(p.difference_minor, p.currency); }).join(' · ');
+    if (tiles.not_shown) line += ' · ' + tiles.not_shown + ' ' + tr('not shown: costs not shared');
+    return line;
+  }
+  /** the column heads, the sortable ones as buttons */
+  function headHTML() {
+    var cols = [['name', 'Client'], ['difference', 'Difference'], ['', 'Statements, last 6 months'], ['', 'Bank balance'], ['', 'Books balance'], ['', 'Why']];
+    return cols.map(function (col, n) {
+      var mark = col[0] && col[0] === view.sort ? (view.dir < 0 ? ' ↓' : ' ↑') : '';
+      var text = escapeText(tr(col[1])) + mark;
+      return '<th class="' + (n === 1 || n === 3 || n === 4 ? 'r' : '') + (n > 1 ? ' bpb-wide' : '') + '">' + (col[0] ? '<button type="button" data-bpb-sort="' + col[0] + '">' + text + '</button>' : text) + '</th>';
+    }).join('');
+  }
+  /** the view's own styles, added once */
+  function addStyles() {
+    if (doc.getElementById('bpb_css')) return;
+    var node = doc.createElement('style');
+    node.id = 'bpb_css';
+    node.textContent = '.bpb{flex:1 1 100%;min-width:0}.bpb-t{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0}.bpb-t button{text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer}' +
+      '.bpb-t button[aria-pressed=true]{border:2px solid var(--green)}.bpb-t b{display:block;font-size:28px;line-height:1.15}.bpb-f{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.bpb-f input{font:inherit;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px}.bpb-n{margin-inline-start:auto}' +
+      '.bpb-wrap{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:12px;background:var(--card)}.bpb table{border-collapse:collapse;width:100%}.bpb th{position:sticky;top:0;background:var(--card);text-align:left;font-size:13px;padding:8px 10px;white-space:nowrap}.bpb th button{all:unset;cursor:pointer}.bpb th button:focus-visible{outline:2px solid var(--blue)}' +
+      '.bpb td{padding:8px 10px;border-top:1px solid var(--line)}.bpb .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bpb-row{cursor:pointer}.bpb-x{color:var(--red-i)}.bpb-g{color:var(--green)}.bpb-sq{display:inline-grid;grid-template-columns:repeat(6,14px);gap:3px;margin-inline-end:8px;vertical-align:middle}.bpb-sq i{height:13px;border-radius:3px;background:var(--green)}.bpb-sq i.early{background:transparent}.bpb-sq i.none{background:transparent;border:1.5px dashed var(--amber)}' +
+      '.bpb-name{display:flex;align-items:center}.bpb-more{all:unset;flex:none;display:inline-block;width:28px;min-height:28px;text-align:center;cursor:pointer}.bpb-more:focus-visible{outline:2px solid var(--blue)}@media(max-width:700px){.bpb>.bpb-wrap>table>thead .bpb-wide,.bpb>.bpb-wrap>table>tbody>tr>td.bpb-wide{display:none}.bpb-open table{display:block;overflow-x:auto}}' +
+      '.bpb-closed{display:flex;flex-direction:column;gap:4px;padding:12px 14px;margin:8px 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}' +
+      '.bpb-open table{width:auto}.bpb-open th{position:static}.bpb-open td{border:0;padding:4px 12px}@media(max-width:700px){.bpb-t{grid-template-columns:repeat(2,1fr)}.bpb-t b{font-size:20px}}';
+    doc.head.appendChild(node);
+  }
+  /** no client's figures may be shown: one sentence with the place where it is changed, then the client names; never tiles of 0 */
+  function closedHTML(data) {
+    /* what the client shared stands in grant.can_see_costs whoever reads: shared and still not shown = this person's own sight of costs */
+    var own = data.clients.some(function (c) { return c.grant && c.grant.can_see_costs === true; });
+    var said = own ? "Your firm's owner has not opened the figures to you." : 'No client has shared costs with your practice.';
+    var where = own ? 'The owner opens them in CB Employees: your name, then Access.' : 'Each client opens them where it gave your practice access to its books.';
+    return '<div class="bpb" data-testid="firmbank"><div class="bp-head"><h2>' + escapeText(tr('All clients: bank against books')) + '</h2><button type="button" class="btn" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>' +
+      '<div class="bpb-closed" role="status" data-testid="firmbank-closed"><b>' + escapeText(tr(said)) + '</b><span class="sub">' + escapeText(tr(where)) + '</span></div>' +
+      '<div class="bpb-wrap"><table><thead><tr><th>' + escapeText(tr('Client')) + '</th></tr></thead><tbody>' +
+      data.clients.map(function (c) { return '<tr><td><b>' + escapeText(c.name) + '</b></td></tr>'; }).join('') + '</tbody></table></div></div>';
+  }
+  /** the whole view */
+  function html(data) {
+    var tiles = data.bank_books.tiles;
+    if (tiles.clients > 0 && tiles.not_shown === tiles.clients) return closedHTML(data);
+    var counts = { all: tiles.clients, agree: tiles.agree, differ: tiles.differ, unchecked: tiles.not_checked };
+    var rows = rowsOf(data);
+    return '<div class="bpb" data-testid="firmbank"><div class="bp-head"><h2>' + escapeText(tr('All clients: bank against books')) + '</h2><span class="sub">' + escapeText(tr('to') + ' ' + dayText(data.bank_books.as_at)) + '</span><button type="button" class="bp-bandtab" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>' +
+      '<div class="bpb-t">' + TILES.map(function (t) {
+        return '<button type="button" aria-pressed="' + (view.pick === t[0]) + '" data-bpb-pick="' + t[0] + '" data-testid="firmbank-tile-' + t[0] + '"><b>' + counts[t[0]] + '</b><span>' + escapeText(tr(t[1])) + '</span></button>';
+      }).join('') + '</div><div class="bpb-f"><input type="search" data-bpb-q="1" data-testid="firmbank-search" value="' + escapeText(view.q) + '" placeholder="' + escapeText(tr('Find a client')) + '" aria-label="' + escapeText(tr('Find a client')) + '"><span class="sub bpb-n" data-testid="firmbank-count" title="' + escapeText(tr('Differences are added up without their signs')) + '">' + escapeText(countLine(rows, data)) + '</span></div>' +
+      '<div class="bpb-wrap"><table><thead><tr>' + headHTML() + '</tr></thead><tbody data-bpb-body="1">' + bodyHTML(rows) + '</tbody></table></div></div>';
+  }
+  /** open this client's bank page */
+  function openBank(data, id) {
+    var client = data.clients.filter(function (c) { return String(c.entity_id) === id; })[0] || {};
+    root.location.href = root.CBBooksActing.auditAddressOf({ id: id }, 'bank', '', client.role);
+  }
+  /** open or close a client row */
+  function toggle(id) {
+    view.open = view.open === id ? null : id;
+  }
+  /** one listener set on the view; the search repaints the rows only, so the box keeps the cursor */
+  function wire(box, data, redraw) {
+    var body = box.querySelector('[data-bpb-body]');
+    if (!body) { /* the closed view: only the way to the work list */
+      box.querySelector('[data-bpb-list]').onclick = function () { view.list = true; redraw(); };
+      return;
+    }
+    var repaintRows = function () {
+      var rows = rowsOf(data);
+      body.innerHTML = bodyHTML(rows);
+      box.querySelector('[data-testid="firmbank-count"]').textContent = countLine(rows, data);
+    };
+    /** a press: a tile, a sort, the work list, a client row or its bank */
+    box.onclick = function (event) {
+      var at = event.target.closest && event.target.closest('[data-bpb-pick],[data-bpb-sort],[data-bpb-list],[data-bpb-bank],[data-bpb-more],[data-bpb-row]');
+      if (!at) return;
+      if (at.hasAttribute('data-bpb-bank')) return openBank(data, at.getAttribute('data-bpb-bank'));
+      if (at.hasAttribute('data-bpb-more')) { toggle(at.getAttribute('data-bpb-more')); return repaintRows(); }
+      if (at.hasAttribute('data-bpb-row')) return openBank(data, at.getAttribute('data-bpb-row'));
+      if (at.hasAttribute('data-bpb-list')) view.list = true;
+      else if (at.hasAttribute('data-bpb-pick')) { view.pick = at.getAttribute('data-bpb-pick'); view.open = null; }
+      else {
+        var sort = at.getAttribute('data-bpb-sort');
+        view.dir = view.sort === sort ? -view.dir : (sort === 'name' ? 1 : -1);
+        view.sort = sort;
+      }
+      redraw();
+    };
+    box.onkeydown = function (event) {
+      var row = event.key === 'Enter' && event.target.getAttribute && event.target.getAttribute('data-bpb-row');
+      if (row) openBank(data, row);
+    };
+    box.querySelector('[data-bpb-q]').oninput = function (event) {
+      view.q = event.target.value;
+      repaintRows();
+    };
+  }
+  /** in the work list, the one button back to this view, beside the list's head */
+  function offerReturn(section, redraw) {
+    root.setTimeout(function () {
+      var head = section.querySelector('.bp-head');
+      if (!head || head.querySelector('[data-bpb-back]')) return;
+      var button = doc.createElement('button');
+      button.type = 'button';
+      button.className = 'bp-bandtab';
+      button.setAttribute('data-bpb-back', '1');
+      button.setAttribute('data-testid', 'firmbank-back');
+      button.textContent = tr('Bank against books');
+      button.onclick = function () { view.list = false; redraw(); };
+      head.appendChild(button);
+    }, 0);
+  }
+  /** → true when this view is drawn in the section; false leaves the client list as it is (switch off, an older server, or the person chose the work list) */
+  function draw(section, redraw) {
+    var practice = root.CBPracticeKit && root.CBPracticeKit.practiceState;
+    var data = practice && practice.data;
+    if (!on() || !data || !data.bank_books || !Array.isArray(data.clients)) return false;
+    if (view.list) {
+      offerReturn(section, redraw);
+      return false;
+    }
+    addStyles();
+    section.innerHTML = html(data);
+    wire(section.querySelector('[data-testid="firmbank"]'), data, redraw);
+    if (root.CBFirmJournals && root.CBFirmJournals.offer) root.CBFirmJournals.offer(section.querySelector('.bp-head'), section, redraw); /* the journals view's own button, after "Work list"; its file draws it only when the server has it on */
+    return true;
+  }
+
+  root.CBPracticeBank = { on: on, words: words, draw: draw };
+})(typeof window !== 'undefined' ? window : this);

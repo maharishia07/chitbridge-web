@@ -1,0 +1,126 @@
+/**
+ * cap-entry-journal.js — ACC-676: "Save as draft" and "Send for approval" on the journal form (cap-entry.js, which may not grow).
+ * OWNS      the two buttons in the entry sheet's button row, and the draft this open sheet has saved.
+ * DECIDES   nothing: the server keeps the draft, checks it when it is sent, says who may approve it and posts it.
+ * OWNER     cb-accounting
+ * CARD      16-finance/cb-finance
+ * RISK      money
+ * ID        SCR022
+ * CALLED BY public/accounts.html (script tag, after cap-entry.js, whose button row it adds to)
+ * SWITCH    the server's: the draft list answering 404 (CB_JOURNALS off) or refusing leaves the sheet exactly as it was.
+ * FLOW      the sheet's buttons are painted (enActs) → on a journal, ours are added → Save as draft: POST or PUT /api/books-actions/drafts → Send for approval: save, then …/send
+ *           → a firm that may post, or a client with such a firm, waits for a second person; a client alone posts it (the answer says which).
+ * REUSE     api() + EP (the page's one caller, which carries the acting headers) · CBBooksActing.body (the store id) · bkMoneyMinor · bkWhy.
+ */
+(function (root) {
+  'use strict';
+  if (typeof root.enActs !== 'function' || typeof EP === 'undefined') return;
+  Object.assign(EP, {
+    booksDrafts: { m: 'GET', p: '/api/books-actions/drafts' },
+    booksDraftNew: { m: 'POST', p: '/api/books-actions/drafts' },
+    booksDraftSave: { m: 'PUT', p: '/api/books-actions/drafts/:id' },
+    booksDraftSend: { m: 'POST', p: '/api/books-actions/drafts/:id/send', idem: 'attempt' }
+  });
+  var on = null; /* null = not asked yet */
+  var draft = { ref: null, id: null, at: null };
+  var plainActs = root.enActs;
+
+  function words(s) { return tx(s); }
+  function isJournal() { return !!(EN.ev && EN.ev.kind === 'journal'); }
+  function storeBody(fields) { return typeof CBBooksActing !== 'undefined' && CBBooksActing.current() ? CBBooksActing.body(fields) : fields; }
+
+  /** what is typed so far: an unfinished line goes with what it has */
+  function typed() {
+    var lines = EN.lines.filter(function (line) { return line.code || line.amt; }).map(function (line) {
+      var out = { code: line.code };
+      if (line.amt) out[line.side === 'cr' ? 'cr_minor' : 'dr_minor'] = bkMoneyMinor(line.amt);
+      return out;
+    });
+    return storeBody({ narration: EN.v.narration || '', date: EN.v.date || '', lines: lines });
+  }
+
+  function tell(text, failed) {
+    var at = document.getElementById('en_journal_said');
+    if (!at) return;
+    at.textContent = text;
+    at.setAttribute('data-tone', failed ? 'error' : 'ok');
+  }
+
+  async function keep() {
+    if (draft.ref !== EN.ref) draft = { ref: EN.ref, id: null, at: null };
+    var body = typed();
+    var saved = draft.id ? await api('booksDraftSave', { params: { id: draft.id }, body: Object.assign({ updated_at: draft.at }, body) }) : await api('booksDraftNew', { body: body });
+    draft.id = saved.draft_id;
+    draft.at = saved.updated_at;
+    return saved;
+  }
+
+  async function saveDraft(button) {
+    await bkOnce('journal-draft', button, async function () {
+      try {
+        await keep();
+        tell(words('Saved as a draft. Nothing is posted.'));
+      } catch (failure) {
+        tell(bkWhy(failure, words('Could not save the draft. Nothing was changed.')), true);
+      }
+    });
+  }
+
+  async function sendOn(button) {
+    await bkOnce('journal-send', button, async function () {
+      try {
+        await keep();
+        var made = await api('booksDraftSend', { params: { id: draft.id }, body: storeBody({}) });
+        draft = { ref: null, id: null, at: null };
+        var posted = made.state === 'accepted';
+        document.getElementById('en_body').innerHTML = '<h3 data-testid="en-journal-' + (posted ? 'posted' : 'sent') + '"><span class="en-ok">✓</span> ' + esc(words(posted ? 'Posted' : 'Sent for approval')) + '</h3><div class="en-why" style="border:0;margin-top:10px">' +
+          esc(words(posted ? 'It is now in the books.' : 'Another person approves it. It is not posted until then.')) + '</div>';
+        document.getElementById('en_acts').innerHTML = '<button type="button" class="en-btn pri" data-testid="en-done" onclick="enClose()">' + esc(words('Done')) + '</button>';
+      } catch (failure) {
+        tell(bkWhy(failure, words('Could not send the journal. Nothing was posted.')), true);
+      }
+    });
+  }
+
+  function button(label, testid, primary, disabled, run) {
+    var made = document.createElement('button');
+    made.type = 'button';
+    made.className = 'en-btn' + (primary ? ' pri' : '');
+    made.setAttribute('data-testid', testid);
+    made.textContent = words(label);
+    made.disabled = disabled;
+    made.onclick = function () { run(made); };
+    return made;
+  }
+
+  function addButtons() {
+    var acts = document.getElementById('en_acts');
+    if (!on || !acts || !isJournal() || EN.step < 2 || acts.querySelector('[data-testid="en-draft"]')) return;
+    var save = acts.querySelector('[data-testid="en-save"]');
+    var firm = typeof enActingAdviser === 'function' && enActingAdviser();
+    acts.appendChild(button('Save as draft', 'en-draft', false, false, saveDraft));
+    if (EN.step === 4) {
+      acts.appendChild(button('Send for approval', 'en-send', firm, !enCanSave(), sendOn));
+      if (firm && save) save.remove(); /* a firm's journal waits for a second person: one button says so */
+    }
+    var said = document.createElement('div');
+    said.id = 'en_journal_said';
+    said.className = 'sub';
+    said.setAttribute('role', 'status');
+    said.style.cssText = 'order:-1;flex:1 0 100%';
+    acts.appendChild(said);
+    acts.style.flexWrap = 'wrap';
+    [].forEach.call(acts.querySelectorAll('button'), function (one) { one.style.whiteSpace = 'nowrap'; });
+  }
+
+  root.enActs = function () {
+    plainActs.apply(this, arguments);
+    if (!isJournal()) return;
+    if (on === null) {
+      on = false;
+      api('booksDrafts', { query: { limit: 1 } }).then(function () { on = true; addButtons(); }, function () { on = false; /* switched off or not this seat: the sheet stays as it was */ });
+      return;
+    }
+    addButtons();
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

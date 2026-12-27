@@ -140,8 +140,8 @@
   }
 
   /* the head is ONE line (the drawing): the grid gives the name the whole row, so it is narrowed here with two ids; the View word stands beside its box (#bk_body's label and button styles would win without the id) */
-  var ONE_LINE = '@media (min-width:701px){html.bf-ledgerrow #bk_lt #lg_out > .cbl-title{flex-wrap:nowrap;align-items:center;gap:8px;padding-inline-end:52px}' +
-    'html.bf-ledgerrow #bk_lt #lg_out > .cbl-title h1{flex:0 1 22ch;min-width:15ch;font-size:17px;margin:0}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title [data-cbl-pop="period"],html.bf-ledgerrow #bk_lt #lg_out > .cbl-title > .cbl-chip{white-space:nowrap}html.bf-ledgerrow #bk_lt #lg_out > .cbl-tools .cbl-count{display:none}html.bf-ledgerrow #bk_lt #lg_out > .cbl-tools .cbl-search{flex:0 0 110px;width:110px}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title > .cbl-chip{flex:0 1 auto;min-width:0}' +
+  var ONE_LINE = '@media (min-width:701px){html.bf-ledgerrow #bk_lt #lg_out > .cbl-title{flex-wrap:wrap;align-items:center;gap:8px;padding-inline-end:52px}' +
+    'html.bf-ledgerrow #bk_lt #lg_out > .cbl-title h1{flex:0 1 22ch;min-width:15ch;font-size:17px;margin:0}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title [data-cbl-pop="period"],html.bf-ledgerrow #bk_lt #lg_out > .cbl-title > .cbl-chip{white-space:nowrap}html.bf-ledgerrow #bk_lt #lg_out > .cbl-tools .cbl-count{display:none}html.bf-ledgerrow #bk_lt #lg_out > .cbl-tools .cbl-search{flex:0 0 110px;width:110px}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title > .cbl-chip{flex:0 0 auto}' +
     'html.bf-ledgerrow #bk_lt #lg_out > .cbl-title > .cbl-slot{flex:0 0 auto}}' +
     '@container lt (min-width:621px) and (max-width:920px){html.bf-ledgerrow #bk_lt #lg_out{grid-template-rows:auto auto minmax(0,1fr)}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title{grid-column:1/-1}html.bf-ledgerrow #bk_lt #lg_out > .cbl-tools{grid-column:1/-1;grid-row:2}html.bf-ledgerrow #bk_lt #lg_out > .cbl-list{grid-row:3}}' +
     'html.bf-ledgerrow #bk_lt .lr-view{display:inline-flex;flex-direction:row;gap:6px;align-items:center;margin:0;width:auto}html.bf-ledgerrow #bk_lt .lr-view select{width:auto}';

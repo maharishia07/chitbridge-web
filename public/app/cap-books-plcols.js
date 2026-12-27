@@ -45,20 +45,27 @@ function plcMonthCell(minor, currency, look) {
 }
 /** the table: each ledger a row, each column the api's figure for it; one head row, and a total line per head only when it holds more than one ledger and the section more than one head (P-11: never the same figure twice) */
 function plcTable(reply, columns, currency, look) {
-  const span = columns.length + (look ? 3 : 2), headWords = look ? look.heading : plcHeading;
+  const change = look && look.change;
+  const span = change ? columns.length * 2 : columns.length + (look ? 3 : 2), headWords = look ? look.heading : plcHeading;
+  const spread = (cells, line, costs) => (change ? change.spread(cells, line.columns_change_minor, line.columns_change_bp, costs) : cells.join(''));
+  const ofTotals = (side) => ({ columns_change_minor: columns.map((column) => column[side + '_change_minor']), columns_change_bp: columns.map((column) => column[side + '_change_bp']) });
+  const tail = (html) => (change ? '' : html);
   const cell = (minor) => '<td class="num">' + bkFig(minor, currency) + '</td>', monthCell = (minor) => plcMonthCell(minor, currency, look);
-  const head = '<thead><tr><th>' + esc(tx('Ledger')) + '</th>' + columns.map((column) => '<th class="num">' + esc(headWords(column, reply.by)) + '</th>').join('') + '<th class="num">' + esc(tx('Total')) + '</th>' + (look ? '<th class="num">' + esc(tx('% of income')) + '</th>' : '') + '</tr></thead>';
+  const heads = columns.map((column) => '<th class="num">' + esc(headWords(column, reply.by)) + '</th>');
+  const head = '<thead><tr><th>' + esc(tx('Ledger')) + '</th>' + (change ? change.heads(heads) : heads.join('')) + tail('<th class="num">' + esc(tx('Total')) + '</th>' + (look ? '<th class="num">' + esc(tx('% of income')) + '</th>' : '')) + '</tr></thead>';
   const section = (title, lines, totals) =>
     '<tr class="bk-sec"><td colspan="' + span + '">' + esc(tx(title)) + '</td></tr>' +
     (lines || []).map((line) => {
       const accounts = line.accounts || [];
       return '<tr class="bk-grp"><td colspan="' + span + '">' + esc(line.label) + '</td></tr>' +
-        accounts.map((account) => '<tr><td><span class="bk-ind">' + (look && look.name ? look.name(account) : esc(account.name)) + '</span></td>' + (account.columns_minor || []).map((minor, at) => plcDrillCell(minor, account, columns[at], currency, look)).join('') + (look && look.total ? look.total(account) : cell(account.amount_minor)) + plcShare(look, account.share_bp) + '</tr>').join('') +
-        (accounts.length > 1 && lines.length > 1 ? '<tr class="bk-sub"><td>' + esc(tx('Total') + ' ' + line.label) + '</td>' + (line.columns_minor || []).map(monthCell).join('') + cell(line.amount_minor) + plcShare(look, line.share_bp) + '</tr>' : '');
+        accounts.map((account) => '<tr><td><span class="bk-ind">' + (look && look.name ? look.name(account) : esc(account.name)) + '</span></td>' + spread((account.columns_minor || []).map((minor, at) => plcDrillCell(minor, account, columns[at], currency, look)), account, title !== 'Income') + tail((look && look.total ? look.total(account) : cell(account.amount_minor)) + plcShare(look, account.share_bp)) + '</tr>').join('') +
+        (accounts.length > 1 && lines.length > 1 ? '<tr class="bk-sub"><td>' + esc(tx('Total') + ' ' + line.label) + '</td>' + spread((line.columns_minor || []).map(monthCell), line, title !== 'Income') + tail(cell(line.amount_minor) + plcShare(look, line.share_bp)) + '</tr>' : '');
     }).join('') +
-    '<tr class="bk-tot"><td>' + esc(tx(title === 'Income' ? 'Total income' : 'Total expenses')) + '</td>' + columns.map((column) => monthCell(column[totals])).join('') + cell(reply['total_' + (title === 'Income' ? 'income' : 'expense') + '_minor']) + plcShare(look, reply['total_' + (title === 'Income' ? 'income' : 'expense') + '_share_bp']) + '</tr>';
+    '<tr class="bk-tot"><td>' + esc(tx(title === 'Income' ? 'Total income' : 'Total expenses')) + '</td>' + spread(columns.map((column) => monthCell(column[totals])), ofTotals(title === 'Income' ? 'income' : 'expense'), title !== 'Income') + tail(cell(reply['total_' + (title === 'Income' ? 'income' : 'expense') + '_minor']) + plcShare(look, reply['total_' + (title === 'Income' ? 'income' : 'expense') + '_share_bp'])) + '</tr>';
+  /* with changes beside them the profits keep their signs: a column under "Loss" turned positive would turn its change around */
   const row = columns.map((column) => column.profit_minor).concat(reply.profit_minor);
-  const profit = '<tr class="bk-tot' + (look ? ' bk-profit' : '') + '"><td>' + esc(bkProfitWord(row)) + '</td>' + row.map((minor, at) => (at < columns.length ? monthCell : cell)(bkProfitShown(minor, row))).join('') + plcShare(look, reply.profit_share_bp) + '</tr>';
+  const shown = (minor) => (change ? minor : bkProfitShown(minor, row));
+  const profit = '<tr class="bk-tot' + (look ? ' bk-profit' : '') + '"><td>' + esc(change ? tx('Profit') : bkProfitWord(row)) + '</td>' + spread(columns.map((column) => monthCell(shown(column.profit_minor))), ofTotals('profit'), false) + tail(cell(shown(reply.profit_minor)) + plcShare(look, reply.profit_share_bp)) + '</tr>';
   return '<div class="bk-scroll"><table class="bk-st" data-testid="pl-cols-table">' + head + '<tbody>' + section('Income', (reply.by_line || {}).income, 'income_minor') + section('Expenses', (reply.by_line || {}).expense, 'expense_minor') + profit + '</tbody></table></div>';
 }
 /** the server cut this column's period short of its month's end (a part month, hatched and said in words) */
@@ -181,6 +188,11 @@ function bkPlColsPaint(body, reply, currency) {
   if (!reply.columns || !reply.columns.length) return bkPlHideShare(body, reply);
   const plain = body.querySelector('[data-testid=pl-table]'),
     holder = plain && plain.closest('.bk-scroll');
+  if (reply.count && typeof CBCompare !== 'undefined') { /* periods side by side with their changes: the table alone */
+    const shown = CBCompare.trim(reply);
+    if (holder) holder.outerHTML = plcTable(shown, shown.columns, currency, CBCompare.look(shown)) + CBCompare.note(shown);
+    return;
+  }
   if (holder) holder.outerHTML = plcTable(reply, reply.columns, currency);
   plcChartMount(body, reply, reply.columns, currency);
 }

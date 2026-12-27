@@ -76,5 +76,9 @@ assert.strictEqual(off.hides('receivables') || off.hides('payables'), false, 'of
 assert.strictEqual(off.ctx.window.cbDuesTwin(), 'the old rule');
 assert.ok(Object.values(on.ctx.BK.views).every((view) => typeof view === 'function'), 'on: all three views paint the new page');
 assert.ok(on.hides('receivables') && on.hides('payables') && !on.hides('dues'), 'on: Receivables and Payables leave the menu, Dues stays');
-assert.strictEqual(on.ctx.window.cbDuesTwin('receivables'), false, 'on: Dues is never folded into one side');
+/* the rule has one definition (app/cap-books-needs.js), which reads the word: a book with one side only folds with the word off, never with it on */
+const twinRule = read('app/cap-books-needs.js').match(/window\.cbDuesTwin = function[\s\S]*?\r?\n};/)[0];
+const twin = (on1) => { const ctx = { window: {}, BK: { duesRaw: {} }, bkDuesRows: (side) => (side === 'rcv' ? [1] : []), placeOn: (word) => on1 && word === 'duesrow' }; vm.createContext(ctx); vm.runInContext(twinRule, ctx); return ctx.window.cbDuesTwin('receivables'); };
+assert.strictEqual(twin(false), true, 'off: a one-sided book folds Dues into that side');
+assert.strictEqual(twin(true), false, 'on: Dues is never folded into one side');
 console.log('duesrow-page: ok');

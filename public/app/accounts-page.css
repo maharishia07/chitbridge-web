@@ -65,6 +65,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 /* the menu's groups: a small heading folds its group; on the icon rail (collapsed, a ledger open, a phone) the heading is a thin line and nothing is folded */
 .nav-sec{display:flex;flex-direction:column;gap:2px}
 .nav-sec.shut .nav-btn{display:none}
+.nav-sec+.nav-sec:not(:has(>.nav-grp))::before{content:"";display:block;height:1px;margin:8px 10px;background:var(--line-3)} /* a later group with no heading (How we are doing, Risk) is parted from the fold above it */
 .nav-grp{display:flex;align-items:center;gap:6px;width:100%;min-height:30px;margin-top:10px;padding:4px 12px;border:0;border-radius:6px;background:none;color:var(--muted-2);font:inherit;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;text-align:left;cursor:pointer}
 .nav-grp:hover{background:var(--hover)}
 .nav-gchev{width:14px;height:14px;margin-left:auto;fill:none;stroke:currentColor;stroke-width:2;transition:transform .2s ease}
@@ -131,8 +132,7 @@ h1{margin:0;font-family:var(--f-display,'Bricolage Grotesque',sans-serif);font-s
 .sec{font-size:var(--fs-1);font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted-2);margin:14px 0 8px}
 .mono{font-family:var(--mono)}
 .inp{width:100%;border:1px solid var(--line-3);border-radius:9px;padding:10px 12px;font:inherit;font-size:14px;background:var(--surface);color:var(--ink)}
-.supacts{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.supacts button,#bk_body button{min-height:40px;border:1px solid var(--line-3);background:var(--surface);color:var(--ink);border-radius:9px;padding:5px 12px;font-size:13.5px;font-weight:600}
+.supacts{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.supacts button,#bk_body button{min-height:40px;border:1px solid var(--line-3);background:var(--surface);color:var(--ink);border-radius:9px;padding:5px 12px;font-size:13.5px;font-weight:600}
 .supacts button:hover,#bk_body button:hover{background:var(--hover)}
 .optchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line-3);border-radius:999px;padding:3px 10px;font-size:var(--fs-1);font-weight:600;background:var(--surface)}
 .bktodo{min-height:44px}
