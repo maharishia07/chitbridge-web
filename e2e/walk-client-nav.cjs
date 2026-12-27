@@ -102,9 +102,9 @@ async function seatSheet(page, seat) { const b = page.locator('[data-testid="nw-
     ok(tag + ': Forward 2 -> the client Books', /view=tb/.test(where(page)), where(page));
     await page.goForward(); await pause(4500);
     ok(tag + ': Forward 3 -> the client screen again', where(page).indexOf('/accounts.html') === 0, where(page));
-    await page.locator('[data-testid="ba-back"]').click(); await pause(4000);
+    await page.locator('[data-testid="crumb-client"]').click(); await pause(4000);
     ok(tag + ': in-app back from the screen -> the client page', where(page).indexOf('/network.html?open=' + id) === 0, where(page));
-    await page.locator('[data-testid="ba-back"], [data-testid="bv-back"]').first().click(); await pause(4500);
+    await page.locator('[data-testid="crumb-clients"], [data-testid="bv-back"]').first().click(); await pause(4500);
     ok(tag + ': in-app back from the client page -> the practice list', new URL(page.url()).pathname === '/' && (await page.locator('[data-testid^="practice-row-"]').count()) > 0, where(page));
     await ctx.close();
   }

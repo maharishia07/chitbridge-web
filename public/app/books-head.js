@@ -30,7 +30,7 @@
     'html.bf-head #ba_band.bk-one .bv-slot button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:9px;min-height:30px;height:30px;padding:0 9px}html.bf-head #ba_band.bk-one .bv-slot button:disabled{opacity:.45}' +
     'html.bf-head #ba_band.bk-one [data-testid=bs-bar]{display:flex;flex-wrap:nowrap;gap:4px;margin:0!important;align-items:center}html.bf-head #ba_band.bk-one [data-testid=bs-range],html.bf-head #ba_band.bk-one [data-testid=bs-balanced]{display:none}' +
     'html.bf-head #ba_band.bk-one [data-testid=bs-bar] select{width:auto!important;min-height:30px;height:30px;padding-block:0}' +
-    'html.bf-head #ba_band.bk-headed #ba_back{min-height:28px;height:30px;padding:0 9px}' +
+    'html.bf-head #ba_band.bk-headed #ba_back{display:inline-flex;align-items:center;min-height:28px;height:30px;padding:0 9px}' +
     /* the trial balance in one line */
     '@media (min-width:701px){html.bf-head #ba_band.bk-one{gap:0 8px;margin-bottom:7px!important}html.bf-head #ba_band.bk-one .bk-headline{flex:0 0 auto;gap:0 8px}html.bf-head #ba_band.bk-one .ba-reg{display:none}' +
     'html.bf-head #ba_band.bk-one .bv-slot{display:flex;flex:1 1 0;min-width:0;align-items:center;justify-content:flex-start}html.bf-head #ba_band.bk-one .tb-line{flex-wrap:nowrap!important;gap:4px!important}' +
