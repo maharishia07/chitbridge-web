@@ -1,5 +1,5 @@
 /* bank-flow-views.test.cjs - the choice above step 2: Answered draws the booked lines, the counts tie with the statement, a reader sees no Undo.
- * HAND  five December lines: two to answer, one put off, one in the books... and a second in the books for the table, one from before the books: 2 + 1 + 2 + 1 = 6 lines on the statement.
+ * HAND  a December statement of six lines: two to answer, one put off, two in the books, one from before the books (2 + 1 + 2 + 1 = 6).
  * CARD  16-finance/bank-reconciliation-and-bank-rail */
 'use strict';
 // @type: logic
