@@ -181,7 +181,8 @@ function bflStepBody(data, account, month, tab) {
   }
   if (tab === 'needs' || tab === 'guessed') return typeof bflStepHtml === 'function' ? bflStepHtml(account, month) : bhtLinesHtml(account);
   const row = bhcRows(data, account).filter((one) => one.month === month)[0], read = bflReadHtml(account, month, tab);
-  if (read) return read + (tab === 'months' && row && bkcSigned(account, month) ? bhtMonthRow(account, row) : ''); /* the signed month keeps its row: Re-open is there */
+  const firm = tab === 'months' && typeof bkbActing === 'function' && bkbActing() && typeof bankStoreSignedWords === 'function' && !!bankStoreSignedWords(); /* FIN-142: a firm signs, only the owner takes back: said */
+  if (read) return read + (tab === 'months' && row && bkcSigned(account, month) ? bhtMonthRow(account, row) : '') + (firm ? '<p class="pe-note" data-testid="bank-flow-takeback">' + bkstE(tx('Only the owner can take this back.')) + '</p>' : '');
   return row ?'<div data-testid="bank-flow-month-row">' + bhtMonthRow(account, row) + '</div>' : '<p class="pe-note">' + bkstE(tx('No statement')) + '</p>';
 }
 function bflMonthHtml(data, account) {
