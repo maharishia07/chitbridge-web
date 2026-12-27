@@ -34,6 +34,9 @@
     var box = document.getElementById('enx_answer');
     if (!box) return;
     box.innerHTML = root.EN.pv || root.EN.pvBusy ? enPreviewHTML() : '<div class="en-why" data-testid="enx-wait">' + esc(tx('Answer the questions to see what goes into the books.')) + '</div>';
+    /* the refusal under the date box was about the date it was asked for: once the whole entry has been asked, the answer below speaks */
+    var under = document.getElementById('en_dateref');
+    if (under && (root.EN.pv || root.EN.pvBusy)) under.innerHTML = '';
     enActs();
   }
   /** all the questions of the chosen kind, in the sheet's own order */
@@ -44,7 +47,8 @@
     body.innerHTML = '<div class="enx" data-testid="enx"><div class="enx-ask">' + [2, 3].map(function (step) { return enFields(step).map(enFieldHTML).join(''); }).join('') +
       '</div><div class="enx-answer" id="enx_answer" aria-live="polite"></div></div>';
     body.onchange = askAgain;
-    answerPaint();
+    /* a repaint can follow a line added or removed, or a new bank account put in a box: what is shown is asked again, never kept from before the change */
+    askAgain();
   }
   /** an answer changed: ask the server again once everything it needs is there */
   function askAgain() {
