@@ -170,16 +170,21 @@ function bkwWhen() {
   others.forEach((cond) => BKW_INTO[cond.what](when, cond));
   return { when };
 }
-/** the answer chosen under "post to", composed by the engine as for any line → { answer } or { why } */
-function bkwAnswer(line) {
+/** what was chosen under "post to" → { given } for the engine, or { why } when a choice is missing */
+function bkwGiven() {
   const chosen = bkwField('bkw_post').split('|');
   if (!chosen[1]) return { why: tx('Choose what the rule posts.') };
-  const taxKind = bkwField('bkw_tax');
-  if (document.getElementById('bkw_tax') && !taxKind && chosen[0] !== 'transfer') return { why: tx('Say the tax kind the rule posts with.') };
   const given = { kind: chosen[0], account: chosen[1] };
-  if (taxKind && chosen[0] !== 'transfer') given.tax_kind = taxKind;
+  if (chosen[0] === 'transfer' || !document.getElementById('bkw_tax')) return { given };
+  if (!bkwField('bkw_tax')) return { why: tx('Say the tax kind the rule posts with.') };
+  return { given: Object.assign(given, { tax_kind: bkwField('bkw_tax') }) };
+}
+/** the answer chosen, composed by the engine as for any line → { answer } or { why } */
+function bkwAnswer(line) {
+  const chosen = bkwGiven();
+  if (chosen.why) return chosen;
   const pack = CBRegulation.resolve({ country: bkbCountry() }),
-    made = CBBankEntry.eventOfAnswer(given, !line.in, pack, bkwEngineOpts()); /* the entry's kind words and ids only: the figures are each line's own */
+    made = CBBankEntry.eventOfAnswer(chosen.given, !line.in, pack, bkwEngineOpts()); /* the entry's kind words and ids only: the figures are each line's own */
   const answer = made && made.event ? bkrFlatAnswer({ event: JSON.parse(JSON.stringify(made.event)) }) : null;
   return answer ? { answer } : { why: (made && made.why) || tx('This answer cannot be kept as a rule.') };
 }

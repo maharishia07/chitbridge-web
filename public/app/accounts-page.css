@@ -132,9 +132,7 @@ h1{margin:0;font-family:var(--f-display,'Bricolage Grotesque',sans-serif);font-s
 .sec{font-size:var(--fs-1);font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted-2);margin:14px 0 8px}
 .mono{font-family:var(--mono)}
 .inp{width:100%;border:1px solid var(--line-3);border-radius:9px;padding:10px 12px;font:inherit;font-size:14px;background:var(--surface);color:var(--ink)}
-.supacts{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.bkw-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}.bkw-row>b{min-width:52px}.bkw .bkw-row .inp{width:auto;min-height:40px;padding:6px 10px}.bkw .bkw-row input.inp{width:110px}.bkw .bkw-row input.bkw-words{flex:1;min-width:180px}.bkw button.btn,.bkw .mfoot button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}.bkw .mfoot button.pri{background:var(--accent,var(--blue));border-color:var(--accent,var(--blue));color:var(--accent-ink,var(--on-accent,#fff));font-weight:700}.bkw .bkw-row label{display:inline-flex;align-items:center;gap:8px;max-width:100%}.bkw .bkw-row label .inp{max-width:100%;min-width:0;flex:1}#acc_sheet.wide:has(.bkw){height:auto;min-height:0;max-height:92vh}.bkw-list{width:100%;border-collapse:collapse}.bkw-list td{padding:6px 8px;border-top:1px solid var(--line-2);vertical-align:middle}
-.supacts button,#bk_body button{min-height:40px;border:1px solid var(--line-3);background:var(--surface);color:var(--ink);border-radius:9px;padding:5px 12px;font-size:13.5px;font-weight:600}
+.supacts{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.supacts button,#bk_body button{min-height:40px;border:1px solid var(--line-3);background:var(--surface);color:var(--ink);border-radius:9px;padding:5px 12px;font-size:13.5px;font-weight:600}
 .supacts button:hover,#bk_body button:hover{background:var(--hover)}
 .optchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line-3);border-radius:999px;padding:3px 10px;font-size:var(--fs-1);font-weight:600;background:var(--surface)}
 .bktodo{min-height:44px}

@@ -6,6 +6,7 @@
  * ID        BKS021
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-finance
+ * RISK      money (the account a later line is proposed with; nothing is posted here)
  */
 'use strict';
 const bflRulesOn = () => typeof BANK_RULES !== 'undefined' && !!BANK_RULES.conditionsKept && (typeof bghMayAct !== 'function' || bghMayAct());
