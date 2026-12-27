@@ -9,7 +9,6 @@
  */
 'use strict';
 (function (root) {
-  var cell = function (words, classes) { return '<td' + (classes ? ' class="' + classes + '"' : '') + '>' + words + '</td>'; };
   var found = function (ctx) { var market = ctx.kind.market; return market && market.state === 'ok' ? market : null; };
   /** what there is to say when there are no rows */
   function none(ctx) {
@@ -24,17 +23,27 @@
     var under = market.items_count === 1 ? say.tx('less a month, 1 item') : say.txf('less a month, {n} items', { n: market.items_count });
     return { big: say.money(market.less_a_month_minor), under: under, bad: true };
   }
-  function row(item, say) {
-    return '<tr>' + cell(say.esc(item.name)) + cell(say.esc(say.money(item.paid_minor)), 'num') + cell(say.esc(say.money(item.pay_now_minor)), 'num') +
-      cell(say.esc(say.money(item.sell_minor)), 'num') + cell(say.esc(say.money(item.less_a_month_minor)), 'num rk-neg') + '</tr>';
+  /** one row per item, in the shared list (sort, column widths, the head that stays); the figures are the server's */
+  function columns(say) {
+    var money = function (key, label, classes) { return { key: key, label: say.tx(label), num: true, html: true, w: 120, sort: true, value: function (item) { return item[key]; },
+      cell: function (item) { return '<span' + (classes ? ' class="' + classes + '"' : '') + '>' + say.esc(say.money(item[key])) + '</span>'; } }; };
+    return [{ key: 'name', label: say.tx('Item'), prio: 1, w: 220, stretch: true, sort: true, cell: function (item) { return item.name; } },
+      money('paid_minor', 'You paid'), money('pay_now_minor', 'You pay now'), money('sell_minor', 'You sell at'), money('less_a_month_minor', 'Less a month', 'rk-neg')];
+  }
+  /** the frame puts the returned words on the page in one go; the list is mounted into its place right after */
+  function mount(items, say) {
+    if (!root.CBList || !root.document) return;
+    Array.from(root.document.querySelectorAll('[data-rk-market]:not(.cbl)')).forEach(function (host) {
+      root.CBList.mount(host, { key: 'rk-market', t: say.tx, rows: items, id: function (item) { return item.item_id || item.name; }, columns: columns(say) });
+    });
   }
   /** no rows: '' and the page's own words stand */
   function body(ctx) {
     var say = ctx.say, market = found(ctx);
     if (!market) return '';
-    var head = [['Item', ''], ['You paid', 'num'], ['You pay now', 'num'], ['You sell at', 'num'], ['Less a month', 'num']].map(function (col) { return '<th class="' + col[1] + '">' + say.esc(say.tx(col[0])) + '</th>'; }).join('');
     var more = market.more ? '<p class="hint">' + say.esc(say.txf('{n} more items', { n: market.more })) + '</p>' : '';
-    return '<div class="rk-cash-wrap"><table class="rk-cash"><thead><tr>' + head + '</tr></thead><tbody>' + market.items.map(function (item) { return row(item, say); }).join('') + '</tbody></table></div>' + more;
+    root.queueMicrotask(function () { mount(market.items, say); });
+    return '<div data-rk-market></div>' + more;
   }
 
   root.CBRiskParts.add({ key: 'market', order: 4, title: 'Market', tile: tile, body: body });

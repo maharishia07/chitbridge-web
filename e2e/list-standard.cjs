@@ -56,7 +56,8 @@ const EXCEPTIONS = {
   'app/place-doing.js::doTableHtml': 'the figures of the chart above it: one row per month, fixed calendar order, for reading and screen readers. (27 Dec)',
   'app/place-risk-credit.js::table': 'late customers BY AGE: the rows are the fixed ages and "Not due yet", never a customer a row. (27 Dec)',
   'app/place-risk-operations.js::body': 'the fixed checks of Operations (What · Found · Next step): the same rows in the same order for every shop. (27 Dec)',
-  'app.html::_aiMd':'the markdown renderer for an AI answer: a table the model wrote is content, not a list of the shop\'s records.',
+  'app/risk-cash-rows.js::html': 'a statement of the coming days: by date with a running balance, which loses its sense when sorted; at most 18 rows. (27 Dec)',
+  'app.html::_aiMd': 'the markdown renderer for an AI answer: a table the model wrote is content, not a list of the shop\'s records.',
 };
 
 /* ── DEBT: hand-drawn headers that are still to move (the ratchet) — file::function → what it is ──

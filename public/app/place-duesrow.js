@@ -11,7 +11,7 @@
 'use strict';
 (function (root) {
   var rowsUnit = function () { return root.CBDuesRowRows; };
-  var state = null; /* the page on show: { body, side, view, tile, filter, words, sort, open, month, reply, data, bills, shownAhead } */
+  var state = null; /* the page on show: { body, side, view, tile, filter, words, sort, month, reply, data, bills, shownAhead } */
   var FILTERS = [['', 'Everybody'], ['bills', 'Needs you'], ['disputed', 'In dispute'], ['query', 'Open question'], ['held', 'On hold'], ['no_tax_invoice', 'No tax invoice'], ['no_terms', 'No terms'], ['overdue', 'Late']];
   var SUPPLIER_ONLY_NOT = { query: 1 };
   var AGE_BANDS = { not_due: ['not_due'], d0_30: ['d0_30'], d31_60: ['d31_60'], over60: ['d61_90', 'd90_plus'] };
@@ -52,24 +52,10 @@
       return { key: tile.key, label: tx(tile.words), amount: Number(tile.minor) ? bkMoney(tile.minor, state.data.currency) : '–', count: tile.count ? txn(who[0], who[1], tile.count, { n: tile.count }) : tx('nothing') };
     }), state.tile);
   }
-  function headCell(key, words, num) {
-    var on = state.sort === key;
-    return '<th scope="col"' + (num ? ' class="dr-n"' : '') + (on ? ' aria-sort="' + (key === 'name' || key === 'due' ? 'ascending' : 'descending') + '"' : '') + '><button data-cbsid="BKS001-B14" type="button" class="dr-th" data-sort="' + key + '">' + esc(tx(words)) + (on ? ' ▾' : '') + '</button></th>';
-  }
   function lateWords(row) {
     if (state.tile === 'not_due') return esc(tx('not due'));
     if (row.days) return '<b class="dr-late">' + esc(String(row.days)) + '</b>';
     return row.due ? esc(txf('due {day}', { day: shopDay(row.due, 'short') })) : '—';
-  }
-  function lastCells(row) {
-    if (!onSuppliers()) return '<td class="dr-n">' + lateWords(row) + '</td>';
-    var short = row.after != null && row.after < 0; /* sum-ok: a sign only */
-    return '<td class="dr-n">' + dayWords(row.due) + '</td><td class="dr-n' + (short ? ' dr-late' : '') + '">' + moneyCell(row.after) + '</td><td>' + (short ? '<span class="dr-flag">' + esc(tx('More than you have')) + '</span>' : '') + '</td>';
-  }
-  function lineHTML(row) {
-    var open = state.open === row.id;
-    return '<tr class="dr-row" data-party="' + esc(row.id) + '" data-testid="dues-' + esc(row.id) + '"><td><button data-cbsid="BKS001-B15" type="button" class="dr-name" data-open="' + esc(row.id) + '" aria-expanded="' + open + '">' + esc(bkPartyLabel(row.id, row.name) || tx('Unnamed party')) + '</button>' + besideName(row.id) + '</td>' +
-      '<td class="dr-n">' + moneyCell(row.owed) + '</td>' + lastCells(row) + '</tr>' + (open ? '<tr class="dr-open"><td colspan="' + (onSuppliers() ? 5 : 3) + '">' + openHTML(row) + '</td></tr>' : '');
   }
   /** what stands beside a name, the old list's own: a foreign balance, and that this party is also on the other side */
   function besideName(id) {
@@ -77,16 +63,31 @@
     if (!party) return '';
     return bkDuesForeign(party) + (party.side === 'both' ? ' <span class="dr-note">· ' + esc(tx(onSuppliers() ? 'also customer' : 'also supplier')) + '</span>' : '');
   }
-  function headsHTML() {
-    if (!onSuppliers()) return headCell('name', 'Customer') + headCell('owed', 'Owed', true) + headCell('days', 'Days late', true);
-    return headCell('name', 'Supplier') + headCell('owed', 'You owe', true) + headCell('due', 'Due', true) + '<th scope="col" class="dr-n">' + esc(tx('Left after it')) + '</th><th></th>';
+  /** a line's name: what it is called, a foreign balance, and whether the party is on the other side too */
+  function nameWords(row) { return esc(bkPartyLabel(row.id, row.name) || tx('Unnamed party')) + besideName(row.id); }
+  /** one column of the shared list; the total line fills only its name and amount */
+  function column(key, words, more, cell) {
+    return Object.assign({ key: key, label: tx(words), html: true, sort: true, value: function (row) { return row[key]; }, cell: function (row) { return row._total && !more.totalled ? '' : cell(row); } }, more);
+  }
+  function amountOwed(row) { return row._total ? '<span data-testid="duesrow-total">' + moneyCell(row.owed) + '</span>' : moneyCell(row.owed); }
+  function leftCell(row) { var short = row.after != null && row.after < 0; /* sum-ok: a sign only */ return short ? '<span class="dr-late">' + moneyCell(row.after) + '</span> <span class="dr-flag">' + esc(tx('More than you have')) + '</span>' : moneyCell(row.after); }
+  function columns() {
+    var name = column('name', onSuppliers() ? 'Supplier' : 'Customer', { prio: 1, w: 220, stretch: true, totalled: true }, function (row) { return row._total ? esc(row.name) : nameWords(row); });
+    var owed = column('owed', onSuppliers() ? 'You owe' : 'Owed', { prio: 2, num: true, w: 130, totalled: true }, amountOwed);
+    if (!onSuppliers()) return [name, owed, column('days', 'Days late', { prio: 3, num: true, w: 110, tid: function (row) { return 'duesrow-days-' + row.id; } }, lateWords)];
+    return [name, owed, column('due', 'Due', { prio: 3, num: true, w: 110 }, function (row) { return dayWords(row.due); }), column('after', 'Left after it', { prio: 4, num: true, w: 220 }, leftCell)];
   }
   function listHTML(rows) {
     if (!rows.length) return '<p class="dr-empty" data-testid="duesrow-empty">' + esc(tx(state.tile || state.filter || state.words ? 'Nothing matches' : onSuppliers() ? 'You owe nobody' : 'Nobody owes you money')) + '</p>';
-    var heads = headsHTML();
+    return '<div data-testid="duesrow-list"></div>';
+  }
+  /** the lines are the shared list's: its own sort heads, column widths and opening; the total stands last */
+  function mountList(host, rows) {
+    if (!host || !root.CBList) return;
     var who = onSuppliers() ? ['{n} supplier', '{n} suppliers'] : ['{n} customer', '{n} customers'];
-    var total = rowsUnit().totalOf(rows, tileList(), state, state.data.currency);
-    return '<table class="dr-table" data-testid="duesrow-list"><thead><tr>' + heads + '</tr></thead><tbody>' + rows.map(lineHTML).join('') + '</tbody><tfoot><tr><td>' + esc(txn(who[0], who[1], rows.length, { n: rows.length })) + '</td><td class="dr-n" data-testid="duesrow-total">' + moneyCell(total) + '</td><td colspan="' + (onSuppliers() ? 3 : 1) + '"></td></tr></tfoot></table>';
+    var total = { _total: true, id: '_total', name: txn(who[0], who[1], rows.length, { n: rows.length }), owed: rowsUnit().totalOf(rows, tileList(), state, state.data.currency) };
+    root.CBList.mount(host, { key: 'duesrow-' + state.side, t: tx, rows: rows.concat(total), id: function (row) { return row.id; }, rowTid: function (row) { return 'dues-' + row.id; },
+      columns: columns(), next: function (row) { return row._total ? '' : openHTML(row); } });
   }
   /* ── an opened line: its bills, then what can be done ── */
   function actionsHTML(row) {
@@ -166,12 +167,13 @@
     return '<div class="dr-month"><button data-cbsid="BKS001-B19" type="button" data-month="-1" title="' + esc(tx('Previous')) + '" aria-label="' + esc(tx('Previous')) + '">‹</button><h3>' + esc(shopDay(month + '-01', 'full').replace(/^0?1 /, '')) + '</h3><button data-cbsid="BKS001-B20" type="button" data-month="1" title="' + esc(tx('Next')) + '" aria-label="' + esc(tx('Next')) + '">›</button></div>' +
       '<div class="dr-cal">' + names + '<i></i>'.repeat(lead) + cells + '</div>';
   }
-  function patternHTML(rows) {
-    var line = function (row) {
-      var known = row.pattern && typeof payPatternWords === 'function';
-      return '<tr><td><button data-cbsid="BKS001-B21" type="button" class="dr-name" data-ledger="' + esc(row.id) + '">' + esc(bkPartyLabel(row.id, row.name)) + '</button></td><td class="dr-n">' + moneyCell(row.owed) + '</td><td>' + (known ? payPatternWords(row.pattern) : '—') + '</td><td>' + (known ? payPatternLine(row.pattern) : '') + '</td></tr>';
-    };
-    return '<table class="dr-table" data-testid="duesrow-pattern"><thead><tr><th scope="col">' + esc(tx('Customer')) + '</th><th scope="col" class="dr-n">' + esc(tx('Owed')) + '</th><th scope="col">' + esc(tx('Usually pays')) + '</th><th scope="col">' + esc(tx('Days late per invoice')) + '</th></tr></thead><tbody>' + rows.map(line).join('') + '</tbody></table>';
+  /** how they pay is one row per customer: the shared list, with the columns the Receivables page already gives it (payPatternCols) */
+  function patternHTML() { return '<div data-testid="duesrow-pattern"></div>'; }
+  function mountPattern(host, rows) {
+    if (!host || !root.CBList) return;
+    var shaped = rows.map(function (row) { return { party_id: row.id, name: row.name, balance_minor: row.owed, pattern: row.pattern || {} }; });
+    root.CBList.mount(host, { key: 'duesrow-pattern', t: tx, rows: shaped, id: function (row) { return row.party_id; }, rowTid: function (row) { return 'duesrow-pattern-' + row.party_id; },
+      columns: payPatternCols(state.data.currency), empty: { title: tx('Nobody has a payment pattern yet') } });
   }
   /* ── the lines under the list: what is not in the figures, said ── */
   function aheadHTML() {
@@ -201,12 +203,14 @@
     var page = state.body.querySelector('.duesrow');
     if (!page) return;
     var pane = page.querySelector('.dr-pane'), top = pane.scrollTop, held = document.activeElement;
-    var again = held && page.contains(held) && held.getAttribute && (held.getAttribute('data-open') || held.getAttribute('data-tile'));
+    var again = held && page.contains(held) && held.getAttribute && (held.getAttribute('data-tile'));
     page.querySelector('.dr-tiles').innerHTML = onSuppliers() && !state.data.payList ? '' : tilesHTML();
     pane.innerHTML = paneHTML();
+    mountList(pane.querySelector('[data-testid="duesrow-list"]'), rowsOnScreen());
+    if (state.view === 'pattern') mountPattern(pane.querySelector('[data-testid="duesrow-pattern"]'), rowsOnScreen());
     page.querySelector('.dr-foot').innerHTML = footHTML();
     pane.scrollTop = top;
-    var back = again && page.querySelector('[data-open="' + again + '"], [data-tile="' + again + '"]');
+    var back = again && page.querySelector('[data-tile="' + again + '"]');
     if (back) back.focus({ preventScroll: true });
   }
   /** the header line and the empty places once; the presses are heard on the header and on the page. The controls stand on the title's own line when it has one (a phone: in the page) */
@@ -226,15 +230,6 @@
     box.addEventListener('click', pressed);
     box.addEventListener('change', chosen);
     box.addEventListener('input', typed);
-    box.addEventListener('keydown', escaped);
-  }
-  function escaped(event) {
-    if (event.key !== 'Escape' || !state.open) return;
-    var was = state.open;
-    state.open = null;
-    paintList();
-    var line = state.body.querySelector('[data-open="' + was + '"]');
-    if (line) line.focus();
   }
   /** the box that would scroll the page: the nearest one that scrolls its own content, else the window */
   function scrollerOf(node) {
@@ -270,7 +265,6 @@
     if (which === 'filter') state.filter = value;
     else if (which === 'view') state.view = value;
     else return;
-    state.open = null;
     paintList();
   }
   function payPress(button) {
@@ -284,11 +278,9 @@
   }
   /** one row per thing a press can be: [the attribute it carries, what it does] */
   var PRESS = [
-    ['data-tile', function (el) { var key = el.getAttribute('data-tile'); state.tile = state.tile === key ? '' : key; state.open = null; if (state.view === 'calendar') state.view = 'list'; }],
-    ['data-sort', function (el) { state.sort = el.getAttribute('data-sort'); }],
+    ['data-tile', function (el) { var key = el.getAttribute('data-tile'); state.tile = state.tile === key ? '' : key; if (state.view === 'calendar') state.view = 'list'; }],
     ['data-month', function (el) { state.month = monthStep(state.month, Number(el.getAttribute('data-month'))); }],
-    ['data-ahead', function () { state.shownAhead = !state.shownAhead; }],
-    ['data-open', function (el) { var id = el.getAttribute('data-open'); state.open = state.open === id ? null : id; }]
+    ['data-ahead', function () { state.shownAhead = !state.shownAhead; }]
   ];
   /** presses that leave the list as it is: the old pages' own doors */
   var DOORS = [
@@ -304,17 +296,12 @@
     var door = DOORS.filter(carries)[0];
     if (door) return door[1](target);
     var change = PRESS.filter(carries)[0];
-    if (!change) {
-      var line = !target && event.target.closest('tr[data-party]'); /* a press anywhere on the line opens it */
-      if (!line) return;
-      change = PRESS[PRESS.length - 1];
-      target = line.querySelector('[data-open]');
-    }
+    if (!change) return;
     change[1](target);
     paintList();
   }
   function setSide(side) {
-    Object.assign(state, { side: side, view: 'list', tile: '', filter: '', words: '', sort: side === 'pay' ? 'due' : 'owed', open: null, shownAhead: false, bills: {}, reading: {} });
+    Object.assign(state, { side: side, view: 'list', tile: '', filter: '', words: '', sort: side === 'pay' ? 'due' : 'owed', shownAhead: false, bills: {}, reading: {} });
     root.BK.duesSide = side;
   }
   /** the server sends the supplier bills in pages (pay_after = its own next): every row, so a supplier's figures are whole */
@@ -395,7 +382,7 @@
     }
   }
   function retry() {
-    delete state.bills[state.open];
+    state.bills = {};
     paintList();
   }
   root.CBDuesRow = { paint: paint, retry: retry };

@@ -600,6 +600,12 @@
     return !!I.o.remote;
   }
 
+  /** the rows in the chosen order; a line flagged _total is no item and stays last whichever way the list is sorted (a copy: the page's rows are not moved) */
+  function inOrder(rows, cmp, direction) {
+    var lines = rows.filter(function (row) { return !(row && row._total); });
+    lines.sort(function (first, second) { return cmp(first, second) * direction; });
+    return lines.concat(rows.filter(function (row) { return row && row._total; }));
+  }
   /** the sort of the list: a declared one by key, else the column's own values, else (none chosen) the first declared; null when nothing can compare */
   function sortOf(I, cols) {
     var st = I.s.sort,
@@ -688,10 +694,7 @@
     });
     var srt = sortOf(I);
     if (srt) {
-      var direction = srt.dir;
-      out = out.slice().sort(function (first, second) {
-        return srt.cmp(first, second) * direction;
-      });
+      out = inOrder(out, srt.cmp, srt.dir);
     } else if (needsOn(I) && typeof I.o.needs.rank === 'function')
       out = out.slice().sort(function (first, second) {
         return (Number(I.o.needs.rank(second)) || 0) - (Number(I.o.needs.rank(first)) || 0); /* the most urgent first, until the person picks a sort */
@@ -2996,5 +2999,5 @@ ctx.pin = cols.filter(function (item) {
   root.CBListParts.wire.bind({ closePop: closePop, colByKey: colByKey, cssId: cssId, hasNext: hasNext, head: head, isOpen: isOpen, minW: minW, onClick: onClick, openRow: openRow, paintList: paintList, paintTools: paintTools, query: query, refocusRz: refocusRz, resetLimit: resetLimit, resize: resize, safe: safe, saveChoices: saveChoices, setQ: setQ, shownCols: shownCols, shownKeys: shownKeys, template: template, toggleRow: toggleRow, topKey: topKey, widthOf: widthOf });
   wire = root.CBListParts.wire.wire;
 
-  root.CBList = { textHas: textHas, reform: reform, isPhone: isPhone, onPhoneChange: onPhoneChange, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager, moreControl: moreControl, injectCss: injectCss };
+  root.CBList = { inOrder: inOrder, textHas: textHas, reform: reform, isPhone: isPhone, onPhoneChange: onPhoneChange, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager, moreControl: moreControl, injectCss: injectCss };
 })(typeof window !== 'undefined' ? window : this);
