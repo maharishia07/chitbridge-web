@@ -38,7 +38,9 @@ const PLACE_PAINTS = {};
 const PLACE_LOADS = {};
 window.CBPlaces = {
   /** a page file hands over its painter */
-  add: (word, paint) => { PLACE_PAINTS[word] = paint; }
+  add: (word, paint) => { PLACE_PAINTS[word] = paint; },
+  /** one home for words two places say (they do not load each other) */
+  paidHiddenWords: () => tx('Amounts paid to suppliers are hidden for you')
 };
 /** fetch the word's styles and scripts once, the scripts in the order written; settles whether or not the files are there */
 function placeLoad(word) {
