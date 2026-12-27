@@ -495,7 +495,6 @@
     if (!node.open) node.showModal();
     return parts().then(function () { if (view === mine) { paint(); period().openAtNewest(root.document.getElementById(ID), mine.reply.entries); } });
   }
-
   root.CBLedgerWindow = { list: list, repaint: paint, open: open, line: linePressed, press: pressed, typed: boxed, close: close };
   if (typeof module !== 'undefined') module.exports = { sidesOf: sidesOf, linesOf: linesOf, openSide: openSide, shownLines: shownLines, groupsOf: groupsOf, newestMonth: function (lines) { return period().newestMonth(lines); }, set: function (state) { view = state; } };
 })(typeof window !== 'undefined' ? window : globalThis);
