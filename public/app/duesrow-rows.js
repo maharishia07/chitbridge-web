@@ -23,7 +23,7 @@
   /** one row per customer who owes on a bill; a customer only paid ahead is not in the list (aheads names it) */
   function customers(parties, currency) {
     return (parties || []).filter(function (row) { return row.age_minor; }).map(function (row) {
-      return { id: row.party_id, name: row.name || '', no: row.party_no || '', owed: sum(ageValues(row), currency), ages: row.age_minor, days: row.days_late, due: row.oldest_due, needs: row.needs || {}, bills: row.bill_nos || [], pattern: row.pattern || null, contact: row.last_contact || null, promise: row.promise || null, next: row.next_step || null };
+      return { id: row.party_id, name: row.name || '', no: row.party_no || '', owed: sum(ageValues(row), currency), ages: row.age_minor, days: row.days_late, due: row.oldest_due, needs: row.needs || {}, bills: row.bill_nos || [], pattern: row.pattern || null, ageDays: row.age_days || null, contact: row.last_contact || null, promise: row.promise || null, next: row.next_step || null };
     }).filter(function (row) { return Number(row.owed) > 0; }); /* sum-ok: a sign only */
   }
   /** one row per supplier from the server's bill rows (oldest due first): what is owed, the first due day, and what the books hold after the last of its bills */
@@ -47,19 +47,19 @@
       shownBills: bills
     });
   }
-  /** the days of the oldest late bill IN one box. The server sends one count per customer, that of the oldest bill: it is the box's own only in the oldest box holding money.
-   *  Elsewhere it is read bill by bill (row.boxDays, filled by the page); undefined = not read yet, null = no late days to say */
+  /** the days of the oldest late bill IN one box, the server's own per age (age_days). A server without them: its one count is the box's own only in the oldest box holding money */
   function daysIn(row, key) {
     if (key === 'not_due') return null;
+    if (row.ageDays) return row.ageDays[key];
     var oldest = ['over60', 'd31_60', 'd0_30'].filter(function (age) { return Number(row.ages[age]) > 0; })[0]; /* sum-ok: a sign only */
-    return key === oldest ? row.days : (row.boxDays || {})[key];
+    return key === oldest ? row.days : null;
   }
   /** customers a press on a figure or a filter leaves; `key` is the pressed figure */
   function byAge(rows, key, currency) {
     if (!key) return rows;
     return rows.filter(function (row) { return Number(row.ages[key]) > 0; }).map(function (row) {
       var days = daysIn(row, key);
-      return Object.assign({}, row, { owed: sum([Number(row.ages[key])], currency), days: days, due: null, unread: days === undefined });
+      return Object.assign({}, row, { owed: sum([Number(row.ages[key])], currency), days: days, due: null });
     });
   }
   function byDue(rows, key, currency, payList) {

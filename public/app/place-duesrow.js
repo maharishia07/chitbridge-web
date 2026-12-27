@@ -58,7 +58,6 @@
   }
   function lateWords(row) {
     if (state.tile === 'not_due') return esc(tx('not due'));
-    if (row.unread) return '…';
     if (row.days) return '<b class="dr-late">' + esc(String(row.days)) + '</b>';
     return row.due ? esc(txf('due {day}', { day: shopDay(row.due, 'short') })) : '—';
   }
@@ -154,29 +153,6 @@
     mine.reading[id] = false;
     if (state === mine) paintList();
   }
-  /** under a box, a customer who also has an older bill: the days of the oldest bill of THIS box, the server's own count, a few reads at a time */
-  async function readBoxDays() {
-    var mine = state, tile = mine.tile;
-    if (onSuppliers() || !tile || mine.daysBusy) return;
-    var wanted = rowsOnScreen().filter(function (row) { return row.unread; }).slice(0, 6);
-    if (!wanted.length) return;
-    mine.daysBusy = true;
-    await Promise.all(wanted.map(function (row) { return readDaysOf(row.id, tile); }));
-    mine.daysBusy = false;
-    if (state === mine) paintList();
-  }
-  /** the days of one customer's oldest bill in one box, kept on the row so it is asked once */
-  async function readDaysOf(id, tile) {
-    var held = state.data.rcv.filter(function (one) { return one.id === id; })[0], days = null;
-    try {
-      var reply = await api('booksPartyBills', { params: { id: id }, query: { side: 'customer', tab: 'open', band: tile, sort: 'days', dir: 'desc', limit: 1 } });
-      days = reply.bills && reply.bills[0] ? reply.bills[0].days_overdue : null;
-    } catch (failure) {
-      console.warn('duesrow: the days of one box were not read', failure);
-    }
-    held.boxDays = held.boxDays || {};
-    held.boxDays[tile] = days;
-  }
   /* ── the two other views ── */
   function calendarHTML() {
     var month = state.month, first = new Date(month + '-01T00:00:00Z'), found = rowsUnit().days(state.data.payList, month, state.data.currency);
@@ -230,7 +206,6 @@
     pane.innerHTML = paneHTML();
     page.querySelector('.dr-foot').innerHTML = footHTML();
     pane.scrollTop = top;
-    readBoxDays();
     var back = again && page.querySelector('[data-open="' + again + '"], [data-tile="' + again + '"]');
     if (back) back.focus({ preventScroll: true });
   }

@@ -23,7 +23,8 @@ const party = (at) => {
   const ages = { not_due: at === 1 ? 4000000 : 0, d0_30: at % 3 === 0 ? 3000 + at : 0, d31_60: at % 3 === 2 ? 2000 + at : 0, over60: at % 3 === 1 && at !== 1 ? 1000 + at : 0 };
   if (at === 5) ages.over60 = 500; /* one customer with bills in two boxes: under the younger box its days must be that box's, not the oldest bill's */
   const late = ages.d0_30 + ages.d31_60 + ages.over60, owed = late + ages.not_due;
-  return { party_id: 'c' + at, party_no: 'P-' + at, name: names[at] || 'Made-up Trader ' + at, side: 'customer', balance_minor: owed, age_minor: ages, late_minor: late, days_late: late ? DAYS[ages.over60 ? 'over60' : ages.d31_60 ? 'd31_60' : 'd0_30'] : null,
+  const age_days = { d0_30: ages.d0_30 ? DAYS.d0_30 : null, d31_60: ages.d31_60 ? DAYS.d31_60 : null, over60: ages.over60 ? DAYS.over60 : null };
+  return { age_days, party_id: 'c' + at, party_no: 'P-' + at, name: names[at] || 'Made-up Trader ' + at, side: 'customer', balance_minor: owed, age_minor: ages, late_minor: late, days_late: late ? DAYS[ages.over60 ? 'over60' : ages.d31_60 ? 'd31_60' : 'd0_30'] : null,
     oldest_due: late ? '2026-11-01' : '2027-01-03', needs: {}, bill_nos: ['B-' + at], follow_up: {}, pattern: { paid: [], open: [], usual_days: null, tone: 'no_history' } };
 };
 const PARTIES = Array.from({ length: 40 }, (_, at) => party(at));

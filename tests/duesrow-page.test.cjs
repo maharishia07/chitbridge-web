@@ -43,9 +43,11 @@ same(rows.shown(customers, Object.assign({}, ask, { words: 'b-3' }), 'AUD').map(
 /* days under a figure are the days of that box's bill: the server's one count is used only in the oldest box holding money, else it is still to be read */
 const under = (tile, list) => rows.shown(list || customers, Object.assign({}, ask, { tile }), 'AUD').filter((row) => row.id === '1')[0];
 assert.strictEqual(under('over60').days, 147);
-assert.strictEqual(under('d0_30').unread, true, 'a younger box does not borrow the older bill\'s days');
+assert.strictEqual(under('d0_30').days, null, 'a server without days per age: a younger box does not borrow the older bill\'s days');
 assert.strictEqual(under('d0_30').due, null);
-assert.strictEqual(under('d0_30', customers.map((row) => Object.assign({}, row, { boxDays: { d0_30: 12 } }))).days, 12);
+const perAge = rows.customers([Object.assign({}, parties[0], { age_days: { d0_30: 12, d31_60: null, over60: 147 } })], 'AUD');
+assert.strictEqual(under('d0_30', perAge).days, 12);
+assert.strictEqual(under('over60', perAge).days, 147);
 
 const bill = (ref, partyId, due, amount, after, tile) => ({ kind: 'bill', ref, party_id: partyId, name: 'Made-up Mill ' + partyId, bill_no: ref, due_date: due, amount_minor: amount, after_minor: after, tile });
 const payList = { cheques_counted: true, rows: [bill('a', 's1', '2026-12-20', 100, 450, 'late'), bill('b', 's2', '2027-01-02', 300, 150, 'week'), bill('c', 's1', '2027-01-20', 700, -550, 'month')] };
