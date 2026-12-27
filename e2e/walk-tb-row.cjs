@@ -23,7 +23,7 @@ for (let n = 1; n <= 30; n++) {
   ROWS.push({ code: String(1000 + n * 10), name: 'Ledger number ' + n + ' with a longer name', dr_minor: credit ? 0 : 1234500, cr_minor: credit ? 1234500 : 0, net_minor: credit ? -1234500 : 1234500 });
 }
 function trial(compare, from) {
-  const reply = { currency: 'AUD', asOf: '2026-12-27', shown_as_at: '2026-12-27', fy_from: '2026-07-01', total_dr_minor: 18517500, total_cr_minor: 18517500, balanced: true, over_rule: { pct_bp: 1000, min_minor: 100000 }, compare: null,
+  const reply = { can_open_from: true, currency: 'AUD', asOf: '2026-12-27', shown_as_at: '2026-12-27',fy_from: '2026-07-01', total_dr_minor: 18517500, total_cr_minor: 18517500, balanced: true, over_rule: { pct_bp: 1000, min_minor: 100000 }, compare: null,
     bank: [{ account_id: 'b1', code: '1010', name: 'Ledger number 1 with a longer name', currency: 'AUD', state: 'never' }],
     rows: ROWS.map((row) => Object.assign({}, row)) };
   if (from) {

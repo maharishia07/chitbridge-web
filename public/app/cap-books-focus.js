@@ -60,7 +60,7 @@
   /* the body of the Books page is one box for every tab: only these tabs are poppable, the title follows the tab */
   root.CBFocusPop.mark('#bk_body', function () {
     var tab = root.BK && root.BK.tab;
-    if (tab === 'pl' && root.document.querySelector('[data-testid="plm-large"]')) return ''; /* the new Profit and loss has the button in its own row: no second, floating one */
+    if ((tab === 'pl' || tab === 'bs') && root.document.querySelector('[data-testid="' + (tab === 'pl' ? 'plm' : 'bsp') + '-large"]')) return ''; /* the new Profit and loss and Balance sheet have the button in their own row: no second, floating one */
     return TABS[tab] ? said(TABS[tab]) : '';
   });
   /** a ledger's name pressed inside a popup: its newest entries (the same read and the same drawing as the line that opens below it) in a popup on top */

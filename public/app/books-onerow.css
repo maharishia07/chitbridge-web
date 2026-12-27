@@ -1,6 +1,11 @@
 /* books-onerow.css — what the one-row statement pages share (Profit and loss, Balance sheet): the row, the three figures as buttons, the folding section. Loaded by accounts.html. */
 .plm-row { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center }
-.plm-fold { font: inherit; color: inherit; font-weight: 700; background: none; border: 0; padding: 0; cursor: pointer }
+.plm-fold, #bk_body button.plm-fold { font: inherit; color: inherit; font-weight: 700; background: none; border: 0; border-radius: 0; padding: 0; min-height: 26px; height: 26px; cursor: pointer }
+/* statement rows about 34 px, as in the drawings (27 Dec) */
+@media screen and (min-width: 701px) { /* a phone keeps the 44 px press target */
+  #bk_body :is(.plm, .tbr, [data-testid=bs-table], [data-testid=bs-months-table]) tbody td { padding-block: 4px }
+  #bk_body :is(.plm, .tbr, [data-testid=bs-table], [data-testid=bs-months-table]) tbody :is(button, a, .bk-dl) { min-height: 26px !important; height: auto; padding-block: 0 }
+}
 .plm-quiet { color: var(--grey); font-size: var(--fs-1) }
 .titlebar:has(.title-more [data-testid="bsp-bar"]) { flex: 0 0 auto }
 .title-more [data-testid="bsp-bar"] .inp { width: auto; max-width: none; padding-inline: 6px }
@@ -25,4 +30,7 @@ body:has([data-testid="bsp-bar"]) [data-testid="bs-bar"] { display: none }
 .bsp-owes { fill: var(--line) }
 .bsp-axis { font: 11px var(--mono, monospace); fill: var(--grey) }
 .bsp-content svg.cb-chart-frame { width: 100%; max-width: 900px; height: auto; display: block }
+.bsp-content .cb-chart-frame .cb-cv-select { display: none } /* the chart's form is chosen in the row */
+.bsp-content .bsp-axis { stroke: none }
+[data-testid=bsp-large], [data-testid=plm-large] { align-self: center; min-width: 34px; height: 34px; min-height: 0; padding: 0; background: transparent; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); cursor: pointer }
 @media print { .bsp-content.bk-scroll { overflow: visible; max-height: none } .plm-row { display: none } }
