@@ -139,7 +139,7 @@ function bkbBookActions(mayAct) {
       run: () => bkTab('dues')
     },
     { id: 'undo', icon: '↶', label: 'Undo', tid: 'bank-undo', when: (r) => bankMayUndo(r), run: (r) => bankUndo(r) }, /* A15: also a line in the books that nobody accepted, when the Bank page added its entry */
-    { id: 'note', icon: '✎', label: 'Note', tid: 'bank-note', when: (r) => !!r.key, run: (r) => bankNote(r) },
+    { id: 'note', icon: '✎', label: 'Note', tid: 'bank-note', when: (r) => !!r.key, run: (r) => bankNote(r) }, { id: 'rule', icon: '＋', label: 'Make a rule', tid: 'bank-rule', when: (r) => mayAct && !!r.stmt && BANK_RULES.conditionsKept === true, run: (r) => bkwOpen(r) },
     {
       id: 'forget',
       icon: '⨯',
