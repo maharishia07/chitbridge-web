@@ -52,14 +52,14 @@ let html = show(answer());
 assert.ok(/cb-figure-item-income"[^>]*aria-pressed="true"/.test(html) && /cb-figure-item-expense"[^>]*aria-pressed="false"/.test(html) && /cb-figure-item-profit/.test(html), 'three figures are choices, Income chosen at first');
 assert.ok(/<a class="cb-figure-item" data-testid="cb-figure-item-cash" href="#bank">/.test(html) && html.includes('on D2026-12-26'), 'Cash and bank opens the Bank page, with its day');
 assert.ok(!/do-risk|#risk|What can go wrong|Recent average|Compare with/.test(html), 'no line to Risk & Compliance and no compare box');
-assert.ok(!/last year:/.test(html) && /data-testid="do-last" onchange/.test(html), 'no last year in the books: the tick starts off');
+assert.ok(!/last year:/.test(html) && !/data-testid="do-last"/.test(html), 'no last year in the books: no tick and no line about it');
 page.doLast(true);
-html = page.doHtml();
-assert.ok((html.match(/last year: no figures/g) || []).length === 3 && !/last year: M0/.test(html) && kept['cb.doing.lastYear'] === '1', 'ticked: each of the three says there are no figures, never 0.00, and the device keeps the tick');
+assert.ok(!/last year:/.test(page.doHtml()) && kept['cb.doing.lastYear'] === '1', 'a tick kept from before says nothing where there is nothing to compare');
 delete kept['cb.doing.lastYear'];
 html = show(answer({ profit: { minor: 70, prior_minor: 66 } }));
 assert.ok(/data-testid="do-last" checked/.test(html) && html.includes('last year: M66'), 'a last year in the books: ticked, and said under the figure');
-assert.ok(show(answer({ income: { minor: 100, prior_minor: 0, change_why: 'the books began inside' } })).includes('data-testid="do-last" onchange'), 'a zero from books that had not begun is no last year');
+assert.ok(!show(answer({ income: { minor: 100, prior_minor: 0, change_why: 'the books began inside' } })).includes('data-testid="do-last"'), 'a zero from books that had not begun is no last year');
+assert.ok(!show(answer({ income: { minor: 100, prior_minor: 0 } })).includes('data-testid="do-last"'), 'a last year of nil is nothing to compare');
 
 /* ── who owes whom and the next return ── */
 html = show(answer({ to_pay: { minor: 40, held_minor: 7 } }));
