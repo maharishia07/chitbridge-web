@@ -74,10 +74,6 @@ function bflApart(bank, books) {
   if (!bank || !books || books.minor === null || String(bank.currency) !== String(books.currency)) return null;
   return bank.minor - books.minor; /* sum-ok: two carried balances of one currency, the same day */
 }
-/** a difference as it is said everywhere in the flow: the figure without a sign, then who shows more (the Bank page's own words, bank-band.js) */
-function bflApartWords(apart, currency) {
-  return CBBankBand.differenceWords(apart, bkMoney(Math.abs(apart), currency)); /* the figure once, with who shows more */
-}
 /** a total over the accounts: every one known and in one currency, else null */
 function bflTotal(list) {
   if (!list.length || list.some((one) => !one || one.minor === null) || new Set(list.map((one) => String(one.currency))).size > 1) return null;
@@ -103,11 +99,15 @@ const bflSay = (testid, words) => {
 };
 /** the column's words on the cell itself: a phone has no header row (bank-flow.css) */
 const bflLabel = (words) => 'data-label="' + bkstE(tx(words)) + '"';
-/** the last four digits held for an account, as written after its name; '' when none */
+/** the last four digits the server keeps for an account, as written after its name; '' when none */
 function bflDigits(account) {
-  const last4 = typeof bhdHeld === 'function' ? bhdHeld(account.code) : '';
+  const listed = typeof bhdListed === 'function' ? bhdListed(account.code) : null, last4 = (listed || {}).last4;
   return last4 ? ' <span class="bfl-of">•• ' + bkstE(last4) + '</span>' : '';
 }
+/** a figure as the books pages write it: no sign of money in the cell, the currency said once in the column head */
+const bflFigure = (minor, currency) => (typeof CBDayView !== 'undefined' && CBDayView.plain ? CBDayView.plain(minor, currency) : bkMoney(minor, currency));
+/** a difference in a cell: bank less books, the amount alone; "agrees" when nil */
+const bflDiffWords = (apart, currency) => (apart === null ? tx('not known') : apart ? bflFigure(apart, currency) : tx('agrees'));
 function bflNameCell(data, account) {
   return bflPress('account', account, '', '<b>' + bkstE(bkstAccountName(account)) + '</b>', 'bank-flow-open-' + bkstE(account.account_id)) + bflDigits(account);
 }
@@ -117,57 +117,77 @@ function bflToCell(data, account) {
 }
 function bflBankCell(data, account) {
   const bank = bflBankOf(data, account);
-  return bkstE(bank ? bkMoney(bank.minor, bank.currency) : '—');
+  return bkstE(bank ? bflFigure(bank.minor, bank.currency) : '—');
 }
-/** what is left to do on the account: the server's count as the button, "done", or (never counted) the way to its lines */
+/** what is left to do on the account: the lines to answer as the button, or done; nothing without a statement */
 function bflTodoCell(data, account) {
-  if (!bflFiles(data, account).length) return '—';
+  if (!bflFiles(data, account).length) return '';
   const open = bflOpen(data, account);
-  if (open === 0) return '<span class="bfl-done">' + bkstE(tx('done')) + '</span>';
+  if (open === 0) return '<span class="bfl-done">✓ ' + bkstE(tx('done')) + '</span>';
+  return bflTodoPress(data, account, open === null ? tx('Count the lines') : txn('{count} line to answer', '{count} lines to answer', open, {}));
+}
+/** the row's button: it opens the oldest month with something open, else the newest statement's */
+function bflTodoPress(data, account, words) {
   const month = bflOldestOpen(data, account, {}) || String(bflFiles(data, account).map((file) => file.period_to).sort().pop() || '').slice(0, 7);
-  const words = open === null ? tx('Answer the lines') : txn('{count} line to answer', '{count} lines to answer', open, {});
   return bflPress('needs', account, month, bkstE(words), 'bank-flow-answer-' + bkstE(account.account_id), 'bks-btn');
+}
+/** nothing left to answer and the two still differ: the row says to look, never "done" */
+function bflSayToLook(data, account, apart) {
+  const cell = document.querySelector('[data-testid="bank-flow-todo-' + account.account_id + '"]');
+  if (cell && apart && bflFiles(data, account).length && bflOpen(data, account) === 0) cell.innerHTML = bflTodoPress(data, account, tx('look at the difference'));
+}
+/** accounts with something to do come first, then the others with a statement, then those with none */
+function bflInOrder(data) {
+  const rank = (account) => (!bflFiles(data, account).length ? 2 : bflOpen(data, account) === 0 ? 1 : 0);
+  return bflAsked(data).slice().sort((first, second) => rank(first) - rank(second));
 }
 /** the Bank list's columns, in the order they are drawn: one list, so a column is added or taken in one place */
 const BFL_COLUMNS = [
   { key: 'account', words: 'Account', cls: '', cell: bflNameCell },
   { key: 'to', words: 'Statement to', cls: 'bfl-day', cell: bflToCell },
-  { key: 'books', words: 'Books say', cls: 'num', cell: () => '…' },
-  { key: 'bank', words: 'Bank says', cls: 'num', cell: bflBankCell },
-  { key: 'diff', words: 'Difference', cls: 'num', cell: (data, account) => (bflBankOf(data, account) ? '…' : '—') },
+  { key: 'books', words: 'Books say', money: true, cls: 'num', cell: () => '…' },
+  { key: 'bank', words: 'Bank says', money: true, cls: 'num', cell: bflBankCell },
+  { key: 'diff', words: 'Difference', money: true, cls: 'num', cell: (data, account) => (bflBankOf(data, account) ? '…' : '—') },
   { key: 'todo', words: '', cls: 'bfl-todo', cell: bflTodoCell }
 ];
 function bflRowHtml(data, account) {
   const id = bkstE(account.account_id);
   return '<tr data-testid="bank-flow-row-' + id + '">' + BFL_COLUMNS.map((column) => '<td class="' + column.cls + '"' + (column.words ? ' ' + bflLabel(column.words) : '') + ' data-testid="bank-flow-' + column.key + '-' + id + '">' + column.cell(data, account) + '</td>').join('') + '</tr>';
 }
-/** the total row's cells: a figure only when every account has one, in one currency */
+/** the total row's last cell: the lines still to answer, and the accounts with no statement */
+function bflLeftWords(data) {
+  const accounts = bflAsked(data), missing = accounts.filter((account) => !bflFiles(data, account).length).length;
+  const counted = accounts.map((account) => bflOpen(data, account)), opens = counted.filter((open) => open !== null), unread = counted.length - opens.length;
+  const lines = opens.reduce((sum, one) => sum + one, 0); /* sum-ok: a count of lines */
+  return [lines || !unread ? txf('{n} to answer', { n: lines }) : '', unread ? txn('{count} not opened yet', '{count} not opened yet', unread, {}) : '', missing ? txn('{count} without a statement', '{count} without a statement', missing, {}) : ''].filter(Boolean).join(' · ');
+}
+/** the accounts the total adds up: those with a statement, so books, bank and difference are of the same accounts */
+const bflSummed = (data) => bflAsked(data).filter((account) => bflFiles(data, account).length);
+/** the total row's cells: a figure only when every account summed has one, in one currency */
 function bflTotalHtml(data) {
-  const accounts = data.accounts.length, opens = bflAsked(data).map((account) => bflOpen(data, account));
-  const bank = bflTotal(bflAsked(data).map((account) => bflBankOf(data, account)));
+  const bank = bflTotal(bflSummed(data).map((account) => bflBankOf(data, account)));
   const cells = {
-    account: bkstE(txn('{count} account', '{count} accounts', accounts, {})), to: '', books: '…',
-    bank: bkstE(bank ? bkMoney(bank.minor, bank.currency) : tx('not known')), diff: '…',
-    todo: opens.includes(null) ? bkstE(tx('not all counted')) : bkstE(txf('{n} to answer', { n: opens.reduce((sum, one) => sum + one, 0) })) /* sum-ok: a count of lines */
+    account: bkstE(txn('{count} account', '{count} accounts', bflAsked(data).length, {})), to: '', books: '…',
+    bank: bkstE(bank ? bflFigure(bank.minor, bank.currency) : '—'), diff: '…', todo: bkstE(bflLeftWords(data))
   };
-  return '<tr class="bfl-sum" data-testid="bank-flow-total">' + BFL_COLUMNS.map((column) => '<td class="' + column.cls + '"' + (column.words ? ' ' + bflLabel(column.words) : '') + ' data-testid="bank-flow-total-' + column.key + '">' + cells[column.key] + '</td>').join('') + '</tr>';
+  return '<tr class="bfl-sum" data-testid="bank-flow-total">' + BFL_COLUMNS.map((column) => '<td class="' + column.cls + '" data-testid="bank-flow-total-' + column.key + '">' + cells[column.key] + '</td>').join('') + '</tr>';
 }
 function bflHomeHtml(data) {
-  const head = BFL_COLUMNS.map((column) => '<th class="' + column.cls + '">' + (column.words ? bkstE(tx(column.words)) : '') + '</th>').join('');
+  const head = BFL_COLUMNS.map((column) => '<th class="' + column.cls + '">' + (column.words ? bkstE(tx(column.words) + (column.money && data.currency ? ', ' + data.currency : '')) : '') + '</th>').join('');
   return '<div class="bfl" data-testid="bank-flow-home"><div class="bfl-scroll"><table class="bfl-table bfl-accounts"><thead><tr>' + head + '</tr></thead><tbody>' +
-    data.accounts.map((account) => bflRowHtml(data, account)).join('') + bflTotalHtml(data) + '</tbody></table></div></div>';
+    bflInOrder(data).map((account) => bflRowHtml(data, account)).join('') + bflTotalHtml(data) + '</tbody></table></div></div>';
 }
 /** one account's books on the day of the bank's balance (today when it has no statement), said in its row → { books, bank } */
 async function bflReadRow(data, account, box) {
   const bank = bflBankOf(data, account), day = bank ? String(bank.day).slice(0, 10) : bkcToday(), from = day.slice(0, 7) + '-01';
   const reply = await bkcRead(account, from, day);
-  const books = { minor: bkcBalanceAt(reply, from, day), currency: reply.currency || (bank && bank.currency) }, apart = bflApart(bank, books), id = account.account_id;
+  const books = { minor: bkcBalanceAt(reply, from, day), currency: reply.currency || (bank && bank.currency) }, id = account.account_id;
   if (box !== BFL_PAGE.box) return null;
-  bflSay('bank-flow-books-' + id, books.minor === null ? tx('Could not read your books') : bkMoney(books.minor, books.currency));
-  if (bank) bflSay('bank-flow-diff-' + id, bflDiffWords(apart, books.currency));
+  bflSay('bank-flow-books-' + id, books.minor === null ? tx('Could not read your books') : bflFigure(books.minor, books.currency));
+  if (bank) bflSay('bank-flow-diff-' + id, bflDiffWords(bflApart(bank, books), books.currency));
+  if (bank) bflSayToLook(data, account, bflApart(bank, books));
   return { books, bank };
 }
-const bflDiffWords = (apart, currency) => (apart === null ? tx('not known') : apart ? bflApartWords(apart, currency) : tx('agrees'));
 /** an account whose books could not be read says so; the others are still drawn */
 function bflRowFailed(account, failure) {
   bflSay('bank-flow-books-' + account.account_id, tx('Could not read your books'));
@@ -177,21 +197,21 @@ function bflRowFailed(account, failure) {
 }
 /** every account read, a few at a time: a shop with a hundred accounts does not ask a hundred things at once */
 async function bflReadAll(data, box) {
-  const rows = [], step = 6;
-  for (let at = 0; at < data.accounts.length && box === BFL_PAGE.box; at += step) {
-    rows.push(...(await Promise.all(data.accounts.slice(at, at + step).map((account) => bflReadRow(data, account, box).catch((failure) => bflRowFailed(account, failure))))));
+  const accounts = bflAsked(data), rows = [], step = 6;
+  for (let at = 0; at < accounts.length && box === BFL_PAGE.box; at += step) {
+    rows.push(...(await Promise.all(accounts.slice(at, at + step).map((account) => bflReadRow(data, account, box).catch((failure) => bflRowFailed(account, failure))))));
   }
   return rows;
 }
 /** the books figures into the rows and the total, by the one ledger reader */
 function bflFill(data) {
-  const box = ++BFL_PAGE.box, asked = bflAsked(data);
+  const box = ++BFL_PAGE.box;
   bflReadAll(data, box).then((rows) => {
     if (box !== BFL_PAGE.box) return;
-    const counted = rows.filter((row, at) => asked.includes(data.accounts[at]));
-    const books = bflTotal(counted.map((row) => row && row.books)), bank = bflTotal(counted.map((row) => row && row.bank));
-    bflSay('bank-flow-total-books', books ? bkMoney(books.minor, books.currency) : tx('not known'));
-    bflSay('bank-flow-total-diff', books && bank ? bflDiffWords(bflApart(bank, books), books.currency) : tx('not known'));
+    const summed = rows.filter((row) => row && row.bank);
+    const books = bflTotal(summed.map((row) => row.books)), bank = bflTotal(summed.map((row) => row.bank));
+    bflSay('bank-flow-total-books', books ? bflFigure(books.minor, books.currency) : '—');
+    bflSay('bank-flow-total-diff', books && bank ? bflDiffWords(bflApart(bank, books), books.currency) : '—');
   });
 }
 /* ── page 4: statements by month ── */
@@ -235,11 +255,11 @@ function bflSignHtml() {
   return '<div data-testid="bank-flow-sign">' + (drawn || '<p class="pe-note">' + bkstE(refused || tx('Only the owner can sign off.')) + '</p>') + (why ? '<p class="pe-note" data-testid="bank-flow-sign-why">' + why + '</p>' : '') + '</div>';
 }
 /** step 1: the statements that touch the month */
-function bflFilesHtml(files) {
+function bflFilesHtml(files, account) {
   return '<div data-testid="bank-flow-files">' + (files.length ? files.map((file) => '<p>' + bkstE(txf('Statement {from} to {to}', { from: bkDate(file.period_from), to: bkDate(file.period_to) })) + '</p>').join('') : '<p class="pe-note">' + bkstE(tx('No statement')) + '</p>') + bhtStatementsHtml(account) + '</div>';
 }
 function bflStepBody(data, account, month, tab) {
-  if (tab === 'statements') return bflFilesHtml(bflFilesOf(data, account, month));
+  if (tab === 'statements') return bflFilesHtml(bflFilesOf(data, account, month), account);
   if (tab === 'needs' || tab === 'guessed') return typeof bflStepHtml === 'function' ? bflStepHtml(account, month) : bhtLinesHtml(account);
   const row = bhcRows(data, account).filter((one) => one.month === month)[0], read = bflReadHtml(account, month, tab);
   if (read) return read + (tab === 'months' && row && bkcSigned(account, month) ? bhtMonthRow(account, row) : '') ;

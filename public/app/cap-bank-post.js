@@ -275,7 +275,8 @@
     post.many = async function (items) {
       var bodies = items.map(function (item) { return stampedFor(deps, bodyOf(item, item.party && item.party.status === 'existing' ? item.party.id : null, deps.modeOf)); });
       var out = await batchReply(deps, bodies), results = Array.isArray(out) ? out : out && out.results; /* the page's api() hands a list answer as the array itself (core.js collapses { results: [...] }, the other keys ride on it) */
-      if (!Array.isArray(results) || results.length !== items.length) return null; if (out && out.note) root.bkPostNote = String(out.note); /* what the books did not keep of the owner's word, in their words */
+      if (!Array.isArray(results) || results.length !== items.length) return null;
+      if (out && out.note) root.bkPostNote = String(out.note); /* what the books did not keep of the owner's word, in their words */
       return results.map(rowOf);
     };
     return post;

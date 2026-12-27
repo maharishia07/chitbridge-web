@@ -35,7 +35,7 @@ function door(times, failure) {
   assert.strictEqual(await Post.postRun(one.opts, emptyPreview(), lines), false);
   assert.strictEqual(one.seen.calls.length, 1);
   assert.deepStrictEqual(one.seen.waits, []);
-  assert.ok(fs.readFileSync(path.join(app, 'cap-bank-post.js'), 'utf8').includes('failure.status === 503 && failure.retryAfter > 0) throw failure'), 'the adapter hands a busy answer up, it does not turn it into line-by-line');
+  assert.ok(fs.readFileSync(path.join(app, 'cap-bank-post.js'), 'utf8').match(/failure\.status === 503 && failure\.retryAfter > 0\)+ throw failure/),'the adapter hands a busy answer up, it does not turn it into line-by-line');
 
   /* B25: after a part, each line that went in is marked with its entry; a held, a refused and a not yet sent line is not */
   const marks = [], results = {};
