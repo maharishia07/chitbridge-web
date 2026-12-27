@@ -123,7 +123,7 @@
     });
     /* B5-05: the statement's currency is what the FILE or the person said, never the account's: with none the engine refuses (statement_currency_missing), with another it refuses (currency_mismatch) */
     var statement = statementOf_(opts, preview.parsed);
-    return opts.engine.project.project(lines, preview.proposals, { currency: opts.currency, opening_minor: books.opening_minor, ledger: books.lines, statement: statement, account: account, statement_account: opts.suggestOpts && opts.suggestOpts.statement_account, posted_refs: books.posted_refs || [], period_lines: lines, near: pass.near });
+    var projectLines = function (proposals) { return opts.engine.project.project(lines, proposals, { currency: opts.currency, opening_minor: books.opening_minor, ledger: books.lines, statement: statement, account: account, statement_account: opts.suggestOpts && opts.suggestOpts.statement_account, posted_refs: books.posted_refs || [], period_lines: lines, near: pass.near }); }; preview.totalsWithout = function (held) { return projectLines(preview.proposals.map(function (proposal, at) { return held(preview.items[at]) ? null : proposal; })).totals; }; /* FIN-190 */ return projectLines(preview.proposals);
   }
   /** the statement check of this load (null when the host does not ask): { stop, account } — stop is the words that end line work */
   function checkGate_(opts, preview, pass) {
@@ -413,7 +413,7 @@
    *   opts.suggestOpts / parseOpts   the pack, country, learned rules, parties — passed to the engine as given
    */
   function create(opts) {
-    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, quiet: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, dupAck: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
+    var preview = { heldOut: opts.heldOut, proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, quiet: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, dupAck: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
     return Object.assign(answerMethods(opts, preview), Line.refundMethods(opts, preview, resolveLine), monthMethods(opts, preview), checkAnswers(opts, preview), billMethods(opts, preview), Post.dupMethods(opts, preview, projectAgain), {
       load: function (text, name) {
         return loadStatement(opts, preview, text, name);

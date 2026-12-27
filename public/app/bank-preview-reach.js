@@ -14,10 +14,15 @@
   var minorOf = Line.minorOf,
     moneyText = Line.moneyText,
     dateText = Line.dateText;
-  /** the lines a press would post: ready, and not already added in this session. `wholeStatement` (the page's count, the header and the Add button) ignores the one line a dialog is answering alone: ONE readiness for every reader (W-12) */
+  /** FIN-190: the host's own line standing (preview.heldOut: waits for the owner, or before the books start) as one test of a line; a host with none holds nothing out */
+  function heldTest(preview) {
+    return (preview.heldOut && preview.heldOut()) || function () { return false; };
+  }
+  /** the lines a press would post: ready, not already added in this session, and this person's to add (heldTest). `wholeStatement` (the page's count, the header and the Add button) ignores the one line a dialog is answering alone: ONE readiness for every reader (W-12) */
   function readyItems(preview, wholeStatement) {
+    var held = heldTest(preview);
     return preview.items.filter(function (item) {
-      return (wholeStatement || !preview.only || [].concat(preview.only).indexOf(item.key) >= 0) && item.ready && !(preview.results[item.key] && (preview.results[item.key].ok || preview.results[item.key].same));
+      return (wholeStatement || !preview.only || [].concat(preview.only).indexOf(item.key) >= 0) && item.ready && !held(item) && !(preview.results[item.key] && (preview.results[item.key].ok || preview.results[item.key].same));
     });
   }
   /** how many NEW parties the press would make: one per distinct name and kind among the ready lines (two lines naming one payee make it once) */
@@ -35,7 +40,8 @@
   }
   /** what the press reaches: the engine's carried totals of the READY lines, the lines a closed month holds back, the lines that still need a person; null when the engine sent none */
   function reachOf(preview) {
-    var totals = preview.projection && preview.projection.totals,
+    var out = heldTest(preview),
+      totals = preview.projection && (preview.totalsWithout && preview.items.some(function (item) { return item.ready && out(item); }) ? preview.totalsWithout(out) : preview.projection.totals), /* FIN-190: the engine's totals of the lines the press sends */
       counts = preview.projection && preview.projection.counts;
     if (!totals || !counts) return null;
     var held = preview.items.filter(function (item) {

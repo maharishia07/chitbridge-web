@@ -186,7 +186,7 @@ function bkshController() {
     ledger: bkshLedger,
     post: bkshGuardPost(CBBankPost.adapter({ api, who: signedIn, modeOf: bkshModeOf, settleOf: () => bkbModeOf(bkshBook().accts, bkshBook().stmtAcct || bkshBook().acct, 'payment'), statementCode: () => bkshStatementAccount().code, stampBody: (body) => (bkshBook().fileId ? Object.assign({}, body, { statement_file_id: bkshBook().fileId }) : body), /* a statement read from a KEPT file names it on every entry it posts (api b942, Undo this statement) */ sendChit: (v) => CBChitSend.send(v) /* the ONE construct that mints a chit (app.html): a bank sale is sent through it, quiet */ })),
     afterParse: (parsed) => (typeof bankOpeningAfterParse === 'function' ? bankOpeningAfterParse(parsed) : parsed), lockedMonth: (date) => CBBankLock.lockedOf(bkshMonthRows(), date) /* the months the server says are locked (GET /periods): said before any work, on the band and on each line */,
-    lateOf: bkshLateOf,
+    lateOf: bkshLateOf, heldOut: () => (typeof bghNotToAnswer === 'function' ? bghNotToAnswer() : null), /* FIN-190: the press reads the page's standing */
     statementCurrency: () => bkshBook().stmtCur || null,
     amountText: bkshAmountText,
     needsYou: () => (BKSH.key === bkshKey() ? bankLineCounts().toAnswer : null) /* FIN-154: the popup's "still need you" is the page's own count */,

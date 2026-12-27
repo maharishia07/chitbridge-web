@@ -60,7 +60,7 @@ linesSandbox.CBLabKit = { statusIcon: (o) => '<i>' + o.status + '</i>' };
 const chips = JSON.parse(JSON.stringify(linesSandbox.CBBankLines.options(cfg).views.items));
 assert.deepStrictEqual(chips.map((chip) => chip.label), ['All', 'In your books', 'Ready to add', 'Needs you', 'Waiting for the owner', 'Before your books start']);
 ok('the chips name every standing, so they add up to All');
-/* a waiting line the controller still holds ready: the Add press posts it, so "ready" says it too; the chips and Sign off do not move */
+/* "ready" is the controller's count, whatever it is; FIN-190 keeps a waiting line out of that count (its own unit) */
 items[6].ready = true; sandbox.BKSH.ctl.readyCount = () => 2;
 assert.deepStrictEqual(JSON.parse(JSON.stringify(vm.runInContext('[bankLineCounts(), bkbReadyCount()]', sandbox))), [{ toAdd: 3, ready: 2, held: true, toAnswer: 2, waiting: 1, opening: 1, inBooks: 3, open: 5 }, 2]);
 ok('with a waiting line held ready: "ready" and the press say 2; to answer stays 2, open stays 5');
