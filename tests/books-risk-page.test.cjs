@@ -71,10 +71,10 @@ page.rkReadCash().then((cash) => {
   global.CBLocale = global.CBLocale || { date: (when) => String(when) };
   const withRows = (rows) => Object.assign({}, context, { data: Object.assign({}, cashRead, { in_transit: rows }) });
   const onWay = global.CBRiskParts.body(part, withRows([{ name: 'Card money', balance_minor: 200 }]));
-  assert.ok(onWay.includes('Card money to come AUD 200 · Money late is not counted.'), 'money on the way is said: ' + onWay);
+  assert.ok(onWay.includes('Card money to come AUD 200 · not in the forecast · Money late is not counted.'), 'money on the way is said: ' + onWay);
   [[], [{ name: 'Card money', balance_minor: 0 }]].forEach((rows) => {
     const none = global.CBRiskParts.body(part, withRows(rows));
-    assert.ok(!none.includes('to come') && none.includes('data-testid="rk-uncounted">Money late is not counted.'), 'nothing on the way, nothing said: ' + none);
+    assert.ok(!none.includes('to come') && !none.includes('not in the forecast') && none.includes('data-testid="rk-uncounted">Money late is not counted.'), 'nothing on the way, nothing said: ' + none);
   });
   assert.strictEqual(global.CBRiskParts.tile(part, withRows([{ name: 'Card money', balance_minor: 200 }])).big, 'AUD 300 short');
   /* the Credit part: the figure is the server's amount and count */
