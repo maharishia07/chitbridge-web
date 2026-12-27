@@ -126,8 +126,9 @@
     return rows.map(function (c) {
       var b = c.bank_books;
       var open = view.open === String(c.entity_id);
-      return '<tr class="bpb-row" tabindex="0" aria-expanded="' + open + '" data-bpb-row="' + escapeText(c.entity_id) + '" data-testid="firmbank-row-' + escapeText(c.entity_id) + '"><td><b>' + escapeText(c.name) + '</b></td><td>' + squares(b) + '</td><td class="r">' + balanceCell(b, 'bank_minor') + '</td><td class="r">' +
-        balanceCell(b, 'books_minor') + '</td><td class="r">' + differenceCell(b) + '</td><td class="sub">' + reasonText(b) + '</td></tr>' + (open && (b.accounts || []).length ? accountRows(c) : '');
+      var more = (b.accounts || []).length ? '<button type="button" class="bpb-more" aria-expanded="' + open + '" aria-label="' + escapeText(tr('Show the accounts')) + '" data-bpb-more="' + escapeText(c.entity_id) + '" data-testid="firmbank-more-' + escapeText(c.entity_id) + '">' + (open ? '▾' : '▸') + '</button>' : '<span class="bpb-more"></span>';
+      return '<tr class="bpb-row" tabindex="0" data-bpb-row="' + escapeText(c.entity_id) + '" data-testid="firmbank-row-' + escapeText(c.entity_id) + '"><td>' + more + '<b>' + escapeText(c.name) + '</b></td><td class="r">' + differenceCell(b) + '</td><td class="bpb-wide">' + squares(b) + '</td><td class="r bpb-wide">' + balanceCell(b, 'bank_minor') + '</td><td class="r bpb-wide">' +
+        balanceCell(b, 'books_minor') + '</td><td class="sub bpb-wide">' + reasonText(b) + '</td></tr>' + (open && (b.accounts || []).length ? accountRows(c) : '');
     }).join('');
   }
   /** how many are shown, and the differences together */
@@ -140,11 +141,11 @@
   }
   /** the column heads, the sortable ones as buttons */
   function headHTML() {
-    var cols = [['name', 'Client'], ['', 'Statements, last 6 months'], ['', 'Bank balance'], ['', 'Books balance'], ['difference', 'Difference'], ['', 'Why']];
+    var cols = [['name', 'Client'], ['difference', 'Difference'], ['', 'Statements, last 6 months'], ['', 'Bank balance'], ['', 'Books balance'], ['', 'Why']];
     return cols.map(function (col, n) {
       var mark = col[0] && col[0] === view.sort ? (view.dir < 0 ? ' ↓' : ' ↑') : '';
       var text = escapeText(tr(col[1])) + mark;
-      return '<th class="' + (n > 1 && n < 5 ? 'r' : '') + '">' + (col[0] ? '<button type="button" data-bpb-sort="' + col[0] + '">' + text + '</button>' : text) + '</th>';
+      return '<th class="' + (n === 1 || n === 3 || n === 4 ? 'r' : '') + (n > 1 ? ' bpb-wide' : '') + '">' + (col[0] ? '<button type="button" data-bpb-sort="' + col[0] + '">' + text + '</button>' : text) + '</th>';
     }).join('');
   }
   /** the view's own styles, added once */
@@ -156,6 +157,7 @@
       '.bpb-t button[aria-pressed=true]{border:2px solid #17694a}.bpb-t b{display:block;font-size:28px;line-height:1.15}.bpb-f{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.bpb-f input{font:inherit;min-height:36px;padding:4px 12px;border:1px solid var(--line,#DDD6C6);border-radius:10px}.bpb-n{margin-inline-start:auto}' +
       '.bpb-wrap{overflow:auto;max-height:62vh;border:1px solid var(--line,#DDD6C6);border-radius:12px;background:var(--card,#fff)}.bpb table{border-collapse:collapse;width:100%}.bpb th{position:sticky;top:0;background:var(--card,#fff);text-align:left;font-size:13px;padding:8px 10px;white-space:nowrap}.bpb th button{all:unset;cursor:pointer}.bpb th button:focus-visible{outline:2px solid #2a6fdb}' +
       '.bpb td{padding:8px 10px;border-top:1px solid var(--line,#DDD6C6)}.bpb .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bpb-row{cursor:pointer}.bpb-x{color:#8f3a12}.bpb-g{color:#17694a}.bpb-sq{display:inline-grid;grid-template-columns:repeat(6,14px);gap:3px;margin-inline-end:8px;vertical-align:middle}.bpb-sq i{height:13px;border-radius:3px;background:#17694a}.bpb-sq i.none{background:transparent;border:1.5px dashed #a79f8d}' +
+      '.bpb-more{all:unset;display:inline-block;width:28px;min-height:28px;text-align:center;cursor:pointer}.bpb-more:focus-visible{outline:2px solid #2a6fdb}@media(max-width:700px){.bpb>.bpb-wrap>table>thead .bpb-wide,.bpb>.bpb-wrap>table>tbody>tr>td.bpb-wide{display:none}.bpb-open table{display:block;overflow-x:auto}}' +
       '.bpb-open table{width:auto}.bpb-open th{position:static}.bpb-open td{border:0;padding:4px 12px}@media(max-width:700px){.bpb-t{grid-template-columns:repeat(2,1fr)}.bpb-t b{font-size:20px}}';
     doc.head.appendChild(node);
   }
@@ -189,10 +191,11 @@
     };
     /** a press: a tile, a sort, the work list, a client row or its bank */
     box.onclick = function (event) {
-      var at = event.target.closest && event.target.closest('[data-bpb-pick],[data-bpb-sort],[data-bpb-list],[data-bpb-bank],[data-bpb-row]');
+      var at = event.target.closest && event.target.closest('[data-bpb-pick],[data-bpb-sort],[data-bpb-list],[data-bpb-bank],[data-bpb-more],[data-bpb-row]');
       if (!at) return;
       if (at.hasAttribute('data-bpb-bank')) return openBank(data, at.getAttribute('data-bpb-bank'));
-      if (at.hasAttribute('data-bpb-row')) { toggle(at.getAttribute('data-bpb-row')); return repaintRows(); }
+      if (at.hasAttribute('data-bpb-more')) { toggle(at.getAttribute('data-bpb-more')); return repaintRows(); }
+      if (at.hasAttribute('data-bpb-row')) return openBank(data, at.getAttribute('data-bpb-row'));
       if (at.hasAttribute('data-bpb-list')) view.list = true;
       else if (at.hasAttribute('data-bpb-pick')) { view.pick = at.getAttribute('data-bpb-pick'); view.open = null; }
       else {
@@ -204,9 +207,7 @@
     };
     box.onkeydown = function (event) {
       var row = event.key === 'Enter' && event.target.getAttribute && event.target.getAttribute('data-bpb-row');
-      if (!row) return;
-      toggle(row);
-      repaintRows();
+      if (row) openBank(data, row);
     };
     box.querySelector('[data-bpb-q]').oninput = function (event) {
       view.q = event.target.value;
