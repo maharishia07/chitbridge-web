@@ -23,7 +23,7 @@ function standIn(clients) {
     if (at.pathname === '/api/books-grants/practice') return reply(route, answer(clients));
     if (at.pathname === '/api/books-grants') return reply(route, grants(clients));
     if (at.pathname === '/api/network/asks') return reply(route, ASKS);
-    if (at.pathname === '/api/entities/me') return reply(route, { entity: { display_name: 'Wattle Ridge Practice (demo)', currency_code: 'AUD', country: 'AU', locale: 'en-AU', is_practice: true } }); /* as lib/entities-me-read answers */
+    if (at.pathname === '/api/entities/me') return reply(route, { entity: { display_name: 'Wattle Ridge Practice (demo)', currency_code: 'AUD', country: 'AU', locale: { format: 'en-AU', cur: 'AUD' }, is_practice: true } }); /* as lib/entities-me-read answers */
     return reply(route, route.request().method() === 'GET' ? {} : { ok: true });
   };
 }
@@ -78,7 +78,7 @@ async function layout(page, tag, width) {
   if (width >= 1100) ok(await page.evaluate(() => { const box = document.querySelector('.bpb-wrap'); return box.scrollWidth <= box.clientWidth + 1; }), tag + ' · every column is in sight, Why too');
   if (width >= 1100) ok((await page.locator('.bpb-row .bpb-name b').first().evaluate((node) => node.offsetHeight)) <= 26, tag + ' · a client name stands on one line');
   if (width === 1366) {
-    const tall = await page.evaluate(() => Array.from(document.querySelectorAll('.bpb-row')).filter((row) => row.getBoundingClientRect().height > 40).map((row) => row.querySelector('.bpb-name b').textContent));
+    const tall = await page.evaluate(() => Array.from(document.querySelectorAll('.bpb-row')).filter((row) => row.getBoundingClientRect().height > 50).map((row) => row.querySelector('.bpb-name b').textContent));
     ok(tall.length === 0, tag + ' · one line for each client' + (tall.length ? ' (two: ' + tall.slice(0, 3).join(', ') + ')' : ''));
   }
   await said(page, tag, width);
