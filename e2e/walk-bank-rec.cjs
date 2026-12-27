@@ -121,7 +121,7 @@ function stand() {
       if (p === '/api/books/events' && m === 'GET') return J(r, 200, books.eventsAnswer(EVENTS));
       if (p === '/api/books/ledger/1500') { const op = 10000000; return J(r, 200, books.ledger('1500', 'Bank', S.lines, { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: op, closing_minor: op + S.lines.reduce((t, l) => t + l.dr_minor - l.cr_minor, 0) })); }
       if (p === '/api/books/bank/rail') return J(r, 200, { currency: 'INR', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Mayur Bhavan', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: S.chits,
-        parties: [P.ravi, P.kumar, P.unk].map((x) => ({ party_id: x.id, name: x.name })), may: { ask: S.who === 'viewer' ? { ok: false, why: 'read_only', say: READ_ONLY } : { ok: true } } });
+        parties: [P.ravi, P.kumar, S.noParty ? { id: 'p-unk', name: P.unk.name } : P.unk].map((x) => ({ party_id: x.id, name: x.name })), may: { ask: S.who === 'viewer' ? { ok: false, why: 'read_only', say: READ_ONLY } : { ok: true } } });
       if (p === '/api/books/payments/preview') return J(r, 200, books.payPreview(S.bills[body.party_id] || [], body, 'Kumar & Sons'));
       if (p === '/api/books/payments' && m === 'POST') return J(r, 200, books.payRecorded(S.bills[body.party_id] || [], body, 'Kumar & Sons', { entry_no: 'PY/2026-27/000007' }));
       if (p === '/api/chits/send' && m === 'POST') return J(r, 200, { chit_id: 'q-' + S.bodies.filter((x) => x.p === p).length, status: 'sent' });
@@ -350,6 +350,7 @@ function stand() {
   await ctx.close();
 
   /* ── B13 · the statements box did not answer: the summary and the one-line screen, each button pressed for what it must do (MAP-new-1, slice 2) ── */
+  S.noParty = true; /* B78 needs a line with no party picked: an id the page does not take as one (CBPartyId.named) */
   ({ ctx, p } = await open(S, {}));
   await load(p);
   const sel = (t) => '[data-testid="' + t + '"]';
@@ -411,6 +412,7 @@ function stand() {
     ok('B13', false, 'B18: the Add to your books button is on the list and live (' + (await sheetBtn.count()) + ' found)');
   }
   await ctx.close();
+  S.noParty = false;
 
   /* ── B12 · step 2 as a shop gets it: the list, a line's card, the next line's card, an account picked in the row. The one-line screen with Previous / Next is no longer
      reached by any press here (bank-window.js bwnDoor: every "Answer" door ends on step 2). A real Add and Accept are walk-bank-choices' last steps ── */
