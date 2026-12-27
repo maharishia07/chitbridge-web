@@ -149,7 +149,9 @@ const show = async (page, view) => {
       await page.selectOption('[data-testid="duesrow-view"]', 'pattern');
       ok(await page.locator('[data-testid="duesrow-pattern"]').count() === 1, tag + ': How they pay is drawn');
       await page.selectOption('[data-testid="duesrow-side"]', 'pay');
-      ok(await page.locator('[data-testid="dues-s1"]').count() === 1 && /More than you have/.test(await page.locator('.duesrow').innerText()), tag + ': the suppliers\' side says More than you have');
+      const paySide = await page.locator('.duesrow').innerText();
+      await page.screenshot({ path: path.join(SHOTS, 'duesrow-pay-' + size.width + '-' + theme + '.png') });
+      ok(await page.locator('[data-testid="dues-s1"]').count() === 1 && /More than you have/.test(paySide), tag + ': the suppliers\' side says More than you have (lines s1: ' + await page.locator('[data-testid="dues-s1"]').count() + '; the page says: ' + paySide.replace(/\s+/g, ' ').slice(0, 260) + ')');
       const lowPay = await faint(page);
       ok(lowPay.length === 0, tag + ': AA contrast on the suppliers\' side' + (lowPay.length ? ', too faint: ' + lowPay.slice(0, 6).join(' | ') : ''));
       await page.selectOption('[data-testid="duesrow-view"]', 'calendar');
