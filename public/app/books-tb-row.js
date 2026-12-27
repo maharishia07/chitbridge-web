@@ -47,7 +47,7 @@
     var chosen = root.BK.tbCmp || 'none';
     var downloads = [['print', 'Print'], ['pdf', 'Print or save as PDF'], ['csv', 'CSV file (Excel opens it)']].map(function (item) { return pickButton('get', item[0], root.tx(item[1]), false, 'BKS004-B05'); }).join('');
     return root.CBTopRow.html({ testid: 'tbr-row', menus: [dayMenu(read.asOf),
-      { key: 'compare', label: root.tx('Compare'), value: chosen, plain: chosen === 'none', testid: 'tbr-compare', options: COMPARE.map(function (item) { return [item[0], root.tx(item[1])]; }) },
+      { key: 'compare', label: root.tx('Compare'), value: chosen, plain: chosen === 'none', testid: 'tbr-compare', options: COMPARE.filter(function (item) { return item[0] !== 'open' || !!(read.reply && (read.reply.can_open_from || read.reply.from)); }).map(function (item) { return [item[0], root.tx(item[1])]; }) }, /* "Opening to closing" is offered only when the server says it can give opening figures (REP-96) */
       { key: 'get', label: root.tx('Download'), panel: downloads, testid: 'tbr-get' }] });
   }
   /** "Only what changed": only while a comparison of one earlier day stands */
