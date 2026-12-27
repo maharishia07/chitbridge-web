@@ -49,30 +49,39 @@ async function add(page, body, name) {
   await page.click(id('bank-add-keep'));
   await page.waitForSelector(id('bank-add-guesses'), { timeout: 30000 });
 }
-/** open the month's summary and press Sign off: what the server answered and what was sent; status 0 = the button is shut, with the words beside it */
-async function sign(page, month, name) {
+/** the Bank list, this account, this month, as a person gets there; step 2 is pressed first, for that reads the month's statement, then step 3 "Check the balance" */
+async function checkStep(page, month) {
   await page.evaluate(() => { location.hash = '#bank'; });
   await page.reload();
+  await page.waitForSelector(id('bank-flow-home'), { timeout: 40000 });
   await page.waitForTimeout(3000);
-  await page.evaluate((m) => { location.hash = '#bank/1500/' + m; }, month);
-  await page.reload();
-  await page.getByText('All lines', { exact: true }).first().waitFor({ timeout: 40000 });
+  const account = await page.evaluate(() => (bkhAccountByCode('1500') || {}).account_id);
+  await page.click(id('bank-flow-open-' + account));
+  await page.click(id('bank-flow-month-' + month));
+  await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
+  await page.click(id('bank-flow-step-needs'));
+  await page.waitForSelector(id('bank-flow-pick'), { timeout: 40000 });
+  await page.waitForTimeout(2000);
+  await page.click(id('bank-flow-step-all'));
+  await page.waitForSelector(id('bank-flow-check'), { timeout: 40000 });
   await page.waitForTimeout(2500);
-  /* FIN-261: what the SUMMARY says about the account and what is still on the way (read before any press: the lines view carries neither) */
+}
+/** check the month, then step 4 and press Sign off: what the server answered and what was sent; status 0 = the button is shut, with the words beside it */
+async function sign(page, month, name) {
+  await checkStep(page, month);
+  /* FIN-261: what step 3 says about the account and what is still on the way (read before any press) */
   const onway = flat((await page.locator(id('bank-onway-out')).allInnerTexts()).join(' ')), asked = await page.locator(id('bank-opening-check')).count();
   const why = (await page.getByText('Say why before going on').count()) + (await page.getByRole('button', { name: 'Confirm and go on' }).count());
   console.log('  .. ' + name + ': opening question ' + asked + ' · second asker ' + why + ' · on the way: ' + onway);
   if (name === '6-october') ok(!asked && !why && /150\.00/.test(onway), 'October: the carried cheque is shown and nothing asks about the account (banner ' + asked + ', second asker ' + why + ')');
-  if (!(await page.locator(id('bank-signoff')).count())) {
-    await shot(page, name + '-summary');
-    await page.getByText('All lines', { exact: true }).first().click(); /* the month's summary carries no Sign off when the account is in the address: it is on the lines view */
-    await page.waitForSelector(id('bank-signoff'), { timeout: 40000 });
-    await page.waitForTimeout(1500);
-  }
+  await shot(page, name + '-summary');
+  await page.click(id('bank-flow-step-months'));
+  await page.waitForSelector(id('bank-flow-sign') + ' ' + id('bank-signoff'), { timeout: 40000 });
+  await page.waitForTimeout(1500);
   await shot(page, name + '-before');
   const button = page.locator(id('bank-signoff')).first();
   if (await button.isDisabled()) {
-    const why = flat((await page.locator(id('bank-signoff-why')).allInnerTexts()).join(' ') || (await button.getAttribute('title')) || '');
+    const why = flat((await page.locator(id('bank-signoff-why') + ', ' + id('bank-flow-sign-why')).allInnerTexts()).join(' ') || (await button.getAttribute('title')) || '');
     return { status: 0, body: { detail: 'Sign off is shut: ' + why }, sent: {} };
   }
   const answered = page.waitForResponse((res) => /\/api\/books\/bank\/statements$/.test(res.url()) && res.request().method() === 'POST', { timeout: 30000 });
@@ -96,7 +105,7 @@ async function takeBack(period_to) {
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const { base } = await L.serve(), browser = await chromium.launch();
-  const { page } = await L.open(browser, base, shop.token, { width: 1138, height: 700 }, shop.entity || 'Rig Australia shop', '/accounts.html#bank', id('bank-stmts-toggle') + ', ' + id('bank-add-file'));
+  const { page } = await L.open(browser, base, shop.token, { width: 1138, height: 700 }, shop.entity || 'Rig Australia shop', '/accounts.html#bank', id('bank-flow-home') + ', ' + id('bank-add-file'));
   const thrown = [];
   page.on('pageerror', (failure) => thrown.push(failure.message.slice(0, 200)));
   try {
