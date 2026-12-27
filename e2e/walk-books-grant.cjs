@@ -64,10 +64,10 @@ W.run('books-grant', async (w) => {
       if (h['x-books-for'] !== MEMBER) return J(r, 403, { error: 'No access has been given for these books.', message: 'No access has been given for these books.' });
       if (S.refuse && p === S.refuse.path) return J(r, 403, { error: S.refuse.words, message: S.refuse.words, code: 'GRANT_ROUTE_NOT_LISTED' });
       if (p === '/api/books/trial-balance' && S.twoBanks) return J(r, 200, twoBanks());
-      if (p === '/api/books/trial-balance') { const ex = example('GET /api/books/trial-balance'); return J(r, 200, Object.assign(ex, { currency: 'INR', rows: [line(ex.rows[0], { code: '1000', name: 'Cash', group: 'Assets', dr_minor: 123400, cr_minor: 0, net_minor: 123400, prior_net_minor: 20000, change_minor: 103400, change_bp: 51700, change_over: true }), line(ex.rows[0], { code: '4000', name: 'Sales', group: 'Income', dr_minor: 0, cr_minor: 123400, net_minor: -123400, prior_net_minor: -120000, change_minor: -3400, change_bp: -283, change_over: false })] /* leader-compare #2, HAND-COMPUTED (INR minor, rule 10% AND 1,000.00 = 100000): Cash +123400 vs +20000 = +103400, +51700 bp OVER; Sales -123400 vs -120000 = -3400, -283 bp, under the amount */, over_rule: { pct_bp: 1000, min_major: 1000, min_minor: 100000 }, compare: { how: 'year', as_at: '2025-06-30' }, total_dr_minor: 123400, total_cr_minor: 123400, balanced: true, bank: [{ account_id: 'acc-1000', code: '1000', name: 'Cash', currency: 'INR', state: 'reconciled', period_to: ex.asOf || '2026-06-30', statement_minor: 125400, books_signed_minor: 123400, unexplained_minor: 0, books_now_minor: 123400, moved_minor: 0, signed_at: null }] })); }
+      if (p === '/api/books/trial-balance') { const ex = example('GET /api/books/trial-balance'); return J(r, 200, Object.assign(ex, { currency: 'INR', rows: [line(ex.rows[0], { code: '1000', name: 'Cash', group: 'Assets', dr_minor: 123400, cr_minor: 0, net_minor: 123400, prior_net_minor: 20000, change_minor: 103400, change_bp: 51700, change_over: true }), line(ex.rows[0], { code: '4000', name: 'Sales', group: 'Income', dr_minor: 0, cr_minor: 123400, net_minor: -123400, prior_net_minor: -120000, change_minor: -3400, change_bp: -283, change_over: false })] /* leader-compare #2, HAND-COMPUTED (INR minor, rule 10% AND 1,000.00 = 100000): Cash +123400 vs +20000 = +103400, +51700 bp OVER; Sales -123400 vs -120000 = -3400, -283 bp, under the amount */, over_rule: { pct_bp: 1000, min_major: 1000, min_minor: 100000 }, compare: { how: 'year', as_at: '2025-06-30' }, total_dr_minor: 123400, total_cr_minor: S.off ? 123300 : 123400, balanced: !S.off, bank: [{ account_id: 'acc-1000', code: '1000', name: 'Cash', currency: 'INR', state: 'reconciled', period_to: ex.asOf || '2026-06-30', statement_minor: 125400, books_signed_minor: 123400, unexplained_minor: 0, books_now_minor: 123400, moved_minor: 0, signed_at: null }] })); }
       if (p === '/api/books/bs') { /* leader-compare #2, HAND-COMPUTED (INR minor, rule 10% AND 1,000.00): Cash 123400 vs 20000 = +103400, +51700 bp OVER; Loan 50000 vs 48000 = +2000, +416 bp under */
-        const ex = example('GET /api/books/bs'), one = (row, over) => Object.assign({}, row, over);
-        return J(r, 200, Object.assign(ex, { currency: 'INR', assets: [one(ex.assets[0], { code: '1000', name: 'Cash', amount_minor: 123400, prior_month_minor: 100000, prior_year_minor: 20000, change_minor: 103400, change_bp: 51700, change_over: true })], liabilities: [one(ex.liabilities[0], { code: '2000', name: 'Bank loan', amount_minor: 50000, prior_month_minor: 49000, prior_year_minor: 48000, change_minor: 2000, change_bp: 416, change_over: false, net_of: undefined })], equity: [], total_assets_minor: 123400, total_liab_equity_minor: 123400, compare: { month: null, year: { as_at: '2025-06-30', total_assets_minor: 20000, total_liabilities_minor: 48000, total_equity_minor: -28000, total_liab_equity_minor: 20000, net_assets_minor: -28000 } }, over_rule: { pct_bp: 1000, min_major: 1000, min_minor: 100000 } }));
+        const ex = example('GET /api/books/bs'), one = (row, over) => Object.assign({}, row, over), day = new URL(r.request().url()).searchParams.get('asOf'); /* the sheet is answered for the day asked */
+        return J(r, 200, Object.assign(ex, day ? { asOf: day, shown_as_at: day } : {}, { currency: 'INR',assets: [one(ex.assets[0], { code: '1000', name: 'Cash', amount_minor: 123400, prior_month_minor: 100000, prior_year_minor: 20000, change_minor: 103400, change_bp: 51700, change_over: true })], liabilities: [one(ex.liabilities[0], { code: '2000', name: 'Bank loan', amount_minor: 50000, prior_month_minor: 49000, prior_year_minor: 48000, change_minor: 2000, change_bp: 416, change_over: false, net_of: undefined })], equity: [], total_assets_minor: 123400, total_liab_equity_minor: 123400, compare: { month: null, year: { as_at: '2025-06-30', total_assets_minor: 20000, total_liabilities_minor: 48000, total_equity_minor: -28000, total_liab_equity_minor: 20000, net_assets_minor: -28000 } }, over_rule: { pct_bp: 1000, min_major: 1000, min_minor: 100000 } }));
       }
       if (p === '/api/books/pl') { /* rank 3 (ASA 520): last year beside this year; the figures are HAND-COMPUTED (INR minor, threshold 10% AND 1,000.00 = 100000): Sales 5000000 vs 4000000 +1000000 +25% OVER · Other 120000 vs 100000 +20000 +20% under the amount · Rent 1500000 vs 1000000 +500000 +50% OVER · Wages 2100000 vs 2000000 +100000 +5% under the percent. Served direct (the api contract copy here does not carry the new keys yet). */
         const ex = example('GET /api/books/pl'), acc = (code, name, now, was, bp, over) => ({ code, name, role: 'x', amount_minor: now, prior_minor: was, change_bp: bp, share_bp: 1000, prior_share_bp: 1000, change_minor: now - was, change_over: over });
@@ -76,6 +76,8 @@ W.run('books-grant', async (w) => {
           by_line: { income: [head('Revenue', 5120000, 4100000, 2488, true, [acc('4000', 'Sales', 5000000, 4000000, 2500, true), acc('4100', 'Other income', 120000, 100000, 2000, false)])], expense: [head('Costs', 3600000, 3000000, 2000, true, [acc('5000', 'Rent', 1500000, 1000000, 5000, true), acc('5100', 'Wages', 2100000, 2000000, 500, false)])] },
           compare: { how: 'year', from: '2025-04-01', to: '2026-03-31', total_income_minor: 4100000, total_expense_minor: 3000000, profit_minor: 1100000, income_change_bp: 2488, expense_change_bp: 2000, profit_change_bp: 3818, income_change_minor: 1020000, expense_change_minor: 600000, profit_change_minor: 420000, income_change_over: true, expense_change_over: true, profit_change_over: true },
           over_rule: { pct_bp: 1000, min_major: 1000, min_minor: 100000 } });
+        if (/compare=none/.test(r.request().url())) body.compare = null; /* asked without last year, answered without it */
+        if (/preset=quarter/.test(r.request().url()))Object.assign(body, { total_income_minor: 900000, total_expense_minor: 200000, profit_minor: 700000 }); /* A4p: another period, other figures */
         return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }); }
       if (p === '/api/books/periods') { /* W22: the books start Jul 2025, Jul-Jan locked, Feb open under later locked months; two empty months in 2024 sit before the start */
         const ex = example('GET ' + p), row = (fy, n, ym, status, entries) => Object.assign({}, ex.periods[0], { fiscal_year: fy, period: n, start_date: ym + '-01', end_date: ym + '-28', status, entries, sales_minor: 0, before_books: fy === '2024-25' ? true : undefined });
@@ -134,8 +136,7 @@ W.run('books-grant', async (w) => {
     await page.waitForSelector(T('bv-band'), { timeout: 10000 });
     const firmBand = await txt(T('bv-band'));
     const since = await doorPress('tb', T('bv-tb-bank')); /* acc17 / listreg 17 Nov: wait on a trial-balance-only element (the bank line), not a row the Day book also draws */
-    const band = await txt(T('ba-band')), rows = await txt('table.bk-tbm');
-    const asked = S.calls.slice(since).filter((c) => c.p === '/api/books/trial-balance');
+    const band = await txt(T('ba-band')), rows = await txt('table.bk-tbm');    const asked = S.calls.slice(since).filter((c) => c.p === '/api/books/trial-balance');
     const bankLine = await txt(T('bv-tb-bank')).catch(() => ''); /* RANK 9: the bank agreement of the day, under the trial balance, with its Open Bank button */
     return { ok: /Signed off to/.test(bankLine) && /Statement/.test(bankLine) && /nothing unexplained/.test(bankLine) && (await has(T('bv-tb-bank-open-acc-1000'))) && /Store One/.test(firmBand) && /read only/.test(firmBand) && /Store One/.test(band) && /read only/.test(band) && /Cash/.test(rows) && /1,234|1234/.test(rows) && asked.length > 0 && asked.every((c) => c.h['x-books-for'] === MEMBER), saw: firmBand.slice(0, 50) + ' → owner seat: ' + band.slice(0, 60) + ' · ' + rows.slice(0, 80) + ' · header sent ' + asked.length + '×' };
   });
@@ -198,11 +199,25 @@ W.run('books-grant', async (w) => {
     return { ok: /Profit/.test(facts) && /Rent/.test(rows) && /Sales/.test(rows), saw: facts + ' · ' + rows.slice(0, 70) };
   });
   await w.step('A4c', 'the auditor · P&L comparatives: Last year, Change (amount) and % beside each ledger; exactly Sales and Rent highlighted (the dot and the tint), Other income (under 1,000.00) and Wages (5%) not; the note states the rule; no sideways scroll', async () => {
+    await page.click(T('plm-by'), { timeout: 10000 }); await page.click(T('plm-by-whole'), { timeout: 10000 }); await page.waitForSelector(T('pl-over-note'), { timeout: 10000 }); await page.waitForTimeout(300); /* last year stands beside the whole period, not beside the months */
     const head = await txt(T('pl-table')), dots = await marked('pl', 'dot'), tint = await marked('pl', 'tint'), note = await txt(T('pl-over-note')), a = await noScroll();
     const sales = await flatRow('pl', '4000'), wages = await flatRow('pl', '5100'), other = await flatRow('pl', '4100');
     return { ok: /last year/i.test(head) && /change/i.test(head) && dots.join() === '4000,5000' && tint.join() === '4000,5000' && /10,000/.test(sales) && /[+]25[.]0%/.test(sales) && /[+]5[.]0%/.test(wages) && /[+].*1,000/.test(wages) && !/●/.test(wages) && !/●/.test(other) && /Highlighted: change of 10% and .*1,000 or more/.test(note) && a.x, saw: 'dots ' + dots + ' tinted ' + tint + ' · ' + note + ' · Sales: ' + sales + ' · Wages: ' + wages + ' · no sideways ' + a.x };
   });
-  await w.step('A4d', 'the auditor · trial balance: Last year (Dr/Cr), Change and % beside each account; only Cash is highlighted (+1,034.00 on 200.00), Sales (credit rose 34.00, so +34.00 Cr: F3, on its own side) is not; the note states the rule under the list', async () => {
+  await w.step('A4p', 'the auditor · Profit and loss: the row of choices is on the screen, the period is pressed there, this quarter is read with the seat\'s header and the figures follow', async () => {
+    const box = await page.locator(T('plm-row')).boundingBox(), before = await txt(T('plm-profit')), since = S.calls.length;
+    await page.click(T('pl_pick'), { timeout: 10000 }); await page.click(T('pl_pick-quarter:0'), { timeout: 10000 });
+    await page.waitForFunction((sel) => /7,000/.test((document.querySelector(sel) || {}).textContent || ''), T('plm-profit'), { timeout: 10000 }).catch(() => {});
+    const after = await txt(T('plm-profit')), asked = S.calls.slice(since).filter((c) => c.p === '/api/books/pl'), a = await noScroll();
+    return { ok: !!box && box.y >= 56 && box.width > 300 && /15,200/.test(before) && /7,000/.test(after) && asked.length > 0 && asked.every((c) => c.h['x-books-for'] === MEMBER && /preset=quarter/.test(c.q)) && a.x, saw: 'row ' + JSON.stringify(box) + ' · ' + before + ' then ' + after + ' · asked ' + asked.map((c) => c.q) };
+  });
+  await w.step('A4f', 'the auditor · balance sheet: an earlier day that could not be read is said in the seat, never hidden; a real comparison is left to the table', async () => {
+    await openBooks(); await doorPress('bs', T('bs-table'));
+    const note = page.locator(T('bsf-net') + ' small'), failed = await note.isVisible(), said = await txt(T('bsf-net'));
+    await bsYearAgo();
+    return { ok: failed && /could not be read/.test(said) && !(await note.isVisible()), saw: said + ' · then, a year ago: comparison words on screen ' + (await note.isVisible()) };
+  });
+  await w.step('A4d','the auditor · trial balance: Last year (Dr/Cr), Change and % beside each account; only Cash is highlighted (+1,034.00 on 200.00), Sales (credit rose 34.00, so +34.00 Cr: F3, on its own side) is not; the note states the rule under the list', async () => {
     await openBooks(); await doorPress('tb', T('tb-balanced'));
     await tbLastYear();
     const head = await txt('table.bk-tbm'), dots = await marked('tb', 'dot'), tint = await marked('tb', 'tint'), note = await txt(T('tb-over-note')), a = await noScroll();
@@ -255,7 +270,16 @@ W.run('books-grant', async (w) => {
     const a = await noScroll(), dots = await marked('pl', 'dot'), note = await has(T('pl-over-note')), noteIn = await inScreen(T('pl-over-note'));
     return { ok: a.y && a.x && dots.length === 2 && note && noteIn, saw: 'no vertical scroll ' + a.y + ' · no sideways ' + a.x + ' · dots ' + dots + ' · note ' + note + ' in the screen ' + noteIn };
   });
-  await w.step('A8d', 'the auditor · 390×844: the trial balance and the balance sheet keep their Amount and Change, the note shows, one highlighted row is marked each, no page scroll, no sideways scroll', async () => {
+  await w.step('A8e', 'the auditor · 390×844: the P&L choices slide sideways: the period stands first, and Tab reaches the last choice and brings it inside the screen', async () => {
+    await openBooks(); await phoneDoor('pl', T('pl-table')); await page.waitForTimeout(300);
+    const ids = await page.$$eval('[data-testid="pl-bar"] button', (els) => els.filter((e) => e.offsetParent).map((e) => e.getAttribute('data-testid') || e.textContent.trim()));
+    await page.locator('[data-testid="pl-bar"] button:visible').first().focus();
+    const at = () => page.evaluate(() => { const n = document.activeElement, r = n.getBoundingClientRect(); return { id: n.getAttribute('data-testid') || n.textContent.trim(), left: Math.round(r.left), right: Math.round(r.right), wide: window.innerWidth }; });
+    let now = await at();
+    for (let i = 0; i < 12 && now.id !== ids[ids.length - 1]; i++) { await page.keyboard.press('Tab'); now = await at(); }
+    return { ok: /pl_pick/.test(ids[0] || '') && now.id === ids[ids.length - 1] && now.left >= 0 && now.right <= now.wide, saw: 'choices ' + ids.join(' · ') + ' | focus on ' + JSON.stringify(now) };
+  });
+  await w.step('A8d','the auditor · 390×844: the trial balance and the balance sheet keep their Amount and Change, the note shows, one highlighted row is marked each, no page scroll, no sideways scroll', async () => {
     const seen = [];
     for (const [tab, tid, ready] of [['tb', 'tb', T('tb-balanced')], ['bs', 'bs', T('bs-table')]]) {
       await openBooks(); await phoneDoor(tab, ready); await page.waitForTimeout(500);
@@ -269,6 +293,15 @@ W.run('books-grant', async (w) => {
   await w.step('D7', 'the auditor drill · 390×844: a pressed Cash row on the trial balance opens the ledger window, read with the seat\'s header, and closes back', async () => {
     await openBooks(); await phoneDoor('tb', T('tb-balanced')); await page.waitForTimeout(500);
     return cashWindow();
+  });
+  await w.step('D8', 'the auditor · a trial balance that does not balance says so on its own line, above the choices, in large words; one that balances has its chip in the row of choices', async () => {
+    const at = () => page.evaluate(() => { const chip = document.querySelector('[data-testid="tb-balanced"]'), row = document.querySelector('[data-testid="tbr-row"]'), c = chip.getBoundingClientRect(), r = row.getBoundingClientRect(); return { words: chip.textContent.trim(), size: parseFloat(getComputedStyle(chip).fontSize), own: !!chip.closest('.tbr-alarm'), above: c.bottom <= r.top + 1, shown: c.width > 1 && c.top >= 0 && c.bottom <= window.innerHeight }; });
+    await page.setViewportSize(WIDE); await openBooks(); await doorPress('tb', T('tb-balanced')); await page.waitForTimeout(400);
+    const good = await at(); await page.screenshot({ path: require('path').join(__dirname, 'shots', 'd8-balanced-1366.png') });
+    S.off = true; await openBooks(); await doorPress('tb', T('tb-balanced')); await page.waitForTimeout(400);
+    const bad = await at(); await page.screenshot({ path: require('path').join(__dirname, 'shots', 'd8-not-balanced-1366.png') });
+    S.off = false; await page.setViewportSize(NARROW);
+    return { ok: /balances/.test(good.words) && !good.own && /does not balance/.test(bad.words) && bad.own && bad.above && bad.shown && bad.size > good.size, saw: 'balanced ' + JSON.stringify(good) + ' | not ' + JSON.stringify(bad) };
   });
   await w.step('A9', 'the auditor · Months: one lock line (Books start Jul 2025 · Locked to 31 Jan 2026 · Open: Feb 2026 (gap)); no month before Jul 2025 is listed', async () => {
     await openBooks();

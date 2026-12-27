@@ -138,6 +138,7 @@ function bkDuesNetParts(reply, side) {
 function bkDuesNetLine(reply, c) { var p = bkDuesNetParts(reply, 'customer'); return p ? txf('To collect {owed} · paid ahead {paid} · net {net}', { owed: bkMoney(p.owed, c), paid: bkMoney(p.paid, c), net: bkMoney(p.net, c) }) : ''; }
 /** THE ONE ROW HELPER: the room on the page title's own line (CB Accounts, .title-more), for any page that would otherwise spend a row under its title. Null where the page has none or its title row is not shown: then draw above the list as before */
 function bkTitleMore() {
+  if (document.getElementById('acting-band') && typeof location === 'object' && /^#\/?(tb|pl|bs)\b/.test(String(location.hash))) return null; /* a firm seat does not draw the title row on a statement (accounts-page.css FIRST-ROW): choices put there before the table paints would vanish */
   var host = document.getElementById('bk_title_more'), bar = host && host.closest('.titlebar');
   return bar && bar.offsetWidth > 1 && !document.getElementById('title').hidden ? host : null;
 }

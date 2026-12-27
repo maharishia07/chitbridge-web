@@ -476,6 +476,22 @@ body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) .content{padding-top:0;
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band{margin:0 0 2px}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band :is(.act,#ba_switch,.ba-tools){min-height:30px;max-height:34px}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body{display:flex;flex-direction:column}
+/* a firm seat's three figures (P&L, balance sheet) are one line each: name left, amount right; what "was" stands in the table. An amount never breaks. */
+body:has(#acting-band) #bk_body :is(.plm-tile,.bsf-card){display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 8px;padding:5px 12px}
+body:has(#acting-band) #bk_body :is(.plm-tile,.bsf-card) b{margin-inline-start:auto;font-size:18px;line-height:1.3;white-space:nowrap}
+body:has(#acting-band) #bk_body :is(.plm-tile,.bsf-card) small{flex-basis:100%}body:has(#acting-band) #bk_body :is(.plm-tile [data-testid^=plm-was],.bsf-was){display:none} /* only the comparison goes: "could not be read", "before your books" and every state word stay */
+/* PHONE, P&L and balance sheet, owner and firm alike: the choices are one row that slides sideways (the arrow at its end says there is more, its lists open as a sheet so nothing is clipped); the figures are three short lines with no box; the rows of the books come into the first look */
+@media (max-width:700px){#bk_body :is([data-testid=pl-bar],[data-testid=bsp-bar]),.title-more :is([data-testid=pl-bar],[data-testid=bsp-bar]){display:flex;flex-wrap:nowrap;align-items:center;gap:6px;overflow-x:auto;scroll-padding-inline-end:40px;max-width:100%;min-width:0}
+:is([data-testid=pl-bar],[data-testid=bsp-bar])>*{flex:0 0 auto}:is([data-testid=pl-bar],[data-testid=bsp-bar]) .cbtr:not(#_){flex-wrap:nowrap;width:max-content}
+:is([data-testid=pl-bar],[data-testid=bsp-bar])::after{content:"\203A";position:sticky;inset-inline-end:0;flex:0 0 auto;align-self:stretch;display:flex;align-items:center;padding-inline:8px;background:var(--ground);font-size:20px;color:var(--grey)}
+:is([data-testid=pl-bar],[data-testid=bsp-bar]) .cbl-pop:not(#_){position:fixed;inset-inline:8px;top:auto;bottom:8px;max-height:70vh;overflow:auto}
+#bk_body :is(.plm-tiles,.bsf-cards){grid-template-columns:1fr;gap:0;margin:2px 0}
+#bk_body :is(.plm-tile,.bsf-card){display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 8px;border:0;border-radius:0;background:none;padding:2px 0;min-height:0}
+#bk_body :is(.plm-tile,.bsf-card) b{margin-inline-start:auto;font-size:16px;line-height:22px;white-space:nowrap}#bk_body :is(.plm-tile,.bsf-card) small{flex:0 1 auto;min-width:0}
+#bk_body :is(.plm-tile [data-testid^=plm-was],.bsf-was){display:none}
+:is([data-testid=plm-dates],[data-testid=bsp-dates]){display:flex;flex-wrap:nowrap;align-items:center;gap:4px}:is([data-testid=plm-dates],[data-testid=bsp-dates]) .inp{flex:0 0 auto;width:9.5em}
+/* the trial balance: the account's name on its own line, the bank's words under it */
+#bk_body .tbr table.bk-tbm tbody td:nth-child(2){flex-wrap:wrap;justify-content:flex-start}#bk_body .tbr table.bk-tbm tbody td:nth-child(2) .tbr-bank{flex-basis:100%;text-align:start}#bk_body .tbr table.bk-tbm tbody td:nth-child(2) .tbr-bank .bv-bankline{margin:0}}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-scroll{order:1;flex:0 1 auto}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body :is(.bv-bankline,[data-testid=bs-net],.bk-over-note,.bk-tb-foot){order:2}
 body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{margin-bottom:2px;gap:4px 6px}

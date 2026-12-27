@@ -194,8 +194,9 @@
   /** the three figures on top, without colour */
   function cardsHTML(reply) {
     var esc = root.esc, tx = root.tx;
+    var earlier = earlierDay(reply), compared = !!earlier && form.beside !== 'none' && movedMinor(reply, earlier) != null; /* a real comparison, not words about a failed or missing day */
     var card = function (testId, label, minor, under) {
-      return '<div class="bsf-card" data-testid="' + testId + '"><span>' + esc(label) + '</span><b>' + esc(root.bkMoney(minor, reply.currency)) + '</b>' + (under ? '<small>' + esc(under) + '</small>' : '') + '</div>';
+      return '<div class="bsf-card" data-testid="' + testId + '"><span>' + esc(label) + '</span><b>' + esc(root.bkMoney(minor, reply.currency)) + '</b>' + (under ? '<small' + (compared ? ' class="bsf-was"' : '') + '>' + esc(under) + '</small>' : '') + '</div>';
     };
     var fault = !root.bkBsBalanced(reply) ? '⚠ does not balance' : reply.net_assets_ok === false ? '⚠ Net assets do not agree with equity' : '';
     return '<div class="bsf-cards" data-testid="bs-cards">' + card('bs-owns', tx('What the business owns'), reply.total_assets_minor) +
