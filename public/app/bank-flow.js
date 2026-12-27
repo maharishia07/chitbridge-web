@@ -85,17 +85,19 @@ const bflSay = (testid, words) => {
   const cell = document.querySelector('[data-testid="' + testid + '"]');
   if (cell) cell.textContent = words;
 };
+/** the column's words on the cell itself: a phone has no header row (bank-flow.css) */
+const bflLabel = (words) => 'data-label="' + bkstE(tx(words)) + '"';
 function bflRowHtml(data, account) {
   const id = bkstE(account.account_id), bank = bflBankOf(data, account), open = bflOpen(data, account);
   return '<tr data-testid="bank-flow-row-' + id + '"><td>' + bflPress('account', account, '', '<b>' + bkstE(bkstAccountName(account)) + '</b>', 'bank-flow-open-' + id) + '</td><td class="bfl-graph">' + bflLine(data, account, false) +
-    '</td><td class="num" data-testid="bank-flow-books-' + id + '">…</td><td class="num" data-testid="bank-flow-bank-' + id + '">' + (bank ? bkstE(bkMoney(bank.minor, bank.currency)) + '<small>' + bkstE(bkDate(bank.day)) + '</small>' : bkstE(tx('No statement'))) +
-    '</td><td class="num" data-testid="bank-flow-diff-' + id + '">' + (bank ? '…' : '') + '</td><td class="num" data-testid="bank-flow-todo-' + id + '">' + bkstE(open === null ? tx('not known') : open ? String(open) : tx('none')) + '</td></tr>';
+    '</td><td class="num" ' + bflLabel('Books on that day') + ' data-testid="bank-flow-books-' + id + '">…</td><td class="num" ' + bflLabel('Bank') + ' data-testid="bank-flow-bank-' + id + '">' + (bank ? bkstE(bkMoney(bank.minor, bank.currency)) + '<small>' + bkstE(bkDate(bank.day)) + '</small>' : bkstE(tx('No statement'))) +
+    '</td><td class="num" ' + bflLabel('Difference') + ' data-testid="bank-flow-diff-' + id + '">' + (bank ? '…' : '') + '</td><td class="num" ' + bflLabel('Unreconciled') + ' data-testid="bank-flow-todo-' + id + '">' + bkstE(open === null ? tx('not known') : open ? String(open) : tx('none')) + '</td></tr>';
 }
 const BFL_TILES = [['accounts', 'bank accounts'], ['books', 'in your books today'], ['bank', 'at the bank'], ['open', 'lines to answer']];
 function bflHomeHtml(data) {
   return '<div class="bfl" data-testid="bank-flow-home"><div class="bfl-tiles">' + BFL_TILES.map((tile) => '<div><b data-testid="bank-flow-tile-' + tile[0] + '">…</b><span>' + bkstE(tx(tile[1])) + '</span></div>').join('') + '</div>' +
     '<div class="bfl-tools">' + bflPress('year', null, '', bkstE(tx('Statements by month')), 'bank-flow-year', 'bks-btn') + (typeof bankNewButton === 'function' ? bankNewButton('bks-btn') : '') + '</div>' +
-    '<div class="bfl-scroll"><table class="bfl-table"><thead><tr><th>' + bkstE(tx('Account')) + '</th><th></th><th class="num">' + bkstE(tx('Books on that day')) + '</th><th class="num">' + bkstE(tx('Bank')) + '</th><th class="num">' + bkstE(tx('Difference')) + '</th><th class="num">' + bkstE(tx('Unreconciled')) + '</th></tr></thead><tbody>' +
+    '<div class="bfl-scroll"><table class="bfl-table bfl-accounts"><thead><tr><th>' + bkstE(tx('Account')) + '</th><th></th><th class="num">' + bkstE(tx('Books on that day')) + '</th><th class="num">' + bkstE(tx('Bank')) + '</th><th class="num">' + bkstE(tx('Difference')) + '</th><th class="num">' + bkstE(tx('Unreconciled')) + '</th></tr></thead><tbody>' +
     data.accounts.map((account) => bflRowHtml(data, account)).join('') + '</tbody></table></div></div>';
 }
 /** the books figures, by the one ledger reader: today's (the tile), and on the day of the bank's balance (the row and the difference) */

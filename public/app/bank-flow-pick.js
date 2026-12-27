@@ -19,10 +19,12 @@ function bflPickRows(month) {
   const out = open.filter((item) => item.line.debit_minor > 0), latest = out.map((item) => String(item.line.date || '')).sort().pop() || '';
   const flags = typeof bgpFlags === 'function' ? bgpFlags(out, latest, out) : {};
   return open.filter((item) => String(item.line.date || '').startsWith(month))
-    .map((item) => ({ item, ready: bulkWillPost(item), held: (flags[item.key] || []).some((flag) => BGW_HOLDS.indexOf(flag.code) >= 0) }))
+    .map((item) => ({ item, ready: bulkWillPost(item), owner: bflFirmNo(item), held: (flags[item.key] || []).some((flag) => BGW_HOLDS.indexOf(flag.code) >= 0) }))
     .sort((a, b) => String(a.item.line.date).localeCompare(String(b.item.line.date)));
 }
-const bflPickable = (row) => !row.held;
+/** the adapter's own words when this seat may not add the line ('' otherwise): such a line is never ticked, so never sent */
+const bflFirmNo = (item) => (item.event && typeof CBBankPost !== 'undefined' && CBBankPost.firmRefusal(bkshSignedIn(), CBBankPost.typeOf(item.event))) || '';
+const bflPickable = (row) => !row.held && !row.owner;
 /** the line has its account and waits for the tax invoice answer (the engine's own question) */
 const bflAsksInvoice = (row) => !row.ready && row.item.needs === 'tax_invoice';
 /** a remembered payee: the engine adds it with the credit waiting ('not_asked'); an invoice of last month proves nothing for this one, so the bar asks again */
@@ -32,7 +34,7 @@ function bflPickSums(rows) {
   return rows.reduce((sum, row) => ({ in: sum.in + (row.item.line.credit_minor || 0), out: sum.out + (row.item.line.debit_minor || 0) }), { in: 0, out: 0 }); /* sum-ok: the ticked statement lines' own amounts */
 }
 /** a line the payee window's one answer can be laid on: money out, not answered yet (an answered line is never overwritten) */
-const bflTakesPick = (row) => !row.ready && !row.held && !bflAsksInvoice(row) && row.item.line.debit_minor > 0;
+const bflTakesPick = (row) => !row.ready && bflPickable(row) && !bflAsksInvoice(row) && row.item.line.debit_minor > 0;
 const bflTicked = (rows) => rows.filter((row) => bflPickable(row) && BFL_PICK.on[row.item.key]);
 /** the payee window's own two lists (account, tax kind), for the bar and for one line */
 function bflSelects(testid, picked, call, key) {
@@ -53,14 +55,15 @@ function bflFiguresHtml() {
 function bflLineHtml(row) {
   const item = row.item, key = item.key, words = bkstE(item.line.narration || ''), money = (minor) => (minor > 0 ? bkstE(bkMoney(minor, bulkCurrency())) : '');
   let account = '';
-  if (row.held) account = bkstE(tx('Please look: open the payee'));
+  if (row.owner) account = '<span data-testid="bank-flow-owner-only">' + bkstE(row.owner) + '</span>';
+  else if (row.held) account = bkstE(tx('Please look: open the payee'));
   else if (row.ready) account = bkstE(bflPickAccount(row)) + (bflAsksAgain(row) && !BFL_PICK.holds ? ' <small>' + bkstE(tx('Tax credit waits for the invoice')) + '</small>' : '');
   else if (bflAsksInvoice(row)) account = bkstE(bflPickAccount(row)) + (BFL_PICK.holds ? '' : ' <small>' + bkstE(tx('Tax invoice?')) + '</small>');
   else {
     account = (bflTakesPick(row) ? bflSelects('bank-flow-own', BFL_PICK.own[key] || {}, 'bflOwn', key) : '') + (item.resolveWhy ? '<small>' + bkstE(item.resolveWhy) + '</small>' : '');
   }
   if (bflTakesPick(row) && BFL_PICK.all.account && BFL_PICK.on[key] && bflUnsafe(row, BFL_PICK.all.tax_kind)) account += ' <small data-testid="bank-flow-own-why">' + bkstE(tx('Its words point at another tax: choose here')) + '</small>';
-  if (!row.ready) account += ' <button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-flow-answer" data-key="' + bkstE(key) + '" onclick="bgrToggle(this.dataset.key)">' + bkstE(tx('Answer')) + '</button>';
+  if (!row.ready && !row.owner) account += ' <button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-flow-answer" data-key="' + bkstE(key) + '" onclick="bgrToggle(this.dataset.key)">' + bkstE(tx('Answer')) + '</button>';
   const hub = typeof bhtAccount === 'function' ? bhtAccount() : null, later = !!hub && typeof bghLater === 'function' && bghLater(hub).has(item.ref);
   if (later) account += ' <small>' + bkstE(tx('Later')) + '</small>';
   const open = typeof bgrOpenHtml === 'function' && BANK_ROW.key === key ? '<tr class="bfl-card-row"><td colspan="6">' + bgrOpenHtml() + '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-line-later" data-ref="' + bkstE(item.ref) + '" onclick="bghLaterPress(this)">' + bkstE(tx(later ? 'Put back on the list' : 'Ask me later')) + '</button></td></tr>' : '';

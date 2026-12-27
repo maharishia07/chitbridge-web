@@ -131,7 +131,37 @@ let cheque = {};
     t = await tiles(page);
     const after = (await rows(page)).join(' || ');
     ok(/8,878\.00/.test(after) && /1,700\.00/.test(after), '5 after rent and fee: cheque books 8,878.00, difference 1,700.00 (saw ' + after + ')');
-    /* a second statement of the same payees: answered by history. HAND: books 8,878.00 less 1,122.00 = 7,756.00 */
+    /* money in, on its own card, to the end by the screen. HAND: books 8,878.00 + 2,200.00 = 11,078.00, difference 500.00 (the transfer) */
+    await chequeStep2(page);
+    await line('CARD SALES').locator(id('bank-flow-answer')).click();
+    await page.waitForTimeout(3000);
+    const card = async (name) => {
+      await page.waitForTimeout(3000);
+      await shot(page, name);
+      console.log('  .. ' + name + ': ' + flat(await page.locator('#bgr_host').innerText().catch(() => 'no card')).slice(0, 600));
+      console.log('  .. controls: ' + flat((await page.locator('#bgr_host select, #bgr_host input, #bgr_host button, [data-testid="bank-row-add"]').evaluateAll((list) => list.map((one) => (one.getAttribute('data-testid') || one.textContent.trim().slice(0, 30)) + (one.disabled ? ' (off)' : '')))).join(' ; ')).slice(0, 500));
+    };
+    await card('9-money-in-card');
+    await page.click(id('bd-pick-card_settlement'));
+    await card('9b-money-in-takings');
+    const sales = page.locator('#bgr_host button:has-text("sales")');
+    if (await sales.count()) {
+      await sales.first().click();
+      await card('9c-money-in-sales');
+    }
+    const addIt = page.locator(id('bank-row-add'));
+    if (await addIt.isEnabled().catch(() => false)) {
+      await addIt.click();
+      await page.waitForTimeout(3000);
+      const ask = page.getByRole('button', { name: /^(Confirm|Yes, add them|Add)$/ });
+      if (await ask.count()) await ask.last().click();
+      await page.waitForTimeout(9000);
+    } else console.log('  .. the card\'s Add is off');
+    await home(page);
+    const sold = (await rows(page)).join(' || ');
+    await shot(page, '9d-money-in-added');
+    ok(/11,078\.00/.test(sold) && /A\$500\.00/.test(sold.split('||')[0]), 'money in added: cheque books 11,078.00, difference 500.00 (saw ' + sold + ')');
+    /* a second statement of the same payees: answered by history. HAND: books 11,078.00 less 1,122.00 = 9,956.00 */
     await add(page, 'Date,Description,Debit,Credit,Balance\n05/11/2026,MURRAY RENT,1100.00,,9478.00\n12/11/2026,MONTHLY ACCOUNT FEE,22.00,,9456.00', 'cheque-nov.csv', 'business|cheque|1500');
     await home(page);
     await page.locator(id('bank-flow-open-' + cheque.account_id)).click();
@@ -156,22 +186,14 @@ let cheque = {};
       await page.waitForTimeout(9000);
       await home(page);
       const last = (await rows(page)).join(' || ');
-      ok(/7,756\.00/.test(last), 'read again: cheque books 7,756.00 (saw ' + last + ')');
+      ok(/9,956\.00/.test(last), 'read again: cheque books 9,956.00 (saw ' + last + ')');
     }
-    /* the money-in line: what its own card offers */
+    /* one way back: the list chosen from the menu shows none */
     await chequeStep2(page);
-    await line('CARD SALES').locator(id('bank-flow-answer')).click();
-    await page.waitForTimeout(3000);
-    await shot(page, '9-money-in-card');
-    console.log('  .. card: ' + flat(await page.locator('#bgr_host').innerText().catch(() => 'no card')).slice(0, 500));
-    const other = page.locator('#bgr_host button').filter({ hasText: 'Something else' });
-    if (await other.count()) {
-      await other.first().click();
-      await page.waitForTimeout(3000);
-      await shot(page, '9b-money-in-else');
-      console.log('  .. something else: ' + flat(await page.locator('#bgr_host').innerText().catch(() => 'no card')).slice(0, 900));
-    }
-    console.log('  .. card controls: ' +(await page.locator('#bgr_host select, #bgr_host input, #bgr_host button').evaluateAll((list) => list.map((one) => one.tagName + ' ' + (one.getAttribute('data-testid') || one.name || one.id || one.textContent.trim().slice(0, 30)) + (one.options ? ' [' + [...one.options].map((o) => o.textContent.trim()).join('/') + ']' : '')).join(' ; ')).catch(() => 'none')).slice(0, 900));
+    await page.locator('#side, .cbsh-nav').getByText('Bank', { exact: true }).first().click();
+    await page.waitForTimeout(4000);
+    await shot(page, '10-list-from-menu');
+    ok(!(await page.getByText('Back to Bank').count()), 'the list of accounts opened from the menu has no "Back to Bank"');
     await page.setViewportSize({ width: 390, height: 800 });
     await home(page);
     await shot(page, '6-list-phone');
