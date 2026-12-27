@@ -109,7 +109,7 @@
         return Math.abs(box.scrollTop - wanted[key]) > 2;
       });
       /* Back arrives before the page is painted: the place can "hold" on the page being left and be lost when its own content comes, so it is set again for a moment, until a press */
-      if ((left.length || tries < 8) && ++tries < 20 && here.n === n && !pressed) root.setTimeout(again, 150);
+      if (root.setTimeout && (left.length || tries < 8) && ++tries < 20 && here.n === n && !pressed) root.setTimeout(again, 150);
       else settling = 0;
     })();
   }

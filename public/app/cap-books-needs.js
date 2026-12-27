@@ -213,6 +213,7 @@ function bkNeedOpen(event, pid, kind) {
 }
 /* UX-211: Dues is the two sides together; a book holding only ONE side shows the same list under Receivables or Payables, so the menu keeps that one entry (the page's own /dues read; unknown yet = both stay; an open Dues keeps its button) */
 window.cbDuesTwin = function (active) {
+  if (typeof placeOn === 'function' && placeOn('duesrow')) return false; /* the one Dues page holds both sides, so the menu never folds it into one of them */
   return active !== 'dues' && !!BK.duesRaw && !bkDuesRows('rcv').length !== !bkDuesRows('pay').length;
 };
 window.cbDuesNavHid = false;
