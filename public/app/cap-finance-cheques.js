@@ -179,7 +179,7 @@ function fqRemindMe(id, btn) {
     postDated = CHEQUES_TAB.pdc[id];
   if (!cheque || !postDated || !cheque.party_id) return;
   var what =
-    tx('Deposit cheque') + ' ' + (cheque.cheque_no || '') + ' · ' + bkMoney(cheque.amount_minor, cheque.currency || fqCur()) + ' · ' + bkPartyLabel(cheque.party_id, cheque.name);
+    tx('Deposit cheque') + ' ' + (cheque.cheque_no || '') + ' · ' + bkMoneyShown(cheque.amount_minor, cheque.currency || fqCur()) + ' · ' + bkPartyLabel(cheque.party_id, cheque.name);
   var dueAt = postDated.state === 'not_yet' ? postDated.cheque_date : (CHEQUES_TAB.r && CHEQUES_TAB.r.asOf) || postDated.cheque_date;
   return CBAction.run(
     btn,
@@ -370,7 +370,7 @@ function fqNextHTML(cheque) {
 }
 /** the text a search on the Cheques list looks in: name, cheque number, bank, status and the amount as shown */
 function fqSearchText(c) {
-  return [c.name, c.cheque_no, c.cheque_bank, c.status, bkMoney(c.amount_minor, c.currency || fqCur())].join(' ');
+  return [c.name, c.cheque_no, c.cheque_bank, c.status, bkMoneyShown(c.amount_minor, c.currency || fqCur())].join(' ');
 }
 /** how the Cheques list is set up: its rows, columns, states, grouping, search, sorts and filters */
 function fqListConfig() {
