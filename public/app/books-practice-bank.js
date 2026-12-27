@@ -34,7 +34,7 @@
     return root.esc(s);
   }
   /** a figure with its currency, or a dash */
-  function money(minor, currency) {
+  function amountText(minor, currency) {
     return minor == null ? '—' : root.fmtMoney({ amount_minor: minor, currency: currency }, currency);
   }
   /** a day in the shop's form */
@@ -90,13 +90,13 @@
     var accounts = b.accounts || [];
     if (!accounts.length) return '—';
     if (accounts.length > 1) return '<span class="sub">' + accounts.length + ' ' + escapeText(tr('accounts')) + '</span>';
-    return escapeText(money(accounts[0][key], accounts[0].currency));
+    return escapeText(amountText(accounts[0][key], accounts[0].currency));
   }
   /** the difference, or the word for why there is none */
   function differenceCell(b) {
     var one = (b.accounts || []).length === 1 ? b.accounts[0] : null;
     if (b.state === 'differ') {
-      var text = one ? money(one.bank_minus_books_minor, one.currency) : b.difference.map(function (p) { return money(p.difference_minor, p.currency); }).join(' · ');
+      var text = one ? amountText(one.bank_minus_books_minor, one.currency) : b.difference.map(function (p) { return amountText(p.difference_minor, p.currency); }).join(' · ');
       return '<b class="bpb-x">' + escapeText(text) + '</b>';
     }
     return '<span class="' + (b.state === 'agree' ? 'bpb-g' : 'sub') + '">' + escapeText(tr(STATE_WORDS[b.state] || b.state)) + '</span>';
@@ -114,8 +114,8 @@
   /** the accounts of the opened client */
   function accountRows(c) {
     var accounts = (c.bank_books.accounts || []).map(function (a) {
-      return '<tr><td>' + escapeText(a.label || a.name || a.code || '') + '</td><td>' + escapeText(dayText(a.statement_to)) + '</td><td class="r">' + escapeText(money(a.bank_minor, a.currency)) + '</td><td class="r">' + escapeText(money(a.books_minor, a.currency)) + '</td><td class="r">' +
-        (a.bank_minus_books_minor == null ? '<span class="sub">' + escapeText(tr(STATE_WORDS[a.state] || a.state)) + '</span>' : escapeText(money(a.bank_minus_books_minor, a.currency))) + '</td></tr>';
+      return '<tr><td>' + escapeText(a.label || a.name || a.code || '') + '</td><td>' + escapeText(dayText(a.statement_to)) + '</td><td class="r">' + escapeText(amountText(a.bank_minor, a.currency)) + '</td><td class="r">' + escapeText(amountText(a.books_minor, a.currency)) + '</td><td class="r">' +
+        (a.bank_minus_books_minor == null ? '<span class="sub">' + escapeText(tr(STATE_WORDS[a.state] || a.state)) + '</span>' : escapeText(amountText(a.bank_minus_books_minor, a.currency))) + '</td></tr>';
     }).join('');
     return '<tr class="bpb-open"><td colspan="6"><table><tr><th>' + escapeText(tr('Account')) + '</th><th>' + escapeText(tr('Statement to')) + '</th><th class="r">' + escapeText(tr('Bank balance')) + '</th><th class="r">' + escapeText(tr('Books balance')) + '</th><th class="r">' + escapeText(tr('Bank minus books')) + '</th></tr>' + accounts +
       '</table><button type="button" class="btn" data-bpb-bank="' + escapeText(c.entity_id) + '" data-testid="firmbank-open-' + escapeText(c.entity_id) + '">' + escapeText(tr('Open the bank of this client')) + '</button></td></tr>';
@@ -134,7 +134,7 @@
   function countLine(rows, data) {
     var tiles = data.bank_books.tiles;
     var line = rows.length + ' ' + tr('of') + ' ' + tiles.clients + ' ' + tr('clients');
-    if (tiles.difference.length) line += ' · ' + tr('differences together') + ' ' + tiles.difference.map(function (p) { return money(p.difference_minor, p.currency); }).join(' · ');
+    if (tiles.difference.length) line += ' · ' + tr('differences together') + ' ' + tiles.difference.map(function (p) { return amountText(p.difference_minor, p.currency); }).join(' · ');
     if (tiles.not_shown) line += ' · ' + tiles.not_shown + ' ' + tr('not shown: costs not shared');
     return line;
   }
