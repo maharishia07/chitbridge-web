@@ -3,7 +3,7 @@
  * CALLED BY accounts-page-views.js (BK.views.bankrules) · cap-bank-written-rules.js (bkwSend repaints this page)
  * FLOW      the menu → the accounts and the rules are read → one table → a row's buttons → POST /bank/rules → read again → painted again
  * ⭐ ONE FORM: a rule made here and a rule made from a bank line are the same window (cap-bank-written-rules bkwFormHtml); this file only fills it.
- * ⭐ Only what is recorded is shown: nothing is counted or guessed here. A read-only seat gets no form and no button; the server refuses its writes whatever the page shows.
+ * ⭐ Only what is recorded is shown: nothing is counted or guessed here. An auditor has no menu line and, by the typed address, the usual refusal.
  * ID        BKS017
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-finance
@@ -15,10 +15,7 @@
 const bkpReadOnly = () => typeof bkbReadOnly === 'function' && bkbReadOnly();
 /** the accounts and the rules read again, then the table drawn into the page */
 async function bkpView(body) {
-  if (bkpReadOnly()) {
-    body.innerHTML = '<div class="en-why" data-testid="bkp-not-for-seat">' + esc(tx('Bank rules are not open to an auditor. Nothing was read.')) + '</div>';
-    return;
-  }
+  if (bkpReadOnly()) return CBBooksActing.hiddenView(body); /* the usual refusal: nothing is read */
   try {
     const accounts = await api('booksAccounts');
     BANK_PAGE.accts = (accounts && accounts.accounts) || [];
