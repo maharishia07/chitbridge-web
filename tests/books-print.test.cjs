@@ -62,4 +62,31 @@ sheet.byId.bk_body.querySelector = (s) => (s === '[data-testid="bs-table"]' ? bs
 Object.assign(sheet.ctx, { bkBsShownDay: (r) => r.asOf, cbBsForm: { lastReply: () => ({ asOf: '2026-12-24', currency: 'AUD' }) } });
 sheet.listeners.beforeprint();
 assert.ok(sheet.byId.bk_print_sheet.innerHTML.indexOf('Balance sheet as at 2026-12-24') >= 0, 'the balance sheet takes its day from the reply books-bs-form kept');
+/* a printout leaves the house: it says what the screen says when the figures do not agree or are not all there */
+const paper = (marks, balanceSheet) => {
+  const one = world(true), plain = one.ctx.document.getElementById('bk_body').querySelector;
+  const node = (name) => ({ textContent: marks[name], getAttribute: () => name });
+  one.ctx.document.getElementById('bk_body').querySelector = (s) => {
+    const name = Object.keys(marks).find((key) => s === '[data-testid="' + key + '"]');
+    if (name) return node(name);
+    if (balanceSheet) return s === '[data-testid="bs-table"]' ? bsTable : null;
+    return plain(s);
+  };
+  if (balanceSheet) Object.assign(one.ctx, { bkBsShownDay: (r) => r.asOf, cbBsForm: { lastReply: () => ({ asOf: '2026-12-24', currency: 'AUD' }) } });
+  one.listeners.beforeprint();
+  return one.byId.bk_print_sheet.innerHTML;
+};
+const warned = (text) => (text.match(/<th class="top warn"[^>]*>([^<]*)<\/th>/) || [])[1] || '';
+assert.strictEqual(warned(html), '', 'all well: nothing new on the paper');
+assert.strictEqual(warned(paper({ 'tb-balanced': '\u2713 balances' })), '', 'it agrees: nothing new on the paper');
+const off2 = paper({ 'tb-balanced': '\u26a0 does not balance' });
+assert.strictEqual(warned(off2), '\u26a0 does not balance', 'the trial balance says it on paper, in the screen\'s words');
+assert.ok(off2.indexOf('top warn') < off2.indexOf('</thead>'), 'at the head of the paper, on every page');
+assert.strictEqual(warned(paper({ 'tbr-noopen': 'The opening figures could not be read.' })), 'The opening figures could not be read.', 'what is missing is said');
+assert.strictEqual(warned(paper({ 'bsf-unbalanced': '\u26a0 Net assets do not agree with equity', 'bs-balanced': '\u2713 balances' }, true)), '\u26a0 Net assets do not agree with equity', 'the balance sheet says its own fault');
+assert.strictEqual(warned(paper({ 'bs-balanced': '\u2713 balances' }, true)), '', 'a sheet that agrees: nothing new');
+const hiddenLines = world(true), tableRows = hiddenLines.ctx.document.getElementById('bk_body').querySelector('[data-testid="tb-dr"]').closest().rows;
+tableRows[1].cells[1] = cell('Total 3 lines that did not move are hidden; the totals include them');
+hiddenLines.listeners.beforeprint();
+assert.ok(hiddenLines.byId.bk_print_sheet.innerHTML.indexOf('3 lines that did not move are hidden; the totals include them') > 0, 'hidden lines are said on the total row');
 console.log('books-print: ok');
