@@ -466,6 +466,7 @@
  "app/test-verdict.js": [],
  "app/their-bill.js": [],
  "app/till-dayrep.js": [],
+ "app/till-send.js": [],
  "app/till-slip.js": [],
  "app/ui-date-face.js": [],
  "app/ui-field.js": [],

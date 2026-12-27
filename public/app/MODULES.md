@@ -187,7 +187,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (287)
+## Shared (288)
 
 | file | loading | what it is |
 |---|---|---|
@@ -469,6 +469,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `test-verdict.js` | — | what would make this red green. ONE judgement, two surfaces |
 | `their-bill.js` | — | their-bill.js — DOES THEIR BILL AGREE WITH WHAT WAS COUNTED? One rule, every host (FX-F10W2, QA-W1 F10) |
 | `till-dayrep.js` | — | THE DAY REPORT'S AGGREGATION AND TABLES, a part of the till page (till.html) kept in its own file to hold the page's size row (2026-11-28; no behaviou |
+| `till-send.js` | — | HOW THE BROWSER COUNTER SENDS A BILL OR NOTE, a part of the till page (till.html) kept in its own file to hold the page's size row (ORD-107, 2026-12-2 |
 | `till-slip.js` | — | THE SLIP, a part of the till page (till.html) kept in its own file to hold the page's size row |
 | `ui-date-face.js` | eager |  |
 | `ui-field.js` | eager |  |
@@ -536,11 +537,11 @@ Each page is a module of its own (its inline script and header). The count is th
 | `supplier-design.html` | 4 | the paper drawing of the Suppliers order: three steps (items, details, review), mock only, no request leaves the page. |
 | `tasks.html` | 68 | the Tasks page: the rail's task list as its own page (the Task table of app.html, one CBList), a row opens the chit. |
 | `testing.html` | 11 | the test board: cases, runs and findings in one list, filters and folds; column widths through app/table-resize.js. |
-| `till.html` | 10 | the counter: sign-in · day open · the bill (CBTax · CBOffers · the rewards words) · the slip · the offline queue — ONE master, vendored to the web. |
+| `till.html` | 11 | the counter: sign-in · day open · the bill (CBTax · CBOffers · the rewards words) · the slip · the offline queue — ONE master, vendored to the web. |
 | `ui-standard.html` | 20 | the UI standard page (screen UIS001): every component of the standard action set, its popups, icons, tokens and the language switch, drawn by the real ui.js. |
 | `cmdb/record.html` | 2 | the one page for every CMDB record, drawn from the cloud definition of kind 'cmdb' |
 | `docs/life-of-a-trade.html` | 0 | The Life of a Trade — ChitBridge |
 
 ---
 
-*454 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*455 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
