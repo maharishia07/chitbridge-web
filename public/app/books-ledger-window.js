@@ -167,9 +167,9 @@
   /** one dot an entry of this side; the usual and limit lines are read from every entry of the side (no limit under 20) */
   function chartHtml(all, shown) {
     if (view.host && all.length < 3) return '';
-    var on = {}, host = view.host;
-    shown.forEach(function (entry) { on[entry.key] = true; });
-    var point = function (entry) { return { key: entry.key, day: entry.day, minor: entry.minor, held: !!host && host.held(entry.key), shown: !!on[entry.key] && (!host || host.on(entry.key)) }; };
+    var drawn = {}, host = view.host;
+    shown.forEach(function (entry) { drawn[entry.key] = true; });
+    var point = function (entry) { return { key: entry.key, day: entry.day, minor: entry.minor, held: !!host && host.held(entry.key), shown: !!drawn[entry.key] && (!host || host.on(entry.key)) }; };
     var state = view.state;
     var range = period().span(view);
     return '<div class="bgw-chart" data-testid="ledger-window-chart">' + root.CBDraw.control(period().inSpan(all, range).map(point), {
@@ -207,14 +207,14 @@
 
   /** the whole window: head and its row, chips, chart, calendar beside the lines, foot */
   function bodyHtml() {
-    var all = linesOf(view.reply, view.side), dup = twins(all), kept = shownLines(period().inSpan(all, period().span(view)), view.state, dup);
+    var all = linesOf(view.reply, view.side), twinned = twins(all), kept = shownLines(period().inSpan(all, period().span(view)), view.state, twinned);
     var shown = view.state.day ? kept.filter(function (entry) { return entry.day === view.state.day; }) : kept; /* the calendar keeps every day, so another can be pressed */
     if (view.host) view.host.shown(shown);
     view.mixed = new Set(all.map(function (entry) { return linePart().otherAccount(entry.line); })).size > 1;
-    var by = grouping(), context = topContext();
-    var rows = (by ? groupsHtml(shown, dup, by) : shown.map(function (entry) { return rowHtml(entry, dup); }).join('')) || '<p class="cbcal-note">' + escape(wording('No entries to show.')) + '</p>';
+    var groupedBy = grouping(), context = topContext();
+    var rows = (groupedBy ? groupsHtml(shown, twinned, groupedBy) : shown.map(function (entry) { return rowHtml(entry, twinned); }).join('')) || '<p class="cbcal-note">' + escape(wording('No entries to show.')) + '</p>';
     return '<div class="bgw-box" data-testid="ledger-window">' + headHtml(rowOnTopHtml(context)) + chipsHtml(context) + chartHtml(all, shown) +
-      '<div class="bgw-mid"><div class="bgc-split"><div class="bgc-grid"><div class="bgc-cal">' + calendarHtml(kept) + '</div><div class="bgc-side">' + (view.host && !by ? view.host.headingHtml(view.state.sort) : narrow().headingHtml(view.state.sort, by, groupWord(by))) + '<div class="bgc-list" data-testid="ledger-window-list" tabindex="0" aria-label="' + escape(wording('Entries')) + '">' + rows + '</div></div></div></div></div>' +
+      '<div class="bgw-mid"><div class="bgc-split"><div class="bgc-grid"><div class="bgc-cal">' + calendarHtml(kept) + '</div><div class="bgc-side">' + (view.host && !groupedBy ? view.host.headingHtml(view.state.sort) : narrow().headingHtml(view.state.sort, groupedBy, groupWord(groupedBy))) + '<div class="bgc-list" data-testid="ledger-window-list" tabindex="0" aria-label="' + escape(wording('Entries')) + '">' + rows + '</div></div></div></div></div>' +
       footHtml(all, shown) + '</div>';
   }
 
