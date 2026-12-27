@@ -125,8 +125,24 @@
       row.push({ key: 'shown', label: root.tx('Shown'), value: page.shown, options: shownChoices(page.series), testid: 'bsp-shown', plain: true });
       if (page.shown !== 'groups') row.push({ key: 'type', label: root.tx('Chart type'), value: typeNow(), options: words(TYPES), testid: 'bsp-type', plain: true });
     }
-    row.push({ key: 'download', label: root.tx('Download'), value: '', options: [['', root.tx('Choose')]].concat(words(DOWNLOADS)), testid: 'bsp-download', plain: true, bare: true });
+    var download = { key: 'download', label: root.tx('Download'), value: '', options: [['', root.tx('Choose')]].concat(words(DOWNLOADS)), testid: 'bsp-download', plain: true, bare: true };
+    /* on a phone, with columns, the form is the Profit and loss's: Download, then everything else behind one "Compare" */
+    if (view !== 'day' && page.series && comparing() && root.CBCompare.phone()) return [download].concat(root.CBCompare.sheet(row));
+    row.push(download);
     return row;
+  }
+  /** "01 Jul" when a financial year began between two column days less than a year apart, else '' (the same month a year later compares like with like) */
+  function newYearBetween(before, after) {
+    var start = root.bkYearStart();
+    var yearOf = function (day) { return Number(day.slice(0, 4)) - (Number(day.slice(5, 7)) < start ? 1 : 0); }; /* sum-ok: a count of years, no money */
+    if (yearOf(before) === yearOf(after) || before.slice(5, 7) === after.slice(5, 7)) return '';
+    return root.shopDay(yearOf(after) + '-' + String(start).padStart(2, '0') + '-01').replace(/\s\d{4}$/, '');
+  }
+  /** the change between two columns; the year's profit starts again with a new year, so there it is words, not a fall in red */
+  function changeHTML(entry, at, costs) {
+    var series = page.series, turned = entry.role === 'profit_to_date' ? newYearBetween(series.months[at - 1].as_at, series.months[at].as_at) : '';
+    if (turned) return '<td class="num cmp-chg" data-testid="bsp-new-year"><small>' + root.esc(root.tx('new year from') + ' ' + turned) + '</small></td>';
+    return root.CBCompare.changeCell((entry.columns_change_minor || [])[at], (entry.columns_change_bp || [])[at], series.currency, costs);
   }
 
   /* ---- the verdict ---- */
@@ -205,7 +221,7 @@
     }).join('') + (spans ? '' : '<th class="num">' + escaped(root.tx('Since') + ' ' + firstMonth()) + '</th>') + '</tr></thead>';
     var cells = function (entry, costs) {
       return months.map(function (month, at) {
-        var change = spans && at ? root.CBCompare.changeCell((entry.columns_change_minor || [])[at], (entry.columns_change_bp || [])[at], series.currency, costs) : '';
+        var change = spans && at ? changeHTML(entry, at, costs) : '';
         return change + '<td class="num">' + figureWords((entry.minor || [])[at], month) + '</td>';
       }).join('') + (spans ? '' : '<td class="num">' + (entry.change_first_minor == null ? '' : root.bkFig(entry.change_first_minor, series.currency)) + '</td>');
     };
@@ -349,7 +365,12 @@
     if (host) host.innerHTML = rowHTML(view);
     else page.body.insertAdjacentHTML('afterbegin', '<div class="bsp-host">' + rowHTML(view) + '</div>');
     var row = (host || page.body).querySelector('[data-testid=bsp-row]');
-    if (row) root.CBTopRow.bind(row, { pick: chose, remove: function () {} });
+    if (!row) return;
+    root.CBTopRow.bind(row, { pick: chose, remove: function () {} });
+    row.addEventListener('change', function (event) { /* the phone's panel holds plain lists */
+      var key = event.target.getAttribute && event.target.getAttribute('data-cmp');
+      if (key) chose(key, event.target.value);
+    });
   }
 
   /** draw what is chosen from what is held */
@@ -369,6 +390,8 @@
     }
     if (root.document && root.document.querySelectorAll) [].forEach.call(root.document.querySelectorAll('[data-testid=bs-bar] #bs_asof'), function (box) { box.remove(); }); /* one date box: the row's */
     placeRow(view);
+    var over = page.body.querySelector('[data-testid=bs-over-note]'); /* "Highlighted: ..." speaks of the one-day sheet: nothing is highlighted in the columns */
+    if (over) over.style.display = series ? 'none' : '';
     if (!series) {
       dressTiles(pick);
       return dressDay();
