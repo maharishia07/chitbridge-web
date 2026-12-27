@@ -9,7 +9,7 @@
  * RISK      money (it presses the one post for one line)
  */
 'use strict';
-const BANK_ROW = { key: '', ui: null };
+const BANK_ROW = { key: '', ui: null }; /** the one way another file reads it */ function bankRowNow() { return BANK_ROW; }
 /** the page's shared BKSH object, read through one door (as bank-guess-tabs.js does) */
 const bgrSheet = () => BKSH;
 /** the body under an open line: the answer card and its two buttons */

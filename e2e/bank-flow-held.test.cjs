@@ -11,7 +11,7 @@ const lines = [6000, 8000, 9000, 10345, 20355].map((debit_minor, at) => ({ key: 
 function heldWhenOpen(open) {
   const sheet = { ctl: { view: () => ({ items: lines }) } };
   const box = {
-    console, BKSH: sheet, bulkSheet: () => sheet, bghGroups: () => ({ sure: [], likely: [], needs: [{ items: open }] }),
+    console, BKSH: sheet, bkshNow: () => sheet, bulkSheet: () => sheet, bghGroups: () => ({ sure: [], likely: [], needs: [{ items: open }] }),
     bulkWillPost: () => false, addEventListener: () => {}, document: { addEventListener: () => {}, querySelector: () => null }
   };
   box.window = box;

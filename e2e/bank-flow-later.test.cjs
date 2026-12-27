@@ -9,7 +9,7 @@ const lines = [6000, 8000, 9000].map((debit_minor, at) => ({ key: 'k' + at, ref:
 
 test('a list with one Later line draws all its rows, the Later one marked', () => {
   const box = {
-    console, BANK_ROW: { key: '' }, bghGroups: () => ({ sure: [], likely: [], needs: [{ items: lines }] }), bulkSheet: () => ({ ctl: { view: () => ({ items: lines }) } }),
+    console, bankRowNow: () => ({ key: '' }),bghGroups: () => ({ sure: [], likely: [], needs: [{ items: lines }] }), bulkSheet: () => ({ ctl: { view: () => ({ items: lines }) } }),
     bulkWillPost: () => true, bulkCurrency: () => 'AUD', bkMoney: (minor) => (minor / 100).toFixed(2), bkDate: (day) => day, bkstE: (value) => String(value), tx: (words) => words,
     bhtAccount: () => ({ code: '1500' }), bghLater: () => new Set(['r1']), bflRuleParts: () => ({ said: '', button: '' })
   };

@@ -10,7 +10,7 @@
  * RISK      money (reads; the sign-off itself stays in the reader)
  */
 'use strict';
-const BANK_HUB = { acct: null, tab: 'statements', month: '' };
+const BANK_HUB = { acct: null, tab: 'statements', month: '' }; /** the one way another file reads it */ function bankHubNow() { return BANK_HUB; }
 const BHT_TABS = [['statements', 'Statements'], ['guessed', 'Guessed'], ['needs', 'Needs you'], ['all', 'All lines'], ['months', 'Months']];
 /** open an account's page at a tab (and a month), with a browser history entry of its own */
 function bankHubShow(code, tabName, month) {

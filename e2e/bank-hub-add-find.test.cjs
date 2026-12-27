@@ -27,7 +27,8 @@ const ctx = vm.createContext({
   console, String, Number, Object, Array, Math, Date, JSON, Promise,
   tx: (text) => text, txf: (text) => text, bkstE: String, bkQuiet() {},
   BANK_PAGE: { accts, preset: '' }, BKST: { banks: accts, get data() { return state.data; } }, BANK_HOME: state,
-  bkstPeriod: (parsed) => ({ from: parsed.from, to: parsed.to }),
+  bkstNow() { return this.BKST; }, bankPageNow() { return this.BANK_PAGE; },
+  bkstPeriod: (parsed) =>({ from: parsed.from, to: parsed.to }),
   /* the api's ledger read: its opening is the balance before the window's first day; a read that begins before the books start days has no figure for them */
   bkcRead: async (account, from, to) => { reads.push([account.code, from, to]); return { opening_minor: CODES[account.code], lines: [], next: null }; }
 });

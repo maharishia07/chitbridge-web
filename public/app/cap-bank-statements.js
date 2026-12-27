@@ -18,7 +18,7 @@ if (typeof EP !== 'undefined') {
     booksStmtCount: { m: 'POST', p: '/api/books/bank/statement-files/:id/count' } /* FW4-04 (b961): how many lines of a kept file still need an answer, kept by the server */
   });
 }
-const BKST = { banks: [], data: null, open: null, mode: 'idle', pickAcct: '', busy: false, fy: null, cur: null, auto: false, q: '', cursors: [null], ix: 0, fileTotal: 0, last: '', filesOpen: false, filesApi: null, focus: '' };
+const BKST = { banks: [], data: null, open: null, mode: 'idle', pickAcct: '', busy: false, fy: null, cur: null, auto: false, q: '', cursors: [null], ix: 0, fileTotal: 0, last: '', filesOpen: false, filesApi: null, focus: '' }; /** the one way another file reads it */ function bkstNow() { return BKST; }
 const BKST_MONTHS = 12; /* one financial year at a time (W15-100) */
 const BKST_PAGE = 25;
 const bkstE = (text) => (typeof bkbE === 'function' ? bkbE(text) : String(text));

@@ -34,13 +34,13 @@ function bflRuleOpen(key) {
 /** a rule changed: the sheet's controller read the rules when it was made, so it is made again (the person's own answers go back on their lines).
  * → true when the Bank flow is on and its page was drawn again at the same place (the caller then paints nothing over it) */
 function bflRulesRedraw() {
-  if (typeof BKSH !== 'undefined' && BKSH.ctl) {
-    BKSH.carried = BKSH.ctl.carry();
-    BKSH.ctl = bkshController();
-    BKSH.said = bkshLoadStatement();
+  if (typeof bkshNow === 'function' && bkshNow().ctl) {
+    bkshNow().carried = bkshNow().ctl.carry();
+    bkshNow().ctl = bkshController();
+    bkshNow().said = bkshLoadStatement();
   }
   if (typeof bflOn !== 'function' || !bflOn()) return false;
-  BANK_ROW.key = '';
+  bankRowNow().key = '';
   bgrBackToPage(); /* the one way back the line's own card uses after the books are read */
   return true;
 }

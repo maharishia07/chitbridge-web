@@ -273,7 +273,7 @@ function bflReadHtml(account, month, tab) {
   return bflSignHtml();
 }
 /** the statement page in hand covers this month */
-const bflPageHolds = (month) => String(BANK_PAGE.from || '').slice(0, 7) <= month && month <= String(BANK_PAGE.to || '').slice(0, 7);
+const bflPageHolds = (month) => String(bankPageNow().from || '').slice(0, 7) <= month && month <= String(bankPageNow().to || '').slice(0, 7);
 /** step 4: the sign-off button, or the one sentence why there is none or it is shut */
 function bflSignHtml() {
   const refused = typeof bkbActRefusal === 'function' ? bkbActRefusal() : '', drawn = refused ? '' : bankStoreSignButton();
@@ -303,20 +303,20 @@ function bflBesideHtml(data, account, month) {
   return '<div class="bfl-tools" data-testid="bank-flow-beside">' + (before ? press(before, '‹ ' + bkstMonth(before), 'bank-flow-before', 'data-step="month"') : '') + (after ? press(after, bkstMonth(after) + ' ›', 'bank-flow-after', 'data-step="month"') : '') + '</div>';
 }
 function bflMonthHtml(data, account) {
-  const month = BANK_HUB.month, tab = bflStepOf(BANK_HUB.tab);
-  return '<div class="bfl" data-testid="bank-flow-month"><h3>' + bkstE(bkhMonthLong(month) + ' · ' + bkstAccountName(account)) + '</h3>' + bflBesideHtml(data, account, month) + bflStepsHtml(account, month, tab) + bflStepBody(data, account, month, BANK_HUB.tab) + '</div>';
+  const month = bankHubNow().month, tab = bflStepOf(bankHubNow().tab);
+  return '<div class="bfl" data-testid="bank-flow-month"><h3>' + bkstE(bkhMonthLong(month) + ' · ' + bkstAccountName(account)) + '</h3>' + bflBesideHtml(data, account, month) + bflStepsHtml(account, month, tab) + bflStepBody(data, account, month, bankHubNow().tab) + '</div>';
 }
 /* ── the page ── */
 /** draw the flow into the Bank host: false when the switch is off or the box has not answered */
 /** a door that names no month: the newest statement's */
 function bflNameMonth(data, account) {
-  if (BANK_HUB.month || BANK_HUB.tab === 'statements') return;
-  BANK_HUB.month = String((bhtNewestFile(account) || {}).period_to || data.today || '').slice(0, 7);
+  if (bankHubNow().month || bankHubNow().tab === 'statements') return;
+  bankHubNow().month = String((bhtNewestFile(account) || {}).period_to || data.today || '').slice(0, 7);
 }
 /** one account's page: the month when one is named, else the account */
 function bflAccountPage(data, account) {
   if (typeof bghHold !== 'function') return '';
-  return bghHold(() => (BANK_HUB.month ? bflMonthHtml(data, account) : bflAccountHtml(data, account)));
+  return bghHold(() => (bankHubNow().month ? bflMonthHtml(data, account) : bflAccountHtml(data, account)));
 }
 /** the flow's page into the host, when the switch is on; false = the old page draws */
 function bflDrawn(host) {
@@ -359,7 +359,7 @@ const bflPrimaryHtml = () => bflIconsHtml() + (!BFL_SIGHT.blind && typeof bkaMay
 /** the menu's Bank always opens the Bank home, from wherever the person stands */
 function bflMenuHome(event) {
   if (!bflOn() || !event.target.closest || !event.target.closest('#nav .nav-btn[data-view="bank"]')) return;
-  Object.assign(BANK_HUB, { acct: null, tab: 'statements', month: '' });
+  Object.assign(bankHubNow(), { acct: null, tab: 'statements', month: '' });
   BFL_PAGE.year = false;
   if (/^#bank\//.test(location.hash)) history.replaceState(null, '', '#bank');
 }

@@ -66,7 +66,7 @@ function bflSortPayer() {
 }
 const bflTicked = (rows) => rows.filter((row) => bflPickable(row) && BFL_PICK.on[row.item.key]);
 /** an account's ledger number in this business's books, '' when the page holds none; and the number with its name, the way the profit and loss says it */
-const bflNumber = (role) => String(((BANK_PAGE.accts || []).filter((one) => one.role === role || one.code === role)[0] || {}).code || '');
+const bflNumber = (role) => String(((bankPageNow().accts || []).filter((one) => one.role === role || one.code === role)[0] || {}).code || '');
 const bflNamed = (role, name) => [bflNumber(role), name].filter(Boolean).join(' · ');
 /** is a tax kind asked at all: always, registered or not, for the engine asks it of every expense it builds (bank-entry.js taxKindMissing_); hiding it left the line unable to be added */
 const bflAsksKind = () => true;
@@ -118,7 +118,7 @@ function bflAnswerPress(key) {
 /** the answer card under the line it was opened on */
 function bflCardHtml(row, later, rule) {
   const item = row.item, key = item.key;
-  return typeof bgrOpenHtml === 'function' && BANK_ROW.key === key ? '<tr class="bfl-card-row"><td colspan="6">' + bgrOpenHtml() + rule.button + '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-line-later" data-ref="' + bkstE(item.ref) + '" onclick="bghLaterPress(this)">' + bkstE(tx(later ? 'Put back on the list' : 'Ask me later')) + '</button></td></tr>' : '';
+  return typeof bgrOpenHtml === 'function' && bankRowNow().key === key ? '<tr class="bfl-card-row"><td colspan="6">' + bgrOpenHtml() + rule.button + '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-line-later" data-ref="' + bkstE(item.ref) + '" onclick="bghLaterPress(this)">' + bkstE(tx(later ? 'Put back on the list' : 'Ask me later')) + '</button></td></tr>' : '';
 }
 /** one line of the list, with its tick */
 function bflTickHtml(row, words) {
@@ -215,8 +215,8 @@ function bflRest(facts) {
   return { words: said.join(' '), door: facts.opening > 0 ? 'opening' : '' };
 }
 function bflRestHtml(month) {
-  const counts = bankLineCounts(month), worked = BANK_PAGE.brs && BANK_PAGE.brs.ok ? BANK_PAGE.brs : null;
-  const rest = bflRest({ total: BANK_PAGE.rows.map(bkbLineRow).filter((row) => String(row.date).slice(0, 7) === month && row.status !== 'books').length, inBooks: counts.inBooks, waiting: counts.waiting, opening: counts.opening,
+  const counts = bankLineCounts(month), worked = bankPageNow().brs && bankPageNow().brs.ok ? bankPageNow().brs : null;
+  const rest = bflRest({ total: bankPageNow().rows.map(bkbLineRow).filter((row) => String(row.date).slice(0, 7) === month && row.status !== 'books').length, inBooks: counts.inBooks, waiting: counts.waiting, opening: counts.opening,
     start: bkDate(booksStartOf()), apart: worked ? worked.gap_minor : null, left: worked ? worked.difference_minor : null, money: (minor) => bkbFig(minor, undefined) });
   return '<p class="pe-note" data-testid="bank-flow-all-in">' + bkstE(rest.words) + '</p>' + (rest.door && !bkbReadOnly() ? bankReviewButton('bank-flow-before-door', 'Enter the opening balance', 'bkp-pri', 'door') : '');
 }
@@ -242,7 +242,7 @@ function bflTick(key, on) {
 }
 function bflTickAll(on) {
   /* only the lines shown are ticked or cleared: a tick on a line the Find box hides stays, and the bar says it */
-  bflShown(bflPickRows(BANK_HUB.month)).filter(bflPickable).forEach((row) => (on ? (BFL_PICK.on[row.item.key] = true) : delete BFL_PICK.on[row.item.key]));
+  bflShown(bflPickRows(bankHubNow().month)).filter(bflPickable).forEach((row) => (on ? (BFL_PICK.on[row.item.key] = true) : delete BFL_PICK.on[row.item.key]));
   BFL_PICK.asked = false;
   bankStmtPaint();
 }
@@ -264,10 +264,10 @@ function bflLay(rows, answer) {
 }
 function bflCommon(field, value) {
   BFL_PICK.all = bflAnswer(BFL_PICK.all, field, value);
-  bflLay(bflTicked(bflPickRows(BANK_HUB.month)).filter((row) => bflTakesPick(row) && !bflUnsafe(row, BFL_PICK.all.tax_kind)), BFL_PICK.all);
+  bflLay(bflTicked(bflPickRows(bankHubNow().month)).filter((row) => bflTakesPick(row) && !bflUnsafe(row, BFL_PICK.all.tax_kind)), BFL_PICK.all);
 }
 function bflOwn(field, value, key) {
-  const rows = bflPickRows(BANK_HUB.month).filter((row) => row.item.key === key && bflTakesPick(row)), answer = bflAnswer(BFL_PICK.own[key], field, value);
+  const rows = bflPickRows(bankHubNow().month).filter((row) => row.item.key === key && bflTakesPick(row)), answer = bflAnswer(BFL_PICK.own[key], field, value);
   if (!answer.byPerson && rows.some((row) => bflUnsafe(row, answer.tax_kind))) answer.tax_kind = ''; /* the account's usual kind is not filled in against the line's own words: the person picks */
   BFL_PICK.own[key] = answer;
   bflLay(rows, answer);
@@ -282,12 +282,12 @@ function bflShowUnanswered() {
 }
 /** add the ticked lines, after one question */
 function bflAccept() {
-  const ticked = bflTicked(bflPickRows(BANK_HUB.month)), keys = ticked.map((row) => row.item.key);
+  const ticked = bflTicked(bflPickRows(bankHubNow().month)), keys = ticked.map((row) => row.item.key);
   if (!keys.length || bulkSheet().posting || (typeof bghMayAct === 'function' && !bghMayAct()) || typeof confirmAsk !== 'function') return;
   if (ticked.some((row) => !row.ready && !bflAsksInvoice(row))) return bflShowUnanswered();
   if (bulkAskFirst(bflAccept)) return;
   delete window.bkPostNote; /* cap-bank-post.js owns the note; this run has said it */
-  if (BANK_ROW.key) bgrToggle(BANK_ROW.key); /* an open card is closed first: the run is for the ticked lines, not the one */
+  if (bankRowNow().key) bgrToggle(bankRowNow().key); /* an open card is closed first: the run is for the ticked lines, not the one */
   const invoiced = ticked.filter((row) => bflAsksInvoice(row) || bflAsksAgain(row));
   invoiced.forEach((row) => bulkSheet().ctl.invoice(row.item.key, BFL_PICK.holds ? 'held' : 'waits')); /* an empty tick is an answer too: the tax waits */
   const body = '<p>' + bkstE(txn('Adds {count} line, each as its own entry.', 'Adds {count} lines, each as its own entry.', keys.length, {})) + '</p>' + bflWaitWords(BFL_PICK.holds ? 0 : invoiced.length);

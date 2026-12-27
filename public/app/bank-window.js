@@ -19,23 +19,23 @@ function bwnRowHtml(group, head, bar) {
   return '<button data-cbsid="BKS014-C18" type="button" class="bgb-row bwn-row" data-testid="bank-group" data-group="' + bgbEsc(group.key) + '" ' + press + '><span class="grow">' + head + bar + '</span></button>';
 }
 /** Needs you lists the groups only; the single lines (money in among them) stand behind "One by one", and there is one press back */
-const bwnListOnly = () => bwnOn() && !GROUP_BOARD.single && !(typeof BANK_ROW !== 'undefined' && BANK_ROW.key);
+const bwnListOnly = () => bwnOn() && !groupBoardNow().single && !(typeof bankRowNow === 'function' && bankRowNow().key);
 function bwnSingle(on) {
-  GROUP_BOARD.single = on;
-  if (!on && typeof BANK_ROW !== 'undefined') BANK_ROW.key = '';
+  groupBoardNow().single = on;
+  if (!on && typeof bankRowNow === 'function') bankRowNow().key = '';
   bankStmtPaint();
 }
 /** every door that says "Answer n lines" ends here: the payee list of THAT statement (the month pressed), never the one-line screen */
 function bwnDoor(code, month) {
-  if (typeof bankHomeShow === 'function' && typeof BANK_PAGE !== 'undefined' && BANK_PAGE.view === 'lines') bankHomeShow();
+  if (typeof bankHomeShow === 'function' && typeof bankPageNow === 'function' && bankPageNow().view === 'lines') bankHomeShow();
   bankHubOpen(code, 'needs', month);
 }
 /** the statement of the month asked for, else the newest */
 const bwnFileOf = (files, month) => (bwnOn() && month && files.filter((file) => String(file.period_to || '').slice(0, 7) === month)[0]) || files[0] || null;
 /** the title button on the payee list counts the statement shown, not the account: the same count its "Needs you" tab says */
 function bwnNext(account, next) {
-  const shown = bwnOn() && BANK_HUB.tab === 'needs' && next.tab === 'needs' ? bghCountOf(account, 'needs') : 0;
-  return shown > 0 ? Object.assign({}, next, { month: BANK_HUB.month, go: txf(shown === 1 ? 'Answer {n} line' : 'Answer {n} lines', { n: shown }), words: txf(shown === 1 ? '{n} line needs you' : '{n} lines need you', { n: shown }) }) : next;
+  const shown = bwnOn() && bankHubNow().tab === 'needs' && next.tab === 'needs' ? bghCountOf(account, 'needs') : 0;
+  return shown > 0 ? Object.assign({}, next, { month: bankHubNow().month, go: txf(shown === 1 ? 'Answer {n} line' : 'Answer {n} lines', { n: shown }), words: txf(shown === 1 ? '{n} line needs you' : '{n} lines need you', { n: shown }) }) : next;
 }
 /** which statement the list below is read from */
 function bwnMonthHtml() {
@@ -45,13 +45,13 @@ function bwnMonthHtml() {
 /** the row under the list: to the single lines, and from them back to the list by payee */
 function bwnOneHtml(items) {
   const incoming = items.filter((item) => item.line.credit_minor > 0).length; /* sum-ok: a count of lines */
-  const words = GROUP_BOARD.single ? tx('Show by payee') : txn('One by one: {count} line', 'One by one: {count} lines', items.length, {}) + (incoming ? ' · ' + txn('{count} of them money in', '{count} of them money in', incoming, {}) : '');
-  return '<button data-cbsid="BKS014-C18" type="button" class="bgb-row bwn-row" data-testid="bank-window-one" data-single="' + !GROUP_BOARD.single + '" onclick="bwnSingle(this.dataset.single === \'true\')">' + bgbEsc(words) + '</button>';
+  const words = groupBoardNow().single ? tx('Show by payee') : txn('One by one: {count} line', 'One by one: {count} lines', items.length, {}) + (incoming ? ' · ' + txn('{count} of them money in', '{count} of them money in', incoming, {}) : '');
+  return '<button data-cbsid="BKS014-C18" type="button" class="bgb-row bwn-row" data-testid="bank-window-one" data-single="' + !groupBoardNow().single + '" onclick="bwnSingle(this.dataset.single === \'true\')">' + bgbEsc(words) + '</button>';
 }
 /** the open group's lines that can still be answered, as the board reads them */
 function bwnGroup() {
   const key = BANK_WIN.key;
-  const listed = GROUP_BOARD.view === 'payee' ? bgwGroup(key) : bgbGroups(bgbNeedItems()).filter((one) => one.key === key)[0];
+  const listed = groupBoardNow().view === 'payee' ? bgwGroup(key) : bgbGroups(bgbNeedItems()).filter((one) => one.key === key)[0];
   return listed || { key, label: BANK_WIN.label, items: [], count: 0, total_minor: 0, guess: '' };
 }
 /** of those, the ones not set aside with Ask me later: the board does not count them, so the window does not tick or show them */
@@ -105,7 +105,7 @@ function bwnHeadingHtml(sort) {
 }
 /** "I hold a tax invoice" is shown when the engine would ask for one: the answer is laid on the group, read, and taken back (once for each answer) */
 function bwnAsksInvoice(items) {
-  const account = GROUP_BOARD.account, kind = GROUP_BOARD.kind, sign = [account, kind, items.map((item) => item.key).join()].join('|');
+  const account = groupBoardNow().account, kind = groupBoardNow().kind, sign = [account, kind, items.map((item) => item.key).join()].join('|');
   if (!account || !kind || account === 'drawings' || bgbPosting()) return {};
   if (BANK_WIN.invoice.sign !== sign) {
     const controller = bulkSheet().ctl, undo = controller.checkpoint(), keys = items.map((item) => item.key);
@@ -117,19 +117,19 @@ function bwnAsksInvoice(items) {
 }
 /** What was it: the chart's accounts, owner drawings where the business takes them, and Ask me later on Needs you; the tax box only while the kind is not the account's own */
 function bwnAnswerHtml(chart) {
-  const picked = BANK_WIN.later ? 'later' : GROUP_BOARD.account, busy = bgbPosting() ? ' disabled' : '';
+  const picked = BANK_WIN.later ? 'later' : groupBoardNow().account, busy = bgbPosting() ? ' disabled' : '';
   const choices = bgbOptions(chart.expense, (one) => one.role, (one) => one.name, picked).replace(bgbEsc(tx('Choose')), bgbEsc(tx('What was it?'))) +
-    (bgbPersonalOk(bgbTakes()) ? bgbOption('drawings', picked, bgbPersonalWords()) : '') + (GROUP_BOARD.tab === 'needs' ? bgbOption('later', picked, tx('Ask me later')) : '');
-  const kind = !BANK_WIN.later && GROUP_BOARD.account && GROUP_BOARD.account !== 'drawings' && (!GROUP_BOARD.kind || GROUP_BOARD.kindBy === 'person');
+    (bgbPersonalOk(bgbTakes()) ? bgbOption('drawings', picked, bgbPersonalWords()) : '') + (groupBoardNow().tab === 'needs' ? bgbOption('later', picked, tx('Ask me later')) : '');
+  const kind = !BANK_WIN.later && groupBoardNow().account && groupBoardNow().account !== 'drawings' && (!groupBoardNow().kind || groupBoardNow().kindBy === 'person');
   return '<select data-cbsid="BKS014-C14" data-testid="bank-group-account" aria-label="' + bgbEsc(tx('What was it?')) + '" onchange="CBBankWindow.account(this.value)"' + busy + '>' + choices + '</select>' +
-    (kind ? ' <select data-cbsid="BKS014-C15" data-testid="bank-group-kind" aria-label="' + bgbEsc(tx('Tax kind')) + '" onchange="bgbAnswer(\'kind\',this.value)"' + busy + '>' + bgbOptions(chart.taxKinds, (one) => one.id, (one) => one.name, GROUP_BOARD.kind) + '</select>' : '');
+    (kind ? ' <select data-cbsid="BKS014-C15" data-testid="bank-group-kind" aria-label="' + bgbEsc(tx('Tax kind')) + '" onchange="bgbAnswer(\'kind\',this.value)"' + busy + '>' + bgbOptions(chart.taxKinds, (one) => one.id, (one) => one.name, groupBoardNow().kind) + '</select>' : '');
 }
 /** why nothing can be added yet ('' when it can) */
 function bwnWhyNot(picks) {
   if (!picks.plain.length && !picks.held.length) return bgbTickWords();
   if (BANK_WIN.later) return '';
-  if (!GROUP_BOARD.account) return tx('Choose the account first.');
-  return GROUP_BOARD.kind ? '' : bgbKindWords();
+  if (!groupBoardNow().account) return tx('Choose the account first.');
+  return groupBoardNow().kind ? '' : bgbKindWords();
 }
 function bwnButtonsHtml(picks) {
   const off = bwnWhyNot(picks) || bgbPosting() ? ' disabled' : '';
@@ -158,7 +158,7 @@ function bwnShown(entries) {
 function bwnAccept(authorise) {
   const picks = bwnPicks(), keys = authorise ? picks.held : picks.plain;
   if (!keys.length || bwnWhyNot(picks) || bgbPosting()) return;
-  Object.assign(GROUP_BOARD, { open: BANK_WIN.key, wantWin: BANK_WIN.key, as: 'calendar', odd: {}, move: 'none', over: '', limit: '', authorise, pickedOnly: true, holds: BANK_WIN.holds, sel: Object.fromEntries(keys.map((key) => [key, true])) });
+  Object.assign(groupBoardNow(), { open: BANK_WIN.key, wantWin: BANK_WIN.key, as: 'calendar', odd: {}, move: 'none', over: '', limit: '', authorise, pickedOnly: true, holds: BANK_WIN.holds, sel: Object.fromEntries(keys.map((key) => [key, true])) });
   bgbAccept(BANK_WIN.key);
 }
 /** Ask me later, for the ticked lines, through the one writer (bank-guess-tiers.js bgtLaterToggle): nothing is posted or answered */
@@ -174,7 +174,7 @@ function bwnAccount(value) {
   BANK_WIN.later = value === 'later';
   if (BANK_WIN.later) return void CBLedgerWindow.repaint();
   bgbAnswer('account', value);
-  if (value === 'drawings') { Object.assign(GROUP_BOARD, { kind: 'drawings', kindBy: 'account' }); bankStmtPaint(); }
+  if (value === 'drawings') { Object.assign(groupBoardNow(), { kind: 'drawings', kindBy: 'account' }); bankStmtPaint(); }
 }
 /** not while lines are being added; an answer chosen and not yet accepted is asked about first */
 function bwnMayClose(close) {
@@ -188,7 +188,7 @@ function bwnMayClose(close) {
 function bwnClosed() {
   const key = BANK_WIN.key;
   Object.assign(BANK_WIN, { key: '', leaving: false, reply: null });
-  Object.assign(GROUP_BOARD, { open: '', wantWin: '', sel: {}, ran: [], authorise: false, pickedOnly: false, holds: false });
+  Object.assign(groupBoardNow(), { open: '', wantWin: '', sel: {}, ran: [], authorise: false, pickedOnly: false, holds: false });
   bgbFreshAnswer();
   bankStmtPaint();
   const row = [...document.querySelectorAll('.bwn-row')].find((one) => one.dataset.group === key);
@@ -217,7 +217,7 @@ function bwnWindow() {
 /** a row pressed: the window opens on that group's lines, every ordinary one ticked */
 async function bwnOpen(key) {
   Object.assign(BANK_WIN, { key, label: key, flagged: null, off: {}, held: {}, shown: [], holds: false, later: false, leaving: false, invoice: { sign: '', keys: {} } });
-  Object.assign(GROUP_BOARD, { open: key, wantWin: key, as: 'calendar', odd: {}, move: 'none', sel: {}, ran: [], over: '', limit: '', authorise: false, holds: false });
+  Object.assign(groupBoardNow(), { open: key, wantWin: key, as: 'calendar', odd: {}, move: 'none', sel: {}, ran: [], over: '', limit: '', authorise: false, holds: false });
   try {
     await bwnWindow();
     if (typeof bgcDrawReady === 'function') bgcDrawReady();

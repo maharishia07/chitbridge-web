@@ -9,7 +9,7 @@
  * RISK      money (adds entries; two answers on one group)
  */
 'use strict';
-const GROUP_BOARD = { tab: 'needs', guessedKeys: [], open: '', odd: {}, move: 'none', as: 'lines', sel: {}, seen: '', view: 'payee', account: '', kind: '', kindBy: '', takes: null, takesAsked: false, failed: '', sort: 'date', over: '', limit: '', dropped: 0 };
+const GROUP_BOARD = { tab: 'needs', guessedKeys: [], open: '', odd: {}, move: 'none', as: 'lines', sel: {}, seen: '', view: 'payee', account: '', kind: '', kindBy: '', takes: null, takesAsked: false, failed: '', sort: 'date', over: '', limit: '', dropped: 0 }; /** the one way another file reads it */ function groupBoardNow() { return GROUP_BOARD; }
 /** no answer in the two boxes: what a closed board holds, and a group whose lines suggest nothing */
 const BGB_NO_ANSWER = { account: '', kind: '', kindBy: '', guess: null };
 /** no amount limit on the open group: another group, view, tab or statement starts with every line shown (the sort stays: it changes only the order) */

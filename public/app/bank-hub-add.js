@@ -12,7 +12,7 @@
  */
 'use strict';
 /** the account as the bank list carries it (its id and the digits the server keeps), or null before the list is read */
-const bhdListed = (code) => ((typeof BKST !== 'undefined' && BKST.data && BKST.data.accounts) || []).filter((one) => String(one.code) === String(code))[0] || null;
+const bhdListed = (code) => ((typeof bkstNow === 'function' && bkstNow().data && bkstNow().data.accounts) || []).filter((one) => String(one.code) === String(code))[0] || null;
 /** the digits this device still holds for an account, not yet sent */
 const bhdOnDevice = (code) => String((bkbLoad('acctdetails:' + code, {}) || {}).last4 || '');
 /** the last four digits of a bank account: the server's, else this device's until they are sent ('' when none was given) */
@@ -39,7 +39,7 @@ async function bhdSend(code, last4, replace) {
 }
 /** the digits typed on this device before the server kept them: sent once, at the next use */
 function bhdSendHeld() {
-  ((typeof BKST !== 'undefined' && BKST.data && BKST.data.accounts) || []).forEach((account) => {
+  ((typeof bkstNow === 'function' && bkstNow().data && bkstNow().data.accounts) || []).forEach((account) => {
     const held = bhdOnDevice(account.code);
     if (held) bhdSend(account.code, held, false);
   });
@@ -94,7 +94,7 @@ function bhdRemembered() {
 }
 /** the file read by the ONE reader: with the page's own preset first, then each remembered layout until one reads it */
 function bhdParse(text) {
-  const tries = [{ preset: BANK_PAGE.preset || undefined, mapping: undefined }].concat(bhdRemembered());
+  const tries = [{ preset: bankPageNow().preset || undefined, mapping: undefined }].concat(bhdRemembered());
   let parsed = null;
   for (const one of tries) {
     parsed = CBBankPreviewCheck.parse(CBBankRecon, text, { format: 'auto', preset: one.preset, mapping: one.mapping, country: bkbCountry() });
