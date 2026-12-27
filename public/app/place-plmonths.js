@@ -31,6 +31,7 @@
 
   /** what to show: a phone reads the whole period (or the chart, when chosen); else the person's choice, else month by month */
   function wanted() {
+    if (root.CBCompare && root.CBCompare.active()) return 'month'; /* periods side by side are a table */
     if (root.innerWidth < PHONE_PX) return chosen() === 'chart' ? 'chart' : 'whole';
     return chosen() || 'month';
   }
@@ -79,6 +80,10 @@
 
   /** the server refuses months across two financial years: then the same period is read whole */
   async function readReply(view) {
+    if (root.CBCompare && root.CBCompare.active()) { /* the compare row's own periods */
+      asked = { view: view, compared: false, fell: false };
+      return root.api('booksPL', { query: root.bkPlQuery() });
+    }
     var ask = queryFor(view);
     asked = { view: view, compared: !ask.by || (view !== 'chart' && ask.query.preset === 'mtd') };
     if (!ask.by) return root.api('booksPL', { query: ask.query });
@@ -110,7 +115,7 @@
     var escaped = root.esc, translate = root.tx;
     var largeWords = escaped(translate('Focus') + ': ' + translate('Open this box large'));
     var dates = root.BK_PL.preset === 'custom' ? '<span data-testid="plm-dates">' + root.bkPlDatesHTML(reply, reply.period || {}) + '</span>' : '';
-    return '<span class="plm-row" data-testid="pl-bar">' + root.CBTopRow.html({ testid: 'plm-row', menus: menus(view) }) + dates +
+    return '<span class="plm-row" data-testid="pl-bar">' + root.CBTopRow.html({ testid: 'plm-row', menus: root.CBCompare && root.CBCompare.active() ? menus(view).filter(function (menu) { return menu.key === 'download'; }) : menus(view) }) + dates + (root.CBCompare ? root.CBCompare.rowHTML() : '') +
       '<button data-cbsid="CMP069-B01" type="button" class="btn sm ghost" data-testid="plm-large" title="' + largeWords + '" aria-label="' + largeWords + '" onclick="CBPlMonths.large(this)">⤢</button></span>';
   }
 
@@ -176,6 +181,7 @@
   /** months or quarters as columns when the reply carries more than one; else the whole period's own table */
   function tableHTML(reply) {
     var currency = reply.currency, comparison = reply.compare;
+    if (reply.count && root.CBCompare) return root.plcTable(reply, reply.columns, currency, root.CBCompare.look(reply, look(reply)));
     if (reply.columns && reply.columns.length > 1) return root.plcTable(reply, reply.columns, currency, look(reply));
     return '<div class="bk-scroll"><table class="bk-st" data-testid="pl-table">' + root.bkPlHeadHTML(comparison) + '<tbody>' + root.bkPlTableRows(reply, comparison, currency) + '</tbody></table></div>';
   }
@@ -280,6 +286,7 @@
     if (host) host.innerHTML = choices;
     body.innerHTML = root.bkStmtCss() + '<div class="plm">' + (host ? '' : choices) + tilesHTML(reply) + periodWords(reply) + '<div class="plm-part"></div>' + notesHTML(reply, months || view === 'chart') + '</div>';
     bind((host || body).querySelector('[data-testid="plm-row"]'));
+    if (root.CBCompare) root.CBCompare.bind(host || body);
     var part = body.querySelector('.plm-part');
     if (view === 'chart') return chartMount(part, reply);
     part.innerHTML = tableHTML(reply);

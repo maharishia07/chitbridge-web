@@ -4396,6 +4396,7 @@ function bkPlRangeHTML(reply, period, comparison, custom) {
 /** what the P&L asks the server: the compare mode and either the custom dates or the preset and its step back */
 function bkPlQuery() {
   bkPlSeed();
+  if (window.CBCompare && CBCompare.active()) return CBCompare.query();
   var query = Object.assign({ compare: BK_PL.compare }, BK_PL.by && BK_PL.preset !== 'custom' ? { by: BK_PL.by } : {}); /* P-14: month / quarter columns (the api refuses a range across two years, so only a preset) */
   if (BK_PL.preset === 'custom') {
     query.from = BK_PL.from || bkDbPeriod('fy').from;
@@ -4532,7 +4533,7 @@ async function bkPL(body) {
       custom = BK_PL.preset === 'custom';
     var opts = bkPlPresetOpts(reply);
     var dates = custom ? bkPlDatesHTML(reply, period) : '';
-    var cmpSel = bkPlCompareHTML() + (typeof bkPlByHTML === 'function' ? bkPlByHTML() : '');
+    var cmpSel = (window.CBCompare && CBCompare.on() ? CBCompare.rowHTML() : bkPlCompareHTML() + (typeof bkPlByHTML === 'function' ? bkPlByHTML() : ''));
     var range = bkPlRangeHTML(reply, period, comparison, custom) + (currency ? ' · ' + bkAmountsIn(currency) : ''); /* W-22: the currency, in the range line (escaped there) */
     var lead = bkPlLeadFor(reply, comparison, currency) + bkPlGrossHTML(reply, currency);
     var head = bkPlHeadHTML(comparison);
@@ -4542,7 +4543,7 @@ async function bkPL(body) {
       lead +
       '<div class="bk-scroll"><table class="bk-st" data-testid="pl-table">' + head + '<tbody>' +
       bkPlTableRows(reply, comparison, currency) +
-      '</tbody></table></div>' + (comparison ? bkOverNote(reply.over_rule, currency) : bkPlNoCompareNote(reply)) + bkStmtFootHTML('pl'); if (typeof bkPlColsPaint === 'function') bkPlColsPaint(body, reply, currency); /* P-14 columns + chart, P-11 the all-dash share hidden */
+      '</tbody></table></div>' + (comparison ? bkOverNote(reply.over_rule, currency) : bkPlNoCompareNote(reply)) + bkStmtFootHTML('pl'); if (window.CBCompare) CBCompare.bind(body); if (typeof bkPlColsPaint === 'function') bkPlColsPaint(body, reply, currency); /* P-14 columns + chart, P-11 the all-dash share hidden */
     if (comparison) bkExplainPaint(body);
   } catch (e) {
     body.innerHTML = bkRefused(e, 'Profit and loss');
