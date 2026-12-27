@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.111.1 · bank-recon-match · sha256 5ecb4c4caf7cc64988592d726078cd5e9fb6b50f133c3c31b5fe14486c4eae3c — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.111.1 · bank-recon-match · sha256 d356c3cc9a465a8f97d0d0591ee56099236da982b4d1ee1136eb9859d0a28273 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon-match. Edited ONLY in chitbridge-engines/src/bank-recon-match.js; every platform adopts a released version of it. */
 /*
  * src/bank-recon-match.js — the matching step of a bank reconciliation, statement lines against the books
@@ -337,7 +337,80 @@
     return found;
   }
 
-  var EXPORTS = { match: match, nearMatches: nearMatches, side: SIDE_, lineMoney: lineMoney_, dayNo: dayNo_, refKey: refKey_, keysOf: keysOf_, share: share_, subset: subset_, dayGap: dayGap_, byProximity: byProximity_ };
+  /*
+   * WRITTEN RULES (Athi 27 Dec 2026, requirement 10): a rule a person wrote with several conditions, beside the payee rule the engine learns.
+   * rule = { side: 'in'|'out', when: { match: 'all'|'any', text: [{ field: 'description'|'reference', op: 'has'|'is'|'starts'|'not', value }],
+   *          amount_from?, amount_to? (minor units, both ends inside), account? (the bank ledger), day_from?, day_to? (day of the month) }, event?, party?, label?, source? }
+   * It only proposes, as every rule does. Case and runs of spaces are ignored. Nothing but `not` conditions never fits: it would take almost every line.
+   */
+  function fold_(text) {
+    return String(text == null ? '' : text)
+      .toUpperCase()
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  var TEXT_OPS_ = {
+    has: function (text, value) { return text.indexOf(value) >= 0; },
+    is: function (text, value) { return text === value; },
+    starts: function (text, value) { return text.indexOf(value) === 0; },
+    not: function (text, value) { return text.indexOf(value) < 0; }
+  };
+  /** one text condition against the line; an empty phrase or an unknown kind never holds */
+  function textHolds_(test, line) {
+    var value = fold_(test.value),
+      holds = TEXT_OPS_[test.op];
+    return !!value && !!holds && holds(fold_(test.field === 'reference' ? line.ref : line.narration), value);
+  }
+  /** is a figure inside the ends given? an end not given is open */
+  function inside_(figure, from, to) {
+    return (from == null || figure >= from) && (to == null || figure <= to);
+  }
+  /** each condition of a rule, as true or false for this line; `account` is the bank ledger of the statement (a rule that names one never fits when the caller names none) */
+  function conditions_(when, line, account) {
+    var results = (when.text || []).map(function (test) {
+      return textHolds_(test, line);
+    });
+    if (when.amount_from != null || when.amount_to != null) {
+      var money = lineMoney_(line);
+      results.push(inside_(money.debit || money.credit, when.amount_from, when.amount_to));
+    }
+    if (when.account) results.push(String(when.account) === String(account || ''));
+    if (when.day_from != null || when.day_to != null) results.push(inside_(+String(line.date || '').slice(8, 10) || -1, when.day_from, when.day_to));
+    return results;
+  }
+  /** does a written rule fit this line? all its conditions, or any one of them when the rule says so */
+  function whenFits_(when, line, account) {
+    var onlyNot = (when.text || []).length && (when.text || []).every(function (test) { return test.op === 'not'; }) && when.amount_from == null && when.amount_to == null && !when.account && when.day_from == null && when.day_to == null;
+    var results = conditions_(when, line, account);
+    if (onlyNot || !results.length) return false;
+    return when.match === 'any' ? results.some(Boolean) : results.every(Boolean);
+  }
+  /** what a rule is called in a sentence to the person: its name, else its first phrase */
+  function ruleName_(rule) {
+    var first = (rule.when.text || [])[0];
+    return String(rule.label || (first && first.value) || 'a rule on amount or date');
+  }
+  /** what a rule would post, as one string to compare two rules by */
+  function answerOf_(rule) {
+    var event = rule.event || {};
+    return JSON.stringify([rule.party || null].concat(Object.keys(event).sort().map(function (name) { return [name, event[name]]; })));
+  }
+  /**
+   * ⭐ ruled(line, rules, side, account) → the written rule that fits the line, the one written last first; null when none does.
+   * Two that fit and would post DIFFERENT entries: the rule comes back with `clash`, the sentence naming both, so the line waits for the person.
+   */
+  function ruled(line, rules, side, account) {
+    var fits = (rules || []).filter(function (rule) {
+      return !!rule && !!rule.when && rule.side === side && whenFits_(rule.when, line || {}, account);
+    }).sort(function (first, second) {
+      return String((second.source || {}).at || '').localeCompare(String((first.source || {}).at || ''));
+    });
+    if (!fits.length) return null;
+    var other = fits.filter(function (rule) { return answerOf_(rule) !== answerOf_(fits[0]); })[0];
+    return other ? Object.assign({}, fits[0], { clash: 'two of your rules fit this line, "' + ruleName_(fits[0]) + '" and "' + ruleName_(other) + '": choose' }) : fits[0];
+  }
+
+  var EXPORTS = { ruled: ruled, ruleName: ruleName_, match: match, nearMatches: nearMatches, side: SIDE_, lineMoney: lineMoney_, dayNo: dayNo_, refKey: refKey_, keysOf: keysOf_, share: share_, subset: subset_, dayGap: dayGap_, byProximity: byProximity_ };
   /* ⭐ ONE FILE, EVERY HOST: node takes module.exports; a page takes window.CBBankReconMatch. */
   if (typeof module !== 'undefined' && module.exports) module.exports = EXPORTS;
   if (root && typeof root.window !== 'undefined') root.window.CBBankReconMatch = EXPORTS;
