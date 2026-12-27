@@ -4,18 +4,19 @@
  * OWNER     cb-network
  * RISK      ui (screen only; computes no figure)
  * ID        BKP675
- * OWNS      the picker (All clients · Bank against books · Client admin), the choice in the address (#bank), and the one read the view needs
+ * OWNS      the picker (All clients · Bank against books · Client admin), the choice in the address (#bank), the view's read, and the row's two buttons (Requests n · Add a client)
  * CALLED BY app/network-app.js (paintMine: paint · clientsHead: picker); network.html (script tag, after books-practice-bank.js)
- * FLOW      #bank and a firm → GET /api/books-grants/practice?bank_books=1 (every page) → CBPracticeBank.draw in its row form; "Client admin" → the work list on Home, unchanged
+ * FLOW      #bank and a firm → GET /api/books-grants/practice?bank_books=1 (every page, by the page's own call: token, 401, refusal) → CBPracticeBank.draw in its row form; GET /api/network/asks → "Requests n" (the owner only) → the asks page
+ *           (#asks); Add a client only when addclient's script gives window.CBAddClient.open(); "Client admin" → the work list on Home, unchanged
  * CARD      04-network/ACC-176-AUDITOR-GRANT
  * ⚠️ The figures and counts are the server's and are drawn by the ONE view, app/books-practice-bank.js: nothing is summed here.
  */
 (function (root) {
   'use strict';
   var doc = root.document;
-  var PRACTICE_ENDPOINT = { practice: { m: 'GET', p: '/api/books-grants/practice' } };
+  var PRACTICE = '/api/books-grants/practice?bank_books=1'; /* read by the page's call, not registered here: books-practice.js holds the endpoint's one name */
   var VIEWS = [['all', 'All clients'], ['bank', 'Bank against books'], ['admin', 'Client admin']];
-  var kept = { token: null, data: null }, again = null;
+  var kept = { token: null, data: null, asks: null }, again = null;
 
   function tr(words) {
     return typeof root.tx === 'function' ? root.tx(words) : words;
@@ -33,48 +34,66 @@
     if (value === 'bank') kept.data = null; /* chosen afresh: read afresh */
     if (again) again();
   }
-  function readPage(app, query) {
-    return root.fetch(app.base + PRACTICE_ENDPOINT.practice.p + '?bank_books=1' + query.replace('?', '&'), { headers: { Authorization: 'Bearer ' + app.token } }).then(function (reply) {
-      return reply.ok ? reply.json() : { failed: true, status: reply.status };
+  /** how many businesses wait for this firm's answer; null = not the owner's to answer, or not read: then no button, never a 0 */
+  function readAsks(call) {
+    return call('GET', '/api/network/asks').then(function (body) {
+      return ((body && body.to_me) || []).length;
+    }).catch(function (failure) {
+      if (root.cbQuiet) root.cbQuiet('network:asks', failure);
+      return null;
     });
   }
+  /** the row's own buttons, each only when it can do its job */
+  function buttons() {
+    var add = root.CBAddClient && typeof root.CBAddClient.open === 'function';
+    return (kept.asks === null ? '' : '<button type="button" class="nw-act" data-nwasks="1" data-testid="nw-requests">' + root.esc(tr('Requests')) + ' ' + Number(kept.asks) + '</button>') +
+      (add ? '<button type="button" class="nw-act" data-nwadd="1" data-testid="nw-add-client">' + root.esc(tr('Add a client')) + '</button>' : '');
+  }
   /** every client, with what the bank words add; a failure is an answer too */
-  function readAll(app) {
-    return readPage(app, '').then(function (answer) {
-      return root.CBBooksGrantApi.restOfClients(answer, Number(answer && answer.page) + 1, Number(answer && answer.limit), function (query) { return readPage(app, query); });
+  function readAll(call) {
+    return call('GET', PRACTICE).then(function (answer) {
+      return root.CBBooksGrantApi.restOfClients(answer, Number(answer && answer.page) + 1, Number(answer && answer.limit), function (query) { return call('GET', PRACTICE + query.replace('?', '&')); });
     }).catch(function (failure) {
       if (root.cbQuiet) root.cbQuiet('network:bank', failure);
-      return { failed: true, status: 0 };
+      return { failed: true, status: (failure && failure.status) || 0 };
     });
   }
   function drawFailed(host, app, status, retry) {
-    if (status === 401 && app.onEnded) return app.onEnded();
+    if (status === 401 && app.onEnded) return; /* the page's call has already told it */
     host.innerHTML = picker('bank') + '<div data-testid="nw-bank-failed"></div>';
     root.CBShell.readFailed(host.lastChild, { what: tr('Bank against books'), status: status, retry: retry });
   }
   /** → true when this view is the one chosen (it paints `host`); false leaves the client list as it is */
-  function paint(host, state, redraw) {
+  function paint(host, state, redraw, call) {
     again = redraw;
     if (root.location.hash !== '#bank' || !Object.keys(state.held || {}).length) return false;
     var app = state.o;
     var draw = function () {
-      if (!root.CBPracticeBank.draw(host, draw, { data: kept.data, lead: picker('bank') })) drawFailed(host, app, 0, redraw);
+      if (!root.CBPracticeBank.draw(host, draw, { data: kept.data, lead: picker('bank'), tail: buttons() })) drawFailed(host, app, 0, redraw);
     };
     if (kept.data && kept.token === app.token) {
       draw();
       return true;
     }
     host.innerHTML = picker('bank') + '<p class="sub" role="status">' + root.esc(tr('Loading')) + '</p>';
-    readAll(app).then(function (answer) {
+    Promise.all([readAll(call), readAsks(call)]).then(function (both) {
+      var answer = both[0];
       if (!host.isConnected || root.location.hash !== '#bank') return; /* the person has moved on */
       if (!answer || answer.failed) return drawFailed(host, app, answer ? answer.status : 0, redraw);
-      kept = { token: app.token, data: answer };
+      kept = { token: app.token, data: answer, asks: both[1] };
       draw();
     });
     return true;
   }
   doc.addEventListener('change', function (event) {
     if (event.target && event.target.hasAttribute && event.target.hasAttribute('data-nwview')) choose(event.target.value);
+  });
+  doc.addEventListener('click', function (event) {
+    var at = event.target && event.target.closest && event.target.closest('[data-nwasks],[data-nwadd]');
+    if (!at) return;
+    if (at.hasAttribute('data-nwadd')) return root.CBAddClient.open();
+    root.location.hash = '#asks'; /* the asks page that exists; the page reads its place from the address when it mounts */
+    root.location.reload();
   });
   root.CBNetworkBank = { picker: picker, paint: paint };
 })(typeof window !== 'undefined' ? window : this);
