@@ -132,8 +132,12 @@ async function home(page) {
     if (!(await page.locator(id('bank-flow-common-tax_kind')).count() === 0) && !(await page.locator(id('bank-flow-common-tax_kind')).inputValue())) await page.locator(id('bank-flow-common-tax_kind')).selectOption({ index: 1 });
     await page.waitForTimeout(2000);
     await page.locator(id('bank-flow-line')).filter({ hasText: 'CREDIT INTEREST' }).locator(id('bank-flow-tick')).uncheck(); /* money in has no common pick: it is answered on its own card */
+    console.log('  .. the steps: ' + (await page.locator('.bfl-step').evaluateAll((list) => list.map((one) => one.className + ' ' + getComputedStyle(one).backgroundColor).join(' | '))));
     await page.click(id('bank-flow-accept'));
     await page.waitForTimeout(1500);
+    /* books 0.00 and the statement opens overdrawn: the statement check asks before the first Add, nothing being carried */
+    const confirm = page.getByRole('button', { name: 'Confirm', exact: true });
+    if (await confirm.count()) { await confirm.last().click(); await page.waitForTimeout(2500); }
     await page.getByRole('button', { name: 'Yes, add them', exact: true }).last().click();
     await page.waitForTimeout(9000);
     await shot(page, '11-accepted');
