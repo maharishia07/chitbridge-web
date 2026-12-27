@@ -65,6 +65,18 @@ page.rkReadCash().then((cash) => {
   assert.ok(drawn.includes('class="rk-cash"') && !drawn.includes('Short from') && drawn.includes('Money late is not counted. Wages and super count once entered.') && !drawn.includes('rk-dues'), 'the cash table: ' + drawn);
   assert.ok(global.CBRiskParts.head(part, context).box.includes('The next 30 days'), 'the days are one small box');
   assert.strictEqual(global.CBRiskParts.tile(part, context).big, 'AUD 300 short');
+  /* card money not yet in the bank is not in the forecast, and is said with its amount (CARDCASH); none or nil says nothing; the shortfall is the same */
+  global.MC = require('../public/app/mis-charts.js');
+  global.bkMoney = (minor) => 'AUD ' + minor;
+  global.CBLocale = global.CBLocale || { date: (when) => String(when) };
+  const withRows = (rows) => Object.assign({}, context, { data: Object.assign({}, cashRead, { in_transit: rows }) });
+  const onWay = global.CBRiskParts.body(part, withRows([{ name: 'Card money', balance_minor: 200 }]));
+  assert.ok(onWay.includes('Card money to come AUD 200 · Money late is not counted.'), 'money on the way is said: ' + onWay);
+  [[], [{ name: 'Card money', balance_minor: 0 }]].forEach((rows) => {
+    const none = global.CBRiskParts.body(part, withRows(rows));
+    assert.ok(!none.includes('to come') && none.includes('data-testid="rk-uncounted">Money late is not counted.'), 'nothing on the way, nothing said: ' + none);
+  });
+  assert.strictEqual(global.CBRiskParts.tile(part, withRows([{ name: 'Card money', balance_minor: 200 }])).big, 'AUD 300 short');
   /* the Credit part: the figure is the server's amount and count */
   require('../public/app/place-risk-credit.js');
   global.bookForm = (part) => part === 'risk-credit';
