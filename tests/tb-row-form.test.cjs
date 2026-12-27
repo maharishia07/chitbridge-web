@@ -45,7 +45,7 @@ assert.ok(/data-value="2026-11-30"/.test(html) && /data-tbr-date/.test(html) && 
 assert.ok(html.includes('[compare:none,month,year,trend,side,quarters]'), 'a server without opening figures: Opening to closing is not offered');
 assert.ok(form.html(answer({ reply: { total_dr_minor: 900, can_open_from: true } })).includes('[compare:none,open,month,year,trend,side,quarters]'), 'offered once the server says it can');
 ['print', 'pdf', 'csv'].forEach((word) => assert.ok(html.includes('data-value="' + word + '"'), word + ' is under Download'));
-assert.ok(/data-testid="tb-balanced">✓ balances/.test(html) && html.includes('All amounts in AUD') && html.includes('T900'), 'the server\'s verdict, currency and total');
+assert.ok(/data-testid="tb-balanced">✓ balances/.test(html) && html.includes('Debit, AUD') && html.includes('Credit, AUD') && html.includes('T900'), 'the server\'s verdict, currency (in the two column heads) and total');
 assert.ok(!/data-tbr-only|tb-step-/.test(html), 'no arrows; "only changed" not offered without a comparison');
 ['code', 'ledger', 'debit', 'credit'].forEach((key) => assert.ok(html.includes('data-tbr-sort="' + key + '"'), key + ' orders from its heading'));
 assert.ok(html.indexOf('data-code="1300"') < html.indexOf('data-code="1500"'), 'by code at first');
