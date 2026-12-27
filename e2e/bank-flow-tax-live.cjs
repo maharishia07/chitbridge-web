@@ -121,7 +121,7 @@ async function ruleLine(page) {
     await page.waitForTimeout(2000);
     console.log('  .. before: ' + (await money(page)));
     if (PHONE) {
-      await page.click(id('bank-flow-common-press')); /* shut again: the choice is kept */
+      if (await page.locator(id('bank-flow-common-press')).count()) await page.click(id('bank-flow-common-press')); /* gone once every ticked line has its account */
       await page.waitForTimeout(800);
       const seen = await inSight(page);
       ok(seen.lines >= 3, 'at least three lines stay in sight on the phone (' + JSON.stringify(seen) + ')');
