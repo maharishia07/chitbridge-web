@@ -31,6 +31,7 @@ async function bankNewOpen(then) {
   Object.assign(BANK_NEW, { busy: false, asked: '', then: typeof then === 'function' ? then : null, group: main.parent_code, banks: bkbBanks(accounts) });
   bankNewForm();
 }
+/** the Add a bank account window: name, last four digits, and under More the bank and branch */
 function bankNewForm() {
   const words = bkbBranchWords();
   ui.dialog({
@@ -57,6 +58,21 @@ function bankNewTwin(name, last4) {
   return BANK_NEW.banks.filter((item) => String(item.name).trim().toLowerCase() === lower ||
     (last4 && String((bkbLoad('acctdetails:' + item.code, {}) || {}).last4 || '') === last4))[0] || null;
 }
+/** a twin is asked about once: the button now says yes */
+function bankNewAskTwin(twin, asked) {
+  BANK_NEW.asked = asked;
+  const save = bkbEl('bk_nsave');
+  if (save) save.textContent = tx('Yes, add it');
+  return bankNewSay(txf('You have {name} already. Is this another one?', { name: twin.name }));
+}
+/** the new account's code, from either shape of the answer */
+function bankNewCode(made) {
+  return String((made && made.account && made.account.code) || (made && made.code) || '');
+}
+/** the bank details typed are kept on this device only */
+function bankNewKeepDetails(code, details) {
+  if (code && (details.bank || details.branch || details.last4)) bkbSave('acctdetails:' + code, details);
+}
 /** the save: one account for one press; a twin is asked about once, and the second press adds it */
 async function bankNewSave() {
   if (BANK_NEW.busy) return;
@@ -66,19 +82,14 @@ async function bankNewSave() {
   const refusal = bankDetailsRefusal(branch, last4);
   if (refusal) return bankNewSay(tx(refusal));
   const twin = bankNewTwin(name, last4), asked = name + '|' + last4;
-  if (twin && BANK_NEW.asked !== asked) {
-    BANK_NEW.asked = asked;
-    const save = bkbEl('bk_nsave');
-    if (save) save.textContent = tx('Yes, add it');
-    return bankNewSay(txf('You have {name} already. Is this another one?', { name: twin.name }));
-  }
+  if (twin && BANK_NEW.asked !== asked) return bankNewAskTwin(twin, asked);
   BANK_NEW.busy = true;
   const button = bkbEl('bk_nsave');
   if (button) button.disabled = true;
   try {
     const made = await api('booksAccountAdd', { body: { name: name, parent_code: BANK_NEW.group } });
-    const code = String((made && made.account && made.account.code) || (made && made.code) || '');
-    if (code && (bank || branch || last4)) bkbSave('acctdetails:' + code, { bank, branch, last4 });
+    const code = bankNewCode(made);
+    bankNewKeepDetails(code, { bank, branch, last4 });
     bankNewRepaint();
     if (BANK_NEW.then) {
       closeModal();
