@@ -16,17 +16,19 @@
  */
 (function (root) {
   'use strict';
-  var MAY = { post: 'I post for them', prepare: 'I prepare, the owner approves', look: 'I only look' };
+  var ASK_MAY = { post: 'I post for them', prepare: 'I prepare, the owner approves', look: 'I only look' };
   var SIGN_UP = '/settings.html#/new'; /* the register door the sign-in window uses */
   /** refusals this sheet says in its own words; any other keeps the server's */
   var WORDS = {
     CHILD_NOT_FOUND: 'We do not know this name. Ask your client to sign up first.',
-    SELF: 'That is your own business. Nothing was sent.',
     ASK_COOLING_OFF: 'They said no a short while ago. Ask again later.',
-    ASK_LIMIT: 'Too many requests. Nothing was sent. Try again tomorrow.',
     FIRM_DIRECTION: 'You are already connected the other way round. Nothing was sent.',
     OWNER_ONLY: 'Only the owner sends requests. Ask your owner.'
   };
+  /** this sheet's own sentence for a refusal, else the one the Requests view says for it (one home for each) */
+  function saidOf(code) {
+    return WORDS[code] || ((root.CBBooksGrantAsks || {}).WORDS || {})[code];
+  }
   var CONNECTED = 'You are connected already. Ask them to give you access under Who can see my books.';
   var page = {};
 
@@ -38,7 +40,7 @@
   }
   function refusal(failure) {
     if (failure && failure.code === 'EXISTS') failure.message = words(/connected/i.test(failure.message || '') ? CONNECTED : 'Already asked. Waiting for an answer.');
-    else if (failure && WORDS[failure.code]) failure.message = words(WORDS[failure.code]);
+    else if (failure && saidOf(failure.code)) failure.message = words(saidOf(failure.code));
     return failure;
   }
   /** this page's signed-in call, for a page that hands none over */
@@ -90,7 +92,7 @@
     return '<h2>' + root.esc(words('Add a client')) + '</h2><div class="bg-form" data-testid="ac-form">' +
       '<label class="sub" for="ac_name">' + root.esc(words("The client's ChitBridge name")) + '</label><input data-cbsid="NET008-I01" id="ac_name" class="inp" maxlength="80" autocomplete="off" data-testid="ac-name">' +
       '<label class="sub" for="ac_may">' + root.esc(words('What you ask for')) + '</label><select data-cbsid="NET008-S01" id="ac_may" class="inp" data-testid="ac-may"><option value="">' + root.esc(words('Choose')) + '</option>' +
-      Object.keys(MAY).map(function (k) { return '<option value="' + k + '">' + root.esc(words(MAY[k])) + '</option>'; }).join('') + '</select>' +
+      Object.keys(ASK_MAY).map(function (k) { return '<option value="' + k + '">' + root.esc(words(ASK_MAY[k])) + '</option>'; }).join('') + '</select>' +
       '<div class="bg-consent" role="group" aria-labelledby="ac_costs_q" data-testid="ac-costs"><b id="ac_costs_q">' + root.esc(words('Do you need to see their costs and margins?')) + '</b>' + choice('yes') + choice('no') + '</div>' +
       '<div class="nw-out" id="ac_out" data-testid="ac-out" role="status"></div>' +
       '<div class="nw-acts"><button data-cbsid="NET008-B01" type="button" class="act" id="ac_ask" data-testid="ac-ask">' + root.esc(words('Ask')) + '</button>' +
@@ -99,7 +101,7 @@
       '<div class="nw-acts"><input data-cbsid="NET008-I03" id="ac_link" class="inp" readonly value="' + root.esc(address) + '" aria-label="' + root.esc(words('Sign-up address')) + '" data-testid="ac-link">' +
       '<button data-cbsid="NET008-B03" type="button" class="act quiet" id="ac_copy" data-testid="ac-copy">' + root.esc(words('Copy')) + '</button></div></div>';
   }
-  function say(text) {
+  function sayError(text) {
     $('ac_out').textContent = text;
     $('ac_out').setAttribute('data-tone', 'error');
   }
@@ -108,12 +110,12 @@
     var name = $('ac_name').value.trim();
     var may = $('ac_may').value;
     var costs = root.document.querySelector('input[name="ac_costs"]:checked');
-    if (!name) return say(words("Type the client's ChitBridge name."));
-    if (!may) return say(words('Say what you ask for.'));
-    if (!costs) return say(words('Say whether you need to see their costs and margins.'));
+    if (!name) return sayError(words("Type the client's ChitBridge name."));
+    if (!may) return sayError(words('Say what you ask for.'));
+    if (!costs) return sayError(words('Say whether you need to see their costs and margins.'));
     return { childHandle: name, type: 'agency', access: { may: may, costs: costs.value === 'yes' } };
   }
-  function ask() {
+  function sendAsk() {
     $('ac_out').textContent = '';
     var body = filled();
     if (!body) return;
@@ -150,7 +152,7 @@
     var box = $('ac_link');
     box.select();
     var said = function () { $('ac_out').textContent = words('Copied.'); $('ac_out').setAttribute('data-tone', 'ok'); };
-    var byHand = function () { say(words('Select the address and copy it.')); };
+    var byHand = function () { sayError(words('Select the address and copy it.')); };
     if (!root.navigator.clipboard) return byHand();
     root.navigator.clipboard.writeText(box.value).then(said, byHand);
   }
@@ -158,11 +160,11 @@
   function open(o) {
     page = o || {};
     show(form());
-    $('ac_ask').onclick = ask;
+    $('ac_ask').onclick = sendAsk;
     $('ac_cancel').onclick = close;
     $('ac_copy').onclick = copy;
-    $('ac_name').onkeydown = function (e) { if (e.key === 'Enter') ask(); };
+    $('ac_name').onkeydown = function (e) { if (e.key === 'Enter') sendAsk(); };
     $('ac_name').focus();
   }
-  root.CBAddClient = { open: open, MAY: MAY };
+  root.CBAddClient = { open: open, MAY: ASK_MAY };
 })(typeof window !== 'undefined' ? window : globalThis);
