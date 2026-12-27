@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /* network-bank-view.cjs - requirement 23: "Bank against books" as a view of the Network page, painted in a real browser against a stand-in api inside the page (nothing leaves the browser).
  * Proof at 7 and 150 clients: the four counts equal the rows each one lists; the list holds every client; the views are a dropdown; one row above the list from 1100 px up; at 390 the counts
- * and Client + Difference stand without sideways scroll; Filters narrows the list; Requests shows its number; "Add a client" is not drawn until its function is there; "All clients" and
- * "Client admin" (today's work list, unchanged) stay reachable. Pictures: e2e/shots/network-bank-{7,150}-{1366,1138,1100,390}.png
+ * and Client + Difference stand without sideways scroll; Filters narrows the list; Requests shows its number; "Add a client" at the row's right end opens CBAddClient's sheet; the words are the drawing's
+ * (currency once in the head, no "n of 6" in sight, one line a client); "All clients" and "Client admin" (today's work list, unchanged) stay reachable. Pictures: e2e/shots/network-bank-{7,150}-{1366,1138,1100,390}.png
  * NOT proved here: that a difference equals the client's own Bank page (that needs a server with books). Covers public/app/network-bank.js, books-practice-bank.js (row form).
  * Run: node e2e/network-bank-view.cjs */
 'use strict';
@@ -23,7 +23,7 @@ function standIn(clients) {
     if (at.pathname === '/api/books-grants/practice') return reply(route, answer(clients));
     if (at.pathname === '/api/books-grants') return reply(route, grants(clients));
     if (at.pathname === '/api/network/asks') return reply(route, ASKS);
-    if (at.pathname === '/api/entities/me') return reply(route, { is_practice: true, entity: { display_name: 'Wattle Ridge Practice (demo)', currency_code: 'AUD', country: 'AU' } });
+    if (at.pathname === '/api/entities/me') return reply(route, { entity: { display_name: 'Wattle Ridge Practice (demo)', currency_code: 'AUD', country: 'AU', locale: 'en-AU', is_practice: true } }); /* as lib/entities-me-read answers */
     return reply(route, route.request().method() === 'GET' ? {} : { ok: true });
   };
 }
@@ -77,11 +77,39 @@ async function layout(page, tag, width) {
   if (width > 700 && (await missing.count())) ok((await missing.first().evaluate((node) => getComputedStyle(node).borderTopStyle)) === 'dashed', tag + ' · a missing month is drawn as a dashed square');
   if (width >= 1100) ok(await page.evaluate(() => { const box = document.querySelector('.bpb-wrap'); return box.scrollWidth <= box.clientWidth + 1; }), tag + ' · every column is in sight, Why too');
   if (width >= 1100) ok((await page.locator('.bpb-row .bpb-name b').first().evaluate((node) => node.offsetHeight)) <= 26, tag + ' · a client name stands on one line');
+  if (width === 1366) {
+    const tall = await page.evaluate(() => Array.from(document.querySelectorAll('.bpb-row')).filter((row) => row.getBoundingClientRect().height > 40).map((row) => row.querySelector('.bpb-name b').textContent));
+    ok(tall.length === 0, tag + ' · one line for each client' + (tall.length ? ' (two: ' + tall.slice(0, 3).join(', ') + ')' : ''));
+  }
+  await said(page, tag, width);
+}
+
+/* the words as the accepted drawing has them: the currency once in the head, the date in the shop's form, no "5 of 6" to see (a screen reader still has it) */
+async function said(page, tag, width) {
+  const text = await page.evaluate(() => ({
+    head: document.querySelectorAll('.bpb thead th')[1].textContent.trim(),
+    body: document.querySelector('.bpb tbody').innerText,
+    foot: document.querySelector('.bpb-f').innerText,
+    count: document.querySelector('.bpb-sq + .sub') && document.querySelector('.bpb-sq + .sub').textContent,
+    seen: Math.round(document.querySelector('.bpb-sq + .sub').getBoundingClientRect().width),
+    tags: Array.from(document.querySelectorAll('.cbsh-hint')).filter((node) => node.getBoundingClientRect().width > 0).length
+  }));
+  ok(/^Difference, AUD/.test(text.head), tag + ' · the head says Difference, AUD (' + text.head + ')');
+  ok(!/\$|AUD/.test(text.body + text.foot), tag + ' · plain figures under it, the total too');
+  ok(/6$/.test(String(text.count).trim()) && text.seen <= 1, tag + ' · "n of 6" is for the screen reader only');
+  ok(/to \d{1,2} [A-Z][a-z]{2} \d{4}/.test(text.foot), tag + ' · the date is day month year');
+  ok(!/no statement for [A-Z][a-z]+ \d{4}/.test(text.body), tag + ' · a missing month is named without its year');
+  ok(text.tags === 0, tag + ' · no "Not ready yet" tag in a firm\'s menu (' + text.tags + ' at ' + width + ')');
 }
 
 async function rowButtons(page, tag, clients) {
   ok((await page.locator('[data-testid="nw-requests"]').textContent()).trim() === 'Requests 2', tag + ' · Requests with its number');
-  ok((await page.locator('[data-testid="nw-add-client"]').count()) === 0, tag + ' · no Add a client button until its function is there');
+  const add = page.locator('[data-testid="nw-add-client"]');
+  ok((await add.count()) === 1, tag + ' · Add a client stands in the row');
+  if ((page.viewportSize().width) >= 1100) ok(await add.evaluate((node) => Math.abs(node.getBoundingClientRect().right - node.parentNode.getBoundingClientRect().right) <= 2), tag + ' · at its right end');
+  await add.click();
+  ok(await page.locator('[data-testid="ac-name"]').isVisible(), tag + ' · and opens the Add a client sheet');
+  await page.locator('[data-testid="ac-cancel"]').click();
   await page.locator('[data-testid="firmbank-filters"] summary').click();
   await page.locator('[data-testid="firmbank-filt-status"]').selectOption('help');
   ok((await rows(page)) === 0, tag + ' · the Status filter narrows the list');

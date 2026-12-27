@@ -39,18 +39,36 @@
   function escapeText(s) {
     return root.esc(s);
   }
+  /* the Network page's row form says the currency once, in the column head: the one code all the figures are in; '' = several, the code stands in each row; null = the Home form */
+  var rowCode = null;
+  /** → the one currency of the rows and the total, or '' when there are several (nothing is ever added over two: the server totals per currency) */
+  function oneCurrency(data) {
+    var seen = {};
+    (data.bank_books.tiles.difference || []).forEach(function (p) { seen[p.currency] = 1; });
+    data.clients.forEach(function (c) { ((c.bank_books && c.bank_books.accounts) || []).forEach(function (a) { if (a.currency) seen[a.currency] = 1; }); });
+    var codes = Object.keys(seen);
+    return codes.length === 1 ? codes[0] : '';
+  }
+  /** a figure without a symbol, in the currency's own decimals */
+  function plainFigure(minor, currency) {
+    var digits = root.CBMoney.decimals(currency);
+    return root.CBLocale.number(root.moneyRead({ amount_minor: minor, currency: currency }).amount, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  }
   /** a figure with its currency, or a dash */
   function amountText(minor, currency) {
-    return minor == null ? '—' : root.fmtMoney({ amount_minor: minor, currency: currency }, currency);
+    if (minor == null) return '—';
+    if (rowCode === null) return root.fmtMoney({ amount_minor: minor, currency: currency }, currency);
+    return (currency === rowCode ? '' : currency + ' ') + plainFigure(minor, currency);
   }
   /** a day in the shop's form */
   function dayText(value) {
     return value ? (typeof root.shopDay === 'function' ? root.shopDay(value) : String(value).slice(0, 10)) : '—';
   }
-  /** a month as words */
-  function monthWord(month) {
+  /** a month as words, in the shop's form; `short` leaves the year out (six months never hold the same one twice) */
+  function monthWord(month, short) {
     var at = new Date(month + '-01T00:00:00Z');
-    return at.toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+    var form = short ? { month: 'short', timeZone: 'UTC' } : { month: 'short', year: 'numeric', timeZone: 'UTC' };
+    return root.CBLocale && root.CBLocale.date ? root.CBLocale.date(at, form) : at.toLocaleDateString(undefined, form);
   }
 
   var TILES = [['all', 'clients'], ['agree', 'agree'], ['differ', 'difference'], ['unchecked', 'not checked']];
@@ -117,7 +135,7 @@
     if (!months.length) return '';
     var shown = (facts.months || []).filter(function (m) { return m.have !== null; }).length;
     if (months.length === shown && shown > 1) return tr('no statement for the last') + ' ' + shown + ' ' + tr('months');
-    return tr('no statement for') + ' ' + months.map(monthWord).join(', ');
+    return tr('no statement for') + ' ' + months.map(function (m) { return monthWord(m, rowCode !== null); }).join(', ');
   }
   /** the count of lines still to answer is kept when the Bank page reads a statement: a file never read is said so, never "not explained" */
   function differsText(facts, saidAlready) {
@@ -168,7 +186,7 @@
     var cols = [['name', 'Client'], ['difference', 'Difference'], ['', 'Statements, last 6 months'], ['', 'Bank balance'], ['', 'Books balance'], ['', 'Why']];
     return cols.map(function (col, n) {
       var mark = col[0] && col[0] === view.sort ? (view.dir < 0 ? ' ↓' : ' ↑') : '';
-      var text = escapeText(tr(col[1])) + mark;
+      var text = escapeText(tr(col[1]) + (col[0] === 'difference' && rowCode ? ', ' + rowCode : '')) + mark;
       return '<th class="' + (n === 1 || n === 3 || n === 4 ? 'r' : '') + (n > 1 ? ' bpb-wide' : '') + '">' + (col[0] ? '<button type="button" data-bpb-sort="' + col[0] + '">' + text + '</button>' : text) + '</th>';
     }).join('');
   }
@@ -247,6 +265,7 @@
   /** the whole view; given = the Network page's row form (its view picker and buttons), none = the firm's Home */
   function html(data, given) {
     var tiles = data.bank_books.tiles;
+    rowCode = given ? oneCurrency(data) : null;
     if (tiles.clients > 0 && tiles.not_shown === tiles.clients) return closedHTML(data, given && given.lead);
     if (given) return rowHTML(data, given);
     var rows = rowsOf(data);
@@ -336,9 +355,10 @@
     }, 0);
   }
   /** the row form's styles (Network page): one line from 1100 px up; a phone shows the picker, the counts, then the search */
-  var ROW_CSS = '.bpb-page{--green:var(--green-d,#17694a);--warn:var(--amber-i,#7a5205);--card:#fffdf8}.bpb-page .bpb-f{margin:6px 0 0}@media(min-width:701px){.bpb-page .bpb-name b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:17em}.bpb-page td,.bpb-page th{padding-inline:6px}.bpb-page td{font-size:13.5px}.bpb-page th{white-space:normal}.bpb-page .bpb-sq+.sub{display:none}.bpb-page td.sub{min-width:140px}.bpb-page .bpb-wrap{max-height:calc(100vh - 175px)}}' +
+  var ROW_CSS = '.bpb-page{--green:var(--green-d,#17694a);--warn:var(--amber-i,#7a5205);--card:#fffdf8}.bpb-page .bpb-f{margin:6px 0 0}.bpb-page .bpb-sq+.sub{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}@media(min-width:1300px){.bpb-page td.sub{white-space:nowrap}}@media(min-width:701px){.bpb-page .bpb-name b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:17em}.bpb-page td,.bpb-page th{padding-inline:6px}.bpb-page td{font-size:13.5px}.bpb-page th{white-space:normal}.bpb-page td.sub{min-width:140px}.bpb-page .bpb-wrap{max-height:calc(100vh - 175px)}}' +
     '.bpb-one{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.bpb-one .bpb-t{display:flex;gap:6px;margin:0}.bpb-one .bpb-t button{display:flex;gap:4px;align-items:baseline;padding:3px 7px;font-size:12px}.bpb-one .bpb-t b{font-size:18px}.bpb-one input{font:inherit;flex:1 1 60px;min-width:0;min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:9px}' +
     '.bpb-filters{position:relative}.bpb-filters summary,.bpb-one .nw-act{list-style:none;cursor:pointer;font:inherit;font-size:13px;line-height:20px;padding:7px 8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:inherit;text-decoration:none}.bpb-filters>div{position:absolute;right:0;z-index:20;display:flex;flex-direction:column;gap:8px;padding:10px;min-width:220px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.14)}.bpb-filters label{display:flex;justify-content:space-between;gap:8px}' +
+    '.bpb-one .nw-act[data-nwadd]{margin-inline-start:auto;background:var(--green);border-color:var(--green);color:#fff;font-weight:600}' +
     '@media(max-width:700px){.bpb-one select{flex:1 1 100%}.bpb-one .bpb-t{flex:1 1 100%}.bpb-one .bpb-t button{flex:1;flex-direction:column;align-items:center;gap:0}.bpb-one input{flex:1 1 100%}}';
   /** → true when this view is drawn in the section; false leaves the client list as it is (switch off, an older server, or the person chose the work list) */
   function draw(section, redraw, given) {

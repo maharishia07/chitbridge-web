@@ -191,7 +191,7 @@
 
   /* ── MY NETWORK ── */
   function paintMine(host) {
-    if (N.opened || (root.CBNetworkBank && root.CBNetworkBank.paint(host, N, paint))) return N.opened ? books.paintOpened(host) : undefined; /* or the view "Bank against books" */
+    if (N.opened || (root.CBNetworkBank && root.CBNetworkBank.paint(host, N, paint, call))) return N.opened ? books.paintOpened(host) : undefined; /* or the view "Bank against books" */
     if (N.unread && !N.networks.length && !N.stores.length) {
       host.innerHTML = '<div data-testid="nw-fail"></div>';
       return root.CBShell.readFailed(host.firstChild, { what: T('Your clients'), status: 0, retry: start });

@@ -364,7 +364,7 @@
     var sess = session(opts.anonymous),
       doc = root.document,
       alone = standsAlone(opts, sess),
-      skel = opts.skeleton && !alone ? skeleton(doc, opts.skeleton, opts.app) : null,
+      skel = opts.skeleton && !opts.skeleton.off && !alone ? skeleton(doc, opts.skeleton, opts.app) : null,
       host = headerHost(doc, opts, skel);
     var open = opts.signin !== false;
     if (!opts.skeleton) ownMenu(doc, alone);

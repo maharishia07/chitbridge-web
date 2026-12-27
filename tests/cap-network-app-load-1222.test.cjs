@@ -153,7 +153,7 @@ const memoryStorage = () => { const m = new Map(); return { m, getItem: (k) => (
     w.bodies = bodies;
     const held = o.held || { live: { 5: { grantor_name: 'Beta Ltd' } }, ended: {}, seats: { 5: { auditor: { posting: false } } }, mine: null, firms: [] };
     const box = make({
-      document: { getElementById: node, documentElement: { classList: { toggle: (cls, on) => w.toggles.push([cls, on]) } }, createElement: () => ({}), head: { appendChild() {} } },
+      document: { addEventListener() {}, getElementById: node, documentElement: { classList: { toggle: (cls, on) => w.toggles.push([cls, on]) } }, createElement: () => ({}), head: { appendChild() {} } },
       location: { pathname: '/network.html', search: o.search || '', assign: (h) => w.assigned.push(h) },
       history: { pushState: (s, t, url) => w.hist.push(['push', url]), replaceState: (s, t, url) => w.hist.push(['replace', url]) },
       localStorage: memoryStorage(),
@@ -175,6 +175,7 @@ const memoryStorage = () => { const m = new Map(); return { m, getItem: (k) => (
       CBAction: { run: (el, fn, opts) => { w.runs.push({ el, opts, result: fn() }); } }
     });
     into(box, 'network-books.js');
+    into(box, 'network-bank.js');
     into(box, 'network-app.js');
     w.el = node('host');
     w.start = async (opts) => { w.handle = box.CBNetworkApp.mount(w.el, Object.assign({ token: 'tok', base: 'https://api.example.com', onEnded: (j) => w.ended.push(j.message) }, opts || {})); await settle(); return w.handle; };
@@ -195,7 +196,8 @@ const memoryStorage = () => { const m = new Map(); return { m, getItem: (k) => (
     has(body, '<div class="nw-net" data-testid="nw-net-b1"><b>Alpha Brands</b> <span class="tag green">In</span><div class="sub">Your parent: Alpha Brands</div></div>');
     has(body, '<span class="tag amber">Invited you</span>');
     has(body, 'data-testid="nw-books-door">Who can see my books</button>');
-    has(body, '<h2 class="sub" data-testid="nw-clients-head">Your clients</h2>');
+    has(body, 'data-testid="nw-view"'); /* requirement 23: the view picker is the list's heading */
+    has(body, '<option value="all" selected>All clients</option>');
     has(body, 'id="nw_stores" data-testid="nw-stores"');
     assert.ok(typeof w.listeners.popstate === 'function');
   });
@@ -245,7 +247,7 @@ const memoryStorage = () => { const m = new Map(); return { m, getItem: (k) => (
     has(body, '<div class="t">Not in a network yet</div>');
     has(body, 'When a brand adds this shop to its network, it shows here.');
     has(body, '<div class="sub" data-testid="nw-firms">Your books are open to Smith &amp; Co.</div>');
-    lacks(body, 'nw-clients-head');
+    lacks(body, 'data-testid="nw-view"');
     w.nodes.nw_books_door.onclick();
     assert.strictEqual(w.mounts[0][0], 'member');
     same(w.mounts[0][1].ownStore, { token: 'tok', label: 'Your books' });
