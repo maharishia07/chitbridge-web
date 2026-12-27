@@ -92,6 +92,8 @@ ok('keyboard parity: arrow keys on the header move the box, Shift moves further,
   assert.strictEqual(grip.attributes['data-cbsid'], 'CMP069-B03');
   box.offsetWidth = 330; box.offsetHeight = 230;
   key(grip, 'ArrowLeft', true);
+  assert.strictEqual(box.style.width, '320px');
+  box.offsetWidth = 320; /* as a browser lays the painted box out; the next press starts from there */
   key(grip, 'ArrowUp', true);
   assert.deepStrictEqual([box.style.width, box.style.height], ['320px', '220px']);
   assert.ok(JSON.parse(store['cb_focus_frame:k']).width >= 320);

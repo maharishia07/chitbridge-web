@@ -946,6 +946,7 @@ jobs:
           node tests/tb-compare-line.test.cjs
           node tests/tb-row-form.test.cjs
           node tests/tb-date-typed.test.cjs
+          node tests/focus-popup-frame.test.cjs
           node tests/tb-heading-asat.test.cjs
           node tests/tb-twelve-months.test.cjs
           node e2e/tb-csv-money.test.cjs
