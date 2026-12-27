@@ -271,23 +271,24 @@ async function home(page) {
     await page.evaluate(() => { BKST.data.files.forEach((file) => { file.open_lines = null; }); bankStmtPaint(); });
     await page.waitForTimeout(4000);
     await shot(page, '15-press-to-read');
-    ok(/press to read/.test(await text(page, 'bank-flow-tile-open')), 'a count never taken is a press, not "not known" (saw ' + (await text(page, 'bank-flow-tile-open')) + ')');
-    await page.click(id('bank-flow-tile-read'));
+    const todo = async () => flat(await page.locator('[data-testid^="bank-flow-todo-"]').first().innerText());
+    ok(/Count the lines/.test(await todo()), 'a count never taken is a press, not "not known" (saw ' + (await todo()) + ')');
+    await page.locator('[data-testid^="bank-flow-answer-"]').first().click();
     await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
     await page.waitForTimeout(8000);
     await shot(page, '16-pressed');
     const pressed = await text(page, 'bank-flow-month');
-    ok(/December 2026/.test(pressed) && (await page.locator(id('bank-flow-line')).count()) > 0, 'the press reads the newest month not signed off, on step 2 with its lines (saw ' + pressed.slice(0, 120) + ')');
+    ok(/October 2026/.test(pressed) && (await page.locator(id('bank-flow-line')).count()) > 0, 'the press reads the oldest month not signed off, on step 2 with its lines (saw ' + pressed.slice(0, 120) + ')');
     /* the months beside, and the menu's Bank from inside a month */
     await page.setViewportSize({ width: 1138, height: 700 });
-    await page.click(id('bank-flow-before'));
-    await page.waitForTimeout(6000);
-    const earlier = await text(page, 'bank-flow-month');
-    await shot(page, '17-month-before');
     await page.click(id('bank-flow-after'));
     await page.waitForTimeout(6000);
+    const later = await text(page, 'bank-flow-month');
+    await shot(page, '17-month-after');
+    await page.click(id('bank-flow-before'));
+    await page.waitForTimeout(6000);
     const again = await text(page, 'bank-flow-month');
-    ok(/November 2026/.test(earlier) && /December 2026/.test(again), 'the month page steps to the month before and after (saw ' + earlier.slice(0, 40) + ' | ' + again.slice(0, 40) + ')');
+    ok(/November 2026/.test(later) && /October 2026/.test(again), 'the month page steps to the month after and before (saw ' + later.slice(0, 40) + ' | ' + again.slice(0, 40) + ')');
     await page.evaluate(() => window.bankPaint()); /* a late answer of the read must not paint the old statement screen over the month page */
     await page.waitForTimeout(2000);
     ok((await page.locator(id('bank-flow-month')).count()) === 1 && /#bank\/acct\//.test(page.url()), 'a late paint leaves the month page where it is (saw ' + page.url().split('accounts.html')[1] + ')');
@@ -297,7 +298,8 @@ async function home(page) {
     ok((await page.locator(id('bank-flow-home')).count()) === 1 && !(await page.locator(id('bank-flow-month')).count()) && /#bank$/.test(page.url()), 'the menu entry Bank opens the Bank home from a month (saw ' + page.url().split('accounts.html')[1] + ')');
     await page.setViewportSize({ width: 390, height: 800 });
     await home(page);
-    ok(/^\d+$/.test(await text(page, 'bank-flow-tile-open')), 'read once, the count stays on the start page (saw ' + (await text(page, 'bank-flow-tile-open')) + ')');
+    const counted = flat(await page.locator('[data-testid^="bank-flow-todo-"]').first().innerText());
+    ok(/^\d+ lines? to answer/.test(counted), 'read once, the count stays on the start page (saw ' + counted + ')');
     await shot(page, '9-phone');
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll of the page at 390');
   } catch (failure) {

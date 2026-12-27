@@ -115,9 +115,15 @@ function bkrRefused(failure) {
   const data = failure.data || {};
   BANK_RULES.said = cbRefusalSaid(failure, data.why || data.message || data.detail || failure.message || '');
 }
+/** Try again on an unread card: the page's own function, named on the button, never built into the handler */
+const BKR_AGAIN = { bflRulesAgain: () => bflRulesAgain(), bkwAgain: () => bkwAgain() };
+function bkrRetry(button) {
+  const again = BKR_AGAIN[button.dataset.again];
+  if (again) again();
+}
 /** the sentence and the way to try again when the rules could not be read; one quiet line when this login is refused them; '' when they were read, or the server says it keeps none. `again` names the page's own function */
 const bkrUnreadHtml = (testid, again) => (BANK_RULES.refused ? '<p class="pe-note" data-testid="' + testid + '-refused">' + esc(BANK_RULES.said) + '</p>' : !BANK_RULES.failed ? '' : '<p class="pe-bad" data-testid="' + testid + '">' + esc(tx('The rules of this book could not be read.')) +
-  ' <button type="button" data-cbsid="CMP009-B01" class="btn" data-testid="' + testid + '-retry" onclick="' + again + '()">' + esc(tx('Try again')) + '</button></p>');
+  ' <button type="button" data-cbsid="CMP009-B01" class="btn" data-testid="' + testid + '-retry" data-again="' + esc(again) + '" onclick="bkrRetry(this)">' + esc(tx('Try again')) + '</button></p>');
 /** send these acts; a failure is quiet (the device copy stays and the next load shows what the server holds) */
 async function bkrSend(rules) {
   if (!BANK_RULES.server || !rules.length) return false;
