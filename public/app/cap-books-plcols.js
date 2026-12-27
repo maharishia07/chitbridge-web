@@ -133,6 +133,10 @@ function plcBookChart(reply, columns, currency, mount, show) {
     options: Object.assign({ valueLabels: 'inside', firstView: 'columns', width }, plcLooks(reply, columns, currency))
   };
 }
+/** the shared chart's words for these charts, one place for both forms of the page */
+function plcChartWords() {
+  return { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Period'), amount: tx('Amount'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') };
+}
 /** the box under the table: Show ▾ (profit · income · expenses) and the one chart (type dropdown inside) */
 function plcChartMount(body, reply, columns, currency) {
   if (!(window.CBDraw && window.CBDraw.seriesMount)) return bkQuiet('pl-chart', new Error('the chart helper did not load'));
@@ -151,7 +155,7 @@ function plcChartMount(body, reply, columns, currency) {
     view = window.CBDraw.seriesMount(mount, chart.points(), Object.assign({
     title: titleOf(), headHtml: showHTML(),
     tid: 'pl-cols-chart', storeKey: 'cb.pl.chartView', codes: { view: 'CMP040-S01' }, aria: tx('Profit and loss by period'),
-    words: { later: tx('later months still to come'), before: tx('no books before'), notYet: tx('Not yet'), noBooks: tx('No books'), month: tx('Period'), amount: tx('Amount'), note: tx('Note'), group: tx('Chart type'), line: tx('Line'), columns: tx('Columns'), bars: tx('Bars'), table: tx('Table') }
+    words: plcChartWords()
   }, chart.options));
   mount.addEventListener('change', (event) => {
     if (event.target.id !== 'plc_show') return;

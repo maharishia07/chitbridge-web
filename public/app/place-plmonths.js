@@ -246,7 +246,7 @@
     part.innerHTML = '<div class="plm-chart" data-testid="pl-cols-chart"></div>';
     var mount = part.firstChild;
     var chart = root.plcBookChart(reply, columns, reply.currency, mount, SHOWN[picked || 'profit']);
-    var points = chart.points(), options = Object.assign({ title: chart.title(), tid: 'pl-cols-chart', aria: root.tx('Profit and loss by period') }, chart.options, { view: chartType(), headline: false });
+    var points = chart.points(), options = Object.assign({ title: chart.title(), tid: 'pl-cols-chart', aria: root.tx('Profit and loss by period'), words: root.plcChartWords(), codes: { view: 'CMP040-S01' } }, chart.options, { view: chartType(), headline: false });
     root.CBDraw.seriesMount(mount, points, options);
     if (offNil(points, options)) mount.insertAdjacentHTML('beforeend', '<p class="plm-quiet" data-testid="plm-off-nil">' + root.esc(root.tx('The scale does not start at nil.')) + '</p>');
   }
