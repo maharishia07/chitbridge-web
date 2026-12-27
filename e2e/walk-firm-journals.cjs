@@ -30,7 +30,10 @@ const ROWS = [
 ];
 const list = (rows) => ({ rows, total: rows.length, page: 1, limit: 50, has_more: false, clients: 1, unreadable: 0, cut: 0, waiting_for_me: rows.filter((r) => r.state === 'waiting' && !r.mine).length,
   counts: ['waiting', 'draft', 'returned', 'posted', 'withdrawn'].reduce((c, state) => Object.assign(c, { [state]: rows.filter((r) => r.state === state).length }), { moved_in: rows.length ? 2203 : 0 }) });
-const practice = { rule: 'x', words: {}, today: '2026-12-27', band: { pipeline: [], health: [] }, clients: [], total: 0, page: 1, limit: 200, has_more: false, truncated: false, ended: [], own_trade: false };
+/* one client whose bank agrees: the button stands in that view's title row, and a firm with no client is another screen */
+const held = { entity_id: client.entity_id, name: client.name, country: 'AU', role: 'auditor', grant: { can_see_costs: true, read_only: true }, health: { status: 'good', words: 'Doing well', reasons: [] },
+  bank_books: { state: 'agree', statement_missing: false, months: [], difference: [], accounts: [{ account_id: '00000000-0000-4000-8000-000000009001', code: '1100', name: 'Bank', label: null, state: 'agree', statement_to: '2026-11-30', days_old: 27, currency: 'AUD', bank_minor: 1000000, books_minor: 1000000, bank_minus_books_minor: 0, missing_months: [], open_lines: 0 }], open_lines: 0 } };
+const practice = { rule: 'x', words: {}, today: '2026-12-27', band: { pipeline: [], health: [] }, clients: [held], total: 1, page: 1, limit: 200, has_more: false, truncated: false, ended: [], own_trade: false, bank_books: { tiles: { clients: 1, agree: 1, differ: 0, statement_missing: 0, not_checked: 0, difference: [] } } };
 const token = () => { const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'); return b64({ alg: 'none' }) + '.' + b64({ identity_id: 'ent-firm', identity_type: 'entity', exp: 4102444800 }) + '.x'; };
 const reply = (route, body, status) => route.fulfill({ status: status || 200, contentType: 'application/json', body: JSON.stringify(body) });
 
