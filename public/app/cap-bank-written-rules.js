@@ -4,12 +4,13 @@
  * FLOW      a line → one line per condition, filled from it → "Then post to" from the engine's own list (whatIsThis) composed by the engine (eventOfAnswer) → POST /bank/rules { conditions } → the rules are read again → the lines are proposed again
  * ⭐ MATCHING IS THE ENGINE'S (bank-recon-match ruled): this file reads and writes rules and never decides which line one fits. A rule only SUGGESTS; the person accepts.
  * ⭐ SHOWN ONLY WHEN THE BOOK KEEPS THEM (the server's switch): otherwise there is no button and no list.
+ * ID        BKS017
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-finance
  * RISK      money (the entry a later line is proposed with)
  */
 'use strict';
-const BKW = { line: null, conds: [] };
+const WRITTEN = { line: null, conds: [] }; /* the line the window was opened on, and the form's conditions */
 /** the statement's own bank ledger, as a rule names it */
 const bkwAccount = () => String(BANK_PAGE.stmtAcct || BANK_PAGE.acct || '');
 /** a kept rule → the rule the engine reads */
@@ -67,12 +68,12 @@ function bkwCondRow(cond, at, match) {
     bkwSelect('BKS017-S08', 'bkw_how' + number, tx('How it must match'), bkwKind(cond.what)[2], cond.how) +
     (cond.what === 'account' ? '' : box('BKS017-I01', 'bkw_value' + number, cond.v, tx('Value'))) +
     (cond.how === 'between' ? '<span>' + esc(tx('and')) + '</span>' + box('BKS017-I02', 'bkw_upper' + number, cond.w, tx('Upper value')) : '') +
-    (BKW.conds.length > 1 ? '<button data-cbsid="BKS017-B05" type="button" class="btn" data-testid="bkw-remove' + number + '" onclick="bkwRemove(' + at + ')" aria-label="' + esc(tx('Remove this condition')) + '">✕</button>' : '') + '</div>';
+    (WRITTEN.conds.length > 1 ? '<button data-cbsid="BKS017-B05" type="button" class="btn" data-testid="bkw-remove' + number + '" onclick="bkwRemove(' + at + ')" aria-label="' + esc(tx('Remove this condition')) + '">✕</button>' : '') + '</div>';
 }
 const bkwField = (id) => String((document.getElementById(id) || {}).value || '').trim();
-/** what is on the screen → BKW.conds, so a redraw keeps what was typed; a changed "what" starts its "how" again */
+/** what is on the screen → WRITTEN.conds, so a redraw keeps what was typed; a changed "what" starts its "how" again */
 function bkwRead() {
-  BKW.conds = BKW.conds.map((cond, at) => {
+  WRITTEN.conds = WRITTEN.conds.map((cond, at) => {
     const what = bkwField('bkw_what' + (at + 1)) || cond.what,
       hows = bkwKind(what)[2].map((one) => one[0]),
       how = bkwField('bkw_how' + (at + 1));
@@ -80,7 +81,7 @@ function bkwRead() {
     return { what, how: hows.includes(how) ? how : hows[0], v: bkwField('bkw_value' + (at + 1)), w: bkwField('bkw_upper' + (at + 1)) };
   });
 }
-const bkwRowsHtml = (match) => BKW.conds.map((cond, at) => bkwCondRow(cond, at, match)).join('');
+const bkwRowsHtml = (match) => WRITTEN.conds.map((cond, at) => bkwCondRow(cond, at, match)).join('');
 function bkwDrawRows() {
   document.getElementById('bkw_rows').innerHTML = bkwRowsHtml(bkwField('bkw_match'));
 }
@@ -90,13 +91,13 @@ function bkwShape() {
 }
 function bkwAdd() {
   bkwRead();
-  const what = ['description', 'amount', 'day', 'account', 'reference'].filter((one) => !BKW.conds.some((cond) => cond.what === one))[0] || 'description';
-  BKW.conds.push({ what, how: bkwKind(what)[2][0][0], v: '', w: '' });
+  const what = ['description', 'amount', 'day', 'account', 'reference'].filter((one) => !WRITTEN.conds.some((cond) => cond.what === one))[0] || 'description';
+  WRITTEN.conds.push({ what, how: bkwKind(what)[2][0][0], v: '', w: '' });
   bkwDrawRows();
 }
 function bkwRemove(at) {
   bkwRead();
-  BKW.conds.splice(at, 1);
+  WRITTEN.conds.splice(at, 1);
   bkwDrawRows();
 }
 /** the form, filled from the line it was opened on: its words, and its amount as the most the rule takes */
@@ -106,8 +107,8 @@ function bkwFormHtml(line) {
     words = String(CBBankRecon.keyOf(stmt.narration || '', null) || '').toLowerCase(),
     minor = +(out ? stmt.debit_minor : stmt.credit_minor) || 0,
     kinds = bkwTaxKinds(stmt.date);
-  BKW.conds = [{ what: 'description', how: 'has', v: words, w: '' }];
-  if (minor) BKW.conds.push({ what: 'amount', how: 'to', v: String(CBMoney.toMajor(minor, bkCur())), w: '' });
+  WRITTEN.conds = [{ what: 'description', how: 'has', v: words, w: '' }];
+  if (minor) WRITTEN.conds.push({ what: 'amount', how: 'to', v: String(bkMoney(minor, bkCur())).replace(/^\D+|\D+$/g, ''), w: '' });
   return '<h3>' + esc(tx('Make a rule')) + '</h3><p class="pe-note">' + esc(stmt.narration || '') + '</p><p data-testid="bkw-only-suggests"><b>' + esc(tx('Suggests only, you accept.')) + '</b> ' + esc(out ? tx('For money out') : tx('For money in')) + '</p>' +
     '<div id="bkw_rows">' + bkwRowsHtml('all') + '</div>' +
     '<div class="bkw-row"><button data-cbsid="BKS017-B04" type="button" class="btn" data-testid="bkw-add" onclick="bkwAdd()">' + esc(tx('+ Add a condition')) + '</button>' +
@@ -145,49 +146,45 @@ function bkwListHtml() {
     '<button data-cbsid="BKS017-B03" type="button" class="btn" data-testid="bkw-forget" onclick="bkwDrop(\'' + esc(row.id) + '\')">' + esc(tx('Forget')) + '</button></td></tr>').join('') + '</table>';
 }
 function bkwOpen(line) {
-  BKW.line = line;
+  WRITTEN.line = line;
   modal('<div class="bkw" data-testid="bkw-window">' + bkwFormHtml(line) + bkwListHtml() + '</div>', true);
 }
-/** the conditions as typed → { when } or { why }; a figure that is no number is left as typed so the server refuses it in words */
+/** one amount line into the rule's two ends; a figure that is no number is left as typed so the server refuses it in words */
+function bkwAmountInto(when, cond) {
+  const money = (typed) => CBMoney.toMinor(typed.replace(/,/g, ''), bkCur()),
+    upper = { to: cond.v, between: cond.w }[cond.how];
+  if (cond.how !== 'to' && cond.v) when.amount_from = money(cond.v);
+  if (upper) when.amount_to = money(upper);
+}
+function bkwDayInto(when, cond) {
+  if (cond.v) when.day_from = Number(cond.v);
+  if (cond.w) when.day_to = Number(cond.w);
+}
+const BKW_INTO = { account: (when) => { when.account = bkwAccount(); }, amount: bkwAmountInto, day: bkwDayInto };
+/** the conditions as typed → { when } or { why }. "any" reads one amount, one day, one account: two such lines would be read as one range, so they are refused */
 function bkwWhen() {
   bkwRead();
-  const when = { match: bkwField('bkw_match'), text: [] },
-    used = {};
-  const money = (typed) => CBMoney.toMinor(typed.replace(/,/g, ''), bkCur());
-  for (const cond of BKW.conds) {
-    if (cond.what === 'account') when.account = bkwAccount();
-    else if (cond.what === 'description' || cond.what === 'reference') {
-      if (cond.v) when.text.push({ field: cond.what, op: cond.how, value: cond.v });
-      continue;
-    } else if (cond.what === 'amount') {
-      if (cond.how !== 'to' && cond.v) when.amount_from = money(cond.v);
-      const upper = cond.how === 'to' ? cond.v : cond.how === 'between' ? cond.w : '';
-      if (upper) when.amount_to = money(upper);
-    } else {
-      if (cond.v) when.day_from = Number(cond.v);
-      if (cond.w) when.day_to = Number(cond.w);
-    }
-    /* "any" reads one amount, one day, one account: two amount lines under "any" would be read as one range, so they are refused */
-    if (used[cond.what] && when.match === 'any') return { why: tx('With "any condition", use one line for the amount, the day and the bank account.') };
-    used[cond.what] = true;
-  }
+  const when = { match: bkwField('bkw_match'), text: WRITTEN.conds.filter((cond) => !BKW_INTO[cond.what] && cond.v).map((cond) => ({ field: cond.what, op: cond.how, value: cond.v })) },
+    others = WRITTEN.conds.filter((cond) => BKW_INTO[cond.what]);
+  if (when.match === 'any' && new Set(others.map((cond) => cond.what)).size < others.length) return { why: tx('With "any condition", use one line for the amount, the day and the bank account.') };
+  others.forEach((cond) => BKW_INTO[cond.what](when, cond));
   return { when };
 }
 /** the answer chosen under "post to", composed by the engine as for any line → { answer } or { why } */
 function bkwAnswer(line) {
   const chosen = bkwField('bkw_post').split('|');
   if (!chosen[1]) return { why: tx('Choose what the rule posts.') };
-  const tax = bkwField('bkw_tax');
-  if (document.getElementById('bkw_tax') && !tax && chosen[0] !== 'transfer') return { why: tx('Say the tax kind the rule posts with.') };
+  const taxKind = bkwField('bkw_tax');
+  if (document.getElementById('bkw_tax') && !taxKind && chosen[0] !== 'transfer') return { why: tx('Say the tax kind the rule posts with.') };
   const given = { kind: chosen[0], account: chosen[1] };
-  if (tax && chosen[0] !== 'transfer') given.tax_kind = tax;
+  if (taxKind && chosen[0] !== 'transfer') given.tax_kind = taxKind;
   const pack = CBRegulation.resolve({ country: bkbCountry() }),
     made = CBBankEntry.eventOfAnswer(given, !line.in, pack, bkwEngineOpts()); /* the entry's kind words and ids only: the figures are each line's own */
   const answer = made && made.event ? bkrFlatAnswer({ event: JSON.parse(JSON.stringify(made.event)) }) : null;
   return answer ? { answer } : { why: (made && made.why) || tx('This answer cannot be kept as a rule.') };
 }
 async function bkwSave() {
-  const line = BKW.line,
+  const line = WRITTEN.line,
     said = bkwWhen(),
     made = said.why ? said : bkwAnswer(line);
   if (made.why) return toast(made.why);
@@ -198,8 +195,8 @@ async function bkwSave() {
 }
 async function bkwSwitch(id) {
   const row = (BANK_RULES.conditions || []).filter((one) => one.id === id)[0];
-  if (row && (await bkwSend({ act: row.on ? 'off' : 'on', id }))) bkwOpen(BKW.line);
+  if (row && (await bkwSend({ act: row.on ? 'off' : 'on', id }))) bkwOpen(WRITTEN.line);
 }
 async function bkwDrop(id) {
-  if (await bkwForget(id)) bkwOpen(BKW.line);
+  if (await bkwForget(id)) bkwOpen(WRITTEN.line);
 }
