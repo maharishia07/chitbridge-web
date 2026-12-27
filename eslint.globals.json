@@ -361,6 +361,7 @@
  "public/app/test-verdict.js":["public/testing.html"],
  "public/app/their-bill.js":["public/till.html"],
  "public/app/till-dayrep.js":["public/till.html"],
+ "public/app/till-send.js":["public/till.html"],
  "public/app/till-slip.js":["public/till.html"],
  "public/app/ui-date-face.js":["public/accounts.html","public/app.html","public/catalogue.html","public/crm.html","public/employees.html","public/finance.html","public/network.html","public/settings.html","public/tasks.html"],
  "public/app/ui-field.js":["public/accounts.html","public/app.html","public/catalogue.html","public/crm.html","public/employees.html","public/finance.html","public/network.html","public/settings.html","public/shop.html","public/tasks.html"],
