@@ -102,7 +102,7 @@
   .bfl-table.bfl-accounts tr.bfl-sum td { border: 0; }
   .bfl-accounts tr.bfl-sum td[data-testid="bank-flow-total-to"], .bfl-accounts tr.bfl-sum td[data-testid="bank-flow-total-books"], .bfl-accounts tr.bfl-sum td[data-testid="bank-flow-total-bank"] { display: none; }
   .bfl-accounts tr.bfl-sum td[data-testid="bank-flow-total-todo"] { order: 1; }
-  .bfl-accounts tr.bfl-sum td[data-testid="bank-flow-total-diff"] { order: 2; flex: 1 1 100%; justify-content: flex-end; }
+  .bfl-accounts tr.bfl-sum td[data-testid="bank-flow-total-diff"] { order: 2; flex: 1 1 100%; }
 }
 .bfl-ic { position: relative; width: 50px; height: 44px; padding: 0; border: 1px solid var(--line, #E6DCC4); border-radius: 10px; background: var(--card, #fff); cursor: pointer; color: inherit; }
 .bfl-ic svg { width: 27px; height: 27px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
