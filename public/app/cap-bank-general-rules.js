@@ -1,4 +1,4 @@
-/* app/cap-bank-general-rules.js — a firm's rules for all its clients (requirement 9, Athi 27 Dec 2026): a rule belongs to one client; the firm is asked whether it is for everyone.
+/* app/cap-bank-general-rules.js — a firm's rules for all its clients (requirement 9, the owner 27 Dec 2026): a rule belongs to one client; the firm is asked whether it is for everyone.
  * OWNS      bkgAfterSave(id) (the question) · bkgShare / bkgUnshare · bkgForCell, bkgButtons (the list's "For" column and its buttons) · bkgCannot
  * CALLED BY cap-bank-written-rules.js (after a save, and in the list)
  * FLOW      a rule saved by the firm's owner or manager → "is it for everyone?" → POST /bank/rules { conditions: [{ act: 'share', id }] } → the rules are read again

@@ -1,4 +1,4 @@
-/* app/cap-bank-written-rules.js — the rules a person WRITES with several conditions (requirement 10, Athi 27 Dec 2026): Make a rule from a line, and the list of them.
+/* app/cap-bank-written-rules.js — the rules a person WRITES with several conditions (requirement 10, the owner 27 Dec 2026): Make a rule from a line, and the list of them.
  * OWNS      bkwOpen(line) (the window: the form, then the list) · bkwEngineRule (a kept rule → the shape the engine reads) · bkwForget · bkwAccount (the statement's bank ledger)
  * CALLED BY cap-bank-rows.js (the line's "Make a rule") · cap-bank-rules.js (the read hands the rules over, Forget) · cap-bank.js and cap-bank-sheet.js (bkwAccount)
  * FLOW      a line → one line per condition, filled from it → "Then post to" from the engine's own list (whatIsThis) composed by the engine (eventOfAnswer) → POST /bank/rules { conditions } → the rules are read again → the lines are proposed again

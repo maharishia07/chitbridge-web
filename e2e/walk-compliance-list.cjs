@@ -33,7 +33,7 @@ async function firstCode(where, body) {
   throw new Error('sign-in refused at ' + where);
 }
 async function newShop() {
-  const handle = 'cl' + Date.now().toString(36).slice(-8), email = handle + '@test.chitbridge';
+  const handle = 'cl' + Date.now().toString(36).slice(-8), email = handle + '@test.chitbridge'; /* clock-ok: only to make the shop's handle unused, never a date */
   const made = await call('POST', '/api/entities/register', { email, user_id: handle, display_name: 'Wattle Lane Demo Traders', context: { country: 'AU', currency_code: 'AUD', timezone: 'Australia/Sydney' } });
   if (made.status >= 300) throw new Error('register ' + made.status + ' ' + JSON.stringify(made.body).slice(0, 200));
   await call('POST', '/api/signin/ask', { mode: 'login', email });

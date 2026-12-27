@@ -140,7 +140,7 @@ function doReturnNote(owed, earlier) {
 }
 /** not registered (the one reader, as the menu) and nothing owed: no amount and no due date. Something owed (wages withheld) is still shown */
 function doNoReturn(owed, earlier) {
-  return !!window.CBTaxReg && CBTaxReg.known() === false && !owed.payable_minor && !earlier;
+  return typeof CBTaxReg !== 'undefined' && CBTaxReg.known() === false && !owed.payable_minor && !earlier;
 }
 /** the next return by its own name (BAS, GST return, VAT return), what it comes to and its day; an earlier one still owed is named with its part */
 function doReturnBox(answer) {

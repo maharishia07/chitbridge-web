@@ -1,4 +1,4 @@
-/* app/books-bs-page.js — BALANCE SHEET, the one-row page (the drawing Athi accepted 27 Dec 06:05), drawn over the form of books-bs-form.js when bookForm('bs') is on
+/* app/books-bs-page.js — BALANCE SHEET, the one-row page (the drawing the owner accepted 27 Dec 06:05), drawn over the form of books-bs-form.js when bookForm('bs') is on
  * ID        BKS037
  * OWNS      the one row (day or months · Balances · Compare · View · Download · large) · the three figures as filters and the folding sections · Month by month · the chart "In groups" and its large view · the CSV of what is on screen
  * CALLED BY accounts.html after books-bs-form.js, whose paint() hands over the page and the reply

@@ -1,4 +1,4 @@
-/* app/books-tb-row.js — the TRIAL BALANCE on one row: one title, the day, Compare and Download on the shared top row, the bank's note beside the bank account, only the list scrolling (Athi, 27 Dec).
+/* app/books-tb-row.js — the TRIAL BALANCE on one row: one title, the day, Compare and Download on the shared top row, the bank's note beside the bank account, only the list scrolling (the owner, 27 Dec).
  * ID        BKS004
  * OWNER     cb-accounting
  *           the period chooser every report shares (books-compare.js, requirement 17): while it is on, its "Ending" is the trial balance's day

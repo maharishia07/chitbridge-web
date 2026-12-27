@@ -1,4 +1,4 @@
-/* app/books-tb-period.js — the Trial balance's "Opening to closing": the period box, the columns Opening · Debit · Credit · Closing and their file (Athi, 27 Dec).
+/* app/books-tb-period.js — the Trial balance's "Opening to closing": the period box, the columns Opening · Debit · Credit · Closing and their file (the owner, 27 Dec).
  * ID        BKS004
  * OWNER     cb-accounting
  * OWNS      CBTbPeriod.list(asOf) · fit(from, asOf) · panel(from, asOf) · heads() · rows() · total() · changed(row) · csv(reply, rows)
