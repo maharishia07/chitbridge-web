@@ -109,7 +109,7 @@
     var words = dateText(point.day, { day: 'numeric', month: 'short' }) + ' · ' + view.options.format(point.minor) + (point.held ? ' · ' + translated('held as suspicious') : ''); /* sum-ok: drawing geometry, no figure is made */
     var ring = view.options.seen === point.day ? '<circle class="cbctl-seen" r="11"/>' : '';
     return '<svg x="' + view.across(dayStamp(point.day)) + '" y="' + heightOf(point.minor, view.scale).toFixed(1) + '" overflow="visible"><g class="cbctl-mark cbctl-' + kind + (point.held && !point.shown ? ' cbctl-off' : '') + /* sum-ok: drawing geometry, no figure is made */
-      '" data-cbctl-day="' + point.day + '" transform="translate(' + shift + ',0)"><title>' + escape(words) + '</title><circle class="cbctl-hit" r="9"/>' + ring + shape + '</g></svg>';
+      '" data-cbctl-day="' + point.day + '" data-cbctl-key="' + escape(point.key) + '" transform="translate(' + shift + ',0)"><title>' + escape(words) + '</title><circle class="cbctl-hit" r="9"/>' + ring + shape + '</g></svg>';
   }
 
   /** payments of the same day and amount sit side by side, not on top of each other */
@@ -302,7 +302,7 @@
     if (monthPressed(view, event)) return;
     var mark = event.target.closest('[data-cbctl-day]') || dotUnder(event);
     if (event.target.closest('[data-cbctl-side]')) swap(id);
-    else if (mark && !moved && view.options.onDay) view.options.onDay(mark.getAttribute('data-cbctl-day'));
+    else if (mark && !moved && view.options.onDay) view.options.onDay(mark.getAttribute('data-cbctl-day'), mark.getAttribute('data-cbctl-key'));
   }
 
   function onKey(event) {

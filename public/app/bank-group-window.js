@@ -19,6 +19,7 @@ let bgwLeading = '', bgwLeadTimer = 0;
 const bgwBoard = () => GROUP_BOARD;
 /** the group's button: open it as the payments window */
 function bgwOpen(key) {
+  if (typeof bwnOn === 'function' && bwnOn()) return bwnOpen(key); /* bankwin: the findings' door opens the new window too */
   const board = bgwBoard();
   if (board.open !== key) bgbToggle(key);
   board.wantWin = key;
@@ -27,6 +28,7 @@ function bgwOpen(key) {
 /** the window was asked for on the open payee group of Needs you, and the drawing parts it needs are here (not yet: they are loaded and the board painted again) */
 function bgwOn() {
   const board = bgwBoard();
+  if (typeof bwnOn === 'function' && bwnOn()) return false; /* the new window (bank-window.js) takes its place */
   if (!board.open || board.wantWin !== board.open || board.view !== 'payee' || board.tab !== 'needs' || !bgcDrawReady()) return false;
   return !!CBDraw.control;
 }
@@ -425,7 +427,7 @@ function bgwClose() {
 }
 /** the confirm of a held line says so: what is authorised, line by line, with why it was held */
 function bgwConfirm(group, keys, waits) {
-  if (bgwBoard().show !== 'suspicious') return null;
+  if (bgwBoard().show !== 'suspicious' && !bgwBoard().authorise) return null;
   const flags = bgwFlags(group);
   const rows = keys.filter((key) => !waits[key]).map((key) => { const item = bgbItem(key); return '<li>' + bgbEsc(bkDate(item.line.date) + ' ' + bgbAmount(item.line.debit_minor) + ': ' + (flags[key] || []).map(bgcFlagWords).join('; ')) + '</li>'; });
   return { title: tx('Authorise and add?'), yes: tx('Yes, authorise and add'), extra: '<ul data-testid="bank-group-authorise">' + rows.join('') + '</ul>' };

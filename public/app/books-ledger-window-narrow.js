@@ -163,7 +163,7 @@
     var state = context.state;
     var only = '<button data-cbsid="BKS014-C36" type="button" class="cbdays-chip" data-testid="ledger-window-twins" data-what="only" data-value="' + (state.only === 'twins' ? 'all' : 'twins') + '" aria-pressed="' + (state.only === 'twins') + '" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording('Same day, same amount')) + '</button>';
     var line = '<button data-cbsid="BKS014-C37" type="button" class="bks-btn" data-testid="ledger-window-swap" data-what="swap" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording(state.side === 'below' ? 'Keep under the line' : 'Keep above the line')) + '</button>';
-    return '<div class="lw-filters">' + rowHtml('When', context.whenHtml || '') + rowHtml('Days', '<div class="lw-days" data-testid="ledger-window-days"></div>') + rowHtml('Side', '<div class="lw-set">' + (context.sideHtml || '') + '</div>') +
+    return '<div class="lw-filters">' + rowHtml('When', context.whenHtml || '') + rowHtml('Days', '<div class="lw-days" data-testid="ledger-window-days"></div>') + (context.sideHtml ? rowHtml('Side', '<div class="lw-set">' + context.sideHtml + '</div>') : '') +
       rowHtml('Amount', '<div class="lw-limits">' + boxHtml(context, 'over', 'At least') + boxHtml(context, 'under', 'Under') + line + '</div>') + rowHtml('Only', only) + '</div>';
   }
 
