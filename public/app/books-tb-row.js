@@ -82,14 +82,18 @@
     if (['month', 'year', 'open'].indexOf(root.BK.tbCmp) < 0) return '';
     return '<label class="tbr-only"><input type="checkbox" data-cbsid="BKS004-S03" data-testid="tbr-only" data-tbr-only' + (root.BK.tbShowOnly === 'moved' ? ' checked' : '') + '> ' + root.esc(root.tx('Only what changed')) + '</label>';
   }
+  /** the verdict: books that balance get a chip at the end of the row of choices, books that do not get a line of their own above it */
+  function verdictHTML(ok) {
+    var chip = '<span class="optchip ' + (ok ? 'tbr-ok' : 'tbr-bad') + '" data-testid="tb-balanced">' + root.esc(root.tx(ok ? '✓ balances' : '⚠ does not balance')) + '</span>';
+    return ok ? { above: '', after: chip } : { above: '<div class="tbr-alarm">' + chip + '</div>', after: '' };
+  }
   function headHtml(read) {
     var named = root.document && root.document.getElementById && root.document.getElementById('title');
     var said = named && named.getClientRects && named.getClientRects().length && named.textContent.trim() === root.tx('Trial balance');
-    var chip = '<span class="optchip ' + (read.ok ? 'tbr-ok' : 'tbr-bad') + '" data-testid="tb-balanced">' + root.esc(root.tx(read.ok ? '✓ balances' : '⚠ does not balance')) + '</span>';
-    /* books that balance: the chip ends the row of choices, as on the balance sheet. Books that do not keep their own line, first */
-    return '<div class="tbr-head">' + (said ? '' : '<h1>' + root.esc(root.tx('Trial balance')) + '</h1>') + (read.ok ? '' : '<div class="tbr-alarm">' + chip + '</div>') +
+    var mark = verdictHTML(read.ok);
+    return '<div class="tbr-head">' + (said ? '' : '<h1>' + root.esc(root.tx('Trial balance')) + '</h1>') + mark.above +
       (opening() && read.currency ? '<span class="sub" data-testid="amounts-in">' + root.esc(root.bkAmountsIn(read.currency)) + '</span>' : '') + /* opening to closing has no Debit and Credit head to carry it */
-      '<span class="tbr-gap"></span>' + onlyTick() + '<span class="tbr-slide" data-testid="tbr-bar">' + topRow(read) + '</span>' + (read.ok ? chip : '') + '<input type="hidden" id="tb_asof" value="' + root.esc(read.asOf) + '"></div>';
+      '<span class="tbr-gap"></span>' + onlyTick() + '<span class="tbr-slide" data-testid="tbr-bar">' + topRow(read) + '</span>' + mark.after + '<input type="hidden" id="tb_asof" value="' + root.esc(read.asOf) + '"></div>';
   }
   /** an account never signed off gets the short chip (a press goes to the bank's sign-off); every other state says what the one helper says */
   function bankBox(line, options) {

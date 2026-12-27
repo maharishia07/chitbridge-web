@@ -121,11 +121,10 @@
   }
   /** one ledger's row: its drill, its net-of note, its figures */
   function lineRow(line, reply, currency, side) {
-    var tx = root.tx, esc = root.esc;
     var pair = line.net_of && line.net_of.length === 2 ? line.net_of : null;
-    var note = pair ? '<span class="bk-note" data-testid="st-netof">' + esc(tx('net of') + ' ' + pair[0].name + ' ' + tx('less') + ' ' + pair[1].name) + '</span>' : '';
+    var note = pair ? '<span class="bk-note" data-testid="st-netof">' + root.esc(root.tx('net of') + ' ' + pair[0].name + ' ' + root.tx('less') + ' ' + pair[1].name) + '</span>' : '';
     note += sideNote(line, reply, [form.beside]);
-    var label = line.code ? root.bkDrillLink(line.code, line.name, 'bs', reply.fy_from, reply.asOf, 'bs', tx('Balance sheet'), pair, false, line.amount_minor) : esc(nameOf(line, reply));
+    var label = line.code ? root.bkDrillLink(line.code, line.name, 'bs', reply.fy_from, reply.asOf, 'bs', root.tx('Balance sheet'), pair, false, line.amount_minor) : root.esc(nameOf(line, reply));
     var over = earlierDay(reply) && line[form.beside === 'year' ? 'change_over' : 'month_change_over'] ? ' bk-over' : '';
     return root.bkStRow('bk-side-' + side + over, '<span class="bk-ind">' + label + note + '</span>', figureCells(line.amount_minor, wasOfLine(reply, line), line, currency, undefined, !!over));
   }
@@ -162,19 +161,19 @@
   }
   /** the column heads: real dates */
   function headRow(reply) {
-    var esc = root.esc, tx = root.tx, earlier = earlierDay(reply);
-    var number = function (text, wide) { return '<th class="num' + (wide ? ' bk-wide' : '') + '">' + esc(text) + '</th>'; };
-    return '<thead><tr><th>' + esc(tx('Ledger')) + '</th>' + number(root.bkDate(root.bkBsShownDay(reply))) +
-      (earlier ? number(root.bkDate(earlier.as_at)) + number(tx('Change'), true) + number('%', true) : '') + '</tr></thead>';
+    var earlier = earlierDay(reply);
+    var number = function (text, wide) { return '<th class="num' + (wide ? ' bk-wide' : '') + '">' + root.esc(text) + '</th>'; };
+    return '<thead><tr><th>' + root.esc(root.tx('Ledger')) + '</th>' + number(root.bkDate(root.bkBsShownDay(reply))) +
+      (earlier ? number(root.bkDate(earlier.as_at)) + number(root.tx('Change'), true) + number('%', true) : '') + '</tr></thead>';
   }
   /** the table's inside: head, the three sides, total liabilities and equity */
   function tableHTML(reply) {
-    var currency = reply.currency, tx = root.tx;
+    var currency = reply.currency;
     return headRow(reply) + '<tbody>' +
-      sideRows(tx('Assets'), { list: 'assets', total: 'assets', testId: 'bs-total-assets' }, reply, currency) +
-      sideRows(tx('Liabilities'), { list: 'liabilities', total: 'liabilities', testId: 'bs-total-liabilities' }, reply, currency) +
-      sideRows(tx('Equity'), { list: 'equity', total: 'equity', testId: 'bs-total-equity' }, reply, currency) +
-      totalRow(tx('Total liabilities and equity'), reply, 'liab_equity', currency, 'bs-total-le') + '</tbody>';
+      sideRows(root.tx('Assets'), { list: 'assets', total: 'assets', testId: 'bs-total-assets' }, reply, currency) +
+      sideRows(root.tx('Liabilities'), { list: 'liabilities', total: 'liabilities', testId: 'bs-total-liabilities' }, reply, currency) +
+      sideRows(root.tx('Equity'), { list: 'equity', total: 'equity', testId: 'bs-total-equity' }, reply, currency) +
+      totalRow(root.tx('Total liabilities and equity'), reply, 'liab_equity', currency, 'bs-total-le') + '</tbody>';
   }
   /** the change in net assets: the server's own, else worked from its two net asset figures */
   function movedMinor(reply, earlier) {
@@ -193,21 +192,19 @@
   }
   /** the three figures on top, without colour */
   function cardsHTML(reply) {
-    var esc = root.esc, tx = root.tx;
     var earlier = earlierDay(reply), compared = !!earlier && form.beside !== 'none' && movedMinor(reply, earlier) != null; /* a real comparison, not words about a failed or missing day */
     var card = function (testId, label, minor, under) {
-      return '<div class="bsf-card" data-testid="' + testId + '"><span>' + esc(label) + '</span><b>' + esc(root.bkMoney(minor, reply.currency)) + '</b>' + (under ? '<small' + (compared ? ' class="bsf-was"' : '') + '>' + esc(under) + '</small>' : '') + '</div>';
+      return '<div class="bsf-card" data-testid="' + testId + '"><span>' + root.esc(label) + '</span><b>' + root.esc(root.bkMoney(minor, reply.currency)) + '</b>' + (under ? '<small' + (compared ? ' class="bsf-was"' : '') + '>' + root.esc(under) + '</small>' : '') + '</div>';
     };
     var fault = !root.bkBsBalanced(reply) ? '⚠ does not balance' : reply.net_assets_ok === false ? '⚠ Net assets do not agree with equity' : '';
-    return '<div class="bsf-cards" data-testid="bs-cards">' + card('bs-owns', tx('What the business owns'), reply.total_assets_minor) +
-      card('bs-owes', tx('What it owes'), reply.total_liabilities_minor) + card('bsf-net', tx('Net assets'), reply.net_assets_minor, movedWords(reply)) +
-      (fault ? '<p class="bsf-bad" data-testid="bsf-unbalanced">' + esc(tx(fault)) + '</p>' : '') + '</div>';
+    return '<div class="bsf-cards" data-testid="bs-cards">' + card('bs-owns', root.tx('What the business owns'), reply.total_assets_minor) +
+      card('bs-owes', root.tx('What it owes'), reply.total_liabilities_minor) + card('bsf-net', root.tx('Net assets'), reply.net_assets_minor, movedWords(reply)) +
+      (fault ? '<p class="bsf-bad" data-testid="bsf-unbalanced">' + root.esc(root.tx(fault)) + '</p>' : '') + '</div>';
   }
   /** which earlier day is beside: the choice, in the place of "Compare dates" */
   function besideHTML() {
-    var esc = root.esc, tx = root.tx;
-    var option = function (value, label) { return '<option value="' + value + '"' + (form.beside === value ? ' selected' : '') + '>' + esc(tx(label)) + '</option>'; };
-    return '<select data-cbsid="CMP041-S01"' + root.bkMountAttribute('CMP041') + ' class="inp sm" data-testid="bs-beside" aria-label="' + esc(tx('Beside')) + '">' +
+    var option = function (value, label) { return '<option value="' + value + '"' + (form.beside === value ? ' selected' : '') + '>' + root.esc(root.tx(label)) + '</option>'; };
+    return '<select data-cbsid="CMP041-S01"' + root.bkMountAttribute('CMP041') + ' class="inp sm" data-testid="bs-beside" aria-label="' + root.esc(root.tx('Beside')) + '">' +
       option('month', 'Beside: a month ago') + option('year', 'Beside: a year ago') + '</select>';
   }
   var STYLE = '.bsf-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:8px 0}.bsf-card{border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:4px}' +
