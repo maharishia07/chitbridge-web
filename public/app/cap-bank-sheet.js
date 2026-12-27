@@ -148,18 +148,15 @@ function bkshRefAccount() {
 function bkshIsOwnSignedFile(row, viewedHash) {
   return !!(viewedHash && row.file_hash === viewedHash && typeof bankStoreSignedNow === 'function' && bankStoreSignedNow());
 }
-/** the books' balance before the statement, as the ledger read answered it */
-function bkshAsAtOpening() {
-  return ((bkshBook().ledgerRaw || {}).asat || {}).opening_minor;
-}
 /** the carried figures the statement check compares: this account, the books' balance before the statement (the ledger read, never summed here), the reconciled statements and the posted feed */
 function bkshCheckInput() {
   const acct = bkshStatementAccount();
+  const asAtOpening = () => ((bkshBook().ledgerRaw || {}).asat || {}).opening_minor;
   return {
     today: bkToday(),
     accounts: [{ id: String(acct.code || bkshBook().acct), name: acct.name || null, number: bkshHeldNumber() }],
     saved_account_id: String(acct.code || bkshBook().acct) /* the owner already picked this account for the statement in the Bank view */,
-    books: { opening_minor: bkshAsAtOpening() }, opening_explained: typeof bankSoExplainsOpening === 'function' && typeof bankStatedOpening === 'function' && bankSoExplainsOpening(Number(bankStatedOpening().minor) - Number(bkshAsAtOpening())), /* R7-02: the statement's own day before, never the window's · FIN-261: carried items explain it */
+    books: { opening_minor: asAtOpening() }, opening_explained: typeof bankSoExplainsOpening === 'function' && typeof bankStatedOpening === 'function' && bankSoExplainsOpening(Number(bankStatedOpening().minor) - Number(asAtOpening())), /* R7-02: the statement's own day before, never the window's · FIN-261: carried items explain it */
     log: { statements: bkshLoggedStatements() }, gap_lines: bkshBook().gapLines || undefined, /* the books' line dates in the gap the engine named (bhdSheetGapRead); absent = the engine keeps its warning */
     posted: bkshPostedFeed()
   };
