@@ -6,6 +6,11 @@
   #bk_body :is(.plm, .tbr, [data-testid=bs-table], [data-testid=bs-months-table]) tbody td { padding-block: 4px }
   #bk_body :is(.plm, .tbr, [data-testid=bs-table], [data-testid=bs-months-table]) tbody :is(button, a, .bk-dl) { min-height: 26px !important; height: auto; padding-block: 0 }
 }
+@media screen and (min-width: 701px) and (max-width: 1000px) { /* a three-quarter window: all nine columns still in view */
+  #bk_body .plm .bk-st :is(th, td) { padding-inline: 4px }
+  #bk_body .plm .bk-st td:first-child { padding-inline-start: 2px }
+  #bk_body .plm .bk-st td:first-child :is(button, a, .bk-dl) { padding-inline: 0 }
+}
 .plm-quiet { color: var(--grey); font-size: var(--fs-1) }
 .titlebar:has(.title-more [data-testid="bsp-bar"]) { flex: 0 0 auto }
 .title-more [data-testid="bsp-bar"] .inp { width: auto; max-width: none; padding-inline: 6px }

@@ -97,11 +97,11 @@
     var words = function (list) { return list.map(function (item) { return [item[0], translate(item[1])]; }); };
     var value = periodValue(), list = periods(root.bkToday(), root.bkFyFrom(), root.bkBooksStart());
     if (!list.some(function (item) { return item[0] === value; })) list.push([value, translate('Other dates')]);
-    var row = [{ key: 'period', label: translate('Period'), value: value, options: list, testid: 'pl_pick', plain: true },
+    var row = [{ key: 'period', label: translate('Period'), value: value, options: list, testid: 'pl_pick', plain: true, bare: true },
       { key: 'view', label: translate('View'), value: view, options: words(COLUMNS), testid: 'plm-by', plain: true }];
     if (view === 'chart') row.push({ key: 'type', label: translate('Chart type'), value: chartType(), options: words(TYPES), testid: 'plm-type', plain: true });
     if (view !== 'chart' && asked.compared) row.push({ key: 'compare', label: translate('Compare'), value: root.BK_PL.compare, options: words(COMPARES), testid: 'pl_cmp', plain: true });
-    row.push({ key: 'download', label: translate('Download'), value: '', options: [['', translate('Choose')]].concat(words(DOWNLOADS)), testid: 'pl-export', plain: true });
+    row.push({ key: 'download', label: translate('Download'), value: '', options: [['', translate('Choose')]].concat(words(DOWNLOADS)), testid: 'pl-export', plain: true, bare: true });
     return row;
   }
 
