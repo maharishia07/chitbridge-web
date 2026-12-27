@@ -184,11 +184,12 @@
     return above !== null && !coveredControl(left, above, size) ? above : Math.max(rect.top, 0) + 4;
   }
   /** a box standing just under the page's title row: its button belongs to that row, centred on it, left of the row's own button; else null (rect, row, act = measured boxes; tall = the button) */
-  function titleSlot(rect, row, act, tall, width) {
+  function titleSlot(rect, row, act, tall, width, name) {
     if (!row || !row.height || rect.top < row.top || rect.top > row.bottom + 40 || rect.right < row.left + row.width * 0.75) return null; /* sum-ok: pixels; only the box at the right end of the row: two side by side never share one place */
     var left = Math.min(rect.right, width) - 40; /* sum-ok: pixels on the page, no money */
     if (act && act.width) left = Math.min(left, act.left - 40); /* sum-ok: pixels, no money */
-    return { left: left, top: row.top + (row.height - tall) / 2 }; /* sum-ok: pixels, no money */
+    var line = name && name.height ? name : row; /* the page's name: where a Back line stands over it, the arrow belongs beside the name, not between the two */
+    return { left: left, top: line.top + (line.height - tall) / 2 }; /* sum-ok: pixels, no money */
   }
   /** that place when no control is under the arrow there, else just left of the control it met, else null */
   function freeSlot(slot, size) {
@@ -200,7 +201,8 @@
   /** where a box's button stands: in the title row when the box stands under it and there is a free place, else in the box's own corner slot */
   function slotOf(rect, size) {
     var row = doc.querySelector('.titlebar'), act = doc.querySelector('.titlebar .title-act');
-    var titled = titleSlot(rect, row && row.getBoundingClientRect(), act && act.getBoundingClientRect(), size.tall, root.innerWidth);
+    var name = doc.querySelector('.titlebar h1');
+    var titled = titleSlot(rect, row && row.getBoundingClientRect(), act && act.getBoundingClientRect(), size.tall, root.innerWidth, name && name.getBoundingClientRect());
     var free = titled && freeSlot(titled, size);
     if (free) return free;
     var left = Math.min(rect.right, root.innerWidth) - 40; /* sum-ok: pixels on the page, no money */

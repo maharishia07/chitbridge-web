@@ -14,6 +14,8 @@
 .plm-quiet { color: var(--grey); font-size: var(--fs-1) }
 .titlebar:has(.title-more [data-testid="bsp-bar"]) { flex: 0 0 auto }
 .title-more [data-testid="bsp-bar"] .inp { width: auto; max-width: none; padding-inline: 6px }
+/* all of the Balance sheet's menus on the title line at 1138: a smaller gap, the same letters */
+.title-more [data-testid="bsp-bar"], .title-more [data-testid="bsp-bar"] .cbl.cbtr:not(#_) { gap: 4px }
 /* the Balance sheet: the old period bar stays hidden wherever the common head has moved it */
 body:has([data-testid="bsp-bar"]) [data-testid="bs-bar"] { display: none }
 .bsf-card[role="button"] { cursor: pointer }

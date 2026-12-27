@@ -85,12 +85,12 @@
     var row = [];
     if (view === 'day') {
       var list = days(today, page.reply.fy_from || root.bkFyFrom());
-      row.push({ key: 'day', label: root.tx('As at'), value: dayValue(list), options: list, testid: 'bsp-day', plain: true });
+      row.push({ key: 'day', label: root.tx('As at'), value: dayValue(list), options: list, testid: 'bsp-day', plain: true, bare: true });
       row.push({ key: 'compare', label: root.tx('Compare'), value: root.cbBsForm.besideNow(), options: words(COMPARES), testid: 'bsp-compare', plain: true });
     } else if (page.series) {
       row.push({ key: 'period', label: root.tx('Months'), value: page.period, options: periods(today, root.bkBooksStart()), testid: 'bsp-period', plain: true, bare: true });
     }
-    row.push({ key: 'view', label: root.tx('View'), value: view, options: words(VIEWS), testid: 'bsp-view', plain: true });
+    row.push({ key: 'view', label: root.tx('View'), value: view, options: words(VIEWS), testid: 'bsp-view', plain: true, bare: true });
     if (view === 'chart' && page.series) {
       row.push({ key: 'shown', label: root.tx('Shown'), value: page.shown, options: shownChoices(page.series), testid: 'bsp-shown', plain: true });
       if (page.shown !== 'groups') row.push({ key: 'type', label: root.tx('Chart type'), value: typeNow(), options: words(TYPES), testid: 'bsp-type', plain: true });
