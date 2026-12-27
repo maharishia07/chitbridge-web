@@ -57,13 +57,19 @@ function bkrPackStamp() {
   const pack = typeof CBRegulation !== 'undefined' && bkbCountry() ? CBRegulation.resolve({ country: bkbCountry() }) : null;
   return pack && pack.version ? bkbCountry() + '@' + pack.version : '';
 }
+/** the written rules the same reply carries, and whether this book keeps them */
+function bkrKeepWritten(reply) {
+  BANK_RULES.conditionsKept = !!reply.conditions_kept;
+  BANK_RULES.conditions = reply.conditions || [];
+}
+/** the largest amount a rule has decided, when it keeps one */
+const bkrLargestOf = (rule) => (rule.max_minor != null ? rule.max_minor : rule.amount_minor) || 0;
 /** every page of the book's rule rows, or null when the record is not set up (kept:false) */
 async function bkrReadPages() {
   let page = 1, rows = [], reply;
   do {
     reply = (await api('booksBankRules', { query: { page, limit: BANK_RULES_PAGE }, fresh: true })) || {};
-    BANK_RULES.conditionsKept = !!reply.conditions_kept;
-    BANK_RULES.conditions = reply.conditions || [];
+    bkrKeepWritten(reply);
     if (!reply.kept) return null;
     rows = rows.concat(reply.rules || []);
     page += 1;
@@ -128,7 +134,6 @@ function bkrForget(rule) {
 function bkrRaise(item) {
   const rule = bkbRules().filter((one) => one.id === item.learned_id)[0],
     line = item.line || {},
-    amount = Math.max(+line.debit_minor || 0, +line.credit_minor || 0),
-    largest = rule && rule.max_minor != null ? rule.max_minor : rule && rule.amount_minor;
-  if (rule && !rule.when && amount > (largest || 0)) bkbKeepRule(Object.assign({}, rule, { max_minor: amount }));
+    amount = Math.max(+line.debit_minor || 0, +line.credit_minor || 0);
+  if (rule && !rule.when && amount > bkrLargestOf(rule)) bkbKeepRule(Object.assign({}, rule, { max_minor: amount }));
 }
