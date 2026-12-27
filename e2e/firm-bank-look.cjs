@@ -19,7 +19,7 @@ function client(n, name, state, difference, missing, open) {
   const none = state === 'statement_missing';
   const account = {
     account_id: id(9000 + n), code: '1100', name: 'Bank', label: null, state: none ? 'no_statement' : state, statement_to: none ? null : '2026-11-30', days_old: none ? null : 27, currency: 'AUD',
-    bank_minor: none || state === 'no_balance' ? null : 1000000 + difference, books_minor: none ? null : 1000000, bank_minus_books_minor: state === 'agree' || state === 'differ' ? difference : null, missing_months: missing, open_lines: open, uncounted_statements: 0
+    bank_minor: none || state === 'no_balance' ? null : 1000000 + difference, books_minor: 1000000, bank_minus_books_minor: state === 'agree' || state === 'differ' ? difference : null, missing_months: missing, open_lines: open, uncounted_statements: 0
   };
   return {
     entity_id: id(n), name, country: 'AU', role: 'auditor', grant: { can_see_costs: true, read_only: true }, health: { status: 'good', words: 'Doing well', reasons: [] },
@@ -68,6 +68,7 @@ async function look(browser, base, clients, width, height) {
     localStorage.setItem('cb_practice_hint', '1:' + tok.slice(-12));
     localStorage.setItem('cb_sess', JSON.stringify({ token: tok, identity_id: 'ent-firm', identity_type: 'entity', display_name: 'Wattle Ridge Practice (demo)' }));
     localStorage.setItem('cb_books_form', 'firmbank');
+    localStorage.setItem('cb_locale', 'en-AU'); /* an Australian shop's form of a day */
   }, token());
   await page.goto(base + '/index.html');
   const drawn = await page.waitForSelector('[data-testid="firmbank"]', { timeout: 25000 }).then(() => true, () => false);
@@ -83,6 +84,12 @@ async function look(browser, base, clients, width, height) {
   ok(first.name.indexOf('Curlew Bay') >= 0 || first.name.length > 0 && /\d/.test(first.text), tag + ': a client with a difference is on top: ' + first.name + ' ' + first.text);
   ok(first.right <= width && first.wide <= width + 1, tag + ': the difference is in sight without sideways scroll (cell right ' + first.right + ', page ' + first.wide + ')');
   ok(await page.getByText('statement missing', { exact: false }).count() > 0, tag + ': a missing statement is said in words');
+  const painted = await page.locator('[data-testid="firmbank"]').textContent();
+  ok(painted.indexOf('27 Dec 2026') >= 0, tag + ': the day is written 27 Dec 2026');
+  const saltpan = await page.locator('[data-testid="firmbank-row-' + id(5) + '"]').textContent().catch(() => '');
+  if (clients.length === 7) ok(/10,000\.00/.test(saltpan) && saltpan.indexOf('no statement for the last 6 months') >= 0, tag + ': no statement still shows the books balance, and six months in one phrase: ' + saltpan);
+  if (clients.length === 150) ok(painted.indexOf('not explained by open lines') >= 0, tag + ': a difference with nothing to show for it says so');
+  ok((await page.locator('[data-testid="firmbank-count"]').getAttribute('title') || '').indexOf('without their signs') >= 0, tag + ': the total says how it is added, on hover');
   await page.screenshot({ path: path.join(SHOTS, 'firm-bank-' + tag + '.png') });
   await page.locator('[data-testid="firmbank-row-' + id(2) + '"]').click().catch((error) => errors.push('press: ' + error.message.slice(0, 120)));
   await page.waitForTimeout(1500);
