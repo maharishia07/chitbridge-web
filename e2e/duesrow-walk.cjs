@@ -26,7 +26,7 @@ const party = (at) => {
   const late = ages.d0_30 + ages.d31_60 + ages.over60, owed = late + ages.not_due;
   const age_days = { d0_30: ages.d0_30 ? DAYS.d0_30 : null, d31_60: ages.d31_60 ? DAYS.d31_60 : null, over60: ages.over60 ? DAYS.over60 : null };
   return { age_days, party_id: 'c' + at, party_no: 'P-' + at, name: names[at] || 'Made-up Trader ' + at, side: 'customer', balance_minor: owed, age_minor: ages, late_minor: late, days_late: late ? DAYS[ages.over60 ? 'over60' : ages.d31_60 ? 'd31_60' : 'd0_30'] : null,
-    oldest_due: late ? '2026-11-01' : '2027-01-03', needs: {}, bill_nos: ['B-' + at], follow_up: {}, pattern: { paid: [], open: [], usual_days: null, tone: 'no_history' } };
+    oldest_due: late ? '2026-11-01' : '2027-01-03', needs: { parties: 0, bills: 0, disputed: 0, query: 0, held: 0, overridden: 0, no_tax_invoice: 0, no_terms: 0, overdue: 0, overdue_minor: 0 },bill_nos: ['B-' + at], follow_up: { not_due: 0, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0, worst: null, no_terms_minor: 0, terms: 'ok' }, pattern: { paid: [], open: [], usual_days: null, tone: 'no_history' } };
 };
 const PARTIES = Array.from({ length: 40 }, (_, at) => party(at));
 const figure = (key) => ({ count: PARTIES.filter((one) => one.age_minor[key]).length, minor: PARTIES.reduce((sum, one) => sum + one.age_minor[key], 0) });
@@ -47,7 +47,7 @@ function answer(route) {
   if (name === '/api/entities/me') return json(route, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
   if (name === '/api/books/health') return json(route, 200, books.health({ currency: 'AUD', waiting: [] }));
   if (name === '/api/books/dues' && unreadable) return json(route, 500, { error: 'INTERNAL', message: 'refused by this walk' });
-  if (name === '/api/books/dues') return json(route, 200,Object.assign(books.dues(PARTIES, { asOf: '2026-12-27', currency: 'AUD' }), { currency: 'AUD', band_totals: TOTALS, pay_list: PAY, side_net: { customer: { paid_ahead_minor: 50000, owed_minor: 1, net_minor: 1 } } }));
+  if (name === '/api/books/dues') return json(route, 200,Object.assign(books.dues(PARTIES, { asOf: '2026-12-27', currency: 'AUD' }), { currency: 'AUD', band_totals: TOTALS, pay_list: PAY, side_net: { customer: { paid_ahead_minor: 50000, owed_minor: 1, net_minor: 1 }, supplier: { paid_ahead_minor: 0, owed_minor: 0, net_minor: 0 } } }));
   if (/^\/api\/books\/party\/[^/]+\/bills$/.test(name)) return json(route, 200, billsOf(new URL(route.request().url())));
   if (name === '/api/books/accounts') return json(route, 200, { accounts: [] });
   if (name.startsWith('/api/books')) return json(route, 404, { error: 'not served by this walk', message: 'not served by this walk' });
