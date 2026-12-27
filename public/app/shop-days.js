@@ -4,7 +4,7 @@
  * CALLED BY app/bank-group-calendar.js (bgcShop: the marks and the Days filter); test tests/shop-days-1226.test.cjs.
  * FLOW      the pack's official lists by state + the shop's state + its own entries ──▶ one map of dates for each kind ──▶ CBDraw.calendar.days (chart-draw-days.js)
  * ⭐ NOTHING IS GUESSED: a day is closed only when the shop's own list says so (never the viewer's "Working days"); with no official list the state says so.
- *   A firm's seat reads 'unread' until the server reads the client's list.
+ *   A firm's seat reads 'unread' (with only the days every state holds) until the server reads the client's list.
  * ⚠️ NO SERVER SOURCE FOR THE SHOP'S OWN LIST YET: hold() is its one way in; nothing on a page calls it today.
  * A LEGAL DUE DATE NEVER READS THIS (REQ-SHOP-HOLIDAYS H5): it reads the pack alone.
  * ID        BKS036
@@ -95,7 +95,7 @@
    */
   function of(shop) {
     var asked = shop || {};
-    if (asked.firm) return { state: 'unread', days: {}, from: '', to: '' };
+    if (asked.firm) return { state: 'unread', days: official({ lists: asked.lists }), from: '', to: '' }; /* the days every state holds are true for any client; the viewer's state and list are not the client's */
     var maps = { days: official(asked) };
     (asked.removed || []).forEach(function (day) { delete maps.days[day]; });
     layEntries(maps, (asked.entries || holding).concat(weekly(asked.closedWeekdays, asked.years)), asked.years);

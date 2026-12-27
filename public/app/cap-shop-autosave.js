@@ -4,7 +4,7 @@
  * CARD      28-platform-and-operations/settings
  * RISK      plain
  * OWNS      the autosave queue (shopAutosave) · shopOnChange · the leave guard's four answers (shopHasPending · shopFlushPending · shopDiscard · shopUnsavedWords) · "✓ Saved" · one pass of saving
- * CALLED BY cap-shop.js (CBShop.mount wires shopOnChange; vaultCardHTML registers the guard), at run time; loaded by a script tag on settings.html (the one page that saves by itself)
+ * CALLED BY cap-shop.js (CBShop.mount wires shopOnChange; vaultCardHTML registers the guard), at run time; loaded by a script tag on settings.html and by app.html's lazy list for 'shop'
  * FLOW      a change → queued → 500 ms → one PATCH and one vault save → "✓ Saved"; refused, emptied or invalid stays "not saved" and leaving asks
  * Host globals: api · UI · val · tx · CBAction · CBShell · CBOffline, and cap-shop.js SHOP_FIELDS · shopCardState · isActorSeat · vaultSaveQuiet · vaultSaveFailed · _vaultPaint.
  */
@@ -145,6 +145,8 @@ async function shopSaveVaultRows(vaultEls, vaultErr) {
   if (vaultErr) vaultErr.textContent = '';
   try {
     if (await vaultSaveQuiet()) vaultEls.forEach(shopSaid);
+    /* one vault save sends every moved row: an earlier row that failed has gone with it (a shop field, or a value its box calls invalid, has not) */
+    shopAutosave.failed = shopAutosave.failed.filter(function (el) { return SHOP_FIELDS.some(function (pair) { return pair[0] === el.id; }) || !!(el.checkValidity && !el.checkValidity()); });
   } catch (failure) {
     vaultSaveFailed(failure, vaultErr);
     return vaultEls;

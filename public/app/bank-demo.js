@@ -21,6 +21,8 @@
   var COUNTRY = 'AU',
     CURRENCY = 'AUD',
     ACCOUNT = 'Business bank account';
+  /* W15-13: a page with no shop says its own country the engine's way, so days read in that country's order and not the browser's; choices already made on this browser stay */
+  if (root.CBLocale && !Object.keys(root.CBLocale.prefs()).length) root.CBLocale.hydrate({}, { country: COUNTRY });
   var SAMPLE_CSV = root.CBBankDemoSample.SAMPLE_CSV,
     SAMPLE_BOOKS = root.CBBankDemoSample.SAMPLE_BOOKS,
     PARTIES = root.CBBankDemoSample.PARTIES,

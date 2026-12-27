@@ -169,7 +169,7 @@
       return '<span class="bd-ask">' + count + (count === 1 ? ' other line says' : ' other lines say') + ' the same, the same way round.</span> <button data-cbsid="BKS017-B08" type="button" class="bd-btn" data-act="similar"' + dataKey(item) + '>Use this for ' + count + ' similar</button>';
     }
     function lineNote(item, result) {
-      var moved = item.moveTo && !result && root.CBBankLock ? tag('plain', 'Posts ' + root.CBBankLock.dayText(item.moveTo.next.date) + ' · ' + item.moveTo.name + ' locked') : ''; /* W15-85 */
+      var moved = item.moveTo && !result && root.CBBankLock ? tag('plain', 'Posts ' + root.CBBankLock.dayText(item.moveTo.next.date, 'short') + ' · ' + item.moveTo.name + ' locked') : ''; /* W15-85 */
       return moved + lineNoteCore(item, result) + (result ? '' : similarBox(item));
     }
     /** the reason a line the rules could not place gives, when nothing else was asked of the person: the engine's words, or what to do */
@@ -416,7 +416,7 @@
         open = item.key === openKey,
         waiting = needsAnswer(item, results);
       return (
-        '<tr class="bd-row bd-s-' + escapeHtml(stateKey) + (open ? ' bd-is-open' : '') + '" data-line="' + escapeHtml(item.key) + '"><td class="bd-d">' + escapeHtml(preview.dateText(line.date)) + '</td><td class="bd-n">' + payeeCell(item, line) + '</td>' +
+        '<tr class="bd-row bd-s-' + escapeHtml(stateKey) + (open ? ' bd-is-open' : '') + '" data-line="' + escapeHtml(item.key) + '"><td class="bd-d">' + escapeHtml(preview.dateText(line.date, 'short')) + '</td><td class="bd-n">' + payeeCell(item, line) + '</td>' +
         '<td class="bd-m">' + (line.debit_minor ? escapeHtml(amountText(line.debit_minor)) : '') + '</td><td class="bd-m">' + (line.credit_minor ? escapeHtml(amountText(line.credit_minor)) : '') + '</td>' +
         '<td class="bd-st">' + stateTag(stateKey) + toggleHtml(item, open, waiting) + subHtml(item, result, open) + '</td></tr>'
       );
