@@ -55,8 +55,14 @@ async function sign(page, month, name) {
   await page.waitForTimeout(3000);
   await page.evaluate((m) => { location.hash = '#bank/1500/' + m; }, month);
   await page.reload();
-  await page.waitForSelector(id('bank-signoff'), { timeout: 40000 });
+  await page.getByText('All lines', { exact: true }).first().waitFor({ timeout: 40000 });
   await page.waitForTimeout(2500);
+  if (!(await page.locator(id('bank-signoff')).count())) {
+    await shot(page, name + '-summary');
+    await page.getByText('All lines', { exact: true }).first().click(); /* the month's summary carries no Sign off when the account is in the address: it is on the lines view */
+    await page.waitForSelector(id('bank-signoff'), { timeout: 40000 });
+    await page.waitForTimeout(1500);
+  }
   await shot(page, name + '-before');
   const button = page.locator(id('bank-signoff')).first();
   if (await button.isDisabled()) {
