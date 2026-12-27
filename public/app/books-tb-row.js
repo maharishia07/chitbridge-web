@@ -89,7 +89,7 @@
     /* books that balance: the chip ends the row of choices, as on the balance sheet. Books that do not keep their own line, first */
     return '<div class="tbr-head">' + (said ? '' : '<h1>' + root.esc(root.tx('Trial balance')) + '</h1>') + (read.ok ? '' : '<div class="tbr-alarm">' + chip + '</div>') +
       (opening() && read.currency ? '<span class="sub" data-testid="amounts-in">' + root.esc(root.bkAmountsIn(read.currency)) + '</span>' : '') + /* opening to closing has no Debit and Credit head to carry it */
-      '<span class="tbr-gap"></span>' + onlyTick() + topRow(read) + (read.ok ? chip : '') + '<input type="hidden" id="tb_asof" value="' + root.esc(read.asOf) + '"></div>';
+      '<span class="tbr-gap"></span>' + onlyTick() + (read.ok ? topRow(read).replace(/<\/div>$/, chip + '</div>') : topRow(read)) + '<input type="hidden" id="tb_asof" value="' + root.esc(read.asOf) + '"></div>';
   }
   /** an account never signed off gets the short chip (a press goes to the bank's sign-off); every other state says what the one helper says */
   function bankBox(line, options) {
@@ -251,7 +251,7 @@
     if (!host) return head;
     var bar = root.document.createElement('span');
     bar.className = 'plm-row tbr-bar';
-    ['.tbr-only', '[data-testid="tbr-row"]', '.tbr-head > [data-testid="tb-balanced"]'].forEach(function (selector) {
+    ['.tbr-only', '[data-testid="tbr-row"]'].forEach(function (selector) {
       var part = head.querySelector(selector);
       if (part) bar.appendChild(part);
     });
