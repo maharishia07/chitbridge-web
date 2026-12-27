@@ -96,6 +96,14 @@ async function yes(page, words) {
     await addStatement(page);
     await shot(page, '1-list');
     ok((await page.locator(id('bank-group') + ' button').count()) === 0 && (await page.locator(id('bank-group-open')).count()) === 0, 'no button inside a row');
+    ok((await page.locator(id('bank-line-answer')).count()) === 0 && /10 lines/.test(flat(await page.locator(id('bank-window-one')).innerText())), 'no single line and no row button under the list; One by one says 10 lines');
+    await page.click(id('bank-window-one'));
+    await page.waitForTimeout(1200);
+    ok((await page.locator(id('bank-line-answer')).count()) === 10, 'One by one shows the ten lines as before');
+    await shot(page, '1b-one-by-one');
+    await page.click(id('bank-window-one'));
+    await page.waitForTimeout(800);
+    ok((await page.locator(id('bank-line-answer')).count()) === 0, 'back to the list');
 
     const before = await books('before');
     ok(before.status === 200 && before.entries.length === 0, 'before: the books hold nothing');
@@ -117,7 +125,7 @@ async function yes(page, words) {
     let said = flat(await page.locator(id('bank-group-confirm')).innerText());
     await page.getByRole('button', { name: 'Yes, add them', exact: true }).dblclick();
     await page.waitForTimeout(7000);
-    ok(/3 to Motor vehicle expenses, A\$45\.00, tax A\$4\.08\./.test(said), 'the confirm says 3 lines, 45.00, tax 4.08 (saw: ' + said + ')');
+    ok(/3 to Motor vehicle expenses, A\$45\.00, GST A\$4\.08\./.test(said),'the confirm says 3 lines, 45.00, tax 4.08 (saw: ' + said + ')');
     const first = await books('after the first Accept');
     ok(first.entries.length === 3 && first.count('CAR WASH', 1500) === 3, 'Day book: three CAR WASH entries of 15.00, none twice');
     now = await seen(page);
@@ -135,7 +143,7 @@ async function yes(page, words) {
     ok(now.rows.filter((row) => /Please look/.test(row)).length === 2, 'both held lines say Please look');
     await page.click(id('bank-group-accept'));
     said = await yes(page, 'Yes, add them');
-    ok(/1 to Motor vehicle expenses, A\$44\.00, tax A\$4\.00\./.test(said), 'the confirm has the one plain line only (saw: ' + said + ')');
+    ok(/1 to Motor vehicle expenses, A\$44\.00, GST A\$4\.00\./.test(said),'the confirm has the one plain line only (saw: ' + said + ')');
     for (let at = 0; at < 2; at++) await page.locator(WIN + ' ' + id('bank-group-line')).nth(at).click();
     await page.waitForTimeout(600);
     await answer(page);
@@ -145,7 +153,7 @@ async function yes(page, words) {
     await page.click(id('bank-window-authorise'));
     await page.waitForSelector(id('bank-group-confirm'), { timeout: 20000 });
     said = flat(await page.locator(id('bank-group-confirm')).innerText());
-    ok(/123\.20/.test(said) && /11\.20/.test(said), 'the question names the two held lines: 123.20, tax 11.20 (saw: ' + said + ')');
+    ok(/123\.20/.test(said) && /GST A\$11\.20/.test(said),'the question names the two held lines: 123.20, tax 11.20 (saw: ' + said + ')');
     await page.getByRole('button', { name: 'Yes, authorise and add', exact: true }).click();
     await page.waitForTimeout(150);
     await page.reload(); /* in the middle of the run */

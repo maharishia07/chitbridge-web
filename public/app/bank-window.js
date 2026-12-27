@@ -15,8 +15,20 @@ const BANK_WIN = { key: '', label: '', off: {}, held: {}, shown: [], holds: fals
 const bwnOn = () => typeof bookForm === 'function' && bookForm('bankwin');
 /** the board's row under the switch: one pressable line, no button inside it; the lines that are no payee stand under One by one */
 function bwnRowHtml(group, head, bar) {
-  const press = group.key ? 'onclick="bwnOpen(this.dataset.group)"' : 'onclick="bgbView(\'one\')"';
+  const press = group.key ? 'onclick="bwnOpen(this.dataset.group)"' : 'onclick="bwnSingle(true)"';
   return '<button data-cbsid="BKS014-C18" type="button" class="bgb-row bwn-row" data-testid="bank-group" data-group="' + bgbEsc(group.key) + '" ' + press + '><span class="grow">' + head + bar + '</span></button>';
+}
+/** Needs you lists the groups only; the single lines (money in among them) stand behind "One by one", and there is one press back */
+const bwnListOnly = () => bwnOn() && !GROUP_BOARD.single && !(typeof BANK_ROW !== 'undefined' && BANK_ROW.key);
+function bwnSingle(on) {
+  GROUP_BOARD.single = on;
+  if (!on && typeof BANK_ROW !== 'undefined') BANK_ROW.key = '';
+  bankStmtPaint();
+}
+function bwnOneHtml(items) {
+  const incoming = items.filter((item) => item.line.credit_minor > 0).length; /* sum-ok: a count of lines */
+  const words = GROUP_BOARD.single ? tx('← By payee') : txn('One by one: {count} line', 'One by one: {count} lines', items.length, {}) + (incoming ? ' · ' + txn('{count} of them money in', '{count} of them money in', incoming, {}) : '');
+  return '<button data-cbsid="BKS014-C18" type="button" class="bgb-row bwn-row" data-testid="bank-window-one" onclick="bwnSingle(' + !GROUP_BOARD.single + ')">' + bgbEsc(words) + '</button>';
 }
 /** the open group's lines that can still be answered, as the board reads them */
 function bwnGroup() {
@@ -205,4 +217,4 @@ const CBBankWindow = {
   account: bwnAccount, accept: bwnAccept, askLater: bwnAskLater,
 };
 if (typeof window !== 'undefined') window.CBBankWindow = CBBankWindow;
-if (typeof module !== 'undefined') module.exports = { BANK_WIN, bwnOn, bwnRowHtml, bwnPicks, bwnSet, bwnPick, bwnShown, bwnWhyNot, bwnAccept };
+if (typeof module !== 'undefined') module.exports = { BANK_WIN, bwnOn, bwnListOnly, bwnOneHtml, bwnRowHtml, bwnPicks, bwnSet, bwnPick, bwnShown, bwnWhyNot, bwnAccept };

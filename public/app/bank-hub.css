@@ -146,3 +146,4 @@
 #bk_body .bhc-chip.t-due{border-color:var(--red-i,#8E3517);background:var(--red-t,#FBEAE3);color:var(--red-i,#8E3517)}#bk_body .bhc-chip.t-done{border-color:var(--green,#16693F);background:var(--green-t,#E8F4ED);color:var(--green-d,#0D4A2B)}
 .bgw-days .cbdays legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .bwn-row{width:100%;text-align:start;font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid var(--line);cursor:pointer}.bwn-row:hover{background:var(--chip-bg,transparent)}.bwn-row:focus-visible{outline:3px solid var(--amber,#B4690E);outline-offset:-3px}.bwn-row .grow{display:block}
+#bk_body button.bwn-row,.bgb button.bwn-row{width:100%;margin:0;padding:10px 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:start}
