@@ -216,12 +216,14 @@ function bflWarnMonths(data, account) {
 /** a press to each month a warning is about */
 const bflWarnWays = (data) => bflAsked(data).map((account) => bflWarnMonths(data, account).map((month) =>
   bflPress('month', account, month, bkstE(bkstAccountName(account) + ' · ' + bkhMonthLong(month)), 'bank-home-warn-' + bkstE(account.account_id) + '-' + month, 'bks-btn')).join('')).join('');
+/** lines parked in Suspense, on the list and on an account's page: the old home's own strip (bank-suspense.js), its press to #bank/suspense; a failed read is its own card */
+const bflParkedHtml = (account) => (typeof bsuStripHtml === 'function' ? bsuStripHtml(account, BFL_SIGHT.blind || BANK_HOME.blind) : '');
 /** under the list, only when there is something: what the month-end record warns of, in the old Bank home's own words (cap-bank-home.js). A failed read of the sign-offs is said, never shown as no warning */
 function bflWarnsHtml(data) {
   const hidden = BFL_SIGHT.blind || BANK_HOME.blind;
   const unread = BANK_HOME.said && !BFL_SIGHT.blind ? '<p class="pe-note" role="alert" data-testid="bank-home-signoffs-unread">' + bkstE(BANK_HOME.said) + '</p>' : '';
   const signed = hidden ? '' : bkhSignedLinesHtml(data), ways = hidden ? '' : bflWarnWays(data);
-  const found = unread + (signed ? '<div class="pe-note bkh-signed" data-testid="bank-home-signed">' + signed + '</div>' : '') + bkhStatusHtml(data, hidden) + bkhCardFlagHtml(data, hidden) +
+  const found = bflParkedHtml() + unread + (signed ? '<div class="pe-note bkh-signed" data-testid="bank-home-signed">' + signed + '</div>' : '') + bkhStatusHtml(data, hidden) + bkhCardFlagHtml(data, hidden) +
     (ways ? '<div class="bfl-tools" data-testid="bank-home-warn-ways">' + ways + '</div>' : '');
   return found ? '<div data-testid="bank-home-warnings"><div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + found + '</div>' : '';
 }
@@ -368,7 +370,7 @@ function bflDrawn(host) {
 /** one account drawn, its month named first */
 function bflAccountDrawn(host, data, account) {
   bflNameMonth(data, account);
-  host.innerHTML = bflAccountPage(data, account);
+  host.innerHTML = bflAccountPage(data, account) + bflParkedHtml(account);
   if (typeof bgrMount === 'function') bgrMount();
 }
 /** the Bank list, or its statements by month */
