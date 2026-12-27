@@ -2029,17 +2029,13 @@ ctx.items = itemsOf(inst, ctx.m.rows);
     });
     ctx.drawn = 0;
 ctx.count = 0;
-ctx.total = ctx.items.filter(function (x) {
-        return x.group == null && !isTotalLine(x); /* a total line is no row of the list: not paged, not counted */
-      }).length;
-    ctx.totals = ctx.items.filter(isTotalLine).length;
-    ctx.full = false;
+ctx.total = ctx.items.filter(function (x) { return x.group == null && !isTotalLine(x); }).length; /* a total line is no row of the list: not paged, not counted */
+    ctx.totals = ctx.items.filter(isTotalLine).length; ctx.full = false;
 ctx.limit = inst.limit;
     if (ctx.limit > ctx.total) ctx.limit = inst.limit = Math.max(50, Math.min(ctx.limit, ctx.total));
     ctx.body = '';
   }
-  /** is this item the total line a page appends (its row is flagged _total) */
-  function isTotalLine(item) {
+  function isTotalLine(item) { /* the total line a page appends: its row is flagged _total */
     return item.group == null && !!(item.row && item.row._total);
   }
   /** paintList, step 7 of 10 (part 7, lines 2140-2168 of the one function): runs on, nothing here ends the call */
