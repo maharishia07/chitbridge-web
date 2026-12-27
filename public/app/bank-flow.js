@@ -203,7 +203,7 @@ function bflTotalHtml(data) {
     account: bkstE(txn('{count} account', '{count} accounts', bflAsked(data).length, {})), to: '', books: '…',
     bank: bkstE(bank ? bflFigure(bank.minor, bank.currency) : '—'), diff: '…', todo: bkstE(bflLeftWords(data))
   };
-  return '<tr class="bfl-sum" data-testid="bank-flow-total">' + BFL_COLUMNS.map((column) => '<td class="' + column.cls + '" data-testid="bank-flow-total-' + column.key + '">' + cells[column.key] + '</td>').join('') + '</tr>';
+  return '<tr class="bfl-sum" data-testid="bank-flow-total">' + BFL_COLUMNS.map((column) => '<td class="' + column.cls + '"' + (column.key === 'diff' ? ' ' + bflLabel(column.words) : '') + ' data-testid="bank-flow-total-' + column.key + '">' + cells[column.key] + '</td>').join('') + '</tr>';
 }
 function bflHomeHtml(data) {
   const head = BFL_COLUMNS.map((column) => '<th class="' + column.cls + '">' + (column.words ? bkstE(tx(column.words) + (column.money && data.currency ? ', ' + data.currency : '')) : '') + '</th>').join('');

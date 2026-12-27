@@ -118,7 +118,7 @@
       (panel.o.onBack ? '<div class="nw-acts"><button data-cbsid="NET004-B09" type="button" class="act quiet" id="ba_back" data-testid="ba-back">← ' + esc(words('Back to My network')) + '</button></div>' : '') +
       '<div class="nw-acts" data-testid="ba-head"><button data-cbsid="NET004-B20" type="button" class="act" id="ba_ask" data-testid="ba-ask">' + esc(words(firmSeat() ? 'Add a client' : 'Ask to connect')) + '</button>' +
       (firmSeat() ? '' : '<button data-cbsid="NET004-B21" type="button" class="act quiet" id="ba_invite" data-testid="ba-invite">' + esc(words('Invite by email')) + '</button>') + '</div>' +
-      '<div class="sub" data-testid="ba-note">' + esc(words('Connecting gives no access. You give access later.')) + '</div>' +
+      '<div class="sub" data-testid="ba-note">' + esc(noteWords()) + '</div>' +
       (panel.invitesFailed && !panel.why ? '<div class="nw-why" id="ba_iwhy" role="status" data-testid="ba-iwhy">' + esc(words("Couldn't read your sent invitations.")) + '</div>' : '') +
       (panel.why ? '<div class="nw-why" id="ba_why" role="status" data-testid="ba-why">' + esc(panel.why) + '</div>' : '') +
       '<div class="nw-list" id="ba_list" data-testid="ba-list"></div>';
@@ -127,6 +127,12 @@
     $('ba_ask').onclick = function () { openAsk(firmSeat() ? 'firm' : 'shop'); }; /* a firm seat asks a SHOP (the server also puts the firm first, lib/firm-direction) */
     if ($('ba_invite')) { grey($('ba_invite')); $('ba_invite').onclick = openInvite; } /* a firm sends its client the sign-up address from Add a client instead */
     paintList($('ba_list'));
+  }
+  /** the line under the button: where a waiting request says what access it wants, the yes gives it */
+  function noteWords() {
+    var asked = function (a) { return !!a.access; };
+    if (firmSeat()) return panel.by_me.some(asked) ? words('Their yes connects you and gives the access you ask for.') : words('Connecting gives no access. You give access later.');
+    return panel.to_me.some(asked) ? words('Give access shows you first what they get. Your yes connects you both and gives it.') : words('Connecting gives no access. You give access later.');
   }
   /** this seat is a firm (the one reader the screens share: CBPractice.isFirm, the data says so) */
   var meSaysFirm = false; /* /api/entities/me is_practice (avatar.js announces it): the Network page has no practice list, and a firm with no client yet has none either */
@@ -164,7 +170,7 @@
         { id: 'cancel-invite', tid: 'ba-cancel-invite', label: words('Cancel invitation'), when: isInvite, run: inviteCancel }
       ],
       search: whoLine,
-      empty: { title: words('No requests'), body: words('Ask to connect, then give access.') }
+      empty: { title: words('No requests'), body: firmSeat() ? words('Add a client: the owner says yes.') : words('Ask to connect, then give access.') }
     });
     openWaiting(root.CBList.get('books-asks')); /* a request waiting for my answer shows its Accept and Refuse without Expand all */
   }
