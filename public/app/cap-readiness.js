@@ -1286,13 +1286,8 @@ async function submitGather() {
     btn.textContent = 'Recording…';
   }
   try {
-    var evidence = await rdEvidence(g, ref, file); /* app/cap-readiness-renew.js */
-    // 3 · record the clearance, pointing at its evidence chit
-    await api('readinessGather', {
-      body: { standard_key: g.standard, doc_key: g.doc, evidence_ref: evidence.ref, valid_until: valid, status: 'gathered' }
-    });
+    await rdSave(g, ref, file, valid); /* app/cap-readiness-renew.js: the evidence, the clearance, and what the server answered */
     if (typeof closeModal === 'function') closeModal();
-    if (typeof toast === 'function') toast(evidence.attached ? 'Clearance recorded — document on the rail ✓' : file ? 'Clearance recorded, but the document did not go. Attach it again from the clearance.' : 'Clearance recorded ✓');
     UI.laneMatrix = undefined;
     UI.laneRd = undefined;
     loadLanes();

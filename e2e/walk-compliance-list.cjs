@@ -96,7 +96,7 @@ async function open(browser, base, session, { width = 1366, scheme = 'light', wo
   }, { base, device: DEVICE, session, words });
   const page = await context.newPage(), asked = [], broke = [];
   page.on('request', (request) => asked.push(new URL(request.url()).pathname));
-  page.on('pageerror', (failure) => { broke.push(failure.message); console.log('  seen page error ' + failure.message.slice(0, 200)); });
+  page.on('pageerror', (failure) => { broke.push(failure.message); console.log('  seen page error ' + String(failure.stack || failure.message).split('\n').join(' | ').slice(0, 900)); });
   page.on('response', async (got) => { if (got.status() >= 400 && /\/api\//.test(got.url())) console.log('  seen ' + got.status() + ' ' + new URL(got.url()).pathname); });
   await page.goto(base + at);
   await page.waitForLoadState('networkidle').catch(() => {});
@@ -129,7 +129,10 @@ async function listStands(browser, base, session, width, scheme) {
   ok(name + ': months are three letters', !/Sept |June |July /.test(words), words);
   console.log('  columns: ' + JSON.stringify(await page.evaluate(() => { const box = document.querySelector('[data-testid="rk-register"]'); const row = box.querySelector('[data-testid="rk-reg-own_papers"]'); return { box: box.clientWidth, scroll: box.scrollWidth, template: row && (row.style.gridTemplateColumns || getComputedStyle(row).gridTemplateColumns), head: box.innerText.slice(0, 90).replace(/\n/g, '|'), links: box.querySelectorAll('a[data-cbsid="BKS031-B14"]').length, row: row && row.innerHTML.slice(0, 500) }; })));
   ok(name + ': the next step is on the page',(await page.locator('[data-testid="rk-register"] a[data-cbsid="BKS031-B14"]').first().isVisible().catch(() => false)));
-  ok(name + ': nothing runs past the page', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  ok(name + ': a paper with no end date offers to add it', (await page.locator('[data-testid="rk-register"] a[data-cbsid="BKS031-B14"]', { hasText: 'Add the date' }).count()) === 1);
+  const head = (await byId(page, 'rk-register').innerText()).slice(0, 120).replace(/\s+/g, ' ');
+  if (width > 600) ok(name + ': when it is due stands in the row', / DUE /i.test(head), head);
+  ok(name + ': nothing runs past the page',await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   ok(name + ': the red state words are AA', (await contrast(page, '[data-testid="rk-compliance"] .rk-neg').catch(() => 0)) >= 4.5, await contrast(page, '[data-testid="rk-compliance"] .rk-neg').catch((e) => e.message));
   ok(name + ': no script error', !broke.length, broke.join(' | '));
   await shot(page, 'list-' + width + '-' + scheme);
@@ -137,14 +140,15 @@ async function listStands(browser, base, session, width, scheme) {
 }
 async function renewAndEarlier(browser, base, session) {
   console.log('renew, then the earlier one');
-  const { context, page } = await open(browser, base, session);
+  const { context, page, broke } = await open(browser, base, session);
   await byId(page, 'rk-register').waitFor({ timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(1200);
+  const before = await textOf(page, 'rk-compliance');
   const link = page.locator('[data-testid="rk-compliance"] a[data-cbsid="BKS031-B14"]', { hasText: 'Renew' }).first();
   ok('renew: a Renew link stands', (await link.count()) === 1);
   const [box] = await Promise.all([context.waitForEvent('page'), link.click()]);
   box.on('console', (line) => console.log('  seen console ' + line.text().slice(0, 160)));
-  box.on('pageerror', (failure) => console.log('  seen page error ' + failure.message.slice(0, 160)));
+  box.on('pageerror', (failure) => console.log('  seen page error ' + String(failure.stack || failure.message).split('\n').join(' | ').slice(0, 900)));
   box.on('framenavigated', (frame) => { if (frame === box.mainFrame()) console.log('  seen at ' + frame.url().replace(base, '')); });
   box.on('response', (got) => { if (got.status() >= 400) console.log('  seen ' + got.status() + ' ' + new URL(got.url()).pathname); });
   await box.waitForSelector('#gd_valid', { timeout: 30000 }).catch(() => {});
@@ -168,9 +172,19 @@ async function renewAndEarlier(browser, base, session) {
     await back.click();
     await page.waitForTimeout(3000);
     const after = await textOf(page, 'rk-compliance');
-    ok('earlier: put back, the paper is to be renewed again', /Renew soon/.test(after), after);
+    /* the renewal it replaced is now the earlier one; its button widens the last column, so the proof column gives way at this width */
+    const plain = (text) => text.replace(/\s+/g, ' ').replace(/ · earlier: valid until \d\d \w{3} \d\d/, '').replace(' Put the earlier one back', '').replace(' PROOF', '').replace(/ DEMO-\d+/g, '');
+    ok('earlier: put back, each row says what it said before the renewal', plain(after) === plain(before) && after !== before, plain(after) + ' || before: ' + plain(before));
     await shot(page, 'put-back-1366');
   }
+  ok('renew and put back: no page error', !broke.length, broke.join(' | '));
+  /* two persons at once, on the server's own database: both name the earlier record they saw */
+  const seen = (await call('GET', '/api/governance/readiness', null, session.token)).body.clearances.find((one) => one.earlier);
+  const press = () => call('POST', '/api/governance/compliance/restore', { standard_key: seen.standard, doc_key: seen.doc, replaced_at: seen.earlier.replaced_at }, session.token);
+  const both = (await Promise.all([press(), press()])).map((one) => one.status).sort();
+  ok('put back at once from two places: one change, one refused', both.join() === '200,409', both.join());
+  const again = await press();
+  ok('the same call again changes nothing', again.status === 409 && again.body.code === 'EARLIER_CHANGED', again.status + ' ' + JSON.stringify(again.body));
   await context.close();
 }
 /** the server's time for the page's read without the list (as develop asks it) and with it, by turns on the same server */
@@ -253,5 +267,5 @@ async function stringLayer(browser, base, session) {
   mine.server.close();
   if (theirs) theirs.server.close();
   console.log(pass + ' ok, ' + fail + ' failed');
-  process.exitCode = fail ? 1 : 0;
+  process.exit(fail ? 1 : 0); /* a kept-alive connection held server.close and the run ended on the time limit */
 })().catch((failure) => { console.log('FAIL ' + (failure.stack || failure).toString().split('\n').slice(0, 6).join(' | ')); process.exit(1); });

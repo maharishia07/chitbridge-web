@@ -54,10 +54,10 @@
     if (!proof) return '';
     return [says.tx(proof.what), proof.at ? says.date(proof.at) : '', proof.by || ''].filter(Boolean).join(' · ');
   }
-  /** whether a row has a next step: not one in order with nothing to renew, nor one still coming (the returns screen apart) */
+  /** whether a row has a next step: not one in order with nothing to renew or to date, nor one still coming (the returns screen apart) */
   function hasStep(one) {
     if (!STEPS[one.screen]) return false;
-    if (one.state === 'in_order') return one.paper === 'renew_soon';
+    if (one.state === 'in_order') return one.paper === 'renew_soon' || one.paper === 'no_end';
     return one.state !== 'coming' || one.screen === 'gstclose';
   }
   /** the accounts page's own screen, with the period of a late return */
@@ -65,21 +65,30 @@
     var period = one.period_key && one.state === 'not_in_order' ? '?period=' + encodeURIComponent(one.period_key) : '';
     return '/accounts.html' + period + '#' + one.screen;
   }
+  /** the next step's words; adding = a paper with no standing, where a day or the shop's own word may be on record with nothing held */
+  function stepWords(one, adding) {
+    if (adding) return one.valid_until || one.paper === 'declared' ? 'Add the document or its number' : 'Add this paper';
+    return one.paper === 'no_end' ? 'Add the date' : STEPS[one.screen];
+  }
   /** the next step's link; Renew is off until a paper's earlier record is kept (CMP-62, switch "renew") */
   function stepLink(one, says) {
     if (!hasStep(one)) return '';
     var paper = one.screen === 'readiness' ? one.key.split('|').slice(1).concat(one.what) : null;
     var adding = paper && one.state === 'not_looked';
     if (paper && !adding && !(typeof bookForm === 'function' && bookForm('renew'))) return '';
-    var href = paper ? '/app.html?renew=' + encodeURIComponent(paper.join('|')) : screenHref(one);
-    var words = adding ? 'Add this paper' : STEPS[one.screen];
-    return '<a data-cbsid="BKS031-B14" href="' + says.esc(href) + '" target="_blank" rel="noopener">' + says.esc(says.tx(words)) + '</a>';
+    var href = paper ? '/app.html?renew=' + encodeURIComponent(paper.join('|')) + '#/app/readiness' /* without it a signed-in owner is sent to Home and the box never opens */ : screenHref(one);
+    return '<a data-cbsid="BKS031-B14" href="' + says.esc(href) + '" target="_blank" rel="noopener">' + says.esc(says.tx(stepWords(one, adding))) + '</a>';
   }
   /** a paper saved by mistake: the record before the last save can be made current again (the one replaced is kept too) */
   function putBackButton(one, says) {
-    return one.earlier ? ' <button type="button" class="btn" data-cbsid="BKS031-B16" data-rk-putback="' + says.esc(one.key) + '">' + says.esc(says.tx('Put the earlier one back')) + '</button>' : '';
+    return one.earlier ? ' <button type="button" class="btn" data-cbsid="BKS031-B16" data-rk-putback="' + says.esc(one.key) + '" data-rk-seen="' + says.esc(one.earlier_at || '') + '">' + says.esc(says.tx('Put the earlier one back')) + '</button>' : '';
   }
-  /** pressed once it asks, pressed again it does it; the page is then read again */
+  /** what happened is said in the server's words, and the page is read again */
+  function putBackDone(reply) {
+    if (reply && reply.message && typeof toast === 'function') toast(reply.message);
+    if (typeof rkLoad === 'function') rkLoad();
+  }
+  /** pressed once it asks, pressed again it does it */
   function putBack(button) {
     var says = view.say, paper = button.dataset.rkPutback.split('|');
     if (!button.dataset.sure) {
@@ -88,8 +97,8 @@
       return;
     }
     button.disabled = true;
-    api('paperPutBack', { body: { standard_key: paper[1], doc_key: paper[2] } }).then(
-      function () { if (typeof rkView === 'function') rkView(); },
+    api('paperPutBack', { body: { standard_key: paper[1], doc_key: paper[2], replaced_at: button.dataset.rkSeen } }).then(
+      putBackDone,
       function (failure) {
         button.disabled = false;
         button.textContent = typeof cbRefusalSaid === 'function' ? cbRefusalSaid(failure, says.tx('Not put back')) : says.tx('Not put back');
@@ -98,17 +107,17 @@
   }
   /** a month written by the server's locale in three letters, as every list writes it (app/date-forms.js): "Sept" is "Sep" */
   var shortMonths = function (text) { return typeof root.dateFormAligned === 'function' ? root.dateFormAligned(String(text), '') : String(text); };
-  /** the list's six columns; when it is due and the state are never left out for width; with little room the proof goes first, then the next step */
+  /** the list's six columns; the paper, when it is due, the state and the next step (the only way to renew from here) are never left out for width; with little room the proof goes first */
   function columns(says) {
     var column = function (key, label, prio, width, words) { return { key: key, label: says.tx(label), prio: prio, w: width, html: true, cell: function (one) { return words(one); } }; };
     var kept = function (made) { return Object.assign(made, { keep: true }); };
     return [
-      column('what', 'What', 1, 280, function (one) { return says.esc(shortMonths(says.tx(one.what))); }),
+      kept(column('what', 'What', 1, 240, function (one) { return says.esc(shortMonths(says.tx(one.what))); })),
       column('period', 'Period', 3, 120, function (one) { return says.esc(shortMonths(one.period || '')); }),
-      kept(column('due', 'Due', 2, 220, function (one) { return says.esc(dueWords(one, says)); })),
-      kept(column('state', 'State', 1, 180, function (one) { return '<span' + (one.state === 'not_in_order' ? ' class="rk-neg"' : '') + '>' + says.esc(stateWords(one, says)) + '</span>'; })),
+      kept(column('due', 'Due', 2, 190, function (one) { return says.esc(dueWords(one, says)); })),
+      kept(column('state', 'State', 1, 140, function (one) { return '<span' + (one.state === 'not_in_order' ? ' class="rk-neg"' : '') + '>' + says.esc(stateWords(one, says)) + '</span>'; })),
       column('proof', 'Proof', 4, 240, function (one) { return says.esc(proofWords(one, says)); }),
-      column('step', 'Next step', 3, 180, function (one) { return stepLink(one, says) + putBackButton(one, says); })
+      kept(column('step', 'Next step', 3, 150, function (one) { return stepLink(one, says) + putBackButton(one, says); }))
     ];
   }
   /** the rows of the pressed count, or all; a paper that neither applies to the shop nor is on record stands apart (server's word `other`) */
@@ -123,7 +132,7 @@
   /** the three counts, each the server's own and each a filter; a nought is not shown */
   function countsHtml(counts, says) {
     return '<div class="rk-counts" data-testid="rk-counts">' + COUNTS.filter(function (one) { return counts[one[0]]; }).map(function (one) {
-      return '<button type="button" class="btn" data-cbsid="BKS031-B13" data-rk-show="' + one[0] + '" aria-pressed="' + (view.show === one[0]) + '">' + says.esc(says.tx(one[1])) + ' <b>' + says.esc(String(counts[one[0]])) + '</b></button>';
+      return '<button type="button" class="btn" data-cbsid="BKS031-B13" data-rk-show="' + one[0] + '" aria-pressed="' + (view.show === one[0]) + '">' + says.esc(says.tx(countWords(one))) + ' <b>' + says.esc(String(counts[one[0]])) + '</b></button>';
     }).join(' ') + '</div>';
   }
   /** the list is put on the page after the part's words stand there */
