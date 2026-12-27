@@ -86,11 +86,13 @@ W.run('pl-months-room', async (w) => {
       return { ok, saw: s };
     });
     if (desk) {
-      await step('2-chart', 'with the chart open the table keeps room and the last row is reached', async () => {
-        await page.locator('[data-testid="plm-chart"]').click({ timeout: 8000 });
-        await page.waitForTimeout(1500);
-        const s = await page.evaluate(room);
-        return { ok: s.rowsTall >= 150 && s.lastRow && s.sideways <= 1, saw: s };
+      await step('2-chart', 'the chart stands whole in its frame, and the table comes back', async () => {
+        const choose = async (view) => { await page.locator('[data-testid="plm-by"]').click({ timeout: 8000 }); await page.locator('[data-testid="plm-by-' + view + '"]').click({ timeout: 8000 }); await page.waitForTimeout(1200); };
+        await choose('chart');
+        const s = await page.evaluate(() => { const frame = document.querySelector('[data-testid="pl-cols-chart"]'), box = frame && frame.getBoundingClientRect(); return { tall: box ? Math.round(box.height) : 0, sideways: document.documentElement.scrollWidth - window.innerWidth }; });
+        await page.screenshot({ path: path.join(SHOTS, 'pl-room-' + vp.width + '-2-chart-open.png') });
+        await choose('month');
+        return { ok: s.tall >= 150 && s.sideways <= 1, saw: s };
       });
       await step('3-large', 'the button in the page\'s own row opens the large window and Close brings the page back', async () => {
         await page.locator('[data-testid="plm-large"]').click({ timeout: 8000 });

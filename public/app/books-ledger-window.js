@@ -1,5 +1,6 @@
 /* app/books-ledger-window.js — one ledger's entries in a WINDOW over the Ledgers page: the control chart of one side, the calendar beside its lines, both sides' totals at the foot (LW25-32 and 36, 25 Dec 2026).
- * OWNS      CBLedgerWindow.open(code, from, to) · the side switch (Money out / Money in on a cash or bank ledger, Debit / Credit on every other) · All / Same day, same amount / the amount limits / Largest first · the foot
+ * OWNS      CBLedgerWindow.open(code, from, to) · the side switch (Money out / Money in on a cash or bank ledger, Debit / Credit on every other) · the foot
+ *           One row on top (top-row.js): the two sides, Group, Filters, Sort and a chip for each thing chosen; what they keep is books-ledger-window-narrow.js
  *           Group by day, weekday, month or customer from the Group button of top-row.js (switch word ledgergroup; kept on the device, cb_lw_group): a group is one line with its number of entries and total, a press opens its entries
  * CALLED BY cap-books-focus.js: the ledger box's own open button, only with bookForm('ledgerwin') on; tests e2e/books-ledger-window.test.cjs
  * FLOW      bkDrillReadAll(account) ──▶ sides ──▶ chart (CBDraw.control) + calendar (CBDraw.calendar) + lines, tied by day ──▶ foot
@@ -14,7 +15,7 @@
   var ID = 'lw_sheet';
   /* cash and bank ledgers, as the page's own kural names them */
   var CASH_CODE = /^1[45]/;
-  var START = { only: 'all', over: '', under: '', side: 'above', sort: 'date', seen: '', group: '' };
+  var START = { only: 'all', over: '', under: '', side: 'above', sort: 'date', seen: '', group: '', days: null };
   var GROUP_KEY = 'cb_lw_group';
   var GROUPS = ['day', 'weekday', 'month', 'party'];
   /* what is open now: the reply, which side, and what the person narrowed it to */
@@ -54,23 +55,11 @@
     return out;
   }
 
-  /** the typed amount in minor units; null when the box is empty or is not an amount */
-  function typed(text) {
-    var clean = String(text || '').trim();
-    if (!/^\d+(\.\d+)?$/.test(clean)) return null;
-    var minor = moneyUnit().toMinor(Number(clean), view.currency);
-    return minor > 0 ? minor : null; /* sum-ok: a test on a typed limit, nothing is added */
-  }
-
-  /** the side's lines the person asked for, in the order asked: At least keeps >=, Under keeps < */
-  function shownLines(lines, state, dup) {
-    var least = typed(state.over), most = typed(state.under);
-    var kept = lines.filter(function (entry) {
-      if (state.only === 'twins' && !dup[entry.key]) return false;
-      return (least === null || entry.minor >= least) && (most === null || entry.minor < most); /* sum-ok: a compare with a typed limit */
-    });
-    return state.sort === 'amount' ? kept.slice().sort(function (one, two) { return two.minor - one.minor; }) : kept; /* sum-ok: ordering by amount */
-  }
+  /** what narrows and orders the lines has its own file */
+  var narrow = function () { return root.CBLedgerNarrow || require('./books-ledger-window-narrow.js'); };
+  var topPart = function () { return root.CBTopRow || (typeof require === 'function' ? require('./top-row.js') : null); };
+  var typed = function (text) { return narrow().typed(text, view.currency); };
+  var shownLines = function (lines, state, dup) { return narrow().shown(lines, state, dup, view.currency); };
 
   var total = function (lines) { return moneyUnit().sumMinor(lines, view.currency, function (entry) { return entry.minor; }); }; /* sum-ok: the server's own line amounts, added once through the money unit */
 
@@ -79,32 +68,17 @@
     return '<button data-cbsid="' + code + '" type="button" class="seg2-btn" data-testid="' + testid + '" ' + data + ' aria-pressed="' + on + '" onclick="CBLedgerWindow.press(this.dataset)">' + escape(words) + '</button>';
   }
 
-  /** the title, the period and, beside them, the two sides with their counts; Close alone at the far end */
   /** a day from the one date helper: 'short' in rows (02 Jan 27), 'full' in the title; a page without the written forms keeps the shop's own order */
   function dayWords(value, form) {
     return typeof root.shopDay === 'function' ? root.shopDay(value, form) : root.bkDate(value);
   }
 
   function headHtml() {
-    var switches = view.sides.map(function (side) {
-      return press('BKS014-C36', 'ledger-window-side', 'data-what="ledger" data-value="' + side.key + '"', side.key === view.side.key, wording(side.words) + ' · ' + linesOf(view.reply, side).length);
-    }).join('');
     var account = view.reply.account || {};
     var period = fill('{from} to {to}', { from: dayWords(view.from, 'full'), to: dayWords(view.to, 'full') });
     var whose = root.CBBooksSheet && root.CBBooksSheet.line ? root.CBBooksSheet.line(period, view.currency) : period; /* business · period · currency */
     return '<div class="bgw-head lw-top"><span class="lw-title"><b data-testid="ledger-window-title">' + escape(view.code + ' ' + (account.name || '')) + '</b> <small data-testid="ledger-window-whose">' + escape(whose) + '</small></span>' +
-      '<span class="bgb-views" role="group" aria-label="' + escape(wording('Side')) + '">' + switches + '</span>' +
       '<button data-cbsid="CMP005" type="button" class="bks-btn lw-close" data-testid="ledger-window-close" data-what="close" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording('Close')) + '</button></div>';
-  }
-
-  /** one amount box, At least or Under */
-  function boxHtml(field, label) {
-    return '<label class="bulk-day">' + escape(wording(label)) + ' ' + root.CBUiMoney.input({ id: 'lw_' + field, tid: 'ledger-window-' + field, text: view.state[field], cur: view.currency, ph: wording(label), extra: 'data-cbsid="BKS014-C37" data-what="' + field + '" onchange="CBLedgerWindow.typed(this)"' }) + '</label>';
-  }
-
-  /** choices that stand together, in the look the bank page gives such a row (bank-hub.css .bgb-views), pressed state included */
-  function choices(label, buttons) {
-    return '<span class="bgb-views" role="group" aria-label="' + escape(wording(label)) + '">' + buttons + '</span>';
   }
 
   var groupable = function () { return typeof root.bookForm === 'function' && root.bookForm('ledgergroup'); };
@@ -147,9 +121,7 @@
     var groups = Array.from(held.values());
     groups.forEach(function (group) { group.minor = total(group.lines); });
     return groups.sort(function (one, two) {
-      if (!one.key !== !two.key) return one.key ? -1 : 1;
-      if (sort === 'amount' && one.minor !== two.minor) return two.minor - one.minor; /* sum-ok: ordering by the groups' own totals */
-      return by === 'party' ? one.name.localeCompare(two.name) : one.key.localeCompare(two.key);
+      return narrow().groupOrder(one, two, sort, by);
     });
   }
 
@@ -173,30 +145,28 @@
     }).join('');
   }
 
-  /** the Group button (top-row.js); when the period was not read whole, one sentence instead */
-  function groupChoicesHtml() {
-    if (!groupable() || !root.CBTopRow) return '';
-    if (view.reply.next) return '<span class="bd-why" data-testid="ledger-window-nogroup">' + escape(wording('Too many entries to group here. Choose a shorter period.')) + '</span>';
-    var options = [['', wording('Not grouped')], ['day', wording('Day')], ['weekday', wording('Weekday')], ['month', wording('Month')], ['party', wording(partyWord())]];
-    return root.CBTopRow.html({ testid: 'ledger-window-top', menus: [{ key: 'group', testid: 'ledger-window-group-by', label: wording('Group'), value: view.state.group, options: options }] });
-  }
-
   /** the heading of the entry list: how many entries are listed and how much they add up to */
   function countHtml(all, shown) {
     var sum = amount(total(shown)), count = shown.length === all.length ? root.txn('{count} entry', '{count} entries', all.length, {}) + ' · ' + sum : fill('{shown} of {all} entries · {total}', { shown: shown.length, all: all.length, total: sum });
     return '<div class="lw-head"><b data-testid="ledger-window-count">' + escape(count) + '</b>' + (view.state.only === 'twins' ? ' <small class="bd-why">' + escape(wording('Same day, same amount and the same words.')) + '</small>' : '') + '</div>';
   }
 
-  /** what the person can narrow the side to */
-  function filtersHtml() {
-    var state = view.state;
-    var only = press('BKS014-C36', 'ledger-window-all', 'data-what="only" data-value="all"', state.only === 'all', wording('All')) +
-      press('BKS014-C36', 'ledger-window-twins', 'data-what="only" data-value="twins"', state.only === 'twins', wording('Same day, same amount'));
-    var largest = press('BKS014-C36', 'ledger-window-largest', 'data-what="sort" data-value="' + (state.sort === 'amount' ? 'date' : 'amount') + '"', state.sort === 'amount', wording('Largest first'));
-    return '<div class="bgw-filters">' + groupChoicesHtml() + choices('Show', only) +
-      '<button data-cbsid="BKS014-C37" type="button" class="bks-btn" data-testid="ledger-window-swap" data-what="swap" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording(state.side === 'below' ? 'Keep under the line' : 'Keep above the line')) + '</button>' +
-      '<span class="bulk-filters">' + boxHtml('over', 'At least') + boxHtml('under', 'Under') + '</span>' +
-      '<span class="lw-order">' + choices('Sort by', largest) + '</span></div>';
+  /** the Group menu; when the period was not read whole, none (groupSaidHtml says why) */
+  function groupMenus() {
+    if (!groupable() || view.reply.next) return [];
+    var options = [['', wording('Not grouped')], ['day', wording('Day')], ['weekday', wording('Weekday')], ['month', wording('Month')], ['party', wording(partyWord())]];
+    return [{ key: 'group', testid: 'ledger-window-group-by', label: wording('Group'), value: view.state.group, options: options }];
+  }
+  var groupSaidHtml = function () { return groupable() && view.reply.next ? '<span class="bd-why" data-testid="ledger-window-nogroup">' + escape(wording('Too many entries to group here. Choose a shorter period.')) + '</span>' : ''; };
+
+  /** the one row under the title: the two sides, then Group, Filters, Sort and what is chosen as chips */
+  function rowOnTopHtml() {
+    var switches = view.sides.map(function (side) {
+      return press('BKS014-C36', 'ledger-window-side', 'data-what="ledger" data-value="' + side.key + '"', side.key === view.side.key, wording(side.words) + ' · ' + linesOf(view.reply, side).length);
+    }).join('');
+    var context = { state: view.state, currency: view.currency, amount: amount, press: press };
+    var row = topPart() ? topPart().html({ testid: 'ledger-window-top', menus: groupMenus().concat(narrow().menus(context)), chips: narrow().chips(context) }) : '';
+    return '<div class="bgw-filters lw-bar"><span class="bgb-views" role="group" aria-label="' + escape(wording('Side')) + '">' + switches + '</span>' + row + groupSaidHtml() + '</div>';
   }
 
   /** one dot an entry of this side; the usual and limit lines are read from every entry of the side (no limit under 20) */
@@ -299,9 +269,16 @@
     view.mixed = new Set(all.map(function (entry) { return otherAccount(entry.line); })).size > 1;
     var by = grouping();
     var rows = (by ? groupsHtml(shown, dup, by) : shown.map(function (entry) { return rowHtml(entry, dup); }).join('')) || '<p class="cbcal-note">' + escape(wording('No entries to show.')) + '</p>';
-    return '<div class="bgw-box" data-testid="ledger-window">' + headHtml() + filtersHtml() + chartHtml(all, shown) +
-      '<div class="bgw-mid"><div class="bgc-split"><div class="bgc-grid"><div class="bgc-cal">' + calendarHtml(shown) + '</div><div class="bgc-side">' + countHtml(all, shown) + '<div class="bgc-list" data-testid="ledger-window-list" tabindex="0" aria-label="' + escape(wording('Entries')) + '">' + rows + '</div></div></div></div></div>' +
+    return '<div class="bgw-box" data-testid="ledger-window">' + headHtml() + rowOnTopHtml() + chartHtml(all, shown) +
+      '<div class="bgw-mid"><div class="bgc-split"><div class="bgc-grid"><div class="bgc-cal">' + calendarHtml(shown) + '</div><div class="bgc-side">' + countHtml(all, shown) + narrow().headingHtml(view.state.sort) + '<div class="bgc-list" data-testid="ledger-window-list" tabindex="0" aria-label="' + escape(wording('Entries')) + '">' + rows + '</div></div></div></div></div>' +
       footHtml() + '</div>';
+  }
+
+  /** how to find again, after a redraw, the control that has the keyboard: '' when it is not in the window */
+  function focusMark(node) {
+    var active = node.contains(root.document.activeElement) ? root.document.activeElement.dataset : null;
+    if (!active || !active.testid) return '';
+    return '[data-testid="' + active.testid + '"]' + (active.value ? '[data-value="' + active.value + '"]' : '');
   }
 
   /** draw it again where it stands: the panes keep their place, the control pressed keeps the keyboard */
@@ -309,14 +286,21 @@
     var node = root.document.getElementById(ID);
     if (!node || !view || !view.reply) return;
     var kept = ['.bgc-cal', '.bgc-list'].map(function (css) { var pane = node.querySelector(css); return pane ? pane.scrollTop : 0; });
-    var active = node.contains(root.document.activeElement) ? root.document.activeElement.dataset : null;
-    var mark = active && active.testid ? '[data-testid="' + active.testid + '"]' + (active.value ? '[data-value="' + active.value + '"]' : '') : '';
+    var mark = focusMark(node);
+    var openKey = root.CBTopRow ? root.CBTopRow.openKey(node) : '';
     node.innerHTML = bodyHtml();
+    fillPanel(node, openKey);
     node.querySelector('.bgc-list').__tReply = view.reply; /* bkTLineAt reads the pressed line from here */
     ['.bgc-cal', '.bgc-list'].forEach(function (css, at) { node.querySelector(css).scrollTop = kept[at]; });
     tiePanes(node);
     var back = mark && node.querySelector(mark);
     if (back) back.focus({ preventScroll: true });
+  }
+
+  /** the Days ticks go into the Filters popup, and a popup that stood open stays open over the redraw */
+  function fillPanel(node, openKey) {
+    narrow().daysControl(node, view.state, linesOf(view.reply, view.side), function (choice) { pressed({ what: 'days', value: choice }); }, paint);
+    if (openKey && root.CBTopRow) root.CBTopRow.reopen(node, openKey);
   }
 
   /** the calendar and the list move together (month-follow.js, shared with the payments window); in amount order the list stays where it is */
@@ -359,6 +343,7 @@
     else if (data.what === 'fold') { var group = view.groups[Number(data.value)]; view.opened[group.key] = !group.open; }
     else if (data.what === 'group') { Object.assign(view, { opened: {} }); Object.assign(view.state, { group: data.value, seen: '' }); /* a new grouping starts closed: no day is chosen */ keepGroup(data.value); }
     else if (data.what === 'ledger') Object.assign(view, { side: view.sides.filter(function (side) { return side.key === data.value; })[0], state: Object.assign({}, START, { group: view.state.group }), opened: {} });
+    else if (data.what === 'unset') view.state[data.value] = START[data.value];
     else view.state[data.what] = data.value;
   }
 
@@ -422,6 +407,8 @@
     return !!root.document.getElementById(ID) && root.document.querySelectorAll('dialog[open]').length < 2;
   }
 
+  var popupOpen = function () { var node = root.document.getElementById(ID); return !!(node && node.querySelector && root.CBTopRow && root.CBTopRow.openKey(node)); };
+
   /** the ways out, set once a page: Escape through the shared helper (sheet-keys.js CBSheetKeys), an opened entry first and then the window; the browser's Back */
   function waysOut() {
     if (waysSet) return;
@@ -429,7 +416,7 @@
     var nowhere = function () { return null; };
     root.addEventListener('popstate', close);
     if (!root.CBSheetKeys) return;
-    root.CBSheetKeys.exit(null, { over: true, open: onTop, close: close, opener: nowhere });
+    root.CBSheetKeys.exit(null, { over: true, open: function () { return onTop() && !popupOpen(); }, close: close, opener: nowhere }); /* an open popup of the top row answers Escape itself */
     root.CBSheetKeys.exit(null, { over: true, open: function () { return onTop() && !!openedEntry(); }, close: function () { root.bkTClose(openedEntry().previousElementSibling); }, opener: nowhere });
   }
 
@@ -450,7 +437,7 @@
     node.addEventListener('click', function (event) { if (event.target === node || event.target.closest('.tac-open a, .tac-open button')) close(); }); /* a link of an opened entry acts on the page behind */
     waysOut();
     root.document.body.appendChild(node);
-    parts().then(function () { if (root.CBTopRow) root.CBTopRow.bind(node, { pick: function (menu, value) { pressed({ what: menu, value: value }); }, remove: function (key) { pressed({ what: key, value: '' }); } }); });
+    parts().then(function () { if (root.CBTopRow) root.CBTopRow.bind(node, { pick: function (menu, value) { pressed({ what: menu, value: value }); }, remove: function (key) { pressed({ what: 'unset', value: key }); } }); });
     return node;
   }
 
@@ -459,14 +446,14 @@
     return '<div class="bgw-box"><div class="bgw-head"><span class="grow"><b>' + escape(view.code) + '</b></span><button data-cbsid="CMP005" type="button" class="bks-btn" data-testid="ledger-window-close" data-what="close" onclick="CBLedgerWindow.press(this.dataset)">' + escape(wording('Close')) + '</button></div><p class="bd-why" role="status">' + escape(words) + '</p></div>';
   }
 
-  /** the shared top row (top-row.js), loaded once, with the first window */
-  var rowLoading = null;
-  function topRow() {
-    if (root.CBTopRow || !root.document) return Promise.resolve();
-    return rowLoading || (rowLoading = new Promise(function (done) {
+  /** the window's own further files (the shared top row, what narrows the lines), each loaded once with the first window */
+  var loading = {};
+  function part(name, global) {
+    if (root[global] || !root.document) return Promise.resolve();
+    return loading[name] || (loading[name] = new Promise(function (done) {
       var node = root.document.createElement('script');
-      node.src = '/app/top-row.js?v=' + (typeof root.CB_BUILD !== 'undefined' ? root.CB_BUILD : '');
-      node.onload = node.onerror = function () { done(); }; /* a part that did not load leaves the window without the button, never without the entries */
+      node.src = '/app/' + name + '?v=' + (typeof root.CB_BUILD !== 'undefined' ? root.CB_BUILD : '');
+      node.onload = node.onerror = function () { done(); }; /* a part that did not load leaves the window without the row, never without the entries */
       root.document.head.appendChild(node);
     }));
   }
@@ -474,7 +461,7 @@
   /** the scripts the window draws with: the chart and calendar, and the same-day rule of the bank page */
   function parts() {
     var rest = root.CBLate ? Promise.all([root.CBLate.ready('overview'), root.CBLate.ready('bank')]) : Promise.resolve();
-    return Promise.all([rest, topRow()]);
+    return Promise.all([rest, part('top-row.js', 'CBTopRow'), part('books-ledger-window-narrow.js', 'CBLedgerNarrow')]);
   }
 
   /** open the window on one ledger for one period: every entry of the period is read before anything is drawn */

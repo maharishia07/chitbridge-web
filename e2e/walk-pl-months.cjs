@@ -105,7 +105,8 @@ W.run('pl-months', async (w) => {
       });
       await step('3-whole', 'Whole period: the statement as one column', async () => {
         await page.locator('[data-testid="ledger-window-close"]').click({ timeout: 8000 });
-        await page.selectOption('#plm_by', 'whole');
+        await page.locator('[data-testid="plm-by"]').click({ timeout: 8000 });
+        await page.locator('[data-testid="plm-by-whole"]').click({ timeout: 8000 });
         await page.waitForSelector('[data-testid="pl-table"]', { timeout: 15000 });
         const s = await seen();
         return { ok: s.columns === 0 && /2,536,340\.48/.test(s.profit), saw: s };
@@ -128,9 +129,21 @@ W.run('pl-months', async (w) => {
         await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
         return { ok: s.light >= 4.5 && s.dark >= 4.5, saw: s };
       });
-      await step('5-refused', 'a read that is refused is said in words, never an empty page', async () => {
+      await step('5-chart', 'the chart draws the marked figure, and a press on another draws that', async () => {
+        await page.locator('[data-testid="plm-by"]').click({ timeout: 8000 });
+        await page.locator('[data-testid="plm-by-chart"]').click({ timeout: 8000 });
+        await page.waitForSelector('[data-testid="pl-cols-chart"]', { timeout: 15000 });
+        const drawn = () => page.evaluate(() => ({ marked: Array.from(document.querySelectorAll('.plm-tile[aria-pressed="true"]')).map((one) => one.getAttribute('data-testid')).join(), title: (document.querySelector('[data-testid="pl-cols-chart-title"]') || {}).textContent || '' }));
+        const first = await drawn();
+        await page.locator('[data-testid="plm-income"]').click({ timeout: 8000 });
+        await page.waitForTimeout(500);
+        const second = await drawn();
+        return { ok: first.marked === 'plm-profit' && /Profit by month/.test(first.title) && second.marked === 'plm-income' && /Income by month/.test(second.title), saw: { first, second } };
+      });
+      await step('6-refused', 'a read that is refused is said in words, never an empty page', async () => {
         await page.route('**/api/books/pl**', (route) => J(route, 403, { error: 'not for this sign-in' }));
-        await page.selectOption('#plm_by', 'month');
+        await page.locator('[data-testid="plm-by"]').click({ timeout: 8000 });
+        await page.locator('[data-testid="plm-by-month"]').click({ timeout: 8000 });
         await page.waitForTimeout(1500);
         const words = await page.evaluate(() => (document.getElementById('bk_body') || {}).textContent || '');
         await page.unroute('**/api/books/pl**');

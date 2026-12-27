@@ -113,7 +113,8 @@ W.run('ledger-window-tie', async (w) => {
     /* Group by (26 Dec): 40 entries of 5,400.00 by month (five groups of 8, 1,080.00 each) and by name; Acme Cafe holds entries 1, 4 and 7 of each month = 390.00 a month, 1,950.00 */
     const groups = () => page.evaluate(() => ({ groups: [...document.querySelectorAll('[data-testid="ledger-window-group"]')].map((g) => [g.children[0].textContent, g.children[1].textContent, g.children[2].textContent]), rows: document.querySelectorAll('[data-testid="ledger-window-row"]').length, count: document.querySelector('[data-testid="ledger-window-count"]').textContent, sideways: document.documentElement.scrollWidth - window.innerWidth }));
     await step('6-by-month', 'grouped by month, one group opened: its entries under it', async () => {
-      await page.locator('[data-testid="ledger-window-group-month"]').click({ timeout: 8000 });
+      await page.locator('[data-testid="ledger-window-group-by"]').click({ timeout: 8000 });
+      await page.locator('[data-testid="ledger-window-group-by-month"]').click({ timeout: 8000 });
       await page.locator('[data-testid="ledger-window-group"]', { hasText: 'Sep 2026' }).click({ timeout: 8000 });
       await page.waitForTimeout(400);
       const seen = await groups();
@@ -121,8 +122,10 @@ W.run('ledger-window-tie', async (w) => {
       return verdict(seen.groups.length === 5 && seen.groups.every((g) => /1,080\.00/.test(g[2])) && seen.rows === 8 && /5,400\.00/.test(seen.count) && seen.sideways <= 1, seen);
     });
     await step('7-by-name', 'grouped by name, largest first; no name last; the same total; kept after closing', async () => {
-      await page.locator('[data-testid="ledger-window-group-party"]').click({ timeout: 8000 });
-      await page.locator('[data-testid="ledger-window-largest"]').click({ timeout: 8000 });
+      await page.locator('[data-testid="ledger-window-group-by"]').click({ timeout: 8000 });
+      await page.locator('[data-testid="ledger-window-group-by-party"]').click({ timeout: 8000 });
+      await page.locator('[data-testid="ledger-window-sort"]').click({ timeout: 8000 });
+      await page.locator('[data-testid="ledger-window-sort-amount"]').click({ timeout: 8000 });
       await page.waitForTimeout(400);
       const seen = await groups();
       const kept = await page.evaluate(() => localStorage.getItem('cb_lw_group'));

@@ -412,18 +412,18 @@
     columns(I).forEach(function (item) {
       by[item.key] = item;
     });
-    var act = keys.filter(function (item) {
+    var cardActs = keys.filter(function (item) {
       return (by[item] || {}).cardAct;
     }); /* a column that is the card's action line (a link to what changed) is not counted against cardMax: drawn under the fields, hidden when empty */
     var keep = keys
       .filter(function (item) {
-        return act.indexOf(item) < 0;
+        return cardActs.indexOf(item) < 0;
       })
       .sort(function (first, second) {
         return ((by[first] || {}).prio || 99) - ((by[second] || {}).prio || 99);
       })
       .slice(0, max)
-      .concat(act);
+      .concat(cardActs);
     return keys.filter(function (item) {
       return keep.indexOf(item) < 0;
     });
@@ -1352,7 +1352,7 @@ ctx.h = needsHTML(list) +
         ' ▾' +
         (ctx.fn ? ' <span class="badge">' + ctx.fn + '</span>' : '') +
         '</button>' +
-        (list.pop === 'filt' ? filtPop(list, ctx.sorts) : '') +
+        (list.pop === 'filt' ? filtPop(list, ctx.o.toprow ? [] : ctx.sorts) : '') + /* a list with a top row says its order there */
         '</span>';
     }
     ctx.narrow = isNarrowList(list);
@@ -1360,8 +1360,9 @@ ctx.groupHtml = groupToolsHTML(list, ctx.k);
   }
   /** paintToolsBar, step 4 of 7 (part 4, lines 1559-1569 of the one function): runs on, nothing here ends the call */
   function paintToolsBarStep4(list, ctx) {
-    if (!ctx.narrow) ctx.h += ctx.groupHtml;
-    ctx.h += viewToolsHTML(list, ctx.k, ctx.tids, ctx.tl, ctx.narrow ? ctx.groupHtml : null);
+    if (ctx.o.toprow) ctx.h += topRowHTML(list, ctx.sorts);
+    else if (!ctx.narrow) ctx.h += ctx.groupHtml;
+    ctx.h += viewToolsHTML(list, ctx.k, ctx.tids, ctx.tl, ctx.narrow && !ctx.o.toprow ? ctx.groupHtml : null);
     if (ctx.tl.count !== false)
       ctx.h +=
         '<span class="cbl-count" id="cbl-count-' +
@@ -1371,6 +1372,23 @@ ctx.groupHtml = groupToolsHTML(list, ctx.k);
         '" aria-live="polite">' +
         esc(countText(list, ctx.m)) +
         '</span>';
+  }
+  /** the list's grouping and order, with the page's own dropdowns, as the one top row (list-top-row.js) */
+  function topRowHTML(list, sorts) {
+    var say = function (words) { return T(list, words); };
+    root.CBListTopRow.bind(list.el, function (key, value) { chooseOnRow(list, key, value); });
+    return root.CBListTopRow.html(list.o, { group: groupMode(list), sort: curSort(list), sorts: sorts, t: say });
+  }
+  /** a pick on the top row: the list keeps its grouping and order, the page keeps its own */
+  function chooseOnRow(list, key, value) {
+    if (key !== 'group' && key !== 'sort') return list.o.toprow.pick(key, value);
+    var current = curSort(list);
+    if (key === 'group') list.s.group = value;
+    else list.s.sort = { key: value, dir: current && current.key === value ? -current.dir : 1 };
+    resetLimit(list);
+    saveChoices(list);
+    paintTools(list);
+    paintList(list);
   }
   /** bulkAlways (ASSIGN-W2, I2): the tick column is always there; the bar appears on the first tick, says the count ONCE, carries the actions without a count each, and stays after an action so the next group can be ticked */
   function alwaysBarHtml(list, ctx) {
@@ -2996,5 +3014,5 @@ ctx.pin = cols.filter(function (item) {
   root.CBListParts.wire.bind({ closePop: closePop, colByKey: colByKey, cssId: cssId, hasNext: hasNext, head: head, isOpen: isOpen, minW: minW, onClick: onClick, openRow: openRow, paintList: paintList, paintTools: paintTools, query: query, refocusRz: refocusRz, resetLimit: resetLimit, resize: resize, safe: safe, saveChoices: saveChoices, setQ: setQ, shownCols: shownCols, shownKeys: shownKeys, template: template, toggleRow: toggleRow, topKey: topKey, widthOf: widthOf });
   wire = root.CBListParts.wire.wire;
 
-  root.CBList = { textHas: textHas, reform: reform, isPhone: isPhone, onPhoneChange: onPhoneChange, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager, moreControl: moreControl };
+  root.CBList = { textHas: textHas, reform: reform, isPhone: isPhone, onPhoneChange: onPhoneChange, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager, moreControl: moreControl, injectCss: injectCss };
 })(typeof window !== 'undefined' ? window : this);

@@ -1,21 +1,27 @@
 /* place-plmonths.css — the new Profit and loss (place-plmonths.js): the name column stays while the months scroll sideways, the profit row stays at the foot. Every rule is under .plm. */
 .plm { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto }
-.plm-sum { display: flex; flex-wrap: wrap; gap: 4px 26px; align-items: baseline; margin: 4px 0 10px }
-.plm-sum b { font-size: 19px }
-.plm-quiet { color: var(--grey); font-size: var(--fs-1) }
+.plm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 4px 0 8px }
+.plm-tile { text-align: left; font: inherit; color: inherit; cursor: pointer; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px }
+.plm-tile[aria-pressed="true"] { border-color: var(--green-d); background: var(--green-t) }
+.plm-tile span, .plm-tile b, .plm-tile small { display: block }
+.plm-tile b { font-size: 24px; line-height: 1.25 }
+.plm-tile small { color: var(--muted); font-size: var(--fs-1) }
+.plm-tile small span { display: inline }
+.plm-part { display: flex; flex-direction: column; min-height: 0; flex: 0 1 auto }
+.plm .cb-chart-frame .cb-cv-select { display: none } /* the chart's form is chosen in the row */
 .plm .bk-scroll { overflow: auto; min-height: 0; flex: 0 1 auto }
 /* the table stands inside .plm, not straight in #bk_body, so the page says the column layout here: only the rows scroll; with the chart open and a short window the part under the title scrolls and the table keeps room */
 @media screen and (min-width: 701px) {
   .content > #bk_body:has(> .plm) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column }
   .plm { overflow: auto }
-  .plm .bk-scroll { min-height: 180px }
+  .plm .plm-part { min-height: 180px }
+  .plm .plm-part > .bk-scroll { min-height: 0 }
+  .plm .plm-part:has(> .cb-chart-frame) { flex-shrink: 0 }
 }
 .plm .bk-st th:first-child, .plm .bk-st td:first-child { position: sticky; left: 0; background: var(--card) }
 .plm .bk-st tr.bk-profit td { position: sticky; bottom: 0; background: var(--card); border-top: 2px solid var(--line) }
 .plm .bk-st td.num, .plm .bk-st th.num { white-space: nowrap }
 /* the choices in the title line (bkTitleMore): every box as wide as its words, one row on a laptop window, and the title bar as tall as what it holds; Print is inside Export there ("Print or save as PDF") */
 .titlebar:has(.title-more [data-testid="pl-bar"]) { flex: 0 0 auto }
-.title-more [data-testid="pl-bar"] { margin: 0; gap: 4px }
-.title-more [data-testid="pl-bar"] .inp { width: auto; max-width: none; padding-inline: 6px } /* a choice box is as wide as its longest choice: no words are cut */
-@media screen and (min-width: 701px) and (max-width: 1280px) { .title-more [data-testid="pl-print"] { display: none } }
-@media print { .plm .bk-scroll { overflow: visible } }
+.title-more [data-testid="pl-bar"] .inp { width: auto; max-width: none; padding-inline: 6px }
+@media print { .plm .bk-scroll { overflow: visible } .plm-row { display: none } }

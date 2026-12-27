@@ -46,4 +46,34 @@ assert.ok(after.includes('>Jul 26<') && after.includes('% of income') && after.i
 assert.strictEqual(6000 + 26000, 32000, 'the months make the total');
 assert.strictEqual(cells(after), cells(before) + 6, 'one more cell on the head, each ledger, each total and the profit row');
 ok('the month table gains "% of income" from the server\'s shares, and only with the new look');
+
+/* THE ONE ROW (drawing of 27 Dec): the period list, what is asked, what each view offers, the three figures, what a press shows */
+const periods = (global.tx = (s) => s, page.periods('2026-12-27', '2026-07-01'));
+assert.deepStrictEqual(periods.map((item) => item[0]), ['ytd:0', 'quarter:0', 'quarter:-1', 'mtd:0', 'mtd:-1', 'mtd:-2', 'mtd:-3', 'mtd:-4', 'mtd:-5', 'year:0', 'custom']);
+assert.strictEqual(periods[3][1], 'Dec 2026');
+assert.strictEqual(periods[8][1], 'Jul 2026');
+assert.deepStrictEqual(page.periods('2026-12-27', '2026-07-01', '2023-08-15').slice(9), [['year:0', 'Last year'], ['year:-1', 'Jul 2024 – Jun 2025'], ['year:-2', 'Jul 2023 – Jun 2024'], ['custom', 'Other dates']], 'each older year the books hold');
+global.BK_PL = { preset: 'ytd', step: 0, compare: 'year' };
+global.bkPlQuery = () => ({ compare: global.BK_PL.compare, preset: global.BK_PL.preset, step: global.BK_PL.step });
+assert.deepStrictEqual(page.queryFor('month'), { query: { compare: 'none', preset: 'ytd', step: 0 }, by: 'month' }, 'months are never compared');
+assert.strictEqual(page.queryFor('whole').query.compare, 'year');
+assert.strictEqual(page.queryFor('chart').by, 'month');
+global.BK_PL = { preset: 'mtd', step: -1, compare: 'period' };
+assert.strictEqual(page.queryFor('month').query.compare, 'period', 'one month reads as a whole period');
+assert.strictEqual(page.queryFor('chart').query.compare, 'none');
+global.bkToday = () => '2026-12-27';
+global.bkFyFrom = () => '2026-07-01';
+global.bkBooksStart = () => '';
+global.cbStoreRead = () => null;
+assert.deepStrictEqual(page.menus('month').map((menu) => menu.key), ['period', 'view', 'download']);
+assert.deepStrictEqual(page.menus('chart').map((menu) => menu.key), ['period', 'view', 'type', 'download']);
+assert.strictEqual(page.menus('month')[0].value, 'mtd:-1');
+Object.assign(global, { esc: String, bkSharePct: (bp) => bp / 100 + '%', bkProfitWord: () => 'Profit', bkProfitShown: (m) => m, bkMoney: (m) => 'A$' + m });
+const tiles = page.tilesHTML(Object.assign({ currency: 'AUD', compare: { profit_minor: 100, total_income_minor: 200, total_expense_minor: 100 } }, reply));
+['plm-income', 'plm-expense', 'plm-profit', 'plm-was', 'A$40000', 'A$8000', 'A$32000', '20% of income', 'before income tax', 'was A$100'].forEach((mark) => assert.ok(tiles.includes(mark), mark));
+const kinds = ['income', 'group', 'line', 'total', 'expense', 'group', 'line', 'group', 'line', 'total', 'result'];
+assert.deepStrictEqual(page.rowsShown(kinds, '', {}), [true, false, true, true, true, true, true, true, true, true, true], 'a lone subgroup says no name of its own');
+assert.deepStrictEqual(page.rowsShown(kinds, 'income', {}), [true, false, true, true, false, false, false, false, false, false, false]);
+assert.deepStrictEqual(page.rowsShown(kinds, 'profit', { expense: true }), [true, false, true, true, true, false, false, false, false, true, true]);
+ok('one row, three figures and the rows a press leaves');
 console.log(ran + ' checks passed');

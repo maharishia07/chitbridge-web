@@ -2820,6 +2820,7 @@ function bkDvMount(el) {
   return CBList.mount(el, {
     key: 'daybook',
     preset: preset || undefined,
+    toprow: dayLib ? dayLib.topRow() : null /* switch part 'daybookrow': Group, Sort and View as are dropdowns in the list's one line */,
     /* W15-116 / W15-117: ⚑ Needs you — the server's count over the range (/attention: no tax invoice, or an open query); the row's own flag and mark say which; Next › opens the next entry's evidence or query */
     needs: bkDvNeeds(),
     t: tx,
@@ -4184,8 +4185,9 @@ async function bkTB(body) {
   var asOf = bkTbDay();
   BK.tbDay = '';
   await bkTbLineLoaded();
+  if (window.CBTbRow) CBTbRow.prepare(); /* the one-row form opens with no comparison */
   try {
-    var reply = BK.tbLast = await api('booksTB', { query: { asOf: asOf, compare: bkTbKind() } }); /* the Export pick reads what is on screen */
+    var reply = BK.tbLast = await api('booksTB', { query: window.CBTbRow ? CBTbRow.query(asOf) : { asOf: asOf, compare: bkTbKind() } }); /* the Export pick reads what is on screen */
     var currency = reply && reply.currency;
     var comparison = bkTbComparison(reply); /* leader-compare #2: the same day last year, the server's read (null in the first year of the books), shown unless the person picks Compare: nothing (ACC-471) */
     var monthly = bkTbMonthly(comparison); var moved = bkTbMoved(reply, comparison); /* the 12 months draw their own columns; the line's file was awaited above */
@@ -4195,6 +4197,7 @@ async function bkTB(body) {
       })
       .join('');
     var ok = !!reply.balanced; /* DUP-A8: the server's own verdict (routes/books.js /trial-balance balanced), never a browser compare of the two totals */
+    if (window.CBTbRow && CBTbRow.on()) return CBTbRow.paint(body, { reply: reply, asOf: asOf, currency: currency, comparison: comparison, monthly: monthly, moved: moved, ok: ok });
     body.innerHTML =
       bkStmtCss() + '<style>.bktab .bk-over td{background:var(--amber-t)}</style>' +
       bkTbBarHTML(asOf, ok, bkShownAsAt(reply), currency) +

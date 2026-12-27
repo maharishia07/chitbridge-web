@@ -328,7 +328,7 @@
         );
       })
       .join('');
-    return frame(body, points.length * row, opts);
+    return frame(body + (CBDraw.axis ? CBDraw.axis.side(zero.toFixed(1), 0, points.length * row) : ''), points.length * row, opts);
   }
   /** the scale rounds up past the highest column, so the plot grows by the same share and no column gets shorter than its words */
   function keepBars(list, options) {
@@ -353,7 +353,7 @@
   var MONTH_ROOM = 40, SIDE_ROOM = 60; /* a narrow page: the least one month and the side amounts take, at the page's own letter size */
   /** while the months scroll sideways the side amounts stay: a copy of them lies over the left edge */
   function keepSide(body, drawing) {
-    var texts = drawing.querySelectorAll('[data-axis="amount"]'), doc = body.ownerDocument;
+    var texts = drawing.querySelectorAll('[data-axis="amount"],[data-axis="unit"]'), doc = body.ownerDocument;
     var scroller = doc.createElement('div'), side = drawing.cloneNode(false), high = drawing.getAttribute('viewBox').split(' ')[3], wide = 0;
     scroller.style.overflowX = 'auto';
     body.style.position = 'relative';
@@ -383,6 +383,7 @@
 
   /* ── the type dropdown: a select at every width (Athi 6 Dec), never a segmented switch ── */
   var STYLE =
+    '.cb-chart-frame{border:1px solid var(--line,#d8ccb0);border-radius:12px;background:var(--card,#fffdf8);padding:10px 12px}.cb-chart-frame .cb-cv-title{font-size:22px}' + /* the one frame of a page's chart (ledger window, P&L, Balance sheet, bank page): what is drawn, said large in its box */
     '.cb-cv-head{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 8px}' +
     '.cb-cv-select{display:inline-block;max-width:100%;font:inherit;min-height:40px;border:1px solid var(--line-3,#d8ccb0);border-radius:8px;background:var(--card,#fffdf8);color:var(--ink,#2b2418);padding:0 8px}' +
         '.cb-cv-body,.cb-cv-caption{flex:0 0 100%;min-width:0}.cb-cv-figure{flex:0 0 100%;margin:2px 0 4px}.cb-cv-figure b{font-size:24px;font-variant-numeric:tabular-nums}.cb-cv-figure span{font-size:13px;color:var(--muted,#6f6450)}.cb-cv-caption{position:relative;z-index:1;margin:0 0 6px;line-height:1.4;white-space:normal;font-size:13px;color:var(--muted,#6f6450)}.cb-cv-note{color:var(--muted,#6f6450)}[data-cb-sheet] .cb-cv-head{padding-inline-end:44px}.cb-cv-period{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.cb-cv-period button{min-width:36px;min-height:36px}';
@@ -410,6 +411,12 @@
   function headlineHtml(points, opts) {
     var last = points.filter(function (point) { return figure(point.value) !== null; }).pop();
     return !last || opts.headline === false ? '' : '<p class="cb-cv-figure" data-testid="' + escape(opts.tid + '-figure') + '"><b>' + escape(opts.fmt(figure(last.value))) + '</b> <span>' + escape(last.title || last.label || '') + '</span></p>';
+  }
+  /** a line whose scale does not start at nil says so under the drawing (the sentence is the axis's own) */
+  function offNilHtml(view, points, opts) {
+    if (view !== 'line' || !CBDraw.axis) return '';
+    var words = CBDraw.axis.note(CBDraw.axis.frame(points.map(function (point) { return figure(point.value); }), Object.assign({}, opts, { view: view }), false));
+    return words ? '<p class="cb-cv-caption" data-testid="' + escape(opts.tid + '-off-nil') + '">' + escape(words) + '</p>' : '';
   }
   /** the line under the controls: what the chart leaves blank and why (months still to come say it by standing empty, Athi 25 Dec), built from the series (a blank month's reason) and opts.firstKey / opts.monthWord; '' when nothing is blank */
   function seriesCaption(points, opts) {
@@ -458,7 +465,7 @@
     function paint() {
       options.fitWidth = 0;
       if (!chosen) state.view = openingForm(host, state.points, options);
-      host.innerHTML = switchHtml(state.view, options) + headlineHtml(state.points, options) + captionHtml(state.points, options) + '<div class="cb-cv-body" data-testid="' + escape(options.tid + '-body') + '">' + series(state.view, state.points, options) + '</div>';
+      host.innerHTML = switchHtml(state.view, options) + headlineHtml(state.points, options) + captionHtml(state.points, options) + '<div class="cb-cv-body" data-testid="' + escape(options.tid + '-body') + '">' + series(state.view, state.points, options) + '</div>' + offNilHtml(state.view, state.points, options);
       fitNarrow(host, state, options);
       if (state.view === 'table' && state.points.length) CBDraw.tableMount(host.querySelector('.cb-cv-body'), state.points, options); /* chart-draw-table.js */
     }
