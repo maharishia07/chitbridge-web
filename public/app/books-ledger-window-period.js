@@ -115,6 +115,17 @@
     return '<div class="bgw-foot">' + parts.count + parts.opened + parts.totals + saidHtml(view) + parts.cut + whose + parts.balance + '</div>';
   }
 
+  /** a ledger's foot: what is shown of what was read, brought forward, both sides' totals and the balance, whatever side is shown or hidden by the boxes; tools = { amount, total, side(side) } */
+  function ledgerFoot(view, shown, all, tools, dayWords) {
+    var totals = view.sides.slice().sort(function (one) { return one.key === 'dr' ? -1 : 1; }).map(function (side) { return '<span data-testid="ledger-window-total-' + side.key + '">' + escape(wording(side.words)) + ' <b>' + escape(tools.amount(tools.side(side))) + '</b></span>'; }).join('');
+    return footHtml(view, {
+      count: countHtml(shown, all, { total: tools.amount(tools.total(shown)), why: view.state.only === 'twins' ? wording('Same day, same amount and the same words.') : '' }), totals: totals,
+      opened: '<span data-testid="ledger-window-opening">' + escape(wording('Brought forward')) + ' <b>' + escape(root.bkDrCr(view.reply.opening_minor, view.currency)) + '</b></span>',
+      cut: view.reply.next ? '<span class="bd-why">' + escape(wording('Only the first entries of the period are read here.')) + '</span>' : '',
+      balance: '<span class="lw-balance" data-testid="ledger-window-balance">' + escape(wording('Balance')) + ' <b>' + escape(root.bkDrCr(view.reply.closing_minor, view.currency)) + '</b></span>'
+    }, dayWords);
+  }
+
   /** the calendar stands on the top of its month, so its title and every week show */
   function wholeMonth(node) {
     var calendar = node && node.querySelector('.bgc-cal');
@@ -138,6 +149,6 @@
     });
   }
 
-  root.CBLedgerPeriod = { yearOf: yearOf, span: span, inSpan: inSpan, pick: pick, need: need, words: words, whenHtml: whenHtml, countHtml: countHtml, footHtml: footHtml, wholeMonth: wholeMonth, newestMonth: newestMonth, openAtNewest: openAtNewest };
+  root.CBLedgerPeriod = { yearOf: yearOf, span: span, inSpan: inSpan, pick: pick, need: need, words: words, whenHtml: whenHtml, countHtml: countHtml, footHtml: footHtml, ledgerFoot: ledgerFoot, wholeMonth: wholeMonth, newestMonth: newestMonth, openAtNewest: openAtNewest };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBLedgerPeriod;
 })(typeof window !== 'undefined' ? window : globalThis);
