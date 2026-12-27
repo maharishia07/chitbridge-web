@@ -53,7 +53,7 @@ function plcTable(reply, columns, currency, look) {
     (lines || []).map((line) => {
       const accounts = line.accounts || [];
       return '<tr class="bk-grp"><td colspan="' + span + '">' + esc(line.label) + '</td></tr>' +
-        accounts.map((account) => '<tr><td><span class="bk-ind">' + esc(account.name) + '</span></td>' + (account.columns_minor || []).map((minor, at) => plcDrillCell(minor, account, columns[at], currency, look)).join('') + cell(account.amount_minor) + plcShare(look, account.share_bp) + '</tr>').join('') +
+        accounts.map((account) => '<tr><td><span class="bk-ind">' + (look && look.name ? look.name(account) : esc(account.name)) + '</span></td>' + (account.columns_minor || []).map((minor, at) => plcDrillCell(minor, account, columns[at], currency, look)).join('') + (look && look.total ? look.total(account) : cell(account.amount_minor)) + plcShare(look, account.share_bp) + '</tr>').join('') +
         (accounts.length > 1 && lines.length > 1 ? '<tr class="bk-sub"><td>' + esc(tx('Total') + ' ' + line.label) + '</td>' + (line.columns_minor || []).map(monthCell).join('') + cell(line.amount_minor) + plcShare(look, line.share_bp) + '</tr>' : '');
     }).join('') +
     '<tr class="bk-tot"><td>' + esc(tx(title === 'Income' ? 'Total income' : 'Total expenses')) + '</td>' + columns.map((column) => monthCell(column[totals])).join('') + cell(reply['total_' + (title === 'Income' ? 'income' : 'expense') + '_minor']) + plcShare(look, reply['total_' + (title === 'Income' ? 'income' : 'expense') + '_share_bp']) + '</tr>';
@@ -124,7 +124,8 @@ function plcPlainChart(reply, columns, currency) {
   };
 }
 /** the book form (LW25-16/27): upright columns first, every figure on its bar, drawn at the box's own width */
-function plcBookChart(reply, columns, currency, mount) {
+function plcBookChart(reply, columns, currency, mount, show) {
+  if (show) PLCOLS.show = show; /* the new page picks the figure with its own three buttons */
   const width = Math.max(PLCOLS_WIDTHS.least, Math.min(PLCOLS_WIDTHS.most, mount.clientWidth || PLCOLS_WIDTHS.most));
   return {
     points: () => plcPoints(reply, columns, width),
