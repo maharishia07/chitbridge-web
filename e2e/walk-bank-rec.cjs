@@ -20,6 +20,9 @@
  *   B9  rule 13 — light AND dark at 1366 and 390: AA contrast of every text, no inner sideways scroll, no clipped text, no floating control over the
  *       list, no link to app.html, the copy within the budget
  *
+ * ⚠ NOT THE DEFAULT PAGE: B1-B11, B13 and B0 walk the page a shop gets WHEN THE STATEMENTS BOX DOES NOT ANSWER (the stand-in gives no /bank/statement-files): the file is read
+ *   on the device and "Answer the lines" opens the one-line screen. The page a shop normally gets is the Bank flow: B12 and B9 here, and walk-bank-choices.cjs.
+ *
  *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-bank-rec.cjs
  * Screenshots: e2e/shots/walk-bank-rec-*.png
  */
@@ -65,6 +68,14 @@ const EVENTS = { events: [{ kind: 'expense', words: 'Pay expense', icon: 'receip
   picks: { mode: ['cash', 'bank', 'upi', 'card'], expense_class: [{ role: 'bank_charges', code: '6090', name: 'Bank charges' }] } };
 const ACCOUNTS = [{ code: 'G-BANK', name: 'Bank accounts', is_group: true, role: null, parent_code: null }, { code: '1500', name: 'Bank', is_group: false, role: 'bank', parent_code: 'G-BANK', active: true }, { code: '1501', name: 'Bank two', is_group: false, role: 'bank', parent_code: 'G-BANK', active: true }];
 
+/** GET /bank/statement-files with the one statement of this walk kept for account 1500, September 2026 */
+function boxAnswer(query) {
+  const last = query.get('to') || '2026-11', months = [];
+  for (let back = Number(query.get('months') || 6) - 1; back >= 0; back--) months.push(new Date(Date.UTC(Number(last.slice(0, 4)), Number(last.slice(5, 7)) - 1 - back, 1)).toISOString().slice(0, 7));
+  const file = { id: 'f1', account_id: 'acc-1500', label: null, period_from: '2026-09-01', period_to: '2026-09-25', currency: 'INR', name: 'statement.csv', size: CSV.length, mime: 'text/csv', kind: 'bank_statement', source: 'owner', overlaps: false, by_name: 'Mayur', by_firm: null, for_client: false, added_at: '2026-09-26T00:00:00Z', read_at: null, reads: 0 };
+  const cells = months.map((month) => { const here = month === '2026-09'; return { account_id: 'acc-1500', month, missing: !here, file_ids: here ? ['f1'] : [], overlaps: false, newest_id: here ? 'f1' : null, newest_name: here ? file.name : null, newest_to: here ? file.period_to : null }; });
+  return { currency: 'INR', today: TD.TODAY, months, accounts: [{ account_id: 'acc-1500', code: '1500', name: 'Bank', label: null }], cells, files: [file], total: 1, next: null, older: 0 };
+}
 function stand() {
   const S = { reqs: [], bodies: [], opened: [], who: 'owner' };
   S.lines = [
@@ -116,6 +127,10 @@ function stand() {
       if (/^\/api\/chits\/[^/]+$/.test(p)) { S.opened.push(p.split('/').pop()); return J(r, 404, { error: 'Not found', message: 'stand-in' }); }
       if (p === '/api/books/ledger/debtors') return J(r, 200, books.ledger('debtors', 'Sundry debtors', [], { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 0, closing_minor: 0 }));   /* the line screen's Add asks for the party's account; the stand-in used to answer {} */
       if (p === '/api/books/dues')return J(r, 200, books.dues([]));
+      /* S.box: the statements box answers, so the page is the one a shop gets (the Bank flow). Without it (B1-B11) the box does not answer and the page under it is walked */
+      if (S.box && p === '/api/books/bank/statement-files' && m === 'GET') return J(r, 200, boxAnswer(u.searchParams));
+      if (S.box && p === '/api/books/bank/statement-files/f1/file') return r.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream' }, body: CSV });
+      if (S.box && p === '/api/books/bank/log') return J(r, 200, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: [], posted: [], exceptions: [] });
       return J(r, 200, {});
     });
     const seed = 'try { if (!sessionStorage.getItem("w")) { sessionStorage.setItem("w","1"); localStorage.setItem("cb_sess", ' + JSON.stringify(JSON.stringify(o.who || OWNER)) + '); '
@@ -127,7 +142,7 @@ function stand() {
     if (process.env.WALK_CPU_SLOW) await (await ctx.newCDPSession(pg)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.WALK_CPU_SLOW) });   /* WALK_CPU_SLOW=6: a slow runner on purpose (the #1194 race) */
     pg.on('pageerror', (e) => threw.push(e.message));
     await pg.goto(base + '/accounts.html#' + (o.hash || 'bank'));
-    if ((o.hash || 'bank') === 'bank') await pg.waitForSelector('[data-testid="bank-file"]', { timeout: 15000 });
+    if ((o.hash || 'bank') === 'bank') await pg.waitForSelector(S.box ? '[data-testid="bank-flow-home"]' : '[data-testid="bank-file"]', { timeout: 15000 });
     return { ctx, p: pg };
   }
   const hash16 = (t) => require('crypto').createHash('sha256').update(t).digest('hex').slice(0, 16);
@@ -331,8 +346,7 @@ function stand() {
   ok('B11', (await p.locator('[data-testid="bank-list"]').count()) === 1 && (await p.locator('[data-testid="bank-brs-print"]').count()) === 0, 'B22: Back to the lines shows the lines again and leaves the reconciliation');
   await ctx.close();
 
-  /* ── B12 · the summary and the line-by-line screen, each button pressed for what it must do (MAP-new-1, slice 2) ──
-     page selectors only (testids), no page object: the page files are another lane's */
+  /* ── B13 · the statements box did not answer: the summary and the one-line screen, each button pressed for what it must do (MAP-new-1, slice 2) ── */
   ({ ctx, p } = await open(S, {}));
   await load(p);
   const sel = (t) => '[data-testid="' + t + '"]';
@@ -341,42 +355,42 @@ function stand() {
   const nAll = await listN();
   await p.click(sel('bank-all-summary'));   /* B79 */
   await p.waitForSelector(sel('bank-summary-answer'), { timeout: 6000 }).catch(() => {});
-  ok('B12', (await p.locator(sel('bank-summary-answer')).count()) === 1 && (await listN()) === 0, 'B79: "Summary" leaves the list and shows the summary with its one button (' + nAll + ' lines were listed)');
+  ok('B13', (await p.locator(sel('bank-summary-answer')).count()) === 1 && (await listN()) === 0, 'B79: "Summary" leaves the list and shows the summary with its one button (' + nAll + ' lines were listed)');
   await p.click(sel('bank-more')); /* bank-redesign-1218: Details sits in the one ... menu */
   await p.click(sel('bank-summary-details-open'));   /* B73 */
   const dOpen = await p.getAttribute(sel('bank-summary-details-open'), 'aria-expanded');
   const dTotals = (await p.locator(sel('bank-summary-totals')).isVisible()) ? (await p.textContent(sel('bank-summary-totals'))).trim() : '';
-  ok('B12', dOpen === 'true' && dTotals.length > 5, 'B73: Details opens the totals under the summary ("' + dTotals.replace(/[0-9]/g, '#').slice(0, 50) + '")');
-  await p.click(sel('bank-more')); /* bank-redesign-1218: Details sits in the one ... menu */
+  ok('B13', dOpen === 'true' && dTotals.length > 5, 'B73: Details opens the totals under the summary ("' + dTotals.replace(/[0-9]/g, '#').slice(0, 50) + '")');
+  await p.click(sel('bank-more'));
   await p.click(sel('bank-summary-details-open'));
-  ok('B12', (await p.getAttribute(sel('bank-summary-details-open'), 'aria-expanded')) === 'false' && !(await p.locator(sel('bank-summary-totals')).isVisible()), 'B73: Details again folds them');
+  ok('B13', (await p.getAttribute(sel('bank-summary-details-open'), 'aria-expanded')) === 'false' && !(await p.locator(sel('bank-summary-totals')).isVisible()), 'B73: Details again folds them');
   await p.click(sel('bank-summary-all'));   /* B74 */
   await p.waitForSelector(sel('bank-list') + '.cbl [data-status]', { timeout: 6000 }).catch(() => {});
-  ok('B12', (await listN()) === nAll && nAll >= 6, 'B74: "See all lines" lists every line again (' + (await listN()) + ' of ' + nAll + ')');
+  ok('B13', (await listN()) === nAll && nAll >= 6, 'B74: "See all lines" lists every line again (' + (await listN()) + ' of ' + nAll + ')');
   await p.click(sel('bank-all-summary'));
   await p.waitForSelector(sel('bank-summary-answer'), { timeout: 6000 });
   await p.click(sel('bank-summary-answer'));   /* B72 */
   await p.waitForSelector(sel('bank-line-screen'), { timeout: 6000 }).catch(() => {});
   const first = await ofWords();
-  ok('B12', /\b1\b/.test(first) && (await p.locator(sel('bank-line-prev')).isDisabled()), 'B72: "Answer the lines" opens the first line (' + first + ') with Previous held');
+  ok('B13', /\b1\b/.test(first) && (await p.locator(sel('bank-line-prev')).isDisabled()), 'B72: "Answer the lines" is not a dead press without the box: it opens the first line (' + first + ') with Previous held');
   await p.click(sel('bank-line-next'));   /* B77 */
   const second = await ofWords();
-  ok('B12', second !== first && /\b2\b/.test(second) && (await p.locator(sel('bank-line-prev')).isEnabled()), 'B77: Next moves to the second line (' + second + ') and frees Previous');
+  ok('B13', second !== first && /\b2\b/.test(second) && (await p.locator(sel('bank-line-prev')).isEnabled()), 'B77: Next moves to the second line (' + second + ') and frees Previous');
   await p.click(sel('bank-line-prev'));   /* B76 */
-  ok('B12', (await ofWords()) === first && (await p.locator(sel('bank-line-prev')).isDisabled()), 'B76: Previous returns to the first line (' + (await ofWords()) + ')');
+  ok('B13', (await ofWords()) === first && (await p.locator(sel('bank-line-prev')).isDisabled()), 'B76: Previous returns to the first line (' + (await ofWords()) + ')');
   /* the Add button is held until the line has an answer ready: step on to the first line that has one */
   for (let i = 0; i < 3 && !(await p.locator(sel('bank-line-add')).isEnabled()); i++) await p.click(sel('bank-line-next'));
   const was = await ofWords();
-  ok('B12', await p.locator(sel('bank-line-add')).isEnabled(), 'B78: a line with its answer ready has Add this line live (' + was + ')');
+  ok('B13', await p.locator(sel('bank-line-add')).isEnabled(), 'B78: a line with its answer ready has Add this line live (' + was + ')');
   const wr = writes().length;
   await p.click(sel('bank-line-add'), { timeout: 5000 }).catch(() => {});   /* B78: a held button fails the check above, not the whole walk */
   await p.waitForFunction(() => /Not added:/.test((document.querySelector('[data-testid="bank-line-host"]') || {}).textContent || ''), null, { timeout: 5000 }).catch(() => {});
   /* this line is the bank-only one (no party yet): the owner's Add is refused with the words that say why, and nothing is written (the refusal sentence only: no row words in the log) */
   const said = (await p.locator(sel('bank-line-host')).count()) ? (((await p.textContent(sel('bank-line-host'))).match(/Not added: [^.]*\./) || [''])[0]) : '';
-  ok('B12', said.length > 12 && writes().length === wr, 'B78: "Add this line" with no party picked is refused with its words and writes nothing ("' + said + '")');
+  ok('B13', said.length > 12 && writes().length === wr, 'B78: "Add this line" with no party picked is refused with its words and writes nothing ("' + said + '")');
   await p.click(sel('bank-line-back')).catch(() => {});   /* B75 */
   await p.waitForSelector(sel('bank-summary-answer') + ',' + sel('bank-summary-all'), { timeout: 6000 }).catch(() => {});
-  ok('B12', (await p.locator(sel('bank-line-screen')).count()) === 0 && (await p.locator(sel('bank-summary-all')).count()) === 1, 'B75: "Summary" leaves the line screen for the summary');
+  ok('B13', (await p.locator(sel('bank-line-screen')).count()) === 0 && (await p.locator(sel('bank-summary-all')).count()) === 1, 'B75: "Summary" leaves the line screen for the summary');
   /* B18 Add to your books opens the sheet (POP092) · B17 Close keeps the page and writes nothing */
   await p.click(sel('bank-summary-all'));
   await p.waitForSelector(sel('bank-list') + '.cbl [data-status]', { timeout: 6000 });
@@ -385,34 +399,69 @@ function stand() {
   if (await sheetBtn.count() && await sheetBtn.isEnabled()) {
     await sheetBtn.click();   /* B18 */
     await p.waitForSelector(sel('bank-sheet-title'), { timeout: 6000 }).catch(() => {});
-    ok('B12', (await p.locator('dialog[open]').count()) === 1 && /Add to your books/.test(await p.locator('dialog[open]').innerText()), 'B18: "Add to your books" opens the sheet');
+    ok('B13', (await p.locator('dialog[open]').count()) === 1 && /Add to your books/.test(await p.locator('dialog[open]').innerText()), 'B18: "Add to your books" opens the sheet');
     await p.click(sel('bank-sheet-close'));   /* B17 */
     await p.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 10000 }).catch(() => {});
     await p.waitForSelector(sel('bank-list') + '.cbl [data-status]', { timeout: 10000 }).catch(() => {});   /* closing the sheet reads the statement again: the rows are back when it is done, not at the instant the dialog goes */
-    ok('B12', (await p.locator('dialog[open]').count()) === 0 && writes().length === w1 && (await listN()) >= 6, 'B17: Close on the sheet closes it, the list stays, nothing is written');
+    ok('B13', (await p.locator('dialog[open]').count()) === 0 && writes().length === w1 && (await listN()) >= 6, 'B17: Close on the sheet closes it, the list stays, nothing is written');
   } else {
-    ok('B12', false, 'B18: the Add to your books button is on the list and live (' + (await sheetBtn.count()) + ' found)');
+    ok('B13', false, 'B18: the Add to your books button is on the list and live (' + (await sheetBtn.count()) + ' found)');
   }
+  await ctx.close();
+
+  /* ── B12 · step 2 as a shop gets it: the list, a line's card, the next line's card, an account picked in the row. The one-line screen with Previous / Next is no longer
+     reached by any press here (bank-window.js bwnDoor: every "Answer" door ends on step 2). A real Add and Accept are walk-bank-choices' last steps ── */
+  S.box = true;
+  const toStepTwo = async (pg) => {
+    await pg.locator('[data-testid^="bank-flow-open-"]').first().click();
+    await pg.click(sel('bank-flow-month-2026-09'));
+    await pg.waitForSelector(sel('bank-flow-month'), { timeout: 15000 });
+    if (await pg.locator(sel('bank-flow-step-needs')).count()) await pg.click(sel('bank-flow-step-needs'));
+    await pg.waitForSelector(sel('bank-flow-line'), { timeout: 15000 });
+    await settle(pg);
+  };
+  const doorWords = sel('bank-flow-answer') + ', ' + sel('bank-flow-change');
+  const answerable = (pg) => pg.locator(sel('bank-flow-line')).filter({ has: pg.locator(doorWords) });
+  const narration = async (pg, i) => (await answerable(pg).nth(i).locator('td:nth-child(3)').textContent()).trim();
+  const openCard = async (pg, i) => { await answerable(pg).nth(i).locator(doorWords).click(); await pg.waitForTimeout(600); };
+  const cards = (pg) => pg.evaluate(() => { const c = document.querySelectorAll('.bfl-card-row'); return { n: c.length, under: c.length ? c[0].previousElementSibling.textContent : '' }; });
+  ({ ctx, p } = await open(S, {}));
+  await toStepTwo(p);
+  const lines = await answerable(p).count();
+  ok('B12', lines >= 2, 'step 2 lists the lines that wait, each with its own press (' + lines + ')');
+  const w2 = writes().length;
+  await openCard(p, 0);
+  const card = await cards(p);
+  ok('B12', card.n === 1 && card.under.includes(await narration(p, 0)) && (await p.locator(sel('bank-row-add')).count()) === 1 && (await p.locator(sel('bank-line-later')).count()) === 1, 'a press on a line opens its answer card under it, with Add and Ask me later (' + card.n + ' card)');
+  await openCard(p, 1);
+  const moved = await cards(p);
+  ok('B12', moved.n === 1 && moved.under.includes(await narration(p, 1)), 'the next line\'s press moves the card to that line: one card at a time');
+  await openCard(p, 1);
+  ok('B12', (await cards(p)).n === 0, 'the same press again shuts the card');
+  const box = p.locator(sel('bank-flow-own')).first();
+  const picked = (await box.locator('option').count()) > 1 ? (await box.selectOption({ index: 1 }))[0] : '';
+  await p.waitForTimeout(600);
+  ok('B12', !!picked && (await p.locator(sel('bank-flow-own')).first().inputValue()) === picked && writes().length === w2, 'an account picked in the row stays picked, and nothing is written by opening or picking (' + picked + ')');
   await ctx.close();
 
   /* ── B9 · rule 13 ── */
   for (const theme of ['cream', 'dark']) for (const vp of [{ width: 1366, height: 900 }, { width: 390, height: 844 }]) {
     const tag = theme + '-' + vp.width;
     ({ ctx, p } = await open(S, { theme, vp }));
-    await load(p);
-    await openRow(p, 0);
+    await toStepTwo(p);
+    await openCard(p, 0);
     await p.waitForTimeout(300);
     const th = await p.evaluate(() => document.documentElement.getAttribute('data-theme'));
     const m = (await p.evaluate(measure)).filter((x) => !x.grad && x.ratio < x.need);
     ok('B9', m.length === 0, tag + ' (' + th + '): AA contrast for every text' + (m.length ? ' — ' + m.slice(0, 3).map((x) => '"' + x.text + '" ' + x.ratio + ' < ' + x.need + ' (' + x.tag + ')').join(' · ') : ''));
     const g = await p.evaluate(() => {
-      const host = document.querySelector('[data-testid="bank-res"]'), list = host.querySelector('.cbl-list') || host;
-      const clipped = Array.from(host.querySelectorAll('*')).filter((e) => { const cs = getComputedStyle(e); if (!e.childNodes.length || e.closest('.cbl-hc,select,input,textarea')) return false;
+      const host = document.querySelector('[data-testid="bank-flow-month"]'), list = host.querySelector('.bfl-lines') || host;
+      const clipped = Array.from(host.querySelectorAll('*')).filter((e) => { const cs = getComputedStyle(e); if (!e.childNodes.length || e.closest('.cbl-hc,.sr-only,select,input,textarea')) return false;
         return (cs.overflowX === 'hidden' || cs.textOverflow === 'ellipsis') && e.scrollWidth > e.clientWidth + 1 && /\S/.test(e.textContent); }).map((e) => e.textContent.trim().slice(0, 30));
       const lr = list.getBoundingClientRect();
       const floats = Array.from(document.querySelectorAll('body *')).filter((e) => { const cs = getComputedStyle(e); if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') return false;
         if (e.closest('dialog,#toast,.side,header,.top,.toast')) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.left < lr.right && r.right > lr.left && r.top < lr.bottom && r.bottom > lr.top; }).map((e) => e.tagName + '.' + e.className);
-      const words = Array.from(host.querySelectorAll('[data-testid="bank-next-s0"] span, .cbl-notice, [data-testid^="bank-group-"]')).map((e) => e.textContent.trim()).filter((t) => t.split(/\s+/).length > 22);
+      const words = Array.from(host.querySelectorAll('.bfl-card-row span, .pe-note')).map((e) => e.textContent.trim()).filter((t) => t.split(/\s+/).length > 22);
       return { dsw: document.documentElement.scrollWidth, iw: innerWidth, lsw: list.scrollWidth, lcw: list.clientWidth, clipped, floats, app: document.querySelectorAll('a[href*="app.html"]').length, words };
     });
     ok('B9', g.dsw <= g.iw && g.lsw <= g.lcw + 1, tag + ': nothing scrolls sideways (page ' + g.dsw + '/' + g.iw + ', list ' + g.lsw + '/' + g.lcw + ')');
