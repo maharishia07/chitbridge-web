@@ -31,6 +31,7 @@ async function bkwSend(change) {
   if (live) BANK_PAGE.rules = live;
   bankExplain();
   bankPaint();
+  if (typeof bflRulesRedraw === 'function') bflRulesRedraw();
   return true;
 }
 /** Forget: the rule and its words are deleted from the book */

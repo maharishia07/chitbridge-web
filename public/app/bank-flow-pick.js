@@ -61,7 +61,9 @@ function bflLineHtml(row) {
   if (!row.ready) account += ' <button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-flow-answer" data-key="' + bkstE(key) + '" onclick="bgrToggle(this.dataset.key)">' + bkstE(tx('Answer')) + '</button>';
   const hub = typeof bhtAccount === 'function' ? bhtAccount() : null, later = !!hub && typeof bghLater === 'function' && bghLater(hub).has(item.ref);
   if (later) account += ' <small>' + bkstE(tx('Later')) + '</small>';
-  const open = typeof bgrOpenHtml === 'function' && BANK_ROW.key === key ? '<tr class="bfl-card-row"><td colspan="6">' + bgrOpenHtml() + '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-line-later" data-ref="' + bkstE(item.ref) + '" onclick="bghLaterPress(this)">' + bkstE(tx(later ? 'Put back on the list' : 'Ask me later')) + '</button></td></tr>' : '';
+  const rule = bflRuleParts(item);
+  account += rule.said;
+  const open = typeof bgrOpenHtml === 'function' && BANK_ROW.key === key ? '<tr class="bfl-card-row"><td colspan="6">' + bgrOpenHtml() + rule.button + '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-line-later" data-ref="' + bkstE(item.ref) + '" onclick="bghLaterPress(this)">' + bkstE(tx(later ? 'Put back on the list' : 'Ask me later')) + '</button></td></tr>' : '';
   return '<tr data-testid="bank-flow-line"' + (BFL_PICK.asked && BFL_PICK.on[key] && !row.ready ? ' class="is-asked"' : '') + '><td><input type="checkbox" data-cbsid="CMP005" data-testid="bank-flow-tick" data-key="' + bkstE(key) + '" aria-label="' + words + '"' + (bflPickable(row) ? '' : ' disabled') + (bflPickable(row) && BFL_PICK.on[key] ? ' checked' : '') +
     ' onchange="bflTick(this.dataset.key,this.checked)"></td><td>' + bkstE(bkDate(item.line.date)) + '</td><td>' + words + '</td><td class="num">' + money(item.line.credit_minor) + '</td><td class="num">' + money(item.line.debit_minor) + '</td><td>' + account + '</td></tr>' + open;
 }
