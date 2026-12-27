@@ -129,6 +129,11 @@
     return '<details class="rk-other" data-testid="rk-other"><summary>' + says.esc(says.txf('Other papers you can add: {n}', { n: others.length })) + '</summary><ul>' +
       others.map(function (one) { return '<li>' + says.esc(says.tx(one.what)) + ' · ' + stepLink(one, says) + '</li>'; }).join('') + '</ul></details>';
   }
+  /** a count's words; "In order" says so too when it takes in a return closed in the books, which is not a return lodged */
+  function countWords(one) {
+    var closed = one[0] === 'in_order' && view.rows.some(function (row) { return row.check === 'returns' && row.state === 'in_order'; });
+    return closed ? 'In order or closed in the books' : one[1];
+  }
   /** the three counts, each the server's own and each a filter; a nought is not shown */
   function countsHtml(counts, says) {
     return '<div class="rk-counts" data-testid="rk-counts">' + COUNTS.filter(function (one) { return counts[one[0]]; }).map(function (one) {
@@ -175,6 +180,28 @@
     var under = next ? says.txf('next due {date}', { date: says.date(next.date) }) : '';
     if (!late) return { big: says.tx('No return late'), under: under, bad: false };
     return { big: says.txf(late.count === 1 ? '{n} return late' : '{n} returns late', { n: late.count }), under: under, bad: true };
+  }
+  /** the sum owed (or due back) off the tax line; null when nothing is */
+  function taxSum(line) {
+    var earlier = root.ovOwesEarlier(line), refund = root.ovRefundMinor(line);
+    var minor = earlier ? line.owed_total_minor : refund === null ? line.payable_minor : refund;
+    return minor ? { minor: minor, earlier: earlier, back: !earlier && refund !== null } : null;
+  }
+  /** what stands under the sum: each earlier return's part, or the return's due day */
+  function taxUnder(line, earlier, says) {
+    if (earlier) return root.ovOwedParts(line);
+    var when = line.due_date ? says.esc(says.txf('return due {date}', { date: says.date(line.due_date) })) : says.esc(line.why || '');
+    return [when, root.ovTaxLineNote(line)].filter(Boolean).join(' · ');
+  }
+  /** the tax the books owe, from the cash read's own tax line, in How we are doing's words and parts (cap-books-overview.js); '' when nothing is owed */
+  function taxOwed(ctx) {
+    var says = ctx.say, line = ctx.data && ctx.data.gst;
+    if (typeof root.ovOwedParts !== 'function') return '';
+    if (ctx.data && ctx.data.failed) return '<p class="hint">' + says.esc(says.tx('The tax owed could not be read')) + '</p>';
+    var sum = line && typeof line.payable_minor === 'number' ? taxSum(line) : null;
+    if (!sum) return '';
+    var word = says.tx(line.short || 'Tax') + ' ' + says.tx(sum.back ? 'refund due' : 'owed');
+    return '<p class="rk-tax" data-testid="rk-tax"><b>' + says.esc(word + ' ' + says.money(sum.minor)) + '</b><br>' + taxUnder(line, sum.earlier, says) + '</p>';
   }
   /** what comes next, in one line that shows its rows; '' when nothing is coming */
   function comingLine(says) {
