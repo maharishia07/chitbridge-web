@@ -58,8 +58,7 @@
   var KIND_KEYS = { expense: ['class', 'paid_from'], other_income: ['class', 'into'], contra: ['from', 'to', 'fee'], tax_payment: [], drawings: ['paid_from'], bank_expense_supplier: ['class', 'paid_from', 'supplier'], walkin_day: [] };
   /** BB-P1-3: a bank line paid to a named supplier is ONE entry, the expense and its payment (engines posting.js bank_expense_supplier): the party and the tax split are both kept; the supplier nets to nil */
   var SUPPLIER_EXPENSE = 'bank_expense_supplier';
-  /** the kind POST /events gets for this line: an expense the owner gave a supplier is a supplier expense (never a customer, never without the party's id); every other kind is itself */
-  /** FIN-new-2 (Athi 4 Dec: a refund paid to a customer is a SALES RETURN): the engine's `return` event with the bank as the refund posts as the api's bank_sales_return kind */
+  /** the kind POST /events gets for this line: an expense the owner gave a supplier is a supplier expense (never a customer, never without the party's id); every other kind is itself; FIN-new-2 (Athi 4 Dec: a refund paid to a customer is a SALES RETURN): the engine's `return` event with the bank as the refund posts as the api's bank_sales_return kind */
   var SALES_RETURN = 'bank_sales_return';
   /**
    * the body of that kind: the customer, the GROSS the bank paid (the engine's refund figure) and, when the owner named the paid sale, ONLY its ref (the api reads that sale's own rate and tax, so no rate is sent: a rate that
@@ -274,22 +273,22 @@
     };
     /** the plain-entry lines in ONE call: a reply per line in order (same shape as post), or null when the call cannot be used so the caller posts them one by one (an owner-approval shop answers 409; every line has its client_ref, so a repeat posts nothing twice) */
     post.many = async function (items) {
-      var bodies = items.map(function (item) {
-        return stampedFor(deps, bodyOf(item, item.party && item.party.status === 'existing' ? item.party.id : null, deps.modeOf));
-      });
-      var out;
-      try {
-        out = await deps.api('booksEventsBatch', { body: { events: bodies } });
-      } catch (failure) {
-        if (failure && failure.status === 401) throw failure; /* signed out: the run stops */ if (failure && failure.status === 503 && failure.retryAfter > 0) throw failure; /* busy: the sender waits and sends the same call again (FIN-210 B8) */
-        if (typeof cbQuiet === 'function') cbQuiet('bank-post: the many-entries call could not be used, the lines go one at a time', failure);
-        return null;
-      }
-      var results = Array.isArray(out) ? out : out && out.results; /* the page's api() hands a list answer as the array itself (core.js collapses { results: [...] }, the other keys ride on it): read as the body only, every batch was thought unusable and each line was sent a second time, one by one (calshow-1224, measured on a box) */
+      var bodies = items.map(function (item) { return stampedFor(deps, bodyOf(item, item.party && item.party.status === 'existing' ? item.party.id : null, deps.modeOf)); });
+      var out = await batchReply(deps, bodies), results = Array.isArray(out) ? out : out && out.results; /* the page's api() hands a list answer as the array itself (core.js collapses { results: [...] }, the other keys ride on it) */
       if (!Array.isArray(results) || results.length !== items.length) return null; if (out && out.note) root.bkPostNote = String(out.note); /* what the books did not keep of the owner's word, in their words */
       return results.map(rowOf);
     };
     return post;
+  }
+  /** the one call of many lines; null = it cannot be used (the caller posts them one by one). Signed out and busy stop the run instead */
+  async function batchReply(deps, bodies) {
+    try {
+      return await deps.api('booksEventsBatch', { body: { events: bodies } });
+    } catch (failure) {
+      if (failure && (failure.status === 401 || (failure.status === 503 && failure.retryAfter > 0))) throw failure; /* signed out: the run stops; busy: the sender sends the same call again (FIN-210 B8) */
+      if (typeof cbQuiet === 'function') cbQuiet('bank-post: the many-entries call could not be used, the lines go one at a time', failure);
+      return null;
+    }
   }
   function namedPartyId(event) { return (root.CBPartyId || require('./party-id.js')).named(event); } /* the one reading (party-id.js) */
   /** the kinds that post through a door of their own, each (deps, item, partyId) → result */

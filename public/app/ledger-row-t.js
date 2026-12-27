@@ -55,7 +55,7 @@
   }
 
   /** a day as the lists write it: 18 Jul 26 */
-  function day(date) {
+  function shortDay(date) {
     return root.bkDvFmt ? root.bkDvFmt(String(date).slice(0, 10), { day: '2-digit', month: 'short', year: '2-digit' }) : root.bkDate(date);
   }
 
@@ -70,7 +70,7 @@
     var line = item.line, number = line.entry_no || line.ref || '';
     var marks = typeof root.bkTMarksHTML === 'function' ? root.bkTMarksHTML(item, 'tac-rev-' + side + '-' + index) : '';
     return '<div class="tac-row lrt-row' + (mark && mark === line.entry_id ? ' hit' : '') + '" role="button" tabindex="0" aria-expanded="false" data-cbsid="BKS014-C36" data-key="' + escape(line.entry_id || number) + '" data-chit="' + escape(line.source_chit_id) + '" data-no="' + escape(number) +
-      '" data-testid="tac-' + side + '-' + index + '"><span class="tac-d">' + escape(day(line.date)) + '</span><span class="tac-w">' + escape(nameOf(line)) + marks + '</span><span class="num">' + escape(money(item.minor, currency)) + '</span></div>';
+      '" data-testid="tac-' + side + '-' + index + '"><span class="tac-d">' + escape(shortDay(line.date)) + '</span><span class="tac-w">' + escape(nameOf(line)) + marks + '</span><span class="num">' + escape(money(item.minor, currency)) + '</span></div>';
   }
 
   /** the headings and lines of one side; an empty side keeps its headings, as the drawing does */
@@ -128,7 +128,7 @@
   }
 
   /** a press inside the words under a line: reverse the entry, or open it as a line press did before */
-  function act(button) {
+  function pressed(button) {
     var row = button.closest('.lrt-more').lrtRow, found = root.bkTLineAt(row);
     if (!found) return;
     if (button.getAttribute('data-lrt-do') === 'reverse') root.bkLgActions()[0].run(found.line);
@@ -147,7 +147,7 @@
     if (!on() || !event.target.closest('#lg_t') || event.target.closest('a')) return;
     var head = event.target.closest('[data-lrt-sort]'), button = event.target.closest('[data-lrt-do]'), row = event.target.closest('.lrt-row');
     if (head) sortBy(head.getAttribute('data-lrt-sort'));
-    else if (button) act(button);
+    else if (button) pressed(button);
     else if (row && (event.type === 'click' || event.key === 'Enter' || event.key === ' ')) toggle(row);
   }
 
@@ -170,6 +170,6 @@
     root.document.addEventListener('keydown', keyed);
   }
 
-  root.CBLedgerT = { on: on, rows: rows, query: query, nameOf: nameOf, money: money, day: day };
+  root.CBLedgerT = { on: on, rows: rows, query: query, nameOf: nameOf, money: money, day: shortDay };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBLedgerT;
 })(typeof window !== 'undefined' ? window : globalThis);

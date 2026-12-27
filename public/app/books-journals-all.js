@@ -111,12 +111,15 @@
       '</tbody><tfoot><tr><th style="text-align:left">' + escapeHtml(words('Total')) + '</th>' + money(row.total_minor) + money(row.state === 'draft' ? row.credit_minor : row.total_minor) + '</tr></tfoot></table>';
   }
 
+  /** why a card has no lines, said on it */
+  function noLinesHTML(draft) {
+    var none = draft ? 'No lines typed yet.' : 'The lines could not be shown, so it cannot be approved here. Open the client\'s books.';
+    return '<div class="sub" data-testid="jn-no-lines">' + escapeHtml(words(none)) + '</div>';
+  }
   function cardHTML(row) {
     var draft = row.state === 'draft', key = draft ? row.draft_id : row.action_id;
     var head = '<div><b>' + escapeHtml(row.client.name) + '</b> · ' + escapeHtml(row.date ? root.shopDay(row.date) : '—') + (whoWords(row) ? ' · ' + escapeHtml(whoWords(row)) : '') + (draft ? ' · ' + escapeHtml(words('Draft')) : '') + '</div><div>' + escapeHtml(row.narration || '—') + '</div>';
-    var whole = !!(row.lines && row.lines.length);
-    var none = draft ? 'No lines typed yet.' : 'The lines could not be shown, so it cannot be approved here. Open the client\'s books.';
-    var body = whole ? linesHTML(row) : '<div class="sub" data-testid="jn-no-lines">' + escapeHtml(words(none)) + '</div>';
+    var whole = !!(row.lines && row.lines.length), body = whole ? linesHTML(row) : noLinesHTML(draft);
     return '<article data-testid="jn-' + (draft ? 'draft-' : 'waiting-') + escapeHtml(key) + '" style="border:1px solid #ddd5c8;border-radius:10px;padding:12px;flex:1 1 360px;min-width:0;max-width:640px">' + head + body + (draft ? draftButtons(row) : decide(row, whole)) + '</article>';
   }
 
