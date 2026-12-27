@@ -1,5 +1,6 @@
 /* bank-firm-live.cjs - the Bank flow from an outside firm's seat (switch bankflow). env: SHOP, FIRM (json from seed.cjs), MODE (adviser_posts | owner_approves), API, OUT.
- * HAND  Three costs 30.00 + 44.00 + 20.00 out and one EFTPOS deposit 550.00 in; books open at 0.00. Firm that posts: after Accept the books say 94.00 overdrawn, the bank 456.00 in, 550.00 apart. Owner approves: nothing is added.
+ * HAND  Three costs 30.00 + 44.00 + 20.00 out and one EFTPOS deposit 550.00 in; books open at 0.00. Firm that posts: the deposit's line says it is the owner's; after Accept the books say 94.00 overdrawn, 550.00 apart, no 403.
+ *       Owner approves: the three costs ticked, Accept: they wait for the owner (3), the books stay 0.00.
  * CALLED BY a SIT box (not CI). Never production: lib/live-harbour.cjs refuses it.
  * CARD      16-finance/bank-reconciliation-and-bank-rail */
 'use strict';
@@ -34,6 +35,7 @@ async function home(page, base) {
   await page.waitForSelector(id('bank-flow-home'), { timeout: 40000 });
   await page.waitForTimeout(5000);
 }
+const rows = async (page) => (await page.locator('[data-testid^="bank-flow-row-"]').allInnerTexts()).map(flat).join(' || ');
 async function addStatement(page) {
   await page.evaluate(() => window.bankAddOpen());
   await page.waitForSelector(id('bank-add-file'), { state: 'attached', timeout: 20000 });
@@ -53,26 +55,17 @@ async function addStatement(page) {
   await page.click(id('bank-add-guesses'));
   await page.waitForTimeout(4000);
 }
-/** the EFTPOS deposit answered on its own card, not added there */
-async function eftposCard(page) {
-  const line = page.locator(id('bank-flow-line')).filter({ hasText: 'EFTPOS' });
-  if (!(await line.locator(id('bank-flow-answer')).count())) return;
-  await line.locator(id('bank-flow-answer')).click();
-  await page.waitForTimeout(3000);
-  for (const step of [[id('bd-pick-card_settlement'), '3-eftpos-card'], ['#bgr_host button:has-text("sales")', '4-eftpos-as-sales']]) {
-    const button = page.locator(step[0]);
-    if (!(await button.count())) continue;
-    await button.first().click();
-    await page.waitForTimeout(3000);
-    await shot(page, step[1]);
-    console.log('  .. card now: ' + flat(await page.locator('#bgr_host').innerText().catch(() => 'no card')).slice(0, 500));
+/** the firm that posts takes all; the one that proposes ticks the three costs only */
+async function tick(page) {
+  if (MODE === 'adviser_posts') return page.click(id('bank-flow-all'));
+  for (const words of ['CAR WASH', 'PUMP HOUSE', 'MILK BAR']) {
+    await page.locator(id('bank-flow-line')).filter({ hasText: words }).locator(id('bank-flow-tick')).check();
+    await page.waitForTimeout(500);
   }
-  if (await page.locator(id('bank-row-close')).count()) await page.click(id('bank-row-close'));
-  await page.waitForTimeout(1500);
 }
 async function pickAndAccept(page) {
-  await page.click(id('bank-flow-all'));
-  console.log('  .. ' + (await text(page, 'bank-flow-picked')) + ' | ' + (await text(page, 'bank-flow-in')) + ' | ' + (await text(page, 'bank-flow-out')));
+  await tick(page);
+  console.log('  .. ' + (await text(page, 'bank-flow-picked')) + ' | ' + (await text(page, 'bank-flow-in')) + ' | ' + (await text(page, 'bank-flow-out')) + ' | owner only: ' + (await text(page, 'bank-flow-owner-only')));
   const common = page.locator(id('bank-flow-common-account'));
   if (await common.count()) {
     const value = await common.locator('option').evaluateAll((list) => (list.filter((one) => /sundry/i.test(one.textContent))[0] || {}).value || '');
@@ -97,37 +90,49 @@ async function pickAndAccept(page) {
   await page.waitForTimeout(12000);
   await shot(page, '6-after-' + MODE);
   console.log('  .. after Accept the page says: ' + (await text(page, 'bank-flow-month')).slice(0, 700));
+  console.log('  .. toasts and sheets: ' + flat((await page.locator('.toast, [role="status"], [role="dialog"]').allInnerTexts().catch(() => [])).join(' | ')).slice(0, 500));
 }
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   await give();
   const { base } = await L.serve(), browser = await chromium.launch();
   const { page } = await L.open(browser, base, firm.token, { width: 1366, height: 768 }, firm.entity_name || 'Rig Australia shop', HOME, 'body');
-  const thrown = [];
+  const thrown = [], refused = [];
   page.on('pageerror', (failure) => thrown.push(failure.message.slice(0, 200)));
-  page.on('response', (res) => { if (/\/api\/books\/(events|bank)/.test(res.url()) && res.request().method() === 'POST') res.text().then((body) => console.log('  .. POST ' + res.url().replace(/^.*\/api/, '/api') + ' ' + res.status() + ' ' + flat(body).slice(0, 220))).catch(() => {}); });
+  page.on('response', (res) => {
+    if (!/\/api\/books/.test(res.url()) || res.request().method() !== 'POST' || /statement-files|bank\/(marks|rules)|preview/.test(res.url())) return;
+    if (res.status() === 403) refused.push(res.url().replace(/^.*\/api/, '/api'));
+    res.text().then((body) => console.log('  .. POST ' + res.url().replace(/^.*\/api/, '/api') + ' ' + res.status() + ' ' + flat(body).slice(0, 160))).catch(() => {});
+  });
   try {
     await page.evaluate(() => localStorage.setItem('cb_books_form', 'bankflow'));
     await page.reload();
     await page.waitForTimeout(8000);
-    await shot(page, '1-open-' + MODE);
     console.log('  .. the firm opens: flow home ' + (await page.locator(id('bank-flow-home')).count()));
     await addStatement(page);
     await home(page, base);
     await shot(page, '2-tiles-' + MODE);
-    console.log('  .. tiles: ' + (await text(page, 'bank-flow-tiles')) + ' rows: ' + (await page.locator('[data-testid^="bank-flow-row-"]').allInnerTexts()).map(flat).join(' || '));
+    console.log('  .. rows: ' + (await rows(page)));
     await page.locator('[data-testid^="bank-flow-open-"]').first().click();
     await page.click(id('bank-flow-month-2026-10'));
     await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
     await page.click(id('bank-flow-step-needs'));
     await page.waitForTimeout(6000);
-    if (MODE === 'adviser_posts') await eftposCard(page);
+    const mine = await text(page, 'bank-flow-owner-only');
+    if (MODE === 'adviser_posts') ok(mine === 'Only the owner can add this one.', 'the deposit line says it is the owner\'s (saw "' + mine + '")');
     await pickAndAccept(page);
     await home(page, base);
     await shot(page, '7-read-again-' + MODE);
-    const after = (await page.locator('[data-testid^="bank-flow-row-"]').allInnerTexts()).map(flat).join(' || ');
-    if (MODE === 'adviser_posts') ok(/94\.00/.test(after) && /550\.00/.test(after), 'the firm posts: 3 costs in the books (94.00 overdrawn), the 550.00 still apart (saw ' + after + ')');
-    else ok(/456\.00/.test(after), 'owner approves: nothing is added, the difference stays 456.00 (saw ' + after + ')');
+    const after = await rows(page);
+    if (MODE === 'adviser_posts') {
+      ok(/94\.00/.test(after) && /550\.00/.test(after), 'the firm posts: 3 costs in the books (94.00 overdrawn), the 550.00 still apart (saw ' + after + ')');
+      ok(refused.length === 0, 'nothing was sent that the server refuses (403: ' + refused.join(' ') + ')');
+    } else {
+      ok(/456\.00/.test(after), 'owner approves: books unchanged, the difference stays 456.00 (saw ' + after + ')');
+      const list = await call('/api/books-actions?limit=20', shop.token);
+      console.log('  .. the owner reads: ' + list.status + ' total ' + (list.body && list.body.total) + ' ' + flat(JSON.stringify(((list.body && list.body.actions) || []).map((one) => [one.kind, one.state]))).slice(0, 300));
+      ok(!!list.body && list.body.total === 3, 'the owner sees 3 waiting (saw ' + (list.body && list.body.total) + ')');
+    }
   } catch (failure) {
     fail++;
     console.log('  XX  the walk stopped: ' + String(failure && failure.message).slice(0, 400));
