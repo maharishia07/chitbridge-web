@@ -53,7 +53,6 @@ if (typeof EP !== 'undefined') {
     } /* F4: the owner's journal — Pay's early-pay discount sends the server's ready body (against_ref settles the bill) */
   });
 }
-
 /** the first columns of an account ledger: Date, then Mark (when the auditor's marks are on) and Party (a control account's) */
 function bkLgLeadCols(ctrl) {
   var cols = [
@@ -170,7 +169,6 @@ function bkRef() {
   }
   return 'web-' + Date.now().toString(36) + '-' + suffix;
 }
-
 /* a failure this screen survives: recorded through the page's cbQuiet when it has one, and the fallback handed back so the catch stays one line */
 function bkQuiet(where, failure, fallback) {
   if (typeof cbQuiet === 'function') cbQuiet('books:' + where, failure);
@@ -292,7 +290,6 @@ function bkCssLedgersTree() {
   ];
 }
 bkCss();
-
 /* ── money and dates: through the engines, never by hand ── */
 /* the ledger's currency and its decimals: the money field's own (app/ui-money.js, CMP055-I05) — N1: none known -> undefined, never INR */
 function bkCur(currency) {
@@ -311,9 +308,7 @@ function bkMoney(minor, currency) {
   }
 }
 /** a hidden figure is not a zero: a money value the server answers as null is said as "hidden"; a real 0 stays 0. A key the server did not send is the caller's case, as before */
-function bkMoneyShown(minor, currency) {
-  return minor === null ? tx('hidden') : bkMoney(minor, currency);
-}
+function bkMoneyShown(minor, currency) { return minor === null ? tx('hidden') : bkMoney(minor, currency); }
 /** BF-F-01: ONE wording of what the api's dues balance says, for Unpaid bills and Payables alike. The api's sign: + they owe you, - you owe them. Read, never recomputed:
  *  a supplier balance that is + is a supplier credit (paid ahead), never "owed to suppliers"; a customer balance that is - is a customer credit. */
 function bkDuesWords(side, minor, c) {
@@ -335,14 +330,12 @@ function bkFxText(fx) {
 }
 /** a balance the way a ledger writes it: the amount, then Dr or Cr — never a minus sign (the server's figure is Dr − Cr) */
 function bkDrCr(v, c) {
-  if (v === null) return tx('hidden');
-  v = Number(v || 0);
+  if (v === null) return tx('hidden'); else v = Number(v || 0);
   return bkMoney(Math.abs(v), c) + (v ? ' ' + tx(v > 0 ? 'Dr' : 'Cr') : '');
 }
 /** ⭐ A BALANCE IN WORDS, never a minus (spec T59; R30): the server's dues figure is signed, + they owe you. Chips and sentences say it; a ledger table says Dr/Cr (bkDrCr above). */
 function bkOwes(v, c) {
-  if (v === null) return tx('hidden');
-  v = Number(v || 0);
+  if (v === null) return tx('hidden'); else v = Number(v || 0);
   return v ? tx(v > 0 ? 'they owe you' : 'you owe') + ' ' + bkMoney(Math.abs(v), c) : tx('settled');
 }
 function bkToMinor(v, c) {
@@ -2133,9 +2126,8 @@ function bkDvByGroup(name, mode, fold, start) {
 }
 /** a day's Dr and Cr added to a group's: a group with no currency or a non-whole day figure has no Dr and Cr (CUR-1 D0), the total turns null and stays null */
 function bkDvAddDrCr(total, day, currency) {
-  if (!total) return null;
   var one = day || {};
-  if (one.dr_minor === null || one.cr_minor === null) return null; /* a group with a hidden day has no sum */
+  if (!total || one.dr_minor === null || one.cr_minor === null) return null; /* a group with a hidden day has no sum */
   var dr = CBUiMoney.wholeOp('addWhole', total.dr, one.dr_minor || 0, currency),
     cr = CBUiMoney.wholeOp('addWhole', total.cr, one.cr_minor || 0, currency);
   return dr == null || cr == null ? null : { dr: dr, cr: cr };

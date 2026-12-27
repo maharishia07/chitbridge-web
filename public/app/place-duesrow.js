@@ -77,8 +77,10 @@
     if (!onSuppliers()) return [name, owed, column('days', 'Days late', { prio: 3, num: true, w: 110, tid: function (row) { return 'duesrow-days-' + row.id; } }, lateWords)];
     return [name, owed, column('due', 'Due', { prio: 3, num: true, w: 110 }, function (row) { return dayWords(row.due); }), column('after', 'Left after it', { prio: 4, num: true, w: 200, keep: true /* the warning stands in it: never left out for width */ }, leftCell)];
   }
+  /** the suppliers side whose paid amounts this login may not see */
+  function costHidden() { return !!(onSuppliers() && state.data.payList && state.data.payList.cost_hidden); }
   function listHTML(rows) {
-    if (onSuppliers() && state.data.payList && state.data.payList.cost_hidden) return '<p class="dr-empty" data-testid="duesrow-empty">' + esc(tx('Amounts paid to suppliers are hidden for you')) + '</p>';
+    if (costHidden()) return '<p class="dr-empty" data-testid="duesrow-empty">' + esc(tx('Amounts paid to suppliers are hidden for you')) + '</p>';
     if (!rows.length) return '<p class="dr-empty" data-testid="duesrow-empty">' + esc(tx(state.tile || state.filter || state.words ? 'Nothing matches' : onSuppliers() ? 'You owe nobody' : 'Nobody owes you money')) + '</p>';
     return '<div data-testid="duesrow-list"></div>';
   }
@@ -200,13 +202,15 @@
     var rows = rowsOnScreen();
     return state.view === 'pattern' ? patternHTML(rows) : listHTML(rows);
   }
+  /** the figures above the list: none on the suppliers side before its list is read, or when this login may not see what was paid */
+  function tilesNow() { return (onSuppliers() && !state.data.payList) || costHidden() ? '' : tilesHTML(); }
   /** the list, the figures and the foot again; the header line stays, so a word being typed keeps its place */
   function paintList() {
     var page = state.body.querySelector('.duesrow');
     if (!page) return;
     var pane = page.querySelector('.dr-pane'), top = pane.scrollTop, held = document.activeElement;
     var again = held && page.contains(held) && held.getAttribute && (held.getAttribute('data-tile'));
-    page.querySelector('.dr-tiles').innerHTML = onSuppliers() && (!state.data.payList || state.data.payList.cost_hidden) ? '' : tilesHTML();
+    page.querySelector('.dr-tiles').innerHTML = tilesNow();
     pane.innerHTML = paneHTML();
     mountList(pane.querySelector('[data-testid="duesrow-list"]'), rowsOnScreen());
     if (state.view === 'pattern') mountPattern(pane.querySelector('[data-testid="duesrow-pattern"]'), rowsOnScreen());
