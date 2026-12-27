@@ -124,9 +124,22 @@ function bflTodoCell(data, account) {
   if (!bflFiles(data, account).length) return '';
   const open = bflOpen(data, account);
   if (open === 0) return '<span class="bfl-done">✓ ' + bkstE(tx('done')) + '</span>';
+  return bflTodoPress(data, account, open === null ? tx('Count the lines') : txn('{count} line to answer', '{count} lines to answer', open, {}));
+}
+/** the row's button: it opens the oldest month with something open, else the newest statement's */
+function bflTodoPress(data, account, words) {
   const month = bflOldestOpen(data, account, {}) || String(bflFiles(data, account).map((file) => file.period_to).sort().pop() || '').slice(0, 7);
-  const words = open === null ? tx('Open') : txn('{count} line to answer', '{count} lines to answer', open, {});
   return bflPress('needs', account, month, bkstE(words), 'bank-flow-answer-' + bkstE(account.account_id), 'bks-btn');
+}
+/** nothing left to answer and the two still differ: the row says to look, never "done" */
+function bflSayToLook(data, account, apart) {
+  const cell = document.querySelector('[data-testid="bank-flow-todo-' + account.account_id + '"]');
+  if (cell && apart && bflFiles(data, account).length && bflOpen(data, account) === 0) cell.innerHTML = bflTodoPress(data, account, tx('look at the difference'));
+}
+/** accounts with something to do come first, then the others with a statement, then those with none */
+function bflInOrder(data) {
+  const rank = (account) => (!bflFiles(data, account).length ? 2 : bflOpen(data, account) === 0 ? 1 : 0);
+  return bflAsked(data).slice().sort((first, second) => rank(first) - rank(second));
 }
 /** the Bank list's columns, in the order they are drawn: one list, so a column is added or taken in one place */
 const BFL_COLUMNS = [
@@ -162,7 +175,7 @@ function bflTotalHtml(data) {
 function bflHomeHtml(data) {
   const head = BFL_COLUMNS.map((column) => '<th class="' + column.cls + '">' + (column.words ? bkstE(tx(column.words) + (column.money && data.currency ? ', ' + data.currency : '')) : '') + '</th>').join('');
   return '<div class="bfl" data-testid="bank-flow-home"><div class="bfl-scroll"><table class="bfl-table bfl-accounts"><thead><tr>' + head + '</tr></thead><tbody>' +
-    bflAsked(data).map((account) => bflRowHtml(data, account)).join('') + bflTotalHtml(data) + '</tbody></table></div></div>';
+    bflInOrder(data).map((account) => bflRowHtml(data, account)).join('') + bflTotalHtml(data) + '</tbody></table></div></div>';
 }
 /** one account's books on the day of the bank's balance (today when it has no statement), said in its row → { books, bank } */
 async function bflReadRow(data, account, box) {
@@ -172,6 +185,7 @@ async function bflReadRow(data, account, box) {
   if (box !== BFL_PAGE.box) return null;
   bflSay('bank-flow-books-' + id, books.minor === null ? tx('Could not read your books') : bflFigure(books.minor, books.currency));
   if (bank) bflSay('bank-flow-diff-' + id, bflDiffWords(bflApart(bank, books), books.currency));
+  if (bank) bflSayToLook(data, account, bflApart(bank, books));
   return { books, bank };
 }
 /** an account whose books could not be read says so; the others are still drawn */

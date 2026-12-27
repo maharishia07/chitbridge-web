@@ -83,6 +83,9 @@
 .bfl-todo { text-align: right; }
 .bfl-todo button { white-space: nowrap; }
 .bfl-accounts tr.bfl-sum td { font-weight: 700; border-top: 2px solid var(--line, #E6DCC4); }
+/* the list takes the width, its button at the right edge; the head and the total stay while the accounts scroll */
+.bfl-accounts th:last-child, .bfl-accounts td.bfl-todo { text-align: right; }
+@media (min-width: 701px) { .bfl-scroll:has(.bfl-accounts) { max-height: calc(100vh - 150px); } .bfl-accounts tr.bfl-sum td { position: sticky; bottom: 0; background: var(--paper, #FFFDF7); } }
 @media (max-width: 1150px) { .bfl-accounts th, .bfl-accounts td { padding: 8px 5px; font-size: .9rem; } }
 @media (max-width: 700px) {
   .bfl-accounts thead { display: none; }
