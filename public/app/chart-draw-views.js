@@ -33,7 +33,6 @@
     TOP = 84, LEVEL_TOP = 30,
     BOTTOM = 22,
     PLOT = 150; /* every amount stands level: one line over the plot is LEVEL_TOP */
-  
   /** logs a quiet failure through the page's cbQuiet when it has one (the person sees the default instead) */
   function quiet(words, failure) {
     if (typeof root.cbQuiet === 'function') root.cbQuiet(words, failure);

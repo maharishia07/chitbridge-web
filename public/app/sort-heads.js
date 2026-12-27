@@ -1,4 +1,4 @@
-/* app/sort-heads.js — one column heading that orders a list: a press takes its first order, a second turns it over; a mark says which way (Athi, 27 Dec: the sort is part of the data).
+/* app/sort-heads.js — one column heading that orders a list: a press takes its first order, a second turns it over; a mark says which way (27 Dec: the sort is part of the data).
  * OWNS      CBSortHeads.button(spec) · CBSortHeads.next(sort, spec): the heading's button and the order its press asks for
  * CALLED BY books-ledger-window-narrow.js (the ledger window's list and groups); the T-account's headings are to use this file, never a copy of it
  * FLOW      the page's order in force ──▶ button(spec) ──▶ a press sends the next order ──▶ the page orders and draws again

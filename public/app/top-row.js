@@ -1,4 +1,4 @@
-/* app/top-row.js — the ONE top row of a window or page that shows entries: a button for each thing to set (Group first), its popup, and a chip for what is chosen (Athi, 26 Dec).
+/* app/top-row.js — the ONE top row of a window or page that shows entries: a button for each thing to set (Group first), its popup, and a chip for what is chosen (26 Dec).
  * OWNS      CBTopRow.pickButton(one): the ONE button of a choice, for a list here and for a panel a page fills ({ key, value, words, chosen, testid, code? })
  *           CBTopRow.html(spec) · CBTopRow.bind(box, handlers) · CBTopRow.reopen(box, key): opening and shutting a popup, arrows and Escape, the pick and the chip's ×
  *           a menu is a list of choices (options) or a panel the page fills (panel: its html, count: the badge)

@@ -253,9 +253,9 @@
     );
   }
   /** open the sheet; `who` is 'firm' on the firm's Add a client, else the owner's own ask of its firm */
-  function openAsk(who) {
-    if (who === 'firm' && root.CBAddClient) return root.CBAddClient.open({ call: panel.o.call, sheet: panel.o.sheet, closeSheet: panel.o.closeSheet, onSent: function () { reload(); if (panel.o.onSent) panel.o.onSent(); } });
-    direction = who === 'firm' ? 'firm' : 'shop';
+  function openAsk(asker) {
+    if (asker === 'firm' && root.CBAddClient) return root.CBAddClient.open({ call: panel.o.call, sheet: panel.o.sheet, closeSheet: panel.o.closeSheet, onSent: function () { reload(); if (panel.o.onSent) panel.o.onSent(); } });
+    direction = asker === 'firm' ? 'firm' : 'shop';
     found = [];
     panel.o.sheet(askForm());
     $('ba_cancel').onclick = panel.o.closeSheet;
@@ -369,5 +369,5 @@
       return { reload: reload };
     });
   }
-  root.CBBooksGrantAsks = { answerText: ANSWER_TEXT, answerBody: answerBody, mount: mount, refusal: refusal, openAsk: openAsk, askBody: askBody };
+  root.CBBooksGrantAsks = { answerText: ANSWER_TEXT, answerBody: answerBody, WORDS: WORDS, mount: mount, refusal: refusal, openAsk: openAsk, askBody: askBody };
 })(typeof window !== 'undefined' ? window : globalThis);

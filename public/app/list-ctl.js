@@ -1360,8 +1360,7 @@ ctx.groupHtml = groupToolsHTML(list, ctx.k);
   }
   /** paintToolsBar, step 4 of 7 (part 4, lines 1559-1569 of the one function): runs on, nothing here ends the call */
   function paintToolsBarStep4(list, ctx) {
-    if (ctx.o.toprow) ctx.h += topRowHTML(list, ctx.sorts);
-    else if (!ctx.narrow) ctx.h += ctx.groupHtml;
+    ctx.h += ctx.o.toprow ? root.CBListTopRow.forList(list, ctx.sorts, { words: T, group: groupMode, sort: curSort, keep: function () { resetLimit(list); saveChoices(list); paintTools(list); paintList(list); } }) : ctx.narrow ? '' : ctx.groupHtml;
     ctx.h += viewToolsHTML(list, ctx.k, ctx.tids, ctx.tl, ctx.o.toprow ? '' : ctx.narrow ? ctx.groupHtml : null); /* a list with a top row: the rest of the view tools are one More */
     if (ctx.tl.count !== false)
       ctx.h +=
@@ -1372,23 +1371,6 @@ ctx.groupHtml = groupToolsHTML(list, ctx.k);
         '" aria-live="polite">' +
         esc(countText(list, ctx.m)) +
         '</span>';
-  }
-  /** the list's grouping and order, with the page's own dropdowns, as the one top row (list-top-row.js) */
-  function topRowHTML(list, sorts) {
-    var say = function (words) { return T(list, words); };
-    root.CBListTopRow.bind(list.el, function (key, value) { chooseOnRow(list, key, value); });
-    return root.CBListTopRow.html(list.o, { group: groupMode(list), sort: curSort(list), sorts: sorts, t: say });
-  }
-  /** a pick on the top row: the list keeps its grouping and order, the page keeps its own */
-  function chooseOnRow(list, key, value) {
-    if (key !== 'group' && key !== 'sort') return list.o.toprow.pick(key, value);
-    var current = curSort(list);
-    if (key === 'group') list.s.group = value;
-    else list.s.sort = { key: value, dir: current && current.key === value ? -current.dir : 1 };
-    resetLimit(list);
-    saveChoices(list);
-    paintTools(list);
-    paintList(list);
   }
   /** bulkAlways (ASSIGN-W2, I2): the tick column is always there; the bar appears on the first tick, says the count ONCE, carries the actions without a count each, and stays after an action so the next group can be ticked */
   function alwaysBarHtml(list, ctx) {

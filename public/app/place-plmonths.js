@@ -1,4 +1,4 @@
-/* app/place-plmonths.js — PROFIT AND LOSS, the new form (switch word "plmonths", the drawing Athi accepted 27 Dec 05:43): one row of choices, three figures that filter, then the table or the chart.
+/* app/place-plmonths.js — PROFIT AND LOSS, the new form (switch word "plmonths", the accepted drawing of 27 Dec 05:43): one row of choices, three figures that filter, then the table or the chart.
  * ID        BKS005
  * OWNS      CBPlMonths.view(body) (the page) · the view and chart type chosen (device keys cb_pl_columns, cb_pl_chart) · the period list · the three figures and what a press on one shows · the month words of the page
  * CALLED BY app/books-places.js: fetched with place-plmonths.css only when the word is on, it hands over its painter (CBPlaces.add); off, nothing here is loaded or run

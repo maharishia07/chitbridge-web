@@ -182,13 +182,22 @@
     return line;
   }
   /** the column heads, the sortable ones as buttons */
+  /** a column's words: the difference also names the currency when all figures are in one */
+  function headWords(key, words) {
+    var code = key === 'difference' && rowCode ? ', ' + rowCode : '';
+    var mark = key && key === view.sort ? (view.dir < 0 ? ' ↓' : ' ↑') : '';
+    return escapeText(tr(words) + code) + mark;
+  }
+  /** one column head; the figures' columns stand to the right, all after the second leave on a phone */
+  function headCell(col, n) {
+    var text = headWords(col[0], col[1]);
+    var figures = [1, 3, 4].indexOf(n) >= 0;
+    var inner = col[0] ? '<button data-cbsid="BKP675-B03" type="button" data-bpb-sort="' + col[0] + '">' + text + '</button>' : text;
+    return '<th class="' + (figures ? 'r' : '') + (n > 1 ? ' bpb-wide' : '') + '">' + inner + '</th>';
+  }
   function headHTML() {
     var cols = [['name', 'Client'], ['difference', 'Difference'], ['', 'Statements, last 6 months'], ['', 'Bank balance'], ['', 'Books balance'], ['', 'Why']];
-    return cols.map(function (col, n) {
-      var mark = col[0] && col[0] === view.sort ? (view.dir < 0 ? ' ↓' : ' ↑') : '';
-      var text = escapeText(tr(col[1]) + (col[0] === 'difference' && rowCode ? ', ' + rowCode : '')) + mark;
-      return '<th class="' + (n === 1 || n === 3 || n === 4 ? 'r' : '') + (n > 1 ? ' bpb-wide' : '') + '">' + (col[0] ? '<button data-cbsid="BKP675-B03" type="button" data-bpb-sort="' + col[0] + '">' + text + '</button>' : text) + '</th>';
-    }).join('');
+    return cols.map(headCell).join('');
   }
   /** the view's own styles, added once */
   function addStyles() {
@@ -207,9 +216,9 @@
   /** no client's figures may be shown: one sentence with the place where it is changed, then the client names; never tiles of 0 */
   function closedHTML(data, lead) {
     /* what the client shared stands in grant.can_see_costs whoever reads: shared and still not shown = this person's own sight of costs */
-    var own = data.clients.some(function (c) { return c.grant && c.grant.can_see_costs === true; });
-    var said = own ? "Your firm's owner has not opened the figures to you." : 'No client has shared costs with your practice.';
-    var where = own ? 'The owner opens them in CB Employees: your name, then Access.' : 'Each client opens them where it gave your practice access to its books.';
+    var ownSight = data.clients.some(function (c) { return c.grant && c.grant.can_see_costs === true; });
+    var said = ownSight ? "Your firm's owner has not opened the figures to you." : 'No client has shared costs with your practice.';
+    var where = ownSight ? 'The owner opens them in CB Employees: your name, then Access.' : 'Each client opens them where it gave your practice access to its books.';
     var head = lead ? '<div class="bpb-one">' + lead + '</div>' : '<div class="bp-head"><h2>' + escapeText(tr(PAGE_TITLE)) + '</h2><button data-cbsid="BKP675-B04" type="button" class="btn" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>';
     return '<div class="bpb" data-testid="firmbank">' + head +
       '<div class="bpb-closed" role="status" data-testid="firmbank-closed"><b>' + escapeText(tr(said)) + '</b><span class="sub">' + escapeText(tr(where)) + '</span></div>' +
@@ -293,6 +302,25 @@
       opener: function () { return null; }
     });
   }
+  /** a tile picks its clients, a column head sorts (the same head again turns it round), "Work list" leaves this view */
+  function chosen(at) {
+    if (at.hasAttribute('data-bpb-list')) { view.list = true; return; }
+    if (at.hasAttribute('data-bpb-pick')) { view.pick = at.getAttribute('data-bpb-pick'); view.open = null; return; }
+    var sort = at.getAttribute('data-bpb-sort');
+    var turned = sort === 'name' ? 1 : -1;
+    view.dir = view.sort === sort ? -view.dir : turned;
+    view.sort = sort;
+  }
+  /** a press: a tile, a sort, the work list, a client row or its bank */
+  function pressed(event, data, redraw, repaintRows) {
+    var at = event.target.closest && event.target.closest('[data-bpb-pick],[data-bpb-sort],[data-bpb-list],[data-bpb-bank],[data-bpb-more],[data-bpb-row]');
+    if (!at) return;
+    if (at.hasAttribute('data-bpb-bank')) return openBank(data, at.getAttribute('data-bpb-bank'));
+    if (at.hasAttribute('data-bpb-more')) { toggle(at.getAttribute('data-bpb-more')); return repaintRows(); }
+    if (at.hasAttribute('data-bpb-row')) return openBank(data, at.getAttribute('data-bpb-row'));
+    chosen(at);
+    redraw();
+  }
   /** one listener set on the view; the search repaints the rows only, so the box keeps the cursor */
   function wire(box, data, redraw) {
     var body = box.querySelector('[data-bpb-body]');
@@ -314,22 +342,7 @@
       view.open = null;
       repaintRows();
     };
-    /** a press: a tile, a sort, the work list, a client row or its bank */
-    box.onclick = function (event) {
-      var at = event.target.closest && event.target.closest('[data-bpb-pick],[data-bpb-sort],[data-bpb-list],[data-bpb-bank],[data-bpb-more],[data-bpb-row]');
-      if (!at) return;
-      if (at.hasAttribute('data-bpb-bank')) return openBank(data, at.getAttribute('data-bpb-bank'));
-      if (at.hasAttribute('data-bpb-more')) { toggle(at.getAttribute('data-bpb-more')); return repaintRows(); }
-      if (at.hasAttribute('data-bpb-row')) return openBank(data, at.getAttribute('data-bpb-row'));
-      if (at.hasAttribute('data-bpb-list')) view.list = true;
-      else if (at.hasAttribute('data-bpb-pick')) { view.pick = at.getAttribute('data-bpb-pick'); view.open = null; }
-      else {
-        var sort = at.getAttribute('data-bpb-sort');
-        view.dir = view.sort === sort ? -view.dir : (sort === 'name' ? 1 : -1);
-        view.sort = sort;
-      }
-      redraw();
-    };
+    box.onclick = function (event) { pressed(event, data, redraw, repaintRows); };
     box.onkeydown = function (event) {
       var row = event.key === 'Enter' && event.target.getAttribute && event.target.getAttribute('data-bpb-row');
       if (row) openBank(data, row);
@@ -362,11 +375,17 @@
     /* 1100 to 1299 px (a small laptop, the side menu out): everything a little closer, so the row stays one line and Why stays in sight */
     '@media(min-width:1100px) and (max-width:1299px){.bpb-one{gap:4px}.bpb-one select{font-size:12.5px!important;max-width:160px}.bpb-one .bpb-t{gap:4px}.bpb-one .bpb-t button{padding:3px 5px}.bpb-one .nw-act,.bpb-filters summary{padding-inline:6px}.bpb.bpb-page .bpb-name b{max-width:14em}.bpb.bpb-page th:nth-child(3),.bpb.bpb-page th:nth-child(4),.bpb.bpb-page th:nth-child(5){width:1px}.bpb.bpb-page .bpb-sq{grid-template-columns:repeat(6,11px);gap:2px;margin:0}.bpb.bpb-page .bpb-sq i{height:11px}.bpb.bpb-page td,.bpb.bpb-page th{padding-inline:4px}.bpb.bpb-page td.sub{min-width:120px}}' +
     '@media(max-width:700px){.bpb-one select{flex:1 1 100%}.bpb-one .bpb-t{flex:1 1 100%}.bpb-one .bpb-t button{flex:1;flex-direction:column;align-items:center;gap:0}.bpb-one input{flex:1 1 100%}}';
-  /** → true when this view is drawn in the section; false leaves the client list as it is (switch off, an older server, or the person chose the work list) */
-  function draw(section, redraw, given) {
+  /** → the answer to draw from: the Network page's own, else the practice list's while the switch is on; null = nothing this view can draw */
+  function dataFor(given) {
+    if (!given && !on()) return null;
     var practice = root.CBPracticeKit && root.CBPracticeKit.practiceState;
     var data = given ? given.data : practice && practice.data;
-    if (!(given || on()) || !data || !data.bank_books || !Array.isArray(data.clients)) return false;
+    return data && data.bank_books && Array.isArray(data.clients) ? data : null;
+  }
+  /** → true when this view is drawn in the section; false leaves the client list as it is (switch off, an older server, or the person chose the work list) */
+  function draw(section, redraw, given) {
+    var data = dataFor(given);
+    if (!data) return false;
     if (view.list && !given) {
       offerReturn(section, redraw);
       return false;

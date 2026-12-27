@@ -1,5 +1,5 @@
 /* app/place-doing.js — CB ACCOUNTS › HOW WE ARE DOING, the new page (switch word "doing"): the front page. Four figures, one chart of the pressed one, then who owes whom and the next return
- *           (the form Athi accepted on 27 Dec). What can go wrong and what to do today is Risk & Compliance's, reached from the menu; no figure stands on both.
+ *           (the form accepted on 27 Dec). What can go wrong and what to do today is Risk & Compliance's, reached from the menu; no figure stands on both.
  * CARD      26-reporting-mis-and-bi/mis
  * OWNS      DOING (this page's state) · doView · doLoad · doPaint · doHtml · doChartHtml
  * CALLED BY app/books-places.js (fetched only when the word "doing" is on, after figure-page.js; it hands its painter to CBPlaces.add): off, today's page stands and nothing here runs

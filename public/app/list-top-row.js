@@ -1,5 +1,5 @@
-/* app/list-top-row.js — a list's own choices on the ONE top row (top-row.js): Group, Sort and the page's further dropdowns, in the list's line of controls (Athi, 27 Dec).
- * OWNS      CBListTopRow.html(options, now) · CBListTopRow.bind(box, choose): the list's grouping and sorting said as menus, and a pick handed back
+/* app/list-top-row.js — a list's own choices on the ONE top row (top-row.js): Group, Sort and the page's further dropdowns, in the list's line of controls (27 Dec).
+ * OWNS      CBListTopRow.html(options, now) · CBListTopRow.bind(box, choose) · CBListTopRow.forList(list, sorts, own): the list's grouping and sorting said as menus, and a pick handed back
  * CALLED BY list-ctl.js, for a list declared with `toprow` (first: the Day book, cap-books.js bkDvMount)
  * FLOW      list-ctl ──▶ html(list options, { group, sort, sorts, t }) ──▶ CBTopRow.html ──▶ a pick ──▶ choose(key, value): Group and Sort are the list's, any other key is the page's
  * RULE      it keeps nothing and draws no look of its own: top-row.js draws, the list keeps the choice
@@ -42,6 +42,20 @@
     root.CBTopRow.bind(box, { pick: choose, remove: function () {} });
   }
 
-  root.CBListTopRow = { html: html, bind: bind };
+  /** a list's own top row; `own` is what the list lets it read and change: its words, grouping, order, and how a pick is kept and drawn again */
+  function forList(list, sorts, own) {
+    bind(list.el, function (key, value) { chosen(list, key, value, own); });
+    return html(list.o, { group: own.group(list), sort: own.sort(list), sorts: sorts, t: function (words) { return own.words(list, words); } });
+  }
+  /** a pick on the top row: the list keeps its grouping and order, the page keeps its own */
+  function chosen(list, key, value, own) {
+    if (key !== 'group' && key !== 'sort') return list.o.toprow.pick(key, value);
+    var current = own.sort(list);
+    if (key === 'group') list.s.group = value;
+    else list.s.sort = { key: value, dir: current && current.key === value ? -current.dir : 1 };
+    own.keep();
+  }
+
+  root.CBListTopRow = { html: html, bind: bind, forList: forList };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBListTopRow;
 })(typeof window !== 'undefined' ? window : globalThis);

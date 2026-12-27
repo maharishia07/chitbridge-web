@@ -46,7 +46,7 @@ const RULES = [
     nodes.bg_yes.checked = false; posted.value = null;
     fn.sayInSheet('Say who posts, then tick yes.');
     assert.strictEqual(nodes.bg_out.textContent, 'Say who posts, then tick yes.', 'a hint said now stays until the form changes');
-    assert(/postingHtml\(choices, 'bg_post', pickedPosting\('bg_post'\)\)/.test(src.member), 'a re-read of the words keeps the pick');
+    assert(/postingHtml\(choices, 'bg_post', pickedPosting\('bg_post'\)(?: \|\| \(panel\.asked && panel\.asked\.access\.posting\))?\)/.test(src.member), 'a re-read of the words keeps the pick (and only then what the accountant asked for)');
   }),
   /* row 16: People is ready for a practice seat; a code that was not delivered is said in the warning colour */
   rule('row 16 People not-ready tag and failure tone', (src) => {
