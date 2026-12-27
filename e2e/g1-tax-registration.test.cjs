@@ -49,7 +49,7 @@ const check = (ok, message) => { console.log((ok ? '  ok ' : '  FAIL ') + messag
   check(!/tax out|tax in/i.test(notRegistered) && /Income/.test(notRegistered), 'not registered: the income tile says Income, no "tax out", no "tax in" note');
   check(/Income, tax out/.test(registered) && /tax in/.test(registered), 'registered: "Income, tax out" and the sales note "tax in" stay');
   check(/Income, tax out/.test(unknown) && /tax in/.test(unknown), 'unknown: the tax words stay');
-  check(!/Sales by month, tax in/.test(vm.runInContext('(OVERVIEW.reg = false, ovTaxFree("Sales by month, tax in"))', tiles)), 'a chart title drops ", tax in" for a not-registered shop');
+  check(vm.runInContext('(OVERVIEW.reg = false, ovTaxFree("Sales by month, including tax"))', tiles) === 'Sales by month', 'a chart title drops ", including tax" for a not-registered shop');
 
   /* the Returns tab (NW-15 / CW-06), both ways: India not registered says "no return to lodge", registered and unknown keep the GSTR rail */
   const fsrc = read('cap-finance-returns.js');

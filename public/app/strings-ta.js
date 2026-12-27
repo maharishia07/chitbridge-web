@@ -1129,7 +1129,7 @@
     'Profit by month': 'மாத வாரி இலாபம்',
     'Profit per item needs the cost of each item, so it is not shown yet.': 'ஒவ்வொரு பொருளின் இலாபத்துக்கும் அதன் விலை தேவை, எனவே இன்னும் காட்டப்படவில்லை.',
     'Sales': 'விற்பனை',
-    'Sales by month, tax in': 'மாத வாரி விற்பனை, வரி உட்பட',
+    'Sales by month, including tax': 'மாத வாரி விற்பனை, வரி உட்பட',
     'Sales by period': 'காலம் வாரி விற்பனை',
     'Sales by weekday this week': 'இந்த வாரம் கிழமை வாரி விற்பனை',
     'Sales this year and last year': 'இந்த ஆண்டும் கடந்த ஆண்டும் விற்பனை',

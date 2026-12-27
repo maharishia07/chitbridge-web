@@ -1132,7 +1132,7 @@
     'Profit by month': 'Bénéfice par mois',
     'Profit per item needs the cost of each item, so it is not shown yet.': 'Le bénéfice par article exige le coût de chaque article ; il n\'est donc pas encore affiché.',
     'Sales': 'Ventes',
-    'Sales by month, tax in': 'Ventes par mois, taxe comprise',
+    'Sales by month, including tax': 'Ventes par mois, taxe comprise',
     'Sales by period': 'Ventes par période',
     'Sales by weekday this week': 'Ventes par jour de la semaine, cette semaine',
     'Sales this year and last year': 'Ventes cette année et l\'an dernier',

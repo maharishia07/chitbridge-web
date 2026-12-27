@@ -2,7 +2,8 @@
  * ID        BKS001
  * OWNER     cb-ux-locale
  * RISK      ui
- * OWNS      CBBack: the stamp on every history entry · "Back to <page>" after a press INSIDE a page, nothing after the menu, an address or the first page · the place in the list on the way back
+ * CARD      29-qa-test-tooling-ux-locale-and-design-system/design-system
+ * OWNS      CBBack: the stamp on every history entry · a page chosen from the menu opens at its top (CBBack.top) · "Back to <page>" after a press INSIDE a page, nothing after the menu, an address or the first page · the place in the list on the way back
  * CALLED BY accounts.html (<script src>, straight after accounts-shell-unsaved.js, whose Back guard must hear the press first) · the pages whose title row
  *           is hidden (an open ledger, a bank account's lines) put CBBack.html() in their own row
  * FLOW      every pushState / replaceState / typed #address ──▶ the entry gets {n: its number, from: {page, n}} ──▶ the button says where from
@@ -51,6 +52,7 @@
     pressed = '';
     note(stamp, page);
     untouched = true;
+    if (page !== leaving) top(true); /* another page opened by a press starts at its top; a period, a filter or a tab keeps the address's page and the place */
   };
   history.replaceState = function (state, title, url) {
     var current = stampOf(history.state) || { n: here.n, from: here.from };
@@ -72,10 +74,12 @@
       if (returning) restore(stamp.n);
       return;
     }
+    var another = page !== here.page;
     stamp = { n: here.n + 1, from: pressed === 'menu' ? null : page === here.page ? here.from : pressed === 'inside' ? { page: here.page, n: here.n } : null };
     replace(stamped(history.state, stamp), '');
     pressed = '';
     note(stamp, page);
+    if (another) top(true);
   }
 
   /* ── the place in the list ── */
@@ -104,9 +108,24 @@
         box.scrollTop = wanted[key];
         return Math.abs(box.scrollTop - wanted[key]) > 2;
       });
-      if (left.length && ++tries < 20 && here.n === n) root.setTimeout(again, 150);
+      /* Back arrives before the page is painted: the place can "hold" on the page being left and be lost when its own content comes, so it is set again for a moment, until a press */
+      if ((left.length || tries < 8) && ++tries < 20 && here.n === n && !pressed) root.setTimeout(again, 150);
       else settling = 0;
     })();
+  }
+
+  /** a page chosen from the menu opens at its top: the window and every box that had been scrolled go back to 0, now and once the page has painted. Only "Back to <page>" returns to the old place (restore) */
+  function top(pageOnly) {
+    var opened = here.n;
+    function reset() {
+      if (here.n !== opened) return;
+      if (root.scrollTo) root.scrollTo(0, 0);
+      if (document.querySelectorAll) Array.prototype.forEach.call(document.querySelectorAll(pageOnly ? '.main, .content' : '.main, .main *, .content, .content *'), function (box) { if (box.scrollTop) box.scrollTop = 0; }); /* accounts.html scrolls <main class="main">, above .content; after a press in the page its inner panes (a ledger tree) keep their place */
+      (places[opened] = {});
+    }
+    settling = Date.now() + 500;
+    reset();
+    soon(function () { opened = here.n; reset(); });
   }
 
   /* ── the button ── */
@@ -199,5 +218,5 @@
     document.addEventListener('click', function (event) { if (event.target.closest && event.target.closest('[data-cbway]')) goBack(); });
     document.addEventListener('DOMContentLoaded', draw);
   }
-  root.CBBack = { html: html, place: place, draw: draw, pageOf: pageOf, go: goBack, words: words };
+  root.CBBack = { html: html, place: place, draw: draw, pageOf: pageOf, go: goBack, top: top, words: words };
 })(typeof window !== 'undefined' ? window : globalThis);

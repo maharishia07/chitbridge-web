@@ -45,7 +45,7 @@ function doIncomeRows(answer) {
   const prior = sales.prior ? sales.prior.minor : null;
   return [
     income ? doRow('income', doIncomeName(), '#pl', income.minor, income.prior_minor, ovNote(ovChange(income), ovSplitNote(answer), income.minor === sales.minor ? esc(doMostIn(answer)) : '')) : '',
-    !income || income.minor !== sales.minor ? doRow('sales', ovTaxFree('Sold, tax in'), '#daybook', sales.minor, prior, ovNote(ovChange(sales), esc(doMostIn(answer)), sales.partial ? esc(tx('books began part-way')) : '')) : ''
+    !income || income.minor !== sales.minor ? doRow('sales', ovTaxFree('Sold, including tax'), '#daybook', sales.minor, prior, ovNote(ovChange(sales), esc(doMostIn(answer)), sales.partial ? esc(tx('books began part-way')) : '')) : ''
   ].join('');
 }
 /** what it cost, what is left, and the money in hand */
