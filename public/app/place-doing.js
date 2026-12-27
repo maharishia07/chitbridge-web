@@ -17,7 +17,7 @@ if (typeof EP !== 'undefined') {
 var DOING = { period: 'ytd', answer: null, state: 'loading', gen: 0, measure: 'income', kind: 'columns', ticked: null };
 var DO_PERIODS = [['ytd', 'This year to date'], ['quarter', 'This quarter so far'], ['mtd', 'This month so far'], ['week', 'This week so far']];
 /* a measure: [its name, its key in a month, its key in the answer] */
-var DO_MEASURES = { income: ['Income', 'income_minor', 'income'], expense: ['Cost', 'expense_minor', 'expenses'], profit: ['Profit', 'profit_minor', 'profit'], sales: ['Sales', 'sold_minor', 'sales'] };
+var DO_MEASURES = { income: ['Income', 'income_minor', 'income'], expense: ['Expenses', 'expense_minor', 'expenses'], profit: ['Profit', 'profit_minor', 'profit'], sales: ['Sales', 'sold_minor', 'sales'] };
 var DO_KINDS = [['columns', 'Columns'], ['line', 'Line'], ['table', 'Table']];
 var DO_LAST_KEY = 'cb.doing.lastYear';
 
@@ -44,7 +44,7 @@ function doTicked(answer) {
   return doHasPast(answer) && stored !== '0';
 }
 
-/** one of Income, Cost, Profit (or Sales for a seat without costs): pressing it chooses the chart */
+/** one of Income, Expenses, Profit (or Sales for a seat without costs): pressing it chooses the chart */
 function doFigureItem(measure, answer, ticked) {
   const about = DO_MEASURES[measure], figure = answer[about[2]], past = doPast(figure);
   const part = past !== null && !!(figure.change_why || (figure.prior && figure.prior.partial)); /* the server says the books held only part of that time */
