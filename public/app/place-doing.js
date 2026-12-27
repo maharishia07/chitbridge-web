@@ -130,7 +130,12 @@ function doReturnNote(owed, earlier) {
 function doReturnBox(answer) {
   const owed = answer.cash && answer.cash.gst;
   if (!owed || !doHas(owed.payable_minor)) return '';
-  const earlier = ovOwesEarlier(owed), refund = earlier ? null : ovRefundMinor(owed), word = tx(owed.short || 'Tax');
+  const earlier = ovOwesEarlier(owed);
+  /* not registered (the one reader, as the menu) and nothing owed: no amount and no due date. Something owed (wages withheld) is still shown */
+  if (window.CBTaxReg && CBTaxReg.known() === false && !owed.payable_minor && !earlier) {
+    return '<div class="do-owe" data-testid="do-tax"><span>' + esc(txf('Not registered for {tax}', { tax: packWord('taxName') })) + '</span></div>';
+  }
+  const refund = earlier ? null : ovRefundMinor(owed), word = tx(owed.short || 'Tax');
   const named = owed.period_label ? txf('{name} for {period}', { name: word, period: owed.period_label }) : word;
   return doBox('tax', '#gstclose', refund === null ? named : named + ' · ' + tx('Refund due'), doMoney(doReturnAmount(owed, earlier, refund)), doReturnNote(owed, earlier));
 }
@@ -199,7 +204,9 @@ async function doLoad() {
   DOING.state = 'loading';
   doPaint();
   try {
+    const registration = window.CBTaxReg && CBTaxReg.read(); /* never throws; asked beside the figures */
     const answer = await api('booksOverview', { query: { period: DOING.period } });
+    await registration;
     if (generation !== DOING.gen) return;
     Object.assign(DOING, { answer: answer, state: answer ? 'ready' : 'error' });
   } catch (error) {

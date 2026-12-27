@@ -15,7 +15,7 @@
 .do .do-owe + .do-owe { border-inline-start: 1px solid var(--line-3, #d8ccb0); }
 .do .do-owe strong { font-size: var(--fs-3, 18px); white-space: nowrap; }
 .do .do-owe small { color: var(--muted, #6f6450); font-size: var(--fs-1, 12px); }
-.do .do-owe:hover span { text-decoration: underline; }
+.do a.do-owe:hover span { text-decoration: underline; }
 @media (max-width: 680px) {
   .do .do-head { flex-wrap: wrap; }
   .do .do-owes { grid-template-columns: 1fr; }
