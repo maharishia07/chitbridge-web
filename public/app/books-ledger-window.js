@@ -64,7 +64,7 @@
   var shownLines = function (lines, state, dup) { return narrow().shown(lines, state, dup, view.currency); };
   var period = function () { return root.CBLedgerPeriod || require('./books-ledger-window-period.js'); };
 
-  var rows = function () { return root.CBLedgerRows || require('./books-ledger-window-rows.js'); };
+  var linePart = function () { return root.CBLedgerRows || require('./books-ledger-window-rows.js'); };
   var total = function (lines) { return moneyUnit().sumMinor(lines, view.currency, function (entry) { return entry.minor; }); }; /* sum-ok: the server's own line amounts, added once through the money unit */
 
   /** one press button of a row of choices */
@@ -190,12 +190,12 @@
   }
 
   /** one line of the list (books-ledger-window-rows.js), with this window's amount and day words */
-  var rowHtml = function (entry, dup) { return rows().rowHtml(view, entry, dup, { amount: amount, dayWords: dayWords }); };
+  var rowHtml = function (entry, dup) { return linePart().rowHtml(view, entry, dup, { amount: amount, dayWords: dayWords }); };
 
   /** a line pressed does what it does in the T-account (cap-books-taccount.js bkTPress): a chit opens on the page, so the window shuts first; an entry opens under its line */
   function linePressed(row) {
     if (row.dataset.chit) close();
-    else rows().lightDay(view, row.dataset.day, ID);
+    else linePart().lightDay(view, row.dataset.day, ID);
     root.bkTPress(row);
   }
 
@@ -210,7 +210,7 @@
     var all = linesOf(view.reply, view.side), dup = twins(all), kept = shownLines(period().inSpan(all, period().span(view)), view.state, dup);
     var shown = view.state.day ? kept.filter(function (entry) { return entry.day === view.state.day; }) : kept; /* the calendar keeps every day, so another can be pressed */
     if (view.host) view.host.shown(shown);
-    view.mixed = new Set(all.map(function (entry) { return rows().otherAccount(entry.line); })).size > 1;
+    view.mixed = new Set(all.map(function (entry) { return linePart().otherAccount(entry.line); })).size > 1;
     var by = grouping(), context = topContext();
     var rows = (by ? groupsHtml(shown, dup, by) : shown.map(function (entry) { return rowHtml(entry, dup); }).join('')) || '<p class="cbcal-note">' + escape(wording('No entries to show.')) + '</p>';
     return '<div class="bgw-box" data-testid="ledger-window">' + headHtml(rowOnTopHtml(context)) + chipsHtml(context) + chartHtml(all, shown) +
