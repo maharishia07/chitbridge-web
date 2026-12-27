@@ -68,6 +68,6 @@ ok('a day taken off, a firm seat, not answered yet, nothing entered');
 const APP = path.join(__dirname, '..', 'public', 'app');
 const naming = (pattern) => fs.readdirSync(APP).filter((file) => file.endsWith('.js') && pattern.test(fs.readFileSync(path.join(APP, file), 'utf8'))).sort();
 assert.deepStrictEqual(naming(/payday_super\.holidays/), ['bank-group-calendar.js']);
-assert.deepStrictEqual(naming(/CBDraw\.calendar\(/), ['bank-group-calendar.js', 'books-ledger-window.js', 'calendar-sample.js', 'chart-draw-calendar.js']);
+assert.deepStrictEqual(naming(/CBDraw\.calendar\(/), ['bank-group-calendar.js', 'books-ledger-window.js', 'calendar-sample.js', 'chart-draw-calendar.js', 'risk-calendar.js']); /* risk-calendar.js draws through CBDraw.calendar: money falling due by day, the server's totals, no Days filter */
 ok('one reader of the holiday lists; the calendar\'s callers are the named ones');
 console.log(ran + ' checks passed');
