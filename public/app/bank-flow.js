@@ -257,10 +257,8 @@ function bflFill(data) {
   });
 }
 /* ── page 4: statements by month ── */
-/** the shop's day: the read's own when it sends one (the statements box does not), else the page's */
-const bflToday = (data) => String(data.today || (typeof bkToday === 'function' ? bkToday() : ''));
 function bflCellHtml(data, account, month) {
-  if (month > bflToday(data).slice(0, 7)) return '<td></td>';
+  if (month > bkhThisMonth()) return '<td></td>';
   const id = 'bank-flow-cell-' + bkstE(account.account_id) + '-' + month, waits = bkcToAnswer(account, month), name = bkstAccountName(account) + ' · ' + bkhMonthLong(month);
   const look = bkcSigned(account, month) ? ['done', '✓', tx('Signed off')] : waits > 0 ? ['due', String(waits), txn('{count} line to answer', '{count} lines to answer', waits, {})] : bflFilesOf(data, account, month).length ? ['open', '·', tx('Not signed off')] : ['gap', tx('Add'), tx('No statement')];
   return '<td>' + bflPress(look[0] === 'gap' ? 'add' : 'month', account, month, '<span aria-hidden="true">' + bkstE(look[1]) + '</span><span class="sr-only">' + bkstE(name + ': ' + look[2]) + '</span>', id, 'bfl-cell is-' + look[0]) + '</td>';
@@ -329,7 +327,7 @@ function bflMonthHtml(data, account) {
 /** a door that names no month: the newest statement's */
 function bflNameMonth(data, account) {
   if (bankHubNow().month || bankHubNow().tab === 'statements') return;
-  bankHubNow().month = String((bhtNewestFile(account) || {}).period_to || bflToday(data)).slice(0, 7);
+  bankHubNow().month = String((bhtNewestFile(account) || {}).period_to || bkhThisMonth()).slice(0, 7);
 }
 /** one account's page: the month when one is named, else the account */
 function bflAccountPage(data, account) {

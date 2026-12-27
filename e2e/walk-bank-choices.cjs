@@ -67,7 +67,7 @@ function answer(S, route) {
     const month = url.searchParams.get('to') || '2026-11', months = [];
     for (let back = Number(url.searchParams.get('months') || 6) - 1; back >= 0; back--) months.push(new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 - back, 1)).toISOString().slice(0, 7));
     const cells = months.map((one) => { const here = one === '2026-09'; return { account_id: 'acc-1500', month: one, missing: !here, file_ids: here ? ['f1'] : [], overlaps: false, newest_id: here ? 'f1' : null, newest_name: here ? FILE.name : null, newest_to: here ? FILE.period_to : null }; });
-    return json(route, 200, { currency: 'AUD', months, accounts: [{ account_id: 'acc-1500', code: '1500', name: 'Bank', label: null }], cells, files: [FILE], total: 1, next: null, older: 0 });
+    return json(route, 200, { currency: 'AUD', today: '2026-11-16', months, accounts: [{ account_id: 'acc-1500', code: '1500', name: 'Bank', label: null }], cells, files: [FILE], total: 1, next: null, older: 0 });
   }
   if (at === '/api/books/bank/statement-files/f1/file') return route.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream' }, body: CSV });
   const known = C.example(method + ' ' + at);
@@ -144,6 +144,8 @@ function answer(S, route) {
     await page.setViewportSize({ width: 1366, height: 768 });
 
     await page.locator(id('bank-flow-line')).filter({ hasText: 'NEWS STAND' }).locator(id('bank-flow-answer') + ', ' + id('bank-flow-change')).click();
+    /* a card that does not open says what the page holds, so one run tells a press that did nothing from a card that closed */
+    await page.waitForSelector(id('bank-line-later'), { timeout: 15000 }).catch(async () => console.log('  the card did not open: ' + await page.evaluate(() => JSON.stringify({ open_key: bankRowNow().key, sheet: !!BKSH.ctl, card: !!document.querySelector('.bfl-card-row'), lines: document.querySelectorAll('[data-testid="bank-flow-line"]').length }))));
     await page.click(id('bank-line-later'));
     await page.waitForTimeout(800);
     ok(await choices(page) === 'To answer (5) / For later (1) / Answered (2)', 'Ask me later moves the line to For later (saw ' + await choices(page) + ')');
