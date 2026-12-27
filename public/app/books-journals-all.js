@@ -10,9 +10,9 @@
 (function (root) {
   'use strict';
   var PATH = '/api/books-grants/journals';
-  var STATES = [['', 'All'], ['waiting', 'Waiting'], ['posted', 'Posted'], ['returned', 'Sent back'], ['withdrawn', 'Withdrawn']];
-  var WORD = { waiting: 'Waiting for approval', posted: 'Posted', returned: 'Sent back', withdrawn: 'Withdrawn: access ended' };
-  var view = { state: '', rows: [], total: 0, page: 1, more: false, unreadable: 0, cut: 0, list: null, host: null, askedFor: null };
+  var STATES = [['', 'All'], ['draft', 'Drafts'], ['waiting', 'Waiting'], ['posted', 'Posted'], ['returned', 'Sent back'], ['withdrawn', 'Withdrawn']];
+  var WORD = { draft: 'Draft', waiting: 'Waiting for approval', posted: 'Posted', returned: 'Sent back', withdrawn: 'Withdrawn: access ended' };
+  var view = { state: '', why: null, rows: [], total: 0, page: 1, more: false, unreadable: 0, cut: 0, list: null, host: null, askedFor: null };
 
   function words(s) { return typeof root.tx === 'function' ? root.tx(s) : s; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -47,8 +47,39 @@
     ];
   }
 
+  /** a write into one client's books: the headers name the client and the seat, the body names the store; the server decides who may */
+  function write(row, method, path, body) {
+    var base = root.CBApiBase ? root.CBApiBase.get() : root.CB_API || '';
+    var headers = { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json', 'X-Books-For': row.client.entity_id, 'X-Books-Store': row.client.entity_id, 'X-Books-Role': 'adviser', 'Idempotency-Key': 'jn-' + (row.draft_id || row.action_id) + '-' + method };
+    return root.fetch(base + '/api/books-actions' + path, { method: method, headers: headers, body: JSON.stringify(Object.assign({ store_id: row.client.entity_id }, body)) }).then(function (answer) {
+      return answer.json().catch(function () { return {}; }).then(function (said) {
+        if (!answer.ok) throw new Error(said.detail || said.message || words('Nothing was changed.'));
+        return said;
+      });
+    });
+  }
+
+  function ask(question, run) {
+    if (!root.confirm(question)) return;
+    run().then(function () { load(1); }, function (failure) { view.why = failure.message; paint(); });
+  }
+
+  function actions() {
+    return [
+      { id: 'send', tid: 'jn-send', label: words('Send for approval'), when: function (row) { return row.state === 'draft'; }, run: function (row) {
+        ask(words('Send this journal for approval?') + ' ' + row.client.name, function () { return write(row, 'POST', '/drafts/' + row.draft_id + '/send', {}); });
+      } },
+      { id: 'delete', tid: 'jn-delete', label: words('Delete draft'), when: function (row) { return row.state === 'draft'; }, run: function (row) {
+        ask(words('Delete this draft?') + ' ' + row.client.name, function () { return write(row, 'DELETE', '/drafts/' + row.draft_id, {}); });
+      } },
+      { id: 'approve', tid: 'jn-approve', label: words('Approve and post'), when: function (row) { return row.state === 'waiting' && !!row.body_hash; }, run: function (row) {
+        ask(words('Approve and post into the books of') + ' ' + row.client.name + ': ' + (row.narration || '') + ' ' + figure(row) + '?', function () { return write(row, 'POST', '/' + row.action_id + '/approve', { body_hash: row.body_hash, total_minor: row.total_minor, currency: row.currency }); });
+      } }
+    ];
+  }
+
   function notes() {
-    var said = [];
+    var said = view.why ? [view.why] : [];
     if (view.total > view.rows.length) said.push(words('Showing the first') + ' ' + view.rows.length + ' ' + words('of') + ' ' + view.total + '.');
     if (view.unreadable) said.push(view.unreadable + ' ' + words('clients could not be read.'));
     if (view.cut) said.push(view.cut + ' ' + words('clients have older journals than are listed here.'));
@@ -69,9 +100,10 @@
     if (view.list) { try { view.list.destroy(); } catch (failure) { if (root.cbQuiet) root.cbQuiet('journals:destroy', failure); } }
     view.list = root.CBList.mount(view.host.querySelector('#jn_list'), {
       key: 'books-journals-all', t: words, rows: function () { return view.rows; },
-      id: function (row) { return row.client.entity_id + '/' + (row.entry_id || row.action_id); },
-      rowTid: function (row) { return 'jn-row-' + (row.entry_id || row.action_id); },
+      id: function (row) { return row.client.entity_id + '/' + (row.entry_id || row.action_id || row.draft_id); },
+      rowTid: function (row) { return 'jn-row-' + (row.entry_id || row.action_id || row.draft_id); },
       columns: columns(),
+      actions: actions(),
       search: function (row) { return [row.client.name, row.journal_no, row.narration, whoWords(row)].join(' '); },
       empty: { title: words('No manual journals here') }
     });
@@ -80,6 +112,7 @@
   function load(page) {
     return read(page).then(function (answer) {
       if (!answer) return;
+      view.why = null;
       view.rows = page > 1 ? view.rows.concat(answer.rows) : answer.rows;
       view.total = answer.total; view.page = answer.page; view.more = answer.has_more; view.unreadable = answer.unreadable; view.cut = answer.cut;
       paint();
