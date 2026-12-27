@@ -54,16 +54,7 @@ function adviceOf(S, pid) {
   const row = S.adv.rows[pid] || (S.adv.rows[pid] = { body: { party_id: 's1', direction: 'out', amount_minor: 112000, currency: 'INR', mode: 'cash' }, settled: [{ against_ref: CHIT.a, bill_no: 'KT-0007', amount_minor: 112000 }], entry_no: 'PY/2026-27/000001', state: 'none', chit_id: null, shared_at: null });
   return books.payAdvice(pid, row.body, NAME, { on_rail: S.adv.on_rail, state: row.state, chit_id: row.chit_id, shared_at: row.shared_at, entry_no: row.entry_no, settled: row.settled, may: S.adv.may || undefined });
 }
-const DUES = [
-  { party_id: 'c1', party_no: 'P-00001', name: 'Ravi Stores', side: 'customer', balance_minor: 300000, oldest_due: '2026-08-01', disputed_minor: 0, age_minor: { not_due: 0, d0_30: 0, d31_60: 300000, over60: 0 }, days_late: 45, bill_nos: ['RS-1'], buckets: { not_due: 0, lt_6m: 300000 }, follow_up: { not_due: 0, d0_30: 0, d31_60: 0, d61_90: 300000, d90_plus: 0, worst: 'd61_90', no_terms_minor: 0, terms: 'ok' } },
-  { party_id: 's1', party_no: 'P-00003', name: 'Agro Mills', side: 'supplier', balance_minor: -150000, oldest_due: '2026-09-03', disputed_minor: 0, buckets: { not_due: -150000 } },
-  { party_id: 's2', party_no: 'P-00004', name: 'Kavi Traders', side: 'supplier', balance_minor: -100000, oldest_due: '2026-09-04', disputed_minor: 0, buckets: { not_due: -100000 } }];
-/* what GET /dues?list=1 adds for the one-line Dues page: the customers' four figures (Ravi Stores, 3,000.00) and the suppliers' bills (1,500.00 + 1,000.00 = 2,500.00, both late) */
-const FIG = (minor, count) => ({ minor, count });
-const BAND_TOTALS = { not_due: FIG(0, 0), d0_30: FIG(0, 0), d31_60: FIG(300000, 1), over60: FIG(0, 0) };
-const PAY_BILL = (party_id, name, bill_no, due_date, amount_minor, after_minor) => ({ kind: 'bill', ref: bill_no, party_id, name, bill_no, due_date, amount_minor, after_minor, tile: 'late' });
-const PAY_LIST = { money_minor: 550000, cheques_counted: true, rows: [PAY_BILL('s1', 'Agro Mills', 'AM-1', '2026-09-03', 150000, 400000), PAY_BILL('s2', 'Kavi Traders', 'KV-1', '2026-09-04', 100000, 300000)],
-  next: null, held: [], tiles: { late: FIG(250000, 2), week: FIG(0, 0), month: FIG(0, 0), later: FIG(0, 0) } };
+const { DUES, BAND_TOTALS, PAY_LIST, toDues, toSide, openLine, duesListWalk } = require('./lib/payments-dues.cjs'); /* the Dues page: its answers and the way to a line */
 const { CHIT, KT, typedBillRemind }= require('./lib/payments-bills.cjs'); /* the supplier of the spec's worked example: its four open bills */
 const NAME = 'Agro Mills';
 /** the shop's payments so far (the stand-in's books): bills open, payments recorded, every POST that arrived */
@@ -183,10 +174,6 @@ async function route(S, r) {
     await p.goto(base + url); return { ctx, p };
   }
   const bodyText = (p) => p.evaluate(() => document.body.innerText);
-  /* the way a person goes to Dues now (the one-line page, always on): the menu's Dues, then whose side; a line is opened for what can be done */
-  const toDues = async (p) => { await p.click('[data-testid="acc-nav-dues"]'); await p.waitForSelector('[data-testid="duesrow-list"]', { timeout: 15000 }); };
-  const toSide = async (p, side) => { if (await p.inputValue('[data-testid="duesrow-side"]') !== side) await p.selectOption('[data-testid="duesrow-side"]', side); await p.waitForSelector('[data-testid="' + (side === 'pay' ? 'dues-s1' : 'dues-c1') + '"]', { timeout: 8000 }); };
-  const openLine = async (p, id) => { await toSide(p, id.charAt(0) === 's' ? 'pay' : 'rcv'); if (!await p.locator('[data-testid="dues-pay-' + id + '"]').count()) await p.locator('[data-testid="dues-' + id + '"]').press('Enter'); await p.waitForSelector('[data-testid="dues-pay-' + id + '"]', { timeout: 8000 }); };
   /* ── E9 · crm.html ─────────────────────────────────────────────────────────── */
   {
     const S = standIn(), { ctx, p } = await open('/crm.html', S);
@@ -212,27 +199,8 @@ async function route(S, r) {
     await p.screenshot({ path: path.join(PNG, 'CRMLedger.png') });
     await ctx.close();
   }
-  /* ── E9 · the Dues list on accounts.html ───────────────────────────────────── */
-  {
-    const S = standIn(), { ctx, p } = await open('/accounts.html', S);
-    await toDues(p);
-    ok(!MINUS.test(await bodyText(p)), 'E9 accounts.html Dues, customers: no minus sign in front of a figure');
-    await toSide(p, 'pay');
-    const text = await bodyText(p);
-    ok(/Agro Mills/.test(text) && /1,500\.00/.test(text), 'accounts.html Dues: a supplier you owe shows 1,500.00, plain');
-    ok(!MINUS.test(text), 'E9 accounts.html Dues, suppliers: no minus sign in front of a figure (the side says "You owe suppliers")');
-    await openLine(p, 's1');
-    await p.waitForTimeout(500);
-    ok(!MINUS.test(await bodyText(p)), 'E9 accounts.html Dues: a party opened, still no minus');
-    await ctx.close();
-  }
-  /* ── old bookmarks and links: the two old addresses open their side of Dues ── */
-  for (const [hash, side, line] of [['#receivables', 'rcv', 'dues-c1'], ['#payables', 'pay', 'dues-s1']]) {
-    const S = standIn(), { ctx, p } = await open('/accounts.html' + hash, S);
-    const came = await p.waitForSelector('[data-testid="' + line + '"]', { timeout: 15000 }).then(() => true, () => false);
-    ok(came && await p.inputValue('[data-testid="duesrow-side"]') === side, 'the old address ' + hash + ' opens Dues on its side (' + side + ')');
-    await ctx.close();
-  }
+  /* ── E9 · the Dues list on accounts.html, and the old addresses #receivables · #payables ── */
+  await duesListWalk({ open, standIn, ok, bodyText, MINUS });
   /* ── the one Pay popup, opened from the CRM record of Agro Mills (P-0001) — the third door ── */
   const text = (p, id) => p.evaluate((i) => { const e = document.querySelector('[data-testid="' + i + '"]'); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null; }, id);
   const posts = (S) => S.pay.posts.length;
