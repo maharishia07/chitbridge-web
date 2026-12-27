@@ -42,6 +42,7 @@ function bwnMonthHtml() {
   const account = typeof bhtAccount === 'function' ? bhtAccount() : null, file = account ? bhtNewestFile(account) : null;
   return file ? '<p class="pe-note" data-testid="bank-window-month">' + bgbEsc(txf('Statement {from} to {to}', { from: bkDate(file.period_from), to: bkDate(file.period_to) })) + '</p>' : '';
 }
+/** the row under the list: to the single lines, and from them back to the list by payee */
 function bwnOneHtml(items) {
   const incoming = items.filter((item) => item.line.credit_minor > 0).length; /* sum-ok: a count of lines */
   const words = GROUP_BOARD.single ? tx('Show by payee') : txn('One by one: {count} line', 'One by one: {count} lines', items.length, {}) + (incoming ? ' · ' + txn('{count} of them money in', '{count} of them money in', incoming, {}) : '');
@@ -136,6 +137,7 @@ function bwnButtonsHtml(picks) {
   const held = picks.held.length ? bwnAct('BKS014-C16', 'bank-window-authorise', off, 'CBBankWindow.accept(true)', txf('Authorise and add {count}', { count: picks.held.length })) + ' ' : '';
   return held + '<button data-cbsid="BKS014-C16" type="button" class="bkp-pri" data-testid="bank-group-accept"' + (off || !picks.plain.length ? ' disabled' : '') + ' onclick="CBBankWindow.accept(false)">' + bgbEsc(txf('Accept {count}', { count: picks.plain.length })) + '</button>';
 }
+/** the window's foot: what is picked, the one answer and its buttons; with no line left, the words for done and Close */
 function bwnFootHtml(shown, all) {
   const left = typeof bgbLeftHtml === 'function' ? bgbLeftHtml() : '', progress = bgwProgressHtml();
   if (!all.length) return '<div class="bgw-foot"><b data-testid="bank-group-done">' + bgbEsc(bgwDoneWords(bwnGroup())) + '</b>' + progress + left + bwnAct('CMP005', 'bank-group-back', '', 'CBLedgerWindow.close()', tx('Close')) + '</div>';
