@@ -47,7 +47,7 @@ function answer(route) {
   if (name === '/api/entities/me') return json(route, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
   if (name === '/api/books/health') return json(route, 200, books.health({ currency: 'AUD', waiting: [] }));
   if (name === '/api/books/dues' && unreadable) return json(route, 500, { error: 'INTERNAL', message: 'refused by this walk' });
-  if (name === '/api/books/dues') return json(route, 200,Object.assign(books.dues(PARTIES, { asOf: '2026-12-27', currency: 'AUD' }), { currency: 'AUD', band_totals: TOTALS, pay_list: PAY, side_net: { customer: { paid_ahead_minor: 50000, owed_minor: 1, net_minor: 1 } } }));
+  if (name === '/api/books/dues') return json(route, 200,Object.assign(books.dues(PARTIES, { asOf: '2026-12-27', currency: 'AUD' }), { currency: 'AUD', band_totals: TOTALS, pay_list: PAY, side_net: { customer: { paid_ahead_minor: 50000, owed_minor: 1, net_minor: 1 }, supplier: { paid_ahead_minor: 0, owed_minor: 0, net_minor: 0 } } }));
   if (/^\/api\/books\/party\/[^/]+\/bills$/.test(name)) return json(route, 200, billsOf(new URL(route.request().url())));
   if (name === '/api/books/accounts') return json(route, 200, { accounts: [] });
   if (name.startsWith('/api/books')) return json(route, 404, { error: 'not served by this walk', message: 'not served by this walk' });
