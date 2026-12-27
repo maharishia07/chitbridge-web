@@ -1,5 +1,5 @@
 /* bank-one-live.cjs - the Bank page's first page (drawing bank-one.html) on a SIT box. env: SHOP, FIRM (json from seed.cjs), API, OUT, COUNT (accounts, default 100).
- * HAND  account 1: statement closing 1,000.00, books nothing posted: Books 0.00, Bank 1,000.00, Difference "Bank shows 1,000.00 more" (the page's own words). The other accounts have no statement: Books 0.00, Bank and Difference a dash.
+ * HAND  account 1: statement closing 1,000.00, books nothing posted: Books 0.00, Bank 1,000.00, Difference 1,000.00 (the amount alone). The other accounts have no statement: Books 0.00, Bank and Difference a dash.
  *       The total row counts COUNT accounts (the shop's own bank account is one of them).
  *       CHECKS at 1366, 1100 and 390, owner then firm: no tiles, no "press to read", one row per account, every amount on ONE line, nothing wider than the screen.
  * CALLED BY a SIT box (not CI). Never production: lib/live-harbour.cjs refuses it.
@@ -32,7 +32,7 @@ async function give() {
 async function addAccounts() {
   const all = (await call('/api/books/accounts', shop.token)).body.accounts || [];
   const main = all.filter((one) => one.role === 'bank')[0];
-  const parent = main && all.filter((one) => one.account_id === main.parent_id)[0];
+  const parent = main && main.parent_code ? { code: main.parent_code } : null;
   if (!parent) { console.log('  .. no bank group found: ' + JSON.stringify(main)); return; }
   for (let n = 2; n <= COUNT; n++) {
     let made = await call('/api/books/accounts', shop.token, { name: 'Shop ' + String(n).padStart(3, '0') + ' account', parent_code: parent.code });
