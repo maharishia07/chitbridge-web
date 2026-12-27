@@ -3655,17 +3655,12 @@ function bkLgDiffNotice(figures, currency) {
     }
   };
 }
-/** the one way back on the heading's first line (from a return's box it goes to the return, ACC-357); without it, a narrow screen gets its own button */
-function bkLgBackSlot(el) {
-  if (window.CBBack) CBBack.place(el.closest('.cbl-title') || el.parentNode);
-  else if (bkLtNarrow())
-    return '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn cbl-ico" data-lt="back" data-testid="lt-back" aria-label="' + esc(tx('Back to all ledgers')) + '">‹</button>';
-  return '';
-}
 /** the grid's top-bar slot: back, fold and download buttons (the party's statement and Pay / Receive when the ledger is one party's) */
 function bkLgHeadSlot(el, ownsParty) {
   var slotHtml = '';
-  slotHtml += bkLgBackSlot(el);
+  if (window.CBBack) CBBack.place(el.closest('.cbl-title') || el.parentNode); /* the one way back, the heading's first line: from a return's box it goes to the return (ACC-357) */
+  else if (bkLtNarrow())
+    slotHtml += '<button data-cbsid="CMP006-B01"' + bkMountAttribute('CMP006') + ' type="button" class="cbl-tbtn cbl-ico" data-lt="back" data-testid="lt-back" aria-label="' + esc(tx('Back to all ledgers')) + '">‹</button>';
   if (!ownsParty) slotHtml += bkLgStepHTML() + (typeof bkLgChartButtonHTML === 'function' ? bkLgChartButtonHTML() : ''); /* ACC-367: the year stepper · ACC-470: the Chart button */
   if (bkLtFolded() && !bkLtNarrow())
     slotHtml +=
@@ -3677,7 +3672,7 @@ function bkLgHeadSlot(el, ownsParty) {
   if (ownsParty) slotHtml += bkLgPartyButtons();
   el.innerHTML = slotHtml;
   if (typeof BK.slotWho === 'function') BK.slotWho(el);
-  if (window.CBLedgerRow) window.CBLedgerRow.slot(el); /* switch part 'ledgerrow': the head as one row */
+  window.CBLedgerRow?.slot(el); /* switch part 'ledgerrow': the head as one row */
 }
 /** the one-party ledger's slot buttons: the party picker, Statement, and Pay / Receive */
 function bkLgPartyButtons() {
@@ -4202,7 +4197,7 @@ async function bkTB(body) {
     var reply = BK.tbLast = await api('booksTB', { query: window.CBTbRow ? CBTbRow.query(asOf) : { asOf: asOf, compare: bkTbKind() } }); /* the Export pick reads what is on screen */
     var currency = reply && reply.currency;
     var comparison = bkTbComparison(reply); /* leader-compare #2: the same day last year, the server's read (null in the first year of the books), shown unless the person picks Compare: nothing (ACC-471) */
-    var monthly = bkTbMonthly(comparison); var moved = bkTbMoved(reply, comparison); /* the 12 months draw their own columns; the line's file was awaited above */
+    var monthly = bkTbMonthly(comparison); var moved = bkTbMoved(reply, comparison); var bankLine = window.CBBankTbLine && reply.bank; /* the 12 months draw their own columns; the line's file was awaited above */
     var rows = moved.rows
       .map(function (row) {
         return bkTbRowHTML(row, reply, monthly ? null : comparison, currency, asOf, monthly ? bkTbMonthCells(row, reply, comparison, currency) : '');
@@ -4210,7 +4205,6 @@ async function bkTB(body) {
       .join('');
     var ok = !!reply.balanced; /* DUP-A8: the server's own verdict (routes/books.js /trial-balance balanced), never a browser compare of the two totals */
     if (window.CBTbRow && CBTbRow.on()) return CBTbRow.paint(body, { reply: reply, asOf: asOf, currency: currency, comparison: comparison, monthly: monthly, moved: moved, ok: ok });
-    var bankLine = window.CBBankTbLine && reply.bank;
     body.innerHTML =
       bkStmtCss() + '<style>.bktab .bk-over td{background:var(--amber-t)}</style>' +
       bkTbBarHTML(asOf, ok, bkShownAsAt(reply), currency) +
@@ -4539,8 +4533,7 @@ async function bkPL(body) {
       custom = BK_PL.preset === 'custom';
     var opts = bkPlPresetOpts(reply);
     var dates = custom ? bkPlDatesHTML(reply, period) : '';
-    var choices = function () { return typeof CBCompare !== 'undefined' && CBCompare.on() ? CBCompare.rowHTML() : bkPlCompareHTML() + (typeof bkPlByHTML === 'function' ? bkPlByHTML() : ''); };
-    var cmpSel = choices();
+    var cmpSel = (function () { return typeof CBCompare !== 'undefined' && CBCompare.on() ? CBCompare.rowHTML() : bkPlCompareHTML() + (typeof bkPlByHTML === 'function' ? bkPlByHTML() : ''); })();
     var range = bkPlRangeHTML(reply, period, comparison, custom) + (currency ? ' · ' + bkAmountsIn(currency) : ''); /* W-22: the currency, in the range line (escaped there) */
     var lead = bkPlLeadFor(reply, comparison, currency) + bkPlGrossHTML(reply, currency);
     var head = bkPlHeadHTML(comparison);
