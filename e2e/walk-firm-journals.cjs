@@ -80,6 +80,9 @@ async function look(browser, base, width, height) {
   await page.waitForSelector('[data-testid="jn-waiting-a1"]', { timeout: 15000 });
   await page.waitForSelector('[data-testid="jn-row-e1"]', { timeout: 15000 });
   ok((await page.locator('[data-testid="jn-clients"]').textContent()) === '‹ Back to All clients: bank against books', tag + ': the way back says where it goes');
+  await page.click('[data-testid="jn-new"]'); /* the stand-in's one client is read only: nobody is offered */
+  ok(await page.locator('[data-testid="jn-pick-none"]').count() === 1 && await page.locator('[data-jn-client]').count() === 0, tag + ': a client this seat may only look at is not offered, said in a sentence');
+  await page.click('[data-testid="jn-pick-no"]');
   const tabs = (await page.locator('[data-jn-state]').allTextContents()).join(' | ');
   ok(tabs === 'All | Waiting 2 | Drafts 2 | Sent back 1 | Posted 2 | Withdrawn 0 | Moved in 2203', tag + ': what waits comes first and every tab carries its count: ' + tabs);
   const card = await page.locator('[data-testid="jn-waiting-a1"]').textContent();
