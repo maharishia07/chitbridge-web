@@ -134,3 +134,15 @@ html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-list{max-height:calc(100vh - 24
 html.bf-daybookrow #bk_dvlist.cbl:not(#_) .cbl-cell{padding-inline:6px}
 }
 html.bf-daybookrow #bk_body #bk_dvlist .dbr-proof button,html.bf-daybookrow #bk_body #bk_dvlist .cbl-row .cbl-tw{border:0;background:none;box-shadow:none;width:auto;min-width:20px!important;min-height:24px!important;padding:0 2px}
+/* the table is no wider than its box (the What column gives way); an entry's words and its chip share one line; the arrows and + Entry are as low as the other controls */
+html.bf-daybookrow #bk_dvlist .cbl-grid{min-width:0}
+html.bf-daybookrow #bk_dvlist .dbr-what{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}
+html.bf-daybookrow #bk_dvlist .dbr-what:has(.dbv-ask){flex-wrap:wrap}
+html.bf-daybookrow #bk_dvlist .dbr-what > .dbv-d{flex:0 1 auto;min-width:0}
+html.bf-daybookrow #bk_body #bk_dvlist .cbl-title button{min-height:32px!important}
+/* the six columns the Day book opens with are set here: the list sizes the headed columns wider than the box (855 px in 810, measured), so the names give way and nothing scrolls sideways */
+@media (min-width:701px){
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) :is(.cbl-hdr,.cbl-row):has(> :nth-child(6):last-child){grid-template-columns:128px minmax(0,1fr) 104px 104px 112px 96px!important}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) .cbl-hc{padding-inline:6px}
+}
+@media (min-width:701px) and (max-width:1300px){ html.bf-daybookrow #bk_dvlist .dbr-what > :is(.dbv-cls,.dbv-by){display:none} }

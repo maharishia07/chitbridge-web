@@ -50,7 +50,9 @@ const line = () => {
   out.names = Array.from(document.querySelectorAll('#bk_dvlist .dbr-acct')).slice(0, 8).map((node) => Math.round(node.getBoundingClientRect().height));
   const list = document.querySelector('#bk_dvlist .cbl-list'), main = document.querySelector('.main');
   out.listSideways = list.scrollWidth - list.clientWidth;
-  out.pageScroll = main ? main.scrollHeight - main.clientHeight : 0;
+  const grid = list.querySelector('.cbl-grid'), head = list.querySelector('.cbl-hdr');
+  out.widths = { box: list.clientWidth, grid: grid && grid.style.gridTemplateColumns, head: head && getComputedStyle(head).gridTemplateColumns, cells: Array.from(head ? head.children : []).map((cell) => Math.round(cell.getBoundingClientRect().width)) };
+  out.pageScroll =main ? main.scrollHeight - main.clientHeight : 0;
   return out;
 };
 
