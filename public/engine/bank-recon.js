@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.162.0 · bank-recon · sha256 85e986c838782bb219b179b7610037a082a00d52c6ab970a7e19a0574c20d3b5 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.162.0 · bank-recon · sha256 0bc1d37cca89cc39ca472cee89b61676d2f08d1d36e89383120119a8a413e8b9 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-recon. Edited ONLY in chitbridge-engines/src/bank-recon.js; every platform adopts a released version of it. */
 /*
  * OWNS      reading a bank statement (CSV or JSON, India presets and the Account Aggregator schema), matching its lines to the Ledger's bank lines and to the payment advices on the rail, suggesting the entry a missing line needs (a proposal, never posted), the Bank Reconciliation Statement, and the device's accept / note / attach marks
@@ -852,7 +852,13 @@
   function ruleSuggestion_(situation) {
     var taught = withOpenInvoice_(situation, learnedSuggestion_(situation));
     if (taught && taught.rule_flag) taught = openItemSuggestion_(situation) || taught; /* a taught rule that only part-fits never outranks an exact open-item match */
-    return taught || openItemSuggestion_(situation) || withOpenInvoice_(situation, partySuggestion_(situation)) || (situation.out ? debitWordSuggestion_(situation) : creditWordSuggestion_(situation)) || notAPartySuggestion_(situation) || openAmountSuggestion_(situation);
+    return overLimitSaid_(situation, taught || openItemSuggestion_(situation) || withOpenInvoice_(situation, partySuggestion_(situation)) || (situation.out ? debitWordSuggestion_(situation) : creditWordSuggestion_(situation)) || notAPartySuggestion_(situation) || openAmountSuggestion_(situation));
+  }
+  /** a guess that posts where a written rule would have, on a line above that rule's limit, says so in a few words: the guess itself is unchanged */
+  function overLimitSaid_(situation, guess) {
+    var options = situation.options;
+    if (guess && bankMatch_().overLimit(situation.line, options.learned, SIDE_(situation.out), options.bank_account, guess.event)) guess.why += ' — over your rule\'s limit';
+    return guess;
   }
   /**
    * l16-bank-rules: a narration the pack's own words call a tax-office payment or a card settlement is no supplier or customer: it is PROPOSED as that answer of bank-entry.whatIsThis (tax paid against the tax head, card takings into the card account),

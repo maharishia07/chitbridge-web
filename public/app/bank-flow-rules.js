@@ -12,10 +12,17 @@
 const bflRulesOn = () => typeof BANK_RULES !== 'undefined' && !!BANK_RULES.conditionsKept && (typeof bghMayAct !== 'function' || bghMayAct());
 /** the engine says "your rule" for a rule a person wrote or taught; only a written one carries that name in quotes */
 const bflByRule = (item) => item.rule === 'learned' && /^your rule "/i.test(String(item.why || ''));
+/** a guess to the account a written rule would have used, on a line above that rule's limit (the engine's words) */
+const bflOverLimit = (item) => /over your rule's limit$/.test(String(item.why || ''));
+/** the few words under the account: which rule put it there, or that the line is over a rule's limit; '' for any other guess */
+function bflRuleSaid(item) {
+  const [testid, words] = bflByRule(item) ? ['bank-flow-your-rule', 'your rule'] : bflOverLimit(item) ? ['bank-flow-over-limit', 'over your rule’s limit'] : ['', ''];
+  return words ? '<br><small data-testid="' + testid + '" title="' + bkstE(item.why) + '">' + bkstE(tx(words)) + '</small>' : '';
+}
 /** → { said: under the account, button: under the opened card } for this line; both '' when rules are not offered */
 function bflRuleParts(item) {
   if (!bflRulesOn()) return { said: '', button: '' };
-  const said = bflByRule(item) ? '<br><small data-testid="bank-flow-your-rule" title="' + bkstE(item.why) + '">' + bkstE(tx('your rule')) + '</small>' : '',
+  const said = bflRuleSaid(item),
     button = '<button type="button" data-cbsid="BKS021-B01" class="bks-btn" data-testid="bank-flow-rule" data-key="' + bkstE(item.key) + '" onclick="bflRuleOpen(this.dataset.key)">' + bkstE(tx('Make a rule')) + '</button> ';
   return { said, button };
 }
