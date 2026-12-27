@@ -17,7 +17,7 @@ const bkwAccount = () => String(BANK_PAGE.stmtAcct || BANK_PAGE.acct || '');
 function bkwEngineRule(row) {
   const answer = row.answer || {};
   return { id: row.id, side: row.side, when: row.when, has: '', general: !!row.general, clash: row.waits ? tx(row.waits) : undefined, party: answer.party || null, event: bkrEventOf(answer), tax_invoice: answer.tax_invoice || null,
-    source: { date: (row.at && bankStoreDayOf(row.at)) || null, narration: '', at: row.at || null, by: row.by_name || null }, from_server: true };
+    source: { date: (row.at && bankStoreDayOf(row.at)) || null, narration: '', at: row.at || null, by: row.by_name || null }, place: row.place || undefined, from_server: true };
 }
 /** send one change, read the rules again and propose the lines again; → true when the book took it */
 async function bkwSend(change) {

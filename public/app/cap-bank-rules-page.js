@@ -36,6 +36,13 @@ const bkpButton = (code, id, words, call) => '<button data-cbsid="' + code + '" 
 const bkpMade = (row) => [row.by_name, row.at ? bankStoreDayOf(row.at) : ''].filter(Boolean).join(' · ');
 /** what a rule does with a line, in words */
 const bkpPosting = (row) => (typeof bkrpWords === 'function' ? bkrpWords(row) : row.on ? tx('Suggests, a person accepts') : tx('Switched off'));
+/** earlier or later in the person's order: which of two rules that fit speaks */
+function bkpMoves(row) {
+  const own = (BANK_RULES.conditions || []).filter((one) => !one.general), at = own.indexOf(row), id = escJs(row.id);
+  if (!BANK_RULES.ordered || at < 0 || own.length < 2) return '';
+  return (at > 0 ? ' ' + bkpButton('BKS017-B75', 'bkp-up', tx('Move up'), 'bkwSend({ act: \'up\', id: \'' + id + '\' })') : '') +
+    (at < own.length - 1 ? ' ' + bkpButton('BKS017-B76', 'bkp-down', tx('Move down'), 'bkwSend({ act: \'down\', id: \'' + id + '\' })') : '');
+}
 /** one written rule: its conditions, for whom, what it posts, who and when, its buttons */
 function bkpRow(row) {
   const id = escJs(row.id);
@@ -43,7 +50,7 @@ function bkpRow(row) {
     ? '<small>' + esc(tx('For a different answer here, make your own rule.')) + '</small>'
     : bkpButton('BKS017-B66', 'bkp-change', tx('Change'), 'bkpEdit(\'' + id + '\')') + ' ' +
       bkpButton('BKS017-B02', 'bkp-switch', row.on ? tx('Switch off') : tx('Switch on'), 'bkpSwitch(\'' + id + '\')') + ' ' +
-      bkpButton('BKS017-B03', 'bkp-forget', tx('Delete'), 'bkpAsk(\'' + id + '\')') + (typeof bkrpButton === 'function' ? bkrpButton(row) : '');
+      bkpButton('BKS017-B03', 'bkp-forget', tx('Delete'), 'bkpAsk(\'' + id + '\')') + (typeof bkrpButton === 'function' ? bkrpButton(row) : '') + bkpMoves(row);
   return '<tr data-testid="bkp-row"><td>' + esc(row.side === 'out' ? tx('Money out') : tx('Money in')) + '</td><td>' + esc(bkwWhenWords(row.when)) + '</td>' +
     (bkgForCell(row) || '<td>' + esc(tx('This client')) + '</td>') +
     '<td>' + esc(bkwAnswerWords(row)) + '</td><td>' + esc(bkpPosting(row)) + '</td><td>' + esc(bkpMade(row)) + '</td><td>' + buttons + bkgButtons(row) + '</td></tr>';
@@ -62,7 +69,7 @@ function bkpDraw(body) {
     ? '<div class="bkw-row">' + bkpButton('BKS017-B69', 'bkp-new-out', tx('+ Rule for money out'), 'bkpNew(\'out\')') + ' ' + bkpButton('BKS017-B70', 'bkp-new-in', tx('+ Rule for money in'), 'bkpNew(\'in\')') + '</div>'
     : '<p class="pe-note">' + esc(tx('This book does not keep written rules yet.')) + '</p>';
   body.innerHTML = '<div class="bkw" data-testid="bkp-page"><h2>' + esc(tx('Bank rules')) + '</h2>' + make +
-    '<p class="pe-note">' + esc(tx('A client’s own rule always comes first.')) + '</p>' +
+    '<p class="pe-note">' + esc(tx('A client’s own rule always comes first.') + (BANK_RULES.ordered ? ' ' + tx('When two of them fit, the higher one is used.') : '')) + '</p>' +
     (rows ? '<div style="overflow:auto"><table class="bkw-list" data-testid="bkp-list"><tr>' + heads.map((head) => '<th>' + esc(head) + '</th>').join('') + '</tr>' + rows + '</table></div>'
       : '<p data-testid="bkp-none">' + esc(tx('No rule yet.')) + '</p>') + '</div>';
 }
