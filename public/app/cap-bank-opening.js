@@ -327,7 +327,7 @@ function bankSummaryButtonHtml(figures, keys) {
   if (record) return record;
   if (bankBeforeDoorHtml('bank-summary-before-door')) return bankBeforeDoorHtml('bank-summary-before-door').replace('class="act bb-door"', 'class="pri bk-primary"'); /* ACC-510b: every line is before the books start: the one button is the door to the opening balance */
   if (keys.length && bkbMayAct() && !bkbSeatNoPost()) return bankAnswerButton('bank-summary-answer', bankSummaryNextWords(keys.length));
-  return figures.nil && typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
+  return (figures.nil || figures.explained) && typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
 }
 /** the sentence under the figures is drawn only when it says more than the button (lines waiting, lines before the books start); otherwise only a screen reader hears it */
 const bankSaySpoken = (waits, before, ready) => (waits || before || ready ? '' : ' sr-only');
