@@ -211,6 +211,12 @@ W.run('books-grant', async (w) => {
     const after = await txt(T('plm-profit')), asked = S.calls.slice(since).filter((c) => c.p === '/api/books/pl'), a = await noScroll();
     return { ok: !!box && box.y >= 56 && box.width > 300 && /15,200/.test(before) && /7,000/.test(after) && asked.length > 0 && asked.every((c) => c.h['x-books-for'] === MEMBER && /preset=quarter/.test(c.q)) && a.x, saw: 'row ' + JSON.stringify(box) + ' · ' + before + ' then ' + after + ' · asked ' + asked.map((c) => c.q) };
   });
+  await w.step('A4f', 'the auditor · balance sheet: an earlier day that could not be read is said in the seat, never hidden; a real comparison is left to the table', async () => {
+    await openBooks(); await doorPress('bs', T('bs-table'));
+    const note = page.locator(T('bsf-net') + ' small'), failed = await note.isVisible(), said = await txt(T('bsf-net'));
+    await bsYearAgo();
+    return { ok: failed && /could not be read/.test(said) && !(await note.isVisible()), saw: said + ' · then, a year ago: comparison words on screen ' + (await note.isVisible()) };
+  });
   await w.step('A4d','the auditor · trial balance: Last year (Dr/Cr), Change and % beside each account; only Cash is highlighted (+1,034.00 on 200.00), Sales (credit rose 34.00, so +34.00 Cr: F3, on its own side) is not; the note states the rule under the list', async () => {
     await openBooks(); await doorPress('tb', T('tb-balanced'));
     await tbLastYear();
