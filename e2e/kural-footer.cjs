@@ -100,6 +100,7 @@ const { standIn, route } = require('./lib/standin.cjs');
   const PAGES = [['accounts', '/accounts.html', 'accounts'], ['crm', '/crm.html', 'crm-parties'], ['index', '/', 'planning']];
   for (const [name, url, route_] of PAGES) {
     const S = standIn();
+    S.noLateDues = true; /* a warning on the page blanks the band (the step after this loop) */
     const { ctx, p } = await open(S, { path: url, session: name === 'index' ? null : undefined });
     await p.waitForSelector('[data-testid="kural-footer"]:not([hidden])', { timeout: 8000 }).catch(() => {});
     const v = await view(p), k = byRoute(route_);
@@ -115,6 +116,14 @@ const { standIn, route } = require('./lib/standin.cjs');
     ok(v && !TA.test(rest.replace(k.verse.join('').replace(/[\s]/g, ''), '')) && !TA.test(rest), name + ': no Tamil prose, no transcription — the only Tamil is the couplet and the word குறள்');
     if (name !== 'index') ok(v.sw <= v.ih, name + ': nothing scrolls sideways with the band (' + v.sw + ' / ' + v.ih + ')');
     await p.screenshot({ path: path.join(SHOTS, 'kural-' + name + '-laptop.png') }).catch(() => {});
+    await ctx.close();
+  }
+
+  {
+    const { ctx, p } = await open(standIn(), { path: '/crm.html' });
+    await p.waitForSelector('[data-testid="crm-alert-dues"]', { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(300);
+    ok((await p.locator('[data-testid="crm-alert-dues"]').count()) === 1 && !(await shown(p)), 'crm with late dues: the warning stands and the band is blank beside it');
     await ctx.close();
   }
 

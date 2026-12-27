@@ -190,7 +190,9 @@ function l2cRoute(L, r, q, u, p, m, body) {
   if (p === '/api/crm/parties' && m === 'GET') {
     const base = crmApi.list(fx.list, { records: fx.records });   /* the golden parties, plus every lead that has traded (a customer now) */
     const grown = L.leads.filter((l) => !isLead(l)).map((l) => leadRow(L, l));
-    return J(r, 200, crmApi.listPage(base.parties.concat(grown), { walk_ins: base.walk_ins, may: crmApi.mayOf(r) }));
+    const listed = crmApi.listPage(base.parties.concat(grown), { walk_ins: base.walk_ins, may: crmApi.mayOf(r) });
+    if (S.noLateDues) listed.alerts = Object.assign({}, listed.alerts, { dues_overdue: 0 });   /* a shop with nobody late: no warning chip */
+    return J(r, 200, listed);
   }
   if (p === '/api/crm/leads' && m === 'POST') {
     if (!L.migrated) return J(r, 503, errBody(NOT_READY, 'LEADS_NOT_MIGRATED'));
