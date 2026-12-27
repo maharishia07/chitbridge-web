@@ -342,8 +342,8 @@ function bkbAsAt(reply, from, to) {
 async function bankLedger() {
   await CBBankWaiting.load(); /* ACC-447b: the lines the server holds for the owner (read with the ledger, never kept on the device) */
   const window = bkbLedgerWindow(BANK_PAGE.from, BANK_PAGE.to, BANK_PAGE.keptPeriod || (BANK_PAGE.fileId ? BANK_PAGE.keptSpan : null)); /* FW3-02 d: after the first read keptPeriod is let go; while the page shows a KEPT file (fileId) its own period stays the books window, so a re-read after Add reads the same days as a reopen */
-  const reply = await CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: BANK_PAGE.acct }, query: Object.assign({ from: window.from, to: window.to, limit }, after ? { after } : {}) })); /* REQ-1133: the match needs every line of the period, read page after page through `next` */
-  BANK_PAGE.ledgerRaw = Object.assign({}, reply || {}, { asat: bkbAsAt(reply, String(BANK_PAGE.from || '').slice(0, 10), String(BANK_PAGE.to || '').slice(0, 10)) });
+  const reply = await bankSoLedger(BANK_PAGE.acct, window, String(BANK_PAGE.from || '').slice(0, 10), String(BANK_PAGE.to || '').slice(0, 10)); /* cap-bank-brs.js: the window's lines and the open items the last sign-off listed */
+  BANK_PAGE.ledgerRaw = reply;
   return bksLiveLines(reply && reply.lines).map((item, index) => ({
     id: String(item.ref) + '#' + index,
     date: item.date,
@@ -352,7 +352,7 @@ async function bankLedger() {
     ref: (item.source && item.source.how_ref) || null,
     narration: item.what || '',
     entry_no: item.ref,
-    chit_id: item.source_chit_id || null
+    chit_id: item.source_chit_id || null, entry_id: item.entry_id
   }));
 }
 /** BR1: what the other parties already told us for the statement's dates — their advices and my questions. A failure is said, never a blank: the lines still match the books */

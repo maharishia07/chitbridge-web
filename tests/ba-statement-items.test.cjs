@@ -8,7 +8,7 @@ const start = src.indexOf('function bankStoreBody()');
 const end = src.indexOf('\n}\n', start) + 3;
 assert.ok(start > 0 && end > start, 'bankStoreBody not found');
 const brs = { book_balance_minor: 111111, computed_bank_minor: 261111, bank_balance_minor: 261111, difference_minor: 0 };
-const ctx = { bankStoreState: { view: { brs, ledgerRaw: { opening_minor: 0, currency: 'inr' }, acct: '1510', from: '2026-04-01', to: '2026-04-30', file: { hash: 'h' } } }, bkCur: () => 'INR' };
+const ctx = { bankStoreState: { view: { brs, ledgerRaw: { opening_minor: 0, currency: 'inr' }, acct: '1510', from: '2026-04-01', to: '2026-04-30', file: { hash: 'h' } } }, bkCur: () => 'INR', bankSoTimingItems: () => [] }; /* BNK-new-4: the list of entries is cap-bank-brs.js's own (bank-signoff-items-live walks it) */
 vm.createContext(ctx);
 /* the body reads its helpers (statement end, open-lines count, typed closing) from the same file: lift them with it */
 const pick = (name) => { const at = src.indexOf('function ' + name + '('); assert.ok(at > 0, name + ' not found'); return src.slice(at, src.indexOf('\n}\n', at) + 3); };
