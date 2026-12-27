@@ -1,6 +1,6 @@
 /* app/books-compare.js — months, quarters, half years, years or year on year side by side, with the change between them (requirements 14-17, 27 Dec 2026).
  * ID        BKS005
- * OWNS      CBCompare: the row of choices (Compare by · How many · Ending · Columns) · what the read asks · a column's heading · the change cells of the columns table
+ * OWNS      CBCompare: the row of choices (Compare by · Period, for year on year · How many · Ending; one Compare panel on a phone) · the leading before-books columns left out · what the read asks · a column's heading · the change cells of the columns table
  * CALLED BY cap-books.js (bkPlQuery, bkPL) · cap-books-plcols.js (bkPlColsPaint, plcTable through `look`) · place-plmonths.js
  * FLOW      a pick → bkTab('pl') → GET /pl?by=&count=&last=&every= → plcTable with look → one change column beside each period after the first
  * ⭐ NO SUM HERE: every figure, change and percent is the server's. Behind the switch bookForm('compare'); off = the page as it was.
@@ -10,9 +10,10 @@
  */
 'use strict';
 (function (root) {
-  var BYS = [['', 'Off'], ['month', 'Months'], ['quarter', 'Quarters'], ['half', 'Half years'], ['year', 'Years']];
+  var BYS = [['', 'Off'], ['month', 'Months'], ['quarter', 'Quarters'], ['half', 'Half years'], ['year', 'Years'], ['yoy', 'Year on year']];
+  var PERIODS = [['month', 'Month'], ['quarter', 'Quarter'], ['half', 'Half year']];
+  var PHONE = '(max-width:620px)';
   var COUNTS = ['2', '3', '4', '5', '6', '8', '12'];
-  var MODES = [['', 'One after another'], ['year', 'Same period each year']];
   var ENDINGS = 24;
   var state = { by: '', count: '4', every: '', ending: '' };
 
@@ -50,30 +51,105 @@
   }
 
   function menus() {
-    var row = [menu('by', 'Compare by', state.by, BYS)];
+    var row = [menu('by', 'Compare by', state.every ? 'yoy' : state.by, BYS)];
     if (!state.by) return row;
+    if (state.every) row.push(menu('period', 'Period', state.by, PERIODS));
     row.push(menu('count', 'How many', state.count, COUNTS.map(function (word) { return [word, word]; })));
     var last = menu('ending', 'Ending', state.ending, []);
     last.options = endings();
     row.push(last);
-    if (state.by !== 'year') row.push(menu('every', 'Columns', state.every, MODES));
     return row;
   }
 
+  var phone = function () {
+    return !!(root.matchMedia && root.matchMedia(PHONE).matches);
+  };
+
+  /** on a phone the choices stand in one panel behind "Compare", so the figures start in the first screen */
+  function sheet(list) {
+    var fields = list.map(function (one) {
+      return '<label style="display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px">' + root.esc(one.label) + ' <select data-cmp="' + one.key + '" data-testid="' + one.testid + '">' +
+        one.options.map(function (option) {
+          return '<option value="' + root.esc(option[0]) + '"' + (option[0] === one.value ? ' selected' : '') + '>' + root.esc(option[1]) + '</option>';
+        }).join('') + '</select></label>';
+    }).join('');
+    return [{ key: 'sheet', label: root.tx('Compare'), panel: fields, testid: 'cmp-sheet' }];
+  }
+
   function rowHTML() {
-    return on() ? '<span data-testid="cmp-bar">' + root.CBTopRow.html({ testid: 'cmp-row', menus: menus() }) + '</span>' : '';
+    return on() ? '<span data-testid="cmp-bar">' + root.CBTopRow.html({ testid: 'cmp-row', menus: phone() ? sheet(menus()) : menus() }) + '</span>' : '';
+  }
+
+  /** year on year starts at the last FINISHED month or quarter: a period still running has no change to show. A half year stands at today (its ends differ by country) */
+  function lastFinished(by) {
+    if (by !== 'month' && by !== 'quarter') return '';
+    var today = root.bkToday();
+    var month = Number(today.slice(5, 7)) - 1; /* sum-ok: a count of months, no money */
+    var back = by === 'quarter' ? month - (month % 3) : month; /* sum-ok: months to the quarter's start */
+    return new Date(Date.UTC(Number(today.slice(0, 4)), back, 0)).toISOString().slice(0, 10); /* sum-ok: the day before, a date */
+  }
+
+  function yearOnYear(by) {
+    state.by = by;
+    state.every = 'year';
+    state.count = '2';
+    state.ending = lastFinished(by);
   }
 
   function pick(key, value) {
-    if (!Object.prototype.hasOwnProperty.call(state, key)) return;
-    state[key] = value;
+    if (key === 'by' && value === 'yoy') yearOnYear('quarter');
+    else if (key === 'period') yearOnYear(value);
+    else if (!Object.prototype.hasOwnProperty.call(state, key)) return;
+    else {
+      if (key === 'by' && state.every) {
+        state.every = '';
+        state.count = '4';
+        state.ending = '';
+      }
+      state[key] = value;
+    }
     root.bkTab('pl');
   }
 
   /** the row's presses, bound again at each paint */
   function bind(box) {
     var bar = box && box.querySelector && box.querySelector('[data-testid=cmp-row]');
-    if (bar) root.CBTopRow.bind(bar, { pick: pick, remove: function () {} });
+    if (!bar) return;
+    root.CBTopRow.bind(bar, { pick: pick, remove: function () {} });
+    bar.addEventListener('change', function (event) {
+      var key = event.target.getAttribute && event.target.getAttribute('data-cmp');
+      if (key) pick(key, event.target.value);
+    });
+  }
+
+  /** the reply without the leading columns that stand wholly before the books (a gap in the middle stays). Nothing is added up: columns are only left out */
+  function trim(reply) {
+    var columns = reply.columns || [];
+    var from = 0;
+    while (from < columns.length - 1 && columns[from].before_books) from += 1; /* sum-ok: a count of columns */
+    if (!from) return reply;
+    var cut = function (line) {
+      var out = Object.assign({}, line);
+      ['columns_minor', 'columns_change_minor', 'columns_change_bp'].forEach(function (name) {
+        if (out[name]) out[name] = out[name].slice(from);
+      });
+      if (out.accounts) out.accounts = out.accounts.map(cut);
+      return out;
+    };
+    var lines = reply.by_line || {};
+    return Object.assign({}, reply, { columns: columns.slice(from), by_line: Object.assign({}, lines, { income: (lines.income || []).map(cut), expense: (lines.expense || []).map(cut) }), dropped: from });
+  }
+
+  /** the quiet line under the table when columns were left out */
+  function note(reply) {
+    if (!reply.dropped || !reply.books_from) return '';
+    return '<div class="muted" data-testid="cmp-begins" style="font-size:12px;margin-top:4px">' + root.esc(root.tx('Your books begin') + ' ' + root.shopDay(reply.books_from)) + '</div>';
+  }
+
+  /** on a phone the table opens at its newest period */
+  function newest(box) {
+    var wide = phone() && box && box.querySelector && box.querySelector('[data-testid=pl-cols-table]');
+    if (wide && wide.parentElement) wide.parentElement.scrollLeft = wide.parentElement.scrollWidth;
   }
 
   var monthOf = function (day) {
@@ -115,5 +191,5 @@
     return Object.assign({}, base, { heading: heading, change: { spread: spread, heads: heads } });
   }
 
-  root.CBCompare = { on: on, active: active, query: query, rowHTML: rowHTML, bind: bind, heading: heading, look: look, pick: pick };
+  root.CBCompare = { on: on, active: active, query: query, rowHTML: rowHTML, bind: bind, heading: heading, look: look, pick: pick, trim: trim, note: note, newest: newest };
 })(typeof window === 'undefined' ? globalThis : window);
