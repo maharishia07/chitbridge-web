@@ -407,6 +407,7 @@ jobs:
           node tests/list-total-last.test.cjs
           node tests/list-total-past-page.test.cjs
           node tests/hidden-figure.test.cjs
+          node tests/refused-read.test.cjs
           node e2e/polish-r-locale.test.cjs
           node e2e/read-failed.cjs
           node e2e/seat-rule.cjs

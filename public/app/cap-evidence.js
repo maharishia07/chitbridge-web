@@ -238,7 +238,7 @@
     out.textContent = '';
     return control.cfg.raw('/api/books/evidence/' + encodeURIComponent(file.id)).then(
       function (res) {
-        if (!res.ok) return res.json().catch(function () { return {}; }).then(function (body) { fail(refusedWords({ status: res.status, code: body.code, message: body.detail || body.message })); });
+        if (!res.ok) return res.json().catch(function (failure) { if (root.cbQuiet) root.cbQuiet('evidence:refusal-body', failure); return {}; }).then(function (body) { fail(refusedWords({ status: res.status, code: body.code, message: body.detail || body.message })); });
         return res.blob().then(function (blob) {
           var mime = String(blob.type || '').toLowerCase();
           var fileUrl = root.URL.createObjectURL(blob);
