@@ -141,6 +141,12 @@
     }).join('');
     view.host.innerHTML = titleHTML() + '<div class="cbl"><div class="cbl-seg" role="group" style="flex-wrap:wrap">' + buttons + '</div></div><div class="sub" data-testid="jn-note">' + escapeHtml(notes()) + '</div><div data-testid="jn-waiting" style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin:10px 0">' + waitingCards() + '</div><div id="jn_list" data-testid="jn-list"></div>' +
       (view.more ? '<button type="button" class="ix-door" data-testid="jn-more">' + escapeHtml(words('Show more')) + '</button>' : '');
+    wire();
+    drawList();
+  }
+
+  /** the presses of what paint() drew */
+  function wire() {
     wireBack();
     [].forEach.call(view.host.querySelectorAll('[data-jn-back]'), function (button) {
       button.onclick = function () { view.sending = button.getAttribute('data-jn-back') || null; view.why = null; paint(); };
@@ -156,6 +162,10 @@
     });
     var more = view.host.querySelector('[data-testid="jn-more"]');
     if (more) more.onclick = function () { load(view.page + 1); };
+  }
+
+  /** the rows under the waiting cards, or the sentence in their place */
+  function drawList() {
     if (view.list) { try { view.list.destroy(); } catch (failure) { if (root.cbQuiet) root.cbQuiet('journals:destroy', failure); } }
     view.list = null;
     if (view.rows.every(function (row) { return row.state === 'waiting'; })) { /* no table without a row */
