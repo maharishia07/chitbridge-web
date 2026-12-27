@@ -84,8 +84,9 @@ async function add(page, body, name) {
   await page.waitForSelector(id('bank-add-file'), { state: 'attached', timeout: 20000 });
   await page.setInputFiles(id('bank-add-file'), { name, mimeType: 'text/csv', buffer: Buffer.from(body) });
   for (let turn = 0; turn < 6 && !(await page.locator(id('bank-add-keep')).count()); turn++) {
-    await page.waitForSelector(id('bank-add-keep') + ', ' + id('bank-add-pick-go') + ', ' + id('bank-currency-go'), { timeout: 30000 });
+    await page.waitForSelector(['bank-add-keep', 'bank-add-pick-go', 'bank-add-confirm', 'bank-currency-go'].map(id).join(', '), { timeout: 30000 });
     if (await has(page, id('bank-currency-go'))) { await page.fill(id('bank-currency'), 'INR'); await page.click(id('bank-currency-go')); }
+    else if (await has(page, id('bank-add-confirm'))) await page.click(id('bank-add-confirm')); /* the file names a number the only account does not have yet: "Is this it?" */
     else if (await has(page, id('bank-add-pick-go'))) {
       const value = await page.locator(id('bka_pick') + ' option').evaluateAll((list) => (list.filter((one) => one.value && /1500|bank/i.test(one.textContent))[0] || list.filter((one) => one.value)[0] || {}).value || '');
       await page.selectOption(id('bka_pick'), value);
