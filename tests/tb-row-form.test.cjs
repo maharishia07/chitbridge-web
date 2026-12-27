@@ -38,7 +38,7 @@ const lines = [{ code: '1500', name: 'Bank', dr_minor: 5, cr_minor: 0, prior_net
 const answer = (over) => Object.assign({ reply: { total_dr_minor: 900 }, asOf: '2026-12-27', currency: 'AUD', comparison: null, monthly: false, moved: { hidden: 0, rows: lines }, ok: true }, over);
 let html = form.html(answer());
 assert.ok(/data-value="2026-11-30"/.test(html) && /data-tbr-date/.test(html) && /id="tb_asof" value="2026-12-27"/.test(html), 'the day: each month end, another day, and the day held for the next read');
-assert.ok(html.includes('[compare:none,month,year,trend,side,quarters]'), 'all five comparisons and none');
+assert.ok(html.includes('[compare:none,open,month,year,trend,side,quarters]'), 'all six comparisons and none');
 ['print', 'pdf', 'csv'].forEach((word) => assert.ok(html.includes('data-value="' + word + '"'), word + ' is under Download'));
 assert.ok(/data-testid="tb-balanced">✓ balances/.test(html) && html.includes('All amounts in AUD') && html.includes('T900'), 'the server\'s verdict, currency and total');
 assert.ok(!/data-tbr-only|tb-step-/.test(html), 'no arrows; "only changed" not offered without a comparison');
