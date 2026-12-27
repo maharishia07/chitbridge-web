@@ -17,7 +17,7 @@ function page(carried, stated, books) {
     tx: (words) => words
   };
   vm.createContext(box);
-  vm.runInContext(SOURCE + '\n;out = { explains: bankSoExplainsOpening, words: bankSoRemainderWords };', box);
+  vm.runInContext(SOURCE + '\n;this.out = { explains: bankSoExplainsOpening, words: bankSoRemainderWords };', box);
   return box.out;
 }
 const CHEQUE = [{ date: '2026-09-01', amount_minor: 15000 }];
