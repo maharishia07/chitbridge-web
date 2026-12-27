@@ -130,6 +130,8 @@ async function yes(page, words) {
     ok(first.entries.length === 3 && first.count('CAR WASH', 1500) === 3, 'Day book: three CAR WASH entries of 15.00, none twice');
     now = await seen(page);
     await shot(page, '4-after');
+    const done = flat(await page.locator(id('bank-group-progress')).innerText().catch(() => ''));
+    ok(/3 payments added\./.test(done), 'the window says what was done: 3 payments added (saw: ' + done + ')');
     ok(now.ticks.length === 1, 'the one line not ticked still waits (saw ' + now.ticks.length + ')');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(800);

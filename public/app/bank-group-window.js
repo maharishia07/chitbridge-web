@@ -385,6 +385,7 @@ function bgwKeydown(event) {
 }
 /** draw the window for the open group, or take it away */
 function bgwPaint() {
+  if (typeof bwnOn === 'function' && bwnOn()) return; /* bankwin: no window of its own, and the run's lines (ran) are the new window's to say */
   const board = bgwBoard();
   if (!board.open || !bgwOn()) return bgwShut();
   if (bgwOnlyBar()) return;
