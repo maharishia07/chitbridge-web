@@ -286,7 +286,7 @@ function bflAccept() {
   if (!keys.length || bulkSheet().posting || (typeof bghMayAct === 'function' && !bghMayAct()) || typeof confirmAsk !== 'function') return;
   if (ticked.some((row) => !row.ready && !bflAsksInvoice(row))) return bflShowUnanswered();
   if (bulkAskFirst(bflAccept)) return;
-  window.bkPostNote = '';
+  delete window.bkPostNote; /* cap-bank-post.js owns the note; this run has said it */
   if (BANK_ROW.key) bgrToggle(BANK_ROW.key); /* an open card is closed first: the run is for the ticked lines, not the one */
   const invoiced = ticked.filter((row) => bflAsksInvoice(row) || bflAsksAgain(row));
   invoiced.forEach((row) => bulkSheet().ctl.invoice(row.item.key, BFL_PICK.holds ? 'held' : 'waits')); /* an empty tick is an answer too: the tax waits */

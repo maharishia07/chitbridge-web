@@ -398,7 +398,7 @@
     var node = root.document.getElementById(ID);
     if (node) return node;
     if (!root.document.getElementById('lw_css')) {
-      var look = Object.assign(root.document.createElement('link'), { id: 'lw_css', rel: 'stylesheet', href: '/app/books-ledger-window.css?v=' + (root.CB_BUILD || '') }); /* the window's own rows, beside bank-hub.css .bgw */
+      var look = Object.assign(root.document.createElement('link'), { id: 'lw_css', rel: 'stylesheet', href: '/app/books-ledger-window.css?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : '') }); /* the window's own rows, beside bank-hub.css .bgw */
       root.document.head.appendChild(look);
     }
     node = root.document.createElement('dialog');
@@ -425,7 +425,7 @@
     if (root[global] || !root.document) return Promise.resolve();
     return loading[name] || (loading[name] = new Promise(function (done) {
       var node = root.document.createElement('script');
-      node.src = '/app/' + name + '?v=' + (typeof root.CB_BUILD !== 'undefined' ? root.CB_BUILD : '');
+      node.src = '/app/' + name + '?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : '');
       node.onload = node.onerror = function () { done(); }; /* a part that did not load leaves the window without the row, never without the entries */
       root.document.head.appendChild(node);
     }));
