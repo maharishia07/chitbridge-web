@@ -26,6 +26,7 @@
             reused element is also listed as reused_no_path.
    ORPHAN  = a live register row (POP or CTL) with no element: POP whose function opens no dialog in source; CTL whose label text is in no scanned source.
    RETIRED = a retired code that still reaches the browser (public/app/screens.js rows).
+   ONE ROW = a live code stands on one row only; a second row with it is a failure and is named.
    WAITING = a row with waiting: "<what for>": its web code is not merged yet, or was dropped and may come back. It is neither live nor an orphan; how many wait is printed,
             and a waiting code that stands on an element is a failure (take the waiting mark off the row then). A removed button is retired, not waiting.
    POPUPS TO GREEN (15 Nov): (1) modal(html, wide, { pop: 'POPnnn' }) is a call that names its own dialog, read like ui.dialog's pop (dialog-pop.cjs, opener 'modal'): that code is its
@@ -56,6 +57,7 @@ const FILES = PAGES.filter((f) => fs.existsSync(path.join(PUB, f))).concat(JSF);
 
 const reg = JSON.parse(fs.readFileSync(REGP, 'utf8')).screens;
 const live = Object.entries(reg).filter(([, s]) => !s.retired && !s.waiting);
+const onTwoRows = live.map(([, s]) => s.code).filter((code, i, all) => code && all.indexOf(code) !== i); /* one live code, one row */
 const waitingCodes = Object.values(reg).filter((s) => !s.retired && s.waiting).map((s) => s.code);
 const liveCodes = new Set(live.map(([, s]) => s.code));
 const retiredCodes = new Set(Object.values(reg).filter((s) => s.retired).map((s) => s.code));
@@ -267,6 +269,7 @@ const doc = {
   retired_reaching_browser: leak,
   waiting: waitingCodes.length,
   waiting_on_page: waitingOnPage,
+  codes_on_two_rows: onTwoRows,
   browser_copy_rows: copyRows,
   files_scanned: FILES.length,
   popup_sites: popups.map((p) => [p.file, p.line, p.kind, p.fn, p.code, p.why || null, p.mount ? p.mount.join('+') : null]),
@@ -274,10 +277,10 @@ const doc = {
   controls_by_file: ctl.byFile,
   mounts: Object.fromEntries(Object.entries(mounts).filter(([, s]) => s.size > 1).map(([k, s]) => [k, [...s].sort()]))
 };
-const bad = (doc.metric.of - doc.metric.done) + doc.metric.orphans + leak.length + waitingOnPage.length;
+const bad = (doc.metric.of - doc.metric.done) + doc.metric.orphans + leak.length + waitingOnPage.length + onTwoRows.length;
 if (WRITE && require.main === module) { fs.writeFileSync(OUT, JSON.stringify(doc, null, 1) + NL); }
 const line = 'UI identity: ' + done + ' of ' + total + ' (' + doc.metric.pct + '%) popups ' + pIdent + '/' + popFound + ' controls ' + ctl.identified + '/' + ctl.found
-  + ' | label-only ' + ctl.label_row + ' | orphans ' + doc.metric.orphans + ' (POP ' + orphanPop.length + ', CTL ' + orphanCtl.length + ') | retired in browser ' + leak.length + ' | waiting ' + waitingCodes.length + (waitingOnPage.length ? ' | WAITING ON A PAGE ' + waitingOnPage.join(' ') : '');
+  + ' | label-only ' + ctl.label_row + ' | orphans ' + doc.metric.orphans + ' (POP ' + orphanPop.length + ', CTL ' + orphanCtl.length + ') | retired in browser ' + leak.length + ' | codes on two rows ' + onTwoRows.length + (onTwoRows.length ? ' (' + onTwoRows.join(' ') + ')' : '') + ' | waiting ' + waitingCodes.length + (waitingOnPage.length ? ' | WAITING ON A PAGE ' + waitingOnPage.join(' ') : '');
 if (require.main === module) console.log(line);
 if (CHECK && require.main === module) { if (bad) { console.error('FAIL: ' + bad + ' open (missing code or row, orphan, or retired code in the browser)'); process.exit(1); } console.log('PASS'); }
 module.exports = doc;
