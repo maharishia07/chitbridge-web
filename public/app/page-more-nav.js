@@ -60,7 +60,7 @@
       /** read up to page n (every page before it too on a keyset route), put the first visible row at its start; resolves to the rows of that page */
       goTo: function (n) {
         var page = Math.max(1, Math.min(Number(n) || 1, reading.pages())), need = Math.min(page * size, pager.total() || 0);
-        return (function fill() { return pager.rows().length < need && pager.hasMore() && !pager.failed() ? pager.more().then(function (got) { return got.length ? fill() : null; }) : null; })()
+        return (function fill() { return pager.rows().length < need && pager.hasMore() && !pager.failed() ? pager.more().then(function (got) { return got.length ? fill() : null; }) : Promise.resolve(null); })()
           .then(function () { reading.setFirst((page - 1) * size); return reading.pageRows(page); });
       },
       next: function () { return reading.goTo(reading.current() + 1); },
