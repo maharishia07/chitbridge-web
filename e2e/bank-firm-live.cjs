@@ -105,8 +105,8 @@ async function signOff(page, base) {
   console.log('  .. step 4: ' + (await text(page, 'bank-flow-month')).slice(0, 300));
   await page.locator(id('bank-flow-sign') + ' ' + id('bank-signoff')).first().click();
   await page.waitForTimeout(1500);
-  const dialog = page.locator('[role="dialog"] button').filter({ hasText: /sign|yes|confirm/i });
-  console.log('  .. asks: ' + flat((await page.locator('[role="dialog"]').allInnerTexts()).join(' | ')).slice(0, 300));
+  const dialog = page.getByRole('button', { name: 'Sign off', exact: true });
+  console.log('  .. asks: ' + (await dialog.count()) + ' ' + (await text(page, 'bank-signoff-reach')));
   if (await dialog.count()) await dialog.last().click();
   await page.waitForTimeout(1200);
   const toast = flat((await page.locator('.toast, [role="status"]').allInnerTexts().catch(() => [])).join(' | '));
