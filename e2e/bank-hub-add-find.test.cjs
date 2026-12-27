@@ -49,7 +49,9 @@ const parsed = { account: '000-000 000000', from: '2026-07-01', to: '2026-11-28'
   state.data.cells = [{ account_id: 'a2', month: '2026-06', missing: false }];
   found = await run('bhdFind')(Object.assign({}, parsed, { opening_minor: 1706960 }));
   assert.deepStrictEqual(found.options.map((one) => one.code), ['1100', '1520'], 'a clearing ledger with a kept statement stays on the list');
-  assert.deepStrictEqual([found.how, found.code], ['books', '1100'], 'two accounts: the file opening meets the books of the bank, not the clearing ledger');
+  assert.deepStrictEqual([found.how, found.code, found.likely], ['ask', '', '1100'], 'two accounts and a new number: asked, with the one whose books meet the opening offered');
+  const unnumbered = await run('bhdFind')(Object.assign({}, parsed, { account: '', opening_minor: 1706960 }));
+  assert.deepStrictEqual([unnumbered.how, unnumbered.code], ['books', '1100'], 'two accounts, no number: the file opening meets the books of the bank, not the clearing ledger');
   ok('a clearing ledger that already has a kept statement is offered; the opening decides between the two');
 
   assert.deepStrictEqual(reads[reads.length - 1].slice(1), ['2026-07-01', '2026-07-01'], 'the ledger is read from the file\'s first day, not from the day the books start');
