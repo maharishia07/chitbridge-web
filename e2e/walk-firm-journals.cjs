@@ -28,7 +28,8 @@ const ROWS = [
   row({ state: 'draft', action_id: null, draft_id: 'd1', body_hash: null, narration: 'A draft with no amount', total_minor: null, currency: null, lines: undefined }),
   row({ state: 'posted', action_id: 'a3', entry_id: 'e1', journal_no: 'MJ/2026-27/000001', narration: 'Posted one', approver_name: 'Arun (demo)', lines: undefined })
 ];
-const list = (rows) => ({ rows, total: rows.length, page: 1, limit: 50, has_more: false, clients: 1, unreadable: 0, cut: 0, waiting_for_me: rows.filter((r) => r.state === 'waiting' && !r.mine).length });
+const list = (rows) => ({ rows, total: rows.length, page: 1, limit: 50, has_more: false, clients: 1, unreadable: 0, cut: 0, waiting_for_me: rows.filter((r) => r.state === 'waiting' && !r.mine).length,
+  counts: ['waiting', 'draft', 'returned', 'posted', 'withdrawn'].reduce((c, state) => Object.assign(c, { [state]: rows.filter((r) => r.state === state).length }), { moved_in: rows.length ? 2203 : 0 }) });
 const practice = { rule: 'x', words: {}, today: '2026-12-27', band: { pipeline: [], health: [] }, clients: [], total: 0, page: 1, limit: 200, has_more: false, truncated: false, ended: [], own_trade: false };
 const token = () => { const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'); return b64({ alg: 'none' }) + '.' + b64({ identity_id: 'ent-firm', identity_type: 'entity', exp: 4102444800 }) + '.x'; };
 const reply = (route, body, status) => route.fulfill({ status: status || 200, contentType: 'application/json', body: JSON.stringify(body) });
@@ -67,6 +68,8 @@ async function look(browser, base, width, height) {
   await page.click('[data-testid="jn-door"]');
   await page.waitForSelector('[data-testid="jn-waiting-a1"]', { timeout: 15000 });
   await page.waitForSelector('[data-testid="jn-row-e1"]', { timeout: 15000 });
+  const tabs = (await page.locator('[data-jn-state]').allTextContents()).join(' | ');
+  ok(tabs === 'All | Waiting 2 | Drafts 1 | Sent back 0 | Posted 1 | Withdrawn 0 | Moved in 2203', tag + ': what waits comes first and every tab carries its count: ' + tabs);
   const card = await page.locator('[data-testid="jn-waiting-a1"]').textContent();
   ok(/Rent/.test(card) && /GST paid on purchases/.test(card) && (card.match(/110\.00/g) || []).length >= 3, tag + ': the journal stands whole, both totals, before Approve');
   ok(await page.locator('[data-testid="jn-waiting-a2"] [data-testid="jn-approve"]').count() === 0 && await page.locator('[data-testid="jn-waiting-a2"] [data-testid="jn-mine"]').count() === 1, tag + ': the writer has no Approve on their own');
