@@ -85,7 +85,7 @@ W.run('pl-compare', async (w) => {
         hidden: Array.from(document.querySelectorAll('[data-testid="pl-cols-table"] tr')).map((row) => row.cells[0]).filter((cell) => cell.textContent.trim()).filter((cell) => {
           const range = document.createRange(); range.selectNodeContents(cell);
           const words = range.getBoundingClientRect(), box = cell.closest('.bk-scroll').getBoundingClientRect();
-          return words.left < box.left - 1 || words.right > Math.min(box.right, window.innerWidth) + 1;
+          return words.width > 0 && (words.left < box.left - 1 || words.right > Math.min(box.right, window.innerWidth) + 1); /* a row the page does not draw has no width */
         }).map((cell) => cell.textContent.trim())
       }));
       await page.screenshot({ path: path.join(SHOTS, 'pl-compare-' + vp.width + '.png') });
