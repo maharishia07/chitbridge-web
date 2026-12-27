@@ -58,6 +58,7 @@
   }
   function lateWords(row) {
     if (state.tile === 'not_due') return esc(tx('not due'));
+    if (row.unread) return '…';
     if (row.days) return '<b class="dr-late">' + esc(String(row.days)) + '</b>';
     return row.due ? esc(txf('due {day}', { day: shopDay(row.due, 'short') })) : '—';
   }
@@ -129,7 +130,7 @@
   function openHTML(row) {
     var held = state.bills[row.id];
     if (!held) { readBills(row.id); return '<p role="status">' + esc(tx('Reading the bills…')) + '</p>' + actionsHTML(row); }
-    if (held.failed) return '<p role="alert">' + esc(tx('The bills could not be read')) + ' <button type="button" data-again="' + esc(row.id) + '">' + esc(tx('Try again')) + '</button></p>' + actionsHTML(row);
+    if (held.failure) return scrErr(held.failure, tx('the open bills'), 'CBDuesRow.retry()') + actionsHTML(row);
     var wanted = !onSuppliers() && state.tile ? AGE_BANDS[state.tile] : null;
     var bills = held.bills.filter(function (bill) { return !wanted || wanted.indexOf(bill.band) >= 0; });
     var more = held.total > held.bills.length ? '<p class="dr-note">' + esc(txf('Showing {n} of {m} bills', { n: held.bills.length, m: held.total })) + '</p>' : '';
@@ -146,10 +147,34 @@
       bkPbIngestMarks(reply);
       bkPbOf(id).ans = reply; /* the old bill buttons (Attach · Release · Answer) find their bill here */
     } catch (failure) {
-      mine.bills[id] = bkFailedRead('duesrow-bills', failure, tx('The bills could not be read'), { bills: [], total: 0 });
+      /* a seat that may not read bills (the auditor's) is not told something broke: the line opens to its actions */
+      mine.bills[id] = { bills: [], total: 0, failure: failure && failure.status !== 403 ? failure : null };
+      console.warn('duesrow: the bills of one line were not read', failure);
     }
     mine.reading[id] = false;
     if (state === mine) paintList();
+  }
+  /** under a box, a customer who also has an older bill: the days of the oldest bill of THIS box, the server's own count, a few reads at a time */
+  async function readBoxDays() {
+    var mine = state, tile = mine.tile;
+    if (onSuppliers() || !tile || mine.daysBusy) return;
+    var wanted = rowsOnScreen().filter(function (row) { return row.unread; }).slice(0, 6);
+    if (!wanted.length) return;
+    mine.daysBusy = true;
+    await Promise.all(wanted.map(function (row) { return readDaysOf(row.id, tile); }));
+    mine.daysBusy = false;
+    if (state === mine) paintList();
+  }
+  async function readDaysOf(id, tile) {
+    var held = state.data.rcv.filter(function (one) { return one.id === id; })[0], days = null;
+    try {
+      var reply = await api('booksPartyBills', { params: { id: id }, query: { side: 'customer', tab: 'open', band: tile, sort: 'days', dir: 'desc', limit: 1 } });
+      days = reply.bills && reply.bills[0] ? reply.bills[0].days_overdue : null;
+    } catch (failure) {
+      console.warn('duesrow: the days of one box were not read', failure);
+    }
+    held.boxDays = held.boxDays || {};
+    held.boxDays[tile] = days;
   }
   /* ── the two other views ── */
   function calendarHTML() {
@@ -204,6 +229,7 @@
     pane.innerHTML = paneHTML();
     page.querySelector('.dr-foot').innerHTML = footHTML();
     pane.scrollTop = top;
+    readBoxDays();
     var back = again && page.querySelector('[data-open="' + again + '"], [data-tile="' + again + '"]');
     if (back) back.focus({ preventScroll: true });
   }
@@ -260,7 +286,6 @@
     ['data-sort', function (el) { state.sort = el.getAttribute('data-sort'); }],
     ['data-month', function (el) { state.month = monthStep(state.month, Number(el.getAttribute('data-month'))); }],
     ['data-ahead', function () { state.shownAhead = !state.shownAhead; }],
-    ['data-again', function (el) { delete state.bills[el.getAttribute('data-again')]; }],
     ['data-open', function (el) { var id = el.getAttribute('data-open'); state.open = state.open === id ? null : id; }]
   ];
   /** presses that leave the list as it is: the old pages' own doors */
@@ -363,6 +388,10 @@
       root.CBDuesRow.again = function () { paint(body, view); };
     }
   }
-  root.CBDuesRow = { paint: paint };
+  function retry() {
+    delete state.bills[state.open];
+    paintList();
+  }
+  root.CBDuesRow = { paint: paint, retry: retry };
   if (root.CBPlaces) root.CBPlaces.add('duesrow', paint);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -47,10 +47,20 @@
       shownBills: bills
     });
   }
+  /** the days of the oldest late bill IN one box. The server sends one count per customer, that of the oldest bill: it is the box's own only in the oldest box holding money.
+   *  Elsewhere it is read bill by bill (row.boxDays, filled by the page); undefined = not read yet, null = no late days to say */
+  function daysIn(row, key) {
+    if (key === 'not_due') return null;
+    var oldest = ['over60', 'd31_60', 'd0_30'].filter(function (age) { return Number(row.ages[age]) > 0; })[0]; /* sum-ok: a sign only */
+    return key === oldest ? row.days : (row.boxDays || {})[key];
+  }
   /** customers a press on a figure or a filter leaves; `key` is the pressed figure */
   function byAge(rows, key, currency) {
     if (!key) return rows;
-    return rows.filter(function (row) { return Number(row.ages[key]) > 0; }).map(function (row) { return Object.assign({}, row, { owed: sum([Number(row.ages[key])], currency) }); });
+    return rows.filter(function (row) { return Number(row.ages[key]) > 0; }).map(function (row) {
+      var days = daysIn(row, key);
+      return Object.assign({}, row, { owed: sum([Number(row.ages[key])], currency), days: days, due: null, unread: days === undefined });
+    });
   }
   function byDue(rows, key, currency, payList) {
     if (!key) return rows;
