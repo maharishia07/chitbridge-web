@@ -286,7 +286,7 @@
         return null;
       }
       var results = Array.isArray(out) ? out : out && out.results; /* the page's api() hands a list answer as the array itself (core.js collapses { results: [...] }, the other keys ride on it): read as the body only, every batch was thought unusable and each line was sent a second time, one by one (calshow-1224, measured on a box) */
-      if (!Array.isArray(results) || results.length !== items.length) return null;
+      if (!Array.isArray(results) || results.length !== items.length) return null; if (out && out.note) root.bkPostNote = String(out.note); /* what the books did not keep of the owner's word, in their words */
       return results.map(rowOf);
     };
     return post;
@@ -358,7 +358,7 @@
     } catch (failure) {
       return eventQuestion(failure);
     }
-    return entryOrHeld(reply);
+    if (reply && /tax invoice/i.test(String(reply.note || ''))) root.bkPostNote = String(reply.note); return entryOrHeld(reply);
   }
   /** the answer of POST /events as the preview keeps it: held for the owner (a 202), or the entry made (a repeat says duplicate) */
   function entryOrHeld(reply) { return heldOf(reply) ? { ok: true, held: true, action_id: reply.action_id || null } : entryOf(reply); }

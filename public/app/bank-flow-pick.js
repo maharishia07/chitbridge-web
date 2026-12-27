@@ -163,10 +163,15 @@ function bflBarHtml(rows, shown) {
   return '<div class="bfl-bar" data-testid="bank-flow-bar">' + inWords + common + invoice + '<div class="bfl-foot"><span data-testid="bank-flow-picked">' + bkstE(words) + '</span><span data-testid="bank-flow-in">' + bkstE(tx('Money in')) + ' <b>' + money(sums.in) + '</b></span><span data-testid="bank-flow-out">' + bkstE(tx('Money out')) + ' <b>' + money(sums.out) + '</b></span>' + need + bflCommonPressHtml(takes.length) +
     '<button type="button" data-cbsid="CMP005" class="' + (ready ? 'bkp-pri' : 'bks-btn') + '" data-testid="bank-flow-accept"' + (ticked.length && !bulkSheet().posting ? '' : ' disabled') + ' onclick="bflAccept()">' + bkstE(ticked.length ? txf('Accept {count}', { count: ticked.length }) : tx('Accept')) + '</button></div></div>';
 }
+/** the server's note on the last lines added (a tax invoice word it did not keep): it stays on that month until the next Accept */
+function bflNoteHtml(key) {
+  const note = typeof window !== 'undefined' && BFL_PICK.key === key && window.bkPostNote;
+  return note ? '<p class="pe-warn" role="status" data-testid="bank-flow-note">' + bkstE(note) + '</p>' : '';
+}
 /** step 2 of the flow: before THIS account's lines are read the old list reads them; after, the table is the only list (an open line's card is a row of it) */
 function bflStepHtml(account, month) {
   const sheet = typeof bulkSheet === 'function' ? bulkSheet() : null;
-  return sheet && sheet.ctl && (typeof bghPrimed !== 'function' || bghPrimed(account)) ? bflPickHtml(account, month) : bhtLinesHtml(account);
+  return bflNoteHtml(account.code + '|' + month) + (sheet && sheet.ctl && (typeof bghPrimed !== 'function' || bghPrimed(account)) ? bflPickHtml(account, month) : bhtLinesHtml(account));
 }
 /**
  * No line is left to tick: what is TRUE of the month, from the page's own standings (bankLineCounts) and the statement's two differences. "Every line is in your books" only when every line is and nothing is apart.
@@ -257,6 +262,7 @@ function bflAccept() {
     return;
   }
   if (bulkAskFirst(bflAccept)) return;
+  window.bkPostNote = '';
   if (BANK_ROW.key) bgrToggle(BANK_ROW.key); /* an open card is closed first: the run is for the ticked lines, not the one */
   const invoiced = ticked.filter((row) => bflAsksInvoice(row) || bflAsksAgain(row));
   invoiced.forEach((row) => bulkSheet().ctl.invoice(row.item.key, BFL_PICK.holds ? 'held' : 'waits')); /* an empty tick is an answer too: the tax waits */
