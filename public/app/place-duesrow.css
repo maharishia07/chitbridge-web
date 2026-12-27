@@ -54,3 +54,12 @@
   .dr-head .inp, #bk_body .duesrow .dr-tiles { display: none; }
   #bk_body .duesrow .dr-pane { overflow: visible; border: 0; }
 }
+/* the widths on the title line, so that every word chosen can be read at 1138 wide: each choice as wide as its usual word, the search takes the rest */
+.title-more .dr-head { gap: 5px; }
+.title-more .dr-head .inp { font-size: 12.5px; padding-inline: 4px; }
+.title-more .dr-head select[data-dr="side"] { flex: none; width: 152px; }
+.title-more .dr-head select[data-dr="filter"] { flex: none; width: 100px; }
+.title-more .dr-head select[data-dr="view"] { flex: none; width: 84px; }
+.title-more .dr-head select[data-dr="down"] { flex: none; width: 96px; }
+.title-more .dr-head input.inp { min-width: 80px; }
+#bk_title_more .dr-head button { padding-inline: 9px; font-size: 12.5px; }
