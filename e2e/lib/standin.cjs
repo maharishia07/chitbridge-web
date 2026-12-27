@@ -191,8 +191,7 @@ function l2cRoute(L, r, q, u, p, m, body) {
     const base = crmApi.list(fx.list, { records: fx.records });   /* the golden parties, plus every lead that has traded (a customer now) */
     const grown = L.leads.filter((l) => !isLead(l)).map((l) => leadRow(L, l));
     const listed = crmApi.listPage(base.parties.concat(grown), { walk_ins: base.walk_ins, may: crmApi.mayOf(r) });
-    if (S.noLateDues) listed.alerts = Object.assign({}, listed.alerts, { dues_overdue: 0 });   /* a shop with nobody late: no warning chip */
-    return J(r, 200, listed);
+    return J(r, 200, lateDuesAsSet(S, listed));
   }
   if (p === '/api/crm/leads' && m === 'POST') {
     if (!L.migrated) return J(r, 503, errBody(NOT_READY, 'LEADS_NOT_MIGRATED'));
@@ -271,6 +270,9 @@ function l2cRoute(L, r, q, u, p, m, body) {
   return null;
 }
 
+/** a shop with nobody late (S.noLateDues): no warning chip */
+const lateDuesAsSet = (S, listed) => (S.noLateDues ? Object.assign(listed, { alerts: Object.assign({}, listed.alerts, { dues_overdue: 0 }) }) : listed);
+
 async function route(S, r) {
   const q = r.request(), u = new URL(q.url()), p = u.pathname, m = q.method(); let x;
   S.calls.push(m + ' ' + p);
@@ -290,7 +292,7 @@ async function route(S, r) {
   if (p === '/api/books/periods') return J(r, 200, books.periods([]));
   if ((x = p.match(/^\/api\/books\/party\/([^/]+)\/statement$/))) return J(r, 200, books.statement(decodeURIComponent(x[1])));   /* the record's Ledger section (as crm.cjs answers it) */
   if (p === '/api/books/terms') return J(r, 200, { terms_migrated: true, may_set: true, why_not: null, default: {}, party: null, events: [] });   /* the record's credit-terms read (CB_PARTY_EP booksTerms), as the contract shapes it */
-  if (p === '/api/crm/parties' && m === 'GET') return J(r, 200, Object.assign(crmApi.list(fx.list, { records: fx.records }), { may: crmApi.mayOf(r) }));
+  if (p === '/api/crm/parties' && m === 'GET') return J(r, 200, lateDuesAsSet(S, Object.assign(crmApi.list(fx.list, { records: fx.records }), { may: crmApi.mayOf(r) })));
   if ((x = p.match(/^\/api\/crm\/parties\/([^/]+)$/)) && m === 'GET' && S.priv) {   /* T3-P3-CONSENT: the record with THIS walk's consent rows (lib/privacy.contactPrefsOf) */
     const id = decodeURIComponent(x[1]), row = fx.list.find((z) => z.party_id === id || z.party_no === id) || fx.list[0];
     return J(r, 200, Object.assign(crmApi.record(fx.list, row.party_id, fx.records[row.party_id], [], TD.nowMs()), { contact_prefs: pvContactPrefs(S.priv, row.party_id), may: crmApi.mayOf(r) }));
