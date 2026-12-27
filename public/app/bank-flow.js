@@ -215,13 +215,21 @@ async function bflReadRow(data, account, box) {
   const reply = await bkcRead(account, from, day);
   const books = { minor: bkcBalanceAt(reply, from, day), currency: reply.currency || (bank && bank.currency) }, id = account.account_id;
   if (box !== BFL_PAGE.box) return null;
+  if (reply.cost_hidden) return bflRowHidden(account); /* the read answered with its figures taken off: never worked out as 0 */
   bflSay('bank-flow-books-' + id, books.minor === null ? tx('Could not read your books') : bflFigure(books.minor, books.currency));
   if (bank) bflSay('bank-flow-diff-' + id, bflDiffWords(bflApart(bank, books), books.currency));
   if (bank) bflSayToLook(data, account, bflApart(bank, books));
   return { books, bank };
 }
+/** an account whose books this person may not see: both cells say so, and the total is not added up without it */
+function bflRowHidden(account) {
+  bflSay('bank-flow-books-' + account.account_id, tx('hidden'));
+  bflSay('bank-flow-diff-' + account.account_id, tx('hidden'));
+  return { hidden: true };
+}
 /** an account whose books could not be read says so; the others are still drawn */
 function bflRowFailed(account, failure) {
+  if (BFL_SIGHT.blind || failure.code === 'COST_BLIND') return bflRowHidden(account);
   bflSay('bank-flow-books-' + account.account_id, tx('Could not read your books'));
   bflSay('bank-flow-diff-' + account.account_id, tx('not known'));
   bkQuiet('bank-flow-figure', failure);
@@ -242,8 +250,9 @@ function bflFill(data) {
     if (box !== BFL_PAGE.box) return;
     const summed = rows.filter((row) => row && row.bank);
     const books = bflTotal(summed.map((row) => row.books)), bank = bflTotal(summed.map((row) => row.bank));
-    bflSay('bank-flow-total-books', books ? bflFigure(books.minor, books.currency) : '—');
-    bflSay('bank-flow-total-diff', books && bank ? bflDiffWords(bflApart(bank, books), books.currency) : '—');
+    const hidden = rows.some((row) => row && row.hidden) ? tx('hidden') : '';
+    bflSay('bank-flow-total-books', hidden || (books ? bflFigure(books.minor, books.currency) : '—'));
+    bflSay('bank-flow-total-diff', hidden || (books && bank ? bflDiffWords(bflApart(bank, books), books.currency) : '—'));
   });
 }
 /* ── page 4: statements by month ── */

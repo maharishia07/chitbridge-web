@@ -138,7 +138,8 @@ async function bkcFigures(account, keys, today) {
     now = bkcBalanceAt(nowReply, monthKey + '-01', today),
     values = periodReply ? bkcMonthEnds(periodReply, keys, today) : {};
   if (now !== null && values[monthKey] !== undefined) values[today.slice(0, 7)] = now; /* this month's point IS the figure above it */
-  return { now, values, currency: nowReply.currency || BKST.data.currency };
+  const hidden = !!nowReply.cost_hidden; /* figures taken off the answer: no figure and no point is worked out from them */
+  return { now: hidden ? null : now, values: hidden ? {} : values, hidden, currency: nowReply.currency || BKST.data.currency };
 }
 /** the hero's text: a figure in the large type, or (said) a sentence that is not a figure ("Could not read your books") in the small type, so ten unreadable accounts do not fill the page with giant words */
 function bkcHeroSay(hero, text, said) {
@@ -154,7 +155,7 @@ async function bkcFill(account, keys, view, token) {
   try {
     const figures = await bkcFigures(account, keys, today);
     if (token !== BANK_CHART.tokens[account.account_id]) return; /* a newer step answered first */
-    if (hero) bkcHeroSay(hero, figures.now === null ? tx('Could not read your books') : bkMoney(figures.now, figures.currency), figures.now === null);
+    if (hero) bkcHeroSay(hero, figures.hidden ? tx('hidden') : figures.now === null ? tx('Could not read your books') : bkMoney(figures.now, figures.currency), figures.now === null);
     const first = bkhBooksStartDay() ? bkhBooksStartDay().slice(0, 7) : null;
     const slot = document.querySelector('[data-bkc="' + account.account_id + '"]');
     if (slot) slot.hidden = bkcNothingToDraw(account, figures); /* it comes back by itself when a month is not zero */
@@ -164,7 +165,7 @@ async function bkcFill(account, keys, view, token) {
     if (line) line.textContent = bkcUnsignedLine(account, keys);
     view.setPoints(points);
   } catch (failure) {
-    if (hero) bkcHeroSay(hero, cbRefusalSaid(failure, tx('Could not read your books')), true); /* the api's code rides on the line (data-cb-error-code, cbStampRefusal) */
+    if (hero) bkcHeroSay(hero, cbRefusalSaid(failure, failure.code === 'COST_BLIND' ? tx('hidden') : tx('Could not read your books')), true); /* the api's code rides on the line (data-cb-error-code, cbStampRefusal) */
     bkQuiet('bank-chart', failure);
     BANK_CHART.reads = {}; /* a failed read is asked again next time, never kept */
   }
