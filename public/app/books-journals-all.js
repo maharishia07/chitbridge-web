@@ -30,7 +30,7 @@
     return words('Sent back') + (row.returned_by ? ' ' + words('by') + ' ' + row.returned_by : '') + ': ' + row.return_reason;
   }
   function whoWords(row) {
-    var writer = row.author_name ? words('By') + ' ' + row.author_name : '';
+    var writer = row.author_name ? words('By') + ' ' + row.author_name : row.by_client && row.state === 'posted' ? words('By the client') : '';
     var approver = row.approver_name ? words('Approved by') + ' ' + row.approver_name : '';
     return [writer, approver, sentBackWords(row)].filter(Boolean).join(' · '); /* nothing known, an empty cell: a dash would mean nothing */
   }
