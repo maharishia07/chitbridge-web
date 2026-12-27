@@ -234,7 +234,7 @@
 
   /** the way back says where it goes, in the product's one wording ("Back to <page>"), and stands on the title's first line */
   function titleHTML() {
-    var page = words('All clients: bank against books');
+    var page = words(root.CBPracticeBank.PAGE_TITLE); /* the page's own name, held where the page is drawn */
     var back = typeof root.txf === 'function' ? root.txf('Back to {page}', { page: page }) : 'Back to ' + page;
     return '<div class="bp-head"><div style="flex:0 0 100%"><button type="button" class="bp-bandtab" data-testid="jn-clients">‹ ' + root.esc(back) + '</button></div><h2>' + root.esc(words('Manual journals')) + '</h2><button type="button" class="bp-bandtab" data-testid="jn-new">+ ' + root.esc(words('New journal')) + '</button></div>';
   }

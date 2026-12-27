@@ -286,5 +286,5 @@
     return true;
   }
 
-  root.CBPracticeBank = { on: on, words: words, draw: draw };
+  root.CBPracticeBank = { PAGE_TITLE: PAGE_TITLE, on: on, words: words, draw: draw };
 })(typeof window !== 'undefined' ? window : this);
