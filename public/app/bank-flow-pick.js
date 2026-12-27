@@ -11,7 +11,7 @@
  */
 'use strict';
 const BFL_PICK = { key: '', on: {}, own: {}, all: {}, asked: false, holds: false, find: '', byPayer: false };
-/** the lines of the month not in the books yet: { item, ready, held } — held = the payee window would hold it back (same amount twice in a day, or far above usual) */
+/** the lines of the month not in the books yet: { item, ready, unsaid (it would post but the page has no words for what: not ready, never ticked), held } — held = the payee window would hold it back (same amount twice in a day, or far above usual) */
 function bflPickRows(month) {
   const sheet = typeof bulkSheet === 'function' ? bulkSheet() : null;
   if (!sheet || !sheet.ctl) return [];
@@ -21,14 +21,14 @@ function bflPickRows(month) {
   const whole = typeof bgcAllLines === 'function' ? bgcAllLines(out) : out; /* every money-out line, the booked ones too, as the payee window reads: a payee's usual amount must not change when its neighbours are accepted */
   const flags = typeof bgpFlags === 'function' ? bgpFlags(out, latest, whole) : {};
   return open.filter((item) => String(item.line.date || '').startsWith(month))
-    .map((item) => ({ item, ready: bulkWillPost(item), owner: bflFirmNo(item), held: (flags[item.key] || []).some((flag) => BGW_HOLDS.indexOf(flag.code) >= 0) }))
+    .map((item) => ({ item, ready: bulkWillPost(item) && !!bflSaid(item), unsaid: (bulkWillPost(item) || item.needs === 'tax_invoice') && !bflSaid(item), owner: bflFirmNo(item), held: (flags[item.key] || []).some((flag) => BGW_HOLDS.indexOf(flag.code) >= 0) }))
     .sort((a, b) => String(a.item.line.date).localeCompare(String(b.item.line.date)));
 }
 /** the adapter's own words when this seat may not add the line ('' otherwise): such a line is never ticked, so never sent */
 const bflFirmNo = (item) => (item.event && typeof CBBankPost !== 'undefined' && CBBankPost.firmRefusal(bkshSignedIn(), CBBankPost.typeOf(item.event))) || '';
-const bflPickable = (row) => !row.held && !row.owner;
+const bflPickable = (row) => !row.held && !row.owner && !row.unsaid;
 /** the line has its account and waits for the tax invoice answer (the engine's own question) */
-const bflAsksInvoice = (row) => !row.ready && row.item.needs === 'tax_invoice';
+const bflAsksInvoice = (row) => !row.ready && !row.unsaid && row.item.needs === 'tax_invoice';
 /** a remembered payee: the engine adds it with the credit waiting ('not_asked'); an invoice of last month proves nothing for this one, so the bar asks again */
 const bflAsksAgain = (row) => row.ready && !!row.item.tax && row.item.tax.invoice_answer === 'not_asked' && row.item.tax.tax_minor > 0; /* sum-ok: a zero test: is there a tax figure on the line */
 /** money in and money out of the lines given (their own minor amounts, one statement = one currency) */
@@ -78,10 +78,6 @@ function bflSelects(testid, picked, call, key) {
   const byNumber = chart.expense.slice().sort((a, b) => bflNumber(a.role).localeCompare(bflNumber(b.role), undefined, { numeric: true }));
   return select('account', tx('Account'), byNumber, (one) => one.role, (one) => bflNamed(one.role, one.name)) + (picked.account && bflAsksKind() ? ' ' + select('tax_kind', bulkTaxName(), chart.taxKinds, (one) => one.id, (one) => one.name) : '');
 }
-function bflPickAccount(row) {
-  const code = (row.item.event && row.item.event.class) || '';
-  return code && typeof bgbAccountName === 'function' ? bflNamed(code, bgbAccountName(bulkChart(), code) || code) : '';
-}
 /** the bank, the books and the difference as the page read them from the server */
 function bflFiguresHtml() {
   const figures = typeof bankFigures === 'function' ? bankFigures() : null;
@@ -89,8 +85,8 @@ function bflFiguresHtml() {
 }
 /** the account a ready line, or one waiting for its tax invoice, goes to */
 function bflFixedName(row) {
-  if (row.ready) return bkstE(bflPickAccount(row)) + (bflAsksAgain(row) && !BFL_PICK.holds ? ' <small>' + bkstE(tx('Tax credit waits for the invoice')) + '</small>' : '');
-  return bkstE(bflPickAccount(row)) + (BFL_PICK.holds ? '' : ' <small>' + bkstE(tx('Tax invoice?')) + '</small>');
+  if (row.ready) return bkstE(bflSaid(row.item)) + (bflAsksAgain(row) && !BFL_PICK.holds ? ' <small>' + bkstE(tx('Tax credit waits for the invoice')) + '</small>' : '');
+  return bkstE(bflSaid(row.item)) + (BFL_PICK.holds ? '' : ' <small>' + bkstE(tx('Tax invoice?')) + '</small>');
 }
 /** what stands in a line's Account cell: why not, the account it goes to, or the choice */
 function bflNameHtml(row) {
@@ -280,6 +276,8 @@ function bflShowUnanswered() {
   const first = document.querySelector('.bfl-table tr.is-asked');
   if (first && first.scrollIntoView) first.scrollIntoView({ block: 'center' });
 }
+/** the money in and the money out of the ticked lines, said in the question */
+const bflSumsWords = (sums) => '<p data-testid="bank-flow-confirm-sums">' + bkstE(tx('Money in') + ' ' + bkMoney(sums.in, bulkCurrency()) + ' · ' + tx('Money out') + ' ' + bkMoney(sums.out, bulkCurrency())) + '</p>';
 /** add the ticked lines, after one question */
 function bflAccept() {
   const ticked = bflTicked(bflViewRows(bankHubNow().month)), keys = ticked.map((row) => row.item.key);
@@ -290,7 +288,7 @@ function bflAccept() {
   if (bankRowNow().key) bgrToggle(bankRowNow().key); /* an open card is closed first: the run is for the ticked lines, not the one */
   const invoiced = ticked.filter((row) => bflAsksInvoice(row) || bflAsksAgain(row));
   invoiced.forEach((row) => bulkSheet().ctl.invoice(row.item.key, BFL_PICK.holds ? 'held' : 'waits')); /* an empty tick is an answer too: the tax waits */
-  const body = '<p>' + bkstE(txn('Adds {count} line, each as its own entry.', 'Adds {count} lines, each as its own entry.', keys.length, {})) + '</p>' + bflWaitWords(BFL_PICK.holds ? 0 : invoiced.length);
+  const body = '<p>' + bkstE(txn('Adds {count} line, each as its own entry.', 'Adds {count} lines, each as its own entry.', keys.length, {})) + '</p>' + bflWaitWords(BFL_PICK.holds ? 0 : invoiced.length) + bflSumsWords(bflPickSums(ticked));
   confirmAsk(tx('Add these lines?'), body, tx('Yes, add them'), () => {
     BFL_PICK.on = {};
     return bulkRun(keys);

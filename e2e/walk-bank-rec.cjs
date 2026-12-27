@@ -457,6 +457,7 @@ function stand() {
 
   /* ── B14 · the money warnings under the Bank list (e2e/lib/bank-home-warnings.cjs) ── */
   await warningsWalk({ open, S, ok, settle });
+  await require('./lib/bank-flow-said.cjs').saidWalk({ open, S, ok, settle, toStepTwo });
 
   /* ── B9 · rule 13 ── */
   for (const theme of ['cream', 'dark']) for (const vp of [{ width: 1366, height: 900 }, { width: 390, height: 844 }]) {
