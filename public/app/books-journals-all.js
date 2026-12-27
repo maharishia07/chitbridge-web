@@ -35,12 +35,12 @@
     });
   }
 
-  function col(key, label, prio, width, text, sortValue) { return { key: key, label: label, prio: prio, w: width, cell: text, value: sortValue || text }; }
+  function col(key, label, prio, width, text, sortValue) { return { key: key, label: label, prio: prio, w: width, cell: text, value: sortValue || text, keep: key === 'amount' || key === 'state' }; }
   function columns() {
     return [
       col('client', words('Client'), 1, 180, function (row) { return row.client.name || '—'; }),
       col('no', words('Journal no'), 2, 110, function (row) { return row.journal_no || '—'; }),
-      col('date', words('Date'), 1, 110, function (row) { return row.date ? root.shopStamp(row.date) : '—'; }, function (row) { return row.date || ''; }),
+      col('date', words('Date'), 1, 110, function (row) { return row.date ? root.shopDay(row.date) : '—'; }, function (row) { return row.date || ''; }),
       col('narration', words('Narration'), 1, 260, function (row) { return row.narration || '—'; }),
       col('amount', words('Amount'), 1, 130, figure, function (row) { return row.total_minor == null ? 0 : Number(row.total_minor); }),
       col('state', words('State'), 1, 170, function (row) { return words(WORD[row.state] || row.state); }),
@@ -87,14 +87,14 @@
   }
 
   function waitingCard(row) {
-    var head = '<div><b>' + esc(row.client.name) + '</b> · ' + esc(row.date ? root.shopStamp(row.date) : '—') + ' · ' + esc(whoWords(row)) + '</div><div>' + esc(row.narration || '—') + '</div>';
+    var head = '<div><b>' + esc(row.client.name) + '</b> · ' + esc(row.date ? root.shopDay(row.date) : '—') + ' · ' + esc(whoWords(row)) + '</div><div>' + esc(row.narration || '—') + '</div>';
     var whole = row.lines && row.lines.length;
     var body = whole
       ? '<table><thead><tr><th>' + esc(words('Account')) + '</th><th style="text-align:right">' + esc(words('Dr')) + '</th><th style="text-align:right">' + esc(words('Cr')) + '</th></tr></thead><tbody>' + row.lines.map(lineRow).join('') +
         '</tbody><tfoot><tr><th>' + esc(words('Total')) + '</th><th style="text-align:right">' + esc(figure(row)) + '</th><th style="text-align:right">' + esc(figure(row)) + '</th></tr></tfoot></table>' +
         '<button type="button" class="act" data-testid="jn-approve" data-jn-approve="' + esc(row.action_id) + '">' + esc(words('Approve and post')) + '</button>'
       : '<div class="sub" data-testid="jn-no-lines">' + esc(words('The lines could not be shown, so it cannot be approved here. Open the client\'s books.')) + '</div>';
-    return '<article data-testid="jn-waiting-' + esc(row.action_id) + '">' + head + body + '</article>';
+    return '<article data-testid="jn-waiting-' + esc(row.action_id) + '" style="border:1px solid #ddd5c8;border-radius:10px;padding:12px;margin:10px 0;max-width:640px">' + head + body + '</article>';
   }
 
   function waitingCards() {
@@ -125,13 +125,13 @@
     if (more) more.onclick = function () { load(view.page + 1); };
     if (view.list) { try { view.list.destroy(); } catch (failure) { if (root.cbQuiet) root.cbQuiet('journals:destroy', failure); } }
     view.list = root.CBList.mount(view.host.querySelector('#jn_list'), {
-      key: 'books-journals-all', t: words, rows: function () { return view.rows; },
+      key: 'books-journals-all', t: words, rows: function () { return view.rows.filter(function (row) { return row.state !== 'waiting'; }); }, /* a waiting journal is its card above, once */
       id: function (row) { return row.client.entity_id + '/' + (row.entry_id || row.action_id || row.draft_id); },
       rowTid: function (row) { return 'jn-row-' + (row.entry_id || row.action_id || row.draft_id); },
       columns: columns(),
       actions: actions(),
       search: function (row) { return [row.client.name, row.journal_no, row.narration, whoWords(row)].join(' '); },
-      empty: { title: words('No manual journals here') }
+      empty: { title: words('Nothing else to list here') }
     });
   }
 
