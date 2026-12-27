@@ -15,9 +15,12 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 const J = (r, status, body) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 const PARTY = '11111111-2222-4333-8444-555555555555';
-let logged = [], refuse = false, promised = [], filed = [], server = 'new', many = false, unreadHistory = false;
+let logged = [], refuse = false, promised = [], filed = [], server = 'new', many = false, unreadHistory = false, billReads = 0;
+/** the window reads the bill again at the press (bkRemindNow): the same open bill, as the server's preview answers it */
+const openBills = [{ against_ref: 'SC-1083', bill_no: 'SC-1083', due_date: '2026-12-01', open_minor: 125000 }];
 async function route(r) {
   const u = new URL(r.request().url()), p = u.pathname;
+  if (p === '/api/books/payments/preview') { billReads++; return J(r, 200, Object.assign(books.payPreview(openBills, r.request().postDataJSON(), 'Harbour Cafe'), { currency: 'AUD', bills_currency: 'AUD' })); }
   if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Look Shop (made up)', currency_code: 'AUD', ledger_on: true } });
   if (p === '/api/books/health') return J(r, 200, books.health({ currency: 'AUD', waiting: [] }));
   if (p === '/api/crm/followups') { filed.push(r.request().postDataJSON()); return J(r, 201, C.example('POST /api/crm/followups')); }
@@ -98,8 +101,10 @@ const target = (phone) => ({ party_id: PARTY, chit_id: '', party: 'Harbour Cafe'
     await p.evaluate(() => document.getElementById('acc_sheet').click());
     ok(await asks() && await there('remind_draft').count() === 1, tag + ': a click beside the sheet asks too');
     await stay();
+    billReads = 0;
     await there('remind_whatsapp').click();
     await p.waitForTimeout(1500);
+    ok(billReads === 1, tag + ': the bill is read again at the press, once: ' + billReads);
     const link =outside.filter((url) => url.startsWith('https://wa.me/'))[0] || '';
     ok(logged.length === 1 && logged[0].kind === 'message' && logged[0].direction === 'out' && /opened in WhatsApp/.test(logged[0].body) && !/sent/i.test(logged[0].body), tag + ': one record, "opened", never "sent": ' + JSON.stringify(logged[0] || null));
     ok(link.startsWith('https://wa.me/61491570006?text=') && decodeURIComponent(link.split('text=')[1] || '') === 'Hello Harbour & Sons,\nSC-1083 is due.', tag + ': WhatsApp gets the whole text: ' + link.slice(0, 120));
