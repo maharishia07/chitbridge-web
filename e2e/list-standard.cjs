@@ -50,7 +50,12 @@ const EXCEPTIONS = {
   'app/cap-mis-pictures.js::pcTable':'the data table under an MIS picture (the picture in figures): fixed order of the chart. (Athi 17 Nov)',
   'app/bank-preview-ui.js::painter': 'the statement lines of the Bank-to-books preview (the no-login demo and the in-app Add sheet): the lines of ONE statement, a read-only preview in a fixed order with the questions each asks, like a printed statement. Not a list a person sorts or resizes.',
   'app/bank-demo-report.js::paintBooks': 'the no-login bank demo: the bank-account ledger the sample statement would produce (Date · What · In · Out · Balance), a read-only statement preview in running-balance order.',
-  'app.html::_aiMd': 'the markdown renderer for an AI answer: a table the model wrote is content, not a list of the shop\'s records.',
+  'app/books-bs-page.js::monthsHTML': 'the BALANCE SHEET month by month: a statement, a ledger a row in the chart of accounts order with its totals, read top to bottom. (27 Dec)',
+  'app/books-journals-all.js::linesHTML': 'the lines of ONE journal (Account · Debit · Credit and both totals), opened under its row: one document\'s lines. (27 Dec)',
+  'app/place-doing.js::doTableHtml': 'the figures of the chart above it: one row per month, fixed calendar order, for reading and screen readers. (27 Dec)',
+  'app/place-risk-credit.js::table': 'late customers BY AGE: the rows are the fixed ages and "Not due yet", never a customer a row. (27 Dec)',
+  'app/place-risk-operations.js::body': 'the fixed checks of Operations (What · Found · Next step): the same rows in the same order for every shop. (27 Dec)',
+  'app.html::_aiMd':'the markdown renderer for an AI answer: a table the model wrote is content, not a list of the shop\'s records.',
 };
 
 /* ── DEBT: hand-drawn headers that are still to move (the ratchet) — file::function → what it is ──
