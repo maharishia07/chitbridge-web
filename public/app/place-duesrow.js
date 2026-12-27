@@ -165,6 +165,7 @@
     mine.daysBusy = false;
     if (state === mine) paintList();
   }
+  /** the days of one customer's oldest bill in one box, kept on the row so it is asked once */
   async function readDaysOf(id, tile) {
     var held = state.data.rcv.filter(function (one) { return one.id === id; })[0], days = null;
     try {
@@ -396,6 +397,10 @@
     }
     mine.again = null;
   }
+  /** the suppliers' address of a seat the server gives no supplier list keeps the old page */
+  function requireSide(data, view) {
+    if (view === 'payables' && !data.payList) throw new Error('duesrow: no supplier list for this seat');
+  }
   /** the page; the old addresses open their side: Payables the suppliers, Dues and Receivables the customers */
   async function paint(body, view) {
     if (!root.CBDuesRowRows || !root.CBTileList) throw new Error('duesrow: duesrow-rows.js and cb-tile-list.js are not loaded');
@@ -403,7 +408,7 @@
     try {
       var data = await read();
       if (!body.isConnected) return;
-      if (view === 'payables' && !data.payList) throw new Error('duesrow: no supplier list for this seat'); /* the old page is shown */
+      requireSide(data, view);
       state = { body: body, data: data, month: String((data.reply.asOf || bkToday())).slice(0, 7) };
       setSide(view === 'payables' ? 'pay' : 'rcv');
       watchBooks();
