@@ -79,6 +79,7 @@ async function look(browser, base, width, height) {
   await page.click('[data-testid="jn-door"]');
   await page.waitForSelector('[data-testid="jn-waiting-a1"]', { timeout: 15000 });
   await page.waitForSelector('[data-testid="jn-row-e1"]', { timeout: 15000 });
+  ok((await page.locator('[data-testid="jn-clients"]').textContent()) === '‹ Back to All clients: bank against books', tag + ': the way back says where it goes');
   const tabs = (await page.locator('[data-jn-state]').allTextContents()).join(' | ');
   ok(tabs === 'All | Waiting 2 | Drafts 2 | Sent back 1 | Posted 2 | Withdrawn 0 | Moved in 2203', tag + ': what waits comes first and every tab carries its count: ' + tabs);
   const card = await page.locator('[data-testid="jn-waiting-a1"]').textContent();

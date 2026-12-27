@@ -228,8 +228,11 @@
     });
   }
 
+  /** the way back says where it goes, in the product's one wording ("Back to <page>"), and stands on the title's first line */
   function titleHTML() {
-    return '<div class="bp-head"><h2>' + escapeHtml(words('Manual journals')) + '</h2><button type="button" class="bp-bandtab" data-testid="jn-clients">' + escapeHtml(words('All clients')) + '</button></div>';
+    var page = words('All clients: bank against books');
+    var back = typeof root.txf === 'function' ? root.txf('Back to {page}', { page: page }) : 'Back to ' + page;
+    return '<div class="bp-head"><div style="flex:0 0 100%"><button type="button" class="bp-bandtab" data-testid="jn-clients">‹ ' + escapeHtml(back) + '</button></div><h2>' + escapeHtml(words('Manual journals')) + '</h2></div>';
   }
   function wireBack() { view.host.querySelector('[data-testid="jn-clients"]').onclick = view.back; }
 
