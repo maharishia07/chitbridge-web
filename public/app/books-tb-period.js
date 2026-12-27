@@ -110,13 +110,13 @@
   }
   /** the file: the same columns, a balance as a debit and a credit column so a spreadsheet reads numbers; the lines in the order given */
   function csvText(reply, rows, asOf) {
-    var money = function (minor) { return root.bkTbCsvMoney(minor, reply.currency); };
+    var csvFigure = function (minor) { return root.bkTbCsvMoney(minor, reply.currency); };
     var opening = root.txf('Opening {d}', { d: root.bkDate(reply.from) }), closing = root.txf('Closing {d}', { d: root.bkDate(asOf) });
     var names = [root.tx('Code'), root.tx('Ledger'), opening + ' Dr', opening + ' Cr', root.tx('Debit'), root.tx('Credit'), closing + ' Dr', closing + ' Cr']; /* the screen's own headings */
     var lines = [names].concat(rows.map(function (row) {
-      return [row.code, row.name].concat([row.opening_dr_minor, row.opening_cr_minor, row.period_dr_minor, row.period_cr_minor, row.dr_minor, row.cr_minor].map(money));
+      return [row.code, row.name].concat([row.opening_dr_minor, row.opening_cr_minor, row.period_dr_minor, row.period_cr_minor, row.dr_minor, row.cr_minor].map(csvFigure));
     }));
-    lines.push(['', 'Total'].concat([reply.total_opening_dr_minor, reply.total_opening_cr_minor, reply.total_period_dr_minor, reply.total_period_cr_minor, reply.total_dr_minor, reply.total_cr_minor].map(money)));
+    lines.push(['', 'Total'].concat([reply.total_opening_dr_minor, reply.total_opening_cr_minor, reply.total_period_dr_minor, reply.total_period_cr_minor, reply.total_dr_minor, reply.total_cr_minor].map(csvFigure)));
     return lines.map(function (line) { return line.map(root.bkCsvCell).join(','); }).join('\r\n') + '\r\n';
   }
 

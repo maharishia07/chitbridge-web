@@ -564,8 +564,8 @@
   function csvText() {
     var view = viewNow(), series = view === 'day' ? null : page.series, reply = page.reply;
     var currency = series ? series.currency : reply.currency;
-    var money = function (minor) { return minor == null ? '' : root.bkTbCsvMoney(minor, currency); };
-    var lines = series ? seriesCsvLines(series, money) : dayCsvLines(reply, money);
+    var csvFigure = function (minor) { return minor == null ? '' : root.bkTbCsvMoney(minor, currency); };
+    var lines = series ? seriesCsvLines(series, csvFigure) : dayCsvLines(reply, csvFigure);
     return lines.map(function (row) { return row.map(root.bkCsvCell).join(','); }).join('\r\n') + '\r\n';
   }
   function download(value) {
