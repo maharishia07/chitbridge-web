@@ -290,7 +290,7 @@ function bkbWiden(have, kept, low) {
 }
 /** what the page keeps of a statement just read: the text (memory only, for the Add sheet, never sent), the file and its parse (W-06: the file as read, read through the saved opening later), the account it belongs to (B5-07), its currency (FW-37 a KEPT statement is never asked again; FIN-111 the file's own, else the one confirmed on this device, else asked) and the span of its dates */
 function bankKeepRead(text, name, hash, parsed) {
-  Object.assign(BANK_PAGE, { text, postedLocal: {}, openingOk: false, file: { name, hash: hash.slice(0, 16) }, parsedRaw: parsed, parsed, stmtAcct: BANK_PAGE.acct, fileId: BANK_PAGE.kept ? BANK_PAGE.keptId || null : null }); /* fileId: the kept file this text was read from (its posts carry it, api b942); a file from the device has none */ /* a new statement asks the opening-balance question afresh */
+  Object.assign(BANK_PAGE, { hubHeld: !!BANK_PAGE.hubQuiet, text, postedLocal: {}, openingOk: false, file: { name, hash: hash.slice(0, 16) }, parsedRaw: parsed, parsed, stmtAcct: BANK_PAGE.acct, fileId: BANK_PAGE.kept ? BANK_PAGE.keptId || null : null }); /* fileId: the kept file this text was read from (its posts carry it, api b942); a file from the device has none */ /* a new statement asks the opening-balance question afresh */
   if (typeof BKSH !== 'undefined') BKSH.ctl = null; /* a statement read again starts the sheet's answers afresh */
   BANK_PAGE.curKey = 'cur:' + BANK_PAGE.acct + ':' + BANK_PAGE.file.hash; if (typeof bankRightRestore === 'function') bankRightRestore(); /* the right-account answer kept on this device for this file */
   BANK_PAGE.stmtCur = bkbStatementCurrency(parsed.currency, bkbLoad(BANK_PAGE.curKey, '') || (BANK_PAGE.kept ? bkbAcctCur() : ''));
@@ -648,7 +648,7 @@ function bankBrsShellHtml() {
 }
 /** the result of the last read: warnings, the opening check, the tabs and the lines or the BRS under them */
 function bankPaint() {
-  const res = BANK_PAGE.hubQuiet ? null : bkbEl('bk_res'); /* SPD-1223: the hub reads a file for ITS tabs and leaves the reader at once; the reader's list of 2,000 rows (2 s) was painted, measured and thrown away; a later paint, with hubQuiet off, paints it whole */
+  const res = BANK_PAGE.hubQuiet || (BANK_PAGE.hubHeld && BANK_PAGE.view !== 'lines') ? null : bkbEl('bk_res'); /* a late answer of a read made for the account's tabs never paints the reader over their page */ /* SPD-1223: the hub reads a file for ITS tabs and leaves the reader at once; the reader's list of 2,000 rows (2 s) was painted, measured and thrown away; a later paint, with hubQuiet off, paints it whole */
   if (!res) return;
   bankPaintWatch(res);
   const parsed = BANK_PAGE.parsed;
