@@ -17,7 +17,7 @@ const BKSH = { regSaid: '', answersSaid: '', ctl: null, ui: null, row: null, key
 const bkshKey = () => String(bkshBook().stmtAcct || bkshBook().acct) + ':' + ((bkshBook().file && bkshBook().file.hash) || '');
 /** the engine parts the sheet needs, or null when the page did not load them */
 function bkshEngine() {
-  const parts = { recon: window.CBBankRecon, project: window.CBBankProject, entry: window.CBBankEntry, statementCheck: window.CBBankStatementCheck };
+  const parts = { recon: window.CBBankRecon && Object.assign({}, window.CBBankRecon, { parse: (text, options) => CBBankPreviewCheck.parse(window.CBBankRecon, text, options) }), project: window.CBBankProject, entry: window.CBBankEntry, statementCheck: window.CBBankStatementCheck };
   return parts.recon && parts.project && parts.entry ? parts : null;
 }
 /** the shop's bank ledger as the preview reads it: every line carries its currency; read again after a post through bankLedger */

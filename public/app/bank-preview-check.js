@@ -8,6 +8,13 @@
  */
 (function (root) {
   'use strict';
+  /** THE one read of a statement file for this app: the engine's parse, less the rows with neither money in nor money out (an "opening balance" or "brought forward" row is no line to answer, count or sign off).
+   *  The engine already takes the opening from such a row; a row whose amount is MISSING (the balance moved) stays, to be asked. */
+  function parseStatement(recon, text, options) {
+    var parsed = recon.parse(text, options);
+    if (!parsed || !parsed.ok || !parsed.lines) return parsed;
+    return Object.assign({}, parsed, { lines: parsed.lines.filter(function (line) { return line.amount_missing || line.debit_minor || line.credit_minor; }) });
+  }
   /** the engine's input for this statement: the host's carried figures beside the parse, the match and the owner's answers */
   function inputOf(opts, preview, pass) {
     var parsed = preview.parsed,
@@ -64,6 +71,6 @@
   function pendingCodes(check) {
     return (check && check.pending) || [];
   }
-  root.CBBankPreviewCheck = { check: checkStatement, alreadyByLine: alreadyByLine, pendingCodes: pendingCodes };
+  root.CBBankPreviewCheck = { parse: parseStatement, check: checkStatement, alreadyByLine: alreadyByLine, pendingCodes: pendingCodes };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPreviewCheck;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

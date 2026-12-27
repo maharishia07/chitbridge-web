@@ -36,16 +36,20 @@ function bflPickSums(rows) {
 /** a line the payee window's one answer can be laid on: money out, not answered yet (an answered line is never overwritten) */
 const bflTakesPick = (row) => !row.ready && bflPickable(row) && !bflAsksInvoice(row) && row.item.line.debit_minor > 0;
 const bflTicked = (rows) => rows.filter((row) => bflPickable(row) && BFL_PICK.on[row.item.key]);
+/** an account's ledger number in this business's books, '' when the page holds none; and the number with its name, the way the profit and loss says it */
+const bflNumber = (role) => String(((BANK_PAGE.accts || []).filter((one) => one.role === role || one.code === role)[0] || {}).code || '');
+const bflNamed = (role, name) => [bflNumber(role), name].filter(Boolean).join(' · ');
 /** the payee window's own two lists (account, tax kind), for the bar and for one line */
 function bflSelects(testid, picked, call, key) {
   const chart = bulkChart();
   const select = (field, label, list, valueOf, nameOf) => '<select data-cbsid="CMP005" class="inp bfl-sel" data-testid="' + testid + '-' + field + '" data-key="' + bkstE(key || '') + '" aria-label="' + bkstE(label) + '" onchange="' + call + '(\'' + field + '\',this.value,this.dataset.key)">' +
     '<option value="">' + bkstE(label) + '</option>' + list.map((one) => '<option value="' + bkstE(valueOf(one)) + '"' + (picked[field] === valueOf(one) ? ' selected' : '') + '>' + bkstE(nameOf(one)) + '</option>').join('') + '</select>';
-  return select('account', tx('Account'), chart.expense, (one) => one.role, (one) => one.name) + (picked.account ? ' ' + select('tax_kind', bulkTaxName(), chart.taxKinds, (one) => one.id, (one) => one.name) : '');
+  const byNumber = chart.expense.slice().sort((a, b) => bflNumber(a.role).localeCompare(bflNumber(b.role), undefined, { numeric: true }));
+  return select('account', tx('Account'), byNumber, (one) => one.role, (one) => bflNamed(one.role, one.name)) + (picked.account ? ' ' + select('tax_kind', bulkTaxName(), chart.taxKinds, (one) => one.id, (one) => one.name) : '');
 }
 function bflPickAccount(row) {
   const code = (row.item.event && row.item.event.class) || '';
-  return code && typeof bgbAccountName === 'function' ? bgbAccountName(bulkChart(), code) || code : '';
+  return code && typeof bgbAccountName === 'function' ? bflNamed(code, bgbAccountName(bulkChart(), code) || code) : '';
 }
 /** the bank, the books and the difference as the page read them from the server */
 function bflFiguresHtml() {
