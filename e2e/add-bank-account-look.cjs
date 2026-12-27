@@ -15,7 +15,7 @@ const C = require('./lib/contract.cjs');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok  ' + m); } else { fail++; console.log('  XX  ' + m); } };
 const J = (r, status, body) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-const ledger = (code, name, more) => Object.assign({ account_id: 'acc-' + code, code, name, tally_group: 'Bank Accounts', nature: 'asset', active: true, is_group: false, role: null }, more);
+const ledger = (code, name, more) => Object.assign({ account_id: 'acc-' + code, code, name, tally_group: 'Bank Accounts', nature: 'asset', active: true, is_group: false, role: null, parent_code: null }, more);
 const LEDGERS = [ledger('1400', 'Bank accounts', { is_group: true }), ledger('1500', 'Business bank account', { role: 'bank', parent_code: '1400' }), ledger('1600', 'Cash', { role: 'cash', parent_code: '1400' })];
 const posts = [];
 let may = 'owner'; /* what GET /api/books/may?screen=bank answers: owner · other (not granted) · older (a server with no map for this screen) */
