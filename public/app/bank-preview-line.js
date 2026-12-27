@@ -113,6 +113,7 @@
     return rule && rule.tax_invoice ? rememberedInvoice(recon.suggest(line, Object.assign({}, suggestOpts, { tax_invoice: rule.tax_invoice }))) : proposal;
   }
   /** 'waits' = ticked with no invoice to hand (the flow's bar): the entry keeps its tax and posts it as not asked, so the return holds the credit until it is confirmed; 'none' would end the credit for good */
+  function engineInvoice(said) { return said === 'waits' ? 'held' : said; }
   function waitingInvoice(proposal, said) { return said === 'waits' ? rememberedInvoice(proposal) : proposal; }
   /** FW5-02: the word came from a remembered or guessed rule, not from the owner on THIS purchase: the tax invoice belongs to each purchase, so the line says so and posts it as not asked (cap-bank-post taxKeysOf); the ledger and the tax kind are still the rule's */
   function rememberedInvoice(proposal) {
@@ -417,7 +418,7 @@
     lockHold: lockHold,
     withBillPick: withBillPick,
     withRuleInvoice: withRuleInvoice,
-    taughtWith: taughtWith, waitingInvoice: waitingInvoice,
+    taughtWith: taughtWith, waitingInvoice: waitingInvoice, engineInvoice: engineInvoice,
     asAnswered: asAnswered,
     refusedWhy: refusedWhy,
     invoiceHold: invoiceHold,
