@@ -83,7 +83,7 @@
     var one = range.from === month + '-01' && range.to >= earlier(monthEnd(month), view.to) && range.to <= monthEnd(month);
     var at = one && months.indexOf(month) >= 0 ? months.indexOf(month) : months.length;
     var arrow = function (end, mark, label, to) {
-      return '<button data-cbsid="BKS014-C36" type="button" class="seg2-btn lw-step" data-testid="ledger-window-month-' + end + '" data-what="when" data-value="' + (to || '') + '" aria-label="' + escape(wording(label)) + '"' + (to ? '' : ' disabled') + ' onclick="CBLedgerWindow.press(this.dataset)">' + mark + '</button>';
+      return '<button data-cbsid="BKS014-C36" type="button" class="bks-btn lw-step" data-testid="ledger-window-month-' + end + '" data-what="when" data-value="' + (to || '') + '" aria-label="' + escape(wording(label)) + '"' + (to ? '' : ' disabled') + ' onclick="CBLedgerWindow.press(this.dataset)">' + mark + '</button>';
     };
     var name = at < months.length ? shortMonth(month) + ' ' + month.slice(0, 4) : wording('All months');
     return '<span class="lw-month">' + arrow('before', '‹', 'Month before', months[at - 1]) + '<span data-testid="ledger-window-month">' + escape(name) + '</span>' + arrow('after', '›', 'Month after', months[at + 1]) + '</span>';

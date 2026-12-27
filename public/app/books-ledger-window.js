@@ -1,6 +1,6 @@
 /* app/books-ledger-window.js — one ledger's entries in a WINDOW over the Ledgers page: the control chart of one side, the calendar beside its lines, both sides' totals at the foot (LW25-32 and 36, 25 Dec 2026).
  * OWNS      CBLedgerWindow.open(code, from, to) · the side switch (Money out / Money in on a cash or bank ledger, Debit / Credit on every other) · the foot
- *           One row on top (top-row.js): Group, Filters, Close, then a chip for each thing chosen; what they keep is books-ledger-window-narrow.js, the days shown books-ledger-window-period.js
+ *           One row on top (top-row.js): Group, Filters, Close, then a chip for each thing chosen; what they keep is books-ledger-window-narrow.js, the days shown books-ledger-window-period.js, one line of the list books-ledger-window-rows.js
  *           The list is ordered by its own fixed headings (sort-heads.js); a pressed day keeps that day, with its chip
  *           Group by day, weekday, month or customer from the Group button of top-row.js (switch word ledgergroup; kept on the device, cb_lw_group): a group is one line with its number of entries and total, a press opens its entries
  * CALLED BY cap-books-focus.js: the ledger box's own open button, only with bookForm('ledgerwin') on; tests e2e/books-ledger-window.test.cjs
@@ -64,6 +64,7 @@
   var shownLines = function (lines, state, dup) { return narrow().shown(lines, state, dup, view.currency); };
   var period = function () { return root.CBLedgerPeriod || require('./books-ledger-window-period.js'); };
 
+  var rows = function () { return root.CBLedgerRows || require('./books-ledger-window-rows.js'); };
   var total = function (lines) { return moneyUnit().sumMinor(lines, view.currency, function (entry) { return entry.minor; }); }; /* sum-ok: the server's own line amounts, added once through the money unit */
 
   /** one press button of a row of choices */
@@ -188,53 +189,14 @@
     }));
   }
 
-  /** what makes a line pressable: the key bkTPress finds it by, and its chit when it has one */
-  function pressable(line) {
-    return ' data-cbsid="BKS014-C36" role="button" tabindex="0" data-key="' + escape(line.entry_id || line.entry_no || line.ref) + '" data-chit="' + escape(line.source_chit_id) + '" onclick="CBLedgerWindow.line(this)" onkeydown="bkTKey(event,this)"';
-  }
-
-  /** what a row says it was: the other account and who it names, in the words of the ledger list behind the window (cap-books.js bkLgOtherWords) */
-  function otherWords(line) {
-    var said = typeof root.bkLgOtherWords === 'function' ? root.bkLgOtherWords(line) : [line.other && line.other.name, line.party_name].filter(Boolean).join(' · ');
-    return said || line.what || '';
-  }
-
-  /** the other account alone, without the name */
-  var otherAccount = function (line) { return otherWords(Object.assign({}, line, { party_name: '', what: '' })); };
-  /** a row's words: who it names, and under it the other account when the lines of this side do not all say the same one */
-  var namedHtml = function (line) {
-    var who = line.party_name, under = who && view.mixed ? otherAccount(line) : '';
-    return escape(who || otherWords(line)) + (under ? '<small>' + escape(under) + '</small>' : '');
-  };
-
-  /** date · the name and the other account (namedHtml) · document number · amount */
-  function rowHtml(entry, dup) {
-    if (view.host) return view.host.rowHtml(entry, dup, view.state.seen);
-    var line = entry.line;
-    return '<div class="lw-row' + (view.state.seen === entry.day ? ' seen' : '') + '" data-testid="ledger-window-row" data-day="' + entry.day + '" ' + pressable(line) + '><span>' + escape(dayWords(line.date, 'short')) + '</span><span class="lw-what" title="' + escape(line.what || otherWords(line)) + '">' + namedHtml(line) + '</span>' +
-      '<span class="lw-ref">' + escape(line.ref || line.entry_no || '') + '</span><span class="num">' + escape(amount(entry.minor)) + '</span>' + (dup[entry.key] ? '<small class="lw-flag">' + escape(wording('Same day, same amount')) + '</small>' : '') + '</div>';
-  }
+  /** one line of the list (books-ledger-window-rows.js), with this window's amount and day words */
+  var rowHtml = function (entry, dup) { return rows().rowHtml(view, entry, dup, { amount: amount, dayWords: dayWords }); };
 
   /** a line pressed does what it does in the T-account (cap-books-taccount.js bkTPress): a chit opens on the page, so the window shuts first; an entry opens under its line */
   function linePressed(row) {
     if (row.dataset.chit) close();
-    else lightDay(row.dataset.day);
+    else rows().lightDay(view, row.dataset.day, ID);
     root.bkTPress(row);
-  }
-
-  /** a line chosen in the list lights its day: the calendar's cell is marked and brought into view, nothing is drawn again (an opened entry stays open) */
-  function lightDay(pickedDay) {
-    var node = pickedDay && view && root.document.getElementById(ID);
-    if (!node) return;
-    view.state.seen = pickedDay;
-    node.querySelectorAll('.lw-row').forEach(function (one) { one.classList.toggle('seen', one.dataset.day === pickedDay); });
-    var chosenCell = null;
-    node.querySelectorAll('[data-cbcal-day]').forEach(function (cell) {
-      var own = cell.getAttribute('data-cbcal-day') === pickedDay;
-      cell.setAttribute('aria-selected', String(own));
-      if (own) chosenCell = cell;
-    });
-    if (chosenCell && view.tie) view.tie.show(chosenCell, pickedDay.slice(0, 7));
   }
 
   /** the foot: this list's own (a host), else the ledger's (books-ledger-window-period.js) */
@@ -248,7 +210,7 @@
     var all = linesOf(view.reply, view.side), dup = twins(all), kept = shownLines(period().inSpan(all, period().span(view)), view.state, dup);
     var shown = view.state.day ? kept.filter(function (entry) { return entry.day === view.state.day; }) : kept; /* the calendar keeps every day, so another can be pressed */
     if (view.host) view.host.shown(shown);
-    view.mixed = new Set(all.map(function (entry) { return otherAccount(entry.line); })).size > 1;
+    view.mixed = new Set(all.map(function (entry) { return rows().otherAccount(entry.line); })).size > 1;
     var by = grouping(), context = topContext();
     var rows = (by ? groupsHtml(shown, dup, by) : shown.map(function (entry) { return rowHtml(entry, dup); }).join('')) || '<p class="cbcal-note">' + escape(wording('No entries to show.')) + '</p>';
     return '<div class="bgw-box" data-testid="ledger-window">' + headHtml(rowOnTopHtml(context)) + chipsHtml(context) + chartHtml(all, shown) +
@@ -472,7 +434,7 @@
   /** the scripts the window draws with: the chart and calendar, and the same-day rule of the bank page */
   function parts() {
     var rest = root.CBLate ? Promise.all([root.CBLate.ready('overview'), root.CBLate.ready('bank')]) : Promise.resolve();
-    return Promise.all([rest, part('top-row.js', 'CBTopRow'), part('sort-heads.js', 'CBSortHeads'), part('books-ledger-window-narrow.js', 'CBLedgerNarrow'), part('books-ledger-window-period.js', 'CBLedgerPeriod')]);
+    return Promise.all([rest, part('top-row.js', 'CBTopRow'), part('sort-heads.js', 'CBSortHeads'), part('books-ledger-window-narrow.js', 'CBLedgerNarrow'), part('books-ledger-window-period.js', 'CBLedgerPeriod'), part('books-ledger-window-rows.js', 'CBLedgerRows')]);
   }
 
   /** open the window on one ledger for one period: every entry of the period is read before anything is drawn */

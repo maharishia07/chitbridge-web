@@ -16,6 +16,7 @@ const win = require('../public/app/books-ledger-window.js');
 require('../public/app/top-row.js');
 require('../public/app/sort-heads.js');
 require('../public/app/books-ledger-window-period.js'); /* the window's own parts, held so that open() does not wait for a script tag */
+require('../public/app/books-ledger-window-rows.js');
 global.bkFyFrom = () => '2026-07-01';
 global.bkToday = () => '2026-12-25';
 global.monthNames = () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
