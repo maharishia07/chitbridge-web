@@ -37,7 +37,7 @@ async function accepted({ p, S, ok }) {
   await p.getByRole('button', { name: 'Yes, add them' }).click({ timeout: 8000 });
   await p.waitForTimeout(4000);
   const sent = S.bodies.filter((x) => x.p === '/api/books/payments').slice(before), said = JSON.stringify(sent);
-  const right = sent.length === 1 && /p-unk/.test(said) && /4200/.test(said) && /"in"/.test(said);
+  const right = sent.length === 1 && /00000000-0000-4000-8000-000000000099/.test(said) && /4200/.test(said) && /"in"/.test(said);
   /* nothing sent says nothing by itself: every write after the press, what the page holds of the line, and the words on screen */
   const why = right ? '' : ' · writes ' + JSON.stringify(S.bodies.slice(written).map((x) => x.p)) + ' · ' + await p.evaluate(() => {
     const model = BKSH.ctl.view(), item = model.items.find((one) => /UNKNOWN TRADERS/.test(one.line.narration));

@@ -58,7 +58,7 @@ const CSV = HEAD.concat(LINES).join('\n');
 const CSV2 = HEAD.concat(LINES, ['28/09/26,NEFT-KUMAR AND SONS-HDFC,N77788,28/09/26,,1500.00,123876.40']).join('\n');
 const SECRETS = ['ravi@okbank', 'KUMAR AND SONS', 'CASH DEPOSIT BRANCH', 'KV TRADERS', 'SMS ALERT', 'UNKNOWN TRADERS', 'XYZQ', 'statement.csv', '50100123456789', '122376.40'];
 
-const P = { ravi: { id: 'p-ravi', name: 'Ravi Stores' }, kumar: { id: 'p-kumar', name: 'Kumar & Sons' }, anand: { id: 'p-anand', name: 'Anand Mart' }, bala: { id: 'p-bala', name: 'Bala Foods' }, unk: { id: 'p-unk', name: 'Unknown Traders' } };
+const P = { ravi: { id: 'p-ravi', name: 'Ravi Stores' }, kumar: { id: 'p-kumar', name: 'Kumar & Sons' }, anand: { id: 'p-anand', name: 'Anand Mart' }, bala: { id: 'p-bala', name: 'Bala Foods' }, unk: { id: '00000000-0000-4000-8000-000000000099', name: 'Unknown Traders' } }; /* UUID-shaped: CBPartyId.named takes no other shape for a party */
 const advice = (id, party, minor, ref, day, bills) => ({ chit_id: id, direction: 'received', status: 'delivered', created_at: day + 'T06:00:00.000Z', party,
   business_json: { kind: 'payment_advice', currency: 'INR', payment_advice: { action: 'paid', adviser_payment_id: 'theirs-' + id, adviser_entry_no: 'THEIRS/' + id, amount: minor / 100, amount_minor: minor, currency: 'INR', mode: 'bank',
     reference: ref, paid_on: day, applied_minor: minor, on_account: 0, on_account_minor: 0, collected_by: null, reverses_advice_chit_id: null, words: party.name + ' paid you ₹' + (minor / 100).toLocaleString('en-IN') + ' by bank.' } },
@@ -223,14 +223,14 @@ function stand() {
   await openRow(p, 5);
   await p.click('[data-next="s5"] [data-testid="bank-ask"]');
   await p.waitForSelector('[data-testid="bank-ask-title"]');
-  await p.selectOption('#bk_askto', 'p-unk');
+  await p.selectOption('#bk_askto', P.unk.id);
   const words = await p.textContent('[data-testid="bank-ask-words"]');
   ok('B5', /^INR 4,200\.00 came into Mayur Bhavan's bank on 25 Sep 2026, ref N99912 — which bill is it for\?/.test(words.trim()), 'the question: the amount, the day, the ref ("' + words.trim().slice(0, 80) + '…")');
   await p.click('[data-testid="bank-ask-send"]');
   await p.waitForFunction(() => { const e = document.querySelector('[data-testid="bank-chip-s5"]'); return e && e.getAttribute('data-status') === 'asked'; }, null, { timeout: 6000 }).catch(() => {});
   const sent = S.bodies.filter((x) => x.p === '/api/chits/send');
   const sb = sent[0] && sent[0].body;
-  ok('B5', sent.length === 1 && sb.purpose === 'general' && sb.business_json.kind === 'bank_query' && sb.recipients[0].entity_id === 'p-unk' && /^bankask:2026-09-25\|in\|420000\|N99912$/.test(sb.client_ref), 'ONE chit through POST /api/chits/send: kind bank_query, to the party, client_ref bankask:<key>');
+  ok('B5', sent.length === 1 && sb.purpose === 'general' && sb.business_json.kind === 'bank_query' && sb.recipients[0].entity_id === P.unk.id &&/^bankask:2026-09-25\|in\|420000\|N99912$/.test(sb.client_ref), 'ONE chit through POST /api/chits/send: kind bank_query, to the party, client_ref bankask:<key>');
   leaks = S.reqs.filter((r) => SECRETS.some((s) => (r.u + r.h + r.d).indexOf(s) >= 0));
   ok('B5', leaks.length === 0, 'the ask carries the date, the amount and the ref — never the narration' + (leaks.length ? ' — ' + leaks[0].u + ' ' + leaks[0].d.slice(0, 120) : ''));
   ok('B5', (await statusOf(p, 5)) === 'asked', 'the line is Asked');
