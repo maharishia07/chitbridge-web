@@ -110,9 +110,9 @@
     made.texts = labels(made.ticks, shortOf(opts));
     made.unit = '';
     if (opts.currency && root.CBUiMoney) { /* the short money writer names the currency on every amount; a caller's own writer is left as it writes */
-      var cut = bare(made.texts);
-      made.texts = fullTexts(made.ticks, opts) || cut.texts;
-      made.unit = cut.unit;
+      var shortened = bare(made.texts);
+      made.texts = fullTexts(made.ticks, opts) || shortened.texts;
+      made.unit = shortened.unit;
     }
     made.gutter = Math.max.apply(null, made.texts.concat(made.unit).map(function (text) { return text.length; })) * LABEL_CHAR + 8;
     return made;
