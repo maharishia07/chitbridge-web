@@ -78,6 +78,8 @@ function bkbSave(what, v) {
   } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('bank: storage blocked or full, the page works without it', failure); }
 }
 const bkbRec = () => (BANK_PAGE.rec = BANK_PAGE.rec || bkbLoad('marks:' + BANK_PAGE.acct, {}));
+/** the one sentence for a bank ledger that could not be read */
+const bkbLedgerUnread = () => tx('Could not read the bank ledger');
 const bkbRules = () => (BANK_PAGE.rules = (BANK_PAGE.rules || bkbLoad('rules', [])).filter((one) => !(typeof bsuParkRule === 'function' && bsuParkRule(one, (BANK_PAGE.accts || []).filter((acct) => acct.role === 'suspense').map((acct) => acct.code))))); /* FW6-09 e: the ONE read of the rules drops a PARK rule, taught now, kept on the device or read from the book */
 const bkbBy = () => {
   try {
@@ -382,7 +384,7 @@ async function bankRun() {
     [BANK_PAGE.ledger, rail, reads] = await Promise.all([bankLedger(), bankRail(), bankLoansAndLodged()]);
   } catch (failure) {
     if (res) res.innerHTML = '';
-    return peBad('bk_out', failure, tx('Could not read the bank ledger'));
+    return peBad('bk_out', failure, bkbLedgerUnread());
   }
   BANK_PAGE.rail = rail;
   BANK_PAGE.loans = reads.loans;

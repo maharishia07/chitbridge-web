@@ -143,8 +143,11 @@
     return title || (row && row[1]) || '';
   }
   /** '' = no way back here: the page was opened from the menu, by its address, or first */
+  /** the menu's own page is never a way back from itself: coming off the Bank lines to the Bank page says no "Back to Bank" (cut 1) */
+  function itself(name) { return here.page === here.page.split('/')[0] && name === nameOf(here.page); }
   function words() {
     var name = here.from ? nameOf(here.from.page) : '';
+    if (name && itself(name)) return '';
     return name ? txf('Back to {page}', { page: name }) : '';
   }
   /** a firm in a client's books has its band's own way out (books-acting.js): not two */
