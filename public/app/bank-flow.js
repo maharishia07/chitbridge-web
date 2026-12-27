@@ -320,7 +320,7 @@ const bflIcon = (testid, words, press, paths, box) => '<button type="button" dat
 function bflIconsHtml() {
   if ((typeof bhtAccount === 'function' && bhtAccount()) || BFL_PAGE.year) return '';
   const year = bflIcon('bank-flow-year', 'Statements by month', 'data-what="year" data-code="" data-month="" onclick="bflGo(this)"', 'M6 3h9l4 4v14H6V3Zm3 7h7M9 14h7M9 18h4', 24);
-  const add = typeof bankNewShown === 'function' && bankNewShown() ? bflIcon('bank-flow-new-account', 'Add a bank account', 'onclick="bankNewOpen()"', 'M3 10 12 4l9 6H3Zm2 2v6m4.7-6v6m4.6-6v6M19 12v6M3 20h18M26 5v7M22.5 8.5h7', 30) : '';
+  const add = typeof bankNewPlace === 'function' ? bankNewPlace('bank-flow-new-account', () => bflIcon('bank-flow-new-account', 'Add a bank account', 'onclick="bankNewOpen()"', 'M3 10 12 4l9 6H3Zm2 2v6m4.7-6v6m4.6-6v6M19 12v6M3 20h18M26 5v7M22.5 8.5h7', 30)) : '';
   return year + add;
 }
 /** the title row: the icons, then the one button, the same words wherever the person stands */

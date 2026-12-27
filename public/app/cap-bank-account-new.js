@@ -1,5 +1,5 @@
 /* app/cap-bank-account-new.js — ADD A BANK ACCOUNT: one small form (name, last four digits; bank and branch code under "More"), opened by the Bank page and by Move money.
- * OWNS      bankNewOn · bankNewShown · bankNewButton · bankNewOpen (the dialog) · bankNewSave
+ * OWNS      bankNewOn · bankNewShown · bankNewPlace · bankNewButton · bankNewOpen (the dialog) · bankNewSave
  * CALLED BY cap-bank-statements.js bkstHomeHtml and bank-add-page.js (the button), cap-entry.js enOwnField (Move money's door); loaded on accounts.html in the late group "bank"
  * FLOW      the button → bankNewOpen → the accounts read → bankNewSave → POST /accounts under the bank ledger's own group → the details kept as cap-bank-details.js keeps them → the two next steps
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -9,14 +9,43 @@
  */
 'use strict';
 /* the group is picked by the program (the bank ledger's own), never by the person; the number is never asked for in full */
-const BANK_NEW = { busy: false, asked: '', then: null, group: undefined, banks: [] };
+const BANK_NEW = { busy: false, asked: '', then: null, group: undefined, banks: [], asking: false, draw: {} };
+const BANK_NEW_KEY = 'POST /accounts';
 /** the part is switched on for this device */
 const bankNewOn = () => typeof bookForm === 'function' && bookForm('addbank');
-/** switched on, and the person is the shop's own owner (the route is the owner's): a bookkeeper, an adviser or an auditor sees no button */
-const bankNewShown = () => bankNewOn() && typeof bkIsOwner === 'function' && bkIsOwner() && !(typeof CBBooksActing !== 'undefined' && CBBooksActing.current && CBBooksActing.current());
-/** the one button, the same words wherever it stands; '' when it is not for this seat */
-const bankNewButton = (testid) => (bankNewShown()
-  ? '<button data-cbsid="BKS014-B100" type="button" class="btn" data-testid="' + testid + '" onclick="bankNewOpen()">' + bkbE(tx('Add a bank account')) + '</button>' : '');
+/** the server's answer for this seat (CBMay, GET /api/books/may?screen=bank); an older server or an unread answer is a no */
+const bankNewGranted = () => typeof CBMay !== 'undefined' && bankNewOn() && CBMay.of(BANK_NEW_KEY).ok && CBMay.of(BANK_NEW_KEY).show;
+/** ask the server once; no page waits for it: the places drawn meanwhile are filled when the answer arrives */
+function bankNewAsk() {
+  if (BANK_NEW.asking) return;
+  BANK_NEW.asking = true;
+  CBMay.read('bank').then(() => {
+    BANK_NEW.asking = false;
+    bankNewFill();
+  });
+}
+/** switched on, and the server says this seat may add one: false until it has answered */
+function bankNewShown() {
+  if (!bankNewOn() || typeof CBMay === 'undefined') return false;
+  if (CBMay.of(BANK_NEW_KEY).why === CBMay.WAITING) bankNewAsk();
+  return bankNewGranted();
+}
+/** the places on screen that are still empty get their button, when this seat may have it */
+function bankNewFill() {
+  if (!bankNewGranted()) return;
+  document.querySelectorAll('[data-bank-new]').forEach((node) => {
+    const draw = BANK_NEW.draw[node.dataset.bankNew];
+    if (draw && !node.firstChild) node.innerHTML = CBMay.button(BANK_NEW_KEY, draw(), false);
+  });
+}
+/** a place for a button that opens the window: filled now or when the server answers; '' with the part switched off */
+function bankNewPlace(name, draw) {
+  if (!bankNewOn()) return '';
+  BANK_NEW.draw[name] = draw;
+  return '<span style="display:contents" data-bank-new="' + name + '">' + (bankNewShown() ? CBMay.button(BANK_NEW_KEY, draw(), false) : '') + '</span>';
+}
+/** the one button, the same words wherever it stands */
+const bankNewButton = (testid) => bankNewPlace(testid, () => '<button data-cbsid="BKS014-B100" type="button" class="btn" data-testid="' + testid + '" onclick="bankNewOpen()">' + bkbE(tx('Add a bank account')) + '</button>');
 /** open the form; `then(code)` is for a form that opened us and takes the new account itself (Move money) */
 async function bankNewOpen(then) {
   if (typeof CBLate !== 'undefined') await CBLate.ready('bank');
