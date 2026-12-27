@@ -267,8 +267,8 @@
   }
   /** the Give access page filled with what a firm asked: one yes connects and gives (POST with ask_id); the firm is the one that asked and the yes is not ticked */
   function openAsked(ask) {
-    panel.o.sheet(giveForm([{ id: ask.edge_id, handle: '', name: ask.name }], ask.edge_id, ask));
-    $('bg_who').innerHTML = '<option value="' + esc(ask.edge_id) + '">' + esc(ask.name) + '</option>';
+    panel.o.sheet(giveForm([{ id: ask.grantee, handle: '', name: ask.name }], ask.grantee, ask));
+    $('bg_who').innerHTML = '<option value="' + esc(ask.grantee) + '">' + esc(ask.name) + '</option>';
     if ($('bg_who_q')) $('bg_who_q').hidden = true;
     $('bg_preset').value = ask.access.preset;
     $('bg_until').value = dayValue(new Date(ask.access.expires_at));
@@ -366,7 +366,7 @@
     return {
       preset: $('bg_preset').value,
       ask_id: panel.asked ? panel.asked.edge_id : undefined,
-      grantee: panel.asked ? undefined : $('bg_who').value,
+      grantee: $('bg_who').value,
       purpose: $('bg_purpose').value.trim() || undefined,
       expires_at: $('bg_until').value || undefined,
       can_see_costs: $('bg_costs').checked,
@@ -392,7 +392,7 @@
     var until = $('bg_until').value;
     var body = giveBody();
     var adviser = body.preset === 'adviser';
-    if (!body.grantee && !body.ask_id) return sayInSheet(words('Pick a firm first.')); /* NET-105: the search can leave no firm shown */
+    if (!body.grantee) return sayInSheet(words('Pick a firm first.')); /* NET-105: the search can leave no firm shown */
     if (!body.consent || (adviser && !body.posting)) return sayInSheet(words(body.consent ? 'Say who posts, then tick yes.' : 'Tick yes to go on.')); /* W-20: never a confirm without the yes (CBAction puts a button back to enabled after any run) */
     root.CBAction.run(
       $('bg_go'),
