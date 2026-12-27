@@ -180,7 +180,7 @@
     var room = root.innerWidth >= 1300;
     var balance = function (key, label, field) { return { key: key, label: tr(label), num: true, keep: true, w: 112, maxw: 116, html: true, cell: function (c) { return balanceCell(c.bank_books, field); } }; };
     return pair.concat([
-      { key: 'months', label: tr('Statements'), keep: true, w: 132, maxw: rowCode === null ? 190 /* the firm's Home shows "5 of 6" beside the squares */ : 132, html: true, cell: function (c) { return squares(c.bank_books); } },
+      { key: 'months', label: tr('Statements'), keep: true, w: 132, maxw: rowCode === null ? 190 : 132, minw: rowCode === null ? 190 : 0 /* the firm's Home shows "5 of 6" beside the squares */, html: true, cell: function (c) { return squares(c.bank_books); } },
       balance('bank', room ? 'Bank balance' : 'Bank', 'bank_minor'),
       balance('books', room ? 'Books balance' : 'Books', 'books_minor'),
       { key: 'why', label: tr('Why'), keep: true, stretch: true, w: 200, html: true, cell: function (c) { return '<span class="sub">' + reasonText(c.bank_books) + '</span>'; } }
