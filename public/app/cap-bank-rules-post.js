@@ -22,10 +22,10 @@ function bkrpWords(row) {
 }
 function bkrpButton(row) {
   if (!bkrpCan(row) || !row.on) return '';
-  const id = escJs(row.id);
+  const id = esc(row.id);
   return ' ' + (row.posts
-    ? '<button data-cbsid="BKS029-B72" type="button" class="btn" data-testid="bkp-post-off" onclick="bkrpOff(\'' + id + '\')">' + esc(tx('Stop posting by itself')) + '</button>'
-    : '<button data-cbsid="BKS029-B73" type="button" class="btn" data-testid="bkp-post-on" onclick="bkrpAsk(\'' + id + '\')">' + esc(tx('Post by itself')) + '</button>');
+    ? '<button data-cbsid="BKS029-B72" type="button" class="btn" data-testid="bkp-post-off" data-id="' + id + '" onclick="bkrpOff(this.dataset.id)">' + esc(tx('Stop posting by itself')) + '</button>'
+    : '<button data-cbsid="BKS029-B73" type="button" class="btn" data-testid="bkp-post-on" data-id="' + id + '" onclick="bkrpAsk(this.dataset.id)">' + esc(tx('Post by itself')) + '</button>');
 }
 function bkrpAsk(id) {
   modal('<div class="bkw" data-testid="bkp-post-ask"><h3>' + esc(tx('Post by itself up to what amount?')) + '</h3><p class="pe-note">' + esc(tx('A line this rule fits is posted when the statement is opened. Anything unsure waits for you.')) + '</p>' +
@@ -75,12 +75,14 @@ async function bkrpReadAgain() {
     bankBrs();
     bankPaint();
   } catch (failure) {
-    toast(cbRefusalSaid(failure, tx('Could not read the bank ledger')));
+    toast(cbRefusalSaid(failure, bkbLedgerUnread()));
   }
 }
+/** may anything post by itself here: not for the read-only seat, only where the book posts and one rule is switched on */
+const bkrpAnyPosts = () => !bkbReadOnly() && !!BANK_RULES.posting && (BANK_RULES.conditions || []).some((rule) => rule.posts && rule.on);
 /** after a statement is read: let the switched-on rules post; an auditor never asks */
 async function bkrpRun() {
-  if (bkbReadOnly() || !BANK_RULES.posting || !(BANK_RULES.conditions || []).some((rule) => rule.posts && rule.on)) return;
+  if (!bkrpAnyPosts()) return;
   const pairing = typeof bkshPairing === 'function' ? bkshPairing(BANK_PAGE.parsed.lines) : {};
   const lines = bkrpLines(pairing);
   if (!lines.length) return;

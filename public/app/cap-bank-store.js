@@ -27,9 +27,11 @@ const bankStoreState_SHOWN = 4;
 const bksE = (text) => (typeof bkbE === 'function' ? bkbE(text) : String(text));
 /** true when the server says the shared record is not set up yet (503) */
 const bksNotSetUp = (failure) => !!failure && failure.status === 503;
-/** the api's 403 COST_BLIND (B3): this login may not see costs, so the bank statements and log are not its to read; ONE test and ONE sentence for every bank read (the body's code, from the error's own data) */
-const bksCostBlind = (failure) => !!failure && failure.status === 403 && !!failure.data && (failure.data.code === 'COST_BLIND' || (failure.data.error && failure.data.error.code === 'COST_BLIND'));
-const bksCostBlindSay = () => (typeof CBRoles !== 'undefined' ? CBRoles.refusal('bank') : '');
+/** "this login may not read the bank record": OWNER_ONLY (requirement 21) or COST_BLIND (the older api, B3). ONE test for every bank read; the server's own sentence is kept */
+const BKS_REFUSED = { codes: ['OWNER_ONLY', 'COST_BLIND'], said: '' };
+const bksKeepSaid = (data) => BKS_REFUSED.codes.includes(data.code || (data.error && data.error.code)) && ((BKS_REFUSED.said = data.why || data.message || data.detail || ''), true);
+const bksCostBlind = (failure) => !!(failure && failure.status === 403 && failure.data && bksKeepSaid(failure.data));
+const bksCostBlindSay = () => BKS_REFUSED.said || (typeof CBRoles !== 'undefined' ? CBRoles.refusal('bank') : '');
 /** why a bank read failed, in words: the cost-blind sentence, else the server's own message */
 const bksWhy = (failure) => (bksCostBlind(failure) ? bksCostBlindSay() : (failure && failure.message) || '');
 
@@ -137,13 +139,11 @@ function bankStoreSend(actions) {
 }
 /** the sentence under the note box: where the note is kept */
 const bankStoreNoteWords = () =>
-  bankStoreState.mode === 'server'
-    ? tx('Kept for you and your accountant on the shared record. A note never stops you accepting.')
-    : tx('Kept on this device. A note never stops you accepting.');
+  bankStoreState.mode === 'server' ? tx('Kept for you and your accountant on the shared record. A note never stops you accepting.') : tx('Kept on this device. A note never stops you accepting.');
 /** the one line saying where the marks are kept */
 const bankStoreLine = () =>
   bankStoreState.blind
-    ? bksCostBlindSay() /* the api's 403 COST_BLIND: said, not the "could not reach" line (silence is the bug) */
+    ? bksCostBlindSay() /* the api's refusal: said, not the "could not reach" line (silence is the bug) */
     : bankStoreState.mode === 'server'
     ? (typeof bkbReadOnly === 'function' && bkbReadOnly() ? '' : tx('Marks and notes are kept for your accountant too.')) /* R3-3: the read-only auditor makes no marks, so the line is not said to them */
     : bankStoreState.mode === 'device'

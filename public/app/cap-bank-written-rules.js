@@ -113,24 +113,35 @@ function bkwRemove(at) {
   WRITTEN.conds.splice(at, 1);
   bkwDrawRows();
 }
+/** the conditions the form opens with: a kept rule's own, else the line's words and its amount as the most the rule takes */
+function bkwStartConds(line, kept) {
+  if (kept) return bkwCondsOf(kept.when);
+  const stmt = line.stmt || {},
+    words = String(CBBankRecon.keyOf(stmt.narration || '', null) || '').toLowerCase(),
+    minor = +(line.in ? stmt.credit_minor : stmt.debit_minor) || 0;
+  const conds = [{ what: 'description', how: 'has', v: words, w: '' }];
+  if (minor) conds.push({ what: 'amount', how: 'to', v: String(bkMoney(minor, bkCur())).replace(/^\D+|\D+$/g, ''), w: '' });
+  return conds;
+}
+/** the tax choice beside the account, where the pack has tax kinds */
+function bkwTaxPick(kinds, kept) {
+  if (!kinds.length) return '';
+  const chosen = ((kept || {}).answer || {}).tax_kind || '';
+  return '<select data-cbsid="BKS017-S11" class="inp" id="bkw_tax" data-testid="bkw-tax" aria-label="' + esc(packWord('taxName')) + '">' + bkwOption('', packWord('taxName') + ' …', '') + kinds.map((one) => bkwOption(one.id, one.name, chosen)).join('') + '</select>';
+}
 /** the form, filled from the line it was opened on: its words, and its amount as the most the rule takes */
 function bkwFormHtml(line, kept) {
   const out = !line.in,
     stmt = line.stmt || {},
-    words = String(CBBankRecon.keyOf(stmt.narration || '', null) || '').toLowerCase(),
-    minor = +(out ? stmt.debit_minor : stmt.credit_minor) || 0,
-    kinds = bkwTaxKinds(stmt.date);
-  WRITTEN.conds = [{ what: 'description', how: 'has', v: words, w: '' }];
-  if (minor) WRITTEN.conds.push({ what: 'amount', how: 'to', v: String(bkMoney(minor, bkCur())).replace(/^\D+|\D+$/g, ''), w: '' });
+    match = kept ? kept.when.match : 'all';
+  WRITTEN.conds = bkwStartConds(line, kept);
   WRITTEN.id = kept ? kept.id : null;
-  if (kept) WRITTEN.conds = bkwCondsOf(kept.when);
-  else if (!words) WRITTEN.conds[0].v = '';
   return '<h3>' + esc(kept ? tx('Change the rule') : tx('Make a rule')) + '</h3><p class="pe-note">' + esc(stmt.narration || '') + '</p><p data-testid="bkw-only-suggests"><b>' + esc(tx('Suggests only, you accept.')) + '</b> ' + esc(out ? tx('For money out') : tx('For money in')) + '</p>' +
-    '<div id="bkw_rows">' + bkwRowsHtml(kept ? kept.when.match : 'all') + '</div>' +
+    '<div id="bkw_rows">' + bkwRowsHtml(match) + '</div>' +
     '<div class="bkw-row"><button data-cbsid="BKS029-B04" type="button" class="btn" data-testid="bkw-add" onclick="bkwAdd()">' + esc(tx('+ Add a condition')) + '</button>' +
-    '<label>' + esc(tx('Match')) + ' ' + bkwSelect('BKS017-S09', 'bkw_match', tx('Match'), [['all', tx('all conditions')], ['any', tx('any condition')]], kept ? kept.when.match : 'all') + '</label></div>' +
+    '<label>' + esc(tx('Match')) + ' ' + bkwSelect('BKS017-S09', 'bkw_match', tx('Match'), [['all', tx('all conditions')], ['any', tx('any condition')]], match) + '</label></div>' +
     '<div class="bkw-row"><b>' + esc(tx('Then')) + '</b><label>' + esc(tx('post to')) + ' <select data-cbsid="BKS017-S10" class="inp" id="bkw_post" data-testid="bkw-post">' + bkwOption('', tx('Choose'), '') + bkwPostOptions(out, kept) + '</select></label>' +
-    (kinds.length ? '<select data-cbsid="BKS017-S11" class="inp" id="bkw_tax" data-testid="bkw-tax" aria-label="' + esc(packWord('taxName')) + '">' + bkwOption('', packWord('taxName') + ' …', '') + kinds.map((one) => bkwOption(one.id, one.name, ((kept || {}).answer || {}).tax_kind || '')).join('') + '</select>' : '') + '</div>' +
+    bkwTaxPick(bkwTaxKinds(stmt.date), kept) + '</div>' +
     '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button><button data-cbsid="BKS029-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button></div>';
 }
 /** what a kept rule asks for, in words */
@@ -145,14 +156,22 @@ function bkwWhenWords(when) {
   if (when.account) parts.push(tx('Only this bank account') + ' (' + when.account + ')');
   return parts.join(when.match === 'any' ? ' ' + tx('or') + ' ' : ' · ');
 }
+/** the amount condition of a kept rule, as one line of the form; none when it names no amount */
+function bkwAmountCond(low, high) {
+  const major = (minor) => String(bkMoney(minor, bkCur())).replace(/^\D+|\D+$/g, '');
+  if (low != null && high != null) return [{ what: 'amount', how: 'between', v: major(low), w: major(high) }];
+  if (low != null) return [{ what: 'amount', how: 'from', v: major(low), w: '' }];
+  return high != null ? [{ what: 'amount', how: 'to', v: major(high), w: '' }] : [];
+}
+/** the day-of-month condition, likewise */
+function bkwDayCond(when) {
+  if (when.day_from == null && when.day_to == null) return [];
+  return [{ what: 'day', how: 'between', v: String(when.day_from || ''), w: String(when.day_to || '') }];
+}
 /** a kept rule's conditions, as the lines of the form */
 function bkwCondsOf(when) {
-  const major = (minor) => String(bkMoney(minor, bkCur())).replace(/^\D+|\D+$/g, '');
   const conds = (when.text || []).map((test) => ({ what: test.field, how: test.op, v: test.value, w: '' }));
-  const low = when.amount_from, high = when.amount_to;
-  if (low != null && high != null) conds.push({ what: 'amount', how: 'between', v: major(low), w: major(high) });
-  else if (low != null || high != null) conds.push({ what: 'amount', how: low != null ? 'from' : 'to', v: major(low != null ? low : high), w: '' });
-  if (when.day_from != null || when.day_to != null) conds.push({ what: 'day', how: 'between', v: String(when.day_from || ''), w: String(when.day_to || '') });
+  conds.push(...bkwAmountCond(when.amount_from, when.amount_to), ...bkwDayCond(when));
   if (when.account) conds.push({ what: 'account', how: 'this', v: '', w: '' });
   return conds;
 }

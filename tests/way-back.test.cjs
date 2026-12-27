@@ -130,6 +130,12 @@ w.open('#tb');
 w.window.CBBooksActing = { isFirm: () => true };
 ok('a firm’s seat draws none here: "Back to the client" is its way out', w.html() === '');
 
+/* cut 1 (27 Dec): the Bank page never says "Back to Bank" about itself; its sub pages still do */
+w = world('#bank');
+w.open('#bank/acct/B1/lines');
+ok('an account opened from the Bank page: back to Bank', w.words() === 'Back to Bank');
+w.open('#bank');
+ok('the Bank page reached again from inside: no Back to itself', none(w));
 /* ── no page draws its own ── what is left today, per file: pagers, steps inside one page, and the areas not yet moved. A number may only go down. */
 const LEFT = { 'accounts-start.js': 1, 'bank-group-window.js': 1, 'bank-hub-links.js': 1, 'books-acting.js': 2, 'books-grant-api.js': 1, 'books-grant-asks.js': 1, 'books-grant-member.js': 1, 'books-head.js': 2, 'cap-attention.js': 1, 'cap-bank-opening.js': 3,'cap-books-risk.js': 1, 'cap-books.js': 3, 'cap-entry.js': 1, 'chit-sheet.js': 2, 'list-ctl.js': 1, 'page-more-ui.js': 1, 'shell.js': 1, 'step-flow.js': 1, 'ui.js': 1 };
 const OWN_BACK = /(←|‹)\s*(['"]\s*\+|[A-Z])|(tx|words|T)\('Back( to[^']*)?'/;
