@@ -4310,13 +4310,11 @@ function bkStRow(cls, label, cells) {
 function bkOverDot(code) { return '<span class="bk-over-dot" data-cbsid="' + (code || 'BKS005-P02') + '" role="img" aria-label="' + esc(tx('Highlighted')) + '" title="' + esc(tx('Highlighted')) + '">●</span> '; }
 /** ASA 520: the Change cell: the server's signed amount, with a quiet dot when the server says it is over its threshold (row class bk-over carries the tint on a narrow screen) */
 function bkChange(minor, over, c, code, side) {
-  if (minor == null) return bkFig(null, c);
-  return (over ? bkOverDot(code) : '') + esc((Number(minor) > 0 ? '+' : '') + bkMoney(minor, c) + (side ? '\u00a0' + tx(side) : ''));
+  return minor == null ? bkFig(null, c) : (over ? bkOverDot(code) : '') + esc((Number(minor) > 0 ? '+' : '') + bkMoney(minor, c) + (side ? '\u00a0' + tx(side) : ''));
 }
 /** the one line under the P&L that says what is highlighted, from the server's rule */
 function bkOverNote(rule, c, code, tid) {
-  if (!rule || rule.pct_bp == null || rule.min_minor == null) return '';
-  return '<div class="bk-over-note" data-cbsid="' + (code || 'BKS005-P01') + '" data-testid="' + (tid || 'pl-over-note') + '">' + esc(tx('Highlighted') + ': ' + tx('change of') + ' ' + rule.pct_bp / 100 + '% ' + tx('and') + ' ' + (bkDec(c) ? bkMoney(rule.min_minor, c).replace(/[.,]0+$/, '') : bkMoney(rule.min_minor, c)) + ' ' + tx('or more')) + '</div>';
+  return !rule || rule.pct_bp == null || rule.min_minor == null ? '' : '<div class="bk-over-note" data-cbsid="' + (code || 'BKS005-P01') + '" data-testid="' + (tid || 'pl-over-note') + '">' + esc(tx('Highlighted') + ': ' + tx('change of') + ' ' + rule.pct_bp / 100 + '% ' + tx('and') + ' ' + (bkDec(c) ? bkMoney(rule.min_minor, c).replace(/[.,]0+$/, '') : bkMoney(rule.min_minor, c)) + ' ' + tx('or more')) + '</div>';
 }
 /** the P&L: a head's ledgers, then its subtotal (every head gets one), each line with last year · change · % of income */
 function bkPlGroups(lines, currency, compare, from, to) {
