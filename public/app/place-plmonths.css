@@ -10,6 +10,7 @@
 .plm-tile small span { display: inline }
 .plm-part { display: flex; flex-direction: column; min-height: 0; flex: 0 1 auto }
 .plm-fold { font: inherit; color: inherit; font-weight: 700; background: none; border: 0; padding: 0; cursor: pointer }
+.plm .cb-chart-frame .cb-cv-select { display: none } /* the chart's form is chosen in the row */
 .plm-quiet { color: var(--grey); font-size: var(--fs-1) }
 .plm .bk-scroll { overflow: auto; min-height: 0; flex: 0 1 auto }
 /* the table stands inside .plm, not straight in #bk_body, so the page says the column layout here: only the rows scroll; with the chart open and a short window the part under the title scrolls and the table keeps room */

@@ -287,7 +287,7 @@
     var choices = choicesHTML(reply, view);
     if (host) host.innerHTML = choices;
     body.innerHTML = root.bkStmtCss() + '<div class="plm">' + (host ? '' : choices) + tilesHTML(reply) + periodWords(reply) + '<div class="plm-part"></div>' + notesHTML(reply, months || view === 'chart') + '</div>';
-    bind(host || body);
+    bind((host || body).querySelector('[data-testid="plm-row"]'));
     var part = body.querySelector('.plm-part');
     if (view === 'chart') return chartMount(part, reply);
     part.innerHTML = tableHTML(reply);
@@ -296,11 +296,9 @@
     if (reply.compare && !months) root.bkExplainPaint(body);
   }
 
-  /** the row's presses, bound once per box */
-  function bind(box) {
-    if (box.getAttribute('data-plm-bound')) return;
-    box.setAttribute('data-plm-bound', '1');
-    root.CBTopRow.bind(box, { pick: chose, remove: function () {} });
+  /** the row's presses, bound on the row itself, new at each paint: the boxes around it outlive the tab and would take another page's picks */
+  function bind(row) {
+    if (row) root.CBTopRow.bind(row, { pick: chose, remove: function () {} });
   }
 
   /** a choice of the row */
