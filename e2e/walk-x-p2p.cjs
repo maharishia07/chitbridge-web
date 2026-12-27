@@ -24,6 +24,7 @@ const TD = require('./lib/today.cjs');
 const path = require('path'), fs = require('fs');
 const W = require('./lib/walk.cjs');
 const P = require('./lib/new-pages.cjs');
+const { lacking, supplierBillBody } = P;
 
 const REAL = process.argv.includes('--real');
 const ONLY = (() => { const i = process.argv.indexOf('--only'); return i > 0 ? String(process.argv[i + 1] || '').toUpperCase() : ''; })();
@@ -87,19 +88,6 @@ const txt = async (page, sel) => norm(await page.locator(sel).first().innerText(
 const widths = (page) => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
 /* every screen starts fresh: a hash-only change on the same page would keep a sheet or a modal of the last step on screen (CB Accounts is one page) */
 async function open(page, url, until, ms) { await page.goto('about:blank').catch(() => {}); await page.goto(WEB + url, { waitUntil: 'load' }); if (until) await page.waitForSelector(until, { timeout: ms || 9000 }).catch(() => {}); await page.waitForTimeout(700); if (/#daybook/.test(url)) await P.documentColumn(page); }
-/** the controls a person cannot reach: each is an id (or ids with |, either will do), or [the button that opens a list, an id inside it] */
-async function lacking(page, controls) {
-  const missing = [];
-  for (const one of controls) {
-    const [opener, id] = Array.isArray(one) ? one : ['', one];
-    const at = page.locator(id.split('|').map(T).join(', '));
-    let shut = false;
-    if (!(await at.count()) && opener && (await page.locator(T(opener)).count())) { await page.locator(T(opener)).first().click().catch(() => {}); await page.waitForTimeout(400); shut = true; }
-    if (!(await at.count())) missing.push(id);
-    if (shut) await page.keyboard.press('Escape');
-  }
-  return missing;
-}
 /* the Day book's search: its list is another one on a computer than on a phone */
 const DBQ ='[data-testid="listctl-search-daybook-rows"], [data-testid="listctl-search-daybook"]';
 async function shot(page, name) { try { await page.screenshot({ path: path.join(SHOTS, 'wxp2p-' + name + '.png') }); } catch (_) {} return 'wxp2p-' + name + '.png'; }
@@ -110,24 +98,6 @@ async function ctxFor(browser, p, vp) {
   const page = await ctx.newPage(); page.on('dialog', (d) => d.accept().catch(() => {}));
   return { ctx, page };
 }
-/** the supplier's bill to the buyer — the counter's two-sided bill chit (tools/tally-connector/till.js chitOf), the invoice from the api's
- *  ONE calculation (lib/tax-lines.invoiceFor) exactly as tools/sim-load.cjs sends it; nothing here computes a rupee */
-function supplierBillBody(sup, buyer, lines, no, at) {
-  const TL = require(path.join(__dirname, '..', '..', 'chitbridge-api', 'lib', 'tax-lines'));
-  /* the parties in the invoice's own shape (TL.partyOf — GSTIN, state, registration), exactly as the loader builds its seller */
-  const seller = TL.partyOf({ gstn: sup.me.gstn || null, display_name: sup.me.display_name, country: sup.me.country || 'IN', policy_flags: sup.me.policy_flags }, { entity_id: sup.me.identity_id });
-  const buyerP = TL.partyOf({ gstn: buyer.me.gstn || null, display_name: buyer.me.display_name, country: buyer.me.country || 'IN', policy_flags: buyer.me.policy_flags }, { entity_id: buyer.me.identity_id });
-  const inv = TL.invoiceFor({ lines, seller, buyer: buyerP, currency: 'INR', at, priceIncludesTax: true }).invoice;
-  const total = Number(inv.ValDtls && inv.ValDtls.TotInvVal) || 0;
-  return { body: {
-    recipients: [{ self: true, name: 'self' }, { name: buyer.me.display_name, entity_id: String(buyer.me.identity_id), role: 'to', self: false }],
-    purpose: 'order', subject: 'Counter sale ' + no, manual_subject: 'Counter sale ' + no, client_ref: no,
-    business_json: { customer: { name: buyer.me.display_name, entity_id: String(buyer.me.identity_id) }, till: { id: 'C1', name: 'Counter 1', host: 'walk-x-p2p', by: null },
-      bill_no: no, billed_at: at, catalogue_version: null, payment: { mode: 'credit', paid: 0, change: 0, parts: [{ how: 'credit', amount: total }] }, slip: 'credit',
-      terms: { due_date: at.slice(0, 10), credit_days: 10 }, credit_override: null, invoice: inv },
-    line_items: lines }, total };
-}
-
 /** the two loaded shops as the flow needs them (idempotent; the api's own doors): the supplier shop is named Kumar Trade Co, its catalogue is public,
  *  the buyer lists it as a resale supplier and it lists the buyer as a customer. tools/sim-load.cjs names every shop "Simulated Stores" and keeps
  *  its catalogue private — so a fresh load needs exactly these four PATCH/POSTs, and nothing else (docs/testing/WX-P2P-2026-10-13.md). */
