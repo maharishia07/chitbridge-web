@@ -19,7 +19,8 @@ const J = C.json;
 const CSV = ['Account No: 50100123456789', 'Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance',
   '07/09/26,SMS ALERT CHARGES Q1,,07/09/26,23.60,,123176.40', '08/09/26,SMS ALERT CHARGES Q2,,08/09/26,23.60,,123152.80', '09/09/26,NEFT-UNKNOWN PARTY XYZ,N123456,09/09/26,,3500.00,126652.80'].join('\n');
 const account = (code, name, role, parent, extra) => Object.assign({ account_id: 'acc-' + code, code, name, is_group: !role, role, parent_code: parent, tally_group: 'Group', nature: 'asset', active: true }, extra);
-const ACCOUNTS = [account('G-BANK', 'Bank accounts', null, null), account('1500', 'Bank', 'bank', 'G-BANK'), account('6090', 'Bank charges', 'bank_charges', null, { nature: 'expense' })];
+const ACCOUNTS = [account('G-BANK', 'Bank accounts', null, null), account('1500', 'Bank', 'bank', 'G-BANK'), account('6090', 'Bank charges', 'bank_charges', null, { nature: 'expense' }),
+  account('6200', 'Rent', 'rent', null, { nature: 'expense' })];
 const READS = {
   '/api/entities/me': () => ({ entity: { display_name: 'Fixture Shop', currency_code: 'INR', ledger_on: true } }),
   '/api/governance/country-setup': () => ({ asked: {}, tax: { registered: false } }),
@@ -88,7 +89,14 @@ const walk = async (w) => {
     const words = await page.inputValue('[data-testid="bkw-value1"]');
     return { ok: /sms|alert/.test(words), saw: 'words "' + words + '"' };
   });
-  await w.step('R2', 'saving sends ONE rule with its conditions and answer, and no entry', async () => {
+  await w.step('R1b', 'the account list: ledger numbers as the page writes them, in number order under each kind; the tax kind is asked, registered or not', async () => {
+    const groups = await page.evaluate(() => [...document.querySelectorAll('[data-testid="bkw-post"] optgroup')].map((g) => [g.label, [...g.children].map((o) => o.textContent)]));
+    const listed = groups.reduce((list, group) => list.concat(group[1]), []);
+    const inOrder = groups.every((group) => { const numbers = group[1].map((text) => (text.match(/^(\d+) · /) || [])[1]).filter(Boolean).map(Number); return numbers.every((n, i) => !i || numbers[i - 1] <= n); });
+    const ok = listed.includes('6090 · Bank charges') && inOrder && (await has(page, '[data-testid="bkw-tax"]'));
+    return { ok, saw: JSON.stringify(groups).slice(0, 400) };
+  });
+  await w.step('R2','saving sends ONE rule with its conditions and answer, and no entry', async () => {
     await page.fill('[data-testid="bkw-value1"]', 'sms alert');
     const choice = await page.locator('[data-testid="bkw-post"] option', { hasText: 'Bank charges' }).first().getAttribute('value');
     await page.selectOption('[data-testid="bkw-post"]', choice);
@@ -122,6 +130,19 @@ const walk = async (w) => {
     await openRow(page, 0);
     const offered = await page.locator(RULE).count();
     return { ok: offered === 0, saw: 'Make a rule: ' + offered };
+  });
+  await w.step('R6', 'a business not registered is asked the tax kind too, and the rule is not saved without it', async () => {
+    S.on = true;
+    await page.reload();
+    await load(page, w.base);
+    await openRow(page, 0);
+    await page.locator(RULE + ':visible').first().click({ timeout: 8000 });
+    await page.waitForSelector('[data-testid="bkw-window"]', { timeout: 8000 });
+    const sent = S.sent.length;
+    await page.selectOption('[data-testid="bkw-post"]', { label: '6090 · Bank charges' });
+    await page.click('[data-testid="bkw-save"]');
+    await settle(page);
+    return { ok: (await has(page, '[data-testid="bkw-tax"]')) && S.sent.length === sent, saw: 'rules sent ' + (S.sent.length - sent) };
   });
   if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
 };
