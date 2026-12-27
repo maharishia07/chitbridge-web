@@ -21,10 +21,10 @@ async function bkpView(body) {
     BANK_PAGE.accts = (accounts && accounts.accounts) || [];
   } catch (failure) {
     bkQuiet('bank-rules-accounts', failure);
-    return bkpUnread(body, failure && failure.status);
+    return bkpReadFailed(body, failure && failure.status);
   }
   const live = await bkrLoad();
-  if (BANK_RULES.failed) return bkpUnread(body, BANK_RULES.status);
+  if (BANK_RULES.failed) return bkpReadFailed(body, BANK_RULES.status);
   if (BANK_RULES.refused) {
     body.innerHTML = bkrUnreadHtml('bkp', '');
     return;
@@ -36,7 +36,7 @@ async function bkpView(body) {
   bkpDraw(body);
 }
 /** a failed read is said as one, with the way to try again: never an empty list, never "no rules" */
-function bkpUnread(body, status) {
+function bkpReadFailed(body, status) {
   body.innerHTML = '<div data-testid="bkp-failed"></div>';
   CBShell.readFailed(body.firstChild, { what: tx('The rules of this book'), status: status || 0, retry: () => bkpView(body) });
 }

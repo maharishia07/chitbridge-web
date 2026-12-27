@@ -18,7 +18,7 @@ const root = {
   bkMoney: (minor) => 'A$' + (minor / 100).toFixed(2),
   bkLgDash: () => '—',
   shopDay: (day, form) => day + ' ' + form,
-  CBPlaces: { add: (word, paint) => added.push([word, typeof paint]), paidHiddenWords: () => 'Amounts paid to suppliers are hidden for you' } /* app/books-places.js holds the words */
+  CBPlaces: { add: (word, paint) => added.push([word, typeof paint]), paidHiddenWords: () => 'Amounts paid to suppliers are hidden for you', leftAfterWords: () => 'Left after it: cheques written and the bills above taken off; money coming in, tax and pay not counted.' } /* app/books-places.js holds the words */
 };
 root.window = root;
 vm.createContext(root);

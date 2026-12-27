@@ -50,7 +50,7 @@
   function headWords(list, currency) {
     if (moneyToday(list) == null) return tx('Bills by due day');
     var said = txf('Money today {amount}.', { amount: bkMoney(moneyToday(list), currency) }) + ' ' + (afterShown(list)
-      ? tx('Left after it: cheques written and the bills above taken off; money coming in, tax and pay not counted.')
+      ? root.CBPlaces.leftAfterWords()
       : tx('What is left after each bill is not shown yet: cheques already written are not counted.'));
     return list.overdraft_words ? said + ' ' + list.overdraft_words : said;
   }

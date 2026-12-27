@@ -190,7 +190,7 @@
     return '<p class="dr-note" data-testid="duesrow-ahead">' + esc(said) + ' <button data-cbsid="BKS001-B23" type="button" class="dr-name" data-ahead aria-expanded="' + !!state.shownAhead + '">' + esc(tx('Show')) + '</button></p>' + list;
   }
   /** what "Left after it" takes off and what it does not, said only where that column stands (the list) */
-  function leftOutWords(list) { return state.view === 'list' && list.cheques_counted === true ? ' ' + tx('Left after it: cheques written and the bills above taken off; money coming in, tax and pay not counted.') : ''; }
+  function leftOutWords(list) { return state.view === 'list' && list.cheques_counted === true ? ' ' + CBPlaces.leftAfterWords() : ''; }
   function footHTML() {
     var list = state.data.payList, said = [];
     if (!onSuppliers()) return aheadHTML();
