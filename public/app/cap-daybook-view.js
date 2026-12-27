@@ -362,7 +362,7 @@
   function options(declared, currency) {
     var byKey = {}, what = { key: 'desc', label: root.tx('What'), prio: 1, stretch: true, minw: 110, maxw: root.innerWidth < 1300 ? 160 : 0 /* narrower windows: "What" is cut before the account names are */, html: true, cell: function (entry) { return '<span class="dbr-what" title="' + root.esc([reason(entry), entry.entry_no, root.bkPostedByText && root.bkPostedByText(entry)].filter(Boolean).join(' · ')) + '">' + headLine(entry, true) + '<span class="dbr-no">' + root.esc(entry.entry_no || '') + '</span></span>'; }, value: function (entry) { return reason(entry); } };
     declared.columns.forEach(function (column) { byKey[column.key] = column; });
-    var date = Object.assign({}, byKey.date, { w: 104, maxw: 104, minw: 100, keep: true });
+    var date = Object.assign({}, byKey.date, { w: 136, maxw: 136, minw: 136 /* the cell holds the row arrow too: 104 put the date into WHAT */, keep: true });
     var shown = [date, what].concat(columns(currency), proof(byKey));
     var taken = { date: 1, desc: 1, debit: 1, credit: 1, amount: 1, evidence: 1, mark: 1, flag: 1 };
     var total = root.BK && root.BK.dv && root.BK.dv.r ? root.BK.dv.r.total : null;
