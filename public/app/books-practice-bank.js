@@ -151,7 +151,7 @@
       var b = c.bank_books;
       var open = view.open === String(c.entity_id);
       var more = (b.accounts || []).length ? '<button type="button" class="bpb-more" aria-expanded="' + open + '" aria-label="' + escapeText(tr('Show the accounts')) + '" data-bpb-more="' + escapeText(c.entity_id) + '" data-testid="firmbank-more-' + escapeText(c.entity_id) + '">' + (open ? '▾' : '▸') + '</button>' : '<span class="bpb-more"></span>';
-      return '<tr class="bpb-row" tabindex="0" data-bpb-row="' + escapeText(c.entity_id) + '" data-testid="firmbank-row-' + escapeText(c.entity_id) + '"><td><span class="bpb-name">' + more + '<b>' + escapeText(c.name) + '</b></span></td><td class="r">' + differenceCell(b) + '</td><td class="bpb-wide">' + squares(b) + '</td><td class="r bpb-wide">' + balanceCell(b, 'bank_minor') + '</td><td class="r bpb-wide">' +
+      return '<tr class="bpb-row" tabindex="0" data-bpb-row="' + escapeText(c.entity_id) + '" data-testid="firmbank-row-' + escapeText(c.entity_id) + '"><td><span class="bpb-name">' + more + '<b title="' + escapeText(c.name) + '">' + escapeText(c.name) + '</b></span></td><td class="r">' + differenceCell(b) + '</td><td class="bpb-wide">' + squares(b) + '</td><td class="r bpb-wide">' + balanceCell(b, 'bank_minor') + '</td><td class="r bpb-wide">' +
         balanceCell(b, 'books_minor') + '</td><td class="sub bpb-wide">' + reasonText(b) + '</td></tr>' + (open && (b.accounts || []).length ? accountRows(c) : '');
     }).join('');
   }
@@ -336,7 +336,7 @@
     }, 0);
   }
   /** the row form's styles (Network page): one line from 1100 px up; a phone shows the picker, the counts, then the search */
-  var ROW_CSS = '.bpb-page{--green:var(--green-d,#17694a);--amber:var(--amber-i,#7a5205);--card:#fffdf8}.bpb-page .bpb-f{margin:6px 0 0}@media(min-width:701px){.bpb-page td:first-child{min-width:230px}.bpb-page .bpb-wrap{max-height:calc(100vh - 175px)}}' +
+  var ROW_CSS = '.bpb-page{--green:var(--green-d,#17694a);--amber:var(--amber-i,#7a5205);--card:#fffdf8}.bpb-page .bpb-f{margin:6px 0 0}@media(min-width:701px){.bpb-page .bpb-name b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:17em}.bpb-page td,.bpb-page th{padding-inline:6px}.bpb-page .bpb-wrap{max-height:calc(100vh - 175px)}}' +
     '.bpb-one{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.bpb-one .bpb-t{display:flex;gap:6px;margin:0}.bpb-one .bpb-t button{display:flex;gap:4px;align-items:baseline;padding:3px 7px;font-size:12px}.bpb-one .bpb-t b{font-size:18px}.bpb-one input{font:inherit;flex:1 1 60px;min-width:0;min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:9px}' +
     '.bpb-filters{position:relative}.bpb-filters summary,.bpb-one .nw-act{list-style:none;cursor:pointer;font:inherit;font-size:13px;line-height:20px;padding:7px 8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:inherit;text-decoration:none}.bpb-filters>div{position:absolute;right:0;z-index:20;display:flex;flex-direction:column;gap:8px;padding:10px;min-width:220px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.14)}.bpb-filters label{display:flex;justify-content:space-between;gap:8px}' +
     '@media(max-width:700px){.bpb-one select{flex:1 1 100%}.bpb-one .bpb-t{flex:1 1 100%}.bpb-one .bpb-t button{flex:1;flex-direction:column;align-items:center;gap:0}.bpb-one input{flex:1 1 100%}}';
