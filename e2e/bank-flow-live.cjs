@@ -77,13 +77,13 @@ async function home(page) {
     await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
     await page.waitForTimeout(6000);
     await shot(page, '3-step2');
-    let groups = flat((await page.locator(id('bank-group')).allInnerTexts()).join(' ; '));
-    ok(/CAR WASH 3 lines/.test(groups) && /PUMP HOUSE 2 lines/.test(groups) && !/MILK BAR/.test(groups), 'October opens at step 2 with October payees only (saw ' + groups + ')');
-    await page.locator(id('bank-group')).first().click();
+    let lines = (await page.locator(id('bank-flow-line')).allInnerTexts()).map(flat);
+    ok(lines.length === 5 && lines.filter((one) => /CAR WASH/.test(one)).length === 3 && !lines.some((one) => /MILK BAR/.test(one)) && !(await page.locator(id('bank-group')).count()), 'October opens at step 2 as one table of its 5 lines, nothing listed twice (saw ' + lines.join(' ; ') + ')');
+    await page.locator(id('bank-flow-answer')).first().click();
     await page.waitForTimeout(3000);
-    await shot(page, '3b-window');
-    ok((await page.getByText(/2 of 2 picked/).count()) + (await page.getByText(/3 of 3 picked/).count()) === 1, 'a payee opens the large window with its lines ticked');
-    await page.click(id('ledger-window-close'));
+    await shot(page, '3b-card');
+    ok((await page.locator(id('bank-row-open')).count()) === 1 && (await page.locator(id('bank-line-later')).count()) === 1, 'Answer opens the card under its line, with Ask me later in it');
+    await page.click(id('bank-row-close'));
     await page.waitForTimeout(1000);
     for (const step of [['statements', '4-step1', 'bank-flow-files'], ['all', '5-step3', 'bank-flow-month-row'], ['months', '6-step4', 'bank-flow-month-row']]) {
       await page.click(id('bank-flow-step-' + step[0]));
@@ -101,9 +101,9 @@ async function home(page) {
     await page.click('[data-testid^="bank-flow-cell-"][data-testid$="-2026-11"]');
     await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
     await page.waitForTimeout(5000);
-    groups = flat((await page.locator(id('bank-group')).allInnerTexts()).join(' ; '));
+    lines = (await page.locator(id('bank-flow-line')).allInnerTexts()).map(flat);
     await shot(page, '8-from-year');
-    ok(/MILK BAR 2 lines/.test(groups) && !/CAR WASH/.test(groups), 'the November cell opens November (saw ' + groups + ')');
+    ok(lines.length === 4 && lines.some((one) => /MILK BAR/.test(one)) && !lines.some((one) => /CAR WASH/.test(one)), 'the November cell opens November (saw ' + lines.join(' ; ') + ')');
     await page.goBack();
     await page.waitForTimeout(3000);
     ok((await page.locator(id('bank-flow-year-page')).count()) === 1, 'Back returns to the months');

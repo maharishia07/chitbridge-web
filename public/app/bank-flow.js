@@ -153,7 +153,7 @@ function bflStepBody(data, account, month, tab) {
     const files = bflFilesOf(data, account, month);
     return '<div data-testid="bank-flow-files">' + (files.length ? files.map((file) => '<p>' + bkstE(txf('Statement {from} to {to}', { from: bkDate(file.period_from), to: bkDate(file.period_to) })) + '</p>').join('') : '<p class="pe-note">' + bkstE(tx('No statement')) + '</p>') + bhtStatementsHtml(account) + '</div>';
   }
-  if (tab === 'needs' || tab === 'guessed') return (typeof bflPickHtml === 'function' ? bflPickHtml(account, month) : '') + bhtLinesHtml(account);
+  if (tab === 'needs' || tab === 'guessed') return typeof bflStepHtml === 'function' ? bflStepHtml(account, month) : bhtLinesHtml(account);
   const row = bhcRows(data, account).filter((one) => one.month === month)[0];
   return row ? '<div data-testid="bank-flow-month-row">' + bhtMonthRow(account, row) + '</div>' : '<p class="pe-note">' + bkstE(tx('No statement')) + '</p>';
 }

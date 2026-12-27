@@ -34,3 +34,8 @@
 .bfl-figures { font-weight: 600; font-variant-numeric: tabular-nums; }
 .bfl-common { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 8px; }
 .bfl-table tr.is-asked td { background: color-mix(in srgb, var(--amber, #b7791f) 16%, transparent); }
+.bfl-pick .bfl-scroll { max-height: none; overflow: visible; }
+.bfl-bar { position: sticky; bottom: 0; z-index: 3; background: var(--paper, #FFFDF7); border-top: 1px solid var(--line, #E6DCC4); padding: 4px 0; }
+.bfl-bar p { margin: 4px 0; }
+.bfl-sel { max-width: 16em; }
+@media (max-width: 700px) { .bfl-lines tr.bfl-card-row { display: block; } .bfl-sel { max-width: 100%; } }
