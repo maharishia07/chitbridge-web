@@ -20,6 +20,7 @@
     '#bk_print_sheet table{width:100%;border-collapse:collapse}#bk_print_sheet thead{display:table-header-group}#bk_print_sheet tr{break-inside:avoid;page-break-inside:avoid}' +
     '#bk_print_sheet th,#bk_print_sheet td{padding:2px 4px;border-bottom:1px dotted;text-align:left;vertical-align:baseline}#bk_print_sheet .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}' +
     '#bk_print_sheet th.top{border:0;padding:0 0 1px;font-weight:400}#bk_print_sheet th.top.name{font-size:14px;font-weight:700}#bk_print_sheet th.top.title{font-size:12px;font-weight:700}' +
+    '#bk_print_sheet th.top.warn{font-weight:700;border:1px solid;padding:3px 4px}' +
     '#bk_print_sheet tr.cols th{border-bottom:1px solid;padding-top:6px}#bk_print_sheet tr.strong td{font-weight:700}#bk_print_sheet tr.total td{border-top:1px solid}}';
 
   /** one cell's words as the screen says them: the drill arrow and the change dot are not for paper */
@@ -38,6 +39,20 @@
     var strong = total || /(^| )bk-(tot|sub|sec|grp)( |$)/.test(row.className);
     return '<tr class="' + (strong ? 'strong' : '') + (total || /(^| )bk-tot( |$)/.test(row.className) ? ' total' : '') + '">' + cells + '</tr>';
   }
+  /** what the statement's own screen says is wrong or missing, in the screen's words ('' when all is well): read off the page, nothing is worked out again. Each list: the first mark that speaks wins */
+  var TB_SAYS = [['tb-balanced'], ['tbr-noopen']], BS_SAYS = [['bsf-unbalanced', 'bsp-verdict', 'bs-balanced']], MONTHS_SAY = [['bsp-verdict', 'bsf-unbalanced', 'bs-balanced']];
+  function screenSays(body, marks) {
+    var said = (marks || []).map(function (names) {
+      for (var at = 0; at < names.length; at++) {
+        var mark = '[data-testid="' + names[at] + '"]';
+        var node = body.querySelector(mark) || (doc.querySelector && doc.querySelector(mark)); /* the verdict may stand on the page's title line */
+        var words = node && node.getAttribute && node.getAttribute('data-testid') === names[at] ? String(node.textContent || '').trim() : '';
+        if (words) return words.charAt(0) === '\u2713' ? '' : words;
+      }
+      return '';
+    });
+    return said.filter(Boolean).join(' \u00b7 ');
+  }
   /** the profit and loss on screen (its table, its own range), or null */
   function profitOnScreen(body) {
     var table = body.querySelector('[data-testid="pl-cols-table"],[data-testid="pl-table"]'), reply = (root.BK || {}).plLast;
@@ -48,7 +63,7 @@
   /** the balance sheet's month table: from its first month with books to its last */
   function monthsOnScreen(months, sheetReply) {
     var heads = months.tHead.rows[0].cells;
-    return { table: months, name: root.tx('Balance sheet'), when: cellWords([].slice.call(heads, 1, -1).filter(function (head) { return !head.getAttribute('data-before'); })[0] || heads[1]) +' ' + root.tx('to') + ' ' + cellWords(heads[heads.length - 2]), currency: sheetReply.currency };
+    return { table: months, says: MONTHS_SAY, name: root.tx('Balance sheet'), when: cellWords([].slice.call(heads, 1, -1).filter(function (head) { return !head.getAttribute('data-before'); })[0] || heads[1]) +' ' + root.tx('to') + ' ' + cellWords(heads[heads.length - 2]), currency: sheetReply.currency };
   }
   /** a chart stands over a hidden sheet */
   function sheetHidden(table) {
@@ -58,7 +73,7 @@
   /** the trial balance on screen; null when it is not drawn */
   function trialOnScreen(body) {
     var total = body.querySelector('[data-testid="tb-dr"]'), books = root.BK || {}, reply = books.tbLast;
-    if (total && reply && total.closest('table')) return { table: total.closest('table'), name: root.tx('Trial balance'), day: root.bkShownAsAt(reply), currency: reply.currency };
+    if (total && reply && total.closest('table')) return { table: total.closest('table'), says: TB_SAYS, name: root.tx('Trial balance'), day: root.bkShownAsAt(reply), currency: reply.currency };
     return null;
   }
   /** the statement on screen: its table, its name and its day; null when neither statement is drawn */
@@ -70,7 +85,7 @@
     var months = body.querySelector('[data-testid="bs-months-table"]');
     if (months && sheetReply) return monthsOnScreen(months, sheetReply);
     if (sheetHidden(table)) return null; /* the screen is printed, never the sheet behind the chart */
-    if (sheetReply) return { table: table, name: root.tx('Balance sheet'), day: root.bkBsShownDay(sheetReply), currency: sheetReply.currency };
+    if (sheetReply) return { table: table, says: BS_SAYS, name: root.tx('Balance sheet'), day: root.bkBsShownDay(sheetReply), currency: sheetReply.currency };
     var profitAndLoss = profitOnScreen(body);
     if (profitAndLoss) return profitAndLoss;
     return trialOnScreen(body);
@@ -99,7 +114,7 @@
     var owner = whose();
     return (columns > 8 ? '<style>@page{size:A4 landscape;margin:10mm}</style>' : '<style>@page{size:A4 portrait;margin:12mm}</style>') +
       '<table><thead>' + top('name', owner.name) + top('title', page.when ? page.name + ' ' + page.when : page.name + ' ' + root.tx('as at') + ' ' + root.bkDate(page.day)) +
-      top('facts', owner.facts) + top('currency', root.bkAmountsIn(page.currency)) + heads + '</thead><tbody>' + body.join('') + totals.join('') + '</tbody></table>';
+      top('facts', owner.facts) + top('currency', root.bkAmountsIn(page.currency)) + top('warn', screenSays(doc.getElementById('bk_body'), page.says)) + heads + '</thead><tbody>' + body.join('') + totals.join('') + '</tbody></table>';
   }
   /** take the sheet away */
   function clear() {
