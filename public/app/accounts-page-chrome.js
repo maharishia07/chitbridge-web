@@ -147,7 +147,7 @@ function taxNavHid(active) {
 /** is a menu group folded: not the open view's group, and the device's own choice, else (F-54: no choice made yet + a short window) only the open view's group is open so the whole menu fits 1366×768 */
 function navGroupShut(text, ids, active, fold) {
   if (!text || ids.indexOf(active) >= 0) return false;
-  return text in fold ? !!fold[text] : window.innerHeight < 820 && window.innerWidth > 760;
+  return text in fold ? !!fold[text] : text !== 'Books' && window.innerHeight < 820 && window.innerWidth > 760; /* Books stays open on a short window: Bank at its head must show (Athi, 2026-12-27) */
 }
 /** the menu ids of one group that are drawn: Dues is left out when the Outstandings twin shows it (UX-211), the return entry when the shop owes no return (AU4-06) */
 function navIdsShown(ids, active, duesHidden) {
