@@ -45,8 +45,7 @@
   }
   /** this page's signed-in call, for a page that hands none over */
   function ownCall(method, path, body) {
-    var session = {};
-    try { session = JSON.parse(root.localStorage.getItem('cb_sess') || 'null') || {}; } catch (failure) { if (root.cbQuiet) root.cbQuiet('add-client:sess', failure); }
+    var session = root.cbStoreRead('cb_sess', {}, { json: true, where: 'add-client:sess' }) || {};
     var base = root.CBApiBase ? root.CBApiBase.get() : root.CB_API || '';
     return root.fetch(base + path, { method: method, cache: 'no-store', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.token }, body: body ? JSON.stringify(body) : undefined }).then(function (reply) {
       return reply.json().catch(function (failure) { if (root.cbQuiet) root.cbQuiet('add-client:json', failure); return {}; }).then(function (answer) {
