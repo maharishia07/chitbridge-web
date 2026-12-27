@@ -19,6 +19,7 @@ const sandbox = vm.createContext({
   ovMoney: money, peMoney: money, bkMinorText: (minor) => (minor / 100).toFixed(2), peTaxWord: () => 'GST',
   CBLocale: { date: (ms, how) => new Date(ms).toLocaleDateString('en-AU', Object.assign({ timeZone: 'UTC' }, how)) }
 });
+vm.runInContext(liftFns('public/app/helpers.js', ['shopDay']), sandbox); /* the page's own day writer, not a copy of it */
 vm.runInContext(liftFns('public/app/cap-books-overview.js', ['ovOwesEarlier', 'ovOwedPart', 'ovOwedParts']), sandbox);
 vm.runInContext(liftFns('public/app/cap-period-close.js', ['peReturnToPay', 'peToPayParts', 'peToPayWords', 'peToPayCopyLines']), sandbox);
 

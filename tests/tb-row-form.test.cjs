@@ -21,6 +21,10 @@ Object.assign(global, {
   bkTbTotalRowHTML: (reply) => '<tr><td>T' + reply.total_dr_minor + '</td></tr>', bkTbLegend: () => 'LEGEND', bkOverNote: () => 'OVER',
   bkTable: (heads, rows, total) => '<table>' + heads.map((h) => h.t).join('|') + rows + total + '</table>'
 });
+/* the panel's buttons are the real top row's: the stand-in above keeps only the row's own drawing */
+const stood = global.CBTopRow;
+stood.pickButton = require(path.join(__dirname, '../public/app/top-row.js')).pickButton;
+global.CBTopRow = stood;
 const form = require(path.join(__dirname, '../public/app/books-tb-row.js'));
 
 /* ── the switch ── */
