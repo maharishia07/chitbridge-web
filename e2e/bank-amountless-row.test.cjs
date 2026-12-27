@@ -3,7 +3,13 @@
  * CARD  16-finance/bank-reconciliation-and-bank-rail */
 'use strict';
 // @type: logic
-const test = require('node:test'), assert = require('node:assert');
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
+/* the reader wants the country packs loaded first, as a page loads them */
+const sandbox = { console };
+sandbox.window = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'engine', 'tax.js'), 'utf8'), sandbox);
+globalThis.CBRegulation = sandbox.CBRegulation;
 const recon = require('../public/engine/bank-recon.js');
 require('../public/app/bank-preview-check.js');
 const read = (rows) => globalThis.CBBankPreviewCheck.parse(recon, 'Date,Description,Debit,Credit,Balance\n' + rows.join('\n'), { format: 'auto', country: 'AU', currency: 'AUD' });

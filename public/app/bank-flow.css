@@ -22,7 +22,8 @@
 .bfl-points button,.bfl-months button{display:flex;flex-direction:column;align-items:center}
 .bfl-months button{border-color:var(--line,#E6DCC4)}
 .bfl-step{flex:1 1 150px;border-color:var(--line,#E6DCC4)}
-.bfl-step.is-on{background:var(--green,#1F5F5B);color:#fff}
+/* the shared button look sits later and is as specific: the pressed step must win */
+.bfl .bfl-steps button.bfl-step.is-on{background:var(--green,#1F5F5B)!important;color:#fff!important;border-color:var(--green,#1F5F5B)}
 @media (max-width:700px){.bfl-graph{display:none}.bfl-table:not(.bfl-lines) th:nth-child(2){display:none}}
 .bfl-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3, 12px); margin-bottom: var(--sp-3, 12px); }
 .bfl-tiles > div { border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px; background: var(--card); }
