@@ -66,9 +66,15 @@ W.run('pl-compare', async (w) => {
     const errs = []; page.on('pageerror', (e) => errs.push(String(e && e.message || e)));
     await w.step(vp.width + '-quarters', 'Compare by quarters: four columns, the change between them, the running one to date, at ' + vp.width, async () => {
       await page.goto(w.base + '/accounts.html#pl');
-      await page.waitForSelector('[data-testid="cmp-by"]', { timeout: 30000 });
-      await page.locator('[data-testid="cmp-by"]').click({ timeout: 8000 });
-      await page.locator('[data-testid="cmp-by-quarter"]').click({ timeout: 8000 });
+      await page.waitForSelector('[data-testid="cmp-bar"]', { timeout: 30000 });
+      await page.waitForTimeout(800);
+      if (vp.width < 620) { /* a phone: the choices stand behind one button */
+        await page.locator('[data-testid="cmp-sheet"]').click({ timeout: 8000 });
+        await page.locator('select[data-testid="cmp-by"]').selectOption('quarter');
+      } else {
+        await page.locator('[data-testid="cmp-by"]').click({ timeout: 8000 });
+        await page.locator('[data-testid="cmp-by-quarter"]').click({ timeout: 8000 });
+      }
       await page.waitForSelector('[data-testid="pl-cols-table"] .cmp-chg', { timeout: 15000 });
       await page.waitForTimeout(600);
       const s = await page.evaluate(() => ({

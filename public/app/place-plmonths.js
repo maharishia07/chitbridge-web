@@ -181,7 +181,10 @@
   /** months or quarters as columns when the reply carries more than one; else the whole period's own table */
   function tableHTML(reply) {
     var currency = reply.currency, comparison = reply.compare;
-    if (reply.count && root.CBCompare) return root.plcTable(reply, reply.columns, currency, root.CBCompare.look(reply, look(reply)));
+    if (reply.count && root.CBCompare) {
+      var shown = root.CBCompare.trim(reply); /* the empty years before the books are left out, and said once */
+      return root.plcTable(shown, shown.columns, currency, root.CBCompare.look(shown, look(reply))) + root.CBCompare.note(shown);
+    }
     if (reply.columns && reply.columns.length > 1) return root.plcTable(reply, reply.columns, currency, look(reply));
     return '<div class="bk-scroll"><table class="bk-st" data-testid="pl-table">' + root.bkPlHeadHTML(comparison) + '<tbody>' + root.bkPlTableRows(reply, comparison, currency) + '</tbody></table></div>';
   }
@@ -292,6 +295,7 @@
     part.innerHTML = tableHTML(reply);
     if (!months) root.bkPlHideShare(part, reply);
     dress(part);
+    if (reply.count && root.CBCompare) root.CBCompare.newest(part);
     if (reply.compare && !months) root.bkExplainPaint(body);
   }
 
