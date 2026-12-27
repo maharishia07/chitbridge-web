@@ -28,7 +28,7 @@ async function rdEvidence(gathering, typed, file) {
   if (!file) return { ref: typed, attached: false };
   // a SELF-CHIT is the evidence record on the rail (governed + provenanced like any chit); the file is put on it, best effort
   var subject = 'Clearance — ' + (gathering.title || gathering.doc) + (typed ? ' (' + typed + ')' : '');
-  var reply = await api('createChit', { body: { recipients: [{ name: 'self', role: 'to' }], manual_subject: subject, subject: subject, purpose: 'general', line_items: [] } });
+  var reply = await CBChitSend.mint({ recipients: [{ name: 'self', role: 'to' }], manual_subject: subject, subject: subject, purpose: 'general', line_items: [] }); /* the one mint (app/chit-send.js) */
   var chitId = reply && reply.chit_id;
   var attached = await gatherAttach(chitId, file);
   return { ref: attached ? chitId : typed || rdKeptRef(paper, null, '') || '', attached: attached };
