@@ -297,9 +297,9 @@ W.run('books-grant', async (w) => {
   await w.step('D8', 'the auditor · a trial balance that does not balance says so on its own line, above the choices, in large words; one that balances has its chip in the row of choices', async () => {
     const at = () => page.evaluate(() => { const chip = document.querySelector('[data-testid="tb-balanced"]'), row = document.querySelector('[data-testid="tbr-row"]'), c = chip.getBoundingClientRect(), r = row.getBoundingClientRect(); return { words: chip.textContent.trim(), size: parseFloat(getComputedStyle(chip).fontSize), own: !!chip.closest('.tbr-alarm'), above: c.bottom <= r.top + 1, shown: c.width > 1 && c.top >= 0 && c.bottom <= window.innerHeight }; });
     await page.setViewportSize(WIDE); await openBooks(); await doorPress('tb', T('tb-balanced')); await page.waitForTimeout(400);
-    const good = await at(); await page.screenshot({ path: path.join(__dirname, 'shots', 'd8-balanced-1366.png') });
+    const good = await at(); await page.screenshot({ path: require('path').join(__dirname, 'shots', 'd8-balanced-1366.png') });
     S.off = true; await openBooks(); await doorPress('tb', T('tb-balanced')); await page.waitForTimeout(400);
-    const bad = await at(); await page.screenshot({ path: path.join(__dirname, 'shots', 'd8-not-balanced-1366.png') });
+    const bad = await at(); await page.screenshot({ path: require('path').join(__dirname, 'shots', 'd8-not-balanced-1366.png') });
     S.off = false; await page.setViewportSize(NARROW);
     return { ok: /balances/.test(good.words) && !good.own && /does not balance/.test(bad.words) && bad.own && bad.above && bad.shown && bad.size > good.size, saw: 'balanced ' + JSON.stringify(good) + ' | not ' + JSON.stringify(bad) };
   });
