@@ -71,7 +71,7 @@ of file each thing is; this says what already does the job.
 | 85 | `record` | `access-events.js` | write one access-event row for a change (before/after per field), inside a savepoint when the caller hands in  |
 | 85 | `refuse` | `bank-rec-signoff.js` | a refusal in words (422); `code` names the kind when it is not the general one |
 | 83 | `note` | `dbwatch.js` |  |
-| 82 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
+| 83 | `party` | `mint.js` | passed through untouched, because they legitimately differ per path. |
 | 81 | `holds` | `assign-register.js` | ONE statement; the switch rides in it: |
 | 80 | `paint` | `attach-ui.js` | atts = o.atts ·· null; |
 | 80 | `write` | `bank-rules.js` | write: |
@@ -135,9 +135,9 @@ of file each thing is; this says what already does the job.
 | 52 | `next` | `cap-stock.js` | the next level: |
 | 52 | `shown` | `bank-rec-log.js` | a stored row → what the caller reads: |
 | 51 | `kept` | `cb-lock.js` | a kept value, or null |
+| 51 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
 | 50 | `said` | `cap-books-focus.js` | a word as the screen's language says it |
 | 50 | `says` | `adopt.js` |  |
-| 50 | `known` | `knownerr.js` | known(err) → { status, body } · null: |
 | 49 | `changes` | `bank-rules.js` | does this act change what the newest row says? a repeat writes nothing (an equal teach with no higher largest  |
 | 48 | `modal` | `app.html` |  |
 | 48 | `note` | `books-ledger-window.js` | a short state of the window: |
