@@ -117,6 +117,7 @@ const opened = async (read) => {
   ok('a wider read that fails keeps the old view and says so');
   /* grouped: the heading names the group and each group draws one line (the four group functions once went missing in a move, and no case grouped) */
   global.document.getElementById = () => kept;
+  global.document.querySelector = () => null;
   global.bkDrillReadAll = () => Promise.resolve(Object.assign({ account: { name: 'Bank' } }, reply));
   global.bookForm = () => true;
   await global.CBLedgerWindow.open('1500', '2026-07-01', '2026-12-25', null);
