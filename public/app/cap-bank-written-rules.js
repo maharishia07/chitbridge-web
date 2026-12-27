@@ -114,9 +114,13 @@ function bkwWhen() {
 function bkwAnswer(line) {
   const chosen = bkwField('bkw_post').split('|');
   if (!chosen[1]) return { why: tx('Choose what the rule posts.') };
-  const given = { kind: chosen[0], account: chosen[1], tax_kind: bkwField('bkw_tax') || undefined };
-  const made = CBBankEntry.resolve(line.stmt, given, bkwEngineOpts());
-  const answer = made && made.event ? bkrFlatAnswer({ event: made.event }) : null;
+  const tax = bkwField('bkw_tax');
+  if (document.getElementById('bkw_tax') && !tax && chosen[0] !== 'transfer') return { why: tx('Say the tax kind the rule posts with.') };
+  const given = { kind: chosen[0], account: chosen[1] };
+  if (tax && chosen[0] !== 'transfer') given.tax_kind = tax;
+  const pack = CBRegulation.resolve({ country: bkbCountry() }),
+    made = CBBankEntry.eventOfAnswer(given, !line.in, pack, bkwEngineOpts()); /* the entry's kind words and ids only: the figures are each line's own */
+  const answer = made && made.event ? bkrFlatAnswer({ event: JSON.parse(JSON.stringify(made.event)) }) : null;
   return answer ? { answer } : { why: (made && made.why) || tx('This answer cannot be kept as a rule.') };
 }
 async function bkwSave() {
