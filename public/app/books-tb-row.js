@@ -13,11 +13,21 @@
   var SORTS = { code: 'code', ledger: 'name', debit: 'dr_minor', credit: 'cr_minor' };
   var order = { by: 'code', dir: 1 }; /* this visit only */
   var last = null; /* what was painted last: a press on a heading draws it again, without a second read */
-  var COMPARE = [['none', 'No comparison'], ['month', 'Month before'], ['year', 'Last year'], ['trend', '12-month trend'], ['side', '12 months'], ['quarters', '4 quarters']];
+  var COMPARE = [['none', 'No comparison'], ['open', 'Opening to closing'], ['month', 'Month before'], ['year', 'Last year'], ['trend', '12-month trend'], ['side', '12 months'], ['quarters', '4 quarters']];
 
   /** is the new form on for this device (the shared top row has to be on the page) */
   function on() {
     return typeof root.bookForm === 'function' && !!root.bookForm('tbrow') && !!root.CBTopRow;
+  }
+  /** Opening to closing picked, with its part on the page */
+  function opening() {
+    return root.BK.tbCmp === 'open' && !!root.CBTbPeriod;
+  }
+  /** what the read asks: Opening to closing carries its first day and no comparison; every other pick is today's question */
+  function query(asOf) {
+    if (!on() || !opening()) return { asOf: asOf, compare: root.bkTbKind() };
+    root.BK.tbFrom = root.CBTbPeriod.fit(root.BK.tbFrom, asOf);
+    return { asOf: asOf, from: root.BK.tbFrom, compare: 'none' };
   }
   /** before the read: the page opens with no comparison until one is picked */
   function prepare() {
@@ -28,6 +38,7 @@
   }
   /** the day box: today and each month end, or another day typed */
   function dayMenu(asOf) {
+    if (opening()) return { key: 'day', label: root.bkDate(root.BK.tbFrom) + ' – ' + root.bkDate(asOf), panel: root.CBTbPeriod.panel(root.BK.tbFrom, asOf), testid: 'tbr-day' };
     var list = root.bkTbDays(asOf).map(function (day) { return pickButton('day', day, root.bkTbDayWords(day), day === asOf, 'BKS004-S01'); }).join('');
     var other = '<label style="display:flex;gap:8px;align-items:center;padding:6px 10px">' + root.esc(root.tx('Another day')) + ' <input type="date" data-cbsid="BKS004-S01" data-testid="tbr-date" data-tbr-date max="' + root.esc(root.bkToday()) + '" value="' + root.esc(asOf) + '"></label>';
     return { key: 'day', label: root.bkTbDayWords(asOf), panel: list + other, testid: 'tbr-day' };
@@ -41,7 +52,7 @@
   }
   /** "Only what changed": only while a comparison of one earlier day stands */
   function onlyTick() {
-    if (root.BK.tbCmp !== 'month' && root.BK.tbCmp !== 'year') return '';
+    if (['month', 'year', 'open'].indexOf(root.BK.tbCmp) < 0) return '';
     return '<label class="tbr-only"><input type="checkbox" data-cbsid="BKS004-S03" data-testid="tbr-only" data-tbr-only' + (root.BK.tbShowOnly === 'moved' ? ' checked' : '') + '> ' + root.esc(root.tx('Only what changed')) + '</label>';
   }
   function headHtml(read) {
@@ -78,8 +89,9 @@
   /** the lines in the order the headings say; only the order changes, never a figure */
   function sorted(rows) {
     var field = SORTS[order.by], number = order.by === 'debit' || order.by === 'credit';
+    var value = opening() && root.CBTbPeriod.values[order.by];
     return rows.slice().sort(function (one, two) {
-      var a = number ? Number(one[field] || 0) : String(one[field] || ''), b = number ? Number(two[field] || 0) : String(two[field] || '');
+      var a = value ? value(one) : number ? Number(one[field] || 0) : String(one[field] || ''), b = value ? value(two) : number ? Number(two[field] || 0) : String(two[field] || '');
       return (a < b ? -1 : a > b ? 1 : 0) * order.dir;
     });
   }
@@ -103,27 +115,53 @@
   function printedDay(read) {
     return '<div class="tbr-printed" role="heading" aria-level="2" data-testid="tbr-heading">' + root.esc(root.txf('Trial balance as at {d}', { d: root.bkDate(root.bkShownAsAt(read.reply) || read.asOf) })) + '</div>';
   }
+  /** Opening to closing: the server's columns, the lines that changed when asked, its own totals */
+  function periodTable(read) {
+    var reply = read.reply;
+    if (!reply.from) return '<p data-testid="tbr-noopen">' + root.esc(root.tx('The opening figures could not be read.')) + '</p>';
+    var all = reply.rows || [], shown = root.BK.tbShowOnly === 'moved' ? all.filter(root.CBTbPeriod.changed) : all;
+    var days = { from: reply.from, asOf: read.asOf, currency: read.currency, reply: reply };
+    var heads = root.CBTbPeriod.heads(days).map(function (column) { return sortHead(column.key, column.words, column.num); });
+    var rows = sorted(shown).map(function (row) { return root.CBTbPeriod.rowHtml(days, row); }).join('');
+    return root.bkTable(heads, rows, root.CBTbPeriod.total(days, all.length - shown.length), 'bk-tbm bk-tbm-series');
+  }
   function html(read) {
+    if (opening()) return page(read, periodTable(read));
     var heads = [sortHead('code', root.tx('Code')), sortHead('ledger', root.tx('Ledger')), sortHead('debit', root.tx('Debit'), 1), sortHead('credit', root.tx('Credit'), 1)].concat(compareHeads(read));
     var rows = sorted(read.moved.rows).map(function (row) { return rowHtml(read, row); }).join('');
-    return root.bkStmtCss() + '<div class="tbr" data-testid="tbr">' + headHtml(read) + printedDay(read) + '<div data-tbr-above></div><div class="tbr-list">' +
-      root.bkTable(heads, rows, root.bkTbTotalRowHTML(read.reply, read.currency, read.comparison, read.moved.hidden), root.bkTbTableClass(read.monthly)) +
-      '</div>' + root.bkTbPhoneCompareStyle(read.comparison) + noteUnder(read) + '</div>';
+    return page(read, root.bkTable(heads, rows, root.bkTbTotalRowHTML(read.reply, read.currency, read.comparison, read.moved.hidden), root.bkTbTableClass(read.monthly)));
+  }
+  function page(read, table) {
+    return root.bkStmtCss() + '<div class="tbr" data-testid="tbr">' + headHtml(read) + printedDay(read) + '<div data-tbr-above></div><div class="tbr-list">' + table +
+      '</div>' + (opening() ? '' : root.bkTbPhoneCompareStyle(read.comparison) + noteUnder(read)) + '</div>';
   }
   /** the file in the order the screen shows: today's writer reads the answer last read, handed to it with its lines in that order for this one export */
   function csv() {
     var held = root.BK.tbLast;
     if (held) root.BK.tbLast = Object.assign({}, held, { rows: sorted(held.rows || []) });
     try {
+      if (opening() && held && held.from) return root.bkSaveCsv('trial-balance-' + held.from + '-to-' + root.BK.tbDayShown + '.csv', root.CBTbPeriod.csv(held, root.BK.tbShowOnly === 'moved' ? root.BK.tbLast.rows.filter(root.CBTbPeriod.changed) : root.BK.tbLast.rows));
       root.bkTbExport({ value: 'csv', getAttribute: function () { return 'tb'; } });
     } finally {
       root.BK.tbLast = held;
     }
   }
+  function days(from, to) {
+    root.BK.tbFrom = from;
+    return root.bkTbSet('day', to);
+  }
+  /** the two typed days: read only when both are whole and in one year, else the box says why */
+  function typedDays(body) {
+    var from = body.querySelector('[data-tbr-from]').value, to = body.querySelector('[data-tbr-to]').value;
+    var why = root.CBTbPeriod.refusal(from, to, root.bkToday());
+    if (why) body.querySelector('[data-testid="tbr-days-said"]').textContent = why;
+    else days(from, to);
+  }
   function pick(key, value) {
     if (key === 'day') return root.bkTbSet('day', value);
+    if (key === 'period') return days(value.split('|')[0], value.split('|')[1]);
     if (key === 'compare') {
-      if (value !== 'month' && value !== 'year') root.BK.tbShowOnly = 'all';
+      if (['month', 'year', 'open'].indexOf(value) < 0 || value === 'open') root.BK.tbShowOnly = 'all';
       return root.bkTbSet('compare', value);
     }
     if (value !== 'csv') return root.print();
@@ -146,6 +184,7 @@
       if (!event.target.closest) return;
       var head = event.target.closest('[data-tbr-sort]');
       if (head) return reorder(body, head.getAttribute('data-tbr-sort'));
+      if (event.target.closest('[data-tbr-days]')) return typedDays(body);
       if (event.target.closest('button,a,input,label,select')) return;
       var line = event.target.closest('.tbr-list tbody tr'), open = line && line.querySelector('.bk-dl');
       if (open) open.click();
@@ -160,6 +199,7 @@
   }
   function paint(body, read) {
     last = read;
+    root.BK.tbDayShown = read.asOf;
     body.innerHTML = html(read);
     Array.prototype.forEach.call(body.querySelectorAll('[data-on]'), function (button) { button.closest('th').setAttribute('aria-sort', button.getAttribute('data-on')); });
     var box = body.querySelector('.tbr-head');
@@ -168,6 +208,6 @@
     placeBank(body, read);
   }
 
-  root.CBTbRow = { on: on, prepare: prepare, paint: paint, html: html, pick: pick };
+  root.CBTbRow = { on: on, prepare: prepare, query: query, paint: paint, html: html, pick: pick };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBTbRow;
 })(typeof window !== 'undefined' ? window : globalThis);

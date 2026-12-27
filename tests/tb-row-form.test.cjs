@@ -94,6 +94,34 @@ form.pick('get', 'csv');
 assert.deepStrictEqual(written, ['1300', '1500']);
 assert.strictEqual(global.BK.tbLast, held, 'the answer read is put back as it was');
 
+/* ── Opening to closing: the days asked, the server's figures drawn, nothing added up ── */
+Object.assign(global, { bkYearStart: () => 7, bkFyFrom: () => '2026-07-01', bkBooksStartMonth: () => '2026-07', bkMoney: (minor) => 'M' + minor, bkKind: null, bkTbKind: () => 'last_year', bkDrillLink: (code, name, tid, from, to) => '<a data-testid="tb-open-' + code + '" data-from="' + from + '" data-to="' + to + '">' + name + '</a>', bkTbCsvMoney: (minor) => String(minor), bkCsvCell: (cell) => String(cell) });
+const period = require(path.join(__dirname, '../public/app/books-tb-period.js'));
+global.BK.tbCmp = 'open';
+global.BK.tbShowOnly = 'all';
+global.BK.tbFrom = '';
+assert.deepStrictEqual(form.query('2026-12-27'), { asOf: '2026-12-27', from: '2026-12-01', compare: 'none' }, 'the month so far, until another period is picked');
+assert.strictEqual(period.fit('2026-06-01', '2026-12-27'), '2026-12-01', 'a first day of another year is never asked');
+const offered = period.list('2026-12-27');
+assert.deepStrictEqual(offered.slice(-3).map((item) => item.from + ' ' + item.to), ['2026-10-01 2026-12-27', '2026-07-01 2026-09-30', '2026-07-01 2026-12-27'], 'this quarter, last quarter, this year to date');
+assert.strictEqual(offered.length, 9, 'six single months back to the books\' start, then three');
+assert.ok(period.refusal('2026-06-01', '2026-07-31', '2026-12-27') && !period.refusal('2026-07-01', '2026-07-31', '2026-12-27') && period.refusal('0002-07-01', '2026-07-31', '2026-12-27'), 'other days: whole, in order, one year');
+const figures = { from: '2026-12-01', shown_as_at: '2026-12-27', total_opening_dr_minor: 70, total_opening_cr_minor: 71, total_period_dr_minor: 30, total_period_cr_minor: 31, total_dr_minor: 80, total_cr_minor: 81, rows: [
+  { code: '1300', name: 'Customers', opening_dr_minor: 50, opening_cr_minor: 0, period_dr_minor: 30, period_cr_minor: 0, dr_minor: 80, cr_minor: 0 },
+  { code: '3000', name: 'Capital', opening_dr_minor: 0, opening_cr_minor: 20, period_dr_minor: 0, period_cr_minor: 0, dr_minor: 0, cr_minor: 20 }] };
+html = form.html(answer({ reply: figures }));
+assert.ok(/Opening B2026-12-01/.test(html) && /Closing B2026-12-27/.test(html), 'the columns name their days');
+['opening', 'debit', 'credit', 'closing'].forEach((key) => assert.ok(html.includes('data-tbr-sort="' + key + '"'), key + ' orders from its heading'));
+assert.ok(/data-testid="tb-opening">M20 Cr</.test(html) && /data-testid="tb-period-dr">–</.test(html), 'a side is said; nothing is a dash');
+assert.ok(html.includes('M70 Dr<br>M71 Cr') && html.includes('data-testid="tb-dr">M80<'), 'the totals are the server\'s own, never added here');
+assert.ok(html.includes('data-from="2026-12-01" data-to="2026-12-27"'), 'a line opens on the same days');
+global.BK.tbShowOnly = 'moved';
+html = form.html(answer({ reply: figures }));
+assert.ok(!html.includes('tb-open-3000') && html.includes('1 lines that did not move') === false && html.includes('tb-open-1300'), 'only what had a debit or a credit');
+global.BK.tbShowOnly = 'all';
+assert.ok(form.html(answer({ reply: { rows: [] } })).includes('could not be read'), 'a server without opening figures is said, never drawn as nothing');
+assert.strictEqual(period.csv(figures, figures.rows).split('\r\n')[2], '3000,Capital,0,20,0,0,0,20', 'the file holds the same columns');
+
 /* ── string layer ── */
 const words = (read('books-tb-row.js').match(/\btx\('[^'\\]+'/g) || []).map((call) => call.slice(4, -1))
   .concat(['No comparison', 'Month before', 'Last year', '12-month trend', '12 months', '4 quarters', 'Print', 'Print or save as PDF', 'CSV file (Excel opens it)', '✓ balances', '⚠ does not balance']);

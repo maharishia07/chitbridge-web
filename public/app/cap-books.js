@@ -4196,7 +4196,7 @@ async function bkTB(body) {
   await bkTbLineLoaded();
   if (window.CBTbRow) CBTbRow.prepare(); /* the one-row form opens with no comparison */
   try {
-    var reply = BK.tbLast = await api('booksTB', { query: { asOf: asOf, compare: bkTbKind() } }); /* the Export pick reads what is on screen */
+    var reply = BK.tbLast = await api('booksTB', { query: window.CBTbRow ? CBTbRow.query(asOf) : { asOf: asOf, compare: bkTbKind() } }); /* the Export pick reads what is on screen */
     var currency = reply && reply.currency;
     var comparison = bkTbComparison(reply); /* leader-compare #2: the same day last year, the server's read (null in the first year of the books), shown unless the person picks Compare: nothing (ACC-471) */
     var monthly = bkTbMonthly(comparison); var moved = bkTbMoved(reply, comparison); /* the 12 months draw their own columns; the line's file was awaited above */
