@@ -4306,10 +4306,12 @@ function bkStmtCss() {
 function bkStRow(cls, label, cells) {
   return '<tr class="' + cls + '"><td>' + label + '</td>' + cells.map(function (x) { return '<td class="num' + (x.wide ? ' bk-wide' : '') + '"' + (x.tid ? ' data-testid="' + x.tid + '"' : '') + '>' + x.v + '</td>'; }).join('') + '</tr>';
 }
+/** the quiet dot of a change over the threshold: a highlight that does not rest on colour */
+function bkOverDot(code) { return '<span class="bk-over-dot" data-cbsid="' + (code || 'BKS005-P02') + '" role="img" aria-label="' + esc(tx('Highlighted')) + '" title="' + esc(tx('Highlighted')) + '">●</span> '; }
 /** ASA 520: the Change cell: the server's signed amount, with a quiet dot when the server says it is over its threshold (row class bk-over carries the tint on a narrow screen) */
 function bkChange(minor, over, c, code, side) {
   if (minor == null) return bkFig(null, c);
-  return (over ? '<span class="bk-over-dot" data-cbsid="' + (code || 'BKS005-P02') + '" role="img" aria-label="' + esc(tx('Highlighted')) + '" title="' + esc(tx('Highlighted')) + '">●</span> ' : '') + esc((Number(minor) > 0 ? '+' : '') + bkMoney(minor, c) + (side ? '\u00a0' + tx(side) : ''));
+  return (over ? bkOverDot(code) : '') + esc((Number(minor) > 0 ? '+' : '') + bkMoney(minor, c) + (side ? '\u00a0' + tx(side) : ''));
 }
 /** the one line under the P&L that says what is highlighted, from the server's rule */
 function bkOverNote(rule, c, code, tid) {

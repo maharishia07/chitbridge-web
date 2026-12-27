@@ -216,7 +216,7 @@ W.run('books-grant', async (w) => {
     const head = await txt(T('bs-table')), dots = await marked('bs', 'dot'), tint = await marked('bs', 'tint'), note = await txt(T('bs-over-note')), a = await noScroll();
     const cash = await flatRow('bs', '1000'), loan = await flatRow('bs', '2000');
     /* the balance sheet heads the year-ago column with its real day (30 Jun 2025): the same column as "Last year" */
-    return { ok: /30 Jun 2025/.test(head) && /change/i.test(head) && /%/.test(head)&& dots.join() === '1000' && tint.join() === '1000' && /1,234[.]00/.test(cash) && /200[.]00/.test(cash) && /[+]₹1,034[.]00/.test(cash) && /[+]517[.]0%/.test(cash) && /[+]₹20[.]00/.test(loan) && /[+]4[.]2%/.test(loan) && !/●/.test(loan) && /Highlighted: change of 10% and .*1,000 or more/.test(note) && a.x, saw: 'dots ' + dots + ' tinted ' + tint + ' · ' + note + ' · Cash: ' + cash + ' · Loan: ' + loan + ' · no sideways ' + a.x };
+    return { ok: /30 Jun 2025/.test(head) && /change/i.test(head) && /%/.test(head)&& dots.join() === '1000' && tint.join() === '1000' && /₹1,234[.]00\s+₹200[.]00\s+●\s*₹1,034[.]00\s+517[.]0%/.test(cash) /* this sheet writes a rise without a sign and a fall with its minus */ && /₹500[.]00\s+₹480[.]00\s+₹20[.]00\s+4[.]2%/.test(loan) &&!/●/.test(loan) && /Highlighted: change of 10% and .*1,000 or more/.test(note) && a.x, saw: 'dots ' + dots + ' tinted ' + tint + ' · ' + note + ' · Cash: ' + cash + ' · Loan: ' + loan + ' · no sideways ' + a.x };
   });
   await w.step('A5', 'the auditor · a part the server refuses is said in words, not shown as an empty table', async () => {
     S.refuse = { path: '/api/books/bs', words: 'This part of the books is not open to an auditor.' };

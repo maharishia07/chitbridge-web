@@ -15,7 +15,7 @@ function world(on) {
   ctx.window = ctx;
   vm.createContext(ctx);
   ['engine/money.js', 'app/ui-money.js'].forEach((f) => vm.runInContext(src(f), ctx, { filename: f }));
-  vm.runInContext(['bkChangePct', 'bkSharePct', 'bkPctCell', 'bkFig', 'bkStRow', 'bkShownAsAt', 'bkBsShownDay', 'bkProfitWord', 'bkBsBalanced'].map(block).join('\n') + '\nfunction bkBsChart() { mounted++; }', ctx);
+  vm.runInContext(['bkChangePct', 'bkSharePct', 'bkPctCell', 'bkFig', 'bkOverDot', 'bkStRow', 'bkShownAsAt', 'bkBsShownDay', 'bkProfitWord', 'bkBsBalanced'].map(block).join('\n') + '\nfunction bkBsChart() { mounted++; }', ctx);
   vm.runInContext(src('app/books-bs-form.js'), ctx);
   return ctx;
 }
@@ -142,6 +142,9 @@ assert.ok(ctx.cbBsForm.nilEverywhere(line('1200', 'Empty', 0, 0, null)) && !ctx.
 const group = { code: 'CA', name: 'Current assets', amount_minor: 0, prior_month_minor: 10000, prior_year_minor: null };
 const moved = Object.assign({}, one, { groups: { assets: [group] }, assets: [line('1500', 'Bank', 0, 6000, null, { group: { code: 'CA' } }), line('1100', 'Debtors', 0, 4000, null, { group: { code: 'CA' } })], liabilities: [line('1500', 'Bank', 6000, 0, null)] });
 assert.ok(words(ctx.cbBsForm.tableHTML(moved)).includes('Total Current assets | A$0.00 | A$100.00 | -A$100.00 | — |'), words(ctx.cbBsForm.tableHTML(moved)));
-/* the server's highlight is taken for the column beside */
-assert.ok(ctx.cbBsForm.tableHTML(Object.assign({}, one, { assets: [line('1500', 'Bank', 50000, 1000, null, { month_change_minor: 49000, month_change_bp: 490000, month_change_over: true })] })).includes('bk-over'));
+/* the server's highlight is taken for the column beside: the row is tinted AND its change cell carries the dot (never colour alone), with the figure's own sign */
+const marked = ctx.cbBsForm.tableHTML(Object.assign({}, one, { assets: [line('1500', 'Bank', 50000, 1000, null, { month_change_minor: 49000, month_change_bp: 490000, month_change_over: true })] }));
+assert.ok(marked.includes('bk-over'));
+assert.ok(words(marked).includes('1500 · Bank | A$500.00 | A$10.00 | ● A$490.00 |'), words(marked));
+assert.equal((marked.match(/bk-over-dot/g) || []).length, 1, 'one dot, on the row the server marked: ' + words(marked));
 console.log('books-bs-form: ok');
