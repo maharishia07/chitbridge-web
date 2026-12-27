@@ -245,7 +245,7 @@
     addStyles();
     section.innerHTML = html(data);
     wire(section.querySelector('[data-testid="firmbank"]'), data, redraw);
-    if (root.CBBooksJournalsAll) root.CBBooksJournalsAll.button(section.querySelector('.bp-head'), section, redraw); /* the journals view's own button, after "Work list"; its file draws it only when the server has it on */
+    if (root.CBFirmJournals && root.CBFirmJournals.offer) root.CBFirmJournals.offer(section.querySelector('.bp-head'), section, redraw); /* the journals view's own button, after "Work list"; its file draws it only when the server has it on */
     return true;
   }
 
