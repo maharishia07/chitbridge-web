@@ -86,7 +86,8 @@ function bflOpen(data, account) {
 }
 /** a count never taken is not "not known" for good: one press opens step 2 of that month, which reads the statement and keeps the count */
 function bflToRead(data, account, testid) {
-  const found = bhcServerOpen(data, account), month = (found && found.unknown) || String((bflFiles(data, account)[0] || {}).period_to || '').slice(0, 7);
+  const newest = (list) => String(list.map((file) => file.period_to).sort().pop() || '').slice(0, 7), unsigned = bflFiles(data, account).filter((file) => !bkhFileSigned(account, file));
+  const month = newest(unsigned.filter((file) => file.open_lines === null)) || newest(unsigned) || newest(bflFiles(data, account)); /* the newest month not signed off */
   return bflPress('needs', account, month, bkstE(tx('press to read')), testid, 'bks-btn');
 }
 const bflSay = (testid, words) => {

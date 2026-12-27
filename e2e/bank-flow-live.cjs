@@ -142,8 +142,43 @@ async function home(page) {
     const diff = flat((await page.locator('[data-testid^="bank-flow-diff-"]').allInnerTexts())[0]), books = flat((await page.locator('[data-testid^="bank-flow-books-"]').allInnerTexts())[0]);
     ok(/10\.00/.test(books) && /231\.00/.test(diff), 'read again after Accept of the fee: books 10.00 overdrawn, difference 231.00 (saw ' + books + ' | ' + diff + ')');
 
-    await page.setViewportSize({ width: 390, height: 800 });
+    /* walk 27 Dec: five lines dated before the books start leave no line to tick; step 2 says so, never "in your books" */
+    const start = await page.evaluate(() => String((BKST.data && BKST.data.books_start) || '').slice(0, 10));
+    console.log('  .. the books start: ' + start);
+    const before = (days) => new Date(Date.parse(start + 'T00:00:00Z') - days * 86400000).toISOString().slice(0, 10);
+    const early = [5, 4, 3, 2, 1].map((days) => before(days));
+    await add(page, 'Date,Description,Debit,Credit,Balance\n' + early.map((day, at) => day.split('-').reverse().join('/') + ',OLD SUPPLIER ' + (at + 1) + ',9.00,,-' + (250 + 9 * at) + '.00').join('\n'), 'early.csv');
     await home(page);
+    await page.locator('[data-testid^="bank-flow-open-"]').first().click();
+    await page.waitForSelector(id('bank-flow-account'), { timeout: 30000 });
+    await page.waitForTimeout(3000);
+    await shot(page, '13-account-one-row');
+    ok((await page.locator('.bfl-points').count()) === 0, 'the account page has one row of month buttons');
+    await page.click(id('bank-flow-month-' + early[4].slice(0, 7)));
+    await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
+    await page.waitForTimeout(3000);
+    if (!(await page.locator(id('bank-flow-all-in')).count())) await page.click(id('bank-flow-step-needs'));
+    await page.waitForTimeout(6000);
+    await shot(page, '14-before-start');
+    const rest = await text(page, 'bank-flow-all-in');
+    ok(/lines? (is|are) from before your books start/.test(rest) && !/Every line/.test(rest) && (await page.locator(id('bank-flow-before-door')).count()) === 1, 'lines before the books start are said, with the press (saw ' + rest + ')');
+    await page.setViewportSize({ width: 390, height: 800 });
+    await shot(page, '14b-before-start-phone');
+    await home(page);
+    await shot(page, '9-phone');
+    ok(/^bank account$/.test(await text(page, 'bank-flow-label-accounts')), '1 bank account, not accounts');
+    await page.evaluate(() => { BKST.data.files.forEach((file) => { file.open_lines = null; }); bankStmtPaint(); });
+    await page.waitForTimeout(4000);
+    await shot(page, '15-press-to-read');
+    ok(/press to read/.test(await text(page, 'bank-flow-tile-open')), 'a count never taken is a press, not "not known" (saw ' + (await text(page, 'bank-flow-tile-open')) + ')');
+    await page.click(id('bank-flow-tile-read'));
+    await page.waitForSelector(id('bank-flow-month'), { timeout: 30000 });
+    await page.waitForTimeout(8000);
+    await shot(page, '16-pressed');
+    const pressed = await text(page, 'bank-flow-month');
+    ok(/December 2026/.test(pressed) && (await page.locator(id('bank-flow-line')).count()) > 0, 'the press reads the newest month not signed off, on step 2 with its lines (saw ' + pressed.slice(0, 120) + ')');
+    await home(page);
+    ok(/^\d+$/.test(await text(page, 'bank-flow-tile-open')), 'read once, the count stays on the start page (saw ' + (await text(page, 'bank-flow-tile-open')) + ')');
     await shot(page, '9-phone');
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll of the page at 390');
   } catch (failure) {
