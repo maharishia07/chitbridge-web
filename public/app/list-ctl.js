@@ -1352,7 +1352,7 @@ ctx.h = needsHTML(list) +
         ' ▾' +
         (ctx.fn ? ' <span class="badge">' + ctx.fn + '</span>' : '') +
         '</button>' +
-        (list.pop === 'filt' ? filtPop(list, ctx.o.toprow ? [] : ctx.sorts) : '') + /* a list with a top row says its order there */
+        (list.pop === 'filt' ? filtPop(list, ctx.o.toprow && !ctx.o.toprow.sortInFilters ? [] : ctx.sorts) : '') + /* a list with a top row says its order there, or keeps it in Filters */
         '</span>';
     }
     ctx.narrow = isNarrowList(list);

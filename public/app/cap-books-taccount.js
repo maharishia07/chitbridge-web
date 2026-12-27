@@ -108,7 +108,7 @@ function bkTContraHTML(line) {
 }
 /** a carried row (Balance b/d or c/d): the day, the words, the server's figure */
 function bkTCarryHTML(testId, day, words, amount, carry) {
-  return '<div class="tac-row' + (carry ? ' tac-carry' : '') + '" data-testid="' + testId + '"><span class="tac-d">' + esc(bkDate(day)) + '</span><span class="tac-w">' + (carry ? '<i>' + esc(tx(words)) + '</i>' : '<b>' + esc(tx(words)) + '</b>') + '</span><b class="num">' + esc(amount) + '</b></div>';
+  return '<div class="tac-row' + (carry ? ' tac-carry' : '') + '" data-testid="' + testId + '"><span class="tac-d">' + esc(window.CBLedgerT && window.CBLedgerT.on() ? window.CBLedgerT.day(day) : bkDate(day)) + '</span><span class="tac-w">' + (carry ? '<i>' + esc(tx(words)) + '</i>' : '<b>' + esc(tx(words)) + '</b>') + '</span><b class="num">' + esc(amount) + '</b></div>';
 }
 /** the rows of one side that scroll: the balance brought down first, then every line held */
 function bkTRowsHTML(reply, split, side, currency, mark) {

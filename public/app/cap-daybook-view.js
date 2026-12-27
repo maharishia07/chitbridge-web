@@ -286,7 +286,7 @@
   }
   /** what the list is given for its top row; nothing when the page keeps its row of view words */
   function topRow() {
-    return oneRow() ? { menus: function () { return [viewMenu()]; }, pick: function (key, value) { setMode(value); } } : null;
+    return oneRow() ? { sortInFilters: true /* the heads sort, and Filters lists the orders */, menus: function () { return [viewMenu()]; }, pick: function (key, value) { setMode(value); } } : null;
   }
   /** the row of view words above the list; '' when the views are a dropdown in the list's own line */
   function switchHTML() {
@@ -337,7 +337,7 @@
   /** the three columns the form adds: both sides by name, then the one amount */
   function columns(currency) {
     var accountColumn = function (key, label, field, testid) {
-      return { key: key, label: root.tx(label), prio: 1, keep: true, html: true, w: 200, maxw: 200, minw: 120, cell: function (entry) { return sideHTML(entry, field, testid); }, value: function (entry) { return side(entry, field).name; } };
+      return { key: key, label: root.tx(label), prio: 1, keep: true, html: true, w: oneRow() ? 110 : 200, maxw: oneRow() ? 110 : 200, minw: oneRow() ? 90 : 120, cell: function (entry) { return sideHTML(entry, field, testid); }, value: function (entry) { return side(entry, field).name; } };
     };
     var amount = { key: 'amount', label: root.tx('Amount') + (oneRow() ? ' ' + currency : ''), /* the currency once, in the head */ prio: 1, num: true, keep: true, html: true, w: 92, sort: 'amount', cell: function (entry) { var total = root.dayBookTotal(entry); return '<span data-testid="db-amount-' + root.esc(entry.entry_no) + '">' + (total == null ? '' : plain(total, currency)) + '</span>'; } };
     return [accountColumn('dracc', 'Debit a/c', 'dr_minor', 'db-dracc'), accountColumn('cracc', 'Credit a/c', 'cr_minor', 'db-cracc'), amount];
@@ -355,14 +355,14 @@
   function proof(byKey) {
     var chips = ['evidence', 'mark', 'flag'].filter(function (key) { return byKey[key]; }).map(function (key) { return byKey[key]; });
     if (!chips.length) return [];
-    var width = 132; /* the "Reversal" chip's width; the account names get the rest of the room */
+    var width = oneRow() ? 96 : 132; /* the "Reversal" chip's width; the account names get the rest of the room */
     return [Object.assign({}, chips[0], { prio: 1, keep: true, w: width, maxw: width, minw: width, html: true, cell: function (entry) { return '<span class="dbr-proof">' + chips.map(function (chip) { return chip.cell(entry); }).join('') + '</span>'; } })];
   }
   /** the declared list, redrawn as one row an entry; its own saved columns and grouping (key 'daybook-rows'), so the old view's choices do not fold into it */
   function options(declared, currency) {
     var byKey = {}, what = { key: 'desc', label: root.tx('What'), prio: 1, stretch: true, minw: oneRow() ? 220 : 110, maxw: !oneRow() && root.innerWidth < 1300 ? 160 : 0 /* narrower windows: "What" is cut before the account names are */, html: true, cell: function (entry) { return '<span class="dbr-what" title="' + root.esc([reason(entry), entry.entry_no, root.bkPostedByText && root.bkPostedByText(entry)].filter(Boolean).join(' · ')) + '">' + headLine(entry, true) + '<span class="dbr-no">' + root.esc(entry.entry_no || '') + '</span></span>'; }, value: function (entry) { return reason(entry); } };
     declared.columns.forEach(function (column) { byKey[column.key] = column; });
-    var date = Object.assign({}, byKey.date, { w: 104, maxw: 104, minw: 100, keep: true });
+    var date = Object.assign({}, byKey.date, { w: oneRow() ? 96 : 104, maxw: oneRow() ? 96 : 104, minw: oneRow() ? 92 : 100, keep: true });
     var shown = [date, what].concat(columns(currency), proof(byKey));
     var taken = { date: 1, desc: 1, debit: 1, credit: 1, amount: 1, evidence: 1, mark: 1, flag: 1 };
     var total = root.BK && root.BK.dv && root.BK.dv.r ? root.BK.dv.r.total : null;

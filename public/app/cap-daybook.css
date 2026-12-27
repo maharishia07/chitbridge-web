@@ -120,3 +120,17 @@ html.bf-daybookrow #bk_dvlist.cbl:not(#_) [data-testid="db-add"]{grid-column:5;g
 /* an entry is one line: what it was, the accounts cut with an ellipsis; its number is on hover and in the opened entry */
 html.bf-daybookrow #bk_dvlist .dbr-no{display:none}
 html.bf-daybookrow #bk_dvlist .dbr-what .dbv-d,html.bf-daybookrow #bk_dvlist .dbr-acct{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+/* second pass from the 1138 pictures: one row (date ‹ › · search · Filters · Group · View as · More · + Entry), no sideways scroll, only the list scrolls */
+@media (min-width:701px){
+html.bf-daybookrow #bk_dvlist.cbl:not(#_){grid-template-columns:auto auto auto minmax(0,1fr) auto}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-tools{grid-column:4;grid-row:1;flex-wrap:nowrap;gap:4px;padding-inline:4px;min-width:0}
+html.bf-daybookrow #bk_body #bk_dvlist [data-testid="db-step-back"]{grid-column:2}
+html.bf-daybookrow #bk_body #bk_dvlist [data-testid="db-step-next"]{grid-column:3}
+html.bf-daybookrow #bk_body #bk_dvlist :is([data-testid="db-step-back"],[data-testid="db-step-next"]){width:auto;min-width:26px!important;margin:0 0 0 3px;padding:0 8px}
+html.bf-daybookrow #bk_body #bk_dvlist .cbl-tools button,html.bf-daybookrow #bk_body #bk_dvlist .cbl-title button{padding:0 6px;font-size:12px;white-space:nowrap;min-width:0}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-tools .cbl-search{flex:1 1 60px;min-width:60px;max-width:180px}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-title > .cbl-anchor{padding-inline-start:4px}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-list{max-height:calc(100vh - 240px)}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) .cbl-cell{padding-inline:6px}
+}
+html.bf-daybookrow #bk_body #bk_dvlist .dbr-proof button,html.bf-daybookrow #bk_body #bk_dvlist .cbl-row .cbl-tw{border:0;background:none;box-shadow:none;width:auto;min-width:20px!important;min-height:24px!important;padding:0 2px}

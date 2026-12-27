@@ -20,7 +20,7 @@
 
   /** the orders as a menu; the arrow on the chosen one says which way it runs, and a second press turns it */
   function sortMenu(options, now) {
-    if ((now.sorts || []).length < 2) return [];
+    if ((now.sorts || []).length < 2 || (options.toprow && options.toprow.sortInFilters)) return [];
     var sort = now.sort || {};
     var choices = now.sorts.map(function (choice) {
       var arrow = choice.id === sort.key ? (sort.dir === -1 ? ' ↓' : ' ↑') : '';

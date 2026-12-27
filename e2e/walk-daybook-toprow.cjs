@@ -39,7 +39,7 @@ function answer(route) {
 /* the line of controls: which stand on it, on how many rows, and the account names' height */
 const line = () => {
   const bar = document.querySelector('#bk_dvlist .cbl-tools');
-  const parts = { search: '[type="search"]', group: '[data-testid="db-group"]', sort: '[data-testid="daybook-sortby"]', viewas: '[data-testid="db-viewas"]', filters: '[data-testid="cbl-filters-daybook-rows"],[data-testid="cbl-filters-daybook"]', view: '[data-testid^="cbl-view-menu-"]' };
+  const parts = { search: '[type="search"]', group: '[data-testid="db-group"]', viewas: '[data-testid="db-viewas"]', filters: '[data-testid="cbl-filters-daybook-rows"],[data-testid="cbl-filters-daybook"]', view: '[data-testid^="cbl-view-menu-"]' };
   const out = { missing: [], tops: [], oldSwitch: document.querySelectorAll('#bk_dvview .vsw').length, height: Math.round(bar.getBoundingClientRect().height) };
   Object.keys(parts).forEach((name) => {
     const node = bar.querySelector(parts[name]);
@@ -48,6 +48,9 @@ const line = () => {
     if (!out.tops.some((top) => Math.abs(top - middle) < 14)) out.tops.push(middle);
   });
   out.names = Array.from(document.querySelectorAll('#bk_dvlist .dbr-acct')).slice(0, 8).map((node) => Math.round(node.getBoundingClientRect().height));
+  const list = document.querySelector('#bk_dvlist .cbl-list'), main = document.querySelector('.main');
+  out.listSideways = list.scrollWidth - list.clientWidth;
+  out.pageScroll = main ? main.scrollHeight - main.clientHeight : 0;
   return out;
 };
 
@@ -70,7 +73,7 @@ W.run('daybook-toprow', async (w) => {
       await page.waitForTimeout(800);
       await shot('line');
       const seen = await page.evaluate(line);
-      return { ok: !seen.missing.length && !seen.oldSwitch && (vp.width < 1366 || seen.tops.length === 1) && !errs.length && !production.length, saw: JSON.stringify(seen) + (errs[0] || '') };
+      return { ok: !seen.missing.length && !seen.oldSwitch && seen.tops.length === 1 && seen.listSideways <= 1 && seen.pageScroll <= 1 && !errs.length && !production.length, saw: JSON.stringify(seen) + (errs[0] || '') };
     });
     await w.step(vp.width + '-viewas', 'View as is one dropdown: Journal is reached and left by it', async () => {
       await press('db-viewas');
@@ -89,14 +92,10 @@ W.run('daybook-toprow', async (w) => {
       await press('db-group');
       await shot('group');
       await press('db-group-month');
-      await press('daybook-rows-sortby');
-      await shot('sort');
-      await press('daybook-rows-sortby-date');
       await page.waitForTimeout(400);
       await shot('picked');
       const group = await page.locator('[data-testid="db-group"]:visible').first().textContent();
-      const sort = await page.locator('[data-testid="daybook-rows-sortby"]:visible').first().textContent();
-      return { ok: /Month/.test(group) && /Date/.test(sort) && !errs.length, saw: group + ' | ' + sort + (errs[0] || '') };
+      return { ok: /Month/.test(group) && !errs.length, saw: group + (errs[0] || '') };
     });
     await w.step(vp.width + '-view-holds', 'what the View button holds, for the decision whether it stays', async () => {
       await page.locator('[data-testid^="cbl-view-menu-"]:visible').first().click({ timeout: 8000 });

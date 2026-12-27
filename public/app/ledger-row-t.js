@@ -42,14 +42,19 @@
   }
 
   /** the column headings: a press orders by that column, a second press turns it */
-  function headingHtml(side, whole, currency) {
-    var unit = currency && typeof root.bkSymbol === 'function' ? ' ' + root.bkSymbol(currency) : ''; /* the currency once, in the head */
+  function headingHtml(side, whole) {
+
     var cells = HEADS.map(function (head) {
       var key = head[0], held = key === 'date' || whole, mark = state.by === key ? (state.dir > 0 ? ' ↑' : ' ↓') : '';
-      return '<button type="button" data-cbsid="BKS014-C36" class="lrt-h lrt-' + key + '" data-testid="tac-sort-' + side + '-' + key + '" data-lrt-sort="' + key + '"' + (held ? '' : ' disabled') + '>' + escape(root.tx(head[1]) + (key === 'amount' ? unit : '') + mark) + '</button>';
+      var why = held ? '' : ' disabled title="' + escape(root.tx('Name and amount sort once every entry of the period is loaded.')) + '"';
+      return '<button type="button" data-cbsid="BKS014-C36" class="lrt-h lrt-' + key + '" data-testid="tac-sort-' + side + '-' + key + '" data-lrt-sort="' + key + '"' + why + '>' + escape(root.tx(head[1]) + mark) + '</button>';
     }).join('');
-    var why = whole ? '' : '<p class="lrt-why" data-testid="tac-sort-why">' + escape(root.tx('Name and amount sort once every entry of the period is loaded.')) + '</p>';
-    return '<div class="lrt-head">' + cells + '</div>' + why;
+    return '<div class="lrt-head">' + cells + '</div>';
+  }
+
+  /** a day as the lists write it: 18 Jul 26 */
+  function day(date) {
+    return root.bkDvFmt ? root.bkDvFmt(String(date).slice(0, 10), { day: '2-digit', month: 'short', year: '2-digit' }) : root.bkDate(date);
   }
 
   /** an amount without its symbol, as the Day book writes one (the column head names the currency) */
@@ -63,7 +68,7 @@
     var line = item.line, number = line.entry_no || line.ref || '';
     var marks = typeof root.bkTMarksHTML === 'function' ? root.bkTMarksHTML(item, 'tac-rev-' + side + '-' + index) : '';
     return '<div class="tac-row lrt-row' + (mark && mark === line.entry_id ? ' hit' : '') + '" role="button" tabindex="0" aria-expanded="false" data-cbsid="BKS014-C36" data-key="' + escape(line.entry_id || number) + '" data-chit="' + escape(line.source_chit_id) + '" data-no="' + escape(number) +
-      '" data-testid="tac-' + side + '-' + index + '"><span class="tac-d">' + escape(root.bkDate(line.date)) + '</span><span class="tac-w">' + escape(nameOf(line)) + marks + '</span><span class="num">' + escape(money(item.minor, currency)) + '</span></div>';
+      '" data-testid="tac-' + side + '-' + index + '"><span class="tac-d">' + escape(day(line.date)) + '</span><span class="tac-w">' + escape(nameOf(line)) + marks + '</span><span class="num">' + escape(money(item.minor, currency)) + '</span></div>';
   }
 
   /** the headings and lines of one side; an empty side keeps its headings, as the drawing does */
@@ -163,6 +168,6 @@
     root.document.addEventListener('keydown', keyed);
   }
 
-  root.CBLedgerT = { on: on, cap: cap, rows: rows, query: query, nameOf: nameOf, money: money };
+  root.CBLedgerT = { on: on, cap: cap, rows: rows, query: query, nameOf: nameOf, money: money, day: day };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBLedgerT;
 })(typeof window !== 'undefined' ? window : globalThis);

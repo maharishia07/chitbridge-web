@@ -82,6 +82,15 @@
     title.querySelector('[data-testid="lr-list"]').addEventListener('click', toggleList);
   }
 
+  /** the sum's pill says the closing only; the whole line is on hover */
+  function shortSum(box) {
+    var pill = box && box.querySelector('[data-testid="lg-sum"]');
+    if (!pill) return;
+    var words = pill.textContent.split(' · ');
+    pill.title = pill.textContent;
+    pill.textContent = words.filter(function (part) { return part.indexOf(root.tx('Closing')) === 0; })[0] || words[0];
+  }
+
   /** the head's slot reshaped: the steps, the Chart button and the list's text button leave; the View box and ⤢ stand at its end. A party's statement keeps its own buttons. */
   function slot(el) {
     if (!on()) return;
@@ -91,6 +100,7 @@
     root.document.documentElement.classList.toggle('lg-chartonly', Boolean(mine) && CHARTS.some(function (one) { return one[0] === chosen(); }));
     if (!root.BK.lt.sel) return;
     el.querySelectorAll('[data-lt^="step"], [data-testid="lg-chart-toggle"]').forEach(function (node) { node.remove(); });
+    shortSum(el.parentElement);
     if (!root.BK.lt.sel.party) {
       root.document.documentElement.classList.add('lr-mine'); /* one enlarge arrow: the row's own; the floating one is shut while it stands */
       el.insertAdjacentHTML('beforeend', viewBox() + '<button type="button" data-cbsid="CMP006-B01" class="cbl-tbtn cbl-ico" data-testid="lr-large" aria-label="' + escape(root.tx('Open this ledger large')) + '" title="' + escape(root.tx('Open this ledger large')) + '">⤢</button>');
@@ -133,8 +143,9 @@
 
   /* the head is ONE line (the drawing): the grid gives the name the whole row, so it is narrowed here with two ids; the View word stands beside its box (#bk_body's label and button styles would win without the id) */
   var ONE_LINE = '@media (min-width:701px){html.bf-ledgerrow #bk_lt #lg_out > .cbl-title{flex-wrap:nowrap;align-items:center;gap:8px;padding-inline-end:52px}' +
-    'html.bf-ledgerrow #bk_lt #lg_out > .cbl-title h1{flex:0 1 25ch;min-width:12ch;font-size:18px;margin:0}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title > .cbl-chip{flex:0 1 auto;min-width:0}' +
+    'html.bf-ledgerrow #bk_lt #lg_out > .cbl-title h1{flex:0 1 22ch;min-width:15ch;font-size:17px;margin:0}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title [data-cbl-pop="period"],html.bf-ledgerrow #bk_lt #lg_out > .cbl-title > .cbl-chip{white-space:nowrap}html.bf-ledgerrow #bk_lt #lg_out > .cbl-tools .cbl-count{display:none}html.bf-ledgerrow #bk_lt #lg_out > .cbl-tools .cbl-search{flex:0 0 110px;width:110px}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title > .cbl-chip{flex:0 1 auto;min-width:0}' +
     'html.bf-ledgerrow #bk_lt #lg_out > .cbl-title > .cbl-slot{flex:0 0 auto}}' +
+    '@container lt (min-width:621px) and (max-width:920px){html.bf-ledgerrow #bk_lt #lg_out{grid-template-rows:auto auto minmax(0,1fr)}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title{grid-column:1/-1}html.bf-ledgerrow #bk_lt #lg_out > .cbl-tools{grid-column:1/-1;grid-row:2}html.bf-ledgerrow #bk_lt #lg_out > .cbl-list{grid-row:3}}' +
     'html.bf-ledgerrow #bk_lt .lr-view{display:inline-flex;flex-direction:row;gap:6px;align-items:center;margin:0;width:auto}html.bf-ledgerrow #bk_lt .lr-view select{width:auto}';
   var STYLES = 'html.bf-ledgerrow #bk_lt .lp-step,html.bf-ledgerrow #bk_lt [data-testid="lg-view"],html.bf-ledgerrow #bk_lt [data-testid="lt-unfold"]{display:none!important}' +
     ONE_LINE + 'html.bf-ledgerrow #bk_lt .lr-view select{min-height:32px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;padding:2px 8px}' +
@@ -142,7 +153,7 @@
   if (root.document && root.document.head && on()) {
     var style = root.document.createElement('style');
     style.id = 'lr_css';
-    style.textContent = STYLES + (root.tx ? '.lr-mine .fp-btn[aria-label$="' + root.tx('Open this ledger large') + '"]{display:none!important}' : '');
+    style.textContent = STYLES + (root.tx ? ['Open this ledger large', 'Ledger entries'].map(function (name) { return '.lr-mine .fp-btn[aria-label$="' + root.tx(name) + '"]{display:none!important}'; }).join('') : '');
     root.document.head.appendChild(style);
   }
 
