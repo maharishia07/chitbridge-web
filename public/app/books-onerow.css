@@ -32,6 +32,8 @@ body:has([data-testid="bsp-bar"]) [data-testid="bs-bar"] { display: none }
   .bsp-part-host .bsf-card span { color: inherit; font-weight: 700 }
   .bsp-part-host .bsf-card b { font-size: 24px; line-height: 1.25 }
   .bsp-part-host .bsf-card small { font-size: var(--fs-1) }
+  /* Download, Compare, Balances and the arrow in one row */
+  .title-more [data-testid="bsp-bar"] { width: 100%; flex-wrap: nowrap }
 }
 .bsp-content.bk-scroll { overflow: auto; max-height: 62vh }
 .bsp-equation { font-weight: 700; margin: 6px 0 }
