@@ -79,11 +79,13 @@
   function squares(b) {
     var months = b.months || [];
     if (!months.length) return '';
+    var due = months.filter(function (m) { return m.have !== null; });
     var have = months.filter(function (m) { return m.have; }).length;
     var marks = months.map(function (m) {
+      if (m.have === null) return '<i class="early" title="' + escapeText(monthWord(m.month) + ' · ' + tr('before the books began')) + '"></i>';
       return '<i class="' + (m.have ? 'ok' : 'none') + '" title="' + escapeText(monthWord(m.month) + ' · ' + tr(m.have ? 'statement kept' : 'no statement')) + '"></i>';
     }).join('');
-    return '<span class="bpb-sq">' + marks + '</span><span class="sub">' + have + ' ' + escapeText(tr('of')) + ' ' + months.length + '</span>';
+    return '<span class="bpb-sq">' + marks + '</span><span class="sub">' + have + ' ' + escapeText(tr('of')) + ' ' + due.length + '</span>';
   }
   /** one balance column of the client row: the one account's figure, or how many accounts there are */
   function balanceCell(b, key) {
@@ -108,7 +110,7 @@
     var gone = {};
     (b.accounts || []).forEach(function (a) { (a.missing_months || []).forEach(function (m) { gone[m] = 1; }); });
     var months = Object.keys(gone).sort();
-    var shown = (b.months || []).length;
+    var shown = (b.months || []).filter(function (m) { return m.have !== null; }).length;
     if (months.length) said.push(months.length === shown && shown > 1 ? tr('no statement for the last') + ' ' + shown + ' ' + tr('months') : tr('no statement for') + ' ' + months.map(monthWord).join(', '));
     if (!said.length && b.state === 'differ') said.push(tr('not explained by open lines'));
     return escapeText(said.join(' · '));
@@ -158,7 +160,7 @@
     node.textContent = '.bpb{flex:1 1 100%;min-width:0}.bpb-t{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0}.bpb-t button{text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer}' +
       '.bpb-t button[aria-pressed=true]{border:2px solid var(--green)}.bpb-t b{display:block;font-size:28px;line-height:1.15}.bpb-f{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.bpb-f input{font:inherit;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:10px}.bpb-n{margin-inline-start:auto}' +
       '.bpb-wrap{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:12px;background:var(--card)}.bpb table{border-collapse:collapse;width:100%}.bpb th{position:sticky;top:0;background:var(--card);text-align:left;font-size:13px;padding:8px 10px;white-space:nowrap}.bpb th button{all:unset;cursor:pointer}.bpb th button:focus-visible{outline:2px solid var(--blue)}' +
-      '.bpb td{padding:8px 10px;border-top:1px solid var(--line)}.bpb .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bpb-row{cursor:pointer}.bpb-x{color:var(--red-i)}.bpb-g{color:var(--green)}.bpb-sq{display:inline-grid;grid-template-columns:repeat(6,14px);gap:3px;margin-inline-end:8px;vertical-align:middle}.bpb-sq i{height:13px;border-radius:3px;background:var(--green)}.bpb-sq i.none{background:transparent;border:1.5px dashed var(--amber)}' +
+      '.bpb td{padding:8px 10px;border-top:1px solid var(--line)}.bpb .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bpb-row{cursor:pointer}.bpb-x{color:var(--red-i)}.bpb-g{color:var(--green)}.bpb-sq{display:inline-grid;grid-template-columns:repeat(6,14px);gap:3px;margin-inline-end:8px;vertical-align:middle}.bpb-sq i{height:13px;border-radius:3px;background:var(--green)}.bpb-sq i.early{background:transparent}.bpb-sq i.none{background:transparent;border:1.5px dashed var(--amber)}' +
       '.bpb-name{display:flex;align-items:center}.bpb-more{all:unset;flex:none;display:inline-block;width:28px;min-height:28px;text-align:center;cursor:pointer}.bpb-more:focus-visible{outline:2px solid var(--blue)}@media(max-width:700px){.bpb>.bpb-wrap>table>thead .bpb-wide,.bpb>.bpb-wrap>table>tbody>tr>td.bpb-wide{display:none}.bpb-open table{display:block;overflow-x:auto}}' +
       '.bpb-open table{width:auto}.bpb-open th{position:static}.bpb-open td{border:0;padding:4px 12px}@media(max-width:700px){.bpb-t{grid-template-columns:repeat(2,1fr)}.bpb-t b{font-size:20px}}';
     doc.head.appendChild(node);

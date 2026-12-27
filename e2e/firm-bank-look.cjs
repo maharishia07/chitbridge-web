@@ -35,6 +35,7 @@ const SEVEN = [
   client(6, 'Marram Grass Nursery (demo)', 'no_balance', 0, [], 0),
   client(7, 'Curlew Bay Bakery (demo)', 'differ', -220000, ['2026-09'], 2)
 ];
+SEVEN[0].bank_books.months[0].have = null; /* books that began in July: June is not due */
 const MANY = SEVEN.concat(Array.from({ length: 143 }, (_, k) => {
   const n = k + 8, kind = n % 9;
   const name = ['Seagrass', 'Tern Point', 'Driftwood', 'Sandbar', 'Breakwater', 'Mooring', 'Lantern'][n % 7] + ' ' + ['Joinery', 'Cafe', 'Cleaning', 'Motors', 'Florist', 'Studio'][n % 6] + ' ' + n + ' (demo)';
@@ -88,6 +89,7 @@ async function look(browser, base, clients, width, height) {
   ok(painted.indexOf('27 Dec 2026') >= 0, tag + ': the day is written 27 Dec 2026');
   const saltpan = await page.locator('[data-testid="firmbank-row-' + id(5) + '"]').textContent().catch(() => '');
   if (clients.length === 7) ok(/10,000\.00/.test(saltpan) && saltpan.indexOf('no statement for the last 6 months') >= 0, tag + ': no statement still shows the books balance, and six months in one phrase: ' + saltpan);
+  if (clients.length === 7 && width > 700) ok((await page.locator('[data-testid="firmbank-row-' + id(1) + '"]').textContent()).indexOf('5 of 5') >= 0, tag + ': books from July count 5 of 5, June is an empty place');
   if (clients.length === 150) ok(painted.indexOf('not explained by open lines') >= 0, tag + ': a difference with nothing to show for it says so');
   ok((await page.locator('[data-testid="firmbank-count"]').getAttribute('title') || '').indexOf('without their signs') >= 0, tag + ': the total says how it is added, on hover');
   const figures = await page.locator('.bpb-t b').allTextContents();
