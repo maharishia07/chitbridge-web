@@ -10,7 +10,7 @@
  * CALLED BY index.html (script tag, after books-practice.js); it draws itself under that section
  * SWITCH    the server's: while it answers 404 (CB_JOURNALS off), or refuses this seat, nothing is drawn at all.
  * FLOW      the client list section (#bp_practice, books-practice.js) appears → one read → the section after it; a state button reads again; Show more reads the next page.
- * REUSE     CBList (the list) · CBBooksActing.figure (money with its currency) · shopStamp (the date) · CBApiBase · cbShownToken.
+ * REUSE     CBList (the list) · CBBooksActing.figure (money with its currency) · shopStamp (the date) · CBApiBase · CBPractice.token · helpers esc.
  * API       CBBooksJournalsAll = { show(afterNode), STATES }
  */
 (function (root) {
@@ -21,8 +21,8 @@
   var view = { state: '', why: null, rows: [], total: 0, page: 1, more: false, unreadable: 0, cut: 0, list: null, host: null, askedFor: null };
 
   function words(s) { return typeof root.tx === 'function' ? root.tx(s) : s; }
-  function escapeHtml(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function token() { return root.cbShownToken ? root.cbShownToken() : null; }
+  function escapeHtml(value) { return root.esc(value); } /* the one esc (helpers.js) */
+  function token() { return root.CBPractice ? root.CBPractice.token() : null; } /* the client list's own token reader: never a second one */
   function figure(row) { return row.total_minor == null ? '—' : root.CBBooksActing.figure(row.total_minor, row.currency); }
   function whoWords(row) {
     var writer = row.author_name ? words('By') + ' ' + row.author_name : '';
