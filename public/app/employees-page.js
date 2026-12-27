@@ -4,7 +4,7 @@
  * RISK      personal-data
  * OWNS      the page start (start) · the embed mode (a till host hands its person's token over postMessage) · the CBFrame mount with its one People section
  * CALLED BY employees.html (<script src>, the page's last script: after cap-employees.js and sign-in-above.js)
- * FLOW      load → embed? ask the host for the token : CBFrame.mount → start(token) → CBEmployees.mount(host) · no token → signInAbove
+ * FLOW      load → embed? ask the host for the token : CBFrame.mount → start(token) → CBEmployees.mount(host) · no token → the sign-in alone (embedded: signInAbove)
  * CARD      28-platform-and-operations/people
  * ⚠️ A CLASSIC SCRIPT, NOT A MODULE.
  */
@@ -21,7 +21,7 @@
      does not answer: the browser's own saved session, as before. */
   function start(token, api) {
     if (!token) {
-      signInAbove(host, 'emp-signin', embed ? 'Sign in first' : 'Sign in above'); /* sign-in-above.js: the one signed-out pane */
+      if (embed) signInAbove(host, 'emp-signin', 'Sign in first'); /* inside the till there is no window of its own; a page of its own shows the sign-in alone */
       return;
     }
     CBEmployees.mount(host, {

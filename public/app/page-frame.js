@@ -19,6 +19,7 @@
  *   kural: a route of app/kurals.json draws the foldable footer band (load /app/kural.js); left out, no band.
  *   screen code: load /app/screen-id.js and the header carries this screen's name · code (CBScreenId; the section on show, SCREEN-ID).
  *   Load first: /engine/screen.js · (/app/edition.js: the person's edition, AX1) · /app/avatar.js · /engine/signin.js · /app/signin-ui.js · /app/one-person.js · /app/accounts-shell.js · /app/rail-bell.js · /app/shell.js
+ *   signed out (requirement 23): the sign-in stands alone (standsAlone); signinAlone: true for a page with its own sign-in card
  *   signin: false — a public page (works signed out): no sign-in window in the page, the avatar's "Sign in" goes to Home's. area: the switcher's area.
  *   SHELL-ONE (2026-10-15, every page wears the same frame — Athi: "lot of in-consistencies in each page before sign-in itself"):
  *   host: <element>  the page's own place for the header (an app with its own sidebar: CB Accounts · CRM · Finance put it at the top of their main pane)
@@ -300,6 +301,7 @@
       title: opts.title || null,
       manifest: opts.manifest, /* an object { entries:[] }: no manifest.json fetch (a page whose CSP has connect-src 'none') */
       anonymous: !!opts.anonymous,
+      alone: standsAlone(opts, sess),
       fonts: opts.fonts,
       fit: skel || opts.host ? 'pane' : undefined /* in a page's own pane the header is a block, never the full-window frame */,
       person: personOf(sess, opts.level),
@@ -318,22 +320,61 @@
       avatar: avatarOptions(opts, host, open)
     };
   }
+  /* requirement 23 (27 Dec, Athi: "it is having network in the left side panel, that is why i was confused"): signed out, a page with a sign-in of its own
+     shows the sign-in ALONE: no side menu is built, no section name, no entry in the page. signinAlone: true = a page that draws its own sign-in card
+     (accounts · crm · finance pass signin: false). A public page (signin: false, anonymous) keeps its menu: that menu is its content. */
+  function standsAlone(opts, sess) {
+    if (sess || opts.anonymous) return false;
+    return opts.signinAlone === true || opts.signin !== false;
+  }
+  var keptMenu = [];
+  /** a side menu written in the page's own HTML (accounts · crm · finance): signed out its name and entries are TAKEN OUT of the page, not only hidden, and put back at sign-in */
+  function ownMenu(doc, alone) {
+    var side = doc.getElementById('side');
+    if (!side) return;
+    side.style.display = alone ? 'none' : '';
+    if (alone) {
+      Array.prototype.forEach.call(side.querySelectorAll('.brand, #nav'), function (box) {
+        var nodes = Array.prototype.slice.call(box.childNodes);
+        if (!nodes.length) return;
+        keptMenu.push({ box: box, nodes: nodes });
+        box.textContent = '';
+      });
+      return;
+    }
+    keptMenu.splice(0).forEach(function (kept) {
+      if (kept.box.firstChild) return; /* the page has painted it again itself */
+      kept.nodes.forEach(function (node) {
+        kept.box.appendChild(node);
+      });
+    });
+  }
+  /** the page's work goes into its pane (skeleton) or the shell's work slot; signed out and alone it is emptied, so no "Loading" stands beside the sign-in */
+  function placeWork(work, alone, skel, shell) {
+    if (!work) return;
+    if (alone) {
+      work.textContent = '';
+      work.style.display = 'none';
+    } else if (skel) skel.screen.appendChild(work);
+    else if (shell && shell.slots && shell.slots.work) shell.slots.work.appendChild(work);
+  }
   /* mounts THE ONE HEADER (CBShell) for this page and hands it the page's work; every page goes through here (SHELL-ONE) */
   function mount(opts) {
     opts = opts || {};
     var sess = session(opts.anonymous),
       doc = root.document,
-      skel = opts.skeleton ? skeleton(doc, opts.skeleton, opts.app) : null,
+      alone = standsAlone(opts, sess),
+      skel = opts.skeleton && !alone ? skeleton(doc, opts.skeleton, opts.app) : null,
       host = headerHost(doc, opts, skel);
     var open = opts.signin !== false;
+    if (!opts.skeleton) ownMenu(doc, alone);
     var shell = root.CBShell.mount(host, shellOptions(opts, sess, skel, host, open));
     nameSection(skel, opts);
     if (skel && opts.kural && root.CBKural) {
       root.CBKural.mount();
       root.CBKural.set(opts.kural);
     } /* the one kural band at the FOOT, outside the head - as CB Finance / CRM / Accounts */
-    if (opts.work && skel) skel.screen.appendChild(opts.work);
-    else if (opts.work && shell && shell.slots && shell.slots.work) shell.slots.work.appendChild(opts.work);
+    placeWork(opts.work, alone, skel, shell);
     return { token: sess ? sess.token : null, session: sess, shell: shell, skeleton: skel };
   }
   /** a 401 from the API: the session is no longer good - drop it and show the sign-in window (it is the same window the apps show) */

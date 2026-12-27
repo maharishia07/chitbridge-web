@@ -234,6 +234,7 @@ function whoPaint() {
     deepLink: true, /* T3: an ended session shows the plain sign-in window, no register door */
     host: $('shell'),
     signin: false,
+    signinAlone: true, /* signed out: the card below is the whole page */
     avatar: {
       onSignIn: () => {
         const signinHost = $('signin-host');

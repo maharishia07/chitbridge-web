@@ -22,7 +22,7 @@ const PIECES = [['app/catalogue-page-globals.js', /\bconst CFG\b/], ['app/catalo
 const html = read('catalogue.html');
 const at = (name) => html.indexOf('"/' + name + '"');
 check(PIECES.every(([file]) => at(file) > 0), 'catalogue.html loads every piece: ' + PIECES.map(([file]) => file.slice(4)).join(' '));
-check(at(PIECES[0][0]) < at('app/cap-catalogue.js') && at('app/cap-catalogue.js') < at(PIECES[1][0]) && at('app/sign-in-above.js') < at(PIECES[1][0]), 'globals load before the cap files, the page code after them');
+check(at(PIECES[0][0]) < at('app/cap-catalogue.js') && at('app/cap-catalogue.js') < at(PIECES[1][0]) && at('app/sign-in-above.js') < 0, 'globals load before the cap files, the page code after them; no signed-out pane of its own');
 for (const [file, shape] of PIECES) {
   const text = read(file);
   let parsed = true;

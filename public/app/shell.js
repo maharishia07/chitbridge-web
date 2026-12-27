@@ -511,12 +511,12 @@
           frame.sheetId +
           '"><b data-testid="shop-name"></b><span class="chev" aria-hidden="true">▾</span></button>'
         : '') +
-      (frame.mode === 'app'
+      (frame.mode === 'app' && !frame.alone
         ? '<div class="cbsh-sw"><button type="button" class="cbsh-swb" data-cbsid="CMP033-B01" data-testid="shell-switcher" aria-haspopup="true" aria-expanded="false"></button><div class="cbsh-swpop" data-testid="shell-switcher-menu" data-pop="POP116" hidden></div></div>'
         : '') +
       titleHTML(frame) +
       '<span class="cbsh-grow"></span>' +
-      (frame.mode !== 'bar' || frame.appId
+      (!frame.alone && (frame.mode !== 'bar' || frame.appId)
         ? '<span class="cbsh-sid" data-testid="shell-screen-id"></span>'
         : '') /* SCREEN-ID: this screen's name · code (app/screen-id.js, if the page loaded it) */ +
       '<span class="cbsh-ed" data-testid="shell-edition"></span>' +
@@ -1016,7 +1016,7 @@
     /* CB Sides: only on Home, only signed in, only if the page loaded sides.js (the same rule as the avatar, bell and kural) */
     var sides = mode === 'home' && !!person && !!(root.CBSides && root.CBSides.mount);
     if (sides) el.classList.add('has-sides');
-    el.innerHTML = frameHTML({ mode: mode, person: person, sheetId: sheetId, title: o.title, appId: appId, homeHref: homeHref, sides: sides });
+    el.innerHTML = frameHTML({ mode: mode, alone: !!o.alone, person: person, sheetId: sheetId, title: o.title, appId: appId, homeHref: homeHref, sides: sides });
     var $ = function (s) {
       return el.querySelector(s);
     };
@@ -1027,7 +1027,7 @@
       main = $('.cbsh-main');
     var slots = { bell: $('.cbsh-bell'), alerts: null, home: null, work: $('[data-slot="work"]') };
     /* SCREEN-ID: the app's screen code in the bar — the one chip (CBScreenId); a frame with sections names the section (page-frame.js setActive) */
-    if ((mode !== 'bar' || appId) && root.CBScreenId) {
+    if (!o.alone && (mode !== 'bar' || appId) && root.CBScreenId) {
       root.CBScreenId.here(appId || 'home');
       $('.cbsh-sid').appendChild(root.CBScreenId.chip()), stampMounts(node); /* the chip names the screen: now the bar's coded buttons get their mount */
     }
