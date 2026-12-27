@@ -163,7 +163,7 @@
       var key = month + '-' + String(n).padStart(2, '0'), dayDue = found[key];
       cells += '<div class="dr-day' + (dayDue ? ' dr-has' : '') + '" data-testid="duesrow-day-' + key + '"><span>' + n + '</span>' + (dayDue ? '<strong>' + money(dayDue.minor) + '</strong><small>' + esc(txn('{n} bill', '{n} bills', dayDue.count, { n: dayDue.count })) + '</small>' : '') + '</div>';
     }
-    return '<div class="dr-month"><button type="button" data-month="-1" aria-label="' + esc(tx('Previous')) + '">‹</button><h3>' + esc(shopDay(month + '-01', 'full').replace(/^0?1 /, '')) + '</h3><button type="button" data-month="1" aria-label="' + esc(tx('Next')) + '">›</button></div>' +
+    return '<div class="dr-month"><button type="button" data-month="-1" title="' + esc(tx('Previous')) + '" aria-label="' + esc(tx('Previous')) + '">‹</button><h3>' + esc(shopDay(month + '-01', 'full').replace(/^0?1 /, '')) + '</h3><button type="button" data-month="1" title="' + esc(tx('Next')) + '" aria-label="' + esc(tx('Next')) + '">›</button></div>' +
       '<div class="dr-cal">' + names + '<i></i>'.repeat(lead) + cells + '</div>';
   }
   function patternHTML(rows) {

@@ -37,7 +37,7 @@
     dialog.className = 'sheet rk-pop';
     dialog.setAttribute('data-testid', 'rk-open');
     dialog.setAttribute('data-pop', 'POP227');
-    dialog.innerHTML = '<div class="mhd"><span class="t">' + writers.esc(title) + '</span><button type="button" class="mx" data-rk-shut data-cbsid="BKS031-B12" aria-label="' + writers.esc(writers.tx('Close')) + '">✕</button></div><div class="mbody"></div>';
+    dialog.innerHTML = '<div class="mhd"><span class="t">' + writers.esc(title) + '</span><button type="button" class="mx" data-rk-shut data-cbsid="BKS031-B12" title="' + writers.esc(writers.tx('Close')) + '" aria-label="' + writers.esc(writers.tx('Close')) + '">✕</button></div><div class="mbody"></div>';
     root.document.body.appendChild(dialog);
     var mine = { dialog: dialog, away: false };
     dialog.addEventListener('close', function () {
