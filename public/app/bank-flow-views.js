@@ -98,12 +98,20 @@ function bflWhatDidIt(item, row) {
   const how = row.status === 'accepted' ? tx('You accepted it') : made ? tx('Added from this line') : matched;
   return [how, words].filter(Boolean).join(' · ');
 }
+/** an entry with a customer or supplier: the same words as before Accept, then the other account when it says more */
+function bflDoneParty(line, isIn) {
+  const other = line.other && line.other.name !== line.party_name ? line.other.name : '';
+  return [bflFromOrTo(isIn, line.party_name), other].filter(Boolean).join(' · ');
+}
+/** an entry with no customer or supplier: the other account in the books' own words */
+function bflDoneOther(line) {
+  return typeof bkLgOtherWords === 'function' ? bkLgOtherWords(line) : [line.other && line.other.name, line.party_name].filter(Boolean).join(' · ');
+}
 /** the account the line's entry went to, by the books' own words; said in words when the page holds none, never an empty space */
 function bflDoneAccount(row, isIn) {
   const entry = row ? bankLineEntries(row)[0] : null, line = entry ? bankLedgerRowOf(entry.entry_id) : null;
-  if (line && line.party_name) return [bflFromOrTo(isIn, line.party_name), line.other && line.other.name !== line.party_name ? line.other.name : ''].filter(Boolean).join(' · '); /* the same words as before Accept */
-  const words = !line ? '' : typeof bkLgOtherWords === 'function' ? bkLgOtherWords(line) : [line.other && line.other.name, line.party_name].filter(Boolean).join(' · ');
-  return words || tx('Account not shown here: see the Day book');
+  if (line && line.party_name) return bflDoneParty(line, isIn);
+  return (line && bflDoneOther(line)) || tx('Account not shown here: see the Day book');
 }
 function bflDoneLineHtml(item, rows, signed) {
   const row = rows.get(item), money = (minor) => (minor > 0 ? bkstE(bkMoney(minor, bulkCurrency())) : ''); /* sum-ok: a zero test on the line's own amount */
