@@ -7,6 +7,7 @@
  * CARD      04-network/ACC-176B-ADVISER-REQUIREMENT
  * RISK      money
  * ID        SCR022
+ * ACTS      books-journal-actions.js: Change, Reverse, Attach a paper.
  * CALLED BY books-practice-bank.js after each draw of its view (CBFirmJournals.offer)
  * SWITCH    the server's: while it answers 404 (CB_JOURNALS off), or refuses this seat, nothing is drawn at all.
  * NEW       "+ New journal": the clients this person may write for, off the list the first page read (writable) → that client's own form (?prepare=journal&back=journals) → closing it comes back (?journals=1).
@@ -59,10 +60,10 @@
   }
 
   /** a write into one client's books: the headers name the client and the seat, the body names the store; the server decides who may */
-  function write(row, method, path, body) {
+  function write(row, method, path, body, key) {
     var base = root.CBApiBase ? root.CBApiBase.get() : root.CB_API || '';
-    var headers = { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json', 'X-Books-For': row.client.entity_id, 'X-Books-Store': row.client.entity_id, 'X-Books-Role': 'adviser', 'Idempotency-Key': 'jn-' + (row.draft_id || row.action_id) + '-' + method };
-    return root.fetch(base + '/api/books-actions' + path, { method: method, headers: headers, body: JSON.stringify(Object.assign({ store_id: row.client.entity_id }, body)) }).then(function (answer) {
+    var headers = { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json', 'X-Books-For': row.client.entity_id, 'X-Books-Store': row.client.entity_id, 'X-Books-Role': 'adviser', 'Idempotency-Key': key || 'jn-' + (row.draft_id || row.action_id) + '-' + method };
+    return root.fetch(base + (path.indexOf('/api/') === 0 ? path : '/api/books-actions' + path), { method: method, headers: headers, body: JSON.stringify(Object.assign({ store_id: row.client.entity_id }, body)) }).then(function (answer) {
       return answer.json().catch(function (failure) {
         if (root.cbQuiet) root.cbQuiet('journals: the answer carried no words; the person is told nothing was changed', failure);
         return {};
@@ -91,6 +92,16 @@
   /* the approver reads the whole journal first: the button stands under the lines and only where the server sent them whole */
   function approve(row) {
     askThen('Approve and post this journal?', row, 'Approve and post', function () { return write(row, 'POST', '/' + row.action_id + '/approve', { body_hash: row.body_hash, total_minor: row.total_minor, currency: row.currency }); });
+  }
+
+  /** what books-journal-actions.js is given: this page's write and words */
+  function actionPage() {
+    return {
+      write: write, figure: figure, formAddress: formAddress,
+      mayWrite: function (row) { return view.clients.some(function (client) { return client.entity_id === row.client.entity_id && writable(client); }); },
+      done: function (sentence) { load(1).then(function () { view.why = sentence; paint(); }); },
+      refused: function (sentence) { view.why = sentence; paint(); }
+    };
   }
 
   var MONEY_CELL = ' style="text-align:right;padding:2px 0 2px 32px;font-variant-numeric:tabular-nums"';
@@ -126,6 +137,7 @@
   function draftButtons(row) {
     var id = root.esc(row.draft_id);
     var send = row.lines && row.lines.length ? '<button data-cbsid="SCR022-B91" type="button" class="ix-door pri" data-testid="jn-send" data-jn-send="' + id + '">' + root.esc(words('Send for approval')) + '</button> ' : '';
+    send += '<button data-cbsid="SCR022-B91" type="button" class="ix-door" data-testid="jn-change-draft" data-jn-change="' + id + '">' + root.esc(words('Change')) + '</button> ';
     return '<div>' + send + '<button data-cbsid="SCR022-B92" type="button" class="ix-door" data-testid="jn-delete" data-jn-delete="' + id + '">' + root.esc(words('Delete draft')) + '</button></div>';
   }
 
@@ -171,7 +183,7 @@
 
   /** the two presses on a draft's card */
   function wireDrafts() {
-    [['data-jn-send', sendDraft], ['data-jn-delete', deleteDraft]].forEach(function (pair) {
+    [['data-jn-send', sendDraft], ['data-jn-delete', deleteDraft], ['data-jn-change', function (row) { root.CBJournalActions.change(row, actionPage()); }]].forEach(function (pair) {
       [].forEach.call(view.host.querySelectorAll('[' + pair[0] + ']'), function (button) {
         button.onclick = function () { view.rows.filter(function (row) { return row.draft_id === button.getAttribute(pair[0]); }).forEach(pair[1]); };
       });
@@ -213,6 +225,7 @@
       id: function (row) { return row.client.entity_id + '/' + (row.entry_id || row.action_id || row.draft_id); },
       rowTid: function (row) { return 'jn-row-' + (row.entry_id || row.action_id || row.draft_id); },
       columns: columns(),
+      actions: root.CBJournalActions.rowActions(actionPage()),
       defaultCols: ['client', 'no', 'date', 'narration', 'amount', 'state', 'who'],
       search: function (row) { return [row.client.name, row.journal_no, row.narration, whoWords(row)].join(' '); },
       empty: { title: words('No journals match') }
@@ -308,7 +321,8 @@
     view.host.style.cssText = '--card:var(--page,#FCFAF5);--zebra:var(--panel,#F3EFE6)'; /* the cream form of Accounts, not grey on white */
     section.innerHTML = '';
     section.appendChild(view.host);
-    root.CBPractice.withList(function () { load(1); }); /* the list unit is loaded by whoever first draws a list; this view may be the first */
+    var papers = function () { return !!(root.CBEvidence && root.cbAttachChoose); }; /* "Attach a paper": the books' own upload, loaded with this view and not with Home */
+    root.CBPractice.withList(function () { root.CBPractice.withList(function () { load(1); }, ['attach-pick', 'cap-evidence'], papers); }); /* the list unit is loaded by whoever first draws a list; this view may be the first */
   }
 
   /** the button after what stands in the title row: "Journals 2" with the number another person waits on this reader for, "Journals" at none; nothing while the server has the journals off */

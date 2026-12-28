@@ -241,9 +241,9 @@
   function healthFig(rows) { return rows.length >= clientCount(practiceKit.practiceState.data) ? '' : rows.length + ' ' + translate(rows.length === 1 ? 'client' : 'clients'); }
   /** the list unit is loaded when the practice has answered (Home carries no list otherwise) */
   practiceKit.withList = withList;
-  function withList(then) {
-    if (root.CBList) return then();
-    var queue = ['list-ctl-css', 'list-ctl-click', 'list-ctl-wire', 'list-ctl'];
+  function withList(then, files, ready) { /* the list unit by default; a view names its own units and how to know they are there */
+    if (ready ? ready() : root.CBList) return then();
+    var queue = files ? files.slice() : ['list-ctl-css', 'list-ctl-click', 'list-ctl-wire', 'list-ctl'];
     (function next() {
       if (!queue.length) return then();
       var tag = root.document.createElement('script');

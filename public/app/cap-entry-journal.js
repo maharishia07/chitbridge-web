@@ -26,6 +26,7 @@
   var plainActs = root.enActs;
 
   function words(s) { return tx(s); }
+  function more() { return root.CBJournalMore; }
   function isJournal() { return !!(EN.ev && EN.ev.kind === 'journal'); }
   function storeBody(fields) { return typeof CBBooksActing !== 'undefined' && CBBooksActing.current() ? CBBooksActing.body(fields) : fields; }
 
@@ -59,7 +60,8 @@
     await bkOnce('journal-draft', button, async function () {
       try {
         await keepDraft();
-        tell(words('Saved as a draft. Nothing is posted.'));
+        var both = more() ? await more().reversal() : false;
+        tell(words(both ? 'Saved as two drafts: the journal and its reversal. Nothing is posted.' : 'Saved as a draft. Nothing is posted.'));
       } catch (failure) {
         tell(bkWhy(failure, words('Could not save the draft. Nothing was changed.')), true);
       }
@@ -70,12 +72,15 @@
     await bkOnce('journal-send', button, async function () {
       try {
         await keepDraft();
+        var both = more() ? await more().reversal() : false; /* the second draft first: if it cannot be kept, nothing is sent */
         var made = await api('booksDraftSend', { params: { id: draft.id }, body: storeBody({}) });
         draft = { ref: null, id: null, at: null };
         var posted = made.state === 'accepted';
         document.getElementById('en_body').innerHTML = '<h3 data-testid="en-journal-' + (posted ? 'posted' : 'sent') + '"><span class="en-ok">✓</span> ' + esc(words(posted ? 'Posted' : 'Sent for approval')) + '</h3><div class="en-why" style="border:0;margin-top:10px">' +
-          esc(words(posted ? 'It is now in the books.' : 'Another person approves it. It is not posted until then.')) + '</div>';
+          esc(words(posted ? 'It is now in the books.' : 'Another person approves it. It is not posted until then.')) + '</div>' +
+          (both ? '<div class="en-why" data-testid="en-journal-reversal" style="border:0">' + esc(words('The reversing draft waits in the list and is approved when the day comes. It is not posted by itself.')) + '</div>' : '');
         document.getElementById('en_acts').innerHTML = '<button data-cbsid="SCR022-U01-B04" type="button" class="en-btn pri" data-testid="en-done" onclick="enClose()">' + esc(words('Done')) + '</button>';
+        if (posted && more()) more().paper(document.getElementById('en_acts'), made.entry_id || (made.entry && made.entry.entry_id));
       } catch (failure) {
         tell(bkWhy(failure, words('Could not send the journal. Nothing was posted.')), true);
       }
@@ -111,14 +116,22 @@
     acts.appendChild(said);
     acts.style.flexWrap = 'wrap';
     [].forEach.call(acts.querySelectorAll('button'), function (one) { one.style.whiteSpace = 'nowrap'; });
+    if (more()) more().decorate(acts);
   }
+
+  /* what cap-journal-more.js works with: the one draft of the open sheet */
+  root.CBJournalDraft = {
+    typed: typed,
+    tell: tell,
+    hold: function (id, at) { draft = { ref: EN.ref, id: id, at: at }; }
+  };
 
   root.enActs = function () {
     plainActs.apply(this, arguments);
     if (!isJournal()) return;
     if (on === null) {
       on = false;
-      api('booksDrafts', { query: { limit: 1 } }).then(function () { on = true; addButtons(); }, function (failure) { on = false; if (failure.status !== 404 && failure.status !== 403) toast(cbRefusalSaid(failure, words('Could not be read'))); /* 404 · 403 = switched off or not this seat: the sheet stays as it was */ });
+      api('booksDrafts', { query: { limit: 1 } }).then(function () { on = true; addButtons(); if (more()) more().ready(); }, function (failure) { on = false; if (failure.status !== 404 && failure.status !== 403) toast(cbRefusalSaid(failure, words('Could not be read'))); /* 404 · 403 = switched off or not this seat: the sheet stays as it was */ });
       return;
     }
     addButtons();
