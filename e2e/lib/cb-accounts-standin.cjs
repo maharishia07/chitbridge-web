@@ -19,13 +19,14 @@ const RISK = {
 };
 /* the menu's views in the menu's order (A1), plus Bank and the Month & year end pages — [tab id, label, a test id that only that screen paints] */
 const VIEWS = [
-  ['todo', 'To do', '[data-testid="todo-list"]'], ['bank', 'Bank', '[data-testid="bank-form"], [data-testid="bank-none"]'], ['daybook', 'Day book','[data-testid^="db-entry-"]'], ['ledgers', 'Ledgers', '[data-testid="lt-band-people"]'],
+  ['todo', 'To do', '[data-testid="todo-list"]'], ['bank', 'Bank', '[data-testid="bank-form"], [data-testid="bank-none"]'], ['bankrules', 'Bank rules', '[data-testid="bkp-page"]'], ['daybook', 'Day book','[data-testid^="db-entry-"]'], ['ledgers', 'Ledgers', '[data-testid="lt-band-people"]'],
   ['tb', 'Trial balance', '[data-testid="tb-balanced"]'], ['pl', 'Profit and loss', '[data-testid="pl-profit"]'],
   ['bs', 'Balance sheet', '[data-testid="bs-balanced"]'], ['compare', 'Parallel run', '[data-testid="cmp"]'],   /* PR1 (e2e/walk-compare.cjs walks it) */
   /* A1 (Athi, 2026-10-03 · T20/T21): Outstandings > Receivables · Payables · Bills · Cheques; Waiting is not a menu item (a failed posting is a To do item) */
-  /* ACC-175: Dues (both sides together) has its own button, first in Outstandings; the bills item is named "Invoices and bills" */
-  ['dues', 'Dues', '[data-testid="dues-list"]'], ['receivables', 'Receivables', '[data-testid="dues-side-rcv"]'], ['payables', 'Payables', '[data-testid="dues-side-pay"]'],
+  /* ACC-175: Dues has its own button, first in Outstandings; the bills item is named "Invoices and bills". The one Dues page (27 Dec) holds both sides, so Receivables and Payables left the menu */
+  ['dues', 'Dues', '[data-testid="duesrow-list"]'],
   ['bills', 'Invoices and bills', '[data-testid="bills-list"]'], ['cheques', 'Cheques', '[data-testid="chq-chq9"]'],
+  ['periodend', 'Period end', '[data-testid="pe-month-' + TODAY.slice(0, 7) + '"]'],
   ['lock', 'Month lock', '[data-testid="lk_fy"]'],
   ['closingstock', 'Closing stock', '[data-testid="ps-form"]'], ['assets', 'Assets & depreciation', '[data-testid="assets-list"]'], ['accruals', 'Accruals & recurring', '[data-testid="recurring-list"]'],
   ['gstclose', 'Tax close & pay', '[data-testid="pg-form"]'], ['yearclose', 'Year close', '[data-testid="py-res"]'],
@@ -55,6 +56,40 @@ const JOURNAL = [['k1', '2026-09-05', 'C2/26-27/0016', 'c1', 'Ravi Stores', 11],
   lines: [{ code: '1300', name: 'Customers (Sundry Debtors)', party_id: pid, party_name: pname, dr_minor: 300000, cr_minor: 0, counter: 'C2', rate: null, fx: null }, { code: '4000', name: 'Sales', party_id: null, party_name: null, rate: 12, dr_minor: 0, cr_minor: 267857, counter: 'C2' },
     { code: '2200', name: 'Output CGST', party_id: null, party_name: null, rate: 6, dr_minor: 0, cr_minor: 16072, counter: 'C2' }, { code: '2201', name: 'Output SGST', party_id: null, party_name: null, rate: 6, dr_minor: 0, cr_minor: 16071, counter: 'C2' }] }));
 const PARTY_LINES = { c1: [Object.assign({}, L1, { running_minor: 300000 })], c2: [Object.assign({}, L2, { running_minor: 300000 })], s1: [P1], s2: [Object.assign({}, P2, { running_minor: -100000 })] };
+/* who owes and who is owed: one set of parties behind both answers of GET /dues (the plain one and list=1) */
+const DUES_PARTIES = [
+  { party_id: 'c1', party_no: 'P-00001', name: 'Ravi Stores', side: 'customer', balance_minor: 300000, oldest_due: '2026-08-01', disputed_minor: 0, buckets: { not_due: 0, lt_6m: 300000 } },
+  { party_id: 'c2', party_no: 'P-00002', name: 'Chola Auto Care', side: 'customer', balance_minor: 300000, oldest_due: '2026-09-06', disputed_minor: 0, buckets: { not_due: 0, lt_6m: 300000 } },
+  { party_id: 's1', party_no: 'P-00003', name: 'Agro Mills', side: 'supplier', balance_minor: -150000, oldest_due: '2026-09-03', disputed_minor: 0, buckets: { not_due: -150000 } },
+  { party_id: 's2', party_no: 'P-00004', name: 'Kavi Traders', side: 'supplier', balance_minor: -100000, oldest_due: '2026-09-04', disputed_minor: 0, buckets: { not_due: -100000 } },
+];
+function duesParties(S, u) {
+  const side = S.sideFilter && u.searchParams.get('side');
+  return DUES_PARTIES.map((row) => (S.suppliersSettled && row.side === 'supplier' ? Object.assign({}, row, { balance_minor: 0, buckets: { not_due: 0 } }) : row)).filter((row) => !side || row.side === side);
+}
+const AGES = ['not_due', 'd0_30', 'd31_60', 'over60'];
+const daysLate = (due) => Math.max(0, Math.round((Date.parse(TODAY) - Date.parse(due)) / 86400000));
+const ageOf = (days) => (!days ? 'not_due' : days <= 30 ? 'd0_30' : days <= 60 ? 'd31_60' : 'over60');
+/* list=1, the one Dues page's read: each customer has one open bill, aged by its due day; the suppliers' bills stand in pay_list, oldest due first */
+function duesList(parties) {
+  const customers = parties.filter((row) => row.side === 'customer').map((row) => {
+    const days = daysLate(row.oldest_due), age = ageOf(days), split = (value, none) => Object.fromEntries(AGES.map((key) => [key, key === age ? value : none]));
+    const { not_due, ...late } = split(days, null);
+    return Object.assign({}, row, { age_minor: split(row.balance_minor, 0), age_days: late, days_late: days || null, late_minor: days ? row.balance_minor : 0 });
+  });
+  const totals = Object.fromEntries(AGES.map((key) => { const held = customers.filter((row) => row.age_minor[key]); return [key, { count: held.length, minor: held.reduce((sum, row) => sum + row.age_minor[key], 0) }]; }));
+  const behind = customers.filter((row) => row.days_late);
+  totals.late = { count: behind.length, minor: behind.reduce((sum, row) => sum + row.late_minor, 0) };
+  const money = 1740000, tiles = Object.fromEntries(['late', 'week', 'month', 'later'].map((key) => [key, { count: 0, minor: 0 }])); /* the shop's cash 12,400.00 and bank 5,000.00 */
+  let left = money;
+  const rows = parties.filter((row) => row.side === 'supplier' && row.balance_minor).map((row) => {
+    const owed = -row.balance_minor, tile = daysLate(row.oldest_due) ? 'late' : 'week';
+    left -= owed; tiles[tile].count += 1; tiles[tile].minor += owed;
+    return { kind: 'bill', ref: 'bill:' + row.party_id, party_id: row.party_id, name: row.name, bill_no: null, due_date: row.oldest_due, amount_minor: owed, after_minor: left, tile };
+  });
+  return Object.assign(books.dues(customers.concat(parties.filter((row) => row.side === 'supplier')), { asOf: TODAY }), { band_totals: totals,
+    pay_list: { money_minor: money, bank_minor: 500000, drawer_minor: 1240000, cheques_counted: true, total_minor: money - left, tiles, held: [], rows, rows_total: rows.length, more: false, next: null } });
+}
 
 /* ── the stand-in: one shop's chart, its trial balance, its two bills folders ───────────────────────────────── */
 function standIn(over) {
@@ -127,11 +162,10 @@ async function route(S, r) {
     if (p === '/api/books/todo') return S.todoStatus ? J(r, S.todoStatus, { error: 'down' }) : J(r, 200, (S.todo || [
       { kind: 'bills_to_accept', count: 1, words: '1 supplier bill is waiting for you to confirm the goods. Confirm them and they post.', action: { label: 'Open the bills', screen: 'waiting', call: 'GET /api/books/health' } },
       { kind: 'months_not_locked', count: 2, words: '2 months are over but still open: August 2026, September 2026.', action: { label: 'Lock the months', screen: 'periods', call: 'POST /api/books/periods/:fy/:period/lock' } }]).map(books.todoRow));
-    if (p === '/api/books/dues') return J(r, 200, books.dues(((S.sideFilter && u.searchParams.get('side')) ? (rows) => rows.filter((x) => x.side === u.searchParams.get('side')) : (rows) => rows)(((rows) => S.suppliersSettled ? rows.map((x) => x.side === 'supplier' ? Object.assign({}, x, { balance_minor: 0, buckets: { not_due: 0 } }) : x) : rows)([
-      { party_id: 'c1', party_no: 'P-00001', name: 'Ravi Stores', side: 'customer', balance_minor: 300000, oldest_due: '2026-08-01', disputed_minor: 0, buckets: { not_due: 0, lt_6m: 300000 } },
-      { party_id: 'c2', party_no: 'P-00002', name: 'Chola Auto Care', side: 'customer', balance_minor: 300000, oldest_due: '2026-09-06', disputed_minor: 0, buckets: { not_due: 0, lt_6m: 300000 } },
-      { party_id: 's1', party_no: 'P-00003', name: 'Agro Mills', side: 'supplier', balance_minor: -150000, oldest_due: '2026-09-03', disputed_minor: 0, buckets: { not_due: -150000 } },
-      { party_id: 's2', party_no: 'P-00004', name: 'Kavi Traders', side: 'supplier', balance_minor: -100000, oldest_due: '2026-09-04', disputed_minor: 0, buckets: { not_due: -100000 } }])), { asOf: TODAY }));
+    if (p === '/api/books/bank/rules' && m === 'GET') return J(r, 200, { kept: true, rules: [], total: 0, page: 1, limit: 200, conditions_kept: true, conditions: [], ordered: true, posting: false }); /* this book keeps rules and has none yet */
+    if (p === '/api/books/period-end') return J(r, 200, { fiscal_year: FYNOW, years: [{ key: FYNOW, label: FYNOW }], summary: '', months: [{ month: TODAY.slice(0, 7), label: 'This month', from: TODAY.slice(0, 7) + '-01', to: TODAY, state: 'open', entries: 1, bank: { state: 'none', words: 'not over yet' }, clear_up: { count: 0, words: '' }, tax: { state: 'open', words: '' }, lock: { state: 'open' }, next: 'nothing yet', steps: [], note: null }] });
+    if (p === '/api/books/dues' && u.searchParams.get('list') === '1') return J(r, 200, duesList(duesParties(S, u)));
+    if (p === '/api/books/dues') return J(r, 200, books.dues(duesParties(S, u), { asOf: TODAY }));
     if (p === '/api/books-grants' && m === 'GET') return J(r, 200, { given: [], parents: [] });   /* Who can see my books: nobody yet */
     if (p === '/api/books/cheques') return J(r, 200, books.cheques({ cheques: [{ payment_id: 'chq9', party_id: 'c2', name: 'Meena Traders', amount_minor: 50000, cheque_no: '778899', cheque_bank: 'SBI', status: 'cheque_received', next: ['deposited'] }] }));   /* the contract's keys beside them: asOf · pdc_reminders · remind */
     if (p === '/api/books/pl') return J(r, 200, books.pl([{ code: '4000', name: 'Sales', amount_minor: 1590000 }], [{ code: '6010', name: 'Rent', amount_minor: 100000 }], { profit_minor: 1490000 }));

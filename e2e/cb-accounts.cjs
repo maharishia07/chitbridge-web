@@ -76,8 +76,8 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
   const openLedgers = async (p) => { await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { state: 'attached', timeout: 15000 }); if (p.viewportSize().width < 600) return nav(p, 'ledgers'); /* the phone's Menu is closed: the click goes to the button the way the menu does */ if (!(await p.locator('[data-testid="acc-nav-ledgers"]').isVisible())) await p.click('[data-testid="acc-grp-books"]'); await p.click('[data-testid="acc-nav-ledgers"]'); };
   /* Dues · Month lock · Packs, looked at on a laptop and at 390 px (PR: ledger panels): at most three columns, nothing cut off, no sideways scroll */
   async function panelShots(p, tag, w) {
-    await nav(p, 'receivables'); await p.waitForSelector('[data-testid="dues-side-rcv"]'); await p.waitForTimeout(350);
-    const d = await p.evaluate(() => { const h = document.querySelector('#bkl_dues .lhead') || document.querySelector('#bkt_dues .lhead'); const cells = h ? Array.from(h.children).filter((c) => c.getBoundingClientRect().width > 0 && getComputedStyle(c).display !== 'none' && c.textContent.trim() !== '') : [];   /* M28: the buttons column (no heading) is not a data column */ return { n: cells.length, txt: cells.map((c) => c.className + ':' + JSON.stringify(c.textContent.trim())), found: !!h, sw: document.documentElement.scrollWidth, over: Array.from(document.querySelectorAll('#bk_body *')).filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).length }; });
+    await nav(p, 'dues'); await p.waitForSelector('[data-testid="duesrow-list"] .lhead', { state: 'attached' }); await p.waitForTimeout(350);
+    const d = await p.evaluate(() => { const h = document.querySelector('[data-testid="duesrow-list"] .lhead'); const cells = h ? Array.from(h.children).filter((c) => c.getBoundingClientRect().width > 0 && getComputedStyle(c).display !== 'none' && c.textContent.trim() !== '') : [];   /* M28: the buttons column (no heading) is not a data column */ return { n: cells.length, txt: cells.map((c) => c.className + ':' + JSON.stringify(c.textContent.trim())), found: !!h, sw: document.documentElement.scrollWidth, over: Array.from(document.querySelectorAll('#bk_body *')).filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).length }; });
     console.log('  dues header found=' + d.found + ' cells=' + d.n + ' ' + JSON.stringify(d.txt));
     ok(d.n <= 3 && d.over === 0 && d.sw <= w, 'Dues ' + tag + ': ' + d.n + ' columns by default (at most 3), nothing past the right edge (' + d.over + '), no sideways scroll (' + d.sw + ')');
     await p.screenshot({ path: path.join(SHOTS, 'dues-' + tag + '.png') });
@@ -123,8 +123,8 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     /* the menu's groups (Athi, 2026-10-03): To do alone, then Books · Every day · Period end · Setup, each folds; the header's line is level with the brand's */
     const grps = await p.$$eval('#nav .nav-grp', (g) => g.map((x) => x.textContent.trim()));
     ok(JSON.stringify(grps) === JSON.stringify(['Books', 'Outstandings', 'Period end', 'Setup']), 'the menu is grouped: ' + grps.join(' · '));
-    ok(await p.$$eval('#nav .nav-sec', (s) => s[1] && Array.from(s[1].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'bank,daybook,ledgers,tb,pl,bs,compare', 'Books holds Bank first, then Day book → Balance sheet, Parallel run'); ok(await p.$$eval('#nav .nav-sec', (s) => s.length && !s[s.length - 1].querySelector('.nav-grp') && Array.from(s[s.length - 1].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'overview,risk', 'How we are doing and Risk & Compliance stand last, with no heading of their own');
-    ok(await p.$$eval('#nav .nav-sec', (s) => s[2] && Array.from(s[2].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'dues,receivables,payables,bills,cheques', 'A1: Outstandings holds Dues · Receivables · Payables · Bills · Cheques');
+    ok(await p.$$eval('#nav .nav-sec', (s) => s[1] && Array.from(s[1].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'bank,bankrules,daybook,ledgers,tb,pl,bs,compare', 'Books holds Bank first, then Bank rules, Day book → Balance sheet, Parallel run'); ok(await p.$$eval('#nav .nav-sec', (s) => s.length && !s[s.length - 1].querySelector('.nav-grp') && Array.from(s[s.length - 1].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'overview,risk', 'How we are doing and Risk & Compliance stand last, with no heading of their own');
+    ok(await p.$$eval('#nav .nav-sec', (s) => s[2] && Array.from(s[2].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'dues,bills,cheques', 'A1: Outstandings holds Dues (both sides on one page) · Bills · Cheques');
     ok(await p.locator('[data-testid="acc-nav-waiting"]').count() === 0 && await p.locator('[data-testid="acc-nav-dues"]').count() === 1, 'A1: Waiting is no longer a menu item; Dues is one again, under Outstandings (ACC-175)');
     await p.click('[data-testid="acc-grp-setup"]');
     ok(await p.locator('[data-testid="acc-nav-packs"]').isHidden() && await p.getAttribute('[data-testid="acc-grp-setup"]', 'aria-expanded') === 'false', 'a group folds');
@@ -135,15 +135,15 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
 
     /* ⭐ THE ⚙ COLUMNS CHOOSER IS STYLED ON THIS PAGE TOO (2026-10-02, Athi's live screenshot: on CB Accounts it opened as bare
        arrows and checkboxes strewn down the Day book, because its rules lived only in app.html). It must be a floating panel. */
-    await nav(p, 'daybook'); await p.waitForSelector('[data-testid="cbl-view-menu-daybook"], [data-testid="cols-btn-daybook"]', { timeout: 8000, state: 'attached' });   /* a list folds its tools behind View (cols-btn-waiting) */
-    await openCols(p, 'daybook'); await p.waitForSelector('[data-testid="cols-menu-daybook"]', { timeout: 5000 });
-    const cm = await p.evaluate(() => { const m = document.querySelector('[data-testid="cols-menu-daybook"]'), cs = getComputedStyle(m), r = m.getBoundingClientRect(),
+    await nav(p, 'daybook'); await p.waitForSelector('[data-testid="cbl-view-menu-daybook-rows"], [data-testid="cols-btn-daybook-rows"]', { timeout: 8000, state: 'attached' });   /* a list folds its tools behind View (cols-btn-waiting); the one-row Day book keeps its columns under its own name */
+    await openCols(p, 'daybook-rows'); await p.waitForSelector('[data-testid="cols-menu-daybook-rows"]', { timeout: 5000 });
+    const cm = await p.evaluate(() => { const m = document.querySelector('[data-testid="cols-menu-daybook-rows"]'), cs = getComputedStyle(m), r = m.getBoundingClientRect(),
     /* UX-137 tap rule (10 Nov): a desktop arrow is 32 px (was 24; the limit was 26) */
       b = m.querySelector('.cbl-mv'); return { pos: cs.position, z: cs.zIndex, w: r.width, h: r.height, vh: innerHeight, mv: b ? b.getBoundingClientRect().width : 0 }; });
     ok(cm.pos === 'absolute' && cm.w > 150 && cm.w < 420 && cm.h <= cm.vh * 0.62 + 2 && cm.mv > 0 && cm.mv <= 34,
       'Accounts › Day book › ⚙ columns opens as a floating panel (position ' + cm.pos + ', ' + Math.round(cm.w) + '×' + Math.round(cm.h) + ', arrow ' + Math.round(cm.mv) + 'px)');
-    await p.locator('[data-testid="cols-menu-daybook"]').screenshot({ path: path.join(__dirname, 'shots', 'cb-accounts-cols-open.png') }).catch(() => {});
-    await openCols(p, 'daybook');
+    await p.locator('[data-testid="cols-menu-daybook-rows"]').screenshot({ path: path.join(__dirname, 'shots', 'cb-accounts-cols-open.png') }).catch(() => {});
+    await openCols(p, 'daybook-rows');
 
     for (const [id, label, sel] of VIEWS) {
       await nav(p, id);
@@ -161,7 +161,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
       const t = await p.textContent(sel), hit = want.every((w) => t.includes(w));
       ok(hit, what + ' is on the screen' + (hit ? '' : ' - it reads: ' + t.replace(/\s+/g, ' ').slice(0, 200))); for (const c of [].concat(code)) SL.read(c, what + ' is on the screen', hit);
     };
-    await readView('BKS010', 'dues', '[data-testid="dues-list"]', ['Ravi Stores', '3,000.00'], 'Dues: Ravi Stores owes 3,000.00');
+    await readView('BKS010', 'dues', '[data-testid="duesrow-list"]', ['Ravi Stores', '3,000.00'], 'Dues: Ravi Stores owes 3,000.00');
     await readView('BKS011', 'bills', '[data-testid="bills-list"]', ['AM-81', '481.65'], 'Invoices and bills: bill AM-81 for 481.65');
     await readView('BKS012', 'cheques', '[data-testid="chq-chq9"]', ['Meena Traders', '500.00', 'Received'], 'Cheques: the Meena Traders cheque for 500.00, step Received');
     await readView('BKS022', 'opening', '[data-testid="ob-root"]', ['Cash', 'Capital'], 'Opening balances: the pinned ledgers Cash and Capital');
@@ -170,13 +170,15 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     await readView('BKS028', 'delegate', '#bk_body', ['Who gets the work?', 'No one is on your team yet'], 'Delegate work: the served empty team in words');
     if (SCREENS_ONLY) { await ctx.close(); await b.close(); srv.close(); console.log('\nscreen reads: ' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); }
 
-    /* A1 — Receivables shows only the party-owes-you side, Payables only the you-owe side (the Dues list, one side each); the old #dues door still opens; the menu shot */
+    /* A1 — the one Dues page shows one side at a time: customers who owe you, or suppliers you owe; the menu shot */
     {
-      await nav(p, 'receivables'); await p.waitForSelector('[data-testid="dues-side-rcv"]'); await p.waitForTimeout(250);
-      ok(await p.locator('[data-testid="dues-side-pay"]').count() === 0 && await p.locator('[data-testid="dues-side-rcv"]').count() === 1, 'A1: Receivables lists only what customers owe you');
-      await nav(p, 'payables'); await p.waitForSelector('[data-testid="dues-side-pay"]'); await p.waitForTimeout(250);
-      ok(await p.locator('[data-testid="dues-side-rcv"]').count() === 0 && await p.locator('[data-testid="dues-side-pay"]').count() === 1, 'A1: Payables lists only what you owe');
-      ok(await p.evaluate(() => document.getElementById('title').textContent) === 'Payables', 'A1: the page title says Payables');
+      const sideHolds = async (side, name) => { await p.selectOption('[data-testid="duesrow-side"]', side); await p.waitForFunction((n) => (document.querySelector('[data-testid="duesrow-list"]') || { textContent: '' }).textContent.includes(n), name, { timeout: 8000 }).catch(() => {}); return p.textContent('[data-testid="duesrow-list"]'); };
+      await nav(p, 'dues'); await p.waitForSelector('[data-testid="duesrow-side"]'); await p.waitForTimeout(250);
+      const owesYou = await sideHolds('rcv', 'Ravi Stores');
+      ok(/Ravi Stores/.test(owesYou) && /Chola Auto Care/.test(owesYou) && !/Agro Mills|Kavi Traders/.test(owesYou), 'A1: the customers\' side lists only what customers owe you');
+      const youOwe = await sideHolds('pay', 'Agro Mills');
+      ok(/Agro Mills/.test(youOwe) && /Kavi Traders/.test(youOwe) && !/Ravi Stores|Chola Auto Care/.test(youOwe), 'A1: the suppliers\' side lists only what you owe');
+      ok(await p.evaluate(() => document.getElementById('title').textContent) === 'Dues', 'A1: the page title says Dues');
       await p.screenshot({ path: path.join(SHOTS, 'small-fixes', 'accounts-menu-1366.png') }).catch(() => {});
       /* ROW STRIPES (avatar menu) on the Day book: Off changes the stripe, and it is still off after a reload */
       await nav(p, 'daybook'); await p.waitForSelector('[data-testid^="db-entry-"]'); await p.waitForTimeout(250);
@@ -589,7 +591,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     ok(side.h === 0 && side.btn === 'Menu' && side.nav === 'none', 'at 390 px the menu is one "Menu" button that costs no height, the list closed (' + side.h + ' px high, button "' + side.btn + '", list ' + side.nav + ')'); ok(shut.nav === 'block' && shut.pos === 'fixed' && shut.top === 56 && shut.words > 8, 'the Menu opens the area list as a sheet under the shell bar, with its words (' + shut.nav + ', ' + shut.pos + ' at ' + shut.top + ' px, ' + shut.words + ' words)');   /* FW-08 / V-07 (walk 18 Dec 2026, app/phone-menu.css): at 390 px the icon rail is ONE "Menu" button that costs no height; opened, the area list is a sheet under the shell bar, with its words */
     /* A1 shot: the phone's menu opened - Outstandings with Receivables · Payables · Bills · Cheques */
     await p.screenshot({ path: path.join(SHOTS, 'small-fixes', 'accounts-menu-390.png') }).catch(() => {}); await p.click('#toggleNav'); await p.waitForTimeout(150);
-    ok(await p.locator('[data-testid="acc-nav-receivables"]').count() === 1 && await p.locator('[data-testid="acc-nav-waiting"]').count() === 0, 'A1 @390: the menu rail has Receivables and no Waiting');
+    ok(await p.locator('[data-testid="acc-nav-dues"]').count() === 1 && await p.locator('[data-testid="acc-nav-waiting"]').count() === 0, 'A1 @390: the menu rail has Dues and no Waiting');
     for (const [id, label] of VIEWS) {
       await nav(p, id);
       await p.waitForTimeout(350);
