@@ -146,5 +146,3 @@ html.bf-daybookrow #bk_dvlist.cbl:not(#_) :is(.cbl-hdr,.cbl-row):has(> :nth-chil
 html.bf-daybookrow #bk_dvlist.cbl:not(#_) .cbl-hc{padding-inline:6px}
 }
 @media (min-width:701px) and (max-width:1300px){ html.bf-daybookrow #bk_dvlist .dbr-what > :is(.dbv-cls,.dbv-by){display:none} }
-/* a row that already links its bill (the Document column is shown): the opened entry does not say the number a second time */
-#bk_dvlist .cbl-row:has([data-testid^="db-src-"]) + .cbl-next [data-testid="db-open-doc"] { display: none; }
