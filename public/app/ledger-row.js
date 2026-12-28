@@ -53,7 +53,7 @@
   /** the View box, naming the view that shows */
   function viewBox() {
     var option = function (value, words) { return '<option value="' + value + '"' + (chosen() === value ? ' selected' : '') + '>' + escape(root.tx(words)) + '</option>'; };
-    return '<label class="lr-view">' + escape(root.tx('View')) + ' <select data-cbsid="CMP035-S01" data-testid="lg-viewbox">' + option('t', 'T-account') + option('s', 'Statement') +
+    return '<label class="lr-view"><span class="lr-word">' + escape(root.tx('View')) + '</span> <select data-cbsid="CMP035-S01" data-testid="lg-viewbox">' + option('t', 'T-account') + option('s', 'Statement') +
       '<optgroup label="' + escape(root.tx('Chart')) + '">' + CHARTS.map(function (one) { return option(one[0], one[1]); }).join('') + '</optgroup></select></label>';
   }
 
@@ -142,10 +142,11 @@
 
   /* the head is ONE line (the drawing): the grid gives the name the whole row, so it is narrowed here with two ids; the View word stands beside its box (#bk_body's label and button styles would win without the id) */
   var ONE_LINE = '@media (min-width:701px){html.bf-ledgerrow #bk_lt #lg_out > .cbl-title{flex-wrap:wrap;align-items:center;gap:8px;padding-inline-end:52px}' +
-    'html.bf-ledgerrow #bk_lt #lg_out > .cbl-title:has([data-testid="lr-large"]){padding-inline-end:8px}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title h1 .lp-box{flex:1 1 0;width:100%;min-width:0;max-width:100%;box-sizing:border-box;text-overflow:ellipsis}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title h1{flex:1 1 0;min-width:10ch;max-width:22ch;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:17px;margin:0}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title [data-cbl-pop="period"],html.bf-ledgerrow #bk_lt #lg_out > .cbl-title > .cbl-chip{white-space:nowrap}html.bf-ledgerrow #bk_lt #lg_out > .cbl-tools .cbl-count{display:none}html.bf-ledgerrow #bk_lt #lg_out > .cbl-tools .cbl-search{flex:0 0 110px;width:110px}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title > .cbl-chip{flex:0 0 auto}' +
+    'html.bf-ledgerrow #bk_lt #lg_out > .cbl-title:has([data-testid="lr-large"]){padding-inline-end:8px}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title h1 .lp-box{flex:1 1 0;width:100%;min-width:0;max-width:100%;box-sizing:border-box;text-overflow:ellipsis}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title h1{flex:1 1 0;min-width:10ch;max-width:22ch;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:17px;margin:0}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title h1:has(.lp-pstep){max-width:30ch}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title [data-cbl-pop="period"],html.bf-ledgerrow #bk_lt #lg_out > .cbl-title > .cbl-chip{white-space:nowrap}html.bf-ledgerrow #bk_lt #lg_out > .cbl-tools .cbl-count{display:none}html.bf-ledgerrow #bk_lt #lg_out > .cbl-tools .cbl-search{flex:0 0 110px;width:110px}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title > .cbl-chip{flex:0 0 auto}' +
     'html.bf-ledgerrow #bk_lt #lg_out > .cbl-title > .cbl-slot{flex:0 0 auto}}' +
     '@container lt (min-width:621px) and (max-width:920px){html.bf-ledgerrow #bk_lt #lg_out{grid-template-rows:auto auto minmax(0,1fr)}html.bf-ledgerrow #bk_lt #lg_out > .cbl-title{grid-column:1/-1}html.bf-ledgerrow #bk_lt #lg_out > .cbl-tools{grid-column:1/-1;grid-row:2}html.bf-ledgerrow #bk_lt #lg_out > .cbl-list{grid-row:3}}' +
-    'html.bf-ledgerrow #bk_lt .lr-view{display:inline-flex;flex-direction:row;gap:6px;align-items:center;margin:0;width:auto}html.bf-ledgerrow #bk_lt .lr-view select{width:auto}';
+    'html.bf-ledgerrow #bk_lt .lr-view{display:inline-flex;flex-direction:row;gap:6px;align-items:center;margin:0;width:auto}html.bf-ledgerrow #bk_lt .lr-view select{width:auto}' +
+    '@media (max-width:700px){html.bf-ledgerrow #bk_lt .lr-word{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}'; /* on a phone the box says itself which view it is: its word is for the screen reader, so the notice stays on the same line */
   var STYLES = 'html.bf-ledgerrow #bk_lt .lp-step,html.bf-ledgerrow #bk_lt [data-testid="lg-view"],html.bf-ledgerrow #bk_lt [data-testid="lt-unfold"]{display:none!important}' +
     ONE_LINE + 'html.bf-ledgerrow #bk_lt .lr-view select{min-height:32px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;padding:2px 8px}' +
     'html.bf-ledgerrow.lg-chartonly #bk_lt #lg_out > :not(.cbl-title),html.bf-ledgerrow.lg-chartonly #bk_lt #lg_pager,html.bf-ledgerrow.lg-chartonly #bk_lt #lg_t{display:none!important}';

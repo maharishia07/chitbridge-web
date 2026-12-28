@@ -402,7 +402,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     ok(own.nsw <= own.ncw + 1 && own.lsw <= own.lcw + 1, 'the opened detail and the list never scroll sideways (' + own.nsw + '/' + own.ncw + ', ' + own.lsw + '/' + own.lcw + ')');
     ok(await p.locator('[data-testid="cbl-period-ledger-party"]').count() === 0, 'a party\'s statement has no period chip (it has no range)');
     ok(/^Opening ₹0\.00 · Closing ₹3,000\.00 Dr$/.test(await ledgerSum(p)), 'opening 0 and closing ₹3,000 Dr for the party, in the one line');
-    ok((await p.textContent('.cbl-title h1')).trim() === 'Ravi Stores', 'the party is named once, in the title');
+    ok((await ledgerTitle(p)) === 'Ravi Stores' && ((await p.textContent('.cbl-title')).match(/Ravi Stores/g) || []).length === 1, 'the party is named once, in the title');
     ok(await p.locator('[data-testid="lg-parties"]').count() === 0 && dueReads() === 0, 'the party view shows no control figures and re-reads no dues');
     ok(await p.locator('[data-testid="lg-party-c1"]').count() === 1 && await p.locator('[data-testid="lg-party-c2"]').count() === 1, 'the other parties stay in the tree beside it');
     ok(await p.locator('[data-testid="lg-agreed"]').count() === 0 && await p.locator('#lt_tree .ck').count() === 0, 'no "✓ Agreed up to" and no ✓ in the tree while the API sends no agreement date');

@@ -376,7 +376,7 @@ async function bankLoansAndLodged() {
 }
 /** the Read button: the loans and the GST lodged read for the rail, the statement matched to the ledger, the result painted */
 async function bankRun() {
-  if (typeof bsuStale === 'function') bsuStale(); /* the books are read again: so are the parked lines */
+  BANK_PAGE.primed = null; if (typeof bsuStale === 'function') bsuStale(); /* the books are read again: so are the parked lines */
   if (!bkbBound()) return;
   const res = bkbEl('bk_res');
   if (res) res.innerHTML = '<div class="loadwrap"><span class="spin"></span> ' + bkbE(tx('Reading…')) + '</div>';
@@ -390,14 +390,14 @@ async function bankRun() {
   BANK_PAGE.rail = rail;
   BANK_PAGE.loans = reads.loans;
   BANK_PAGE.lodged = reads.lodged;
-  BANK_PAGE.rec = await bankStoreLoad(BANK_PAGE);
-  BANK_PAGE.rules = (await bkrLoad()) || null; /* the book's own rules from the server; null = the device's (cap-bank-rules.js) */
+  const marks = bankStoreLoad(BANK_PAGE); /* the kept marks and the book's own rules are asked together: neither reads the other; bankStoreLoad never rejects */
+  BANK_PAGE.rules = (await bkrLoad()) || null; BANK_PAGE.rec = await marks; /* rules null = the device's (cap-bank-rules.js) */
   bankExplain();
   bankBrs();
   bankPaint();
   if (typeof bkrpRun === 'function') bkrpRun().catch((failure) => bkQuiet('bank-rules-post', failure)); /* rules a person switched on post their lines */
   /* ONE split per line: the rows read the controller the Add sheet runs (cap-bank-sheet.js), so the page, the sheet and the demo say the same of one file */
-  if (typeof bkshPrime === 'function') bkshPrime().then(() => bankPaint()).catch((failure) => bkQuiet('bank-prime', failure));
+  if (typeof bkshPrime === 'function') BANK_PAGE.primed = bkshPrime().then(() => bankPaint()).catch((failure) => bkQuiet('bank-prime', failure));
 }
 /** every customer and supplier of the books (not only those on the rail) and every open invoice or bill, as the books sent them (GET /bank/rail books): the engine matches a line to them, the page matches nothing */
 const bkbBookParties = () => ((BANK_PAGE.rail && BANK_PAGE.rail.books && BANK_PAGE.rail.books.parties) || []).slice();
