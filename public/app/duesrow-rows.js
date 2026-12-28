@@ -1,5 +1,5 @@
 /* app/duesrow-rows.js — THE ROWS OF THE ONE-LINE DUES PAGE (switch word "duesrow"): from the one dues answer to the four figures, the list, its total and the calendar. It draws nothing.
- * OWNS      window.CBDuesRowRows { AGES, DUE_TILES, customers, suppliers, aheads, tiles, shown, totalOf, days, asCsv }
+ * OWNS      window.CBDuesRowRows { AGES, DUE_TILES, customers, suppliers, aheads, tiles, shown, totalOf, apart, days, asCsv }
  * CALLED BY app/place-duesrow.js
  * FLOW      GET /api/books/dues?list=1 ──▶ parties (age_minor, days_late, needs) · band_totals · pay_list (bills, after_minor, tiles) ──▶ rows
  *           EVERY FIGURE IS THE SERVER'S. The only sums made here add the server's own amounts of the rows on screen, through the one money unit (CBUiMoney.sumMinor), for the foot.
@@ -20,10 +20,11 @@
   function ageValues(row) {
     return AGES.map(function (age) { return Number((row.age_minor || {})[age[0]]) || 0; });
   }
-  /** one row per customer who owes on a bill; a customer only paid ahead is not in the list (aheads names it) */
+  /** one row per customer who owes: by the age boxes of the bills; without that split, the server's balance, and the age is not known. A customer only paid ahead is not in the list (aheads names it) */
   function customers(parties, currency) {
-    return (parties || []).filter(function (row) { return row.age_minor; }).map(function (row) {
-      return { id: row.party_id, name: row.name || '', no: row.party_no || '', owed: sum(ageValues(row), currency), ages: row.age_minor, days: row.days_late, due: row.oldest_due, needs: row.needs || {}, bills: row.bill_nos || [], pattern: row.pattern || null, ageDays: row.age_days || null, contact: row.last_contact || null, promise: row.promise || null, next: row.next_step || null };
+    return (parties || []).map(function (row) {
+      var aged = sum(ageValues(row), currency), unaged = !(Number(aged) > 0); /* sum-ok: a sign only */
+      return { id: row.party_id, name: row.name || '', no: row.party_no || '', owed: unaged ? row.balance_minor : aged, unaged: unaged, ages: row.age_minor || {}, days: row.days_late, due: row.oldest_due, needs: row.needs || {}, bills: row.bill_nos || [], pattern: row.pattern || null, ageDays: row.age_days || null, contact: row.last_contact || null, promise: row.promise || null, next: row.next_step || null };
     }).filter(function (row) { return Number(row.owed) > 0; }); /* sum-ok: a sign only */
   }
   /** one row per supplier from the server's bill rows (oldest due first): what is owed, the first due day, and what the books hold after the last of its bills */
@@ -104,6 +105,10 @@
     var chosen = tileList.filter(function (tile) { return !ask.tile || tile.key === ask.tile; });
     return sum(chosen.map(function (tile) { return tile.minor; }), currency);
   }
+  /** do the lines, all of them, differ from the figures above them? */
+  function apart(rows, tileList, currency) {
+    return Number(sum(rows.map(function (row) { return row.owed; }), currency)) !== Number(sum(tileList.map(function (tile) { return tile.minor; }), currency));
+  }
   /** the money paid ahead on one side, the server's own figure, and who paid it */
   function aheads(reply, side, parties) {
     var net = reply && reply.side_net && reply.side_net[side === 'pay' ? 'supplier' : 'customer'];
@@ -128,5 +133,5 @@
     });
     return [heads.map(cell).join(',')].concat(lines).join('\r\n');
   }
-  root.CBDuesRowRows = { AGES: AGES, DUE_TILES: DUE_TILES, customers: customers, suppliers: suppliers, aheads: aheads, tiles: tiles, shown: shown, totalOf: totalOf, days: days, asCsv: asCsv };
+  root.CBDuesRowRows = { AGES: AGES, DUE_TILES: DUE_TILES, customers: customers, suppliers: suppliers, aheads: aheads, tiles: tiles, shown: shown, totalOf: totalOf, apart: apart, days: days, asCsv: asCsv };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -49,10 +49,11 @@
   function tilesHTML() {
     var who = onSuppliers() ? ['{n} supplier', '{n} suppliers'] : ['{n} customer', '{n} customers'];
     return root.CBTileList.tilesHTML(tileList().map(function (tile) {
-      return { key: tile.key, label: tx(tile.words), amount: Number(tile.minor) ? bkMoney(tile.minor, state.data.currency) : '–', count: tile.count ? txn(who[0], who[1], tile.count, { n: tile.count }) : tx('nothing') };
+      return { key: tile.key, label: tx(tile.words), amount: Number(tile.minor) ? bkMoney(tile.minor, state.data.currency) : '–', count: tile.count ? txn(who[0], who[1], tile.count, { n: tile.count }) : Number(tile.minor) ? '' : tx('nothing') };
     }), state.tile);
   }
   function lateWords(row) {
+    if (row.unaged) return esc(tx('not known'));
     if (state.tile === 'not_due') return esc(tx('not due'));
     if (row.days) return '<b class="dr-late">' + esc(String(row.days)) + '</b>';
     return row.due ? esc(txf('due {day}', { day: shopDay(row.due, 'short') })) : '—';
@@ -81,8 +82,10 @@
   function costHidden() { return !!(onSuppliers() && state.data.payList && state.data.payList.cost_hidden); }
   function listHTML(rows) {
     if (costHidden()) return '<p class="dr-empty" data-testid="duesrow-empty">' + esc(root.CBPlaces.paidHiddenWords()) + '</p>';
-    if (!rows.length) return '<p class="dr-empty" data-testid="duesrow-empty">' + esc(tx(state.tile || state.filter || state.words ? 'Nothing matches' : onSuppliers() ? 'You owe nobody' : 'Nobody owes you money')) + '</p>';
-    return '<div data-testid="duesrow-list"></div>';
+    var narrowed = state.tile || state.filter || state.words, note = '';
+    if (!narrowed && rowsUnit().apart(state.data[state.side], tileList(), state.data.currency)) note = '<p class="dr-note" data-testid="duesrow-apart">' + esc(tx('The lines do not add up to the figures above.')) + '</p>';
+    if (!rows.length) return note || '<p class="dr-empty" data-testid="duesrow-empty">' + esc(tx(narrowed ? 'Nothing matches' : onSuppliers() ? 'You owe nobody' : 'Nobody owes you money')) + '</p>';
+    return note + '<div data-testid="duesrow-list"></div>';
   }
   /** the lines are the shared list's: its own sort heads, column widths and opening; the total stands last */
   function mountList(host, rows) {
