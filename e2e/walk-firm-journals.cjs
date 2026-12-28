@@ -148,8 +148,8 @@ async function none(browser, base) {
     await page.waitForSelector('[data-testid="jn-state-all"]', { timeout: 15000 });
     await page.waitForTimeout(800);
     const note = await page.locator('[data-testid="jn-note"]').textContent();
-    if (held) ok(/has not opened the figures to you/.test(note) && await page.locator('[data-testid="jn-none"]').count() === 0, 'held back: said once, never "no journals": ' + note);
-    else ok(await page.locator('[data-testid="jn-none"]').count() === 1 && !/not opened/.test(note), 'no journals: a sentence');
+    if (held) ok(/1 client not shown: costs not shared with you\./.test(note) && await page.locator('[data-testid="jn-none"]').count() === 0, 'held back: said once, never "no journals": ' + note);
+    else ok(await page.locator('[data-testid="jn-none"]').count() === 1 && !/not shown/.test(note), 'no journals: a sentence');
     ok(await page.locator('#jn_list table').count() === 0 && await page.locator('#cblist_css').count() === 1, 'no table, and the tabs wear the list style');
     await context.close();
   }
