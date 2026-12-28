@@ -14,7 +14,7 @@ function node(name) {
     appendChild() {}, addEventListener() {} };
 }
 const states = ['', 'posted'].map((state) => Object.assign(node('tab'), { attrs: { 'data-jn-state': state } }));
-let host = null, doorButton = null, failedRead = null;
+let host = null, doorButton = null, failedRead = null, page = null;
 function hostNode() {
   const made = node('host');
   made.querySelector = (selector) => {
@@ -33,12 +33,12 @@ const root = {
   CBPractice: { token: () => 't', withList: (then) => then() },
   CBPracticeBank: { PAGE_TITLE: 'All clients' },
   CBBooksActing: { figure: (minor) => String(minor), mayWriteFor: () => true },
-  CBJournalActions: { rowActions: () => [], change() {} },
+  CBJournalActions: { rowActions: (given) => { page = given; return []; }, change() {} },
   CBJournalChoose: { reset() {}, html: () => '', wire() {}, chosen: (rows) => rows, totals: () => [], debit: (row) => row.total_minor, credit: (row) => row.total_minor },
   CBList: { mount: () => ({ destroy() {} }) },
   CBShell: { readFailed: (at, options) => { failedRead = options; } },
   cbRefusalRead: async (answer) => Object.assign(new Error('refused in the server words'), { status: answer.status }),
-  fetch: (address) => new Promise((resolve) => asked.push({ address, resolve })),
+  fetch: (address, init) => new Promise((resolve) => asked.push({ address, init, resolve })),
   document: { createElement: (tag) => (tag === 'button' ? (doorButton = node('door')) : tag === 'div' ? (host ? node(tag) : (host = hostNode())) /* the first div is the view; a later one is the list's look, mounted off the page */ : node(tag)) }
 };
 root.window = root; root.globalThis = root;
@@ -69,6 +69,14 @@ const settle = () => new Promise((done) => setTimeout(done, 0));
   ok(failedRead && failedRead.status === 500 && typeof failedRead.retry === 'function', 'a failed read goes to the one frame with a way to try again');
   failedRead.retry();
   ok(asked.length === 6, 'Try again reads once more');
+
+  /* a write: an action door is told the store in the body, the books' own door takes exactly its fields (it refuses any other) */
+  const row = { client: { entity_id: 'c1' }, action_id: 'a1' };
+  page.write(row, 'POST', '/a1/approve', { body_hash: 'h' });
+  page.write(row, 'POST', '/api/books/evidence', { entry_id: 'e1', name: 'p.png' }, 'paper-1');
+  const sent = asked.slice(-2).map((one) => ({ address: one.address, body: JSON.parse(one.init.body), client: one.init.headers['X-Books-For'] }));
+  ok(sent[0].address === '/api/books-actions/a1/approve' && sent[0].body.store_id === 'c1', 'an action door is told the store');
+  ok(sent[1].address === '/api/books/evidence' && Object.keys(sent[1].body).join() === 'entry_id,name' && sent[1].client === 'c1', 'a paper goes with its own fields only, in the client\'s books');
 
   console.log('journals-reading: ' + pass + ' ok, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

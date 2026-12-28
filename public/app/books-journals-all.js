@@ -64,11 +64,12 @@
     ];
   }
 
-  /** a write into one client's books: the headers name the client and the seat, the body names the store; the server decides who may */
+  /** a write into one client's books: the headers name the client and the seat; an action door's body also names the store, the books' own doors (/api/...) take exactly their fields. The server decides who may */
   function write(row, method, path, body, key) {
     var base = root.CBApiBase ? root.CBApiBase.get() : root.CB_API || '';
     var headers = { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json', 'X-Books-For': row.client.entity_id, 'X-Books-Store': row.client.entity_id, 'X-Books-Role': 'adviser', 'Idempotency-Key': key || 'jn-' + (row.draft_id || row.action_id) + '-' + method };
-    return root.fetch(base + (path.indexOf('/api/') === 0 ? path : '/api/books-actions' + path), { method: method, headers: headers, body: JSON.stringify(Object.assign({ store_id: row.client.entity_id }, body)) }).then(function (answer) {
+    var booksDoor = path.indexOf('/api/') === 0;
+    return root.fetch(base + (booksDoor ? path : '/api/books-actions' + path), { method: method, headers: headers, body: JSON.stringify(booksDoor ? body : Object.assign({ store_id: row.client.entity_id }, body)) }).then(function (answer) {
       return answer.json().catch(function (failure) {
         if (root.cbQuiet) root.cbQuiet('journals: the answer carried no words; the person is told nothing was changed', failure);
         return {};
