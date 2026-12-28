@@ -129,7 +129,7 @@ async function startWhole() {
   if (!SESS) return signedOut('');
   MINE = CBOnePerson.who(SESS);
   SESSION = sessionOf(SESS, MINE);
-  whoPaint(); await CBBooksActing.openPage(CFG.API_BASE, SESS.token, MENU_VIEWS, NAV_GROUPS); /* ACC-176b: acting enters only on a live adviser grant (else leaves); the menu keeps the /api/books tabs */
+  whoPaint(); startHealthEarly(); await CBBooksActing.openPage(CFG.API_BASE, SESS.token, MENU_VIEWS, NAV_GROUPS); /* ACC-176b: acting enters only on a live adviser grant (else leaves); the menu keeps the /api/books tabs */
   if (moneyClosed()) return; /* accounts-start.js: the books are not for this login (UX-221) */
   strayAddress(); /* before paintFrame, which writes the address of the page it paints */
   const generation = ++ACCOUNTS_PAGE.gen;
@@ -145,7 +145,7 @@ async function startWhole() {
     const profile = await ledgerProfile(CBBooksActing.current());
     if (!MINE) return; /* a 401 on the way has put the sign-in card up: nothing is painted over it */
     if (saysOff(profile)) return profileOffCard(profile); /* an api that does not say (no ledger_on) is asked the old way below: 404 = off — never "off" for every shop */
-    const reply = await api('booksHealth');
+    const reply = await booksHealthRead();
     noteHealth(reply);
   } catch (e) {
     return startFailedCard(e);

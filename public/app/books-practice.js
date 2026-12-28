@@ -36,8 +36,21 @@
   }
   /* PRAC150: the list is the server's whole answer (no page words = every client). Should the server ever answer a page (has_more), the rest is read here, page by page at the contract's own maximum,
      so the list, the tiles' rows and the count never stop at the first page. The next page is asked at the size the server answered (page n+1 of the same limit): a page number only means something at one page size. The count and the tiles are the server's (total, band), never counted from rows. */
+  /* SPEED (slow presses, 28 Dec): the client list leaves while the page is still being read; the first readAll of the same sign-in takes that answer */
+  var early = null;
+  function askEarly() {
+    var tok = token();
+    if (tok) early = { tok: tok, answer: read(undefined, undefined, tok).then(null, function () { return { failed: true }; }) };
+  }
+  /** the early answer for this sign-in only; a failed one is read again the normal way, and that answer is the one painted */
+  function firstRead(tok) {
+    var asked = early && early.tok === tok ? early.answer : null;
+    early = null;
+    if (!asked) return read(undefined, undefined, tok);
+    return asked.then(function (answer) { return answer && answer.failed ? read(undefined, undefined, tok) : answer; });
+  }
   function readAll(tok) {
-    return read(undefined, undefined, tok).then(function (answer) { return restOf(answer, Number(answer && answer.page) + 1, Number(answer && answer.limit), tok); });
+    return firstRead(tok).then(function (answer) { return restOf(answer, Number(answer && answer.page) + 1, Number(answer && answer.limit), tok); });
   }
   function restOf(answer, page, limit, tok) {
     return root.CBBooksGrantApi.restOfClients(answer, page, limit, function (query) { return read(undefined, query, tok); });
@@ -549,7 +562,7 @@
     if (!practiceKit.practiceState.timer) practiceKit.practiceState.timer = root.setInterval(tick, 1000);
     if (holding) { var quick = root.setInterval(function () { if (!holding || practiceKit.practiceState.data) return root.clearInterval(quick); drawWaiting(); }, 60); }
   }
-  if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', start);
+  if (root.document.readyState === 'loading') { askEarly(); root.document.addEventListener('DOMContentLoaded', start); }
   else start();
   root.CBPractice = { token: token, withList: withList, settled: settled, hasData: function () { return !!practiceKit.practiceState.data; }, holding: function () { return holding; }, isFirm: isFirm, unsure: function () { return !practiceKit.practiceState.data && meSays !== false && hintRaw() !== '0'; }, hidesShopCards: hidesShopCards, movesToSetup: function (id) { return isFirm() && !!FIRM_SETUP[id]; }, start: start, checkedWords: practiceKit.checkedWords, checkedLeft: practiceKit.checkedLeft, checkedCell: practiceKit.checkedCell, checkedHeader: practiceKit.checkedHeader,
     /* the pure pieces, for e2e/practice-rep73-fable.cjs (no browser): feed an answer, read the words */
