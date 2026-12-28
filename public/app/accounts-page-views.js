@@ -40,7 +40,7 @@ function chromeAddress(viewRow) {
  * the same words as the menu (one vocabulary), so a seat never loses its place. Only a firm seat gets it, and only the tabs its menu still keeps; a press opens that view in place.
  */
 const SEAT_TAB_IDS = ['daybook', 'ledgers', 'tb', 'pl', 'bs'];
-/** HELD (batch auditor-1129b): the extra row pushes the first data row past the W19 space budget (22% of the viewport, Athi 16 Nov) on six measured owner screens (walk-books-grant W19o: 28%, 27%, 27% at 1366 and 45%, 45%, 41% at 390). Switch on when the one-shell decision (the left menu beside the row) is made and the row fits the budget. */
+/** HELD (batch auditor-1129b): the extra row pushes the first data row past the W19 space budget (22% of the viewport, Athi 16 Nov) on six measured owner screens (walk-books-heads W19o: 28%, 27%, 27% at 1366 and 45%, 45%, 41% at 390). Switch on when the one-shell decision (the left menu beside the row) is made and the row fits the budget. */
 const SEAT_TABS_ON = false;
 /** paints the seat tabs (held back while SEAT_TABS_ON is false) with the one `active` */
 function seatTabsPaint(active) {
