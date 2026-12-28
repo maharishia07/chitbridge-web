@@ -154,24 +154,37 @@ function bflBankCell(data, account) {
 function bflTodoCell(data, account) {
   if (!bflFiles(data, account).length) return '';
   const open = bflOpen(data, account);
-  if (open === 0) return '<span class="bfl-done">✓ ' + bkstE(tx('done')) + '</span>';
+  if (open === 0) return bflSettledCell(data, account);
   const putOff = typeof bghLater === 'function' && bghLater(account).size > 0; /* the count is the statement's: it holds the lines put off for later, and says so */
   return bflTodoPress(data, account, open === null ? tx('Count the lines') : txn('{count} line to answer', '{count} lines to answer', open, {}) + (putOff ? ' · ' + tx('put off ones included') : ''));
 }
+/** no line is open: "done" only when nothing at all waits. In this order: a month with a warning, the bank's balance not known, then the difference (`apart`: undefined until the books are read, null when it cannot be worked out, else the minor units) */
+function bflSettledCell(data, account, apart) {
+  const quiet = (words) => '<span class="bfl-waits">' + bkstE(words) + '</span>', warned = bflWarnMonths(data, account);
+  if (warned.length) {
+    const words = warned.every((month) => (bkhCellOf(account, month) || {}).overlaps === true && !bankHomeLapsed(data, account, month)) ? tx('two statements cover this month') : tx('sign again');
+    return BFL_SIGHT.blind ? quiet(words) : bflPress('month', account, warned[0], bkstE(words), 'bank-flow-again-' + bkstE(account.account_id), 'bks-btn');
+  }
+  if (!bflBankOf(data, account) || apart === null || BANK_HOME.said) return quiet(tx('not known'));
+  if (apart === undefined) return '';
+  return apart ? bflTodoPress(data, account, tx('look at the difference')) : '<span class="bfl-done">✓ ' + bkstE(tx('done')) + '</span>';
+}
+/** does the account still wait for someone: lines, lines never counted, or a month with a warning */
+const bflWaits = (data, account) => bflOpen(data, account) !== 0 || bflWarnMonths(data, account).length > 0;
 /** the row's button: it opens the oldest month with something open, else the newest statement's */
 function bflTodoPress(data, account, words) {
   if (BFL_SIGHT.blind) return '<span class="bfl-waits">' + bkstE(words) + '</span>'; /* said, not a button: this login cannot answer them */
   const month = bflOldestOpen(data, account, {}) || String(bflFiles(data, account).map((file) => file.period_to).sort().pop() || '').slice(0, 7);
   return bflPress('needs', account, month, bkstE(words), 'bank-flow-answer-' + bkstE(account.account_id), 'bks-btn');
 }
-/** nothing left to answer and the two still differ: the row says to look, never "done" */
+/** the books are read: the last cell of a row with no line open is said again, with the difference now known */
 function bflSayToLook(data, account, apart) {
   const cell = document.querySelector('[data-testid="bank-flow-todo-' + account.account_id + '"]');
-  if (cell && apart && bflFiles(data, account).length && bflOpen(data, account) === 0) cell.innerHTML = bflTodoPress(data, account, tx('look at the difference'));
+  if (cell && bflFiles(data, account).length && bflOpen(data, account) === 0) cell.innerHTML = bflSettledCell(data, account, apart);
 }
 /** accounts with something to do come first, then the others with a statement, then those with none */
 function bflInOrder(data) {
-  const rank = (account) => (!bflFiles(data, account).length ? 2 : bflOpen(data, account) === 0 ? 1 : 0);
+  const rank = (account) => (!bflFiles(data, account).length ? 2 : bflWaits(data, account) ? 0 : 1);
   return bflAsked(data).slice().sort((first, second) => rank(first) - rank(second));
 }
 /** the Bank list's columns, in the order they are drawn: one list, so a column is added or taken in one place */
@@ -192,7 +205,8 @@ function bflLeftWords(data) {
   const accounts = bflAsked(data), missing = accounts.filter((account) => !bflFiles(data, account).length).length; /* sum-ok: a count of the accounts with no statement */
   const counted = accounts.map((account) => bflOpen(data, account)), opens = counted.filter((open) => open !== null), unread = counted.length - opens.length;
   const lines = opens.reduce((sum, one) => sum + one, 0); /* sum-ok: a count of lines */
-  return [lines || !unread ? txf('{n} to answer', { n: lines }) : '', unread ? txn('{count} not opened yet', '{count} not opened yet', unread, {}) : '', missing ? txn('{count} without a statement', '{count} without a statement', missing, {}) : ''].filter(Boolean).join(' · ');
+  const warned = accounts.filter((account) => bflFiles(data, account).length && bflOpen(data, account) === 0 && bflWarnMonths(data, account).length).length; /* sum-ok: a count of accounts with no line open and a warning */
+  return [lines || (!unread && !warned) ? txf('{n} to answer', { n: lines }) : '', warned ? txn('{count} account to look at', '{count} accounts to look at', warned, {}) : '', unread ? txn('{count} not opened yet', '{count} not opened yet', unread, {}) : '', missing ? txn('{count} without a statement', '{count} without a statement', missing, {}) : ''].filter(Boolean).join(' · ');
 }
 /** the accounts the total adds up: those with a statement, so books, bank and difference are of the same accounts */
 const bflSummed = (data) => bflAsked(data).filter((account) => bflFiles(data, account).length);
@@ -278,7 +292,8 @@ function bflFill(data) {
     const books = bflTotal(summed.map((row) => row.books)), bank = bflTotal(summed.map((row) => row.bank));
     const hidden = rows.some((row) => row && row.hidden) ? tx('hidden') : '';
     bflSay('bank-flow-total-books', hidden || (books ? bflFigure(books.minor, books.currency) : '—'));
-    bflSay('bank-flow-total-diff', hidden || (books && bank ? bflDiffWords(bflApart(bank, books), books.currency) : '—'));
+    const apart = books && bank ? bflApart(bank, books) : null, cancel = apart === 0 && summed.some((row) => bflApart(row.bank, row.books) !== 0); /* one over, one under: the sum is nil and the rows are not */
+    bflSay('bank-flow-total-diff', hidden || (books && bank ? (cancel ? tx('look at the difference') : bflDiffWords(apart, books.currency)) : '—'));
   });
 }
 /* ── page 4: statements by month ── */
