@@ -116,6 +116,7 @@
     box.textContent = words('Reverse on (leave empty for none)');
     var date = document.createElement('input');
     date.type = 'date';
+    date.setAttribute('data-cbsid', 'SCR022-I12');
     date.className = 'inp';
     date.setAttribute('data-testid', 'en-reverse-on');
     date.value = mine().date;
@@ -139,6 +140,7 @@
     button.type = 'button';
     button.className = 'en-btn';
     button.setAttribute('data-testid', 'en-journal-paper');
+    button.setAttribute('data-cbsid', 'SCR022-U01-B06');
     button.textContent = words('Attach a paper');
     button.onclick = function () {
       bkAttachToEntry({ entry_id: entryId }).then(function (done) { if (done) toast(words('Paper attached.')); }, function (failure) { toast(bkWhy(failure, words('Could not attach the paper. The journal stays posted.'))); });

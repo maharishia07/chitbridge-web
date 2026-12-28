@@ -35,7 +35,7 @@
   }
 
   function select(testid, label, all, options, value) {
-    return '<select data-cbsid="SCR022-S03" class="inp" data-testid="' + testid + '" aria-label="' + root.esc(label) + '" style="min-height:44px;max-width:100%"><option value="">' + root.esc(all) + '</option>' +
+    return '<select data-cbsid="' + (testid === 'jn-client' ? 'SCR022-S04' : 'SCR022-S05') + '" class="inp" data-testid="' + testid + '" aria-label="' + root.esc(label) + '" style="min-height:44px;max-width:100%"><option value="">' + root.esc(all) + '</option>' +
       options.map(function (option) { return '<option value="' + root.esc(option[0]) + '"' + (option[0] === value ? ' selected' : '') + '>' + root.esc(option[1]) + '</option>'; }).join('') + '</select>';
   }
 

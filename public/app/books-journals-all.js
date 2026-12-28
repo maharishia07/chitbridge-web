@@ -142,7 +142,7 @@
   function draftButtons(row) {
     var id = root.esc(row.draft_id);
     var send = row.lines && row.lines.length ? '<button data-cbsid="SCR022-B91" type="button" class="ix-door pri" data-testid="jn-send" data-jn-send="' + id + '">' + root.esc(words('Send for approval')) + '</button> ' : '';
-    send += '<button data-cbsid="SCR022-B91" type="button" class="ix-door" data-testid="jn-change-draft" data-jn-change="' + id + '">' + root.esc(words('Change')) + '</button> ';
+    send += '<button data-cbsid="SCR022-U01-B05" type="button" class="ix-door" data-testid="jn-change-draft" data-jn-change="' + id + '">' + root.esc(words('Change')) + '</button> ';
     return '<div>' + send + '<button data-cbsid="SCR022-B92" type="button" class="ix-door" data-testid="jn-delete" data-jn-delete="' + id + '">' + root.esc(words('Delete draft')) + '</button></div>';
   }
 
