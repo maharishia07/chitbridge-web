@@ -1,5 +1,5 @@
 /* cap-bank-home.js — the BANK HOME and the way back to it (l16, W15-84; the owner 16 Nov: "you always need to land on one page when you press the bank").
- * OWNS      the page the menu's Bank always opens on (the Statements box: the sign-off lines, what is owed, the chart of cap-bank-chart.js) · the trail "← Bank" (the band names the account and period) over a statement's lines and its Back · the #bank/<account>/<YYYY-MM> entry the browser's Back and Forward walk.
+ * OWNS      the page the menu's Bank always opens on (the Statements box: the sign-off lines, what is owed, the chart of cap-bank-chart.js) · the trail "← Bank" (the band names the account and period) over a statement's lines and its Back · the #bank/<account>/<YYYY-MM> entry the browser's Back and Forward walk · bankHomeSaid() (the words of a failed sign-off read).
  * ACC-459 (the owner 6 Dec, FROZEN): the twelve month cards, the grid of ✓ ● cells, its six-symbol key, the ‹ FY › stepper and All years are gone; ONE figure + ONE month-end balance chart replace them (cap-bank-chart.js). 16 Dec 2026 (bank flow slice 1, the owner approved the mock): the figure now sits INSIDE a card per account (bank-hub-card.js: name, that same figure block, ONE next action, a strip of month words); the ONE chart stays below, unchanged; no grid or key returns. A month opens its statement from the chart (#bank/<account>/<YYYY-MM>); Re-open stays on the account's sign-off line.
  * CALLED BY cap-bank.js (bankView lands here; bankPaint → bankHomeEnter when lines show) and cap-bank-statements.js (bankStmtPaint draws the home; Read → bankStmtReadFile). Loaded after cap-bank-statements.js by public/accounts.html.
  * FLOW      menu Bank → bankView → BANK_PAGE.view = 'home' → bankStmtMount (GET /bank/statement-files) + bankHomeSigned (GET /bank/log per account: the sign-offs) → a month pressed on the chart → the kept file into the ONE reader → bankPaint → bankHomeEnter (view 'lines', pushState #bank/<code>/<month>) → Back = history.back() → popstate → bankHomeShow.
@@ -11,6 +11,8 @@
 'use strict';
 const BANK_HOME = { signed: {}, known: false, blind: false, said: '', noPush: false, deepDone: false };
 window.BKH = BANK_HOME; /* the name accounts.html and cap-bank-statements.js read */
+/** the words of the sign-off read that failed, '' when it was read: another file asks here, not the state itself */
+const bankHomeSaid = () => BANK_HOME.said;
 const bkhE = (text) => (typeof bkbE === 'function' ? bkbE(text) : String(text));
 /** 'September 2026' for '2026-09', in the reader's language (a date helper, no money) */
 function bkhMonthLong(month) {

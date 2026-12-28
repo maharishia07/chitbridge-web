@@ -22,7 +22,7 @@ function page(options) {
     bhcServerOpen: (data, one) => ({ open: one.account_id === 'a1' ? set.open : 0, unknown: false }),
     bkcToAnswer: () => 0, bkcSigned: () => true,
     bsuKnown: (one) => (set.parked === null ? null : one.account_id === 'a1' ? set.parked : 0),
-    BANK_HOME: { said: set.unread, blind: false },
+    BANK_HOME: { said: set.unread, blind: false }, bankHomeSaid: () => set.unread,
     document: { querySelector: (selector) => cell(selector.replace(/^\[data-testid="|"\]$/g, '')) }
   };
   box.window = box;

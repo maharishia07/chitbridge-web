@@ -178,7 +178,7 @@ function bflSettledCell(data, account, apart) {
   if (warned.length) return bflWarnedCell(data, account, warned);
   const parked = bflParked(account);
   if (parked > 0) return bflParkedPress(account, parked);
-  if (!bflBankOf(data, account) || apart === null || BANK_HOME.said) return quiet(tx('not known'));
+  if (!bflBankOf(data, account) || apart === null || bankHomeSaid()) return quiet(tx('not known'));
   if (apart === undefined) return '';
   if (!apart && parked === null) return quiet(tx('not known')); /* the parked lines are not read yet, or their read failed: never "done" */
   return apart ? bflTodoPress(data, account, tx('look at the difference')) : '<span class="bfl-done">✓ ' + bkstE(tx('done')) + '</span>';
