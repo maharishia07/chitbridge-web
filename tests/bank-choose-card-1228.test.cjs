@@ -1,10 +1,9 @@
 'use strict';
 // @type: unit
 /**
- * bank-choose-card-1228.test.cjs - the open choice over a guessed line, and money in in a run's figures (28 Dec 2026).
+ * bank-choose-card-1228.test.cjs - the open choice over a guessed line (28 Dec 2026).
  * OWNS      (1) "Name the party or account yourself" on a guess draws the account box, money in and money out; (2) while the choice is open the head says "Choose the account",
- *           there is one Back at each step and the host can tell the choice is open; (3) a run's one sum keeps money in and money out apart: never A$0.00 for money that moved, never a net.
- * HAND FIGURES  money in 1,100.00 and 220.00 = 1,320.00; money out 55.00; tax 5.00.
+ *           there is one Back at each step and the host can tell the choice is open.
  * CALLED BY node tests/bank-choose-card-1228.test.cjs
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
