@@ -17,7 +17,7 @@
   if (typeof root.enActs !== 'function' || typeof EP === 'undefined') return;
   Object.assign(EP, {
     booksDrafts: { m: 'GET', p: '/api/books-actions/drafts' },
-    booksDraftNew: { m: 'POST', p: '/api/books-actions/drafts' },
+    booksDraftNew: { m: 'POST', p: '/api/books-actions/drafts', idem: 'attempt' },
     booksDraftSave: { m: 'PUT', p: '/api/books-actions/drafts/:id' },
     booksDraftSend: { m: 'POST', p: '/api/books-actions/drafts/:id/send', idem: 'attempt' }
   });
@@ -49,10 +49,29 @@
     at.setAttribute('data-tone', failed ? 'error' : 'ok');
   }
 
+  /** the one way a NEW draft is asked for. While no answer has come the first attempt is kept, and the next press repeats exactly that (same body, so the same once-only key)
+   *  to learn the first draft's id; what is typed now is then saved over it. An answer under 500 ends the attempt. */
+  async function newDraft(holder, body) {
+    var first = holder.unanswered || body;
+    var made;
+    try {
+      made = await api('booksDraftNew', { body: first });
+    } catch (failure) {
+      var lost = !failure.status || failure.status >= 500 || failure.code === 'IDEMPOTENCY_IN_PROGRESS';
+      holder.unanswered = lost ? first : null;
+      throw lost ? Object.assign(new Error(words('It is not known whether the draft was kept. Press Save as draft again: it makes no second one.')), { unanswered: true }) : failure;
+    }
+    holder.unanswered = null;
+    holder.id = made.draft_id;
+    holder.at = made.updated_at;
+    if (JSON.stringify(first) === JSON.stringify(body)) return made;
+    return api('booksDraftSave', { params: { id: holder.id }, body: Object.assign({ updated_at: holder.at }, body) });
+  }
+
   async function keepDraft() {
     if (draft.ref !== EN.ref) draft = { ref: EN.ref, id: null, at: null };
     var body = typed();
-    var saved = draft.id ? await api('booksDraftSave', { params: { id: draft.id }, body: Object.assign({ updated_at: draft.at }, body) }) : await api('booksDraftNew', { body: body });
+    var saved = draft.id ? await api('booksDraftSave', { params: { id: draft.id }, body: Object.assign({ updated_at: draft.at }, body) }) : await newDraft(draft, body);
     draft.id = saved.draft_id;
     draft.at = saved.updated_at;
     return saved;
@@ -139,6 +158,7 @@
   root.CBJournalDraft = {
     typed: typed,
     tell: tell,
+    create: newDraft,
     hold: function (id, at) { draft = { ref: EN.ref, id: id, at: at }; }
   };
 

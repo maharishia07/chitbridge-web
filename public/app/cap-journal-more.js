@@ -98,11 +98,11 @@
     if (held.date <= body.date) /* sum-ok: two calendar days, not money */ throw new Error(words('Your journal is kept as a draft. "Reverse on" must be a later day than the journal, so no reversing draft was made.'));
     try {
       var second = reversed(body, held.date);
-      var saved = held.id ? await api('booksDraftSave', { params: { id: held.id }, body: Object.assign({ updated_at: held.at }, second) }) : await api('booksDraftNew', { body: second });
+      var saved = held.id ? await api('booksDraftSave', { params: { id: held.id }, body: Object.assign({ updated_at: held.at }, second) }) : await sheet.create(held, second);
       held.id = saved.draft_id;
       held.at = saved.updated_at;
     } catch (failure) {
-      throw new Error(words('Your journal is kept as a draft. The reversing draft was not saved.') + ' ' + bkWhy(failure, ''));
+      throw new Error(words(failure.unanswered ? 'Your journal is kept as a draft.' : 'Your journal is kept as a draft. The reversing draft was not saved.') + ' ' + bkWhy(failure, ''));
     }
     return true;
   }
