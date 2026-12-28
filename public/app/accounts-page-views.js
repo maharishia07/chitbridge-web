@@ -133,7 +133,7 @@ BK.views = {
   access: (b) => accessView(b) /* ACC-384: the member's grants screen mounted here, in place (books-grant-member.js, the same component the Network page mounts) */
 };
 /* SPEED (batch 1128): the views whose code loads late (type="cb-late" tags above — period, bank, opening, move in, compare, rates, delegate, overview)
-   wait for CBLate.ready() while their "Reading…" shows, then run exactly as before; a tap on another view meanwhile is not overwritten */
+   wait for CBLate.ready() (the Bank views for the 'bank' group only: nothing they call is written after it) while their "Reading…" shows, then run exactly as before; a tap on another view meanwhile is not overwritten */
 ['overview', 'risk', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'bank', 'bankrules', 'movein', 'compare', 'rates', 'delegate'].forEach((name) => {
   const paint = BK.views[name];
   /** the view, painted once its late files are in; a file that did not load is said in the view */
@@ -147,7 +147,7 @@ BK.views = {
     /** paints the view; after a wait for the late files, only if the person is still on it */
     const paintIfStill = () => (!later || (BK.tab === name && body.isConnected) ? paint(body) : undefined);
     try {
-      const drawn = later ? CBLate.ready().then(paintIfStill) : paintIfStill();
+      const drawn = later ? CBLate.ready(name === 'bank' || name === 'bankrules' ? 'bank' : undefined).then(paintIfStill) : paintIfStill();
       return drawn && drawn.catch ? drawn.catch(failed) : drawn;
     } catch (failure) {
       failed(failure);
