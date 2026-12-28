@@ -38,7 +38,10 @@ const walk = async (w) => {
           const press = page.locator(root + ' [data-act="' + act + '"]:visible').first();
           if (await press.count()) { await press.click({ timeout: 4000 }); await P.settle(); }
         }
-        await box().selectOption({ index: 1 }, { timeout: 4000 });
+        /* with the keyboard, as a person does: a choice set by script is not counted as work by the leave guard */
+        const before = await box().inputValue({ timeout: 4000 });
+        await box().focus();
+        for (let k = 0; k < 3 && (await value()) === before; k++) await page.keyboard.press('ArrowDown');
         await P.settle();
         if (!(await value())) throw new Error('no answer stands after choosing the account');
       }
