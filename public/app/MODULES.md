@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (176)
+## Capabilities (177)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -34,7 +34,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-bank-home.js` | — | cap-bank-home.js — the BANK HOME and the way back to it (l16, W15-84; the owner 16 Nov: "you always need to land on one page when you press the bank") |
 | `cap-bank-line-undo.js` | — | the "↶ Undo" of one accepted Bank line: it takes back the entry the line MADE (walk row 48, 14 Dec 2026); an entry only matched to the line stays (FIN |
 | `cap-bank-map.js` | — | cap-bank-map.js — the column map on the Bank screen (FIN-115) |
-| `cap-bank-opening-missing.js` | — | cap-bank-opening-missing.js — the sentence and the owner's button when what a signed month still lacks is the opening balance: no line is open and the |
+| `cap-bank-opening-missing.js` | — | cap-bank-opening-missing.js — the sentence when what a signed month still lacks is the opening balance: no line is open and the difference is the open |
 | `cap-bank-opening.js` | — | cap-bank-opening.js — the Bank page's opening-balance offer (W-16) and its "dated after today" note (W-17): the words and the press, over the pure rul |
 | `cap-bank-own-ledgers.js` | — | the shop's OWN expense and income ledgers, as the Bank line's answers list wants them (bank flow row 40, 16 Dec 2026) |
 | `cap-bank-paystaff.js` | — | "Pay staff (wages / super)" on a Bank line: the line is booked as a staff_payment (PPL-54, 21 Dec 2026) |
@@ -111,7 +111,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-employees.js` | — |  |
 | `cap-entry-history.js` | — |  |
 | `cap-entry-journal.js` | — |  |
-| `cap-entry-lines.js` | — | ＋ ENTRY, the JOURNAL LINES capability: the journal's own lines (the accountant's door): ledger · Dr/Cr · amount, add and remove a line. Split out of c |
+| `cap-entry-lines.js` | — | ＋ ENTRY, the JOURNAL LINES capability: the journal's own lines (the accountant's door): ledger · Debit · Credit, add and remove a line. Split out of c |
 | `cap-entry-preview.js` | — | cap-entry-preview.js — ＋ ENTRY: the preview round trip (ask the server to preview the journal, read its answer, check the date) |
 | `cap-entry.js` | — | cap-entry.js — ＋ ENTRY on the Day book: what happened → with whom / what → how much, when, on what paper → check and save |
 | `cap-evidence.js` | — |  |
@@ -130,6 +130,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-fx.js` | — | cap-fx.js — FOREIGN CURRENCY (FX1, 2026-10-14): CB Accounts › Setup › Rates, and Month lock's "Foreign balances" line |
 | `cap-iddocs.js` | lazy · on demand |  |
 | `cap-intake.js` | lazy · intake | THE INTAKE INBOX. Lazy via ensureCap('intake'). · CARD 22-channels-capture-and-messaging/intake-screen |
+| `cap-journal-more.js` | — |  |
 | `cap-legend.js` | lazy · on demand | the 🔑 LEGEND capability: a live map of "what we serve". · CARD 20-settings-governance-and-plan/capability-legend |
 | `cap-line-words.js` | — | CB ACCOUNTS: how ONE journal line reads for every seat (R6 P2-13, one read path): the party label and the rate suffix |
 | `cap-mark-sheet.js` | — |  |
@@ -196,7 +197,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (329)
+## Shared (332)
 
 | file | loading | what it is |
 |---|---|---|
@@ -302,6 +303,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-grant-words.js` | — |  |
 | `books-head.js` | — | THE ONE LINE at the top of a statement page in a firm seat (the owner, 25 Dec 2026), behind the part 'head' of the books switch (app/books-form.js) |
 | `books-held-ok.js` | — |  |
+| `books-journal-actions.js` | — |  |
+| `books-journal-choose.js` | — |  |
 | `books-journals-all.js` | — |  |
 | `books-ledger-window-narrow.js` | — | what a ledger's window shows of its lines, and in which order: the Filters panel, the Sort choices, the chips and the list's column headings (the owne |
 | `books-ledger-window-period.js` | — | which days of a ledger its window shows: the period it was opened with, the whole year, one month or From and to (the owner, 27 Dec), and the foot und |
@@ -311,6 +314,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-practice-band.js` | — |  |
 | `books-practice-bank.js` | — |  |
 | `books-practice-cells.js` | — |  |
+| `books-practice-early.js` | — |  |
 | `books-practice-mine.js` | — | public/app/books-practice-mine.js — 'Your books today: <client> · <country>': the first line of a firm seat's Home ID HOM001 OWNER cb |
 | `books-practice.js` | — |  |
 | `books-print.js` | — | THE ONE paper form of a books statement (the owner, 25 Dec 2026), behind the part 'head' of bookForm: trial balance, profit and loss and balance sheet |
@@ -547,7 +551,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 244 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 245 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 76 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 21 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 34 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -594,4 +598,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*505 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*509 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
