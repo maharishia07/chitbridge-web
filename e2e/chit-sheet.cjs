@@ -644,7 +644,9 @@ async function route(S, r) {
   /* ── 4 · phone width ────────────────────────────────────────────────────────────────────────────── */
   {
     const S = standIn(); const { ctx, p } = await open(S, 390);
-    await p.click('[data-testid="db-src-JV/2026-27/000001"]'); await waitSheet(p, 'C2/26-27/0002');
+    /* the phone's row has no Document column: the entry is opened and the bill's number pressed there (Athi 28 Dec: an old place) */
+    await p.click('[data-testid="db-entry-JV/2026-27/000001"] [data-caret]');
+    await p.click('[data-testid="db-src-open-JV/2026-27/000001"]'); await waitSheet(p, 'C2/26-27/0002');
     ok(await p.evaluate(() => document.documentElement.scrollWidth) === 390, 'phone: scrollWidth === 390 with the sheet open');
     ok(await p.evaluate(() => { const d = document.getElementById('chitsheet'), r = d.getBoundingClientRect(); return d.scrollWidth <= d.clientWidth + 1 && r.left >= 0 && r.right <= 390; }), 'phone: the sheet fits the 390 screen and nothing in it runs sideways');
     await shot(p, 'chit-sheet-phone'); await shot(p, 'chit-sheet-invoice-phone');

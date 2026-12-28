@@ -358,6 +358,12 @@
     var width = oneRow() ? 96 : 132; /* the "Reversal" chip's width; the account names get the rest of the room */
     return [Object.assign({}, chips[0], { prio: 1, keep: true, w: width, maxw: width, minw: width, html: true, cell: function (entry) { return '<span class="dbr-proof">' + chips.map(function (chip) { return chip.cell(entry); }).join('') + '</span>'; } })];
   }
+  /** the bill's number in the opened entry, as the link that opens its sheet: a narrow list drops the Document column, so the number must not stand there only */
+  function billLine(entry, label) {
+    var source = entry.source || {}, tid = 'db-src-open-' + entry.entry_no;
+    var link = source.kind === 'day' ? (source.count != null ? root.bkDayBillsLink(source, tid) : '') : root.bkBillPart(source, tid);
+    return link ? '<div class="sub" data-testid="db-open-doc">' + root.esc(label) + ' · ' + link + '</div>' : '';
+  }
   /** the declared list, redrawn as one row an entry; its own saved columns and grouping (key 'daybook-rows'), so the old view's choices do not fold into it */
   function options(declared, currency) {
     var byKey = {}, what = { key: 'desc', label: root.tx('What'), prio: 1, stretch: true, minw: oneRow() ? 170 : 110, maxw: !oneRow() && root.innerWidth < 1300 ? 160 : 0 /* narrower windows: "What" is cut before the account names are */, html: true, cell: function (entry) { return '<span class="dbr-what" title="' + root.esc([reason(entry), entry.entry_no, root.bkPostedByText && root.bkPostedByText(entry)].filter(Boolean).join(' · ')) + '">' + headLine(entry, true) + '<span class="dbr-no">' + root.esc(entry.entry_no || '') + '</span></span>'; }, value: function (entry) { return reason(entry); } };
@@ -369,7 +375,7 @@
     var rest = declared.columns.filter(function (column) { return !taken[column.key]; });
     var list = Object.assign({}, declared, { key: 'daybook-rows', view: 'grid', columns: shown.concat(rest), defaultCols: shown.map(function (column) { return column.key; }), group: group(declared.group), total: total, readAllFirst: true, formOf: declared.key });
     var opened = declared.next; /* what the row only says on hover stands in the opened row too (a keyboard or a finger has no hover); who made it is said there already (bkPostedByHTML) */
-    if (opened) list.next = function (entry, ctx) { return '<div class="sub" data-testid="db-all-words">' + root.esc(reason(entry)) + '</div>' + opened(entry, ctx); };
+    if (opened) list.next = function (entry, ctx) { return '<div class="sub" data-testid="db-all-words">' + root.esc(reason(entry)) + '</div>' + billLine(entry, byKey.bill ? byKey.bill.label : '') + opened(entry, ctx); };
     delete list.gist;
     delete list.gistHtml;
     delete list.gistTid;

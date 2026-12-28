@@ -18,7 +18,7 @@ function strayAddress() {
   toast(tx('There is no page at that address. This is your start page.'));
   return true;
 }
-/** startHealthEarly() → on a client's books the health read leaves beside the grant check, when the address names the seat */
+/** startHealthEarly() → on a client's books whose address names the seat, the health read leaves once the grant check has said yes, never before (a refused seat reads nothing of the books) */
 function startHealthEarly() {
   const acting = CBBooksActing.current();
   if (!acting || !acting.seatNamed) return;
@@ -145,8 +145,9 @@ async function startWhole() {
   if (!SESS) return signedOut('');
   MINE = CBOnePerson.who(SESS);
   SESSION = sessionOf(SESS, MINE);
-  whoPaint(); startHealthEarly(); await CBBooksActing.openPage(CFG.API_BASE, SESS.token, MENU_VIEWS, NAV_GROUPS); /* ACC-176b: acting enters only on a live adviser grant (else leaves); the menu keeps the /api/books tabs */
+  whoPaint(); await CBBooksActing.openPage(CFG.API_BASE, SESS.token, MENU_VIEWS, NAV_GROUPS); /* ACC-176b: acting enters only on a live adviser grant (else leaves); the menu keeps the /api/books tabs */
   if (moneyClosed()) return; /* accounts-start.js: the books are not for this login (UX-221) */
+  startHealthEarly(); /* only here: openPage above goes on only when the grant gives this seat */
   strayAddress(); /* before paintFrame, which writes the address of the page it paints */
   const generation = ++ACCOUNTS_PAGE.gen;
   paintFrame();
