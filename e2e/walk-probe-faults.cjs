@@ -101,6 +101,8 @@ async function main() {
     if (q.method() === 'GET') { const p = new URL(q.url()).pathname, hit = EX.find((x) => same(x, p.split('/'))); if (hit && p !== '/api/entities/me' && p !== '/api/books/health') return r.fulfill({ status: 200, contentType: 'application/json', body: hit.body }); }
     /* a GET the stand-in has no answer for gets `{}`; PROBE_FALLBACK=array answers `[]` instead — a fault present under both is not the fixture's shape */
     const r2 = process.env.PROBE_FALLBACK === 'array' && q.method() === 'GET' ? new Proxy(r, { get: (t, k) => k === 'fulfill' ? (o) => t.fulfill(o && o.body === '{}' ? Object.assign({}, o, { body: '[]' }) : o) : (typeof t[k] === 'function' ? t[k].bind(t) : t[k]) }) : r;
+    /* the book's payee rules answered as the server answers a book that keeps them and has none; an unanswered read is a fault the page rightly records */
+    if (q.method() === 'GET' && new URL(q.url()).pathname === '/api/books/bank/rules') return C.wrap(r2, 'probe: ').fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ kept: true, rules: [], total: 0, page: 1, limit: 200 }) });
     return standin.route(S, C.wrap(r2, 'probe: '));
   });
   await ctx.addInitScript((s) => {
