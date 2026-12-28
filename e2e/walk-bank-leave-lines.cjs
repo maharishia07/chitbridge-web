@@ -59,6 +59,17 @@ const walk = async (w) => {
   await w.step('L3', 'the Add sheet: every way out', () =>
     P.everyWay({ ways: P.ofWindow('#acc_sheet .mx'), shut: '[data-testid="bank-sheet-lines"]', open: async () => { await P.load(); await openSheet(); }, again: openSheet, type: inSheet.type, value: inSheet.value }));
 
+  /* a box opened and left untouched: Escape closes it and asks nothing */
+  const untouchedBox = async (root) => {
+    await page.locator(root + ' [data-act="flowmore"]:visible').first().click({ timeout: 4000 });
+    await page.waitForSelector(root + ' [data-act="flowown"]', { timeout: 4000 });
+    await page.keyboard.press('Escape');
+    const shut = await page.waitForSelector(root + ' [data-act="flowown"]', { state: 'hidden', timeout: 3000 }).then(() => true, () => false);
+    return { ok: shut && !(await P.has('#cb_confirm[open]')), saw: shut ? 'the box shut' : 'the box stayed' };
+  };
+  await w.step('L3b', 'the Add sheet: a box opened, nothing chosen, Escape asks nothing', async () => { await P.load(); await openSheet(); return untouchedBox('#bks_lines'); });
+  await w.step('L4b', 'under a line: a box opened, nothing chosen, Escape asks nothing', async () => { await P.load(); await openLine(); return untouchedBox('[data-testid="bank-list"]'); });
+
   const underLine = accountIn('[data-testid="bank-list"]');
   const lineAgain = async () => { if (!(await P.has('[data-testid="bank-list"]'))) await P.load(); await openLine(); };
   await w.step('L4', 'the answers under a line on the Bank page: Back, the menu, reload', () =>
