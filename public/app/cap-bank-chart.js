@@ -56,7 +56,7 @@ function bkcSlotsHtml(data) {
 /** FW4-04: the account's kept files that END in the month when the box sends their server-kept count (open_lines present on each), else null (an older server: nothing is said) */
 function bkcServerFiles(account, month) {
   const data = typeof BKST !== 'undefined' ? BKST.data : null;
-  const files = data ? data.files.filter((file) => file.account_id === account.account_id && String(file.period_to || '').slice(0, 7) === month && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
+  const files = data ? bkhKept(data).filter((file) => file.account_id === account.account_id && String(file.period_to || '').slice(0, 7) === month && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
   return files.length && files.every((file) => file.open_lines !== undefined) ? files : null;
 }
 /** the lines to answer of one account and month: the SERVER's count of the kept files (FIN-218: nothing is kept in this browser); 0 when the box sends none */
@@ -78,7 +78,7 @@ function bkcOpenWord(files, read, month) {
 /** the account's kept, unsigned files that run over the month: the ONE pick of what a month still waits on */
 function bkcFilesOver(account, month) {
   const data = typeof BKST !== 'undefined' ? BKST.data : null;
-  return data ? data.files.filter((file) => file.account_id === account.account_id && String(file.period_from || '').slice(0, 7) <= month && month <= String(file.period_to || '').slice(0, 7) && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
+  return data ? bkhKept(data).filter((file) => file.account_id === account.account_id && String(file.period_from || '').slice(0, 7) <= month && month <= String(file.period_to || '').slice(0, 7) && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
 }
 /**
  * what waits for a month: own = its own lines (null until this page reads them) · open = 'open' when a kept, unsigned file over the month still has waiting lines, 'unknown' when never counted · many = such a file runs over several months

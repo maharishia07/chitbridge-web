@@ -392,7 +392,7 @@ function bkstFileRead(files, accountId, to) {
 async function bkstKeepCount(code, to, open) {
   const data = BKST.data, account = data && data.accounts.filter((one) => String(one.code) === String(code))[0];
   if (!account || typeof bkbMayAct !== 'function' || !bkbMayAct() || !Number.isInteger(open)) return;
-  const file = bkstFileRead(data.files, account.account_id, to);
+  const file = bkstFileRead(bkhKept(data), account.account_id, to);
   if (!file || file.open_lines === undefined || file.open_lines === open) return;
   const before = file.open_lines;
   file.open_lines = open; /* the same paint reads it */
@@ -413,7 +413,7 @@ async function bankStmtRead(button) {
 }
 /** which statement a Read means: the file named by id, the account's code, the file's name and its end date — a month of the grid names its newest file (hint), a row of the list is the file itself */
 function bkstReadTarget(id, hint) {
-  const file = ((BKST.data && BKST.data.files) || []).filter((item) => item.id === id)[0];
+  const file = bkhKept(BKST.data).filter((item) => item.id === id)[0];
   return Object.assign(
     {
       id,
@@ -478,7 +478,7 @@ async function bankStmtReadFile(id, hint) {
 /** Download: the file as kept, to the device */
 async function bankStmtDownload(button) {
   const id = button.getAttribute('data-file'),
-    file = ((BKST.data && BKST.data.files) || []).filter((item) => item.id === id)[0];
+    file = bkhKept(BKST.data).filter((item) => item.id === id)[0];
   let res;
   try {
     res = await bkstFetchFile(id, 'download');

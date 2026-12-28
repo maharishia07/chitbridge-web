@@ -81,7 +81,7 @@ async function boEarlierLines(files, tools, ownText) {
 }
 /** the press: filter the page's parsed lines against the account's earlier kept files; returns { parsed (a copy with the new lines), words } and never throws (a file that cannot be read is skipped and the lines stay whole) */
 async function boApply(parsed, account, current, pageData, tools) {
-  const files = boEarlierFiles(pageData && pageData.files, account.account_id, current).slice(0, 6);
+  const files = boEarlierFiles(bkhKept(pageData), account.account_id, current).slice(0, 6);
   const earlier = files.length ? await boEarlierLines(files, tools, current.text) : [];
   const result = earlier.length ? boNewOnly(parsed.lines, earlier, tools.fpOf) : { dropped: 0 };
   if (!result.dropped) return { parsed, words: '' };

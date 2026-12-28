@@ -99,11 +99,19 @@ const bkhDaysCovered = (account, from, to) => bkhReach(account, bkhDayMs(from), 
 const bkhFileSigned = (account, file) => bkhDaysCovered(account, file.period_from, file.period_to);
 /** a sign-off of the account covers the month (the record's own word, by days) */
 const bkhMonthCovered = (account, month) => (BANK_HOME.signed[account.account_id] || []).some((item) => bkhCovers(item, month));
+/**
+ * ⭐ THE ONE READER OF "all kept statements": every figure, count, "No statement" and Sign off hold of the Bank page asks here, never `data.files`, which is ONE page of the list (newest 25, or a search's matches).
+ * OWNS      the choice between the server's `kept` (every file of the shown months and older unsigned ones) and, from a server that sends none, `files`.
+ * CALLED BY bank-flow.js · bank-flow-views.js · bank-hub-card.js · bank-hub-tabs.js · bank-guess-tabs.js · bank-overlap.js · cap-bank-chart.js · cap-bank-home.js · cap-bank-statements.js. The paged list alone reads `files`.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * RISK      bank figures and the Sign off hold: a reader that takes `files` is wrong from the 26th statement (guard: tests/bank-kept-files.test.cjs)
+ */
+const bkhKept = (data) => (data && (data.kept || data.files)) || [];
 /** the kept files the month's cell names: { ids, files } or null when the month holds none (signed, no file) */
 function bkhFilesOfMonth(account, month) {
   const cell = BKST && BKST.data && BKST.data.cells ? bkhCellOf(account, month) : null;
   if (!cell || cell.missing || !(cell.file_ids || []).length) return null;
-  return { ids: cell.file_ids, files: (BKST.data.files || []).filter((file) => cell.file_ids.indexOf(file.id) >= 0) };
+  return { ids: cell.file_ids, files: bkhKept(BKST.data).filter((file) => cell.file_ids.indexOf(file.id) >= 0) };
 }
 /** FW3-02 (b): what the month's Sign off offer names: the days of the ONE unsigned statement kept for the month; '' when there is none or more than one (then the month's own name stands) */
 function bkhOfferName(account, month) {
@@ -133,7 +141,7 @@ const bkhIsPreviousKept = (account, file, before, signedEnds) => file.account_id
 /** the account's kept files that no sign-off covers and that END before a day, shaped as the log rows the engine's check reads (a closing the api did not send is skipped: cannot tell) */
 function bkhKeptAsPrevious(account, before) {
   const signedEnds = (BANK_HOME.signed[account.account_id] || []).map((item) => String(item.period_to));
-  return ((before && BKST && BKST.data && BKST.data.files) || []).filter((file) => bkhIsPreviousKept(account, file, before, signedEnds))
+  return (before && typeof BKST !== 'undefined' && BKST ? bkhKept(BKST.data) : []).filter((file) => bkhIsPreviousKept(account, file, before, signedEnds))
     .map((file) => ({ period_from: file.period_from, period_to: file.period_to, closing_bank_minor: file.closing_minor, currency: file.currency, made_by: file.by_name || null, made_at: file.added_at || null, kept: true }));
 }
 /** the log rows the engine's check reads for an account (by its code): the signed ones given, plus the previous statement that is only KEPT (FW3-02), one door for the Add page and the sheet */
@@ -332,7 +340,7 @@ function bankHomeOpen(account, month) {
 }
 /** the kept files of a month's cell, the longest period first */
 function bkhFilesOf(cell) {
-  const all = (BKST.data && BKST.data.files) || [],
+  const all = bkhKept(BKST.data),
     span = (file) => String(file.period_to).localeCompare(String(file.period_from));
   return (cell.file_ids || []).map((id) => all.filter((file) => file.id === id)[0]).filter(Boolean).sort((a, b) => (a.period_from < b.period_from ? -1 : a.period_from > b.period_from ? 1 : String(b.period_to).localeCompare(String(a.period_to))) || span(b));
 }
@@ -344,7 +352,7 @@ function bkhChoose(account, month, kept) {
 /** a statement chosen in the chooser */
 function bankHomeChosen(button) {
   const account = bkhAccountById(button.getAttribute('data-acct')),
-    file = ((BKST.data && BKST.data.files) || []).filter((item) => item.id === button.getAttribute('data-file'))[0];
+    file = bkhKept(BKST.data).filter((item) => item.id === button.getAttribute('data-file'))[0];
   if (typeof closeModal === 'function') closeModal();
   if (account && file) return bankStmtReadFile(file.id, { code: account.code, name: file.name, to: file.period_to });
 }

@@ -98,7 +98,7 @@ function bhtTabsHtml(account) {
 }
 /** Statements: every kept file, newest first, and where a month has no statement an amber row with its "Add it" */
 function bhtStatementsHtml(account) {
-  const data = bhtBankState().data, files = data.files.filter((file) => file.account_id === account.account_id).map((file) => ({ at: String(file.period_to), file }));
+  const data = bhtBankState().data, files = bkhKept(data).filter((file) => file.account_id === account.account_id).map((file) => ({ at: String(file.period_to), file }));
   const gaps = bhcRows(data, account).filter((row) => bhnKind(row) === 'none').map((row) => ({ at: row.month + '-99', gap: row.month }));
   const rows = files.concat(gaps).sort((a, b) => b.at.localeCompare(a.at)).map((row) => {
     if (row.gap) return '<div class="bht-row gap" data-testid="bank-hub-gap-' + row.gap + '"><span class="grow">' + bkstE(txf('No statement for {m}', { m: bkhMonthLong(row.gap) })) + '</span>' + (bankHomeMayAdd() ? '<button data-cbsid="BKS014-B94" type="button" class="bks-btn" data-testid="bank-hub-gap-add-' + row.gap + '" data-code="' + bkstE(account.code) + '" onclick="bankHubOpen(this.dataset.code,\'add\',\'\')">' + bkstE(tx('Add it')) + '</button>' : '') + '</div>';
@@ -107,7 +107,7 @@ function bhtStatementsHtml(account) {
       '<button data-cbsid="BKS014-B42" type="button" class="bks-btn" data-testid="bank-hub-read-' + id + '" data-file="' + id + '" onclick="bankStmtRead(this)">' + bkstE(tx('Read')) + '</button>' +
       '<button data-cbsid="BKS014-B43" type="button" class="bks-btn" data-testid="bank-hub-download-' + id + '" data-file="' + id + '" onclick="bankStmtDownload(this)">' + bkstE(tx('Download')) + '</button>' + (bankHomeMayAdd() ? '<button data-cbsid="BKS014-B33" type="button" class="bks-btn" data-testid="bank-hub-undo-' + id + '" data-file="' + id + '" onclick="bankHubUndo(this.dataset.file)">' + bkstE(tx('Undo')) + '</button>' : '') + '</div>';
   }).join('');
-  return (rows || '<div class="pe-note" data-testid="bank-hub-nofiles">' + bkstE(tx('No statement yet.')) + '</div>') + bhtOlderHtml(data);
+  return (rows || '<div class="pe-note" data-testid="bank-hub-nofiles">' + bkstE(tx('No statement yet.')) + '</div>') + bhtOlderHtml(data) + (data.kept_capped ? '<div class="bht-row" data-testid="bank-hub-capped">' + bkstE(tx('Only the newest 2000 kept statements are counted.')) + '</div>' : '');
 }
 /** statements kept outside the months shown (the box lists a year at a time): said, with the one press that steps toward them, never left looking as if "Kept." lost the file */
 function bhtOlderHtml(data) {
@@ -120,7 +120,7 @@ function bankHubOlder() {
   bankHomePickFy(state.fy >= state.cur ? state.fy - 1 : state.fy + 1);
 }
 /** the newest kept file of the account (the box lists newest first), or null */
-const bhtNewestFile = (account) => { const files = bhtBankState().data.files.filter((file) => file.account_id === account.account_id), picked = files.filter((file) => file.id === BANK_HUB.pick && String(file.period_from || '').slice(0, 7) <= BANK_HUB.month && BANK_HUB.month <= String(file.period_to || '').slice(0, 7))[0]; /* the other statement of the month the person asked for stays */ return picked || (typeof bwnFileOf === 'function' ? bwnFileOf(files, BANK_HUB.month) : files[0] || null); }; /* switch bankwin: the month pressed decides */
+const bhtNewestFile = (account) => { const files = bkhKept(bhtBankState().data).filter((file) => file.account_id === account.account_id), picked = files.filter((file) => file.id === BANK_HUB.pick && String(file.period_from || '').slice(0, 7) <= BANK_HUB.month && BANK_HUB.month <= String(file.period_to || '').slice(0, 7))[0]; /* the other statement of the month the person asked for stays */ return picked || (typeof bwnFileOf === 'function' ? bwnFileOf(files, BANK_HUB.month) : files[0] || null); }; /* switch bankwin: the month pressed decides */
 const BHT_TRIED = {};
 /** another month's statement is on the page: this one is to be read */
 function bhtOtherRead(file) {
