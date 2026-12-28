@@ -186,7 +186,7 @@
       var asked = askedBox(item),
         others = otherNeeds(item, tag, escapeHtml);
       var guess = guessHead(ctx, item, result);
-      return guess + (guess || ctx.inPanel === 'against' ? '' : againstOrLegs(ctx, item)) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
+      return guess + (guess || ctx.inPanel === 'against' ? '' : againstOrLegs(ctx, item)) + (guess || !ctx.guessChange ? '' : ctx.guessChange(item, result)) + placeNote(item) + ctx.sureBox(item, result) + asked + (others ? ' ' + others : '') + reasonBox(item, asked) + sayBox(item);
     }
     const placeNote = (item) => (root.CBBankPlace ? root.CBBankPlace.noteHtml(item) : ''); /* where a money-in line of a state-split pack is supplied, in words (an assumed own state says so); '' for any other line */
     Object.assign(ctx, { sayBox, lineNote, placeNote, sentenceOf: lineSentenceOf, againstSaid: (item) => againstWords(item, ctx.amountText) });
@@ -216,7 +216,7 @@
       reasonText = lineSentenceOf(item).replace(/ \([^)]*\d{4}\)/, '').replace(/^./, function (first) { return first.toUpperCase(); }).replace(/\.?$/, '.') + sameCountWords(likeCount),
       leg = accountLegOf(item), accountName = ctx.legName(leg);
     return ctx.flowHead(item) + '<div class="bd-guess-card" data-testid="bd-guess-why"><span class="bd-guess-tick" aria-hidden="true">&#10003;</span><span><b>' + escapeHtml(accountName) + '</b> <em>our guess</em><small>' + escapeHtml(reasonText) + '</small></span></div>' +
-      '<p class="bd-effect" data-testid="bd-effect">' + escapeHtml(effectWords(ctx, item, leg, accountName)) + '</p>';
+      '<p class="bd-effect" data-testid="bd-effect">' + escapeHtml(effectWords(ctx, item, leg, accountName)) + '</p>' + (ctx.guessChange ? ctx.guessChange(item, result) : '');
   }
   function sameCountWords(count) {
     return count > 0 ? ' ' + count + (count === 1 ? ' more line in this file says the same.' : ' more lines in this file say the same.') : '';
@@ -314,9 +314,9 @@
     /** the answer to HIGHLIGHT as our guess: only when the engine names the words of the bank line it matched (what.word); a kind with no reason is not a guess (DESIGN-REVIEW 4.6) */
     function guessKind(item) { return item && item.what && item.what.word ? item.what.kind : null; }
     /** the "What is this?" choices the engine lists for this line, or null when the line is not one nothing explained */
-    function listedKinds(item) {
+    function listedKinds(item, changing) {
       var engine = root.CBBankEntry;
-      if (item.state !== 'needs_you' || item.entry || !engine || !engine.whatIsThis) return null;
+      if ((!changing && (item.state !== 'needs_you' || item.entry)) || !engine || !engine.whatIsThis) return null;
       return engine.whatIsThis({ country: cfg.country, own_accounts: cfg.ownAccounts ? cfg.ownAccounts() : [], statement_account: cfg.statementOwn ? cfg.statementOwn() : undefined }).items || [];
     }
     /** the choices as html, the one the pack's words already name leading and marked, so it is one press (l16-bank-rules) */

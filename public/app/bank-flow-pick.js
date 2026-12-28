@@ -109,6 +109,7 @@ function bflNotesHtml(row, later, rule) {
 function bflAnswerPress(key) {
   bgrToggle(key);
   const card = document.querySelector('.bfl-table tr.bfl-card-row');
+  const change = card && card.querySelector && card.querySelector('[data-testid="bd-guess-change"]'); if (change) change.click(); /* the row's Change opens the choice itself, not the card with the same guess */
   if (card && card.previousElementSibling && card.previousElementSibling.scrollIntoView) card.previousElementSibling.scrollIntoView({ block: 'start' });
 }
 /** the answer card under the line it was opened on */

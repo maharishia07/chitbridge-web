@@ -398,19 +398,20 @@
   function addFlow(ctx) {
     var flow = (ctx.flow = {});
     function stateOf(key) { return flow[key] || (flow[key] = { kind: '', more: false, own: false, seen: false, done: false }); }
-    function choicesOf(item, result) {
-      var listed = result ? null : ctx.listedKinds(item), list = listed ? ctx.kindList(item, listed) : null;
+    function choicesOf(item, result, changing) {
+      var listed = result ? null : ctx.listedKinds(item, changing), list = listed ? ctx.kindList(item, listed) : null;
       return list && list.length ? list : null;
     }
     /** the step the open line is at, or '' when the old boxes draw it (a line with a specific ask, a posted line) */
     function flowHtml(item, result) {
-      var state = stateOf(item.key), list = choicesOf(item, result);
+      var state = stateOf(item.key), changing = !!ctx.guessOpen && ctx.guessOpen(item, result), list = choicesOf(item, result, changing);
       if (!list) return state.seen && state.done && !result && item.entry ? flowStepThree(ctx, item) : '';
       state.seen = true;
       state.done = false;
       var picked = state.kind ? list.filter(function (choice) { return choice.id === state.kind; })[0] : null;
       if (!picked) state.kind = '';
-      return picked ? flowStepTwo(ctx, item, picked, state) : flowStepBefore(ctx, item, list, state);
+      var step = picked ? flowStepTwo(ctx, item, picked, state) : flowStepBefore(ctx, item, list, state);
+      return changing ? ctx.guessWrap(item, step) : step;
     }
     /** the objective, said once above the lines: what the person is doing and how far they are */
     function objectiveHtml(items, results) {

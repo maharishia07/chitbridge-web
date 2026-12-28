@@ -25,6 +25,7 @@
     ctx.similarFor = function (key) { return sameAccountLines(cfg, key); };
     parts.build(ctx);
     ctx.ruleFitHtml = function (item, result) { return ruleFitHtml(ctx, item, result); }; /* the sheet row asks for the same dialog the panel draws: one dialog */
+    guessChange(ctx);
     return {
       says: ctx.says,
       opened: ctx.opened,
@@ -133,6 +134,17 @@
     if (!/^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/.test(typed)) return { why: sentence };
     var unit = root.CBMoney, minor = unit && unit.toMinor ? unit.toMinor(+typed.replace(/,/g, ''), currency) : null;
     return minor === null ? { why: sentence } : { value: minor };
+  }
+  /** Change on a guess: a line that is proposed (memory, your rule, the bank's words, a pair) and not answered or added asks the same as an unanswered one. Nothing is taken back and nothing posted: until another answer is chosen the guess stands */
+  function guessChange(ctx) {
+    function may(item, result) {
+      var ctl = ctx.cfg.controller && ctx.cfg.controller();
+      return !result && item.state === 'proposed' && !!item.entry && (item.blockers || []).indexOf('rule_check') < 0 && !(ctl && ctl.answered && ctl.answered(item.key)); /* a part-fitting rule keeps its own dialog (ruleFitHtml) */
+    }
+    function press(act, id, words, item) { return '<button data-cbsid="' + (act === 'ruleback' ? 'BKS017-B58' : 'BKS017-B60') + '" type="button" class="bd-btn' + (act === 'ruleback' ? ' bd-link' : '') + '" data-testid="' + id + '" data-act="' + act + '" data-key="' + ctx.escapeHtml(item.key) + '">' + words + '</button>'; }
+    ctx.guessOpen = function (item, result) { return !!ctx.opened[item.key] && may(item, result); };
+    ctx.guessChange = function (item, result) { return may(item, result) && !ctx.opened[item.key] ? ' ' + press('rulechange', 'bd-guess-change', 'Change', item) : ''; };
+    ctx.guessWrap = function (item, step) { return '<p class="bd-flow-sub" data-testid="bd-guess-was">Our guess, until you choose another: ' + ctx.entryNote(item) + '</p>' + step + press('ruleback', 'bd-guess-keep', 'Back', item); };
   }
   /** W-13: the button that takes the person's answer back (only on a line they answered and that is not added yet); '' otherwise */
   function changeAnswerButton(ctx, item, result) {
@@ -273,7 +285,7 @@
       flowown: function (key) { var step = state.flowState(key); step.own = !step.own; return { ok: true }; } /* "Name the party or account yourself…" and its Back */,
       lineact: function (key, target) { if (cfg.lineAct) cfg.lineAct(key, target.getAttribute('data-id')); return { ok: true }; } /* Ask the party · Add missing · Note: the host's own functions */,
       rulechange: function (key) { opened[key] = true; return { ok: true }; } /* bank P1: Change on a rule check: the account and tax kind boxes open on that line */,
-      ruleback: function (key) { if (opened[key]) delete opened[key]; else state.shown = ''; return { ok: true }; } /* Back: out of Change, else the row folds and the line stays as it was */,
+      ruleback: function (key) { var step = state.flowState(key); step.kind = ''; step.more = step.own = false; if (opened[key]) delete opened[key]; else state.shown = ''; return { ok: true }; } /* Back: out of Change, else the row folds and the line stays as it was */,
       more: function (key) { opened[key] = true; return { ok: true }; } /* the person said it is someone or something else: the party and account boxes open on that line */,
       kind: function (key, target) {
         var id = target.getAttribute('data-kind'),
@@ -341,7 +353,7 @@
       if (!handler) return;
       var key = target.getAttribute('data-key'),
         said = handler(key, target);
-      var action = target.getAttribute('data-act'), answered = !/^(open|group|more|addparty|flowpick|flowback|flowmore|flowown|lineact|refundcust|guessadd)$/.test(action);
+      var action = target.getAttribute('data-act'), answered = !/^(open|group|more|addparty|flowpick|flowback|flowmore|flowown|lineact|refundcust|guessadd|rulechange|ruleback)$/.test(action);
       var kept = answered && paintLines.state.flowKeeps(action, key, said); /* a line the flow drew stays open on its step 3 (the host does not jump to the next line) */
       if (answered) paintLines.state.shown = kept ? key : ''; /* an answer was given: the next line that needs one opens */
       sayReply(cfg, paintLines, key, said);
