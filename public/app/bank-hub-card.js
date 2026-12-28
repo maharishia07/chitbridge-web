@@ -32,8 +32,8 @@ function bhcServerOpen(data, account) {
 }
 /** FIN-154: THE lines of an account still to answer, for the card and the tabs alike: the server's count; an older server sends none and nothing is said */
 const bhcOwed = (shown, account) => { const data = bhcNowOf(shown), server = bhcServerOpen(data, account); return server ? server.open : bhcToAnswer(data, account); };
-/** the kept files of this account the page holds, or older ones the box says exist */
-const bhcFiles = (data, account) => bkhKept(data).filter((file) => file.account_id === account.account_id).length + (data.older || 0); /* sum-ok: a count of files */
+/** the kept files of this account in the shown months (`kept` also holds older unsigned ones, which `older` already counts), plus those outside them */
+const bhcFiles = (data, account) => bkhKept(data).filter((file) => file.account_id === account.account_id && String(file.period_to) >= data.months[0]).length + (data.older || 0); /* sum-ok: a count of files */
 /** what waits is a fact of TODAY: while another year is on screen, the next step and the count are read from this year's answer */
 const bhcNowOf = (data) => { const state = typeof bhtBankState === 'function' ? bhtBankState() : null; return state && state.now && state.fy !== state.cur ? state.now : data; };
 /** the words and tab of an account's ONE next action */
@@ -52,14 +52,18 @@ function bhcLookOf(data, chip, account) {
   const said = chip.kind === 'signed' && account && typeof bkhSignedSaid === 'function' ? bkhSignedSaid(account, chip.month, chip.words) : chip.words;
   return { month: chip.month, kind: chip.kind, tone: look.tone, mark: look.mark, part: said !== chip.words, words: look.tone === 'due' && chip.kind === 'statement' ? tx('Not signed off') : said };
 }
+/** whether a month's look carries on the run before it: same kind and tone, neither signed only in part; a signed one, or an open one too when `open` says so */
+function bhcCarries(before, look, open) {
+  if (!before || look.part || before.part) return false;
+  return look.kind === before.kind && look.tone === before.tone && (look.tone === 'done' || (open && look.tone === 'due'));
+}
 /** months side by side with the same kind and tone become ONE run: the signed ones, and the open ones too when `open` says so */
 function bhcJoined(data, strip, open, account) {
   const runs = [];
   let before = null;
   strip.forEach((chip) => {
     const look = chip.kind ? bhcLookOf(data, chip, account) : null;
-    const joins = !!(look && before && !look.part && !before.part && look.kind === before.kind && look.tone === before.tone && (look.tone === 'done' || (open && look.tone === 'due')));
-    if (joins) runs[runs.length - 1].to = look.month;
+    if (look && bhcCarries(before, look, open)) runs[runs.length - 1].to = look.month;
     else if (look) runs.push(Object.assign({ to: look.month }, look));
     before = look;
   });

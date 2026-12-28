@@ -45,6 +45,8 @@ const withOlder = answer(ALL.slice(0, 25), ALL.concat(older));
 ok(page.files(withOlder, ACCOUNTS[0]).length === 11, 'an older unsigned statement is counted');
 ok(page.open(withOlder, ACCOUNTS[0]).open === 14, 'its open lines still hold the account');
 
+ok(page.count(Object.assign({ months: MONTHS, older: 1 }, withOlder), ACCOUNTS[0]) === 11, 'an older file is counted once, though kept holds it and older counts it');
+
 const old = answer(ALL.slice(0, 25));
 ok(page.kept(old) === old.files, 'a server that sends no kept: the page reads its files');
 ok(page.kept(null).length === 0, 'no answer yet: nothing');
