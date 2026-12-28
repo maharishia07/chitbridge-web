@@ -433,6 +433,7 @@ jobs:
           node tests/page-load-risk-page-1228.test.cjs
           node tests/slow-presses-1228.test.cjs
           node tests/party-head-1228.test.cjs
+          node tests/bank-flow-gate-1228.test.cjs
           node e2e/polish-r-locale.test.cjs
           node e2e/read-failed.cjs
           node e2e/seat-rule.cjs
