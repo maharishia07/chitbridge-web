@@ -108,7 +108,7 @@ function bflOtherHtml() {
 }
 /** read a named statement through the one reader, keep to it and go to its lines; unsent answers on the shown one ask first */
 function bflReadOther(button) {
-  const account = bhtAccount(), now = bankHubNow(), file = account && BKST.data && bkhKept(BKST.data).filter((one) => one.account_id === account.account_id && one.id === button.getAttribute('data-file'))[0];
+  const account = bhtAccount(), now = bankHubNow(), file = account && BKST.data && (typeof bkhKept === 'function' ? bkhKept(BKST.data) : BKST.data.files).filter((one) => one.account_id === account.account_id && one.id === button.getAttribute('data-file'))[0];
   if (!file) return;
   const read = () => {
     now.pick = file.id;

@@ -17,7 +17,7 @@ const bhcRows = (data, account) => data.months.map((month) => ({ month, state: b
 const bhcToAnswer = (data, account) => data.months.reduce((sum, month) => sum + bkcToAnswer(account, month), 0); /* sum-ok: a count of lines, not money */
 /** FW2-02: the month of the account's NEWEST kept file when this page has not read its lines yet (the controller is not primed for the account), else ''. Older kept months keep today's rule: only the newest file is ever read by the page */
 function bhcUnreadMonth(data, account) {
-  const files = bkhKept(data).filter((file) => file.account_id === account.account_id).sort((a, b) => String(b.period_to).localeCompare(String(a.period_to))), primed = typeof bghPrimed === 'function' && bghPrimed(account);
+  const files = (typeof bkhKept === 'function' ? bkhKept(data) : data.files).filter((file) => file.account_id === account.account_id).sort((a, b) => String(b.period_to).localeCompare(String(a.period_to))), primed = typeof bghPrimed === 'function' && bghPrimed(account);
   return files.length && !primed ? String(files[0].period_to || '').slice(0, 7) : '';
 }
 /**
@@ -25,7 +25,7 @@ function bhcUnreadMonth(data, account) {
  */
 const bhcOpenOf = (files) => files.reduce((sum, file) => sum + (Number(file.open_lines) || 0), 0); /* sum-ok: a count of lines, not money; the ONE place the server's counts are added */
 function bhcServerOpen(data, account) {
-  const files = bkhKept(data).filter((file) => file.account_id === account.account_id && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file)));
+  const files = (typeof bkhKept === 'function' ? bkhKept(data) : data.files).filter((file) => file.account_id === account.account_id && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file)));
   if (!files.length || files.some((file) => file.open_lines === undefined)) return null;
   const never = files.filter((file) => file.open_lines === null).sort((a, b) => String(a.period_to).localeCompare(String(b.period_to)))[0];
   return { open: bhcOpenOf(files), unknown: never ? String(never.period_to || '').slice(0, 7) : '' };
@@ -33,7 +33,7 @@ function bhcServerOpen(data, account) {
 /** FIN-154: THE lines of an account still to answer, for the card and the tabs alike: the server's count; an older server sends none and nothing is said */
 const bhcOwed = (shown, account) => { const data = bhcNowOf(shown), server = bhcServerOpen(data, account); return server ? server.open : bhcToAnswer(data, account); };
 /** the kept files of this account in the shown months (`kept` also holds older unsigned ones, which `older` already counts), plus those outside them */
-const bhcFiles = (data, account) => bkhKept(data).filter((file) => file.account_id === account.account_id && String(file.period_to) >= data.months[0]).length + (data.older || 0); /* sum-ok: a count of files */
+const bhcFiles = (data, account) => (typeof bkhKept === 'function' ? bkhKept(data) : data.files).filter((file) => file.account_id === account.account_id && String(file.period_to) >= data.months[0]).length + (data.older || 0); /* sum-ok: a count of files */
 /** what waits is a fact of TODAY: while another year is on screen, the next step and the count are read from this year's answer */
 const bhcNowOf = (data) => { const state = typeof bhtBankState === 'function' ? bhtBankState() : null; return state && state.now && state.fy !== state.cur ? state.now : data; };
 /** the words and tab of an account's ONE next action */

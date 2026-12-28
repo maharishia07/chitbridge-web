@@ -53,8 +53,11 @@ ok(page.kept(null).length === 0, 'no answer yet: nothing');
 
 /* the guard: `files` of the answer is the paged list; only the list itself reads it */
 const ALLOWED = [/bank-stmts-pageof/, /rows: \(\) => \(BKST\.data \? BKST\.data\.files : \[\]\)/, /^ \*/, /^const bkhKept = /];
+/* a reader in another file asks typeof first and names `files` only for a check that loads it alone: that one form is not a stray */
+const ASKED = /typeof bkhKept === 'function' \? bkhKept\([^?]*?\) : (pageData && pageData|BKST\.data|bhtBankState\(\)\.data|data)\.files/g;
+ok(source('bank-flow.js').match(ASKED) !== null, 'the guard knows the form the readers use');
 const strays = fs.readdirSync(APP).filter((name) => name.endsWith('.js')).flatMap((name) => source(name).split('\n')
-  .map((line, at) => ({ line: line.replace(/\r$/, ''), at: name + ':' + (at + 1) }))
+  .map((line, at) => ({ line: line.replace(/\r$/, '').replace(ASKED, ''), at: name + ':' + (at + 1) }))
   .filter((row) => /\b(data|pageData)\.files\b/.test(row.line) && !ALLOWED.some((allowed) => allowed.test(row.line))));
 ok(strays.length === 0, 'no other code reads data.files' + (strays.length ? ' — ' + strays.map((row) => row.at).join(' · ') : ''));
 

@@ -98,7 +98,7 @@ function bhtTabsHtml(account) {
 }
 /** Statements: every kept file, newest first, and where a month has no statement an amber row with its "Add it" */
 function bhtStatementsHtml(account) {
-  const data = bhtBankState().data, files = bkhKept(data).filter((file) => file.account_id === account.account_id).map((file) => ({ at: String(file.period_to), file }));
+  const data = bhtBankState().data, files = (typeof bkhKept === 'function' ? bkhKept(data) : data.files).filter((file) => file.account_id === account.account_id).map((file) => ({ at: String(file.period_to), file }));
   const gaps = bhcRows(data, account).filter((row) => bhnKind(row) === 'none').map((row) => ({ at: row.month + '-99', gap: row.month }));
   const rows = files.concat(gaps).sort((a, b) => b.at.localeCompare(a.at)).map((row) => {
     if (row.gap) return '<div class="bht-row gap" data-testid="bank-hub-gap-' + row.gap + '"><span class="grow">' + bkstE(txf('No statement for {m}', { m: bkhMonthLong(row.gap) })) + '</span>' + (bankHomeMayAdd() ? '<button data-cbsid="BKS014-B94" type="button" class="bks-btn" data-testid="bank-hub-gap-add-' + row.gap + '" data-code="' + bkstE(account.code) + '" onclick="bankHubOpen(this.dataset.code,\'add\',\'\')">' + bkstE(tx('Add it')) + '</button>' : '') + '</div>';
@@ -120,7 +120,7 @@ function bankHubOlder() {
   bankHomePickFy(state.fy >= state.cur ? state.fy - 1 : state.fy + 1);
 }
 /** the newest kept file of the account (the box lists newest first), or null */
-const bhtNewestFile = (account) => { const files = bkhKept(bhtBankState().data).filter((file) => file.account_id === account.account_id), picked = files.filter((file) => file.id === BANK_HUB.pick && String(file.period_from || '').slice(0, 7) <= BANK_HUB.month && BANK_HUB.month <= String(file.period_to || '').slice(0, 7))[0]; /* the other statement of the month the person asked for stays */ return picked || (typeof bwnFileOf === 'function' ? bwnFileOf(files, BANK_HUB.month) : files[0] || null); }; /* switch bankwin: the month pressed decides */
+const bhtNewestFile = (account) => { const files = (typeof bkhKept === 'function' ? bkhKept(bhtBankState().data) : bhtBankState().data.files).filter((file) => file.account_id === account.account_id), picked = files.filter((file) => file.id === BANK_HUB.pick && String(file.period_from || '').slice(0, 7) <= BANK_HUB.month && BANK_HUB.month <= String(file.period_to || '').slice(0, 7))[0]; /* the other statement of the month the person asked for stays */ return picked || (typeof bwnFileOf === 'function' ? bwnFileOf(files, BANK_HUB.month) : files[0] || null); }; /* switch bankwin: the month pressed decides */
 const BHT_TRIED = {};
 /** another month's statement is on the page: this one is to be read */
 function bhtOtherRead(file) {

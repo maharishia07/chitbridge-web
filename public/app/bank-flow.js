@@ -42,7 +42,7 @@ async function bflSight(data, again) {
 }
 const bflStepOf = (tab) => (tab === 'guessed' ? 'needs' : tab);
 const bflData = () => bhtBankState().data;
-const bflFiles = (data, account) => bkhKept(data).filter((file) => file.account_id === account.account_id);
+const bflFiles = (data, account) => (typeof bkhKept === 'function' ? bkhKept(data) : data.files).filter((file) => file.account_id === account.account_id);
 /** the account's files that touch a month */
 const bflFilesOf = (data, account, month) => bflFiles(data, account).filter((file) => String(file.period_from || '').slice(0, 7) <= month && month <= String(file.period_to || '').slice(0, 7));
 /** month -> the bank's own balance at the end of the newest statement that ends in it (carried by the file, never added up) */

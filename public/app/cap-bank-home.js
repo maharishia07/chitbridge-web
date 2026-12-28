@@ -103,6 +103,7 @@ const bkhMonthCovered = (account, month) => (BANK_HOME.signed[account.account_id
  * ⭐ THE ONE READER OF "all kept statements": every figure, count, "No statement" and Sign off hold of the Bank page asks here, never `data.files`, which is ONE page of the list (newest 25, or a search's matches).
  * OWNS      the choice between the server's `kept` (every file of the shown months and older unsigned ones) and, from a server that sends none, `files`.
  * CALLED BY bank-flow.js · bank-flow-views.js · bank-hub-card.js · bank-hub-tabs.js · bank-guess-tabs.js · bank-overlap.js · cap-bank-chart.js · cap-bank-home.js · cap-bank-statements.js. The paged list alone reads `files`.
+ *           A reader in another file asks `typeof bkhKept === 'function'` first, as for this file's other words: a check loads one reader without this file; the page always has it.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * RISK      bank figures and the Sign off hold: a reader that takes `files` is wrong from the 26th statement (guard: tests/bank-kept-files.test.cjs)
  */
