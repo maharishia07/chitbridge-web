@@ -36,7 +36,7 @@ function booksStartOf() {
 function bankOpeningOffer(stated, books) {
   const saved = bankOpeningSaved();
   if (saved === undefined || saved) return { offer: null, saved: saved || null }; /* an opening already set: said, never offered again; not read yet: nothing offered yet */
-  if (typeof bkbActing === 'function' && bkbActing()) return { offer: null, saved: null }; /* a firm acting for the shop: the api refuses it POST /opening, so it is never offered */
+  if ((typeof bkbActing === 'function' && bkbActing()) || (typeof bankEarlierWords === 'function' && bankEarlierWords())) return { offer: null, saved: null }; /* never offered: a firm acting (the api refuses it POST /opening), or an earlier statement not in the books (the opening would be wrong) */
   const start = booksStartOf(),
     openingFacts = { statementOpeningMinor: Number(stated), booksOpeningMinor: Number(books), statementFrom: BANK_PAGE.parsed.from, lines: BANK_PAGE.parsed.lines, booksStart: start, today: bkToday(), statementCurrency: BANK_PAGE.stmtCur, booksCurrency: bkbAcctCur() },
     found = typeof CBBankOpening !== 'undefined' ? CBBankOpening.offerOf(openingFacts) : null;
@@ -124,8 +124,8 @@ function bankBeforeStart() {
 function bankAddBlocker() {
   const facts = bankOpeningFacts();
   if (!facts) return bankCheckBlocker();
-  const offer = facts.offer || null;
-  return { words: offer ? txf('First record the opening balance ({figure})', offer) : tx('First confirm this is the right bank account'), offer };
+  const offer = facts.offer || null, earlier = typeof bankEarlierWords === 'function' ? bankEarlierWords() : '';
+  return { words: earlier || (offer ? txf('First record the opening balance ({figure})', offer) : tx('First confirm this is the right bank account')), offer };
 }
 /** ACC-447: the second reason Add is held, said BEFORE the press: the statement check has a question still unanswered (a line dated after today, a line before the books start). { words: the check's own sentence, confirm: its code } or null; the Confirm button is the controller's own confirmCheck, nothing new */
 function bankCheckBlocker() {
@@ -234,7 +234,7 @@ function bankOpeningSaved() {
 function bankOpeningAnswer(facts) {
   if (facts.offer) return '<button data-cbsid="BKS014-B69" type="button" class="act" data-testid="bank-opening-record" onclick="bankOpeningRecord()">' + bkbE(txf('Record {figure} as the opening balance on {start} (books start)', facts.offer)) + '</button> ' + bankReviewButton('bank-opening-use', 'Review first', 'act', 'use') + '' + (facts.offer.before ? '<span class="pe-note" data-testid="bank-opening-before">' + bkbE(txn('{count} line is dated before your books start: it is already in this figure, so it is not added again.', '{count} lines are dated before your books start: they are already in this figure, so they are not added again.', facts.offer.before)) + '</span>' : '');
   if (facts.needCurrency) return bankOpeningUnworkedHtml(true);
-  if (!facts.saved || (typeof bkbActing === 'function' && bkbActing())) return ''; /* View opens the Opening balances page, which a firm's seat has not */
+  if (!facts.saved || (typeof bkbActing === 'function' && bkbActing()) || (typeof bankEarlierWords === 'function' && bankEarlierWords())) return typeof bankEarlierHtml === 'function' ? bankEarlierHtml() : ''; /* View opens the Opening balances page, which a firm's seat has not; an earlier month not in the books is said instead */
   return '<span data-testid="bank-opening-saved">' + bkbE(txf('Opening balance already set: {figure} on {date}', facts.saved)) + '</span> <button data-cbsid="BKS014-B68" type="button" class="act" data-testid="bank-opening-view" onclick="bkTab(&quot;opening&quot;)">' + bkbE(tx('View')) + '</button>';
 }
 /** the warnings above a parsed statement, in the shop's words: the engine's note that a bank's format is not confirmed is for its builders, so the shop is told what to do about it; W-17: a line dated after today is said */
