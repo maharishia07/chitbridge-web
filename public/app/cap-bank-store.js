@@ -222,8 +222,7 @@ function bankStoreAsk(body) {
 }
 /** Sign off: confirm, then one POST /bank/statements; the signed list grows */
 function bankStoreSignOff(btn) {
-  if (!bkbBound()) return toast(tx('Signing off starts after the next update')); /* P-N: a press that cannot start says so (the button is drawn greyed with this sentence, but a repaint can leave a press behind) */
-  if (!bankStoreState.view.brs || !bankStoreState.view.brs.ok || bankStoreState.mode !== 'server') return toast(tx('Signing off starts after the next update'));
+  if (!bkbBound() || !bankStoreState.view.brs?.ok || bankStoreState.mode !== 'server') return toast(tx('Signing off starts after the next update')); /* P-N: a press that cannot start says so (the button is drawn greyed with this sentence, but a repaint can leave a press behind) */
   if (bankStoreLinesUnread()) return toast(bankStoreUnreadWords()); /* a press that survives a repaint is refused too: the lines were never read (BNK-new-8) */
   if (typeof bkbActRefusal === 'function' && bkbActRefusal()) return toast(bkbActRefusal());
   if (bankStoreDifferenceWords()) return toast(bankStoreDifferenceWords()); if (typeof bankOtherWords === 'function' && bankOtherWords()) return toast(bankOtherWords()); /* RW-04: a press that survives a repaint (the second statement of a month) is refused on the LIVE view's difference, the same words the greyed button carries */

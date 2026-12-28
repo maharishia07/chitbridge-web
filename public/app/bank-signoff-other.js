@@ -2,6 +2,7 @@
  * ID        BKS014
  * OWNS      bankOtherFiles · bankOtherWords (why Sign off is held) · bankSignExtraHtml (those words with the press that reads that statement, and a refusal the server sent) · bankSignRefused
  * CALLED BY cap-bank-store.js (bankStoreSignDisabled · bankStoreSignControl · bankStoreSignOff), each asking typeof first
+ * FLOW      the kept files of the month (the server's open_lines) ──▶ the other statements with lines to answer ──▶ Sign off greyed with words; a refused POST stays on the page
  * ⭐ NOTHING IS COUNTED HERE: the lines are the server's own count of each kept file (open_lines); which files run over a month is bkcFilesOver (cap-bank-chart.js).
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-finance

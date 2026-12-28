@@ -143,9 +143,10 @@ BK.views = {
       if (BK.tab === name && body.isConnected) body.innerHTML = scrErr(failure, viewTitle(name), 'location.reload()');
     };
     const later = window.CBLate && !CBLate.isReady();
-    const run = () => (!later || (BK.tab === name && body.isConnected) ? paint(body) : undefined);
+    /** paints the view; after a wait for the late files, only if the person is still on it */
+    const paintIfStill = () => (!later || (BK.tab === name && body.isConnected) ? paint(body) : undefined);
     try {
-      const drawn = later ? CBLate.ready().then(run) : run();
+      const drawn = later ? CBLate.ready().then(paintIfStill) : paintIfStill();
       return drawn && drawn.catch ? drawn.catch(failed) : drawn;
     } catch (failure) {
       failed(failure);

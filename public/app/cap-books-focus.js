@@ -33,7 +33,7 @@
   /** bookForm('ledgerwin'): the ledger box's button opens the ledger's own window (books-ledger-window.js) for the ledger and period on screen; a party's statement keeps the popup */
   function ledgerWindow(page) {
     if (typeof page.bookForm !== 'function' || !page.bookForm('ledgerwin') || !page.CBFocusPop.takeOver) return;
-    if (page.CBLate) page.CBLate.file('books-ledger-window.js', 'CBLedgerWindow').catch(function () { /* said by the loader; the large button then does nothing new */ });
+    if (page.CBLate) page.CBLate.file('books-ledger-window.js', 'CBLedgerWindow').catch(function (failure) { if (typeof page.cbQuiet === 'function') page.cbQuiet('ledger window file', failure); /* said by the loader; the large button then does nothing new */ });
     page.CBFocusPop.takeOver('#lt_pane', 'Open this ledger large', function (button) {
       var chosen = page.BK && page.BK.lt && page.BK.lt.sel;
       if (!chosen || chosen.party || !page.CBLedgerWindow) return false;

@@ -430,7 +430,7 @@
   /** the window's own further files (the shared top row, what narrows the lines), each loaded once with the first window */
   function part(name, global) {
     if (!root.document || !root.CBLate) return Promise.resolve();
-    return root.CBLate.file(name, global).catch(function () { /* a part that did not load leaves the window without the row, never without the entries */ });
+    return root.CBLate.file(name, global).catch(function (failure) { if (typeof root.cbQuiet === 'function') root.cbQuiet('ledger window part ' + name, failure); /* a part that did not load leaves the window without the row, never without the entries */ });
   }
 
   /** the scripts the window draws with: the chart and calendar, and the same-day rule of the bank page */
