@@ -60,7 +60,7 @@ const rkAsks = () => (typeof bookForm === 'function' && bookForm('risk-complianc
 /** one read; a newer read wins; a failure is a sentence and a button, never a half page */
 async function rkLoad() {
   const generation = ++RISK.gen;
-  Object.assign(RISK, { state: 'loading', refused: false });
+  Object.assign(RISK, { state: 'loading', refused: false, error: null });
   rkPaint();
   try {
     const [answer, cash] = await Promise.all([api('booksRisk', rkAsks()), rkReadCash(), rkPartFiles()]);
@@ -71,6 +71,7 @@ async function rkLoad() {
     console.warn('risk: not read', error);
     RISK.refused = error.status === 403; /* a refusal is the server's own sentence and the way home; anything else may be tried again */
     RISK.state = cbRefusalSaid(error, rkRefusedWords(error));
+    RISK.error = error;
   }
   rkPaint();
 }
@@ -215,8 +216,10 @@ const rkWaiting = (label) => '<section class="card rk-band" data-testid="rk-wait
 function rkPageHtml() {
   if (RISK.state === 'loading') return RK_KINDS.map(rkWaiting).join('');
   if (RISK.state === 'ready') return rkReadyHtml();
-  const next = RISK.refused ? '<a class="btn" href="index.html" data-cbsid="BKS031-B10">' + esc(tx('Back to Home')) + '</a>' : '<button type="button" class="btn" data-rk-retry data-cbsid="BKS031-B04">' + esc(tx('Try again')) + '</button>';
-  return '<p class="hint" data-testid="rk-failed">' + esc(RISK.state) + '</p>' + next;
+  const said = '<p class="hint" data-testid="rk-failed">' + esc(RISK.state) + '</p>';
+  if (RISK.refused) return said + '<a class="btn" href="index.html" data-cbsid="BKS031-B10">' + esc(tx('Back to Home')) + '</a>';
+  /* an answer that came but is not whole has no error of its own: its sentence is the reason */
+  return said + scrErr(RISK.error || { message: RISK.state }, tx('Risk & Compliance'), 'rkLoad()', 'cap-books-risk');
 }
 /** paint the page where it is mounted */
 function rkPaint() {
@@ -232,8 +235,7 @@ function rkPaint() {
 function rkPress(event) {
   const press = event.target.closest('button, tr[data-rk-pop]');
   if (!press) return;
-  if (press.hasAttribute('data-rk-retry')) rkLoad();
-  else if (press.dataset.rkPop) rkPop(press.dataset.rkPop);
+  if (press.dataset.rkPop) rkPop(press.dataset.rkPop);
 }
 
 /* ── the popup: the house list (CBList) over the Dues list's own answer with the late filter; its head is the server's, over everything that
