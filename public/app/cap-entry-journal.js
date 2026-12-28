@@ -108,16 +108,10 @@
     return new Error(words('It may already be sent for approval. Look at the list before you enter it again.'));
   }
 
-  /** asks for approval. A send without an answer is remembered with the text it was sent with. */
+  /** asks for approval. The send is noted with the text it was sent with until an answer comes (sendOn drops the note on a refusal). */
   async function askSend(both) {
-    var text = JSON.stringify(typed());
-    var made;
-    try {
-      made = await api('booksDraftSend', { params: { id: draft.id }, body: storeBody({}) });
-    } catch (failure) {
-      draft.sending = noAnswer(failure) ? { both: both, text: text } : null;
-      throw failure;
-    }
+    draft.sending = { both: both, text: JSON.stringify(typed()) };
+    var made = await api('booksDraftSend', { params: { id: draft.id }, body: storeBody({}) });
     draft = { ref: null, id: null, at: null };
     showSent(made, both);
   }
@@ -131,7 +125,8 @@
     } catch (failure) {
       if (!lost || failure.status !== 404) throw failure;
       if (lost.text !== JSON.stringify(typed())) throw mayBeSent();
-      return askSend(lost.both).catch(function () { throw mayBeSent(); });
+      draft.replaying = true;
+      return askSend(lost.both);
     }
     var both = more() ? await more().reversal() : false; /* the second draft first: if it cannot be kept, nothing is sent */
     await askSend(both);
@@ -142,7 +137,10 @@
       try {
         await keepThenSend();
       } catch (failure) {
-        tell(bkWhy(failure, words('Could not send the journal. Nothing was posted.')), true);
+        var said = draft.replaying ? mayBeSent() : failure; /* a repeated send that was refused: the draft is gone, so it is never called not sent */
+        draft.replaying = false;
+        if (!noAnswer(said)) draft.sending = null;
+        tell(bkWhy(said, words('Could not send the journal. Nothing was posted.')), true);
       }
     });
   }
