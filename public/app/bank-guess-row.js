@@ -54,12 +54,14 @@ function bgrCard() {
   if (!BANK_ROW.ui || !bgrSheet().ctl) return;
   BANK_ROW.ui.paint(bgrSheet().ctl.view());
   const choosing = !!(document.querySelector && document.querySelector('#bgr_host [data-testid="bd-guess-choosing"]')); /* a choice open over a guess: the old guess is not offered for adding */
-  if (addButton) addButton.hidden = choosing;
+  if (addButton) bgrAddButton(addButton, choosing);
+}
+/** Add on the card: hidden while a choice is open, off (with the reason) until the line can be posted */
+function bgrAddButton(addButton, choosing) {
   const blocker = typeof bankAddBlocker === 'function' ? bankAddBlocker() : null; /* a question about the statement is open: the press would post nothing */
-  if (addButton) {
-    addButton.disabled = choosing || !bgrSheet().ctl.readyCount() || !!bgrSheet().posting || !!blocker;
-    addButton.title = blocker ? blocker.words : '';
-  }
+  addButton.hidden = choosing;
+  addButton.disabled = choosing || !bgrSheet().ctl.readyCount() || !!bgrSheet().posting || !!blocker;
+  addButton.title = blocker ? blocker.words : '';
 }
 /** an answer changed on the open row: the page follows the pairs, the card is painted again */
 function bgrChanged() {
