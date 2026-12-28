@@ -25,8 +25,8 @@
   var OPEN = { waiting_review: 1, waiting_accept: 1, open: 1 };
   /** the owner accepts work that is reviewed or not (DECISIONS.md 1736; api acceptableFirst), so a row still waiting for review is offered Accept as well, with its review state in words beside it */
   var OWNER_ACCEPTS = { waiting_review: 1, waiting_accept: 1 };
-  /** the ONE "may accept" test: the owner, on a row still open (reviewed or not); the row button and the bulk accept both read it, a firm person never */
-  function mayAccept(owner, r) { return !!owner && OWNER_ACCEPTS[r.state] === 1; }
+  /** the ONE "may accept" test: the owner, on a row still open (reviewed or not) whose figures are shown; the row button and the bulk accept both read it, a firm person never */
+  function mayAccept(owner, r) { return !!owner && !r.cost_hidden && OWNER_ACCEPTS[r.state] === 1; }
   var view = { host: null, o: {}, queue: 'team', rows: [], total: 0, why: null, unclear: null };
 
   function words(s) {
@@ -46,8 +46,10 @@
   function storeName() {
     return root.CBBooksActing.current().store.name;
   }
+  /** the amount as the page says it: the figure; "hidden" when the server took the figures off this row (cost_hidden); a dash when the row has none */
   function figure(row) {
-    return row.total_minor == null ? '—' : root.CBBooksActing.figure(row.total_minor, row.currency);
+    if (row.total_minor != null) return root.CBBooksActing.figure(row.total_minor, row.currency);
+    return row.cost_hidden ? words('hidden') : '—';
   }
   /** R19: a row is named by what a person would call it (the narration or reason it carries), never by the client's own reference */
   function nameOf(row) {
@@ -198,7 +200,7 @@
     var owner = view.o.mode === 'owner';
     return [
       { id: 'details', tid: 'ba-details', label: words('Details'), run: openDetails },
-      { id: 'review', tid: 'ba-review', label: words('Mark reviewed'), when: function (r) { return !owner && r.state === 'waiting_review'; }, run: askReview },
+      { id: 'review', tid: 'ba-review', label: words('Mark reviewed'), when: function (r) { return !owner && !r.cost_hidden && r.state === 'waiting_review'; }, run: askReview },
       { id: 'accept', tid: 'ba-accept', label: words('Accept'), when: function (r) { return mayAccept(owner, r); }, run: function (r) { askAccept([r]); } },
       { id: 'back', tid: 'ba-back-row', label: words('Send back'), when: function (r) { return !!OPEN[r.state]; }, run: openSendBack }
     ];
