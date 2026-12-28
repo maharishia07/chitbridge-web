@@ -59,7 +59,8 @@ async function clientListEarlyForTheSameSignInOnly() {
   let tok = 'first', failOnce = false;
   const ctx = world({ token: () => tok, restOf: (answer) => answer,
     read: (left, query, asked) => { calls.push(asked); if (failOnce) { failOnce = false; return Promise.resolve({ failed: true }); } return Promise.resolve({ for: asked }); } });
-  vm.runInContext('var early = null;\n' + fn(practice, 'askEarly') + fn(practice, 'firstRead') + fn(practice, 'readAll'), ctx);
+  const earlyPart = source('books-practice-early.js');
+  vm.runInContext('var early = null;\n' + fn(earlyPart, 'askEarly') + fn(earlyPart, 'firstRead') + fn(practice, 'readAll'), ctx);
   ctx.askEarly();
   assert.strictEqual((await ctx.readAll('first')).for, 'first');
   assert.strictEqual(calls.length, 1);

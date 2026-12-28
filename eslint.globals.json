@@ -103,6 +103,7 @@
 "public/app/books-practice-band.js":"*",
  "public/app/books-practice-cells.js":"*",
  "public/app/books-practice-mine.js":"*",
+ "public/app/books-practice-early.js":"*",
  "public/app/books-practice.js":"*",
  "public/app/books-start.js":"*",
  "public/app/books-suspense-list.js":["public/accounts.html"],

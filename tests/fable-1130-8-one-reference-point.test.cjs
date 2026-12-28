@@ -5,7 +5,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const rd = (f) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', f), 'utf8');
-for (const f of ['books-grant-marks.js', 'books-practice-band.js', 'books-practice-cells.js', 'books-practice.js']) {
+for (const f of ['books-grant-marks.js', 'books-practice-band.js', 'books-practice-cells.js', 'books-practice-early.js', 'books-practice.js']) {
   /* LW25-12 (25 Dec): one sentence may say from when the count runs, and only for a client never marked: there is no last check to name */
   const code = rd(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(entry|entries) posted since your access began\./g, '');
   assert.ok(!/since I checked|access began|Changes since/.test(code), f + ' still names a second reference point');
