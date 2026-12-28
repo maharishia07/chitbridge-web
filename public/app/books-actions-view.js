@@ -317,7 +317,7 @@
   }
   /** one write per action, in turn, each with the total and currency its own row carries; a refusal on one never stops the rest being tried */
   function acceptEach(rows) {
-    var done = { ok: 0, failed: [] };
+    var done = { ok: 0, failed: [], unanswered: [] };
     return rows.reduce(function (chain, row) {
       return chain.then(function () {
         return api('actionsAccept', { params: { id: row.action_id }, headers: Object.assign({ 'Idempotency-Key': attemptKey(row) }, root.CBBooksActing.headers()), body: root.CBBooksActing.body({ body_hash: row.body_hash, total_minor: row.total_minor, currency: row.currency }) }).then(
@@ -328,7 +328,8 @@
           function (failure) {
             if (failure.status && failure.status < 500) delete row.accept_key; /* an answer ends the attempt; a lost answer or a 5xx keeps the key for the retry of THIS press */
             if (failure.status === 401) throw failure;
-            done.failed.push(kindWords(row) + ': ' + failure.message);
+            if (noAnswer(failure)) done.unanswered.push(row);
+            else done.failed.push(kindWords(row) + ': ' + failure.message);
           }
         );
       });
@@ -336,9 +337,27 @@
       return done;
     });
   }
+  /** no answer (none came, a 5xx, or the first send still running): the action may be posted, so it is never counted as not posted */
+  function noAnswer(failure) {
+    return !failure.status || failure.status >= 500 || failure.code === 'IDEMPOTENCY_IN_PROGRESS';
+  }
+  /** the list is read again: an unanswered action no longer waiting was posted; with no list read, all stay unknown */
+  function settleUnanswered(done) {
+    if (view.why) return done;
+    var waiting = view.rows.map(function (row) { return row.action_id; });
+    var still = done.unanswered.filter(function (row) { return waiting.indexOf(row.action_id) >= 0; });
+    done.ok += done.unanswered.length - still.length; /* sum-ok: a count of the person's own picked actions */
+    done.unanswered = still;
+    return done;
+  }
+  /** the sentence for the ones still without an answer, '' when none */
+  function unansweredWords(count) {
+    if (!count) return '';
+    return ' ' + count + ' ' + words(count === 1 ? 'got no answer: it may already be posted. Look at the list before you enter it again.' : 'got no answer: they may already be posted. Look at the list before you enter them again.');
+  }
   function outcomeWords(done) {
     var text = done.ok + ' ' + words(done.ok === 1 ? 'action accepted and posted.' : 'actions accepted and posted.');
-    return done.failed.length ? text + ' ' + done.failed.length + ' ' + words('not posted') + ': ' + done.failed.join(' ') : text;
+    return (done.failed.length ? text + ' ' + done.failed.length + ' ' + words('not posted') + ': ' + done.failed.join(' ') : text) + unansweredWords(done.unanswered.length);
   }
   /** the entry the owner is about to post, from the server's own preview of the action's body (nothing written): date, narration, each line, the total; the body's own words when the preview cannot be read */
   function entryHtml(row, seen) {
@@ -375,7 +394,8 @@
           out: 'ba_out',
           outcome: function (done) {
             reload().then(function () {
-              showOutcome(outcomeWords(done), done.failed.length ? 'error' : 'ok');
+              var settled = settleUnanswered(done);
+              showOutcome(outcomeWords(settled), settled.failed.length || settled.unanswered.length ? 'error' : 'ok');
             });
           }
         }
