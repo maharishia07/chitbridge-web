@@ -14,7 +14,7 @@
 function bankOpeningMissingWords(gap) {
   const stated = bankStatedOpening().minor, books = bankBooksOpening(), counts = bankLineCounts();
   if (!gap || stated == null || books == null || brApart(stated, books) !== Math.abs(gap) || bankStoreOpenLines() || bankStoreLinesUnread() || counts.toAdd || counts.waiting) return '';
-  const saved = bankOpeningSaved(), start = booksStartOf(), owner = peOwner();
+  const saved = bankOpeningSaved(), start = booksStartOf(), owner = peOwner() && !bkbActing(); /* a firm acting reads as the owner to peOwner, but cannot record an opening */
   if (saved === undefined) return '';
   if (saved) {
     const said = { s: bkbFig(stated, undefined), b: bkbFig(books, undefined) };
@@ -29,5 +29,6 @@ function bankOpeningMissingWords(gap) {
 }
 /** the owner's door beside that sentence (the existing "Enter the opening balance" button); '' for everyone else and when the sentence is not said */
 function bankOpeningMissingDoor(said, testid) {
-  return said && said === bankStoreDifferenceWords() && peOwner() && !bkbReadOnly() ? bankReviewButton(testid, 'Enter the opening balance', 'act', 'door') : '';
+  const worked = bankStoreState.view && bankStoreState.view.brs, gap = worked && worked.ok ? Math.abs(Number(worked.difference_minor) || 0) : 0;
+  return said && said === bankOpeningMissingWords(gap) && peOwner() && !bkbActing() && !bkbReadOnly() ? bankReviewButton(testid, 'Enter the opening balance', 'act', 'door') : '';
 }
