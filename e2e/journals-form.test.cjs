@@ -73,6 +73,13 @@ const draft = (lines) => ({ drafts: [{ draft_id: 'd1', updated_at: 'T1', currenc
   ok(/Somebody else saved/.test(stale.said.textContent) && stale.said.attrs['data-tone'] === 'error', 'the refusal stands in the server\'s words');
   ok(stale.root.EN.lines[0].amt === '310.00' && stale.root.EN.lines[1].amt === '310.00', 'what was typed stays');
   ok(!stale.calls.some((call) => call.name === 'booksDraftNew' || call.name === 'booksDraftSend'), 'no second draft is made and nothing is sent');
+  stale.said.textContent = '';
+  stale.root.enActs(); /* the preview arrives after the answer and draws the buttons again */
+  ok(/Somebody else saved/.test(stale.said.textContent), 'the buttons drawn again: the refusal is still said');
+  stale.said.textContent = '';
+  stale.root.EN.lines[0].amt = '320.00';
+  stale.root.enActs();
+  ok(stale.said.textContent === '', 'other lines typed: nothing old is said about them');
 
   let kept = null;
   const both = form('', (name, call) => { if (name === 'booksDraftNew' && !kept) { kept = call.body; return { draft_id: 'd2', updated_at: 'T1' }; } return { draft_id: 'd3', updated_at: 'T2' }; });

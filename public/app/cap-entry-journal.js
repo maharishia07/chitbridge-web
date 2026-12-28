@@ -40,7 +40,9 @@
     return storeBody({ narration: EN.v.narration || '', date: EN.v.date || '', lines: lines });
   }
 
+  var last = null; /* what was last said, and about which typed lines */
   function tell(text, failed) {
+    last = { of: JSON.stringify([EN.ref, typed()]), text: text, failed: failed };
     var at = document.getElementById('en_journal_said');
     if (!at) return;
     at.textContent = text;
@@ -117,6 +119,7 @@
     acts.style.flexWrap = 'wrap';
     [].forEach.call(acts.querySelectorAll('button'), function (one) { one.style.whiteSpace = 'nowrap'; });
     if (more()) more().decorate(acts);
+    if (last && last.of === JSON.stringify([EN.ref, typed()])) tell(last.text, last.failed); /* the preview redraws the buttons when it arrives: what was said about these lines stays said */
   }
 
   /* what cap-journal-more.js works with: the one draft of the open sheet */
