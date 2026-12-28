@@ -21,7 +21,7 @@ async function bkpView(body) {
     BANK_PAGE.accts = (accounts && accounts.accounts) || [];
   } catch (failure) {
     bkQuiet('bank-rules-accounts', failure);
-    return bkpReadFailed(body, failure && failure.status);
+    return bkpReadFailed(body, failure && failure.status, bkrFailureSaid(failure, ''));
   }
   const live = await bkrLoad();
   if (BANK_RULES.failed) return bkpReadFailed(body, BANK_RULES.status);
@@ -36,9 +36,9 @@ async function bkpView(body) {
   bkpDraw(body);
 }
 /** a failed read is said as one, with the way to try again: never an empty list, never "no rules" */
-function bkpReadFailed(body, status) {
+function bkpReadFailed(body, status, refusal) {
   body.innerHTML = '<div data-testid="bkp-failed"></div>';
-  CBShell.readFailed(body.firstChild, { what: tx('The rules of this book'), status: status || 0, retry: () => bkpView(body) });
+  CBShell.readFailed(body.firstChild, { what: tx('The rules of this book'), status: status || 0, detail: refusal, retry: () => bkpView(body) }); /* detail is printed for a refusal only */
 }
 /** the page as it stands after a change */
 async function bkpRedraw() {
@@ -122,7 +122,9 @@ async function bkpForget(id) {
 /** a change to a taught answer → the book, then the page again */
 async function bkpLearnedSend(at, act) {
   const row = BANK_RULES.rows[at];
-  if (row && (await bkrSend([{ act, side: row.side, key: row.key }]))) await bkpRedraw();
+  if (!row) return;
+  if (await bkrSend([{ act, side: row.side, key: row.key }])) return bkpRedraw();
+  toast(bkrFailureSaid(BANK_RULES.failure, tx('The book could not keep this rule.'))); /* the row stays as the book has it */
 }
 const bkpLearnedSwitch = (at) => bkpLearnedSend(at, BANK_RULES.rows[at] && BANK_RULES.rows[at].on ? 'off' : 'on');
 const bkpLearnedAsk = (at) => bkpConfirm('"' + BANK_RULES.rows[at].key + '"', 'learnedForget', at);
