@@ -55,7 +55,7 @@ function bankHubTab(tab) {
 function bankHubBack() {
   BANK_HUB.acct = null;
   try {
-    if (/^#bank\/acct\//.test(location.hash)) history.replaceState(null, '', '#bank');
+    if (/^#\/?bank\/acct\//.test(location.hash)) history.replaceState(null, '', '#bank');
   } catch (failure) {
     bkQuiet('bank-hub-history', failure);
   }
@@ -63,7 +63,7 @@ function bankHubBack() {
 }
 /** the browser's Back and Forward over the page's own addresses */
 function bankHubRoute() {
-  const route = /^#bank\/acct\/([^/]+)\/([a-z]+)$/.exec(location.hash || '');
+  const route = /^#\/?bank\/acct\/([^/]+)\/([a-z]+)$/.exec(location.hash || '');
   if (route && bkhAccountByCode(decodeURIComponent(route[1]))) {
     BANK_HUB.acct = decodeURIComponent(route[1]);
     BANK_HUB.tab = route[2];
@@ -71,7 +71,7 @@ function bankHubRoute() {
     if ({ guessed: 1, needs: 1, all: 1 }[BANK_HUB.tab]) bhtAutoRead(); /* FW3-02 a (walk 22 Dec): a reload on a lines tab reads the newest file once, as opening the page does; bghReadFile gives the address back to the account page, so the reader's own address no longer takes it over */
     return;
   }
-  if (BANK_HUB.acct && !/^#bank\//.test(location.hash || '')) bankHubBack();
+  if (BANK_HUB.acct && !/^#\/?bank\//.test(location.hash || '')) bankHubBack();
 }
 window.addEventListener('popstate', bankHubRoute);
 /** the account and tab the page is open on (read by the guessed-lines reader, which does not own BANK_HUB) */

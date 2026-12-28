@@ -454,7 +454,7 @@ function bflMenuHome(event) {
   if (!bflOn() || !event.target.closest || !event.target.closest('#nav .nav-btn[data-view="bank"]')) return;
   Object.assign(bankHubNow(), { acct: null, tab: 'statements', month: '' });
   BFL_PAGE.year = false;
-  if (/^#bank\//.test(location.hash)) history.replaceState(null, '', '#bank');
+  if (/^#\/?bank\//.test(location.hash)) history.replaceState(null, '', '#bank');
 }
 if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('click', bflMenuHome, true);

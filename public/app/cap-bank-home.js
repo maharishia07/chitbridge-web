@@ -379,7 +379,7 @@ function bankHomeShow() {
   BANK_PAGE.view = 'home';
   BANK_PAGE.month = '';
   try {
-    if (/^#bank\//.test(location.hash) && !(typeof BANK_HUB !== 'undefined' && BANK_HUB.acct)) history.replaceState(null, '', '#bank'); /* an account page keeps its own address */
+    if (/^#\/?bank\//.test(location.hash) && !(typeof BANK_HUB !== 'undefined' && BANK_HUB.acct)) history.replaceState(null, '', '#bank'); /* an account page keeps its own address */
   } catch (failure) {
     bkQuiet('bank-home-history', failure);
   }
@@ -409,8 +409,8 @@ function bkhShowing(code, month) {
 /** the browser's Back and Forward: #bank is the home, #bank/<code>/<YYYY-MM> is that statement's lines */
 function bankHomeRoute() {
   const hash = (location.hash || '').replace(/^#\/?/, '#'); /* R7-13: '#/bank/…' (the form the firm and auditor doors write, auditAddressOf) and '#bank/…' are ONE address, as the page's own router reads them */
-  if (!/^#bank(\/|$)/.test(hash) || !bkbEl('bk_stmts')) return;
-  const route = /^#bank\/([^/]+)\/(\d{4}-\d{2})$/.exec(hash);
+  if (!/^#\/?bank(\/|$)/.test(hash) || !bkbEl('bk_stmts')) return;
+  const route = /^#\/?bank\/([^/]+)\/(\d{4}-\d{2})$/.exec(hash);
   if (!route) return BANK_PAGE.view === 'lines' ? bankHomeShow() : undefined;
   const code = decodeURIComponent(route[1]);
   if (bkhShowing(code, route[2])) return;

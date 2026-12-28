@@ -29,8 +29,8 @@ const bsuKnown = (account) => (PARKED.answer && PARKED.read === PARKED.written ?
 /** what is on screen of the parked lines, as one word: the lines, whether reading them failed, and whether they are current */
 const bsuPicture = () => JSON.stringify([PARKED.answer && PARKED.answer.items, !!PARKED.failed, PARKED.read === PARKED.written]);
 /** the screen is painted again when the parked picture changed (an unchanged one is not: no loop) */
-function bsuRepaintIfChanged(before) {
-  const onBank = /^#bank/.test(location.hash || '#bank');
+function bsuRepaintIfChanged(before) { /* the Bank's address has two forms, '#bank…' and the '#/bank…' a firm or auditor door writes: every test of it takes both */
+  const onBank = /^#\/?bank/.test(location.hash || '#bank');
   if (before !== bsuPicture() && onBank && typeof bankStmtPaint === 'function') bankStmtPaint();
 }
 /** EVERY parked line, page after page up to the server's own items_total (the api answers 200 a page). A line answered meanwhile moves to the end of the list, so the join is checked (each line once, as many as the total) and read once more; still not whole = refused, a part is never shown as the whole */
@@ -105,7 +105,7 @@ function bsuPageHtml() {
 }
 /** the host takes the list page when the address says so */
 function bsuDrawn(host) {
-  if ((location.hash || '') !== PARKED_ADDRESS) return false;
+  if ((location.hash || '').replace(/^#\/?/, '#') !== PARKED_ADDRESS) return false;
   bsuRead().catch((failure) => bkQuiet('bank-suspense-read', failure));
   host.style.display = '';
   host.innerHTML = bsuPageHtml();
@@ -118,7 +118,7 @@ function bsuOpen() {
   try { history.pushState({ bsu: 1 }, '', PARKED_ADDRESS); } catch (failure) { bkQuiet('bank-suspense-history', failure); }
   bankStmtPaint();
 }
-window.addEventListener('popstate', () => { if (typeof bankStmtPaint === 'function' && /^#bank/.test(location.hash || '')) bankStmtPaint(); });
+window.addEventListener('popstate', () => { if (typeof bankStmtPaint === 'function' && /^#\/?bank/.test(location.hash || '')) bankStmtPaint(); });
 /** a learned rule whose answer is a PARK (a contra into the suspense ledger) is never kept or proposed as an answer: parking is "I do not know yet", not a fact about the payee. `suspenseCodes` = the codes of the chart's suspense-role ledgers */
 function bsuParkRule(rule, suspenseCodes) {
   const event = rule && rule.event;

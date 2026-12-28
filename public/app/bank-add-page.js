@@ -39,7 +39,7 @@ function bankAddLeave() {
   if (history.state && history.state.bkadd) return history.back();
   BANK_ADD.on = false;
   try {
-    if (/^#bank\/add/.test(location.hash)) history.replaceState(null, '', '#bank');
+    if (/^#\/?bank\/add/.test(location.hash)) history.replaceState(null, '', '#bank');
   } catch (failure) {
     bkQuiet('bank-add-history', failure);
   }

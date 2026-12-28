@@ -51,7 +51,7 @@
     control.addEventListener('click', function () { window.CBTrouble.open(); });
     /* an open payments window sits above the page: the button goes with it */
     setInterval(function () {
-      var onBank = /^#bank/.test(location.hash) || window.CBTrouble.armed();
+      var onBank = /^#\/?bank/.test(location.hash) || window.CBTrouble.armed();
       var home = document.querySelector('dialog[open]:not([id^="trouble"])') || document.body;
       if (control.parentNode !== home) home.appendChild(control);
       control.hidden = !onBank;
@@ -69,7 +69,7 @@
   function knock() {
     var kept = false;
     kept = !!cbStoreRead('cb_trouble', null, { session: true, where: 'trouble-door' });
-    if (asked || !LOCAL.test(location.hostname) || !(kept || /^#bank/.test(location.hash)) || typeof SESSION === 'undefined' || !SESSION.token) return;
+    if (asked || !LOCAL.test(location.hostname) || !(kept || /^#\/?bank/.test(location.hash)) || typeof SESSION === 'undefined' || !SESSION.token) return;
     asked = true;
     api('troubleDoor').then(load, function (failure) { if (!failure || !failure.status) asked = false; }); /* no answer at all: ask again */
   }
