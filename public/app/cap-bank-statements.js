@@ -37,7 +37,6 @@ const bkstBanks = () => BKST.banks.map((item) => ({ code: String(item.code), nam
 /* R6-10: the account's name is the ACCOUNT record's own name field; a statement file's label is the file's (the api refuses a period there, LABEL_IS_PERIOD) and never names the account */
 const bkstAccountName = (account) => account.name || tx('Bank account');
 const bkstAccountOf = (id) => ((BKST.data && BKST.data.accounts) || []).filter((item) => item.account_id === id)[0] || {};
-const bkstKept = (data) => (typeof bkhKept === 'function' ? bkhKept(data) : data.files); /* this file's readers of "all kept statements": cap-bank-home.js bkhKept */
 /* ── the box ── */
 /** draw the box into #bk_stmts and read the list; `banks` is bkbBanks(accts) (the Bank page's own list) */
 function bankStmtMount(banks) {
@@ -393,8 +392,8 @@ function bkstFileRead(files, accountId, to) {
 async function bkstKeepCount(code, to, open) {
   const data = BKST.data, account = data && data.accounts.filter((one) => String(one.code) === String(code))[0];
   if (!account || typeof bkbMayAct !== 'function' || !bkbMayAct() || !Number.isInteger(open)) return;
-  const file = bkstFileRead(bkstKept(data), account.account_id, to);
-  if (!file || file.open_lines === undefined || file.open_lines === open) return;
+  const file = bkstFileRead((typeof bkhKept === 'function' ? bkhKept(data) : data.files), account.account_id, to);
+  if (!file || [undefined, open].includes(file.open_lines)) return;
   const before = file.open_lines;
   file.open_lines = open; /* the same paint reads it */
   try {
@@ -414,7 +413,7 @@ async function bankStmtRead(button) {
 }
 /** which statement a Read means: the file named by id, the account's code, the file's name and its end date — a month of the grid names its newest file (hint), a row of the list is the file itself */
 function bkstReadTarget(id, hint) {
-  const file = bkstKept(BKST.data).filter((item) => item.id === id)[0];
+  const file = (typeof bkhKept === 'function' ? bkhKept(BKST.data) : BKST.data.files).filter((item) => item.id === id)[0];
   return Object.assign(
     {
       id,
@@ -479,7 +478,7 @@ async function bankStmtReadFile(id, hint) {
 /** Download: the file as kept, to the device */
 async function bankStmtDownload(button) {
   const id = button.getAttribute('data-file'),
-    file = bkstKept(BKST.data).filter((item) => item.id === id)[0];
+    file = (typeof bkhKept === 'function' ? bkhKept(BKST.data) : BKST.data.files).filter((item) => item.id === id)[0];
   let res;
   try {
     res = await bkstFetchFile(id, 'download');
