@@ -68,7 +68,7 @@
   function monthWord(month, short) {
     var at = new Date(month + '-01T00:00:00Z');
     var form = short ? { month: 'short', timeZone: 'UTC' } : { month: 'short', year: 'numeric', timeZone: 'UTC' };
-    return root.CBLocale && root.CBLocale.date ? root.CBLocale.date(at, form) : at.toLocaleDateString(undefined, form);
+    return root.CBLocale && root.CBLocale.date ? root.CBLocale.date(at, form) : month; /* the one date writer; without it the plain month key, never a second formatter */
   }
 
   var TILES = [['all', 'clients'], ['agree', 'agree'], ['differ', 'difference'], ['unchecked', 'not checked']];
