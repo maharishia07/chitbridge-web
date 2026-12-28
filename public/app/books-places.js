@@ -102,9 +102,13 @@ function placePeriodEntry() {
 /** put every word that is on in its place */
 function placesStand() {
   if (placeOn('periodend')) placePeriodEntry();
-  Object.keys(BOOKS_PLACES).filter(placeOn).forEach((word) => {
-    placeLoad(word);
-    BOOKS_PLACES[word].views.forEach((view) => {
+  const words = Object.keys(BOOKS_PLACES).filter(placeOn);
+  words.forEach((word, at) => {
+    const views = BOOKS_PLACES[word].views;
+    /* a row whose every view a later word takes is only its fallback: placePaint fetches it when that is needed */
+    const fallbackOnly = views.length && views.every((view) => words.slice(at + 1).some((later) => BOOKS_PLACES[later].views.indexOf(view) >= 0));
+    if (!fallbackOnly) placeLoad(word);
+    views.forEach((view) => {
       const old = globalThis.BK.views[view] || PLACE_OLD[view];
       globalThis.BK.views[view] = (body) => placePaint(word, view, body, old);
     });
