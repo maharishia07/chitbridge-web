@@ -46,6 +46,9 @@
     });
   }
 
+  /** a total is of the rows read: with more to read, or a client's journals missing, it says so */
+  function totalWords() { return words(view.more || view.cut || view.unreadable ? 'Total of those shown' : 'Total'); }
+
   function col(key, label, prio, width, text, sortValue) { return { key: key, label: label, prio: prio, w: width, cell: text, value: sortValue || text, keep: key === 'debit' || key === 'credit' || key === 'state' }; }
   function sideColumn(key, label, side) {
     return col(key, label, 1, 120, function (row) { return side(row) == null ? '—' : root.CBBooksActing.figure(side(row), row.currency); }, function (row) { return Number(side(row) || 0); });
@@ -55,7 +58,7 @@
     return [
       col('no', words('Journal no'), 2, 110, function (row) { return row._total ? '' : row.journal_no || '—'; }),
       col('date', words('Date'), 1, 110, function (row) { return row._total ? '' : row.date ? root.shopDay(row.date) : '—'; }, function (row) { return row.date || ''; }),
-      col('client', words('Client'), 1, 180, function (row) { return row._total ? words('Total') : row.client.name || '—'; }),
+      col('client', words('Client'), 1, 180, function (row) { return row._total ? totalWords() : row.client.name || '—'; }),
       col('narration', words('Narration'), 1, 260, function (row) { return row._total ? '' : row.narration || '—'; }),
       sideColumn('debit', words('Debit'), choose.debit),
       sideColumn('credit', words('Credit'), choose.credit),
