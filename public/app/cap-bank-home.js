@@ -254,7 +254,7 @@ function bkhCrossedWords(data, account) {
 const bkhWarnMoney = (hidden) => (hidden ? () => tx('hidden') : bkMoney);
 /** the words of one account's status (the api's why): the later statement named with no figure, the books moved, an untied earlier month, or the plain amount unexplained */
 function bkhStatusSentence(one, money = bkMoney) {
-  return one.why === 'contradicted' ? CBBankTbLine.laterWords(txf, one.later_statement) : one.why === 'not_comparable' ? CBBankTbLine.notComparableWords(tx) : one.why === 'books_moved' ? txf('Books changed since the sign-off: {a} apart from the statement', { a: money(one.apart_minor, one.currency) }) : one.why === 'earlier_untied' ? txf('An earlier month is signed with {a} unexplained', { a: money(one.apart_minor, one.currency) }) : txf('{a} unexplained', { a: money(one.apart_minor, one.currency) });
+  return one.status === 'not_comparable' || one.why === 'not_comparable' ? CBBankTbLine.notComparableWords(tx) : one.why === 'contradicted' ? CBBankTbLine.laterWords(txf, one.later_statement) : one.why === 'books_moved' ? txf('Books changed since the sign-off: {a} apart from the statement', { a: money(one.apart_minor, one.currency) }) : one.why === 'earlier_untied' ? txf('An earlier month is signed with {a} unexplained', { a: money(one.apart_minor, one.currency) }) : txf('{a} unexplained', { a: money(one.apart_minor, one.currency) });
 }
 /** bankfix2 (FABLE-1130-1/-3): the api's ONE status of an account (unexplained.accounts[]): when the books changed after the sign-off or a month is untied, the amount in words and the entries that make it up; '' when reconciled */
 function bkhStatusHtml(data, hidden) {
