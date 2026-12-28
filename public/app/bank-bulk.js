@@ -241,7 +241,7 @@ function bulkSummaryOf(left) {
   if (!items.length && !left && !held) return null;
   const sums = bulkSums(items), results = bulkSheet().ctl.view().results || {}, numbers = items.map((item) => (results[item.key] || {}).entry_no).filter(Boolean);
   const classes = [...new Set(items.map((item) => (item.event && item.event.class) || ''))], account = classes.length === 1 && typeof bgbAccountName === 'function' ? bgbAccountName(bulkChart(), classes[0]) : '';
-  return { count: items.length, account, total: sums.total, in: sums.in || 0, tax: sums.tax, first: numbers[0] || '', last: numbers[numbers.length - 1] || '', left: left || 0, held };
+  return { count: items.length, account, total: sums.total, in: sums.in, tax: sums.tax, first: numbers[0] || '', last: numbers[numbers.length - 1] || '', left: left || 0, held };
 }
 /** the summary in words (the figures are the run's own, nothing is added here) */
 function bulkSummaryWords(summary) {
