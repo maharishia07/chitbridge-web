@@ -95,21 +95,23 @@
       (opening() && read.currency ? '<span class="sub" data-testid="amounts-in">' + root.esc(root.bkAmountsIn(read.currency)) + '</span>' : '') + /* opening to closing has no Debit and Credit head to carry it */
       '<span class="tbr-gap"></span>' + onlyTick() + '<span class="tbr-slide" data-testid="tbr-bar">' + topRow(read) + '</span>' + mark.after + '<input type="hidden" id="tb_asof" value="' + root.esc(read.asOf) + '"></div>';
   }
-  /** an account never signed off gets the short chip (a press goes to the bank's sign-off); every other state says what the one helper says */
-  function bankBox(line, options) {
-    if (line.state !== 'never' || !options.canSign) return root.CBBankTbLine.html([line], options);
+  /** an account never signed off gets the short chip (a press goes to the bank's sign-off), only where its own line says which account it is; anywhere else the one helper's note, which names it */
+  function bankBox(line, options, ownLine) {
+    if (!ownLine || line.state !== 'never' || !options.canSign) return root.CBBankTbLine.html([line], options);
     return '<button type="button" class="tbr-flag" data-cbsid="BKS004-B02" data-testid="bv-tb-bank-open-' + root.esc(line.account_id) + '" data-account="' + root.esc(line.account_id) + '" title="' + root.esc(root.CBBankTbLine.wordsOf(line, options)) + '">' + root.esc(root.tx('Not signed off yet')) + '</button>';
   }
   /** each bank account's note put inside its own line; a bank account with no line on screen keeps its note above the list. .tbr-bank is left off paper (books-print.js) */
   function placeBank(body, read) {
     if (!root.CBBankTbLine || !read.reply.bank) return;
     var above = body.querySelector('[data-tbr-above]'), options = root.bkTbBankOptions(read.reply, read.asOf);
-    read.reply.bank.filter(Boolean).forEach(function (line) {
+    var bank = read.reply.bank.filter(Boolean);
+    bank.forEach(function (line) {
       var at = body.querySelector('[data-testid="tb-open-' + line.code + '"]');
       var box = root.document.createElement('span');
       box.className = 'tbr-bank';
-      box.innerHTML = bankBox(line, options);
-      (at && at.parentNode ? at.parentNode : above).appendChild(box);
+      var host = at && at.parentNode, alone = bank.filter(function (other) { return other.code === line.code; }).length === 1; /* two accounts under one line are told apart by name */
+      box.innerHTML = bankBox(line, options, !!host && alone);
+      (host || above).appendChild(box);
     });
     root.CBBankTbLine.wire(body, read.reply.bank, options);
   }

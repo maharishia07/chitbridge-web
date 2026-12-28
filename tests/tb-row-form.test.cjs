@@ -140,4 +140,26 @@ for (const lang of ['hi', 'ta', 'ar', 'fr']) {
   new Function('CBSTR', 'renderApp', read('strings-' + lang + '.js'))(CBSTR, () => {});
   assert.deepStrictEqual(words.filter((word) => !Object.prototype.hasOwnProperty.call(CBSTR[lang], word)), [], lang + ' lacks words of the Trial balance');
 }
+/* ── the bank's notes: a chip with no name stands only inside its own line ── */
+require(path.join(__dirname, '../public/app/bank-tb-line.js'));
+global.bkTbBankOptions = () => ({ canSign: true, money: (minor) => 'M' + minor, day: (day) => day, tx: (s) => s, txf: (s) => s, codes: {}, ids: 't-' });
+const boxes = () => { const held = []; return { held, appendChild: (box) => held.push(box) }; };
+global.document = { createElement: () => ({ innerHTML: '' }) };
+const notes = (bank, codesShown) => {
+  const above = boxes(), cells = {};
+  codesShown.forEach((code) => { cells['[data-testid="tb-open-' + code + '"]'] = { parentNode: boxes() }; });
+  const stand = Object.assign({}, page, { querySelector: (find) => (find === '.tbr-head' ? head : find === '[data-tbr-above]' ? above : cells[find] || null), querySelectorAll: () => [] });
+  form.paint(stand, answer({ reply: { total_dr_minor: 900, bank } }));
+  return { above: above.held.map((box) => box.innerHTML), inLine: Object.keys(cells).map((key) => cells[key].parentNode.held.map((box) => box.innerHTML).join('')) };
+};
+const never = (id, code, name) => ({ account_id: id, code, name, state: 'never' });
+let seen = notes([never('a1', '1500', 'Made-up Harbour Bank'), never('a2', '1510', 'Made-up Hill Bank')], []);
+assert.ok(seen.above[0].includes('Made-up Harbour Bank') && seen.above[1].includes('Made-up Hill Bank'), 'above the list each note names its account');
+assert.ok(!seen.above.join('').includes('tbr-flag'), 'no nameless chip above the list');
+seen = notes([never('a1', '1500', 'Made-up Harbour Bank')], ['1500']);
+assert.ok(seen.inLine[0].includes('tbr-flag') && !seen.above.length, 'in its own line the short chip');
+seen = notes([never('a1', '1500', 'Made-up Harbour Bank'), never('a2', '1500', 'Made-up Hill Bank')], ['1500']);
+assert.ok(seen.inLine[0].includes('Made-up Harbour Bank') && seen.inLine[0].includes('Made-up Hill Bank'), 'two accounts under one ledger line are told apart by name');
+delete global.document;
+
 console.log('tb-row-form: ok');
