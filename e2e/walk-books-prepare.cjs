@@ -113,8 +113,8 @@ W.run('books-prepare', async (w) => {
   await w.step('P3', 'the sheet · a journal is written in the existing entry sheet (two lines), the preview comes from the server', async () => {
     /* all the questions are on one screen; a typed answer is taken when the box is left */
     const typed = async (sel, v) => { await page.fill(sel, v); await page.locator(sel).blur(); };
-    await page.selectOption(T('en-line-code-0'), '6090'); await typed(T('en-line-amt-0'), '250'); await page.selectOption(T('en-line-side-0'), 'dr');
-    await page.selectOption(T('en-line-code-1'), '1500'); await typed(T('en-line-amt-1'), '250'); await page.selectOption(T('en-line-side-1'), 'cr');
+    await page.selectOption(T('en-line-code-0'), '6090'); await typed(T('en-line-dr-0'), '250');
+    await page.selectOption(T('en-line-code-1'), '1500'); await typed(T('en-line-cr-1'), '250');
     const before = await page.locator(T('en-send')).isDisabled();
     await typed(T('en-f-narration'), 'Bank charges for October');
     await page.waitForSelector('[data-testid^="en-pline-"]', { timeout: 10000 }); await page.waitForSelector(T('en-send') + ':not([disabled])', { timeout: 10000 });
@@ -147,8 +147,8 @@ W.run('books-prepare', async (w) => {
     S.draftsOff = true; await page.setViewportSize(WIDE); await page.goto('about:blank');   /* the same address again would not reload the page, and the sheet remembers the switch for as long as the page lives */
     await page.goto(base + '/accounts.html?acting=' + S1 + '&actingName=Store%20One&prepare=journal#/daybook'); await page.waitForSelector(T('en-line-code-0'), { timeout: 20000 });
     const typed = async (sel, v) => { await page.fill(sel, v); await page.locator(sel).blur(); };
-    await page.selectOption(T('en-line-code-0'), '6090'); await typed(T('en-line-amt-0'), '250'); await page.selectOption(T('en-line-side-0'), 'dr');
-    await page.selectOption(T('en-line-code-1'), '1500'); await typed(T('en-line-amt-1'), '250'); await page.selectOption(T('en-line-side-1'), 'cr');
+    await page.selectOption(T('en-line-code-0'), '6090'); await typed(T('en-line-dr-0'), '250');
+    await page.selectOption(T('en-line-code-1'), '1500'); await typed(T('en-line-cr-1'), '250');
     await typed(T('en-f-narration'), 'Bank charges for October'); await page.waitForSelector(T('en-save') + ':not([disabled])', { timeout: 10000 });
     const label = await txt(T('en-save')), extra = await page.locator(T('en-draft') + ', ' + T('en-send')).count();
     await page.click(T('en-save')); await page.waitForSelector(T('en-prepared'), { timeout: 10000 });

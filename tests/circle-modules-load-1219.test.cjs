@@ -250,7 +250,7 @@ const money = (minor) => (minor / 100).toFixed(2);
     const EN = { lines: [{ code: '1000', side: 'dr', amt: 5 }, { code: '4000', side: 'cr', amt: null }], step: 1 };
     const b = load('cap-entry-lines', { EN, enLedgerSelect: (id, code) => '<sel ' + id + '=' + code + '>', bkMoneyInput: (o) => '<in ' + o.id + '=' + o.text + '>', enPaint() {}, enStepReady: () => true, document: { getElementById: () => ({}) } });
     const html = b.get('enLinesHTML')();
-    assert.ok(html.includes('<sel en_lc0=1000>') && html.includes('<in en-line-amt-0=5>') && html.includes('<in en-line-amt-1=>') && html.includes('en-line-del-0') && html.includes('disabled'));
+    assert.ok(html.includes('<sel en_lc0=1000>') && html.includes('<in en-line-dr-0=5>') && html.includes('<in en-line-cr-0=>') && html.includes('<in en-line-dr-1=>') && html.includes('<in en-line-cr-1=>') && html.includes('en-line-del-0') && html.includes('disabled'));
     b.get('enLineAdd')(); assert.strictEqual(EN.lines.length, 3);
     b.get('enLineDel')(0); assert.strictEqual(EN.lines.length, 2);
     b.get('enLineDel')(0); assert.strictEqual(EN.lines.length, 2);

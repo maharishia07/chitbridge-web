@@ -353,8 +353,8 @@ async function route(S, r) {
     const S = standIn(); const { ctx, p } = await open(S);
     await t(p, 'db-add').click(); await t(p, 'en-event-journal').click(); await t(p, 'enx').waitFor();
     ok(await t(p, 'en-save').isDisabled(), 'journal: Save is off until every line has a ledger and an amount');
-    await t(p, 'en-line-code-0').selectOption('6090'); await typed(t(p, 'en-line-amt-0'), '250'); await t(p, 'en-line-side-0').selectOption('dr');
-    await t(p, 'en-line-code-1').selectOption('1500'); await typed(t(p, 'en-line-amt-1'), '250'); await t(p, 'en-line-side-1').selectOption('cr');
+    await t(p, 'en-line-code-0').selectOption('6090'); await typed(t(p, 'en-line-dr-0'), '250');
+    await t(p, 'en-line-code-1').selectOption('1500'); await typed(t(p, 'en-line-cr-1'), '250');
     ok(await t(p, 'en-save').isDisabled() && S.previews.length === 0, 'journal: Save is off, and nothing is asked, until the note is written (the server asks for it)');
     await typed(t(p, 'en-f-narration'), 'Correct a mis-posting'); await p.waitForSelector('[data-testid^="en-pline-"]'); await saveOn(p);
     await t(p, 'en-line-add').click(); ok(await p.locator('[data-testid^="en-line-code-"]').count() === 3, 'journal: lines can be added');
@@ -367,7 +367,7 @@ async function route(S, r) {
     ok(jb && jb.lines.length === 2 && jb.lines[0].dr_minor === 25000 && jb.lines[1].cr_minor === 25000 && jb.lines[0].cr_minor === undefined, 'journal: the lines go to the server as typed, the way it reads them (dr_minor 25000 · cr_minor 25000)');
     ok(/^MJ · Journal/.test(await t(p, 'en-voucher').innerText()), 'journal: MJ shown with its kind');
     ok(await t(p, 'en-save').isEnabled(), 'journal: balanced by the server, Save is on');
-    S.skew = true; await typed(t(p, 'en-line-amt-1'), '240'); await t(p, 'en-unbalanced').waitFor(); await settled(p);
+    S.skew = true; await typed(t(p, 'en-line-cr-1'), '240'); await t(p, 'en-unbalanced').waitFor(); await settled(p);
     ok(await t(p, 'en-save').isDisabled(), 'journal: when the server says it does not balance, Save is OFF');
     await t(p, 'en-back').click();
     ok(await t(p, 'en-event-journal').count() === 1 && S.saves.length === 0, 'journal: Back goes to What happened, nothing posted');
