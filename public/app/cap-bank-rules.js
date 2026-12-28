@@ -124,13 +124,19 @@ function bkrRetry(button) {
 /** the sentence and the way to try again when the rules could not be read; one quiet line when this login is refused them; '' when they were read, or the server says it keeps none. `again` names the page's own function */
 const bkrUnreadHtml = (testid, again) => (BANK_RULES.refused ? '<p class="pe-note" data-testid="' + testid + '-refused">' + esc(BANK_RULES.said) + '</p>' : !BANK_RULES.failed ? '' : '<p class="pe-bad" data-testid="' + testid + '">' + esc(tx('The rules of this book could not be read.')) +
   ' <button type="button" data-cbsid="CMP009-B01" class="btn" data-testid="' + testid + '-retry" data-again="' + esc(again) + '" onclick="bkrRetry(this)">' + esc(tx('Try again')) + '</button></p>');
-/** send these acts; a failure is quiet (the device copy stays and the next load shows what the server holds) */
+/** what a failed request of the rules says: a refusal (403) in the server's own words, anything else in the screen's */
+function bkrFailureSaid(failure, words) {
+  const data = (failure && failure.data) || {};
+  return cbRefusalSaid(failure, (failure && failure.status === 403 && (data.why || data.message || data.detail || failure.message)) || words);
+}
+/** send these acts; a failure is kept for the caller: a press on the Bank rules page says it, a rule taught by answering a line stays quiet (the device copy stays and the next load shows what the server holds) */
 async function bkrSend(rules) {
   if (!BANK_RULES.server || !rules.length) return false;
   try {
     await api('booksBankRulesSave', { body: { rules } });
     return true;
   } catch (failure) {
+    BANK_RULES.failure = failure;
     BANK_RULES.said = cbRefusalSaid(failure, tx('This rule is kept on this device only; the book could not take it.'));
     bkQuiet('bank-rules-save', failure);
     return false;
