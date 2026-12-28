@@ -22,6 +22,13 @@
   function debit(row) { return row.total_minor; }
   function credit(row) { return row.state === 'draft' || row._total ? row.credit_minor : row.total_minor; }
 
+  function monthOf(row) { return String(row.date || '').slice(0, 7); }
+  /** a choice that no row read now carries is let go: the chooser would show "All" while the list stayed filtered to nothing */
+  function prune(rows) {
+    if (held.client && !rows.some(function (row) { return row.client.entity_id === held.client; })) held.client = '';
+    if (held.month && !rows.some(function (row) { return monthOf(row) === held.month; })) held.month = '';
+  }
+
   function monthName(month) {
     var at = Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 15);
     return (root.CBLocale && root.CBLocale.date(at, { month: 'short', year: 'numeric', timeZone: 'UTC' })) || month;
@@ -34,10 +41,11 @@
 
   /** the choosers, from the rows read: a client or a month with no journal is not offered */
   function html(rows) {
+    prune(rows);
     var clients = new Map(), months = new Set();
     rows.forEach(function (row) {
       clients.set(row.client.entity_id, row.client.name || '—');
-      if (row.date) months.add(row.date.slice(0, 7));
+      if (row.date) months.add(monthOf(row));
     });
     var byName = Array.from(clients).sort(function (one, two) { return String(one[1]).localeCompare(String(two[1])); });
     var newest = Array.from(months).sort().reverse().map(function (month) { return [month, monthName(month)]; });
@@ -53,7 +61,8 @@
   }
 
   function chosen(rows) {
-    return rows.filter(function (row) { return (!held.client || row.client.entity_id === held.client) && (!held.month || String(row.date || '').slice(0, 7) === held.month); });
+    prune(rows);
+    return rows.filter(function (row) { return (!held.client || row.client.entity_id === held.client) && (!held.month || monthOf(row) === held.month); });
   }
 
   /** one total line per currency over the rows given; a row with no amount or no currency adds nothing */

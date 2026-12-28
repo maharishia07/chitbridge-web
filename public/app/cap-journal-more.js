@@ -29,8 +29,17 @@
     return { code: line.code || line.account || '', side: side, amt: minor != null ? bkMinorText(minor, currency) : String(line[side] == null ? '' : line[side]) };
   }
 
-  /** what was kept, put into the open form */
+  /** a line's party or tax rate (lib/books-manual.js keeps both): this form has no box for them, so saving from it would lose them */
+  function carriesMore(line) {
+    return ['party', 'party_id', 'rate'].some(function (key) { return line[key] != null && line[key] !== ''; });
+  }
+
+  /** what was kept, put into the open form; false = not opened, and why is said */
   function fill(body, currency) {
+    if ((body.lines || []).some(carriesMore)) {
+      sheet.tell(words('This journal names a customer, a supplier or a tax rate on a line, which this form cannot keep, so it is not opened here. Nothing was changed.'), true);
+      return false;
+    }
     EN.v = Object.assign({}, EN.v, { narration: body.narration || '', date: body.date || EN.v.date });
     var lines = (body.lines || []).map(function (line) { return formLine(line, currency); });
     while (lines.length < 2) lines.push({ code: '', side: lines.length ? 'cr' : 'dr', amt: '' });
@@ -38,20 +47,21 @@
     EN.pv = null;
     EN.step = enSteps()[1];
     enPaint();
+    return true;
   }
 
   async function openDraft(id) {
     var list = await api('booksDrafts', { query: { limit: 200 } });
     var kept = (list.drafts || []).filter(function (row) { return row.draft_id === id; })[0];
     if (!kept) return sheet.tell(words('That draft is no longer there.'), true);
+    if (!fill(kept, kept.currency)) return;
     sheet.hold(kept.draft_id, kept.updated_at);
-    fill(kept, kept.currency);
     sheet.tell(words('Saving writes this draft again.'));
   }
 
   async function openReturned(id) {
     var action = await api('booksJournalAction', { params: { id: id } });
-    fill(action.body || {}, action.currency);
+    if (!fill(action.body || {}, action.currency)) return;
     var reason = (action.steps || []).filter(function (step) { return step.step === 'returned'; }).map(function (step) { return step.reason; })[0];
     sheet.tell((reason ? words('Sent back:') + ' ' + reason + ' ' : '') + words('Saving makes a new draft. The one sent back stays as it is.'));
   }
@@ -68,7 +78,9 @@
   /** the same journal with debit and credit exchanged, on the chosen day */
   function reversed(body, date) {
     var lines = body.lines.map(function (line) {
-      var out = { code: line.code };
+      var out = Object.assign({}, line); /* whatever else a line carries stays with it */
+      delete out.dr_minor;
+      delete out.cr_minor;
       if (line.cr_minor != null) out.dr_minor = line.cr_minor;
       if (line.dr_minor != null) out.cr_minor = line.dr_minor;
       return out;
