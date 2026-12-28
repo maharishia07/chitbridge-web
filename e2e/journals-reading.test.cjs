@@ -71,7 +71,8 @@ const settle = () => new Promise((done) => setTimeout(done, 0));
   ok(asked.length === 6, 'Try again reads once more');
 
   /* a write: an action door is told the store in the body, the books' own door takes exactly its fields (it refuses any other) */
-  const row = { client: { entity_id: 'c1' }, action_id: 'a1' };
+  const row = { client: { entity_id: 'c1', name: 'Client one' }, action_id: 'a1', entry_id: 'e1', state: 'posted' };
+  give(asked[5], answer([row])); await settle(); /* a list with a row is mounted: it is then given the page's own write */
   page.write(row, 'POST', '/a1/approve', { body_hash: 'h' });
   page.write(row, 'POST', '/api/books/evidence', { entry_id: 'e1', name: 'p.png' }, 'paper-1');
   const sent = asked.slice(-2).map((one) => ({ address: one.address, body: JSON.parse(one.init.body), client: one.init.headers['X-Books-For'] }));
