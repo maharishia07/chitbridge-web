@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * e2e/walk-books-reports.cjs — ACC-176 WALKED, the auditor's STATEMENTS: the heads and first data row of every view, the trial balance, P&L and balance sheet the doors open (network.html → accounts.html), on a MOCKED api.
+ * e2e/walk-books-reports.cjs — ACC-176 WALKED, the auditor's STATEMENTS: the trial balance, P&L and balance sheet the doors open (network.html → accounts.html), on a MOCKED api.
  *
  * OWNS      the proof that an auditor reads the owner's trial balance, profit and loss and balance sheet read only: comparatives and highlights, the period choice, the ledger window, a refused part said in words,
  *           the way back to Clients, the unbalanced line; fit at 1366×768 and 390×844.
  * CALLED BY e2e/run-shard.cjs (walk-*.cjs) · the PR's CI walk
  * CARD      04-network/ACC-176-AUDITOR-GRANT
- * The shop and the stand-in api: e2e/lib/books-grant-stand.cjs. Giving, ending and using access (and the Day book drill): e2e/walk-books-grant.cjs.
+ * The shop and the stand-in api: e2e/lib/books-grant-stand.cjs. Giving, ending and using access (and the Day book drill): e2e/walk-books-grant.cjs. The first data row of every view: e2e/walk-books-heads.cjs.
  *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-books-reports.cjs
  */
 'use strict';
@@ -16,7 +16,7 @@ const { T, WIDE, NARROW, MEMBER } = K;
 
 W.run('books-reports', async (w) => {
   const { page } = w;
-  const { S, txt, has, noScroll, openNetwork, openBooks, doorPress, phoneDoor, cashWindow, contractStep, errorStep } = await K.start(w);
+  const { S, txt, has, noScroll, openBooks, doorPress, phoneDoor, cashWindow, contractStep, errorStep } = await K.start(w);
   const flatRow = (tid, code) => page.locator('tr', { has: page.locator(T(tid + '-open-' + code)) }).first().innerText().then((s) => s.replace(/\s+/g, ' ')).catch(() => '');
   const marked = (tid, what) => page.$$eval('[data-testid^="' + tid + '-open-"]', (els, w2) => els.filter((e) => (w2 === 'dot' ? !!e.closest('tr').querySelector('.bk-over-dot') : e.closest('tr').classList.contains('bk-over'))).map((e) => e.getAttribute('data-testid').replace(/^.*-open-/, '')), what); /* the account rows that carry the highlight (code list), by the dot and by the tint */
   const inScreen = (sel) => page.evaluate((s) => { const n = document.querySelector(s); return !!n && n.getBoundingClientRect().bottom <= window.innerHeight; }, sel);
@@ -24,13 +24,6 @@ W.run('books-reports', async (w) => {
   const tbLastYear = async () => { await page.click(T('tbr-compare')); await page.click(T('tbr-compare-year')); await page.waitForSelector(T('tb-over-note'), { timeout: 10000 }); await page.waitForTimeout(300); };
   const bsYearAgo = async () => { await page.click(T('bsp-compare')); await page.click(T('bsp-compare-year')); await page.waitForFunction((sel) => /30 Jun 2025/.test((document.querySelector(sel) || {}).textContent || ''), T('bs-table'), { timeout: 10000 }); await page.waitForTimeout(300); };
 
-  await page.setViewportSize(WIDE);
-  await openNetwork(); await openBooks();
-  /* W19 (Athi 16 Nov, "be more space cautious in each page"): on a client's books the STATIC header (crumb, name, read only tag, period slot, tabs) takes at most 15% of the viewport height and the DYNAMIC part (totals, filters, the list's own bar and head) at most another 5%, so the first data row starts at 20% or less under the app header; a list under ten rows has no search box. GUARD NAME: w19-first-data-top */
-  /* W19 (Athi 16 Nov): the first data row of every client view by 20% (1366x768) / 30% (390x844) of the screen, measured from y = 0: ONE guard for both seats, e2e/lib/first-data-top.cjs (the accountant seat calls it from walk-books-adviser.cjs). The three statements are doors now and are not views of this page: the lib skips them. */
-  await w.step('W19', 'the auditor · w19-first-data-top: every books view at 1366x768 and 390x844 starts its data by 20% / 30% of the viewport from y = 0 (a view above it is held at its measured ceiling, which only falls)', () => require('./lib/first-data-top.cjs').firstDataTop(page, { T, has, WIDE, NARROW, seat: 'auditor' }));
-  /* the three statements are doors: their first data row is held to the SAME ceilings (20% / 30%, the held ceilings only fall) on the OWNER's screen the door opens in the seat */
-  await w.step('W19o', 'the auditor · w19-first-data-top on the owner\'s trial balance, P&L and balance sheet the doors open: first data row by 20% / 30% of the viewport from y = 0', () => require('./lib/first-data-top.cjs').ownerFirstDataTop(page, { T, WIDE, NARROW, seat: 'auditor', openFirm: openBooks }));
   await page.setViewportSize(WIDE); await openBooks();
   await w.step('A4', 'the auditor · Profit and loss by keyboard: Tab to the door, Enter → the owner\'s P&L: income, expense and the profit', async () => {
     await doorPress('pl', T('pl-profit'), 'key');

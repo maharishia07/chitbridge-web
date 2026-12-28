@@ -7,7 +7,7 @@
  *           Fit at 1366×768 and 390×844 with no page scroll, a keyboard path through the auditor's screen.
  * CALLED BY e2e/run-shard.cjs (walk-*.cjs) · the PR's CI walk
  * CARD      04-network/ACC-176-AUDITOR-GRANT
- * The shop and the stand-in api: e2e/lib/books-grant-stand.cjs. The statements the doors open (accounts.html) and the heads of every view: e2e/walk-books-reports.cjs.
+ * The shop and the stand-in api: e2e/lib/books-grant-stand.cjs. The statements the doors open (accounts.html): e2e/walk-books-reports.cjs; the first data row of every view: e2e/walk-books-heads.cjs.
  *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-books-grant.cjs
  */
 'use strict';

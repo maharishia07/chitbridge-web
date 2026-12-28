@@ -1,9 +1,9 @@
 /**
- * e2e/lib/books-grant-stand.cjs — THE SHARED SHOP of the two auditor-grant walks: the stand-in api, the hand figures and the few things both walks do on the screen.
+ * e2e/lib/books-grant-stand.cjs — THE SHARED SHOP of the three auditor-grant walks: the stand-in api, the hand figures and the few things the walks do on the screen.
  *
  * OWNS      the answers (the shapes of api PR #1302: routes/books-grants.js, lib/books-grants-contract.js, middleware/books-grant.js; every /api/books answer held to web-api.contract.json),
  *           the fixture ids, opening My network and a client's books, the doors to the owner's statements, the ledger window, and each walk's own closing checks (contract, page errors).
- * CALLED BY e2e/walk-books-grant.cjs (access) · e2e/walk-books-reports.cjs (the statements). A stand-in: it proves the web; the server's rules are proved by the api's own acc-176 tests.
+ * CALLED BY e2e/walk-books-grant.cjs (access) · e2e/walk-books-reports.cjs (the statements) · e2e/walk-books-heads.cjs (the first data rows). A stand-in: it proves the web; the server's rules are proved by the api's own acc-176 tests.
  * CARD      04-network/ACC-176-AUDITOR-GRANT
  */
 'use strict';
