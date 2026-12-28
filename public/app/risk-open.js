@@ -80,6 +80,7 @@
     return billTable(mine.length ? mine : others, 'rk-pressed') + rest + more;
   }
   /** one amount of one party: what it is, and the party's open bills, the Dues list's own */
+  var unread = null; /* the party whose bills did not come, for Try again */
   async function party(item) {
     var writers = held.say, body = sheet(item.name || '');
     var about = item.ref ? writers.txf('{amount} due {date}, bill {ref}', { amount: writers.money(item.amount_minor), date: writers.date(item.due_date), ref: item.ref }) : writers.money(item.amount_minor);
@@ -90,16 +91,9 @@
       body.innerHTML = head + bills(item, list, writers);
     } catch (error) {
       console.warn('risk: party bills not read', error);
-      body.innerHTML = head + billsUnread(writers, error);
-      var again = body.querySelector && body.querySelector('[data-rk-again]');
-      if (again) again.onclick = function () { party(item); };
+      unread = item;
+      body.innerHTML = head + root.scrErr(error, writers.tx('the bills'), 'CBRiskOpen.again()', 'risk-open'); /* the page's one failure card: why, and Try again */
     }
-  }
-  /** the bills did not come: what that means, why, and a Try again */
-  function billsUnread(writers, error) {
-    var said = typeof root.cbRefusalSaid === 'function' ? root.cbRefusalSaid(error, writers.tx('The bills could not be read')) : writers.tx('The bills could not be read');
-    var why = typeof root.errWhy === 'function' ? root.errWhy(error) : (error && error.message) || '';
-    return '<p class="hint">' + writers.esc(said) + (why ? '. ' + writers.esc(why) : '') + '</p><button type="button" class="btn" data-rk-again>' + writers.esc(writers.tx('Try again')) + '</button>';
   }
   /** a row of several amounts: each one, with its own way on */
   function several(row, at) {
@@ -131,7 +125,7 @@
     open(Number(press.getAttribute('data-rk-open')));
   });
 
-  root.CBRiskOpen = { keep: keep, link: link, open: open };
+  root.CBRiskOpen = { keep: keep, link: link, open: open, again: function () { if (unread) party(unread); } };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBRiskOpen;
 })(typeof window !== 'undefined' ? window : globalThis);
 /** the rows the list shows: in the chosen order, and of the picked day when the calendar holds one */

@@ -10,11 +10,10 @@
 'use strict';
 const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 let reads = 0;
-const again = {};
-const body = { innerHTML: '', querySelector: (sel) => (sel === '[data-rk-again]' && body.innerHTML.includes('data-rk-again') ? again : null) };
+const body = { innerHTML: '', querySelector: () => null };
 const dialog = { setAttribute() {}, addEventListener() {}, showModal() {}, querySelector: () => body };
 const ctx = { console: { warn() {} }, document: { createElement: () => dialog, body: { appendChild() {} }, addEventListener() {} },
-  rkNoticeIn() {}, errWhy: (error) => error.message, cbRefusalSaid: (error, words) => words,
+  rkNoticeIn() {}, scrErr: (error, subject, retry) => "Couldn't load " + subject + '. ' + error.message + '<button onclick="' + retry + '">Try again</button>',
   api: async () => { reads += 1; throw new Error('No connection'); } };
 ctx.window = ctx;
 vm.createContext(ctx);
@@ -25,9 +24,9 @@ const tick = () => new Promise((done) => setTimeout(done, 0));
 (async () => {
   ctx.CBRiskOpen.open(0);
   await tick();
-  assert.ok(body.innerHTML.includes('The bills could not be read. No connection'), body.innerHTML);
-  assert.ok(body.innerHTML.includes('Try again'));
-  again.onclick();
+  assert.ok(body.innerHTML.includes("Couldn't load the bills. No connection"), body.innerHTML);
+  assert.ok(body.innerHTML.includes('onclick="CBRiskOpen.again()"'));
+  ctx.CBRiskOpen.again();
   await tick();
   assert.strictEqual(reads, 2);
   console.log('page-load-risk-bills-1228: ok');
