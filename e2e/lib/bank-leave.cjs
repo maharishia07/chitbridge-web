@@ -102,6 +102,6 @@ async function start(w) {
     const bad = Object.entries(saw).filter(([, one]) => !(one.quiet && one.question && one.kept !== false));
     return { ok: bad.length === 0, saw: bad.length ? JSON.stringify(Object.fromEntries(bad)) : 'asked by ' + Object.keys(saw).join(', ') };
   }
-  return { has, settle, fresh, load, asked, stay, ofWindow, onPage, everyWay };
+  return { has, settle, fresh, load, asked, stay, ofWindow, onPage, everyWay, unanswered };
 }
 module.exports = { start };

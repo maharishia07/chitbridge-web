@@ -13,19 +13,25 @@ const walk = async (w) => {
   const { page } = w, P = await L.start(w);
   const FLOW = '[data-testid="bd-flow"]', ADD = '[data-testid="bank-add"]';
 
-  /** the charge's row open (it may be open already) */
+  /** the row of the line nothing knows (the money in) open: it is the one that asks. The charge has a rule's answer ready and offers no choice */
   const openLine = async () => {
     await P.settle();
-    /* a line may open by itself: a press on an open row's caret would shut it, so wait for one before pressing */
-    const open = await page.waitForSelector(FLOW + ', ' + ADD, { timeout: 2000 }).then(() => true, () => false);
-    if (!open) await page.click('[data-testid="bank-row-s0"] [data-caret]', { timeout: 4000 });
-    await page.waitForSelector(FLOW + ', ' + ADD, { timeout: 6000 });
+    /* a press on an open row's caret would shut it, so look for the question before pressing */
+    const open = await page.waitForSelector(FLOW, { timeout: 2000 }).then(() => true, () => false);
+    if (!open) await page.click('[data-testid="bank-row-s1"] [data-caret]', { timeout: 4000 });
+    await page.waitForSelector(FLOW, { timeout: 6000 });
   };
   /** the account box of a place: reached by "Something else", then "Name the party or account yourself" */
   const accountIn = (root) => {
     const box = () => page.locator(root + ' select[data-act="acct"]:visible').first();
+    /* an account chosen may turn the question into what it does to the books: either one is the answer still standing */
+    const effect = () => page.locator(root + ' [data-testid="bd-flow-effect"]:visible').first();
+    const value = async () => {
+      if (await box().count()) return box().inputValue({ timeout: 1000 }).catch(() => '');
+      return (await effect().count()) ? effect().innerText({ timeout: 1000 }).catch(() => '') : '';
+    };
     return {
-      value: () => box().inputValue({ timeout: 1000 }).catch(() => ''),
+      value,
       type: async () => {
         for (const act of ['flowmore', 'flowown']) {
           if (await box().count()) break;
@@ -34,6 +40,7 @@ const walk = async (w) => {
         }
         await box().selectOption({ index: 1 }, { timeout: 4000 });
         await P.settle();
+        if (!(await value())) throw new Error('no answer stands after choosing the account');
       }
     };
   };
