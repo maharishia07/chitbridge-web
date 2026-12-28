@@ -10,7 +10,7 @@
 const path = require('path'), assert = require('assert');
 const pub = (rel) => path.join(__dirname, '..', 'public', rel);
 globalThis.esc = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-globalThis.CBBankPreview = { looksLike: () => '', sentenceOf: () => '', stepOneWords: () => 'Pick one.', dateText: (d) => d, NEEDS_WORDS: {}, STATE_WORDS: {}, asWritten: () => '', moneyText: (m) => String(m), taxKindField: () => '' };
+globalThis.CBBankPreview = { looksLike: () => '', sentenceOf: () => '', stepOneWords: () => 'Pick one.', dateText: (d) => d, NEEDS_WORDS: {}, STATE_WORDS: {}, asWritten: () => '', moneyText: (m) => String(m), taxKindField: () => '', oldestDueFirst: (bills) => bills, invoiceLead: () => '' };
 const CHOICES = [{ id: 'expense', words: 'A business cost', side: 'out', accounts: [] }, { id: 'drawings', words: 'Money for the owner', side: 'out', accounts: [] }, { id: 'loan', words: 'A loan', side: 'out', accounts: [] },
   { id: 'transfer', words: 'Moved between my own accounts', side: 'both', accounts: [] }, { id: 'bank_fee', words: 'A bank charge', side: 'out', accounts: [] }, { id: 'tax', words: 'Tax paid', side: 'out', accounts: [] }, { id: 'park', words: 'I do not know yet', side: 'both', accounts: [] }];
 globalThis.CBBankEntry = { whatIsThis: () => ({ items: CHOICES }) };

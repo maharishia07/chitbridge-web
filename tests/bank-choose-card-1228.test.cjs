@@ -10,7 +10,7 @@
 const path = require('path'), assert = require('assert');
 const pub = (rel) => path.join(__dirname, '..', 'public', rel);
 globalThis.esc = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-globalThis.CBBankPreview = { looksLike: () => '', sentenceOf: () => '', stepOneWords: () => 'Pick one.', dateText: (d) => d, NEEDS_WORDS: {}, STATE_WORDS: { proposed: 'Ready to add' }, asWritten: () => '', moneyText: (m) => String(m), taxKindField: () => '' };
+globalThis.CBBankPreview = { looksLike: () => '', sentenceOf: () => '', stepOneWords: () => 'Pick one.', dateText: (d) => d, NEEDS_WORDS: {}, STATE_WORDS: { proposed: 'Ready to add' }, asWritten: () => '', moneyText: (m) => String(m), taxKindField: () => '', oldestDueFirst: (bills) => bills, invoiceLead: () => '' };
 const CHOICES = [{ id: 'sales', words: 'A sale', side: 'both', accounts: [] }, { id: 'loan', words: 'A loan', side: 'both', accounts: [] }, { id: 'transfer', words: 'Moved between my own accounts', side: 'both', accounts: [] }, { id: 'park', words: 'I do not know yet', side: 'both', accounts: [] }];
 globalThis.CBBankEntry = { whatIsThis: () => ({ items: CHOICES }) };
 require(pub('app/bank-preview-ui-parts.js'));
