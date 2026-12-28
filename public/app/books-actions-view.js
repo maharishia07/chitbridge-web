@@ -341,14 +341,22 @@
   function noAnswer(failure) {
     return !failure.status || failure.status >= 500 || failure.code === 'IDEMPOTENCY_IN_PROGRESS';
   }
-  /** the list is read again: an unanswered action no longer waiting was posted; with no list read, all stay unknown */
+  /** each unanswered action is asked for by itself: posted only when the server says its state is accepted. Gone from the list is not enough (it may be sent back), and a failed read stays unknown */
   function settleUnanswered(done) {
-    if (view.why) return done;
-    var waiting = view.rows.map(function (row) { return row.action_id; });
-    var still = done.unanswered.filter(function (row) { return waiting.indexOf(row.action_id) >= 0; });
-    done.ok += done.unanswered.length - still.length; /* sum-ok: a count of the person's own picked actions */
-    done.unanswered = still;
-    return done;
+    var still = [];
+    var asked = done.unanswered.map(function (row) {
+      return api('actionsGet', { params: { id: row.action_id } }).then(
+        function (one) {
+          if (one && one.state === 'accepted') done.ok++;
+          else still.push(row);
+        },
+        function () { still.push(row); }
+      );
+    });
+    return Promise.all(asked).then(function () {
+      done.unanswered = still;
+      return done;
+    });
   }
   /** the sentence for the ones still without an answer, '' when none */
   function unansweredWords(count) {
@@ -394,7 +402,8 @@
           out: 'ba_out',
           outcome: function (done) {
             reload().then(function () {
-              var settled = settleUnanswered(done);
+              return settleUnanswered(done);
+            }).then(function (settled) {
               showOutcome(outcomeWords(settled), settled.failed.length || settled.unanswered.length ? 'error' : 'ok');
             });
           }
