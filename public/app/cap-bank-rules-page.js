@@ -2,7 +2,7 @@
  * OWNS      bkpView(body) (the view 'bankrules') · bkpNew(side) · bkpEdit(id) · bkpSwitch / bkpAsk / bkpForget · bkpLearned* (the answers the page was taught)
  * CALLED BY accounts-page-views.js (BK.views.bankrules) · cap-bank-written-rules.js (bkwSend repaints this page)
  * FLOW      the menu → the accounts and the rules are read → one table → a row's buttons → POST /bank/rules → read again → painted again
- * ⭐ ONE FORM: a rule made here and a rule made from a bank line are the same window (cap-bank-written-rules bkwFormHtml); this file only fills it.
+ * ⭐ ONE FORM: a rule made here and a rule made from a bank line are the same window (cap-bank-written-rules bkwFieldsHtml and bkwFootHtml, opened with ui.dialog); this file only fills it.
  * ⭐ Only what is recorded is shown: nothing is counted or guessed here. An auditor has no menu line and, by the typed address, the usual refusal.
  * ID        BKS029
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -99,7 +99,7 @@ function bkpDraw(body) {
 function bkpForm(side, row) {
   const line = { in: side === 'in', stmt: {} };
   WRITTEN.line = line;
-  modal('<div class="bkw" data-testid="bkw-window">' + bkwFormHtml(line, row) + '</div>', true);
+  ui.dialog({ pop: 'POP234', mount: 'BKS029-U02', titleText: row ? tx('Change the rule') : tx('Make a rule'), testid: 'bkw-window', wide: true, body: '<div class="bkw">' + bkwFieldsHtml(line, row) + '</div>', footerHtml: bkwFootHtml() });
 }
 const bkpNew = (side) => bkpForm(side, null);
 const bkpById = (id) => (BANK_RULES.conditions || []).filter((one) => one.id === id)[0];
