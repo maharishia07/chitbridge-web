@@ -264,7 +264,7 @@
 
   /** a day pressed on the chart or the calendar keeps that day in the list, with its chip; pressed again, every day is back */
   function seeDay(day, key) {
-    if (view.host) { view.host.pick(day, key); view.state.seen = day; paint(); return bringDay(day); }
+    if (view.host) { view.host.pick(day, key); view.state.seen = day; paint(); return root.queueMicrotask(function () { bringDay(day); }); } /* after the calendar has taken the focus back, which would scroll it away on a phone */
     var kept = view.state.day === day ? '' : day;
     view.state.day = view.state.seen = kept;
     paint();
