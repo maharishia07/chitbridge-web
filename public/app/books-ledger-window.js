@@ -228,7 +228,7 @@
   /** draw it again where it stands: the panes keep their place, the control pressed keeps the keyboard */
   function paint() {
     var node = root.document.getElementById(ID);
-    if (!node || !view || !view.reply) return;
+    if (!node || !view || !view.reply || view.waiting) return;
     var kept = ['.bgc-cal', '.bgc-list'].map(function (css) { var pane = node.querySelector(css); return pane ? pane.scrollTop : 0; });
     var mark = focusMark(node);
     var openKey = root.CBTopRow ? root.CBTopRow.openKey(node) : '';
@@ -460,10 +460,10 @@
   /** another list in the same window (bank-window.js): mine = { host, reply: { entries }, currency, from, to }; the host draws the rows' ticks and the foot */
   function list(mine) {
     var side = { key: 'one', words: '' };
-    view = Object.assign(mine, { code: '', held: { from: mine.from, to: mine.to }, sides: [side], side: side, opened: {}, state: Object.assign({}, START, { group: keptGroup() === 'party' ? '' : keptGroup() }) });
+    view = Object.assign(mine, { waiting: true /* its page may ask for a redraw before the window's own files are here: the first paint follows them */, code: '', held: { from: mine.from, to: mine.to }, sides: [side], side: side, opened: {}, state: Object.assign({}, START, { group: keptGroup() === 'party' ? '' : keptGroup() }) });
     var node = sheet();
     if (!node.open) node.showModal();
-    return parts().then(function () { if (view === mine) { paint(); period().openAtNewest(root.document.getElementById(ID), mine.reply.entries); } });
+    return parts().then(function () { mine.waiting = false; if (view === mine) { paint(); period().openAtNewest(root.document.getElementById(ID), mine.reply.entries); } });
   }
   root.CBLedgerWindow = { list: list, repaint: paint, open: open, line: linePressed, press: pressed, typed: boxed, close: close };
   if (typeof module !== 'undefined') module.exports = { sidesOf: sidesOf, linesOf: linesOf, openSide: openSide, shownLines: shownLines, groupsOf: groupsOf, newestMonth: function (lines) { return period().newestMonth(lines); }, set: function (state) { view = state; } };
