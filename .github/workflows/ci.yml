@@ -413,6 +413,7 @@ jobs:
           node tests/bank-rules-page-said.test.cjs
           node tests/bank-overlap-self-1227.test.cjs
           node tests/bank-signoff-said-1228.test.cjs
+          node tests/bank-change-guess-1228.test.cjs
           node e2e/polish-r-locale.test.cjs
           node e2e/read-failed.cjs
           node e2e/seat-rule.cjs
