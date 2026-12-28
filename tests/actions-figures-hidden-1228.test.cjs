@@ -26,7 +26,7 @@ async function listFor(mode) {
   await new Promise((done) => setImmediate(done));
   return list;
 }
-const offered = (list, row) => list.actions.filter((action) => !action.when || action.when(row)).map((action) => action.id);
+const offered = (list, row) => Array.from(list.actions.filter((action) => !action.when || action.when(row)), (action) => action.id); /* a plain array of this context: the view runs in its own (vm), whose arrays never compare as equal */
 
 test('the total of a row without figures says hidden', async () => {
   const total = (await listFor('firm')).columns.filter((column) => column.key === 'total')[0];
