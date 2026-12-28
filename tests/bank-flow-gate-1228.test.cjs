@@ -99,15 +99,15 @@ const step = {
 };
 vm.createContext(step);
 const flow = source('bank-flow.js');
-const said = flow.split('\n').filter((one) => one.startsWith('const bflSignedSaid'))[0];
-vm.runInContext(said + '\n' + cut(flow, 'bflAgreeHtml') + cut(flow, 'bflSignHtml') + ';this.sign4=bflSignHtml;', step);
+const signedSaid = flow.split('\n').filter((one) => one.startsWith('const bflSignedSaid'))[0];
+vm.runInContext(signedSaid + '\n' + cut(flow, 'bflAgreeHtml') + cut(flow, 'bflSignHtml') + ';this.sign4=bflSignHtml;', step);
 const done = step.sign4();
 assert.ok(/November 2026 is signed off\.<\/p><span class="bk-signed"/.test(done) && !/data-testid="bank-signoff"|bank-flow-agree/.test(done), done);
 step.bankStoreSignButton = () => '<span data-testid="bank-signed-line">old</span><button data-testid="bank-signoff">';
 assert.ok(!/is signed off/.test(step.sign4()), 'the books moved: offered again, not called signed');
 const row = { bhcRows: () => [{ month: '2026-11' }], bflReadHtml: () => '', bkcSigned: () => true, bhtMonthRow: () => '<row>', bankHubNow: step.bankHubNow, bkhMonthLong: step.bkhMonthLong, txf: missing.txf, tx: step.tx, bkstE: step.bkstE };
 vm.createContext(row);
-vm.runInContext(said + '\n' + cut(flow, 'bflCheckBody') + ';this.body=bflCheckBody;', row);
+vm.runInContext(signedSaid + '\n' + cut(flow, 'bflCheckBody') + ';this.body=bflCheckBody;', row);
 assert.ok(/November 2026 is signed off\.<\/p><row>/.test(row.body({}, {}, '2026-11', 'months')), 'after a reload, before the statement is read');
 assert.ok(!/signed off/.test(row.body({}, {}, '2026-11', 'all')));
 console.log('ok bank-flow-gate-1228');
