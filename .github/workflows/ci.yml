@@ -890,6 +890,8 @@ jobs:
           node tests/lw25-marks-evidence.test.cjs
           node tests/todo-nothing-waiting.test.cjs
           node tests/daybook-journal-total.test.cjs
+          node e2e/journals-form.test.cjs
+          node e2e/journals-reading.test.cjs
           node tests/aw07-accounts-door.test.cjs
           node tests/aw06-first-steps-ready.test.cjs
           node tests/home1-first-waits-for-reads.test.cjs
