@@ -357,11 +357,21 @@ function bflOpeningMissingHtml() {
 }
 /** the statement page in hand covers this month */
 const bflPageHolds = (month) => String(bankPageNow().from || '').slice(0, 7) <= month && month <= String(bankPageNow().to || '').slice(0, 7);
+/** step 4: above a button that can be pressed, that bank and books agree (accepted drawing), with the balance when both have the same one (items not yet at the bank leave two, so none is named); '' otherwise */
+function bflAgreeHtml(drawn) {
+  const worked = typeof bankStoreState !== 'undefined' && bankStoreState.view ? bankStoreState.view.brs : null;
+  if (!worked || !worked.ok || worked.difference_minor !== 0 || !/data-testid="bank-signoff"(?! disabled)/.test(drawn)) return '';
+  const balance = worked.gap_minor === 0 ? ' ' + bkbFig(worked.bank_balance_minor, (bankStoreState.view.ledgerRaw || {}).currency) : '';
+  return '<p class="pe-note" data-testid="bank-flow-agree">' + bkstE(tx('Bank and books agree.') + balance) + '</p>';
+}
+/** step 4 of a signed month says so first (accepted drawing), above the existing line with who and when */
+const bflSignedSaid = (month) => '<p class="pe-note" data-testid="bank-flow-signed">' + bkstE(txf('{month} is signed off.', { month: bkhMonthLong(month) })) + '</p>';
 /** step 4: the sign-off button, or the one sentence why there is none or it is shut */
 function bflSignHtml() {
   const refused = typeof bkbActRefusal === 'function' ? bkbActRefusal() : '', drawn = refused ? '' : bankStoreSignButton();
   const held = /data-testid="bank-signoff" disabled[^>]*? title="([^"]*)"/.exec(drawn), why = held && drawn.indexOf('bank-signoff-why') < 0 ? held[1] : ''; /* the greyed button's own reason, said as a sentence (already escaped) */
-  return '<div data-testid="bank-flow-sign">' + (drawn || '<p class="pe-note">' + bkstE(refused || tx('Only the owner can sign off.')) + '</p>') + (why ? '<p class="pe-note" data-testid="bank-flow-sign-why">' + why + '</p>' : '') + '</div>';
+  const signed = drawn.indexOf('data-testid="bank-signed-line"') >= 0 && drawn.indexOf('data-testid="bank-signoff"') < 0; /* a sign-off the books moved under is offered again, so it is not called signed */
+  return '<div data-testid="bank-flow-sign">' + (signed ? bflSignedSaid(bankHubNow().month) : bflAgreeHtml(drawn)) + (drawn || '<p class="pe-note">' + bkstE(refused || tx('Only the owner can sign off.')) + '</p>') + (why ? '<p class="pe-note" data-testid="bank-flow-sign-why">' + why + '</p>' : '') + '</div>';
 }
 /** step 1: the statements that touch the month */
 function bflFilesHtml(files, account) {
@@ -377,7 +387,7 @@ function bflStepBody(data, account, month, tab) {
 function bflCheckBody(data, account, month, tab) {
   const row = bhcRows(data, account).filter((one) => one.month === month)[0], read = bflReadHtml(account, month, tab);
   if (read) return read + (tab === 'months' && row && (typeof bflSigned === 'function' ? bflSigned(account, month) : bkcSigned(account, month)) ? bhtMonthRow(account, row) : ''); /* a sign-off the books moved under still has its Re-open here */
-  return row ?'<div data-testid="bank-flow-month-row">' + bhtMonthRow(account, row) + '</div>' : '<p class="pe-note">' + bkstE(tx('No statement')) + '</p>';
+  return row ? '<div data-testid="bank-flow-month-row">' + (tab === 'months' && typeof bkcSigned === 'function' && bkcSigned(account, month) ? bflSignedSaid(month) : '') + bhtMonthRow(account, row) + '</div>' : '<p class="pe-note">' + bkstE(tx('No statement')) + '</p>';
 }
 /** the months before and after that have a statement, so nobody is held on one month */
 function bflBesideHtml(data, account, month) {

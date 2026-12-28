@@ -79,4 +79,35 @@ missing.bankOpeningSaved = () => ({ figure: 'A$1.00' }); missing.bankBooksOpenin
 assert.ok(/opens at A\$10000\.00; the books show A\$1\.00/.test(missing.said(999900)));
 missing.bankStoreOpenLines = () => 1;
 assert.strictEqual(missing.said(999900), '', 'a line is open: the usual sentence');
+/* step 4: "Bank and books agree." stands only above a button that can be pressed, with the balance only when both have the same one */
+const sign = { bankStoreState: { view: { brs: { ok: true, difference_minor: 0, gap_minor: 0, bank_balance_minor: 954900 } } }, bkbFig: missing.bkbFig, tx: (s) => s, bkstE: (s) => s };
+vm.createContext(sign);
+vm.runInContext(cut(source('bank-flow.js'), 'bflAgreeHtml') + ';this.agree=bflAgreeHtml;', sign);
+const live = '<button data-testid="bank-signoff" onclick="x()">', greyed = '<button data-testid="bank-signoff" disabled title="why">';
+assert.ok(/>Bank and books agree\. A\$9549\.00</.test(sign.agree(live)));
+assert.strictEqual(sign.agree(greyed), '', 'greyed');
+assert.strictEqual(sign.agree('<span data-testid="bank-signed-line">'), '', 'signed already');
+sign.bankStoreState.view.brs.gap_minor = 4000;
+assert.ok(/>Bank and books agree\.</.test(sign.agree(live)), 'items on the way: two balances, none named');
+sign.bankStoreState.view.brs.difference_minor = 1;
+assert.strictEqual(sign.agree(live), '', 'a difference');
+/* after Sign off: the server's row names the account by id only, so the code goes with it and the step is drawn again; step 4 says the month is signed off and offers no button, also after a reload */
+assert.ok(source('cap-bank-store.js').includes('[Object.assign({ account: body.account }, (reply && reply.statement) || body)]'), 'the signed row carries the code the hub looks up');
+const step = {
+  bankStoreSignButton: () => '<span class="bk-signed" data-testid="bank-signed-line">Signed off by A on 28 Dec 2026</span>', bankHubNow: () => ({ month: '2026-11' }),
+  bkhMonthLong: () => 'November 2026', txf: missing.txf, tx: (s) => s, bkstE: (s) => s, bkbFig: missing.bkbFig
+};
+vm.createContext(step);
+const flow = source('bank-flow.js');
+const said = flow.split('\n').filter((one) => one.startsWith('const bflSignedSaid'))[0];
+vm.runInContext(said + '\n' + cut(flow, 'bflAgreeHtml') + cut(flow, 'bflSignHtml') + ';this.sign4=bflSignHtml;', step);
+const done = step.sign4();
+assert.ok(/November 2026 is signed off\.<\/p><span class="bk-signed"/.test(done) && !/data-testid="bank-signoff"|bank-flow-agree/.test(done), done);
+step.bankStoreSignButton = () => '<span data-testid="bank-signed-line">old</span><button data-testid="bank-signoff">';
+assert.ok(!/is signed off/.test(step.sign4()), 'the books moved: offered again, not called signed');
+const row = { bhcRows: () => [{ month: '2026-11' }], bflReadHtml: () => '', bkcSigned: () => true, bhtMonthRow: () => '<row>', bankHubNow: step.bankHubNow, bkhMonthLong: step.bkhMonthLong, txf: missing.txf, tx: step.tx, bkstE: step.bkstE };
+vm.createContext(row);
+vm.runInContext(said + '\n' + cut(flow, 'bflCheckBody') + ';this.body=bflCheckBody;', row);
+assert.ok(/November 2026 is signed off\.<\/p><row>/.test(row.body({}, {}, '2026-11', 'months')), 'after a reload, before the statement is read');
+assert.ok(!/signed off/.test(row.body({}, {}, '2026-11', 'all')));
 console.log('ok bank-flow-gate-1228');
