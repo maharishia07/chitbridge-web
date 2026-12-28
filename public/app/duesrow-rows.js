@@ -24,8 +24,12 @@
   function customers(parties, currency) {
     return (parties || []).map(function (row) {
       var aged = sum(ageValues(row), currency), unaged = !(Number(aged) > 0); /* sum-ok: a sign only */
-      return { id: row.party_id, name: row.name || '', no: row.party_no || '', owed: unaged ? row.balance_minor : aged, unaged: unaged, ages: row.age_minor || {}, days: row.days_late, due: row.oldest_due, needs: row.needs || {}, bills: row.bill_nos || [], pattern: row.pattern || null, ageDays: row.age_days || null, contact: row.last_contact || null, promise: row.promise || null, next: row.next_step || null };
+      return Object.assign({ id: row.party_id, name: row.name || '', no: row.party_no || '', owed: unaged ? row.balance_minor : aged, unaged: unaged, ages: row.age_minor || {}, days: row.days_late, due: row.oldest_due, needs: row.needs || {}, bills: row.bill_nos || [] }, partyNotes(row));
     }).filter(function (row) { return Number(row.owed) > 0; }); /* sum-ok: a sign only */
+  }
+  /** what the server may leave out of a party's row: null, never undefined */
+  function partyNotes(row) {
+    return { pattern: row.pattern || null, ageDays: row.age_days || null, contact: row.last_contact || null, promise: row.promise || null, next: row.next_step || null };
   }
   /** one row per supplier from the server's bill rows (oldest due first): what is owed, the first due day, and what the books hold after the last of its bills */
   function suppliers(payList, needsOf, currency) {

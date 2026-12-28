@@ -165,13 +165,17 @@ const bflParked = (account) => (typeof bsuKnown === 'function' ? bsuKnown(accoun
 const bflAttends = (data, account) => bflWarnMonths(data, account).length > 0 || bflParked(account) > 0;
 /** the press to the parked list; said, not pressed, for a login that may not see the books */
 const bflParkedPress = (account, count) => (BFL_SIGHT.blind ? '<span class="bfl-waits">' + bkstE(bflParkedWords(count)) + '</span>' : '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-flow-parked-' + bkstE(account.account_id) + '" onclick="bsuOpen()">' + bkstE(bflParkedWords(count)) + '</button>');
+/** words in the row's last cell that press nothing */
+const bflQuietCell = (words) => '<span class="bfl-waits">' + bkstE(words) + '</span>';
+/** months with a warning: the way back to the first of them; said, not pressed, for a login that may not see the books */
+function bflWarnedCell(data, account, warned) {
+  const words = warned.every((month) => (bkhCellOf(account, month) || {}).overlaps === true && !bankHomeLapsed(data, account, month)) ? tx('two statements cover this month') : tx('sign again');
+  return BFL_SIGHT.blind ? bflQuietCell(words) : bflPress('month', account, warned[0], bkstE(words), 'bank-flow-again-' + bkstE(account.account_id), 'bks-btn');
+}
 /** no line is open: "done" only when nothing at all waits. In this order: a month with a warning, a parked line, the bank's balance not known, then the difference (`apart`: undefined until the books are read, null when it cannot be worked out, else the minor units) */
 function bflSettledCell(data, account, apart) {
-  const quiet = (words) => '<span class="bfl-waits">' + bkstE(words) + '</span>', warned = bflWarnMonths(data, account);
-  if (warned.length) {
-    const words = warned.every((month) => (bkhCellOf(account, month) || {}).overlaps === true && !bankHomeLapsed(data, account, month)) ? tx('two statements cover this month') : tx('sign again');
-    return BFL_SIGHT.blind ? quiet(words) : bflPress('month', account, warned[0], bkstE(words), 'bank-flow-again-' + bkstE(account.account_id), 'bks-btn');
-  }
+  const quiet = bflQuietCell, warned = bflWarnMonths(data, account);
+  if (warned.length) return bflWarnedCell(data, account, warned);
   const parked = bflParked(account);
   if (parked > 0) return bflParkedPress(account, parked);
   if (!bflBankOf(data, account) || apart === null || BANK_HOME.said) return quiet(tx('not known'));
@@ -293,6 +297,13 @@ async function bflReadAll(data, box) {
   }
   return rows;
 }
+/** the words of the total's difference; a dash when either side of it has no total */
+function bflTotalDiffWords(books, bank, summed) {
+  if (!books || !bank) return '—';
+  const apart = bflApart(bank, books);
+  const cancel = apart === 0 && summed.some((row) => bflApart(row.bank, row.books) !== 0); /* one over, one under: the sum is nil and the rows are not */
+  return cancel ? tx('look at the difference') : bflDiffWords(apart, books.currency);
+}
 /** the books figures into the rows and the total, by the one ledger reader */
 function bflFill(data) {
   const box = ++BFL_PAGE.box;
@@ -302,8 +313,7 @@ function bflFill(data) {
     const books = bflTotal(summed.map((row) => row.books)), bank = bflTotal(summed.map((row) => row.bank));
     const hidden = rows.some((row) => row && row.hidden) ? tx('hidden') : '';
     bflSay('bank-flow-total-books', hidden || (books ? bflFigure(books.minor, books.currency) : '—'));
-    const apart = books && bank ? bflApart(bank, books) : null, cancel = apart === 0 && summed.some((row) => bflApart(row.bank, row.books) !== 0); /* one over, one under: the sum is nil and the rows are not */
-    bflSay('bank-flow-total-diff', hidden || (books && bank ? (cancel ? tx('look at the difference') : bflDiffWords(apart, books.currency)) : '—'));
+    bflSay('bank-flow-total-diff', hidden || bflTotalDiffWords(books, bank, summed));
   });
 }
 /* ── page 4: statements by month ── */
