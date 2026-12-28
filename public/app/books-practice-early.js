@@ -1,6 +1,9 @@
 /**
  * books-practice-early.js — part of books-practice.js: the firm's client list asked while the page is still being read.
  *
+ * ID        HOM001
+ * OWNER     cb-finance
+ * RISK      personal-data (holds the answered client list for the one sign-in that asked)
  * OWNS      one early read of the list, kept for the sign-in that asked it
  * CALLED BY books-practice.js (through root.CBPracticeKit.earlyReads); loaded before it
  * FLOW      books-practice.js, while the document is loading: ask() → read() leaves · its first readAll: first(tok) → that answer, or a fresh read
