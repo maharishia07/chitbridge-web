@@ -260,6 +260,7 @@ function bulkSummarySet(summary) {
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('hashchange', () => { if (BULK.summary && !/^#\/?bank/.test(location.hash)) bulkSummarySet(null); });
 /** the books' read after a run. On an account's page the reader is held quiet while it reads (as when the page reads a file: bank-guess-tabs.js bghReadFile), or it paints its summary over the page and writes its own address; the page is then drawn again at its tab (bank-guess-row.js bgrBackToPage), so a run ends where it was made and the next group can be answered at once */
 async function bulkReadAfter() {
+  if (typeof bsuStale === 'function') bsuStale(); /* the run may have parked lines */
   if (typeof bhtPlace !== 'function' || !bhtPlace().acct) return bkshAfterPost();
   bankHubQuiet(true);
   try {
@@ -299,7 +300,6 @@ async function bulkRun(keys) {
     bkshSayAddFailed();
     summary = bulkRunLeft(bulkLeftOf({ skipped: [] }, keys, 'The run stopped before this line: nothing was added for it.'), leftBefore); /* a run that broke: what was added has left, every other line stays with these words */
   } finally {
-    if (typeof bsuStale === 'function') bsuStale(); /* the run may have parked lines */
     if (!signedOut) await bulkReadAfter().catch((failure) => bkQuiet('bank-bulk-after', failure));
     window.removeEventListener('beforeunload', bulkLeaving);
     BULK.progress = null;
