@@ -394,6 +394,12 @@
     if (!state.more) return flowStepOne(ctx, item, list, state);
     return state.own ? flowStepOwn(ctx, item, list) : flowStepElse(ctx, item, list, state);
   }
+  /** the step to draw for a line with choices: the answer picked, else the step before it; a pick no longer on offer is forgotten */
+  function flowStepNow(ctx, item, list, state) {
+    var picked = state.kind ? list.filter(function (choice) { return choice.id === state.kind; })[0] : null;
+    if (!picked) state.kind = '';
+    return picked ? flowStepTwo(ctx, item, picked, state) : flowStepBefore(ctx, item, list, state);
+  }
   /** the flow of the open lines: where each line is (screen state only, never an answer), the step to draw, the objective, and which presses keep the line open */
   function addFlow(ctx) {
     var flow = (ctx.flow = {});
@@ -408,9 +414,7 @@
       if (!list) return state.seen && state.done && !result && item.entry ? flowStepThree(ctx, item) : '';
       state.seen = true;
       state.done = false;
-      var picked = state.kind ? list.filter(function (choice) { return choice.id === state.kind; })[0] : null;
-      if (!picked) state.kind = '';
-      var step = picked ? flowStepTwo(ctx, item, picked, state) : flowStepBefore(ctx, item, list, state);
+      var step = flowStepNow(ctx, item, list, state);
       return changing ? ctx.guessWrap(item, step) : step;
     }
     /** the objective, said once above the lines: what the person is doing and how far they are */
