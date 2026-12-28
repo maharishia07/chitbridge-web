@@ -98,6 +98,24 @@ const settle = () => new Promise((done) => setTimeout(done, 0));
   give(asked[asked.length - 1], readOf(journals.slice(50), 2, false)); await settle();
   ok(foot() === 'Total 510.00 510.00', 'all read: the line is the total (' + foot() + ')');
 
+  /* the row actions of the list (books-journal-actions.js): which state offers which, and what Reverse sends */
+  const written = [], said = [], asks = [];
+  root.tx = (words) => '[' + words + ']'; /* the locale's string layer: every label goes through it */
+  root.CBConfirm = (title, body, okLabel, onOk) => asks.push({ title, body, onOk });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-journal-actions.js'), 'utf8'), root);
+  let mayWrite = true;
+  const given = { write: (row, method, address, body) => { written.push({ method, address, body }); return Promise.reject(new Error('refused in the server words')); }, figure: () => '10.00', formAddress: () => 'x', mayWrite: () => mayWrite, done() {}, refused: (sentence) => said.push(sentence) };
+  const actions = root.CBJournalActions.rowActions(given);
+  const offered = (row) => actions.filter((action) => action.when(row)).map((action) => action.id).join();
+  const posted = { state: 'posted', entry_id: 'entry-000001', client: { entity_id: 'c1', name: 'Client one' } };
+  ok(offered({ state: 'returned' }) === 'jn-change' && offered(posted) === 'jn-reverse' && offered({ state: 'waiting' }) === '', 'sent back offers Change, posted offers Reverse, waiting offers nothing');
+  mayWrite = false;
+  ok(offered(posted) === '' && offered({ state: 'returned' }) === '', 'a person who may not write is offered nothing');
+  actions.find((action) => action.id === 'jn-reverse').run(posted);
+  asks[0].onOk({ jn_reason: ' Booked twice ' }); await settle();
+  ok(asks[0].title === '[Reverse this journal?]' && written[0].body.kind === 'reverse' && written[0].body.body.entry_id === 'entry-000001' && written[0].body.body.reason === 'Booked twice', 'Reverse asks first, then sends the entry and the reason');
+  ok(said[0] === 'refused in the server words', 'a refused reversal is said in the server\'s words');
+
   console.log('journals-reading: ' + pass + ' ok, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })().catch((error) => { console.error(error); process.exit(1); });

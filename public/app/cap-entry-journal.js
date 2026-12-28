@@ -70,6 +70,16 @@
     });
   }
 
+  /** the sheet after a send: sent for approval, or already in the books */
+  function showSent(made, both) {
+    var posted = made.state === 'accepted';
+    document.getElementById('en_body').innerHTML = '<h3 data-testid="en-journal-' + (posted ? 'posted' : 'sent') + '"><span class="en-ok">✓</span> ' + esc(words(posted ? 'Posted' : 'Sent for approval')) + '</h3><div class="en-why" style="border:0;margin-top:10px">' +
+      esc(words(posted ? 'It is now in the books.' : 'Another person approves it. It is not posted until then.')) + '</div>' +
+      (both ? '<div class="en-why" data-testid="en-journal-reversal" style="border:0">' + esc(words(more().LATER)) + '</div>' : '');
+    document.getElementById('en_acts').innerHTML = '<button data-cbsid="SCR022-U01-B04" type="button" class="en-btn pri" data-testid="en-done" onclick="enClose()">' + esc(words('Done')) + '</button>';
+    if (posted && more()) more().paper(document.getElementById('en_acts'), made.entry_id || (made.entry && made.entry.entry_id));
+  }
+
   async function sendOn(button) {
     await bkOnce('journal-send', button, async function () {
       try {
@@ -77,12 +87,7 @@
         var both = more() ? await more().reversal() : false; /* the second draft first: if it cannot be kept, nothing is sent */
         var made = await api('booksDraftSend', { params: { id: draft.id }, body: storeBody({}) });
         draft = { ref: null, id: null, at: null };
-        var posted = made.state === 'accepted';
-        document.getElementById('en_body').innerHTML = '<h3 data-testid="en-journal-' + (posted ? 'posted' : 'sent') + '"><span class="en-ok">✓</span> ' + esc(words(posted ? 'Posted' : 'Sent for approval')) + '</h3><div class="en-why" style="border:0;margin-top:10px">' +
-          esc(words(posted ? 'It is now in the books.' : 'Another person approves it. It is not posted until then.')) + '</div>' +
-          (both ? '<div class="en-why" data-testid="en-journal-reversal" style="border:0">' + esc(words(more().LATER)) + '</div>' : '');
-        document.getElementById('en_acts').innerHTML = '<button data-cbsid="SCR022-U01-B04" type="button" class="en-btn pri" data-testid="en-done" onclick="enClose()">' + esc(words('Done')) + '</button>';
-        if (posted && more()) more().paper(document.getElementById('en_acts'), made.entry_id || (made.entry && made.entry.entry_id));
+        showSent(made, both);
       } catch (failure) {
         tell(bkWhy(failure, words('Could not send the journal. Nothing was posted.')), true);
       }
@@ -103,6 +108,11 @@
   function addButtons() {
     var acts = document.getElementById('en_acts');
     if (!on || !acts || !isJournal() || EN.step < 2 || acts.querySelector('[data-testid="en-draft"]')) return;
+    addKeeping(acts);
+    addSaid(acts);
+  }
+
+  function addKeeping(acts) {
     var save = acts.querySelector('[data-testid="en-save"]');
     var firm = typeof enActingAdviser === 'function' && enActingAdviser();
     acts.appendChild(button('Save as draft', 'en-draft', false, false, saveDraft));
@@ -110,6 +120,9 @@
       acts.appendChild(button('Send for approval', 'en-send', firm, !enCanSave(), sendOn));
       if (firm && save) save.remove(); /* a firm's journal waits for a second person: one button says so */
     }
+  }
+
+  function addSaid(acts) {
     var said = document.createElement('div');
     said.id = 'en_journal_said';
     said.className = 'sub';

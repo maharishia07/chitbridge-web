@@ -66,15 +66,15 @@ function enShortText() {
   return short === null ? '' : txf(debitShort ? 'Debit is short by {amount}' : 'Credit is short by {amount}', { amount: bkMoney(short, currency) });
 }
 /** k: 'code', 'side', 'amt', or 'dr' / 'cr' = what is typed in that box: it sets the side and the amount, and empties the other box */
-function enLine(i, k, v) {
+function enLine(i, k, value) {
   var line = EN.lines[i];
   if (k === 'dr' || k === 'cr') {
-    if (!v && line.side !== k) return;
+    if (!value && line.side !== k) return;
     line.side = k;
-    line.amt = v;
+    line.amt = value;
     var other = document.getElementById('en-line-' + (k === 'dr' ? 'cr' : 'dr') + '-' + i);
-    if (v && other) other.value = '';
-  } else line[k] = v;
+    if (value && other) other.value = '';
+  } else line[k] = value;
   EN.pv = null;
   var short = document.getElementById('en_short');
   if (short) short.textContent = enShortText();

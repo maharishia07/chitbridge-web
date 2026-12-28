@@ -21,7 +21,7 @@
 
   function words(s) { return tx(s); }
   var LATER = 'The reversing draft waits in the list and is approved when the day comes. It is not posted by itself.';
-  function mine() { if (back.ref !== EN.ref) back = { ref: EN.ref, date: '', id: null, at: null }; return back; }
+  function mine() { if (back.ref !== root.EN.ref) back = { ref: root.EN.ref, date: '', id: null, at: null }; return back; }
 
   /** a stored line (amounts in minor units, or major text) as the form holds it */
   function formLine(line, currency) {
@@ -41,12 +41,12 @@
       sheet.tell(words('This journal names a customer, a supplier or a tax rate on a line, which this form cannot keep, so it is not opened here. Nothing was changed.'), true);
       return false;
     }
-    EN.v = Object.assign({}, EN.v, { narration: body.narration || '', date: body.date || EN.v.date });
+    root.EN.v = Object.assign({}, root.EN.v, { narration: body.narration || '', date: body.date || root.EN.v.date });
     var lines = (body.lines || []).map(function (line) { return formLine(line, currency); });
     while (lines.length < 2) lines.push({ code: '', side: lines.length ? 'cr' : 'dr', amt: '' });
-    EN.lines = lines;
-    EN.pv = null;
-    EN.step = enSteps()[1];
+    root.EN.lines = lines;
+    root.EN.pv = null;
+    root.EN.step = enSteps()[1];
     enPaint();
     return true;
   }
@@ -110,7 +110,7 @@
   /** the "Reverse on" date under the buttons of step 4; with a date, the one-press Save is put away: the two drafts go by Save as draft or Send for approval */
   function decorate(acts) {
     var save = acts.querySelector('[data-testid="en-save"]');
-    if (EN.step !== 4 || acts.querySelector('[data-testid="en-reverse-on"]')) return;
+    if (root.EN.step !== 4 || acts.querySelector('[data-testid="en-reverse-on"]')) return;
     var box = document.createElement('label');
     box.className = 'en-f';
     box.style.cssText = 'order:-2;flex:1 0 100%;margin:0';
