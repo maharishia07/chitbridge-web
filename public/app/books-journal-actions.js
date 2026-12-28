@@ -29,7 +29,7 @@
   function question(row, page) {
     return '<p style="margin:0"><b>' + root.esc(row.client.name) + '</b><br>' + root.esc(row.journal_no || '') + ' ' + root.esc(row.narration || '') + '<br><b>' + root.esc(page.figure(row)) + '</b></p>' +
       '<p>' + root.esc(words('The journal stays as it is. A reversal cancels it, and it is approved like any journal.')) + '</p>' +
-      '<input data-cbsid="SCR022-I08" type="text" id="jn_reason" data-testid="jn-reverse-why" maxlength="120" aria-label="' + root.esc(words('Reason')) + '" placeholder="' + root.esc(words('Reason')) + '" style="width:100%;box-sizing:border-box;min-height:44px">';
+      '<input data-cbsid="SCR022-I08" type="text" id="jn_reason" data-testid="jn-reverse-why" maxlength="120" aria-label="' + root.esc(words('Reason')) + '" placeholder="' + root.esc(words('Reason')) + '" style="' + root.CBJournalChoose.FIELD + ';width:100%">';
   }
 
   function sendReversal(row, reason, page) {

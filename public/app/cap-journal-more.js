@@ -112,14 +112,16 @@
     var save = acts.querySelector('[data-testid="en-save"]');
     if (EN.step !== 4 || acts.querySelector('[data-testid="en-reverse-on"]')) return;
     var box = document.createElement('label');
-    box.className = 'sub';
-    box.style.cssText = 'order:-2;flex:1 0 100%';
-    box.textContent = words('Reverse on (leave empty for none)');
+    box.className = 'en-f';
+    box.style.cssText = 'order:-2;flex:1 0 100%;margin:0';
+    var name = document.createElement('span');
+    name.textContent = words('Reverse on (leave empty for none)');
     var date = document.createElement('input');
     date.type = 'date';
     date.setAttribute('data-cbsid', 'SCR022-I12');
-    date.className = 'inp';
     date.setAttribute('data-testid', 'en-reverse-on');
+    date.setAttribute('data-cbdate', ''); /* the same date box as the journal's own date (ui-date-face.js): the day in the shop's words */
+    date.setAttribute('value', mine().date);
     date.value = mine().date;
     var said = document.createElement('div');
     said.textContent = words(LATER);
@@ -128,6 +130,7 @@
       if (save) save.style.display = date.value ? 'none' : '';
     };
     date.onchange = date.oninput = function () { mine().date = date.value; show(); };
+    box.appendChild(name);
     box.appendChild(date);
     box.appendChild(said);
     acts.appendChild(box);

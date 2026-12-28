@@ -14,6 +14,8 @@
 (function (root) {
   'use strict';
   var held = { client: '', month: '' };
+  /* the look of a field on this page, in the theme's own colours: the choosers and the two reason boxes */
+  var FIELD = 'box-sizing:border-box;min-height:44px;padding:0 10px;border:1px solid var(--line,#DDD6C6);border-radius:9px;background:var(--card,#fff);color:var(--ink,#1D1B16);font:inherit';
 
   function words(s) { return typeof root.tx === 'function' ? root.tx(s) : s; }
   function reset() { held.client = ''; held.month = ''; }
@@ -36,7 +38,7 @@
   }
 
   function select(testid, label, all, options, value) {
-    return '<select data-cbsid="' + (testid === 'jn-client' ? 'SCR022-S04' : 'SCR022-S05') + '" class="inp" data-testid="' + testid + '" aria-label="' + root.esc(label) + '" style="min-height:44px;max-width:min(100%,360px)"><option value="">' + root.esc(all) + '</option>' +
+    return '<select data-cbsid="' + (testid === 'jn-client' ? 'SCR022-S04' : 'SCR022-S05') + '" class="inp" data-testid="' + testid + '" aria-label="' + root.esc(label) + '" style="' + FIELD + ';max-width:min(100%,360px)"><option value="">' + root.esc(all) + '</option>' +
       options.map(function (option) { return '<option value="' + root.esc(option[0]) + '"' + (option[0] === value ? ' selected' : '') + '>' + root.esc(option[1]) + '</option>'; }).join('') + '</select>';
   }
 
@@ -80,5 +82,5 @@
     });
   }
 
-  root.CBJournalChoose = { reset: reset, html: html, wire: wire, chosen: chosen, totals: totals, debit: debit, credit: credit };
+  root.CBJournalChoose = { reset: reset, html: html, wire: wire, chosen: chosen, totals: totals, debit: debit, credit: credit, FIELD: FIELD };
 })(typeof window !== 'undefined' ? window : globalThis);

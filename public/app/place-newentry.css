@@ -3,4 +3,9 @@
 @media (min-width: 900px) {
   #entrysheet:has(.enx) { width: min(920px, 96vw); max-width: 96vw; }
   .enx { grid-template-columns: 1fr 1fr; align-items: start; }
+  .enx:has(.en-sides) { grid-template-columns: minmax(0, 1fr); } /* journal lines need the width: the answer stands under them until there is room beside */
+}
+@media (min-width: 1100px) {
+  #entrysheet:has(.enx .en-sides) { width: min(1180px, 96vw); }
+  .enx:has(.en-sides) { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 }

@@ -51,7 +51,9 @@
 
   function col(key, label, prio, width, text, sortValue) { return { key: key, label: label, prio: prio, w: width, cell: text, value: sortValue || text, keep: key === 'debit' || key === 'credit' || key === 'state' }; }
   function sideColumn(key, label, side) {
-    return col(key, label, 1, 120, function (row) { return side(row) == null ? '—' : root.CBBooksActing.figure(side(row), row.currency); }, function (row) { return Number(side(row) || 0); });
+    var made = col(key, label, 1, 120, function (row) { return side(row) == null ? '—' : root.CBBooksActing.figure(side(row), row.currency); }, function (row) { return Number(side(row) || 0); });
+    made.money = true; /* the list's own money column: figures sit right, under each other */
+    return made;
   }
   function columns() {
     var choose = root.CBJournalChoose;
@@ -156,7 +158,7 @@
     var id = root.esc(row.action_id);
     var approveButton = whole ? '<button data-cbsid="SCR022-B93" type="button" class="ix-door pri" data-testid="jn-approve" data-jn-approve="' + id + '">' + root.esc(words('Approve and post')) + '</button> ' : '';
     if (view.sending !== row.action_id) return '<div>' + approveButton + '<button data-cbsid="SCR022-B94" type="button" class="ix-door" data-testid="jn-back" data-jn-back="' + id + '">' + root.esc(words('Send back')) + '</button></div>';
-    return '<div><label class="sub">' + root.esc(words('Why is it sent back?')) + ' <input data-cbsid="SCR022-I10" type="text" maxlength="300" data-testid="jn-reason" value="' + root.esc(view.reason || '') + '" style="width:100%;margin:4px 0 8px"></label>' +
+    return '<div><label class="sub">' + root.esc(words('Why is it sent back?')) + ' <input data-cbsid="SCR022-I10" type="text" maxlength="300" data-testid="jn-reason" value="' + root.esc(view.reason || '') + '" style="' + root.CBJournalChoose.FIELD + ';width:100%;margin:4px 0 8px"></label>' +
       '<button data-cbsid="SCR022-B95" type="button" class="ix-door pri" data-testid="jn-back-send" data-jn-return="' + id + '">' + root.esc(words('Send back')) + '</button> <button data-cbsid="SCR022-B96" type="button" class="ix-door" data-testid="jn-back-no" data-jn-back="">' + root.esc(words('Cancel')) + '</button></div>';
   }
 
