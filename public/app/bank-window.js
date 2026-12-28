@@ -227,6 +227,7 @@ async function bwnOpen(key) {
     bwnShown(entries);
     BANK_WIN.reply = { entries, account: {} };
     bgbFreshAnswer();
+    if (typeof bgbHoldLeave === 'function') bgbHoldLeave(); /* the one leave guard of a group's answer (bank-group-board.js), also when the group is open as this window */
     await CBLedgerWindow.list({ host: bwnHost(BANK_WIN.label, [account.name, bgbCur()].filter(Boolean).join(' · ')), reply: BANK_WIN.reply, currency: bgbCur(), from: days[0], to: days[days.length - 1] });
   } catch (failure) {
     bkQuiet('bank-window', failure);
