@@ -279,10 +279,10 @@ function bkPickPartyArrows(selection) {
   return [bkPickPartyArrow(-1, at > 0 ? rows[at - 1] : null), bkPickPartyArrow(1, at >= 0 && at < rows.length - 1 ? rows[at + 1] : null)];
 }
 
-/** the box that holds the open ledger's name */
+/** the box that holds the open ledger's name; the same name stands beside it for a screen reader, so the heading it sits in is never without words */
 function bkPickBoxHTML(name, label) {
   return '<input data-cbsid="CMP079-B05"' + bkPickMark() + ' id="lp_q" data-testid="lp-box" class="lp-box" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lp_list" autocomplete="off" spellcheck="false" aria-label="' +
-    esc(label || tx('Ledger: number or name')) + '" value="' + esc(name) + '" title="' + esc(name) + '" data-name="' + esc(name) + '">';
+    esc(label || tx('Ledger: number or name')) + '" value="' + esc(name) + '" title="' + esc(name) + '" data-name="' + esc(name) + '"><span class="sr-only">' + esc(name) + '</span>';
 }
 
 /** the (hidden) list under the box */
