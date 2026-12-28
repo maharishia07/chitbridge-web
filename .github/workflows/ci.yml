@@ -421,6 +421,7 @@ jobs:
           node tests/bank-run-money-in-1228.test.cjs
           node tests/bank-two-statements-1228.test.cjs
           node tests/bank-signoff-other-1228.test.cjs
+          node tests/bank-window-marks-1228.test.cjs
           node e2e/polish-r-locale.test.cjs
           node e2e/read-failed.cjs
           node e2e/seat-rule.cjs
