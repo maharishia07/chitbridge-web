@@ -223,13 +223,15 @@
       '.bpb-open{padding:4px 12px 8px}.bpb-open table{width:auto;border-collapse:collapse}.bpb-open th{text-align:left;font-size:13px}.bpb-open td,.bpb-open th{padding:4px 12px}.bpb-open .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}@media(max-width:700px){.bpb-open table{display:block;overflow-x:auto}.bpb-t{grid-template-columns:repeat(2,1fr)}.bpb-t b{font-size:20px}}';
     doc.head.appendChild(node);
   }
+  /** the firm's Home: Add a client beside Work list (books-practice-mine.js, the one door to the Network page's form) */
+  function addDoor() { var kit = root.CBPracticeKit; return kit && kit.addClientForOwner ? kit.addClientForOwner() : ''; }
   /** no client's figures may be shown: one sentence with the place where it is changed, then the client names; never tiles of 0 */
   function closedHTML(data, lead) {
     /* what the client shared stands in grant.can_see_costs whoever reads: shared and still not shown = this person's own sight of costs */
     var ownSight = data.clients.some(function (c) { return c.grant && c.grant.can_see_costs === true; });
     var said = ownSight ? "Your firm's owner has not opened the figures to you." : 'No client has shared costs with your practice.';
     var where = ownSight ? 'The owner opens them in CB Employees: your name, then Access.' : 'Each client opens them where it gave your practice access to its books.';
-    var head = lead ? '<div class="bpb-one">' + lead + '</div>' : '<div class="bp-head"><h2>' + escapeText(tr(PAGE_TITLE)) + '</h2><button data-cbsid="BKP675-B04" type="button" class="bp-bandtab" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>';
+    var head = lead ? '<div class="bpb-one">' + lead + '</div>' : '<div class="bp-head"><h2>' + escapeText(tr(PAGE_TITLE)) + '</h2><button data-cbsid="BKP675-B04" type="button" class="bp-bandtab" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button>' + addDoor() + '</div>';
     return '<div class="bpb" data-testid="firmbank">' + head +
       '<div class="bpb-closed" role="status" data-testid="firmbank-closed"><b>' + escapeText(tr(said)) + '</b><span class="sub">' + escapeText(tr(where)) + '</span></div>' +
       '<div class="bpb-wrap" data-bpb-names="1"></div></div>';
@@ -294,7 +296,7 @@
     if (tiles.clients > 0 && tiles.not_shown === tiles.clients) return closedHTML(data, given && given.lead);
     if (given) return rowHTML(data, given);
     var rows = rowsOf(data);
-    return '<div class="bpb" data-testid="firmbank"><div class="bp-head"><h2>' + escapeText(tr(PAGE_TITLE)) + '</h2><span class="sub">' + escapeText(asAtWords(data)) + '</span><button data-cbsid="BKP675-B06" type="button" class="bp-bandtab" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button></div>' +
+    return '<div class="bpb" data-testid="firmbank"><div class="bp-head"><h2>' + escapeText(tr(PAGE_TITLE)) + '</h2><span class="sub">' + escapeText(asAtWords(data)) + '</span><button data-cbsid="BKP675-B06" type="button" class="bp-bandtab" data-bpb-list="1" data-testid="firmbank-list">' + escapeText(tr('Work list')) + '</button>' + addDoor() + '</div>' +
       '<div class="bpb-t">' + tilesHTML(tiles) + '</div><div class="bpb-f">' + searchHTML() + countHTML(rows, data) + sumHTML(data) + '</div>' + tableHTML() + '</div>';
   }
   /** a row's press, the same from the list and from the names alone */
