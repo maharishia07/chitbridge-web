@@ -1075,6 +1075,7 @@ jobs:
             tests/accw2-disabled-close.test.cjs \
             tests/acting-marks-write.test.cjs \
             tests/actions-queue-every-page-1203.test.cjs \
+            tests/actions-figures-hidden-1228.test.cjs \
             tests/add-staff-label-line.test.cjs \
             tests/ae-f03-setup-asks.test.cjs \
             tests/ae-f07-slab-pack-words.test.cjs \
