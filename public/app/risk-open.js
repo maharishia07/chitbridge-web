@@ -136,7 +136,7 @@ function rkShown(popup) {
 }
 /** one window at a time: a second press while it stands opens nothing; one stepped aside for a bill is put away for the new one */
 function rkAlreadyOpen() {
-  const held = RISK.popup;
+  const held = window.RISK.popup;
   if (held && held.away) { held.away = false; held.dialog.remove(); return false; }
   return !!(held && held.dialog.open);
 }
@@ -144,7 +144,7 @@ function rkAlreadyOpen() {
 const rkCsvLine = (cells) => cells.map(bkCsvCell).join(',') + '\r\n';
 /** what the list holds, as a file; the amounts as the books write plain figures */
 function rkCsv(popup, rows) {
-  const aged = popup.band !== 'any', money = (minor) => bkMinorText(minor, RISK.answer.currency);
+  const aged = popup.band !== 'any', money = (minor) => bkMinorText(minor, window.RISK.answer.currency);
   const lines = rows.map((row) => rkCsvLine([row.name || '', row.days_late || ''].concat(aged ? [money(row.age_minor)] : [], money(rkLateOf(row)))));
   const head = popup.head.map((words) => rkCsvLine([words])).join('');
   bkSaveCsv('late-customers.csv', head + rkCsvLine([tx('Customer'), tx('Days late')].concat(aged ? [tx('Amount'), tx('Late in all')] : tx('Amount'))) + lines.join(''));
