@@ -79,4 +79,16 @@ missing.bankOpeningSaved = () => ({ figure: 'A$1.00' }); missing.bankBooksOpenin
 assert.ok(/opens at A\$10000\.00; the books show A\$1\.00/.test(missing.said(999900)));
 missing.bankStoreOpenLines = () => 1;
 assert.strictEqual(missing.said(999900), '', 'a line is open: the usual sentence');
+/* step 4: "Bank and books agree." stands only above a button that can be pressed, with the balance only when both have the same one */
+const sign = { bankStoreState: { view: { brs: { ok: true, difference_minor: 0, gap_minor: 0, bank_balance_minor: 954900 } } }, bkbFig: missing.bkbFig, tx: (s) => s, bkstE: (s) => s };
+vm.createContext(sign);
+vm.runInContext(cut(source('bank-flow.js'), 'bflAgreeHtml') + ';this.agree=bflAgreeHtml;', sign);
+const live = '<button data-testid="bank-signoff" onclick="x()">', greyed = '<button data-testid="bank-signoff" disabled title="why">';
+assert.ok(/>Bank and books agree\. A\$9549\.00</.test(sign.agree(live)));
+assert.strictEqual(sign.agree(greyed), '', 'greyed');
+assert.strictEqual(sign.agree('<span data-testid="bank-signed-line">'), '', 'signed already');
+sign.bankStoreState.view.brs.gap_minor = 4000;
+assert.ok(/>Bank and books agree\.</.test(sign.agree(live)), 'items on the way: two balances, none named');
+sign.bankStoreState.view.brs.difference_minor = 1;
+assert.strictEqual(sign.agree(live), '', 'a difference');
 console.log('ok bank-flow-gate-1228');

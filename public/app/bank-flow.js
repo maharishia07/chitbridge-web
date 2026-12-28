@@ -357,11 +357,18 @@ function bflOpeningMissingHtml() {
 }
 /** the statement page in hand covers this month */
 const bflPageHolds = (month) => String(bankPageNow().from || '').slice(0, 7) <= month && month <= String(bankPageNow().to || '').slice(0, 7);
+/** step 4: above a button that can be pressed, that bank and books agree (accepted drawing), with the balance when both have the same one (items not yet at the bank leave two, so none is named); '' otherwise */
+function bflAgreeHtml(drawn) {
+  const worked = typeof bankStoreState !== 'undefined' && bankStoreState.view ? bankStoreState.view.brs : null;
+  if (!worked || !worked.ok || worked.difference_minor !== 0 || !/data-testid="bank-signoff"(?! disabled)/.test(drawn)) return '';
+  const balance = worked.gap_minor === 0 ? ' ' + bkbFig(worked.bank_balance_minor, (bankStoreState.view.ledgerRaw || {}).currency) : '';
+  return '<p class="pe-note" data-testid="bank-flow-agree">' + bkstE(tx('Bank and books agree.') + balance) + '</p>';
+}
 /** step 4: the sign-off button, or the one sentence why there is none or it is shut */
 function bflSignHtml() {
   const refused = typeof bkbActRefusal === 'function' ? bkbActRefusal() : '', drawn = refused ? '' : bankStoreSignButton();
   const held = /data-testid="bank-signoff" disabled[^>]*? title="([^"]*)"/.exec(drawn), why = held && drawn.indexOf('bank-signoff-why') < 0 ? held[1] : ''; /* the greyed button's own reason, said as a sentence (already escaped) */
-  return '<div data-testid="bank-flow-sign">' + (drawn || '<p class="pe-note">' + bkstE(refused || tx('Only the owner can sign off.')) + '</p>') + (why ? '<p class="pe-note" data-testid="bank-flow-sign-why">' + why + '</p>' : '') + '</div>';
+  return '<div data-testid="bank-flow-sign">' + bflAgreeHtml(drawn) + (drawn || '<p class="pe-note">' + bkstE(refused || tx('Only the owner can sign off.')) + '</p>') + (why ? '<p class="pe-note" data-testid="bank-flow-sign-why">' + why + '</p>' : '') + '</div>';
 }
 /** step 1: the statements that touch the month */
 function bflFilesHtml(files, account) {
