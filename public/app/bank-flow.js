@@ -220,7 +220,8 @@ function bflLeftWords(data) {
   const counted = accounts.map((account) => bflOpen(data, account)), opens = counted.filter((open) => open !== null), unread = counted.length - opens.length;
   const lines = opens.reduce((sum, one) => sum + one, 0); /* sum-ok: a count of lines */
   const warned = accounts.filter((account) => bflFiles(data, account).length && bflOpen(data, account) === 0 && bflAttends(data, account)).length; /* sum-ok: a count of accounts with no line open that still wait */
-  return [lines || (!unread && !warned) ? txf('{n} to answer', { n: lines }) : '', warned ? txn('{count} account to look at', '{count} accounts to look at', warned, {}) : '', unread ? txn('{count} not opened yet', '{count} not opened yet', unread, {}) : '', missing ? txn('{count} without a statement', '{count} without a statement', missing, {}) : ''].filter(Boolean).join(' · ');
+  const unknown = accounts.some((account) => bflFiles(data, account).length && bflOpen(data, account) === 0 && (!bflBankOf(data, account) || bankHomeSaid())); /* a row that says "not known" takes "0 to answer" with it */
+  return [lines || (!unread && !warned && !unknown) ? txf('{n} to answer', { n: lines }) : '',warned ? txn('{count} account to look at', '{count} accounts to look at', warned, {}) : '', unread ? txn('{count} not opened yet', '{count} not opened yet', unread, {}) : '', missing ? txn('{count} without a statement', '{count} without a statement', missing, {}) : ''].filter(Boolean).join(' · ');
 }
 /** the accounts the total adds up: those with a statement, so books, bank and difference are of the same accounts */
 const bflSummed = (data) => bflAsked(data).filter((account) => bflFiles(data, account).length);

@@ -429,10 +429,16 @@ async function bkshPrime() {
   BKSH.pairSig = bkshPairSig(); BKSH.refs = null; /* the baseline the page follows from */
   bkshTodo();
 }
+/** is every line of the statement answered: in the books, or before the books start. A line with no standing yet, or held for the owner, is not */
+function bkshAllAnswered(count) {
+  const lines = BANK_PAGE.rows.map(bkbLineRow).filter((row) => row.status !== 'books').length; /* sum-ok: a count of the statement's lines */
+  return lines > 0 && count.inBooks + count.opening === lines; /* sum-ok: two counts of lines */
+}
 /** the count kept on the server, which To do, Home and the Bank card read: the lines still to add, from the same controller */
 function bkshTodo() {
   if (!BKSH.ctl) return;
   const count = bankLineCounts();
+  if (!count.toAdd && !bkshAllAnswered(count)) return; /* a count nobody has made is never 0 */
   if (typeof bkstKeepCount === 'function' && !(typeof bankStoreSignedNow === 'function' && bankStoreSignedNow())) bkstKeepCount(bkshStatementAccount().code, bkshBook().to, count.toAdd); /* FW4-04: the server keeps the count too, never of a signed statement (its lines do not count, so a re-opening would show the leftover as the figure); a guessed line with no entry is still open (FIN-217), Home says the same figure; the hub reads it */
 }
 /** the controller's own item for a page row, or null when the sheet's controller is not there for this statement */

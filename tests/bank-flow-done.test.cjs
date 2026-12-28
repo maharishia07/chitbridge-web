@@ -113,6 +113,29 @@ test('a save makes the parked picture old: not known until it is read again, the
   assert.strictEqual(run('bsuKnown(' + account_ + ')'), 1);
 });
 
+test('the total row does not say "0 to answer" under a row that says "not known"', () => {
+  for (const options of [{ bank: null }, { unread: 'Could not read the sign-offs' }]) {
+    const { box, data } = page(options);
+    assert.doesNotMatch(box.bflLeftWords(data), /to answer/);
+  }
+});
+
+test('the kept count is never nil while a line is neither in the books nor before them', () => {
+  const file = read('cap-bank-sheet.js');
+  const piece = (name) => { const at = file.indexOf('\nfunction ' + name + '('); return file.slice(at, file.indexOf('\n}\n', at) + 3); };
+  const kept = (rows, count) => {
+    const posted = [];
+    new Function('BANK_PAGE', 'bkbLineRow', 'BKSH', 'bankLineCounts', 'bkstKeepCount', 'bkshStatementAccount', 'bkshBook', 'bankStoreSignedNow', piece('bkshAllAnswered') + piece('bkshTodo') + '\nbkshTodo();')(
+      { rows }, (row) => row, { ctl: {} }, () => count, (code, to, open) => posted.push(open), () => ({ code: '1500' }), () => ({ to: '2026-12-31' }), () => false);
+    return posted;
+  };
+  assert.deepStrictEqual(kept([{ status: '' }, { status: '' }], { toAdd: 0, inBooks: 0, opening: 0 }), []);
+  assert.deepStrictEqual(kept([], { toAdd: 0, inBooks: 0, opening: 0 }), []);
+  assert.deepStrictEqual(kept([{ status: 'waiting' }], { toAdd: 0, inBooks: 0, opening: 0 }), []);
+  assert.deepStrictEqual(kept([{ status: 'in' }, { status: 'opening' }], { toAdd: 0, inBooks: 1, opening: 1 }), [0]);
+  assert.deepStrictEqual(kept([{ status: 'need' }], { toAdd: 5, inBooks: 0, opening: 0 }), [5]);
+});
+
 test('sign-offs that could not be read are never taken for no warning', () => {
   assert.doesNotMatch(page({ unread: 'Could not read the sign-offs' }).todo(0), done);
 });
