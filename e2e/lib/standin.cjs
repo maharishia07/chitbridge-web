@@ -181,7 +181,8 @@ function viewerSession() {
 }
 
 /** the L2C routes; null = not one of them (the plain answers below take over) */
-function l2cRoute(L, r, q, u, p, m, body) {
+function l2cRoute(S, r, q, u, p, m, body) {
+  const L = S.l2c;
   let x;
   if (p === '/api/crm/parties' && m === 'GET' && u.searchParams.get('view') === 'leads') {
     const rows = L.migrated ? L.leads.filter(isLead).map((l) => leadRow(L, l)) : [];
@@ -276,7 +277,7 @@ const lateDuesAsSet = (S, listed) => (S.noLateDues ? Object.assign(listed, { ale
 async function route(S, r) {
   const q = r.request(), u = new URL(q.url()), p = u.pathname, m = q.method(); let x;
   S.calls.push(m + ' ' + p);
-  if (S.l2c) { let body = null; try { body = q.postDataJSON(); } catch (_) {} const done = l2cRoute(S.l2c, r, q, u, p, m, body); if (done) return done; }
+  if (S.l2c) { let body = null; try { body = q.postDataJSON(); } catch (_) {} const done = l2cRoute(S, r, q, u, p, m, body); if (done) return done; }
   if (S.priv) { let body = null; try { body = q.postDataJSON(); } catch (_) {} const done = privRoute(S, r, q, u, p, m, body, !S.viewer); if (done) return done; }
   if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: 'INR', ledger_on: true } });
   if (p === '/api/books/health') return J(r, 200, books.health(S.ledgerOff ? { enabled: false } : undefined));   /* ledgerOff: a shop with CB Accounts not switched on (T3-P3-CONSENT walk) */

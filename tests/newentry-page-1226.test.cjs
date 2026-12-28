@@ -19,7 +19,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'plac
 
 /** the file over a stand-in sheet; calls says which of the sheet's own painters ran */
 function sheet() {
-  const calls = [], nodes = { en_body: {}, en_dots: {}, enx_answer: {} };
+  const calls = [], heard = [], nodes = { en_body: { addEventListener: (type) => heard.push(type) }, en_dots: {}, enx_answer: {} }; /* the sheet's body is a real element on a page */
   const ctx = {
     document: { getElementById: (id) => nodes[id] || null }, esc: String, tx: (words) => words, EN: { ev: null, events: null, step: 1, pv: null }, ready: false,
     enOpen: (preset) => calls.push('open ' + Object.keys(preset || {}).join(',')), enPaint: () => calls.push('paint'), enPaint2: () => calls.push('paint2'), enBack: () => calls.push('back'),
@@ -31,7 +31,7 @@ function sheet() {
   vm.runInContext(source, ctx);
   /** the sheet as it stands once a kind is picked */
   const picked = () => { ctx.EN.ev = { kind: 'expense' }; ctx.EN.events = [{}]; calls.length = 0; ctx.enPaint(); };
-  return { ctx, calls, nodes, picked };
+  return { ctx, calls, heard, nodes, picked };
 }
 /* a preset with values or a reference (Bank "Add missing", a note) stays on today's steps */
 const old = sheet();
@@ -47,6 +47,7 @@ page.picked();
 assert.ok(/\[class\]\[amount\]/.test(page.nodes.en_body.innerHTML), 'all questions on one screen');
 assert.ok(/enx-wait/.test(page.nodes.enx_answer.innerHTML) && page.ctx.EN.step === 4);
 assert.deepStrictEqual(page.calls, ['acts'], 'no preview asked before the answers are there');
+assert.deepStrictEqual(page.heard, ['input', 'focusout'], 'typing and leaving a box are listened to, once');
 page.ctx.ready = true;
 page.nodes.en_body.onchange();
 assert.strictEqual(page.calls.at(-1), 'preview');

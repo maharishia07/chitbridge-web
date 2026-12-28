@@ -29,7 +29,7 @@ const wrong = [];
 
 W.run('books-prepare', async (w) => {
   const { page, ctx, base } = w;
-  const S = { calls: [], prepared: [], posted: [] };
+  const S = { calls: [], prepared: [], posted: [], drafts: [], sent: [], draftsOff: false };
   const J = (r, status, body) => C.json(r, status, body);
   const refuse = (r, status, code, words) => J(r, status, { code, error: words, message: words, detail: words });
   const example = (key) => { const hit = C.load().routes.filter((e) => e.key === key)[0]; return hit ? JSON.parse(JSON.stringify(hit.example)) : {}; };
@@ -68,7 +68,18 @@ W.run('books-prepare', async (w) => {
         if (bad) return refuse(r, bad[1], bad[0], bad[2]);
         const a = actionOf(b); S.prepared.push(Object.assign({ posted_to: p }, b)); S.row = a; return J(r, 201, Object.assign({}, a, { warnings: [] }));
       }
-      if (p === '/api/books-actions') { const rows = S.row && (u.searchParams.get('state') === 'all' || S.row.state === u.searchParams.get('state')) ? [S.row] : []; return J(r, 200, { actions: rows, total: rows.length, page: 1, limit: 100 }); }
+      if (p.indexOf('/api/books-actions/drafts') === 0) {
+        if (S.draftsOff) return refuse(r, 404, 'NOT_FOUND', 'Manual journals are not switched on.');
+        if (m === 'GET') return J(r, 200, { drafts: [], total: 0, page: 1, limit: 1 });
+        if (/\/send$/.test(p)) {
+          const kept = S.drafts[S.drafts.length - 1], bad = kept && prepare({ store_id: kept.store_id, kind: 'journal', body: kept, client_ref: 'draft-1' });
+          if (!kept || bad) return refuse(r, bad ? bad[1] : 422, bad ? bad[0] : 'DRAFT_NOT_FOUND', bad ? bad[2] : 'No draft to send.');
+          S.sent.push(Object.assign({ posted_to: p }, body(q))); S.row = actionOf({ body: { date: kept.date, narration: kept.narration, lines: kept.lines }, client_ref: 'draft-1' });
+          return J(r, 201, Object.assign({}, S.row, { warnings: [] }));
+        }
+        S.drafts.push(body(q)); return J(r, 200, { draft_id: 'e0000000-0000-4000-8000-000000000001', updated_at: DAY(0) });
+      }
+      if (p === '/api/books-actions') { const rows =S.row && (u.searchParams.get('state') === 'all' || S.row.state === u.searchParams.get('state')) ? [S.row] : []; return J(r, 200, { actions: rows, total: rows.length, page: 1, limit: 100 }); }
       if (p === '/api/books/events' && m === 'POST') { S.posted.push(body(q)); return J(r, 200, { ok: true }); }
       if (p === '/api/books/events') return J(r, 200, { events: EVENTS, picks: { mode: [], debit_reason: [] }, pending: [], golden: {} });
       if (p === '/api/books/accounts') return J(r, 200, { accounts: ACCOUNTS });
@@ -104,15 +115,16 @@ W.run('books-prepare', async (w) => {
     const typed = async (sel, v) => { await page.fill(sel, v); await page.locator(sel).blur(); };
     await page.selectOption(T('en-line-code-0'), '6090'); await typed(T('en-line-amt-0'), '250'); await page.selectOption(T('en-line-side-0'), 'dr');
     await page.selectOption(T('en-line-code-1'), '1500'); await typed(T('en-line-amt-1'), '250'); await page.selectOption(T('en-line-side-1'), 'cr');
-    const before = await page.locator(T('en-save')).isDisabled();
+    const before = await page.locator(T('en-send')).isDisabled();
     await typed(T('en-f-narration'), 'Bank charges for October');
-    await page.waitForSelector('[data-testid^="en-pline-"]', { timeout: 10000 }); await page.waitForSelector(T('en-save') + ':not([disabled])', { timeout: 10000 });
-    return { ok: before && await page.locator(T('en-save')).isEnabled(), saw: 'Save off before the note ' + before + ' · balanced by the server, Save on' };
+    await page.waitForSelector('[data-testid^="en-pline-"]', { timeout: 10000 }); await page.waitForSelector(T('en-send') + ':not([disabled])', { timeout: 10000 });
+    const only = await page.locator(T('en-save')).count();
+    return { ok: before && only === 0 && await page.locator(T('en-send')).isEnabled(), saw: 'Send off before the note ' + before + ' · balanced by the server, Send on · no second Prepare button ' + (only === 0) };
   });
-  await w.step('P4', 'the sheet · Save PREPARES: one POST /api/books-actions with store_id, kind journal, the body with its date, client_ref and working_month; nothing is posted; it says "Prepared, waiting for review"', async () => {
-    await page.click(T('en-save')); await page.waitForSelector(T('en-prepared'), { timeout: 10000 });
-    const said = await txt(T('en-prepared')), why = await txt('#en_body'), sent = S.prepared[0] || {};
-    return { ok: S.prepared.length === 1 && S.posted.length === 0 && sent.store_id === S1 && sent.kind === 'journal' && sent.body && String(sent.body.date || '').length === 10 && sent.body.lines.length === 2 && !!sent.client_ref && /^\d{4}-\d{2}$/.test(sent.working_month || '') && /Prepared, waiting for review/.test(said) && /not posted until then/.test(why), saw: said + ' · prepared ' + S.prepared.length + ' posted ' + S.posted.length + ' lines ' + (sent.body && sent.body.lines && sent.body.lines.length) + ' · why: ' + why.slice(0, 80) + ' · ' + JSON.stringify({ kind: sent.kind, date: sent.body && sent.body.date, ref: sent.client_ref, month: sent.working_month }) };
+  await w.step('P4', 'the sheet · "Send for approval" keeps a draft for this store and sends it: nothing is posted, no direct prepare; it says "Sent for approval"', async () => {
+    await page.click(T('en-send')); await page.waitForSelector(T('en-journal-sent'), { timeout: 10000 });
+    const said = await txt(T('en-journal-sent')), why = await txt('#en_body'), sent = S.drafts[S.drafts.length - 1] || {};
+    return { ok: S.sent.length === 1 && S.prepared.length === 0 && S.posted.length === 0 && sent.store_id === S1 && String(sent.date || '').length === 10 && !!sent.lines && sent.lines.length === 2 && sent.narration === 'Bank charges for October' && /Sent for approval/.test(said) && /not posted until then/.test(why), saw: said + ' · sent ' + S.sent.length + ' prepared ' + S.prepared.length + ' posted ' + S.posted.length + ' · ' + JSON.stringify(sent) };
   });
   await w.step('P5', 'the firm · back in the workspace, "Prepared by my team" lists the journal, waiting for review', async () => {
     await page.click(T('en-done')); await page.click(T('crumb-clients')); await page.waitForTimeout(800); if (!(await page.locator(T('nw-books-' + S1)).count())) await page.goto(base + '/network.html');   /* Back goes to the firm's Clients, which a firm login now lands on as its practice (W4): the workspace list is network.html */
@@ -124,12 +136,24 @@ W.run('books-prepare', async (w) => {
   });
   await w.step('P6', 'the contract · a journal with no date is refused by the api, and the sheet never sends one without it (the date field is required, today by default)', async () => {
     const miss = prepare({ store_id: S1, kind: 'journal', body: { lines: [{ code: '6090', dr_minor: 1 }, { code: '1500', cr_minor: 1 }] }, client_ref: 'x' });
-    return { ok: !!miss && miss[0] === 'ACTION_DATE_REQUIRED' && S.prepared.every((b) => b.body.date), saw: 'stand-in answers ' + (miss && miss[0]) + '; the one sent carried ' + (S.prepared[0] && S.prepared[0].body.date) };
+    return { ok: !!miss && miss[0] === 'ACTION_DATE_REQUIRED' && S.drafts.length > 0 && S.drafts.every((b) => b.date), saw: 'stand-in answers ' + (miss && miss[0]) + '; the one sent carried ' + (S.drafts[0] && S.drafts[0].date) };
   });
   await w.step('P7', 'the books page · 1366×768 and 390×844 with the banner and the sheet: no sideways scroll', async () => {
     await page.goto(base + '/accounts.html?acting=' + S1 + '&actingName=Store%20One&prepare=journal#/daybook'); await page.waitForSelector(T('enx'), { timeout: 20000 });
     const a = await noScroll(); await page.setViewportSize(NARROW); await page.waitForTimeout(400); const b = await noScroll();
     return { ok: a.x && b.x && (await page.locator(T('ba-band')).count()) === 1, saw: 'wide ' + a.y + '/' + a.x + ' · narrow ' + b.y + '/' + b.x };
   });
-  await w.step('X1', 'the contract: every action the stand-in served carries every key api PR #1313 names', async () => ({ ok: wrong.length === 0, saw: wrong.length ? wrong.join('; ') : 'all ' + ACTION_KEYS.length + ' keys' }));
+  await w.step('P8', 'journals switched off at the server (404) · the sheet keeps "Prepare": one POST /api/books-actions with store_id, kind journal, the body with its date, client_ref and working_month; nothing is posted', async () => {
+    S.draftsOff = true; await page.setViewportSize(WIDE); await page.goto('about:blank');   /* the same address again would not reload the page, and the sheet remembers the switch for as long as the page lives */
+    await page.goto(base + '/accounts.html?acting=' + S1 + '&actingName=Store%20One&prepare=journal#/daybook'); await page.waitForSelector(T('en-line-code-0'), { timeout: 20000 });
+    const typed = async (sel, v) => { await page.fill(sel, v); await page.locator(sel).blur(); };
+    await page.selectOption(T('en-line-code-0'), '6090'); await typed(T('en-line-amt-0'), '250'); await page.selectOption(T('en-line-side-0'), 'dr');
+    await page.selectOption(T('en-line-code-1'), '1500'); await typed(T('en-line-amt-1'), '250'); await page.selectOption(T('en-line-side-1'), 'cr');
+    await typed(T('en-f-narration'), 'Bank charges for October'); await page.waitForSelector(T('en-save') + ':not([disabled])', { timeout: 10000 });
+    const label = await txt(T('en-save')), extra = await page.locator(T('en-draft') + ', ' + T('en-send')).count();
+    await page.click(T('en-save')); await page.waitForSelector(T('en-prepared'), { timeout: 10000 });
+    const said = await txt(T('en-prepared')), sent = S.prepared[0] || {};
+    return { ok: label === 'Prepare' && extra === 0 && S.prepared.length === 1 && S.posted.length === 0 && sent.store_id === S1 && sent.kind === 'journal' && !!sent.body && String(sent.body.date || '').length === 10 && sent.body.lines.length === 2 && !!sent.client_ref && /^\d{4}-\d{2}$/.test(sent.working_month || '') && /Prepared, waiting for review/.test(said), saw: label + ' · ' + said + ' · prepared ' + S.prepared.length + ' posted ' + S.posted.length + ' · draft buttons ' + extra };
+  });
+  await w.step('X1','the contract: every action the stand-in served carries every key api PR #1313 names', async () => ({ ok: wrong.length === 0, saw: wrong.length ? wrong.join('; ') : 'all ' + ACTION_KEYS.length + ' keys' }));
 });
