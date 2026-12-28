@@ -251,7 +251,7 @@
     /** BANK-KNOWN-PARTY-1: a party the engine already knows is the label, and (on a line still needing you) ONE button that gives the line to it: the `resolve` act = resolveLine(key), the call the add sheet ends with; nothing is posted by the press */
     function existingPartyBox(item, party) {
       var label = '<span class="bd-why">Party: ' + escapeHtml(party.name) + '</span>', controller = cfg.controller();
-      if (item.state !== 'needs_you' || item.entry || !sideFits(party.kind, item.line) || (controller.answered && controller.answered(item.key))) return label;
+      if (((item.state !== 'needs_you' || item.entry) && !(ctx.guessOpen && ctx.guessOpen(item))) || !sideFits(party.kind, item.line) || (controller.answered && controller.answered(item.key))) return label;
       return label + ' <button data-cbsid="BKS017-B57" type="button" class="bd-btn" data-act="resolve" data-testid="bd-use-party" data-key="' + escapeHtml(item.key) + '">Use this party</button>';
     }
     function partyBox(item) {
@@ -269,7 +269,7 @@
     }
     /** B5-04: for a line nothing explained: money out goes to an expense class, money in to an income class, and BOTH name their tax kind (the pack's, never a default); the answer goes through resolve() */
     function accountBox(item, force) {
-      if (!force && (item.state !== 'needs_you' || item.entry)) return ''; /* force: a rule check's Change opens the same boxes on a proposed line (bank P1) */
+      if (!force && (item.state !== 'needs_you' || item.entry) && !(ctx.guessOpen && ctx.guessOpen(item))) return ''; /* force: a rule check's Change; guessOpen: Change on a guess draws them as on an unanswered line */
       var out = item.line.debit_minor > 0,
         chart = chartOf(),
         key = escapeHtml(item.key),

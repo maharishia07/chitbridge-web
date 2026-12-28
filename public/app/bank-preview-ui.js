@@ -61,7 +61,7 @@
   function answerCard(ctx, item, results) {
     if (!item) return '';
     var result = results[item.key];
-    return '<div class="bd-ans" data-line="' + ctx.escapeHtml(item.key) + '" data-testid="bd-answer">' + ctx.stateTag(ctx.stateKeyOf(item, result)) + ctx.subHtml(item, result, true) + '</div>';
+    return '<div class="bd-ans" data-line="' + ctx.escapeHtml(item.key) + '" data-testid="bd-answer">' + (ctx.guessOpen && ctx.guessOpen(item, result) ? ctx.tag('ask', 'Choose the account') : ctx.stateTag(ctx.stateKeyOf(item, result))) + ctx.subHtml(item, result, true) + '</div>';
   }
   /** the value of the select a line carries for this action (data-act) and key; '' when it is not on the page */
   function boxIn(host, action, key) {
@@ -144,7 +144,7 @@
     function press(act, id, words, item) { return '<button data-cbsid="' + (act === 'ruleback' ? 'BKS017-B58' : 'BKS017-B60') + '" type="button" class="bd-btn' + (act === 'ruleback' ? ' bd-link' : '') + '" data-testid="' + id + '" data-act="' + act + '" data-key="' + ctx.escapeHtml(item.key) + '">' + words + '</button>'; }
     ctx.guessOpen = function (item, result) { return !!ctx.opened[item.key] && may(item, result); };
     ctx.guessChange = function (item, result) { return may(item, result) && !ctx.opened[item.key] ? ' ' + press('rulechange', 'bd-guess-change', 'Change', item) : ''; };
-    ctx.guessWrap = function (item, step) { return '<p class="bd-flow-sub" data-testid="bd-guess-was">Our guess, until you choose another: ' + ctx.entryNote(item) + '</p>' + step + press('ruleback', 'bd-guess-keep', 'Back', item); };
+    ctx.guessWrap = function (item, step, top) { return '<div class="bd-choosing" data-testid="bd-guess-choosing"><p class="bd-flow-sub" data-testid="bd-guess-was">Our guess, until you choose another: ' + ctx.entryNote(item) + '</p>' + step + (top ? press('ruleback', 'bd-guess-keep', 'Back', item) : '') + '</div>'; }; /* one Back at a time: a later step has its own */
   }
   /** W-13: the button that takes the person's answer back (only on a line they answered and that is not added yet); '' otherwise */
   function changeAnswerButton(ctx, item, result) {

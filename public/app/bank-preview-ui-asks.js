@@ -389,16 +389,12 @@
       below + ctx.sayBox(item) +
       '<button data-cbsid="BKS017-B49" type="button" class="bd-btn bd-link" data-act="change" data-testid="bd-change-answer" data-key="' + ctx.escapeHtml(item.key) + '">Change answer</button></div>';
   }
-  /** the step before an answer is picked: step 1, "Something else…", or the last resort behind it */
-  function flowStepBefore(ctx, item, list, state) {
-    if (!state.more) return flowStepOne(ctx, item, list, state);
-    return state.own ? flowStepOwn(ctx, item, list) : flowStepElse(ctx, item, list, state);
-  }
-  /** the step to draw for a line with choices: the answer picked, else the step before it; a pick no longer on offer is forgotten */
+  /** the step to draw for a line with choices: the answer picked, else step 1, "Something else…", or the last resort behind it; a pick no longer on offer is forgotten */
   function flowStepNow(ctx, item, list, state) {
     var picked = state.kind ? list.filter(function (choice) { return choice.id === state.kind; })[0] : null;
-    if (!picked) state.kind = '';
-    return picked ? flowStepTwo(ctx, item, picked, state) : flowStepBefore(ctx, item, list, state);
+    if (picked) return flowStepTwo(ctx, item, picked, state);
+    state.kind = '';
+    return !state.more ? flowStepOne(ctx, item, list, state) : state.own ? flowStepOwn(ctx, item, list) : flowStepElse(ctx, item, list, state);
   }
   /** the flow of the open lines: where each line is (screen state only, never an answer), the step to draw, the objective, and which presses keep the line open */
   function addFlow(ctx) {
@@ -415,7 +411,7 @@
       state.seen = true;
       state.done = false;
       var step = flowStepNow(ctx, item, list, state);
-      return changing ? ctx.guessWrap(item, step) : step;
+      return changing ? ctx.guessWrap(item, step, !state.kind && !state.more) : step;
     }
     /** the objective, said once above the lines: what the person is doing and how far they are */
     function objectiveHtml(items, results) {
