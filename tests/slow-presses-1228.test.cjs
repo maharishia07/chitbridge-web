@@ -94,6 +94,11 @@ async function marksAndRulesTogetherAndTheLastPaintKept() {
   prime();
   await reading;
   assert.strictEqual(painted.length, 2);
+  let waitedMs = 0;
+  const hung = world({ BANK_PAGE: { primed: new Promise(() => {}) }, bghPrimed: () => true, setTimeout: (run, ms) => { waitedMs += ms; setImmediate(run); } });
+  vm.runInContext(fn(source('bank-guess-tabs.js'), 'bghReadSettled'), hung);
+  await hung.bghReadSettled({});
+  assert.strictEqual(waitedMs, 8400, 'a read that never answers is given up on, no later than before');
 }
 
 (async () => {
