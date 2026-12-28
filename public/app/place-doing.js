@@ -171,7 +171,7 @@ function doControls(answer) {
 function doSay() {
   if (DOING.state === 'loading') return '<p class="do-hint" data-testid="do-reading">' + esc(tx('Reading the books…')) + '</p>';
   if (DOING.state !== 'ready') {
-    return '<div data-testid="do-error">' + scrErr(DOING.error, tx('the overview'), '', 'place-doing') + ' <button data-cbsid="BKS026-B17" class="btn" type="button" data-testid="do-retry" onclick="doLoad()">' + esc(tx('Try again')) + '</button></div>';
+    return '<div data-testid="do-error">' + scrErr(DOING.error, tx('the overview'), 'doLoad()', 'place-doing') + '</div>';
   }
   return '<p class="do-hint" data-testid="do-empty">' + esc(tx('No entries yet. The figures appear once a sale, a bill or a bank line is in the books.')) + '</p>';
 }
