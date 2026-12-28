@@ -92,9 +92,9 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
   const text = (p) => p.evaluate(() => (document.body.innerText || '').replace(/\s+/g, ' '));
   for (const scheme of ['light', 'dark']) for (const width of [1366, 390]) {
     const tag = scheme + '-' + width;
-    const g = await open('adviser', '#/bank', '[data-testid="bank-home-chart"]', { q: '&fy=2026-27', width, scheme, kept: ['2026-10'] });
-    const m = await g.p.evaluate(() => { const t = document.querySelector('[data-testid="bank-home-chart"]'); return { over: t.scrollWidth - t.clientWidth, page: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
-    ok(m.over <= 0, tag + ' · the chart fits its box (over ' + m.over + ' px)');
+    const g = await open('adviser', '#/bank', '[data-testid="bank-flow-home"] .bfl-accounts', { q: '&fy=2026-27', width, scheme, kept: ['2026-10'] });   /* the bank home is the list of accounts now; the month chart left it */
+    const m = await g.p.evaluate(() => { const t = document.querySelector('[data-testid="bank-flow-home"] .bfl-scroll'); return { over: t.scrollWidth - t.clientWidth, page: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+    ok(m.over <= 0, tag + ' · the accounts list fits its box (over ' + m.over + ' px)');
 
     ok(m.page <= 0, tag + ' · no page sideways scroll');
     ok((await g.p.evaluate(() => document.documentElement.getAttribute('data-theme'))) === (scheme === 'dark' ? 'dark' : 'cream'), tag + ' · theme applied');

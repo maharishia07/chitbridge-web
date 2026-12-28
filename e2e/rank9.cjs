@@ -62,7 +62,7 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
         const asOf = u.searchParams.get('asOf'), signed = [{ period_to: '2026-10-31', statement_minor: 99900, books_signed_minor: 64468, unexplained_minor: 35432, tied: false, made_at: '2026-11-02 01:00:00+00' }, { period_to: '2026-06-30', statement_minor: 20336000, books_signed_minor: 20286000, unexplained_minor: 0, tied: true, made_at: '2026-07-02 01:00:00+00' }].filter((x) => !asOf || x.period_to <= asOf).slice(0, 1).map((x) => Object.assign({ account_id: 'acc-1500', currency: 'AUD' }, x));
         return json(r, 200, Object.assign({ currency: 'AUD', today: '2026-11-16', months, unexplained, accounts: [{ account_id: 'acc-1500', code: '1500', name: 'Bank', label: null }], cells: months.map((month) => ({ account_id: 'acc-1500', month, missing: !(opt.kept || []).includes(month), file_ids: (opt.kept || []).includes(month) ? ['f-' + month] : [], overlaps: false, newest_id: (opt.kept || []).includes(month) ? 'f-' + month : null, newest_name: (opt.kept || []).includes(month) ? month + '.csv' : null })), files: kept, total: kept.length, next: null, older: 0 }, asOf ? { signed_as_at: { asOf, accounts: signed } } : {}));
       }
-      if (p === '/api/books/trial-balance') return json(r, 200, Object.assign({ currency: 'AUD', asOf: u.searchParams.get('asOf'), shown_as_at: u.searchParams.get('asOf'), fy_from: '2025-07-01', rows: [{ code: '1500', name: 'Bank', group: 'bank', group_label: 'Bank', dr_minor: 20286000, cr_minor: 0, net_minor: 20286000, direction: 1, moved: false, rise_good: 1 }], bank: [], over_rule: { pct_bp: 1000, min_major: 1000, min_minor: 100000 }, compare: null, total_dr_minor: 20286000, total_cr_minor: 20286000, balanced: true }, opt.tb ? { bank: opt.tb } : {}));
+      if (p === '/api/books/trial-balance') return json(r, 200, Object.assign({ currency: 'AUD', can_open_from: true, asOf: u.searchParams.get('asOf'), shown_as_at: u.searchParams.get('asOf'), fy_from: '2025-07-01',rows: [{ code: '1500', name: 'Bank', group: 'bank', group_label: 'Bank', dr_minor: 20286000, cr_minor: 0, net_minor: 20286000, direction: 1, moved: false, rise_good: 1 }], bank: [], over_rule: { pct_bp: 1000, min_major: 1000, min_minor: 100000 }, compare: null, total_dr_minor: 20286000, total_cr_minor: 20286000, balanced: true }, opt.tb ? { bank: opt.tb } : {}));
       if (p === '/api/books/dues') return json(r, 200, books.dues([]));
       if (p === '/api/books/daybook') return json(r, 200, books.daybook([], { currency: 'AUD', country: 'AU' }));
       if (p === '/api/books/todo') return json(r, 200, []);
@@ -78,7 +78,7 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
   }
   const text = (p) => p.evaluate(() => (document.body.innerText || '').replace(/\s+/g, ' '));
   for (const width of [1366, 390]) {
-  const line = (p) => p.locator('[data-testid="bv-tb-bank"]').innerText().catch(() => '');
+  const line = (p) => p.locator('[data-testid="bv-tb-bank"]').allInnerTexts().then((said) => said.join(' ')).catch(() => '');   /* the owner's one-row trial balance puts each account's note in its own box */
     {
       const { ctx, p, threw } = await open('owner', '#/tb', '[data-testid="tb-balanced"]', { width, tb: [LINE.reconciled] });
       const t = await line(p);
@@ -113,6 +113,7 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
       const { ctx, p } = await open('owner', '#/tb', '[data-testid="tb-balanced"]', { width, tb: [LINE.never, LINE.none_by_date, LINE.not_shared] });
       const t = await line(p);
       ok(/not yet signed off against the bank statement\./.test(t) && /No sign-off on or before this date/.test(t) && /not shared with you/.test(t), width + ' · P9.4 / P9.4b / not shared, each in words: ' + t);
+      await p.screenshot({ path: path.join(SHOTS, 'rank9-unsigned-' + width + '.png') });
       await ctx.close();
     }
     {
