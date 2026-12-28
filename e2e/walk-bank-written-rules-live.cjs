@@ -125,7 +125,7 @@ async function makeRule(page, words) {
   await page.locator(RULE).first().click({ timeout: 8000 });
   await page.waitForSelector(id('bkw-window'), { timeout: 8000 });
 }
-const suggestions = (page) => page.evaluate(() => (bulkSheet().ctl.view().items || []).filter((item) => item.line).map((item) => ({ line: item.line.narration, why: item.why || '', posts: JSON.stringify(item.event || {}) })));
+const suggestions = (page) => page.evaluate(() => (bulkSheet().ctl.view().items || []).filter((item) => item.line).map((item) => ({ line: item.line.narration, why: item.why || '', posts: JSON.stringify(item.event || {}), tax: item.tax || null })));
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -165,8 +165,10 @@ const suggestions = (page) => page.evaluate(() => (bulkSheet().ctl.view().items 
     await month(page, bank.account_id, '2026-12');
     await shot(page, '5-new-statement-laptop');
     const after = await suggestions(page), fits = after.filter((row) => /Q3/.test(row.line))[0] || {}, above = after.filter((row) => /YEARLY/.test(row.line))[0] || {};
-    ok('L2 the line that fits is suggested bank charges by the rule', /your rule "sms alert"/.test(fits.why || '') && /bank_charges/.test(fits.posts || ''), JSON.stringify(fits));
-    ok('L2 the line above the amount is not taken by the rule', !!above.line && !/your rule/.test(above.why), JSON.stringify(above));
+    ok('L2 the line that fits is suggested bank charges by the rule', /^Your rule "sms alert" fits/.test(fits.why || '') && /bank_charges/.test(fits.posts || ''), JSON.stringify(fits));
+    /* the engine takes the kind out of the entry on purpose and hands it on in the proposal's tax row (engine/bank-entry.js billTaxOf_) */
+    ok('L2 the rule\'s tax kind stands on the proposal, with no tax amount', !!fits.tax && fits.tax.kind === (rule.answer || {}).tax_kind && fits.tax.tax_minor === 0, JSON.stringify({ rule: (rule.answer || {}).tax_kind, proposal: fits.tax }));
+    ok('L2 the line above the amount is not taken by the rule and says why', !!above.line && !/^Your rule /.test(above.why) && /over your rule.s limit/.test(above.why), JSON.stringify(above));
     ok('L2 the page says "your rule" under the line that fits', (await lineWith(page, 'CHARGES Q3').locator(id('bank-flow-your-rule')).count()) === 1);
     ok('L2 nothing was posted', posted.length === 0, posted.length);
     await makeRule(page, 'YEARLY');
