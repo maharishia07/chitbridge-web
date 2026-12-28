@@ -411,6 +411,7 @@ jobs:
           node tests/bank-hidden-books.test.cjs
           node tests/bank-flow-done.test.cjs
           node tests/bank-rules-page-said.test.cjs
+          node tests/bank-overlap-self-1227.test.cjs
           node e2e/polish-r-locale.test.cjs
           node e2e/read-failed.cjs
           node e2e/seat-rule.cjs
