@@ -133,6 +133,7 @@ function bkwTaxPick(kinds, kept) {
 }
 /** the form, filled from the line it was opened on: its words, and its amount as the most the rule takes */
 function bkwFormHtml(line, kept) {
+  /* unsaved-popup-in: public/app/cap-bank-rules-page.js::bkpForm (drawn only into that window; proof: walk-bank-leave step L1, X, Escape, dimmed area, Back, reload and after a condition is added, passed on 21d169668) */
   return '<h3>' + esc(kept ? tx('Change the rule') : tx('Make a rule')) + '</h3>' + bkwFieldsHtml(line, kept) + '<div class="mfoot">' + bkwFootHtml() + '</div>';
 }
 /* the form's fields for a new rule (from this line) or for a kept one: conditions, match, what to post to, the tax kind */
