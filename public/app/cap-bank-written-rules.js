@@ -225,7 +225,10 @@ function bkwDayInto(when, cond) {
   if (cond.v) when.day_from = Number(cond.v);
   if (cond.w) when.day_to = Number(cond.w);
 }
-const BKW_INTO = { account: (when) => { when.account = bkwAccount(); }, amount: bkwAmountInto, day: bkwDayInto };
+function bkwAccountInto(when) {
+  when.account = bkwAccount();
+}
+const BKW_INTO = { account: bkwAccountInto, amount: bkwAmountInto, day: bkwDayInto }; /* a named function: an arrow under the key took the name of one elsewhere, and the unsaved check lost two forms by it */
 /** the conditions as typed → { when } or { why }. "any" reads one amount, one day, one account: two such lines would be read as one range, so they are refused */
 function bkwWhen() {
   bkwRead();
