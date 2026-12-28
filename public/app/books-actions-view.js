@@ -200,10 +200,16 @@
     var owner = view.o.mode === 'owner';
     return [
       { id: 'details', tid: 'ba-details', label: words('Details'), run: openDetails },
-      { id: 'review', tid: 'ba-review', label: words('Mark reviewed'), when: function (r) { return !owner && r.state === 'waiting_review' && !r.cost_hidden; }, run: askReview },
+      { id: 'review', tid: 'ba-review', label: words('Mark reviewed'), when: function (r) { return !owner && r.state === 'waiting_review'; }, run: askReview },
       { id: 'accept', tid: 'ba-accept', label: words('Accept'), when: function (r) { return mayAccept(owner, r); }, run: function (r) { askAccept([r]); } },
       { id: 'back', tid: 'ba-back-row', label: words('Send back'), when: function (r) { return !!OPEN[r.state]; }, run: openSendBack }
-    ];
+    ].map(notOnHidden);
+  }
+  /** nothing is marked reviewed unseen: on a row whose figures the server took off (cost_hidden) Review is not offered */
+  function notOnHidden(action) {
+    if (action.id !== 'review') return action;
+    var offered = action.when;
+    return Object.assign({}, action, { when: function (r) { return !r.cost_hidden && offered(r); } });
   }
   function paintRows(host) {
     view.o.mountList(host, {
