@@ -151,6 +151,8 @@ function bwnButtonsHtml(picks) {
 }
 /** the window's foot: what is picked, the one answer and its buttons; with no line left, the words for done and Close */
 function bwnFootHtml(shown, all) {
+  /* this foot is painted by the ledger window: what is picked and the answer are held by the group's one leave guard (registered when the window opens)
+     and Close asks in bwnMayClose. unsaved-covered-by: public/app/bank-group-board.js::bgbHoldLeave */
   const left = typeof bgbLeftHtml === 'function' ? bgbLeftHtml() : '', progress = bgwProgressHtml();
   if (!all.length) return '<div class="bgw-foot"><b data-testid="bank-group-done">' + bgbEsc(bgwDoneWords(bwnGroup())) + '</b>' + progress + left + bwnAct('CMP005', 'bank-group-back', '', 'CBLedgerWindow.close()', tx('Close')) + '</div>';
   const picks = bwnPicks(), items = bwnItems(), chosen = new Set(picks.plain.concat(picks.held)), asks = bwnAsksInvoice(items), reason = bwnWhyNot(picks);
