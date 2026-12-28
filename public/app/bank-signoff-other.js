@@ -1,4 +1,4 @@
-/* app/bank-signoff-other.js — Sign off and the statements that are not on the page: another kept statement of the same month with lines to answer holds the sign-off, and a refused sign-off stays readable.
+/* app/bank-signoff-other.js — Sign off and the statements that are not on the page: another kept statement of the same month, of an earlier or same start, with lines to answer holds the sign-off, and a refused sign-off stays readable.
  * ID        BKS014
  * OWNS      bankOtherFiles · bankOtherWords (why Sign off is held) · bankSignExtraHtml (those words with the press that reads that statement, and a refusal the server sent) · bankSignRefused
  * CALLED BY cap-bank-store.js (bankStoreSignDisabled · bankStoreSignControl · bankStoreSignOff), each asking typeof first
@@ -19,15 +19,16 @@ function bankMonthsOf(from, to) {
   }
   return months;
 }
-/** the other unsigned statements of the shown one's months that still have lines to answer, or were never counted */
+/** the other unsigned statements of the shown one's months, of an earlier or same start (a later one waits its turn: 25th-to-24th statements would else lock each other), with lines to answer or never counted */
 function bankOtherFiles() {
   const view = bankStoreState.view || {}, code = view.stmtAcct || view.acct;
   const account = code && typeof bkhAccountByCode === 'function' && typeof bkcFilesOver === 'function' ? bkhAccountByCode(code) : null;
   if (!account) return [];
   const shown = typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : '', found = new Map();
   bankMonthsOf(view.from, view.to).forEach((month) => bkcFilesOver(account, month).forEach((file) => {
-    const onPage = file.id === shown || (file.period_from === view.from && file.period_to === view.to);
-    if (!onPage && (file.open_lines > 0 || file.open_lines === null)) found.set(file.id, file);
+    const onPage = shown ? file.id === shown : file.period_from === view.from && file.period_to === view.to; /* the dates tell it only when the page holds no id: a twin with other lines still holds */
+    const notLater = String(file.period_from || '').slice(0, 10) <= String(view.from || '').slice(0, 10);
+    if (!onPage && notLater && (file.open_lines > 0 || file.open_lines === null)) found.set(file.id, file);
   }));
   return Array.from(found.values());
 }

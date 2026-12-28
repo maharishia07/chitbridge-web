@@ -2,7 +2,7 @@
 // @type: unit
 /**
  * bank-signoff-other-1228.test.cjs - a month is not signed off while ANOTHER of its statements has lines to answer (28 Dec 2026): the button and the press both ask; a refusal from the server stays readable.
- * OWNS      (1) earlier or later statement open, or never counted, holds; both answered and one statement only do not; next month's does not; (2) the button is closed with visible words and the press that
+ * OWNS      (1) an earlier or same-start statement open, or never counted, holds; a later one, both answered, one statement only and next month's do not; (2) the button is closed with visible words and the press that
  *           reads that statement, and a press that survives a repaint sends nothing; (3) a server refusal stays under the button with its code, until the next press.
  * CALLED BY node tests/bank-signoff-other-1228.test.cjs
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -37,12 +37,15 @@ const held = (...others) => {
 };
 
 assert.strictEqual(held(file('early', '2026-11-01', '2026-11-15', 3)), 'Another statement of this month has 3 lines to answer: 2026-11-01 to 2026-11-15.');
-Object.assign(state.view, { from: '2026-11-01', to: '2026-11-15' });
-BANK_HUB.readId = 'early';
-BKST.data.files = [file('early', '2026-11-01', '2026-11-15', 0), file('after', '2026-11-16', '2026-11-30', 1)];
-assert.ok(vm.runInThisContext('bankOtherWords()').includes('has 1 line to answer: 2026-11-16 to 2026-11-30.'));
+const shownWith = (from, to, other) => {
+  Object.assign(state.view, { from, to });
+  BKST.data.files = [file('late', from, to, 0), other];
+  return vm.runInThisContext('bankOtherWords()');
+};
+assert.strictEqual(shownWith('2026-09-25', '2026-10-24', file('oct', '2026-10-25', '2026-11-24', 4)), '', 'a later statement does not hold the earlier one');
+assert.ok(shownWith('2026-09-25', '2026-10-24', file('aug', '2026-08-25', '2026-09-24', 4)).includes('has 4 lines to answer: 2026-08-25 to 2026-09-24.'), 'an earlier one holds');
+assert.ok(shownWith('2026-11-16', '2026-11-30', file('twin', '2026-11-16', '2026-11-30', 2)).includes('has 2 lines'), 'same dates, other lines');
 Object.assign(state.view, { from: '2026-11-16', to: '2026-11-30' });
-BANK_HUB.readId = 'late';
 assert.ok(held(file('early', '2026-11-01', '2026-11-15', null)).includes('is not counted yet'), 'never counted is not zero');
 assert.strictEqual(held(file('early', '2026-11-01', '2026-11-15', 0)), '');
 assert.strictEqual(held(), '');
