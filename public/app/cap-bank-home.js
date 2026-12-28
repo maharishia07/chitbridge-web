@@ -82,13 +82,13 @@ const bkhDayMs = (text) => Date.parse(String(text).slice(0, 10) + 'T00:00:00Z');
 /** the days a sign-off covers as moments { from, to }; a period without a start covers its end day only */
 const bkhSpanOf = (item) => ({ from: bkhDayMs(item.period_from || item.period_to), to: bkhDayMs(item.period_to) });
 /** the bank itself says nothing lies between two signed statements: the later one opens on the exact figure the one before closed on (not zero, same currency). Source: the api's run rule, lib/bank-rec-log.js RUN_GAP_AT (FW4-03) */
-const bkhSameBalance = (before, item) => !!before && before.closing_bank_minor != null && item.opening_minor != null && Number(item.opening_minor) !== 0 && Number(item.opening_minor) === Number(before.closing_bank_minor) && (before.currency || null) === (item.currency || null);
+const bkhSameBalance = (before, item) => !!before && before.closing_bank_minor != null && item.opening_minor != null && Number(item.opening_minor) !== 0 && Number(item.opening_minor) === Number(before.closing_bank_minor) && (before.currency || null) === (item.currency || null); /* sum-ok: two figures the server sent are compared, nothing is added */
 /** ⭐ HOW FAR the account's sign-offs TOGETHER reach from a day, without a gap: the first day (a UTC moment) they do not reach. bridged = also pass the days bkhSameBalance says hold nothing */
 function bkhReach(account, from, bridged) {
   const rows = (BANK_HOME.signed[account.account_id] || []).slice().sort((x, y) => String(x.period_to).localeCompare(String(y.period_to)) || Number(x.seq) - Number(y.seq));
   let next = from;
   rows.map((item, index) => ({ item, before: rows[index - 1], span: bkhSpanOf(item) })).sort((x, y) => x.span.from - y.span.from).forEach(({ item, before, span }) => {
-    const joins = span.from <= next || (bridged && bkhSameBalance(before, item) && bkhDayMs(before.period_to) + 86400000 === next);
+    const joins = span.from <= next || (bridged && bkhSameBalance(before, item) && bkhDayMs(before.period_to) + 86400000 === next); /* sum-ok: days, not money */
     if (joins && span.to >= next) next = span.to + 86400000;
   });
   return next;
