@@ -1,6 +1,10 @@
 /* journals-reading.test.cjs - the firm's journal list while it reads: "Reading…" is said, the OLDER answer of two quick presses never lands over the newer one, a failed read has Try again.
  * Covers public/app/books-journals-all.js. Stand-in page, no browser, no server.
  * Run: node e2e/journals-reading.test.cjs
+ * Browser walk of books-journal-actions.js and books-journal-choose.js, run 28 Dec 2026 on web 8236f377 with api 20eb2ead8 on a test server (journals-walk.cjs, kept outside this repo): 73 ok, 2 failed.
+ *   MIN walk
+ *   MIN cream-and-dark-1366-390   (1366 and 390, light and dark)
+ *   MIN aa-contrast               (measured with e2e/lib/contrast.cjs: choosers, buttons, fields, money, text. The 2 failed: the shared CBConfirm's red "Reverse" button in dark, white on #d27772, 3.17:1.)
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -115,6 +119,8 @@ const settle = () => new Promise((done) => setTimeout(done, 0));
   asks[0].onOk({ jn_reason: ' Booked twice ' }); await settle();
   ok(asks[0].title === '[Reverse this journal?]' && written[0].body.kind === 'reverse' && written[0].body.body.entry_id === 'entry-000001' && written[0].body.body.reason === 'Booked twice', 'Reverse asks first, then sends the entry and the reason');
   ok(said[0] === 'refused in the server words', 'a refused reversal is said in the server\'s words');
+
+  ok(root.CBJournalChoose.chosen(journals).length === 51, 'with no client or month chosen every row read is shown');
 
   console.log('journals-reading: ' + pass + ' ok, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
