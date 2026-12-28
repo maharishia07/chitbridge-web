@@ -41,10 +41,10 @@ const read = (p) => fs.readFileSync(p, 'utf8');
 const rel = (p) => path.relative(ROOT, p).replace(/\\/g, '/');
 
 /** the text with the insides of comments and of '...' / "..." literals blanked (same length, so offsets keep): a word followed by ( inside a CSS string or a comment is not a call */
-const maskCache = new Map();
+const maskCache = new Map(); /* no ceiling: the functions alone filled the 5000 it had, and every whole file asked for after that was masked again for each unit (325 of 431 s on a box, 28 Dec 2026) */
 function maskText(src) {
   if (maskCache.has(src)) return maskCache.get(src);
-  const res = maskRaw(src); if (maskCache.size < 5000) maskCache.set(src, res); return res;
+  const res = maskRaw(src); maskCache.set(src, res); return res;
 }
 function maskRaw(src) {
   const out = src.split(''); const n = src.length; let i = 0;
