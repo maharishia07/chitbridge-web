@@ -200,7 +200,7 @@
     var owner = view.o.mode === 'owner';
     return [
       { id: 'details', tid: 'ba-details', label: words('Details'), run: openDetails },
-      { id: 'review', tid: 'ba-review', label: words('Mark reviewed'), when: function (r) { return !owner && !r.cost_hidden && r.state === 'waiting_review'; }, run: askReview },
+      { id: 'review', tid: 'ba-review', label: words('Mark reviewed'), when: function (r) { return !owner && r.state === 'waiting_review' && !r.cost_hidden; }, run: askReview },
       { id: 'accept', tid: 'ba-accept', label: words('Accept'), when: function (r) { return mayAccept(owner, r); }, run: function (r) { askAccept([r]); } },
       { id: 'back', tid: 'ba-back-row', label: words('Send back'), when: function (r) { return !!OPEN[r.state]; }, run: openSendBack }
     ];
