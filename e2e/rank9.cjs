@@ -112,7 +112,10 @@ const refused = (r, code, words) => json(r, 403, { code, error: words, message: 
     {
       const { ctx, p } = await open('owner', '#/tb', '[data-testid="tb-balanced"]', { width, tb: [LINE.never, LINE.none_by_date, LINE.not_shared] });
       const t = await line(p);
-      ok(/not yet signed off against the bank statement\./.test(t) && /No sign-off on or before this date/.test(t) && /not shared with you/.test(t), width + ' · P9.4 / P9.4b / not shared, each in words: ' + t);
+      /* a never-signed account with a line of its own gets the short chip on that line; its full sentence is the chip's title */
+      const chip = p.locator('[data-testid="bv-tb-bank-open-acc-1500"]');
+      const said = (await chip.innerText().catch(() => '')) + ' / ' + (await chip.getAttribute('title', { timeout: 2000 }).catch(() => ''));
+      ok(/^Not signed off yet \/ .*not yet signed off against the bank statement\./.test(said) && /No sign-off on or before this date/.test(t) && /not shared with you/.test(t), width + ' · P9.4 / P9.4b / not shared, each in words: ' + said + ' · ' + t);
       await p.screenshot({ path: path.join(SHOTS, 'rank9-unsigned-' + width + '.png') });
       await ctx.close();
     }
