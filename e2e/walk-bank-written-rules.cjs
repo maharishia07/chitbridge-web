@@ -29,6 +29,7 @@ const READS = {
   '/api/books/periods': () => books.periods([]),
   '/api/books/accounts': () => ({ accounts: ACCOUNTS }),
   '/api/books/dues': () => books.dues([]),
+  '/api/books/events': () => books.eventsAnswer({ events: [], picks: { mode: ['cash', 'bank'], expense_class: [{ role: 'bank_charges', code: '6090', name: 'Bank charges' }], income_class: [] } }),
   '/api/books/ledger/1500': (S, range) => books.ledger('1500', 'Bank', [], Object.assign({ opening_minor: 12320000, closing_minor: 12320000 }, range)),
   '/api/books/ledger/debtors': (S, range) => books.ledger('debtors', 'Sundry debtors', [], Object.assign({ opening_minor: 0, closing_minor: 0 }, range)),
   '/api/books/bank/rail': (S, range) => Object.assign({ currency: 'INR', me: 'Fixture Shop', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: [], parties: [], may: { ask: { ok: true } } }, range),
@@ -238,6 +239,91 @@ const walk = async (w) => {
     if (question) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
     const kept = await page.inputValue('[data-testid="bkp-post-limit"]').catch(() => '');
     return { ok: quiet && question && kept === '50', saw: JSON.stringify({ quiet, question, kept }) };
+  });
+  /* every way out of a window: untouched it goes without a question; with something typed or chosen it asks, and Stay keeps it */
+  const clickMenu = async () => {
+    const at = await page.locator('[data-view]:visible:not([data-view="bank"]):not([data-view="bankrules"])').first().boundingBox();
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  };
+  const windowWays = {
+    escape: () => page.keyboard.press('Escape'),
+    x: () => page.click('#acc_sheet .mx'),
+    dimmed: () => page.mouse.click(10, 10),
+    back: async () => { await page.evaluate(() => history.pushState(history.state, '', location.href)); await page.evaluate(() => history.back()); },
+    menu: clickMenu /* a window is modal: the press on the menu lands on the dimmed page */
+  };
+  const everyWay = async (openIt, type, typedNow) => {
+    const saw = {};
+    for (const [way, leave] of Object.entries(windowWays)) {
+      await openIt();
+      await leave(); await settle(page);
+      const quiet = !(await has(page, '#cb_confirm[open]'));
+      await openIt();
+      await type();
+      const typed = await typedNow();
+      await leave();
+      const question = await asked();
+      if (question) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
+      saw[way] = { quiet, question, kept: question && (await typedNow()) === typed };
+    }
+    await openIt();
+    let before = browserAsked;
+    await page.reload();
+    const quiet = browserAsked === before;
+    await load(page, w.base);
+    await openIt();
+    await type();
+    before = browserAsked;
+    await page.reload();
+    saw.reload = { quiet, question: browserAsked === before + 1 };
+    return { ok: Object.values(saw).every((one) => one.quiet && one.question && one.kept !== false), saw: JSON.stringify(saw) };
+  };
+  await w.step('R11', 'the rule window opened from the Bank rules page asks by every way out once something is typed, also after a condition is added', async () => {
+    S.on = true; S.written = [];
+    const openNew = async () => {
+      await page.goto(w.base + '/accounts.html#bankrules');
+      await page.reload();
+      await page.click('[data-testid="bkp-new-out"]', { timeout: 20000 });
+      await page.waitForSelector('[data-testid="bkw-value1"]', { timeout: 8000 });
+    };
+    const typedNow = () => page.inputValue('[data-testid="bkw-value1"]').catch(() => '');
+    const plain = await everyWay(openNew, () => page.locator('[data-testid="bkw-value1"]').pressSequentially('paper'), typedNow);
+    await openNew();
+    await page.locator('[data-testid="bkw-value1"]').pressSequentially('paper');
+    await page.click('[data-testid="bkw-add"]'); /* the rows are drawn again with the typed word as painted */
+    await page.keyboard.press('Escape');
+    const redrawn = await asked();
+    if (redrawn) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
+    return { ok: plain.ok && redrawn, saw: plain.saw + ' · after adding a condition ' + redrawn };
+  });
+  await w.step('R12', 'the Add sheet (the statement preview) asks by every way out once something is chosen or typed', async () => {
+    const FIELD = '#bks_lines select:visible, #bks_lines input[type="text"]:visible, #bks_lines input:not([type]):visible';
+    const openSheet = async () => {
+      await page.goto(w.base + '/accounts.html#bank');
+      await page.reload();
+      await load(page, w.base);
+      await openRow(page, 2);
+      await page.locator('[data-testid="bank-add"]:visible').first().click({ timeout: 8000 });
+      await page.waitForSelector('[data-testid="bank-sheet-lines"] .bd-row', { timeout: 10000 });
+    };
+    const field = () => page.locator(FIELD).first();
+    const type = async () => {
+      if ((await field().evaluate((el) => el.tagName)) === 'SELECT') await field().selectOption({ index: 1 });
+      else await field().pressSequentially('paper');
+      await settle(page);
+    };
+    return everyWay(openSheet, type, () => field().inputValue().catch(() => ''));
+  });
+  await w.step('R13', 'the amount window of posting by itself asks by every way out, Back and reload too, once an amount is typed', async () => {
+    S.on = true; S.posting = true;
+    S.written = [{ id: 'a0000000-0000-4000-8000-000000000009', side: 'out', on: true, general: false, when: { match: 'all', text: [{ field: 'description', op: 'has', value: 'sms alert' }] }, answer: { type: 'expense', class: 'bank_charges' } }];
+    const openAmount = async () => {
+      await page.goto(w.base + '/accounts.html#bankrules');
+      await page.reload();
+      await page.click('[data-testid="bkp-post-on"]', { timeout: 20000 });
+      await page.waitForSelector('[data-testid="bkp-post-limit"]', { timeout: 8000 });
+    };
+    return everyWay(openAmount, () => page.locator('[data-testid="bkp-post-limit"]').pressSequentially('50'), () => page.inputValue('[data-testid="bkp-post-limit"]').catch(() => ''));
   });
   if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
 };

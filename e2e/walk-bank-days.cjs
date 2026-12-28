@@ -106,6 +106,75 @@ function mountBoard() {
     }
     await ctx.close();
   }
+  /* leaving the group window with a line unticked: every way out asks and Stay keeps the tick; untouched, none asks */
+  {
+    const ctx = await b.newContext({ viewport: { width: 1366, height: 900 }, locale: 'en-AU', timezoneId: 'Australia/Sydney', serviceWorkers: 'block' });
+    await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+    await ctx.route('**/api/**', (route) => {
+      const r = C.wrap(route, 'walk-bank-days'), p = new URL(r.request().url()).pathname;
+      const body = p === '/api/entities/me' ? { entity: { display_name: 'Sample Couriers', currency_code: 'AUD' } } : C.example(r.request().method() + ' ' + p);
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    });
+    await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', JSON.stringify(s)); } catch (_) {} }, SESSION);
+    const p = await ctx.newPage();
+    let browserAsked = 0;
+    p.on('pageerror', (e) => threw.push(e.message));
+    p.on('dialog', (question) => { if (question.type() === 'beforeunload') browserAsked++; question.accept().catch(() => {}); });
+    const tick = () => p.locator('[data-testid="bank-group-line"]').first();
+    const openIt = async () => {
+      await p.goto(srv.url('/accounts.html#bank'));
+      await p.reload();
+      await p.waitForFunction(() => !!window.CBLate, null, { timeout: 20000 });
+      await p.evaluate(() => window.CBLate.ready());
+      await p.waitForTimeout(800);
+      await p.evaluate(mountBoard);
+      await p.click('#days_host [data-testid="bank-group"]');
+      await tick().waitFor({ timeout: 20000 });
+      await p.waitForTimeout(600);
+    };
+    const asked = () => p.waitForSelector('#cb_confirm[open]', { timeout: 4000 }).then(() => true, () => false);
+    const clickMenu = async () => {
+      const at = await p.locator('[data-view]:visible:not([data-view="bank"])').first().boundingBox();
+      await p.mouse.click(at.x + at.width / 2, at.y + at.height / 2); /* the window is modal: the press lands on the dimmed page */
+    };
+    const ways = {
+      escape: () => p.keyboard.press('Escape'),
+      x: () => p.click('[data-testid="ledger-window-close"]'),
+      dimmed: () => p.mouse.click(5, 5),
+      back: async () => { await p.evaluate(() => history.pushState(history.state, '', location.href)); await p.evaluate(() => history.back()); },
+      menu: clickMenu
+    };
+    const saw = {};
+    try {
+      for (const [way, leave] of Object.entries(ways)) {
+        await openIt();
+        await leave(); await p.waitForTimeout(600);
+        const quiet = !(await p.locator('#cb_confirm[open]').count());
+        await openIt();
+        await tick().uncheck();
+        await p.waitForTimeout(300);
+        await leave();
+        const question = await asked();
+        if (question) await p.click('#cb_confirm [data-testid="confirm-cancel"]');
+        await p.waitForTimeout(400);
+        saw[way] = { quiet, question, kept: question && !(await tick().isChecked().catch(() => true)) };
+      }
+      await openIt();
+      let before = browserAsked;
+      await p.reload();
+      const quiet = browserAsked === before;
+      await openIt();
+      await tick().uncheck();
+      before = browserAsked;
+      await p.reload();
+      saw.reload = { quiet, question: browserAsked === before + 1 };
+      for (const [way, one] of Object.entries(saw)) ok(one.quiet && one.question && one.kept !== false, 'group window left by ' + way + ': ' + JSON.stringify(one));
+    } catch (failure) {
+      ok(false, 'the leave steps stopped: ' + String(failure && failure.message).slice(0, 300) + ' · so far ' + JSON.stringify(saw));
+      await p.screenshot({ path: path.join(SHOTS, 'bank-days-leave-stopped.png') }).catch(() => {});
+    }
+    await ctx.close();
+  }
   ok(...C.finish());
   ok(threw.length === 0, 'no page error' + (threw.length ? ': ' + threw.slice(0, 3).join(' | ') : ''));
   await b.close();
