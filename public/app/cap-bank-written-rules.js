@@ -96,7 +96,9 @@ function bkwRead() {
 }
 const bkwRowsHtml = (match) => WRITTEN.conds.map((cond, at) => bkwCondRow(cond, at, match)).join('');
 function bkwDrawRows() {
-  document.getElementById('bkw_rows').innerHTML = bkwRowsHtml(bkwField('bkw_match'));
+  const rows = document.getElementById('bkw_rows');
+  rows.innerHTML = bkwRowsHtml(bkwField('bkw_match'));
+  if (rows.querySelectorAll) rows.querySelectorAll('input').forEach((box) => { const held = box.value; box.defaultValue = ''; box.value = held; }); /* a redraw is not a save: what a box holds still asks before the window goes */
 }
 function bkwShape() {
   bkwRead();

@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+/**
+ * e2e/walk-bank-leave-lines.cjs — leaving the answers given to a bank line, and the posting limit: untouched, no question; with something typed or chosen, a question, and Stay keeps it.
+ *   L3 the Add sheet (X, Escape, dimmed, Back, reload) · L4 the answers under a line on the Bank page (Back, menu, reload) · L2 the amount window of posting by itself
+ *   Module paths the page loads at runtime: '/app/cap-bank-sheet.js' · '/app/cap-bank-rules-post.js'
+ *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-bank-leave-lines.cjs [--show]
+ */
+'use strict';
+const W = require('./lib/walk.cjs');
+const L = require('./lib/bank-leave.cjs');
+
+const walk = async (w) => {
+  const { page } = w, P = await L.start(w);
+  const FLOW = '[data-testid="bd-flow"]', ADD = '[data-testid="bank-add"]';
+
+  /** the charge's row open (it may be open already) */
+  const openLine = async () => {
+    await P.settle();
+    if (!(await page.locator(FLOW, { hasText: '23.60' }).count())) await page.click('[data-testid="bank-row-s0"] [data-caret]', { timeout: 4000 });
+    await page.waitForSelector(FLOW + ', ' + ADD, { timeout: 6000 });
+  };
+  /** the account box of a place: reached by "Something else", then "Name the party or account yourself" */
+  const accountIn = (root) => {
+    const box = () => page.locator(root + ' select[data-act="acct"]:visible').first();
+    return {
+      value: () => box().inputValue({ timeout: 1000 }).catch(() => ''),
+      type: async () => {
+        for (const act of ['flowmore', 'flowown']) {
+          if (await box().count()) break;
+          const press = page.locator(root + ' [data-act="' + act + '"]:visible').first();
+          if (await press.count()) { await press.click({ timeout: 4000 }); await P.settle(); }
+        }
+        await box().selectOption({ index: 1 }, { timeout: 4000 });
+        await P.settle();
+      }
+    };
+  };
+
+  const inSheet = accountIn('#bks_lines');
+  const openSheet = async () => {
+    if (await page.locator('[data-testid="bank-sheet-lines"]').isVisible().catch(() => false)) return;
+    await openLine();
+    if (!(await P.has(ADD))) await page.locator('[data-act="flowmore"]').first().click({ timeout: 4000 });
+    await page.locator(ADD).first().click({ timeout: 6000 });
+    await page.waitForSelector('[data-testid="bank-sheet-lines"] .bd-row', { timeout: 10000 });
+  };
+  await w.step('L3', 'the Add sheet: every way out', () =>
+    P.everyWay({ ways: P.ofWindow('#acc_sheet .mx'), shut: '[data-testid="bank-sheet-lines"]', open: async () => { await P.load(); await openSheet(); }, again: openSheet, type: inSheet.type, value: inSheet.value }));
+
+  const underLine = accountIn('[data-testid="bank-list"]');
+  const lineAgain = async () => { if (!(await P.has('[data-testid="bank-list"]'))) await P.load(); await openLine(); };
+  await w.step('L4', 'the answers under a line on the Bank page: Back, the menu, reload', () =>
+    P.everyWay({ ways: P.onPage, open: async () => { await P.load(); await openLine(); }, again: lineAgain, type: underLine.type, value: underLine.value }));
+
+  const amount = () => page.locator('[data-testid="bkp-post-limit"]').first();
+  const openAmountWindow = async () => {
+    if (await amount().isVisible().catch(() => false)) return;
+    await page.click('[data-testid="bkp-post-on"]', { timeout: 8000 });
+    await amount().waitFor({ timeout: 8000 });
+  };
+  await w.step('L2', 'the amount window of posting by itself: every way out', () =>
+    P.everyWay({
+      ways: P.ofWindow('#acc_sheet .mx'), shut: '[data-testid="bkp-post-limit"]',
+      open: async () => { await P.fresh('#bankrules'); await page.waitForSelector('[data-testid="bkp-post-on"]', { timeout: 15000 }); await openAmountWindow(); },
+      again: openAmountWindow, type: () => amount().pressSequentially('50'), value: () => amount().inputValue({ timeout: 1000 }).catch(() => '')
+    }));
+
+  if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
+};
+walk.opts = { viewport: { width: 1366, height: 900 } };
+W.run('bank-leave-lines', walk);
