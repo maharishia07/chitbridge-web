@@ -401,7 +401,8 @@ body.bk-on #bkl_bank>.cbl{flex:1 1 auto;min-height:0}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 /* The Add to your books sheet (app/cap-bank-sheet.js, lines painted by app/bank-preview-ui.js): the lines are rows that stack at phone width — tokens only */
-#bks_say:empty{display:none}
+#bks_say:empty,#bkw_say:empty{display:none}
+#bkw_say{flex-basis:100%}.mfoot:has(#bkw_say:not(:empty)){flex-wrap:wrap}
 .bks-lines{min-height:0;max-height:calc(100vh - 260px);overflow:auto}
 .bks-lines .bd-confirm{position:sticky;top:0;z-index:3;margin:0 0 6px;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
 .bks-lines .bd-group td{padding:4px 8px;background:var(--sub)}

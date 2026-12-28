@@ -24,7 +24,7 @@ async function bkwSend(change) {
   try {
     await api('booksBankRulesSave', { body: { conditions: [change] } });
   } catch (failure) {
-    toast(bkrNotKept(failure));
+    bkwSay(bkrNotKept(failure));
     return false;
   }
   if (BK.tab === 'bankrules') {
@@ -147,7 +147,8 @@ function bkwFieldsHtml(line, kept) {
     '';
 }
 function bkwFootHtml() {
-  return '<button data-cbsid="CMP003" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button><button data-cbsid="BKS029-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button>';
+  return '<div class="pe-bad" id="bkw_say" data-testid="bkw-say" role="alert"></div>' +
+    '<button data-cbsid="CMP003" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button><button data-cbsid="BKS029-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button>';
 }
 /** what a kept rule asks for, in words */
 function bkwWhenWords(when) {
@@ -229,17 +230,17 @@ function bkwWhen() {
   bkwRead();
   const when = { match: bkwField('bkw_match'), text: WRITTEN.conds.filter((cond) => !BKW_INTO[cond.what] && cond.v).map((cond) => ({ field: cond.what, op: cond.how, value: cond.v })) },
     others = WRITTEN.conds.filter((cond) => BKW_INTO[cond.what]);
-  if (when.match === 'any' && new Set(others.map((cond) => cond.what)).size < others.length) return { why: tx('With "any condition", use one line for the amount, the day and the bank account.') };
+  if (when.match === 'any' && new Set(others.map((cond) => cond.what)).size < others.length) return { why: tx('With "any condition", use one line for the amount, the day and the bank account.'), at: 'bkw_match' };
   others.forEach((cond) => BKW_INTO[cond.what](when, cond));
   return { when };
 }
 /** what was chosen under "post to" → { given } for the engine, or { why } when a choice is missing */
 function bkwGiven() {
   const chosen = bkwField('bkw_post').split('|');
-  if (!chosen[1]) return { why: tx('Choose what the rule posts.') };
+  if (!chosen[1]) return { why: tx('Choose what the rule posts.'), at: 'bkw_post' };
   const given = { kind: chosen[0], account: chosen[1] };
   if (chosen[0] === 'transfer' || !document.getElementById('bkw_tax')) return { given };
-  if (!bkwField('bkw_tax')) return { why: tx('Say the tax kind the rule posts with.') };
+  if (!bkwField('bkw_tax')) return { why: tx('Say the tax kind the rule posts with.'), at: 'bkw_tax' };
   return { given: Object.assign(given, { tax_kind: bkwField('bkw_tax') }) };
 }
 /** the answer chosen, composed by the engine as for any line → { answer } or { why } */
@@ -249,14 +250,26 @@ function bkwAnswer(line) {
   const pack = CBRegulation.resolve({ country: bkbCountry() }),
     made = CBBankEntry.eventOfAnswer(chosen.given, !line.in, pack, bkwEngineOpts()); /* the entry's kind words and ids only: the figures are each line's own */
   const answer = made && made.event ? bkrFlatAnswer({ event: JSON.parse(JSON.stringify(made.event)) }) : null;
-  return answer ? { answer } : { why: (made && made.why) || tx('This answer cannot be kept as a rule.') };
+  return answer ? { answer } : { why: (made && made.why) || tx('This answer cannot be kept as a rule.'), at: 'bkw_post' };
+}
+/** a refusal while the rule window is open stands inside it, above its buttons, and the cursor goes to the box it is about (a message on the page lies under an open window); with no window it is said on the page */
+function bkwSay(words, at) {
+  const node = document.getElementById('bkw_say');
+  if (!node) return void (words && toast(words));
+  node.textContent = words;
+  const box = at && document.getElementById(at);
+  if (!box) return;
+  box.setAttribute('aria-invalid', 'true');
+  box.focus();
+  box.addEventListener('change', () => { node.textContent = ''; box.removeAttribute('aria-invalid'); }, { once: true });
 }
 /** keep what the box holds as a written rule; what is missing or refused is said to the person */
 async function bkwSave() {
   const line = WRITTEN.line,
     said = bkwWhen(),
     made = said.why ? said : bkwAnswer(line);
-  if (made.why) return toast(made.why);
+  bkwSay('');
+  if (made.why) return bkwSay(made.why, made.at);
   const id = WRITTEN.id || crypto.randomUUID(),
     took = await bkwSend({ act: 'save', id, side: line.in ? 'in' : 'out', when: said.when, answer: made.answer, pack: bkrPackStamp() });
   if (!took) return;
