@@ -177,9 +177,12 @@ function bflBarHtml(rows, shown) {
   const invoice = bflInvoiceHtml(asks.length);
   const inWords = moneyIn ? '<p class="bfl-money-in" data-testid="bank-flow-money-in">' + bkstE(tx('Money in: answer on the line')) + '</p>' : '';
   const blocker = typeof bankAddBlocker === 'function' ? bankAddBlocker() : null; /* a question about the statement is open: greyed, with its words, never a press that only answers with a toast */
+  return '<div class="bfl-bar" data-testid="bank-flow-bar">' + inWords + common + invoice + '<div class="bfl-foot"><span data-testid="bank-flow-picked">' + bkstE(words) + '</span><span data-testid="bank-flow-in">' + bkstE(tx('Money in')) + ' <b>' + money(sums.in) + '</b></span><span data-testid="bank-flow-out">' + bkstE(tx('Money out')) + ' <b>' + money(sums.out) + '</b></span>' + need + bflCommonPressHtml(takes.length) + bflAcceptHtml(ticked, needs, blocker) + '</div></div>';
+}
+/** the bar's one Accept: greyed when nothing is ticked, while posting and while a question about the statement is open; the main press once nothing still needs an answer */
+function bflAcceptHtml(ticked, needs, blocker) {
   const ready = ticked.length && !needs.length && !blocker;
-  return '<div class="bfl-bar" data-testid="bank-flow-bar">' + inWords + common + invoice + '<div class="bfl-foot"><span data-testid="bank-flow-picked">' + bkstE(words) + '</span><span data-testid="bank-flow-in">' + bkstE(tx('Money in')) + ' <b>' + money(sums.in) + '</b></span><span data-testid="bank-flow-out">' + bkstE(tx('Money out')) + ' <b>' + money(sums.out) + '</b></span>' + need + bflCommonPressHtml(takes.length) +
-    '<button type="button" data-cbsid="CMP005" class="' + (ready ? 'bkp-pri' : 'bks-btn') + '" data-testid="bank-flow-accept"' + (ticked.length && !bulkSheet().posting && !blocker ? '' : ' disabled') + (blocker ? ' title="' + bkstE(blocker.words) + '"' : '') + ' onclick="bflAccept()">' + bkstE(ticked.length ? txf('Accept {count}', { count: ticked.length }) : tx('Accept')) + '</button></div></div>';
+  return '<button type="button" data-cbsid="CMP005" class="' + (ready ? 'bkp-pri' : 'bks-btn') + '" data-testid="bank-flow-accept"' + (ticked.length && !bulkSheet().posting && !blocker ? '' : ' disabled') + (blocker ? ' title="' + bkstE(blocker.words) + '"' : '') + ' onclick="bflAccept()">' + bkstE(ticked.length ? txf('Accept {count}', { count: ticked.length }) : tx('Accept')) + '</button>';
 }
 /** the server's note on the last lines added (a tax invoice word it did not keep): it stays on that month until the next Accept */
 function bflNoteHtml(key) {
@@ -224,7 +227,7 @@ function bflRestHtml(month) {
  * own blocks, no new question. '' when nothing is pending, for a seat that may not write, and before the month's statement is read.
  */
 function bflGateHtml(account, month, tab) {
-  if (tab === 'statements' || tab === 'months' || bkbReadOnly() || !bkbMayAct() || BFL_SIGHT.blind) return '';
+  if (['statements', 'months'].includes(tab) || bkbReadOnly() || !bkbMayAct() || BFL_SIGHT.blind) return '';
   if (typeof bghPrimed !== 'function' || !bghPrimed(account) || !bflPageHolds(month)) return '';
   const asked = bankOpeningHtml() || bankAddBlockerButton('bank-flow-gate');
   return asked ? '<div data-testid="bank-flow-gate">' + asked + '</div>' : '';
