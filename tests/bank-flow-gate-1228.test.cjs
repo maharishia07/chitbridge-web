@@ -33,4 +33,20 @@ const firm = { bankOpeningSaved: () => null, bkbActing: () => true };
 vm.createContext(firm);
 vm.runInContext(cut(source('cap-bank-opening.js'), 'bankOpeningOffer') + ';this.offer=bankOpeningOffer;', firm);
 assert.strictEqual(firm.offer(100, 0).offer, null);
+/* what is left is exactly the opening's own difference and no line is open: the sentence says what is missing and who records it; else nothing, and the usual sentence stands */
+const missing = {
+  bankStatedOpening: () => ({ minor: 1000000 }), bankBooksOpening: () => 0, bankLineCounts: () => ({ toAdd: 0, waiting: 0 }), brApart: (a, b) => Math.abs(a - b),
+  bankStoreOpenLines: () => 0, bankStoreLinesUnread: () => false, bankOpeningSaved: () => null, booksStartOf: () => '2026-11-01', peOwner: () => false,
+  BANK_PAGE: { parsed: { from: '2026-11-01' } }, bkbFig: (minor) => 'A$' + (minor / 100).toFixed(2), txf: (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k])
+};
+vm.createContext(missing);
+vm.runInContext(cut(source('cap-bank-opening.js'), 'bankOpeningMissingWords') + ';this.said=bankOpeningMissingWords;', missing);
+assert.strictEqual(missing.said(1000000), 'The books have no opening balance for this account. The owner records A$10000.00 under Opening balances; then this month can be signed off.');
+assert.strictEqual(missing.said(999999), '', 'not exactly the opening: not guessed');
+missing.peOwner = () => true;
+assert.ok(/\. Record A\$10000\.00 under Opening balances/.test(missing.said(-1000000)));
+missing.bankOpeningSaved = () => ({ figure: 'A$1.00' }); missing.bankBooksOpening = () => 100;
+assert.ok(/opens at A\$10000\.00; your books show A\$1\.00/.test(missing.said(999900)));
+missing.bankStoreOpenLines = () => 1;
+assert.strictEqual(missing.said(999900), '', 'a line is open: the usual sentence');
 console.log('ok bank-flow-gate-1228');
