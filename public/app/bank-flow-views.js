@@ -93,8 +93,8 @@ function bflShow(which) {
 const BFL_CHOICES = [['answer', 'To answer'], ['later', 'For later'], ['answered', 'Answered']];
 /** the month's OTHER kept statements that still have lines to answer, or were never counted: the step shows one statement at a time; '' read id = the page cannot tell which is shown, so nothing is said */
 function bflOthers() {
-  const account = typeof bhtAccount === 'function' ? bhtAccount() : null, now = account ? bankHubNow() : null;
-  if (!account || !now.readId || typeof bkcFilesOver !== 'function') return [];
+  const account = typeof bhtAccount === 'function' ? bhtAccount() : null, now = account && typeof bankHubNow === 'function' ? bankHubNow() : null;
+  if (!now || !now.readId || typeof bkcFilesOver !== 'function') return [];
   return bkcFilesOver(account, now.month).filter((file) => file.id !== now.readId && (file.open_lines > 0 || file.open_lines === null));
 }
 /** each of them said, with the one press that reads it */
