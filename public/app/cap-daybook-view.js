@@ -358,12 +358,12 @@
     var width = oneRow() ? 96 : 132; /* the "Reversal" chip's width; the account names get the rest of the room */
     return [Object.assign({}, chips[0], { prio: 1, keep: true, w: width, maxw: width, minw: width, html: true, cell: function (entry) { return '<span class="dbr-proof">' + chips.map(function (chip) { return chip.cell(entry); }).join('') + '</span>'; } })];
   }
-  /** the bill's number in the opened entry, as the link that opens its sheet: a narrow list drops the Document column, so the number must not stand there only */
-  function billLine(entry, label) {
+  /** the bill's number in the opened entry, as the link that opens its sheet, at every width (cap-books.js bkDvNextCell): a narrow list drops the Document column */
+  function billLine(entry) {
     var source = entry.source || {}, tid = 'db-src-open-' + entry.entry_no, day = source.kind === 'day';
     if (day ? !(source.bills && source.bills.length) : !source.chit_id) return ''; /* nothing to open: no line */
     var link = day ? root.bkDayBillsLink(source, tid) : root.bkBillPart(source, tid);
-    return link ? '<div class="sub" data-testid="db-open-doc">' + root.esc(label) + ' · ' + link + '</div>' : '';
+    return link ? '<div class="sub" data-testid="db-open-doc">' + root.esc(root.tx(root.docWordOfSide(''))) + ' · ' + link + '</div>' : '';
   }
   /** the declared list, redrawn as one row an entry; its own saved columns and grouping (key 'daybook-rows'), so the old view's choices do not fold into it */
   function options(declared, currency) {
@@ -376,7 +376,7 @@
     var rest = declared.columns.filter(function (column) { return !taken[column.key]; });
     var list = Object.assign({}, declared, { key: 'daybook-rows', view: 'grid', columns: shown.concat(rest), defaultCols: shown.map(function (column) { return column.key; }), group: group(declared.group), total: total, readAllFirst: true, formOf: declared.key });
     var opened = declared.next; /* what the row only says on hover stands in the opened row too (a keyboard or a finger has no hover); who made it is said there already (bkPostedByHTML) */
-    if (opened) list.next = function (entry, ctx) { return '<div class="sub" data-testid="db-all-words">' + root.esc(reason(entry)) + '</div>' + billLine(entry, byKey.bill ? byKey.bill.label : '') + opened(entry, ctx); };
+    if (opened) list.next = function (entry, ctx) { return '<div class="sub" data-testid="db-all-words">' + root.esc(reason(entry)) + '</div>' + opened(entry, ctx); };
     delete list.gist;
     delete list.gistHtml;
     delete list.gistTid;
@@ -385,5 +385,5 @@
   root.CBDayRows = { on: on, side: side, options: options };
   /* the page declares its Day book once (cap-books.js bkDvMount); the one-row form is asked for at each mount of it */
   if (root.CBList && root.CBList.reform) root.CBList.reform('daybook', function (declared) { return on() ? options(declared, root.BK.dv.r.currency) : declared; });
-  root.CBDayView = { topRow: topRow, journalRows: journalRows, mount: mount, gist: gist, html: html, filter: filter, rows: rows, follow: follow, askLine: askLine, classLine: classLine, mode: mode, view: view, markCut: markCut, onTap: onTap, tableCols: tableCols, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
+  root.CBDayView = { topRow: topRow, journalRows: journalRows, mount: mount, gist: gist, html: html, filter: filter, rows: rows, follow: follow, askLine: askLine, classLine: classLine, mode: mode, view: view, markCut: markCut, onTap: onTap, tableCols: tableCols, billLine: billLine, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
 })(typeof window !== 'undefined' ? window : globalThis);
