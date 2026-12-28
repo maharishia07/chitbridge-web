@@ -1,7 +1,7 @@
 /* cap-bank-opening-missing.js — the sentence and the owner's button when what a signed month still lacks is the opening balance: no line is open and the difference is the opening question's own.
  * OWNS      bankOpeningMissingWords (the words, or '') · bankOpeningMissingDoor (the owner's "Enter the opening balance" beside them) · bankOpeningMissingOwner (who may record an opening)
  *           bankEarlierWords / bankEarlierHtml (an earlier kept statement is not in the books yet, so no opening is offered for this one)
- * CALLED BY public/accounts.html (script tag, beside cap-bank-opening.js); cap-bank-store.js bankStoreDifferenceWords and bank-flow.js (steps 3 and 4) call them at run time; the functions are global
+ * CALLED BY public/accounts.html (script tag, after cap-bank.js; nothing here runs while the files load); cap-bank-store.js bankStoreDifferenceWords and bank-flow.js (steps 3 and 4) call them at run time; the functions are global
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS014
  * OWNER     cb-finance
