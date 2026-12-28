@@ -50,7 +50,7 @@ let kept = { files: [october] };
 const earlier = { bhtBankState: () => ({ data: kept }) };
 vm.createContext(earlier);
 const views = source('bank-flow-views.js');
-vm.runInContext(views.split('\n').filter((one) => one.startsWith('const bflWaits'))[0] + '\n' + cut(views, 'bflEarlierWaiting') + ';this.waiting=bflEarlierWaiting;', earlier);
+vm.runInContext(views.split('\n').filter((one) => one.startsWith('const bflFileWaits'))[0] + '\n' + cut(views, 'bflEarlierWaiting') + ';this.waiting=bflEarlierWaiting;', earlier);
 const account = { account_id: 'a1' };
 assert.strictEqual(earlier.waiting(account, '2026-11-01', '2026-07-01'), october);
 assert.strictEqual(earlier.waiting(account, '2026-11-01', '2026-11-01'), null, 'before the books start: in the opening already');

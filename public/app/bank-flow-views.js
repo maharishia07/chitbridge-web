@@ -95,10 +95,10 @@ const BFL_CHOICES = [['answer', 'To answer'], ['later', 'For later'], ['answered
 function bflOthers() {
   const account = typeof bhtAccount === 'function' ? bhtAccount() : null, now = account && typeof bankHubNow === 'function' ? bankHubNow() : null;
   if (!now || !now.readId || typeof bkcFilesOver !== 'function') return [];
-  return bkcFilesOver(account, now.month).filter((file) => file.id !== now.readId && bflWaits(file));
+  return bkcFilesOver(account, now.month).filter((file) => file.id !== now.readId && bflFileWaits(file));
 }
 /** a kept statement with lines to answer, or never counted: the one test of "not all in the books" */
-const bflWaits = (file) => file.open_lines > 0 || file.open_lines === null;
+const bflFileWaits = (file) => file.open_lines > 0 || file.open_lines === null;
 /**
  * The oldest kept statement of this account that ends before `from` and is not all in the books (waits, and is not signed off); one that ends before the books start is in the opening already. null when none, or
  * when the page has not read the list of kept statements (then nothing is said).
@@ -107,7 +107,7 @@ function bflEarlierWaiting(account, from, start) {
   const data = typeof bhtBankState === 'function' ? bhtBankState().data : null;
   if (!account || !data || !from) return null;
   const files = typeof bkhKept === 'function' ? bkhKept(data) : data.files;
-  const waits = files.filter((file) => file.account_id === account.account_id && String(file.period_to || '') && String(file.period_to) < String(from) && !(start && String(file.period_to) < String(start)) && bflWaits(file) && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file)));
+  const waits = files.filter((file) => file.account_id === account.account_id && String(file.period_to || '') && String(file.period_to) < String(from) && !(start && String(file.period_to) < String(start)) && bflFileWaits(file) && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file)));
   return waits.sort((a, b) => String(a.period_to).localeCompare(String(b.period_to)))[0] || null;
 }
 /** each of them said, with the one press that reads it */
