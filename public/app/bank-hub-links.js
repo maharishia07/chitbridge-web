@@ -61,11 +61,11 @@ function bankLinkBack() {
   const place = BANK_RETURN.place;
   BANK_RETURN.place = null;
   if (!place) return bkTab('bank');
-  const hub = BANK_HUB;
-  hub.acct = place.acct;
-  hub.tab = place.tab;
-  hub.month = place.month;
+  BANK_HUB.acct = place.acct;
+  BANK_HUB.tab = place.tab;
+  BANK_HUB.month = place.month;
   bkTab('bank');
+  bhtKeepAddress(); /* the view wrote the page's name alone: the account page's own address again */
 }
 /** the Ledger's bkTab also paints the return bar: wrapped once here, so the Ledger's own file is untouched */
 if (typeof bkTab === 'function' && !bkTab.bhlWrapped) {

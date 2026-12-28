@@ -126,7 +126,7 @@ function bflReadOther(button) {
   const read = () => {
     now.pick = file.id;
     const first = String(file.period_from || '').slice(0, 7), last = String(file.period_to || '').slice(0, 7);
-    if (now.month < first || now.month > last) now.month = last; /* a statement of another month of the shown one: its own month */
+    if (now.month < first || now.month > last) bhtSetMonth(last); /* a statement of another month of the shown one: its own month */
     BFL_PICK.key = ''; /* ticks and answers laid on the other statement's lines do not carry over */
     return bghReadFile(file, account).then(() => (now.tab !== 'needs' && typeof bflStep === 'function' ? bflStep(account.code, 'needs', now.month) : undefined)).catch((failure) => bkQuiet('bank-flow-other', failure));
   };

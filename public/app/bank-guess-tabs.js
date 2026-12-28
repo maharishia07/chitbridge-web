@@ -181,11 +181,7 @@ async function bghReadFile(file, account) {
   const place = bhtPlace();
   if (!place.acct) return;
   bankHomeShow();
-  try {
-    history.replaceState(null, '', '#bank/acct/' + encodeURIComponent(place.acct) + '/' + place.tab); /* the reader wrote its own month address on the way: the page is the account's again, so is its address */
-  } catch (failure) {
-    bkQuiet('bank-hub-history', failure);
-  }
+  bhtKeepAddress(); /* the reader wrote its own month address on the way: the page is the account's again, so is its address */
 }
 /** the "Read the lines" button: the same read, pressed by hand */
 async function bghLoad(button) {

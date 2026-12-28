@@ -12,13 +12,31 @@
 'use strict';
 const BANK_HUB = { acct: null, tab: 'statements', month: '' }; /** the one way another file reads it */ function bankHubNow() { return BANK_HUB; }
 const BHT_TABS = [['statements', 'Statements'], ['guessed', 'Guessed'], ['needs', 'Needs you'], ['all', 'All lines'], ['months', 'Months']];
+/** the open account page's address: account, tab, and the month when one is open, so a reload, Back and a copied link come back to that month */
+const bhtAddress = () => '#bank/acct/' + encodeURIComponent(BANK_HUB.acct) + '/' + BANK_HUB.tab + (BANK_HUB.month ? '/' + BANK_HUB.month : '');
+/** the month an address names when the account has it; '' for a malformed one or one it does not have */
+const bhtMonthNamed = (account, named) => (/^\d{4}-(0[1-9]|1[0-2])$/.test(named) && !(bkhCellOf(account, named) || { missing: true }).missing ? named : '');
+/** bring the address of the open account page in step, in place (no history entry); nothing once the account page or the Bank is left, so a late answer writes nothing */
+function bhtKeepAddress() {
+  if (!BANK_HUB.acct) return;
+  try {
+    if (/^#\/?bank(\/|$)/.test(location.hash || '#bank')) history.replaceState(null, '', bhtAddress());
+  } catch (failure) {
+    bkQuiet('bank-hub-history', failure);
+  }
+}
+/** set the month of the open account page, the address with it */
+function bhtSetMonth(month) {
+  BANK_HUB.month = month;
+  bhtKeepAddress();
+}
 /** open an account's page at a tab (and a month), with a browser history entry of its own */
 function bankHubShow(code, tabName, month) {
   BANK_HUB.acct = String(code);
   BANK_HUB.tab = BHT_TABS.some((one) => one[0] === tabName) ? tabName : 'statements';
   BANK_HUB.month = month || '';
   try {
-    history.pushState({ bh: 1 }, '', '#bank/acct/' + encodeURIComponent(BANK_HUB.acct) + '/' + BANK_HUB.tab);
+    history.pushState({ bh: 1 }, '', bhtAddress());
   } catch (failure) {
     bkQuiet('bank-hub-history', failure);
   }
@@ -40,11 +58,7 @@ function bankHubNoNeeds(code) {
 /** the open account page changes tab in place */
 function bhtMoveTo(tabName) {
   BANK_HUB.tab = tabName;
-  try {
-    history.replaceState(null, '', '#bank/acct/' + encodeURIComponent(BANK_HUB.acct) + '/' + tabName);
-  } catch (failure) {
-    bkQuiet('bank-hub-history', failure);
-  }
+  bhtKeepAddress();
   bankStmtPaint();
 }
 /** a press on a tab of the page already open */
@@ -63,15 +77,17 @@ function bankHubBack() {
 }
 /** the browser's Back and Forward over the page's own addresses */
 function bankHubRoute() {
-  const route = /^#\/?bank\/acct\/([^/]+)\/([a-z]+)$/.exec(location.hash || '');
-  if (route && bkhAccountByCode(decodeURIComponent(route[1]))) {
+  const hash = location.hash || '', route = /^#\/?bank\/acct\/([^/]+)\/([a-z]+)(?:\/([^/]*))?$/.exec(hash);
+  const account = route && bkhAccountByCode(decodeURIComponent(route[1]));
+  if (account) {
     BANK_HUB.acct = decodeURIComponent(route[1]);
-    BANK_HUB.tab = route[2];
+    BANK_HUB.month = route[3] ? bhtMonthNamed(account, route[3]) : '';
+    BANK_HUB.tab = route[3] !== undefined && !BANK_HUB.month ? 'statements' : route[2]; /* a month that cannot be opened: the month choice, never another month */
     bankStmtPaint();
     if ({ guessed: 1, needs: 1, all: 1 }[BANK_HUB.tab]) bhtAutoRead(); /* FW3-02 a (walk 22 Dec): a reload on a lines tab reads the newest file once, as opening the page does; bghReadFile gives the address back to the account page, so the reader's own address no longer takes it over */
     return;
   }
-  if (BANK_HUB.acct && !/^#\/?bank\//.test(location.hash || '')) bankHubBack();
+  if (BANK_HUB.acct && !/^#\/?bank\//.test(hash)) bankHubBack();
 }
 window.addEventListener('popstate', bankHubRoute);
 /** the account and tab the page is open on (read by the guessed-lines reader, which does not own BANK_HUB) */

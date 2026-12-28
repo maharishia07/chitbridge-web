@@ -73,11 +73,7 @@ function bgrBackToPage() {
   const place = bhtPlace();
   if (!place.acct) return;
   bankHomeShow();
-  try {
-    history.replaceState(null, '', '#bank/acct/' + encodeURIComponent(place.acct) + '/' + place.tab);
-  } catch (failure) {
-    bkQuiet('bank-row-history', failure);
-  }
+  bhtKeepAddress();
 }
 /** Add this line: ONLY this line is posted, the books are read again (the open invoices with them), then the next line that needs you opens */
 async function bgrAdd() {

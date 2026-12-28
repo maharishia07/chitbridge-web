@@ -404,7 +404,7 @@ function bflMonthHtml(data, account) {
 /** a door that names no month: the newest statement's */
 function bflNameMonth(data, account) {
   if (bankHubNow().month || bankHubNow().tab === 'statements') return;
-  bankHubNow().month = String((bhtNewestFile(account) || {}).period_to || bkhThisMonth()).slice(0, 7);
+  bhtSetMonth(String((bhtNewestFile(account) || {}).period_to || bkhThisMonth()).slice(0, 7));
 }
 /** one account's page: the month when one is named, else the account */
 function bflAccountPage(data, account) {
