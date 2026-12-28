@@ -226,13 +226,13 @@ function bankStoreSignOff(btn) {
   if (!bankStoreState.view.brs || !bankStoreState.view.brs.ok || bankStoreState.mode !== 'server') return toast(tx('Signing off starts after the next update'));
   if (bankStoreLinesUnread()) return toast(bankStoreUnreadWords()); /* a press that survives a repaint is refused too: the lines were never read (BNK-new-8) */
   if (typeof bkbActRefusal === 'function' && bkbActRefusal()) return toast(bkbActRefusal());
-  if (bankStoreDifferenceWords()) return toast(bankStoreDifferenceWords()); /* RW-04: a press that survives a repaint (the second statement of a month) is refused on the LIVE view's difference, the same words the greyed button carries */
-  const body = bankStoreBody();
+  if (bankStoreDifferenceWords()) return toast(bankStoreDifferenceWords()); if (typeof bankOtherWords === 'function' && bankOtherWords()) return toast(bankOtherWords()); /* RW-04: a press that survives a repaint (the second statement of a month) is refused on the LIVE view's difference, the same words the greyed button carries */
+  const body = bankStoreBody(); bankStoreState.refused = null;
   return CBAction.run(btn, () => api('booksBankStatements', { body }), {
     key: 'bank-signoff:' + bankStoreState.view.acct,
     confirm: bankStoreAsk(body),
     failed: tx('Could not sign off'),
-    onFail: (words, failure) => bswFailed(body.account, body.period_to, failure) || toast(words), /* control g: the Months row AND the press say the api's Suspense words; anything else is said in the usual message, never silent */
+    onFail: (words, failure) => bswFailed(body.account, body.period_to, failure) || (typeof bankSignRefused === 'function' ? bankSignRefused(btn, body, words, failure) : toast(words)), /* control g: the Months row AND the press say the api's Suspense words; anything else is said in the usual message, never silent */
     outcome: (reply) => {
       if (typeof bswForget === 'function') bswForget(body.account, body.period_to);
       bankStoreState.statements = [(reply && reply.statement) || body].concat(bankStoreState.statements);
@@ -424,7 +424,7 @@ function bankStoreSignDisabled(notReady, signed) {
   if (differenceWords) return ' disabled aria-disabled="true" title="' + bksE(differenceWords) + '"';
   if (signed && !bankStoreSignedStale()) return ' disabled title="' + bksE(tx('This month is already signed off')) + '"'; /* R6-12: a signed month is not offered again unless the books moved */
   if (bankStoreLinesUnread()) return ' disabled aria-disabled="true" title="' + bksE(bankStoreUnreadWords()) + '"';
-  const unread = bankStoreMissingWords();
+  const unread = bankStoreMissingWords() || (typeof bankOtherWords === 'function' ? bankOtherWords() : ''); /* or another statement of the month still has lines (bank-signoff-other.js) */
   if (unread) return ' disabled aria-disabled="true" title="' + bksE(unread) + '"'; /* MSC-030: a listed line with no amount is not agreed, whatever the figures say */
   const open = bankStoreOpenLines();
   return open ? ' disabled title="' + bksE(txf('{n} statement lines are neither matched nor explained: match, add or explain them first', { n: open })) + '"' : '';
@@ -438,7 +438,7 @@ function bankStoreSignControl(signed, notReady) {
     ' onclick="bankStoreSignOff(this)">' +
     bksE(tx(signed ? 'Sign off again — the books changed since' : 'Sign off this reconciliation')) /* signed here means the books moved: the unmoved case returned above */ +
     '</button>' +
-    (bankStoreDifferenceWords() && !notReady && !(typeof bankOpeningFacts === 'function' && bankOpeningFacts()) ? /* W-50: the opening question above says the mismatch; not again here */ '<span class="pe-note" data-testid="bank-signoff-why">' + bksE(bankStoreDifferenceWords()) + '</span>' : '')
+    (bankStoreDifferenceWords() && !notReady && !(typeof bankOpeningFacts === 'function' && bankOpeningFacts()) ? /* W-50: the opening question above says the mismatch; not again here */ '<span class="pe-note" data-testid="bank-signoff-why">' + bksE(bankStoreDifferenceWords()) + '</span>' : '') + (typeof bankSignExtraHtml === 'function' ? bankSignExtraHtml() : '')
   );
 }
 /** the Sign off button, drawn only when the difference is nil (the band asks for it then); greyed with the reason while the record is not set up. Its slot is repainted after a sign-off */

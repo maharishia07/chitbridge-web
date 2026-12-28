@@ -106,14 +106,16 @@ function bflOtherHtml() {
     return '<p class="pe-warn" role="status" data-testid="bank-flow-other">' + bkstE(words) + ' <button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-flow-other-read" data-file="' + bkstE(file.id) + '" onclick="bflReadOther(this)">' + bkstE(tx('Answer that statement')) + '</button></p>';
   }).join('');
 }
-/** read the other statement through the one reader, and keep to it; unsent answers on the shown one ask first */
+/** read a named statement through the one reader, keep to it and go to its lines; unsent answers on the shown one ask first */
 function bflReadOther(button) {
-  const account = bhtAccount(), now = bankHubNow(), file = account && bkcFilesOver(account, now.month).filter((one) => one.id === button.getAttribute('data-file'))[0];
+  const account = bhtAccount(), now = bankHubNow(), file = account && BKST.data && BKST.data.files.filter((one) => one.account_id === account.account_id && one.id === button.getAttribute('data-file'))[0];
   if (!file) return;
   const read = () => {
     now.pick = file.id;
+    const first = String(file.period_from || '').slice(0, 7), last = String(file.period_to || '').slice(0, 7);
+    if (now.month < first || now.month > last) now.month = last; /* a statement of another month of the shown one: its own month */
     BFL_PICK.key = ''; /* ticks and answers laid on the other statement's lines do not carry over */
-    return bghReadFile(file, account).catch((failure) => bkQuiet('bank-flow-other', failure));
+    return bghReadFile(file, account).then(() => (now.tab !== 'needs' && typeof bflStep === 'function' ? bflStep(account.code, 'needs', now.month) : undefined)).catch((failure) => bkQuiet('bank-flow-other', failure));
   };
   return typeof CBUnsaved !== 'undefined' && CBUnsaved.leave ? CBUnsaved.leave(read) : read();
 }

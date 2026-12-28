@@ -1,0 +1,81 @@
+'use strict';
+// @type: unit
+/**
+ * bank-signoff-other-1228.test.cjs - a month is not signed off while ANOTHER of its statements has lines to answer (28 Dec 2026): the button and the press both ask; a refusal from the server stays readable.
+ * OWNS      (1) earlier or later statement open, or never counted, holds; both answered and one statement only do not; next month's does not; (2) the button is closed with visible words and the press that
+ *           reads that statement, and a press that survives a repaint sends nothing; (3) a server refusal stays under the button with its code, until the next press.
+ * CALLED BY node tests/bank-signoff-other-1228.test.cjs
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ */
+const path = require('path'), fs = require('fs'), vm = require('vm'), assert = require('assert');
+const load = (rel) => vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', rel), 'utf8'), { filename: rel });
+const account = { account_id: 'a1', code: '1500' };
+const file = (id, from, to, open) => ({ id, account_id: 'a1', period_from: from, period_to: to, open_lines: open });
+const said = [], sent = [];
+let spec = null;
+globalThis.txf = (text, params) => String(text).replace(/\{(\w+)\}/g, (all, name) => (params && params[name] != null ? params[name] : all));
+globalThis.tx = (text) => text;
+globalThis.txn = (one, many, count, params) => globalThis.txf(count === 1 ? one : many, Object.assign({ count }, params));
+globalThis.bkDate = (iso) => iso;
+globalThis.bkstE = globalThis.bksE = (text) => String(text);
+globalThis.toast = (words) => said.push(words);
+globalThis.BKST = { data: { files: [] } };
+globalThis.BANK_HUB = { readId: 'late' };
+globalThis.window = { addEventListener() {} };
+globalThis.bkhAccountByCode = () => account;
+globalThis.bflReadOther = () => {};
+load('cap-bank-chart.js');
+load('bank-signoff-other.js');
+load('cap-bank-store.js');
+const state = vm.runInThisContext('bankStoreState');
+Object.assign(state.view, { acct: '1500', stmtAcct: '1500', from: '2026-11-16', to: '2026-11-30', brs: { ok: true, difference_minor: 0 }, ledgerRaw: {}, parsed: null });
+state.mode = 'server';
+const late = file('late', '2026-11-16', '2026-11-30', 0);
+const held = (...others) => {
+  BKST.data.files = [late, ...others];
+  return vm.runInThisContext('bankOtherWords()');
+};
+
+assert.strictEqual(held(file('early', '2026-11-01', '2026-11-15', 3)), 'Another statement of this month has 3 lines to answer: 2026-11-01 to 2026-11-15.');
+Object.assign(state.view, { from: '2026-11-01', to: '2026-11-15' });
+BANK_HUB.readId = 'early';
+BKST.data.files = [file('early', '2026-11-01', '2026-11-15', 0), file('after', '2026-11-16', '2026-11-30', 1)];
+assert.ok(vm.runInThisContext('bankOtherWords()').includes('has 1 line to answer: 2026-11-16 to 2026-11-30.'));
+Object.assign(state.view, { from: '2026-11-16', to: '2026-11-30' });
+BANK_HUB.readId = 'late';
+assert.ok(held(file('early', '2026-11-01', '2026-11-15', null)).includes('is not counted yet'), 'never counted is not zero');
+assert.strictEqual(held(file('early', '2026-11-01', '2026-11-15', 0)), '');
+assert.strictEqual(held(), '');
+assert.strictEqual(held(file('next', '2026-12-01', '2026-12-31', 7)), '');
+console.log('ok  only another statement of the same month with lines to answer holds');
+
+held(file('early', '2026-11-01', '2026-11-15', 3));
+const disabled = vm.runInThisContext('bankStoreSignDisabled'), control = vm.runInThisContext('bankStoreSignControl');
+assert.ok(disabled(false, '').includes('disabled') && disabled(false, '').includes('has 3 lines to answer'));
+const drawn = control('', false);
+assert.ok(drawn.includes('data-testid="bank-signoff-why-other"') && drawn.includes('data-testid="bank-signoff-other-read" data-file="early"'));
+globalThis.bkbBound = () => true;
+globalThis.api = () => sent.push('post');
+globalThis.CBAction = { run: (button, fn, options) => { spec = options; return fn(); } };
+const press = vm.runInThisContext('bankStoreSignOff');
+press(null);
+assert.strictEqual(sent.length, 0);
+assert.ok(said.pop().includes('has 3 lines to answer'));
+console.log('ok  the button is closed with the words and the press; a press sends nothing');
+
+held(file('early', '2026-11-01', '2026-11-15', 0));
+assert.strictEqual(disabled(false, ''), '');
+globalThis.bswFailed = () => false;
+globalThis.bankStoreBody = () => ({ account: '1500', period_to: '2026-11-30' });
+globalThis.bankStoreAsk = () => ({});
+press(null);
+assert.strictEqual(sent.length, 1);
+let under = '';
+const button = { isConnected: true, getAttribute: () => null, parentNode: { querySelectorAll: () => [] }, insertAdjacentHTML: (where, html) => { under = html; } };
+press(button);
+spec.onFail('Could not sign off', { code: 'BANK_SIGNOFF_PAST_STATEMENT', message: 'The statement ends earlier.' });
+assert.ok(under.includes('role="alert"') && under.includes('data-cb-error-code="BANK_SIGNOFF_PAST_STATEMENT"') && under.includes('The statement ends earlier.'));
+assert.ok(control('', false).includes('The statement ends earlier.'), 'it stays after a repaint');
+press(button);
+assert.ok(!control('', false).includes('The statement ends earlier.'), 'gone at the next press');
+console.log('ok  a refusal stays on the page with its code until the next press');
