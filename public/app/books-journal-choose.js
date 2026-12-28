@@ -25,6 +25,7 @@
   function monthOf(row) { return String(row.date || '').slice(0, 7); }
   /** a choice that no row read now carries is let go: the chooser would show "All" while the list stayed filtered to nothing */
   function prune(rows) {
+    if (!rows.length) return; /* nothing listed (nothing read yet, or a tab with no journal) hides nothing: the choice is kept */
     if (held.client && !rows.some(function (row) { return row.client.entity_id === held.client; })) held.client = '';
     if (held.month && !rows.some(function (row) { return monthOf(row) === held.month; })) held.month = '';
   }

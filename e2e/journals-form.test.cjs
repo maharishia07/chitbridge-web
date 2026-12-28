@@ -23,6 +23,8 @@ function choosers() {
   client.value = 'b';
   client.onchange();
   ok(root.CBJournalChoose.chosen([row('a', '2026-12-01'), row('b', '2026-12-02')]).length === 1, 'the chosen client is shown');
+  root.CBJournalChoose.chosen([]);
+  ok(root.CBJournalChoose.chosen([row('a', '2026-12-01'), row('b', '2026-12-02')]).length === 1, 'a list drawn with nothing in it keeps the choice');
   ok(root.CBJournalChoose.chosen([row('a', '2026-12-01')]).length === 1, 'under a tab without that client the choice is let go, not shown as All over an empty list');
 }
 
