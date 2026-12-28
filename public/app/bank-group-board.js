@@ -318,7 +318,7 @@ function bgbMoved() {
 }
 /** UNSAVED-LEAVE-2 (as UNS-REAL-3 on a single line): that answer asks before the side menu, Back, reload or a client switch drops it. ONE registration by its key (a repaint replaces it), read only while the window is on screen. While Accept is adding the lines the answer is being sent, not lost: nothing is asked (reload and tab close during a run ask through the runner's own guard). */
 function bgbHoldLeave() {
-  if (typeof CBUnsaved !== 'undefined' && CBUnsaved.form) CBUnsaved.form({ key: 'bank-group', dirty: () => bgbMoved() && !bgbPosting() && !!document.querySelector('[data-testid="bank-group-window"], dialog[data-pop="POP224"][open]') });
+  if (typeof CBUnsaved !== 'undefined' && CBUnsaved.form) CBUnsaved.form({ key: 'bank-group', dirty: () => bgbMoved() && !bgbPosting() && !!(document.querySelector('[data-testid="bank-group-window"]') || document.querySelector('dialog[data-pop="POP224"][open]')) });
 }
 /** the button that adds: off with its reason; in the window it stays pressable, so a press can say why */
 function bgbAcceptButton(group, sets, ok) {
