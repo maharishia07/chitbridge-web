@@ -313,7 +313,8 @@ function bgbWhyNot(sets, busy) {
 /** the person's own answer on the open group that no Accept has sent yet: an account or a tax kind they chose, a line unticked, or where the unticked ones go. The group's own suggestion is ours, not work. */
 function bgbMoved() {
   const guessed = (GROUP_BOARD.guess || BGB_NO_ANSWER).account;
-  return !!GROUP_BOARD.open && (GROUP_BOARD.kindBy === 'person' || GROUP_BOARD.account !== guessed || bgbOddCount() > 0 || GROUP_BOARD.move !== 'none');
+  const onBoard = !!GROUP_BOARD.open && (GROUP_BOARD.kindBy === 'person' || GROUP_BOARD.account !== guessed || bgbOddCount() > 0 || GROUP_BOARD.move !== 'none');
+  return onBoard || (typeof bwnMoved === 'function' && bwnMoved()); /* the same group open as the payments window keeps its ticks there (bank-window.js) */
 }
 /** UNSAVED-LEAVE-2 (as UNS-REAL-3 on a single line): that answer asks before the side menu, Back, reload or a client switch drops it. ONE registration by its key (a repaint replaces it), read only while the window is on screen. While Accept is adding the lines the answer is being sent, not lost: nothing is asked (reload and tab close during a run ask through the runner's own guard). */
 function bgbHoldLeave() {
@@ -440,6 +441,8 @@ const bgbUnique = (items) => [...new Map(items.map((item) => [item.key, item])).
 function bgbRunTimer() {
   return GROUP_BOARD.win ? setInterval(bgwProgressPaint, 250) : GROUP_BOARD.pickedOnly ? setInterval(bwnLater, 500) : 0;
 }
+/** what a run has added is no longer unsaved work in the payments window */
+const bgbTaken = (keys) => { if (typeof bwnSent === 'function') bwnSent(keys); };
 /** the run after Yes: one runner, one post for both sets; the lines left for later are not in it. The calendar view stays open with its picks cleared, so what was left is read where it was picked */
 async function bgbRun(keys) {
   BULK.keys = keys;
@@ -452,6 +455,7 @@ async function bgbRun(keys) {
   } finally {
     if (moving) clearInterval(moving);
   }
+  bgbTaken(keys);
   const stay = GROUP_BOARD.pickedOnly || (typeof bgcPicking === 'function' && bgcPicking(GROUP_BOARD));
   const pickedSince = Object.fromEntries(Object.keys(GROUP_BOARD.sel || {}).filter((picked) => keys.indexOf(picked) < 0).map((picked) => [picked, true])); /* the owner may go on picking while a run adds lines: those picks stay */
   Object.assign(GROUP_BOARD, stay ? { sel: pickedSince, odd: {}, move: 'none', dropped: 0 } : Object.assign({ open: '', odd: {}, move: 'none', sel: {}, seen: '', as: 'lines' }, BGB_NO_LIMITS));

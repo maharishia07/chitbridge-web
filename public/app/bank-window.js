@@ -11,7 +11,19 @@
  */
 'use strict';
 /* key = the open group ('' = shut); off = ordinary lines unticked by hand; held = held lines ticked by hand; holds = "I hold a tax invoice"; invoice = the lines the dry run would ask one for */
-const BANK_WIN = { key: '', label: '', off: {}, held: {}, shown: [], holds: false, later: false, invoice: { sign: '', keys: {} }, reply: null };
+const BANK_WIN = { key: '', label: '', off: {}, held: {}, shown: [], holds: false, later: false, invoice: { sign: '', keys: {} }, reply: null, kept: '' };
+/** the person's own choices in the window, as one text: lines unticked, held lines ticked, Ask me later chosen, the tax invoice tick */
+const bwnChoices = (off, held, later, holds) => JSON.stringify([Object.keys(off).sort(), Object.keys(held).sort(), later, holds]);
+/** did the person change something in the open window that no Accept or Ask me later has taken yet (kept = what is already taken) */
+const bwnMoved = () => !!BANK_WIN.key && bwnChoices(BANK_WIN.off, BANK_WIN.held, BANK_WIN.later, BANK_WIN.holds) !== (BANK_WIN.kept || bwnChoices({}, {}, false, false));
+/** after a run or Ask me later: lines no longer listed are done with, and what was left unticked was left on purpose; a ticked held line the run could not add stays unsaved */
+function bwnSent(sent) {
+  if (!BANK_WIN.key) return;
+  const listed = new Set(bwnItems().map((item) => item.key));
+  if (sent.every((key) => listed.has(key))) return; /* nothing went through: the choices are still unsaved */
+  Object.keys(BANK_WIN.held).filter((key) => !listed.has(key)).forEach((key) => delete BANK_WIN.held[key]);
+  BANK_WIN.kept = bwnChoices(BANK_WIN.off, {}, false, BANK_WIN.holds);
+}
 const bwnOn = () => typeof bookForm === 'function' && (bookForm('bankwin') || bookForm('bankflow')); /* the payee window is part of the flow */
 /** the board's row under the switch: one pressable line, no button inside it; the lines that are no payee stand under One by one */
 function bwnRowHtml(group, head, bar) {
@@ -167,6 +179,7 @@ function bwnAskLater() {
   if (!account || bgbPosting()) return;
   picks.plain.concat(picks.held).forEach((key) => bgtLaterToggle(window.localStorage, bghPlace(account), bgbItem(key).ref));
   BANK_WIN.later = false;
+  bwnSent(picks.plain.concat(picks.held));
   bankStmtPaint();
   bwnRepaint();
 }
@@ -216,7 +229,7 @@ function bwnWindow() {
 }
 /** a row pressed: the window opens on that group's lines, every ordinary one ticked */
 async function bwnOpen(key) {
-  Object.assign(BANK_WIN, { key, label: key, flagged: null, off: {}, held: {}, shown: [], holds: false, later: false, leaving: false, invoice: { sign: '', keys: {} } });
+  Object.assign(BANK_WIN, { key, label: key, flagged: null, off: {}, held: {}, shown: [], holds: false, later: false, leaving: false, invoice: { sign: '', keys: {} }, kept: '' });
   Object.assign(groupBoardNow(), { open: key, wantWin: key, as: 'calendar', odd: {}, move: 'none', sel: {}, ran: [], over: '', limit: '', authorise: false, holds: false });
   try {
     await bwnWindow();
