@@ -390,8 +390,8 @@ async function bankRun() {
   BANK_PAGE.rail = rail;
   BANK_PAGE.loans = reads.loans;
   BANK_PAGE.lodged = reads.lodged;
-  BANK_PAGE.rec = await bankStoreLoad(BANK_PAGE);
-  BANK_PAGE.rules = (await bkrLoad()) || null; /* the book's own rules from the server; null = the device's (cap-bank-rules.js) */
+  const [rec, rules] = await Promise.all([bankStoreLoad(BANK_PAGE), bkrLoad()]); /* the kept marks and the book's own rules, asked together: neither reads the other */
+  BANK_PAGE.rec = rec; BANK_PAGE.rules = rules || null; /* rules null = the device's (cap-bank-rules.js) */
   bankExplain();
   bankBrs();
   bankPaint();
