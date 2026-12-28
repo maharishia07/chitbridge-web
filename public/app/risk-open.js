@@ -90,8 +90,16 @@
       body.innerHTML = head + bills(item, list, writers);
     } catch (error) {
       console.warn('risk: party bills not read', error);
-      body.innerHTML = head + '<p class="hint">' + writers.esc(writers.tx('The bills could not be read')) + '</p>';
+      body.innerHTML = head + billsUnread(writers, error);
+      var again = body.querySelector && body.querySelector('[data-rk-again]');
+      if (again) again.onclick = function () { party(item); };
     }
+  }
+  /** the bills did not come: what that means, why, and a Try again */
+  function billsUnread(writers, error) {
+    var said = typeof root.cbRefusalSaid === 'function' ? root.cbRefusalSaid(error, writers.tx('The bills could not be read')) : writers.tx('The bills could not be read');
+    var why = typeof root.errWhy === 'function' ? root.errWhy(error) : (error && error.message) || '';
+    return '<p class="hint">' + writers.esc(said) + (why ? '. ' + writers.esc(why) : '') + '</p><button type="button" class="btn" data-rk-again>' + writers.esc(writers.tx('Try again')) + '</button>';
   }
   /** a row of several amounts: each one, with its own way on */
   function several(row, at) {
