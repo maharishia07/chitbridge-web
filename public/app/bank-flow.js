@@ -360,7 +360,7 @@ const bflPageHolds = (month) => String(bankPageNow().from || '').slice(0, 7) <= 
 /** step 4: above a button that can be pressed, that bank and books agree (accepted drawing), with the balance when both have the same one (items not yet at the bank leave two, so none is named); '' otherwise */
 function bflAgreeHtml(drawn) {
   const worked = typeof bankStoreState !== 'undefined' && bankStoreState.view ? bankStoreState.view.brs : null;
-  if (!worked || !worked.ok || worked.difference_minor !== 0 || !/data-testid="bank-signoff"(?! disabled)/.test(drawn)) return '';
+  if (!worked || !worked.ok || worked.difference_minor !== 0 || !/data-testid="bank-signoff"(?! disabled)/.test(drawn)) return ''; /* sum-ok: two zero tests of figures the reconciliation engine already worked out (cap-bank.js does the same for the sign-off); nothing is added up or counted, and no verdict field carries them */
   const balance = worked.gap_minor === 0 ? ' ' + bkbFig(worked.bank_balance_minor, (bankStoreState.view.ledgerRaw || {}).currency) : '';
   return '<p class="pe-note" data-testid="bank-flow-agree">' + bkstE(tx('Bank and books agree.') + balance) + '</p>';
 }
