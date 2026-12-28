@@ -176,9 +176,10 @@ function bflBarHtml(rows, shown) {
   const common = bflCommonHtml(takes.length);
   const invoice = bflInvoiceHtml(asks.length);
   const inWords = moneyIn ? '<p class="bfl-money-in" data-testid="bank-flow-money-in">' + bkstE(tx('Money in: answer on the line')) + '</p>' : '';
-  const ready = ticked.length && !needs.length;
+  const blocker = typeof bankAddBlocker === 'function' ? bankAddBlocker() : null; /* a question about the statement is open: greyed, with its words, never a press that only answers with a toast */
+  const ready = ticked.length && !needs.length && !blocker;
   return '<div class="bfl-bar" data-testid="bank-flow-bar">' + inWords + common + invoice + '<div class="bfl-foot"><span data-testid="bank-flow-picked">' + bkstE(words) + '</span><span data-testid="bank-flow-in">' + bkstE(tx('Money in')) + ' <b>' + money(sums.in) + '</b></span><span data-testid="bank-flow-out">' + bkstE(tx('Money out')) + ' <b>' + money(sums.out) + '</b></span>' + need + bflCommonPressHtml(takes.length) +
-    '<button type="button" data-cbsid="CMP005" class="' + (ready ? 'bkp-pri' : 'bks-btn') + '" data-testid="bank-flow-accept"' + (ticked.length && !bulkSheet().posting ? '' : ' disabled') + ' onclick="bflAccept()">' + bkstE(ticked.length ? txf('Accept {count}', { count: ticked.length }) : tx('Accept')) + '</button></div></div>';
+    '<button type="button" data-cbsid="CMP005" class="' + (ready ? 'bkp-pri' : 'bks-btn') + '" data-testid="bank-flow-accept"' + (ticked.length && !bulkSheet().posting && !blocker ? '' : ' disabled') + (blocker ? ' title="' + bkstE(blocker.words) + '"' : '') + ' onclick="bflAccept()">' + bkstE(ticked.length ? txf('Accept {count}', { count: ticked.length }) : tx('Accept')) + '</button></div></div>';
 }
 /** the server's note on the last lines added (a tax invoice word it did not keep): it stays on that month until the next Accept */
 function bflNoteHtml(key) {
@@ -217,6 +218,26 @@ function bflRestHtml(month) {
   const rest = bflRest({ total: bankPageNow().rows.map(bkbLineRow).filter((row) => String(row.date).slice(0, 7) === month && row.status !== 'books').length, inBooks: counts.inBooks, waiting: counts.waiting, opening: counts.opening, /* sum-ok: a count of the month's statement lines read on this device and not in the books */
     start: bkDate(booksStartOf()), apart: worked ? worked.gap_minor : null, left: worked ? worked.difference_minor : null, money: (minor) => bkbFig(minor, undefined), others: typeof bflOthers === 'function' ? bflOthers().length : 0 });
   return '<p class="pe-note" data-testid="bank-flow-all-in">' + bkstE(rest.words) + '</p>' + (rest.door && !bkbReadOnly() ? bankReviewButton('bank-flow-before-door', 'Enter the opening balance', 'bkp-pri', 'door') : '');
+}
+/**
+ * What still holds Add for the statement on the page, asked once under the steps of step 2 and step 3: the opening-balance question, else the statement check's own question with its Confirm; both are the page's
+ * own blocks, no new question. '' when nothing is pending, for a seat that may not write, and before the month's statement is read.
+ */
+function bflGateHtml(account, month, tab) {
+  if (tab === 'statements' || tab === 'months' || bkbReadOnly() || !bkbMayAct() || BFL_SIGHT.blind) return '';
+  if (typeof bghPrimed !== 'function' || !bghPrimed(account) || !bflPageHolds(month)) return '';
+  const asked = bankOpeningHtml() || bankAddBlockerButton('bank-flow-gate');
+  return asked ? '<div data-testid="bank-flow-gate" onclick="bflGateAnswered(event)">' + asked + '</div>' : '';
+}
+/** a press that answers on the spot draws the flow again (the reader's own repaint does not reach the account's page); Record asks first and comes back through bflGateRecorded */
+function bflGateAnswered(event) {
+  if (event.target.closest('[data-testid="bank-opening-go"], [data-testid="bank-flow-gate-confirm"]')) bankStmtPaint();
+}
+/** the opening balance was recorded from the flow: the statement is read again, then the page comes back to the same step (the order of Add this line) */
+async function bflGateRecorded() {
+  await bghReadSettled(bhtAccount());
+  bgrBackToPage();
+  bankStmtPaint();
 }
 /** step 2: the whole list with its ticks and the bar */
 function bflPickHtml(account, month) {

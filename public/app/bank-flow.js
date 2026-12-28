@@ -381,7 +381,7 @@ function bflBesideHtml(data, account, month) {
 }
 function bflMonthHtml(data, account) {
   const month = bankHubNow().month, tab = bflStepOf(bankHubNow().tab);
-  return '<div class="bfl" data-testid="bank-flow-month"><h3>' + bkstE(bkhMonthLong(month) + ' · ' + bkstAccountName(account)) + '</h3>' + bflBesideHtml(data, account, month) + bflStepsHtml(account, month, tab) + BFL_SLOT + bflStepBody(data, account, month, bankHubNow().tab) + '</div>';
+  return '<div class="bfl" data-testid="bank-flow-month"><h3>' + bkstE(bkhMonthLong(month) + ' · ' + bkstAccountName(account)) + '</h3>' + bflBesideHtml(data, account, month) + bflStepsHtml(account, month, tab) + BFL_SLOT + (typeof bflGateHtml === 'function' ? bflGateHtml(account, month, tab) : '') + bflStepBody(data, account, month, bankHubNow().tab) + '</div>';
 }
 /* ── the page ── */
 /** draw the flow into the Bank host: false when the switch is off or the box has not answered */

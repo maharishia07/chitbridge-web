@@ -263,7 +263,8 @@ async function bankAddCheck(parsed, code) {
 }
 /** the engine's items as lines: each warning in its words, then the ticks for what held (opening, then gap and overlap) */
 function bkaItemRows(items, openingKnown) {
-  const shown = items.filter((item) => item.level !== 'info'), named = (codes) => shown.some((item) => codes.indexOf(item.code) >= 0), rows = shown.map((item) => ({ good: false, words: item.why })),
+  const shown = items.filter((item) => item.level !== 'info'), named = (codes) => shown.some((item) => codes.indexOf(item.code) >= 0), rows = shown.map((item) => ({ good: false, words: String(item.why).replace(/\s*Say why before going on\.$/, '') })), /* at Keep nothing can be answered: the question is asked with the lines */
+   
     noLines = items.filter((item) => item.code === 'period_gap' && item.level === 'info')[0]; /* an info gap ("No bank lines between ...") is a good line in the engine's own words, never a stop */
   if (openingKnown && !named(['opening_not_books', 'opening_not_last_closing'])) rows.push({ good: true, words: tx('Opens where your books are.') });
   if (!named(['period_repeat', 'period_overlap', 'period_gap'])) rows.push({ good: true, words: noLines ? noLines.why : tx('No gap, no overlap with the files kept.') });

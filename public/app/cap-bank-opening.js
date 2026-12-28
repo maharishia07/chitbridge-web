@@ -36,6 +36,7 @@ function booksStartOf() {
 function bankOpeningOffer(stated, books) {
   const saved = bankOpeningSaved();
   if (saved === undefined || saved) return { offer: null, saved: saved || null }; /* an opening already set: said, never offered again; not read yet: nothing offered yet */
+  if (typeof bkbActing === 'function' && bkbActing()) return { offer: null, saved: null }; /* a firm acting for the shop: the api refuses it POST /opening, so it is never offered */
   const start = booksStartOf(),
     openingFacts = { statementOpeningMinor: Number(stated), booksOpeningMinor: Number(books), statementFrom: BANK_PAGE.parsed.from, lines: BANK_PAGE.parsed.lines, booksStart: start, today: bkToday(), statementCurrency: BANK_PAGE.stmtCur, booksCurrency: bkbAcctCur() },
     found = typeof CBBankOpening !== 'undefined' ? CBBankOpening.offerOf(openingFacts) : null;
@@ -81,7 +82,9 @@ function bankOpeningRecorded(reply) {
   BANK_PAGE.openingSavedKey = null;
   if (typeof BKSH !== 'undefined') { BKSH.carried = BKSH.ctl && BKSH.ctl.carry ? BKSH.ctl.carry() : null; BKSH.ctl = null; } /* ACC-518: the statement is read again without the lines the opening holds; the answers already given go back on the lines that remain */
   toast(txf('Saved as {no}.', { no: (reply && reply.entry_no) || '' }));
-  if (typeof bankRun === 'function') bankRun();
+  if (typeof bankRun !== 'function') return;
+  const read = bankRun();
+  if (typeof bflOn === 'function' && bflOn()) read.then(bflGateRecorded).catch((failure) => bkQuiet('bank-flow-recorded', failure));
 }
 /**
  * W-53: lines dated BEFORE the day the shop's opening balance stands on are already in that opening (its figure is the statement's running balance at that day): they are left off the Add list and the statement's opening becomes that running balance,
@@ -134,7 +137,7 @@ function bankCheckBlocker() {
   if (!item) return null;
   /* the books refuse a line dated in the future (POST /events: "That date is in the future.", seen on sit-x3), so confirming is only "go on with the others": it says so before the press */
   const confirmWords = () => (item.code === 'future_dated_lines' ? tx('The books do not take a line dated in the future, so it will not be added. Confirm to go on with the other lines.') : tx('Confirm it to go on.'));
-  return { words: [tx(item.why), item.code === 'opening_not_books' && typeof bankSoRemainderWords === 'function' ? bankSoRemainderWords() : '', confirmWords()].filter(Boolean).join(' '), offer: null, confirm: item.code };
+  return { words: [tx(item.why).replace(/\s*Say why before going on\.$/, ''), /* the page has no box for a reason: the answer is the Confirm */ item.code === 'opening_not_books' && typeof bankSoRemainderWords === 'function' ? bankSoRemainderWords() : '', confirmWords()].filter(Boolean).join(' '), offer: null, confirm: item.code };
 }
 /** ACC-447: the owner of the books ticks the question the statement check asked; the statement is read again and the page paints */
 function bankConfirmCheck(code) {
@@ -233,7 +236,7 @@ function bankOpeningSaved() {
 function bankOpeningAnswer(facts) {
   if (facts.offer) return '<button data-cbsid="BKS014-B69" type="button" class="act" data-testid="bank-opening-record" onclick="bankOpeningRecord()">' + bkbE(txf('Record {figure} as the opening balance on {start} (books start)', facts.offer)) + '</button> ' + bankReviewButton('bank-opening-use', 'Review first', 'act', 'use') + '' + (facts.offer.before ? '<span class="pe-note" data-testid="bank-opening-before">' + bkbE(txn('{count} line is dated before your books start: it is already in this figure, so it is not added again.', '{count} lines are dated before your books start: they are already in this figure, so they are not added again.', facts.offer.before)) + '</span>' : '');
   if (facts.needCurrency) return bankOpeningUnworkedHtml(true);
-  if (!facts.saved) return '';
+  if (!facts.saved || (typeof bkbActing === 'function' && bkbActing())) return ''; /* View opens the Opening balances page, which a firm's seat has not */
   return '<span data-testid="bank-opening-saved">' + bkbE(txf('Opening balance already set: {figure} on {date}', facts.saved)) + '</span> <button data-cbsid="BKS014-B68" type="button" class="act" data-testid="bank-opening-view" onclick="bkTab(&quot;opening&quot;)">' + bkbE(tx('View')) + '</button>';
 }
 /** the warnings above a parsed statement, in the shop's words: the engine's note that a bank's format is not confirmed is for its builders, so the shop is told what to do about it; W-17: a line dated after today is said */
