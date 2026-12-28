@@ -81,13 +81,20 @@ const bkhSignedAdd = (account, statement) => { BANK_HOME.signed[account.account_
 const bkhDayMs = (text) => Date.parse(String(text).slice(0, 10) + 'T00:00:00Z');
 /** the days a sign-off covers as moments { from, to }; a period without a start covers its end day only */
 const bkhSpanOf = (item) => ({ from: bkhDayMs(item.period_from || item.period_to), to: bkhDayMs(item.period_to) });
-/** FW3-02 (Fable walk 22 Dec): the days of one kept file are covered by the account's sign-offs TOGETHER (a union with no gap, so a statement signed month by month still counts) */
-function bkhDaysCovered(account, from, to) {
-  const spans = (BANK_HOME.signed[account.account_id] || []).map(bkhSpanOf).sort((x, y) => x.from - y.from);
-  let next = bkhDayMs(from);
-  spans.forEach((span) => { if (span.from <= next && span.to >= next) next = span.to + 86400000; });
-  return next > bkhDayMs(to);
+/** the bank itself says nothing lies between two signed statements: the later one opens on the exact figure the one before closed on (not zero, same currency). Source: the api's run rule, lib/bank-rec-log.js RUN_GAP_AT (FW4-03) */
+const bkhSameBalance = (before, item) => !!before && before.closing_bank_minor != null && item.opening_minor != null && Number(item.opening_minor) !== 0 && Number(item.opening_minor) === Number(before.closing_bank_minor) && (before.currency || null) === (item.currency || null);
+/** ⭐ HOW FAR the account's sign-offs TOGETHER reach from a day, without a gap: the first day (a UTC moment) they do not reach. bridged = also pass the days bkhSameBalance says hold nothing */
+function bkhReach(account, from, bridged) {
+  const rows = (BANK_HOME.signed[account.account_id] || []).slice().sort((x, y) => String(x.period_to).localeCompare(String(y.period_to)) || Number(x.seq) - Number(y.seq));
+  let next = from;
+  rows.map((item, index) => ({ item, before: rows[index - 1], span: bkhSpanOf(item) })).sort((x, y) => x.span.from - y.span.from).forEach(({ item, before, span }) => {
+    const joins = span.from <= next || (bridged && bkhSameBalance(before, item) && bkhDayMs(before.period_to) + 86400000 === next);
+    if (joins && span.to >= next) next = span.to + 86400000;
+  });
+  return next;
 }
+/** FW3-02 (Fable walk 22 Dec): the days of one kept file are covered by the account's sign-offs TOGETHER (a union with no gap, so a statement signed month by month still counts). Never bridged: days no sign-off covers are not a signed file */
+const bkhDaysCovered = (account, from, to) => bkhReach(account, bkhDayMs(from), false) > bkhDayMs(to);
 /** ⭐ THE ONE READER OF "is this statement signed": a KEPT file of the account, by its own days (never by a month name) */
 const bkhFileSigned = (account, file) => bkhDaysCovered(account, file.period_from, file.period_to);
 /** a sign-off of the account covers the month (the record's own word, by days) */
@@ -109,14 +116,12 @@ function bkhSignedIn(account, month) {
   const kept = bkhFilesOfMonth(account, month);
   return !kept || (kept.files.length === kept.ids.length && kept.files.every((file) => bkhFileSigned(account, file)));
 }
-/** the last day of a month the sign-offs together reach without a gap, when that is before the month's end; '' when the month is signed to its end, or no sign-off covers it (the question Period end asks: "signed off to") */
+/** the last day a month is signed to, when that is before the month's end; '' when it is signed to its end, or no sign-off covers it (the question Period end asks: "signed off to") */
 function bkhSignedShort(account, month) {
-  const spans = (BANK_HOME.signed[account.account_id] || []).filter((item) => bkhCovers(item, month)).map(bkhSpanOf).sort((x, y) => x.from - y.from);
-  if (!spans.length) return '';
-  const end = Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0);
-  let next = Math.max(bkhDayMs(month + '-01'), spans[0].from);
-  spans.forEach((span) => { if (span.from <= next && span.to >= next) next = span.to + 86400000; });
-  return next > end ? '' : new Date(next - 86400000).toISOString().slice(0, 10);
+  const starts = (BANK_HOME.signed[account.account_id] || []).filter((item) => bkhCovers(item, month)).map((item) => bkhSpanOf(item).from);
+  if (!starts.length) return '';
+  const next = bkhReach(account, Math.max(bkhDayMs(month + '-01'), Math.min(...starts)), true);
+  return next > Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0) ? '' : new Date(next - 86400000).toISOString().slice(0, 10);
 }
 /** the words for a signed month, for every place that says it: the place's own word, or "Signed off to {day}" */
 function bkhSignedSaid(account, month, whole) {
