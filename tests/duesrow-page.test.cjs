@@ -61,6 +61,19 @@ assert.strictEqual(rows.aheads({ side_net: { customer: { paid_ahead_minor: 50000
 assert.strictEqual(rows.aheads({ side_net: { customer: { paid_ahead_minor: 0 } } }, 'rcv', []), null);
 assert.strictEqual(rows.asCsv(all.slice(0, 1), 'rcv', ['Customer', 'Owed', 'Days late', 'Due'], (value) => String(value), (minor) => (minor / 100).toFixed(2)), 'Customer,Owed,Days late,Due\r\nMade-up Ferries,2450030.00,147,2026-08-02');
 
+/* a customer who owes is always a line, also without the split by age; and lines that are not the figures above are known to differ */
+const unsplit = rows.customers([
+  { party_id: '5', name: 'Made-up Chandler', side: 'customer', balance_minor: 8325000 },
+  party('6', 'Made-up Rigger', {}, { balance_minor: 700 }),
+  { party_id: '7', name: 'Made-up Prepaid', side: 'customer', balance_minor: -500 }
+], 'AUD');
+same(unsplit.map((row) => [row.id, row.owed, row.unaged]), [['5', 8325000, true], ['6', 700, true]], 'the amount is the server\'s; one paid ahead stays out');
+assert.strictEqual(rows.shown(unsplit, Object.assign({}, ask, { tile: 'not_due' }), 'AUD').length, 0, 'without a split a line stands under no age');
+assert.strictEqual(rows.apart(customers, tiles, 'AUD'), false);
+assert.strictEqual(rows.apart(unsplit, tiles, 'AUD'), true);
+assert.strictEqual(rows.apart([], tiles, 'AUD'), true, 'money above and no line under it');
+assert.strictEqual(rows.apart([], rows.tiles('rcv', [], {}, 'AUD'), 'AUD'), false, 'nothing above, nothing below');
+
 /* the switch word: off, the places are as they were; on, one page stands on the three views and the two twins leave the menu */
 const places = (words) => {
   const ctx = { window: {}, BK: { views: { dues: 'old dues', receivables: 'old receivables', payables: 'old payables' } }, bookForm: (word) => words.includes(word), document: { createElement: () => ({}), head: { appendChild: () => {} } }, Promise };
