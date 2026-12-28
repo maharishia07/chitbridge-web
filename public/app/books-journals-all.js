@@ -151,7 +151,7 @@
 
   function notes() {
     var said = view.why ? [view.why] : [];
-    if (view.held) said.push(words("Some journals are not shown: your firm's owner has not opened the figures to you") + '.');
+    if (view.held) said.push(root.txn('{count} client not shown: costs not shared with you', '{count} clients not shown: costs not shared with you', view.held, {}) + '.'); /* held_back counts clients: not shared with the firm, or not opened to this person */
     if (view.total > view.rows.length) said.push(words('Showing the first') + ' ' + view.rows.length + ' ' + words('of') + ' ' + view.total + '.');
     if (view.unreadable) said.push(view.unreadable + ' ' + words('clients could not be read.'));
     if (view.cut) said.push(view.cut + ' ' + words('clients have older journals than are listed here.'));
