@@ -162,7 +162,8 @@ function bghTabHtml(account, file, tabName) {
 /** the reader paints its lines in more than one step (the books' side arrives after the file); come back to the account page only once the lines are ready and have had a moment to finish painting, else a late paint takes the page over again */
 async function bghReadSettled(account) {
   for (let waited = 0; waited < 8000 && !bghPrimed(account); waited += 100) await new Promise((done) => setTimeout(done, 100));
-  await new Promise((done) => setTimeout(done, 400));
+  if (typeof BANK_PAGE !== 'undefined' && BANK_PAGE.primed) await BANK_PAGE.primed; /* the last paint of this reading (cap-bank.js bankRun) */
+  else await new Promise((done) => setTimeout(done, 400));
 }
 /** read a kept file into the page, then come back to the account's page with the lines on it (a failed read says so on the reader and leaves the page as it was) */
 async function bghReadFile(file, account) {
