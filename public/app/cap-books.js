@@ -2733,7 +2733,7 @@ function bkDvDefaultCols(cols) {
 }
 /** a Day book row's second line: its next-step words, and in the lines view its evidence chip (CMP062) */
 function bkDvNextCell(e, currency, ctx) {
-  return (window.CBDayView ? CBDayView.billLine(e) : '') + bkDvNext(e, currency, ctx.view === 'lines') + (ctx.view === 'lines' && BK.ev ? '<div data-testid="db-ev-' + esc(e.entry_no) + '" style="padding:4px 0">' + BK.ev.chip(e) + '</div>' : '');
+  return (window.CBDayView ? window.CBDayView.billLine(e) : '') + bkDvNext(e, currency, ctx.view === 'lines') + (ctx.view === 'lines' && BK.ev ? '<div data-testid="db-ev-' + esc(e.entry_no) + '" style="padding:4px 0">' + BK.ev.chip(e) + '</div>' : '');
 }
 /** THE ONE decision on crediting a sale's chit from the Day book: 'counter' (the till's return sheet takes it) · 'sent' (no door yet: the button is greyed and says why) · '' (not a live sale with a chit) */
 function bkDvCreditWay(entry) { var source = entry.source; return !source || source.kind !== 'bill' || !source.chit_id || entry.reversed_by || entry.reverses_entry_id || entry.event_type === 'reversal' ? '' : source.counter ? 'counter' : 'sent'; }
