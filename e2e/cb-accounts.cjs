@@ -90,16 +90,8 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     ok(k.fy && k.mo && k.dis && k.off === 0 && k.sw <= w, 'Packs ' + tag + ': year and month boxes are whole, nothing sideways');
     await p.screenshot({ path: path.join(SHOTS, 'packs-' + tag + '.png') });
   }
-  /* the Ledgers head folds its tools into ONE View chip at every width (foldHead), so the Columns gear is one step inside it */
-  const openCols = async (p, kind) => { const b = '[data-testid="cols-btn-' + kind + '"]'; if (!(await p.locator(b).isVisible())) await p.click('[data-testid="cbl-view-menu-' + kind + '"]'); await p.click(b); };
-  /* two or more head notes (the figures + a notice, or an agreed-up-to date) fold into ONE chip at every width: its popover holds them, so a check that reads a note opens the chip first */
-  const openNotes = async (p, kind, tid) => { await p.waitForSelector('[data-testid="' + tid + '"], [data-testid="cbl-notes-' + kind + '"]', { timeout: 8000 }); if (!(await p.locator('[data-testid="' + tid + '"]').isVisible())) await p.click('[data-testid="cbl-notes-' + kind + '"]'); await p.waitForSelector('[data-testid="' + tid + '"]', { timeout: 8000 }); };
+  const { LIST_BUTTON, ledgerTitle, ledgerSum, showList, openCols, openNotes } = require('./lib/cb-accounts-page.cjs');
   const width = (p) => p.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
-  /* the one-row Ledgers head (app/ledger-row.js): the open ledger's name stands in a box that can be typed in, the figures line shows its closing and holds the whole line as its tooltip, and ☰ in front of the name shows or hides the list */
-  const LIST_BUTTON = '[data-testid="lr-list"]';
-  const ledgerTitle = (p) => p.evaluate(() => { const name = document.querySelector('.cbl-title h1'), box = name && name.querySelector('[data-testid="lp-box"]'); return box ? box.value : ((name && name.textContent) || '').trim(); });
-  const ledgerSum = (p) => p.evaluate(() => { const line = document.querySelector('[data-testid="lg-sum"]'); return line ? (line.title || line.textContent).replace(/\s+/g, ' ').trim() : ''; });
-  const showList = async (p) => { if (await p.locator(LIST_BUTTON).isVisible()) await p.click(LIST_BUTTON); await p.waitForTimeout(200); };
 
   /* ── the page's own source ── */
   {
