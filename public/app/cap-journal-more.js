@@ -9,11 +9,12 @@
  * CALLED BY cap-entry-journal.js (CBJournalMore.ready once the drafts are switched on · decorate after its buttons · reversal before a send).
  * FLOW      open: ?draft → the drafts list → the form filled, Save writes the SAME draft · ?returned → that action's body → a NEW draft on save (the returned one stays as it is).
  *           reverse on: a date → the journal is kept, then a second draft with debit and credit exchanged on that date → only then anything is sent. It is approved like any journal, never by itself.
- * REUSE     CBJournalDraft (cap-entry-journal.js) · api() + EP · bkMinorText · bkAttachToEntry (cap-books.js, the Day book's "Attach receipt").
+ * REUSE     CBJournalDraft (cap-entry-journal.js) · api() + EP · CBBooksGrantApi.registerIn (books-grant-api.js, the actionsGet row) · bkMinorText · bkAttachToEntry (cap-books.js, the Day book's "Attach receipt").
  */
 (function (root) {
   'use strict';
   if (!root.CBJournalDraft || typeof EP === 'undefined') return;
+  if (root.CBBooksGrantApi) root.CBBooksGrantApi.registerIn(EP, ['actionsGet']); /* the one row is books-grant-api.js's (loaded before), never a copy */
   var sheet = root.CBJournalDraft;
   var asked = false; /* the address is read once: closing the form does not open it again */
   var back = { ref: null, date: '', id: null, at: null }; /* "Reverse on" of the open sheet, and its draft once saved */
