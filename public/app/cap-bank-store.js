@@ -405,6 +405,7 @@ function bankStoreCaveatHtml() {
 function bankStoreUnmatchedWords(open) {
   return open ? ' · ' + bksE(txf(open === 1 ? '{n} line still unmatched' : '{n} lines still unmatched', { n: open })) : '';
 }
+const bksOpeningMissing = (difference) => (difference && typeof bankOpeningMissingWords === 'function' ? bankOpeningMissingWords(difference) : ''); /* the opening's own sentence, else '' */
 /**
  * RULEQ-4 (Athi 29 Nov 2026, supersedes RW2-02 "a month may be signed with a difference"): the words for a bank/books difference that blocks the sign-off, or '' when the month agrees. The api's own figure as carried
  * (brs.difference_minor), never recomputed; the server refuses the same thing (409 BANK_SIGNOFF_DIFFERENCE).
@@ -412,7 +413,7 @@ function bankStoreUnmatchedWords(open) {
 function bankStoreDifferenceWords() {
   const worked = bankStoreState.view && bankStoreState.view.brs,
     gap = worked && worked.ok ? Math.abs(Number(worked.difference_minor) || 0) : 0;
-  const opening = gap && typeof bankOpeningMissingWords === 'function' ? bankOpeningMissingWords(gap) : ''; if (opening) return opening; /* no line open and the gap is the opening's own: say that, not "explain the lines" */
+  const opening = bksOpeningMissing(gap); if (opening) return opening; /* no line open and the gap is the opening's own: say that, not "explain the lines" */
   return gap ? txf('{amount} unexplained: explain the lines before signing off', { amount: bkbFig(gap, String((bankStoreState.view.ledgerRaw || {}).currency || bkCur() || '').toUpperCase()) }) : '';
 }
 /** RULEQ-4: beside Add (a month that differs has lines still to add), the Sign off button GREYED with why; '' when the difference is nil, the seat reads only, or the record is not set up */
@@ -464,8 +465,7 @@ const bankStorePanel = () =>
 /** a step or an answer changed the line or the lists: redraw the panel where it is, nothing else */
 function bankStorePaintLine() {
   if (typeof bhtSignedNow === 'function') bhtSignedNow(); /* the hub shows the sign-off at once (bank-hub-tabs.js) */
-  const host = document.getElementById('bk_store'),
-    slot = document.getElementById('bk_primary');
+  const host = document.getElementById('bk_store'), slot = document.getElementById('bk_primary');
   const quiet = document.getElementById('bk_store_line');
   if (host) host.outerHTML = bankStorePanel();
   else if (quiet) {

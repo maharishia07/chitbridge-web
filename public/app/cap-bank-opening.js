@@ -26,12 +26,12 @@ function bankBandRightActHtml() {
 /** the books' opening balance (minor units) at the statement's start when the server answered it, else null */
 function bankBooksOpeningMinor() {
   const asAt = BANK_PAGE.ledgerRaw && BANK_PAGE.ledgerRaw.asat;
-  return asAt && asAt.ok ? asAt.opening_minor : null;
-}
+  return asAt && asAt.ok ? asAt.opening_minor : null; }
 /** the day the books start: the bank sheet's own read, else the Bank page's last read of it, else null */
 function booksStartOf() {
   return (typeof bkhBooksStartDay === 'function' && bkhBooksStartDay()) || BANK_PAGE.booksStart || (typeof BK !== 'undefined' && BK.lk && BK.lk.booksStart) || null;
 }
+const bankOpeningNeedsCurrency = (found, openingFacts) => !found && typeof CBBankOpening !== 'undefined' && CBBankOpening.offerNeedsCurrency(openingFacts); /* no figure only for want of a currency */
 /** { offer: { minor, date, figure, start } } when the statement's opening may be the books' opening bank balance (the rule: bank-opening-offer.js), else { offer: null }. The books' start: api GET /bank/statement-files books_start (#1629, kept by cap-bank-statements.js), else GET /periods books_start (cap-books.js) */
 function bankOpeningOffer(stated, books) {
   const saved = bankOpeningSaved();
@@ -40,7 +40,7 @@ function bankOpeningOffer(stated, books) {
   const start = booksStartOf(),
     openingFacts = { statementOpeningMinor: Number(stated), booksOpeningMinor: Number(books), statementFrom: BANK_PAGE.parsed.from, lines: BANK_PAGE.parsed.lines, booksStart: start, today: bkToday(), statementCurrency: BANK_PAGE.stmtCur, booksCurrency: bkbAcctCur() },
     found = typeof CBBankOpening !== 'undefined' ? CBBankOpening.offerOf(openingFacts) : null;
-  return { needCurrency: !found && typeof CBBankOpening !== 'undefined' && CBBankOpening.offerNeedsCurrency(openingFacts), offer: found && { minor: found.minor, date: found.date, before: bankBeforeStart().count, /* ACC-510: the one count */ figure: bkbFig(found.minor, undefined), start: bkDate(found.date) } };
+  return { needCurrency: bankOpeningNeedsCurrency(found, openingFacts), offer: found && { minor: found.minor, date: found.date, before: bankBeforeStart().count, /* ACC-510: the one count */ figure: bkbFig(found.minor, undefined), start: bkDate(found.date) } };
 }
 /** the third answer pressed: the existing Opening balances page with the bank row filled; the owner sees the Difference and saves there */
 function bankOpeningUse() {

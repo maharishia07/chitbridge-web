@@ -50,15 +50,15 @@ function bgrMount() {
 }
 /** the card paints from the controller; Add is on only when this line is ready */
 function bgrCard() {
-  const add = document.getElementById('bgr_add');
+  const addButton = document.getElementById('bgr_add');
   if (!BANK_ROW.ui || !bgrSheet().ctl) return;
   BANK_ROW.ui.paint(bgrSheet().ctl.view());
   const choosing = !!(document.querySelector && document.querySelector('#bgr_host [data-testid="bd-guess-choosing"]')); /* a choice open over a guess: the old guess is not offered for adding */
-  if (add) add.hidden = choosing;
+  if (addButton) addButton.hidden = choosing;
   const blocker = typeof bankAddBlocker === 'function' ? bankAddBlocker() : null; /* a question about the statement is open: the press would post nothing */
-  if (add) {
-    add.disabled = choosing || !bgrSheet().ctl.readyCount() || !!bgrSheet().posting || !!blocker;
-    add.title = blocker ? blocker.words : '';
+  if (addButton) {
+    addButton.disabled = choosing || !bgrSheet().ctl.readyCount() || !!bgrSheet().posting || !!blocker;
+    addButton.title = blocker ? blocker.words : '';
   }
 }
 /** an answer changed on the open row: the page follows the pairs, the card is painted again */

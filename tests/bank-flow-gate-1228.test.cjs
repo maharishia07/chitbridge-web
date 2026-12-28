@@ -41,7 +41,7 @@ const missing = {
 };
 Object.assign(missing, { bankEarlierWords: () => '' });
 vm.createContext(missing);
-vm.runInContext(cut(source('cap-bank-opening-missing.js'), 'bankOpeningMissingWords') + ';this.said=bankOpeningMissingWords;', missing); /* it asks no seat: nothing of one is given */
+vm.runInContext(['bankOpeningOnlyOpen', 'bankOpeningSetWords', 'bankOpeningNoneWords', 'bankOpeningMissingWords'].map((name) => cut(source('cap-bank-opening-missing.js'), name)).join('') + ';this.said=bankOpeningMissingWords;', missing); /* it asks no seat: nothing of one is given */
 assert.strictEqual(missing.said(1000000), 'The books have no opening balance for this account. The owner records A$10000.00 under Opening balances; then this month can be signed off.');
 
 /* HAND-COMPUTED: October opens 10,000.00 and closes 9,549.00, kept, one line to answer; November opens 9,549.00 and the books hold nothing: no Record offer, October is named */
