@@ -49,6 +49,11 @@
     at.setAttribute('data-tone', failed ? 'error' : 'ok');
   }
 
+  /** no answer (none came, a 5xx, or the first ask still running): the server may have done it */
+  function noAnswer(failure) {
+    return !failure.status || failure.status >= 500 || failure.code === 'IDEMPOTENCY_IN_PROGRESS';
+  }
+
   /** the one way a NEW draft is asked for. While no answer has come the first attempt is kept, and the next press repeats exactly that (same body, so the same once-only key)
    *  to learn the first draft's id; what is typed now is then saved over it. An answer under 500 ends the attempt. */
   async function newDraft(holder, body) {
@@ -57,7 +62,7 @@
     try {
       made = await api('booksDraftNew', { body: first });
     } catch (failure) {
-      var lost = !failure.status || failure.status >= 500 || failure.code === 'IDEMPOTENCY_IN_PROGRESS';
+      var lost = noAnswer(failure);
       holder.unanswered = lost ? first : null;
       throw lost ? Object.assign(new Error(words('It is not known whether the draft was kept. Press Save as draft again: it makes no second one.')), { unanswered: true }) : failure;
     }
@@ -99,14 +104,43 @@
     if (posted && more()) more().paper(document.getElementById('en_acts'), made.entry_id || (made.entry && made.entry.entry_id));
   }
 
+  function mayBeSent() {
+    return new Error(words('It may already be sent for approval. Look at the list before you enter it again.'));
+  }
+
+  /** asks for approval. A send without an answer is remembered with the text it was sent with. */
+  async function askSend(both) {
+    var text = JSON.stringify(typed());
+    var made;
+    try {
+      made = await api('booksDraftSend', { params: { id: draft.id }, body: storeBody({}) });
+    } catch (failure) {
+      draft.sending = noAnswer(failure) ? { both: both, text: text } : null;
+      throw failure;
+    }
+    draft = { ref: null, id: null, at: null };
+    showSent(made, both);
+  }
+
+  /** keeps the journal, then sends it. After a send without answer a draft that is gone was sent (or removed): the same send, same once-only key, is repeated and the server's
+   *  answer shown. Text changed since then is never claimed as sent. */
+  async function keepThenSend() {
+    var lost = draft.ref === EN.ref && draft.sending;
+    try {
+      await keepDraft();
+    } catch (failure) {
+      if (!lost || failure.status !== 404) throw failure;
+      if (lost.text !== JSON.stringify(typed())) throw mayBeSent();
+      return askSend(lost.both).catch(function () { throw mayBeSent(); });
+    }
+    var both = more() ? await more().reversal() : false; /* the second draft first: if it cannot be kept, nothing is sent */
+    await askSend(both);
+  }
+
   async function sendOn(button) {
     await bkOnce('journal-send', button, async function () {
       try {
-        await keepDraft();
-        var both = more() ? await more().reversal() : false; /* the second draft first: if it cannot be kept, nothing is sent */
-        var made = await api('booksDraftSend', { params: { id: draft.id }, body: storeBody({}) });
-        draft = { ref: null, id: null, at: null };
-        showSent(made, both);
+        await keepThenSend();
       } catch (failure) {
         tell(bkWhy(failure, words('Could not send the journal. Nothing was posted.')), true);
       }
