@@ -43,9 +43,7 @@
 
   function reverse(row, page) {
     root.CBConfirm(words('Reverse this journal?'), question(row, page), words('Reverse'), function (values) {
-      var reason = String(values.jn_reason || '').trim();
-      if (!reason) return page.refused(words('Say why you are reversing it: a reversal needs a reason.'));
-      sendReversal(row, reason, page);
+      sendReversal(row, String(values.jn_reason || '').trim(), page); /* a blank reason is refused by the server, in its words */
     }, true);
   }
 

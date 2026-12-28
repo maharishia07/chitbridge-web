@@ -58,9 +58,12 @@ function enShortText() {
     return CBUiMoney.sumMinor(EN.lines.filter(function (line) { return line.side === want && line.amt; }).map(function (line) { return bkMoneyMinor(line.amt); }), currency);
   };
   var debit = side('dr'), credit = side('cr');
-  if (debit === null || credit === null || debit === credit) return '';
-  var short = debit < credit ? CBUiMoney.wholeOp('diffWhole', credit, debit, currency) : CBUiMoney.wholeOp('diffWhole', debit, credit, currency);
-  return short === null ? '' : txf(debit < credit ? 'Debit is short by {amount}' : 'Credit is short by {amount}', { amount: bkMoney(short, currency) });
+  if (!Number.isSafeInteger(debit) || !Number.isSafeInteger(credit)) return '';
+  var order = CBUiMoney.amountOrder({ currency: currency, amount_minor: debit }, { currency: currency, amount_minor: credit }); /* the one comparison of two amounts: its sign says which side is short */
+  if (!order) return '';
+  var debitShort = order < 0; /* sum-ok: the sign of the shared comparison */
+  var short = CBUiMoney.wholeOp('diffWhole', debitShort ? credit : debit, debitShort ? debit : credit, currency);
+  return short === null ? '' : txf(debitShort ? 'Debit is short by {amount}' : 'Credit is short by {amount}', { amount: bkMoney(short, currency) });
 }
 /** k: 'code', 'side', 'amt', or 'dr' / 'cr' = what is typed in that box: it sets the side and the amount, and empties the other box */
 function enLine(i, k, v) {

@@ -78,7 +78,7 @@
         var posted = made.state === 'accepted';
         document.getElementById('en_body').innerHTML = '<h3 data-testid="en-journal-' + (posted ? 'posted' : 'sent') + '"><span class="en-ok">✓</span> ' + esc(words(posted ? 'Posted' : 'Sent for approval')) + '</h3><div class="en-why" style="border:0;margin-top:10px">' +
           esc(words(posted ? 'It is now in the books.' : 'Another person approves it. It is not posted until then.')) + '</div>' +
-          (both ? '<div class="en-why" data-testid="en-journal-reversal" style="border:0">' + esc(words('The reversing draft waits in the list and is approved when the day comes. It is not posted by itself.')) + '</div>' : '');
+          (both ? '<div class="en-why" data-testid="en-journal-reversal" style="border:0">' + esc(words(more().LATER)) + '</div>' : '');
         document.getElementById('en_acts').innerHTML = '<button data-cbsid="SCR022-U01-B04" type="button" class="en-btn pri" data-testid="en-done" onclick="enClose()">' + esc(words('Done')) + '</button>';
         if (posted && more()) more().paper(document.getElementById('en_acts'), made.entry_id || (made.entry && made.entry.entry_id));
       } catch (failure) {

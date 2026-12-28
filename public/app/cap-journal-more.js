@@ -20,6 +20,7 @@
   var back = { ref: null, date: '', id: null, at: null }; /* "Reverse on" of the open sheet, and its draft once saved */
 
   function words(s) { return tx(s); }
+  var LATER = 'The reversing draft waits in the list and is approved when the day comes. It is not posted by itself.';
   function mine() { if (back.ref !== EN.ref) back = { ref: EN.ref, date: '', id: null, at: null }; return back; }
 
   /** a stored line (amounts in minor units, or major text) as the form holds it */
@@ -94,7 +95,7 @@
     var held = mine();
     if (!held.date) return false;
     var body = sheet.typed();
-    if (held.date <= body.date) throw new Error(words('Your journal is kept as a draft. "Reverse on" must be a later day than the journal, so no reversing draft was made.'));
+    if (held.date <= body.date) /* sum-ok: two calendar days, not money */ throw new Error(words('Your journal is kept as a draft. "Reverse on" must be a later day than the journal, so no reversing draft was made.'));
     try {
       var second = reversed(body, held.date);
       var saved = held.id ? await api('booksDraftSave', { params: { id: held.id }, body: Object.assign({ updated_at: held.at }, second) }) : await api('booksDraftNew', { body: second });
@@ -121,7 +122,7 @@
     date.setAttribute('data-testid', 'en-reverse-on');
     date.value = mine().date;
     var said = document.createElement('div');
-    said.textContent = words('The reversing draft waits in the list and is approved when the day comes. It is not posted by itself.');
+    said.textContent = words(LATER);
     var show = function () {
       said.style.display = date.value ? '' : 'none';
       if (save) save.style.display = date.value ? 'none' : '';
@@ -148,5 +149,5 @@
     acts.insertBefore(button, acts.firstChild);
   }
 
-  root.CBJournalMore = { ready: ready, decorate: decorate, reversal: reversal, paper: paper };
+  root.CBJournalMore = { LATER: LATER, ready: ready, decorate: decorate, reversal: reversal, paper: paper };
 })(typeof window !== 'undefined' ? window : globalThis);
