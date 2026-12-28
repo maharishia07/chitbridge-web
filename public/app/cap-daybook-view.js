@@ -360,8 +360,9 @@
   }
   /** the bill's number in the opened entry, as the link that opens its sheet: a narrow list drops the Document column, so the number must not stand there only */
   function billLine(entry, label) {
-    var source = entry.source || {}, tid = 'db-src-open-' + entry.entry_no;
-    var link = source.kind === 'day' ? (source.count != null ? root.bkDayBillsLink(source, tid) : '') : root.bkBillPart(source, tid);
+    var source = entry.source || {}, tid = 'db-src-open-' + entry.entry_no, day = source.kind === 'day';
+    if (day ? !(source.bills && source.bills.length) : !source.chit_id) return ''; /* nothing to open: no line */
+    var link = day ? root.bkDayBillsLink(source, tid) : root.bkBillPart(source, tid);
     return link ? '<div class="sub" data-testid="db-open-doc">' + root.esc(label) + ' · ' + link + '</div>' : '';
   }
   /** the declared list, redrawn as one row an entry; its own saved columns and grouping (key 'daybook-rows'), so the old view's choices do not fold into it */
