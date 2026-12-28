@@ -3677,7 +3677,7 @@ function bkLgHeadSlot(el, ownsParty) {
 /** the one-party ledger's slot buttons: the party picker, Statement, and Pay / Receive */
 function bkLgPartyButtons() {
   var slotHtml = '';
-  slotHtml += (typeof cbPartyPickHtml === 'function' ? cbPartyPickHtml(BK.lt.sel.party, BK.lt.sel.code) : '') + '<span style="display:inline-flex;gap:6px;flex-wrap:nowrap">'; /* ACC-473: ‹ [customer ▾] › */
+  slotHtml += (typeof cbPartyPickHtml === 'function' && !(typeof bkPickParty === 'function' && bkPickParty()) ? cbPartyPickHtml(BK.lt.sel.party, BK.lt.sel.code) : '') + '<span style="display:inline-flex;gap:6px;flex-wrap:nowrap">'; /* ACC-473: ‹ [customer ▾] › */
   slotHtml += '<button data-cbsid="CMP042-B05"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="statement" data-testid="lg-statement">' + esc(tx('Statement')) + '</button>';
   slotHtml +=
     '<button data-cbsid="CMP042-B01"' + bkMountAttribute('CMP042') + ' type="button" class="cbl-tbtn" data-lt="pay" data-testid="lg-pay">' +

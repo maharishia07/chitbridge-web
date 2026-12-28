@@ -2,7 +2,8 @@
  * OWNS      bkPickAll (every ledger in the tree's order) · bkPickShown (what the box lists for the typed words) · bkPickMount (the box in the Ledgers title) · bkPickOtherHTML (the T's other side as a link)
  * CALLED BY its own watcher of the Ledgers head (bkPickWatch → bkPickMount) · cap-books-taccount.js bkTLineWords (bkPickOtherHTML) · tests/ledger-pick-1225.test.cjs
  * FLOW      the tree's own answer (BK.lt.model, BK.lt.bal) and its own search (bkLtLedgerHit) ──▶ a combobox (WAI-ARIA) ──▶ bkLtPickLedger, the tree's own way of opening a ledger; no read of its own, the chosen period and view stay
- * ⭐ Behind bookForm('ledgerpick'): off or missing, the page is as before. A party's statement keeps its own picker.
+ * ⭐ Behind bookForm('ledgerpick'): off or missing, the page is as before. In the one-row head ('ledgerrow') the same box carries a party's statement: the parties of
+ *   that side (cbPartyList), ‹ › between them, and no second picker; otherwise a party's statement keeps its own (cbPartyPickHtml).
  * CARD      14-accounting/books
  * ID        BKS032
  * OWNER     cb-accounting
@@ -18,6 +19,27 @@ var BK_PICK_BOX = null;
 /** is the part switched on for this device */
 function bkPickOn() {
   return typeof bookForm === 'function' && (bookForm('ledgerpick') || bookForm('ledgerrow')); /* the one-row head types its ledger in this box */
+}
+
+/** the open statement of one party, where the box carries it (the one-row head); null = a ledger, or the statement keeps its own picker */
+function bkPickParty() {
+  var selection = BK.lt.sel;
+  return selection && selection.party && typeof cbPartyList === 'function' && typeof bookForm === 'function' && bookForm('ledgerrow') ? selection : null;
+}
+
+/** one party of the list: the words the statement's own picker said, and what the server says is owed */
+function bkPickPartyRowHTML(row, index) {
+  var owed = Math.abs(Number(row.balance_minor) || 0);
+  return '<div data-cbsid="CMP079-B03"' + bkPickMark() + ' role="option" id="lp-o-' + index + '" class="lp-row" data-testid="lp-party-' + esc(row.party_id) + '" data-party="' + esc(row.party_id) + '" aria-selected="' + (index === BK_PICK.at) + '"><span>' +
+    esc(bkPartyLabel(row.party_id, row.name)) + '</span><span>' + (owed ? esc(bkMoney(owed, BK.duesCur)) : '') + '</span></div>';
+}
+
+/** the parties of the open one's side, the typed words narrowing them by number or name */
+function bkPickPartyListHTML(selection) {
+  var query = BK_PICK.words.trim().toLowerCase();
+  var rows = cbPartyList(selection.party, selection.code).filter(function (row) { return !query || bkPartyLabel(row.party_id, row.name).toLowerCase().indexOf(query) >= 0; });
+  if (!rows.length) return '<div class="lp-none" data-testid="lp-none">' + esc(txf('No ledger with “{q}”.', { q: BK_PICK.words.trim() })) + '</div>';
+  return rows.map(bkPickPartyRowHTML).join('');
 }
 
 /** every ledger of the tree, in the order of the list on the left (a band's control accounts, then its groups) */
@@ -86,6 +108,8 @@ function bkPickFoundHTML(found) {
 
 /** the list's inside for the current words */
 function bkPickListHTML() {
+  var party = bkPickParty();
+  if (party) return bkPickPartyListHTML(party);
   var shown = bkPickShown(BK_PICK.words);
   if (shown.found) return bkPickFoundHTML(shown.found);
   var everyLabel = txf('All {n} ledgers', { n: shown.total }), at = shown.active.length;
@@ -134,12 +158,23 @@ function bkPickClose(box, list) {
   bkPickPaint(box, list);
 }
 
-/** open a ledger the way the list on the left does, and leave the keyboard on the box */
-function bkPickLedger(code) {
+/** open what was taken (open = the page's own opener), and leave the keyboard on the box */
+function bkPickOpen(open) {
   bkPickReset();
   if (BK_PICK_BOX) { BK_PICK_BOX.value = BK_PICK_BOX.getAttribute('data-name'); BK_PICK_BOX.bkHeld = true; }
-  bkLtPickLedger(String(code));
+  open();
   setTimeout(function () { var box = document.getElementById('lp_q'); if (!box) return; box.focus(); if (box.value === box.getAttribute('data-name')) box.select(); }, 0); /* letters already typed are not selected away */
+}
+
+/** open a ledger the way the list on the left does */
+function bkPickLedger(code) {
+  bkPickOpen(function () { bkLtPickLedger(String(code)); });
+}
+
+/** open another party's statement, under the same control account */
+function bkPickPartyOpen(partyId) {
+  var control = BK.lt.sel.code;
+  bkPickOpen(function () { bkLtPickParty(partyId, control); });
 }
 
 /** what a box taken away by a redraw held: its typed words and its open list; null when the keyboard was not in it */
@@ -170,6 +205,7 @@ function bkPickLeft(box, list) {
 /** take a row of the list: a ledger opens, "All N ledgers" lists them */
 function bkPickTake(box, list, row) {
   if (!row) return;
+  if (row.getAttribute('data-party')) { bkPickPartyOpen(row.getAttribute('data-party')); return; }
   if (!row.getAttribute('data-all')) { bkPickLedger(row.getAttribute('data-code')); return; }
   BK_PICK.all = true;
   bkPickPaint(box, list);
@@ -220,10 +256,33 @@ function bkPickArrow(testId, glyph, word, entry) {
   return button;
 }
 
+/** ‹ or › between the parties of one side, in the box's own order; shown in the one-row head, where a ledger's arrows are not */
+function bkPickPartyArrow(step, row) {
+  var button = document.createElement('button');
+  var label = tx(step < 0 ? 'Earlier' : 'Later') + (row ? ': ' + bkPartyLabel(row.party_id, row.name) : '');
+  button.type = 'button';
+  button.setAttribute('data-cbsid', step < 0 ? 'CMP042-B29' : 'CMP042-B30');
+  button.className = 'cbl-tbtn cbl-ico lp-pstep';
+  button.setAttribute('data-testid', step < 0 ? 'cb_party_pick-prev' : 'cb_party_pick-next');
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  button.textContent = step < 0 ? '‹' : '›';
+  button.disabled = !row;
+  if (row) button.addEventListener('click', function () { bkPickPartyOpen(row.party_id); });
+  return button;
+}
+
+/** the two arrows of a party's statement */
+function bkPickPartyArrows(selection) {
+  var rows = cbPartyList(selection.party, selection.code);
+  var at = rows.map(function (row) { return row.party_id; }).indexOf(selection.party);
+  return [bkPickPartyArrow(-1, at > 0 ? rows[at - 1] : null), bkPickPartyArrow(1, at >= 0 && at < rows.length - 1 ? rows[at + 1] : null)];
+}
+
 /** the box that holds the open ledger's name */
-function bkPickBoxHTML(name) {
+function bkPickBoxHTML(name, label) {
   return '<input data-cbsid="CMP079-B05"' + bkPickMark() + ' id="lp_q" data-testid="lp-box" class="lp-box" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lp_list" autocomplete="off" spellcheck="false" aria-label="' +
-    esc(tx('Ledger: number or name')) + '" value="' + esc(name) + '" title="' + esc(name) + '" data-name="' + esc(name) + '">';
+    esc(label || tx('Ledger: number or name')) + '" value="' + esc(name) + '" title="' + esc(name) + '" data-name="' + esc(name) + '">';
 }
 
 /** the (hidden) list under the box */
@@ -231,17 +290,26 @@ function bkPickListBoxHTML() {
   return '<div data-cbsid="CMP079"' + bkPickMark() + ' id="lp_list" class="lp-list" role="listbox" aria-label="' + esc(tx('Ledgers')) + '" data-testid="lp-list" hidden></div>';
 }
 
-/** put the box in the Ledgers title, where the ledger's name stood */
+/** put the box in the Ledgers title, where the ledger's (or the party's) name stood */
 function bkPickMount(heading) {
   var selection = BK.lt.sel;
-  if (!bkPickOn() || !selection || selection.party) return;
-  var entry = bkLtAcct(selection.code), title = heading.parentNode;
+  if (!bkPickOn() || !selection) return;
+  var party = bkPickParty();
+  if (party) return bkPickStand(heading, bkPickBoxHTML(bkLtTitle(), tx('Find a customer')), bkPickPartyArrows(party));
+  if (selection.party) return;
+  var entry = bkLtAcct(selection.code);
   if (!entry) return;
-  var around = bkPickNeighbours(entry.code), kept = bkPickKept(BK_PICK_BOX);
-  heading.innerHTML = bkPickBoxHTML(bkPickName(entry));
+  var around = bkPickNeighbours(entry.code);
+  bkPickStand(heading, bkPickBoxHTML(bkPickName(entry)), [bkPickArrow('lp-prev', '‹', 'Previous ledger', around.before), bkPickArrow('lp-next', '›', 'Next ledger', around.after)]);
+}
+
+/** the box between its two arrows, its list under the title, and what the box before it held */
+function bkPickStand(heading, boxHtml, arrows) {
+  var title = heading.parentNode, kept = bkPickKept(BK_PICK_BOX);
+  heading.innerHTML = boxHtml;
   var box = heading.firstChild;
-  heading.insertBefore(bkPickArrow('lp-prev', '‹', 'Previous ledger', around.before), box);
-  heading.appendChild(bkPickArrow('lp-next', '›', 'Next ledger', around.after));
+  heading.insertBefore(arrows[0], box);
+  heading.appendChild(arrows[1]);
   title.querySelectorAll('#lp_list').forEach(function (old) { old.remove(); });
   title.insertAdjacentHTML('beforeend', bkPickListBoxHTML());
   var list = title.lastElementChild;
@@ -289,7 +357,7 @@ function bkPickOtherHTML(line, words) {
 
 /** the box's own style, only under html.bf-ledgerpick's marks (its elements exist only when the part is on) */
 var BK_PICK_CSS = 'html.bf-ledgerpick #bk_lt .cbl-title{position:relative}html.bf-ledgerpick #bk_lt .cbl-title h1{display:flex;align-items:center;gap:4px;overflow:visible}' +
-  '.lp-box{flex:0 1 30ch;min-width:0;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px 8px;text-overflow:ellipsis}.lp-step{flex:0 0 auto}.lp-step:disabled{opacity:.35}' +
+  '.lp-box{flex:0 1 30ch;min-width:0;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px 8px;text-overflow:ellipsis}.lp-step,.lp-pstep{flex:0 0 auto}.lp-step:disabled,.lp-pstep:disabled{opacity:.35}' +
   '.lp-list{position:absolute;width:min(440px,calc(100% - 16px));max-height:60vh;overflow:auto;z-index:40;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow-toast,none);font-size:14px}' +
   '.lp-list[hidden]{display:none}#bk_lt #lg_out.lg-tview > .cbl-title > .lp-list:not([hidden]){display:block}#bk_lt #lg_out.lg-tview,#bk_lt #lg_out.lg-tview > .cbl-title{overflow:visible}' +
   '.lp-head{padding:6px 12px 2px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--grey)}.lp-row{display:flex;justify-content:space-between;gap:12px;padding:6px 12px;cursor:pointer;min-height:32px;align-items:center}' +
