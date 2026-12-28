@@ -14,12 +14,12 @@ function node(name) {
     appendChild() {}, addEventListener() {} };
 }
 const states = ['', 'posted'].map((state) => Object.assign(node('tab'), { attrs: { 'data-jn-state': state } }));
-let host = null, doorButton = null, failedRead = null, page = null;
+let host = null, doorButton = null, failedRead = null, page = null, listShown = null;
 function hostNode() {
   const made = node('host');
   made.querySelector = (selector) => {
     if (selector === '[data-testid="jn-note"]' && !/jn-note/.test(made.innerHTML)) return null;
-    if (selector === '[data-testid="jn-more"]') return null;
+    if (selector === '[data-testid="jn-more"]' && !/data-testid="jn-more"/.test(made.innerHTML)) return null;
     if (!nodes.has(selector)) nodes.set(selector, node(selector));
     return nodes.get(selector);
   };
@@ -35,7 +35,7 @@ const root = {
   CBBooksActing: { figure: (minor) => String(minor), mayWriteFor: () => true },
   CBJournalActions: { rowActions: (given) => { page = given; return []; }, change() {} },
   CBJournalChoose: { reset() {}, html: () => '', wire() {}, chosen: (rows) => rows, totals: () => [], debit: (row) => row.total_minor, credit: (row) => row.total_minor },
-  CBList: { mount: () => ({ destroy() {} }) },
+  CBList: { mount: (at, config) => { if (config.key === 'books-journals-all') listShown = config; return { destroy() {} }; } },
   CBShell: { readFailed: (at, options) => { failedRead = options; } },
   cbRefusalRead: async (answer) => Object.assign(new Error('refused in the server words'), { status: answer.status }),
   fetch: (address, init) => new Promise((resolve) => asked.push({ address, init, resolve })),
@@ -78,6 +78,25 @@ const settle = () => new Promise((done) => setTimeout(done, 0));
   const sent = asked.slice(-2).map((one) => ({ address: one.address, body: JSON.parse(one.init.body), client: one.init.headers['X-Books-For'] }));
   ok(sent[0].address === '/api/books-actions/a1/approve' && sent[0].body.store_id === 'c1', 'an action door is told the store');
   ok(sent[1].address === '/api/books/evidence' && Object.keys(sent[1].body).join() === 'entry_id,name' && sent[1].client === 'c1', 'a paper goes with its own fields only, in the client\'s books');
+
+  /* the line under the list, by hand: 51 journals of 10.00, 50 read first */
+  root.CBUiMoney = { sumMinor: (figures) => figures.reduce((sum, minor) => sum + minor, 0) };
+  root.CBLocale = { date: (day) => day };
+  root.CBBooksActing.figure = (minor) => (minor / 100).toFixed(2);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-journal-choose.js'), 'utf8'), root);
+  const journals = Array.from({ length: 51 }, (_, at) => ({ client: { entity_id: 'c1', name: 'Client one' }, entry_id: 'e' + at, state: 'posted', total_minor: 1000, currency: 'AUD', date: '2026-12-01' }));
+  const readOf = (rows, pageNo, more) => Object.assign(answer(rows), { total: 51, page: pageNo, has_more: more });
+  const foot = () => {
+    const line = listShown.rows().slice(-1)[0];
+    const cell = (key) => listShown.columns.find((column) => column.key === key).cell(line);
+    return cell('client') + ' ' + cell('debit') + ' ' + cell('credit');
+  };
+  states[1].onclick();
+  give(asked[asked.length - 1], readOf(journals.slice(0, 50), 1, true)); await settle();
+  ok(foot() === 'Total of those shown 500.00 500.00', 'with more to read the line says it is of those shown (' + foot() + ')');
+  nodes.get('[data-testid="jn-more"]').onclick();
+  give(asked[asked.length - 1], readOf(journals.slice(50), 2, false)); await settle();
+  ok(foot() === 'Total 510.00 510.00', 'all read: the line is the total (' + foot() + ')');
 
   console.log('journals-reading: ' + pass + ' ok, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
