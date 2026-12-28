@@ -109,7 +109,7 @@
       var at = body.querySelector('[data-testid="tb-open-' + line.code + '"]');
       var box = root.document.createElement('span');
       box.className = 'tbr-bank';
-      var host = at && at.parentNode, alone = bank.filter(function (other) { return other.code === line.code; }).length === 1; /* two accounts under one line are told apart by name */
+      var host = at && at.parentNode, alone = !bank.some(function (other) { return other !== line && other.code === line.code; }); /* two accounts under one line are told apart by name */
       box.innerHTML = bankBox(line, options, !!host && alone);
       (host || above).appendChild(box);
     });
