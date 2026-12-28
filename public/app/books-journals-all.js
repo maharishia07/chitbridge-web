@@ -47,7 +47,7 @@
   }
 
   function col(key, label, prio, width, text, sortValue) { return { key: key, label: label, prio: prio, w: width, cell: text, value: sortValue || text, keep: key === 'debit' || key === 'credit' || key === 'state' }; }
-  function money(key, label, side) {
+  function sideColumn(key, label, side) {
     return col(key, label, 1, 120, function (row) { return side(row) == null ? '—' : root.CBBooksActing.figure(side(row), row.currency); }, function (row) { return Number(side(row) || 0); });
   }
   function columns() {
@@ -57,8 +57,8 @@
       col('date', words('Date'), 1, 110, function (row) { return row._total ? '' : row.date ? root.shopDay(row.date) : '—'; }, function (row) { return row.date || ''; }),
       col('client', words('Client'), 1, 180, function (row) { return row._total ? words('Total') : row.client.name || '—'; }),
       col('narration', words('Narration'), 1, 260, function (row) { return row._total ? '' : row.narration || '—'; }),
-      money('debit', words('Debit'), choose.debit),
-      money('credit', words('Credit'), choose.credit),
+      sideColumn('debit', words('Debit'), choose.debit),
+      sideColumn('credit', words('Credit'), choose.credit),
       col('state', words('State'), 1, 170, function (row) { return row._total ? '' : words(WORD[row.state] || row.state); }),
       col('who', words('Who'), 2, 260, function (row) { return row._total ? '' : whoWords(row); })
     ];

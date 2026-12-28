@@ -39,7 +39,7 @@ const root = {
   CBShell: { readFailed: (at, options) => { failedRead = options; } },
   cbRefusalRead: async (answer) => Object.assign(new Error('refused in the server words'), { status: answer.status }),
   fetch: (address) => new Promise((resolve) => asked.push({ address, resolve })),
-  document: { createElement: (tag) => (tag === 'button' ? (doorButton = node('door')) : tag === 'div' ? (host = hostNode()) : node(tag)) }
+  document: { createElement: (tag) => (tag === 'button' ? (doorButton = node('door')) : tag === 'div' ? (host ? node(tag) : (host = hostNode())) /* the first div is the view; a later one is the list's look, mounted off the page */ : node(tag)) }
 };
 root.window = root; root.globalThis = root;
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-journals-all.js'), 'utf8'), root);
