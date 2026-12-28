@@ -47,6 +47,13 @@ test('a refused change says the server\'s own words, for a taught answer and for
   await run("bkwSend({ act: 'off', id: 'r1' })");
   assert.deepStrictEqual(seen.toasts, [REFUSAL, REFUSAL]);
 });
+test('a send that is not made does not repeat an earlier refusal', async () => {
+  const { seen, run } = page(refused);
+  await run('bkpLearnedSwitch(0)');
+  run('BANK_RULES.server = false'); /* the book answered that it keeps no rules */
+  await run('bkpLearnedSwitch(0)');
+  assert.deepStrictEqual(seen.toasts, [REFUSAL, 'The book could not keep this rule.']);
+});
 test('a refused read of the accounts says the server\'s own words', async () => {
   const { seen, run } = page(refused);
   await run('bkpView({ firstChild: null })');
