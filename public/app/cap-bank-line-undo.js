@@ -87,6 +87,7 @@ async function bankEntryFreed(entryId, reply) {
 const bankReplyNo = (reply) => (reply && (reply.entry_no || reply.no)) || '';
 /** after a reversal: the ledger read again, and everything on the Bank page that reads it worked again from that read */
 async function bankBooksReadAgain() {
+  if (typeof bsuStale === 'function') bsuStale(); /* an undone park is no longer parked */
   try {
     BANK_PAGE.ledger = await bankLedger();
     bankForgetUndone();

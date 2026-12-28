@@ -158,19 +158,29 @@ function bflTodoCell(data, account) {
   const putOff = typeof bghLater === 'function' && bghLater(account).size > 0; /* the count is the statement's: it holds the lines put off for later, and says so */
   return bflTodoPress(data, account, open === null ? tx('Count the lines') : txn('{count} line to answer', '{count} lines to answer', open, {}) + (putOff ? ' · ' + tx('put off ones included') : ''));
 }
-/** no line is open: "done" only when nothing at all waits. In this order: a month with a warning, the bank's balance not known, then the difference (`apart`: undefined until the books are read, null when it cannot be worked out, else the minor units) */
+const bflParkedWords = (count) => txn('{count} parked', '{count} parked', count, {});
+/** how many lines of this account are parked in Suspense; null while the parked lines are not known (bank-suspense.js) */
+const bflParked = (account) => (typeof bsuKnown === 'function' ? bsuKnown(account) : null);
+/** a warning or a parked line: what keeps an account with no line open from being finished */
+const bflAttends = (data, account) => bflWarnMonths(data, account).length > 0 || bflParked(account) > 0;
+/** the press to the parked list; said, not pressed, for a login that may not see the books */
+const bflParkedPress = (account, count) => (BFL_SIGHT.blind ? '<span class="bfl-waits">' + bkstE(bflParkedWords(count)) + '</span>' : '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-flow-parked-' + bkstE(account.account_id) + '" onclick="bsuOpen()">' + bkstE(bflParkedWords(count)) + '</button>');
+/** no line is open: "done" only when nothing at all waits. In this order: a month with a warning, a parked line, the bank's balance not known, then the difference (`apart`: undefined until the books are read, null when it cannot be worked out, else the minor units) */
 function bflSettledCell(data, account, apart) {
   const quiet = (words) => '<span class="bfl-waits">' + bkstE(words) + '</span>', warned = bflWarnMonths(data, account);
   if (warned.length) {
     const words = warned.every((month) => (bkhCellOf(account, month) || {}).overlaps === true && !bankHomeLapsed(data, account, month)) ? tx('two statements cover this month') : tx('sign again');
     return BFL_SIGHT.blind ? quiet(words) : bflPress('month', account, warned[0], bkstE(words), 'bank-flow-again-' + bkstE(account.account_id), 'bks-btn');
   }
+  const parked = bflParked(account);
+  if (parked > 0) return bflParkedPress(account, parked);
   if (!bflBankOf(data, account) || apart === null || BANK_HOME.said) return quiet(tx('not known'));
   if (apart === undefined) return '';
+  if (!apart && parked === null) return quiet(tx('not known')); /* the parked lines are not read yet, or their read failed: never "done" */
   return apart ? bflTodoPress(data, account, tx('look at the difference')) : '<span class="bfl-done">✓ ' + bkstE(tx('done')) + '</span>';
 }
-/** does the account still wait for someone: lines, lines never counted, or a month with a warning */
-const bflWaits = (data, account) => bflOpen(data, account) !== 0 || bflWarnMonths(data, account).length > 0;
+/** does the account still wait for someone: lines, lines never counted, a month with a warning, a parked line */
+const bflWaits = (data, account) => bflOpen(data, account) !== 0 || bflAttends(data, account);
 /** the row's button: it opens the oldest month with something open, else the newest statement's */
 function bflTodoPress(data, account, words) {
   if (BFL_SIGHT.blind) return '<span class="bfl-waits">' + bkstE(words) + '</span>'; /* said, not a button: this login cannot answer them */
@@ -205,7 +215,7 @@ function bflLeftWords(data) {
   const accounts = bflAsked(data), missing = accounts.filter((account) => !bflFiles(data, account).length).length; /* sum-ok: a count of the accounts with no statement */
   const counted = accounts.map((account) => bflOpen(data, account)), opens = counted.filter((open) => open !== null), unread = counted.length - opens.length;
   const lines = opens.reduce((sum, one) => sum + one, 0); /* sum-ok: a count of lines */
-  const warned = accounts.filter((account) => bflFiles(data, account).length && bflOpen(data, account) === 0 && bflWarnMonths(data, account).length).length; /* sum-ok: a count of accounts with no line open and a warning */
+  const warned = accounts.filter((account) => bflFiles(data, account).length && bflOpen(data, account) === 0 && bflAttends(data, account)).length; /* sum-ok: a count of accounts with no line open that still wait */
   return [lines || (!unread && !warned) ? txf('{n} to answer', { n: lines }) : '', warned ? txn('{count} account to look at', '{count} accounts to look at', warned, {}) : '', unread ? txn('{count} not opened yet', '{count} not opened yet', unread, {}) : '', missing ? txn('{count} without a statement', '{count} without a statement', missing, {}) : ''].filter(Boolean).join(' · ');
 }
 /** the accounts the total adds up: those with a statement, so books, bank and difference are of the same accounts */

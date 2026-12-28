@@ -9,7 +9,7 @@
  * RISK      money (reads only)
  */
 'use strict';
-const PARKED = { answer: null, at: 0, loading: false };
+const PARKED = { answer: null, at: 0, loading: false, written: 0, read: 0 }; /* written: saves the Bank page made · read: the save the picture was read after */
 const PARKED_TTL_MS = 15000;
 const PARKED_ADDRESS = '#bank/suspense';
 const BSU_PAGE = 200, BSU_PAGES = 100; /* the api's page maximum; 20,000 lines before the read gives up and says so */
@@ -24,8 +24,10 @@ function bsuShape(reply) {
 const bsuItemsFor = (account) => ((PARKED.answer && PARKED.answer.items) || []).filter((item) => !account || !(item.accounts || []).length || item.accounts.includes(String(account.account_id))); /* sum-ok: a count of parked lines, not money */
 /** the one count: all accounts, or one (0 until the first read has landed) */
 const bsuCount = (account) => bsuItemsFor(account).length; /* sum-ok: a count of parked lines, not money */
-/** what is on screen of the parked lines, as one word: the lines, and whether reading them failed */
-const bsuPicture = () => JSON.stringify([PARKED.answer && PARKED.answer.items, !!PARKED.failed]);
+/** how many lines are parked on this account, or null while that is not known: never read, the read failed, or the books were saved since */
+const bsuKnown = (account) => (PARKED.answer && PARKED.read === PARKED.written ? bsuCount(account) : null);
+/** what is on screen of the parked lines, as one word: the lines, whether reading them failed, and whether they are current */
+const bsuPicture = () => JSON.stringify([PARKED.answer && PARKED.answer.items, !!PARKED.failed, PARKED.read === PARKED.written]);
 /** the screen is painted again when the parked picture changed (an unchanged one is not: no loop) */
 function bsuRepaintIfChanged(before) {
   const onBank = /^#bank/.test(location.hash || '#bank');
@@ -42,6 +44,7 @@ async function bsuReadAll(again) {
 }
 /** one read of the api into the shared picture; a failure is logged and NO figure is kept: the strip and the list say so, with Try again (a seat that may not read them is shown nothing) */
 async function bsuFetch() {
+  const seen = PARKED.written;
   try {
     if (typeof EP !== 'undefined' && !EP.booksSuspenseItems) EP.booksSuspenseItems = { m: 'GET', p: '/api/books/suspense/items' };
     PARKED.answer = bsuShape(await bsuReadAll());
@@ -51,14 +54,16 @@ async function bsuFetch() {
     PARKED.failed = failure && (failure.status === 403 || failure.status === 404) ? '' : scrErr(failure, tx('the parked lines'), 'bsuRetry()'); /* the ONE failure card (data-cb-error-code) with Try again */
     if (typeof bkQuiet === 'function') bkQuiet('bank-suspense-read', failure);
   }
-  PARKED.at = Date.now();
+  PARKED.read = seen;
+  PARKED.at = seen === PARKED.written ? Date.now() : 0; /* saved while reading: this picture is already old */
 }
 /** read the box once (and again after a short while): a changed picture is painted again */
 async function bsuRead(force) {
   if (PARKED.loading || (!force && (PARKED.answer || PARKED.failed) && Date.now() - PARKED.at < PARKED_TTL_MS)) return PARKED.answer; /* sum-ok: milliseconds since the last read, not money */
   PARKED.loading = true;
   const before = bsuPicture();
-  await bsuFetch();
+  do await bsuFetch();
+  while (PARKED.read !== PARKED.written); /* sum-ok: two counters of saves, not money */
   PARKED.loading = false;
   bsuRepaintIfChanged(before);
   return PARKED.answer;
@@ -68,8 +73,8 @@ function bsuRetry() {
   PARKED.failed = '';
   return bsuRead(true);
 }
-/** the next read is a fresh one (a month was signed, a line answered) */
-const bsuStale = () => { PARKED.at = 0; };
+/** the next read is a fresh one, and until it lands the picture is not believed: the Bank page calls this wherever it reads the books again after a post, a park or an undo */
+const bsuStale = () => { PARKED.at = 0; PARKED.written += 1; };
 /** "N lines are parked", singular and plural, in the page's own words */
 const bsuLinesWords = (n) => txf(n === 1 ? '{n} line is parked until you say what it is' : '{n} lines are parked until you say what they are', { n });
 /** the ONE tappable row on the Bank home and on every tab of an account: the count, what is left, the oldest day; '' when nothing is parked (it also asks for a fresh read when the last is old) */

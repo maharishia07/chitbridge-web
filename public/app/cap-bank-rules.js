@@ -129,6 +129,8 @@ function bkrFailureSaid(failure, words) {
   const data = (failure && failure.data) || {};
   return cbRefusalSaid(failure, (failure && failure.status === 403 && (data.why || data.message || data.detail || failure.message)) || words);
 }
+/** a change to a rule the book did not take: one sentence, said by the line's window and by the Bank rules page */
+const bkrNotKept = (failure) => bkrFailureSaid(failure, tx('The book could not keep this rule.'));
 /** send these acts; a failure is kept for the caller: a press on the Bank rules page says it, a rule taught by answering a line stays quiet (the device copy stays and the next load shows what the server holds) */
 async function bkrSend(rules) {
   BANK_RULES.failure = null; /* this send's own failure only: a send that is not made has none */

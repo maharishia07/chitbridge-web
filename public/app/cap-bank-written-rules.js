@@ -24,7 +24,7 @@ async function bkwSend(change) {
   try {
     await api('booksBankRulesSave', { body: { conditions: [change] } });
   } catch (failure) {
-    toast(bkrFailureSaid(failure, tx('The book could not keep this rule.')));
+    toast(bkrNotKept(failure));
     return false;
   }
   if (BK.tab === 'bankrules') {
