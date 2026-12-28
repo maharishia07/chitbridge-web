@@ -99,7 +99,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
   const LIST_BUTTON = '[data-testid="lr-list"]';
   const ledgerTitle = (p) => p.evaluate(() => { const name = document.querySelector('.cbl-title h1'), box = name && name.querySelector('[data-testid="lp-box"]'); return box ? box.value : ((name && name.textContent) || '').trim(); });
   const ledgerSum = (p) => p.evaluate(() => { const line = document.querySelector('[data-testid="lg-sum"]'); return line ? (line.title || line.textContent).replace(/\s+/g, ' ').trim() : ''; });
-  const showList = async (p) => { if (await p.locator('[data-lt="back"]').isVisible()) await p.click('[data-lt="back"]'); else if (await p.locator(LIST_BUTTON).isVisible()) await p.click(LIST_BUTTON); await p.waitForTimeout(200); };
+  const showList = async (p) => { if (await p.locator(LIST_BUTTON).isVisible()) await p.click(LIST_BUTTON); await p.waitForTimeout(200); };
 
   /* ── the page's own source ── */
   {
@@ -611,7 +611,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     await p.waitForSelector('[data-testid="lt-band-people"]');
     const w2 = await width(p);
     ok(w2.sw === 390, 'Ledgers (the tree) at 390 px: scrollWidth === 390');
-    /* the phone is TWO PAGES: page one is the tree (with its find box, the page's own "Ledgers" header and the avatar) — a ledger opens page two, ‹ comes back */
+    /* the phone is TWO PAGES: page one is the tree (with its find box, the page's own "Ledgers" header and the avatar) — a ledger opens page two, ☰ comes back */
     const pg1 = await p.evaluate(() => { const tree = document.querySelector('.lt-tree'), top = document.querySelector('.titlebar'), l = document.querySelector('#lt_tree'); const r = l.getBoundingClientRect();
       return { tree: getComputedStyle(tree).display, pane: getComputedStyle(document.querySelector('.lt-pane')).display, top: top && getComputedStyle(top).display, h1: (document.querySelector('#title') || {}).textContent, av: !!document.querySelector('[data-testid="shell-header"] .cbav-btn'), head: Math.round(r.top / innerHeight * 100) }; });
     ok(pg1.tree !== 'none' && pg1.pane === 'none' && pg1.top !== 'none' && pg1.h1 === 'Ledgers' && pg1.av, 'phone page one: the tree, the title row "Ledgers" under the frame (with the avatar), and no squeezed side panel');
@@ -621,10 +621,10 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     await p.waitForSelector('[data-testid="stmt-row-0"]');
     await p.waitForTimeout(300);
     const ph = await p.evaluate(() => { const tr = document.querySelector('[data-testid="stmt-row-0"]'), t = document.querySelector('.lt-tree'), l = document.querySelector('#lg_out .cbl-list'), hdr = document.querySelector('#lg_out .cbl-hdr');
-      return { tree: getComputedStyle(t).display, row: getComputedStyle(tr).display, rad: parseFloat(getComputedStyle(tr).borderTopLeftRadius), back: getComputedStyle(document.querySelector('[data-testid="lt-back"]')).display, sw: document.documentElement.scrollWidth, head: getComputedStyle(document.querySelector('#lg_out .lhead')).display,
+      return { tree: getComputedStyle(t).display, row: getComputedStyle(tr).display, rad: parseFloat(getComputedStyle(tr).borderTopLeftRadius), back: getComputedStyle(document.querySelector('[data-testid="lr-list"]')).display, sw: document.documentElement.scrollWidth, head: getComputedStyle(document.querySelector('#lg_out .lhead')).display,
         pct: Math.round((l.getBoundingClientRect().top + (hdr && hdr.offsetParent ? hdr.offsetHeight : 0)) / innerHeight * 100), top: getComputedStyle(document.querySelector('.titlebar')).display, who: !!document.querySelector('[data-testid="shell-header"] .cbav-btn') && !document.querySelector('.cbl-title .who') }; }); ph.h1 = await ledgerTitle(p);
-    ok(ph.tree === 'none' && ph.back !== 'none' && ph.row === 'flex' && ph.rad > 0 && ph.head === 'none', 'at 390 px a chosen ledger is page two: the tree is gone, entries are one card per row, and ‹ is the way back');
-    ok(ph.top === 'none' && ph.who && ph.h1 === '1300 Customers (Sundry Debtors)', 'page two: the list\'s title row is the heading (‹ 1300 Customers (Sundry Debtors): the number, then the whole name, ACC-470); the page\'s title row steps aside, the frame (home · avatar) stays (SHELL-ONE)');
+    ok(ph.tree === 'none' && ph.back !== 'none' && ph.row === 'flex' && ph.rad > 0 && ph.head === 'none', 'at 390 px a chosen ledger is page two: the tree is gone, entries are one card per row, and ☰ is the way back');
+    ok(ph.top === 'none' && ph.who && ph.h1 === '1300 Customers (Sundry Debtors)', 'page two: the list\'s title row is the heading (☰ 1300 Customers (Sundry Debtors): the number, then the whole name, ACC-470); the page\'s title row steps aside, the frame (home · avatar) stays (SHELL-ONE)');
     ok(ph.pct <= 30, 'phone page two: the head is ' + ph.pct + '% of the window (limit 30%)');
     ok(ph.sw === 390, 'the ledger\'s entries at 390 px: document.scrollWidth === 390 (' + ph.sw + ')');
     await p.screenshot({ path: path.join(SHOTS, 'party-ledgers-phone.png'), fullPage: false });
@@ -632,8 +632,8 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     await p.click('[data-testid="stmt-row-0"] [role="button"]'); await p.waitForSelector('[data-testid="db-lines-JV/2026-27/000011"]', { timeout: 8000 });
     const jl = await p.evaluate(() => { const n = document.querySelector('[data-testid="db-lines-JV/2026-27/000011"]'), l = document.querySelector('#lg_out .cbl-list'); const first = n.querySelector('.cbl-nrow > span:first-child'); return { nsw: n.scrollWidth, ncw: n.clientWidth, lsw: l.scrollWidth, lcw: l.clientWidth, w: first.getBoundingClientRect().width }; });
     ok(jl.nsw <= jl.ncw + 1 && jl.lsw <= jl.lcw + 1 && jl.w >= 110, 'the opened entry on a phone: the journal does not scroll sideways, and its figures take only the room they need (ledger column ' + Math.round(jl.w) + ' px)');
-    await p.click('[data-testid="lt-back"]');
-    ok(await p.evaluate(() => getComputedStyle(document.querySelector('.lt-tree')).display !== 'none' && getComputedStyle(document.querySelector('.titlebar')).display !== 'none'), 'ʻ‹ʼ returns to the tree (and the page header is back with the avatar)');
+    await p.click(LIST_BUTTON); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => getComputedStyle(document.querySelector('.lt-tree')).display !== 'none' && getComputedStyle(document.querySelector('.titlebar')).display !== 'none'), 'ʻ☰ʼ returns to the tree (and the page header is back with the avatar)');
     ok(await p.locator('[data-testid="shell-home"]').count() === 1 && await p.locator('[data-testid="shell-header"] .cbav-btn').count() === 1, 'the shop · Home · avatar never left the frame (one node each, SHELL-ONE) — and the page header (one node, moved, never copied)');
     /* a table is one card per row below 620 px, each cell named by its column */
     await nav(p, 'tb');

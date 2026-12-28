@@ -70,7 +70,8 @@
 
   /** the ☰ press: the list as it is today, opened or shut by its own controls (on a phone, its own way back) */
   function toggleList() {
-    var control = ['lt-unfold', 'lt-back', 'lt-fold'].map(function (id) { return root.document.querySelector('[data-testid="' + id + '"]'); }).filter(Boolean)[0]; /* one after the other: the shut list keeps its own fold button in the page, before the one that opens it */
+    if (root.bkLtNarrow()) return root.bkLtBackPressed(); /* a phone shows the list or the ledger, never both */
+    var control = ['lt-unfold', 'lt-fold'].map(function (id) { return root.document.querySelector('[data-testid="' + id + '"]'); }).filter(Boolean)[0]; /* one after the other: the shut list keeps its own fold button in the page, before the one that opens it */
     if (control) control.click();
   }
 
