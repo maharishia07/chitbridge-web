@@ -185,7 +185,7 @@
       id: 'ledger-window', day: function (entry) { return entry.day; }, value: function (entry) { return entry.minor; },
       sum: function (values) { return moneyUnit().sumMinor(values, view.currency, function (value) { return value; }); }, /* sum-ok: the server's own amounts, added once through the money unit */
       format: amount, short: function (minor) { return root.CBLocale.number(root.CBUiMoney.minorToMajor(minor, view.currency), { maximumFractionDigits: 0 }); },
-      count: function (count) { return root.txn('{count} entry', '{count} entries', count, {}); }, words: wording, seen: view.state.seen, selected: view.state.day ? [view.state.day] : [], codes: { day: 'BKS014-C32' }, onPick: seeDay
+      count: function (count) { return root.txn('{count} entry', '{count} entries', count, {}); }, words: wording, seen: view.state.seen, selected: view.state.day ? [view.state.day] : [], codes: { day: 'BKS014-C32' }, onPick: function (day) { seeDay(day); } /* the calendar hands the day's entries as well: they are no line's key */
     }, host && host.calendar ? host.calendar() : {})) + (host && host.note ? host.note() : ''); /* a host's own marks, through the calendar's options */
   }
 
@@ -228,7 +228,7 @@
   /** draw it again where it stands: the panes keep their place, the control pressed keeps the keyboard */
   function paint() {
     var node = root.document.getElementById(ID);
-    if (!node || !view || !view.reply) return;
+    if (!node || !view || !view.reply || view.waiting) return;
     var kept = ['.bgc-cal', '.bgc-list'].map(function (css) { var pane = node.querySelector(css); return pane ? pane.scrollTop : 0; });
     var mark = focusMark(node);
     var openKey = root.CBTopRow ? root.CBTopRow.openKey(node) : '';
@@ -428,15 +428,9 @@
   }
 
   /** the window's own further files (the shared top row, what narrows the lines), each loaded once with the first window */
-  var loading = {};
   function part(name, global) {
-    if (root[global] || !root.document) return Promise.resolve();
-    return loading[name] || (loading[name] = new Promise(function (done) {
-      var node = root.document.createElement('script');
-      node.src = '/app/' + name + '?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : '');
-      node.onload = node.onerror = function () { done(); }; /* a part that did not load leaves the window without the row, never without the entries */
-      root.document.head.appendChild(node);
-    }));
+    if (!root.document || !root.CBLate) return Promise.resolve();
+    return root.CBLate.file(name, global).catch(function (failure) { if (typeof root.cbQuiet === 'function') root.cbQuiet('ledger window part ' + name, failure); /* a part that did not load leaves the window without the row, never without the entries */ });
   }
 
   /** the scripts the window draws with: the chart and calendar, and the same-day rule of the bank page */
@@ -466,10 +460,10 @@
   /** another list in the same window (bank-window.js): mine = { host, reply: { entries }, currency, from, to }; the host draws the rows' ticks and the foot */
   function list(mine) {
     var side = { key: 'one', words: '' };
-    view = Object.assign(mine, { code: '', held: { from: mine.from, to: mine.to }, sides: [side], side: side, opened: {}, state: Object.assign({}, START, { group: keptGroup() === 'party' ? '' : keptGroup() }) });
+    view = Object.assign(mine, { waiting: true /* its page may ask for a redraw before the window's own files are here: the first paint follows them */, code: '', held: { from: mine.from, to: mine.to }, sides: [side], side: side, opened: {}, state: Object.assign({}, START, { group: keptGroup() === 'party' ? '' : keptGroup() }) });
     var node = sheet();
     if (!node.open) node.showModal();
-    return parts().then(function () { if (view === mine) { paint(); period().openAtNewest(root.document.getElementById(ID), mine.reply.entries); } });
+    return parts().then(function () { mine.waiting = false; if (view === mine) { paint(); period().openAtNewest(root.document.getElementById(ID), mine.reply.entries); } });
   }
   root.CBLedgerWindow = { list: list, repaint: paint, open: open, line: linePressed, press: pressed, typed: boxed, close: close };
   if (typeof module !== 'undefined') module.exports = { sidesOf: sidesOf, linesOf: linesOf, openSide: openSide, shownLines: shownLines, groupsOf: groupsOf, newestMonth: function (lines) { return period().newestMonth(lines); }, set: function (state) { view = state; } };

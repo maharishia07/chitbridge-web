@@ -62,8 +62,9 @@ const walk = async (w) => {
   await w.step('R3', 'Home -> press "New shop? Register" -> CB Settings › New shop: the User ID and e-mail fields, no sign-in window over it', async () => {
     await page.goto(base + '/'); await page.click('[data-testid="signin-register"]');
     await page.waitForSelector('[data-testid="reg-name"]', { timeout: 20000 });
-    const url = page.url().replace(base, ''), side = await txt('[data-testid="skel-side"]'), win = await page.locator('.cbsh-signin [data-testid="signin-id"]').count();
-    return { ok: /settings\.html#\/new$/.test(url) && /New shop/.test(side) && !/Your shop|Country/.test(side) && win === 0, saw: url + ' · sidebar "' + side + '" · sign-in fields ' + win };
+    const url = page.url().replace(base, ''), side = await txt('[data-testid="skel-side"]'), win = await page.locator('.cbsh-signin [data-testid="signin-id"]').count(), bar = await txt('[data-testid="shell-header"]');
+    /* requirement 23 (27 Dec): a visitor has no side menu, so neither "Your shop" nor "Country" can stand there; the page's name is on its bar */
+    return { ok: /settings\.html#\/new$/.test(url) && side === '' && /Register/.test(bar) && win === 0, saw: url + ' · sidebar "' + side + '" · bar "' + bar.slice(0, 60) + '" · sign-in fields ' + win };
   });
   await w.step('R4', 'New shop -> the Country first, from the server list (the suggested one is picked, the user changes it) -> User ID + e-mail -> Create -> one register call carrying the country; the code step with the gov panel; Verify greyed until "These are right" is ticked', async () => {
     await page.waitForSelector('[data-testid="reg-country"]', { timeout: 20000 });

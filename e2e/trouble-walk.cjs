@@ -132,7 +132,7 @@ async function noNetwork(browser, base, size, thrown) {
   await page.screenshot({ path: path.join(SHOTS, 'trouble-' + size.width + '-off.png') });
   await page.click('[data-testid="trouble-stop"]');
   ok(!(await banner(page).isVisible()), tag + ': Stop takes the band away');
-  await page.click('[data-testid="do-retry"]');
+  await page.click('[data-testid="do-error"] [data-testid="err-retry"]');
   ok(await appears(page, '[data-testid="cb-figure-item-income"]') && /84,200/.test(await page.locator('[data-testid="cb-figure-item-income"]').innerText()), tag + ': the page is as before, with the same figure');
   const again = await sendLine(page);
   ok(again === 'sent' && seen.sent.length === 1 && seen.sent[0].client_ref === 'trouble-walk-1', tag + ': the same line now goes, once (' + again + ', ' + seen.sent.length + ')');

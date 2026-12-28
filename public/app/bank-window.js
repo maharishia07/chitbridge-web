@@ -203,7 +203,7 @@ function bwnAskLater() {
 }
 function bwnAccount(value) {
   BANK_WIN.later = value === 'later';
-  if (BANK_WIN.later) return void CBLedgerWindow.repaint();
+  if (BANK_WIN.later) return void window.CBLedgerWindow.repaint();
   bgbAnswer('account', value);
   if (value === 'drawings') { Object.assign(groupBoardNow(), { kind: 'drawings', kindBy: 'account' }); bankStmtPaint(); }
 }
@@ -229,21 +229,14 @@ function bwnClosed() {
 function bwnRepaint() {
   if (!BANK_WIN.key || !BANK_WIN.reply) return;
   BANK_WIN.reply.entries = bwnItems().map(bwnEntry);
-  CBLedgerWindow.repaint();
+  window.CBLedgerWindow.repaint();
 }
 const bwnLater = () => { if (BANK_WIN.key && typeof queueMicrotask === 'function') queueMicrotask(bwnRepaint); };
 /** what the window asks of this list (books-ledger-window.js list) */
 const bwnHost = (title, whose) => ({ title, whose, calendar: bwnCalendar, note: () => (typeof bgcNoStateNote === 'function' ? bgcNoStateNote() : ''), held: (key) => !!bwnHeldMap()[key], on: (key) => bwnTicked(key, bwnHeldMap()), rowHtml: (entry, dup, seen) => bwnRowOf(entry, seen), headingHtml: bwnHeadingHtml, footHtml: bwnFootHtml, shown: bwnShown, pick: bwnPick, mayClose: bwnMayClose, closed: bwnClosed });
 /** the ledger window's file, loaded with the first press (it loads its own further parts) */
 function bwnWindow() {
-  if (window.CBLedgerWindow) return Promise.resolve();
-  return new Promise((done, failed) => {
-    const node = document.createElement('script');
-    node.src = '/app/books-ledger-window.js?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : '');
-    node.onload = () => done();
-    node.onerror = () => failed(new Error('window not loaded'));
-    document.head.appendChild(node);
-  });
+  return window.CBLedgerWindow ? Promise.resolve() : CBLate.file('books-ledger-window.js', 'CBLedgerWindow');
 }
 /** a row pressed: the window opens on that group's lines, every ordinary one ticked */
 async function bwnOpen(key) {
@@ -259,7 +252,7 @@ async function bwnOpen(key) {
     BANK_WIN.reply = { entries, account: {} };
     bgbFreshAnswer();
     if (typeof bgbHoldLeave === 'function') bgbHoldLeave(); /* the one leave guard of a group's answer (bank-group-board.js), also when the group is open as this window */
-    await CBLedgerWindow.list({ host: bwnHost(BANK_WIN.label, [account.name, bgbCur()].filter(Boolean).join(' · ')), reply: BANK_WIN.reply, currency: bgbCur(), from: days[0], to: days[days.length - 1] });
+    await window.CBLedgerWindow.list({ host: bwnHost(BANK_WIN.label, [account.name, bgbCur()].filter(Boolean).join(' · ')), reply: BANK_WIN.reply, currency: bgbCur(), from: days[0], to: days[days.length - 1] });
   } catch (failure) {
     bkQuiet('bank-window', failure);
     toast(tx('The window did not open. Try again.'));
@@ -267,9 +260,9 @@ async function bwnOpen(key) {
   }
 }
 const CBBankWindow = {
-  tick: (key, on) => { if (!bgbPosting()) { bwnSet(key, on, bwnHeldMap()); CBLedgerWindow.repaint(); } },
-  all: (on) => { const held = bwnHeldMap(); if (!bgbPosting()) { BANK_WIN.shown.filter((key) => !held[key]).forEach((key) => bwnSet(key, on, held)); CBLedgerWindow.repaint(); } },
-  holds: (on) => { BANK_WIN.holds = on; CBLedgerWindow.repaint(); },
+  tick: (key, on) => { if (!bgbPosting()) { bwnSet(key, on, bwnHeldMap()); window.CBLedgerWindow.repaint(); } },
+  all: (on) => { const held = bwnHeldMap(); if (!bgbPosting()) { BANK_WIN.shown.filter((key) => !held[key]).forEach((key) => bwnSet(key, on, held)); window.CBLedgerWindow.repaint(); } },
+  holds: (on) => { BANK_WIN.holds = on; window.CBLedgerWindow.repaint(); },
   account: bwnAccount, accept: bwnAccept, askLater: bwnAskLater,
 };
 if (typeof window !== 'undefined') window.CBBankWindow = CBBankWindow;

@@ -62,15 +62,16 @@
     var ledger = root.BK.lt.sel, range = root.bkRange('lg');
     var go = function () { root.CBLedgerWindow.open(ledger.code, range.from, range.to); };
     if (root.CBLedgerWindow) return go();
-    var node = root.document.createElement('script');
-    node.src = '/app/books-ledger-window.js?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : '');
-    node.onload = go;
-    root.document.head.appendChild(node);
+    if (!root.CBLate) return;
+    root.CBLate.file('books-ledger-window.js', 'CBLedgerWindow').then(go, function () {
+      if (typeof root.toast === 'function') root.toast(root.tx('The window did not load. Press again.'));
+    });
   }
 
   /** the ☰ press: the list as it is today, opened or shut by its own controls (on a phone, its own way back) */
   function toggleList() {
-    var control = root.document.querySelector('[data-testid="lt-unfold"], [data-testid="lt-back"], [data-testid="lt-fold"]');
+    if (root.bkLtNarrow()) return root.bkLtBackPressed(); /* a phone shows the list or the ledger, never both */
+    var control = ['lt-unfold', 'lt-fold'].map(function (id) { return root.document.querySelector('[data-testid="' + id + '"]'); }).filter(Boolean)[0]; /* one after the other: the shut list keeps its own fold button in the page, before the one that opens it */
     if (control) control.click();
   }
 

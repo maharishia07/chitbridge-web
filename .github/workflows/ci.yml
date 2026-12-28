@@ -422,6 +422,15 @@ jobs:
           node tests/bank-two-statements-1228.test.cjs
           node tests/bank-signoff-other-1228.test.cjs
           node tests/bank-window-marks-1228.test.cjs
+          node tests/bank-signed-to-1228.test.cjs
+          node tests/bank-kept-files.test.cjs
+          node tests/page-load-view-1228.test.cjs
+          node tests/page-load-place-files-1228.test.cjs
+          node tests/page-load-place-fallback-1228.test.cjs
+          node tests/page-load-late-file-1228.test.cjs
+          node tests/page-load-risk-bills-1228.test.cjs
+          node tests/page-load-doing-1228.test.cjs
+          node tests/page-load-risk-page-1228.test.cjs
           node e2e/polish-r-locale.test.cjs
           node e2e/read-failed.cjs
           node e2e/seat-rule.cjs

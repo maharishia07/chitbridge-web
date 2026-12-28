@@ -185,7 +185,7 @@ async function bghReadFile(file, account) {
 }
 /** the "Read the lines" button: the same read, pressed by hand */
 async function bghLoad(button) {
-  const file = ((BKST.data && BKST.data.files) || []).filter((one) => one.id === button.getAttribute('data-file'))[0], account = bhtAccount();
+  const file = (typeof bkhKept === 'function' ? bkhKept(BKST.data) : BKST.data.files).filter((one) => one.id === button.getAttribute('data-file'))[0], account = bhtAccount();
   if (file && account) await bghReadFile(file, account);
 }
 /** the Yes of one group */

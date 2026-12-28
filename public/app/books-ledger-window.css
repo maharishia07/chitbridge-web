@@ -53,4 +53,5 @@
 #lw_sheet .cbcal .cbcal-box.cbcal-l3{background:color-mix(in srgb,var(--accent) 40%,var(--card))}
 #lw_sheet .cbcal .cbcal-box.cbcal-l4{background:var(--accent);color:var(--on-accent,var(--card))}
 /* a list that answers lines (bank-window.js): tick, date, name, amount */
+#lw_sheet .lw-row.bwn-line{display:grid;align-items:start} /* the row is a label with a tick: on a phone the shared tap rule (rhythm.css) would lay it out as one line, a held line's words beside its amount */
 #lw_sheet .lw-row.bwn-line,#lw_sheet .lw-cols.bwn-cols{grid-template-columns:22px 5.5em minmax(0,1fr) 8em;gap:2px 10px}#lw_sheet .bwn-line .lw-flag{grid-column:3/-1}

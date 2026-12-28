@@ -24,10 +24,10 @@ const BILL = { kind: 'bill', ref: 'q', party_id: 's1', name: 'Made-up Supplier',
 const PAY = { money_minor: 550000, bank_minor: 500000, drawer_minor: 50000, cheques_counted: true, total_minor: 3000000, rows: [BILL], rows_total: 1, next: null, held: [],
   tiles: { late: { count: 0, minor: 0 }, week: { count: 0, minor: 0 }, month: { count: 1, minor: 3000000 }, later: { count: 0, minor: 0 } } };
 const TODO = [
-  { kind: 'customers_late', group: 'late', words: 'Two customers are late.', amount_minor: 31000, currency: 'AUD', action: { label: 'Receivables', screen: 'dues' } },
-  { kind: 'return_due', group: 'soon', by: '2027-01-21', days: 26, words: 'BAS is due.', action: { label: 'Open BAS', screen: 'gst' } },
-  { kind: 'receipts_unlinked', group: 'tidy', words: '178 entries have no receipt.', action: { label: 'See them', screen: 'daybook' } }
-];
+  { kind: 'customers_late', count: 2, group: 'late', words: 'Two customers are late.', amount_minor: 31000, currency: 'AUD', action: { label: 'Receivables', screen: 'dues', call: 'GET /api/books/dues?side=customer' } },
+  { kind: 'return_due', count: 1, group: 'soon', by: '2027-01-21', days: 26, words: 'BAS is due.', action: { label: 'Open BAS', screen: 'gst', call: 'POST /api/books/gst/close' } },
+  { kind: 'receipts_unlinked', count: 178, group: 'tidy', words: '178 entries have no receipt.', action: { label: 'See them', screen: 'daybook', call: 'GET /api/books/attention?kind=unlinked' } }
+].map(books.todoRow); /* the rows as the server sends them: a count, the action's call, items */
 const PAGES = [
   { view: 'dues', drawn: '[data-testid="dues-list"]', read: '/api/books/dues', word: 'Late' },
   { view: 'payables', drawn: '[data-testid="pay-list-page"]', read: '/api/books/dues', word: 'In the next 7 days' },

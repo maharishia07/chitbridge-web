@@ -36,6 +36,7 @@ function placeHides(id) {
 }
 const PLACE_PAINTS = {};
 const PLACE_LOADS = {};
+const PLACE_FILES = {};
 window.CBPlaces = {
   /** a page file hands over its painter */
   add: (word, paint) => { PLACE_PAINTS[word] = paint; },
@@ -47,20 +48,32 @@ window.CBPlaces = {
 function placeLoad(word) {
   if (PLACE_LOADS[word]) return PLACE_LOADS[word];
   const row = BOOKS_PLACES[word];
-  (row.css || ['place-' + word]).forEach((name) => {
-    const style = document.createElement('link');
-    style.rel = 'stylesheet';
-    style.href = '/app/' + name + '.css';
-    document.head.appendChild(style);
-  });
-  PLACE_LOADS[word] = Promise.all((row.js || ['place-' + word]).map((name) => new Promise((settled) => {
+  (row.css || ['place-' + word]).forEach(placeStyle);
+  PLACE_LOADS[word] = Promise.all((row.js || ['place-' + word]).map(placeScript));
+  return PLACE_LOADS[word];
+}
+/** one style, asked for once whichever word names it */
+function placeStyle(name) {
+  if (PLACE_FILES[name + '.css']) return;
+  PLACE_FILES[name + '.css'] = true;
+  const style = document.createElement('link');
+  style.rel = 'stylesheet';
+  style.href = '/app/' + name + '.css';
+  document.head.appendChild(style);
+}
+/** one script, run once whichever word names it; settles whether or not the file is there, and a file that did not come is asked again by the next word that names it */
+function placeScript(name) {
+  return PLACE_FILES[name] || (PLACE_FILES[name] = new Promise((settled) => {
     const script = document.createElement('script');
     script.async = false;
     script.src = '/app/' + name + '.js';
-    script.onload = script.onerror = () => settled();
+    script.onload = () => settled();
+    script.onerror = () => {
+      delete PLACE_FILES[name];
+      settled();
+    };
     document.head.appendChild(script);
-  })));
-  return PLACE_LOADS[word];
+  }));
 }
 /** the painter of a word: the one its row names, else the one its file added */
 const placePainter = (word) => (BOOKS_PLACES[word].page ? window[BOOKS_PLACES[word].page] : PLACE_PAINTS[word]);
@@ -89,9 +102,13 @@ function placePeriodEntry() {
 /** put every word that is on in its place */
 function placesStand() {
   if (placeOn('periodend')) placePeriodEntry();
-  Object.keys(BOOKS_PLACES).filter(placeOn).forEach((word) => {
-    placeLoad(word);
-    BOOKS_PLACES[word].views.forEach((view) => {
+  const words = Object.keys(BOOKS_PLACES).filter(placeOn);
+  words.forEach((word, at) => {
+    const views = BOOKS_PLACES[word].views;
+    /* a row whose every view a later word takes is only its fallback: placePaint fetches it when that is needed */
+    const fallbackOnly = views.length && views.every((view) => words.slice(at + 1).some((later) => BOOKS_PLACES[later].views.indexOf(view) >= 0));
+    if (!fallbackOnly) placeLoad(word);
+    views.forEach((view) => {
       const old = globalThis.BK.views[view] || PLACE_OLD[view];
       globalThis.BK.views[view] = (body) => placePaint(word, view, body, old);
     });

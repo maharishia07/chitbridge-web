@@ -42,7 +42,7 @@ async function bflSight(data, again) {
 }
 const bflStepOf = (tab) => (tab === 'guessed' ? 'needs' : tab);
 const bflData = () => bhtBankState().data;
-const bflFiles = (data, account) => data.files.filter((file) => file.account_id === account.account_id);
+const bflFiles = (data, account) => (typeof bkhKept === 'function' ? bkhKept(data) : data.files).filter((file) => file.account_id === account.account_id);
 /** the account's files that touch a month */
 const bflFilesOf = (data, account, month) => bflFiles(data, account).filter((file) => String(file.period_from || '').slice(0, 7) <= month && month <= String(file.period_to || '').slice(0, 7));
 /** month -> the bank's own balance at the end of the newest statement that ends in it (carried by the file, never added up) */
@@ -321,8 +321,8 @@ function bflFill(data) {
 function bflCellHtml(data, account, month) {
   if (month > bkhThisMonth()) return '<td></td>';
   const id = 'bank-flow-cell-' + bkstE(account.account_id) + '-' + month, waits = bkcToAnswer(account, month), name = bkstAccountName(account) + ' · ' + bkhMonthLong(month);
-  const look = bkcSigned(account, month) ? ['done', '✓', tx('Signed off')] : waits > 0 ? ['due', String(waits), txn('{count} line to answer', '{count} lines to answer', waits, {})] : bflFilesOf(data, account, month).length ? ['open', '·', tx('Not signed off')] : ['gap', tx('Add'), tx('No statement')];
-  return '<td>' + bflPress(look[0] === 'gap' ? 'add' : 'month', account, month, '<span aria-hidden="true">' + bkstE(look[1]) + '</span><span class="sr-only">' + bkstE(name + ': ' + look[2]) + '</span>', id, 'bfl-cell is-' + look[0]) + '</td>';
+  const look = bkcSigned(account, month) ? ['done', '✓', typeof bkhSignedSaid === 'function' ? bkhSignedSaid(account, month, tx('Signed off')) : tx('Signed off')] : waits > 0 ? ['due', String(waits), txn('{count} line to answer', '{count} lines to answer', waits, {})] : bflFilesOf(data, account, month).length ? ['open', '·', tx('Not signed off')] : ['gap', tx('Add'), tx('No statement')];
+  return '<td>' + bflPress(look[0] === 'gap' ? 'add' : 'month', account, month, '<span aria-hidden="true" title="' + bkstE(look[2]) + '">' + bkstE(look[1]) + '</span><span class="sr-only">' + bkstE(name + ': ' + look[2]) + '</span>', id, 'bfl-cell is-' + look[0]) + '</td>';
 }
 function bflYearHtml(data) {
   return '<div class="bfl" data-testid="bank-flow-year-page"><div class="bfl-tools">' + bflPress('list', null, '', bkstE(tx('Accounts')), 'bank-flow-accounts', 'bks-btn') + '</div>' + BFL_SLOT + '<div class="bfl-scroll"><table class="bfl-table bfl-year"><thead><tr><th>' + bkstE(tx('Account')) + '</th>' +

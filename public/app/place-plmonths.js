@@ -270,11 +270,7 @@
 
   /** the ledger's window, loaded with the page so a press on a figure finds it */
   function windowScript() {
-    if (root.CBLedgerWindow || root.document.getElementById('plm_window')) return;
-    var node = root.document.createElement('script');
-    node.id = 'plm_window';
-    node.src = '/app/books-ledger-window.js?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : '');
-    root.document.head.appendChild(node);
+    if (root.CBLate) root.CBLate.file('books-ledger-window.js', 'CBLedgerWindow').catch(function (failure) { if (typeof root.cbQuiet === 'function') root.cbQuiet('ledger window file', failure); /* said by the loader; the next paint asks again */ });
   }
 
   /** the table under the tiles, dressed; a whole period's comparison gets its explanations */
