@@ -40,7 +40,7 @@ const missing = {
   BANK_PAGE: { parsed: { from: '2026-11-01' } }, bkbFig: (minor) => 'A$' + (minor / 100).toFixed(2), txf: (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k])
 };
 vm.createContext(missing);
-vm.runInContext(cut(source('cap-bank-opening.js'), 'bankOpeningMissingWords') + ';this.said=bankOpeningMissingWords;', missing);
+vm.runInContext(cut(source('cap-bank-opening-missing.js'), 'bankOpeningMissingWords') + ';this.said=bankOpeningMissingWords;', missing);
 assert.strictEqual(missing.said(1000000), 'The books have no opening balance for this account. The owner records A$10000.00 under Opening balances; then this month can be signed off.');
 assert.strictEqual(missing.said(999999), '', 'not exactly the opening: not guessed');
 missing.peOwner = () => true;

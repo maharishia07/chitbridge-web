@@ -412,8 +412,7 @@ function bankStoreUnmatchedWords(open) {
 function bankStoreDifferenceWords() {
   const worked = bankStoreState.view && bankStoreState.view.brs,
     gap = worked && worked.ok ? Math.abs(Number(worked.difference_minor) || 0) : 0;
-  const opening = gap && typeof bankOpeningMissingWords === 'function' ? bankOpeningMissingWords(gap) : ''; /* no line open and the gap is the opening's own: say that, not "explain the lines" */
-  if (opening) return opening;
+  const opening = gap && typeof bankOpeningMissingWords === 'function' ? bankOpeningMissingWords(gap) : ''; if (opening) return opening; /* no line open and the gap is the opening's own: say that, not "explain the lines" */
   return gap ? txf('{amount} unexplained: explain the lines before signing off', { amount: bkbFig(gap, String((bankStoreState.view.ledgerRaw || {}).currency || bkCur() || '').toUpperCase()) }) : '';
 }
 /** RULEQ-4: beside Add (a month that differs has lines still to add), the Sign off button GREYED with why; '' when the difference is nil, the seat reads only, or the record is not set up */

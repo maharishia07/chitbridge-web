@@ -82,9 +82,7 @@ function bankOpeningRecorded(reply) {
   BANK_PAGE.openingSavedKey = null;
   if (typeof BKSH !== 'undefined') { BKSH.carried = BKSH.ctl && BKSH.ctl.carry ? BKSH.ctl.carry() : null; BKSH.ctl = null; } /* ACC-518: the statement is read again without the lines the opening holds; the answers already given go back on the lines that remain */
   toast(txf('Saved as {no}.', { no: (reply && reply.entry_no) || '' }));
-  if (typeof bankRun !== 'function') return;
-  const read = bankRun();
-  if (typeof bflOn === 'function' && bflOn()) read.then(bflGateRecorded).catch((failure) => bkQuiet('bank-flow-recorded', failure));
+  if (typeof bankRun === 'function') (typeof bflGateRecorded === 'function' ? bflGateRecorded : (read) => read)(bankRun()); /* in the flow the page comes back to its step */
 }
 /**
  * W-53: lines dated BEFORE the day the shop's opening balance stands on are already in that opening (its figure is the statement's running balance at that day): they are left off the Add list and the statement's opening becomes that running balance,
@@ -121,30 +119,6 @@ function bankBeforeStart() {
   const value = Object.assign({ date: start }, CBBankOpening.beforeStart(parsed.lines, start));
   BANK_PAGE.beforeStart = { parsed, start, value };
   return value;
-}
-/**
- * No line is open and what is left unexplained is exactly the opening question's own difference (the statement's opening against the books' balance the day before, two carried figures): the sentence that says
- * what is missing and who sets it right, asked for by the sign-off (step 4) and the balance check (step 3); '' otherwise, and whenever it is not exactly that, so the usual sentence stands. gap = the engine's difference.
- */
-function bankOpeningMissingWords(gap) {
-  const stated = bankStatedOpening().minor, books = bankBooksOpening(), counts = bankLineCounts();
-  if (!gap || stated == null || books == null || brApart(stated, books) !== Math.abs(gap) || bankStoreOpenLines() || bankStoreLinesUnread() || counts.toAdd || counts.waiting) return '';
-  const saved = bankOpeningSaved(), start = booksStartOf(), owner = peOwner();
-  if (saved === undefined) return '';
-  if (saved) {
-    const said = { s: bkbFig(stated, undefined), b: bkbFig(books, undefined) };
-    return owner ? txf('This statement opens at {s}; your books show {b} the day before. Set this right under Opening balances; then this month can be signed off.', said)
-      : txf('This statement opens at {s}; the books show {b} the day before. The owner sets this right under Opening balances; then this month can be signed off.', said);
-  }
-  /* no opening saved: the figure to record is the statement's opening only when the books hold nothing that day and the statement starts on or after their start */
-  if (Number(books) !== 0 || (start && String(BANK_PAGE.parsed.from) < String(start))) return '';
-  const figure = { s: bkbFig(stated, undefined) };
-  return owner ? txf('The books have no opening balance for this account. Record {s} under Opening balances; then this month can be signed off.', figure)
-    : txf('The books have no opening balance for this account. The owner records {s} under Opening balances; then this month can be signed off.', figure);
-}
-/** the owner's door beside that sentence (the existing "Enter the opening balance" button); '' for everyone else and when the sentence is not said */
-function bankOpeningMissingDoor(said, testid) {
-  return said && said === bankStoreDifferenceWords() && peOwner() && !bkbReadOnly() ? bankReviewButton(testid, 'Enter the opening balance', 'act', 'door') : '';
 }
 /** ACC-518: the ONE reason adding is held, or null when nothing holds it: the opening-balance question is unanswered. { words: the sentence every reader says (the row, the Add button's title, the summary and its button), offer: the Record answer or null }. The row, the Add button and the summary read THIS, never their own copy of the test. */
 function bankAddBlocker() {

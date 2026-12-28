@@ -234,10 +234,16 @@ function bflGateAnswered(event) {
   if (event.target.closest('[data-testid="bank-opening-go"], [data-testid="bank-flow-gate-confirm"]')) bankStmtPaint();
 }
 /** the opening balance was recorded from the flow: the statement is read again, then the page comes back to the same step (the order of Add this line) */
-async function bflGateRecorded() {
-  await bghReadSettled(bhtAccount());
-  bgrBackToPage();
-  bankStmtPaint();
+async function bflGateRecorded(read) {
+  if (typeof bflOn !== 'function' || !bflOn()) return read;
+  try {
+    await read;
+    await bghReadSettled(bhtAccount());
+    bgrBackToPage();
+    bankStmtPaint();
+  } catch (failure) {
+    bkQuiet('bank-flow-recorded', failure);
+  }
 }
 /** step 2: the whole list with its ticks and the bar */
 function bflPickHtml(account, month) {
