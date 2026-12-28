@@ -297,23 +297,23 @@ async function bflReadAll(data, box) {
   }
   return rows;
 }
-/** the words of the total's difference; a dash when either side of it has no total */
-function bflTotalDiffWords(books, bank, summed) {
-  if (!books || !bank) return '—';
-  const apart = bflApart(bank, books);
-  const cancel = apart === 0 && summed.some((row) => bflApart(row.bank, row.books) !== 0); /* one over, one under: the sum is nil and the rows are not */
-  return cancel ? tx('look at the difference') : bflDiffWords(apart, books.currency);
-}
 /** the books figures into the rows and the total, by the one ledger reader */
 function bflFill(data) {
   const box = ++BFL_PAGE.box;
+  /* the words of the total's difference; a dash when either side of it has no total */
+  const totalDiffWords = (books, bank, summed) => {
+    if (!books || !bank) return '—';
+    const apart = bflApart(bank, books);
+    const cancel = apart === 0 && summed.some((row) => bflApart(row.bank, row.books) !== 0); /* one over, one under: the sum is nil and the rows are not */
+    return cancel ? tx('look at the difference') : bflDiffWords(apart, books.currency);
+  };
   bflReadAll(data, box).then((rows) => {
     if (box !== BFL_PAGE.box) return;
     const summed = rows.filter((row) => row && row.bank);
     const books = bflTotal(summed.map((row) => row.books)), bank = bflTotal(summed.map((row) => row.bank));
     const hidden = rows.some((row) => row && row.hidden) ? tx('hidden') : '';
     bflSay('bank-flow-total-books', hidden || (books ? bflFigure(books.minor, books.currency) : '—'));
-    bflSay('bank-flow-total-diff', hidden || bflTotalDiffWords(books, bank, summed));
+    bflSay('bank-flow-total-diff', hidden || totalDiffWords(books, bank, summed));
   });
 }
 /* ── page 4: statements by month ── */
