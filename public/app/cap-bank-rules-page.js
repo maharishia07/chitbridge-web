@@ -124,7 +124,7 @@ async function bkpLearnedSend(at, act) {
   const row = BANK_RULES.rows[at];
   if (!row) return;
   if (await bkrSend([{ act, side: row.side, key: row.key }])) return bkpRedraw();
-  toast(bkrNotKept(BANK_RULES.failure)); /* the row stays as the book has it */
+  toast(bkrNotKeptWords(BANK_RULES.failure)); /* the row stays as the book has it */
 }
 const bkpLearnedSwitch = (at) => bkpLearnedSend(at, BANK_RULES.rows[at] && BANK_RULES.rows[at].on ? 'off' : 'on');
 const bkpLearnedAsk = (at) => bkpConfirm('"' + BANK_RULES.rows[at].key + '"', 'learnedForget', at);
