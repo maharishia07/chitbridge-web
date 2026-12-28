@@ -137,12 +137,26 @@ BK.views = {
 ['overview', 'risk', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'bank', 'bankrules', 'movein', 'compare', 'rates', 'delegate'].forEach((name) => {
   const paint = BK.views[name];
   BK.views[name] = (body) => {
-    if (!window.CBLate || CBLate.isReady()) return paint(body);
-    CBLate.ready().then(() => {
-      if (BK.tab === name && body.isConnected) paint(body);
-    });
+    /* a late file that did not load makes the painter throw: the view says so with a Try again, never "Reading…" for ever */
+    const failed = (failure) => {
+      if (typeof cbQuiet === 'function') cbQuiet('accounts view "' + name + '" was not drawn', failure);
+      if (BK.tab === name && body.isConnected) body.innerHTML = scrErr(failure, viewTitle(name), 'location.reload()');
+    };
+    const later = window.CBLate && !CBLate.isReady();
+    const run = () => (!later || (BK.tab === name && body.isConnected) ? paint(body) : undefined);
+    try {
+      const drawn = later ? CBLate.ready().then(run) : run();
+      return drawn && drawn.catch ? drawn.catch(failed) : drawn;
+    } catch (failure) {
+      failed(failure);
+    }
   };
 });
+/** the words of a view as its menu entry says them */
+function viewTitle(name) {
+  const entry = (typeof MENU_VIEWS !== 'undefined' ? MENU_VIEWS : []).find((item) => item[0] === name);
+  return entry ? tx(entry[1]) : '';
+}
 /** the one api call of the grant screens on this page: token + base, no acting header (the grants are the shop's own) */
 function grantCall() {
   return CBBooksActing.grantCall(CFG.API_BASE, SESS.token);
