@@ -136,6 +136,7 @@ BK.views = {
    wait for CBLate.ready() while their "Reading…" shows, then run exactly as before; a tap on another view meanwhile is not overwritten */
 ['overview', 'risk', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'bank', 'bankrules', 'movein', 'compare', 'rates', 'delegate'].forEach((name) => {
   const paint = BK.views[name];
+  /** the view, painted once its late files are in; a file that did not load is said in the view */
   BK.views[name] = (body) => {
     /* a late file that did not load makes the painter throw: the view says so with a Try again, never "Reading…" for ever */
     const failed = (failure) => {
