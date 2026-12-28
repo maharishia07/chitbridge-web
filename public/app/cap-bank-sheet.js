@@ -39,11 +39,6 @@ function bkshParties() {
   const known = (bkshBook().rail && bkshBook().rail.parties) || [];
   return known.map((item) => ({ id: item.party_id, name: item.name || '', kind: item.kind || item.role || undefined })).filter((item) => item.id && item.name);
 }
-/** the shop's own bank-group ledgers other than this statement's (a savings account it added): the 'moved between my own accounts' answer may name them; the engine knows the pack's own already */
-function bkshOwnAccounts() {
-  const own = String(bkshStatementAccount().code || bkshBook().acct);
-  return bkbBanks(bkshBook().accts || []).filter((item) => String(item.code) !== own).map((item) => ({ code: String(item.code), name: item.name })).concat(bkshOwnLedgers());
-}
 /** the ledger account that already has this name — the same name twice would be refused: the one that is there is the one meant; undefined when none */
 function bkshAccountNamed(known, name) {
   return ((known && known.accounts) || []).filter((item) => !item.is_group && String(item.name).toLowerCase() === name.toLowerCase())[0];
