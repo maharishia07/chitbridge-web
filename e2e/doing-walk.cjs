@@ -125,7 +125,7 @@ const show = (page) => page.evaluate(() => document.querySelector('[data-testid=
   const unread = await open(browser, base, { width: 390, height: 844 }, 'dark', thrown);
   await show(unread.page);
   const said = await unread.page.waitForSelector('[data-testid="do-error"]', { timeout: 20000 }).then(() => true, () => false);
-  ok(said && await unread.page.locator('[data-testid="do-retry"]').count() === 1 && await unread.page.locator('[data-testid^="cb-figure-item-"]').count() === 0 && !/0\.00/.test(await unread.page.locator('#do_main').innerText()),
+  ok(said && await unread.page.locator('[data-testid="do-error"] [data-testid="err-retry"]').count() === 1 && await unread.page.locator('[data-testid^="cb-figure-item-"]').count() === 0 && !/0\.00/.test(await unread.page.locator('#do_main').innerText()),
     'a read that fails is said in words with Try again, never an amount');
   await unread.context.close();
   /* the walk ran the pages' own files, not a stand-in of them */
