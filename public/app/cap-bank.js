@@ -376,6 +376,7 @@ async function bankLoansAndLodged() {
 }
 /** the Read button: the loans and the GST lodged read for the rail, the statement matched to the ledger, the result painted */
 async function bankRun() {
+  if (typeof bsuStale === 'function') bsuStale(); /* the books are read again: so are the parked lines */
   if (!bkbBound()) return;
   const res = bkbEl('bk_res');
   if (res) res.innerHTML = '<div class="loadwrap"><span class="spin"></span> ' + bkbE(tx('Reading…')) + '</div>';
@@ -825,6 +826,7 @@ function bankAdd(row) {
 /* a saved entry → fetch the bank ledger again, so the line is matched (the guard against posting it twice) */
 if (typeof BK !== 'undefined')
   BK.onEntrySaved = () => {
+    if (typeof bsuStale === 'function') bsuStale();
     if (BK.tab === 'bank' && BANK_PAGE.parsed) {
       bankRun().catch((failure) => console.warn('the bank view could not repaint after a saved entry', failure));
     }
