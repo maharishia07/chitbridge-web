@@ -42,7 +42,7 @@ async function bsuReadAll(again) {
   if (!again) return bsuReadAll(true);
   throw Object.assign(new Error(tx('The parked lines changed while they were read. Try again.')), { status: 409, code: 'LIST_MOVED' });
 }
-/** one read of the api into the shared picture; a failure is logged and NO figure is kept: the strip and the list say so, with Try again (a seat that may not read them is shown nothing) */
+/** one read of the api into the shared picture; a failure is logged and NO figure is kept: the strip and the list say so, with Try again (a seat that may not see costs is shown nothing here) */
 async function bsuFetch() {
   const seen = PARKED.written;
   try {
@@ -51,12 +51,14 @@ async function bsuFetch() {
     PARKED.failed = '';
   } catch (failure) {
     PARKED.answer = null;
-    PARKED.failed = failure && (failure.status === 403 || failure.status === 404) ? '' : scrErr(failure, tx('the parked lines'), 'bsuRetry()'); /* the ONE failure card (data-cb-error-code) with Try again */
+    PARKED.failed = bsuMayNot(failure) ? '' : scrErr(failure, tx('the parked lines'), 'bsuRetry()'); /* the ONE failure card (data-cb-error-code) with Try again */
     if (typeof bkQuiet === 'function') bkQuiet('bank-suspense-read', failure);
   }
   PARKED.read = seen;
   PARKED.at = seen === PARKED.written ? Date.now() : 0; /* saved while reading: this picture is already old */
 }
+/** the one refusal that is said elsewhere: a seat that may not see costs (the list and the account say it). Every other failure is a card: a refusal never looks like "nothing parked" */
+const bsuMayNot = (failure) => !!failure && failure.status === 403 && (failure.code === 'COST_BLIND' || (typeof bksCostBlind === 'function' && bksCostBlind(failure)));
 /** read the box once (and again after a short while): a changed picture is painted again */
 async function bsuRead(force) {
   if (PARKED.loading || (!force && (PARKED.answer || PARKED.failed) && Date.now() - PARKED.at < PARKED_TTL_MS)) return PARKED.answer; /* sum-ok: milliseconds since the last read, not money */
