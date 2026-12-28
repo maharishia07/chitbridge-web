@@ -227,12 +227,14 @@ function bflGateHtml(account, month, tab) {
   if (tab === 'statements' || tab === 'months' || bkbReadOnly() || !bkbMayAct() || BFL_SIGHT.blind) return '';
   if (typeof bghPrimed !== 'function' || !bghPrimed(account) || !bflPageHolds(month)) return '';
   const asked = bankOpeningHtml() || bankAddBlockerButton('bank-flow-gate');
-  return asked ? '<div data-testid="bank-flow-gate" onclick="bflGateAnswered(event)">' + asked + '</div>' : '';
+  return asked ? '<div data-testid="bank-flow-gate">' + asked + '</div>' : '';
 }
 /** a press that answers on the spot draws the flow again (the reader's own repaint does not reach the account's page); Record asks first and comes back through bflGateRecorded */
 function bflGateAnswered(event) {
-  if (event.target.closest('[data-testid="bank-opening-go"], [data-testid="bank-flow-gate-confirm"]')) bankStmtPaint();
+  if (event.composedPath().some((el) => el.dataset && el.dataset.testid === 'bank-flow-gate') && event.target.closest('[data-testid="bank-opening-go"], [data-testid="bank-flow-gate-confirm"]')) bankStmtPaint();
 }
+/* one listener on the page for the gate's two buttons, after their own press: the wrapper carries no handler of its own */
+typeof document !== 'undefined' && document.addEventListener && document.addEventListener('click', bflGateAnswered);
 /** the opening balance was recorded from the flow: the statement is read again, then the page comes back to the same step (the order of Add this line) */
 async function bflGateRecorded(read) {
   if (typeof bflOn !== 'function' || !bflOn()) return read;

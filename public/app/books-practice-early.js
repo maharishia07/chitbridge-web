@@ -11,6 +11,7 @@
 (function (root) {
   'use strict';
   var practiceKit = (root.CBPracticeKit = root.CBPracticeKit || {});
+  /** one early read of the client list per sign-in: ask() sends it, first(token) hands it over once, or reads again */
   practiceKit.earlyReads = function (read, token) {
     /* SPEED (slow presses, 28 Dec): the client list leaves while the page is still being read; the first readAll of the same sign-in takes that answer */
     var early = null;

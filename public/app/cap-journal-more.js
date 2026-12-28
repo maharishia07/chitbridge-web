@@ -14,7 +14,6 @@
 (function (root) {
   'use strict';
   if (!root.CBJournalDraft || typeof EP === 'undefined') return;
-  Object.assign(EP, { booksJournalAction: { m: 'GET', p: '/api/books-actions/:id' } });
   var sheet = root.CBJournalDraft;
   var asked = false; /* the address is read once: closing the form does not open it again */
   var back = { ref: null, date: '', id: null, at: null }; /* "Reverse on" of the open sheet, and its draft once saved */
@@ -61,7 +60,7 @@
   }
 
   async function openReturned(id) {
-    var action = await api('booksJournalAction', { params: { id: id } });
+    var action = await api('actionsGet', { params: { id: id } });
     if (!fill(action.body || {}, action.currency)) return;
     var reason = (action.steps || []).filter(function (step) { return step.step === 'returned'; }).map(function (step) { return step.reason; })[0];
     sheet.tell((reason ? words('Sent back:') + ' ' + reason + ' ' : '') + words('Saving makes a new draft. The one sent back stays as it is.'));
