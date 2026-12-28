@@ -35,7 +35,7 @@ async function bankWaitsForBankOnly() {
 }
 
 async function healthEarlyForTheSameSeatOnly() {
-  const start = source('accounts-start.js');
+  const start = source('accounts-page-start.js');
   const calls = [];
   let seat = { 'X-Books-For': 'one', 'X-Books-Role': 'adviser' }, fail = false;
   const ctx = world({ ACCOUNTS_PAGE: {}, CBBooksActing: { current: () => ({ seatNamed: true }), headers: () => Object.assign({}, seat) },

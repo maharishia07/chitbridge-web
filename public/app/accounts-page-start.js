@@ -2,7 +2,7 @@
  * ID        BKS001
  * OWNER     cb-accounting
  * RISK      money
- * OWNS      strayAddress · readProfile · noteCountryOf · noteHealth · paintFrame · startFailedCard · sessionOf · ledgerProfile · offCardChecked · start() · showFirstTab · hashView · the storage / hashchange listeners · the one-person gate
+ * OWNS      strayAddress · startHealthEarly · booksHealthRead · readProfile · noteCountryOf · noteHealth · paintFrame · startFailedCard · sessionOf · ledgerProfile · offCardChecked · start() · showFirstTab · hashView · the storage / hashchange listeners · the one-person gate
  * CALLED BY accounts.html (<script src>, last; the page itself only mounts the kural footer and calls start())
  * FLOW      page loads → start(): session → acting → frame → one-shop check → /me → booksHealth → showFirstTab() or a card from accounts-page-states.js
  * CARD      16-finance/cb-accounts
@@ -17,6 +17,22 @@ function strayAddress() {
   history.replaceState(null, '', '#' + CBBooksActing.firstTab());
   toast(tx('There is no page at that address. This is your start page.'));
   return true;
+}
+/** startHealthEarly() → on a client's books the health read leaves beside the grant check, when the address names the seat */
+function startHealthEarly() {
+  const acting = CBBooksActing.current();
+  if (!acting || !acting.seatNamed) return;
+  ACCOUNTS_PAGE.healthEarly = { of: JSON.stringify(CBBooksActing.headers()), read: api('booksHealth').then((r) => ({ r }), () => ({})) };
+}
+/** booksHealthRead() → the early answer, only when it was asked for the same store and seat; a failed or other one is read again, and that read's failure is painted */
+async function booksHealthRead() {
+  const early = ACCOUNTS_PAGE.healthEarly;
+  ACCOUNTS_PAGE.healthEarly = null;
+  if (early && early.of === JSON.stringify(CBBooksActing.headers())) {
+    const got = await early.read;
+    if (got.r) return got.r;
+  }
+  return api('booksHealth');
 }
 /** /me says whether the Ledger is on (ledger_on); a failed read is UNKNOWN, never "off" — start() falls through to the old probe, whose 404 is the only "off" */
 async function readProfile() {

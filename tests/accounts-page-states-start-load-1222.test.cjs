@@ -77,8 +77,6 @@ Object.assign(box.CBBooksActing, { fromAddress: (s) => log.called.push('from:' +
   clientAddress: (s) => '/client/' + s, startPage: (...a) => { log.startPage = a; }, ownStore: () => 's' });
 box.knownLedgerOn = () => box.known;
 box.startTodoEarly = () => {};
-box.startHealthEarly = () => {}; /* accounts-start.js: the early health read, and the read the page awaits */
-box.booksHealthRead = () => box.api('booksHealth');
 box.moneyClosed = () => !!box.moneyShut;
 box.friendlyErr = (e) => 'friendly:' + (e && e.message);
 box.enOpen = () => {};

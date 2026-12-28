@@ -30,22 +30,6 @@ function startTodoEarly(known) {
     ACCOUNTS_PAGE.todoEarly = api('booksTodo').then((r) => ({ r }), (e) => ({ e }));
   }
 }
-/** startHealthEarly() → on a client's books the health read leaves beside the grant check, when the address names the seat */
-function startHealthEarly() {
-  const acting = CBBooksActing.current();
-  if (!acting || !acting.seatNamed) return;
-  ACCOUNTS_PAGE.healthEarly = { of: JSON.stringify(CBBooksActing.headers()), read: api('booksHealth').then((r) => ({ r }), () => ({})) };
-}
-/** booksHealthRead() → the early answer, only when it was asked for the same store and seat; a failed or other one is read again, and that read's failure is painted */
-async function booksHealthRead() {
-  const early = ACCOUNTS_PAGE.healthEarly;
-  ACCOUNTS_PAGE.healthEarly = null;
-  if (early && early.of === JSON.stringify(CBBooksActing.headers())) {
-    const got = await early.read;
-    if (got.r) return got.r;
-  }
-  return api('booksHealth');
-}
 /** otherShopTraces() → the other shops' fingerprints this browser holds; none when the read fails */
 async function otherShopTraces() {
   try {
