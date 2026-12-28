@@ -234,7 +234,7 @@ function bankStoreSignOff(btn) {
     onFail: (words, failure) => bswFailed(body.account, body.period_to, failure) || (typeof bankSignRefused === 'function' ? bankSignRefused(btn, body, words, failure) : toast(words)), /* control g: the Months row AND the press say the api's Suspense words; anything else is said in the usual message, never silent */
     outcome: (reply) => {
       if (typeof bswForget === 'function') bswForget(body.account, body.period_to);
-      bankStoreState.statements = [(reply && reply.statement) || body].concat(bankStoreState.statements);
+      bankStoreState.statements = [Object.assign({ account: body.account }, (reply && reply.statement) || body)].concat(bankStoreState.statements); /* the server's row names the account by id only: the code the page asked with goes with it, or nothing repaints (bhtSignedNow) */
       bankStoreState.caveat = (reply && reply.suspense_caveat) || null;
       bankStorePaintLine(); if (typeof bankPaint === 'function') bankPaint(); /* FINDINGS row 15: the summary and the title-row button read the sign-off now, not after a reload */
       toast(tx('Signed off.'));
