@@ -91,9 +91,35 @@ function bflShow(which) {
   else bankStmtPaint();
 }
 const BFL_CHOICES = [['answer', 'To answer'], ['later', 'For later'], ['answered', 'Answered']];
+/** the month's OTHER kept statements that still have lines to answer, or were never counted: the step shows one statement at a time; '' read id = the page cannot tell which is shown, so nothing is said */
+function bflOthers() {
+  const account = typeof bhtAccount === 'function' ? bhtAccount() : null, now = account ? bankHubNow() : null;
+  if (!account || !now.readId || typeof bkcFilesOver !== 'function') return [];
+  return bkcFilesOver(account, now.month).filter((file) => file.id !== now.readId && (file.open_lines > 0 || file.open_lines === null));
+}
+/** each of them said, with the one press that reads it */
+function bflOtherHtml() {
+  return bflOthers().map((file) => {
+    const span = { from: bkDate(file.period_from), to: bkDate(file.period_to) };
+    const words = file.open_lines === null ? txf('Another statement of this month is not counted yet: {from} to {to}.', span)
+      : txn('Another statement of this month has {count} line to answer: {from} to {to}.', 'Another statement of this month has {count} lines to answer: {from} to {to}.', file.open_lines, span);
+    return '<p class="pe-warn" role="status" data-testid="bank-flow-other">' + bkstE(words) + ' <button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-flow-other-read" data-file="' + bkstE(file.id) + '" onclick="bflReadOther(this)">' + bkstE(tx('Answer that statement')) + '</button></p>';
+  }).join('');
+}
+/** read the other statement through the one reader, and keep to it; unsent answers on the shown one ask first */
+function bflReadOther(button) {
+  const account = bhtAccount(), now = bankHubNow(), file = account && bkcFilesOver(account, now.month).filter((one) => one.id === button.getAttribute('data-file'))[0];
+  if (!file) return;
+  const read = () => {
+    now.pick = file.id;
+    BFL_PICK.key = ''; /* ticks and answers laid on the other statement's lines do not carry over */
+    return bghReadFile(file, account).catch((failure) => bkQuiet('bank-flow-other', failure));
+  };
+  return typeof CBUnsaved !== 'undefined' && CBUnsaved.leave ? CBUnsaved.leave(read) : read();
+}
 function bflViewSelect(views) {
   return '<select data-cbsid="CMP005" class="inp bfl-sel" data-testid="bank-flow-show" aria-label="' + bkstE(tx('Show')) + '" onchange="bflShow(this.value)">' +
-    BFL_CHOICES.map((choice) => '<option value="' + choice[0] + '"' + (bflViewNow() === choice[0] ? ' selected' : '') + '>' + bkstE(tx(choice[1]) + ' (' + views[choice[0]].length + ')') + '</option>').join('') + '</select>';
+    BFL_CHOICES.map((choice) => '<option value="' + choice[0] + '"' + (bflViewNow() === choice[0] ? ' selected' : '') + '>' + bkstE(tx(choice[0] === 'answer' && bflOthers().length ? 'To answer on this statement' : choice[1]) + ' (' + views[choice[0]].length + ')') + '</option>').join('') + '</select>';
 }
 /** how the line came into the books: accepted here, added from the line, or matched to an entry made elsewhere; and the rule or payee words, when there are any */
 function bflWhatDidIt(item, row) {
@@ -168,6 +194,6 @@ function bflViewWithoutList(account, month, views, choice) {
   const body = bflViewNow() === 'answered' ? bflAnsweredHtml(account, month, views.answered)
     : bflViewNow() === 'later' ? note('No line is put off for later.', 'bank-flow-none-later')
       : views.later.length ? note('Only lines put off for later are left.', 'bank-flow-only-later') : bflRestHtml(month);
-  return '<section class="bfl-pick" data-testid="bank-flow-pick">' + bflFiguresHtml() + '<div class="bfl-tools">' + choice + '</div>' + bflTieHtml(month, views) + body + '</section>';
+  return '<section class="bfl-pick" data-testid="bank-flow-pick">' + bflFiguresHtml() + '<div class="bfl-tools">' + choice + '</div>' + bflTieHtml(month, views) + bflOtherHtml() + body + '</section>';
 }
-if (typeof module !== 'undefined') module.exports = { bflViews, bflViewRows };
+if (typeof module !== 'undefined') module.exports = { bflViews, bflViewRows, bflOthers, bflOtherHtml, bflReadOther };

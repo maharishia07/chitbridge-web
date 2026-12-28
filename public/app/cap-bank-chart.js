@@ -75,12 +75,16 @@ function bkcOpenWord(files, read, month) {
   if (read && typeof bankOpenLinesInMonth === 'function' && bankOpenLinesInMonth(month) > 0) return 'open';
   return files.some((file) => file.open_lines > 0) ? 'open' : files.some((file) => file.open_lines === null) ? 'unknown' : '';
 }
+/** the account's kept, unsigned files that run over the month: the ONE pick of what a month still waits on */
+function bkcFilesOver(account, month) {
+  const data = typeof BKST !== 'undefined' ? BKST.data : null;
+  return data ? data.files.filter((file) => file.account_id === account.account_id && String(file.period_from || '').slice(0, 7) <= month && month <= String(file.period_to || '').slice(0, 7) && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
+}
 /**
  * what waits for a month: own = its own lines (null until this page reads them) · open = 'open' when a kept, unsigned file over the month still has waiting lines, 'unknown' when never counted · many = such a file runs over several months
  */
 function bkcHeldOf(account, month) {
-  const data = typeof BKST !== 'undefined' ? BKST.data : null;
-  const files = data ? data.files.filter((file) => file.account_id === account.account_id && String(file.period_from || '').slice(0, 7) <= month && month <= String(file.period_to || '').slice(0, 7) && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
+  const files = bkcFilesOver(account, month);
   const read = typeof bankOpenInMonth === 'function' && typeof bghPrimed === 'function' && bghPrimed(account);
   const open = bkcOpenWord(files, read, month);
   return { own: read ? bankOpenInMonth(month) : null, open, many: files.some((file) => String(file.period_from || '').slice(0, 7) !== String(file.period_to || '').slice(0, 7)) };

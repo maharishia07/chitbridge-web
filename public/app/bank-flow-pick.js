@@ -192,6 +192,7 @@ function bflStepHtml(account, month) {
 }
 /** no line is left to answer: whether the two balances meet, in words */
 function bflNoneLeft(facts) {
+  if (facts.others) return tx('No line of this statement is left to answer.'); /* another statement of the month waits: nothing is said of the month */
   if (facts.apart === null || facts.left === null) return tx('No line is left to answer. The difference is not known.');
   if (facts.left !== 0) return txf('No line is left to answer, but {d} is not explained.', { d: facts.money(Math.abs(facts.left)) });
   if (facts.apart !== 0) return txf('No line is left to answer. The {d} apart is items not yet at the bank.', { d: facts.money(Math.abs(facts.apart)) });
@@ -214,7 +215,7 @@ function bflRest(facts) {
 function bflRestHtml(month) {
   const counts = bankLineCounts(month), worked = bankPageNow().brs && bankPageNow().brs.ok ? bankPageNow().brs : null;
   const rest = bflRest({ total: bankPageNow().rows.map(bkbLineRow).filter((row) => String(row.date).slice(0, 7) === month && row.status !== 'books').length, inBooks: counts.inBooks, waiting: counts.waiting, opening: counts.opening, /* sum-ok: a count of the month's statement lines read on this device and not in the books */
-    start: bkDate(booksStartOf()), apart: worked ? worked.gap_minor : null, left: worked ? worked.difference_minor : null, money: (minor) => bkbFig(minor, undefined) });
+    start: bkDate(booksStartOf()), apart: worked ? worked.gap_minor : null, left: worked ? worked.difference_minor : null, money: (minor) => bkbFig(minor, undefined), others: typeof bflOthers === 'function' ? bflOthers().length : 0 });
   return '<p class="pe-note" data-testid="bank-flow-all-in">' + bkstE(rest.words) + '</p>' + (rest.door && !bkbReadOnly() ? bankReviewButton('bank-flow-before-door', 'Enter the opening balance', 'bkp-pri', 'door') : '');
 }
 /** step 2: the whole list with its ticks and the bar */
@@ -225,7 +226,7 @@ function bflPickHtml(account, month) {
   if (!rows.length) return bflViewWithoutList(account, month, views, choice);
   const shown = bflShown(rows), find = '<input type="search" data-cbsid="CMP005" class="inp bfl-find" data-testid="bank-flow-find" placeholder="' + bkstE(tx('Find a name or an amount')) + '" aria-label="' + bkstE(tx('Find a name or an amount')) + '" value="' + bkstE(BFL_PICK.find) + '" oninput="bflFind(this.value)">';
   const press = (on, testid, words) => '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="' + testid + '" data-on="' + on + '" onclick="bflTickAll(this.dataset.on === \'true\')">' + bkstE(words) + '</button>';
-  return '<section class="bfl-pick" data-testid="bank-flow-pick">' + bflFiguresHtml() + bflRulesUnread() + '<div class="bfl-tools">' + choice + find + press(true, 'bank-flow-all', tx('Select all')) + press(false, 'bank-flow-none', tx('Select none')) + '</div>' + bflTieHtml(month, views) +
+  return '<section class="bfl-pick" data-testid="bank-flow-pick">' + bflFiguresHtml() + bflRulesUnread() + '<div class="bfl-tools">' + choice + find + press(true, 'bank-flow-all', tx('Select all')) + press(false, 'bank-flow-none', tx('Select none')) + '</div>' + bflTieHtml(month, views) + bflOtherHtml() +
     '<div class="bfl-scroll"><table class="bfl-table bfl-lines"><thead><tr><th></th><th>' + bkstE(tx('Date')) + '</th><th><button type="button" data-cbsid="CMP005" class="bks-link" data-testid="bank-flow-sort" aria-pressed="' + BFL_PICK.byPayer + '" onclick="bflSortPayer()">' + bkstE(tx('Bank transaction')) + '</button></th><th class="num">' + bkstE(tx('Money in')) + '</th><th class="num">' + bkstE(tx('Money out')) + '</th><th>' + bkstE(tx('Account')) + '</th></tr></thead><tbody>' + shown.map(bflLineHtml).join('') + '</tbody></table></div>' + bflBarHtml(rows, shown) + '</section>';
 }
 function bflHolds(on) {
