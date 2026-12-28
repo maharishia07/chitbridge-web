@@ -349,7 +349,7 @@ async function route(S, r) {
     const reads0 = S.chitReads;
     await p.click('[data-testid="todo-accept"]'); await waitSheet(p, 'AM-81');
     ok(await sheetOpen(p) && await p.evaluate(() => document.getElementById('chitsheet').tagName) === 'DIALOG', 'the one-bill to-do opens the sheet (a <dialog>) for that chit');
-    ok(S.chitReads === reads0 + 1 && /AM-81/.test(await p.textContent('[data-testid="cs-no"]')) && await p.evaluate(() => location.href) === href && await p.evaluate(() => UI.nav) === nav && nav !== 'intake', 'it read that chit once and never navigated (not Intake)');
+    ok(S.chitReads === reads0 + 1 && /AM-81/.test(await p.textContent('[data-testid="cs-no"]')) && await p.evaluate(() => location.href) === href && await p.evaluate(() => UI.nav) === nav && nav !== 'intake', 'it read that chit once and never navigated (not Intake) — got reads +' + (S.chitReads - reads0) + ', same address ' + (await p.evaluate(() => location.href) === href) + ', view ' + await p.evaluate(() => UI.nav) + ' (was ' + nav + ')');
     ok(await p.locator('[data-testid="db-entry-JV/2026-27/000001"]').isVisible(), 'the Day book is still there behind the sheet');
     await shot(p, 'chit-sheet-todo');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
