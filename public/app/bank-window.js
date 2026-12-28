@@ -73,10 +73,26 @@ function bwnItems() {
 }
 /** one line of the window's list, in the ledger window's own shape */
 const bwnEntry = (item) => ({ key: item.key, day: bgcDayOf(item), minor: item.line.debit_minor, line: { date: bgcDayOf(item), what: String(item.line.narration || ''), party_name: '', ref: '' } });
+/** every flag of the group's lines, read once for each drawing of the window */
+const bwnFlags = () => BANK_WIN.all || (BANK_WIN.all = bgwFlags(bwnGroup()));
+/** the public holidays of the years on screen, from the shop's one reader; {} where it is not on the page */
+const bwnHolidays = () => BANK_WIN.days || (BANK_WIN.days = typeof bgcHolidays === 'function' ? bgcHolidays(bwnItems()) : {});
+/** under a line, what is unusual about its timing (the holding reasons are said apart) and that its day is a public holiday */
+function bwnMarksHtml(entry) {
+  const usual = (bwnFlags()[entry.key] || []).filter((flag) => BGW_HOLDS.indexOf(flag.code) < 0).map(bgcFlagWords).join('; ');
+  return (usual ? '<small class="lw-flag" data-testid="bank-window-flag">' + bgbEsc(usual) + '</small>' : '') +
+    (bwnHolidays()[entry.day] ? '<small class="lw-flag" data-testid="bank-window-holiday">' + bgbEsc(tx('Public holiday')) + '</small>' : '');
+}
+/** the calendar's marks, through its own options: public holidays, flagged days, and the days whose lines are all ticked */
+function bwnCalendar() {
+  if (typeof bgcFlagDays !== 'function') return {};
+  const lines = bwnItems(), held = bwnHeldMap(), ticked = (day) => lines.filter((item) => bgcDayOf(item) === day).every((item) => bwnTicked(item.key, held));
+  return { multi: true, holidays: bwnHolidays(), flags: bgcFlagDays(lines, bwnFlags()), selected: [...new Set(lines.map(bgcDayOf))].filter(ticked) };
+}
 /** why each held line is held: { key: words }; flags are read over every money-out line of the statement */
 function bwnHeldMap() {
   if (BANK_WIN.flagged) return BANK_WIN.flagged; /* read once for each drawing of the window */
-  const group = bwnGroup(), flags = bgwFlags(group), out = {};
+  const group = bwnGroup(), flags = bwnFlags(), out = {};
   group.items.forEach((item) => {
     const reason = (flags[item.key] || []).filter((flag) => BGW_HOLDS.indexOf(flag.code) >= 0);
     if (reason.length) out[item.key] = reason.map(bgcFlagWords).join('; ');
@@ -105,7 +121,7 @@ function bwnPick(day, key) {
 const bwnAct = (code, testid, extra, call, words) => '<button data-cbsid="' + code + '" type="button" class="bks-btn" data-testid="' + testid + '"' + extra + ' onclick="' + escJs(call) + '">' + bgbEsc(words) + '</button>';
 function bwnRowOf(entry, seen) {
   const held = bwnHeldMap(), reason = typeof bulkLeft === 'function' ? bulkLeft()[entry.key] : '', on = bwnTicked(entry.key, held);
-  const note = (held[entry.key] ? '<small class="lw-flag" data-testid="bank-window-held">' + bgbEsc(tx('Please look') + ': ' + held[entry.key]) + '</small>' : '') + (reason ? '<small class="lw-flag">' + bgbEsc(reason) + '</small>' : '');
+  const note = (held[entry.key] ? '<small class="lw-flag" data-testid="bank-window-held">' + bgbEsc(tx('Please look') + ': ' + held[entry.key]) + '</small>' : '') + (reason ? '<small class="lw-flag">' + bgbEsc(reason) + '</small>' : '') + bwnMarksHtml(entry);
   return '<label class="lw-row bwn-line' + (seen === entry.day ? ' seen' : '') + '" data-testid="bank-group-row" data-day="' + entry.day + '"><input data-cbsid="BKS014-C19" type="checkbox" data-testid="bank-group-line" data-key="' + bgbEsc(entry.key) + '"' + (on ? ' checked' : '') + (bgbPosting() ? ' disabled' : '') + ' onchange="CBBankWindow.tick(this.dataset.key,this.checked)"><span>' + bgbEsc(bgbListDay(entry.day)) + '</span><span class="lw-what">' + bgbEsc(entry.line.what) + '</span><span class="num">' + bgbEsc(bgbAmount(entry.minor)) + '</span>' + note + '</label>';
 }
 /** the headings, with the one tick for every ordinary line shown in front */
@@ -165,7 +181,7 @@ function bwnFootHtml(shown, all) {
 }
 /** the lines on screen; a line a filter or the pulled line hides is not in them, so it is not accepted */
 function bwnShown(entries) {
-  BANK_WIN.flagged = null;
+  BANK_WIN.flagged = BANK_WIN.all = BANK_WIN.days = null;
   BANK_WIN.shown = entries.map((entry) => entry.key);
 }
 /** the lines picked go to the board's one Accept (the same confirm, run and post); held ones by themselves, with "Authorise and add?" */
@@ -217,7 +233,7 @@ function bwnRepaint() {
 }
 const bwnLater = () => { if (BANK_WIN.key && typeof queueMicrotask === 'function') queueMicrotask(bwnRepaint); };
 /** what the window asks of this list (books-ledger-window.js list) */
-const bwnHost = (title, whose) => ({ title, whose, held: (key) => !!bwnHeldMap()[key], on: (key) => bwnTicked(key, bwnHeldMap()), rowHtml: (entry, dup, seen) => bwnRowOf(entry, seen), headingHtml: bwnHeadingHtml, footHtml: bwnFootHtml, shown: bwnShown, pick: bwnPick, mayClose: bwnMayClose, closed: bwnClosed });
+const bwnHost = (title, whose) => ({ title, whose, calendar: bwnCalendar, note: () => (typeof bgcNoStateNote === 'function' ? bgcNoStateNote() : ''), held: (key) => !!bwnHeldMap()[key], on: (key) => bwnTicked(key, bwnHeldMap()), rowHtml: (entry, dup, seen) => bwnRowOf(entry, seen), headingHtml: bwnHeadingHtml, footHtml: bwnFootHtml, shown: bwnShown, pick: bwnPick, mayClose: bwnMayClose, closed: bwnClosed });
 /** the ledger window's file, loaded with the first press (it loads its own further parts) */
 function bwnWindow() {
   if (window.CBLedgerWindow) return Promise.resolve();
@@ -231,7 +247,7 @@ function bwnWindow() {
 }
 /** a row pressed: the window opens on that group's lines, every ordinary one ticked */
 async function bwnOpen(key) {
-  Object.assign(BANK_WIN, { key, label: key, flagged: null, off: {}, held: {}, shown: [], holds: false, later: false, leaving: false, invoice: { sign: '', keys: {} }, kept: '' });
+  Object.assign(BANK_WIN, { key, label: key, flagged: null, all: null, days: null, off: {}, held: {}, shown: [], holds: false, later: false, leaving: false, invoice: { sign: '', keys: {} }, kept: '' });
   Object.assign(groupBoardNow(), { open: key, wantWin: key, as: 'calendar', odd: {}, move: 'none', sel: {}, ran: [], over: '', limit: '', authorise: false, holds: false });
   try {
     await bwnWindow();

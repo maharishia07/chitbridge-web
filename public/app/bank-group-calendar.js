@@ -64,16 +64,22 @@ function bgcWeek() {
   const info = CBLocale.weekInfo(), works = CBLocale.hasWorkdayOverride() ? CBLocale.workdays() : null;
   return { weekStart: (info && info.firstDay) || 1, closed: works ? [1, 2, 3, 4, 5, 6, 7].filter((day) => works.indexOf(day) < 0) : [] };
 }
-/** what the grid needs to know about a bank line: its day, its own minor amount, and how this page writes money (the cell's short figure is whole units, rounded by the one number formatter) */
-function bgcOptions(lines, flags) {
-  const currency = bgbCur(), days = [...new Set(lines.map(bgcDayOf))], picked = (day) => lines.filter((item) => bgcDayOf(item) === day).every((item) => bgcBoard.sel[item.key]);
+/** the calendar's flag marks: each day with a flagged line, and why */
+function bgcFlagDays(lines, flags) {
   const byDay = {};
   lines.filter((item) => flags[item.key]).forEach((item) => { const words = byDay[bgcDayOf(item)] || (byDay[bgcDayOf(item)] = []); flags[item.key].forEach((flag) => { const said = bgcFlagWords(flag); if (words.indexOf(said) < 0) words.push(said); }); });
   Object.keys(byDay).forEach((day) => { byDay[day] = byDay[day].join('; '); });
+  return byDay;
+}
+/** said under a calendar whose public holidays cannot be marked because the shop's state is not set; '' otherwise */
+const bgcNoStateNote = () => (!bgcStateLists() || bgcState() !== '' || bgcFirm() ? '' : '<p class="cbcal-note" data-testid="bank-group-nostate">' + bgbEsc(tx('State holidays are not marked: your state is not set.')) + '</p>');
+/** what the grid needs to know about a bank line: its day, its own minor amount, and how this page writes money (the cell's short figure is whole units, rounded by the one number formatter) */
+function bgcOptions(lines, flags) {
+  const currency = bgbCur(), days = [...new Set(lines.map(bgcDayOf))], picked = (day) => lines.filter((item) => bgcDayOf(item) === day).every((item) => bgcBoard.sel[item.key]);
   return Object.assign(bgcWeek(), {
     id: 'bank-group', multi: true, day: bgcDayOf, value: (item) => item.line.debit_minor, sum: (values) => bgbMoney().sumMinor(values, currency, (value) => value) /* sum-ok: the lines' own amounts, added once through the money unit */,
     format: bgbAmount, short: (minor) => CBLocale.number(CBUiMoney.minorToMajor(minor, currency), { maximumFractionDigits: 0 }),
-    count: bgcBoard.win ? (count) => txn('{count} payment', '{count} payments', count, {}) : bgcCount, words: tx, holidays: bgcHolidays(lines), dim: bgcBoard.win && CBDraw.calendar.days && CBDraw.calendar.days.on() ? CBDraw.calendar.days.fit([], bgcDayOf, bgcBoard.days || {}, bgcShop(lines)).dim : undefined, flags: byDay, selected: days.filter(picked), seen: bgcBoard.seen, codes: { day: 'BKS014-C32' },
+    count: bgcBoard.win ? (count) => txn('{count} payment', '{count} payments', count, {}) : bgcCount, words: tx, holidays: bgcHolidays(lines), dim: bgcBoard.win && CBDraw.calendar.days && CBDraw.calendar.days.on() ? CBDraw.calendar.days.fit([], bgcDayOf, bgcBoard.days || {}, bgcShop(lines)).dim : undefined, flags: bgcFlagDays(lines, flags), selected: days.filter(picked), seen: bgcBoard.seen, codes: { day: 'BKS014-C32' },
     onPick: (day, rows) => bgcPickDay(day, rows)
   });
 }
@@ -182,7 +188,7 @@ function bgcAfterPaint() {
 function bgcSplitHtml(lines, actions, tools) {
   const all = bgcAllLines(tools.whole), flags = bgpFlags(lines, all.map(bgcDayOf).sort().pop() || '', all), options = bgcOptions(lines, flags);
   const rows = lines.map((item) => bgcRowHtml(item, flags[item.key], options.holidays)).join('');
-  const note = !bgcStateLists() || bgcState() !== '' || bgcFirm() ? '' : '<p class="cbcal-note" data-testid="bank-group-nostate">' + bgbEsc(tx('State holidays are not marked: your state is not set.')) + '</p>';
+  const note = bgcNoStateNote();
   if (typeof queueMicrotask === 'function' && typeof document !== 'undefined') queueMicrotask(bgcAfterPaint);
   return '<div class="bgc-split"><div class="bgc-grid"><div class="bgc-cal" data-testid="bank-group-calendar">' + (tools.bare ? '' : bgcMonthsHtml(lines, options)) + CBDraw.calendar(lines, options) + note + '</div>' +
     '<div class="bgc-side">' + bgcBarHtml(lines, actions) + tools.html + '<div class="bgc-list" role="group" data-testid="bank-group-list" tabindex="0" aria-label="' + bgbEsc(bgcBoard.sort === 'amount' ? tx('Lines, largest amount first') : tx('Lines in date order')) + '" onscroll="bgcBoard.top=this.scrollTop">' + rows + '</div></div></div></div>';

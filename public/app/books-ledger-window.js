@@ -180,13 +180,13 @@
 
   /** the calendar of the lines shown, one day one total */
   function calendarHtml(shown) {
-    var week = typeof root.bgcWeek === 'function' ? root.bgcWeek() : {};
+    var week = typeof root.bgcWeek === 'function' ? root.bgcWeek() : {}, host = view.host;
     return root.CBDraw.calendar(shown, Object.assign(week, {
       id: 'ledger-window', day: function (entry) { return entry.day; }, value: function (entry) { return entry.minor; },
       sum: function (values) { return moneyUnit().sumMinor(values, view.currency, function (value) { return value; }); }, /* sum-ok: the server's own amounts, added once through the money unit */
       format: amount, short: function (minor) { return root.CBLocale.number(root.CBUiMoney.minorToMajor(minor, view.currency), { maximumFractionDigits: 0 }); },
       count: function (count) { return root.txn('{count} entry', '{count} entries', count, {}); }, words: wording, seen: view.state.seen, selected: view.state.day ? [view.state.day] : [], codes: { day: 'BKS014-C32' }, onPick: seeDay
-    }));
+    }, host && host.calendar ? host.calendar() : {})) + (host && host.note ? host.note() : ''); /* a host's own marks, through the calendar's options */
   }
 
   /** one line of the list (books-ledger-window-rows.js), with this window's amount and day words */
@@ -254,9 +254,17 @@
     view.tie = root.CBMonthFollow.tie({ calendar: calendar, list: node.querySelector('.bgc-list'), state: { month: at, calTop: calendar.scrollTop }, byDate: function () { return !grouping() && view.state.sort === 'date'; } });
   }
 
+  /** the first line of a pressed day is brought into view: inside the list where it scrolls, else on the page (a phone, the panes stacked) */
+  function bringDay(day) {
+    var list = root.document.querySelector('#' + ID + ' .bgc-list'), row = list && list.querySelector('.lw-row[data-day="' + day + '"]');
+    if (!row) return;
+    if (list.scrollHeight > list.clientHeight + 1) list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    else row.scrollIntoView({ block: 'center' });
+  }
+
   /** a day pressed on the chart or the calendar keeps that day in the list, with its chip; pressed again, every day is back */
   function seeDay(day, key) {
-    if (view.host) { view.host.pick(day, key); return paint(); }
+    if (view.host) { view.host.pick(day, key); view.state.seen = day; paint(); return bringDay(day); }
     var kept = view.state.day === day ? '' : day;
     view.state.day = view.state.seen = kept;
     paint();
