@@ -242,11 +242,13 @@ W.run('returns', async (w) => {
     await AU.page.waitForSelector('[data-testid="pr-ledgers-1A"] [data-testid="pr-open-1A-2200"]', { timeout: 8000 });
     await AU.page.click('[data-testid="pr-open-1A-2200"]');
     await AU.page.waitForFunction(() => /#ledgers/.test(location.hash), null, { timeout: 8000 });
-    await AU.page.waitForFunction(() => (document.querySelector('#lg_out') || {}).textContent && /GST collected/.test(document.querySelector('#lt_pane').textContent), null, { timeout: 10000 }).catch(() => {});
+    /* the one-row ledger head names the open ledger in its title box, so the pane's words are its text and what its boxes hold */
+    const paneWords = () => [(document.querySelector('#lt_pane') || {}).textContent].concat([...document.querySelectorAll('#lt_pane input')].map((box) => box.value)).join(' ');
+    await AU.page.waitForFunction(() => [...document.querySelectorAll('#lt_pane input')].some((box) => /GST collected/.test(box.value)) || /GST collected/.test((document.querySelector('#lt_pane') || {}).textContent), null, { timeout: 10000 }).catch(() => {});
     /* the pane can say 'GST collected' (the ledger list) before the ledger read is sent: wait for the READ itself, not for the words */
     for (let waited = 0; waited < 10000 && !AU.S.calls.some((c) => /GET \/api\/books\/ledger\/2200/.test(c)); waited += 100) await AU.page.waitForTimeout(100);
     const led = AU.S.calls.filter((c) => /GET \/api\/books\/ledger\/2200/.test(c));
-    const pane = await text(AU.page, '#lt_pane');
+    const pane = await AU.page.evaluate(paneWords);
     const ok = led.length >= 1 && /from=2026-07-01/.test(led[led.length - 1]) && /to=2026-09-30/.test(led[led.length - 1]) && /GST collected/.test(pane) && AU.errs.length === 0;
     return { ok, saw: 'hash ' + (await AU.page.evaluate(() => location.hash)) + ' · ' + (led[led.length - 1] || 'no ledger read') + ' · pane says ' + (/GST collected/.test(pane) ? 'GST collected' : pane.slice(0, 60)) + (AU.errs.length ? ' · page error ' + AU.errs[0] : '') };
   });
