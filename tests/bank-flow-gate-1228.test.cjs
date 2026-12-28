@@ -33,27 +33,16 @@ const firm = { bankOpeningSaved: () => null, bkbActing: () => true };
 vm.createContext(firm);
 vm.runInContext(cut(source('cap-bank-opening.js'), 'bankOpeningOffer') + ';this.offer=bankOpeningOffer;', firm);
 assert.strictEqual(firm.offer(100, 0).offer, null);
-/* what is left is exactly the opening's own difference and no line is open: the sentence says what is missing and who records it; else nothing, and the usual sentence stands */
+/* what is left is exactly the opening's own difference and no line is open: one sentence for every seat says the opening is missing; else nothing, and the usual sentence stands */
 const missing = {
   bankStatedOpening: () => ({ minor: 1000000 }), bankBooksOpening: () => 0, bankLineCounts: () => ({ toAdd: 0, waiting: 0 }), brApart: (a, b) => Math.abs(a - b),
-  bankStoreOpenLines: () => 0, bankStoreLinesUnread: () => false, bankOpeningSaved: () => null, booksStartOf: () => '2026-11-01', peOwner: () => false,
+  bankStoreOpenLines: () => 0, bankStoreLinesUnread: () => false, bankOpeningSaved: () => null, booksStartOf: () => '2026-11-01',
   BANK_PAGE: { parsed: { from: '2026-11-01' } }, bkbFig: (minor) => 'A$' + (minor / 100).toFixed(2), txf: (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k])
 };
-Object.assign(missing, { bkbActing: () => false, bankEarlierWords: () => '' });
+Object.assign(missing, { bankEarlierWords: () => '' });
 vm.createContext(missing);
-const ownerTest = source('cap-bank-opening-missing.js').split('\n').filter((one) => one.startsWith('const bankOpeningMissingOwner'))[0];
-vm.runInContext(ownerTest + '\n' + cut(source('cap-bank-opening-missing.js'), 'bankOpeningMissingWords') + ';this.said=bankOpeningMissingWords;', missing);
+vm.runInContext(cut(source('cap-bank-opening-missing.js'), 'bankOpeningMissingWords') + ';this.said=bankOpeningMissingWords;', missing); /* it asks no seat: nothing of one is given */
 assert.strictEqual(missing.said(1000000), 'The books have no opening balance for this account. The owner records A$10000.00 under Opening balances; then this month can be signed off.');
-missing.peOwner = () => true; missing.bkbActing = () => true;
-assert.ok(/The owner records/.test(missing.said(1000000)), 'a firm acting is not the owner');
-/* the button stands only beside its own sentence, never for a firm */
-Object.assign(missing, { bkbReadOnly: () => false, bankStoreState: { view: { brs: { ok: true, difference_minor: 1000000 } } }, bankReviewButton: () => '<button>' });
-vm.runInContext(cut(source('cap-bank-opening-missing.js'), 'bankOpeningMissingDoor') + ';this.door=bankOpeningMissingDoor;', missing);
-assert.strictEqual(missing.door(missing.said(1000000), 't'), '', 'firm');
-missing.bkbActing = () => false;
-assert.strictEqual(missing.door(missing.said(1000000), 't'), '<button>');
-assert.strictEqual(missing.door('A$10000.00 unexplained: explain the lines before signing off', 't'), '', 'another sentence');
-missing.peOwner = () => false;
 
 /* HAND-COMPUTED: October opens 10,000.00 and closes 9,549.00, kept, one line to answer; November opens 9,549.00 and the books hold nothing: no Record offer, October is named */
 const october = { account_id: 'a1', period_from: '2026-10-01', period_to: '2026-10-31', open_lines: 1 };
@@ -83,14 +72,11 @@ vm.runInContext(cut(source('cap-bank-opening.js'), 'bankOpeningOffer') + ';this.
 assert.strictEqual(held.offer(954900, 0).offer, null);
 missing.bankEarlierWords = () => sentence; missing.bankStoreOpenLines = () => 0; missing.bankOpeningSaved = () => null; missing.bankBooksOpening = () => 0; missing.bankStatedOpening = () => ({ minor: 954900 });
 assert.strictEqual(missing.said(954900), sentence);
-assert.strictEqual(missing.door(sentence, 't'), '');
 missing.bankEarlierWords = () => ''; missing.bankStatedOpening = () => ({ minor: 1000000 });
 assert.strictEqual(missing.said(1000000), 'The books have no opening balance for this account. The owner records A$10000.00 under Opening balances; then this month can be signed off.');
 assert.strictEqual(missing.said(999999), '', 'not exactly the opening: not guessed');
-missing.peOwner = () => true;
-assert.ok(/\. Record A\$10000\.00 under Opening balances/.test(missing.said(-1000000)));
 missing.bankOpeningSaved = () => ({ figure: 'A$1.00' }); missing.bankBooksOpening = () => 100;
-assert.ok(/opens at A\$10000\.00; your books show A\$1\.00/.test(missing.said(999900)));
+assert.ok(/opens at A\$10000\.00; the books show A\$1\.00/.test(missing.said(999900)));
 missing.bankStoreOpenLines = () => 1;
 assert.strictEqual(missing.said(999900), '', 'a line is open: the usual sentence');
 console.log('ok bank-flow-gate-1228');
