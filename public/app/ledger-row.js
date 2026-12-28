@@ -62,10 +62,10 @@
     var ledger = root.BK.lt.sel, range = root.bkRange('lg');
     var go = function () { root.CBLedgerWindow.open(ledger.code, range.from, range.to); };
     if (root.CBLedgerWindow) return go();
-    var node = root.document.createElement('script');
-    node.src = '/app/books-ledger-window.js?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : '');
-    node.onload = go;
-    root.document.head.appendChild(node);
+    if (!root.CBLate) return;
+    root.CBLate.file('books-ledger-window.js', 'CBLedgerWindow').then(go, function () {
+      if (typeof root.toast === 'function') root.toast(root.tx('The window did not load. Press again.'));
+    });
   }
 
   /** the ☰ press: the list as it is today, opened or shut by its own controls (on a phone, its own way back) */

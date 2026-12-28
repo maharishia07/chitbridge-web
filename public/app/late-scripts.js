@@ -4,6 +4,7 @@
  * OWNS      reading every <script type="cb-late" src> tag of the page (written where it used to be a plain tag, so the order and the
  *           comment stay readable) · fetching them all at once after the page's load event and running them in the written order
  *           (a script inserted with async=false) · ready(group) = a promise that settles when that group's last script has run
+ *           · file(name, global) = the one loader for a single file fetched on a press or beside a page: once, and a failure rejects
  * CALLED BY accounts.html and finance.html (loaded before the first late tag) · the views of those pages and chit-sheet.js open() wait on ready()
  * FLOW      load event → start() → one <script async=false> per tag → each tag's data-late-group resolves its group → ready(group) resolves
  * OWNER     cb-speed
@@ -79,6 +80,31 @@
     return groupOf(name).promise;
   }
 
+  var files = {};
+  /** file(name, global) → a promise for root[global], fetching /app/<name> once for every caller. A file that did not load rejects and is asked again at the next call. */
+  function file(name, global) {
+    if (root[global]) return root.Promise.resolve(root[global]);
+    if (files[name]) return files[name];
+    files[name] = new root.Promise(function (resolve, reject) {
+      var node = root.document.createElement('script');
+      var failed = function () {
+        delete files[name];
+        if (node.remove) node.remove();
+        var failure = new Error(name + ' was not loaded');
+        if (typeof root.cbQuiet === 'function') root.cbQuiet('script not loaded', failure);
+        reject(failure);
+      };
+      node.src = '/app/' + name + '?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : ''); /* the page's own const: not a property of window */
+      node.onload = function () {
+        if (root[global]) resolve(root[global]);
+        else failed();
+      };
+      node.onerror = failed;
+      root.document.head.appendChild(node);
+    });
+    return files[name];
+  }
+
   /** is everything the page deferred already running? (a screen may then paint without waiting) */
   function isReady() {
     return started && tags.every(function (tag) {
@@ -86,7 +112,7 @@
     });
   }
 
-  root.CBLate = { start: start, ready: ready, isReady: isReady };
+  root.CBLate = { start: start, ready: ready, isReady: isReady, file: file };
   if (root.document.readyState === 'complete') root.setTimeout(start, 0);
   else root.addEventListener('load', function () {
     root.setTimeout(start, 0);

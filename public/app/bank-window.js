@@ -236,14 +236,7 @@ const bwnLater = () => { if (BANK_WIN.key && typeof queueMicrotask === 'function
 const bwnHost = (title, whose) => ({ title, whose, calendar: bwnCalendar, note: () => (typeof bgcNoStateNote === 'function' ? bgcNoStateNote() : ''), held: (key) => !!bwnHeldMap()[key], on: (key) => bwnTicked(key, bwnHeldMap()), rowHtml: (entry, dup, seen) => bwnRowOf(entry, seen), headingHtml: bwnHeadingHtml, footHtml: bwnFootHtml, shown: bwnShown, pick: bwnPick, mayClose: bwnMayClose, closed: bwnClosed });
 /** the ledger window's file, loaded with the first press (it loads its own further parts) */
 function bwnWindow() {
-  if (window.CBLedgerWindow) return Promise.resolve();
-  return new Promise((done, failed) => {
-    const node = document.createElement('script');
-    node.src = '/app/books-ledger-window.js?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : '');
-    node.onload = () => done();
-    node.onerror = () => failed(new Error('window not loaded'));
-    document.head.appendChild(node);
-  });
+  return window.CBLedgerWindow ? Promise.resolve() : CBLate.file('books-ledger-window.js', 'CBLedgerWindow');
 }
 /** a row pressed: the window opens on that group's lines, every ordinary one ticked */
 async function bwnOpen(key) {

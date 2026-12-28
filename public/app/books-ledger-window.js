@@ -428,15 +428,9 @@
   }
 
   /** the window's own further files (the shared top row, what narrows the lines), each loaded once with the first window */
-  var loading = {};
   function part(name, global) {
-    if (root[global] || !root.document) return Promise.resolve();
-    return loading[name] || (loading[name] = new Promise(function (done) {
-      var node = root.document.createElement('script');
-      node.src = '/app/' + name + '?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : '');
-      node.onload = node.onerror = function () { done(); }; /* a part that did not load leaves the window without the row, never without the entries */
-      root.document.head.appendChild(node);
-    }));
+    if (!root.document || !root.CBLate) return Promise.resolve();
+    return root.CBLate.file(name, global).catch(function () { /* a part that did not load leaves the window without the row, never without the entries */ });
   }
 
   /** the scripts the window draws with: the chart and calendar, and the same-day rule of the bank page */
