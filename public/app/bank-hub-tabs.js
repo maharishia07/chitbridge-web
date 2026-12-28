@@ -152,7 +152,7 @@ function bhtMonthRow(account, row) {
   if (!words) return '';
   const cell = bkhCellOf(account, row.month), mine = BANK_HUB.month === row.month;
   const look = bhnMonthLook(kind, row.month < bkhThisMonth()), open = bhtOpenHtml(account, row, kind, cell);
-  return '<div class="bht-row' + (kind === 'none' || kind === 'check' ? ' gap' : '') + '" data-testid="bank-hub-month-' + row.month + '"' + (mine ? ' aria-current="true"' : '') + '><span class="grow">' + bhtMarkHtml(look) + '<b>' + bkstE(bkhMonthLong(row.month)) + '</b> · ' + bkstE(tx(words)) + (typeof bswHtml === 'function' ? bswHtml(account.code, row.month, bkstE) : '') + '</span>' + open + bkhReopenHtml(account, row.month, bkstE(account.account_id) + '-' + row.month) + '</div>';
+  return '<div class="bht-row' + (kind === 'none' || kind === 'check' ? ' gap' : '') + '" data-testid="bank-hub-month-' + row.month + '"' + (mine ? ' aria-current="true"' : '') + '><span class="grow">' + bhtMarkHtml(look) + '<b>' + bkstE(bkhMonthLong(row.month)) + '</b> · ' + bkstE(kind === 'signed' && typeof bkhSignedSaid === 'function' ? bkhSignedSaid(account, row.month, tx(words)) : tx(words)) + (typeof bswHtml === 'function' ? bswHtml(account.code, row.month, bkstE) : '') + '</span>' + open + bkhReopenHtml(account, row.month, bkstE(account.account_id) + '-' + row.month) + '</div>';
 }
 /** the press that hands the signed months over as a file, drawn only when the account has a sign-off */
 const bhtDownloadHtml = (account) => ((BANK_HOME.signed[account.account_id] || []).length ? '<button data-cbsid="BKS014-B97" type="button" class="bks-btn" data-testid="bank-hub-recon-download" onclick="bankHubDownloadRecon()">' + bkstE(tx('Download the reconciliation')) + '</button>' : '');

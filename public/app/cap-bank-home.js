@@ -109,6 +109,20 @@ function bkhSignedIn(account, month) {
   const kept = bkhFilesOfMonth(account, month);
   return !kept || (kept.files.length === kept.ids.length && kept.files.every((file) => bkhFileSigned(account, file)));
 }
+/** the last day of a month the sign-offs together reach without a gap, when that is before the month's end; '' when the month is signed to its end, or no sign-off covers it (the question Period end asks: "signed off to") */
+function bkhSignedShort(account, month) {
+  const spans = (BANK_HOME.signed[account.account_id] || []).filter((item) => bkhCovers(item, month)).map(bkhSpanOf).sort((x, y) => x.from - y.from);
+  if (!spans.length) return '';
+  const end = Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0);
+  let next = Math.max(bkhDayMs(month + '-01'), spans[0].from);
+  spans.forEach((span) => { if (span.from <= next && span.to >= next) next = span.to + 86400000; });
+  return next > end ? '' : new Date(next - 86400000).toISOString().slice(0, 10);
+}
+/** the words for a signed month, for every place that says it: the place's own word, or "Signed off to {day}" */
+function bkhSignedSaid(account, month, whole) {
+  const to = bkhSignedShort(account, month);
+  return to ? txf('Signed off to {day}', { day: bkDate(to) }) : whole;
+}
 /** a kept file that is the PREVIOUS statement of an account for a day: it ends before it, has a closing, no sign-off covers it, and no signed row ends the same day (the engine would meet two rows of one end) */
 const bkhIsPreviousKept = (account, file, before, signedEnds) => file.account_id === account.account_id && file.closing_minor != null && file.period_to < before && signedEnds.indexOf(String(file.period_to)) < 0 && !bkhFileSigned(account, file);
 /** the account's kept files that no sign-off covers and that END before a day, shaped as the log rows the engine's check reads (a closing the api did not send is skipped: cannot tell) */

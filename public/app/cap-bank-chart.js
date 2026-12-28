@@ -166,7 +166,7 @@ async function bkcFill(account, keys, view, token) {
     const slot = document.querySelector('[data-bkc="' + account.account_id + '"]');
     if (slot) slot.hidden = bkcNothingToDraw(account, figures); /* it comes back by itself when a month is not zero */
     const points = CBDraw.periodFill(keys, figures.values, { first, last: today.slice(0, 7) }, (key, long) => (long ? bkhMonthLong(key) : bkstMonth(key)));
-    points.filter((point) => bkcSigned(account, point.key)).forEach((point) => (point.title = bkhMonthLong(point.key) + ', ' + tx('signed off'))); /* the tick's words for a screen reader and the pointer */
+    points.filter((point) => bkcSigned(account, point.key)).forEach((point) => (point.title = bkhMonthLong(point.key) + ', ' + (typeof bkhSignedSaid === 'function' ? bkhSignedSaid(account, point.key, tx('signed off')) : tx('signed off')))); /* the tick's words for a screen reader and the pointer */
     const line = document.querySelector('[data-testid="bank-chart-signed-' + account.account_id + '"]');
     if (line) line.textContent = bkcUnsignedLine(account, keys);
     view.setPoints(points);

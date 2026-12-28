@@ -46,18 +46,19 @@ function bhcNextOf(shown, account) {
 }
 /** the sentence only repeats a button that names the same act (Add July 2026, Sign off November, Answer 92 lines): it stays for a screen reader */
 const bhcSaysTwice = (next) => !!next.go && (next.once || next.words.indexOf(next.go) === 0 || (/^(Add|Sign off) /.test(next.words) && next.words.split(' ')[0] === next.go.split(' ')[0]));
-/** one month's look for its chip: the tone, the mark and the word */
-function bhcLookOf(data, chip) {
+/** one month's look for its chip: the tone, the mark and the word; part = signed, but not to the month's end (its own words) */
+function bhcLookOf(data, chip, account) {
   const look = bhnMonthLook(chip.kind, chip.month < bkhThisMonth());
-  return { month: chip.month, kind: chip.kind, tone: look.tone, mark: look.mark, words: look.tone === 'due' && chip.kind === 'statement' ? tx('Not signed off') : chip.words };
+  const said = chip.kind === 'signed' && account && typeof bkhSignedSaid === 'function' ? bkhSignedSaid(account, chip.month, chip.words) : chip.words;
+  return { month: chip.month, kind: chip.kind, tone: look.tone, mark: look.mark, part: said !== chip.words, words: look.tone === 'due' && chip.kind === 'statement' ? tx('Not signed off') : said };
 }
 /** months side by side with the same kind and tone become ONE run: the signed ones, and the open ones too when `open` says so */
-function bhcJoined(data, strip, open) {
+function bhcJoined(data, strip, open, account) {
   const runs = [];
   let before = null;
   strip.forEach((chip) => {
-    const look = chip.kind ? bhcLookOf(data, chip) : null;
-    const joins = !!(look && before && look.kind === before.kind && look.tone === before.tone && (look.tone === 'done' || (open && look.tone === 'due')));
+    const look = chip.kind ? bhcLookOf(data, chip, account) : null;
+    const joins = !!(look && before && !look.part && !before.part && look.kind === before.kind && look.tone === before.tone && (look.tone === 'done' || (open && look.tone === 'due')));
     if (joins) runs[runs.length - 1].to = look.month;
     else if (look) runs.push(Object.assign({ to: look.month }, look));
     before = look;
@@ -65,9 +66,9 @@ function bhcJoined(data, strip, open) {
   return runs;
 }
 /** one row for a year: signed months are joined; the open ones only when more than six chips would still be left */
-function bhcRuns(data, strip) {
-  const runs = bhcJoined(data, strip, false);
-  return runs.length > 6 ? bhcJoined(data, strip, true) : runs; /* sum-ok: how many chips the row holds, a layout fact, not a figure */
+function bhcRuns(data, strip, account) {
+  const runs = bhcJoined(data, strip, false, account);
+  return runs.length > 6 ? bhcJoined(data, strip, true, account) : runs; /* sum-ok: how many chips the row holds, a layout fact, not a figure */
 }
 /** one chip of a month, or of a run of months: its mark and colour from the one look, its word for the eye (phone), the title and a screen reader; a press opens the first month */
 function bhcChipHtml(account, run) {
@@ -78,7 +79,7 @@ function bhcChipHtml(account, run) {
 /** one card */
 function bhcCardHtml(data, account) {
   const id = bhcE(account.account_id), next = bhcNextOf(data, account), strip = bhnStrip(bhcRows(data, account), tx);
-  const chips = bhcRuns(data, strip).map((run) => bhcChipHtml(account, run)).join('');
+  const chips = bhcRuns(data, strip, account).map((run) => bhcChipHtml(account, run)).join('');
   return '<div class="bhc" data-testid="bank-hub-card-' + id + '"><div class="bhc-head"><b>' + bhcE(bkstAccountName(account)) + '</b>' + bkcHeroHtml({ accounts: [account] }) + '</div>' +
     '<div class="bhc-next"><span' + (bhcSaysTwice(next) ? ' class="sr-only"' : '') + ' data-testid="bank-hub-next-' + id + '">' + bhcE(next.words) + '</span>' + (next.done || !next.go ? '' : '<button data-cbsid="BKS014-B90" type="button" class="bhc-go" data-testid="bank-hub-go-' + id + '" data-code="' + bhcE(account.code) + '" data-tab="' + bhcE(next.tab) + '" data-month="' + bhcE(next.month) + '" onclick="bankHubOpen(this.dataset.code,this.dataset.tab,this.dataset.month)">' + bhcE(next.go) + '</button>') + '</div>' +
     (chips ? '<div class="bhc-strip" data-testid="bank-hub-strip-' + id + '">' + chips + '</div>' : '') + '</div>';
