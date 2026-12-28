@@ -20,7 +20,7 @@
   var PATH = '/api/books-grants/journals';
   var STATES = [['', 'All'], ['waiting', 'Waiting'], ['draft', 'Drafts'], ['returned', 'Sent back'], ['posted', 'Posted'], ['withdrawn', 'Withdrawn'], ['moved_in', 'Moved in']]; /* the server's order: what waits on top; move-in entries are their own tab */
   var WORD = { draft: 'Draft', waiting: 'Waiting for approval', posted: 'Posted', returned: 'Sent back', withdrawn: 'Withdrawn: access ended', moved_in: 'Moved in' };
-  var view = { state: '', why: null, rows: [], total: 0, counts: {}, held: 0, page: 1, more: false, unreadable: 0, cut: 0, list: null, host: null, clients: [], sending: null };
+  var view = { state: '', why: null, rows: [], total: 0, counts: {}, held: 0, page: 1, more: false, unreadable: 0, cut: 0, list: null, host: null, clients: [], sending: null, gen: 0 };
 
   function words(s) { return typeof root.tx === 'function' ? root.tx(s) : s; }
   function token() { return root.CBPractice ? root.CBPractice.token() : null; } /* the client list's own token reader: never a second one */
@@ -40,7 +40,7 @@
     var base = root.CBApiBase ? root.CBApiBase.get() : root.CB_API || '';
     var query = '?limit=' + (limit || 50) + '&page=' + page + (view.state && !limit ? '&state=' + view.state : '');
     return root.fetch(base + PATH + query, { cache: 'no-store', headers: { Authorization: 'Bearer ' + token() } }).then(function (answer) {
-      if (answer.status === 404 || answer.status === 403) return null; /* switched off, or not this seat's page */
+      if (limit && (answer.status === 404 || answer.status === 403)) return null; /* the door's count: switched off, or not this seat's page, so no button. The open view says the refusal instead */
       if (answer.ok) return answer.json();
       return root.cbRefusalRead(answer, words("Couldn't read the journals. Nothing was changed.")).then(function (refusal) { throw refusal; });
     });
@@ -99,7 +99,7 @@
     return {
       write: write, figure: figure, formAddress: formAddress,
       mayWrite: function (row) { return view.clients.some(function (client) { return client.entity_id === row.client.entity_id && writable(client); }); },
-      done: function (sentence) { load(1).then(function () { view.why = sentence; paint(); }); },
+      done: function (sentence) { load(1).then(function () { if (view.host.querySelector('[data-testid="jn-why"]')) return; view.why = sentence; paint(); }); }, /* a failed re-read keeps its own frame */
       refused: function (sentence) { view.why = sentence; paint(); }
     };
   }
@@ -175,7 +175,7 @@
       var count = pair[0] && view.counts[pair[0]] != null ? ' ' + view.counts[pair[0]] : ''; /* the server's own count, so nobody searches */
       return '<button data-cbsid="SCR022-B97" type="button" data-jn-state="' + pair[0] + '" data-testid="jn-state-' + (pair[0] || 'all') + '" aria-pressed="' + (view.state === pair[0]) + '">' + root.esc(words(pair[1]) + count) + '</button>';
     }).join('');
-    view.host.innerHTML = titleHTML() + '<div class="cbl"><div class="cbl-seg" role="group" style="flex-wrap:wrap">' + buttons + '</div></div><div class="sub" data-testid="jn-note">' + root.esc(notes()) + '</div><div data-testid="jn-waiting" style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin:10px 0">' + cards() + '</div><div id="jn_list" data-testid="jn-list"></div>' +
+    view.host.innerHTML = titleHTML() + '<div class="cbl"><div class="cbl-seg" role="group" style="flex-wrap:wrap">' + buttons + '</div></div><div class="sub" role="status" data-testid="jn-note">' + root.esc(notes()) + '</div><div data-testid="jn-waiting" style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin:10px 0">' + cards() + '</div><div id="jn_list" data-testid="jn-list"></div>' +
       (view.more ? '<button data-cbsid="SCR022-B98" type="button" class="ix-door" data-testid="jn-more">' + root.esc(words('Show more')) + '</button>' : '');
     wire();
     drawList();
@@ -232,16 +232,32 @@
     });
   }
 
+  /** nothing on the page says it is being read: the note does under the tabs, or the title alone does on the first read */
+  function reading() {
+    var note = view.host.querySelector('[data-testid="jn-note"]');
+    if (note) { note.textContent = words('Reading…'); return; }
+    view.host.innerHTML = titleHTML() + '<div class="sub" role="status" data-testid="jn-reading">' + root.esc(words('Reading…')) + '</div>';
+    wireBack();
+  }
+
+  /** a read that failed or was refused: the product's one frame (CBShell.readFailed), with Try again where asking again can help */
+  function unread(failure, page) {
+    view.host.innerHTML = titleHTML() + '<div data-testid="jn-why"></div>';
+    wireBack();
+    root.CBShell.readFailed(view.host.querySelector('[data-testid="jn-why"]'), { what: words('Manual journals'), status: failure.status, code: failure.code, detail: failure.message, retry: function () { load(page); } });
+  }
+
   function load(page) {
+    var asked = ++view.gen; /* two quick presses: only the last one asked is painted, however late an older answer comes */
+    reading();
     return read(page).then(function (answer) {
-      if (!answer) return;
+      if (asked !== view.gen) return;
       view.why = null;
       view.rows = page > 1 ? view.rows.concat(answer.rows) : answer.rows;
       view.total = answer.total; view.counts = answer.counts || {}; view.held = answer.held_back || 0;view.page = answer.page; view.more = answer.has_more; view.unreadable = answer.unreadable; view.cut = answer.cut;
       paint();
     }, function (failure) {
-      view.host.innerHTML = titleHTML() + '<div role="status" data-testid="jn-why">' + root.esc(failure.message) + '</div>';
-      wireBack();
+      if (asked === view.gen) unread(failure, page);
     });
   }
 
