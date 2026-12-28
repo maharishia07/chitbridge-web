@@ -419,6 +419,7 @@ jobs:
           node tests/bank-address-forms-1228.test.cjs
           node tests/bank-choose-card-1228.test.cjs
           node tests/bank-run-money-in-1228.test.cjs
+          node tests/bank-two-statements-1228.test.cjs
           node e2e/polish-r-locale.test.cjs
           node e2e/read-failed.cjs
           node e2e/seat-rule.cjs
