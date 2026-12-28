@@ -7,7 +7,7 @@
  * CARD      04-network/ACC-176B-ADVISER-REQUIREMENT
  * RISK      money
  * ID        SCR022
- * ACTS      books-journal-actions.js: Change, Reverse, Attach a paper.
+ * ACTS      books-journal-actions.js: Change, Reverse, Attach a paper. books-journal-choose.js: client, month, the totals.
  * CALLED BY books-practice-bank.js after each draw of its view (CBFirmJournals.offer)
  * SWITCH    the server's: while it answers 404 (CB_JOURNALS off), or refuses this seat, nothing is drawn at all.
  * NEW       "+ New journal": the clients this person may write for, off the list the first page read (writable) → that client's own form (?prepare=journal&back=journals) → closing it comes back (?journals=1).
@@ -46,16 +46,21 @@
     });
   }
 
-  function col(key, label, prio, width, text, sortValue) { return { key: key, label: label, prio: prio, w: width, cell: text, value: sortValue || text, keep: key === 'amount' || key === 'state' }; }
+  function col(key, label, prio, width, text, sortValue) { return { key: key, label: label, prio: prio, w: width, cell: text, value: sortValue || text, keep: key === 'debit' || key === 'credit' || key === 'state' }; }
+  function money(key, label, side) {
+    return col(key, label, 1, 120, function (row) { return side(row) == null ? '—' : root.CBBooksActing.figure(side(row), row.currency); }, function (row) { return Number(side(row) || 0); });
+  }
   function columns() {
+    var choose = root.CBJournalChoose;
     return [
-      col('client', words('Client'), 1, 180, function (row) { return row.client.name || '—'; }),
-      col('no', words('Journal no'), 2, 110, function (row) { return row.journal_no || '—'; }),
-      col('date', words('Date'), 1, 110, function (row) { return row.date ? root.shopDay(row.date) : '—'; }, function (row) { return row.date || ''; }),
-      col('narration', words('Comment'), 1, 260, function (row) { return row.narration || '—'; }),
-      col('amount', words('Amount'), 1, 130, figure, function (row) { return row.total_minor == null ? 0 : Number(row.total_minor); }),
-      col('state', words('State'), 1, 170, function (row) { return words(WORD[row.state] || row.state); }),
-      col('who', words('Who'), 2, 260, whoWords)
+      col('no', words('Journal no'), 2, 110, function (row) { return row._total ? '' : row.journal_no || '—'; }),
+      col('date', words('Date'), 1, 110, function (row) { return row._total ? '' : row.date ? root.shopDay(row.date) : '—'; }, function (row) { return row.date || ''; }),
+      col('client', words('Client'), 1, 180, function (row) { return row._total ? words('Total') : row.client.name || '—'; }),
+      col('narration', words('Narration'), 1, 260, function (row) { return row._total ? '' : row.narration || '—'; }),
+      money('debit', words('Debit'), choose.debit),
+      money('credit', words('Credit'), choose.credit),
+      col('state', words('State'), 1, 170, function (row) { return row._total ? '' : words(WORD[row.state] || row.state); }),
+      col('who', words('Who'), 2, 260, function (row) { return row._total ? '' : whoWords(row); })
     ];
   }
 
@@ -158,7 +163,7 @@
   }
 
   function cards() {
-    return view.rows.filter(carded).map(cardHTML).join('');
+    return root.CBJournalChoose.chosen(view.rows).filter(carded).map(cardHTML).join('');
   }
 
   function notes() {
@@ -175,7 +180,7 @@
       var count = pair[0] && view.counts[pair[0]] != null ? ' ' + view.counts[pair[0]] : ''; /* the server's own count, so nobody searches */
       return '<button data-cbsid="SCR022-B97" type="button" data-jn-state="' + pair[0] + '" data-testid="jn-state-' + (pair[0] || 'all') + '" aria-pressed="' + (view.state === pair[0]) + '">' + root.esc(words(pair[1]) + count) + '</button>';
     }).join('');
-    view.host.innerHTML = titleHTML() + '<div class="cbl"><div class="cbl-seg" role="group" style="flex-wrap:wrap">' + buttons + '</div></div><div class="sub" role="status" data-testid="jn-note">' + root.esc(notes()) + '</div><div data-testid="jn-waiting" style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin:10px 0">' + cards() + '</div><div id="jn_list" data-testid="jn-list"></div>' +
+    view.host.innerHTML = titleHTML() + '<div class="cbl"><div class="cbl-seg" role="group" style="flex-wrap:wrap">' + buttons + '</div></div><div class="sub" role="status" data-testid="jn-note">' + root.esc(notes()) + '</div>' + root.CBJournalChoose.html(view.rows) + '<div data-testid="jn-waiting" style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin:10px 0">' + cards() + '</div><div id="jn_list" data-testid="jn-list"></div>' +
       (view.more ? '<button data-cbsid="SCR022-B98" type="button" class="ix-door" data-testid="jn-more">' + root.esc(words('Show more')) + '</button>' : '');
     wire();
     drawList();
@@ -193,6 +198,7 @@
   /** the presses of what paint() drew */
   function wire() {
     wireBack();
+    root.CBJournalChoose.wire(view.host, paint);
     wireDrafts();
     [].forEach.call(view.host.querySelectorAll('[data-jn-back]'), function (button) {
       button.onclick = function () { view.sending = button.getAttribute('data-jn-back') || null; view.why = null; paint(); };
@@ -214,20 +220,21 @@
   function drawList() {
     if (view.list) { try { view.list.destroy(); } catch (failure) { if (root.cbQuiet) root.cbQuiet('journals:destroy', failure); } }
     view.list = null;
-    if (view.rows.every(carded)) { /* no table without a row */
+    var listed = root.CBJournalChoose.chosen(view.rows).filter(function (row) { return !carded(row); }); /* a waiting journal or a draft is its card above, once */
+    if (!listed.length) { /* no table without a row */
       /* the tabs wear the list's own style, which the list unit writes on its first mount: mounted once off the page, so no tab is a raw browser button */
       root.CBList.mount(root.document.createElement('div'), { key: 'books-journals-look', t: words, rows: function () { return []; }, id: function () { return ''; }, defaultCols: 'top3', columns: columns(), empty: { title: '' } }).destroy();
-      if (!view.rows.length && !view.held) view.host.querySelector('#jn_list').innerHTML = '<p class="sub" data-testid="jn-none">' + root.esc(words('No journals here.')) + '</p>'; /* held back is not "none": the note says it */
+      if (!root.CBJournalChoose.chosen(view.rows).length && !view.held) view.host.querySelector('#jn_list').innerHTML = '<p class="sub" data-testid="jn-none">' + root.esc(words('No journals here.')) + '</p>'; /* held back is not "none": the note says it */
       return;
     }
     view.list = root.CBList.mount(view.host.querySelector('#jn_list'), {
-      key: 'books-journals-all', t: words, rows: function () { return view.rows.filter(function (row) { return !carded(row); }); }, /* a waiting journal or a draft is its card above, once */
-      id: function (row) { return row.client.entity_id + '/' + (row.entry_id || row.action_id || row.draft_id); },
-      rowTid: function (row) { return 'jn-row-' + (row.entry_id || row.action_id || row.draft_id); },
+      key: 'books-journals-all', t: words, rows: function () { return listed.concat(root.CBJournalChoose.totals(listed)); },
+      id: function (row) { return row.client.entity_id + '/' + (row._total ? row.currency : row.entry_id || row.action_id || row.draft_id); },
+      rowTid: function (row) { return row._total ? 'jn-total-' + row.currency : 'jn-row-' + (row.entry_id || row.action_id || row.draft_id); },
       columns: columns(),
       actions: root.CBJournalActions.rowActions(actionPage()),
-      defaultCols: ['client', 'no', 'date', 'narration', 'amount', 'state', 'who'],
-      search: function (row) { return [row.client.name, row.journal_no, row.narration, whoWords(row)].join(' '); },
+      defaultCols: ['no', 'date', 'client', 'narration', 'debit', 'credit', 'state', 'who'],
+      search: function (row) { return row._total ? '' : [row.client.name, row.journal_no, row.narration, whoWords(row)].concat((row.lines || []).map(function (line) { return line.code + ' ' + (line.name || ''); })).join(' '); },
       empty: { title: words('No journals match') }
     });
   }
@@ -331,14 +338,14 @@
 
   function open(section, back) {
     if (view.list) { try { view.list.destroy(); } catch (failure) { if (root.cbQuiet) root.cbQuiet('journals:destroy', failure); } view.list = null; }
-    view.state = ''; view.why = null; view.sending = null; view.back = back;
+    view.state = ''; view.why = null; view.sending = null; view.back = back; root.CBJournalChoose.reset();
     view.host = root.document.createElement('div');
     view.host.setAttribute('data-testid', 'journals-all');
     view.host.style.cssText = '--card:var(--page,#FCFAF5);--zebra:var(--panel,#F3EFE6)'; /* the cream form of Accounts, not grey on white */
     section.innerHTML = '';
     section.appendChild(view.host);
-    var papers = function () { return !!(root.CBEvidence && root.cbAttachChoose); }; /* "Attach a paper": the books' own upload, loaded with this view and not with Home */
-    root.CBPractice.withList(function () { root.CBPractice.withList(function () { load(1); }, ['attach-pick', 'cap-evidence'], papers); }); /* the list unit is loaded by whoever first draws a list; this view may be the first */
+    var papers = function () { return !!(root.CBEvidence && root.cbAttachChoose && root.CBUiMoney); }; /* "Attach a paper" and the totals' adder: loaded with this view and not with Home */
+    root.CBPractice.withList(function () { root.CBPractice.withList(function () { load(1); }, ['attach-pick', 'cap-evidence', 'ui-money'], papers); }); /* the list unit is loaded by whoever first draws a list; this view may be the first */
   }
 
   /** the button after what stands in the title row: "Journals 2" with the number another person waits on this reader for, "Journals" at none; nothing while the server has the journals off */

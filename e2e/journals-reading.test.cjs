@@ -34,6 +34,7 @@ const root = {
   CBPracticeBank: { PAGE_TITLE: 'All clients' },
   CBBooksActing: { figure: (minor) => String(minor), mayWriteFor: () => true },
   CBJournalActions: { rowActions: () => [], change() {} },
+  CBJournalChoose: { reset() {}, html: () => '', wire() {}, chosen: (rows) => rows, totals: () => [], debit: (row) => row.total_minor, credit: (row) => row.total_minor },
   CBList: { mount: () => ({ destroy() {} }) },
   CBShell: { readFailed: (at, options) => { failedRead = options; } },
   cbRefusalRead: async (answer) => Object.assign(new Error('refused in the server words'), { status: answer.status }),
