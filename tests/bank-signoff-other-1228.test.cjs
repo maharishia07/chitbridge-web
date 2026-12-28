@@ -28,7 +28,7 @@ load('cap-bank-chart.js');
 load('bank-signoff-other.js');
 load('cap-bank-store.js');
 const state = vm.runInThisContext('bankStoreState');
-Object.assign(state.view, { acct: '1500', stmtAcct: '1500', from: '2026-11-16', to: '2026-11-30', brs: { ok: true, difference_minor: 0 }, ledgerRaw: {}, parsed: null });
+state.view = { acct: '1500', stmtAcct: '1500', from: '2026-11-16', to: '2026-11-30', brs: { ok: true, difference_minor: 0 }, ledgerRaw: {}, parsed: null }; /* null until the page's own load fills it (cap-bank-store.js) */
 state.mode = 'server';
 const late = file('late', '2026-11-16', '2026-11-30', 0);
 const held = (...others) => {
