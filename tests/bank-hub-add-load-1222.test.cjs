@@ -64,7 +64,7 @@ const peek = (box, expr) => JSON.parse(JSON.stringify(vm.runInContext(expr, box)
   box.bhtAutoRead = () => { log.auto = (log.auto || 0) + 1; };
   box.bankHubShow('A1', 'guessed', '2026-05');
   same(peek(box, 'BANK_HUB'), { acct: 'A1', tab: 'guessed', month: '2026-05' }, 'show sets the place');
-  same(log.push, ['#bank/acct/A1/guessed'], 'show pushes the address');
+  same(log.push, ['#bank/acct/A1/guessed/2026-05'], 'show pushes the address');
   assert.strictEqual(log.paint, 1);
   box.bankHubShow('A1', 'nonsense');
   assert.strictEqual(peek(box, 'BANK_HUB.tab'), 'statements', 'an unknown tab falls back to statements');
