@@ -16,7 +16,9 @@ const walk = async (w) => {
   /** the charge's row open (it may be open already) */
   const openLine = async () => {
     await P.settle();
-    if (!(await page.locator(FLOW, { hasText: '23.60' }).count())) await page.click('[data-testid="bank-row-s0"] [data-caret]', { timeout: 4000 });
+    /* a line may open by itself: a press on an open row's caret would shut it, so wait for one before pressing */
+    const open = await page.waitForSelector(FLOW + ', ' + ADD, { timeout: 2000 }).then(() => true, () => false);
+    if (!open) await page.click('[data-testid="bank-row-s0"] [data-caret]', { timeout: 4000 });
     await page.waitForSelector(FLOW + ', ' + ADD, { timeout: 6000 });
   };
   /** the account box of a place: reached by "Something else", then "Name the party or account yourself" */
@@ -65,6 +67,7 @@ const walk = async (w) => {
       again: openAmountWindow, type: () => amount().pressSequentially('50'), value: () => amount().inputValue({ timeout: 1000 }).catch(() => '')
     }));
 
+  if (P.unanswered()) w.note('T98', 'reads asked and not answered at the end', P.unanswered());
   if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
 };
 walk.opts = { viewport: { width: 1366, height: 900 } };

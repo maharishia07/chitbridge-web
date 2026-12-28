@@ -43,8 +43,15 @@ async function start(w) {
   page.on('dialog', (question) => { if (question.type() === 'beforeunload') browserAsked++; question.accept().catch(() => {}); });
   const has = async (sel) => (await page.locator(sel).count()) > 0;
   const settle = () => page.evaluate(() => new Promise((r) => requestIdleCallback(() => requestIdleCallback(() => r(true), { timeout: 1000 }), { timeout: 1000 })));
-  /** one load of the page on a place: a new address each time, so the browser does not merely move within the page */
-  const fresh = (hash) => page.goto(base + '/accounts.html?n=' + (++loads) + hash);
+  const waiting = new Set();
+  page.on('request', (r) => { if (r.url().includes('/api/')) waiting.add(r); });
+  for (const end of ['requestfinished', 'requestfailed']) page.on(end, (r) => waiting.delete(r));
+  /** one load of the page on a place: a new address each time, so the browser does not merely move within the page; what the last load kept on the device is put away, so every load is a first one */
+  const fresh = async (hash) => {
+    await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); } catch (_) {} }).catch(() => {});
+    await page.goto(base + '/accounts.html?n=' + (++loads) + hash, { waitUntil: 'domcontentloaded', timeout: 15000 });
+  };
+  const unanswered = () => [...waiting].map((r) => r.method() + ' ' + new URL(r.url()).pathname).slice(0, 6).join(' · ');
   const load = async () => {
     await fresh('#bank');
     await page.waitForSelector('[data-testid="bank-file"]', { timeout: 15000 });
