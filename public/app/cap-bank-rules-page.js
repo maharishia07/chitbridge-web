@@ -99,7 +99,7 @@ function bkpDraw(body) {
 function bkpForm(side, row) {
   const line = { in: side === 'in', stmt: {} };
   WRITTEN.line = line;
-  ui.dialog({ pop: 'POP234', mount: 'BKS029-U02', titleText: row ? tx('Change the rule') : tx('Make a rule'), testid: 'bkw-window', wide: true, body: '<div class="bkw">' + bkwFieldsHtml(line, row) + '</div>', footerHtml: bkwFootHtml() });
+  ui.dialog({ pop: 'POP231', mount: 'BKS029-U02', titleText: row ? tx('Change the rule') : tx('Make a rule'), testid: 'bkw-window', wide: true, body: '<div class="bkw">' + bkwFieldsHtml(line, row) + '</div>', footerHtml: bkwFootHtml() });
 }
 const bkpNew = (side) => bkpForm(side, null);
 const bkpById = (id) => (BANK_RULES.conditions || []).filter((one) => one.id === id)[0];
