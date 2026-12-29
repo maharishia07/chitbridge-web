@@ -84,9 +84,14 @@ const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth 
 
 W.run('statements', async (w) => {
   const A = await open(w, 'pl', { width: 1366, height: 768 });
-  await w.step('S1', 'P&L: the Profit leads, one heading, a subtotal per head, Last year · Change · % of income, the period picker and the stepper', async () => {
+  /* the pages as they open now (nothing chosen): a ledger's entries open in a window, one earlier day stands beside the balance sheet, last year beside the P&L's whole period */
+  const win = async (page, code, shot_) => { await page.waitForSelector('[data-testid="ledger-window-list"]', { timeout: 8000 }); await page.waitForTimeout(500); const q = A.S.calls.filter((c) => c.indexOf('ledger/' + code) >= 0).pop() || '', said = await text(page, '[data-testid="ledger-window-list"]'); if (shot_) await shot(page, shot_); await page.click('[data-testid="ledger-window-close"]'); await page.waitForSelector('[data-testid="ledger-window"]', { state: 'detached', timeout: 8000 }); return { q, rows: (said.match(/Walk-in day/g) || []).length }; };
+  await w.step('S1', 'P&L: the Profit leads, one heading, a subtotal per head, Last year · Change · % of income beside the whole period, and the period picker', async () => {
     await A.page.waitForSelector('[data-testid="pl-table"]', { timeout: 15000 });
-    const profit = await text(A.page, '[data-testid="pl-profit"]'), html = await A.page.content();
+    await A.page.click('[data-testid="plm-by"]'); await A.page.click('[data-testid="plm-by-whole"]');
+    await A.page.waitForFunction(() => /Last year/.test((document.querySelector('[data-testid="pl-table"]') || {}).textContent || ''), null, { timeout: 8000 });
+    const share = await text(A.page, '[data-testid="plm-profit"]');
+    const html = await A.page.content();
     /* P-11 (Athi 10 Dec, SCREEN-DECISIONS): a section with ONE head shows no head subtotal (the section's own total says it); a section with 2+ heads shows one subtotal per head that holds more than one ledger. The expected count is derived from the shop's own sections, no magic number. */
     const heads = await A.page.locator('[data-testid="pl-table"] thead').count(), subs = await A.page.locator('[data-testid="pl-table"] tr.bk-sub').count();
     const wantSubs = await A.page.evaluate(() => {
@@ -100,40 +105,34 @@ W.run('statements', async (w) => {
       close();
       return want;
     });
-    const nextOff = await A.page.locator('[data-testid="pl-next"]').isDisabled();
+    const older = (await A.page.locator('[data-testid="pl_pick-quarter:-1"]').count()) === 1;
     await shot(A.page, 'pl-1366');
-    return { ok: /^Profit A\$79,284\.98/.test(profit) && /40\.7% of income/.test(profit) && heads === 1 && subs === wantSubs && /\+25\.0%/.test(html) && nextOff && (await A.page.locator('#pl_pick').count()) === 1 && (await A.page.locator('#pl_from').count()) === 0 && A.errs.length === 0, saw: profit + ' · heading x' + heads + ' · subtotals ' + subs + ' (rule says ' + wantSubs + ')' };
+    return { ok: /Profit\s*A\$79,284\.98/.test(share) && /40\.7% of income/.test(share) && heads === 1 && subs === wantSubs && /\+25\.0%/.test(html) && older && (await A.page.locator('[data-testid="pl_pick"]').count()) === 1 && (await A.page.locator('#pl_from').count()) === 0 && A.errs.length === 0, saw: share + ' · heading x' + heads + ' · subtotals ' + subs + ' (rule says ' + wantSubs + ')' };
   });
-  await w.step('S2', 'a P&L ledger line opens its entries below; Open all goes to the Ledgers page for the same period; Back returns to the P&L', async () => {
+  await w.step('S2', 'a P&L ledger line opens its entries in a window for the same period; closing it leaves the person on the P&L', async () => {
     await A.page.click('[data-testid="pl-open-6010"]');
-    await A.page.waitForSelector('[data-testid="drill-6010"]', { timeout: 8000 });
-    const q = A.S.calls.filter((c) => /ledger\/6010/.test(c)).pop() || '', rows = await A.page.locator('[data-testid="drill-lines-6010"] [data-testid^="drill-line-6010-"]').count();
-    await shot(A.page, 'pl-drill-1366');
-    await A.page.click('[data-testid="drill-all-6010"]');
-    await A.page.waitForFunction(() => /#ledgers/.test(location.hash), null, { timeout: 8000 });
-    await A.page.waitForSelector('[data-testid="lt-backto"]', { timeout: 10000 });
-    const back = await text(A.page, '[data-testid="lt-backto"]');
-    await A.page.click('[data-testid="lt-backto"]');
-    await A.page.waitForSelector('[data-testid="pl-table"]', { timeout: 10000 });
-    return { ok: /limit=10/.test(q) && /from=2026-07-01/.test(q) && /to=2026-11-16/.test(q) && rows >= 10 && /Back to (P&L|Profit and loss)/.test(back) && (await A.page.evaluate(() => location.hash)) === '#pl', saw: q + ' · ' + rows + ' entries · ' + back };
+    const got = await win(A.page, '6010', 'pl-drill-1366'), hash = await A.page.evaluate(() => location.hash);
+    return { ok: /from=2026-07-01/.test(got.q) && /to=2026-11-16/.test(got.q) && got.rows >= 10 && hash === '#pl' && (await A.page.locator('[data-testid="pl-table"]').count()) === 1, saw: got.q + ' · ' + got.rows + ' entries · ' + hash };
   });
   await A.page.evaluate(() => { location.hash = 'bs'; });
-  await w.step('S3', 'Balance sheet: Net assets first, as at, this date · a month ago · a year ago, the packs heads with subtotals, the GST note on the same line, a line opens below', async () => {
-    await A.page.waitForSelector('[data-testid="bs-table"]', { timeout: 15000 });
-    const net = await text(A.page, '[data-testid="bs-net"]'), html = await A.page.content();
+  await w.step('S3', 'Balance sheet: Net assets among the three figures, a month ago beside and a year ago on a pick, the packs heads with subtotals, the GST note on the same line, a line opens', async () => {
+    await A.page.waitForSelector('[data-testid="bsf-net"]', { timeout: 15000 });
+    const net = await text(A.page, '[data-testid="bsf-net"]'), html = await A.page.content();
     const noteRow = await A.page.evaluate(() => { const n = document.querySelector('[data-testid="st-netof"]'); const tr = n && n.closest('tr'); return !!(tr && /GST payable/.test(tr.textContent)); });
-    await A.page.click('tr.bk-side-assets [data-testid="bs-open-1400"]');
-    await A.page.waitForSelector('[data-testid="drill-1400"]', { timeout: 8000 });
-    const q = A.S.calls.filter((c) => /ledger\/1400/.test(c)).pop() || '';
+    await A.page.click('[data-testid="bs-open-1400"]');
+    const got = await win(A.page, '1400');
+    await A.page.click('[data-testid="bsp-compare"]'); await A.page.click('[data-testid="bsp-compare-year"]');
+    await A.page.waitForFunction(() => /a year ago/.test((document.querySelector('[data-testid="bsf-net"]') || {}).textContent || ''), null, { timeout: 8000 });
+    const year = await text(A.page, '[data-testid="bsf-net"]');
     await shot(A.page, 'bs-1366');
-    return { ok: /^Net assets A\$126,600\.33/.test(net) && /a month ago A\$120,000\.00/.test(net) && /Total Current Assets/.test(html) && noteRow && /from=2026-07-01/.test(q) && /to=2026-11-16/.test(q) && A.errs.length === 0, saw: net + ' · GST note on its own ledger line: ' + noteRow };
+    return { ok: /Net assets\s*A\$126,600\.33/.test(net) && /A\$6,600\.33 more than a month ago/.test(net) && /A\$44,600\.33 more than a year ago/.test(year) && /Total Current Assets/.test(html) && noteRow && /from=2026-07-01/.test(got.q) && /to=2026-11-16/.test(got.q) && A.errs.length === 0, saw: net + ' · ' + year + ' · GST note on its own ledger line: ' + noteRow };
   });
   await A.page.evaluate(() => { location.hash = 'tb'; });
-  await w.step('S4', 'Trial balance: a line opens its entries below', async () => {
+  await w.step('S4', 'Trial balance: a line opens its entries in a window', async () => {
     await A.page.waitForSelector('[data-testid="tb-open-1400"]', { timeout: 15000 });
     await A.page.click('[data-testid="tb-open-1400"]');
-    await A.page.waitForSelector('[data-testid="drill-1400"]', { timeout: 8000 });
-    return { ok: true, saw: 'opened below' };
+    const got = await win(A.page, '1400');
+    return { ok: got.rows >= 10, saw: got.q + ' · ' + got.rows + ' entries' };
   });
   await A.ctx.close();
   const B = await open(w, 'pl', { width: 390, height: 844 });
@@ -142,8 +141,10 @@ W.run('statements', async (w) => {
     const plFit = await fits(B.page); await shot(B.page, 'pl-390');
     await B.page.evaluate(() => { location.hash = 'bs'; });
     await B.page.waitForSelector('[data-testid="bs-table"]', { timeout: 15000 });
+    await B.page.click('[data-testid="bsp-compare"]'); await B.page.click('[data-testid="bsp-compare-year"]');
+    await B.page.waitForFunction(() => /a year ago/.test((document.querySelector('[data-testid="bsf-net"]') || {}).textContent || ''), null, { timeout: 8000 });
     const bsFit = await fits(B.page); await shot(B.page, 'bs-390');
-    const yr = await B.page.locator('[data-testid="bs-table"] th', { hasText: 'A year ago' }).isVisible();
+    const yr = await B.page.locator('[data-testid="bs-table"] th', { hasText: '2025' }).first().isVisible();
     await B.page.evaluate(() => { location.hash = 'tb'; });
     await B.page.waitForSelector('[data-testid="tb-open-1400"]', { timeout: 15000 });
     const tbFit = await fits(B.page); await shot(B.page, 'tb-390');

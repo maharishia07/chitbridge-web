@@ -16,10 +16,6 @@ const HASH_ALIAS = { bas: 'gstclose', gst: 'gstclose', vat: 'gstclose' };
 const hashPageOf = () => { const page = (location.hash || '').replace(/^#\/?/, '').split('/')[0]; return HASH_ALIAS[page] || page; };
 let chromeSeen = false;
 let FRESH_LEDGER = false; /* W-10: set by a successful Switch on — the next start() reads the server, not the avatar's cached ledger_on */
-/** inside a client's books (an adviser seat, not the owner's own) a screen change after the first paint is a real history entry */
-function inClientBooks(view) {
-  return !!(chromeSeen && window.CBBooksActing && CBBooksActing.isFirm() && hashPageOf() !== view[0]);
-}
 /** true once the Bank page's own deep address has been used, so the menu's page name may replace it; a ledger's address (#ledgers/<code>) is left for the Ledgers view to read (UX-282) */
 function deepAddressSpent() {
   return typeof BKH !== 'undefined' && BKH.deepDone && !/^#\/?ledgers\//.test(location.hash);
@@ -30,8 +26,8 @@ function chromeAddress(viewRow) {
   try {
     /* the page's own deep address (#bank/<account>/<month>) stays through the first paint, so a reload or a bookmark reopens it (cap-bank-home bankHomeDeepOnce); a press on the menu after that names the page alone */
     if (hashPageOf() !== viewRow[0] || deepAddressSpent()) {
-      /* l16 R4-2b: inside a client's books each screen is a real history entry (Back steps through the screens, never out to the network); the first paint and the shop owner's own pages replace as before */
-      history[inClientBooks(viewRow) ? 'pushState' : 'replaceState'](null, '', '#' + viewRow[0]);
+      /* a screen change after the first paint is a real history entry, for everybody (way-back.js goes back over them); the first paint replaces */
+      history[chromeSeen && hashPageOf() ? 'pushState' : 'replaceState'](null, '', '#' + viewRow[0]);
     }
     chromeSeen = true;
     if (window.CBBooksActing) CBBooksActing.setScreen(viewRow[1]);
@@ -44,11 +40,7 @@ function chromeAddress(viewRow) {
  * the same words as the menu (one vocabulary), so a seat never loses its place. Only a firm seat gets it, and only the tabs its menu still keeps; a press opens that view in place.
  */
 const SEAT_TAB_IDS = ['daybook', 'ledgers', 'tb', 'pl', 'bs'];
-/** "← Bank" on Delegate work: the same place as a press on Bank in the menu */
-function delegateBack() {
-  location.hash = 'bank';
-}
-/** HELD (batch auditor-1129b): the extra row pushes the first data row past the W19 space budget (22% of the viewport, Athi 16 Nov) on six measured owner screens (walk-books-grant W19o: 28%, 27%, 27% at 1366 and 45%, 45%, 41% at 390). Switch on when the one-shell decision (the left menu beside the row) is made and the row fits the budget. */
+/** HELD (batch auditor-1129b): the extra row pushes the first data row past the W19 space budget (22% of the viewport, Athi 16 Nov) on six measured owner screens (walk-books-heads W19o: 28%, 27%, 27% at 1366 and 45%, 45%, 41% at 390). Switch on when the one-shell decision (the left menu beside the row) is made and the row fits the budget. */
 const SEAT_TABS_ON = false;
 /** paints the seat tabs (held back while SEAT_TABS_ON is false) with the one `active` */
 function seatTabsPaint(active) {
@@ -99,6 +91,7 @@ function chrome(view) {
   $('title').textContent = TITLES[activeNav[0]] || activeNav[1];
   $('summary').textContent = ''; $('bk_title_more').textContent = '';
   chromeAddress(activeNav);
+  if (window.CBBack) CBBack.draw(); /* the one way back, after the address moved */
   seatTabsPaint(activeNav[0]);
   if (window.CBKural) CBKural.set(KURAL_OF[activeNav[0]] || 'accounts');
 }
@@ -130,25 +123,42 @@ BK.views = {
   gstclose: (b) => peGstView(b),
   yearclose: (b) => peYearView(b),
   bank: (b) => (CBBooksActing.hides('bank') ? CBBooksActing.hiddenView(b) : bankView(b)),
+  bankrules: (b) => (CBBooksActing.hides('bankrules') ? CBBooksActing.hiddenView(b) : bkpView(b)),
   opening: (b) => obView(b),
   movein: (b) => miView(b),
   compare: (b) => cmpView(b),
   rates: (b) => fxView(b),
   risk: (b) => rkView(b) /* cap-books-risk.js loads late: the row must stand here before the wait below wraps it */,
-  delegate: (b) => CBEmployees.mountAccess(b, { back: delegateBack, token: SESS.token, base: CFG.API_BASE, onEnded: () => location.reload(), grants: () => CBBooksGrantApi.run(grantCall(), 'grantsList'), openAccess: () => show('access') }), /* ACC-383: people AND the firms that hold a books grant, one picker */
+  delegate: (b) => CBEmployees.mountAccess(b, { token: SESS.token, base: CFG.API_BASE, onEnded: () => location.reload(), grants: () => CBBooksGrantApi.run(grantCall(), 'grantsList'), openAccess: () => show('access') }), /* ACC-383: people AND the firms that hold a books grant, one picker */
   access: (b) => accessView(b) /* ACC-384: the member's grants screen mounted here, in place (books-grant-member.js, the same component the Network page mounts) */
 };
 /* SPEED (batch 1128): the views whose code loads late (type="cb-late" tags above — period, bank, opening, move in, compare, rates, delegate, overview)
-   wait for CBLate.ready() while their "Reading…" shows, then run exactly as before; a tap on another view meanwhile is not overwritten */
-['overview', 'risk', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'bank', 'movein', 'compare', 'rates', 'delegate'].forEach((name) => {
+   wait for CBLate.ready() (the Bank views for the 'bank' group only: nothing they call is written after it) while their "Reading…" shows, then run exactly as before; a tap on another view meanwhile is not overwritten */
+['overview', 'risk', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'bank', 'bankrules', 'movein', 'compare', 'rates', 'delegate'].forEach((name) => {
   const paint = BK.views[name];
+  /** the view, painted once its late files are in; a file that did not load is said in the view */
   BK.views[name] = (body) => {
-    if (!window.CBLate || CBLate.isReady()) return paint(body);
-    CBLate.ready().then(() => {
-      if (BK.tab === name && body.isConnected) paint(body);
-    });
+    /* a late file that did not load makes the painter throw: the view says so with a Try again, never "Reading…" for ever */
+    const failed = (failure) => {
+      if (typeof cbQuiet === 'function') cbQuiet('accounts view "' + name + '" was not drawn', failure);
+      if (BK.tab === name && body.isConnected) body.innerHTML = scrErr(failure, viewTitle(name), 'location.reload()');
+    };
+    const later = window.CBLate && !CBLate.isReady();
+    /** paints the view; after a wait for the late files, only if the person is still on it */
+    const paintIfStill = () => (!later || (BK.tab === name && body.isConnected) ? paint(body) : undefined);
+    try {
+      const drawn = later ? CBLate.ready(name === 'bank' || name === 'bankrules' ? 'bank' : undefined).then(paintIfStill) : paintIfStill();
+      return drawn && drawn.catch ? drawn.catch(failed) : drawn;
+    } catch (failure) {
+      failed(failure);
+    }
   };
 });
+/** the words of a view as its menu entry says them */
+function viewTitle(name) {
+  const entry = (typeof MENU_VIEWS !== 'undefined' ? MENU_VIEWS : []).find((item) => item[0] === name);
+  return entry ? tx(entry[1]) : '';
+}
 /** the one api call of the grant screens on this page: token + base, no acting header (the grants are the shop's own) */
 function grantCall() {
   return CBBooksActing.grantCall(CFG.API_BASE, SESS.token);
@@ -220,6 +230,8 @@ const TODO_HOME = { catalogue: 'catalogue', till: 'counter' };
 const TODO_KIND_SCREEN = { books_start_outside: 'movein' };
 /** todoTab(screen) → the tab a To do row opens: a listed one, else any screen the api names that is already a tab here (gstclose, todo), so a new tab needs no second list; null = no page yet */
 function todoTab(screen) {
+  /* a paper to renew has no page in a small app yet (TRD1): Risk & Compliance shows the same paper and its dates, when that part is on. Never the workshop from a To do row */
+  if (screen === 'readiness') return typeof bookForm === 'function' && bookForm('risk-compliance') ? 'risk' : null;
   return TODO_SCREEN[screen] || (MENU_VIEWS.some((entry) => entry[0] === screen) ? screen : null);
 }
 /* an item the server could not check (503 · not migrated yet) is not a task: it says so, and its button waits */
@@ -243,10 +255,12 @@ function todoGo(i) {
   if (targetTab) show(targetTab);
   else saySoonAfterUpdate();
 }
+/** a row whose job has no page here says its words and no more: no button, no link */
+const todoHasNoPage = (action) => action.screen === 'readiness' && !todoTab('readiness');
 /* the row's one button — only when the server named an action; a row with none (bills not in the books) is a count and a sentence, no dead button */
 function todoButton(item, index, notChecked) {
   const action = item.action || {};
-  if (!action.screen && !action.label) return '';
+  if ((!action.screen && !action.label) || todoHasNoPage(action)) return '';
   return `<button data-cbsid="BKS001-B05" type="button" class="act todo-go" data-testid="todo-go-${esc(item.kind)}" data-i="${index}"${notChecked ? ' disabled' : ''}>${esc(action.label || tx('Open'))}</button>`;
 }
 /* one To do row: symbol · count · sentence · the button when there is one (W-14: the return due next is calm, 🗓, never ⚠; the api lists rows late → due soon → tidy) */

@@ -19,6 +19,7 @@ const sandbox = vm.createContext({
   ovMoney: money, peMoney: money, bkMinorText: (minor) => (minor / 100).toFixed(2), peTaxWord: () => 'GST',
   CBLocale: { date: (ms, how) => new Date(ms).toLocaleDateString('en-AU', Object.assign({ timeZone: 'UTC' }, how)) }
 });
+vm.runInContext(liftFns('public/app/helpers.js', ['shopDay']), sandbox); /* the page's own day writer, not a copy of it */
 vm.runInContext(liftFns('public/app/cap-books-overview.js', ['ovOwesEarlier', 'ovOwedPart', 'ovOwedParts']), sandbox);
 vm.runInContext(liftFns('public/app/cap-period-close.js', ['peReturnToPay', 'peToPayParts', 'peToPayWords', 'peToPayCopyLines']), sandbox);
 
@@ -39,7 +40,7 @@ it('the Dashboard tile shows what the ledgers owe in all (the api total 3,946.00
   assert.strictEqual(sandbox.ovOwesEarlier(Object.assign({}, taxLine, { owed_total_minor: undefined })), false, 'an older api sends no total: the tile stays as before');
 });
 it('each part is named with its own due day: the closed, unpaid Q1 (overdue), what no return holds, then this period', () => {
-  assert.deepStrictEqual(parts, ['FY27 Q1 (Jul–Sept 2026) A$830.00 due 28 Oct · overdue', 'On no return A$1,500.00', 'FY27 Q2 (Oct–Dec 2026) A$1,616.00 due 28 Feb']);
+  assert.deepStrictEqual(parts, ['FY27 Q1 (Jul–Sept 2026) A$830.00 due 28 Oct 2026 · overdue', 'On no return A$1,500.00', 'FY27 Q2 (Oct–Dec 2026) A$1,616.00 due 28 Feb 2027']);
 });
 it('C01: the BAS headline of the open Q2 is GST + PAYG withheld (the api total_payable_minor), its parts named; Copy carries the same lines', () => {
   const toPay = sandbox.peReturnToPay(returnQ2);

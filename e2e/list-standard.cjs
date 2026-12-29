@@ -42,6 +42,10 @@ const EXCEPTIONS = {
   'app/cap-books.js::bkPlHeadHTML': 'the PROFIT AND LOSS statement on screen (income, costs, profit with this year and last year): a statement with a totals foot read top to bottom, like bkTable. Not a list a person sorts or resizes. (Athi 17 Nov)',
   'app/cap-books-plcols.js::plcTable': 'P&L by period: a financial statement read top to bottom, fixed period order + total column; Athi 10 Dec',
   'app/cap-books.js::bkBsHeadHTML': 'the BALANCE SHEET on screen (assets, liabilities, equity with a check line): a statement, like bkTable. (Athi 17 Nov)',
+  'app/bank-flow.js::bflYearHtml': 'STATEMENTS BY MONTH: a fixed grid, one column per month of the year in calendar order, each cell the sign-off state of that month; read across as a calendar, the months are never sorted, hidden or resized.',
+  'app/bank-flow.js::bflHomeHtml': "until cut 2: Bank lists on the shared list (branch feat/bank-lists2-rules-1227), Athi's yes 28 Dec 2026",
+  'app/bank-flow-pick.js::bflPickHtml': "until cut 2: Bank lists on the shared list (branch feat/bank-lists2-rules-1227), Athi's yes 28 Dec 2026",
+  'app/bank-flow-views.js::bflAnsweredHtml': "until cut 2: Bank lists on the shared list (branch feat/bank-lists2-rules-1227), Athi's yes 28 Dec 2026",
   'app/books-print.js::sheetHTML': 'the PAPER copy of the trial balance and balance sheet (BKS034): every row of the statement on screen, never shown on screen, nothing to sort or resize. (the owner 25 Dec)',
   'app/books-bs-form.js::headRow':'the same BALANCE SHEET statement in its new form (two dates, change, %): a statement with total lines, read top to bottom, like bkBsHeadHTML. (the owner 25 Dec)',
   'app/cap-books-lock.js::bkLockRowsPaint': 'the 12-MONTH lock calendar: one fixed row per month of the year in calendar order. Not a list a person sorts or resizes. (Athi 17 Nov)',
@@ -50,6 +54,12 @@ const EXCEPTIONS = {
   'app/cap-mis-pictures.js::pcTable':'the data table under an MIS picture (the picture in figures): fixed order of the chart. (Athi 17 Nov)',
   'app/bank-preview-ui.js::painter': 'the statement lines of the Bank-to-books preview (the no-login demo and the in-app Add sheet): the lines of ONE statement, a read-only preview in a fixed order with the questions each asks, like a printed statement. Not a list a person sorts or resizes.',
   'app/bank-demo-report.js::paintBooks': 'the no-login bank demo: the bank-account ledger the sample statement would produce (Date · What · In · Out · Balance), a read-only statement preview in running-balance order.',
+  'app/books-bs-page.js::monthsHTML': 'the BALANCE SHEET month by month: a statement, a ledger a row in the chart of accounts order with its totals, read top to bottom. (27 Dec)',
+  'app/books-journals-all.js::linesHTML': 'the lines of ONE journal (Account · Debit · Credit and both totals), opened under its row: one document\'s lines. (27 Dec)',
+  'app/place-doing.js::doTableHtml': 'the figures of the chart above it: one row per month, fixed calendar order, for reading and screen readers. (27 Dec)',
+  'app/place-risk-credit.js::table': 'late customers BY AGE: the rows are the fixed ages and "Not due yet", never a customer a row. (27 Dec)',
+  'app/place-risk-operations.js::body': 'the fixed checks of Operations (What · Found · Next step): the same rows in the same order for every shop. (27 Dec)',
+  'app/risk-cash-rows.js::html': 'a statement of the coming days: by date with a running balance, which loses its sense when sorted; at most 18 rows. (27 Dec)',
   'app.html::_aiMd': 'the markdown renderer for an AI answer: a table the model wrote is content, not a list of the shop\'s records.',
 };
 

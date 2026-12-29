@@ -100,7 +100,7 @@ function bkNeedsOverdueParts(sum, currency, pressed) {
   return parts;
 }
 /** the chips of the header line, the server's counts only: parties that need you, then each reason with its count (overdue says the amount) */
-function bkNeedsChips(sum, side, currency, pressed) {
+function bkNeedsChips(sum, side, currency, pressed, brief) {
   var words = side === 'pay' ? ['supplier', 'suppliers'] : side === 'rcv' ? ['customer', 'customers'] : ['party', 'parties'],
     parts = [];
   if (sum.parties) parts.push(bkNeedsChip('any', esc(txn('{count} ' + words[0] + ' needs you', '{count} ' + words[1] + ' need you', sum.parties)).replace(/^([0-9][0-9,.]*)/, function (n) { return '<b>' + n + '</b>'; }), pressed));
@@ -113,6 +113,7 @@ function bkNeedsChips(sum, side, currency, pressed) {
   ].forEach(function (reason) {
     if (sum[reason[0]]) parts.push(bkNeedsChip(reason[0], '<b>' + sum[reason[0]] + '</b> ' + esc(reason[1]), pressed));
   });
+  if (brief) return parts.slice(sum.parties ? 1 : 0); /* a page whose tiles already say who is late and how much: only the other reasons */
   return parts.concat(bkNeedsOverdueParts(sum, currency, pressed));
 }
 /** ⚑ Needs you for the Dues list: the server's count of parties, each row's own needs, the most late first (W15-116 / W15-117) */
@@ -137,6 +138,7 @@ function bkDuesNetParts(reply, side) {
 function bkDuesNetLine(reply, c) { var p = bkDuesNetParts(reply, 'customer'); return p ? txf('To collect {owed} · paid ahead {paid} · net {net}', { owed: bkMoney(p.owed, c), paid: bkMoney(p.paid, c), net: bkMoney(p.net, c) }) : ''; }
 /** THE ONE ROW HELPER: the room on the page title's own line (CB Accounts, .title-more), for any page that would otherwise spend a row under its title. Null where the page has none or its title row is not shown: then draw above the list as before */
 function bkTitleMore() {
+  if (document.getElementById('acting-band') && typeof location === 'object' && /^#\/?(tb|pl|bs)\b/.test(String(location.hash))) return null; /* a firm seat does not draw the title row on a statement (accounts-page.css FIRST-ROW): choices put there before the table paints would vanish */
   var host = document.getElementById('bk_title_more'), bar = host && host.closest('.titlebar');
   return bar && bar.offsetWidth > 1 && !document.getElementById('title').hidden ? host : null;
 }
@@ -160,10 +162,20 @@ function bkNeedsHead() {
     currency = (BK.duesRaw && BK.duesRaw.currency) || bkCur(),
     list = typeof CBList !== 'undefined' && CBList.get('dues'),
     pressed = (list && list.state().filt.need) || '';
-  var parts = bkNeedsChips(sum, side, currency, pressed);
+  var brief = BK.needsBrief === side;
+  bkNeedsStrip(host, bkNeedsChips(sum, side, currency, pressed, brief), { brief: brief, side: side, currency: currency });
+}
+/** the strip: the chips or the quiet line, on the title's own line where there is room; a page that says the rest in its tiles (at.brief) shows no strip when there is no chip, and no net line */
+function bkNeedsStrip(host, parts, at) {
+  var more = bkTitleMore();
+  if (at.brief && !parts.length) {
+    host.innerHTML = '';
+    if (more) more.innerHTML = '';
+    return;
+  }
   if (typeof CBAttention !== 'undefined' && CBAttention.styles) CBAttention.styles(); /* the one strip look (Day book, Ledgers, BAS and this line) */
-  var line = '<div class="attn-strip" role="status" data-testid="needs-head">' + (parts.length ? parts.join(' · ') : '<span class="attn-ok" data-b="needs-ok">✓ ' + esc(tx('Nobody needs you')) + '</span>') + '</div>';
-  bkNeedsPlace(host, line + bkNeedsNet(side, currency));
+  var line = '<div class="attn-strip" role="status" data-testid="needs-head">' + (parts.length ? parts.join(' · ') : '<span class="attn-ok" data-b="needs-ok">✓ ' + esc(BK.needsQuiet || tx('Nobody needs you')) + '</span>') + '</div>';
+  bkNeedsPlace(host, line + (at.brief ? '' : bkNeedsNet(at.side, at.currency)));
 }
 /** a press on the header line: the list narrows to that reason; the same press again puts it back */
 function bkNeedsHeadPress(kind) {
@@ -202,6 +214,7 @@ function bkNeedOpen(event, pid, kind) {
 }
 /* UX-211: Dues is the two sides together; a book holding only ONE side shows the same list under Receivables or Payables, so the menu keeps that one entry (the page's own /dues read; unknown yet = both stay; an open Dues keeps its button) */
 window.cbDuesTwin = function (active) {
+  if (typeof placeOn === 'function' && placeOn('duesrow')) return false; /* the one Dues page holds both sides, so the menu never folds it into one of them */
   return active !== 'dues' && !!BK.duesRaw && !bkDuesRows('rcv').length !== !bkDuesRows('pay').length;
 };
 window.cbDuesNavHid = false;

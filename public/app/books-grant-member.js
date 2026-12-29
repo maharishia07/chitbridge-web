@@ -42,25 +42,7 @@
     var named = (panel.given || []).filter(function (g) { return String(g.grantee_entity) === String(entity) && g.grantee_name; })[0]; /* the name the server keeps with the grant */
     return found ? found.name : named ? named.grantee_name : words('Your firm');
   }
-  /** a day as a person reads it, from the server's moment */
-  function dayWords(value) {
-    return root.shopDay(value);
-  }
-  function whenWords(value) {
-    return root.shopStamp(value);
-  }
-  /** the value a date box takes: the day in the browser's own calendar */
-  function dayValue(d) {
-    var two = function (n) {
-      return (n < 10 ? '0' : '') + n;
-    };
-    return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
-  }
-  function inAYear() {
-    var d = new Date();
-    d.setMonth(d.getMonth() + 12); /* the default the server's consent words promise: 12 months from today */
-    return dayValue(d);
-  }
+  var DATES = root.CBBooksGrantWords; /* the screen's days and the lines of a firm's ask, said in one place (loaded before this file) */
   function whatWords(pattern) {
     return root.CBBooksGrantWords.route(pattern);
   }
@@ -113,7 +95,7 @@
   /** what the adviser posted for the owner in the last 7 days: the same queue, filtered (accepted, delegated, since): a line to read, never a list to clear */
   function weekly() {
     if (panel.view !== 'given' || !(panel.given || []).some(function (g) { return g.preset === 'adviser'; })) return Promise.resolve();
-    var since = dayValue(new Date(Date.now() - 7 * 864e5));
+    var since = DATES.dayValue(new Date(Date.now() - 7 * 864e5));
     return api('actionsList', { query: { state: 'accepted', delegated: 'true', since: since, limit: 100 } }).then(function (answer) {
       panel.posted = (answer && answer.actions) || [];
       if ((answer && answer.total) || panel.posted.length) { panel.notice = [root.CBBooksGrantWords.weekly(panel.posted, answer && answer.total, words)]; panel.seeThem = true; }
@@ -160,6 +142,7 @@
     if ($('bg_give')) $('bg_give').onclick = openGive;
     if ($('bg_invite')) $('bg_invite').onclick = function () { root.CBBooksGrantFirms.invite(firmsCtx()); };
     Array.prototype.forEach.call(panel.host.querySelectorAll('[data-firm]'), function (button) { button.onclick = function () { root.CBBooksGrantFirms.answer(firmsCtx(), button); }; });
+    Array.prototype.forEach.call(panel.host.querySelectorAll('[data-give]'), function (button) { button.onclick = function () { openAsked(panel.firms[Number(button.getAttribute('data-give'))].ask); }; });
     if ($('bg_seethem')) $('bg_seethem').onclick = function () { panel.view = 'posted'; panel.seeThem = false; reload(); };
     ({ looks: paintLooks, given: paintGiven, accept: paintAccept, posted: paintPosted, asks: paintAsks })[panel.view]($('bg_list'));
   }
@@ -174,11 +157,11 @@
   }
   /** the requests to connect, as the owner: the asks card owns its own reads and answers */
   function paintAsks(host) {
-    root.CBBooksGrantAsks.mount(host, { call: panel.o.call, sheet: panel.o.sheet, closeSheet: panel.o.closeSheet, mountList: panel.o.mountList, afterAccept: giveTo });
+    root.CBBooksGrantAsks.mount(host, { call: panel.o.call, sheet: panel.o.sheet, closeSheet: panel.o.closeSheet, mountList: panel.o.mountList, afterAccept: giveTo, giveAsked: openAsked });
   }
   /** what the firm posted for the owner this week: the delegated list, the same answer the weekly line read */
   function paintPosted() {
-    root.CBBooksGrantWords.posted(panel.o.mountList, panel.posted, whenWords, words);
+    root.CBBooksGrantWords.posted(panel.o.mountList, panel.posted, DATES.whenWords, words);
   }
   /** a way back to My network, when the page gives one */
   function backButton() {
@@ -209,11 +192,11 @@
       rowTid: function (g) {
         return 'bg-grant-' + g.grant_id;
       },
-      columns: [
+      defaultCols: 'top3', columns: [
         col('who', words('Who'), 1, 200, function (g) { return nameOf(g.grantee_entity); }),
         col('role', words('Role'), 2, 170, function (g) { return g.presets.length > 1 ? g.presets.map(function (p) { return words(ROLE_NAME[p]); }).join(' + ') : words(ROLE[g.preset] || ROLE.auditor); }),
         col('purpose', words('Why'), 2, 260, function (g) { return g.purpose || '—'; }),
-        col('until', words('Until'), 2, 130, function (g) { return dayWords(g.expires_at); }, function (g) { return g.expires_at || ''; }),
+        col('until', words('Until'), 2, 130, function (g) { return DATES.dayWords(g.expires_at); }, function (g) { return g.expires_at || ''; }),
         col('posting', words('Who posts'), 3, 150, function (g) { return g.preset === 'adviser' ? words(POSTING[g.posting] || 'Not chosen: you approve') : '—'; }),
         col('costs', words('Costs'), 4, 110, function (g) { return g.can_see_costs ? words('Seen') : words('Hidden'); }),
         col('state', words('State'), 1, 170, function (g) { return root.CBBooksGrantApi.stateWords(g.state); })
@@ -222,7 +205,7 @@
         { id: 'change', tid: 'bg-change', label: words('Change date'), when: function (g) { return isOpen(g) && CBMay.of('PATCH /api/books-grants/:id').ok; }, run: function (g) { pickOpen(g, 'Change date', openChange); } },
         { id: 'end', tid: 'bg-end', label: words('End access'), when: function (g) { return isOpen(g) && CBMay.of('POST /api/books-grants/:id/revoke').ok; }, run: function (g) { pickOpen(g, 'End access', askEnd); } }
       ],
-      next: function (g) { return root.CBBooksGrantEdit.detail(g, { who: nameOf(g.grantee_entity), role: g.presets.length > 1 ? g.presets.map(function (p) { return words(ROLE_NAME[p]); }).join(' + ') : words(ROLE[g.preset] || ROLE.auditor), until: dayWords(g.expires_at), posting: g.preset === 'adviser' ? words(POSTING[g.posting] || 'Not chosen: you approve') : '' }); },
+      next: function (g) { return root.CBBooksGrantEdit.detail(g, { who: nameOf(g.grantee_entity), role: g.presets.length > 1 ? g.presets.map(function (p) { return words(ROLE_NAME[p]); }).join(' + ') : words(ROLE[g.preset] || ROLE.auditor), until: DATES.dayWords(g.expires_at), posting: g.preset === 'adviser' ? words(POSTING[g.posting] || 'Not chosen: you approve') : '' }); },
       search: function (g) {
         return [nameOf(g.grantee_entity), g.purpose].join(' ');
       },
@@ -233,29 +216,49 @@
   }
   /** who looked at these books: one row per visit, newest first (the pages in the row's detail) */
   function paintLooks(host) {
-    panel.o.mountList(host, root.CBBooksGrantVisits.config({ nameOf: nameOf, route: whatWords, when: whenWords, col: col, why: panel.why }, panel.looks));
+    panel.o.mountList(host, root.CBBooksGrantVisits.config({ nameOf: nameOf, route: whatWords, when: DATES.whenWords, col: col, why: panel.why }, panel.looks));
     root.CBBooksGrantVisits.paintCut(host, panel.looksCut);
   }
   /* ── Give access: the consent, then a confirm that names the reach ── */
   /** the Give access form: role, who posts (adviser only: right under the role, above the long consent words, so it is never below the fold), who, why, until, costs, the consent words and the yes */
-  function giveForm(parents, picked) {
+  function giveForm(parents, picked, asked) {
     return (
-      '<h2>' + esc(words('Give access to your books')) + '</h2><div class="bg-form" data-testid="bg-form">' +
+      '<h2 style="padding-right:48px">' + esc(asked ? DATES.askedTitle(asked) : words('Give access to your books')) + '</h2><div class="bg-form" data-testid="bg-form">' + (asked ? DATES.askedLines(asked) + '<details class="bg-fields" data-testid="bg-details"><summary>' + esc(words('Change')) + '</summary>' : '') +
       '<label class="sub" for="bg_preset">' + esc(words('Role')) + '</label><select data-cbsid="NET004-S02" id="bg_preset" class="inp" data-testid="bg-preset">' +
       Object.keys(ROLE).map(function (k) { return '<option value="' + k + '">' + esc(words(ROLE[k])) + '</option>'; }).join('') + '</select>' +
       '<div id="bg_posting" class="bg-consent" role="group" hidden data-testid="bg-posting"></div>' +
       '<label class="sub" for="bg_who_q">' + esc(words('Who')) + '</label>' + root.CBBooksGrantWho.searchBox() + '<select data-cbsid="NET004-S01" id="bg_who" class="inp" data-testid="bg-who">' +
       root.CBBooksGrantWho.options(parents, '', picked) + '</select>' +
       '<label class="sub" for="bg_purpose">' + esc(words('Why (optional)')) + '</label><input data-cbsid="NET004-I01" id="bg_purpose" class="inp" maxlength="300" data-testid="bg-purpose" autocomplete="off" placeholder="' + esc(words('For example: year-end audit')) + '">' +
-      '<label class="sub" for="bg_until">' + esc(words('Until')) + '</label><input data-cbsid="NET004-I02" id="bg_until" class="inp" type="date" value="' + inAYear() + '" data-testid="bg-until">' +
-      '<label class="bg-tick"><input data-cbsid="NET004-I03" id="bg_costs" type="checkbox" checked data-testid="bg-costs"> ' + esc(words('They can see my costs and margins')) + '</label>' +
-      '<div id="bg_consent" class="bg-consent" role="status" data-testid="bg-consent"><span class="spin"></span></div>' +
-      '<div class="bg-foot" data-testid="bg-foot" style="position:sticky;bottom:0;background:var(--card,#fff);padding-top:6px;border-top:1px solid var(--line,#DDD6C6)">' + /* W-20: the yes, the button and the refusal stay in view however long the consent words are */
-      '<label class="bg-tick"><input data-cbsid="NET004-I04" id="bg_yes" type="checkbox" data-testid="bg-yes"> ' + esc(words('I have read this, and I say yes')) + '</label>' +
+      '<label class="sub" for="bg_until">' + esc(words('Until')) + '</label><input data-cbsid="NET004-I02" id="bg_until" class="inp" type="date" value="' + DATES.inAYear() + '" data-testid="bg-until">' +
+      '<label class="bg-tick"><input data-cbsid="NET004-I03" id="bg_costs" type="checkbox" checked data-testid="bg-costs"> ' + esc(words('They can see my costs and margins')) + '</label>' + (asked ? '</details>' : '') +
+      '<div id="bg_consent" class="bg-consent" role="status" data-testid="bg-consent"' + (asked ? ' style="max-height:40vh;overflow-y:auto"' : '') + '><span class="spin"></span></div>' +
+      '<div class="bg-foot" data-testid="bg-foot"' + (asked ? '' : ' style="position:sticky;bottom:0;background:var(--card,#fff);padding-top:6px;border-top:1px solid var(--line,#DDD6C6)"') + '>' + /* W-20: the yes, the button and the refusal stay in view; on a firm's ask the words scroll in their own box and Yes is the yes */
+      '<label class="bg-tick"' + (asked ? ' style="display:none"' : '') + '><input data-cbsid="NET004-I04" id="bg_yes" type="checkbox" data-testid="bg-yes"> ' + esc(words('I have read this, and I say yes')) + '</label>' +
       '<div class="nw-out" id="bg_out" data-testid="bg-out" role="status"></div>' +
-      '<div class="nw-acts"><button data-cbsid="NET004-B04" type="button" class="act" id="bg_go" data-testid="bg-go" disabled aria-disabled="true" title="' + esc(words('Tick yes to go on.')) + '">' + esc(words('Give access')) + '</button>' +
-      '<button data-cbsid="NET004-B05" type="button" class="act quiet" id="bg_cancel" data-testid="bg-cancel">' + esc(words('Cancel')) + '</button></div></div></div>'
+      '<div class="nw-acts"><button data-cbsid="NET004-B04" type="button" class="act" id="bg_go" data-testid="bg-go" disabled aria-disabled="true" title="' + esc(words('Tick yes to go on.')) + '">' + esc(words(asked ? 'Yes' : 'Give access')) + '</button>' +
+      '<button data-cbsid="NET004-B05" type="button" class="act quiet" id="bg_cancel" data-testid="bg-cancel">' + esc(words(asked ? 'No' : 'Cancel')) + '</button></div></div></div>'
     );
+  }
+  /** the Give access page filled with what a firm asked: one yes connects and gives (POST with ask_id); the firm is the one that asked and the yes is not ticked */
+  function openAsked(ask) {
+    panel.o.sheet(giveForm([{ id: ask.grantee, handle: '', name: ask.name }], ask.grantee, ask));
+    $('bg_who').innerHTML = '<option value="' + esc(ask.grantee) + '">' + esc(ask.name) + '</option>';
+    if ($('bg_who_q')) $('bg_who_q').hidden = true;
+    $('bg_preset').value = ask.access.preset;
+    $('bg_until').value = DATES.dayValue(new Date(ask.access.expires_at));
+    $('bg_costs').checked = ask.access.can_see_costs;
+    wireGive(ask);
+  }
+  /** the form's controls; `ask` is the request this yes answers, if any */
+  function wireGive(ask) {
+    panel.asked = ask || null;
+    $('bg_cancel').onclick = ask ? function () { root.CBBooksGrantAsks.refuseAsked(ask, { button: $('bg_cancel'), call: panel.o.call, onFail: sayInSheet, done: function () { panel.o.closeSheet(); reload(); } }); } : panel.o.closeSheet; /* No is the refusal the Requests list sends */
+    $('bg_until').onchange = function () { var shown = panel.host.ownerDocument.querySelector('[data-testid="bg-asked-until"]'); if (shown) shown.textContent = DATES.dayWords($('bg_until').value); };
+    $('bg_costs').onchange = $('bg_preset').onchange = readConsent;
+    $('bg_yes').onchange = tickYes;
+    $('bg_go').onclick = askGive;
+    readConsent();
   }
   /** open the Give access sheet for the network parents this store may open its books to */
   function openGive(pickedHandle) {
@@ -265,13 +268,8 @@
       return;
     }
     var firm = parents.filter(function (p) { return pickedHandle && p.handle === pickedHandle; })[0]; panel.o.sheet(giveForm(parents, firm ? firm.id : ''));
-    $('bg_cancel').onclick = panel.o.closeSheet;
     root.CBBooksGrantWho.wire(parents, readConsent);
-    $('bg_costs').onchange = readConsent;
-    $('bg_preset').onchange = readConsent;
-    $('bg_yes').onchange = tickYes;
-    $('bg_go').onclick = askGive;
-    readConsent();
+    wireGive();
     $('bg_who').focus();
   }
   /** Accept and choose access: the firm is connected, now the Give access sheet opens at once on that firm; closed unfinished, the screen says it is connected with no access yet */
@@ -300,8 +298,10 @@
   function readConsent() {
     $('bg_yes').checked = false;
     tickYes();
-    api('grantsConsent', { query: { can_see_costs: $('bg_costs').checked ? 'true' : 'false', preset: $('bg_preset').value } }).then(
+    var tickedPosting = $('bg_preset').value === 'adviser' && (pickedPosting('bg_post') || (panel.asked && panel.asked.access.posting)); /* the words are those of the choice that is ticked */
+    api('grantsConsent', { query: Object.assign({ can_see_costs: $('bg_costs').checked ? 'true' : 'false', preset: $('bg_preset').value }, tickedPosting ? { posting: tickedPosting } : {}) }).then(
       function (consent) {
+        if (panel.asked) $('bg_yes').checked = true; /* the Yes button is the yes, and it opens only once the words are shown */
         $('bg_consent').innerHTML = consentHtml(consent);
         paintPosting(consent);
       },
@@ -321,8 +321,8 @@
     var box = $('bg_posting');
     var choices = (consent && consent.posting_choices) || [];
     box.hidden = !choices.length;
-    box.innerHTML = choices.length ? postingHtml(choices, 'bg_post', pickedPosting('bg_post')) : ''; /* a costs tick re-reads the words: the pick already made stays */
-    Array.prototype.forEach.call(box.querySelectorAll('input'), function (radio) { radio.onchange = tickYes; });
+    box.innerHTML = choices.length ? postingHtml(choices, 'bg_post', pickedPosting('bg_post') || (panel.asked && panel.asked.access.posting)) : ''; /* a costs tick re-reads the words: the pick already made stays */
+    Array.prototype.forEach.call(box.querySelectorAll('input'), function (radio) { radio.onchange = readConsent; });
     tickYes();
   }
   /** the posting value picked on this form (null: none yet) */
@@ -342,6 +342,7 @@
   function giveBody() {
     return {
       preset: $('bg_preset').value,
+      ask_id: panel.asked ? panel.asked.edge_id : undefined,
       grantee: $('bg_who').value,
       purpose: $('bg_purpose').value.trim() || undefined,
       expires_at: $('bg_until').value || undefined,
@@ -379,14 +380,14 @@
         key: 'bg-give',
         confirm: {
           title: words(adviser ? 'Let this firm act in your books?' : 'Give read-only access?'),
-          body: root.CBBooksGrantEdit.giveQuestion(parentBox.options[parentBox.selectedIndex].text, adviser, until, body.posting, dayWords),
+          body: root.CBBooksGrantEdit.giveQuestion(parentBox.options[parentBox.selectedIndex].text, adviser, until, body.posting, DATES.dayWords),
           yes: words('Give access')
         },
         failed: words("Couldn't give access"),
         out: 'bg_out',
         onFail: sayInSheet, /* W-20: a refusal stays in the open sheet, in view, with the server's sentence */
         outcome: function (answer) {
-          panel.o.closeSheet();
+          panel.o.closeSheet(); if (root.CBBell && root.CBBell.refreshAll) root.CBBell.refreshAll(); /* the answered request leaves the bell */
           panel.view = 'given';
           reload().then(function () {
             panel.notice = warningsOf(answer);
@@ -401,7 +402,7 @@
   function openChange(grant) {
     panel.o.sheet(
       '<h2>' + esc(words('Change the end date')) + '</h2><div class="bg-form" data-testid="bg-change-form"><div class="sub">' + esc(nameOf(grant.grantee_entity)) + ' · ' + esc(words(ROLE_NAME[grant.preset] || ROLE_NAME.auditor)) + '</div>' + /* the change is to THIS role's grant */
-        '<label class="sub" for="bg_until2">' + esc(words('Until')) + '</label><input data-cbsid="NET004-I05" id="bg_until2" class="inp" type="date" value="' + esc(dayValue(new Date(grant.expires_at))) + '" data-testid="bg-until2">' +
+        '<label class="sub" for="bg_until2">' + esc(words('Until')) + '</label><input data-cbsid="NET004-I05" id="bg_until2" class="inp" type="date" value="' + esc(DATES.dayValue(new Date(grant.expires_at))) + '" data-testid="bg-until2">' +
         root.CBBooksGrantEdit.costsBox(grant) +
         (grant.preset === 'adviser' ? '<div class="bg-consent" role="group" data-testid="bg-post2">' + postingHtml([{ value: 'adviser_posts', words: words(POSTING.adviser_posts) }, { value: 'owner_approves', words: words(POSTING.owner_approves) }], 'bg_post2', grant.posting) + '</div>' : '') +
         '<div class="nw-out" id="bg_out2" data-testid="bg-out2" role="status"></div>' +
@@ -413,9 +414,9 @@
     $('bg_save').onclick = function () {
       var ids = { until: $('bg_until2').value, posting: pickedPosting('bg_post2'), costs: $('bg_costs2').checked };
       var switching = ids.posting === 'adviser_posts' && grant.posting !== 'adviser_posts'; /* switching to "your adviser posts" removes your approval: the same question as giving it */
-      if (!root.CBBooksGrantEdit.rising(grant, ids.costs)) return saveChange(grant, ids, switching ? root.CBBooksGrantEdit.giveQuestion(nameOf(grant.grantee_entity), true, ids.until, 'adviser_posts', dayWords) : '');
-      api('grantsConsent', { query: { can_see_costs: 'true', preset: grant.preset } }).then(
-        function (consent) { saveChange(grant, ids, (switching ? root.CBBooksGrantEdit.giveQuestion(nameOf(grant.grantee_entity), true, ids.until, 'adviser_posts', dayWords) : '') + root.CBBooksGrantEdit.riseWords(consent, nameOf(grant.grantee_entity))); },
+      if (!root.CBBooksGrantEdit.rising(grant, ids.costs)) return saveChange(grant, ids, switching ? root.CBBooksGrantEdit.giveQuestion(nameOf(grant.grantee_entity), true, ids.until, 'adviser_posts', DATES.dayWords) : '');
+      api('grantsConsent', { query: { can_see_costs: 'true', preset: grant.preset, posting: ids.posting || 'adviser_posts' } }).then(
+        function (consent) { saveChange(grant, ids, (switching ? root.CBBooksGrantEdit.giveQuestion(nameOf(grant.grantee_entity), true, ids.until, 'adviser_posts', DATES.dayWords) : '') + root.CBBooksGrantEdit.riseWords(consent, nameOf(grant.grantee_entity))); },
         function (failure) { $('bg_out2').innerHTML = scrErr(failure, words('the words'), '', 'books-grant-api'); }
       );
     };

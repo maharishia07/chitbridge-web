@@ -32,7 +32,7 @@ assert.strictEqual(nameFor(null), 'Write a journal');
 assert.strictEqual(view.split('CBBooksActing.journalWords()').length, 3, 'the button and the menu option');
 assert.ok(!view.includes("'Prepare a journal'") && read('app/cap-entry.js').includes("e.kind === 'journal' ? enJournalWords()"));
 /* LW25-13 and 14: the ways back read alike; the prepare button is quiet */
-assert.ok(view.includes('class="act quiet" id="bv_prepare"') && view.includes("CBBooksActing.backWords(words('Clients'))") && acting.includes('.bv-band .act.quiet,#bd_back,#bd_src_back{background:transparent'));
+assert.ok(view.includes('class="act quiet" id="bv_prepare"') && !view.includes('id="bv_back"') && acting.includes('class="ba-crumbs"') && /* the band itself has no second way back: Clients stands in the crumb line */acting.includes('.bv-band .act.quiet,#bd_back,#bd_src_back{background:transparent'));
 /* LW25-12: a client never marked is never told that nothing changed */
 const list = read('app/books-grant-list.js');
 const empty = (seen) => vm.runInNewContext(list.slice(list.indexOf('  function sinceEmpty() {'), list.indexOf('  /** UX-223:')) + 'sinceEmpty();', { Number, grantKit: { viewState: { seen }, words: (s) => s, neverCheckedWords: (n) => n + ' entries posted since your access began.' } });
@@ -47,5 +47,5 @@ assert.strictEqual(shown('53004931591'), '53 004 931 591');
 assert.strictEqual(shown('123'), '123');
 assert.ok(reg.includes('.bv-band .bv-slot:empty{display:none}') && /\.ba-reg\{[^}]*white-space:nowrap/.test(reg) && !/\.ba-reg\{[^}]*white-space:normal/.test(reg));
 /* LW25-26: under 1280 the period line of a statement has a line of its own in the firm's seat */
-assert.ok(/@media \(min-width:701px\) and \(max-width:1279px\)\{[^}]*\.supacts\{flex-wrap:wrap\}/.test(read('app/accounts-page.css')));
+assert.ok(/@media \(min-width:701px\) and \(max-width:1279px\)\{[^}]*\.supacts\{flex-wrap:wrap\}/.test(read('app/accounts-seat.css')));
 console.log('firm-walk-1225: ok');

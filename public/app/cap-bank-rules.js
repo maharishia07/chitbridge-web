@@ -13,7 +13,7 @@
  */
 'use strict';
 if (typeof EP !== 'undefined') Object.assign(EP, { booksBankRules: { m: 'GET', p: '/api/books/bank/rules' }, booksBankRulesSave: { m: 'POST', p: '/api/books/bank/rules' } });
-const BANK_RULES = { server: false, rows: [], said: '', sent: [], pending: {} }; /* server: the book's rules came from the server (else the device's own are used); rows: every rule row the server holds, switched-off ones too */
+const BANK_RULES = { server: false, rows: [], said: '', failed: false, refused: false, sent: [], pending: {} }; /* server: the book's rules came from the server (else the device's own are used); rows: every rule row the server holds, switched-off ones too */
 const BANK_RULES_PAGE = 200;
 /** the answer of an engine rule as flat ids and kind words (the event's fields, and the party id), or null when it holds a number or a nested value */
 function bkrFlatAnswer(rule) {
@@ -57,12 +57,25 @@ function bkrPackStamp() {
   const pack = typeof CBRegulation !== 'undefined' && bkbCountry() ? CBRegulation.resolve({ country: bkbCountry() }) : null;
   return pack && pack.version ? bkbCountry() + '@' + pack.version : '';
 }
+/** the written rules the same reply carries, and whether this book keeps them */
+function bkrKeepWritten(reply) {
+  BANK_RULES.conditionsKept = !!reply.conditions_kept;
+  BANK_RULES.conditions = reply.conditions || [];
+  BANK_RULES.mayShare = reply.may_share; /* a firm seat only: true for its owner or manager, false for its other people */
+  BANK_RULES.clients = reply.clients || 0;
+  BANK_RULES.ordered = !!reply.ordered; /* the book keeps the person's order */
+  BANK_RULES.posting = !!reply.posting; /* this server lets a switched-on rule post */
+}
+/** the largest amount a rule has decided, when it keeps one */
+const bkrLargestOf = (rule) => (rule.max_minor != null ? rule.max_minor : rule.amount_minor) || 0;
 /** every page of the book's rule rows, or null when the record is not set up (kept:false) */
 async function bkrReadPages() {
   let page = 1, rows = [], reply;
   do {
     reply = (await api('booksBankRules', { query: { page, limit: BANK_RULES_PAGE }, fresh: true })) || {};
-    if (!reply.kept) return null;
+    bkrKeepWritten(reply);
+    if (reply.kept === false) return null; /* the server's own "not set up": the one answer that may say the book keeps no rules */
+    if (!reply.kept) throw new Error('the rules were not answered');
     rows = rows.concat(reply.rules || []);
     page += 1;
   } while (rows.length < (reply.total || 0) && (reply.rules || []).length && page < 100);
@@ -71,6 +84,8 @@ async function bkrReadPages() {
 /** the book's rules: every page of GET /bank/rules; the switched-off ones are kept in BANK_RULES.rows and left out of what the engine reads. Falls back to the device's own when the record is not set up (kept:false) or unreachable. */
 async function bkrLoad() {
   BANK_RULES.server = false;
+  BANK_RULES.failed = false;
+  BANK_RULES.refused = false;
   await bkrSettle();
   if (typeof bkbReadOnly === 'function' && bkbReadOnly()) return null; /* the read-only seat (auditor) never answers a line and the api refuses it the rules (matrix: auditor deny): the page does not ask, so no 403 is made */
   try {
@@ -82,18 +97,49 @@ async function bkrLoad() {
     bkbSave('rules', live); /* the device copy is overwritten from the server (B9) */
     return live;
   } catch (failure) {
-    BANK_RULES.said = cbRefusalSaid(failure, tx('The rules kept for this book could not be read; this device\'s own are used.'));
+    BANK_RULES.status = failure && failure.status;
+    if (BANK_RULES.status === 403) bkrRefused(failure); /* a refusal is not a failed read: asking again cannot help */
+    else {
+      BANK_RULES.failed = true;
+      BANK_RULES.said = cbRefusalSaid(failure, tx('The rules kept for this book could not be read; this device\'s own are used.'));
+    }
     bkQuiet('bank-rules-read', failure);
     return null;
   }
 }
-/** send these acts; a failure is quiet (the device copy stays and the next load shows what the server holds) */
+/** this login may not read the book's rules: none are kept from another book, and the server's own words are what is said */
+function bkrRefused(failure) {
+  BANK_RULES.refused = true;
+  BANK_RULES.conditionsKept = false;
+  BANK_RULES.conditions = [];
+  const data = failure.data || {};
+  BANK_RULES.said = cbRefusalSaid(failure, data.why || data.message || data.detail || failure.message || '');
+}
+/** Try again on an unread card: the page's own function, named on the button, never built into the handler */
+const BKR_AGAIN = { bflRulesAgain: () => bflRulesAgain(), bkwAgain: () => bkwAgain() };
+function bkrRetry(button) {
+  const again = BKR_AGAIN[button.dataset.again];
+  if (again) again();
+}
+/** the sentence and the way to try again when the rules could not be read; one quiet line when this login is refused them; '' when they were read, or the server says it keeps none. `again` names the page's own function */
+const bkrUnreadHtml = (testid, again) => (BANK_RULES.refused ? '<p class="pe-note" data-testid="' + testid + '-refused">' + esc(BANK_RULES.said) + '</p>' : !BANK_RULES.failed ? '' : '<p class="pe-bad" data-testid="' + testid + '">' + esc(tx('The rules of this book could not be read.')) +
+  ' <button type="button" data-cbsid="CMP009-B01" class="btn" data-testid="' + testid + '-retry" data-again="' + esc(again) + '" onclick="bkrRetry(this)">' + esc(tx('Try again')) + '</button></p>');
+/** what a failed request of the rules says: a refusal (403) in the server's own words, anything else in the screen's */
+function bkrFailureSaid(failure, words) {
+  const data = (failure && failure.data) || {};
+  return cbRefusalSaid(failure, (failure && failure.status === 403 && (data.why || data.message || data.detail || failure.message)) || words);
+}
+/** a change to a rule the book did not take: one sentence, said by the line's window and by the Bank rules page */
+const bkrNotKeptWords = (failure) => bkrFailureSaid(failure, tx('The book could not keep this rule.'));
+/** send these acts; a failure is kept for the caller: a press on the Bank rules page says it, a rule taught by answering a line stays quiet (the device copy stays and the next load shows what the server holds) */
 async function bkrSend(rules) {
+  BANK_RULES.failure = null; /* this send's own failure only: a send that is not made has none */
   if (!BANK_RULES.server || !rules.length) return false;
   try {
     await api('booksBankRulesSave', { body: { rules } });
     return true;
   } catch (failure) {
+    BANK_RULES.failure = failure;
     BANK_RULES.said = cbRefusalSaid(failure, tx('This rule is kept on this device only; the book could not take it.'));
     bkQuiet('bank-rules-save', failure);
     return false;
@@ -111,7 +157,7 @@ function bkrTeach(rule) {
 /** a rule still on its way up is waited for, so the read after it cannot overwrite it (FW3-01 A) */
 const bkrSettle = () => Promise.all(BANK_RULES.sent.splice(0));
 /** the engine's rules of the server's rows that are on, and the ones taught here that the server does not hold yet */
-const bkrLive = (rows) => rows.filter((row) => row.on).map(bkrEngineRule).concat(bkrUnsent(rows)).filter((rule) => !rule.event || typeof bkaKindLive !== 'function' || bkaKindLive(rule.event.tax_kind));
+const bkrLive = (rows) => rows.filter((row) => row.on).map(bkrEngineRule).concat(bkrUnsent(rows), (BANK_RULES.conditions || []).filter((row) => row.on).map(bkwEngineRule)).filter((rule) => !rule.event || typeof bkaKindLive !== 'function' || bkaKindLive(rule.event.tax_kind));
 /** FW3-01 A: the rules taught here that the server does not hold yet (the send failed or is late): kept on the page so the next read does not lose them */
 function bkrUnsent(rows) {
   const held = rows.filter((row) => row.on).map(bkrEngineRule).map((rule) => rule.id);
@@ -119,13 +165,13 @@ function bkrUnsent(rows) {
 }
 /** Forget → the server forgets that payee and side */
 function bkrForget(rule) {
+  if (rule && rule.when) return bkwForget(rule.id); /* a written rule is deleted by its id */
   return rule && rule.has && rule.side ? bkrSend([{ act: 'forget', side: rule.side, key: rule.has }]) : Promise.resolve(false);
 }
 /** REQ-BANK-PAYEE-MEMORY B3: a line a rule decided and the owner added raises the rule's largest amount when it was bigger, and the book keeps the new figure (the next line asks past 5 times it) */
 function bkrRaise(item) {
   const rule = bkbRules().filter((one) => one.id === item.learned_id)[0],
     line = item.line || {},
-    amount = Math.max(+line.debit_minor || 0, +line.credit_minor || 0),
-    largest = rule && rule.max_minor != null ? rule.max_minor : rule && rule.amount_minor;
-  if (rule && amount > (largest || 0)) bkbKeepRule(Object.assign({}, rule, { max_minor: amount }));
+    amount = Math.max(+line.debit_minor || 0, +line.credit_minor || 0);
+  if (rule && !rule.when && amount > bkrLargestOf(rule)) bkbKeepRule(Object.assign({}, rule, { max_minor: amount }));
 }

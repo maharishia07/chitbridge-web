@@ -209,8 +209,9 @@
       return { k: r.k, label: r.label };
     });
     if (isAdviser()) all.push({ k: grantKit.ACTIONS, label: 'Actions' });
-    if (!grantKit.viewState.why) all.push({ door: 'overview', id: 'bv_overview', testid: 'bv-overview-open', label: 'How we are doing' }, { door: 'ledgers', id: 'bv_ledgers', testid: 'bv-ledgers-open', label: 'Ledgers' }, { door: 'tb', id: 'bv_tb', testid: 'bv-tb-open', label: 'Trial balance' }, { door: 'pl', id: 'bv_pl', testid: 'bv-pl-open', label: 'Profit and loss' }, { door: 'bs', id: 'bv_bs', testid: 'bv-bs-open', label: 'Balance sheet' }); /* ONEP-2: owner screens opened in this seat, not read here */
-    return all.map(tabButton).join('') + returnButton() + prepareButton() + bankButton();
+    if (!grantKit.viewState.why) all.push({ door: 'ledgers', id: 'bv_ledgers', testid: 'bv-ledgers-open', label: 'Ledgers' }, { door: 'tb', id: 'bv_tb', testid: 'bv-tb-open', label: 'Trial balance' }, { door: 'pl', id: 'bv_pl', testid: 'bv-pl-open', label: 'Profit and loss' }, { door: 'bs', id: 'bv_bs', testid: 'bv-bs-open', label: 'Balance sheet' }); /* ONEP-2: owner screens opened in this seat, not read here */
+    var last = grantKit.viewState.why ? '' : tabButton({ door: 'overview', id: 'bv_overview', testid: 'bv-overview-open', label: 'How we are doing' }); /* Athi, 2026-12-27: the same order as the shop's own menu, Bank first, How we are doing last */
+    return bankButton() + all.map(tabButton).join('') + returnButton() + prepareButton() + last;
   }
   /** ONE tab button definition: a read of this view (data-report) or a door to the owner's screen (a press opens it in the seat) */
   function tabButton(r) {
@@ -221,10 +222,11 @@
   function tabSelect() {
     if (!phone() || grantKit.viewState.why || !root.ui || typeof root.ui.select !== 'function') return '';
     var options = grantKit.REPORTS.map(function (r) { return { value: r.k, label: words(r.label) }; });
-    options.push({ value: '_overview', label: words('How we are doing') }, { value: '_ledgers', label: words('Ledgers') }, { value: '_tb', label: words('Trial balance') }, { value: '_pl', label: words('Profit and loss') }, { value: '_bs', label: words('Balance sheet') });
+    options.push({ value: '_ledgers', label: words('Ledgers') }, { value: '_tb', label: words('Trial balance') }, { value: '_pl', label: words('Profit and loss') }, { value: '_bs', label: words('Balance sheet') });
     options.push({ value: '_return', label: words(returnWord()) });
     if (isAdviser()) options.push({ value: grantKit.ACTIONS, label: words('Actions') }, { value: '_prepare', label: root.CBBooksActing.journalWords() });
-    if (root.CBBooksActing.roleOpens(grantKit.viewState.o.member.role, 'bank')) options.push({ value: '_bank', label: words('Bank') }); /* R7-13: the firm's adviser has the Bank way too; the one seat rule (CIR-R8-18) decides */
+    if (root.CBBooksActing.roleOpens(grantKit.viewState.o.member.role, 'bank')) options.unshift({ value: '_bank', label: words('Bank') }); /* R7-13: the firm's adviser has the Bank way too; the one seat rule (CIR-R8-18) decides */
+    options.push({ value: '_overview', label: words('How we are doing') });
     return '<span class="bv-tabsel" data-testid="bv-tabsel">' + root.ui.select({
       mount: 'NET005-U02', label: 'Books', bare: true, id: 'bv_tabsel', testid: 'bv-tab-select', value: grantKit.viewState.report, options: options,
       onChange: onTabPick
@@ -272,8 +274,7 @@
     root.CBBooksActing.css(); /* the one header line's rules, for the auditor's band too (the adviser's banner draws them itself) */
     if (isAdviser()) return root.CBBooksActing.banner(grantKit.viewState.o.stores, screenName(), false, ctx);
     return (
-      '<div class="bv-band" role="status" data-testid="bv-band">' + root.CBBooksActing.crumbs(screenName(), false) + '<span class="tag bv-ro" data-testid="bv-readonly">' + esc(words('read only')) + '</span>' + ctx + root.CBBooksActing.periodSlot() +
-      '<button data-cbsid="NET005-B01" type="button" class="act quiet" id="bv_back" data-testid="bv-back">' + root.CBBooksActing.backWords(words('Clients')) + '</button></div>'
+      '<div class="bv-band" role="status" data-testid="bv-band">' + root.CBBooksActing.crumbs(screenName(), false) + '<span class="tag bv-ro" data-testid="bv-readonly">' + esc(words('read only')) + '</span>' + ctx + root.CBBooksActing.periodSlot() + '</div>' /* one way back: the breadcrumb (no page of this band hides it) */
     );
   }
   /** the name of the screen on show, for the breadcrumb */
@@ -289,7 +290,6 @@
   function wireBand() {
     var back = function () { root.CBBooksActing.leave(); grantKit.viewState.o.onBack(); };
     if (isAdviser()) root.CBBooksActing.wireBanner(grantKit.viewState.host, { onBack: back, onSwitch: grantKit.viewState.o.onSwitch });
-    else $('bv_back').onclick = back;
   }
   /** the screen pick changes form at the phone width: repaint once when the width crosses it (bound once per page) */
   var breakpointBound = false;

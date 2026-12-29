@@ -76,8 +76,8 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
   const openLedgers = async (p) => { await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { state: 'attached', timeout: 15000 }); if (p.viewportSize().width < 600) return nav(p, 'ledgers'); /* the phone's Menu is closed: the click goes to the button the way the menu does */ if (!(await p.locator('[data-testid="acc-nav-ledgers"]').isVisible())) await p.click('[data-testid="acc-grp-books"]'); await p.click('[data-testid="acc-nav-ledgers"]'); };
   /* Dues · Month lock · Packs, looked at on a laptop and at 390 px (PR: ledger panels): at most three columns, nothing cut off, no sideways scroll */
   async function panelShots(p, tag, w) {
-    await nav(p, 'receivables'); await p.waitForSelector('[data-testid="dues-side-rcv"]'); await p.waitForTimeout(350);
-    const d = await p.evaluate(() => { const h = document.querySelector('#bkl_dues .lhead') || document.querySelector('#bkt_dues .lhead'); const cells = h ? Array.from(h.children).filter((c) => c.getBoundingClientRect().width > 0 && getComputedStyle(c).display !== 'none' && c.textContent.trim() !== '') : [];   /* M28: the buttons column (no heading) is not a data column */ return { n: cells.length, txt: cells.map((c) => c.className + ':' + JSON.stringify(c.textContent.trim())), found: !!h, sw: document.documentElement.scrollWidth, over: Array.from(document.querySelectorAll('#bk_body *')).filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).length }; });
+    await nav(p, 'dues'); await p.waitForSelector('[data-testid="duesrow-list"] .lhead', { state: 'attached' }); await p.waitForTimeout(350);
+    const d = await p.evaluate(() => { const h = document.querySelector('[data-testid="duesrow-list"] .lhead'); const cells = h ? Array.from(h.children).filter((c) => c.getBoundingClientRect().width > 0 && getComputedStyle(c).display !== 'none' && c.textContent.trim() !== '') : [];   /* M28: the buttons column (no heading) is not a data column */ return { n: cells.length, txt: cells.map((c) => c.className + ':' + JSON.stringify(c.textContent.trim())), found: !!h, sw: document.documentElement.scrollWidth, over: Array.from(document.querySelectorAll('#bk_body *')).filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).length }; });
     console.log('  dues header found=' + d.found + ' cells=' + d.n + ' ' + JSON.stringify(d.txt));
     ok(d.n <= 3 && d.over === 0 && d.sw <= w, 'Dues ' + tag + ': ' + d.n + ' columns by default (at most 3), nothing past the right edge (' + d.over + '), no sideways scroll (' + d.sw + ')');
     await p.screenshot({ path: path.join(SHOTS, 'dues-' + tag + '.png') });
@@ -90,10 +90,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     ok(k.fy && k.mo && k.dis && k.off === 0 && k.sw <= w, 'Packs ' + tag + ': year and month boxes are whole, nothing sideways');
     await p.screenshot({ path: path.join(SHOTS, 'packs-' + tag + '.png') });
   }
-  /* the Ledgers head folds its tools into ONE View chip at every width (foldHead), so the Columns gear is one step inside it */
-  const openCols = async (p, kind) => { const b = '[data-testid="cols-btn-' + kind + '"]'; if (!(await p.locator(b).isVisible())) await p.click('[data-testid="cbl-view-menu-' + kind + '"]'); await p.click(b); };
-  /* two or more head notes (the figures + a notice, or an agreed-up-to date) fold into ONE chip at every width: its popover holds them, so a check that reads a note opens the chip first */
-  const openNotes = async (p, kind, tid) => { await p.waitForSelector('[data-testid="' + tid + '"], [data-testid="cbl-notes-' + kind + '"]', { timeout: 8000 }); if (!(await p.locator('[data-testid="' + tid + '"]').isVisible())) await p.click('[data-testid="cbl-notes-' + kind + '"]'); await p.waitForSelector('[data-testid="' + tid + '"]', { timeout: 8000 }); };
+  const { LIST_BUTTON, ledgerTitle, ledgerSum, showList, openCols, openNotes } = require('./lib/cb-accounts-page.cjs');
   const width = (p) => p.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
 
   /* ── the page's own source ── */
@@ -123,8 +120,8 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     /* the menu's groups (Athi, 2026-10-03): To do alone, then Books · Every day · Period end · Setup, each folds; the header's line is level with the brand's */
     const grps = await p.$$eval('#nav .nav-grp', (g) => g.map((x) => x.textContent.trim()));
     ok(JSON.stringify(grps) === JSON.stringify(['Books', 'Outstandings', 'Period end', 'Setup']), 'the menu is grouped: ' + grps.join(' · '));
-    ok(await p.$$eval('#nav .nav-sec', (s) => s[1] && Array.from(s[1].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'overview,risk,daybook,ledgers,tb,pl,bs,compare,bank', 'Books holds How we are doing, Risk & Compliance, Day book → Balance sheet, Parallel run, Bank');
-    ok(await p.$$eval('#nav .nav-sec', (s) => s[2] && Array.from(s[2].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'dues,receivables,payables,bills,cheques', 'A1: Outstandings holds Dues · Receivables · Payables · Bills · Cheques');
+    ok(await p.$$eval('#nav .nav-sec', (s) => s[1] && Array.from(s[1].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'bank,bankrules,daybook,ledgers,tb,pl,bs,compare', 'Books holds Bank first, then Bank rules, Day book → Balance sheet, Parallel run'); ok(await p.$$eval('#nav .nav-sec', (s) => s.length && !s[s.length - 1].querySelector('.nav-grp') && Array.from(s[s.length - 1].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'overview,risk', 'How we are doing and Risk & Compliance stand last, with no heading of their own');
+    ok(await p.$$eval('#nav .nav-sec', (s) => s[2] && Array.from(s[2].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'dues,bills,cheques', 'A1: Outstandings holds Dues (both sides on one page) · Bills · Cheques');
     ok(await p.locator('[data-testid="acc-nav-waiting"]').count() === 0 && await p.locator('[data-testid="acc-nav-dues"]').count() === 1, 'A1: Waiting is no longer a menu item; Dues is one again, under Outstandings (ACC-175)');
     await p.click('[data-testid="acc-grp-setup"]');
     ok(await p.locator('[data-testid="acc-nav-packs"]').isHidden() && await p.getAttribute('[data-testid="acc-grp-setup"]', 'aria-expanded') === 'false', 'a group folds');
@@ -135,15 +132,15 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
 
     /* ⭐ THE ⚙ COLUMNS CHOOSER IS STYLED ON THIS PAGE TOO (2026-10-02, Athi's live screenshot: on CB Accounts it opened as bare
        arrows and checkboxes strewn down the Day book, because its rules lived only in app.html). It must be a floating panel. */
-    await nav(p, 'daybook'); await p.waitForSelector('[data-testid="cbl-view-menu-daybook"], [data-testid="cols-btn-daybook"]', { timeout: 8000, state: 'attached' });   /* a list folds its tools behind View (cols-btn-waiting) */
-    await openCols(p, 'daybook'); await p.waitForSelector('[data-testid="cols-menu-daybook"]', { timeout: 5000 });
-    const cm = await p.evaluate(() => { const m = document.querySelector('[data-testid="cols-menu-daybook"]'), cs = getComputedStyle(m), r = m.getBoundingClientRect(),
+    await nav(p, 'daybook'); await p.waitForSelector('[data-testid="cbl-view-menu-daybook-rows"], [data-testid="cols-btn-daybook-rows"]', { timeout: 8000, state: 'attached' });   /* a list folds its tools behind View (cols-btn-waiting); the one-row Day book keeps its columns under its own name */
+    await openCols(p, 'daybook-rows'); await p.waitForSelector('[data-testid="cols-menu-daybook-rows"]', { timeout: 5000 });
+    const cm = await p.evaluate(() => { const m = document.querySelector('[data-testid="cols-menu-daybook-rows"]'), cs = getComputedStyle(m), r = m.getBoundingClientRect(),
     /* UX-137 tap rule (10 Nov): a desktop arrow is 32 px (was 24; the limit was 26) */
       b = m.querySelector('.cbl-mv'); return { pos: cs.position, z: cs.zIndex, w: r.width, h: r.height, vh: innerHeight, mv: b ? b.getBoundingClientRect().width : 0 }; });
     ok(cm.pos === 'absolute' && cm.w > 150 && cm.w < 420 && cm.h <= cm.vh * 0.62 + 2 && cm.mv > 0 && cm.mv <= 34,
       'Accounts › Day book › ⚙ columns opens as a floating panel (position ' + cm.pos + ', ' + Math.round(cm.w) + '×' + Math.round(cm.h) + ', arrow ' + Math.round(cm.mv) + 'px)');
-    await p.locator('[data-testid="cols-menu-daybook"]').screenshot({ path: path.join(__dirname, 'shots', 'cb-accounts-cols-open.png') }).catch(() => {});
-    await openCols(p, 'daybook');
+    await p.locator('[data-testid="cols-menu-daybook-rows"]').screenshot({ path: path.join(__dirname, 'shots', 'cb-accounts-cols-open.png') }).catch(() => {});
+    await openCols(p, 'daybook-rows');
 
     for (const [id, label, sel] of VIEWS) {
       await nav(p, id);
@@ -161,7 +158,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
       const t = await p.textContent(sel), hit = want.every((w) => t.includes(w));
       ok(hit, what + ' is on the screen' + (hit ? '' : ' - it reads: ' + t.replace(/\s+/g, ' ').slice(0, 200))); for (const c of [].concat(code)) SL.read(c, what + ' is on the screen', hit);
     };
-    await readView('BKS010', 'dues', '[data-testid="dues-list"]', ['Ravi Stores', '3,000.00'], 'Dues: Ravi Stores owes 3,000.00');
+    await readView('BKS010', 'dues', '[data-testid="duesrow-list"]', ['Ravi Stores', '3,000.00'], 'Dues: Ravi Stores owes 3,000.00');
     await readView('BKS011', 'bills', '[data-testid="bills-list"]', ['AM-81', '481.65'], 'Invoices and bills: bill AM-81 for 481.65');
     await readView('BKS012', 'cheques', '[data-testid="chq-chq9"]', ['Meena Traders', '500.00', 'Received'], 'Cheques: the Meena Traders cheque for 500.00, step Received');
     await readView('BKS022', 'opening', '[data-testid="ob-root"]', ['Cash', 'Capital'], 'Opening balances: the pinned ledgers Cash and Capital');
@@ -170,13 +167,15 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     await readView('BKS028', 'delegate', '#bk_body', ['Who gets the work?', 'No one is on your team yet'], 'Delegate work: the served empty team in words');
     if (SCREENS_ONLY) { await ctx.close(); await b.close(); srv.close(); console.log('\nscreen reads: ' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0); }
 
-    /* A1 — Receivables shows only the party-owes-you side, Payables only the you-owe side (the Dues list, one side each); the old #dues door still opens; the menu shot */
+    /* A1 — the one Dues page shows one side at a time: customers who owe you, or suppliers you owe; the menu shot */
     {
-      await nav(p, 'receivables'); await p.waitForSelector('[data-testid="dues-side-rcv"]'); await p.waitForTimeout(250);
-      ok(await p.locator('[data-testid="dues-side-pay"]').count() === 0 && await p.locator('[data-testid="dues-side-rcv"]').count() === 1, 'A1: Receivables lists only what customers owe you');
-      await nav(p, 'payables'); await p.waitForSelector('[data-testid="dues-side-pay"]'); await p.waitForTimeout(250);
-      ok(await p.locator('[data-testid="dues-side-rcv"]').count() === 0 && await p.locator('[data-testid="dues-side-pay"]').count() === 1, 'A1: Payables lists only what you owe');
-      ok(await p.evaluate(() => document.getElementById('title').textContent) === 'Payables', 'A1: the page title says Payables');
+      const sideHolds = async (side, name) => { await p.selectOption('[data-testid="duesrow-side"]', side); await p.waitForFunction((n) => (document.querySelector('[data-testid="duesrow-list"]') || { textContent: '' }).textContent.includes(n), name, { timeout: 8000 }).catch(() => {}); return p.textContent('[data-testid="duesrow-list"]'); };
+      await nav(p, 'dues'); await p.waitForSelector('[data-testid="duesrow-side"]'); await p.waitForTimeout(250);
+      const owesYou = await sideHolds('rcv', 'Ravi Stores');
+      ok(/Ravi Stores/.test(owesYou) && /Chola Auto Care/.test(owesYou) && !/Agro Mills|Kavi Traders/.test(owesYou), 'A1: the customers\' side lists only what customers owe you');
+      const youOwe = await sideHolds('pay', 'Agro Mills');
+      ok(/Agro Mills/.test(youOwe) && /Kavi Traders/.test(youOwe) && !/Ravi Stores|Chola Auto Care/.test(youOwe), 'A1: the suppliers\' side lists only what you owe');
+      ok(await p.evaluate(() => document.getElementById('title').textContent) === 'Dues', 'A1: the page title says Dues');
       await p.screenshot({ path: path.join(SHOTS, 'small-fixes', 'accounts-menu-1366.png') }).catch(() => {});
       /* ROW STRIPES (avatar menu) on the Day book: Off changes the stripe, and it is still off after a reload */
       await nav(p, 'daybook'); await p.waitForSelector('[data-testid^="db-entry-"]'); await p.waitForTimeout(250);
@@ -282,15 +281,15 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
       const w2 = await p.evaluate(() => document.querySelector('.lt-tree').getBoundingClientRect().width);
       ok(w1 > w0 + 40 && w2 < w1 - 20, 'the tree pane resizes — dragged its edge ' + Math.round(w0) + ' → ' + Math.round(w1) + ' px, then ← ← → ' + Math.round(w2));
       await p.click('[data-testid="lt-fold"]');
-      ok(await p.locator('.lt-tree').isHidden() && await p.locator('[data-testid="lt-unfold"]').count() === 1 && /Ledgers/.test(await p.textContent('[data-testid="lt-unfold"]')), 'the pane folds to a "☰ Ledgers" button in the title row');
-      await p.click('[data-testid="lt-unfold"]');
+      ok(await p.locator('.lt-tree').isHidden() && await p.locator(LIST_BUTTON).isVisible() && /Ledgers/.test(await p.getAttribute(LIST_BUTTON, 'aria-label')), 'the pane folds to the one ☰ button, named "Ledgers", in the title row');
+      await p.click(LIST_BUTTON);
       ok(await p.locator('.lt-tree').isVisible() && await p.locator('[data-testid="lt-unfold"]').count() === 0, 'one tap brings it back');
     }
 
     /* band → group → ledger → its entries → expand one → open its bill */
     await p.click('[data-testid="lg-acc-1400"]');
     await p.waitForSelector('[data-testid="stmt-row-0"]', { timeout: 8000 });
-    ok(S.calls.some((c) => /\/api\/books\/ledger\/1400/.test(c)) && (await p.textContent('.cbl-title h1')).trim() === '1400 Cash' && /Sale/.test(await p.textContent('[data-testid="stmt-row-0"]')), 'clicking Cash reads that ledger (GET /api/books/ledger/1400); its number and name are the title (ACC-470) and its entry is a Task-table row');
+    ok(S.calls.some((c) => /\/api\/books\/ledger\/1400/.test(c)) && (await ledgerTitle(p)) === '1400 Cash' && /Sale/.test(await p.textContent('[data-testid="stmt-row-0"]')), 'clicking Cash reads that ledger (GET /api/books/ledger/1400); its number and name are the title (ACC-470) and its entry is a Task-table row');
     ok(await p.locator('#lg_out .lhead').count() === 1 && await p.locator('#lg_out .lrow').count() === 1 && await p.locator('#lg_out table').count() === 0, 'the entries are the Task table (.lhead / .lrow) — no table of its own');
     /* ZEBRA on the statement table (the party / control-account statement the ledger prints) and on the list rows */
     {
@@ -303,7 +302,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
       await p.screenshot({ path: path.join(SHOTS, 'lists', 'accounts-ledger-zebra-1366.png') }).catch(() => {});
     }
     ok(await p.locator('[data-testid="shell-header"]').count() === 1 && await p.locator('.cbl-title .who,#who').count() === 0 && await p.locator('.cbav-btn').count() === 1, 'the shop · Home · avatar are the frame\'s and stay above the open ledger (SHELL-ONE): one shell header, nothing moved into the title row, one avatar button');
-    ok(await p.locator('[data-testid="lg-sum"]').count() === 1 && /^Opening ₹0\.00 · Closing ₹12,400\.00 Dr$/.test((await p.textContent('[data-testid="lg-sum"]')).trim()), 'ONE figures line: "Opening ₹0.00 · Closing ₹12,400.00 Dr"');
+    ok(await p.locator('[data-testid="lg-sum"]').count() === 1 && /^Opening ₹0\.00 · Closing ₹12,400\.00 Dr$/.test(await ledgerSum(p)) && /Closing ₹12,400\.00 Dr$/.test((await p.textContent('[data-testid="lg-sum"]')).trim()), 'ONE figures line: "Opening ₹0.00 · Closing ₹12,400.00 Dr"');
     await p.click('[data-testid="lg-acc-1500"]'); await p.waitForFunction(() => /Balance/.test((document.querySelector('[data-testid="lg-sum"]') || {}).textContent || ''), null, { timeout: 8000 });
     ok(await p.locator('[data-testid="lg-sum"]').count() === 1 && /^Balance ₹5,000\.00 Dr$/.test((await p.textContent('[data-testid="lg-sum"]')).trim()), 'opening = closing → ONE word "Balance ₹5,000.00 Dr", said once');
     await p.click('[data-testid="lg-acc-1400"]'); await p.waitForSelector('[data-testid="stmt-row-0"]');
@@ -357,7 +356,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     let pr = await rowsOf();
     ok(pr.length === 2 && /^Ravi Stores.*₹3,000\.00 Dr$/.test(pr[0]) && /^Chola Auto Care.*₹3,000\.00 Dr$/.test(pr[1]), 'Customers opens into one line per customer — name · balance, ordered by party no (' + pr.join(' | ') + ')');
     ok(await p.locator('[data-testid="lg-acc-1300"]').getAttribute('aria-expanded') === 'true', 'the Customers ledger is open (▾)');
-    const sum1 = (await p.textContent('[data-testid="lg-sum"]')).replace(/\s+/g, ' ').trim();
+    const sum1 = await ledgerSum(p);
     ok(await p.locator('[data-testid="lg-sum"]').count() === 1 && /^Opening ₹0\.00 · Closing ₹6,000\.00 Dr · ✓ parties agree$/.test(sum1), 'ONE line: opening · closing in Dr/Cr · "✓ parties agree" (' + sum1 + ')');
     ok(await p.locator('[data-testid="lg-parties-total"]').count() === 0 && await p.locator('[data-testid="lg-parties-closing"]').count() === 0 && sum1.split('6,000.00').length === 2 && !/Total of the parties|Ledger closing/.test(await p.textContent('.cbl-title')), 'the closing figure is said once in the head, not three times');
     ok(await p.locator('[data-testid="lg-parties-diff"]').count() === 0, 'no amber chip while they agree');
@@ -402,8 +401,8 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     ok(!/Ravi Stores/.test(own.t) && /Output CGST/.test(own.t), 'inside the opened entry the party is not repeated either');
     ok(own.nsw <= own.ncw + 1 && own.lsw <= own.lcw + 1, 'the opened detail and the list never scroll sideways (' + own.nsw + '/' + own.ncw + ', ' + own.lsw + '/' + own.lcw + ')');
     ok(await p.locator('[data-testid="cbl-period-ledger-party"]').count() === 0, 'a party\'s statement has no period chip (it has no range)');
-    ok(/^Opening ₹0\.00 · Closing ₹3,000\.00 Dr$/.test((await p.textContent('[data-testid="lg-sum"]')).trim()), 'opening 0 and closing ₹3,000 Dr for the party, in the one line');
-    ok((await p.textContent('.cbl-title h1')).trim() === 'Ravi Stores', 'the party is named once, in the title');
+    ok(/^Opening ₹0\.00 · Closing ₹3,000\.00 Dr$/.test(await ledgerSum(p)), 'opening 0 and closing ₹3,000 Dr for the party, in the one line');
+    ok((await ledgerTitle(p)) === 'Ravi Stores' && ((await p.textContent('.cbl-title')).match(/Ravi Stores/g) || []).length === 1, 'the party is named once, in the title');
     ok(await p.locator('[data-testid="lg-parties"]').count() === 0 && dueReads() === 0, 'the party view shows no control figures and re-reads no dues');
     ok(await p.locator('[data-testid="lg-party-c1"]').count() === 1 && await p.locator('[data-testid="lg-party-c2"]').count() === 1, 'the other parties stay in the tree beside it');
     ok(await p.locator('[data-testid="lg-agreed"]').count() === 0 && await p.locator('#lt_tree .ck').count() === 0, 'no "✓ Agreed up to" and no ✓ in the tree while the API sends no agreement date');
@@ -417,7 +416,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     await p.waitForSelector('[data-testid="stmt-what-0"]');
     pr = await rowsOf();
     ok(pr.length === 4 && /^Agro Mills.*₹1,500\.00 Cr$/.test(pr[2]) && /^Kavi Traders.*₹1,000\.00 Cr$/.test(pr[3]), 'Suppliers opens into one line per supplier (' + pr.slice(2).join(' | ') + ')');
-    const sum2 = (await p.textContent('[data-testid="lg-sum"]')).replace(/\s+/g, ' ').trim();
+    const sum2 = await ledgerSum(p);
     ok(/Closing ₹2,500\.00 Cr · ✓ parties agree$/.test(sum2) && !/[-−]/.test(sum2), 'the suppliers: closing ₹2,500.00 Cr, parties agree, no minus sign (' + sum2 + ')');
     ok(dueReads() === 1 && partyReads() === 0, 'one dues request, no per-row statement (' + dueReads() + ' / ' + partyReads() + ')');
     pc = await partyCells(); rt = await stmtText();
@@ -431,7 +430,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     S.closing = { '1300': 650000 }; S.extra = { '1300': [LINE('k5', '2026-09-07', 'C2/26-27/0018', null, 50000, 0, 650000, 'bill', 'Mayur Bhavan')] };
     await p.click('[data-testid="lg-acc-1300"]');
     await openNotes(p, 'ledger-control', 'lg-parties-diff');
-    ok(/^₹500\.00 Dr with no party$/.test((await p.textContent('[data-testid="lg-parties-diff"]')).replace(/\s+/g, ' ').trim()) && /Closing ₹6,500\.00 Dr/.test(await p.textContent('[data-testid="lg-sum"]')) && !/parties agree/.test(await p.textContent('.cbl-title')), 'when the parties and the ledger differ there is NO green text — an amber chip names the amount; the figures line stays');
+    ok(/^₹500\.00 Dr with no party$/.test((await p.textContent('[data-testid="lg-parties-diff"]')).replace(/\s+/g, ' ').trim()) && /Closing ₹6,500\.00 Dr/.test(await p.textContent('[data-testid="lg-sum"]')) && !/parties agree/.test(await p.textContent('.cbl-title') + (await ledgerSum(p))), 'when the parties and the ledger differ there is NO green text — an amber chip names the amount; the figures line stays');
     ok(await p.locator('[data-testid^="kural-footer"]:visible').count() === 0, 'and the kural is not drawn beside that warning');
     await p.click('[data-testid="lg-parties-diff"]'); await p.waitForTimeout(200); await openNotes(p, 'ledger-control', 'lg-parties-diff');
     ok(await p.locator('[data-testid^="stmt-row-"]').count() === 1 && /Showing the 1 entry with no party/.test(await p.textContent('[data-testid="lg-parties-diff"]')) && /No party/.test(await p.textContent('[data-testid="stmt-row-2"]')), 'the chip\'s fix shows the one entry that has no party (and reads "Show all" to undo it)');
@@ -589,7 +588,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     ok(side.h === 0 && side.btn === 'Menu' && side.nav === 'none', 'at 390 px the menu is one "Menu" button that costs no height, the list closed (' + side.h + ' px high, button "' + side.btn + '", list ' + side.nav + ')'); ok(shut.nav === 'block' && shut.pos === 'fixed' && shut.top === 56 && shut.words > 8, 'the Menu opens the area list as a sheet under the shell bar, with its words (' + shut.nav + ', ' + shut.pos + ' at ' + shut.top + ' px, ' + shut.words + ' words)');   /* FW-08 / V-07 (walk 18 Dec 2026, app/phone-menu.css): at 390 px the icon rail is ONE "Menu" button that costs no height; opened, the area list is a sheet under the shell bar, with its words */
     /* A1 shot: the phone's menu opened - Outstandings with Receivables · Payables · Bills · Cheques */
     await p.screenshot({ path: path.join(SHOTS, 'small-fixes', 'accounts-menu-390.png') }).catch(() => {}); await p.click('#toggleNav'); await p.waitForTimeout(150);
-    ok(await p.locator('[data-testid="acc-nav-receivables"]').count() === 1 && await p.locator('[data-testid="acc-nav-waiting"]').count() === 0, 'A1 @390: the menu rail has Receivables and no Waiting');
+    ok(await p.locator('[data-testid="acc-nav-dues"]').count() === 1 && await p.locator('[data-testid="acc-nav-waiting"]').count() === 0, 'A1 @390: the menu rail has Dues and no Waiting');
     for (const [id, label] of VIEWS) {
       await nav(p, id);
       await p.waitForTimeout(350);
@@ -604,7 +603,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     await p.waitForSelector('[data-testid="lt-band-people"]');
     const w2 = await width(p);
     ok(w2.sw === 390, 'Ledgers (the tree) at 390 px: scrollWidth === 390');
-    /* the phone is TWO PAGES: page one is the tree (with its find box, the page's own "Ledgers" header and the avatar) — a ledger opens page two, ‹ comes back */
+    /* the phone is TWO PAGES: page one is the tree (with its find box, the page's own "Ledgers" header and the avatar) — a ledger opens page two, ☰ comes back */
     const pg1 = await p.evaluate(() => { const tree = document.querySelector('.lt-tree'), top = document.querySelector('.titlebar'), l = document.querySelector('#lt_tree'); const r = l.getBoundingClientRect();
       return { tree: getComputedStyle(tree).display, pane: getComputedStyle(document.querySelector('.lt-pane')).display, top: top && getComputedStyle(top).display, h1: (document.querySelector('#title') || {}).textContent, av: !!document.querySelector('[data-testid="shell-header"] .cbav-btn'), head: Math.round(r.top / innerHeight * 100) }; });
     ok(pg1.tree !== 'none' && pg1.pane === 'none' && pg1.top !== 'none' && pg1.h1 === 'Ledgers' && pg1.av, 'phone page one: the tree, the title row "Ledgers" under the frame (with the avatar), and no squeezed side panel');
@@ -614,10 +613,10 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     await p.waitForSelector('[data-testid="stmt-row-0"]');
     await p.waitForTimeout(300);
     const ph = await p.evaluate(() => { const tr = document.querySelector('[data-testid="stmt-row-0"]'), t = document.querySelector('.lt-tree'), l = document.querySelector('#lg_out .cbl-list'), hdr = document.querySelector('#lg_out .cbl-hdr');
-      return { tree: getComputedStyle(t).display, row: getComputedStyle(tr).display, rad: parseFloat(getComputedStyle(tr).borderTopLeftRadius), back: getComputedStyle(document.querySelector('[data-testid="lt-back"]')).display, sw: document.documentElement.scrollWidth, head: getComputedStyle(document.querySelector('#lg_out .lhead')).display,
-        pct: Math.round((l.getBoundingClientRect().top + (hdr && hdr.offsetParent ? hdr.offsetHeight : 0)) / innerHeight * 100), top: getComputedStyle(document.querySelector('.titlebar')).display, who: !!document.querySelector('[data-testid="shell-header"] .cbav-btn') && !document.querySelector('.cbl-title .who'), h1: document.querySelector('.cbl-title h1').textContent }; });
-    ok(ph.tree === 'none' && ph.back !== 'none' && ph.row === 'flex' && ph.rad > 0 && ph.head === 'none', 'at 390 px a chosen ledger is page two: the tree is gone, entries are one card per row, and ‹ is the way back');
-    ok(ph.top === 'none' && ph.who && ph.h1 === '1300 Customers (Sundry Debtors)', 'page two: the list\'s title row is the heading (‹ 1300 Customers (Sundry Debtors): the number, then the whole name, ACC-470); the page\'s title row steps aside, the frame (home · avatar) stays (SHELL-ONE)');
+      return { tree: getComputedStyle(t).display, row: getComputedStyle(tr).display, rad: parseFloat(getComputedStyle(tr).borderTopLeftRadius), back: getComputedStyle(document.querySelector('[data-testid="lr-list"]')).display, sw: document.documentElement.scrollWidth, head: getComputedStyle(document.querySelector('#lg_out .lhead')).display,
+        pct: Math.round((l.getBoundingClientRect().top + (hdr && hdr.offsetParent ? hdr.offsetHeight : 0)) / innerHeight * 100), top: getComputedStyle(document.querySelector('.titlebar')).display, who: !!document.querySelector('[data-testid="shell-header"] .cbav-btn') && !document.querySelector('.cbl-title .who') }; }); ph.h1 = await ledgerTitle(p);
+    ok(ph.tree === 'none' && ph.back !== 'none' && ph.row === 'flex' && ph.rad > 0 && ph.head === 'none', 'at 390 px a chosen ledger is page two: the tree is gone, entries are one card per row, and ☰ is the way back');
+    ok(ph.top === 'none' && ph.who && ph.h1 === '1300 Customers (Sundry Debtors)', 'page two: the list\'s title row is the heading (☰ 1300 Customers (Sundry Debtors): the number, then the whole name, ACC-470); the page\'s title row steps aside, the frame (home · avatar) stays (SHELL-ONE)');
     ok(ph.pct <= 30, 'phone page two: the head is ' + ph.pct + '% of the window (limit 30%)');
     ok(ph.sw === 390, 'the ledger\'s entries at 390 px: document.scrollWidth === 390 (' + ph.sw + ')');
     await p.screenshot({ path: path.join(SHOTS, 'party-ledgers-phone.png'), fullPage: false });
@@ -625,8 +624,8 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     await p.click('[data-testid="stmt-row-0"] [role="button"]'); await p.waitForSelector('[data-testid="db-lines-JV/2026-27/000011"]', { timeout: 8000 });
     const jl = await p.evaluate(() => { const n = document.querySelector('[data-testid="db-lines-JV/2026-27/000011"]'), l = document.querySelector('#lg_out .cbl-list'); const first = n.querySelector('.cbl-nrow > span:first-child'); return { nsw: n.scrollWidth, ncw: n.clientWidth, lsw: l.scrollWidth, lcw: l.clientWidth, w: first.getBoundingClientRect().width }; });
     ok(jl.nsw <= jl.ncw + 1 && jl.lsw <= jl.lcw + 1 && jl.w >= 110, 'the opened entry on a phone: the journal does not scroll sideways, and its figures take only the room they need (ledger column ' + Math.round(jl.w) + ' px)');
-    await p.click('[data-testid="lt-back"]');
-    ok(await p.evaluate(() => getComputedStyle(document.querySelector('.lt-tree')).display !== 'none' && getComputedStyle(document.querySelector('.titlebar')).display !== 'none'), 'ʻ‹ʼ returns to the tree (and the page header is back with the avatar)');
+    await p.click(LIST_BUTTON); await p.waitForTimeout(200);
+    ok(await p.evaluate(() => getComputedStyle(document.querySelector('.lt-tree')).display !== 'none' && getComputedStyle(document.querySelector('.titlebar')).display !== 'none'), 'ʻ☰ʼ returns to the tree (and the page header is back with the avatar)');
     ok(await p.locator('[data-testid="shell-home"]').count() === 1 && await p.locator('[data-testid="shell-header"] .cbav-btn').count() === 1, 'the shop · Home · avatar never left the frame (one node each, SHELL-ONE) — and the page header (one node, moved, never copied)');
     /* a table is one card per row below 620 px, each cell named by its column */
     await nav(p, 'tb');
@@ -701,9 +700,9 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
         for (let node = walker.nextNode(); node; node = walker.nextNode()) { const word = /[^\s\-\/·]+[\-\/]*/g;
           for (let m = word.exec(node.data); m; m = word.exec(node.data)) { const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length); if (tops(r).length > 1) broken.push('"' + m[0] + '" in "' + part.textContent.trim() + '"'); } } });
       if (c && c.getBoundingClientRect().top < d.getBoundingClientRect().bottom - 1) beside.push(d.textContent.trim());
-      if (d.getBoundingClientRect().height > 2.5 * parseFloat(getComputedStyle(d).lineHeight)) tallest.push(d.textContent.trim().slice(0, 30)); ['debit', 'credit'].forEach((side) => { const n = row.querySelector('.dbv-' + side), box = n && n.getBoundingClientRect(); edges[side].add(box && box.width > 0 && box.right <= innerWidth ? Math.round(box.right) : 'missing'); if (n) faint = Math.min(faint, ratio(n)); });   /* daybookrow-1224: two lines at most; Debit and Credit seen, each on one right edge */
+      if (d.getBoundingClientRect().height > 2.5 * parseFloat(getComputedStyle(d).lineHeight)) tallest.push(d.textContent.trim().slice(0, 30)); Object.keys(edges).forEach((side) => { const n = row.querySelector('.dbv-' + side) || row.querySelector('[data-testid^="db-' + ({ debit: 'dracc', credit: 'cracc' })[side] + '-"]'), box = n && (n.closest('.dbr-side') ? n.closest('.cbl-cell') : n).getBoundingClientRect(); /* one row an entry: each side is its account, named in its own column (db-dracc-, db-cracc-) */ edges[side].add(box && box.width > 0 && box.right <= innerWidth ? Math.round(box.right) : 'missing'); if (n) faint = Math.min(faint, ratio(n)); });   /* daybookrow-1224: two lines at most; Debit and Credit seen, each on one right edge */
     });
-    return { rows, broken, beside, tallest, contrast: +faint.toFixed(2), money: ['debit', 'credit'].map((side) => Array.from(edges[side]).join('/')), firsts: document.querySelectorAll('#bk_dvlist .cbl-row .cbl-cell:first-child > .dbv-d').length };
+    return { rows, broken, beside, tallest, contrast: +faint.toFixed(2), money: ['debit', 'credit'].map((side) => Array.from(edges[side]).join('/')), firsts: document.querySelectorAll('#bk_dvlist .cbl-row .cbl-cell:first-child > .dbv-d, #bk_dvlist .cbl-row .cbl-cell:first-child > .dbr-what > .dbv-d').length };
   });
   const dayAsk = async (theme, tag, vp, cols) => {
     const S = standIn();
@@ -760,7 +759,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
       const { ctx, p } = await open(S, { viewport: vp, seed: 'try { localStorage.setItem("cb_theme", ' + JSON.stringify(theme) + '); } catch (_) {}' });
       const phone = tag === 'phone', limit = phone ? 30 : 20;
       const snap = (n) => LSHOTS ? p.screenshot({ path: path.join(LSHOTS, n + '-' + tag + '-' + theme + '.png') }) : null;
-      const pick = async (id) => { if (!(await p.locator('[data-testid="' + id + '"]').isVisible())) { if (await p.locator('[data-lt="back"]').isVisible()) await p.click('[data-lt="back"]'); else if (await p.locator('[data-lt="unfold"]').isVisible()) await p.click('[data-lt="unfold"]'); await p.waitForTimeout(200); }
+      const pick = async (id) => { if (!(await p.locator('[data-testid="' + id + '"]').isVisible())) await showList(p);
         await p.click('[data-testid="' + id + '"]'); await p.waitForFunction(() => !document.querySelector('#lg_out .cbl-skel') && document.querySelector('#lg_out .cbl-list'), null, { timeout: 8000 }); await p.waitForTimeout(250); };
       await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { state: 'attached' });
       await openLedgers(p);   /* F-54 (a window under 820 px high opens only the open view's group) and the phone's closed Menu are both handled there */
@@ -789,7 +788,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
       /* 09 · a long name wraps, never clipped */
       await pick('lg-acc-7777'); await snap('09-long-name');
       /* 02 · the tree folded (laptop) / page two (phone) */
-      if (!phone) { await p.click('[data-testid="lt-fold"]').catch(() => {}); await p.waitForTimeout(200); await snap('02-tree-folded'); await p.click('[data-testid="lt-unfold"]').catch(() => {}); } else await snap('02-tree-folded');
+      if (!phone) { await p.click('[data-testid="lt-fold"]').catch(() => {}); await p.waitForTimeout(200); await snap('02-tree-folded'); await p.click(LIST_BUTTON).catch(() => {}); } else await snap('02-tree-folded');
       const worst = Math.max.apply(null, Object.values(checks).filter((v) => v != null).map(rd));
       ok(worst <= limit, 'Ledgers ' + tag + ' in ' + theme + ': the head stays within ' + limit + '% in every state (' + Object.keys(checks).map((k) => k + ' ' + rd(checks[k]) + '% (' + fx(checks[k]) + ')').join(' · ') + ') [party head: ' + parts + ']');
       if (theme === 'cream' && !phone) await p.screenshot({ path: path.join(SHOTS, 'ledgers-laptop-cream.png') });
@@ -807,12 +806,12 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     const { ctx, p } = await open(S, { viewport: { width: 1080, height: 768 } });
     await openLedgers(p);
     await p.waitForSelector('[data-testid="lt-band-people"]', { state: 'attached' }); await p.waitForTimeout(250);
-    ok(await p.locator('.lt-tree').isHidden() && await p.locator('[data-testid="lt-unfold"]').count() === 1, 'narrow laptop: the bank ledger opens on its own (W15-90), so the tree is folded and "☰ Ledgers" is the way in');
-    await p.click('[data-testid="lt-unfold"]'); await p.waitForTimeout(200); await p.click('[data-testid="lg-acc-1300"]'); await p.waitForSelector('[data-testid="lg-parties-diff"], [data-testid="cbl-notes-ledger-control"]'); await p.waitForTimeout(250);
-    ok(await p.locator('.lt-tree').isHidden() && await p.locator('[data-testid="lt-unfold"]').count() === 1, 'narrow laptop (1080): once a ledger is open the tree folds, and "☰ Ledgers" is one tap away');
+    ok(await p.locator('.lt-tree').isHidden() && await p.locator(LIST_BUTTON).isVisible(), 'narrow laptop: the bank ledger opens on its own (W15-90), so the tree is folded and ☰ is the way in');
+    await p.click(LIST_BUTTON); await p.waitForTimeout(200); await p.click('[data-testid="lg-acc-1300"]'); await p.waitForSelector('[data-testid="lg-parties-diff"], [data-testid="cbl-notes-ledger-control"]'); await p.waitForTimeout(250);
+    ok(await p.locator('.lt-tree').isHidden() && await p.locator(LIST_BUTTON).isVisible(), 'narrow laptop (1080): once a ledger is open the tree folds, and ☰ is one tap away');
     const n1 = rd(await headPct(p)), n1x = await headPct(p);
     ok(n1 <= 20, 'narrow laptop (1080×768): the head is ' + n1 + '% (' + fx(n1x) + ') of the window with the notices chip showing (limit 20%)');
-    await p.click('[data-testid="lt-unfold"]'); await p.waitForTimeout(200);
+    await p.click(LIST_BUTTON); await p.waitForTimeout(200);
     const ov = await p.evaluate(() => { const t = document.querySelector('.lt-tree'), l = document.querySelector('#lg_out .cbl-list'); return { pos: getComputedStyle(t).position, lw: l.getBoundingClientRect().width }; });
     const n2 = rd(await headPct(p));
     ok(ov.pos === 'absolute' && n2 === n1, 'narrow laptop: "☰ Ledgers" brings the tree back OVER the list — the list keeps its width, the head stays ' + n2 + '%');
@@ -870,7 +869,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     for (const [w, h] of [[1366, 768], [390, 844]]) {
       const { ctx, p } = await open(standIn(), { viewport: { width: w, height: h } });
       await openLedgers(p);
-      const pk = async (id) => { if (!(await p.locator('[data-testid="' + id + '"]').isVisible())) { if (await p.locator('[data-lt="back"]').isVisible()) await p.click('[data-lt="back"]'); else if (await p.locator('[data-lt="unfold"]').isVisible()) await p.click('[data-lt="unfold"]'); await p.waitForTimeout(200); } await p.click('[data-testid="' + id + '"]'); await p.waitForFunction(() => !document.querySelector('#lg_out .cbl-skel') && document.querySelector('#lg_out .cbl-list'), null, { timeout: 8000 }); await p.waitForTimeout(250); };
+      const pk = async (id) => { if (!(await p.locator('[data-testid="' + id + '"]').isVisible())) await showList(p); await p.click('[data-testid="' + id + '"]'); await p.waitForFunction(() => !document.querySelector('#lg_out .cbl-skel') && document.querySelector('#lg_out .cbl-list'), null, { timeout: 8000 }); await p.waitForTimeout(250); };
       await p.waitForSelector('[data-testid="lt-band-people"]', { timeout: 15000 }); await pk('lg-acc-1300'); await pk('lg-party-c1'); await p.waitForSelector('[data-testid="stmt-row-3"]', { timeout: 15000 }); await p.mouse.move(1, 1); await p.waitForTimeout(400); /* the pointer rests off the rows: a hover shade is not the zebra */
       const zb = await p.evaluate(() => { const bg = (e) => getComputedStyle(e).backgroundColor, rs = Array.from(document.querySelectorAll('[data-testid^="stmt-row-"]')); return { n: rs.length, a: bg(rs[0]), b: bg(rs[1]), c: bg(rs[2]), d: bg(rs[3]) }; });
       ok(zb.n >= 4 && zb.a === zb.c && zb.b === zb.d && zb.a !== zb.b, 'ledger @' + w + ': the entries alternate their shade (' + zb.a + ' / ' + zb.b + ')');

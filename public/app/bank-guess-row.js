@@ -9,7 +9,7 @@
  * RISK      money (it presses the one post for one line)
  */
 'use strict';
-const BANK_ROW = { key: '', ui: null };
+const BANK_ROW = { key: '', ui: null }; /** the one way another file reads it */ function bankRowNow() { return BANK_ROW; }
 /** the page's shared BKSH object, read through one door (as bank-guess-tabs.js does) */
 const bgrSheet = () => BKSH;
 /** the body under an open line: the answer card and its two buttons */
@@ -37,7 +37,7 @@ function bgrToggle(key) {
 }
 /** the title button on the Needs you tab: the first line opens in place */
 function bgrOpenFirst() {
-  if (BANK_ROW.key || !bgrSheet().ctl) return;
+  if (BANK_ROW.key || !bgrSheet().ctl || (typeof bwnListOnly === 'function' && bwnListOnly())) return; /* switch bankwin: no row is opened under the list of groups */
   const first = bgrNextKey('');
   if (first) bgrToggle(first);
 }
@@ -50,10 +50,18 @@ function bgrMount() {
 }
 /** the card paints from the controller; Add is on only when this line is ready */
 function bgrCard() {
-  const add = document.getElementById('bgr_add');
+  const addButton = document.getElementById('bgr_add');
   if (!BANK_ROW.ui || !bgrSheet().ctl) return;
   BANK_ROW.ui.paint(bgrSheet().ctl.view());
-  if (add) add.disabled = !bgrSheet().ctl.readyCount() || !!bgrSheet().posting;
+  const choosing = !!(document.querySelector && document.querySelector('#bgr_host [data-testid="bd-guess-choosing"]')); /* a choice open over a guess: the old guess is not offered for adding */
+  if (addButton) bgrAddButton(addButton, choosing);
+}
+/** Add on the card: hidden while a choice is open, off (with the reason) until the line can be posted */
+function bgrAddButton(addButton, choosing) {
+  const blocker = typeof bankAddBlocker === 'function' ? bankAddBlocker() : null; /* a question about the statement is open: the press would post nothing */
+  addButton.hidden = choosing;
+  addButton.disabled = choosing || !bgrSheet().ctl.readyCount() || !!bgrSheet().posting || !!blocker;
+  addButton.title = blocker ? blocker.words : '';
 }
 /** an answer changed on the open row: the page follows the pairs, the card is painted again */
 function bgrChanged() {
@@ -65,11 +73,7 @@ function bgrBackToPage() {
   const place = bhtPlace();
   if (!place.acct) return;
   bankHomeShow();
-  try {
-    history.replaceState(null, '', '#bank/acct/' + encodeURIComponent(place.acct) + '/' + place.tab);
-  } catch (failure) {
-    bkQuiet('bank-row-history', failure);
-  }
+  bhtKeepAddress();
 }
 /** Add this line: ONLY this line is posted, the books are read again (the open invoices with them), then the next line that needs you opens */
 async function bgrAdd() {

@@ -31,7 +31,8 @@ const takeSrc = rd('cap-bank.js'); const takeCode = (code) => code.slice(code.in
 async function runTake(code, kept) {
   const seen = {}, BANK_PAGE = { acct: '1500', kept, keptPeriod: kept ? { from: '2026-10-01', to: '2026-11-28' } : null, m: {} };
   const ctx = { BANK_PAGE, tx, bkbHash: async () => 'abcdef0123456789abcdef', bkbNoCountryWords: () => '', bkbCountry: () => 'AU', bkbSave() {}, bkbLoad: () => '', bkbAcctCur: () => 'AUD', bkbStatementCurrency: () => 'AUD', bankRefused() {}, peBad() {}, typeof_BKSH: 0,
-    CBBankRecon: { parse: () => ({ ok: true, currency: 'AUD', lines: [{ date: '2026-10-20' }, { date: '2026-10-25' }], closing_minor: 2121250 }) }, bankCurrencyRun: async () => { seen.from = BANK_PAGE.from; seen.to = BANK_PAGE.to; } };
+    CBBankRecon: { parse: () => ({ ok: true, currency: 'AUD', lines: [{ date: '2026-10-20', credit_minor: 7500, debit_minor: 0 }, { date: '2026-10-25', credit_minor: 0, debit_minor: 7500 }], closing_minor: 2121250 }) }, bankCurrencyRun: async () => { seen.from = BANK_PAGE.from; seen.to = BANK_PAGE.to; } };
+  ctx.CBBankPreviewCheck = require('../public/app/bank-preview-check.js'); /* the page reads a file through the statement check */
   ctx.CBBankTbLine = (require('../public/app/bank-tb-line.js'), globalThis.CBBankTbLine); vm.createContext(ctx); vm.runInContext(takeCode(code) + ';this.bankTake=bankTake;', ctx); await ctx.bankTake('x', 'cafe-q2-2026-27.csv', false);
   return seen;
 }

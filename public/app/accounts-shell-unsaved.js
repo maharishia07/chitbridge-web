@@ -269,5 +269,15 @@ var CBUnsaved = (function () {
     window.addEventListener('popstate', onBackPress);
     window.addEventListener('hashchange', holdRouter, true);
   }
-  return { form: form, watch: watch, settle: settle, reset: reset, leave: leave, isDirty: isDirty, domDirty: domDirty, backWhen: backWhen, askDiscard: askDiscard };
+  /** links that leave the page (a breadcrumb): a filled form asks in the page's own words before one is followed */
+  function holdLinks(links) {
+    Array.prototype.forEach.call(links, function (link) {
+      link.onclick = function (event) {
+        if (!isDirty()) return;
+        event.preventDefault();
+        leave(function () { window.location.assign(link.getAttribute('href')); });
+      };
+    });
+  }
+  return { form: form, watch: watch, settle: settle, reset: reset, leave: leave, holdLinks: holdLinks, isDirty: isDirty, domDirty: domDirty, backWhen: backWhen, askDiscard: askDiscard };
 })();

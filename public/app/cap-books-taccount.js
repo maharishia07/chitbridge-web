@@ -89,11 +89,16 @@ async function bkTOpen(row) {
   await bkLgJournal(found.line);
   box.innerHTML = bkLgNext(found.line, found.currency);
 }
-/** the words of a line: the other account (the ledger's own Details words), the entry number, the contra offer and the reversal link (the page's one renderer, bkRevLinkHTML) */
+/** the marks of a line, in either form of the T: the contra offer and the reversal link (the page's one renderer, bkRevLinkHTML) */
+function bkTMarksHTML(item, revId) {
+  var reversal = typeof bkRevLinkHTML === 'function' ? bkRevLinkHTML(item.line, { near: item.near, go: 'bkTGoto', box: revId, chip: true }) : '';
+  return bkTContraHTML(item.line) + reversal;
+}
+/** the words of a line: the other account (the ledger's own Details words), the entry number and the line's marks */
 function bkTLineWords(item, number, revId) {
-  var line = item.line, reversal = typeof bkRevLinkHTML === 'function' ? bkRevLinkHTML(line, { near: item.near, go: 'bkTGoto', box: revId, chip: true }) : '';
+  var line = item.line;
   var other = bkLgOtherWords(line), press = typeof bkPickOtherHTML === 'function' ? bkPickOtherHTML(line, other) : ''; /* the other side's name opens its ledger (ledgerpick) */
-  return (press || esc(other || bkEntryHeadWord(line))) + (number ? ' <small class="mono">' + esc(number) + '</small>' : '') + bkTContraHTML(line) + reversal;
+  return (press || esc(other || bkEntryHeadWord(line))) + (number ? ' <small class="mono">' + esc(number) + '</small>' : '') + bkTMarksHTML(item, revId);
 }
 /** a line between two bank or cash accounts is a contra: it offers the other side beside it (a split has no single other account, so none is offered) */
 function bkTContraHTML(line) {
@@ -103,10 +108,11 @@ function bkTContraHTML(line) {
 }
 /** a carried row (Balance b/d or c/d): the day, the words, the server's figure */
 function bkTCarryHTML(testId, day, words, amount, carry) {
-  return '<div class="tac-row' + (carry ? ' tac-carry' : '') + '" data-testid="' + testId + '"><span class="tac-d">' + esc(bkDate(day)) + '</span><span class="tac-w">' + (carry ? '<i>' + esc(tx(words)) + '</i>' : '<b>' + esc(tx(words)) + '</b>') + '</span><b class="num">' + esc(amount) + '</b></div>';
+  return '<div class="tac-row' + (carry ? ' tac-carry' : '') + '" data-testid="' + testId + '"><span class="tac-d">' + esc(window.CBLedgerT && window.CBLedgerT.on() ? window.CBLedgerT.day(day) : bkDate(day)) + '</span><span class="tac-w">' + (carry ? '<i>' + esc(tx(words)) + '</i>' : '<b>' + esc(tx(words)) + '</b>') + '</span><b class="num">' + esc(amount) + '</b></div>';
 }
 /** the rows of one side that scroll: the balance brought down first, then every line held */
 function bkTRowsHTML(reply, split, side, currency, mark) {
+  if (window.CBLedgerT && window.CBLedgerT.on()) return window.CBLedgerT.rows(reply, split, side, currency, mark);
   var show = function (minor) { return bkMoney(minor, currency); }, near = reply.lines || [];
   var head = split.opening.side === side && split.opening.minor ? bkTCarryHTML('tac-bd-' + side, reply.from, 'Balance b/d (opening balance)', show(split.opening.minor), false) : '';
   return head + split[side].map(function (item, index) { return bkTLineHTML({ line: item.line, amount: show(item.minor), near: near }, index, side, mark); }).join('');
@@ -115,8 +121,9 @@ function bkTRowsHTML(reply, split, side, currency, mark) {
 var BK_T_BLANK = '<div class="tac-row tac-blank" aria-hidden="true">&nbsp;</div>';
 /** the frozen foot of one side, never scrolled: c/d (on the lighter side), the Total under its rule, the balance brought down under the double rule */
 function bkTFootHTML(reply, split, side, currency) {
-  var show = function (minor) { return bkMoney(minor, currency); }, any = split.carriedDown.minor > 0;
+  var show = function (minor) { return window.CBLedgerT && window.CBLedgerT.on() ? window.CBLedgerT.money(minor, currency) : bkMoney(minor, currency); }, any = split.carriedDown.minor > 0;
   var carried = split.carriedDown.side === side && any ? bkTCarryHTML('tac-cd-' + side, reply.to, 'Balance c/d (closing balance)', show(split.carriedDown.minor), true) : any ? BK_T_BLANK : '';
+  if (window.CBLedgerT && window.CBLedgerT.on()) return '<div class="tac-foot" data-testid="tac-foot-' + side + '">' + carried + '<div class="tac-tot" data-testid="tac-total-' + side + '"><span>' + esc(tx('Total')) + '</span><b class="num">' + esc(show(split.totals[side])) + '</b></div></div>'; /* no b/d line under the Total here: the opening is counted inside its side's total and is that side's first line (cb-accounting) */
   var under = split.closing.side === side && any ? bkTCarryHTML('tac-bd2-' + side, reply.to, 'Balance b/d (next period’s opening)', show(split.closing.minor), false) : any ? BK_T_BLANK : '';
   return '<div class="tac-foot" data-testid="tac-foot-' + side + '">' + carried + '<div class="tac-tot" data-testid="tac-total-' + side + '"><span>' + esc(tx('Total')) + '</span><b class="num">' + esc(show(split.totals[side])) + '</b></div>' + under + '</div>';
 }
@@ -145,7 +152,7 @@ function bkTHTML(reply, split, currency, testId, mark) {
 }
 /** one page of the ledger for the T's pager: the lines (each keyed by its page and place), whether more follow and the cursor; the first answer keeps the account, the opening, the closing and the range's sums */
 function bkTFetch(state, page, next) {
-  return api('booksLedger', { params: { account: state.code }, query: Object.assign({ limit: BK_PAGE }, state.range, next ? { after: next } : {}) }).then(function (reply) {
+  return api('booksLedger', { params: { account: state.code }, query: Object.assign({ limit: BK_PAGE }, state.range, next ? { after: next } : {}, window.CBLedgerT ? window.CBLedgerT.query() : {}) }).then(function (reply) {
     var lines = reply.lines || [];
     lines.forEach(function (line, index) { line._tk = page + ':' + index; });
     if (!state.reply) state.reply = Object.assign({}, reply, { from: state.range.from, to: state.range.to, lines: [] });

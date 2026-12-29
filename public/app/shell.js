@@ -511,12 +511,12 @@
           frame.sheetId +
           '"><b data-testid="shop-name"></b><span class="chev" aria-hidden="true">▾</span></button>'
         : '') +
-      (frame.mode === 'app'
+      (frame.mode === 'app' && !frame.alone
         ? '<div class="cbsh-sw"><button type="button" class="cbsh-swb" data-cbsid="CMP033-B01" data-testid="shell-switcher" aria-haspopup="true" aria-expanded="false"></button><div class="cbsh-swpop" data-testid="shell-switcher-menu" data-pop="POP116" hidden></div></div>'
         : '') +
       titleHTML(frame) +
       '<span class="cbsh-grow"></span>' +
-      (frame.mode !== 'bar' || frame.appId
+      (!frame.alone && (frame.mode !== 'bar' || frame.appId)
         ? '<span class="cbsh-sid" data-testid="shell-screen-id"></span>'
         : '') /* SCREEN-ID: this screen's name · code (app/screen-id.js, if the page loaded it) */ +
       '<span class="cbsh-ed" data-testid="shell-edition"></span>' +
@@ -987,6 +987,10 @@
       '</a>'
     );
   }
+  /** the bell, where the page loaded it; person null = signed out: no bell, even with a token still saved */
+  function mountBell(slot, base, token, person) {
+    if (root.CBBell && root.CBBell.mount) root.CBBell.mount(slot, { apiBase: base, token: token, person: person });
+  }
   function mount(el, o) {
     if (!el) return null;
     o = o || {};
@@ -1016,7 +1020,7 @@
     /* CB Sides: only on Home, only signed in, only if the page loaded sides.js (the same rule as the avatar, bell and kural) */
     var sides = mode === 'home' && !!person && !!(root.CBSides && root.CBSides.mount);
     if (sides) el.classList.add('has-sides');
-    el.innerHTML = frameHTML({ mode: mode, person: person, sheetId: sheetId, title: o.title, appId: appId, homeHref: homeHref, sides: sides });
+    el.innerHTML = frameHTML({ mode: mode, alone: !!o.alone, person: person, sheetId: sheetId, title: o.title, appId: appId, homeHref: homeHref, sides: sides });
     var $ = function (s) {
       return el.querySelector(s);
     };
@@ -1027,7 +1031,7 @@
       main = $('.cbsh-main');
     var slots = { bell: $('.cbsh-bell'), alerts: null, home: null, work: $('[data-slot="work"]') };
     /* SCREEN-ID: the app's screen code in the bar — the one chip (CBScreenId); a frame with sections names the section (page-frame.js setActive) */
-    if ((mode !== 'bar' || appId) && root.CBScreenId) {
+    if (!o.alone && (mode !== 'bar' || appId) && root.CBScreenId) {
       root.CBScreenId.here(appId || 'home');
       $('.cbsh-sid').appendChild(root.CBScreenId.chip()), stampMounts(node); /* the chip names the screen: now the bar's coded buttons get their mount */
     }
@@ -1565,17 +1569,13 @@
       });
       root.CBAvatar.mount($('.cbsh-av'), ao);
     } else if (root.console) root.console.error('CBShell: load /app/avatar.js before the shell — the avatar is CBAvatar, never drawn here');
-    if (root.CBBell && root.CBBell.mount)
-      root.CBBell.mount(slots.bell, { apiBase: base, token: token, person: person }); /* person null = signed out: no bell, even with a token still saved */
+    mountBell(slots.bell, base, token, person);
     /* ⭐ M14: signed out, the shell's own slot holds THE ONE SIGN-IN WINDOW (CBSignin.mount) — the page hands its contract through
        o.signin (surface · need · onIn · deviceId …); the avatar's Sign in door only brings the person to it. */
     /* signin:false (FX-UX2) — a public section that loads the sign-in unit for its own use (CB Settings › New shop reads CBSignin.sessionOf): no window over it */
     if (!person && mode !== 'bar' && o.signin !== false && root.CBSignin && typeof root.CBSignin.mount === 'function') {
-      var so = { apiBase: base, surface: 'index', need: 'person' };
-      Object.keys(o.signin || {}).forEach(function (item) {
-        so[item] = o.signin[item];
-      });
-      root.CBSignin.mount($('.cbsh-signin'), so);
+      var signinOpts = Object.assign({ apiBase: base, surface: 'index', need: 'person' }, o.signin);
+      root.CBSignin.mount($('.cbsh-signin'), signinOpts);
     }
 
     var sidesApi = sides

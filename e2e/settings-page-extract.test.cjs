@@ -4,7 +4,7 @@
  * settings-page-extract.test.cjs - the Settings page's own code lives in two files, not in settings.html's inline scripts (20 Dec 2026).
  *
  * OWNS      the proof that app/settings-page-globals.js and app/settings-page.js still do what settings.html's two inline scripts did: the host globals
- *           exist, a signed-out page says "Sign in above", the #/new door mounts the register form alone, a signed-in page keeps the session and mounts
+ *           exist, a signed-out page adds nothing to the sign-in window, the #/new door mounts the register form alone, a signed-in page keeps the session and mounts
  *           the first section (Country) and a section change mounts that section. It is also the page rule: the recorder (toolset/coverage
  *           runrec-reduce.cjs loadedOf) counts a page only when its inline code is a bootstrap (3 functions at most).
  * CALLED BY .github/workflows/ci.yml (the proofs list beside finance-page-extract) · by hand: node e2e/settings-page-extract.test.cjs
@@ -37,7 +37,7 @@ function boot(hash, session) {
   const ctx = vm.createContext({
     CBShell: win.CBShell, window: win, console, location: { hash, href: '' }, history: { replaceState: rec('history.replaceState') },
     document: { getElementById: () => host, querySelector: () => null, title: '' },
-    CBFrame: { mount: (o) => { calls.push(['CBFrame.mount', [o]]); return { session, skeleton: { setActive: rec('setActive') } }; }, ended: rec('CBFrame.ended') },
+    CBFrame: { mount: (o) => { calls.push(['CBFrame.mount', [o]]); return { session, skeleton: { setActive: rec('setActive') } }; }, ended: rec('CBFrame.ended'), session: () => session },
     CBOnePerson: { who: () => ({ ent: 'E1', uid: 'U1' }) },
     CBSettings: { SECTIONS: ['counters', 'connectors', 'policy', 'plan', 'account'], mount: rec('CBSettings.mount') },
     CBRegistration: { mount: rec('CBRegistration.mount') }, CBCountry: { mount: rec('CBCountry.mount') }, CBPrint: { mount: rec('CBPrint.mount') }, CBShop: { mount: rec('CBShop.mount') },
@@ -53,12 +53,14 @@ const out = boot('#/country', null);
 check(vm.runInContext('CFG.API_BASE', out.ctx) === 'https://api.example.com' && vm.runInContext('typeof EP === "object" && typeof UI === "object" && SESSION.token === null', out.ctx) && typeof out.ctx.window.val === 'function' && typeof out.ctx.window.go === 'function', 'globals: CFG · EP · SESSION · UI exist, and window.val · window.go (the names the cap files and core.js call)');
 const f = out.names('CBFrame.mount');
 check(f.length === 1 && f[0][1][0].app === 'settings' && f[0][1][0].skeleton.sections.length === 9 && f[0][1][0].skeleton.active === 'country', 'page: the frame mounts once as Settings with nine sections, Country active');
-check(/data-testid="set-signin"/.test(out.host.innerHTML) && /Sign in above/.test(out.host.innerHTML), 'page: no session and no sign-in window → the pane says "Sign in above"');
+check(out.host.innerHTML === '', 'page: no session → the page adds nothing of its own; the shell\'s sign-in window stands alone');
 check(out.names('CBCountry.mount').length === 0, 'page: signed out mounts no section');
 
 const reg = boot('#/new', null);
 const rf = reg.names('CBFrame.mount')[0][1][0];
-check(rf.skeleton.sections.length === 1 && rf.skeleton.sections[0].k === 'new' && rf.signin === false && rf.skeleton.name === 'Register', 'new: the #/new door shows the one New shop section with no sign-in window');
+check(rf.skeleton.off === true &&rf.signin === false && rf.title.name === 'Register', 'new: a visitor at #/new sees the register form with no side menu and no sign-in window');
+const regIn = boot('#/new', { token: 't', role: 'owner', name: 'N', entity: 'E', bridgeId: 'B' }).names('CBFrame.mount')[0][1][0];
+check(regIn.skeleton.sections.length === 1 && regIn.skeleton.sections[0].k === 'new' && regIn.skeleton.name === 'Register', 'new: signed in, the one New shop section as before');
 check(reg.names('CBRegistration.mount').length === 1 && reg.classes.reg === true, 'new: the register form mounts into the host');
 
 const inn = boot('#/country', { token: 't', role: 'owner', name: 'N', entity: 'E', bridgeId: 'B' });

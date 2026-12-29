@@ -30,7 +30,7 @@ const ctx = vm.createContext({
   tx: (text) => text, txf: (text, bits) => text.replace(/\{(\w+)\}/g, (_, key) => bits[key]),
   bkhE: String, bkstE: String, bkDate: String, bkhStatementName: (from, to) => from + ' – ' + to, bkQuiet() {}, bkstFileBy: (file) => file.by_name,
   bkhMonthLong: (month) => 'Month ' + month, bkstMonth: (month) => month.slice(5), bkstAccountName: (one) => one.name,
-  bankHomeStateOf: (d, one, month) => states[month], bankHomeLapsed: () => false, bkcToAnswer: () => 0, bankHomeMayAdd: () => true,
+  bankHomeStateOf: (d, one, month) => states[month], bankHomeLapsed: () => false, bkcToAnswer: () => 0, bankHomeMayAdd: () => true, bkhThisMonth: () => '', /* cap-bank-home.js; no month here counts as past */
   bkcHeroHtml: (d) => '<HERO ' + d.accounts[0].account_id + '>', bkhReopenHtml: () => '',
   bkhAccountByCode: (code) => (code === '1100' ? account : null), bkhCellOf: (one, month) => ({ missing: states[month] === 'missing' }),
   BKST: { data, open: false, fy: 2026, cur: 2026 }, bankHubQuiet: () => {}, BANK_HOME: { signed: { a1: [{ seq: 1, period_to: '2026-08-31' }] } }, bankHomePickFy: (fy) => fyPicked.push(fy), bankStmtPaint: () => painted.push(1), bankStmtReadFile: async (id) => reads.push(id), bankHomeShow: () => shown.push(1),
@@ -121,5 +121,17 @@ ok('the three old files carry only their one-line calls; accounts.html loads the
   assert.ok(shown.length >= 1, 'the page comes back to the account page once the lines are read');
   assert.strictEqual(replaced[replaced.length - 1], '#bank/acct/1100/guessed', 'and its address is the account page\'s again');
   ok('after the read the account page is shown again at its own address');
+  /* the parked list is opened while the account's file is still being read: the read that ends afterwards leaves the address and the list alone */
+  vm.runInContext(fs.readFileSync(app('bank-suspense.js'), 'utf8'), ctx, { filename: 'bank-suspense.js' });
+  let finish;
+  ctx.bankStmtReadFile = () => new Promise((done) => { finish = done; });
+  const late = run("bghReadFile(bhtNewestFile(bkhAccountByCode('1100')), bkhAccountByCode('1100'))");
+  run('bsuOpen()');
+  const before = { pushed: pushed.length, replaced: replaced.length, shown: shown.length };
+  assert.strictEqual(pushed[pushed.length - 1], '#bank/suspense', 'the parked list has its own address');
+  finish();
+  await late;
+  assert.deepStrictEqual({ pushed: pushed.length, replaced: replaced.length, shown: shown.length }, before, 'the late read neither writes the account\'s address back nor draws the account again');
+  ok('a read that ends after the press leaves the parked list');
   console.log(ran + ' checks passed');
 })().catch((failure) => { console.error(failure); process.exit(1); });

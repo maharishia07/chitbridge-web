@@ -165,7 +165,7 @@ const money = (minor) => (minor / 100).toFixed(2);
     assert.strictEqual(w(null), "Couldn't save the group. Try again.");
   });
   await say('cap-finance-cheques: the reminder switch before the server answers, the search text, the To-deposit sort', () => {
-    const b = load('cap-finance-cheques', { bkCur: (c) => c || 'AUD', bkMoney: (m, c) => c + ' ' + money(m) });
+    const b = load('cap-finance-cheques', { bkCur: (c) => c || 'AUD', bkMoney: (m, c) => c + ' ' + money(m), bkMoneyShown: (m, c) => (m === null ? 'hidden' : c + ' ' + money(m)) });
     const rm = b.get('fqRemind'), tab = b.get('CHEQUES_TAB');
     assert.deepStrictEqual([rm().known, rm().on, rm().lead_days], [false, true, 7]);
     tab.r = { currency: 'AUD', remind: { on: false, lead_days: 3 } };
@@ -250,7 +250,7 @@ const money = (minor) => (minor / 100).toFixed(2);
     const EN = { lines: [{ code: '1000', side: 'dr', amt: 5 }, { code: '4000', side: 'cr', amt: null }], step: 1 };
     const b = load('cap-entry-lines', { EN, enLedgerSelect: (id, code) => '<sel ' + id + '=' + code + '>', bkMoneyInput: (o) => '<in ' + o.id + '=' + o.text + '>', enPaint() {}, enStepReady: () => true, document: { getElementById: () => ({}) } });
     const html = b.get('enLinesHTML')();
-    assert.ok(html.includes('<sel en_lc0=1000>') && html.includes('<in en-line-amt-0=5>') && html.includes('<in en-line-amt-1=>') && html.includes('en-line-del-0') && html.includes('disabled'));
+    assert.ok(html.includes('<sel en_lc0=1000>') && html.includes('<in en-line-dr-0=5>') && html.includes('<in en-line-cr-1=>') && html.includes('en-line-del-0') && html.includes('disabled'));
     b.get('enLineAdd')(); assert.strictEqual(EN.lines.length, 3);
     b.get('enLineDel')(0); assert.strictEqual(EN.lines.length, 2);
     b.get('enLineDel')(0); assert.strictEqual(EN.lines.length, 2);
@@ -326,7 +326,8 @@ const money = (minor) => (minor / 100).toFixed(2);
   await say('bank-hub-add: the day before a day, how an account was found, the remembered layouts once each, the file read with the next layout', () => {
     const seen = [], layouts = { 1500: { preset: 'CBA', columns: { date: 1 } }, 1501: { preset: 'CBA', columns: { date: 1 } }, 1502: null };
     const b = load('bank-hub-add', {
-      bkbLoad: (k, d) => d, bhtBankState: () => ({ data: { accounts: [{ code: 1500 }, { code: 1501 }, { code: 1502 }] } }), blStoredFor: (data, code) => layouts[code], BANK_PAGE: { preset: '' }, bkbCountry: () => 'AU',
+      CBBankPreviewCheck: require('../public/app/bank-preview-check.js'), /* the page reads a file through the statement check */
+      bkbLoad: (k, d) => d, bhtBankState: () => ({ data: { accounts: [{ code: 1500 }, { code: 1501 }, { code: 1502 }] } }), blStoredFor: (data, code) => layouts[code], BANK_PAGE: { preset: '' }, bankPageNow: () => ({ preset: '' }), bkbCountry: () => 'AU',
       CBBankRecon: { parse: (text, o) => { seen.push(String(o.preset)); return { ok: o.preset === 'CBA' }; } }
     });
     assert.strictEqual(b.get('bhdDayBefore')('2026-03-01'), '2026-02-28');

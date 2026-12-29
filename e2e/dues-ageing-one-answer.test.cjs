@@ -38,7 +38,7 @@ const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) bad
 const FU = (o) => Object.assign({ not_due: 0, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0, worst: null, no_terms_minor: 0, terms: 'ok' }, o);
 
 /* W15-94 · the five words, one list */
-ok(JSON.stringify(f.BK_FOLLOW.map((x) => x[1])) === JSON.stringify(['Not due', '1–30 days', '31–60 days', '61–90 days', 'Over 90 days']), 'the five ageing words: Not due · 1–30 · 31–60 · 61–90 · Over 90');
+ok(JSON.stringify(f.BK_FOLLOW.map((x) => x[1])) === JSON.stringify(['Not due', '0–30 days', '31–60 days', '61–90 days', 'Over 90 days']), 'the five ageing words (a bill due today is in the first late box, so it starts at 0): Not due · 0–30 ·31–60 · 61–90 · Over 90');
 ok(f.bkFollowWord('lt_1m') === '', 'a pack month bucket is no word of this screen (there is no "Other")');
 
 /* Northside: 135,300 owed; 6,600 not due, the rest 31–60 late (the walk's AU numbers) */
@@ -81,7 +81,7 @@ const ans = { bills: [
 BK.pb = { n: { q: { tab: 'all', paid: false, why: '', band: '', sort: 'date', dir: 'desc', page: 1 }, ans, busy: false, list: 'dues' } };
 const bills = f.bkPartyBillsHTML('n', 'dues', 'AUD');
 ok(bills.includes('[Date|Invoice|Status|Due date|Days late|Amount|Still owed|Reviewed| ]'), 'All: the columns, in order: Date · Invoice · Status · Due date · Days late · Amount · Still owed · Reviewed · the one action');
-ok(/data-b="band-d0_30"[^>]*>1–30<span class="bk-bw"> days<\/span> <b>M9570000<\/b>/.test(bills) && /data-b="band-d31_60"/.test(bills) && /data-b="band-not_due"/.test(bills) && !/band-d61_90|band-d90_plus/.test(bills), 'every non-zero band is a chip (1–30 days too: the line the walk missed); the zero ones are not shown; the word "days" drops on a phone');
+ok(/data-b="band-d0_30"[^>]*>0–30<span class="bk-bw"> days<\/span> <b>M9570000<\/b>/.test(bills) && /data-b="band-d31_60"/.test(bills) && /data-b="band-not_due"/.test(bills) && !/band-d61_90|band-d90_plus/.test(bills), 'every non-zero band is a chip (1–30 days too: the line the walk missed); the zero ones are not shown; the word "days" drops on a phone');
 ok(/data-b="tab-needs"[^>]*aria-pressed="false"[^>]*>Needs you <b>3<\/b>/.test(bills) && /data-b="tab-open"[^>]*>Open <b>4<\/b>/.test(bills) && /data-b="tab-all"[^>]*aria-pressed="true"[^>]*>All <b>5<\/b>/.test(bills), 'Needs you · Open · All, with the server counts; the tab asked for is pressed');
 ok(/data-b="paid-filter"[^>]*>Paid 1/.test(bills) && !/data-b="state-/.test(bills), 'Paid is a filter inside All (no Open / Paid / All chips any more)');
 ok(/<i>S042-02<\/i>[^\n]*M6000000 \| <b data-b="owed">M5080000/.test(bills), 'S042-02: amount 60,000 · still owed 50,800');

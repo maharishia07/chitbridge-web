@@ -94,7 +94,7 @@ function enCss() {
     '#entrysheet .en-tile .ic{font-size:26px;line-height:1}#entrysheet .en-tile:hover,#entrysheet .en-tile:focus-visible{background:var(--gold-soft,#F7F1E4)}' +
     '#entrysheet label.en-f{display:block;margin:0 0 12px;font-weight:600}#entrysheet label.en-f>span{display:block;margin-bottom:4px;color:var(--grey,#494F56);font-size:var(--fs-1,11px)}' +
     '#entrysheet .en-f input,#entrysheet .en-f select,#entrysheet .en-ln input,#entrysheet .en-ln select{width:100%;box-sizing:border-box;min-height:44px;padding:0 10px;border:1px solid var(--line,#E7E2D8);border-radius:9px;background:var(--card,#fff);color:inherit;font:inherit}' +
-    '#entrysheet .en-ln{display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,132px) 44px;gap:6px;margin-bottom:8px}' +
+    '#entrysheet .en-ln{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,164px) minmax(0,164px) 44px;gap:6px;margin-bottom:8px}#entrysheet .en-ln:not(.en-item) .mi{padding:0 8px;gap:4px;min-width:0}#entrysheet .en-ln:not(.en-item) .mi input.mi-in{flex:1 1 auto;width:100%}#entrysheet .en-sides{display:contents}#entrysheet .en-head{margin-bottom:2px;font-size:var(--fs-1,13px)}@media (max-width:520px){#entrysheet .en-ln:not(.en-item){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}#entrysheet .en-ln:not(.en-item)>:first-child{grid-column:1/-1}}' +
     '#entrysheet .en-ln.en-item{grid-template-columns:minmax(0,1.5fr) 64px minmax(0,104px) 64px 44px}@media (max-width:420px){#entrysheet .en-ln.en-item{grid-template-columns:minmax(0,1fr) 56px 84px 56px 44px}}' /* R106: item lines — item · qty · rate difference · tax % · remove */ +
     '#entrysheet .en-bad{margin:6px 0 12px;padding:8px 10px;border:1px solid var(--red-b,#E8B7A6);background:var(--red-t,#FBEDE8);color:var(--red-i,#8E3517);border-radius:8px}' +
     '#entrysheet .en-warn{margin:6px 0 12px;padding:8px 10px;border:1px solid var(--gold-line,#E8D9BC);background:var(--gold-soft,#F7F1E4);border-radius:8px}' +
@@ -206,7 +206,7 @@ async function enOpen(preset) {
 }
 /** the accounts read was refused: say so, and carry on with none */
 function enAccountsRefused(failure) {
-  toast(cbRefusalSaid(failure, tx('Could not read your accounts.')));
+  toast(cbRefusalSaid(failure, enAccountsUnread()));
   return { accounts: [] };
 }
 /** the dues read failed: logged, and the sheet opens without them */
@@ -551,7 +551,7 @@ function enStaffParent() {
 function enOwnField(k, lab, tid, v, on, select) {
   var door = EN_DOOR[k] || EN_DOOR.other,
     opened = EN.addOwn === k,
-    box = opened
+    box = k !== 'ledger' && typeof bankNewOn === 'function' && typeof bankNewDoor === 'function' && bankNewOn() ? bankNewDoor(k) /* "Add a bank account": the one window of the Bank page, when that part is on */ : opened
       ? '<span class="en-addown" data-testid="en-addown"><input data-cbsid="SCR022-I09" data-testid="en-addown-name" id="en_addown_name" maxlength="60" placeholder="' + esc(tx(door.hint)) + '" value="' + esc(EN.addOwnName || '') + '" oninput="EN.addOwnName=this.value"> <button data-cbsid="CMP007" type="button" class="en-btn pri" data-testid="en-addown-go" onclick="enOwnAdd(this.dataset.k)" data-k="' + esc(k) + '">' + esc(tx('Add account')) + '</button> <button data-cbsid="CMP003" type="button" class="en-btn" onclick="EN.addOwn=null;enPaint()">' + esc(tx('Cancel')) + '</button></span>' + (EN.addOwnErr ? '<span class="en-bad" role="alert">' + esc(EN.addOwnErr) + '</span>' : '')
       : '<button data-cbsid="CMP007" type="button" class="en-btn" data-testid="en-addown-open" data-k="' + esc(k) + '" onclick="EN.addOwn=this.dataset.k;EN.addOwnErr=&quot;&quot;;enPaint()">+ ' + esc(tx(door.open)) + '</button>';
   return '<label class="en-f"><span>' + esc(lab) + '</span>' + (select || enSelect(tid, enOwnOptions(), v, on)) + '</label>' + box;
@@ -899,7 +899,7 @@ async function enSaveWrite() {
   var body = enBody();
   if (EN.photo) body.attachment = EN.photo;
   try {
-    var reply = enActingAdviser() ? await CBBooksActing.prepare(api, tx, body, bkToday().slice(0, 7)) : await api('booksEventPost', { body: body });
+    var reply = enActingAdviser() ? await CBBooksActing.prepareJournal(api, tx, body, bkToday().slice(0, 7)) : await api('booksEventPost', { body: body });
     EN.saved = reply || {}; EN.saving = false; EN.ref = null;
     if (EN.saved.state === 'waiting_accept' && EN.saved.action_id && !EN.saved.entry_no) enSavedHeld(EN.saved);
     else if (!EN.saved.prepared || EN.saved.posted) enSavedTell(EN.saved);

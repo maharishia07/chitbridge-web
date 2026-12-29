@@ -66,7 +66,7 @@
   function basOverdueWords(r) {
     var o = r.bas && r.bas.overdue;
     if (!o) return '';
-    return practiceKit.translate('overdue') + ': ' + (o.label || o.form) + ' · ' + practiceKit.translate('due') + ' ' + practiceKit.dayWords(o.due) + (o.n > 1 ? ' (+' + (o.n - 1) + ')' : '');
+    return root.CBReturnWords.short(o.n, o);
   }
   function basCell(r) {
     var late = basOverdueWords(r);
@@ -202,7 +202,7 @@
   /** W-RH1-P2-LAND: where a firm seat opens a client: the blocker's screen when there is one, else the Trial balance (acting only; the owner's landing is unchanged) */
   function landAddress(id, blockerAddress) {
     var rows = (practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || [], row = rows.filter(function (x) { return String(x.entity_id) === String(id); })[0] || {};
-    return blockerAddress || root.CBBooksActing.auditAddressOf({ id: id }, 'tb', '', row.role);
+    return blockerAddress || root.CBBooksActing.auditAddressOf({ id: id }, root.CBBooksActing.opensOnBank && root.CBBooksActing.opensOnBank(row.role) ? 'bank' : 'tb', '', row.role); /* FIN-263 */
   }
   function sheetAddress(r, view) {
     var A = root.CBBooksActing, fy = r.year_end && r.year_end.fy;
@@ -281,10 +281,8 @@
   }
   /** the oldest late return, the same shape as the next one due: the day it was due, then the form, how late (the server's count) and the period */
   function lateCard(bas, late) {
-    var say = practiceKit.escapeHtml, tell = practiceKit.translate, form = late.form || bas.form || '';
-    var days = late.days_late == null ? '' : say(late.days_late) + ' ' + say(tell('days late'));
-    var period = late.label ? say(late.label) + (late.n > 1 ? ' (+' + say(late.n - 1) + ')' : '') : ''; /* sum-ok: how many more late returns than the one named */
-    return card('return', say(tell('Return late')), say(practiceKit.dayWords(late.due)), [say(form), days, period].filter(Boolean).join(' · '), true);
+    var say = practiceKit.escapeHtml, tell = practiceKit.translate, oldest = Object.assign({}, late, { form: late.form || bas.form || '' });
+    return card('return', say(tell('Return late')), say(practiceKit.dayWords(late.due)), say(root.CBReturnWords.sentence(late.n, oldest)), true);
   }
   /** the return: the oldest late one in amber, else the next one due */
   function returnCard(client) {
@@ -362,7 +360,7 @@
   function bankLeft(r) {
     var b = r.bank, lines = b.by_currency || [];
     if (b.why === 'contradicted') return ''; /* FABLE-1130C-01: no figure beside a later statement; the words carry the file */
-    return lines.length ? lines.map(function (l) { return practiceKit.money(l.unexplained_minor, l.currency); }).join(' · ') : practiceKit.money(b.unexplained_minor, b.currency || r.currency);
+    return lines.length ? lines.map(function (l) { return practiceKit.money(Math.abs(l.unexplained_minor), l.currency); }).join(' · ') : practiceKit.money(Math.abs(b.unexplained_minor), b.currency || r.currency);
   }
   /** the bank as the client's signed statements carry it: reconciled to a date, or the amount left unexplained, or no statement signed */
   function bankCell(r) {

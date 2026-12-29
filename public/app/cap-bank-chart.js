@@ -56,7 +56,7 @@ function bkcSlotsHtml(data) {
 /** FW4-04: the account's kept files that END in the month when the box sends their server-kept count (open_lines present on each), else null (an older server: nothing is said) */
 function bkcServerFiles(account, month) {
   const data = typeof BKST !== 'undefined' ? BKST.data : null;
-  const files = data ? data.files.filter((file) => file.account_id === account.account_id && String(file.period_to || '').slice(0, 7) === month && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
+  const files = data ? (typeof bkhKept === 'function' ? bkhKept(data) : data.files).filter((file) => file.account_id === account.account_id && String(file.period_to || '').slice(0, 7) === month && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
   return files.length && files.every((file) => file.open_lines !== undefined) ? files : null;
 }
 /** the lines to answer of one account and month: the SERVER's count of the kept files (FIN-218: nothing is kept in this browser); 0 when the box sends none */
@@ -75,12 +75,16 @@ function bkcOpenWord(files, read, month) {
   if (read && typeof bankOpenLinesInMonth === 'function' && bankOpenLinesInMonth(month) > 0) return 'open';
   return files.some((file) => file.open_lines > 0) ? 'open' : files.some((file) => file.open_lines === null) ? 'unknown' : '';
 }
+/** the account's kept, unsigned files that run over the month: the ONE pick of what a month still waits on */
+function bkcFilesOver(account, month) {
+  const data = typeof BKST !== 'undefined' ? BKST.data : null;
+  return data ? (typeof bkhKept === 'function' ? bkhKept(data) : data.files).filter((file) => file.account_id === account.account_id && String(file.period_from || '').slice(0, 7) <= month && month <= String(file.period_to || '').slice(0, 7) && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
+}
 /**
  * what waits for a month: own = its own lines (null until this page reads them) · open = 'open' when a kept, unsigned file over the month still has waiting lines, 'unknown' when never counted · many = such a file runs over several months
  */
 function bkcHeldOf(account, month) {
-  const data = typeof BKST !== 'undefined' ? BKST.data : null;
-  const files = data ? data.files.filter((file) => file.account_id === account.account_id && String(file.period_from || '').slice(0, 7) <= month && month <= String(file.period_to || '').slice(0, 7) && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
+  const files = bkcFilesOver(account, month);
   const read = typeof bankOpenInMonth === 'function' && typeof bghPrimed === 'function' && bghPrimed(account);
   const open = bkcOpenWord(files, read, month);
   return { own: read ? bankOpenInMonth(month) : null, open, many: files.some((file) => String(file.period_from || '').slice(0, 7) !== String(file.period_to || '').slice(0, 7)) };
@@ -138,7 +142,8 @@ async function bkcFigures(account, keys, today) {
     now = bkcBalanceAt(nowReply, monthKey + '-01', today),
     values = periodReply ? bkcMonthEnds(periodReply, keys, today) : {};
   if (now !== null && values[monthKey] !== undefined) values[today.slice(0, 7)] = now; /* this month's point IS the figure above it */
-  return { now, values, currency: nowReply.currency || BKST.data.currency };
+  const hidden = !!nowReply.cost_hidden; /* figures taken off the answer: no figure and no point is worked out from them */
+  return { now: hidden ? null : now, values: hidden ? {} : values, hidden, currency: nowReply.currency || BKST.data.currency };
 }
 /** the hero's text: a figure in the large type, or (said) a sentence that is not a figure ("Could not read your books") in the small type, so ten unreadable accounts do not fill the page with giant words */
 function bkcHeroSay(hero, text, said) {
@@ -147,6 +152,8 @@ function bkcHeroSay(hero, text, said) {
 }
 /** a clearing account (card or UPI settlements) with 0.00 today and in every month shown has nothing to draw; a bank account at zero is still drawn, and so is a figure that could not be read */
 const bkcNothingToDraw = (account, figures) => typeof bkhClearingLedger === 'function' && !!bkhClearingLedger(account) && figures.now === 0 && Object.values(figures.values).every((minor) => !minor);
+/** today's figure in words: hidden, not readable, or the money */
+const bkcHeroWords = (figures) => (figures.hidden ? tx('hidden') : figures.now === null ? tx('Could not read your books') : bkMoney(figures.now, figures.currency));
 /** the figure of today, then the months of the shown period, painted into the account's hero and chart */
 async function bkcFill(account, keys, view, token) {
   const today = bkcToday(),
@@ -154,17 +161,17 @@ async function bkcFill(account, keys, view, token) {
   try {
     const figures = await bkcFigures(account, keys, today);
     if (token !== BANK_CHART.tokens[account.account_id]) return; /* a newer step answered first */
-    if (hero) bkcHeroSay(hero, figures.now === null ? tx('Could not read your books') : bkMoney(figures.now, figures.currency), figures.now === null);
+    if (hero) bkcHeroSay(hero, bkcHeroWords(figures), figures.now === null);
     const first = bkhBooksStartDay() ? bkhBooksStartDay().slice(0, 7) : null;
     const slot = document.querySelector('[data-bkc="' + account.account_id + '"]');
     if (slot) slot.hidden = bkcNothingToDraw(account, figures); /* it comes back by itself when a month is not zero */
     const points = CBDraw.periodFill(keys, figures.values, { first, last: today.slice(0, 7) }, (key, long) => (long ? bkhMonthLong(key) : bkstMonth(key)));
-    points.filter((point) => bkcSigned(account, point.key)).forEach((point) => (point.title = bkhMonthLong(point.key) + ', ' + tx('signed off'))); /* the tick's words for a screen reader and the pointer */
+    points.filter((point) => bkcSigned(account, point.key)).forEach((point) => (point.title = bkhMonthLong(point.key) + ', ' + (typeof bkhSignedSaid === 'function' ? bkhSignedSaid(account, point.key, tx('signed off')) : tx('signed off')))); /* the tick's words for a screen reader and the pointer */
     const line = document.querySelector('[data-testid="bank-chart-signed-' + account.account_id + '"]');
     if (line) line.textContent = bkcUnsignedLine(account, keys);
     view.setPoints(points);
   } catch (failure) {
-    if (hero) bkcHeroSay(hero, cbRefusalSaid(failure, tx('Could not read your books')), true); /* the api's code rides on the line (data-cb-error-code, cbStampRefusal) */
+    if (hero) bkcHeroSay(hero, cbRefusalSaid(failure, failure.code === 'COST_BLIND' ? tx('hidden') : tx('Could not read your books')), true); /* the api's code rides on the line (data-cb-error-code, cbStampRefusal) */
     bkQuiet('bank-chart', failure);
     BANK_CHART.reads = {}; /* a failed read is asked again next time, never kept */
   }

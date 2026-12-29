@@ -389,28 +389,29 @@
       below + ctx.sayBox(item) +
       '<button data-cbsid="BKS017-B49" type="button" class="bd-btn bd-link" data-act="change" data-testid="bd-change-answer" data-key="' + ctx.escapeHtml(item.key) + '">Change answer</button></div>';
   }
-  /** the step before an answer is picked: step 1, "Something else…", or the last resort behind it */
-  function flowStepBefore(ctx, item, list, state) {
-    if (!state.more) return flowStepOne(ctx, item, list, state);
-    return state.own ? flowStepOwn(ctx, item, list) : flowStepElse(ctx, item, list, state);
+  /** the step to draw for a line with choices: the answer picked, else step 1, "Something else…", or the last resort behind it; a pick no longer on offer is forgotten */
+  function flowStepNow(ctx, item, list, state) {
+    var picked = state.kind ? list.filter(function (choice) { return choice.id === state.kind; })[0] : null;
+    if (picked) return flowStepTwo(ctx, item, picked, state);
+    state.kind = '';
+    return !state.more ? flowStepOne(ctx, item, list, state) : state.own ? flowStepOwn(ctx, item, list) : flowStepElse(ctx, item, list, state);
   }
   /** the flow of the open lines: where each line is (screen state only, never an answer), the step to draw, the objective, and which presses keep the line open */
   function addFlow(ctx) {
     var flow = (ctx.flow = {});
     function stateOf(key) { return flow[key] || (flow[key] = { kind: '', more: false, own: false, seen: false, done: false }); }
-    function choicesOf(item, result) {
-      var listed = result ? null : ctx.listedKinds(item), list = listed ? ctx.kindList(item, listed) : null;
+    function choicesOf(item, result, changing) {
+      var listed = result ? null : ctx.listedKinds(item, changing), list = listed ? ctx.kindList(item, listed) : null;
       return list && list.length ? list : null;
     }
     /** the step the open line is at, or '' when the old boxes draw it (a line with a specific ask, a posted line) */
     function flowHtml(item, result) {
-      var state = stateOf(item.key), list = choicesOf(item, result);
+      var state = stateOf(item.key), changing = !!ctx.guessOpen && ctx.guessOpen(item, result), list = choicesOf(item, result, changing);
       if (!list) return state.seen && state.done && !result && item.entry ? flowStepThree(ctx, item) : '';
       state.seen = true;
       state.done = false;
-      var picked = state.kind ? list.filter(function (choice) { return choice.id === state.kind; })[0] : null;
-      if (!picked) state.kind = '';
-      return picked ? flowStepTwo(ctx, item, picked, state) : flowStepBefore(ctx, item, list, state);
+      var step = flowStepNow(ctx, item, list, state);
+      return changing ? ctx.guessWrap(item, step, !state.kind && !state.more) : step;
     }
     /** the objective, said once above the lines: what the person is doing and how far they are */
     function objectiveHtml(items, results) {

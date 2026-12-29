@@ -100,6 +100,7 @@ const { standIn, route } = require('./lib/standin.cjs');
   const PAGES = [['accounts', '/accounts.html', 'accounts'], ['crm', '/crm.html', 'crm-parties'], ['index', '/', 'planning']];
   for (const [name, url, route_] of PAGES) {
     const S = standIn();
+    S.noLateDues = true; /* a warning on the page blanks the band (the step after this loop) */
     const { ctx, p } = await open(S, { path: url, session: name === 'index' ? null : undefined });
     await p.waitForSelector('[data-testid="kural-footer"]:not([hidden])', { timeout: 8000 }).catch(() => {});
     const v = await view(p), k = byRoute(route_);
@@ -118,12 +119,20 @@ const { standIn, route } = require('./lib/standin.cjs');
     await ctx.close();
   }
 
+  {
+    const { ctx, p } = await open(standIn(), { path: '/crm.html' });
+    await p.waitForSelector('[data-testid="crm-alert-dues"]', { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(300);
+    ok((await p.locator('[data-testid="crm-alert-dues"]').count()) === 1 && !(await shown(p)), 'crm with late dues: the warning stands and the band is blank beside it');
+    await ctx.close();
+  }
+
   /* ── 3 · one kural per PAGE: the views and the pages name their own ── */
   {
     const { ctx, p } = await open(standIn());
     await p.waitForSelector('[data-testid="kural-footer"]:not([hidden])');
     const got = {};
-    for (const [tab, route_] of [['daybook', 'daybook'], ['receivables', 'sales'], ['pl', 'reports'], ['lock', 'month-lock'], ['gstclose', 'gst'], ['todo', 'accounts']]) {
+    for (const [tab, route_] of [['daybook', 'daybook'], ['dues', 'sales'], ['pl', 'reports'], ['lock', 'month-lock'], ['gstclose', 'gst'], ['todo', 'accounts']]) {
       await p.click('[data-testid="acc-nav-' + tab + '"]'); await p.waitForTimeout(500);
       const v = await view(p); got[tab] = v && !v.hidden ? v.no : 'none';
       /* a view with a warning on screen (the Day book's "Walk-ins not closed yet" is not in this stand-in) is the next test; here none is */

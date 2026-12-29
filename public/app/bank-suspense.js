@@ -1,5 +1,5 @@
 /* app/bank-suspense.js — what is PARKED in Suspense, in one quick look across all months: the ONE count, the strip, the list page (#bank/suspense) (walk 23 Dec 2026, FW6-09 P1)
- * OWNS      bsuRead (the ONE reader of count · total · oldest · items, from EVERY page of GET /api/books/suspense/items; no figure from a part) · bsuCount / bsuItemsFor · bsuStripHtml (the one tappable row) · bsuPageHtml + bsuDrawn (the list page) · bsuOpen / bsuLeave · bsuParkRule (a rule that is a PARK is never kept as an answer)
+ * OWNS      bsuRead (the ONE reader of count · total · oldest · items, from EVERY page of GET /api/books/suspense/items; no figure from a part) · bsuCount / bsuItemsFor · bsuStripHtml (the one tappable row) · bsuPageHtml + bsuDrawn (the list page) · bsuOpen / bsuParkRule (a rule that is a PARK is never kept as an answer)
  * CALLED BY cap-bank-statements.js bkstHomeHtml (the strip) · bank-hub-tabs.js bankHubPageHtml (the strip) and bankHubDrawn (the page) · bank-hub-card.js (bsuCountFor feeds the card's ONE next action) · cap-bank.js bkbRules (the park guard); tests e2e/bank-suspense.test.cjs
  * FLOW      GET /suspense/items (api lib/books-suspense.itemsAsAt: the SAME reader the sign-off refusal and the trial balance caveat use) ──▶ bsuShape (open items only; the total is the SUM of what is left, never the api's credit-minus-debit net) ──▶ strip, card, list: all read this one object.
  * ⭐ NOTHING IS POSTED HERE. Resolving goes through the existing tax-aware bank answer flow (decided 23 Dec 2026): not built in this slice; the list says how a line is resolved today.
@@ -9,7 +9,7 @@
  * RISK      money (reads only)
  */
 'use strict';
-const PARKED = { answer: null, at: 0, loading: false };
+const PARKED = { answer: null, at: 0, loading: false, written: 0, read: 0 }; /* written: saves the Bank page made · read: the save the picture was read after */
 const PARKED_TTL_MS = 15000;
 const PARKED_ADDRESS = '#bank/suspense';
 const BSU_PAGE = 200, BSU_PAGES = 100; /* the api's page maximum; 20,000 lines before the read gives up and says so */
@@ -24,11 +24,13 @@ function bsuShape(reply) {
 const bsuItemsFor = (account) => ((PARKED.answer && PARKED.answer.items) || []).filter((item) => !account || !(item.accounts || []).length || item.accounts.includes(String(account.account_id))); /* sum-ok: a count of parked lines, not money */
 /** the one count: all accounts, or one (0 until the first read has landed) */
 const bsuCount = (account) => bsuItemsFor(account).length; /* sum-ok: a count of parked lines, not money */
-/** what is on screen of the parked lines, as one word: the lines, and whether reading them failed */
-const bsuPicture = () => JSON.stringify([PARKED.answer && PARKED.answer.items, !!PARKED.failed]);
+/** how many lines are parked on this account, or null while that is not known: never read, the read failed, or the books were saved since */
+const bsuKnown = (account) => (PARKED.answer && PARKED.read === PARKED.written ? bsuCount(account) : null);
+/** what is on screen of the parked lines, as one word: the lines, whether reading them failed, and whether they are current */
+const bsuPicture = () => JSON.stringify([PARKED.answer && PARKED.answer.items, !!PARKED.failed, PARKED.read === PARKED.written]);
 /** the screen is painted again when the parked picture changed (an unchanged one is not: no loop) */
-function bsuRepaintIfChanged(before) {
-  const onBank = /^#bank/.test(location.hash || '#bank');
+function bsuRepaintIfChanged(before) { /* the Bank's address has two forms, '#bank…' and the '#/bank…' a firm or auditor door writes: every test of it takes both */
+  const onBank = /^#\/?bank/.test(location.hash || '#bank');
   if (before !== bsuPicture() && onBank && typeof bankStmtPaint === 'function') bankStmtPaint();
 }
 /** EVERY parked line, page after page up to the server's own items_total (the api answers 200 a page). A line answered meanwhile moves to the end of the list, so the join is checked (each line once, as many as the total) and read once more; still not whole = refused, a part is never shown as the whole */
@@ -40,25 +42,30 @@ async function bsuReadAll(again) {
   if (!again) return bsuReadAll(true);
   throw Object.assign(new Error(tx('The parked lines changed while they were read. Try again.')), { status: 409, code: 'LIST_MOVED' });
 }
-/** one read of the api into the shared picture; a failure is logged and NO figure is kept: the strip and the list say so, with Try again (a seat that may not read them is shown nothing) */
+/** one read of the api into the shared picture; a failure is logged and NO figure is kept: the strip and the list say so, with Try again (a seat that may not see costs is shown nothing here) */
 async function bsuFetch() {
+  const seen = PARKED.written;
   try {
     if (typeof EP !== 'undefined' && !EP.booksSuspenseItems) EP.booksSuspenseItems = { m: 'GET', p: '/api/books/suspense/items' };
     PARKED.answer = bsuShape(await bsuReadAll());
     PARKED.failed = '';
   } catch (failure) {
     PARKED.answer = null;
-    PARKED.failed = failure && (failure.status === 403 || failure.status === 404) ? '' : scrErr(failure, tx('the parked lines'), 'bsuRetry()'); /* the ONE failure card (data-cb-error-code) with Try again */
+    PARKED.failed = bsuMayNot(failure) ? '' : scrErr(failure, tx('the parked lines'), 'bsuRetry()'); /* the ONE failure card (data-cb-error-code) with Try again */
     if (typeof bkQuiet === 'function') bkQuiet('bank-suspense-read', failure);
   }
-  PARKED.at = Date.now();
+  PARKED.read = seen;
+  PARKED.at = seen === PARKED.written ? Date.now() : 0; /* saved while reading: this picture is already old */
 }
+/** the one refusal that is said elsewhere: a seat that may not see costs (the list and the account say it). Every other failure is a card: a refusal never looks like "nothing parked" */
+const bsuMayNot = (failure) => !!failure && failure.status === 403 && (failure.code === 'COST_BLIND' || (typeof bksCostBlind === 'function' && bksCostBlind(failure)));
 /** read the box once (and again after a short while): a changed picture is painted again */
 async function bsuRead(force) {
   if (PARKED.loading || (!force && (PARKED.answer || PARKED.failed) && Date.now() - PARKED.at < PARKED_TTL_MS)) return PARKED.answer; /* sum-ok: milliseconds since the last read, not money */
   PARKED.loading = true;
   const before = bsuPicture();
-  await bsuFetch();
+  do await bsuFetch();
+  while (PARKED.read !== PARKED.written); /* sum-ok: two counters of saves, not money */
   PARKED.loading = false;
   bsuRepaintIfChanged(before);
   return PARKED.answer;
@@ -68,17 +75,17 @@ function bsuRetry() {
   PARKED.failed = '';
   return bsuRead(true);
 }
-/** the next read is a fresh one (a month was signed, a line answered) */
-const bsuStale = () => { PARKED.at = 0; };
+/** the next read is a fresh one, and until it lands the picture is not believed: the Bank page calls this wherever it reads the books again after a post, a park or an undo */
+const bsuStale = () => { PARKED.at = 0; PARKED.written += 1; };
 /** "N lines are parked", singular and plural, in the page's own words */
 const bsuLinesWords = (n) => txf(n === 1 ? '{n} line is parked until you say what it is' : '{n} lines are parked until you say what they are', { n });
 /** the ONE tappable row on the Bank home and on every tab of an account: the count, what is left, the oldest day; '' when nothing is parked (it also asks for a fresh read when the last is old) */
-function bsuStripHtml(account) {
+function bsuStripHtml(account, hidden) {
   bsuRead().catch((failure) => bkQuiet('bank-suspense-read', failure));
   if (PARKED.failed) return PARKED.failed;
   if (!PARKED.answer || !bsuCount(account)) return '';
   const figures = bsuShape({ currency: PARKED.answer.currency, parked: bsuItemsFor(account) }), say = bkstE;
-  return '<button type="button" data-cbsid="BKS014-B98" class="bsu-strip" data-testid="bank-suspense-strip" onclick="bsuOpen()"><span class="bsu-flag" aria-hidden="true">⚑</span><span class="bsu-words"><b>' + say(bsuLinesWords(figures.count)) + '</b> · ' + say(bkMoney(figures.total_minor, figures.currency)) + ' · ' + say(txf('oldest {day}', { day: shopDay(figures.oldest) })) + '</span><span class="bsu-go">' + say(tx('Say what it is')) + ' ›</span></button>';
+  return '<button type="button" data-cbsid="BKS014-B98" class="bsu-strip" data-testid="bank-suspense-strip" onclick="bsuOpen()"><span class="bsu-flag" aria-hidden="true">⚑</span><span class="bsu-words"><b>' + say(bsuLinesWords(figures.count)) + '</b> · ' + say(hidden ? tx('hidden') : bkMoney(figures.total_minor, figures.currency)) + ' · ' + say(txf('oldest {day}', { day: shopDay(figures.oldest) })) + '</span><span class="bsu-go">' + say(tx('Say what it is')) + ' ›</span></button>';
 }
 /** one parked line: the day, the statement words, in or out, the month, the days parked, what is left; and how it is resolved today */
 function bsuRowHtml(item, currency) {
@@ -88,7 +95,7 @@ function bsuRowHtml(item, currency) {
 }
 /** the list page: everything parked, all months, and the total */
 function bsuPageHtml() {
-  const trail = '<nav class="bkh-trail"><button type="button" data-cbsid="BKS014-B99" class="bks-link bkh-back" data-testid="bank-suspense-back" onclick="bsuLeave()">← ' + bkstE(tx('Bank')) + '</button><h3 class="bkh-acct">' + bkstE(tx('Parked in Suspense')) + '</h3></nav>';
+  const trail = '<nav class="bkh-trail"><h3 class="bkh-acct">' + bkstE(tx('Parked in Suspense')) + '</h3></nav>';
   if (PARKED.failed) return trail + PARKED.failed;
   if (!PARKED.answer) return trail + '<div class="pe-note" role="status" data-testid="bank-suspense-reading">' + bkstE(tx('Reading the parked lines…')) + '</div>';
   const answer = PARKED.answer, rows = answer.items.map((item) => bsuRowHtml(item, answer.currency)).join('');
@@ -98,7 +105,7 @@ function bsuPageHtml() {
 }
 /** the host takes the list page when the address says so */
 function bsuDrawn(host) {
-  if ((location.hash || '') !== PARKED_ADDRESS) return false;
+  if ((location.hash || '').replace(/^#\/?/, '#') !== PARKED_ADDRESS) return false;
   bsuRead().catch((failure) => bkQuiet('bank-suspense-read', failure));
   host.style.display = '';
   host.innerHTML = bsuPageHtml();
@@ -107,15 +114,11 @@ function bsuDrawn(host) {
 /** open the list (its own address, so Back works) */
 function bsuOpen() {
   bsuStale();
+  if (typeof BANK_HUB !== 'undefined') BANK_HUB.acct = null; /* the account is left, as Add a statement leaves it: a read still running for it must not take the page and its address back (bghReadFile) */
   try { history.pushState({ bsu: 1 }, '', PARKED_ADDRESS); } catch (failure) { bkQuiet('bank-suspense-history', failure); }
   bankStmtPaint();
 }
-/** "← Bank" */
-function bsuLeave() {
-  try { history.replaceState(null, '', '#bank'); } catch (failure) { bkQuiet('bank-suspense-history', failure); }
-  bankStmtPaint();
-}
-window.addEventListener('popstate', () => { if (typeof bankStmtPaint === 'function' && /^#bank/.test(location.hash || '')) bankStmtPaint(); });
+window.addEventListener('popstate', () => { if (typeof bankStmtPaint === 'function' && /^#\/?bank/.test(location.hash || '')) bankStmtPaint(); });
 /** a learned rule whose answer is a PARK (a contra into the suspense ledger) is never kept or proposed as an answer: parking is "I do not know yet", not a fact about the payee. `suspenseCodes` = the codes of the chart's suspense-role ledgers */
 function bsuParkRule(rule, suspenseCodes) {
   const event = rule && rule.event;

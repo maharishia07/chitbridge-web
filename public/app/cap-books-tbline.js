@@ -13,13 +13,19 @@
 /** ACC-471/W6-24: Compare's five choices -> the word the server's ?compare= takes. The page asks; the server answers every figure. */
 function bkTbKind() { return { none: 'none', month: 'month_before', year: 'last_year', trend: 'trend12', side: 'side12', quarters: 'quarters' }[BK.tbCmp] || 'last_year'; }
 /** the compare block the Trial balance draws: false when Compare says nothing, the server's block, else the empty one (no books that far back) */
-function bkTbComparison(reply) { return BK.tbCmp !== 'none' && reply && (reply.compare || bkTbNoCompare()); }
+function bkTbComparison(reply) { return reply && bkTbIsPeriods(reply.compare) ? reply.compare : BK.tbCmp !== 'none' && reply && (reply.compare || bkTbNoCompare()); }
+/** the chooser's periods (requirement 17): the server answers how: 'periods', whatever the old Compare box holds */
+function bkTbIsPeriods(comparison) { return !!comparison && comparison.how === 'periods'; }
 /** the table's class: the 12 months side by side and the 4 quarters stay a real table that scrolls sideways on a phone */
 function bkTbTableClass(monthly) { return 'bk-tbm' + (monthly && BK.tbCmp !== 'trend' ? ' bk-tbm-series' : ''); }
 /** Month before / Last year PICKED but the server sent no compare block (no books that far back): an empty column, not a missing one */
 function bkTbNoCompare() { return BK.tbCmp === 'month' || BK.tbCmp === 'year' ? { how: BK.tbCmp, none: true } : null; }
 /** the compares that draw one column per series entry (the months, the quarters) rather than Last year / Change / % */
-function bkTbMonthly(comparison) { return !!comparison && (comparison.how === 'months' || comparison.how === 'quarters'); }
+function bkTbMonthly(comparison) { return !!comparison && ['months', 'quarters', 'periods'].indexOf(comparison.how) >= 0; }
+/** how many leading columns of the series stand wholly before the books: left out, as on the P&L and the balance sheet (books-compare.js leading) */
+function bkTbLeading(reply, comparison) { return bkTbIsPeriods(comparison) ? CBCompare.leading(reply.series || []) : 0; }
+/** a period column's heading, in the chooser's own words */
+function bkTbPeriodHead(day) { return CBCompare.heading({ from: day.from, to: day.as_at, partial: day.partial, before_books: day.before_books }, CBCompare.by('tb')); }
 /** a control of the line changed: the day, the compare or the show choice goes into the ONE state (BK) BEFORE the tab repaints, because bkTab replaces the box and bkTB would otherwise find no box and fall back to today */
 function bkTbSet(which, value) {
   if (which === 'day') BK.tbDay = value || BK.tbDay;
@@ -78,7 +84,7 @@ function bkTbPicksHTML(asOf) {
 function bkTbMoved(reply, comparison) {
   var all = (reply && reply.rows) || [];
   if (!comparison || BK.tbShowOnly !== 'moved') return { rows: all, hidden: 0 };
-  var kept = all.filter(function (row) { return Number(row.change_minor || 0) !== 0; });
+  var kept = all.filter(function (row) { return row.moved === undefined ? Number(row.change_minor || 0) !== 0 : row.moved; }); /* the server's own `moved`: a line can move where no change is shown */
   return { rows: kept, hidden: all.length - kept.length };
 }
 
@@ -105,12 +111,38 @@ function bkTbArrow(row) {
 function bkTbExtraHeads(reply, comparison) {
   if (!comparison) return [];
   if (comparison.how === 'months' && BK.tbCmp === 'trend') return [{ t: tx('12 months') }, { t: '' }];
+  if (bkTbIsPeriods(comparison)) return bkTbPeriodHeads(reply, comparison);
   if (bkTbMonthly(comparison)) {
     var names = typeof monthNames === 'function' ? monthNames('short') : [];
     return (reply.series || []).map(function (day) { return { t: esc(names[Number(String(day.as_at).slice(5, 7)) - 1] || String(day.as_at).slice(0, 7)) + (day.to_date ? ' ' + esc(tx('to date')) : ''), num: 1 }; }); /* a quarter still running says so; one not begun keeps its heading and an empty column (W6-09) */
   }
   var words = bkTbCompareWords(comparison); /* none: the server had no books that far back, so the column stays and says so */
   return [{ t: words[0], num: 1 }, { t: words[1], num: 1 }, { t: words[2], num: 1 }];
+}
+/** the period columns' heads, a "Change" after each period but the first */
+function bkTbPeriodHeads(reply, comparison) {
+  return [].concat.apply([], CBCompare.arrange((reply.series || []).slice(bkTbLeading(reply, comparison)).map(function (day, at) {
+    var head = { t: esc(bkTbPeriodHead(day)), num: 1 };
+    return at && CBCompare.changeHead() ? [head, { t: esc(tx('Change')), num: 1 }] : [head];
+  })));
+}
+/** one line's period cells: the server's balance, and after each period but the first its change on the side it stands on, coloured only where the server says a rise is good or bad */
+function bkTbPeriodCells(row, reply, comparison, currency) {
+  var from = bkTbLeading(reply, comparison), months = row.months_minor || [];
+  return CBCompare.arrange((reply.series || []).slice(from).map(function (day, shown) {
+    var at = from + shown, cell = '<td class="num">' + (months[at] == null ? bkFig(null, currency) : esc(bkDrCr(months[at], currency))) + '</td>';
+    if (!shown) return cell;
+    var change = CBTbChange.column(row, at), good = (row.columns_rise_good || [])[at];
+    return cell + CBCompare.changeCell(change.change_minor, change.change_bp, currency, good ? good < 0 : null, day.change_why, change.side);
+  })).join('');
+}
+/** under the period columns: income and expense are year to date, last year's profit moved where a new year began, the books' first day, and why a column has no change */
+function bkTbPeriodNotes(reply, comparison) {
+  var series = (reply.series || []).slice(bkTbLeading(reply, comparison));
+  var quiet = function (testid, words) { return '<div class="muted" data-testid="' + testid + '" style="font-size:12px;margin-top:4px">' + esc(words) + '</div>'; };
+  var moved = series.some(function (day) { return day.new_year; }) ? quiet('tb-new-year', tx('Where a new financial year begins, last year\'s profit moved into retained earnings.')) : '';
+  return quiet('tb-year-to-date', tx('Income and expenses are year to date.')) + moved +
+    CBCompare.note({ columns: series.map(function (day) { return { from: day.from, to: day.as_at, change_why: day.change_why }; }), by: CBCompare.by('tb'), dropped: bkTbLeading(reply, comparison), books_from: bkBooksStart() });
 }
 /** the three words of Last year / Change / % (or the month before): the column heads on a wide screen, the labels of the row's second line on a phone (ONE definition; TB-COMPARE-OVERLAP-390-1) */
 function bkTbCompareWords(comparison) {
@@ -124,6 +156,7 @@ function bkTbMonthCells(row, reply, comparison, currency) {
     var line = window.CBDraw && CBDraw.spark ? CBDraw.spark(months, { width: 120, height: 22, stroke: tone, aria: row.name, tid: 'tb-trend-' + row.code }) : '';
     return '<td data-testid="tb-trend" style="color:' + tone + '">' + line + '</td><td data-testid="tb-trend-arrow" style="color:' + tone + '" aria-label="' + esc(tx('Direction')) + '">' + bkTbArrow(row) + '</td>';
   }
+  if (bkTbIsPeriods(comparison)) return bkTbPeriodCells(row, reply, comparison, currency);
   return (reply.series || []).map(function (day, at) {
     return '<td class="num" style="color:' + tone + '">' + (day.future ? '' : months[at] == null ? bkFig(null, currency) : esc(bkDrCr(months[at], currency))) + '</td>';
   }).join('');
@@ -145,7 +178,7 @@ function bkTbPhoneCompareStyle(comparison) {
 }
 /** what stands under the table: the highlight rule for one earlier day, the colour legend for the 12 months, then the Export box */
 function bkTbFoot(reply, comparison, currency) {
-  var note = !comparison ? '' : bkTbMonthly(comparison) ? bkTbLegend() : bkOverNote(reply.over_rule, currency, 'BKS004-P03', 'tb-over-note');
+  var note = !comparison || bkTbIsPeriods(comparison) ? '' : bkTbMonthly(comparison) ? bkTbLegend() : bkOverNote(reply.over_rule, currency, 'BKS004-P03', 'tb-over-note');
   return bkTbPhoneCompareStyle(comparison) + '<div class="bk-tb-foot" style="margin-top:6px">' + note + bkTbExportHTML() + '</div>'; /* the whole foot sits UNDER the table (accounts-page.css orders it last), so the first data row stays within 20% / 30% of the screen (W19) */
 }
 /* ── Export (W6-26): the trial balance as a CSV file (Excel opens it) or the browser's print / save as PDF. The file's cells go through the page's ONE writer (bkCsvCell) and ONE saver (bkSaveCsv) — nothing is copied ── */
@@ -168,7 +201,7 @@ function bkTbCsv(reply) {
   var cur = reply.currency, comparison = bkTbComparison(reply), monthly = bkTbMonthly(comparison), /* the screen's one reader: "No comparison" exports no compare columns either */
     heads = ['code', 'ledger', 'debit', 'credit'].concat(bkTbExtraHeads(reply, comparison).map(function (head) { return String(head.t).replace(/&[a-z]+;/g, ''); }).filter(Boolean));
   var lines = [heads].concat(bkTbMoved(reply, comparison).rows.map(function (row) {
-    var extra = monthly ? (row.months_minor || []).map(function (value) { return bkTbCsvMoney(value, cur); }) : comparison ? [bkTbCsvMoney(row.prior_net_minor, cur), bkTbCsvMoney(row.change_minor, cur), row.change_bp == null ? '' : String(row.change_bp / 100)] : [];
+    var extra = monthly ? (row.months_minor || []).slice(bkTbLeading(reply, comparison)).map(function (value) { return bkTbCsvMoney(value, cur); }) : comparison ? [bkTbCsvMoney(row.prior_net_minor, cur), bkTbCsvMoney(row.change_minor, cur), row.change_bp == null ? '' : String(row.change_bp / 100)] : [];
     return [row.code, row.name, bkTbCsvMoney(row.dr_minor, cur), bkTbCsvMoney(row.cr_minor, cur)].concat(extra);
   }));
   lines.push(['', 'Total', bkTbCsvMoney(reply.total_dr_minor, cur), bkTbCsvMoney(reply.total_cr_minor, cur)]);

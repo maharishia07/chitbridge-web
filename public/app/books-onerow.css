@@ -1,0 +1,53 @@
+/* books-onerow.css — what the one-row statement pages share (Profit and loss, Balance sheet): the row, the three figures as buttons, the folding section. Loaded by accounts.html. */
+.plm-row { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.plm-fold, #bk_body button.plm-fold { font: inherit; color: inherit; font-weight: 700; background: none; border: 0; border-radius: 0; padding: 0; min-height: 26px; height: 26px; cursor: pointer }
+/* statement rows about 34 px, as in the drawings (27 Dec) */
+@media screen and (min-width: 701px) { /* a phone keeps the 44 px press target */
+  #bk_body :is(.plm, .tbr, [data-testid=bs-table], [data-testid=bs-months-table]) tbody td { padding-block: 4px }
+  #bk_body :is(.plm, .tbr, [data-testid=bs-table], [data-testid=bs-months-table]) tbody :is(button, a, .bk-dl) { min-height: 26px !important; height: auto; padding-block: 0 }
+}
+@media screen and (min-width: 701px) and (max-width: 1000px) { /* a three-quarter window: all nine columns still in view */
+  #bk_body .plm .bk-st :is(th, td) { padding-inline: 4px }
+  #bk_body .plm .bk-st td:first-child { padding-inline-start: 2px }
+  #bk_body .plm .bk-st td:first-child :is(button, a, .bk-dl) { padding-inline: 0 }
+}
+.plm-quiet { color: var(--grey); font-size: var(--fs-1) }
+.titlebar:has(.title-more [data-testid="bsp-bar"]) { flex: 0 0 auto }
+.title-more [data-testid="bsp-bar"] .inp { width: auto; max-width: none; padding-inline: 6px }
+/* all of the Balance sheet's menus on the title line at 1138: a smaller gap, the same letters */
+.title-more [data-testid="bsp-bar"], .title-more [data-testid="bsp-bar"] .cbl.cbtr:not(#_) { gap: 4px }
+/* the Balance sheet: the old period bar stays hidden wherever the common head has moved it */
+body:has([data-testid="bsp-bar"]) [data-testid="bs-bar"] { display: none }
+.bsf-card[role="button"] { cursor: pointer }
+.bsf-card[aria-pressed="true"] { border-color: var(--green-d); background: var(--green-t) }
+.bsp-ok { color: var(--ok-2) }
+.bsp-bad, .bsp-unknown { color: var(--warn-2) }
+[data-testid=bs-table] tr.bk-tot:last-child td, [data-testid=bs-months-table] tfoot td { position: sticky; bottom: 0; background: var(--card); border-top: 2px solid var(--line) }
+[data-testid=bs-months-table] th:first-child, [data-testid=bs-months-table] td:first-child { position: sticky; left: 0; background: var(--card) }
+[data-testid=bs-months-table] .num { white-space: nowrap }
+/* on a phone the three figures over the columns take the Profit and loss tiles' size, so the table starts where its table does */
+@media (max-width: 620px) {
+  .bsp-part-host .bsf-cards { gap: 12px; margin: 4px 0 8px }
+  .bsp-part-host .bsf-card { border-radius: 12px; padding: 10px 14px; gap: 0 }
+  .bsp-part-host .bsf-card span { color: inherit; font-weight: 700 }
+  .bsp-part-host .bsf-card b { font-size: 24px; line-height: 1.25 }
+  .bsp-part-host .bsf-card small { font-size: var(--fs-1) }
+  /* Download, Compare and the arrow stay in one row; the verdict comes after them, small enough to share it */
+  [data-testid="bsp-bar"] [data-testid="bsp-verdict"] { order: 1; font-size: 11px; padding-inline: 4px }
+}
+.bsp-content.bk-scroll { overflow: auto; max-height: 62vh }
+.bsp-equation { font-weight: 700; margin: 6px 0 }
+.bsp-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px }
+.bsp-group { display: flex; flex-direction: column; gap: 8px }
+.bsp-part { text-align: left; font: inherit; color: inherit; cursor: pointer; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; display: block }
+.bsp-part svg { width: 100%; height: auto; display: block }
+.bsp-part small { display: block; color: var(--muted); font-size: var(--fs-1) }
+.bsp-total b { display: block; font-size: 22px }
+.bsp-net { fill: var(--green-d) }
+.bsp-owes { fill: var(--line) }
+.bsp-axis { font: 11px var(--mono, monospace); fill: var(--grey) }
+.bsp-content svg.cb-chart-frame { width: 100%; max-width: 900px; height: auto; display: block }
+.bsp-content .cb-chart-frame .cb-cv-select { display: none } /* the chart's form is chosen in the row */
+.bsp-content .bsp-axis { stroke: none }
+[data-testid=bsp-large], [data-testid=plm-large] { align-self: center; min-width: 34px; height: 34px; min-height: 0; padding: 0; background: transparent; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); cursor: pointer }
+@media print { .bsp-content.bk-scroll { overflow: visible; max-height: none } .plm-row { display: none } }

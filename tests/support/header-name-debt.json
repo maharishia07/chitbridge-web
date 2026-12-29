@@ -36,7 +36,6 @@
   "public/app/one-person.js",
   "public/app/page-frame.js",
   "public/app/pick.js",
-  "public/app/screen-id.js",
   "public/app/screens.js",
   "public/app/shell.js",
   "public/app/signin-ui.js",

@@ -261,7 +261,7 @@
         sort: 'access',
         hfilter: 'access',
         cell: function (p) {
-          return p.access.label;
+          return p.access.books === false ? p.access.label + ' · ' + T('cannot open the books') : p.access.label;
         },
         value: function (p) {
           return p.access.label;
@@ -389,7 +389,6 @@
         openAdd();
       };
   }
-
   /* ── the person sheet: four actions (Add is the list's) ── */
   function sheet(html) {
     var node = $('emp_sheet');
@@ -658,6 +657,7 @@
       '<button data-cbsid="EMP001-B10" type="button" class="act" id="emp_email_go" data-testid="emp-email-go">' +
       esc(T('Save')) +
       '</button></div>';
+    /* save the e-mail typed for this person, then say what the server answered */
     $('emp_email_go').onclick = function () {
       var node = $('emp_email_in').value.trim();
       root.CBAction.run(

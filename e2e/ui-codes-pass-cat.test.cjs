@@ -62,7 +62,7 @@ const PINS = {
     ["SCR022-I06"," data-testid=\"' + testid + '\" value=\""],
     ["SCR022-I09"," data-testid=\"' + controlId + '\" rows=\"7\""],
     ["SCR022-S02"," data-testid=\"' +"],
-    ["SCR022-S03"," data-testid=\"en-line-side-' +"],
+    ["SCR022-S03"," data-testid=\"en-line-sides-' +"],
     ["SCR022-B03"," type=\"button\" class=\"en-btn\" data"],
     ["SCR022-I07"," data-testid=\"en-item-' + key + '-"],
     ["SCR022-B04"," type=\"button\" class=\"en-btn\" data"],

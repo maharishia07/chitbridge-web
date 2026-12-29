@@ -41,10 +41,10 @@ function boNewOnly(lines, earlier, fpOf) {
   });
   return { lines: kept, dropped, kept: kept.length };
 }
-/** the kept files of this account that cross the period and were added before this one (this one found by name and period, else every crossing file counts) */
+/** the kept files of this account that cross the period and were added before this one. This one is found by its id when the page opened a kept file (its kept period may be wider than its lines: a whole month sent through the api), else by name and period, else every crossing file counts */
 function boEarlierFiles(files, accountId, current) {
   const mine = (files || []).filter((file) => file.account_id === accountId && file.period_from <= current.to && file.period_to >= current.from); /* sum-ok: a window of days, no money */
-  const self = mine.filter((file) => file.name === current.name && file.period_from === current.from && file.period_to === current.to)[0];
+  const self = mine.filter((file) => current.id && file.id === current.id)[0] || mine.filter((file) => file.name === current.name && file.period_from === current.from && file.period_to === current.to)[0];
   return mine.filter((file) => file !== self && (!self || String(file.added_at) <= String(self.added_at)));
 }
 /** one word or the other by the count */
@@ -56,24 +56,33 @@ function boWords(result, say) {
   const was = word(boPlural(result.dropped, 'line is', 'lines are')) + ' ' + word('already in an earlier statement and not listed again'); /* sum-ok: words, no money */
   return [result.dropped, was + ';', result.kept, word(boPlural(result.kept, 'new line is', 'new lines are')), word('listed') + '.'].join(' '); /* sum-ok: words, no money */
 }
-/** the lines of each earlier file read by the page's reader (a file that cannot be read is skipped) */
-async function boEarlierLines(files, tools) {
-  const earlier = [];
-  for (const file of files) {
-    try {
-      const text = await tools.textOf(file);
-      const read = text == null ? null : tools.parse(text);
-      if (read && read.ok) earlier.push(read.lines);
-    } catch (failure) {
-      tools.quiet('bank-overlap', failure);
-    }
+/** one kept file read by the page's reader → { file, same (it holds exactly the text on the page), lines }; null when it cannot be read */
+async function boReadKept(file, tools, ownText) {
+  try {
+    const text = await tools.textOf(file);
+    if (text == null) return null;
+    if (ownText && text === ownText) return { file, same: true, lines: [] };
+    const read = tools.parse(text);
+    return read && read.ok ? { file, same: false, lines: read.lines } : null;
+  } catch (failure) {
+    tools.quiet('bank-overlap', failure);
+    return null;
   }
-  return earlier;
+}
+/** the lines of each earlier file (a file that cannot be read is skipped). A kept file holding the SAME text is this statement itself (the page's remembered copy carries no id): neither it nor a file added after it is earlier */
+async function boEarlierLines(files, tools, ownText) {
+  const read = [];
+  for (const file of files) {
+    const one = await boReadKept(file, tools, ownText);
+    if (one) read.push(one);
+  }
+  const self = read.filter((one) => one.same)[0];
+  return read.filter((one) => !one.same && (!self || String(one.file.added_at) <= String(self.file.added_at))).map((one) => one.lines);
 }
 /** the press: filter the page's parsed lines against the account's earlier kept files; returns { parsed (a copy with the new lines), words } and never throws (a file that cannot be read is skipped and the lines stay whole) */
 async function boApply(parsed, account, current, pageData, tools) {
-  const files = boEarlierFiles(pageData && pageData.files, account.account_id, current).slice(0, 6);
-  const earlier = files.length ? await boEarlierLines(files, tools) : [];
+  const files = boEarlierFiles((typeof bkhKept === 'function' ? bkhKept(pageData) : pageData && pageData.files), account.account_id, current).slice(0, 6);
+  const earlier = files.length ? await boEarlierLines(files, tools, current.text) : [];
   const result = earlier.length ? boNewOnly(parsed.lines, earlier, tools.fpOf) : { dropped: 0 };
   if (!result.dropped) return { parsed, words: '' };
   return { parsed: Object.assign({}, parsed, { lines: result.lines, overlap_dropped: result.dropped }), words: boWords(result, tools.say) };
@@ -107,9 +116,9 @@ async function bankOverlapRun(parsed, name) {
     period = typeof bkstPeriod === 'function' ? bkstPeriod(parsed) : null;
   if (boCannot(account, period, engine, parsed)) return { parsed, words: '' };
   const key = String(boPage().acct);
-  return boApply(parsed, account, { name, from: period.from, to: period.to }, data, {
+  return boApply(parsed, account, { name, from: period.from, to: period.to, id: boPage().kept ? boPage().keptId : null, text: boPage().text }, data, {
     textOf: async (file) => { const res = await bkstFetchFile(file.id, 'read'); return res.ok ? res.text() : null; },
-    parse: (text) => CBBankRecon.parse(text, { format: 'auto', preset: blPresetFor(BANK_PAGE, data, boPage().acct), mapping: blMappingFor(BANK_PAGE, data, boPage().acct), country: bkbCountry() }),
+    parse: (text) => CBBankPreviewCheck.parse(CBBankRecon, text, { format: 'auto', preset: blPresetFor(BANK_PAGE, data, boPage().acct), mapping: blMappingFor(BANK_PAGE, data, boPage().acct), country: bkbCountry() }),
     fpOf: (line) => engine.project.fingerprintOf(line, key),
     say: tx,
     quiet: bkQuiet

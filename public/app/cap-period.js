@@ -219,7 +219,7 @@ async function peAssetsList() {
     id: (a) => a.asset_id,
     rowTid: (a) => 'asset-' + a.asset_id,
     head: () => peAssetsHead(assetsAnswer, list),
-    columns: peAssetColumns(),
+    defaultCols: 'top3', columns: peAssetColumns(),
     search: (a) => [a.name, a.asset_class, PE_CLASS_WORD[a.asset_class]].join(' '),
     sorts: peAssetSorts(),
     actions: peAssetActions(),
@@ -466,7 +466,7 @@ async function peGstView(body) {
   await CBMay.read('bas'); let returnAnswer = null;
   try {
     const recalled = peRetRecall();
-    PE_RET.q = Object.assign({}, recalled, { stagger: null, emirate: null }); /* ACC-410: the VAT period and the Emirate are the SHOP's setup answers (the server reads them for any seat); this device sends no guess of its own */
+    PE_RET.q = Object.assign({}, recalled, { stagger: null, emirate: null }, typeof periodEndReturnPick === 'function' ? periodEndReturnPick() : null, peLinkedPeriod()); /* from Period end, then a link may name the period (Risk & Compliance) */ /* ACC-410: the VAT period and the Emirate are the SHOP's setup answers (the server reads them for any seat); this device sends no guess of its own */
     /* P2-4: no day is sent - the server's ONE default opens on the earliest period that needs action (overdue or unlodged), never on the part quarter in progress */
     returnAnswer = await peReturnLoad();
     if (returnAnswer && returnAnswer.needs === 'stagger' && (recalled.stagger || recalled.emirate)) returnAnswer = await peSetupKeep(returnAnswer, recalled.stagger, recalled.emirate); /* a pick this device alone held moves into the shop's setup once */
@@ -1220,7 +1220,7 @@ async function peYearStatus() {
     yearStatus = (await api('perYearStatus', { params: { fy: fyWord } })) || {};
   } catch (problem) {
     const refusal = peWhy(problem, tx('Could not be read'));
-    if (problem && problem.status === 403) { host.innerHTML = bkRefused(problem, 'Year close'); return; } /* STAFF-BOOKS: the server's sentence in the one refused state */
+    if (problem && problem.status === 403 && problem.code !== 'COST_BLIND') { host.innerHTML = bkRefused(problem, 'Year close'); return; } /* STAFF-BOOKS: the server's sentence in the one refused state */
     host.innerHTML = '<div class="' + (refusal.calm ? 'pe-calm' : 'pe-bad') + '" data-testid="pe-refused">' + (refusal.calm ? '⏳ ' : '') + esc(refusal.text) + '</div>';
     return;
   }

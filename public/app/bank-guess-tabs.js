@@ -78,11 +78,11 @@ function bghGroupHtml(group, tick) {
   const id = bkstE(group.id), label = bghGoesTo(group), head = '<b>' + bkstE(group.phrase || tx('Lines without words')) + '</b> · ' + bkstE(txn('{count} line', '{count} lines', group.keys.length) + (label ? ' → ' + label : ''));
   group.label = group.phrase + (label ? ' → ' + label : '');
   return '<div class="bht-group" data-testid="bank-group"><div class="bht-row">' + (tick && may ? '<input data-cbsid="BKS014-I32" type="checkbox" checked data-g="' + id + '" data-testid="bank-group-tick" aria-label="' + bkstE(tx('Include this group')) + '">' : '') + '<span class="grow">' + head + '</span>' +
-    (may ? '<button data-cbsid="BKS014-B98" type="button" class="bks-btn" data-testid="bank-group-yes" data-g="' + id + '" onclick="bghYesPress(this)">' + bkstE(tx('Yes')) + '</button>' : '') + '</div>' + group.items.map((item) => bghLineHtml(item)).join('') + '</div>';
+    (may ? '<button data-cbsid="BKS014-B38" type="button" class="bks-btn" data-testid="bank-group-yes" data-g="' + id + '" onclick="bghYesPress(this)">' + bkstE(tx('Yes')) + '</button>' : '') + '</div>' + group.items.map((item) => bghLineHtml(item)).join('') + '</div>';
 }
 /** the Guessed tab: Sure, then Likely, each with its groups; the Sure tier has ONE Yes over the ticked groups */
 function bghGuessedHtml(groups) {
-  const sure = groups.sure.length ? '<h4>' + bkstE(tx('Sure')) + '</h4><div class="pe-note">' + bkstE(tx('The amount is exactly one open invoice or bill of the party the words name.')) + '</div>' + (bghMayAct() ? '<button data-cbsid="BKS014-B99" type="button" class="bks-btn" data-testid="bank-sure-yes" onclick="bghYesSure()">' + bkstE(tx('Yes to every ticked group')) + '</button>' : '') + groups.sure.map((one) => bghGroupHtml(one, true)).join('') : '';
+  const sure = groups.sure.length ? '<h4>' + bkstE(tx('Sure')) + '</h4><div class="pe-note">' + bkstE(tx('The amount is exactly one open invoice or bill of the party the words name.')) + '</div>' + (bghMayAct() ? '<button data-cbsid="BKS014-B39" type="button" class="bks-btn" data-testid="bank-sure-yes" onclick="bghYesSure()">' + bkstE(tx('Yes to every ticked group')) + '</button>' : '') + groups.sure.map((one) => bghGroupHtml(one, true)).join('') : '';
   const likely = groups.likely.length ? '<h4>' + bkstE(tx('Likely')) + '</h4><div class="pe-note">' + bkstE(tx('Guessed from words you or your books have used before. A Yes adds the line as it is shown.')) + '</div>' + groups.likely.map((one) => bghGroupHtml(one, false)).join('') : '';
   const board = bghMayAct() && typeof bgbBoardHtml === 'function' ? bgbBoardHtml([].concat(...groups.likely.map((one) => one.items)), 'guessed') : ''; /* the same group board as Needs you, over the likely guesses */
   return board + sure + likely || '<div class="pe-note" data-testid="bank-guess-none">' + bkstE(tx('Nothing is guessed on this statement.')) + '</div>';
@@ -113,14 +113,25 @@ function bghMore(tab) {
   BGH_DRAWN[tab] += BGH_PAGE;
   bankStmtPaint();
 }
+/** switch bankwin: with a board, the groups only, the lines one press away */
+function bghWindowed(board) {
+  return !!board && typeof bwnOn === 'function' && bwnOn();
+}
+const bghBulkBar = (now) => (typeof bulkBarHtml === 'function' ? bulkBarHtml(now) : '');
+/** the lines waiting (or that nothing does), then the ones asked about later, folded */
+function bghListHtml(drawn, checking, held, row) {
+  return (drawn.list.map((item) => row(item, false)).join('') + drawn.more || (checking ? '' : '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>')) +
+    (held.length ? '<details data-testid="bank-later"><summary>' + bkstE(txn('{count} line for later', '{count} lines for later', held.length)) + '</summary>' + held.map((item) => row(item, true)).join('') + '</details>' : '');
+}
 /** the Needs you tab: each line with its reason, Answer (the existing dialog) and Ask me later; the lines asked about later are folded below */
 function bghNeedsHtml(account, groups) {
   const later = bghLater(account), items = bgtByDate([].concat(...groups.needs.map((one) => one.items))), now = items.filter((item) => !later.has(item.ref)), held = items.filter((item) => later.has(item.ref));
   const row = (item, asked) => bghLineHtml(item, bghNeedButtons(item, asked) + (item.key === bghRow().key ? bgrOpenHtml() : ''), typeof bulkTickHtml === 'function' ? bulkTickHtml(item) : '');
   const shownNow = typeof bulkRows === 'function' ? bulkRows(now) : now, checking = typeof bulkReviewing === 'function' && bulkReviewing();
   const drawn = bghWindow(shownNow, 'needs');
-  return (bghMayAct() && typeof bgbBoardHtml === 'function' ? bgbBoardHtml(now) : '') + (typeof bulkBarHtml === 'function' ? bulkBarHtml(now) : '') + (drawn.list.map((item) => row(item, false)).join('') + drawn.more || (checking ? '' :  '<div class="pe-note" data-testid="bank-needs-none">' + bkstE(tx('Nothing waits for you on this statement.')) + '</div>')) +
-    (held.length ? '<details data-testid="bank-later"><summary>' + bkstE(txn('{count} line for later', '{count} lines for later', held.length)) + '</summary>' + held.map((item) => row(item, true)).join('') + '</details>' : '');
+  const board = bghMayAct() && typeof bgbBoardHtml === 'function' ? bgbBoardHtml(now) : '', windowed = bghWindowed(board);
+  if (windowed && bwnListOnly() && !checking) return bwnMonthHtml() + board + bwnOneHtml(now);
+  return (windowed ? bwnMonthHtml() + bwnOneHtml(now) : '') + board + bghBulkBar(now) + bghListHtml(drawn, checking, held, row);
 }
 /** the Bank page's own row of every controller item, read once per paint (the pairing bkbRawOfKey reads for one key: the row the reconciliation list draws, with its entry and its accept) */
 const bghPageRows = () => new Map((BANK_PAGE.rows || []).filter((row) => row.i !== undefined).map((row) => [bkshItemOf(row), row]));
@@ -150,8 +161,12 @@ function bghTabHtml(account, file, tabName) {
 }
 /** the reader paints its lines in more than one step (the books' side arrives after the file); come back to the account page only once the lines are ready and have had a moment to finish painting, else a late paint takes the page over again */
 async function bghReadSettled(account) {
-  for (let waited = 0; waited < 8000 && !bghPrimed(account); waited += 100) await new Promise((done) => setTimeout(done, 100));
-  await new Promise((done) => setTimeout(done, 400));
+  const tick = () => new Promise((done) => setTimeout(() => done(false), 100));
+  let waited = 0, painted = false;
+  for (; waited < 8000 && !bghPrimed(account); waited += 100) await tick();
+  const primed = typeof BANK_PAGE !== 'undefined' ? BANK_PAGE.primed : null; /* the last paint of this reading (cap-bank.js bankRun) */
+  if (!primed) return new Promise((done) => setTimeout(done, 400));
+  for (; waited < 8400 && !painted; waited += 100) painted = await Promise.race([primed.then(() => true), tick()]); /* a read that never answers holds the page no longer than this */
 }
 /** read a kept file into the page, then come back to the account's page with the lines on it (a failed read says so on the reader and leaves the page as it was) */
 async function bghReadFile(file, account) {
@@ -166,15 +181,11 @@ async function bghReadFile(file, account) {
   const place = bhtPlace();
   if (!place.acct) return;
   bankHomeShow();
-  try {
-    history.replaceState(null, '', '#bank/acct/' + encodeURIComponent(place.acct) + '/' + place.tab); /* the reader wrote its own month address on the way: the page is the account's again, so is its address */
-  } catch (failure) {
-    bkQuiet('bank-hub-history', failure);
-  }
+  bhtKeepAddress(); /* the reader wrote its own month address on the way: the page is the account's again, so is its address */
 }
 /** the "Read the lines" button: the same read, pressed by hand */
 async function bghLoad(button) {
-  const file = ((BKST.data && BKST.data.files) || []).filter((one) => one.id === button.getAttribute('data-file'))[0], account = bhtAccount();
+  const file = (typeof bkhKept === 'function' ? bkhKept(BKST.data) : BKST.data.files).filter((one) => one.id === button.getAttribute('data-file'))[0], account = bhtAccount();
   if (file && account) await bghReadFile(file, account);
 }
 /** the Yes of one group */

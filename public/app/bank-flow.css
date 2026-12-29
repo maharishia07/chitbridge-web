@@ -1,0 +1,123 @@
+/* app/bank-flow.css — the Bank flow (switch bankflow); only classes the flow draws */
+.bfl{display:flex;flex-direction:column;gap:12px;min-width:0}
+.bfl h3{margin:0}
+.bfl-tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.bfl-scroll{overflow:auto;max-height:70vh}
+.bfl-table{width:100%;border-collapse:collapse}
+.bfl-table th,.bfl-table td{padding:8px;border-bottom:1px solid var(--line,#E6DCC4);text-align:left;vertical-align:middle}
+.bfl-table th{position:sticky;top:0;background:var(--paper,#FFFDF7)}
+.bfl-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.bfl-year td,.bfl-year th{text-align:center;padding:6px 4px}
+.bfl-year td:first-child,.bfl-year th:first-child{text-align:left}
+.bfl-press,.bfl-cell,.bfl-step{background:none;border:1px solid transparent;border-radius:8px;cursor:pointer;color:inherit;font:inherit;padding:6px 8px}
+.bfl-cell{min-width:36px;min-height:32px;border-color:var(--line,#E6DCC4)}
+.bfl-cell.is-done{color:var(--green,#1F5F5B)}
+.bfl-cell.is-due{color:var(--amber,#B97A00);font-weight:700}
+.bfl-svg{width:160px;height:40px;fill:none;stroke:var(--green,#1F5F5B);stroke-width:2.5}
+.bfl-svg polyline{vector-effect:non-scaling-stroke}
+.bfl-svg .bfl-zero{stroke:var(--line,#E6DCC4);stroke-width:1}
+.bfl-wide{width:100%;height:200px}
+.bfl-points,.bfl-months,.bfl-steps{display:flex;gap:6px;flex-wrap:wrap}
+.bfl-points{justify-content:space-between}
+.bfl-points button,.bfl-months button{display:flex;flex-direction:column;align-items:center}
+.bfl-months button{border-color:var(--line,#E6DCC4)}
+.bfl-step{flex:1 1 150px;border-color:var(--line,#E6DCC4)}
+/* the shared button look sits later and is as specific: the pressed step must win. The theme's accent and the ink made to read on it: white on the dark theme's green is 3.4 to 1 */
+.bfl .bfl-steps button.bfl-step.is-on{background:var(--accent,#1F5F5B)!important;color:var(--accent-ink,var(--on-accent,#fff))!important;border-color:var(--accent,#1F5F5B)}
+@media (max-width:700px){.bfl-graph{display:none}.bfl-table:not(.bfl-lines):not(.bfl-accounts) th:nth-child(2){display:none}}
+.bfl-table small { display: block; color: var(--ink-2); font-size: .85rem; }
+.bfl-pick { margin-bottom: var(--sp-3, 12px); }
+.bfl-foot { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; justify-content: flex-end; padding: 8px 0; font-variant-numeric: tabular-nums; }
+.bfl-figures { font-weight: 600; font-variant-numeric: tabular-nums; }
+.bfl-common { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 8px; }
+.bfl-table tr.is-asked td { background: color-mix(in srgb, var(--amber, #b7791f) 16%, transparent); }
+.bfl-pick .bfl-scroll { max-height: none; overflow: visible; }
+.bfl-bar { position: sticky; bottom: 0; z-index: 3; background: var(--paper, #FFFDF7); border-top: 1px solid var(--line, #E6DCC4); padding: 4px 0; }
+.bfl-bar p { margin: 4px 0; }
+.bfl-sel { max-width: 16em; }
+@media (max-width: 700px) { .bfl-lines tr.bfl-card-row { display: block; } .bfl-sel { max-width: 100%; } }
+/* the lines on a phone: one line is one block, the amounts beside the words, the account under them */
+@media (max-width: 700px) {
+  .bfl-lines thead { display: none; }
+  .bfl-lines tr { display: grid; grid-template-columns: 28px auto minmax(0, 1fr) auto auto; gap: 0 8px; padding: 6px 0; border-bottom: 1px solid var(--line, #E6DCC4); }
+  .bfl-lines td { border: 0; padding: 2px; }
+  .bfl-lines td:nth-child(6) { grid-column: 2 / -1; }
+  .bfl-lines tr.bfl-card-row { display: block; }
+  .bfl-bar .bfl-foot { gap: 4px 12px; padding: 4px 0; }
+}
+.bfl-bar .bulk-held { display: flex; gap: 8px; align-items: center; justify-content: flex-start; }
+.bfl-bar .bulk-held input { width: auto; flex: 0 0 auto; }
+.bfl-bar .bkp-pri:not(:disabled) { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+/* the bar on a phone: two short rows */
+@media (max-width: 700px) {
+  .bfl-bar .bfl-foot { justify-content: space-between; font-size: .85rem; }
+  .bfl-bar .bkp-pri, .bfl-bar .bks-btn { min-width: 0; min-height: 36px; }
+  .bfl-bar p, .bfl-bar .bulk-held, .bfl-bar .bfl-common { font-size: .85rem; margin: 2px 0; }
+}
+/* the page's own rule for labels and buttons under #bk_body wins over a class: the tick and Accept are said with the same weight */
+#bk_body .bfl-bar label.bulk-held { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; margin: 4px 0; }
+#bk_body .bfl-bar label.bulk-held input { width: auto; flex: 0 0 auto; }
+#bk_body .bfl-bar button.bkp-pri:not(:disabled), .bfl-bar button.bkp-pri:not(:disabled) { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+/* closer rows: a laptop at 700 high shows the month, and the pick and Answer stand at one height */
+.bfl .bfl-lines td,.bfl .bfl-lines th{padding-top:3px;padding-bottom:3px}
+.bfl .bfl-lines td select,.bfl .bfl-lines td button{height:28px;min-height:28px;padding-top:2px;padding-bottom:2px}
+.bfl-find{max-width:280px}
+/* Answer brings its line to the top: under the page's heading and the column names */
+.bfl-lines tr[data-testid="bank-flow-line"] { scroll-margin-top: 130px; }
+/* a phone's bar is the count, the sums and Accept; the account and its tax kind open above it on a press, so the lines stay in sight */
+@media (min-width: 701px) { #bk_body .bfl-bar button.bfl-common-press, .bfl-bar button.bfl-common-press { display: none; } }
+@media (max-width: 700px) {
+  .bfl-bar .bfl-common { display: none; }
+  .bfl-bar .bfl-common.is-open { display: flex; }
+  .bfl-bar .bfl-foot { gap: 2px 6px; padding: 2px 0; }
+  /* two rows: the sums, then what is missing beside the buttons */
+  .bfl-bar .bfl-foot b[data-testid="bank-flow-need"] { flex: 1 1 80px; min-width: 0; }
+  #bk_body .bfl-bar .bfl-foot button, .bfl-bar .bfl-foot button { padding: 4px 8px; white-space: nowrap; }
+  .bfl-lines tr[data-testid="bank-flow-line"] { scroll-margin-top: 145px; }
+}
+/* the Bank list: an amount is one line at every width; a narrow screen gives each account its own block */
+.bfl-table .num, .bfl-table .bfl-day { white-space: nowrap; }
+.bfl-of { color: var(--ink-2); white-space: nowrap; }
+.bfl-done { color: var(--green, #1F5F5B); }
+.bfl-todo { text-align: right; }
+.bfl-todo button { white-space: nowrap; }
+.bfl-accounts tr.bfl-sum td { font-weight: 700; border-top: 2px solid var(--line, #E6DCC4); }
+/* the list takes the width, its button at the right edge; the head and the total stay while the accounts scroll */
+.bfl-accounts th:last-child, .bfl-accounts td.bfl-todo { text-align: right; }
+@media (min-width: 701px) { .bfl-scroll:has(.bfl-accounts) { max-height: calc(100vh - 150px); } .bfl-accounts tr.bfl-sum td { position: sticky; bottom: 0; background: var(--paper, #FFFDF7); } }
+@media (max-width: 1150px) { .bfl-accounts th, .bfl-accounts td { padding: 8px 5px; font-size: .9rem; } }
+@media (max-width: 700px) {
+  .bfl-accounts thead { display: none; }
+  .bfl-table.bfl-accounts, .bfl-accounts tbody { display: block; }
+  .bfl-accounts tr { display: flex; flex-direction: column; padding: 8px 0; border-bottom: 1px solid var(--line, #E6DCC4); }
+  .bfl-table.bfl-accounts td { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border: 0; padding: 2px; text-align: right; }
+  .bfl-accounts td[data-label]::before { content: attr(data-label); color: var(--ink-2); text-align: left; }
+  .bfl-accounts td[data-testid^="bank-flow-account-"]::before { content: none; }
+  .bfl-accounts td[data-testid^="bank-flow-account-"] { justify-content: flex-start; }
+  .bfl-accounts td.bfl-todo { justify-content: flex-end; }
+  .bfl-scroll { max-height: none; overflow: visible; }
+  .bfl-table.bfl-accounts td:empty { display: none; }
+  .bfl-accounts tr.bfl-sum { flex-direction: row; flex-wrap: wrap; justify-content: space-between; border-top: 2px solid var(--line, #E6DCC4); }
+  .bfl-table.bfl-accounts tr.bfl-sum td { border: 0; }
+  .bfl-accounts tr.bfl-sum td[data-testid="bank-flow-total-to"], .bfl-accounts tr.bfl-sum td[data-testid="bank-flow-total-books"], .bfl-accounts tr.bfl-sum td[data-testid="bank-flow-total-bank"] { display: none; }
+  .bfl-accounts tr.bfl-sum td[data-testid="bank-flow-total-todo"] { order: 1; }
+  .bfl-accounts tr.bfl-sum td[data-testid="bank-flow-total-diff"] { order: 2; flex: 1 1 100%; }
+}
+.bfl-ic { position: relative; width: 50px; height: 44px; padding: 0; border: 1px solid var(--line, #E6DCC4); border-radius: 10px; background: var(--card, #fff); cursor: pointer; color: inherit; }
+.bfl-ic svg { width: 27px; height: 27px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.bfl-ic span { position: absolute; right: 0; top: 50px; background: #2a2418; color: #fff; border-radius: 7px; padding: 5px 10px; font-size: 14px; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 5; }
+.bfl-ic:hover span, .bfl-ic:focus-visible span { opacity: 1; }
+/* step 2 on a phone: the choice and Find share the first row, Select all / none are two small links under them, and a line's account box and its press stand on one row */
+@media (max-width: 700px) {
+  .bfl-pick .bfl-tools { justify-content: flex-start; gap: 4px 16px; }
+  .bfl-pick .bfl-tools .bfl-sel { flex: 0 0 auto; max-width: 10em; }
+  .bfl-pick .bfl-tools .bfl-find { flex: 1 1 0; min-width: 0; }
+  .bfl-pick .bfl-tools::after { content: ''; flex-basis: 100%; order: 1; }
+  #bk_body .bfl-pick .bfl-tools button, .bfl-pick .bfl-tools button { order: 2; min-height: 28px; height: 28px; padding: 0; border: 0; background: none; box-shadow: none; text-decoration: underline; }
+  .bfl-lines tr[data-testid="bank-flow-line"] td:nth-child(6) { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+  .bfl-lines tr[data-testid="bank-flow-line"] td:nth-child(6) select { flex: 1 1 0; min-width: 0; }
+  .bfl-lines tr[data-testid="bank-flow-line"] td:nth-child(6) small { flex-basis: 100%; }
+}
+/* Answered on a wide page: the account over what did it, Undo at the end of the cell, so a line is two high */
+@media (min-width: 701px) { .bfl-done { display: flex; gap: 8px; align-items: center; justify-content: space-between; } }

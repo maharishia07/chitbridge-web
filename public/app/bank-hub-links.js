@@ -32,7 +32,7 @@ function bhlDuesOn(side) {
 }
 /** the bar's words: "Back to Bank · Everyday · Needs you", the account named by `nameOf(code)` and the tab by `tabWords` */
 function bhlBarHtml(place, nameOf, tabWords) {
-  if (!place) return '';
+  if (!place || typeof CBBack !== 'undefined') return ''; /* the title row's way back says it (way-back.js) */
   const where = [tx('Bank'), nameOf(place.acct), tabWords[place.tab] ? tx(tabWords[place.tab]) : ''].filter(Boolean).join(' · ');
   return '<button data-cbsid="BKS014-B99" type="button" class="bks-btn" data-testid="bank-return" onclick="bankLinkBack()">← ' + bkstE(tx('Back to')) + ' ' + bkstE(where) + '</button>';
 }
@@ -61,11 +61,12 @@ function bankLinkBack() {
   const place = BANK_RETURN.place;
   BANK_RETURN.place = null;
   if (!place) return bkTab('bank');
-  const hub = BANK_HUB;
-  hub.acct = place.acct;
-  hub.tab = place.tab;
-  hub.month = place.month;
+  const bankPlace = BANK_HUB;
+  bankPlace.acct = place.acct;
+  bankPlace.tab = place.tab;
+  bankPlace.month = place.month;
   bkTab('bank');
+  bhtKeepAddress(); /* the view wrote the page's name alone: the account page's own address again */
 }
 /** the Ledger's bkTab also paints the return bar: wrapped once here, so the Ledger's own file is untouched */
 if (typeof bkTab === 'function' && !bkTab.bhlWrapped) {

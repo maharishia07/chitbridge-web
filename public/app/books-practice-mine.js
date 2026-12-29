@@ -17,6 +17,10 @@
   practiceKit.addClient = function () {
     return '<p class="bp-addline"><a class="ix-door pri bp-add" data-cbsid="NET004-B29" href="/network.html#add" data-testid="practice-add-client">' + root.esc(words('Add a client')) + '</a></p>';
   };
+  /** the same door for a head row: only for who may add, the firm's owner (isStaffSeat below; the server refuses anyone else: "Only the owner sends requests") */
+  practiceKit.addClientForOwner = function () {
+    return isStaffSeat() ? '' : practiceKit.addClient();
+  };
   /* ── W-22: the businesses that asked this firm to connect, waiting for its answer, on the firm's own Home ── */
   var waiting = { rows: null, why: false, loginTail: '' }; /* kept for one login only: another sign-in asks again */
   function authHeaders() {

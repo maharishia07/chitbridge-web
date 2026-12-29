@@ -92,13 +92,13 @@
   /* today's page redraws its own body: the rule that hides its nil rows stands in the head, put there once */
   if (root.document && root.document.head) root.document.head.insertAdjacentHTML('beforeend', '<style data-testid="bs-nil-style">' + NIL_STYLE + '</style>');
   /** one row's four figure cells: this day, the earlier day, change, % (the server's change and percent where it sends them: a ledger or a total) */
-  function figureCells(now, was, served, currency, testId) {
+  function figureCells(now, was, served, currency, testId, over) {
     var first = { v: root.bkFig(now, currency), tid: testId };
     if (was === undefined) return [first];
     var mine = servedChange(served);
     var minor = mine ? mine.minor : changeMinor(now, was, currency);
     var bp = mine ? mine.bp : changeBp(minor, now, was, currency);
-    return [first, { v: root.bkFig(was, currency) }, { v: root.bkFig(minor, currency), wide: true }, { v: root.bkChangePct(bp, undefined, was, currency), wide: true }];
+    return [first, { v: root.bkFig(was, currency) }, { v: root.bkChange(minor, over, currency), wide: true }, { v: root.bkChangePct(bp, true, was, currency), wide: true }]; /* the profit and loss's own change cells: a rise says +, the dot beside an over */
   }
   /** a ledger's figure on the earlier day beside (undefined: no earlier column) */
   function wasOfLine(reply, line) {
@@ -111,17 +111,22 @@
     var was = wasOfLine(reply, line);
     var said = [line.amount_minor].concat(was == null ? [] : [was]).map(function (minor) { return root.bkProfitWord(minor); });
     var word = said.every(function (one) { return one === said[0]; }) ? said[0] : root.tx('Profit (loss)');
-    return String(line.name).replace(/^Profit(?= for )/, word);
+    var name = String(line.name).replace(/^Profit(?= for )/, word);
+    return / for /.test(name) ? name : name + ' · ' + periodOfProfit(reply); /* "Net profit" alone does not say the profit of when */
+  }
+  /** from where the year's profit starts (the year, or the books' first day when later); a column of an earlier year beside it makes that "year to date" */
+  function periodOfProfit(reply) {
+    var books = root.bkBooksStart(), from = books && books > reply.fy_from ? books : reply.fy_from, earlier = earlierDay(reply);
+    return from && !(earlier && earlier.as_at < from) ? root.tx('from') + ' ' + root.bkDate(from) : root.tx('year to date');
   }
   /** one ledger's row: its drill, its net-of note, its figures */
   function lineRow(line, reply, currency, side) {
-    var tx = root.tx, esc = root.esc;
     var pair = line.net_of && line.net_of.length === 2 ? line.net_of : null;
-    var note = pair ? '<span class="bk-note" data-testid="st-netof">' + esc(tx('net of') + ' ' + pair[0].name + ' ' + tx('less') + ' ' + pair[1].name) + '</span>' : '';
+    var note = pair ? '<span class="bk-note" data-testid="st-netof">' + root.esc(root.tx('net of') + ' ' + pair[0].name + ' ' + root.tx('less') + ' ' + pair[1].name) + '</span>' : '';
     note += sideNote(line, reply, [form.beside]);
-    var label = line.code ? root.bkDrillLink(line.code, line.name, 'bs', reply.fy_from, reply.asOf, 'bs', tx('Balance sheet'), pair, false, line.amount_minor) : esc(nameOf(line, reply));
+    var label = line.code ? root.bkDrillLink(line.code, line.name, 'bs', reply.fy_from, reply.asOf, 'bs', root.tx('Balance sheet'), pair, false, line.amount_minor) : root.esc(nameOf(line, reply));
     var over = earlierDay(reply) && line[form.beside === 'year' ? 'change_over' : 'month_change_over'] ? ' bk-over' : '';
-    return root.bkStRow('bk-side-' + side + over, '<span class="bk-ind">' + label + note + '</span>', figureCells(line.amount_minor, wasOfLine(reply, line), line, currency));
+    return root.bkStRow('bk-side-' + side + over, '<span class="bk-ind">' + label + note + '</span>', figureCells(line.amount_minor, wasOfLine(reply, line), line, currency, undefined, !!over));
   }
   /** a total row: the server's total on each day */
   function totalRow(label, reply, side, currency, testId) {
@@ -140,7 +145,7 @@
   /** one side: its heading, its ledgers under the server's heads (a head said once when it only repeats), their totals, its total */
   function sideRows(title, side, reply, currency) {
     var lines = (reply[side.list] || []).filter(function (line) { return saysSomething(line, reply); }), heads = (reply.groups || {})[side.list] || [], columns = earlierDay(reply) ? 5 : 2;
-    var across = function (cls, text) { return '<tr class="' + cls + '"><td colspan="' + columns + '">' + root.esc(text) + '</td></tr>'; };
+    var across = function (cls, text) { return '<tr class="' + cls + ' bk-side-' + side.list + '"><td colspan="' + columns + '">' + root.esc(text) + '</td></tr>'; };
     var listed = heads.map(function (head) { return head.code; });
     var out = across('bk-sec', title);
     heads.forEach(function (head) {
@@ -149,53 +154,57 @@
       var same = !head.name || String(head.name).toLowerCase() === String(title).toLowerCase() || (mine.length === 1 && String(mine[0].code) === String(head.code));
       if (!same) out += across('bk-grp', head.name);
       out += mine.map(function (line) { return lineRow(line, reply, currency, side.list); }).join('');
-      if (!same) out += headTotalRow(head, reply, currency, mine.some(function (line) { return !!twinOf(line, reply); }));
+      if (!same) out += headTotalRow(head, reply, currency, mine.some(function (line) { return !!twinOf(line, reply); })).replace('class="bk-sub', 'class="bk-sub bk-side-' + side.list);
     });
     out += lines.filter(function (line) { return listed.indexOf(line.group ? line.group.code : null) < 0; }).map(function (line) { return lineRow(line, reply, currency, side.list); }).join('');
-    return out + totalRow(root.tx('Total') + ' ' + title.toLowerCase(), reply, side.total, currency, side.testId);
+    return out + totalRow(root.tx('Total') + ' ' + title.toLowerCase(), reply, side.total, currency, side.testId).replace('class="bk-tot', 'class="bk-tot bk-side-' + side.list);
   }
   /** the column heads: real dates */
   function headRow(reply) {
-    var esc = root.esc, tx = root.tx, earlier = earlierDay(reply);
-    var number = function (text, wide) { return '<th class="num' + (wide ? ' bk-wide' : '') + '">' + esc(text) + '</th>'; };
-    return '<thead><tr><th>' + esc(tx('Ledger')) + '</th>' + number(root.bkDate(root.bkBsShownDay(reply))) +
-      (earlier ? number(root.bkDate(earlier.as_at)) + number(tx('Change'), true) + number('%', true) : '') + '</tr></thead>';
+    var earlier = earlierDay(reply);
+    var number = function (text, wide) { return '<th class="num' + (wide ? ' bk-wide' : '') + '">' + root.esc(text) + '</th>'; };
+    return '<thead><tr><th>' + root.esc(root.tx('Ledger')) + '</th>' + number(root.bkDate(root.bkBsShownDay(reply))) +
+      (earlier ? number(root.bkDate(earlier.as_at)) + number(root.tx('Change'), true) + number('%', true) : '') + '</tr></thead>';
   }
   /** the table's inside: head, the three sides, total liabilities and equity */
   function tableHTML(reply) {
-    var currency = reply.currency, tx = root.tx;
+    var currency = reply.currency;
     return headRow(reply) + '<tbody>' +
-      sideRows(tx('Assets'), { list: 'assets', total: 'assets', testId: 'bs-total-assets' }, reply, currency) +
-      sideRows(tx('Liabilities'), { list: 'liabilities', total: 'liabilities', testId: 'bs-total-liabilities' }, reply, currency) +
-      sideRows(tx('Equity'), { list: 'equity', total: 'equity', testId: 'bs-total-equity' }, reply, currency) +
-      totalRow(tx('Total liabilities and equity'), reply, 'liab_equity', currency, 'bs-total-le') + '</tbody>';
+      sideRows(root.tx('Assets'), { list: 'assets', total: 'assets', testId: 'bs-total-assets' }, reply, currency) +
+      sideRows(root.tx('Liabilities'), { list: 'liabilities', total: 'liabilities', testId: 'bs-total-liabilities' }, reply, currency) +
+      sideRows(root.tx('Equity'), { list: 'equity', total: 'equity', testId: 'bs-total-equity' }, reply, currency) +
+      totalRow(root.tx('Total liabilities and equity'), reply, 'liab_equity', currency, 'bs-total-le') + '</tbody>';
+  }
+  /** the change in net assets: the server's own, else worked from its two net asset figures */
+  function movedMinor(reply, earlier) {
+    return earlier.net_assets_change_minor != null ? earlier.net_assets_change_minor : changeMinor(reply.net_assets_minor, earlier.net_assets_minor, reply.currency);
   }
   /** "A$x less than a month ago" from the server's net assets on both days; '' when there is no earlier day */
   function movedWords(reply) {
     var earlier = earlierDay(reply), picked = (reply.compare || {})[form.beside];
     var ago = root.tx(form.beside === 'year' ? 'a year ago' : 'a month ago');
+    if (form.beside === 'none') return ''; /* no comparison chosen: nothing to say under Net assets */
     if (!earlier) return ago + ': ' + root.tx(picked && picked.before_books ? 'before your books' : 'could not be read');
-    var minor = earlier.net_assets_change_minor != null ? earlier.net_assets_change_minor : changeMinor(reply.net_assets_minor, earlier.net_assets_minor, reply.currency);
+    var minor = movedMinor(reply, earlier);
     if (minor == null) return ago + ': ' + root.tx('could not be read');
     if (!minor) return root.tx('The same as') + ' ' + ago;
     return root.bkMoney(Math.abs(minor), reply.currency) + ' ' + root.tx(minor < 0 ? 'less than' : 'more than') + ' ' + ago;
   }
   /** the three figures on top, without colour */
   function cardsHTML(reply) {
-    var esc = root.esc, tx = root.tx;
+    var earlier = earlierDay(reply), compared = !!earlier && form.beside !== 'none' && movedMinor(reply, earlier) != null; /* a real comparison, not words about a failed or missing day */
     var card = function (testId, label, minor, under) {
-      return '<div class="bsf-card" data-testid="' + testId + '"><span>' + esc(label) + '</span><b>' + esc(root.bkMoney(minor, reply.currency)) + '</b>' + (under ? '<small>' + esc(under) + '</small>' : '') + '</div>';
+      return '<div class="bsf-card" data-testid="' + testId + '"><span>' + root.esc(label) + '</span><b>' + root.esc(root.bkMoney(minor, reply.currency)) + '</b>' + (under ? '<small' + (compared ? ' class="bsf-was"' : '') + '>' + root.esc(under) + '</small>' : '') + '</div>';
     };
     var fault = !root.bkBsBalanced(reply) ? '⚠ does not balance' : reply.net_assets_ok === false ? '⚠ Net assets do not agree with equity' : '';
-    return '<div class="bsf-cards" data-testid="bs-cards">' + card('bs-owns', tx('What the business owns'), reply.total_assets_minor) +
-      card('bs-owes', tx('What it owes'), reply.total_liabilities_minor) + card('bsf-net', tx('Net assets'), reply.net_assets_minor, movedWords(reply)) +
-      (fault ? '<p class="bsf-bad" data-testid="bsf-unbalanced">' + esc(tx(fault)) + '</p>' : '') + '</div>';
+    return '<div class="bsf-cards" data-testid="bs-cards">' + card('bs-owns', root.tx('What the business owns'), reply.total_assets_minor) +
+      card('bs-owes', root.tx('What it owes'), reply.total_liabilities_minor) + card('bsf-net', root.tx('Net assets'), reply.net_assets_minor, movedWords(reply)) +
+      (fault ? '<p class="bsf-bad" data-testid="bsf-unbalanced">' + root.esc(root.tx(fault)) + '</p>' : '') + '</div>';
   }
   /** which earlier day is beside: the choice, in the place of "Compare dates" */
   function besideHTML() {
-    var esc = root.esc, tx = root.tx;
-    var option = function (value, label) { return '<option value="' + value + '"' + (form.beside === value ? ' selected' : '') + '>' + esc(tx(label)) + '</option>'; };
-    return '<select data-cbsid="CMP041-S01"' + root.bkMountAttribute('CMP041') + ' class="inp sm" data-testid="bs-beside" aria-label="' + esc(tx('Beside')) + '">' +
+    var option = function (value, label) { return '<option value="' + value + '"' + (form.beside === value ? ' selected' : '') + '>' + root.esc(root.tx(label)) + '</option>'; };
+    return '<select data-cbsid="CMP041-S01"' + root.bkMountAttribute('CMP041') + ' class="inp sm" data-testid="bs-beside" aria-label="' + root.esc(root.tx('Beside')) + '">' +
       option('month', 'Beside: a month ago') + option('year', 'Beside: a year ago') + '</select>';
   }
   var STYLE = '.bsf-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:8px 0}.bsf-card{border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:4px}' +
@@ -223,20 +232,21 @@
     form.reply = reply;
     form.body = body;
     var note = body.querySelector('[data-testid=bs-over-note]');
-    if (note) note.remove();
+    if (note && !root.CBBsPage) note.remove(); /* the one-row page keeps the sentence that says what the highlight means */
     var amber = body.querySelector('[data-testid=bs-net]'); /* kept, not shown: the common head reads its figure */
     if (amber) amber.style.display = 'none';
     var said = body.querySelector('[data-testid=bs-range]'); /* the column heads say the days; the bar's own words for them are kept for the common head, not shown */
     if (said) said.style.display = 'none';
     draw(body, reply);
     mountChoice(body);
+    if (root.CBBsPage) root.CBBsPage.draw(body, reply); /* books-bs-page.js: the one row, the months, the chart */
   }
   /* the seam: today's page calls bkBsChart(body, reply) once it is drawn; the form draws over it then. No edit to cap-books.js, and with the part off paint() does nothing */
   var chart = root.bkBsChart, drawn = null;
   if (chart) root.bkBsChart = function (body, reply) { drawn = reply; chart(body, reply); paint(body, reply); };
   /* the reply of the last draw, part bs on or off, for whoever needs its day and currency (the paper form). One client's reply is never handed to another's books */
   if (root.CBBooksActing) root.CBBooksActing.onClear(function () { drawn = null; });
-  root.cbBsForm = { dayRows: dayRows, nilEverywhere: nilEverywhere, rowClass: rowClass, paint: paint, tableHTML: tableHTML, cardsHTML: cardsHTML, beside: function (which) { form.beside = which; }, lastReply: function () { return drawn; },
+  root.cbBsForm = { dayRows: dayRows, nilEverywhere: nilEverywhere, rowClass: rowClass, paint: paint, tableHTML: tableHTML, cardsHTML: cardsHTML, beside: function (which) { form.beside = which; }, besideNow: function () { return form.beside; }, lastReply: function () { return drawn; },
     /* the old form (cap-books bkBsSide) shows both earlier columns and says the same words as this one */
     sideNote: function (line, reply) { return sideNote(line, reply, ['month', 'year']); } };
 })(typeof window !== 'undefined' ? window : globalThis);

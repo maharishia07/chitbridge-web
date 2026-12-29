@@ -139,8 +139,8 @@ async function route(S, r) {
     await p.waitForSelector('[data-testid="acc-nav-daybook"]', { timeout: 20000 });
     await p.click('[data-testid="acc-nav-daybook"]');
     /* the one-table Day book (FW-10) draws a row per entry; the bill link lives in the entry's own panel (books-grant-drill sourceLink), so open the row first */
-    /* the Table opens with Date · Description · Debit · Credit (cap-daybook-view defaultCols); the Source column (the bill link) is the reader's own pick, remembered per list */
-    await p.evaluate(() => localStorage.setItem('cblist.daybook', JSON.stringify({ cols: ['date', 'desc', 'debit', 'credit', 'bill'] })));
+    /* the Table opens with Date · Description · Debit · Credit (cap-daybook-view defaultCols); the Source column (the bill link) is the reader's own pick, remembered per list (the one-row Day book keeps it under 'daybook-rows') */
+    await p.evaluate(() => localStorage.setItem('cblist.daybook-rows',JSON.stringify({ cols: ['date', 'desc', 'debit', 'credit', 'bill'] })));
     await p.reload();
     await p.waitForSelector('[data-testid="db-entry-JV/2026-27/000001"]', { timeout: 15000 });
     await p.waitForSelector('[data-testid="db-src-JV/2026-27/000001"]', { timeout: 15000 });

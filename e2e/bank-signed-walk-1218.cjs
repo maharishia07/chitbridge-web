@@ -1,5 +1,5 @@
 'use strict';
-/** bank-signed-walk-1218.cjs - P1 (walk bank-fable-1217 row 15): a sign-off just made shows on the hub at once. A box walk on the bank-home stand-in (same harness as bank-home.cjs); the log read is STALE (it still lists only August) so only the at-once path can show September as signed. The writer bankStoreSignOff is not driven (it is another lane's); the outcome screen path bankStorePaintLine is. */
+/** bank-signed-walk-1218.cjs - P1 (walk bank-fable-1217 row 15): a sign-off just made shows on the hub at once. A box walk on the bank-home stand-in (same harness as bank-home.cjs); right after the sign-off the log read is STALE (it still lists only August), so only the at-once path can show September as signed; the menu reads the log again, which by then lists it. The writer bankStoreSignOff is not driven (it is another lane's); the outcome screen path bankStorePaintLine is. */
 const { chromium } = require('@playwright/test');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), SHOTS = process.env.OUT || path.join(__dirname, "shots");
@@ -56,7 +56,7 @@ function stand() {
     const limit = query.get('limit') ? Number(query.get('limit')) : match.length, after = query.get('after');
     const from = after ? match.findIndex((f) => f.id === after) + 1 : 0, page = match.slice(from, from + limit);
     S.maxFiles = Math.max(S.maxFiles, page.length);
-    return { currency: 'INR', months, accounts: S.accts, cells, files: page.map((f) => Object.assign({}, f, { text: undefined, sha: undefined })), total: match.length, next: from + limit < match.length ? page[page.length - 1].id : null, older: S.files.length - inWin.length };
+    return { currency: 'INR', today: '2026-11-16', months, accounts: S.accts, cells, files: page.map((f) => Object.assign({}, f, { text: undefined, sha: undefined })), total: match.length, next: from + limit < match.length ? page[page.length - 1].id : null, older: S.files.length - inWin.length };
   };
   return S;
 }
@@ -112,7 +112,7 @@ function stand() {
     const p = await ctx.newPage();
     p.on('pageerror', (e) => { threw.push(e.message); if (process.env.DEBUG_PE) console.log('  !! pageerror: ' + e.message); });
     await p.goto(base + '/accounts.html#bank');
-    await p.waitForSelector('[data-testid="bank-file"]', { timeout: 15000, state: 'attached' });
+    await p.waitForSelector('[data-testid="bank-flow-home"]', { timeout: 30000 });
     return { ctx, p };
   }
   const SEPAUG = SEP.replace(/\/09\/26/g, '/08/26').replace('25/08/26', '29/08/26');
@@ -122,41 +122,41 @@ function stand() {
   S.files.push(row('f1', '2026-08-01', '2026-08-29', 'aug.csv', SEPAUG), row('f2', '2026-09-01', '2026-09-25', 'sep.csv', SEP));
   const { ctx, p } = await open(S);
   const shot = (name) => p.screenshot({ path: path.join(SHOTS, name) });
-  const fits = () => p.evaluate(() => document.querySelector('.main').scrollHeight <= document.querySelector('.main').clientHeight + 2 && document.documentElement.scrollWidth <= document.documentElement.clientWidth);
-  const text = (sel) => p.textContent(sel);
-  const trail = '[data-testid="bank-home-trail"]', grid = '[data-testid="bank-home-chart"]', lines = '[data-testid="bank-list"].cbl [data-status]', sepCell = '[data-testid="bank-chart-acc-1500-pt-2026-09"] a';
-  /* a month opens the SUMMARY first (ACC-509 option A); "See all lines" gives the list these checks read */
-  const summaryShot = async () => { await p.waitForSelector('[data-testid="bank-summary"], ' + lines, { timeout: 15000 }); if (await p.locator('[data-testid="bank-summary"]').count()) await shot('02a-summary-' + (await p.evaluate(() => innerWidth)) + '.png'); }; /* the page remembers "all lines" for a statement already opened that way */
-  const toLines = async () => {
-    await p.waitForSelector('[data-testid="bank-summary-all"], ' + lines, { timeout: 15000 });
-    if (await p.locator('[data-testid="bank-summary-all"]').count()) await p.click('[data-testid="bank-summary-all"]');
-    await p.waitForSelector(lines, { timeout: 10000 });
+  /* the month's cell on "statements by month": its words for a reader say "Signed off" */
+  const cell = '[data-testid="bank-flow-cell-acc-1500-2026-09"]';
+  const sepCell = async () => {
+    await p.click('#nav .nav-btn[data-view="bank"]');
+    await p.click('[data-testid="bank-flow-year"]');
+    await p.waitForSelector(cell, { timeout: 15000 });
+    await p.waitForTimeout(1000);
+    return (await p.textContent(cell)).replace(/\s+/g, ' ');
   };
-  /* 1 · September is owed a sign-off on the home */
-  await p.waitForSelector('[data-testid="bank-chart-acc-1500-pt-2026-09"]', { timeout: 15000 });
-  await p.waitForFunction(() => !/…/.test((document.querySelector('[data-testid="bank-chart-now-acc-1500"]') || {}).textContent || '…'), null, { timeout: 15000 });
-  const sepBefore = (await text('[data-testid="bank-chart-signed-acc-1500"]'));
-  const ticks = async () => (await p.locator('[data-testid="bank-chart-acc-1500-note"]').allTextContents()).filter((word) => word === '✓').length;
-  const ticksBefore = await ticks();
-  ok(/Sep[^.]*not signed off/.test(sepBefore), 'before: the home says September is not signed off: ' + sepBefore.replace(/\s+/g, ' ').slice(0, 120));
+  /* 1 · September is owed a sign-off */
+  const sepBefore = await sepCell();
+  ok(!/Signed off/.test(sepBefore), 'before: September is not signed off: ' + sepBefore);
   const signedBefore = await p.evaluate(() => (BANK_HOME.signed['acc-1500'] || []).map((s) => s.period_to));
   ok(signedBefore.length === 1 && signedBefore[0] === '2026-08-29', 'before: only August is signed in the hub: ' + JSON.stringify(signedBefore));
   await shot('s1-before.png');
-  /* 2 · open September's statement, then the sign-off outcome arrives (the api's reply statement, the log's shape) */
-  await p.click(sepCell);
-  await p.waitForSelector('[data-testid="bank-summary"], ' + lines, { timeout: 15000 });
-  await shot('s2-summary.png');
+  /* 2 · open September, then the sign-off outcome arrives (the api's reply statement, the log's shape) */
+  await p.click(cell);
+  await p.waitForSelector('[data-testid="bank-flow-month"]', { timeout: 30000 });
+  await p.waitForTimeout(1500);
+  await shot('s2-month.png');
   await p.evaluate(() => {
     bankStoreState.statements = [{ account: '1500', period_from: '2026-09-01', period_to: '2026-09-25', at: '2026-11-16T10:00:00Z', by_name: 'Mayur', difference_minor: 0, tied: true, currency: 'INR', seq: 9 }].concat(bankStoreState.statements || []);
     bankStorePaintLine();
   });
   const signedAfter = await p.evaluate(() => (BANK_HOME.signed['acc-1500'] || []).map((s) => s.period_to));
   ok(signedAfter[0] === '2026-09-25' && signedAfter.length === 2, 'at once: the hub list holds September 25 first (no read between): ' + JSON.stringify(signedAfter));
-  /* 3 · back on the home: the stale log has not been read again, yet September is signed */
-  await p.click('[data-testid="bank-home-back"]');
-  await p.waitForSelector('[data-testid="bank-chart-acc-1500-pt-2026-09"]', { timeout: 15000 });
-  const sepAfter = await text('[data-testid="bank-chart-signed-acc-1500"]');
-  ok(!/Sep[^.]*not signed off/.test(sepAfter) && (await ticks()) === ticksBefore + 1, 'after: September is no longer named as not signed off and wears a tick: ' + sepAfter.replace(/\s+/g, ' ').slice(0, 120));
+  /* 3 · still no read of the log: step 4 of the month says Signed */
+  await p.click('[data-testid="bank-flow-step-months"]');
+  await p.waitForSelector('[data-testid="bank-hub-month-2026-09"]', { timeout: 15000 });
+  const onStep = (await p.textContent('[data-testid="bank-hub-month-2026-09"]')).replace(/\s+/g, ' ');
+  ok(/Signed/.test(onStep) && !/Not signed/.test(onStep), 'at once: step 4 says September is signed: ' + onStep);
+  /* 4 · the menu reads the log again, and by then the server's record holds the sign-off */
+  S.signed = [{ period_from: '2026-09-01', period_to: '2026-09-25', at: '2026-11-16T10:00:00Z', by_name: 'Mayur', difference_minor: 0, tied: true, currency: 'INR' }].concat(S.signed);
+  const sepAfter = await sepCell();
+  ok(/Signed off/.test(sepAfter), 'after: September reads as signed off: ' + sepAfter);
   await shot('s3-after.png');
   ok(threw.length === 0, 'no page error' + (threw.length ? ': ' + threw[0] : ''));
   await b.close(); srv.close();

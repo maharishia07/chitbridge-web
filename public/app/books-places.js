@@ -14,49 +14,66 @@
    which hands its painter to CBPlaces.add; a row may name its own files and painter (dueslist). A word with no view hooks itself in from its own file */
 const BOOKS_PLACES = {
   dueslist: { views: ['dues', 'receivables'], menu: ['receivables'], js: ['cb-tile-list', 'dues-side', 'dues-list'], css: ['cb-tile-list'], page: 'duesListPage' },
-  paylist: { views: ['payables'], menu: [] },
+  paylist: { views: ['payables'], menu: [], js: ['cb-tile-list', 'dues-side', 'place-paylist'], css: ['cb-tile-list', 'place-paylist'] },
+  duesrow: { views: ['dues', 'receivables', 'payables'], menu: ['receivables', 'payables'], always: true, js: ['cb-tile-list', 'duesrow-rows', 'place-duesrow'], css: ['cb-tile-list', 'place-duesrow'] },
   plmonths: { views: ['pl'], menu: [] },
-  todolist: { views: ['todo'], menu: [] },
-  doing: { views: ['overview'], menu: [] },
+  todolist: { views: ['todo'], menu: [], js: ['return-words', 'place-todolist'], css: ['place-todolist'] },
+  doing: { views: ['overview'], menu: [], js: ['figure-page', 'place-doing'], css: ['figure-page', 'place-doing'] },
   newentry: { views: [], menu: [] },
   periodend: { views: ['periodend'], menu: ['lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose'] },
-  'risk-credit': { views: [], menu: [] },
-  'risk-cash': { views: [], menu: [] },
-  'risk-operations': { views: [], menu: [] },
-  'risk-market': { views: [], menu: [] },
-  'risk-compliance': { views: [], menu: [] }
+  'risk-credit': { views: [], menu: [], js: ['figure-page', 'place-risk-credit'], css: ['figure-page', 'place-risk-credit'] },
+  'risk-cash': { views: [], menu: [], js: ['figure-page', 'place-risk-cash'], css: ['figure-page', 'place-risk-cash'] },
+  'risk-operations': { views: [], menu: [], js: ['figure-page', 'place-risk-operations'], css: ['figure-page', 'place-risk-operations'] },
+  'risk-market': { views: [], menu: [], js: ['figure-page', 'place-risk-market'], css: ['figure-page', 'place-risk-market'] },
+  'risk-compliance': { views: [], menu: [], js: ['figure-page', 'place-risk-compliance'], css: ['figure-page', 'place-risk-compliance'] }
 };
 /** is the word on for this device (no switch on the page: off) */
 const placeOn = (word) => typeof bookForm === 'function' && bookForm(word);
 /** does a new page that is on, with the short menu on, take this entry out of the menu; Receivables stays while its twin, Dues, is not drawn */
 function placeHides(id) {
-  if (!placeOn('shortmenu') || (id === 'receivables' && window.cbDuesNavHid)) return false;
-  return Object.keys(BOOKS_PLACES).some((word) => placeOn(word) && BOOKS_PLACES[word].menu.indexOf(id) >= 0);
+  if (id === 'receivables' && window.cbDuesNavHid && !placeOn('duesrow')) return false;
+  return Object.keys(BOOKS_PLACES).some((word) => placeOn(word) && (BOOKS_PLACES[word].always || placeOn('shortmenu')) && BOOKS_PLACES[word].menu.indexOf(id) >= 0);
 }
 const PLACE_PAINTS = {};
 const PLACE_LOADS = {};
+const PLACE_FILES = {};
 window.CBPlaces = {
   /** a page file hands over its painter */
-  add: (word, paint) => { PLACE_PAINTS[word] = paint; }
+  add: (word, paint) => { PLACE_PAINTS[word] = paint; },
+  /** one home for words two places say (they do not load each other) */
+  paidHiddenWords: () => tx('Amounts paid to suppliers are hidden for you'),
+  leftAfterWords: () => tx('Left after it: cheques written and the bills above taken off; money coming in, tax and pay not counted.')
 };
 /** fetch the word's styles and scripts once, the scripts in the order written; settles whether or not the files are there */
 function placeLoad(word) {
   if (PLACE_LOADS[word]) return PLACE_LOADS[word];
   const row = BOOKS_PLACES[word];
-  (row.css || ['place-' + word]).forEach((name) => {
-    const style = document.createElement('link');
-    style.rel = 'stylesheet';
-    style.href = '/app/' + name + '.css';
-    document.head.appendChild(style);
-  });
-  PLACE_LOADS[word] = Promise.all((row.js || ['place-' + word]).map((name) => new Promise((settled) => {
+  (row.css || ['place-' + word]).forEach(placeStyle);
+  PLACE_LOADS[word] = Promise.all((row.js || ['place-' + word]).map(placeScript));
+  return PLACE_LOADS[word];
+}
+/** one style, asked for once whichever word names it */
+function placeStyle(name) {
+  if (PLACE_FILES[name + '.css']) return;
+  PLACE_FILES[name + '.css'] = true;
+  const style = document.createElement('link');
+  style.rel = 'stylesheet';
+  style.href = '/app/' + name + '.css';
+  document.head.appendChild(style);
+}
+/** one script, run once whichever word names it; settles whether or not the file is there, and a file that did not come is asked again by the next word that names it */
+function placeScript(name) {
+  return PLACE_FILES[name] || (PLACE_FILES[name] = new Promise((settled) => {
     const script = document.createElement('script');
     script.async = false;
     script.src = '/app/' + name + '.js';
-    script.onload = script.onerror = () => settled();
+    script.onload = () => settled();
+    script.onerror = () => {
+      delete PLACE_FILES[name];
+      settled();
+    };
     document.head.appendChild(script);
-  })));
-  return PLACE_LOADS[word];
+  }));
 }
 /** the painter of a word: the one its row names, else the one its file added */
 const placePainter = (word) => (BOOKS_PLACES[word].page ? window[BOOKS_PLACES[word].page] : PLACE_PAINTS[word]);
@@ -85,9 +102,13 @@ function placePeriodEntry() {
 /** put every word that is on in its place */
 function placesStand() {
   if (placeOn('periodend')) placePeriodEntry();
-  Object.keys(BOOKS_PLACES).filter(placeOn).forEach((word) => {
-    placeLoad(word);
-    BOOKS_PLACES[word].views.forEach((view) => {
+  const words = Object.keys(BOOKS_PLACES).filter(placeOn);
+  words.forEach((word, at) => {
+    const views = BOOKS_PLACES[word].views;
+    /* a row whose every view a later word takes is only its fallback: placePaint fetches it when that is needed */
+    const fallbackOnly = views.length && views.every((view) => words.slice(at + 1).some((later) => BOOKS_PLACES[later].views.indexOf(view) >= 0));
+    if (!fallbackOnly) placeLoad(word);
+    views.forEach((view) => {
       const old = globalThis.BK.views[view] || PLACE_OLD[view];
       globalThis.BK.views[view] = (body) => placePaint(word, view, body, old);
     });

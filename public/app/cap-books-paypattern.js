@@ -47,6 +47,8 @@ function payPatternRowsOf(parties) {
   return (parties || []).filter((row) => row.side !== 'supplier' && row.pattern && (Number(row.balance_minor) > 0 || (row.pattern.paid || []).length)).sort((first, second) => Math.abs(Number(second.balance_minor) || 0) - Math.abs(Number(first.balance_minor) || 0));
 }
 /** the list's columns (a CBList mount: the header, columns chooser and scroll are the list's own): name · owed now · the words · the line */
+/** what the pattern list says when there is nothing to show: one home, the Dues page reads it too */
+function payPatternEmpty() { return { title: tx('Nobody has a payment pattern yet') }; }
 function payPatternCols(currency) {
   return [
     { key: 'party', label: tx('Customer'), prio: 1, w: 220, stretch: true, html: true, cell: (row) => '<button type="button" class="cbl-tbtn" data-cbsid="CMP033-B01" data-testid="pay-pattern-open" onclick="bkPayPatternOpen(\'' + escJs(row.party_id) + '\')">' + esc(bkPartyLabel(row.party_id, row.name)) + '</button>' },
@@ -67,11 +69,11 @@ function bkPayPatternMount(body, reply) {
   if (old) old.remove();
   body.insertAdjacentHTML('beforeend', bkPayPatternHTML(reply.parties));
   const host = document.getElementById('bk_pay_pattern_list');
-  if (host && window.CBList) CBList.mount(host, { key: 'pay-pattern', t: tx, rows: () => payPatternRowsOf(reply.parties), id: (row) => row.party_id, rowTid: (row) => 'pay-pattern-row-' + row.party_id, columns: payPatternCols(reply.currency), empty: { title: tx('Nobody has a payment pattern yet') } });
+  if (host && window.CBList) CBList.mount(host, { key: 'pay-pattern', t: tx, rows: () => payPatternRowsOf(reply.parties), id: (row) => row.party_id, rowTid: (row) => 'pay-pattern-row-' + row.party_id, defaultCols: payPatternCols(reply.currency).map(function (column) { return column.key; }), columns: payPatternCols(reply.currency), empty: payPatternEmpty() });
 }
-/** a name pressed: that customer's page (the Ledgers tab on the customer) */
-function bkPayPatternOpen(partyId) {
-  const control = Object.keys(BK_CTRL).filter((code) => BK_CTRL[code].side === 'rcv')[0];
+/** a name pressed: that party's page (the Ledgers tab), under the control account of its side ('rcv' when none is said, 'pay' for a supplier) */
+function bkPayPatternOpen(partyId, side) {
+  const control = Object.keys(BK_CTRL).filter((code) => BK_CTRL[code].side === (side || 'rcv'))[0];
   bkTab('ledgers');
   if (control) bkLtPickParty(partyId, control);
 }

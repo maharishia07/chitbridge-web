@@ -27,6 +27,7 @@ function bankCurrencyAsk() {
     ' <input class="inp" id="bk_cur" type="text" maxlength="3" size="4" autocomplete="off" value="' + bkbE(shopCurrency) + '" data-testid="bank-currency" data-cbsid="BKS014-S01" aria-label="' + bkbE(tx('Statement currency, three capital letters')) + '"> <button data-cbsid="BKS014-B09" type="button" class="act" data-testid="bank-currency-go" onclick="bankCurrencyUse()">' +
     bkbE(tx('Read this statement')) +
     '</button></div>';
+  if (window.CBUnsaved) CBUnsaved.watch(bkbEl('bk_out')); /* a currency the person changed asks before the menu, Back, reload or a shop switch drops it */
 }
 function bankCurrencyUse() {
   const chosen = String((bkbEl('bk_cur') || {}).value || '').trim().toUpperCase();

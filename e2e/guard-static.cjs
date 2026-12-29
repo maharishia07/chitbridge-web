@@ -156,14 +156,14 @@ console.log('\n6 · one global, one owner');
   const loadable = (f) => app.includes(f) || CAPS.some((o) => o !== f && o !== 'assets.js' && srcOf[o].includes(f));
   const files = [['app.html', app]].concat(CAPS.filter(loadable).map((f) => [f, srcOf[f]]))
     .map(([name, src]) => [name, decomment(src)]);
-  const owners = {};
+  const owners = {}, SHARING = /\b(root|window|globalThis)\.([A-Z][A-Za-z0-9_$]*)\s*=\s*\1\.\2\s*\|\|\s*\{\s*\}/g; /* `X = X || {}` only adds to a namespace */
   files.forEach(([name, src]) => {
     /* `root.X = `, `window.X = `, `globalThis.X = ` at an assignment, not a read. */
     [...src.matchAll(/\b(?:root|window|globalThis)\.([A-Z][A-Za-z0-9_$]*)\s*=(?!=)/g)].forEach((m) => {
       (owners[m[1]] = owners[m[1]] || new Set()).add(name);
     });
   });
-  const clashes = Object.keys(owners).filter((k) => owners[k].size > 1);
+  const clashes = Object.keys(owners).filter((k) => owners[k].size > 1 && files.some(([, src]) => new RegExp('\\b(?:root|window|globalThis)\\.' + k.replace(/\$/g, '\\$') + '\\s*=(?!=)').test(src.replace(SHARING, ' '))));
   if (clashes.length) {
     clashes.forEach((k) => fail('`' + k + '` is assigned by ' + [...owners[k]].join(' AND ')
       + ' — whichever loads last wins and the other file\'s API silently disappears'));

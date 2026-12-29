@@ -57,6 +57,11 @@ function bkaRulesOf(rows, phraseOf, kindOf) {
   return bkaGroupsOf(rows, phraseOf).map((group) => ({ group, leader: group.total >= BKA_MIN_N ? bkaLeaderOf(group) : null })).filter((one) => one.leader).map((one) => bkaRuleOf(one.group, one.leader, kindOf));
 }
 const BANK_ANSWERS = { rows: {}, said: '' };
+/** what is said when the books' answers did not come: a refusal in the server's own words, never as a read that failed */
+function bkaUnreadWords(failure) {
+  const refused = failure && failure.status === 403;
+  return (refused && failure.message) || tx('Past answers could not be read; guesses from them are off.');
+}
 /** the books' answers of the open statement's account, read once per account on this page; a failed read leaves none (the page works as before) */
 async function bkaLoad() {
   if (typeof bkbReadOnly === 'function' && bkbReadOnly()) return BANK_ANSWERS.said; /* the read-only seat (auditor) never answers a line and the api refuses it these reads: the page does not ask */
@@ -68,7 +73,7 @@ async function bkaLoad() {
     BANK_ANSWERS.rows[code] = (reply && reply.answers) || [];
     BANK_ANSWERS.said = '';
   } catch (failure) {
-    BANK_ANSWERS.said = cbRefusalSaid(failure, tx('Past answers could not be read; guesses from them are off.')); /* the sheet's first words say it, with the api's code */
+    BANK_ANSWERS.said = cbRefusalSaid(failure, bkaUnreadWords(failure)); /* the sheet's first words say it, with the api's code */
     bkQuiet('bank-answers', failure);
     BANK_ANSWERS.rows[code] = []; /* the page works from the device's own rules */
   }

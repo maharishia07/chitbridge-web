@@ -373,10 +373,7 @@
         return item.key;
       }),
       want = val(I.o.defaultCols); /* a function when a view has columns of its own (STD-COMPARE) */
-    if (Array.isArray(want) && want.length)
-      return want.filter(function (item) {
-        return keys.indexOf(item) >= 0;
-      });
+    if (want !== 'top3') return Array.isArray(want) && want.length ? want.filter(function (item) { return keys.indexOf(item) >= 0; }) : keys; /* no defaults named: every column; 'top3': the three of highest priority */
     var byPrio = list
       .slice()
       .sort(function (first, second) {
@@ -412,18 +409,18 @@
     columns(I).forEach(function (item) {
       by[item.key] = item;
     });
-    var act = keys.filter(function (item) {
+    var cardActs = keys.filter(function (item) {
       return (by[item] || {}).cardAct;
     }); /* a column that is the card's action line (a link to what changed) is not counted against cardMax: drawn under the fields, hidden when empty */
     var keep = keys
       .filter(function (item) {
-        return act.indexOf(item) < 0;
+        return cardActs.indexOf(item) < 0;
       })
       .sort(function (first, second) {
         return ((by[first] || {}).prio || 99) - ((by[second] || {}).prio || 99);
       })
       .slice(0, max)
-      .concat(act);
+      .concat(cardActs);
     return keys.filter(function (item) {
       return keep.indexOf(item) < 0;
     });
@@ -600,6 +597,9 @@
     return !!I.o.remote;
   }
 
+  function inOrder(rows, cmp, direction) { /* the chosen order, on a copy; a line flagged _total is no item and stays last whichever way the list is sorted */
+    return rows.filter(function (row) { return !(row && row._total); }).sort(function (first, second) { return cmp(first, second) * direction; }).concat(rows.filter(function (row) { return row && row._total; }));
+  }
   /** the sort of the list: a declared one by key, else the column's own values, else (none chosen) the first declared; null when nothing can compare */
   function sortOf(I, cols) {
     var st = I.s.sort,
@@ -688,10 +688,7 @@
     });
     var srt = sortOf(I);
     if (srt) {
-      var direction = srt.dir;
-      out = out.slice().sort(function (first, second) {
-        return srt.cmp(first, second) * direction;
-      });
+      out = inOrder(out, srt.cmp, srt.dir);
     } else if (needsOn(I) && typeof I.o.needs.rank === 'function')
       out = out.slice().sort(function (first, second) {
         return (Number(I.o.needs.rank(second)) || 0) - (Number(I.o.needs.rank(first)) || 0); /* the most urgent first, until the person picks a sort */
@@ -1154,7 +1151,7 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
       '" aria-haspopup="dialog" aria-expanded="' +
       open +
       '">' +
-      esc(T(list, 'View')) +
+      esc(T(list, list.o.toprow ? 'More' : 'View')) +
       ' ▾</button>' +
       (list.pop === 'view'
         ? '<div data-cbsid="CMP033-D01"' + mountAttribute('CMP033') + ' class="cbl-pop left" role="dialog" data-pop="POP135" aria-label="' + esc(T(list, 'View')) + '" data-testid="cbl-view-pop-' + keyText + '"><div class="cbl-viewpop">' + inner + '</div></div>'
@@ -1352,7 +1349,7 @@ ctx.h = needsHTML(list) +
         ' ▾' +
         (ctx.fn ? ' <span class="badge">' + ctx.fn + '</span>' : '') +
         '</button>' +
-        (list.pop === 'filt' ? filtPop(list, ctx.sorts) : '') +
+        (list.pop === 'filt' ? filtPop(list, ctx.o.toprow && !ctx.o.toprow.sortInFilters ? [] : ctx.sorts) : '') + /* a list with a top row says its order there, or keeps it in Filters */
         '</span>';
     }
     ctx.narrow = isNarrowList(list);
@@ -1360,8 +1357,8 @@ ctx.groupHtml = groupToolsHTML(list, ctx.k);
   }
   /** paintToolsBar, step 4 of 7 (part 4, lines 1559-1569 of the one function): runs on, nothing here ends the call */
   function paintToolsBarStep4(list, ctx) {
-    if (!ctx.narrow) ctx.h += ctx.groupHtml;
-    ctx.h += viewToolsHTML(list, ctx.k, ctx.tids, ctx.tl, ctx.narrow ? ctx.groupHtml : null);
+    ctx.h += ctx.o.toprow ? root.CBListTopRow.forList(list, ctx.sorts, { words: T, group: groupMode, sort: curSort, keep: function () { resetLimit(list); saveChoices(list); paintTools(list); paintList(list); } }) : ctx.narrow ? '' : ctx.groupHtml;
+    ctx.h += viewToolsHTML(list, ctx.k, ctx.tids, ctx.tl, ctx.o.toprow ? '' : ctx.narrow ? ctx.groupHtml : null); /* a list with a top row: the rest of the view tools are one More */
     if (ctx.tl.count !== false)
       ctx.h +=
         '<span class="cbl-count" id="cbl-count-' +
@@ -2027,22 +2024,27 @@ ctx.items = itemsOf(inst, ctx.m.rows);
   /** paintList, step 6 of 10 (part 6, lines 2129-2139 of the one function): runs on, nothing here ends the call */
   function paintListStep6(inst, ctx) {
     /* the rows that can be drawn: a collapsed group's rows are not among them (so a collapsed group never leaves a "show more" behind) */
-    ctx.items = ctx.items.filter(function (x) {
-      return x.group != null || !(x.g != null && ctx.R.gcol[x.g]);
-    });
-    ctx.drawn = 0;
-ctx.count = 0;
-ctx.total = ctx.items.filter(function (x) {
-        return x.group == null;
-      }).length;
-ctx.limit = inst.limit;
+    ctx.items = ctx.items.filter(function (x) { return x.group != null || !(x.g != null && ctx.R.gcol[x.g]); });
+    ctx.drawn = ctx.count = 0;
+    var lines = ctx.items.filter(function (x) { return x.group == null; }); ctx.rows = lines.length; ctx.full = false; /* every line, for the grid's row count */
+    ctx.total = lines.filter(function (x) { return !isTotalLine(x); }).length; /* a total line is no row of the list: not paged, not counted */
+    ctx.limit = inst.limit;
     if (ctx.limit > ctx.total) ctx.limit = inst.limit = Math.max(50, Math.min(ctx.limit, ctx.total));
     ctx.body = '';
+  }
+  function isTotalLine(item) { /* the total line a page appends: its row is flagged _total */
+    return item.group == null && !!(item.row && item.row._total);
+  }
+  /** is this item past the page of rows (from the first such row on, only a total line is still drawn) */
+  function pastPage(inst, ctx, item) {
+    if (item.group == null && !isTotalLine(item) && !remote(inst) && ctx.drawn >= ctx.limit) ctx.full = true;
+    return ctx.full && !isTotalLine(item);
   }
   /** paintList, step 7 of 10 (part 7, lines 2140-2168 of the one function): runs on, nothing here ends the call */
   function paintListStep7(inst, ctx) {
     for (var index = 0; index < ctx.items.length; index++) {
-      var it = ctx.items[index];
+      var it = ctx.items[index], totalLine = isTotalLine(it);
+      if (pastPage(inst, ctx, it)) continue;
       if (it.group != null) {
         ctx.count = 0; /* the stripe starts again under each group head */
         var shut = !!ctx.R.gcol[it.gkey],
@@ -2065,9 +2067,8 @@ ctx.limit = inst.limit;
           '</span></div>';
         continue;
       }
-      if (!remote(inst) && ctx.drawn >= ctx.limit) break;
-      ctx.drawn++;
-      var zb = ctx.count++ % 2 === 1; /* ZEBRA: the 2nd, 4th … data row of the list (or of its group) */
+      if (!totalLine) ctx.drawn++;
+      var zb = !totalLine && ctx.count++ % 2 === 1; /* ZEBRA: the 2nd, 4th … data row of the list (or of its group) */
       ctx.body += ctx.s.view === 'grid' ? rowHTML(inst, it, ctx.cols, ctx.tpl, zb) : lineHTML(inst, it, ctx.cols, zb);
     }
   }
@@ -2079,8 +2080,7 @@ ctx.limit = inst.limit;
   function paintListStep8(inst, ctx) {
     /* ctx.end starts undefined */
     if (!remote(inst) && ctx.drawn < ctx.total) ctx.end = moreControl(function (words, vars) { return T(inst, words, vars); }, inst.key, ctx.drawn, ctx.total, 50);
-    else
-      ctx.end = remote(inst)
+    else ctx.end = remote(inst)
         ? ''
         : '<div class="cbl-end" data-testid="cbl-end-' +
           esc(inst.key) +
@@ -2096,7 +2096,7 @@ ctx.limit = inst.limit;
       (ctx.s.view === 'lines' ? ' cbl-lines' : '') +
       (inst.auto ? ' cbl-fit' : '') +
       '" role="' + gridRole(inst, ctx.items) + '" aria-rowcount="' +
-      ctx.total +
+      ctx.rows +
       '">' +
       (ctx.s.view === 'grid' ? ctx.hdr : '') +
       ctx.body +
@@ -2299,7 +2299,7 @@ ctx.limit = inst.limit;
 ctx.row = entry.row;
 ctx.id = entry.id;
 var R = inst.r;
-ctx.nx = hasNext(inst);
+ctx.nx = hasNext(inst) && !(ctx.row && ctx.row._total); /* a total line opens nothing: no arrow */
 ctx.open = ctx.nx && isOpen(inst, ctx.id);
 var o = inst.o;
     ctx.cls = (o.rowClass
@@ -2410,7 +2410,7 @@ var o = inst.o;
   function lineHTMLStep1(inst, entry, cols, zebra, ctx) {
 ctx.row = entry.row;
 ctx.id = entry.id;
-ctx.nx = hasNext(inst);
+ctx.nx = hasNext(inst) && !(ctx.row && ctx.row._total); /* a total line opens nothing: no arrow */
 ctx.open = ctx.nx && isOpen(inst, ctx.id);
 ctx.o = inst.o;
 ctx.pin = cols.filter(function (item) {
@@ -2646,13 +2646,13 @@ ctx.pin = cols.filter(function (item) {
   function query(I, why, sort, now) {
     if (!remote(I)) return false;
     clearTimeout(I.qt);
-    var go = function () {
+    var send = function () {
       safe(function () {
-        I.o.remote.onQuery({ why: why || 'search', q: I.r.q, filt: JSON.parse(JSON.stringify(I.r.filt)), sort: sort || curSort(I), group: I.s.group });
+        I.o.remote.onQuery({ why: why || 'search', q: I.r.q, filt: JSON.parse(JSON.stringify(I.r.filt)), sort: sort || I.asked || curSort(I), group: I.s.group });
       });
     };
-    if (now) go();
-    else I.qt = setTimeout(go, 250);
+    if (now) send();
+    else I.qt = setTimeout(send, 250);
     return true;
   }
   function refresh(I, x) {
@@ -2664,7 +2664,7 @@ ctx.pin = cols.filter(function (item) {
         else I.o[item] = x[item];
       });
     }
-    I.nextCache = {};
+    I.nextCache = {}; if (I.asked) root.CBListParts.click.takeAsked(I); /* a server-paged list's heading waits for the rows */
     paintAll(I);
   }
   /* LOAD-ALL (VOLUME-2026-11-20): a list that holds one page of a long range declares loadAll: { incomplete(), run() → Promise }. A search or the CSV needs every row, never the page held:
@@ -2996,5 +2996,5 @@ ctx.pin = cols.filter(function (item) {
   root.CBListParts.wire.bind({ closePop: closePop, colByKey: colByKey, cssId: cssId, hasNext: hasNext, head: head, isOpen: isOpen, minW: minW, onClick: onClick, openRow: openRow, paintList: paintList, paintTools: paintTools, query: query, refocusRz: refocusRz, resetLimit: resetLimit, resize: resize, safe: safe, saveChoices: saveChoices, setQ: setQ, shownCols: shownCols, shownKeys: shownKeys, template: template, toggleRow: toggleRow, topKey: topKey, widthOf: widthOf });
   wire = root.CBListParts.wire.wire;
 
-  root.CBList = { textHas: textHas, reform: reform, isPhone: isPhone, onPhoneChange: onPhoneChange, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager, moreControl: moreControl };
+  root.CBList = { inOrder: inOrder, textHas: textHas, reform: reform, isPhone: isPhone, onPhoneChange: onPhoneChange, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager, moreControl: moreControl, injectCss: injectCss };
 })(typeof window !== 'undefined' ? window : this);

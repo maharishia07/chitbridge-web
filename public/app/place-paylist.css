@@ -1,1 +1,4 @@
-/* app/place-paylist.css — the styles of the new page "paylist" (fetched only when the word is on; app/books-places.js) */
+/* app/place-paylist.css — the styles of the new page "paylist" (fetched only when the word is on; app/books-places.js). Every rule hangs under .paylist. */
+.paylist-suppliers [data-testid="dues-title"] { font-weight: 700; font-size: 1rem; }
+.paylist-suppliers .attn-col { margin-top: 18px; }
+.paylist-held { color: var(--grey); padding: 4px 12px; }

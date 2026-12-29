@@ -26,20 +26,21 @@ function bankBandRightActHtml() {
 /** the books' opening balance (minor units) at the statement's start when the server answered it, else null */
 function bankBooksOpeningMinor() {
   const asAt = BANK_PAGE.ledgerRaw && BANK_PAGE.ledgerRaw.asat;
-  return asAt && asAt.ok ? asAt.opening_minor : null;
-}
+  return asAt && asAt.ok ? asAt.opening_minor : null; }
 /** the day the books start: the bank sheet's own read, else the Bank page's last read of it, else null */
 function booksStartOf() {
   return (typeof bkhBooksStartDay === 'function' && bkhBooksStartDay()) || BANK_PAGE.booksStart || (typeof BK !== 'undefined' && BK.lk && BK.lk.booksStart) || null;
 }
+const bankOpeningNeedsCurrency = (found, openingFacts) => !found && typeof CBBankOpening !== 'undefined' && CBBankOpening.offerNeedsCurrency(openingFacts); /* no figure only for want of a currency */
 /** { offer: { minor, date, figure, start } } when the statement's opening may be the books' opening bank balance (the rule: bank-opening-offer.js), else { offer: null }. The books' start: api GET /bank/statement-files books_start (#1629, kept by cap-bank-statements.js), else GET /periods books_start (cap-books.js) */
 function bankOpeningOffer(stated, books) {
   const saved = bankOpeningSaved();
   if (saved === undefined || saved) return { offer: null, saved: saved || null }; /* an opening already set: said, never offered again; not read yet: nothing offered yet */
+  if ((typeof bkbActing === 'function' && bkbActing()) || (typeof bankEarlierWords === 'function' && bankEarlierWords())) return { offer: null, saved: null }; /* never offered: a firm acting (the api refuses it POST /opening), or an earlier statement not in the books (the opening would be wrong) */
   const start = booksStartOf(),
     openingFacts = { statementOpeningMinor: Number(stated), booksOpeningMinor: Number(books), statementFrom: BANK_PAGE.parsed.from, lines: BANK_PAGE.parsed.lines, booksStart: start, today: bkToday(), statementCurrency: BANK_PAGE.stmtCur, booksCurrency: bkbAcctCur() },
     found = typeof CBBankOpening !== 'undefined' ? CBBankOpening.offerOf(openingFacts) : null;
-  return { needCurrency: !found && typeof CBBankOpening !== 'undefined' && CBBankOpening.offerNeedsCurrency(openingFacts), offer: found && { minor: found.minor, date: found.date, before: bankBeforeStart().count, /* ACC-510: the one count */ figure: bkbFig(found.minor, undefined), start: bkDate(found.date) } };
+  return { needCurrency: bankOpeningNeedsCurrency(found, openingFacts), offer: found && { minor: found.minor, date: found.date, before: bankBeforeStart().count, /* ACC-510: the one count */ figure: bkbFig(found.minor, undefined), start: bkDate(found.date) } };
 }
 /** the third answer pressed: the existing Opening balances page with the bank row filled; the owner sees the Difference and saves there */
 function bankOpeningUse() {
@@ -81,7 +82,7 @@ function bankOpeningRecorded(reply) {
   BANK_PAGE.openingSavedKey = null;
   if (typeof BKSH !== 'undefined') { BKSH.carried = BKSH.ctl && BKSH.ctl.carry ? BKSH.ctl.carry() : null; BKSH.ctl = null; } /* ACC-518: the statement is read again without the lines the opening holds; the answers already given go back on the lines that remain */
   toast(txf('Saved as {no}.', { no: (reply && reply.entry_no) || '' }));
-  if (typeof bankRun === 'function') bankRun();
+  if (typeof bankRun === 'function') (typeof bflGateRecorded === 'function' ? bflGateRecorded : (read) => read)(bankRun()); /* in the flow the page comes back to its step */
 }
 /**
  * W-53: lines dated BEFORE the day the shop's opening balance stands on are already in that opening (its figure is the statement's running balance at that day): they are left off the Add list and the statement's opening becomes that running balance,
@@ -123,8 +124,8 @@ function bankBeforeStart() {
 function bankAddBlocker() {
   const facts = bankOpeningFacts();
   if (!facts) return bankCheckBlocker();
-  const offer = facts.offer || null;
-  return { words: offer ? txf('First record the opening balance ({figure})', offer) : tx('First confirm this is the right bank account'), offer };
+  const offer = facts.offer || null, earlier = typeof bankEarlierWords === 'function' ? bankEarlierWords() : '';
+  return { words: earlier || (offer ? txf('First record the opening balance ({figure})', offer) : tx('First confirm this is the right bank account')), offer };
 }
 /** ACC-447: the second reason Add is held, said BEFORE the press: the statement check has a question still unanswered (a line dated after today, a line before the books start). { words: the check's own sentence, confirm: its code } or null; the Confirm button is the controller's own confirmCheck, nothing new */
 function bankCheckBlocker() {
@@ -133,8 +134,8 @@ function bankCheckBlocker() {
     item = owed.length ? ((check.items || []).filter((one) => one.code === (owed[0].code || owed[0]))[0] || null) : null;
   if (!item) return null;
   /* the books refuse a line dated in the future (POST /events: "That date is in the future.", seen on sit-x3), so confirming is only "go on with the others": it says so before the press */
-  const then = item.code === 'future_dated_lines' ? tx('The books do not take a line dated in the future, so it will not be added. Confirm to go on with the other lines.') : tx('Confirm it to go on.');
-  return { words: tx(item.why) + ' ' + then, offer: null, confirm: item.code };
+  const confirmWords = () => (item.code === 'future_dated_lines' ? tx('The books do not take a line dated in the future, so it will not be added. Confirm to go on with the other lines.') : tx('Confirm it to go on.'));
+  return { words: [tx(item.why).replace(/\s*Say why before going on\.$/, ''), /* the page has no box for a reason: the answer is the Confirm */ item.code === 'opening_not_books' && typeof bankSoRemainderWords === 'function' ? bankSoRemainderWords() : '', confirmWords()].filter(Boolean).join(' '), offer: null, confirm: item.code };
 }
 /** ACC-447: the owner of the books ticks the question the statement check asked; the statement is read again and the page paints */
 function bankConfirmCheck(code) {
@@ -225,7 +226,7 @@ function bankOpeningSaved() {
       BANK_PAGE.openingSaved = own.length ? { figure: net === null ? tx('not known') : bkbFig(Math.abs(net), undefined), date: bkDate(reply.date), day: String(reply.date || '').slice(0, 10) } : null;
       if (bankReadThroughOpening() && typeof bankExplain === 'function' && BANK_PAGE.rail) { bankExplain(); if (typeof bankBrs === 'function') bankBrs(); }
       bankPaint();
-    }).catch(function (failure) { BANK_PAGE.openingSaved = null; bkQuiet('bank-opening-saved', failure); toast(cbRefusalSaid(failure, tx('Could not be read'))); /* the saved opening could not be read: said, with the api's code */ });
+    }).catch(function (failure) { bkQuiet('bank-opening-saved', failure); toast(cbRefusalSaid(failure, bkWhy(failure))); /* not read, so it stays unknown and nothing is offered; the server's reason is said */ });
   }
   return BANK_PAGE.openingSaved;
 }
@@ -233,7 +234,7 @@ function bankOpeningSaved() {
 function bankOpeningAnswer(facts) {
   if (facts.offer) return '<button data-cbsid="BKS014-B69" type="button" class="act" data-testid="bank-opening-record" onclick="bankOpeningRecord()">' + bkbE(txf('Record {figure} as the opening balance on {start} (books start)', facts.offer)) + '</button> ' + bankReviewButton('bank-opening-use', 'Review first', 'act', 'use') + '' + (facts.offer.before ? '<span class="pe-note" data-testid="bank-opening-before">' + bkbE(txn('{count} line is dated before your books start: it is already in this figure, so it is not added again.', '{count} lines are dated before your books start: they are already in this figure, so they are not added again.', facts.offer.before)) + '</span>' : '');
   if (facts.needCurrency) return bankOpeningUnworkedHtml(true);
-  if (!facts.saved) return '';
+  if (!facts.saved || (typeof bkbActing === 'function' && bkbActing()) || (typeof bankEarlierWords === 'function' && bankEarlierWords())) return typeof bankEarlierHtml === 'function' ? bankEarlierHtml() : ''; /* View opens the Opening balances page, which a firm's seat has not; an earlier month not in the books is said instead */
   return '<span data-testid="bank-opening-saved">' + bkbE(txf('Opening balance already set: {figure} on {date}', facts.saved)) + '</span> <button data-cbsid="BKS014-B68" type="button" class="act" data-testid="bank-opening-view" onclick="bkTab(&quot;opening&quot;)">' + bkbE(tx('View')) + '</button>';
 }
 /** the warnings above a parsed statement, in the shop's words: the engine's note that a bank's format is not confirmed is for its builders, so the shop is told what to do about it; W-17: a line dated after today is said */
@@ -322,12 +323,13 @@ function bankAnswerButton(testid, label) {
 }
 /** the button of the summary: record the opening (the blocker's button, while the opening question is open) · answer the lines · sign off; '' for a reader who may do none */
 function bankSummaryButtonHtml(figures, keys) {
-  if (bkbReadOnly()) return typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
+  const signHtml = () => (typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '');
+  if (bkbReadOnly()) return signHtml();
   const record = bankSummaryRecord(); /* ACC-518: the blocker's own button, the same words the row and the Add button say */
   if (record) return record;
   if (bankBeforeDoorHtml('bank-summary-before-door')) return bankBeforeDoorHtml('bank-summary-before-door').replace('class="act bb-door"', 'class="pri bk-primary"'); /* ACC-510b: every line is before the books start: the one button is the door to the opening balance */
   if (keys.length && bkbMayAct() && !bkbSeatNoPost()) return bankAnswerButton('bank-summary-answer', bankSummaryNextWords(keys.length));
-  return figures.nil && typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : '';
+  return figures.nil || figures.explained ? signHtml() : '';
 }
 /** the sentence under the figures is drawn only when it says more than the button (lines waiting, lines before the books start); otherwise only a screen reader hears it */
 const bankSaySpoken = (waits, before, ready) => (waits || before || ready ? '' : ' sr-only');
@@ -365,14 +367,15 @@ function bankSummaryHtml(figures) {
   const parsed = BANK_PAGE.parsed, facts = bankOpeningFacts(), offer = facts && facts.offer, keys = bankTraverseKeys(), before = bankBeforeStart().count;
   const waits = bankLineCounts().waiting, ready = bkbAwaitingAdd(), sentence = [CBBankBand.goWords({ toGo: bkbToAnswer(), total: parsed.lines.length, ready, beforeWords: bankBeforeStartWords() }), waits ? txn('{count} line is waiting for the owner. Nothing is posted until the owner accepts it.', '{count} lines are waiting for the owner. Nothing is posted until the owner accepts them.', waits) : ''].filter(Boolean).join(' ');
   const mismatch = facts && !offer;
+  const barHtml = () => (bankLineCounts().inBooks ? CBBankBand.progressHtml({ total: parsed.lines.length, inBooks: bankLineCounts().inBooks }, 'bank-summary') : '');
   return (
     (facts && !bankSummaryRecord() ? bankOpeningHtml() : '') + /* the opening question stays asked (Add is held until it is answered) unless this summary's own button answers it */
     '<div class="bkt-sum card" data-testid="bank-summary"><h2 class="bkt-name sr-only" data-testid="bank-summary-account">' + bkbE(bkbAcctName() || BANK_PAGE.stmtAcct) + '</h2>' +
     '<div class="bkt-period" data-testid="bank-summary-period">' + bkbE((bkbAcctName() || BANK_PAGE.stmtAcct) + ' · ' + CBBankBand.periodText(parsed.from, parsed.to) + ' · ' + txn('{count} line', '{count} lines', parsed.lines.length)) + '</div>' +
-    (typeof bankSummaryFiguresHtml === 'function' ? bankSummaryFiguresHtml(figures) : '') + /* mock 04: three LABELLED figures, no unlabelled range */
+    (typeof bankSummaryFiguresHtml === 'function' ? bankSummaryFiguresHtml(figures) : '') + (typeof bankSoOnTheWayHtml === 'function' ? bankSoOnTheWayHtml() : '') + /* mock 04: three LABELLED figures, no unlabelled range */
     bankSummaryChipsHtml(before, mismatch) + bankSummaryHeldHtml() +
     '<p class="bkt-say' + bankSaySpoken(waits, before, ready) + '" data-testid="bank-summary-say" aria-live="polite">' + bkbE(sentence) + '</p>' +
-    (bankLineCounts().inBooks ? CBBankBand.progressHtml({ total: parsed.lines.length, inBooks: bankLineCounts().inBooks }, 'bank-summary') : '') + /* the bar says how far the answers are: not drawn at 0 */
+    barHtml() + /* the bar says how far the answers are: not drawn at 0 */
     '<div class="bkt-acts">' +
     '<button data-cbsid="BKS014-B74" type="button" class="bks-link" data-testid="bank-summary-all" onclick="bankTraverseGo(\'all\')">' + bkbE(tx('All lines')) + '</button>' +
     bankSummaryMoreHtml() + '</div>' + bankSummaryDetailsHtml(figures) + '</div>'
@@ -470,6 +473,7 @@ function bankTraverseGo(screen) {
 }
 /** the summary's button: the first line still to answer; the whole list when the sheet's controller is not there yet */
 function bankTraverseAnswer() {
+  if (typeof bwnOn === 'function' && bwnOn() && typeof bhtBankState === 'function' && bhtBankState().data) return bwnDoor(BANK_PAGE.acct, bkhMonthOf()); /* the payee list of this statement; with no statements box there is no step 2 to go to, so the one-line screen opens */
   if (!bankTraverseKeys().length) return bankTraverseGo('all');
   BANK_PAGE.lineKey = '';
   bankTraverseGo('line');

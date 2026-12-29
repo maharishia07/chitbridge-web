@@ -21,7 +21,7 @@ const check = (ok, msg) => { total++; console.log((ok ? '  ok ' : '  FAIL ') + m
 
 /** code, file, tag name, the text that follows the code in its own tag */
 const WANT = [
-  ["NET001-B01","app/network-app.js","button","type=\"button\" role=\"tab\" class=\"nw-tab' + (N.tab === item[0] ? '"],
+  ["NET001-B01","app/network-app.js","button","type=\"button\" role=\"tab\" class=\"nw-tab' + state + '\""],
   ["NET001-B02","app/network-app.js","button","type=\"button\" class=\"mx\" data-testid=\"nw-close\" aria-label=\"' + "],
   ["NET002-B01","app/network-app.js","button","type=\"button\" class=\"act\" id=\"nw_in\" data-testid=\"nw-offer-in\">'"],
   ["NET002-B02","app/network-app.js","button","type=\"button\" class=\"act quiet\" id=\"nw_outb\" data-testid=\"nw-off"],

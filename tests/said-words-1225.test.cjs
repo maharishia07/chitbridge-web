@@ -1,7 +1,7 @@
 'use strict';
 // @type: unit
 /* tests/said-words-1225.test.cjs — the same thing is said one way (the owner, 25 Dec) on the pages of the Sunday path.
- * HAND-COMPUTED  2 July 2026 reads "02 Jul 2026" (the owner, 26 Dec); an all-figures date stays 02/07; the five age words are Not due · 1–30 · 31–60 · 61–90 days · Over 90 days.
+ * HAND-COMPUTED  2 July 2026 reads "02 Jul 2026" (the owner, 26 Dec); an all-figures date stays 02/07; the five age words are Not due · 0–30 ·31–60 · 61–90 days · Over 90 days.
  * GUARD: each screen that says one of these reads CB_SAID (day-book-kind.js); the old wording typed again in that file fails here.
  * OWNS CB_SAID and CBShopTime.plainDay's proof. */
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
@@ -13,7 +13,7 @@ const ok = (n, f) => { f(); pass++; console.log('  ok   ' + n); };
 const words = vm.createContext({});
 vm.runInContext(src('day-book-kind.js'), words);
 ok('the words', () => {
-  assert.strictEqual(JSON.stringify(Object.values(words.CB_SAID.age)), JSON.stringify(['Not due', '1–30 days', '31–60 days', '61–90 days', 'Over 90 days']));
+  assert.strictEqual(JSON.stringify(Object.values(words.CB_SAID.age)), JSON.stringify(['Not due', '0–30 days', '31–60 days', '61–90 days', 'Over 90 days'])); /* 26 Dec: a bill due today stands in the first late box and is not late, so it starts at 0 */
   assert.strictEqual(words.CB_SAID.dispute, 'In dispute');
   assert.strictEqual(words.CB_SAID.ytd, 'This year to date');
   assert.strictEqual(words.CB_SAID.balanceAsAt, 'Balance as at {date}');

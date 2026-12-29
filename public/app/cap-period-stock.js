@@ -16,7 +16,7 @@ async function peStockView(body) {
   body.innerHTML =
     (ownerSeat
       ? '<div class="pe-card" data-testid="ps-form"><div class="pe-form">' +
-        peField('ps_date', 'Month end', peInput('ps_date', peMonthEnd(1), '', 'date')) +
+        peField('ps_date', 'Month end', peInput('ps_date', (typeof periodEndStockDay === 'function' && periodEndStockDay()) || peMonthEnd(1), '', 'date')) +
         peField('ps_val', 'Stock on hand, at cost', peAmt('ps_val')) +
         peField('ps_nrv', 'Worth less now? (only if lower)', peAmt('ps_nrv', '', tx('Leave empty if not'))) +
         '</div><div class="supacts">' +
@@ -82,7 +82,7 @@ async function peStockList() {
     rows: () => PE_STOCK.lines,
     id: (l) => String(l.ref) + '#' + l.i,
     rowTid: (l) => 'stock-' + l.i,
-    columns: peStockColumns(),
+    defaultCols: 'top3', columns: peStockColumns(),
     search: (l) => [l.date, l.ref, l.what].join(' '),
     sorts: [{ key: 'date', label: tx('Newest first'), cmp: (a, b) => String(b.date).localeCompare(String(a.date)) }],
     empty: { title: tx('No counts yet') }

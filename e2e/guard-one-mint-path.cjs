@@ -10,7 +10,7 @@
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
 const fs = require('fs'), path = require('path');
-const DECLARED = ['cap-readiness.js', 'cap-readiness-ai.js']; /* identical to api tests/local-supplier.test.js DECLARED */
+const DECLARED = ['cap-readiness-ai.js']; /* identical to api tests/local-supplier.test.js DECLARED */
 const dir = path.join(__dirname, '..', 'public', 'app');
 const mints = fs.readdirSync(dir).filter((file) => /^cap-.*\.js$/.test(file)).filter((file) => /api\(\s*['"]createChit['"]/.test(fs.readFileSync(path.join(dir, file), 'utf8')));
 const extra = mints.filter((file) => DECLARED.indexOf(file) < 0), stale = DECLARED.filter((file) => mints.indexOf(file) < 0);

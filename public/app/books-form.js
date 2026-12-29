@@ -12,14 +12,17 @@
 'use strict';
 (function (root) {
   var KEY = 'cb_books_form';
-  var PARTS = ['head', 'plchart', 'ledgerwin', 'ledgergroup', 'bas', 'letters', 'bs', 'daybook', 'ledgerpick', 'findings',
-    'dueslist', 'paylist', 'plmonths', 'todolist', 'doing', 'newentry', 'periodend', 'risk-credit', 'risk-cash', 'risk-operations', 'risk-market', 'risk-compliance', 'shortmenu'];
-  var DEFAULT_PARTS = []; /* what a device that never chose gets */
+  var PARTS = ['head', 'plchart', 'ledgerwin', 'ledgergroup', 'bas', 'letters', 'bs', 'daybook', 'ledgerpick', 'findings', 'bankwin',
+    'dueslist', 'paylist', 'duesrow', 'plmonths', 'todolist', 'doing', 'newentry', 'periodend', 'daybookrow', 'risk-credit', 'risk-cash', 'risk-operations', 'risk-market', 'risk-compliance', 'shortmenu', 'tbrow', 'ledgerrow',
+    'addbank', 'renew', 'risk-calendar', 'firmbank', 'compare', 'bankflow']; /* three words the preview's joins had dropped: their pages could not be switched on */
+  /* what a device that never chose gets: the one joined version (the owner, 27 Dec 2026). Not yet for everybody: risk-operations, risk-market, shortmenu */
+  var DEFAULT_PARTS = ['head', 'plchart', 'ledgerwin', 'ledgergroup', 'bas', 'letters', 'bs', 'daybook', 'ledgerpick', 'findings', 'dueslist', 'paylist', 'plmonths', 'todolist', 'doing', 'newentry',
+    'periodend', 'daybookrow', 'ledgerrow', 'tbrow', 'risk-credit', 'risk-cash', 'risk-compliance', 'renew', 'risk-calendar', 'addbank', 'duesrow', 'bankwin', 'compare', 'firmbank', 'bankflow'];
   /** the parts this device has switched on: the known words of the saved list */
   function partsOn() {
     if (typeof root.cbStoreRead !== 'function') return [];
     var saved = root.cbStoreRead(KEY, null, { where: 'books-form', root: root });
-    if (saved === null) return DEFAULT_PARTS.slice();
+    if (saved === null) return PARTS.filter(function (part) { return DEFAULT_PARTS.indexOf(part) >= 0; }); /* the classes stand in one order, however chosen */
     var named = String(saved).split(',').map(function (word) { return word.trim(); });
     return PARTS.filter(function (part) { return named.indexOf(part) >= 0; });
   }

@@ -95,7 +95,8 @@ W.run('period', async (w) => {
     return { ok: q.get('asOf') === '2026-06-30' && day === '2026-06-30', saw: 'asOf ' + q.get('asOf') + ' · "As of" box ' + day };
   });
   /* P2-13 (web #843): with the custom dates showing in the picker the days are said ONCE, there; the range line keeps only 'year to date' and the comparison. The days are read from the line and the picker's boxes. */
-  const plDays = async () => (await txt(T('pl-range'))) + ' ' + (await page.evaluate(() => ['pl_from', 'pl_to'].map((id) => (document.getElementById(id) || {}).value || '').join(' – ')));
+  /* the profit and loss's new form says the period in words on its own line (plm-period) */
+  const plDays = async () => (await txt(T('plm-period'))) + ' ' + (await page.evaluate(() => ['pl_from', 'pl_to'].map((id) => (document.getElementById(id) || {}).value || '').join(' – ')));
   await w.step('P4', 'Profit and loss: "For <from> – <to>" (a period, not "as at"), with a gross profit line (sales less cost of sales)', async () => {
     await back();
     const since = await door('pl', T('pl-table'));
@@ -107,8 +108,9 @@ W.run('period', async (w) => {
     await back();
     const since = await door('bs', T('bs-table'));
     const q = lastCall('/api/books/bs', since), rows = await txt(T('bs-table'));
-    /* the owner's screen keeps the server's own name (Net profit) and follows it with the period (bkBsLineName); "never the bare name" replaces the old "not Net profit", which was the firm painter's rename to "Profit" */
-    return { ok: q.get('asOf') === '2026-06-30' && /[Pp]rofit 1 Jul 2025 – 30 Jun 2026|[Pp]rofit .*2025.*–.*2026/.test(rows) && !/Net profit(?! .*2025)/.test(rows), saw: 'asOf ' + q.get('asOf') + ' · ' + rows.slice(0, 160) };
+    /* the sheet's new form keeps the server's own name (Net profit), says where its period starts, and heads the column with the day it ends: both ends are on the sheet, and the name never stands bare */
+    const line = (/Net profit.{0,40}/.exec(rows) || [''])[0];
+    return { ok: q.get('asOf') === '2026-06-30' && /30 Jun 2026/.test(rows) && /Net profit · from 01 Jul 2025/.test(rows) && !/Net profit(?! · from 01 Jul 2025)/.test(rows), saw: 'asOf ' + q.get('asOf') + ' · ' + line + ' · ' + rows.slice(0, 160) };
   });
   await w.step('P6', 'Who owes whom reads as at the year end (capped at the shop day, E1); Months lists the months of the chosen year only', async () => {
     await back(); await tab('dues'); const d = lastCall('/api/books/dues');
@@ -131,14 +133,14 @@ W.run('period', async (w) => {
     const url = page.url(), v = await picked();
     return { ok: /fy=2024-25|fy=2025-26/.test(url) && /^y:/.test(v), saw: url.slice(-60) + ' · control ' + v };
   });
-  await w.step('P9', 'a link with the period opens on it (?view=pl&fy=2024-25), and a month pick reads that month: "For 1 Sep 2025 – 30 Sep 2025"', async () => {
+  await w.step('P9', 'a link with the period opens on it (?view=pl&fy=2024-25), and a month pick reads that month and says both its days: 1 Sep 2025 to 30 Sep 2025', async () => {
     await page.goto(base + '/network.html?open=' + MEMBER + '&view=pl&fy=2024-25'); await page.waitForSelector('#bv_period', { timeout: 15000 }); await page.waitForTimeout(700);
     /* ONEP-2: ?view=pl is no view of the firm's page now (P&L is the owner's screen): the link still opens the firm view ON THE PERIOD, and the P&L door carries it */
     const v1 = await picked(), s1 = await door('pl', T('pl-table')), q1 = lastCall('/api/books/pl', s1); await back();
     await pick('m:2025-09-01|2025-09-30');
-    const s2 = await door('pl', T('pl-table')); await page.waitForSelector(T('pl-range'), { state: 'attached', timeout: 8000 });
+    const s2 = await door('pl', T('pl-table')); await page.waitForSelector(T('plm-period'), { state: 'attached', timeout: 8000 });
     const q2 = lastCall('/api/books/pl', s2), head = await plDays(), carried = page.url(); await back();
-    return { ok: v1 === 'y:2024-25' && q1.get('from') === '2024-07-01' && q2.get('from') === '2025-09-01' && q2.get('to') === '2025-09-30' && /Sep|2025-09-01/.test(head) && /from=2025-09-01/.test(carried), saw: v1 + ' · ' + q1.get('from') + ' · ' + q2.get('from') + ' – ' + q2.get('to') + ' · ' + head + ' · ' + carried.slice(-60) };
+    return { ok: v1 === 'y:2024-25' && q1.get('from') === '2024-07-01' && q2.get('from') === '2025-09-01' && q2.get('to') === '2025-09-30' && /1 Sep\w* 2025 to .*30 Sep\w* 2025/.test(head) && /from=2025-09-01/.test(carried), saw: v1 + ' · ' + q1.get('from') + ' · ' + q2.get('from') + ' – ' + q2.get('to') + ' · ' + head + ' · ' + carried.slice(-60) };
   });
   await w.step('X1', 'every /api/books answer the stand-in served matched the api contract (web-api.contract.json)', async () => { const [ok, saw] = C.finish(); return { ok, saw }; });
   await w.step('M1', 'fits 1366×768 and 390×844: no sideways scroll, the control stays on the screen (390: full width under the tabs)', async () => {

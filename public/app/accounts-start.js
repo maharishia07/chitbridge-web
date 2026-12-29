@@ -20,7 +20,7 @@ function wordBankUnexplained(list) {
   list.forEach((row) => {
     if (row.kind !== 'bank_unexplained' || !Array.isArray(row.items) || !row.items.length || typeof bkMoney !== 'function') return;
     if (row.items.some((line) => line.why === 'contradicted')) { const one = row.items.find((line) => line.why === 'contradicted'); row.words = CBBankTbLine.laterWords(txf, one.later_statement) + ' ' + tx('Open Bank and answer the lines, or sign off with the reason.'); return; } /* FABLE-1130C-01: no figure */
-    const several = row.items.length > 1, said = row.items.map((line) => bkMoney(line.unexplained_minor, line.currency) + (several ? ' ' + line.currency : '')).join(' · ');
+    const several = row.items.length > 1, said = row.items.map((line) => bkMoney(Math.abs(line.unexplained_minor), line.currency) + (several ? ' ' + line.currency : '')).join(' · ');
     row.words = (typeof txf === 'function' ? txf('{a} unexplained', { a: said }) : said + ' unexplained') + ' · ' + tx('Open Bank and answer the lines, or sign off with the reason.');
   });
 }
@@ -62,7 +62,7 @@ function moneyClosed() {
   if (!seat || seat.money !== false || CBBooksActing.current()) return false;
   $('nav').innerHTML = '';
   card('<div id="seat_closed" data-testid="acc-money-closed"></div>', true);
-  CBShell.readFailed($('seat_closed'), { what: '', status: 403, detail: tx('The books are for the owner and the shop’s accountant. Your login sells at the till.'), back: { href: '/', label: tx('Back to Home') } });
+  CBShell.readFailed($('seat_closed'), { what: '', status: 403, detail: tx('The books are for the owner, the shop’s accountant and people the owner gave access. Ask the owner.'), back: { href: '/', label: tx('Back to Home') } });
   return true;
 }
 /** loadFocusPopups() → the Focus popup half of the Books screens (ACC-472): cap-books-focus.js brings sheet-keys.js and focus-pop.js itself, and cap-books-lgchart.js is the Ledgers page's chart (ACC-470); loaded here so accounts.html needs no new tag */

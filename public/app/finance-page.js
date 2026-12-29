@@ -102,6 +102,7 @@ function whoPaint() {
     app: 'finance',
     host: $('shell'),
     signin: false,
+    signinAlone: true,
     avatar: {
       onSignIn: () => {
         const signinHost = $('signin-host');

@@ -92,6 +92,8 @@ ok('keyboard parity: arrow keys on the header move the box, Shift moves further,
   assert.strictEqual(grip.attributes['data-cbsid'], 'CMP069-B03');
   box.offsetWidth = 330; box.offsetHeight = 230;
   key(grip, 'ArrowLeft', true);
+  assert.strictEqual(box.style.width, '320px');
+  box.offsetWidth = 320; /* as a browser lays the painted box out; the next press starts from there */
   key(grip, 'ArrowUp', true);
   assert.deepStrictEqual([box.style.width, box.style.height], ['320px', '220px']);
   assert.ok(JSON.parse(store['cb_focus_frame:k']).width >= 320);
@@ -100,7 +102,7 @@ ok('focus-pop.js opens through the frame (90%, remembered per box) and the Close
   const pop = fs.readFileSync(path.join(__dirname, '..', 'public/app/focus-pop.js'), 'utf8');
   assert.ok(pop.includes('frame.recall(title) || frame.opening(room, level)'));
   assert.ok(pop.includes('frame.attach('));
-  assert.ok(pop.includes('wrap.querySelector(\'.fp-head button\').onclick = close'));
+  assert.ok(pop.includes('wrap.querySelector(\'.fp-head [data-cbsid="CMP069-B02"]\')') && pop.includes('closeButton.onclick = close'), 'Close is found by its code, not as the first button, and closes');
   assert.ok(pop.includes('event.target === wrap'));
 });
 ok('minimise: one press goes 90% -> 50% (aria-pressed true, state kept), the next restores 90%; movable and resizable at either size', () => {

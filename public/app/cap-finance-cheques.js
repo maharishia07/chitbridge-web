@@ -47,7 +47,7 @@ function fqKeepLoaded(loaded) {
   /* the server's rows, in its order — never this session's leftovers (bkChequeList keeps a cleared one until the page reloads) */
   CHEQUES_TAB.rows = ((loaded && loaded.cheques) || [])
     .map(function (item) {
-      return BK.cheques[item.payment_id] || bkChequeKeep(item);
+      return globalThis.BK.cheques[item.payment_id] || bkChequeKeep(item);
     })
     .filter(Boolean);
 }
@@ -59,7 +59,7 @@ async function fqLoad(quiet) {
     if (CHEQUES_TAB.api) CHEQUES_TAB.api.refresh();
   }
   try {
-    var loaded = await bkChequesLoad(); /* the workshop's own read: GET /api/books/cheques, each row kept in BK.cheques (the steps read it there) */
+    var loaded = await bkChequesLoad(); /* the workshop's own read: GET /api/books/cheques, each row kept in globalThis.BK.cheques (the steps read it there) */
     if (generation !== CHEQUES_TAB.gen) return;
     fqKeepLoaded(loaded);
     CHEQUES_TAB.state = 'ready';
@@ -175,11 +175,11 @@ function fqSave(btn) {
 
 /* ── Remind me: a follow-up on the party, due on the cheque's date (overdue: due today), through CB CRM's own route ── */
 function fqRemindMe(id, btn) {
-  var cheque = BK.cheques[id],
+  var cheque = globalThis.BK.cheques[id],
     postDated = CHEQUES_TAB.pdc[id];
   if (!cheque || !postDated || !cheque.party_id) return;
   var what =
-    tx('Deposit cheque') + ' ' + (cheque.cheque_no || '') + ' · ' + bkMoney(cheque.amount_minor, cheque.currency || fqCur()) + ' · ' + bkPartyLabel(cheque.party_id, cheque.name);
+    tx('Deposit cheque') + ' ' + (cheque.cheque_no || '') + ' · ' + bkMoneyShown(cheque.amount_minor, cheque.currency || fqCur()) + ' · ' + bkPartyLabel(cheque.party_id, cheque.name);
   var dueAt = postDated.state === 'not_yet' ? postDated.cheque_date : (CHEQUES_TAB.r && CHEQUES_TAB.r.asOf) || postDated.cheque_date;
   return CBAction.run(
     btn,
@@ -200,7 +200,7 @@ function fqRemindMe(id, btn) {
 }
 /** flip the ROW's reminder cell — never the view */
 function fqRepaint(id) {
-  var c = BK.cheques[id];
+  var c = globalThis.BK.cheques[id];
   if (!c) return;
   var cell = document.querySelector('[data-testid="fq-due-' + id + '"]');
   if (cell) cell.innerHTML = fqDueCell(c);
@@ -370,7 +370,7 @@ function fqNextHTML(cheque) {
 }
 /** the text a search on the Cheques list looks in: name, cheque number, bank, status and the amount as shown */
 function fqSearchText(c) {
-  return [c.name, c.cheque_no, c.cheque_bank, c.status, bkMoney(c.amount_minor, c.currency || fqCur())].join(' ');
+  return [c.name, c.cheque_no, c.cheque_bank, c.status, bkMoneyShown(c.amount_minor, c.currency || fqCur())].join(' ');
 }
 /** how the Cheques list is set up: its rows, columns, states, grouping, search, sorts and filters */
 function fqListConfig() {

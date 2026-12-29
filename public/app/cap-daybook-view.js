@@ -262,7 +262,7 @@
   function journalPaint(host, data) {
     state.journalRows = journalRows(data.entries || []);
     if (state.journalApi) { state.journalApi.refresh(); return; }
-    state.journalApi = root.CBList.mount(host, { key: 'daybook-journal', t: root.tx, view: 'grid', fill: false, rows: function () { return state.journalRows; }, id: function (row) { return row.id; }, rowTid: function (row) { return 'db-jrow-' + row.id; }, columns: function () { return journalColumns(data.currency); }, defaultCols: ['date', 'entry', 'account', 'debit', 'credit'] });
+    state.journalApi = root.CBList.mount(host, { key: 'daybook-journal', toprow: topRow() /* the list is hidden in this view: the dropdown that leads back stands in the journal's own line */, t: root.tx, view: 'grid', fill: false, rows: function () { return state.journalRows; }, id: function (row) { return row.id; }, rowTid: function (row) { return 'db-jrow-' + row.id; }, columns: function () { return journalColumns(data.currency); }, defaultCols: ['date', 'entry', 'account', 'debit', 'credit'] });
   }
   /** Journal mode: the list of entries is hidden and the journal list stands under the switch; any other mode shows the entries again. Called on every page change, it repaints only when the entries read changed */
   function journal() {
@@ -275,7 +275,26 @@
     host.setAttribute('data-mark', entriesMark(data));
     journalPaint(host, data);
   }
-  /** the two controls and the strip, drawn once above the list */
+  /** the Day book's one line of controls: the switch part 'daybookrow', on a screen wider than a phone, with both row files loaded */
+  function oneRow() {
+    return typeof root.bookForm === 'function' && root.bookForm('daybookrow') && !phone() && !!root.CBTopRow && !!root.CBListTopRow;
+  }
+  /** "View as" as a dropdown of the top row, named by the chosen view */
+  function viewMenu() {
+    var choices = MODES.map(function (item) { return [item[0], root.tx(item[1])]; });
+    return { key: 'viewas', label: root.tx('View as'), value: mode(), options: choices, testid: 'db-viewas', plain: true };
+  }
+  /** what the list is given for its top row; nothing when the page keeps its row of view words */
+  function topRow() {
+    return oneRow() ? { sortInFilters: true /* the heads sort, and Filters lists the orders */, menus: function () { return [viewMenu()]; }, pick: function (key, value) { setMode(value); } } : null;
+  }
+  /** the row of view words above the list; '' when the views are a dropdown in the list's own line */
+  function switchHTML() {
+    if (oneRow()) return '';
+    return '<span class="dbv-lab">' + root.esc(root.tx('View as')) + '</span> ' +
+      root.bkSwitchHTML(MODES.map(function (item) { return [item[0], item[1]]; }), mode(), 'bkDvSetMode', 'db-viewas'); /* the one row-of-words switch (cap-books-taccount.js): a press works the first time, no list to open */
+  }
+  /** the view switch and the strip, drawn once above the list */
   function mount(host) {
     if (!host || !root.BK || !root.BK.dv) return;
     sheet();
@@ -283,8 +302,7 @@
     state.ledger = '';
     state.journalApi = null; /* the tab was drawn again: the old journal list went with its page */
     state.host = host;
-    host.innerHTML = '<span class="mut" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + '<span class="dbv-lab">' + root.esc(root.tx('View as')) + '</span> ' +
-      root.bkSwitchHTML(MODES.map(function (item) { return [item[0], item[1]]; }), mode(), 'bkDvSetMode', 'db-viewas') + /* the one row-of-words switch (cap-books-taccount.js): a press works the first time, no list to open */
+    host.innerHTML = '<span class="mut" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + switchHTML() + /* the one row-of-words switch (cap-books-taccount.js): a press works the first time, no list to open */
       '<span class="sub" data-testid="db-ledger-strip" style="font-size:var(--fs-1)"></span></span>';
     root.bkDvSetMode = setMode;
     journal();
@@ -319,9 +337,9 @@
   /** the three columns the form adds: both sides by name, then the one amount */
   function columns(currency) {
     var accountColumn = function (key, label, field, testid) {
-      return { key: key, label: root.tx(label), prio: 1, keep: true, html: true, w: 200, maxw: 200, minw: 120, cell: function (entry) { return sideHTML(entry, field, testid); }, value: function (entry) { return side(entry, field).name; } };
+      return { key: key, label: root.tx(label), prio: 1, keep: true, html: true, w: oneRow() ? 110 : 200, maxw: oneRow() ? 110 : 200, minw: oneRow() ? 90 : 120, cell: function (entry) { return sideHTML(entry, field, testid); }, value: function (entry) { return side(entry, field).name; } };
     };
-    var amount = { key: 'amount', label: root.tx('Amount'), prio: 1, num: true, keep: true, html: true, w: 92, sort: 'amount', cell: function (entry) { var total = root.dayBookTotal(entry); return '<span data-testid="db-amount-' + root.esc(entry.entry_no) + '">' + (total == null ? '' : plain(total, currency)) + '</span>'; } };
+    var amount = { key: 'amount', label: root.tx('Amount') + (oneRow() ? ' ' + currency : ''), /* the currency once, in the head */ prio: 1, num: true, keep: true, html: true, w: 92, sort: 'amount', cell: function (entry) { var total = root.dayBookTotal(entry); return '<span data-testid="db-amount-' + root.esc(entry.entry_no) + '">' + (total == null ? '' : plain(total, currency)) + '</span>'; } };
     return [accountColumn('dracc', 'Debit a/c', 'dr_minor', 'db-dracc'), accountColumn('cracc', 'Credit a/c', 'cr_minor', 'db-cracc'), amount];
   }
   /** the month's heading says how many entries it holds (the server's count); day and week keep their own figures */
@@ -337,14 +355,21 @@
   function proof(byKey) {
     var chips = ['evidence', 'mark', 'flag'].filter(function (key) { return byKey[key]; }).map(function (key) { return byKey[key]; });
     if (!chips.length) return [];
-    var width = 132; /* the "Reversal" chip's width; the account names get the rest of the room */
+    var width = oneRow() ? 96 : 132; /* the "Reversal" chip's width; the account names get the rest of the room */
     return [Object.assign({}, chips[0], { prio: 1, keep: true, w: width, maxw: width, minw: width, html: true, cell: function (entry) { return '<span class="dbr-proof">' + chips.map(function (chip) { return chip.cell(entry); }).join('') + '</span>'; } })];
+  }
+  /** the bill's number in the opened entry, as the link that opens its sheet, at every width (cap-books.js bkDvNextCell): a narrow list drops the Document column */
+  function billLine(entry) {
+    var source = entry.source || {}, tid = 'db-src-open-' + entry.entry_no, day = source.kind === 'day';
+    if (day ? !(source.bills && source.bills.length) : !source.chit_id) return ''; /* nothing to open: no line */
+    var link = day ? root.bkDayBillsLink(source, tid) : root.bkBillPart(source, tid);
+    return link ? '<div class="sub" data-testid="db-open-doc">' + root.esc(root.tx(root.docWordOfSide(''))) + ' · ' + link + '</div>' : '';
   }
   /** the declared list, redrawn as one row an entry; its own saved columns and grouping (key 'daybook-rows'), so the old view's choices do not fold into it */
   function options(declared, currency) {
-    var byKey = {}, what = { key: 'desc', label: root.tx('What'), prio: 1, stretch: true, minw: 110, maxw: root.innerWidth < 1300 ? 160 : 0 /* narrower windows: "What" is cut before the account names are */, html: true, cell: function (entry) { return '<span class="dbr-what" title="' + root.esc([reason(entry), entry.entry_no, root.bkPostedByText && root.bkPostedByText(entry)].filter(Boolean).join(' · ')) + '">' + headLine(entry, true) + '<span class="dbr-no">' + root.esc(entry.entry_no || '') + '</span></span>'; }, value: function (entry) { return reason(entry); } };
+    var byKey = {}, what = { key: 'desc', label: root.tx('What'), prio: 1, stretch: true, minw: oneRow() ? 170 : 110, maxw: !oneRow() && root.innerWidth < 1300 ? 160 : 0 /* narrower windows: "What" is cut before the account names are */, html: true, cell: function (entry) { return '<span class="dbr-what" title="' + root.esc([reason(entry), entry.entry_no, root.bkPostedByText && root.bkPostedByText(entry)].filter(Boolean).join(' · ')) + '">' + headLine(entry, true) + '<span class="dbr-no">' + root.esc(entry.entry_no || '') + '</span></span>'; }, value: function (entry) { return reason(entry); } };
     declared.columns.forEach(function (column) { byKey[column.key] = column; });
-    var date = Object.assign({}, byKey.date, { w: 104, maxw: 104, minw: 100, keep: true });
+    var date = Object.assign({}, byKey.date, { w: 136, maxw: 136, minw: 136 /* the cell holds the row arrow too: 104 put the date into WHAT */, keep: true });
     var shown = [date, what].concat(columns(currency), proof(byKey));
     var taken = { date: 1, desc: 1, debit: 1, credit: 1, amount: 1, evidence: 1, mark: 1, flag: 1 };
     var total = root.BK && root.BK.dv && root.BK.dv.r ? root.BK.dv.r.total : null;
@@ -360,5 +385,5 @@
   root.CBDayRows = { on: on, side: side, options: options };
   /* the page declares its Day book once (cap-books.js bkDvMount); the one-row form is asked for at each mount of it */
   if (root.CBList && root.CBList.reform) root.CBList.reform('daybook', function (declared) { return on() ? options(declared, root.BK.dv.r.currency) : declared; });
-  root.CBDayView = { journalRows: journalRows, mount: mount, gist: gist, html: html, filter: filter, rows: rows, follow: follow, askLine: askLine, classLine: classLine, mode: mode, view: view, markCut: markCut, onTap: onTap, tableCols: tableCols, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
+  root.CBDayView = { topRow: topRow, journalRows: journalRows, mount: mount, gist: gist, html: html, filter: filter, rows: rows, follow: follow, askLine: askLine, classLine: classLine, mode: mode, view: view, markCut: markCut, onTap: onTap, tableCols: tableCols, billLine: billLine, defaultCols: defaultCols, dayFig: dayFig, reason: reason, plain: plain, modes: MODES, ledgers: ledgers, touches: touches };
 })(typeof window !== 'undefined' ? window : globalThis);

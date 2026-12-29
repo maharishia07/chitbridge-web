@@ -16,6 +16,9 @@
  * Figures cited from the walker's knowledge, not looked up in this round: cb-country to cite-check before a requirement is written.
  */
 /** the country's branch-code rule: helpers.js bankBranchRule (the pack's own first, else the one table); null = a free, neutral 'Branch code' */
+/** one home each, also for "Add a bank account" and the Bank page: the last-four box and the words for a shop with no bank ledger */
+const bankLast4Field = (id, value) => peField(id, 'Last 4 digits of the account number', peInput(id, value, '', 'text', ' maxlength="4" inputmode="numeric" autocomplete="off"'));
+const bkbNoBankWords = () => tx('There is no bank ledger yet. Add one under Shop ledgers.');
 const bkbBranchRule = () => bankBranchRule(bkbCountry());
 const bkbBranchWords = () => {
   const rule = bkbBranchRule();
@@ -37,7 +40,7 @@ function bankDetailsOpen() {
     bodyStyle: 'display:flex;flex-direction:column;gap:8px',
     body: peField('bk_dbank', 'Bank', peInput('bk_dbank', held.bank, '', 'text', ' maxlength="60" autocomplete="off"')) +
       peField('bk_dbranch', words[0], peInput('bk_dbranch', held.branch, tx('For example') + ' ' + ((bkbBranchRule() || {}).example || ''), 'text', ' maxlength="20" autocomplete="off"')) +
-      peField('bk_dlast4', 'Last 4 digits of the account number', peInput('bk_dlast4', held.last4, '', 'text', ' maxlength="4" inputmode="numeric" autocomplete="off"')) +
+      bankLast4Field('bk_dlast4', held.last4) +
       '<div class="pe-note">' + bkbE(tx('Only the last four digits are kept, so a statement that carries the account number can be checked against this account. Nothing here is sent anywhere.')) + '</div><div id="bk_dout" class="pe-slot"></div>',
     footerHtml: '<button data-cbsid="BKS014-B29" type="button" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button><button data-cbsid="BKS014-B28" type="button" class="pri" data-testid="bank-details-save" onclick="bankDetailsSave()">' + bkbE(tx('Save')) + '</button>'
   });
@@ -59,6 +62,7 @@ function bankDetailsSave() {
   const refusal = bankDetailsRefusal(branch, last4);
   if (refusal) return refuse(refusal);
   bkbSave('acctdetails:' + (BANK_PAGE.stmtAcct || BANK_PAGE.acct), { bank, branch, last4 });
+  if (typeof bhdSend === 'function') bhdSend(BANK_PAGE.stmtAcct || BANK_PAGE.acct, last4, true);
   if (typeof BKSH !== 'undefined') BKSH.ctl = null; /* the statement is checked again with the number */
   closeModal();
   if (typeof bkshPrime === 'function') bkshPrime().then(() => bankPaint()).catch((failure) => bkQuiet('bank-details', failure));

@@ -1417,18 +1417,18 @@ async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
           }, 90000)
         : null;
       try {
-        res = await fetch(url, {
+        const send = (resend) => fetch(url, {
           signal: _ac ? _ac.signal : undefined,
           method: ep.m,
           cache: 'no-store',
           headers: {
             'Content-Type': 'application/json',
-            'X-Request-Id': _rid,
-            ...(idemKey ? { 'Idempotency-Key': idemKey } : {}),
-            ...(SESSION.token ? { Authorization: 'Bearer ' + SESSION.token } : {}), ...actingHeaders() /* ACC-176b: a page acting for a store names it on every request */
+            'X-Request-Id': resend && resend.second ? _rid + 'b' : _rid,
+            ...(idemKey && !(resend && resend.second) ? { 'Idempotency-Key': idemKey } : {}),
+            ...(SESSION.token && !(resend && resend.noToken) ? { Authorization: 'Bearer ' + SESSION.token } : {}), ...actingHeaders() /* ACC-176b: a page acting for a store names it on every request */
           },
           body: body ? JSON.stringify(body) : undefined
-        }).then((answer) => settleAttempt(ep, attempt, answer));
+        }); /* one gate: the trouble maker, when a test server loaded it, disturbs the call here */ res = await (window.CBTrouble ? window.CBTrouble.around(key, send, body) : send()).then((answer) => settleAttempt(ep, attempt, answer));
       } finally {
         if (_to) clearTimeout(_to);
       }

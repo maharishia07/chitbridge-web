@@ -1,0 +1,63 @@
+/* app/bank-signoff-other.js — Sign off and the statements that are not on the page: another kept statement of the same month, of an earlier or same start, with lines to answer holds the sign-off, and a refused sign-off stays readable.
+ * ID        BKS014
+ * OWNS      bankOtherFiles · bankOtherWords (why Sign off is held) · bankSignExtraHtml (those words with the press that reads that statement, and a refusal the server sent) · bankSignRefused
+ * CALLED BY cap-bank-store.js (bankStoreSignDisabled · bankStoreSignControl · bankStoreSignOff), each asking typeof first
+ * FLOW      the kept files of the month (the server's open_lines) ──▶ the other statements with lines to answer ──▶ Sign off greyed with words; a refused POST stays on the page
+ * ⭐ NOTHING IS COUNTED HERE: the lines are the server's own count of each kept file (open_lines); which files run over a month is bkcFilesOver (cap-bank-chart.js).
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * OWNER     cb-finance
+ * RISK      money (a month signed over lines nobody answered)
+ */
+'use strict';
+/** the months a statement touches, 'YYYY-MM' */
+function bankMonthsOf(from, to) {
+  const months = [], last = String(to || from || '').slice(0, 7);
+  let month = String(from || to || '').slice(0, 7);
+  while (month && month <= last && months.length < 36) {
+    months.push(month);
+    const year = Number(month.slice(0, 4)), number = Number(month.slice(5, 7));
+    month = number === 12 ? year + 1 + '-01' : year + '-' + String(number + 1).padStart(2, '0');
+  }
+  return months;
+}
+/** the other unsigned statements of the shown one's months, of an earlier or same start (a later one waits its turn: 25th-to-24th statements would else lock each other), with lines to answer or never counted */
+function bankOtherFiles() {
+  const view = bankStoreState.view || {}, code = view.stmtAcct || view.acct;
+  const account = code && typeof bkhAccountByCode === 'function' && typeof bkcFilesOver === 'function' ? bkhAccountByCode(code) : null;
+  if (!account) return [];
+  const shown = typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : '', found = new Map();
+  bankMonthsOf(view.from, view.to).forEach((month) => bkcFilesOver(account, month).forEach((file) => {
+    const onPage = shown ? file.id === shown : file.period_from === view.from && file.period_to === view.to; /* the dates tell it only when the page holds no id: a twin with other lines still holds */
+    const notLater = String(file.period_from || '').slice(0, 10) <= String(view.from || '').slice(0, 10);
+    if (!onPage && notLater && (file.open_lines > 0 || file.open_lines === null)) found.set(file.id, file);
+  }));
+  return Array.from(found.values());
+}
+/** one of them, in the answer step's own words */
+function bankOtherSaid(file) {
+  const span = { from: bkDate(file.period_from), to: bkDate(file.period_to) };
+  return file.open_lines === null ? txf('Another statement of this month is not counted yet: {from} to {to}.', span)
+    : txn('Another statement of this month has {count} line to answer: {from} to {to}.', 'Another statement of this month has {count} lines to answer: {from} to {to}.', file.open_lines, span);
+}
+const bankOtherWords = () => bankOtherFiles().map(bankOtherSaid).join(' ');
+/** a sign-off the server refused, for the account and period still on the page; '' when none */
+function bankRefusedHtml() {
+  const held = bankStoreState.refused, view = bankStoreState.view || {};
+  if (!held || held.account !== (view.stmtAcct || view.acct) || held.to !== view.to) return '';
+  return '<p class="pe-bad" role="alert" data-testid="bank-signoff-refused"' + (held.code ? ' data-cb-error-code="' + bksE(held.code) + '"' : '') + '><b>' + bksE(tx('This month was not signed off.')) + '</b> ' + bksE(held.words) + '</p>';
+}
+/** under the Sign off button: why another statement holds it, with the press that reads it, and the last refusal */
+function bankSignExtraHtml() {
+  const press = typeof bflReadOther === 'function';
+  return bankOtherFiles().map((file) => '<p class="pe-warn" role="status" data-testid="bank-signoff-why-other">' + bksE(bankOtherSaid(file)) +
+    (press ? ' <button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-signoff-other-read" data-file="' + bksE(file.id) + '" onclick="bflReadOther(this)">' + bksE(tx('Answer that statement')) + '</button>' : '') + '</p>').join('') + bankRefusedHtml();
+}
+/** the server said no: kept, put under the button that was pressed (the short message lies under an open window and goes away), and said as before */
+function bankSignRefused(btn, body, words, failure) {
+  bankStoreState.refused = { account: body.account, to: body.period_to, words: String((failure && failure.message) || words), code: (failure && failure.code) || '' };
+  if (btn && btn.isConnected && btn.getAttribute('role') !== 'menuitem') {
+    Array.from(btn.parentNode.querySelectorAll('[data-testid="bank-signoff-refused"]')).forEach((node) => node.remove());
+    btn.insertAdjacentHTML('afterend', bankRefusedHtml());
+  } else bankStorePaintLine(); /* pressed from the More menu: the menu is shut, the words go under the button on the page */
+  toast(words);
+}

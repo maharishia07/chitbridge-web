@@ -21,9 +21,9 @@ const check = (ok, words) => { console.log((ok ? '  ok ' : '  FAIL ') + words); 
 
 /** page -> the file that holds its code, the owner and CARD its header must name, and whether it paints a signed-out pane */
 const PAGES = {
-  'authority-forms': { owner: 'cb-finance', card: '16-finance/authority-forms', shape: /CBFrame\.mount\(\{ app: 'documents'/, signIn: "signInAbove(el('app'), 'forms-signin')" },
+  'authority-forms': { owner: 'cb-finance', card: '16-finance/authority-forms', shape: /CBFrame\.mount\(\{ app: 'documents'/, signIn: null }, /* signed out the sign-in stands alone (page-frame.js, e2e/signed-out-alone.cjs) */
   intake: { owner: 'cb-connect', card: '22-channels-capture-and-messaging', shape: /async function doLogin\(/, signIn: null },
-  'know-your-business': { owner: 'cb-compliance', card: '28-platform-and-operations/know-your-business', shape: /CBFrame\.mount\(\{ app: 'kyb'/, signIn: "signInAbove(el('app'), 'kyb-signin')" }
+  'know-your-business': { owner: 'cb-compliance', card: '28-platform-and-operations/know-your-business', shape: /CBFrame\.mount\(\{ app: 'kyb'/, signIn: null }
 };
 for (const [page, want] of Object.entries(PAGES)) {
   const html = read(page + '.html'), file = 'app/' + page + '-page.js', text = read(file);

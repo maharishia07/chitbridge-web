@@ -132,8 +132,10 @@ W.run('compare', async (w) => {
     await page.click('[data-testid="cmp-open-4000"]');
     await page.waitForSelector('[data-testid="bk-lt"]', { timeout: 15000 }); await page.waitForTimeout(800);
     const head = await page.evaluate(() => { const p = document.getElementById('lt_pane'); return p ? p.innerText.replace(/\s+/g, ' ').slice(0, 160) : ''; });
+    /* the ledger's name stands in the heading, on screen: as its words, or in the box that also picks another ledger (a box's value is not part of the page's text) */
+    const name = await page.evaluate(() => { const box = document.querySelector('#bk_lt .cbl-title [data-testid="lp-box"]'), words = box || document.querySelector('#bk_lt .cbl-title h1'); const seen = words ? words.getBoundingClientRect() : null; return words && seen.width > 0 && seen.height > 0 ? (box ? box.value : words.innerText) : ''; });
     const hash = await page.evaluate(() => location.hash);
-    return { ok: hash === '#ledgers' && /Sales/.test(head) && RIG.X.T.entries.length === entriesBefore, saw: hash + ' · ' + head + ' · entries ' + entriesBefore + ' → ' + RIG.X.T.entries.length };
+    return { ok: hash === '#ledgers' && /Sales/.test(name) && RIG.X.T.entries.length === entriesBefore, saw: hash + ' · name "' + name + '" · ' + head + ' · entries ' + entriesBefore + ' → ' + RIG.X.T.entries.length };
   });
   await w.step('C5', 'Download CSV -> the server\'s file: every line with the why', async () => {
     await open();

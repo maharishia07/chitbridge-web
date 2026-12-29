@@ -25,8 +25,8 @@
   var OPEN = { waiting_review: 1, waiting_accept: 1, open: 1 };
   /** the owner accepts work that is reviewed or not (DECISIONS.md 1736; api acceptableFirst), so a row still waiting for review is offered Accept as well, with its review state in words beside it */
   var OWNER_ACCEPTS = { waiting_review: 1, waiting_accept: 1 };
-  /** the ONE "may accept" test: the owner, on a row still open (reviewed or not); the row button and the bulk accept both read it, a firm person never */
-  function mayAccept(owner, r) { return !!owner && OWNER_ACCEPTS[r.state] === 1; }
+  /** the ONE "may accept" test: the owner, on a row still open (reviewed or not) whose figures are shown; the row button and the bulk accept both read it, a firm person never */
+  function mayAccept(owner, r) { return !!owner && !r.cost_hidden && OWNER_ACCEPTS[r.state] === 1; }
   var view = { host: null, o: {}, queue: 'team', rows: [], total: 0, why: null, unclear: null };
 
   function words(s) {
@@ -46,8 +46,10 @@
   function storeName() {
     return root.CBBooksActing.current().store.name;
   }
+  /** the amount as the page says it: the figure; "hidden" when the server took the figures off this row (cost_hidden); a dash when the row has none */
   function figure(row) {
-    return row.total_minor == null ? '—' : root.CBBooksActing.figure(row.total_minor, row.currency);
+    if (row.total_minor != null) return root.CBBooksActing.figure(row.total_minor, row.currency);
+    return row.cost_hidden ? words('hidden') : '—';
   }
   /** R19: a row is named by what a person would call it (the narration or reason it carries), never by the client's own reference */
   function nameOf(row) {
@@ -201,7 +203,13 @@
       { id: 'review', tid: 'ba-review', label: words('Mark reviewed'), when: function (r) { return !owner && r.state === 'waiting_review'; }, run: askReview },
       { id: 'accept', tid: 'ba-accept', label: words('Accept'), when: function (r) { return mayAccept(owner, r); }, run: function (r) { askAccept([r]); } },
       { id: 'back', tid: 'ba-back-row', label: words('Send back'), when: function (r) { return !!OPEN[r.state]; }, run: openSendBack }
-    ];
+    ].map(notOnHidden);
+  }
+  /** nothing is marked reviewed unseen: on a row whose figures the server took off (cost_hidden) Review is not offered */
+  function notOnHidden(action) {
+    if (action.id !== 'review') return action;
+    var offered = action.when;
+    return Object.assign({}, action, { when: function (r) { return !r.cost_hidden && offered(r); } });
   }
   function paintRows(host) {
     view.o.mountList(host, {
@@ -215,7 +223,7 @@
       rowTid: function (row) {
         return 'ba-row-' + row.action_id;
       },
-      columns: columns(),
+      defaultCols: 'top3', columns: columns(),
       actions: actionsFor(),
       bulk: view.o.mode === 'owner' && view.queue === 'accept' ? [{ id: 'accept', label: words('Accept'), run: function (picked) { askAccept(picked.filter(function (r) { return mayAccept(view.o.mode === 'owner', r); })); } }] : undefined,
       search: function (row) {
@@ -309,7 +317,7 @@
   }
   /** one write per action, in turn, each with the total and currency its own row carries; a refusal on one never stops the rest being tried */
   function acceptEach(rows) {
-    var done = { ok: 0, failed: [] };
+    var done = { ok: 0, failed: [], unanswered: [] };
     return rows.reduce(function (chain, row) {
       return chain.then(function () {
         return api('actionsAccept', { params: { id: row.action_id }, headers: Object.assign({ 'Idempotency-Key': attemptKey(row) }, root.CBBooksActing.headers()), body: root.CBBooksActing.body({ body_hash: row.body_hash, total_minor: row.total_minor, currency: row.currency }) }).then(
@@ -320,7 +328,8 @@
           function (failure) {
             if (failure.status && failure.status < 500) delete row.accept_key; /* an answer ends the attempt; a lost answer or a 5xx keeps the key for the retry of THIS press */
             if (failure.status === 401) throw failure;
-            done.failed.push(kindWords(row) + ': ' + failure.message);
+            if (noAnswer(failure)) done.unanswered.push(row);
+            else done.failed.push(kindWords(row) + ': ' + failure.message);
           }
         );
       });
@@ -328,9 +337,35 @@
       return done;
     });
   }
+  /** no answer (none came, a 5xx, or the first send still running): the action may be posted, so it is never counted as not posted */
+  function noAnswer(failure) {
+    return !failure.status || failure.status >= 500 || failure.code === 'IDEMPOTENCY_IN_PROGRESS';
+  }
+  /** each unanswered action is asked for by itself: posted only when the server says its state is accepted. Gone from the list is not enough (it may be sent back), and a failed read stays unknown */
+  function settleUnanswered(done) {
+    var still = [];
+    var asked = done.unanswered.map(function (row) {
+      return api('actionsGet', { params: { id: row.action_id } }).then(
+        function (one) {
+          if (one && one.state === 'accepted') done.ok++;
+          else still.push(row);
+        },
+        function () { still.push(row); }
+      );
+    });
+    return Promise.all(asked).then(function () {
+      done.unanswered = still;
+      return done;
+    });
+  }
+  /** the sentence for the ones still without an answer, '' when none */
+  function unansweredWords(count) {
+    if (!count) return '';
+    return ' ' + count + ' ' + words(count === 1 ? 'got no answer: it may already be posted. Look at the list before you enter it again.' : 'got no answer: they may already be posted. Look at the list before you enter them again.');
+  }
   function outcomeWords(done) {
     var text = done.ok + ' ' + words(done.ok === 1 ? 'action accepted and posted.' : 'actions accepted and posted.');
-    return done.failed.length ? text + ' ' + done.failed.length + ' ' + words('not posted') + ': ' + done.failed.join(' ') : text;
+    return (done.failed.length ? text + ' ' + done.failed.length + ' ' + words('not posted') + ': ' + done.failed.join(' ') : text) + unansweredWords(done.unanswered.length);
   }
   /** the entry the owner is about to post, from the server's own preview of the action's body (nothing written): date, narration, each line, the total; the body's own words when the preview cannot be read */
   function entryHtml(row, seen) {
@@ -367,7 +402,9 @@
           out: 'ba_out',
           outcome: function (done) {
             reload().then(function () {
-              showOutcome(outcomeWords(done), done.failed.length ? 'error' : 'ok');
+              return settleUnanswered(done);
+            }).then(function (settled) {
+              showOutcome(outcomeWords(settled), settled.failed.length || settled.unanswered.length ? 'error' : 'ok');
             });
           }
         }

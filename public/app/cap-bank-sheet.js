@@ -12,12 +12,12 @@
 const bkshBook = () => BANK_PAGE;
 /** the shop's own login (the page's isOwner: a co-assist is not the owner); false where the page has none */
 const bkshIsOwner = () => typeof isOwner === 'function' && isOwner() && !(typeof bkReadOnlySeat === 'function' && bkReadOnlySeat()); /* W15-71: an auditor's seat never reads as the owner */
-const BKSH = { regSaid: '', answersSaid: '', ctl: null, ui: null, row: null, key: '', taxRegistered: null, inputCredit: null, gstBasis: null, posting: false, said: null, refs: null };
+const BKSH = { regSaid: '', answersSaid: '', ctl: null, ui: null, row: null, key: '', taxRegistered: null, inputCredit: null, gstBasis: null, posting: false, said: null, refs: null }; /** the one way another file reads it */ function bkshNow() { return BKSH; }
 /** the statement the answers belong to: the account and the file's hash; the controller (and every answer on it) is kept for this key, so closing the sheet never loses them */
 const bkshKey = () => String(bkshBook().stmtAcct || bkshBook().acct) + ':' + ((bkshBook().file && bkshBook().file.hash) || '');
 /** the engine parts the sheet needs, or null when the page did not load them */
 function bkshEngine() {
-  const parts = { recon: window.CBBankRecon, project: window.CBBankProject, entry: window.CBBankEntry, statementCheck: window.CBBankStatementCheck };
+  const parts = { recon: window.CBBankRecon && Object.assign({}, window.CBBankRecon, { parse: (text, options) => CBBankPreviewCheck.parse(window.CBBankRecon, text, options) }), project: window.CBBankProject, entry: window.CBBankEntry, statementCheck: window.CBBankStatementCheck };
   return parts.recon && parts.project && parts.entry ? parts : null;
 }
 /** the shop's bank ledger as the preview reads it: every line carries its currency; read again after a post through bankLedger */
@@ -38,11 +38,6 @@ function bkshParties() {
   if (all.length) return all.filter((item) => item.id && item.name);
   const known = (bkshBook().rail && bkshBook().rail.parties) || [];
   return known.map((item) => ({ id: item.party_id, name: item.name || '', kind: item.kind || item.role || undefined })).filter((item) => item.id && item.name);
-}
-/** the shop's own bank-group ledgers other than this statement's (a savings account it added): the 'moved between my own accounts' answer may name them; the engine knows the pack's own already */
-function bkshOwnAccounts() {
-  const own = String(bkshStatementAccount().code || bkshBook().acct);
-  return bkbBanks(bkshBook().accts || []).filter((item) => String(item.code) !== own).map((item) => ({ code: String(item.code), name: item.name })).concat(bkshOwnLedgers());
 }
 /** the ledger account that already has this name — the same name twice would be refused: the one that is there is the one meant; undefined when none */
 function bkshAccountNamed(known, name) {
@@ -151,11 +146,12 @@ function bkshIsOwnSignedFile(row, viewedHash) {
 /** the carried figures the statement check compares: this account, the books' balance before the statement (the ledger read, never summed here), the reconciled statements and the posted feed */
 function bkshCheckInput() {
   const acct = bkshStatementAccount();
+  const asAtOpening = () => ((bkshBook().ledgerRaw || {}).asat || {}).opening_minor;
   return {
     today: bkToday(),
     accounts: [{ id: String(acct.code || bkshBook().acct), name: acct.name || null, number: bkshHeldNumber() }],
     saved_account_id: String(acct.code || bkshBook().acct) /* the owner already picked this account for the statement in the Bank view */,
-    books: { opening_minor: ((bkshBook().ledgerRaw || {}).asat || {}).opening_minor }, /* R7-02: the statement's own day before, never the window's */
+    books: { opening_minor: asAtOpening() }, opening_explained: typeof bankSoExplainsOpening === 'function' && typeof bankStatedOpening === 'function' && bankSoExplainsOpening(Number(bankStatedOpening().minor) - Number(asAtOpening())), /* R7-02: the statement's own day before, never the window's · FIN-261: carried items explain it */ /* sum-ok: the statement file's opening, read on this device, less the books' opening: handed to the carried-items check, shown nowhere; the server does not hold the file's figure */
     log: { statements: bkshLoggedStatements() }, gap_lines: bkshBook().gapLines || undefined, /* the books' line dates in the gap the engine named (bhdSheetGapRead); absent = the engine keeps its warning */
     posted: bkshPostedFeed()
   };
@@ -197,7 +193,7 @@ function bkshController() {
     pairing: bkshPairing,
     loans: () => bkshBook().loans || [] /* GET /books/loans: the picker of a loan instalment line */,
     loanNeed: CBBankPost.loanNeed /* the ONE test of what a loan line still lacks (cap-bank-post.js): the sheet and the press read the same */,
-    suggestOpts: Object.defineProperty(Object.defineProperty(Object.defineProperty(Object.defineProperty({ country, bank_sales: true /* B2: a credit from an existing customer with no open invoice is proposed as a sale */, ...bkshInputCredit(), ...bkshGstBasisOpt(), ...CBBankPlace.shopOpt(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkaRulesBeside(bkbRules()), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, }, 'open_items', { enumerable: true, get: bkbOpenItems } /* FW3-01c: read per answer, so an Add that moved the books (bankRun reads the rail again) never leaves a paid invoice on offer */), 'own_accounts', { enumerable: true, get: bkshOwnAccounts }), 'statement_account', { enumerable: true, get: bkshStatementOwn }), 'card_sales', { enumerable: true, get: bkshCardSales }) /* read per answer: an account added in this sheet is on the list at once */,
+    suggestOpts: Object.defineProperty(Object.defineProperty(Object.defineProperty(Object.defineProperty({ country, bank_sales: true /* B2: a credit from an existing customer with no open invoice is proposed as a sale */, ...bkshInputCredit(), ...bkshGstBasisOpt(), ...CBBankPlace.shopOpt(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkaRulesBeside(bkbRules()), bank_account: bkwAccount(), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, }, 'open_items', { enumerable: true, get: bkbOpenItems } /* FW3-01c: read per answer, so an Add that moved the books (bankRun reads the rail again) never leaves a paid invoice on offer */), 'own_accounts', { enumerable: true, get: bkshOwnAccounts }), 'statement_account', { enumerable: true, get: bkshStatementOwn }), 'card_sales', { enumerable: true, get: bkshCardSales }) /* read per answer: an account added in this sheet is on the list at once */,
     parseOpts: { country, currency: bkshBook().stmtCur || undefined, preset: bkshBook().preset || undefined }
   });
 }
@@ -335,7 +331,7 @@ function bkshEntry(key) {
 function bkshBankEnd(line) {
   const code = String(bkshBook().stmtAcct || bkshBook().acct),
     end = bkbModeOf(bkshBook().accts, code) || code;
-  return (+line.debit_minor || 0) > 0 ? { paid_from: end, from: end } : { into: end, to: end };
+  return (+line.debit_minor || 0) > 0 ? { paid_from: end, from: end } : { into: end, to: end }; /* sum-ok: a zero test: which side of the line the other account is on */
 }
 /** a line that posted keeps the answer it was taught as a rule, and records which rule decided it */
 function bkshKeepTaught(items, results) {
@@ -428,10 +424,16 @@ async function bkshPrime() {
   BKSH.pairSig = bkshPairSig(); BKSH.refs = null; /* the baseline the page follows from */
   bkshTodo();
 }
+/** is every line of the statement answered: in the books, or before the books start. A line with no standing yet, or held for the owner, is not */
+function bkshAllAnswered(count) {
+  const lines = BANK_PAGE.rows.map(bkbLineRow).filter((row) => row.status !== 'books').length; /* sum-ok: a count of the statement's lines */
+  return lines > 0 && count.inBooks + count.opening === lines; /* sum-ok: two counts of lines */
+}
 /** the count kept on the server, which To do, Home and the Bank card read: the lines still to add, from the same controller */
 function bkshTodo() {
   if (!BKSH.ctl) return;
   const count = bankLineCounts();
+  if (!count.toAdd && !bkshAllAnswered(count)) return; /* a count nobody has made is never 0 */
   if (typeof bkstKeepCount === 'function' && !(typeof bankStoreSignedNow === 'function' && bankStoreSignedNow())) bkstKeepCount(bkshStatementAccount().code, bkshBook().to, count.toAdd); /* FW4-04: the server keeps the count too, never of a signed statement (its lines do not count, so a re-opening would show the leftover as the figure); a guessed line with no entry is still open (FIN-217), Home says the same figure; the hub reads it */
 }
 /** the controller's own item for a page row, or null when the sheet's controller is not there for this statement */

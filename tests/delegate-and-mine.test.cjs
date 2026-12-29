@@ -51,13 +51,10 @@ const mountGive = (people, o, may) => {
     mountGive([person, off], { token: 't', grants: () => Promise.resolve(given), openAccess: () => {} }, { add: { ok: true } }),
     mountGive([], { token: 't', grants: () => Promise.resolve(given) }, { add: { ok: true } }),
     mountGive([], { token: 't', grants: () => Promise.reject(new Error('x')) }, { add: { ok: false, why: 'Only the owner adds people.' } }),
-    mountGive([person], { token: 't' }, { add: { ok: true } }),
-    mountGive([person], { token: 't', back: () => { wentBack += 1; } }, { add: { ok: true } })
-  ]).then(([withBoth, noStaff, failed, noGrants, fromBank]) => {
-    assert(/data-testid="emp-give-back"[^>]*>← Bank</.test(fromBank.page) && !/emp-give-back/.test(withBoth.page), fromBank.page);
-    assert.strictEqual(fromBank.node('emp_give_back').onclick(), false);
-    assert.strictEqual(wentBack, 1);
-    pass('a way back to Bank is drawn and runs the host\'s back, only where one is given');
+    mountGive([person], { token: 't' }, { add: { ok: true } })
+  ]).then(([withBoth, noStaff, failed, noGrants]) => {
+    assert(!/← |emp-give-back/.test(withBoth.page), withBoth.page);
+    pass('Delegate work draws no way back of its own: the title row has the one (way-back.js)');
     assert(/Who gets the work\?/.test(withBoth.body) && /Priya/.test(withBoth.body) && !/>Off ·/.test(withBoth.body), withBoth.body);
     assert(/data-cbsid="BKS027-S01"/.test(withBoth.body));
     pass('the picker lists the people who are on, with their register code');

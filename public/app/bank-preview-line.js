@@ -112,13 +112,16 @@
     var rule = (suggestOpts.learned || []).filter(function (one) { return one.id === proposal.learned_id; })[0];
     return rule && rule.tax_invoice ? rememberedInvoice(recon.suggest(line, Object.assign({}, suggestOpts, { tax_invoice: rule.tax_invoice }))) : proposal;
   }
+  /** 'waits' = ticked with no invoice to hand (the flow's bar): the entry keeps its tax and posts it as not asked, so the return holds the credit until it is confirmed; 'none' would end the credit for good */
+  function engineInvoice(said) { return said === 'waits' ? 'held' : said; }
+  function waitingInvoice(proposal, said) { return said === 'waits' ? rememberedInvoice(proposal) : proposal; }
   /** FW5-02: the word came from a remembered or guessed rule, not from the owner on THIS purchase: the tax invoice belongs to each purchase, so the line says so and posts it as not asked (cap-bank-post taxKeysOf); the ledger and the tax kind are still the rule's */
   function rememberedInvoice(proposal) {
     return proposal && proposal.tax && proposal.tax.invoice_answer === 'held' ? Object.assign({}, proposal, { tax: Object.assign({}, proposal.tax, { invoice_answer: 'not_asked' }) }) : proposal;
   }
   /** FW3-01: the owner's word on the tax invoice ('held' or 'none') is part of the rule the answer teaches, so the next line of this payee is not asked it again */
   function taughtWith(rule, word) {
-    return word ? Object.assign({}, rule, { tax_invoice: word }) : rule;
+    return word && word !== 'waits' ? Object.assign({}, rule, { tax_invoice: word }) : rule; /* 'waits' is about this line only: nothing is taught */
   }
   /** the event types an expense or income answer composes: the only ones whose account and tax kind the answer itself names */
   var BOOKED_BY_ACCOUNT = ['expense', 'other_income'];
@@ -399,7 +402,41 @@
     var more = Object.keys(taught || {}).filter(function (key) { return key !== ref && taught[key]; }).map(function (key) { return taught[key]; });
     return more.length ? (base || []).concat(more) : base;
   }
+  /**
+   * l16-bank-rules (R69): what the PACK's words say a line is, in ONE sentence the owner's sheet and the demo both print: an own-account transfer, tax paid to the tax office, card takings paid in.
+   * null when the words say nothing. It carries no figure and no account; the entry (when the engine composed one) is printed beside it by each page from the engine's own legs.
+   */
+  function looksLike(item) {
+    var kind = item && item.what && item.what.kind,
+      out = !!(item && item.line && item.line.debit_minor > 0); /* sum-ok: a zero test: is the line money out */
+    if (kind === 'transfer') return 'Looks like a transfer ' + (out ? 'to' : 'from') + ' your own account. Which one?';
+    if (kind === 'tax_payment') return 'Looks like tax paid to the tax office.';
+    if (kind === 'card_settlement') return 'Looks like your card takings paid into the bank.';
+    return null;
+  }
+  /**
+   * ONE standing per statement line (l16-bank-10): 'in' (in the books) · 'ready' · 'wait' (only the GST basis holds it) · 'need' (a person answers) · 'posted' · 'failed' · 'closed'.
+   * The demo's chips and bar, the owner's page rows and the sheet's counts all read THIS, from the controller's own items, so one file never shows two splits.
+   */
+  function standing(item, result) {
+    if (result) return result.same ? 'in' : result.ok ? 'posted' : result.needs === 'same_again' ? 'need' : 'failed';
+    if (item.state === 'closed') return 'closed';
+    if (item.state === 'in_books') return 'in';
+    if (item.state === 'proposed') return item.ready ? 'ready' : item.needs === 'gst_basis' ? 'wait' : 'need';
+    return 'need';
+  }
+  /** a new party's name in the statement's own letters (never re-cased): the slice of the bank words the engine's name was made from; the engine's name when the words do not hold it */
+  function asWritten(item) {
+    var name = (item && item.party && item.party.name) || '',
+      words = String((item && item.line && item.line.narration) || ''),
+      at = name ? words.toLowerCase().indexOf(name.toLowerCase()) : -1;
+    if (at >= 0) return words.slice(at, at + name.length);
+    /* the engine left a number out of the name ("EFTPOS BUNNINGS 0450 SYDNEY"): the words it kept, still in the statement's letters */
+    var kept = words.split(/\s+/).filter(function (word) { return name.toLowerCase().split(/\s+/).indexOf(word.toLowerCase()) >= 0; }).join(' ');
+    return kept.toLowerCase() === name.toLowerCase() ? kept : name;
+  }
   var lineKit = {
+    looksLike: looksLike, standing: standing, asWritten: asWritten,
     learnedWith: learnedWith,
     partyNameOf: partyNameOf,
     payeeOf: payeeOf,
@@ -415,7 +452,7 @@
     lockHold: lockHold,
     withBillPick: withBillPick,
     withRuleInvoice: withRuleInvoice,
-    taughtWith: taughtWith,
+    taughtWith: taughtWith, waitingInvoice: waitingInvoice, engineInvoice: engineInvoice,
     asAnswered: asAnswered,
     refusedWhy: refusedWhy,
     invoiceHold: invoiceHold,

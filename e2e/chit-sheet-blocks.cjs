@@ -94,4 +94,47 @@ async function openDuringBoot(env) {
   await ctx.close();
 }
 
-module.exports = { openDuringBoot, wideRung, windowScrollSpy, spyOnPageDoor, checkPageDoorCall, billStepBlocks, acceptUseBlocks };
+/* the one-row Day book says the maker in the What cell's title and in the opened entry (ACC-501: nothing for the owner's own), not in a column of its own */
+async function makerSaid(p, no) {
+  const row = '[data-testid="db-entry-' + no + '"]', opened = '[data-next="' + no + '"]';
+  const title = await p.getAttribute(row + ' .dbr-what', 'title');
+  await p.locator(row + ' [data-caret]').click();
+  await p.waitForSelector(opened);
+  const by = (await p.locator(opened + ' [data-testid="db-posted-by"]').allTextContents()).join(' ');
+  await p.locator(row + ' [data-caret]').click();
+  return { title: String(title), by };
+}
+/* the Document column: what a reader who never chose columns sees, and the Columns chooser switching it on */
+async function documentColumn(env) {
+  const { ok, open, standIn } = env;
+  const fresh = await open(standIn(), 1360, true);
+  const doc = fresh.p.locator('[data-testid="db-head-JV/2026-27/000002"]');
+  const where = await doc.evaluateAll((all) => all.map((e) => e.tagName + '.' + e.className + ' in ' + e.parentElement.className + ' shown ' + (e.getClientRects().length > 0)));
+  const heads = await fresh.p.locator('.cbl-head').first().textContent().catch(() => 'no head');
+  ok(where.length === 0, 'the one-row Day book opens without the Document column — got ' + JSON.stringify(where) + ' · head ' + heads);
+  await fresh.p.click('[data-testid="cbl-view-menu-daybook-rows"]'); /* the one-row Day book keeps the chooser inside its View menu */
+  await fresh.p.click('[data-testid="cols-btn-daybook-rows"]');
+  await fresh.p.check('input[data-col="bill"]');
+  await doc.first().waitFor({ state: 'attached', timeout: 8000 }).catch(() => {});
+  ok(await doc.count() === 1, 'the Columns chooser switches the Document column on');
+  await fresh.ctx.close();
+}
+async function makerAndDocument(env, p) {
+  const { ok } = env;
+  const own = await makerSaid(p, 'JV/2026-27/000001'), other = await makerSaid(p, 'JV/2026-27/000002');
+  ok(own.by === '' && !/rung by|Maker not recorded|Made by|Books Shop/.test(own.title), 'by == the shop\'s own name → the owner\'s entry names no maker (V2-03/ACC-501: posted_by role owner says nothing) — got ' + own.title + ' | ' + own.by);
+  ok(/Made by Mani/.test(other.title) && /Made by Mani/.test(other.by) && !/[(]owner[)]/.test(other.title + other.by), 'another person is named, in the title and the opened entry, and is not marked (owner) — got ' + other.title + ' | ' + other.by);
+  await documentColumn(env);
+}
+
+/* what a person needs after the sheet closes: the row they pressed is in sight and holds the focus (the scroll number itself may move by a row) */
+async function openerKept(env, p, scroller, before, words) {
+  const after = await scroller.evaluate((e) => e.scrollTop);
+  const seen = await p.locator('[data-testid="db-src-JV/2026-27/000001"]').evaluate((a) => {
+    const r = a.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { inSight: r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight && !!hit && (a === hit || a.contains(hit)), focus: document.activeElement === a };
+  });
+  env.ok(seen.inSight && seen.focus, words + ' — got ' + JSON.stringify(seen) + ' · scroll ' + before + ' -> ' + after);
+}
+
+module.exports = { openerKept, makerAndDocument,openDuringBoot,wideRung, windowScrollSpy, spyOnPageDoor, checkPageDoorCall, billStepBlocks, acceptUseBlocks };

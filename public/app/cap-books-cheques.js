@@ -55,7 +55,7 @@ function bkChequeCols() {
     { key: 'party', label: tx('Party'), prio: 1, sort: 'party', w: 220, html: true, cell: function (c) { return esc(c.name || '') || dash; } },
     { key: 'cheque', label: tx('Cheque'), prio: 4, sort: 'cheque', w: 200, html: true, cell: function (c) { return '<span class="mono">' + esc(c.cheque_no || '') + '</span>' + (c.cheque_bank ? ' · ' + esc(c.cheque_bank) : ''); } },
     { key: 'dated', label: tx('Dated'), prio: 5, sort: 'dated', w: 120, html: true, cell: function (c) { return c.cheque_date ? esc(bkDate(c.cheque_date)) : dash; } },
-    { key: 'amount', label: tx('Amount'), prio: 3, sort: 'amount', num: true, w: 130, html: true, cell: function (c) { return esc(bkMoney(c.amount_minor, c.currency)); } },
+    { key: 'amount', label: tx('Amount'), prio: 3, sort: 'amount', num: true, w: 130, html: true, cell: function (c) { return esc(bkMoneyShown(c.amount_minor, c.currency)); } },
     { key: 'status', label: tx('Status'), prio: 2, sort: 'status', w: 320, html: true, tid: function (c) { return 'chq-steps-' + c.payment_id; }, cell: function (c) { return bkChequeStepsHTML(c); } }
   ];
 }
@@ -95,7 +95,7 @@ async function bkChequesView(body) {
       t: tx,
       rows: bkChequeList,
       id: function (c) { return c.payment_id; },
-      columns: bkChequeCols(),
+      defaultCols: 'top3', columns: bkChequeCols(),
       rowTid: function (c) { return 'chq-' + c.payment_id; },
       search: function (c) { return [c.name, c.cheque_no, c.cheque_bank, c.status, bkPlainMinor(c.amount_minor, c.currency)].join(' '); },
       sorts: bkChequeSorts(),

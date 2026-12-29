@@ -33,9 +33,7 @@
   /** bookForm('ledgerwin'): the ledger box's button opens the ledger's own window (books-ledger-window.js) for the ledger and period on screen; a party's statement keeps the popup */
   function ledgerWindow(page) {
     if (typeof page.bookForm !== 'function' || !page.bookForm('ledgerwin') || !page.CBFocusPop.takeOver) return;
-    var node = page.document.createElement('script');
-    node.src = '/app/books-ledger-window.js?v=' + (typeof CB_BUILD !== 'undefined' ? CB_BUILD : '');
-    page.document.head.appendChild(node);
+    if (page.CBLate) page.CBLate.file('books-ledger-window.js', 'CBLedgerWindow').catch(function (failure) { if (typeof page.cbQuiet === 'function') page.cbQuiet('ledger window file', failure); /* said by the loader; the large button then does nothing new */ });
     page.CBFocusPop.takeOver('#lt_pane', 'Open this ledger large', function (button) {
       var chosen = page.BK && page.BK.lt && page.BK.lt.sel;
       if (!chosen || chosen.party || !page.CBLedgerWindow) return false;
@@ -60,7 +58,7 @@
   /* the body of the Books page is one box for every tab: only these tabs are poppable, the title follows the tab */
   root.CBFocusPop.mark('#bk_body', function () {
     var tab = root.BK && root.BK.tab;
-    if (tab === 'pl' && root.document.querySelector('[data-testid="plm-large"]')) return ''; /* the new Profit and loss has the button in its own row: no second, floating one */
+    if ((tab === 'pl' || tab === 'bs') && root.document.querySelector('[data-testid="' + (tab === 'pl' ? 'plm' : 'bsp') + '-large"]')) return ''; /* the new Profit and loss and Balance sheet have the button in their own row: no second, floating one */
     return TABS[tab] ? said(TABS[tab]) : '';
   });
   /** a ledger's name pressed inside a popup: its newest entries (the same read and the same drawing as the line that opens below it) in a popup on top */

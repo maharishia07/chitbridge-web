@@ -36,21 +36,16 @@
   }
   /* PRAC150: the list is the server's whole answer (no page words = every client). Should the server ever answer a page (has_more), the rest is read here, page by page at the contract's own maximum,
      so the list, the tiles' rows and the count never stop at the first page. The next page is asked at the size the server answered (page n+1 of the same limit): a page number only means something at one page size. The count and the tiles are the server's (total, band), never counted from rows. */
+  var earlyReads = practiceKit.earlyReads(read, token), askEarly = earlyReads.ask, firstRead = earlyReads.first; /* app/books-practice-early.js */
   function readAll(tok) {
-    return read(undefined, undefined, tok).then(function (answer) { return restOf(answer, Number(answer && answer.page) + 1, Number(answer && answer.limit), tok); });
+    return firstRead(tok).then(function (answer) { return restOf(answer, Number(answer && answer.page) + 1, Number(answer && answer.limit), tok); });
   }
   function restOf(answer, page, limit, tok) {
-    if (!answer || answer.failed === true || answer.has_more !== true || !Array.isArray(answer.clients) || !(limit >= 1) || page > 50) return answer;
-    return read(undefined, '?page=' + page + '&limit=' + limit, tok).then(function (next) {
-      if (!next || next.failed === true || !Array.isArray(next.clients) || !next.clients.length) return answer;
-      answer.clients = answer.clients.concat(next.clients);
-      answer.has_more = next.has_more === true;
-      return restOf(answer, page + 1, limit, tok);
-    });
+    return root.CBBooksGrantApi.restOfClients(answer, page, limit, function (query) { return read(undefined, query, tok); });
   }
   function read(left, query, tok) {
     left = left === undefined ? 3 : left; tok = tok || token(); /* the token the read was asked for: a slow answer is never sent on under another login's token */
-    return root.fetch(base() + PRACTICE_ENDPOINT.practice.p + (query || ''), { method: PRACTICE_ENDPOINT.practice.m, headers: { Authorization: 'Bearer ' + tok } }).then(function (r) {
+    return root.fetch(base() + PRACTICE_ENDPOINT.practice.p + (root.CBPracticeBank ? root.CBPracticeBank.words(query) : query || ''), { method: PRACTICE_ENDPOINT.practice.m, headers: { Authorization: 'Bearer ' + tok } }).then(function (r) {
       if (r.status === 503 && left > 0) {
         return new Promise(function (go) { root.setTimeout(go, Math.min(10, Number(r.headers.get('Retry-After')) || 2) * 1000); }).then(function () { return read(left - 1, query, tok); });
       }
@@ -246,9 +241,10 @@
   /** the heading's count: how many clients stand under it; nothing when that is every client, which the title has already said */
   function healthFig(rows) { return rows.length >= clientCount(practiceKit.practiceState.data) ? '' : rows.length + ' ' + translate(rows.length === 1 ? 'client' : 'clients'); }
   /** the list unit is loaded when the practice has answered (Home carries no list otherwise) */
-  function withList(then) {
-    if (root.CBList) return then();
-    var queue = ['list-ctl-css', 'list-ctl-click', 'list-ctl-wire', 'list-ctl'];
+  practiceKit.withList = withList;
+  function withList(then, files, ready) { /* the list unit by default; a view names its own units and how to know they are there */
+    if (ready ? ready() : root.CBList) return then();
+    var queue = files ? files.slice() : ['list-ctl-css', 'list-ctl-click', 'list-ctl-wire', 'list-ctl'];
     (function next() {
       if (!queue.length) return then();
       var tag = root.document.createElement('script');
@@ -357,7 +353,7 @@
     var held = root.document.activeElement, heldId = held && section.contains(held) && held.getAttribute ? held.getAttribute('data-testid') : null; /* B3: where the keyboard was, put back after the redraw */
     var door = root.document.getElementById('bcd_card');
     if (door && door.parentNode) door.parentNode.removeChild(door);
-    section.innerHTML = sectionHTML();
+    if (root.CBPracticeBank && root.CBPracticeBank.draw(section, draw)) return (practiceKit.practiceState.drawn = true); section.innerHTML = sectionHTML(); /* ACC-675 */
     wireSection(section); practiceKit.paintWaiting(section); /* W-22: a business waiting to connect, with Accept */
     mountList();
     wireFlagButton(section);
@@ -554,9 +550,9 @@
     if (!practiceKit.practiceState.timer) practiceKit.practiceState.timer = root.setInterval(tick, 1000);
     if (holding) { var quick = root.setInterval(function () { if (!holding || practiceKit.practiceState.data) return root.clearInterval(quick); drawWaiting(); }, 60); }
   }
-  if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', start);
+  if (root.document.readyState === 'loading') { askEarly(); root.document.addEventListener('DOMContentLoaded', start); }
   else start();
-  root.CBPractice = { settled: settled, hasData: function () { return !!practiceKit.practiceState.data; }, holding: function () { return holding; }, isFirm: isFirm, unsure: function () { return !practiceKit.practiceState.data && meSays !== false && hintRaw() !== '0'; }, hidesShopCards: hidesShopCards, movesToSetup: function (id) { return isFirm() && !!FIRM_SETUP[id]; }, start: start, checkedWords: practiceKit.checkedWords, checkedLeft: practiceKit.checkedLeft, checkedCell: practiceKit.checkedCell, checkedHeader: practiceKit.checkedHeader,
+  root.CBPractice = { token: token, withList: withList, settled: settled, hasData: function () { return !!practiceKit.practiceState.data; }, holding: function () { return holding; }, isFirm: isFirm, unsure: function () { return !practiceKit.practiceState.data && meSays !== false && hintRaw() !== '0'; }, hidesShopCards: hidesShopCards, movesToSetup: function (id) { return isFirm() && !!FIRM_SETUP[id]; }, start: start, checkedWords: practiceKit.checkedWords, checkedLeft: practiceKit.checkedLeft, checkedCell: practiceKit.checkedCell, checkedHeader: practiceKit.checkedHeader,
     /* the pure pieces, for e2e/practice-rep73-fable.cjs (no browser): feed an answer, read the words */
     parts: { clientCount: clientCount, healthGroup: healthGroup, healthFig: healthFig, readAll: readAll, bankWords: practiceKit.bankWords, openBooks: openBooks, use: function (d) { practiceKit.practiceState.data = d; practiceKit.practiceState.band = null; practiceKit.practiceState.filter = null; }, compareHTML: practiceKit.compareHTML, pairHTML: practiceKit.pairHTML, yendCell: practiceKit.yendCell, detailHTML: practiceKit.detailHTML, sorts: sorts, statusCell: practiceKit.statusCell, workOrder: workOrder, sheetHTML: practiceKit.sheetHTML, pictureHTML: practiceKit.pictureHTML, stripHTML: practiceKit.stripHTML, columns: columns, filters: filters, bandHTML: practiceKit.bandHTML, stageWord: practiceKit.stageWord, BAND_COLS: BAND_COLS } };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -14,10 +14,11 @@ if (typeof EP !== 'undefined') {
   Object.assign(EP, {
     booksStmtList: { m: 'GET', p: '/api/books/bank/statement-files' },
     booksStmtAdd: { m: 'POST', p: '/api/books/bank/statement-files' },
+    booksBankLast4: { m: 'POST', p: '/api/books/bank/last4' }, /* b985: the last four of a bank account's number, kept by the server */
     booksStmtCount: { m: 'POST', p: '/api/books/bank/statement-files/:id/count' } /* FW4-04 (b961): how many lines of a kept file still need an answer, kept by the server */
   });
 }
-const BKST = { banks: [], data: null, open: null, mode: 'idle', pickAcct: '', busy: false, fy: null, cur: null, auto: false, q: '', cursors: [null], ix: 0, fileTotal: 0, last: '', filesOpen: false, filesApi: null, focus: '' };
+const BKST = { banks: [], data: null, open: null, mode: 'idle', pickAcct: '', busy: false, fy: null, cur: null, auto: false, q: '', cursors: [null], ix: 0, fileTotal: 0, last: '', filesOpen: false, filesApi: null, focus: '' }; /** the one way another file reads it */ function bkstNow() { return BKST; }
 const BKST_MONTHS = 12; /* one financial year at a time (W15-100) */
 const BKST_PAGE = 25;
 const bkstE = (text) => (typeof bkbE === 'function' ? bkbE(text) : String(text));
@@ -36,7 +37,6 @@ const bkstBanks = () => BKST.banks.map((item) => ({ code: String(item.code), nam
 /* R6-10: the account's name is the ACCOUNT record's own name field; a statement file's label is the file's (the api refuses a period there, LABEL_IS_PERIOD) and never names the account */
 const bkstAccountName = (account) => account.name || tx('Bank account');
 const bkstAccountOf = (id) => ((BKST.data && BKST.data.accounts) || []).filter((item) => item.account_id === id)[0] || {};
-
 /* ── the box ── */
 /** draw the box into #bk_stmts and read the list; `banks` is bkbBanks(accts) (the Bank page's own list) */
 function bankStmtMount(banks) {
@@ -242,10 +242,11 @@ function bkstBodyHtml() {
 }
 /** the home's page, top to bottom: the quiet line · the Add form when open (never at the bottom of a scroller) · the cards · the chart, then the notes, the kept files and the quiet "just read a file" */
 function bkstHomeHtml(ready) {
-  const cards = ready && BKST.data && BKST.data.accounts.length ? (typeof bankHubCardsHtml === 'function' ? bankHubCardsHtml(BKST.data) : bkcHeroHtml(BKST.data)) : '';
+  const cardsHtml = () => (typeof bankHubCardsHtml === 'function' ? bankHubCardsHtml(BKST.data) : bkcHeroHtml(BKST.data)); const cards = ready && BKST.data && BKST.data.accounts.length ? cardsHtml() : '';
   const start = bkstStartHtml(ready);
-  if (start) return start;
-  return bkstLineHtml(ready) + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + (ready && typeof bsuStripHtml === 'function' ? bsuStripHtml() : '') + cards + (ready ? bkstBodyHtml() : '');
+  const add = ready && typeof bankNewButton === 'function' ? bankNewButton('bank-home-new') : '';
+  if (start) return start + add;
+  return bkstLineHtml(ready) + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + (ready && typeof bsuStripHtml === 'function' ? bsuStripHtml() : '') + cards + add + (ready ? bkstBodyHtml() : '');
 }
 /** the press the last action asked to keep the keyboard on */
 function bkstRefocus(host) {
@@ -391,8 +392,8 @@ function bkstFileRead(files, accountId, to) {
 async function bkstKeepCount(code, to, open) {
   const data = BKST.data, account = data && data.accounts.filter((one) => String(one.code) === String(code))[0];
   if (!account || typeof bkbMayAct !== 'function' || !bkbMayAct() || !Number.isInteger(open)) return;
-  const file = bkstFileRead(data.files, account.account_id, to);
-  if (!file || file.open_lines === undefined || file.open_lines === open) return;
+  const file = bkstFileRead((typeof bkhKept === 'function' ? bkhKept(data) : data.files), account.account_id, to);
+  if (!file || [undefined, open].includes(file.open_lines)) return;
   const before = file.open_lines;
   file.open_lines = open; /* the same paint reads it */
   try {
@@ -412,7 +413,7 @@ async function bankStmtRead(button) {
 }
 /** which statement a Read means: the file named by id, the account's code, the file's name and its end date — a month of the grid names its newest file (hint), a row of the list is the file itself */
 function bkstReadTarget(id, hint) {
-  const file = ((BKST.data && BKST.data.files) || []).filter((item) => item.id === id)[0];
+  const file = (typeof bkhKept === 'function' ? bkhKept(BKST.data) : BKST.data.files).filter((item) => item.id === id)[0];
   return Object.assign(
     {
       id,
@@ -463,6 +464,7 @@ function bankStmtCardPress(event, button) {
 async function bankStmtReadFile(id, hint) {
   const target = bkstReadTarget(id, hint);
   if (!target.code || !(target.file || hint)) return peBad('bks_out', CBBankWords.say('statementGone'));
+  if (typeof BANK_HUB !== 'undefined') BANK_HUB.readId = id; /* which kept statement the page's lines are from */
   let res;
   try {
     res = await bkstFetchFile(id, 'read');
@@ -476,7 +478,7 @@ async function bankStmtReadFile(id, hint) {
 /** Download: the file as kept, to the device */
 async function bankStmtDownload(button) {
   const id = button.getAttribute('data-file'),
-    file = ((BKST.data && BKST.data.files) || []).filter((item) => item.id === id)[0];
+    file = (typeof bkhKept === 'function' ? bkhKept(BKST.data) : BKST.data.files).filter((item) => item.id === id)[0];
   let res;
   try {
     res = await bkstFetchFile(id, 'download');

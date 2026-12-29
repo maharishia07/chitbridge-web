@@ -31,6 +31,7 @@
       var reply = await opts.post(itemForPost_(opts, preview, item));
       preview.results[item.key] = resultOf_(reply);
     } catch (failure) {
+      if (failure && failure.status === 401) throw failure; /* signed out: no further line is sent */
       preview.results[item.key] = { ok: false, why: (failure && failure.message) || 'Not added.' };
     }
   }
@@ -121,6 +122,7 @@
         var replies = await opts.post.many(batchLines.map(function (item) { return itemForPost_(opts, preview, item); }));
         return Array.isArray(replies) && replies.length === batchLines.length ? replies : null;
       } catch (failure) {
+        if (failure && failure.status === 401) throw failure; /* signed out: never line by line after this */
         if (!busy_(failure)) return unused_(failure);
         if (attempt >= BUSY_TRIES) return batchLines.map(function () { return { ok: false, why: failure.message }; });
         await (opts.wait || waitFor_)(Math.min(failure.retryAfter, BUSY_WAIT_MAX_S) * 1000);

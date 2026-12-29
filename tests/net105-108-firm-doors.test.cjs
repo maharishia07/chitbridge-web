@@ -20,7 +20,7 @@ const listCtl = read('list-ctl.js'), member = read('books-grant-member.js'), who
 const rule = (listCtl.match(/function textHas\(text, q\) \{[^]*?\n  \}/) || [])[0];
 ok('list-ctl.js owns textHas and matched() asks it', () => {
   assert.ok(rule, 'textHas missing');
-  assert.ok(/q && !textHas\(searchText\(I, row\), q\)/.test(listCtl) && /root\.CBList = \{ textHas: textHas/.test(listCtl));
+  assert.ok(/q && !textHas\(searchText\(I, row\), q\)/.test(listCtl) && /root\.CBList = \{[^}]*\btextHas: textHas\b/.test(listCtl));
 });
 const ctx = {}; vm.createContext(ctx); vm.runInContext(rule + ';globalThis.has = textHas;', ctx);
 const firms = [{ name: 'Acme Accounting', handle: 'ACME.AU' }, { name: 'Acme Accounting', handle: 'ACME.NZ' }, { name: 'Zed Books', handle: '' }];

@@ -116,38 +116,21 @@
     doc.documentElement.classList.toggle('nw-in-client', firm);
   }
   /* ── frame of the page: the tab strip and the one place a tab draws ── */
+  function tabButton(item) {
+    var key = item[0];
+    var on = N.tab === key;
+    var state = (on ? ' on' : '') + (key === 'design' && N.may.ok === false ? ' no' : '');
+    return '<button data-cbsid="NET001-B01" type="button" role="tab" class="nw-tab' + state + '" data-tab="' + key + '" data-testid="nw-tab-' + key + '" aria-selected="' + on + '">' + esc(item[1]) + '</button>';
+  }
+  /** → the tabs across the page; none where the side menu holds them */
+  function tabStrip() {
+    if (N.o.sidebar) return '';
+    var tabs = [['mine', T('My network')], ['offers', T('Offers')], ['design', T('Design')], ['books', T('My books')]];
+    return '<div class="nw-tabs" role="tablist" data-testid="nw-tabs">' + tabs.map(tabButton).join('') + '</div>';
+  }
   function paint() {
     fitRail();
-    var tabs = [
-      ['mine', T('My network')],
-      ['offers', T('Offers')],
-      ['design', T('Design')],
-      ['books', T('My books')]
-    ];
-    N.el.innerHTML =
-      (N.o.sidebar
-        ? ''
-        : '<div class="nw-tabs" role="tablist" data-testid="nw-tabs">' +
-          tabs
-            .map(function (item) {
-              var no = item[0] === 'design' && N.may.ok === false;
-              return (
-                '<button data-cbsid="NET001-B01" type="button" role="tab" class="nw-tab' +
-                (N.tab === item[0] ? ' on' : '') +
-                (no ? ' no' : '') +
-                '" data-tab="' +
-                item[0] +
-                '" data-testid="nw-tab-' +
-                item[0] +
-                '" aria-selected="' +
-                (N.tab === item[0]) +
-                '">' +
-                esc(item[1]) +
-                '</button>'
-              );
-            })
-            .join('') +
-          '</div>') + '<div class="nw-body" id="nw_body" data-testid="nw-body"></div><dialog class="sheet" id="nw_sheet" data-pop="POP119" data-testid="nw-sheet"></dialog>';
+    N.el.innerHTML = tabStrip() + '<div class="nw-body" id="nw_body" data-testid="nw-body"></div><dialog class="sheet" id="nw_sheet" data-pop="POP119" data-testid="nw-sheet"></dialog>';
     Array.prototype.forEach.call(N.el.querySelectorAll('.nw-tab'), function (element) {
       element.onclick = function () {
         N.tab = element.getAttribute('data-tab');
@@ -190,22 +173,23 @@
   }
 
   /* ── MY NETWORK ── */
-  function paintMine(host) {
-    if (N.opened) return books.paintOpened(host);
-    if (N.unread && !N.networks.length && !N.stores.length) {
+  /** a client's books opened here, or the view "Bank against books": either takes the pane */
+  function paintOther(host) {
+    if (N.opened) { books.paintOpened(host); return true; }
+    return !!root.CBNetworkBank && root.CBNetworkBank.paint(host, N, paint, call);
+  }
+  /** nothing to list: the read failed, or this shop is in no network yet */
+  function paintNone(host) {
+    if (N.unread) {
       host.innerHTML = '<div data-testid="nw-fail"></div>';
       return root.CBShell.readFailed(host.firstChild, { what: T('Your clients'), status: 0, retry: start });
     }
-    if (!N.networks.length && !N.stores.length) {
-      host.innerHTML =
-        '<div class="empty" data-testid="nw-none"><div class="t">' +
-        esc(T('Not in a network yet')) +
-        '</div><div>' +
-        esc(T('When a brand adds this shop to its network, it shows here.')) +
-        '</div>' + firmsLine() + '</div>' + booksDoor();
-      if ($('nw_books_door')) $('nw_books_door').onclick = openBooksDoor;
-      return;
-    }
+    host.innerHTML = '<div data-testid="nw-none">' + emptyState('🤝', T('Not in a network yet'), esc(T('When a brand adds this shop to its network, it shows here.')) + firmsLine()) + '</div>' + booksDoor();
+    if ($('nw_books_door')) $('nw_books_door').onclick = openBooksDoor;
+  }
+  function paintMine(host) {
+    if (paintOther(host)) return;
+    if (!N.networks.length && !N.stores.length) return paintNone(host);
     host.innerHTML = '<div class="nw-nets" data-testid="nw-nets">' + N.networks.map(netCard).join('') + '</div>' + booksDoor() + clientsHead() + root.CBBooksGrantApi.endedToggle(N.ended, N.showEnded, T) + '<div class="nw-list" id="nw_stores" data-testid="nw-stores"></div>';
     mountStores(); root.CBBooksGrantApi.wireEnded(host, N, paint);
     if ($('nw_books_door')) $('nw_books_door').onclick = openBooksDoor;
@@ -220,9 +204,9 @@
     N.tab = 'books';
     paint();
   }
-  /** RW3-16: a login that holds live received grants (a firm) heads its list Your clients, the Home card's own words; "Who can see my books" is the owner's door and names only that door */
+  /** RW3-16: a firm (it holds live received grants) heads its list with the view picker; "Who can see my books" is the owner's door */
   function clientsHead() {
-    return Object.keys(N.held || {}).length ? '<h2 class="sub" data-testid="nw-clients-head">' + esc(T('Your clients')) + '</h2>' : '';
+    return Object.keys(N.held || {}).length ? (root.CBNetworkBank ? root.CBNetworkBank.picker('all') : '') : ''; /* the view picker is the heading */
   }
   /** the door to the member's own screen, "Who can see my books": always drawn: a shop linked to a firm only by a books grant sits in no network */
   function booksDoor() {
@@ -346,7 +330,7 @@
       rowTid: function (s) {
         return 'nw-store-' + s.entity_id;
       },
-      columns: storeColumns(),
+      defaultCols: 'top3', columns: storeColumns(),
       search: function (s) {
         return [s.name, s.city, s.purpose].join(' ');
       },
@@ -387,7 +371,7 @@
       rowTid: function (o) {
         return 'nw-offer-' + o.id;
       },
-      columns: [
+      defaultCols: 'top3', columns: [
         {
           key: 'name',
           label: T('Offer'),

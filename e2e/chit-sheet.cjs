@@ -182,14 +182,14 @@ async function route(S, r) {
     await p.waitForSelector('#cb_confirm [data-testid="confirm-ok"]', { timeout: 5000 });
     await p.click('#cb_confirm [data-testid="confirm-ok"]');
   }
-  async function open(S, width) {
+  async function open(S, width, bare) {   /* bare: a reader who never chose columns */
     const ctx = await b.newContext({ viewport: { width: width || 1360, height: 900 }, locale: 'en-IN', timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     await ctx.route('**/api/**', (r) => route(S, r));
-    await ctx.addInitScript(([shop]) => { try {
+    await ctx.addInitScript(([shop, noPick]) => { try {
       const b64 = (o) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
       const tok = b64({ alg: 'none' }) + '.' + b64({ identity_id: 'ent-books', identity_type: 'entity', exp: Math.floor(Date.now() / 1000) + 3600 }) + '.x';
-      localStorage.setItem('cb_sess', JSON.stringify({ token: tok, role: 'entity', name: shop })); localStorage.setItem('cb.db.viewas', 'A'); localStorage.setItem('cblist.daybook', JSON.stringify({ cols: ['date', 'desc', 'debit', 'credit', 'mark', 'no', 'kind', 'party', 'bill', 'how', 'counter'], view: 'grid' })); /* ACC-467: the Table opens on five columns; this walk reads the source link, bill and counter ones, so it picks the Table (a phone opens on Words, which has no source link) and the columns as a reader does */ } catch (_) {} window._firmLandingDone = true; /* RW3-25: the app shell is driven directly */ }, [SHOP]);
+      localStorage.setItem('cb_sess', JSON.stringify({ token: tok, role: 'entity', name: shop })); localStorage.setItem('cb.db.viewas', 'A'); if (!noPick) localStorage.setItem('cblist.daybook-rows', JSON.stringify({ cols: ['date', 'desc', 'debit', 'credit', 'mark', 'no', 'kind', 'party', 'bill', 'how', 'counter'], view: 'grid' })); /* ACC-467: the Table opens on a few columns; this walk reads the source link, bill and counter ones, so it picks the Table (a phone opens on Words, which has no source link) and the columns as a reader does; the one-row Day book keeps them under 'daybook-rows' */ } catch (_) {} window._firmLandingDone = true; /* RW3-25: the app shell is driven directly */ }, [SHOP, !!bare]);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => threw.push(e.message));
     /* the Ledger lives on /accounts.html (the in-app door redirects there) — the sheet is opened from CB Accounts' own Day book */
@@ -210,9 +210,7 @@ async function route(S, r) {
   /* ── 1 · the counter bill, from the Day book ─────────────────────────────────────────────────────── */
   {
     const S = standIn(); const { ctx, p } = await open(S);
-    const head1 = await p.textContent('[data-testid="db-entry-JV/2026-27/000001"]');
-    ok(!/rung by|Maker not recorded|Made by|Books Shop/.test(head1), 'by == the shop\'s own name → the owner\'s entry names no maker (V2-03/ACC-501: posted_by role owner says nothing) — got ' + head1.replace(/\s+/g, ' ').slice(0, 120));
-    ok(!/Mani \(owner\)/.test(await p.textContent('[data-testid="db-head-JV/2026-27/000002"]')), 'another person is not marked (owner)');
+    await B.makerAndDocument(env, p);
     await B.wideRung(env); await B.openDuringBoot(env);   /* 3g · a chit opened before the boot list load finishes stays open */
     /* scroll the page down to a row far from the top, remember where */
     const scroller = await p.evaluateHandle(() => { let e = document.querySelector('[data-testid="db-entry-JV/2026-27/000001"]'); while (e && e !== document.documentElement) { if (e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return e; e = e.parentElement; } return document.scrollingElement; });
@@ -262,10 +260,10 @@ async function route(S, r) {
     /* Esc closes; the Day book is exactly where it was */
     await p.keyboard.press('Escape'); await p.waitForTimeout(250);
     ok(!(await sheetOpen(p)), 'Esc closes the sheet');
-    ok(Math.abs((await scroller.evaluate((e) => e.scrollTop)) - before) <= 24 && before > 0, 'back on the Day book at the same scroll position, within a row repaint (' + before + ')');
+    await B.openerKept(env, p, scroller, before, 'back on the Day book, the pressed row is in sight and holds the focus');
     await p.locator('[data-testid="db-src-JV/2026-27/000001"]').evaluate((e) => e.click()); await waitSheet(p, 'C2/26-27/0002');
     await p.click('[data-testid="cs-close"]'); await p.waitForTimeout(250);
-    ok(!(await sheetOpen(p)) && Math.abs((await scroller.evaluate((e) => e.scrollTop)) - before) <= 24, 'Close does the same');
+    ok(!(await sheetOpen(p)), 'Close shuts the sheet'); await B.openerKept(env, p, scroller, before, 'Close does the same');
     /* RW1-27: a bill credited in full greys the button WITH the reason (the server's read says credit.full); the Day book's sale entry offers the same Credit note */
     S.chits.ch2.credit = { bill_minor: 118000, credited_minor: 118000, left_minor: 0, full: true, notes: 1 };
     await p.evaluate(() => openChitSheet('ch2')); await waitSheet(p, 'C1/26-27/0003');
@@ -351,7 +349,7 @@ async function route(S, r) {
     const reads0 = S.chitReads;
     await p.click('[data-testid="todo-accept"]'); await waitSheet(p, 'AM-81');
     ok(await sheetOpen(p) && await p.evaluate(() => document.getElementById('chitsheet').tagName) === 'DIALOG', 'the one-bill to-do opens the sheet (a <dialog>) for that chit');
-    ok(S.chitReads === reads0 + 1 && /AM-81/.test(await p.textContent('[data-testid="cs-no"]')) && await p.evaluate(() => location.href) === href && await p.evaluate(() => UI.nav) === nav && nav !== 'intake', 'it read that chit once and never navigated (not Intake)');
+    ok(S.chitReads === reads0 + 1 && /AM-81/.test(await p.textContent('[data-testid="cs-no"]')) && await p.evaluate(() => location.href) === href && await p.evaluate(() => UI.nav) === nav && nav !== 'intake', 'it read that chit once and never navigated (not Intake) — got reads +' + (S.chitReads - reads0) + ', same address ' + (await p.evaluate(() => location.href) === href) + ', view ' + await p.evaluate(() => UI.nav) + ' (was ' + nav + ')');
     ok(await p.locator('[data-testid="db-entry-JV/2026-27/000001"]').isVisible(), 'the Day book is still there behind the sheet');
     await shot(p, 'chit-sheet-todo');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
@@ -646,7 +644,9 @@ async function route(S, r) {
   /* ── 4 · phone width ────────────────────────────────────────────────────────────────────────────── */
   {
     const S = standIn(); const { ctx, p } = await open(S, 390);
-    await p.click('[data-testid="db-src-JV/2026-27/000001"]'); await waitSheet(p, 'C2/26-27/0002');
+    /* the phone's row has no Document column: the entry is opened and the bill's number pressed there (Athi 28 Dec: an old place) */
+    await p.click('[data-testid="db-entry-JV/2026-27/000001"] [data-caret]');
+    await p.click('[data-testid="db-src-open-JV/2026-27/000001"]'); await waitSheet(p, 'C2/26-27/0002');
     ok(await p.evaluate(() => document.documentElement.scrollWidth) === 390, 'phone: scrollWidth === 390 with the sheet open');
     ok(await p.evaluate(() => { const d = document.getElementById('chitsheet'), r = d.getBoundingClientRect(); return d.scrollWidth <= d.clientWidth + 1 && r.left >= 0 && r.right <= 390; }), 'phone: the sheet fits the 390 screen and nothing in it runs sideways');
     await shot(p, 'chit-sheet-phone'); await shot(p, 'chit-sheet-invoice-phone');

@@ -42,6 +42,7 @@
     close: 'Close',
     open: 'Open',
     flagWhy: '{tax} is claimed on this purchase and no tax invoice is held on it.',
+    heldBy: 'Tax invoice held: {who}',
     rule: 'Rule read',
     failed: 'Could not open that file. Nothing was changed.',
     ended: 'Access to these books has ended.',
@@ -220,6 +221,13 @@
   var alive = []; /* the blob urls of opened files: kept until this page goes, so a tab that is reloaded still finds its file (nothing is stored beyond the page) */
   if (root.addEventListener) root.addEventListener('pagehide', function () { alive.forEach(function (u) { try { root.URL.revokeObjectURL(u); } catch (failure) { if (root.cbQuiet) root.cbQuiet('evidence:revoke', failure); /* gone */ } }); alive = []; });
 
+  /** a refused read says the server's reason (bkWhy, the books pages' one reader of it); the "access ended" words only when the server says access ended */
+  function refusedWords(refusal) {
+    if (refusal && refusal.code === 'BOOKS_GRANT_ENDED') return evidenceText(EVIDENCE_WORDS.ended);
+    var failed = evidenceText(EVIDENCE_WORDS.failed);
+    return typeof root.bkWhy === 'function' ? root.bkWhy(refusal, failed) : (refusal && refusal.code && refusal.message) || failed;
+  }
+
   /** open one file through the seat's own door: images and PDFs in a new tab titled with the file's name; anything else downloads */
   function openFile(control, file, out) {
     function fail(text) {
@@ -230,7 +238,7 @@
     out.textContent = '';
     return control.cfg.raw('/api/books/evidence/' + encodeURIComponent(file.id)).then(
       function (res) {
-        if (!res.ok) return fail(res.status === 403 ? evidenceText(EVIDENCE_WORDS.ended) : evidenceText(EVIDENCE_WORDS.failed));
+        if (!res.ok) return res.json().catch(function (failure) { if (root.cbQuiet) root.cbQuiet('evidence:refusal-body', failure); return {}; }).then(function (body) { fail(refusedWords({ status: res.status, code: body.code, message: body.detail || body.message })); });
         return res.blob().then(function (blob) {
           var mime = String(blob.type || '').toLowerCase();
           var fileUrl = root.URL.createObjectURL(blob);
@@ -242,7 +250,7 @@
           pressLink(page, file.name, false);
         });
       },
-      function (refusal) { fail(cbRefusalSaid(refusal, refusal && refusal.status === 403 ? evidenceText(EVIDENCE_WORDS.ended) : evidenceText(EVIDENCE_WORDS.failed))); }
+      function (refusal) { fail(cbRefusalSaid(refusal, refusedWords(refusal))); }
     );
   }
 
@@ -262,6 +270,13 @@
     var button = canAttach ? '<button type="button" class="ev-file" data-cbsid="CMP063-B03" data-ev-attach="1" data-testid="ev-attach"><b>' + esc(evidenceText(EVIDENCE_WORDS.attach)) + '</b><span>JPEG · PNG · PDF</span></button>' : '';
     return note + button;
   }
+  /** who said the tax invoice is held: person, firm (an outside accountant), day; nothing when nobody said it */
+  function heldHTML(held) {
+    if (!held) return '';
+    var day = root.CBLocale && root.CBLocale.date ? root.CBLocale.date(held.at, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    var who = [held.by_name, held.by_firm === held.by_name ? null : held.by_firm, day].filter(Boolean).join(', '); /* the firm's own login: its name once */
+    return '<div class="ev-sub" data-testid="ev-held">' + esc(evidenceText(EVIDENCE_WORDS.heldBy).replace('{who}', who)) + '</div>';
+  }
   /** the sheet's body: the flag's reason, where the entry's source is, and its files */
   function sheetHTML(evidence, no, canAttach) {
     var flag = evidence.flag === 'no_tax_invoice' ? '<div class="ev-warnbox" role="status" data-testid="ev-flag">' + esc(evidence.flag_why || evidenceText(EVIDENCE_WORDS.flagWhy).replace('{tax}', (typeof packWord === 'function' && packWord('taxName')) || 'Tax')) + (evidence.cite ? '<small>' + esc(evidenceText(EVIDENCE_WORDS.rule)) + ': ' + esc(evidence.cite) + '</small>' : '') + '</div>' : '';
@@ -270,7 +285,7 @@
     return (
       '<div class="ev-in"><div class="ev-hd"><h2 data-testid="ev-title">' + esc(evidenceText(EVIDENCE_WORDS.head).replace('{no}', no)) + '</h2>' +
       '<button type="button" class="ev-x" data-cbsid="CMP063-B01" data-ev-close="1" aria-label="' + esc(evidenceText(EVIDENCE_WORDS.close)) + '">✕</button></div>' +
-      flag + srcLine + files + attachHTML(evidence, canAttach) + '<div class="ev-out" role="status" data-testid="ev-out"></div></div>'
+      flag + heldHTML(evidence.held) + srcLine + files + attachHTML(evidence, canAttach) + '<div class="ev-out" role="status" data-testid="ev-out"></div></div>'
     );
   }
   /** a press in the sheet closes it or opens a file; closing gives the focus back to the chip that opened it */

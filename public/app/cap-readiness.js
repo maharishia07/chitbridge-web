@@ -59,11 +59,11 @@ async function rdLoadDeclaration() {
   /* ⭐ meNow() — the entity's country is almost always already in UI._me by the time the readiness screen
      opens, and this only wants that one field. */
   try {
-    var me = await meNow();
-    if (me && me.country) {
-      var o = _mapOrigin(me.country);
-      if (o !== UI.laneOrigin) {
-        UI.laneOrigin = o;
+    var shop = await meNow();
+    if (shop && shop.country) {
+      var origin = _mapOrigin(shop.country);
+      if (origin !== UI.laneOrigin) {
+        UI.laneOrigin = origin;
         UI.laneRd = undefined;
       }
     }
@@ -127,6 +127,7 @@ function saveLane() {
       .catch(function () {});
   } catch (_) { /* best effort: failing here changes nothing the user sees */ }
 }
+/** a row's status as its chip: the word and its colour */
 function _rdStatus(st) {
   if (st === 'gathered') return { col: 'var(--ok-3)', ic: '✓', lbl: 'gathered' };
   if (st === 'expiring') return { col: 'var(--warn-2)', ic: '!', lbl: 'renew soon' };
@@ -245,6 +246,7 @@ function _life(std, status) {
     }
   );
 }
+/** a small heading inside a card */
 function _rdSub(t) {
   return '<div style="font-size:var(--fs-1);font-weight:800;color:var(--grey);letter-spacing:.05em;text-transform:uppercase;margin:13px 0 6px">' + t + '</div>';
 }
@@ -288,7 +290,7 @@ function _rdExpand(it) {
       : '') +
     _rdKv('Trust rung', it.rung || '—') +
     _rdKv('Status', it.status || '—') +
-    (it.valid_until ? _rdKv('Valid until', String(it.valid_until).slice(0, 10)) : '') +
+    (it.valid_until ? _rdKv('Valid until', _rdDay(it.valid_until)) : '') + (it.earlier && it.earlier.valid_until ? _rdKv('Earlier', 'valid until ' + esc(_rdDay(it.earlier.valid_until))) : '') +
     (it.rung === 'verified' && it.verified_at
       ? _rdKv('Verified at source', String(it.verified_at).slice(0, 10) + (it.verified_by ? ' · ' + esc(it.verified_by) : ''))
       : '') +
@@ -1153,9 +1155,11 @@ function rdBack() {
   UI.rdMDetail = false;
   if (typeof renderApp === 'function') renderApp();
 }
+/** a paper's day as every page writes a day, "01 Jul 26" (helpers.js shopDay) */
+function _rdDay(day) { var iso = String(day).slice(0, 10); return typeof shopDay === 'function' ? shopDay(iso, 'short') : iso; }
 // Trade ready — FULL-WIDTH, uniform with Task. Tabs: Certification (standing) · Clearance (per-shipment) · Commercial.
 function readinessScreen() {
-  var tab = UI.rdTab || 'certification';
+  var tab = UI.rdTab || 'certification'; rdRenewAsked(); /* a link that names one paper opens its upload box, once */
   if (UI.profile === undefined && typeof rdLoadDeclaration === 'function') rdLoadDeclaration(); // the entity's declaration (checkboxes)
   var shell = function (inner) {
     return '<div style="flex:1;display:flex;flex-direction:column;min-height:0">' + _rdHeader() + _rdTabInfo(tab) + inner + '</div>';
@@ -1237,11 +1241,10 @@ async function submitVerify() {
     if (err) err.textContent = (e && e.message) || 'Verification failed';
   }
 }
+/** the upload box for one paper: the document, its number and its last day */
 function gatherReadiness(standard, doc) {
-  var it = ((UI.laneRd && UI.laneRd.clearances) || (UI.readiness && UI.readiness.clearances) || []).filter(function (item) {
-    return item.standard === standard && item.doc === doc;
-  })[0]; /* EL-13 M4: UI.laneRd is what the lanes set (as _aiDraft reads it); UI.readiness is set by nothing */
-  UI.rdGather = { standard: standard, doc: doc, title: (it && it.title) || doc };
+  var held = rdPaper(standard, doc);
+  UI.rdGather = { standard: standard, doc: doc, title: (held && held.title) || doc };
   var date = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
   var body =
     '<div class="mbody" style="padding:16px 18px">' +
@@ -1249,7 +1252,7 @@ function gatherReadiness(standard, doc) {
     ui.field({ mount: 'SCR033-U02', kind: 'file', id: 'gd_file', label: 'Document (PDF/image · ≤ 6 MB)' }) +
     ui.field({ mount: 'SCR033-U03', kind: 'text', id: 'gd_ref', label: 'Reference / number (optional)', placeholder: 'e.g. certificate no.' }) +
     ui.field({ mount: 'SCR033-U04', kind: 'date', id: 'gd_valid', label: 'Valid until', value: date }) +
-    '<div id="gd_err" style="color:var(--disp);font-size:var(--fs-2);margin-bottom:8px"></div>' +
+    '<div id="gd_lose" style="color:var(--warn-2);font-size:var(--fs-2);margin-bottom:8px"></div><div id="gd_err" style="color:var(--disp);font-size:var(--fs-2);margin-bottom:8px"></div>' +
     '<button data-cbsid="SCR033-B12" id="gd_btn" onclick="submitGather()" style="width:100%;background:var(--blue);color:var(--on-accent);border:0;border-radius:9px;padding:11px;font-weight:700;cursor:pointer">' +
     tx('Record clearance on the rail') +
     '</button>' +
@@ -1267,6 +1270,7 @@ async function gatherAttach(chitId, file) {
     return false;
   }
 }
+/** saves what the upload box holds; a save that changes neither number nor file keeps the check (CMP-62) */
 async function submitGather() {
   var g = UI.rdGather || {};
   if (!g.standard) return;
@@ -1282,20 +1286,8 @@ async function submitGather() {
     btn.textContent = 'Recording…';
   }
   try {
-    // 1 · a SELF-CHIT is the evidence record on the rail (governed + provenanced like any chit)
-    var subj = 'Clearance — ' + (g.title || g.doc) + (ref ? ' (' + ref + ')' : '');
-    var reply = await api('createChit', {
-      body: { recipients: [{ name: 'self', role: 'to' }], manual_subject: subj, subject: subj, purpose: 'general', line_items: [] }
-    });
-    var chitId = reply && reply.chit_id;
-    // 2 · attach the document to that chit (best-effort — a reference-only clearance is still valid)
-    var attached = await gatherAttach(chitId, file);
-    // 3 · record the clearance, pointing at its evidence chit
-    await api('readinessGather', {
-      body: { standard_key: g.standard, doc_key: g.doc, evidence_ref: chitId || ref || 'recorded', valid_until: valid, status: 'gathered' }
-    });
+    await rdSave(g, ref, file, valid); /* app/cap-readiness-renew.js: the evidence, the clearance, and what the server answered */
     if (typeof closeModal === 'function') closeModal();
-    if (typeof toast === 'function') toast(attached ? 'Clearance recorded — document on the rail ✓' : file ? 'Clearance recorded, but the document did not go. Attach it again from the clearance.' : 'Clearance recorded ✓');
     UI.laneMatrix = undefined;
     UI.laneRd = undefined;
     loadLanes();

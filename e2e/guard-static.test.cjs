@@ -56,7 +56,18 @@ CASES.forEach(([name, line, want]) => {
   if (!ok) bad++;
   console.log((ok ? '  ok   ' : '  FAIL ') + name + '  → flagged=' + got + ' (want ' + want + ')');
 });
+/* The globals rule of the same guard, copied verbatim: a name two files assign is a clash unless every one of them only adds to it. */
+const SHARING = /\b(root|window|globalThis)\.([A-Z][A-Za-z0-9_$]*)\s*=\s*\1\.\2\s*\|\|\s*\{\s*\}/g;
+const replaces = (src) => /\b(?:root|window|globalThis)\.Kit\s*=(?!=)/.test(src.replace(SHARING, ' '));
+[
+  ['SAFE · both files add to the shared name', ['var kit = (root.Kit = root.Kit || {});', 'window.Kit = window.Kit || {};'], false],
+  ['BUG · one file beside them sets a plain object', ['var kit = (root.Kit = root.Kit || {});', 'root.Kit = { draw: draw };'], true],
+].forEach(([name, sources, want]) => {
+  const got = sources.some(replaces);
+  if (got !== want) bad++;
+  console.log((got === want ? '  ok   ' : '  FAIL ') + name + '  → flagged=' + got + ' (want ' + want + ')');
+});
 console.log(bad
-  ? '\n== GUARD-TEST ==  ' + bad + ' case(s) wrong — check 3 does not mean what it says'
+  ?'\n== GUARD-TEST ==  ' + bad + ' case(s) wrong — check 3 does not mean what it says'
   : '\n== GUARD-TEST ==  check 3 catches the measured bug and ignores the safe shapes');
 process.exit(bad ? 1 : 0);

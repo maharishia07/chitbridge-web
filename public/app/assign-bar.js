@@ -11,7 +11,7 @@
  *
  * Decides nothing and computes nothing: who may assign, who may hold, why a client was skipped and every sentence are the server's (may/why, detail, reason). A refusal is shown as the server wrote it.
  * The chip and the bar are SHOWN on the server's verdict only (`may_assign === true`, passed in as opts.said): no token, no role is read. The server still decides every call.
- * No style sheet and no dialog of its own: colours are theme tokens inline, the popover is ui.dialog. Controls: chip HOM001-B20, undo HOM001-B21, person row HOM001-B22, note and search CMP055-I01, popup HOM001-U02 (POP212), result line HOM001-D05.
+ * No style sheet and no dialog of its own: colours are theme tokens inline, the popover is ui.dialog. Controls: chip HOM001-B20, undo HOM001-B21, person row HOM001-B22, note and search CMP055-I01, popup HOM001-U02 (POP222), result line HOM001-D05.
  */
 (function (root) {
   'use strict';
@@ -201,7 +201,7 @@
     if (typeof spec.before === 'function') spec.before(); /* opts.beforePick: a page whose record sits in a modal <dialog> closes it first (a popup cannot open over it) */
     people(spec.forWord, spec.flag).then(function (roster) {
       root.ui.dialog({
-        mount: MOUNT, pop: 'POP212', titleText: tr(spec.title), testid: 'assign-picker',
+        mount: MOUNT, pop: 'POP222', titleText: tr(spec.title), testid: 'assign-picker',
         body: popoverBody(roster, spec),
         actions: [{ name: 'cancel', options: { mount: 'HOM001-U03' } }]
       });

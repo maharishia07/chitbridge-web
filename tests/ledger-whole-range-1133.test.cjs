@@ -34,7 +34,8 @@ const serve = (size, asked) => (after) => {
   assert.ok(/CBPageMore\.readAllPages\(/.test(sheet) && !/limit: [0-9]/.test(sheet), 'cap-bank-sheet.js no longer reads the receipts ledger through readAllPages');
   assert.ok(!/api\('booksLedger', \{ params: \{[^}]*\}, query: (?!Object\.assign)/.test(sheet), 'cap-bank-sheet.js has a bare booksLedger read again (the first page only)');
   ok('the bank receipts (every line of the 90 days) read the ledger page after page, none bare');
-  for (const name of ['cap-bank.js', 'cap-period-stock.js']) {
+  assert.ok(/await bankSoLedger\(/.test(read('cap-bank.js')), 'the bank match reads through bankSoLedger (cap-bank-brs.js)');
+  for (const name of ['cap-bank-brs.js', 'cap-period-stock.js']) {
     assert.ok(/CBPageMore\.readAllPages\(\(after, limit\) => api\('booksLedger'/.test(read(name)), name + ' reads the ledger without following next (the first page only)');
   }
   ok('the bank match and the stock count list follow next through CBPageMore.readAllPages');

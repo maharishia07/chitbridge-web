@@ -27,7 +27,7 @@
  */
 'use strict';
 /* stmtAcct = the account the statement on screen was read FOR; stmtCur = the currency the person said the file is in (B5-05: never the account's by default) */
-const BANK_PAGE = { acct: '', stmtAcct: '', stmtCur: '', preset: '', file: null, parsed: null, ledger: null, m: null, rows: [], tab: 'lines', bal: '', view: 'home' }; /* view: 'home' (the page the menu's Bank always opens on) | 'lines' (a statement's lines; cap-bank-home.js) */ /** the hub reads a file for its own tabs with the reader's paint held back (on) and lets it paint again (off) */ function bankHubQuiet(on) { BANK_PAGE.hubQuiet = on; }
+const BANK_PAGE = { acct: '', stmtAcct: '', stmtCur: '', preset: '', file: null, parsed: null, ledger: null, m: null, rows: [], tab: 'lines', bal: '', view: 'home' }; /* view: 'home' (the page the menu's Bank always opens on) | 'lines' (a statement's lines; cap-bank-home.js) */ /** the hub reads a file for its own tabs with the reader's paint held back (on) and lets it paint again (off) */ function bankHubQuiet(on) { BANK_PAGE.hubQuiet = on; } const bankSignNext = (fig) => !!fig && !!(fig.nil || fig.explained) && typeof bankStoreSignButton === 'function'; /* bankSignNext: ready to sign, and the box that draws the button is there */ function bankMayPaint(res) { return !!res && !(BANK_PAGE.hubHeld && BANK_PAGE.view !== 'lines'); } /** the one way another file reads it */ function bankPageNow() { return BANK_PAGE; }
 const bkbE = (v) => esc(v);
 /** W-20 (CUR-1): a figure on a bank screen ALWAYS names its currency (A$20,535.00): the ONE formatter, bkMoney. There is no bare mode (a bare amount reads as no money; guard: e2e/money-input-guard.cjs). A figure of another currency passes its code as c. */
 function bkbFig(minor, c) {
@@ -78,6 +78,8 @@ function bkbSave(what, v) {
   } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('bank: storage blocked or full, the page works without it', failure); }
 }
 const bkbRec = () => (BANK_PAGE.rec = BANK_PAGE.rec || bkbLoad('marks:' + BANK_PAGE.acct, {}));
+/** the one sentence for a bank ledger that could not be read */
+const bkbLedgerUnread = () => tx('Could not read the bank ledger');
 const bkbRules = () => (BANK_PAGE.rules = (BANK_PAGE.rules || bkbLoad('rules', [])).filter((one) => !(typeof bsuParkRule === 'function' && bsuParkRule(one, (BANK_PAGE.accts || []).filter((acct) => acct.role === 'suspense').map((acct) => acct.code))))); /* FW6-09 e: the ONE read of the rules drops a PARK rule, taught now, kept on the device or read from the book */
 const bkbBy = () => {
   try {
@@ -228,7 +230,7 @@ async function bankView(body) {
   BANK_PAGE.accts = accts;
   const banks = bkbBanks(accts);
   if (!banks.length) {
-    bkstFrameEnd(body, '<div class="pe-note" data-testid="bank-none">' + bkbE(tx('There is no bank ledger yet. Add one under Shop ledgers.')) + '</div>');
+    bkstFrameEnd(body, '<div class="pe-note" data-testid="bank-none">' + bkbE(bkbNoBankWords()) + '</div>');
     return;
   }
   if (!banks.some((item) => item.code === BANK_PAGE.acct)) BANK_PAGE.acct = banks[0].code;
@@ -290,7 +292,7 @@ function bkbWiden(have, kept, low) {
 }
 /** what the page keeps of a statement just read: the text (memory only, for the Add sheet, never sent), the file and its parse (W-06: the file as read, read through the saved opening later), the account it belongs to (B5-07), its currency (FW-37 a KEPT statement is never asked again; FIN-111 the file's own, else the one confirmed on this device, else asked) and the span of its dates */
 function bankKeepRead(text, name, hash, parsed) {
-  Object.assign(BANK_PAGE, { text, postedLocal: {}, openingOk: false, file: { name, hash: hash.slice(0, 16) }, parsedRaw: parsed, parsed, stmtAcct: BANK_PAGE.acct, fileId: BANK_PAGE.kept ? BANK_PAGE.keptId || null : null }); /* fileId: the kept file this text was read from (its posts carry it, api b942); a file from the device has none */ /* a new statement asks the opening-balance question afresh */
+  Object.assign(BANK_PAGE, { hubHeld: !!BANK_PAGE.hubQuiet, text, postedLocal: {}, openingOk: false, file: { name, hash: hash.slice(0, 16) }, parsedRaw: parsed, parsed, stmtAcct: BANK_PAGE.acct, fileId: BANK_PAGE.kept ? BANK_PAGE.keptId || null : null }); /* fileId: the kept file this text was read from (its posts carry it, api b942); a file from the device has none */ /* a new statement asks the opening-balance question afresh */
   if (typeof BKSH !== 'undefined') BKSH.ctl = null; /* a statement read again starts the sheet's answers afresh */
   BANK_PAGE.curKey = 'cur:' + BANK_PAGE.acct + ':' + BANK_PAGE.file.hash; if (typeof bankRightRestore === 'function') bankRightRestore(); /* the right-account answer kept on this device for this file */
   BANK_PAGE.stmtCur = bkbStatementCurrency(parsed.currency, bkbLoad(BANK_PAGE.curKey, '') || (BANK_PAGE.kept ? bkbAcctCur() : ''));
@@ -301,7 +303,7 @@ function bankKeepRead(text, name, hash, parsed) {
 async function bankTake(text, name, remembered) {
   const hash = await bkbHash(text);
   if (bkbNoCountryWords()) return peBad('bk_out', bkbNoCountryWords());
-  const parsed = CBBankRecon.parse(text, { format: 'auto', preset: (typeof bankLayoutPreset === 'function' ? bankLayoutPreset() : BANK_PAGE.preset) || undefined, mapping: typeof bankLayoutMapping === 'function' ? bankLayoutMapping() : BANK_PAGE.mapping, country: bkbCountry() }); /* BANK_PAGE.mapping: the column map's answer, for this one read (cap-bank-map.js) */
+  const parsed = CBBankPreviewCheck.parse(CBBankRecon, text, { format: 'auto', preset: (typeof bankLayoutPreset === 'function' ? bankLayoutPreset() : BANK_PAGE.preset) || undefined, mapping: typeof bankLayoutMapping === 'function' ? bankLayoutMapping() : BANK_PAGE.mapping, country: bkbCountry() }); /* BANK_PAGE.mapping: the column map's answer, for this one read (cap-bank-map.js) */
   if (!parsed || !parsed.ok) return bankRefused(parsed, text, name, remembered);
   if (!remembered) bkbSave('stmt:' + BANK_PAGE.acct, { name, text }); /* the page opens on the latest statement of this account next time; only this device keeps it */
   bankKeepRead(text, name, hash, parsed); if (typeof bankOverlapApply === 'function') await bankOverlapApply(parsed, name); /* bank flow v2: a file whose lines are in an earlier statement lists only its new lines */
@@ -342,8 +344,8 @@ function bkbAsAt(reply, from, to) {
 async function bankLedger() {
   await CBBankWaiting.load(); /* ACC-447b: the lines the server holds for the owner (read with the ledger, never kept on the device) */
   const window = bkbLedgerWindow(BANK_PAGE.from, BANK_PAGE.to, BANK_PAGE.keptPeriod || (BANK_PAGE.fileId ? BANK_PAGE.keptSpan : null)); /* FW3-02 d: after the first read keptPeriod is let go; while the page shows a KEPT file (fileId) its own period stays the books window, so a re-read after Add reads the same days as a reopen */
-  const reply = await CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: BANK_PAGE.acct }, query: Object.assign({ from: window.from, to: window.to, limit }, after ? { after } : {}) })); /* REQ-1133: the match needs every line of the period, read page after page through `next` */
-  BANK_PAGE.ledgerRaw = Object.assign({}, reply || {}, { asat: bkbAsAt(reply, String(BANK_PAGE.from || '').slice(0, 10), String(BANK_PAGE.to || '').slice(0, 10)) });
+  const reply = await bankSoLedger(BANK_PAGE.acct, window, String(BANK_PAGE.from || '').slice(0, 10), String(BANK_PAGE.to || '').slice(0, 10)); /* cap-bank-brs.js: the window's lines and the open items the last sign-off listed */
+  BANK_PAGE.ledgerRaw = reply;
   return bksLiveLines(reply && reply.lines).map((item, index) => ({
     id: String(item.ref) + '#' + index,
     date: item.date,
@@ -352,7 +354,7 @@ async function bankLedger() {
     ref: (item.source && item.source.how_ref) || null,
     narration: item.what || '',
     entry_no: item.ref,
-    chit_id: item.source_chit_id || null
+    chit_id: item.source_chit_id || null, entry_id: item.entry_id
   }));
 }
 /** BR1: what the other parties already told us for the statement's dates — their advices and my questions. A failure is said, never a blank: the lines still match the books */
@@ -369,11 +371,12 @@ async function bankRail() {
 /** the loans the shop owes and the BAS nets a lodged year carried, read once with the rail; a failure is a quiet empty list (the line then asks as before, nothing is guessed) */
 async function bankLoansAndLodged() {
   if (bkbReadOnly()) return { loans: [], lodged: [] };
-  const [loans, lodged] = await Promise.all([api('booksLoans').catch((failure) => bkQuiet('bank-loans', failure) || toast(cbRefusalSaid(failure, tx('Could not be read')))), api('booksGstLodged').catch((failure) => bkQuiet('bank-lodged', failure) || toast(cbRefusalSaid(failure, tx('Could not be read'))))]);
+  const [loans, lodged] = await Promise.all([api('booksLoans').catch((failure) => bkQuiet('bank-loans', failure) || toast(cbRefusalSaid(failure, bkWhy(failure)))), api('booksGstLodged').catch((failure) => bkQuiet('bank-lodged', failure) || toast(cbRefusalSaid(failure, bkWhy(failure))))]);
   return { loans: (loans && loans.loans) || [], lodged: ((lodged && lodged.periods) || []).map((one) => ({ period: one.period, net_minor: one.net_minor })) };
 }
 /** the Read button: the loans and the GST lodged read for the rail, the statement matched to the ledger, the result painted */
 async function bankRun() {
+  BANK_PAGE.primed = null; if (typeof bsuStale === 'function') bsuStale(); /* the books are read again: so are the parked lines */
   if (!bkbBound()) return;
   const res = bkbEl('bk_res');
   if (res) res.innerHTML = '<div class="loadwrap"><span class="spin"></span> ' + bkbE(tx('Reading…')) + '</div>';
@@ -382,18 +385,19 @@ async function bankRun() {
     [BANK_PAGE.ledger, rail, reads] = await Promise.all([bankLedger(), bankRail(), bankLoansAndLodged()]);
   } catch (failure) {
     if (res) res.innerHTML = '';
-    return peBad('bk_out', failure, tx('Could not read the bank ledger'));
+    return peBad('bk_out', failure, bkbLedgerUnread());
   }
   BANK_PAGE.rail = rail;
   BANK_PAGE.loans = reads.loans;
   BANK_PAGE.lodged = reads.lodged;
-  BANK_PAGE.rec = await bankStoreLoad(BANK_PAGE);
-  BANK_PAGE.rules = (await bkrLoad()) || null; /* the book's own rules from the server; null = the device's (cap-bank-rules.js) */
+  const marks = bankStoreLoad(BANK_PAGE); /* the kept marks and the book's own rules are asked together: neither reads the other; bankStoreLoad never rejects */
+  BANK_PAGE.rules = (await bkrLoad()) || null; BANK_PAGE.rec = await marks; /* rules null = the device's (cap-bank-rules.js) */
   bankExplain();
   bankBrs();
   bankPaint();
+  if (typeof bkrpRun === 'function') bkrpRun().catch((failure) => bkQuiet('bank-rules-post', failure)); /* rules a person switched on post their lines */
   /* ONE split per line: the rows read the controller the Add sheet runs (cap-bank-sheet.js), so the page, the sheet and the demo say the same of one file */
-  if (typeof bkshPrime === 'function') bkshPrime().then(() => bankPaint()).catch((failure) => bkQuiet('bank-prime', failure));
+  if (typeof bkshPrime === 'function') BANK_PAGE.primed = bkshPrime().then(() => bankPaint()).catch((failure) => bkQuiet('bank-prime', failure));
 }
 /** every customer and supplier of the books (not only those on the rail) and every open invoice or bill, as the books sent them (GET /bank/rail books): the engine matches a line to them, the page matches nothing */
 const bkbBookParties = () => ((BANK_PAGE.rail && BANK_PAGE.rail.books && BANK_PAGE.rail.books.parties) || []).slice();
@@ -496,7 +500,7 @@ function bankExplain() {
     byChit = bkbById(pays, (item) => item.chit_id),
     asks = bkbAsksOf(chits);
   const pairing = typeof bkshPairing === 'function' ? bkshPairing(parsed.lines) : {};
-  const explained = CBBankRecon.explain(parsed.lines, BANK_PAGE.ledger, pays, { window_days: 3, asks, line_refs: pairing.line_refs, posted: pairing.posted, parties: bkbBookParties(), open_items: bkbOpenItems(), learned: bkbRules(), bank: BANK_PAGE.preset || undefined, country: bkbCountry() });
+  const explained = CBBankRecon.explain(parsed.lines, BANK_PAGE.ledger, pays, { window_days: 3, asks, bank_account: bkwAccount(), line_refs: pairing.line_refs, posted: pairing.posted, parties: bkbBookParties(), open_items: bkbOpenItems(), learned: bkbRules(), bank: BANK_PAGE.preset || undefined, country: bkbCountry() });
   BANK_PAGE.m = {
     unmatched_ledger: explained.unmatched_ledger || [],
     unmatched_stmt: explained.rows.filter((item) => !item.ledger.length).map((item) => Object.assign({ i: item.i }, parsed.lines[item.i]))
@@ -643,13 +647,13 @@ function bankAsatWhyHtml() {
 }
 /** the Back / Print buttons, the sign-off panel and the BRS slot shown under the band on the sign-off tab */
 function bankBrsShellHtml() {
-  return '<div class="supacts"><button data-cbsid="BKS014-B22" type="button" class="act" data-testid="bank-tab-lines" onclick="BANK_PAGE.tab=\'lines\';bankPaint()">← ' +
-    bkbE(tx('Back to the lines')) + '</button><button data-cbsid="BKS014-B25" type="button" class="act" data-testid="bank-brs-print" onclick="bankBrsPrint()">' + bkbE(tx('Print or save as PDF')) + '</button></div>' + bankStorePanel() + '<div id="bk_brs" data-testid="bank-brs"></div>';
+  return '<div class="supacts"><button data-cbsid="BKS014-B22" type="button" class="act" data-testid="bank-tab-lines" onclick="BANK_PAGE.tab=\'lines\';bankPaint()">' +
+    bkbE(tx('Close')) + '</button><button data-cbsid="BKS014-B25" type="button" class="act" data-testid="bank-brs-print" onclick="bankBrsPrint()">' + bkbE(tx('Print or save as PDF')) + '</button></div>' + bankStorePanel() + '<div id="bk_brs" data-testid="bank-brs"></div>';
 }
 /** the result of the last read: warnings, the opening check, the tabs and the lines or the BRS under them */
 function bankPaint() {
-  const res = BANK_PAGE.hubQuiet ? null : bkbEl('bk_res'); /* SPD-1223: the hub reads a file for ITS tabs and leaves the reader at once; the reader's list of 2,000 rows (2 s) was painted, measured and thrown away; a later paint, with hubQuiet off, paints it whole */
-  if (!res) return;
+  const res = BANK_PAGE.hubQuiet ? null : bkbEl('bk_res'); /* SPD-1223: the hub reads a file for ITS tabs and leaves the reader at once, so its list is not painted then */
+  if (!bankMayPaint(res)) return; /* nor by a late answer of that read, over the account's page */
   bankPaintWatch(res);
   const parsed = BANK_PAGE.parsed;
   if (bankPaintInstead(res, parsed)) return;
@@ -694,7 +698,7 @@ function bankFigures() {
       .filter(Boolean)
       .join(' · '),
     unexplained: figureWords(Math.abs(worked.difference_minor)), toAdd: notIn /* lines not yet in the books: while any, the gap is still to explain (FW-03 c) */,
-    nil: difference === 0 && worked.difference_minor === 0
+    nil: difference === 0 && worked.difference_minor === 0, explained: difference !== 0 && worked.difference_minor === 0 && !notIn /* FIN-261: apart only by named items: sign-off is offered */ /* sum-ok: zero tests of two differences already worked out, to say whether sign-off is offered */
   };
 }
 /** the books' balance the day before the STATEMENT starts, not the window (R7-02), or null when the books were not asked */
@@ -712,7 +716,7 @@ function bankStatedOpening() {
 function bankOpeningFacts() {
   const stated = bankStatedOpening(),
     books = bankBooksOpening();
-  if (BANK_PAGE.openingOk || stated.minor == null || books == null || Number(stated.minor) === Number(books)) return null;
+  if (BANK_PAGE.openingOk || stated.minor == null || books == null || Number(stated.minor) === Number(books) || (typeof bankSoExplainsOpening === 'function' && bankSoExplainsOpening(Number(stated.minor) - Number(books)))) return null; /* sum-ok: the statement file's opening (read on this device) against the books' opening, to decide whether to ask; the server does not hold the file's figure */
   return Object.assign({ worked: stated.worked, statement: bkbFig(stated.minor, undefined), books: bkbFig(books, undefined), apart: bkbFig(brApart(stated.minor, books), undefined) }, typeof bankOpeningOffer === 'function' && !stated.worked ? bankOpeningOffer(stated.minor, books) : {}); /* a worked-out opening is never offered as the books' opening */
 }
 /** "Choose another account": the load form opens again over the lines */
@@ -726,7 +730,7 @@ function bankOpeningHtml() {
   if (!facts) return '';
   return (
     '<div class="pe-bad bk-wrong" role="alert" data-testid="bank-opening-check"><span>' +
-    bkbE(txf(facts.worked ? 'This statement works out to open at {s}; your books show {b} the day before. Is it the right bank account?' : 'This statement opens at {s}; your books show {b} the day before. Is it the right bank account?', { s: facts.statement, b: facts.books })) + ' ' + bkbE(txf('The difference is {d}.', { d: facts.apart })) +
+    bkbE(txf(facts.worked ? 'This statement works out to open at {s}; your books show {b} the day before. Is it the right bank account?' : 'This statement opens at {s}; your books show {b} the day before. Is it the right bank account?', { s: facts.statement, b: facts.books })) + ' ' + bkbE(txf('The difference is {d}.', { d: facts.apart })) + (typeof bankSoRemainderWords === 'function' ? ' ' + bkbE(bankSoRemainderWords()) : '') +
     '</span><span class="bk-wrong-acts">' + (typeof bankOpeningAnswer === 'function' ? bankOpeningAnswer(facts) : '') + bkbWrongAccountButton('bank-opening-other', 'Choose another account') +
     '<button data-cbsid="BKS014-B24" type="button" class="act" data-testid="bank-opening-go" onclick="bankRightAnswer()">' +
     bkbE(tx('It is right, go on')) +
@@ -737,7 +741,7 @@ function bankOpeningHtml() {
 function bankPrimaryHtml(fig) {
   if (bkbReadOnly()) return typeof bankStoreSignButton === 'function' ? bankStoreSignButton() : ''; /* the auditor: the sign-off is SAID whenever the month is signed, whatever the difference; no button */
   const canAdd = bankCanOpenSheet(), no = bankSeatRefusal(fig); /* app.html loads cap-bank.js without the Statements box */
-  if (fig && fig.nil && typeof bankStoreSignButton === 'function') return bankStoreSignButton();
+  if (bankSignNext(fig)) return bankStoreSignButton();
   if (no || !canAdd || (fig && !bankLineCounts().toAdd)) return bankPrimaryGreyed(no) + bankStoreGreySign(fig); /* FIN-129: a seat the server refuses sees the button greyed, with why and who can */
   return bankAddReadyHtml(fig);
 }
@@ -822,6 +826,7 @@ function bankAdd(row) {
 /* a saved entry → fetch the bank ledger again, so the line is matched (the guard against posting it twice) */
 if (typeof BK !== 'undefined')
   BK.onEntrySaved = () => {
+    if (typeof bsuStale === 'function') bsuStale();
     if (BK.tab === 'bank' && BANK_PAGE.parsed) {
       bankRun().catch((failure) => console.warn('the bank view could not repaint after a saved entry', failure));
     }

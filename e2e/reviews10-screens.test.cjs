@@ -55,7 +55,7 @@ t('the plan signature carries purpose, pos and place', has('app/cap-network.js',
 // EL-13 M8 / M9 / M4: register + readiness
 t('openRegister does not paint on a null report', has('app/cap-register.js', 'if (!RG.report && !RG.err) return;\n  rgPaint();'), 'paints on null');
 t('the heat map uses residual only when both are rated', has('app/cap-register.js', 'var hasRes = e.residual_likelihood && e.residual_severity;'), 'either');
-t('gatherReadiness reads UI.laneRd first', has('app/cap-readiness.js', 'var it = ((UI.laneRd && UI.laneRd.clearances) || (UI.readiness && UI.readiness.clearances)'), 'laneRd');
+t('gatherReadiness reads UI.laneRd first', has('app/cap-readiness-renew.js', 'var held = [].concat((UI.laneRd && UI.laneRd.clearances) || [], (UI.readiness && UI.readiness.clearances) || []);') && has('app/cap-readiness.js', 'rdPaper(standard, doc)'), 'laneRd');
 
 // GF-14 M3 / EL-14 M8 / M9: settings + vault
 t('a settings reply for a section left is dropped', has('app/cap-settings.js', 'if (left()) return reply;') && has('app/cap-settings.js', 'generation !== H.gen || (box && !box.isConnected)') && has('app/cap-settings.js', 'H.gen = (H.gen || 0) + 1;'), 'no gen'); /* SET-97: left by its own mount or by another file's tab */

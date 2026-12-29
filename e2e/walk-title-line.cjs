@@ -42,7 +42,7 @@ const measure = () => {
   const top = Math.round(pane.getBoundingClientRect().top);
   const parts = shown(bar) ? Array.from(bar.querySelectorAll('*')).filter(shown) : [];
   const lowest = parts.reduce((low, node) => Math.max(low, Math.round(node.getBoundingClientRect().bottom)), 0);
-  const choices = document.querySelector('[data-testid="pl-bar"]'), pick = choices && choices.querySelector('select');
+  const choices = document.querySelector('[data-testid="pl-bar"]'), pick = choices && choices.querySelector('.cbl-tbtn, select');
   /* a box cuts its words when it is narrower than the same box left to its own width */
   const cut = choices ? Array.from(choices.querySelectorAll('select')).filter((one) => {
     const free = one.cloneNode(true);
@@ -53,7 +53,7 @@ const measure = () => {
     const wanted = free.offsetWidth;
     free.remove();
     return one.offsetWidth < wanted - 1;
-  }).map((one) => (one.options[one.selectedIndex] || {}).textContent || '') : [];
+  }).map((one) => (one.options[one.selectedIndex] || {}).textContent || '').concat(Array.from(choices.querySelectorAll('.cbl-tbtn')).filter((one) => one.scrollWidth > one.clientWidth + 1).map((one) => one.textContent)) : [];
   return { cut, pane: true, paneTop: top, lowest, barEnds: shown(bar) ? Math.round(bar.getBoundingClientRect().bottom) : 0, inTitle: !!(more && more.children.length),
     choices: choices ? Math.round(choices.getBoundingClientRect().height) : 0, choice: pick ? Math.round(pick.getBoundingClientRect().height) : 0, sideways: document.documentElement.scrollWidth - window.innerWidth };
 };

@@ -20,7 +20,7 @@ const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const OWNER = { token: b64({ alg: 'none' }) + '.' + b64({ exp: Math.floor(Date.now() / 1000) + 3600, identity_id: 'ent-M', identity_type: 'entity' }) + '.x', role: 'entity', name: 'Mayur', entity: 'Mayur Bhavan' };
 
-const VIEWS = ['todo', 'overview', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'compare', 'receivables', 'payables', 'dues', 'bills', 'cheques', 'bank', 'lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'packs', 'opening', 'accounts', 'movein', 'access', 'delegate', 'rates'];
+const VIEWS = ['todo', 'bank', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'compare', 'receivables', 'payables', 'dues', 'bills', 'cheques', 'lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'packs', 'opening', 'accounts', 'movein', 'access', 'delegate', 'rates', 'overview'];
 const SCREENS = [{ id: 'home', url: '/' }]
   .concat(VIEWS.map((v) => ({ id: 'accounts:' + v, url: '/accounts.html#/' + v, bank: v === 'bank' })))
   .concat([{ id: 'crm:parties', url: '/crm.html' }, { id: 'crm:party', url: '/crm.html', open: true }, { id: 'network', url: '/network.html' }, { id: 'employees', url: '/employees.html' }, { id: 'settings', url: '/settings.html' }, { id: 'finance', url: '/finance.html' },

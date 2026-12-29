@@ -226,6 +226,16 @@
     var button = host.querySelector('[data-ended-toggle]');
     if (button) button.onclick = function () { state.showEnded = !state.showEnded; repaint(); };
   }
+  /** the rest of a paged client list (GET …/practice): pages are asked at the size the server answered, until it says no more, so a count never stops at page one */
+  function restOfClients(answer, page, limit, readPage) {
+    if (!answer || answer.failed === true || answer.has_more !== true || !Array.isArray(answer.clients) || !(limit >= 1) || page > 50) return answer;
+    return readPage('?page=' + page + '&limit=' + limit).then(function (next) {
+      if (!next || next.failed === true || !Array.isArray(next.clients) || !next.clients.length) return answer;
+      answer.clients = answer.clients.concat(next.clients);
+      answer.has_more = next.has_more === true;
+      return restOfClients(answer, page + 1, limit, readPage);
+    });
+  }
   function stateWords(state) {
     return words(STATE[state] || state || '');
   }
@@ -233,5 +243,5 @@
   function changedSinceWords() {
     return words('Changed since my last check');
   }
-  root.CBBooksGrantApi = { changedSinceWords: changedSinceWords, run: callEndpoint, registerIn: registerIn, held: held, heldSplit: heldSplit, doorsFor: doorsFor, clientColumns: clientColumns, endedWords: endedWords, visible: visible, endedToggle: endedToggle, wireEnded: wireEnded, withHeld: withHeld, stateWords: stateWords, refusalWords: refusalWords, closedBooks: closedBooks, closedFrame: closedFrame, HEADER: HEADER, ROLE_HEADER: ROLE_HEADER };
+  root.CBBooksGrantApi = { changedSinceWords: changedSinceWords, run: callEndpoint, registerIn: registerIn, held: held, heldSplit: heldSplit, doorsFor: doorsFor, clientColumns: clientColumns, endedWords: endedWords, restOfClients: restOfClients, visible: visible, endedToggle: endedToggle, wireEnded: wireEnded, withHeld: withHeld, stateWords: stateWords, refusalWords: refusalWords, closedBooks: closedBooks, closedFrame: closedFrame, HEADER: HEADER, ROLE_HEADER: ROLE_HEADER };
 })(typeof window !== 'undefined' ? window : globalThis);

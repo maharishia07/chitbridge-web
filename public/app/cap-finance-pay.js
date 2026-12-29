@@ -44,7 +44,7 @@ function fpFigures(party) {
 function fpGroupFig(rows) {
   var group = PAYABLES_TAB.groups && PAYABLES_TAB.groups[rows.length ? rows[0].payable.group : ''];
   var words = txn('{count} supplier', '{count} suppliers', rows.length);
-  return group && Number(group.count) === rows.length ? words + ' · ' + bkMoney(Number(group.total_minor), PAYABLES_TAB.cur) : words;
+  return group && Number(group.count) === rows.length ? words + ' · ' + bkMoneyShown(group.total_minor, PAYABLES_TAB.cur) : words;
 }
 /** a bill's key in the painted set */
 function fpBillKey(bill) {
@@ -191,6 +191,7 @@ function fpAgeCol(k, label, prio) {
     w: 120,
     html: true,
     cell: function (p) {
+      if (fpFigures(p)[k] === null) return '<span data-b="' + k + '">' + esc(tx('hidden')) + '</span>';
       var v = Number(fpFigures(p)[k] || 0);
       return v ? '<span data-b="' + k + '">' + esc(bkMoney(v, PAYABLES_TAB.cur)) + '</span>' : '<span style="color:var(--grey)">—</span>';
     }
@@ -199,7 +200,7 @@ function fpAgeCol(k, label, prio) {
 var FP_DASH = '<span style="color:var(--grey)">—</span>'; /* the cell that has nothing to show */
 /** the To pay cell: what is payable to this supplier */
 function fpCellToPay(p) {
-  return '<b data-b="topay">' + esc(bkMoney(Number(p.payable.total_minor), PAYABLES_TAB.cur)) + '</b>';
+  return '<b data-b="topay">' + esc(bkMoneyShown(p.payable.total_minor, PAYABLES_TAB.cur)) + '</b>';
 }
 /** the Pay by cell: the date to pay by, with a Day 45 tag when the supplier is at MSME risk */
 function fpCellPayBy(p) {
@@ -249,10 +250,10 @@ function fpSection(t) {
 function fpAgeRows(buckets, currency) {
   return fpSet()
     .keys.filter(function (item) {
-      return Number(buckets[item.key]) > 0;
+      return buckets[item.key] === null || Number(buckets[item.key]) > 0;
     })
     .map(function (item) {
-      return CBList.nextRow(['<span data-b="age-' + item.key + '">' + esc(tx(item.label)) + '</span>', esc(bkMoney(Number(buckets[item.key]), currency))]);
+      return CBList.nextRow(['<span data-b="age-' + item.key + '">' + esc(tx(item.label)) + '</span>', esc(bkMoneyShown(buckets[item.key], currency))]);
     })
     .join('');
 }
@@ -265,7 +266,7 @@ function fpBillRow(party, item, currency) {
   return (
     CBList.nextRow([
       '<span data-b="bill">' + esc(bkDate(item.date)) + '</span>',
-      '<span class="due give">' + esc(bkMoney(item.open_minor, currency)) + '</span>'
+      '<span class="due give">' + esc(bkMoneyShown(item.open_minor, currency)) + '</span>'
     ]) +
     fpLine('due', tx(label) + ' · ' + (item.overdue ? tx('late since') : tx('due')) + ' ' + bkDate(item.due_date)) +
     (item.no_terms ? fpLine('terms', tx('No terms set: due on the bill date')) : '') /* ACC-412: the api's no_terms flag, said beside the date (no date or terms worked here) */ +

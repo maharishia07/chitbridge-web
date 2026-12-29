@@ -41,7 +41,7 @@ check('a read-only seat reads "Not yet explained", never "Needs you"', () => ass
 /* P2-11 */
 const fbox = { bkhE: (x) => String(x), txf: pbox.txf, bkMoney: (m, c) => 'A$' + (m / 100).toFixed(2), bkDate: () => '1 Sep 2026' };
 vm.createContext(fbox);
-vm.runInContext(fn(home, 'bkhCardFlagHtml'), fbox);
+vm.runInContext(home.split('\n').find((line) => line.startsWith('const bkhWarnMoney =')) + '\n' + fn(home, 'bkhCardFlagHtml'), fbox);
 check('the flag names the account, A$924.00, the oldest day and the age', () => { const h = fbox.bkhCardFlagHtml({ card_unsettled: { accounts: [{ account_id: 'a1', name: 'Card and EFTPOS settlements', code: '1520', aged_minor: 92400, currency: 'AUD', since: '2026-09-01', age_days: 88 }] } }); assert.ok(/Card and EFTPOS settlements: A\$924\.00 of card takings not yet settled to the bank, the oldest from 1 Sep 2026 \(88 days\)/.test(h), h); });
 check('nothing unsettled (or an older api): no flag', () => { assert.strictEqual(fbox.bkhCardFlagHtml({}), ''); assert.strictEqual(fbox.bkhCardFlagHtml({ card_unsettled: { accounts: [] } }), ''); });
 console.log('\n  ' + pass + ' passed, ' + fail + ' failed');

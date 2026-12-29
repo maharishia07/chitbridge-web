@@ -151,6 +151,7 @@ function taxCell(supplier) {
       { key: 'tax', label: t('Tax number'), prio: 4, w: 230, html: true, cell: taxCell }
     ];
   }
+  /* the opened supplier row: why it is or is not ready, and its notes */
   function next(x) {
     var r = ready(x);
     return (
@@ -238,7 +239,7 @@ function taxCell(supplier) {
       rowTid: function (x) {
         return 'sup-row-' + x.supplier_list_id;
       },
-      columns: cols,
+      defaultCols: 'top3', columns: cols,
       rows: function () {
         return S.rows || [];
       },

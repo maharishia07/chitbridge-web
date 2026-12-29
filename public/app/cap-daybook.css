@@ -98,3 +98,51 @@
 #bk_dvlist .dbr-side { display: block; min-width: 0; }
 #bk_dvlist .dbr-more { display: block; white-space: nowrap; font-size: 12px; color: var(--grey); }
 #bk_dvlist .dbr-proof { display: inline-flex; gap: 2px; align-items: center; flex-wrap: wrap; }
+/* the one line of controls (switch part daybookrow): the sentence about entries with nothing behind them ends the line, it does not lead it */
+html.bf-daybookrow #bk_dvlist .cbl-tools .cbl-needs-quiet{order:9;margin-inline-start:auto}
+/* one line of controls, as drawn (27 Dec): date · search · Filters · Group · Sort · View as · More · arrows · + Entry. The count and the no-bill sentence are not said in it. */
+@media (min-width:701px){
+html.bf-daybookrow #bk_dvlist.cbl:not(#_){display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;grid-template-rows:auto auto minmax(0,1fr);align-content:stretch}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > *{grid-column:1/-1}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-list{grid-row:3;min-height:0}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-title,html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-title > .cbl-slot{display:contents!important}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-title > *{grid-column:1/-1}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-title > .cbl-anchor{grid-column:1;grid-row:1;align-self:center;padding-inline-start:10px}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-tools{grid-column:2;grid-row:1;border:0;padding-inline:8px;gap:6px}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-tools .cbl-search{flex:1 1 110px;min-width:90px}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-tools :is(.cbl-count,.cbl-needs-quiet){display:none}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) [data-testid="db-amounts-in"]{display:none}
+html.bf-daybookrow #bk_body #bk_dvlist :is([data-testid="db-step-back"],[data-testid="db-step-next"]){grid-row:1;align-self:center;min-width:28px!important;width:28px;padding:0}
+html.bf-daybookrow #bk_body #bk_dvlist [data-testid="db-step-back"]{grid-column:3}
+html.bf-daybookrow #bk_body #bk_dvlist [data-testid="db-step-next"]{grid-column:4}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) [data-testid="db-add"]{grid-column:5;grid-row:1;align-self:center;margin-inline:6px 8px;white-space:nowrap}
+}
+/* an entry is one line: what it was, the accounts cut with an ellipsis; its number is on hover and in the opened entry */
+html.bf-daybookrow #bk_dvlist .dbr-no{display:none}
+html.bf-daybookrow #bk_dvlist .dbr-what .dbv-d,html.bf-daybookrow #bk_dvlist .dbr-acct{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+/* second pass from the 1138 pictures: one row (date ‹ › · search · Filters · Group · View as · More · + Entry), no sideways scroll, only the list scrolls */
+@media (min-width:701px){
+html.bf-daybookrow #bk_dvlist.cbl:not(#_){grid-template-columns:auto auto auto minmax(0,1fr) auto}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-tools{grid-column:4;grid-row:1;flex-wrap:nowrap;gap:4px;padding-inline:4px;min-width:0}
+html.bf-daybookrow #bk_body #bk_dvlist [data-testid="db-step-back"]{grid-column:2}
+html.bf-daybookrow #bk_body #bk_dvlist [data-testid="db-step-next"]{grid-column:3}
+html.bf-daybookrow #bk_body #bk_dvlist :is([data-testid="db-step-back"],[data-testid="db-step-next"]){width:auto;min-width:26px!important;margin:0 0 0 3px;padding:0 8px}
+html.bf-daybookrow #bk_body #bk_dvlist .cbl-tools button,html.bf-daybookrow #bk_body #bk_dvlist .cbl-title button{padding:0 6px;font-size:12px;white-space:nowrap;min-width:0}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-tools .cbl-search{flex:1 1 60px;min-width:60px;max-width:180px}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-title > .cbl-anchor{padding-inline-start:4px}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) > .cbl-list{max-height:calc(100vh - 240px)}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) .cbl-cell{padding-inline:6px}
+}
+html.bf-daybookrow #bk_body #bk_dvlist .dbr-proof button,html.bf-daybookrow #bk_body #bk_dvlist .cbl-row .cbl-tw{border:0;background:none;box-shadow:none;width:auto;min-width:20px!important;min-height:24px!important;padding:0 2px}
+/* the table is no wider than its box (the What column gives way); an entry's words and its chip share one line; the arrows and + Entry are as low as the other controls */
+html.bf-daybookrow #bk_dvlist .cbl-grid{min-width:0}
+html.bf-daybookrow #bk_dvlist .dbr-what{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}
+html.bf-daybookrow #bk_dvlist .dbr-what:has(.dbv-ask){flex-wrap:wrap}
+html.bf-daybookrow #bk_dvlist .dbr-what > .dbv-d{flex:0 1 auto;min-width:0}
+html.bf-daybookrow #bk_body #bk_dvlist .cbl-title button{min-height:32px!important}
+/* the six columns the Day book opens with are set here: the list sizes the headed columns wider than the box (855 px in 810, measured), so the names give way and nothing scrolls sideways */
+@media (min-width:701px){
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) :is(.cbl-hdr,.cbl-row):has(> :nth-child(6):last-child){grid-template-columns:128px minmax(0,1fr) 104px 104px 112px 96px!important}
+html.bf-daybookrow #bk_dvlist.cbl:not(#_) .cbl-hc{padding-inline:6px}
+}
+@media (min-width:701px) and (max-width:1300px){ html.bf-daybookrow #bk_dvlist .dbr-what > :is(.dbv-cls,.dbv-by){display:none} }

@@ -4,7 +4,7 @@
  * RISK      plain
  * OWNS      SECTIONS · secOf · marked · paint · the CBFrame mount · the hashchange listener · the /me read that sets country and currency before CBCatalogueApp.mount
  * CALLED BY catalogue.html (<script src>, the page's last script: after cap-catalogue.js and sign-in-above.js)
- * FLOW      load → CBFrame.mount (skeleton) → no token → signInAbove · SESSION from the sign-in → api(me) → CBCatalogueApp.mount(host) · a hashchange repaints
+ * FLOW      load → CBFrame.mount (skeleton) → no token → stop · SESSION from the sign-in → api(me) → CBCatalogueApp.mount(host) · a hashchange repaints
  * CARD      storefront-and-catalogue/catalogue
  * ⚠️ A CLASSIC SCRIPT, NOT A MODULE: its top-level let/const/function are the page's shared globals, exactly as when they sat inline.
  */
@@ -48,8 +48,7 @@
   });
   var sess = frame.session;
   if (!sess || !sess.token) {
-    signInAbove(host, 'cat-signin'); /* sign-in-above.js: the one signed-out pane */
-    return;
+    return; /* the sign-in stands alone (page-frame.js) */
   }
   var person = CBOnePerson.who(sess);
   SESSION = {

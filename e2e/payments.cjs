@@ -54,11 +54,8 @@ function adviceOf(S, pid) {
   const row = S.adv.rows[pid] || (S.adv.rows[pid] = { body: { party_id: 's1', direction: 'out', amount_minor: 112000, currency: 'INR', mode: 'cash' }, settled: [{ against_ref: CHIT.a, bill_no: 'KT-0007', amount_minor: 112000 }], entry_no: 'PY/2026-27/000001', state: 'none', chit_id: null, shared_at: null });
   return books.payAdvice(pid, row.body, NAME, { on_rail: S.adv.on_rail, state: row.state, chit_id: row.chit_id, shared_at: row.shared_at, entry_no: row.entry_no, settled: row.settled, may: S.adv.may || undefined });
 }
-const DUES = [
-  { party_id: 'c1', party_no: 'P-00001', name: 'Ravi Stores', side: 'customer', balance_minor: 300000, oldest_due: '2026-08-01', disputed_minor: 0, buckets: { not_due: 0, lt_6m: 300000 }, follow_up: { not_due: 0, d0_30: 0, d31_60: 0, d61_90: 300000, d90_plus: 0, worst: 'd61_90', no_terms_minor: 0, terms: 'ok' } },
-  { party_id: 's1', party_no: 'P-00003', name: 'Agro Mills', side: 'supplier', balance_minor: -150000, oldest_due: '2026-09-03', disputed_minor: 0, buckets: { not_due: -150000 } },
-  { party_id: 's2', party_no: 'P-00004', name: 'Kavi Traders', side: 'supplier', balance_minor: -100000, oldest_due: '2026-09-04', disputed_minor: 0, buckets: { not_due: -100000 } }];
-const { CHIT, KT, typedBillRemind } = require('./lib/payments-bills.cjs'); /* the supplier of the spec's worked example: its four open bills */
+const { DUES, BAND_TOTALS, PAY_LIST, toDues, toSide, openLine, duesListWalk } = require('./lib/payments-dues.cjs'); /* the Dues page: its answers and the way to a line */
+const { CHIT, KT, typedBillRemind }= require('./lib/payments-bills.cjs'); /* the supplier of the spec's worked example: its four open bills */
 const NAME = 'Agro Mills';
 /** the shop's payments so far (the stand-in's books): bills open, payments recorded, every POST that arrived */
 function payBooks(o) { return Object.assign({ bills: KT(), done: [], posts: [], previews: [] }, o || {}); }
@@ -123,7 +120,8 @@ async function route(S, r) {
   }
   if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: 'INR' }, country: 'IN' });   /* crm.html reads the shop's country from /me (SESSION.country -> its pack's currency); with none known a page shows no symbol (N1) */
   if (p === '/api/books/health') return J(r, 200, books.health());
-  if (p === '/api/books/dues') return J(r, 200, books.dues(DUES, { asOf: TODAY }));
+  if (p === '/api/books/dues') return J(r, 200, books.dues(DUES, { asOf: TODAY, band_totals: BAND_TOTALS, pay_list: PAY_LIST }));
+  if (/^\/api\/books\/party\/[^/]+\/bills$/.test(p)) return J(r, 200, { bills: [], total: 0 });
   /* M29 · E4: the reverse route — the stand-in records what it was asked and answers as routes/books.js does (the mirror, the bills reopened, the words) */
   if ((x = p.match(/^\/api\/books\/entries\/([^/]+)\/reverse$/)) && m === 'POST') {
     let b = {}; try { b = JSON.parse(q.postData() || '{}'); } catch (_) {}
@@ -201,21 +199,8 @@ async function route(S, r) {
     await p.screenshot({ path: path.join(PNG, 'CRMLedger.png') });
     await ctx.close();
   }
-  /* ── E9 · the Dues list on accounts.html ───────────────────────────────────── */
-  {
-    const S = standIn(), { ctx, p } = await open('/accounts.html', S);
-    await p.waitForSelector('[data-testid="acc-nav-receivables"]', { timeout: 15000 });
-    await p.evaluate(() => show('dues'));   /* the combined Dues list (both sides) is still a door - To do opens it; the menu has Receivables and Payables */
-    await p.waitForSelector('[data-testid="dues-side-pay"]', { timeout: 15000 });
-    await p.waitForTimeout(300);
-    const text = await bodyText(p);
-    ok(/Agro Mills/.test(text) && /1,500\.00/.test(text), 'accounts.html Dues: a supplier you owe shows 1,500.00, plain');
-    ok(!MINUS.test(text), 'E9 accounts.html Dues: no minus sign in front of a figure (the group head says "You owe")');
-    await p.click('[data-testid="dues-s1"]').catch(() => {});
-    await p.waitForTimeout(500);
-    ok(!MINUS.test(await bodyText(p)), 'E9 accounts.html Dues: a party opened, still no minus');
-    await ctx.close();
-  }
+  /* ── E9 · the Dues list on accounts.html, and the old addresses #receivables · #payables ── */
+  await duesListWalk({ open, standIn, ok, bodyText, MINUS });
   /* ── the one Pay popup, opened from the CRM record of Agro Mills (P-0001) — the third door ── */
   const text = (p, id) => p.evaluate((i) => { const e = document.querySelector('[data-testid="' + i + '"]'); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null; }, id);
   const posts = (S) => S.pay.posts.length;
@@ -380,21 +365,26 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
   /* ── E10 · M28 doors + Dues: the ledger's Pay beside Statement, Dues rows with To collect / You owe, Remind = a message on the oldest open bill ── */
   {
     const S = standIn(), { ctx, p } = await open('/accounts.html', S);
-    await p.waitForSelector('[data-testid="acc-nav-receivables"]', { timeout: 15000 });
-    await p.evaluate(() => show('dues'));   /* the combined Dues list (both sides) is still a door - To do opens it; the menu has Receivables and Payables */
-    await p.waitForSelector('[data-testid="dues-side-pay"]', { timeout: 15000 });
-    await p.waitForTimeout(400);
-    const hr = await text(p, 'dues-side-rcv'), hp = await text(p, 'dues-side-pay');
-    ok(/To collect/.test(hr) && /You owe\b/.test(hp) && !/To pay|They owe you/.test(hr + hp), 'E10 Dues has two headings: To collect and You owe (' + hr + ' | ' + hp + ')');
+    await toDues(p);
+    const sides = (await p.locator('[data-testid="duesrow-side"] option').allInnerTexts()).join(' | ');
+    ok(sides === 'Customers owe you | You owe suppliers', 'E10 Dues says whose side in words: customers owe you, you owe suppliers (' + sides + ')');
     const sum = (side) => DUES.filter((d) => (side === 'rcv' ? d.balance_minor > 0 : d.balance_minor < 0)).reduce((t, d) => t + d.balance_minor, 0);
-    ok(/they owe you ₹3,000\.00/.test(hr) && /you owe ₹2,500\.00/.test(hp) && sum('rcv') === 300000 && sum('pay') === -250000, 'E10 each heading carries its total in words, equal to the /dues balances (' + hr + ' | ' + hp + ')');
-    ok(await p.locator('[data-testid="dues-pay-c1"]').innerText() === 'Receive' && await p.locator('[data-testid="dues-pay-s1"]').innerText() === 'Pay' && await p.locator('[data-testid="dues-remind-c1"]').count() === 1 && await p.locator('[data-testid="dues-remind-s1"]').count() === 0, 'E10 To collect rows say Receive and Remind; You owe rows say Pay and have no Remind');
-    ok(/Ravi Stores/.test(await text(p, 'dues-c1')) && /₹3,000.00/.test(await text(p, 'dues-c1')), 'E10 a row names the party and what is owed; the ageing is said once, in the ageing chips and the bill lines, no longer on the row (l16 one ageing, 7da93b84) (' + (await text(p, 'dues-c1')) + ')');
+    const hr = await text(p, 'duesrow-total');
+    await toSide(p, 'pay');
+    const hp = await text(p, 'duesrow-total');
+    ok(/₹\s?3,000\.00/.test(hr) && /₹\s?2,500\.00/.test(hp) && sum('rcv') === 300000 && sum('pay') === -250000, 'E10 each side\'s total line equals the /dues balances (' + hr + ' | ' + hp + ')');
+    await openLine(p, 's1');
+    ok(await p.locator('[data-testid="dues-pay-s1"]').innerText() === 'Pay' && await p.locator('[data-testid="dues-remind-s1"]').count() === 0, 'E10 a supplier\'s opened line says Pay and has no Remind');
+    await openLine(p, 'c1');
+    ok(await p.locator('[data-testid="dues-pay-c1"]').innerText() === 'Receive' && await p.locator('[data-testid="dues-remind-c1"]').count() === 1, 'E10 a customer\'s opened line says Receive and Remind');
+    ok(/Ravi Stores/.test(await text(p, 'dues-c1')) && /₹\s?3,000\.00/.test(await text(p, 'dues-c1')), 'E10 a row names the party and what is owed (' + (await text(p, 'dues-c1')) + ')');
+    await openLine(p, 's1');
     const url0 = p.url();
     await p.click('[data-testid="dues-pay-s1"]'); await p.waitForSelector('[data-testid="pay_amt"]', { timeout: 8000 });
     ok(p.url() === url0 && /^Pay ·/.test(await text(p, 'pay_title')) && await p.locator('[data-testid="pay_remind"]').count() === 0, 'E10 a Dues row\'s Pay opens the same pay_amt popup without leaving the page (no "remind me" on what you owe)');
     await closeIf(p); await p.waitForTimeout(200);
     await p.screenshot({ path: path.join(PNG, 'Dues.png') });
+    await openLine(p, 'c1');
     S.calls.length = 0;
     await p.click('[data-testid="dues-remind-c1"]'); await p.waitForSelector('[data-testid="msg-body"]', { timeout: 8000 });
     const prefill = await p.inputValue('[data-testid="msg-body"]');
@@ -406,10 +396,12 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
     ok(!S.calls.some((c) => /^POST \/api\/chits(\/send)?$/.test(c)) && S.calls.filter((c) => /^POST /.test(c) && !/\/messages$/.test(c) && !/payments\/preview$/.test(c)).length === 0 && S.pay.posts.length === 0, 'E10 Remind makes no new chit and posts nothing to the books (' + S.calls.filter((c) => /^POST /.test(c)).join(', ') + ')');
     await closeIf(p);
     S.msgPosts.length = 0;
+    await openLine(p, 'c1');
     await p.click('[data-testid="dues-pay-c1"]'); await p.waitForSelector('[data-testid="pay_remind"]', { timeout: 8000 });
     await p.click('[data-testid="pay_remind"]'); await p.waitForSelector('[data-testid="msg-body"]', { timeout: 8000 });
     ok(await p.locator('[data-testid="pay_amt"]').count() === 0 && /KT-0007/.test(await p.inputValue('[data-testid="msg-body"]')) && S.pay.posts.length === 0 && S.msgPosts.length === 0, 'E10 "Not paid yet — remind me" closes the payment and opens the same Remind; nothing is posted or sent until the person sends');
     await closeIf(p); await p.waitForTimeout(200);
+    await openLine(p, 'c1');
     await typedBillRemind(p, S, ok);
     await ctx.close();
   }
@@ -520,8 +512,8 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
     S.todo = [books.todoRow({ kind: 'advices_to_send', count: 1, words: '1 payment has no advice yet — Agro Mills does not know you paid.', action: { label: 'Send advice', screen: 'ledgers', call: 'PATCH /api/books/payments/:id' }, items: [{ payment_id: 'pay2', party_id: 's1', name: 'Agro Mills', direction: 'out', amount_minor: 50000, currency: 'INR', received_at: '2026-10-07' }] })];
     const { ctx, p } = await open('/accounts.html', S);
     await p.waitForSelector('[data-testid="todo-row-advices_to_send"]', { timeout: 15000 });
-    ok(await text(p, 'todo-words-advices_to_send') === '1 payment has no advice yet — Agro Mills does not know you paid.' && await text(p, 'todo-n-advices_to_send') === '1' && await text(p, 'todo-go-advices_to_send') === 'Send advice',
-      'E5 the Accounts To-do shows advices_to_send with the server\'s words, the count and its button (' + (await text(p, 'todo-words-advices_to_send')) + ')');
+    ok(await text(p, 'todo-words-advices_to_send') === '1 payment has no advice yet — Agro Mills does not know you paid.' && await text(p, 'todo-go-advices_to_send') === 'Send advice',
+      'E5 the Accounts To-do shows advices_to_send with the server\'s words (the count is in them) and its button (' + (await text(p, 'todo-words-advices_to_send')) + ')');
     await p.click('[data-testid="todo-go-advices_to_send"]'); await p.waitForSelector('[data-testid="lg-acc-2100"]', { timeout: 15000 });
     ok(true, 'E5 its button opens Ledgers (the party\'s statement row is where the advice is sent)');
     await p.click('[data-testid="lg-acc-2100"]'); await p.waitForSelector('[data-testid="lg-party-s1"]', { timeout: 8000 });

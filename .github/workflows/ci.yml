@@ -202,12 +202,16 @@ jobs:
         run: node tests/accounts-page-chrome-views-load-1222.test.cjs
       - name: REQ-RISK-COMPLIANCE the risk page does no arithmetic of its own
         run: node tests/books-risk-page.test.cjs
+      - name: Risk and Compliance in the front page shape
+        run: node tests/books-risk-form.test.cjs
       - name: COV-LOAD-11 the Accounts page cards and start (accounts-page-states, -start) are loaded and called
         run: node tests/accounts-page-states-start-load-1222.test.cjs
       - name: COV-LOAD-11 the status bar, month strip and row charts (chart-draw-status, chart-draw-rows) are loaded and called
         run: node tests/chart-draw-status-rows-load-1222.test.cjs
       - name: the value axis of the month charts (round start, amounts at the side, no amount on the line)
         run: node tests/chart-axis-1225.test.cjs
+      - name: every chart has its side and bottom lines and the currency once on top
+        run: node tests/chart-lines-1227.test.cjs
       - name: columns at most 56 px and small amounts written whole, at one, two and twelve months
         run: node tests/chart-columns-1226.test.cjs
       - name: the two written forms of a day (02 Jan 27 in tables, 02 Jan 2027 in titles and on paper)
@@ -339,6 +343,7 @@ jobs:
           node tests/home-draws-manifest.test.cjs
           node tests/ledger-columns.test.cjs
           node tests/list-count-total.test.cjs
+          node tests/menu-opens-at-top-1227.test.cjs
           node tests/lock-words-shop-day.test.cjs
           node tests/acct-c-f01-lock-income.test.cjs
           node tests/acct-c-f02-lock-month.test.cjs
@@ -399,6 +404,36 @@ jobs:
           node e2e/cap-traceability-minimums.test.cjs
           node e2e/dues-one-sign.test.cjs
           node e2e/list-total-pinned.test.cjs
+          node tests/list-total-last.test.cjs
+          node tests/list-total-past-page.test.cjs
+          node tests/hidden-figure.test.cjs
+          node tests/refused-read.test.cjs
+          node tests/bank-hidden-books.test.cjs
+          node tests/bank-flow-done.test.cjs
+          node tests/bank-rules-page-said.test.cjs
+          node tests/bank-overlap-self-1227.test.cjs
+          node tests/bank-signoff-said-1228.test.cjs
+          node tests/bank-change-guess-1228.test.cjs
+          node tests/bank-parked-refused-1228.test.cjs
+          node tests/bank-rule-save-said-1228.test.cjs
+          node tests/bank-address-forms-1228.test.cjs
+          node tests/bank-choose-card-1228.test.cjs
+          node tests/bank-run-money-in-1228.test.cjs
+          node tests/bank-two-statements-1228.test.cjs
+          node tests/bank-signoff-other-1228.test.cjs
+          node tests/bank-window-marks-1228.test.cjs
+          node tests/bank-signed-to-1228.test.cjs
+          node tests/bank-kept-files.test.cjs
+          node tests/page-load-view-1228.test.cjs
+          node tests/page-load-place-files-1228.test.cjs
+          node tests/page-load-place-fallback-1228.test.cjs
+          node tests/page-load-late-file-1228.test.cjs
+          node tests/page-load-risk-bills-1228.test.cjs
+          node tests/page-load-doing-1228.test.cjs
+          node tests/page-load-risk-page-1228.test.cjs
+          node tests/slow-presses-1228.test.cjs
+          node tests/party-head-1228.test.cjs
+          node tests/bank-flow-gate-1228.test.cjs
           node e2e/polish-r-locale.test.cjs
           node e2e/read-failed.cjs
           node e2e/seat-rule.cjs
@@ -497,6 +532,7 @@ jobs:
           node e2e/cb-build-guard-selftest.cjs
           node e2e/empty-states.cjs
           node e2e/list-standard.cjs
+          node e2e/list-defaults.cjs
           node e2e/silent-control.cjs
           node e2e/token-check.cjs
           node e2e/tooltip-length.cjs
@@ -829,6 +865,7 @@ jobs:
           node tests/offline-409.test.cjs
           node tests/repeat-supply-render.test.cjs
           node tests/rewards-pane.test.cjs
+          node tests/risk-list-page-1227.test.cjs
           node tests/qa-131-bulk-status.test.cjs
           node tests/sheets-links.test.cjs
           node tests/showcase-templates.test.cjs
@@ -853,6 +890,8 @@ jobs:
           node tests/lw25-marks-evidence.test.cjs
           node tests/todo-nothing-waiting.test.cjs
           node tests/daybook-journal-total.test.cjs
+          node e2e/journals-form.test.cjs
+          node e2e/journals-reading.test.cjs
           node tests/aw07-accounts-door.test.cjs
           node tests/aw06-first-steps-ready.test.cjs
           node tests/home1-first-waits-for-reads.test.cjs
@@ -895,16 +934,41 @@ jobs:
           node tests/shop-autosave-leave.test.cjs
           node tests/shop-profile-autosave-1227.test.cjs
           node tests/books-form-switch.test.cjs
+          node tests/duesrow-page.test.cjs
+          node tests/pay-list-page.test.cjs
+          node tests/readiness-renew.test.cjs
+          node tests/risk-cash-rows.test.cjs
+          node tests/risk-late-window.test.cjs
+          node tests/risk-parts.test.cjs
+          node tests/trouble-maker.test.cjs
+          node tests/way-back.test.cjs
+          node tests/bank-signed-out.test.cjs
+          node tests/dues-list-page.test.cjs
+          node e2e/bank-amountless-row.test.cjs
+          node e2e/bank-carried-opening.test.cjs
+          node e2e/bank-flow-find.test.cjs
+          node e2e/bank-flow-held.test.cjs
+          node e2e/bank-flow-later.test.cjs
+          node e2e/bank-flow-rest.test.cjs
+          node e2e/bank-flow-waits.test.cjs
+          node e2e/bank-flow-views.test.cjs
+          node e2e/books-ledger-order.test.cjs
+          node tests/books-practice-bank.test.cjs
           node tests/books-places.test.cjs
+          node tests/books-doing.test.cjs
           node tests/newentry-page-1226.test.cjs
           node tests/ledger-pick-1225.test.cjs
           node tests/stranger-walk-1225.test.cjs
           node tests/books-bs-form.test.cjs
           node tests/books-print.test.cjs
+          node tests/books-bs-page.test.cjs
           node tests/change-percent-1225.test.cjs
           node tests/month-follow.test.cjs
+          node tests/todo-list-page.test.cjs
           node tests/books-pl-months.test.cjs
           node tests/books-ledger-groups.test.cjs
+          node e2e/list-top-row.test.cjs
+          node e2e/ledger-row.test.cjs
           node tests/bas-row9-acc571.test.cjs
           node tests/books-head-1225.test.cjs
           node tests/onep2-bs-one-path.test.cjs
@@ -914,7 +978,11 @@ jobs:
           node tests/r8-15-last-bill-date.test.cjs
           node tests/r8-see-them-list.test.cjs
           node tests/tb-compare-line.test.cjs
+          node tests/tb-row-form.test.cjs
           node tests/tb-date-typed.test.cjs
+          node tests/focus-popup-frame.test.cjs
+          node e2e/bank-rules-seats.test.cjs
+          node e2e/bank-rules-refused.test.cjs
           node tests/tb-heading-asat.test.cjs
           node tests/tb-twelve-months.test.cjs
           node e2e/tb-csv-money.test.cjs
@@ -991,6 +1059,8 @@ jobs:
             e2e/attach-clip-one.test.cjs \
             e2e/audbs-same-asat.test.cjs \
             e2e/bank-answers-stay.test.cjs \
+            e2e/bank-flow-blind.test.cjs \
+            tests/ui-identity-waiting.test.cjs \
             e2e/bank-cheque-loan-1141.test.cjs \
             e2e/bank-drawings-answer.test.cjs \
             e2e/bank-oldrefs-pairing.test.cjs \
@@ -1029,6 +1099,7 @@ jobs:
             tests/accw2-disabled-close.test.cjs \
             tests/acting-marks-write.test.cjs \
             tests/actions-queue-every-page-1203.test.cjs \
+            tests/actions-figures-hidden-1228.test.cjs \
             tests/add-staff-label-line.test.cjs \
             tests/ae-f03-setup-asks.test.cjs \
             tests/ae-f07-slab-pack-words.test.cjs \
@@ -1248,6 +1319,8 @@ jobs:
             e2e/bank-part-accept-1225.test.cjs \
             e2e/bank-group-window.test.cjs \
             e2e/books-ledger-window.test.cjs \
+            e2e/ledger-window-group.test.cjs \
+            e2e/ledger-window-period.test.cjs \
             e2e/books-bas-head.test.cjs \
             e2e/bank-answer-wins-1225.test.cjs \
             e2e/bank-finish-1217.test.cjs \

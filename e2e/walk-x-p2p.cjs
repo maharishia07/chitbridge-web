@@ -23,6 +23,8 @@
 const TD = require('./lib/today.cjs');
 const path = require('path'), fs = require('fs');
 const W = require('./lib/walk.cjs');
+const P = require('./lib/new-pages.cjs');
+const { lacking, supplierBillBody } = P;
 
 const REAL = process.argv.includes('--real');
 const ONLY = (() => { const i = process.argv.indexOf('--only'); return i > 0 ? String(process.argv[i + 1] || '').toUpperCase() : ''; })();
@@ -85,7 +87,9 @@ const text = (page) => page.evaluate(() => document.body.innerText.replace(/\s+/
 const txt = async (page, sel) => norm(await page.locator(sel).first().innerText().catch(() => ''));
 const widths = (page) => page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
 /* every screen starts fresh: a hash-only change on the same page would keep a sheet or a modal of the last step on screen (CB Accounts is one page) */
-async function open(page, url, until, ms) { await page.goto('about:blank').catch(() => {}); await page.goto(WEB + url, { waitUntil: 'load' }); if (until) await page.waitForSelector(until, { timeout: ms || 9000 }).catch(() => {}); await page.waitForTimeout(700); }
+async function open(page, url, until, ms) { await page.goto('about:blank').catch(() => {}); await page.goto(WEB + url, { waitUntil: 'load' }); if (until) await page.waitForSelector(until, { timeout: ms || 9000 }).catch(() => {}); await page.waitForTimeout(700); if (/#daybook/.test(url)) await P.documentColumn(page); }
+/* the Day book's search: its list is another one on a computer than on a phone */
+const DBQ ='[data-testid="listctl-search-daybook-rows"], [data-testid="listctl-search-daybook"]';
 async function shot(page, name) { try { await page.screenshot({ path: path.join(SHOTS, 'wxp2p-' + name + '.png') }); } catch (_) {} return 'wxp2p-' + name + '.png'; }
 async function ctxFor(browser, p, vp) {
   const ctx = await browser.newContext({ viewport: vp || { width: 1366, height: 768 }, locale: 'en-IN', timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
@@ -94,24 +98,6 @@ async function ctxFor(browser, p, vp) {
   const page = await ctx.newPage(); page.on('dialog', (d) => d.accept().catch(() => {}));
   return { ctx, page };
 }
-/** the supplier's bill to the buyer — the counter's two-sided bill chit (tools/tally-connector/till.js chitOf), the invoice from the api's
- *  ONE calculation (lib/tax-lines.invoiceFor) exactly as tools/sim-load.cjs sends it; nothing here computes a rupee */
-function supplierBillBody(sup, buyer, lines, no, at) {
-  const TL = require(path.join(__dirname, '..', '..', 'chitbridge-api', 'lib', 'tax-lines'));
-  /* the parties in the invoice's own shape (TL.partyOf — GSTIN, state, registration), exactly as the loader builds its seller */
-  const seller = TL.partyOf({ gstn: sup.me.gstn || null, display_name: sup.me.display_name, country: sup.me.country || 'IN', policy_flags: sup.me.policy_flags }, { entity_id: sup.me.identity_id });
-  const buyerP = TL.partyOf({ gstn: buyer.me.gstn || null, display_name: buyer.me.display_name, country: buyer.me.country || 'IN', policy_flags: buyer.me.policy_flags }, { entity_id: buyer.me.identity_id });
-  const inv = TL.invoiceFor({ lines, seller, buyer: buyerP, currency: 'INR', at, priceIncludesTax: true }).invoice;
-  const total = Number(inv.ValDtls && inv.ValDtls.TotInvVal) || 0;
-  return { body: {
-    recipients: [{ self: true, name: 'self' }, { name: buyer.me.display_name, entity_id: String(buyer.me.identity_id), role: 'to', self: false }],
-    purpose: 'order', subject: 'Counter sale ' + no, manual_subject: 'Counter sale ' + no, client_ref: no,
-    business_json: { customer: { name: buyer.me.display_name, entity_id: String(buyer.me.identity_id) }, till: { id: 'C1', name: 'Counter 1', host: 'walk-x-p2p', by: null },
-      bill_no: no, billed_at: at, catalogue_version: null, payment: { mode: 'credit', paid: 0, change: 0, parts: [{ how: 'credit', amount: total }] }, slip: 'credit',
-      terms: { due_date: at.slice(0, 10), credit_days: 10 }, credit_override: null, invoice: inv },
-    line_items: lines }, total };
-}
-
 /** the two loaded shops as the flow needs them (idempotent; the api's own doors): the supplier shop is named Kumar Trade Co, its catalogue is public,
  *  the buyer lists it as a resale supplier and it lists the buyer as a customer. tools/sim-load.cjs names every shop "Simulated Stores" and keeps
  *  its catalogue private — so a fresh load needs exactly these four PATCH/POSTs, and nothing else (docs/testing/WX-P2P-2026-10-13.md). */
@@ -330,15 +316,16 @@ const walk = async (w) => {
       return { ok: /Kumar Trade Co/.test(row) && row.indexOf(money(S.bill.total)) >= 0 && /Accepted|accepted/.test(step), saw: t.slice(t.indexOf('Received'), t.indexOf('Received') + 30) + ' … row "' + row.slice(0, 100) + '"; step "' + step + '"' };
     });
     await w.step('D17', 'Accounts › Payables -> Kumar Trade Co · you owe the bill\'s amount, with Pay; Day book -> the PV entry names Kumar Trade Co with Purchases + GST', async () => {
-      await open(page, '/accounts.html#payables', T('dues-list')); await page.waitForTimeout(1500);
-      const tp = await text(page);
-      const payable = page.locator(T('dues-' + sup.me.identity_id)); const prow = await payable.count() ? norm(await payable.innerText()) : '';
+      await open(page, '/accounts.html#payables', T('duesrow-page')); await page.waitForTimeout(1500);
+      const payable = page.locator(T('dues-' + sup.me.identity_id)); const prow = await payable.count() ? norm(await payable.first().innerText()) : '';
+      await P.openDue(page, sup.me.identity_id); /* Pay stands in the opened line */
+      const payWords = await txt(page, T('dues-pay-' + sup.me.identity_id));
       await open(page, '/accounts.html#daybook', T('db-list'));
-      await page.fill(T('listctl-search-daybook'), 'Kumar Trade Co').catch(() => {}); await page.waitForTimeout(900);
+      await page.fill(DBQ, 'Kumar Trade Co').catch(() => {}); await page.waitForTimeout(900);
       const td = await text(page);
       const k = td.indexOf(S.bill.no), pv = k >= 0 ? td.slice(td.lastIndexOf('PV/', k), k + 200) : '';
       S.owed = (prow.match(/₹\s?[\d,]+\.\d\d/) || [''])[0];
-      return { ok: /Kumar Trade Co/.test(prow) && !!S.owed && /Pay/.test(prow) && /Kumar Trade Co/.test(pv) && /Purchases/.test(pv) && /GST/.test(pv), saw: 'payables row "' + prow.slice(0, 110) + '"; day book: ' + (pv || td.slice(td.indexOf('shown'), td.indexOf('shown') + 120)) };
+      return { ok: /Kumar Trade Co/.test(prow) && !!S.owed && /Pay/.test(payWords) &&/Kumar Trade Co/.test(pv) && /Purchases/.test(pv) && /GST/.test(pv), saw: 'payables row "' + prow.slice(0, 110) + '"; day book: ' + (pv || td.slice(td.indexOf('shown'), td.indexOf('shown') + 120)) };
     });
     await w.step('D18', 'Accounts › Ledgers › Suppliers › Kumar Trade Co -> the party\'s ledger: Opening · Closing … Cr in the head, the bill as "Purchase · Bill KT/…" with its amount Cr', async () => {
       await open(page, '/accounts.html#ledgers', T('lt-tree'));
@@ -347,16 +334,18 @@ const walk = async (w) => {
       if (!(await party.count())) { await page.fill(T('lt-find'), 'Kumar Trade').catch(() => {}); await page.waitForTimeout(900); party = page.locator('[data-tn="P:' + sup.me.identity_id + '"]').first(); }
       const found = await party.count();
       if (found) { await party.click(); await page.waitForTimeout(1500); }
-      const t = await text(page), i = t.indexOf(S.bill.no), head = t.slice(t.indexOf('Kumar Trade Co Opening'), t.indexOf('Kumar Trade Co Opening') + 60);
-      return { ok: found > 0 && /Closing ₹[\d,.]+ Cr/.test(head) && i >= 0 && /Purchase · Bill/.test(t.slice(i - 20, i)) && t.indexOf(money(S.bill.total)) >= 0, saw: (found ? '' : 'no tree node for the party; ') + head + ' … ' + t.slice(Math.max(0, i - 24), i + 60) };
+      /* the one-row head: the pill says the closing, the whole line (Opening … Closing) is on hover */
+      const pill = page.locator(T('lg-sum')).first(), closing = await txt(page, T('lg-sum')), whole = (await pill.getAttribute('title').catch(() => '')) || '';
+      const t = await text(page), i = t.indexOf(S.bill.no), head = 'Kumar Trade Co ' + whole;
+      return { ok: found > 0 && /Opening/.test(whole) && /Closing ₹[\d,.]+ Cr/.test(closing) &&i >= 0 && /Purchase · Bill/.test(t.slice(i - 20, i)) && t.indexOf(money(S.bill.total)) >= 0, saw: (found ? '' : 'no tree node for the party; ') + head + ' … ' + t.slice(Math.max(0, i - 24), i + 60) };
     });
 
     /* ── step 5 · payment: Payables › Pay ── */
     await w.step('D19', 'Payables › Pay Kumar Trade Co -> the sheet: amount typed -> the bill is proposed oldest first with the amount applied; Record -> Recorded · Settled: the bill · Balance settled · the advice line', async () => {
-      await open(page, '/accounts.html#payables', T('dues-list')); await page.waitForTimeout(1200);
-      const row = page.locator(T('dues-' + sup.me.identity_id));
+      await open(page, '/accounts.html#payables', T('duesrow-page')); await page.waitForTimeout(1200);
+      const row = await P.openDue(page, sup.me.identity_id);
       if (!(await row.count())) return { ok: false, saw: 'Kumar Trade Co is not on Payables' };
-      await row.locator('[data-testid^="dues-pay-"]').first().click({ force: true });
+      await page.locator(T('dues-pay-' + sup.me.identity_id)).first().click({ force: true });
       await page.waitForSelector(T('pay_title'), { timeout: 10000 });
       const title = await txt(page, T('pay_title'));
       await page.fill(T('pay_amt'), String(S.bill.total.toFixed(2))); await page.fill(T('pay_ref'), 'NEFT 4421'); await page.selectOption(T('pay_mode'), 'bank');
@@ -387,12 +376,12 @@ const walk = async (w) => {
       return { ok: /advice sent|Advice sent to Kumar Trade Co/.test(out) && /advice/i.test(ts.slice(ts.indexOf('shown'))), saw: 'outcome: "' + out.slice(0, 90) + '"' + (/advice sent · delivered/.test(before) ? ' [sent by the record itself, before any press]' : '') + '; supplier: ' + name + ' ' + ts.slice(Math.max(0, k - 60), k + 90) };
     });
     await w.step('D21', 'After the payment: Payables shows Kumar Trade Co owed less by the bill (or gone); Unpaid bills › Received no longer lists the bill', async () => {
-      await open(page, '/accounts.html#payables', T('dues-list')); await page.waitForTimeout(1500);
+      await open(page, '/accounts.html#payables', T('duesrow-page')); await page.waitForTimeout(1500);
       const tp = await text(page);
       await open(page, '/accounts.html#bills', T('bills-list')); await page.waitForTimeout(1500);
       const tb = await text(page);
       await page.waitForSelector(T('dues-' + sup.me.identity_id), { timeout: 8000 }).catch(() => {});
-      if (!(await page.locator(T('dues-' + sup.me.identity_id)).count())) { await open(page, '/accounts.html#payables', T('dues-list')); await page.waitForSelector(T('dues-' + sup.me.identity_id), { timeout: 8000 }).catch(() => {}); }
+      if (!(await page.locator(T('dues-' + sup.me.identity_id)).count())) { await open(page, '/accounts.html#payables', T('duesrow-page'));await page.waitForSelector(T('dues-' + sup.me.identity_id), { timeout: 8000 }).catch(() => {}); }
       const prow = await txt(page, T('dues-' + sup.me.identity_id)).catch(() => ''), now = (prow.match(/₹\s?[\d,]+\.\d\d/) || [''])[0];
       const minor = (x) => Math.round(Number(String(x).replace(/[^\d.]/g, '')) * 100);
       const settled = !prow || (S.owed && minor(S.owed) - minor(now) === Math.round(S.bill.total * 100));
@@ -413,7 +402,7 @@ const walk = async (w) => {
     /* ── reverse: the trail shows both ── */
     await w.step('D23', 'Day book -> the payment entry (PY) -> Reverse with a reason -> the entry carries "reversed" and the reversal is a row of its own; Payables lists Kumar Trade Co again', async () => {
       await open(page, '/accounts.html#daybook', T('db-list'));
-      await page.fill(T('listctl-search-daybook'), 'Kumar Trade Co').catch(() => {}); await page.waitForTimeout(900);
+      await page.fill(DBQ, 'Kumar Trade Co').catch(() => {}); await page.waitForTimeout(900);
       const head = page.locator('[data-testid^="db-head-PY"]').last();
       const no = await head.count() ? await head.evaluate((e) => e.getAttribute('data-testid').replace('db-head-', '')) : '';
       if (no) { await head.click(); await page.waitForTimeout(900); }
@@ -425,9 +414,9 @@ const walk = async (w) => {
         const go = page.locator('[data-testid="confirm-ok"], [data-testid="ask-ok"], dialog button, .mfoot button.pri, button.pri', { hasText: /^Reverse$/ }).last();
         await go.click().catch(() => {}); await page.waitForTimeout(2500);
       }
-      await page.fill(T('listctl-search-daybook'), '').catch(() => {}); await page.fill(T('listctl-search-daybook'), no.slice(-6)).catch(() => {}); await page.waitForTimeout(900);
+      await page.fill(DBQ, '').catch(() => {}); await page.fill(DBQ, no.slice(-6)).catch(() => {}); await page.waitForTimeout(900);
       const t = await text(page);
-      await open(page, '/accounts.html#payables', T('dues-list')); await page.waitForTimeout(1500);
+      await open(page, '/accounts.html#payables', T('duesrow-page')); await page.waitForTimeout(1500);
       const tp = await text(page);
       const i = t.indexOf('Reversed by'), j = t.indexOf('Reverses') >= 0 ? t.indexOf('Reverses') : t.indexOf('reversal');
       return { ok: !!no && had === 1 && /Reversed by/.test(t) && /Kumar Trade Co/.test(tp), saw: 'entry ' + (no || 'NOT FOUND') + '; Reverse button: ' + had + '; trail: ' + (i >= 0 ? t.slice(Math.max(0, i - 60), i + 60) : t.slice(t.indexOf(no), t.indexOf(no) + 160)) + (j >= 0 ? ' … ' + t.slice(Math.max(0, j - 40), j + 60) : '') + '; payables: ' + (/Kumar Trade Co/.test(tp) ? 'listed again' : 'not listed') };
@@ -438,9 +427,10 @@ const walk = async (w) => {
       const vUI = await ctxFor(browser, viewer);
       await w.step('D24', 'A VIEW-ONLY co-assist on Accounts -> the Ledger opens read-only: Payables › Pay is shown but the record is refused in the server\'s sentence; GST close is refused the same way', async () => {
         const p = vUI.page;
-        await open(p, '/accounts.html#payables', T('dues-list') + ', ' + T('acc-card')); await p.waitForTimeout(1500);
+        await open(p, '/accounts.html#payables', T('duesrow-page') + ', ' + T('acc-card')); await p.waitForTimeout(1500);
         const t0 = await text(p);
         let paySaw = '';
+        await P.openDue(p);
         const row = p.locator('[data-testid^="dues-pay-"]').first();
         if (await row.count()) {
           await row.click({ force: true }).catch(() => {});
@@ -473,10 +463,10 @@ const walk = async (w) => {
       ['suppliers', '/app.html#/app/suppliers', '[data-testid^="sup-row-"]', ['sup-tab-trade', 'sup-tab-other', 'sup-add', 'sup-find', 'sup-tab-req', 'listctl-search-suppliers', 'cols-btn-suppliers'], /Kumar Trade Co/],
       ['task', '/app.html#/app/task', T('task-count'), ['folder-metrics-btn', 'folder-groupsum-btn', 'view-grid-task', 'view-lines-task', 'cols-btn-task'], /chits received/],
       ['order', '/app.html#/app/order', T('task-count'), ['view-grid-task', 'cols-btn-task'], /chits you've sent/],
-      ['acc-todo', '/accounts.html#todo', T('todo-list') + ', ' + T('todo-none'), ['acc-nav-payables', 'acc-nav-bills', 'acc-nav-daybook', 'acc-nav-ledgers'], /To do/],
-      ['acc-payables', '/accounts.html#payables', T('dues-list'), ['listctl-search-dues', 'cbl-filters-dues', 'cols-btn-dues', 'cbl-csv-dues'], /Payables/],
+      ['acc-todo', '/accounts.html#todo', T('todo-list') + ', ' + T('todo-none'), ['acc-nav-dues', 'acc-nav-bills', 'acc-nav-daybook', 'acc-nav-ledgers'], /To do/], /* the menu's Dues holds what Receivables and Payables held */
+      ['acc-payables', '/accounts.html#payables', T('duesrow-page'), ['duesrow-search', 'duesrow-filter', ['cbl-view-menu-duesrow-pay', 'cols-btn-duesrow-pay'], 'duesrow-down'], /Payables/],
       ['acc-bills', '/accounts.html#bills', T('bills-list'), ['bills-tab-B-2100', 'bills-tab-B-1300', 'listctl-search-bills'], /Received/],
-      ['acc-daybook', '/accounts.html#daybook', T('db-list'), ['cbl-period-daybook', 'db-add', 'db-group-day', 'db-group-week', 'db-group-month', 'db-csv'], /Day book/],
+      ['acc-daybook', '/accounts.html#daybook', T('db-list'), ['cbl-period-daybook-rows|cbl-period-daybook', 'db-add', ['db-group', 'db-group-day'], ['db-group', 'db-group-week'], ['db-group', 'db-group-month'], ['cbl-view-menu-daybook-rows', 'db-csv']], /Day book/],
       ['acc-ledgers', '/accounts.html#ledgers', T('lt-tree'), ['lt-search', 'lg-acc-2100', 'lg-acc-1300'], /Suppliers/],
       ['acc-tb', '/accounts.html#tb', T('tb-balanced'), [], /Trial balance/],
       ['acc-pl', '/accounts.html#pl', T('pl-profit'), [], /P&L/],
@@ -490,9 +480,9 @@ const walk = async (w) => {
       n++;
       await w.step('W' + String(n).padStart(2, '0'), key + ' at 1366 and 390: its words, every control present, no sideways scroll at 390 (scrollWidth = 390)', async () => {
         await open(page, url, until); const t = await text(page); const [sw, cw] = await widths(page);
-        const missing = []; for (const c of ctl) if (!(await page.locator(T(c)).count())) missing.push(c);
+        const missing = await lacking(page, ctl);
         await open(phone.page, url, until); const tp = await text(phone.page); const [sw2] = await widths(phone.page);
-        const missing2 = []; for (const c of ctl) if (!(await phone.page.locator(T(c)).count())) missing2.push(c);
+        const missing2 = await lacking(phone.page, ctl);
         const name = await shot(phone.page, 'w-' + key + '-390');
         const ok = words.test(t) && words.test(tp) && sw <= cw && sw2 === 390 && !missing.length && !missing2.length; if (ACC_CODE[key]) w.screen(ACC_CODE[key], key + ': its words ' + words.source + ' and ' + ctl.length + ' controls read at 1366 and 390');   /* SCREEN LOG (19 Dec): the step decides the credit */
         return { ok, saw: '1366: ' + (words.test(t) ? 'words ok' : 'WORDS MISSING') + (missing.length ? ', missing ' + missing.join(',') : '') + ' · 390: ' + (words.test(tp) ? 'words ok' : 'WORDS MISSING') + ', scrollWidth ' + sw2 + (missing2.length ? ', missing ' + missing2.join(',') : '') + ' · ' + name };
@@ -500,7 +490,8 @@ const walk = async (w) => {
     }
     await w.step('W16', 'Pay sheet at 390: opens full width, the amount, how, reference and the bills table fit, Cancel and Record reachable', async () => {
       const p = phone.page;
-      await open(p, '/accounts.html#payables', T('dues-list')); await p.waitForTimeout(1200);
+      await open(p, '/accounts.html#payables', T('duesrow-page')); await p.waitForTimeout(1200);
+      await P.openDue(p);
       const row = p.locator('[data-testid^="dues-pay-"]').first();
       if (!(await row.count())) return { ok: false, saw: 'no Pay button on Payables at 390' };
       await row.click({ force: true }); await p.waitForSelector(T('pay_title'), { timeout: 10000 });

@@ -65,6 +65,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 /* the menu's groups: a small heading folds its group; on the icon rail (collapsed, a ledger open, a phone) the heading is a thin line and nothing is folded */
 .nav-sec{display:flex;flex-direction:column;gap:2px}
 .nav-sec.shut .nav-btn{display:none}
+.nav-sec+.nav-sec:not(:has(>.nav-grp))::before{content:"";display:block;height:1px;margin:8px 10px;background:var(--line-3)} /* a later group with no heading (How we are doing, Risk) is parted from the fold above it */
 .nav-grp{display:flex;align-items:center;gap:6px;width:100%;min-height:30px;margin-top:10px;padding:4px 12px;border:0;border-radius:6px;background:none;color:var(--muted-2);font:inherit;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;text-align:left;cursor:pointer}
 .nav-grp:hover{background:var(--hover)}
 .nav-gchev{width:14px;height:14px;margin-left:auto;fill:none;stroke:currentColor;stroke-width:2;transition:transform .2s ease}
@@ -131,9 +132,9 @@ h1{margin:0;font-family:var(--f-display,'Bricolage Grotesque',sans-serif);font-s
 .sec{font-size:var(--fs-1);font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted-2);margin:14px 0 8px}
 .mono{font-family:var(--mono)}
 .inp{width:100%;border:1px solid var(--line-3);border-radius:9px;padding:10px 12px;font:inherit;font-size:14px;background:var(--surface);color:var(--ink)}
-.supacts{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.supacts button,#bk_body button{min-height:40px;border:1px solid var(--line-3);background:var(--surface);color:var(--ink);border-radius:9px;padding:5px 12px;font-size:13.5px;font-weight:600}
+.supacts{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.supacts button,#bk_body button{min-height:40px;border:1px solid var(--line-3);background:var(--surface);color:var(--ink);border-radius:9px;padding:5px 12px;font-size:13.5px;font-weight:600}
 .supacts button:hover,#bk_body button:hover{background:var(--hover)}
+#bk_body .bd-picks .bd-pick{min-height:max-content} /* an answer card is as tall as its words: the #bk_body button floor above let a squeezed grid row cut the second line (27 Dec) */
 .optchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line-3);border-radius:999px;padding:3px 10px;font-size:var(--fs-1);font-weight:600;background:var(--surface)}
 .bktodo{min-height:44px}
 .srch{display:flex;align-items:center;gap:7px;background:var(--paper);border:1px solid var(--line-3);border-radius:9px;padding:6px 10px;font-size:var(--fs-2);color:var(--grey)}
@@ -239,7 +240,7 @@ dialog.sheet.wide .mbody{flex:1 1 auto;min-height:0;max-height:none}
 dialog.sheet.wide .bks-lines{max-height:none;flex:1 1 auto}
 dialog.sheet .mfoot .bks-keep{margin-inline-end:auto;align-self:center;font-size:12.5px;color:var(--muted)}
 @media (max-width:700px){dialog.sheet.wide{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}dialog.sheet.wide .mfoot .bks-keep{flex:1 1 100%}}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;max-width:min(520px,92vw)}
+#toast{position:fixed;left:50%;bottom:calc(20px + var(--cb-band,0px));transform:translateX(-50%);z-index:60;max-width:min(520px,92vw)}
 #toast .toast{background:var(--ink);color:var(--ground);padding:12px 16px;border-radius:10px;font-size:14px;box-shadow:var(--shadow-toast)}
 #toast .toast.err{background:var(--red-i)}
 #toast .toast.warn{background:var(--amber-i)}
@@ -295,9 +296,8 @@ body.lg-on.lg-sel .titlebar{display:none}   /* the list's own title row is the v
 .bkh-files{margin-top:8px}.bkh-files summary{cursor:pointer;min-height:32px;display:list-item;list-style-position:inside;line-height:32px;font-size:13px;color:var(--muted-2)}
 .bkh-trail{display:flex;align-items:center;gap:8px;min-height:24px;font-size:13.5px}
 .bkh-trail .bkh-back{flex:none;white-space:nowrap} /* R6 16: "← Bank" never wraps to two lines over the heading at 390 */
-.pe-bank.bk-loaded .pe-card.bks:has(.bkh-trail){padding:0;border:0;background:none;box-shadow:none}
+.pe-bank.bk-loaded .pe-card.bks:has(.bkh-trail){padding:0;border:0;background:none;box-shadow:none;margin-bottom:-8px}
 #bk_body .bkh-trail .bkh-back{min-height:24px;height:24px;padding:0 10px;font-size:13px}
-.pe-bank.bk-loaded .pe-card.bks:has(.bkh-trail){margin-bottom:-8px}
 .pe-bank.bk-home [data-testid="bank-form"] .pe-form,.pe-bank.bk-home [data-testid="bank-private"]{display:none}
 .pe-bank.bk-home [data-testid="bank-form"]:not(:has(#bk_out:not(:empty))){display:none}
 .bks-grid,.bks-files{border-collapse:collapse;width:100%;font-size:13px}
@@ -401,13 +401,13 @@ body.bk-on #bkl_bank>.cbl{flex:1 1 auto;min-height:0}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 /* The Add to your books sheet (app/cap-bank-sheet.js, lines painted by app/bank-preview-ui.js): the lines are rows that stack at phone width — tokens only */
-#bks_say:empty{display:none}
+#bks_say:empty,#bkw_say:empty{display:none}
+#bkw_say{flex-basis:100%}.mfoot:has(#bkw_say:not(:empty)){flex-wrap:wrap}
 .bks-lines{min-height:0;max-height:calc(100vh - 260px);overflow:auto}
 .bks-lines .bd-confirm{position:sticky;top:0;z-index:3;margin:0 0 6px;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
 .bks-lines .bd-group td{padding:4px 8px;background:var(--sub)}
 .bks-lines .bd-open{min-height:32px;margin-inline-start:6px;padding:2px 10px}
 .bks-lines .bd-row.bd-is-open{background:var(--sub)}
-.bks-lines .bd-table th{position:static}
 .bks-lines .bd-table{width:100%;border-collapse:collapse;font-size:13px}
 .bks-lines .bd-table th{position:sticky;top:0;background:var(--sub);text-align:left;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .bks-lines .bd-table td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -470,30 +470,6 @@ dialog.sheet .nw-acts{position:sticky;bottom:-16px;z-index:1;background:var(--su
 .mi-file{position:relative}.mi-file input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}.cbui-choice.mi-class-sw button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink);font-weight:800}.cbui-choice.mi-class-sw button[aria-checked="true"]::before{content:"\2713\00a0"} /* Move in (walk 16 Dec row 21): the file control hides behind one button and one name; the chosen class is filled and ticked */
 @media (max-width:620px){.mi-row{grid-template-columns:minmax(0,1fr)!important;gap:2px!important}}
 
-/* FIRST-ROW (batch 1138, w19-first-data-top on the owner's screens): a firm seat (the acting band is up) reading the trial balance, P&L or balance sheet must show FIGURES in the first look: the data row starts by 22% (TB, BS) / 25% (P&L) of 1366x768 and 30% of 390x844.
-   ONE rule set for the three statements and both firm seats, keyed on what the page already draws (the acting band + a statement table in the body), no per-page code. The crumb in the band names the screen, so the page title waits (kept for readers of the page, not drawn); the period / date bar is one tight line; the lines that only explain (bank line, net assets) sit UNDER the table. */
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) .titlebar{position:absolute;width:1px;height:1px;min-height:0;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);border:0}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) .content{padding-top:0;padding-bottom:4px;gap:0}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band{margin:0 0 2px}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band :is(.act,#ba_switch,.ba-tools){min-height:30px;max-height:34px}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body{display:flex;flex-direction:column}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-scroll{order:1;flex:0 1 auto}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body :is(.bv-bankline,[data-testid=bs-net],.bk-over-note,.bk-tb-foot){order:2}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{margin-bottom:2px;gap:4px 6px}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts :is(.btn,button,.inp,select,input){min-height:30px;max-height:34px;padding-block:0}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body [data-testid=pl-gross]{order:2;padding:4px 0 0}
-@media (min-width:701px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{flex-wrap:nowrap}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts [data-testid$="-range"]{flex:1 1 0;min-width:0;white-space:normal;line-height:1.25;padding-inline-end:36px}} @media (min-width:701px) and (max-width:1279px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{flex-wrap:wrap}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts [data-testid$="-range"]{flex:1 1 100%}} /* LW25-26: beside the pickers the period line folded into three lines: under 1280 it takes a line of its own */ #bk_body table.bk-tbm td{vertical-align:baseline} /* LW25-29: the trial balance name sits on the line of its code and amount */
-@media (max-width:700px){
-  body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts .inp:is([type=date],select){flex:1 1 38%;min-width:0}
-  body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts:has(input[type=date]) [data-testid$="-range"]{display:none}
-}
-/* BIG-6 (25 Dec): the trial balance's top line wraps rather than cut: the date, the currency words and the balances mark stay whole, and the end of the line is left to the Focus button */
-@media (min-width:701px) and (max-width:1279px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts:has(>.tb-line){flex-wrap:wrap;padding-inline-end:44px}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts:has(>.tb-line) :is(select,[data-testid=tb-heading],[data-testid=tb-balanced]){flex-shrink:0;white-space:nowrap}}
-/* the first row sits right under the head: the section line's air above ("Income") is spent on the next block, not on the first look */
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #acting-band{margin-bottom:0}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{margin-bottom:0}
-body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .bk-st tbody tr:first-child td{padding-top:3px}
-@media (max-width:700px){body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts{gap:2px 6px}body:has(#acting-band):has(#bk_body :is(.bk-st,.bk-tbm)) #bk_body .supacts :is(.btn,button,.inp,select,input){min-height:28px;max-height:32px}}
 #pr_print_sheet{display:none}@media print{body.ret-printing>*{display:none !important}body.ret-printing>#pr_print_sheet{display:block !important;padding:12px;background:Canvas;color:CanvasText}.pr-print-table{width:100%;border-collapse:collapse}.pr-print-table th,.pr-print-table td{border-bottom:1px solid #999;padding:4px 6px;text-align:left;overflow-wrap:break-word}.pr-print-table td.mono,.pr-print-table th:first-child,.pr-print-table td:first-child{white-space:nowrap;overflow-wrap:normal}.pr-print-table .pr-print-sum td{border-bottom:0;border-top:1px solid}.pr-print-table td.mono,.pr-print-table th:nth-child(n+3){text-align:right}}
 /* bank-redesign-1217 step 1: the title row's ONE primary button (accounts.html #title_act). Absolute inside the sticky titlebar, so an empty slot moves nothing on any page. */
 .titlebar .title-act{position:absolute;inset-inline-end:40px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;z-index:11}.titlebar .title-act:empty{display:none}

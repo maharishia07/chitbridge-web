@@ -1,13 +1,13 @@
 /**
  * books-grant-words.js — ACC-176b: THE OWNER'S PLAIN WORDS for what a firm did in his books.
  *
- * OWNS      a logged route in plain words ("opened the trial balance") · the owner's weekly line and its latest three figures · the list of what the firm posted for him (CBList) · the given-access list grouped one row per firm · the chooser when a firm holds two open grants
+ * OWNS      a logged route in plain words ("opened the trial balance") · the owner's weekly line and its latest three figures · the list of what the firm posted for him (CBList) · the given-access list grouped one row per firm · the chooser when a firm holds two open grants · the days as a person reads them · the lines above the Give access form that say what a firm asked
  * CALLED BY books-grant-member.js (Who looked, the weekly line, Access I gave)
  * FLOW      route(pattern) → words · weekly(actions, tell) → { text, n } · groupGiven(given) → one row per grantee · posted(mountList, rows) → CBList of the delegated actions
  * CARD      04-network/ACC-176B-ADVISER-REQUIREMENT
  *
  * Decides nothing and adds nothing up: every figure is the server's total_minor in the action's own currency, said by CBBooksActing.figure; a firm's two roles are two grants, shown as one row.
- *   CBBooksGrantWords.route · .weekly · .groupGiven · .posted · .choose
+ *   CBBooksGrantWords.route · .weekly · .groupGiven · .posted · .choose · .dayWords · .whenWords · .dayValue · .inAYear · .askedLines
  */
 (function (root) {
   'use strict';
@@ -76,7 +76,7 @@
       rows: function () { return rows; },
       id: function (a) { return a.action_id; },
       rowTid: function (a) { return 'bg-posted-' + a.action_id; },
-      columns: [
+      defaultCols: 'top3', columns: [
         col('at', 'Date', 1, 170, function (a) { return when(actionAt(a)); }, function (a) { return actionAt(a); }),
         col('kind', 'What', 1, 160, function (a) { return tell(KIND[a.kind] || a.kind || '—'); }),
         col('amount', 'Amount', 1, 140, function (a) { return root.CBBooksActing.figure(a.total_minor, a.currency); }, function (a) { return Number(a.total_minor) || 0; }),
@@ -121,5 +121,39 @@
     });
     root.document.getElementById('bg_cancel3').onclick = closeSheet;
   }
-  root.CBBooksGrantWords = { route: route, weekly: weekly, groupGiven: groupGiven, posted: posted, choose: choose };
+  /** a day as a person reads it, from the server's moment */
+  function dayWords(value) {
+    return root.shopDay(value);
+  }
+  /** a moment as a person reads it, in the shop's own clock */
+  function whenWords(value) {
+    return root.shopStamp(value);
+  }
+  /** the value a date box takes: the day in the browser's own calendar */
+  function dayValue(d) {
+    var two = function (n) {
+      return (n < 10 ? '0' : '') + n;
+    };
+    return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+  }
+  /** today plus 12 months, as a date box takes it */
+  function inAYear() {
+    var d = new Date();
+    d.setMonth(d.getMonth() + 12); /* the default the server's consent words promise: 12 months from today */
+    return dayValue(d);
+  }
+  /** the head of the answer page: who asks, and what for */
+  function askedTitle(ask) {
+    return ask.name + ' ' + words(ask.access.may === 'look' ? 'wants to look at your books' : 'wants to keep your books');
+  }
+  /** the request in plain lines, above the words the owner agrees to: what is asked, the costs, until when */
+  function askedLines(ask) {
+    var esc2 = root.esc || String;
+    var may = root.CBAddClient ? words(root.CBAddClient.MAY[ask.access.may]) : ask.access.may;
+    return '<div class="bg-consent" data-testid="bg-asked"><b>' + esc2(ask.name) + ' ' + esc2(words('asks:')) + ' ' + esc2(may) + '</b>' +
+      '<div data-testid="bg-asked-costs">' + esc2(words(ask.access.can_see_costs ? 'It asks to see your costs and margins.' : 'It does not ask to see your costs and margins.')) + '</div>' +
+      '<div>' + esc2(words('Until')) + ' <span data-testid="bg-asked-until">' + esc2(dayWords(ask.access.expires_at)) + '</span></div>' +
+      '<div>' + esc2(words('Saying yes connects you and gives this access. You can end it any time.')) + '</div></div>';
+  }
+  root.CBBooksGrantWords = { route: route, weekly: weekly, groupGiven: groupGiven, posted: posted, choose: choose, dayWords: dayWords, whenWords: whenWords, dayValue: dayValue, inAYear: inAYear, askedTitle: askedTitle, askedLines: askedLines };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -19,10 +19,10 @@ if (typeof EP !== 'undefined') Object.assign(EP, { booksOverview: { m: 'GET', p:
 var OVERVIEW = { period: 'ytd', answer: null, state: 'loading', gen: 0, timer: null, trend: null, cmp: ovCmpRead() };
 /* REP-74: the sales picture follows the picker: [the engine's period, how many buckets to show, the title]. The series is the till summary's (rollup.series) — the same read as Reports › Trend; this page adds and compares nothing. */
 var OV_TREND = {
-  week: ['week', 12, 'Sales by week, tax in'],
-  mtd: ['month', 12, 'Sales by month, tax in'],
-  quarter: ['quarter', 8, 'Sales by quarter, tax in'],
-  ytd: ['year', 5, 'Sales by year, tax in']
+  week: ['week', 12, 'Sales by week, including tax'],
+  mtd: ['month', 12, 'Sales by month, including tax'],
+  quarter: ['quarter', 8, 'Sales by quarter, including tax'],
+  ytd: ['year', 5, 'Sales by year, including tax']
 };
 /* the compare switch: "Same time last year" (the engine's last_year line) | "Recent average" (greyed until the engine sends the average: ONE comparison calculation, never in a page) */
 var OV_CMP = [['last_year', 'Same time last year', true], ['average', 'Recent average', false]];
@@ -69,7 +69,7 @@ var OV_SAME = { week: 'the same weekdays last year', mtd: 'the same dates last y
 
 /** G1: a shop that said "not registered" has no tax in its figures, so a label drops ", tax in" / ", tax out"; unknown shows the words (CBTaxReg.showsTaxWords) */
 function ovTaxFree(text) {
-  return CBTaxReg.showsTaxWords(OVERVIEW.reg) ? text : text.replace(/, tax (in|out)$/, '');
+  return CBTaxReg.showsTaxWords(OVERVIEW.reg) ? text : text.replace(/, (tax (in|out)|including tax)$/, '');
 }
 function ovView(body) {
   body.innerHTML = '<div data-testid="ov" class="ov"><div id="ov_bar"></div><div id="ov_main"></div></div>';
@@ -190,9 +190,9 @@ function ovTaxLineNote(taxLine) {
 function ovOwesEarlier(taxLine) {
   return typeof taxLine.owed_total_minor === 'number' && !!taxLine.earlier && Number(taxLine.earlier.payable_minor) > 0; /* sum-ok: a presence test of the api's own figure */
 }
-/** one named part of the tax owed: "FY27 Q1 A$2,330.00 due 28 Oct · overdue" (the api's label, figure and due day; nothing is worked out) */
+/** one named part of the tax owed: "FY27 Q1 A$2,330.00 due 28 Oct 26 · overdue" (the api's label, figure and due day; nothing is worked out) */
 function ovOwedPart(label, minor, dueDate, overdue) {
-  var due = dueDate ? ' ' + tx('due') + ' ' + CBLocale.date(Date.parse(dueDate + 'T00:00:00Z'), { day: 'numeric', month: 'short' }) : '';
+  var due = dueDate ? ' ' + tx('due') + ' ' + shopDay(dueDate, 'short') : ''; /* the house day, with its year */
   return esc((label ? label + ' ' : '') + ovMoney(minor) + due + (overdue ? ' · ' + tx('overdue') : ''));
 }
 /** the parts the total is made of, oldest first: each earlier return the api names, what no return holds, then the period the line holds; every figure is the api's */
@@ -245,10 +245,12 @@ function ovCols() {
 }
 /** the chart's height: shorter when three cards share a row, so two rows of cards + the tiles end at the screen */
 function ovHigh() {
+  if (OVERVIEW.size) return OVERVIEW.size.high; /* a page that lays the pictures out itself says their size (place-doing) */
   return ovCols() === 3 ? 84 : 140;
 }
 /** a card's chart width, so it is drawn at the size it shows (no scaling surprise at 390): half the page on a wide screen, all of it on a narrow one */
 function ovWidth() {
+  if (OVERVIEW.size) return OVERVIEW.size.width;
   var box = document.getElementById('ov_main');
   return Math.max(220, Math.floor(((box && box.clientWidth) || 640) / ovCols()) - 28);
 }
@@ -279,7 +281,7 @@ const OV_CHARTS = {};
 function ovChartBody(chart, view) {
   if (view === chart.base) return chart.bars;
   if (view === 'table') return '';
-  return CBDraw.series(view, chart.points.map(function (point) { return Object.assign({ reason: null }, point); }), Object.assign({ fmt: ovMoney, currency: OVERVIEW.answer && OVERVIEW.answer.currency, tid: chart.tid + '-' + view, aria: chart.aria, view: view }, chart.looks));
+  return CBDraw.series(view, chart.points.map(function (point) { return Object.assign({ reason: null }, point); }), Object.assign({ fmt: ovMoney, currency: OVERVIEW.answer && OVERVIEW.answer.currency, tid: chart.tid + '-' + view, aria: chart.aria, view: view }, chart.size, chart.looks));
 }
 /** P-10: a picture's title says its MESSAGE ("Sales up 12.5% on the same dates last year"), from the api's own change (change_bp, carried); no change carried = the plain title. Nothing is worked out here but the word up / down / level */
 function ovMessageTitle(plain, fig, noun) {
@@ -296,9 +298,10 @@ function ovChartView(views, base) {
   return views.some(function (item) { return item[0] === view; }) ? view : base;
 }
 /** the views a picture offers: the cash one has no last year; one drawn with the shared figures-on-bars looks starts on its Columns */
-function ovViewsFor(cash, looks) {
+function ovViewsFor(cash, looks, noPast) {
   if (looks) return [OV_VIEWS[2], OV_VIEWS[1], OV_VIEWS[3], OV_VIEWS[4]];
-  return cash ? OV_CASH_VIEWS : OV_VIEWS;
+  if (cash) return OV_CASH_VIEWS;
+  return noPast ? [['withlast', 'Columns'], OV_VIEWS[1], OV_VIEWS[3], OV_VIEWS[4]] : OV_VIEWS; /* no last year to show: its first view is plain Columns, and "with last year" is not said */
 }
 /** the first view's drawing: the card's own bars, or with looks the shared drawer's columns from the 0 line */
 function ovFirstBody(chart) {
@@ -307,10 +310,10 @@ function ovFirstBody(chart) {
 /** the Chart ▾ dropdown over a picture: html for the card, the points kept for the change handler */
 function ovChartSwitch(tid, points, barsHtml, aria, cash, looks) {
   if (!barsHtml) return '';
-  var views = ovViewsFor(cash, looks), base = views[0][0], view = ovChartView(views, base);
-  OV_CHARTS[tid] = { points: points, bars: barsHtml, tid: tid, aria: aria, base: base, looks: looks };
+  var views = ovViewsFor(cash, looks, OVERVIEW.size && !points.some(function (point) { return point.line !== null && point.line !== undefined; })), base = views[0][0], view = ovChartView(views, base);
+  OV_CHARTS[tid] = { points: points, bars: barsHtml, tid: tid, aria: aria, base: base, looks: looks, size: OVERVIEW.size && { width: OVERVIEW.size.width, height: OVERVIEW.size.high } };
   OV_CHARTS[tid].bars = ovFirstBody(OV_CHARTS[tid]);
-  return '<div data-ov-chart="' + tid + '"><label class="ov-n">' + esc(tx('Chart')) + ' <select class="inp" data-cbsid="CMP041-S01" data-testid="ov-chart-type" aria-label="' + esc(tx('Chart type')) + '">' +
+  return '<div data-ov-chart="' + tid + '"><label class="ov-views"><select class="inp" data-cbsid="CMP041-S01" data-testid="ov-chart-type" aria-label="' + esc(tx('Chart type')) + '">' +
     views.map(function (item) { return '<option value="' + item[0] + '"' + (item[0] === view ? ' selected' : '') + '>' + esc(tx(item[1])) + '</option>'; }).join('') +
     '</select></label><div data-ov-body>' + ovChartBody(OV_CHARTS[tid], view) + '</div></div>';
 }
@@ -351,7 +354,7 @@ function ovSalesCards(answer) {
     months = kept.points,
     days = MC.weekdayPoints(answer.weekdays, deps);
   return (
-    (ovSalesByPeriod(deps) || ovCard('sales', 'BKS026-P02', ovTaxFree('Sales by month, tax in'), ovHas(months) ? ovChartSwitch('ov-sales', months, CBDraw.bars(months, { width: ovWidth(), height: ovHigh(), currency: deps.cur, id: 'ovsales', tid: 'ov-sales', aria: tx(ovTaxFree('Sales by month, tax in')) }), tx(ovTaxFree('Sales by month, tax in'))) : '', tx('Solid = sales · line = same time last year · hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'sold_minor', deps, true), 'BKS026-B08')) +
+    (ovSalesByPeriod(deps) || ovCard('sales', 'BKS026-P02', ovTaxFree('Sales by month, including tax'), ovHas(months) ? ovChartSwitch('ov-sales', months, CBDraw.bars(months, { width: ovWidth(), height: ovHigh(), currency: deps.cur, id: 'ovsales', tid: 'ov-sales', aria: tx(ovTaxFree('Sales by month, including tax')) }), tx(ovTaxFree('Sales by month, including tax'))) : '', tx('Solid = sales · line = same time last year · hatched = the month so far') + ovFillWords(kept.hidden), MC.monthTable(kept.rows, 'sold_minor', deps, true), 'BKS026-B08')) +
     ovCard('weekday', 'BKS026-P04', 'This week by weekday', ovHas(days) ? ovChartSwitch('ov-weekday', days, CBDraw.bars(days, { width: ovWidth(), height: ovHigh(), currency: deps.cur, id: 'ovweek', tid: 'ov-weekday', aria: tx('Sales by weekday this week') }), tx('Sales by weekday this week')) : '', tx('Solid = this week · line = the same weekday last year'), MC.weekdayTable(answer.weekdays, deps), 'BKS026-B10')
   );
 }
@@ -401,6 +404,7 @@ function ovCss() {
     '<style>.ov{padding:0 12px 12px}.ov-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.ov-head{margin:4px 0 8px;font:600 var(--fs-3,17px) var(--sans,sans-serif);color:var(--ink,#2a2418)}',
     '.ov-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}.ov-tile{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line-3,#d8ccb0);border-radius:8px;background:var(--card,#fffdf8);color:var(--ink,#2a2418);text-decoration:none}',
     '.ov-l{font-size:var(--fs-1,12px);color:var(--muted,#6f6450)}.ov-v{font:700 var(--fs-3,17px) var(--sans,sans-serif)}.ov-n{font-size:var(--fs-1,12px);color:var(--muted,#6f6450)}.ov-wide{grid-column:1/-1}',
+    '.ov-pic{position:relative}.ov-views{position:absolute;top:6px;right:10px}.ov-views .inp{width:auto;min-width:0;padding:2px 6px;font-size:var(--fs-1,12px)}.ov-pic:has(.ov-views)>h3{padding-right:190px}@media(max-width:600px){.ov-views{position:static;display:block;text-align:right}.ov-pic:has(.ov-views)>h3{padding-right:0}}' +
     '.ov-pics{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:901px){.ov-pics{grid-template-columns:1fr 1fr}}@media(min-width:1200px){.ov-pics{grid-template-columns:repeat(3,minmax(0,1fr))}}.ov-pic{border:1px solid var(--line-3,#d8ccb0);border-radius:8px;padding:6px 10px;background:var(--card,#fffdf8);min-width:0;overflow:hidden}.ov-pic h3{margin:0 0 2px;font-size:var(--fs-2,14px)}.ov-pic details{font-size:var(--fs-1,12px)}.ov .bk-st .num{text-align:right}.ov-pic .bk-st{width:100%;border-collapse:collapse}.ov-pic .bk-st th{text-align:start;color:var(--muted,#6f6450);font-weight:500}</style>'
   ].join('');
 }
@@ -419,9 +423,11 @@ function ovPaint() { /* unsaved-exempt: the two pickers (period, compare with) o
     if (typeof ovFindingsPaint === 'function') ovFindingsPaint(main); /* what stands out, first on the page (cap-books-findings.js, bookForm findings) */
   }
 }
+/* the charts are drawn to the window's width, so a resize draws them again: here, or by the page that draws these cards elsewhere (it leaves its painter in OVERVIEW.redraw) */
 window.addEventListener('resize', function () {
   clearTimeout(OVERVIEW.timer);
   OVERVIEW.timer = setTimeout(function () {
-    if (document.getElementById('ov_main') && OVERVIEW.state === 'ready') ovPaint();
+    if (document.getElementById('ov_main')) { if (OVERVIEW.state === 'ready') ovPaint(); }
+    else if (OVERVIEW.redraw) OVERVIEW.redraw(); /* a page that draws these figures elsewhere leaves its painter here (place-doing) */
   }, 150);
 });

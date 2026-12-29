@@ -36,6 +36,7 @@ function world() {
   box.bhcNextOf = () => ({ tab: 'needs' });
   box.bhcToAnswer = () => 3; box.bhcOwed = () => 3;
   box.bhnKind = (row) => row.kind;
+  box.bkhThisMonth = () => '2026-12'; /* cap-bank-home.js's one month of the shop's day, not loaded in this world */
   box.BKST = { data: null, fy: 2026, cur: 2026, mode: 'server', busy: false };
   box.BANK_HOME = { signed: {} };
   box.bkhAccountByCode = (code) => (code === 'A1' || code === 'B 1' ? { code, account_id: 'a1', name: 'Main' } : null);
@@ -63,7 +64,7 @@ const peek = (box, expr) => JSON.parse(JSON.stringify(vm.runInContext(expr, box)
   box.bhtAutoRead = () => { log.auto = (log.auto || 0) + 1; };
   box.bankHubShow('A1', 'guessed', '2026-05');
   same(peek(box, 'BANK_HUB'), { acct: 'A1', tab: 'guessed', month: '2026-05' }, 'show sets the place');
-  same(log.push, ['#bank/acct/A1/guessed'], 'show pushes the address');
+  same(log.push, ['#bank/acct/A1/guessed/2026-05'], 'show pushes the address');
   assert.strictEqual(log.paint, 1);
   box.bankHubShow('A1', 'nonsense');
   assert.strictEqual(peek(box, 'BANK_HUB.tab'), 'statements', 'an unknown tab falls back to statements');

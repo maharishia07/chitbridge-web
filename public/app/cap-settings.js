@@ -726,7 +726,7 @@ var CBSettings = (function () {
         readKeys();
       },
       empty: { title: translate('No keys yet') },
-      columns: [
+      defaultCols: 'top3', columns: [
         {
           key: 'name',
           label: translate('Name'),
@@ -970,7 +970,7 @@ var CBSettings = (function () {
         readCat();
       },
       empty: { title: translate('No connectors published yet') },
-      columns: [
+      defaultCols: 'top3', columns: [
         {
           key: 'name',
           label: translate('Connector'),
@@ -1166,7 +1166,7 @@ var CBSettings = (function () {
         readRun();
       },
       empty: { title: translate('None has checked in yet') },
-      columns: [
+      defaultCols: 'top3', columns: [
         {
           key: 'name',
           label: translate('Connector'),
@@ -1555,9 +1555,8 @@ var CBSettings = (function () {
           prio: 3,
           w: 200,
           html: true,
-          value: function (x) {
-            return x.may.ok === false ? 'no' : 'yes';
-          },
+          value: function (x) { return x.may.ok === false ? 'no' : 'yes'; },
+          /* who may change this policy, as a tag: green when this login may */
           cell: function (x) {
             var no = x.may.ok === false;
             return (
@@ -1639,7 +1638,6 @@ var CBSettings = (function () {
     });
     read();
   }
-
   /* ═════ PLAN & USAGE — GET /entities/entitlements (the plan, every quota as a STATE) + GET /entities/usage (what was billed) ═════ */
   /** FW-41: a usage meter in words ("chit.send" -> "Chits sent"); a meter not listed reads humanised ("ai.draft" -> "Ai draft"), never a dotted key */
   var USE_WORDS = { 'chit.send': 'Chits sent', 'coassist.create': 'CB Assist answers', 'ai.draft': 'Drafts written for you' };
@@ -1989,7 +1987,7 @@ var CBSettings = (function () {
         readSes();
       },
       empty: { title: translate('No listed sign-in'), sub: translate('Sign in again and this device is listed here.') },
-      columns: [
+      defaultCols: 'top3', columns: [
         {
           key: 'device',
           label: translate('Device'),
@@ -2167,7 +2165,7 @@ var CBSettings = (function () {
         readDev();
       },
       empty: { title: translate('No device listed yet') },
-      columns: [
+      defaultCols: 'top3', columns: [
         {
           key: 'id',
           label: translate('Device'),

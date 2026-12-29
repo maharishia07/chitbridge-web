@@ -6,8 +6,7 @@
  * CARD  29-qa-test-tooling-ux-locale-and-design-system/screen-id
  * screen-id.js — CBScreenId: EVERY SMALL-APP SCREEN AND SHEET NUMBERED, AND THE ONE CHIP THAT SHOWS IT (round SCREEN-ID, 2026-10-14).
  *
- * Athi, 2026-10-14: *"if we have not numbered each screen it has to be numbered … if we are calling the task details from accounts, task
- * screen name should be visible in the task screen. so we know that we are calling the same function."*
+ * The owner, 14 Oct 2026: every screen has its number, and a screen called from another app says its own, so both know it is the same function.
  *
  * ── ONE REGISTER ── the workshop's screens are `public/app/screens.js` (CBSCREENS, generated from C:/dev/SCREENS.json by screens.cjs).
  * The small apps and the sheets were never in it. Their rows are DECLARED here (as screens.cjs declares the `_fineScreen` sub-views) and
@@ -54,6 +53,7 @@
           ['BKS011', 'bills', 'Invoices and bills'],
           ['BKS012', 'cheques', 'Cheques'],
           ['BKS014', 'bank', 'Bank'],
+          ['BKS029', 'bankrules', 'Bank rules'],
           ['BKS015', 'lock', 'Month lock'],
           ['BKS016', 'closingstock', 'Closing stock'],
           ['BKS017', 'assets', 'Assets & depreciation'],
@@ -430,15 +430,15 @@
     );
   }
 
-  var S = { app: null, key: null, el: null };
+  var shownChip = { app: null, key: null, el: null };
   function chip() {
-    if (S.el) return S.el;
+    if (shownChip.el) return shownChip.el;
     ensureCss();
     if (!root.CBScreenNotes) root.document.head.appendChild(Object.assign(root.document.createElement('script'), { src: '/app/screen-notes.js', onload: paintHelp })); /* the notes load once, on first need */
     var node = root.document.createElement('button');
     node.type = 'button'; node.className = 'cbsid';
     node.setAttribute('data-testid', 'screen-id');
-    S.el = node;
+    shownChip.el = node;
     paint();
     return node;
   }
@@ -455,30 +455,30 @@
     if (helpButton.el) helpButton.el.setAttribute('data-testid', 'help-q-' + (code || 'none')); /* the sweep finds it by help-q-<code> */
   }
   function drawHelp(code) {
-    if (root.ui && S.el && S.el.parentNode) {
+    if (root.ui && shownChip.el && shownChip.el.parentNode) {
       var wrap = root.document.createElement('span'); wrap.innerHTML = root.ui.action('screenhelp', { mount: 'SHL001-U01', testid: 'help-q-' + code, hidden: true, onPress: pressHelp });
-      helpButton.el = wrap.firstChild; S.el.parentNode.appendChild(helpButton.el);
+      helpButton.el = wrap.firstChild; shownChip.el.parentNode.appendChild(helpButton.el);
     }
   }
   function paint() {
     paintHelp();
-    if (!S.el) return;
-    var shown = S.app ? row(S.app, S.key) : null;
-    S.el.innerHTML = inner(shown);
+    if (!shownChip.el) return;
+    var shown = shownChip.app ? row(shownChip.app, shownChip.key) : null;
+    shownChip.el.innerHTML = inner(shown);
     if (shown) {
-      S.el.setAttribute('data-cbsid', shown.code);
-      S.el.setAttribute('aria-label', label(shown));
-      S.el.title = label(shown);
-    } else S.el.removeAttribute('data-cbsid');
+      shownChip.el.setAttribute('data-cbsid', shown.code);
+      shownChip.el.setAttribute('aria-label', label(shown));
+      shownChip.el.title = label(shown);
+    } else shownChip.el.removeAttribute('data-cbsid');
   }
   if (root.addEventListener) root.addEventListener('load', paintHelp);
   function here(app, key) {
-    S.app = app;
-    S.key = key == null ? null : String(key);
+    shownChip.app = app;
+    shownChip.key = key == null ? null : String(key);
     paint();
   }
   function current() {
-    var r = S.app ? row(S.app, S.key) : null;
+    var r = shownChip.app ? row(shownChip.app, shownChip.key) : null;
     return r ? r.code : null;
   }
 
@@ -559,8 +559,8 @@
     );
     /* a hash-routed page (Finance, CRM, Settings, Accounts) moves between sections by its address: the chip follows it */
     root.addEventListener('hashchange', function () {
-      if (S.app && BYAPP[S.app] && BYAPP[S.app][hashKey()]) {
-        S.key = hashKey();
+      if (shownChip.app && BYAPP[shownChip.app] && BYAPP[shownChip.app][hashKey()]) {
+        shownChip.key = hashKey();
         paint();
       }
     });

@@ -133,6 +133,31 @@ const acceptOff = (page) => page.locator('[data-testid="bank-group-accept"]').is
     ok((await page.locator('[data-testid="bank-group-window"]').count()) === 1 && (await page.inputValue('[data-testid="bank-group-kind"]')) === 'taxable', 'Stay keeps the group open with its answer');
     await rowOf(page, 'OFFICE SUPPLY').locator('[data-testid="bank-group-open"]').click();
 
+    /* the other side: a group opened and left untouched goes by the side menu without a question */
+    await openGroup(page, 'OFFICE SUPPLY');
+    await page.locator('.nav-btn[data-view]:not(.active):not([aria-disabled="true"])').first().click();
+    await page.waitForTimeout(1200);
+    ok(!(await page.locator('#cb_confirm[open]').count()), 'an untouched group leaves by the side menu with no question');
+
+    /* one line's own answer card (the preview's form): untouched it goes, an account chosen there asks */
+    const aside = () => page.locator('.nav-btn[data-view]:not(.active):not([aria-disabled="true"])').first().click();
+    const openLine = async () => {
+      await page.evaluate((hash) => { location.hash = hash; }, needsHash);
+      await page.waitForSelector('[data-testid="bank-groups"]', { timeout: 40000 });
+      await page.evaluate(() => bgrToggle(bgrNeedKeys()[0]));
+      await page.waitForSelector('[data-testid="bank-row-host"] select[data-act="acct"]', { timeout: 15000 });
+    };
+    await openLine();
+    await aside();
+    await page.waitForTimeout(1200);
+    ok(!(await page.locator('#cb_confirm[open]').count()), 'an untouched line card leaves by the side menu with no question');
+    await openLine();
+    await page.selectOption('[data-testid="bank-row-host"] select[data-act="acct"]', { index: 1 });
+    await aside();
+    const lineAsked = await page.waitForSelector('#cb_confirm[open]', { timeout: 8000 }).then(() => true, () => false);
+    ok(lineAsked, 'an account chosen in the line card asks before the side menu drops it');
+    if (lineAsked) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
+
     /* the books: what the SERVER posted for A, read back (mismatch, not recompute) */
     const tb = await apiGet('/api/books/trial-balance'), rows = (tb.body && tb.body.rows) || [];
     console.log('  .. trial balance (minor) ' + JSON.stringify(rows.map((row) => [row.code, row.name, row.dr_minor, row.cr_minor])));

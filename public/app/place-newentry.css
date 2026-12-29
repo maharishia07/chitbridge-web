@@ -1,6 +1,11 @@
 /* app/place-newentry.css — the styles of the new page "newentry" (fetched only when the word is on; app/books-places.js): questions beside the server's lines where there is room */
-.enx { display: grid; gap: var(--sp-3, 12px); }
+.enx { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3, 12px); } /* one column never grows past a phone because one side holds a wide table */
 @media (min-width: 900px) {
   #entrysheet:has(.enx) { width: min(920px, 96vw); max-width: 96vw; }
   .enx { grid-template-columns: 1fr 1fr; align-items: start; }
+  .enx:has(.en-sides) { grid-template-columns: minmax(0, 1fr); } /* journal lines need the width: the answer stands under them until there is room beside */
+}
+@media (min-width: 1100px) {
+  #entrysheet:has(.enx .en-sides) { width: min(1180px, 96vw); }
+  .enx:has(.en-sides) { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 }

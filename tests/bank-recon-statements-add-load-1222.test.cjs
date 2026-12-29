@@ -88,6 +88,7 @@ const load = (box, name) => {
   st.peBad = (out, f, w) => log2.bad.push([out, w]);
   st.bkbNoCountryWords = () => st.noCountry || '';
   vm.createContext(st);
+  load(st, 'bank-preview-check.js');
   load(st, 'cap-bank-statements-add.js');
   same(st.bkstPeriod({ lines: [{ date: '2026-05-03' }, { date: '2026-04-10T01:00' }, {}] }), { from: '2026-04-10', to: '2026-05-03' }, 'from the earliest and latest line dates');
   same(st.bkstPeriod({ from: '2026-01-01', to: '2026-01-31', lines: [] }), { from: '2026-01-01', to: '2026-01-31' }, 'the file own period wins');
@@ -114,7 +115,7 @@ const load = (box, name) => {
   // checked
   st.BANK_PAGE.accts = [{ code: 7, currency: 'AUD' }];
   st.bkCur = () => 'AUD';
-  st.parsed = { ok: true, lines: [{ date: '2026-04-01' }, { date: '2026-04-30' }], account: '99887766' };
+  st.parsed = { ok: true, lines: [{ date: '2026-04-01', debit_minor: 1 }, { date: '2026-04-30', credit_minor: 1 }], account: '99887766' }; /* a real line carries money: the one reader drops a row with none */
   same(await st.bkstChecked('csv', 7), { ok: true, period: { from: '2026-04-01', to: '2026-04-30' }, currency: 'AUD', hash: 'a'.repeat(64), closing: 4200, account: '****7766' });
   same(st.lastParse, { format: 'auto', preset: 'preset', mapping: 'mapping', country: 'AU' }, 'the one reader gets the account layout');
   st.parsed = null;
@@ -123,7 +124,7 @@ const load = (box, name) => {
   same(await st.bkstChecked('x', 7), { ok: false, why: 'Bad file' });
   st.parsed = { ok: true, lines: [] };
   assert.ok((await st.bkstChecked('x', 7)).why.startsWith('We could not tell which dates'));
-  st.parsed = { ok: true, lines: [{ date: '2026-04-01' }], currency: '' };
+  st.parsed = { ok: true, lines: [{ date: '2026-04-01', debit_minor: 1 }], currency: '' };
   st.BANK_PAGE.accts = []; st.bkCur = () => '';
   same(await st.bkstChecked('x', 7), { ok: false, why: 'W:whichCurrency' });
   st.bkCur = () => 'AUD';
