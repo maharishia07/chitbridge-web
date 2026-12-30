@@ -64,6 +64,7 @@ async function bxtRead() {
   TRANSFERS_SCREEN.to = bkToday();
   TRANSFERS_SCREEN.from = bxtFrom(TRANSFERS_SCREEN.to);
   const moves = await api('booksBankTransfers', { query: { from: TRANSFERS_SCREEN.from, to: TRANSFERS_SCREEN.to }, fresh: true });
+  if (!Array.isArray(moves && moves.accounts)) throw new Error(tx('The transfers could not be read: the answer named no bank accounts.'));
   const box = await api('booksStmtList', { query: { accounts: moves.accounts.map((one) => one.code).join(','), months: 6, to: TRANSFERS_SCREEN.to.slice(0, 7), limit: 100 }, fresh: true });
   const accounts = (box.accounts || []).filter((one) => moves.accounts.some((mine) => mine.code === one.code));
   TRANSFERS_SCREEN.box = box;
@@ -210,7 +211,8 @@ async function bxtView(body) {
   try {
     await bxtRead();
   } catch (failure) {
-    body.innerHTML = '<div class="pe-bad" data-testid="bxt-failed">' + bkErr(failure) + '</div>';
+    body.innerHTML = '<div class="pe-bad" data-testid="bxt-failed">' + bkErr(failure) + '</div><button type="button" class="btn" data-cbsid="CMP009" data-testid="bxt-again">' + esc(tx('Try again')) + '</button>';
+    body.querySelector('[data-testid="bxt-again"]').onclick = () => bxtView(body);
     return;
   }
   bxtDraw();

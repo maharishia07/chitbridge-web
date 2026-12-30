@@ -102,6 +102,9 @@ const walk = async (w) => {
     await F.pick(page, 'bkw_post', { text: 'Bank charges' });
     if (await has(page, '[data-testid="bkw-tax"]')) await F.pick(page, 'bkw_tax', { at: 0 });
     await page.click('[data-testid="bkw-save"]');
+    /* wait for the thing itself: the send, then the lines read again with it (a quiet browser is not yet a sent rule on a slow machine) */
+    for (let turn = 0; turn < 150 && !S.sent.length; turn++) await page.waitForTimeout(100);
+    await page.waitForFunction(() => (BANK_PAGE.rows || []).some((row) => /your rule/.test((row.sugg && row.sugg.why) || '')), null, { timeout: 15000 }).catch(() => {});
     await settle(page);
     const rule = ((S.sent[0] || {}).conditions || [])[0] || {};
     const ok = S.sent.length === 1 && rule.act === 'save' && rule.side === 'out' && rule.when.text.length === 1 && rule.when.text[0].value === 'sms alert' && rule.answer.type === 'expense' && S.posted.length === 0;

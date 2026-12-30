@@ -74,7 +74,7 @@ function answer(S, r) {
   if (p === '/api/books/todo') return J(r, 200, S.todo || []);
   if (p === '/api/books/daybook') return J(r, 200, books.daybook([], { from: u.searchParams.get('from') || '2026-04-01', to: u.searchParams.get('to') || '2026-12-14', currency: 'INR', country: 'IN' }));   /* the page asks for the Day book on some runs (a race with the Bank tab); the stand-in used to answer {} and the contract check B0 failed on a box where it was asked: the same answer every other books walk gives */
   if (p === '/api/books/periods') return J(r, 200, books.periods([]));
-  if (p === '/api/books/accounts') return J(r, 200, { accounts: ACCOUNTS.map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: 'Group', nature: 'asset', active: true }, a)) });
+  if (p === '/api/books/accounts') return J(r, 200, { can_rename: false, accounts: ACCOUNTS.map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: 'Group', nature: 'asset', active: true }, a)) });
   if (p === '/api/books/events' && m === 'GET') return J(r, 200, books.eventsAnswer(EVENTS));
   if (p === '/api/books/ledger/1500') { const op = 10000000; return J(r, 200, books.ledger('1500', 'Bank', S.lines, { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: op, closing_minor: op + S.lines.reduce((t, l) => t + l.dr_minor - l.cr_minor, 0) })); }
   if (p === '/api/books/bank/rail') return J(r, 200, { currency: 'INR', from: u.searchParams.get('from'), to: u.searchParams.get('to'), me: 'Mayur Bhavan', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: S.chits,

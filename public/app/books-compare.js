@@ -128,7 +128,7 @@
     '.cmp-seg{display:flex;flex-wrap:wrap;gap:2px;background:var(--line);border-radius:10px;padding:3px}#bk_body .cmp-seg button,.cmp-seg button{flex:1;min-height:36px;border:0;background:none;border-radius:8px;padding:4px 6px;white-space:nowrap}#bk_body .cmp-seg button[aria-checked=true],.cmp-seg button[aria-checked=true]{background:var(--card,#fff);font-weight:700;color:var(--green-d)}' +
     '.cmp-step{display:flex;align-items:center;background:var(--line);border-radius:10px;padding:3px;min-height:42px}.cmp-step button{width:44px;min-height:36px}.cmp-step b{flex:1;text-align:center}.cmp-pop .cbl-anchor>button{width:100%;min-height:42px;text-align:start}' +
     '.cmp-pre{display:flex;gap:5px;overflow:hidden}.cmp-pre i{flex:1;min-width:0;font-style:normal;font-size:12px;text-align:center;padding:6px 2px;border-radius:7px;background:var(--green-t);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmp-pre i.cmp-none{background:none;border:1px dashed var(--line-3,#bbb);color:var(--grey)}' +
-    '@media(max-width:620px){.cbl.cbtr:not(#_) .cbtr-panel:has(.cmp-pop){position:fixed;inset-inline:8px;top:auto;bottom:8px;width:auto;max-width:none;max-height:70vh}.cmp-pop{width:auto}}';
+    '@media(max-width:620px){.cbl.cbtr:not(#_) .cbtr-panel:has(.cmp-pop){position:fixed;inset-inline:8px;top:auto;bottom:8px;width:auto;max-width:none;max-height:70vh;overflow:auto}.cmp-pop{width:auto}.titlebar:has(.cmp-pop){backdrop-filter:none}}'; /* the blur of the page's title line would hold the sheet inside that line, out of reach above the screen */
 
   /** true where the report's page is the drawn one, not the older view */
   function drawn(report) {

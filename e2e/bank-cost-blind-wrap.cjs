@@ -36,7 +36,7 @@ const ACCOUNTS = [{ code: 'G-BANK', name: 'Bank accounts', is_group: true, role:
       if (p === '/api/entities/me') return json(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: 'INR', ledger_on: true } });
       if (p === '/api/books/health') return json(r, 200, Object.assign(books.health(), { year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 }, country: books.csStatus('AU', 'Australia') }));
       if (p === '/api/books/todo') return json(r, 200, []);
-      if (p === '/api/books/accounts') return json(r, 200, { accounts: ACCOUNTS.map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: 'Group', nature: 'asset', active: true }, a)) });
+      if (p === '/api/books/accounts') return json(r, 200, { can_rename: false, accounts: ACCOUNTS.map((a) => Object.assign({ account_id: 'acc-' + a.code, tally_group: 'Group', nature: 'asset', active: true }, a)) });
       if (p === '/api/books/dues') return json(r, 200, books.dues([]));
       if (p === '/api/books/bank/log' || p === '/api/books/bank/statement-files') return json(r, 403, BLIND);
       if (p === '/api/books/bank/rail') return json(r, 200, { currency: 'INR', me: 'Mayur Bhavan', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: [], parties: [], may: { ask: { ok: true } } });

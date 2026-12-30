@@ -150,9 +150,9 @@ function bflNotesHtml(row, later, rule) {
   if (later) account += ' <small>' + bkstE(tx('Later')) + '</small>';
   return account + rule.said;
 }
-/** Answer: the card opens and its line comes to the top, under the page's heading, so the card is in view. Step 2 and "Add this line" open a card themselves: Answer on that line keeps it open (Close is on the card) */
+/** Answer: the card opens and its line comes to the top, under the page's heading, so the card is in view. Step 2 and "Add this line" open a card themselves: the first Answer on that line keeps it open, the next press shuts it */
 function bflAnswerPress(key) {
-  if (bankRowNow().key !== key) bgrToggle(key);
+  if (bankRowNow().key === key && bankRowNow().self) bankRowNow().self = false; else bgrToggle(key);
   const card = document.querySelector('.bfl-lines .bfl-card-row');
   const change = card && card.querySelector && card.querySelector('[data-testid="bd-guess-change"]'); if (change) change.click(); /* the row's Change opens the choice itself, not the card with the same guess */
   const line = card && card.closest('.cbl-next');

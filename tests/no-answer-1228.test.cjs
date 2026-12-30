@@ -1,5 +1,6 @@
-/* no-answer-1228.test.cjs - a write that got no answer is never said as "not done" (28 Dec 2026, brutal page run): the ONE question is noAnswer in core.js.
- * HAND CASES: no status, 500, 409 IDEMPOTENCY_IN_PROGRESS = no answer; 400, 401, 404 = answers; a press known offline before sending = an answer (nothing left). */
+/* no-answer-1228.test.cjs - a write that got no answer is never said as "not done" (28 Dec 2026, brutal page run): the ONE question is noAnswer in helpers.js.
+ * It stands in helpers.js, which every page loads (30 Dec: network.html has no core.js).
+ * HAND CASES:no status, 500, 409 IDEMPOTENCY_IN_PROGRESS = no answer; 400, 401, 404 = answers; a press known offline before sending = an answer (nothing left). */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -17,11 +18,11 @@ function grab(source, name) {
   return found[0];
 }
 function core() {
-  const source = read('core.js');
+  const source = read('helpers.js');
   const box = { tx: (words) => words };
   vm.createContext(box);
   const line = source.match(/\nconst NO_ANSWER_SENTENCE = [^\n]*/);
-  assert.ok(line, 'the sentence is not in core.js');
+  assert.ok(line, 'the sentence is not in helpers.js');
   vm.runInContext(line[0] + grab(source, 'noAnswer') + grab(source, 'noAnswerWords'), box);
   return box;
 }
@@ -43,7 +44,7 @@ test('the shared action words never say nothing was sent without knowing', () =>
 
 test('one definition: no other file of the app defines noAnswer', () => {
   const copies = fs.readdirSync(APP).filter((name) => name.endsWith('.js') && /function noAnswer\s*\(|\b(const|let|var) noAnswer\s*=/.test(read(name)));
-  assert.deepStrictEqual(copies, ['core.js']);
+  assert.deepStrictEqual(copies, ['helpers.js']);
 });
 
 test('the journals list sends a second time only with a once-only key, and then the same one', async () => {

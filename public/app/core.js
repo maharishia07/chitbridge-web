@@ -1302,9 +1302,6 @@ async function settleAttempt(endpoint, attempt, res) {
   delete _attempts[attempt];
   return res;
 }
-const NO_ANSWER_SENTENCE = 'No answer came. It may already be done: look at the list before you press again.'; /* NO ANSWER (the ONE "did this write get an answer?", tests/no-answer-1228): no status, a 5xx or the first send still running = not known; unsent (offline before sending) = known */
-function noAnswer(failure) { return !!failure && !failure.unsent && (!failure.status || failure.status >= 500 || failure.code === 'IDEMPOTENCY_IN_PROGRESS'); }
-function noAnswerWords() { return typeof tx === 'function' ? tx(NO_ANSWER_SENTENCE) : NO_ANSWER_SENTENCE; }
 function offlineNow() { return typeof navigator !== 'undefined' && navigator.onLine === false; } /* the browser already knows: nothing will leave */
 function unansweredError(ep, unsent) { return Object.assign(new Error(ep.m !== 'GET' && !unsent ? noAnswerWords() : offlineWords(ep)), { unsent }); }
 function sessionOverWords(answer) { return (typeof window !== 'undefined' && window.CBFrame && window.CBFrame.endedWords && window.CBFrame.endedWords(401, answer)) || cbSessionEndedWords(); }

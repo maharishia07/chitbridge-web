@@ -88,7 +88,7 @@ function taxWordWhenPacked() {
   taxWordAsked = true;
   window.CBLate.whenLoaded('tax').then((answer) => {
     const on = document.querySelector('#nav .nav-btn.active');
-    if (!answer.failed.length) navPaint(on ? on.dataset.view : '');
+    if (!answer.failed.length && document.querySelector('#nav .nav-btn')) navPaint(on ? on.dataset.view : ''); /* only a menu that is there: a card (books off, another shop's work) has none and keeps none */
   });
 }
 /** which menu entry is marked for a view: a view off the menu names the entry it belongs under */

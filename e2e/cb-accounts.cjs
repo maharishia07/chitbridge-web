@@ -53,12 +53,12 @@ const { VIEWS, BEHIND_PERIOD_END, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_
   async function open(S, o) {
     o = o || {};
     const ctx = await b.newContext({ viewport: o.viewport || { width: 1360, height: 900 }, locale: 'en-IN', timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
-    /* Playwright runs the LAST-registered matching route first: the catch-all goes in first so the stand-in below wins for /api/**
-       (the page resolves its API base to localhost:3000 on a 127.0.0.1 page — the stand-in answers it; nothing is ever sent) */
+    /* Playwright runs the LAST-registered matching route first: the catch-all goes in first so the stand-in below wins for /api/** (the page resolves its API base to localhost:3000 on a 127.0.0.1 page — the stand-in answers it; nothing is ever sent) */
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => { offHost.push(r.request().url()); return r.abort(); });
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     await ctx.route('**/api/**', (r) => route(S, r));
     if (o.session !== null) await ctx.addInitScript((s) => { try { if (!localStorage.getItem('cb_seeded')) { localStorage.setItem('cb_seeded', '1'); localStorage.setItem('cb_sess', JSON.stringify(s)); } } catch (_) {} }, o.session || OWNER);
+    await ctx.addInitScript(() => { try { if (!localStorage.getItem('cb.lg.viewas')) localStorage.setItem('cb.lg.viewas', 'S'); } catch (_) {} }); /* 29 Dec: the T-account is the default when wide; this walk reads the Statement */
     if (o.delay) await ctx.route('**/api/**', async (r) => { await new Promise((x) => setTimeout(x, o.delay)); r.fallback(); });   /* a slow line: the first paint must already be the whole frame */
     if (o.seed) await ctx.addInitScript(o.seed);
     const p = await ctx.newPage();
@@ -145,8 +145,8 @@ const { VIEWS, BEHIND_PERIOD_END, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_
     for (const [id, label, sel] of VIEWS.concat(BEHIND_PERIOD_END)) {
       await nav(p, id);
       const seen = await p.waitForSelector(sel, { timeout: 8000 }).then(() => true, () => false);
-      ok(seen, 'the sidebar opens ' + label + ' — its own screen paints (' + sel + ')');
-      if (BEHIND_PERIOD_END.some(([view]) => view === id)) ok(await p.locator('[data-testid="acc-nav-' + id + '"]').count() === 0, label + ' is opened from Period end, not from the menu (29 Dec)');
+      ok(seen, 'the sidebar opens ' + label + ' — its own screen paints (' + sel + ')' + (seen ? '' : ' - it reads: ' + (await p.evaluate(() => (document.querySelector('[data-testid="bxt-failed"], #bk_body, .content') || document.body).innerText.replace(/\s+/g, ' ').slice(0, 250)))));
+      if (BEHIND_PERIOD_END.some(([view]) => view === id)) ok(await p.evaluate((ids) => ids.every((one) => !document.querySelector('[data-testid="acc-nav-' + one + '"]')), BEHIND_PERIOD_END.map(([view]) => view).filter((view) => view !== id)), label + ' is opened from Period end: the menu holds none of the other five (29 Dec; the open one stays lit)');
       else ok(await p.evaluate((l) => document.querySelector('.nav-btn.active').getAttribute('aria-label').replace(/^GST close/, 'Tax close') === l, label), label + ' is the one lit in the sidebar');
       await bad(p, label);
       ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), label + ': no horizontal scroll at 1360');

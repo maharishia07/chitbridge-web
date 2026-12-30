@@ -65,7 +65,7 @@ const { standIn, route } = require('./lib/standin.cjs');
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     await ctx.route('**/api/**', (r) => route(S, r));
     /* F-54: a short window folds the menu groups by default; these walks need every item reachable, so the stored choice is 'all open' */
-    await ctx.addInitScript(() => { try { localStorage.setItem('cb_acc_navfold', JSON.stringify({ Books: false, Outstandings: false, 'Period end': false, Setup: false })); } catch (_) {} });
+    await ctx.addInitScript(() => { try { localStorage.setItem('cb_acc_navfold', JSON.stringify({ Bank: false, Accounts: false, Books: false, Outstandings: false, 'Period end': false, Setup: false })); } catch (_) {} });
     if (o.session !== null) await ctx.addInitScript((s) => { try { if (!localStorage.getItem('cb_seeded')) { localStorage.setItem('cb_seeded', '1'); localStorage.setItem('cb_sess', JSON.stringify(s)); } } catch (_) {} }, OWNER);
     /* W7: the band is on by default only where Tamil is read (pref kural=auto); this guard proves the band itself, so it asks for On unless a case seeds its own */
     await ctx.addInitScript(() => { try { if (!localStorage.getItem('cb_kural')) localStorage.setItem('cb_kural', 'on'); } catch (_) {} });
@@ -133,7 +133,9 @@ const { standIn, route } = require('./lib/standin.cjs');
     await p.waitForSelector('[data-testid="kural-footer"]:not([hidden])');
     const got = {};
     for (const [tab, route_] of [['daybook', 'daybook'], ['dues', 'sales'], ['pl', 'reports'], ['lock', 'month-lock'], ['gstclose', 'gst'], ['todo', 'accounts']]) {
-      await p.click('[data-testid="acc-nav-' + tab + '"]'); await p.waitForTimeout(500);
+      const entry = p.locator('[data-testid="acc-nav-' + tab + '"]'); /* 29 Dec: Month lock and Tax close left the menu (opened from Period end) and a group may be folded: the page still opens at its address */
+      if (await entry.isVisible()) await entry.click(); else await p.evaluate((view) => { location.hash = view; }, tab);
+      await p.waitForTimeout(500);
       const v = await view(p); got[tab] = v && !v.hidden ? v.no : 'none';
       /* a view with a warning on screen (the Day book's "Walk-ins not closed yet" is not in this stand-in) is the next test; here none is */
       ok(got[tab] === String(byRoute(route_).no) || got[tab] === 'none', 'Accounts › ' + tab + ' → kural ' + byRoute(route_).no + ' (' + route_ + ') — ' + got[tab]);

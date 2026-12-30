@@ -282,7 +282,8 @@ async function route(S, r) {
   if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: 'INR', ledger_on: true } });
   if (p === '/api/books/health') return J(r, 200, books.health(S.ledgerOff ? { enabled: false } : undefined));   /* ledgerOff: a shop with CB Accounts not switched on (T3-P3-CONSENT walk) */
   if (p === '/api/books/todo') return J(r, 200, []);
-  if (p === '/api/books/accounts') return J(r, 200, { accounts: [{ code: '1300', name: 'Customers (Sundry Debtors)', is_group: false }, { code: '1400', name: 'Cash', is_group: false }, { code: '4000', name: 'Sales', is_group: false }].map((a) => books.accountRow(Object.assign({ account_id: 'acc-' + a.code }, a))) });
+  if (p === '/api/books/accounts') return J(r, 200, { can_rename: false, accounts: [{ code: '1300', name: 'Customers (Sundry Debtors)', is_group: false }, { code: '1400', name: 'Cash', is_group: false }, { code: '4000', name: 'Sales', is_group: false }].map((a) => books.accountRow(Object.assign({ account_id: 'acc-' + a.code }, a))) });
+  if (p === '/api/books/bank/transfers') return J(r, 200, { accounts: [], moves: [], more: false });
   if (p === '/api/books/trial-balance') return J(r, 200, books.trialBalance([]));
   if (p === '/api/books/dues') return J(r, 200, books.dues([], { asOf: TODAY }));
   if (p === '/api/books/cheques') return J(r, 200, books.cheques());

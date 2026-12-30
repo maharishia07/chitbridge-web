@@ -64,7 +64,7 @@ function answer(S, route) {
   if (at === '/api/entities/me') return json(route, 200, { entity: { display_name: 'Sample Couriers', currency_code: 'AUD', ledger_on: true } });
   if (at === '/api/books/health') return json(route, 200, Object.assign(books.health(), { currency: 'AUD', year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 }, country: books.csStatus('AU', 'Australia') }));
   if (at === '/api/books/todo') return json(route, 200, []);
-  if (at === '/api/books/accounts') return json(route, 200, { accounts: CHART });
+  if (at === '/api/books/accounts') return json(route, 200, { can_rename: false, accounts: CHART });
   if (at === '/api/books/dues') return json(route, 200, books.dues([]));
   if (at === '/api/books/bank/log') return json(route, 200, { currency: 'AUD', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: S.signed, posted: [], exceptions: [] });
   if (at === '/api/books/bank/rail') return json(route, 200, { currency: 'AUD', from: url.searchParams.get('from'), to: url.searchParams.get('to'), me: 'Sample Couriers', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: [], parties: [], may: { ask: { ok: true } } });

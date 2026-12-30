@@ -153,7 +153,7 @@ async function route(S, r) {
     if (p === '/api/books/risk') return J(r, 200, RISK);
     if (p === '/api/books/overview' || p === '/api/books/cashflow') return J(r, 200, C.example('GET ' + p)); /* How we are doing, and the cash part of Risk & Compliance: the contract's own answers */
     if (p === '/api/books/may') return J(r, 200, books.may({ owner: true })); if (p === '/api/books/health') { if (S.healthStatus) return J(r, S.healthStatus, { error: 'down' }); return J(r, 200, books.health({ waiting: S.waiting.map((w) => books.waitingRow({ id: w.id, chit_id: w.chit_id, ref: w.ref, reason: w.why, tries: w.tries, since: w.since, todo: w.todo || 'record', name: w.name || null })) })); }
-    if (p === '/api/books/accounts' && m === 'GET') return J(r, 200, { accounts: S.accounts.map((a) => books.accountRow(Object.assign({ account_id: 'acc-' + a.code }, a))) });
+    if (p === '/api/books/accounts' && m === 'GET') return J(r, 200, { can_rename: false, accounts: S.accounts.map((a) => books.accountRow(Object.assign({ account_id: 'acc-' + a.code }, a))) });
     if (p === '/api/books/opening' && m === 'GET') return J(r, 200, { date: null, default_date: '2026-04-01', lines: [], pinned: [{ code: '1400' }, { code: '3000' }] }); /* the opening page (l16): nothing saved yet, the pack's pinned ledgers */
     if (p === '/api/books/opening/years' && m === 'GET') return J(r, 200, { years: [] });
     if (p === '/api/books/trial-balance') { S.last = u.searchParams.get('asOf'); return J(r, 200, books.trialBalance(S.tb, { total_dr_minor: 1940000, total_cr_minor: 1840000, balanced: false })); }
@@ -168,7 +168,9 @@ async function route(S, r) {
     if (p === '/api/books/todo') return S.todoStatus ? J(r, S.todoStatus, { error: 'down' }) : J(r, 200, (S.todo || [
       { kind: 'bills_to_accept', count: 1, words: '1 supplier bill is waiting for you to confirm the goods. Confirm them and they post.', action: { label: 'Open the bills', screen: 'waiting', call: 'GET /api/books/health' } },
       { kind: 'months_not_locked', count: 2, words: '2 months are over but still open: August 2026, September 2026.', action: { label: 'Lock the months', screen: 'periods', call: 'POST /api/books/periods/:fy/:period/lock' } }]).map(books.todoRow));
-    if (p === '/api/books/bank/rules' && m === 'GET') return J(r, 200, { kept: true, rules: [], total: 0, page: 1, limit: 200, conditions_kept: true, conditions: [], ordered: true, posting: false }); /* this book keeps rules and has none yet */
+    if (p === '/api/books/bank/transfers' && m === 'GET') return J(r, 200, { accounts: [{ code: '1500', name: 'Bank' }], moves: [], more: false }); /* one own account, nothing moved: the Transfers page says so */
+    if (p === '/api/books/bank/statement-files' && m === 'GET' && u.searchParams.get('months') === '6') return J(r, 200, { currency: 'INR', months: [], accounts: [], cells: [], files: [], total: 0, next: null, older: 0 }); /* the Transfers page asks for its own account: no statement kept yet */
+    if (p === '/api/books/bank/rules' && m === 'GET')return J(r, 200, { kept: true, rules: [], total: 0, page: 1, limit: 200, conditions_kept: true, conditions: [], ordered: true, posting: false }); /* this book keeps rules and has none yet */
     if (p === '/api/books/period-end') return J(r, 200, { fiscal_year: FYNOW, years: [{ key: FYNOW, label: FYNOW }], summary: '', months: [{ month: TODAY.slice(0, 7), label: 'This month', from: TODAY.slice(0, 7) + '-01', to: TODAY, state: 'open', entries: 1, bank: { state: 'none', words: 'not over yet' }, clear_up: { count: 0, words: '' }, tax: { state: 'open', words: '' }, lock: { state: 'open' }, next: 'nothing yet', steps: [], note: null }] });
     if (p === '/api/books/dues' && u.searchParams.get('list') === '1') return J(r, 200, duesList(duesParties(S, u)));
     if (p === '/api/books/dues') return J(r, 200, books.dues(duesParties(S, u), { asOf: TODAY }));

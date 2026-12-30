@@ -109,7 +109,7 @@
     if (!doc.getElementById('cbsp_css')) {
       var sheet = doc.head.appendChild(doc.createElement('style'));
       sheet.id = 'cbsp_css';
-      sheet.textContent = '@media(max-width:700px){[data-testid="start-here"] .cbsp-words{display:none}}';
+      sheet.textContent = '@media(max-width:700px){[data-testid="start-here"]{min-width:44px;justify-content:center}[data-testid="start-here"] .cbsp-words{display:none}}';
     }
     var before = bar.querySelector('.cbsh-tohome, [data-testid="shell-home"], .cbsh-av');
     bar.insertBefore(button, before);

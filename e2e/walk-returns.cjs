@@ -84,7 +84,7 @@ function vat201(emirate, period) {
 }
 const IN_RAIL = { form: null, pack: 'IN', code: 'RETURN_FROM_RAIL', why: 'Your GSTR-1 and GSTR-3B are made from your bills, not from these books. Close and pay the month\'s GST here.', rail: '/api/tax/gstr' };
 const acct = (code, name, nature, role, parent) => ({ account_id: '00000000-0000-4000-8000-0000000' + code + '0', code, name, is_group: false, tally_group: '', nature, role, parent_code: parent, active: true });
-const CHART = { accounts: [acct('1400', 'Cash on hand', 'asset', 'cash', 'G1400'), acct('2200', 'GST collected', 'liability', 'gst_collected', 'G2200'), acct('2210', 'GST paid', 'liability', 'gst_paid', 'G2200'), acct('4000', 'Sales', 'income', 'sales', 'G4000')] };
+const CHART = { can_rename: false, accounts: [acct('1400', 'Cash on hand', 'asset', 'cash', 'G1400'), acct('2200', 'GST collected', 'liability', 'gst_collected', 'G2200'), acct('2210', 'GST paid', 'liability', 'gst_paid', 'G2200'), acct('4000', 'Sales', 'income', 'sales', 'G4000')] };
 
 const RCM_WHY = 'Reverse-charge tax is owed this period and the recoverable tax is more than the due tax. The return nets them on the form; this close cannot post that netting yet — lodge from the return and record the payment by hand.';
 /* the server's close names the period WITHOUT `ended` (that flag is the list's, GET /returns) */

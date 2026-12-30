@@ -98,7 +98,7 @@ W.run('short-delivery', async (w) => {
       return J(r, 200, { ok: true, entry_id: 'e-hold-' + S.disputeCalls.length, entry_no: 'MJ/26-27/000' + S.disputeCalls.length, posting_date: TODAY, doc_date: TODAY, moved: false, lines: 0, items: 1, note: null, status: S.held ? 'disputed' : 'undisputed', words: S.held ? HELD : RELEASED, against_ref: b.against_ref });
     }
     if (p === '/api/books/events' && m === 'GET') return J(r, 200, EVENTS);
-    if (p === '/api/books/accounts') return J(r, 200, { accounts: [] });
+    if (p === '/api/books/accounts') return J(r, 200, { accounts: [], can_rename: false });
     if (p === '/api/books/preview' && m === 'POST') { S.previews.push(b); /* the real server refuses a debit note preview with no client_ref (f09, 21 Nov) */ if (b && b.event === 'debit_note' && !b.client_ref) return J(r, 422, { error: 'A reference (client_ref) is needed, so a second tap never posts twice.' }); return J(r, 200, PREVIEW); }
     if (p === '/api/books/events' && m === 'POST') { S.events.push(b); return J(r, 200, Object.assign(books.posted({ entry_no: 'MJ/26-27/0009', lines: 3, items: 1 }), { kind: 'debit_note' })); }
     if (p.match(/^\/api\/chits\/[^/]+\/messages$/) && m === 'GET') return J(r, 200, { messages: [], total: 0, page: 1, limit: 50 });

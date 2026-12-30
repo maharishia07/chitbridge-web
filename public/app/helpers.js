@@ -11,9 +11,9 @@
    total_value = NET beside money.total = tax-in; reading money.total first shows 189, not 180. Whether two stored copies AGREE (agree:false / legacy_net) is decided by
    api pickOf alone; D2 carries bill_total.agree to the screen. Never compare or recompute here. Returns a bare number (CUR-1 slice 6 turns it into a money value);
    the caller still reads currency_code from the same summary. Only a finite number or a non-empty plain decimal string counts: never a bare Number() of ''/null/[5]/true. */
-function billFigure(v) {
-  if (typeof v === 'number') return isFinite(v) ? v : null;
-  return typeof v === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(v) ? Number(v) : null;
+function billFigure(value) {
+  if (typeof value === 'number') return isFinite(value) ? value : null;
+  return typeof value === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(value) ? Number(value) : null;
 }
 function billTotalOf(summary, raw, wire) {
   if (wire && typeof wire === 'object') return billFigure(wire.total); /* ACC-348b: the api's own bill_total (list row and detail) wins; a withheld null stays null */
@@ -23,13 +23,11 @@ function billTotalOf(summary, raw, wire) {
   var stored = billFigure(header.total_value);
   return stored != null ? stored : billFigure(raw);
 }
-/* the currency a bill's amount is painted in: the api's bill_total first, else the row's own summary (never defaulted: unknown stays undefined) */
-function billCurrencyOf(wire, summary) {
+function billCurrencyOf(wire, summary) { /* the currency a bill's amount is painted in: the api's bill_total first, else the row's own summary (never defaulted: unknown stays undefined) */
   var code = wire && wire.currency_code;
   return code || (summary && summary.currency_code);
 }
-/* ⭐ ACC-348b: the api's bill_total { total, agree, source, currency_code, says? } painted. Silent when the copies agree (or the key is absent: an older api); when `agree` is false
-   the server's `says` sentence is SHOWN in full on the detail (never a tooltip alone, never composed here: silence is the bug). The web only reads the flag, it never compares. */
+/* ⭐ ACC-348b: the api's bill_total { total, agree, source, currency_code, says? } painted. Silent when the copies agree (or the key is absent: an older api); when `agree` is false the server's `says` sentence is SHOWN in full on the detail (never a tooltip alone, never composed here: silence is the bug). The web only reads the flag, it never compares. */
 function billNoticeHTML(wire) {
   if (!wire || wire.agree !== false) return '';
   return (
@@ -51,11 +49,13 @@ function onePaint(paint) { /* SET-95: paint one at a time; a call made while it 
     if (again) { again = false; run(); }
   };
 }
-function deepClone(x) {
-  return JSON.parse(JSON.stringify(x));
+function deepClone(value) {
+  return JSON.parse(JSON.stringify(value));
 }
-/* ⭐ T2-WEBPRIMS: THE ONE esc — every page loads this file first and calls it; 43 private copies were deleted, and they disagreed on "'"
-   (30 escaped it, this home did not). Text and attribute safe either quote: & < > " '. e2e/prim-homes.cjs fails a second definition. */
+const NO_ANSWER_SENTENCE = 'No answer came. It may already be done: look at the list before you press again.'; /* NO ANSWER (the ONE "did this write get an answer?", tests/no-answer-1228): no status, a 5xx or the first send still running = not known; unsent (offline before sending) = known */
+function noAnswer(failure) { return !!failure && !failure.unsent && (!failure.status || failure.status >= 500 || failure.code === 'IDEMPOTENCY_IN_PROGRESS'); }
+function noAnswerWords() { return typeof tx === 'function' ? tx(NO_ANSWER_SENTENCE) : NO_ANSWER_SENTENCE; }
+/* ⭐ T2-WEBPRIMS: THE ONE esc — every page loads this file first and calls it; 43 private copies were deleted, and they disagreed on "'" (30 escaped it, this home did not). Text and attribute safe either quote: & < > " '. e2e/prim-homes.cjs fails a second definition. */
 function esc(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
@@ -291,8 +291,8 @@ function cbMoneyList(list, opts) {
     '</span>'
   );
 }
-function nm(v, fb) {
-  return esc(v || fb || '—');
+function nm(value, fallback) {
+  return esc(value || fallback || '—');
 } /* R3: one name-with-fallback — esc(display_name || fallback) */
 /**
  * ⚠️ THE en-IN PIN IS GONE. It was deliberate and its reason was good — "so time is deterministic across
@@ -316,15 +316,15 @@ function cbReadTag() {
   var format = engine.tag(),
     lang = typeof engine.lang === 'function' ? String(engine.lang() || '') : '';
   if (!lang || lang.split('-')[0].toLowerCase() === format.split('-')[0].toLowerCase()) return format;
-  var unicodeExt = (format.match(/-u-.*$/) || [''])[0],
+  var unicodeExt = format.slice(format.replace(/-u-.*$/, '').length),
     region = (format.replace(/-u-.*$/, '').match(/-([A-Za-z]{2})(?:-|$)/) || [])[1],
     tries = [region ? lang + '-' + region + unicodeExt : '', lang + unicodeExt, lang];
-  return firstSupportedTag(tries) || format;
+  return firstSupportedTag(tries, format);
 }
-function firstSupportedTag(tries) { /* the first of the tags this browser supports, or '' when none (a tag it throws on is skipped) */
+function firstSupportedTag(tries, fallback) { /* the first of the tags this browser supports, or the fallback when none (a tag it throws on is skipped) */
   for (var i = 0; i < tries.length; i++)
     try { if (tries[i] && Intl.DateTimeFormat.supportedLocalesOf([tries[i]]).length) return tries[i]; /* zone-ok: a locale support check, formats nothing */ } catch (failure) { if (typeof cbQuiet === 'function') cbQuiet('locale: a read tag was not supported, the next one is tried', failure); }
-  return '';
+  return fallback;
 }
 /** cbInstallReader() → puts the reader over CBLocale.date/time/datetime once; false when the engine is absent, already done, or lacks zoned/_d */
 function cbInstallReader() {

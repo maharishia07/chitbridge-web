@@ -78,13 +78,17 @@ const walk = async (w) => {
   const amount = () => page.locator('[data-testid="bkp-post-limit"]').first();
   const openAmountWindow = async () => {
     if (await amount().isVisible().catch(() => false)) return;
+    if (!(await page.locator('[data-testid="bkp-post-on"]').first().isVisible().catch(() => false))) { /* 29 Dec: the press to post by itself stands in the rule's own form, beside the list */
+      await page.click('[data-testid="bkp-row"] td', { timeout: 15000 });
+      await page.click('[data-testid="bkp-change"]', { timeout: 8000 });
+    }
     await page.click('[data-testid="bkp-post-on"]', { timeout: 8000 });
     await amount().waitFor({ timeout: 8000 });
   };
   await w.step('L2', 'the amount window of posting by itself: every way out', () =>
     P.everyWay({
       ways: P.ofWindow('#acc_sheet .mx'), shut: '[data-testid="bkp-post-limit"]',
-      open: async () => { await P.fresh('#bankrules'); await page.waitForSelector('[data-testid="bkp-post-on"]', { timeout: 15000 }); await openAmountWindow(); },
+      open: async () => { await P.fresh('#bankrules'); await page.waitForSelector('[data-testid="bkp-row"]', { timeout: 15000 }); await openAmountWindow(); },
       again: openAmountWindow, type: () => amount().pressSequentially('50'), value: () => amount().inputValue({ timeout: 1000 }).catch(() => '')
     }));
 
