@@ -56,7 +56,7 @@ ok(!ids.has('fn:web:public/app.html#notReal'), 'a "function" inside a comment is
 const ROUTE = 'route:api:routes/books.js POST /payments';
 ok(ids.has(ROUTE) && G.nodes.find((n) => n.id === ROUTE).path === '/api/books/payments', 'the route node exists with its mounted path');
 if (haveEU) ok(has('fn:web:public/app.html#paintPay', ROUTE, 'calls', 'http'), 'paintPay → POST /api/books/payments through api(\'pay\') and the registry (endpoint-usage.cjs --json)');
-else { console.log('  · api(\'key\') → route join needs ../chitbridge-api/tools/endpoint-usage.cjs beside this checkout — checked by shape only here'); ok(G.meta.endpointUsage === 'absent' && G.meta.notes.some((n) => /endpoint-usage/.test(n)), 'and the build SAYS the registry join was skipped'); }
+else { console.log('  · api(\'key\') → route join needs ../chitbridge-api/tools/endpoint-usage.cjs beside this checkout — NOT CHECKED here, shape only'); ok(G.meta.endpointUsage === 'absent' && G.meta.notes.some((n) => /endpoint-usage/.test(n)), 'and the build SAYS the registry join was skipped'); }
 ok(has('fn:web:public/app.html#orphanRead', 'route:api:routes/books.js GET /orphan', 'calls', 'http'), 'orphanRead → GET /api/books/orphan through a fetch(\'/api/…\') literal');
 ok(has(ROUTE, 'fn:api:lib/pay.js#post', 'calls', 'member'), 'route → pay.post (a required lib function)');
 ok(has(ROUTE, 'table:books_setting', 'reads'), 'route reads books_setting (SQL in the handler)');
@@ -155,5 +155,5 @@ if (haveApi) {
   ok(!R.nodes.some((n) => n.kind === 'route'), 'no route node is invented without the api');
 }
 
-console.log('\n' + (bad ? '✗ ' + bad + ' FAILED — the graph tool no longer reads what it claims to\n' : '✓ the graph tool reads what it claims to' + (haveApi ? '' : ' (api half by shape only)') + '\n'));
+console.log('\n' + (bad ? '✗ ' + bad + ' FAILED — the graph tool no longer reads what it claims to\n' : '✓ the graph tool reads what it claims to' + (haveApi ? '' : ' (NOT CHECKED: the api half, shape only)') + '\n'));
 process.exit(bad ? 1 : 0);

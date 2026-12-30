@@ -36,6 +36,7 @@ assert.ok(/TODO_HOME\[screen\]/.test(go) && /todoTab\(screen\)/.test(go), 'todoG
 const FIXTURE = ['accruals', 'bank', 'catalogue', 'closing-stock', 'daybook', 'gst', 'gstclose', 'ledgers', 'periods', 'recurring', 'till', 'todo', 'waiting', 'year-close'];
 let screens = FIXTURE;
 const apiFile = path.join(__dirname, '..', '..', 'chitbridge-api', 'lib', 'books-todo.js');
+if (!fs.existsSync(apiFile)) console.log('  --  NOT CHECKED: the screens the server sends (no api beside this repo): the written list stands in');
 if (fs.existsSync(apiFile)) {
   const fromApi = [...new Set([...fs.readFileSync(apiFile, 'utf8').matchAll(/\bscreen:\s*'([\w-]+)'/g)].map((found) => found[1]))].sort();
   if (fromApi.length) screens = fromApi;

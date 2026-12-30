@@ -34,6 +34,7 @@ ok('the header line says the rule too', () => {
 ok('GUARD: every reason the api can send has its rule', () => {
   const api = path.join(__dirname, '..', '..', 'chitbridge-api', 'lib', 'books-needs.js');
   const kinds = fs.existsSync(api) ? JSON.parse(/const KINDS = (\[[^\]]*\])/.exec(fs.readFileSync(api, 'utf8'))[1].replace(/'/g, '"')) : sb.BK_NEED_ORDER;
+  if (!fs.existsSync(api)) console.log('  --  NOT CHECKED: the needs the server sends (no api beside this repo): only the screen\'s own list is checked');
   kinds.forEach((kind) => assert.ok(sb.BK_NEED[kind] && sb.BK_NEED[kind][2], kind + ' has no rule'));
 });
 ok('GUARD: every reason the api can send has its chip, not only its words', () => {
