@@ -67,7 +67,8 @@ function peReturnClosedCard(r) {
   const stillMinor = typeof c.still_total_minor === 'number' ? c.still_total_minor : c.still_to_pay_minor; /* basowed-1224: a BAS closed and not paid still owes its PAYG withheld beside its GST (the server's still_total_minor); a return with one figure keeps still_to_pay_minor */
   const saidAbove = c.still_total_minor > 0 && !(c.paid_minor > 0); /* the headline already reads 'Still to pay' with this amount: nothing paid = not said a second time */ /* sum-ok: a presence test for the sentence, no figure is worked out */
   const left = stillMinor > 0 && !saidAbove ? txf('{amount} still to pay', { amount: peMoney(stillMinor, r.currency) }) : ''; /* room for 'Lodged on …' (Release B) as one more line in `lines` */ /* sum-ok: a presence test for the sentence */
-  return '<div class="pe-card" data-testid="pr-closed"><div class="pe-sub">' + esc(label) + '</div><div class="pe-note" data-testid="pr-closed-state">' + esc([paid, left].filter(Boolean).join(' · ')) + '</div></div>';
+  const inAll = c.still_all_periods_minor > 0 ? txf('{amount} still to pay for all periods', { amount: peMoney(c.still_all_periods_minor, r.currency) }) : ''; /* ACC-626: sent only when other periods are owed too; the server's own total */ /* sum-ok: a presence test for the sentence */
+  return '<div class="pe-card" data-testid="pr-closed"><div class="pe-sub">' + esc(label) + '</div><div class="pe-note" data-testid="pr-closed-state">' + esc([paid, left, inAll].filter(Boolean).join(' · ')) + '</div></div>';
 }
 /**
  * C01 (rehearse-1224, the coordinator's decision): what a return's headline says is to pay. A BAS owes its GST AND the PAYG withheld (the server's total_payable_minor), so the headline is that total with its parts named;
