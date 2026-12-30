@@ -2339,7 +2339,7 @@ var o = inst.o;
           '<div class="cbl-cell lcell' +
           cellClasses(item, index) +
           '" data-l="' +
-          esc(index === 0 || item.cardAct || item.nl ? '' : item.label || '') +
+          esc(index === 0 || item.cardAct || item.nl ? '' : item.cardLabel || item.label || '') +
           '" role="gridcell"' +
           (item.tid
             ? ' data-cbsid="CMP077-D02" data-testid="' + /* M12: one code for a row's cell that carries a test id (CMP077-D02) */

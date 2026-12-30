@@ -1441,6 +1441,7 @@ jobs:
             e2e/bank-transfers-pair.test.cjs \
             tests/bank-same-payment-1225.test.cjs \
             tests/no-answer-1228.test.cjs \
+            tests/unsaved-back-after-answer-1231.test.cjs \
             ; do
             node "$f" > /tmp/enrol.out 2>&1 || { echo "::error::$f failed"; tail -15 /tmp/enrol.out; fail=1; continue; }
             chk=e2e/guard-silent-fail.cjs; node "$chk" /tmp/enrol.out || { echo "::error::$f"; fail=1; }
