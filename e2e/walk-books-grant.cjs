@@ -36,13 +36,12 @@ W.run('books-grant', async (w) => {
     const bankLine = await txt(T('bv-tb-bank')).catch(() => ''); /* RANK 9: the bank agreement of the day, under the trial balance, with its Open Bank button */
     return { ok: /Signed off to/.test(bankLine) && /Statement/.test(bankLine) && /nothing unexplained/.test(bankLine) && (await has(T('bv-tb-bank-open-acc-1000'))) && /Store One/.test(firmBand) && /read only/.test(firmBand) && /Store One/.test(band) && /read only/.test(band) && /Cash/.test(rows) && /1,234|1234/.test(rows) && asked.length > 0 && asked.every((c) => c.h['x-books-for'] === MEMBER), saw: firmBand.slice(0, 50) + ' → owner seat: ' + band.slice(0, 60) + ' · ' + rows.slice(0, 80) + ' · header sent ' + asked.length + '×' };
   });
-  await w.step('A2b', 'FIN-145 · two bank accounts, one item in Suspense → the trial balance puts the A$75.00 exception under the account it was parked from, and none under the other', async () => {
+  await w.step('A2b', 'FIN-145 · two bank accounts, one item in Suspense → the trial balance shows A$75.00 on its own 2900 Suspense line, and no note under either bank account (28 Dec)', async () => {
     await openBooks(); S.twoBanks = true;
     try {
       await doorPress('tb', T('bv-tb-bank-acc-1510'));
       const main = await txt(T('bv-tb-bank-acc-1500')), savings = await txt(T('bv-tb-bank-acc-1510')), rows = await txt('table.bk-tbm'), caveats = await page.locator('[data-testid^="bv-tb-bank-caveat-"]').count();
-      const parked = await page.locator(T('bv-tb-bank-acc-1500') + ' ' + T('bv-tb-bank-caveat-acc-1500')).count();
-      return { ok: caveats === 1 && parked === 1 && /Main bank/.test(main) && /Reconciled with exceptions/.test(main) && /Includes A\$75\.00 of unreconciled items in suspense \(2900\): 1 item, oldest 2026-10-02/.test(main) && /75\.00 brought forward from/.test(main) && /Savings bank/.test(savings) && /nothing unexplained/.test(savings) && !/exceptions|suspense|75\.00/i.test(savings) && /Suspense/.test(rows) && /75\.00/.test(rows), saw: 'trial balance line: ' + (rows.match(/2900\s*\S?\s*Suspense[\s\S]{0,40}/) || ['no 2900 Suspense line'])[0].replace(/\s+/g, ' ') + ' · ' + caveats + ' caveat · ' + main.slice(0, 260) + ' ‖ ' + savings.slice(0, 160) };
+      return { ok: caveats === 0 && /Main bank/.test(main) && /Savings bank/.test(savings) && /nothing unexplained/.test(main) && /nothing unexplained/.test(savings) && !/exceptions|suspense|75\.00/i.test(main + savings) && /2900\s*Suspense\s*\S?\s*A\$75\.00/.test(rows), saw: 'trial balance line: ' + (rows.match(/2900\s*\S?\s*Suspense[\s\S]{0,40}/) || ['no 2900 Suspense line'])[0].replace(/\s+/g, ' ') + ' · ' + caveats + ' caveat · ' + main.slice(0, 260) + ' ‖ ' + savings.slice(0, 160) };
     } finally { S.twoBanks = false; }
   });
   await w.step('A3', 'the auditor · the view has no write control (every button is Back or a report); the statements are doors, not writes', async () => {
