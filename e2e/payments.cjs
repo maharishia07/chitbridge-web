@@ -367,7 +367,7 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
   {
     const S = standIn(), { ctx, p } = await open('/accounts.html', S);
     await toDues(p);
-    const sides = (await p.locator('[data-testid="duesrow-side"] option').allInnerTexts()).join(' | ');
+    const sides = (await p.locator('[data-testid^="duesrow-side-"]').allTextContents()).map((words) => words.trim()).join(' | ');
     ok(sides === 'Customers owe you | You owe suppliers', 'E10 Dues says whose side in words: customers owe you, you owe suppliers (' + sides + ')');
     const sum = (side) => DUES.filter((d) => (side === 'rcv' ? d.balance_minor > 0 : d.balance_minor < 0)).reduce((t, d) => t + d.balance_minor, 0);
     const hr = await text(p, 'duesrow-total');

@@ -68,6 +68,7 @@ async function open(browser, base, api, vp, theme) {
     const send = (status, body) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
     if (u.pathname === '/api/entities/me') return send(200, { entity: { display_name: 'Coastal Accounting Advisers', currency_code: 'AUD' } });
     if (u.pathname === '/api/books-grants/practice') return send(200, api.practice());
+    if (u.pathname === '/api/network-offers') return send(200, C.example('GET /api/network-offers')); /* the Network page reads it before it paints */
     if (u.pathname === '/api/actors' && req.method() === 'GET') return send(200, { suggested: ME.actor_id, actors: [{ ...ME, open_load: 0 }, { ...BEN, open_load: 12 }], total: 2, page: 1, limit: 100, summary: {} });
     if (u.pathname === '/api/chits/assign-bulk') { const a = api.assign(JSON.parse(req.postData() || '{}')); return send(200, a); }
     return send(404, { error: 'not found' });

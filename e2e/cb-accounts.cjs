@@ -170,7 +170,7 @@ const { VIEWS, BEHIND_PERIOD_END, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_
 
     /* A1 — the one Dues page shows one side at a time: customers who owe you, or suppliers you owe; the menu shot */
     {
-      const sideHolds = async (side, name) => { await p.selectOption('[data-testid="duesrow-side"]', side); await p.waitForFunction((n) => (document.querySelector('[data-testid="duesrow-list"]') || { textContent: '' }).textContent.includes(n), name, { timeout: 8000 }).catch(() => {}); return p.textContent('[data-testid="duesrow-list"]'); };
+      const sideHolds = async (side, name) => { await p.click('[data-testid="duesrow-side"]'); await p.click('[data-testid="duesrow-side-' + side + '"]'); await p.waitForFunction((n) => (document.querySelector('[data-testid="duesrow-list"]') || { textContent: '' }).textContent.includes(n), name, { timeout: 8000 }).catch(() => {}); return p.textContent('[data-testid="duesrow-list"]'); };
       await nav(p, 'dues'); await p.waitForSelector('[data-testid="duesrow-side"]'); await p.waitForTimeout(250);
       const owesYou = await sideHolds('rcv', 'Ravi Stores');
       ok(/Ravi Stores/.test(owesYou) && /Chola Auto Care/.test(owesYou) && !/Agro Mills|Kavi Traders/.test(owesYou), 'A1: the customers\' side lists only what customers owe you');

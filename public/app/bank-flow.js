@@ -207,7 +207,7 @@ const BFL_COLUMNS = [
   { key: 'books', words: 'Books say', money: true, minw: 100, tight: true, cls: 'num', cell: (data, account) => bkstE(bflRead(account).books || '…') },
   { key: 'bank', words: 'Bank says', money: true, minw: 100, tight: true, cls: 'num', cell: bflBankCell },
   { key: 'diff', words: 'Difference', money: true, minw: 108, tight: true, cls: 'num', cell: (data, account) => bkstE(bflRead(account).diff || (bflBankOf(data, account) ? '…' : '—')) },
-  { key: 'todo', words: '', cls: 'bfl-todo', tight: true, minw: 150, cell: (data, account) => '<span data-testid="bank-flow-todo-' + bkstE(account.account_id) + '">' + bflTodoCell(data, account) + '</span>' }
+  { key: 'todo', words: '', cls: 'bfl-todo', tight: true, minw: 290, cell: (data, account) => '<span data-testid="bank-flow-todo-' + bkstE(account.account_id) + '">' + bflTodoCell(data, account) + '</span>' }
 ];
 /** the total row's last cell: the lines still to answer, and the accounts with no statement */
 function bflLeftWords(data) {

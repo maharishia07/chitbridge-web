@@ -93,11 +93,10 @@ const ENTRY = { entry_id: E1, entry_no: 'JV-0001', posting_date: '2026-05-03', d
 /* the PAGED ledger the drill asks for (limit=100): its page keys (total · page · limit · next · totals · page_opening_minor) are not in the api contract's example yet (reported to cb-api), so this one answer is sent as the server sends it and not held to the example */
 function ledger(S, q) {
   const ex = example('GET /api/books/ledger/:account'), cash = q.p.endsWith('1000');
-  return asIs(q.r, Object.assign(ex, { currency: 'INR', account: { code: cash ? '1000' : '4000', name: cash ? 'Cash' : 'Sales', nature: cash ? 'asset' : 'income' }, from: '2026-04-01', to: '2026-11-15', opening_minor: 0, lines: [{ date: '2026-05-03', doc_date: '2026-05-03', what: 'Cash sale', ref: 'JV-0001', entry_id: E1, entry_no: 'JV-0001', event_type: 'sale', reverses_entry_id: null, reversed_by: null, source_chit_id: null, source: null, party_id: null, dr_minor: cash ? 123400 : 0, cr_minor: cash ? 0 : 123400, running_minor: cash ? 123400 : -123400 }], closing_minor: cash ? 123400 : -123400, page_opening_minor: 0, total: 1, page: 1, limit: 100, next: null, totals: { dr_minor: cash ? 123400 : 0, cr_minor: cash ? 0 : 123400 } }));
+  return asIs(q.r, Object.assign(ex, { currency: 'INR', account: { code: cash ? '1000' : '4000', name: cash ? 'Cash' : 'Sales', nature: cash ? 'asset' : 'income' }, from: '2026-04-01', to: '2026-11-15', opening_minor: 0, lines: [{ date: '2026-05-03', doc_date: '2026-05-03', what: 'Cash sale', ref: 'JV-0001', entry_id: E1, entry_no: 'JV-0001', event_type: 'sale', reverses_entry_id: null, reversed_by: null, source_chit_id: null, source: null, party_id: null, note: null, dr_minor: cash ? 123400 : 0, cr_minor: cash ? 0 : 123400, running_minor: cash ? 123400 : -123400 }], closing_minor: cash ? 123400 : -123400, page_opening_minor: 0, total: 1, page: 1, limit: 100, next: null, totals: { dr_minor: cash ? 123400 : 0, cr_minor: cash ? 0 : 123400 } }));
 }
 function daybook(S, q) {
-  const ex = example('GET /api/books/daybook'); return J(q.r, 200, Object.assign(ex, { currency: 'INR', entries: [Object.assign({}, ex.entries[0], ENTRY, { lines: (ENTRY.lines || ex.entries[0].lines || []).map((line) => Object.assign({ party_no: null, currency: 'INR' }, line)) }, ENTRY.total_minor == null ? { total_minor: (ENTRY.lines || ex.entries[0].lines || []).reduce((t, l) => t + (Number(l.dr_minor) || 0), 0) } : {})], count: 1 })); /* the daybook line carries party_no (api #1478) */
-}
+  const ex = example('GET /api/books/daybook'); return J(q.r, 200, Object.assign(ex, { currency: 'INR', entries: [Object.assign({}, ex.entries[0], ENTRY, { lines: (ENTRY.lines || ex.entries[0].lines || []).map((line) => Object.assign({ party_no: null, currency: 'INR', note: null }, line)) }, ENTRY.total_minor == null ? { total_minor: (ENTRY.lines || ex.entries[0].lines || []).reduce((t, l) => t + (Number(l.dr_minor) || 0), 0) } : {})], count: 1 })); /* the daybook line carries party_no (api #1478) */}
 function emptied(S, q) {
   const ex = example('GET ' + q.p); ['entries', 'parties', 'periods'].forEach((k) => { if (Array.isArray(ex[k])) ex[k] = []; }); if (Array.isArray(ex.parties) && ex.total != null) ex.total = 0; /* the emptied list says it holds none: Who owes whom is read to the end and checked against its total */ /* only the list keys the api's own example has: a key it does not send is not invented (X1) */ return J(q.r, 200, ex);
 }
@@ -125,8 +124,15 @@ async function start(w) {
   const txt = (sel) => page.locator(sel).first().innerText().then((s) => s.replace(/\s+/g, ' ').trim()).catch(() => '');
   const has = (sel) => page.locator(sel).count().then((n) => n > 0);
   const noScroll = () => page.evaluate(() => ({ y: document.documentElement.scrollHeight <= window.innerHeight + 1, x: document.documentElement.scrollWidth <= window.innerWidth + 1 }));
-  const openNetwork = async () => { await page.goto(base + '/network.html'); await page.waitForSelector(T('nw-store-' + MEMBER), { timeout: 20000 }); await page.waitForTimeout(300); };
-  const openBooks = async () => { await page.goto(base + '/network.html'); await page.waitForSelector(T('nw-store-' + MEMBER), { timeout: 20000 }); await page.click(T('nw-books-' + MEMBER)); await page.waitForSelector(T('bv-band'), { timeout: 10000 }); await page.waitForSelector(T('bv-row-0'), { timeout: 10000 }); await page.waitForTimeout(300); };
+  /* the Network page comes back on the view last chosen (after "Clients": Client work), so a person picks "All clients" for the list with the store's own row */
+  const allClients = async () => {
+    await page.waitForSelector(T('nw-view') + ', ' + T('nw-store-' + MEMBER), { timeout: 20000 }); await page.waitForTimeout(600);
+    const view = page.locator(T('nw-view'));
+    if (await view.count() && await view.inputValue() !== 'all') await view.selectOption('all');
+    await page.waitForSelector(T('nw-store-' + MEMBER), { timeout: 20000 });
+  };
+  const openNetwork = async () => { await page.goto(base + '/network.html'); await allClients(); await page.waitForTimeout(300); };
+  const openBooks = async () => { await page.goto(base + '/network.html'); await allClients();await page.click(T('nw-books-' + MEMBER)); await page.waitForSelector(T('bv-band'), { timeout: 10000 }); await page.waitForSelector(T('bv-row-0'), { timeout: 10000 }); await page.waitForTimeout(300); };
   /* ONEP-2 (web #814-#819), the doors: the firm view no longer reads or paints the trial balance, the P&L or the balance sheet. Its Trial balance / Profit and loss / Balance sheet buttons (bv-tb-open, bv-pl-open, bv-bs-open; on a phone the
      "_tb" "_pl" "_bs" lines of the one screen select) OPEN THE OWNER'S SCREEN in this seat (accounts.html#/tb|pl|bs, read only). Every business fact about those three screens is asserted on THAT screen:
      its own testids (tb-balanced, pl-table, pl-profit, bs-table, tb-over-note ... and the bk-over-dot / tr.bk-over highlight the owner's statements draw), the calls it makes (X-Books-For on every read), the same hand figures. */

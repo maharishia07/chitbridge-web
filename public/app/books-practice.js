@@ -267,10 +267,10 @@
   }
   /** ASSIGN-W2: the plug, the noun and the row facts of THIS list, read by the chip, the bar, the keys and Undo; "said" is the server's verdict (may_assign) and nothing else */
   function assignOpts() {
-    return { said: !!(practiceKit.practiceState.data && practiceKit.practiceState.data.may_assign), take: !!(practiceKit.practiceState.data && practiceKit.practiceState.data.may_take), plug: 'client', noun: 'client', nameOf: function (r) { return r.name; }, staff: !!(practiceKit.practiceState.data && practiceKit.practiceState.data.may_assign === false && practiceKit.practiceState.data.may_take === true), listKey: 'practice-clients-' + practiceKit.bandNow(), subjectOf: function (r) { return r.entity_id; }, roleOf: function (r) { return r.role; }, reload: reloadAfterAssign };
+    return { said: !!(practiceKit.practiceState.data && practiceKit.practiceState.data.may_assign), take: !!(practiceKit.practiceState.data && practiceKit.practiceState.data.may_take), plug: 'client', noun: 'client', nameOf: function (r) { return r.name; }, staff: !!(practiceKit.practiceState.data && practiceKit.practiceState.data.may_assign === false && practiceKit.practiceState.data.may_take === true), listKey: practiceKit.practiceState.listKey, subjectOf: function (r) { return r.entity_id; }, roleOf: function (r) { return r.role; }, reload: reloadAfterAssign };
   }
   /** the ONE work-queue capability (CBAssign.queue): views Mine · Unassigned · Everyone, the tick-bar, the opening view (Mine for a seat that holds work or may not assign), ticks cleared after every assign; {} when the server sent no holders */
-  function practiceQueue() { var d = practiceKit.practiceState.data; return holdersOn() ? root.CBAssign.queue(Object.assign(assignOpts(), { key: 'practice-clients-' + practiceKit.bandNow(), rows: d.clients, everyone: d.may_assign !== false, staff: d.may_assign === false && d.may_take === true })) : {}; }
+  function practiceQueue() { var d = practiceKit.practiceState.data; return holdersOn() ? root.CBAssign.queue(Object.assign(assignOpts(), { key: practiceKit.practiceState.listKey, rows: d.clients, everyone: d.may_assign !== false, staff: d.may_assign === false && d.may_take === true })) : {}; }
   /** the Held by filter: Unassigned · Mine · each person who holds a client (the one vocabulary and the one matcher live in CBAssign) */
   function heldFilterOf(filterOf) {
     var held = root.CBAssign.heldFilter((practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || []);
@@ -281,9 +281,9 @@
     if (!host) return;
     if (!root.CBList) return withList(mountList);
     dropOldList();
-    var bandKey = (practiceKit.bandShown(practiceKit.practiceState.data) || {}).key || 'pipeline';
+    var bandKey = (practiceKit.bandShown(practiceKit.practiceState.data) || {}).key || 'pipeline', listKey = practiceKit.practiceState.listKey = 'practice-clients-' + bandKey + dueOrder().tail; /* the ONE name of the mounted list: the ticks cleared after an assign must be its ticks (W11) */
     /* ASSIGN-W2 I2: after an assign the same list is drawn again with its ticks, search and filters kept, so the bar stays for the next group; any other paint starts clean */
-    if (root.CBList.reset && !practiceKit.practiceState.keepList) root.CBList.reset('practice-clients-' + bandKey);
+    if (root.CBList.reset && !practiceKit.practiceState.keepList) root.CBList.reset(listKey);
     practiceKit.practiceState.keepList = false;
     var rows = practiceKit.practiceState.data.clients.map(function (r, n) { r._n = n; return r; });
     practiceKit.practiceState.list = root.CBList.mount(host, listOptions(rows, bandKey));
@@ -309,7 +309,7 @@
   function dueOrder() { return practiceKit.practiceState.returns ? { tail: '-due', sort: { key: 'bas', dir: 1 }, card: 5 /* a phone card keeps the return date */ } : { tail: root.CB_PRACTICE_IN ? '-work' : '', card: 3 }; }
   function listOptions(rows, bandKey) {
     var queue = practiceQueue(); return forView({
-      key: 'practice-clients-' + bandKey + dueOrder().tail, sortDefault: dueOrder().sort /* Returns due: the same rows, the nearest first */, t: translate, rows: function () { return rows; }, id: function (r) { return r.entity_id; }, rowClass: function () { return 'bp-r'; } /* F-04: a dense row on a desktop screen (see .bp-r) */, rowTid: function (r) { return 'practice-row-' + r.entity_id; },
+      key: practiceKit.practiceState.listKey, sortDefault: dueOrder().sort /* Returns due: the same rows, the nearest first */, t: translate, rows: function () { return rows; }, id: function (r) { return r.entity_id; }, rowClass: function () { return 'bp-r'; } /* F-04: a dense row on a desktop screen (see .bp-r) */, rowTid: function (r) { return 'practice-row-' + r.entity_id; },
       columns: columns(), defaultCols: colsOf(bandKey), next: function (r) { return practiceKit.detailHTML(r, bandKey); }, sorts: sorts(bandKey), filters: filters(), preset: practiceKit.practiceState.filter ? { filt: practiceKit.practiceState.filter } : queue.preset || { filt: {} },
       search: function (r) { return [r.name, r.country, r.health.words, r.health.reasons.join(' ')].join(' '); },
       group: { default: 'health', tid: 'bp', order: ['help', 'watch', 'good', 'none'], by: healthGroup, fig: healthFig, folded: function (key, rows) { return key === 'good' && rows.length > 12; } }, /* Athi 21 Nov: health is the heading, with its count; Doing well folds when it is long */

@@ -69,7 +69,8 @@
       col('who', words('Who'), 2, 260, function (row) { return row._total ? '' : whoWords(row); })
     ];
     var more = { no: { minw: 206 }, client: { maxw: 170 }, narration: { stretch: true }, who: { maxw: 165 } }; /* a journal number is never broken */
-    return all.map(function (column) { return Object.assign(column, more[column.key], { keep: column.key !== 'who' }); });
+    var wide = root.innerWidth >= 1280; /* beside the Network page's rail a laptop still keeps Who: the sent-back reason stands in the row */
+    return all.map(function (column) { return Object.assign(column, more[column.key], { keep: column.key !== 'who' || wide }); });
   }
 
   /** a write into one client's books: the headers name the client and the seat; an action door's body also names the store, the books' own doors (/api/...) take exactly their fields. The server decides who may */

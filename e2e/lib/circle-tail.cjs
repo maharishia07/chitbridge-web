@@ -12,7 +12,7 @@ module.exports = async function circleTail(ctx) {
   const go = async (mid, mlabel) => {
     if (mid !== 'receivables' && mid !== 'payables') return menu(mid, mlabel);
     await menu('dues', 'Dues');
-    await page.selectOption('[data-testid="duesrow-side"]', mid === 'payables' ? 'pay' : 'rcv', { timeout: 15000 }); await quiet();
+    await page.click('[data-testid="duesrow-side"]', { timeout: 15000 }); await page.click('[data-testid="duesrow-side-' + (mid === 'payables' ? 'pay' : 'rcv') + '"]'); await quiet();
   };
   const pickDaybookView = async () => {
     /* "View as" is a button of the list's top row (a list box on the older head): the default view is read first, either way */
