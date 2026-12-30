@@ -120,7 +120,12 @@ function bxtLeftDay(one, missing) {
 }
 /** one press of a transfer's box */
 function bxtButton(testid, words, press, of, main) {
-  return '<button type="button" data-cbsid="CMP005" class="btn' + (main ? ' pri' : '') + '" data-testid="' + testid + '" data-of="' + esc(of) + '" onclick="' + press + '(this.dataset.of)">' + esc(words) + '</button>';
+  return '<button type="button" data-cbsid="CMP005" class="btn' + (main ? ' pri' : '') + '" data-testid="' + testid + '" data-press="' + press + '" data-of="' + esc(of) + '" onclick="bxtPress(this)">' + esc(words) + '</button>';
+}
+/** a press on such a button: only one of these three */
+function bxtPress(button) {
+  const ways = { bxtAddStatement, bxtUndo, bxtPostOne };
+  return ways[button.dataset.press](button.dataset.of);
 }
 /** what can be done with a transfer: post it, add the missing statement, undo it, or its entry number */
 function bxtActHtml(one, ready, missing) {

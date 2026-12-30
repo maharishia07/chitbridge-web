@@ -32,7 +32,12 @@ function bkwThere() {
   return draft ? bkwThereAmong(draft, bkwThereOthers(draft)) : [];
 }
 const bkwKept = (id) => (BANK_RULES.conditions || []).filter((one) => one.id === id)[0];
-const bkwThereButton = (testid, words, press, id, main) => '<button data-cbsid="CMP005" type="button" class="btn' + (main ? ' pri' : '') + '" data-testid="' + testid + '" data-id="' + esc(id) + '" onclick="' + press + '(this.dataset.id)">' + esc(words) + '</button>';
+const bkwThereButton = (testid, words, press, id, main) => '<button data-cbsid="CMP005" type="button" class="btn' + (main ? ' pri' : '') + '" data-testid="' + testid + '" data-press="' + press + '" data-id="' + esc(id) + '" onclick="bkwTherePress(this)">' + esc(words) + '</button>';
+/** a press on such a button: only one of these four */
+function bkwTherePress(button) {
+  const ways = { bkwThereInstead, bkwThereOpen, bkwThereFirst, bkwThereChange };
+  return ways[button.dataset.press](button.dataset.id);
+}
 function bkwThereLearned(found) {
   const row = BANK_RULES.rows[Number(found.id.slice(8))], ledger = bkwAnswerWords(row);
   const says = found.kind === 'against' ? txf('Your own answers post {name} to {ledger}. This rule says another ledger.', { name: row.key, ledger }) : txf('{name} is learned already from your own answers: it posts to {ledger}.', { name: row.key, ledger });
