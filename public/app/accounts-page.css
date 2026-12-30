@@ -231,7 +231,10 @@ dialog.sheet .mbody label{display:flex;flex-direction:column;gap:4px;font-size:1
 dialog.sheet .mfoot{padding:10px 20px 16px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line-2,#e6dcc4)}
 dialog.sheet .mfoot button{min-height:40px;padding:0 16px;border:1px solid var(--line-3);border-radius:9px;background:transparent;color:var(--ink);font-weight:600}
 dialog.sheet .mfoot button.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-dialog.sheet .mfoot button[disabled]{opacity:.6}
+dialog.sheet .mfoot button[disabled],dialog.sheet .mfoot button[aria-disabled="true"]{opacity:.6}
+/* a form's refusal stands above the buttons (sheet-dialog.js standInFoot); the field it is about wears a red edge */
+dialog.sheet .mfoot>.pe-bad{flex:1 1 100%;margin:0;text-align:start}
+dialog.sheet .mbody [aria-invalid="true"],dialog.sheet .mbody .mi:has([aria-invalid="true"]){border-color:var(--bad,#b3261e)}
 /* a WIDE sheet (ui.dialog wide:true) takes the screen: head and foot stay, only the body scrolls; on a phone it is the whole screen. The code chip sits clear of the close cross. */
 dialog.sheet.wide{width:min(1240px,98vw);height:min(94vh,920px);max-height:94vh}
 dialog.sheet.wide[open]{display:flex;flex-direction:column}

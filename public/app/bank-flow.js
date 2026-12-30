@@ -2,8 +2,7 @@
  * ID        BKS014
  * OWNS      bflOn() · bflDrawn(host) (the four pages: Bank list · one account · one month in four steps · statements by month) · bflPrimaryHtml (the title button) · bflGo (a press)
  * CALLED BY bank-hub-tabs.js bankHubDrawn / bhtPrimaryPaint; bank-window.js bwnOn (the payee window is part of the flow)
- * FLOW      the place is BANK_HUB's (account, tab, month), so the address, Back and every existing door stay: tab 'statements' with no month = the account; with a month = step 1;
- *           'needs' / 'guessed' = step 2 · 'all' = step 3 · 'months' = step 4. Year = the list's own second view.
+ * FLOW      the place is BANK_HUB's (account, tab, month), so the address, Back and every existing door stay: tab 'statements' with no month = the account; with a month = step 1; 'needs' / 'guessed' = step 2 · 'all' = step 3 · 'months' = step 4. Year = the list's own second view.
  * ⭐ NOTHING IS WORKED OUT HERE: month states are bhcRows / bkcKindOf, lines to answer bkcToAnswer (the server's count), the next thing bhcNextOf, the books figure bkcFigures (one reader),
  *   the bank's balance a file's own kept closing (closing_minor, carried), sign off and re-open the existing month row (bhtMonthRow).
  * NOT YET   step 3 and step 4's signing open the statement's own summary page; To answer / For later / Answered switch; between your accounts; the paged list for many accounts.
@@ -88,8 +87,9 @@ function bflGoMonth(code, month) {
   const waits = bkcToAnswer(account, month) > 0 || (typeof bkcHeldOf === 'function' && !!bkcHeldOf(account, month).open); /* never counted waits too: reading it answers */
   return bflStep(code, waits ? 'needs' : bkcSigned(account, month) ? 'months' : 'all', month);
 }
-/** a step of the month page; step 2 reads that month's statement first when the page holds another */
+/** a step of the month page: the one-screen page where its switch is on; else step 2 reads that month's statement first when the page holds another */
 function bflStep(code, tabName, month) {
+  if (typeof bnoOpenFromList === 'function' && bnoOpenFromList(code, month)) return undefined;
   if (tabName === 'needs' && !BFL_SIGHT.blind) return bankHubOpen(code, 'needs', month);
   return bankHubShow(code, tabName, month);
 }
@@ -127,15 +127,23 @@ const bflSay = (testid, words) => {
   const cell = document.querySelector('[data-testid="' + testid + '"]');
   if (cell) cell.textContent = words;
 };
-/** the last four digits the server keeps for an account, as written after its name; '' when none */
+/** the last four digits of an account as written after its name: the server's, else those just typed on this device (bhdHeld); '' when none */
 function bflDigits(account) {
-  const listed = typeof bhdListed === 'function' ? bhdListed(account.code) : null, last4 = (listed || {}).last4;
+  const last4 = typeof bhdHeld === 'function' ? bhdHeld(account.code) : '';
   return last4 ? ' <span class="bfl-of bfl-digits">•• ' + bkstE(last4) + '</span>' : '';
 }
 /** a figure as the books pages write it: no sign of money in the cell, the currency said once in the column head */
 const bflFigure = (minor, currency) => (typeof CBDayView !== 'undefined' && CBDayView.plain ? CBDayView.plain(minor, currency) : bkMoney(minor, currency));
 /** a difference in a cell: bank less books, the amount alone; "agrees" when nil */
 const bflDiffWords = (apart, currency) => (apart === null ? tx('not known') : apart ? bflFigure(apart, currency) : tx('agrees'));
+/** the digits the server answered with, written over those beside the name on screen */
+function bflDigitsSaid(account) {
+  const press = document.querySelector('[data-testid="bank-flow-open-' + account.account_id + '"]');
+  if (!press) return;
+  const shown = press.parentNode.querySelector('.bfl-digits');
+  if (shown) shown.remove();
+  press.insertAdjacentHTML('afterend', bflDigits(account));
+}
 function bflNameCell(data, account) {
   return bflPress('account', account, '', '<b>' + bkstE(bkstAccountName(account)) + '</b>', 'bank-flow-open-' + bkstE(account.account_id)) + bflDigits(account);
 }
@@ -462,10 +470,7 @@ function bflAccountDrawn(host, data, account) {
 }
 /** the Bank list, or its statements by month */
 function bflListDrawn(host, data) {
-  if (BFL_PAGE.year) {
-    host.innerHTML = bflYearHtml(data);
-    return;
-  }
+  if (BFL_PAGE.year) return void (host.innerHTML = bflYearHtml(data));
   BFL_PAGE.figures = {};
   host.innerHTML = bflHomeHtml(data);
   bflMountHome(host, data);
@@ -491,8 +496,5 @@ function bflMenuHome(event) {
   BFL_PAGE.year = false;
   if (bankAddress().inside) history.replaceState(null, '', '#bank');
 }
-if (typeof document !== 'undefined' && document.addEventListener) {
-  document.addEventListener('click', bflMenuHome, true);
-  document.addEventListener('click', bflSaidDone, true);
-}
+if (typeof document !== 'undefined' && document.addEventListener) for (const heard of [bflMenuHome, bflSaidDone]) document.addEventListener('click', heard, true);
 if (typeof module !== 'undefined') module.exports = { bflOn, bflEnds, bflStepOf, bflApart, bflTotal };

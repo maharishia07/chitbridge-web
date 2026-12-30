@@ -75,7 +75,7 @@ async function open(browser, base, api, vp, theme) {
   const page = await ctx.newPage();
   page.__threw = [];
   page.on('pageerror', (e) => page.__threw.push(e.message));
-  await page.goto(base + '/');
+  await page.goto(base + '/network.html#work');
   await page.waitForSelector('[data-testid^="practice-row-"],[data-testid="cbl-empty-own-practice-clients-pipeline"],.cbl-views', { timeout: 30000 }).catch(() => {});
   await pause(900);
   return { ctx, page };

@@ -432,6 +432,7 @@ jobs:
           node tests/bank-one-signed-suspense-1229.test.cjs
           node tests/bank-one-tax-tick-1229.test.cjs
           node tests/bank-one-ticks-shown-1229.test.cjs
+          node tests/walk-r12-1230.test.cjs
           node tests/compare-report-press-1229.test.cjs
           node tests/ledgers-drawn-suspense-1229.test.cjs
           node tests/page-function-collision-1229.test.cjs

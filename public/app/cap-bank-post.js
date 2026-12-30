@@ -14,7 +14,7 @@
   var Place = root.CBBankPlace || (typeof require === 'function' ? require('./bank-place.js') : null); /* where the money in was supplied (ratedOutputKeysOf) */
   function stampedFor(deps, body) { return deps.stampBody ? deps.stampBody(body) : body; } /* an entry from a KEPT statement names that file (api b942): the sheet's stampBody adds statement_file_id; no stamp, no change */
   var PARTY_DOORS = { supplier: 'supAdd', customer: 'custAdd' };
-  function firmRefusal(who, type) { return who && who.posts && (type === 'walkin_day' || type === 'drawings') ? catalogueText('Only the owner can add this one.') : null; } /** a firm that posts adds expense, other income, a transfer and a tax payment (api BANK_EVENT_KINDS); takings as a sale and drawings are the owner's: said on the line, never sent */
+  function firmRefusal(who, type) { return who && who.posts && (type === 'walkin_day' || type === 'drawings' || type === 'capital') ? catalogueText('Only the owner can add this one.') : null; } /** a firm that posts adds expense, other income, a transfer and a tax payment (api BANK_EVENT_KINDS); takings as a sale and drawings are the owner's: said on the line, never sent */
   /** an adviser acting for a client: the grant's posting decides (it posts, or it proposes to the owner); null when it may */
   function adviserRefusal(who) {
     if (who.posts || who.proposes) return null;
@@ -55,7 +55,7 @@
     }
   }
   /** the keys of each entry kind POST /events reads beside the common ones (books-contract EVENT_BODY is CLOSED: a key it does not list is refused, so nothing else is sent) */
-  var KIND_KEYS = { expense: ['class', 'paid_from'], other_income: ['class', 'into'], contra: ['from', 'to', 'fee'], tax_payment: [], drawings: ['paid_from'], bank_expense_supplier: ['class', 'paid_from', 'supplier'], walkin_day: [] };
+  var KIND_KEYS = { expense: ['class', 'paid_from'], other_income: ['class', 'into'], contra: ['from', 'to', 'fee'], tax_payment: [], drawings: ['paid_from'], capital: [], bank_expense_supplier: ['class', 'paid_from', 'supplier'], walkin_day: [] };
   /** BB-P1-3: a bank line paid to a named supplier is ONE entry, the expense and its payment (engines posting.js bank_expense_supplier): the party and the tax split are both kept; the supplier nets to nil */
   var SUPPLIER_EXPENSE = 'bank_expense_supplier';
   /** the kind POST /events gets for this line: an expense the owner gave a supplier is a supplier expense (never a customer, never without the party's id); every other kind is itself; FIN-new-2 (Athi 4 Dec: a refund paid to a customer is a SALES RETURN): the engine's `return` event with the bank as the refund posts as the api's bank_sales_return kind */
@@ -89,7 +89,7 @@
     return event.type === 'return' && event.refund ? salesReturnBodyOf(item, event) : bodyOf(item, partyId, modeOf);
   }
   /** the kind an engine proposal posts as: the owner's drawings answer is the engine's manual event flagged drawings (bank-entry whatIsThis), posted as the api's drawings kind; every other event is its own type */
-  function typeOf(event) { return event && event.type === 'manual' && event.drawings ? 'drawings' : event && event.type; }
+  function typeOf(event) { var owners = event && event.type === 'manual' && (event.drawings ? 'drawings' : event.capital && 'capital'); return owners || (event && event.type); }
   function kindOf(event, item, partyId) {
     if (billDoorOf(item)) return 'expense'; /* the bill door is the Books Pay-expense form's: a plain expense with the rate and the supplier's number (the api's bank-supplier kind takes no rate) */
     if (event.type === SUPPLIER_EXPENSE) return SUPPLIER_EXPENSE;
@@ -123,7 +123,7 @@
     return { amount_minor: item.tax.gross_minor, tax_rate: String(item.tax.rate), supplier_gstin: item.tax.supplier_gstin };
   }
   /** FIN-208: card takings with no tax on them SAY so (tax_rate "0"); every other line with no tax sends no key */
-  function noTaxKeysOf(event, taxRecord) { return event.type === 'walkin_day' && taxRecord && taxRecord.rate === 0 ? { tax_rate: '0' } : {}; }
+  function noTaxKeysOf(event, taxRecord) { return event.type === 'walkin_day' && taxRecord && taxRecord.rate === 0 && !((event.by_rate || [])[0] || {}).kind ? { tax_rate: '0' } : {}; }
   /** the tax the proposal carries, as the keys POST /events takes (the engine's own figures, nothing is worked out here): the input tax of an expense (with the person's word on the tax invoice), the output tax inside an other-income figure, the tax inside a card settlement's fee; {} when the line carries none */
   function taxKeysOf(event, item) {
     var taxRecord = item.tax;
@@ -138,12 +138,12 @@
   /** W-56: the engine's walk-in sales event (card takings paid in, nothing on the card clearing ledger) as the bank_sale kind: the NET is the first rate row's taxable, the money came in on the bank */
   function saleBodyOf(event) {
     var row = (event.by_rate || [])[0] || {};
-    return { kind: 'bank_sale', amount: row.taxable, into: 'bank' };
+    return Object.assign({ kind: 'bank_sale', amount: row.taxable, into: 'bank' }, row.kind ? { supply_kind: row.kind } : row.rate === 0 ? { tax_rate: '0' } : {}); /* a kind with no tax goes to its own sales ledger; rate 0 with no kind: before the registration began */
   }
   /** the keys one event type adds to the body: card takings as sales (bank_sale, the net as amount, in on the bank) · the tax payment (the whole figure, the statement account's mode; the api puts it on the pack's one tax head) */
   function kindBodyOf(event) {
     if (event.type === 'walkin_day') return saleBodyOf(event);
-    if (event.type === 'tax_payment' || typeOf(event) === 'drawings') return { paid_from: 'bank' }; /* drawings: out of the statement's bank, no tax */
+    if (event.type === 'tax_payment' || typeOf(event) === 'drawings') return { paid_from: 'bank' }; if (typeOf(event) === 'capital') return { into: 'bank' }; /* the owner's own money, out of or into the statement's bank, no tax */
     return {};
   }
   /**

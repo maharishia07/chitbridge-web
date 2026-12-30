@@ -47,7 +47,7 @@ const practice = () => ({ own_trade: false, clients: NAMES.map(client), band: { 
     p.on('pageerror', (e) => threw.push(e.message));
     await p.setViewportSize({ width: 390, height: 844 });
     let rowSel;
-    if (page === 'home') { await p.goto(base + '/'); rowSel = '[data-testid^="practice-row-"]'; }
+    if (page === 'home') { await p.goto(base + '/network.html#work'); rowSel = '[data-testid^="practice-row-"]'; }
     else { await p.goto(base + '/network.html?open=' + CLIENT + '&view=daybook'); await p.waitForTimeout(2500); const seat = p.locator('[data-testid="nw-seat-auditor"]'); if (await seat.count()) await seat.click(); rowSel = '[data-testid^="bv-row-"]'; }
     await p.waitForSelector(rowSel, { timeout: 20000 }).catch(() => {});
     await p.waitForTimeout(600);

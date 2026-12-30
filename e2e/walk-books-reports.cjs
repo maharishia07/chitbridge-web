@@ -78,9 +78,9 @@ W.run('books-reports', async (w) => {
     return { ok: owner.y && owner.x && a.y && a.x, saw: 'owner screen: no vertical scroll ' + owner.y + ' · no sideways ' + owner.x + ' | the list: ' + a.y + ' / ' + a.x };
   });
   await w.step('A7', 'the auditor · the breadcrumb leads back to Clients, however the client was opened', async () => {
-    await page.click(T('crumb-clients')); await page.waitForURL((u) => u.pathname === '/' && !u.searchParams.has('open'), { timeout: 10000 }).catch(() => {});
+    await page.click(T('crumb-clients')); await page.waitForURL((u) => u.pathname === '/network.html' && !u.searchParams.has('open'), { timeout: 10000 }).catch(() => {});
     const at = new URL(page.url());
-    return { ok: at.pathname === '/' && !at.searchParams.has('open'), saw: 'address ' + at.pathname + at.search };
+    return { ok: at.pathname === '/network.html' && !at.searchParams.has('open'), saw: 'address ' + at.pathname + at.search };
   });
   await page.setViewportSize(NARROW);
   await w.step('A8c', 'the auditor · 390×844: the P&L keeps Amount and Change, the note shows, a highlighted row is marked, no page scroll, no sideways scroll', async () => {

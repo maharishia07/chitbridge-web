@@ -73,7 +73,7 @@ const bnoEntryRow = (ledger, amount, tick, debit, credit) => '<tr><td>' + ledger
 /** why nothing may be posted from this page just now, '' when it may: the one hold of all three presses (one line, the ticked lines, the lines of one payee) */
 function bnoHold() {
   if (bnoOwed().length > 0) return tx('Answer the question above the list first: nothing is posted until then.');
-  const untickable = bnoRegistered() && bnoChart().taxKinds.length > 0 && !bnoKinds().on;
+  const untickable = bnoRegistered() && bnoChart().taxKinds.length > 0 && !bnoTaxedKinds().length;
   return untickable ? tx('The tax choice cannot be shown here, so this line cannot be posted from this page.') : '';
 }
 /** the open line: the bank's own row, the ledger's row, the tax row when there is one; close in the box's corner, Post on the right */
@@ -86,7 +86,7 @@ function bnoLineHtml(row) {
   const rest = others.slice(1).map((leg) => bnoEntryRow(bkbE(leg.name), leg.dr || leg.cr, '', leg.dr, leg.cr)).join('');
   return '<div class="bno-box" data-testid="bno-entry">' +
     '<table data-testid="bno-legs"><thead><tr><th>' + bkbE(tx('Ledger')) + '</th><th class="r">' + bkbE(tx('Amount')) + '</th><th>' + bkbE(taxWord) + '</th><th class="r">' + bkbE(tx('Debit')) + '</th><th class="r">' + bkbE(tx('Credit')) + '</th></tr></thead><tbody>' + first + second + rest + '</tbody></table>' +
-    bnoWarnHtml(state.refused) + bnoAskUnderHtml(item) + bnoAfterHtml(item, picked, total, state.ready) + '</div>';
+    bnoWarnHtml(state.refused) + bnoAskUnderHtml(item) + bnoAfterHtml(item, picked, state.ready) + '</div>';
 }
 /** the ledger and tax kind the open line carries: what was picked here, else what the engine or the books guessed */
 function bnoPickedOf(item) {
@@ -109,7 +109,7 @@ function bnoBankRow(item, legs, total) {
 /** whether Post is ready, and what is said when it is not */
 function bnoReady(item, account, taxWord) {
   const hold = bnoHold(), ready = !hold && bnoCanPost(item) && !bkshNow().posting;
-  return { ready, refused: hold || BANK_ONE.refused || bnoStillLacks(item, account, taxWord, ready) };
+  return { ready, refused: hold || BANK_ONE.refused || (bnoRateAsked(item) ? '' : bnoStillLacks(item, account, taxWord, ready)) };
 }
 /** what an unready line still lacks, said once a ledger is there and nothing else is being asked */
 function bnoStillLacks(item, account, taxWord, ready) {
@@ -139,31 +139,47 @@ function bnoWarnHtml(refused) {
 }
 /** the questions under the box: entries it may already be, the till, what it settles, a move between own accounts */
 function bnoAskUnderHtml(item) {
-  return (bnoNear(item).length ? bnoNearHtml(item) : '') + (item.tillAsked ? bnoTillHtml(item) : '') + bnoSettles(item) + (bnoMovesOwn(item) ? bnoTransfersLink() : '');
+  return bnoAskHtml(item) + (bnoNear(item).length ? bnoNearHtml(item) : '') + (item.tillAsked ? bnoTillHtml(item) : '') + bnoSettles(item) + (bnoMovesOwn(item) ? bnoTransfersLink() : '');
+}
+/** a question the books ask while a line is being posted (the same money already there): it stands under that line, never in a window */
+const bnoAskHtml = (item) => (BANK_ONE.ask && BANK_ONE.ask.key === item.key ? '<div class="bno-ask">' + BANK_ONE.ask.html + '</div>' : '');
+/** open the line of this ref and put the question under it; false when this screen or the line is not there */
+function bnoAskRow(ref, html) {
+  const known = BANK_ONE.host && bnoAt() ? bkshNow().ctl.view().items.filter((one) => one.ref === ref)[0] : null;
+  if (!known) return false;
+  BANK_ONE.ask = { key: known.key, html };
+  BANK_ONE.open = known.key;
+  bnoAgain();
+  if (document.querySelector('[data-testid="bkt-ask"]')) return true;
+  BANK_ONE.ask = null; /* the line's box is not drawn: the window asks instead */
+  return false;
+}
+/** the question is answered: it goes */
+function bnoAskGone() {
+  if (BANK_ONE.ask) { BANK_ONE.ask = null; bnoAgain(); }
 }
 /** the last rows of the box: the tax invoice, the rule to keep, the other lines of this payee */
-function bnoAfterHtml(item, picked, total, ready) {
+function bnoAfterHtml(item, picked, ready) {
   const held = item.needs === 'tax_invoice' ? '<div class="bno-foot"><button type="button" data-cbsid="CMP005" class="btn" data-bno-held data-testid="bno-held">' + bkbE(tx('Tax invoice held')) + '</button></div>' : '';
-  const keep = picked.account ? bnoKeepHtml(item, !!picked.event.class && !picked.pick, total) : '';
-  return held + keep + (ready ? bnoManyHtml(item) : '');
+  const keep = picked.account ? bnoKeepHtml(item, !!picked.event.class && !picked.pick) : '';
+  return bnoRateHtml(item) + bnoBreakHtml(item) + (ready ? bnoRuleCheckHtml(item) : '') + held + keep + (ready ? bnoManyHtml(item) : '');
 }
-/** "Make it a rule, up to X": ticked where the ledger was suggested when the line was first drawn; without the tick no rule is kept (bkbKeepRule under bkshNow().noTeach) */
-function bnoKeepHtml(item, suggested, total) {
-  if (bkbNoCountryWords() || item.tillAsked) return ''; /* no rule can be kept here */
+/** a rule answers the line already: a new one is offered only when the ledger is changed */
+const bnoRuleStands = (item) => item.rule === 'learned' && !(BANK_ONE.pick && BANK_ONE.pick.key === item.key);
+/** "Make it a rule": ticked where the ledger was suggested when the line was first drawn; without the tick no rule is kept (bkbKeepRule under bkshNow().noTeach) */
+function bnoKeepHtml(item, suggested) {
+  if (bkbNoCountryWords() || item.tillAsked || bnoRuleStands(item)) return ''; /* no rule can be kept here, or one already answers it */
   if (BANK_ONE.keep[item.key] === undefined) BANK_ONE.keep[item.key] = suggested;
-  const on = BANK_ONE.keep[item.key], most = BANK_ONE.max[item.key] === undefined ? total : BANK_ONE.max[item.key];
-  return '<div class="bno-keep"><label><input data-cbsid="CMP005" type="checkbox" data-bno-keep data-testid="bno-keep"' + (on ? ' checked' : '') + '>' + bkbE(on ? tx('Make it a rule, up to') : tx('Make it a rule')) + '</label>' +
-    (on ? bkMoneyInput({ id: 'bno_max', tid: 'bno-max', minor: Number.isFinite(most) ? most : total, cur: bkCur(), w: '10em' }) : '') + '</div>';
+  const on = BANK_ONE.keep[item.key];
+  return '<div class="bno-keep"><label><input data-cbsid="CMP005" type="checkbox" data-bno-keep data-testid="bno-keep"' + (on ? ' checked' : '') + '>' + bkbE(tx('Make it a rule')) + '</label></div>';
 }
-/** the tick as the post reads it: a suggestion nobody touched is answered with itself so that there is a rule to keep, and the rule takes the limit typed */
+/** the tick as the post reads it: a suggestion nobody touched is answered with itself so that there is a rule to keep */
 function bnoKeepReady(key) {
   const item = bkshNow().ctl.view().items.filter((one) => one.key === key)[0];
   if (bnoNeedsAnswer(key, item)) {
-    const event = item.event, kind = bnoRegistered() && bnoKinds().on ? bnoKindOfGuess(item, event) : '';
+    const event = item.event, kind = bnoRegistered() ? bnoKindOfGuess(item, event) : '';
     bkshNow().ctl.resolveLine(key, kind ? { account: event.class, tax_kind: kind } : { account: event.class });
   }
-  const rule = (bkshNow().ctl.view().taught || {})[key], most = BANK_ONE.max[key];
-  if (rule && most > 0) rule.max_minor = most; /* sum-ok: a test for a typed amount */
 }
 /** a suggestion nobody touched: it is answered with itself so that there is a rule to keep */
 function bnoNeedsAnswer(key, item) {
@@ -172,8 +188,8 @@ function bnoNeedsAnswer(key, item) {
 }
 /** the tax kind a guess carries */
 function bnoKindOfGuess(item, event) {
-  if (item.tax && item.tax.tax_minor) return bnoKinds().on;
-  return event.tax_kind || bnoKinds().off;
+  if (item.tax && item.tax.tax_minor) return bnoKinds().on || item.tax.kind;
+  return event.tax_kind || bnoKinds().off || (item.tax && item.tax.kind) || '';
 }
 /** what is said of the rule just made: how many lines still to post it now speaks for */
 function bnoRuleWords(key) {
@@ -196,8 +212,6 @@ function bnoOwnAccount(marks) {
 }
 /** a line still to post that moves money to or from another own account: it needs its own question, so it is posted alone */
 const bnoMovesOwn = (item) => bnoOwnAccount(((item.entry && item.entry.lines) || []).map((leg) => leg.role || leg.account || leg.code));
-/** may this line go in one press with others */
-const bnoCanJoin = (item) => bnoCanPost(item) && !bnoMovesOwn(item);
 /** the other side of a move is matched on Transfers between accounts */
 const bnoTransfersLink = () => '<div><button type="button" data-cbsid="CMP005" class="bno-mark" data-bno-transfers data-testid="bno-transfers">' + bkbE(tx('Transfers')) + '</button></div>';
 /** Post stands beside the ledger, always seen */
@@ -218,8 +232,6 @@ function bnoMatch(entryId) {
   BANK_ONE.pick = null;
   BANK_ONE.open = bnoNextOpen(key);
 }
-/** can this line go on a press: the engine holds nothing against it. A guess from the bank's words waits for the person's press, which is its tick */
-const bnoCanPost = (item) => !!(item && item.event && item.entry && !bnoNear(item).length && item.state !== 'closed' && !item.needs && !item.tillAsked && !item.resolveWhy && !(item.blockers || []).length);
 /** the engine's own question for card takings the books hold nothing to clear against: are these sales already in the till or invoices */
 function bnoTillHtml(item) {
   const ask = item.ask;
@@ -234,17 +246,23 @@ function bnoTill(at) {
 }
 /** the other lines of the same payee that one press can post with this one: same bank words, same side, same ledger, nothing held against them */
 function bnoSamePayee(item) {
-  if (typeof bgpWordsOf !== 'function' || bnoMovesOwn(item)) return [item];
+  if (typeof bgpWordsOf !== 'function' || bnoMovesOwn(item) || bnoGuess(item) || bnoMarked(item)) return [item];
   const words = bgpWordsOf(item), side = !!item.line.debit_minor, ledger = item.event.class || '';
   const open = bkbLineRows().filter((row) => row.item && BNO_TODO.indexOf(row.status) >= 0).map((row) => row.item);
-  return open.filter((one) => bnoCanJoin(one) && !!one.line.debit_minor === side && (one.event.class || '') === ledger && bgpWordsOf(one) === words);
+  return open.filter((one) => bnoCanJoin(one) && bnoSameAs(one, side, ledger, words));
+}
+const bnoSameAs = (one, side, ledger, words) => !!one.line.debit_minor === side && ((one.event && one.event.class) || '') === ledger && bgpWordsOf(one) === words;
+/** of the same payee's lines, those left out because their rule holds something against them */
+function bnoPayeeLook(item) {
+  const side = !!item.line.debit_minor, ledger = item.event.class || '', words = bgpWordsOf(item);
+  return bnoLookWords(bnoRuleFilled().filter((one) => bnoSameAs(one, side, ledger, words)));
 }
 /** "Post these 3 · 132.00", money in or out; nothing for a payee with one line */
 function bnoManyHtml(item) {
   const many = bnoSamePayee(item);
   if (many.length < 2) return '';
   const sums = bulkSums(many);
-  return '<div class="bno-foot"><button type="button" data-cbsid="CMP005" class="btn bno-post" data-bno-many data-testid="bno-many">' + bkbE(txf('Post these {n} · {amount}', { n: many.length, amount: bnoMoney(item.line.debit_minor ? sums.total : sums.in) })) + '</button></div>';
+  return '<div class="bno-foot"><button type="button" data-cbsid="CMP005" class="btn bno-post" data-bno-many data-testid="bno-many">' + bkbE(txf('Post these {n} · {amount}', { n: many.length, amount: bnoMoney(item.line.debit_minor ? sums.total : sums.in) })) + '</button>' + bnoPayeeLook(item) + '</div>';
 }
 /** the lines still to post that stand on the screen now: what the find box leaves, as far as the list is drawn */
 const bnoOnScreen = () => bnoFound(bkbLineRows().filter((row) => row.item && BNO_TODO.indexOf(row.status) >= 0)).slice(0, BANK_ONE.show);
@@ -273,23 +291,15 @@ function bnoTickedHtml() {
 function bnoMarkLines(key, on) {
   (key ? [key] : bnoTickable().map((item) => item.key)).forEach((one) => { if (on) BANK_ONE.ticked[one] = true; else delete BANK_ONE.ticked[one]; });
 }
-/** post the ticked lines through the one post; no rule is kept from this press */
-async function bnoPostTicked() {
-  const keys = bnoTicked().map((item) => item.key);
-  if (!keys.length) return;
-  keys.forEach((key) => { delete BANK_ONE.keep[key]; });
-  await bnoPost(keys[0], keys);
-  BANK_ONE.ticked = {};
-  BANK_ONE.open = '';
-  bnoAgain();
-}
+/** post the ticked lines through the one post */
+const bnoPostTicked = () => bnoPostKeys(bnoTicked().map((item) => item.key));
 /** why the line cannot be posted yet, in a person's words; the engine's own sentence where it has one */
 function bnoWhyNot(item, taxWord) {
   if (item.needs === 'tax_invoice') return txf('A tax invoice is needed to claim {amount} {tax}. Do you hold it?', { amount: bnoMoney((item.tax && item.tax.tax_minor) || 0), tax: taxWord });
   if (item.needs === 'gst_basis') return tx('Country setup has not said cash or accrual yet.');
   if (item.needs === 'which_account') return CBBankWords.say('whichAccount');
   if (BNO_ASKED_UNDER.indexOf(item.needs) >= 0 || item.state === 'closed') return ''; /* asked under the box; a locked month is said at the top */
-  return bnoPlain(item.resolveWhy) || tx('This line needs one more answer, which this page cannot ask yet. Use the old Bank page for it.');
+  return bnoPlain(item.resolveWhy) || bnoNoBoxWords(item);
 }
 /** what a line needs that is asked under its box */
 const BNO_ASKED_UNDER = ['which_invoice', 'interest', 'which_loan', 'which_liability', 'fee_tax', 'which_receipt'];
@@ -306,11 +316,10 @@ function bnoLineChanged(event) {
   bnoResolvePick();
   bnoAgain();
 }
-/** the statement's account, "keep a rule" and its limit: true when the changed box was one of them */
+/** the statement's account and "keep a rule": true when the changed box was one of them */
 function bnoBoxChanged(target) {
   if (target.hasAttribute('data-bno-account') && target.value) { bkshNow().ctl.chooseAccount(target.value); bnoAgain(); return true; }
   if (BANK_ONE.open && target.hasAttribute('data-bno-keep')) { BANK_ONE.keep[BANK_ONE.open] = target.checked; bnoAgain(); return true; }
-  if (BANK_ONE.open && target.id === 'bno_max') { BANK_ONE.max[BANK_ONE.open] = bkMoneyRead(target); return true; } /* kept as typed: nothing is redrawn under the cursor */
   return false;
 }
 /** a ledger choice that answers the line by itself: an entry it already is, or a person, bill or kind */
@@ -319,19 +328,31 @@ function bnoAnswered(picked, value) {
   if (value.indexOf('near:') === 0) { bnoMatch(value.slice(5)); return true; }
   return bnoChosen(value);
 }
+/** the tick on a sale is its answer: true when it was one */
+function bnoSaleTick(known) {
+  const pick = BANK_ONE.pick;
+  if (!known || known.rule !== 'sale' || pick.account || !pick.tax) return false;
+  bkshNow().ctl.resolveLine(known.key, { kind: 'sale', tax_kind: pick.tax });
+  return true;
+}
 /** send the picked ledger and tax to the controller, which works the line again */
 function bnoResolvePick() {
   const known = bkshNow().ctl.view().items.filter((one) => one.key === BANK_ONE.open)[0], event = (known && known.event) || {};
   const account = BANK_ONE.pick.account || event.class || ''; /* a guessed or learnt ledger counts: a tick on it is sent too */
-  if (!account || (bnoChart().taxKinds.length && !bnoKinds().on)) return; /* a tax kind is never sent where the person cannot see and change it */
+  if (bnoSaleTick(known)) return;
+  if (bnoNotSendable(account)) return;
   BANK_ONE.pick.said = bnoPickedSaid(account, event);
   BANK_ONE.pickCtl = bkshNow().ctl;
   const said = bkshNow().ctl.resolveLine(BANK_ONE.open, BANK_ONE.pick.said);
   BANK_ONE.refused = said && !said.ok ? bnoPlain(said.why) : '';
 }
+/** no ledger yet, or a tax kind the person could not see and change: nothing is sent */
+function bnoNotSendable(account) {
+  return !account || (bnoChart().taxKinds.length > 0 && !bnoTaxedKinds().length);
+}
 /** what is sent for the picked ledger: its tax kind too, where the shop is registered */
 function bnoPickedSaid(account, event) {
-  const kind = bnoRegistered() ? BANK_ONE.pick.tax || event.tax_kind || bnoKinds().off : '';
+  const kind = bnoRegistered() ? BANK_ONE.pick.tax || event.tax_kind || bnoKinds().off : bnoKinds().off; /* a shop not registered claims nothing whatever the kind, and the engine still asks for one */
   return kind ? { account, tax_kind: kind } : { account };
 }
 /** the books and the page read again after a run, by the Add sheet's own follow-up; a read that fails is said */
@@ -357,14 +378,13 @@ async function bnoPost(key, keys) {
   const hold = bnoHold();
   if (hold) return void ((BANK_ONE.said = hold), bnoAgain());
   const sent = keys && keys.length ? keys : [key], keep = bnoWillKeep(key);
-  if (keep && Number.isNaN(BANK_ONE.max[key])) return void ((BANK_ONE.said = CBBankWords.say('mostOnePayment')), bnoAgain());
   bkshNow().posting = true;
   BANK_ONE.said = '';
   bnoAgain();
   let done = null;
   try {
     bnoMakeReady(key, sent, keep);
-    done = await bkshPostReady();
+    done = await bnoRunPost(sent);
     await bnoAfterRun(key, sent, keep, done);
   } catch (failure) {
     await bnoRunBroke(failure, sent, done);
@@ -372,6 +392,7 @@ async function bnoPost(key, keys) {
     if (bkshNow().ctl) bkshNow().ctl.only('');
     bkshNow().posting = false;
     bkshNow().noTeach = false;
+    BANK_ONE.progress = '';
   }
   bnoAgain();
 }
@@ -385,12 +406,11 @@ async function bnoRunBroke(failure, sent, done) {
   bkQuiet('bank-one-post', failure);
   if (!done && !(failure && failure.status === 401)) await bnoReadAgain();
 }
-/** before the run: the rule to keep, the person's tick on a guess, and the run told to reach only these lines */
+/** before the run: the rule to keep, and the answers the press gives */
 function bnoMakeReady(key, sent, keep) {
   bkshNow().noTeach = !keep; /* covers both ways a post teaches: the answer given and the accept that follows */
   if (keep) bnoKeepReady(key);
-  bkshNow().ctl.view().items.filter((one) => sent.indexOf(one.key) >= 0 && !one.ready && bnoCanPost(one)).forEach((one) => bkshNow().ctl.tick(one.key)); /* the press is the person's tick on a guess */
-  bkshNow().ctl.only(sent.length === 1 ? sent[0] : sent);
+  bnoAnswerLines(sent);
 }
 /** after the run: what is said, the books read again, the rule just made, and the next line opened */
 async function bnoAfterRun(key, sent, keep, done) {
@@ -403,7 +423,7 @@ async function bnoAfterRun(key, sent, keep, done) {
 }
 /** of several lines, those a run did not add count as failed: each keeps its reason on its own row */
 function bnoRunWords(sent, done) {
-  if (done.blocked) return tx(done.blocked);
+  if (done.blocked || done.stopped) return bnoHeldBackWords(sent, done);
   const short = sent.length > 1 ? sent.length - done.added - (done.held || 0) : 0;
   const told = short > 0 ? Object.assign({}, done, { failed: short }) : done;
   return told.added || told.held || told.failed || told.repeated ? bkshAddedWords(told) : tx(CBBankWords.say('nothingReady'));
@@ -413,10 +433,14 @@ function bnoNextOpen(key) {
   const next = bkbLineRows().filter((row) => row.item && row.item.key !== key && BNO_TODO.indexOf(row.status) >= 0)[0];
   return next ? next.item.key : '';
 }
-/** the pack's kind a tick turns on (the one with a rate) and the one it turns off (free of tax); both '' where the pack asks no kind */
+/** the pack's kinds that carry a rate */
+const bnoTaxedKinds = () => bnoChart().taxKinds.filter((one) => one.rate > 0);
+/** is this a kind of the pack that bears no tax? asked by its own key */
+const bnoBearsNoTax = (id) => bnoChart().taxKinds.some((one) => one.id === id && !(one.rate > 0));
+/** the kind a tick turns on: only where the pack has ONE rate, else '' (no tick). The kind it turns off, by key; '' where a registered business must say which (several rates) */
 function bnoKinds() {
-  const list = bnoChart().taxKinds, on = list.filter((one) => one.rate > 0)[0], off = list.filter((one) => /free|zero|exempt/.test(one.id))[0] || list.filter((one) => !one.rate)[0];
-  return { on: on ? on.id : '', off: off ? off.id : '' };
+  const taxed = bnoTaxedKinds(), off = ['gst_free', 'zero_rated', 'non_gst'].filter(bnoBearsNoTax)[0];
+  return { on: taxed.length === 1 ? taxed[0].id : '', off: taxed.length > 1 && bnoRegistered() ? '' : off || '' };
 }
 /** the engine's words as a person says them: its own request for a tax kind is this page's tick, so it is not repeated */
 function bnoPlain(why) {

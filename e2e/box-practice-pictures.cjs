@@ -78,7 +78,7 @@ const themeRows = (page, band, client) => page.evaluate(([band, client]) => {
   for (const k of Object.keys(seats)) log(k + ' seat=' + seats[k].data.band.seat + ' clients=' + seats[k].data.clients.length + ' bands=' + cut(seats[k].data.band.bands.map((b) => b.key + ':' + b.tiles.map((t) => t.key + '=' + t.n).join(','))));
   for (const k of ['aud', 'acct']) for (const vp of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
     const S = seats[k], n = vp.width, { ctx, page } = await ctxOf(browser, vp, S.sess);
-    await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+    await page.goto(BASE + '/network.html#work', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="practice-band"]', { timeout: 20000 }).catch(async (e) => { log('NO BAND ' + e.message.slice(0, 40) + ' TEXT ' + (await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 500))) + ' BAD ' + cut(page.__bad, 300) + ' FAILED ' + cut(page.__fail, 500)); await page.screenshot({ path: OUT + '/nobanner.png' }); }); await sleep(1500);
     for (const b of S.data.band.bands) {
       const tab = page.locator('[data-testid="practice-band-' + b.key + '"]'); if (await tab.count()) { await tab.click(); await sleep(500); }

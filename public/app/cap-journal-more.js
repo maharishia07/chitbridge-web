@@ -1,6 +1,6 @@
 /**
  * cap-journal-more.js — the journal form's further acts: open a kept or sent-back journal in the form, "Reverse on", and a paper on the posted screen.
- * OWNS      reading ?draft= / ?returned= into the form, the "Reverse on" date with its second (reversing) draft, the Attach button after a journal is posted.
+ * OWNS      CBJournalMore.chooser · choose · taken · send (the paper chosen before posting) · reading ?draft= / ?returned= into the form, the "Reverse on" date with its second (reversing) draft, the Attach button after a journal is posted.
  * DECIDES   nothing: who may change a draft, who approves and what is posted are the server's answers, shown in its words.
  * OWNER     cb-accounting
  * CARD      16-finance/cb-finance
@@ -27,7 +27,7 @@
   function formLine(line, currency) {
     var side = line.cr_minor != null || (line.cr != null && line.cr !== '') ? 'cr' : 'dr';
     var minor = line[side + '_minor'];
-    return { code: line.code || line.account || '', side: side, amt: minor != null ? bkMinorText(minor, currency) : String(line[side] == null ? '' : line[side]) };
+    return { code: line.code || line.account || '', side: side, amt: minor != null ? bkMinorText(minor, currency) : String(line[side] == null ? '' : line[side]), note: line.note || undefined };
   }
 
   /** a line's party or tax rate (lib/books-manual.js keeps both): this form has no box for them, so saving from it would lose them */
@@ -155,5 +155,23 @@
     acts.insertBefore(button, acts.firstChild);
   }
 
-  root.CBJournalMore = { LATER: LATER, fill: fill, ready: ready, decorate: decorate, reversal: reversal, paper: paper };
+  /* the paper chosen before posting: held for this sheet, sent through the Day book's own door once the entry is in the books */
+  var chosen = { ref: null, file: null };
+  function taken() { return chosen.ref === root.EN.ref ? chosen.file : null; }
+  function choose(input) {
+    chosen = { ref: root.EN.ref, file: (input.files && input.files[0]) || null };
+    enPaint();
+  }
+  function chooser() {
+    var file = taken();
+    return '<label class="en-f"><span>' + esc(words('Attach a paper')) + '</span><input data-cbsid="SCR022-I05" data-testid="en-journal-paper-first" type="file" accept="image/*,application/pdf" onchange="CBJournalMore.choose(this)"></label>' +
+      (file ? '<div class="en-why" data-testid="en-journal-paper-name">' + cbAttachClip({ count: 1 }) + ' ' + esc(file.name) + '</div>' : '') +
+      '<div class="en-why" style="border:0">' + esc(words('The paper goes with the journal when it is posted here. It is not kept with a draft.')) + '</div>';
+  }
+  function send(file, entryId) {
+    if (!entryId || typeof bkAttachToEntry !== 'function') return toast(words('The paper was not attached. Attach it once the journal is posted.'));
+    bkAttachToEntry({ entry_id: entryId }, file).then(function (done) { if (done) toast(words('Paper attached.')); }, function (failure) { toast(bkWhy(failure, words('Could not attach the paper. The journal stays posted.'))); });
+  }
+
+  root.CBJournalMore = { LATER: LATER, fill: fill, ready: ready, decorate: decorate, reversal: reversal, paper: paper, chooser: chooser, choose: choose, taken: taken, send: send };
 })(typeof window !== 'undefined' ? window : globalThis);

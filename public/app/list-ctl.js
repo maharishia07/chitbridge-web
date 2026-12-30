@@ -177,7 +177,7 @@
           el.classList.remove('cbl');
         }
       },
-      el: el,
+      el: el, search: function (text) { setQ(inst, text); } /* for a page whose own top line holds Find (tools.search off) */, save: function () { download(inst); },
       /* filter(key, value) — a page sets (or, with '' , clears) one of its own filters: the header line of Receivables presses "no tax invoice" */
       filter: function (name, value) {
         if (value) rstate.filt[name] = value;
@@ -2214,8 +2214,8 @@ ctx.items = itemsOf(inst, ctx.m.rows);
     return !!(item.num || item.money || item.type === 'num' || item.type === 'money' || item.pin === 'end');
   }
   /** the sort arrow of a heading: ▼ when sorted descending, ▲ ascending, ⇅ when it is not the sort */
-  function sortArrow(sorted, st) {
-    return sorted ? (st.dir === -1 ? '▼' : '▲') : '⇅';
+  function sortArrow(sorted, st, list) {
+    var own = list && list.o && list.o.sortMark; return own ? own(sorted ? st.dir : 0) : sorted ? (st.dir === -1 ? '▼' : '▲') : '⇅'; /* a page with one mark for every heading (CBPageTop.sortMark) */
   }
   /** one column heading cell: its label, its sort button (inert while loading) and its filter and resize handles */
   function headerCellHTML(item, sortState, plainHead, list) {
@@ -2235,7 +2235,7 @@ ctx.items = itemsOf(inst, ctx.m.rows);
                 (plainHead ? ' disabled tabindex="-1"' : ' data-sort="' + esc(id) + '"') +
                 '>' +
                 '<span class="cbl-hl">' + label + '</span> <span class="arrow">' +
-                sortArrow(sorted, sortState) +
+                sortArrow(sorted, sortState, list) +
                 '</span></button>'
               : label) /* the loading header keeps the SAME boxes (its buttons are just inert), so it does not change height when the rows arrive */ +
             headerFilterHTML(list, item, plainHead) +

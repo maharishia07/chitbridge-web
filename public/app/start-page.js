@@ -4,9 +4,9 @@
  * ID        CMP103
  * OWNER     cb-network
  * RISK      ui (where a sign-in lands; opens nothing the server would refuse, the pages keep their own gates)
- * OWNS      the closed list of start pages (id → address), the header button "Start here next time" / "My start page", following the choice after a sign-in, the sentence when it is not open
+ * OWNS      the closed list of start pages (id → address), Home among them, the header button "Start here next time" / "My start page", following the choice after a sign-in, the sentence when it is not open
  * CALLED BY app/shell.js (offer, beside Home) · index.html (afterSignIn, told) · app.html (enter) · app/network-bank.js (repaint, when the view changes)
- * FLOW      a press → PATCH /api/entities/me/prefs/ui { start } (the login's OWN row) · sign-in at the index → GET /api/entities/me → ui_prefs.start → that page, or the index with one sentence
+ * FLOW      a press → PATCH /api/entities/me/prefs/ui { start } (the login's OWN row) · sign-in at the index → GET /api/entities/me → ui_prefs.start → that page, or the index with one sentence · on Home the button reads the choice from avatar.js's one /me read (cb:me), never its own
  * CARD      28-platform-and-operations/settings
  * ⚠️ No address is ever stored or read from a store: the saved value is an id of the list below, and it is read fresh from the server at sign-in.
  */
@@ -14,13 +14,15 @@
   'use strict';
   var doc = root.document;
   var PAGES = Object.freeze({
-    sell: '/till.html', accounts: '/accounts.html', bank: '/accounts.html#bank', finance: '/finance.html', crm: '/crm.html', catalogue: '/catalogue.html', stock: '/operations.html#/stock',
+    home: '/', sell: '/till.html', accounts: '/accounts.html', bank: '/accounts.html#bank', finance: '/finance.html', crm: '/crm.html', catalogue: '/catalogue.html', stock: '/operations.html#/stock',
     employees: '/employees.html', tasks: '/tasks.html', network: '/network.html', 'network-bank': '/network.html#bank'
   });
+  var FIRM_FIRST = 'network-bank'; /* an accountant's first start page until they choose another (requirements 1, 2 and 23): Home stays the same for everyone, one press away */
   var MONEY = ['accounts', 'bank', 'finance']; /* the pages the server's seat keeps to a money reader */
   var ME_PATH = '/api/entities/me';
   var MINE = '/api/entities/me/prefs/ui';
   var held = { token: null, base: '', start: null };
+  var heard = false; /* cb:me has said the login's choice */
 
   /* an address with a place of its own: a query, or a hash that is not the app's own front, its sign-in window or a provider's return */
   var placed = !!(root.location && root.location.search) || !/^(#(\/(app|login)?)?|#[hekc]=.*)?$/.test(String((root.location && root.location.hash) || ''));
@@ -31,12 +33,16 @@
   function tr(words) {
     return typeof root.tx === 'function' ? root.tx(words) : words;
   }
+  /** Home answers at both of its addresses */
+  function pageOf(pathname) {
+    return pathname === '/index.html' ? '/' : pathname;
+  }
   /** → the id of the page this address is, or null; a tab with its own id (#bank, #/stock) is named before its page */
   function idOf(place) {
     var found = null;
     Object.keys(PAGES).forEach(function (id) {
       var parts = PAGES[id].split('#');
-      if (parts[0] !== place.pathname || id === 'sell') return;
+      if (parts[0] !== pageOf(place.pathname) || id === 'sell') return;
       if (parts[1] && String(place.hash || '').indexOf('#' + parts[1]) !== 0) return;
       if (!found || parts[1]) found = id;
     });
@@ -45,6 +51,7 @@
   /** may this login open it? The server's own answers: what the seat may open, and whether the shop is a practice */
   function mayOpen(id, me) {
     var seat = me.seat || {};
+    if (id === 'home') return true; /* everybody's landing page */
     if (id === 'network-bank') return me.is_practice === true;
     if (Array.isArray(seat.entries)) return seat.entries.indexOf(id === 'sell' ? 'till' : id) >= 0;
     if (MONEY.indexOf(id) >= 0) return seat.money !== false;
@@ -98,7 +105,7 @@
   }
   /** offer(bar, token, base) → the button beside Home, on a page that can be a start page; none while working in a client's books */
   function offer(bar, token, base) {
-    if (!bar || !token || /[?&](acting|open)=/.test(root.location.search) || !Object.keys(PAGES).some(function (id) { return PAGES[id].split('#')[0] === root.location.pathname; })) return;
+    if (!bar || !token || /[?&](acting|open)=/.test(root.location.search) || !Object.keys(PAGES).some(function (id) { return PAGES[id].split('#')[0] === pageOf(root.location.pathname); })) return;
     var button = doc.createElement('button');
     button.type = 'button';
     button.setAttribute('data-cbsid', 'CMP103-B01');
@@ -113,19 +120,24 @@
     }
     var before = bar.querySelector('.cbsh-tohome, [data-testid="shell-home"], .cbsh-av');
     bar.insertBefore(button, before);
-    read(token, base).then(paint, function (failure) { quiet('start-page:read', failure); }); /* not read: no button, nothing false said */
+    if (pageOf(root.location.pathname) !== '/') return read(token, base).then(paint, function (failure) { quiet('start-page:read', failure); }); /* not read: no button, nothing false said */
+    /* Home asks nothing of its own (its call budget): the avatar's one /me read says the choice (cb:me) */
+    held.token = token;
+    held.base = base || (root.CBApiBase ? root.CBApiBase.get() : '');
+    if (heard) paint();
   }
 
   /* ── after a sign-in ── */
-  /** afterSignIn(token, base) → a promise of true when the start page is being opened. A failed read, no choice or an address with a place of its own: false */
+  /** afterSignIn(token, base) → a promise of true when the start page is being opened. A failed read, no choice (a firm: its Bank against books) or an address with a place of its own: false */
   function afterSignIn(token, base) {
     if (placed) return Promise.resolve(false); /* a typed or sent link wins */
     var store = session();
     if (store) store.removeItem(KEPT); /* this sign-in's own answer, never an earlier one's */
     return read(token, base).then(function (me) {
-      var id = held.start;
+      var id = held.start || (me.is_practice === true ? FIRM_FIRST : null);
       if (!id) return false;
       if (!isListed(id) || !mayOpen(id, me)) return keepClosed();
+      if (id === 'home' && idOf(root.location) === 'home') return false; /* already there: no second load */
       root.location.assign(PAGES[id]);
       return true;
     }).catch(function (failure) { quiet('start-page:after-sign-in', failure); return false; });
@@ -169,5 +181,12 @@
     before.parentNode.insertBefore(line, before);
   }
   if (root.addEventListener) root.addEventListener('hashchange', paint);
+  if (doc && doc.addEventListener) doc.addEventListener('cb:me', function (event) {
+    var said = event && event.detail;
+    if (!said || said.start === undefined) return;
+    held.start = said.start;
+    heard = true;
+    paint();
+  });
   root.CBStartPage = { PAGES: PAGES, idOf: idOf, mayOpen: mayOpen, offer: offer, repaint: paint, afterSignIn: afterSignIn, enter: enter, told: told };
 })(typeof window !== 'undefined' ? window : this);

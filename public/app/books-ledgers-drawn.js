@@ -107,6 +107,7 @@
   function headRow() {
     root.CBPageTop.head(root.bkTitleMore() || page.body.querySelector('[data-testid=lgd-headhere]'), page.body, {
       id: 'lgd', pick: pickHead, large: title,
+      analytics: function () { return { area: 'ledger:' + page.sel.code, from: page.range.from, to: page.range.to }; },
       menus: [periodMenu(root.BK.lgp, page.range, 'lgd'), viewMenu()], menusRight: [downloadMenu()],
       add: root.bkReadOnlySeat() ? null : { words: root.tx('+ Entry'), testid: 'lgd-entry', press: function () { root.enOpen({ after: reload }); } }
     });
@@ -350,13 +351,19 @@
     }
   }
 
+  /** the new ledger's form in the pane: the head above stops showing the ledger that was open and its balance */
+  function newLedger() {
+    ['name', 'rename', 'big', 'extra'].forEach(function (name) { part(name).innerHTML = ''; });
+    return root.CBLedgersAdd.form(page, part('list'), reload);
+  }
+
   /** the presses in the list: pick a ledger, add one, show all or only those with entries */
   function onNavClick(event) {
     var button = event.target.closest('[data-lgd]');
     if (!button) return;
     var what = button.getAttribute('data-lgd');
     if (what === 'pick') return select(button.getAttribute('data-code'), button.getAttribute('data-party'));
-    if (what === 'new') return root.CBLedgersAdd.form(page, part('list'), reload);
+    if (what === 'new') return newLedger();
     if (what === 'with' || what === 'every') {
       page.all = what === 'every';
       keep();

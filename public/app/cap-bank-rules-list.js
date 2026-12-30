@@ -9,7 +9,7 @@
  * RISK      money (the order decides which rule speaks)
  */
 'use strict';
-const RULES_UI = { tab: 'all', find: '', drag: '', dirty: false, open: '' };
+const RULES_UI = { tab: 'all', find: '', drag: '', open: '', shows: '', was: null }; /* shows: the line the pane at the right stands for; was: the form as it was painted */
 
 /** the lines of the statement this page has read, in the engine's shape; null when none is read (then nothing is counted) */
 const bkpStatement = () => (BANK_PAGE.parsed && BANK_PAGE.parsed.lines) || null;
@@ -34,6 +34,8 @@ const bkpAllRows = () => (BANK_RULES.conditions || []).concat(BANK_RULES.rows);
 const bkpOwn = () => (BANK_RULES.conditions || []).filter((one) => !one.general);
 /** may this rule be dragged: the book keeps an order and the rule is the client's own written one */
 const bkpMovable = (row) => !!BANK_RULES.ordered && !row.general && bkpOwn().length > 1;
+/** a line with no grip, or no switch, keeps their room: "Try" stands in one column */
+const bkpGripGap = () => (BANK_RULES.ordered && bkpOwn().length > 1 ? '<span class="bkp-nogrip" aria-hidden="true">⠿</span>' : '');
 const bkpSwitchHtml = (on, act, of) => '<button type="button" data-cbsid="BKS029-B02" class="bkp-sw" role="switch" aria-checked="' + !!on + '" title="' + esc(tx('On')) + '" aria-label="' + esc(tx('On')) + '" data-testid="bkp-switch" data-act="' + act + '" data-of="' + esc(of) + '" onclick="bkpPressed(this)"></button>';
 /** a rule that fits lines of the statement and speaks for none of them: a higher one takes them (the engine's own matcher, asked with this rule alone, then with all) */
 function bkpHidden(row, read) {
@@ -79,7 +81,7 @@ function bkpAsked(set, at, match, line) {
 /** what the rule does with a line it speaks for */
 function bkpHowSaid(row) {
   if (!row.on) return tx('switched off');
-  return row.posts ? txf('by itself up to {amount}, above it waits for you', { amount: bkMoney(row.posts.limit_minor, bkCur()) }) : tx('it suggests, you accept');
+  return row.posts ? txf('posts by itself up to {amount}', { amount: bkMoney(row.posts.limit_minor, bkCur()) }) : tx('it suggests, you accept');
 }
 /** under the rule: change it, what it has posted or delete it, and who made it */
 function bkpFoot(row) {
@@ -97,21 +99,15 @@ function bkpRow(row, read) {
   const id = row.id, movable = bkpMovable(row);
   const grip = movable ? '<button type="button" data-cbsid="CMP005" class="bkp-grip" data-testid="bkp-grip" data-id="' + esc(id) + '" title="' + esc(tx('Drag, or use the arrow keys: the higher rule speaks first')) + '" aria-label="' + esc(tx('Move this rule')) + '" onkeydown="bkpKey(event, this.dataset.id)">⠿</button>' : '';
   return '<tr data-testid="bkp-row" data-id="' + esc(id) + '" class="cbpt-r' + (row.on ? '' : ' off') + '" onclick="bkpRowPress(event, this)"' + (movable ? ' draggable="true" ondragstart="RULES_UI.drag = this.dataset.id" ondragover="event.preventDefault()" ondrop="event.preventDefault(); bkpDrop(this.dataset.id)"' : '') + '>' +
-    '<td title="' + esc(bkwWhenWords(row.when)) + '">' + bkpShort(row) + bkpHidden(row, read) + '</td><td>' + bkpLedger(row) + '</td><td>' + esc(row.on ? bkpPosting(row) : tx('Off')) + '</td><td class="bkp-end">' + grip + (row.general ? '' : bkpSwitchHtml(row.on, 'switch', id)) + '</td></tr>';
+    '<td title="' + esc(bkwWhenWords(row.when)) + '">' + bkpShort(row) + bkpHidden(row, read) + '</td><td>' + bkpLedger(row) + '</td><td>' + esc(row.on ? bkpPosting(row) : tx('Off')) + '</td><td class="bkp-end">' + bkpTryButton(id, bkwWhenWords(row.when)) + (grip || bkpGripGap()) + (row.general ? '<span class="bkp-nosw"></span>' : bkpSwitchHtml(row.on, 'switch', id)) + '</td></tr>';
 }
 /** one taught answer (the payee rule a person's own answer made) */
 function bkpLearnedRow(row, at) {
-  return '<tr data-testid="bkp-learned" data-id="' + esc(bkrEngineRule(row).id) + '" data-at="' + at + '" class="cbpt-r' + (row.on ? '' : ' off') + '" onclick="bkpRowPress(event, this)"><td>' + esc(row.key) + '</td><td>' + bkpLedger(row) + '</td><td>' + esc(row.on ? bkpPosting(row) : tx('Off')) + '</td><td class="bkp-end">' + bkpSwitchHtml(row.on, 'learnedSwitch', at) + '</td></tr>';
+  return '<tr data-testid="bkp-learned" data-id="' + esc(bkrEngineRule(row).id) + '" data-at="' + at + '" class="cbpt-r' + (row.on ? '' : ' off') + '" onclick="bkpRowPress(event, this)"><td>' + esc(row.key) + '</td><td>' + bkpLedger(row) + '</td><td>' + esc(row.on ? bkpPosting(row) : tx('Off')) + '</td><td class="bkp-end">' + bkpTryButton(bkrEngineRule(row).id, row.key) + bkpGripGap() + bkpSwitchHtml(row.on, 'learnedSwitch', at) + '</td></tr>';
 }
 const bkpLearnedInside = (at) => '<div class="cbpt-gwt"><p>' + esc(tx('Learned from your own answers for this name: it suggests, you accept.')) + '</p></div><div class="cbpt-act">' + bkpButton('BKS029-B68', 'bkp-learned-forget', tx('Delete'), 'learnedAsk', at) + '<span class="cbpt-soft">' + esc(bkpMade(BANK_RULES.rows[at])) + '</span></div>';
-/** a press on a rule's line opens it in the one open box; the grip and the switch keep their own press */
-function bkpRowPress(event, line) {
-  if (event.target.closest('button:not([data-cbo-press])')) return;
-  const open = document.querySelector('#bk_body .cbpt-list tr.cbo-head');
-  if (open && open !== line) CBOpenBox.close(open);
-  CBOpenBox.toggle(line, line.dataset.at ? bkpLearnedInside(Number(line.dataset.at)) : bkpInside(bkpById(line.dataset.id)));
-  CBOpenBox.reveal(line);
-}
+/** every line's own way into "Try this rule": always there, named for the line it tries */
+const bkpTryButton = (id, name) => '<button data-cbsid="CMP005" type="button" class="bkp-try" data-testid="bkp-try" data-of="' + esc(id) + '" aria-label="' + esc(txf('Try {name}', { name })) + '" onclick="bkpTry(this.dataset.of)">' + esc(tx('Try')) + '</button>';
 /** the four figures of the page, each with the rules it stands for */
 const BKP_FIGS = { all: () => true, ask: (row) => row.on && !row.posts, auto: (row) => row.on && !!row.posts, off: (row) => !row.on };
 function bkpRowsHtml(read) {
@@ -135,26 +131,104 @@ function bkpDraw(body) {
   page.list.innerHTML = bkpStyle() + (posted ? '<div class="cbpt-act" style="padding:0 12px"><button data-cbsid="CMP005" type="button" class="btn" data-testid="bkp-posted-show" onclick="bkrpList(1)">' + esc(txf('Posted by rules: {n}', { n: posted })) + '</button></div>' : '') + '<div id="bkrp_list"></div>' + bkpRowsHtml(bkpRead());
   page.side.id = 'bkp_side';
   page.side.setAttribute('aria-label', tx('Rule'));
+  bkpFollow();
 }
 /** the form beside the list, as the drawing has it: the same fields as the window a bank line opens */
 function bkpOpen(title, line, kept) {
-  const side = document.getElementById('bkp_side');
-  if (!side) return;
-  if (RULES_UI.dirty && !side.hidden && window.CBUnsaved) return CBUnsaved.leave(() => { RULES_UI.dirty = false; bkpOpen(title, line, kept); }); /* another rule opened over typed words is asked about first */
+  if (!document.getElementById('bkp_side')) return;
+  if (bkpMoved()) return bkpAskFirst(() => bkpOpen(title, line, kept)); /* another rule opened over typed words is asked about first */
   WRITTEN.line = line;
-  side.innerHTML = '<div data-testid="bkw-window"><div class="bkp-head"><h3>' + esc(title) + '</h3><button type="button" data-cbsid="CMP005" class="bkw-x" data-testid="bkp-shut" onclick="bkpClose()" title="' + esc(tx('Close')) + '" aria-label="' + esc(tx('Close')) + '">×</button></div>' +
-    '<div class="bkw">' + bkwFieldsHtml(line, kept) + '</div><div class="bkp-foot">' + bkpFormPresses(kept) + '<button data-cbsid="BKS029-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button></div></div>';
-  side.hidden = false;
-  RULES_UI.dirty = false;
-  side.oninput = () => { RULES_UI.dirty = true; };
+  const save = '<button data-cbsid="BKS029-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button>';
+  bkpPane(kept ? kept.id : '', { title, name: kept ? bkwWhenWords(kept.when) : '', body: bkwFieldsHtml(line, kept) }, bkpFormPresses(kept), save);
+  setTimeout(bkwShown, 0);
+}
+/** the pane at the right (CBPageTop.pane: head and presses stand still); the line it stands for is the marked one */
+function bkpPane(shows, what, others, main) {
+  const side = document.getElementById('bkp_side');
+  const cancel = '<button data-cbsid="CMP003" type="button" class="btn" data-testid="bkp-cancel" onclick="bkpClose()">' + esc(tx('Cancel')) + '</button>';
+  CBPageTop.pane(side, Object.assign({ foot: others + cancel + main }, what));
+  RULES_UI.shows = shows;
+  RULES_UI.was = bkpTyped(side);
   side.onkeydown = (event) => { if (event.key === 'Escape') { event.preventDefault(); bkpClose(); } };
-  if (window.CBUnsaved) CBUnsaved.form({ key: 'bkp-side', dirty: () => RULES_UI.dirty && side.isConnected && !side.hidden });
-  setTimeout(bkwBind, 0);
+  if (window.CBUnsaved) CBUnsaved.form({ key: 'bkp-side', dirty: bkpMoved });
+  bkpMarkLine(shows);
+}
+/** what the rule's boxes hold; what is typed to try the rule, or looked at in the ledger, is no change to it */
+const bkpTyped = (side) => Array.from(side.querySelectorAll('.bkw input, .bkw select')).filter((box) => !box.closest('#bkw_try, #bkw_t')).map((box) => (box.type === 'checkbox' || box.type === 'radio' ? box.checked : box.value)).join('|');
+function bkpMoved() {
+  const side = document.getElementById('bkp_side');
+  return !!side && !side.hidden && RULES_UI.was !== null && bkpTyped(side) !== RULES_UI.was;
+}
+/** go on, asking first when the rule's boxes were changed; "stay" leaves line and form as they are */
+function bkpAskFirst(go) {
+  if (bkpMoved() && window.CBUnsaved) return CBUnsaved.leave(() => { RULES_UI.was = null; go(); });
+  return go();
+}
+const bkpSideOpen = () => { const side = document.getElementById('bkp_side'); return !!side && !side.hidden; };
+/** the line's one open box, opened or shut */
+function bkpOpenLine(line) {
+  const open = document.querySelector('#bk_body .cbpt-list tr.cbo-head');
+  if (open && open !== line) CBOpenBox.close(open);
+  CBOpenBox.toggle(line, line.dataset.at ? bkpLearnedInside(Number(line.dataset.at)) : bkpInside(bkpById(line.dataset.id)));
+  CBOpenBox.reveal(line);
+}
+const bkpLineOf = (id) => Array.from(document.querySelectorAll('#bk_body .cbpt-list tr[data-id]')).filter((one) => one.dataset.id === id)[0];
+/** the line the pane stands for is the open one; a new rule has none */
+function bkpMarkLine(id) {
+  const open = document.querySelector('#bk_body .cbpt-list tr.cbo-head'), line = id ? bkpLineOf(id) : null;
+  if (line && line !== open) return bkpOpenLine(line);
+  if (open && open !== line) CBOpenBox.close(open);
+}
+/** a press on a rule's line: the pane, when it is open, follows it; a line with no form, or one pressed shut, closes it */
+function bkpRowPress(event, line) {
+  if (event.target.closest('button:not([data-cbo-press])')) return;
+  if (!bkpSideOpen()) return bkpOpenLine(line);
+  const shuts = line.classList.contains('cbo-head');
+  bkpAskFirst(() => {
+    const rule = shuts || line.dataset.at ? null : bkpById(line.dataset.id);
+    bkpOpenLine(line);
+    if (rule && !rule.general) return bkpEdit(rule.id);
+    bkpShut();
+  });
+}
+/** "Try" on a line: its own form with the try part in view and the cursor in "Your own line"; a line with no form of its own gets the try part alone */
+function bkpTry(id) {
+  bkpAskFirst(() => {
+    const rule = bkpById(id);
+    if (rule && !rule.general) bkpEdit(id);
+    else bkpTryOnly(id);
+    setTimeout(bkpTryFocus, 0);
+  });
+}
+function bkpTryFocus() {
+  const block = document.getElementById('bkw_try'), words = document.getElementById('bkw_try_words');
+  if (!block || !words) return;
+  block.scrollIntoView({ block: 'nearest' });
+  words.focus({ preventScroll: true });
+}
+/** a rule learned from answers, or one for all clients: its name, its sentence and the try part; nothing to save */
+function bkpTryOnly(id) {
+  const rule = bkpById(id), learned = BANK_RULES.rows.filter((row) => bkrEngineRule(row).id === id)[0], row = rule || learned;
+  if (!row) return;
+  const name = rule ? bkwWhenWords(rule.when) : learned.key;
+  const when = rule ? rule.when : { match: 'all', text: [{ field: 'description', op: 'has', value: learned.key }] };
+  const said = rule ? bkpHowSaid(rule) : tx('Learned from your own answers for this name: it suggests, you accept.');
+  WRITTEN.line = { in: row.side === 'in', stmt: {} };
+  WRITTEN.id = null;
+  WRITTEN.only = { id, side: row.side, when, source: {} };
+  bkpPane(id, { title: tx('Try this rule'), name, body: '<p class="pe-note" data-testid="bkp-try-said">' + esc(tx('post to')) + ' ' + bkpLedger(row) + '; ' + esc(said) + '</p>' + bkwTryHtml() }, '', '');
+  bkwTryPaint();
+}
+/** the list was drawn again: a rule that is gone takes its form with it, else its line is marked again */
+function bkpFollow() {
+  if (!RULES_UI.shows || !bkpSideOpen()) return;
+  if (!bkpById(RULES_UI.shows) && !BANK_RULES.rows.some((row) => bkrEngineRule(row).id === RULES_UI.shows)) return bkpShut();
+  bkpMarkLine(RULES_UI.shows);
 }
 /** the presses a kept rule of the business's own carries in its form */
 function bkpFormPresses(kept) {
   if (!kept || kept.general) return '';
-  return (typeof bkrpButton === 'function' ? bkrpButton(kept) : '') + bkgButtons(kept) + bkpButton('BKS029-B03', 'bkp-forget', tx('Delete'), 'ask', kept.id);
+  return '<span class="bkp-away">' + bkpButton('BKS029-B03', 'bkp-forget', tx('Delete'), 'ask', kept.id) + '</span>' + bkgButtons(kept); /* Delete stands apart, never where Cancel is looked for */
 }
 /** the person's own way out of the form: typed words are asked about first */
 function bkpClose() {
@@ -163,7 +237,8 @@ function bkpClose() {
 }
 function bkpShut() {
   const side = document.getElementById('bkp_side');
-  RULES_UI.dirty = false;
+  RULES_UI.was = null;
+  RULES_UI.shows = '';
   if (side) { side.hidden = true; side.innerHTML = ''; }
 }
 function bkpRepaint() {
@@ -192,8 +267,8 @@ function bkpKey(event, id) {
   const at = bkpPlace(id), to = at + (event.key === 'ArrowUp' ? -1 : 1);
   if (to >= 0 && to < bkpOwn().length) bkpMove(id, to - at);
 }
-const bkpStyle = () => '<style>.cbpt-tb tr.bkp-asked td{background:color-mix(in srgb,var(--accent) 24%,transparent)}.cbpt-tb .bkp-end{text-align:end;white-space:nowrap;width:96px}.bkp-head{display:flex;justify-content:space-between;align-items:center}.bkp-head h3{margin:0;font-size:17px}' +
-  '.bkp-foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--card);padding:4px 0 8px}' +
-  '#bk_body button.bkp-grip{all:unset;cursor:grab;line-height:22px;margin-inline-end:10px;opacity:0}#bk_body .cbpt-r:hover button.bkp-grip,#bk_body button.bkp-grip:focus-visible{opacity:1}.bkp-grip:focus-visible{outline:2px solid var(--blue,#2468BD)}' +
+const bkpStyle = () => '<style>.cbpt-tb tr.bkp-asked td{background:color-mix(in srgb,var(--accent) 24%,transparent)}.cbpt-tb .bkp-end{text-align:end;white-space:nowrap;width:124px}#bk_body button.bkp-try{min-height:22px;height:22px;padding:0 8px;margin-inline-end:6px;border:0;background:none;color:var(--accent);font-weight:600;font-size:13px;vertical-align:middle;cursor:pointer}#bk_body tr.cbo-head button.bkp-try{color:inherit}.bkp-away{margin-inline-end:auto}.bkp-head{flex:none;display:flex;justify-content:space-between;align-items:center}.bkp-head h3{margin:0;font-size:17px}.cbpt-pane-of{margin:0;font-size:13px;color:var(--grey)}' +
+  '.bkp-foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex:none;position:sticky;bottom:0;background:var(--card);padding:4px 0 8px}' +
+  '#bk_body button.bkp-grip{all:unset;cursor:grab;line-height:22px;margin-inline-end:10px;opacity:0}#bk_body .cbpt-r:hover button.bkp-grip,#bk_body button.bkp-grip:focus-visible{opacity:1}.bkp-grip:focus-visible{outline:2px solid var(--blue,#2468BD)}.bkp-nogrip{visibility:hidden;line-height:22px;margin-inline-end:10px}.bkp-nosw{display:inline-block;width:38px;vertical-align:middle}@media (max-width:640px){#bk_body .cbpt-tb :is(td,th){padding-inline:6px}#bk_body .cbpt-tb .bkp-end{white-space:normal;width:50px}#bk_body button.bkp-try{display:inline-block;margin:0 0 6px}.bkp-nogrip,.bkp-nosw{display:none}}' +
   ':root{--bkp-off:#c9c6bd;--bkp-knob:#fff}.bkp-sw{position:relative;vertical-align:middle;width:38px;height:22px;min-height:0!important;padding:0!important;border-radius:11px!important;border:1px solid var(--line)!important;background:var(--bkp-off)!important;cursor:pointer}.bkp-sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--bkp-knob)}.bkp-sw[aria-checked="true"]{background:var(--ok,#1f7a4d)!important}.bkp-sw[aria-checked="true"]::after{left:18px}' +
   '</style>';

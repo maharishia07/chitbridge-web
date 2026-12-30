@@ -399,8 +399,8 @@
       }
     } catch (_) {}
     var base = apiBaseOf(HOST),
-      tok = tokenOf(HOST);
-    if (!base || !tok || !root.fetch) return;
+      bearer = tokenOf(HOST);
+    if (!base || !bearer || !root.fetch) return;
     if (pushTimer) {
       try {
         root.clearTimeout(pushTimer);
@@ -414,7 +414,7 @@
             method: 'PATCH',
             cache: 'no-store',
             keepalive: !!keep,
-            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + bearer },
             body: JSON.stringify(body)
           })
           .then(function (reply) {
@@ -507,11 +507,11 @@
   function freshPrefs(picksWhenAsked, prefs) { return PICKS === picksWhenAsked ? prefs : null; } /* a pick made while the read was out is newer than its answer */
   function pull(o) {
     var base = apiBaseOf(o),
-      tok = tokenOf(o), picksWhenAsked = PICKS;
-    if (!base || !tok || !root.fetch) return;
+      bearer = tokenOf(o), picksWhenAsked = PICKS;
+    if (!base || !bearer || !root.fetch) return;
     try {
       root
-        .fetch(base + '/api/entities/me', { cache: 'no-store', headers: { Authorization: 'Bearer ' + tok } })
+        .fetch(base + '/api/entities/me', { cache: 'no-store', headers: { Authorization: 'Bearer ' + bearer } })
         .then(function (reply) {
           /* WALK-REG 2026-10-16 R1: ONLY the server's definite "no such identity" (404/401) ends the local session; a network failure or 5xx
              leaves it (the counter works offline). The page that asked (o.onGone) says why and shows the sign-in. */
@@ -523,7 +523,7 @@
           return reply.ok ? reply.json() : null;
         })
         .then(function (reply) {
-          if (!reply) return meNotAnswered(tok);
+          if (!reply) return meNotAnswered(bearer);
           var answer = (reply && reply.data) || reply,
             e = (answer && answer.entity) || answer || {};
           hydrate(freshPrefs(picksWhenAsked, e.ui_prefs));
@@ -534,9 +534,9 @@
             if (root.CBLocale && root.CBLocale.hydrate) root.CBLocale.hydrate(e.locale_prefs || {}, { country: e.country || null, locale: e.locale || null });
           } catch (failure) { meQuiet(failure); }
           if (e.timezone && typeof shopZoneSet === 'function') shopZoneSet(e.timezone); /* E-F-06: the shop's own zone for every clock (helpers.js shopZoneInstall reads it) */
-          announceShop(e, tok);
+          announceShop(e, bearer);
         })
-        .catch(function () { meNotAnswered(tok); });
+        .catch(function () { meNotAnswered(bearer); });
     } catch (failure) { meQuiet(failure); }
   }
   /* STD-COMPARE (2026-10-15): the SAME /me read tells the page the shop's country — `cb:me` on document, { country } — so a page that reads no API of its
@@ -552,7 +552,7 @@
     SHOP_COUNTRY = entity && entity.country ? String(entity.country).toUpperCase() : null;
     SHOP_LEDGER_ON = entity && typeof entity.ledger_on === 'boolean' ? entity.ledger_on : null;
     try {
-      root.document.dispatchEvent(new CustomEvent('cb:me', { detail: { country: SHOP_COUNTRY, ledger_on: SHOP_LEDGER_ON, token: askedWith || null, is_practice: entity && typeof entity.is_practice === 'boolean' ? entity.is_practice : null } }));
+      root.document.dispatchEvent(new CustomEvent('cb:me', { detail: { country: SHOP_COUNTRY, ledger_on: SHOP_LEDGER_ON, start: (entity && entity.ui_prefs && entity.ui_prefs.start) || null, token: askedWith || null, is_practice: entity && typeof entity.is_practice === 'boolean' ? entity.is_practice : null } }));
     } catch (e) {
       if (root.console) root.console.warn('avatar: cb:me not announced', e);
     }
@@ -560,7 +560,7 @@
   function shopCountry() { return SHOP_COUNTRY; } /* the VIEWER's own shop (their /me): a status read, never a books decision on a page that can act for a client */
   var BOOKS_COUNTRY = null; /* BAS-FIRM-SEAT-1: the country of the books a page was started on (a firm seat acting for a client: the CLIENT's); null = the page declared none */
   function noteBooksCountry(code) { BOOKS_COUNTRY = String(code || '').toUpperCase(); } function booksCountry() { return BOOKS_COUNTRY !== null ? BOOKS_COUNTRY : (SHOP_COUNTRY || ''); } /* ONE reader for every per-country word and mode of the books being read; '' = unknown, the server decides */
-  function ledgerOn() { return SHOP_LEDGER_ON; } function meFailed() { return !!SHOP_ME_FAILED && SHOP_ME_FAILED === tokenOf(); } function meNotAnswered(tok) { SHOP_ME_FAILED = tok || ''; } function meQuiet(failure) { if (root.cbQuiet) root.cbQuiet('avatar:me', failure); }
+  function ledgerOn() { return SHOP_LEDGER_ON; } function meFailed() { return !!SHOP_ME_FAILED && SHOP_ME_FAILED === tokenOf(); } function meNotAnswered(bearer) { SHOP_ME_FAILED = bearer || ''; } function meQuiet(failure) { if (root.cbQuiet) root.cbQuiet('avatar:me', failure); }
   function set(kind, value) {
     if (!hasOwn(KEY, kind) || !valid(kind, value)) return;
     if (OVERRIDE) return setFixed(kind, value);

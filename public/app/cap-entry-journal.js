@@ -14,6 +14,26 @@
  */
 (function (root) {
   'use strict';
+  /* the journal is one page: date, narration, lines, paper */
+  var ORDER = ['date', 'narration', 'lines'];
+  root.CBJournalSheet = {
+    /** the fields of one step: what a later step would ask stands with the lines on the third, in ORDER */
+    page: function (fields, step, stepOf) {
+      return fields.filter(function (item) { var own = stepOf(item); return (own === 2 ? 3 : own) === step; })
+        .sort(function (a, b) { return ORDER.indexOf(a.key) - ORDER.indexOf(b.key); });
+    },
+    /** whose books the journal goes into (a firm in a client's books) above the fields, the paper below */
+    around: function (fields) {
+      if (!root.enIsJournal()) return fields;
+      var client = typeof CBBooksActing !== 'undefined' && CBBooksActing.isFirm() ? '<div class="en-why" data-testid="en-journal-client">' + esc(tx('Client')) + ': <b>' + esc(CBBooksActing.booksName()) + '</b></div>' : '';
+      return client + fields + (typeof CBJournalMore !== 'undefined' ? CBJournalMore.chooser() : '');
+    },
+    /** opened from the journals list, the one way back (way-back.js) stands before Save and closing returns to the list; '' otherwise */
+    back: function () {
+      if (!root.enIsJournal() || typeof location === 'undefined' || !/[?&]back=journals/.test(location.search)) return '';
+      return root.CBBack ? root.CBBack.out(tx('Manual journals'), 'enClose') : '';
+    }
+  };
   if (typeof root.enActs !== 'function' || typeof EP === 'undefined') return;
   Object.assign(EP, {
     booksDrafts: { m: 'GET', p: '/api/books-actions/drafts' },
@@ -101,7 +121,12 @@
       esc(words(posted ? 'It is now in the books.' : 'Another person approves it. It is not posted until then.')) + '</div>' +
       (both ? '<div class="en-why" data-testid="en-journal-reversal" style="border:0">' + esc(words(more().LATER)) + '</div>' : '');
     document.getElementById('en_acts').innerHTML = '<button data-cbsid="SCR022-U01-B04" type="button" class="en-btn pri" data-testid="en-done" onclick="enClose()">' + esc(words('Done')) + '</button>';
-    if (posted && more()) more().paper(document.getElementById('en_acts'), made.entry_id || (made.entry && made.entry.entry_id));
+    paperAfter(made, posted);
+  }
+  /** the paper chosen before posting goes with the posted entry; none chosen, the posted screen offers one */
+  function paperAfter(made, posted) {
+    var at = made.entry_id || (made.entry && made.entry.entry_id), held = more() && more().taken();
+    if (posted && held) more().send(held, at); else if (posted && more()) more().paper(document.getElementById('en_acts'), at);
   }
 
   function mayBeSent() {

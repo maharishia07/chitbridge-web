@@ -9,7 +9,7 @@
  * RISK      money (shows what will be posted)
  */
 'use strict';
-const BANK_ONE = { tab: 'todo', open: '', find: '', asked: '', said: '', unread: '', keep: {}, max: {}, refund: null, file: '', chosen: {}, addown: '', refused: '', pick: null, host: null, show: 100, ticked: {} };
+const BANK_ONE = { tab: 'todo', open: '', find: '', asked: '', said: '', unread: '', keep: {}, refund: null, file: '', chosen: {}, addown: '', refused: '', progress: '', old: false, pick: null, host: null, show: 100, ticked: {} };
 const BNO_TODO = ['need', 'lock', 'ready'];
 /** the account and month the address names, or null when this is not the one-screen page */
 function bnoAt(hash) {
@@ -159,17 +159,17 @@ function bnoTearDown() {
   BANK_ONE.open = '';
   BANK_ONE.pick = null;
   BANK_ONE.keep = {};
-  BANK_ONE.max = {};
 }
 /** the switch: off unless this site turns it on (config.js, window.CB_BANK_ONE) */
 const bnoSwitchOn = () => window.CB_BANK_ONE === true;
-/** the account button of the Bank list, with the switch on: this page for the month of the account's last statement; false leaves the press to the old flow (no statement, or the list opened at #bank-old) */
-function bnoOpenFromList(code) {
-  if (!bnoSwitchOn() || /^#\/?bank-old/.test(location.hash)) return false;
+/** every press of the Bank list that opens an account, with the switch on: this page for `month` when a statement ends in it, else for the month of the account's last statement; false leaves the press to the old flow (no statement, or the list opened at #bank-old) */
+function bnoOpenFromList(code, month) {
+  if (/^#\/?bank-old/.test(location.hash)) BANK_ONE.old = true; /* the older pages keep to themselves until the page is loaded again */
+  if (!bnoSwitchOn() || BANK_ONE.old) return false;
   const account = bkhAccountByCode(code);
-  const last = account && bkhKept(bkstNow().data).filter((file) => file.account_id === account.account_id).map((file) => String(file.period_to || '')).sort().pop();
-  if (!last) return false;
-  location.hash = '#bank-one/' + encodeURIComponent(code) + '/' + last.slice(0, 7);
+  const months = account ? bkhKept(bkstNow().data).filter((file) => file.account_id === account.account_id).map((file) => String(file.period_to || '').slice(0, 7)).sort() : [];
+  if (!months.length) return false;
+  location.hash = '#bank-one/' + encodeURIComponent(code) + '/' + (months.includes(month) ? month : months.pop());
   return true;
 }
 /* the address moves without the view being made again: draw when it becomes this page, give the older Bank its room back when it leaves */
@@ -189,7 +189,7 @@ function bnoReadPosted(at) {
   BANK_ONE.waits = {};
   const year = Number(at.month.slice(0, 4)), last = new Date(Date.UTC(year, Number(at.month.slice(5)), 0)).getUTCDate();
   bnoReadWaits(key, at.month + '-01', at.month + '-' + last);
-  api('booksBankLog', { query: { account: at.code, from: at.month + '-01', to: at.month + '-' + last, detail: 1 }, fresh: true })
+  api('booksBankLog', { query: { account: at.code, from: at.month + '-01', to: at.month + '-' + last, detail: 1, marks_limit: 0 }, fresh: true }) /* only what was posted: with no marks asked the answer is not a first page */
     .then((log) => { ((log && log.posted) || []).forEach((entry) => { BANK_ONE.posted[entry.ref] = entry; }); bnoAgain(); })
     .catch((failure) => { BANK_ONE.postedKey = ''; BANK_ONE.said = cbRefusalSaid(failure, tx('What was posted could not be read.')); bkQuiet('bank-one-posted', failure); });
 }
@@ -259,7 +259,7 @@ function bnoPageHtml(at, account) {
   if (!rows) return head + bnoWaitHtml(at);
   const todo = rows.filter((row) => BNO_TODO.indexOf(row.status) >= 0 && row.item), done = rows.filter((row) => BNO_TODO.indexOf(row.status) < 0);
   return head + bnoTopHtml(todo) + bnoAskedHtml(rows) /* what the statement asks, right under the figures it explains */ + bkshLockNotice() /* a locked month: its words and its two presses, the Add sheet's own */ +
-    bnoTabsHtml(todo, done, bnoTickedHtml() || bnoSaidHtml() + sign.why) +
+    bnoTabsHtml(todo, done, bnoTickedHtml() || bnoSaidHtml() + sign.why) + bnoAllHtml() +
     sign.said + bnoListHtml(bnoShown(todo, done));
 }
 /** the page's title: the way back, the account and the month, and its statement files */
@@ -454,7 +454,7 @@ function bnoStyle() {
   const style = document.createElement('style');
   style.id = 'bno_css';
   style.textContent = 'body.bno-page:has(#bno_host) .titlebar,body.bno-page:has(#bno_host .bno-list) #netbusy{display:none!important}.bno-bar{display:flex;align-items:center;gap:10px;margin-bottom:6px}.bno-bar h2{margin:0;display:flex;align-items:baseline;min-width:0;white-space:nowrap}.bno-bar h2>span{overflow:hidden;text-overflow:ellipsis}.bno-bar h2>small{flex:none}.bno-tools{display:flex;flex:none;align-items:center;gap:8px;margin-inline-start:auto;white-space:nowrap}#bno_host .bno-tools button[disabled]{background:var(--panel,#f3efe6)!important;color:var(--muted,#5e594d)!important;border-color:var(--line,#ddd5c5)!important;opacity:.7;cursor:not-allowed}.bno-signed{font-size:14px}' +
-    '#bno_host .bno-list tr.bno-row>td{height:44px;padding-block:4px;vertical-align:middle}#bno_host .bno-row.on .bno-choose{visibility:hidden}#bno_host .bno-box td{vertical-align:middle}.bno-choose{display:inline-block;border:1px solid var(--line,#ddd5c5);border-radius:9px;background:var(--card,#fff);padding:0 10px;line-height:26px}' +
+    '#bno_host .bno-list tr.bno-row>td{height:44px;padding-block:4px;vertical-align:middle}.bno-row>td:first-child{white-space:nowrap}#bno_host .bno-row.on .bno-choose{visibility:hidden}#bno_host .bno-box td{vertical-align:middle}.bno-choose{display:inline-block;border:1px solid var(--line,#ddd5c5);border-radius:9px;background:var(--card,#fff);padding:0 10px;line-height:26px}' +
     '.bno-ledger{display:flex;gap:8px;align-items:center}.bno-ledger .bno-pick{flex:1;min-width:0}.bno-ledger .bno-pick .cbtr>span{flex:1;min-width:0}.bno-ledger .bno-pick .cbl-tbtn{width:100%;text-align:start}' +
     'body.bno-page #title_act [onclick^="bankTraverseAnswer"],body.bno-page #title_act [title^="Answer the"]{display:none!important}.bno-on>:not(#bno_host){display:none!important}.bno-h{font-size:20px;margin:0 0 8px}.bno-h small{font-size:14px;font-weight:400}.bno-top{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:10px}.bno-top div{display:grid}.bno-top span{font-size:14px}.bno-top b{font-size:22px;font-variant-numeric:tabular-nums}.bno-g{color:var(--green,#16693f)}.bno-x{color:var(--red,#c4562f)}.bno-why{color:var(--warn,#8f3a12)}' +
     '.bno-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.bno-nav input.inp{margin-left:auto;width:220px}@media(min-width:601px){.bno-nav{flex-wrap:nowrap}.bno-nav>button{white-space:nowrap;flex:none}.bno-nav input.inp{flex:0 1 220px;min-width:110px}.bno-nav .bno-said{flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}.bno-said{flex:1 1 160px;min-width:0;align-self:center}.bno-said .pe-note{display:inline;margin:0;padding:0;border:0;background:none}.bno-said .pe-note+.pe-note::before{content:" · "}.bno-keep{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}#bno_host .bno-keep label{display:flex;flex-direction:row;gap:8px;align-items:center;margin:0}#bno_host :is(.bno-box,.bno-tk) input[type=checkbox]{width:auto;min-height:0;margin:0;accent-color:var(--accent,#1f5f5b)}#bno_host .bno-list>table{border-collapse:separate;border-spacing:0}/* joined borders would square the lower corners of the open box */.bno-list{overflow:auto;flex:1;min-height:0}#bno_host{display:flex;flex-direction:column}#bno_host>*{flex:none}#bno_host>button{align-self:flex-start}#bno_host>.bno-list{flex:1}.bno-list thead th{position:sticky;top:0;background:var(--paper,#faf8f4);z-index:1}.bno-list table{width:100%;border-collapse:collapse}.bno-list th{text-align:left;font-size:13px;padding:8px}.bno-list td{padding:8px;border-top:1px solid var(--line,#eee8db);vertical-align:top}.bno-list .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bno-row{cursor:pointer}.bno-why{font-size:14px;font-weight:400}' +

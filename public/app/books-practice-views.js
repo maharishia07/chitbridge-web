@@ -5,7 +5,7 @@
  * FLOW      books-practice.js listOptions -> CBPracticeKit.viewOptions(options, practiceState) -> the same options with this view's columns and group -> CBList.mount
  * CARD      04-network/ACC-176-AUDITOR-GRANT
  * RISK      plain
- * CALLED BY network.html (script tag, before books-practice.js); the firm Home does not load it
+ * CALLED BY network.html (script tag, before books-practice.js); Home does not load the client list
  */
 (function (root) {
   'use strict';

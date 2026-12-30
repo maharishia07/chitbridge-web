@@ -103,7 +103,7 @@ async function open(browser, base, api, vp, theme, who) {
   const page = await ctx.newPage();
   page.__threw = [];
   page.on('pageerror', (e) => page.__threw.push(e.message));
-  await page.goto(base + '/');
+  await page.goto(base + '/network.html#work');
   await page.waitForSelector('[data-testid^="practice-row-"]', { timeout: 30000 }).catch(() => {});
   await pause(600);
   return { ctx, page };

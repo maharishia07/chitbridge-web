@@ -113,7 +113,7 @@ const noSideways = (p) => p.evaluate(() => document.documentElement.scrollWidth 
   ok('5b the sheet sits inside the 390x844 viewport', box.l >= 0 && box.r <= box.w + 1 && box.t >= 0 && box.b <= box.h + 1, JSON.stringify(box));
   /* 6 · the firm's Home: the client list's Saved column, the filter and the Bookmarks and notes count (app.html loads books-practice.js; the shell's own mount point is injected, the proof server does not serve the shell's reads) */
   const hp = await page(browser, 'U1');
-  await hp.goto(BASE + '/?api=' + encodeURIComponent(BASE), { waitUntil: 'domcontentloaded' });
+  await hp.goto(BASE + '/network.html?api=' + encodeURIComponent(BASE) + '#work', { waitUntil: 'domcontentloaded' });
   await hp.evaluate(() => { if (!document.querySelector('[data-testid="shell-areas"]')) { const d = document.createElement('div'); d.setAttribute('data-testid', 'shell-areas'); document.body.appendChild(d); } });
   await hp.waitForSelector('[data-testid="practice"] [data-row]', { timeout: 30000 }).catch(() => null);
   await hp.waitForSelector('[data-testid="practice-flags"]', { timeout: 15000 }).catch(() => null);
@@ -135,13 +135,13 @@ const noSideways = (p) => p.evaluate(() => document.documentElement.scrollWidth 
   ok('6e Home scrolls no sideways at 1366x768', await noSideways(hp));
   /* a colleague's Home count and the other firm's: the Only me note is not in Umar's count; Asha's firm counts none */
   const hu = await page(browser, 'U2');
-  await hu.goto(BASE + '/?api=' + encodeURIComponent(BASE), { waitUntil: 'domcontentloaded' });
+  await hu.goto(BASE + '/network.html?api=' + encodeURIComponent(BASE) + '#work', { waitUntil: 'domcontentloaded' });
   await hu.evaluate(() => { const d = document.createElement('div'); d.setAttribute('data-testid', 'shell-areas'); document.body.appendChild(d); });
   await hu.waitForSelector('[data-testid="practice-flags"]', { timeout: 20000 }).catch(() => null);
   const cu = await hu.$eval('[data-testid="practice-flags"]', (e) => e.textContent).catch(() => null);
   ok('6f the colleague\'s Home count is 3 (the firm\'s 2 posting flags and the client bookmark; never U1\'s Only me note)', cu !== null && /3$/.test(cu), String(cu));
   const ha = await page(browser, 'A1');
-  await ha.goto(BASE + '/?api=' + encodeURIComponent(BASE), { waitUntil: 'domcontentloaded' });
+  await ha.goto(BASE + '/network.html?api=' + encodeURIComponent(BASE) + '#work', { waitUntil: 'domcontentloaded' });
   await ha.evaluate(() => { const d = document.createElement('div'); d.setAttribute('data-testid', 'shell-areas'); document.body.appendChild(d); });
   await ha.waitForSelector('[data-testid="practice"] [data-row]', { timeout: 30000 }).catch(() => null);
   await ha.waitForTimeout(2500);

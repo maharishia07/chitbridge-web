@@ -80,7 +80,7 @@ async function bankStoreLoad(view) {
     bankStoreState.statements = log.statements || [];
     bankStoreState.posted = log.posted || []; /* api #1350: the bank-line entries posted, who and when (the statement check reads them) */
     bankStoreState.exceptions = log.exceptions || [];
-    bankStoreState.caveat = log.suspense_caveat || null; /* api: what sat in Suspense (2900) from this account at the newest sign-off's end, read from the ledger */
+    bankStoreState.caveat = log.suspense_caveat || null; bankStoreState.notTransfer = typeof CBBankTransfersPair !== 'undefined' ? CBBankTransfersPair.kept(log.marks) : []; /* api: what sat in Suspense (2900) from this account at the newest sign-off's end, read from the ledger */
     const state = bankStoreReplay(log.marks);
     bkbSave('marks:' + bankStoreState.view.acct, state);
     return state;

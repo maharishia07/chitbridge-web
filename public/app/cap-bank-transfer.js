@@ -1,6 +1,7 @@
 /* app/cap-bank-transfer.js - "Same transfer, or another one?": the books ask before the other side of a move between two own accounts is entered (requirement 5 step 0; api 409 BANK_TRANSFER_STANDS)
  * ID        BKS014
  * OWNS      bktDoor(api, accountOf) (the post door with the statement's account stated, and the question asked and answered) · bktAsk(existing) (the two choices) · bktSides (from which account to which)
+ *           · the same door's question for money in (a sale, the owner's money) that looks already in the books (409 BANK_MONEY_STANDS): Yes, another one, or No
  *           · bktMovesRead / bktNearBox (the ONE question when the entry nearby is a move between own accounts: asked in the move's own words, and not asked a second time at Save)
  * CALLED BY cap-bank-sheet.js (the Bank page's post adapter)
  * FLOW      a move from a bank line → line_account stated → 409 with the entries it may be → asked → "same": sent again with same_entry (claims, posts nothing) · "another": with another_than (posts)
@@ -10,21 +11,31 @@
  */
 'use strict';
 const BKT_CODE = 'BANK_TRANSFER_STANDS';
+const BKT_MONEY = 'BANK_MONEY_STANDS';
 const BANK_TRANSFER_ASK = { done: null, watch: 0, moves: {}, no: {}, unread: '' };
 const bktBankMove = (body) => !!body && body.kind === 'contra' && /^bank:/.test(String(body.client_ref || ''));
 /** the statement's own account said on a move from a bank line */
 const bktStated = (body, accountOf) => (bktBankMove(body) && accountOf() ? Object.assign({}, body, { line_account: String(accountOf()) }) : body);
 /** the entries a refusal or a batch row names, or null when it is not this question */
 function bktExisting(said) {
-  const data = (said && said.data) || said || {};
+  const data = Object(said).data || said || {};
   const code = data.code || (data.error && data.error.code);
-  return code === BKT_CODE && Array.isArray(data.existing) && data.existing.length ? data.existing : null;
+  if ((code !== BKT_CODE && code !== BKT_MONEY) || !Array.isArray(data.existing) || !data.existing.length) return null;
+  return code === BKT_MONEY ? data.existing.map((one) => Object.assign({ money: true }, one)) : data.existing;
+}
+/** an entry that holds the same money: its number, day and amount */
+const bktMoneyLine = (one) => '<p data-testid="bkt-entry">' + bkbE(txf('{no}, {date}: {amount}', { no: one.entry_no, date: bkDate(one.posting_date), amount: bkMoney(one.amount_minor, one.currency) })) + '</p>';
+/** the money question: Yes posts it as another one, No leaves the line as it is */
+function bktMoneyHtml(existing) {
+  return '<div class="bkw" data-testid="bkt-ask"><h3>' + bkbE(tx('The same money is already in the books. Is this another one?')) + '</h3>' + existing.map(bktMoneyLine).join('') +
+    '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" data-testid="bkt-cancel" data-answer="" onclick="bktPick(this)">' + bkbE(tx('No')) + '</button>' + bktButton('another', tx('Yes'), false) + '</div></div>';
 }
 function bktAnswerWith(answer) {
   clearInterval(BANK_TRANSFER_ASK.watch);
   const done = BANK_TRANSFER_ASK.done;
   BANK_TRANSFER_ASK.done = null;
-  if (answer !== '' && typeof closeModal === 'function') closeModal();
+  bktRowGone();
+  if (typeof closeModal === 'function') closeModal();
   if (done) done(answer);
 }
 /** a press on one of the choices */
@@ -73,14 +84,22 @@ if (typeof document !== 'undefined') {
 function bktHtml(existing) {
   const same = existing.some((one) => one.may_be_same !== false);
   return '<div class="bkw" data-testid="bkt-ask"><h3>' + bkbE(tx('Is this move already in your books?')) + '</h3>' + existing.map(bktLine).join('') +
-    '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" data-testid="bkt-cancel" data-answer="" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button>' +
+    '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" data-testid="bkt-cancel" data-answer="" onclick="bktPick(this)">' + bkbE(tx('Cancel')) + '</button>' +
     bktButton('another', tx('Another transfer'), !same) + (same ? bktButton('same', tx('Same transfer'), true) : '') + '</div></div>';
 }
-/** → 'same' | 'another' | '' (left: the window closed any other way) */
-function bktAsk(existing) {
+/** the question under its own line: the one-screen Bank page's, else the Transfers page's; false when neither shows that line */
+const bktOnRow = (ref, html) => (typeof bnoAskRow === 'function' && bnoAskRow(ref, html)) || (typeof bxtAskRow === 'function' && bxtAskRow(ref, html));
+/** answered: the question leaves whichever page it stood on */
+function bktRowGone() {
+  if (typeof bnoAskGone === 'function') bnoAskGone();
+  if (typeof bxtAskGone === 'function') bxtAskGone();
+}
+/** → 'same' | 'another' | '' (left: the question went from the page any other way). On the one-screen Bank page it stands under the line; elsewhere in a window */
+function bktAsk(existing, ref) {
   return new Promise((done) => {
     BANK_TRANSFER_ASK.done = done;
-    modal(bktHtml(existing), false);
+    const html = existing[0].money ? bktMoneyHtml(existing) : bktHtml(existing);
+    if (!bktOnRow(ref, html)) modal(html, false);
     BANK_TRANSFER_ASK.watch = setInterval(() => {
       if (!document.querySelector('[data-testid="bkt-ask"]')) bktAnswerWith('');
     }, 400);
@@ -99,7 +118,7 @@ async function bktOne(api, body, accountOf) {
     return await api('booksEventPost', { body });
   } catch (failure) {
     const existing = bktExisting(failure);
-    const answer = existing ? (bktAlreadyNo(body.client_ref, existing) ? 'another' : await bktAsk(existing)) : '';
+    const answer = existing ? (bktAlreadyNo(body.client_ref, existing) ? 'another' : await bktAsk(existing, body.client_ref)) : '';
     if (!answer) throw failure;
     return api('booksEventPost', { body: bktReply(body, answer, existing, accountOf && accountOf()) });
   }
@@ -111,10 +130,26 @@ async function bktMany(api, options, accountOf) {
   const results = (reply && reply.results) || [];
   for (let at = 0; at < results.length; at++) {
     const existing = bktExisting(results[at]);
-    const answer = existing ? (bktAlreadyNo(events[at].client_ref, existing) ? 'another' : await bktAsk(existing)) : '';
+    const answer = existing ? (bktAlreadyNo(events[at].client_ref, existing) ? 'another' : await bktAsk(existing, events[at].client_ref)) : '';
     if (answer) results[at] = Object.assign({ index: at, ok: true }, await api('booksEventPost', { body: bktReply(events[at], answer, existing, accountOf && accountOf()) }));
   }
   return reply;
+}
+/** the pair again, with the person's answer on it */
+function bktPairReply(pair, answer, existing) {
+  if (answer !== 'same') return Object.assign({}, pair, { another_than: existing.map((one) => one.entry_id) });
+  return Object.assign({}, pair, { same_entry: existing.filter((one) => one.may_be_same !== false)[0].entry_id });
+}
+/** transfers accepted in one call: each pair the books ask about is put on its own row, one after another, and sent again with the answer; left unanswered, its refusal stands */
+async function bktPairs(send, pairs, refOf) {
+  const reply = await send(pairs), total = { done: reply.done || [], held: reply.held || [], refused: [] };
+  for (const one of reply.refused || []) {
+    const pair = pairs[one.index], existing = bktExisting(one);
+    const answer = existing ? await bktAsk(existing, refOf(pair)) : '';
+    const again = answer ? await send([bktPairReply(pair, answer, existing)]) : { refused: [one] };
+    Object.keys(total).forEach((key) => total[key].push(...(again[key] || [])));
+  }
+  return total;
 }
 /** step 2 of "a transfer": the statement's own side is said, the box picks the other one. Money out leaves this account, money in arrives in it. null for any other answer */
 function bktSides(item, choice, name) {

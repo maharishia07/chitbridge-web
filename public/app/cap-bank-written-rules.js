@@ -97,6 +97,11 @@ function bkwPicked(id, value) {
   if (menu.after) menu.after(value);
   bkwTherePaint(); /* every pick can bring the rule against another one */
 }
+/** the form stands on the page: the dropdowns answer, and "Try this rule" is said for what the rule already asks, before anything is touched */
+function bkwShown() {
+  bkwBind();
+  bkwTryPaint();
+}
 /** the dropdowns answer in the window or the side panel the form stands in; bound once per box */
 function bkwBind() {
   const form = document.querySelector('.bkw'), host = form && (form.closest('#bkp_side') || form.closest('dialog'));
@@ -110,7 +115,8 @@ const bkwIsGiven = (cond) => cond.what === 'day' || cond.what === 'account';
 function bkwCondRow(cond, at, match, first) {
   const number = at + 1, given = bkwIsGiven(cond),
     text = cond.what === 'description' || cond.what === 'reference',
-    box = (code, id, value, words, hint) => '<input data-cbsid="' + code + '" class="inp' + (text ? ' bkw-words' : ' bkw-num') + '" id="' + id + '" data-testid="' + id.replace('_', '-') + '" maxlength="' + (text ? 200 : 20) + '"' + (text ? '' : ' inputmode="decimal"') + ' value="' + esc(value) + '" placeholder="' + esc(hint || '') + '" aria-label="' + esc(words) + '">';
+    money = cond.what === 'amount' || cond.what === 'month',
+    box = (code, id, value, words, hint) => money ? bkwMoneyBox(id, value, words) : '<input data-cbsid="' + code + '" class="inp' + (text ? ' bkw-words' : ' bkw-num') + '" id="' + id + '" data-testid="' + id.replace('_', '-') + '" maxlength="' + (text ? 200 : 20) + '"' + (text ? '' : ' inputmode="numeric"') + ' value="' + esc(value) + '" placeholder="' + esc(hint || '') + '" aria-label="' + esc(words) + '">';
   const head = '<b class="' + (first ? '' : 'bkw-and') + '">' + esc(bkwCondWord(cond, match, first, given)) + '</b>';
   const look = cond.what === 'account' ? bkwAccountLook(cond, number)
     : cond.what === 'day' ? '<span>' + esc(tx('the day of the month is between')) + '</span>' + box('BKS017-I01', 'bkw_value' + number, cond.v, tx('First day'), '1') + '<span>' + esc(tx('and')) + '</span>' + box('BKS017-I02', 'bkw_upper' + number, cond.w, tx('Last day'), '6')
@@ -242,9 +248,10 @@ function bkwFieldsHtml(line, kept) {
   WRITTEN.id = kept ? kept.id : null;
   WRITTEN.first = false;
   WRITTEN.instead = '';
+  WRITTEN.only = null;
   const block = (inner) => '<div class="bkw-blk">' + inner + '</div>';
   const side = bkwSideHtml(out, !kept && !stmt.narration), scope = bkwScopeHtml(kept);
-  setTimeout(bkwBind, 0); /* the window or panel holds the form by then */
+  setTimeout(bkwShown, 0); /* the window or panel holds the form by then */
   return BKW_STYLE + (stmt.narration ? '<p class="pe-note">' + esc(stmt.narration) + '</p>' : '') +
     block('<div class="bkw-row"><b>' + esc(tx('Given')) + '</b>' + side + scope + '</div><div id="bkw_given" oninput="bkwCount()">' + bkwGivenHtml(match) + '</div><div class="bkw-row" id="bkw_give">' + bkwGiveHtml() + '</div>') +
     block('<div id="bkw_rows" oninput="bkwCount()">' + bkwRowsHtml(match) + '</div>' + bkwMatchHtml(match)) +
@@ -285,20 +292,17 @@ function bkwLedgerShut() {
   const box = document.getElementById('bkw_t');
   if (box) { box.hidden = true; box.innerHTML = ''; }
 }
-/** suggest, or post by itself up to a limit: offered only where the server posts, for money out; else drawn and not offered */
+/** suggest, or post by itself up to an amount: the amount in the shop's money beside the choice, one line under it that follows what is typed. Offered only where the server posts, for money out */
 function bkwHowHtml(out, kept) {
-  const can = !!BANK_RULES.posting && out, posts = !!(kept && kept.posts);
-  const limit = posts ? String(bkMoney(kept.posts.limit_minor, bkCur())).replace(/^\D+|\D+$/g, '') : '';
-  return '<div class="bkw-row"><b class="bkw-and">' + esc(tx('and')) + '</b>' + bkwMenu('bkw_auto', tx('suggest it, I accept'), posts ? 'post' : '', [['', tx('suggest it, I accept')], ['post', tx('post it by itself'), '', !can]], bkwAuto) +
-    '<span id="bkw_upto"' + (posts ? '' : ' hidden') + '>' + esc(tx('each payment up to')) + ' <input data-cbsid="CMP005" class="inp" id="bkw_limit" data-testid="bkw-limit" inputmode="decimal" aria-label="' + esc(tx('Limit')) + '" value="' + esc(limit) + '"></span></div>' +
-    '<div class="bkw-row" id="bkw_else"' + (posts ? '' : ' hidden') + '><b>' + esc(tx('Else')) + '</b><span class="pe-note">' + esc(tx('a payment above the limit: wait for me')) + '</span></div>' +
-    (out && !BANK_RULES.posting ? '<p class="pe-note" data-testid="bkw-posting-off">' + esc(tx('Posting by itself is switched off for this business: the rule suggests, you accept.')) + '</p>' : '') +
-    (out ? '' : '<p class="pe-note" data-testid="bkw-only-suggests">' + esc(tx('Money in is never posted by itself: the rule suggests, you accept.')) + '</p>');
+  const can = !!BANK_RULES.posting && out, limit = kept && kept.posts ? kept.posts.limit_minor : 0, shut = limit ? '' : ' hidden';
+  return '<div class="bkw-row"><b class="bkw-and">' + esc(tx('and')) + '</b>' + bkwMenu('bkw_auto', tx('suggest it, I accept'), limit ? 'post' : '', [['', tx('suggest it, I accept')], ['post', tx('post it by itself, up to'), '', !can]], bkwAuto) +
+    '<span id="bkw_upto"' + shut + '>' + bkwLimitBox(limit) + '</span></div>' +
+    '<p class="pe-note" id="bkw_upline" data-testid="bkw-upline" aria-live="polite"' + shut + '>' + esc(bkwUpWords(limit, bkwRuleUpTo())) + '</p>' + bkwWhyNotHtml(out);
 }
-function bkwAuto() {
-  const on = bkwField('bkw_auto') === 'post';
-  ['bkw_upto', 'bkw_else'].forEach((id) => { const node = document.getElementById(id); if (node) node.hidden = !on; });
-  bkwCount();
+/** why posting by itself is not offered here, when it is not */
+function bkwWhyNotHtml(out) {
+  if (!out) return '<p class="pe-note" data-testid="bkw-only-suggests">' + esc(tx('Money in is never posted by itself: the rule suggests, you accept.')) + '</p>';
+  return BANK_RULES.posting ? '' : '<p class="pe-note" data-testid="bkw-posting-off">' + esc(tx('Posting by itself is switched off for this business: the rule suggests, you accept.')) + '</p>';
 }
 /** money in or out chosen: the form again for that side, the words typed kept */
 function bkwSide(value) {
@@ -350,7 +354,7 @@ function bkwShut() {
   closeModal();
 }
 function bkwFootHtml() {
-  return '<button data-cbsid="CMP003" type="button" class="btn" onclick="bkwShut()">' + esc(tx('Cancel')) + '</button><button data-cbsid="BKS029-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button>';
+  return '<button data-cbsid="CMP003" type="button" class="btn" data-close onclick="bkwShut()">' + esc(tx('Cancel')) + '</button><button data-cbsid="BKS029-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button>';
 }
 /** the account a rule posts to, however its answer names it */
 const bkwAnswerKey = (row) => (row.answer || {}).class || (row.answer || {}).to || (row.answer || {}).from || '';
@@ -428,14 +432,17 @@ async function bkwSave(told) {
   bkwSay('');
   if (made.why) return bkwSay(made.why, made.at);
   const post = bkwPostAsked();
-  if (post.posting && !(post.limit > 0)) return bkwSay(CBBankWords.say('mostOnePayment'), 'bkw_limit');
+  if (bkwLimitMissing(post)) return bkwNoLimit();
   if (await bkwStopped(told)) return;
   const id = WRITTEN.id || crypto.randomUUID(),
     took = await bkwSend(Object.assign({ act: 'save', id, side: line.in ? 'in' : 'out', when: said.when, answer: made.answer, pack: bkrPackStamp() }, WRITTEN.first ? { first: true } : null));
   if (!took) return;
-  await bkwSwitchPosting(id, post);
+  WRITTEN.id = id; /* a second press after a refused switch changes this rule, never makes another */
+  if (!(await bkwSwitchPosting(id, post))) return;
   return bkwSaved(id, post.posting);
 }
+/** asked to post by itself, and no amount to post up to */
+const bkwLimitMissing = (post) => post.posting && !(post.limit > 0);
 /** whether the check against the other rules holds the save back; told: the person has just answered what it found */
 async function bkwStopped(told) {
   return told === true ? bkwTherePaint().length > 0 : bkwThereStops();
@@ -451,14 +458,14 @@ function bkwSaved(id, posting) {
 /** what the form asks about posting by itself, and whether the kept rule did so until now */
 function bkwPostAsked() {
   const posting = bkwField('bkw_auto') === 'post';
-  const limit = posting ? CBMoney.toMinor(bkwField('bkw_limit').replace(/,/g, ''), bkCur()) : 0;
+  const limit = posting ? bkwTyped(bkwField('bkw_limit')) : 0;
   const kept = (BANK_RULES.conditions || []).filter((one) => one.id === WRITTEN.id)[0] || {};
   return { posting, limit, posted: !!kept.posts };
 }
-/** the server's own switch; a refusal is said by bkwSend */
+/** the server's own switch; a refusal is said by bkwSend → false */
 async function bkwSwitchPosting(id, post) {
-  if (post.posting) await bkwSend({ act: 'post_on', id, limit_minor: post.limit });
-  else if (post.posted) await bkwSend({ act: 'post_off', id });
+  if (post.posting) return bkwSend({ act: 'post_on', id, limit_minor: post.limit });
+  return post.posted ? bkwSend({ act: 'post_off', id }) : true;
 }
 async function bkwSwitch(id) {
   const row = (BANK_RULES.conditions || []).filter((one) => one.id === id)[0];

@@ -104,19 +104,19 @@
   }
 
   /** what the cell says: the percent when "in %" is picked and the server gives one, else the amount (income and expenses inside one year have no percent, and are never left blank) */
-  function changeWords(minor, bp, currency, side, now) {
+  function changeWords(minor, bp, currency, side, now, plain) {
     var sign = Number(minor) > 0 ? '+' : ''; /* sum-ok: a sign, nothing is added */
     if (isNew(now, minor)) return root.esc(root.tx('new'));
     if (root.CBCompare.changeKind() === 'pct' && bp !== null && bp !== undefined) return sign + root.esc(root.bkSharePct(bp));
-    return sign + root.bkFig(minor, currency, true) + (side && Number(minor) !== 0 ? ' ' + side : '');
+    return sign + (plain ? root.CBDrawn.figure(minor, currency) : root.bkFig(minor, currency, true)) + (side && Number(minor) !== 0 ? ' ' + side : '');
   }
 
-  /** one change cell. `costs`: more is worse (null: neither good nor bad). `side`: said after the amount (Dr, Cr) */
-  function changeCell(minor, bp, currency, costs, why, side, now) {
+  /** one change cell. `costs`: more is worse (null: neither good nor bad). `side`: said after the amount (Dr, Cr); `plain`: a drawn page, whose columns carry no money sign, so neither does this */
+  function changeCell(minor, bp, currency, costs, why, side, now, plain) {
     if (root.CBCompare.changeKind() === 'none') return '';
     if (minor === null || minor === undefined) return noChangeCell(why);
     var colour = toneOf(minor, costs);
-    return '<td class="num cmp-chg"' + (colour ? ' style="color:' + colour + '"' : '') + '>' + changeWords(minor, bp, currency, side, now) + '</td>';
+    return '<td class="num cmp-chg"' + (colour ? ' style="color:' + colour + '"' : '') + '>' + changeWords(minor, bp, currency, side, now, plain) + '</td>';
   }
 
   /** what plcTable is handed when the reply answers a number of periods (reply.count) */

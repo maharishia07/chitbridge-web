@@ -61,7 +61,7 @@
     var fx = line.fx ? ' · ' + root.esc(root.bkFxText(line.fx)) : '';
     var here = mine && String(line.code) === String(mine) ? ' class="cbx-me"' : '';
     var cell = function (minor) { return '<td class="num">' + (minor || minor === null ? root.esc(plain(minor, currency)) : '') + '</td>'; };
-    return '<tr' + here + '><td><span class="cbx-code">' + root.esc(line.code) + '</span> ' + root.esc(line.name) + party + fx + '</td>' + cell(line.dr_minor) + cell(line.cr_minor) + '</tr>';
+    return '<tr' + here + '><td><span class="cbx-code">' + root.esc(line.code) + '</span> ' + root.esc(line.name) + party + fx + (line.note ? ' <span class="cbx-note sub" data-testid="cbx-note">' + root.esc(line.note) + '</span>' : '') + '</td>' + cell(line.dr_minor) + cell(line.cr_minor) + '</tr>';
   }
 
   function filesHtml(entry) {
@@ -141,7 +141,7 @@
     if (!root.EN.ev || root.EN.ev.kind !== 'journal') return;
     root.EN.lines = entry.lines.map(function (line) {
       var on = line.cr_minor ? 'cr' : 'dr';
-      return { code: line.code, side: on, amt: root.bkMinorText(line[on + '_minor'], entry._currency) };
+      return { code: line.code, side: on, amt: root.bkMinorText(line[on + '_minor'], entry._currency), note: line.note || undefined };
     });
     root.enPaint();
   }

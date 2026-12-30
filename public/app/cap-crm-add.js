@@ -182,10 +182,18 @@
       esc(entry.user_id || '') + '</span><span class="hint">' + (entry.city ? ' · ' + esc(entry.city) : '') + '</span></span>' +
       '<button data-cbsid="CMP007" type="button" class="act sm" data-pa="found" data-i="' + index + '" data-testid="crm-add-this">' + esc(catalogueText('Add')) + '</button></div>';
   }
-  function localHtml(text, alone) {
+  function localHtml(text) {
     return '<div class="result" data-testid="crm-add-local"><span><span class="k">' + esc(catalogueText('Not on the network')) + '</span> <b>' + esc(sayWith('Add “{q}” as a local party', { q: text })) +
-      '</b><br><span class="hint">' + esc(catalogueText('Documents are yours only until they join.')) + '</span></span>' +
-      '<button data-cbsid="CRM001-B11" type="button" class="act sm ghost" data-pa="local" data-testid="crm-add-local-go"' + (alone ? ' data-sheet-save' : '') + '>' + esc(catalogueText('Add as local')) + '</button></div>';
+      '</b><br><span class="hint">' + esc(catalogueText('Documents are yours only until they join.')) + '</span></span></div>';
+  }
+  /** the one add, in the foot beside Cancel; it starts grey with its reason */
+  function addInFoot(sheet) {
+    var foot = sheet && sheet.parentNode && sheet.parentNode.querySelector('.mfoot');
+    if (!foot) return;
+    foot.insertAdjacentHTML('beforeend', '<button data-cbsid="CRM001-B11" data-cbname="command" type="button" class="pri" data-testid="crm-add-local-go" aria-disabled="true">' + esc(catalogueText(roleWords(STATE.role)[1])) + '</button>');
+    foot.lastElementChild.onclick = function () {
+      if (this.getAttribute('aria-disabled') !== 'true') addIt('local');
+    };
   }
   /** is the typed text an e-mail-looking word that is not an address (the network is found by User ID or e-mail) */
   function halfEmail(text) {
@@ -197,14 +205,39 @@
       network = STATE.found || [];
     var tail = halfEmail(text)
       ? '<div class="banner" data-testid="crm-add-warn">' + (STATE.opts.icon ? STATE.opts.icon('warn') : '') + '<span>' + esc(catalogueText('Use their User ID or e-mail to find them on the network.')) + '</span></div>'
-      : localHtml(text, !(mine.length || network.length));
+      : localHtml(text);
     return mine.map(mineHtml).join('') + network.map(foundHtml).join('') + tail;
+  }
+  /** the window's title and its green button say the role chosen */
+  function roleWords(role) {
+    return { customer: ['New customer', 'Add customer'], supplier: ['New supplier', 'Add supplier'], both: ['New customer and supplier', 'Add customer and supplier'] }[role];
+  }
+  function paintRole() {
+    var title = document.getElementById('crm_addtitle'), button = goButton();
+    if (title) title.textContent = catalogueText(roleWords(STATE.role)[0]);
+    if (button) button.textContent = catalogueText(roleWords(STATE.role)[1]);
+  }
+  /** the add button in the window's foot */
+  function goButton() {
+    return document.querySelector ? document.querySelector('[data-testid="crm-add-local-go"]') : null;
+  }
+  /** grey until a name is typed; Enter presses it only when nobody found is waiting to be chosen */
+  function paintGo(text) {
+    var button = goButton();
+    if (!button) return;
+    var greyed = !text || halfEmail(text);
+    var alone = !greyed && !mineRows(text.toLowerCase()).length && !(STATE.found || []).length;
+    button.title = greyed ? catalogueText('Type a name first.') : '';
+    button.setAttribute('aria-disabled', String(greyed));
+    if (alone) button.setAttribute('data-sheet-save', '');
+    else button.removeAttribute('data-sheet-save');
   }
   function paintResults() {
     var box = document.getElementById('crm_addres');
     if (!box) return;
     var text = STATE.q.trim();
-    box.innerHTML = text ? resultsHtml(text) : '<p class="hint" style="margin:0">' + esc(catalogueText('Type a name to add a local party, or a User ID / e-mail to find them on the network.')) + '</p>';
+    box.innerHTML = text ? resultsHtml(text) : '<p class="hint" style="margin:0">' + esc(catalogueText('Type a name, a User ID or an e-mail.')) + '</p>';
+    paintGo(text);
   }
   /** the add door(s) for the chosen role: "both" is the two EXISTING adds (the second finds the same party and adds the other role); the customer's answer is the one the host reads */
   async function addDoors(kind, byHandle, contact) {
@@ -245,6 +278,7 @@
     document.querySelectorAll('[data-pa="role"]').forEach(function (item) {
       item.checked = item.getAttribute('data-v') === value;
     });
+    paintRole();
   }
   /** one delegated press on the sheet: a role, a found party, the local add, or Open */
   /** the listed party whose Open was pressed (the server's answer, else the page's own rows) */
@@ -275,7 +309,7 @@
     event.preventDefault();
     clearTimeout(timer);
     search().then(function () {
-      var only = document.querySelector('#crm_addres [data-sheet-save]');
+      var only = document.querySelector('[data-testid="crm-add-local-go"][data-sheet-save]');
       if (only) only.click();
     });
   }
@@ -303,19 +337,23 @@
       })
       .join('');
   }
+  /** a box's label with "(optional)" on the same line */
+  function optionalWords(label) {
+    return '<span>' + esc(catalogueText(label)) + ' <span class="hint">' + esc(catalogueText('(optional)')) + '</span></span>';
+  }
   /** CRM-265: the one optional tax-number box, labelled by the pack's word; nothing where the pack has no stored kind */
   function taxBox() {
     var word = taxWord();
     if (!word) return '';
-    return '<label>' + esc(word) + ' <span class="hint">' + esc(catalogueText('(optional)')) + '</span><input data-cbsid="CRM001-I07" class="inp" id="crm_addtax" data-testid="crm-addtax" autocomplete="off" style="width:100%" aria-describedby="crm_addtaxwhy">' +
+    return '<label><span>' + esc(word) + ' <span class="hint">' + esc(catalogueText('(optional)')) + '</span></span><input data-cbsid="CRM001-I07" class="inp" id="crm_addtax" data-testid="crm-addtax" autocomplete="off" style="width:100%" aria-describedby="crm_addtaxwhy">' +
       '<span class="hint">' + esc(catalogueText('Invoices to them then use it. Spaces are fine.')) + '</span><span id="crm_addtaxwhy" data-testid="crm-addtax-why" role="alert" class="hint" style="display:block;color:var(--bad,#b3261e)"></span></label>';
   }
   function bodyHtml(roles) {
     return (
-      '<p class="hint" style="margin:0">' + esc(catalogueText('One field — we look on the network and in your parties first.')) + '</p>' +
+      '<p class="hint" style="margin:0">' + esc(catalogueText('We look in your list and on the network first.')) + '</p>' +
       '<label>' + esc(catalogueText('Who?')) + '<input data-cbsid="CRM001-I01" class="inp" id="crm_addq" data-testid="crm-addq" value="' + esc(STATE.q) + '" placeholder="' + esc(catalogueText('Name, User ID, phone or e-mail')) + '" autocomplete="off"></label>' +
-      '<div style="display:flex;gap:8px"><label style="flex:1">' + esc(catalogueText('Phone')) + ' <span class="hint">' + esc(catalogueText('(optional)')) + '</span><input data-cbsid="CRM001-I05" class="inp" id="crm_addphone" data-testid="crm-addphone" type="tel" inputmode="tel" autocomplete="off" style="width:100%"></label><label style="flex:1">' + esc(catalogueText('E-mail')) +
-      ' <span class="hint">' + esc(catalogueText('(optional)')) + '</span><input data-cbsid="CRM001-I06" class="inp" id="crm_addemail" data-testid="crm-addemail" type="email" inputmode="email" autocomplete="off" style="width:100%"></label></div>' +
+      '<div style="display:flex;gap:8px"><label style="flex:1">' + optionalWords('Phone') + '<input data-cbsid="CRM001-I05" class="inp" id="crm_addphone" data-testid="crm-addphone" type="tel" inputmode="tel" autocomplete="off" style="width:100%"></label><label style="flex:1">' + optionalWords('E-mail') +
+      '<input data-cbsid="CRM001-I06" class="inp" id="crm_addemail" data-testid="crm-addemail" type="email" inputmode="email" autocomplete="off" style="width:100%"></label></div>' +
       taxBox() +
       '<div class="supacts"><span class="hint">' + esc(catalogueText('As')) + '</span><div class="seg2" role="group" aria-label="' + esc(catalogueText('Role')) + '">' + roleButtons(roles) + '</div></div>' +
       '<div id="crm_addres" aria-live="polite" style="display:flex;flex-direction:column;gap:8px"></div>'
@@ -329,6 +367,7 @@
     field.addEventListener('keydown', onEnter);
     var sheet = field.closest('.mbody');
     if (sheet) sheet.addEventListener('click', onPress);
+    addInFoot(sheet);
   }
   /** open the sheet; see the header for opts */
   function open(opts) {
@@ -338,7 +377,8 @@
     ui.dialog({
       mount: 'CRM001-U201',
       pop: 'POP095',
-      title: 'Add party',
+      titleText: catalogueText(roleWords(STATE.role)[0]),
+      titleId: 'crm_addtitle',
       testid: 'crm-add-sheet',
       body: bodyHtml(roles),
       actions: [{ name: 'cancel', options: { mount: 'CRM001-U201', onPress: opts.onCancel || undefined } }]

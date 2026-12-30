@@ -69,7 +69,7 @@ const walk = async (w) => {
   const again = async () => ((await page.locator('[data-testid="bkp-new"]').isVisible().catch(() => false)) ? openRuleWindow() : openRule()); /* the menu leaves the page */
   /* 29 Dec: the form stands beside the list, not over the page: its ways out are its ×, Escape, Back and the menu; there is no dimmed area */
   /* OPEN FAULT, NOT COVERED HERE: for 800 ms after the question is answered the one unsaved-work helper takes ANY Back as its own window's (accounts-shell-unsaved.js lastAnswerAt), so typed
-     words are lost without a question. A person can do that. This way out waits past it until the helper knows its own Back by the history entry (round 2) */
+     words are lost without a question. A person can do that. This way out waits past it until the helper knows its own Back by the history entry */
   const back = async () => { await page.waitForTimeout(900); await P.onPage.back(); };
   const ways = { x: () => page.click('[data-testid="bkp-shut"]', { timeout: 4000 }), escape: () => page.keyboard.press('Escape'), back, menu: P.onPage.menu };
   await w.step('L1', 'the rule form on the Bank rules page: every way out, and also after a condition is added', async () => {

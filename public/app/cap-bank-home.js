@@ -216,6 +216,8 @@ const bkhBeforeBooks = (month) => !!bkhBooksStartDay() && String(month) < bkhBoo
 /** FW4-02: a month before the account's own first day (the api's accounts[].starts_on: its first entry or kept statement, else the day an owner-added ledger was made): the hub never asks for a statement from before the account existed. null / no day sent = ask from the books' start as before */
 const bkhBeforeAccount = (account, month) => !!(account && account.starts_on) && String(month) < String(account.starts_on).slice(0, 7);
 /** FW2-08 (walk 27 Nov): a ledger the chart gives another payment role (card or UPI settlements: a clearing channel, api lib/cash-roles TRANSIT) is not a bank account; a user's own bank ledger has role 'bank' or none */
+/** the Bank page's own state, for a page of the Bank that is not part of its files */
+const bkhPage = () => BANK_PAGE;
 const bkhClearingLedger = (account) => ((typeof BANK_PAGE !== 'undefined' && BANK_PAGE.accts) || []).some((row) => String(row.code) === String(account.code) && !!row.role && row.role !== 'bank');
 /** a clearing ledger is ASKED for no statement until one is kept or signed for it; from then on its gaps count like a bank's */
 const bkhNotAsked = (account) => bkhClearingLedger(account) && !((BKST.data && BKST.data.cells) || []).some((cell) => cell.account_id === account.account_id && !cell.missing) && !(BANK_HOME.signed[account.account_id] || []).length;

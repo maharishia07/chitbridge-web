@@ -1,8 +1,8 @@
 /**
  * books-clients-door.js — ACC-176b: THE FIRM'S FRONT DOOR on Home.
  *
- * OWNS      one card on Home, "Your clients · N · Open ›", for a login that holds live received books grants; it links to My network (the client list). Nothing is drawn for a login without a grant.
- * CALLED BY public/app.html (script tag, after books-grant-api.js)
+ * OWNS      one card on Home, "Your clients · N · Open ›", for a login that holds live received books grants; it links to the Network page's view "Client work" (the client list). Nothing is drawn for a login without a grant.
+ * CALLED BY index.html · public/app.html (script tag, after books-grant-api.js)
  * FLOW      every second: a token not yet read → CBBooksGrantApi.held(call) → count; the Home shell present without the card → insert it before the areas (a login after page load, or a Home repaint, still gets it)
  * CARD      04-network/ACC-176B-ADVISER-REQUIREMENT
  *
@@ -42,7 +42,7 @@
     if (!areas || root.document.getElementById('bcd_card')) return !!areas;
     var card = root.document.createElement('a');
     card.id = 'bcd_card';
-    card.href = '/network.html';
+    card.href = '/network.html#work';
     card.setAttribute('data-testid', 'home-your-clients');
     card.setAttribute('style', 'display:block;margin:0 0 16px;padding:14px 16px;border:1px solid var(--line,#DDD6C6);border-radius:10px;background:var(--card,#fff);color:inherit;text-decoration:none;font-weight:600');
     card.textContent = words('Your clients') + ' · ' + count + ' · ' + words('Open') + ' ›';

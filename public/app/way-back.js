@@ -4,7 +4,8 @@
  * RISK      ui
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/design-system
  * OWNS      CBBack: the stamp on every history entry · a page chosen from the menu opens at its top (CBBack.top) · "Back to <page>" after a press INSIDE a page, nothing after the menu, an address or the first page · the place in the list on the way back
- * CALLED BY accounts.html (<script src>, straight after accounts-shell-unsaved.js, whose Back guard must hear the press first) · the pages whose title row
+ * OUT       a sheet opened from ANOTHER page of ours names that page: CBBack.out(page, press) is the same button, and the press is the sheet's own close
+ * CALLED BY cap-entry-journal.js (out) · accounts.html (<script src>, straight after accounts-shell-unsaved.js, whose Back guard must hear the press first) · the pages whose title row
  *           is hidden (an open ledger, a bank account's lines) put CBBack.html() in their own row
  * FLOW      every pushState / replaceState / typed #address ──▶ the entry gets {n: its number, from: {page, n}} ──▶ the button says where from
  *           ──▶ press = history.go(from.n - n): the browser's own Back, so a question's entry or a tab's entry in between is stepped over
@@ -159,6 +160,10 @@
     var said = words(); /* with nothing to go back to the button is still here, out of sight: draw() shows it when the page it sits on gets one */
     return '<button type="button" class="act ghost cb-way" data-cbway data-cbsid="' + (CODES[here.page] || 'CMP006-B01') + '" data-testid="way-back"' + (said ? '' : ' hidden') + ' style="height:32px;padding:0 12px;font-size:13px;white-space:nowrap' + (said ? '' : ';display:none') + '">‹ ' + esc(said) + '</button>';
   }
+  /** a way back to another page of ours (this document has no history entry of it): press = the sheet's own close, which asks first and then goes there */
+  function out(page, press) {
+    return '<button type="button" class="en-btn cb-way" data-close data-cbsid="CMP006-B01" data-testid="way-back" data-press="' + press + '" onclick="window[this.dataset.press]()">‹ ' + esc(txf('Back to {page}', { page: page })) + '</button>';
+  }
   function forget() {
     pressed = '';
     here.from = null;
@@ -227,5 +232,5 @@
     document.addEventListener('click', function (event) { if (event.target.closest && event.target.closest('[data-cbway]')) goBack(); });
     document.addEventListener('DOMContentLoaded', draw);
   }
-  root.CBBack = { html: html, place: place, draw: draw, pageOf: pageOf, go: goBack, top: top, words: words };
+  root.CBBack = { html: html, out: out, place: place, draw: draw, pageOf: pageOf, go: goBack, top: top, words: words };
 })(typeof window !== 'undefined' ? window : globalThis);

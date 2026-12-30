@@ -21,7 +21,7 @@
     var mark = { loss: '▼ ', profit: '▲ ' };
     return '<div class="bkd-figs" data-testid="bkd-figs">' + list.map(function (one) {
       var tone = one.tone || '';
-      var shown = String(one.shown).replace(/^([^\d\s✓⚠-]+)(?=\d)/, '$1 '); /* a large figure: the sign of the money, a space, the figure */
+      var shown = String(one.shown); /* money as the one helper writes it (bkMoney), the same on every page */
       return '<div class="bkd-fig ' + (tone ? 'bkd-' + tone : '') + '" data-testid="bkd-' + one.key + '"><b>' + (mark[tone] || '') + root.esc(shown) + '</b><span>' + root.esc(one.words) + '</span></div>';
     }).join('') + (when ? '<span class="bkd-when" data-testid="bkd-when">' + root.esc(when) + '</span>' : '') + '</div>';
   }
@@ -49,6 +49,12 @@
     body.querySelector('[data-testid=bkd-none]').hidden = shown;
   }
 
+  /** the ledger whose box is open on the page: the Analytics window opens on it; '' when none is */
+  function openedArea(body) {
+    var box = body.querySelector('.bkd-list tr[data-drill]'), code = box && box.getAttribute('data-drill');
+    return code ? 'ledger:' + code : '';
+  }
+
   /** the row beside the title, or above the page where the title is not drawn: the one top (CBPageTop), the page's choices left, View and Download right */
   function placeRow(body, parts) {
     var atRight = function (menu) { return menu.key === 'view-door' || menu.key === 'get'; };
@@ -59,12 +65,13 @@
     }
     root.CBPageTop.head(host, body, {
       id: 'bkd', pick: parts.pick, large: parts.title,
+      analytics: function () { var year = root.bkDbPeriod('fy'); return { area: openedArea(body) || parts.area, from: year.from, to: year.to }; },
       menus: parts.menus.filter(function (menu) { return !atRight(menu); }), menusRight: parts.menus.filter(atRight),
       find: { said: root.tx('Find a ledger'), words: root.tx('Find a ledger'), typed: function (typed) { find(body, typed); } }
     });
   }
 
-  /** parts = { title, menus, pick, figures, table (rows with their thead), testid, after (notes under the list) } */
+  /** parts = { title, area (what Analytics opens), menus, pick, figures, table (rows with their thead), testid, after (notes under the list) } */
   function paint(body, parts) {
     body.innerHTML = root.bkStmtCss() + '<div class="bkd" data-testid="' + parts.testid + '">' + parts.figures +
       '<div class="bk-scroll"><table class="bk-st bkd-list" data-testid="' + parts.testid + '-table">' + parts.table + '</table><p class="lgd-say" data-testid="bkd-none" hidden>' + root.esc(root.tx('No ledger matches.')) + '</p></div>' + (parts.after || '') + '</div>';

@@ -221,7 +221,14 @@
   }
   /** what the engine carried about a line besides its entry: the tax record, what made the proposal, the books entries it may already be */
   function carriedOf_(projected) {
-    return { tax: projected.tax || null, basis: projected.basis || null, near: projected.near || [], what: projected.what || null, ask: projected.ask || null };
+    var what = projected.what || null;
+    if (what && what.kind === 'transfer' && refusedTransfer_(projected.ref)) what = null; /* a person said this line is not a transfer: its words are not read as one again */
+    return { tax: projected.tax || null, basis: projected.basis || null, near: projected.near || [], what: what, ask: projected.ask || null };
+  }
+  /** did a person answer "It is not a transfer" for this line (bank log, read by cap-bank-store.js) */
+  function refusedTransfer_(ref) {
+    var kept = (typeof bankStoreState !== 'undefined' && bankStoreState.notTransfer) || [];
+    return !!ref && kept.some(function (pair) { return pair.indexOf(ref) >= 0; });
   }
 
   /** the month lock of one line: a locked month holds a line the books do not have yet (never one already in them). W15-85: the person chose "Post in <next month> instead" for this month:

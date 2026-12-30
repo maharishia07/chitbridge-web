@@ -30,8 +30,11 @@ function bhtSetMonth(month) {
   BANK_HUB.month = month;
   bhtKeepAddress();
 }
+/** lines that wait are answered on the one screen where its switch is on (bank-one.js): the older two tabs that offered them hand over; #bank-old stays the way back */
+const bhtOneScreen = (code, tabName, month) => (tabName === 'needs' || tabName === 'guessed') && typeof bnoOpenFromList === 'function' && bnoOpenFromList(code, month);
 /** open an account's page at a tab (and a month), with a browser history entry of its own */
 function bankHubShow(code, tabName, month) {
+  if (bhtOneScreen(code, tabName, month)) return Promise.resolve();
   BANK_HUB.acct = String(code);
   BANK_HUB.tab = BHT_TABS.some((one) => one[0] === tabName) ? tabName : 'statements';
   BANK_HUB.month = month || '';
@@ -75,11 +78,17 @@ function bankHubBack() {
   }
   bankStmtPaint();
 }
+/** a saved address of one of those two tabs: the one screen takes it, and Back must not come to the saved address again */
+function bhtSavedHandsOver(route) {
+  if ((route.tab === 'needs' || route.tab === 'guessed') && typeof bnoSwitchOn === 'function' && bnoSwitchOn()) history.replaceState(null, '', '#bank');
+  return bhtOneScreen(decodeURIComponent(route.code), route.tab, route.month);
+}
 /** the browser's Back and Forward over the page's own addresses */
 function bankHubRoute() {
   const route = bankAddress().acct;
   const account = route && bkhAccountByCode(decodeURIComponent(route.code));
   if (account) {
+    if (bhtSavedHandsOver(route)) return;
     BANK_HUB.acct = decodeURIComponent(route.code);
     BANK_HUB.month = route.month ? bhtMonthNamed(account, route.month) : '';
     BANK_HUB.tab = route.month !== undefined && !BANK_HUB.month ? 'statements' : route.tab; /* a month that cannot be opened: the month choice, never another month */

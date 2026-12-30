@@ -126,9 +126,9 @@ async function apiSince(token, clientId) {
     page.on('response', async (r) => { if (r.url().includes('practice/baseline')) say('POST practice/baseline -> ' + r.status() + ' ' + (await r.text().catch(() => '')).slice(0, 240)); if (/\/api\//.test(r.url()) && r.status() >= 400 && !/events\/stream/.test(r.url())) bad.push(r.status() + ' ' + new URL(r.url()).pathname); });
     return { ctx, page };
   }
-  /** Home: the practice list row of the client; returns its changed-link (or null) */
+  /** Network > Client work: the practice list row of the client; returns its changed-link (or null) */
   async function home(page) {
-    await page.goto(base + '/');
+    await page.goto(base + '/network.html#work');
     await page.waitForSelector('[data-testid="practice-band"]', { timeout: 25000 }).catch(async (stopped) => {
       await page.screenshot({ path: path.join(OUT, 'home-no-band.png') });
       say('Home shows no client list at ' + page.url() + ' · errors: ' + bad.join(' | ').slice(0, 600) + ' · says: ' + (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 400));

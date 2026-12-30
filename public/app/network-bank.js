@@ -119,7 +119,8 @@
   function paint(host, state, redraw, call) {
     again = redraw;
     pageCall = call;
-    if (!Object.keys(state.held || {}).length) return false;
+    /* a named view is honoured with no client yet: a new firm adds its first one there */
+    if (!Object.keys(state.held || {}).length && !/^#(bank|work|due)$/.test(root.location.hash)) return false;
     if (root.location.hash !== '#bank') return otherView(host, redraw, call);
     var app = state.o;
     var draw = function () {

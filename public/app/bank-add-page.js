@@ -157,7 +157,7 @@ function bkaChecksAsk(check, doubt, bank) {
   return doubt ? txf('Is this really {a}?', { a: bank.name }) : txf('The file looks right for {a}. Keep it?', { a: bank.name });
 }
 /** is the account itself in doubt: the file does not open where this account stands, and no number in the file says it is the one */
-const bkaDoubt = (check) => !check.refused && !!check.apart && BANK_ADD.sure !== 'number' && bkaFileDigits() !== String(bhdHeld(BANK_ADD.code) || '-');
+const bkaDoubt = (check) => !check.refused && !!check.apart && BANK_ADD.sure !== 'number' && BANK_ADD.named !== BANK_ADD.code && bkaFileDigits() !== String(bhdHeld(BANK_ADD.code) || '-');
 /** back to the one question, every account offered */
 function bankAddOther() {
   Object.assign(BANK_ADD, { step: 2, code: '', how: null, confirm: '', likely: '', options: bhdBanks().map((one) => ({ code: one.code, name: one.name })) });
@@ -223,6 +223,7 @@ async function bankAddChoose(file) {
     Object.assign(BANK_ADD, read);
     const found = await bhdFind(read.parsed);
     BANK_ADD.sure = found.how;
+    BANK_ADD.named = '';
     if (found.code && found.how !== 'confirm') return await bkaToChecks(found.code, (name) => bhdHowWords(found, name));
     Object.assign(BANK_ADD, { step: 2, options: found.options || [], how: null, confirm: found.how === 'confirm' ? found.code : '', likely: found.likely || '' });
   } catch (failure) {
@@ -251,9 +252,9 @@ async function bankAddPick() {
   if (code === BKA_NEW) return bankAddNewAccount();
   await bkaTake(code);
 }
-/** the person said which account the file is for: its number is remembered when the account has none, then the checks */
+/** the person said which account the file is for: the checks */
 async function bkaTake(code) {
-  bkaKeepDigits(code);
+  BANK_ADD.named = bhdHeld(code) || !bkaFileDigits() ? '' : code; /* the person named the account of a numbered file: not doubted again, though nothing is written yet */
   BANK_ADD.busy = true;
   bkaPaint();
   try {
@@ -263,7 +264,7 @@ async function bkaTake(code) {
     bkaPaint();
   }
 }
-/** the last four of the file's number, kept for an account that has none (this device, until the server keeps them) */
+/** the last four of the file's number, kept for an account that has none; called only once the server has kept the file, so a wrong file never teaches the account its number */
 function bkaKeepDigits(code) {
   const digits = bkaFileDigits();
   if (!digits || bhdHeld(code)) return;
@@ -354,8 +355,10 @@ async function bankAddKeep() {
   let refusalShown = ''; /* a Keep that failed: its words are put back after the card is drawn again, which wipes their place */
   try {
     const kept = await bkstKeep('bks_out', BANK_ADD.code, BANK_ADD.file, BANK_ADD.text, checked);
-    if (kept) Object.assign(BANK_ADD, { step: 4, kept: bankAddKeptWords(kept, checked) });
-    else refusalShown = (bkstEl('bks_out') || {}).innerHTML || '';
+    if (kept) {
+      bkaKeepDigits(BANK_ADD.code);
+      Object.assign(BANK_ADD, { step: 4, kept: bankAddKeptWords(kept, checked) });
+    } else refusalShown = (bkstEl('bks_out') || {}).innerHTML || '';
   } finally {
     BANK_ADD.busy = false;
     bkaPaint();

@@ -29,7 +29,7 @@ function bkwThereAmong(draft, others) {
 }
 function bkwThere() {
   const draft = bkwThereDraft();
-  return draft ? bkwThereAmong(draft, bkwThereOthers(draft)) : [];
+  return draft && window.CBBankRuleCompare ? bkwThereAmong(draft, bkwThereOthers(draft)) : []; /* lost is said by bkwTherePaint */
 }
 const bkwKept = (id) => (BANK_RULES.conditions || []).filter((one) => one.id === id)[0];
 const bkwThereButton = (testid, words, press, id, main) => '<button data-cbsid="CMP005" type="button" class="btn' + (main ? ' pri' : '') + '" data-testid="' + testid + '" data-press="' + press + '" data-id="' + esc(id) + '" onclick="bkwTherePress(this)">' + esc(words) + '</button>';
@@ -70,6 +70,11 @@ function bkwThereHtml(found) {
 function bkwTherePaint() {
   const box = document.getElementById('bkw_there');
   if (!box) return [];
+  const engine = bkwEngine('CBBankRuleCompare', bkwTherePaint);
+  if (engine !== 'here') {
+    box.innerHTML = engine === 'lost' ? '<p class="pe-warn" role="alert" data-testid="bkw-there-lost">' + esc(tx('The check against your other rules could not load. Reload the page.')) + '</p>' : '';
+    return [];
+  }
   const found = bkwThere();
   box.innerHTML = found.length ? bkwThereHtml(found[0]) : '';
   return found;

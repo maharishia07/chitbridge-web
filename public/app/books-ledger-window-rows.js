@@ -34,7 +34,7 @@
 
   /** date · the name and the other account (namedHtml) · document number · amount */
   function rowHtml(view, entry, dup, words) {
-    if (view.host) return view.host.rowHtml(entry, dup, view.state.seen);
+    if (view.host && view.host.rowHtml) return view.host.rowHtml(entry, dup, view.state.seen);
     var line = entry.line;
     return '<div class="lw-row' + (view.state.seen === entry.day ? ' seen' : '') + '" data-testid="ledger-window-row" data-day="' + entry.day + '" ' + pressable(line) + '><span>' + escape(words.dayWords(line.date, 'short')) + '</span><span class="lw-what" title="' + escape(line.what || otherWords(line)) + '">' + namedHtml(view, line) + '</span>' +
       '<span class="lw-ref">' + escape(line.ref || line.entry_no || '') + '</span><span class="num">' + escape(words.amount(entry.minor)) + '</span>' + (dup[entry.key] ? '<small class="lw-flag">' + escape(wording('Same day, same amount')) + '</small>' : '') + '</div>';

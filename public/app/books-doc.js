@@ -223,7 +223,7 @@ var CBBooksDoc = (function () {
   /** the chosen state is written to the customer's list row by the one party door (it checks the state against the number), once; false with the reason said when it could not be */
   async function saveState() {
     var code = value('bd_state');
-    if (!code) { sayInForm(tx("Choose the customer's state first.")); return false; }
+    if (!code) { sayInForm(tx("Choose the customer's state first."), 'bd_state'); return false; }
     var listId = listIdOf(value('bd_party'));
     if (!listId) { sayInForm(tx("This customer's state could not be saved. Open the customer and add the state there.")); return false; }
     try {
@@ -235,16 +235,19 @@ var CBBooksDoc = (function () {
       return false;
     }
   }
-  function sayInForm(words) {
+  /** the form's one refusal line: in the dialog's foot where the shared sheet rules are loaded, the field it is about marked */
+  function sayInForm(words, fieldId) {
     var node = document.getElementById('bd_said');
-    if (node) node.textContent = words;
+    if (!node) return;
+    if (words && typeof CBSheetDialog !== 'undefined') CBSheetDialog.standInFoot(node, fieldId ? document.getElementById(fieldId) : null);
+    node.textContent = words;
   }
-  /** the answers still missing, said before anything is sent (the server refuses the rest in its own words) */
+  /** the answers still missing, said before anything is sent (the server refuses the rest in its own words): [sentence, field], or null */
   function missing(kind, amountMinor) {
-    if (!value('bd_party')) return tx(kind === 'sale_invoice' ? 'Pick the customer first.' : 'Pick the supplier first.');
-    if (!(amountMinor > 0)) return tx('Type the amount first.');
-    if (held.taxes.length && value('bd_tax') === '') return tx('Pick the tax first.');
-    return '';
+    if (!value('bd_party')) return [tx(kind === 'sale_invoice' ? 'Pick the customer first.' : 'Pick the supplier first.'), 'bd_party'];
+    if (!(amountMinor > 0)) return [tx('Type the amount first.'), 'bd_amount'];
+    if (held.taxes.length && value('bd_tax') === '') return [tx('Pick the tax first.'), 'bd_tax'];
+    return null;
   }
   /** after a save the list the form was opened from reads again: Collections and a customer's page have their own reader, the Receivables / Unpaid bills lists the tab reader */
   function listReread(tab) {
@@ -261,8 +264,8 @@ var CBBooksDoc = (function () {
   async function save() {
     var kind = held.kind;
     var amountMinor = bkMoneyRead('bd_amount');
-    var missingWords = missing(kind, amountMinor);
-    if (missingWords) return sayInForm(missingWords);
+    var wanted = missing(kind, amountMinor);
+    if (wanted) return sayInForm(wanted[0], wanted[1]);
     if (held.saving) return;
     held.saving = true;
     sayInForm('');
@@ -283,7 +286,7 @@ var CBBooksDoc = (function () {
     var needs = needsOf(failure); /* ACC-517: the api answer's own body carries the field the question is about (e.data), never the error itself */
     if (needs === 'supplier_gstin') document.querySelector('[data-testid="doc-more"]').open = true;
     if (askStateOf(failure)) { held.askState = true; document.getElementById('bd_state_ask').hidden = false; preselectShopState(); } /* nothing was posted; pick the state (the shop's own is chosen first), press again */
-    sayInForm(bkWhy(failure, tx('Could not save this.')));
+    sayInForm(bkWhy(failure, tx('Could not save this.')), needs === 'supplier_gstin' ? 'bd_taxno' : held.askState ? 'bd_state' : '');
   }
   /** what the form holds while it is open: the press's client_ref, the pack's tax choices and the expense accounts the server listed */
   function heldOf(read, kind, listTab) {

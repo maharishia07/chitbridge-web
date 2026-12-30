@@ -204,7 +204,7 @@ function bkCss() {
     '.mi{display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;width:auto;max-width:100%;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}',
     '.mi:focus-within{border-color:var(--blue)}',
     '.mi .mi-sym{color:var(--grey);flex:0 0 auto}',
-    '.mi input.mi-in,#entrysheet .mi input.mi-in{flex:0 1 auto;min-width:0;width:12ch;min-height:0;height:auto;padding:8px 0;border:0;border-radius:0;outline:0;background:none;color:inherit;font:inherit;text-align:end;font-variant-numeric:tabular-nums;box-shadow:none}',
+    '.mi input.mi-in,#entrysheet .mi input.mi-in{flex:1 1 auto;min-width:0;width:12ch;min-height:0;height:auto;padding:8px 0;border:0;border-radius:0;outline:0;background:none;color:inherit;font:inherit;text-align:end;font-variant-numeric:tabular-nums;box-shadow:none}',
     /* the strip's chips: .optchip is inline-flex, which swallows the whitespace between its text and the figure */
     '.bkchip{gap:4px}',
     /* the day's to-do: one card per line on a narrow pane (flex-basis folds them at ~620px), tappable, phone first */
@@ -2886,8 +2886,8 @@ function bkEvidenceIngest(list) {
   BK.ev.ingest(list);
 }
 /** S1 (b887): a receipt on a posted entry: the page's one file picker and size/empty check (attach-ui.js), then POST /api/books/evidence { entry_id } (the books door: an adviser acting for a client sends X-Books-For with the token, so the receipt lands in the CLIENT's books, FW2-03) — the server checks the seat, the type by its bytes and the entry; → the answer, or null when the picker was cancelled */
-function bkAttachToEntry(entry) {
-  return cbAttachChoose().then(function (file) {
+function bkAttachToEntry(entry, given) {
+  return (given ? Promise.resolve(given) : cbAttachChoose()).then(function (file) {
     if (!file || !cbAttachAccept(file)) return null;
     return cbAttachB64(file).then(function (data) {
       return fetch(CFG.API_BASE + '/api/books/evidence', { method: 'POST', cache: 'no-store', headers: Object.assign(CBBooksActing.authHeaders(), { 'Content-Type': 'application/json' }), body: JSON.stringify({ entry_id: entry.entry_id, name: file.name, mime: file.type || 'application/octet-stream', data_base64: data }) }).then(function (reply) {

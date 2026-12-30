@@ -5,7 +5,7 @@
  * RISK      ui (screen only, behind its own switch; computes no figure)
  * ID        BKP675
  * OWNS      the view and its own switch (bookForm('firmbank'), off unless this device chose it): the words it adds to the client list's read (bank_books=1), the tiles, the list (CBList), the search and the filters
- * CALLED BY app/books-practice.js (read(): words(query) · draw(): draw(section, redraw)); index.html (script tag)
+ * CALLED BY app/books-practice.js (read(): words(query) · draw(): draw(section, redraw)); network.html (script tag)
  * FLOW      the SAME read as the client list (GET /api/books-grants/practice) with bank_books=1 → data.bank_books.tiles and each client's bank_books → drawn here; no second read, no second list
  * CARD      04-network/ACC-176-AUDITOR-GRANT
  *

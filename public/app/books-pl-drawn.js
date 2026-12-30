@@ -6,10 +6,25 @@
  * CARD      14-accounting/books
  * OWNS      the drawn profit and loss: what it asks, its columns, its lines
  * CALLED BY books-view-door.js (registered as the page 'pl')
- * FLOW      CBCompare.query or this year to date → GET /pl → CBCompare.trim → columns → CBDrawn.paint
+ * FLOW      CBCompare.query, or the year up to the day picked (the trial balance's own day list, bkTbDays) → GET /pl → CBCompare.trim → columns → CBDrawn.paint
  */
 (function (root) {
   'use strict';
+
+  /* the day picked on this page; '' = today */
+  var picked = '';
+
+  function dayPicked() {
+    return picked && picked !== root.bkToday() ? picked : '';
+  }
+
+  /** uncompared: this year to date, or the year the picked day lies in, up to that day */
+  function asked() {
+    var day = dayPicked();
+    if (!day) return { preset: 'ytd', step: 0, compare: 'none' };
+    var year = root.bkFyStartYear(new Date(day + 'T00:00:00'));
+    return { preset: 'custom', from: year + '-' + String(root.bkYearStart()).padStart(2, '0') + '-01', to: day, compare: 'none' };
+  }
 
   function comparing() {
     return !!(root.CBCompare && root.CBCompare.on() && root.CBCompare.active('pl'));
@@ -21,7 +36,7 @@
     var accounts = function (side) { return [].concat.apply([], (groups[side] || []).map(function (line) { return line.accounts || []; })); };
     if (compared) return { columns: reply.columns || [], income: accounts('income'), expense: accounts('expense') };
     var one = function (account) { return Object.assign({ columns_minor: [account.amount_minor] }, account); };
-    var whole = Object.assign({ from: reply.from, to: reply.to, partial: true }, { income_minor: reply.total_income_minor, expense_minor: reply.total_expense_minor, profit_minor: reply.profit_minor });
+    var whole = Object.assign({ from: reply.from, to: reply.to, partial: !dayPicked() }, { income_minor: reply.total_income_minor, expense_minor: reply.total_expense_minor, profit_minor: reply.profit_minor });
     return { columns: [whole], income: accounts('income').map(one), expense: accounts('expense').map(one) };
   }
 
@@ -31,7 +46,8 @@
   }
 
   function columnWords(column, by) {
-    return by ? root.CBCompare.heading(Object.assign({}, column, { partial: false }), by) : root.tx('This year to date');
+    if (by) return root.CBCompare.heading(Object.assign({}, column, { partial: false }), by);
+    return dayPicked() ? root.txf('{from} to {to}', { from: root.bkDate(column.from), to: root.bkDate(column.to) }) : root.tx('This year to date');
   }
 
   /** a change stands only against a period on screen, and never on the period still running */
@@ -56,7 +72,7 @@
   function cells(page, line, costs) {
     return ordered(page, function (column, at) {
       var minor = (line.columns_minor || [])[at];
-      var change = changed(page, at) ? root.CBCompare.changeCell((line.columns_change_minor || [])[at], (line.columns_change_bp || [])[at], page.currency, costs, column.change_why, '', minor) : '';
+      var change = changed(page, at) ? root.CBCompare.changeCell((line.columns_change_minor || [])[at], (line.columns_change_bp || [])[at], page.currency, costs, column.change_why, '', minor, true) : '';
       return '<td class="num">' + (minor ? root.CBDrawn.figure(minor, page.currency) : '–') + '</td>' + change;
     });
   }
@@ -94,14 +110,22 @@
     ], when);
   }
 
-  function menus(viewMenu) {
-    var chooser = root.CBCompare && root.CBCompare.on() ? root.CBCompare.menus('pl') : [];
-    return chooser.concat([viewMenu, root.CBDrawn.downloadMenu()]);
+  /** the same day list as the trial balance and the balance sheet, then the compare choices */
+  function dayMenu() {
+    var day = picked || root.bkToday();
+    return { key: 'day', label: root.bkTbDayWords(day), value: day, bare: true, plain: true, testid: 'pld-day', options: root.bkTbDays(day).map(function (one) { return [one, root.bkTbDayWords(one)]; }) };
+  }
+
+  function menus(page, viewMenu) {
+    var row = page.compared ? [] : [dayMenu()];
+    if (root.CBCompare && root.CBCompare.on()) row = row.concat(root.CBCompare.menus('pl'));
+    return row.concat([viewMenu, root.CBDrawn.downloadMenu()]);
   }
 
   function pick(key, value) {
     if (key === 'view-door') return root.CBViewDoor.pick('pl', value);
     if (key === 'get') return root.CBDrawn.download('pl', value);
+    if (key === 'day') { picked = value; return root.bkTab('pl'); }
     if (root.CBCompare.choose('pl', key, value)) root.bkTab('pl');
   }
 
@@ -111,7 +135,7 @@
     var total = totals(page, 'profit');
     var words = root.bkProfitWord(total.columns_minor);
     root.CBDrawn.paint(body, {
-      testid: 'pld', title: root.tx('Profit and loss'), menus: menus(viewMenu), pick: pick, figures: figuresHTML(page),
+      testid: 'pld', area: 'cost', title: root.tx('Profit and loss'), menus: menus(page, viewMenu), pick: pick, figures: figuresHTML(page),
       table: headHTML(page) + '<tbody>' + sectionHTML(page, 'income', 'Income', 'Total income') + sectionHTML(page, 'expense', 'Expenses', 'Total expenses') +
         '<tr class="bk-tot' + (total.columns_minor[total.columns_minor.length - 1] < 0 ? ' bkd-lossrow' : '') /* sum-ok: a sign test: is it a loss */ + '" data-testid="pl-total-profit"><td>' + root.esc(words) + '</td>' + cells(page, total, false) + '</tr></tbody>',
       after: compared ? root.CBCompare.note(reply, { plain: true }) : ''
@@ -121,9 +145,8 @@
   async function paint(body, viewMenu) {
     try {
       var compared = comparing();
-      var query = compared ? root.CBCompare.query('pl') : { preset: 'ytd', step: 0, compare: 'none' };
-      var reply = await root.api('booksPL', { query: query });
-      await root.bkTbLineLoaded(); /* the CSV lives in the trial balance line's file */
+      await root.bkTbLineLoaded(); /* the CSV and the day list live in the trial balance line's file */
+      var reply = await root.api('booksPL', { query: compared ? root.CBCompare.query('pl') : asked() });
       if (root.BK.tab !== 'pl') return;
       root.BK.plLast = reply;
       if (compared) root.CBCompare.seenPl(reply);

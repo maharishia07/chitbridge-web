@@ -15,7 +15,7 @@
     return (entry.lines || []).map(function (line) {
       var on = line.cr_minor ? 'cr' : 'dr';
       var amount = root.bkMinorText(line[on + '_minor'], entry._currency);
-      return { account: String(line.code), party: line.party_id || null, was: String(line.code), dr: on === 'dr' ? amount : '', cr: on === 'cr' ? amount : '' };
+      return { account: String(line.code), party: line.party_id || null, was: String(line.code), note: line.note || null, dr: on === 'dr' ? amount : '', cr: on === 'cr' ? amount : '' };
     });
   }
 
@@ -42,7 +42,7 @@
   }
 
   function amountBox(state, at, key, words) {
-    return '<input class="inp cbf-n" data-cbsid="BKS050-I01" inputmode="decimal" data-cbf="' + at + ':' + key + '" data-testid="cbf-' + key + '-' + at + '" aria-label="' + root.esc(root.tx(words)) + '" value="' + root.esc(state.lines[at][key]) + '">';
+    return root.bkMoneyInput({ id: 'cbf_' + key + '_' + at, tid: 'cbf-' + key + '-' + at, cur: state.entry._currency, text: state.lines[at][key], ph: '', w: '100%', extra: 'data-cbf="' + at + ':' + key + '" aria-label="' + root.esc(root.tx(words)) + '"' });
   }
 
   function rowsHtml(state) {
@@ -79,6 +79,7 @@
       if (line.dr) out.dr_minor = minorOf(line.dr, currency);
       else out.cr_minor = minorOf(line.cr, currency);
       if (line.party && line.account === line.was) out.party = line.party;
+      if (line.note) out.note = line.note; /* sent back as it was read, so a correction never loses it */
       return out;
     });
     var sent = { reason: state.reason.trim(), client_ref: state.ref, lines: lines };

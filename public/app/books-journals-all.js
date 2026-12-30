@@ -132,7 +132,7 @@
 
   function lineRow(line) {
     var amount = root.esc(root.CBBooksActing.figure(line.amount_minor, line.currency));
-    return '<tr data-testid="jn-line"><td>' + root.esc(line.code) + ' ' + root.esc(line.name || '') + '</td><td' + MONEY_CELL + '>' + (line.side === 'dr' ? amount : '') + '</td><td' + MONEY_CELL + '>' + (line.side === 'cr' ? amount : '') + '</td></tr>';
+    return '<tr data-testid="jn-line"><td>' + root.esc(line.code) + ' ' + root.esc(line.name || '') + (line.note ? ' <span class="sub">' + root.esc(line.note) + '</span>' : '') + '</td><td' + MONEY_CELL + '>' + (line.side === 'dr' ? amount : '') + '</td><td' + MONEY_CELL + '>' + (line.side === 'cr' ? amount : '') + '</td></tr>';
   }
 
   /** a journal that still needs a person stands as a card: a waiting one, and a draft */

@@ -135,9 +135,9 @@
       mountList: mountList, sheet: sheet, closeSheet: closeSheet,
       onEnded: page.o.onEnded,
       onSwitch: function (id, name) { openSeat(id, (page.held[id] && page.held[id].grantor_name) || name); },
-      /** NET-112: one way back, one place: to the queue he came from, else where the crumb "Clients" goes (the practice Home), by address (history.back() stepped one screen back instead) */
+      /** NET-112: one way back, one place: to the queue he came from, else where the crumb "Clients" goes (Network > Client work), by address (history.back() stepped one screen back instead) */
       onBack: function () {
-        root.location.assign(root.CBQueueBack && root.CBQueueBack.on() ? root.CBQueueBack.href() : '/');
+        root.location.assign(root.CBQueueBack && root.CBQueueBack.on() ? root.CBQueueBack.href() : root.CBBooksActing.clientList);
       }
     });
   }

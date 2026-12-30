@@ -1,6 +1,6 @@
 /* app/place-newentry.js — NEW ENTRY, first version, the word "newentry": today's sheet with all of one kind's questions on one screen, the server's lines under them, one Save.
  * OWNS      the one-screen layout of the entry sheet (it wraps enOpen · enPaint · enPaint2 · enBack)
- * CALLED BY app/books-places.js (fetched only when the word "newentry" is on)
+ * CALLED BY accounts.html and finance.html (a written journal is always this one screen) · app/books-places.js (every other kind, only when the word "newentry" is on)
  * FLOW      enOpen(nothing, or only { kind, after }) ──▶ the sheet's own kind grid ──▶ the sheet's own fields, all together ──▶ all answered: the sheet's preview ──▶ its Save
  *           Any preset with values or a reference (Bank, a credit or debit note) ──▶ today's steps, unchanged.
  * CARD      14-accounting/ledger-accounts-day-book-entries-reverse
@@ -11,6 +11,8 @@
  */
 'use strict';
 (function (root) {
+  if (root.CBNewEntry) return; /* the page and books-places may both ask for this file */
+  root.CBNewEntry = true;
   var open = root.enOpen;
   var paint = root.enPaint;
   var paintPreview = root.enPaint2;
@@ -25,9 +27,13 @@
   function serves(preset) {
     return Object.keys(preset || {}).every(function (key) { return key === 'kind' || key === 'after'; });
   }
+  /** this layout serves the kind: a written journal always, any other kind for a caller it serves while the word is on */
+  function ours() {
+    return root.EN.ev.kind === 'journal' || (framed && (typeof placeOn !== 'function' || placeOn('newentry')));
+  }
   /** a kind is chosen and the sheet is on its questions (not saved, refused or still reading) */
   function onQuestions() {
-    return framed && !!root.EN.ev && !root.EN.saved && !root.EN.denied && !root.EN.err && !!root.EN.events;
+    return !!root.EN.ev && ours() && !root.EN.saved && !root.EN.denied && !root.EN.err && !!root.EN.events;
   }
   function answered() {
     return [1, 2, 3, 4].every(function (step) { return enStepReady(step); });
@@ -48,7 +54,7 @@
     enPaintTitle();
     document.getElementById('en_dots').innerHTML = '';
     root.EN.step = 4;
-    body.innerHTML = '<div class="enx" data-testid="enx"><div class="enx-ask">' + [2, 3].map(function (step) { return enFields(step).map(enFieldHTML).join(''); }).join('') +
+    body.innerHTML = '<div class="enx" data-testid="enx"><div class="enx-ask">' + (typeof enJournalHTML === 'function' ? enJournalHTML : String)([2, 3].map(function (step) { return enFields(step).map(enFieldHTML).join(''); }).join('')) +
       '</div><div class="enx-answer" id="enx_answer" aria-live="polite"></div></div>';
     body.onchange = askAgain;
     if (!body.enxBound) { body.enxBound = true; body.addEventListener('input', typing); body.addEventListener('focusout', left); }

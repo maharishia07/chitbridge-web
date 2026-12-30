@@ -16,9 +16,9 @@ const tabs = src('bank-hub-tabs');
 const piece = (name) => { const at = tabs.indexOf('\nfunction ' + name + '('); return tabs.slice(at, tabs.indexOf('\n}\n', at) + 3); };
 function route(hash, open) {
   const seen = { painted: 0, back: 0 }, hub = { acct: open, tab: 'statements' };
-  const box = { location: { hash }, BANK_HUB: hub, bkhAccountByCode: () => true, bankStmtPaint: () => { seen.painted += 1; }, bhtAutoRead() {}, bankHubBack: () => { seen.back += 1; } };
+  const box = { location: { hash }, BANK_HUB: hub, bkhAccountByCode: () => true, bankStmtPaint: () => { seen.painted += 1; }, bhtAutoRead() {}, bankHubBack: () => { seen.back += 1; }, bhtOneScreen: () => false /* the one-screen switch off: the account page is its own */ };
   vm.createContext(box);
-  vm.runInContext(src('bank-address') + piece('bankHubRoute') + '\nbankHubRoute();', box);
+  vm.runInContext(src('bank-address') + piece('bhtSavedHandsOver') + piece('bankHubRoute') + '\nbankHubRoute();', box);
   return Object.assign(seen, { acct: hub.acct, tab: hub.tab });
 }
 

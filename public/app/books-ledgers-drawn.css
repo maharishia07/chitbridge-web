@@ -6,8 +6,6 @@ body.lg-on #bk_body > .lgd { flex: 1 1 0 }
 /* the title row: the choices reach its right end, and it starts where the cards start */
 #bk_title_more:has(> .lgd-head) { display: flex; flex: 1 1 0; min-width: 0 }
 @media (min-width: 1000px) { .titlebar .lgd-head { flex-wrap: nowrap } }
-@media (min-width: 761px) { body:has(.lgd-head):not(:has(#bk_body > .bkd)) .titlebar { padding-inline: 14px }
-.titlebar:has(.lgd-head) #title_act:empty { display: none } }
 .lgd-nav .attn-t { display: none }
 #bk_body .lgd-nav button.attn-chip, #bk_body .dbd button.attn-chip { min-height: 24px; border: 0; background: none; padding: 0 4px; font-weight: 400 }
 /* the page gives every button in its body a frame, 40 px and bold (accounts-page.css): this page's lines, list entries, headings and pencils are words, not buttons */
@@ -110,7 +108,8 @@ h3.lgd-say { font-size: 14px }
 .cbf .cbx-lines td { padding-inline: 3px }
 .cbf .cbx-lines .cbtr, .cbf .cbx-lines .cbtr > * { display: block; max-width: 100%; min-width: 0 }
 .cbf.cbf .cbx-lines .cbl-anchor .cbl-tbtn.cbl-tbtn { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; padding-inline: 8px }
-.cbf .cbf-n { width: 100%; min-width: 0; padding-inline: 6px; text-align: end }
+.cbf .mi { width: 100%; min-width: 0; gap: 4px; padding-inline: 6px }
+.cbf .mi-in { min-width: 0; width: 100% }
 .cbf-ok { color: var(--green, #17694a) }
 .cbf-bad, .cbf-said { color: var(--red, #8f3a12) }
 .cbf-why { font-size: 13px; color: var(--muted, #6f6450); margin-top: 6px }

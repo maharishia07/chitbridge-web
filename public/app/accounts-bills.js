@@ -203,9 +203,43 @@ function accBillEmpty(booksSide) {
 function accBillWaitingLine(waiting) {
   return waiting ? '<p data-testid="bills-waiting-pointer" style="margin:8px 0;color:var(--muted)">' + esc(tx(waiting === 1 ? '1 bill waits to be accepted: see To do' : waiting + ' bills wait to be accepted: see To do')) + '</p>' : '';
 }
-/** the "add a bill" door above the list, when the books-start widget is loaded */
-function accBillDoorHTML(shownFolder) {
-  return typeof CBBooksStart !== 'undefined' ? '<div style="margin:8px 0">' + CBBooksStart.docDoor(shownFolder.code === 'B-1300' ? 'sale_invoice' : 'supplier_bill', 'bills') + '</div>' : '';
+/** the add button: a new sales invoice on the Issued tab, a new bill on the Received one (when the books-start widget is loaded) */
+function accBillAdd(shownFolder) {
+  if (typeof CBBooksStart === 'undefined') return null;
+  const sale = shownFolder.code === 'B-1300', kind = sale ? 'sale_invoice' : 'supplier_bill';
+  return { words: '+ ' + tx(sale ? 'New sales invoice' : 'New bill'), testid: 'en-door-' + kind, press: () => CBBooksStart.docOpen(kind, 'bills') };
+}
+/** the one top (CBPageTop): Find, Download, Enlarge and the add button; Find and Download work on the list below (answers where the line stands) */
+function accBillTop(body, shownFolder, list, find) {
+  const place = bkTitleMore() || body.querySelector('[data-testid="bills-here"]');
+  CBPageTop.head(place, body, {
+    id: 'bills', large: tx('Unpaid bills'), add: accBillAdd(shownFolder),
+    find: { said: tx('Find a name, bill, amount'), words: tx('Find'), value: find.words, typed: (words) => { find.words = words; list().search(words); } },
+    menusRight: [{ key: 'get', label: tx('Download'), value: '', said: tx('Download'), options: [['csv', tx('CSV file (Excel opens it)')], ['print', tx('Print')]], testid: 'bills-get', plain: true }],
+    pick: (key, value) => (value === 'csv' ? list().save() : window.print())
+  });
+}
+/** the one list of a tab, under the tabs */
+function accBillList(rowsAll, booksSide) {
+  return CBList.mount($('bkl_bills'), {
+    key: 'bills',
+    t: tx,
+    tools: { search: false, csv: false } /* the top line holds them */,
+    sortMark: CBPageTop.sortMark,
+    rows: () => rowsAll,
+    id: (c) => c.chit_id,
+    columns: accBillCols(),
+    rowTid: (c) => 'bill-' + c.chit_id,
+    /* WX-O2C (2026-10-13): all five by default — the top-3-by-prio default hid the Bill no and the Date at 1366 beside empty space,
+       and the number is what a shopkeeper reads a bill by. Narrower containers still drop to cards (CBList). */
+    defaultCols: ['who', 'no', 'amount', 'date', 'step'],
+    /* a bill's row opens its sheet; its caret opens who took it and when */
+    onOpen: (c) => (c.books ? undefined : openChitSheet(c.chit_id)),
+    search: (c) => [c.counterparty_name, c.bill_no, c.manual_subject, c.auto_subject, (c.bill || {}).label, c.value].join(' '),
+    sorts: accBillSorts(),
+    next: accBillNext,
+    empty: accBillEmpty(booksSide)
+  });
 }
 /** paints the Unpaid bills screen: a Received and an Issued tab, the one list under the shown tab */
 async function accBills(body) {
@@ -225,25 +259,14 @@ async function accBills(body) {
     await Promise.all(systemFolders.map(async (item) => { sides[item.code] = await accBillLoadSide(item); }));
     const { shownFolder, side } = accBillShown(systemFolders, sides);
     const { rowsAll, booksSide, booksLine, waiting } = side;
-    body.innerHTML = accBillTabsHTML(systemFolders, sides) + accBillDoorHTML(shownFolder) + booksLine + accBillWaitingLine(waiting) + '<div id="bkl_bills" data-testid="bills-list"></div>';
+    if (!ACCOUNTS_PAGE.billFind || ACCOUNTS_PAGE.billFind.tab !== shownFolder.code) ACCOUNTS_PAGE.billFind = { tab: shownFolder.code, words: '' };
+    let list = null;
+    const find = ACCOUNTS_PAGE.billFind;
+    body.innerHTML = '<div data-testid="bills-here"></div>' + accBillTabsHTML(systemFolders, sides) + booksLine + accBillWaitingLine(waiting) + '<div id="bkl_bills" data-testid="bills-list"></div>';
     CBList.reset('bills'); /* the Received and the Issued tab are two lists: a search or an open row does not carry across */
-    CBList.mount($('bkl_bills'), {
-      key: 'bills',
-      t: tx,
-      rows: () => rowsAll,
-      id: (c) => c.chit_id,
-      columns: accBillCols(),
-      rowTid: (c) => 'bill-' + c.chit_id,
-      /* WX-O2C (2026-10-13): all five by default — the top-3-by-prio default hid the Bill no and the Date at 1366 beside empty space,
-         and the number is what a shopkeeper reads a bill by. Narrower containers still drop to cards (CBList). */
-      defaultCols: ['who', 'no', 'amount', 'date', 'step'],
-      /* a bill's row opens its sheet; its caret opens who took it and when */
-      onOpen: (c) => (c.books ? undefined : openChitSheet(c.chit_id)),
-      search: (c) => [c.counterparty_name, c.bill_no, c.manual_subject, c.auto_subject, (c.bill || {}).label, c.value].join(' '),
-      sorts: accBillSorts(),
-      next: accBillNext,
-      empty: accBillEmpty(booksSide)
-    });
+    list = accBillList(rowsAll, booksSide);
+    accBillTop(body, shownFolder, () => list, find);
+    if (find.words) list.search(find.words);
   } catch (failure) {
     body.innerHTML = bkErr(failure);
   }
