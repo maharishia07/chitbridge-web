@@ -182,7 +182,7 @@ const { VIEWS, BEHIND_PERIOD_END, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_
       await nav(p, 'daybook'); await p.waitForSelector('[data-testid^="db-entry-"]'); await p.waitForTimeout(250);
       const step = () => p.evaluate(() => { const c = document.querySelector('.cbl'); return c ? getComputedStyle(c).getPropertyValue('--cl-zebra').replace(/\s+/g, ' ').trim() : null; });
       const sv = await step();
-      ok(!!sv && sv !== 'transparent' && /9%/.test(sv), 'zebra: the Day book stripe is Strong by default - the ink mixed 9% into the card (' + sv + ')');
+      ok(sv === '#efe7d4', 'zebra: the Day book stripe is Strong by default - the drawing\'s warm stripe #efe7d4 on a light theme (' + sv + ')');
       await p.click('[data-testid="avatar"]'); await p.waitForSelector('[data-testid="stripes-off"]'); await p.click('[data-testid="stripes-off"]'); await p.waitForTimeout(150);
       const so = await step();
       ok(so === 'transparent', 'zebra: Off removes the Day book stripe (the one token is transparent)');
