@@ -987,6 +987,8 @@
     'Received, unpaid': 'பெறப்பட்டவை, செலுத்தப்படாதவை',
     'Issued, unpaid': 'வழங்கப்பட்டவை, செலுத்தப்படாதவை',
     'Customers are late with {money}': 'வாடிக்கையாளர்கள் {money} தாமதமாகத் தர வேண்டும்',
+    'Nothing can be sent from here for this bill. Copy the words, or use WhatsApp or Call.': 'இந்த பில்லுக்கு இங்கிருந்து எதையும் அனுப்ப முடியாது. சொற்களை நகலெடுக்கவும், அல்லது WhatsApp அல்லது அழைப்பைப் பயன்படுத்தவும்.',
+    'Copy the words': 'சொற்களை நகலெடு',
     'Customers owe you {money} net': 'வாடிக்கையாளர்கள் உங்களுக்கு {money} நிகரமாகத் தர வேண்டும்',
     'You owe suppliers {money} net': 'நீங்கள் சப்ளையர்களுக்கு {money} நிகரமாகத் தர வேண்டும்',
     'Day': 'நாள்',

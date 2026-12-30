@@ -125,7 +125,8 @@ function doCard(answer) {
 const doBox = (testId, href, name, amount, small) => '<a class="do-owe" data-testid="do-' + testId + '" href="' + href + '"><span>' + esc(name) + '</span><strong>' + esc(amount) + '</strong><small>' + small + '</small></a>';
 /** what one side owes, in the books' own total; a side not read, or not this seat's, is said in words */
 function doSideBox(testId, name, total) {
-  if (total && doHas(total.minor)) return doBox(testId, '#dues', name, doMoney(total.minor), [esc(tx('Open Dues')), ovHeldNote(total)].filter(Boolean).join(' · '));
+  const owed = ovStanding(total).minor;
+  if (total && doHas(owed)) return doBox(testId, '#dues', name, doMoney(owed), [esc(tx('Open Dues')), ovAheadNote(total, testId === 'owe'), ovHeldNote(total)].filter(Boolean).join(' · '));
   return doBox(testId, '#dues', name, total && total.why === 'cost hidden' ? tx('not shown for your access') : doUnread(), esc(tx('Open Dues')));
 }
 /** the figure on the return's box: all that is owed where an earlier return still is, else what this one comes to or gives back */

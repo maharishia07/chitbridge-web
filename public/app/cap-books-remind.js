@@ -1,7 +1,7 @@
 /* app/cap-books-remind.js — THE REMINDER FOR A BILL WITH NO MESSAGE THREAD (26 Dec 2026): the whole window, earlier contact on top, the words to change, WhatsApp and Call.
  * ID        BKS001
  * OWNER     cb-finance (the record and its privacy gate are CRM's: POST /crm/parties/:id/interactions; the history is its timeline)
- * OWNS      bkRemindPlain (the window) · bkRemindSay (read the bill again, record once, then WhatsApp or the call) · bkRemindHistory · bkRemindPromise (a promise to pay: the call outcome "Will pay") · bkRemindLeave
+ * OWNS      bkRemindPlain (the window) · bkRemindCopy (the words to the clipboard) · bkRemindSay (read the bill again, record once, then WhatsApp or the call) · bkRemindHistory · bkRemindPromise (a promise to pay: the call outcome "Will pay") · bkRemindLeave
  * CALLED BY cap-books.js bkRemindOpen, which loads this file the first time it is needed; a bill with a thread keeps the thread
  * FLOW      press Remind ──▶ this window ──▶ WhatsApp / Call ──▶ one record on the party (the server's privacy gate answers first) ──▶ the app on the phone
  * CARD      16-finance/cb-accounts
@@ -54,12 +54,30 @@ function bkRemindBody(target, words) {
     '<div data-testid="remind_for" style="margin-bottom:8px">' +
     esc(bkRemindForLine(target)) +
     '</div><div data-testid="remind_nothread">' +
+    '<p class="sub" data-testid="remind_nothread_why">' + esc(tx('Nothing can be sent from here for this bill. Copy the words, or use WhatsApp or Call.')) + '</p>' +
     '<div id="remind_history" data-testid="remind_history" aria-live="polite">' + esc(tx('Reading…')) + '</div>' +
     '<textarea data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' id="remind_words" data-testid="remind_draft" class="inp" rows="3" aria-label="' + esc(tx('Your reminder')) + '" style="width:100%;max-height:14em;overflow:auto" oninput="bkRemindGrow(this)">' + esc(words) + '</textarea>' +
-    '<div class="supacts" style="flex-wrap:wrap;gap:8px;margin-top:8px">' + bkRemindWhatsApp(target) + bkRemindCall(target.phone) + '</div>' +
+    '<div class="supacts" style="flex-wrap:wrap;gap:8px;margin-top:8px">' + bkRemindCopyButton() + bkRemindWhatsApp(target) + bkRemindCall(target.phone) + '</div>' +
     '<p id="remind_note" data-testid="remind_note" role="status" class="sub"></p>' +
     '<div id="remind_promise" class="supacts" style="margin-top:8px"><button type="button" data-cbsid="CMP009" class="btn" data-testid="remind_promise" onclick="bkRemindPromise()">' + esc(tx('Note a promise to pay')) + '</button></div></div>'
   );
+}
+/** the words can always be taken along, whatever is kept about the person; copying records nothing */
+function bkRemindCopyButton() {
+  return '<button type="button" data-cbsid="CMP009" class="btn" data-testid="remind_copy" onclick="bkRemindCopy()">' + esc(tx('Copy the words')) + '</button>';
+}
+/** to the clipboard; where the browser gives none, the words are selected and it says so */
+async function bkRemindCopy() {
+  var box = document.getElementById('remind_words');
+  if (!box) return;
+  try {
+    await navigator.clipboard.writeText(box.value);
+  } catch (failure) {
+    box.select();
+    return bkRemindNote(esc(tx('Select it and copy')));
+  }
+  REMIND.said = box.value;
+  bkRemindNote(esc(tx('Copied')));
 }
 /** the box grows with the words; past its most it scrolls */
 function bkRemindGrow(box) {

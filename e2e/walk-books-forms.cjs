@@ -66,7 +66,7 @@ function answer(r, seen) {
   if (p === '/api/books/trial-balance') return J(r, 200, TB);
   if (p === '/api/books/daybook') return J(r, 200, books.daybook([SALE], { currency: 'AUD', country: 'AU', from: u.searchParams.get('from') || '2026-07-01', to: u.searchParams.get('to') || '2026-11-16' }));
   if (/^\/api\/books\/ledger\//.test(p)) return J(r, 200, books.ledger(p.split('/').pop(), 'Cash on hand', [{ date: '2026-11-10', what: 'Counter sale', ref: 'SV/2026-27/000001', dr_minor: 123450, cr_minor: 0 }], { currency: 'AUD' }));
-  if (p === '/api/books/overview') { const o = example('GET /api/books/overview'); o.currency = 'AUD'; o.to_collect = { minor: 118000, parties: 1 }; return J(r, 200, o); }
+  if (p === '/api/books/overview') { const o = example('GET /api/books/overview'); o.currency = 'AUD'; o.to_collect = { minor: 118000, parties: 1, owed_minor: 118000, paid_ahead_minor: 0 }; return J(r, 200, o); }
   if (p === '/api/books/dues') return J(r, 200, books.dues([], { currency: 'AUD' }));
   if (p === '/api/books/returns') { const t = example('GET /api/books/returns'); ['needs', 'why', 'staggers', 'emirates'].forEach((k) => delete t[k]); t.periods = [t.period]; t.asked = { frequency: 'quarterly', simpler: true }; return J(r, 200, t); }
   if (p === '/api/books/may') return J(r, 200, books.may({ owner: !u.searchParams.get('acting') && !q.headers()['x-books-for'] }));

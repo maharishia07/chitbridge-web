@@ -957,7 +957,7 @@ function enPaintSaved(body, acts) {
     esc(no) +
     '</div>' + '<div class="en-why" style="border:0;margin-top:10px">' +
     esc(tx('It is now in the Day book, Ledgers and Trial balance.')) +
-    '</div>';
+    '</div>' + (saved.note ? '<div class="en-why" data-testid="en-saved-note">' + esc(saved.note) + '</div>' : ''); /* what the server says about this posting, e.g. why a note took no tax off the supplier */
   acts.innerHTML =
     '<button data-cbsid="SCR022-B07" class="en-btn" data-testid="en-reverse-now" onclick="enReverse(\'' +
     escJs(saved.entry_id || saved.id || '') +

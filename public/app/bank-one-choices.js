@@ -279,7 +279,7 @@ const BNO_PRESSES = [
   ['[data-bno-tickpost]', () => bnoPostTicked()],
   ['[data-bno-all]', () => bnoPostKeys(bnoFilled().map((item) => item.key))],
   ['[data-bno-transfers]', () => show('banktransfers')],
-  ['[data-bno-rate]', () => bnoRateGo()],
+  ['[data-bno-nogstin]', () => bnoSupplierNone()],
   ['[data-bno-rule]', (node) => bnoRuleOpen(node.getAttribute('data-bno-rule'))],
   ['[data-bno-suspense]', () => bkSuspenseOpen()],
   ['[data-bno-confirm]', (node) => bnoConfirm(node.getAttribute('data-bno-confirm'))],

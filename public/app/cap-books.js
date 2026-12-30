@@ -3111,14 +3111,14 @@ var BK_LT_OWE = { current_liabilities: 1, trade_creditors: 1, sundry_creditors: 
  * F-15: ONE grouping source with the statements. A ledger the pack files on a P&L line (pack `line`, e.g. Wages → "Employee benefits expense") is grouped under THAT line's
  * label, the same words the P&L prints; a liability the pack files under its liabilities groups sits in "What you owe". null = the code ranges above decide.
  */
-function bkLtPackGroup(code) {
+function bkLtPackGroup(code, role) {
   var pack = shopReg();
   if (!pack) return null;
-  var rec = [pack.ledgers, pack.expense_classes, pack.income_classes, pack.retired].reduce(function (found, list) { /* F-66: a retired code (wages 5100 → 6015) still resolves, under the pack's opex line */
-    return found || (list || []).filter(function (x) {
-      return String(x.code) === String(code);
-    })[0];
-  }, null);
+  var find = function (test) {
+    return [pack.ledgers, pack.expense_classes, pack.income_classes, pack.retired].reduce(function (found, list) { return found || (list || []).filter(test)[0]; }, null);
+  };
+  /* the ledger's role decides first: a row a later version added may stand at another number beside the shop's own ledger. F-66: a retired code (wages 5100 → 6015) still resolves by number */
+  var rec = (role && find(function (x) { return x.role === role; })) || find(function (x) { return String(x.code) === String(code) && !x.since_version; });
   if (!rec) return null;
   var line = rec.line && pack.presentation && pack.presentation.lines && pack.presentation.lines[rec.line];
   if (line && line.st === 'pl') return line.label;
@@ -3142,7 +3142,7 @@ function bkLtPlace(bands, item) {
     return;
   }
   var groups = BK_LT_GROUPS.filter((x) => x[2].test(code))[0],
-    title = bkLtPackGroup(code) || (groups ? groups[1] : 'Other');
+    title = bkLtPackGroup(code, item.role) || (groups ? groups[1] : 'Other');
   var groupRows = band.groups.filter((x) => x.title === title)[0];
   if (!groupRows) {
     groupRows = { title: title, accts: [] };
@@ -5355,10 +5355,10 @@ function bkBillStatus(row, onTab) {
     reasons.forEach(function (reason) {
       if (reason === 'overdue' && (!row.overdue || onTab !== 'needs')) return; /* ACC-412: the api's one overdue flag (billBands.overdue; false for a no-terms bill); else the Days overdue column says it */ /* the Days overdue column already says it */
       if (reason === 'no_terms' && onTab !== 'needs') return; /* the Due date cell says it, with the link that fixes it */
-      var word = { disputed: CB_SAID.dispute, query: '? Open query', held: '‖ On hold', no_tax_invoice: '⚠ No tax invoice', no_terms: 'No terms', overdue: 'Late' }[reason];
+      var word = { disputed: CB_SAID.dispute, query: '? Open query', held: '‖ On hold', overridden: 'Waits for the auditor', no_tax_invoice: '⚠ No tax invoice', no_terms: 'No terms', overdue: 'Late' }[reason] || 'needs a look';
       parts.push('<span class="optchip" data-b="why-' + reason + '" ' + warn + '>' + esc(tx(word)) + '</span>');
     });
-    if (parts.length > 2) parts.splice(2, parts.length - 2, '<span class="optchip" data-b="why-more" title="' + esc(reasons.map(function (r) { return tx(BK_NEED[r][0]); }).join(' · ')) + '">+' + (parts.length - 2) + '</span>'); /* one why-chip says the main reason; the rest are a count (the full list on hover) */
+    if (parts.length > 2) parts.splice(2, parts.length - 2, '<span class="optchip" data-b="why-more" title="' + esc(reasons.map(function (r) { return tx(BK_NEED[r] ? BK_NEED[r][0] : 'needs a look'); }).join(' · ')) + '">+' + (parts.length - 2) + '</span>'); /* one why-chip says the main reason; the rest are a count (the full list on hover) */
   }
   if (parts.length > 1 && row.status === 'unpaid') parts.shift(); /* "Unpaid" is every open bill: said only when nothing else is */
   return '<span class="bk-st" style="display:inline-flex;gap:4px;flex-wrap:nowrap">' + parts.join(' ') + '</span>';

@@ -990,6 +990,8 @@
     'Received, unpaid': 'Reçues, impayées',
     'Issued, unpaid': 'Émises, impayées',
     'Customers are late with {money}': 'Vos clients sont en retard de {money}',
+    'Nothing can be sent from here for this bill. Copy the words, or use WhatsApp or Call.': 'Rien ne peut être envoyé d’ici pour cette facture. Copiez le texte, ou utilisez WhatsApp ou l’appel.',
+    'Copy the words': 'Copier le texte',
     'Customers owe you {money} net': 'Vos clients vous doivent {money} net',
     'You owe suppliers {money} net': 'Vous devez aux fournisseurs {money} net',
     'Day': 'Jour',
