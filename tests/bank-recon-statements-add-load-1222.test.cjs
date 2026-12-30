@@ -67,6 +67,7 @@ const load = (box, name) => {
   const st = { console };
   st.window = st;
   st.tx = (s) => s;
+  st.cbRefusalSaid = (failure, words) => words; /* the shared refusal words, cb-words.js */
   st.bkQuiet = (w) => log2.quiet.push(w);
   st.bkstE = (s) => String(s).replace(/</g, '&lt;');
   st.BANK_PAGE = { accts: [{ code: 7, currency: 'inr' }] };

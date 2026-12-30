@@ -2,7 +2,7 @@
  * HAND CASE (business run L8): A$75.00 parked on 2 Oct (1500 21,491.00, 2900 75.00 Cr, difference 0). The api answers suspense_caveat { words: "Includes A$75.00 of unreconciled items in suspense (2900): 1 item, oldest 2026-10-02. ...", items: [{ date: 2026-10-02, amount_minor: 7500 }] }.
  * The signed line draws "Reconciled with exceptions" and the SERVER's words, wearing BKS014-N30; with no caveat (null) nothing is drawn; the sign-off reply and the log both feed it; the words are escaped.
  * November (view from 2026-11-01): the October park reads "A$75.00 brought forward from October"; a park of this month is not "brought forward"; October itself brings nothing forward.
- * The trial balance's bank line draws the same words under BKS004-P02. */
+ * The trial balance's bank line no longer carries the words (decided 28 Dec 2026). */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const app = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8');
@@ -37,13 +37,13 @@ t('November: the October park reads brought forward from October; a park of this
   const h = draw();
   assert.ok(h.indexOf('data-testid="bank-caveat-forward">A$75.00 brought forward from October<') > 0 && h.indexOf('A$10.00') < 0, h);
 });
-t('the trial balance line draws the same words and the same brought-forward line, under its own code', () => {
+/* Athi, 28 Dec 2026: what is in Suspense is answered on its own ledger, so the trial balance's bank line no longer carries these words */
+t('the trial balance line draws the account and no Suspense words (28 Dec 2026)', () => {
   const caveat = { words: WORDS, items: [{ date: '2026-10-02', amount_minor: 7500, side: 'cr' }], brought_forward: [{ month: '2026-10', amount_minor: 7500, side: 'cr' }] };
   const line = { account_id: 'u2', code: '1500', name: 'Bank', currency: 'AUD', state: 'reconciled', period_to: '2026-11-30', statement_minor: 100, suspense_caveat: caveat };
   const opts = { money: (n) => money(n), day: (d) => d, tx: (s) => s, txf: fill, codes: { note: 'N', open: 'O', at: 'A', caveat: 'BKS004-P02' }, ids: 'x_' };
   const h = ctx.CBBankTbLine.html([line], opts);
-  assert.ok(h.indexOf('data-cbsid="BKS004-P02"') > 0 && h.indexOf('brought forward from October') > 0 && h.indexOf(WORDS) > 0, h);
-  assert.ok(ctx.CBBankTbLine.html([Object.assign({}, line, { suspense_caveat: null })], opts).indexOf('bk-caveat') < 0, 'no caveat, nothing drawn');
+  assert.ok(h.indexOf('data-testid="bv-tb-bank-u2"') > 0 && h.indexOf('brought forward from October') < 0 && h.indexOf(WORDS) < 0 && h.indexOf('bk-caveat') < 0, h);
 });
 t('the page never adds: old items with brought_forward null (or absent) draw no brought-forward line, never A$0.00', () => {
   [null, undefined].forEach((bf) => { set({ words: WORDS, items: [{ date: '2026-10-02', amount_minor: 7500, side: 'cr' }], brought_forward: bf }, '2026-11-01'); const h = draw(); assert.ok(!/brought forward|A\$0\.00/.test(h) && h.indexOf(WORDS) > 0, h); });

@@ -1,7 +1,8 @@
-/* app/cap-bank-rules-post.js — RULES THAT POST BY THEMSELVES (requirement 7): the switch of one rule, and the one call made when a statement is opened.
+/* app/cap-bank-rules-post.js — RULES THAT POST BY THEMSELVES (requirement 7): the switch of one rule, and the calls made when a statement is opened.
  * OWNS      bkrpCell(row) · bkrpButton(row) (the Bank rules page) · bkrpAsk / bkrpOn / bkrpOff · bkrpRun() (after a statement is read)
  * CALLED BY cap-bank-rules-page.js (the row) · cap-bank.js (bankRun, once the statement is painted)
- * FLOW      statement read ──▶ the lines not yet in the books, as facts ──▶ POST /bank/rules/post ──▶ the books decide ──▶ read again, say what posted and what waits
+ * FLOW      statement read ──▶ the lines not yet in the books, as facts ──▶ POST /bank/rules/post, 200 to a call, stopping at a refusal ──▶ the books decide ──▶ read again, say what posted and what waits
+ *           and, on the rules page, bkrpList: what the rules posted, a page at a time (GET /bank/rules?posted=1), each with Undo (the one Reverse, enReverse)
  * ⭐ THE PAGE DECIDES NOTHING: which line posts, to what and whether it waits is the server's answer. Nothing runs unless a person has the statement open.
  * ID        BKS029
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -17,8 +18,8 @@ const bkrpCan = (row) => !!BANK_RULES.posting && !row.general && row.side === 'o
 /** what the rule does, in words: recorded figures only */
 function bkrpWords(row) {
   if (!row.on) return tx('Switched off');
-  if (!row.posts) return tx('Suggests, a person accepts');
-  return txf('Posts by itself up to {amount}', { amount: bkMoney(row.posts.limit_minor, bkCur()) }) + (row.posted != null ? ' · ' + txf('posted by this rule: {n}', { n: row.posted }) : '');
+  if (!row.posts) return tx('Suggests');
+  return txf('Posts up to {amount}', { amount: bkMoney(row.posts.limit_minor, bkCur()) }); /* short: the column is narrow; how many it posted is under "Posted by rules" */
 }
 function bkrpButton(row) {
   if (!bkrpCan(row) || !row.on) return '';
@@ -39,7 +40,7 @@ function bkrpAsk(id) {
 async function bkrpOn(id) {
   const box = document.getElementById('bkrp_limit');
   const limit = box ? CBMoney.toMinor(box.value.replace(/,/g, ''), bkCur()) : null;
-  if (!(limit > 0)) return toast(tx('Say the most one line may be.'));
+  if (!(limit > 0)) return toast(CBBankWords.say('mostOnePayment'));
   closeModal();
   await bkwSend({ act: 'post_on', id, limit_minor: limit });
 }
@@ -55,16 +56,18 @@ function bkrpLines(pairing) {
 }
 /** what the books answered, above the statement */
 function bkrpSay(reply, lines) {
+  const many = lines.length > BKRP_CALL; /* more than one call: how far it got is said, posted or not */
   const out = document.getElementById('bk_out');
   if (!out || !out.parentNode) return;
   const old = document.getElementById('bkrp_note');
   if (old) old.remove();
-  if (!reply.posted.length && !reply.waits.length) return;
+  if (!many && !reply.posted.length && !reply.waits.length) return;
   const byRef = new Map(lines.map((line) => [line.ref, line]));
   const note = document.createElement('div');
   note.id = 'bkrp_note';
   note.setAttribute('data-testid', 'bkp-note');
-  note.innerHTML = (reply.posted.length ? '<p>' + esc(txf('Posted by your rules: {n}', { n: reply.posted.length })) + '</p>' : '') +
+  const sum = many ? '<p data-testid="bkp-note-sent">' + esc(txf('Sent {sent} of {total} lines: {posted} posted, {waits} waiting', { sent: reply.sent, total: lines.length, posted: reply.posted.length, waits: reply.waits.length })) + '</p>' : '';
+  note.innerHTML = sum + (reply.posted.length ? '<p>' + esc(txf('Posted by your rules: {n}', { n: reply.posted.length })) + '</p>' : '') +
     reply.waits.map((wait) => { const line = byRef.get(wait.ref) || {}; return '<p class="pe-note">' + esc([line.date ? bkDate(line.date) : '', line.description, tx(wait.why)].filter(Boolean).join(' · ')) + '</p>'; }).join('');
   out.parentNode.insertBefore(note, out);
 }
@@ -83,18 +86,70 @@ async function bkrpReadAgain() {
 }
 /** may anything post by itself here: not for the read-only seat, only where the book posts and one rule is switched on */
 const bkrpAnyPosts = () => !bkbReadOnly() && !!BANK_RULES.posting && (BANK_RULES.conditions || []).some((rule) => rule.posts && rule.on);
+/** the most lines one call may carry (the server refuses more) */
+const BKRP_CALL = 200;
+/** the lines to the server, a call at a time, until one is refused → { posted, waits, sent, refused } */
+async function bkrpSend(lines, refs) {
+  const done = { posted: [], waits: [], sent: 0, refused: null };
+  for (let at = 0; at < lines.length; at += BKRP_CALL) {
+    const part = lines.slice(at, at + BKRP_CALL);
+    try {
+      const reply = await api('booksBankRulesPost', { body: { account: bkshRefAccount(), currency: bkCur(), lines: part, statement_refs: refs } });
+      done.posted.push(...reply.posted);
+      done.waits.push(...reply.waits);
+    } catch (failure) {
+      done.refused = failure;
+      if (!bkQuiet('bank-rules-post', failure)) toast(cbRefusalSaid(failure, (failure && failure.detail) || tx('Your rules could not post.')));
+      break;
+    }
+    done.sent += part.length;
+  }
+  return done;
+}
 /** after a statement is read: let the switched-on rules post; an auditor never asks */
 async function bkrpRun() {
   if (!bkrpAnyPosts()) return;
   const pairing = typeof bkshPairing === 'function' ? bkshPairing(BANK_PAGE.parsed.lines) : {};
   const lines = bkrpLines(pairing);
   if (!lines.length) return;
-  let reply;
+  const done = await bkrpSend(lines, pairing.line_refs.filter(Boolean).slice(0, 2000));
+  if (done.posted.length) await bkrpReadAgain();
+  bkrpSay(done, lines);
+}
+
+/* what the rules posted: one page of the server's record, under the figures of the rules page */
+const BKRP_PAGE = 20;
+/** one entry a rule posted: its day, figure, the rule in words, who switched it on, and Undo (the one Reverse) */
+function bkrpRunRow(run, page) {
+  const rule = (BANK_RULES.conditions || []).filter((one) => one.id === run.rule_id)[0];
+  const undo = run.reversed ? esc(tx('Undone'))
+    : typeof bkbReadOnly === 'function' && bkbReadOnly() ? ''
+      : '<button data-cbsid="CMP005" type="button" class="btn" data-testid="bkrp-undo" data-id="' + esc(run.entry_id) + '" data-no="' + esc(run.entry_no || '') + '" data-page="' + page + '" onclick="bkrpUndo(this)">' + esc(tx('Undo')) + '</button>';
+  return '<tr data-testid="bkrp-run"><td>' + esc(bkDate(run.date)) + '</td><td>' + esc(bkMoney(run.amount_minor, run.currency)) + '</td><td>' + esc(rule ? bkwWhenWords(rule.when) : tx('A deleted rule')) + '</td>' +
+    '<td>' + esc(run.allowed_by_name || '') + '</td><td>' + undo + '</td></tr>';
+}
+/** the page of the list, with the way to the pages before and after it */
+function bkrpListHtml(found) {
+  if (!found.rows.length) return '<p data-testid="bkrp-none">' + esc(tx('No rule has posted yet.')) + '</p>';
+  const move = (page, testid, words) => '<button data-cbsid="CMP005" type="button" class="btn" data-testid="' + testid + '" data-page="' + page + '" onclick="bkrpList(Number(this.dataset.page))">' + esc(words) + '</button>';
+  const heads = [tx('Date'), tx('Amount'), tx('Rule'), tx('Switched on by'), ''];
+  return '<div style="overflow:auto"><table class="bkw-list"><tr>' + heads.map((head) => '<th>' + esc(head) + '</th>').join('') + '</tr>' + found.rows.map((run) => bkrpRunRow(run, found.page)).join('') + '</table></div>' +
+    '<p>' + (found.page > 1 ? move(found.page - 1, 'bkrp-newer', tx('Newer')) + ' ' : '') + (found.page * found.limit < found.total ? move(found.page + 1, 'bkrp-older', tx('Older')) : '') + '</p>';
+}
+/** read one page and draw it; a failed read is said, never an empty list */
+async function bkrpList(page) {
+  const box = document.getElementById('bkrp_list');
+  if (!box) return;
   try {
-    reply = await api('booksBankRulesPost', { body: { account: bkshRefAccount(), currency: bkCur(), lines: lines.slice(0, 200), statement_refs: pairing.line_refs.filter(Boolean).slice(0, 2000) } });
+    const answer = await api('booksBankRules', { query: { posted: 1, page: page || 1, limit: BKRP_PAGE } });
+    if (!answer.posted_runs) throw new Error('no list in the answer');
+    box.innerHTML = bkrpListHtml(answer.posted_runs);
   } catch (failure) {
-    return bkQuiet('bank-rules-post', failure) || toast(cbRefusalSaid(failure, (failure && failure.detail) || tx('Your rules could not post.')));
+    bkQuiet('bank-rules-posted', failure);
+    box.innerHTML = '<p class="pe-warn" role="status" data-testid="bkrp-failed">' + esc(cbRefusalSaid(failure, tx('What the rules posted could not be read.'))) + '</p>';
   }
-  if (reply.posted.length) await bkrpReadAgain();
-  bkrpSay(reply, lines);
+}
+function bkrpUndo(button) {
+  const page = Number(button.dataset.page);
+  enReverse(button.dataset.id, button.dataset.no, false, () => bkrpList(page));
 }

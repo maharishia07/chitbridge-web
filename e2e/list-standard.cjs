@@ -43,9 +43,6 @@ const EXCEPTIONS = {
   'app/cap-books-plcols.js::plcTable': 'P&L by period: a financial statement read top to bottom, fixed period order + total column; Athi 10 Dec',
   'app/cap-books.js::bkBsHeadHTML': 'the BALANCE SHEET on screen (assets, liabilities, equity with a check line): a statement, like bkTable. (Athi 17 Nov)',
   'app/bank-flow.js::bflYearHtml': 'STATEMENTS BY MONTH: a fixed grid, one column per month of the year in calendar order, each cell the sign-off state of that month; read across as a calendar, the months are never sorted, hidden or resized.',
-  'app/bank-flow.js::bflHomeHtml': "until cut 2: Bank lists on the shared list (branch feat/bank-lists2-rules-1227), Athi's yes 28 Dec 2026",
-  'app/bank-flow-pick.js::bflPickHtml': "until cut 2: Bank lists on the shared list (branch feat/bank-lists2-rules-1227), Athi's yes 28 Dec 2026",
-  'app/bank-flow-views.js::bflAnsweredHtml': "until cut 2: Bank lists on the shared list (branch feat/bank-lists2-rules-1227), Athi's yes 28 Dec 2026",
   'app/books-print.js::sheetHTML': 'the PAPER copy of the trial balance and balance sheet (BKS034): every row of the statement on screen, never shown on screen, nothing to sort or resize. (the owner 25 Dec)',
   'app/books-bs-form.js::headRow':'the same BALANCE SHEET statement in its new form (two dates, change, %): a statement with total lines, read top to bottom, like bkBsHeadHTML. (the owner 25 Dec)',
   'app/cap-books-lock.js::bkLockRowsPaint': 'the 12-MONTH lock calendar: one fixed row per month of the year in calendar order. Not a list a person sorts or resizes. (Athi 17 Nov)',
@@ -87,6 +84,14 @@ const DEBT = {
   'offer-lab-next.html::paintPriceOvBody': 'Lab: a price-override input grid', 'offer-lab-next.html::g3': 'Lab: a preview table',
   'offer-lab-next.html::cartPreviewHTML': 'Lab: the cart preview table', 'offer-lab-next.html::outLine': 'Lab: an output table', 'offer-lab-next.html::outQty': 'Lab: an output table',
   'app/product-lab-page-views.js::paintRows': 'Lab: the product table (inputs per row)', 'app/product-lab-page-views.js::paintReview': 'Lab: the review table', 'app/chart-draw-calendar.js::headRow': 'the weekday initials over a month grid: seven fixed columns of a calendar, nothing to sort, resize or hide (SPEC-group-calendar)', 'app/screen-gallery-page.js::paintMatrix': 'Lab: the gallery layout matrix, a fixed static grid of parts by layout (moved out of screen-gallery.html unchanged)',
+  /* Athi's yes of 30 Dec 2026, until 31 Jan 2027 (RG-KEEP-HEADS): the twelve drawn tables of the Bank one screen and the drawn book pages keep their own heads until they move to the shared list */
+  'app/bank-one-line.js::bnoLineHtml': 'Bank one screen: an opened line', 'app/bank-one-line.js::bnoEntryHtml': 'Bank one screen: the entry a line makes',
+  'app/bank-one.js::bnoListHtml': 'Bank one screen: the lines of a month', 'app/books-bs-drawn.js::headHTML': 'balance sheet, drawn page', 'app/books-pl-drawn.js::headHTML': 'profit and loss, drawn page',
+  'app/books-tb-drawn.js::headHTML': 'trial balance, drawn page', 'app/books-daybook-drawn.js::table': 'Day book, drawn page', 'app/books-ledgers-views.js::sView': 'Ledgers, drawn page',
+  'app/books-entry-box.js::html': 'the opened entry box', 'app/books-entry-fix.js::formHtml': 'the form that corrects an entry', 'app/books-returns-over.js::tableHTML': 'the tax return compared',
+  'app/books-bank-over.js::tableHTML': 'bank money compared',
+  /* the same row and the same end date, 31 Jan 2027: rows open in the shared box, rules are dragged into their order */
+  'app/bank-transfers-page.js::bxtDraw': 'Transfers between own accounts', 'app/cap-bank-rules-list.js::bkpRowsHtml': 'Bank rules',
 };
 
 /* ── the scan ── */
@@ -219,7 +224,7 @@ else say('  ✓ the ledger and statement tables (.bktab) carry the same stripe')
   if (!band) { fails++; say('  ✗ app/list-ctl.js: a group heading is no longer a tinted upper-case band with indented rows and a fold (aria-expanded).'); } else say('  ✓ a group heading is a tinted band (token, upper-case title), its rows are indented, and it folds');
 }
 {
-  const rawStripe = scope().filter((f) => /\.html$|\.js$/.test(f) && !/list-ctl\.js$|cap-books\.js$/.test(f)).filter((f) => /(tr|\.cbl-row|\.cbl-lrec)[^{}]*:nth-(child|of-type)\((even|odd|2n)/.test(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/var _AI_MDCSS\s*=\s*'.*';/, '')));   /* the AI answer's own markdown stylesheet is rendered content, not a list */
+  const rawStripe = scope().filter((f) => /\.html$|\.js$/.test(f) && !/list-ctl(-css)?\.js$|cap-books\.js$/.test(f)).filter((f) => /(tr|\.cbl-row|\.cbl-lrec)[^{}]*:nth-(child|of-type)\((even|odd|2n)/.test(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/var _AI_MDCSS\s*=\s*'.*';/, '')));   /* the AI answer's own markdown stylesheet is rendered content, not a list */
   rawStripe.forEach((f) => { if (/accounts\.html$/.test(f)) return; fails++; say('  ✗ ' + f + ' paints a stripe of its own — the unit and cap-books.js own it (accounts.html only keeps it on the phone card, from the same token).'); });
 }
 

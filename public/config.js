@@ -3,7 +3,12 @@
  *
  * Every page loads this first and reads `window.CB_API` — CBShell.apiBase(), app.html's stage ladder, the stand-alone pages, the
  * counter (till.html) and the shop screen (promo.html). The value below is the production api, because Vercel serves this file as
- * it is. Any other deploy WRITES this file when it starts, from CB_API_BASE (the web image: deploy/40-cb-api-base.sh). On a shop PC
+ * it is.
+ *
+ * window.CB_BOOKS_DRAWN = true   the books pages as drawn (Ledgers, Day book, profit and loss, trial balance, balance sheet) are the default
+ *                                and "Older view" can be chosen (app/books-view-door.js). Not set here: every site opens the pages of today.
+ *                                A trial copy sets it by adding that line to its own /config.js.
+ * Any other deploy WRITES this file when it starts, from CB_API_BASE (the web image: deploy/40-cb-api-base.sh). On a shop PC
  * the counter program (till.js) serves its own /config.js from connector.json instead.
  * e2e/guard-static.cjs fails on a *.railway.app / *.vercel.app address anywhere else in the site.
  */

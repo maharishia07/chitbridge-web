@@ -106,6 +106,8 @@
     sum.added = Math.max(0, sum.added - held); /* sum-ok: a count of held lines, not money */
     sum.failed = Math.max(0, sum.failed - asking); /* sum-ok: a count of lines, not money */
     if (asking) sum.asking = asking;
+    var repeated = todo.filter(function (item) { return preview.results[item.key].ok && preview.results[item.key].duplicate; }).length; /* sum-ok: a count of lines the server said it already had */
+    if (repeated) sum.repeated = repeated;
     return sum;
   }
   var BUSY_TRIES = 5, BUSY_WAIT_MAX_S = 30; /* FIN-210 B8 */

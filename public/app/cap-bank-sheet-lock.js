@@ -1,5 +1,5 @@
 /* app/cap-bank-sheet-lock.js — the Bank view's LOCKED MONTH capability: the notice under the band for each locked month, Post in the next open month, Reopen with a reason. Split out of cap-bank-sheet.js, code moved verbatim; nothing is worked out here, the month rows and who may are the server's.
- * OWNS      bkshMonthRows · bkshReadMonths · bkshLockGroups · bkshLockNotice · bkshLockRepaint · bkshLockMove · bkshReopen · bkshReopenGo · (ACC-461) bkshAfterPost · bkshGuessAdd · bkshPostLine (the ONE single-line post) · bkshGuessPost
+ * OWNS      bkshMonthRows · bkshReadMonths · bkshLockGroups · bkshLockNotice · bkshLockRepaint · bkshLockMove · bkshReopen · bkshReopenGo · (ACC-461) bkshNoteAdded · bkshAfterPost · bkshGuessAdd · bkshPostLine (the ONE single-line post) · bkshGuessPost
  * CALLED BY public/accounts.html (script tag, before cap-bank-sheet.js); cap-bank-sheet.js and cap-bank.js call it at run time (bkshLockNotice, bkshReadMonths, bkshAfterPost, bkshGuessAdd); its functions are global
  * FLOW      bankSheetOpen (cap-bank-sheet.js) → bkshReadMonths → bkshLockNotice (the band's notice) → bkshReopen / bkshLockMove → bkshLockRepaint
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -43,6 +43,7 @@ function bkshLockRepaint() {
   if (typeof bkshTodo === 'function') bkshTodo();
   if (BANK_PAGE.lines) BANK_PAGE.lines.refresh();
   if (BKSH.ui && bkshEl('bks_lines')) bkshPaint();
+  if (typeof bnoAgain === 'function') bnoAgain();
 }
 /** "Post in October instead" (on) or take it back (off) */
 function bkshLockMove(key, on) {
@@ -82,6 +83,27 @@ async function bkshReopenGo(key) {
 /* ── ACC-461 · ADD AS GUESSED: the sheet's follow-ups after a post, and the one press that adds a SURE match ───────────────────────────────────────────────────────────────────────
  * The quick add builds no post and no body: it asks first (the native confirm: Cancel and Escape are the way out, nothing is sent), then calls the sheet's own only(key) + postReady, the call the Add button makes.
  * An added line is a normal books entry: it is taken back the way any added line is; no undo of its own. BKSH.posting is the one double-press guard (the Add button's own). The sentence and the button are drawn by bank-preview-ui-asks.js (sureBox). */
+/**
+ * BNK-new-10: the lines the owner just added from the sheet were CONFIRMED by the owner (the press named what it reached), so each is accepted as it comes back matched: the accept mark names the entry
+ * it made, and the bank log no longer lists it as posted-not-accepted. The refs added in this sheet session are remembered here; nothing is accepted that the sheet did not post.
+ */
+function bkshNoteAdded() {
+  const results = (BKSH.ctl && BKSH.ctl.view().results) || {},
+    items = (BKSH.ctl && BKSH.ctl.view().items) || [];
+  BKSH.added = BKSH.added || {};
+  BKSH.movedAdded = BKSH.movedAdded || {};
+  items.forEach((item) => {
+    if (item.moveTo && results[item.key] && results[item.key].ok && results[item.key].entry_no) BKSH.movedAdded[item.key] = results[item.key].entry_no; /* posted in the next open month: its own accept mark names it below */
+  });
+  bkshBook().postedLocal = bkshBook().postedLocal || {};
+  bkshKeepTaught(items, results);
+  Object.keys(results).forEach((ref) => {
+    if (results[ref] && results[ref].ok && !results[ref].held) {
+      BKSH.added[ref] = true;
+      if (results[ref].entry_no) bkshBook().postedLocal[ref] = results[ref].entry_no;
+    }
+  });
+}
 /** after lines were posted (the Add press and the quick add of a sure match, ONE function): note them, read the books and the rail again so the Bank view repaints, accept the owner's own adds, project again */
 async function bkshAfterPost() {
   bkshNoteAdded();
@@ -91,7 +113,7 @@ async function bkshAfterPost() {
   BKSH.ctl.answer('ledger_read', Date.now()); /* projects again over the books just read */
 }
 /** the ONE sentence for an add that broke part-way (the Add press and the quick add say it alike) */
-const bkshSayAddFailed = () => bkshSay(tx('Could not finish adding. Nothing more was sent. Open the Bank view again to see what was added.'), false);
+const bkshSayAddFailed = () => bkshSay(CBBankWords.say('addBroke'), false);
 /** SPD-1223: the controller's items by key, made once per items array (the controller makes a new array when it projects again, so the index is never stale): 2,000 lines asked a 2,000-long scan each (1.1 s self, 2.2 s with its callers); the first item of a key wins, as the scan did */
 const BKSH_BY_KEY = new WeakMap();
 function bkshItemByKey(items) {

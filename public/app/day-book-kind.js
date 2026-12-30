@@ -119,6 +119,10 @@ function dayBookNarration(entry) {
     day = typeof CBLocale !== 'undefined' && CBLocale && CBLocale.date ? CBLocale.date(found[2]) : found[2];
   return say('Bank statement') + ' ' + day + found[3];
 }
+/** a line's short words where the date has its own place: the bank's own words without "Bank statement <date>:" and without the numbers a correction writes before them (the whole stays on hover) */
+function dayBookBankWords(words) {
+  return String(words || '').replace(/^(Correction of \S+ \(reversed by \S+\): )+/, '').replace(/^Bank statement [^:]{6,30}: /, '');
+}
 /** the entry's own word: a walk-in day and a receipt say theirs, else its narration, what or event type */
 function dayBookHeadWord(entry, source) {
   var say = typeof tx === 'function' ? tx : function (word) { return word; };

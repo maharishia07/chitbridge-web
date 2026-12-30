@@ -30,7 +30,7 @@ const J = C.json;
 const TODAY = require('./lib/today.cjs').TODAY; /* the shop's own day (Asia/Kolkata, or CB_TODAY), never the UTC day: UTC is a day behind from 18:30Z (tzsweep) */ const { pageText } = require('./lib/page-text.cjs');
 const SCREENS_ONLY = !!process.env.CBA_SCREENS_ONLY;   /* e2e/screen-read-accounts.cjs: stop after the views and their reads */
 const SL = require('./lib/screen-log.cjs').hook(SCREENS_ONLY ? 'screen-read-accounts' : 'cb-accounts');   /* the screen log (MNT-43): a check that READ a value on a whole screen, named by its code */
-const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, claims, route } = require('./lib/cb-accounts-standin.cjs');
+const { VIEWS, BEHIND_PERIOD_END, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, claims, route } = require('./lib/cb-accounts-standin.cjs');
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -71,9 +71,9 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     const t = await p.evaluate(() => document.body.innerText);
     ok(!/accounting|books of account/i.test(t), where + ': "accounting" / "books of account" appear nowhere');
   };
-  const nav = async (p, id) => { const b = p.locator('[data-testid="acc-nav-' + id + '"]'); if (p.viewportSize().width < 600 && !(await b.isVisible())) await b.dispatchEvent('click'); else await b.click(); };   /* a phone's rail keeps its folded groups' buttons hidden: the click is sent to the button the way the menu does */
-  /* F-54: a window under 820 px high opens only the open view's group (Books holds Ledgers): open it first when the button is hidden */
-  const openLedgers = async (p) => { await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { state: 'attached', timeout: 15000 }); if (p.viewportSize().width < 600) return nav(p, 'ledgers'); /* the phone's Menu is closed: the click goes to the button the way the menu does */ if (!(await p.locator('[data-testid="acc-nav-ledgers"]').isVisible())) await p.click('[data-testid="acc-grp-books"]'); await p.click('[data-testid="acc-nav-ledgers"]'); };
+  const nav = async (p, id) => { if (BEHIND_PERIOD_END.some(([view]) => view === id)) return p.evaluate((view) => { location.hash = '#' + view; }, id); const b = p.locator('[data-testid="acc-nav-' + id + '"]'); if (p.viewportSize().width < 600 && !(await b.isVisible())) await b.dispatchEvent('click'); else await b.click(); };   /* a page behind Period end has no button: opened at its own address. A phone's rail keeps its folded groups' buttons hidden: the click is sent to the button the way the menu does */
+  /* F-54: a window under 820 px high opens only the open view's group (Accounts holds Ledgers): open it first when the button is hidden */
+  const openLedgers = async (p) => { await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { state: 'attached', timeout: 15000 }); if (p.viewportSize().width < 600) return nav(p, 'ledgers'); /* the phone's Menu is closed: the click goes to the button the way the menu does */ if (!(await p.locator('[data-testid="acc-nav-ledgers"]').isVisible())) await p.click('[data-testid="acc-grp-accounts"]'); await p.click('[data-testid="acc-nav-ledgers"]'); };
   /* Dues · Month lock · Packs, looked at on a laptop and at 390 px (PR: ledger panels): at most three columns, nothing cut off, no sideways scroll */
   async function panelShots(p, tag, w) {
     await nav(p, 'dues'); await p.waitForSelector('[data-testid="duesrow-list"] .lhead', { state: 'attached' }); await p.waitForTimeout(350);
@@ -117,15 +117,15 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     ok(JSON.stringify(labels) === JSON.stringify(VIEWS.map((v) => v[1])), 'the sidebar lists every view, in the menu\'s order: ' + labels.join(' · '));
     ok(await p.evaluate(() => document.querySelector('.titlebar') && getComputedStyle(document.querySelector('.titlebar')).position === 'sticky' && getComputedStyle(document.querySelector('#shell')).position === 'sticky'), 'the frame and the title row are pinned');
     ok(await p.locator('[data-testid="shell-header"]').count() === 1 && await p.locator('[data-testid="shell-home"]').count() === 1 && await p.locator('.home,[data-testid="acc-home"]').count() === 0 && await p.locator('.cbav-btn').count() === 1, 'SHELL-ONE: the frame is the one header — one shell header, one ⌂ Home, no Home of the page\'s own, one avatar');
-    /* the menu's groups (Athi, 2026-10-03): To do alone, then Books · Every day · Period end · Setup, each folds; the header's line is level with the brand's */
+    /* the menu's groups (Athi, 2026-12-29): To do alone, then Bank · Accounts · Outstandings · Period end · (the two pages about the business) · Setup · Utilities, each folds; the header's line is level with the brand's */
     const grps = await p.$$eval('#nav .nav-grp', (g) => g.map((x) => x.textContent.trim()));
-    ok(JSON.stringify(grps) === JSON.stringify(['Books', 'Outstandings', 'Period end', 'Setup']), 'the menu is grouped: ' + grps.join(' · '));
-    ok(await p.$$eval('#nav .nav-sec', (s) => s[1] && Array.from(s[1].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'bank,bankrules,daybook,ledgers,tb,pl,bs,compare', 'Books holds Bank first, then Bank rules, Day book → Balance sheet, Parallel run'); ok(await p.$$eval('#nav .nav-sec', (s) => s.length && !s[s.length - 1].querySelector('.nav-grp') && Array.from(s[s.length - 1].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'overview,risk', 'How we are doing and Risk & Compliance stand last, with no heading of their own');
-    ok(await p.$$eval('#nav .nav-sec', (s) => s[2] && Array.from(s[2].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'dues,bills,cheques', 'A1: Outstandings holds Dues (both sides on one page) · Bills · Cheques');
+    ok(JSON.stringify(grps) === JSON.stringify(['Bank', 'Accounts', 'Outstandings', 'Period end', 'Setup', 'Utilities']), 'the menu is grouped: ' + grps.join(' · '));
+    ok(await p.$$eval('#nav .nav-sec', (s) => s[1] && Array.from(s[1].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'bank,banktransfers,bankrules', 'Bank holds Bank first, then Transfers and Bank rules'); ok(await p.$$eval('#nav .nav-sec', (s) => s[2] && Array.from(s[2].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'daybook,ledgers,tb,pl,bs', 'Accounts holds Day book to Balance sheet'); ok(await p.$$eval('#nav .nav-sec', (s) => s[5] && !s[5].querySelector('.nav-grp') && Array.from(s[5].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'overview,risk', 'How we are doing and Risk & Compliance stand after Period end, with no heading of their own'); ok(await p.$$eval('#nav .nav-sec', (s) => s[7] && Array.from(s[7].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'movein,opening,compare,rates,packs', 'Utilities stands last');
+    ok(await p.$$eval('#nav .nav-sec', (s) => s[3] && Array.from(s[3].querySelectorAll('.nav-btn')).map((b) => b.dataset.view).join(',')) === 'dues,bills,cheques', 'A1: Outstandings holds Dues (both sides on one page) · Bills · Cheques');
     ok(await p.locator('[data-testid="acc-nav-waiting"]').count() === 0 && await p.locator('[data-testid="acc-nav-dues"]').count() === 1, 'A1: Waiting is no longer a menu item; Dues is one again, under Outstandings (ACC-175)');
-    await p.click('[data-testid="acc-grp-setup"]');
-    ok(await p.locator('[data-testid="acc-nav-packs"]').isHidden() && await p.getAttribute('[data-testid="acc-grp-setup"]', 'aria-expanded') === 'false', 'a group folds');
-    await p.click('[data-testid="acc-grp-setup"]');
+    await p.click('[data-testid="acc-grp-utilities"]');
+    ok(await p.locator('[data-testid="acc-nav-packs"]').isHidden() && await p.getAttribute('[data-testid="acc-grp-utilities"]', 'aria-expanded') === 'false', 'a group folds');
+    await p.click('[data-testid="acc-grp-utilities"]');
     ok(await p.locator('[data-testid="acc-nav-packs"]').isVisible(), 'and opens again');
     { const hb = await p.evaluate(() => [document.querySelector('.brand').getBoundingClientRect().bottom, document.querySelector('[data-testid="shell-header"]').getBoundingClientRect().bottom].map(Math.round));
       ok(hb[0] === hb[1], 'the header\'s line is level with the brand\'s (' + hb.join(' / ') + ')'); }
@@ -142,11 +142,12 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     await p.locator('[data-testid="cols-menu-daybook-rows"]').screenshot({ path: path.join(__dirname, 'shots', 'cb-accounts-cols-open.png') }).catch(() => {});
     await openCols(p, 'daybook-rows');
 
-    for (const [id, label, sel] of VIEWS) {
+    for (const [id, label, sel] of VIEWS.concat(BEHIND_PERIOD_END)) {
       await nav(p, id);
       const seen = await p.waitForSelector(sel, { timeout: 8000 }).then(() => true, () => false);
       ok(seen, 'the sidebar opens ' + label + ' — its own screen paints (' + sel + ')');
-      ok(await p.evaluate((l) => document.querySelector('.nav-btn.active').getAttribute('aria-label').replace(/^GST close/, 'Tax close') === l, label), label + ' is the one lit in the sidebar');
+      if (BEHIND_PERIOD_END.some(([view]) => view === id)) ok(await p.locator('[data-testid="acc-nav-' + id + '"]').count() === 0, label + ' is opened from Period end, not from the menu (29 Dec)');
+      else ok(await p.evaluate((l) => document.querySelector('.nav-btn.active').getAttribute('aria-label').replace(/^GST close/, 'Tax close') === l, label), label + ' is the one lit in the sidebar');
       await bad(p, label);
       ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), label + ': no horizontal scroll at 1360');
     }
@@ -589,7 +590,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     /* A1 shot: the phone's menu opened - Outstandings with Receivables · Payables · Bills · Cheques */
     await p.screenshot({ path: path.join(SHOTS, 'small-fixes', 'accounts-menu-390.png') }).catch(() => {}); await p.click('#toggleNav'); await p.waitForTimeout(150);
     ok(await p.locator('[data-testid="acc-nav-dues"]').count() === 1 && await p.locator('[data-testid="acc-nav-waiting"]').count() === 0, 'A1 @390: the menu rail has Dues and no Waiting');
-    for (const [id, label] of VIEWS) {
+    for (const [id, label] of VIEWS.concat(BEHIND_PERIOD_END)) {
       await nav(p, id);
       await p.waitForTimeout(350);
       const w = await width(p);
@@ -710,7 +711,7 @@ const { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, cla
     const where = 'Day book ' + tag + (cols ? ' Table' : '') + ' in ' + theme;
     try {
       await p.waitForSelector('[data-testid="acc-nav-daybook"]', { state: 'attached', timeout: 15000 });
-      if (p.viewportSize().width >= 600 && !(await p.locator('[data-testid="acc-nav-daybook"]').isVisible())) await p.click('[data-testid="acc-grp-books"]');   /* F-54: a window under 820 px high shows only the open view's group */
+      if (p.viewportSize().width >= 600 && !(await p.locator('[data-testid="acc-nav-daybook"]').isVisible())) await p.click('[data-testid="acc-grp-accounts"]');   /* F-54: a window under 820 px high shows only the open view's group */
       await nav(p, 'daybook'); await p.waitForSelector('[data-testid^="db-entry-"]', { timeout: 8000 }); await p.waitForTimeout(250);
       await p.evaluate(() => {
         const r = BK.dv.r, e = r.entries[0];

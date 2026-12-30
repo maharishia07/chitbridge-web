@@ -233,7 +233,7 @@ function answer(S, route) {
     await at.waitForTimeout(5000);
     ok(work.posts.length === 1 && work.posts[0].at === '/api/books/events' && right(work.posts[0].body, '2026-09-07'), 'Add from the card: one request, 12.00 of 7 Sep to Bank charges (saw ' + said(work.posts) + ')');
     ok((await lineOf('CAR WASH NORTH').count()) === 0 && await choices(at) === 'To answer (5) / For later (0) / Answered (3)', 'the line leaves To answer and the count is one less (saw ' + await choices(at) + ')');
-    const under = await at.evaluate(() => { const c = document.querySelectorAll('.bfl-card-row'); return c.length === 1 ? c[0].previousElementSibling.textContent : String(c.length) + ' cards'; });
+    const under = await at.evaluate(() => { const c = document.querySelectorAll('.bfl-card-row'); return c.length === 1 ? c[0].closest('.cbl-next').previousElementSibling.textContent :String(c.length) + ' cards'; });
     ok(/PUMP HOUSE/.test(under), 'the next line\'s card is open (saw ' + flat(under).slice(0, 80) + ')');
     await at.screenshot({ path: path.join(SHOTS, 'bank-choices-8-added-1366.png') });
     await pick('PUMP HOUSE');

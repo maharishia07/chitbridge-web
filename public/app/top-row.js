@@ -1,7 +1,10 @@
-/* app/top-row.js — the ONE top row of a window or page that shows entries: a button for each thing to set (Group first), its popup, and a chip for what is chosen (26 Dec).
+/* app/top-row.js — the ONE dropdown, and the ONE top row of a window or page that shows entries: a button for each thing to set (Group first), its popup, and a chip for what is chosen (26 Dec).
  * OWNS      CBTopRow.pickButton(one): the ONE button of a choice, for a list here and for a panel a page fills ({ key, value, words, chosen, testid, code? })
  *           CBTopRow.html(spec) · CBTopRow.bind(box, handlers) · CBTopRow.reopen(box, key): opening and shutting a popup, arrows and Escape, the pick and the chip's ×
  *           a menu is a list of choices (options) or a panel the page fills (panel: its html, count: the badge)
+ *           CBTopRow.dropHtml(menu): one dropdown on its own, also inside a panel. An option is [value, words, icon?, off?]; a menu may carry heading and said (the button's words)
+ *           { group: words } among the options: a heading for the options after it; it cannot be pressed, the arrows pass it, a search that leaves nothing under it hides it, and the stripes start again
+ * RULE      every dropdown is this one (29 Dec): rows striped by the theme's --zebra, a tick on the chosen, over 7 choices a search by number or name, arrows, Esc back to the button, kept inside the window
  * CALLED BY books-ledger-window.js (first user); the payments window, Dues and Profit and loss are to use this file, never a copy of it
  * RULE      the look is the shared list's own (.cbl-tbtn, .cbl-pop, .cbl-fchip in list-ctl-css.js). The list's popup and chip functions cannot be called from outside CBList.mount, so this file draws its own.
  * RULE      the list's styles are asked for at bind (CBList.injectCss): a page with no list yet has none, and its popup then stands in the row itself. They name every part with an id's weight (.cbl:not(#_)), so this file's own rules carry it too.
@@ -15,7 +18,13 @@
  */
 'use strict';
 (function (root) {
-  var STYLES = '.cbl.cbtr:not(#_){container-type:normal;background:none;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;height:auto;min-height:0;overflow:visible;width:auto}.cbl.cbtr:not(#_) .cbl-pop button[role="menuitemradio"]{display:block;width:100%;min-height:32px;border:0;background:none;color:inherit;font:inherit;text-align:start;border-radius:7px;padding:4px 10px;cursor:pointer;white-space:nowrap}.cbl.cbtr:not(#_) .cbl-pop button[aria-checked="true"]{font-weight:700;background:var(--cl-blue-t)}.cbl.cbtr:not(#_) .cbl-pop{max-height:60vh;overflow:auto}.cbl.cbtr:not(#_) .cbtr-panel{width:max-content;max-width:min(560px,90vw);padding:8px}';
+  var STYLES = '.cbl.cbtr:not(#_){container-type:normal;background:none;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;height:auto;min-height:0;overflow:visible;width:auto}.cbl.cbtr:not(#_) .cbl-pop button[role="menuitemradio"]{display:block;width:100%;min-height:32px;border:0;background:none;color:inherit;font:inherit;text-align:start;border-radius:7px;padding:4px 10px;cursor:pointer;white-space:nowrap}.cbl.cbtr:not(#_) .cbl-pop button[aria-checked="true"]{font-weight:700;background:var(--cl-blue-t)}.cbl.cbtr:not(#_) .cbl-pop{max-height:60vh;overflow:auto}.cbl.cbtr:not(#_) .cbtr-panel{width:max-content;max-width:min(560px,90vw);padding:8px}' +
+    '.cbl.cbtr:not(#_) .cbtr-list button[role="menuitemradio"]{display:flex;align-items:center;gap:8px}' +
+    '.cbl.cbtr:not(#_) .cbtr-list button[aria-checked="true"]{background:var(--cl-blue-t)}.cbl.cbtr:not(#_) .cbtr-list button[aria-checked="true"]::after{content:"\\2713";margin-inline-start:auto;padding-inline-start:12px}' +
+    '.cbl.cbtr:not(#_) .cbtr-list button[hidden]{display:none}.cbl.cbtr:not(#_) .cbtr-h{padding:4px 10px;font-weight:700}.cbl.cbtr:not(#_) .cbtr-q{display:block;width:100%;box-sizing:border-box;margin:0 0 4px}' +
+    '.cbl.cbtr:not(#_) .cbtr-g{padding:8px 10px 2px;font-size:12px;font-weight:700;color:var(--grey)}';
+
+  var SEARCH_OVER = 7; /* more choices than this: a box to find one by number or name */
 
   var escape = function (text) {
     return root.esc(String(text === null || text === undefined ? '' : text));
@@ -28,24 +37,63 @@
 
   /** one button with a panel: { key, label, panel, count, testid } */
   function panelHtml(menu) {
-    return openerHtml(menu, escape(menu.label) + ' ▾' + (menu.count ? ' <span class="badge">' + menu.count + '</span>' : ''), menu.count, 'dialog') +
-      '<div class="cbl-pop left cbtr-panel" role="dialog" data-pop="POP136" aria-label="' + escape(menu.label) + '" data-cbtr-menu="' + escape(menu.key) + '" hidden>' + menu.panel + '</div></span>';
+    var button = openerHtml(menu, escape(menu.label) + ' ▾' + (menu.count ? ' <span class="badge">' + menu.count + '</span>' : ''), menu.count, 'dialog');
+    if (menu.open) button = button.replace('aria-expanded="false"', 'aria-expanded="true"'); /* a page drawn again under an open panel: it stays open */
+    return button +
+      '<div class="cbl-pop left cbtr-panel" role="dialog" data-pop="POP136" aria-label="' + escape(menu.label) + '" data-cbtr-menu="' + escape(menu.key) + '"' + (menu.open ? '' : ' hidden') + '>' + menu.panel + '</div></span>';
   }
 
-  /** the one button of a choice: a list's, or one a page puts in its own panel (`code`: the page's own control id) */
+  /** the one button of a choice: a list's, or one a page puts in its own panel (`code`: the page's own control id). `chosen: null`: a plain press (a stepper), no radio; `off`, `label`, `hidden` as the words say */
   function pickButton(one) {
-    return '<button type="button" data-cbsid="' + escape(one.code || 'CMP035-S01') + '" role="menuitemradio" aria-checked="' + !!one.chosen + '" data-cbtr-pick="' + escape(one.key) + '" data-value="' + escape(one.value) + '" data-testid="' + escape(one.testid) + '">' + escape(one.words) + '</button>';
+    var radio = one.chosen === null ? '' : ' role="menuitemradio" aria-checked="' + !!one.chosen + '"';
+    var extra = (one.off ? ' disabled' : '') + (one.hidden ? ' hidden' : '') + (one.label ? ' aria-label="' + escape(one.label) + '"' : '');
+    return '<button type="button" data-cbsid="' + escape(one.code || 'CMP035-S01') + '"' + radio + ' data-cbtr-pick="' + escape(one.key) + '" data-value="' + escape(one.value) + '" data-testid="' + escape(one.testid) + '"' + extra + '>' + (one.icon ? '<span aria-hidden="true">' + (one.icon.draw || escape(one.icon)) + '</span> ' : '') /* an icon is a letter, or { draw }: a line drawing this code wrote itself */ + escape(one.words) + '</button>';
   }
 
-  /** one button with its list: { key, label, value, options: [[value, words]], testid, plain: never shown as switched on } */
+  /** the options that can be pressed: all but the group headings */
+  function choices(menu) {
+    return menu.options.filter(function (option) { return !option.group; });
+  }
+
+  /** the list, each group heading over its own options; a list with no heading stays flat */
+  function listHtml(menu) {
+    var out = '', open = false;
+    menu.options.forEach(function (option) {
+      if (!option.group) {
+        out += optionHtml(menu, option);
+        return;
+      }
+      out += (open ? '</div>' : '') + '<div class="cbtr-grp" role="group" aria-label="' + escape(option.group) + '"><div class="cbtr-g" aria-hidden="true">' + escape(option.group) + '</div>';
+      open = true;
+    });
+    return out + (open ? '</div>' : '');
+  }
+
+  /** the button's words: the page's own (said), else "label: chosen"; bare: the choice says enough by itself, with none chosen the menu's name */
+  function saidBy(menu) {
+    if (menu.said) return escape(menu.said);
+    var real = choices(menu);
+    var chosen = real.filter(function (option) { return option[0] === menu.value; })[0] || real[0];
+    return !menu.bare ? escape(menu.label) + ': ' + escape(chosen[1]) : escape(menu.value ? chosen[1] : menu.label);
+  }
+
+  /** one choice of a list: its icon where it has one, shut off where the page says so */
+  function optionHtml(menu, option) {
+    return pickButton({ key: menu.key, value: option[0], words: option[1], icon: option[2], off: option[3], chosen: option[0] === menu.value, testid: menu.testid + '-' + (option[0] || 'none') });
+  }
+
+  /** what stands above the choices: a heading where given, the search where the list is long */
+  function listHead(menu) {
+    var find = root.tx ? root.tx('Number or name') : 'Number or name';
+    return (menu.heading ? '<div class="cbtr-h">' + escape(menu.heading) + '</div>' : '') +
+      (choices(menu).length > SEARCH_OVER ? '<input type="search" class="inp cbtr-q" data-cbsid="CMP035-S01" data-cbtr-q data-testid="' + escape(menu.testid) + '-find" placeholder="' + escape(find) + '" aria-label="' + escape(find) + '">' : '');
+  }
+
+  /** one button with its list: { key, label, value, options, testid, plain: never shown as switched on, heading, said } */
   function menuHtml(menu) {
     if (menu.panel) return panelHtml(menu);
-    var chosen = menu.options.filter(function (option) { return option[0] === menu.value; })[0] || menu.options[0];
-    var said = !menu.bare ? escape(menu.label) + ': ' + escape(chosen[1]) : escape(menu.value ? chosen[1] : menu.label); /* bare: the choice says enough by itself; with none chosen, the menu's name */
-    return openerHtml(menu, said + ' ▾', menu.value && !menu.plain, 'menu') + '<div class="cbl-pop left" role="menu" aria-label="' + escape(menu.label) + '" data-cbtr-menu="' + escape(menu.key) + '" hidden>' +
-      menu.options.map(function (option) {
-        return pickButton({ key: menu.key, value: option[0], words: option[1], chosen: option[0] === menu.value, testid: menu.testid + '-' + (option[0] || 'none') });
-      }).join('') + '</div></span>';
+    return openerHtml(menu, saidBy(menu) + ' ▾', menu.value && !menu.plain, 'menu') + '<div class="cbl-pop left cbtr-list" role="menu" aria-label="' + escape(menu.label) + '" data-cbtr-menu="' + escape(menu.key) + '" hidden>' +
+      listHead(menu) + listHtml(menu) + '</div></span>';
   }
 
   /** the row: { testid, menus: [menu], chips: [{ key, words, remove }] } */
@@ -56,26 +104,72 @@
       }).join('') + '</div>';
   }
 
-  /** shut every popup under the box; answers the button of the one that was open, if any */
-  function shut(box) {
+  /** shut one button's popup */
+  function close(button) {
+    button.setAttribute('aria-expanded', 'false');
+    button.nextElementSibling.hidden = true;
+  }
+
+  /** shut every popup under the box but one the pressed button stands in (a dropdown inside a panel); answers the last one shut, if any */
+  function shut(box, inside) {
     var opener = null;
     box.querySelectorAll('[data-cbtr-open][aria-expanded="true"]').forEach(function (button) {
-      button.setAttribute('aria-expanded', 'false');
-      button.nextElementSibling.hidden = true;
+      var popup = button.nextElementSibling;
+      if (inside && popup.contains && popup.contains(inside)) return;
+      close(button);
       opener = button;
     });
     return opener;
   }
 
+  /** an open popup is kept inside the window: one that would pass the right edge hangs by its right side from its button's right side (the width of a scroll bar is left free, or the popup makes the bar that then hides
+   *  its edge); opened upwards where there is more room, never taller than the room. A dropdown inside a panel is laid over the window, so the panel's own scroll does not cut it */
+  /** a popup past the right edge is brought back: a fixed one moves left, another is pinned to the button's end */
+  function keepInside(popup, fixed, at, box, edge) {
+    if (fixed) {
+      popup.style.left = Math.max(edge, at.right - box.width) + 'px'; /* sum-ok: screen pixels */
+      return box;
+    }
+    popup.style.insetInlineStart = 'auto';
+    popup.style.insetInlineEnd = '0';
+    var moved = popup.getBoundingClientRect();
+    if (moved.left < edge) popup.style.marginLeft = edge - moved.left + 'px'; /* sum-ok: screen pixels */
+    return moved;
+  }
+  /** nothing to place: no screen to measure on, or a sheet on a phone, which its own stylesheet puts at the foot */
+  function leaveAsItIs(button, popup) {
+    if (!popup.getBoundingClientRect || !button.getBoundingClientRect) return true;
+    return !popup.style.position && !!root.getComputedStyle && root.getComputedStyle(popup).position === 'fixed';
+  }
+  /** puts a menu's popup where all of it can be seen */
+  function place(button, popup) {
+    if (leaveAsItIs(button, popup)) return;
+    var edge = 8, bar = 16, wide = root.innerWidth, high = root.innerHeight, at = button.getBoundingClientRect();
+    popup.style.insetInlineStart = popup.style.insetInlineEnd = popup.style.marginLeft = '';
+    var fixed = popup.parentNode && popup.parentNode.closest && popup.parentNode.closest('[data-cbtr-menu]');
+    if (fixed) {
+      popup.style.position = 'fixed';
+      popup.style.left = at.left + 'px';
+      popup.style.top = at.bottom + 4 + 'px';
+    }
+    var box = popup.getBoundingClientRect();
+    if (box.right > wide - edge - bar) box = keepInside(popup, fixed, at, box, edge);
+    var below = high - edge - box.top, above = at.top - edge - 4; /* sum-ok: screen pixels */
+    if (box.height <= below) return;
+    if (above > below) popup.style.top = (fixed ? Math.max(edge, at.top - 4 - Math.min(box.height, above)) : -Math.min(box.height, above) - 4) + 'px';
+    popup.style.maxHeight = Math.max(above, below) + 'px';
+  }
+
   /** open one popup on its button, the chosen item holding the keyboard; a second press shuts it */
   function toggle(box, button) {
-    var was = button.getAttribute('aria-expanded') === 'true';
-    shut(box);
-    if (was) return;
+    var wasOpen = button.getAttribute('aria-expanded') === 'true';
+    shut(box, button);
+    if (wasOpen) return close(button);
     button.setAttribute('aria-expanded', 'true');
     var popup = button.nextElementSibling;
     popup.hidden = false;
-    var first = popup.querySelector('[aria-checked="true"]') || popup.querySelector('button');
+    place(button, popup);
+    var first = popup.querySelector('[data-cbtr-q]') || popup.querySelector('[aria-checked="true"]') || popup.querySelector('button');
     if (first) first.focus();
   }
 
@@ -93,20 +187,48 @@
     if (!event.target.closest('[data-cbtr-menu]')) shut(box);
   }
 
-  /** Escape shuts the popup only (not the window it stands in); the arrows move between the items */
+  /** the open popup the key was pressed in, the innermost one; else any open one */
+  function openAt(box, target) {
+    var open = Array.from(box.querySelectorAll('[data-cbtr-open][aria-expanded="true"]'));
+    var holding = open.filter(function (button) { var popup = button.nextElementSibling; return !!popup.contains && popup.contains(target); });
+    return holding[holding.length - 1] || open[open.length - 1];
+  }
+
+  /** the arrows move between the choices that stand */
+  function move(popup, event) {
+    event.preventDefault();
+    var items = Array.from(popup.querySelectorAll('button')).filter(function (one) { return !one.hidden && !one.disabled; }), at = items.indexOf(event.target);
+    if (!items.length) return;
+    var next = at < 0 && event.key === 'ArrowUp' ? items.length - 1 : (at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length; /* sum-ok: a place in a list */
+    items[next].focus();
+  }
+
+  /** Escape shuts the popup only (not the window it stands in) and goes back to its button; the arrows move between the items */
   function onKey(box, event) {
     var popup = event.target.closest && event.target.closest('[data-cbtr-menu]');
     if (event.key === 'Escape' && openKey(box)) {
       event.preventDefault();
       event.stopPropagation();
-      var opener = shut(box);
-      if (opener) opener.focus();
+      var opener = openAt(box, event.target);
+      close(opener);
+      opener.focus();
       return;
     }
     if (!popup || popup.getAttribute('role') !== 'menu' || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
-    event.preventDefault();
-    var items = Array.from(popup.querySelectorAll('button')), at = items.indexOf(event.target);
-    items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
+    move(popup, event);
+  }
+
+  /** what is typed in a long list's search: the choices whose words or number hold it stand */
+  function onFind(event) {
+    var box = event.target;
+    if (!box || !box.getAttribute || box.getAttribute('data-cbtr-q') === null) return;
+    var typed = String(box.value).trim().toLowerCase();
+    box.parentNode.querySelectorAll('[data-cbtr-pick]').forEach(function (one) {
+      one.hidden = !!typed && (one.textContent + ' ' + one.getAttribute('data-value')).toLowerCase().indexOf(typed) < 0;
+    });
+    box.parentNode.querySelectorAll('.cbtr-grp').forEach(function (group) {
+      group.hidden = !Array.from(group.querySelectorAll('[data-cbtr-pick]')).some(function (one) { return !one.hidden; });
+    });
   }
 
   /** the popup open now, '' when none: asked before the page draws the row again */
@@ -134,8 +256,9 @@
     }
     box.addEventListener('click', function (event) { onClick(box, handlers, event); });
     box.addEventListener('keydown', function (event) { onKey(box, event); }, true);
+    box.addEventListener('input', onFind);
   }
 
-  root.CBTopRow = { pickButton: pickButton, html: html, bind: bind, openKey: openKey, reopen: reopen };
+  root.CBTopRow = { press: function (host) { host.querySelector('[data-cbtr-open]').click(); }, pickButton: pickButton, dropHtml: menuHtml, html: html, bind: bind, openKey: openKey, reopen: reopen };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBTopRow;
 })(typeof window !== 'undefined' ? window : globalThis);

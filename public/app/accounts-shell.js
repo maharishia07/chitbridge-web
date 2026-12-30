@@ -394,13 +394,18 @@ var CBAction = (function () {
     });
   }
   function actWords(failure, fallback) {
-    var words = String((failure && failure.message) || '');
+    var words = failureText(failure);
     if (/Already working/i.test(words)) return tx('Still finishing the last one — one moment');
     if (/session expired|sign in again/i.test(words)) return tx('Your session expired — please sign in again');
     if (typeof isKeptKeyWords === 'function' && isKeptKeyWords(words)) return words; /* core.js: a 5xx or a 90 s abort on a kept key says check first; never "nothing was sent" */
-    if (/offline|Failed to fetch|network|No answer from the server/i.test(words)) return tx('No connection — nothing was sent. Try again');
+    var lineGone = /offline|Failed to fetch|network|No answer from the server/i.test(words);
+    if (sendUnknown(failure, lineGone)) return noAnswerWords(); /* core.js: never "nothing was sent" without knowing */
+    if (lineGone) return tx('No connection — nothing was sent. Try again');
     return refusalWords(failure, words) || fallback || tx('That did not go through — try again');
   }
+  const failureText = (failure) => String((failure && failure.message) || '');
+  /** whether the write may have reached the server: the line went, or the same key is still being worked on */
+  const sendUnknown = (failure, lineGone) => !!failure && !failure.unsent && (lineGone || failure.code === 'IDEMPOTENCY_IN_PROGRESS') && typeof noAnswerWords === 'function';
   /** what a failure SAYS: a server's own refusal (a 4xx with words, a 404 too, e2e/reports-words-1216.test.cjs) is meant for people, a thrown error's text is not; '' for a bare "API 404 GET /path", a 5xx or no answer */
   function refusalWords(failure, words) {
     return failure && failure.status >= 400 && failure.status < 500 && words && !/^API \d/.test(words) ? words : '';

@@ -162,7 +162,7 @@ const run = async (spec) => {
   assert.deepStrictEqual(B.bulkLeftOf({ skipped: [{ key: 'p1', why: 'The books did not answer, so nothing was added for this line.' }, { key: 't', why: 'x' }] }, keys), { t: 'x', r: 'The period is locked.' }, 'p1 is in the books: not left');
   const source = fs.readFileSync(app('bank-bulk.js'), 'utf8');
   assert.ok(/try \{ if \(!busy && typeof bankStmtPaint === 'function'\) bankStmtPaint\(\); \} catch \(failure\) \{ bkQuiet\('bank-bulk-paint', failure\); \}/.test(source), 'the redraw inside a run is caught');
-  assert.ok(/bulkForgetLeft = \(\) => \{ BULK\.left = \{\}; if \(BULK\.summary\) bulkSummarySet\(null\); \}/.test(source) && /\/\^#\\\/\?bank\//.test(source), 'the summary leaves with its statement; both Bank addresses keep it');
+  assert.ok(/bulkForgetLeft = \(\) => \{ BULK\.left = \{\}; if \(BULK\.summary\) bulkSummarySet\(null\); \}/.test(source) && /!bankAddress\(\)\.any/.test(source), 'the summary leaves with its statement; both Bank addresses keep it');
   Object.assign(global, had);
   ok('a mixed run: posted lines leave, the tax-invoice line and the refused line stay, each with its reason');
   /* a line a run left counts as Needs you until it is in the books or answered again; the finished window never says nothing is left (25 Dec) */

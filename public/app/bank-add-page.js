@@ -39,16 +39,33 @@ function bankAddLeave() {
   if (history.state && history.state.bkadd) return history.back();
   BANK_ADD.on = false;
   try {
-    if (/^#\/?bank\/add/.test(location.hash)) history.replaceState(null, '', '#bank');
+    if (bankAddress().add) history.replaceState(null, '', '#bank');
   } catch (failure) {
     bkQuiet('bank-add-history', failure);
   }
   bankStmtPaint();
   bkaFocus('[data-testid="bank-stmts-toggle"]');
 }
+/** the Bank menu entry pressed: the Bank's first page, whatever stood open (Add a statement, an account, statements by month); the caller has asked about unsaved work */
+function bankMenuHome() {
+  BANK_ADD.on = false;
+  bkaReset();
+  Object.assign(BANK_HUB, { acct: null, month: '' });
+  if (typeof BFL_PAGE !== 'undefined') BFL_PAGE.year = false;
+  try {
+    if (bankAddress().inside) history.pushState(null, '', '#bank'); /* the client's query stays; only the place after # goes */
+  } catch (failure) {
+    bkQuiet('bank-menu-home', failure);
+  }
+}
+/** a file picked and not yet kept is work in hand: the menu, Back and reload ask first (the one unsaved question) */
+function bkaHeldFile() {
+  if (typeof CBUnsaved === 'undefined') return;
+  CBUnsaved.form({ key: 'bank-add-file', dirty: () => BANK_ADD.on && !!BANK_ADD.file && !BANK_ADD.kept, discard: bkaReset });
+}
 /** the browser's Back and Forward, and a reload: #bank/add is this page, any other address is not */
 function bankAddRoute() {
-  const here = /^#\/?bank\/add$/.test(location.hash || '');
+  const here = bankAddress().add;
   if (here === BANK_ADD.on) return;
   if (here && !bkaMay()) return;
   if (here) bkaReset();
@@ -90,12 +107,21 @@ function bkaAccountHtml() {
   const options = BANK_ADD.options;
   if (!options.length) return bkaCard('bank-add-account-step', '<p class="bka-q">' + bkstE(tx('There is no bank account to keep this for yet.')) + '</p>' + (typeof bankNewButton === 'function' ? bankNewButton('bank-add-account-new') : '') + bkaNot() + '');
   if (BANK_ADD.confirm) return bkaConfirmHtml(options.filter((one) => one.code === BANK_ADD.confirm)[0]);
-  const fresh = typeof bankNewShown === 'function' && bankNewShown() ? [[BKA_NEW, tx('A new account')]] : [];
+  const fresh = bkaNewChoice();
+  const digits = bkaFileDigits(), stranger = !!digits && !options.some((one) => bhdHeld(one.code) === digits);
   return bkaCard('bank-add-account-step',
-    '<p class="bka-q">' + bkstE(tx('Which account is this?')) + '</p><p class="pe-note">' + bkstE(BANK_ADD.file.name + ' · ' + txn('{count} line', '{count} lines', BANK_ADD.parsed.lines.length)) + '</p>' +
+    '<p class="bka-q">' + bkstE(tx('Which account is this?')) + '</p>' + (stranger ? bkaStrangerHtml(digits) : '') + '<p class="pe-note">' + bkstE(BANK_ADD.file.name + ' · ' + txn('{count} line', '{count} lines', BANK_ADD.parsed.lines.length)) + '</p>' +
     peSel('bka_pick', [['', tx('Choose an account')]].concat(options.map((one) => [one.code, one.name]), fresh), BANK_ADD.likely || '', '') +
-    '<div class="bka-acts"><button data-cbsid="BKS014-B84" type="button" class="bkp-pri" data-testid="bank-add-pick-go" onclick="bankAddPick()">' + bkstE(tx('Check it')) + '</button>' + bkaNot() + '</div>');
+    '<div class="bka-acts"><button data-cbsid="BKS014-B84" type="button" class="bkp-pri" data-testid="bank-add-pick-go" onclick="bankAddPick()">' + bkstE(tx('Check it')) + '</button>' + (stranger && fresh.length ? bkaNewNumberHtml(digits) : '') + bkaNot() + '</div>');
 }
+/** the file names an account number none of the accounts has */
+const bkaStrangerHtml = (digits) => '<p class="bka-warn" data-testid="bank-add-stranger"><span aria-hidden="true">!</span> ' + bkstE(txf('The file is for account •• {digits}. None of your accounts has that number.', { digits })) + '</p>';
+/** the press that adds an account under the file's number */
+const bkaNewNumberHtml = (digits) => '<button data-cbsid="BKS014-B84" type="button" class="bks-btn" data-testid="bank-add-new-number" onclick="bankAddNewAccount()">' + bkstE(txf('Add account •• {digits}', { digits })) + '</button>';
+/** "A new account" among the choices, where one may be added here */
+const bkaNewChoice = () => (typeof bankNewShown === 'function' && bankNewShown() ? [[BKA_NEW, tx('A new account')]] : []);
+/** the last four of the account number the file prints; '' when it prints none */
+const bkaFileDigits = () => { const digits = String((BANK_ADD.parsed || {}).account || '').replace(/[^0-9]/g, ''); return digits.length < 4 ? '' : digits.slice(-4); };
 /** the file has a number and the only account has none yet: asked once by name, never assumed */
 function bkaConfirmHtml(account) {
   const fresh = typeof bankNewShown === 'function' && bankNewShown() ? '<button data-cbsid="BKS014-B84" type="button" class="bks-btn" data-testid="bank-add-new-account" onclick="bankAddNewAccount()">' + bkstE(tx('No, a new account')) + '</button>' : '';
@@ -107,15 +133,39 @@ const bkaRow = (good, words) => '<p class="' + (good ? 'bka-ok' : 'bka-warn') + 
 /** step 3: the lines the engine's checks gave, then Keep it (not offered when a check refuses: its words stand instead) */
 function bkaChecksHtml() {
   const check = BANK_ADD.check || { rows: [], refused: false }, bank = bkstBanks().filter((one) => one.code === BANK_ADD.code)[0] || { name: BANK_ADD.code };
-  const press = check.refused ? '' : '<button data-cbsid="BKS014-B85" type="button" class="bkp-pri" data-testid="bank-add-keep" onclick="bankAddKeep()"' + (BANK_ADD.busy ? ' disabled' : '') + '>' + bkstE(tx('Keep it')) + '</button>';
+  const doubt = bkaDoubt(check), fits = doubt && check.fits, shut = BANK_ADD.busy ? ' disabled' : '';
+  const press = (doubt && check.others ? bkaOtherPress(fits, shut) : '') + (check.refused ? '' : bkaKeepPress(doubt, bank, shut));
   return bkaCard('bank-add-checks-step',
-    '<p class="bka-q">' + bkstE(check.refused ? tx('This file cannot be kept.') : txf('The file looks right for {a}. Keep it?', { a: bank.name })) + '</p>' +
+    '<p class="bka-q">' + bkstE(bkaChecksAsk(check, doubt, bank)) + '</p>' +
     (BANK_ADD.how ? '<p class="pe-note" data-testid="bank-add-found-say">' + bkstE(BANK_ADD.how(bank.name)) + '</p>' : '') +
     check.rows.map((row) => bkaRow(row.good, row.words)).join('') +
+    (fits ? bkaRow(true, txf('The opening balance fits {a}.', { a: fits.name })) : '') +
     '<div class="bka-acts">' + press + '' + bkaNot() + '</div>');
+}
+/** Keep it: the second choice while the account is in doubt, else the first */
+function bkaKeepPress(doubt, bank, shut) {
+  return '<button data-cbsid="BKS014-B85" type="button" class="' + (doubt ? 'bks-btn' : 'bkp-pri') + '" data-testid="bank-add-keep" onclick="bankAddKeep()"' + shut + '>' + bkstE(doubt ? txf('Keep it for {a}', { a: bank.name }) : tx('Keep it')) + '</button>';
+}
+/** in doubt: the one other account the file fits, else back to the question */
+function bkaOtherPress(fits, shut) {
+  if (fits) return '<button data-cbsid="BKS014-B84" type="button" class="bkp-pri" data-testid="bank-add-fits" onclick="bkaTake(BANK_ADD.check.fits.code)"' + shut + '>' + bkstE(txf('No, it is {a}', { a: fits.name })) + '</button>';
+  return '<button data-cbsid="BKS014-B84" type="button" class="bkp-pri" data-testid="bank-add-other" onclick="bankAddOther()"' + shut + '>' + bkstE(tx('Choose another account')) + '</button>';
+}
+/** the question the checks end in */
+function bkaChecksAsk(check, doubt, bank) {
+  if (check.refused) return tx('This file cannot be kept.');
+  return doubt ? txf('Is this really {a}?', { a: bank.name }) : txf('The file looks right for {a}. Keep it?', { a: bank.name });
+}
+/** is the account itself in doubt: the file does not open where this account stands, and no number in the file says it is the one */
+const bkaDoubt = (check) => !check.refused && !!check.apart && BANK_ADD.sure !== 'number' && bkaFileDigits() !== String(bhdHeld(BANK_ADD.code) || '-');
+/** back to the one question, every account offered */
+function bankAddOther() {
+  Object.assign(BANK_ADD, { step: 2, code: '', how: null, confirm: '', likely: '', options: bhdBanks().map((one) => ({ code: one.code, name: one.name })) });
+  bkaPaint();
 }
 /** what was kept, by name: "Kept: March 2026 statement (before your books start)." The month is the statement's last day's, said by the page's one month name; plain "Kept." when the server named no period */
 function bkaKeptWords(kept, booksStart) {
+  if (kept && kept.already) return kept.words; /* the api's own words name the days it is already kept for */
   const to = String((kept && kept.file && kept.file.period_to) || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) return tx('Kept.');
   return txf(booksStart && to < booksStart ? 'Kept: {month} statement (before your books start).' : 'Kept: {month} statement.', { month: bkhMonthLong(to.slice(0, 7)) });
@@ -124,7 +174,7 @@ function bkaKeptWords(kept, booksStart) {
 function bkaDoneHtml() {
   const kept = BANK_ADD.kept || {};
   return bkaCard('bank-add-done-step',
-    '<p class="bka-q" data-testid="bank-add-kept-say">' + bkstE(bkaKeptWords(kept, (bhtBankState().data || {}).books_start)) + '</p>' + (kept.overlaps && kept.overlaps.length ? bkaRow(false, kept.words) : '') + '<p class="pe-note">' + bkstE(tx('Nothing is in your books yet. You answer the lines next.')) + '</p>' +
+    '<p class="bka-q" data-testid="bank-add-kept-say">' + bkstE(bkaKeptWords(kept, (bhtBankState().data || {}).books_start)) + '</p>' + (kept.overlaps && kept.overlaps.length ? bkaRow(false, kept.words) : '') + (kept.already ? '' : '<p class="pe-note">' + bkstE(tx('Nothing is in your books yet. You answer the lines next.')) + '</p>') + /* a file kept before may have lines in the books already */
     '<div class="bka-acts"><button data-cbsid="BKS014-B86" type="button" class="bkp-pri" data-testid="bank-add-guesses" onclick="bankAddDone()">' + bkstE(tx('Answer the lines')) + '</button></div>');
 }
 /** the page: ← Bank, the stepper, the step's card, and the slot every refusal is said in */
@@ -165,12 +215,14 @@ async function bankAddChoose(file) {
   if (BANK_ADD.busy) return;
   BANK_ADD.busy = true;
   BANK_ADD.file = file;
+  bkaHeldFile();
   bkaPaint();
   try {
     const read = await bkaRead(file);
     if (typeof read === 'string') return bkaBack(read);
     Object.assign(BANK_ADD, read);
     const found = await bhdFind(read.parsed);
+    BANK_ADD.sure = found.how;
     if (found.code && found.how !== 'confirm') return await bkaToChecks(found.code, (name) => bhdHowWords(found, name));
     Object.assign(BANK_ADD, { step: 2, options: found.options || [], how: null, confirm: found.how === 'confirm' ? found.code : '', likely: found.likely || '' });
   } catch (failure) {
@@ -213,14 +265,14 @@ async function bkaTake(code) {
 }
 /** the last four of the file's number, kept for an account that has none (this device, until the server keeps them) */
 function bkaKeepDigits(code) {
-  const digits = String((BANK_ADD.parsed || {}).account || '').replace(/[^0-9]/g, '');
-  if (digits.length < 4 || bhdHeld(code)) return;
-  bkbSave('acctdetails:' + code, Object.assign({}, bkbLoad('acctdetails:' + code, {}), { last4: digits.slice(-4) }));
-  bhdSend(code, digits.slice(-4), false);
+  const digits = bkaFileDigits();
+  if (!digits || bhdHeld(code)) return;
+  bkbSave('acctdetails:' + code, Object.assign({}, bkbLoad('acctdetails:' + code, {}), { last4: digits }));
+  bhdSend(code, digits, false);
 }
 /** the file is for an account the shop has not added yet: the one add-account form, then the checks on the account it made */
 function bankAddNewAccount() {
-  bankNewOpen((code) => bkaTake(code));
+  bankNewOpen((code) => bkaTake(code), bkaFileDigits());
 }
 /** the books' balance the day before the file, and the engine's checks of the file for this account → step 3 */
 async function bkaToChecks(code, how) {
@@ -258,8 +310,25 @@ async function bankAddCheck(parsed, code) {
   } catch (failure) {
     bkQuiet('bank-add-check', failure);
   }
-  if (!result || result.ok === false) return { rows: rows.concat([{ good: false, words: (result && result.why) || tx('This file could not be checked.') }]), refused: true };
-  return { rows: rows.concat(bkaItemRows(result.items || [], opening !== null && parsed.opening_minor != null)), refused: result.verdict === 'refuse' };
+  if (!result || result.ok === false) return bkaUncheckable(rows, result);
+  const apart = bkaStandsApart(result, opening);
+  return Object.assign({ rows: rows.concat(bkaItemRows(result.items || [], opening !== null && parsed.opening_minor != null)), refused: result.verdict === 'refuse', apart }, apart ? await bkaFits(parsed, code, period.from) : {});
+}
+/** the file could not be checked, so it is not offered for keeping */
+function bkaUncheckable(rows, result) {
+  return { rows: rows.concat([{ good: false, words: (result && result.why) || tx('This file could not be checked.') }]), refused: true };
+}
+/** whether the file opens somewhere else than the account stands: the books' own balance decides; the statement before it may still have lines to post */
+function bkaStandsApart(result, opening) {
+  const said = (one) => (result.items || []).some((item) => item.level !== 'info' && item.code === one);
+  return said('opening_not_books') || (opening === null && said('opening_not_last_closing'));
+}
+/** the file does not open where this account stands: the ONE other account it does fit (bhnByBooks: an equality with the books, none or several say nothing) → { fits, others } */
+async function bkaFits(parsed, code, from) {
+  const others = bhdBanks().filter((one) => String(one.code) !== String(code)).map((one) => ({ code: one.code, name: one.name, held: bhdHeld(one.code) }));
+  const digits = bkaFileDigits(), able = others.filter((one) => !digits || !one.held || one.held === digits); /* an account with another number is never offered */
+  const hit = await bhnByBooks({ opening: Number.isSafeInteger(parsed.opening_minor) ? parsed.opening_minor : null, booksAt: from ? (each) => bhdBooksAt(each, from) : null }, able);
+  return { others: others.length, fits: hit ? others.filter((one) => String(one.code) === hit.code)[0] : null };
 }
 /** the engine's items as lines: each warning in its words, then the ticks for what held (opening, then gap and overlap) */
 function bkaItemRows(items, openingKnown) {
@@ -270,6 +339,11 @@ function bkaItemRows(items, openingKnown) {
   if (!named(['period_repeat', 'period_overlap', 'period_gap'])) rows.push({ good: true, words: noLines ? noLines.why : tx('No gap, no overlap with the files kept.') });
   return rows;
 }
+/** a file kept before, with no days named by the server: said with the month of the file */
+function bankAddKeptWords(kept, checked) {
+  if (kept.already && !/\d{4}/.test(kept.words)) kept.words = txf('This statement is already kept, for {month}.', { month: bkhMonthLong(checked.period.to.slice(0, 7)) });
+  return kept;
+}
 /** Keep it pressed: the existing keep (period, currency, fingerprint, POST); done = step 4 */
 async function bankAddKeep() {
   if (BKST.busy || BANK_ADD.busy || !BANK_ADD.parsed) return;
@@ -277,18 +351,23 @@ async function bankAddKeep() {
   if (!checked.ok) return peBad('bks_out', checked.why);
   BANK_ADD.busy = true;
   bkaPaint();
+  let refusalShown = ''; /* a Keep that failed: its words are put back after the card is drawn again, which wipes their place */
   try {
     const kept = await bkstKeep('bks_out', BANK_ADD.code, BANK_ADD.file, BANK_ADD.text, checked);
-    if (kept) Object.assign(BANK_ADD, { step: 4, kept });
+    if (kept) Object.assign(BANK_ADD, { step: 4, kept: bankAddKeptWords(kept, checked) });
+    else refusalShown = (bkstEl('bks_out') || {}).innerHTML || '';
   } finally {
     BANK_ADD.busy = false;
     bkaPaint();
+    const slot = refusalShown && bkstEl('bks_out');
+    if (slot) slot.innerHTML = refusalShown;
   }
 }
 /** Answer the lines: the account's Guessed tab, or Needs you when the lines read hold no guess; the page is left behind */
 function bankAddDone() {
   const code = BANK_ADD.code;
   BANK_ADD.on = false;
+  if (typeof bnoOpenFromList === 'function' && bnoOpenFromList(code)) return; /* the one-screen page, where it is switched on */
   const read = bankHubShow(code, 'guessed', '');
   if (read) read.then(() => bankHubNoGuess(code));
 }

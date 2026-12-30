@@ -37,7 +37,7 @@ function bkcRead(account, from, to) {
   if (BANK_CHART.data !== BKST.data) Object.assign(BANK_CHART, { data: BKST.data, reads: {} }); /* a reloaded box is a new answer: nothing carried */
   const key = account.code + '|' + from + '|' + to;
   if (!BANK_CHART.reads[key]) {
-    BANK_CHART.reads[key] = CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: String(account.code) }, query: Object.assign({ from, to, limit }, after ? { after } : {}) }).catch((failure) => { throw Object.assign(failure || new Error('read'), { message: cbRefusalSaid(failure, tx('Could not read your books')) }); /* the api's code rides on the words; bkcFill and the hub paint them */ }));
+    BANK_CHART.reads[key] = CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: String(account.code) }, query: Object.assign({ from, to, limit }, after ? { after } : {}) }).catch((failure) => { throw Object.assign(failure || new Error('read'), { message: cbRefusalSaid(failure, CBBankWords.say('booksUnread')) }); /* the api's code rides on the words; bkcFill and the hub paint them */ }));
   }
   return BANK_CHART.reads[key];
 }
@@ -153,7 +153,7 @@ function bkcHeroSay(hero, text, said) {
 /** a clearing account (card or UPI settlements) with 0.00 today and in every month shown has nothing to draw; a bank account at zero is still drawn, and so is a figure that could not be read */
 const bkcNothingToDraw = (account, figures) => typeof bkhClearingLedger === 'function' && !!bkhClearingLedger(account) && figures.now === 0 && Object.values(figures.values).every((minor) => !minor);
 /** today's figure in words: hidden, not readable, or the money */
-const bkcHeroWords = (figures) => (figures.hidden ? tx('hidden') : figures.now === null ? tx('Could not read your books') : bkMoney(figures.now, figures.currency));
+const bkcHeroWords = (figures) => (figures.hidden ? tx('hidden') : figures.now === null ? CBBankWords.say('booksUnread') : bkMoney(figures.now, figures.currency));
 /** the figure of today, then the months of the shown period, painted into the account's hero and chart */
 async function bkcFill(account, keys, view, token) {
   const today = bkcToday(),
@@ -171,7 +171,7 @@ async function bkcFill(account, keys, view, token) {
     if (line) line.textContent = bkcUnsignedLine(account, keys);
     view.setPoints(points);
   } catch (failure) {
-    if (hero) bkcHeroSay(hero, cbRefusalSaid(failure, failure.code === 'COST_BLIND' ? tx('hidden') : tx('Could not read your books')), true); /* the api's code rides on the line (data-cb-error-code, cbStampRefusal) */
+    if (hero) bkcHeroSay(hero, cbRefusalSaid(failure, failure.code === 'COST_BLIND' ? tx('hidden') : CBBankWords.say('booksUnread')), true); /* the api's code rides on the line (data-cb-error-code, cbStampRefusal) */
     bkQuiet('bank-chart', failure);
     BANK_CHART.reads = {}; /* a failed read is asked again next time, never kept */
   }

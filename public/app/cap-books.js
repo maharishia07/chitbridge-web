@@ -818,7 +818,7 @@ function bkReversedChip(line, testId) {
 /** bring the ledger line of an entry number into view (the reversal, or the entry it reverses), or say it is not on the page */
 function bkLgGoto(no) {
   var line = ((BK.lt.r && BK.lt.r.lines) || []).filter(function (item) { return (item.entry_no || item.ref) === no; })[0], node = line ? document.querySelector('[data-testid="stmt-what-' + line._ix + '"]') : null;
-  if (node) node.scrollIntoView({ block: 'center' }); else toast(tx(BK.lt.r && BK.lt.r.next ? 'That entry is on a later page' : 'Not in these dates'));
+  if (node) node.scrollIntoView({ block: 'center' }); else toast(bkNotShownWords(BK.lt.r && BK.lt.r.next));
 }
 /** the advice-state chip (CBAdvice's words); '' when the line has no advice state or it is none */
 function bkAdviceChip(line, testId) {
@@ -2879,7 +2879,7 @@ function bkEvidenceIngest(list) {
       raw: function (path) {
         return fetch(CFG.API_BASE + path, { cache: 'no-store', headers: CBBooksActing.authHeaders() }).then(function (res) { return res.ok ? res : cbRefusalRead(res, tx('Could not open that file.')).then(function (refusal) { throw refusal; }); }); /* a refusal keeps its own code and words (cap-evidence says them) */
       },
-      mayAttach: function () { return bkIsOwner() || bkIsBookkeeper(); } /* the server decides again (POST /api/books/evidence: the owner, an edit seat, or an adviser acting for a client; never an auditor) */,
+      mayAttach: bkMayWrite, /* the server decides again (POST /api/books/evidence: the owner, an edit seat, or an adviser acting for a client; never an auditor) */
       attach: bkAttachToEntry,
       after: function () { bkTab('daybook', true); }
     });
@@ -3895,7 +3895,7 @@ function bkLgNext(line, currency) {
       '<div data-testid="stmt-lines-' +
       line._ix +
       '" style="color:var(--grey);font-size:var(--fs-1)">' +
-      esc(tx('The journal lines of this entry are not on this page.')) +
+      esc(bkNoJournalWords()) +
       '</div>'
     );
   var facts = bkLgFacts(line);
@@ -4533,7 +4533,7 @@ async function bkPL(body) {
       custom = BK_PL.preset === 'custom';
     var opts = bkPlPresetOpts(reply);
     var dates = custom ? bkPlDatesHTML(reply, period) : '';
-    var cmpSel = (function () { return typeof CBCompare !== 'undefined' && CBCompare.on() ? CBCompare.rowHTML() : bkPlCompareHTML() + (typeof bkPlByHTML === 'function' ? bkPlByHTML() : ''); })();
+    var cmpSel = (function () { return typeof CBCompare !== 'undefined' && CBCompare.on() ? (reply.count && CBCompare.seen('pl', reply.columns), CBCompare.rowHTML()) : bkPlCompareHTML() + (typeof bkPlByHTML === 'function' ? bkPlByHTML() : ''); })();
     var range = bkPlRangeHTML(reply, period, comparison, custom) + (currency ? ' · ' + bkAmountsIn(currency) : ''); /* W-22: the currency, in the range line (escaped there) */
     var lead = bkPlLeadFor(reply, comparison, currency) + bkPlGrossHTML(reply, currency);
     var head = bkPlHeadHTML(comparison);
@@ -5637,10 +5637,8 @@ function bkSessionRole() { return typeof SESSION !== 'undefined' && SESSION ? SE
 function bkIsOwner() {
   return bkSessionRole() === 'entity' && !bkReadOnlySeat();
 } /* the server enforces it; this only decides who is offered the buttons */
-/**
- * W26: the shop's own Bookkeeper (an in-house seat the owner gave the books to). The SERVER says what the seat may do — GET /bank/statement-files carries may { write, post } (the same tests the writes gate on) —
- * and bkSeatRead keeps the answer; the page holds no rule of its own. bkIsBookkeeper() is true only for a signed-in shop employee the server lets write; it never makes a seat the owner
- * (lock, year close, reverse and the rest stay on bkIsOwner). BK_SEAT.post = may record entries (POST /events), so a bank line can be added from the sheet.
+/** W26: the shop's own Bookkeeper (an in-house seat the owner gave the books to). The SERVER says what the seat may do — GET /bank/statement-files carries may { write, post } (the same tests the writes gate on) — and bkSeatRead keeps the answer; the page holds no rule of its own. bkIsBookkeeper() is true only for a signed-in shop employee the server lets write; it never makes a seat the owner
+ * (lock, year close and the rest stay on bkIsOwner; reverse too: bkMayReverse). BK_SEAT.post = may record entries (POST /events), so a bank line can be added from the sheet.
  */
 var BK_SEAT = { write: false, post: false, said: false, writeWhy: '', postWhy: '' }; /* said = the server has answered; the two Why are ITS sentences for a refused write / post (FIN-129: a refused action is greyed WITH them) */
 function bkSeatRead(reply) {
@@ -5653,6 +5651,8 @@ function bkSeatRead(reply) {
 function bkIsBookkeeper() {
   return bkSessionRole() === 'actor' && !bkReadOnlySeat() && BK_SEAT.write;
 }
+function bkMayWrite() { return bkIsOwner() || bkIsBookkeeper(); } /* who may record and attach, in one place */
+function bkMayReverse() { return bkMayWrite() && !bkIsBookkeeper(); } /* Reverse: the owner, as decided */
 var BK_PERIOD_SYM = { open: '○', soft_locked: '🔒', hard_locked: '⛔' };
 /** the month rows of GET /periods keyed 'fiscal_year|month' → { rows: status, info: the row, years: the fiscal years held }; a row with no month 1-12 (the opening period) is left out */
 function bkPeriodRowsIndex(periods) {

@@ -1,5 +1,5 @@
 /* app/cap-bank-written-rules.js — the rules a person WRITES with several conditions (requirement 10, the owner 27 Dec 2026): Make a rule from a line, and the list of them.
- * OWNS      bkwOpen(line) (the window: the form, then the list) · bkwEngineRule (a kept rule → the shape the engine reads) · bkwForget · bkwAccount (the statement's bank ledger)
+ * OWNS      bkwOpen(line) (the window: the form, then the list) · bkwFitHtml (the lines the rule being written fits) · bkwWouldMatch / bkwCountWords (the waiting lines it takes, and the near miss) · bkwEngineRule (a kept rule → the shape the engine reads) · bkwForget · bkwAccount (the statement's bank ledger)
  * CALLED BY cap-bank-rows.js (the line's "Make a rule") · cap-bank-rules.js (the read hands the rules over, Forget) · cap-bank.js and cap-bank-sheet.js (bkwAccount)
  * FLOW      a line → one line per condition, filled from it → "Then post to" from the engine's own list (whatIsThis) composed by the engine (eventOfAnswer) → POST /bank/rules { conditions } → the rules are read again → the lines are proposed again
  * ⭐ MATCHING IS THE ENGINE'S (bank-recon-match ruled): this file reads and writes rules and never decides which line one fits. A rule only SUGGESTS; the person accepts.
@@ -10,9 +10,11 @@
  * RISK      money (the entry a later line is proposed with)
  */
 'use strict';
-const WRITTEN = { line: null, conds: [], id: null }; /* the line the window was opened on, the form's conditions, and the id of the kept rule being changed */
+const WRITTEN = { line: null, conds: [], id: null, first: false, instead: '' }; /* the line the window was opened on, the form's conditions, and the id of the kept rule being changed */
 /** the statement's own bank ledger, as a rule names it */
 const bkwAccount = () => String(BANK_PAGE.stmtAcct || BANK_PAGE.acct || '');
+/** a bank account's name by its number in the chart; the number when the chart does not hold it */
+const bkwBankName = (code) => (bkbBanks(BANK_PAGE.accts || []).filter((one) => String(one.code) === String(code))[0] || {}).name || String(code);
 /** a kept rule → the rule the engine reads */
 function bkwEngineRule(row) {
   const answer = row.answer || {};
@@ -51,37 +53,93 @@ const bkwByNumber = (a, b) => bflNumber(bkwKey(a)).localeCompare(bflNumber(bkwKe
 function bkwChoices(out) {
   const said = CBBankEntry.whatIsThis(bkwEngineOpts());
   return (said.items || []).filter((item) => ['expense', 'other_income', 'transfer'].includes(item.id) && (item.side === 'both' || item.side === (out ? 'out' : 'in'))) /* sum-ok: builds the list of accounts to choose from, no number is added */
-    .reduce((list, item) => list.concat(item.accounts.slice().sort(bkwByNumber).map((one) => ({ value: item.id + '|' + bkwKey(one), keys: [one.code, one.role], group: tx(item.words), label: bflNamed(bkwKey(one), one.name) }))), []);
+    .reduce((list, item) => list.concat(item.accounts.slice().sort(bkwByNumber).map((one) => ({ value: item.id + '|' + bkwKey(one), keys: [one.code, one.role], group: tx(item.words), label: bflNamed(bkwKey(one), one.name) }))), []) /* sum-ok: builds the list of choices, adds no figure */;
 }
-/** the options of "post to": the kind's words head its own accounts, so each line stays as short as on the page; a kept rule's account is chosen */
-function bkwPostOptions(out, kept) {
+/** the options of "post to": the kind's words head its own accounts, so each line stays as short as on the page */
+function bkwPostOptions(out) {
   const choices = bkwChoices(out);
-  return [...new Set(choices.map((one) => one.group))].map((group) =>
-    '<optgroup label="' + esc(group) + '">' + choices.filter((one) => one.group === group).map((one) => bkwOption(one.value, one.label, kept && one.keys.includes(bkwAnswerKey(kept)) ? one.value : '')).join('') + '</optgroup>').join('');
+  return [...new Set(choices.map((one) => one.group))].flatMap((group) => [{ group }].concat(choices.filter((one) => one.group === group).map((one) => [one.value, one.label])));
+}
+/** "post to": the one dropdown, a kept rule's account chosen */
+function bkwPostMenu(out, kept) {
+  const chosen = kept ? bkwChoices(out).filter((one) => one.keys.includes(bkwAnswerKey(kept)))[0] : null;
+  return bkwMenu('bkw_post', tx('Choose'), chosen ? chosen.value : '', [['', tx('Choose')]].concat(bkwPostOptions(out)), () => { bkwLedgerShut(); bkwCount(); });
 }
 /** the engine's list of tax kinds for the pack; none when it names none */
 function bkwTaxKinds(dayText) {
   const pack = typeof CBRegulation !== 'undefined' ? CBRegulation.resolve({ country: bkbCountry() }) : null;
   return pack && CBBankEntry.taxKinds ? CBBankEntry.taxKinds(pack, dayText) : [];
 }
-const bkwOption = (value, label, chosen) => '<option value="' + esc(value) + '"' + (chosen === value ? ' selected' : '') + '>' + esc(label) + '</option>';
 /** what a condition can look at, and how: [what, its words, [[how, its words]]] */
+/** an owner's own business is never called a client */
+const bkwFirm = () => typeof CBBooksActing !== 'undefined' && CBBooksActing.isFirm();
+const bkwOfThis = () => (bkwFirm() ? tx('of this client') : tx('of this business'));
 const bkwTextHows = () => [['has', tx('has')], ['is', tx('is exactly')], ['starts', tx('starts with')], ['not', tx('has not')]];
 const bkwKinds = () => [['description', tx('Description'), bkwTextHows()], ['reference', tx('Reference'), bkwTextHows()],
-  ['amount', tx('Amount'), [['to', tx('is up to')], ['from', tx('is from')], ['between', tx('is between')]]], ['day', tx('Day of the month'), [['between', tx('is between')]]], ['account', tx('Bank account'), [['this', tx('is this account')]]]];
+  ['amount', tx('Amount'), [['to', tx('is up to')], ['from', tx('is from')], ['between', tx('is between')], ['exact', tx('is exactly')]]], ['month', tx('Total this month'), [['to', tx('is up to')]]], ['day', tx('Day of the month'), [['between', tx('is between')]]], ['account', tx('Bank account'), [['this', tx('is this account')]]]];
 const bkwKind = (what) => bkwKinds().filter((one) => one[0] === what)[0];
-const bkwSelect = (code, id, words, options, chosen) => '<select data-cbsid="' + code + '" class="inp" id="' + id + '" data-testid="' + id.replace('_', '-') + '" aria-label="' + esc(words) + '" onchange="bkwShape()">' + options.map((one) => bkwOption(one[0], one[1], chosen)).join('') + '</select>';
-/** one condition on one line */
-function bkwCondRow(cond, at, match) {
-  const number = at + 1,
+/** every dropdown of this form is the one dropdown (CBTopRow, top-row.js), behind this one function; the chosen value stands in a hidden box under the same id, where the form reads it */
+const BKW_MENU = {};
+function bkwMenu(id, label, value, options, after) {
+  BKW_MENU[id] = { label, options, after };
+  return '<span class="bkw-dd" id="dd_' + id + '">' + bkwMenuInner(id, value) + '</span>';
+}
+function bkwMenuInner(id, value) {
+  const menu = BKW_MENU[id], testid = id.replace('_', '-');
+  return '<input type="hidden" id="' + id + '" value="' + esc(value) + '">' + CBTopRow.html({ testid: testid + '-row', menus: [{ key: id, label: menu.label, value, options: menu.options, testid, plain: true, bare: true }] });
+}
+function bkwPicked(id, value) {
+  const span = document.getElementById('dd_' + id), menu = BKW_MENU[id];
+  if (!span || !menu) return;
+  span.innerHTML = bkwMenuInner(id, value);
+  bkwSay('');
+  span.dispatchEvent(new Event('input', { bubbles: true })); /* a pick is work, as a typed word is */
+  if (menu.after) menu.after(value);
+  bkwTherePaint(); /* every pick can bring the rule against another one */
+}
+/** the dropdowns answer in the window or the side panel the form stands in; bound once per box */
+function bkwBind() {
+  const form = document.querySelector('.bkw'), host = form && (form.closest('#bkp_side') || form.closest('dialog'));
+  if (!host || host.dataset.bkwBound) return;
+  host.dataset.bkwBound = '1';
+  CBTopRow.bind(host, { pick: (key, value) => { if (BKW_MENU[key]) bkwPicked(key, value); }, remove: () => {} });
+}
+/** the conditions that stand under "Given" (which line at all); the rest are the "When" rows */
+const bkwIsGiven = (cond) => cond.what === 'day' || cond.what === 'account';
+/** one condition on one line; `first` says "When" (or "Or when" for a further set), the others "and", "but" for words the line must not have */
+function bkwCondRow(cond, at, match, first) {
+  const number = at + 1, given = bkwIsGiven(cond),
     text = cond.what === 'description' || cond.what === 'reference',
-    box = (code, id, value, words) => '<input data-cbsid="' + code + '" class="inp' + (text ? ' bkw-words' : '') + '" id="' + id + '" data-testid="' + id.replace('_', '-') + '" maxlength="60"' + (text ? '' : ' inputmode="decimal"') + ' value="' + esc(value) + '" aria-label="' + esc(words) + '">';
-  return '<div class="bkw-row"><b>' + esc(at ? (match === 'any' ? tx('or') : tx('and')) : tx('When')) + '</b>' +
-    bkwSelect('BKS017-S07', 'bkw_what' + number, tx('Where to look'), bkwKinds().map((one) => [one[0], one[1]]), cond.what) +
-    bkwSelect('BKS017-S08', 'bkw_how' + number, tx('How it must match'), bkwKind(cond.what)[2], cond.how) +
-    (cond.what === 'account' ? '' : box('BKS017-I01', 'bkw_value' + number, cond.v, tx('Value'))) +
-    (cond.how === 'between' ? '<span>' + esc(tx('and')) + '</span>' + box('BKS017-I02', 'bkw_upper' + number, cond.w, tx('Upper value')) : '') +
-    (WRITTEN.conds.length > 1 ? '<button data-cbsid="BKS029-B05" type="button" class="btn" data-testid="bkw-remove' + number + '" data-at="' + at + '" onclick="bkwRemove(Number(this.dataset.at))" aria-label="' + esc(tx('Remove this condition')) + '" title="' + esc(tx('Remove this condition')) + '">✕</button>' : '') + '</div>';
+    box = (code, id, value, words, hint) => '<input data-cbsid="' + code + '" class="inp' + (text ? ' bkw-words' : ' bkw-num') + '" id="' + id + '" data-testid="' + id.replace('_', '-') + '" maxlength="' + (text ? 200 : 20) + '"' + (text ? '' : ' inputmode="decimal"') + ' value="' + esc(value) + '" placeholder="' + esc(hint || '') + '" aria-label="' + esc(words) + '">';
+  const head = '<b class="' + (first ? '' : 'bkw-and') + '">' + esc(bkwCondWord(cond, match, first, given)) + '</b>';
+  const look = cond.what === 'account' ? bkwAccountLook(cond, number)
+    : cond.what === 'day' ? '<span>' + esc(tx('the day of the month is between')) + '</span>' + box('BKS017-I01', 'bkw_value' + number, cond.v, tx('First day'), '1') + '<span>' + esc(tx('and')) + '</span>' + box('BKS017-I02', 'bkw_upper' + number, cond.w, tx('Last day'), '6')
+    : bkwTextLook(cond, number, text, box);
+  return '<div class="bkw-row">' + head + look + bkwRemovePress(number, at) + '</div>';
+}
+/** the word a condition's row opens with */
+function bkwCondWord(cond, match, first, given) {
+  if (first) return cond.set ? tx('Or when') : tx('When');
+  if (match === 'any' && !given) return tx('or');
+  return cond.how === 'not' ? tx('but') : tx('and');
+}
+/** "the account is" with the bank accounts */
+function bkwAccountLook(cond, number) {
+  const accounts = bkbBanks(BANK_PAGE.accts || []).map((one) => [String(one.code), one.name]);
+  return '<span>' + esc(tx('the account is')) + '</span>' + bkwMenu('bkw_value' + number, tx('Bank account'), cond.v, [['', tx('Choose')]].concat(accounts), bkwShape);
+}
+/** where to look, how it must match and the value or values */
+function bkwTextLook(cond, number, text, box) {
+  const where = bkwKinds().filter((one) => one[0] !== 'day' && one[0] !== 'account').map((one) => [one[0], one[1]]);
+  return bkwMenu('bkw_what' + number, tx('Where to look'), cond.what, where, bkwShape) +
+    bkwMenu('bkw_how' + number, tx('How it must match'), cond.how, bkwKind(cond.what)[2], bkwShape) +
+    box('BKS017-I01', 'bkw_value' + number, cond.v, tx('Value'), text ? tx('one, or several with commas') : '') +
+    (cond.how === 'between' ? '<span>' + esc(tx('and')) + '</span>' + box('BKS017-I02', 'bkw_upper' + number, cond.w, tx('Upper value')) : '');
+}
+/** a condition can be removed while another one stays */
+function bkwRemovePress(number, at) {
+  if (!(WRITTEN.conds.length > 1)) return '';
+  return '<button data-cbsid="BKS029-B05" type="button" class="bkw-x" data-testid="bkw-remove' + number + '" data-at="' + at + '" onclick="bkwRemove(Number(this.dataset.at))" title="' + esc(tx('Remove this condition')) + '" aria-label="' + esc(tx('Remove this condition')) + '">×</button>';
 }
 const bkwField = (id) => String((document.getElementById(id) || {}).value || '').trim();
 /** what is on the screen → WRITTEN.conds, so a redraw keeps what was typed; a changed "what" starts its "how" again */
@@ -90,24 +148,60 @@ function bkwRead() {
     const what = bkwField('bkw_what' + (at + 1)) || cond.what,
       hows = bkwKind(what)[2].map((one) => one[0]),
       how = bkwField('bkw_how' + (at + 1));
-    if (what !== cond.what) return { what, how: hows[0], v: '', w: '' };
-    return { what, how: hows.includes(how) ? how : hows[0], v: bkwField('bkw_value' + (at + 1)), w: bkwField('bkw_upper' + (at + 1)) };
+    if (what !== cond.what) return { what, how: hows[0], v: '', w: '', set: cond.set };
+    return { what, how: hows.includes(how) ? how : hows[0], v: bkwField('bkw_value' + (at + 1)), w: bkwField('bkw_upper' + (at + 1)), set: cond.set };
   });
 }
-const bkwRowsHtml = (match) => WRITTEN.conds.map((cond, at) => bkwCondRow(cond, at, match)).join('');
+/** the sets a rule has ("When", then each "Or when"), numbered 0.. in the order they stand */
+function bkwSets() {
+  const seen = [...new Set(WRITTEN.conds.filter((cond) => !bkwIsGiven(cond)).map((cond) => cond.set || 0))].sort((a, b) => a - b);
+  WRITTEN.conds.forEach((cond) => { if (!bkwIsGiven(cond)) cond.set = seen.indexOf(cond.set || 0); });
+  return seen.length || 1;
+}
+const bkwRowsHtml = (match) => {
+  const sets = bkwSets();
+  return Array.from({ length: sets }, (_, set) => {
+    const mine = WRITTEN.conds.map((cond, at) => ({ cond, at })).filter((one) => !bkwIsGiven(one.cond) && (one.cond.set || 0) === set);
+    return '<div class="bkw-set">' + mine.map((one, place) => bkwCondRow(one.cond, one.at, match, place === 0)).join('') +
+      '<div class="bkw-row"><button data-cbsid="BKS029-B04" type="button" class="bkw-t" data-testid="bkw-add' + (set || '') + '" data-set="' + set + '" onclick="bkwAdd(Number(this.dataset.set))">' + esc(tx('+ and')) + '</button>' +
+      (set === sets - 1 && match !== 'any' && sets < 6 ? '<button data-cbsid="CMP005" type="button" class="bkw-t" data-testid="bkw-or" onclick="bkwOr()">' + esc(tx('+ or when')) + '</button>' : '') + '</div></div>';
+  }).join('');
+};
+const bkwGivenHtml = (match) => WRITTEN.conds.map((cond, at) => (bkwIsGiven(cond) ? bkwCondRow(cond, at, match, false) : '')).join('');
+/** the two offers under Given, each while the rule does not say it yet */
+const bkwGiveHtml = () => ['account', 'day'].filter((what) => !WRITTEN.conds.some((cond) => cond.what === what))
+  .map((what) => '<button data-cbsid="CMP005" type="button" class="btn" data-testid="bkw-give-' + what + '" data-what="' + what + '" onclick="bkwGive(this.dataset.what)">' + esc(what === 'account' ? tx('+ and account') : tx('+ and day')) + '</button>').join(' ');
+function bkwGive(what) {
+  bkwRead();
+  WRITTEN.conds.push({ what, how: bkwKind(what)[2][0][0], v: what === 'account' ? bkwAccount() : '', w: '' });
+  bkwDrawRows();
+}
+/** draw the condition rows again without marking the form as changed */
 function bkwDrawRows() {
   const rows = document.getElementById('bkw_rows');
   rows.innerHTML = bkwRowsHtml(bkwField('bkw_match'));
+  const given = document.getElementById('bkw_given');
+  if (given) given.innerHTML = bkwGivenHtml(bkwField('bkw_match'));
+  const give = document.getElementById('bkw_give');
+  if (give) give.innerHTML = bkwGiveHtml();
+  bkwCount();
+  bkwBind();
   if (rows.querySelectorAll) rows.querySelectorAll('input').forEach((box) => { const held = box.value; box.defaultValue = ''; box.value = held; }); /* a redraw is not a save: what a box holds still asks before the window goes */
 }
 function bkwShape() {
   bkwRead();
   bkwDrawRows();
 }
-function bkwAdd() {
+function bkwAdd(set) {
   bkwRead();
-  const what = ['description', 'amount', 'day', 'account', 'reference'].filter((one) => !WRITTEN.conds.some((cond) => cond.what === one))[0] || 'description';
-  WRITTEN.conds.push({ what, how: bkwKind(what)[2][0][0], v: '', w: '' });
+  const used = WRITTEN.conds.filter((cond) => (cond.set || 0) === (set || 0)).map((cond) => cond.what);
+  const what = ['description', 'amount', 'reference', 'month'].filter((one) => !used.includes(one))[0] || 'description';
+  WRITTEN.conds.push({ what, how: bkwKind(what)[2][0][0], v: '', w: '', set: set || 0 });
+  bkwDrawRows();
+}
+function bkwOr() {
+  bkwRead();
+  WRITTEN.conds.push({ what: 'description', how: 'has', v: '', w: '', set: bkwSets() });
   bkwDrawRows();
 }
 function bkwRemove(at) {
@@ -129,57 +223,134 @@ function bkwStartConds(line, kept) {
 function bkwTaxPick(kinds, kept) {
   if (!kinds.length) return '';
   const chosen = ((kept || {}).answer || {}).tax_kind || '';
-  return '<select data-cbsid="BKS017-S11" class="inp" id="bkw_tax" data-testid="bkw-tax" aria-label="' + esc(packWord('taxName')) + '">' + bkwOption('', packWord('taxName') + ' …', '') + kinds.map((one) => bkwOption(one.id, one.name, chosen)).join('') + '</select>';
+  return bkwMenu('bkw_tax', packWord('taxName') + ' …', chosen, kinds.map((one) => [one.id, bkwTaxWords(one)]));
 }
-/* the form's fields for a new rule (from this line) or for a kept one: conditions, match, what to post to, the tax kind */
+/** a tax choice as a person says it: "With <tax>" for the pack's taxed supply, its own short name for one that bears none; a numbered rate keeps its name */
+function bkwTaxWords(kind) {
+  if (/_\d/.test(kind.id)) return kind.name;
+  if (kind.rate > 0) return txf('With {tax}', { tax: packWord('taxName') });
+  const pack = CBRegulation.resolve({ country: bkbCountry() }), own = (((pack || {}).tax || {}).supplyKinds || {})[kind.id];
+  return (own && own.short) || kind.name;
+}
+const BKW_STYLE = '<style>.bkw-blk{border-inline-start:3px solid var(--line);padding-inline-start:10px;margin:2px 0 6px}.bkw .bkw-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0}.bkw .bkw-row[hidden]{display:none}.bkw-walk{border-color:var(--accent)!important}.bkw-walk progress{display:block;width:100%;height:8px;margin:6px 0;accent-color:var(--accent)}.bkw-walk ul{list-style:none;margin:0;padding:0;min-height:120px}.bkw-walk li{line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bkw-walk li:last-child{animation:bkw-in .18s ease-out}.bkw-walk li b{display:inline-block;width:18px}.bkw-walk .ok b{color:var(--ok,#1f7a4d)}.bkw-walk .hit b{color:var(--amber,#9a5b00)}@keyframes bkw-in{from{opacity:0;transform:translateY(8px)}}@media(prefers-reduced-motion:reduce){.bkw-walk li:last-child{animation:none}}.bkw-there{border:2px solid var(--amber,#9a5b00);border-radius:10px;padding:8px 12px;margin:8px 0}.bkw .pe-note,.bkw .pe-warn{margin:2px 0}.bkw h3{margin:4px 0;font-size:15px}.bkw-row>b{min-width:56px}.bkw-dd [aria-invalid]{border:2px solid var(--red,#c4562f)!important}.bkw .bkw-said{margin:2px 0}.bkw-and{font-weight:400;color:var(--grey)}.bkw input.inp{width:auto;padding:4px 8px}.bkw input.bkw-num{max-width:96px}.bkw input.bkw-words{flex:1;min-width:120px}.bkw select.inp{max-width:250px;padding:4px 8px}.bkw button.bkw-t{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:0 6px;min-height:28px}#bk_body #bkp_side .bkw button.bkw-link,.bkw button.bkw-link{border:0;background:none;color:var(--accent);min-height:0;height:auto;padding:0;font-size:12.5px;font-weight:600;text-decoration:underline}.bkw-x{border:0;background:none;font:inherit;cursor:pointer;padding:4px 8px}.bkw-dd{display:inline-block}.bkw-fit{width:100%}.bkw-fit td{padding:2px 6px}</style>';
+/* the form as the accepted drawing lays it out: Given (which money, which account, which day), When / and / but, Then post to, then suggest or post by itself, Else */
 function bkwFieldsHtml(line, kept) {
   const out = !line.in,
     stmt = line.stmt || {},
     match = kept ? kept.when.match : 'all';
   WRITTEN.conds = bkwStartConds(line, kept);
   WRITTEN.id = kept ? kept.id : null;
-  return '<p class="pe-note">' + esc(stmt.narration || '') + '</p><p data-testid="bkw-only-suggests"><b>' + esc(tx('Suggests only, you accept.')) + '</b> ' + esc(out ? tx('For money out') : tx('For money in')) + '</p>' +
-    '<div id="bkw_rows">' + bkwRowsHtml(match) + '</div>' +
-    '<div class="bkw-row"><button data-cbsid="BKS029-B04" type="button" class="btn" data-testid="bkw-add" onclick="bkwAdd()">' + esc(tx('+ Add a condition')) + '</button>' +
-    '<label>' + esc(tx('Match')) + ' ' + bkwSelect('BKS017-S09', 'bkw_match', tx('Match'), [['all', tx('all conditions')], ['any', tx('any condition')]], match) + '</label></div>' +
-    '<div class="bkw-row"><b>' + esc(tx('Then')) + '</b><label>' + esc(tx('post to')) + ' <select data-cbsid="BKS017-S10" class="inp" id="bkw_post" data-testid="bkw-post">' + bkwOption('', tx('Choose'), '') + bkwPostOptions(out, kept) + '</select></label>' +
-    bkwTaxPick(bkwTaxKinds(stmt.date), kept) + '</div>' +
-    '';
+  WRITTEN.first = false;
+  WRITTEN.instead = '';
+  const block = (inner) => '<div class="bkw-blk">' + inner + '</div>';
+  const side = bkwSideHtml(out, !kept && !stmt.narration), scope = bkwScopeHtml(kept);
+  setTimeout(bkwBind, 0); /* the window or panel holds the form by then */
+  return BKW_STYLE + (stmt.narration ? '<p class="pe-note">' + esc(stmt.narration) + '</p>' : '') +
+    block('<div class="bkw-row"><b>' + esc(tx('Given')) + '</b>' + side + scope + '</div><div id="bkw_given" oninput="bkwCount()">' + bkwGivenHtml(match) + '</div><div class="bkw-row" id="bkw_give">' + bkwGiveHtml() + '</div>') +
+    block('<div id="bkw_rows" oninput="bkwCount()">' + bkwRowsHtml(match) + '</div>' + bkwMatchHtml(match)) +
+    block('<div class="bkw-row"><b>' + esc(tx('Then')) + '</b><span>' + esc(tx('post to')) + '</span>' + bkwPostMenu(out, kept) +
+      bkwTaxPick(bkwTaxKinds(stmt.date), kept) +
+      '<button data-cbsid="CMP005" type="button" class="bkw-t bkw-link" data-testid="bkw-see" onclick="bkwLedger()">' + esc(tx('See the ledger')) + '</button></div><div id="bkw_t" class="tac-wrap" data-testid="bkw-ledger-box" hidden></div>' + bkwHowHtml(out, kept)) +
+    '<div id="bkw_there"></div>' + bkwTryHtml() + '<div id="bkw_count">' + bkwFitHtml(bkwWhenOf(match), out) + '</div>';
+}
+/** a rule started from the page chooses its side; one started from a line keeps the line's */
+function bkwSideHtml(out, free) {
+  if (free) return bkwMenu('bkw_side', tx('Money in or out'), out ? 'out' : 'in', [['out', tx('money goes out')], ['in', tx('money comes in')]], bkwSide);
+  return '<span>' + esc(out ? tx('money goes out') : tx('money comes in')) + '</span>';
+}
+/** this business, or all of a firm's clients where the person may share */
+function bkwScopeHtml(kept) {
+  if (!BANK_RULES.mayShare) return '<span>' + esc(bkwOfThis()) + '</span>';
+  return bkwMenu('bkw_for', tx('For which clients'), kept && (kept.general || kept.shared) ? 'all' : 'this', [['this', bkwOfThis()], ['all', tx('of all my clients')]]);
+}
+/** all conditions or any: asked only of a rule that already matches any */
+function bkwMatchHtml(match) {
+  if (match !== 'any') return '<input type="hidden" id="bkw_match" value="all">';
+  return '<div class="bkw-row"><b>' + esc(tx('Match')) + '</b>' + bkwMenu('bkw_match', tx('Match'), match, [['all', tx('all conditions')], ['any', tx('any condition')]], bkwShape) + '</div>';
+}
+/** the chosen ledger beside the rule, as the Ledgers page's own T account (bkTPaint, cap-books-taccount.js) over the Ledgers' own dates, with the rules that post there; a second press shuts it */
+function bkwLedger() {
+  const box = document.getElementById('bkw_t');
+  if (!box || !box.hidden) return bkwLedgerShut();
+  const code = bflNumber(bkwField('bkw_post').split('|')[1] || '');
+  if (!code) return bkwSay(tx('Choose the ledger first.'), 'bkw_post');
+  const users = (BANK_RULES.conditions || []).filter((row) => bflNumber(bkwAnswerKey(row)) === code).map((row) => '<li>' + esc(bkwWhenWords(row.when)) + '</li>').join('');
+  box.hidden = false;
+  box.innerHTML = '<div class="tac-one"></div><p class="pe-note" data-testid="bkw-ledger-rules">' + esc(tx('Rules that post here')) + '</p>' + (users ? '<ul>' + users + '</ul>' : '<p class="pe-note">' + esc(tx('None yet.')) + '</p>');
+  bkTPaint(box.firstChild, code, null, 'bkw-ledger');
+  box.insertAdjacentHTML('beforeend', '<div id="bkw_wait"></div>');
+  bkwWaitPaint();
+}
+function bkwLedgerShut() {
+  const box = document.getElementById('bkw_t');
+  if (box) { box.hidden = true; box.innerHTML = ''; }
+}
+/** suggest, or post by itself up to a limit: offered only where the server posts, for money out; else drawn and not offered */
+function bkwHowHtml(out, kept) {
+  const can = !!BANK_RULES.posting && out, posts = !!(kept && kept.posts);
+  const limit = posts ? String(bkMoney(kept.posts.limit_minor, bkCur())).replace(/^\D+|\D+$/g, '') : '';
+  return '<div class="bkw-row"><b class="bkw-and">' + esc(tx('and')) + '</b>' + bkwMenu('bkw_auto', tx('suggest it, I accept'), posts ? 'post' : '', [['', tx('suggest it, I accept')], ['post', tx('post it by itself'), '', !can]], bkwAuto) +
+    '<span id="bkw_upto"' + (posts ? '' : ' hidden') + '>' + esc(tx('each payment up to')) + ' <input data-cbsid="CMP005" class="inp" id="bkw_limit" data-testid="bkw-limit" inputmode="decimal" aria-label="' + esc(tx('Limit')) + '" value="' + esc(limit) + '"></span></div>' +
+    '<div class="bkw-row" id="bkw_else"' + (posts ? '' : ' hidden') + '><b>' + esc(tx('Else')) + '</b><span class="pe-note">' + esc(tx('a payment above the limit: wait for me')) + '</span></div>' +
+    (out && !BANK_RULES.posting ? '<p class="pe-note" data-testid="bkw-posting-off">' + esc(tx('Posting by itself is switched off for this business: the rule suggests, you accept.')) + '</p>' : '') +
+    (out ? '' : '<p class="pe-note" data-testid="bkw-only-suggests">' + esc(tx('Money in is never posted by itself: the rule suggests, you accept.')) + '</p>');
+}
+function bkwAuto() {
+  const on = bkwField('bkw_auto') === 'post';
+  ['bkw_upto', 'bkw_else'].forEach((id) => { const node = document.getElementById(id); if (node) node.hidden = !on; });
+  bkwCount();
+}
+/** money in or out chosen: the form again for that side, the words typed kept */
+function bkwSide(value) {
+  bkwRead();
+  const held = WRITTEN.conds, box = document.querySelector('.bkw');
+  WRITTEN.line = { in: value === 'in', stmt: {} };
+  if (!box) return;
+  box.innerHTML = bkwFieldsHtml(WRITTEN.line);
+  WRITTEN.conds = held;
+  bkwDrawRows();
+}
+/** the statement lines still waiting for an answer, as the page's one grouping holds them; none where no statement is open */
+function bkwWaiting() {
+  const sheet = typeof bulkSheet === 'function' ? bulkSheet() : null;
+  if (!sheet || !sheet.ctl) return [];
+  const groups = bghGroups();
+  return [].concat(...[].concat(groups.sure, groups.likely, groups.needs).map((group) => group.items)).filter((item) => item && item.line).map((item) => item.line);
+}
+/** what the rule being written would take of the waiting lines: { hits, minor, near }; near = the description fits and the amount does not. The engine's own matcher answers, the one the server posts by:
+ *  asked again without the amount, so a line outside it on either side is found. */
+function bkwWouldMatch(when, out, lines, account) {
+  const side = out ? 'out' : 'in', fits = (asked, line) => !!CBBankReconMatch.ruled(line, [{ side, when: asked }], side, account);
+  const minorOf = (line) => (out ? line.debit_minor : line.credit_minor) || 0;
+  const own = lines.filter((line) => minorOf(line) > 0), hits = own.filter((line) => fits(when, line));
+  const wide = Object.assign({}, when, { amount_from: undefined, amount_to: undefined });
+  const asksNear = when.match !== 'any' && !!(when.text || []).length && (when.amount_from != null || when.amount_to != null);
+  const near = asksNear ? own.filter((line) => hits.indexOf(line) < 0 && fits(wide, line)).length : 0; /* sum-ok: a count of lines, no money */
+  return { hits: hits.length, minor: hits.reduce((sum, line) => sum + minorOf(line), 0), near }; /* sum-ok: the matched lines' own amounts */
+}
+/** that, in words; nothing without waiting lines or while a figure is not yet a number */
+function bkwCountWords(said, out) {
+  const when = said.when, lines = when ? bkwWaiting() : [];
+  const asked = when && ((when.text || []).length || ['amount_from', 'amount_to', 'day_from', 'day_to', 'account'].some((name) => when[name] !== undefined));
+  if (!asked || !lines.length || [when.amount_from, when.amount_to].some((minor) => minor !== undefined && !Number.isSafeInteger(minor))) return '';
+  const found = bkwWouldMatch(when, out, lines, bkwAccount());
+  const words = [txn('{count} waiting line would match, {sum}', '{count} waiting lines would match, {sum}', found.hits, { sum: bkMoney(found.minor, bkCur()) })];
+  if (found.near) words.push(txn('{count} line: description fits, amount does not: please look', '{count} lines: description fits, amount does not: please look', found.near, {}));
+  return words.join(' · ');
+}
+/** the form's warning, only while some line fits by its words and not by its amount */
+function bkwNearHtml(said, out) {
+  const lines = said.when ? bkwWaiting() : [];
+  if (!lines.length || !bkwWouldMatch(said.when, out, lines, bkwAccount()).near) return '';
+  return '<p class="pe-warn" data-testid="bkw-near">' + esc(bkwCountWords(said, out)) + '</p>';
+}
+/** the form goes: the side panel of the rules page, else the window */
+function bkwShut() {
+  if (document.getElementById('bkp_side') && document.querySelector('#bkp_side .bkw')) return bkpShut();
+  closeModal();
 }
 function bkwFootHtml() {
-  return '<div class="pe-bad" id="bkw_say" data-testid="bkw-say" role="alert"></div>' +
-    '<button data-cbsid="CMP003" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button><button data-cbsid="BKS029-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button>';
-}
-/** what a kept rule asks for, in words */
-function bkwWhenWords(when) {
-  const currency = bkCur();
-  const parts = (when.text || []).map((test) => (test.field === 'reference' ? tx('Reference') : tx('Description')) + ' ' + bkwTextHows().filter((one) => one[0] === test.op)[0][1] + ' "' + test.value + '"');
-  if (when.amount_from != null && when.amount_to != null) parts.push(tx('Amount') + ' ' + bkMoney(when.amount_from, currency) + ' – ' + bkMoney(when.amount_to, currency));
-  else if (when.amount_from != null) parts.push(tx('Amount from') + ' ' + bkMoney(when.amount_from, currency));
-  else if (when.amount_to != null) parts.push(tx('Amount up to') + ' ' + bkMoney(when.amount_to, currency));
-  if (when.day_from != null) parts.push(tx('Day of month from') + ' ' + when.day_from);
-  if (when.day_to != null) parts.push(tx('Day of month up to') + ' ' + when.day_to);
-  if (when.account) parts.push(tx('Only this bank account') + ' (' + when.account + ')');
-  return parts.join(when.match === 'any' ? ' ' + tx('or') + ' ' : ' · ');
-}
-/** the amount condition of a kept rule, as one line of the form; none when it names no amount */
-function bkwAmountCond(low, high) {
-  const major = (minor) => String(bkMoney(minor, bkCur())).replace(/^\D+|\D+$/g, '');
-  if (low != null && high != null) return [{ what: 'amount', how: 'between', v: major(low), w: major(high) }];
-  if (low != null) return [{ what: 'amount', how: 'from', v: major(low), w: '' }];
-  return high != null ? [{ what: 'amount', how: 'to', v: major(high), w: '' }] : [];
-}
-/** the day-of-month condition, likewise */
-function bkwDayCond(when) {
-  if (when.day_from == null && when.day_to == null) return [];
-  return [{ what: 'day', how: 'between', v: String(when.day_from || ''), w: String(when.day_to || '') }];
-}
-/** a kept rule's conditions, as the lines of the form */
-function bkwCondsOf(when) {
-  const conds = (when.text || []).map((test) => ({ what: test.field, how: test.op, v: test.value, w: '' }));
-  conds.push(...bkwAmountCond(when.amount_from, when.amount_to), ...bkwDayCond(when));
-  if (when.account) conds.push({ what: 'account', how: 'this', v: '', w: '' });
-  return conds;
+  return '<button data-cbsid="CMP003" type="button" class="btn" onclick="bkwShut()">' + esc(tx('Cancel')) + '</button><button data-cbsid="BKS029-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button>';
 }
 /** the account a rule posts to, however its answer names it */
 const bkwAnswerKey = (row) => (row.answer || {}).class || (row.answer || {}).to || (row.answer || {}).from || '';
@@ -188,7 +359,7 @@ function bkwAnswerWords(row) {
   const answer = row.answer || {},
     key = bkwAnswerKey(row),
     found = bkwChoices(row.side === 'out').filter((one) => one.keys.includes(key))[0];
-  return found ? found.label : key || answer.type || '';
+  return found ? found.label : key ? bflNamed(key, bkshAccountName(key) || key) : answer.type || '';
 }
 /** the written rules of this book, each with its switch and Forget */
 function bkwListHtml() {
@@ -210,30 +381,6 @@ function bkwOpen(line) {
   WRITTEN.line = line;
   ui.dialog({ pop: 'POP234', mount: 'BKS029-U02', titleText: tx('Make a rule'), testid: 'bkw-window', wide: true, body: '<div class="bkw">' + bkwFieldsHtml(line) + bkwListHtml() + '</div>', footerHtml: bkwFootHtml() });
 }
-/** one amount line into the rule's two ends; a figure that is no number is left as typed so the server refuses it in words */
-function bkwAmountInto(when, cond) {
-  const minorOf = (typed) => CBMoney.toMinor(typed.replace(/,/g, ''), bkCur()),
-    upper = { to: cond.v, between: cond.w }[cond.how];
-  if (cond.how !== 'to' && cond.v) when.amount_from = minorOf(cond.v);
-  if (upper) when.amount_to = minorOf(upper);
-}
-function bkwDayInto(when, cond) {
-  if (cond.v) when.day_from = Number(cond.v);
-  if (cond.w) when.day_to = Number(cond.w);
-}
-function bkwAccountInto(when) {
-  when.account = bkwAccount();
-}
-const BKW_INTO = { account: bkwAccountInto, amount: bkwAmountInto, day: bkwDayInto }; /* a named function: an arrow under the key took the name of one elsewhere, and the unsaved check lost two forms by it */
-/** the conditions as typed → { when } or { why }. "any" reads one amount, one day, one account: two such lines would be read as one range, so they are refused */
-function bkwWhen() {
-  bkwRead();
-  const when = { match: bkwField('bkw_match'), text: WRITTEN.conds.filter((cond) => !BKW_INTO[cond.what] && cond.v).map((cond) => ({ field: cond.what, op: cond.how, value: cond.v })) },
-    others = WRITTEN.conds.filter((cond) => BKW_INTO[cond.what]);
-  if (when.match === 'any' && new Set(others.map((cond) => cond.what)).size < others.length) return { why: tx('With "any condition", use one line for the amount, the day and the bank account.'), at: 'bkw_match' };
-  others.forEach((cond) => BKW_INTO[cond.what](when, cond));
-  return { when };
-}
 /** what was chosen under "post to" → { given } for the engine, or { why } when a choice is missing */
 function bkwGiven() {
   const chosen = bkwField('bkw_post').split('|');
@@ -252,30 +399,66 @@ function bkwAnswer(line) {
   const answer = made && made.event ? bkrFlatAnswer({ event: JSON.parse(JSON.stringify(made.event)) }) : null;
   return answer ? { answer } : { why: (made && made.why) || tx('This answer cannot be kept as a rule.'), at: 'bkw_post' };
 }
-/** a refusal while the rule window is open stands inside it, above its buttons, and the cursor goes to the box it is about (a message on the page lies under an open window); with no window it is said on the page */
+/** the rule window's refusals: inside the window (saySheet, accounts-page-chrome.js), else on the page */
 function bkwSay(words, at) {
-  const node = document.getElementById('bkw_say');
-  if (!node) return void (words && toast(words));
-  node.textContent = words;
-  const box = at && document.getElementById(at);
-  if (!box) return;
-  box.setAttribute('aria-invalid', 'true');
-  box.focus();
-  box.addEventListener('change', () => { node.textContent = ''; box.removeAttribute('aria-invalid'); }, { once: true });
+  document.querySelectorAll('.bkw-said').forEach((node) => node.remove());
+  document.querySelectorAll('.bkw-dd [aria-invalid]').forEach((node) => node.removeAttribute('aria-invalid'));
+  const dropdown = words && at && BKW_MENU[at] ? document.getElementById('dd_' + at) : null; /* a dropdown holds its value in a hidden box: marked on its button, said under its row */
+  if (dropdown) return bkwSayAt(dropdown, words);
+  if (typeof saySheet === 'function') return saySheet(words, at);
+  if (words) toast(words);
+}
+/** say a refusal under the dropdown it is about and put the cursor there */
+function bkwSayAt(dropdown, words) {
+  const line = document.createElement('p'), press = dropdown.querySelector('button');
+  line.className = 'pe-bad bkw-said';
+  line.setAttribute('role', 'alert');
+  line.setAttribute('data-testid', 'open-say');
+  line.textContent = words;
+  (dropdown.closest('.bkw-row') || dropdown).after(line);
+  if (!press) return;
+  press.setAttribute('aria-invalid', 'true');
+  press.focus();
 }
 /** keep what the box holds as a written rule; what is missing or refused is said to the person */
-async function bkwSave() {
+async function bkwSave(told) {
   const line = WRITTEN.line,
     said = bkwWhen(),
     made = said.why ? said : bkwAnswer(line);
   bkwSay('');
   if (made.why) return bkwSay(made.why, made.at);
+  const post = bkwPostAsked();
+  if (post.posting && !(post.limit > 0)) return bkwSay(CBBankWords.say('mostOnePayment'), 'bkw_limit');
+  if (await bkwStopped(told)) return;
   const id = WRITTEN.id || crypto.randomUUID(),
-    took = await bkwSend({ act: 'save', id, side: line.in ? 'in' : 'out', when: said.when, answer: made.answer, pack: bkrPackStamp() });
+    took = await bkwSend(Object.assign({ act: 'save', id, side: line.in ? 'in' : 'out', when: said.when, answer: made.answer, pack: bkrPackStamp() }, WRITTEN.first ? { first: true } : null));
   if (!took) return;
-  closeModal();
-  if (bkgAsk(id)) return;
-  toast(tx('Rule saved. It suggests; you accept.'));
+  await bkwSwitchPosting(id, post);
+  return bkwSaved(id, post.posting);
+}
+/** whether the check against the other rules holds the save back; told: the person has just answered what it found */
+async function bkwStopped(told) {
+  return told === true ? bkwTherePaint().length > 0 : bkwThereStops();
+}
+/** the form shuts; a rule for all clients asks its own question, else the save is said */
+function bkwSaved(id, posting) {
+  const everyone = bkwField('bkw_for') === 'all';
+  bkwShut();
+  if (everyone && bkgAsk(id)) return true;
+  toast(posting ? tx('Rule saved.') : tx('Rule saved. It suggests; you accept.'));
+  return true;
+}
+/** what the form asks about posting by itself, and whether the kept rule did so until now */
+function bkwPostAsked() {
+  const posting = bkwField('bkw_auto') === 'post';
+  const limit = posting ? CBMoney.toMinor(bkwField('bkw_limit').replace(/,/g, ''), bkCur()) : 0;
+  const kept = (BANK_RULES.conditions || []).filter((one) => one.id === WRITTEN.id)[0] || {};
+  return { posting, limit, posted: !!kept.posts };
+}
+/** the server's own switch; a refusal is said by bkwSend */
+async function bkwSwitchPosting(id, post) {
+  if (post.posting) await bkwSend({ act: 'post_on', id, limit_minor: post.limit });
+  else if (post.posted) await bkwSend({ act: 'post_off', id });
 }
 async function bkwSwitch(id) {
   const row = (BANK_RULES.conditions || []).filter((one) => one.id === id)[0];

@@ -22,7 +22,6 @@ const failed = (what) =>[500, { error: 'Failed', message: 'stand-in: ' + what + 
 /** → [status, body] for a read this warning answers its own way, else null */
 function warnRoute(warn, path) {
   if (path === '/api/books/bank/log' && warn === 'unread') return failed('the sign-offs');
-  if (path === '/api/books/suspense/items' && warn === 'parkedfail') return failed('the parked lines');
   if (path === '/api/books/suspense/items' && warn === 'parked') return [200, PARKED_ONE];
   if (path === '/api/books/suspense/items') return [200, PARKED_NONE]; /* the server always sends the currency and the count, also when nothing is parked */
   if (path === '/api/books/bank/rules') return [200, RULES_NONE]; /* the server always says whether it keeps rules */
@@ -30,24 +29,23 @@ function warnRoute(warn, path) {
 }
 
 const sel = (t) => '[data-testid="' + t + '"]';
-const WARNS = ['card', 'record', 'status', 'unread', 'parked', 'parkedfail'];
+const WARNS = ['card', 'record', 'status', 'unread'];
 const AT = {
   card: sel('bank-home-card-unsettled-acc-1900'), record: sel('bank-home-signed-acc-1500'), status: sel('bank-home-status'),
-  unread: sel('bank-home-signoffs-unread'), parked: sel('bank-suspense-strip'), parkedfail: sel('bank-home-warnings') + ' ' + sel('err-retry')
+  unread: sel('bank-home-signoffs-unread')
 };
 
-/** the account's page carries the same parked line, and its press opens the parked list */
-async function parkedPress(p, ok, width) {
+/** Athi, 28 Dec 2026: parked lines left the Bank page (they are answered on the Suspense ledger). With one parked, neither the list nor the account says anything about it */
+async function parkedQuiet({ open, S, ok, settle }, vp) {
+  S.warn = 'parked';
+  const { ctx, p } = await open(S, { vp });
+  await p.waitForSelector(sel('bank-flow-home'), { timeout: 15000 });
+  await settle(p);
+  ok('B14', (await p.locator(sel('bank-suspense-strip')).count()) === 0, vp.width + ': a parked line draws nothing under the Bank list');
   await p.click(sel('bank-flow-open-acc-1500'));
   await p.waitForSelector(sel('bank-flow-account'), { timeout: 8000 });
-  ok('B14', (await p.locator(AT.parked).count()) === 1, width + ': the account\'s page carries the same parked line');
-  await p.click(AT.parked);
-  await p.waitForTimeout(600);
-  ok('B14', (await p.evaluate(() => location.hash)) === '#bank/suspense', width + ': its press opens the parked list');
-  ok('B14', (await p.locator(sel('bank-suspense-list')).count()) === 1, width + ': and the parked lines are shown');
-  await p.goBack();
-  await p.waitForSelector(sel('bank-flow-account'), { timeout: 8000 }).catch(() => {});
-  ok('B14', /^#bank\/acct\/[^/]+\/statements$/.test(await p.evaluate(() => location.hash)) && (await p.locator(sel('bank-flow-account')).count()) === 1, width + ': the browser\'s Back returns to the account');
+  ok('B14', (await p.locator(sel('bank-suspense-strip')).count()) === 0, vp.width + ': and nothing on the account\'s page');
+  await ctx.close();
 }
 
 /** one width, one case: the warning named is under the list and no other; '' = none at all */
@@ -61,11 +59,10 @@ async function oneCase({ open, S, ok, settle }, vp, warn) {
   for (const key of WARNS) if (await p.locator(AT[key]).count()) seen.push(key);
   ok('B14', seen.join() === warn, vp.width + ': ' + (warn ? 'the ' + warn + ' warning is under the list, and only it' : 'with nothing to warn of, no warning is drawn') + ' (' + seen.join() + ')');
   if (warn) {
-    const under = await p.evaluate(() => document.querySelector('[data-testid="bank-home-warnings"]').getBoundingClientRect().top >= document.querySelector('.bfl-accounts').closest('.bfl-scroll').getBoundingClientRect().bottom - 1);
+    const under = await p.evaluate(() => document.querySelector('[data-testid="bank-home-warnings"]').getBoundingClientRect().top >= document.querySelector('.bfl-accounts').getBoundingClientRect().bottom - 1);
     ok('B14', under, vp.width + ': ' + warn + ' · the warning is below the list, nothing is pushed down above it');
   }
   if (warn === 'record') ok('B14', (await p.locator(sel('bank-home-warn-acc-1500-2026-09')).count()) === 1, vp.width + ': the month that no longer agrees has its press');
-  if (warn === 'parked') await parkedPress(p, ok, vp.width);
   await ctx.close();
 }
 
@@ -74,7 +71,7 @@ const inSight = (p, selector) => p.evaluate((wanted) => { const node = document.
 
 /** what the server refuses is said in sight on an account's pages. The sign-off's refusal is handed to the page's own handler on step 4 (the stand-in does not bring a month to a live Sign off button) */
 async function saidWalk({ open, S, ok, settle }, vp) {
-  S.warn = 'parked';
+  S.warn = '';
   const { ctx, p } = await open(S, { vp });
   await p.waitForSelector(sel('bank-flow-home'), { timeout: 15000 });
   await p.click(sel('bank-flow-open-acc-1500'));
@@ -85,9 +82,6 @@ async function saidWalk({ open, S, ok, settle }, vp) {
   await p.evaluate(() => bswFailed('1500', '2026-09-30', { code: 'BANK_SIGNOFF_SUSPENSE', message: '1 line is parked in Suspense for this month, so it cannot be signed off.' }));
   await p.waitForTimeout(600);
   ok('B14', await inSight(p, sel('bank-signoff-refused')), vp.width + ': step 4 · a refused sign-off is said in sight');
-  await p.click(sel('bank-signoff-see-parked'));
-  await p.waitForSelector(sel('bank-suspense-list'), { timeout: 8000 }).catch(() => {});
-  ok('B14', (await p.locator(sel('bank-suspense-list')).count()) === 1, vp.width + ': "See what is parked" opens the list');
   await p.evaluate(() => bankHubShow('1500', 'statements', ''));
   await p.waitForSelector(sel('bank-flow-account'), { timeout: 8000 }).catch(() => {});
   await p.route(/\/api\/books\/bank\/statement-files\/[^/]+\/file(\?|$)/, /* the press asks .../file?use=read: a glob that ends at /file does not match it */(route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"Failed","message":"stand-in: not opened"}' }));
@@ -103,6 +97,7 @@ async function saidWalk({ open, S, ok, settle }, vp) {
 async function warningsWalk(walk) {
   for (const vp of [{ width: 1366, height: 900 }, { width: 390, height: 844 }]) {
     for (const warn of [''].concat(WARNS)) await oneCase(walk, vp, warn);
+    await parkedQuiet(walk, vp);
     await saidWalk(walk, vp);
   }
   walk.S.warn = '';

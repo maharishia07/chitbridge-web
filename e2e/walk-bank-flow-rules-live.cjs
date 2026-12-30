@@ -7,6 +7,7 @@
  */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
+const F = require('./lib/rule-form.cjs');
 const API = process.env.API || '', CODE = process.env.CODE;
 if (/railway|vercel/i.test(API)) throw new Error('STOP: production is never a target');
 if (!API || !CODE) throw new Error('API and CODE are needed');
@@ -141,13 +142,13 @@ async function notRegistered(browser, base, posted) {
   await page.waitForSelector(id('bkw-window'), { timeout: 10000 });
   await page.fill(id('bkw-value1'), 'window clean');
   await page.fill(id('bkw-value2'), '60.00');
-  const offered = await page.locator(id('bkw-post') + ' option').allInnerTexts();
+  const offered = (await F.choices(page, 'bkw_post')).map((one) => one[1]);
   const label = offered.filter((one) => /clean/i.test(one))[0] || offered.filter((one) => /repair|maintenance|office/i.test(one))[0];
   ok('not registered: the account list shows ledger numbers', /^\d{3,} · /.test(label || ''), label);
-  await page.selectOption(id('bkw-post'), { label });
+  await F.pick(page, 'bkw_post', { text: label });
   ok('not registered: the rule window asks the tax kind', (await page.locator(id('bkw-tax')).count()) === 1);
-  const kinds = await page.locator(id('bkw-tax') + ' option').evaluateAll((list) => list.map((one) => [one.value, one.textContent]));
-  await page.selectOption(id('bkw-tax'), (kinds.filter((one) => /^taxable$/i.test(one[0]))[0] || kinds[1])[0]);
+  const kinds = await F.choices(page, 'bkw_tax');
+  await F.pick(page, 'bkw_tax', { value: (kinds.filter((one) => /^taxable$/i.test(one[0]))[0] || kinds[0])[0] });
   await page.click(id('bkw-save'));
   await page.waitForSelector(id('bkw-window'), { state: 'detached', timeout: 15000 });
   await add(page, NOV, 'plain-nov.csv');
@@ -206,12 +207,12 @@ async function notRegistered(browser, base, posted) {
     await page.waitForSelector(id('bkw-window'), { timeout: 10000 });
     await page.fill(id('bkw-value1'), 'window clean');
     await page.fill(id('bkw-value2'), '60.00');
-    const offered = await page.locator(id('bkw-post') + ' option').allInnerTexts();
+    const offered = (await F.choices(page, 'bkw_post')).map((one) => one[1]);
     const label = offered.filter((one) => /clean/i.test(one))[0] || offered.filter((one) => /repair|maintenance|office/i.test(one))[0];
-    await page.selectOption(id('bkw-post'), { label });
-    const kinds = await page.locator(id('bkw-tax') + ' option').evaluateAll((list) => list.map((one) => [one.value, one.textContent]));
-    const kind = (kinds.filter((one) => one[0] && /^taxable$|GST on/i.test(one[0] + ' ' + one[1]))[0] || kinds.filter((one) => /taxable/i.test(one[0]))[0] || kinds[1])[0];
-    await page.selectOption(id('bkw-tax'), kind);
+    await F.pick(page, 'bkw_post', { text: label });
+    const kinds = await F.choices(page, 'bkw_tax');
+    const kind = (kinds.filter((one) => one[0] && /^taxable$|GST on/i.test(one[0] + ' ' + one[1]))[0] || kinds.filter((one) => /taxable/i.test(one[0]))[0] || kinds[0])[0];
+    await F.pick(page, 'bkw_tax', { value: kind });
     await shot(page, '3-form-laptop');
     await page.click(id('bkw-save'));
     await page.waitForSelector(id('bkw-window'), { state: 'detached', timeout: 15000 });

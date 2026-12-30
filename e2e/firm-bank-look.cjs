@@ -26,7 +26,7 @@ async function look(browser, base, clients, width, height) {
   await page.route('**/api/**', (route) => {
     const at = new URL(route.request().url());
     if (at.pathname === '/api/books-grants/practice') { asked.push(at.search); return reply(route, answer(clients)); }
-    if (at.pathname === '/api/entities/me') return reply(route, { is_practice: true, entity: { display_name: 'Wattle Ridge Practice (demo)', currency_code: 'AUD', country: 'AU' } });
+    if (at.pathname === '/api/entities/me') return reply(route, { entity: { display_name: 'Wattle Ridge Practice (demo)', currency_code: 'AUD', country: 'AU', locale: { format: 'en-AU', cur: 'AUD' }, is_practice: true } }); /* as lib/entities-me-read answers: the date keeps the shop's form whichever draws first */
     return reply(route, route.request().method() === 'GET' ? {} : { ok: true });
   });
   await page.addInitScript((tok) => {

@@ -13,7 +13,7 @@
 /** an address with no page for this seat (unknown, or not for it: the two are never told apart) goes to the seat's start page with one line; the entry is replaced, so Back never returns to it, and the query keeps the firm's client */
 function strayAddress() {
   const asked = hashPageOf();
-  if (!asked || MENU_VIEWS.some((item) => item[0] === asked)) return false;
+  if (!asked || pageRow(asked)) return false;
   history.replaceState(null, '', '#' + CBBooksActing.firstTab());
   toast(tx('There is no page at that address. This is your start page.'));
   return true;
@@ -63,7 +63,7 @@ function noteHealth(reply) {
 /** ⭐ UI9: the WHOLE frame at once — the menu, the title and the rows' room — before anything is read; the views then fill only the rows. */
 function paintFrame() {
   const f0 = hashPageOf(),
-    v0 = MENU_VIEWS.some((item) => item[0] === f0) ? f0 : CBBooksActing.firstTab();
+    v0 = pageRow(f0) ? f0 : CBBooksActing.firstTab();
   chrome(v0);
   if (v0 !== 'ledgers')
     $('content').innerHTML = '<div class="bk-skel" aria-busy="true" data-testid="acc-skeleton"><i></i><i></i><i></i><i></i><i></i><i></i></div>';
@@ -173,7 +173,7 @@ async function startWhole() {
 /** the ledger is on: the page the address names (else the first tab), then the client-view banner and the tab row under it */
 function showFirstTab() {
   const first = hashPageOf();
-  show(MENU_VIEWS.some((item) => item[0] === first) ? first : CBBooksActing.firstTab()); CBBooksActing.startPage($, enOpen, SESSION.currency, (tab) => ((MENU_VIEWS.find((item) => item[0] === tab) || MENU_VIEWS.find((item) => item[0] === CBBooksActing.firstTab()) || [])[1]) || ''); /* ACC-176b: a page opened to act for a store: banner, then the journal sheet that PREPARES */ seatTabsPaint(BK.tab); /* the band exists now: the client view's tab row under it (P2-3) */
+  show(pageRow(first) ? first : CBBooksActing.firstTab()); CBBooksActing.startPage($, enOpen, SESSION.currency, (tab) => ((MENU_VIEWS.find((item) => item[0] === tab) || MENU_VIEWS.find((item) => item[0] === CBBooksActing.firstTab()) || [])[1]) || ''); /* ACC-176b: a page opened to act for a store: banner, then the journal sheet that PREPARES */ seatTabsPaint(BK.tab); /* the band exists now: the client view's tab row under it (P2-3) */
 }
 
 /* ⭐ THE ONLY READER OF THE `storage` EVENT HERE: a session gone, or now another SHOP's, signs this page out and says why */
@@ -200,7 +200,7 @@ CBOnePerson.attach({
 /* ⭐ THE # DECIDES THE PAGE (M138): Back, Forward and a typed or shared link land on the page the address says. chrome() writes the # with replaceState, which fires nothing, so a click never loops here. */
 function hashView() {
   const v = hashPageOf();
-  return MENU_VIEWS.some((item) => item[0] === v) ? v : null;
+  return pageRow(v) ? v : null;
 }
 window.addEventListener('hashchange', () => {
   if (ON && strayAddress()) return void show(CBBooksActing.firstTab());

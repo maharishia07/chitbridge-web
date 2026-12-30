@@ -16,6 +16,7 @@ const MENU_VIEWS = [
   ['todo', 'To do', 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9'],
   ['bank', 'Bank', 'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18M9 14h6'],
   ['bankrules', 'Bank rules', 'M4 6h10M4 12h10M4 18h7M17 11l2 2 3-4'] /* every rule of this client, one page (app/cap-bank-rules-page.js) */,
+  ['banktransfers', 'Transfers', 'M7 4v16l-3-3M17 20V4l3 3'],
   ['daybook', 'Day book', 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5'],
   ['ledgers', 'Ledgers', 'M5 3h14v18H5zM9 7h6M9 11h6M9 15h4'],
   ['tb', 'Trial balance', 'M12 3v18M5 21h14M4 8h16M7 8l-3 7h6zM17 8l-3 7h6z'],
@@ -102,17 +103,18 @@ function session() {
 const isOwner = () => SESSION.role === 'entity'; /* the shop's own session is its owner (routes/books.js isOwner); a co-assist is not */
 
 /* ── the chrome: sidebar, header, avatar menu ── */
-/* the menu's groups (Athi, 2026-10-03; the page never names the trade, so the first group is Books): To do alone, then four folds; the open view's group is never folded. A folded group is remembered on this device. */
+/* the menu's groups, as the frozen drawing of 29 Dec 2026 has them: To do alone; Bank and Accounts apart; the two pages about the business without a heading; Setup, and Utilities last. A folded group is remembered on this device. */
 const NAV_GROUPS = [
   ['', ['todo']],
   /* Waiting is retired from the menu (DECISIONS 2026-10, line 397): no button, no badge. The failed-posting list (Try again) stays reachable ONLY from To do's "waiting to be recorded" row. */
-  ['Books', ['bank', 'bankrules', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'compare']],
+  ['Bank', ['bank', 'banktransfers', 'bankrules']],
+  ['Accounts', ['daybook', 'ledgers', 'tb', 'pl', 'bs']],
   /* Athi, 2026-10-03 (T20/T21): Outstandings > Receivables · Payables · Bills · Cheques; Dues is the two sides together and has its button, lit while open (ACC-175) */
   ['Outstandings', ['dues', 'receivables', 'payables', 'bills', 'cheques']],
   ['Period end', ['lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose']],
-  ['Setup', ['packs', 'opening', 'accounts', 'movein', 'rates', 'delegate', 'access']],
-  /* Athi, 2026-12-27: the two pages about the business rather than the books stand last, with no heading of their own, like To do */
-  ['', ['overview', 'risk']]
+  ['', ['overview', 'risk']],
+  ['Setup', ['accounts', 'delegate', 'access']],
+  ['Utilities', ['movein', 'opening', 'compare', 'rates', 'packs']]
 ];
 const navFolded = () => {
   try {
@@ -148,7 +150,8 @@ function taxNavHid(active) {
 /** is a menu group folded: not the open view's group, and the device's own choice, else (F-54: no choice made yet + a short window) only the open view's group is open so the whole menu fits 1366×768 */
 function navGroupShut(text, ids, active, fold) {
   if (!text || ids.indexOf(active) >= 0) return false;
-  return text in fold ? !!fold[text] : text !== 'Books' && window.innerHeight < 820 && window.innerWidth > 760; /* Books stays open on a short window: Bank at its head must show (Athi, 2026-12-27) */
+  const atTop = text === 'Bank' && !NAV_GROUPS.some(([name, own]) => name && own.indexOf(active) >= 0);
+  return text in fold ? !!fold[text] : !atTop && window.innerHeight < 820 && window.innerWidth > 760; /* a short window opens one group: the open view's; from a page in none, Bank, which must show (Athi, 2026-12-27) */
 }
 /** the menu ids of one group that are drawn: Dues is left out when the Outstandings twin shows it (UX-211), the return entry when the shop owes no return (AU4-06) */
 function navIdsShown(ids, active, duesHidden) {
@@ -199,7 +202,7 @@ $('nav').addEventListener('click', (event) => {
   }
   const navButton = event.target.closest('.nav-btn');
   if (navButton && navButton.getAttribute('aria-disabled') === 'true') return; /* M-F-08: greyed, the reason is on the entry */
-  if (navButton) CBUnsaved.leave(() => { show(navButton.dataset.view); if (window.CBBack) CBBack.top(); }); /* UNSAVED-LEAVE-2: typed words in a registered form ask first (Save · Discard), as app.html navTo does */
+  if (navButton) CBUnsaved.leave(() => { if (navButton.dataset.view === 'bank' && typeof bankMenuHome === 'function') bankMenuHome(); if (navButton.dataset.view === 'bank' && typeof bnoLeave === 'function') bnoLeave(); show(navButton.dataset.view); if (window.CBBack) CBBack.top(); }); /* UNSAVED-LEAVE-2: typed words in a registered form ask first (Save · Discard), as app.html navTo does */
 });
 $('toggleNav').addEventListener('click', () => {
   if (document.body.classList.contains('lg-on') && window.matchMedia('(min-width:761px)').matches) return lgNamesToggle(); /* ACC-511: on Ledgers the toggle opens the folded menu with its words */
@@ -272,6 +275,34 @@ function modal(html, wide, options) {
       node.setAttribute('open', '');
     }
   }
+}
+/** a refusal while a window is open is said inside it, above its buttons (a message on the page lies under a window opened with showModal), and the cursor goes to the box it is about until that box changes; '' takes it away; with no window it is said on the page */
+function saySheet(words, at) {
+  const open = document.querySelectorAll('dialog[open]:not([id^="trouble"])'), sheet = open[open.length - 1];
+  if (!sheet) return void (words && toast(words));
+  const line = sheet.querySelector('[data-testid="open-say"]') || (words ? sayLineIn(sheet) : null);
+  if (!line) return;
+  line.className = words ? 'pe-bad' : ''; /* the Add sheet's own say-line look */
+  line.textContent = words || '';
+  if (words && at) sayPointAt(at);
+}
+/** the say-line of an open window, made above its buttons */
+function sayLineIn(sheet) {
+  const line = document.createElement('div');
+  line.setAttribute('role', 'alert');
+  line.setAttribute('data-testid', 'open-say');
+  const foot = sheet.querySelector('.mfoot');
+  if (foot) foot.before(line);
+  else sheet.appendChild(line);
+  return line;
+}
+/** the box a refusal is about: marked and given the cursor until it changes */
+function sayPointAt(at) {
+  const box = document.getElementById(at);
+  if (!box) return;
+  box.setAttribute('aria-invalid', 'true');
+  box.focus();
+  box.addEventListener('change', () => { saySheet(''); box.removeAttribute('aria-invalid'); }, { once: true });
 }
 function closeModal() {
   const node = document.getElementById('acc_sheet');

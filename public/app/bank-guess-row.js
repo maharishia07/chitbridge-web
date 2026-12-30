@@ -63,8 +63,15 @@ function bgrAddButton(addButton, choosing) {
   addButton.disabled = choosing || !bgrSheet().ctl.readyCount() || !!bgrSheet().posting || !!blocker;
   addButton.title = blocker ? blocker.words : '';
 }
+/** an answer chosen on the card and not yet added is work in hand: the menu, Back and reload ask first (the one unsaved question, as the ticks do) */
+function bgrHeld() {
+  if (typeof CBUnsaved === 'undefined') return;
+  BANK_ROW.typed = BANK_ROW.key;
+  CBUnsaved.form({ key: 'bank-line-card', dirty: () => typeof BK !== 'undefined' && BK.tab === 'bank' && !!BANK_ROW.key && BANK_ROW.typed === BANK_ROW.key, discard: () => { BANK_ROW.typed = ''; } });
+}
 /** an answer changed on the open row: the page follows the pairs, the card is painted again */
 function bgrChanged() {
+  bgrHeld();
   if (typeof bkshPageFollows === 'function') bkshPageFollows();
   bgrCard();
 }
@@ -84,6 +91,7 @@ async function bgrAdd() {
   try {
     const done = await bkshPostLine(key);
     if (bkshNothingSent(done)) return;
+    BANK_ROW.typed = '';
     await bkshAfterPost();
     await bghReadSettled(bhtAccount()); /* the reader paints in more than one step: the page is drawn again only after the last */
     bgrBackToPage();

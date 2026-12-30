@@ -136,7 +136,7 @@
       function (failure) {
         if (failure.status === 401) throw failure;
         view.rows = [];
-        view.why = failure.message || words("Couldn't read the actions. Nothing was changed.");
+        view.why = (failure.status && failure.message) || words("Couldn't read the actions. Nothing was changed."); /* no status = the browser's own words, never shown */
       }
     );
   }
@@ -311,6 +311,10 @@
       }
     );
   }
+  /** does this page carry the ONE "did this write get an answer?" (core.js)? */
+  function tellsNoAnswer() {
+    return typeof noAnswer === 'function';
+  }
   /** ONE KEY PER ATTEMPT (not per action: the api records a 409 under its key and would replay it for ever): minted at the press, kept on the row only until an answer under 500 settles it */
   function attemptKey(row) {
     return row.accept_key || (row.accept_key = 'accept-' + row.action_id + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
@@ -328,7 +332,8 @@
           function (failure) {
             if (failure.status && failure.status < 500) delete row.accept_key; /* an answer ends the attempt; a lost answer or a 5xx keeps the key for the retry of THIS press */
             if (failure.status === 401) throw failure;
-            if (noAnswer(failure)) done.unanswered.push(row);
+            if (!tellsNoAnswer()) { row.said = failure.status ? failure.message : ''; done.unanswered.push(row); } /* network.html has no core.js: nothing is judged here, the server is asked again */
+            else if (noAnswer(failure)) done.unanswered.push(row);
             else done.failed.push(kindWords(row) + ': ' + failure.message);
           }
         );
@@ -336,10 +341,6 @@
     }, Promise.resolve()).then(function () {
       return done;
     });
-  }
-  /** no answer (none came, a 5xx, or the first send still running): the action may be posted, so it is never counted as not posted */
-  function noAnswer(failure) {
-    return !failure.status || failure.status >= 500 || failure.code === 'IDEMPOTENCY_IN_PROGRESS';
   }
   /** each unanswered action is asked for by itself: posted only when the server says its state is accepted. Gone from the list is not enough (it may be sent back), and a failed read stays unknown */
   function settleUnanswered(done) {
@@ -359,13 +360,15 @@
     });
   }
   /** the sentence for the ones still without an answer, '' when none */
-  function unansweredWords(count) {
+  function unansweredWords(rows) {
+    var count = rows.length;
     if (!count) return '';
+    if (!tellsNoAnswer()) return ' ' + count + ' ' + words('unanswered, asked again.') + rows.map(function (row) { return row.said ? ' ' + kindWords(row) + ': ' + row.said : ''; }).join('');
     return ' ' + count + ' ' + words(count === 1 ? 'got no answer: it may already be posted. Look at the list before you enter it again.' : 'got no answer: they may already be posted. Look at the list before you enter them again.');
   }
   function outcomeWords(done) {
     var text = done.ok + ' ' + words(done.ok === 1 ? 'action accepted and posted.' : 'actions accepted and posted.');
-    return (done.failed.length ? text + ' ' + done.failed.length + ' ' + words('not posted') + ': ' + done.failed.join(' ') : text) + unansweredWords(done.unanswered.length);
+    return (done.failed.length ? text + ' ' + done.failed.length + ' ' + words('not posted') + ': ' + done.failed.join(' ') : text) + unansweredWords(done.unanswered);
   }
   /** the entry the owner is about to post, from the server's own preview of the action's body (nothing written): date, narration, each line, the total; the body's own words when the preview cannot be read */
   function entryHtml(row, seen) {

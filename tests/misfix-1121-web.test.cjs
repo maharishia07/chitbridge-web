@@ -20,13 +20,14 @@ vm.runInContext(cut(page, 'const navFolded', '/** the period-end item'), ctx);
 vm.runInContext('function taxCloseWord(){}\nfunction taxNavHid(){return false}\n' + cut(page, 'function navGroupShut(', "$('nav').addEventListener"), ctx);
 const shutGroups = () => (nav.innerHTML.match(/class="nav-sec shut"/g) || []).length;
 vm.runInContext("navPaint('overview')", ctx);
-assert.strictEqual(shutGroups(), 3, 'short window, no choice yet: Outstandings, Period end and Setup are folded, Books (open view) is not');
+/* 29 Dec, the drawn menu: from a page in no group only Bank is open (27 Dec) */
+assert.strictEqual(shutGroups(), 5, 'short window, no choice yet: Accounts, Outstandings, Period end, Setup and Utilities are folded, Bank is not');
 ctx.window.innerHeight = 1080;
 vm.runInContext("navPaint('overview')", ctx);
 assert.strictEqual(shutGroups(), 0, 'a tall window keeps every group open');
 ctx.window.innerHeight = 768; store.cb_acc_navfold = JSON.stringify({ 'Period end': false });
 vm.runInContext("navPaint('overview')", ctx);
-assert.strictEqual(shutGroups(), 2, 'a group the owner opened stays open on a short window');
+assert.strictEqual(shutGroups(), 4, 'a group the owner opened stays open on a short window');
 
 /* F-67 (the P&L heading names the day a running range is read to) moved with the P&L to the owner's screen: tests/onep2-pl-one-path.test.cjs */
 console.log('misfix-1121-web: ok');

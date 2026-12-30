@@ -1,7 +1,7 @@
 /**
  * bank-words.js — PATTERN P-A (one sentence, one writer): the Bank page's repeated sentences, said ONCE.
  * OWNS      the words the old add-a-statement card, the new Statements card, the Bank sheet, the line preview and the public demo all say alike: the file label, "could not be read", "which currency", "which account", "which column", "no figures", "no longer here", "after an update"
- * CALLED BY cap-bank.js · cap-bank-statements-add.js · cap-bank-statements.js · cap-bank-home.js · cap-bank-map.js · cap-bank-rows.js · cap-bank-sheet.js · cap-bank-post.js · bank-preview.js · bank-preview-line.js · bank-preview-ui-parts.js · bank-demo.js (accounts.html, bank-demo.html)
+ * CALLED BY bank-flow.js · cap-bank-chart.js · bank-one-choices.js · bank-one-line.js · cap-bank-rules-post.js · cap-bank-written-rules.js · cap-bank-sheet-lock.js · bank-signoff-other.js · bank-signoff-why.js · bank-preview-ui.js · bank-preview-ui-asks.js · cap-bank.js · cap-bank-statements-add.js · cap-bank-statements.js · cap-bank-home.js · cap-bank-map.js · cap-bank-rows.js · cap-bank-sheet.js · cap-bank-post.js · bank-preview.js · bank-preview-line.js · bank-preview-ui-parts.js · bank-demo.js (accounts.html, bank-demo.html)
  * FLOW      CBBankWords.say('fileLabel') → the sentence through tx() (the English is the key, so a language file keeps working)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * GUARD     tests/patterns-guard.test.cjs (PA: a sentence typed whole in two files fails); one more shared sentence = one more line in WORDS
@@ -20,6 +20,15 @@
     whichColumn: 'We could not tell which column is which in that file.',
     noFigures: 'The engine sent no figures for this press, so nothing was added.',
     statementGone: 'That statement is no longer here.',
+    booksUnread: 'Could not read your books',
+    newSavings: 'Name of a new savings account',
+    whichTaxSettled: 'Which tax does this payment settle?',
+    interestAsNumber: 'Type the interest as a number, like 250.00.',
+    whichReceiptReturned: 'Which payment from a customer did the bank send back?',
+    mostOnePayment: 'Say the most one payment may be.',
+    nothingReady: 'Nothing was added: no line was ready to send.',
+    addBroke: 'Could not finish adding. Nothing more was sent. Open the Bank view again to see what was added.',
+    notSignedOff: 'This month was not signed off.',
     adviserCannotPost: 'The owner has not let you post straight into these books. Prepare a journal for the owner to accept instead.',
     afterUpdate: 'This starts after an update',
     partOf: 'part of {bill}, {part} of {open} open',

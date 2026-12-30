@@ -2,6 +2,10 @@
 .bfl{display:flex;flex-direction:column;gap:12px;min-width:0}
 .bfl h3{margin:0}
 .bfl-tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.bfl-switch{display:flex;gap:4px;justify-content:flex-end}
+.bkp-tiles{display:flex;gap:24px;flex-wrap:wrap}
+.bkp-tiles b{font-size:1.4em}
+.bfl-switch [aria-pressed="true"]{font-weight:700;text-decoration:underline;text-underline-offset:4px}
 .bfl-scroll{overflow:auto;max-height:70vh}
 .bfl-table{width:100%;border-collapse:collapse}
 .bfl-table th,.bfl-table td{padding:8px;border-bottom:1px solid var(--line,#E6DCC4);text-align:left;vertical-align:middle}
@@ -30,21 +34,12 @@
 .bfl-foot { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; justify-content: flex-end; padding: 8px 0; font-variant-numeric: tabular-nums; }
 .bfl-figures { font-weight: 600; font-variant-numeric: tabular-nums; }
 .bfl-common { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 8px; }
-.bfl-table tr.is-asked td { background: color-mix(in srgb, var(--amber, #b7791f) 16%, transparent); }
 .bfl-pick .bfl-scroll { max-height: none; overflow: visible; }
 .bfl-bar { position: sticky; bottom: 0; z-index: 3; background: var(--paper, #FFFDF7); border-top: 1px solid var(--line, #E6DCC4); padding: 4px 0; }
 .bfl-bar p { margin: 4px 0; }
 .bfl-sel { max-width: 16em; }
-@media (max-width: 700px) { .bfl-lines tr.bfl-card-row { display: block; } .bfl-sel { max-width: 100%; } }
-/* the lines on a phone: one line is one block, the amounts beside the words, the account under them */
-@media (max-width: 700px) {
-  .bfl-lines thead { display: none; }
-  .bfl-lines tr { display: grid; grid-template-columns: 28px auto minmax(0, 1fr) auto auto; gap: 0 8px; padding: 6px 0; border-bottom: 1px solid var(--line, #E6DCC4); }
-  .bfl-lines td { border: 0; padding: 2px; }
-  .bfl-lines td:nth-child(6) { grid-column: 2 / -1; }
-  .bfl-lines tr.bfl-card-row { display: block; }
-  .bfl-bar .bfl-foot { gap: 4px 12px; padding: 4px 0; }
-}
+@media (max-width: 700px) { .bfl-sel { max-width: 100%; } }
+@media (max-width: 700px) { .bfl-bar .bfl-foot { gap: 4px 12px; padding: 4px 0; } }
 .bfl-bar .bulk-held { display: flex; gap: 8px; align-items: center; justify-content: flex-start; }
 .bfl-bar .bulk-held input { width: auto; flex: 0 0 auto; }
 .bfl-bar .bkp-pri:not(:disabled) { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -60,11 +55,17 @@
 #bk_body .bfl-bar button.bkp-pri:not(:disabled), .bfl-bar button.bkp-pri:not(:disabled) { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
 /* closer rows: a laptop at 700 high shows the month, and the pick and Answer stand at one height */
-.bfl .bfl-lines td,.bfl .bfl-lines th{padding-top:3px;padding-bottom:3px}
-.bfl .bfl-lines td select,.bfl .bfl-lines td button{height:28px;min-height:28px;padding-top:2px;padding-bottom:2px}
+.bfl .bfl-lines.cbl .cbl-row .cbl-cell{padding-top:3px;padding-bottom:3px}
+.bfl .bfl-lines.cbl .cbl-row select,.bfl .bfl-lines.cbl .cbl-row button{height:28px;min-height:28px;padding-top:2px;padding-bottom:2px}
+.bfl .bfl-lines.cbl .cbl-hdr .cbl-hc{white-space:normal;line-height:1.25;padding-left:8px;padding-right:8px}
+.bfl .bfl-lines.cbl .cbl-row .cbl-cell{padding-left:8px;padding-right:8px}
+/* a line's account box and its press stand side by side; what is said about the line goes under them */
+.bfl-lines [data-testid="bank-flow-line"] .cbl-cell.cl2 { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.bfl-lines [data-testid="bank-flow-line"] .cbl-cell.cl2 select { flex: 1 1 0; min-width: 0; }
+.bfl-lines [data-testid="bank-flow-line"] .cbl-cell.cl2 small { flex-basis: 100%; }
 .bfl-find{max-width:280px}
 /* Answer brings its line to the top: under the page's heading and the column names */
-.bfl-lines tr[data-testid="bank-flow-line"] { scroll-margin-top: 130px; }
+.bfl-lines [data-testid="bank-flow-line"] { scroll-margin-top: 130px; }
 /* a phone's bar is the count, the sums and Accept; the account and its tax kind open above it on a press, so the lines stay in sight */
 @media (min-width: 701px) { #bk_body .bfl-bar button.bfl-common-press, .bfl-bar button.bfl-common-press { display: none; } }
 @media (max-width: 700px) {
@@ -74,36 +75,16 @@
   /* two rows: the sums, then what is missing beside the buttons */
   .bfl-bar .bfl-foot b[data-testid="bank-flow-need"] { flex: 1 1 80px; min-width: 0; }
   #bk_body .bfl-bar .bfl-foot button, .bfl-bar .bfl-foot button { padding: 4px 8px; white-space: nowrap; }
-  .bfl-lines tr[data-testid="bank-flow-line"] { scroll-margin-top: 145px; }
+  .bfl-lines [data-testid="bank-flow-line"] { scroll-margin-top: 145px; }
 }
 /* the Bank list: an amount is one line at every width; a narrow screen gives each account its own block */
 .bfl-table .num, .bfl-table .bfl-day { white-space: nowrap; }
 .bfl-of { color: var(--ink-2); white-space: nowrap; }
+:has(> .bfl-digits) { white-space: nowrap; }
 .bfl-done { color: var(--green, #1F5F5B); }
 .bfl-todo { text-align: right; }
 .bfl-todo button { white-space: nowrap; }
-.bfl-accounts tr.bfl-sum td { font-weight: 700; border-top: 2px solid var(--line, #E6DCC4); }
-/* the list takes the width, its button at the right edge; the head and the total stay while the accounts scroll */
-.bfl-accounts th:last-child, .bfl-accounts td.bfl-todo { text-align: right; }
-@media (min-width: 701px) { .bfl-scroll:has(.bfl-accounts) { max-height: calc(100vh - 150px); } .bfl-accounts tr.bfl-sum td { position: sticky; bottom: 0; background: var(--paper, #FFFDF7); } }
-@media (max-width: 1150px) { .bfl-accounts th, .bfl-accounts td { padding: 8px 5px; font-size: .9rem; } }
-@media (max-width: 700px) {
-  .bfl-accounts thead { display: none; }
-  .bfl-table.bfl-accounts, .bfl-accounts tbody { display: block; }
-  .bfl-accounts tr { display: flex; flex-direction: column; padding: 8px 0; border-bottom: 1px solid var(--line, #E6DCC4); }
-  .bfl-table.bfl-accounts td { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border: 0; padding: 2px; text-align: right; }
-  .bfl-accounts td[data-label]::before { content: attr(data-label); color: var(--ink-2); text-align: left; }
-  .bfl-accounts td[data-testid^="bank-flow-account-"]::before { content: none; }
-  .bfl-accounts td[data-testid^="bank-flow-account-"] { justify-content: flex-start; }
-  .bfl-accounts td.bfl-todo { justify-content: flex-end; }
-  .bfl-scroll { max-height: none; overflow: visible; }
-  .bfl-table.bfl-accounts td:empty { display: none; }
-  .bfl-accounts tr.bfl-sum { flex-direction: row; flex-wrap: wrap; justify-content: space-between; border-top: 2px solid var(--line, #E6DCC4); }
-  .bfl-table.bfl-accounts tr.bfl-sum td { border: 0; }
-  .bfl-accounts tr.bfl-sum td[data-testid="bank-flow-total-to"], .bfl-accounts tr.bfl-sum td[data-testid="bank-flow-total-books"], .bfl-accounts tr.bfl-sum td[data-testid="bank-flow-total-bank"] { display: none; }
-  .bfl-accounts tr.bfl-sum td[data-testid="bank-flow-total-todo"] { order: 1; }
-  .bfl-accounts tr.bfl-sum td[data-testid="bank-flow-total-diff"] { order: 2; flex: 1 1 100%; }
-}
+@media (max-width: 700px) { .bfl-scroll { max-height: none; overflow: visible; } }
 .bfl-ic { position: relative; width: 50px; height: 44px; padding: 0; border: 1px solid var(--line, #E6DCC4); border-radius: 10px; background: var(--card, #fff); cursor: pointer; color: inherit; }
 .bfl-ic svg { width: 27px; height: 27px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .bfl-ic span { position: absolute; right: 0; top: 50px; background: #2a2418; color: #fff; border-radius: 7px; padding: 5px 10px; font-size: 14px; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 5; }
@@ -115,9 +96,30 @@
   .bfl-pick .bfl-tools .bfl-find { flex: 1 1 0; min-width: 0; }
   .bfl-pick .bfl-tools::after { content: ''; flex-basis: 100%; order: 1; }
   #bk_body .bfl-pick .bfl-tools button, .bfl-pick .bfl-tools button { order: 2; min-height: 28px; height: 28px; padding: 0; border: 0; background: none; box-shadow: none; text-decoration: underline; }
-  .bfl-lines tr[data-testid="bank-flow-line"] td:nth-child(6) { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
-  .bfl-lines tr[data-testid="bank-flow-line"] td:nth-child(6) select { flex: 1 1 0; min-width: 0; }
-  .bfl-lines tr[data-testid="bank-flow-line"] td:nth-child(6) small { flex-basis: 100%; }
+  /* the bar stays one row: each sum under its name */
+  .bfl-bar [data-testid="bank-flow-in"], .bfl-bar [data-testid="bank-flow-out"] { display: flex; flex-direction: column; line-height: 1.2; }
+  .bfl-bar [data-testid="bank-flow-picked"] { flex: 1 1 0; min-width: 0; }
+}
+/* a narrow card: the tick stands beside both rows of its line, so the second row follows the first at once */
+@container list (max-width: 620px) {
+  .bfl .bfl-lines.cbl.cbl-rows .cbl-row .cbl-cell.first { grid-row: 1 / span 2; }
+  .bfl .bfl-lines.cbl.cbl-rows .cbl-row .cbl-cell { padding-left: 0; padding-right: 0; }
 }
 /* Answered on a wide page: the account over what did it, Undo at the end of the cell, so a line is two high */
-@media (min-width: 701px) { .bfl-done { display: flex; gap: 8px; align-items: center; justify-content: space-between; } }
+@media (min-width: 701px) { .bfl-done { display: flex; flex: 1 1 100%; gap: 8px; align-items: center; justify-content: space-between; } }
+/* Bank home and the lines of step 2 on the one list control: columns and rows, no title row or row arrows of its own */
+.bfl-cbl .cbl-title { display: none; }
+.bfl-cbl .cbl-tw, .bfl-cbl .cbl-row .cbl-tw, .bfl-cbl [data-caret] { display: none !important; }
+.bfl-cbl small:not(.cbl-way) { display: block; color: var(--ink-2); font-size: .85rem; }
+.bfl-cbl .bfl-day, .bfl-cbl .bfl-of { white-space: nowrap; }
+.bfl-cbl .bfl-sum { font-weight: 700; border-top: 2px solid var(--line, #E6DCC4); }
+.bfl-cbl .is-asked { background: color-mix(in srgb, var(--amber, #b7791f) 16%, transparent); }
+/* Bank home: the account name on one line. On a phone the total shows its count, what is left and the difference */
+.bfl .bfl-accounts .bfl-press { white-space: nowrap; }
+@media (max-width: 700px) {
+  .bfl .bfl-accounts.cbl .cbl-row .cbl-cell:has(> span:empty) { display: none; }
+  .bfl .bfl-accounts.cbl [data-testid="bank-flow-total"] .cbl-cell:has(> [data-testid="bank-flow-total-books"]), .bfl .bfl-accounts.cbl [data-testid="bank-flow-total"] .cbl-cell:has(> [data-testid="bank-flow-total-bank"]) { display: none; }
+}
+/* the Bank list as its drawing (the figures' letter is set on the cell, bank-flow.js bflListCell): no "end of list", the total row one line like the others */
+.bfl-cbl .cbl-end{display:none}
+.bfl-cbl .bfl-sum{padding-block:0}

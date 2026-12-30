@@ -19,5 +19,5 @@ let SESSION = { token: null, role: null, name: null, entity: null, bridgeId: nul
 const EP = {}; /* the Ledger's boot rows come from accounts-shell.js, the CRM's from cap-crm.js */
 let UI = { vp: 'lap', lw: 340, custs: [], sups: [] }; /* custs/sups: the rows cap-books.js's party editor reads (cap-crm.js fills them from the CRM list) */
 function signedOutHere() {
-  signedOut('Your session ended. Please sign in again.');
+  signedOut(cbSessionEndedWords());
 } window.go = signedOutHere; /* core.js api() calls the page's go('#/login') hook by that name on a 401; api()'s 401 → this page's own sign-in card (CBSignin), not the app's (R10) */

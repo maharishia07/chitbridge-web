@@ -118,7 +118,7 @@
   function seriesMenus(today) {
     var row = [];
     if (!page.series) return row;
-    if (comparing()) row.push.apply(row, root.CBCompare.menus('bs'));
+    if (comparing()) { root.CBCompare.seen('bs', page.series.months); row.push.apply(row, root.CBCompare.menus('bs')); }
     if (!page.series.by) row.push({ key: 'period', label: root.tx('Months'), value: page.period, options: periods(today, root.bkBooksStart()), testid: 'bsp-period', plain: true, bare: true });
     return row;
   }

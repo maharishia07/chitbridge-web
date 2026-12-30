@@ -77,7 +77,7 @@
       if (!n) return '';
       return (
         '<button type="button" class="attn-chip" data-cbsid="CMP033-B01" data-b="attn-' + item[0] + '" data-testid="attn-' + item[0] + '" aria-pressed="' + (slot.kind === item[0]) + '" onclick="CBAttention.open(\'' + escJs(host.id) + '\',\'' + item[0] + '\')">' +
-        '<span aria-hidden="true">' + item[1] + '</span> <b>' + esc(String(n)) + '</b> ' + esc(item[3] === 'query' && typeof root.txn === 'function' ? root.txn('open query', 'open queries', n) : translate(item[3] === 'flag' ? 'flag' : item[3] === 'none' ? 'none' : item[3] === 'nodoc' ? 'nodoc' : 'query')) + '</button>'
+        '<span aria-hidden="true">' + item[1] + '</span> <b>' + esc(String(n)) + '</b> ' + esc(item[3] === 'query' && typeof root.txn === 'function' ? root.txn('open query', 'open queries', n) : (slot.own || {})[item[3]] || translate(item[3] === 'flag' ? 'flag' : item[3] === 'none' ? 'none' : item[3] === 'nodoc' ? 'nodoc' : 'query')) + '</button>'
       );
     }).filter(Boolean).join(' · ');
     var emptyRange = counts.total === 0; /* row 23: a range with no entry holds no evidence to be "in place" (the server's own `total`); an older answer without it keeps the old line */
@@ -131,7 +131,7 @@
     root.document.head.appendChild(styleNode);
   }
   /** mount the strip in `host` (an element with an id) for the range { from, to }; reads the counts once, again when the range changes */
-  function mount(host, period, onCounts) {
+  function mount(host, period, onCounts, pageWords) {
     if (!host) return;
     attentionCss();
     if (typeof root.bkReadOnlySeat === 'function' ? root.bkReadOnlySeat() : false) { host.innerHTML = ''; return; } /* l16 fable2 R2-3: the evidence counts are the owner's to-do read: the accountant reads them (api ADVISER_EXTRA_READS), the auditor's door is closed, so his page does not ask and shows no failure line */
@@ -142,6 +142,7 @@
     slot.list = null;
     slot.kind = '';
     slot.failed = false;
+    slot.own = pageWords || {}; /* a page's own words for a count (the drawn Ledgers and Day book say "without a receipt") */
     draw(host);
     read(host).then(
       function (reply) {

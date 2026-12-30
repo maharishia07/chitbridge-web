@@ -24,7 +24,7 @@ if (typeof EP !== 'undefined') {
   Object.assign(EP, {
     perStock: { m: 'POST', p: '/api/books/closing-stock' },
     perAssets: { m: 'GET', p: '/api/books/assets' },
-    perAssetAdd: { m: 'POST', p: '/api/books/assets' },
+    perAssetAdd: { m: 'POST', p: '/api/books/assets', idem: 'attempt' },
     perAssetSell: { m: 'POST', p: '/api/books/assets/:id/dispose' },
     perAssetMethod: { m: 'POST', p: '/api/books/assets/:id/method' },
     perMissedPreview: { m: 'GET', p: '/api/books/assets/:id/missed-years' },
@@ -930,7 +930,7 @@ function peReturnPaint(returnAnswer) {
   html += peAskedHTML(returnAnswer) + peReturnTotalsHTML(returnAnswer) + peReturnNotesHTML(returnAnswer);
   host.innerHTML = '<div id="bk_attn_bas"></div>' + html + peReturnCloseSection(returnAnswer);
   if (typeof CBAttention !== 'undefined' && returnAnswer.period) CBAttention.mount(document.getElementById('bk_attn_bas'), { from: returnAnswer.period.start, to: returnAnswer.period.end }); /* W15-102: the same strip, the return's days */
-  peReturnList(returnAnswer);
+  peReturnList(returnAnswer); if (typeof CBReturnsOver !== 'undefined') CBReturnsOver.mount(host, returnAnswer); /* requirement 17: the last returns side by side */
 }
 /** W15-91: the credit claimed with no tax invoice — the server carried it (the Day book's own flag over this period); the words are CBEvidence's, "See them" opens the Day book on the same days, Evidence = No tax invoice. The return's figures and the lodging are not touched. */
 function peReturnClaim(r) {

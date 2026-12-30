@@ -23,7 +23,7 @@ pane.scrollTop = 300; /* the page paints after the press */
 later.splice(0).forEach((work) => work());
 assert.strictEqual(pane.scrollTop, 0, 'and again once the page has painted');
 
-assert.ok(/CBUnsaved\.leave\(\(\) => \{ show\(navButton\.dataset\.view\); if \(window\.CBBack\) CBBack\.top\(\); \}\);/.test(read('accounts-page-chrome.js')), 'the menu press of the Accounts window opens at the top');
+assert.ok(/CBUnsaved\.leave\(\(\) => \{ [^\n]*show\(navButton\.dataset\.view\); if \(window\.CBBack\) CBBack\.top\(\); \}\);/.test(read('accounts-page-chrome.js')), 'the menu press of the Accounts window opens at the top');
 /* a press INSIDE a page that opens another page: that one starts at its top too; an inner pane (a ledger tree) keeps its place */
 moved.length = 0; main.scrollTop = 700; pane.scrollTop = 250;
 window.history.pushState({}, '', '#daybook');

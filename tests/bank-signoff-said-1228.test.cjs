@@ -18,7 +18,7 @@ const HANDLER = read('cap-bank-store.js').match(/onFail: (\(words, failure\) => 
 function press(failure, words, withSlot) {
   const seen = { painted: '', toasted: [] };
   const box = {
-    module: { exports: {} }, tx: (text) => text, esc: (text) => String(text), toast: (text) => seen.toasted.push(text), bsuStale() {},
+    module: { exports: {} }, CBBankWords: require('../public/app/bank-words.js'), tx: (text) => text,esc: (text) => String(text), toast: (text) => seen.toasted.push(text), bsuStale() {},
     body: { account: '1500', period_to: '2026-12-31' },
     document: { getElementById: (id) => (withSlot && id === 'bks_out' ? { set innerHTML(html) { seen.painted = html; } } : null) }
   };

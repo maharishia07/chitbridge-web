@@ -264,7 +264,7 @@ function bulkSummarySet(summary) {
   note.innerHTML = bkstE(bulkSummaryWords(summary)) + (summary.count ? ' · <a href="#daybook" data-testid="bank-bulk-summary-daybook">' + bkstE(tx('See them in the Day book')) + '</a>' : '') + ' <button data-cbsid="CMP005" type="button" class="bks-link" data-testid="bank-bulk-summary-close" aria-label="' + bkstE(tx('Dismiss')) + '" title="' + bkstE(tx('Dismiss')) + '" onclick="bulkSummarySet(null)">×</button>';
   document.body.appendChild(note);
 }
-if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('hashchange', () => { if (BULK.summary && !/^#\/?bank/.test(location.hash)) bulkSummarySet(null); });
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('hashchange', () => { if (BULK.summary && !bankAddress().any) bulkSummarySet(null); });
 /** the books' read after a run. On an account's page the reader is held quiet while it reads (as when the page reads a file: bank-guess-tabs.js bghReadFile), or it paints its summary over the page and writes its own address; the page is then drawn again at its tab (bank-guess-row.js bgrBackToPage), so a run ends where it was made and the next group can be answered at once */
 async function bulkReadAfter() {
   if (typeof bhtPlace !== 'function' || !bhtPlace().acct) return bkshAfterPost();

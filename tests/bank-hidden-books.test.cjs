@@ -17,13 +17,13 @@ const lift = (name) => {
 async function cells(read, blind) {
   const said = {};
   const stand = {
-    BFL_PAGE: { box: 0 }, BFL_SIGHT: { blind: !!blind }, tx: (w) => w, bkQuiet() {}, bkcToday: () => '2026-12-28',
+    BFL_PAGE: { box: 0, figures: {} },BFL_SIGHT: { blind: !!blind }, tx: (w) => w, CBBankWords: require('../public/app/bank-words.js'),bkQuiet() {}, bkcToday: () => '2026-12-28',
     bkcRead: read, bkcBalanceAt: (reply) => (reply.closing === undefined ? 0 : reply.closing), bflAsked: () => [{ account_id: 'a', code: '1100' }],
     bflBankOf: () => ({ minor: 100000, day: '2026-11-30', currency: 'AUD' }), bflApart: (bank, books) => bank.minor - books.minor,
     bflFigure: (minor) => 'F' + minor, bflDiffWords: (apart) => 'D' + apart, bflSayToLook() {}, bflSay: (id, words) => (said[id] = words),
     bflTotal: (list) => (list.length ? { minor: list.reduce((sum, one) => sum + one.minor, 0), currency: 'AUD' } : null)
   };
-  const names = ['bflReadRow', 'bflRowHidden', 'bflRowFailed', 'bflReadAll', 'bflFill'];
+  const names = ['bflReadRow', 'bflKeep', 'bflRowHidden','bflRowFailed', 'bflReadAll', 'bflFill'];
   const body = names.map(lift).join('\n');
   new Function(...Object.keys(stand), body + '\nreturn bflFill;')(...Object.values(stand))({});
   await new Promise((done) => setTimeout(done, 5));

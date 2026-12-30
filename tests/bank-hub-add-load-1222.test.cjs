@@ -49,6 +49,7 @@ function world() {
   box.bankStoreState = { statements: [] };
   box.bkhSignedAdd = (account, latest) => { log.signed = [account.code, latest.account]; };
   vm.createContext(box);
+  load(box, 'bank-address.js'); /* the one reader of the Bank's address, moved to its own file */
   return { box, log };
 }
 function load(box, name) {

@@ -18,7 +18,7 @@ const NAMES = ['overview', 'risk', 'closingstock', 'assets', 'accruals', 'gstclo
 function page(late, paint) {
   const views = {};
   NAMES.forEach((name) => { views[name] = paint; });
-  const ctx = { BK: { tab: 'bank', views }, MENU_VIEWS: [['bank', 'Bank']], tx: (words) => words,
+  const ctx = { setTimeout: () => 0 /* viewLate's 30 s card for the Bank: not what is checked here */, BK: { tab: 'bank', views },MENU_VIEWS: [['bank', 'Bank']], tx: (words) => words,
     scrErr: (failure, title, retry) => 'ERR|' + title + '|' + retry + '|' + failure.message };
   ctx.window = ctx;
   ctx.CBLate = { isReady: () => !late, ready: () => Promise.resolve({ failed: ['/app/cap-bank.js'] }) };

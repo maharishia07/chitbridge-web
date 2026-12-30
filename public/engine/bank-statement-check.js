@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.171.0 · bank-statement-check · sha256 a4edab2e2fd99cd8c6e9f50bd3897f4c2e2c483bc5e9c32e197d05640c09e04d — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.181.0 · bank-statement-check · sha256 e692f55faa403a85b515cca88f04149e5c708c84b44ea75d21214d6633cceddc — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /**
  * bank-statement-check.js: "IS THIS THE RIGHT STATEMENT?" — the questions asked BEFORE any line of a bank statement is worked. PURE: no I/O, no clock (today is an argument), nothing saved.
  * OWNS check (account · continuity · overlap and gapDays (input.gap_lines: the host's journal and bank line dates; none in the gap and the balances agree = info) · date sanity · what is already done) · maskAccount.
@@ -149,9 +149,9 @@
     var when = new Date(moment);
     if (zone && !isNaN(when.getTime())) {
       try {
-        var p = {};
-        new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(when).forEach(function (x) { p[x.type] = x.value; });
-        return p.year + '-' + p.month + '-' + p.day;
+        var part = {};
+        new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(when).forEach(function (piece) { part[piece.type] = piece.value; });
+        return part.year + '-' + part.month + '-' + part.day;
       } catch (zoneUnknown) {
         /* an unknown zone falls back to the stamp's own day */
       }
@@ -180,8 +180,8 @@
   function currencyItem_(input, statement) {
     var project = dep_('./bank-project', 'CBBankProject');
     if (!project || !project.currencyRefusal) return null;
-    var no = project.currencyRefusal({ currency: input.currency, statement: { currency: statement.currency } });
-    return no ? item_(no.code, 'refuse', no.why, { override: false }) : null;
+    var refusal = project.currencyRefusal({ currency: input.currency, statement: { currency: statement.currency } });
+    return refusal ? item_(refusal.code, 'refuse', refusal.why, { override: false }) : null;
   }
   /** the log rows (bank_rec_log kind 'statement') in the account's currency; a row in another currency is named as an info item, never silently left out */
   function logRows_(input, items) {
@@ -208,7 +208,7 @@
     var before = lastBefore_(rows, statement.from);
     if (before && before.closing_bank_minor != null && +before.closing_bank_minor !== +opening)
       items.push(
-        item_('opening_not_last_closing', 'confirm', 'This statement ' + opensAt + ' than the last reconciled statement closed (' + periodText_(before.period_from, before.period_to) + '). Say why before going on.', {
+        item_('opening_not_last_closing', 'confirm', 'This statement ' + opensAt + ' than the statement before it closed (' + periodText_(before.period_from, before.period_to) + '). Say why before going on.', {
           difference: difference_(moneyEngine, +opening, +before.closing_bank_minor, currency),
           last_closing: moneyEngine.makeMinor(+before.closing_bank_minor, currency),
           opening: moneyEngine.makeMinor(+opening, currency),
@@ -241,6 +241,11 @@
       })
       .sort();
   }
+  /** ' 2 lines are dated in them, the first on 3 Dec 2026.'; '' when none is, or none was reported */
+  function gapTail_(dates) {
+    if (!dates || !dates.length) return '';
+    return ' ' + dates.length + (dates.length === 1 ? ' line is' : ' lines are') + ' dated in them, the first on ' + dayText_(dates[0]) + '.';
+  }
   /** the gap between the last reconciled statement and this one: a warning that names the lines in it, or ONE plain "no lines" info.
    * Info only when the host reported its lines (input.gap_lines), none is dated inside the gap AND the opening equals the last reconciled closing: an equal opening alone proves only a net-zero movement, an unreported list proves nothing. */
   function gapItem_(statement, last, from, gapDays, gapLines) {
@@ -249,9 +254,8 @@
       agrees = opening != null && last.closing_bank_minor != null && +opening === +last.closing_bank_minor,
       extra = { gap_days: gapDays, from: last.period_to, to: from, gap_line_count: dates ? dates.length : null, first_line: dates && dates.length ? dates[0] : null };
     if (dates && !dates.length && agrees) return item_('period_gap', 'info', 'No bank lines between ' + dayText_(last.period_to) + ' and ' + dayText_(from) + '.', extra);
-    var lead = gapDays + (gapDays === 1 ? ' day' : ' days') + ' between the last reconciled statement (to ' + dayText_(last.period_to) + ') and this entry (from ' + dayText_(from) + ') are not reconciled.',
-      tail = dates && dates.length ? ' ' + dates.length + (dates.length === 1 ? ' line is' : ' lines are') + ' dated in them, the first on ' + dayText_(dates[0]) + '.' : '';
-    return item_('period_gap', 'warn', lead + tail, extra);
+    var lead = 'No statement covers ' + gapDays + (gapDays === 1 ? ' day' : ' days') + ' between ' + dayText_(last.period_to) + ' and ' + dayText_(from) + '.'; /* the period before may be kept only, not signed: "reconciled" is not said of it */
+    return item_('period_gap', 'warn', lead + gapTail_(dates), extra);
   }
   /** this period against the periods already reconciled: the same period or file again (a stop the owner may confirm), a partial overlap (confirm), a gap (shown) */
   function periodItems_(input, statement, rows) {

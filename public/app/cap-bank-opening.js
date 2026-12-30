@@ -186,7 +186,7 @@ function bankSeatRefusal(fig) {
 function bankAddReadyHtml(fig) {
   const blocker = bankAddBlocker(), held = blocker ? ' disabled title="' + bkbE(blocker.words) + '"' : '',
     ready = bkbReadyCount();
-  if (!ready) return ((blocker ? '' : bankAnswerNextHtml()) || bankPrimaryGreyed(tx('No line is ready to add yet: answer the lines that need you first.'))) + bankStoreGreySign(fig); /* AD-F-02: never an Add that promises lines that are not ready */
+  if (!ready) return ((blocker ? '' : bankAnswerNextHtml()) || bankPrimaryGreyed(bankLineCounts().toAdd ? tx('No line is ready to add yet: answer the lines that need you first.') : tx('Nothing is left to add from this statement.'))) + bankStoreGreySign(fig); /* AD-F-02: never an Add that promises lines that are not ready */
   return bankAddButton(held + ' onclick="bankAdd()"', txn('Add {count} line to your books', 'Add {count} lines to your books', ready)) + bankStoreGreySign(fig);
 }
 /** the lines that have their answer and wait for Add: not in the books (what the sign-off counts) less those still to answer (cap-bank.js bkbCount / bkbToAnswer) */
@@ -226,7 +226,7 @@ function bankOpeningSaved() {
       BANK_PAGE.openingSaved = own.length ? { figure: net === null ? tx('not known') : bkbFig(Math.abs(net), undefined), date: bkDate(reply.date), day: String(reply.date || '').slice(0, 10) } : null;
       if (bankReadThroughOpening() && typeof bankExplain === 'function' && BANK_PAGE.rail) { bankExplain(); if (typeof bankBrs === 'function') bankBrs(); }
       bankPaint();
-    }).catch(function (failure) { bkQuiet('bank-opening-saved', failure); toast(cbRefusalSaid(failure, bkWhy(failure))); /* not read, so it stays unknown and nothing is offered; the server's reason is said */ });
+    }).catch(function (failure) { bkQuiet('bank-opening-saved', failure); (typeof saySheet === 'function' ? saySheet : toast)(cbRefusalSaid(failure, bkWhy(failure))); /* not read, so it stays unknown and nothing is offered; the server's reason is said */ });
   }
   return BANK_PAGE.openingSaved;
 }
@@ -272,7 +272,7 @@ function bankBandTypeClosingHtml(acts) {
   return (
       '<div class="bk-band" data-testid="bank-finish-ask"><span>' + bkbE(bkbNoClosingWords()) + '</span>' +
       /* W15-75: the answer is typed HERE, in one step (the same box and button the Statement tab has: the library money input and button) */
-      '<span class="bk-bal-quick" data-testid="bank-bal-quick">' + peAmt('bk_bal_q', BANK_PAGE.bal) + ' ' + peBtn('bank-bal-quick-go', 'Show the difference', "BANK_PAGE.bal=peVal('bk_bal_q');bankBrs();bankPaint()") + '</span>' +
+      '<span class="bk-bal-quick" data-testid="bank-bal-quick">' + bankBalBox('bk_bal_q') + ' ' + peBtn('bank-bal-quick-go', 'Show the difference', "bankBalShow('bk_bal_q')") + '</span>' +
       acts + '</div>'
     );
 }

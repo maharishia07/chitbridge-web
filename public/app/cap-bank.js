@@ -162,12 +162,12 @@ function bkbLearn(line, x) {
   if (r.ok) bkbKeepRule(r.rule);
 }
 /** keep one rule on this device (the newest wins for the same id): the one writer, whether the engine's learn() or the sheet's answer (resolve().taught) made it */
+const bkbNoTeach = () => typeof BKSH !== 'undefined' && !!BKSH.noTeach; /* a post made without "Make it a rule" */
+const bkbStamped = (rule) => Object.assign({}, rule, { source: Object.assign({}, rule.source, { at: (rule.source && rule.source.at) || new Date().toISOString(), by: (rule.source && rule.source.by) || bkbBy() }) });
 function bkbKeepRule(rule) {
-  if (!rule || !rule.id || bkbNoCountryWords()) return;
-  const stamped = Object.assign({}, rule, { source: Object.assign({}, rule.source, { at: (rule.source && rule.source.at) || new Date().toISOString(), by: (rule.source && rule.source.by) || bkbBy() }) });
-  BANK_PAGE.rules = bkbRules()
-    .filter((y) => y.id !== stamped.id)
-    .concat([stamped]);
+  if (!rule || !rule.id || bkbNoCountryWords() || bkbNoTeach()) return; /* noTeach: a post made without "Make it a rule" */
+  const stamped = bkbStamped(rule);
+  BANK_PAGE.rules = bkbRules().filter((y) => y.id !== stamped.id).concat([stamped]);
   bkbSave('rules', BANK_PAGE.rules); if (typeof bkrTeach === 'function') bkrTeach(stamped); /* the book keeps it too, so the next statement on any device proposes from it (cap-bank-rules.js) */
 }
 const bkbIsBank = (a, groupCode) => !a.is_group && (a.role === 'bank' || (groupCode != null && a.parent_code === groupCode));
@@ -313,13 +313,14 @@ async function bankTake(text, name, remembered) {
 /** the digits of an account number or name, so a file's "062-000 1234" and a ledger's "Bank 062000 1234" meet */
 const bkbDigits = (text) => String(text || '').replace(/\D/g, '');
 /** B5-07: the account number the FILE prints against the ledger picked: when they differ (or the ledger names none) the person is told, never silently trusted */
+const bkbSameNumber = (ours, said) => !!ours && (ours.includes(said) || said.includes(ours)); /* one account's number holds the other */
 function bankFileAccountNote() {
   const said = bkbDigits(BANK_PAGE.parsed && BANK_PAGE.parsed.account),
     ledger = (BANK_PAGE.accts || []).filter((item) => String(item.code) === String(BANK_PAGE.acct))[0] || {},
-    ours = bkbDigits(ledger.name),
-    out = bkbEl('bk_out');
-  if (!said || !out || (ours && (ours.includes(said) || said.includes(ours)))) return;
-  out.innerHTML = '<div class="pe-warn" data-testid="bank-file-account">' + bkbE(txf('The file is for account {a}. Check it is the one you picked: {b}.', { a: String(BANK_PAGE.parsed.account), b: ledger.name || BANK_PAGE.acct })) + '</div>';
+    ours = bkbDigits(ledger.name), out = bkbEl('bk_out');
+  if (!said || !out || bkbSameNumber(ours, said)) return;
+  if (typeof bhdHeld === 'function' && bhdHeld(BANK_PAGE.acct) === said.slice(-4)) return; /* the account's own last four: nothing to check */
+  out.innerHTML = '<div class="pe-warn" data-testid="bank-file-account">' + bkbE(txf('The file is for account {a}. Check it is the one you picked: {b}.', { a: '•• ' + said.slice(-4), b: ledger.name || BANK_PAGE.acct })) + '</div>';
 }
 /** RW2-01: the books' side of a statement is every ledger line dated in the statement's PERIOD, not only between its first and last line (Xero/MYOB list the period's book lines against the statement; a rent paid on the 3rd is "not on the statement", never absent).
  *  The period is the kept file's own (period_from..period_to) when the page knows it, else the whole calendar month(s) of the first and last line; it never narrows the lines' own span. Pure: days in ('YYYY-MM-DD'), { from, to } out. */
@@ -346,6 +347,8 @@ async function bankLedger() {
   const window = bkbLedgerWindow(BANK_PAGE.from, BANK_PAGE.to, BANK_PAGE.keptPeriod || (BANK_PAGE.fileId ? BANK_PAGE.keptSpan : null)); /* FW3-02 d: after the first read keptPeriod is let go; while the page shows a KEPT file (fileId) its own period stays the books window, so a re-read after Add reads the same days as a reopen */
   const reply = await bankSoLedger(BANK_PAGE.acct, window, String(BANK_PAGE.from || '').slice(0, 10), String(BANK_PAGE.to || '').slice(0, 10)); /* cap-bank-brs.js: the window's lines and the open items the last sign-off listed */
   BANK_PAGE.ledgerRaw = reply;
+  BANK_PAGE.ledgerWindow = window;
+  BANK_PAGE.near = await bankNearRead(window); if (typeof bktMovesRead === 'function') await bktMovesRead(api, window); /* FIN-195: asked about, never matched or added up unless the person says Yes */
   return bksLiveLines(reply && reply.lines).map((item, index) => ({
     id: String(item.ref) + '#' + index,
     date: item.date,
@@ -376,7 +379,7 @@ async function bankLoansAndLodged() {
 }
 /** the Read button: the loans and the GST lodged read for the rail, the statement matched to the ledger, the result painted */
 async function bankRun() {
-  BANK_PAGE.primed = null; if (typeof bsuStale === 'function') bsuStale(); /* the books are read again: so are the parked lines */
+  BANK_PAGE.primed = null;
   if (!bkbBound()) return;
   const res = bkbEl('bk_res');
   if (res) res.innerHTML = '<div class="loadwrap"><span class="spin"></span> ' + bkbE(tx('Reading…')) + '</div>';
@@ -500,18 +503,17 @@ function bankExplain() {
     byChit = bkbById(pays, (item) => item.chit_id),
     asks = bkbAsksOf(chits);
   const pairing = typeof bkshPairing === 'function' ? bkshPairing(parsed.lines) : {};
-  const explained = CBBankRecon.explain(parsed.lines, BANK_PAGE.ledger, pays, { window_days: 3, asks, bank_account: bkwAccount(), line_refs: pairing.line_refs, posted: pairing.posted, parties: bkbBookParties(), open_items: bkbOpenItems(), learned: bkbRules(), bank: BANK_PAGE.preset || undefined, country: bkbCountry() });
-  BANK_PAGE.m = {
-    unmatched_ledger: explained.unmatched_ledger || [],
-    unmatched_stmt: explained.rows.filter((item) => !item.ledger.length).map((item) => Object.assign({ i: item.i }, parsed.lines[item.i]))
-  };
-  const byLedger = bkbById(BANK_PAGE.ledger, (item) => item.id),
+  const kept = bankAnsweredPage(parsed.lines, pairing); /* FIN-195: the kept "Same payment" answers */
+  const explained = CBBankRecon.explain(parsed.lines, kept.ledger, pays, { window_days: 3, asks, bank_account: bkwAccount(), line_refs: kept.line_refs, posted: kept.posted, parties: bkbBookParties(), open_items: bkbOpenItems(), learned: bkbRules(), bank: BANK_PAGE.preset || undefined, country: bkbCountry() });
+  BANK_PAGE.m = bankAnsweredLists(explained, parsed.lines, kept.ledger, kept.answered, BANK_PAGE.to);
+  const byLedger = bkbById(kept.ledger, (item) => item.id),
     marks = bkbRec().accepted || {};
   const rows = explained.rows.map((found) => bkbStatementRow(found, parsed, marks, byChit, byLedger));
-  (explained.unmatched_ledger || []).forEach((item) => rows.push(bkbMissingRow(item)));
+  BANK_PAGE.m.unmatched_ledger.forEach((item) => rows.push(bkbMissingRow(item)));
   (explained.rail_only || []).forEach((item) => rows.push(bkbToldOnlyRow(item)));
   rows.forEach((item) => { item.waiting = item.i !== undefined && CBBankWaiting.holdsRef((pairing.line_refs || [])[item.i]); }); /* ACC-447b: sent to the owner, nothing posted yet */
   BANK_PAGE.rows = rows;
+  if (typeof bnoAgain === 'function') queueMicrotask(bnoAgain); /* the one-screen page (bank-one.js) follows the lines */
   BANK_PAGE.counts = explained.counts;
 }
 /** the name of the ledger the statement is for, as the chart names it */
@@ -826,7 +828,6 @@ function bankAdd(row) {
 /* a saved entry → fetch the bank ledger again, so the line is matched (the guard against posting it twice) */
 if (typeof BK !== 'undefined')
   BK.onEntrySaved = () => {
-    if (typeof bsuStale === 'function') bsuStale();
     if (BK.tab === 'bank' && BANK_PAGE.parsed) {
       bankRun().catch((failure) => console.warn('the bank view could not repaint after a saved entry', failure));
     }
@@ -871,9 +872,9 @@ function bkbBrsGate(statement) {
       '<div class="pe-card" data-testid="bank-bal-ask"><div class="pe-note">' +
       bkbE(bkbNoClosingWords()) +
       '</div><div class="pe-form">' +
-      peField('bk_bal', 'Balance as per the statement', peAmt('bk_bal', BANK_PAGE.bal)) +
+      peField('bk_bal', 'Balance as per the statement', bankBalBox('bk_bal')) +
       '</div><div class="supacts">' +
-      peBtn('bank-bal-go', 'Show the statement', "BANK_PAGE.bal=peVal('bk_bal');bankBrs();bankPaint()") +
+      peBtn('bank-bal-go', 'Show the statement', "bankBalShow('bk_bal')") +
       '</div></div>'
     );
   }

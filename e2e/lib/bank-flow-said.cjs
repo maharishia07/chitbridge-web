@@ -10,7 +10,7 @@ const path = require('path');
 const sel = (t) => '[data-testid="' + t + '"]';
 const flat = (text) => String(text || '').replace(/\s+/g, ' ').trim();
 const lineOf = (p) => p.locator(sel('bank-flow-line')).filter({ hasText: 'UNKNOWN TRADERS' });
-const account = async (p) => flat(await lineOf(p).locator('td:nth-child(6)').innerText());
+const account = async (p) => flat(await lineOf(p).locator('.cbl-cell:nth-child(6)').innerText());
 
 /** the proposal is turned into a kind nobody thought of, on the page's own live items */
 async function unsaid({ p, ok }, width) {

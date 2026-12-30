@@ -246,7 +246,7 @@ function bkstHomeHtml(ready) {
   const start = bkstStartHtml(ready);
   const add = ready && typeof bankNewButton === 'function' ? bankNewButton('bank-home-new') : '';
   if (start) return start + add;
-  return bkstLineHtml(ready) + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + (ready && typeof bsuStripHtml === 'function' ? bsuStripHtml() : '') + cards + add + (ready ? bkstBodyHtml() : '');
+  return bkstLineHtml(ready) + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>' + cards + add + (ready ? bkstBodyHtml() : '');
 }
 /** the press the last action asked to keep the keyboard on */
 function bkstRefocus(host) {

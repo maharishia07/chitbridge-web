@@ -200,7 +200,7 @@
   }
 
   /* ── CSS: the prototype's, prefixed, on private tokens that fall back list names → theme names → the design's values ── */
-  var CSS = [
+  var SHELL_CSS = [
     '@import url(/app/rhythm.css);.cbsh{--sh-page:var(--page,var(--paper,#FCFAF5));--sh-card:var(--card,#FFFFFF);--sh-panel:var(--panel,var(--gold-soft,#F3EFE6));',
     '--sh-line:var(--line,#DDD6C6);--sh-soft:var(--line-soft,var(--line,#E6E0D2));--sh-hair:var(--hair,var(--gold-soft,#F0ECE2));',
     '--sh-ink:var(--ink,#1D1B16);--sh-muted:var(--muted,var(--grey,#5E594D));--sh-ghost:var(--ghost,var(--grey-4,#A8A295));',
@@ -419,7 +419,7 @@
     if (!doc || doc.getElementById('cbsh-css')) return;
     var node = doc.createElement('style');
     node.id = 'cbsh-css';
-    node.textContent = CSS;
+    node.textContent = SHELL_CSS;
     (doc.head || doc.documentElement).appendChild(node);
   }
   var FONTS_HREF = '/fonts/cb-fonts.css';
@@ -987,9 +987,9 @@
       '</a>'
     );
   }
-  /** the bell, where the page loaded it; person null = signed out: no bell, even with a token still saved */
+  /** the bell and the start page's button, where the page loaded them; person null = signed out: neither, even with a token still saved */
   function mountBell(slot, base, token, person) {
-    if (root.CBBell && root.CBBell.mount) root.CBBell.mount(slot, { apiBase: base, token: token, person: person });
+    if (root.CBBell && root.CBBell.mount) root.CBBell.mount(slot, { apiBase: base, token: token, person: person }); if (person && root.CBStartPage) root.CBStartPage.offer(slot.parentNode, token, base);
   }
   function mount(el, o) {
     if (!el) return null;

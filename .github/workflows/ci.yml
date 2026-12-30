@@ -425,12 +425,31 @@ jobs:
           node tests/bank-signed-to-1228.test.cjs
           node tests/bank-kept-files.test.cjs
           node tests/page-load-view-1228.test.cjs
+          node tests/bank-one-hold-1229.test.cjs
+          node tests/bank-one-own-account-1229.test.cjs
+          node tests/bank-one-read-again-1229.test.cjs
+          node tests/bank-one-said-counts-1229.test.cjs
+          node tests/bank-one-signed-suspense-1229.test.cjs
+          node tests/bank-one-tax-tick-1229.test.cjs
+          node tests/bank-one-ticks-shown-1229.test.cjs
+          node tests/compare-report-press-1229.test.cjs
+          node tests/ledgers-drawn-suspense-1229.test.cjs
+          node tests/page-function-collision-1229.test.cjs
+          node tests/suspense-list-leaves-account-1229.test.cjs
+          node tests/suspense-list-moved-1229.test.cjs
+          node tests/suspense-list-quiet-1229.test.cjs
+          node tests/suspense-list-retry-1229.test.cjs
+          node tests/top-row-groups.test.cjs
+          node tests/open-box-guard.test.cjs
+          node tests/books-view-door-switch.test.cjs
           node tests/page-load-place-files-1228.test.cjs
           node tests/page-load-place-fallback-1228.test.cjs
           node tests/page-load-late-file-1228.test.cjs
           node tests/page-load-risk-bills-1228.test.cjs
           node tests/page-load-doing-1228.test.cjs
           node tests/page-load-risk-page-1228.test.cjs
+          node tests/period-end-row-1228.test.cjs
+          node tests/period-end-back-1228.test.cjs
           node tests/slow-presses-1228.test.cjs
           node tests/party-head-1228.test.cjs
           node tests/bank-flow-gate-1228.test.cjs
@@ -1405,6 +1424,22 @@ jobs:
             tests/walku-bank-stale-line.test.cjs \
             tests/walkx-credit-note-cell.test.cjs \
             tests/walkx-rail-first-tab.test.cjs \
+            tests/bank-flow-after-1228.test.cjs \
+            tests/bank-flow-money-in-1228.test.cjs \
+            tests/bank-flow-switch-1228.test.cjs \
+            tests/bank-nothing-left-1228.test.cjs \
+            tests/bank-overdrawn-typed-1228.test.cjs \
+            tests/bank-rule-count-1228.test.cjs \
+            tests/bank-rules-post-calls-1228.test.cjs \
+            tests/bank-rules-posted-list-1228.test.cjs \
+            tests/bank-rules-tiles-1228.test.cjs \
+            tests/bank-say-in-window-1228.test.cjs \
+            tests/bank-step1-names-1228.test.cjs \
+            tests/list-phone-form.test.cjs \
+            e2e/bank-transfer-ask.test.cjs \
+            e2e/bank-transfers-pair.test.cjs \
+            tests/bank-same-payment-1225.test.cjs \
+            tests/no-answer-1228.test.cjs \
             ; do
             node "$f" > /tmp/enrol.out 2>&1 || { echo "::error::$f failed"; tail -15 /tmp/enrol.out; fail=1; continue; }
             chk=e2e/guard-silent-fail.cjs; node "$chk" /tmp/enrol.out || { echo "::error::$f"; fail=1; }

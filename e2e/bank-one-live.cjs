@@ -53,7 +53,7 @@ async function addStatement() {
 /** what the drawn page says about itself */
 const facts = () => {
   const table = document.querySelector('.bfl-accounts');
-  const amounts = Array.from(document.querySelectorAll('.bfl-accounts td.num, .bfl-accounts td.bfl-day')).filter((cell) => /\d/.test(cell.textContent));
+  const amounts = Array.from(document.querySelectorAll('.bfl-accounts span.num, .bfl-accounts span.bfl-day')).filter((cell) => /\d/.test(cell.textContent));
   const broken = amounts.filter((cell) => {
     const range = document.createRange(), walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
     let node;
@@ -63,11 +63,22 @@ const facts = () => {
     }
     return false;
   }).map((cell) => cell.textContent);
+  /* a value shown with no name beside it: the card's name is drawn before the value by the style, so it is read from the cell's ::before */
+  const unnamed = Array.from(document.querySelectorAll('.bfl-accounts .cbl-cell > span[data-testid]'))
+    .filter((value) => /^bank-flow-(total-)?(to|books|bank|diff)(-|$)/.test(value.getAttribute('data-testid')) && value.textContent.trim())
+    .filter((value) => {
+      /* seen, not only said: the name is displayed, has words and takes room beside the value */
+      const cell = value.parentElement, name = getComputedStyle(cell, '::before');
+      const room = name.width === 'auto' ? cell.getBoundingClientRect().width - value.getBoundingClientRect().width > 8 : parseFloat(name.width) > 0;
+      return name.display === 'none' || name.visibility === 'hidden' || !/^"[^"]*[A-Za-z]/.test(name.content) || !room;
+    })
+    .map((value) => value.getAttribute('data-testid'));
   return {
-    rows: table ? table.querySelectorAll('tbody tr:not(.bfl-sum)').length : 0, broken: broken.slice(0, 5), brokenCount: broken.length,
+    unnamed: unnamed.slice(0, 5), unnamedCount: unnamed.length,
+    rows: table ? table.querySelectorAll('[data-testid^="bank-flow-row-"]').length : 0,broken: broken.slice(0, 5), brokenCount: broken.length,
     wide: document.documentElement.scrollWidth - window.innerWidth, scrollWide: table ? table.parentElement.scrollWidth - table.parentElement.clientWidth : 0,
     tiles: document.querySelectorAll('.bfl-tiles').length, press: /press to read/i.test(document.body.innerText),
-    total: table ? table.querySelector('.bfl-sum').innerText.replace(/\s+/g, ' ') : '', first: table ? table.querySelector('tbody tr').innerText.replace(/\s+/g, ' ') : '',
+    total: table ? table.querySelector('[data-testid="bank-flow-total"]').innerText.replace(/\s+/g, ' ') : '', first: table ? table.querySelector('[data-testid^="bank-flow-row-"]').innerText.replace(/\s+/g, ' ') : '',
     head: (document.querySelector('header') || document.body).innerText.replace(/\s+/g, ' ').slice(0, 200), icons: document.querySelectorAll('.bfl-ic').length
   };
 };
@@ -78,6 +89,12 @@ async function look(browser, base, seat, token, target) {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector(id('bank-flow-home'), { timeout: 60000 }).catch(() => {});
     await page.waitForFunction(() => !/…/.test((document.querySelector('.bfl-accounts') || {}).textContent || '…'), null, { timeout: 120000 }).catch(() => {});
+    ok(await page.locator('[data-testid="bank-flow-total"]').count() === 1, seat + ' ' + width + ': the total is there at once');
+    /* the list draws 50 rows at a time: scroll to its end, as a person does, until every row is there */
+    const more = page.locator('.bfl-accounts [data-cbl-sentinel]');
+    for (let at = 0; at < 5 && await more.count(); at++) { await more.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {}); await page.waitForTimeout(800); }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForFunction(() => !/…/.test((document.querySelector('.bfl-accounts') || {}).textContent || '…'), null, { timeout: 120000 }).catch(() => {});
     const seen = await page.evaluate(facts);
     await page.screenshot({ path: path.join(OUT, 'bank-' + seat + '-' + width + '.png') });
     console.log('  .. ' + seat + ' ' + width + ' ' + JSON.stringify(seen));
@@ -85,6 +102,7 @@ async function look(browser, base, seat, token, target) {
     ok(seen.rows === COUNT, label + 'one row per account (' + seen.rows + ')');
     ok(!seen.tiles && !seen.press, label + 'no tiles and no "press to read"');
     ok(seen.brokenCount === 0, label + 'every amount and day on one line');
+    if (width === 390) ok(seen.unnamedCount === 0, label + 'every figure has its name beside it (' + seen.unnamedCount + ' without: ' + seen.unnamed.join(', ') + ')');
     ok(seen.wide <= 0 && seen.scrollWide <= 0, label + 'nothing wider than the screen (' + seen.wide + ', ' + seen.scrollWide + ')');
     ok(seen.total.indexOf(COUNT + ' accounts') === 0 || seen.total.indexOf(COUNT + ' accounts') > 0, label + 'the total row counts them');
     await ctx.close();

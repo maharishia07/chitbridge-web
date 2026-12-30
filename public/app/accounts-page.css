@@ -384,7 +384,7 @@ body.bk-on #bkl_bank>.cbl{flex:1 1 auto;min-height:0}
   #bk_body table.bktab tr{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:8px 12px;margin-bottom:8px}
   #bk_body table.bktab td{border:0;padding:3px 0;display:flex;gap:10px;justify-content:space-between;text-align:right;overflow-wrap:anywhere}
   #bk_body table.bktab tbody tr:nth-child(even){background:var(--zebra,color-mix(in srgb,var(--ink) 9%,var(--card)))}   /* a card per row on a phone: the stripe stays */
-  #bk_body table.bktab td[data-l]::before{content:attr(data-l);font-size:var(--fs-1);font-weight:700;text-transform:uppercase;color:var(--muted-2);text-align:left;flex-shrink:0}
+  #bk_body table.bktab td[data-l]::before{content:attr(data-l);white-space:pre-line;font-size:var(--fs-1);font-weight:700;text-transform:uppercase;color:var(--muted-2);text-align:left;flex-shrink:0}
   #bk_body table.bktab td:empty{display:none}
   #bk_body .bktab tr.bkentry td{border:0}
   /* Trial balance on a phone: one line a ledger - name left, figure right with its Dr/Cr; no CODE/LEDGER/DEBIT label on every card (the code is in the name link). 118 px a card -> one line */
@@ -401,8 +401,7 @@ body.bk-on #bkl_bank>.cbl{flex:1 1 auto;min-height:0}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 /* The Add to your books sheet (app/cap-bank-sheet.js, lines painted by app/bank-preview-ui.js): the lines are rows that stack at phone width — tokens only */
-#bks_say:empty,#bkw_say:empty{display:none}
-#bkw_say{flex-basis:100%}.mfoot:has(#bkw_say:not(:empty)){flex-wrap:wrap}
+#bks_say:empty{display:none}
 .bks-lines{min-height:0;max-height:calc(100vh - 260px);overflow:auto}
 .bks-lines .bd-confirm{position:sticky;top:0;z-index:3;margin:0 0 6px;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
 .bks-lines .bd-group td{padding:4px 8px;background:var(--sub)}
@@ -474,3 +473,7 @@ dialog.sheet .nw-acts{position:sticky;bottom:-16px;z-index:1;background:var(--su
 /* bank-redesign-1217 step 1: the title row's ONE primary button (accounts.html #title_act). Absolute inside the sticky titlebar, so an empty slot moves nothing on any page. */
 .titlebar .title-act{position:absolute;inset-inline-end:40px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:8px;z-index:11}.titlebar .title-act:empty{display:none}
 @media (max-width:700px){.titlebar .title-act{inset-inline-end:16px}}body:has(#bk_body .pe-bank):not(.bk-on) .titlebar{min-height:56px}
+.rov-on ~ *{display:none !important}   /* the tax return: while it is compared, the comparison is the page (books-returns-over) */
+
+/* the Bank rules page and the one-screen Bank page: buttons and fields as their drawings have them (34 px), not the 40 to 44 px of #bk_body */
+#bk_body :is(#bkp_page,#bno_host) :is(button:not(.bkp-sw),.inp){min-height:34px;height:auto;padding-block:2px}

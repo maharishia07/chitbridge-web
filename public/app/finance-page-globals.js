@@ -19,5 +19,5 @@ let SESSION = { token: null, role: null, name: null, entity: null, bridgeId: nul
 const EP = {};
 let UI = { vp: 'lap', lw: 340, custs: [], sups: [] }; /* the rows cap-books.js's party editor reads — empty here: Finance edits no party */
 function signedOutHere() {
-  signedOut('Your session ended. Please sign in again.');
+  signedOut(cbSessionEndedWords());
 } window.go = signedOutHere; /* core.js api() calls the page's go('#/login') hook by that name on a 401 */

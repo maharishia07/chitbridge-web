@@ -315,9 +315,9 @@ const SL = require('./lib/screen-log.cjs').hook('walk-bank-rec');   /* the scree
   };
   const doorWords = sel('bank-flow-answer') + ', ' + sel('bank-flow-change');
   const answerable = (pg) => pg.locator(sel('bank-flow-line')).filter({ has: pg.locator(doorWords) });
-  const narration = async (pg, i) => (await answerable(pg).nth(i).locator('td:nth-child(3)').textContent()).trim();
+  const narration = async (pg, i) => (await answerable(pg).nth(i).locator('.cbl-cell:nth-child(3)').textContent()).trim();
   const openCard = async (pg, i) => { await answerable(pg).nth(i).locator(doorWords).click(); await pg.waitForTimeout(600); };
-  const cards = (pg) => pg.evaluate(() => { const c = document.querySelectorAll('.bfl-card-row'); return { n: c.length, under: c.length ? c[0].previousElementSibling.textContent : '' }; });
+  const cards = (pg) => pg.evaluate(() => { const c = document.querySelectorAll('.bfl-card-row'); return { n: c.length, under: c.length ? c[0].closest('.cbl-next').previousElementSibling.textContent : '' }; });
   ({ ctx, p } = await open(S, {}));
   await toStepTwo(p);
   const lines = await answerable(p).count();
@@ -341,7 +341,7 @@ const SL = require('./lib/screen-log.cjs').hook('walk-bank-rec');   /* the scree
     named = (await line.locator(boxOf + ' option').nth(1).textContent()).trim();
     await p.waitForTimeout(600);
   }
-  const stays = !!picked && ((await line.locator(boxOf).count()) ? (await line.locator(boxOf).inputValue()) === picked : (await line.locator('td:nth-child(6)').innerText()).includes(named));
+  const stays = !!picked && ((await line.locator(boxOf).count()) ? (await line.locator(boxOf).inputValue()) === picked : (await line.locator('.cbl-cell:nth-child(6)').innerText()).includes(named));
   ok('B12', stays && writes().length === w2, 'an account picked in the row stays on that line, and nothing is written by opening or picking (' + picked + ' ' + named + ')');
   await ctx.close();
 

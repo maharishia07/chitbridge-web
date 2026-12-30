@@ -32,7 +32,7 @@
     "bank-json": "1.149.0",
     "bank-brs": "1.149.0",
     "bank-recon": "1.179.0",
-    "bank-recon-match": "1.180.0",
+    "bank-recon-match": "1.181.0",
     "rail": "1.106.0",
     "workflow": "1.33.0",
     "pack-kit": "1.136.0",
@@ -54,7 +54,7 @@
     "bank-entry-rated": "1.160.0",
     "bank-entry": "1.175.0",
     "bank-entry-takings": "1.160.0",
-    "bank-statement-check": "1.171.0",
+    "bank-statement-check": "1.181.0",
     "bank-project": "1.175.0",
     "chart": "1.102.0",
     "accounts-packs": "1.79.0",
@@ -90,7 +90,9 @@
     "reg-au-v1019": "1.176.0",
     "reg-au-v1020": "1.176.0",
     "reg-au-v1022": "1.177.0",
-    "reg-in-filing": "1.152.0"
+    "reg-in-filing": "1.152.0",
+    "bank-rule-compare": "1.182.1",
+    "bank-rule-try": "1.182.1"
   },
   "adopt": {
     "money": [
@@ -215,6 +217,12 @@
     ],
     "money-line-total": [
       "public/engine/money-line-total.js"
+    ],
+    "bank-rule-compare": [
+      "public/engine/bank-rule-compare.js"
+    ],
+    "bank-rule-try": [
+      "public/engine/bank-rule-try.js"
     ]
   },
   "bundles": {
@@ -303,11 +311,11 @@
     "bank-json": "cee97927825c9726eb85f3a3e618a45de4e1039409e2045790cbd7bf831c91f2",
     "bank-brs": "5a7aebe320867efe64297e8b27ad9bc22471ea63a71880827c8f60f99403c0b0",
     "bank-recon": "f588859e9d92455aa43220237d3373f422b4980b79cd0daec7bf5193e3cf9d30",
-    "bank-recon-match": "6196025df09ccf63949c52f68a4e96fa67c168e84160a95fa000eeb71973ddb1",
+    "bank-recon-match": "0a05e7d473f89d011a436e8b5d9acd6f813764c0fb70a3d5c0e5de0b041a7cb8",
     "rail": "ca9c8686b54971f0709e28b3d62dc6d36b7e9aa0c429518e02f34140d3d63aa4",
     "workflow": "f8c7a43048bc1b8453a1c2ec43b6eed7f619feee4c67eaba046c6cea370f0a5b",
     "bank-project": "7a1392f557fed2247b8adb15629dafbb005797a93b63c885a3fa3530b4ea2cec",
-    "bank-statement-check": "a4edab2e2fd99cd8c6e9f50bd3897f4c2e2c483bc5e9c32e197d05640c09e04d",
+    "bank-statement-check": "e692f55faa403a85b515cca88f04149e5c708c84b44ea75d21214d6633cceddc",
     "chart": "773addbd1d30077c569572b410c9aefb708ce0e2d1e2e83dc383ae4abffe20b4",
     "accounts-packs": "08ee7a753735b46bd480582cf2035e88f4f676f0442ddf585c279616a9c3775a",
     "posting-voucher": "2694a499ae38e14407075e54867bd4bccf3298f1e94413542be343c607f5008d",
@@ -316,6 +324,8 @@
     "posting-rcm-base": "f20c7a0c68699540491485e3f676e22760ba0b5ab9abbd79f989ab5b663df3d1",
     "posting-depreciation": "c168d25aed4cab8607717111e172af06fd838e466d35af7ed6b1075cf14d41d2",
     "money-line-total": "0772b201af558909e89504149b2c25fe32333643df09c2cc2f0aad1138cd1ddf",
+    "bank-rule-compare": "8664b78dc574f5dc0cfa01e750f9127a413c668310bc5b7d060164f07419d24b",
+    "bank-rule-try": "a2e4920247df38a1ecc216fcbe9b0237cdcb5d3a73343867b631e4b42a5524a8",
     "pack-kit": "d1fe18781e2f31894c1c7cb9d0a959c0c7f968a899870399ba9ccbd0e03756a8",
     "reg-in-bank": "c388d77f0d28f176c01d42168aca2678213e32d6770873e61b61b0bd91f7f8f8",
     "reg-in-movein": "9152fdb8e3248df22e0eb57392ed488b3d025df5cd26e9e5a59574603dbc65a6",

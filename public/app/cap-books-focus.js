@@ -58,7 +58,9 @@
   /* the body of the Books page is one box for every tab: only these tabs are poppable, the title follows the tab */
   root.CBFocusPop.mark('#bk_body', function () {
     var tab = root.BK && root.BK.tab;
-    if ((tab === 'pl' || tab === 'bs') && root.document.querySelector('[data-testid="' + (tab === 'pl' ? 'plm' : 'bsp') + '-large"]')) return ''; /* the new Profit and loss and Balance sheet have the button in their own row: no second, floating one */
+    var own = { pl: 'plm', bs: 'bsp', daybook: 'dbd' }[tab];
+    if (root.document.querySelector('[data-testid=bkd-large]')) return ''; /* the drawn reports carry it in the one top (CBPageTop) */
+    if (own && root.document.querySelector('[data-testid="' + own + '-large"]')) return ''; /* the new Profit and loss, Balance sheet and Day book have the button in their own row: no second, floating one */
     return TABS[tab] ? said(TABS[tab]) : '';
   });
   /** a ledger's name pressed inside a popup: its newest entries (the same read and the same drawing as the line that opens below it) in a popup on top */

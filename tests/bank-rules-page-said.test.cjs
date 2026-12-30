@@ -21,7 +21,7 @@ function page(failure) {
     toast: (words) => seen.toasts.push(words), closeModal() {}, BK: { tab: 'bankrules' }, BANK_PAGE: {}, bkbReadOnly: () => false,
     CBShell: { readFailed: (_, options) => (seen.readFailed = options) },
     api: async () => { throw failure(); },
-    document: { getElementById: () => { seen.drawn += 1; return null; } }
+    document: { getElementById: () => { seen.drawn += 1; return null; }, querySelectorAll: () => [] } /* no window is open: a refusal has nothing to clear */
   };
   box.window = box;
   vm.createContext(box);

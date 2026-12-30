@@ -21,9 +21,9 @@ async function card(page) {
   const press = page.locator(id('bank-flow-answer')).nth(2);
   await press.click();
   await page.waitForTimeout(1500);
-  const top = await page.evaluate(() => { const open = document.querySelector('.bfl-table tr.bfl-card-row'); return open ? [Math.round(open.previousElementSibling.getBoundingClientRect().top), Math.round(open.getBoundingClientRect().top)] : []; });
+  const top = await page.evaluate(() => { const open = document.querySelector('.bfl-lines .bfl-card-row'); return open ? [Math.round(open.closest('.cbl-next').previousElementSibling.getBoundingClientRect().top),Math.round(open.getBoundingClientRect().top)] : []; });
   await shot(page, '0-card');
-  const bare = await page.evaluate(() => { const open = document.querySelector('.bfl-table tr.bfl-card-row'), row = open && open.previousElementSibling, words = row && row.children[2].getBoundingClientRect(); return !!words && row.contains(document.elementFromPoint(words.left + 2, words.top + words.height / 2)); });
+  const bare = await page.evaluate(() => { const open = document.querySelector('.bfl-lines .bfl-card-row'), row = open && open.closest('.cbl-next').previousElementSibling,words = row && row.children[2].getBoundingClientRect(); return !!words && row.contains(document.elementFromPoint(words.left + 2, words.top + words.height / 2)); });
   ok(bare, 'the line\'s own words are not hidden under the heading');
   ok(top.length === 2 && top[0] >= 56 && top[0] < 260 &&top[1] < page.viewportSize().height - 200, 'Answer brings the card into view, its line on top (line, card at ' + top.join(', ') + ')');
   await page.locator(id('bank-flow-answer')).nth(2).click();
@@ -111,6 +111,15 @@ async function ruleLine(page) {
     console.log('  .. in sight, bar shut: ' + JSON.stringify(await inSight(page)));
     if (PHONE) ok(await page.evaluate(() => new Set([...document.querySelectorAll('.bfl-foot > *')].map((one) => Math.round((one.getBoundingClientRect().top + one.getBoundingClientRect().bottom) / 40))).size <= 2 && document.querySelector('.bfl-foot').getBoundingClientRect().height <= 90), 'the phone\'s bar is two rows');
     await shot(page, '1-shut');
+    /* an amount alone does not say in or out: every money value on a phone line has its name seen beside it */
+    if (PHONE) {
+      const money = await page.evaluate(() => {
+        const cells = [...document.querySelectorAll('.bfl-lines .cbl-row .cbl-cell:nth-child(4), .bfl-lines .cbl-row .cbl-cell:nth-child(5)')].filter((cell) => cell.textContent.trim());
+        const bare = cells.filter((cell) => { const way = cell.querySelector('.cbl-way'); return !way || getComputedStyle(way).display === 'none' || getComputedStyle(way).visibility === 'hidden' || !/^(in|out)$/.test(way.textContent.trim()) || way.getBoundingClientRect().width === 0 || cell.getBoundingClientRect().width === 0; });
+        return { cells: cells.length, bare: bare.length };
+      });
+      ok(money.cells > 0 && money.bare === 0, 'the phone says in or out beside every amount (' + money.bare + ' bare of ' + money.cells + ')');
+    }
     if (PHONE) { await page.click(id('bank-flow-common-press')); await page.waitForTimeout(800); }
     const account =await page.locator(id('bank-flow-common-account') + ' option').evaluateAll((list) => (list.filter((one) => /fuel|motor|vehicle|sundry/i.test(one.textContent))[0] || {}).value || '');
     console.log('  .. account picked: ' + account);

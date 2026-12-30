@@ -22,6 +22,7 @@ const sandbox = {
   bkhCellOf: () => ({ missing: false }), bankHomeOpen: (account, month) => opened.push(account.code + '/' + month), bankHomeShow: () => opened.push('home')
 };
 vm.createContext(sandbox);
+vm.runInContext(read('bank-address.js'), sandbox); /* the one reader of the address moved to its own file */
 vm.runInContext(home.slice(a, b) + '\nthis.route = bankHomeRoute;', sandbox);
 const go = (hash) => { opened.length = 0; sandbox.location.hash = hash; sandbox.route(); return opened.join(); };
 

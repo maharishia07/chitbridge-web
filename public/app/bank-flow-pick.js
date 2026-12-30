@@ -1,6 +1,6 @@
 /* app/bank-flow-pick.js — step 2 of the Bank flow: every line that is ready to go into the books, with a tick, "Select all", money in and money out of the ticked ones, and one Accept (FIN-264, the auditor's words 27 Dec).
  * ID        BKS014
- * OWNS      bflPickHtml (the block) · bflRest / bflRestHtml (what is true of a month with no line left to tick) · bflPickRows (which lines) · bflPickSums (in and out of the ticked) · bflTick · bflTickAll · bflHolds · bflCommon · bflOwn (the payee window's account and tax lists) · bflAccept
+ * OWNS      bflPickHtml (the block) · bflAfter / bflAfterHtml (books after the ticked lines, and what is left) · bflRest / bflRestHtml (what is true of a month with no line left to tick) · bflPickRows (which lines) · bflInApart (money in that is answered on its own) · bflMountPick (the lines of the choice on the one list control) · bflPickSums (in and out of the ticked) · bflTick · bflTickAll · bflHolds · bflCommon · bflOwn (the payee window's account and tax lists) · bflAccept
  * CALLED BY bank-flow.js (step 2); tests e2e/bank-flow-live.cjs
  * FLOW      the statement's ready lines ──▶ ticks ──▶ Accept n ──▶ the same confirm and run as the Needs you tab (bank-bulk.js bulkRun) ──▶ the books are read again
  * ⭐ NOTHING NEW IS WORKED OUT OR POSTED HERE: ready = bulkWillPost, suspicious = the payee window's own flags (never ticked here), posting = bulkRun. The two totals are sums of the ticked lines' own minor amounts.
@@ -10,7 +10,7 @@
  * RISK      money (adds entries through the existing run)
  */
 'use strict';
-const BFL_PICK = { key: '', on: {}, own: {}, all: {}, asked: false, holds: false, find: '', byPayer: false };
+const BFL_PICK = { key: '', on: {}, own: {}, all: {}, in: {}, asked: false, holds: false, find: '' };
 /** the lines of the month not in the books yet: { item, ready, unsaid (it would post but the page has no words for what: not ready, never ticked), held } — held = the payee window would hold it back (same amount twice in a day, or far above usual) */
 function bflPickRows(month) {
   const sheet = typeof bulkSheet === 'function' ? bulkSheet() : null;
@@ -22,11 +22,39 @@ function bflPickRows(month) {
   const flags = typeof bgpFlags === 'function' ? bgpFlags(out, latest, whole) : {};
   return open.filter((item) => String(item.line.date || '').startsWith(month))
     .map((item) => ({ item, ready: bulkWillPost(item) && !!bflSaid(item), unsaid: (bulkWillPost(item) || item.needs === 'tax_invoice') && !bflSaid(item), owner: bflFirmNo(item), held: (flags[item.key] || []).some((flag) => BGW_HOLDS.indexOf(flag.code) >= 0) }))
+    .map((row) => Object.assign(row, { apart: row.ready ? '' : bflInApart(row.item) }))
     .sort((a, b) => String(a.item.line.date).localeCompare(String(b.item.line.date)));
 }
 /** the adapter's own words when this seat may not add the line ('' otherwise): such a line is never ticked, so never sent */
 const bflFirmNo = (item) => (item.event && typeof CBBankPost !== 'undefined' && CBBankPost.firmRefusal(bkshSignedIn(), CBBankPost.typeOf(item.event))) || '';
-const bflPickable = (row) => !row.held && !row.owner && !row.unsaid;
+const bflPickable = (row) => !row.held && !row.owner && !row.unsaid && !row.apart;
+/** the line is money in; and the answer chosen for the ticked lines of its side */
+const bflIsIn = (row) => row.item.line.credit_minor > 0; /* sum-ok: a zero test: did the money come in */
+const bflPickedFor = (row) => (bflIsIn(row) ? BFL_PICK.in : BFL_PICK.all) || {};
+/** the statement or the engine says these are card takings */
+const bflIsCardTakings = (item, event) => (!!item.what && item.what.kind === 'card_settlement') || event.from === 'card';
+/** an open customer invoice explains the money: the same figure, or the bank's words name a customer who owes */
+function bflOwedSays(item, minor) {
+  const owed = (typeof bkbOpenItems === 'function' ? bkbOpenItems() : []).filter((doc) => doc.side === 'customer' && doc.open_minor > 0); /* sum-ok: a zero test on an open figure */
+  if (owed.some((doc) => doc.open_minor === minor)) return true;
+  const books = typeof BANK_PAGE !== 'undefined' && BANK_PAGE.rail && BANK_PAGE.rail.books, owing = new Set(owed.map((doc) => String(doc.party)));
+  const said = ' ' + String(item.line.narration || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ';
+  const named = ((books && books.parties) || []).some((party) => owing.has(String(party.id)) && String(party.name).toUpperCase().split(/[^A-Z0-9]+/).some((word) => word.length >= 4 && said.includes(' ' + word + ' ')));
+  return named;
+}
+/**
+ * ⭐ Money in that one account for several lines must not take, or the income is counted twice: card takings (the sales are in the books already) and money an open invoice explains (its figure, its customer's name,
+ * or a match the engine names), and money that an entry of the same amount already in this bank's books may be (the engine's "near": so a receipt for an invoice already marked paid).
+ * → 'card' | 'invoice' | 'books' | ''. A paid invoice's receipt booked to cash or another account is not seen here.
+ */
+function bflInApart(item) {
+  const minor = item.line.credit_minor || 0, event = item.event || {};
+  if (!minor) return '';
+  if (bflIsCardTakings(item, event)) return 'card';
+  if ([item.against, item.open_bills, event.against].some((found) => found && found.length)) return 'invoice';
+  if ((item.near || []).length) return 'books';
+  return bflOwedSays(item, minor) ? 'invoice' : '';
+}
 /** the line has its account and waits for the tax invoice answer (the engine's own question) */
 const bflAsksInvoice = (row) => !row.ready && !row.unsaid && row.item.needs === 'tax_invoice';
 /** a remembered payee: the engine adds it with the credit waiting ('not_asked'); an invoice of last month proves nothing for this one, so the bar asks again */
@@ -35,8 +63,24 @@ const bflAsksAgain = (row) => row.ready && !!row.item.tax && row.item.tax.invoic
 function bflPickSums(rows) {
   return rows.reduce((sum, row) => ({ in: sum.in + (row.item.line.credit_minor || 0), out: sum.out + (row.item.line.debit_minor || 0) }), { in: 0, out: 0 }); /* sum-ok: the ticked statement lines' own amounts */
 }
+/**
+ * ⭐ Before Accept: the books with the ticked lines in them, and what the statement would still hold that the books do not. From the head's own statement (bankPageNow().brs, the engine's figures): books + ticked,
+ * and the unexplained figure plus the statement lines still out of the books. Items not yet at the bank are explained, as everywhere on the page. null when the statement is not worked.
+ */
+function bflAfter(worked, sums) {
+  if (!worked || !worked.ok) return null;
+  const net = sums.in - sums.out; /* sum-ok: the ticked lines' own net, from bflPickSums */
+  return { books: worked.book_balance_minor + net, left: worked.difference_minor + worked.totals.bank_credits_not_in_books_minor - worked.totals.bank_debits_not_in_books_minor - net }; /* sum-ok: the engine's own totals, less the ticked net */
+}
+/** those two in words, over the Accept button; nothing when nothing is ticked */
+function bflAfterHtml(after) {
+  if (!after) return '';
+  const booksFigure = (minor) => bkbFig(minor, undefined), books = after.books < 0 ? booksFigure(-after.books) + ' ' + tx('overdrawn') : booksFigure(after.books);
+  const left = after.left === 0 ? tx('Left to explain: nothing') : txf('Left to explain {d}', { d: booksFigure(Math.abs(after.left)) });
+  return '<p class="bfl-figures" data-testid="bank-flow-after">' + bkstE(txf('Books after this {b}', { b: books }) + ' · ' + left) + '</p>';
+}
 /** a line the payee window's one answer can be laid on: money out, not answered yet (an answered line is never overwritten) */
-const bflTakesPick = (row) => !row.ready && bflPickable(row) && !bflAsksInvoice(row) && row.item.line.debit_minor > 0; /* sum-ok: a zero test: is the line money out */
+const bflTakesPick = (row) => !row.ready && bflPickable(row) && !bflAsksInvoice(row) && (row.item.line.debit_minor > 0 || (bflIsIn(row) && !['transfer', 'cash', 'loan_taken', 'tax_payment'].includes((row.item.what || {}).kind))); /* sum-ok: a zero test: which side */
 /** does a line answer the Find box: words of the bank transaction, or its amount (in or out) */
 function bflMatches(row, find, plain) {
   const sought = String(find || '').trim().toLowerCase();
@@ -45,10 +89,9 @@ function bflMatches(row, find, plain) {
   const figure = sought.replace(/,/g, '');
   return [row.item.line.credit_minor, row.item.line.debit_minor].some((minor) => minor > 0 && [figure, figure + '.00'].indexOf(plain(minor)) >= 0);
 }
-/** the rows on the screen: what the Find box leaves, by date, or by the bank's words when the column head was pressed */
+/** the rows on the screen: what the Find box leaves, by date (the list's own head sorts them) */
 function bflShown(rows) {
-  const shown = BFL_PICK.find ? rows.filter((row) => bflMatches(row, BFL_PICK.find, (minor) => bkMinorText(minor, bulkCurrency()))) : rows;
-  return BFL_PICK.byPayer ? shown.slice().sort((a, b) => String(a.item.line.narration || '').localeCompare(String(b.item.line.narration || ''))) : shown;
+  return BFL_PICK.find ? rows.filter((row) => bflMatches(row, BFL_PICK.find, (minor) => bkMinorText(minor, bulkCurrency()))) : rows;
 }
 /** the words typed into Find */
 function bflFind(value) {
@@ -60,22 +103,23 @@ function bflFind(value) {
     box.setSelectionRange(value.length, value.length);
   }
 }
-function bflSortPayer() {
-  BFL_PICK.byPayer = !BFL_PICK.byPayer;
-  bankStmtPaint();
-}
 const bflTicked = (rows) => rows.filter((row) => bflPickable(row) && BFL_PICK.on[row.item.key]);
 /** an account's ledger number in this business's books, '' when the page holds none; and the number with its name, the way the profit and loss says it */
 const bflNumber = (role) => String(((bankPageNow().accts || []).filter((one) => one.role === role || one.code === role)[0] || {}).code || '');
 const bflNamed = (role, name) => [bflNumber(role), name].filter(Boolean).join(' · ');
 /** is a tax kind asked at all: always, registered or not, for the engine asks it of every expense it builds (bank-entry.js taxKindMissing_); hiding it left the line unable to be added */
 const bflAsksKind = () => true;
-/** the payee window's own two lists (account, tax kind), for the bar and for one line */
-function bflSelects(testid, picked, call, key) {
+/** the accounts money that is not a sale may go to, from the engine's own list */
+function bflInAccounts() {
+  const said = typeof CBBankEntry !== 'undefined' && typeof bkwEngineOpts === 'function' ? CBBankEntry.whatIsThis(bkwEngineOpts()).items || [] : [];
+  return ((said.filter((one) => one.id === 'other_income')[0] || {}).accounts || []).map((one) => ({ role: one.role || one.code, name: one.name }));
+}
+/** the payee window's own two lists (account, tax kind), for the bar and for one line; money in has its own accounts */
+function bflSelects(testid, picked, call, key, moneyIn) {
   const chart = bulkChart();
   const select = (field, label, list, valueOf, nameOf) => '<select data-cbsid="CMP005" class="inp bfl-sel" data-testid="' + testid + '-' + field + '" data-key="' + bkstE(key || '') + '" aria-label="' + bkstE(label) + '" data-call="' + call + '" data-field="' + field + '" onchange="window[this.dataset.call](this.dataset.field,this.value,this.dataset.key)">' +
     '<option value="">' + bkstE(label) + '</option>' + list.map((one) => '<option value="' + bkstE(valueOf(one)) + '"' + (picked[field] === valueOf(one) ? ' selected' : '') + '>' + bkstE(nameOf(one)) + '</option>').join('') + '</select>';
-  const byNumber = chart.expense.slice().sort((a, b) => bflNumber(a.role).localeCompare(bflNumber(b.role), undefined, { numeric: true }));
+  const byNumber = (moneyIn ? bflInAccounts() : chart.expense).slice().sort((a, b) => bflNumber(a.role).localeCompare(bflNumber(b.role), undefined, { numeric: true }));
   return select('account', tx('Account'), byNumber, (one) => one.role, (one) => bflNamed(one.role, one.name)) + (picked.account && bflAsksKind() ? ' ' + select('tax_kind', bulkTaxName(), chart.taxKinds, (one) => one.id, (one) => one.name) : '');
 }
 /** the bank, the books and the difference as the page read them from the server */
@@ -90,48 +134,100 @@ function bflFixedName(row) {
 }
 /** what stands in a line's Account cell: why not, the account it goes to, or the choice */
 function bflNameHtml(row) {
+  if (row.apart) return '<small data-testid="bank-flow-apart">' + bkstE(tx({ card: 'Card takings: answer it on its own', invoice: 'Fits an open invoice: answer it on its own', books: 'May already be in your books: answer it on its own' }[row.apart])) + '</small>';
   if (row.owner) return '<span data-testid="bank-flow-owner-only">' + bkstE(row.owner) + '</span>';
   if (row.held) return bkstE(tx('Please look: open the payee'));
   if (row.ready || bflAsksInvoice(row)) return bflFixedName(row);
   const item = row.item, key = item.key;
-  return (bflTakesPick(row) ? bflSelects('bank-flow-own', BFL_PICK.own[key] || {}, 'bflOwn', key) : '') + (item.resolveWhy ? '<small>' + bkstE(item.resolveWhy) + '</small>' : '');
+  return (bflTakesPick(row) ? bflSelects('bank-flow-own', BFL_PICK.own[key] || {}, 'bflOwn', key, bflIsIn(row)) : '') + (item.resolveWhy ? '<small>' + bkstE(item.resolveWhy) + '</small>' : '');
 }
 /** the notes after it: another tax named by its words, the Answer button, put off for later */
 function bflNotesHtml(row, later, rule) {
   const key = row.item.key;
   let account = '';
-  if (bflTakesPick(row) && BFL_PICK.all.account && BFL_PICK.on[key] && bflUnsafe(row, BFL_PICK.all.tax_kind)) account += ' <small data-testid="bank-flow-own-why">' + bkstE(tx('Its words point at another tax: choose here')) + '</small>';
+  if (bflTakesPick(row) && bflPickedFor(row).account && BFL_PICK.on[key] && bflUnsafe(row, bflPickedFor(row).tax_kind)) account += ' <small data-testid="bank-flow-own-why">' + bkstE(tx('Its words point at another tax: choose here')) + '</small>';
   if (!row.owner) account += ' <button type="button" data-cbsid="CMP005" class="' + (row.ready ? 'bks-link' : 'bks-btn') + '" data-testid="bank-flow-' + (row.ready ? 'change' : 'answer') + '" data-key="' + bkstE(key) + '" onclick="bflAnswerPress(this.dataset.key)">' + bkstE(tx(row.ready ? 'Change' : 'Answer')) + '</button>';
   if (later) account += ' <small>' + bkstE(tx('Later')) + '</small>';
   return account + rule.said;
 }
-/** Answer: the card opens and its line comes to the top, under the page's heading, so the card is in view */
+/** Answer: the card opens and its line comes to the top, under the page's heading, so the card is in view. Step 2 and "Add this line" open a card themselves: Answer on that line keeps it open (Close is on the card) */
 function bflAnswerPress(key) {
-  bgrToggle(key);
-  const card = document.querySelector('.bfl-table tr.bfl-card-row');
+  if (bankRowNow().key !== key) bgrToggle(key);
+  const card = document.querySelector('.bfl-lines .bfl-card-row');
   const change = card && card.querySelector && card.querySelector('[data-testid="bd-guess-change"]'); if (change) change.click(); /* the row's Change opens the choice itself, not the card with the same guess */
-  if (card && card.previousElementSibling && card.previousElementSibling.scrollIntoView) card.previousElementSibling.scrollIntoView({ block: 'start' });
+  const line = card && card.closest('.cbl-next');
+  if (line && line.previousElementSibling && line.previousElementSibling.scrollIntoView) line.previousElementSibling.scrollIntoView({ block: 'start' });
 }
 /** the answer card under the line it was opened on */
 function bflCardHtml(row, later, rule) {
   const item = row.item, key = item.key;
-  return typeof bgrOpenHtml === 'function' && bankRowNow().key === key ? '<tr class="bfl-card-row"><td colspan="6">' + bgrOpenHtml() + rule.button + '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-line-later" data-ref="' + bkstE(item.ref) + '" onclick="bghLaterPress(this)">' + bkstE(tx(later ? 'Put back on the list' : 'Ask me later')) + '</button></td></tr>' : '';
+  return typeof bgrOpenHtml === 'function' && bankRowNow().key === key ? '<div class="bfl-card-row">' + bgrOpenHtml() + rule.button + '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-line-later" data-ref="' + bkstE(item.ref) + '" onclick="bghLaterPress(this)">' + bkstE(tx(later ? 'Put back on the list' : 'Ask me later')) + '</button></div>' : '';
 }
 /** one line of the list, with its tick */
 function bflTickHtml(row, words) {
   const key = row.item.key, may = bflPickable(row);
   return '<input type="checkbox" data-cbsid="CMP005" data-testid="bank-flow-tick" data-key="' + bkstE(key) + '" aria-label="' + words + '"' + (may ? '' : ' disabled') + (may && BFL_PICK.on[key] ? ' checked' : '') + ' onchange="bflTick(this.dataset.key,this.checked)">';
 }
-function bflLineHtml(row) {
-  const item = row.item, key = item.key, words = bkstE(item.line.narration || ''), money = (minor) => (minor > 0 ? bkstE(bkMoney(minor, bulkCurrency())) : '');
+/** an amount of a line as its cell shows it: no sign of money (the currency is in the column head); a narrow card, which has no head, says in or out before it */
+const bflAmountCell = (minor, way) => (minor > 0 ? '<small class="cbl-way">' + bkstE(tx(way)) + ' </small>' + bkstE(bflFigure(minor, bulkCurrency())) : ''); /* sum-ok: a zero test on the line's own amount */
+/** what one line shows, part by part: its tick, date, bank words, the two amounts, its account with the notes, and the open card ('' when shut) */
+function bflLineParts(row) {
+  const item = row.item, key = item.key, words = bkstE(item.line.narration || '');
   const hub = typeof bhtAccount === 'function' ? bhtAccount() : null, later = !!hub && typeof bghLater === 'function' && bghLater(hub).has(item.ref);
-  const rule = bflRuleParts(item), account = bflNameHtml(row) + bflNotesHtml(row, later, rule), open = bflCardHtml(row, later, rule);
-  return '<tr data-testid="bank-flow-line"' + (BFL_PICK.asked && BFL_PICK.on[key] && !row.ready ? ' class="is-asked"' : '') + '><td>' + bflTickHtml(row, words) + '</td><td>' + bkstE(bkDate(item.line.date)) + '</td><td>' + words + '</td><td class="num">' + money(item.line.credit_minor) + '</td><td class="num">' + money(item.line.debit_minor) + '</td><td>' + account + '</td></tr>' + open;
+  const rule = bflRuleParts(item);
+  return {
+    tick: bflTickHtml(row, words), date: bkstE(bkDate(item.line.date)), words, moneyIn: bflAmountCell(item.line.credit_minor, 'in'), moneyOut: bflAmountCell(item.line.debit_minor, 'out'),
+    account: bflNameHtml(row) + bflNotesHtml(row, later, rule), open: bflCardHtml(row, later, rule),
+    asked: !!(BFL_PICK.asked && BFL_PICK.on[key] && !row.ready)
+  };
+}
+/** the columns of the lines of step 2, the same for all three choices; the bank's words sort by payer */
+function bflLineColumns() {
+  const part = (key, label, more) => Object.assign({ key, label, keep: true, html: true, nl: true, cl: 1, cell: (row) => row.parts[key] }, more); /* nl: a phone card shows the value without the column's name */
+  const inCurrency = (words) => tx(words) + (bulkCurrency() ? ', ' + bulkCurrency() : '');
+  /* widths: the tick as narrow as its box, the amounts as wide as their widest figure (tight: the heading wraps, a figure is never cut), the account wide enough for its box and its press side by side */
+  return [
+    part('tick', ' ', { headName: tx('Select'), tight: true, minw: 44, maxw: 44 }),
+    part('date', tx('Date'), { minw: 108 }),
+    part('words', tx('Bank transaction'), { wrap: true, stretch: true, minw: 130, sort: (row) => String(row.item.line.narration || '') }),
+    part('moneyIn', inCurrency('Money in'), { num: true, tight: true, maxw: 140 }), /* 140: "MONEY OUT, AUD" stands whole on one line */
+    part('moneyOut', inCurrency('Money out'), { num: true, tight: true, maxw: 140 }),
+    part('account', tx('Account'), { wrap: true, cl: 2, minw: 270, maxw: 320 })
+  ];
+}
+/** an open line as the list's row */
+function bflOpenRow(row) {
+  return { id: row.item.key, item: row.item, parts: bflLineParts(row) };
+}
+/** every line of the month, by date: the open ones with their ticks, the booked ones as under Answered */
+function bflEveryRows(account, month) {
+  const booked = bflShown(bflDoneRows(account, month)).map((row) => Object.assign({ done: true }, row));
+  return bflShown(bflViewRows(month)).map(bflOpenRow).concat(booked).sort((a, b) => String(a.item.line.date).localeCompare(String(b.item.line.date)));
+}
+/** the month's lines of the choice on screen on the one list control; the open line's card stands under it */
+function bflMountPick(host, account, month) {
+  const node = host.querySelector && host.querySelector('#bfl_lines');
+  if (!node) return;
+  const done = bflViewNow() === 'answered';
+  const rows = done ? bflDoneRows(account, month) : bflViewNow() === 'all' ? bflEveryRows(account, month) : bflShown(bflViewRows(month)).map(bflOpenRow);
+  const opened = rows.filter((row) => row.parts.open)[0];
+  const list = bflList(node, {
+    key: done ? 'bankflow-done' : 'bankflow-lines',
+    phone: 'lines',
+    rows: () => rows,
+    rowTid: (row) => (done || row.done ? 'bank-flow-done' : 'bank-flow-line'),
+    rowClass: (row) => (row.parts.asked ? 'is-asked' : ''),
+    columns: bflLineColumns(),
+    defaultCols: bflLineColumns().map((column) => column.key), /* every one: the unit's own default is three */
+    next: opened ? (row) => row.parts.open : undefined,
+    fill: false
+  });
+  if (opened && list) list.open(opened.id, true);
 }
 /** what the ticked lines still lack, by its own name: the account, or (every one has its account) the tax kind */
 function bflNeedHtml(needs) {
   if (!needs.length) return '';
-  const picked = (row) => !!((BFL_PICK.own[row.item.key] || {}).account || (bflTakesPick(row) && BFL_PICK.all.account));
+  const picked = (row) => !!((BFL_PICK.own[row.item.key] || {}).account || (bflTakesPick(row) && bflPickedFor(row).account));
   const words = bflAsksKind() && needs.every(picked) ? txf('Choose the {tax} kind', { tax: bulkTaxName() }) : txn('{count} line needs an account', '{count} lines need an account', needs.length, {});
   return '<b data-testid="bank-flow-need">' + bkstE(words) + '</b>';
 }
@@ -140,8 +236,19 @@ function bflWaitWords(count) {
   return count ? '<p data-testid="bank-flow-waits">' + bkstE(txn('{count} line without a tax invoice: its {tax} waits.', '{count} lines without a tax invoice: their {tax} waits.', count, { tax: bulkTaxName() })) + '</p>' : '';
 }
 /** the account (and its tax kind) for the ticked lines without one; on a phone it stays shut until its button is pressed */
-function bflCommonHtml(count) {
-  return count ? '<div class="bfl-common' + (BFL_PICK.commonOpen ? ' is-open' : '') + '" data-testid="bank-flow-common"><span>' + bkstE(tx('Account for the ticked lines without one')) + '</span> ' + bflSelects('bank-flow-common', BFL_PICK.all, 'bflCommon') + '</div>' : '';
+function bflCommonHtml(count, moneyIn) {
+  if (!count) return '';
+  const side = moneyIn ? { testid: 'bank-flow-in-common', call: 'bflCommonIn', picked: BFL_PICK.in || {}, words: tx('Account for the ticked money in without one') }
+    : { testid: 'bank-flow-common', call: 'bflCommon', picked: BFL_PICK.all, words: tx('Account for the ticked lines without one') };
+  return '<div class="bfl-common' + (BFL_PICK.commonOpen ? ' is-open' : '') + '" data-testid="' + side.testid + '"><span>' + bkstE(side.words) + '</span> ' + bflSelects(side.testid, side.picked, side.call, '', moneyIn) + '</div>';
+}
+/** the money in that stands apart, said with its reason: it is answered line by line */
+function bflApartHtml(rows) {
+  const count = (why) => rows.filter((row) => row.apart === why).length, invoices = count('invoice'), cards = count('card'), books = count('books'); /* sum-ok: counts of lines, no money */
+  const words = [invoices ? txn('{count} line fits an open invoice: answer it on its own', '{count} lines fit an open invoice: answer them one by one', invoices, {}) : '',
+    cards ? txn('{count} line is card takings: answer it on its own', '{count} lines are card takings: answer them one by one', cards, {}) : '',
+    books ? txn('{count} line may already be in your books: answer it on its own', '{count} lines may already be in your books: answer them one by one', books, {}) : ''].filter(Boolean).join(' · ');
+  return words ? '<p class="bfl-money-in" data-testid="bank-flow-money-apart">' + bkstE(words) + '</p>' : '';
 }
 /** the phone's button for it (the wide page draws the choice itself and hides this) */
 function bflCommonPressHtml(count) {
@@ -152,7 +259,7 @@ var bflExit = null;
 function bflOfferEscape() {
   if (bflExit || typeof CBSheetKeys === 'undefined') return;
   bflExit = CBSheetKeys.exit(null, {
-    open: () => BFL_PICK.commonOpen && !!document.querySelector('[data-testid="bank-flow-common"].is-open'),
+    open: () => BFL_PICK.commonOpen && !!document.querySelector('.bfl-common.is-open'),
     close: () => { BFL_PICK.commonOpen = false; bankStmtPaint(); },
     opener: () => null
   });
@@ -169,15 +276,16 @@ function bflInvoiceHtml(count) {
 }
 /** the bar over the list: what is ticked, and the buttons on it */
 function bflBarHtml(rows, shown) {
-  const ticked = bflTicked(rows), sums = bflPickSums(ticked), needs = ticked.filter((row) => !row.ready && !bflAsksInvoice(row)), asks = ticked.filter((row) => bflAsksInvoice(row) || bflAsksAgain(row)), moneyIn = ticked.filter((row) => !row.ready && row.item.line.credit_minor > 0).length, takes = needs.filter(bflTakesPick), held = rows.filter((row) => row.held).length, money = (minor) => bkstE(bkMoney(minor, bulkCurrency())); /* sum-ok: counts of the lines the person has ticked just now */
+  const ticked = bflTicked(rows), sums = bflPickSums(ticked), needs = ticked.filter((row) => !row.ready && !bflAsksInvoice(row)), asks = ticked.filter((row) => bflAsksInvoice(row) || bflAsksAgain(row)), moneyIn = ticked.filter((row) => !row.ready && bflIsIn(row) && !bflTakesPick(row)).length, takes = needs.filter(bflTakesPick), held = rows.filter((row) => row.held).length, money = (minor) => bkstE(bkMoney(minor, bulkCurrency())); /* sum-ok: counts of the lines the person has ticked just now */
   const hidden = ticked.filter((row) => shown && shown.indexOf(row) < 0).length; /* sum-ok: a count of ticked lines the find box hides */
   const words = [txf('{n} of {total} selected', { n: ticked.length, total: rows.length }), hidden ? txf('{n} more selected, not shown', { n: hidden }) : '', held ? txf('{n} held: please look', { n: held }) : ''].filter(Boolean).join(' · ');
   const need = bflNeedHtml(needs);
-  const common = bflCommonHtml(takes.length);
+  const inTakes = takes.filter(bflIsIn).length, common = bflCommonHtml(takes.length - inTakes, false) + bflCommonHtml(inTakes, true); /* sum-ok: counts of ticked lines */
   const invoice = bflInvoiceHtml(asks.length);
   const inWords = moneyIn ? '<p class="bfl-money-in" data-testid="bank-flow-money-in">' + bkstE(tx('Money in: answer on the line')) + '</p>' : '';
   const blocker = typeof bankAddBlocker === 'function' ? bankAddBlocker() : null; /* a question about the statement is open: greyed, with its words, never a press that only answers with a toast */
-  return '<div class="bfl-bar" data-testid="bank-flow-bar">' + inWords + common + invoice + '<div class="bfl-foot"><span data-testid="bank-flow-picked">' + bkstE(words) + '</span><span data-testid="bank-flow-in">' + bkstE(tx('Money in')) + ' <b>' + money(sums.in) + '</b></span><span data-testid="bank-flow-out">' + bkstE(tx('Money out')) + ' <b>' + money(sums.out) + '</b></span>' + need + bflCommonPressHtml(takes.length) + bflAcceptHtml(ticked, needs, blocker) + '</div></div>';
+  const after = ticked.length ? bflAfterHtml(bflAfter(typeof bankPageNow === 'function' ? bankPageNow().brs : null, sums)) : '';
+  return '<div class="bfl-bar" data-testid="bank-flow-bar">' + inWords + bflApartHtml(rows) + common + invoice + after + '<div class="bfl-foot"><span data-testid="bank-flow-picked">' + bkstE(words) + '</span><span data-testid="bank-flow-in">' + bkstE(tx('Money in')) + ' <b>' + money(sums.in) + '</b></span><span data-testid="bank-flow-out">' + bkstE(tx('Money out')) + ' <b>' + money(sums.out) + '</b></span>' + need + bflCommonPressHtml(takes.length) + bflAcceptHtml(ticked, needs, blocker) + '</div></div>';
 }
 /** the bar's one Accept: greyed when nothing is ticked, while posting and while a question about the statement is open; the main press once nothing still needs an answer */
 function bflAcceptHtml(ticked, needs, blocker) {
@@ -253,25 +361,33 @@ async function bflGateRecorded(read) {
 /** step 2: the whole list with its ticks and the bar */
 function bflPickHtml(account, month) {
   const key = account.code + '|' + month;
-  if (BFL_PICK.key !== key) Object.assign(BFL_PICK, { key, on: {}, own: {}, all: {}, asked: false, holds: false, find: '', commonOpen: false, show: '' });
+  if (BFL_PICK.key !== key) Object.assign(BFL_PICK, { key, on: {}, own: {}, all: {}, in: {}, asked: false, holds: false, find: '', commonOpen: false, show: '' });
   const views = bflViews(month), choice = bflViewSelect(views), rows = bflViewNow() === 'answered' ? [] : views[bflViewNow()] || [];
-  if (!rows.length) return bflViewWithoutList(account, month, views, choice);
+  const booked = bflViewNow() === 'all' ? views.answered.length : 0; /* all transactions: the booked lines stand in the same list */
+  if (!rows.length && !booked) return bflViewWithoutList(account, month, views, choice);
   const shown = bflShown(rows), find = '<input type="search" data-cbsid="CMP005" class="inp bfl-find" data-testid="bank-flow-find" placeholder="' + bkstE(tx('Find a name or an amount')) + '" aria-label="' + bkstE(tx('Find a name or an amount')) + '" value="' + bkstE(BFL_PICK.find) + '" oninput="bflFind(this.value)">';
   const press = (on, testid, words) => '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="' + testid + '" data-on="' + on + '" onclick="bflTickAll(this.dataset.on === \'true\')">' + bkstE(words) + '</button>';
-  return '<section class="bfl-pick" data-testid="bank-flow-pick">' + bflFiguresHtml() + bflRulesUnread() + '<div class="bfl-tools">' + choice + find + press(true, 'bank-flow-all', tx('Select all')) + press(false, 'bank-flow-none', tx('Select none')) + '</div>' + bflTieHtml(month, views) + bflOtherHtml() +
-    '<div class="bfl-scroll"><table class="bfl-table bfl-lines"><thead><tr><th></th><th>' + bkstE(tx('Date')) + '</th><th><button type="button" data-cbsid="CMP005" class="bks-link" data-testid="bank-flow-sort" aria-pressed="' + BFL_PICK.byPayer + '" onclick="bflSortPayer()">' + bkstE(tx('Bank transaction')) + '</button></th><th class="num">' + bkstE(tx('Money in')) + '</th><th class="num">' + bkstE(tx('Money out')) + '</th><th>' + bkstE(tx('Account')) + '</th></tr></thead><tbody>' + shown.map(bflLineHtml).join('') + '</tbody></table></div>' + bflBarHtml(rows, shown) + '</section>';
+  return '<section class="bfl-pick" data-testid="bank-flow-pick">' + bflFiguresHtml() + bflRulesUnread() + bflSwitchHtml() + (booked ? (bflSigned(account, month) ? bflSignedHtml(account, month) : bflLockedHtml(month, views.answered)) : '') + '<div class="bfl-tools">' + choice + find + press(true, 'bank-flow-all', tx('Select all')) + press(false, 'bank-flow-none', tx('Select none')) + '</div>' + bflTieHtml(month, views) + bflOtherHtml() +
+    '<div class="bfl-lines bfl-cbl" id="bfl_lines" data-testid="bank-flow-lines"></div>' + bflBarHtml(rows, shown) + '</section>';
 }
 function bflHolds(on) {
   BFL_PICK.holds = on;
   bankStmtPaint();
 }
+/** lines ticked and not yet added are work in hand: the menu, Back and reload ask first (the one unsaved question) */
+function bflHeldTicks() {
+  if (typeof CBUnsaved === 'undefined') return;
+  CBUnsaved.form({ key: 'bank-flow-ticks', dirty: () => typeof BK !== 'undefined' && BK.tab === 'bank' && Object.keys(BFL_PICK.on).length > 0, discard: () => { BFL_PICK.on = {}; } });
+}
 function bflTick(key, on) {
+  bflHeldTicks();
   if (on) BFL_PICK.on[key] = true;
   else delete BFL_PICK.on[key];
   bankStmtPaint();
 }
 function bflTickAll(on) {
   /* only the lines shown are ticked or cleared: a tick on a line the Find box hides stays, and the bar says it */
+  bflHeldTicks();
   bflShown(bflViewRows(bankHubNow().month)).filter(bflPickable).forEach((row) => (on ? (BFL_PICK.on[row.item.key] = true) : delete BFL_PICK.on[row.item.key]));
   BFL_PICK.asked = false;
   bankStmtPaint();
@@ -294,7 +410,12 @@ function bflLay(rows, answer) {
 }
 function bflCommon(field, value) {
   BFL_PICK.all = bflAnswer(BFL_PICK.all, field, value);
-  bflLay(bflTicked(bflViewRows(bankHubNow().month)).filter((row) => bflTakesPick(row) && !bflUnsafe(row, BFL_PICK.all.tax_kind)), BFL_PICK.all);
+  bflLay(bflTicked(bflViewRows(bankHubNow().month)).filter((row) => !bflIsIn(row) && bflTakesPick(row) && !bflUnsafe(row, BFL_PICK.all.tax_kind)), BFL_PICK.all);
+}
+/** the same for the ticked money in: each line its own entry, never one sum */
+function bflCommonIn(field, value) {
+  BFL_PICK.in = bflAnswer(BFL_PICK.in || {}, field, value);
+  bflLay(bflTicked(bflViewRows(bankHubNow().month)).filter((row) => bflIsIn(row) && bflTakesPick(row) && !bflUnsafe(row, BFL_PICK.in.tax_kind)), BFL_PICK.in);
 }
 function bflOwn(field, value, key) {
   const rows = bflPickRows(bankHubNow().month).filter((row) => row.item.key === key && bflTakesPick(row)), answer = bflAnswer(BFL_PICK.own[key], field, value);
@@ -307,7 +428,7 @@ function bflOwn(field, value, key) {
 function bflShowUnanswered() {
   BFL_PICK.asked = true;
   bankStmtPaint();
-  const first = document.querySelector('.bfl-table tr.is-asked');
+  const first = document.querySelector('.bfl-lines .is-asked');
   if (first && first.scrollIntoView) first.scrollIntoView({ block: 'center' });
 }
 /** the money in and the money out of the ticked lines, said in the question */
@@ -328,4 +449,4 @@ function bflAccept() {
     return bulkRun(keys);
   });
 }
-if (typeof module !== 'undefined') module.exports = { bflPickSums, bflPickable, bflRest, bflMatches };
+if (typeof module !== 'undefined') module.exports = { bflPickSums, bflPickable, bflRest, bflMatches, bflInApart };

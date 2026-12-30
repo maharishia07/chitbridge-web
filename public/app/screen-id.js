@@ -53,7 +53,7 @@
           ['BKS011', 'bills', 'Invoices and bills'],
           ['BKS012', 'cheques', 'Cheques'],
           ['BKS014', 'bank', 'Bank'],
-          ['BKS029', 'bankrules', 'Bank rules'],
+          ['BKS029', 'bankrules', 'Bank rules'], ['BKS038', 'banktransfers', 'Transfers'],
           ['BKS015', 'lock', 'Month lock'],
           ['BKS016', 'closingstock', 'Closing stock'],
           ['BKS017', 'assets', 'Assets & depreciation'],
@@ -367,7 +367,7 @@
   }
 
   /* ── the chip: tokens only (var(--token,#fallback)); the page's own ink, so it reads at AA in every theme the page reads in ── */
-  var CSS =
+  var CHIP_CSS =
     '.cbsid{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;min-height:24px;padding:2px 8px;border:1px solid var(--line,#d8ccb0);border-radius:999px;' +
     'background:transparent;color:var(--ink,#2a2418);font:600 var(--fs-1,11px)/1.2 var(--sans,system-ui,sans-serif);white-space:nowrap;cursor:pointer}' +
     '.cbsid:hover{background:var(--hover,var(--panel,#f3ead7))}.cbsid:focus-visible{outline:2px solid var(--accent,#1f5f5b);outline-offset:2px}' +
@@ -397,7 +397,7 @@
     if (page.getElementById('cbsid-css')) return;
     var node = page.createElement('style');
     node.id = 'cbsid-css';
-    node.textContent = CSS;
+    node.textContent = CHIP_CSS;
     (page.head || page.documentElement).appendChild(node);
   }
   function inner(r) {

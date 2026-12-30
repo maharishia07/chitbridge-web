@@ -24,7 +24,18 @@ function page(readOnly, signed) {
   box.window = box;
   vm.createContext(box);
   for (const file of ['bank-flow-pick.js', 'bank-flow-views.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/app', file), 'utf8'), box, { filename: file });
-  return (show) => vm.runInContext("Object.assign(BFL_PICK, { key: '1500|2026-12', show: '" + show + "' }); bflPickHtml({ code: '1500' }, '2026-12')", box);
+  /* the lines are drawn by the one list control: this stand-in writes each row as its test id and its columns' own cells */
+  box.bflFigure = (minor) => (minor / 100).toFixed(2);
+  box.bflList = (node, options) => {
+    node.innerHTML = options.rows().map((row) => '<div data-testid="' + options.rowTid(row) + '">' + options.columns.map((column) => column.cell(row)).join('') + '</div>').join('');
+    return null;
+  };
+  return (show) => {
+    const html = vm.runInContext("Object.assign(BFL_PICK, { key: '1500|2026-12', show: '" + show + "' }); bflPickHtml({ code: '1500' }, '2026-12')", box);
+    const node = { innerHTML: '' };
+    box.bflMountPick({ querySelector: () => (html.includes('id="bfl_lines"') ? node : null) }, { code: '1500' }, '2026-12');
+    return html + node.innerHTML;
+  };
 }
 const count = (html, testid) => (html.match(new RegExp('data-testid="' + testid + '"', 'g')) || []).length;
 
@@ -35,7 +46,7 @@ function flow() {
   box.window = box;
   vm.createContext(box);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/app/bank-flow.js'), 'utf8'), box, { filename: 'bank-flow.js' });
-  Object.assign(box, { bflRowHtml: () => '', bflTotalHtml: () => '', bflInOrder: () => [], bflUnreadHtml: () => '', bflWarnsHtml: () => '', bflEnds: () => ({}), bflLine: () => '', bflBesideHtml: () => '', bflStepsHtml: () => '', bflStepBody: () => '' });
+  Object.assign(box, { bflInOrder: () => [], bflUnreadHtml: () => '', bflWarnsHtml: () => '', bflEnds: () => ({}), bflLine: () => '', bflBesideHtml: () => '', bflStepsHtml: () => '', bflStepBody: () => '' });
   return { box, place };
 }
 

@@ -230,7 +230,11 @@ async function bkLgSeekWanted(find) {
     function () { cursor = answer.next; return bkLgMore(); });
   if (BK.lt.r !== answer) return;
   if (hit) return bkLgOpenHit(hit);
-  if (typeof toast === 'function') toast(tx('That entry is not found in this ledger for these dates.'));
+  if (typeof toast === 'function') toast(bkLgNotFoundWords());
+}
+/** the ONE sentence for a wanted entry that was read for and is not in the ledger (here and the drawn Ledgers) */
+function bkLgNotFoundWords() {
+  return tx('That entry is not found in this ledger for these dates.');
 }
 /** the marked entry (a contra shown from the other account) may sit on a later page: read on until it is held, at most BK_ALL_PAGES pages */
 async function bkTSeek(state) {
@@ -284,9 +288,10 @@ function bkSwitchHTML(items, current, fnName, testId) {
   }).join('') + '</div>';
 }
 var BK_LG_VIEWS = [['S', 'Statement'], ['T', 'T-account']];
-/** the Ledgers view this person last chose (this device): S, the Statement, until they pick the T */
+/** the Ledgers view this person last chose (this device); with no choice made, the T-account (Athi, 29 Dec), the Statement where the two sides would stack (a phone) */
 function bkTView() {
-  return cbStoreRead(BK_T_KEY, 'S', { where: 't-account' }) === 'T' ? 'T' : 'S';
+  const chosen = cbStoreRead(BK_T_KEY, '', { where: 't-account' });
+  return chosen === 'T' || chosen === 'S' ? chosen : window.matchMedia && window.matchMedia(BK_T_STACKED).matches ? 'S' : 'T';
 }
 /** the Ledgers switch: the statement grid or the T; the T draws from the same read the statement makes */
 function bkTShow(view) {

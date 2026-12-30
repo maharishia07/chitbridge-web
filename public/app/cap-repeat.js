@@ -24,7 +24,7 @@
 var RP = { gen: 0, rows: [], state: 'loading', err: null, api: null, migrated: true, msg: null, flow: null, draft: null, panel: null };
 var CB_REPEAT_EP = {
   repeatList: { m: 'GET', p: '/api/repeat', ok: 'y' }, // the seller's agreements: next date · last run · the other side's state · actions (may/why)
-  repeatCreate: { m: 'POST', p: '/api/repeat', ok: '✓' }, // { chit_id, every, unit, start_on, until: { runs | on }, mode } — the agreement chit is SENT
+  repeatCreate: { m: 'POST', p: '/api/repeat', idem: 'attempt', ok: '✓' }, // { chit_id, every, unit, start_on, until: { runs | on }, mode } — the agreement chit is SENT
   repeatSweep: { m: 'POST', p: '/api/repeat/sweep', ok: '✓' }, // run everything due (what the nightly does)
   repeatGet: { m: 'GET', p: '/api/repeat/:id', ok: 'y' }, // ?chit= — either side (the customer names the chit they hold)
   repeatAccept: { m: 'POST', p: '/api/repeat/:id/accept', ok: '✓' }, // customer
@@ -55,14 +55,14 @@ var RP_VERB = {
 };
 var RP_TONE = { proposed: 'amber', agreed: 'green', countered: 'amber', paused: '', declined: '', ended: '' };
 
-function rpT(words) {
+function rpText(words) {
   return typeof tx === 'function' ? tx(words) : words;
 }
 /** "every 2 weeks" · "every day" — the schedule in words, from the server's fields */
 function rpEvery(list) {
   var unitWords = RP_UNIT[list.unit] || [list.unit, list.unit];
   var interval = Number(list.every) || 1;
-  return rpT('every') + ' ' + (interval > 1 ? interval + ' ' + rpT(unitWords[1]) : rpT(unitWords[0]));
+  return rpText('every') + ' ' + (interval > 1 ? interval + ' ' + rpText(unitWords[1]) : rpText(unitWords[0]));
 }
 /** the per-run money as the agreement chit was frozen with — a mapping, never a sum */
 function rpMoney(agreement) {
@@ -93,7 +93,7 @@ function rpBtn(agreement, verb, testId, className, sayInline) {
     "','" +
     verb +
     '\',this)">' +
-    esc(rpT(RP_VERB[verb] || verb)) +
+    esc(rpText(RP_VERB[verb] || verb)) +
     '</button>' +
     /* greyed WITH its sentence: a disabled button never answers a tap, so the sentence stands beside it */
     (!ok && sayInline ? '<div class="hint" data-testid="' + esc(testId) + '-say">' + esc(sentence) + '</div>' : '')
@@ -104,7 +104,7 @@ function rpSaysHTML(agreement, verbs) {
   var by = {};
   verbs.forEach(function (item) {
     var x = (agreement.actions || {})[item];
-    if (x && !x.ok && x.say) (by[x.say] = by[x.say] || []).push(rpT(RP_VERB[item] || item));
+    if (x && !x.ok && x.say) (by[x.say] = by[x.say] || []).push(rpText(RP_VERB[item] || item));
   });
   return Object.keys(by)
     .map(function (item) {
@@ -144,11 +144,11 @@ function rpHead() {
   var node = document.getElementById('rp_head');
   if (!node) return;
   if (RP.state === 'denied') {
-    node.innerHTML = '<p data-testid="rp-denied" style="opacity:.75">' + esc(rpT('Only the owner or a sales person may see agreements.')) + '</p>';
+    node.innerHTML = '<p data-testid="rp-denied" style="opacity:.75">' + esc(rpText('Only the owner or a sales person may see agreements.')) + '</p>';
     return;
   }
   if (!RP.migrated) {
-    node.innerHTML = '<p data-testid="rp-not-yet" style="opacity:.75">' + esc(rpT(RP.msg || 'Repeat supply arrives after the next update.')) + '</p>';
+    node.innerHTML = '<p data-testid="rp-not-yet" style="opacity:.75">' + esc(rpText(RP.msg || 'Repeat supply arrives after the next update.')) + '</p>';
     return;
   }
   var dueCount = RP.rows.filter(function (item) {
@@ -156,11 +156,11 @@ function rpHead() {
   }).length;
   node.innerHTML =
     '<div class="kv"><b data-testid="rp-due">' +
-    esc(dueCount ? (typeof txn === 'function' ? txn('{count} run due', '{count} runs due', dueCount) : dueCount + ' due') : rpT('Nothing due today')) +
+    esc(dueCount ? (typeof txn === 'function' ? txn('{count} run due', '{count} runs due', dueCount) : dueCount + ' due') : rpText('Nothing due today')) +
     '</b>' + '<span><button data-cbsid="FIN005-B02" type="button" class="act sm" data-testid="rp-run-due"' +
-    (dueCount ? '' : ' disabled aria-disabled="true" title="' + esc(rpT('Nothing is due.')) + '"') +
+    (dueCount ? '' : ' disabled aria-disabled="true" title="' + esc(rpText('Nothing is due.')) + '"') +
     ' onclick="rpSweep(this)">' +
-    esc(rpT('Run what is due')) +
+    esc(rpText('Run what is due')) +
     '</button>' + ' <span id="rp_why" data-testid="rp-why" class="hint"' +
     (RP.said ? ' data-tone="' + esc(RP.said.tone) + '"' : '') +
     '>' +
@@ -177,15 +177,15 @@ function rpSweep(btn) {
     {
       key: 'rp-sweep',
       out: 'rp_why',
-      failed: rpT('Could not run them'),
+      failed: rpText('Could not run them'),
       /** the sentence the page shows after a run: how many ran and which had a problem */
       outcome: function (reply) {
         var ranCount = ((reply && reply.ran) || []).length,
           problemCount = ((reply && reply.problems) || []).length;
         RP.said = {
           text:
-            (ranCount ? (typeof txn === 'function' ? txn('{count} run made', '{count} runs made', ranCount) : ranCount + ' made') : rpT('Nothing to run')) +
-            (problemCount ? ' · ' + rpT('some could not: see the row') : ''),
+            (ranCount ? (typeof txn === 'function' ? txn('{count} run made', '{count} runs made', ranCount) : ranCount + ' made') : rpText('Nothing to run')) +
+            (problemCount ? ' · ' + rpText('some could not: see the row') : ''),
           tone: problemCount ? 'warn' : 'ok'
         };
         rpHead();
@@ -200,7 +200,7 @@ function rpCols() {
   return [
     {
       key: 'customer',
-      label: rpT('Customer'),
+      label: rpText('Customer'),
       prio: 1,
       sort: 'name',
       w: 220,
@@ -208,17 +208,17 @@ function rpCols() {
       cell: function (agreement) {
         return (
           '<b>' +
-          esc((agreement.customer && agreement.customer.name) || rpT('Customer')) +
+          esc((agreement.customer && agreement.customer.name) || rpText('Customer')) +
           '</b><div class="hint" data-b="each">' +
           esc(rpEvery(agreement)) +
-          (agreement.mode === 'send' ? ' · ' + esc(rpT('sent')) : ' · ' + esc(rpT('drafted'))) +
+          (agreement.mode === 'send' ? ' · ' + esc(rpText('sent')) : ' · ' + esc(rpText('drafted'))) +
           '</div>'
         );
       }
     },
     {
       key: 'money',
-      label: rpT('Each run'),
+      label: rpText('Each run'),
       prio: 3,
       num: true,
       w: 130,
@@ -229,20 +229,20 @@ function rpCols() {
     },
     {
       key: 'next',
-      label: rpT('Next run'),
+      label: rpText('Next run'),
       prio: 2,
       sort: 'next',
       w: 150,
       html: true,
       cell: function (agreement) {
         return agreement.state === 'agreed' || agreement.state === 'paused'
-          ? '<span data-b="next">' + esc(rpDate(agreement.next_on)) + '</span>' + (agreement.due ? ' <span class="tag amber">' + esc(rpT('Due')) + '</span>' : '')
+          ? '<span data-b="next">' + esc(rpDate(agreement.next_on)) + '</span>' + (agreement.due ? ' <span class="tag amber">' + esc(rpText('Due')) + '</span>' : '')
           : dash;
       }
     },
     {
       key: 'last',
-      label: rpT('Last run'),
+      label: rpText('Last run'),
       prio: 4,
       w: 130,
       html: true,
@@ -259,7 +259,7 @@ function rpCols() {
     },
     {
       key: 'state',
-      label: rpT('Their side'),
+      label: rpText('Their side'),
       prio: 1,
       sort: 'state',
       w: 200,
@@ -269,7 +269,7 @@ function rpCols() {
           '<span class="tag ' +
           (RP_TONE[agreement.state] || '') +
           '" data-b="state">' +
-          esc(rpT(agreement.words || agreement.state)) +
+          esc(rpText(agreement.words || agreement.state)) +
           '</span>' +
           (agreement.state_note ? '<div class="hint" data-b="note">' + esc(agreement.state_note) + '</div>' : '')
         );
@@ -298,21 +298,21 @@ function rpSorts() {
   return [
     {
       key: 'next',
-      label: rpT('Next run'),
+      label: rpText('Next run'),
       cmp: function (left, right) {
         return String(left.next_on || '9999').localeCompare(String(right.next_on || '9999'));
       }
     },
     {
       key: 'name',
-      label: rpT('Customer'),
+      label: rpText('Customer'),
       cmp: function (left, right) {
         return String((left.customer && left.customer.name) || '').localeCompare(String((right.customer && right.customer.name) || ''));
       }
     },
     {
       key: 'state',
-      label: rpT('Their side'),
+      label: rpText('Their side'),
       cmp: function (left, right) {
         return String(left.state).localeCompare(String(right.state));
       }
@@ -324,12 +324,12 @@ function rpFilters() {
   return [
     {
       key: 'state',
-      label: rpT('Show'),
-      all: rpT('All'),
+      label: rpText('Show'),
+      all: rpText('All'),
       options: [
-        { v: 'live', label: rpT('Running') },
-        { v: 'waiting', label: rpT('Waiting on them') },
-        { v: 'over', label: rpT('Ended') }
+        { v: 'live', label: rpText('Running') },
+        { v: 'waiting', label: rpText('Waiting on them') },
+        { v: 'over', label: rpText('Ended') }
       ],
       match: function (agreement, value) {
         return value === 'live'
@@ -352,7 +352,7 @@ function rpMount(frame) {
   rpHead();
   RP.api = CBList.mount(document.getElementById('rp_list'), {
     key: 'fin-repeat',
-    t: rpT,
+    t: rpText,
     rows: function () {
       return RP.rows;
     },
@@ -367,16 +367,16 @@ function rpMount(frame) {
     cardMax: 4,
     fill: false,
     head: function () {
-      return { title: rpT('Repeat supply') };
+      return { title: rpText('Repeat supply') };
     },
     state: function () {
       return RP.state === 'denied' ? 'ready' : RP.state;
     },
     error: function () {
-      return { title: rpT('Could not read your agreements.'), sub: rpT('Nothing was lost. Try again.') };
+      return { title: rpText('Could not read your agreements.'), sub: rpText('Nothing was lost. Try again.') };
     },
     onRetry: rpRetry,
-    empty: { title: rpT('No repeat supply yet'), sub: rpT('Open a sent bill and press Repeat this…') },
+    empty: { title: rpText('No repeat supply yet'), sub: rpText('Open a sent bill and press Repeat this…') },
     onOpen: function (agreement) {
       if (typeof openChitSheet === 'function') openChitSheet(agreement.chit_id);
     },
@@ -409,37 +409,37 @@ function rpStepSchedule() {
     };
   return (
     rpField(
-      rpT('Every'),
+      rpText('Every'),
       '<input data-cbsid="FIN005-I01" class="inp" id="rp_every" data-testid="rp-every" inputmode="numeric" value="' +
         esc(String(list.every)) +
         '" style="width:70px" oninput="CBRepeat.read()"> ' + '<select data-cbsid="FIN005-S01" class="inp" id="rp_unit" data-testid="rp-unit" onchange="CBRepeat.read()"><option value="daily"' +
         selectedIf('daily') +
         '>' +
-        esc(rpT('day(s)')) +
+        esc(rpText('day(s)')) +
         '</option><option value="weekly"' +
         selectedIf('weekly') +
         '>' +
-        esc(rpT('week(s)')) +
+        esc(rpText('week(s)')) +
         '</option><option value="monthly"' +
         selectedIf('monthly') +
         '>' +
-        esc(rpT('month(s)')) +
+        esc(rpText('month(s)')) +
         '</option></select>'
     ) +
-    rpField(rpT('From'), '<input data-cbsid="FIN005-I02" class="inp" type="date" data-cbdate id="rp_start" data-testid="rp-start" value="' + esc(list.start_on) + '" onchange="CBRepeat.read()">') +
+    rpField(rpText('From'), '<input data-cbsid="FIN005-I02" class="inp" type="date" data-cbdate id="rp_start" data-testid="rp-start" value="' + esc(list.start_on) + '" onchange="CBRepeat.read()">') +
     rpField(
-      rpT('Until'),
+      rpText('Until'),
       '<label><input data-cbsid="FIN005-I03" type="radio" name="rp_until" value="none" data-testid="rp-until-none"' +
         checkedIf('until', 'none') +
         ' onchange="CBRepeat.read()"> ' +
-        esc(rpT('You end it')) +
+        esc(rpText('You end it')) +
         '</label> ' +
         '<label><input data-cbsid="FIN005-I04" type="radio" name="rp_until" value="runs" data-testid="rp-until-runs"' +
         checkedIf('until', 'runs') +
         ' onchange="CBRepeat.read()"> <input data-cbsid="FIN005-I05" class="inp" id="rp_runs" data-testid="rp-runs" inputmode="numeric" value="' +
         esc(String(list.runs)) +
         '" style="width:60px" oninput="CBRepeat.read()"> ' +
-        esc(rpT('runs')) +
+        esc(rpText('runs')) +
         '</label> ' +
         '<label><input data-cbsid="FIN005-I06" type="radio" name="rp_until" value="on" data-testid="rp-until-on"' +
         checkedIf('until', 'on') +
@@ -448,16 +448,16 @@ function rpStepSchedule() {
         '" onchange="CBRepeat.read()"></label>'
     ) +
     rpField(
-      rpT('Each run'),
+      rpText('Each run'),
       '<label><input data-cbsid="FIN005-I08" type="radio" name="rp_mode" value="draft" data-testid="rp-mode-draft"' +
         checkedIf('mode', 'draft') +
         ' onchange="CBRepeat.read()"> ' +
-        esc(rpT('Draft for me to send')) +
+        esc(rpText('Draft for me to send')) +
         '</label> ' +
         '<label><input data-cbsid="FIN005-I09" type="radio" name="rp_mode" value="send" data-testid="rp-mode-send"' +
         checkedIf('mode', 'send') +
         ' onchange="CBRepeat.read()"> ' +
-        esc(rpT('Send it')) +
+        esc(rpText('Send it')) +
         '</label>'
     )
   );
@@ -473,31 +473,31 @@ function rpStepReview() {
         ? txn('{count} run', '{count} runs', Number(list.runs))
         : list.runs + ' runs'
       : list.until === 'on'
-        ? rpT('until') + ' ' + rpDate(list.on)
-        : rpT('until you end it');
+        ? rpText('until') + ' ' + rpDate(list.on)
+        : rpText('until you end it');
   return (
     '<div class="kv"><b>' +
     esc(list.who) +
     '</b><span data-testid="rp-review">' +
     esc(
-      rpT('every') +
+      rpText('every') +
         ' ' +
-        (interval > 1 ? interval + ' ' + rpT(unitWords[1]) : rpT(unitWords[0])) +
+        (interval > 1 ? interval + ' ' + rpText(unitWords[1]) : rpText(unitWords[0])) +
         ' · ' +
-        rpT('from') +
+        rpText('from') +
         ' ' +
         rpDate(list.start_on) +
         ' · ' +
         until +
         ' · ' +
-        (list.mode === 'send' ? rpT('each run is sent') : rpT('each run is drafted for you'))
+        (list.mode === 'send' ? rpText('each run is sent') : rpText('each run is drafted for you'))
     ) +
     '</span></div>' +
     '<p class="hint" data-testid="rp-review-lines">' +
     esc(
       (typeof txn === 'function' ? txn('{count} line', '{count} lines', list.lines.length) : list.lines.length + ' lines') +
         ' · ' +
-        rpT('the customer accepts, counters or declines before anything is billed')
+        rpText('the customer accepts, counters or declines before anything is billed')
     ) +
     '</p>' +
     '<p class="hint" id="rp_send_why" data-testid="rp-send-why"></p>'
@@ -535,10 +535,10 @@ function rpEveryOk(raw) {
 function rpGuard(stepKey) {
   var list = RP.draft;
   if (!list || stepKey !== 'schedule') return null;
-  if (!rpEveryOk(list.every)) return rpT('Every how many? 1 to 365.');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(list.start_on)) return rpT('From when?');
-  if (list.until === 'runs' && !(Number(list.runs) >= 1)) return rpT('How many runs?');
-  if (list.until === 'on' && !/^\d{4}-\d{2}-\d{2}$/.test(list.on)) return rpT('Until when?');
+  if (!rpEveryOk(list.every)) return rpText('Every how many? 1 to 365.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(list.start_on)) return rpText('From when?');
+  if (list.until === 'runs' && !(Number(list.runs) >= 1)) return rpText('How many runs?');
+  if (list.until === 'on' && !/^\d{4}-\d{2}-\d{2}$/.test(list.on)) return rpText('Until when?');
   return null;
 }
 function rpBody() {
@@ -554,21 +554,21 @@ function rpBody() {
 /** the composer over the page's own sheet: Schedule → Review → Send agreement */
 function rpStart(chitId, model) {
   if (typeof modal !== 'function' || typeof CBSteps === 'undefined') {
-    if (typeof toast === 'function') toast(rpT('Open this bill on the app to repeat it'));
+    if (typeof toast === 'function') toast(rpText('Open this bill on the app to repeat it'));
     return;
   }
   if (typeof CBSheet !== 'undefined' && CBSheet.close) CBSheet.close();
   RP.draft = rpDraftOf(model || { id: chitId });
   modal(
     '<div class="mhd"><div class="t" data-testid="rp-title">' +
-      esc(rpT('Repeat this bill')) +
+      esc(rpText('Repeat this bill')) +
       '</div><div class="sub" id="rp_sub"></div></div><div id="rp_rail"></div><div class="mbody" id="rp_body"></div><div class="mfoot" id="rp_foot"></div>'
   );
   if (RP.flow) RP.flow.destroy();
   RP.flow = CBSteps.create({
     steps: [
-      { k: 'schedule', n: rpT('Schedule'), t: rpT('How often, from when, until when') },
-      { k: 'review', n: rpT('Review'), t: rpT('The customer agrees before anything is billed') }
+      { k: 'schedule', n: rpText('Schedule'), t: rpText('How often, from when, until when') },
+      { k: 'review', n: rpText('Review'), t: rpText('The customer agrees before anything is billed') }
     ],
     railEl: 'rp_rail',
     bodyEl: 'rp_body',
@@ -578,9 +578,9 @@ function rpStart(chitId, model) {
       return stepKey === 'schedule' ? rpStepSchedule() : rpStepReview();
     },
     guard: rpGuard,
-    sendLabel: rpT('Send agreement'),
+    sendLabel: rpText('Send agreement'),
     sendTestid: 'rp-send',
-    cancelLabel: rpT('Cancel'),
+    cancelLabel: rpText('Cancel'),
     onCancel: function () {
       closeModal();
     },
@@ -595,11 +595,11 @@ function rpStart(chitId, model) {
         {
           key: 'rp-send',
           out: 'rp_send_why',
-          busy: rpT('Sending…'),
-          failed: rpT('Could not send the agreement'),
+          busy: rpText('Sending…'),
+          failed: rpText('Could not send the agreement'),
           outcome: function () {
             closeModal();
-            if (typeof toast === 'function') toast(rpT('Agreement sent — waiting for the customer'));
+            if (typeof toast === 'function') toast(rpText('Agreement sent — waiting for the customer'));
             if (document.getElementById('rp_list')) rpLoad(true);
           }
         }
@@ -618,9 +618,9 @@ function rpIsAgreement(model) {
 function rpPanelHTML() {
   return (
     '<div class="cs-sec">' +
-    esc(rpT('Repeat supply')) +
+    esc(rpText('Repeat supply')) +
     '</div><div data-testid="rp-panel" id="rp_panel"><div class="cs-mute">' +
-    esc(rpT('Reading…')) +
+    esc(rpText('Reading…')) +
     '</div></div>'
   );
 }
@@ -634,7 +634,7 @@ async function rpPanel(model) {
     RP.panel = { id: id, chit: model.id, a: reply.agreement, lines: model.lines || [] };
     rpPanelPaint();
   } catch (e) {
-    var words = typeof CBAction !== 'undefined' ? CBAction.words(e, rpT('Could not read the agreement')) : rpT('Could not read the agreement');
+    var words = typeof CBAction !== 'undefined' ? CBAction.words(e, rpText('Could not read the agreement')) : rpText('Could not read the agreement');
     el.innerHTML = '<div class="cs-mute" data-testid="rp-panel-err">' + esc(words) + '</div>';
   }
 }
@@ -650,9 +650,9 @@ function rpPanelPaint() {
       ? txn('{count} run', '{count} runs', agreement.runs_max)
       : agreement.runs_max + ' runs'
     : agreement.end_on
-      ? rpT('until') + ' ' + rpDate(agreement.end_on)
-      : rpT('until ended');
-  var line = rpEvery(agreement) + ' · ' + until + ' · ' + (agreement.mode === 'send' ? rpT('each run is sent') : rpT('each run is drafted'));
+      ? rpText('until') + ' ' + rpDate(agreement.end_on)
+      : rpText('until ended');
+  var line = rpEvery(agreement) + ' · ' + until + ' · ' + (agreement.mode === 'send' ? rpText('each run is sent') : rpText('each run is drafted'));
   var verbs = seller ? ['run', 'pause', 'resume', 'agree', 'refuse', 'skip', 'end'] : ['accept', 'counter', 'decline', 'skip'];
   var counterOffer = agreement.counter;
   el.innerHTML =
@@ -661,22 +661,22 @@ function rpPanelPaint() {
     '</span><span class="tag ' +
     (RP_TONE[agreement.state] || '') +
     '" data-testid="rp-state">' +
-    esc(rpT(agreement.words || agreement.state)) +
+    esc(rpText(agreement.words || agreement.state)) +
     '</span></div>' +
     '<div class="cs-row cs-mute"><span>' +
-    esc(rpT('Next run')) +
+    esc(rpText('Next run')) +
     '</span><span data-testid="rp-next">' +
     esc(/^(agreed|paused)$/.test(agreement.state) ? rpDate(agreement.next_on) : '—') +
     '</span></div>' +
     '<div class="cs-row cs-mute"><span>' +
-    esc(rpT('Last run')) +
+    esc(rpText('Last run')) +
     '</span><span data-testid="rp-last">' +
     esc(agreement.last_run_on ? rpDate(agreement.last_run_on) + ' · ' + agreement.runs_done : '—') +
     '</span></div>' +
     (agreement.state_note
-      ? '<div class="cs-row cs-mute"><span>' + esc(rpT('Note')) + '</span><span data-testid="rp-note">' + esc(agreement.state_note) + '</span></div>'
+      ? '<div class="cs-row cs-mute"><span>' + esc(rpText('Note')) + '</span><span data-testid="rp-note">' + esc(agreement.state_note) + '</span></div>'
       : '') +
-    (counterOffer ? '<div class="cs-note" data-testid="rp-counter">' + esc(rpT('Proposed change') + ': ' + rpCounterWords(counterOffer, agreementPanel.lines)) + '</div>' : '') +
+    (counterOffer ? '<div class="cs-note" data-testid="rp-counter">' + esc(rpText('Proposed change') + ': ' + rpCounterWords(counterOffer, agreementPanel.lines)) + '</div>' : '') +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px" data-testid="rp-verbs">' +
     verbs
       .map(function (item) {
@@ -702,7 +702,7 @@ function rpCounterWords(list, lines) {
           })
           .join(', ')
       : null,
-    list.every != null ? rpEvery(list) + ' ' + rpT('from') + ' ' + rpDate(list.start_on) : null,
+    list.every != null ? rpEvery(list) + ' ' + rpText('from') + ' ' + rpDate(list.start_on) : null,
     list.note || null
   ]
     .filter(Boolean)
@@ -713,7 +713,7 @@ function rpCounterForm(panel) {
   var list = panel.a;
   return (
     '<div class="cs-sec">' +
-    esc(rpT('Your counter')) +
+    esc(rpText('Your counter')) +
     '</div>' +
     (panel.lines || [])
       .map(function (item, index) {
@@ -731,26 +731,26 @@ function rpCounterForm(panel) {
       })
       .join('') +
     '<div class="cs-row"><span>' +
-    esc(rpT('Every')) +
+    esc(rpText('Every')) +
     '</span><span><input data-cbsid="FIN005-I11" class="inp" id="rp_c_every" data-testid="rp-c-every" inputmode="numeric" style="width:60px" value="' +
     esc(String(list.every)) +
     '"> <select data-cbsid="FIN005-S02" class="inp" id="rp_c_unit" data-testid="rp-c-unit">' +
     ['daily', 'weekly', 'monthly']
       .map(function (item) {
-        return '<option value="' + item + '"' + (list.unit === item ? ' selected' : '') + '>' + esc(rpT(RP_UNIT[item][0])) + '</option>';
+        return '<option value="' + item + '"' + (list.unit === item ? ' selected' : '') + '>' + esc(rpText(RP_UNIT[item][0])) + '</option>';
       })
       .join('') +
     '</select></span></div>' +
     '<div class="cs-row"><span>' +
-    esc(rpT('From')) +
+    esc(rpText('From')) +
     '</span><input data-cbsid="FIN005-I12" class="inp" type="date" data-cbdate id="rp_c_start" data-testid="rp-c-start" value="' +
     esc(list.next_on || '') +
     '"></div>' +
     '<input data-cbsid="FIN005-I13" class="inp" id="rp_c_note" data-testid="rp-c-note" placeholder="' +
-    esc(rpT('Why (they will read it)')) +
+    esc(rpText('Why (they will read it)')) +
     '" style="width:100%;margin:6px 0">' +
     '<button data-cbsid="FIN005-B03" type="button" class="act sm" data-testid="rp-c-send" onclick="CBRepeat.sendCounter(this)">' +
-    esc(rpT('Send counter')) +
+    esc(rpText('Send counter')) +
     '</button>'
   );
 }
@@ -781,11 +781,11 @@ function rpAct(id, verb, btn) {
     return;
   }
   if (verb === 'skip') {
-    form.innerHTML = rpReasonForm('skip', rpT('Skip it'), panel.a.side === 'customer' ? rpT('Why — they will read it') : rpT('Why (optional)'));
+    form.innerHTML = rpReasonForm('skip', rpText('Skip it'), panel.a.side === 'customer' ? rpText('Why — they will read it') : rpText('Why (optional)'));
     return;
   }
   if (verb === 'decline' || verb === 'end' || verb === 'pause' || verb === 'refuse') {
-    form.innerHTML = rpReasonForm(verb, rpT(RP_VERB[verb]), rpT('Why (optional)'));
+    form.innerHTML = rpReasonForm(verb, rpText(RP_VERB[verb]), rpText('Why (optional)'));
     return;
   }
   return rpGo(verb, btn);
@@ -804,8 +804,8 @@ function rpRowAct(id, verb, btn) {
     {
       key: 'rp-' + verb + '-' + id,
       out: 'rp_why',
-      failed: rpT('That did not go through'),
-      done: rpT(RP_VERB[verb]) + ' ✓',
+      failed: rpText('That did not go through'),
+      done: rpText(RP_VERB[verb]) + ' ✓',
       outcome: function (reply) {
         rpSaid(verb, reply);
         rpLoad(true);
@@ -825,8 +825,8 @@ function rpSaid(verb, reply) {
         ? typeof txn === 'function'
           ? txn('{count} run made', '{count} runs made', ranCount)
           : ranCount + ' made'
-        : rpT('Nothing to run')
-      : rpT(RP_VERB[verb]) + ' ✓';
+        : rpText('Nothing to run')
+      : rpText(RP_VERB[verb]) + ' ✓';
   var panel = document.getElementById('rp_panel_why');
   if (panel) {
     panel.textContent = text;
@@ -844,9 +844,9 @@ function rpGo(verb, btn) {
   var body = Object.assign({ chit_id: panel.chit }, reason ? { reason: String(reason).trim() } : {});
   var confirmation =
     verb === 'end'
-      ? { title: rpT('End this agreement?'), body: rpT('No more runs. What was billed stays.'), yes: rpT('End it') }
+      ? { title: rpText('End this agreement?'), body: rpText('No more runs. What was billed stays.'), yes: rpText('End it') }
       : verb === 'decline'
-        ? { title: rpT('Decline this agreement?'), body: rpT('The shop is told. Nothing is billed.'), yes: rpT('Decline') }
+        ? { title: rpText('Decline this agreement?'), body: rpText('The shop is told. Nothing is billed.'), yes: rpText('Decline') }
         : null;
   return CBAction.run(
     btn,
@@ -857,8 +857,8 @@ function rpGo(verb, btn) {
       key: 'rp-' + verb + '-' + panel.id,
       out: 'rp_panel_why',
       confirm: confirmation,
-      busy: rpT('Working…'),
-      failed: rpT('That did not go through'),
+      busy: rpText('Working…'),
+      failed: rpText('That did not go through'),
       outcome: function (reply) {
         if (reply && reply.agreement) panel.a = reply.agreement;
         rpPanelPaint();
@@ -904,8 +904,8 @@ function rpSendCounter(btn) {
     {
       key: 'rp-counter-' + panel.id,
       out: 'rp_panel_why',
-      busy: rpT('Sending…'),
-      failed: rpT('Could not send the counter'),
+      busy: rpText('Sending…'),
+      failed: rpText('Could not send the counter'),
       outcome: function (reply) {
         if (reply && reply.agreement) panel.a = reply.agreement;
         rpPanelPaint();

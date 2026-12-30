@@ -47,7 +47,7 @@ function bankNewPlace(name, draw) {
 /** the one button, the same words wherever it stands */
 const bankNewButton = (testid) => bankNewPlace(testid, () => '<button data-cbsid="BKS014-U08-B01" type="button" class="btn" data-testid="' + testid + '" onclick="bankNewOpen()">' + bkbE(tx('Add a bank account')) + '</button>');
 /** open the form; `then(code)` is for a form that opened us and takes the new account itself (Move money) */
-async function bankNewOpen(then) {
+async function bankNewOpen(then, last4) {
   if (typeof CBLate !== 'undefined') await CBLate.ready('bank');
   let accounts = [];
   try {
@@ -58,10 +58,10 @@ async function bankNewOpen(then) {
   const main = accounts.filter((item) => item.role === 'bank')[0];
   if (!main) return toast(bkbNoBankWords());
   Object.assign(BANK_NEW, { busy: false, asked: '', then: typeof then === 'function' ? then : null, group: main.parent_code, banks: bkbBanks(accounts) });
-  bankNewForm();
+  bankNewForm(last4);
 }
-/** the Add a bank account window: name, last four digits, and under More the bank and branch */
-function bankNewForm() {
+/** the Add a bank account window: name, last four digits (those a statement file printed stand there already), and under More the bank and branch */
+function bankNewForm(last4) {
   const words = bkbBranchWords();
   ui.dialog({
     mount: 'BKS014-U08', pop: 'POP190',
@@ -69,11 +69,11 @@ function bankNewForm() {
     bodyStyle: 'display:flex;flex-direction:column;gap:8px',
     body: '<div data-testid="bank-new" style="display:flex;flex-direction:column;gap:8px">' +
       peField('bk_nname', 'Name', peInput('bk_nname', '', tx('Name, e.g. Savings account'), 'text', ' maxlength="60" autocomplete="off"')) +
-      bankLast4Field('bk_nlast4', '') +
+      bankLast4Field('bk_nlast4', last4 || '') +
       '<details data-testid="bank-new-more"><summary>' + bkbE(tx('More')) + '</summary>' +
       peField('bk_nbank', 'Bank', peInput('bk_nbank', '', '', 'text', ' maxlength="60" autocomplete="off"')) +
       peField('bk_nbranch', words[0], peInput('bk_nbranch', '', tx('For example') + ' ' + ((bkbBranchRule() || {}).example || ''), 'text', ' maxlength="20" autocomplete="off"')) +
-      '</details><div class="pe-note">' + bkbE(tx('Bank details are kept on this device only.')) + '</div><div id="bk_nout" class="pe-slot"></div></div>',
+      '</details><div class="pe-note">' + bkbE(tx('The bank and branch are kept on this device only.')) + '</div><div id="bk_nout" class="pe-slot"></div></div>',
     footerHtml: '<button data-cbsid="BKS014-U08-B02" type="button" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button><button data-cbsid="BKS014-U08-B03" type="button" class="pri" id="bk_nsave" data-testid="bank-new-save" onclick="bankNewSave()">' + bkbE(tx('Add')) + '</button>'
   });
 }

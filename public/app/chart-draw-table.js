@@ -52,5 +52,6 @@
     return true;
   }
   CBDraw.tableMount = tableMount;
+  CBDraw.seriesColumns = seriesColumns; /* the Table view's columns, for its check */
   CBDraw.seriesRows = seriesRows; /* the rows the Table view shows, for its check (e2e/chart-draw-views) */
 })(typeof window !== 'undefined' ? window : globalThis);
