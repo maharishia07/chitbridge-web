@@ -26,7 +26,7 @@ function bbatWhen(iso) {
   const at = new Date(iso), now = new Date(), days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(at.getFullYear(), at.getMonth(), at.getDate())) / 86400000);
   if (!days) return CBLocale.time(iso);
   if (days === 1) return tx('Yesterday');
-  return at.toLocaleDateString('en-AU', at.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }); /* no-year-ok: the year is said when it is not this one */
+  return CBLocale.date(iso, at.getFullYear() === now.getFullYear() ?{ day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }); /* no-year-ok: the year is said when it is not this one */
 }
 
 /** what the line says now → { words, tone } */

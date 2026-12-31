@@ -21932,6 +21932,7 @@ async function prodUnschedule(id, sid) {
     toast((e && e.message) || tx('Could not cancel'));
   }
 }
+/** asks before a catalogue product is deleted; the delete itself is _delProduct */
 function delProduct(id) {
   confirmAsk(
     'Delete this product?',

@@ -185,6 +185,16 @@ const walk = async (w) => {
     await shot('list-rule-copy-1138');
     await page.click('[data-testid="bkrcp-cancel"]');
     await shot('list-rule-1138');
+    const off = []; /* every cell of the list, the copy mark and the switch too, stands inside its card on a desk */
+    for (const [across, high] of [[1138, 800], [1366, 900]]) {
+      await page.setViewportSize({ width: across, height: high });
+      off.push(await page.evaluate(() => {
+        const edge = (cell) => { let right = window.innerWidth; for (let up = cell.parentElement; up; up = up.parentElement) if (getComputedStyle(up).overflowX !== 'visible') right = Math.min(right, up.getBoundingClientRect().left + up.clientLeft + up.clientWidth); return right; }; /* what a person can see: the nearest box that cuts or scrolls */
+        return Array.from(document.querySelectorAll('#bk_body .cbpt-tb :is(td,th)')).filter((cell) => cell.getBoundingClientRect().width && cell.getBoundingClientRect().right > edge(cell) + 1).length;
+      }));
+    }
+    await page.setViewportSize({ width: 1138, height: 800 });
+    if (off.some((n) => n)) return { ok: false, saw: 'cells outside the list: ' + JSON.stringify(off) };
     return { ok: /1,000\.00/.test(west) && /leaves it to you/.test(west) && open === 1 && (await page.locator(COPY).count()) === 0, saw: west };
   });
   await w.step('P', 'on a phone the list and the copy stand inside the screen', async () => {
