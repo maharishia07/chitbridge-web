@@ -179,9 +179,10 @@ function bxtCannot(one, has) {
 }
 function bxtRowHtml(one, at) {
   const tick = bxtMayAccept() && CBBankTransfersPair.tickable(one);
-  return '<tr class="cbpt-r' + (at % 2 ? ' z' : '') + '" data-testid="bxt-row" data-id="' + esc(one.id) + '" onclick="bxtRowPress(event, this)"><td>' + esc(bkDate(one.date)) + '</td>' +
-    '<td>' + (tick ? '<input type="checkbox" data-cbsid="CMP005" data-testid="bxt-tick" aria-label="' + esc(tx('Choose')) + '"' + (TRANSFERS_SCREEN.ticks.has(one.id) ? ' checked' : '') + ' onchange="bxtTick(this)">' : '') + '</td>' +
-    '<td>' + esc(bxtName(one.from)) + ' <span class="cbpt-soft">→</span> ' + esc(bxtName(one.to)) + '</td><td class="r">' + esc(bxtFigure(one.amount_minor)) + '</td><td>' + bxtStands(one) + '</td></tr>';
+  const named = (code) => '<span class="bxt-n" title="' + esc(bxtName(code)) + '">' + esc(bxtName(code)) + '</span>';
+  return '<tr class="cbpt-r' + (at % 2 ? ' z' : '') + '" data-testid="bxt-row" data-id="' + esc(one.id) + '" onclick="bxtRowPress(event, this)"><td class="bxt-d">' + esc(bkDate(one.date)) + '</td>' +
+    '<td class="bxt-k">' + (tick ? '<input type="checkbox" data-cbsid="CMP005" data-testid="bxt-tick" aria-label="' + esc(tx('Choose')) + '"' + (TRANSFERS_SCREEN.ticks.has(one.id) ? ' checked' : '') + ' onchange="bxtTick(this)">' : '') + '</td>' +
+    '<td class="bxt-w">' + named(one.from) + ' <span class="cbpt-soft">→</span> ' + named(one.to) + '</td><td class="r">' + esc(bxtFigure(one.amount_minor)) + '</td><td class="bxt-st">' + bxtStands(one) + '</td></tr>';
 }
 /** the opened transfer: what it is in one sentence, both sides beside each other, then what can be done */
 function bxtInside(one) {
@@ -353,7 +354,7 @@ function bxtDraw() {
   CBPageTop.figures(page.figures, figs.map((one) => ({ key: one.key, n: one.rows.length, words: one.words, amount: bxtSum(one.rows, (row) => row.amount_minor) })), TRANSFERS_SCREEN.tab, (key) => { TRANSFERS_SCREEN.tab = key; bxtDraw(); });
   const rows = bxtShown(), notes = bxtNotes();
   page.list.innerHTML = (notes ? '<div class="cbpt-notes">' + notes + '</div>' : '') + (rows.length
-    ? '<table class="cbpt-tb" data-testid="bxt-list">' + '<thead><tr><th>' + esc(tx('Date')) + ' ↓</th><th></th><th>' + esc(tx('From')) + ' → ' + esc(tx('To')) + '</th><th class="r">' + esc(txf('Amount, {currency}', { currency: TRANSFERS_SCREEN.currency })) + '</th><th>' + esc(tx('Where it stands')) + '</th></tr></thead><tbody>' + rows.map(bxtRowHtml).join('') + '</tbody></table>'
+    ? '<table class="cbpt-tb bxt-tb" data-testid="bxt-list">' + '<thead><tr><th>' + esc(tx('Date')) + ' ↓</th><th></th><th>' + esc(tx('From')) + ' → ' + esc(tx('To')) + '</th><th class="r">' + esc(txf('Amount, {currency}', { currency: TRANSFERS_SCREEN.currency })) + '</th><th>' + esc(tx('Where it stands')) + '</th></tr></thead><tbody>' + rows.map(bxtRowHtml).join('') + '</tbody></table>'
     : '<p class="pe-note" style="padding:16px">' + esc(TRANSFERS_SCREEN.rows.length ? tx('Nothing here.') : tx('No transfer between your own accounts in these days')) + '</p>');
   bxtPostPaint();
 }
