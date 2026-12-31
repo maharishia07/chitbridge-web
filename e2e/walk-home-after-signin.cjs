@@ -133,7 +133,7 @@ W.run('home-after-signin', async (w) => {
     const nobody = await page.evaluate(() => !localStorage.getItem('cb_sess'));
     await page.fill(T('signin-code'), TESTER); await page.click(T('signin-verify'));
     await sessionStored();
-    await until(() => /Fixture Cafe/.test(document.body.innerText), null, 60000);
+    await until(() => /Fixture Cafe/.test(document.body ? document.body.innerText : ''), null, 60000);
     await shoot('signin-wrong-then-right');
     const ok = why.length > 0 && nobody;
     if (ok) w.screen('SCR054', 'a wrong code is refused in words with nobody signed in; the right code opens Fixture Cafe by name');
@@ -155,7 +155,7 @@ W.run('home-after-signin', async (w) => {
           S.late = new Promise((done) => { S.lateResolve = done; });
           await formIn(how);
           await toClientWork();
-          await until(() => /Still loading/.test(document.body.innerText), null, 15000);
+          await until(() => /Still loading/.test(document.body ? document.body.innerText : ''), null, 15000);
           S.who = 2;
           await page.evaluate((second) => { localStorage.setItem('cb_sess', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('cb_sess')), { token: second }))); window.dispatchEvent(new StorageEvent('storage', { key: 'cb_sess' })); }, token(2)); /* user 2 signs in from another tab, no reload here; user 1's firm answer is still out */
         } else {
@@ -164,18 +164,18 @@ W.run('home-after-signin', async (w) => {
         }
         const held = how.wait >= 10000; /* user 2 of the two-sign-in case answers at once: only user 1 was held */
         if (held) {
-          await until(() => /Still loading/.test(document.body.innerText), null, 7000).catch(() => { throw new Error('with the practice answer pending Home did not say "Still loading": ' + (samples[samples.length - 1] || '').slice(0, 160)); });
+          await until(() => /Still loading/.test(document.body ? document.body.innerText : ''), null, 7000).catch(() => { throw new Error('with the practice answer pending Home did not say "Still loading": ' + (samples[samples.length - 1] || '').slice(0, 160)); });
           if (asks().length) throw new Error('shop cards were asked before the answer or the ceiling: ' + asks().join(' '));
           await shoot(name + ' at 3 s');
         }
         if (how.fresh) {
-          await until(() => !!document.querySelector('[data-testid^="ix2-step-"]') && /could not be read/.test(document.body.innerText), null, 30000).catch(async () => { throw new Error('a new shop with one card at 500 lost Start here or its failure line: ' + (await body()).slice(0, 240)); });
+          await until(() => !!document.querySelector('[data-testid^="ix2-step-"]') && /could not be read/.test(document.body ? document.body.innerText : ''), null, 30000).catch(async () => { throw new Error('a new shop with one card at 500 lost Start here or its failure line: ' + (await body()).slice(0, 240)); });
           if (/Nothing needs you|See your To do/.test(await body())) throw new Error('a failed card was covered by Nothing needs you');
           await shoot(name);
           return { ok: true, saw: name + ' (cards asked: ' + asks().sort().join(',') + ')' };
         }
         if (how.meStatus) {
-          await until(() => /could not be read/.test(document.body.innerText), null, 30000).catch(async () => { throw new Error('/me 500, page says: ' + (await body()).slice(0, 150)); });
+          await until(() => /could not be read/.test(document.body ? document.body.innerText : ''), null, 30000).catch(async () => { throw new Error('/me 500, page says: ' + (await body()).slice(0, 150)); });
           if (await page.evaluate(() => !!document.querySelector('[data-testid^="ix2-step-"]'))) throw new Error('a failed /me still drew steps');
           await shoot(name);
         }
