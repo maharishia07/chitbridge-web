@@ -86,7 +86,7 @@ function cbCutNote(key, query, out) {
 }
 /** the answer itself, after a GET list that was cut for a caller that asked no page has been noted */
 function cbCutChecked(ep, key, query, out) {
-  if (ep.m === 'GET') cbCutNote(key, query, out);
+  if (ep.m === 'GET' && !ep.record) cbCutNote(key, query, out); /* record: one thing, not a list — its own 'next' (a year) is not a page cursor */
   return out;
 }
 /** the small visible note: 'Showing the first N of M. More is not loaded.' (one per route, tap to dismiss) */
