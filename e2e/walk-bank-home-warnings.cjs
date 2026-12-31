@@ -10,6 +10,7 @@
 'use strict';
 const K = require('./lib/bank-rec-stand.cjs');
 const { warningsWalk } = require('./lib/bank-home-warnings.cjs');
+const C = require('./lib/contract.cjs'), books = require('./lib/books-api.cjs');
 
 /* ONE OPENING of one account's month (#bank-one): every call listed with when it left and who asked. Each answer is held 300 ms, so the figures are the shape of the waiting, not a server's speed. */
 const HOLD = 300, QUIET = 2500;
@@ -91,6 +92,7 @@ async function keep(run) {
     row.to = (last = tick()) - zero;
     open -= 1;
     if (row.name.startsWith('POST books/bank/statement-files')) return route.fulfill({ status: 201, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: 'f1', file: { id: 'f1' }, words: 'Kept.' }) });
+    if (u.pathname === '/api/books/ledger/1501') return C.json(route, 200, books.ledger('1501', 'Bank two', [], { from: u.searchParams.get('from'), to: u.searchParams.get('to'), opening_minor: 0, closing_minor: 0 })); /* the second bank account, which the rules' run reads */
     await route.fallback();
   });
   const quiet = async () => { for (last = tick(); open > 0 || tick() - last < QUIET;) await pause(100); };
