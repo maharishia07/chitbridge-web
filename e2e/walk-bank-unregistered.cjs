@@ -55,6 +55,12 @@ const facts = (p) => p.evaluate(() => {
     for (const registered of [false, null, 'stand']) {
       const name = (registered === false ? 'no' : registered || 'unsaid') + '-' + size[0];
       const { ctx, p, sent } = await open(run, size, registered);
+      /* which kinds each country's pack offers, and which of them this page would send for a shop that is not registered */
+      if (name === 'no-1138') console.log('   kinds ' + JSON.stringify(await p.evaluate(() => ['IN', 'AU', 'NZ', 'AE'].map((country) => {
+        const pack = window.CBRegulation && window.CBRegulation.resolve({ country });
+        const list = pack ? CBBankEntry.taxKinds(pack, '2026-09-10') : [];
+        return [country, list.map((one) => one.id + ':' + one.rate), 'no-tax kind the page sends: ' + (['gst_free', 'zero_rated', 'non_gst'].filter((id) => list.some((one) => one.id === id && !(one.rate > 0)))[0] || 'NONE')];
+      }))));
       let posted = 0;
       for (let at = 0; at < 3; at++) {
         if (!(await p.locator('[data-testid="bno-post"]').count())) await p.locator('.bno-row').first().click({ timeout: 5000 }).catch(() => {});
