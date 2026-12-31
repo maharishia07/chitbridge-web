@@ -187,7 +187,7 @@ function bkwStepsHtml(match) {
       '<span>' + esc(tx('above that it leaves it to you')) + '</span><input type="hidden" id="bkw_how' + number + '" value="to">' + bkwRemovePress(number, at) + '</div>';
   }
   if (match === 'any' || bkwSets() > 1 || WRITTEN.conds.some((cond) => cond.what === 'amount')) return '';
-  return '<div class="bkw-row">' + ui.action('command', { mount: 'BKS029-U02', key: 'step', label: tx('+ an upper amount'), verb: 'ADD', size: 'compact', testid: 'bkw-step-add', onPress: bkwStepAdd }) + '</div>';
+  return '<div class="bkw-row">' + ui.action('command', { mount: 'BKS029-U02', key: 'step', label: tx('+ an upper amount'), verb: 'ADD', effect: 'none', size: 'compact', testid: 'bkw-step-add', onPress: bkwStepAdd }) + '</div>';
 }
 function bkwStepAdd() {
   bkwRead();

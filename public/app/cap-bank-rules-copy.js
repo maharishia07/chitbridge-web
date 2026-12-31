@@ -12,7 +12,7 @@
 const BKRCP = { node: null, from: '', was: '' };
 const BKRCP_MOUNT = 'BKS029-U01';
 const bkrcpButton = (rule) => (rule.general || bkbReadOnly() || !BANK_RULES.conditionsKept ? '' :
-  ui.action('command', { mount: BKRCP_MOUNT, key: 'copy-' + rule.id, label: tx('Copy'), verb: 'ADD', size: 'compact', testid: 'bkrcp-copy', onPress: () => bkrcpOpen(rule.id) }));
+  ui.action('command', { mount: BKRCP_MOUNT, key: 'copy-' + rule.id, label: tx('Copy'), verb: 'ADD', effect: 'none', size: 'compact', testid: 'bkrcp-copy', onPress: () => bkrcpOpen(rule.id) }));
 const bkrcpMoved = () => !!BKRCP.node && bkpTyped(BKRCP.node) !== BKRCP.was;
 /** what the copy starts as: the rule's own conditions and answer, as a new rule of this business */
 function bkrcpDraft(rule) {
@@ -28,7 +28,7 @@ function bkrcpOpen(id) {
   node.setAttribute('data-testid', 'bkrcp');
   WRITTEN.line = line;
   node.innerHTML = '<td colspan="5"><div class="bkw" data-testid="bkrcp-form"><h4>' + esc(txf('A copy of: {rule}', { rule: bkwWhenWords(rule.when) })) + '</h4>' + bkwFieldsHtml(line, bkrcpDraft(rule)) +
-    '<div class="bkw-row">' + ui.action('save', { mount: BKRCP_MOUNT, key: 'save', testid: 'bkrcp-save', onPress: bkrcpSave }) +
+    '<div class="bkw-row">' + ui.action('save', { mount: BKRCP_MOUNT, key: 'save', testid: 'bkrcp-save', effect: 'commit', confirmedBy: 'page', /* the form's own checks ask before a rule is kept */ onPress: bkrcpSave }) +
     ui.action('cancel', { mount: BKRCP_MOUNT, key: 'cancel', testid: 'bkrcp-cancel', onPress: bkrcpCancel }) + '</div></div></td>';
   BKW_JOIN.declined = true; /* a copy is its own rule: never offered as one more name of the rule it came from */
   Object.assign(BKRCP, { node, from: id });
