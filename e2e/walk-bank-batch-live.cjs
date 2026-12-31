@@ -34,8 +34,8 @@ async function seat(tag, name) {
   await call('', 'POST', '/api/entities/register', { email: mail, user_id: tag + STAMP, display_name: name, context: { country: 'AU', currency_code: 'AUD', timezone: 'Australia/Sydney' } });
   await call('', 'POST', '/api/signin/ask', { mode: 'login', email: mail });
   const token = (await call('', 'POST', '/api/signin/verify', { mode: 'login', otp: CODE, email: mail })).token;
-  const me = (await call(token, 'GET', '/api/entities/me')).entity || {};
-  return { token, name, entity: me.entity_id || me.id, bridge: me.bridge_id };
+  const me = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()); /* the session's own claims */
+  return { token, name, entity: me.identity_id, bridge: me.bridge_id };
 }
 async function client(tag, name) {
   const shop = await seat(tag, name);
