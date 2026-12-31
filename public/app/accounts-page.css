@@ -10,7 +10,7 @@
   --line:#e6dcc6; --line-2:#efe6d3; --line-3:#d8ccb0; --hover:#f3ead7;
   --accent:#1f5f5b; --accent-ink:#fbf6ec;
   --personal:#1f5f5b; --real:#a0661a; --nominal:#6b4e9b;
-  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --mono:var(--f-ui,'IBM Plex Sans','Segoe UI',system-ui,sans-serif);--f-num:var(--f-ui,'IBM Plex Sans','Segoe UI',system-ui,sans-serif);
   --serif:'Source Serif 4',Georgia,serif;
   --sans:var(--f-ui,'IBM Plex Sans',system-ui,sans-serif);   /* --f-ui is the reading font the avatar chooses */
   /* … beside SYSTEM.md's status colours (green live · amber needs a hand · red wrong now · blue a link) */
@@ -131,6 +131,7 @@ h1{margin:0;font-family:var(--f-display,'Bricolage Grotesque',sans-serif);font-s
 /* ── the app's own screens (cap-books.js), dressed for this page ── */
 .sec{font-size:var(--fs-1);font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted-2);margin:14px 0 8px}
 .mono{font-family:var(--mono)}
+body{font-variant-numeric:tabular-nums}   /* one face on the books, with figures of even width: no typewriter type */
 .inp{width:100%;border:1px solid var(--line-3);border-radius:9px;padding:10px 12px;font:inherit;font-size:14px;background:var(--surface);color:var(--ink)}
 .supacts{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.supacts button,#bk_body button{min-height:40px;border:1px solid var(--line-3);background:var(--surface);color:var(--ink);border-radius:9px;padding:5px 12px;font-size:13.5px;font-weight:600}
 .supacts button:hover,#bk_body button:hover{background:var(--hover)}
