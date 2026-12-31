@@ -161,7 +161,6 @@ const walk = async (w) => {
     await page.goto(base + '/accounts.html#bank');
     await page.reload();
     await page.waitForSelector('[data-testid="bank-file"]', { timeout: 20000 }).catch(async () => { throw new Error('no statement box, at ' + tidy(await page.locator('#bk_body').innerText()).slice(0, 120)); });
-    await page.selectOption('#bk_preset', 'hdfc');
     await page.setInputFiles('[data-testid="bank-file"]', { name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
     await page.waitForTimeout(2500);
     if (await page.locator('[data-testid="bank-currency"]').count()) { await page.fill('[data-testid="bank-currency"]', 'AUD'); await page.click('[data-testid="bank-currency-go"]'); await page.waitForTimeout(1500); }

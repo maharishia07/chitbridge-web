@@ -215,11 +215,11 @@ async function bkrlProposal(row, minor) {
 }
 /** the legs and the totals as the books' preview answers them */
 function bkrlEntryHTML(reply) {
-  const money = (minor) => (minor ? bkMoney(minor, bkCur()) : '');
-  const rows = (reply.lines || []).map((leg) => '<tr data-testid="bkrl-leg"><td>' + esc(leg.ledger || leg.name || '') + '</td><td class="n">' + esc(money(leg.dr_minor)) + '</td><td class="n">' + esc(money(leg.cr_minor)) + '</td></tr>').join('');
+  const figure = (minor) => (minor ? bkMoney(minor, bkCur()) : '');
+  const rows = (reply.lines || []).map((leg) => '<tr data-testid="bkrl-leg"><td>' + esc(leg.ledger || leg.name || '') + '</td><td class="n">' + esc(figure(leg.dr_minor)) + '</td><td class="n">' + esc(figure(leg.cr_minor)) + '</td></tr>').join('');
   const totals = reply.totals || {};
   return '<table class="bkrl-je" data-testid="bkrl-je"><thead><tr><th>' + esc(tx('Ledger')) + '</th><th class="n">' + esc(tx('Debit')) + '</th><th class="n">' + esc(tx('Credit')) + '</th></tr></thead><tbody>' + rows +
-    '<tr><th>' + esc(tx('Total')) + (reply.balanced ? ' ✓' : '') + '</th><th class="n">' + esc(money(totals.dr_minor)) + '</th><th class="n">' + esc(money(totals.cr_minor)) + '</th></tr></tbody></table>';
+    '<tr><th>' + esc(tx('Total')) + (reply.balanced ? ' ✓' : '') + '</th><th class="n">' + esc(figure(totals.dr_minor)) + '</th><th class="n">' + esc(figure(totals.cr_minor)) + '</th></tr></tbody></table>';
 }
 /** what the rule does with that amount, in one sentence; "above" is the matcher's own question */
 function bkrlSay(row, line) {
