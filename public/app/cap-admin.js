@@ -1485,7 +1485,6 @@ function _profSeedIncluded(e) {
   if (ok(inc.vault)) {
     UI._vault = { sections: (inc.vault.vault || {}).sections || [] };
     UI._vaultEnc = !!inc.vault.vault_encrypted;
-    UI._vaultBankElsewhere = !!inc.vault.bank_elsewhere;
     UI._vaultSeeded = true;
   }
 }
