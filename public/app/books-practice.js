@@ -492,7 +492,7 @@
   }
   /** l16 W5: a login known to be a firm (hint 1) whose practice read failed (429 / 5xx / no answer): a calm frame with a retry, never the shop Home. An unknown login keeps hold-then-decide. */
   function drawFailed() {
-    dropWaiting();
+    practiceKit.practiceState.paint = drawFailed; dropWaiting(); /* kept here, so it is drawn later only where it was meant to be drawn now */
     var areas = anchor();
     if (!areas || root.document.getElementById('bp_failed')) return;
     var failedBox = root.document.createElement('section');
@@ -512,7 +512,7 @@
   /** firm frame P0 (T1): only a login KNOWN to be a shop (hint 0) may paint shop cards when the practice read fails; a firm (hint 1) or a login not yet known (a fresh browser, no hint) stays held with the frame and its retry */
   function failedRead(status, error) {
     practiceKit.practiceState.pending = false;
-    practiceKit.practiceState.failStatus = status || 0; practiceKit.practiceState.failError = error || null; practiceKit.practiceState.paint = drawFailed;
+    practiceKit.practiceState.failStatus = status || 0; practiceKit.practiceState.failError = error || null;
     if (error && error.code && status < 500 && status !== 429) { drawFailed(); return settle(); } /* a refusal with its code: the card says it above the Home, which still opens */
     if (hintRaw() === '1') { practiceKit.practiceState.failedFirm = true; drawFailed(); return; }
     if (hintRaw() === '') drawFailed(); /* HOME-AFTER-SIGNIN-1: a login not known yet: the shop cards are asked at once, and a line with Try again says the client list could not be read (never "no clients") */
