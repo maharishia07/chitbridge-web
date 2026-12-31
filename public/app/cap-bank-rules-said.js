@@ -133,15 +133,15 @@ async function bkaRun(kept) {
 function bkaSaidHtml() {
   const said = BANK_ADD.said;
   if (!said) return '';
-  if (said.busy) return '<p class="pe-note" role="status" data-testid="bank-add-posting">' + esc(tx('Your rules are posting…') + (BANK_PAGE.rulesSent && BANK_PAGE.rulesSent.of > BANK_PAGE.rulesSent.done ? ' ' + txf('{done} of {of}', BANK_PAGE.rulesSent) : '')) + '</p>';
-  if (said.lost) return '<p class="pe-bad" role="alert" data-testid="bank-add-lost">' + esc(said.lost) + '</p>';
-  return '<p role="status" data-testid="bank-add-counts"><b>' + esc(bkrsSentence(said.counts)) + '</b></p>';
+  if (said.busy) return '<p class="pe-note" role="status" data-testid="bank-add-posting">' + bkstE(tx('Your rules are posting…') + (BANK_PAGE.rulesSent && BANK_PAGE.rulesSent.of > BANK_PAGE.rulesSent.done ? ' ' + txf('{done} of {of}', BANK_PAGE.rulesSent) : '')) + '</p>';
+  if (said.lost) return '<p class="pe-bad" role="alert" data-testid="bank-add-lost">' + bkstE(said.lost) + '</p>';
+  return '<p role="status" data-testid="bank-add-counts"><b>' + bkstE(bkrsSentence(said.counts)) + '</b></p>';
 }
 /** the button at the foot of the step: to the new statement's lines; with none left, to the statement with all in */
 function bkaOnHtml() {
   const said = BANK_ADD.said, all = !!said && !said.busy && !said.lost && !said.counts.left;
-  return (all ? '<p data-testid="bank-add-all-in">' + esc(tx('All lines are in your books.')) + '</p>' : '') +
-    '<div class="bka-acts"><button data-cbsid="BKS014-B86" type="button" class="bkp-pri" data-testid="bank-add-guesses" onclick="bankAddDone()"' + (said && said.busy ? ' disabled' : '') + '>' + esc(all ? tx('Open the statement') : tx('Answer the lines')) + '</button></div>';
+  return (all ? '<p data-testid="bank-add-all-in">' + bkstE(tx('All lines are in your books.')) + '</p>' : '') +
+    '<div class="bka-acts"><button data-cbsid="BKS014-B86" type="button" class="bkp-pri" data-testid="bank-add-guesses" onclick="bankAddDone()"' + (said && said.busy ? ' disabled' : '') + '>' + bkstE(all ? tx('Open the statement') : tx('Answer the lines')) + '</button></div>';
 }
 
 /** the last run of the rules over the statement that is open; null when it was over another */
