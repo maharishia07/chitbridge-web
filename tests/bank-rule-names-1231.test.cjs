@@ -5,13 +5,11 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const pub = (...parts) => fs.readFileSync(path.join(__dirname, '..', 'public', ...parts), 'utf8');
-/** the real engine's payee words and the module, in one page */
+/** the module in a page of its own, with the real engine's payee words */
 const page = { console };
-page.window = page;
 vm.createContext(page);
-vm.runInContext(pub('engine', 'bank-recon.js'), page);
 vm.runInContext(pub('app', 'cap-bank-rules-suggest.js'), page);
-const phrase = vm.runInContext('CBBankRecon.phrase', page);
+const phrase = require('../public/engine/bank-recon.js').phrase;
 const answer = (narration, account_name, n, last_date) => ({ narration, account_name, n, last_date });
 const names = page.bksgNames(
   [answer('EFTPOS WESTGATE FUEL 0234', 'Fuel', 3, '2026-10-01'), answer('westgate fuel 9981', 'Motor fuel', 2, '2026-11-20'), answer('शर्मा स्टोर', 'Purchases', 1, '2026-09-02'), answer('शर्मा स्टोर', 'Purchases', 1, '2026-09-09'), answer("O\"NEILL PLUMBING", 'Repairs', 1, '2026-08-01')],

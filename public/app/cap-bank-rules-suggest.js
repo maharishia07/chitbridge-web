@@ -11,7 +11,7 @@
  */
 'use strict';
 const BKSG = { least: 2, most: 6, at: -1, box: null };
-const BKSG_STYLE = '.bkw-wordsof{position:relative}.bksg-list{position:absolute;z-index:40;box-sizing:border-box;width:max-content;max-width:min(380px,100%);max-height:320px;overflow:auto;background:var(--paper,var(--card,#fff));border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px;text-align:start}' +
+const BKSG_STYLE = '.bkw-wordsof{position:relative}.bksg-list{position:absolute;z-index:40;box-sizing:border-box;width:max-content;max-width:min(380px,100%);max-height:320px;overflow:auto;background:var(--card,var(--paper));border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px color-mix(in srgb,var(--ink) 16%,transparent);padding:4px;text-align:start}' +
   '.bksg-row{display:block;min-height:44px;padding:5px 10px;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}.bksg-row b{display:block}.bksg-row span{display:block;font-size:12px;color:var(--faint,var(--ink))}' +
   '.bksg-row:hover,.bksg-row[aria-selected=true]{background:color-mix(in srgb,var(--accent) 14%,transparent)}';
 
