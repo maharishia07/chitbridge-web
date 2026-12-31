@@ -61,11 +61,11 @@ const read = (f) => {
 let failures = 0;
 const check = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) failures++; };
 const src = {}; Object.keys(SET).forEach((f) => (src[f] = read(f)));
-const CODE = /data-cbsid="((?:BKS)\d{3}-[A-Z]\d{2})"/g;
+const CODE = /data-cbsid="((?:BKS)\d{3}-[A-Z]\d{2})"|\bcode: '((?:BKS)\d{3}-[A-Z]\d{2})'/g; /* on the tag, or handed to the shared control as code: */
 
 const all = {};
 for (const f of Object.keys(SET)) {
-  const found = [...src[f].matchAll(CODE)].map((m) => m[1]);
+  const found = [...src[f].matchAll(CODE)].map((m) => m[1] || m[2]);
   found.forEach((c) => (all[c] = (all[c] || 0) + 1));
   check(found.join(' ') === SET[f], f + ' carries its codes in reading order (' + found.length + ' of ' + SET[f].split(' ').length + ')');
 }
@@ -74,7 +74,7 @@ check(dup.length === 0, 'no code is written on two element definitions' + (dup.l
 check(Object.keys(all).length === 113, 'the page has 113 coded element definitions (BKS014-B45 lives only on the Add a statement page): ' + Object.keys(all).length);
 
 for (const [f, marker, code] of NEAR) {
-  const lines = src[f].split('\n'), at = lines.findIndex((l) => l.indexOf('data-cbsid="' + code + '"') >= 0);
+  const lines = src[f].split('\n'), at = lines.findIndex((l) => l.indexOf('data-cbsid="' + code + '"') >= 0 || l.indexOf("code: '" + code + "'") >= 0);
   const win = at < 0 ? '' : lines.slice(at, at + 7).join('\n');
   check(win.indexOf(marker) >= 0, f + ' ' + marker.replace(/"/g, '') + ' wears ' + code);
 }

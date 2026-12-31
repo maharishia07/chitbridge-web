@@ -8,8 +8,8 @@
  * PROPERTIES  surface: 'own' + cls  the module's own look (only where no surface fits; counted apart, not as done)
  *             code                  the screen's register code (BKS029-B02) stays on the button
  *             face + says           a word of the person's own data is seen, says is the name read; command only, never a commit
- * GLYPH ALONE  an icon alone is close, search, add, menu, back, edit, help or copy (DECISIONS 10 Nov; copy since 31 Dec, Athi: "instead of copy, show the icon, so it
- *             would be simpler"). Here: copy (repeat this whole line) is the face ⧉, that one drawing; a ✕ or × that dismisses a chip or an unsaved row is verb CLOSE
+ * GLYPH ALONE  an icon alone is close, search, add, menu, back, edit, help or copy (DECISIONS 10 Nov; copy since 31 Dec, Athi, of the rules list: "instead of copy, show
+ *             the icon, so it would be simpler"). copy is for repeating one line in a list only (the face ⧉; elsewhere the word stays); a ✕ or × that dismisses is verb CLOSE
  *             (or ui.action close with display "icon" and says); a drag handle is verb MOVE; a switch has no face. Every one has its spoken name. Anything else is refused.
  *             lead + leadClass      a decorative glyph before the words
  *             pressed · switched · unshown   aria-pressed · role=switch with aria-checked · the hidden attribute
