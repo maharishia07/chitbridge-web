@@ -171,13 +171,13 @@
   /** the acting page shows only what is read and written through /api/books*: the tabs that call anything else are taken out of the menu, so no request outside it carries the store's header */
   var OWNER_SENTENCE = 'Only the owner may record this.';
   var TABS = ['daybook', 'periodend', 'ledgers', 'tb', 'pl', 'bs', 'dues', 'lock', 'overview'];
-  var AUDITOR_TABS = ['daybook', 'periodend', 'ledgers', 'bank', 'overview', 'lock', 'gstclose', 'tb', 'pl', 'bs']; /* what an auditor opens on the books page, read only: the Bank, the Month lock, the tax return, the owner's Day book and Ledgers (ONE READ PATH: a statement figure leads to its entries on the owner's own route; the server's grant read list decides) and tb, pl and bs screens (ONEP-2 doors) */
+  var AUDITOR_TABS = ['daybook', 'periodend', 'ledgers', 'bank', 'bankbatch', 'overview', 'lock', 'gstclose', 'tb', 'pl', 'bs']; /* what an auditor opens on the books page, read only: the Bank, the Month lock, the tax return, the owner's Day book and Ledgers (ONE READ PATH: a statement figure leads to its entries on the owner's own route; the server's grant read list decides) and tb, pl and bs screens (ONEP-2 doors) */
   /** the Bank tab opens for an acting ADVISER (reads and posts through /api/books/bank/*, /events and /payments) and for an AUDITOR (reads only: bank/log and the kept statements; W15-71, every write control is left out) */
   const tabOpen = (tab) => roleOpens(context && context.role, tab);
   /** THE ONE answer to "does this acting seat open this books tab" (R8-18, P-E): the menu above and the client page's tab buttons (books-grant-view.js) both ask it, so a tab the seat may open is never hidden by a second rule. */
   function roleOpens(role, tab) {
     if (role === 'auditor') return AUDITOR_TABS.indexOf(tab) >= 0; /* the auditor's other reads are the network's own books view; here only what needs the books page, read only: the Bank, the Month lock and the tax return (F-73: GET /returns is on the grant's read list, peGstView shows a reader the return and never the Close card) */
-    if (tab === 'bankrules' || tab === 'banktransfers') tab = 'bank'; /* an auditor cannot read the rules: AUDITOR_TABS has no line for them */
+    if (['bankrules', 'banktransfers', 'bankbatch'].indexOf(tab) >= 0) tab = 'bank'; /* an auditor cannot read the rules: AUDITOR_TABS has no line for them */
     if (tab === 'payables' && typeof root.bookForm === 'function' && ['dueslist', 'duesrow'].some((form) => root.bookForm(form))) return true; /* the new Dues page is the money owed to us: a seat that had both sides there keeps the supplier side */
     return TABS.indexOf(tab) >= 0 || ((tab === 'bank' || tab === 'gstclose') && role === 'adviser'); /* ONEP-1: the adviser reads the return on the owner's screen too (GET /returns is on the grant's read list; the close form stays the owner's) */
   }

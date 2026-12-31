@@ -17,6 +17,7 @@ const MENU_VIEWS = [
   ['bank', 'Bank', 'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18M9 14h6'],
   ['bankrules', 'Bank rules', 'M4 6h10M4 12h10M4 18h7M17 11l2 2 3-4'] /* every rule of this client, one page (app/cap-bank-rules-page.js) */,
   ['banktransfers', 'Transfers', 'M7 4v16l-3-3M17 20V4l3 3'],
+  ['bankbatch', 'Batch upload', 'M12 16V4M7 9l5-5 5 5M4 20h16'] /* app/bank-batch-page.js; drawn only where the server says it is switched on */,
   ['daybook', 'Day book', 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5'],
   ['ledgers', 'Ledgers', 'M5 3h14v18H5zM9 7h6M9 11h6M9 15h4'],
   ['tb', 'Trial balance', 'M12 3v18M5 21h14M4 8h16M7 8l-3 7h6zM17 8l-3 7h6z'],
@@ -107,7 +108,7 @@ const isOwner = () => SESSION.role === 'entity'; /* the shop's own session is it
 const NAV_GROUPS = [
   ['', ['todo']],
   /* Waiting is retired from the menu (DECISIONS 2026-10, line 397): no button, no badge. The failed-posting list (Try again) stays reachable ONLY from To do's "waiting to be recorded" row. */
-  ['Bank', ['bank', 'banktransfers', 'bankrules']],
+  ['Bank', ['bank', 'banktransfers', 'bankrules', 'bankbatch']],
   ['Accounts', ['daybook', 'ledgers', 'tb', 'pl', 'bs']],
   /* Athi, 2026-10-03 (T20/T21): Outstandings > Receivables · Payables · Bills · Cheques; Dues is the two sides together and has its button, lit while open (ACC-175) */
   ['Outstandings', ['dues', 'receivables', 'payables', 'bills', 'cheques']],
@@ -155,7 +156,7 @@ function navGroupShut(text, ids, active, fold) {
 }
 /** the menu ids of one group that are drawn: Dues is left out when the Outstandings twin shows it (UX-211), the return entry when the shop owes no return (AU4-06) */
 function navIdsShown(ids, active, duesHidden) {
-  return ids.filter((id) => !(id === 'dues' && duesHidden) && !(id === 'gstclose' && taxNavHid(active)) && !(id === 'risk' && window.CBBooksActing && CBBooksActing.current()) && !(id !== active && typeof placeHides === 'function' && placeHides(id))); /* risk: the shop's own page, never a firm's · placeHides: books-places.js, the short menu */
+  return ids.filter((id) => !(id === 'dues' && duesHidden) && !(id === 'gstclose' && taxNavHid(active)) && !(id === 'risk' && window.CBBooksActing && CBBooksActing.current()) && !(id !== active && typeof placeHides === 'function' && placeHides(id))).filter((id) => !globalThis.bbatNavHides?.(id)); /* risk: the shop's own page, never a firm's · placeHides: books-places.js, the short menu */
 }
 /** paints the top menu row for the page on show (`active`), or clears it when the page is a card */
 function navPaint(active) {
@@ -182,7 +183,7 @@ function navItems(items, active) {
     .map(
       ([id, label, d]) =>
         `<button data-cbsid="BKS001-B03" type="button" class="nav-btn${id === active ? ' active' : ''}${shutWhy(id) ? ' nav-grey' : ''}"${shutWhy(id) ? ` aria-disabled="true" data-ready="no" title="${esc(shutWhy(id))}" style="opacity:.55;cursor:not-allowed"` : ''} data-testid="acc-nav-${id}" data-view="${id}" aria-label="${esc(tx(label))}"${shutWhy(id) ? '' : ` title="${esc(tx(label))}"`}${id === active ? ' aria-current="page"' : ''}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span class="label">${esc(tx(label))}</span></button>`
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span class="label">${esc(tx(label))}</span>${globalThis.bbatNavCount?.(id) ?? ''}</button>`
     )
     .join('');
 }
