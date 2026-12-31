@@ -41,14 +41,16 @@ async function add(page, body, name, wanted) {
   await page.evaluate(() => { location.hash = '#bank'; window.bankAddOpen(); });
   await page.waitForSelector(id('bank-add-file'), { state: 'attached', timeout: 20000 });
   await page.setInputFiles(id('bank-add-file'), { name, mimeType: 'text/csv', buffer: Buffer.from(body) });
-  for (let turn = 0; turn < 6 && !(await page.locator(id('bank-add-keep')).count()); turn++) {
+  let moved = wanted !== LONG; /* a file the page matched to the first account by itself is moved to the one named */
+  for (let turn = 0; turn < 8 && !(moved && (await page.locator(id('bank-add-keep')).count())); turn++) {
     await page.waitForSelector([id('bank-add-keep'), id('bank-add-pick-go'), id('bank-currency-go')].join(', '), { timeout: 30000 });
     if (await page.locator(id('bank-currency-go')).count()) await page.click(id('bank-currency-go'));
-    else if (await page.locator(id('bank-add-other') + ':visible').count()) await page.click(id('bank-add-other'));
+    else if (!moved && (await page.locator(id('bank-add-other') + ':visible').count())) await page.click(id('bank-add-other'));
     else if (await page.locator(id('bank-add-pick-go')).count()) {
       const value = await page.locator(id('bka_pick') + ' option').evaluateAll((all, want) => ((all.filter((one) => one.value && one.textContent.includes(want))[0] || all.filter((one) => one.value)[0]) || {}).value || '', wanted);
       await page.selectOption(id('bka_pick'), value);
       await page.click(id('bank-add-pick-go'));
+      moved = true;
     }
     await page.waitForTimeout(800);
   }
