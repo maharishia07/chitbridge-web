@@ -113,12 +113,15 @@ function bkwBind() {
 }
 /** the conditions that stand under "Given" (which line at all); the rest are the "When" rows */
 const bkwIsGiven = (cond) => cond.what === 'day' || cond.what === 'account';
+/** a box for words or a whole number: the shared field */
+const bkwPlainBox = (text, id, value, words, hint) => ui.field(Object.assign({ mount: 'BKS029-U04', kind: 'text', density: 'compact', id, testid: id.replace('_', '-'), label: words, value: String(value == null ? '' : value), maxlength: text ? 200 : 20, cls: 'inp ' + (text ? 'bkw-words' : 'bkw-num') },
+  hint ? { placeholder: hint } : null, text ? null : { inputmode: 'numeric' }));
 /** one condition on one line; `first` says "When" (or "Or when" for a further set), the others "and", "but" for words the line must not have */
 function bkwCondRow(cond, at, match, first) {
   const number = at + 1, given = bkwIsGiven(cond),
     text = cond.what === 'description' || cond.what === 'reference',
     money = cond.what === 'amount' || cond.what === 'month',
-    box = (code, id, value, words, hint) => money ? bkwMoneyBox(id, value, words) : '<input data-cbsid="' + code + '" class="inp' + (text ? ' bkw-words' : ' bkw-num') + '" id="' + id + '" data-testid="' + id.replace('_', '-') + '" maxlength="' + (text ? 200 : 20) + '"' + (text ? '' : ' inputmode="numeric"') + ' value="' + esc(value) + '" placeholder="' + esc(hint || '') + '" aria-label="' + esc(words) + '">';
+    box = (code, id, value, words, hint) => (money ? bkwMoneyBox(id, value, words) : bkwPlainBox(text, id, value, words, hint));
   const head = '<b class="' + (first ? '' : 'bkw-and') + '">' + esc(bkwCondWord(cond, match, first, given)) + '</b>' + (first && !cond.set ? '<span class="bkw-say">' + esc(tx('the bank line says')) + '</span>' : '');
   const look = cond.what === 'account' ? bkwAccountLook(cond, number)
     : cond.what === 'day' ? '<span>' + esc(tx('the day of the month is between')) + '</span>' + box('BKS017-I01', 'bkw_value' + number, cond.v, tx('First day'), '1') + '<span>' + esc(tx('and')) + '</span>' + box('BKS017-I02', 'bkw_upper' + number, cond.w, tx('Last day'), '6')
