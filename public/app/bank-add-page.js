@@ -311,10 +311,17 @@ async function bankAddCheck(parsed, code) {
     bkQuiet('bank-add-check', failure);
   }
   if (!result || result.ok === false) return bkaUncheckable(rows, result);
-  const follows = typeof brFollows === 'function' && brFollows(code, parsed, parsed.opening_minor != null ? parsed.opening_minor : parsed.opening_worked_minor); /* it opens where the statement before closed: no question, and nothing is missing between them */
+  return bkaChecked(parsed, code, { rows, result, opening, from: period.from });
+}
+/** true when the file opens where the statement before closed: then there is no question about the account, and nothing is missing between them */
+const bkaFollows = (parsed, code) => typeof brFollows === 'function' && brFollows(code, parsed, parsed.opening_minor != null ? parsed.opening_minor : parsed.opening_worked_minor);
+/** the engine's answer as the page shows it */
+async function bkaChecked(parsed, code, { rows, result, opening, from }) {
+  const follows = bkaFollows(parsed, code);
   if (follows) result.items = (result.items || []).filter((item) => BR_SAME_QUESTION.indexOf(item.code) < 0 && !(item.code === 'period_gap' && item.level !== 'info'));
-  const apart = bkaStandsApart(result, opening);
-  return Object.assign({ rows: rows.concat(follows ? [{ good: true, words: tx('Opens where the last statement closed.') }] : [], bkaItemRows(result.items || [], !follows && opening !== null && parsed.opening_minor != null)), refused: result.verdict === 'refuse', apart }, apart ? await bkaFits(parsed, code, period.from) : {});
+  const apart = bkaStandsApart(result, opening), said = follows ? [{ good: true, words: tx('Opens where the last statement closed.') }] : [];
+  const held = bkaItemRows(result.items || [], !follows && opening !== null && parsed.opening_minor != null);
+  return Object.assign({ rows: rows.concat(said, held), refused: result.verdict === 'refuse', apart }, apart ? await bkaFits(parsed, code, from) : {});
 }
 /** the file could not be checked, so it is not offered for keeping */
 function bkaUncheckable(rows, result) {
@@ -346,23 +353,36 @@ function bankAddKeptWords(kept, checked) {
   if (kept.already && !/\d{4}/.test(kept.words)) kept.words = txf('This statement is already kept, for {month}.', { month: bkhMonthLong(checked.period.to.slice(0, 7)) });
   return kept;
 }
+/** the file checked once more for keeping; the press is taken before the first wait, so a second one does nothing → the check, or null when it was refused */
+async function bkaTaken() {
+  BANK_ADD.busy = true;
+  const checked = await bkstChecked(BANK_ADD.text, BANK_ADD.code).catch((failure) => ({ ok: false, why: cbRefusalSaid(failure, tx('The file could not be checked. Try again.')) }));
+  if (checked.ok) return checked;
+  BANK_ADD.busy = false;
+  peBad('bks_out', checked.why);
+  return null;
+}
 /** Keep it pressed: the existing keep (period, currency, fingerprint, POST); done = step 4 */
 async function bankAddKeep() {
   if (BKST.busy || BANK_ADD.busy || !BANK_ADD.parsed) return;
-  BANK_ADD.busy = true; /* taken before the first wait: a second press does nothing */
-  const checked = await bkstChecked(BANK_ADD.text, BANK_ADD.code).catch((failure) => ({ ok: false, why: cbRefusalSaid(failure, tx('The file could not be checked. Try again.')) }));
-  if (!checked.ok) {
-    BANK_ADD.busy = false;
-    return peBad('bks_out', checked.why);
-  }
+  const checked = await bkaTaken();
+  if (!checked) return;
   bkaPaint();
-  let refusalShown = ''; /* a Keep that failed: its words are put back after the card is drawn again, which wipes their place */
+  await bkaKeepFile(checked);
+}
+/** kept: step four, and the rules run over a new file */
+function bkaKept(kept, checked) {
+  bkaKeepDigits(BANK_ADD.code);
+  Object.assign(BANK_ADD, { step: 4, kept: bankAddKeptWords(kept, checked), said: null });
+  if (BANK_ADD.kept.file && !BANK_ADD.kept.already) bkaRun(BANK_ADD.kept);
+}
+/** the keep itself; a Keep that failed has its words put back after the card is drawn again, which wipes their place */
+async function bkaKeepFile(checked) {
+  let refusalShown = '';
   try {
     const kept = await bkstKeep('bks_out', BANK_ADD.code, BANK_ADD.file, BANK_ADD.text, checked);
     if (kept) {
-      bkaKeepDigits(BANK_ADD.code);
-      Object.assign(BANK_ADD, { step: 4, kept: bankAddKeptWords(kept, checked), said: null });
-      if (BANK_ADD.kept.file && !BANK_ADD.kept.already) bkaRun(BANK_ADD.kept);
+      bkaKept(kept, checked);
     } else refusalShown = (bkstEl('bks_out') || {}).innerHTML || '';
   } finally {
     BANK_ADD.busy = false;

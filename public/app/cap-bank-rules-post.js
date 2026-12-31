@@ -148,16 +148,29 @@ async function bkrpRun() {
   const lines = bkrpLines(pairing);
   if (!lines.length) return;
   const done = await bkrpSend(lines, pairing.line_refs.filter(Boolean).slice(0, 2000));
-  const earlier = BANK_PAGE.ruleRun && typeof bkshKey === 'function' && BANK_PAGE.ruleRun.key === bkshKey() ? BANK_PAGE.ruleRun.posted : []; /* a later run over the same statement posts nothing more: the names stay */
-  BANK_PAGE.ruleRun = { key: typeof bkshKey === 'function' ? bkshKey() : '', posted: earlier.concat(done.posted), waits: done.waits };
+  bkrpKeepRun(done);
+  await bkrpShowRun(done, lines);
+  return done;
+}
+/** what this statement's runs posted, kept for the names on the lines: a later run over the same statement posts nothing more */
+function bkrpKeepRun(done) {
+  const key = typeof bkshKey === 'function' ? bkshKey() : '', kept = BANK_PAGE.ruleRun;
+  const earlier = kept && key && kept.key === key ? kept.posted : [];
+  BANK_PAGE.ruleRun = { key, posted: earlier.concat(done.posted), waits: done.waits };
+}
+/** the one-screen page reads what was posted again */
+function bkrpPageAgain() {
+  if (typeof bnoAt === 'function' && bnoAt()) { BANK_ONE.postedKey = ''; bnoAgain(); }
+}
+/** after the calls: the page read again, the counts, the box */
+async function bkrpShowRun(done, lines) {
   const fresh = done.posted.length ? await bkrpReadAgain() : true;
   done.unread = fresh ? '' : tx('Your rules posted, and the page could not be read again: reload it to see the lines and the balance as they are now.');
-  const adding = typeof BANK_ADD !== 'undefined' && !!BANK_ADD.on, oneScreen = adding || (typeof bnoAt === 'function' && !!bnoAt());
-  if (!oneScreen) bkrpSay(done, lines); /* the older page's own note; the one-screen page says it on each line, never where nobody sees it */
+  const adding = typeof BANK_ADD !== 'undefined' && !!BANK_ADD.on, onPage = typeof bnoAt === 'function' && !!bnoAt();
+  if (!adding && !onPage) bkrpSay(done, lines); /* the older page's own note; the one-screen page says it on each line, never where nobody sees it */
   done.counts = await bkrsCounts(done);
-  if (typeof bnoAt === 'function' && bnoAt()) { BANK_ONE.postedKey = ''; bnoAgain(); }
+  bkrpPageAgain();
   if (done.posted.length || done.refused) await bkrsShow(done, lines, done.counts, adding ? bankAddDone : null);
-  return done;
 }
 
 /* what the rules posted: one page of the server's record, under the figures of the rules page */

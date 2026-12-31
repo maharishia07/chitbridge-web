@@ -120,6 +120,8 @@ function bkwTryMarked(typed, found) {
 }
 /** the words pass only because "has" is loose: letters or digits are joined on to the rule's word */
 const bkwTryLoose = (typed, found) => found.some((part) => part.op !== 'is' && (/[\p{L}\p{N}]/u.test(typed.charAt(part.from - 1)) || /[\p{L}\p{N}]/u.test(typed.charAt(part.to))));
+/** said after the answer while the form holds changes that are not saved */
+const bkwTryUnsaved = () => (typeof bkpMoved === 'function' && bkpMoved() ? ' <span class="pe-note" data-testid="bkw-try-unsaved">' + esc(tx('with your changes, not saved yet')) + '</span>' : '');
 /** the answer for the person's own line (until one is typed, the rule's own words): the sentence, then why */
 function bkwTryOwnHtml(draft) {
   const typedLine = bkwTryOwn(draft.side), line = typedLine || BKW_TRY.lines[0];
@@ -127,10 +129,15 @@ function bkwTryOwnHtml(draft) {
   if (!line) return hint;
   const said = bkwTryAnswer(line, draft), kind = bkwTryKind(line, said), typed = typedLine ? line.narration : '', found = typed ? bkwTryFound(typed, said, draft.when) : [];
   const amount = line.debit_minor || line.credit_minor, name = [line.narration || line.ref, amount ? bkwTryMoney(line) : ''].filter(Boolean).join(', ');
-  const unsaved = typeof bkpMoved === 'function' && bkpMoved() ? ' <span class="pe-note" data-testid="bkw-try-unsaved">' + esc(tx('with your changes, not saved yet')) + '</span>' : '';
+  const unsaved = bkwTryUnsaved();
   return '<p class="bkw-try-answer" data-testid="bkw-try-own"><b>' + esc(name) + '</b>: ' + bkwTryMarkOf(kind) + esc(bkwTryTaken(said, draft.when)) + esc(bkwTryWords(line, said, kind)) + '</span>' + bkwTryWas(typedLine ? 'own:' + name : 'own', kind) + unsaved + '</p>' +
-    (typed ? '<p class="bkw-try-marked" data-testid="bkw-try-marked">' + bkwTryMarked(typed, found) + '</p>' : '') + bkwTryEach(said, draft.when) +
-    (typed && bkwTryLoose(typed, found) ? '<p class="pe-note" data-testid="bkw-try-loose">' + esc(tx('To take only exactly these words choose "is exactly".')) + '</p>' : '') + hint;
+    bkwTryOwnBelow(typed, found, bkwTryEach(said, draft.when)) + hint;
+}
+/** under that sentence: the typed words marked, what each box says, and the word about words inside other words */
+function bkwTryOwnBelow(typed, found, each) {
+  if (!typed) return each;
+  const loose = bkwTryLoose(typed, found) ? '<p class="pe-note" data-testid="bkw-try-loose">' + esc(tx('To take only exactly these words choose "is exactly".')) + '</p>' : '';
+  return '<p class="bkw-try-marked" data-testid="bkw-try-marked">' + bkwTryMarked(typed, found) + '</p>' + each + loose;
 }
 /** said again on every change, also when the answer stays the same: a short "checking", then the answer lights up (read out once) */
 function bkwTryAgain(html) {
@@ -152,17 +159,17 @@ const BKW_CASES = () => ({
   around: [5, tx('more words before and after')], one: [6, tx('only one of the words')], day: [7, tx('another day')], account: [8, tx('another bank account')], not: [9, tx('a word it must not have')],
   cross: [0, tx('the other box\'s amount')], word: [0.5, tx('another of its words')], below: [11, tx('just under the lower limit')], from: [12, tx('at the lower limit')] });
 /** the lines the engine does not make, each the set's own fitting line with one thing changed (only the line is made here; the verdict is the engine's) */
-function bkwTryVariants(when, fit) {
-  const set = bkwTrySets(when)[fit.set], line = fit.line, named = (set.text || []).filter((test) => test.field !== 'reference' && test.op !== 'not')[0], made = [];
-  const add = (about, change) => made.push({ set: fit.set, about, line: Object.assign({}, line, change) });
+function bkwTryVariants(when, fitted) {
+  const set = bkwTrySets(when)[fitted.set], line = fitted.line, named = (set.text || []).filter((test) => test.field !== 'reference' && test.op !== 'not')[0], made = [];
+  const variant = (about, change) => made.push({ set: fitted.set, about, line: Object.assign({}, line, change) });
   if (named) {
-    add('joined', { narration: line.narration + '1' });
-    add('around', { narration: 'PAYMENT ' + line.narration + ' 0042' });
+    variant('joined', { narration: line.narration + '1' });
+    variant('around', { narration: 'PAYMENT ' + line.narration + ' 0042' });
     const words = String((named.values || [named.value])[0]).trim().split(/\s+/);
-    if (words.length > 1) add('one', { narration: words[0] });
+    if (words.length > 1) variant('one', { narration: words[0] });
   }
-  if (set.amount_to != null && set.amount_to > 1) add('under', line.debit_minor ? { debit_minor: set.amount_to - 1 } : { credit_minor: set.amount_to - 1 }); /* sum-ok: the smallest step inside the edge, a made-up line */
-  if (when.account && fit.set === 0) add('account', { other_account: true });
+  if (set.amount_to != null && set.amount_to > 1) variant('under', line.debit_minor ? { debit_minor: set.amount_to - 1 } : { credit_minor: set.amount_to - 1 }); /* sum-ok: the smallest step inside the edge, a made-up line */
+  if (when.account && fitted.set === 0) variant('account', { other_account: true });
   return made;
 }
 /** every word of the first condition that names words, on the fitting line */

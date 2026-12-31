@@ -3,6 +3,7 @@
  * OWNS      bkwSplitWords / bkwJoinWords · bkwWordsBox(number, cond) (the chips) · bkwBoxHtml(set, sets, rows) · bkwShort(set, match) + bkwOccasions(when) (every sentence's brackets) · bkwUpSaid(limit) (what happens above the amounts)
  * CALLED BY cap-bank-rules-when.js (words) · cap-bank-written-rules.js (the form) · cap-bank-rules-post.js (the sentence under Then) · cap-bank-rules-try.js
  * ⭐ NOTHING IS MATCHED HERE: which line fits is the engine's answer alone.
+ * FLOW      a condition typed ──▶ chips and boxes drawn ──▶ bkwRead reads them ──▶ the one bracketed sentence
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-finance
  * RISK      money (says which lines a rule takes)
@@ -171,13 +172,14 @@ function bkwOccasionsPaint(draft) {
   const when = draft && draft.when;
   node.hidden = !when || !bkwBracketed(when);
   if (node.hidden) return;
+  node.textContent = bkwOccasionsSaid(when);
+}
+/** that line's words */
+function bkwOccasionsSaid(when) {
   const posts = !WRITTEN.only && bkwField('bkw_auto') === 'post', sets = [when].concat(when.any_of || []), given = bkwGivenSaid(when);
-  if (sets.length < 2) {
-    node.textContent = txf(posts ? 'Posts when: {words}' : 'Takes a line when: {words}', { words: bkwShort(when, when.match) });
-    return;
-  }
+  if (sets.length < 2) return txf(posts ? 'Posts when: {words}' : 'Takes a line when: {words}', { words: bkwShort(when, when.match) });
   const boxes = sets.map((set, at) => '(' + (at + 1) + ') ' + bkwShort(set, at ? 'all' : when.match)).join(', ' + tx('or') + ' ');
-  node.textContent = txf(posts ? 'Posts on {n} occasions: {boxes}' : 'Takes a line on {n} occasions: {boxes}', { n: sets.length, boxes }) + (given ? '. ' + txf('Given {given}, for all boxes.', { given }) : '');
+  return txf(posts ? 'Posts on {n} occasions: {boxes}' : 'Takes a line on {n} occasions: {boxes}', { n: sets.length, boxes }) + (given ? '. ' + txf('Given {given}, for all boxes.', { given }) : '');
 }
 
 /** the highest amount each box takes, as the screen has it: 0 where a box sets none */

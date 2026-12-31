@@ -58,8 +58,13 @@ function bkpShort(row) {
   const all = bkwCondsOf(when).filter((cond) => cond.what !== 'account').length, more = first ? all - 1 : all; /* sum-ok: a count of conditions */
   const names = bkwNames(when), rest = names.length - 2; /* sum-ok: a count of names */
   const words = first ? (names.length > 1 ? names.slice(0, 2).join(' ' + tx('or') + ' ') : names[0]) : bkwWhenWords(Object.assign({}, when, { account: undefined }));
-  return esc(words) + (first && rest > 0 ? ' <span class="cbpt-soft">' + esc(txf('+ {count} more', { count: rest })) + '</span><span hidden> ' + esc(names.slice(2).join(' ')) + '</span>' : '') + (first && more > 0 && rest <= 0 ? ' <span class="cbpt-soft">· ' + esc(more === 1 ? tx('1 more condition') : txf('{n} more conditions', { n: more })) + '</span>' : '') +
+  return esc(words) + bkpShortMore(first ? rest : 0, first && rest <= 0 ? more : 0, names) +
     (when.account ? ' <span class="cbpt-soft">· ' + esc(txf('only {account}', { account: bkwBankName(when.account) })) + '</span>' : '');
+}
+/** what the short words leave out: further names (kept in the row, so Find meets them), else further conditions */
+function bkpShortMore(rest, more, names) {
+  if (rest > 0) return ' <span class="cbpt-soft">' + esc(txf('+ {count} more', { count: rest })) + '</span><span hidden> ' + esc(names.slice(2).join(' ')) + '</span>';
+  return more > 0 ? ' <span class="cbpt-soft">· ' + esc(more === 1 ? tx('1 more condition') : txf('{n} more conditions', { n: more })) + '</span>' : '';
 }
 /** an opened rule read as Given, When, Then; what can be done with it stands under it */
 function bkpInside(row) {

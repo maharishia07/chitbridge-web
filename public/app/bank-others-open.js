@@ -46,8 +46,8 @@ async function bankOthersRead(file) {
   }
 }
 /** the other files read, each line once however many files hold it */
-async function bankOthersLoad(key, files, own) {
-  const seen = new Set(own), lines = [];
+async function bankOthersLoad(key, files, ownRefs) {
+  const seen = new Set(ownRefs), lines = [];
   let complete = true;
   for (const file of files) {
     const open = await bankOthersRead(file);
