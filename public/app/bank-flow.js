@@ -202,12 +202,12 @@ function bflInOrder(data) {
 }
 /** the Bank list's columns, in the order they are drawn: one list, so a column is added or taken in one place */
 const BFL_COLUMNS = [
-  { key: 'account', words: 'Account', cls: '', cell: bflNameCell, stretch: true, minw: 300 /* the name takes the free width, on one line */ },
-  { key: 'to', words: 'Statement to', cls: 'bfl-day', minw: 120, tight: true /* sized by what it holds, the heading may wrap: the list fits 1138 wide */, cell: bflToCell },
-  { key: 'books', words: 'Books say', money: true, minw: 100, tight: true, cls: 'num', cell: (data, account) => bkstE(bflRead(account).books || '…') },
-  { key: 'bank', words: 'Bank says', money: true, minw: 100, tight: true, cls: 'num', cell: bflBankCell },
-  { key: 'diff', words: 'Difference', money: true, minw: 108, tight: true, cls: 'num', cell: (data, account) => bkstE(bflRead(account).diff || (bflBankOf(data, account) ? '…' : '—')) },
-  { key: 'todo', words: '', cls: 'bfl-todo', tight: true, minw: 290, cell: (data, account) => '<span data-testid="bank-flow-todo-' + bkstE(account.account_id) + '">' + bflTodoCell(data, account) + '</span>' + bflMonthPresses(data, account) }
+  { key: 'account', words: 'Account', cls: '', cell: bflNameCell, stretch: true, minw: 230 /* the name takes the free width, on one line */ },
+  { key: 'to', words: 'Statement to', cls: 'bfl-day', minw: 100, tight: true /* sized by what it holds, the heading may wrap: the list fits 1138 wide */, cell: bflToCell },
+  { key: 'books', words: 'Books say', money: true, minw: 96, tight: true, cls: 'num', cell: (data, account) => bkstE(bflRead(account).books || '…') },
+  { key: 'bank', words: 'Bank says', money: true, minw: 96, tight: true, cls: 'num', cell: bflBankCell },
+  { key: 'diff', words: 'Difference', money: true, minw: 100, tight: true, cls: 'num', cell: (data, account) => bkstE(bflRead(account).diff || (bflBankOf(data, account) ? '…' : '—')) },
+  { key: 'todo', words: '', cls: 'bfl-todo', tight: true, minw: 180, cell: (data, account) => '<span data-testid="bank-flow-todo-' + bkstE(account.account_id) + '">' + bflTodoCell(data, account) + '</span>' + bflMonthPresses(data, account) }
 ];
 /** the total row's last cell: the lines still to answer, and the accounts with no statement */
 function bflLeftWords(data) {
