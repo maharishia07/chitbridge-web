@@ -349,16 +349,7 @@ async function bankLedger() {
   BANK_PAGE.ledgerRaw = reply;
   BANK_PAGE.ledgerWindow = window;
   BANK_PAGE.near = await bankNearRead(window); if (typeof bktMovesRead === 'function') await bktMovesRead(api, window); /* FIN-195: asked about, never matched or added up unless the person says Yes */
-  return bksLiveLines(reply && reply.lines).map((item, index) => ({
-    id: String(item.ref) + '#' + index,
-    date: item.date,
-    dr_minor: Number(item.dr_minor) || 0,
-    cr_minor: Number(item.cr_minor) || 0,
-    ref: (item.source && item.source.how_ref) || null,
-    narration: item.what || '',
-    entry_no: item.ref,
-    chit_id: item.source_chit_id || null, entry_id: item.entry_id
-  }));
+  return bankLedgerLines(reply);
 }
 /** BR1: what the other parties already told us for the statement's dates — their advices and my questions. A failure is said, never a blank: the lines still match the books */
 async function bankRail() {

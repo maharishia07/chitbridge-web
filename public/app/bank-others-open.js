@@ -13,14 +13,17 @@ const BANK_OTHERS = { key: '', files: [], elsewhere: new Set(), complete: false 
 /** the books' lines still outstanding and the bank lines still to post, for one day: an entry made from another statement's line is not outstanding; each other statement is matched over what is left, and its open lines are still to post */
 function bankOthersSides(ledger, stmt, others, upTo) {
   const by = (line) => String(line.date).slice(0, 10) <= upTo;
-  let left = (ledger || []).filter((item) => by(item) && !others.elsewhere.has(String(item.entry_no)));
+  const here = (item) => !others.elsewhere.has(String(item.entry_no));
+  const left = (ledger || []).filter((item) => by(item) && here(item));
+  let pool = left.concat((others.books || []).filter(here)); /* their own days' entries too: a line entered by hand before this statement's days is in the books */
   const open = new Map(); /* each line once, however many files hold it */
   (others.complete ? others.files : []).forEach((file) => {
-    const said = others.match(file, left);
+    const said = others.match(file, pool);
     said.open.forEach((line) => open.set(line.ref_key, line));
-    left = said.left;
+    pool = said.left;
   });
-  return { unmatched_ledger: left, unmatched_stmt: (stmt || []).concat(Array.from(open.values()).filter(by)) };
+  const free = new Set(pool.map((item) => item.id));
+  return { unmatched_ledger: others.complete ? left.filter((item) => free.has(item.id)) : left, unmatched_stmt: (stmt || []).concat(Array.from(open.values()).filter(by)) };
 }
 /** one other file over the entries still outstanding, matched as the page matches its own statement → { open: its lines not in the books, left: the entries it does not hold } */
 function bankOthersMatch(file, ledger) {
@@ -55,12 +58,25 @@ async function bankOthersRead(file) {
     return null;
   }
 }
+/** the books' lines of the other statements' days that the page's own read does not hold; null when they cannot be read */
+async function bankOthersBooks(files) {
+  const from = files.map((file) => String(file.period_from).slice(0, 7) + '-01').sort()[0], to = String(BANK_PAGE.to || '').slice(0, 10);
+  try {
+    const reply = await bankSoLedger(BANK_PAGE.acct, { from, to }, from, to);
+    const held = new Set((BANK_PAGE.ledger || []).map((item) => item.entry_id));
+    return bankLedgerLines(reply).filter((item) => !held.has(item.entry_id));
+  } catch (failure) {
+    bkQuiet('bank-others-books', failure);
+    return null;
+  }
+}
 /** the other files read, then the difference and the page said again */
 async function bankOthersLoad(key, files) {
   const read = [];
   for (const file of files) read.push(await bankOthersRead(file));
+  const books = await bankOthersBooks(files);
   if (BANK_OTHERS.key !== key) return; /* another statement is on the page by now */
-  Object.assign(BANK_OTHERS, { files: read.filter(Boolean), complete: read.every(Boolean) });
+  Object.assign(BANK_OTHERS, { files: read.filter(Boolean), books: books || [], complete: read.every(Boolean) && !!books });
   bankBrs();
   bankPaint();
 }
@@ -72,7 +88,7 @@ function bankOthers() {
   BANK_OTHERS.match = bankOthersMatch;
   const files = bankOthersFiles(), key = [BANK_PAGE.acct, typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : '', files.map((file) => [file.id, file.open_lines].join(':')).join(), Object.keys(pairing.posted || {}).length].join('|');
   if (key !== BANK_OTHERS.key) {
-    Object.assign(BANK_OTHERS, { key, files: [], complete: !files.length });
+    Object.assign(BANK_OTHERS, { key, files: [], books: [], complete: !files.length });
     if (files.length) bankOthersLoad(key, files);
   }
   return BANK_OTHERS;

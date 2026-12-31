@@ -54,6 +54,11 @@ test('a line another statement holds that is already in the books by hand is not
   const files = three().concat(file([line('2026-12-30', 5000, 0, 'BY HAND')], 'four'));
   assert.strictEqual(difference(files, posted.concat(hand), 1550 - 5000, 12460 - 5000), 0);
 });
+test('entered by hand before the days of the statement on the page, read with the other statements', () => {
+  const hand = { id: 'h', date: '2026-12-29', entry_no: 'H1', dr_minor: 0, cr_minor: 5000 };
+  const files = three().concat(file([line('2026-12-29', 5000, 0, 'BY HAND')], 'four'));
+  assert.strictEqual(difference(files, posted, 1550 - 5000, 12460 - 5000, { books: [hand] }), 0);
+});
 test('the same line in two files is counted once', () => {
   assert.strictEqual(difference(three().concat(three()[2])), 0);
 });
