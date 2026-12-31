@@ -68,6 +68,11 @@ const facts = (p) => p.evaluate(() => {
     const name = which + (byHand ? '-entry' : '') + '-' + size[0];
     const { ctx, p } = await open(run, size, which, byHand);
     const seen = await facts(p);
+    console.log('   probe ' + await p.evaluate(async () => {
+      const data = typeof BKST !== 'undefined' ? BKST.data : null, engine = bkshEngine(), raw = BANK_PAGE.parsedRaw;
+      const run = raw ? await bankOverlapRun(raw, 'f2.csv') : null;
+      return JSON.stringify({ kept: data ? (data.files || []).map((f) => f.id) : null, hubKept: data ? bkhKept(data).map((f) => f.id) : null, accounts: data ? (data.accounts || []).map((a) => a.code) : null, acct: BANK_PAGE.acct, period: typeof bkstPeriod === 'function' && raw ? bkstPeriod(raw) : null, fp: !!(engine && engine.project && engine.project.fingerprintOf), words: run && run.words, dropped: run && run.parsed.overlap_dropped, was: BANK_PAGE.overlapWords });
+    }));
     console.log('   ' + name + ' ' + JSON.stringify(seen));
     await p.screenshot({ path: path.join(K.SHOTS, 'twice-' + name + '.png'), fullPage: true });
     run.ok(name, /also stands in the statement/.test(seen.same) && seen.wide <= 0, 'the page says the second is not offered: ' + (seen.same || 'nothing said'));
