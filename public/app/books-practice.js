@@ -492,7 +492,7 @@
   }
   /** l16 W5: a login known to be a firm (hint 1) whose practice read failed (429 / 5xx / no answer): a calm frame with a retry, never the shop Home. An unknown login keeps hold-then-decide. */
   function drawFailed() {
-    dropWaiting();
+    practiceKit.practiceState.paint = drawFailed; dropWaiting(); /* kept here, so it is drawn later only where it was meant to be drawn now */
     var areas = anchor();
     if (!areas || root.document.getElementById('bp_failed')) return;
     var failedBox = root.document.createElement('section');
@@ -521,7 +521,7 @@
   /** how many clients the firm has: the server's total (a number at least the rows in hand), else the rows */
   function clientCount(data) { var rows = data.clients.length, total = data && data.total; return typeof total === 'number' && isFinite(total) && total >= rows ? total : rows; } practiceKit.clientCount = clientCount;
   function emptyFirm(answer) { return !!answer && !!answer.clients && !answer.clients.length && (meSays === true || (meSays === undefined && hintRaw() === '1')); }
-  function newLogin() { var st = practiceKit.practiceState; st.gaveUp = false; st.failedFirm = false; meSays = undefined; if (settleIsDone) newSettle(); markFirm(); if (!holding && hintRaw() !== '0' && !st.retrying) hold(); st.retrying = false; } /* a token not read yet (load, or an in-page sign-in): its own settle, not the last user's firm look, the page-load hold */
+  function newLogin() { var st = practiceKit.practiceState; st.gaveUp = false; st.failedFirm = false; st.paint = null; meSays = undefined; if (settleIsDone) newSettle(); markFirm(); if (!holding && hintRaw() !== '0' && !st.retrying) hold(); st.retrying = false; } /* a token not read yet (load, or an in-page sign-in): its own settle, not the last user's firm look, the page-load hold */
   function tick() {
     var tokenNow = token();
     if (!tokenNow) return;
@@ -535,7 +535,7 @@
         if (answer && answer.failed === true) return failedRead(answer.status, answer.error);
         if (emptyFirm(answer)) answer.practice_empty = true; /* W15: a firm's employee who holds no client yet is still on the practice (its own empty screen), never the shop Home */
         if (!answer || !answer.clients || (!answer.clients.length && !answer.practice_empty)) { hint(false); return settle(); }
-        practiceKit.practiceState.data = answer;
+        practiceKit.practiceState.data = answer; practiceKit.practiceState.paint = draw;
         dropById('bp_failed'); /* an answer after the failed line: the practice replaces it */
         hint(answer.own_trade === false);
         markFirm();
@@ -546,7 +546,7 @@
       }, function (failure) { if (root.cbQuiet) root.cbQuiet('practice:read', failure); if (mine()) failedRead(0); });
       /* a read that never answers is a failed read too (the 25 s hang): the frame, not the shop Home */
       root.setTimeout(function () { if (practiceKit.practiceState.token === tokenNow && practiceKit.practiceState.pending && !practiceKit.practiceState.data && !practiceKit.practiceState.failedFirm) failedRead(0); }, SETTLE_CEILING);
-    } else if (practiceKit.practiceState.data && !root.document.getElementById('bp_practice')) draw();
+    } else if (practiceKit.practiceState.paint && !root.document.getElementById('bp_practice')) practiceKit.practiceState.paint();
     else if (practiceKit.practiceState.pending && !practiceKit.practiceState.data && (holding || Date.now() - practiceKit.practiceState.since > 800) && !practiceKit.practiceState.gaveUp) drawWaiting();
   }
   function start() {
