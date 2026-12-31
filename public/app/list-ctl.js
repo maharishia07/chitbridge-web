@@ -2214,11 +2214,8 @@ ctx.items = itemsOf(inst, ctx.m.rows);
     return !!(item.num || item.money || item.type === 'num' || item.type === 'money' || item.pin === 'end');
   }
   /** the sort arrow of a heading: ▼ when sorted descending, ▲ ascending, ⇅ when it is not the sort */
-  function sortArrow(sorted, sortState, list) {
-    var ownMark = list && list.o && list.o.sortMark; /* a page with one mark for every heading (CBPageTop.sortMark) */
-    if (ownMark) return ownMark(sorted ? sortState.dir : 0);
-    if (!sorted) return '⇅';
-    return sortState.dir === -1 ? '▼' : '▲';
+  function sortArrow(sorted, st, list) {
+    var own = list && list.o && list.o.sortMark; return own ? own(sorted ? st.dir : 0) : sorted ? (st.dir === -1 ? '▼' : '▲') : '⇅'; /* a page with one mark for every heading (CBPageTop.sortMark) */
   }
   /** one column heading cell: its label, its sort button (inert while loading) and its filter and resize handles */
   function headerCellHTML(item, sortState, plainHead, list) {
