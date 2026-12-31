@@ -16,6 +16,11 @@ const bsetOwner = () => bsetOn() && CBMay.of(BSET_KEY).ok;
 const BSET = { rows: [], books: false, shown: {}, busy: false, ref: '' };
 const BSET_KINDS = [['current', 'Everyday (current) account'], ['savings', 'Savings account'], ['overdraft', 'Overdraft or cash credit'], ['other', 'Another kind']];
 const bsetKindWords = (kind) => tx((BSET_KINDS.find((item) => item[0] === kind) || ['', 'Not given'])[1]);
+/** the server's own sentence for a refusal of this page's acts (a 4xx says what to do); else the page's words */
+const bsetSaid = (failure, words) => {
+  const data = (failure && failure.data) || {};
+  return cbRefusalSaid(failure, (failure && failure.status >= 400 && failure.status < 500 && (data.detail || data.message || failure.message)) || words);
+};
 const bsetStatus = (row) => (row.retired_on ? txf('Retired {day}', { day: row.retired_on }) : row.main ? tx('Main') : tx('In use'));
 /** the number fields of this shop's country: the branch code as its pack names it, or an IBAN where the number is one */
 function bsetCountryFields() {
@@ -116,7 +121,7 @@ async function bsetSave() {
   } catch (failure) {
     BSET.busy = false;
     if (button) button.disabled = false;
-    bsetSay(cbRefusalSaid(failure, tx('Could not be saved. Nothing was changed; try again.')));
+    bsetSay(bsetSaid(failure, tx('Could not be saved. Nothing was changed; try again.')));
   }
 }
 const bsetChange = (ref) => bsetForm(ref);
@@ -127,7 +132,7 @@ function bsetAct(button, key, ref, ask, done) {
       const answer = await api(key, { params: { ref } });
       toast(done(answer));
     } catch (failure) {
-      toast(cbRefusalSaid(failure, tx('Could not be saved. Nothing was changed; try again.')));
+      toast(bsetSaid(failure, tx('Could not be saved. Nothing was changed; try again.')));
     }
     bsetPaint();
   }, { key: key + ref, confirm: ask });
@@ -143,6 +148,6 @@ async function bsetShow(ref) {
     const row = ((answer && answer.accounts) || []).find((item) => item.ref === ref);
     if (row) toast(row.name + ': ' + row.number);
   } catch (failure) {
-    toast(cbRefusalSaid(failure, tx('Could not be read')));
+    toast(bsetSaid(failure, tx('Could not be read')));
   }
 }
