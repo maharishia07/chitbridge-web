@@ -124,12 +124,20 @@ function bnoNoBoxWords(item) {
 }
 /** could a Yes post this line: all it asks beyond the press is the paper, which a rule's own posting does not ask either */
 const bnoNearCan = (item) => bnoCanPost(Object.assign({}, item, { needs: item.needs === 'tax_invoice' ? null : item.needs, blockers: (item.blockers || []).filter((code) => code !== 'tax_invoice') }));
-/** a line over its rule's "up to": the reason, and the one press that posts it as it is filled in; '' for any other line, and for one an open bill holds */
+/** the near answer of a line filled in from above its rule's "up to"; null for every other line */
+const bnoNearOf = (item) => (item && item.rule === 'learned' && bnoMarked(item) ? CBBankNear.of(item.line, bkbRules(), bkwAccount()) : null);
+const bnoYesHtml = (item) => (bnoNearCan(item) && !bkbReadOnly() ? '<div><button type="button" data-cbsid="CMP005" class="btn" data-bno-yes="' + bkbE(item.key) + '" data-testid="bno-yes">' + bkbE(tx('Yes')) + '</button></div>' : '');
+/** under an open line: the near reason, with its Yes while the box's own Post waits for the paper; else the held rule's note once Post is ready */
+function bnoBoxCheckHtml(item, ready) {
+  const near = bnoNearOf(item);
+  if (!near) return ready ? bnoRuleCheckHtml(item) : '';
+  return '<p class="bno-why" data-testid="bno-rule-check">' + bkbE(near.words) + '</p>' + (ready ? '' : bnoYesHtml(item));
+}
+/** under a shut line: the reason, and the one press that posts it as it is filled in; '' for any other line, and for one an open bill holds */
 function bnoNearNotes(row) {
-  const item = row.item, near = item && item.rule === 'learned' && bnoMarked(item) ? CBBankNear.of(item.line, bkbRules(), bkwAccount()) : null;
+  const item = row.item, near = bnoNearOf(item);
   if (!near || (bkrsWaitOf(row) || {}).reason === 'RULE_WAIT_OPEN_BILL') return '';
-  const press = bnoNearCan(item) && !bkbReadOnly() ? '<div><button type="button" data-cbsid="CMP005" class="btn" data-bno-yes="' + bkbE(item.key) + '" data-testid="bno-yes">' + bkbE(tx('Yes')) + '</button></div>' : '';
-  return '<div class="bno-why" data-testid="bno-why">' + bkbE(near.words) + '</div>' + press;
+  return '<div class="bno-why" data-testid="bno-why">' + bkbE(near.words) + '</div>' + bnoYesHtml(item);
 }
 /** the Yes: where the paper would be asked the line posts as a rule posts it (the credit waits until the invoice is confirmed), then the one post of a line */
 function bnoNearYes(key) {
