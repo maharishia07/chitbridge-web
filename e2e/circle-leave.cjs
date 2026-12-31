@@ -273,7 +273,7 @@ W.run('circle-leave', Object.assign(async (w) => {
   });
   await page.setViewportSize({ width: 1200, height: 800 }).catch(() => {});
   await area('books-entry-sheet', {
-    open: async () => { await go('/accounts.html#todo'); await page.evaluate(() => { location.hash = '#daybook'; }); await page.waitForTimeout(1200); await page.locator('[data-testid=db-add]').first().click({ timeout: 8000 }); await page.waitForTimeout(700); await page.evaluate(() => { const b = document.querySelector('[data-testid=en-event-expense]'); if (b) b.click(); }); await page.waitForTimeout(900); },
+    open: async () => { await go('/accounts.html#todo'); await page.evaluate(() => { location.hash = '#daybook'; }); await page.waitForTimeout(1200); await page.locator('[data-testid=db-add]').first().click({ timeout: 8000 }); await page.waitForTimeout(700); await page.evaluate(() => { const back = document.querySelector('[data-testid=en-back]'); if (back) back.click(); const b = document.querySelector('[data-testid=en-event-expense]'); if (b) b.click(); }); /* "+ Entry" opens two lines at once; Back shows the tiles */ await page.waitForTimeout(900); },
     type: async () => { const s = first('#entrysheet select'); const cur = await s.inputValue(); await s.focus(); for (let k = 0; k < 4 && (await s.inputValue()) === cur; k++) await page.keyboard.press('ArrowDown'); return 'the entry sheet, first choice box (chosen with the keyboard)'; },
     read: async () => { const v = await first('#entrysheet select').inputValue({ timeout: 3000 }).catch(() => ''); return v ? MARK + v : ''; },
     exits: ['back', 'reload'], exits_: {},

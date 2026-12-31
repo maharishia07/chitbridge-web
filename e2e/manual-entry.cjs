@@ -171,6 +171,8 @@ async function route(S, r) {
   const settled = (p) => p.waitForFunction(() => !!(window.EN && window.EN.pv && !window.EN.pvBusy));
   const saveOn = (p) => p.waitForSelector('[data-testid="en-save"]:not([disabled])');
   const stray = async (p) => !/\[object|undefined|NaN/.test(await p.evaluate(() => document.getElementById('en_body').innerText));
+  /* "+ Entry" opens the journal's two lines at once; Back from them shows the tiles of every kind */
+  const grid = async (p) => { await t(p, 'db-add').click(); await t(p, 'en-back').click(); };
   /* fill whatever the event asks, the way a person would: only the fields the event lists */
   async function answerAll(p, ev) {
     for (const f of ev.fields) {
@@ -206,7 +208,7 @@ async function route(S, r) {
   {
     const S = standIn(); const { ctx, p } = await open(S);
     ok(await t(p, 'db-add').isVisible(), 'the ＋ Entry is on the Day book');
-    await t(p, 'db-add').click(); await p.waitForSelector('[data-testid^="en-event-"]');
+    await grid(p); await p.waitForSelector('[data-testid^="en-event-"]');
     const ids = await p.$$eval('[data-testid^="en-event-"]', (e) => e.map((x) => x.getAttribute('data-testid').slice(9)));
     ok(JSON.stringify(ids) === JSON.stringify(OFFERED.map((e) => e.kind)), 'the grid is the server\'s events (those the sheet can preview and save), Write a journal LAST: ' + ids.join(' · '));
     ok(!ids.includes('asset'), 'an event with a route of its own (Bought an asset) is not on this sheet');
@@ -219,7 +221,7 @@ async function route(S, r) {
     /* ── 2 · each event ends at the preview, the one save door is called once ── */
     await t(p, 'en-close').click();
     for (const ev of OFFERED.filter((e) => e.kind !== 'journal')) {
-      await t(p, 'db-add').click(); await p.waitForSelector('[data-testid="en-event-' + ev.kind + '"]');
+      await grid(p); await p.waitForSelector('[data-testid="en-event-' + ev.kind + '"]');
       await flow(p, ev, { shot: ev.kind === 'expense', tag: 'laptop' });
       const rows = await p.$$eval('[data-testid^="en-pline-"]', (e) => e.map((x) => x.innerText));
       ok(rows.length === 2 && rows.every((r) => /\d{4}/.test(r)), ev.kind + ': the preview shows two lines, each with its code and ledger (' + rows.length + ')');
@@ -243,7 +245,7 @@ async function route(S, r) {
     ok(!S.calls.some((c) => /localhost:3000|:7351/.test(c)), 'nothing left the stand-in');
 
     /* ── 8 · a warning has its fix ── */
-    S.flag = true; await t(p, 'db-add').click(); await flow(p, EVENTS[0], {});
+    S.flag = true; await grid(p); await flow(p, EVENTS[0], {});
     const w = await p.$$eval('[data-testid^="en-warning-"]', (e) => e.map((x) => !!x.querySelector('button')));
     ok(w.length === 1 && w.every(Boolean), 'a GST warning is shown and it has its fix button');
     await t(p, 'en-wfix-FLAG0').click(); await t(p, 'enx').waitFor();
@@ -255,7 +257,7 @@ async function route(S, r) {
   /* ── 3 · not balanced → Save off ── */
   {
     const S = standIn(); S.skew = true; const { ctx, p } = await open(S);
-    await t(p, 'db-add').click(); await flow(p, EVENTS[6], {});
+    await grid(p); await flow(p, EVENTS[6], {});
     ok(await t(p, 'en-unbalanced').count() === 1 && await t(p, 'en-save').isDisabled(), 'unbalanced: the server says so and Save is OFF');
     ok(await t(p, 'en-fix-R0').count() === 1, 'the refusal has its fix button');
     await t(p, 'en-save').click({ force: true, timeout: 1500 }).catch(() => {});
@@ -265,13 +267,13 @@ async function route(S, r) {
   /* the server may say "not balanced" WITHOUT a refusal, or refuse a balanced journal: either one alone keeps Save off */
   {
     const S = standIn(); S.skew = true; S.quiet = true; const { ctx, p } = await open(S);
-    await t(p, 'db-add').click(); await flow(p, EVENTS[6], {});
+    await grid(p); await flow(p, EVENTS[6], {});
     ok(await t(p, 'en-unbalanced').count() === 1 && await t(p, 'en-save').isDisabled(), 'unbalanced with no refusal named: Save is still OFF');
     await ctx.close();
   }
   {
     const S = standIn(); S.refuse = true; const { ctx, p } = await open(S);
-    await t(p, 'db-add').click(); await flow(p, EVENTS[6], {});
+    await grid(p); await flow(p, EVENTS[6], {});
     ok(await t(p, 'en-balanced').count() === 1 && await t(p, 'en-save').isDisabled() && await t(p, 'en-fix-R0').count() === 1, 'balanced but refused: Save is OFF and the refusal has its fix button');
     await ctx.close();
   }
@@ -279,7 +281,7 @@ async function route(S, r) {
   /* ── 4 · locked month ── */
   {
     const S = standIn(); const { ctx, p } = await open(S);
-    await t(p, 'db-add').click(); await t(p, 'en-event-capital').click(); await t(p, 'enx').waitFor();
+    await grid(p); await t(p, 'en-event-capital').click(); await t(p, 'enx').waitFor();
     await typed(t(p, 'en-f-amount'), '500'); await t(p, 'en-f-into').selectOption('cash'); await fillDate(t(p, 'en-f-date'), '2020-01-15');
     await t(p, 'en-refusal-PERIOD_LOCKED').first().waitFor(); await settled(p);
     ok(await t(p, 'en-save').isDisabled(), 'a locked month is refused as soon as the date is picked (Save is off)');
@@ -294,7 +296,7 @@ async function route(S, r) {
   /* the date picked before the last answer: the refusal stands under the date box, and goes with the date it was about */
   {
     const S = standIn(); const { ctx, p } = await open(S);
-    await t(p, 'db-add').click(); await t(p, 'en-event-capital').click(); await t(p, 'enx').waitFor();
+    await grid(p); await t(p, 'en-event-capital').click(); await t(p, 'enx').waitFor();
     await typed(t(p, 'en-f-amount'), '500'); await fillDate(t(p, 'en-f-date'), '2020-01-15');
     await t(p, 'en-refusal-PERIOD_LOCKED').waitFor();
     ok(await t(p, 'en-save').isDisabled(), 'the locked date is refused before every question is answered, Save off');
@@ -312,7 +314,7 @@ async function route(S, r) {
     const hold = () => { S.hold = new Promise((z) => { go = () => { S.hold = null; z(); }; }); };
     const landed = () => p.evaluate(() => window.EN.q);   /* every question asked so far has been answered */
     const off = async () => await t(p, 'en-save').isDisabled() && await p.locator('[data-testid^="en-pline-"]').count() === 0;
-    await t(p, 'db-add').click(); await t(p, 'en-event-expense').click(); await t(p, 'enx').waitFor();
+    await grid(p); await t(p, 'en-event-expense').click(); await t(p, 'enx').waitFor();
     await t(p, 'en-f-class').selectOption('rent'); await typed(t(p, 'en-f-amount'), '1500');
     hold(); await t(p, 'en-f-paid_from').selectOption('cash'); await t(p, 'en-f-paid_from').selectOption('');
     go(); await landed();
@@ -333,13 +335,13 @@ async function route(S, r) {
   /* ── 5 · double tap posts once ── */
   {
     const S = standIn(); S.delay = 500; const { ctx, p } = await open(S);
-    await t(p, 'db-add').click(); await flow(p, EVENTS[1], {});
+    await grid(p); await flow(p, EVENTS[1], {});
     /* two taps in the same instant — the button's own disabling must not be the only thing standing in the way */
     await p.evaluate(() => { const b = document.querySelector('[data-testid="en-save"]'); b.click(); b.click(); }); await t(p, 'en-saved').waitFor();
     ok(S.saves.length === 1, 'a double tap on Save posted once (' + S.saves.length + ')');
     /* a failed save says so, and Try again posts with the SAME client_ref */
     await t(p, 'en-done').click();
-    S.failSave = true; S.delay = 0; await t(p, 'db-add').click(); await flow(p, EVENTS[1], {});
+    S.failSave = true; S.delay = 0; await grid(p); await flow(p, EVENTS[1], {});
     await t(p, 'en-save').click(); await t(p, 'en-refusal-SAVE').waitFor();
     ok(/Could not|Server|try/i.test(await t(p, 'en-refusal-SAVE').innerText()) && await t(p, 'en-fix-SAVE').count() === 1, 'a failed save is said in plain words with Try again');
     S.failSave = false; await t(p, 'en-fix-SAVE').click(); await p.waitForSelector('[data-testid="en-save"]:not([disabled])'); await t(p, 'en-save').click(); await t(p, 'en-saved').waitFor();
@@ -351,7 +353,7 @@ async function route(S, r) {
   /* ── 6 · Write a journal ── */
   {
     const S = standIn(); const { ctx, p } = await open(S);
-    await t(p, 'db-add').click(); await t(p, 'en-event-journal').click(); await t(p, 'enx').waitFor();
+    await grid(p); await t(p, 'en-event-journal').click(); await t(p, 'enx').waitFor();
     ok(await t(p, 'en-save').isDisabled(), 'journal: Save is off until every line has a ledger and an amount');
     await t(p, 'en-line-code-0').selectOption('6090'); await typed(t(p, 'en-line-dr-0'), '250');
     await t(p, 'en-line-code-1').selectOption('1500'); await typed(t(p, 'en-line-cr-1'), '250');
@@ -396,7 +398,7 @@ async function route(S, r) {
   {
     const S = standIn(); const { ctx, p } = await open(S, { viewport: { width: 390, height: 844 } });
     let w = await sw(p); ok(w.sw === 390, 'phone: the Day book itself is 390 px (' + w.sw + ')');
-    await t(p, 'db-add').click(); await p.waitForSelector('[data-testid^="en-event-"]'); await p.waitForTimeout(150);
+    await grid(p); await p.waitForSelector('[data-testid^="en-event-"]'); await p.waitForTimeout(150);
     w = await sw(p); ok(w.sw === 390 && w.dlg <= w.dcw + 1, 'phone: the grid, scrollWidth === 390 (' + w.sw + ', sheet body ' + w.dlg + '/' + w.dcw + ')');
     ok(await p.$$eval('[data-testid^="en-event-"]', (e) => e.every((x) => x.getBoundingClientRect().height >= 44 && x.getBoundingClientRect().right <= 390)), 'phone: every tile is a 44 px+ target inside the screen');
     await shot(p, 'grid', 'phone');
@@ -410,7 +412,7 @@ async function route(S, r) {
     await shot(p, 'preview', 'phone');
     await t(p, 'en-save').click(); await t(p, 'en-saved').waitFor(); w = await sw(p); ok(w.sw === 390, 'phone: saved, scrollWidth === 390'); await shot(p, 'saved', 'phone');
     await t(p, 'en-done').click();
-    await t(p, 'db-add').click(); await t(p, 'en-event-journal').click(); await t(p, 'enx').waitFor();
+    await grid(p); await t(p, 'en-event-journal').click(); await t(p, 'enx').waitFor();
     await t(p, 'en-line-add').click(); w = await sw(p); ok(w.sw === 390 && w.dlg <= w.dcw + 1, 'phone: the journal lines, scrollWidth === 390 (' + w.sw + ')'); await shot(p, 'journal', 'phone');
     ok(!/accounting|books of account/i.test(await p.evaluate(() => document.body.innerText)), 'phone: "accounting" appears nowhere');
     await ctx.close();

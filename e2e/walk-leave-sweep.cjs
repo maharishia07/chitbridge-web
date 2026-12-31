@@ -58,7 +58,7 @@ const FIX = {
 const UNITS = [
   { id: 'fixture-right', code: 'FIX-RIGHT', fixture: 'right', open: async (p) => { await p.click('#o'); }, field: '#f', closeSel: '#x', menuSel: null, expect: 'asked-or-kept' },
   { id: 'fixture-silent', code: 'FIX-SILENT', fixture: 'silent', open: async (p) => { await p.click('#o'); }, field: '#f', closeSel: '#x', menuSel: null, expect: 'dropped' },
-  { id: 'daybook-entry', code: 'SCR022', page: 'daybook', open: async (p) => { await p.click('[data-testid="db-add"]'); await p.waitForSelector('#entrysheet[open]', { timeout: 8000 }); await p.click('#entrysheet [data-testid^="en-event-"]'); await p.waitForSelector('#entrysheet input:not([type=hidden]):not([type=file])', { timeout: 8000 }); },
+  { id: 'daybook-entry', code: 'SCR022', page: 'daybook', open: async (p) => { await p.click('[data-testid="db-add"]'); await p.waitForSelector('#entrysheet[open]', { timeout: 8000 }); await p.click('#entrysheet [data-testid="en-back"]'); /* "+ Entry" opens two lines at once; Back shows the tiles */ await p.click('#entrysheet [data-testid^="en-event-"]'); await p.waitForSelector('#entrysheet input:not([type=hidden]):not([type=file])', { timeout: 8000 }); },
     field: '#entrysheet input:not([type=hidden]):not([type=file])', closeSel: '[data-testid="en-close"]', menuText: 'Trial balance' },
   { id: 'receive-popup', code: 'CMP042', page: 'receivables', open: async (p) => { await p.waitForFunction(() => typeof payOpen === 'function', null, { timeout: 8000 }); await p.evaluate(() => payOpen('customer', 'pid-1', 'Test Party')); await p.waitForSelector('#pay_ref', { timeout: 8000 }); },
     field: '#pay_ref', closeSel: '[data-pop="POP090"] [aria-label="Close"], #acc_sheet .mx', menuText: 'Trial balance' },
