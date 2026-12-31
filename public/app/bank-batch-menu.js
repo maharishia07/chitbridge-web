@@ -49,10 +49,11 @@ if (typeof EP !== 'undefined') Object.assign(EP, {
   }
   /** Bank settings: the server names the key only while the part is on, never a switch of this page's own */
   root.bsetOn = () => typeof CBMay !== 'undefined' && ![CBMay.WAITING, CB_MAY_FAILED].includes(CBMay.of('POST /bank-accounts').why);
-  /** the parts of the menu that are on by the server's word, asked once the page is up, on whichever page it is */
+  /** the parts of the menu that are on by the server's word, asked once the page is up, on whichever page it is. A seat the page already knows the server would refuse is not asked (books-acting: a tab it does not open, a seat that only reads) */
   function askParts() {
-    if (typeof CBMay !== 'undefined') CBMay.read('bank').then(() => root.bsetOn() && repaint());
-    return BBAT.ask();
+    var seat = root.CBBooksActing || { hides: () => false, seatRefusal: () => '' };
+    if (typeof CBMay !== 'undefined' && !seat.hides('banksettings')) CBMay.read('bank').then(() => root.bsetOn() && repaint());
+    return seat.seatRefusal() ? undefined : BBAT.ask();
   }
   root.BBAT = BBAT;
   /** the menu entry is left out until the server says batch upload is on */
