@@ -1,5 +1,5 @@
 /* e2e/lib/rule-form.cjs — the dropdowns of the bank rule form (the one dropdown, top-row.js; keys bkw_post, bkw_tax), for the walks that fill the form.
- * CALLED BY e2e/walk-bank-written-rules.cjs · e2e/walk-bank-written-rules-live.cjs · e2e/walk-bank-flow-rules-live.cjs · e2e/walk-bank-leave.cjs */
+ * CALLED BY e2e/walk-bank-written-rules.cjs · e2e/walk-bank-rules-page.cjs ·e2e/walk-bank-written-rules-live.cjs · e2e/walk-bank-flow-rules-live.cjs · e2e/walk-bank-leave.cjs */
 'use strict';
 const items = (page, key) => page.locator('[data-cbtr-menu="' + key + '"] [data-cbtr-pick]');
 
