@@ -147,7 +147,6 @@ async function bkrpRun() {
   const pairing = typeof bkshPairing === 'function' ? bkshPairing(BANK_PAGE.parsed.lines) : {};
   const lines = bkrpLines(pairing);
   if (!lines.length) return;
-  const before = Object.keys(pairing.posted || {}).length;
   const done = await bkrpSend(lines, pairing.line_refs.filter(Boolean).slice(0, 2000));
   const earlier = BANK_PAGE.ruleRun && BANK_PAGE.ruleRun.key === bkshKey() ? BANK_PAGE.ruleRun.posted : []; /* a later run over the same statement posts nothing more: the names stay */
   BANK_PAGE.ruleRun = { key: bkshKey(), posted: earlier.concat(done.posted), waits: done.waits };
@@ -155,7 +154,7 @@ async function bkrpRun() {
   done.unread = fresh ? '' : tx('Your rules posted, and the page could not be read again: reload it to see the lines and the balance as they are now.');
   const adding = typeof BANK_ADD !== 'undefined' && !!BANK_ADD.on, oneScreen = adding || (typeof bnoAt === 'function' && !!bnoAt());
   if (!oneScreen) bkrpSay(done, lines); /* the older page's own note; the one-screen page says it on each line, never where nobody sees it */
-  done.counts = await bkrsCounts(done, before);
+  done.counts = await bkrsCounts(done);
   if (typeof bnoAt === 'function' && bnoAt()) { BANK_ONE.postedKey = ''; bnoAgain(); }
   if (done.posted.length || done.refused) await bkrsShow(done, lines, done.counts, adding ? bankAddDone : null);
   return done;
