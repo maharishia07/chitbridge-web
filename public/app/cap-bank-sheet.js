@@ -397,8 +397,8 @@ function bkshKeyOfRow(row) {
 /** the sheet made ready: the shop's tax registration, the books' answers, the controller for this statement, the gap read, the baseline the page follows from */
 async function bkshPrime() {
   if (!bkbBound() || !bkshReady()) return;
-  const tax = BKSH.taxRegistered === null || BKSH.taxRegistered === 'unread' ? bkshRegistered().then((said) => { BKSH.taxRegistered = said; }) : null;
-  BKSH.answersSaid = (await Promise.all([bkshReadMonths(), bkaLoad(), tax]))[1]; bkshFollowRegistration(); /* the first words say when the books' answers could not be read */
+  const taxRead = BKSH.taxRegistered === null || BKSH.taxRegistered === 'unread' ? bkshRegistered().then((said) => { BKSH.taxRegistered = said; }) : null;
+  BKSH.answersSaid = (await Promise.all([bkshReadMonths(), bkaLoad(), taxRead]))[1]; bkshFollowRegistration(); /* the first words say when the books' answers could not be read */
   if (!BKSH.ctl || BKSH.key !== bkshKey()) {
     BKSH.ctl = bkshController(); BKSH.key = bkshKey();
     BKSH.said = bkshLoadStatement();
