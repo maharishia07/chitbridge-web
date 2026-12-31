@@ -33,7 +33,7 @@ const preview = (body) => {
 const READS = {
   '/api/entities/me': () => ({ entity: { display_name: 'Fixture Shop', currency_code: 'AUD', country_code: 'AU', ledger_on: true } }),
   '/api/governance/country-setup': () => ({ country: 'AU', asked: {}, tax: { registered: true } }),
-  '/api/books/health': () => books.health(),
+  '/api/books/health': () => Object.assign(books.health(), { currency: 'AUD', country: { country: { code: 'AU' } } }),
   '/api/books/todo': () => [],
   '/api/books/periods': () => books.periods([]),
   '/api/books/accounts': () => ({ accounts: ACCOUNTS }),
@@ -58,6 +58,7 @@ const walk = async (w) => {
   await ctx.route('**/api/**', answer(S));
   await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', s); localStorage.setItem('cb_api_base', location.origin); } catch (_) {} }, JSON.stringify(Object.assign(JSON.parse(W.session('Fixture Owner', 'Fixture Shop')), { country: 'AU', currency: 'AUD' })));
   await page.setViewportSize({ width: 1138, height: 800 });
+  page.on('dialog', (ask) => ask.accept().catch(() => {})); /* the browser's "leave?" when a step leaves a rule half written */
   const rulesPage = async () => { await page.goto(base + '/accounts.html#bankrules'); await page.reload(); await page.waitForSelector(ROW, { timeout: 20000 }); };
   const shot = (name) => page.screenshot({ path: 'e2e/shots/' + name + '.png', fullPage: true });
   const open = async (name) => { await rowOf(page, name).click(); await page.waitForSelector(AMOUNT, { timeout: 8000 }); };
@@ -146,6 +147,9 @@ const walk = async (w) => {
   });
   await w.step('N2', 'the list on a phone stands inside the screen', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(base + '/accounts.html#bankrules'); /* a fresh rule: a name already in the rule is not offered again */
+    await page.reload();
+    await page.click('[data-testid="bkp-new"]', { timeout: 20000 });
     await page.locator('[data-testid="bkw-value1"]').pressSequentially('we');
     await page.waitForSelector('[data-testid="bkw-suggest"]', { timeout: 8000 }).catch(() => {});
     const box = await page.locator('[data-testid="bkw-suggest"]').boundingBox();
