@@ -60,6 +60,7 @@
     var lines = EN.lines.filter(function (line) { return line.code || line.amt; }).map(function (line) {
       var out = { code: line.code };
       if (line.amt) out[line.side === 'cr' ? 'cr_minor' : 'dr_minor'] = bkMoneyMinor(line.amt);
+      if (line.note && line.note.trim()) out.note = line.note.trim(); /* the line's description, as the posting sends it (cap-entry-preview.js) */
       return out;
     });
     return storeBody(clearing({ narration: EN.v.narration || '', date: EN.v.date || '', lines: lines }));
