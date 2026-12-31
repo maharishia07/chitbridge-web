@@ -82,7 +82,7 @@ const facts = (p) => p.evaluate(() => {
   const text = all ? all.innerText.replace(/\s+/g, ' ') : '';
   const once = /Difference once posted (-?[\d,.]+[^A-Z]*?(?:agrees|does not agree))/.exec(text);
   const said = document.querySelector('[data-testid="bno-said"]');
-  return { once: once ? once[1].trim() : '', other: (/[\d,.]+ is on the other statement[^▸]{0,60}/.exec(text) || [''])[0], unexplained: (/[\d,.]+ unexplained[^▸]{0,60}/.exec(text) || [''])[0], said: said ? said.textContent.trim() : '' };
+  return { once: once ? once[1].trim() : '', other: (/-?[\d,.]+ (?:money out )?is on the other statement[^▸]{0,60}/.exec(text) || [''])[0], unexplained: (/[\d,.]+ unexplained[^▸]{0,60}/.exec(text) || [''])[0], said: said ? said.textContent.trim() : '' };
 });
 const settle = async (p) => { await p.waitForTimeout(2500); await K.settle(p); };
 const good = (seen) => /^0\.00.*agrees/.test(seen.once) && !/does not/.test(seen.once) && !seen.unexplained;
@@ -95,7 +95,7 @@ const shot = (p, name) => p.screenshot({ path: path.join(K.SHOTS, 'after-' + nam
     { const { ctx, p, entries } = await ready(run, size);
       const before = await facts(p);
       await shot(p, '1-before-' + wide);
-      run.ok('before-' + wide, good(before) && !!before.other, 'the later statement, before posting: ' + JSON.stringify(before));
+      run.ok('before-' + wide, good(before) && /^47\.20 money out is on/.test(before.other),'the later statement, before posting: ' + JSON.stringify(before));
       await p.locator('.bno-row').filter({ hasText: 'CHARGES 3' }).first().click({ timeout: 5000 }).catch(() => {});
       await p.locator('[data-bno-post]:not([disabled]):visible').first().click({ timeout: 5000 }).catch((e) => console.log('   no press: ' + e.message.split('\n')[0]));
       await settle(p);
