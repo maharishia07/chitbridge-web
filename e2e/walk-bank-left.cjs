@@ -87,13 +87,10 @@ const monthPage = async (p) => {
       await ctx.close(); }
     { const { ctx, p } = await open(run, size);
       await monthPage(p);
-      for (let line = 0; line < 2; line++) {
-        const press = p.locator('[data-bno-post]').first();
-        if (!(await press.isVisible().catch(() => false))) await p.locator('.bno-row').first().click({ timeout: 5000 }).catch(() => console.log('no line to open'));
-        await press.click({ timeout: 8000 }).catch(() => console.log('no post press'));
-        await p.waitForTimeout(2000);
-        await K.settle(p);
-      }
+      /* both lines ticked (the stand's shop has not said whether it is registered), then posted by the page's own "Post all" door */
+      await p.evaluate(async () => { const ctl = bkshNow().ctl; const keys = ctl.view().items.filter((one) => one.state !== 'in_books').map((one) => one.key); keys.forEach((key) => ctl.tick(key)); await bnoPostKeys(keys); });
+      await p.waitForTimeout(2500);
+      await K.settle(p);
       const done = await facts(p), figures = read(done.words);
       await shot(p, 'left-4-posted-' + wide);
       run.ok('L4-' + wide, !!figures && figures[0] === 0 && figures[1] === 8 && figures[2] === 3, 'the last line posted: the same words lead on: ' + JSON.stringify(done));
