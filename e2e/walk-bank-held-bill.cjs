@@ -27,6 +27,9 @@ async function open(run, size, held) {
   await p.route(/\/api\/books\/payments\/preview/, (route) => json(route, { proposal: [Object.assign({ apply_minor: 0, mark: state.held ? MARK : null }, BILL)], warnings: [], currency: 'INR', bills_currency: 'INR' }));
   await p.route(/\/api\/books\/payments$/, (route) => { state.paid.push(route.request().postDataJSON()); return json(route, { ok: true, payment: {}, posted: { entry_no: 'PY/2026-27/000009', posting_date: '2026-09-07' } }); });
   await ctx.addInitScript(() => { window.CB_BANK_ONE = true; });
+  p.on('pageerror', (e) => console.log('PAGE ERROR ' + e.message));
+  p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('PAGE SAID ' + m.text().slice(0, 300)); });
+  p.on('request', (q) => { if (/\/api\/books\/(bank|payments)/.test(q.url())) console.log('ASKED ' + q.method() + ' ' + q.url().replace(/^.*\/api\//, '').slice(0, 120)); });
   await p.reload();
   return { ctx, p, state };
 }
