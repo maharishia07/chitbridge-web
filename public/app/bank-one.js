@@ -432,8 +432,10 @@ function bnoRowHtml(row, keys) {
 function bnoRowNotes(row) {
   const near = bnoNearNotes(row), why = bnoRuleWait(row) || bnoRowWhy(row);
   if (near) return bnoRuleBy(row) + near;
-  return bnoRuleMatch(row) + bnoRuleBy(row) + (why ? '<div class="bno-why" data-testid="bno-why">' + bkbE(why) + '</div>' : '');
+  return bnoRuleMatch(row) + bnoRuleBy(row) + (why ? '<div class="bno-why" data-testid="bno-why">' + bkbE(why) + '</div>' : '') + bnoAnswerPress(row, why);
 }
+/** a line that waits for a person carries its own press: the same press as the line itself (bnoLinePress opens it) */
+const bnoAnswerPress = (row, why) => (row.status === 'need' || why ? '<div><button type="button" data-cbsid="CMP005" class="btn" data-testid="bno-answer">' + bkbE(tx('Answer')) + '</button></div>' : '');
 /** the statement's own line of a row, as read now or as stored */
 function bnoLineOf(row) {
   return (row.item && row.item.line) || row.raw || {};
