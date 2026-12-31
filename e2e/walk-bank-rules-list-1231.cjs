@@ -96,6 +96,8 @@ const walk = async (w) => {
     await copy('WESTGATE FUEL');
     const text = tidy(await page.locator(COPY).innerText()), limit = await page.inputValue(COPY + ' [data-testid="bkw-limit"]'), steps = await page.locator(COPY + ' [data-testid="bkw-step"] input:not([type=hidden])').first().inputValue();
     const under = await page.evaluate(() => (document.querySelector('[data-testid="bkrcp"]').previousElementSibling || {}).innerText || '');
+    const loud = await page.locator(COPY + ' [data-testid="bkw-there"]').count(); /* nothing stands in the way until an untouched copy is saved */
+    if (loud) return { ok: false, saw: 'an untouched copy already says something stands in the way' };
     await shot('list-copy-1138');
     const tryOpen = page.locator(COPY + ' [data-testid="bkw-try-open"]'); /* an untouched copy is said to be the same, not to lose to its original */
     if (await tryOpen.count()) await tryOpen.click();

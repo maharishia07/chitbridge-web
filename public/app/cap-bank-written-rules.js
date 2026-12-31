@@ -447,7 +447,7 @@ async function bkwSave(told) {
 }
 /** whether the check against the other rules holds the save back; told: the person has just answered what it found */
 async function bkwStopped(told) {
-  if (told === true) return bkwTherePaint().length > 0;
+  if (told === true) return bkwTherePaint(true).length > 0;
   return (await bkwThereStops()) || bkwJoinAsks();
 }
 /** the form shuts; a rule for all clients asks its own question, else the save is said */
