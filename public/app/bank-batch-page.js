@@ -54,7 +54,7 @@ function bbatButton(row) {
   const button = (press, words) => '<button type="button" class="btn" data-cbsid="BKS056-B01" data-bbat="' + press + '" data-id="' + esc(row.id) + '" data-testid="bbat-' + press + '">' + esc(words) + '</button>';
   if (row.state === 'stopped') return '';
   if (row.state === 'finished') return row.wait > 0 ? button('answer', tx('Answer them')) : bbatSee(row);
-  if (!may) return '';
+  if (!may || row.steer === false) return ''; /* a firm steers only its own uploads: the server says which */
   return row.state === 'running' ? button('pause', tx('Pause')) : button('go', tx('Go on'));
 }
 
@@ -90,7 +90,7 @@ function bbatSays(row) {
 }
 
 /** "Stop this upload": for a paused one, or one with lines waiting (not in the accepted drawing) */
-const bbatStop = (row) => ((row.state === 'paused' || (row.state === 'finished' && row.wait > 0)) && !(typeof bkbReadOnly === 'function' && bkbReadOnly()) ? '<button type="button" class="btn" data-cbsid="BKS056-B01" data-bbat="stop" data-id="' + esc(row.id) + '" data-testid="bbat-stop">' + esc(tx('Stop this upload')) + '</button>' : '');
+const bbatStop = (row) => ((row.state === 'paused' || (row.state === 'finished' && row.wait > 0)) && row.steer !== false && !(typeof bkbReadOnly === 'function' && bkbReadOnly()) ? '<button type="button" class="btn" data-cbsid="BKS056-B01" data-bbat="stop" data-id="' + esc(row.id) + '" data-testid="bbat-stop">' + esc(tx('Stop this upload')) + '</button>' : '');
 
 /** why the waiting lines wait, in the server's own words */
 const bbatReasons = (row) => (row.wait ? '<ul class="bbat-why" data-testid="bbat-why">' + (row.reasons || []).map((one) => '<li><b>' + esc(bbatCount(one.lines)) + '</b> ' + esc(tx(one.why)) + '</li>').join('') + '</ul>' : '');
