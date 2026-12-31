@@ -427,13 +427,6 @@ function bnoRowNotes(row) {
   if (near) return bnoRuleBy(row) + near;
   return bnoRuleMatch(row) + bnoRuleBy(row) + (why ? '<div class="bno-why" data-testid="bno-why">' + bkbE(why) + '</div>' : '');
 }
-/** a line over its rule's "up to": the reason, and the one press that posts it as it is filled in; '' for any other line, and for one an open bill holds */
-function bnoNearNotes(row) {
-  const item = row.item, near = item && item.rule === 'learned' && bnoMarked(item) ? CBBankNear.of(item.line, bkbRules(), bkwAccount()) : null;
-  if (!near || (bkrsWaitOf(row) || {}).reason === 'RULE_WAIT_OPEN_BILL') return '';
-  const press = bnoCanPost(item) && !bkbReadOnly() ? '<div><button type="button" data-cbsid="CMP005" class="btn" data-bno-yes="' + bkbE(item.key) + '" data-testid="bno-yes">' + bkbE(tx('Yes')) + '</button></div>' : '';
-  return '<div class="bno-why" data-testid="bno-why">' + bkbE(near.words) + '</div>' + press;
-}
 /** the statement's own line of a row, as read now or as stored */
 function bnoLineOf(row) {
   return (row.item && row.item.line) || row.raw || {};

@@ -1,7 +1,7 @@
 /* app/bank-near-rule.js — a line over a rule's "up to": which rule would have taken it, so the line is filled in and waits for a person's yes. It never posts.
  * ID        BKS029
  * OWNS      CBBankNear: all(line, rules, account) · of(line, rules, account) · learned(line, rules, account) · words(limitMinor)
- * CALLED BY bank-preview-line.js (the rules a line is read by) · bank-one.js (the line's words and its Yes) · cap-bank-rules-list.js (which rule speaks) · cap-bank-rules-try.js (Try)
+ * CALLED BY bank-preview-line.js (the rules a line is read by) · bank-one.js and bank-one-press.js (the line's words and its Yes) · cap-bank-rules-list.js (which rule speaks) · cap-bank-rules-try.js (Try)
  * FLOW      line + the engine's rules ──▶ CBBankReconMatch.overLimit (fits in all but its upper amount) and .explain (which set, its figure) ──▶ one answer agreed, or none
  * ⭐ NOTHING IS WORKED OUT HERE: whether a rule fits but for its upper amount is the engine's answer. A rule with a "between" set is left out whole.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
