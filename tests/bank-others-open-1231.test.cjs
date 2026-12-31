@@ -23,7 +23,7 @@ globalThis.txf = (words) => words;
 globalThis.bkDate = (day) => day;
 load('app/cap-bank-answered.js');
 globalThis.bankAnsweredPage = (lines, pairing) => ({ line_refs: pairing.line_refs, posted: pairing.posted, answered: { answered: {}, earlier: {} } });
-load('app/bank-others-open.js');
+load('app/cap-bank-others-open.js');
 
 const line = (date, out, into, narration) => ({ date, debit_minor: out, credit_minor: into, narration });
 const file = (lines, id) => ({ lines, pairing: { line_refs: lines.map((one, at) => id + ':' + at), posted: {} } });
