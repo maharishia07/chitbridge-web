@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * e2e/walk-bank-written-rules.cjs — requirement 10 (27 Dec 2026): "Make a rule" from a bank line and the window it opens, suggesting only.
- * The Bank rules page and Transfers (R13 to R19) are walk-bank-rules-page.cjs; both stand on e2e/lib/rule-walk.cjs.
+ * The Bank rules page and Transfers (R9, R11 to R19) are walk-bank-rules-page.cjs; both stand on e2e/lib/rule-walk.cjs.
  * Black box, a stand-in api answering inside the page (nothing leaves the runner). Two lines of one kind (a charge) and one of another.
  *   R1 a line offers "Make a rule"; the form is filled from the line's words
  *   R2 saving sends ONE rule with its conditions and answer, and NO entry
@@ -14,17 +14,10 @@
 'use strict';
 const W = require('./lib/walk.cjs');
 const F = require('./lib/rule-form.cjs');
-const { CSV, CUR, RULE, RULE_ROW, has, load, settle, tidy, asked, openRow, open, openRuleWindow } = require('./lib/rule-walk.cjs');
+const { CSV, CUR, RULE, has, load, settle, tidy, asked, openRow, open, openRuleWindow, saveAndSent } = require('./lib/rule-walk.cjs');
 
 const walk = async (w) => {
   const { page } = w, S = await open(w, true);
-  /** press Save and wait for what it sends: the form first walks the new rule against the rules already there, so the page is idle before anything is sent */
-  const saveAndSent = async (state, count) => {
-    const until = state.sent.length + count;
-    await page.click('[data-testid="bkw-save"]');
-    for (let tries = 0; tries < 100 && state.sent.length < until; tries++) await page.waitForTimeout(100);
-    await settle(page);
-  };
   await w.step('R1', 'a line offers "Make a rule"; the form is filled from its words', async () => {
     await openRow(page, 0);
     await page.locator(RULE + ':visible').first().click({ timeout: 8000 });
@@ -43,7 +36,7 @@ const walk = async (w) => {
     await F.replace(page, 'sms alert');
     await F.pick(page, 'bkw_post', { text: 'Bank charges' });
     if (await has(page, '[data-testid="bkw-tax"]')) await F.pick(page, 'bkw_tax', { at: 0 });
-    await saveAndSent(S, 1); /* R3 waits for the lines read again with the rule */
+    await saveAndSent(page, S, 1); /* R3 waits for the lines read again with the rule */
     const rule = ((S.sent[0] || {}).conditions || [])[0] || {};
     const ok = S.sent.length === 1 && rule.act === 'save' && rule.side === 'out' && rule.when.text.length === 1 && rule.when.text[0].value === 'sms alert' && rule.answer.type === 'expense' && S.posted.length === 0;
     return { ok, saw: JSON.stringify(S.sent).slice(0, 300) + ' · entries sent ' + S.posted.length };
@@ -149,66 +142,6 @@ const walk = async (w) => {
     await elsewhere().click();
     const question = await asked(page);
     return { ok: quiet && question, saw: JSON.stringify({ quiet, question }) };
-  });
-  const AMOUNT = '[data-testid="bkw-limit"]', UPLINE = '[data-testid="bkw-upline"]';
-  const openForm = async () => {
-    await page.goto(w.base + '/accounts.html#bankrules');
-    await page.reload();
-    await page.click('[data-testid="bkp-row"] td', { timeout: 20000 });
-    await page.click('[data-testid="bkp-change"]', { timeout: 8000 });
-    await F.pick(page, 'bkw_auto', { text: 'post it by itself' }); /* 30 Dec: the amount stands on the Then line of the rule's own form; the window is gone */
-    await page.waitForSelector(AMOUNT, { timeout: 8000 });
-    if (await has(page, '[data-testid="bkw-tax"]')) await F.pick(page, 'bkw_tax', { at: 0 }); /* the stored rule says no tax kind, and a rule is not saved without one (R6) */
-  };
-  await w.step('R9', 'the amount beside "post it by itself": a typed amount is asked about before the form is left', async () => {
-    S.on = true; S.posting = true;
-    S.written = [Object.assign({}, RULE_ROW)];
-    await openForm();
-    await page.locator(AMOUNT).pressSequentially('50');
-    await page.keyboard.press('Escape');
-    const question = await asked(page);
-    if (question) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
-    const kept = await page.inputValue(AMOUNT).catch(() => '');
-    return { ok: question && /^50(\.00)?$/.test(kept), saw: JSON.stringify({ question, kept }) };
-  });
-  await w.step('R12', 'an existing rule opened and nothing touched: "Try this rule" is there with its examples, above the buttons', async () => {
-    S.written = [Object.assign({}, RULE_ROW, { when: { match: 'all', text: RULE_ROW.when.text, amount_to: 150000 } })]; /* an amount condition too: its box is the one money input */
-    await page.setViewportSize({ width: 1366, height: 768 });
-    await page.goto(w.base + '/accounts.html#bankrules');
-    await page.reload();
-    await page.click('[data-testid="bkp-row"] td', { timeout: 20000 });
-    await page.click('[data-testid="bkp-change"]', { timeout: 8000 });
-    await page.waitForSelector('[data-testid="bkw-try-row"]', { timeout: 8000 }).catch(() => {});
-    await settle(page);
-    const rows = await page.locator('[data-testid="bkw-try-row"]:visible').count();
-    const top = ((await page.locator('#bkw_try').boundingBox()) || {}).y, foot = ((await page.locator('[data-testid="bkw-save"]').boundingBox()) || {}).y;
-    await page.screenshot({ path: 'e2e/rule-post-try-768.png' });
-    await page.setViewportSize({ width: 1366, height: 900 });
-    return { ok: rows > 0 && top < foot, saw: JSON.stringify({ rows, top, foot }) };
-  });
-  await w.step('R11', 'no amount: Save answers under the box and sends nothing; an amount is tidied, the line follows it and one press saves the rule and switches it on', async () => {
-    S.written = [Object.assign({}, RULE_ROW)];
-    await openForm();
-    const before = S.sent.length;
-    await page.click('[data-testid="bkw-save"]');
-    await settle(page);
-    const refused = tidy(await page.locator(UPLINE).innerText()), held = S.sent.length === before;
-    await page.fill(AMOUNT, '1000');
-    const line = tidy(await page.locator(UPLINE).innerText());
-    await page.locator(AMOUNT).blur();
-    const shown = await page.inputValue(AMOUNT);
-    for (const [width, height] of [[1366, 900], [1600, 900], [390, 844]]) {
-      await page.setViewportSize({ width, height });
-      await settle(page);
-      await page.locator(UPLINE).scrollIntoViewIfNeeded().catch(() => {});
-      await page.screenshot({ path: 'e2e/rule-post-' + width + '.png' });
-    }
-    await page.setViewportSize({ width: 1366, height: 900 });
-    await saveAndSent(S, 2);
-    const acts = S.sent.slice(before).map((body) => ((body.conditions || [])[0] || {}));
-    const ok = held && /Type the highest amount/.test(refused) && /1,000\.00 it posts by itself\. Above that, it waits for you\./.test(line) && shown === '1,000.00' &&
-      acts.map((one) => one.act).join() === 'save,post_on' && acts[1].limit_minor === 100000;
-    return { ok, saw: JSON.stringify({ refused, line, shown, acts: acts.map((one) => [one.act, one.limit_minor]) }) };
   });
   if (w.errs.length) w.note('T99','page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
 };

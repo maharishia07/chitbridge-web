@@ -85,4 +85,12 @@ async function openRuleWindow(w) {
   await page.waitForSelector('[data-testid="bkw-window"]', { timeout: 8000 });
 }
 
-module.exports = { CSV, CUR, RULE, RULE_ROW, has, load, settle, tidy, asked, openRow, open, openRuleWindow };
+/** press Save and wait for what it sends: the form first walks the new rule against the rules already there, so the page is idle before anything is sent */
+async function saveAndSent(page, state, count) {
+  const until = state.sent.length + count;
+  await page.click('[data-testid="bkw-save"]');
+  for (let tries = 0; tries < 100 && state.sent.length < until; tries++) await page.waitForTimeout(100);
+  await settle(page);
+}
+
+module.exports = { CSV, CUR, RULE, RULE_ROW, has, load, settle, tidy, asked, openRow, open, openRuleWindow, saveAndSent };
