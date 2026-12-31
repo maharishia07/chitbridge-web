@@ -10,9 +10,11 @@
 .bbat-why{margin:10px 0 0;padding-inline-start:18px;font-size:14px}#bbat_say[hidden]{display:none}
 .bbat-form{display:flex;flex-direction:column;gap:12px}.bbat-seen{display:flex;flex-wrap:wrap;gap:4px 14px;font-variant-numeric:tabular-nums}.bbat-seen b{flex-basis:100%;overflow-wrap:anywhere}
 .bbat-dot{background:var(--accent);color:var(--accent-ink,#fff);border-radius:20px;font-size:12px;padding:0 8px;font-weight:600;margin-inline-start:auto}
-.bbat-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bbat-name{display:inline-block;max-width:calc(100% - 44px);vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* the opened line says its bar, its press and its tone in the box below, not twice */
 .bbat-list .cbl-row.cbl-open .bbat-head-only{display:none}
 .bbat-list .cbl-row .btn{white-space:nowrap}
-@media (max-width:1200px){.bbat-by{display:none}}
+.bbat-under{display:block;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--grey,#6f6450)}
+.bbat-list .cbl-row.cbl-open .bbat-under{color:inherit}
+@media (max-width:1420px){.bbat-by{display:none}}
 @media (max-width:700px){.bbat-facts{grid-template-columns:1fr 1fr}.bbat-pb{min-width:56px}}

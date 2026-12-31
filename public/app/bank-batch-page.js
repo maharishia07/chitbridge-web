@@ -108,7 +108,7 @@ const bbatLine = (row) => (BBAT_PAGE.refused && BBAT_PAGE.refused.id === row.id
   : '<span data-testid="bbat-says">' + esc(bbatSays(row)) + '</span>');
 
 /** the File cell: one line, cut with … when the column is narrow */
-const bbatFileCell = (row) => '<span class="bbat-name" title="' + esc(row.file_name) + '">' + esc(row.file_name) + '</span>';
+const bbatFileCell = (row) => '<span class="bbat-name" title="' + esc(row.file_name) + '">' + esc(row.file_name) + '<small class="bbat-under">' + esc(row.account_name) + '</small></span>';
 /** the Started cell: when, and by whom where there is room */
 function bbatStartedCell(row) {
   const who = row.by_owner ? tx('Owner') : row.by_name || '';
@@ -124,12 +124,11 @@ function bbatNowCell(row) {
 /** the columns of the list, in the accepted order; File gives way first, the last three always stand */
 const bbatColumns = () => [
   { key: 'file', label: tx('File'), sort: 'file', keep: true, stretch: true, w: 110, minw: 90, html: true, cell: bbatFileCell },
-  { key: 'account', label: tx('Account'), prio: 4, w: 150, minw: 120, html: true, cell: (row) => esc(row.account_name) },
-  { key: 'started', label: tx('Started'), sort: 'started', prio: 3, w: 90, minw: 80, html: true, cell: bbatStartedCell },
+  { key: 'started', label: tx('Started'), sort: 'started', prio: 5, w: 90, minw: 80, html: true, cell: bbatStartedCell },
   { key: 'done', label: tx('Lines done'), keep: true, w: 100, minw: 90, html: true, cell: bbatDoneCell },
-  { key: 'amount', label: tx('Amount added'), sort: 'amount', num: true, prio: 5, w: 100, minw: 90, html: true, cell: (row) => esc(bkMoneyShown(row.amount_minor, row.currency)) },
+  { key: 'amount', label: tx('Amount added'), sort: 'amount', num: true, prio: 3, w: 100, minw: 90, html: true, cell: (row) => esc(bkMoneyShown(row.amount_minor, row.currency)) },
   { key: 'now', label: tx('Now'), keep: true, w: 140, minw: 100, html: true, cell: bbatNowCell },
-  { key: 'press', label: '', keep: true, w: 164, minw: 100, html: true, cell: (row) => '<span class="bbat-head-only">' + bbatButton(row) + '</span>' }
+  { key: 'press', label: '\u00a0' /* no heading; an empty label would show the key */, keep: true, w: 164, minw: 100, html: true, cell: (row) => '<span class="bbat-head-only">' + bbatButton(row) + '</span>' }
 ];
 const BBAT_SORTS = [
   { key: 'started', label: 'Started', cmp: (a, b) => String(a.created_at).localeCompare(String(b.created_at)) },
