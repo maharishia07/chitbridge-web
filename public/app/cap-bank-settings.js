@@ -150,6 +150,8 @@ function bsetNumberBoxes(text, ref, row) {
   const hint = ref ? tx('Leave empty to keep') + ' ' + (row.number || '') : '';
   return bsetCountryFields().map((field) => (bsetIsNumber(field[0]) ? text(field[0], field[1], '', hint) : text(field[0], field[1], row[field[0]], ''))).join('');
 }
+/** an overdraft's two boxes: the agreed limit and the day it ends */
+const bsetLimitBoxes = (row) => '<div id="bset_limit">' + peField('bset_limit', 'Agreed overdraft limit', peAmt('bset_limit', '', row.limit_minor ? tx('Leave empty to keep') + ' ' + bkMoney(Number(row.limit_minor)) : '')) + peField('bset_limit_until', 'Limit ends on', peInput('bset_limit_until', row.limit_until || '', '', 'date')) + '</div>';
 /** add (no ref) or change: the one form. The request's own id is made when the form opens, so one form never adds twice */
 function bsetForm(ref, then, ledger) {
   const row = ref ? bsetRow(ref) : {};
@@ -160,7 +162,7 @@ function bsetForm(ref, then, ledger) {
     body: text('name', 'Name', row.name, tx('Name, e.g. Savings account')) +
       ui.select({ mount: 'BKS055-U02', key: 'kind', id: 'bset_kind', label: 'Kind of account', value: row.kind || 'current', options: BSET_KINDS.map((item) => ({ value: item[0], label: item[1], words: true })) }) +
       bsetNumberBoxes(text, ref, row) +
-      '<div id="bset_limit">' + peField('bset_limit', 'Agreed overdraft limit', peAmt('bset_limit', '', row.limit_minor ? tx('Leave empty to keep') + ' ' + bkMoney(Number(row.limit_minor)) : '')) + peField('bset_limit_until', 'Limit ends on', peInput('bset_limit_until', row.limit_until || '', '', 'date')) + '</div>' +
+      bsetLimitBoxes(row) +
       text('bank_name', 'Bank', row.bank_name) + text('holder', 'Account holder', row.holder) + '<div id="bset_out" class="pe-slot"></div>',
     footerHtml: bsetButton('leave', 'CANCEL', ref ? tx('Cancel') : tx('Later'), () => closeModal(), { surface: 'dialog' }) +
       ui.action('save', { mount: 'BKS055-U04', surface: 'dialog', effect: 'preference', id: 'bset_save', testid: 'bank-set-save', onPress: () => bsetSave() })
