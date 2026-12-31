@@ -3,7 +3,7 @@
  * OWNER     cb-finance
  * RISK      ui (read only)
  * CARD      16-finance/bank-reconciliation-and-bank-rail
- * OWNS      the endpoints of batch upload · window.BBAT { on, running, show(answer), ask() }
+ * OWNS      the endpoints of batch upload · window.BBAT { on, running, show(answer), ask() } · window.bsetOn (is Bank settings on: the server's answer, for its menu entry)
  * CALLED BY accounts-page-chrome.js (navPaint draws the entry only when BBAT.on, with the count) · bank-batch-page.js (show after each read)
  * FLOW      once the page's books are on → GET /bank/batches → on/off and the count; asked again every 5 s only while something is running
  */
@@ -16,14 +16,18 @@ if (typeof EP !== 'undefined') Object.assign(EP, {
 (function (root) {
   var EVERY = 5000, timer = null, tries = 0;
   var BBAT = { on: false, running: 0 };
+  /** the menu drawn again, the page on show still marked */
+  function repaint() {
+    var marked = document.querySelector('#nav .nav-btn.active');
+    if (typeof navPaint === 'function') navPaint(marked ? marked.dataset.view : '');
+  }
   /** what an answer of the list says; the menu is drawn again only when it changed */
   BBAT.show = function (answer) {
     var on = !!(answer && answer.on), running = (answer && answer.running) || 0;
     if (on !== BBAT.on || running !== BBAT.running) {
       BBAT.on = on;
       BBAT.running = running;
-      var marked = document.querySelector('#nav .nav-btn.active');
-      if (typeof navPaint === 'function') navPaint(marked ? marked.dataset.view : '');
+      repaint();
     }
     clearTimeout(timer);
     if (on && running) timer = setTimeout(BBAT.ask, EVERY);
@@ -40,8 +44,16 @@ if (typeof EP !== 'undefined') Object.assign(EP, {
   };
   /* the first ask waits for the page: its session, its books, then the menu */
   function first() {
-    if (typeof ON !== 'undefined' && ON && typeof api === 'function' && document.querySelector('#nav .nav-btn')) return BBAT.ask();
+    if (typeof ON !== 'undefined' && ON && typeof api === 'function' && document.querySelector('#nav .nav-btn')) return askParts();
     if (++tries < 30) setTimeout(first, 1000);
+  }
+  /** Bank settings: the server names the key only while the part is on, never a switch of this page's own */
+  root.bsetOn = () => typeof CBMay !== 'undefined' && ![CBMay.WAITING, CB_MAY_FAILED].includes(CBMay.of('POST /bank-accounts').why);
+  /** the parts of the menu that are on by the server's word, asked once the page is up, on whichever page it is. A seat the page already knows the server would refuse is not asked (books-acting: a tab it does not open, a seat that only reads) */
+  function askParts() {
+    var seat = root.CBBooksActing || { hides: () => false, seatRefusal: () => '' };
+    if (typeof CBMay !== 'undefined' && !seat.hides('banksettings')) CBMay.read('bank').then(() => root.bsetOn() && repaint());
+    return seat.seatRefusal() ? undefined : BBAT.ask();
   }
   root.BBAT = BBAT;
   /** the menu entry is left out until the server says batch upload is on */

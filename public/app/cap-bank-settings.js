@@ -1,5 +1,5 @@
 /* app/cap-bank-settings.js — BANK SETTINGS: the shop's bank accounts in one list (the owner, 31 Dec 2026: "bank settings built now"). Shown only when the server says the part is on.
- * OWNS      bsetOn (the server's answer) · bsetView(body) (the view 'banksettings') · bsetForm (add and change, one form) · bsetAct (retire, bring back, delete)
+ * OWNS      bsetView(body) (the view 'banksettings') · bsetForm (add and change, one form) · bsetAct (retire, bring back, delete)
  * CALLED BY accounts-page-views.js (BK.views.banksettings) · accounts-page-chrome.js (the menu line) · cap-bank-account-new.js (Add a bank account opens bsetForm when on)
  * FLOW      the menu → GET /bank-accounts → CBList (a pressed row opens in the one open box) → a press → ui.dialog / the api → read again → painted again
  * ⭐ NEVER A WHOLE NUMBER ON THE LIST: the server sends the last four; "Show" asks for one.
@@ -10,8 +10,7 @@
  */
 'use strict';
 const BSET_KEY = 'POST /bank-accounts';
-/** the server's answer, never a switch of this page's own: it names the key only while the part is on */
-const bsetOn = () => typeof CBMay !== 'undefined' && ![CBMay.WAITING, CB_MAY_FAILED].includes(CBMay.of(BSET_KEY).why);
+/* bsetOn, whether the part is on, is in app/bank-batch-menu.js: the menu needs it on every page of Accounts */
 const bsetOwner = () => bsetOn() && CBMay.of(BSET_KEY).ok;
 const BSET = { rows: [], facts: {}, books: false, shown: {}, busy: false, ref: '' };
 const BSET_KINDS = [['current', 'Everyday (current) account'], ['savings', 'Savings account'], ['overdraft', 'Overdraft or cash credit'], ['other', 'Another kind']];
@@ -21,7 +20,7 @@ const bsetSaid = (failure, words) => {
   const data = (failure && failure.data) || {};
   return cbRefusalSaid(failure, (failure && failure.status >= 400 && failure.status < 500 && (data.detail || data.message || failure.message)) || words);
 };
-const bsetStatus = (row) => bsetLimitWord(row) || (row.retired_on ? txf('Retired {day}', { day: row.retired_on }) : row.main ? tx('Main') : tx('In use'));
+const bsetStatus = (row) => (row.no_details ? tx('No bank details yet') : '') || bsetLimitWord(row) || (row.retired_on ? txf('Retired {day}', { day: row.retired_on }) : row.main ? tx('Main') : tx('In use'));
 /** the pay-to name that goes with a branch code of the country-words table */
 const BSET_PAY = { bsb: ['payid', 'PayID'], ifsc: ['upi_id', 'UPI id'] };
 /** the number fields of this shop's country: an IBAN where the number is one, else the account number with its branch code (the country-words table) and the pay-to name */
@@ -62,8 +61,16 @@ function bsetFacts(row) {
 const bsetUsedWords = (row) => txf('It has {what}, so it cannot be deleted. Retire it instead.', { what: tx(row.used) });
 /** the Delete of an account that is not the main one: greyed, saying why, once it has been used */
 const bsetDeleteButton = (row) => bsetPress('delete', 'REMOVE', tx('Delete'), bsetDelete, row.ref, row.used ? { disabled: bsetUsedWords(row) } : {});
+/** an account of the books with nothing kept on it yet: the one thing to do is add its details, on the same account */
+const bsetAddDetails = (ref) => bsetForm('', null, bsetRow(ref).ledger_code);
+/** what the form for a ledger without details starts from: the name the books give it */
+const bsetBare = (code) => {
+  const held = BSET.rows.find((item) => item.no_details && item.ledger_code === code);
+  return held ? { name: held.name } : {};
+};
 /** what the owner may do with the opened account */
 function bsetOwnerButtons(row) {
+  if (row.no_details) return [bsetPress('details', 'CHANGE', tx('Add bank details'), bsetAddDetails, row.ref)];
   const buttons = row.number ? [bsetPress('show', 'OPEN', tx('Show'), bsetShow, row.ref)] : [];
   if (row.retired_on) buttons.push(bsetPress('back', 'CHANGE', tx('Bring back'), bsetBringBack, row.ref));
   else {
@@ -75,7 +82,7 @@ function bsetOwnerButtons(row) {
 }
 /** the sentence under the facts that says what the owner cannot do here, and why */
 function bsetNote(row) {
-  const words = row.main ? tx('The main account stays: payments marked "by bank" go to it. If your bank changed, change its number.') : row.used ? bsetUsedWords(row) : '';
+  const words = row.no_details ? '' : row.main ? tx('The main account stays: payments marked "by bank" go to it. If your bank changed, change its number.') : row.used ? bsetUsedWords(row) : '';
   return words ? '<p class="pe-note">' + bkbE(words) + '</p>' : '';
 }
 /** what an opened row shows */
@@ -115,10 +122,15 @@ async function bsetView(body) {
   if (!answer) return;
   bsetKeep(answer);
   bsetTop(body);
+  if (BSET.rows.length) return bsetListed();
+  bkbEl('bset_list').innerHTML = '<p class="pe-note" data-testid="bank-set-none">' + bkbE(tx('No bank account yet.')) + '</p>';
+}
+/** the accounts in the shared list, with what does not add up above and the posting and people notes below */
+function bsetListed() {
   CBOpenBox.injectCss();
   CBList.mount(bkbEl('bset_list'), {
     key: 'bank-settings', rows: BSET.rows, t: tx, defaultCols: ['name', 'kind', 'number', 'status'],
-    columns: [{ key: 'name', label: 'Account', prio: 1 }, { key: 'kind', label: 'Kind', prio: 3, cell: (row) => bsetKindWords(row.kind) }, { key: 'number', label: 'Number', prio: 2 }, { key: 'status', label: 'Now', prio: 1, keep: true, cell: bsetStatus }],
+    columns: [{ key: 'name', label: 'Account', prio: 1 }, { key: 'kind', label: 'Kind', prio: 3, cell: (row) => (row.no_details ? '' : bsetKindWords(row.kind)) }, { key: 'number', label: 'Number', prio: 2 }, { key: 'status', label: 'Now', prio: 1, keep: true, cell: bsetStatus }],
     next: bsetOpened
   });
   bkbEl('bset_checks').innerHTML = bsetChecksHTML(BSET.checks);
@@ -162,11 +174,11 @@ function bsetKindShow(kind, row) {
 }
 /** add (no ref) or change: the one form. The request's own id is made when the form opens, so one form never adds twice */
 function bsetForm(ref, then, ledger) {
-  const row = ref ? bsetRow(ref) : {};
+  const row = ref ? bsetRow(ref) : bsetBare(ledger);
   Object.assign(BSET, { ref: ref || '', request: ref ? '' : crypto.randomUUID(), then: typeof then === 'function' ? then : null, ledger: ledger || '', busy: false });
   const text = (key, label, value, hint) => peField('bset_' + key, label, peInput('bset_' + key, value || '', hint || '', 'text', ' maxlength="80" autocomplete="off"'));
   ui.dialog({
-    mount: 'BKS055-U01', pop: 'POP190', titleText: tx(ref ? 'Change this bank account' : 'Add a bank account'), bodyStyle: 'display:flex;flex-direction:column;gap:8px',
+    mount: 'BKS055-U01', pop: 'POP190', titleText: tx(ref ? 'Change this bank account' : row.name ? 'Add bank details' : 'Add a bank account'), bodyStyle: 'display:flex;flex-direction:column;gap:8px',
     body: text('name', 'Name', row.name, tx('Name, e.g. Savings account')) +
       ui.select({ mount: 'BKS055-U02', key: 'kind', id: 'bset_kind', label: 'Kind of account', value: row.kind || 'current', onChange: (kind) => bsetKindShow(kind, row), options: BSET_KINDS.map((item) => ({ value: item[0], label: item[1], words: true })) }) +
       bsetNumberBoxes(text, ref, row) +
@@ -233,7 +245,7 @@ async function bsetOfLedger(code) {
     return toast(bsetSaid(failure, tx('Could not be read')));
   }
   const row = BSET.rows.find((item) => item.ledger_code === code);
-  return row ? bsetForm(row.ref) : bsetForm('', null, code);
+  return row && !row.no_details ? bsetForm(row.ref) : bsetForm('', null, code);
 }
 /** ask, do it once, say it, read again */
 function bsetAct(button, key, ref, question, done) {
