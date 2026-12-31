@@ -13,6 +13,8 @@ const K = require('./lib/bank-rec-stand.cjs');
 
 const WIDTHS = [[1138, 800], [390, 844]];
 const at = K.sel;
+/** the account's cell stands once for the table and once for the narrow cards: the one on screen */
+const todoCell = (p) => p.locator(at('bank-flow-todo-acc-1500') + ':visible').first();
 /** [id, from, to, lines to answer] */
 const FIVE = [['f1', '2026-09-01', '2026-09-24', 2], ['f2', '2026-09-25', '2026-09-27', 0], ['f3', '2026-09-28', '2026-09-28', 3], ['f4', '2026-09-29', '2026-09-29', 1], ['f5', '2026-09-30', '2026-09-30', 4]];
 /** a statement of bank charges only: each line is ready to post as it is read */
@@ -62,7 +64,7 @@ const monthPage = async (p) => {
   for (const size of WIDTHS) {
     const wide = size[0];
     { const { ctx, p } = await open(run, size);
-      const cell = p.locator(at('bank-flow-todo-acc-1500'));
+      const cell = todoCell(p);
       await cell.waitFor({ timeout: 20000 });
       await K.settle(p);
       const said = (await cell.textContent()).trim();
@@ -92,8 +94,8 @@ const monthPage = async (p) => {
     { const { ctx, p, files } = await open(run, size);
       files.forEach((file) => { if (file[0] !== 'f1') file[3] = 0; });
       await p.reload();
-      await p.locator(at('bank-flow-todo-acc-1500')).waitFor({ timeout: 20000 });
-      const said = (await p.locator(at('bank-flow-todo-acc-1500')).textContent()).trim();
+      await todoCell(p).waitFor({ timeout: 20000 });
+      const said = (await todoCell(p).textContent()).trim();
       await monthPage(p);
       run.ok('L5-' + wide, /2 lines to answer/.test(said) && !/statements/.test(said) && !(await p.locator(at('bno-left')).count()), 'one statement open: the list as before, nothing said inside: ' + said);
       await ctx.close(); }
