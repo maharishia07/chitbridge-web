@@ -98,7 +98,8 @@ const bbatReasons = (row) => (row.wait ? '<ul class="bbat-why" data-testid="bbat
 /** the opened line: its figures, what waits and why, and its buttons */
 function bbatBox(row) {
   const fact = (n, words) => '<div><b>' + esc(bbatCount(n)) + '</b><span>' + esc(words) + '</span></div>';
-  return bbatBar(row) + '<div class="bbat-facts" data-testid="bbat-facts">' + fact(row.total, tx('lines in the file')) + fact(row.added, tx('added to the books')) + fact(row.there, tx('already there, left out')) + (row.state === 'stopped' ? fact(row.wait + row.todo, tx('let go')) + fact(0, tx('still to come')) : fact(row.wait, tx('wait for your answer')) + fact(row.todo, tx('still to come'))) +
+  const money = '<div data-testid="bbat-amount"><b>' + esc(bkMoneyShown(row.amount_minor, row.currency)) + '</b><span>' + esc(tx('amount added')) + '</span></div>';
+  return '<p class="bbat-full">' + esc(row.file_name) + '</p>' + bbatBar(row) + '<div class="bbat-facts" data-testid="bbat-facts">' + fact(row.total, tx('lines in the file')) + fact(row.added, tx('added to the books')) + money + fact(row.there, tx('already there, left out')) + (row.state === 'stopped' ? fact(row.wait + row.todo, tx('let go')) + fact(0, tx('still to come')) : fact(row.wait, tx('wait for your answer')) + fact(row.todo, tx('still to come'))) +
     '</div>' + (row.state === 'stopped' ? '' : bbatReasons(row)) + '<div class="bbat-acts">' + bbatButton(row) + (row.state === 'finished' && !row.wait ? '' : bbatSee(row)) + bbatStop(row) + bbatLine(row) + '</div>';
 }
 
@@ -126,9 +127,9 @@ const bbatColumns = () => [
   { key: 'file', label: tx('File'), sort: 'file', keep: true, stretch: true, w: 110, minw: 90, html: true, cell: bbatFileCell },
   { key: 'started', label: tx('Started'), sort: 'started', prio: 5, w: 90, minw: 80, html: true, cell: bbatStartedCell },
   { key: 'done', label: tx('Lines done'), keep: true, w: 100, minw: 90, html: true, cell: bbatDoneCell },
-  { key: 'amount', label: tx('Amount added'), sort: 'amount', num: true, prio: 3, w: 100, minw: 90, html: true, cell: (row) => esc(bkMoneyShown(row.amount_minor, row.currency)) },
-  { key: 'now', label: tx('Now'), keep: true, w: 140, minw: 100, html: true, cell: bbatNowCell },
-  { key: 'press', label: '\u00a0' /* no heading; an empty label would show the key */, keep: true, w: 164, minw: 100, html: true, cell: (row) => '<span class="bbat-head-only">' + bbatButton(row) + '</span>' }
+  { key: 'amount', label: tx('Amount added'), sort: 'amount', num: true, keep: true, w: 130, minw: 136 /* a money figure is never cut or left out */, html: true, cell: (row) => esc(bkMoneyShown(row.amount_minor, row.currency)) },
+  { key: 'now', label: tx('Now'), keep: true, w: 140, minw: 172, html: true, cell: bbatNowCell },
+  { key: 'press', label: '\u00a0' /* no heading; an empty label would show the key */, keep: true, w: 164, minw: 184 /* the longest button stands whole; the file name gives way */, html: true, cell: (row) => '<span class="bbat-head-only">' + bbatButton(row) + '</span>' }
 ];
 const BBAT_SORTS = [
   { key: 'started', label: 'Started', cmp: (a, b) => String(a.created_at).localeCompare(String(b.created_at)) },
