@@ -186,7 +186,26 @@ const walk = async (w) => {
     await shot('suggest-390');
     return { ok: !!box && box.x >= 0 && box.x + box.width <= 391, saw: JSON.stringify(box) };
   });
-  await w.step('S1', 'after a statement is read, a line shows its last real amount', async () => {
+  await w.step('N3', 'chips: fourteen names typed, "+ more" shows all, x takes one out, Undo brings it back, a press on a name takes it back into the box', async () => {
+    await page.setViewportSize({ width: 1138, height: 800 });
+    await page.goto(base + '/accounts.html#bankrules');
+    await page.reload();
+    await page.click('[data-testid="bkp-new"]', { timeout: 20000 });
+    const box = page.locator('[data-testid="bkw-value1"]');
+    for (let n = 1; n <= 14; n++) { await box.pressSequentially('TOLL ' + String.fromCharCode(64 + n) + 'X'); await box.press('Enter'); }
+    const count = () => page.locator('[data-testid="bkw-chip1"]').count();
+    const first = await count(), more = await page.locator('[data-testid="bkw-chip-more1"]').count();
+    if (more) await page.click('[data-testid="bkw-chip-more1"]');
+    const all = await count();
+    await page.locator('[data-testid="bkw-chip-out1"]').first().click();
+    const out = await count();
+    await page.click('[data-testid="bkw-word-back1"]');
+    const back = await count();
+    await page.locator('[data-testid="bkw-chip-change1"]').nth(1).click();
+    const changed = await count(), held = await box.inputValue();
+    return { ok: more === 1 && first < 14 && all === 14 && out === 13 && back === 14 && changed === 13 && held === 'TOLL BX', saw: JSON.stringify({ first, more, all, out, back, changed, held }) };
+  });
+  await w.step('S1','after a statement is read, a line shows its last real amount', async () => {
     await page.setViewportSize({ width: 1138, height: 800 });
     await page.goto(base + '/accounts.html#bank');
     await page.reload();
