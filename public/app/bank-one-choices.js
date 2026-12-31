@@ -143,12 +143,15 @@ function bnoSameBillHtml(item, foot, button) {
   if (!asked || asked.needs !== 'which_bill' || !asked.bill) return '';
   return '<p class="bno-why" data-testid="bno-which-bill">' + bkbE(txf('Same amount as an open bill ({ref}, {amount}). Use it?', { ref: asked.bill.ref, amount: bnoMoney(asked.bill.open_minor) })) + '</p>' + foot(button('billyes', tx('Yes, settle that bill')) + ' ' + button('billno', tx('No, pick an account')));
 }
+/** the owner's money from a bank line: is it to stay, or a loan? */
+const bnoStayHtml = (item, foot, button) => (item.event && item.event.capital ? '<p class="bno-why" data-testid="bno-stay">' + bkbE(tx('Is this money to stay in the business, or is it a loan? Press Post if it stays.')) + '</p>' + foot(button('asloan', tx('It is a loan'))) : '');
 /** the old page's own questions: a new savings account's name, the loan and its interest, which tax a payment settles, tax on a card fee, and the engine's caution on drawings */
 function bnoAsks(item, foot, button) {
   const what = item.what || {}, field = (name, words, extra) => '<input data-cbsid="CMP005" class="inp" type="text" data-bno-field="' + name + '" data-testid="bno-' + name + '" aria-label="' + bkbE(words) + '" placeholder="' + bkbE(words) + '"' + (extra || '') + '>';
   let html = '';
   const note = bnoKindList(item).filter((one) => one.id === what.kind && one.note)[0];
   if (note) html += '<p class="bno-why">' + bkbE(note.note) + '</p>';
+  html += bnoStayHtml(item, foot, button);
   if (BANK_ONE.addown === item.key) html += foot(field('addown', CBBankWords.say('newSavings'), ' maxlength="60"') + button('addown', tx('Add it')));
   if (['interest', 'interest_too_big', 'which_loan'].indexOf(item.needs) >= 0) {
     const loans = bkshNow().ctl.loans(), picked = bkshNow().ctl.loanOf(item.key);
@@ -258,6 +261,7 @@ function bnoPressSaid(at, key, item) {
 /** the box's own presses, each with the controller's answer */
 const BNO_PRESS_SAID = {
   keep: (key) => bkshNow().ctl.keepOnAccount(key),
+  asloan: (key) => bkshNow().ctl.resolveLine(key, { kind: 'loan_taken' }),
   billyes: (key) => bkshNow().ctl.useBill(key, true),
   billno: (key) => bkshNow().ctl.useBill(key, false),
   interest: (key) => bnoInterest(key),
