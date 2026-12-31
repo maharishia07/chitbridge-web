@@ -23,7 +23,7 @@ async function need(what, answer) {
 }
 /** the shop, made through the routes the pages call */
 async function makeShop() {
-  const handle = 'lookau' + Date.now().toString(36).slice(-6);
+  const handle = 'lookau' + require('crypto').randomBytes(4).toString('hex');
   await need('register', await L.call('POST', '/api/entities/register', null, { email: handle + '@test.chitbridge', user_id: handle, display_name: 'Harbour Look Shop (demo)', context: { country: 'AU', currency_code: 'AUD', timezone: TZ } }));
   const token = await L.signIn(handle);
   await need('country', await L.call('PUT', '/api/governance/country-setup', token, { country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: TZ, tax: { registered: true, number: '12345679016', scheme: 'regular' }, particulars: { period: 'quarterly', basis: 'accrual' }, source: { country: 'walk', currency: 'walk', fy_start_month: 'walk', tax: 'walk' } }));

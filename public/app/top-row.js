@@ -25,7 +25,7 @@
     '.cbl.cbtr:not(#_) .cbtr-g{padding:8px 10px 2px;font-size:12px;font-weight:700;color:var(--grey)}' +
     /* a menu is as wide as its words and never narrower than its button; a list's words stand under the button's word (a phone's sheet at the foot is the list styles' own) */
     '@media(min-width:701px){.cbl.cbtr:not(#_) .cbl-pop{min-width:100%;width:max-content;box-sizing:border-box}.cbl.cbtr:not(#_) .cbtr-list{padding:4px 0}.cbl.cbtr:not(#_) .cbtr-list .cbtr-q{width:calc(100% - 16px);margin-inline:8px}}' +
-    '.cbl.cbtr:not(#_) [data-cbtr-open][aria-expanded="true"]{border-color:var(--cl-blue-b);background:var(--cl-blue-t)}';
+    '.cbl.cbtr:not(#_) .cbl-tbtn[aria-expanded="true"]{border-color:var(--cl-blue-b);background:var(--cl-blue-t)}';
 
   var SEARCH_OVER = 7; /* more choices than this: a box to find one by number or name */
 
