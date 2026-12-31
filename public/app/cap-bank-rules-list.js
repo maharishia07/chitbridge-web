@@ -139,13 +139,15 @@ const bkpTab = (tab) => { RULES_UI.tab = tab; bkpRepaint(); };
 function bkpDraw(body) {
   if (!BKP_FIGS[RULES_UI.tab]) RULES_UI.tab = 'all';
   if (!body.querySelector('.cbpt')) RULES_UI.find = '';
-  const page = CBPageTop.draw(body, { id: 'bkp', find: { said: tx('Find a rule'), value: RULES_UI.find, typed: bkpFind }, add: BANK_RULES.conditionsKept ? { words: tx('+ New rule'), testid: 'bkp-new', press: () => bkpNew('out') } : null });
+  const views = typeof bkrlMenu === 'function' ? { menusRight: [bkrlMenu()], pick: bkrlPick } : null; /* cap-bank-rules-ledger.js: By ledger / By rule */
+  const page = CBPageTop.draw(body, { id: 'bkp', ...views, find:{ said: tx('Find a rule'), value: RULES_UI.find, typed: bkpFind }, add: BANK_RULES.conditionsKept ? { words: tx('+ New rule'), testid: 'bkp-new', press: () => bkpNew('out') } : null });
   const count = (key) => bkpAllRows().filter(BKP_FIGS[key]).length; /* sum-ok: a count of rules */
   CBPageTop.figures(page.figures, [{ key: 'all', n: count('all'), words: tx('All') }, { key: 'ask', n: count('ask'), words: tx('suggest') }, { key: 'auto', n: count('auto'), words: tx('post') }, { key: 'off', n: count('off'), words: tx('off') }], RULES_UI.tab, bkpTab);
   const posted = (BANK_RULES.conditions || []).reduce((sum, row) => sum + (row.posted || 0), 0); /* sum-ok: the server's counts of entries */
-  page.list.innerHTML = bkpStyle() + (posted ? '<div class="cbpt-act" style="padding:0 12px"><button data-cbsid="CMP005" type="button" class="btn" data-testid="bkp-posted-show" onclick="bkrpList(1)">' + esc(txf('Posted by rules: {n}', { n: posted })) + '</button></div>' : '') + '<div id="bkrp_list"></div>' + bkpRowsHtml(bkpRead());
+  page.list.innerHTML = bkpStyle() + (posted ? '<div class="cbpt-act" style="padding:0 12px"><button data-cbsid="CMP005" type="button" class="btn" data-testid="bkp-posted-show" onclick="bkrpList(1)">' + esc(txf('Posted by rules: {n}', { n: posted })) + '</button></div>' : '') + '<div id="bkrp_list"></div>' + (views && bkrlOn() ? bkrlHtml() : bkpRowsHtml(bkpRead()));
   page.side.id = 'bkp_side'; /* stays hidden: it marks this page for the rule's own "open that rule" presses */
   bkpFollow();
+  if (views) bkrlFollow();
 }
 const bkpLineOf = (id) => Array.from(document.querySelectorAll('#bk_body .cbpt-list tr[data-id]')).filter((one) => one.dataset.id === id)[0];
 /** the line's one open box, opened or shut */
