@@ -166,6 +166,39 @@ const NOBODY = [
   } }
 ];
 
+/** two firms one after the other in one browser: nothing of the first firm's clients is left for the second */
+async function twoFirms(browser, web) {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' });
+  const page = await context.newPage(), errors = [];
+  const other = 'x.' + Buffer.from(JSON.stringify({ identity_id: 'ent-firm-b', identity_type: 'entity', exp: 4102444800 })).toString('base64url') + '.x';
+  const theirs = SEVEN.map((c) => Object.assign(JSON.parse(JSON.stringify(c)), { entity_id: 'b-' + c.entity_id, name: 'Northgate ' + c.entity_id.slice(-4) + ' (demo)' }));
+  page.on('pageerror', (error) => errors.push(String(error).slice(0, 200)));
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort());
+  await page.route('**/api/**', (route) => standIn((route.request().headers().authorization || '').indexOf(other) >= 0 ? theirs : SEVEN, [])(route));
+  await page.goto(web.url('/network.html?api=' + encodeURIComponent(web.url(''))));
+  let visit = 0;
+  const signIn = async (tok, id, view) => {
+    await page.evaluate(([t, i]) => {
+      localStorage.setItem('cb_api_base', location.origin);
+      localStorage.setItem('cb_sess', JSON.stringify({ token: t, identity_id: i, identity_type: 'entity', display_name: 'A practice (demo)' }));
+      localStorage.setItem('cb_locale', 'en-AU');
+    }, [tok, id]);
+    await page.goto(web.url('/network.html?api=' + encodeURIComponent(web.url('')) + '&visit=' + (visit += 1) + view));
+    await page.locator('[data-testid="practice-list"] [data-row], [data-testid="firm-bank"] [data-row]').first().waitFor({ timeout: 25000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    return (await page.locator('body').textContent()) || '';
+  };
+  const names = (says, list) => list.filter((c) => says.indexOf(c.name) >= 0).length;
+  for (const view of ['#work', '#bank']) {
+    const first = await signIn(token(), 'ent-firm', view);
+    ok(names(first, SEVEN) > 0 && names(first, theirs) === 0, 'two firms · ' + view + ' · the first firm sees its own clients');
+    const second = await signIn(other, 'ent-firm-b', view);
+    ok(names(second, theirs) > 0 && names(second, SEVEN) === 0, 'two firms · ' + view + ' · the second firm sees its own clients and none of the first\'s');
+  }
+  ok(errors.length === 0, 'two firms · no script errors' + (errors.length ? ' — ' + errors[0] : ''));
+  await context.close();
+}
+
 (async () => {
   const web = await serve(), browser = await chromium.launch();
   try {
@@ -174,6 +207,7 @@ const NOBODY = [
       for (const width of [1366, 1100, 390]) await look(browser, web, clients, width);
     }
     for (const who of NOBODY) await none(browser, web, who);
+    await twoFirms(browser, web);
   } finally {
     await browser.close();
     web.srv.close();
