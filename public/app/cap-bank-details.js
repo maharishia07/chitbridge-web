@@ -33,6 +33,7 @@ function bkbHeldNumber() {
 }
 /** the dialog that holds this account's bank, branch and last four digits */
 function bankDetailsOpen() {
+  if (typeof bsetOwner === 'function' && bsetOwner()) return bsetOfLedger(BANK_PAGE.stmtAcct || BANK_PAGE.acct); /* Bank settings on: the one form */
   const held = bkbDetails(),
     words = bkbBranchWords();
   ui.dialog({

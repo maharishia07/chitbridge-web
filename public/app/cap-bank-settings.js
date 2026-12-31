@@ -90,9 +90,9 @@ const bsetSay = (words) => {
   if (words && out && out.scrollIntoView) out.scrollIntoView({ block: 'nearest' }); /* a phone's form is longer than the screen */
 };
 /** add (no ref) or change: the one form. The request's own id is made when the form opens, so one form never adds twice */
-function bsetForm(ref, then) {
+function bsetForm(ref, then, ledger) {
   const row = ref ? bsetRow(ref) : {};
-  Object.assign(BSET, { ref: ref || '', request: ref ? '' : crypto.randomUUID(), then: typeof then === 'function' ? then : null, busy: false });
+  Object.assign(BSET, { ref: ref || '', request: ref ? '' : crypto.randomUUID(), then: typeof then === 'function' ? then : null, ledger: ledger || '', busy: false });
   const text = (key, label, value, hint) => peField('bset_' + key, label, peInput('bset_' + key, value || '', hint || '', 'text', ' maxlength="80" autocomplete="off"'));
   ui.dialog({
     mount: 'BKS055-U01', pop: 'POP190', titleText: tx(ref ? 'Change this bank account' : 'Add a bank account'), bodyStyle: 'display:flex;flex-direction:column;gap:8px',
@@ -128,7 +128,7 @@ async function bsetSave() {
   const button = bkbEl('bset_save');
   if (button) button.disabled = true;
   try {
-    const made = BSET.ref ? await api('bankAccountChange', { params: { ref: BSET.ref }, body }) : await api('bankAccountAdd', { body: Object.assign({ ref: BSET.request }, body) });
+    const made = BSET.ref ? await api('bankAccountChange', { params: { ref: BSET.ref }, body }) : await api('bankAccountAdd', { body: Object.assign({ ref: BSET.request }, BSET.ledger ? { ledger: BSET.ledger } : {}, body) });
     closeModal();
     toast(tx('Bank details kept.'));
     if (BSET.then && made && made.account) return BSET.then(made.account.ledger_code || '');
@@ -140,6 +140,17 @@ async function bsetSave() {
   }
 }
 const bsetChange = (ref) => bsetForm(ref);
+/** the one form for the account that stands under this ledger of the books: its own, or a new one linked to it */
+async function bsetOfLedger(code) {
+  try {
+    const answer = await api('bankAccounts', { fresh: true });
+    Object.assign(BSET, { rows: (answer && answer.accounts) || [] });
+  } catch (failure) {
+    return toast(bsetSaid(failure, tx('Could not be read')));
+  }
+  const row = BSET.rows.find((item) => item.ledger_code === code);
+  return row ? bsetForm(row.ref) : bsetForm('', null, code);
+}
 /** ask, do it once, say it, read again */
 function bsetAct(button, key, ref, ask, done) {
   return CBAction.run(button, async () => {
