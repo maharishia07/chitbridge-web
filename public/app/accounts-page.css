@@ -481,3 +481,5 @@ dialog.sheet .nw-acts{position:sticky;bottom:-16px;z-index:1;background:var(--su
 
 /* the Bank rules page and the one-screen Bank page: buttons and fields as their drawings have them (34 px), not the 40 to 44 px of #bk_body */
 #bk_body :is(#bkp_page,#bno_host) :is(button:not(.bkp-sw),.inp){min-height:34px;height:auto;padding-block:2px}
+/* the way back stands on the title's own line where there is room (the header does not jump down when a page was reached from another) */
+@media (min-width: 761px) { .titlebar:has(> #cb_way:not([style*="display: none"])) { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12px } .titlebar:has(> #cb_way:not([style*="display: none"])) > .titles { flex: 1 1 0; min-width: 0 } }

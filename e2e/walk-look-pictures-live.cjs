@@ -34,10 +34,12 @@ async function makeShop() {
   const capital = named(/capital/i);
   const post = async (what, date, debit, credit, amount) => need(what, await L.call('POST', '/api/books/entries', token, { date, narration: what, lines: [{ account: debit, dr: amount }, { account: credit, cr: amount }] }));
   await post('Opening', '2026-07-01', '1500', capital, 25000);
-  const cash = named(/cash/i), sales = named(/^sales|sales/i), rent = named(/rent/i), power = named(/electric|power|utilit/i), owed = named(/payable|creditor/i);
+  const cash = named(/cash/i), sales = named(/^sales|sales/i), rent = named(/rent(?!.*received)/i), power = named(/electric|power|utilit/i), owed = named(/payable|creditor/i);
+  const parent = (list.find((one) => String(one.code) === '1500') || {}).parent_code; /* two more bank accounts: the list of accounts is judged with three */
+  for (const name of ['Savings account', 'Payroll account']) console.log('SETUP ' + name + ' -> ' + (await L.call('POST', '/api/books/accounts', token, { name, parent_code: parent })).status);
   console.log('LEDGERS ' + JSON.stringify({ cash, sales, rent, power, owed }));
   const lines = [['Counter takings, week 1', '2026-07-06', '1500', sales, 1840.5], ['Rent for July', '2026-07-07', rent, '1500', 1100], ['Counter takings, week 2', '2026-07-13', cash, sales, 965],
-    ['Power bill July, owing', '2026-08-03', power, owed, 214.35], ['Counter takings, August', '2026-08-17', '1500', sales, 2210.75], ['Rent for August', '2026-09-07', rent, '1500', 1100], ['Cash banked', '2026-09-09', '1500', cash, 900]];
+    ['Power bill August', '2026-08-03', power, '1500', 214.35], ['Counter takings, August', '2026-08-17', '1500', sales, 2210.75], ['Rent for August', '2026-09-07', rent, '1500', 1100], ['Cash banked', '2026-09-09', '1500', cash, 900]];
   let last = null;
   for (const [what, date, debit, credit, amount] of lines) {
     try { last = await post(what, date, debit, credit, amount); } catch (failure) { console.log('SETUP entry not posted: ' + failure.message.slice(0, 160)); }
