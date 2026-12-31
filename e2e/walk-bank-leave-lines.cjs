@@ -80,6 +80,7 @@ const walk = async (w) => {
   const form = () => page.locator('[data-testid="bkw-value1"]').first();
   const amount = () => page.locator('[data-testid="bkw-limit"]').first();
   const shown = (box) => box().isVisible().catch(() => false);
+  await page.addInitScript(() => { const read = Storage.prototype.getItem; Storage.prototype.getItem = function (key) { return String(key).endsWith(':bkrl:view') ? '"rule"' : read.call(this, key); }; }); /* 31 Dec: By ledger is seen first; these paths press the By rule list */
   const openForm = async () => {
     await P.fresh('#bankrules');
     await page.click('[data-testid="bkp-row"] td', { timeout: 15000 });
