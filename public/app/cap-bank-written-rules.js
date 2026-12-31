@@ -302,7 +302,7 @@ function bkwFieldsHtml(line, kept) {
     '<p class="bkw-occ" id="bkw_occ" data-testid="bkw-occasions" hidden></p>' +
     block('<div class="bkw-row"><b class="bkw-rest">' + esc(tx('Then')) + '</b><span class="bkw-rest">' + esc(tx('post to')) + '</span><span class="bkw-say">' + esc(tx('put it in')) + '</span>' + bkwPostMenu(out, kept) +
       bkwTaxPick(bkwTaxKinds(stmt.date), kept) +
-      bkrBtn('bkw-see', tx('See the ledger'), () => bkwLedger(), { surface: 'own', cls: 'bkw-t bkw-link' }) + '</div>' + bkwHowHtml(out, kept) + '<div id="bkw_steps" oninput="bkwCount()">' + bkwStepsHtml(match) + '</div>') +
+      bkrBtn('bkw-see', tx('See the ledger'), () => bkwLedger(), { surface: 'own', cls: 'bkw-t bkw-link' }) + '</div><div oninput="bkwCount()">' + bkwHowHtml(out, kept) + '</div><div id="bkw_steps" oninput="bkwCount()">' + bkwStepsHtml(match) + '</div>') +
     '<div class="bkw-row">' + bkrBtn('bkw-more', tx('More'), (b) => bkwMore(b), { surface: 'own', cls: 'bkw-t', pressed: !shut }) + '</div>' +
     '<div id="bkw_there"></div><div id="bkw_count">' + bkwFitHtml(bkwWhenOf(match), out) + '</div>' + bkwTryHtml();
 }
