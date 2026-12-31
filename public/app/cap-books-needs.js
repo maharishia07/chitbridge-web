@@ -30,6 +30,12 @@ var BK_NEED = {
   no_terms: ['no terms', 'Set terms', 'No payment terms: the bill is due on its own date, so it is late from the next day. Set terms to give it time'],
   overdue: ['late', 'Pay', 'Past its due date: the due date on the bill, else its date plus the terms (no terms: the bill date)']
 };
+/** how old an open bill is, in words: the server's own day count and flags. A bill with no terms is aged from its bill date (ACC-412), so it is said as that, never as "late"; '' days = '' */
+function bkLateWords(bill) {
+  const days = bill.days_overdue;
+  if (!(days > 0)) return '';
+  return bill.no_terms ? txn('{n} day since the bill, no due date', '{n} days since the bill, no due date', days, { n: days }) : txn('{n} day late', '{n} days late', days, { n: days });
+}
 /** the rule behind a reason, for the chip's hover (title); '' for a kind with none (the "needs you" total) */
 function bkNeedRule(kind) {
   return BK_NEED[kind] && BK_NEED[kind][2] ? ' title="' + esc(tx(BK_NEED[kind][2])) + '"' : '';

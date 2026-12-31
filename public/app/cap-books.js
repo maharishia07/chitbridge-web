@@ -1471,10 +1471,7 @@ function payRefusal(allocations, amount, currency) {
 /** W15-96: the bills this payment would settle that the auditor has put on hold — [{ no, by, note }] (the proposal rows' mark, the Day book's own); none when nothing is held */
 function payHeldBills() {
   var rows = (PAY_FORM.preview && PAY_FORM.preview.proposal) || [];
-  return payAllocs()
-    .filter(function (alloc) { return alloc.amount_minor > 0; })
-    .map(function (alloc) { return rows.filter(function (row) { return row.against_ref === alloc.against_ref; })[0] || null; })
-    .filter(function (row) { return row && row.mark && (row.mark.class === 'hold' || row.mark.kind === 'on_hold'); })
+  return CBPaySpread.heldOf(rows, payAllocs())
     .map(function (row) {
       return { no: bkBillNo(row.bill_no, row.against_ref, row.date || row.due_date, docWordOfSide(PAY_FORM.kind) === 'Invoice'), by: row.mark.by_name || '', note: row.mark.note || '' };
     });
@@ -1500,9 +1497,7 @@ function payAsk(amount) {
       : txf('Record {amt} from {name}?', words);
   var held = payHeldBills(),
     heldWords = held
-      .map(function (item) {
-        return txf('{no} is on hold', { no: item.no }) + (item.by ? ' ' + txf('(marked by {who})', { who: item.by }) : '') + (item.note ? ': ' + item.note : '') + '.';
-      })
+      .map(CBPaySpread.holdSentence)
       .join(' ');
   if (held.length) title = txf('A bill is on hold. Pay {name} {amt} anyway?', words);
   return new Promise(function (res) {
@@ -2581,6 +2576,8 @@ function bkDvEvRank(e) {
   var s = bkDvEvState(e);
   return s ? s.rank : 9;
 }
+/** does this entry show the chip state asked for? 'flag' also takes a purchase return the BAS netted off (the drawn Day book asks the same) */
+function bkDvEvMatch(e, v) { var state = bkDvEvState(e); return (!!state && state.key === v) || (v === 'flag' && bkDvClaimReturn(e)); }
 /** the fifth filter, Evidence: one choice per state the chip can show, with how many entries hold it (R8: a purchase return the BAS netted off counts beside the flagged) */
 function bkDvEvidenceFilter(ents) {
   var held = {}; /* which states the read holds (presence only: the one count is the api's `needs`, shown in the one strip) */
@@ -2591,10 +2588,7 @@ function bkDvEvidenceFilter(ents) {
     key: 'evidence',
     label: tx('Evidence'),
     all: tx('Evidence'),
-    match: function (e, v) {
-      var state = bkDvEvState(e);
-      return (!!state && state.key === v) || (v === 'flag' && bkDvClaimReturn(e));
-    },
+    match: bkDvEvMatch,
     options: ['flag', 'none', 'nodoc', 'held']
       .filter(function (k) {
         return held[k];
@@ -3107,6 +3101,11 @@ function bkLtBand(code) {
 }
 /** the pack's own groups a liability sits in — never under what the shop holds (F-15) */
 var BK_LT_OWE = { current_liabilities: 1, trade_creditors: 1, sundry_creditors: 1, loans: 1, secured_loans: 1, unsecured_loans: 1, bank_od: 1, bank_overdraft: 1 };
+/** the pack's own row for a ledger: its role decides first (a later version's row may stand at another number beside the shop's own ledger); F-66: a retired code (wages 5100 → 6015) still resolves by number */
+function bkLtPackRow(pack, code, role) {
+  var find = function (test) { return [pack.ledgers, pack.expense_classes, pack.income_classes, pack.retired].reduce(function (found, list) { return found || (list || []).filter(test)[0]; }, null); };
+  return (role && find(function (x) { return x.role === role; })) || find(function (x) { return String(x.code) === String(code) && !x.since_version; });
+}
 /**
  * F-15: ONE grouping source with the statements. A ledger the pack files on a P&L line (pack `line`, e.g. Wages → "Employee benefits expense") is grouped under THAT line's
  * label, the same words the P&L prints; a liability the pack files under its liabilities groups sits in "What you owe". null = the code ranges above decide.
@@ -3114,11 +3113,7 @@ var BK_LT_OWE = { current_liabilities: 1, trade_creditors: 1, sundry_creditors: 
 function bkLtPackGroup(code, role) {
   var pack = shopReg();
   if (!pack) return null;
-  var find = function (test) {
-    return [pack.ledgers, pack.expense_classes, pack.income_classes, pack.retired].reduce(function (found, list) { return found || (list || []).filter(test)[0]; }, null);
-  };
-  /* the ledger's role decides first: a row a later version added may stand at another number beside the shop's own ledger. F-66: a retired code (wages 5100 → 6015) still resolves by number */
-  var rec = (role && find(function (x) { return x.role === role; })) || find(function (x) { return String(x.code) === String(code) && !x.since_version; });
+  var rec = bkLtPackRow(pack, code, role);
   if (!rec) return null;
   var line = rec.line && pack.presentation && pack.presentation.lines && pack.presentation.lines[rec.line];
   if (line && line.st === 'pl') return line.label;
@@ -4683,7 +4678,7 @@ async function bkBS(body) {
       bkStmtCss() + noYear.css +
       bkPeriodBar({ tid: 'bs', aria: 'As at', opts: opts, cur: BK_BS.kind, pick: 'bkBsPick', step: 'bkBsStep', custom: custom, noPrev: BK_BS.kind === 'today', offWhy: 'Today has no earlier period: pick another view to go back', canNext: asAt.can_next, dates: dates, range: bkBsRange(reply, comparison),
         extra: bkBsBalancedChip(ok, reply) + bkBsCompareButton('bar') }) +
-      lead + bkBsCompareButton('lead', change) +
+      lead + bkBsCompareButton('lead', change) + [reply.tax_waiting].filter(Boolean).map((words) => '<div class="ev-warnbox" role="status" data-testid="bs-tax-waiting">' + esc(words) + '</div>').join('') + /* the return page's own sentence */
       '<div class="bk-scroll"><table class="bk-st' + (change ? '' : ' bk-cols3') + noYear.cls + '" data-testid="bs-table">' + bkBsHeadHTML(change) + '<tbody>' +
       bkBsSide(tx('Assets'), reply.assets, groups.assets, currency, reply.total_assets_minor, wasOf('total_assets_minor'), 'bs-total-assets', reply.asOf, fyFrom, change, reply) +
       bkBsSide(tx('Liabilities'), reply.liabilities, groups.liabilities, currency, reply.total_liabilities_minor, wasOf('total_liabilities_minor'), 'bs-total-liabilities', reply.asOf, fyFrom, change, reply) +

@@ -146,7 +146,7 @@
   /** what a line says once the adapter answered it: the api's question (nothing was posted), or added, or why not */
   function resultNote(ctx, item, result) {
     if (result.needs === 'which_bill' && result.bill) return ctx.whichBillBox(item, result);
-    if (result.needs === 'which_account') return ctx.whichAccountBox(item);
+    if (result.needs === 'which_account') return ctx.whichAccountBox(item); if (result.needs === 'held_bill' && ctx.askedBox) return ctx.askedBox(Object.assign({}, item, { needs: 'held_bill' }));
     if (result.needs === 'same_again') return alreadyPaidBox(ctx, item, result);
     if (result.same) return ctx.tag('plain', result.why);
     if (result.ok) return result.held ? ctx.tag('ok', 'Sent to the owner to approve') : ''; /* W-57: the line's state tag already says "Added" (STATE_WORDS.posted): said once, never twice */

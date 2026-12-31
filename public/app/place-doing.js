@@ -109,10 +109,13 @@ function doChartHtml(answer, size) {
   /* the line writes the exact amount: the columns' short form is the chart engine's own and it does not give it out (engine row asked), so it is not copied here */
   return CBDraw.series('line', points, { fmt: doMoney, currency: answer.currency, tid: 'do-chart', aria: aria, view: 'line', valueLabels: 'inside', fitWidth: size.width, plot: Math.max(80, size.high - 50) });
 }
+/** the words under the chart name only what is drawn: the hatched bar (or open dot) of the month so far when it holds a figure, the pale months when there are some */
 function doKey(answer) {
   if (DOING.kind === 'table') return '';
-  const pale = doMonths(answer, doMeasureShown(answer)).some((month) => month.pale);
-  return tx(DOING.kind === 'line' ? 'Open dot = this month so far' : 'Hatched = this month so far') + (pale ? ' · ' + tx('pale = outside the chosen time') : '');
+  const measure = doMeasureShown(answer), months = doMonths(answer, measure), said = [];
+  if (months.some((month) => month.running && doHas(month[DO_MEASURES[measure][1]]) && Number(month[DO_MEASURES[measure][1]]) !== 0)) said.push(tx(DOING.kind === 'line' ? 'Open dot = this month so far' : 'Hatched = this month so far'));
+  if (months.some((month) => month.pale)) said.push(tx('pale = outside the chosen time'));
+  return said.join(' · ');
 }
 /** the chart card: its name, the way to the Profit and loss and the kind box in one line; the drawing takes the height that is left */
 function doCard(answer) {
@@ -193,7 +196,7 @@ function doDraw(box) {
   const size = { width: Math.max(220, host.clientWidth || 640), high: Math.max(140, (host.clientHeight || 240) - under) };
   host.innerHTML = doChartHtml(DOING.answer, size);
   if (typeof window === 'undefined' || !window.CBSheetTab || DOING.kind === 'table') return;
-  window.CBSheetTab.chart(host, { name: tx(DO_MEASURES[doMeasureShown(DOING.answer)][0]), months: tx(DO_PERIODS.filter((item) => item[0] === DOING.period)[0][1]), currency: DOING.answer.currency });
+  window.CBSheetTab.chart(host, { name: tx(DO_MEASURES[doMeasureShown(DOING.answer)][0]), months: tx(DO_PERIODS.filter((item) => item[0] === DOING.period)[0][1]), currency: DOING.answer.currency }, box.querySelector('.do-head'));
 }
 /** the period and the tick stand on the page's title line where there is one, which saves a row */
 function doTitleLine(box) {

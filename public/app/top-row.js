@@ -22,7 +22,10 @@
     '.cbl.cbtr:not(#_) .cbtr-list button[role="menuitemradio"]{display:flex;align-items:center;gap:8px}' +
     '.cbl.cbtr:not(#_) .cbtr-list button[aria-checked="true"]{background:var(--cl-blue-t)}.cbl.cbtr:not(#_) .cbtr-list button[aria-checked="true"]::after{content:"\\2713";margin-inline-start:auto;padding-inline-start:12px}' +
     '.cbl.cbtr:not(#_) .cbtr-list button[hidden]{display:none}.cbl.cbtr:not(#_) .cbtr-h{padding:4px 10px;font-weight:700}.cbl.cbtr:not(#_) .cbtr-q{display:block;width:100%;box-sizing:border-box;margin:0 0 4px}' +
-    '.cbl.cbtr:not(#_) .cbtr-g{padding:8px 10px 2px;font-size:12px;font-weight:700;color:var(--grey)}';
+    '.cbl.cbtr:not(#_) .cbtr-g{padding:8px 10px 2px;font-size:12px;font-weight:700;color:var(--grey)}' +
+    /* a menu is as wide as its words and never narrower than its button; a list's words stand under the button's word (a phone's sheet at the foot is the list styles' own) */
+    '@media(min-width:701px){.cbl.cbtr:not(#_) .cbl-pop{min-width:0;width:max-content;box-sizing:border-box}.cbl.cbtr:not(#_) .cbtr-list{padding:4px 0}.cbl.cbtr:not(#_) .cbtr-list .cbtr-q{width:calc(100% - 16px);margin-inline:8px}}' +
+    '.cbl.cbtr:not(#_) .cbl-tbtn[aria-expanded="true"]{border-color:var(--cl-blue-b);background:var(--cl-blue-t)}';
 
   var SEARCH_OVER = 7; /* more choices than this: a box to find one by number or name */
 
@@ -127,7 +130,7 @@
   /** a popup past the right edge is brought back: a fixed one moves left, another is pinned to the button's end */
   function keepInside(popup, fixed, at, box, edge) {
     if (fixed) {
-      popup.style.left = Math.max(edge, at.right - box.width) + 'px'; /* sum-ok: screen pixels */
+      putAt(popup, 'left', Math.max(edge, at.right - box.width)); /* sum-ok: screen pixels */
       return box;
     }
     popup.style.insetInlineStart = 'auto';
@@ -150,29 +153,37 @@
     return false;
   }
 
+  /** puts a popup laid over the window at a place OF THE WINDOW: a blurred or moved parent (a title bar) becomes the frame a fixed box is measured from, so where it landed is read and taken off */
+  function putAt(popup, side, wanted) {
+    popup.style[side] = wanted + 'px';
+    var landed = popup.getBoundingClientRect ? popup.getBoundingClientRect()[side] : wanted;
+    if (isFinite(landed) && landed !== wanted) popup.style[side] = wanted - (landed - wanted) + 'px'; /* sum-ok: screen pixels */
+  }
   /** the popup over the window, under its button, free of the pane around it */
   function layOver(popup, at) {
     popup.style.position = 'fixed';
     popup.style.right = popup.style.bottom = 'auto';
-    popup.style.left = at.left + 'px';
-    popup.style.top = at.bottom + 4 + 'px';
     popup.style.zIndex = '40';
+    putAt(popup, 'left', at.left);
+    putAt(popup, 'top', at.bottom + 4); /* sum-ok: screen pixels */
   }
 
   /** puts a menu's popup where all of it can be seen */
   function place(button, popup) {
-    ['position', 'top', 'left', 'right', 'bottom', 'maxHeight', 'zIndex'].forEach(function (name) { popup.style[name] = ''; });
+    ['position', 'top', 'left', 'right', 'bottom', 'minWidth', 'maxHeight', 'zIndex'].forEach(function (name) { popup.style[name] = ''; });
     if (leaveAsItIs(button, popup)) return;
     var edge = 8, bar = 16, wide = root.innerWidth, high = root.innerHeight, at = button.getBoundingClientRect();
     popup.style.insetInlineStart = popup.style.insetInlineEnd = popup.style.marginLeft = '';
     popup.style.boxSizing = 'border-box'; /* the room is the whole box, its padding too */
+    popup.style.minWidth = at.width + 'px'; /* never narrower than its button: in pixels, for a menu laid over the window takes a percentage of the window */
     var fixed = cutByAPane(popup);
     if (fixed) layOver(popup, at);
     var box = popup.getBoundingClientRect();
     if (box.right > wide - edge - bar) box = keepInside(popup, fixed, at, box, edge);
     var below = high - edge - box.top, above = at.top - edge - 4; /* sum-ok: screen pixels */
     if (box.height <= below) return;
-    if (above > below) popup.style.top = (fixed ? Math.max(edge, at.top - 4 - Math.min(box.height, above)) : -Math.min(box.height, above) - 4) + 'px';
+    if (above > below && fixed) putAt(popup, 'top', Math.max(edge, at.top - 4 - Math.min(box.height, above))); /* sum-ok: screen pixels */
+    else if (above > below) popup.style.top = -Math.min(box.height, above) - 4 + 'px';
     popup.style.maxHeight = Math.max(above, below) + 'px';
   }
 

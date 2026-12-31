@@ -93,10 +93,19 @@
       '<td class="num"><b>' + (sides ? root.esc(root.CBEntryBox.plain(sides.dr, reply().currency)) : '') + '</b></td></tr>';
   }
 
-  /** the entries the search keeps, in the order pressed (newest first is the order they arrive in) */
+  /** a link from another page (BAS: See them) opens the list narrowed; once, as the older list did (cap-books.js bkDvMount) */
+  function takePreset() {
+    var preset = root.BK.dvPreset;
+    root.BK.dvPreset = null;
+    root.BK.dvTie = preset ? root.BK.dvClaim : null; /* the returns netted off the claim are listed with the purchases */
+    return (preset && preset.filt && preset.filt.evidence) || '';
+  }
+
+  /** the entries the narrowing and the search keep, in the order pressed (newest first is the order they arrive in) */
   function shown() {
     var want = page.q.trim().toLowerCase(), currency = reply().currency;
-    var kept = want ? entries().filter(function (entry) { return root.bkDvText(entry, currency).toLowerCase().indexOf(want) >= 0; }) : entries().slice();
+    var held = page.only ? entries().filter(function (entry) { return root.bkDvEvMatch(entry, page.only); }) : entries();
+    var kept = want ? held.filter(function (entry) { return root.bkDvText(entry, currency).toLowerCase().indexOf(want) >= 0; }) : held.slice();
     if (page.sort.by === 'date' && page.sort.dir < 0) return kept;
     var ledger = function (side) { return function (first, second) { return firstCode(first, side).localeCompare(firstCode(second, side), undefined, { numeric: true }); }; };
     var by = {
@@ -114,16 +123,24 @@
     return '<th' + (num ? ' class="num"' : '') + '><button type="button" class="lgd-sort" data-cbsid="BKS046-B02" data-dbd="sort" data-by="' + by + '" data-testid="dbd-sort-' + by + '">' + root.esc(root.tx(words)) + mine + '</button></th>';
   }
 
-  /** the entries as one table, with a row for each month when sorted by date */
+  /** one line that says the list is narrowed, how it adds up to the return's figure where the server said so, and the way off */
+  function onlyLine() {
+    if (!page.only) return '';
+    var tie = root.BK.dvTie && root.CBEvidence.claimTie ? root.CBEvidence.claimTie(root.BK.dvTie, function (minor) { return root.bkMoney(minor, reply().currency); }, root.BK.dvForm) : '';
+    return '<p class="lgd-say" data-testid="dbd-only">' + root.esc(root.txf('Only entries marked {mark}.', { mark: root.CBEvidence.words[page.only] })) + (tie ? ' ' + root.esc(tie) : '') +
+      ' <button type="button" class="btn" data-cbsid="BKS046-B03" data-dbd="all" data-testid="dbd-only-off">' + root.esc(root.tx('Show all entries')) + '</button></p>';
+  }
+
+  /** the entries as one table, with a row for each month when sorted by date (a month's server totals are for the whole month, so none over a narrowed list) */
   function table() {
-    var list = shown(), month = '', byMonth = page.sort.by === 'date' && !page.q.trim();
-    if (!list.length) return '<p class="lgd-say" data-testid="dbd-none">' + root.esc(page.q.trim() ? root.tx('No entry matches.') : root.txf('No entries between {from} and {to}.', { from: root.bkDate(page.range.from), to: root.bkDate(page.range.to) })) + '</p>';
+    var list = shown(), month = '', byMonth = page.sort.by === 'date' && !page.q.trim() && !page.only;
+    if (!list.length) return onlyLine() + '<p class="lgd-say" data-testid="dbd-none">' + root.esc(page.q.trim() ? root.tx('No entry matches.') : root.txf('No entries between {from} and {to}.', { from: root.bkDate(page.range.from), to: root.bkDate(page.range.to) })) + '</p>';
     var rows = list.map(function (entry) {
       var key = root.bkDvKeyOf(entry.posting_date, 'month'), top = byMonth && key !== month ? monthRow(key) : '';
       month = key;
       return top + row(entry);
     }).join('');
-    return '<table class="dbd-t" data-testid="dbd-table"><thead><tr>' + head('date', 'Date') + head('name', 'Name') + head('dr_minor', 'Debit') + head('cr_minor', 'Credit') + head('amount', 'Amount', true) + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+    return onlyLine() + '<table class="dbd-t" data-testid="dbd-table"><thead><tr>' + head('date', 'Date') + head('name', 'Name') + head('dr_minor', 'Debit') + head('cr_minor', 'Credit') + head('amount', 'Amount', true) + '</tr></thead><tbody>' + rows + '</tbody></table>' +
       (reply().capped ? '<p class="lgd-say">' + root.esc(root.bkDvPartialNote(root.BK.dv)) + '</p>' : '');
   }
 
@@ -132,8 +149,8 @@
   }
 
   function figures() {
-    var held = reply(), totals = held.totals;
-    var count = held.total === undefined || held.total === null ? '' : figure(String(held.total), 'entries', 'dbd-count');
+    var held = reply(), totals = page.only ? null : held.totals; /* the period's count and total are not the narrowed list's */
+    var count = page.only || held.total === undefined || held.total === null ? '' : figure(String(held.total), 'entries', 'dbd-count');
     var money = totals && totals.dr_minor !== null && totals.dr_minor !== undefined ? figure(root.bkMoney(totals.dr_minor, held.currency), 'debit = credit', 'dbd-total') : '';
     return count + money + '<div id="dbd_attn" data-testid="dbd-attn"></div>';
   }
@@ -167,12 +184,14 @@
     return Object.assign({}, page.viewMenu, { plain: true });
   }
 
+  /** the title line of the Day book: the period, the menus, the search box and + Entry, through the one page-top helper */
   function headRow() {
     var words = root.tx('Find a name, ledger, amount');
+    var phone = !!(root.matchMedia && root.matchMedia('(max-width: 620px)').matches); /* the long words are cut on a phone: the box says Find, its name stays whole */
     root.CBPageTop.head(root.bkTitleMore() || page.body.querySelector('[data-testid=dbd-headhere]'), page.body, {
       id: 'dbd', pick: pickHead, large: root.tx('Day book'),
       menus: [root.CBDrawnPeriod.menu(root.BK.dbp, page.range, 'dbd')], menusRight: [viewMenu(), downloadMenu()],
-      find: { said: words, words: words, typed: searchTyped },
+      find: { said: words, words: phone ? root.tx('Find') : words, typed: searchTyped },
       analytics: function () { return { area: 'daybook', from: page.range.from, to: page.range.to }; },
       add: root.bkReadOnlySeat() ? null : { words: root.tx('+ Entry'), testid: 'dbd-entry', press: function () { root.enOpen({ after: reload }); } }
     });
@@ -251,10 +270,19 @@
     });
   }
 
+  function showAll() {
+    page.only = '';
+    root.BK.dvTie = null;
+    page.body.querySelector('[data-testid=dbd-figs]').innerHTML = figures();
+    if (root.CBAttention) root.CBAttention.mount(page.body.querySelector('#dbd_attn'), page.range, null, { nodoc: root.tx('without a receipt') });
+    paintTable();
+  }
+
   async function onClick(event) {
     var button = event.target.closest('[data-dbd]');
     if (!button) return;
     if (button.getAttribute('data-dbd') === 'pen') return pencil(button);
+    if (button.getAttribute('data-dbd') === 'all') return showAll();
     var by = button.getAttribute('data-by');
     page.sort = { by: by, dir: page.sort.by === by ? -page.sort.dir : (by === 'date' ? -1 : 1) }; /* sum-ok: a direction */
     if (page.sort.by !== 'date' || page.sort.dir > 0) await root.bkDvLoadAll();
@@ -282,6 +310,9 @@
       if (root.BK.tab !== 'daybook' || page !== mine) return;
       page.accounts = (reads[1] && reads[1].accounts) || [];
       root.BK.dv = { r: reads[0], range: page.range, api: null };
+      page.only = takePreset();
+      if (page.only) await root.bkDvLoadAll(); /* narrowed over every entry of the dates, not the first page */
+      if (root.BK.tab !== 'daybook' || page !== mine) return;
       root.bkMarksIngest(reads[0]);
       root.bkEvidenceIngest(reads[0].entries);
       root.CBEntryBox.onGoto(goTo);

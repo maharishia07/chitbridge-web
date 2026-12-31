@@ -3,7 +3,7 @@
  */
 .duesrow .dr-here:empty { display: none; }
 #bk_body .duesrow { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-/* the header line: on the title's own line (.title-more, outside #bk_body) as one row whose search gives way first; on a phone it stands in the page and wraps */
+/* the header line: on the title's own line (.title-more, outside #bk_body) as one row whose search gives way first; on a phone it wraps under the title */
 #bk_body .duesrow .dr-tiles { flex: none; }
 #bk_body .duesrow .cbtl-tile { align-items: flex-start; text-align: start; background: var(--surface, var(--card)); }
 #bk_body .duesrow .cbtl-tile[aria-pressed='true'] { border: 2px solid var(--accent); background: var(--hover); }

@@ -287,7 +287,7 @@ function enStepWord(n) {
 /** the sheet's title: Saved, the picked event's words, or New entry */
 function enPaintTitle() {
   var node = document.querySelector('#entrysheet [data-testid="en-title"]');
-  if (node) node.textContent = EN.saved ? tx('Saved') : EN.ev ? tx(EN.ev.label) : tx('New entry');
+  if (node) node.textContent = EN.saved ? tx('Saved') : EN.ev ? tx(EN.ev.label) + enForWords(EN.ev) : tx('New entry');
 }
 /** the step dots: one per step, lit up to the current one; none once saved or when this seat may not add entries */
 function enDotsHTML() {
@@ -917,6 +917,7 @@ function enSavedHeld(saved) {
   if (typeof bkHealthLoad === 'function') bkHealthLoad().catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('entry held: the to-do count was not refreshed', failure); });
 }
 /** this sheet is open on a page acting for a store as the adviser: Save PREPARES, or POSTS under the grant's adviser_posts (CBBooksActing is loaded only by the pages that act) */
+function enForWords(ev) { return ev.kind === 'journal' && typeof CBBooksActing !== 'undefined' && CBBooksActing.isFirm() ? ' · ' + CBBooksActing.booksName() : ''; } /* a firm writing in a client's books is told whose (books-acting's booksName) */
 function enJournalWords() { return typeof CBBooksActing !== 'undefined' ? CBBooksActing.journalWords() : 'Write a journal'; }
 function enActingAdviser() { return typeof CBBooksActing !== 'undefined' && CBBooksActing.isAdviser(); }
 /** after a save: the to-do count is read again (a failure is logged) and an open Day book is read again */

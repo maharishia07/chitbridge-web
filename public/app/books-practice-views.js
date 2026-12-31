@@ -55,7 +55,7 @@
     var translate = practiceKit.translate, saved = column(options.columns, 'saved');
     var dueColumns = [
       { key: 'return', label: translate('Return'), prio: 1, w: 220, html: true, keep: true, cell: returnCell },
-      { key: 'bas', label: translate('Due'), prio: 1, w: 200, html: true, keep: true, sort: 'bas', hfilter: 'bas', cell: dayCell }
+      { key: 'bas', label: translate('Due'), prio: 1, w: 200, html: true, keep: true, sort: 'bas', cell: dayCell }
     ];
     var byDay = { key: 'bas', label: translate('Return due'), cmp: function (a, b) { return (dueDay(a) || '9999').localeCompare(dueDay(b) || '9999'); } };
     return Object.assign(options, {

@@ -1,0 +1,194 @@
+#!/usr/bin/env node
+/**
+ * e2e/walk-bank-batch-live.cjs — walk of Batch upload against a REAL api on a box: an outside firm uploads statements for two clients, one upload is stopped.
+ * HAND    Alpha, file 1: 60 money-out lines 2.25, 3.25 ... 61.25 = 1,905.00, all taken by a rule. File 2: 30 lines 31.00 ... 31.29 = 934.35 taken, 10 with no rule wait.
+ *         Beta: 600 lines = 12 x (2.25 ... 51.25) = 16,050.00. Stopped part way, the same file again: the two uploads together add 600 lines and 16,050.00, none twice.
+ * CHECKS  at 1366 and 390, cream and dark: AA contrast of the status words and the amounts; a list that could not be read is said in words; every heading and button
+ *         goes through the string layer (tx, the page's T( )); the second client shows nothing of the first; the client sees what the firm uploaded.
+ * Module paths the page loads at runtime: '/app/bank-batch-menu.js' · '/app/bank-batch-page.js'
+ * CALLED BY a SIT box (not CI):  API=<api base> BASE=<page base> CODE=<tester code> node e2e/walk-bank-batch-live.cjs     OUT=<dir for pictures>
+ * CARD    16-finance/bank-reconciliation-and-bank-rail
+ */
+'use strict';
+// @type: system
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
+if (!process.env.API || !process.env.CODE) { console.log('SKIP: API and CODE are not set: this runs on a SIT box'); process.exit(0); }
+const { chromium } = require('playwright');
+const API = process.env.API, BASE = process.env.BASE || process.env.API, CODE = process.env.CODE, OUT = process.env.OUT || 'e2e/shots';
+const DEVICE = 'walk-bank-batch-0001', STAMP = Date.now().toString(36);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let pass = 0, fail = 0;
+const ok = (cond, words) => { if (cond) { pass++; console.log('  ok  ' + words); } else { fail++; console.log('  XX  ' + words); } };
+
+async function call(token, method, route, body, shop) {
+  const headers = { 'content-type': 'application/json', 'x-device-id': DEVICE, 'idempotency-key': 'w-' + crypto.randomUUID() };
+  if (token) headers.authorization = 'Bearer ' + token;
+  if (shop) headers['x-cb-acting-as'] = shop.entity;
+  const res = await fetch(API + route, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const answer = await res.json().catch(() => ({}));
+  if (res.status >= 300) throw new Error(route + ' ' + res.status + ' ' + JSON.stringify(answer).slice(0, 300));
+  return answer;
+}
+async function seat(tag, name) {
+  const mail = 'walk-batch-' + tag + STAMP + '@test.chitbridge';
+  await call('', 'POST', '/api/entities/register', { email: mail, user_id: tag + STAMP, display_name: name, context: { country: 'AU', currency_code: 'AUD', timezone: 'Australia/Sydney' } });
+  await call('', 'POST', '/api/signin/ask', { mode: 'login', email: mail });
+  const token = (await call('', 'POST', '/api/signin/verify', { mode: 'login', otp: CODE, email: mail })).token;
+  const me = (await call(token, 'GET', '/api/entities/me')).entity || {};
+  return { token, name, entity: me.entity_id || me.id, bridge: me.bridge_id };
+}
+async function client(tag, name) {
+  const shop = await seat(tag, name);
+  await call(shop.token, 'PUT', '/api/governance/country-setup', { country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: 'Australia/Sydney', tax: { registered: true, number: '12345679016', scheme: 'regular' }, particulars: { legal_name: name + ' Pty Ltd', address: '1 Harbour Street Sydney NSW 2000', state: 'NSW' } });
+  await call(shop.token, 'POST', '/api/books/enable', { walkin_grain: 'bill', start_date: '2026-07-01' });
+  for (const words of ['phone plan', 'power supply', 'stationery co', 'fuel stop']) {
+    const id = crypto.randomUUID();
+    await call(shop.token, 'POST', '/api/books/bank/rules', { conditions: [{ act: 'save', id, side: 'out', when: { match: 'all', text: [{ field: 'description', op: 'has', value: words }] }, answer: { type: 'expense', class: 'bank_charges', tax_kind: 'no_gst' } }] });
+    await call(shop.token, 'POST', '/api/books/bank/rules', { conditions: [{ act: 'post_on', id, limit_minor: 10000 }] });
+  }
+  return shop;
+}
+async function connect(firm, shop) {
+  const asked = await call(firm.token, 'POST', '/api/network/connections', { childBridgeId: shop.bridge, type: 'agency' });
+  await call(shop.token, 'POST', '/api/network/connections/' + (asked.id || (asked.edge && asked.edge.id)) + '/approve', {});
+  await call(shop.token, 'POST', '/api/books-grants', { grantee: firm.entity, preset: 'adviser', posting: 'adviser_posts', purpose: 'accountant of the books', expires_at: '2027-03-31', consent: true });
+}
+
+/** a made-up statement: rows of [date, words, amount in cents] */
+function statement(rows) {
+  let balance = 30000000;
+  const money = (cents) => (cents / 100).toFixed(2);
+  return Buffer.from('Bank Account,Date,Narrative,Debit Amount,Credit Amount,Balance\n' + rows.map(([date, words, cents]) => { balance -= cents; return ['032000123456', date, words, money(cents), '', money(balance)].join(','); }).join('\n') + '\n');
+}
+const RULED = ['PHONE PLAN', 'POWER SUPPLY', 'STATIONERY CO', 'FUEL STOP'];
+const many = (count, date, mark, cents) => Array.from({ length: count }, (_, at) => [date, RULED[at % 4] + ' ' + mark + at, cents(at)]);
+const FILES = {
+  one: { name: 'alpha-july-statement-money-out-1905.csv', rows: many(60, '01/08/2026', 'A', (at) => 225 + at * 100) },
+  two: { name: 'alpha-september.csv', rows: many(30, '20/09/2026', 'W', (at) => 3100 + at).concat(Array.from({ length: 10 }, (_, at) => ['20/09/2026', 'GARDEN SHED W' + (30 + at), 3130 + at])) },
+  big: { name: 'beta-year-statement-money-out-16050.csv', rows: many(600, '03/08/2026', 'B', (at) => 225 + (at % 50) * 100) }
+};
+
+const errors = [];
+async function open(browser, who, size, shop, extra) {
+  const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, colorScheme: size.dark ? 'dark' : 'light' });
+  await context.addInitScript(([session, device]) => { try { localStorage.setItem('cb_sess', session); localStorage.setItem('cb_device_id', device); } catch (e) { /* no store */ } }, [JSON.stringify({ token: who.token, role: 'entity', name: who.name, entity: who.name }), DEVICE]);
+  const page = await context.newPage();
+  page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
+  if (extra) await extra(context);
+  await page.goto(BASE + '/accounts.html' + (shop ? '?acting=' + shop.entity : '') + '#bankbatch');
+  return { context, page };
+}
+const ready = (page) => page.waitForSelector('[data-testid=bbat-new]', { timeout: 60000 });
+const picture = (page, name) => page.screenshot({ path: path.join(OUT, name + '.png') });
+const rows = (page) => page.$$('[data-testid=bbat-row]');
+async function upload(page, file) {
+  await page.click('[data-testid=bbat-new]');
+  await page.waitForSelector('[data-testid=bbat-drop]', { timeout: 30000 });
+  await page.setInputFiles('[data-testid=bbat-file]', { name: file.name, mimeType: 'text/csv', buffer: statement(file.rows) });
+  await page.waitForSelector('[data-testid=bbat-go]', { timeout: 30000 });
+  await page.click('[data-testid=bbat-go]');
+  await page.waitForSelector('[data-testid=bbat-row]', { timeout: 60000 });
+  await sleep(2000);
+}
+const list = async (firm, shop) => (await call(firm.token, 'GET', '/api/books/bank/batches?limit=20', null, shop));
+async function settled(firm, shop) {
+  for (let turn = 0; turn < 200; turn++) { if (!(await list(firm, shop)).running) return; await sleep(3000); }
+}
+/** the AA contrast ratio of every matched element against the first painted ground behind it; the lowest one */
+const lowestContrast = (page, selector) => page.$$eval(selector, (found) => {
+  const channels = (css) => (css.match(/[\d.]+/g) || []).map(Number);
+  const light = ([r, g, b]) => [r, g, b].map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ground = (node) => { for (let at = node; at; at = at.parentElement) { const c = channels(getComputedStyle(at).backgroundColor); if (c.length && (c.length < 4 || c[3] > 0.5)) return c; } return [255, 255, 255]; };
+  return found.filter((node) => node.offsetParent && node.textContent.trim()).reduce((low, node) => {
+    const a = light(channels(getComputedStyle(node).color)), b = light(ground(node));
+    return Math.min(low, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
+  }, 99);
+});
+const money = (rowsOf) => rowsOf.reduce((sum, row) => sum + Number(row.amount_minor), 0); /* sum-ok: a check against the hand figure */
+
+async function walkAt(browser, size) {
+  const label = size.width + (size.dark ? '-dark' : '');
+  console.log('== ' + label);
+  const tag = 'w' + size.width + (size.dark ? 'd' : '');
+  const firm = await seat(tag + 'f', 'Harbour Accounting (demo)');
+  const alpha = await client(tag + 'a', 'Load Show Alpha (demo)'), beta = await client(tag + 'b', 'Load Show Beta (demo)');
+  await connect(firm, alpha);
+  await connect(firm, beta);
+
+  let seen = await open(browser, firm, size, alpha);
+  await ready(seen.page);
+  await upload(seen.page, FILES.one);
+  await upload(seen.page, FILES.two);
+  await settled(firm, alpha);
+  await seen.context.close();
+
+  seen = await open(browser, firm, size, beta);
+  await ready(seen.page);
+  ok((await rows(seen.page)).length === 0, label + ': the second client shows none of the first client\'s uploads');
+  await upload(seen.page, FILES.big);
+  await seen.page.click('[data-testid=bbat-pause]:visible');
+  await seen.page.waitForSelector('[data-testid=bbat-stop]:visible', { timeout: 40000 });
+  await sleep(2000);
+  await picture(seen.page, label + '-1-paused');
+  await seen.page.click('[data-testid=bbat-stop]:visible');
+  await sleep(5000);
+  await picture(seen.page, label + '-2-stopped');
+  const stopped = (await list(firm, beta)).rows[0];
+  ok(stopped.state === 'stopped' && stopped.added < 600, label + ': stopped part way (' + stopped.added + ' of 600 added)');
+  await upload(seen.page, FILES.big);
+  await settled(firm, beta);
+  await sleep(6000);
+  await picture(seen.page, label + '-3-again');
+  const after = (await list(firm, beta)).rows;
+  const added = after.reduce((sum, row) => sum + row.added, 0); /* sum-ok: a count of lines */
+  ok(added === 600 && money(after) === 1605000, label + ': the stopped and the second upload together: 600 lines, 16,050.00, none twice (' + added + ' lines, ' + money(after) + ' minor)');
+  await seen.context.close();
+
+  seen = await open(browser, firm, size, alpha);
+  await ready(seen.page);
+  await sleep(3000);
+  await picture(seen.page, label + '-4-firm-alpha');
+  const mine = (await list(firm, alpha)).rows;
+  const byName = (file) => mine.find((row) => row.file_name === file.name) || {};
+  ok(byName(FILES.one).added === 60 && Number(byName(FILES.one).amount_minor) === 190500, label + ': file 1 adds 60 lines, 1,905.00');
+  ok(byName(FILES.two).added === 30 && Number(byName(FILES.two).amount_minor) === 93435 && byName(FILES.two).wait === 10, label + ': file 2 adds 30 lines, 934.35, and 10 wait');
+  const ratio = await lowestContrast(seen.page, '.bbat-st, .bbat-name, [data-testid=bbat-row] .btn, [data-testid=bbat-done]');
+  ok(ratio >= 4.5, label + ': AA contrast of the status words, names, counts and buttons (lowest ' + ratio.toFixed(2) + ')');
+  ok(await seen.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), label + ': no sideways scroll');
+  const marked = await seen.page.evaluate(() => {
+    const plain = window.tx;
+    window.tx = (words) => '§' + plain(words);
+    window.bbatDraw();
+    const said = [...document.querySelectorAll('[data-testid=bbat-new], [data-testid=bbat-row] .btn, [data-testid=bbat-row] .bbat-st')].map((node) => node.textContent);
+    window.tx = plain;
+    window.bbatDraw();
+    return said.filter((words) => words.trim() && !words.includes('§'));
+  });
+  ok(!marked.length, label + ': the words go through the string layer' + (marked.length ? ' (not: ' + marked.join(' | ') + ')' : ''));
+  await seen.context.close();
+
+  seen = await open(browser, alpha, size);
+  await ready(seen.page);
+  await sleep(3000);
+  ok((await rows(seen.page)).length === 2, label + ': the client sees the two uploads the firm made');
+  await picture(seen.page, label + '-5-client');
+  await seen.context.close();
+
+  seen = await open(browser, alpha, size, null, (context) => context.route('**/api/books/bank/batches**', (route) => route.abort()));
+  const failed = await seen.page.waitForSelector('[data-testid=bbat-failed]', { timeout: 60000 }).then((node) => node.innerText()).catch(() => '');
+  ok(failed.trim().length > 10 && !/TypeError|Failed to fetch|undefined/.test(failed), label + ': a list that could not be read is said in words ("' + failed.replace(/\s+/g, ' ').slice(0, 90) + '")');
+  await picture(seen.page, label + '-6-unreadable');
+  await seen.context.close();
+}
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const browser = await chromium.launch();
+  for (const size of [{ width: 1366, height: 760 }, { width: 390, height: 780 }, { width: 1366, height: 760, dark: true }]) {
+    await walkAt(browser, size).catch((e) => { fail++; console.log('  XX  ' + size.width + ': ' + String(e.message || e).slice(0, 400)); });
+  }
+  ok(!errors.length, 'no page error' + (errors.length ? ': ' + [...new Set(errors)].slice(0, 6).join(' | ') : ''));
+  await browser.close();
+  console.log(pass + ' passed, ' + fail + ' failed');
+  process.exit(fail ? 1 : 0);
+})();

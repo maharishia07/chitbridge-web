@@ -27,6 +27,7 @@ const cx = vm.createContext({
 let ALLOCS = [];
 const kindSrc = fs.readFileSync(path.join(__dirname, '..', 'public/app/day-book-kind.js'), 'utf8'); /* FW-11: the word by side is the one helper */
 vm.runInContext(require('../tests/said-kit.cjs').SAID, cx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public/app/pay-spread.js'), 'utf8'), cx); /* the held bill's words are the one helper, loaded before the page */
 vm.runInContext(kindSrc.slice(kindSrc.indexOf('function docWordOfSide('), kindSrc.indexOf('\n}\n', kindSrc.indexOf('function docWordOfSide(')) + 3), cx);
 cx.BK = { dues: {}, stmt: {}, owed: {}, mk: null };
 const BK = cx.BK;

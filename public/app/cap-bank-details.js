@@ -33,6 +33,7 @@ function bkbHeldNumber() {
 }
 /** the dialog that holds this account's bank, branch and last four digits */
 function bankDetailsOpen() {
+  if (typeof bsetOwner === 'function' && bsetOwner()) return bsetOfLedger(BANK_PAGE.stmtAcct || BANK_PAGE.acct); /* Bank settings on: the one form */
   const held = bkbDetails(),
     words = bkbBranchWords();
   ui.dialog({
@@ -43,7 +44,8 @@ function bankDetailsOpen() {
       peField('bk_dbranch', words[0], peInput('bk_dbranch', held.branch, tx('For example') + ' ' + ((bkbBranchRule() || {}).example || ''), 'text', ' maxlength="20" autocomplete="off"')) +
       bankLast4Field('bk_dlast4', held.last4) +
       '<div class="pe-note">' + bkbE(tx('Only the last four digits are kept, so a statement that carries the account number can be checked against this account. The bank and branch are kept on this device only.')) + '</div><div id="bk_dout" class="pe-slot"></div>',
-    footerHtml: '<button data-cbsid="BKS014-B29" type="button" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button><button data-cbsid="BKS014-B28" type="button" class="pri" data-testid="bank-details-save" onclick="bankDetailsSave()">' + bkbE(tx('Save')) + '</button>'
+    footerHtml: ui.action('cancel', { mount: 'BKS014-U04', key: 'cancel', code: 'BKS014-B29', surface: 'dialog', onPress: () => closeModal() }) +
+      ui.action('save', { mount: 'BKS014-U04', key: 'save', code: 'BKS014-B28', surface: 'dialog', effect: 'preference', testid: 'bank-details-save', onPress: () => bankDetailsSave() })
   });
 }
 /** why the branch code or last four digits is refused, in words, or '' when both are fine */

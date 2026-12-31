@@ -64,7 +64,8 @@ const SKIP = {
   'walk-shop-switch-tabs.cjs': 'needs the real local stack (api :3100 + database, two shops signed in) — the runner has neither (dev PC only)',
   'walk-bank-flow-rules-live.cjs': 'needs a SIT box: a throwaway api (API, CODE) it makes its own shop on; the runner has none — run by hand on a booked box (28 Dec)',
   'walk-bank-phone-notice-live.cjs': 'needs a SIT box: a live api (API, CODE, OWNER test seat); the runner has none — run by hand on a booked box (28 Dec)',
-  'walk-bank-written-rules-live.cjs': 'needs a SIT box: a live api that keeps the rule (API, CODE, OWNER); the runner has none — run by hand on a booked box (28 Dec)',
+  'walk-bank-batch-live.cjs': 'needs a SIT box: a throwaway api (API, BASE, CODE) it makes its own firm and two clients on; the runner has none — run by hand on a booked box (31 Dec)',
+  'walk-bank-written-rules-live.cjs':'needs a SIT box: a live api that keeps the rule (API, CODE, OWNER); the runner has none — run by hand on a booked box (28 Dec)',
   'walk-compliance-list.cjs': 'needs a SIT box: a live api (API, tester codes on stdin, develop copy in DEVWEB); no stand-in way in the file — run by hand on a booked box (28 Dec)',
 };
 /* a file that needs more than the 240 s slot, with its reason (ms): the fault probe looks at ~1,200 screens (470 s on a SIT box, 18 Nov) */

@@ -79,6 +79,7 @@ async function bankOthersLoad(key, files) {
   Object.assign(BANK_OTHERS, { files: read.filter(Boolean), books: books || [], complete: read.every(Boolean) && !!books });
   bankBrs();
   bankPaint();
+  if (typeof bnoAgain === 'function') bnoAgain(); /* the one-screen page is told too: after a post this read lands after its last paint */
 }
 /** what the other statements explain, for the statement on the page */
 function bankOthers() {
@@ -104,7 +105,8 @@ function bankOthersExplainAll(files) {
 function bankOthersHead(files) {
   if (BANK_OTHERS.said) return BANK_OTHERS.said;
   if (!bankOthersExplainAll(files)) return '';
-  const amount = bkbFig(BANK_PAGE.brsAlone.difference_minor, undefined); /* the engine's own difference without them */
+  const apart = BANK_PAGE.brsAlone.difference_minor, amount = bkbFig(Math.abs(apart), undefined); /* sum-ok: the engine's own difference without them, its sign said in words */
+  if (apart < 0) return txn('{amount} money out is on the other statement', '{amount} money out is on the {n} other statements', files.length, { amount, n: files.length }); /* sum-ok: which way it goes */
   return txn('{amount} is on the other statement', '{amount} is on the {n} other statements', files.length, { amount, n: files.length });
 }
 if (typeof module !== 'undefined') module.exports = { bankOthersSides, bankOthersElsewhere };

@@ -75,7 +75,7 @@ function accBillDateCols(dash) {
       html: true,
       cell: (c) => {
         const d = (c.bill || {}).bill_date || c.created_at || (c.bill || {}).at;
-        return d ? esc(bkDate(d)) : dash;
+        return d ? esc(shopDay(d, 'short')) : dash;
       }
     },
     {

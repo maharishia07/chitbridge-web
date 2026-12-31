@@ -143,12 +143,15 @@ function bnoSameBillHtml(item, foot, button) {
   if (!asked || asked.needs !== 'which_bill' || !asked.bill) return '';
   return '<p class="bno-why" data-testid="bno-which-bill">' + bkbE(txf('Same amount as an open bill ({ref}, {amount}). Use it?', { ref: asked.bill.ref, amount: bnoMoney(asked.bill.open_minor) })) + '</p>' + foot(button('billyes', tx('Yes, settle that bill')) + ' ' + button('billno', tx('No, pick an account')));
 }
+/** the owner's money from a bank line: is it to stay, or a loan? */
+const bnoStayHtml = (item, foot, button) => (item.event && item.event.capital ? '<p class="bno-why" data-testid="bno-stay">' + bkbE(tx('Is this money to stay in the business, or is it a loan? Press Post if it stays.')) + '</p>' + foot(button('asloan', tx('It is a loan'))) : '');
 /** the old page's own questions: a new savings account's name, the loan and its interest, which tax a payment settles, tax on a card fee, and the engine's caution on drawings */
 function bnoAsks(item, foot, button) {
   const what = item.what || {}, field = (name, words, extra) => '<input data-cbsid="CMP005" class="inp" type="text" data-bno-field="' + name + '" data-testid="bno-' + name + '" aria-label="' + bkbE(words) + '" placeholder="' + bkbE(words) + '"' + (extra || '') + '>';
   let html = '';
   const note = bnoKindList(item).filter((one) => one.id === what.kind && one.note)[0];
   if (note) html += '<p class="bno-why">' + bkbE(note.note) + '</p>';
+  html += bnoStayHtml(item, foot, button);
   if (BANK_ONE.addown === item.key) html += foot(field('addown', CBBankWords.say('newSavings'), ' maxlength="60"') + button('addown', tx('Add it')));
   if (['interest', 'interest_too_big', 'which_loan'].indexOf(item.needs) >= 0) {
     const loans = bkshNow().ctl.loans(), picked = bkshNow().ctl.loanOf(item.key);
@@ -185,7 +188,14 @@ async function bnoAddOwn(key) {
 }
 /** refunds, a returned cheque, the same money twice, and pay staff: the old page's questions and presses */
 function bnoMore(item, foot, button) {
-  return bnoRefundHtml(item, foot, button) + bnoReceiptHtml(item, foot, button) + bnoSameAgainHtml(item, foot, button);
+  return bnoRefundHtml(item, foot, button) + bnoReceiptHtml(item, foot, button) + bnoSameAgainHtml(item, foot, button) + bnoHeldHtml(item, foot, button);
+}
+/** a bill on hold: the money has left the bank, so the line asks which it is, in the line (no dialog) */
+function bnoHeldHtml(item, foot, button) {
+  const held = bkshNow().ctl.heldFor(item.key);
+  if (!held.length) return '';
+  const said = CBPaySpread.holdSaid(held, (one) => bkBillNo(one.bill_no, one.against_ref, one.date, false));
+  return '<p class="bno-why" data-testid="bno-held-bill">' + bkbE(said) + '</p>' + foot(CBPaySpread.holdAnswers().map((one) => button(one[0], one[1])).join(' '));
 }
 /** a small dropdown of the box: its first option says what is asked */
 function bnoFieldSelect(name, first, options) {
@@ -251,13 +261,16 @@ function bnoPressSaid(at, key, item) {
 /** the box's own presses, each with the controller's answer */
 const BNO_PRESS_SAID = {
   keep: (key) => bkshNow().ctl.keepOnAccount(key),
+  asloan: (key) => bkshNow().ctl.resolveLine(key, { kind: 'loan_taken' }),
   billyes: (key) => bkshNow().ctl.useBill(key, true),
   billno: (key) => bkshNow().ctl.useBill(key, false),
   interest: (key) => bnoInterest(key),
   sale: (key) => bkshNow().ctl.refund(key, BANK_ONE.refund.id, bnoFieldValue('sale')),
   receipt: (key) => (bnoFieldValue('receipt') ? bkshNow().ctl.receipt(key, bnoFieldValue('receipt')) : { ok: false, why: tx('Choose which receipt the bank sent back.') }),
   same: (key) => bkshNow().ctl.sameMoney(key),
-  second: (key) => bkshNow().ctl.secondPayment(key)
+  second: (key) => bkshNow().ctl.secondPayment(key),
+  matchheld: (key) => bkshNow().ctl.matchHeld(key),
+  heldpark: (key) => bkshNow().ctl.resolveLine(key, { kind: 'park' })
 };
 /** a press: a list, a line, "show more", or one of the open row's buttons (bank-one-line.js) */
 function bnoPress(event) {
@@ -275,6 +288,7 @@ const BNO_PRESSES = [
   ['[data-bno-back]', () => (window.CBUnsaved ? CBUnsaved.leave(bnoLeave) : bnoLeave())], /* a long run asks first */
   ['[data-bno-retry]', () => location.reload()],
   ['[data-bno-file]', (node) => bnoChoose(node.getAttribute('data-bno-file'))],
+  ['[data-bno-left]', (node) => bnoGoLeft(node.getAttribute('data-bno-left'))],
   ['[data-bno-tick]', (node) => bnoMarkLines(node.getAttribute('data-bno-tick'), node.checked), true],
   ['[data-bno-tickpost]', () => bnoPostTicked()],
   ['[data-bno-all]', () => bnoPostKeys(bnoFilled().map((item) => item.key))],

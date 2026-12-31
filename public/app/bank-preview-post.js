@@ -14,7 +14,7 @@
   /** the line as the adapter takes it: the item with what the owner ticked, typed and picked for it */
   function itemForPost_(opts, preview, item) {
     var billed = Object.assign(preview.billPick[item.key] && !(item.event && item.event.type === 'payment_received') ? { against: [preview.billPick[item.key]] } : {}, preview.notBill[item.key] ? { notThisBill: true } : {}); /* BB-P1-3: the open bill the owner said yes to (money out; a receipt carries its capped, de-duplicated allocation in item.against already) */
-    return Object.assign({}, item, billed, { ack: preview.dupAck[item.key], ticked: !!preview.ticks[item.key], interestMinor: preview.interest[item.key], loanRef: preview.loan[item.key], currency: opts.currency }); /* the ACCOUNT's currency: the post adapter reads the line's figure in it (CUR-1 D0) */
+    return Object.assign({}, item, billed, { heldOk: (preview.heldOk || {})[item.key], ack: preview.dupAck[item.key], ticked: !!preview.ticks[item.key], interestMinor: preview.interest[item.key], loanRef: preview.loan[item.key], currency: opts.currency }); /* the ACCOUNT's currency: the post adapter reads the line's figure in it (CUR-1 D0) */
   }
   /** the adapter's reply as the preview keeps it */
   function resultOf_(reply) {
@@ -23,7 +23,7 @@
   }
   /** the api's own question carried by a refused reply (which_account | which_bill), not a failure to report; nothing when the reply asks none */
   function askedOf_(reply) {
-    return reply && reply.needs ? { needs: reply.needs, bill: reply.bill || null, via: reply.via || null, warnings: reply.warnings || null, onBank: reply.onBank === true } : {};
+    return reply && reply.needs ? { needs: reply.needs, bill: reply.bill || null, via: reply.via || null, warnings: reply.warnings || null, onBank: reply.onBank === true, held: reply.held } : {};
   }
   /** one adapter call, one line; a throw or a refusal is that line's reason, never the end of the others */
   async function postOne(opts, preview, item) {

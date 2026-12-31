@@ -171,7 +171,9 @@ W.run('x-r2r', async (w) => {
       const m1 = (await page.locator(T('lk-row-1') + ' th').first().innerText().catch(() => '')).trim(), m12 = (await page.locator(T('lk-row-12') + ' th').first().innerText().catch(() => '')).trim();
       const figs = await page.$$eval('[data-testid^="lk-row-"] .lk-sales', (a) => a.map((x) => x.innerText).join(' '))   /* dc25019a: Month lock is one table - the month is the row head, its sales a cell of its own */;
       const symOk = (figs.match(/A\$|₹|\$/g) || []).every((x) => x === SYM);   /* every money figure the months show is in the shop's money (a month with no sales shows none) */
-      return { ok: m1 === FIRST && m12 === LAST && symOk, saw: m1 + ' … ' + m12 + ' · ' + (figs.slice(0, 60) || 'no figures') };
+      const [year, month] = await page.evaluate(() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1]; });   /* clock-ok: runs in the page, whose clock is CB_TODAY */
+      const starts = month >= (SHOP === 'AU' ? 7 : 4) ? year : year - 1;   /* the financial year the lock page opens on; its first month and its last each carry their own year */
+      return { ok: m1 === FIRST + ' ' + starts && m12 === LAST + ' ' + (starts + 1) && symOk, saw: m1 + ' … ' + m12 + ' · ' + (figs.slice(0, 60) || 'no figures') };
     });
     await w.step('Y4', 'Packs offers "Whole year (' + FIRST + '–' + LAST + ')"', async () => {
       await open(page, base, 'packs'); const o = await page.$$eval(T('pk_p') + ' option', (a) => a.map((x) => x.textContent)).catch(() => []);
@@ -227,8 +229,8 @@ W.run('x-r2r', async (w) => {
     if (!AT) w.note('D1b', 'the entry that saves and its reversal', 'the server\'s today is in a closed month — run again with --at <a day in the open year> for D1a–D1c');
     {
     await w.step('D1a', 'step 1 an entry: ＋ Entry → Pay expense → Rent, cash, dated in a CLOSED month → the server refuses in words, with its fix (and nothing else)', async () => {
-      await open(page, base, 'daybook'); await page.click(T('db-add')); await page.waitForSelector(T('en-event-expense'), { timeout: 15000 });
-      await page.click(T('en-event-expense')); await page.selectOption(T('en-f-class'), 'rent'); /* every question of the kind stands on one screen */
+      await open(page, base, 'daybook'); await page.click(T('db-add')); await page.waitForSelector(T('enx-kind'), { timeout: 15000 }); /* "+ Entry" opens two lines at once; the kind is chosen from the dropdown */
+      await page.click(T('enx-kind')); await page.click(T('enx-kind-expense')); await page.selectOption(T('en-f-class'), 'rent'); /* every question of the kind stands on one screen */
       await page.waitForTimeout(800);
       if (await page.locator(T('en-f-paid_from')).count()) await page.selectOption(T('en-f-paid_from'), { index: 1 }).catch(() => {});
       await page.fill(T('en-f-amount'), '123');

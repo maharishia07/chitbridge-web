@@ -1,5 +1,5 @@
 /* app/cap-period-stock.js — CB ACCOUNTS › Month & year end › Closing stock. Split out of cap-period.js (file-size ratchet, 20 Nov), code moved verbatim.
- * OWNS      peSetupKeep (ACC-410: the owner's VAT period and Emirate kept as the shop's setup answers; here for the size ratchet); the Closing stock tab: peStockView · peStockList · peStockAdd · peStockSave; and peAssetAsk (the Add asset question, moved here for the size ratchet) · peAssetsHead · peAssetColumns · peAssetActions (the asset list's parts, called by peAssetsList in cap-period.js)
+ * OWNS      selling an asset (ACC-620): peSellForm · peSellSave · peSoldHtml, the tax asked as the server says (sale_tax); peSetupKeep (ACC-410: the owner's VAT period and Emirate kept as the shop's setup answers; here for the size ratchet); the Closing stock tab: peStockView · peStockList · peStockAdd · peStockSave; and peAssetAsk (the Add asset question, moved here for the size ratchet) · peAssetsHead · peAssetColumns · peAssetActions (the asset list's parts, called by peAssetsList in cap-period.js)
  * CALLED BY public/accounts.html (script tag, after cap-period.js); BK.views closingstock opens peStockView
  * FLOW      Closing stock tab → peStockView → peStockList (the server's lines) → peStockAdd → peStockSave (POST /closing-stock) → the list paints again
  * CARD      14-accounting/periods-month-lock-year-close
@@ -313,7 +313,7 @@ function peAssetColumns() {
         w: 240,
         html: true,
         cell: (a) =>
-          esc(a.name) + (a.disposed_on ? ' <span class="optchip" data-testid="asset-sold-' + esc(a.asset_id) + '">' + esc(tx('Sold')) + '</span>' : '')
+          esc(a.name) + (a.disposed_on ? ' <span class="optchip" data-testid="asset-sold-' + esc(a.asset_id) + '">' + esc(tx('Sold')) + '</span>' : '') + peSoldHtml(a)
       },
       { key: 'class', label: tx('Kind'), prio: 4, sort: 'class', w: 170, html: true, cell: (a) => esc(tx(PE_CLASS_WORD[a.asset_class] || a.asset_class)) },
       { key: 'cost', label: tx('Cost'), prio: 3, sort: 'cost', num: true, w: 150, html: true, cell: (a) => esc(peMoney(a.cost_minor)) },
@@ -328,4 +328,116 @@ function peAssetColumns() {
 function peAssetActions() {
   return [{ id: 'dispose', icon: '↗', label: 'Sold or scrapped', tid: 'pa-dispose', when: (a) => !a.disposed_on && CBMay.of('POST /assets/:id/dispose').ok /* a list row has no greyed state */, run: (a) => peSellForm(a.asset_id) },
       { id: 'missed', icon: '⏪', label: 'Post missed years', tid: 'pa-missed', when: (a) => !a.disposed_on && !a.needs_method && CBMay.of('POST /assets/:id/missed-years').ok, run: (a) => peMissedForm(a.asset_id) }];
+}
+
+/* ═══ SELLING AN ASSET (ACC-620) ═════════════════════════════════════════════════════════════════════════════════
+   GET /assets says the tax a sale takes: sale_tax { state: 'collects' | 'none' | 'unsaid' | 'unread', rate }. An API that says nothing gets the form as it was. */
+/** keep the asset list read: the rows, and the server's word on the tax of a sale */
+function peKeepAssets(answer) {
+  const said = answer || {};
+  periodState.assets = said.assets || [];
+  periodState.saleTax = said.sale_tax;
+}
+/** the shop's own word for its tax */
+const peTaxName = () => packWord('taxName');
+/** the server's word on the tax of a sale */
+const peSaleTax = () => periodState.saleTax || {};
+/** the two tax boxes of a sale, only for a shop that collects the tax: the rate or none, and why none */
+function peSellTaxFields() {
+  const sale = peSaleTax();
+  if (sale.state !== 'collects') return '';
+  const tax = peTaxName(), rate = String(sale.rate);
+  return peField('pd_tax', txf('{tax} in it', { tax }), peSel('pd_tax', [[rate, txf('{rate}% included', { rate })], ['0', txf('No {tax} on this sale', { tax })]], rate, ' onchange="peSellWhy()"')) +
+    peField('pd_why', txf('If no {tax}: why', { tax }), peInput('pd_why', '', ''));
+}
+/** the reason is asked only when "no tax on this sale" is chosen */
+function peSellWhy() {
+  const why = peEl('pd_why'), box = why && why.closest && why.closest('label');
+  if (box) box.style.display = peVal('pd_tax') === '0' ? '' : 'none';
+}
+/** nobody said whether the business is registered: the question stands on the form from the start, with the way to answer it */
+function peSellUnsaid() {
+  if (peSaleTax().state !== 'unsaid') return;
+  const message = txf('Is this business registered for {tax}? Answer it in Settings → Country setup.', { tax: peTaxName() });
+  peBad('pd_out', { message, data: { code: 'TAX_REGISTRATION_UNKNOWN' } });
+}
+/** an opened row of the asset list: what the narrow list has no column for */
+function peAssetOpened(a) {
+  return '<div class="pe-sub" data-testid="asset-open-' + esc(a.asset_id) + '">' + esc(txf('Depreciation so far {amt}', { amt: peMoney(a.accumulated_minor) })) + '</div>';
+}
+/** the label of the amount: a shop that collects the tax types it with the tax in */
+const peFetchedLabel = () => (peSaleTax().state === 'collects' ? txf('What it fetched, {tax} included (empty if scrapped)', { tax: peTaxName() }) : 'What it fetched (empty if scrapped)');
+/** the sell-asset form for one asset */
+function peSellForm(id) {
+  periodState.ref['sell' + id] = periodState.ref['sell' + id] || bkRef();
+  const asset = (periodState.assets || []).filter((x) => x.asset_id === id)[0] || {};
+  peEl('pa_form').innerHTML =
+    '<div class="pe-card" data-testid="pa-sell-form"><div class="pe-sub">' +
+    esc(asset.name || '') +
+    '</div><div class="pe-form">' +
+    peField('pd_date', 'Sold or scrapped on', peInput('pd_date', peYmd(new Date()), '', 'date')) +
+    peField('pd_get', peFetchedLabel(), peAmt('pd_get', '', tx('Leave empty if scrapped'))) +
+    peSellTaxFields() +
+    peField('pd_into', 'Money came into', peSel('pd_into', peModeList(), 'bank')) +
+    '</div><div class="supacts">' +
+    peBtn('pd-save', 'Save', "peSellSave(this,'" + escJs(id) + "')", undefined, 'POST /assets/:id/dispose') +
+    peBtn('pd-cancel', 'Cancel', "peEl('pa_form').innerHTML=''", '', '-') +
+    '</div><div id="pd_out" class="pe-slot"></div></div>';
+  peSellWhy();
+  peSellUnsaid();
+  peEl('pa_form').scrollIntoView && peEl('pa_form').scrollIntoView({ block: 'nearest' });
+}
+/** the tax answer that goes with money fetched, written on the body; the words to show when a reason is missing, else ''. Nothing fetched asks nothing */
+function peSellTaxAnswer(body) {
+  if (!body.proceeds_minor || peSaleTax().state !== 'collects') return '';
+  body.tax_rate = peVal('pd_tax');
+  if (body.tax_rate !== '0') return '';
+  body.no_tax_reason = String(peVal('pd_why')).trim();
+  return body.no_tax_reason ? '' : txf('Say why there is no {tax} on this sale.', { tax: peTaxName() });
+}
+/** money fetched while the registration was not read: read it again and paint the form anew with what was typed, so nothing is sent on an old reading */
+async function peSellReadAgain(id) {
+  const typed = ['pd_date', 'pd_get', 'pd_into'].map((field) => [field, peVal(field)]);
+  await peAssetsList();
+  peSellForm(id);
+  typed.forEach(([field, value]) => { if (peEl(field)) peEl(field).value = value; });
+  peBad('pd_out', peSaleTax().state === 'unread' ? txf('We could not read whether this shop is registered for {tax}. Try again.', { tax: peTaxName() }) : tx('Read now. Check the form and press Save again.'));
+}
+/** what the server says the sale did: the entry, the tax in it, the profit or the loss, and its own note */
+function peSellSaid(reply) {
+  const said = [txf('Saved · {no}', { no: reply.entry_no || '' })];
+  if (reply.tax_minor) said.push(txf('{tax} {amt}', { tax: peTaxName(), amt: peMoney(reply.tax_minor) }));
+  if (reply.gain_minor) said.push(txf(reply.gain_minor > 0 ? 'profit {amt}' : 'loss {amt}', { amt: peMoney(Math.abs(reply.gain_minor)) })); /* sum-ok: no sum: the server's gain without its sign, the word loss says it */
+  if (reply.note) said.push(reply.note);
+  return said.join(' · ');
+}
+/** save the sale of one asset */
+async function peSellSave(btn, id) {
+  const body = { date: peVal('pd_date'), into: peVal('pd_into'), client_ref: periodState.ref['sell' + id] };
+  if (peVal('pd_get')) {
+    const minorAmount = bkMoneyMinor(peVal('pd_get'));
+    if (isNaN(minorAmount)) return peBad('pd_out', tx('What it fetched must be an amount.'));
+    body.proceeds_minor = minorAmount;
+  }
+  if (body.proceeds_minor && peSaleTax().state === 'unread') return peSellReadAgain(id);
+  const missing = peSellTaxAnswer(body);
+  if (missing) return peBad('pd_out', missing);
+  await bkOnce('pe-sell-' + id, btn, async () => {
+    try {
+      const reply = await api('perAssetSell', { params: { id }, body });
+      periodState.ref['sell' + id] = null;
+      peEl('pa_form').innerHTML = '';
+      peOk('pa_out', esc(peSellSaid(reply || {})));
+      peAssetsList();
+    } catch (e) {
+      peBad('pd_out', e);
+    }
+  });
+}
+/** beside a sold asset: what it fetched and the tax inside it, so the register reads with the Ledger */
+function peSoldHtml(a) {
+  if (!a.disposed_on || !a.proceeds_minor) return '';
+  const fetched = txf('fetched {amt}', { amt: peMoney(a.proceeds_minor) });
+  const words = a.proceeds_tax_minor ? fetched + ', ' + txf('of it {tax} {amt}', { tax: peTaxName(), amt: peMoney(a.proceeds_tax_minor) }) : fetched;
+  return ' <small data-testid="asset-fetched-' + esc(a.asset_id) + '">' + esc(words) + '</small>';
 }
