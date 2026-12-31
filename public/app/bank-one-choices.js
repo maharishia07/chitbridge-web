@@ -284,6 +284,7 @@ const BNO_PRESSES = [
   ['[data-bno-back]', () => (window.CBUnsaved ? CBUnsaved.leave(bnoLeave) : bnoLeave())], /* a long run asks first */
   ['[data-bno-retry]', () => location.reload()],
   ['[data-bno-file]', (node) => bnoChoose(node.getAttribute('data-bno-file'))],
+  ['[data-bno-left]', (node) => bnoGoLeft(node.getAttribute('data-bno-left'))],
   ['[data-bno-tick]', (node) => bnoMarkLines(node.getAttribute('data-bno-tick'), node.checked), true],
   ['[data-bno-tickpost]', () => bnoPostTicked()],
   ['[data-bno-all]', () => bnoPostKeys(bnoFilled().map((item) => item.key))],

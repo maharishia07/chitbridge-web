@@ -270,7 +270,7 @@ function bnoPageHtml(at, account) {
 }
 /** the page's title: the way back, the account and the month, and its statement files */
 function bnoTitleHtml(at, account) {
-  return '<button type="button" data-cbsid="CMP005" class="btn" data-bno-back data-testid="bno-back" aria-label="' + bkbE(tx('Bank')) + '" title="' + bkbE(tx('Bank')) + '">←</button><h2 class="bno-h" data-testid="bno-head"><span>' + bkbE(account.name) + '</span><small>, ' + bkbE(bnoMonth(at.month)) + '</small></h2>' + bnoFilesHtml(account, at.month);
+  return '<button type="button" data-cbsid="CMP005" class="btn" data-bno-back data-testid="bno-back" aria-label="' + bkbE(tx('Bank')) + '" title="' + bkbE(tx('Bank')) + '">←</button><h2 class="bno-h" data-testid="bno-head"><span>' + bkbE(account.name) + '</span><small>, ' + bkbE(bnoMonth(at.month)) + '</small></h2>' + bnoFilesHtml(account, at.month) + bnoLeftHtml(account, at.month);
 }
 /** the words the app's notice line holds; '' when it holds none */
 function bnoNotice() {

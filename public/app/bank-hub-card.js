@@ -24,8 +24,17 @@ function bhcUnreadMonth(data, account) {
  * FW4-04: what the SERVER knows of the account's unsigned kept files: { counted: true, open (lines still to answer, summed), unknown (the month of the first file never counted) } or null when the box sends no open_lines (an older server: nothing is said). Never the browser's last fetch.
  */
 const bhcOpenOf = (files) => files.reduce((sum, file) => sum + (Number(file.open_lines) || 0), 0); /* sum-ok: a count of lines, not money; the ONE place the server's counts are added */
+const bhcUnsigned = (data, account) => (typeof bkhKept === 'function' ? bkhKept(data) : data.files).filter((file) => file.account_id === account.account_id && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file)));
+/** how the account's open figure is made, seen from one statement: the statements holding lines, the lines here, the others (oldest first) and their lines: the same files and the same count as bhcServerOpen */
+function bhcSpread(data, account, fileId) {
+  const waiting = bhcUnsigned(data, account).filter((file) => file.open_lines > 0).sort((a, b) => String(a.period_from).localeCompare(String(b.period_from)) || String(a.period_to).localeCompare(String(b.period_to)));
+  const others = waiting.filter((file) => file.id !== fileId);
+  return { files: waiting.length, here: bhcOpenOf(waiting.filter((file) => file.id === fileId)), others, elsewhere: bhcOpenOf(others) };
+}
+/** ", 4 statements" when the lines to answer lie in more than one: the statement page shows one at a time */
+const bhcOverSaid = (data, account) => { const n = bhcSpread(data, account, '').files; return n > 1 ? ', ' + txf('{n} statements', { n }) : ''; };
 function bhcServerOpen(data, account) {
-  const files = (typeof bkhKept === 'function' ? bkhKept(data) : data.files).filter((file) => file.account_id === account.account_id && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file)));
+  const files = bhcUnsigned(data, account);
   if (!files.length || files.some((file) => file.open_lines === undefined)) return null;
   const never = files.filter((file) => file.open_lines === null).sort((a, b) => String(a.period_to).localeCompare(String(b.period_to)))[0];
   return { open: bhcOpenOf(files), unknown: never ? String(never.period_to || '').slice(0, 7) : '' };

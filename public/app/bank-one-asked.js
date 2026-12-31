@@ -38,6 +38,22 @@ function bnoEarlier() {
     .sort((a, b) => String(a.period_from).localeCompare(String(b.period_from)));
   return open.length ? { code: at.code, month: String(open[0].period_to).slice(0, 7), lines: open[0].open_lines } : null;
 }
+/** beside the statement: how the list's figure is made ("2 here, 8 in 3 other statements"); a press opens the next statement with lines, oldest first; '' when nothing is left elsewhere */
+function bnoLeftHtml(account, month) {
+  const left = bhcSpread(bkstNow().data, account, BANK_ONE.chosen.id);
+  if (!left.others.length) return '';
+  const next = left.others[0], there = bnoFiles(account, month).some((file) => file.id === next.id) ? '' : String(next.period_to || '').slice(0, 7);
+  const words = txn('{here} here, {n} in {count} other statement', '{here} here, {n} in {count} other statements', left.others.length, { here: left.here, n: left.elsewhere }) + (there ? ' \u00b7 ' + txf('next in {month}', { month: bnoMonth(there) }) : '');
+  return '<button type="button" data-cbsid="CMP005" class="btn" data-bno-left="' + bkbE(next.id) + '" data-testid="bno-left">' + bkbE(words) + '</button>';
+}
+/** open that statement: in this month by the dropdown's own change, else at its month's address with it chosen */
+function bnoGoLeft(id) {
+  const at = bnoAt(), account = bkhAccountByCode(at.code);
+  if (bnoFiles(account, at.month).some((file) => file.id === id)) return bnoChoose(id);
+  const month = String(bkhKept(bkstNow().data).filter((file) => file.id === id)[0].period_to).slice(0, 7);
+  BANK_ONE.chosen = { key: account.account_id + '/' + month, id };
+  location.hash = '#bank-one/' + encodeURIComponent(at.code) + '/' + month;
+}
 /** ONE line for the one matter "this statement does not start where the books stand": the earlier month when it explains it, else the question of the account; one press answers every code of it */
 function bnoMatterHtml(earlier, facts, codes, button) {
   if (BNO_WENT[bnoMatterKey()] || bankPageNow().openingOk === true || !(earlier || facts || codes.length)) return '';

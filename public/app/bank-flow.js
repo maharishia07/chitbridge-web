@@ -163,7 +163,7 @@ function bflTodoCell(data, account) {
   const open = bflOpen(data, account);
   if (open === 0) return bflSettledCell(data, account, bflRead(account).apart);
   const putOff = typeof bghLater === 'function' && bghLater(account).size > 0; /* the count is the statement's: it holds the lines put off for later, and says so */
-  return bflTodoPress(data, account, open === null ? tx('Count the lines') : txn('{count} line to answer', '{count} lines to answer', open, {}) + (putOff ? ' · ' + tx('put off ones included') : ''));
+  return bflTodoPress(data, account, open === null ? tx('Count the lines') : txn('{count} line to answer', '{count} lines to answer', open, {}) + bhcOverSaid(data, account) + (putOff ? ' · ' + tx('put off ones included') : ''));
 }
 /** a warning: what keeps an account with no line open from being finished (a line in Suspense is answered; Suspense has its own list) */
 const bflAttends = (data, account) => bflWarnMonths(data, account).length > 0;
