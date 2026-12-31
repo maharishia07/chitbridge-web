@@ -72,11 +72,11 @@ function bnoDrawn(host) {
   CBOpenBox.keep(screen, { head: '.bno-row.on', key: 'data-bno-line', fill: (body) => { body.innerHTML = bnoInside(); } }, () => { screen.innerHTML = bnoPageHtml(at, account); });
   bnoOpenBox(screen); /* a line opened by this paint; one that stood open already is open again */
   bnoFit(screen, scrollAt);
-  bnoHolds();
+  bnoReadHolds();
   return true;
 }
 /** the auditor's holds on the suppliers of these lines, read once each; a read that fails is read again, and the press asks once more (cap-bank-post stopHeld) */
-function bnoHolds() {
+function bnoReadHolds() {
   const ctl = bkshNow().ctl;
   if (ctl && ctl.readHolds) ctl.readHolds().then((more) => { if (more) bnoAgain(); }, (failure) => cbQuiet('bank-one: the bills on hold could not be read', failure));
 }
