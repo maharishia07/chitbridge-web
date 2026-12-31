@@ -116,6 +116,13 @@ const walk = async (w) => {
     await page.click('[data-testid="bkrl-above"]');
     await page.waitForTimeout(700);
     const above = { value: await page.inputValue(AMOUNT), mark: await page.getAttribute('[data-testid="bkrl-above"]', 'aria-pressed'), said: await inside() };
+    const size = page.viewportSize();
+    for (const [wide, high] of [[1366, 900], [390, 844]]) { /* the sentence as a person sees it, on a desk and a phone */
+      await page.setViewportSize({ width: wide, height: high });
+      await page.locator('[data-testid="bkrl-above"]').first().scrollIntoViewIfNeeded();
+      await shot('ledger-above-' + wide);
+    }
+    await page.setViewportSize(size);
     await page.click('[data-testid="bkrl-up-to"]');
     await page.waitForTimeout(700);
     const upTo = { value: await page.inputValue(AMOUNT), mark: await page.getAttribute('[data-testid="bkrl-up-to"]', 'aria-pressed') };
