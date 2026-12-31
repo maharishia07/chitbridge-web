@@ -96,7 +96,7 @@ function bankOthers() {
 /** true when the other statements' lines are the whole difference, and every one of them is among the statements the line lists */
 function bankOthersExplainAll(files) {
   const whole = typeof BANK_PAGE !== 'undefined' && BANK_OTHERS.complete && BANK_PAGE.brs && BANK_PAGE.brsAlone;
-  if (!whole || BANK_PAGE.brs.difference_minor !== 0 || !BANK_PAGE.brsAlone.difference_minor) return false;
+  if (!whole || BANK_PAGE.brs.difference_minor !== 0 || !BANK_PAGE.brsAlone.difference_minor) return false; /* sum-ok: the engine's own two differences read as they are, to choose the words */
   const listed = new Set(files.map((file) => file.id));
   return BANK_OTHERS.files.every((file) => listed.has(file.id));
 }
