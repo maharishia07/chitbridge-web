@@ -63,21 +63,27 @@ function bkrlAll() {
   const learned = (BANK_RULES.rows || []).map((rule) => ({ rule, learned: true, name: rule.key, plain: true, largest: bkrLargestOf(rule) }));
   return written.concat(learned).map((row) => {
     const ledger = bkwAnswerWords(row.rule);
-    return Object.assign(row, { ledger, code: String((row.rule.answer || {}).class || ''), key: [row.rule.id, ledger, row.name].join('|') });
+    return Object.assign(row, { ledger, code: bkrlCode(row.rule), key: [row.rule.id, ledger, row.name].join('|') });
   });
+}
+/** the answer's account as the chart numbers it (the rule keeps a number or a role); '' = none, so no "See the ledger" */
+function bkrlCode(rule) {
+  const kept = String((rule.answer || {}).class || '');
+  const account = (bkshBook().accts || []).find((one) => String(one.code) === kept || one.role === kept);
+  return account ? String(account.code) : '';
 }
 const bkrlPosts = (row) => !row.learned && !!row.rule.on && !!row.rule.posts;
 /** the rows under their ledgers, in ledger order; "posted so far" counts each rule once */
 function bkrlGroups(rows) {
   const groups = new Map();
   rows.forEach((row) => {
-    if (!groups.has(row.ledger)) groups.set(row.ledger, { ledger: row.ledger, code: row.code, rows: [] });
+    if (!groups.has(row.ledger)) groups.set(row.ledger, { ledger: row.ledger, rows: [] });
     groups.get(row.ledger).rows.push(row);
   });
   return Array.from(groups.values(), (group) => Object.assign(group, {
     posting: group.rows.filter(bkrlPosts).length, /* sum-ok: a count of rows */
     posted: Array.from(new Set(group.rows.map((row) => row.rule))).reduce((sum, rule) => sum + (rule.posted || 0), 0) /* sum-ok: the server's counts of entries */
-  })).sort((a, b) => a.code.localeCompare(b.code) || a.ledger.localeCompare(b.ledger));
+  })).sort((a, b) => a.ledger.localeCompare(b.ledger, undefined, { numeric: true })); /* a ledger's words start with its number: ledger order */
 }
 /** the most a posting row posts by itself: its box's own amount inside the rule's limit (minor units); null when the row does not post */
 function bkrlMost(row) {

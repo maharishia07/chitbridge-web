@@ -1,0 +1,160 @@
+#!/usr/bin/env node
+/**
+ * e2e/walk-bank-rules-by-ledger-1231.cjs — Bank rules "By ledger" (31 Dec 2026), and the names offered while a word is typed.
+ * Black box, a stand-in api answering inside the page. The stand-in's preview answers HAND figures for the amounts typed; it proves what the page ASKS and SHOWS, not the books' own split.
+ *   HAND  ten rules: insurance (posts to 150.00), stationers (suggests), fuel 3 names to 200.00 and 1 to 80.00 (posts), seven that suggest = 13 rows, 5 post. 185.00 = 168.18 + 16.82.
+ *   Pictures at 1138 and 390 are kept in e2e/shots for a person to judge.
+ *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-bank-rules-by-ledger-1231.cjs [--show]
+ */
+'use strict';
+const W = require('./lib/walk.cjs');
+const C = require('./lib/contract.cjs');
+const books = require('./lib/books-api.cjs');
+const J = C.json;
+
+const CSV = ['Account No: 50100123456789', 'Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance',
+  '07/12/26,EFTPOS WESTGATE FUEL,,07/12/26,185.00,,9815.00', '08/12/26,PAPER PLUS 0042,,08/12/26,75.50,,9739.50'].join('\n');
+const account = (code, name, role, parent, extra) => Object.assign({ account_id: 'acc-' + code, code, name, is_group: !role, role, parent_code: parent, tally_group: 'Group', nature: 'expense', active: true }, extra);
+const ACCOUNTS = [account('G-BANK', 'Bank accounts', null, null, { nature: 'asset' }), account('1500', 'Bank', 'bank', 'G-BANK', { nature: 'asset' }), account('6080', 'Motor vehicle', 'motor_vehicle', null),
+  account('6090', 'Bank charges', 'bank_charges', null), account('6150', 'Insurance', 'insurance', null), account('6200', 'Rent', 'rent', null)];
+const has = (...values) => ({ field: 'description', op: 'has', values });
+const rule = (n, code, values, when, extra) => Object.assign({ id: 'a0000000-0000-4000-8000-0000000000' + (10 + n), side: 'out', on: true, general: false, when: Object.assign({ match: 'all', text: [has(...values)] }, when), answer: { type: 'expense', class: code, paid_from: 'bank' }, posted: 0 }, extra);
+const posting = (limit_minor, posted) => ({ posts: { limit_minor }, posted });
+const RULES = [rule(1, '6150', ['HARBOUR INSURANCE'], { amount_to: 15000 }, posting(15000, 2)), rule(2, '6200', ['STATIONERS'], {}),
+  rule(3, '6080', ['MILLBRIDGE FUEL', 'EASTVALE FUEL', 'WESTGATE FUEL'], { amount_to: 20000, any_of: [{ text: [has('HIGHWAY FUEL')], amount_to: 8000 }] }, posting(20000, 3))]
+  .concat(['INTEREST', 'CITY PROPERTY', 'CORNER PHONE', 'ACCOUNT FEE', 'OVEN REPAIR', 'PAPER PLUS', 'QUILLSTONE COURIERS'].map((name, at) => rule(4 + at, at === 3 ? '6090' : '6200', [name], {})));
+/** the stand-in's preview: hand figures by the amount asked, never worked out here */
+const ENTRY = { 18500: [16818, 1682], 20000: [18182, 1818], 20100: [18273, 1827] };
+const preview = (body) => {
+  const minor = Number(body.amount_minor !== undefined ? body.amount_minor : body.total_minor), split = ENTRY[minor];
+  if (!split) return { ok: false, balanced: false, lines: [], refusals: [{ message: 'no hand figure for ' + JSON.stringify(body).slice(0, 200) }] };
+  return { ok: true, balanced: true, totals: { dr_minor: minor, cr_minor: minor }, refusals: [], lines: [{ ledger: 'Motor vehicle', dr_minor: split[0], cr_minor: 0 }, { ledger: 'GST paid', dr_minor: split[1], cr_minor: 0 }, { ledger: 'Bank', dr_minor: 0, cr_minor: minor }] };
+};
+const READS = {
+  '/api/entities/me': () => ({ entity: { display_name: 'Fixture Shop', currency_code: 'AUD', country_code: 'AU', ledger_on: true } }),
+  '/api/governance/country-setup': () => ({ country: 'AU', asked: {}, tax: { registered: true } }),
+  '/api/books/health': () => books.health(),
+  '/api/books/todo': () => [],
+  '/api/books/periods': () => books.periods([]),
+  '/api/books/accounts': () => ({ accounts: ACCOUNTS }),
+  '/api/books/dues': () => books.dues([]),
+  '/api/books/ledger/1500': (S, range) => books.ledger('1500', 'Bank', [], Object.assign({ opening_minor: 1000000, closing_minor: 1000000 }, range)),
+  '/api/books/bank/answers': () => ({ rows: { 6080: [{ narration: 'EFTPOS WESTGATE FUEL', account_code: '6080', account_name: 'Motor vehicle', side: 'out', n: 7, last_date: '2026-12-01' }] } }),
+  '/api/books/bank/rules': (S) => ({ kept: true, rules: [], total: 0, page: 1, limit: 200, conditions_kept: true, conditions: S.written, posting: true })
+};
+const answer = (S) => (r) => {
+  const u = new URL(r.request().url()), p = u.pathname, write = r.request().method() !== 'GET';
+  if (write && p === '/api/books/preview') { const body = r.request().postDataJSON() || {}; S.asked.push(body); return J(r, 200, preview(body.body || body)); }
+  if (write || !READS[p]) return J(r, 200, {});
+  return J(r, 200, READS[p](S, { from: u.searchParams.get('from') || '2026-04-01', to: u.searchParams.get('to') || '2026-12-14' }));
+};
+const tidy = (words) => String(words || '').replace(/\s+/g, ' ').trim();
+const ROW = '[data-testid="bkrl-row"]', OPEN = '[data-testid="bkrl-open"]', AMOUNT = '[data-testid="bkrl-amount"]';
+const rowOf = (page, name) => page.locator(ROW).filter({ hasText: name }).first();
+
+const walk = async (w) => {
+  const { page, ctx, base } = w, S = { asked: [], written: RULES };
+  await ctx.route('**/api/**', answer(S));
+  await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', s); localStorage.setItem('cb_api_base', location.origin); } catch (_) {} }, W.session('Fixture Owner', 'Fixture Shop'));
+  await page.setViewportSize({ width: 1138, height: 800 });
+  const rulesPage = async () => { await page.goto(base + '/accounts.html#bankrules'); await page.reload(); await page.waitForSelector(ROW, { timeout: 20000 }); };
+  const shot = (name) => page.screenshot({ path: 'e2e/shots/' + name + '.png', fullPage: true });
+  const open = async (name) => { await rowOf(page, name).click(); await page.waitForSelector(AMOUNT, { timeout: 8000 }); };
+  const type = async (text) => { await page.fill(AMOUNT, text); await page.locator(AMOUNT).press('Tab'); await page.waitForTimeout(700); };
+  const inside = async () => tidy(await page.locator(OPEN).innerText().catch(() => ''));
+
+  await w.step('L1', 'By ledger is the view seen first: 13 rows under their ledgers, 5 of them post by themselves', async () => {
+    await rulesPage();
+    const rows = await page.locator(ROW).count(), heads = (await page.locator('[data-testid="bkrl-ledger"]').allInnerTexts()).map(tidy);
+    const posts = heads.reduce((sum, head) => sum + Number((head.match(/(\d+) of \d+ post/) || [0, 0])[1]), 0);
+    await shot('by-ledger-1138');
+    return { ok: rows === 13 && posts === 5 && heads.length === 4 && /^6080.*4 of 4 post by themselves · 3 posted so far/.test(heads[0]), saw: JSON.stringify({ rows, posts, heads }) };
+  });
+  await w.step('L2', 'a posting row says both: up to its amount it posts, above it waits', async () => {
+    const west = tidy(await rowOf(page, 'WESTGATE FUEL').innerText()), highway = tidy(await rowOf(page, 'HIGHWAY FUEL').innerText()), paper = tidy(await rowOf(page, 'PAPER PLUS').innerText());
+    return { ok: /up to .*200\.00/.test(west) && /posts by itself above .*200\.00: waits for you/.test(west) && /above .*80\.00: waits/.test(highway) && /suggests, you say yes/.test(paper) && !/above/.test(paper), saw: JSON.stringify({ west, highway, paper }) };
+  });
+  await w.step('L3', 'a row opens with an empty amount (no statement read) and no entry until one is typed', async () => {
+    await open('WESTGATE FUEL');
+    const value = await page.inputValue(AMOUNT), legs = await page.locator('[data-testid="bkrl-leg"]').count();
+    return { ok: value === '' && legs === 0 && S.asked.length === 0, saw: JSON.stringify({ value, legs, asked: S.asked.length }) };
+  });
+  await w.step('L4', '185.00 typed: the entry asked of the preview is shown with its total and tick, and it posts by itself', async () => {
+    await type('185.00');
+    const legs = (await page.locator('[data-testid="bkrl-leg"]').allInnerTexts()).map(tidy), said = await inside();
+    await shot('by-ledger-open-1138');
+    return { ok: legs.length === 3 && /168\.18/.test(legs[0]) && /16\.82/.test(legs[1]) && /Total ✓/.test(said) && /It posts by itself\./.test(said), saw: JSON.stringify({ legs, sent: S.asked.slice(-1), said: said.slice(0, 200) }) };
+  });
+  await w.step('L5', 'the two ways set the amount and mark the one that holds; above, it waits', async () => {
+    await page.click('[data-testid="bkrl-above"]');
+    await page.waitForTimeout(700);
+    const above = { value: await page.inputValue(AMOUNT), mark: await page.getAttribute('[data-testid="bkrl-above"]', 'aria-pressed'), said: await inside() };
+    await page.click('[data-testid="bkrl-up-to"]');
+    await page.waitForTimeout(700);
+    const upTo = { value: await page.inputValue(AMOUNT), mark: await page.getAttribute('[data-testid="bkrl-up-to"]', 'aria-pressed') };
+    return { ok: /201\.00/.test(above.value) && above.mark === 'true' && /Above .*200\.00 it waits for you\./.test(above.said) && /200\.00/.test(upTo.value) && upTo.mark === 'true', saw: JSON.stringify({ above, upTo }).slice(0, 400) };
+  });
+  await w.step('L6', 'one line open at a time; See the ledger and Change the rule are there', async () => {
+    await open('HARBOUR INSURANCE');
+    const opened = await page.locator(OPEN).count(), ledger = await page.locator('[data-testid="bkrl-ledger-open"]').count(), change = await page.locator('[data-testid="bkrl-change"]').count();
+    return { ok: opened === 1 && ledger === 1 && change === 1, saw: JSON.stringify({ opened, ledger, change }) };
+  });
+  await w.step('L7', 'on a phone each line stands inside the screen', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await rulesPage();
+    await open('WESTGATE FUEL');
+    await type('185.00');
+    const wide = await page.evaluate(() => Array.from(document.querySelectorAll('#bk_body .bkrl td, #bk_body .bkrl-in, #bk_body .bkrl-je')).filter((one) => one.getBoundingClientRect().right > window.innerWidth + 1).length);
+    await shot('by-ledger-390');
+    await page.setViewportSize({ width: 1138, height: 800 });
+    return { ok: wide === 0, saw: 'parts past the edge: ' + wide };
+  });
+  await w.step('L8', 'By rule is chosen in View, and remembered after a reload', async () => {
+    await rulesPage();
+    await page.click('[data-testid="bkp-view"]');
+    await page.getByText('By rule', { exact: true }).last().click();
+    await page.waitForSelector('[data-testid="bkp-row"]', { timeout: 8000 });
+    await page.reload();
+    await page.waitForSelector('[data-testid="bkp-row"]', { timeout: 20000 });
+    const ledgerRows = await page.locator(ROW).count();
+    return { ok: ledgerRows === 0, saw: 'by-ledger rows after reload: ' + ledgerRows };
+  });
+  await w.step('N1', 'typing "wes" in a new rule offers WESTGATE FUEL, and a press makes a chip', async () => {
+    await page.click('[data-testid="bkp-new"]');
+    await page.waitForSelector('[data-testid="bkw-value1"]', { timeout: 8000 });
+    await page.locator('[data-testid="bkw-value1"]').pressSequentially('wes');
+    await page.waitForSelector('[data-testid="bkw-suggest-row"]', { timeout: 8000 }).catch(() => {});
+    const offered = (await page.locator('[data-testid="bkw-suggest-row"]').allInnerTexts()).map(tidy);
+    await shot('suggest-1138');
+    if (offered.length) await page.locator('[data-testid="bkw-suggest-row"]').first().click();
+    const after = tidy(await page.locator('[data-testid="bkw-window"]').innerText()), left = await page.inputValue('[data-testid="bkw-value1"]');
+    return { ok: offered.length >= 1 && /WESTGATE FUEL/.test(offered[0]) && /7 lines/.test(offered[0]) && /WESTGATE FUEL/.test(after) && left === '', saw: JSON.stringify({ offered, left }) };
+  });
+  await w.step('N2', 'the list on a phone stands inside the screen', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('[data-testid="bkw-value1"]').pressSequentially('we');
+    await page.waitForSelector('[data-testid="bkw-suggest"]', { timeout: 8000 }).catch(() => {});
+    const box = await page.locator('[data-testid="bkw-suggest"]').boundingBox();
+    await shot('suggest-390');
+    return { ok: !!box && box.x >= 0 && box.x + box.width <= 391, saw: JSON.stringify(box) };
+  });
+  await w.step('S1', 'after a statement is read, a line shows its last real amount', async () => {
+    await page.setViewportSize({ width: 1138, height: 800 });
+    await page.goto(base + '/accounts.html#bank');
+    await page.reload();
+    await page.waitForSelector('[data-testid="bank-file"]', { timeout: 20000 });
+    await page.selectOption('#bk_preset', 'hdfc');
+    await page.setInputFiles('[data-testid="bank-file"]', { name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
+    await page.waitForTimeout(2500);
+    if (await page.locator('[data-testid="bank-currency"]').count()) { await page.fill('[data-testid="bank-currency"]', 'AUD'); await page.click('[data-testid="bank-currency-go"]'); await page.waitForTimeout(1500); }
+    await page.evaluate(() => { localStorage.setItem(bkbKey('bkrl:view'), JSON.stringify('ledger')); BKRL.view = ''; location.hash = 'bankrules'; });
+    await page.waitForSelector(ROW, { timeout: 20000 });
+    await open('WESTGATE FUEL');
+    await page.waitForTimeout(700);
+    const value = await page.inputValue(AMOUNT);
+    return { ok: value === '185.00', saw: 'amount "' + value + '"' };
+  });
+  if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
+};
+walk.opts = { viewport: { width: 1138, height: 800 } };
+W.run('bank-rules-by-ledger-1231', walk);

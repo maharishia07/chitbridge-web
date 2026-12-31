@@ -79,6 +79,7 @@ const open = async (w, on) => {
   const { page, ctx, base } = w, S = { sent: [], posted: [], written: [], on };
   await ctx.route('**/api/**', answer(S));
   await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', s); localStorage.setItem('cb_api_base', location.origin); } catch (_) {} }, W.session('Fixture Owner', 'Fixture Shop'));
+  await ctx.addInitScript(() => { const read = Storage.prototype.getItem; Storage.prototype.getItem = function (key) { return String(key).endsWith(':bkrl:view') ? '"rule"' : read.call(this, key); }; }); /* 31 Dec: By ledger is seen first; these paths press the By rule list */
   await load(page, base);
   return S;
 };
