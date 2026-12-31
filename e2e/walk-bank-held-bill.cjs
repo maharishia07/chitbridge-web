@@ -17,9 +17,9 @@ const WIDTHS = [[1138, 800], [390, 844]];
 const at = K.sel;
 
 /** the shop with one supplier bill of the cheque line's figure; `held` says whether the books' preview carries the hold mark */
-async function open(run, size, held) {
+async function open(run, size, held, older) {
   const S = K.stand(), state = { held, paid: [] };
-  S.box = true;
+  S.box = !older; /* without a statements box the page takes a file in the browser and draws the older lines */
   S.lines = []; /* nothing in the books yet: the cheque line is one to post */
   const { ctx, p } = await run.open(S, { vp: { width: size[0], height: size[1] } });
   const json = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
@@ -27,7 +27,7 @@ async function open(run, size, held) {
     books: { parties: [{ id: SUPPLIER, name: 'KV Traders', kind: 'supplier' }], card_sales: [], open_items: [{ ref: BILL.against_ref, bill_no: BILL.bill_no, party: SUPPLIER, side: 'supplier', open_minor: BILL.open_minor, currency: 'INR' }] } }));
   await p.route(/\/api\/books\/payments\/preview/, (route) => json(route, { proposal: [Object.assign({ apply_minor: 0, mark: state.held ? MARK : null }, BILL)], warnings: [], currency: 'INR', bills_currency: 'INR' }));
   await p.route(/\/api\/books\/payments$/, (route) => { state.paid.push(route.request().postDataJSON()); return json(route, { ok: true, payment: {}, posted: { entry_no: 'PY/2026-27/000009', posting_date: '2026-09-07' } }); });
-  await ctx.addInitScript(() => { window.CB_BANK_ONE = true; });
+  await ctx.addInitScript((on) => { window.CB_BANK_ONE = on; }, !older);
   p.on('pageerror', (e) => console.log('PAGE ERROR ' + e.message));
   p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('PAGE SAID ' + m.text().slice(0, 300)); });
   p.on('request', (q) => { if (/\/api\/books\/(bank|payments)/.test(q.url())) console.log('ASKED ' + q.method() + ' ' + q.url().replace(/^.*\/api\//, '').slice(0, 120)); });
@@ -80,9 +80,7 @@ const shot = async (p, name) => {
       await shot(p, 'held-3-at-the-press-' + wide);
       run.ok('H3-' + wide, state.paid.length === 0 && /on hold/.test(seen.words) && seen.match && seen.park && seen.cut === 0, 'at the press: nothing sent, the line says why with both ways out: ' + JSON.stringify(seen));
       await ctx.close(); }
-    { const { ctx, p, state } = await open(run, size, true);
-      await p.goto(p.url().replace(/#.*/, '#bank-old'));
-      await p.reload();
+    { const { ctx, p, state } = await open(run, size, true, true);
       const older = await p.waitForSelector(at('bank-file'), { timeout: 15000 }).then(() => true, () => false);
       if (older) {
         await p.selectOption('#bk_preset', 'hdfc');
