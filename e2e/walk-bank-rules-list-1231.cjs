@@ -157,9 +157,11 @@ const walk = async (w) => {
     const offered = await page.locator('[data-testid="bkw-step-add"]').count();
     await page.click('[data-testid="bkw-save"]');
     await page.waitForTimeout(2600);
+    const refused = tidy(await page.evaluate(() => (window.CBSAID || []).join(' | ') + ' ' + ((document.querySelector('dialog[open]') || {}).innerText || ''))).slice(0, 500);
+    await page.screenshot({ path: 'e2e/shots/list-b4-1138.png' });
     await rulesPage();
     const made = saves()[0] || {}, west = tidy(await row('WESTGATE FUEL').innerText());
-    return { ok: offered === 1 && saves().length === 1 && made.when.amount_to === undefined && /posts by itself suggests/.test(west) && !/leaves it to you/.test(west), saw: JSON.stringify({ offered, made, west }) };
+    return { ok: offered === 1 && saves().length === 1 && made.when.amount_to === undefined && /posts by itself suggests/.test(west) && !/leaves it to you/.test(west), saw: JSON.stringify({ offered, made, west, refused }) };
   });
   await w.step('L', 'a learned answer says why it has no Change', async () => {
     await reset();
@@ -180,6 +182,7 @@ const walk = async (w) => {
   });
   await w.step('P', 'on a phone the list and the copy stand inside the screen', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => bkrlPick('view', 'ledger'));
     await reset();
     await shot('list-ledger-390');
     const wide = () => page.evaluate(() => Array.from(document.querySelectorAll('#bk_body .bkrl td, #bk_body .bkrcp input, #bk_body .bkrcp button')).filter((one) => one.getBoundingClientRect().width && one.getBoundingClientRect().right > window.innerWidth + 1).length);
