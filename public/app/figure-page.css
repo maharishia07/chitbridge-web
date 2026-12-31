@@ -1,7 +1,7 @@
 /* app/figure-page.css — the one shape of a front page (figure-page.js). Every rule hangs under .cb-figure: nothing reaches another page. */
 .cb-figure { padding: 0 12px 12px; color: var(--ink, #2a2418); font-variant-numeric: tabular-nums; }
 .cb-figure .cb-figure-bar { display: flex; gap: 16px; align-items: center; justify-content: flex-end; flex-wrap: wrap; margin: 4px 0 10px; }
-.cb-figure .cb-figure-bar h1 { margin: 0; margin-inline-end: auto; font-size: var(--fs-4, 22px); }
+.cb-figure .cb-figure-bar h1 { margin: 0; margin-inline-end: auto; font-size: var(--fs-title, 20px); }
 .cb-figure .cb-figure-controls { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 .cb-figure .cb-figure-controls .inp { width: auto; }
 .cb-figure .cb-figure-controls label { display: flex; gap: 8px; align-items: center; min-height: 40px; cursor: pointer; }

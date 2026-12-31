@@ -1,6 +1,6 @@
 /* app/books-page-top.css — the one top of a list page (CBPageTop, BKS053) and its list. Theme tokens only. */
 body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4px }
-@media (min-width: 901px) { .main:has(#bk_body .cbpt) { overflow: hidden } body:has(#bk_body .cbpt) .titlebar h1 { font-size: 24px } }
+@media (min-width: 901px) { .main:has(#bk_body .cbpt) { overflow: hidden } body:has(#bk_body .cbpt) .titlebar h1 { font-size: var(--fs-title, 20px) } }
 /* ONE LEFT AND ONE RIGHT EDGE: the title row keeps the content's own side padding. Only the Ledgers frame (body.lg-on: Ledgers, Day book) has none, its cards stand 14px in, so there the title row does too */
 @media (min-width: 761px) { body.lg-on:has(.lgd-head):not(:has(#bk_body > .bkd)) .titlebar { padding-inline: 14px }
 .titlebar:has(.lgd-head) #title_act:empty { display: none } }
