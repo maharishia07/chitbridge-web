@@ -113,7 +113,7 @@ async function bkaRun(kept) {
 function bkaSaidHtml() {
   const said = BANK_ADD.said;
   if (!said) return '';
-  if (said.busy) return '<p class="pe-note" role="status" data-testid="bank-add-posting">' + esc(tx('Your rules are posting…')) + '</p>';
+  if (said.busy) return '<p class="pe-note" role="status" data-testid="bank-add-posting">' + esc(tx('Your rules are posting…') + (BANK_PAGE.rulesSent && BANK_PAGE.rulesSent.of > BANK_PAGE.rulesSent.done ? ' ' + txf('{done} of {of}', BANK_PAGE.rulesSent) : '')) + '</p>';
   if (said.lost) return '<p class="pe-bad" role="alert" data-testid="bank-add-lost">' + esc(said.lost) + '</p>';
   return '<p role="status" data-testid="bank-add-counts"><b>' + esc(bkrsSentence(said.counts)) + '</b></p>';
 }
@@ -144,11 +144,19 @@ function bnoRuleWait(row) {
 }
 /** a held line that fits a bill carries a press that opens it, where the bill is offered */
 const bnoRuleMatch = (row) => (((bkrsWaitOf(row) || {}).reason === 'RULE_WAIT_OPEN_BILL') ? '<div><button type="button" data-cbsid="CMP005" class="bno-mark" data-testid="bno-match">' + esc(tx('Match it with the bill')) + '</button></div>' : '');
+/** which of the rule's names took the line: the engine's answer; '' when the rule has one name or the engine cannot say */
+function bkrsTook(ruleId, row) {
+  const rule = (BANK_RULES.conditions || []).filter((one) => one.id === ruleId)[0];
+  if (!rule || bkwNames(rule.when).length < 2) return '';
+  const line = bnoLineOf(row), account = bkwAccount();
+  if (CBBankReconMatch.took) return CBBankReconMatch.took(rule, line, account) || '';
+  return bkwNames(rule.when).filter((value) => CBBankReconMatch.explain({ match: 'all', text: [{ field: 'description', op: 'has', value }] }, line, account)[0].fits)[0] || '';
+}
 /** the rule's name on a posted line, when this visit posted it */
 function bnoRuleBy(row) {
   const run = bkrsRun(), posted = run && BNO_TODO.indexOf(row.status) < 0 ? bnoPosted(row) : null;
   const mine = posted ? run.posted.filter((one) => one.entry_no === posted.entry_no)[0] : null;
-  return mine ? '<div class="pe-note" data-testid="bno-rule-by">' + esc(txf('rule: {name}', { name: bkrsRuleName(mine.rule_id) })) + '</div>' : '';
+  return mine ? '<div class="pe-note" data-testid="bno-rule-by">' + esc(txf('rule: {name}', { name: bkrsRuleName(mine.rule_id) }) + (bkrsTook(mine.rule_id, row) ? ' · ' + txf('took: {word}', { word: bkrsTook(mine.rule_id, row) }) : '')) + '</div>' : '';
 }
 /** how many of the posted lines a rule posted, said on the Posted tab itself */
 function bnoByRules(rows) {

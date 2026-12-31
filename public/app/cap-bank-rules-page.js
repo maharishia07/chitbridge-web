@@ -59,14 +59,19 @@ async function bkpRedraw() {
 }
 const bkpButton = (code, id, words, act, of) => '<button data-cbsid="' + code + '" type="button" class="btn" data-testid="' + id + '" data-act="' + act + '" data-of="' + esc(of == null ? '' : of) + '" onclick="bkpPressed(this)">' + esc(words) + '</button>';
 /** what each button of the page does, by its data-act; data-of is the rule it stands for */
-const BKP_ACTS = { try: (id) => bkpTry(id),
+const BKP_ACTS = { try: (id) => bkpTry(id), post: (id) => bkpPostForm(id),
   new: (of) => bkpNew(of),
   edit: (of) => bkpEdit(of), switch: (of) => bkpSwitch(of), ask: (of) => bkpAsk(of), forget: (of) => bkpForget(of),
   learnedSwitch: (of) => bkpLearnedSwitch(Number(of)), learnedAsk: (of) => bkpLearnedAsk(Number(of)), learnedForget: (of) => bkpLearnedForget(Number(of))
 };
+/** the rule's form with posting chosen and its amount to be pressed or typed */
+function bkpPostForm(id) {
+  bkpEdit(id);
+  if (document.getElementById('bkw_auto')) bkwPicked('bkw_auto', 'post'); /* the same press as choosing it in the form */
+}
 const bkpPressed = (button) => BKP_ACTS[button.dataset.act](button.dataset.of);
 /** who made a rule and on what day */
-const bkpMade = (row) => [row.by_name, row.at ? bankStoreDayOf(row.at) : ''].filter(Boolean).join(' · ');
+const bkpMade = (row) => [row.by_name, row.at ? bkDate(bankStoreDayOf(row.at)) : ''].filter(Boolean).join(' · ');
 /** what a rule does with a line, in words */
 const bkpPosting = (row) => (typeof bkrpWords === 'function' ? bkrpWords(row) : row.on ? tx('Suggests') : tx('Switched off'));
 /** the one form, opened without a bank line: a new rule, or a kept one filled in; it stands beside the list */

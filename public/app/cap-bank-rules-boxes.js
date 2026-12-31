@@ -12,52 +12,112 @@
 const bkwSplitWords = (text) => (String(text || '').match(/"[^"]*"|[^,]+/g) || []).map((one) => one.trim().replace(/^"(.*)"$/, '$1').trim()).filter(Boolean);
 const bkwJoinWords = (words) => words.map((word) => (word.includes(',') ? '"' + word + '"' : word)).join(', ');
 
-/** the chips of the committed words, "or" between them ("nor" for words the line must not have) */
+/** how many names one condition holds (the server's own figure) and how many chips stand before "{n} more" */
+const BKW_CHIPS = { most: 40, shown: 12, marked: 0, undo: {}, open: {} };
+/** the chips of the committed words, "or" between them ("nor" for words the line must not have). The only word of a condition has no "×": taking it would widen the rule */
 function bkwChipsHtml(number, kept, how) {
-  const joint = how === 'not' ? tx('nor') : tx('or');
-  return bkwSplitWords(kept).map((word, at) => (at ? '<i class="bkw-joint">' + esc(joint) + '</i>' : '') + '<span class="bkw-chip" data-testid="bkw-chip' + number + '">' + esc(word) +
-    '<button data-cbsid="CMP005" type="button" data-testid="bkw-chip-out' + number + '" data-number="' + number + '" data-at="' + at + '" aria-label="' + esc(txf('Remove {word}', { word })) + '" onclick="bkwChipOut(Number(this.dataset.number), Number(this.dataset.at))">×</button></span>').join('');
+  const joint = how === 'not' ? tx('nor') : tx('or'), words = bkwSplitWords(kept), some = BKW_CHIPS.open[number] ? words.length : BKW_CHIPS.shown;
+  const chip = (word, at) => '<span class="bkw-chip" data-testid="bkw-chip' + number + '" data-word="' + esc(word) + '">' +
+    '<button data-cbsid="CMP005" type="button" class="bkw-chip-word" data-testid="bkw-chip-change' + number + '" data-number="' + number + '" data-at="' + at + '" aria-label="' + esc(txf('Change {word}', { word })) + '" onclick="bkwChipChange(Number(this.dataset.number), Number(this.dataset.at))">' + esc(word) + '</button>' +
+    (words.length > 1 ? '<button data-cbsid="CMP005" type="button" data-testid="bkw-chip-out' + number + '" data-number="' + number + '" data-at="' + at + '" aria-label="' + esc(txf('Remove {word}', { word })) + '" onclick="bkwChipOut(Number(this.dataset.number), Number(this.dataset.at))">×</button>' : '') + '</span>';
+  const find = words.length > BKW_CHIPS.shown ? '<input data-cbsid="CMP005" class="inp bkw-find" data-testid="bkw-chip-find' + number + '" placeholder="' + esc(tx('Find a name')) + '" aria-label="' + esc(tx('Find a name')) + '" oninput="bkwChipFind(' + number + ', this.value)">' : '';
+  return find + words.slice(0, some).map((word, at) => (at ? '<i class="bkw-joint">' + esc(joint) + '</i>' : '') + chip(word, at)).join('') + (words.length > some
+    ? '<button data-cbsid="CMP005" type="button" class="bkw-t" data-testid="bkw-chip-more' + number + '" onclick="BKW_CHIPS.open[' + number + '] = true; bkwWordsPaint(' + number + ', bkwWordsOf(' + number + '))">' + esc(txf('+ {count} more', { count: words.length - some })) + '</button>' : '');
 }
-/** the words of a text condition: one word stands in its box; several stand as chips, with the box for the next one */
+/** only the chips with what is typed stay in view; a name past the first dozen is brought out to be found */
+function bkwChipFind(number, typed) {
+  if (!BKW_CHIPS.open[number]) {
+    BKW_CHIPS.open[number] = true;
+    bkwWordsPaint(number, bkwWordsOf(number));
+    const box = document.querySelector('[data-testid="bkw-chip-find' + number + '"]');
+    box.value = typed;
+    box.focus();
+  }
+  const sought = typed.trim().toLowerCase();
+  document.querySelectorAll('[data-testid="bkw-chip' + number + '"]').forEach((chip) => {
+    const gone = !!sought && !chip.dataset.word.toLowerCase().includes(sought);
+    chip.hidden = gone;
+    if (chip.previousElementSibling && chip.previousElementSibling.tagName === 'I') chip.previousElementSibling.hidden = gone;
+  });
+}
+/** the words of a text condition: each a chip of its own, with the box for the next one */
 function bkwWordsBox(number, cond) {
-  const words = bkwSplitWords(cond.v), many = words.length > 1, commit = 'bkwWordsCommit(' + number + ')';
-  return '<span class="bkw-wordsof"><span id="bkw_chips' + number + '">' + (many ? bkwChipsHtml(number, cond.v, cond.how) : '') + '</span>' +
-    '<input class="inp" hidden id="bkw_kept' + number + '" value="' + esc(many ? cond.v : '') + '">' +
-    '<input data-cbsid="BKS017-I01" class="inp bkw-words" id="bkw_value' + number + '" data-testid="bkw-value' + number + '" maxlength="200" value="' + esc(many ? '' : bkwJoinWords(words)) + '" aria-label="' + esc(tx('Value')) + '"' +
-    (many ? ' placeholder="' + esc(tx('another word')) + '"' : '') + ' oninput="bkwWordsTyped(this, ' + number + ')" onchange="' + commit + '" onkeydown="if (event.key === \'Enter\') { event.preventDefault(); ' + commit + '; }">' +
-    '<button data-cbsid="CMP005" type="button" class="bkw-t" data-testid="bkw-word-add' + number + '" onclick="bkwWordMore(' + number + ')">' + esc(tx('+ or word')) + '</button></span>';
+  const words = bkwSplitWords(cond.v), commit = 'bkwWordsCommit(' + number + ')';
+  return '<span class="bkw-wordsof"><span class="bkw-chips" id="bkw_chips' + number + '">' + bkwChipsHtml(number, cond.v, cond.how) + '</span>' +
+    '<input class="inp" hidden id="bkw_kept' + number + '" value="' + esc(bkwJoinWords(words)) + '">' +
+    '<input data-cbsid="BKS017-I01" class="inp bkw-words" id="bkw_value' + number + '" data-testid="bkw-value' + number + '" maxlength="200" value="" aria-label="' + esc(tx('Value')) + '" placeholder="' + esc(words.length ? tx('another word') : tx('type a name')) + '"' +
+    ' oninput="bkwWordsTyped(this, ' + number + ')" onchange="' + commit + '" onkeydown="bkwWordsKey(event, ' + number + ')">' +
+    '<button data-cbsid="CMP005" type="button" class="bkw-t" data-testid="bkw-word-add' + number + '" onclick="bkwWordMore(' + number + ')">' + esc(tx('+ or word')) + '</button>' +
+    '<span class="bkw-gone" role="status" data-testid="bkw-gone' + number + '" id="bkw_gone' + number + '"></span></span>';
+}
+/** Enter makes a chip; Backspace in the empty box marks the last chip first and takes it out only on the next press */
+function bkwWordsKey(event, number) {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    return bkwWordsCommit(number);
+  }
+  const words = bkwWordsOf(number);
+  if (event.key !== 'Backspace' || event.target.value || words.length < 2) return bkwChipMark(number, 0);
+  event.preventDefault();
+  if (BKW_CHIPS.marked !== number) return bkwChipMark(number, number);
+  bkwChipOut(number, words.length - 1);
+}
+/** the last chip of a row marked, or no mark (0); the mark is said */
+function bkwChipMark(number, marked) {
+  BKW_CHIPS.marked = marked;
+  const chips = document.querySelectorAll('[data-testid="bkw-chip' + number + '"]'), last = chips[chips.length - 1];
+  chips.forEach((chip) => chip.classList.toggle('marked', chip === last && marked === number));
+  if (marked && last) document.getElementById('bkw_gone' + number).textContent = txf('Press Backspace again to remove {word}.', { word: last.dataset.word });
 }
 /** a comma typed outside quotes ends a word */
 function bkwWordsTyped(box, number) {
   if (/,\s*$/.test(box.value) && box.value.split('"').length % 2) bkwWordsCommit(number);
 }
-/** the committed words and the box of one row, drawn again; the rows around it stay as they are */
+/** every word of one row: the chips and what stands in the box */
+const bkwWordsOf = (number) => bkwSplitWords(bkwField('bkw_kept' + number)).concat(bkwSplitWords(bkwField('bkw_value' + number)));
+/** the chips and the box of one row, drawn again; the rows around it stay as they are */
 function bkwWordsPaint(number, words) {
   const kept = document.getElementById('bkw_kept' + number), box = document.getElementById('bkw_value' + number), how = bkwField('bkw_how' + number);
   kept.value = bkwJoinWords(words);
   box.value = '';
-  box.placeholder = tx('another word');
+  box.placeholder = words.length ? tx('another word') : tx('type a name');
+  BKW_CHIPS.marked = 0;
   document.getElementById('bkw_chips' + number).innerHTML = bkwChipsHtml(number, kept.value, how);
+  document.getElementById('bkw_gone' + number).textContent = '';
   bkwCount();
 }
-/** every word of one row: the chips and what stands in the box */
-const bkwWordsOf = (number) => bkwSplitWords(bkwField('bkw_kept' + number)).concat(bkwSplitWords(bkwField('bkw_value' + number)));
-/** what stands in the box joins the chips, once there is more than one word */
+/** what stands in the box becomes a chip; more than one condition may hold is said, and stays in the box */
 function bkwWordsCommit(number) {
-  const words = bkwWordsOf(number);
-  if (words.length > 1) bkwWordsPaint(number, words);
-  else bkwCount();
+  const words = Array.from(new Set(bkwWordsOf(number)));
+  if (!bkwField('bkw_value' + number)) return bkwCount();
+  if (words.length > BKW_CHIPS.most) {
+    document.getElementById('bkw_gone' + number).textContent = txf('A rule holds at most {n} names in one condition. Use "+ or when" for another box.', { n: BKW_CHIPS.most });
+    return bkwCount();
+  }
+  bkwWordsPaint(number, words);
 }
 /** "+ or word": what is in the box becomes a chip and the box waits for the next */
 function bkwWordMore(number) {
-  const words = bkwWordsOf(number);
-  if (words.length) bkwWordsPaint(number, words);
+  bkwWordsCommit(number);
   document.getElementById('bkw_value' + number).focus();
 }
-function bkwChipOut(number, at) {
-  const words = bkwWordsOf(number);
-  words.splice(at, 1);
+/** a chip pressed: its word back in the box to correct */
+function bkwChipChange(number, at) {
+  const words = bkwWordsOf(number), word = words.splice(at, 1)[0];
   bkwWordsPaint(number, words);
+  const box = document.getElementById('bkw_value' + number);
+  box.value = word;
+  box.focus();
+  bkwCount();
+}
+/** one name out: said at once what that changes, with the way back; nothing is kept before Save */
+function bkwChipOut(number, at) {
+  const words = bkwWordsOf(number), word = words.splice(at, 1)[0], before = bkwWordsOf(number);
+  bkwWordsPaint(number, words);
+  BKW_CHIPS.undo[number] = before;
+  const others = words.length;
+  document.getElementById('bkw_gone' + number).innerHTML = esc(txf(others === 1 ? '{word} lines will wait for you. The other name stays as it is.' : '{word} lines will wait for you. The other {n} names stay as they are.', { word, n: others })) +
+    ' <button data-cbsid="CMP005" type="button" class="bkw-t" data-testid="bkw-word-back' + number + '" onclick="bkwWordsPaint(' + number + ', BKW_CHIPS.undo[' + number + '])">' + esc(tx('Undo')) + '</button>';
 }
 
 /** one set of conditions as a numbered box; with one set there is no box */

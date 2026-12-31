@@ -71,7 +71,7 @@ const bkwSaidHow = (op) => ({ has: tx('has'), not: tx('has not') })[op] || bkwTe
 /** one set in words */
 function bkwSetWords(when) {
   const currency = bkCur();
-  const parts = (when.text || []).map((test) => (test.field === 'reference' ? tx('Reference') : tx('Description')) + ' ' + bkwSaidHow(test.op) + ' "' + (test.values ? test.values.join('", "') : test.value) + '"');
+  const parts = (when.text || []).map((test) => (test.field === 'reference' ? tx('Reference') : tx('Description')) + ' ' + bkwSaidHow(test.op) + ' "' + (test.values ? test.values.join('" ' + (test.op === 'not' ? tx('nor') : tx('or')) + ' "') : test.value) + '"');
   if (when.amount_from != null && when.amount_to != null) parts.push(tx('Amount') + ' ' + bkMoney(when.amount_from, currency) + ' – ' + bkMoney(when.amount_to, currency));
   else if (when.amount_from != null) parts.push(tx('Amount from') + ' ' + bkMoney(when.amount_from, currency));
   else if (when.amount_to != null) parts.push(tx('Amount up to') + ' ' + bkMoney(when.amount_to, currency));

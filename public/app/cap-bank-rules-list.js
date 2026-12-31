@@ -58,16 +58,23 @@ function bkpShort(row) {
   const all = bkwCondsOf(when).filter((cond) => cond.what !== 'account').length, more = first ? all - 1 : all; /* sum-ok: a count of conditions */
   const names = bkwNames(when), rest = names.length - 2; /* sum-ok: a count of names */
   const words = first ? (names.length > 1 ? names.slice(0, 2).join(' ' + tx('or') + ' ') : names[0]) : bkwWhenWords(Object.assign({}, when, { account: undefined }));
-  return esc(words) + (first && rest > 0 ? ' <span class="cbpt-soft">' + esc(txf('+ {count} more', { count: rest })) + '</span><span hidden> ' + esc(names.slice(2).join(' ')) + '</span>' : '') + (first && more > 0 ? ' <span class="cbpt-soft">· ' + esc(more === 1 ? tx('1 more condition') : txf('{n} more conditions', { n: more })) + '</span>' : '') +
+  return esc(words) + (first && rest > 0 ? ' <span class="cbpt-soft">' + esc(txf('+ {count} more', { count: rest })) + '</span><span hidden> ' + esc(names.slice(2).join(' ')) + '</span>' : '') + (first && more > 0 && rest <= 0 ? ' <span class="cbpt-soft">· ' + esc(more === 1 ? tx('1 more condition') : txf('{n} more conditions', { n: more })) + '</span>' : '') +
     (when.account ? ' <span class="cbpt-soft">· ' + esc(txf('only {account}', { account: bkwBankName(when.account) })) + '</span>' : '');
 }
 /** an opened rule read as Given, When, Then; what can be done with it stands under it */
 function bkpInside(row) {
   const when = Object.assign({}, row.when, { account: undefined, day_from: undefined, day_to: undefined });
   const sets = [when].concat(when.any_of || []), line = (word, said) => '<p><b>' + esc(word) + '</b><span>' + said + '</span></p>';
-  const asked = sets.map((set, at) => bkpAsked(set, at, when.match, line)).join('');
+  const asked = bkpAskedAll(sets, when, line);
   return '<div class="cbpt-gwt">' + line(tx('Given'), esc(bkpGiven(row))) + asked + line(tx('Then'), esc(tx('post to')) + ' ' + bkpLedger(row) + '; ' + esc(bkpHowSaid(row))) + '</div><div class="cbpt-act">' + bkpFoot(row) + '</div>';
 }
+/** one set stands as it is; several stand in numbered boxes with OR between; a rule with brackets says its one sentence under them */
+function bkpAskedAll(sets, when, line) {
+  const box = (set, at) => (at ? '<div class="bkp-between">' + esc(tx('OR')) + '</div>' : '') + '<div class="bkp-box" data-testid="bkp-box' + (at + 1) + '"><b>' + esc(txf('{n} · all of these', { n: at + 1 })) + '</b>' + bkpAsked(set, 0, at ? 'all' : when.match, line) + '</div>';
+  const asked = sets.length > 1 ? BKP_BOX_STYLE + sets.map(box).join('') : bkpAsked(sets[0], 0, when.match, line);
+  return asked + (bkwBracketed(when) ? '<p class="bkp-said" data-testid="bkp-said"><span>' + esc(bkwOccasions(when)) + '</span></p>' : '');
+}
+const BKP_BOX_STYLE = '<style>.bkp-box{border:1.5px solid var(--line);border-radius:10px;padding:4px 10px;margin:2px 0}.bkp-between{font-weight:700;margin:4px 0 4px 10px}.bkp-said{font-weight:600}</style>';
 /** which way the money goes, in which account, on which days */
 function bkpGiven(row) {
   const days = row.when.day_from || row.when.day_to ? ', ' + txf('day {from} to {to} of the month', { from: row.when.day_from || 1, to: row.when.day_to || 31 }) : '';
@@ -88,7 +95,8 @@ function bkpHowSaid(row) {
 function bkpFoot(row) {
   const ownRule = !row.general, used = row.posted || 0;
   const change = ownRule ? bkpButton('BKS029-B68', 'bkp-change', tx('Change'), 'edit', row.id) : '';
-  return change + bkpUsedHtml(row, used, ownRule) + bkpTryButton(row.id) + '<span class="cbpt-soft">' + esc([row.general ? tx('all clients') : '', bkpMade(row)].filter(Boolean).join(' · ')) + '</span>';
+  const may = ownRule && row.on && !row.posts && row.side === 'out' && !!BANK_RULES.posting;
+  return change + (may ? bkpButton('CMP005', 'bkp-post', tx('Post by itself'), 'post', row.id) : '') + bkpUsedHtml(row, used, ownRule) + bkpTryButton(row.id) + '<span class="cbpt-soft">' + esc([row.general ? tx('all clients') : '', bkpMade(row)].filter(Boolean).join(' · ')) + '</span>';
 }
 /** how many entries it has posted; a rule that posted none may be deleted */
 function bkpUsedHtml(row, used, ownRule) {

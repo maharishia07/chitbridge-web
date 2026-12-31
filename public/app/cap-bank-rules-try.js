@@ -188,7 +188,7 @@ function bkwTryCases(draft) {
 function bkwTryRow(one, at, draft, days) {
   const line = one.line, said = bkwTryAnswer(line, draft), kind = bkwTryKind(line, said);
   const shows = BKW_CASES()[one.about][1];
-  const why = said.taken ? '' : ' <span data-testid="bkw-try-why">· ' + esc(txf('needs: {conditions}', { conditions: bkwTryWhy(said, draft.when) })) + '</span>';
+  const why = said.taken ? '' : ' <span data-testid="bkw-try-why">· ' + esc(said.sets.length > 1 ? bkwTryWhy(said, draft.when) : txf('needs: {conditions}', { conditions: bkwTryWhy(said, draft.when) })) + '</span>';
   return '<tr data-at="' + at + '" data-testid="bkw-try-row" title="' + esc(tx('Try this line')) + '" onclick="bkwTryLine(Number(this.dataset.at))"><td>' + esc(line.narration) + (line.ref ? ' <span class="pe-note">' + esc(txf('reference {ref}', { ref: line.ref })) + '</span>' : '') +
     (days ? ' <span class="pe-note">' + esc(bkDate(line.date)) + '</span>' : '') + '</td><td class="r">' + esc(bkwTryMoney(line)) + '</td><td>' + bkwTryMarkOf(kind) + esc(bkwTryWords(line, said, kind)) + '</span>' + bkwTryWas(one.set + ':' + one.about, kind) + '</td><td class="pe-note">' + esc(shows) + why + '</td></tr>';
 }
@@ -265,7 +265,10 @@ function bkwTryPaint() {
   const state = bkwTryState();
   bkwTrySay(block, state);
   bkwOccasionsPaint(state.draft);
-  if (!WRITTEN.only) bkwFollow(); /* what happens above the amounts follows the conditions */
+  if (!WRITTEN.only) {
+    bkwWidenedCheck();
+    bkwFollow(); /* what happens above the amounts follows the conditions */
+  }
   if (!state.rows) return;
   block.classList.toggle('auto', bkwField('bkw_auto') === 'post');
   block.querySelector('table').innerHTML = state.rows;

@@ -347,9 +347,12 @@ function bankAddKeptWords(kept, checked) {
 /** Keep it pressed: the existing keep (period, currency, fingerprint, POST); done = step 4 */
 async function bankAddKeep() {
   if (BKST.busy || BANK_ADD.busy || !BANK_ADD.parsed) return;
-  const checked = await bkstChecked(BANK_ADD.text, BANK_ADD.code);
-  if (!checked.ok) return peBad('bks_out', checked.why);
-  BANK_ADD.busy = true;
+  BANK_ADD.busy = true; /* taken before the first wait: a second press does nothing */
+  const checked = await bkstChecked(BANK_ADD.text, BANK_ADD.code).catch((failure) => ({ ok: false, why: cbRefusalSaid(failure, tx('The file could not be checked. Try again.')) }));
+  if (!checked.ok) {
+    BANK_ADD.busy = false;
+    return peBad('bks_out', checked.why);
+  }
   bkaPaint();
   let refusalShown = ''; /* a Keep that failed: its words are put back after the card is drawn again, which wipes their place */
   try {
