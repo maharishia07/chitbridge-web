@@ -166,6 +166,31 @@ const NOBODY = [
   } }
 ];
 
+/** an assignment made while looking at everyone: the person is still looking at everyone afterwards */
+async function viewKept(browser, web) {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' });
+  const page = await context.newPage(), errors = [], writes = [];
+  page.on('pageerror', (error) => errors.push(String(error).slice(0, 200)));
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort());
+  await page.route('**/api/**', standIn(SEVEN, writes));
+  await page.addInitScript((tok) => {
+    localStorage.setItem('cb_api_base', location.origin);
+    localStorage.setItem('cb_sess', JSON.stringify({ token: tok, identity_id: 'ent-firm', identity_type: 'entity', display_name: 'Wattle Ridge Practice (demo)' }));
+    localStorage.setItem('cb_locale', 'en-AU');
+  }, token());
+  await page.goto(web.url('/network.html?api=' + encodeURIComponent(web.url('')) + '#work'));
+  const list = page.locator('[data-testid="practice-list"] [data-row]'), everyone = page.locator('[data-testid="assign-views-held-all"]');
+  await everyone.click({ timeout: 25000 }).catch((error) => errors.push('everyone: ' + error.message.slice(0, 120)));
+  await page.waitForTimeout(800);
+  await page.locator('[data-testid="assign-held"][data-as-held="0"]').first().click({ timeout: 8000 }).catch((error) => errors.push('held by: ' + error.message.slice(0, 120)));
+  await page.locator('[data-testid="assign-person-actor-asha"]').click({ timeout: 8000 }).catch((error) => errors.push('person: ' + error.message.slice(0, 120)));
+  await page.waitForTimeout(2000);
+  ok(writes.length === 1, 'after an assignment · written once (' + writes.length + ')');
+  ok((await everyone.getAttribute('aria-selected').catch(() => '')) === 'true' && (await list.count()) === SEVEN.length, 'after an assignment · still looking at everyone (' + (await list.count()) + ' rows)');
+  ok(errors.length === 0, 'after an assignment · no script errors' + (errors.length ? ' — ' + errors[0] : ''));
+  await context.close();
+}
+
 /** two firms one after the other in one browser: nothing of the first firm's clients is left for the second */
 async function twoFirms(browser, web) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' });
@@ -207,6 +232,7 @@ async function twoFirms(browser, web) {
       for (const width of [1366, 1100, 390]) await look(browser, web, clients, width);
     }
     for (const who of NOBODY) await none(browser, web, who);
+    await viewKept(browser, web);
     await twoFirms(browser, web);
   } finally {
     await browser.close();
