@@ -1,5 +1,5 @@
 /* app/place-newentry.js — NEW ENTRY, first version, the word "newentry": today's sheet with all of one kind's questions on one screen, the server's lines under them, one Save.
- * OWNS      the one-screen layout of the entry sheet (it wraps enOpen · enPaint · enPaint2 · enBack · enActs · enPaintTitle): "+ Entry" with nothing chosen opens the two-line journal, with the other kinds in one dropdown on the title line
+ * OWNS      the one-screen layout of the entry sheet (it wraps enOpen · enPaint · enPaint2 · enBack · enPaintTitle and watches the row of presses): "+ Entry" with nothing chosen opens the two-line journal, with the other kinds in one dropdown on the title line
  * CALLED BY accounts.html and finance.html (a written journal is always this one screen) · app/books-places.js (every other kind, only when the word "newentry" is on)
  * FLOW      enOpen(nothing, or only { after }) ──▶ the journal's two lines at once (Back still shows the kind grid)
  *           enOpen(only { kind, after }) or a kind from the grid or the dropdown ──▶ the sheet's own fields, all together ──▶ all answered: the sheet's preview ──▶ its Save
@@ -22,7 +22,8 @@
   /* true only while what is shown, or on its way, was asked of the answers now on the form */
   var fresh = false;
   var preview = root.enPreview;
-  var acts = root.enActs;
+  /* the sheet's row of presses now watched */
+  var watched = null;
   var title = root.enPaintTitle;
   /* the sheet was opened with nothing chosen: the dropdown of kinds stands on its title line */
   var direct = false;
@@ -116,7 +117,7 @@
   }
   root.enPreview = function () {
     fresh = true;
-    out += 1;
+    out += 1; /* sum-ok: a count of previews on their way, not money */
     var done = function () { out -= 1; };
     return Promise.resolve(preview()).then(done, function (failure) { done(); throw failure; });
   };
@@ -173,12 +174,16 @@
     title();
     if (root.CBTopRow) kindMenu();
   };
-  if (typeof acts === 'function') root.enActs = function () {
-    var done = acts.apply(this, arguments);
-    tuckReverse();
-    noBackOnTheLines();
-    return done;
-  };
+  /** the row of presses is mended whenever anything writes into it: the sheet's own presses, the journal's after them, a late answer. Watched, not wrapped: that name has one owner */
+  function watchActs() {
+    var row = document.getElementById('en_acts');
+    var mend = function () { tuckReverse(); noBackOnTheLines(); };
+    if (row && row !== watched && typeof MutationObserver === 'function') {
+      watched = row;
+      new MutationObserver(mend).observe(row, { childList: true, subtree: true });
+    }
+    mend();
+  }
   /** "+ Entry" opened the two lines: there is nothing behind them, so no Back (the cross closes, and asks when something is typed) */
   function noBackOnTheLines() {
     if (!direct || !root.EN.ev || root.EN.ev.kind !== 'journal') return;
@@ -201,12 +206,14 @@
   }
   root.enPaint = function () {
     var body = document.getElementById('en_body');
-    if (!body || !onQuestions()) return paint();
-    questionsPaint(body);
+    if (!body || !onQuestions()) paint();
+    else questionsPaint(body);
+    watchActs();
   };
   root.enPaint2 = function () {
-    if (!onQuestions()) return paintPreview();
-    answerPaint();
+    if (!onQuestions()) paintPreview();
+    else answerPaint();
+    watchActs();
   };
   /* after another kind was chosen from the dropdown, Back returns to the two lines; a stepped form steps back to its first step before that */
   function cameFromTheLines() {
