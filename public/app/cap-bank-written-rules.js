@@ -146,7 +146,7 @@ function bkwTextLook(cond, number, text, box) {
 /** a condition can be removed while another one stays */
 function bkwRemovePress(number, at) {
   if (!(WRITTEN.conds.length > 1)) return '';
-  return bkrBtn('bkw-remove' + number, tx('Remove this condition'), (b) => bkwRemove(Number(b.dataset.at)), { code: 'BKS029-B05', verb: 'REMOVE', face: '×', says: tx('Remove this condition'), surface: 'own', cls: 'bkw-x', data: { at } });
+  return bkrBtn('bkw-remove' + number, tx('Remove this condition'), (b) => bkwRemove(Number(b.dataset.at)), { code: 'BKS029-B05', verb: 'CLOSE', face: '×', says: tx('Remove this condition'), surface: 'own', cls: 'bkw-x', data: { at } });
 }
 const bkwField = (id) => String((document.getElementById(id) || {}).value || '').trim();
 /** what is on the screen → WRITTEN.conds, so a redraw keeps what was typed; a changed "what" starts its "how" again */
@@ -450,8 +450,7 @@ async function bkwSave(told) {
   bkwSay('');
   if (made.why) return bkwSay(made.why, made.at);
   const post = bkwPostAsked();
-  if (bkwLimitMissing(post)) return bkwNoLimit();
-  if (bkwStepLow(said.when, post)) return bkwSay(txf('The next amount must be above {amount}', { amount: bkMoney(post.limit, bkCur()) }), 'bkw_value' + (bkwStepAt(said.when.match) + 1));
+  if (bkwAmountsRefused(said.when, post)) return;
   if (await bkwStopped(told)) return;
   const id = WRITTEN.id || crypto.randomUUID(),
     took = await bkwSend(Object.assign({ act: 'save', id, side: line.in ? 'in' : 'out', when: said.when, answer: made.answer, pack: bkrPackStamp() }, WRITTEN.first ? { first: true } : null));
@@ -459,6 +458,13 @@ async function bkwSave(told) {
   WRITTEN.id = id; /* a second press after a refused switch changes this rule, never makes another */
   if (!(await bkwSwitchPosting(id, post))) return;
   return bkwSaved(id, post.posting);
+}
+/** the two amounts a rule may not be saved with, said where they are typed: posting with no amount, an upper amount not above it */
+function bkwAmountsRefused(when, post) {
+  if (bkwLimitMissing(post)) return bkwNoLimit(), true;
+  if (!bkwStepLow(when, post)) return false;
+  bkwSay(txf('The next amount must be above {amount}', { amount: bkMoney(post.limit, bkCur()) }), 'bkw_value' + (bkwStepAt(when.match) + 1));
+  return true;
 }
 /** asked to post by itself, and no amount to post up to */
 const bkwLimitMissing = (post) => post.posting && !(post.limit > 0);

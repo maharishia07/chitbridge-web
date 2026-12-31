@@ -3,6 +3,7 @@
  * OWNS      bkrsgSteps(row) (pure: a list row of bkrlRows → [{ kind, over?, to? }]) · bkrsgAmounts(row) · bkrsgPills(row) · BKRSG_STYLE (the pills and the green bands)
  * CALLED BY cap-bank-rules-ledger.js (By ledger) · cap-bank-rules-list.js (By rule)
  * ⭐ NO SUM: every amount said is one the rule keeps (the posting limit, a box's "posts up to", a box's upper amount); "above" is said of it, never a cent added.
+ * FLOW      a list row of bkrlRows ──▶ bkrsgSteps ──▶ one line of amount and one pill per step
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-finance
  * RISK      money (says what a rule will post without a person)
@@ -18,10 +19,10 @@ function bkrsgSteps(row) {
   return [first, { kind: 'sug', over: posts, to: upper }, { kind: 'non', over: upper }];
 }
 function bkrsgSaid(step) {
-  const money = (minor) => bkMoney(minor, bkCur());
-  if (step.over != null && step.to != null) return txf('above {from}, up to {amount}', { from: money(step.over), amount: money(step.to) });
-  if (step.to != null) return txf('up to {amount}', { amount: money(step.to) });
-  return step.over != null ? txf('above {amount}', { amount: money(step.over) }) : tx('any amount');
+  const figure = (minor) => bkMoney(minor, bkCur());
+  if (step.over != null && step.to != null) return txf('above {from}, up to {amount}', { from: figure(step.over), amount: figure(step.to) });
+  if (step.to != null) return txf('up to {amount}', { amount: figure(step.to) });
+  return step.over != null ? txf('above {amount}', { amount: figure(step.over) }) : tx('any amount');
 }
 const bkrsgPillWords = () => ({ post: tx('posts by itself'), sug: tx('suggests'), non: tx('leaves it to you'), off: tx('Off') });
 const bkrsgLine = (html) => '<span class="bkrsg-line">' + html + '</span>';

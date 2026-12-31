@@ -16,7 +16,7 @@ function bkwChipsHtml(number, kept, how) {
   const joint = how === 'not' ? tx('nor') : tx('or'), words = bkwSplitWords(kept), some = BKW_CHIPS.open[number] ? words.length : BKW_CHIPS.shown;
   const chip = (word, at) => '<span class="bkw-chip" data-testid="bkw-chip' + number + '" data-word="' + esc(word) + '">' +
     bkrBtn('bkw-chip-change' + number, txf('Change {word}', { word }), (b) => bkwChipChange(Number(b.dataset.number), Number(b.dataset.at)), { verb: 'CHANGE', face: word, says: txf('Change {word}', { word }), surface: 'own', cls: 'bkw-chip-word', data: { number, at } }) +
-    (words.length > 1 ? bkrBtn('bkw-chip-out' + number, txf('Remove {word}', { word }), (b) => bkwChipOut(Number(b.dataset.number), Number(b.dataset.at)), { verb: 'REMOVE', face: '×', says: txf('Remove {word}', { word }), surface: 'own', cls: 'bkw-chip-x', data: { number, at } }) : '') + '</span>';
+    (words.length > 1 ? bkrBtn('bkw-chip-out' + number, txf('Remove {word}', { word }), (b) => bkwChipOut(Number(b.dataset.number), Number(b.dataset.at)), { verb: 'CLOSE', face: '×', says: txf('Remove {word}', { word }), surface: 'own', cls: 'bkw-chip-x', data: { number, at } }) : '') + '</span>';
   const find = words.length > BKW_CHIPS.shown ? '<input data-cbsid="CMP005" class="inp bkw-find" data-testid="bkw-chip-find' + number + '" placeholder="' + esc(tx('Find a name')) + '" aria-label="' + esc(tx('Find a name')) + '" data-number="' + number + '" oninput="bkwChipFind(Number(this.dataset.number), this.value)">' : '';
   return find + words.slice(0, some).map((word, at) => (at ? '<i class="bkw-joint">' + esc(joint) + '</i>' : '') + chip(word, at)).join('') + (words.length > some
     ? bkrBtn('bkw-chip-more' + number, txf('+ {count} more', { count: words.length - some }), (b) => bkwChipsAll(Number(b.dataset.number)), { surface: 'own', cls: 'bkw-t', data: { number } }) : '');
@@ -130,7 +130,7 @@ function bkwChipBack(number) {
 function bkwBoxHtml(set, sets, rows) {
   if (sets < 2) return '<div class="bkw-set">' + rows + '</div>';
   return (set ? '<div class="bkw-between" data-testid="bkw-between">' + esc(tx('OR')) + '</div>' : '') + '<div class="bkw-set bkw-box" data-testid="bkw-box' + (set + 1) + '"><div class="bkw-boxhead"><b>' + esc(txf('{n} · all of these', { n: set + 1 })) + '</b>' +
-    bkrBtn('bkw-drop' + (set + 1), txf('Remove box {n}', { n: set + 1 }), (b) => bkwDropSet(Number(b.dataset.set)), { code: 'BKS029-B05', verb: 'REMOVE', face: '×', says: txf('Remove box {n}', { n: set + 1 }), surface: 'own', cls: 'bkw-x', data: { set } }) + '</div>' + rows + '</div>';
+    bkrBtn('bkw-drop' + (set + 1), txf('Remove box {n}', { n: set + 1 }), (b) => bkwDropSet(Number(b.dataset.set)), { code: 'BKS029-B05', verb: 'CLOSE', face: '×', says: txf('Remove box {n}', { n: set + 1 }), surface: 'own', cls: 'bkw-x', data: { set } }) + '</div>' + rows + '</div>';
 }
 /** a box's own "posts up to", lower than the rule's: shown where there are boxes, or where the kept rule already has one, while the rule posts */
 function bkwBoxToHtml(set, sets, conds) {

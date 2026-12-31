@@ -78,7 +78,7 @@
   }
   function reshape(attributes, options) {
     var start = set(attributes, 'class', classOf(attributes, options));
-    return changes(attributes, options).reduce(function (tag, pair) { return set(tag, pair[0], pair[1]); }, start);
+    return changes(attributes, options).reduce(function (tag, pair) { return set(tag, pair[0], pair[1]); }, start); /* sum-ok: the tag's attributes set one by one, no figure */
   }
   function inside(words, options) {
     if (options.face !== undefined) return library.escape(options.face);

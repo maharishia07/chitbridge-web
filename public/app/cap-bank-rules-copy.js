@@ -4,20 +4,21 @@
  * CALLED BY cap-bank-rules-ledger.js · cap-bank-rules-list.js (the rows) · cap-bank-rules-popup.js (a popup shuts the copy first) · cap-bank-written-rules.js (bkwShut after a save)
  * ⭐ NOTHING SECOND: the form is bkwFieldsHtml, the save is bkwSave with its refusals, so every condition of the rule comes across and is shown.
  *    A copy is the business's own, never "for all clients" until that is chosen.
+ * FLOW      ⧉ on a row ──▶ the form drawn under it with the rule's own values ──▶ bkwSave (its refusals) ──▶ shut and the list drawn again
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-finance
  * RISK      money (saves a rule that may post by itself)
  */
 'use strict';
 const BKRCP = { node: null, from: '', was: '' };
-const BKRCP_MOUNT = 'BKS029-U01';
 const bkrcpButton = (rule) => (rule.general || bkbReadOnly() || !BANK_RULES.conditionsKept ? '' :
-  ui.action('command', { mount: BKRCP_MOUNT, key: 'copy-' + rule.id, face: '⧉', says: txf('Copy the rule {rule}', { rule: bkwWhenWords(rule.when) }), verb: 'ADD', effect: 'none', size: 'compact', testid: 'bkrcp-copy', onPress: () => bkrcpOpen(rule.id) }));
+  ui.action('command', { mount: 'BKS029-U01', key: 'copy-' + rule.id, face: '⧉', says: txf('Copy the rule {rule}', { rule: bkwWhenWords(rule.when) }), verb: 'ADD', effect: 'none', size: 'compact', testid: 'bkrcp-copy', onPress: () => bkrcpOpen(rule.id) }));
 const bkrcpMoved = () => !!BKRCP.node && bkpTyped(BKRCP.node) !== BKRCP.was;
 /** what the copy starts as: the rule's own conditions and answer, as a new rule of this business */
 function bkrcpDraft(rule) {
   return Object.assign(JSON.parse(JSON.stringify(rule)), { id: '', general: false, shared: false });
 }
+/** the copy opened under its rule; a copy already typed into is asked about first */
 function bkrcpOpen(id) {
   if (bkrcpMoved() && window.CBUnsaved) return CBUnsaved.leave(() => { bkrcpShut(); bkrcpOpen(id); });
   bkrcpShut();
@@ -28,8 +29,8 @@ function bkrcpOpen(id) {
   node.setAttribute('data-testid', 'bkrcp');
   WRITTEN.line = line;
   node.innerHTML = '<td colspan="5"><div class="bkw" data-testid="bkrcp-form"><h4>' + esc(txf('A copy of: {rule}', { rule: bkwWhenWords(rule.when) })) + '</h4>' + bkwFieldsHtml(line, bkrcpDraft(rule)) +
-    '<div class="bkw-row">' + ui.action('save', { mount: BKRCP_MOUNT, key: 'save', testid: 'bkrcp-save', effect: 'commit', confirmedBy: 'page', /* the form's own checks ask before a rule is kept */ onPress: bkrcpSave }) +
-    ui.action('cancel', { mount: BKRCP_MOUNT, key: 'cancel', testid: 'bkrcp-cancel', onPress: bkrcpCancel }) + '</div></div></td>';
+    '<div class="bkw-row">' + ui.action('save', { mount: 'BKS029-U01', key: 'save', testid: 'bkrcp-save', effect: 'commit', confirmedBy: 'page', /* the form's own checks ask before a rule is kept */ onPress: bkrcpSave }) +
+    ui.action('cancel', { mount: 'BKS029-U01', key: 'cancel', testid: 'bkrcp-cancel', onPress: bkrcpCancel }) + '</div></div></td>';
   BKW_JOIN.declined = true; /* a copy is its own rule: never offered as one more name of the rule it came from */
   Object.assign(BKRCP, { node, from: id });
   bkrcpPut();
