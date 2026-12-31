@@ -61,7 +61,7 @@ const bkwTryShort = (kind) => ({ leaves: tx('leaves it'), first: tx('another rul
 function bkwTryWords(line, said, kind) {
   const amount = bkMoney(+line.debit_minor || +line.credit_minor, bkCur()), ledger = bkwTryLedger();
   if (kind === 'first') return txf('your rule "{name}" takes it first', { name: CBBankReconMatch.ruleName(said.by) });
-  if (kind === 'posts') return txf('posts {amount} to {ledger} by itself', { amount, ledger });
+  if (kind === 'posts') return ledger ? txf('posts {amount} to {ledger} by itself', { amount, ledger }) : txf('posts {amount} by itself', { amount });
   if (kind === 'waits') {
     const limit = CBMoney.toMinor(bkwField('bkw_limit').replace(/,/g, ''), bkCur());
     return limit > 0 ? txf('waits for you: above {amount}', { amount: bkMoney(bkwTryLimit(line, limit), bkCur()) }) : tx('waits for your yes');
