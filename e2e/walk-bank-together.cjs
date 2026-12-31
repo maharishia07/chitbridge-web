@@ -106,12 +106,6 @@ async function listed(run, name, size, kept, want, out, opts) {
     for (const firm of [false, true]) {
       const tag = size[0] + (firm ? '-firm' : '-owner'), seat = { firm };
       { const one = await listed(run, 'one-' + tag, size, files([2], [['01/09/26', '02/09/26']]), 2, '47.20', seat);
-        if (tag === '1366-owner') {
-          await one.p.locator('[data-testid="bno-tab-books"]').click({ timeout: 5000 }).catch(() => {});
-          await one.p.waitForTimeout(800);
-          await shot(one.p, 'one-posted-tab');
-          console.log('POSTED TAB ' + await one.p.evaluate(() => JSON.stringify({ rows: bkbLineRows().map((row) => [row.status, !!row.item, (row.line || {}).narration || row.words || '']), list: ((document.querySelector('.bno-list') || {}).innerText || '').replace(/\s+/g, ' ').slice(0, 400) })));
-        }
         await one.ctx.close(); }
       { const three = await listed(run, 'three-' + tag, size, THREE(), 7, '165.20', seat);
         const { p, state, go, seen } = three;
