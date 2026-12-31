@@ -2,8 +2,8 @@
  * ID        BKS029
  * OWNS      CBBankNear: all(line, rules, account) · of(line, rules, account) · learned(line, rules, account) · words(limitMinor)
  * CALLED BY bank-preview-line.js (the rules a line is read by) · bank-one.js (the line's words and its Yes) · cap-bank-rules-list.js (which rule speaks) · cap-bank-rules-try.js (Try)
- * FLOW      line + the engine's rules ──▶ each written rule's "up to" lifted ──▶ CBBankReconMatch.blockOf (does it fit now) ──▶ one answer agreed, or none
- * ⭐ NOTHING IS WORKED OUT HERE: whether a rule fits is the engine's answer; this asks it once more with the upper amount taken off. "From" and "between" are not lifted.
+ * FLOW      line + the engine's rules ──▶ CBBankReconMatch.overLimit (fits in all but its upper amount) and .explain (which set, its figure) ──▶ one answer agreed, or none
+ * ⭐ NOTHING IS WORKED OUT HERE: whether a rule fits but for its upper amount is the engine's answer. A rule with a "between" set is left out whole.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-finance
  * RISK      money (fills a line's ledger and tax; the person posts it)
@@ -12,22 +12,24 @@
 (function (root) {
   const match = () => root.CBBankReconMatch;
   const setsOf = (when) => [when].concat(when.any_of || []);
-  const upToOnly = (set) => set.amount_to != null && set.amount_from == null;
-  const lifted = (set) => (upToOnly(set) ? Object.assign({}, set, { amount_to: undefined }) : set);
-  /** the rule's conditions with every "up to" taken off; null when it has none */
-  function open(when) {
-    if (!when || !setsOf(when).some(upToOnly)) return null;
-    return Object.assign({}, lifted(when), when.any_of ? { any_of: when.any_of.map(lifted) } : {});
+  /** a rule with a "between" set, or with no "up to" at all, is never near: only "up to" fills a line in above it */
+  const upToOnly = (when) => setsOf(when).some((set) => set.amount_to != null) && !setsOf(when).some((set) => set.amount_to != null && set.amount_from != null);
+  /** the rule as handed to the engine's suggest: the same conditions with the upper amounts off (the engine has already said it fits but for them) */
+  function opened(rule) {
+    const lift = (set) => Object.assign({}, set, { amount_to: undefined });
+    return Object.assign({}, rule, { when: Object.assign(lift(rule.when), rule.when.any_of ? { any_of: rule.when.any_of.map(lift) } : {}) });
   }
-  /** the written rules of this book that take the line in all but their "up to", newest first: { rule, opened, limit_minor } */
+  /** the highest "up to" among the sets whose other conditions all hold: the engine's explain() says which hold */
+  function limitOf(when, line, account) {
+    const said = match().explain(when, line, account);
+    return Math.max.apply(null, setsOf(when).filter((set, at) => set.amount_to != null && said[at].conditions.every((one) => one.holds || one.what === 'amount')).map((set) => set.amount_to));
+  }
+  /** the written rules of this book that take the line in all but their "up to" (the matcher's overLimit, asked one rule at a time), newest first: { rule, opened, limit_minor } */
   function all(line, rules, account) {
     const side = +line.debit_minor ? 'out' : 'in';
-    return (rules || []).filter((rule) => rule && rule.when && !rule.general && rule.side === side && !match().blockOf(rule.when, line, account)).map((rule) => {
-      const when = open(rule.when);
-      if (!when || !match().blockOf(when, line, account)) return null;
-      const limits = match().explain(when, line, account).map((set, at) => (set.fits ? setsOf(rule.when)[at].amount_to : null)).filter((limit) => limit != null);
-      return { rule, opened: Object.assign({}, rule, { when }), limit_minor: Math.max.apply(null, limits) };
-    }).filter(Boolean).sort((first, second) => String((second.rule.source || {}).at || '').localeCompare(String((first.rule.source || {}).at || '')));
+    return (rules || []).filter((rule) => rule && rule.when && !rule.general && upToOnly(rule.when) && match().overLimit(line, [rule], side, account, rule.event || {}))
+      .map((rule) => ({ rule, opened: opened(rule), limit_minor: limitOf(rule.when, line, account) }))
+      .sort((first, second) => String((second.rule.source || {}).at || '').localeCompare(String((first.rule.source || {}).at || '')));
   }
   /** where a rule posts, as one string: two rules agree when these are the same */
   function answer(rule) {
