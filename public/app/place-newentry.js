@@ -118,7 +118,7 @@
   root.enPreview = function () {
     fresh = true;
     out += 1; /* sum-ok: a count of previews on their way, not money */
-    var done = function () { out -= 1; };
+    var done = function () { out -= 1; }; /* sum-ok: the same count of previews */
     return Promise.resolve(preview()).then(done, function (failure) { done(); throw failure; });
   };
   root.enOpen = function (preset) {
