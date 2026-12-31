@@ -1,6 +1,6 @@
 /* cap-entry-preview.js — ＋ ENTRY: the preview round trip (ask the server to preview the journal, read its answer, check the date).
  * OWNS      the refusal and warning lists with their fix buttons (enRefusalHTML · enWarnHTML, moved from cap-entry.js 20 Nov, file-size ratchet) · the field's label and value (enFieldLabel, enValueOf) · the question before a debit note (enAskWords, enAsk) · the preview body (enBody) · the server's refusals and warnings as the sheet shows them (enWords, enSeen) · enPreview, enPaint2, enCheckDate, enFixGo; moved out of cap-entry.js (2026-11-17, size ratchet; behaviour unchanged)
- * CALLED BY accounts.html and finance.html (<script src>, after cap-entry.js: it reads EN and the en* painters declared there) · cap-entry.js (enNext, enPick, enSave call enPreview)
+ * CALLED BY accounts.html and finance.html (<script src>, after cap-entry.js: it reads EN and the en* painters declared there) · cap-entry.js (enNext, enPick, enSave call enPreview; enSaveWrite calls enSavedFollowUp once the server has answered)
  * FLOW      a field changes → enPreview → enBody → enAsk (POST /api/books/preview) → enSeen → enPaint2 draws step 4; Save (cap-entry.js) is enabled only when the server said balanced and refused nothing
  * CARD      16-finance/manual-entry
  * THE PAGE HOLDS NO RULES AND COMPUTES NO MONEY: every figure, refusal and warning is the server's.
@@ -266,4 +266,9 @@ function enTypedField(field, controlId, value, onChange, wrap) {
   if (field.kind === 'paste')
     return wrap('<textarea data-cbsid="SCR022-I09" data-testid="' + controlId + '" rows="7" placeholder="' + esc(tx('Name, Gross, Withheld, Super: paste the rows from your payroll tool')) + '" oninput="' + onChange + '">' + esc(value) + '</textarea>');
   return wrap('<input data-cbsid="CMP040-I01" data-testid="' + controlId + '" type="date" data-cbdate value="' + esc(value) + '" onchange="' + onChange + '">');
+}
+/** after the server answered: a held or a posted entry is told (a prepared one waits) */
+function enSavedFollowUp() {
+  if (EN.saved.state === 'waiting_accept' && EN.saved.action_id && !EN.saved.entry_no) enSavedHeld(EN.saved);
+  else if (!EN.saved.prepared || EN.saved.posted) enSavedTell(EN.saved);
 }

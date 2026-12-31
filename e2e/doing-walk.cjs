@@ -25,7 +25,7 @@ const OVERVIEW = {
   aged_totals: {
     customer: { not_due: 1260000, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0, worst: null, no_terms_minor: 0, terms: 'ok', balance_minor: 1260000, not_itemised_minor: 0, books_minor: 1260000 },
     supplier: { not_due: 480000, d0_30: 0, d31_60: 0, d61_90: 0, d90_plus: 0, worst: null, no_terms_minor: 0, terms: 'ok', balance_minor: -480000, not_itemised_minor: 0, books_minor: -480000 } },
-  to_collect: { minor: 1260000, parties: 3 }, to_pay: { minor: 480000, parties: 2, held_minor: 0, held_bills: 0 }, bars: [{ from: '2026-12-01', to: '2026-12-26', sold_minor: 900000, running: true, last_year_minor: null }],
+  to_collect: { minor: 1260000, parties: 3, owed_minor: 1260000, paid_ahead_minor: 0 }, to_pay: { minor: 480000, parties: 2, owed_minor: 480000, paid_ahead_minor: 0, held_minor: 0, held_bills: 0 }, bars: [{ from: '2026-12-01', to: '2026-12-26', sold_minor: 900000, running: true, last_year_minor: null }],
   weekdays: [{ iso: 1, day: '2026-12-21', sold_minor: 180000, last_year_day: '2025-12-22', last_year_minor: null }],
   profit_by_month: [month('2026-07-01', '2026-07-31', 1400000, 500000), month('2026-08-01', '2026-08-31', 1500000, 520000), month('2026-09-01', '2026-09-30', 1300000, 480000),
     month('2026-10-01', '2026-10-31', 1600000, 600000), month('2026-11-01', '2026-11-30', 1700000, 650000), month('2026-12-01', '2026-12-26', 920000, 400000, true)],

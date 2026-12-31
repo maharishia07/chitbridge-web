@@ -1,6 +1,6 @@
 /* app/bank-one-press.js — what a press on Post answers on the one-screen Bank page: which lines can go, what goes with each, one line or many.
  * ID        BKS014
- * OWNS      bnoRateAsked (several rates: nothing with tax posts here) · bnoCanPost / bnoCanJoin · bnoAnswerLines (the answer shown on screen, given at the press) · bnoRunPost (the run, 50 at a time) · bnoHoldPage · bnoAllHtml (Post all filled lines) · bnoCanJoin / bnoLookWords (a line held against its rule posts on its own) · bnoRuleCheckHtml · bnoNoBoxWords
+ * OWNS      bnoCanPost / bnoCanJoin · bnoAnswerLines (the answer shown on screen, given at the press) · bnoRunPost (the run, 50 at a time) · bnoHoldPage · bnoAllHtml (Post all filled lines) · bnoCanJoin / bnoLookWords (a line held against its rule posts on its own) · bnoRuleCheckHtml · bnoNoBoxWords
  * CALLED BY bank-one-line.js · bank-one.js · bank-one-choices.js
  * FLOW      press ──▶ a line a rule or memory filled is answered with what the box shows ──▶ the sheet's controller ──▶ postReady, 50 lines a part
  * ⭐ THE PRESS IS THE PERSON'S YES (decided 28 Dec: "rules post, the few left open like a manual entry"): the tax tick as drawn, the tick on a guess, a rule that only part fits and says so.
@@ -32,20 +32,8 @@ function bnoUnasked(item) {
   if (bnoHolds(item, 'tax_kind') && !(bnoKinds().off && item.event.class)) return false; /* no kind to give */
   return !bnoMustAnswer(item) || !!bnoAnswerOf(item);
 }
-/** the entry kinds that can carry tax */
-const BNO_TAXABLE = /expense|income|sale|purchase|return|walkin/;
-/** the kind the line carries: a rated pack's engine moves it from the event to its tax row */
-const bnoRowKind = (item) => (item.tax && item.tax.kind) || item.event.tax_kind || '';
-/** asked its kind, carrying tax, or a ledger picked here that made no entry: it waits for its rate */
-const bnoWantsRate = (item) => bnoHolds(item, 'tax_kind') || !!(item.tax && item.tax.tax_minor) || (bnoHolds(item, 'no_entry') && !!BANK_ONE.pick && BANK_ONE.pick.key === item.key);
-/** several rates and this line bears tax, or may: this screen has no way to say which rate, so it posts nothing of it. A line known to bear none (its kind says so by key) is free to post */
-function bnoRateAsked(item) {
-  if (!bnoRegistered() || bnoTaxedKinds().length < 2) return false;
-  if (bnoWantsRate(item)) return true;
-  return !!item.event && BNO_TAXABLE.test(item.event.type) && !bnoBearsNoTax(bnoRowKind(item));
-}
 /** can this line go on a press */
-const bnoCanPost = (item) => !!(item && item.event && item.entry && !bnoRateAsked(item) && !bnoNear(item).length && item.state !== 'closed' && !item.tillAsked && !item.resolveWhy && bnoUnasked(item));
+const bnoCanPost = (item) => !!(item && item.event && item.entry && !bnoRateAsked(item) && !bnoUnheld(item) && !bnoNear(item).length && item.state !== 'closed' && !item.tillAsked && !item.resolveWhy && bnoUnasked(item));
 /** the engine holds the line against its rule (the amount differs, two rules fit, a tax office, only part of the words): its own code, never a second test */
 const bnoMarked = (item) => bnoHolds(item, 'rule_check');
 /** could go in one press with others but for the rule mark: never a guess from words, a move between own accounts, or a balance that does not follow */
@@ -119,24 +107,9 @@ function bnoAllHtml() {
   const sums = bulkSums(all), said = [sums.total ? txf('money out {b}', { b: bnoMoney(sums.total) }) : '', sums.in ? txf('money in {a}', { a: bnoMoney(sums.in) }) : ''].filter(Boolean).join(' · ');
   return '<div class="bno-ticked"><button type="button" data-cbsid="CMP005" class="btn" data-bno-all data-testid="bno-all"' + (bkshNow().posting || bnoHold() ? ' disabled' : '') + '>' + bkbE(txf('Post all {n} filled lines', { n: all.length }) + ' · ' + said) + '</button>' + bnoLookWords(bnoRuleFilled()) + '</div>';
 }
-/** said on a line this screen may not post for its rate, with the way to where the rate is chosen */
-function bnoRateHtml(item) {
-  if (!bnoRateAsked(item)) return '';
-  return '<p class="bno-why" data-testid="bno-rate">' + bkbE(txf('This tax has more than one rate, so it is not posted from this page. On the older page, look for {amount}, {words}.', { amount: bnoMoney(item.line.debit_minor || item.line.credit_minor), words: item.line.narration })) +
-    ' <button type="button" data-cbsid="CMP005" class="bno-mark" data-bno-rate data-testid="bno-rate-go">' + bkbE(tx('Choose the rate')) + '</button></p>';
-}
 /** said on a line where the statement's own balance does not follow: it posts on its own press only */
 function bnoBreakHtml(item) {
   return bnoHolds(item, 'balance_break') ? '<p class="bno-why" data-testid="bno-break">' + bkbE(tx('The balance does not follow on this line. Check your statement, then post it here if it is right.')) + '</p>' : '';
-}
-/** the older Bank page, at this account and month, where each line's rate is chosen */
-function bnoRateGo() {
-  const at = bnoAt();
-  if (!at) return;
-  BANK_ONE.old = true;
-  history.pushState(null, '', '#bank-old');
-  bnoTearDown();
-  bankHubOpen(at.code, 'needs', at.month);
 }
 /** under an open line whose rule only part fits: the rule's own reason, and that Post accepts it */
 function bnoRuleCheckHtml(item) {

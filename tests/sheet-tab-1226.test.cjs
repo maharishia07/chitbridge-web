@@ -41,4 +41,7 @@ const noted = CBSheetTab.chartPage({ name: 'Bank', notes: ['Not signed off: Jul 
 assert.ok(/<p>Not signed off: Jul to Nov<\/p><p>December so far<\/p><figure>/.test(noted.html), 'the months state stands in words over the drawing');
 assert.ok(/id="st_picture"/.test(CBSheetTab.page(noted)), 'a drawn chart can be taken out as a picture');
 assert.ok(!/id="st_picture"/.test(CBSheetTab.page({ title: 't', html: '<table></table>' })), 'a table has no picture: its file is the page');
+/* a printed sheet says who prepared it: the signed-in person's name, the one the header shows (SESSION.name, a lexical global of the page) */
+vm.runInContext("const SESSION = { name: 'Asha Rao', entity: 'Corner Store' };", page);
+assert.ok(CBSheetTab.page(noted).includes('data-testid="sheet-tab-prepared">Prepared on day:full · Asha Rao</p>'), CBSheetTab.page(noted));
 console.log('sheet-tab-1226: ok');

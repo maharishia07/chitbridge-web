@@ -173,6 +173,17 @@ function ovSplitNote(answer) {
 function ovNote() {
   return Array.prototype.filter.call(arguments, Boolean).join(' · ');
 }
+/** "Customers owe you" is what they owe, money paid ahead said apart (one name, one figure, FIN-250): the api's owed_minor, never worked out here. An older api sends none: its figure stands */
+function ovStanding(total) {
+  const apart = total && typeof total.owed_minor === 'number';
+  return { minor: apart ? total.owed_minor : total && total.minor, ahead: apart ? total.paid_ahead_minor : 0 };
+}
+/** the paid-ahead words beside it, the Dues page's own sentences; nothing where nothing is paid ahead */
+function ovAheadNote(total, supplier) {
+  const ahead = ovStanding(total).ahead;
+  const words = supplier ? 'Paid ahead to a supplier: {amount}, not taken off here.' : 'Paid ahead by a customer: {amount}, not taken off here.';
+  return ahead > 0 ? esc(txf(words, { amount: ovMoney(ahead) })) : '';
+}
 /** drift 8: To pay counts the bills held in dispute (the Payables page does not); the server's held line (one reader) is said under the figure so the two screens reconcile */
 function ovHeldNote(toPay) {
   return toPay && Number(toPay.held_minor) > 0 ? esc(cbHeldNote(ovMoney(Number(toPay.held_minor)))) : '';
@@ -228,8 +239,8 @@ function ovTiles(answer) {
     ovTile('sales', bkSoldLabelFrom(answer.period, salesFig.begins), salesFig.minor, ovNote(CBTaxReg.showsTaxWords(OVERVIEW.reg) ? esc(MC.basisWords('sold', ovDeps())) : '', ovChange(salesFig), salesFig.partial ? esc(tx('books began part-way')) : ''), '#daybook'),
     answer.income ? ovTile('income', CBTaxReg.showsTaxWords(OVERVIEW.reg) ? MC.withBasis('Income', 'income', ovDeps()) : tx('Income'), answer.income.minor, ovNote(ovChange(answer.income), ovSplitNote(answer)), '#pl') : '',
     answer.profit ? ovTile('profit', 'Profit', answer.profit.minor, ovNote(ovChange(answer.profit), ovSplitNote(answer)), '#pl') : '',
-    answer.to_collect ? ovTile('collect', 'To collect', answer.to_collect.minor, '', '#dues') : '',
-    answer.to_pay ? ovTile('pay', 'To pay', answer.to_pay.minor, ovHeldNote(answer.to_pay), '#dues') : '',
+    answer.to_collect ? ovTile('collect', 'To collect', ovStanding(answer.to_collect).minor, ovAheadNote(answer.to_collect), '#dues') : '',
+    answer.to_pay ? ovTile('pay', 'To pay', ovStanding(answer.to_pay).minor, [ovAheadNote(answer.to_pay, true), ovHeldNote(answer.to_pay)].filter(Boolean).join(' · '), '#dues') : '',
     gstTile(cash)
   ];
   if (ovCashWide(cash)) tiles.push('<a class="ov-tile ov-wide" href="/finance.html#/cash" data-cbsid="' + OV_CODES.cash + '" data-testid="ov-cash"><span class="ov-l">' + esc(tx('Cash ahead, 30 days')) + '</span><span class="ov-n">' + esc(MC.cashNote(cash, answer.as_at, ovDeps())) + '</span></a>');

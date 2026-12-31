@@ -1,7 +1,8 @@
 /* app/cap-country-tax.js — Country setup, the tax row: registered or not, scheme, number and its check, registered-since, the tax body of the write (split from cap-country.js, moved verbatim).
- * OWNS      the tax registration row and its rules: csuWarningsHTML (the save's warnings) · csuTaxRow · csuTaxIdWhy · csuGstinWhy · csuRegisteredOnWhy · csuTaxBody · csuDeregisters · csuDeregisterConfirm · csuTaxNeedsPick (R49 number check, SET-49 pick, SET-86 stop-charging confirm, SET-87 registered-since)
+ * OWNS      the tax registration row and its rules: csuWarningsHTML (the save's warnings) · csuTaxRow · csuTaxIdWhy · csuRegisteredOnWhy · csuTaxBody · csuDeregisters · csuDeregisterConfirm · csuTaxNeedsPick (R49 number check, SET-49 pick, SET-86 stop-charging confirm, SET-87 registered-since)
  * WHY HERE  one responsibility that changes when a country registration rules change; the rest of the Country step (country · money · year · zone · supplies · the save) changes for other reasons, so REQ-COUNTRY-FIRST lands in cap-country.js alone
  * CALLED BY cap-country.js (csuRowsHTML, csuSet, csuSaveBody, csuSave); loaded first through CAP_WITH.country (app.html) and a script tag before cap-country.js (settings.html)
+ * SEAMS     the GSTIN check csuGstinWhy lives in cap-tax-number.js (the Bank page asks it too); csuTaxIdWhy calls it at run time
  * DEPENDS ON one-way, at call time only (this file declares functions and runs nothing at load): csuRow · csuSel · csuSet · CSU · csuScheme · csuPack · csuTaxIdHint from cap-country.js; tx · txf · esc · packRegForm · taxIdWord from the shell; cap-country.js reads no field of this file
  * FLOW      csuSet(field) ──▶ csuTaxIdWhy / csuRegisteredOnWhy ──▶ CSU.taxErr ──▶ csuTaxRow paints · Save ──▶ csuTaxNeedsPick ──▶ csuTaxBody (+ csuDeregisters ──▶ csuDeregisterConfirm)
  * CARD      28-platform-and-operations/country-setup
@@ -10,27 +11,6 @@
  * RISK      money (the registered answer decides whether every new invoice carries tax)
  */
 'use strict';
-/**
- * R49 · R7: THE TAX NUMBER IS CHECKED WHEN THE PERSON LEAVES THE BOX, by the checker the server uses for that country (api profile.taxIdRefusal): a GSTIN by
- * profile-map.gstinChecksum (the engine /engine/profilemap.js, loaded on first need), an ABN / TRN by the pack's own check() (CBRegulation, /engine/tax.js).
- * Returns '' when fine (or when the checker is not here — the server still refuses on Save), else the reason in words. A GSTIN's 'format' answer covers a
- * wrong shape AND a holder letter outside CPHFATBLJG; they are told apart as the server does (api profile.gstinCheck): swap in a valid letter and ask again.
- */
-function csuGstinWhy(number, country) {
-  var profileMap = window.CBProfileMap;
-  if (!profileMap) return '';
-  var checked = profileMap.gstinChecksum(number),
-    idWord = taxIdWord(country);
-  if (checked.ok) return '';
-  if (checked.reason !== 'format') return txf('That {id} does not check out — look at the last character.', { id: idWord });
-  var upper = String(number).trim().toUpperCase();
-  return profileMap.gstinChecksum(upper.slice(0, 5) + 'C' + upper.slice(6)).reason === 'format'
-    ? txf('That does not look like a {id} (15 characters, e.g. 27AAPFU0939F1ZV).', { id: idWord })
-    : txf(
-        'Place 6 of the {id} is the holder type and is not valid here — P person, C company, F firm, H HUF, T trust, A association, B body of individuals, L local authority, J juridical person, G government.',
-        { id: idWord }
-      );
-}
 /** W-07: the tax number as the PACK writes it (ABN: 98 765 432 122 — the pack check's own `formatted`); a number it cannot read stays as typed */
 function csuTaxIdShown(country, number) {
   return taxNumberShown(country, number);

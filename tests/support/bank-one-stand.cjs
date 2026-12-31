@@ -65,6 +65,7 @@ function stand(options) {
   vm.runInContext(file('bank-one.js'), context, { filename: 'bank-one.js' });
   vm.runInContext(file('bank-one-line.js'), context, { filename: 'bank-one-line.js' });
   vm.runInContext(file('bank-one-press.js'), context, { filename: 'bank-one-press.js' });
+  vm.runInContext(file('bank-one-tax.js'), context, { filename: 'bank-one-tax.js' });
   context.bnoAgain = nothing;
   context.bnoChart = () => ({ expense: [], income: [], taxKinds: [] });
   context.bnoOwed = () => options.owed || [];

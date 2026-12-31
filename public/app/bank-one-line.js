@@ -58,7 +58,8 @@ function bnoSelect(picked, empty, near, groups) {
 /** a ledger pressed in that dropdown goes the way a changed box does */
 function bnoLedgerPicked(key, value) {
   if (key === 'bno_file') return void bnoChoose(value);
-  if (key === 'bno_month') return void ({ add: bnoAdd, print: bnoPrint, csv: bankBrsDownload }[value] || (() => {}))();
+  if (key === 'bno_month') return void ({ add: bnoAdd, print: bnoPrint, csv: bankBrsDownload, undoall: bnoUndoAll }[value] || (() => {}))();
+  if (key === 'bno_tax') return void bnoRatePicked(value);
   if (key === 'bno_more') return value === 'staff' ? void (bnoChoicePress('staff'), bnoAgain()) : void bkbLineAct(BANK_ONE.open, value);
   bnoLineChanged({ target: { value, hasAttribute: () => false, getAttribute: (name) => (name === 'data-bno-pick' ? 'account' : null) } });
 }
@@ -69,7 +70,7 @@ function bnoTick(kind, taxWord) {
   return '<input data-cbsid="CMP005" type="checkbox" data-bno-pick="tax" data-testid="bno-tax" aria-label="' + bkbE(taxWord) + '"' + (kind && kind !== kinds.off ? ' checked' : '') + '>';
 }
 /** one row of the box: ledger, amount, tax, debit, credit */
-const bnoEntryRow = (ledger, amount, tick, debit, credit) => '<tr><td>' + ledger + '</td><td class="r">' + bnoMoney(amount) + '</td><td>' + tick + '</td><td class="r">' + bnoMoney(debit) + '</td><td class="r">' + bnoMoney(credit) + '</td></tr>';
+const bnoEntryRow = (ledger, amount, tick, debit, credit) => '<tr><td>' + ledger + '</td><td class="r">' + bnoMoney(amount) + '</td><td' + (tick ? ' data-side="' + bkbE(packWord('taxName')) + '"' : '') + '>' + tick + '</td><td class="r" data-side="' + bkbE(tx('Debit')) + '">' + bnoMoney(debit) + '</td><td class="r" data-side="' + bkbE(tx('Credit')) + '">' + bnoMoney(credit) + '</td></tr>';
 /** why nothing may be posted from this page just now, '' when it may: the one hold of all three presses (one line, the ticked lines, the lines of one payee) */
 function bnoHold() {
   if (bnoOwed().length > 0) return tx('Answer the question above the list first: nothing is posted until then.');
@@ -82,6 +83,7 @@ function bnoLineHtml(row) {
   const picked = bnoPickedOf(item), legs = bnoLegs(item), others = legs.filter((leg) => !leg.bank);
   const first = bnoBankRow(item, legs, total);
   const state = bnoReady(item, picked.account, taxWord);
+  bnoSupplierKnown(item); /* a record's number is given to the books, after this paint */
   const second = bnoLedgerRow(item, others[0], picked, taxWord, state.ready);
   const rest = others.slice(1).map((leg) => bnoEntryRow(bkbE(leg.name), leg.dr || leg.cr, '', leg.dr, leg.cr)).join('');
   return '<div class="bno-box" data-testid="bno-entry">' +
@@ -109,12 +111,12 @@ function bnoBankRow(item, legs, total) {
 /** whether Post is ready, and what is said when it is not */
 function bnoReady(item, account, taxWord) {
   const hold = bnoHold(), ready = !hold && bnoCanPost(item) && !bkshNow().posting;
-  return { ready, refused: hold || BANK_ONE.refused || (bnoRateAsked(item) ? '' : bnoStillLacks(item, account, taxWord, ready)) };
+  return { ready, refused: hold || BANK_ONE.refused || (bnoRateAsked(item) ? txf('Choose the {tax} rate, then post.', { tax: taxWord }) : bnoStillLacks(item, account, taxWord, ready)) };
 }
 /** what an unready line still lacks, said once a ledger is there and nothing else is being asked */
 function bnoStillLacks(item, account, taxWord, ready) {
   if (ready || !account || bkshNow().posting) return '';
-  return item.tillAsked || bnoNear(item).length ? '' : bnoWhyNot(item, taxWord);
+  return item.tillAsked || bnoNear(item).length ? '' : bnoUnheld(item) || bnoSupplierWait(item) || bnoWhyNot(item, taxWord);
 }
 /** what the ledger's button says when its value is none of its choices */
 function bnoEmptyWords(item, main, account, list) {
@@ -127,10 +129,15 @@ const BNO_NO_TAX = /^(contra|tax_payment|loan_taken|loan_repaid|manual|payment_r
 function bnoLedgerRow(item, main, picked, taxWord, ready) {
   const chart = bnoChart(), list = item.line.debit_minor && +item.line.debit_minor ? chart.expense : chart.income;
   const select = bnoSelect(picked.account, bnoEmptyWords(item, main, picked.account, list), bnoNear(item), bnoGroups(item, list));
-  const cell = '<div class="bno-ledger"><span class="bno-pick">' + select + '</span>' + bnoPostHtml(ready) + bnoMoreHtml(item) + '</div>';
-  const tick = BNO_NO_TAX.test(picked.event.type || '') ? '' : bnoTick(picked.kind, taxWord);
+  const cell = '<div class="bno-ledger"><span class="bno-pick">' + select + '</span>' + (bnoNarrow() ? '' : bnoPostHtml(ready) + bnoMoreHtml(item)) + '</div>';
+  const tick = BNO_NO_TAX.test(picked.event.type || '') ? '' : bnoTaxCell(item, picked, taxWord);
   if (!main) return bnoEntryRow(cell, item.line.debit_minor || item.line.credit_minor, tick, 0, 0);
   return bnoEntryRow(cell, main.dr || main.cr, tick, main.dr, main.cr); /* a line that clears an account (card takings) has no class: its ledger is named from the entry */
+}
+/** the tax column: a menu of rates where the pack has several, else the tick */
+function bnoTaxCell(item, picked, taxWord) {
+  if (!bnoSeveralRates() || !picked.account) return bnoTick(picked.kind, taxWord) + bnoPhoneTaxHtml(item);
+  return bnoNarrow() ? '' : bnoRateCell(item, picked, taxWord); /* on a phone the column is off the screen: the menu stands under the table */
 }
 /** under the table: the registration's words, and why the line is not posted */
 function bnoWarnHtml(refused) {
@@ -162,7 +169,7 @@ function bnoAskGone() {
 function bnoAfterHtml(item, picked, ready) {
   const held = item.needs === 'tax_invoice' ? '<div class="bno-foot"><button type="button" data-cbsid="CMP005" class="btn" data-bno-held data-testid="bno-held">' + bkbE(tx('Tax invoice held')) + '</button></div>' : '';
   const keep = picked.account ? bnoKeepHtml(item, !!picked.event.class && !picked.pick) : '';
-  return bnoRateHtml(item) + bnoBreakHtml(item) + (ready ? bnoRuleCheckHtml(item) : '') + held + keep + (ready ? bnoManyHtml(item) : '');
+  return bnoPhoneRateHtml(item, picked) + bnoSupplierHtml(item) + bnoPhoneActsHtml(item, ready) + bnoBreakHtml(item) + (ready ? bnoRuleCheckHtml(item) : '') + held + keep + (ready ? bnoManyHtml(item) : '');
 }
 /** a rule answers the line already: a new one is offered only when the ledger is changed */
 const bnoRuleStands = (item) => item.rule === 'learned' && !(BANK_ONE.pick && BANK_ONE.pick.key === item.key);
@@ -343,8 +350,10 @@ function bnoResolvePick() {
   if (bnoNotSendable(account)) return;
   BANK_ONE.pick.said = bnoPickedSaid(account, event);
   BANK_ONE.pickCtl = bkshNow().ctl;
+  const before = bnoSupplierHad(known);
   const said = bkshNow().ctl.resolveLine(BANK_ONE.open, BANK_ONE.pick.said);
   BANK_ONE.refused = said && !said.ok ? bnoPlain(said.why) : '';
+  if (!BANK_ONE.refused) bnoSupplierAgain(BANK_ONE.open, before);
 }
 /** no ledger yet, or a tax kind the person could not see and change: nothing is sent */
 function bnoNotSendable(account) {
@@ -352,7 +361,7 @@ function bnoNotSendable(account) {
 }
 /** what is sent for the picked ledger: its tax kind too, where the shop is registered */
 function bnoPickedSaid(account, event) {
-  const kind = bnoRegistered() ? BANK_ONE.pick.tax || event.tax_kind || bnoKinds().off : bnoKinds().off; /* a shop not registered claims nothing whatever the kind, and the engine still asks for one */
+  const kind = bnoRegistered() ? BANK_ONE.pick.tax || event.tax_kind || bnoLedgerKind(account) || bnoKinds().off : bnoKinds().off; /* a shop not registered claims nothing whatever the kind, and the engine still asks for one */
   return kind ? { account, tax_kind: kind } : { account };
 }
 /** the books and the page read again after a run, by the Add sheet's own follow-up; a read that fails is said */
@@ -377,6 +386,7 @@ async function bnoPost(key, keys) {
   if (bkshNow().posting || !key) return;
   const hold = bnoHold();
   if (hold) return void ((BANK_ONE.said = hold), bnoAgain());
+  if (bnoPressHeld(key)) return void bnoAgain(); /* the line says why, under its box */
   const sent = keys && keys.length ? keys : [key], keep = bnoWillKeep(key);
   bkshNow().posting = true;
   BANK_ONE.said = '';
@@ -433,10 +443,6 @@ function bnoNextOpen(key) {
   const next = bkbLineRows().filter((row) => row.item && row.item.key !== key && BNO_TODO.indexOf(row.status) >= 0)[0];
   return next ? next.item.key : '';
 }
-/** the pack's kinds that carry a rate */
-const bnoTaxedKinds = () => bnoChart().taxKinds.filter((one) => one.rate > 0);
-/** is this a kind of the pack that bears no tax? asked by its own key */
-const bnoBearsNoTax = (id) => bnoChart().taxKinds.some((one) => one.id === id && !(one.rate > 0));
 /** the kind a tick turns on: only where the pack has ONE rate, else '' (no tick). The kind it turns off, by key; '' where a registered business must say which (several rates) */
 function bnoKinds() {
   const taxed = bnoTaxedKinds(), off = ['gst_free', 'zero_rated', 'non_gst'].filter(bnoBearsNoTax)[0];

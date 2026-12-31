@@ -6163,8 +6163,8 @@ var CAP_TITLES = {
   networkScreen: 'Network'
 };
 function capScreen(name) {
-  var f = typeof window !== 'undefined' ? window[name] : undefined;
-  if (typeof f === 'function') return f();
+  var screenFn = typeof window !== 'undefined' ? window[name] : undefined;
+  if (typeof screenFn === 'function') return screenFn();
   var what = CAP_TITLES[name] || '';
   var msg = what ? txf('Loading {screen}…', { screen: what }) : tx('Loading…');
   var note =
@@ -6203,7 +6203,7 @@ const CAP_WITH = {
   folders: ['folders-metrics'],
   books: ['line-words', 'books-ledger-order', 'opening', 'opening-years', 'opening-bills', 'opening-saved', 'books-lock', 'books-tree', 'books-cheques', 'books-waiting-cells', 'books-waiting-view', 'books-party', 'books-needs', 'books-where', 'books-ltree', 'books-focus'] /* the Opening balances page (cap-opening.js) loads before the Ledger screens that open it */,
   admin: ['shop', 'settings', 'mis', 'admin-guard'],
-  country: ['shop', 'country-tax'], chit2: ['chit2-reprice'] /* the Order tab's price-from-catalogue overlay (cap-chit2-reprice.js) */, shop: ['shop-patch', 'shop-autosave'], readiness: ['readiness-ai', 'readiness-renew'], register: ['register-impact'], settings: ['settings-provider', 'settings-guide'], quotes: ['quotes-form'] /* the counter and price form */
+  country: ['shop', 'tax-number', 'country-tax'], chit2: ['chit2-reprice'] /* the Order tab's price-from-catalogue overlay (cap-chit2-reprice.js) */, shop: ['shop-patch', 'shop-autosave'], readiness: ['readiness-ai', 'readiness-renew'], register: ['register-impact'], settings: ['settings-provider', 'settings-guide'], quotes: ['quotes-form'] /* the counter and price form */
 }; /* country: its supplies row reads SHOP_SUPPLIES from cap-shop.js (INT7c: the first-run step had no shop half) */ /* mis: misWindow (the one period → since rule) lives in cap-mis.js (T3-P4-ACCOUNT) */ /* admin: the Profile's Business section and the vault live in cap-shop.js (SET1); polDefsOf and the counters/keys/kit helpers in cap-settings.js (T3-SETTINGS) — CB Settings paints both */
 function ensureCap(name) {
   if (CAP_LOADED[name]) return Promise.resolve();

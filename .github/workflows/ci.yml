@@ -222,6 +222,12 @@ jobs:
         run: node tests/guard-own-chart-scale-1226.test.cjs
       - name: the arrow's own tab carries only the content
         run: node tests/sheet-tab-1226.test.cjs
+      - name: the Saved screen shows what the books say about a posting (ACC-628)
+        run: node tests/entry-saved-says-why.test.cjs
+      - name: a reminder for a bill with no message thread says so and gives the words (FIN-249)
+        run: node tests/remind-no-thread-words.test.cjs
+      - name: one name, one figure for what customers owe
+        run: node tests/one-name-owed.test.cjs
       - name: a written day carries its year (UX-294; the named places still to do only shrink)
         run: node tests/date-year-1226.test.cjs
       - name: the Focus arrow stands on the page title row
@@ -433,6 +439,7 @@ jobs:
           node tests/bank-one-tax-tick-1229.test.cjs
           node tests/bank-one-ticks-shown-1229.test.cjs
           node tests/walk-r12-1230.test.cjs
+          node tests/bank-line-tax-1230.test.cjs
           node tests/compare-report-press-1229.test.cjs
           node tests/ledgers-drawn-suspense-1229.test.cjs
           node tests/page-function-collision-1229.test.cjs
@@ -1441,6 +1448,14 @@ jobs:
             e2e/bank-transfers-pair.test.cjs \
             tests/bank-same-payment-1225.test.cjs \
             tests/no-answer-1228.test.cjs \
+            tests/books-compare-columns-1231.test.cjs \
+            tests/books-bs-drawn-1231.test.cjs \
+            tests/bank-one-choices-1231.test.cjs \
+            tests/bank-rules-as-typed-1231.test.cjs \
+            tests/bank-remind-words-1231.test.cjs \
+            tests/books-entry-fix-1231.test.cjs \
+            tests/bank-one-press-1231.test.cjs \
+            tests/books-ledger-order-1231.test.cjs \
             tests/unsaved-back-after-answer-1231.test.cjs \
             ; do
             node "$f" > /tmp/enrol.out 2>&1 || { echo "::error::$f failed"; tail -15 /tmp/enrol.out; fail=1; continue; }
