@@ -130,7 +130,7 @@
   /** a popup past the right edge is brought back: a fixed one moves left, another is pinned to the button's end */
   function keepInside(popup, fixed, at, box, edge) {
     if (fixed) {
-      popup.style.left = Math.max(edge, at.right - box.width) + 'px'; /* sum-ok: screen pixels */
+      putAt(popup, 'left', Math.max(edge, at.right - box.width)); /* sum-ok: screen pixels */
       return box;
     }
     popup.style.insetInlineStart = 'auto';
@@ -153,13 +153,19 @@
     return false;
   }
 
+  /** puts a popup laid over the window at a place OF THE WINDOW: a blurred or moved parent (a title bar) becomes the frame a fixed box is measured from, so where it landed is read and taken off */
+  function putAt(popup, side, wanted) {
+    popup.style[side] = wanted + 'px';
+    var landed = popup.getBoundingClientRect ? popup.getBoundingClientRect()[side] : wanted;
+    if (isFinite(landed) && landed !== wanted) popup.style[side] = wanted - (landed - wanted) + 'px'; /* sum-ok: screen pixels */
+  }
   /** the popup over the window, under its button, free of the pane around it */
   function layOver(popup, at) {
     popup.style.position = 'fixed';
     popup.style.right = popup.style.bottom = 'auto';
-    popup.style.left = at.left + 'px';
-    popup.style.top = at.bottom + 4 + 'px';
     popup.style.zIndex = '40';
+    putAt(popup, 'left', at.left);
+    putAt(popup, 'top', at.bottom + 4); /* sum-ok: screen pixels */
   }
 
   /** puts a menu's popup where all of it can be seen */
@@ -176,7 +182,8 @@
     if (box.right > wide - edge - bar) box = keepInside(popup, fixed, at, box, edge);
     var below = high - edge - box.top, above = at.top - edge - 4; /* sum-ok: screen pixels */
     if (box.height <= below) return;
-    if (above > below) popup.style.top = (fixed ? Math.max(edge, at.top - 4 - Math.min(box.height, above)) : -Math.min(box.height, above) - 4) + 'px';
+    if (above > below && fixed) putAt(popup, 'top', Math.max(edge, at.top - 4 - Math.min(box.height, above))); /* sum-ok: screen pixels */
+    else if (above > below) popup.style.top = -Math.min(box.height, above) - 4 + 'px';
     popup.style.maxHeight = Math.max(above, below) + 'px';
   }
 
