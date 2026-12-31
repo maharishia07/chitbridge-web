@@ -410,7 +410,7 @@ async function route(S, r) {
     w = await sw(p); ok(w.sw === 390 && w.dlg <= w.dcw + 1, 'phone: the grid, scrollWidth === 390 (' + w.sw + ', sheet body ' + w.dlg + '/' + w.dcw + ')');
     ok(await p.$$eval('[data-testid^="en-event-"]', (e) => e.every((x) => x.getBoundingClientRect().height >= 44 && x.getBoundingClientRect().right <= 390)), 'phone: every tile is a 44 px+ target inside the screen');
     await shot(p, 'grid', 'phone');
-    await t(p, 'en-event-expense').click(); await t(p, 'enx').waitFor(); w = await sw(p); ok(w.sw === 390 && w.dlg <= w.dcw + 1, 'phone: the questions, scrollWidth === 390 (' + w.sw + ')');
+    await t(p, 'en-close').click(); await t(p, 'db-add').click(); await choose(p, 'expense'); await t(p, 'enx').waitFor(); w = await sw(p); ok(w.sw === 390 && w.dlg <= w.dcw + 1, 'phone: the questions, scrollWidth === 390 (' + w.sw + ')'); /* a sheet opened with values keeps the older steps, so the one-screen questions are reached as a person does */
     await t(p, 'en-f-class').selectOption('rent'); await shot(p, 'form', 'phone');
     await typed(t(p, 'en-f-amount'), '1500'); await t(p, 'en-f-paid_from').selectOption('cash'); await fillDate(t(p, 'en-f-date'), '2020-02-02'); await t(p, 'en-refusal-PERIOD_LOCKED').first().waitFor();
     w = await sw(p); ok(w.sw === 390 && w.dlg <= w.dcw + 1, 'phone: the refusal, scrollWidth === 390 (' + w.sw + ')');

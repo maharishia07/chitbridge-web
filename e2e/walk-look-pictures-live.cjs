@@ -110,13 +110,17 @@ async function menus(page, width, view) {
     await page.addInitScript(() => { window.CB_BOOKS_DRAWN = true; window.CB_BANK_ONE = true; }); /* the site's two switches, as a person sees the pages */
     for (const view of (width === 1138 ? ['bank', 'daybook', 'ledgers', 'bankrules'] : PAGES)) {
       try {
-        await page.goto(base + '/accounts.html#' + view, { waitUntil: 'domcontentloaded' });
-        await page.reload({ waitUntil: 'domcontentloaded' });
+        const byMenu = await page.evaluate((id) => { const entry = document.querySelector('[data-testid="acc-nav-' + id + '"]'); if (entry) entry.click(); return !!entry; }, view); /* the page's own menu entry, pressed as a person does */
+        if (!byMenu) {
+          await page.goto('about:blank'); /* no menu entry: opened from its address, on a fresh page */
+          await page.goto(base + '/accounts.html#' + view, { waitUntil: 'domcontentloaded' });
+        }
         await page.waitForTimeout(1200);
         await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
         await page.waitForFunction(() => { const body = document.getElementById('content') || document.body; return !body.querySelector('.bk-skel, [aria-busy="true"]') && !/Reading|Loading/.test(body.innerText); }, null, { timeout: 15000 }).catch(() => console.log('STILL READING ' + view));
         await page.waitForTimeout(800);
         console.log('PAGE ' + width + ' ' + view + ' ' + JSON.stringify(await page.evaluate(measure)));
+        if (byMenu && (await page.locator('[data-testid="way-back"]:visible').count())) { failed++; console.log('BACK ' + width + ' ' + view + ' a page opened from the menu shows a way back'); }
         await page.screenshot({ path: path.join(OUT, width + '-' + view + '.png') });
         if (width !== 1138) await menus(page, width, view);
       } catch (failure) { failed++; console.log('PAGE ' + width + ' ' + view + ' FAILED ' + failure.message.split('\n')[0].slice(0, 160)); }
