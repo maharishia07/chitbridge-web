@@ -426,7 +426,7 @@ function bankStoreSignDisabled(notReady, signed) {
   const unread = bankStoreMissingWords() || (typeof bankOtherWords === 'function' ? bankOtherWords() : ''); /* or another statement of the month still has lines (bank-signoff-other.js) */
   if (unread) return ' disabled aria-disabled="true" title="' + bksE(unread) + '"'; /* MSC-030: a listed line with no amount is not agreed, whatever the figures say */
   const open = bankStoreOpenLines();
-  return open ? ' disabled title="' + bksE(txn('{n} statement line is neither matched nor explained: match, add or explain it first', '{n} statement lines are neither matched nor explained: match, add or explain them first', open, { n: open })) + '"' : '';
+  return open ? ' disabled title="' + bksE(open === 1 ? tx('1 statement line is neither matched nor explained: match, add or explain it first') : txf('{n} statement lines are neither matched nor explained: match, add or explain them first', { n: open })) + '"' : '';
 }
 /** the signed line, the button and why it is greyed, as one block */
 function bankStoreSignControl(signed, notReady) {
