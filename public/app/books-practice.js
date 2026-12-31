@@ -283,10 +283,10 @@
     dropOldList();
     var bandKey = (practiceKit.bandShown(practiceKit.practiceState.data) || {}).key || 'pipeline', listKey = practiceKit.practiceState.listKey = 'practice-clients-' + bandKey + dueOrder().tail; /* the ONE name of the mounted list: the ticks cleared after an assign must be its ticks (W11) */
     /* ASSIGN-W2 I2: after an assign the same list is drawn again with its ticks, search and filters kept, so the bar stays for the next group; any other paint starts clean */
-    if (root.CBList.reset && !practiceKit.practiceState.keepList) root.CBList.reset(listKey);
+    var kept = practiceKit.practiceState.keepList, rows = practiceKit.practiceState.data.clients.map(function (r, n) { r._n = n; return r; }), options = listOptions(rows, bandKey);
     practiceKit.practiceState.keepList = false;
-    var rows = practiceKit.practiceState.data.clients.map(function (r, n) { r._n = n; return r; });
-    practiceKit.practiceState.list = root.CBList.mount(host, listOptions(rows, bandKey));
+    if (kept) delete options.preset; else if (root.CBList.reset) root.CBList.reset(listKey); /* the opening view is for a list just opened, never laid over the one the person chose */
+    practiceKit.practiceState.list = root.CBList.mount(host, options);
     markLastClient();
     host.onclick = function (ev) {
       var button = ev.target.closest && ev.target.closest('[data-bp-open]');
