@@ -1112,9 +1112,9 @@
         (b.phone ? '<div class="cbsh-ln mono">' + esc(b.phone) + '</div>' : '');
       var rows = lics
         .map(function (item) {
-          var isW = worstLicence && item === worstLicence,
+          var isWorst = worstLicence && item === worstLicence,
             btn = '';
-          if (isW && item.renew_url)
+          if (isWorst && item.renew_url)
             btn =
               '<a class="cbsh-rn ' +
               item.band +

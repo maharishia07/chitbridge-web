@@ -686,9 +686,9 @@
       }
       return true;
     });
-    var srt = sortOf(I);
-    if (srt) {
-      out = inOrder(out, srt.cmp, srt.dir);
+    var chosenSort = sortOf(I);
+    if (chosenSort) {
+      out = inOrder(out, chosenSort.cmp, chosenSort.dir);
     } else if (needsOn(I) && typeof I.o.needs.rank === 'function')
       out = out.slice().sort(function (first, second) {
         return (Number(I.o.needs.rank(second)) || 0) - (Number(I.o.needs.rank(first)) || 0); /* the most urgent first, until the person picks a sort */
@@ -2214,8 +2214,11 @@ ctx.items = itemsOf(inst, ctx.m.rows);
     return !!(item.num || item.money || item.type === 'num' || item.type === 'money' || item.pin === 'end');
   }
   /** the sort arrow of a heading: ▼ when sorted descending, ▲ ascending, ⇅ when it is not the sort */
-  function sortArrow(sorted, st, list) {
-    var own = list && list.o && list.o.sortMark; return own ? own(sorted ? st.dir : 0) : sorted ? (st.dir === -1 ? '▼' : '▲') : '⇅'; /* a page with one mark for every heading (CBPageTop.sortMark) */
+  function sortArrow(sorted, sortState, list) {
+    var ownMark = list && list.o && list.o.sortMark; /* a page with one mark for every heading (CBPageTop.sortMark) */
+    if (ownMark) return ownMark(sorted ? sortState.dir : 0);
+    if (!sorted) return '⇅';
+    return sortState.dir === -1 ? '▼' : '▲';
   }
   /** one column heading cell: its label, its sort button (inert while loading) and its filter and resize handles */
   function headerCellHTML(item, sortState, plainHead, list) {
