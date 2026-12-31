@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (184)
+## Capabilities (185)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -197,6 +197,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-tasks-read.js` | — |  |
 | `cap-tasks-words.js` | — | Tasks & Orders: the WORDS a board row and a sheet say (age, channel, delivery, asked-for day, stage marks, who holds it, how many lines). Split out of |
 | `cap-tasks.js` | — |  |
+| `cap-tax-number.js` | — | is this GSTIN right, and if not why, in words: the one check of a typed number (moved word for word from cap-country-tax.js) |
 | `cap-testing.js` | lazy · on demand |  |
 | `cap-traceability.js` | lazy · traceability | TRACEABILITY capability (lazy via ensureCap('traceability')) |
 | `cap-trail.js` | — |  |
@@ -204,7 +205,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (360)
+## Shared (361)
 
 | file | loading | what it is |
 |---|---|---|
@@ -267,6 +268,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-one-choices.js` | — | what the open line of the one-screen Bank page can settle: open invoices, people and businesses, keep on account, the open bill the books ask about (l |
 | `bank-one-line.js` | — | the open line of the one-screen Bank page: ledger, tax, the entry it makes (debit and credit) and Post. One row only; more rows come when the server t |
 | `bank-one-press.js` | — | what a press on Post answers on the one-screen Bank page: which lines can go, what goes with each, one line or many |
+| `bank-one-tax.js` | — | "how is this taxed" on an open line of the one-screen Bank page, where the pack has several tax rates: the rate, and the supplier's number |
 | `bank-one.js` | — | the bank on ONE screen, at its own address #bank-one/<account code>/<YYYY-MM> (28 Dec 2026; drawing shots/walk-1225/ACCEPTED-bank-one-screen-1228.html |
 | `bank-opening-offer.js` | — |  |
 | `bank-overlap.js` | — | a statement whose lines are already in an earlier statement keeps only its NEW lines, and says how many (bank flow v2, 17 Dec 2026) |
@@ -586,7 +588,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 280 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 282 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 77 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 21 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 34 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -616,7 +618,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `product-lab.html` | 18 | the Product Lab: adopt a ready-made list, one row per product with its units as choices (each with its GST unit code), then price and shelf. |
 | `promo.html` | 4 | the shop screen (a second screen / TV): the shop's offers as a carousel drawn on one canvas, the same drawing saved as a PNG |
 | `screen-gallery.html` | 3 | the Screen Library: every entry of every screen registry drawn on one page |
-| `settings.html` | 46 | the CB Settings page: Business · Counters & keys · Connectors · Policy & Localisation · Plan & usage · Standards. |
+| `settings.html` | 47 | the CB Settings page: Business · Counters & keys · Connectors · Policy & Localisation · Plan & usage · Standards. |
 | `shell-lab.html` | 13 | the Shell Lab: the shell (app/shell.js · CBShell) on a page, the pass mark e2e/shell.cjs measures; ?harness=1 is the bare gallery. |
 | `shop.html` | 8 | the Storefront: a shop's public front (its items, the cart, the order) — the shop's own name in its brand row, the frame's bar above. |
 | `signin-lab.html` | 15 | the Sign-in Lab: the sign-in window on a practice shop, roles and access, and the Roadmap tab (every manifest entry by state, with its fits line). |
@@ -633,4 +635,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*544 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*546 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

@@ -12,7 +12,7 @@
 (function (root) {
   var rowsUnit = function () { return root.CBDuesRowRows; };
   var state = null; /* the page on show: { body, side, view, tile, filter, words, sort, month, reply, data, bills, shownAhead } */
-  var FILTERS = [['', 'Everybody'], ['bills', 'Needs you'], ['disputed', 'In dispute'], ['query', 'Open question'], ['held', 'On hold'], ['no_tax_invoice', 'No tax invoice'], ['no_terms', 'No terms'], ['overdue', 'Late']];
+  var FILTERS = [['', 'Everybody'], ['bills', 'Needs you'], ['disputed', 'In dispute'], ['query', 'Open question'], ['held', 'On hold'], ['overridden', 'Waits for the auditor'], ['no_tax_invoice', 'No tax invoice'], ['no_terms', 'No terms'], ['overdue', 'Late']];
   var SUPPLIER_ONLY_NOT = { query: 1 };
   var AGE_BANDS = { not_due: ['not_due'], d0_30: ['d0_30'], d31_60: ['d31_60'], over60: ['d61_90', 'd90_plus'] };
 

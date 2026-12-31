@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books-needs.js'), 'utf8');
-const sb = { tx: (s) => s, txn: (a, b, n) => (n === 1 ? a : b).replace('{count}', n), esc: (s) => String(s).replace(/"/g, '&quot;'), escJs: String, bkMountAttribute: () => '', bkMoney: (m) => 'A$' + (m / 100).toFixed(2), window: {} };
+const sb = { tx: (s) => s, txf: (s, values) => s.replace(/\{(\w+)\}/g, (_, key) => values[key]), txn:(a, b, n) => (n === 1 ? a : b).replace('{count}', n), esc: (s) => String(s).replace(/"/g, '&quot;'), escJs: String, bkMountAttribute: () => '', bkMoney: (m) => 'A$' + (m / 100).toFixed(2), window: {} };
 vm.createContext(sb);
 vm.runInContext(require('./said-kit.cjs').SAID, sb);
 vm.runInContext(src, sb);
@@ -35,5 +35,21 @@ ok('GUARD: every reason the api can send has its rule', () => {
   const api = path.join(__dirname, '..', '..', 'chitbridge-api', 'lib', 'books-needs.js');
   const kinds = fs.existsSync(api) ? JSON.parse(/const KINDS = (\[[^\]]*\])/.exec(fs.readFileSync(api, 'utf8'))[1].replace(/'/g, '"')) : sb.BK_NEED_ORDER;
   kinds.forEach((kind) => assert.ok(sb.BK_NEED[kind] && sb.BK_NEED[kind][2], kind + ' has no rule'));
+});
+ok('GUARD: every reason the api can send has its chip, not only its words', () => {
+  const api = path.join(__dirname, '..', '..', 'chitbridge-api', 'lib', 'books-needs.js');
+  const kinds = fs.existsSync(api) ? JSON.parse(/const KINDS = (\[[^\]]*\])/.exec(fs.readFileSync(api, 'utf8'))[1].replace(/'/g, '"')) : sb.BK_NEED_ORDER;
+  kinds.forEach((kind) => assert.ok(sb.bkNeedChips({ party_id: 'p1', needs: { bills: 1, [kind]: 1 } }).includes('data-testid="need-' + kind + '-p1"'), kind + ' draws no chip'));
+});
+ok('a hold the owner overrode: the chip says who it waits for, the press opens that party on that reason', () => {
+  const html = sb.bkNeedChips({ party_id: 'p1', needs: { bills: 1, overridden: 1, overdue_minor: 0 } });
+  assert.ok(/waits for the auditor/.test(html), html);
+  assert.ok(/bkNeedOpen\(event,'p1','overridden'\)/.test(html), html);
+  assert.ok(/1[^0-9]*waiting for the auditor/.test(sb.bkNeedsChips({ parties: 1, overridden: 1 }, 'pay', 'AUD', '').join(' ')), 'the header line says it too');
+});
+ok('a reason this page does not know has its own plain chip, never nothing', () => {
+  const html = sb.bkNeedChips({ party_id: 'p1', needs: { bills: 1, some_new_reason: 2, overdue_minor: 0 } });
+  assert.ok(/data-testid="need-some_new_reason-p1"/.test(html) && /<b>2<\/b> needs a look/.test(html) && /some_new_reason/.test(titleOf(html, 'need-some_new_reason-p1')), html);
+  assert.strictEqual(sb.bkNeedChips({ party_id: 'p1', needs: { bills: 1, overdue_minor: 500 } }), '', 'the counts beside the reasons are no reason');
 });
 console.log(n + ' passed');

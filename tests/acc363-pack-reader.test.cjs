@@ -56,7 +56,7 @@ const hint = (c) => run(form[c], shopParts, "vaultRowHint('gstin')");
 assert.deepStrictEqual(['IN', 'AU', 'AE'].map(hint), ['15 characters', '', '']); ok('GSTIN hint: IN only');
 
 /* 3 - cap-country: the tax row, the id check, the year, the scheme fallback */
-const cc = read('app/cap-country-tax.js') + '\n' + read('app/cap-country.js'); /* the tax row moved to cap-country-tax.js (CAP_WITH.country loads it first) */
+const cc = read('app/cap-tax-number.js') + '\n' + read('app/cap-country-tax.js') + '\n' + read('app/cap-country.js'); /* the tax row in cap-country-tax.js, the GSTIN check in cap-tax-number.js (CAP_WITH.country loads both) */
 const stubs = 'var CSU = { p: null, edit: null }; function csuFirstSetup() { return false; } function csuPackOf() { return null; } function csuCountryName(c) { return c; } function csuRow() { return Array.prototype.join.call(arguments, "|"); } function csuSel(id) { return "SEL:" + id; } function csuSchemeInfo() { return ""; } function csuTaxIdHint() { return ""; } var CSU_SCHEME_WHY = {}; function csuScheme() { return "GST"; } function esc(s) { return s; }';
 const taxParts = stubs + ['csuPack', 'csuTaxRow', 'csuTaxIdPack', 'csuTaxIdShown', 'csuTaxSummary', 'csuTaxRowHTML', 'csuTaxRegPick', 'csuTaxSchemePick', 'csuTaxInputMode', 'csuTaxNumberInput', 'csuTaxSinceSkip', 'csuDayShown', 'csuRegisteredOnWhy', 'csuTaxSinceInput', 'csuTaxErrorLine', 'csuYearFromPack', 'csuGstinWhy', 'csuNonDigits', 'csuDigitsNeeded', 'csuIdShape', 'csuUntyped', 'csuTaxShapeWhy', 'csuTaxIdWhy', 'csuTodayISO'].map((n) => part(cc, n)).join('\n');
 const row = (c, scheme) => run(form[c], taxParts, 'csuTaxRow({ country: SESSION.country, registered: true, scheme: ' + JSON.stringify(scheme) + ', number: "N" }, {})');
@@ -81,7 +81,7 @@ assert.ok(/Counter bills are not counted here/.test(split) && /No value on any c
 
 /* 5 - guard: no quoted country-code literal in code (comments stripped) in the ACC-363 files */
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
-for (const f of ['cap-country.js', 'cap-country-tax.js', 'cap-shop.js', 'cap-admin.js', 'cap-finance-returns.js', 'cap-finance-cash.js', 'cap-books.js']) {
+for (const f of ['cap-country.js', 'cap-country-tax.js', 'cap-tax-number.js', 'cap-shop.js', 'cap-admin.js', 'cap-finance-returns.js', 'cap-finance-cash.js', 'cap-books.js']) {
   const hits = strip(read('app/' + f)).match(/['"`](IN|AU|AE)['"`]/g) || [];
   assert.deepStrictEqual(hits, [], f + ' holds a quoted country code: read the pack (helpers.js packRegForm / packWord) instead');
 }

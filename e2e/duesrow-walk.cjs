@@ -168,9 +168,10 @@ const show = async (page, view) => {
       const low = await faint(page);
       ok(low.length === 0, tag + ': AA contrast of its words' + (low.length ? ', too faint: ' + low.slice(0, 6).join(' | ') : ''));
       await page.screenshot({ path: path.join(SHOTS, 'duesrow-open-' + size.width + '-' + theme + '.png') });
-      await page.selectOption('[data-testid="duesrow-view"]', 'pattern');
+      const pickMenu = async (name, value) => { await page.click('[data-testid="duesrow-' + name + '"]'); await page.click('[data-testid="duesrow-' + name + '-' + value + '"]'); }; /* the top row's menus are buttons */
+      await pickMenu('view', 'pattern');
       ok(await page.locator('[data-testid="duesrow-pattern"]').count() === 1, tag + ': How they pay is drawn');
-      await page.selectOption('[data-testid="duesrow-side"]', 'pay');
+      await pickMenu('side', 'pay');
       const paySide = await page.locator('.duesrow').innerText();
       await page.screenshot({ path: path.join(SHOTS, 'duesrow-pay-' + size.width + '-' + theme + '.png') });
       ok(await page.locator('[data-testid="dues-s1"]').count() === 1 && /More than you have/.test(paySide), tag + ': the suppliers\' side says More than you have (lines s1: ' + await page.locator('[data-testid="dues-s1"]').count() + '; the page says: ' + paySide.replace(/\s+/g, ' ').slice(0, 260) + ')');
@@ -182,7 +183,7 @@ const show = async (page, view) => {
       await page.locator('[data-testid="duesrow-ledger-s1"]').click({ timeout: 10000 }).catch(() => {});
       const picked = await page.evaluate(() => window.__picked);
       ok(JSON.stringify(picked) === '["s1","2100"]', tag + ': a supplier\'s All entries opens under Payables 2100 (' + JSON.stringify(picked) + ')');
-      await page.selectOption('[data-testid="duesrow-view"]', 'calendar');
+      await pickMenu('view', 'calendar');
       for (let at = 0; at < 2 && await page.locator('[data-testid="duesrow-day-2027-01-05"]').count() === 0; at++) await page.click('[data-month="1"]');
       ok(await page.locator('[data-testid="duesrow-day-2027-01-05"].dr-has').count() === 1, tag + ': the calendar shows the bill on its due day');
       await page.screenshot({ path: path.join(SHOTS, 'duesrow-calendar-' + size.width + '-' + theme + '.png') });

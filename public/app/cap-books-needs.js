@@ -25,6 +25,7 @@ var BK_NEED = {
   disputed: [CB_SAID.disputeCount, 'Answer', 'A dispute on this bill is open'],
   query: ['open query', 'Answer', 'A question on this entry waits for an answer'],
   held: ['on hold', 'Release', 'Held: not paid or counted until it is released'],
+  overridden: ['waits for the auditor', 'Accept', 'The hold was overridden: the bill waits for the auditor to accept that, or to raise the hold again'],
   no_tax_invoice: ['no tax invoice', 'Attach', 'No tax invoice is held for this purchase, so its tax cannot be claimed'],
   no_terms: ['no terms', 'Set terms', 'No payment terms: the bill is due on its own date, so it is late from the next day. Set terms to give it time'],
   overdue: ['late', 'Pay', 'Past its due date: the due date on the bill, else its date plus the terms (no terms: the bill date)']
@@ -49,18 +50,24 @@ function bkDuesHeldWords(currency) {
   var held = BK.duesRaw && BK.duesRaw.held_minor;
   return Number(held) > 0 ? ' · ' + cbHeldNote(bkMoney(held, currency)) : '';
 }
-var BK_NEED_ORDER = ['disputed', 'query', 'held', 'no_tax_invoice', 'no_terms', 'overdue'];
+var BK_NEED_ORDER = ['disputed', 'query', 'held', 'overridden', 'no_tax_invoice', 'no_terms', 'overdue'];
+/** a reason the server sends and this page has no words for: it is shown as itself, never left out */
+function bkNeedUnknown(needTotals) {
+  return Object.keys(needTotals).filter(function (kind) {
+    return !BK_NEED[kind] && ['bills', 'overdue_minor', 'parties'].indexOf(kind) < 0 && Number(needTotals[kind]) > 0;
+  });
+}
 /** the chips of one party row: up to three reasons with their counts, then "+n"; each opens the party on its fix. Nothing wraps (one line a row). */
 function bkNeedChips(party) {
   var needTotals = party.needs || {},
     kinds = BK_NEED_ORDER.filter(function (kind) {
       return Number(needTotals[kind]) > 0; /* ACC-412: the api decides each reason (a no-terms bill is due on its date: both chips), nothing is re-derived here */
-    });
+    }).concat(bkNeedUnknown(needTotals));
   if (!kinds.length) return '';
   var shown = kinds.slice(0, 3).map(function (kind) {
     return (
-      '<button type="button" class="cbl-nchip bk-need" data-cbsid="CMP033-B01"' + bkMountAttribute('CMP033') + ' data-b="need-' + kind + '" data-testid="need-' + kind + '-' + esc(party.party_id) + '"' + bkNeedRule(kind) + ' onclick="bkNeedOpen(event,\'' + escJs(party.party_id) + "','" + kind + '\')">' +
-      '<b>' + esc(String(needTotals[kind])) + '</b> ' + esc(tx(BK_NEED[kind][0])) + '</button>'
+      '<button type="button" class="cbl-nchip bk-need" data-cbsid="CMP033-B01"' + bkMountAttribute('CMP033') + ' data-b="need-' + esc(kind) + '" data-testid="need-' + esc(kind) + '-' + esc(party.party_id) + '"' + (BK_NEED[kind] ? bkNeedRule(kind) : ' title="' + esc(txf('This page has no words for this reason yet: {reason}', { reason: kind })) + '"') + ' onclick="bkNeedOpen(event,\'' + escJs(party.party_id) + "','" + escJs(kind) + '\')">' +
+      '<b>' + esc(String(needTotals[kind])) + '</b> ' + esc(tx(BK_NEED[kind] ? BK_NEED[kind][0] : 'needs a look')) + '</button>'
     );
   });
   if (kinds.length > 3) shown.push('<span class="bk-need-more" data-b="need-more">+' + (kinds.length - 3) + '</span>');
@@ -109,7 +116,8 @@ function bkNeedsChips(sum, side, currency, pressed, brief) {
     ['no_terms', tx('without terms')],
     ['disputed', tx(CB_SAID.disputeCount)],
     ['query', txn('open query', 'open queries', sum.query)] /* RW1-15: one is "1 open query", never "1 open queries" (the one plural helper) */,
-    ['held', tx('on hold')]
+    ['held', tx('on hold')],
+    ['overridden', tx('waiting for the auditor')]
   ].forEach(function (reason) {
     if (sum[reason[0]]) parts.push(bkNeedsChip(reason[0], '<b>' + sum[reason[0]] + '</b> ' + esc(reason[1]), pressed));
   });

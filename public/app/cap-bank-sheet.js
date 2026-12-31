@@ -344,7 +344,7 @@ function bkshKeepTaught(items, results) {
   const okKeys = Object.keys(results).filter((key) => results[key] && results[key].ok && !results[key].held); /* BB-P1-2: a line held for the owner is not posted: nothing is remembered or accepted for it yet */
   BKSH.kept = BKSH.kept || {}; /* each line is remembered once, by the key it posted under: the lines read back after a post no longer hold the one just added */
   okKeys.filter((key) => !BKSH.kept[key] && taught[key]).forEach((key) => { BKSH.kept[key] = true; bkbKeepRule(taught[key]); });
-  items.filter((item) => okKeys.indexOf(item.key) >= 0 && item.rule === 'learned' && item.learned_id).forEach((item) => { BKSH.ruleOf[item.key] = item.learned_id; if (typeof bkrRaise === 'function') bkrRaise(item); }); /* the audit: a line a rule decided; the rule's largest amount rises when this line was larger */
+  items.filter((item) => okKeys.indexOf(item.key) >= 0 && item.rule === 'learned' && item.learned_id && !taught[item.key]).forEach((item) => { BKSH.ruleOf[item.key] = item.learned_id; if (typeof bkrRaise === 'function') bkrRaise(item); }); /* the audit: a line a rule decided, never the line a person answered (it taught the rule); the rule's largest amount rises when this line was larger */
 }
 /** the accept mark's `how` says rule:<id> when a taught rule decided the line (the auditor's log names the rule); otherwise the row's own */
 function bkshHowRule(row, ref) {

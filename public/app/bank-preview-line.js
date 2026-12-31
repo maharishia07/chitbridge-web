@@ -255,7 +255,8 @@
       currency: proposalField_(proposal, 'currency') /* the currency the engine worked the line in: the post adapter turns the tax heads to its minor units */,
       event: proposalField_(proposal, 'event'),
       rule: proposalField_(proposal, 'rule') /* FW3-01 (d): the engine's own rule name (open_amount, open_item, a taught rule…): the key a reason's wording is chosen by, never its sentence */,
-      source: proposalField_(proposal, 'source') /* the rule's own source (a taught or books-history rule): the reason a Likely line shows */
+      source: proposalField_(proposal, 'source') /* the rule's own source (a taught or books-history rule): the reason a Likely line shows */,
+      learned_id: proposalField_(proposal, 'learned_id') /* which taught rule filled the line: the bank record names it as posted by that rule */
     };
   }
   /** the statement line (index i) joined to what the engine said about it, ready to paint and to post */

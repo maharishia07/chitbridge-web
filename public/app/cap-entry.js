@@ -900,8 +900,7 @@ async function enSaveWrite() {
   try {
     var reply = enActingAdviser() ? await CBBooksActing.prepareJournal(api, tx, body, bkToday().slice(0, 7)) : await api('booksEventPost', { body: body });
     EN.saved = reply || {}; EN.saving = false; EN.ref = null;
-    if (EN.saved.state === 'waiting_accept' && EN.saved.action_id && !EN.saved.entry_no) enSavedHeld(EN.saved);
-    else if (!EN.saved.prepared || EN.saved.posted) enSavedTell(EN.saved);
+    enSavedFollowUp();
     if (paper) CBJournalMore.send(paper, EN.saved.entry_id);
     enPaint();
   } catch (e) {
@@ -957,7 +956,7 @@ function enPaintSaved(body, acts) {
     esc(no) +
     '</div>' + '<div class="en-why" style="border:0;margin-top:10px">' +
     esc(tx('It is now in the Day book, Ledgers and Trial balance.')) +
-    '</div>';
+    '</div>' + (saved.note ? '<div class="en-why" data-testid="en-saved-note">' + esc(saved.note) + '</div>' : ''); /* what the server says about this posting, e.g. why a note took no tax off the supplier */
   acts.innerHTML =
     '<button data-cbsid="SCR022-B07" class="en-btn" data-testid="en-reverse-now" onclick="enReverse(\'' +
     escJs(saved.entry_id || saved.id || '') +

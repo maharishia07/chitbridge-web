@@ -23,6 +23,11 @@ Object.assign(global, {
     series: (view, points) => 'LINE ' + points.length
   }
 });
+/* one name, one figure (FIN-250): the two REAL readers of "what is owed, paid ahead said apart", lifted from the page's own file */
+const readers = require('fs').readFileSync(path.join(__dirname, '../public/app/cap-books-overview.js'), 'utf8').match(/function (ovStanding|ovAheadNote)\([^]*?\r?\n}/g);
+assert.strictEqual(readers && readers.length, 2, 'ovStanding and ovAheadNote are in cap-books-overview.js');
+global.ovMoney = (minor) => 'M' + minor;
+Object.assign(global, new Function(readers.join('\n') + '\nreturn { ovStanding, ovAheadNote };')());
 require(path.join(__dirname, '../public/app/figure-page.js'));
 const page = require(path.join(__dirname, '../public/app/place-doing.js'));
 
@@ -71,6 +76,11 @@ html = show(answer({ to_pay: { minor: 40, held_minor: 7 } }));
 assert.ok(/do-owed"[^]*?Customers owe you[^]*?M60/.test(html) && /do-owe"[^]*?You owe suppliers[^]*?M40[^]*?held M7/.test(html), 'the two sides, the books\' own totals');
 assert.ok(/do-tax"[^]*?BAS for Dec 2026[^]*?M0[^]*?due D2027-01-21/.test(html), 'the return by its own name, its amount and day');
 assert.ok(!/do-tax/.test(show(answer({ cash: { opening_minor: 55 } }))), 'no return sent: no box');
+
+/* hand case: a customer owes 1,000.00, another paid 100.00 ahead. "Customers owe you" is 1,000.00, as the Dues page says it, and the 100.00 stands apart; never the 900.00 net under that name */
+html = show(answer({ to_collect: { minor: 90000, owed_minor: 100000, paid_ahead_minor: 10000 }, to_pay: { minor: 40, owed_minor: 40, paid_ahead_minor: 0 } }));
+assert.ok(/do-owed"[^]*?Customers owe you[^]*?M100000[^]*?Paid ahead by a customer: M10000, not taken off here\./.test(html) && !html.includes('M90000'), 'Customers owe you is what they owe, paid ahead apart: ' + html);
+assert.ok(!html.includes('Paid ahead to a supplier'), 'nothing paid ahead, nothing said');
 
 /* ── the chart ── */
 let chart = page.doChartHtml(answer(), size);
