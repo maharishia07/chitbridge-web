@@ -87,7 +87,8 @@ const shot = async (p, name) => {
         await p.setInputFiles(at('bank-file'), { name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(K.CSV) });
         await K.settle(p);
         if (await p.locator(at('bank-currency')).count()) { await p.fill(at('bank-currency'), 'INR'); await p.click(at('bank-currency-go')); await K.settle(p); }
-        if (await p.locator(at('bank-summary-all')).count()) { await p.click(at('bank-summary-all')); await K.settle(p); }
+        await p.getByText('All lines', { exact: true }).first().click({ timeout: 8000 }).catch(() => {});
+        await K.settle(p);
         await p.locator('[data-testid="bank-row-s3"] [data-caret]').click({ timeout: 8000 }).catch(() => {});
         await K.settle(p);
       }

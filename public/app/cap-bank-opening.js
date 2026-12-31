@@ -291,7 +291,7 @@ function bankTraverseKeys() {
 }
 /** the ONE read of the statement into the sheet's controller. ACC-518: answers kept across a re-read (the opening recorded, bankOpeningRecorded) go back onto the new controller, once */
 function bkshLoadStatement() {
-  const said = BKSH.ctl.load(bkshBook().text, bkshBook().file && bkshBook().file.name);
+  const said = BKSH.ctl.load(bkshBook().text, bkshBook().file && bkshBook().file.name); if (BKSH.ctl.readHolds && said && said.ok !== false) bkshReadHolds();
   if (BKSH.carried && BKSH.ctl.adopt) BKSH.ctl.adopt(BKSH.carried);
   BKSH.carried = null;
   if (typeof bankRightApply === 'function') bankRightApply(); /* the right-account answer already given ticks the check's twin question */
