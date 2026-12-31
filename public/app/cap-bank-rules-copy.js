@@ -33,13 +33,20 @@ function bkrcpOpen(id) {
   BKW_JOIN.declined = true; /* a copy is its own rule: never offered as one more name of the rule it came from */
   Object.assign(BKRCP, { node, from: id });
   bkrcpPut();
+  bkrcpNameIn(node);
   BKRCP.was = bkpTyped(node);
   if (window.CBUnsaved) CBUnsaved.form({ key: 'bkrcp', dirty: bkrcpMoved });
   node.addEventListener('keydown', bkrcpKey);
   ['input', 'change'].forEach((kind) => node.addEventListener(kind, (event) => { if (!event.target.closest('#bkw_try')) bkwTryPaint(); }));
   const name = document.getElementById('bkw_value1');
-  if (name) name.focus();
+  if (name) name.select();
   node.scrollIntoView({ block: 'nearest' });
+}
+/** a single name stands in its box, selected, to be typed over (the drawing); several names stay as they are */
+function bkrcpNameIn(node) {
+  if (node.querySelectorAll('[data-testid="bkw-chip1"]').length !== 1) return;
+  const chip = node.querySelector('[data-testid="bkw-chip-change1"]');
+  if (chip) chip.click();
 }
 /** under the rule it came from, again after every redraw; a list that no longer shows that rule takes the copy with it */
 function bkrcpPut() {
