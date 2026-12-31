@@ -46,12 +46,23 @@ function bankRefusedHtml() {
   if (!held || held.account !== (view.stmtAcct || view.acct) || held.to !== view.to) return '';
   return '<p class="pe-bad" role="alert" data-testid="bank-signoff-refused"' + (held.code ? ' data-cb-error-code="' + bksE(held.code) + '"' : '') + '>' + (held.unknown ? '' : '<b>' + bksE(CBBankWords.say('notSignedOff')) + '</b> ') + bksE(held.words) + '</p>';
 }
-/** under the Sign off button: why another statement holds it, with the press that reads it, and the last refusal */
-function bankSignExtraHtml() {
-  const press = typeof bflReadOther === 'function';
-  return bankOtherFiles().map((file) => '<p class="pe-warn" role="status" data-testid="bank-signoff-why-other">' + bksE(bankOtherSaid(file)) +
-    (press ? ' <button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="bank-signoff-other-read" data-file="' + bksE(file.id) + '" onclick="bflReadOther(this)">' + bksE(tx('Answer that statement')) + '</button>' : '') + '</p>').join('') + bankRefusedHtml();
+/** ONE line for every other statement with lines to answer, opened: a row each with its dates, its count and Open. `ids` are the two data-testid words of the page that draws it */
+function bankOtherLine(files, ids, press) {
+  if (!files.length) return '';
+  const known = files.filter((file) => file.open_lines !== null), lines = known.reduce((sum, file) => sum + file.open_lines, 0); /* sum-ok: a count of lines */
+  const row = (file) => '<p class="cbol-row" data-testid="' + ids.row + '"><span>' + bksE(file.period_from === file.period_to ? bkDate(file.period_to) : txf('{from} to {to}', { from: bkDate(file.period_from), to: bkDate(file.period_to) })) + '</span><span>' +
+    bksE(file.open_lines === null ? tx('not counted yet') : txn('{n} line', '{n} lines', file.open_lines, { n: file.open_lines })) + '</span>' +
+    (file.closing_minor == null ? '' : '<span class="cbpt-soft">' + bksE(txf('closes at {amount}', { amount: bkbFig(file.closing_minor, undefined) })) + '</span>') + /* two statements of one day are told apart by where they close */
+    (press ? '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="' + ids.press + '" data-file="' + bksE(file.id) + '" onclick="bflReadOther(this)">' + bksE(tx('Open')) + '</button>' : '') + '</p>';
+  return cbOpenLine(ids.row, {
+    testid: ids.row + '-line',
+    head: txn('{n} other statement', '{n} other statements', files.length, { n: files.length }),
+    soft: lines ? txn('this month, {n} line to answer', 'this month, {n} lines to answer', lines, { n: lines }) : tx('this month, not counted yet'),
+    body: files.map(row).join('')
+  });
 }
+/** under the Sign off button: why another statement holds it, with the press that reads it, and the last refusal */
+const bankSignExtraHtml = () => bankOtherLine(bankOtherFiles(), { row: 'bank-signoff-why-other', press: 'bank-signoff-other-read' }, typeof bflReadOther === 'function') + bankRefusedHtml();
 /** the server said no: kept, put under the button that was pressed (the short message lies under an open window and goes away), and said as before */
 function bankSignRefused(btn, body, words, failure) {
   const unknown = typeof noAnswer === 'function' && noAnswer(failure); /* no answer: it may be signed, so the line never says it was not */

@@ -42,33 +42,33 @@ function bnoEarlier() {
 function bnoMatterHtml(earlier, facts, codes, button) {
   if (BNO_WENT[bnoMatterKey()] || bankPageNow().openingOk === true || !(earlier || facts || codes.length)) return '';
   const said = earlier ? bnoEarlierMatter(earlier, facts, button) : bnoOpeningMatter(facts, codes, button);
-  return '<div class="pe-warn" role="alert" data-testid="bno-matter"><span>' + said.words + '</span> ' + said.presses + '</div>';
+  return cbOpenLine('bno-matter', { head: said.head, soft: said.soft, body: '<p>' + said.words + '</p>' + said.presses, warn: true });
 }
 /** the matter when an earlier month still has lines open */
 function bnoEarlierMatter(earlier, facts, button) {
   const month = bnoMonth(earlier.month).split(' ')[0];
-  const words = facts ? txf('{month} has {n} lines open, {amount}.', { month, n: earlier.lines, amount: facts.apart }) : txf('{month} has {n} lines open.', { month, n: earlier.lines });
-  return { words: bkbE(words), presses: button('month:' + earlier.month, txf('Open {month}', { month })) + ' ' + button('go', tx('Go on without it')) };
+  const words = facts ? txn('{month} has {n} line open, {amount}.', '{month} has {n} lines open, {amount}.', earlier.lines, { month, n: earlier.lines, amount: facts.apart }) : txn('{month} has {n} line open.', '{month} has {n} lines open.', earlier.lines, { month, n: earlier.lines });
+  return { head: txf('{month} has lines open', { month }), soft: txn('{n} line', '{n} lines', earlier.lines, { n: earlier.lines }), words: bkbE(words), presses: button('month:' + earlier.month, txf('Open {month}', { month })) + ' ' + button('go', tx('Go on without it')) };
 }
 /** the matter when the statement's opening and the books differ: is it the right account */
 function bnoOpeningMatter(facts, codes, button) {
   const rest = typeof bankSoRemainderWords === 'function' && facts ? ' ' + bkbE(bankSoRemainderWords()) : '';
-  if (!facts) return { words: bkbE(String(codes[0].why).replace(/\s*Say why before going on\.$/, '')) + rest, presses: button('go', tx('Go on')) };
-  const words = bkbE(txf('This statement opens at {s}; your books show {b} the day before. The difference is {d}. Is it the right bank account?', { s: facts.statement, b: facts.books, d: facts.apart })) + rest;
+  if (!facts) return { head: tx('This statement does not follow the last one'), words: bkbE(String(codes[0].why).replace(/\s*Say why before going on\.$/, '')) + rest, presses: button('go', tx('Go on')) };
+  const words = bkbE(tx('Is it the right bank account?')) + rest;
   const own = typeof bankOpeningAnswer === 'function' ? bankOpeningAnswer(facts) + ' ' : '';
-  return { words, presses: own + button('account', tx('Choose another account')) + ' ' + button('go', tx('It is right, go on')) };
+  return { head: txf('Opening balance differs by {d}', { d: facts.apart }), soft: txf('statement {s}, books {b}', { s: facts.statement, b: facts.books }), words, presses: own + button('account', tx('Choose another account')) + ' ' + button('go', tx('It is right, go on')) };
 }
 /** the questions the file raised and any check still to be answered, as boxes with their answer buttons */
 function bnoAskedHtml(rows) {
   const button = (at, words) => '<button type="button" data-cbsid="CMP005" class="btn" data-bno-asked="' + bkbE(at) + '" data-testid="bno-asked-' + bkbE(at.split(':')[0]) + '">' + bkbE(words) + '</button>';
-  const box = (testid, inner) => '<div class="pe-warn" role="alert" data-testid="bno-' + testid + '">' + inner + '</div>';
+  const box = (id, testid, head, soft, inner) => cbOpenLine(id, { head, soft, body: inner, warn: true, testid: 'bno-' + testid });
   const facts = typeof bankOpeningFacts === 'function' ? bankOpeningFacts() : null;
   const check = bkshNow().ctl.view().check, items = ((check && check.items) || []).filter((one) => !one.confirmed && (one.level === 'confirm' || one.level === 'refuse'));
   let html = bnoMatterHtml(bnoEarlier(), facts, items.filter((one) => BR_SAME_QUESTION.indexOf(one.code) >= 0), button);
-  html += items.filter((one) => BR_SAME_QUESTION.indexOf(one.code) < 0).map((one) => box('check', '<span>' + bkbE(one.why) + '</span> ' +
+  html += items.filter((one) => BR_SAME_QUESTION.indexOf(one.code) < 0).map((one) => box('bno-check-' + one.code, 'check', tx('The statement asks'), one.why, 
     (one.level === 'confirm' ? button('yes:' + one.code, tx('Yes, go on')) : one.override ? button('yes:' + one.code, tx('Use it anyway')) : '') +
     ((one.choose_from || []).length ? ' <select data-cbsid="CMP005" class="inp" data-bno-account data-testid="bno-asked-account" aria-label="' + bkbE(tx('Which account')) + '"><option value="">' + bkbE(tx('Choose')) + '</option>' + one.choose_from.map((choice) => '<option value="' + bkbE(choice.id) + '">' + bkbE(choice.name + (choice.masked ? ' ' + choice.masked : '')) + '</option>').join('') + '</select>' : ''))).join('');
-  if (rows.some((row) => row.item && row.item.needs === 'gst_basis' && !row.item.tillAsked)) html += box('basis', '<span>' + bkbE(txf('Is your {tax} on a cash or an accrual basis?', { tax: packWord('taxName') })) + '</span> ' + button('basis:cash', tx('Cash')) + button('basis:accrual', tx('Accrual')));
+  if (rows.some((row) => row.item && row.item.needs === 'gst_basis' && !row.item.tillAsked)) html += box('bno-basis', 'basis', tx('Cash or accrual?'), '', '<p>' + bkbE(txf('Is your {tax} on a cash or an accrual basis?', { tax: packWord('taxName') })) + '</p>' + button('basis:cash', tx('Cash')) + button('basis:accrual', tx('Accrual')));
   return bnoBare(html);
 }
 /** one answer button: another month, another account, the GST basis, or a check confirmed */
