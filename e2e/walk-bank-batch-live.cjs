@@ -43,7 +43,7 @@ async function client(tag, name) {
   await call(shop.token, 'POST', '/api/books/enable', { walkin_grain: 'bill', start_date: '2026-07-01' });
   for (const words of ['phone plan', 'power supply', 'stationery co', 'fuel stop']) {
     const id = crypto.randomUUID();
-    await call(shop.token, 'POST', '/api/books/bank/rules', { conditions: [{ act: 'save', id, side: 'out', when: { match: 'all', text: [{ field: 'description', op: 'has', value: words }] }, answer: { type: 'expense', class: 'bank_charges', tax_kind: 'gst_free' } }] });
+    await call(shop.token, 'POST', '/api/books/bank/rules', { conditions: [{ act: 'save', id, side: 'out', when: { match: 'all', text: [{ field: 'description', op: 'has', value: words }] }, answer: { type: 'expense', class: 'bank_charges', tax_kind: 'gst_free', paid_from: 'bank' }, pack: 'AU@1.0.0' }] });
     await call(shop.token, 'POST', '/api/books/bank/rules', { conditions: [{ act: 'post_on', id, limit_minor: 10000 }] });
   }
   return shop;
