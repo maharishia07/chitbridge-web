@@ -53,7 +53,14 @@ const walk = async (w) => {
   const name = async (word) => { await page.fill(BOX + ' [data-testid="bkw-value1"]', word); await page.press(BOX + ' [data-testid="bkw-value1"]', 'Enter'); };
   const limit = async (value) => { await page.fill(BOX + ' [data-testid="bkw-limit"]', value); };
   const seen = (testid) => page.locator(BOX + ' [data-testid="' + testid + '"]').isVisible().catch(() => false);
-  const count = async () => tidy(await page.locator(BOX + ' [data-testid="bkw-count"]').first().innerText());
+  /* where the first word of each row starts, and where what follows it starts */
+  const columns = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-testid="bkp-pop"] .bkw-blk .bkw-row')).filter((row) => row.getClientRects().length).map((row) => {
+    const shown = Array.from(row.children).filter((one) => one.getClientRects().length);
+    return shown.length > 1 ? [Math.round(shown[0].getBoundingClientRect().left), Math.round(shown[1].getBoundingClientRect().left)] : null;
+  }).filter(Boolean));
+  const spread = (list) => Math.max(...list) - Math.min(...list);
+  const high = () => page.evaluate(() => Math.round(document.querySelector('#acc_sheet').getBoundingClientRect().height));
+  const count = async () =>tidy(await page.locator(BOX + ' [data-testid="bkw-count"]').first().innerText());
   const text = async () => tidy(await page.locator(BOX).innerText());
 
   await w.step('BX1', 'a new rule is one sentence: says, put it in, posts by itself up to; the rest is under More', async () => {
@@ -61,8 +68,9 @@ const walk = async (w) => {
     await statement(null);
     await newRule();
     const said = await text(), rest = [await seen('bkw-or'), await seen('bkw-add'), await seen('bkw-give-day'), await seen('bkw-amount-out')], more = await seen('bkw-more');
+    const quiet = [await seen('bkw-try-rows'), await seen('bkw-count'), await seen('bkw-above'), await seen('bkw-step-add')], tall = await high(), at = await columns();
     await shot('box-new-1366');
-    return { ok: /the bank line says/.test(said) && /put it in/.test(said) && more && rest.every((one) => !one), saw: JSON.stringify({ more, rest, said: said.slice(0, 250) }) };
+    return { ok: /the bank line says/.test(said) && /put it in/.test(said) && more && rest.every((one) => !one) && quiet.every((one) => !one) && tall < 500 && at.length >= 3 && spread(at.map((one) => one[0])) <= 2 && spread(at.map((one) => one[1])) <= 4, saw: JSON.stringify({ more, rest, quiet, tall, at, said: said.slice(0, 200) }) };
   });
   await w.step('BX2', 'no bank lines on this device: the box says so, never "0"', async () => {
     await name('WESTGATE FUEL');
@@ -76,25 +84,29 @@ const walk = async (w) => {
     await name('WESTGATE FUEL');
     await limit('200.00');
     const first = await count();
+    await page.waitForTimeout(700);
+    const above = await seen('bkw-above'), stuck = await page.locator(BOX + ' #bkw_try_checking').isVisible(), tried = await seen('bkw-try-rows');
     await shot('box-lines-1366');
     await limit('100.00');
     const then = await count();
-    return { ok: /^3 of your last 5 bank lines on this device fit: 2 post by themselves, 1 is suggested$/.test(first) && /1 posts by itself, 2 are suggested$/.test(then), saw: JSON.stringify({ first, then }) };
+    return { ok: above && !stuck && !tried && /^3 of your last 5 bank lines on this device fit: 2 post by themselves, 1 is suggested$/.test(first) && /1 posts by itself, 2 are suggested$/.test(then), saw: JSON.stringify({ first, then, above, stuck, tried }) };
   });
   await w.step('BX4', 'an upper amount 220.00 under it: the 245.30 line no longer fits', async () => {
     await limit('200.00');
+    await page.click(BOX + ' [data-testid="bkw-more"]');
     await page.click(BOX + ' [data-testid="bkw-step-add"]');
     await page.locator(BOX + ' [data-testid="bkw-step"] input:not([type=hidden])').first().fill('220.00');
     const said = await count();
     return { ok: /^2 of your last 5 bank lines on this device fit: 2 post by themselves$/.test(said), saw: said };
   });
-  await w.step('BX5', 'More opens the rest and shuts again', async () => {
-    await page.click(BOX + ' [data-testid="bkw-more"]');
-    const open = [await seen('bkw-or'), await seen('bkw-add'), await seen('bkw-give-day')];
+  await w.step('BX5', 'More says Less while open, and shuts again', async () => {
+    const open = [await seen('bkw-or'), await seen('bkw-add'), await seen('bkw-give-day')], says = tidy(await page.locator(BOX + ' [data-testid="bkw-more"]').innerText());
     await shot('box-more-1366');
-    await page.click(BOX + ' [data-testid="bkw-more"]');
+    await page.click(BOX + ' [data-testid="bkw-more"]'); /* left open by the step above */
     const shut = [await seen('bkw-or'), await seen('bkw-add'), await seen('bkw-give-day')];
-    return { ok: open.every(Boolean) && shut.every((one) => !one), saw: JSON.stringify({ open, shut }) };
+    await page.click(BOX + ' [data-testid="bkw-try-open"]');
+    const tried = await seen('bkw-try-rows');
+    return { ok: open.every(Boolean) && shut.every((one) => !one) && says === 'Less' && tried, saw: JSON.stringify({ open, shut, says, tried }) };
   });
   await w.step('BX6', 'the sentence saves: the words, the ledger, the posting amount', async () => {
     await rulesPage();
@@ -110,6 +122,21 @@ const walk = async (w) => {
     const made = S.sent.filter((one) => one.act === 'save')[0] || {}, post = S.sent.filter((one) => one.act === 'post_on')[0] || {};
     const words = (((made.when || {}).text || [])[0] || {});
     return { ok: /westgate fuel/i.test(String(words.values || words.value)) && post.limit_minor === 20000, saw: JSON.stringify({ made, post }) };
+  });
+  await w.step('BX6b', 'the x on "above that" leaves larger lines to the person: nothing above the posting amount is taken', async () => {
+    await rulesPage();
+    await statement(LINES);
+    S.sent.length = 0;
+    await newRule();
+    await name('WESTGATE FUEL');
+    await page.evaluate(() => { bkwPicked('bkw_post', bkwChoices(true).find((one) => one.keys.includes('6080')).value); bkwPicked('bkw_tax', bkwTaxKinds(bkToday()).find((one) => one.rate > 0).id); });
+    await limit('200.00');
+    await page.click(BOX + ' [data-testid="bkw-above-stop"]');
+    const left = tidy(await page.locator(BOX + ' [data-testid="bkw-stopped"]').innerText()), fit = await count();
+    await page.click('[data-testid="bkw-save"]');
+    await page.waitForTimeout(2600);
+    const made = S.sent.filter((one) => one.act === 'save')[0] || {};
+    return { ok: /leaves it to you/.test(left) && /^2 of your last 5/.test(fit) && (made.when || {}).amount_to === 20000, saw: JSON.stringify({ left, fit, when: made.when }) };
   });
   await w.step('BX7', 'a kept rule for one bank account opens with More open', async () => {
     await rulesPage();

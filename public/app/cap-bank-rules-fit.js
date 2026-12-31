@@ -60,10 +60,10 @@ function bkwFitSaid(matched, m, when, among, draft, account) {
 function bkwFitHtml(said, out) {
   const when = said.when, lines = bkwFitLines(), side = out ? 'out' : 'in', account = bkwAccount();
   const note = (words) => '<p class="pe-note" data-testid="bkw-count">' + esc(words) + '</p>';
-  if (!lines.length) return note(tx('No bank lines on this device: open a statement to see which fit.'));
   if (when && bkwUncounted(when)) return note(tx('The lines that fit cannot be counted here yet for several words, "or when" or a month total. The rule can still be saved.'));
   const draft = bkwDraft(when, side);
-  if (!draft) return note(tx('Say what the line has: the lines that fit stand here.'));
+  if (!draft) return ''; /* nothing said yet: the box holds its rows only */
+  if (!lines.length) return note(tx('No bank lines on this device: open a statement to see which fit.'));
   const matched = lines.filter((line) => !!bkwRuled(line, [draft], account)), among = bkwAmong(draft);
   const over = matched.filter((line) => { const first = bkwRuled(line, among, account); return first && first.id !== draft.id; }).length; /* sum-ok: a count of lines */
   const row = (line) => '<tr><td>' + esc(bkDate(line.date)) + '</td><td>' + esc(line.narration || '') + '<div class="pe-note" data-testid="bkw-entry">' + esc(bkwEntryWords(line)) + '</div></td><td class="r">' + esc(bkMoney(out ? line.debit_minor : line.credit_minor, bkCur())) + '</td><td>' + bkwDoesPill(line, when) + '</td></tr>';
