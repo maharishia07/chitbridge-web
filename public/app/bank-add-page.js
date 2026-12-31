@@ -174,8 +174,7 @@ function bkaKeptWords(kept, booksStart) {
 function bkaDoneHtml() {
   const kept = BANK_ADD.kept || {};
   return bkaCard('bank-add-done-step',
-    '<p class="bka-q" data-testid="bank-add-kept-say">' + bkstE(bkaKeptWords(kept, (bhtBankState().data || {}).books_start)) + '</p>' + (kept.overlaps && kept.overlaps.length ? bkaRow(false, kept.words) : '') + (kept.already ? '' : '<p class="pe-note">' + bkstE(tx('Nothing is in your books yet. You answer the lines next.')) + '</p>') + /* a file kept before may have lines in the books already */
-    '<div class="bka-acts"><button data-cbsid="BKS014-B86" type="button" class="bkp-pri" data-testid="bank-add-guesses" onclick="bankAddDone()">' + bkstE(tx('Answer the lines')) + '</button></div>');
+    '<p class="bka-q" data-testid="bank-add-kept-say">' + bkstE(bkaKeptWords(kept, (bhtBankState().data || {}).books_start)) + '</p>' + (kept.overlaps && kept.overlaps.length ? bkaRow(false, kept.words) : '') + bkaSaidHtml() + bkaOnHtml());
 }
 /** the page: ← Bank, the stepper, the step's card, and the slot every refusal is said in */
 function bankAddPageHtml() {
@@ -312,8 +311,17 @@ async function bankAddCheck(parsed, code) {
     bkQuiet('bank-add-check', failure);
   }
   if (!result || result.ok === false) return bkaUncheckable(rows, result);
-  const apart = bkaStandsApart(result, opening);
-  return Object.assign({ rows: rows.concat(bkaItemRows(result.items || [], opening !== null && parsed.opening_minor != null)), refused: result.verdict === 'refuse', apart }, apart ? await bkaFits(parsed, code, period.from) : {});
+  return bkaChecked(parsed, code, { rows, result, opening, from: period.from });
+}
+/** true when the file opens where the statement before closed: then there is no question about the account, and nothing is missing between them */
+const bkaFollows = (parsed, code) => typeof brFollows === 'function' && brFollows(code, parsed, parsed.opening_minor != null ? parsed.opening_minor : parsed.opening_worked_minor);
+/** the engine's answer as the page shows it */
+async function bkaChecked(parsed, code, { rows, result, opening, from }) {
+  const follows = bkaFollows(parsed, code);
+  if (follows) result.items = (result.items || []).filter((item) => BR_SAME_QUESTION.indexOf(item.code) < 0 && !(item.code === 'period_gap' && item.level !== 'info'));
+  const apart = bkaStandsApart(result, opening), said = follows ? [{ good: true, words: tx('Opens where the last statement closed.') }] : [];
+  const held = bkaItemRows(result.items || [], !follows && opening !== null && parsed.opening_minor != null);
+  return Object.assign({ rows: rows.concat(said, held), refused: result.verdict === 'refuse', apart }, apart ? await bkaFits(parsed, code, from) : {});
 }
 /** the file could not be checked, so it is not offered for keeping */
 function bkaUncheckable(rows, result) {
@@ -345,19 +353,36 @@ function bankAddKeptWords(kept, checked) {
   if (kept.already && !/\d{4}/.test(kept.words)) kept.words = txf('This statement is already kept, for {month}.', { month: bkhMonthLong(checked.period.to.slice(0, 7)) });
   return kept;
 }
+/** the file checked once more for keeping; the press is taken before the first wait, so a second one does nothing → the check, or null when it was refused */
+async function bkaTaken() {
+  BANK_ADD.busy = true;
+  const checked = await bkstChecked(BANK_ADD.text, BANK_ADD.code).catch((failure) => ({ ok: false, why: cbRefusalSaid(failure, tx('The file could not be checked. Try again.')) }));
+  if (checked.ok) return checked;
+  BANK_ADD.busy = false;
+  peBad('bks_out', checked.why);
+  return null;
+}
 /** Keep it pressed: the existing keep (period, currency, fingerprint, POST); done = step 4 */
 async function bankAddKeep() {
   if (BKST.busy || BANK_ADD.busy || !BANK_ADD.parsed) return;
-  const checked = await bkstChecked(BANK_ADD.text, BANK_ADD.code);
-  if (!checked.ok) return peBad('bks_out', checked.why);
-  BANK_ADD.busy = true;
+  const checked = await bkaTaken();
+  if (!checked) return;
   bkaPaint();
-  let refusalShown = ''; /* a Keep that failed: its words are put back after the card is drawn again, which wipes their place */
+  await bkaKeepFile(checked);
+}
+/** kept: step four, and the rules run over a new file */
+function bkaKept(kept, checked) {
+  bkaKeepDigits(BANK_ADD.code);
+  Object.assign(BANK_ADD, { step: 4, kept: bankAddKeptWords(kept, checked), said: null });
+  if (BANK_ADD.kept.file && !BANK_ADD.kept.already) bkaRun(BANK_ADD.kept);
+}
+/** the keep itself; a Keep that failed has its words put back after the card is drawn again, which wipes their place */
+async function bkaKeepFile(checked) {
+  let refusalShown = '';
   try {
     const kept = await bkstKeep('bks_out', BANK_ADD.code, BANK_ADD.file, BANK_ADD.text, checked);
     if (kept) {
-      bkaKeepDigits(BANK_ADD.code);
-      Object.assign(BANK_ADD, { step: 4, kept: bankAddKeptWords(kept, checked) });
+      bkaKept(kept, checked);
     } else refusalShown = (bkstEl('bks_out') || {}).innerHTML || '';
   } finally {
     BANK_ADD.busy = false;
@@ -366,11 +391,20 @@ async function bankAddKeep() {
     if (slot) slot.innerHTML = refusalShown;
   }
 }
+/** the statement just kept is the one the page opens, not the month's first → its month, or '' */
+function bkaNewStatement() {
+  const file = (BANK_ADD.kept || {}).file, account = bkhAccountByCode(BANK_ADD.code);
+  if (!file || !account) return '';
+  const month = String(file.period_to).slice(0, 7);
+  if (typeof BANK_ONE !== 'undefined') Object.assign(BANK_ONE, { chosen: { key: account.account_id + '/' + month, id: file.id }, tab: 'todo' });
+  return month;
+}
 /** Answer the lines: the account's Guessed tab, or Needs you when the lines read hold no guess; the page is left behind */
 function bankAddDone() {
   const code = BANK_ADD.code;
   BANK_ADD.on = false;
-  if (typeof bnoOpenFromList === 'function' && bnoOpenFromList(code)) return; /* the one-screen page, where it is switched on */
+  const month = bkaNewStatement();
+  if (typeof bnoOpenFromList === 'function' && bnoOpenFromList(code, month)) return; /* the one-screen page, where it is switched on */
   const read = bankHubShow(code, 'guessed', '');
   if (read) read.then(() => bankHubNoGuess(code));
 }

@@ -21,7 +21,11 @@ globalThis.bkQuiet = () => {};
 globalThis.BKST = { data: { files: [file('late', '2026-11-16', '2026-11-30', 0), file('early', '2026-11-01', '2026-11-15', 3), file('done', '2026-11-01', '2026-11-30', 0), file('other-month', '2026-10-01', '2026-10-31', 5)] } };
 globalThis.window = { addEventListener() {} };
 globalThis.bkhAccountByCode = () => account;
+globalThis.esc = globalThis.bksE = (text) => String(text);
 load('cap-bank-chart.js');
+load('cap-open-line.js');
+load('bank-signoff-other.js');
+load('bank-hub-card.js');
 load('bank-hub-tabs.js');
 load('bank-flow-views.js');
 load('bank-flow-pick.js');
@@ -30,7 +34,7 @@ const hub = bankHubNow();
 Object.assign(hub, { acct: '1500', month: '2026-11', readId: 'late' });
 
 assert.deepStrictEqual(bflOthers().map((one) => one.id), ['early']);
-assert.ok(bflOtherHtml().includes('Another statement of this month has 3 lines to answer: 2026-11-01 to 2026-11-15.') && bflOtherHtml().includes('data-testid="bank-flow-other-read" data-file="early"'));
+assert.ok(['1 other statement', 'this month, 3 lines to answer', '<span>2026-11-01 to 2026-11-15</span><span>3 lines</span>', 'data-testid="bank-flow-other-read" data-file="early"'].every((part) => bflOtherHtml().includes(part)));
 console.log('ok  the other statement of the month is named with its lines and a press');
 
 const facts = { total: 4, inBooks: 4, waiting: 0, opening: 0, start: '', apart: 0, left: 0, money: String };

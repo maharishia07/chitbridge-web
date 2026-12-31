@@ -349,16 +349,7 @@ async function bankLedger() {
   BANK_PAGE.ledgerRaw = reply;
   BANK_PAGE.ledgerWindow = window;
   BANK_PAGE.near = await bankNearRead(window); if (typeof bktMovesRead === 'function') await bktMovesRead(api, window); /* FIN-195: asked about, never matched or added up unless the person says Yes */
-  return bksLiveLines(reply && reply.lines).map((item, index) => ({
-    id: String(item.ref) + '#' + index,
-    date: item.date,
-    dr_minor: Number(item.dr_minor) || 0,
-    cr_minor: Number(item.cr_minor) || 0,
-    ref: (item.source && item.source.how_ref) || null,
-    narration: item.what || '',
-    entry_no: item.ref,
-    chit_id: item.source_chit_id || null, entry_id: item.entry_id
-  }));
+  return bankLedgerLines(reply);
 }
 /** BR1: what the other parties already told us for the statement's dates — their advices and my questions. A failure is said, never a blank: the lines still match the books */
 async function bankRail() {
@@ -382,7 +373,7 @@ async function bankRun() {
   BANK_PAGE.primed = null;
   if (!bkbBound()) return;
   const res = bkbEl('bk_res');
-  if (res) res.innerHTML = '<div class="loadwrap"><span class="spin"></span> ' + bkbE(tx('Reading…')) + '</div>';
+  if (res && !BANK_PAGE.hubQuiet) res.innerHTML = '<div class="loadwrap"><span class="spin"></span> ' + bkbE(tx('Reading…')) + '</div>';
   let rail, reads;
   try {
     [BANK_PAGE.ledger, rail, reads] = await Promise.all([bankLedger(), bankRail(), bankLoansAndLodged()]);
@@ -398,9 +389,10 @@ async function bankRun() {
   bankExplain();
   bankBrs();
   bankPaint();
-  if (typeof bkrpRun === 'function') bkrpRun().catch((failure) => bkQuiet('bank-rules-post', failure)); /* rules a person switched on post their lines */
   /* ONE split per line: the rows read the controller the Add sheet runs (cap-bank-sheet.js), so the page, the sheet and the demo say the same of one file */
   if (typeof bkshPrime === 'function') BANK_PAGE.primed = bkshPrime().then(() => bankPaint()).catch((failure) => bkQuiet('bank-prime', failure));
+  /* rules a person switched on post their lines, once the sheet's answers stand */
+  if (typeof bkrpRun === 'function') BANK_PAGE.rulesRun = Promise.resolve(BANK_PAGE.primed).then(bkrpRun).catch((failure) => bkQuiet('bank-rules-post', failure));
 }
 /** every customer and supplier of the books (not only those on the rail) and every open invoice or bill, as the books sent them (GET /bank/rail books): the engine matches a line to them, the page matches nothing */
 const bkbBookParties = () => ((BANK_PAGE.rail && BANK_PAGE.rail.books && BANK_PAGE.rail.books.parties) || []).slice();
@@ -518,6 +510,12 @@ function bankExplain() {
 }
 /** the name of the ledger the statement is for, as the chart names it */
 const bkbAcctName = () => ((BANK_PAGE.accts || []).filter((item) => String(item.code) === String(BANK_PAGE.stmtAcct || BANK_PAGE.acct))[0] || {}).name || '';
+/** the books' and the bank's open lines up to the statement's last day; the other statements' lines are counted where they stand (bank-others-open.js), or left out when `alone` */
+function bankBrsSides(alone) {
+  const upTo = String(BANK_PAGE.to || '').slice(0, 10), ledger = BANK_PAGE.m.unmatched_ledger || [], stmt = BANK_PAGE.m.unmatched_stmt || [];
+  if (typeof bankOthers !== 'function') return { unmatched_ledger: ledger.filter((item) => String(item.date).slice(0, 10) <= upTo), unmatched_stmt: stmt };
+  return bankOthersSides(ledger, stmt, Object.assign({}, bankOthers(), alone ? { complete: false } : null), upTo);
+}
 /** the Bank Reconciliation Statement: the books' balance is the API's ledger closing figure; the bank's is the statement's (or typed); the engine states the difference */
 function bankBrs() {
   const bank = bkbBankClosing(BANK_PAGE.parsed);
@@ -533,15 +531,15 @@ function bankBrs() {
     return;
   }
   BANK_PAGE.asatWhy = '';
-  const upTo = String(BANK_PAGE.to || '').slice(0, 10);
-  BANK_PAGE.brs = CBBankRecon.brs({
+  const said = (sides) => CBBankRecon.brs({
     asOf: BANK_PAGE.to,
     bookBalance_minor: asat.closing_minor,
     bankBalance_minor: bank,
     country: bkbCountry(),
-    unmatched_ledger: (BANK_PAGE.m.unmatched_ledger || []).filter((item) => String(item.date).slice(0, 10) <= upTo) /* R7-01: a books line dated after the statement's last day is not a reconciling item at that day */,
-    unmatched_stmt: BANK_PAGE.m.unmatched_stmt || []
+    unmatched_ledger: sides.unmatched_ledger /* R7-01: nothing dated after the statement's last day is a reconciling item at that day */,
+    unmatched_stmt: sides.unmatched_stmt
   });
+  BANK_PAGE.brs = said(bankBrsSides()); BANK_PAGE.brsAlone = said(bankBrsSides(true)); /* without the other statements' lines: the figure that is on them */
 }
 /** the bank closing balance for the statement: the file own, else its last line, else the one typed, else the signed-off month record; null when none is known */
 function bkbBankClosing(parsed) {
@@ -714,11 +712,13 @@ function bankStatedOpening() {
   const worked = parsed.opening_minor == null && parsed.opening_worked_minor != null;
   return { minor: worked ? parsed.opening_worked_minor : parsed.opening_minor, worked: worked };
 }
+/** the account is not in question: the person answered, or the statement opens where the last one closed */
+const bankOpeningSettled = () => !!BANK_PAGE.openingOk || (typeof brFollowsPage === 'function' && brFollowsPage());
 /** the opening-balance question, ON THE PAGE: the statement's own opening figure against the books' balance the day before it starts (two carried figures, compared). Unanswered, Add is held. Null when they agree or one is not stated. */
 function bankOpeningFacts() {
   const stated = bankStatedOpening(),
     books = bankBooksOpening();
-  if (BANK_PAGE.openingOk || stated.minor == null || books == null || Number(stated.minor) === Number(books) || (typeof bankSoExplainsOpening === 'function' && bankSoExplainsOpening(Number(stated.minor) - Number(books)))) return null; /* sum-ok: the statement file's opening (read on this device) against the books' opening, to decide whether to ask; the server does not hold the file's figure */
+  if (bankOpeningSettled() || stated.minor == null || books == null || Number(stated.minor) === Number(books) || (typeof bankSoExplainsOpening === 'function' && bankSoExplainsOpening(Number(stated.minor) - Number(books)))) return null; /* sum-ok: the statement file's opening (read on this device) against the books' opening, to decide whether to ask; the server does not hold the file's figure */
   return Object.assign({ worked: stated.worked, statement: bkbFig(stated.minor, undefined), books: bkbFig(books, undefined), apart: bkbFig(brApart(stated.minor, books), undefined) }, typeof bankOpeningOffer === 'function' && !stated.worked ? bankOpeningOffer(stated.minor, books) : {}); /* a worked-out opening is never offered as the books' opening */
 }
 /** "Choose another account": the load form opens again over the lines */

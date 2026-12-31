@@ -58,13 +58,14 @@
   }
 
   /** ⤢: the large window of this ledger and period */
-  function openLarge() {
-    var ledger = root.BK.lt.sel, range = root.bkRange('lg');
-    var go = function () { root.CBLedgerWindow.open(ledger.code, range.from, range.to); };
+  function openLarge(code, opener, say) {
+    var range = root.bkRange('lg');
+    var go = function () { root.CBLedgerWindow.open(code, range.from, range.to, opener); };
     if (root.CBLedgerWindow) return go();
     if (!root.CBLate) return;
-    root.CBLate.file('books-ledger-window.js', 'CBLedgerWindow').then(go, function () {
-      if (typeof root.toast === 'function') root.toast(root.tx('The window did not load. Press again.'));
+    return root.CBLate.file('books-ledger-window.js', 'CBLedgerWindow').then(go, function () {
+      var told = say || root.toast;
+      if (typeof told === 'function') told(root.tx('The window did not load. Press again.'));
     });
   }
 
@@ -104,7 +105,7 @@
     if (!root.BK.lt.sel.party) {
       el.insertAdjacentHTML('beforeend', viewBox() + '<button type="button" data-cbsid="CMP006-B01" class="cbl-tbtn cbl-ico" data-testid="lr-large" aria-label="' + escape(root.tx('Open this ledger large')) + '" title="' + escape(root.tx('Open this ledger large')) + '">⤢</button>');
       el.querySelector('[data-testid="lg-viewbox"]').addEventListener('change', function (event) { show(event.target.value); });
-      el.querySelector('[data-testid="lr-large"]').addEventListener('click', openLarge);
+      el.querySelector('[data-testid="lr-large"]').addEventListener('click', function () { openLarge(root.BK.lt.sel.code); });
     }
     (root.requestAnimationFrame || root.setTimeout)(opener);
   }
@@ -157,6 +158,6 @@
     root.document.head.appendChild(style);
   }
 
-  root.CBLedgerRow = { on: on, otherOrder: otherOrder, slot: slot, period: period, spans: spans, show: show };
+  root.CBLedgerRow = { openLarge: openLarge, on: on, otherOrder: otherOrder, slot: slot, period: period, spans: spans, show: show };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBLedgerRow;
 })(typeof window !== 'undefined' ? window : globalThis);

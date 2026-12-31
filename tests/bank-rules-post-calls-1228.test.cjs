@@ -9,6 +9,7 @@
 const path = require('path'), fs = require('fs'), vm = require('vm'), assert = require('assert');
 const file = path.join(__dirname, '..', 'public', 'app', 'cap-bank-rules-post.js');
 vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
+vm.runInThisContext(fs.readFileSync(path.join(path.dirname(file), 'cap-bank-rules-said.js'), 'utf8'));
 /* the one door to the Bank view's state, the real line of cap-bank-sheet.js: a stand that writes its own would not see the door move */
 vm.runInThisContext(fs.readFileSync(path.join(path.dirname(file), 'cap-bank-sheet.js'), 'utf8').match(/^const bkshBook = .*$/m)[0]);
 
@@ -28,6 +29,8 @@ globalThis.toast = (words) => toasts.push(words);
 globalThis.BANK_RULES = { posting: true, conditions: [{ on: true, posts: {} }] };
 globalThis.BANK_PAGE = { parsed: { lines }, m: { unmatched_stmt: lines } };
 globalThis.bkshPairing = () => ({ line_refs: refs, posted: {} });
+globalThis.bkshNow = () => ({ ctl: null }); /* the counts after the run ask the sheet; this stand has none */
+globalThis.bkrsShow = async () => {}; /* the box over the page is a screen: the walk reads it */
 globalThis.document = {
   getElementById: (id) => (id === 'bk_out' ? { parentNode: { insertBefore: (note) => { said = note.innerHTML; } } } : null),
   createElement: () => ({ setAttribute() {} })
@@ -45,20 +48,20 @@ const run = async (refused) => {
 
 (async () => {
   await run(0);
-  assert.deepStrictEqual(calls, [200, 200, 50]);
-  assert.ok(said.includes('Sent 450 of 450 lines: 3 posted, 3 waiting'), said);
+  assert.deepStrictEqual(calls, Array(18).fill(25));
+  assert.ok(said.includes('Sent 450 of 450 lines: 18 posted, 18 waiting'), said);
   assert.strictEqual(reads, 1);
-  console.log('ok  every line is sent, 200 to a call, and the sum is said');
+  console.log('ok  every line is sent, 25 to a call, and the sum is said');
 
   await run(2);
-  assert.deepStrictEqual(calls, [200, 200], 'nothing is sent after a refusal');
-  assert.ok(said.includes('Sent 200 of 450 lines: 1 posted, 1 waiting'), said);
+  assert.deepStrictEqual(calls, [25, 25], 'nothing is sent after a refusal');
+  assert.ok(said.includes('Sent 25 of 450 lines: 1 posted, 1 waiting'), said);
   assert.deepStrictEqual(toasts, ['Not now.']);
   assert.strictEqual(reads, 1, 'what the first call posted is read');
   console.log('ok  a refusal stops the sending and is said');
 
   await run(1);
-  assert.deepStrictEqual(calls, [200]);
+  assert.deepStrictEqual(calls, [25]);
   assert.ok(said.includes('Sent 0 of 450 lines: 0 posted, 0 waiting'), said);
   assert.strictEqual(reads, 0);
   console.log('ok  refused at once: none sent');

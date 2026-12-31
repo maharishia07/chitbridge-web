@@ -24,7 +24,8 @@ function bkwEngineRule(row) {
 /** send one change, read the rules again and propose the lines again; → true when the book took it */
 async function bkwSend(change) {
   try {
-    await api('booksBankRulesSave', { body: { conditions: [change] } });
+    const said = await api('booksBankRulesSave', { body: { conditions: [change] } });
+    if (said && said.note) toast(said.note); /* switched on again and it only suggests: the server says why */
   } catch (failure) {
     bkwSay(bkrNotKeptWords(failure));
     return false;
@@ -63,7 +64,7 @@ function bkwPostOptions(out) {
 /** "post to": the one dropdown, a kept rule's account chosen */
 function bkwPostMenu(out, kept) {
   const chosen = kept ? bkwChoices(out).filter((one) => one.keys.includes(bkwAnswerKey(kept)))[0] : null;
-  return bkwMenu('bkw_post', tx('Choose'), chosen ? chosen.value : '', [['', tx('Choose')]].concat(bkwPostOptions(out)), () => { bkwLedgerShut(); bkwCount(); });
+  return bkwMenu('bkw_post', tx('Choose'), chosen ? chosen.value : '', [['', tx('Choose')]].concat(bkwPostOptions(out)), () => bkwCount());
 }
 /** the engine's list of tax kinds for the pack; none when it names none */
 function bkwTaxKinds(dayText) {
@@ -74,7 +75,7 @@ function bkwTaxKinds(dayText) {
 /** an owner's own business is never called a client */
 const bkwFirm = () => typeof CBBooksActing !== 'undefined' && CBBooksActing.isFirm();
 const bkwOfThis = () => (bkwFirm() ? tx('of this client') : tx('of this business'));
-const bkwTextHows = () => [['has', tx('has')], ['is', tx('is exactly')], ['starts', tx('starts with')], ['not', tx('has not')]];
+const bkwTextHows = () => [['has', tx('has it anywhere, also inside a word')], ['is', tx('is exactly')], ['starts', tx('starts with')], ['not', tx('does not have')]];
 const bkwKinds = () => [['description', tx('Description'), bkwTextHows()], ['reference', tx('Reference'), bkwTextHows()],
   ['amount', tx('Amount'), [['to', tx('is up to')], ['from', tx('is from')], ['between', tx('is between')], ['exact', tx('is exactly')]]], ['month', tx('Total this month'), [['to', tx('is up to')]]], ['day', tx('Day of the month'), [['between', tx('is between')]]], ['account', tx('Bank account'), [['this', tx('is this account')]]]];
 const bkwKind = (what) => bkwKinds().filter((one) => one[0] === what)[0];
@@ -139,7 +140,7 @@ function bkwTextLook(cond, number, text, box) {
   const where = bkwKinds().filter((one) => one[0] !== 'day' && one[0] !== 'account').map((one) => [one[0], one[1]]);
   return bkwMenu('bkw_what' + number, tx('Where to look'), cond.what, where, bkwShape) +
     bkwMenu('bkw_how' + number, tx('How it must match'), cond.how, bkwKind(cond.what)[2], bkwShape) +
-    box('BKS017-I01', 'bkw_value' + number, cond.v, tx('Value'), text ? tx('one, or several with commas') : '') +
+    (text ? bkwWordsBox(number, cond) : box('BKS017-I01', 'bkw_value' + number, cond.v, tx('Value'), '')) +
     (cond.how === 'between' ? '<span>' + esc(tx('and')) + '</span>' + box('BKS017-I02', 'bkw_upper' + number, cond.w, tx('Upper value')) : '');
 }
 /** a condition can be removed while another one stays */
@@ -155,7 +156,7 @@ function bkwRead() {
       hows = bkwKind(what)[2].map((one) => one[0]),
       how = bkwField('bkw_how' + (at + 1));
     if (what !== cond.what) return { what, how: hows[0], v: '', w: '', set: cond.set };
-    return { what, how: hows.includes(how) ? how : hows[0], v: bkwField('bkw_value' + (at + 1)), w: bkwField('bkw_upper' + (at + 1)), set: cond.set };
+    return { what, how: hows.includes(how) ? how : hows[0], v: document.getElementById('bkw_kept' + (at + 1)) ? bkwJoinWords(bkwWordsOf(at + 1)) : bkwField('bkw_value' + (at + 1)), w: bkwField('bkw_upper' + (at + 1)), set: cond.set };
   });
 }
 /** the sets a rule has ("When", then each "Or when"), numbered 0.. in the order they stand */
@@ -168,10 +169,10 @@ const bkwRowsHtml = (match) => {
   const sets = bkwSets();
   return Array.from({ length: sets }, (_, set) => {
     const mine = WRITTEN.conds.map((cond, at) => ({ cond, at })).filter((one) => !bkwIsGiven(one.cond) && (one.cond.set || 0) === set);
-    return '<div class="bkw-set">' + mine.map((one, place) => bkwCondRow(one.cond, one.at, match, place === 0)).join('') +
-      '<div class="bkw-row"><button data-cbsid="BKS029-B04" type="button" class="bkw-t" data-testid="bkw-add' + (set || '') + '" data-set="' + set + '" onclick="bkwAdd(Number(this.dataset.set))">' + esc(tx('+ and')) + '</button>' +
-      (set === sets - 1 && match !== 'any' && sets < 6 ? '<button data-cbsid="CMP005" type="button" class="bkw-t" data-testid="bkw-or" onclick="bkwOr()">' + esc(tx('+ or when')) + '</button>' : '') + '</div></div>';
-  }).join('');
+    const rows = mine.map((one, place) => bkwCondRow(one.cond, one.at, match, place === 0)).join('') +
+      '<div class="bkw-row"><button data-cbsid="BKS029-B04" type="button" class="bkw-t" data-testid="bkw-add' + (set || '') + '" data-set="' + set + '" onclick="bkwAdd(Number(this.dataset.set))">' + esc(tx('+ and')) + '</button></div>';
+    return bkwBoxHtml(set, sets, rows);
+  }).join('') + (match !== 'any' && sets < 6 ? '<div class="bkw-row"><button data-cbsid="CMP005" type="button" class="bkw-t" data-testid="bkw-or" onclick="bkwOr()">' + esc(tx('+ or when')) + '</button></div>' : '');
 };
 const bkwGivenHtml = (match) => WRITTEN.conds.map((cond, at) => (bkwIsGiven(cond) ? bkwCondRow(cond, at, match, false) : '')).join('');
 /** the two offers under Given, each while the rule does not say it yet */
@@ -229,7 +230,7 @@ function bkwStartConds(line, kept) {
 function bkwTaxPick(kinds, kept) {
   if (!kinds.length) return '';
   const chosen = ((kept || {}).answer || {}).tax_kind || '';
-  return bkwMenu('bkw_tax', packWord('taxName') + ' …', chosen, kinds.map((one) => [one.id, bkwTaxWords(one)]));
+  return bkwMenu('bkw_tax', txf('Choose {tax}', { tax: packWord('taxName') }), chosen, kinds.map((one) => [one.id, bkwTaxWords(one)]));
 }
 /** a tax choice as a person says it: "With <tax>" for the pack's taxed supply, its own short name for one that bears none; a numbered rate keeps its name */
 function bkwTaxWords(kind) {
@@ -238,7 +239,7 @@ function bkwTaxWords(kind) {
   const pack = CBRegulation.resolve({ country: bkbCountry() }), own = (((pack || {}).tax || {}).supplyKinds || {})[kind.id];
   return (own && own.short) || kind.name;
 }
-const BKW_STYLE = '<style>.bkw-blk{border-inline-start:3px solid var(--line);padding-inline-start:10px;margin:2px 0 6px}.bkw .bkw-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0}.bkw .bkw-row[hidden]{display:none}.bkw-walk{border-color:var(--accent)!important}.bkw-walk progress{display:block;width:100%;height:8px;margin:6px 0;accent-color:var(--accent)}.bkw-walk ul{list-style:none;margin:0;padding:0;min-height:120px}.bkw-walk li{line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bkw-walk li:last-child{animation:bkw-in .18s ease-out}.bkw-walk li b{display:inline-block;width:18px}.bkw-walk .ok b{color:var(--ok,#1f7a4d)}.bkw-walk .hit b{color:var(--amber,#9a5b00)}@keyframes bkw-in{from{opacity:0;transform:translateY(8px)}}@media(prefers-reduced-motion:reduce){.bkw-walk li:last-child{animation:none}}.bkw-there{border:2px solid var(--amber,#9a5b00);border-radius:10px;padding:8px 12px;margin:8px 0}.bkw .pe-note,.bkw .pe-warn{margin:2px 0}.bkw h3{margin:4px 0;font-size:15px}.bkw-row>b{min-width:56px}.bkw-dd [aria-invalid]{border:2px solid var(--red,#c4562f)!important}.bkw .bkw-said{margin:2px 0}.bkw-and{font-weight:400;color:var(--grey)}.bkw input.inp{width:auto;padding:4px 8px}.bkw input.bkw-num{max-width:96px}.bkw input.bkw-words{flex:1;min-width:120px}.bkw select.inp{max-width:250px;padding:4px 8px}.bkw button.bkw-t{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:0 6px;min-height:28px}#bk_body #bkp_side .bkw button.bkw-link,.bkw button.bkw-link{border:0;background:none;color:var(--accent);min-height:0;height:auto;padding:0;font-size:12.5px;font-weight:600;text-decoration:underline}.bkw-x{border:0;background:none;font:inherit;cursor:pointer;padding:4px 8px}.bkw-dd{display:inline-block}.bkw-fit{width:100%}.bkw-fit td{padding:2px 6px}</style>';
+const BKW_STYLE = '<style>.bkw-box{border:1.5px solid var(--line);border-radius:10px;padding:6px 8px}.bkw-boxhead{display:flex;justify-content:space-between;align-items:center}.bkw-between{font-weight:700;margin:6px 0 6px 10px}.bkw-wordsof{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:100%}.bkw-chip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:99px;padding:1px 4px 1px 10px;font-weight:600;overflow-wrap:anywhere}.bkw-chip button{border:0;background:transparent;cursor:pointer;min-width:28px;min-height:28px;font-size:15px;color:inherit}.bkw-joint{margin:0 4px}.bkw-chips{display:contents}.bkw-chip .bkw-chip-word{min-width:0;font:inherit;font-size:13px;padding:0}.bkw-chip.marked{outline:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}.bkw-find{width:11em}.bkw-gone{flex-basis:100%;font-size:13px}.bkw-gone:empty{display:none}.bkw-occ{margin:6px 0;font-weight:600}.bkw-blk{border-inline-start:3px solid var(--line);padding-inline-start:10px;margin:2px 0 6px}.bkw .bkw-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0}.bkw .bkw-row[hidden]{display:none}.bkw-walk{border-color:var(--accent)!important}.bkw-walk progress{display:block;width:100%;height:8px;margin:6px 0;accent-color:var(--accent)}.bkw-walk ul{list-style:none;margin:0;padding:0;min-height:120px}.bkw-walk li{line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bkw-walk li:last-child{animation:bkw-in .18s ease-out}.bkw-walk li b{display:inline-block;width:18px}.bkw-walk .ok b{color:var(--ok,#1f7a4d)}.bkw-walk .hit b{color:var(--amber,#9a5b00)}@keyframes bkw-in{from{opacity:0;transform:translateY(8px)}}@media(prefers-reduced-motion:reduce){.bkw-walk li:last-child{animation:none}}.bkw-there{border:2px solid var(--amber,#9a5b00);border-radius:10px;padding:8px 12px;margin:8px 0}.bkw .pe-note,.bkw .pe-warn{margin:2px 0}.bkw h3{margin:4px 0;font-size:15px}.bkw-row>b{min-width:56px}.bkw-dd [aria-invalid]{border:2px solid var(--red,#c4562f)!important}.bkw .bkw-said{margin:2px 0}.bkw-and{font-weight:400;color:var(--grey)}.bkw input.inp{width:auto;padding:4px 8px}.bkw input.bkw-num{max-width:96px}.bkw input.bkw-words{flex:1;min-width:120px}.bkw select.inp{max-width:250px;padding:4px 8px}.bkw button.bkw-t{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:0 6px;min-height:28px}#bk_body #bkp_side .bkw button.bkw-link,.bkw button.bkw-link{border:0;background:none;color:var(--accent);min-height:0;height:auto;padding:0;font-size:12.5px;font-weight:600;text-decoration:underline}.bkw-x{border:0;background:none;font:inherit;cursor:pointer;padding:4px 8px}.bkw-dd{display:inline-block}.bkw-fit{width:100%}.bkw-fit td{padding:2px 6px}</style>';
 /* the form as the accepted drawing lays it out: Given (which money, which account, which day), When / and / but, Then post to, then suggest or post by itself, Else */
 function bkwFieldsHtml(line, kept) {
   const out = !line.in,
@@ -246,6 +247,7 @@ function bkwFieldsHtml(line, kept) {
     match = kept ? kept.when.match : 'all';
   WRITTEN.conds = bkwStartConds(line, kept);
   WRITTEN.id = kept ? kept.id : null;
+  BKW_JOIN.declined = false;
   WRITTEN.first = false;
   WRITTEN.instead = '';
   WRITTEN.only = null;
@@ -253,11 +255,12 @@ function bkwFieldsHtml(line, kept) {
   const side = bkwSideHtml(out, !kept && !stmt.narration), scope = bkwScopeHtml(kept);
   setTimeout(bkwShown, 0); /* the window or panel holds the form by then */
   return BKW_STYLE + (stmt.narration ? '<p class="pe-note">' + esc(stmt.narration) + '</p>' : '') +
-    block('<div class="bkw-row"><b>' + esc(tx('Given')) + '</b>' + side + scope + '</div><div id="bkw_given" oninput="bkwCount()">' + bkwGivenHtml(match) + '</div><div class="bkw-row" id="bkw_give">' + bkwGiveHtml() + '</div>') +
+    block('<div class="bkw-row"><b>' + esc(tx('Given')) + '</b>' + side + scope + '<span class="bkw-give" id="bkw_give">' + bkwGiveHtml() + '</span></div><div id="bkw_given" oninput="bkwCount()">' + bkwGivenHtml(match) + '</div>') +
     block('<div id="bkw_rows" oninput="bkwCount()">' + bkwRowsHtml(match) + '</div>' + bkwMatchHtml(match)) +
+    '<p class="bkw-occ" id="bkw_occ" data-testid="bkw-occasions" hidden></p>' +
     block('<div class="bkw-row"><b>' + esc(tx('Then')) + '</b><span>' + esc(tx('post to')) + '</span>' + bkwPostMenu(out, kept) +
       bkwTaxPick(bkwTaxKinds(stmt.date), kept) +
-      '<button data-cbsid="CMP005" type="button" class="bkw-t bkw-link" data-testid="bkw-see" onclick="bkwLedger()">' + esc(tx('See the ledger')) + '</button></div><div id="bkw_t" class="tac-wrap" data-testid="bkw-ledger-box" hidden></div>' + bkwHowHtml(out, kept)) +
+      '<button data-cbsid="CMP005" type="button" class="bkw-t bkw-link" data-testid="bkw-see" onclick="bkwLedger()">' + esc(tx('See the ledger')) + '</button></div>' + bkwHowHtml(out, kept)) +
     '<div id="bkw_there"></div>' + bkwTryHtml() + '<div id="bkw_count">' + bkwFitHtml(bkwWhenOf(match), out) + '</div>';
 }
 /** a rule started from the page chooses its side; one started from a line keeps the line's */
@@ -275,29 +278,14 @@ function bkwMatchHtml(match) {
   if (match !== 'any') return '<input type="hidden" id="bkw_match" value="all">';
   return '<div class="bkw-row"><b>' + esc(tx('Match')) + '</b>' + bkwMenu('bkw_match', tx('Match'), match, [['all', tx('all conditions')], ['any', tx('any condition')]], bkwShape) + '</div>';
 }
-/** the chosen ledger beside the rule, as the Ledgers page's own T account (bkTPaint, cap-books-taccount.js) over the Ledgers' own dates, with the rules that post there; a second press shuts it */
-function bkwLedger() {
-  const box = document.getElementById('bkw_t');
-  if (!box || !box.hidden) return bkwLedgerShut();
-  const code = bflNumber(bkwField('bkw_post').split('|')[1] || '');
-  if (!code) return bkwSay(tx('Choose the ledger first.'), 'bkw_post');
-  const users = (BANK_RULES.conditions || []).filter((row) => bflNumber(bkwAnswerKey(row)) === code).map((row) => '<li>' + esc(bkwWhenWords(row.when)) + '</li>').join('');
-  box.hidden = false;
-  box.innerHTML = '<div class="tac-one"></div><p class="pe-note" data-testid="bkw-ledger-rules">' + esc(tx('Rules that post here')) + '</p>' + (users ? '<ul>' + users + '</ul>' : '<p class="pe-note">' + esc(tx('None yet.')) + '</p>');
-  bkTPaint(box.firstChild, code, null, 'bkw-ledger');
-  box.insertAdjacentHTML('beforeend', '<div id="bkw_wait"></div>');
-  bkwWaitPaint();
-}
-function bkwLedgerShut() {
-  const box = document.getElementById('bkw_t');
-  if (box) { box.hidden = true; box.innerHTML = ''; }
-}
 /** suggest, or post by itself up to an amount: the amount in the shop's money beside the choice, one line under it that follows what is typed. Offered only where the server posts, for money out */
 function bkwHowHtml(out, kept) {
-  const can = !!BANK_RULES.posting && out, limit = kept && kept.posts ? kept.posts.limit_minor : 0, shut = limit ? '' : ' hidden';
-  return '<div class="bkw-row"><b class="bkw-and">' + esc(tx('and')) + '</b>' + bkwMenu('bkw_auto', tx('suggest it, I accept'), limit ? 'post' : '', [['', tx('suggest it, I accept')], ['post', tx('post it by itself, up to'), '', !can]], bkwAuto) +
-    '<span id="bkw_upto"' + shut + '>' + bkwLimitBox(limit) + '</span></div>' +
-    '<p class="pe-note" id="bkw_upline" data-testid="bkw-upline" aria-live="polite"' + shut + '>' + esc(bkwUpWords(limit, bkwRuleUpTo())) + '</p>' + bkwWhyNotHtml(out);
+  const can = !!BANK_RULES.posting && out, limit = kept && kept.posts ? kept.posts.limit_minor : 0, posting = limit > 0 || (!kept && bkwStartsPosting(out)), shut = posting ? '' : ' hidden';
+  BKW_OFFER.asked = false;
+  return '<div class="bkw-row"><b class="bkw-and">' + esc(tx('and')) + '</b>' + bkwMenu('bkw_auto', tx('suggest it, I accept'), posting ? 'post' : '', [['', tx('suggest it, I accept')], ['post', tx('post it by itself, up to'), '', !can]], bkwAuto) +
+    '<span id="bkw_upto"' + shut + '>' + bkwLimitBox(limit) + '</span><button data-cbsid="CMP005" type="button" class="bkw-t bkw-link" id="bkw_offer" data-testid="bkw-offer" onclick="bkwOfferTake(this)" hidden></button></div>' +
+    '<p class="pe-note" id="bkw_upline" data-testid="bkw-upline" aria-live="polite"' + shut + '>' + esc(bkwUpSaid(limit)) + '</p>' +
+    '<button data-cbsid="CMP005" type="button" class="btn" id="bkw_amount_out" data-testid="bkw-amount-out" onclick="bkwAmountOut()" hidden>' + esc(tx('Take the amount out of When')) + '</button>' + bkwWhyNotHtml(out);
 }
 /** why posting by itself is not offered here, when it is not */
 function bkwWhyNotHtml(out) {
@@ -348,9 +336,9 @@ function bkwNearHtml(said, out) {
   if (!lines.length || !bkwWouldMatch(said.when, out, lines, bkwAccount()).near) return '';
   return '<p class="pe-warn" data-testid="bkw-near">' + esc(bkwCountWords(said, out)) + '</p>';
 }
-/** the form goes: the side panel of the rules page, else the window */
+/** the form goes: the rules page's popup, else the window */
 function bkwShut() {
-  if (document.getElementById('bkp_side') && document.querySelector('#bkp_side .bkw')) return bkpShut();
+  if (typeof bkpPop === 'function' && bkpPop()) return bkpShut();
   closeModal();
 }
 function bkwFootHtml() {
@@ -384,19 +372,20 @@ async function bkwAgain() {
 function bkwOpen(line) {
   WRITTEN.line = line;
   ui.dialog({ pop: 'POP234', mount: 'BKS029-U02', titleText: tx('Make a rule'), testid: 'bkw-window', wide: true, body: '<div class="bkw">' + bkwFieldsHtml(line) + bkwListHtml() + '</div>', footerHtml: bkwFootHtml() });
+  if (typeof bkpThereBeside === 'function') bkpThereBeside(document.getElementById('acc_sheet'));
 }
 /** what was chosen under "post to" → { given } for the engine, or { why } when a choice is missing */
-function bkwGiven() {
+function bkwGiven(untaxed) {
   const chosen = bkwField('bkw_post').split('|');
   if (!chosen[1]) return { why: tx('Choose what the rule posts.'), at: 'bkw_post' };
   const given = { kind: chosen[0], account: chosen[1] };
   if (chosen[0] === 'transfer' || !document.getElementById('bkw_tax')) return { given };
-  if (!bkwField('bkw_tax')) return { why: tx('Say the tax kind the rule posts with.'), at: 'bkw_tax' };
+  if (!bkwField('bkw_tax')) return untaxed ? { given } : { why: tx('Say the tax kind the rule posts with.'), at: 'bkw_tax' };
   return { given: Object.assign(given, { tax_kind: bkwField('bkw_tax') }) };
 }
 /** the answer chosen, composed by the engine as for any line → { answer } or { why } */
-function bkwAnswer(line) {
-  const chosen = bkwGiven();
+function bkwAnswer(line, untaxed) {
+  const chosen = bkwGiven(untaxed);
   if (chosen.why) return chosen;
   const pack = CBRegulation.resolve({ country: bkbCountry() }),
     made = CBBankEntry.eventOfAnswer(chosen.given, !line.in, pack, bkwEngineOpts()); /* the entry's kind words and ids only: the figures are each line's own */
@@ -445,7 +434,8 @@ async function bkwSave(told) {
 const bkwLimitMissing = (post) => post.posting && !(post.limit > 0);
 /** whether the check against the other rules holds the save back; told: the person has just answered what it found */
 async function bkwStopped(told) {
-  return told === true ? bkwTherePaint().length > 0 : bkwThereStops();
+  if (told === true) return bkwTherePaint().length > 0;
+  return (await bkwThereStops()) || bkwJoinAsks();
 }
 /** the form shuts; a rule for all clients asks its own question, else the save is said */
 function bkwSaved(id, posting) {
@@ -464,6 +454,8 @@ function bkwPostAsked() {
 }
 /** the server's own switch; a refusal is said by bkwSend → false */
 async function bkwSwitchPosting(id, post) {
+  const now = (BANK_RULES.conditions || []).filter((one) => one.id === id)[0];
+  if (post.posting && now && now.posts && now.posts.limit_minor === post.limit) return true; /* a save that only took names out keeps it on, in the name of who switched it on */ /* sum-ok: the same limit again, no figure worked out */
   if (post.posting) return bkwSend({ act: 'post_on', id, limit_minor: post.limit });
   return post.posted ? bkwSend({ act: 'post_off', id }) : true;
 }
