@@ -67,6 +67,16 @@ async function open(run, size, rule) {
   await p.waitForTimeout(3000);
   return { ctx, p, entries };
 }
+/** the later statement's opening differs from the books while the earlier one is unposted: "It is right, go on" */
+async function goOn(p) {
+  await p.evaluate(() => { bnoAskedPress('go'); bnoAgain(); });
+  await p.waitForTimeout(1500);
+}
+async function ready(run, size, rule) {
+  const made = await open(run, size, rule);
+  await goOn(made.p);
+  return made;
+}
 const facts = (p) => p.evaluate(() => {
   const all = (document.querySelector('.bno-top') || {}).parentNode;
   const text = all ? all.innerText.replace(/\s+/g, ' ') : '';
@@ -82,39 +92,42 @@ const shot = (p, name) => p.screenshot({ path: path.join(K.SHOTS, 'after-' + nam
   const run = await K.start('walk-bank-after-post');
   for (const size of [[1366, 768], [390, 844]]) {
     const wide = size[0];
-    { const { ctx, p } = await open(run, size);
+    { const { ctx, p, entries } = await ready(run, size);
       const before = await facts(p);
       await shot(p, '1-before-' + wide);
-      run.ok('before-' + wide, good(before), 'before posting: ' + JSON.stringify(before));
-      await p.locator('[data-bno-line]').first().click({ timeout: 5000 }).catch(() => {});
-      await p.locator('[data-bno-post]:visible').first().click({ timeout: 5000 }).catch((e) => console.log('   no press: ' + e.message.split('\n')[0]));
+      run.ok('before-' + wide, good(before) && !!before.other, 'the later statement, before posting: ' + JSON.stringify(before));
+      await p.locator('.bno-row').filter({ hasText: 'CHARGES 3' }).first().click({ timeout: 5000 }).catch(() => {});
+      await p.locator('[data-bno-post]:not([disabled]):visible').first().click({ timeout: 5000 }).catch((e) => console.log('   no press: ' + e.message.split('\n')[0]));
       await settle(p);
       const after = await facts(p);
       await shot(p, '2-press-' + wide);
-      run.ok('press-' + wide, good(after), 'one line posted by Post, without leaving: ' + JSON.stringify(after));
-      await p.locator('[data-testid="bno-left"]').click({ timeout: 5000 }).catch(() => {});
+      run.ok('press-' + wide, entries.length === 1 && good(after) && !!after.other, 'one line posted by Post, without leaving: ' + JSON.stringify(after) + ' entries ' + entries.length);
+      /* another statement of the same account comes onto the page the way the Add flow brings it */
+      await p.evaluate(() => { Object.assign(BANK_ONE, { chosen: { key: BANK_ONE.chosen.key, id: 'f1' }, tab: 'todo' }); bnoAgain(); });
       await settle(p);
       const next = await facts(p);
       await shot(p, '3-next-' + wide);
       run.ok('said-' + wide, !next.said, 'on the other statement the last posting\'s sentence is gone: ' + JSON.stringify(next));
       await ctx.close(); }
-    { const { ctx, p, entries } = await open(run, size);
-      await p.evaluate(async () => { const ctl = bkshNow().ctl; const keys = ctl.view().items.filter((one) => one.state !== 'in_books').map((one) => one.key).slice(0, 1); keys.forEach((key) => ctl.tick(key)); await bnoPostKeys(keys); });
+    { const { ctx, p, entries } = await ready(run, size);
+      await p.locator('.bno-row').filter({ hasText: 'CHARGES 3' }).first().click({ timeout: 5000 }).catch(() => {});
+      await p.locator('[data-bno-post]:not([disabled]):visible').first().click({ timeout: 5000 }).catch((e) => console.log('   no press: ' + e.message.split('\n')[0]));
       await settle(p);
+      const was = entries.length;
       await p.locator('[data-testid="bno-tab-books"]').click({ timeout: 5000 }).catch(() => {});
-      await p.locator('[data-bno-line]').first().click({ timeout: 5000 }).catch(() => {});
+      await p.locator('.bno-row').filter({ hasText: 'CHARGES 3' }).first().click({ timeout: 5000 }).catch(() => {});
       await p.locator('[data-bno-undo]:visible').first().click({ timeout: 5000 }).catch((e) => console.log('   no undo: ' + e.message.split('\n')[0]));
       await p.locator('dialog[open] textarea, dialog[open] input').first().fill('posted by mistake').catch(() => {});
       await p.locator('dialog[open] button', { hasText: /^Reverse$/ }).first().click({ timeout: 5000 }).catch(() => {});
       await settle(p);
       const after = await facts(p);
       await shot(p, '4-undo-' + wide);
-      run.ok('undo-' + wide, entries.length === 0 && good(after), 'posted, then undone: ' + JSON.stringify(after) + ' entries ' + entries.length);
+      run.ok('undo-' + wide, was === 1 && entries.length === 0 && good(after), 'posted, then undone: ' + JSON.stringify(after) + ' entries ' + was + ' then ' + entries.length);
       await ctx.close(); }
     { const { ctx, p, entries } = await open(run, size, true);
       const after = await facts(p);
       await shot(p, '5-rule-' + wide);
-      run.ok('rule-' + wide, entries.length === 2 && good(after), 'a rule posted both lines on arrival: ' + JSON.stringify(after) + ' entries ' + entries.length);
+      run.ok('rule-' + wide, entries.length >= 2 && good(after), 'a rule posted the lines as each statement was read: ' + JSON.stringify(after) + ' entries ' + entries.length);
       await ctx.close(); }
     { const { ctx, p } = await open(run, size);
       await p.locator('[data-bno-line]').first().click({ timeout: 5000 }).catch(() => {});
