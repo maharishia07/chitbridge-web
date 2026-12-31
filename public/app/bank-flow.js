@@ -202,8 +202,8 @@ function bflInOrder(data) {
 }
 /** the Bank list's columns, in the order they are drawn: one list, so a column is added or taken in one place */
 const BFL_COLUMNS = [
-  { key: 'account', words: 'Account', cls: '', cell: bflNameCell, stretch: true, minw: 230 /* the name takes the free width, on one line */ },
-  { key: 'to', words: 'Statement to', cls: 'bfl-day', minw: 100, tight: true /* sized by what it holds, the heading may wrap: the list fits 1138 wide */, cell: bflToCell },
+  { key: 'account', words: 'Account', cls: '', cell: bflNameCell, stretch: true, minw: 220 /* the name takes the free width, on one line */ },
+  { key: 'to', words: 'Statement to', cls: 'bfl-day', minw: 116, tight: true /* sized by what it holds, the heading may wrap: the list fits 1138 wide */, cell: bflToCell },
   { key: 'books', words: 'Books say', money: true, minw: 96, tight: true, cls: 'num', cell: (data, account) => bkstE(bflRead(account).books || '…') },
   { key: 'bank', words: 'Bank says', money: true, minw: 96, tight: true, cls: 'num', cell: bflBankCell },
   { key: 'diff', words: 'Difference', money: true, minw: 100, tight: true, cls: 'num', cell: (data, account) => bkstE(bflRead(account).diff || (bflBankOf(data, account) ? '…' : '—')) },
