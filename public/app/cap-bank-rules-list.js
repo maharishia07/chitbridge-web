@@ -112,7 +112,7 @@ function bkpUsedHtml(row, used, ownRule) {
 function bkpSteps(rule) {
   const rows = bkrlRows(rule, bkrlSaid).map((row) => Object.assign(row, { rule }));
   const differ = new Set(rows.map(bkrsgAmounts)).size > 1;
-  const cell = (part) => (differ ? rows.map((row) => bkrsgLine('<i>' + esc(row.name) + '</i>') + part(row)).join('') : part(rows[0]));
+  const cell = (drawStep) => (differ ? rows.map((row) => bkrsgLine('<i>' + esc(row.name) + '</i>') + drawStep(row)).join('') : drawStep(rows[0]));
   return '<td>' + cell(bkrsgAmounts) + '</td><td>' + cell(bkrsgPills) + '</td>';
 }
 /** one written rule on one line */
@@ -144,6 +144,11 @@ function bkpRowsHtml(read) {
 }
 const bkpFind = (value) => { RULES_UI.find = value; bkpRepaint(); };
 const bkpTab = (tab) => { RULES_UI.tab = tab; bkpRepaint(); };
+/** how many entries the rules have posted, as a press that lists them; nothing posted, nothing drawn */
+function bkpPostedPress() {
+  const posted = (BANK_RULES.conditions || []).reduce((sum, row) => sum + (row.posted || 0), 0); /* sum-ok: the server's counts of entries */
+  return posted ? '<div class="cbpt-act" style="padding:0 12px">' + bkrBtn('bkp-posted-show', txf('Posted by rules: {n}', { n: posted }), () => bkrpList(1)) + '</div>' : '';
+}
 /** the whole page: the one top (CBPageTop), the figures, the list across the whole width; a redraw keeps the popup that is open */
 function bkpDraw(body) {
   if (!BKP_FIGS[RULES_UI.tab]) RULES_UI.tab = 'all';
@@ -152,8 +157,7 @@ function bkpDraw(body) {
   const page = CBPageTop.draw(body, { id: 'bkp', ...views, find:{ said: tx('Find a rule'), value: RULES_UI.find, typed: bkpFind }, add: BANK_RULES.conditionsKept ? { words: tx('+ New rule'), testid: 'bkp-new', press: () => bkpNew('out') } : null });
   const count = (key) => bkpAllRows().filter(BKP_FIGS[key]).length; /* sum-ok: a count of rules */
   CBPageTop.figures(page.figures, [{ key: 'all', n: count('all'), words: tx('All') }, { key: 'ask', n: count('ask'), words: tx('suggest') }, { key: 'auto', n: count('auto'), words: tx('post') }, { key: 'off', n: count('off'), words: tx('off') }], RULES_UI.tab, bkpTab);
-  const posted = (BANK_RULES.conditions || []).reduce((sum, row) => sum + (row.posted || 0), 0); /* sum-ok: the server's counts of entries */
-  page.list.innerHTML = bkpStyle() + (posted ? '<div class="cbpt-act" style="padding:0 12px">' + bkrBtn('bkp-posted-show', txf('Posted by rules: {n}', { n: posted }), () => bkrpList(1)) + '</div>' : '') + '<div id="bkrp_list"></div>' + (views && bkrlOn() ? bkrlHtml() : bkpRowsHtml(bkpRead()));
+  page.list.innerHTML = bkpStyle() + bkpPostedPress() + '<div id="bkrp_list"></div>' + (views && bkrlOn() ? bkrlHtml() : bkpRowsHtml(bkpRead()));
   page.side.id = 'bkp_side'; /* stays hidden: it marks this page for the rule's own "open that rule" presses */
   bkpFollow();
   if (views) bkrlFollow();

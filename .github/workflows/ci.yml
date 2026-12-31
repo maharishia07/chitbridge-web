@@ -1458,6 +1458,7 @@ jobs:
             tests/books-bs-drawn-1231.test.cjs \
             tests/bank-one-choices-1231.test.cjs \
             tests/bank-rules-as-typed-1231.test.cjs \
+            tests/bank-rules-steps-1231.test.cjs \
             tests/bank-remind-words-1231.test.cjs \
             tests/books-entry-fix-1231.test.cjs \
             tests/bank-one-press-1231.test.cjs \
