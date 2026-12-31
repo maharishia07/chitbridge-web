@@ -61,11 +61,11 @@ const read = (f) => {
 let failures = 0;
 const check = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) failures++; };
 const src = {}; Object.keys(SET).forEach((f) => (src[f] = read(f)));
-const CODE = /data-cbsid="((?:BKS)\d{3}-[A-Z]\d{2})"|\bcode: '((?:BKS)\d{3}-[A-Z]\d{2})'/g; /* on the tag, or handed to the shared control as code: */
+const CODE = /(?:data-cbsid="|ui\.action\([^\n]*\bcode: ')((?:BKS)\d{3}-[A-Z]\d{2})["']/g; /* a hand-written element, or the shared button's `code:` (app/ui-shape.js) */
 
 const all = {};
 for (const f of Object.keys(SET)) {
-  const found = [...src[f].matchAll(CODE)].map((m) => m[1] || m[2]);
+  const found = [...src[f].matchAll(CODE)].map((m) => m[1]);
   found.forEach((c) => (all[c] = (all[c] || 0) + 1));
   check(found.join(' ') === SET[f], f + ' carries its codes in reading order (' + found.length + ' of ' + SET[f].split(' ').length + ')');
 }
