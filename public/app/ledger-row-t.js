@@ -142,9 +142,13 @@
     if (drawn) root.bkTPaint(host, drawn.code, drawn.mark, drawn.testId);
   }
 
+  /** a press this file answers: in a T of rows, not on a link */
+  function ours(event) {
+    return on() && !!event.target.closest('#lg_t,#bkw_ledger_pop .tac') && !event.target.closest('a');
+  }
   /** every press in the T, in one place */
   function pressed(event) {
-    if (!on() || !event.target.closest('#lg_t,#bkw_ledger_pop .tac') || event.target.closest('a')) return;
+    if (!ours(event)) return;
     var head = event.target.closest('[data-lrt-sort]'), button = event.target.closest('[data-lrt-do]'), row = event.target.closest('.lrt-row');
     if (head) sortBy(head.getAttribute('data-lrt-sort'), head.closest('.tac').parentNode);
     else if (event.target.closest('#bkw_ledger_pop')) return; /* over a rule the lines are read only */

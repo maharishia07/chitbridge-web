@@ -2,6 +2,7 @@
  * OWNS      bkrsCounts(done) + bkrsGroupOf / bkrsTally (every line in exactly one group) + bkrsShow(done, lines, counts) (the box that stands until OK) · bkaRun(kept) + bkaSaidHtml() + bkaOnHtml() (the last step of "Add a statement") · bnoRuleWait / bnoRuleMatch / bnoRuleBy / bnoByRules (the one-screen Bank page)
  * CALLED BY cap-bank-rules-post.js (after the rules ran) · bank-add-page.js (after Keep) · bank-one.js (a line, the list's head)
  * ⭐ IT COUNTS WHAT THE SERVER SAYS IT POSTED, never what was sent: POST /bank/rules/post answers posted[{ref, entry_id, entry_no, rule_id}] and waits[{ref, reason, why}].
+ * FLOW      the calls answered ──▶ every line counted in one group ──▶ the box until OK ──▶ the words on each waiting line
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * ID        BKS029
  * OWNER     cb-finance

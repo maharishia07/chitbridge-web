@@ -17,13 +17,17 @@ const bkwUntaxed = (rule) => { const answer = Object.assign({}, rule.answer); de
 /** the rule in the form as the engine compares it, or null while the form is not complete; a tax kind not chosen yet is no reason to stay silent */
 function bkwThereDraft() {
   const said = bkwWhen();
-  let made = said.why || !WRITTEN.line ? said : bkwAnswer(WRITTEN.line);
-  const untaxed = !said.why && made.at === 'bkw_tax';
-  if (untaxed) made = bkwAnswer(WRITTEN.line, true);
+  const { made, untaxed } = bkwThereAnswer(said);
   if (said.why || made.why || !made.answer) return null;
   const own = bkwKept(WRITTEN.id);
   const draft = { id: WRITTEN.id || 'new', side: WRITTEN.line.in ? 'in' : 'out', when: said.when, answer: made.answer, place: own && own.place };
   return untaxed ? Object.assign(bkwUntaxed(draft), { untaxed }) : draft;
+}
+/** the answer the form gives so far; a tax kind not chosen yet is read without it */
+function bkwThereAnswer(said) {
+  const made = said.why || !WRITTEN.line ? said : bkwAnswer(WRITTEN.line);
+  const untaxed = !said.why && made.at === 'bkw_tax';
+  return { made: untaxed ? bkwAnswer(WRITTEN.line, true) : made, untaxed };
 }
 /** the rules a draft is held against: the client's own written ones, then the answers learned; of its side, switched on, never itself */
 const bkwThereOthers = (draft) => (BANK_RULES.conditions || []).filter((rule) => !rule.general).concat(bkwLearned()).filter((rule) => rule.side === draft.side && rule.on !== false && rule.id !== draft.id).map((rule) => (draft.untaxed ? bkwUntaxed(rule) : rule));

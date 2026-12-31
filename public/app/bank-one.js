@@ -418,9 +418,13 @@ function bnoRuleOpen(id) {
 function bnoRowHtml(row, keys) {
   const line = bnoLineOf(row), key = row.item ? row.item.key : '', open = !!key && BANK_ONE.open === key;
   const amount = (minor) => bkbE(bnoMoney(minor));
-  const why = open ? '' : bnoRuleWait(row) || bnoRowWhy(row); /* under an open line the box says it, once */
   return '<tr class="bno-row' + (open ? ' on' : '') + '" data-bno-line="' + bkbE(key) + '" data-testid="bno-row" tabindex="0"><td>' + bkbE(bnoDay(line.date || row.date)) + '</td><td>' + bnoTickHtml(key, keys) + bkbE(line.narration || row.narration || '') + '</td><td class="r" data-side="' + bkbE(tx('In')) + '">' + amount(line.credit_minor) + '</td><td class="r" data-side="' + bkbE(tx('Out')) + '">' + amount(line.debit_minor) + '</td><td>' +
-    bnoLedgerCell(bnoLedgerWords(row)) + bnoRuleMark(row) + (open ? '' : bnoRuleMatch(row) + bnoRuleBy(row)) + (why ? '<div class="bno-why" data-testid="bno-why">' + bkbE(why) + '</div>' : '') + '</td></tr>';
+    bnoLedgerCell(bnoLedgerWords(row)) + bnoRuleMark(row) + (open ? '' : bnoRowNotes(row)) + '</td></tr>';
+}
+/** what stands under a shut line: the rule that speaks for it and why it waits (under an open line the box says it, once) */
+function bnoRowNotes(row) {
+  const why = bnoRuleWait(row) || bnoRowWhy(row);
+  return bnoRuleMatch(row) + bnoRuleBy(row) + (why ? '<div class="bno-why" data-testid="bno-why">' + bkbE(why) + '</div>' : '');
 }
 /** the statement's own line of a row, as read now or as stored */
 function bnoLineOf(row) {

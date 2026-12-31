@@ -122,14 +122,14 @@ function bkwLedger() {
   const key = bkwField('bkw_post').split('|')[1] || '', code = bflNumber(key);
   const named = bkwChoices(!WRITTEN.line.in).filter((one) => one.keys.includes(key))[0];
   if (!code) return bkwSay(tx('Choose the ledger first.'), 'bkw_post');
-  const pop = bkwLedgerSheet();
-  pop.innerHTML = '<button type="button" data-cbsid="CMP005" class="mx" style="position:absolute;right:6px;top:6px" data-testid="bkw-ledger-close" aria-label="' + esc(tx('Close')) + '" title="' + esc(tx('Close')) + '">✕</button>' +
+  const sheet = bkwLedgerSheet();
+  sheet.innerHTML = '<button type="button" data-cbsid="CMP005" class="mx" style="position:absolute;right:6px;top:6px" data-testid="bkw-ledger-close" aria-label="' + esc(tx('Close')) + '" title="' + esc(tx('Close')) + '">✕</button>' +
     '<div class="mhd"><div class="t">' + esc(named ? named.label : bflNamed(key, bkshAccountName(key) || key)) + '</div></div><div class="mbody" data-testid="bkw-ledger-box"><div class="tac-wrap"><div class="tac-one"></div></div><div id="bkw_wait"></div>' + bkwUsersHtml(code) + '</div>' +
     '<div class="mfoot"><button type="button" data-cbsid="CMP005" class="btn" data-testid="bkw-ledger-large">' + esc('⤢ ' + tx('Open large')) + '</button></div>';
-  pop.querySelector('.mx').onclick = () => pop.close();
-  pop.querySelector('[data-testid="bkw-ledger-large"]').onclick = (event) => bkwLedgerLarge(code, event.currentTarget);
-  pop.showModal();
-  bkTPaint(pop.querySelector('.tac-one'), code, null, 'bkw-ledger');
+  sheet.querySelector('.mx').onclick = () => sheet.close();
+  sheet.querySelector('[data-testid="bkw-ledger-large"]').onclick = (event) => bkwLedgerLarge(code, event.currentTarget);
+  sheet.showModal();
+  bkTPaint(sheet.querySelector('.tac-one'), code, null, 'bkw-ledger');
   bkwWaitPaint();
 }
 /** "Rules that post here", one line with its count that opens; nothing when there is none */
@@ -139,17 +139,17 @@ function bkwUsersHtml(code) {
 }
 /** the ledger's own popup, over the rule's (the browser stacks a later window on top) */
 function bkwLedgerSheet() {
-  let pop = document.getElementById('bkw_ledger_pop');
-  if (pop) return pop;
-  pop = document.createElement('dialog');
-  pop.id = 'bkw_ledger_pop';
-  pop.className = 'sheet wide';
-  pop.setAttribute('data-pop', 'POP224');
-  pop.addEventListener('click', (event) => { if (event.target === pop) pop.close(); });
-  pop.addEventListener('close', () => { if (!pop.open) pop.innerHTML = ''; });
+  let sheet = document.getElementById('bkw_ledger_pop');
+  if (sheet) return sheet;
+  sheet = document.createElement('dialog');
+  sheet.id = 'bkw_ledger_pop';
+  sheet.className = 'sheet wide';
+  sheet.setAttribute('data-pop', 'POP224');
+  sheet.addEventListener('click', (event) => { if (event.target === sheet) sheet.close(); });
+  sheet.addEventListener('close', () => { if (!sheet.open) sheet.innerHTML = ''; });
   const rule = document.getElementById('acc_sheet');
-  rule.parentNode.insertBefore(pop, rule); /* before the rule's: the Back button then shuts the ledger first */
-  return pop;
+  rule.parentNode.insertBefore(sheet, rule); /* before the rule's: the Back button then shuts the ledger first */
+  return sheet;
 }
 /** the large view with its chart and calendar, the Ledgers page's own */
 async function bkwLedgerLarge(code, opener) {

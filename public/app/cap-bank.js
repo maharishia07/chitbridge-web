@@ -718,11 +718,13 @@ function bankStatedOpening() {
   const worked = parsed.opening_minor == null && parsed.opening_worked_minor != null;
   return { minor: worked ? parsed.opening_worked_minor : parsed.opening_minor, worked: worked };
 }
+/** the account is not in question: the person answered, or the statement opens where the last one closed */
+const bankOpeningSettled = () => !!BANK_PAGE.openingOk || (typeof brFollowsPage === 'function' && brFollowsPage());
 /** the opening-balance question, ON THE PAGE: the statement's own opening figure against the books' balance the day before it starts (two carried figures, compared). Unanswered, Add is held. Null when they agree or one is not stated. */
 function bankOpeningFacts() {
   const stated = bankStatedOpening(),
     books = bankBooksOpening();
-  if (BANK_PAGE.openingOk || (typeof brFollowsPage === 'function' && brFollowsPage()) || stated.minor == null || books == null || Number(stated.minor) === Number(books) || (typeof bankSoExplainsOpening === 'function' && bankSoExplainsOpening(Number(stated.minor) - Number(books)))) return null; /* sum-ok: the statement file's opening (read on this device) against the books' opening, to decide whether to ask; the server does not hold the file's figure */
+  if (bankOpeningSettled() || stated.minor == null || books == null || Number(stated.minor) === Number(books) || (typeof bankSoExplainsOpening === 'function' && bankSoExplainsOpening(Number(stated.minor) - Number(books)))) return null; /* sum-ok: the statement file's opening (read on this device) against the books' opening, to decide whether to ask; the server does not hold the file's figure */
   return Object.assign({ worked: stated.worked, statement: bkbFig(stated.minor, undefined), books: bkbFig(books, undefined), apart: bkbFig(brApart(stated.minor, books), undefined) }, typeof bankOpeningOffer === 'function' && !stated.worked ? bankOpeningOffer(stated.minor, books) : {}); /* a worked-out opening is never offered as the books' opening */
 }
 /** "Choose another account": the load form opens again over the lines */

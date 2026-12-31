@@ -3,6 +3,7 @@
  * OWNS      bkwStartsPosting(out) (does a new rule start on "post it by itself") · bkwOfferPaint() (the press beside the empty box) · bkwOfferTake() · bkwNarrowOnly(kept, now) (did the change only take names out) · bkwWidenedCheck() (a posting rule that was widened asks for its amount again)
  * CALLED BY cap-bank-written-rules.js (the form) · cap-bank-rules-post.js (bkwFollow) · cap-bank-rules-try.js (on every change) · cap-bank-rules-list.js (the opened rule)
  * ⭐ NO AMOUNT IS PUT IN THE BOX FOR THE PERSON: it is pressed or typed, and Save asks for it.
+ * FLOW      the form drawn ──▶ posting chosen, the box empty ──▶ the figure offered ──▶ pressed or typed; a widening change empties it
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-finance
  * RISK      money (what may post without a person)

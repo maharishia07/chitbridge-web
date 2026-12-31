@@ -4,6 +4,7 @@
  * CALLED BY cap-bank-written-rules.js (bkwStopped)
  * ⭐ AN OFFER, NEVER BY ITSELF, and nothing is kept until Save is pressed again. ⭐ AMOUNTS NEVER CHANGE SILENTLY: other figures make a box of their own.
  * ⭐ NEVER JOINED when the two differ in ledger, tax, bank account, day, or suggest against post.
+ * FLOW      the rule being written ──▶ a kept rule with the same answer is found ──▶ asked ──▶ added as a chip or a box, or kept as its own
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-finance
  * RISK      money (which lines a rule takes)
@@ -15,9 +16,11 @@ const bkwNames = (when) => [].concat.apply([], [when].concat(when.any_of || []).
 /** a set asks one thing of the words, "has", on the description: the only kind a name is added to */
 const bkwOneName = (set) => (set.text || []).length === 1 && set.text[0].field === 'description' && set.text[0].op === 'has';
 const bkwSameAsk = (a, b) => ['amount_from', 'amount_to', 'month_total_to_minor'].every((key) => a[key] === b[key]);
+/** true when the added rule is one plain name that can stand beside the kept conditions */
+const bkwJoinable = (kept, added) => kept.match !== 'any' && added.match !== 'any' && !(added.any_of || []).length && !!bkwOneName(added);
 /** the kept conditions with the added rule's name in them: into the box that asks the same figures, else as a box of its own; null when they cannot be joined */
 function bkwJoinWhen(kept, added) {
-  if (kept.match === 'any' || added.match === 'any' || (added.any_of || []).length || !bkwOneName(added)) return null;
+  if (!bkwJoinable(kept, added)) return null;
   const sets = [kept].concat(kept.any_of || []).map((set) => Object.assign({}, set, { any_of: undefined }));
   const names = bkwNames(added), box = sets.findIndex((set) => bkwOneName(set) && bkwSameAsk(set, added));
   if (box >= 0) {

@@ -3,6 +3,7 @@
  * OWNS      cbOpenLine(id, { head, soft, body, warn, testid }) → the line (a native details element: keyboard and screen reader come with it); what a person opened stays open when the page is drawn again
  * CALLED BY bank-one-asked.js (what the statement asks) · bank-signoff-other.js (the other statements, also for bank-flow-views.js)
  * ⭐ open-box.js (CBOpenBox) is the box of an opened LIST ENTRY; this is a single line above a list, so it is not that.
+ * FLOW      a matter ──▶ one line, shut ──▶ opened by the person, kept open over a repaint
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-finance
  * RISK      ui
