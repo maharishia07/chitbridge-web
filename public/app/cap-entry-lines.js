@@ -81,7 +81,7 @@ function enShortText() {
   var debit = enSideMinor('dr', currency), credit = enSideMinor('cr', currency);
   if (!Number.isSafeInteger(debit) || !Number.isSafeInteger(credit)) return '';
   var order = CBUiMoney.amountOrder({ currency: currency, amount_minor: debit }, { currency: currency, amount_minor: credit }); /* the one comparison of two amounts: its sign says which side is short */
-  if (!order) return '';
+  if (!order) return debit ? tx('Debit and credit are equal.') : '';
   var debitShort = order < 0; /* sum-ok: the sign of the shared comparison */
   var short = CBUiMoney.wholeOp('diffWhole', debitShort ? credit : debit, debitShort ? debit : credit, currency);
   return short === null ? '' : txf(debitShort ? 'Debit is short by {amount}' : 'Credit is short by {amount}', { amount: bkMoney(short, currency) });

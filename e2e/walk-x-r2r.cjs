@@ -229,8 +229,8 @@ W.run('x-r2r', async (w) => {
     if (!AT) w.note('D1b', 'the entry that saves and its reversal', 'the server\'s today is in a closed month — run again with --at <a day in the open year> for D1a–D1c');
     {
     await w.step('D1a', 'step 1 an entry: ＋ Entry → Pay expense → Rent, cash, dated in a CLOSED month → the server refuses in words, with its fix (and nothing else)', async () => {
-      await open(page, base, 'daybook'); await page.click(T('db-add')); await page.waitForSelector(T('en-event-expense'), { timeout: 15000 });
-      await page.click(T('en-event-expense')); await page.selectOption(T('en-f-class'), 'rent'); /* every question of the kind stands on one screen */
+      await open(page, base, 'daybook'); await page.click(T('db-add')); await page.waitForSelector(T('enx-kind'), { timeout: 15000 }); /* "+ Entry" opens two lines at once; the kind is chosen from the dropdown */
+      await page.click(T('enx-kind')); await page.click(T('enx-kind-expense')); await page.selectOption(T('en-f-class'), 'rent'); /* every question of the kind stands on one screen */
       await page.waitForTimeout(800);
       if (await page.locator(T('en-f-paid_from')).count()) await page.selectOption(T('en-f-paid_from'), { index: 1 }).catch(() => {});
       await page.fill(T('en-f-amount'), '123');
