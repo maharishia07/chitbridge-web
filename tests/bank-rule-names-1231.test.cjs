@@ -9,6 +9,11 @@ const pub = (...parts) => fs.readFileSync(path.join(__dirname, '..', 'public', .
 const page = { console };
 vm.createContext(page);
 vm.runInContext(pub('app', 'cap-bank-rules-suggest.js'), page);
+const packs = { console };
+packs.window = packs;
+vm.createContext(packs);
+vm.runInContext(pub('engine', 'tax.js'), packs);
+global.CBRegulation = packs.CBRegulation; /* the engine asks for the regulation pack before it loads, as the page does */
 const phrase = require('../public/engine/bank-recon.js').phrase;
 const answer = (narration, account_name, n, last_date) => ({ narration, account_name, n, last_date });
 const names = page.bksgNames(

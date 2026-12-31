@@ -2,6 +2,7 @@
  * OWNS      cbComboPaint (draw or take away the list) · cbComboMark (the highlighted option) · cbComboKey (arrows, Enter, Escape) · cbComboPresses (a press on an option)
  * CALLED BY cap-books-ledgerpick.js (the ledger box) · cap-bank-rules-suggest.js (names while a rule's word is typed)
  * FLOW      a key or a press on the box ──▶ cbComboKey / cbComboPresses ──▶ the caller changes what is listed ──▶ cbComboPaint and cbComboMark
+ * ID        BKS032
  * CARD      14-accounting/books
  * OWNER     cb-accounting
  * RISK      ui (screen only)
