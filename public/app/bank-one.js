@@ -299,7 +299,8 @@ function bnoSignHtml() {
 function bnoSignReason(made, press) {
   if (!press.disabled || made.querySelector('[data-testid="bank-signoff-why"]')) return '';
   const open = bankStoreOpenLines();
-  return open ? txn('{n} line still to post', '{n} lines still to post', open, { n: open }) : press.title;
+  if (open) press.title = txn('{n} line still to post', '{n} lines still to post', open, { n: open }); /* the To post button says the number; the shut button says why when pointed at */
+  return open ? '' : press.title;
 }
 /** the month's More menu: add a statement, print, download */
 function bnoSignMore() {
@@ -351,13 +352,13 @@ function bnoTopHtml(todo) {
   const figures = bankFigures(), sums = bulkSums(todo.map((row) => row.item)), money = (minor) => bnoSigned(minor || 0), brs = bankPageNow().brs;
   return '<div class="bno-top" data-testid="bno-top">' + (figures ? bnoFigure('bank', tx('Bank says'), money(brs.bank_balance_minor)) + bnoFigure('books', tx('Books say'), money(brs.book_balance_minor)) + bnoAgree('gap', tx('Difference'), brs.gap_minor) : '') +
     bnoFigure('in', tx('Money in, to post'), money(sums.in)) + bnoFigure('out', tx('Money out, to post'), money(sums.total)) +
-    (figures && !bkbCount('bank') ? bnoAgree('after', tx('Difference once posted'), brs.difference_minor) : '') + '</div>'; /* the books' own unexplained figure; left out while the books hold a line the statement lacks */
+    (figures ? bnoAgree('after', tx('Difference once posted'), brs.difference_minor) : '') + '</div>'; /* the books' own unexplained figure, always: what would be left once every open line of the account is posted */
 }
 /** the lists, each with its count (In Suspense and Waiting for proof only when the month has such a line), and the box that finds a line */
 function bnoTabsHtml(todo, done, said) {
-  const tab = (id, words, count) => '<button type="button" data-cbsid="CMP005" class="btn' + (BANK_ONE.tab === id ? ' pri' : '') + '" data-bno-tab="' + id + '" data-testid="bno-tab-' + id + '" aria-pressed="' + (BANK_ONE.tab === id) + '">' + bkbE(words) + ' ' + count + '</button>';
+  const tab = (id, words, count, more) => '<button type="button" data-cbsid="CMP005" class="btn' + (BANK_ONE.tab === id ? ' pri' : '') + '" data-bno-tab="' + id + '" data-testid="bno-tab-' + id + '" aria-pressed="' + (BANK_ONE.tab === id) + '">' + bkbE(words) + ' ' + count + (more || '') + '</button>';
   const parked = done.filter(bnoParked).length, waiting = done.filter(bnoWaits).length; /* sum-ok: two counts of lines, shown on their list buttons */
-  return '<div class="bno-nav">' + tab('todo', tx('To post'), todo.length) + tab('books', tx('Posted'), done.length) +
+  return '<div class="bno-nav">' + tab('todo', tx('To post'), todo.length) + tab('books', tx('Posted'), done.length, bnoByRules(done)) +
     (parked || BANK_ONE.tab === 'sus' ? tab('sus', tx('In Suspense'), parked) : '') + (waiting || BANK_ONE.tab === 'proof' ? tab('proof', tx('Waiting for proof'), waiting) : '') +
     (!bnoNarrow() && bnoUndoAllMay() ? '<button type="button" data-cbsid="CMP005" class="btn" data-bno-undoall data-testid="bno-undo-all">' + bkbE(tx('Undo this statement')) + '</button>' : '') +
     '<div class="bno-said">' + said + '</div>' +
@@ -417,9 +418,13 @@ function bnoRuleOpen(id) {
 function bnoRowHtml(row, keys) {
   const line = bnoLineOf(row), key = row.item ? row.item.key : '', open = !!key && BANK_ONE.open === key;
   const amount = (minor) => bkbE(bnoMoney(minor));
-  const why = open ? '' : bnoRowWhy(row); /* under an open line the box says it, once */
   return '<tr class="bno-row' + (open ? ' on' : '') + '" data-bno-line="' + bkbE(key) + '" data-testid="bno-row" tabindex="0"><td>' + bkbE(bnoDay(line.date || row.date)) + '</td><td>' + bnoTickHtml(key, keys) + bkbE(line.narration || row.narration || '') + '</td><td class="r" data-side="' + bkbE(tx('In')) + '">' + amount(line.credit_minor) + '</td><td class="r" data-side="' + bkbE(tx('Out')) + '">' + amount(line.debit_minor) + '</td><td>' +
-    bnoLedgerCell(bnoLedgerWords(row)) + bnoRuleMark(row) + (why ? '<div class="bno-why" data-testid="bno-why">' + bkbE(why) + '</div>' : '') + '</td></tr>';
+    bnoLedgerCell(bnoLedgerWords(row)) + bnoRuleMark(row) + (open ? '' : bnoRowNotes(row)) + '</td></tr>';
+}
+/** what stands under a shut line: the rule that speaks for it and why it waits (under an open line the box says it, once) */
+function bnoRowNotes(row) {
+  const why = bnoRuleWait(row) || bnoRowWhy(row);
+  return bnoRuleMatch(row) + bnoRuleBy(row) + (why ? '<div class="bno-why" data-testid="bno-why">' + bkbE(why) + '</div>' : '');
 }
 /** the statement's own line of a row, as read now or as stored */
 function bnoLineOf(row) {
@@ -452,7 +457,7 @@ function bnoAgain() {
   if (BANK_ONE.host && bnoAt()) bnoDrawn(BANK_ONE.host);
 }
 /** a phone's width: the same page, its rows laid in the box's width: date and words with the amount at their right; the entry as ledger, then tax; nothing runs off the side */
-const BNO_PHONE_CSS = '@media(max-width:600px){.bno-bar{flex-wrap:wrap}.bno-bar h2{flex:1 1 0}.bno-tools{flex-basis:100%;margin:0;order:9;justify-content:flex-end}.bno-top{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.bno-top b{font-size:18px}.bno-nav input.inp{margin-left:0;width:100%}.bno-list{overflow-x:hidden}' +
+const BNO_PHONE_CSS = '@media(max-width:600px){.bno-bar{flex-wrap:wrap}.bno-bar h2{flex:1 1 calc(100% - 60px);white-space:normal;flex-wrap:wrap}.bno-bar h2>span{overflow:visible}.bno-tools{flex-basis:100%;margin:0;order:9;justify-content:flex-end}.bno-top{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.bno-top b{font-size:18px}.bno-nav input.inp{margin-left:0;width:100%}.bno-list{overflow-x:hidden}' +
   '.bno-list>table,.bno-list>table>thead,.bno-list>table>thead>tr,.bno-list>table>tbody,.bno-list>table>tbody>tr,.bno-list>table>tbody>tr:not(.bno-row)>td{display:block}.bno-list>table>thead th{display:none}.bno-list>table>thead th:nth-child(2){display:block}' +
   '#bno_host .bno-list tr.bno-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;border-top:1px solid var(--line,#eee8db)}#bno_host .bno-list tr.bno-row>td{height:auto;border:0;padding:3px 8px;white-space:normal;overflow-wrap:anywhere}#bno_host .bno-list tr.bno-row>td:nth-child(1){grid-area:1/1;font-size:13px}#bno_host .bno-list tr.bno-row>td:nth-child(2){grid-area:2/1}' +
   '#bno_host .bno-list tr.bno-row>td.r{grid-area:1/2/3/3;white-space:nowrap;align-content:center}#bno_host .bno-list tr.bno-row>td:empty{display:none}#bno_host .bno-list tr.bno-row>td:nth-child(5){grid-area:3/1/4/3}' +
@@ -471,7 +476,7 @@ function bnoStyle() {
     '.bno-supplier{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}.bno-supplier input{width:200px}.bno-supplier p{margin:0;flex-basis:100%}' +
     '.bno-ledger{display:flex;gap:8px;align-items:center}.bno-ledger .bno-pick{flex:1;min-width:0}.bno-ledger .bno-pick .cbtr>span{flex:1;min-width:0}.bno-ledger .bno-pick .cbl-tbtn{width:100%;text-align:start}' +
     'body.bno-page #title_act [onclick^="bankTraverseAnswer"],body.bno-page #title_act [title^="Answer the"]{display:none!important}.bno-on>:not(#bno_host){display:none!important}.bno-h{font-size:20px;margin:0 0 8px}.bno-h small{font-size:14px;font-weight:400}.bno-top{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:10px}.bno-top div{display:grid}.bno-top span{font-size:14px}.bno-top b{font-size:22px;font-variant-numeric:tabular-nums}.bno-g{color:var(--green,#16693f)}.bno-x{color:var(--red,#c4562f)}.bno-why{color:var(--warn,#8f3a12)}' +
-    '.bno-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.bno-nav input.inp{margin-left:auto;width:220px}@media(min-width:601px){.bno-nav{flex-wrap:nowrap}.bno-nav>button{white-space:nowrap;flex:none}.bno-nav input.inp{flex:0 1 220px;min-width:110px}.bno-nav .bno-said{flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}.bno-said{flex:1 1 160px;min-width:0;align-self:center}.bno-said .pe-note{display:inline;margin:0;padding:0;border:0;background:none}.bno-said .pe-note+.pe-note::before{content:" · "}.bno-keep{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}#bno_host .bno-keep label{display:flex;flex-direction:row;gap:8px;align-items:center;margin:0}#bno_host :is(.bno-box,.bno-tk) input[type=checkbox]{width:auto;min-height:0;margin:0;accent-color:var(--accent,#1f5f5b)}#bno_host .bno-list>table{border-collapse:separate;border-spacing:0}/* joined borders would square the lower corners of the open box */.bno-list{overflow:auto;flex:1;min-height:0}#bno_host{display:flex;flex-direction:column}#bno_host>*{flex:none}#bno_host>button{align-self:flex-start}#bno_host>.bno-list{flex:1}.bno-list thead th{position:sticky;top:0;background:var(--paper,#faf8f4);z-index:1}.bno-list table{width:100%;border-collapse:collapse}.bno-list th{text-align:left;font-size:13px;padding:8px}.bno-list td{padding:8px;border-top:1px solid var(--line,#eee8db);vertical-align:top}.bno-list .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bno-row{cursor:pointer}.bno-why{font-size:14px;font-weight:400}' +
+    '.bno-nav{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.bno-nav input.inp{margin-left:auto;width:220px}@media(min-width:601px){.bno-nav{flex-wrap:nowrap}.bno-nav>button{white-space:nowrap;flex:none}.bno-nav input.inp{flex:0 1 220px;min-width:110px}.bno-nav .bno-said{flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}.bno-said{flex:1 1 160px;min-width:0;align-self:center}.bno-said .pe-note{display:inline;margin:0;padding:0;border:0;background:none}.bno-said .pe-note+.pe-note::before{content:" · "}.bno-keep{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}#bno_host .bno-keep label{display:flex;flex-direction:row;gap:8px;align-items:center;margin:0}#bno_host :is(.bno-box,.bno-tk) input[type=checkbox]{width:auto;min-height:0;margin:0;accent-color:var(--accent,#1f5f5b)}#bno_host .bno-list>table{border-collapse:separate;border-spacing:0}/* joined borders would square the lower corners of the open box */.bno-list{overflow:auto;flex:1;min-height:0}#bno_host{display:flex;flex-direction:column}#bno_host>*{flex:none}#bno_host>button{align-self:flex-start}#bno_host>.bno-list{flex:1}.bno-list thead th{position:sticky;top:0;background:var(--paper,#faf8f4);z-index:1}.bno-list table{width:100%;border-collapse:collapse}.bno-list th{text-align:left;font-size:13px;padding:8px}.bno-list td{padding:8px;border-top:1px solid var(--line,#eee8db);vertical-align:top}.bno-list .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bno-row{cursor:pointer}.bno-why{font-size:14px;font-weight:400}' +
     '.bno-tk{display:inline-block;width:24px}.bno-tk input{margin:0;vertical-align:middle}.bno-ticked{display:flex;gap:10px;align-items:center;font-weight:600;font-size:14px}.bno-ticked>span{min-width:0;overflow:hidden;text-overflow:ellipsis}.bno-ticked>button{flex:none}#bno_print{display:none}@media print{body.brs-printing #bno_print{display:block}}#bk_body #bno_host :is(td,div) button.bno-mark{min-height:0;height:auto;padding:0;border:0;background:none;color:var(--accent);font-size:12px;font-weight:600;text-decoration:underline;cursor:pointer}' +
     '.bno-box{width:100%;box-sizing:border-box}.bno-box table{width:100%}.bno-box th,.bno-box td{padding:4px 8px}.bno-box thead th{position:static}.bno-box select{max-width:100%}.bno-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}.bno-post{background:var(--ok,#17694a);border-color:var(--ok,#17694a);color:var(--bno-post-ink)}:root{--bno-post-ink:#fff;--bno-off:#c9c6bd;--bno-off-ink:#55524a}.bno-box .bno-post[disabled]{background:var(--bno-off)!important;border-color:var(--bno-off)!important;color:var(--bno-off-ink)!important;opacity:.65;cursor:not-allowed}' + BNO_PHONE_CSS;
   document.head.appendChild(style);

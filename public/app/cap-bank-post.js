@@ -74,19 +74,19 @@
     var rated = (event.by_rate || [])[0];
     return rated && rated.rate > 0 && item.tax && item.tax.tax_minor > 0 ? String(rated.rate) : null;
   }
-  function salesReturnBodyOf(item, event) {
-    var body = { kind: SALES_RETURN, party_id: event.party, amount: event.refund && event.refund.bank, date: event.date, narration: event.narration, client_ref: item.ref },
+  function salesReturnBodyOf(item, event, modeOf) {
+    var body = { kind: SALES_RETURN, party_id: event.party, amount: event.refund && event.refund.bank, date: event.date, narration: event.narration, client_ref: item.ref, paid_from: 'bank' }, /* FIN-222: the account the statement is, never always the main bank */
       saleRef = saleRefOf(item),
       rate = saleRef ? null : rateGivenBack(item, event);
     if (saleRef) body.against_ref = saleRef;
     if (rate) body.tax_rate = rate;
     if (item.moveTo) body.if_locked = 'next_open';
-    return body;
+    return modeOf ? modeOf(body) : body;
   }
   /** the body POST /events takes for this line: the sales return's own, else the common one */
   function entryBodyOf(item, partyId, modeOf) {
     var event = item.event || {};
-    return event.type === 'return' && event.refund ? salesReturnBodyOf(item, event) : bodyOf(item, partyId, modeOf);
+    return event.type === 'return' && event.refund ? salesReturnBodyOf(item, event, modeOf) : bodyOf(item, partyId, modeOf);
   }
   /** the kind an engine proposal posts as: the owner's drawings answer is the engine's manual event flagged drawings (bank-entry whatIsThis), posted as the api's drawings kind; every other event is its own type */
   function typeOf(event) { var owners = event && event.type === 'manual' && (event.drawings ? 'drawings' : event.capital && 'capital'); return owners || (event && event.type); }

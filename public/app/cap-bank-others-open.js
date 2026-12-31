@@ -1,0 +1,110 @@
+/* app/cap-bank-others-open.js — WHAT THE ACCOUNT'S OTHER STATEMENTS EXPLAIN, for the one reconciliation of the statement on the page (the owner, 31 Dec 2026: "429.90 unexplained" where nothing was).
+ * ID        BKS014
+ * OWNS      bankOthersSides(ledger, stmt, others, upTo) (pure: what the ONE reconciliation is given) · bankOthers() (the other files, read once, then drawn again) · bankOthersHead(files) (the words of the one line that opens them)
+ * CALLED BY cap-bank.js bankBrs · cap-bank-store.js (the sentence under Sign off)
+ * FLOW      the other kept files with lines to answer ──▶ read by the ONE reader, paired by the ONE pairing ──▶ their open lines are bank lines the books lack; an entry posted from their lines is ON the bank, not outstanding
+ * ⭐ NOTHING IS SUMMED HERE: the lines go to CBBankRecon.brs. Each other file is matched as the page matches its own (CBBankRecon.explain, the kept answers), so a line already in the books by hand is not counted twice. A file that cannot be read adds nothing.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * OWNER     cb-finance
+ * RISK      money (the difference a sign-off is held on)
+ */
+'use strict';
+const BANK_OTHERS = { key: '', files: [], elsewhere: new Set(), complete: false, said: '' };
+/** the books' lines still outstanding and the bank lines still to post, for one day: an entry made from another statement's line is not outstanding; each other statement is matched over what is left, and its open lines are still to post */
+function bankOthersSides(ledger, stmt, others, upTo) {
+  const by = (line) => String(line.date).slice(0, 10) <= upTo;
+  const here = (item) => !others.elsewhere.has(String(item.entry_no));
+  const left = (ledger || []).filter((item) => by(item) && here(item));
+  let pool = left.concat((others.books || []).filter(here)); /* their own days' entries too: a line entered by hand before this statement's days is in the books */
+  const open = new Map(); /* each line once, however many files hold it */
+  (others.complete ? others.files : []).forEach((file) => {
+    const said = others.match(file, pool);
+    said.open.forEach((line) => open.set(line.ref_key, line));
+    pool = said.left;
+  });
+  const free = new Set(pool.map((item) => item.id));
+  return { unmatched_ledger: others.complete ? left.filter((item) => free.has(item.id)) : left, unmatched_stmt: (stmt || []).concat(Array.from(open.values()).filter(by)) };
+}
+/** one other file over the entries still outstanding, matched as the page matches its own statement → { open: its lines not in the books, left: the entries it does not hold } */
+function bankOthersMatch(file, ledger) {
+  const kept = bankAnsweredPage(file.lines, file.pairing);
+  const explained = CBBankRecon.explain(file.lines, ledger, [], { window_days: 3, bank_account: bkwAccount(), line_refs: kept.line_refs, posted: kept.posted, country: bkbCountry() });
+  const lists = bankAnsweredLists(explained, file.lines, ledger, kept.answered, BANK_PAGE.to);
+  const open = lists.unmatched_stmt.filter((line) => !kept.posted[kept.line_refs[line.i]]).map((line) => Object.assign({ ref_key: kept.line_refs[line.i] }, line));
+  return { open, left: lists.unmatched_ledger };
+}
+/** the entries the books made from lines that are not this statement's (the same rule the matcher pairs by) */
+function bankOthersElsewhere(pairing) {
+  const own = new Set(pairing.line_refs || []);
+  return new Set(Object.keys(pairing.posted || {}).filter((ref) => !own.has(ref)).map((ref) => String(pairing.posted[ref])));
+}
+/** the account's other kept files that still hold lines (never counted: they are read to find out) */
+function bankOthersFiles() {
+  const account = typeof bkhAccountByCode === 'function' ? bkhAccountByCode(BANK_PAGE.acct) : null, data = typeof BKST !== 'undefined' && BKST ? BKST.data : null;
+  if (!account || !data) return [];
+  const shown = typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : '', parsed = BANK_PAGE.parsed, period = bkstPeriod(parsed) || {};
+  const own = (file) => file.id === shown || (file.period_from === period.from && file.period_to === period.to && file.closing_minor === parsed.closing_minor); /* sum-ok: is this the same file: two carried figures compared, nothing shown */
+  return bkhKept(data).filter((file) => file.account_id === account.account_id && !own(file) && file.open_lines !== 0);
+}
+/** one file's lines, by the one reader and the one pairing; null when it cannot be read */
+async function bankOthersRead(file) {
+  try {
+    const res = await bkstFetchFile(file.id, 'read');
+    if (!res.ok) return null;
+    const read = CBBankPreviewCheck.parse(CBBankRecon, await res.text(), { format: 'auto', preset: blPresetFor(BANK_PAGE, BKST.data, BANK_PAGE.acct), mapping: blMappingFor(BANK_PAGE, BKST.data, BANK_PAGE.acct), country: bkbCountry() });
+    return read && read.ok ? { id: file.id, lines: read.lines, pairing: bkshPairing(read.lines) } : null;
+  } catch (failure) {
+    bkQuiet('bank-others', failure);
+    return null;
+  }
+}
+/** the books' lines of the other statements' days that the page's own read does not hold; null when they cannot be read, and the page says so (`said`) */
+async function bankOthersBooks(files, key) {
+  const from = files.map((file) => String(file.period_from).slice(0, 7) + '-01').sort()[0], to = String(BANK_PAGE.to || '').slice(0, 10);
+  try {
+    const reply = await bankSoLedger(BANK_PAGE.acct, { from, to }, from, to);
+    const held = new Set((BANK_PAGE.ledger || []).map((item) => item.entry_id));
+    return bankLedgerLines(reply).filter((item) => !held.has(item.entry_id));
+  } catch (failure) {
+    if (BANK_OTHERS.key === key) BANK_OTHERS.said = cbRefusalSaid(failure, tx('The books figure for the statement dates could not be read. Open the Bank page again.'));
+    return null;
+  }
+}
+/** the other files read, then the difference and the page said again */
+async function bankOthersLoad(key, files) {
+  const read = [];
+  for (const file of files) read.push(await bankOthersRead(file));
+  const books = await bankOthersBooks(files, key);
+  if (BANK_OTHERS.key !== key) return; /* another statement is on the page by now */
+  Object.assign(BANK_OTHERS, { files: read.filter(Boolean), books: books || [], complete: read.every(Boolean) && !!books });
+  bankBrs();
+  bankPaint();
+}
+/** what the other statements explain, for the statement on the page */
+function bankOthers() {
+  if (typeof bkshPairing !== 'function' || !BANK_PAGE.parsed) return { files: [], elsewhere: new Set(), complete: false };
+  const pairing = bkshPairing(BANK_PAGE.parsed.lines);
+  BANK_OTHERS.elsewhere = bankOthersElsewhere(pairing);
+  BANK_OTHERS.match = bankOthersMatch;
+  const files = bankOthersFiles(), key = [BANK_PAGE.acct, typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : '', files.map((file) => [file.id, file.open_lines].join(':')).join(), Object.keys(pairing.posted || {}).length].join('|');
+  if (key !== BANK_OTHERS.key) {
+    Object.assign(BANK_OTHERS, { key, files: [], books: [], complete: !files.length, said: '' });
+    if (files.length) bankOthersLoad(key, files);
+  }
+  return BANK_OTHERS;
+}
+/** true when the other statements' lines are the whole difference, and every one of them is among the statements the line lists */
+function bankOthersExplainAll(files) {
+  const whole = typeof BANK_PAGE !== 'undefined' && BANK_OTHERS.complete && BANK_PAGE.brs && BANK_PAGE.brsAlone;
+  if (!whole || BANK_PAGE.brs.difference_minor !== 0 || !BANK_PAGE.brsAlone.difference_minor) return false; /* sum-ok: the engine's own two differences read as they are, to choose the words */
+  const listed = new Set(files.map((file) => file.id));
+  return BANK_OTHERS.files.every((file) => listed.has(file.id));
+}
+/** the words of the one line that opens the other statements: the figure that is on them, when nothing else is apart; that they could not be read; else '' (the line then counts them) */
+function bankOthersHead(files) {
+  if (BANK_OTHERS.said) return BANK_OTHERS.said;
+  if (!bankOthersExplainAll(files)) return '';
+  const amount = bkbFig(BANK_PAGE.brsAlone.difference_minor, undefined); /* the engine's own difference without them */
+  return txn('{amount} is on the other statement', '{amount} is on the {n} other statements', files.length, { amount, n: files.length });
+}
+if (typeof module !== 'undefined') module.exports = { bankOthersSides, bankOthersElsewhere };

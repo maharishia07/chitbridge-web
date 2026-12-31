@@ -159,6 +159,6 @@ quiet = false;
 console.log('  ✓ the guard bites: an invented file and an invented function are named; a wrong meaning (T1-INV) is named');
 
 const rows = MAP.flows.reduce((n, f) => n + f.steps.length, 0);
-console.log('  ' + rows + ' steps · ' + checked + ' files/routes checked' + (shapeOnly ? ' · ' + shapeOnly + ' api/engines refs by shape only (sibling repo not beside this one)' : ''));
+console.log('  ' + rows + ' steps · ' + checked + ' files/routes checked' + (shapeOnly ? ' · ' + shapeOnly + ' api/engines refs NOT CHECKED, shape only (sibling repo not beside this one)' : ''));
 console.log('\n' + (bad ? '✗ ' + bad + ' FAILED — the process map no longer matches the code\n' : '✓ the process map matches the code\n'));
 process.exit(bad ? 1 : 0);

@@ -21,7 +21,8 @@ const sandbox = vm.createContext({
 });
 vm.runInContext(liftFns('public/app/helpers.js', ['shopDay']), sandbox); /* the page's own day writer, not a copy of it */
 vm.runInContext(liftFns('public/app/cap-books-overview.js', ['ovOwesEarlier', 'ovOwedPart', 'ovOwedParts']), sandbox);
-vm.runInContext(liftFns('public/app/cap-period-close.js', ['peReturnToPay', 'peToPayParts', 'peToPayWords', 'peToPayCopyLines']), sandbox);
+vm.runInContext(liftFns('public/app/cap-period-close.js', ['peReturnToPay', 'peToPayParts', 'peToPayWords', 'peToPayCopyLines', 'peReturnClosedCard']), sandbox);
+sandbox.bkDate = (day) => day; /* the closed card's day writer: the day itself is enough here */
 
 /* the api's answers for the one shop */
 const taxLine = { payable_minor: 161600, owed_total_minor: 394600, period_label: 'FY27 Q2 (Oct–Dec 2026)', due_date: '2027-02-28', form: 'BAS', short: 'BAS', net_minor: 61600, gst_minor: 61600,
@@ -74,6 +75,11 @@ it('a return with one figure (NZ, AE, India: no total_payable_minor) keeps its h
   const withheld = { currency: 'AUD', net_minor: -38400, payable_minor: 0, payg_payable_minor: 100000, total_payable_minor: 100000 };
   assert.strictEqual(sandbox.peReturnToPay(withheld).minor, 100000, 'PAYG is still to pay; the GST refund is said beside it, never taken off');
   assert.strictEqual(sandbox.peToPayWords(withheld, money), 'GST A$0.00 + PAYG withheld A$1,000.00 · GST refund due A$384.00');
+});
+it('ACC-626: a closed, paid quarter with another quarter owing says the server total for all periods, and nothing when the server sends none', () => {
+  const card = (state) => sandbox.peReturnClosedCard({ currency: 'AUD', period: { label: 'Q1' }, closed_state: Object.assign({ closed: true, paid_minor: 83000, paid_on: '2026-12-25', still_to_pay_minor: 0 }, state) });
+  assert.ok(card({ still_all_periods_minor: 161600 }).includes('A$1,616.00 still to pay for all periods'));
+  assert.ok(!card({}).includes('for all periods'));
 });
 it('guard: the pages add nothing: no sum of the parts in either painter (the totals are the api keys owed_total_minor, total_payable_minor, still_total_minor)', () => {
   const text = liftFns('public/app/cap-books-overview.js', ['ovOwesEarlier', 'ovOwedPart', 'ovOwedParts']) + liftFns('public/app/cap-period-close.js', ['peReturnToPay', 'peToPayParts', 'peToPayWords']);

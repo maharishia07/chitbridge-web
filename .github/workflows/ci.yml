@@ -1457,6 +1457,9 @@ jobs:
             tests/bank-one-press-1231.test.cjs \
             tests/books-ledger-order-1231.test.cjs \
             tests/unsaved-back-after-answer-1231.test.cjs \
+            tests/bank-follows-on-1231.test.cjs \
+            tests/bank-others-open-1231.test.cjs \
+            tests/bank-rules-box-counts-1231.test.cjs \
             ; do
             node "$f" > /tmp/enrol.out 2>&1 || { echo "::error::$f failed"; tail -15 /tmp/enrol.out; fail=1; continue; }
             chk=e2e/guard-silent-fail.cjs; node "$chk" /tmp/enrol.out || { echo "::error::$f"; fail=1; }

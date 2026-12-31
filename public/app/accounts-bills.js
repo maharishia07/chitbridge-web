@@ -110,6 +110,7 @@ function accBillNext(chit) {
   const rows = [
     chit.manual_subject || chit.auto_subject ? [tx('Subject'), esc(chit.manual_subject || chit.auto_subject)] : null,
     by ? [tx('By'), esc(by)] : null,
+    (chit.bill_nos || []).length > 1 ? [tx('Bill no'), esc(chit.bill_nos.join(', '))] : null,
     bill.at ? [tx('Step on'), esc(bkDate(bill.at))] : null
   ].filter(Boolean);
   return (
@@ -126,10 +127,18 @@ function accBillNext(chit) {
 function billChitList(rows) {
   return Array.isArray(rows) ? rows : (rows && (rows.chits || rows.rows || rows.data)) || [];
 }
+/** the numbers of a books row: the party's open bills as the api says them (bill_nos), less those a chit row of the same party already shows; one reads as it is, several as "CB-120 and 2 more" (the opened row lists them all) */
+function accBillBookNumbers(party, list) {
+  const name = String(party.name || '').trim().toLowerCase(),
+    mine = (chit) => ((chit.bill || {}).party_id ? String(chit.bill.party_id) === String(party.party_id) : String(chit.counterparty_name || '').trim().toLowerCase() === name),
+    shown = new Set(list.filter(mine).map((chit) => chit.bill_no)),
+    numbers = (party.bill_nos || []).filter((number) => !shown.has(number));
+  return { bill_nos: numbers, bill_no: numbers.length > 1 ? numbers[0] + ' ' + txf('and {n} more', { n: numbers.length - 1 }) : numbers[0] || '' };
+}
 /** accBillsFromBooks(folder, list) → E19: the books' own dues beside the chit rows, so the Bills list shows both sides - a party the books owe (or are owed) that holds no open chit is a row of its own ("In your books"); nothing is added up from chits */
 async function accBillsFromBooks(folder, list) {
   const supplierSide = folder.code === 'B-2100',
-    owed = await bkDuesPages((more) => api('booksDues', { query: Object.assign({ side: supplierSide ? 'supplier' : 'customer' }, more) })).catch((failure) => {
+    owed = await bkDuesPages((more) => api('booksDues', { query: Object.assign({ side: supplierSide ? 'supplier' : 'customer', bill_nos: '1' }, more) })).catch((failure) => {
       if (typeof cbQuiet === 'function') cbQuiet('accounts: the books dues were not read, the chit rows stand alone', failure);
       return null;
     }),
@@ -145,7 +154,7 @@ async function accBillsFromBooks(folder, list) {
     }),
     bookRows = dueParties
       .filter((p) => (uncovered.has(String(p.party_id)) ? uncovered.get(String(p.party_id)) > 0 : !haveChit.has(String(p.name || '').trim().toLowerCase())))
-      .map((p) => ({ chit_id: 'books-' + p.party_id, books: true, counterparty_name: p.name, currency: owed.currency, value: CBUiMoney.minorToMajor(uncovered.has(String(p.party_id)) ? uncovered.get(String(p.party_id)) : Math.abs(Number(p.balance_minor)), owed.currency), created_at: p.oldest_due, bill: { label: supplierSide && Number(p.balance_minor) > 0 ? tx('Supplier credit in your books') : !supplierSide && Number(p.balance_minor) < 0 ? tx('Customer credit in your books') : tx('In your books') } })),
+      .map((p) => Object.assign(accBillBookNumbers(p, list), { chit_id: 'books-' + p.party_id, books: true, counterparty_name: p.name, currency: owed.currency, value: CBUiMoney.minorToMajor(uncovered.has(String(p.party_id)) ? uncovered.get(String(p.party_id)) : Math.abs(Number(p.balance_minor)), owed.currency), created_at: p.oldest_due, bill: { label: supplierSide && Number(p.balance_minor) > 0 ? tx('Supplier credit in your books') : !supplierSide && Number(p.balance_minor) < 0 ? tx('Customer credit in your books') : tx('In your books') } })),
     rowsAll = list.concat(bookRows),
     /* BF-F-01: the sentence is the api's total_minor read by its sign (bkDuesWords, the one wording Payables shares) - never abs() */
     booksWords = dueParties.length ? bkDuesWords(supplierSide ? 'supplier' : 'customer', owed.total_minor, owed.currency) : '',
@@ -235,7 +244,7 @@ function accBillList(rowsAll, booksSide) {
     defaultCols: ['who', 'no', 'amount', 'date', 'step'],
     /* a bill's row opens its sheet; its caret opens who took it and when */
     onOpen: (c) => (c.books ? undefined : openChitSheet(c.chit_id)),
-    search: (c) => [c.counterparty_name, c.bill_no, c.manual_subject, c.auto_subject, (c.bill || {}).label, c.value].join(' '),
+    search: (c) => [c.counterparty_name, c.bill_no, ...(c.bill_nos || []), c.manual_subject, c.auto_subject, (c.bill || {}).label, c.value].join(' '),
     sorts: accBillSorts(),
     next: accBillNext,
     empty: accBillEmpty(booksSide)

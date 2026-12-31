@@ -27,21 +27,17 @@ function bkwLimitBox(minor) {
 }
 /** the minor units of a typed amount, 0 when it is none (bkwMinorOf, cap-bank-rules-when) */
 const bkwTyped = (text) => bkwMinorOf(text) || 0;
-/** the rule's own "Amount is up to", when it has one (what is on the screen first, else what is held) */
+/** the highest amount the rule takes at all; 0 when one of its boxes sets none */
 function bkwRuleUpTo() {
-  const at = (WRITTEN.conds || []).findIndex((cond) => cond.what === 'amount' && cond.how === 'to');
-  return at < 0 ? 0 : bkwTyped(bkwField('bkw_value' + (at + 1)) || WRITTEN.conds[at].v || '');
-}
-/** what the typed limit will do, in one sentence */
-function bkwUpWords(limit, ruleUpTo) {
-  if (!(limit > 0)) return tx('Type the highest amount.');
-  if (ruleUpTo > 0 && limit > ruleUpTo) return txf('The rule only takes payments up to {amount}, so nothing above that reaches it.', { amount: bkMoney(ruleUpTo, bkCur()) });
-  return txf('Up to {amount} it posts by itself. Above that, it waits for you.', { amount: bkMoney(limit, bkCur()) });
+  const upTos = bkwBoxUpTos();
+  return upTos.every((most) => most > 0) ? Math.max(...upTos) : 0;
 }
 /** the line under the choice follows what is typed */
 function bkwFollow() {
-  const line = document.getElementById('bkw_upline');
-  if (line) line.textContent = bkwUpWords(bkwTyped(bkwField('bkw_limit')), bkwRuleUpTo());
+  const line = document.getElementById('bkw_upline'), limit = bkwTyped(bkwField('bkw_limit'));
+  if (line) line.textContent = bkwUpSaid(limit);
+  bkwOfferOut(limit);
+  bkwOfferPaint();
 }
 /** leaving the box: a figure that reads is written grouped, with its places */
 function bkwTidy(box) {
@@ -52,14 +48,8 @@ function bkwTidy(box) {
 function bkwAuto() {
   const on = bkwField('bkw_auto') === 'post';
   ['bkw_upto', 'bkw_upline'].forEach((id) => { const node = document.getElementById(id); if (node) node.hidden = !on; });
-  if (on) bkwTakeRuleUpTo();
   bkwFollow();
   bkwCount();
-}
-/** an empty box takes the rule's own "Amount is up to" */
-function bkwTakeRuleUpTo() {
-  const box = document.getElementById('bkw_limit'), most = bkwRuleUpTo();
-  if (box && !box.value && most) box.value = bkwMajorOf(most);
 }
 /** Save pressed with no amount: said on the line under the box, the cursor put in it */
 function bkwNoLimit() {
@@ -106,18 +96,34 @@ async function bkrpReadAgain() {
     BANK_PAGE.rules = (await bkrLoad()) || null;
     bankExplain();
     bankBrs();
-    bankPaint();
+    await bkrpSheetAgain(); /* lines, tiles, tabs, picker and balance from one read again */
+    return true;
   } catch (failure) {
     toast(cbRefusalSaid(failure, bkbLedgerUnread()));
+    return false;
   }
+}
+/** the sheet's answers and the kept statements' counts read again after a post; answers a person had given go back on the lines that remain */
+async function bkrpSheetAgain() {
+  if (typeof BKSH !== 'undefined' && BKSH.ctl) {
+    BKSH.carried = BKSH.ctl.carry ? BKSH.ctl.carry() : null;
+    BKSH.ctl = null;
+  }
+  if (typeof bankStmtLoad === 'function') await bankStmtLoad();
+  bankPaint();
+  if (typeof bkshPrime !== 'function') return;
+  BANK_PAGE.primed = bkshPrime().then(() => bankPaint());
+  await BANK_PAGE.primed;
+  if (typeof bhtPlace === 'function' && bhtPlace().acct) bankHomeShow(); /* the account's own page draws its tabs from these lines */
 }
 /** may anything post by itself here: not for the read-only seat, only where the book posts and one rule is switched on */
 const bkrpAnyPosts = () => !bkbReadOnly() && !!BANK_RULES.posting && (BANK_RULES.conditions || []).some((rule) => rule.posts && rule.on);
 /** the most lines one call may carry (the server refuses more) */
-const BKRP_CALL = 200;
+const BKRP_CALL = 25; /* small calls, so the step can count: "40 of 200" */
 /** the lines to the server, a call at a time, until one is refused → { posted, waits, sent, refused } */
 async function bkrpSend(lines, refs) {
   const done = { posted: [], waits: [], sent: 0, refused: null };
+  BANK_PAGE.rulesSent = null;
   for (let at = 0; at < lines.length; at += BKRP_CALL) {
     const part = lines.slice(at, at + BKRP_CALL);
     try {
@@ -130,6 +136,8 @@ async function bkrpSend(lines, refs) {
       break;
     }
     done.sent += part.length;
+    BANK_PAGE.rulesSent = { done: done.sent, of: lines.length };
+    if (typeof bkaSaidAgain === 'function') bkaSaidAgain();
   }
   return done;
 }
@@ -140,8 +148,29 @@ async function bkrpRun() {
   const lines = bkrpLines(pairing);
   if (!lines.length) return;
   const done = await bkrpSend(lines, pairing.line_refs.filter(Boolean).slice(0, 2000));
-  if (done.posted.length) await bkrpReadAgain();
-  bkrpSay(done, lines);
+  bkrpKeepRun(done);
+  await bkrpShowRun(done, lines);
+  return done;
+}
+/** what this statement's runs posted, kept for the names on the lines: a later run over the same statement posts nothing more */
+function bkrpKeepRun(done) {
+  const key = typeof bkshKey === 'function' ? bkshKey() : '', kept = BANK_PAGE.ruleRun;
+  const earlier = kept && key && kept.key === key ? kept.posted : [];
+  BANK_PAGE.ruleRun = { key, posted: earlier.concat(done.posted), waits: done.waits };
+}
+/** the one-screen page reads what was posted again */
+function bkrpPageAgain() {
+  if (typeof bnoAt === 'function' && bnoAt()) { BANK_ONE.postedKey = ''; bnoAgain(); }
+}
+/** after the calls: the page read again, the counts, the box */
+async function bkrpShowRun(done, lines) {
+  const fresh = done.posted.length ? await bkrpReadAgain() : true;
+  done.unread = fresh ? '' : tx('Your rules posted, and the page could not be read again: reload it to see the lines and the balance as they are now.');
+  const adding = typeof BANK_ADD !== 'undefined' && !!BANK_ADD.on, onPage = typeof bnoAt === 'function' && !!bnoAt();
+  if (!adding && !onPage) bkrpSay(done, lines); /* the older page's own note; the one-screen page says it on each line, never where nobody sees it */
+  done.counts = await bkrsCounts(done);
+  bkrpPageAgain();
+  if (done.posted.length || done.refused) await bkrsShow(done, lines, done.counts, adding ? bankAddDone : null);
 }
 
 /* what the rules posted: one page of the server's record, under the figures of the rules page */

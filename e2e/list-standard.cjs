@@ -92,6 +92,8 @@ const DEBT = {
   'app/books-bank-over.js::tableHTML': 'bank money compared',
   /* the same row and the same end date, 31 Jan 2027: rows open in the shared box, rules are dragged into their order */
   'app/bank-transfers-page.js::bxtDraw': 'Transfers between own accounts', 'app/cap-bank-rules-list.js::bkpRowsHtml': 'Bank rules',
+  /* Athi's yes of 31 Dec 2026, the same end date, 31 Jan 2027 */
+  'app/cap-bank-rules-said.js::bkrsHtml': 'Bank rules: what the rules posted from one statement',
 };
 
 /* ── the scan ── */

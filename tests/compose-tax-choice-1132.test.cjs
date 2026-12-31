@@ -38,7 +38,7 @@ step('the minted line carries the choice and the choice is read at Add', () => {
 });
 step('GST-free typed line posts 0 GST: the api engine on the exact line Compose sends', () => {
   const apiDir = process.env.CB_API_DIR || path.join(ROOT, '..', 'chitbridge-api');
-  if (!fs.existsSync(path.join(apiDir, 'lib', 'tax-lines.js'))) { console.log('   (api checkout not beside this repo: engine step skipped here, api PR #1400 test holds it)'); return; }
+  if (!fs.existsSync(path.join(apiDir, 'lib', 'tax-lines.js'))) { console.log('   NOT CHECKED (api checkout not beside this repo): the engine step; api PR #1400 test holds it)'); return; }
   process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret'; process.env.NODE_ENV = 'test';
   const TL = require(path.join(apiDir, 'lib', 'tax-lines.js'));
   const seller = { Country: 'AU', LglNm: 'S', RegType: 'regular', Gstin: '12345679016' };

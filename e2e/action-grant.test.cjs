@@ -71,7 +71,7 @@ const OWNER_WORDS = 'Only the owner may do this.', MEMBER_WORDS = 'Only the owne
     const cells = (key) => { const line = matrix.split('\n').find((l) => l.startsWith('| `' + key + '` |')); return line ? line.split('|').map((x) => x.trim()) : null; };
     const bad = KEYS.filter((k) => !k.includes('/api/')).filter((k) => { const row = cells(k); if (!row) return true; return (row[3] === 'yes') !== owner[k].ok || (row[4] === 'yes') !== S2[k].ok; });
     check(bad.length === 0, 'the owner and accountant seats above equal the api SEAT-MATRIX cells for every books key' + (bad.length ? ' (differ: ' + bad.join(', ') + ')' : ''));
-  } else console.log('  skip SEAT-MATRIX comparison: no api checkout beside this one');
+  } else console.log('  --  NOT CHECKED: the SEAT-MATRIX comparison, no api checkout beside this one');
 
   /* 2b. a refused write drops the answer (it can not stay live for 5 minutes), and a change of seat or acting books never serves the old seat's answer */
   CBMay.reset();

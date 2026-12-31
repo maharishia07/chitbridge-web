@@ -31,9 +31,12 @@ function bkwAccountInto(when, cond) {
   if (cond.v) when.account = cond.v;
 }
 const BKW_INTO = { account: bkwAccountInto, amount: bkwAmountInto, day: bkwDayInto, month: bkwMonthInto }; /* a named function: an arrow under the key took the name of one elsewhere, and the unsaved check lost two forms by it */
+/** the words typed, commas between several; a word in "double quotes" keeps its comma */
+const bkwSplitWords = (text) => (String(text || '').match(/"[^"]*"|[^,]+/g) || []).map((one) => one.trim().replace(/^"(.*)"$/, '$1').trim()).filter(Boolean);
+const bkwJoinWords = (words) => words.map((word) => (word.includes(',') ? '"' + word + '"' : word)).join(', ');
 /** the words typed, commas between several: one is `value`, more are `values` (any of them) */
 function bkwTextTest(cond) {
-  const words = String(cond.v).split(',').map((one) => one.trim()).filter(Boolean);
+  const words = bkwSplitWords(cond.v);
   return words.length > 1 ? { field: cond.what, op: cond.how, values: words } : { field: cond.what, op: cond.how, value: words[0] || '' };
 }
 /** one set's own conditions: words, amount, month total */
@@ -66,10 +69,12 @@ function bkwWider(when) {
 }
 /** true when the engine on this page cannot yet say which lines such a rule fits (it knows `blockOf` once it reads the wider parts) */
 const bkwUncounted = (when) => !CBBankReconMatch.blockOf && Object.values(bkwWider(when)).some(Boolean);
+/** in a sentence a kind is said in one or two words; the menu says it in full */
+const bkwSaidHow = (op) => ({ has: tx('has'), not: tx('has not') })[op] || bkwTextHows().filter((one) => one[0] === op)[0][1];
 /** one set in words */
 function bkwSetWords(when) {
   const currency = bkCur();
-  const parts = (when.text || []).map((test) => (test.field === 'reference' ? tx('Reference') : tx('Description')) + ' ' + bkwTextHows().filter((one) => one[0] === test.op)[0][1] + ' "' + (test.values ? test.values.join('", "') : test.value) + '"');
+  const parts = (when.text || []).map((test) => (test.field === 'reference' ? tx('Reference') : tx('Description')) + ' ' + bkwSaidHow(test.op) + ' "' + (test.values ? test.values.join('" ' + (test.op === 'not' ? tx('nor') : tx('or')) + ' "') : test.value) + '"');
   if (when.amount_from != null && when.amount_to != null) parts.push(tx('Amount') + ' ' + bkMoney(when.amount_from, currency) + ' – ' + bkMoney(when.amount_to, currency));
   else if (when.amount_from != null) parts.push(tx('Amount from') + ' ' + bkMoney(when.amount_from, currency));
   else if (when.amount_to != null) parts.push(tx('Amount up to') + ' ' + bkMoney(when.amount_to, currency));
@@ -78,12 +83,12 @@ function bkwSetWords(when) {
 }
 /** what a kept rule asks for, in words */
 function bkwWhenWords(when) {
-  const own = bkwSetWords(when);
+  const bracketed = bkwBracketed(when), own = bracketed ? [bkwOccasions(when)] : bkwSetWords(when);
   if (when.day_from != null && when.day_to != null) own.push(txf('Day of month {from} to {to}', { from: when.day_from, to: when.day_to }));
   else if (when.day_from != null) own.push(tx('Day of month from') + ' ' + when.day_from);
   else if (when.day_to != null) own.push(tx('Day of month up to') + ' ' + when.day_to);
   if (when.account) own.push(txf('only {account}', { account: bkwBankName(when.account) }));
-  return [own.join(when.match === 'any' ? ' ' + tx('or') + ' ' : ' · ')].concat((when.any_of || []).map((set) => bkwSetWords(set).join(' · '))).join(' ' + tx('or when') + ' ');
+  return own.join(when.match === 'any' && !bracketed ? ' ' + tx('or') + ' ' : ' · '); /* a bracketed sentence holds its own joints */
 }
 /** the amount condition of a kept set, as one row of the form; none when it names no amount */
 function bkwAmountCond(low, high) {
@@ -94,7 +99,7 @@ function bkwAmountCond(low, high) {
 }
 /** one kept set, as rows of the form */
 function bkwSetConds(when, set) {
-  const rows = (when.text || []).map((test) => ({ what: test.field, how: test.op, v: test.values ? test.values.join(', ') : test.value, w: '' }));
+  const rows = (when.text || []).map((test) => ({ what: test.field, how: test.op, v: bkwJoinWords(test.values || [test.value]), w: '' }));
   rows.push(...bkwAmountCond(when.amount_from, when.amount_to));
   if (when.month_total_to_minor != null) rows.push({ what: 'month', how: 'to', v: bkwMajorOf(when.month_total_to_minor), w: '' });
   return rows.map((row) => Object.assign(row, { set }));

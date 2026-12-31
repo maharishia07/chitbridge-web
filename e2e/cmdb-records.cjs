@@ -20,7 +20,7 @@ caps.filter((c) => c.record).forEach((c) => {
   const mm = String(c.record).match(/^\/cmdb\/record\.html#(CAP-[A-Z0-9-]+)$/);
   if (!mm) { bad++; console.log('✗ ' + c.id + ' → "' + c.record + '" is not /cmdb/record.html#CAP-…'); return; }
   const f = path.join(SEED, mm[1] + '.json');
-  if (!fs.existsSync(SEED)) { console.log('  (chitbridge-api is not beside this repo — the id is checked for shape only)'); console.log('✓ ' + c.id + ' → ' + mm[1]); return; }
+  if (!fs.existsSync(SEED)) { console.log('  NOT CHECKED (chitbridge-api is not beside this repo): the record the id names; the id is checked for shape only'); console.log('✓ ' + c.id + ' → ' + mm[1]); return; }
   if (!fs.existsSync(f)) { bad++; console.log('✗ ' + c.id + ' → ' + mm[1] + ': the API ships no record by that id'); return; }
   const r = JSON.parse(fs.readFileSync(f, 'utf8'));
   if (r.ci !== mm[1]) { bad++; console.log('✗ ' + c.id + ' → ' + mm[1] + ': the shipped record calls itself ' + r.ci); return; }

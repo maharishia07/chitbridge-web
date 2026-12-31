@@ -13,7 +13,11 @@
 function bankEarlierWords() {
   if (typeof bflEarlierWaiting !== 'function' || !BANK_PAGE.parsed || typeof bkhAccountByCode !== 'function') return '';
   const file = bflEarlierWaiting(bkhAccountByCode(BANK_PAGE.acct), BANK_PAGE.parsed.from, booksStartOf());
-  return file ? txf('{month} is not in your books yet. Add its lines first; then this statement opens where your books stand.', { month: bkhMonthLong(String(file.period_to).slice(0, 7)) }) : '';
+  if (!file) return '';
+  const month = String(file.period_to).slice(0, 7);
+  return month === String(BANK_PAGE.parsed.from).slice(0, 7)
+    ? txf('The statement of {days} still has lines to post. Post them first; then this statement opens where your books stand.', { days: file.period_from === file.period_to ? bkDate(file.period_to) : txf('{from} to {to}', { from: bkDate(file.period_from), to: bkDate(file.period_to) }) })
+    : txf('{month} is not in your books yet. Add its lines first; then this statement opens where your books stand.', { month: bkhMonthLong(month) });
 }
 /** that sentence in the place of the opening question's own answer; '' when there is nothing to say */
 function bankEarlierHtml() {

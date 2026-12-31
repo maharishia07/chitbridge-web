@@ -40,7 +40,7 @@ if (dev && dev.testerNotices) {
   }
   clock.reset();
   delete process.env.TESTER_CODE;
-} else console.log('  ·  no twin api with node_modules beside this checkout — cross-check skipped (the CI api checkout has none)');
+} else console.log('  ·  no twin api with node_modules beside this checkout — NOT CHECKED: the api cross-check (the CI api checkout has none)');
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
