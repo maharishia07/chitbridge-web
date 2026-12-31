@@ -1,6 +1,6 @@
 /* app/pay-spread.js — what a payment says about the bills it takes money to, ONE reading for the payment form and the Bank line.
  * ID        BKS014
- * OWNS      isHeld(row) · heldOf(rows, amounts) · holdSentence(one) · readBills(api, partyId, currency) · stopHeld(api, item, body) · holdLine(preview, proposal, key) · holdMethods(opts, preview, again)
+ * OWNS      isHeld(row) · heldOf(rows, amounts) · holdSentence(one) · holdSaid · holdAnswers · holdBox · readBills(api, partyId, currency) · stopHeld(api, item, body) · holdLine(preview, proposal, key) · holdMethods(opts, preview, again)
  * CALLED BY cap-books.js payHeldBills (the form) · cap-bank-post.js recordPayment (stopHeld) · bank-preview.js (holdLine, holdMethods) · cap-bank-sheet.js (readBills as the controller's `holds`)
  * FLOW      POST /payments/preview checks:true (the server's own open bills and their marks) → the held ones → the form asks, the Bank line waits for an answer. A hold is advisory on the server.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -23,6 +23,17 @@
   /** one held bill in words: its number, who marked it, their reason ({ no, by, note }) */
   function holdSentence(one) {
     return root.txf('{no} is on hold', { no: one.no }) + (one.by ? ' ' + root.txf('(marked by {who})', { who: one.by }) : '') + (one.note ? ': ' + one.note : '') + '.';
+  }
+  /** what a held Bank line says, and the ways out of it: the same on both drawings of the Bank */
+  function holdSaid(held, billNo) {
+    return held.map((one) => holdSentence({ no: billNo(one), by: one.by, note: one.note })).join(' ') + ' ' + root.tx('Match this line to it, or choose something else.');
+  }
+  const holdAnswers = () => [['matchheld', root.tx('Match to this bill')], ['heldpark', root.tx('Put in Suspense')]];
+  /** the older drawing's box of a held line: the same words and the same two answers */
+  function holdBox(held, key, escape) {
+    if (!held.length) return '';
+    const buttons = holdAnswers().map((one) => '<button data-cbsid="CMP005" type="button" class="bd-btn" data-act="' + one[0] + '" data-testid="bd-' + one[0] + '" data-key="' + escape(key) + '">' + escape(one[1]) + '</button>');
+    return '<span class="bd-ask" data-testid="bd-held-bill">' + escape(holdSaid(held, (one) => root.bkBillNo(one.bill_no, one.against_ref, one.date, false))) + '</span> ' + buttons.join(' ');
   }
   /** a held row as the Bank line keeps it */
   const heldInfo = (row) => ({ against_ref: row.against_ref, bill_no: row.bill_no || null, date: row.date || row.due_date || null, by: row.mark.by_name || '', note: row.mark.note || '' });
@@ -91,6 +102,6 @@
       }
     };
   }
-  root.CBPaySpread = { isHeld, heldOf, holdSentence, readBills, stopHeld, holdLine, holdMethods };
+  root.CBPaySpread = { isHeld, heldOf, holdSentence, holdSaid, holdAnswers, holdBox, readBills, stopHeld, holdLine, holdMethods };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBPaySpread;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

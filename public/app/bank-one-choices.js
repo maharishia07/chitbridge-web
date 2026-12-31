@@ -191,9 +191,8 @@ function bnoMore(item, foot, button) {
 function bnoHeldHtml(item, foot, button) {
   const held = bkshNow().ctl.heldFor(item.key);
   if (!held.length) return '';
-  const said = held.map((one) => CBPaySpread.holdSentence({ no: bkBillNo(one.bill_no, one.against_ref, one.date, false), by: one.by, note: one.note })).join(' ');
-  return '<p class="bno-why" data-testid="bno-held-bill">' + bkbE(said) + ' ' + bkbE(tx('Match this line to it, or choose something else above.')) + '</p>' +
-    foot(button('matchheld', tx('Match to this bill')) + ' ' + button('heldpark', tx('Put in Suspense')));
+  const said = CBPaySpread.holdSaid(held, (one) => bkBillNo(one.bill_no, one.against_ref, one.date, false));
+  return '<p class="bno-why" data-testid="bno-held-bill">' + bkbE(said) + '</p>' + foot(CBPaySpread.holdAnswers().map((one) => button(one[0], one[1])).join(' '));
 }
 /** a small dropdown of the box: its first option says what is asked */
 function bnoFieldSelect(name, first, options) {
