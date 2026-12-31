@@ -148,17 +148,18 @@ const bbatListSpec = () => ({
   rows: bbatShown, id: (row) => String(row.id), rowTid: () => 'bbat-row',
   columns: bbatColumns, defaultCols: () => bbatColumns().map((column) => column.key), sorts: BBAT_SORTS, sortDefault: { key: 'started', dir: -1 },
   next: bbatBox,
-  empty: () => ({ title: BBAT_PAGE.data.counts.all ? tx('Nothing here.') : tx('No upload yet. Press New upload and choose a bank statement file.') })
+  empty: () => ({ title: BBAT_PAGE.data.counts.all ? tx('Nothing here.') : BBAT_PAGE.data.may_start === false ? tx('No upload yet.') : tx('No upload yet. Press New upload and choose a bank statement file.') })
 });
 /** the list stands once in the page; a later read only repaints it, so what is open and where it is scrolled stay */
 function bbatListPaint(host) {
   if (!host.querySelector('.bbat-list')) {
     if (BBAT_PAGE.list) BBAT_PAGE.list.destroy();
-    host.innerHTML = '<div class="bbat-list cbo-list" data-testid="bbat-list"></div><p class="pe-note" hidden><button type="button" class="btn" data-cbsid="BKS056-B02" data-bbat="older" data-testid="bbat-older">' + esc(tx('Show older')) + '</button></p>';
+    host.innerHTML = '<p class="pe-note" data-testid="bbat-nostart" hidden>' + esc(tx('You can look at these uploads. Starting one is for the owner, or an accountant whose access posts bank lines and shows costs.')) + '</p><div class="bbat-list cbo-list" data-testid="bbat-list"></div><p class="pe-note bbat-older" hidden><button type="button" class="btn" data-cbsid="BKS056-B02" data-bbat="older" data-testid="bbat-older">' + esc(tx('Show older')) + '</button></p>';
     CBOpenBox.injectCss();
     BBAT_PAGE.list = CBList.mount(host.querySelector('.bbat-list'), bbatListSpec());
   } else BBAT_PAGE.list.refresh();
   host.querySelector('[data-testid="bbat-older"]').parentNode.hidden = !(BBAT_PAGE.data.counts.all > BBAT_PAGE.data.rows.length);
+  host.querySelector('[data-testid="bbat-nostart"]').hidden = BBAT_PAGE.data.may_start !== false;
   if (BBAT_PAGE.open) BBAT_PAGE.list.open(BBAT_PAGE.open);
   BBAT_PAGE.open = null;
 }
@@ -167,7 +168,7 @@ function bbatListPaint(host) {
 function bbatDraw() {
   const body = BBAT_PAGE.body, data = BBAT_PAGE.data;
   const page = CBPageTop.draw(body, { id: 'bbat', find: { said: tx('Find a file or account'), value: BBAT_PAGE.find, typed: (value) => { BBAT_PAGE.find = value; bbatDraw(); } },
-    add: { words: tx('+ New upload'), testid: 'bbat-new', hidden: typeof bkbReadOnly === 'function' && bkbReadOnly(), press: () => bbatNew() } });
+    add: { words: tx('+ New upload'), testid: 'bbat-new', hidden: (typeof bkbReadOnly === 'function' && bkbReadOnly()) || data.may_start === false, press: () => bbatNew() } });
   CBPageTop.figures(page.figures, BBAT_FIGS.map(([key, words, , count]) => ({ key, n: data.counts[count], words: tx(words) })), BBAT_PAGE.tab, (key) => { BBAT_PAGE.tab = key; bbatDraw(); });
   if (!page.list.dataset.bbat) {
     page.list.dataset.bbat = '1';
@@ -363,9 +364,9 @@ async function bbatRead() {
     if (window.BBAT) window.BBAT.show(data);
   } catch (failure) {
     if (!BBAT_PAGE.data) {
-      /* a seat the server refuses (an accountant's firm today) is told who can, not the server's short refusal */
+      /* a seat the server refuses (look-only, or without the access) is told who can, not the server's short refusal */
       body.innerHTML = failure && failure.status === 403
-        ? '<p class="pe-note" data-testid="bbat-refused">' + esc(tx('Batch upload is not open to this sign-in yet. The owner of these books can upload and watch statements here. Nothing was sent.')) + '</p>'
+        ? '<p class="pe-note" data-testid="bbat-refused">' + esc(tx('Batch upload is not open to this sign-in. The owner of these books, or an accountant whose access posts bank lines, can use it. Nothing was sent.')) + '</p>'
         : '<div class="pe-bad" data-testid="bbat-failed">' + bkErr(failure) + '</div>';
       return;
     }

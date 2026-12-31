@@ -189,11 +189,123 @@ async function walkAt(browser, size) {
   await seen.context.close();
 }
 
+/* ── AS THE ACCOUNTING FIRM (SEAT=firm) ──
+ * HAND    300 money-out lines: 290 ruled, 2.25 to 51.25 five times over (50 amounts) and 2.25 to 41.25 once = 5 x 1,337.50 + 870.00 = 7,557.50; 10 with no rule wait.
+ *         Stopped part way, the same file again: the two uploads together add 290 lines and 7,557.50; in the second, added + already there + waiting + to come = 300. */
+const firmFile = { name: 'harbour-client-statement-money-out-7557.csv', rows: many(290, '05/08/2026', 'F', (at) => 225 + (at % 50) * 100).concat(Array.from({ length: 10 }, (_, at) => ['05/08/2026', 'GARDEN SHED F' + at, 9900 + at])) };
+const acting = async (firm, shop, role) => {
+  const res = await fetch(API + '/api/books/bank/batches?limit=20', { headers: { authorization: 'Bearer ' + firm.token, 'x-device-id': DEVICE, 'x-books-for': shop.entity, 'x-books-role': role || 'adviser' } });
+  return { status: res.status, body: await res.json().catch(() => ({})) };
+};
+async function grantedClient(firm, tag, name, terms) {
+  const shop = await client(tag, name);
+  const asked = await call(firm.token, 'POST', '/api/network/connections', { childBridgeId: shop.bridge, type: 'agency' });
+  await call(shop.token, 'POST', '/api/network/connections/' + (asked.id || (asked.edge && asked.edge.id)) + '/approve', {});
+  await call(shop.token, 'POST', '/api/books-grants', Object.assign({ grantee: firm.entity, purpose: 'accountant of the books', expires_at: '2027-03-31', consent: true }, terms));
+  return shop;
+}
+/** the owner's own upload, so a list a firm may read has a line in it */
+async function ownersUpload(shop) {
+  const account = (await list(shop)).accounts[0].code;
+  const text = statement(many(3, '06/08/2026', 'O', (at) => 1225 + at * 100)).toString();
+  const kept = await call(shop.token, 'POST', '/api/books/bank/statement-files', { account, currency: 'AUD', name: 'owner-own-upload.csv', text, period_from: '2026-08-06', period_to: '2026-08-06', sha256: crypto.createHash('sha256').update(text, 'utf8').digest('hex') });
+  await call(shop.token, 'POST', '/api/books/bank/batches', { account, file_id: kept.file.id });
+  await settled(shop);
+}
+const FIVE = (row) => [row.total, row.added, row.there, row.wait, row.todo];
+const adds = (row) => row.added + row.there + row.wait + row.todo === row.total; /* sum-ok: counts of lines */
+const menuEntry = (page) => page.evaluate(() => !!document.querySelector('#nav .nav-btn[data-view="bankbatch"]'));
+const bodyText = async (page) => (await page.innerText('body')).replace(/\s+/g, ' ');
+/** the figures of the first opened line as the page shows them */
+const shown = (page) => page.evaluate(() => { const box = document.querySelector('[data-testid=bbat-facts]'); return box ? [...box.children].map((one) => one.querySelector('b').textContent + ' ' + one.querySelector('span').textContent).join(' | ') : ''; });
+const openFirst = async (page) => { if (!(await page.$('[data-testid=bbat-facts]:visible'))) await page.click('[data-testid=bbat-row] button, [data-testid=bbat-row]'); await page.waitForSelector('[data-testid=bbat-facts]', { timeout: 15000 }); };
+
+async function walkFirm(browser, size) {
+  const label = 'firm-' + size.width;
+  console.log('== ' + label);
+  const tag = 'f' + size.width;
+  const firm = await seat(tag + 'f', 'Harbour Accounting (demo)');
+  const posts = await grantedClient(firm, tag + 'a', 'Posting Client (demo)', { preset: 'adviser', posting: 'adviser_posts' });
+  const prepares = await grantedClient(firm, tag + 'b', 'Prepare Client (demo)', { preset: 'adviser', posting: 'owner_approves' });
+  const looks = await grantedClient(firm, tag + 'c', 'Look Only Client (demo)', { preset: 'auditor' });
+  const blind = await grantedClient(firm, tag + 'd', 'No Costs Client (demo)', { preset: 'adviser', posting: 'adviser_posts', can_see_costs: false });
+  for (const shop of [prepares, looks, blind]) await ownersUpload(shop);
+
+  const consoleSaid = [];
+  const watch = (page) => page.on('console', (m) => { if (m.type() === 'error') consoleSaid.push(m.text().slice(0, 200)); });
+  let seen = await open(browser, firm, size, posts, async (context) => context.on('page', watch));
+  await seen.page.evaluate(() => { location.hash = '#bank'; });
+  const came = await seen.page.waitForFunction(() => !!document.querySelector('#nav .nav-btn[data-view="bankbatch"]'), null, { timeout: 30000 }).then(() => true).catch(() => false);
+  ok(came, label + ': the menu entry comes by itself for a client who lets the firm post');
+  await seen.page.evaluate(() => { location.hash = '#bankbatch'; });
+  await ready(seen.page);
+  await picture(seen.page, label + '-1-empty');
+  await seen.page.click('[data-testid=bbat-new]');
+  await seen.page.waitForSelector('[data-testid=bbat-drop]', { timeout: 30000 });
+  await seen.page.setInputFiles('[data-testid=bbat-file]', { name: firmFile.name, mimeType: 'text/csv', buffer: statement(firmFile.rows) });
+  await seen.page.waitForSelector('[data-testid=bbat-go]', { timeout: 30000 });
+  await picture(seen.page, label + '-2-sheet');
+  await seen.page.click('[data-testid=bbat-go]');
+  await seen.page.waitForSelector('[data-testid=bbat-row]', { timeout: 60000 });
+  await openFirst(seen.page);
+  for (let turn = 0; turn < 60; turn++) { if ((await acting(firm, posts)).body.rows[0].added > 0) break; await sleep(500); } /* some lines are in before it is paused */
+  await seen.page.click('[data-testid=bbat-pause]:visible');
+  await seen.page.waitForSelector('[data-testid=bbat-go]:visible', { timeout: 40000 });
+  await sleep(3000);
+  let row = (await acting(firm, posts)).body.rows[0];
+  ok(row.state === 'paused' && adds(row) && row.added > 0 && row.todo > 0, label + ': paused, read back from the server: lines, added, there, waiting, to come = ' + FIVE(row).join(', '));
+  console.log('  .. on the page: ' + (await shown(seen.page)));
+  await picture(seen.page, label + '-3-paused');
+  const wasAdded = row.added;
+  await seen.page.click('[data-testid=bbat-go]:visible');
+  await sleep(4000);
+  row = (await acting(firm, posts)).body.rows[0];
+  ok(row.added > wasAdded && adds(row), label + ': go on: added moved from ' + wasAdded + ' to ' + row.added + ' (' + row.state + ')');
+  await seen.page.click('[data-testid=bbat-pause]:visible');
+  await seen.page.waitForSelector('[data-testid=bbat-stop]:visible', { timeout: 40000 });
+  await seen.page.click('[data-testid=bbat-stop]:visible');
+  await sleep(5000);
+  const stopped = (await acting(firm, posts)).body.rows[0];
+  ok(stopped.state === 'stopped' && adds(stopped) && stopped.added < 290, label + ': stopped, read back: ' + FIVE(stopped).join(', ') + ', added ' + stopped.amount_minor + ' minor');
+  console.log('  .. on the page: ' + (await shown(seen.page)));
+  await picture(seen.page, label + '-4-stopped');
+  await upload(seen.page, firmFile);
+  for (let turn = 0; turn < 200; turn++) { if (!(await acting(firm, posts)).body.running) break; await sleep(3000); }
+  await sleep(6000);
+  const both = (await acting(firm, posts)).body.rows;
+  const again = both[0];
+  ok(again.state === 'finished' && adds(again) && again.there === stopped.added && again.wait === 10 && both.reduce((sum, one) => sum + one.added, 0) === 290 && money(both) === 755750, /* sum-ok: a count of lines */
+    label + ': the same file again: ' + FIVE(again).join(', ') + '; both together 290 lines, ' + money(both) + ' minor');
+  await openFirst(seen.page);
+  console.log('  .. on the page: ' + (await shown(seen.page)));
+  console.log('  .. starters as the list names them: ' + both.map((one) => (one.by_owner ? 'Owner' : one.by_name)).join(' · '));
+  await picture(seen.page, label + '-5-again');
+  ok(await seen.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), label + ': no sideways scroll');
+  ok(!consoleSaid.length, label + ': no console error for the posting client' + (consoleSaid.length ? ': ' + [...new Set(consoleSaid)].slice(0, 4).join(' | ') : ''));
+  await seen.context.close();
+
+  for (const [kind, shop, role] of [['prepare', prepares, 'adviser'], ['look', looks, 'auditor'], ['blind', blind, 'adviser']]) {
+    consoleSaid.length = 0;
+    seen = await open(browser, firm, size, shop, async (context) => context.on('page', watch));
+    await sleep(14000);
+    const server = await acting(firm, shop, role);
+    const entry = await menuEntry(seen.page);
+    const offers = await seen.page.$$eval('[data-testid=bbat-new], [data-testid=bbat-pause], [data-testid=bbat-go], [data-testid=bbat-stop]', (found) => found.filter((node) => node.offsetParent).map((node) => node.textContent.trim()));
+    console.log('  .. ' + kind + ': server list ' + server.status + ', menu entry ' + entry + ', buttons [' + offers.join(', ') + '], page says: ' + (await bodyText(seen.page)).split('Batch upload').slice(-1)[0].slice(0, 320));
+    await picture(seen.page, label + '-6-' + kind);
+    ok(!offers.length, label + ': ' + kind + ': no button the server would refuse is offered');
+    ok(/accountant whose access posts bank lines/.test(await bodyText(seen.page)), label + ': ' + kind + ': the page says who can start one');
+    ok(!consoleSaid.length, label + ': ' + kind + ': no console error' + (consoleSaid.length ? ': ' + [...new Set(consoleSaid)].slice(0, 4).join(' | ') : ''));
+    await seen.context.close();
+  }
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
-  for (const size of [{ width: 1366, height: 760 }, { width: 390, height: 780 }, { width: 1366, height: 760, dark: true }]) {
-    await walkAt(browser, size).catch((e) => { fail++; console.log('  XX  ' + size.width + ': ' + String(e.message || e).slice(0, 400)); });
+  const sizes = [{ width: 1366, height: 760 }, { width: 390, height: 780 }].concat(process.env.SEAT === 'firm' ? [] : [{ width: 1366, height: 760, dark: true }]);
+  for (const size of sizes) {
+    await (process.env.SEAT === 'firm' ? walkFirm : walkAt)(browser, size).catch((e) => { fail++; console.log('  XX  ' + size.width + ': ' + String(e.message || e).slice(0, 400)); });
   }
   ok(!errors.length, 'no page error' + (errors.length ? ': ' + [...new Set(errors)].slice(0, 6).join(' | ') : ''));
   await browser.close();
