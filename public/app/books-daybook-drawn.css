@@ -29,9 +29,22 @@ body.lg-on #bk_body:has(> .dbd) { display: flex; flex-direction: column }
 .dbd-find { flex: 0 1 220px; min-width: 110px }
 @media (max-width: 620px) {
   .dbd { margin-inline: 6px }
-  .dbd-t th:nth-child(3), .dbd-t th:nth-child(4), .dbd-s { display: none }
-  .dbd-t th:first-child { width: 58px }
-  .dbd-t th.num { width: 84px }
+  /* two lines an entry, over the full width: the name and the amount; then the date and "debit > credit" */
+  .dbd-t, .dbd-t tbody, .dbd-t thead { display: block }
+  .dbd-t thead tr { display: flex; justify-content: space-between }
+  .dbd-t th:nth-child(3), .dbd-t th:nth-child(4) { display: none }
+  .dbd-t th, .dbd-t th:first-child, .dbd-t th.num { width: auto }
+  .dbd-t tr.dbd-l { display: grid; grid-template-columns: max-content minmax(0, max-content) minmax(0, 1fr) max-content; align-items: center; column-gap: 6px; border-bottom: 1px solid var(--line-2, #efe6d3); padding: 4px 0 }
+  .dbd-t tr.dbd-l > td { border: 0; height: auto; padding-block: 0 }
+  .dbd-t tr.dbd-l > .dbd-n { grid-area: 1 / 1 / 2 / 4; font-size: 14px }
+  .dbd-t tr.dbd-l > .num { grid-area: 1 / 4; font-size: 14px }
+  .dbd-t tr.dbd-l > .dbd-d { grid-area: 2 / 1 }
+  .dbd-t tr.dbd-l > .dbd-s { grid-area: 2 / 2; font-size: 12.5px; color: var(--muted, #6f6450) }
+  .dbd-t tr.dbd-l > .dbd-s + .dbd-s { grid-area: 2 / 3 / 3 / 5 }
+  .dbd-t tr.dbd-l > .dbd-s + .dbd-s::before { content: "> " }
+  .dbd-w { flex-wrap: wrap }
+  .dbd-t tr.dbd-m { display: flex; justify-content: space-between }
+  .dbd-t tr.cbo-row, .dbd-t tr.cbo-row > td { display: block }
   .dbd-t td, .dbd-t th { padding-inline: 4px; font-size: 13px }
   .dbd-fig b { font-size: 20px }
   .dbd-find { width: 100% }
