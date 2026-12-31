@@ -13,7 +13,7 @@ const BSET_KEY = 'POST /bank-accounts';
 /** the server's answer, never a switch of this page's own: it names the key only while the part is on */
 const bsetOn = () => typeof CBMay !== 'undefined' && ![CBMay.WAITING, CB_MAY_FAILED].includes(CBMay.of(BSET_KEY).why);
 const bsetOwner = () => bsetOn() && CBMay.of(BSET_KEY).ok;
-const BSET = { rows: [], books: false, shown: {}, busy: false, ref: '' };
+const BSET = { rows: [], facts: {}, books: false, shown: {}, busy: false, ref: '' };
 const BSET_KINDS = [['current', 'Everyday (current) account'], ['savings', 'Savings account'], ['overdraft', 'Overdraft or cash credit'], ['other', 'Another kind']];
 const bsetKindWords = (kind) => tx((BSET_KINDS.find((item) => item[0] === kind) || ['', 'Not given'])[1]);
 /** the server's own sentence for a refusal of this page's acts (a 4xx says what to do); else the page's words */
@@ -41,6 +41,15 @@ function bsetLimitFacts(row) {
   return [['Agreed limit', bkMoney(l.limit_minor)], ['Ends on', l.until ? bkDate(l.until) : ''], ['Drawn in your books', bkMoney(l.drawn_minor)], ['Left to use', bkMoney(l.left_minor)],
     ['Past the limit', l.past_minor ? bkMoney(l.past_minor) : ''], ['Also on ' + (apart ? apart.name : ''), apart ? bkMoney(apart.owed_minor) : '']].filter((pair) => pair[1]);
 }
+/** the opened account's facts in the shared list, without its tools */
+function bsetFactsMount() {
+  document.querySelectorAll('[data-bset-facts]:not([data-done])').forEach((host) => {
+    host.setAttribute('data-done', '1');
+    CBList.mount(host, { key: 'bank-set-facts', t: tx, fill: false, view: 'grid', tools: { search: false, csv: false, count: false },
+      rows: BSET.facts[host.getAttribute('data-bset-facts')] || [], id: (fact) => fact.what,
+      columns: [{ key: 'what', label: 'Detail', prio: 1, keep: true }, { key: 'value', label: 'Value', prio: 1, keep: true }] });
+  });
+}
 /** what an opened row shows */
 function bsetOpened(row) {
   const facts = [['Number', (BSET.shown[row.ref] || row.number) || tx('Not given')], ['Bank', row.bank_name], ['BSB', row.bsb], ['IFSC', row.ifsc], ['SWIFT / BIC', row.swift], ['PayID', row.payid], ['UPI id', row.upi_id], ['Account holder', row.holder],
@@ -55,7 +64,9 @@ function bsetOpened(row) {
     }
     if (!row.main) buttons.push(row.used ? '<button type="button" class="btn" disabled>' + bkbE(tx('Delete')) + '</button>' : bsetPress('Delete', 'bsetDelete', row.ref));
   }
-  return '<div data-testid="bank-set-open"><table>' + facts.map((pair) => '<tr><th style="text-align:start">' + bkbE(tx(pair[0])) + '</th><td>' + bkbE(pair[1]) + '</td></tr>').join('') + '</table>' +
+  BSET.facts[row.ref] = facts.map((pair) => ({ what: tx(pair[0]), value: String(pair[1]) }));
+  setTimeout(bsetFactsMount, 0); /* the opened text is on the page by then */
+  return '<div data-testid="bank-set-open"><div data-bset-facts="' + bkbE(row.ref) + '"></div>' +
     (row.main && bsetOwner() ? '<p class="pe-note">' + bkbE(tx('The main account stays: payments marked "by bank" go to it. If your bank changed, change its number.')) + '</p>' : '') +
     (row.used && !row.main && bsetOwner() ? '<p class="pe-note">' + bkbE(txf('It has {what}, so it cannot be deleted. Retire it instead.', { what: tx(row.used) })) + '</p>' : '') +
     '<div style="display:flex;gap:8px;flex-wrap:wrap">' + buttons.join('') + '</div></div>';

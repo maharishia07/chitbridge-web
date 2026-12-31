@@ -321,15 +321,22 @@ function vaultCardHTML(vault, encrypted) {
 function vaultKeptElsewhere(type) {
   return type === 'bank' && !!UI._vaultBankElsewhere;
 }
+/** the rows of each kept section, in the shared list without its tools; the page's own keys and an earlier number are not for reading here */
+function vaultKeptMount(host) {
+  host.querySelectorAll('[data-vault-kept]').forEach(function (box) {
+    var section = UI._vault.sections[Number(box.getAttribute('data-vault-kept'))] || {};
+    CBList.mount(box, { key: 'vault-kept', t: tx, fill: false, view: 'grid', tools: { search: false, csv: false, count: false },
+      rows: (section.rows || []).filter(function (row) { return ['account_ref', 'ledger_id', 'account_was'].indexOf(row.tag) < 0; }).map(function (row) { return { what: row.name || row.tag || '', value: row.value || '' }; }),
+      id: function (fact) { return fact.what; }, columns: [{ key: 'what', label: 'Detail', prio: 1, keep: true }, { key: 'value', label: 'Value', prio: 1, keep: true }] });
+  });
+}
 /** such a section, read only: its rows, where to change it, and the way there; no box, no Edit, no × (the server refuses a change from here) */
 function vaultKeptHTML(section) {
-  var rows = (section.rows || []).filter(function (row) { return ['account_ref', 'ledger_id', 'account_was'].indexOf(row.tag) < 0; /* the page's own keys and an earlier number are not for reading here */ }).map(function (row) {
-    return '<tr><th style="text-align:start;padding:2px 12px 2px 0">' + esc(row.name || row.tag || '') + '</th><td>' + esc(row.value || '') + '</td></tr>';
-  }).join('');
+  var at = (UI._vault.sections || []).indexOf(section);
   return (
     '<div style="border:1px solid var(--line);border-radius:11px;padding:11px 12px;margin-top:11px;background:var(--paper);color:var(--on-bg)" data-testid="vault-kept">' +
     '<div style="font-size:var(--fs-2);font-weight:700;color:var(--ink);margin-bottom:6px">' + esc(VAULT_SECTION_TYPES[section.type]) + (section.label ? ' · ' + esc(section.label) : '') + '</div>' +
-    '<table style="font-size:var(--fs-2)">' + rows + '</table>' +
+    '<div data-vault-kept="' + at + '"></div>' +
     '<div style="font-size:var(--fs-2);color:var(--grey);margin-top:8px">' + esc(tx('Change it in CB Books: Bank, then Bank settings.')) + ' <a href="accounts.html#/banksettings">' + esc(tx('Open Bank settings')) + '</a></div></div>'
   );
 }
@@ -520,7 +527,10 @@ function _vaultSecs() {
 }
 function _vaultPaint() {
   var node = document.getElementById('vaulthost');
-  if (node) node.innerHTML = vaultCardHTML(null, UI._vaultEnc) + vaultDatalists() + vaultEnd();
+  if (node) {
+    node.innerHTML = vaultCardHTML(null, UI._vaultEnc) + vaultDatalists() + vaultEnd();
+    vaultKeptMount(node);
+  }
 }
 /** W22: the section the picker holds — remembered as it is chosen (UI._vaultAddType), so a repaint between the choice and the press cannot reset it */
 function vaultPickType(value) {
@@ -609,6 +619,7 @@ async function loadVault() {
   var node = document.getElementById('vaulthost');
   if (!node) return; // ⚠️ re-query: a repaint may have landed mid-fetch
   node.innerHTML = vaultCardHTML(null, UI._vaultEnc) + vaultDatalists() + vaultEnd();
+  vaultKeptMount(node);
   if (window.CBOffline) CBOffline.autodraft(node, 'app.vault', { overwrite: true }); // restore unsaved edits over the server copy
 }
 /* ── ⭐ SET-WALK1 · W25 — THE VAULT IS SAVED AS A MERGE-PATCH WITH A VERSION, NEVER AS A WHOLE ─────────────────────────────────────
