@@ -217,6 +217,15 @@ function bkrlOpen(line) {
   const box = document.querySelector('#bk_body [data-testid="bkrl-open"] [data-testid="bkrl-amount"]');
   if (box && box.value) bkrlEntry(box);
   CBOpenBox.reveal(line);
+  bkrlFollowGrowth(line, document.querySelector('#bk_body [data-testid="bkrl-open"]'));
+}
+/** the entry comes late and the row wraps: the view follows each time the opened line or its box has grown, not only the opening */
+function bkrlFollowGrowth(line, box) {
+  if (BKRL.grows) BKRL.grows.disconnect();
+  if (typeof ResizeObserver === 'undefined' || !box) return;
+  BKRL.grows = new ResizeObserver(() => bkrlReveal());
+  BKRL.grows.observe(line);
+  BKRL.grows.observe(box);
 }
 /** a bank line of today with a row's words (a condition said in full: the rule's first name) */
 function bkrlLine(row, minor) {
@@ -310,8 +319,9 @@ async function bkrlEntry(box) {
   bkrlReveal(); /* the box grew: the line and its total come into view */
 }
 function bkrlReveal() {
-  const head = document.querySelector('#bk_body .bkrl tr.cbo-head');
+  const head = document.querySelector('#bk_body .bkrl tr.cbo-head'), foot = document.querySelector('#bk_body .bkrl [data-testid="bkrl-open"] .cbpt-act');
   if (head) CBOpenBox.reveal(head);
+  if (head && foot) foot.scrollIntoView({ block: 'nearest' }); /* the presses last: a box a few pixels too tall gives up its head's margin, never its foot */
 }
 /** the books' answer on the page: the entry and what the rule does with it, or why it would not be taken */
 function bkrlShow(host, said, row, { line, near, note, reply }) {

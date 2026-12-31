@@ -45,7 +45,7 @@ const READS = {
 };
 const answer = (S) => (r) => {
   const u = new URL(r.request().url()), p = u.pathname, write = r.request().method() !== 'GET';
-  if (write && p === '/api/books/preview') { const body = r.request().postDataJSON() || {}; S.asked.push(body); return J(r, 200, preview(body.body || body)); }
+  if (write && p === '/api/books/preview') { const body = r.request().postDataJSON() || {}; S.asked.push(body); const say = () => J(r, 200, preview(body.body || body)); return S.late ? new Promise((done) => setTimeout(done, S.late)).then(say) : say(); }
   if (write || !READS[p]) return J(r, 200, {});
   return J(r, 200, READS[p](S, { from: u.searchParams.get('from') || '2026-04-01', to: u.searchParams.get('to') || '2026-12-14' }));
 };
@@ -164,6 +164,39 @@ const walk = async (w) => {
     await page.setViewportSize({ width: 1138, height: 800 });
     await rulesPage();
     return { ok: rows === 13 && !bad.length, saw: JSON.stringify({ rows, bad: bad.slice(0, 4), count: bad.length }) };
+  });
+  await w.step('L6c', 'a row far down with a tall head, the entry answering late: after "Above", then "Up to", the whole box is in view', async () => {
+    const long = rule(12, '6200', ['ZEBRA TOLL ROAD AND HARBOUR BRIDGE PASS NORTHERN SECTION QUARTERLY ACCOUNT'], {}, posting(20000, 0));
+    long.answer.tax_kind = taxed;
+    S.written = RULES.concat([long]);
+    S.late = 500;
+    const seen = [];
+    for (const room of [0, 120, 240, 360]) {
+      await page.setViewportSize({ width: 1423, height: 903 });
+      await rulesPage();
+      const row = rowOf(page, 'ZEBRA TOLL');
+      await row.evaluate((line, gap) => { line.scrollIntoView({ block: 'end' }); let pane = line.parentElement; while (pane && !(pane.scrollHeight > pane.clientHeight && /auto|scroll/.test(getComputedStyle(pane).overflowY))) pane = pane.parentElement; if (pane) pane.scrollTop -= gap; }, room);
+      await row.click();
+      await page.click('[data-testid="bkrl-above"]');
+      await page.waitForSelector('[data-testid="bkrl-leg"]', { timeout: 8000 });
+      await page.click('[data-testid="bkrl-up-to"]');
+      await page.waitForTimeout(1400);
+      seen.push(await page.evaluate(() => {
+        const foot = [...document.querySelectorAll('[data-testid="bkrl-open"] .cbpt-act button')];
+        const cut = foot.filter((one) => { const box = one.getBoundingClientRect(), hit = document.elementFromPoint(box.x + box.width / 2, box.bottom - 2); return !(box.bottom <= window.innerHeight && hit && one.contains(hit)); });
+        const head = document.querySelector('#bk_body .bkrl tr.cbo-head').getBoundingClientRect(), open = document.querySelector('[data-testid="bkrl-open"]').getBoundingClientRect();
+        return { cut: cut.length, legs: document.querySelectorAll('[data-testid="bkrl-leg"]').length, head: Math.round(head.top), tall: Math.round(open.bottom - head.top), bottom: Math.round(Math.max(...foot.map((one) => one.getBoundingClientRect().bottom))) };
+      }));
+      await page.screenshot({ path: 'e2e/shots/by-ledger-late-' + room + '.png' });
+      /* what is in the box grows once more after it was brought into view: the view has to follow */
+      await page.evaluate(() => { const said = document.querySelector('[data-testid="bkrl-say"]'); said.style.paddingBottom = '48px'; });
+      await page.waitForTimeout(400);
+      seen[seen.length - 1].grown = await page.evaluate(() => [...document.querySelectorAll('[data-testid="bkrl-open"] .cbpt-act button')].filter((one) => { const box = one.getBoundingClientRect(), hit = document.elementFromPoint(box.x + box.width / 2, box.bottom - 2); return !(box.bottom <= window.innerHeight && hit && one.contains(hit)); }).length);
+    }
+    S.written = RULES; S.late = 0;
+    await page.setViewportSize({ width: 1138, height: 800 });
+    await rulesPage();
+    return { ok: seen.every((one) => !one.cut && !one.grown && one.legs === 3), saw: JSON.stringify(seen) };
   });
   await w.step('L7', 'on a phone each line stands inside the screen', async () => {
     await page.setViewportSize({ width: 390, height: 844 });

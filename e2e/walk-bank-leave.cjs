@@ -9,6 +9,7 @@
 'use strict';
 const W = require('./lib/walk.cjs');
 const L = require('./lib/bank-leave.cjs');
+const F = require('./lib/rule-form.cjs');
 
 /** the payments window of one payee: the real board over seven made-up payments */
 function mountBoard() {
@@ -59,7 +60,7 @@ const walk = async (w) => {
     }));
 
   const words = () => page.locator('[data-testid="bkw-value1"]').first();
-  const value = () => words().inputValue({ timeout: 1000 }).catch(() => '');
+  const value = async () => ((await words().count()) ? F.words(page) : ''); /* 31 Dec: a typed name becomes a chip */
   const openRuleWindow = async () => {
     if (await words().isVisible().catch(() => false)) return;
     await page.click('[data-testid="bkp-new"]', { timeout: 8000 });
@@ -67,17 +68,17 @@ const walk = async (w) => {
   };
   const openRule = async () => { await P.fresh('#bankrules'); await page.waitForSelector('[data-testid="bkp-new"]', { timeout: 15000 }); await openRuleWindow(); };
   const again = async () => ((await page.locator('[data-testid="bkp-new"]').isVisible().catch(() => false)) ? openRuleWindow() : openRule()); /* the menu leaves the page */
-  /* 29 Dec: the form stands beside the list, not over the page: its ways out are its ×, Escape, Back and the menu; there is no dimmed area */
+  /* 31 Dec: the form is a popup and covers the menu: its ways out are a window's — its ×, Escape, the dimmed page and Back */
   /* OPEN FAULT, NOT COVERED HERE: for 800 ms after the question is answered the one unsaved-work helper takes ANY Back as its own window's (accounts-shell-unsaved.js lastAnswerAt), so typed
      words are lost without a question. A person can do that. This way out waits past it until the helper knows its own Back by the history entry */
   const back = async () => { await page.waitForTimeout(900); await P.onPage.back(); };
-  const ways = { x: () => page.click('[data-testid="bkp-shut"]', { timeout: 4000 }), escape: () => page.keyboard.press('Escape'), back, menu: P.onPage.menu };
+  const ways = P.ofWindow('#acc_sheet .mx');
   await w.step('L1', 'the rule form on the Bank rules page: every way out, and also after a condition is added', async () => {
     const plain = await P.everyWay({ ways, shut: '[data-testid="bkw-value1"]', open: openRule, again, type: () => words().pressSequentially('paper'), value });
     await openRule();
     await words().pressSequentially('paper');
     await page.click('[data-testid="bkw-add"]'); /* the rows are drawn again with the typed word as painted */
-    await page.click('[data-testid="bkp-shut"]'); /* the redraw takes the cursor out of the form */
+    await page.click('#acc_sheet .mx'); /* the redraw takes the cursor out of the form */
     const redrawn = await P.asked();
     if (redrawn) await P.stay();
     return { ok: plain.ok && redrawn, saw: plain.saw + ' · after adding a condition asked ' + redrawn };
