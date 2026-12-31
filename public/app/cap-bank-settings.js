@@ -86,7 +86,10 @@ async function bsetView(body) {
   if (document.querySelector('#nav .nav-btn') && !document.querySelector('#nav [data-view="banksettings"]')) navPaint('banksettings'); /* opened by its address: the menu was painted before the server answered */
   Object.assign(BSET, { rows: (answer && answer.accounts) || [], books: !!(answer && answer.books), checks: (answer && answer.checks) || [], posting: (answer && answer.posting) || null });
   const top = bkbEl('bset_top');
-  if (top && bsetOwner()) top.innerHTML = bsetButton('add', 'ADD', tx('Add a bank account'), () => bsetForm(), { tone: 'primary' });
+  if (top && bsetOwner() && BK.tab === 'banksettings') {
+    /* the one top of a list page: the green add on the title's own line, as on Bank rules */
+    CBPageTop.head(bkTitleMore() || top, body, { id: 'bset', add: { words: tx('+ Bank account'), testid: 'bank-set-add', press: () => bsetForm() } });
+  }
   CBOpenBox.injectCss();
   CBList.mount(bkbEl('bset_list'), {
     key: 'bank-settings', rows: BSET.rows, t: tx,
