@@ -19,3 +19,5 @@
 .bbat-list .cbl-row.cbl-open .bbat-under{color:inherit}
 @media (max-width:1420px){.bbat-by{display:none}}
 @media (max-width:700px){.bbat-facts{grid-template-columns:1fr 1fr}.bbat-pb{min-width:56px}}
+
+.bbat-list + .pe-note, p[data-testid="bbat-nostart"] { padding-left: 16px; padding-right: 16px; }

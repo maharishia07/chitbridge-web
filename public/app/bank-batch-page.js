@@ -379,7 +379,7 @@ async function bbatRead() {
   }
   bbatPace(BBAT_PAGE.data.rows);
   bbatDraw();
-  if (BBAT_PAGE.data.running) BBAT_PAGE.timer = setTimeout(() => { if (bbatHere() && body.isConnected) bbatRead(); }, 2000);
+  if (BBAT_PAGE.data.running || BBAT_PAGE.data.rows.some((row) => row.busy)) BBAT_PAGE.timer = setTimeout( /* also while a paused one finishes the line in hand: its count is still moving */ () => { if (bbatHere() && body.isConnected) bbatRead(); }, 2000);
 }
 
 /* the line cut or back: said at once, not when the read in the air gives up */

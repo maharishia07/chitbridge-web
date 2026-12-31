@@ -254,7 +254,9 @@ async function walkFirm(browser, size) {
   await sleep(3000);
   let row = (await acting(firm, posts)).body.rows[0];
   ok(row.state === 'paused' && adds(row) && row.added > 0 && row.todo > 0, label + ': paused, read back from the server: lines, added, there, waiting, to come = ' + FIVE(row).join(', '));
-  console.log('  .. on the page: ' + (await shown(seen.page)));
+  const onPage = await shown(seen.page);
+  console.log('  .. on the page: ' + onPage);
+  ok(onPage.includes(row.added + ' added to the books') && onPage.includes(row.todo + ' still to come'), label + ': the paused page shows what the server holds, the line in hand included');
   await picture(seen.page, label + '-3-paused');
   const wasAdded = row.added;
   await seen.page.click('[data-testid=bbat-go]:visible');
