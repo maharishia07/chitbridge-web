@@ -123,7 +123,11 @@ const walk = async (w) => {
     await statement(LINES);
     await newRule();
     await name('WESTGATE FUEL');
-    const wide = await page.evaluate(() => { const box = document.querySelector('#acc_sheet'); return { over: box.scrollWidth - box.clientWidth, page: document.documentElement.scrollWidth - window.innerWidth }; });
+    await limit('200.00');
+    await page.locator(BOX + ' [data-testid="bkw-count"]').first().scrollIntoViewIfNeeded();
+    await shot('box-lines-390-lines');
+    await page.locator(BOX + ' [data-testid="bkw-value1"]').scrollIntoViewIfNeeded();
+    const wide =await page.evaluate(() => { const box = document.querySelector('#acc_sheet'); return { over: box.scrollWidth - box.clientWidth, page: document.documentElement.scrollWidth - window.innerWidth }; });
     await shot('box-lines-390');
     return { ok: wide.over <= 1 && wide.page <= 1, saw: JSON.stringify(wide) };
   });
