@@ -140,8 +140,9 @@ const walk = async (w) => {
     const offered = (await page.locator('[data-testid="bkw-suggest-row"]').allInnerTexts()).map(tidy);
     await shot('suggest-1138');
     if (offered.length) await page.locator('[data-testid="bkw-suggest-row"]').first().click();
-    const after = tidy(await page.locator('[data-testid="bkw-window"]').innerText()), left = await page.inputValue('[data-testid="bkw-value1"]');
-    return { ok: offered.length >= 1 && /WESTGATE FUEL/.test(offered[0]) && /7 lines/.test(offered[0]) && /WESTGATE FUEL/.test(after) && left === '', saw: JSON.stringify({ offered, left }) };
+    const state = await page.evaluate(() => ({ code: bkshStatementAccount().code, accounts: (BANK_PAGE.accts || []).length, read: Object.keys(BANK_ANSWERS.rows), said: BANK_ANSWERS.said })); /* diagnostics: what the page holds to name from */
+    const after = tidy(await page.locator('body').innerText()), left = await page.inputValue('[data-testid="bkw-value1"]');
+    return { ok: offered.length >= 1 && /WESTGATE FUEL/.test(offered[0]) && /7 lines/.test(offered[0]) && /WESTGATE FUEL/.test(after) && left === '', saw: JSON.stringify({ offered, left, state }) };
   });
   await w.step('N2', 'the list on a phone stands inside the screen', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -155,13 +156,13 @@ const walk = async (w) => {
     await page.setViewportSize({ width: 1138, height: 800 });
     await page.goto(base + '/accounts.html#bank');
     await page.reload();
-    await page.waitForSelector('[data-testid="bank-file"]', { timeout: 20000 });
+    await page.waitForSelector('[data-testid="bank-file"]', { timeout: 20000 }).catch(async () => { throw new Error('no statement box, at ' + tidy(await page.locator('#bk_body').innerText()).slice(0, 120)); });
     await page.selectOption('#bk_preset', 'hdfc');
     await page.setInputFiles('[data-testid="bank-file"]', { name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
     await page.waitForTimeout(2500);
     if (await page.locator('[data-testid="bank-currency"]').count()) { await page.fill('[data-testid="bank-currency"]', 'AUD'); await page.click('[data-testid="bank-currency-go"]'); await page.waitForTimeout(1500); }
     await page.evaluate(() => { localStorage.setItem(bkbKey('bkrl:view'), JSON.stringify('ledger')); BKRL.view = ''; location.hash = 'bankrules'; });
-    await page.waitForSelector(ROW, { timeout: 20000 });
+    await page.waitForSelector(ROW, { timeout: 20000 }).catch(async () => { throw new Error('no rows, at ' + tidy(await page.locator('#bk_body').innerText()).slice(0, 120)); });
     await open('WESTGATE FUEL');
     await page.waitForTimeout(700);
     const value = await page.inputValue(AMOUNT);

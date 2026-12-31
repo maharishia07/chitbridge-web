@@ -85,10 +85,12 @@ function bksgList(box) {
   Object.entries({ role: 'combobox', 'aria-autocomplete': 'list', 'aria-controls': list.id, autocomplete: 'off' }).forEach(([name, value]) => box.setAttribute(name, value));
   return list;
 }
+/** the bank whose answers name the rows: the open statement's, else the shop's first bank account (the rules page opened on its own) */
+const bksgAccount = () => String(bkshStatementAccount().code || bkwAccount() || (bkbBanks(BANK_PAGE.accts || [])[0] || {}).code || '');
 /** the names this page has read */
 function bksgKnown() {
   if (typeof CBBankRecon === 'undefined' || !CBBankRecon.phrase) return [];
-  const code = String(bkshStatementAccount().code || ''), pack = typeof CBRegulation !== 'undefined' && bkbCountry() ? CBRegulation.resolve({ country: bkbCountry() }) : undefined;
+  const code = bksgAccount(), pack = typeof CBRegulation !== 'undefined' && bkbCountry() ? CBRegulation.resolve({ country: bkbCountry() }) : undefined;
   return bksgNames(BANK_ANSWERS.rows[code], BANK_PAGE.parsed && BANK_PAGE.parsed.lines, (narration) => CBBankRecon.phrase(narration, pack)); /* the book's own country words come off the front */
 }
 /** draw (or take away) the list of a box for what stands in it; no match, no list */
@@ -128,7 +130,7 @@ function bksgListen(page) {
   on('input', (event, box) => { BKSG.at = -1; bksgPaint(box); });
   on('keydown', (event, box) => bksgKey(event, box));
   on('focusout', (event, box) => bksgClose(box));
-  on('focusin', async (event, box) => { BKSG.at = -1; await bkaLoad(); if (box.value && document.activeElement === box) bksgPaint(box); }); /* the books' answers, read once per account; a rules page opened on its own has not asked yet */
+  on('focusin', async (event, box) => { BKSG.at = -1; await bkaLoad(bksgAccount()); if (box.value && document.activeElement === box) bksgPaint(box); }); /* the books' answers, read once per account; a rules page opened on its own has not asked yet */
 }
 if (typeof document !== 'undefined' && document.addEventListener) bksgListen(document);
 if (typeof module !== 'undefined') module.exports = { bksgName, bksgNames, bksgFound, bksgHolder };
