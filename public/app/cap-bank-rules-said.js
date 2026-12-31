@@ -164,13 +164,12 @@ function bnoRuleWait(row) {
 }
 /** a held line that fits a bill carries a press that opens it, where the bill is offered */
 const bnoRuleMatch = (row) => (((bkrsWaitOf(row) || {}).reason === 'RULE_WAIT_OPEN_BILL') ? '<div><button type="button" data-cbsid="CMP005" class="bno-mark" data-testid="bno-match">' + esc(tx('Match it with the bill')) + '</button></div>' : '');
-/** which of the rule's names took the line: the engine's answer; '' when the rule has one name or the engine cannot say */
+/** which of the rule's names took the line: the engine's answer; '' when the rule has one name or none of them holds */
 function bkrsTook(ruleId, row) {
   const rule = (BANK_RULES.conditions || []).filter((one) => one.id === ruleId)[0];
   if (!rule || bkwNames(rule.when).length < 2) return '';
   const line = bnoLineOf(row), account = bkwAccount();
-  if (CBBankReconMatch.took) return CBBankReconMatch.took(rule, line, account) || '';
-  return bkwNames(rule.when).filter((value) => CBBankReconMatch.explain({ match: 'all', text: [{ field: 'description', op: 'has', value }] }, line, account)[0].fits)[0] || '';
+  return CBBankRulePosting.took(rule, line, account) || '';
 }
 /** the rule's name on a posted line, when this visit posted it */
 function bnoRuleBy(row) {

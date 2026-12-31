@@ -92,7 +92,8 @@
     "reg-au-v1022": "1.177.0",
     "reg-in-filing": "1.152.0",
     "bank-rule-compare": "1.183.0",
-    "bank-rule-try": "1.182.1"
+    "bank-rule-try": "1.182.1",
+    "bank-rule-posting": "1.183.0"
   },
   "adopt": {
     "money": [
@@ -223,6 +224,9 @@
     ],
     "bank-rule-try": [
       "public/engine/bank-rule-try.js"
+    ],
+    "bank-rule-posting": [
+      "public/engine/bank-rule-posting.js"
     ]
   },
   "bundles": {
@@ -311,7 +315,7 @@
     "bank-json": "cee97927825c9726eb85f3a3e618a45de4e1039409e2045790cbd7bf831c91f2",
     "bank-brs": "5a7aebe320867efe64297e8b27ad9bc22471ea63a71880827c8f60f99403c0b0",
     "bank-recon": "547dfa224787600441a3c07ec13e1087f17161eec9789c34cbfbbe543d5efb83",
-    "bank-recon-match": "b3dad1879a2bdfaf0e7c2212ac7b35b620e192c608ab948237f0a0cd0bbb7358",
+    "bank-recon-match": "6dab6c7a4fe37099859d602759ebad3a389653f59f4c1baba101d7ddfc980615",
     "rail": "ca9c8686b54971f0709e28b3d62dc6d36b7e9aa0c429518e02f34140d3d63aa4",
     "workflow": "f8c7a43048bc1b8453a1c2ec43b6eed7f619feee4c67eaba046c6cea370f0a5b",
     "bank-project": "7a1392f557fed2247b8adb15629dafbb005797a93b63c885a3fa3530b4ea2cec",
@@ -326,6 +330,7 @@
     "money-line-total": "0772b201af558909e89504149b2c25fe32333643df09c2cc2f0aad1138cd1ddf",
     "bank-rule-compare": "3cf8e81c0dbfc14ac6fa129466128742962f1f60ad975f6d21681811b70ce30e",
     "bank-rule-try": "a2e4920247df38a1ecc216fcbe9b0237cdcb5d3a73343867b631e4b42a5524a8",
+    "bank-rule-posting": "a57ed33e9f9029f7d2c63c9f0845519d77f12f5b0320952cf2ab27de2c62efed",
     "pack-kit": "d1fe18781e2f31894c1c7cb9d0a959c0c7f968a899870399ba9ccbd0e03756a8",
     "reg-in-bank": "c388d77f0d28f176c01d42168aca2678213e32d6770873e61b61b0bd91f7f8f8",
     "reg-in-movein": "9152fdb8e3248df22e0eb57392ed488b3d025df5cd26e9e5a59574603dbc65a6",
