@@ -18,6 +18,7 @@ const MENU_VIEWS = [
   ['bankrules', 'Bank rules', 'M4 6h10M4 12h10M4 18h7M17 11l2 2 3-4'] /* every rule of this client, one page (app/cap-bank-rules-page.js) */,
   ['banktransfers', 'Transfers', 'M7 4v16l-3-3M17 20V4l3 3'],
   ['bankbatch', 'Batch upload', 'M12 16V4M7 9l5-5 5 5M4 20h16'] /* app/bank-batch-page.js; drawn only where the server says it is switched on */,
+  ['banksettings', 'Bank settings', 'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6'] /* shown once the server says the part is on (app/cap-bank-settings.js) */,
   ['daybook', 'Day book', 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5'],
   ['ledgers', 'Ledgers', 'M5 3h14v18H5zM9 7h6M9 11h6M9 15h4'],
   ['tb', 'Trial balance', 'M12 3v18M5 21h14M4 8h16M7 8l-3 7h6zM17 8l-3 7h6z'],
@@ -108,7 +109,7 @@ const isOwner = () => SESSION.role === 'entity'; /* the shop's own session is it
 const NAV_GROUPS = [
   ['', ['todo']],
   /* Waiting is retired from the menu (DECISIONS 2026-10, line 397): no button, no badge. The failed-posting list (Try again) stays reachable ONLY from To do's "waiting to be recorded" row. */
-  ['Bank', ['bank', 'banktransfers', 'bankrules', 'bankbatch']],
+  ['Bank', ['bank', 'banktransfers', 'bankrules', 'bankbatch', 'banksettings']],
   ['Accounts', ['daybook', 'ledgers', 'tb', 'pl', 'bs']],
   /* Athi, 2026-10-03 (T20/T21): Outstandings > Receivables · Payables · Bills · Cheques; Dues is the two sides together and has its button, lit while open (ACC-175) */
   ['Outstandings', ['dues', 'receivables', 'payables', 'bills', 'cheques']],
@@ -168,7 +169,7 @@ function navPaint(active) {
     const head = text
       ? `<button data-cbsid="BKS001-B02" type="button" class="nav-grp" data-grp="${esc(text)}" data-testid="acc-grp-${esc(text.toLowerCase().replace(/ /g, '-'))}" aria-label="${esc(tx(text))}" aria-expanded="${!shut}"><span class="label">${esc(tx(text))}</span><svg class="nav-gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       : '';
-    return '<div class="nav-sec' + (shut ? ' shut' : '') + '">' + head + navItems(navIdsShown(ids, active, duesNavHid).map((id) => byId[id]).filter(Boolean), active) + '</div>';
+    return '<div class="nav-sec' + (shut ? ' shut' : '') + '">' + head + navItems(navIdsShown(ids, active, duesNavHid).filter((id) => id !== 'banksettings' || (typeof bsetOn === 'function' && bsetOn())).map((id) => byId[id]).filter(Boolean), active) + '</div>';
   }).join('');
 }
 /* M-F-08 (WALK M): a view-only login is refused the ledger's money (api: the books money gate) and the owner's two doors; those entries are GREYED with the reason (one readiness state: grey, say why), never drawn as if they opened */

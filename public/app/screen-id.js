@@ -53,7 +53,7 @@
           ['BKS011', 'bills', 'Invoices and bills'],
           ['BKS012', 'cheques', 'Cheques'],
           ['BKS014', 'bank', 'Bank'],
-          ['BKS029', 'bankrules', 'Bank rules'], ['BKS038', 'banktransfers', 'Transfers'], ['BKS056', 'bankbatch', 'Batch upload'],
+          ['BKS029', 'bankrules', 'Bank rules'], ['BKS038', 'banktransfers', 'Transfers'], ['BKS056', 'bankbatch', 'Batch upload'], ['BKS055', 'banksettings', 'Bank settings'],
           ['BKS015', 'lock', 'Month lock'],
           ['BKS016', 'closingstock', 'Closing stock'],
           ['BKS017', 'assets', 'Assets & depreciation'],

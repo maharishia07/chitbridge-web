@@ -152,6 +152,7 @@ BK.views = {
   bank: (b) => (CBBooksActing.hides('bank') ? CBBooksActing.hiddenView(b) : bankView(b)),
   bankmoves: (b) => CBBankOver.paint(b) /* requirement 17: the bank's money by period (books-bank-over.js) */,
   bankrules: (b) => (CBBooksActing.hides('bankrules') ? CBBooksActing.hiddenView(b) : bkpView(b)),
+  banksettings: (b) => (CBBooksActing.hides('banksettings') ? CBBooksActing.hiddenView(b) : bsetView(b)),
   banktransfers: (b) => (CBBooksActing.hides('banktransfers') ? CBBooksActing.hiddenView(b) : bxtView(b)),
   bankbatch: (b) => (CBBooksActing.hides('bankbatch') ? CBBooksActing.hiddenView(b) : bbatView(b)),
   opening: (b) => obView(b),
@@ -164,7 +165,7 @@ BK.views = {
 };
 /* SPEED (batch 1128): the views whose code loads late (type="cb-late" tags above — period, bank, opening, move in, compare, rates, delegate, overview)
    wait for CBLate.ready() (the Bank views for the 'bank' group only: nothing they call is written after it) while their "Reading…" shows, then run exactly as before; a tap on another view meanwhile is not overwritten */
-['overview', 'risk', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'bank', 'bankrules', 'banktransfers', 'bankbatch', 'movein', 'compare', 'rates', 'delegate'].forEach((name) => {
+['overview', 'risk', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'bank', 'bankrules', 'banktransfers', 'bankbatch', 'banksettings', 'movein', 'compare', 'rates', 'delegate'].forEach((name) => {
   const paint = BK.views[name];
   /** the view, painted once its late files are in; a file that did not load is said in the view */
   BK.views[name] = (body) => {
@@ -187,7 +188,7 @@ BK.views = {
 /** waits for the late files a view needs; never "Reading…" for good: after 30 s the Bank's card offers Try again */
 function viewLate(name, body, failed) {
   if (name === 'bank') setTimeout(() => { if (BK.tab === name && body.isConnected && !CBLate.isReady()) failed(new Error('the bank files were not read')); }, 30000);
-  return CBLate.ready(name === 'bank' || name === 'bankrules' || name === 'banktransfers' || name === 'bankbatch' ? 'bank' : undefined);
+  return CBLate.ready(name === 'bank' || name === 'bankrules' || name === 'banktransfers' || name === 'bankbatch' || name === 'banksettings' ? 'bank' : undefined);
 }
 /** the words of a view as its menu entry says them */
 function viewTitle(name) {

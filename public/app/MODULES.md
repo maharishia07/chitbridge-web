@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (196)
+## Capabilities (197)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -59,6 +59,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-bank-rules-try.js` | — | "Try this rule": while a rule is written, made-up lines at its edges and one line of the person's own, each with what the rule would do and why (the o |
 | `cap-bank-rules-when.js` | — | what a written rule asks of a line: the form's condition rows and the rule's `when`, each way, and in words |
 | `cap-bank-rules.js` | — | the SERVER STORE of a book's payee rules (REQ-BANK-PAYEE-MEMORY B3, B8, B9; api: GET and POST /api/books/bank/rules, b949) |
+| `cap-bank-settings.js` | — | BANK SETTINGS: the shop's bank accounts in one list (the owner, 31 Dec 2026: "bank settings built now"). Shown only when the server says the part is o |
 | `cap-bank-settle.js` | — | the ledger a bank line settles in: an account with no cash or bank role posts nothing but a transfer (BANK-SECOND-ACCOUNT-1 slice 1, 20 Dec 2026) |
 | `cap-bank-sheet-lock.js` | — | the Bank view's LOCKED MONTH capability: the notice under the band for each locked month, Post in the next open month, Reopen with a reason. Split out |
 | `cap-bank-sheet.js` | — | cap-bank-sheet.js — the Bank view's "Add to your books" SHEET (FIN-117): the statement's lines against the books, the questions each line asks, one co |
@@ -605,7 +606,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 298 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 300 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 78 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 22 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 36 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -652,4 +653,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*563 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*564 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

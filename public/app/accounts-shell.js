@@ -60,6 +60,8 @@ var CB_BOOKS_EP = {
   booksEnable: { m: 'POST', p: '/api/books/enable', ok: 'y' }, // owner: the switch (Settings › Your business › Ledger)
   booksBackfill: { m: 'POST', p: '/api/books/backfill', ok: 'y' }, // owner: { start_date } moves the books' start earlier (W-05)
   booksBackfillStatus: { m: 'GET', p: '/api/books/backfill', ok: 'y' }, // owner: { enabled, start_day, before_start, words }
+  bankAccounts: { m: 'GET', p: '/api/governance/bank-accounts' }, bankAccountAdd: { m: 'POST', p: '/api/governance/bank-accounts', ok: 'y' }, bankAccountChange: { m: 'PATCH', p: '/api/governance/bank-accounts/:ref', ok: 'y' },
+  bankAccountRetire: { m: 'POST', p: '/api/governance/bank-accounts/:ref/retire', ok: 'y' }, bankAccountBringBack: { m: 'POST', p: '/api/governance/bank-accounts/:ref/bring-back', ok: 'y' }, bankAccountDelete: { m: 'DELETE', p: '/api/governance/bank-accounts/:ref', ok: 'y' }, // Bank settings (cap-bank-settings.js)
   booksSetting: { m: 'POST', p: '/api/books/setting', ok: 'y' }, // owner: { enabled:false } switches it off; nothing deleted
   booksDues: { m: 'GET', p: '/api/books/dues', ok: 'y' }, // every party's balance + oldest due in one read (the row chips)
   booksStatement: { m: 'GET', p: '/api/books/party/:id/statement', ok: 'y' },
