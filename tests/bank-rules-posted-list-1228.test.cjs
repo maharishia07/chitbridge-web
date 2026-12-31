@@ -23,7 +23,7 @@ const drawn = html({ rows: [run(), run({ entry_id: 'e2', rule_id: 'gone', revers
 assert.ok(drawn.includes('2027-01-05') && drawn.includes('A$45.00') && drawn.includes('Description has "power"') && drawn.includes('Owner One'));
 assert.strictEqual(drawn.split('data-testid="bkrp-undo"').length - 1, 1);
 assert.ok(drawn.includes('Undone') && drawn.includes('A deleted rule'));
-assert.ok(drawn.includes('data-testid="bkrp-newer" data-page="1"') && drawn.includes('data-testid="bkrp-older" data-page="3"'));
+assert.ok(/<button[^>]*data-testid="bkrp-newer"[^>]*data-page="1"/.test(drawn) && /<button[^>]*data-testid="bkrp-older"[^>]*data-page="3"/.test(drawn));
 assert.ok(html({ rows: [], total: 0, page: 1, limit: 20 }).includes('No rule has posted yet.'));
 console.log('ok  what the rules posted, a page at a time, with Undo');
 
