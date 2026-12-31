@@ -60,7 +60,7 @@ const walk = async (w) => {
     await rulesPage();
     await statement(null);
     await newRule();
-    const said = await text(), rest = [await seen('bkw-or'), await seen('bkw-add'), await seen('bkw-give-day')], more = await seen('bkw-more');
+    const said = await text(), rest = [await seen('bkw-or'), await seen('bkw-add'), await seen('bkw-give-day'), await seen('bkw-amount-out')], more = await seen('bkw-more');
     await shot('box-new-1366');
     return { ok: /the bank line says/.test(said) && /put it in/.test(said) && more && rest.every((one) => !one), saw: JSON.stringify({ more, rest, said: said.slice(0, 250) }) };
   });
