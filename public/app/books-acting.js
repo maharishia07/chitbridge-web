@@ -14,7 +14,6 @@
   'use strict';
   var context = null;
   var clears = [];
-
   function words(s) { return typeof root.tx === 'function' ? root.tx(s) : s; }
   /** register what must be forgotten when the store changes (a draft, a cached answer, an open sheet); returns the way to take it off */
   function onClear(fn) {
@@ -74,7 +73,6 @@
   function setCurrency(code) {
     if (context && code) context.currency = code;
   }
-
   /** a figure the way the books screens paint it: the server's minor units as a money value that carries its OWN currency (fmtMoney reads the exponent from the code; never a guessed symbol) */
   function figure(minor, code) {
     if (minor == null || minor === '') return '—';

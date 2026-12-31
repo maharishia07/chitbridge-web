@@ -3,7 +3,7 @@
 const assert = require('assert'), fs = require('fs'), vm = require('vm'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books.js'), 'utf8');
 const cut = (from, to) => src.slice(src.indexOf(from), src.indexOf(to));
-const code = cut('function bkDvClaimReturn', 'function bkDvEvState') + cut('function bkDvEvState', 'function bkDvEvRank') + cut('function bkDvEvidenceFilter', "/** the Day book's filters");
+const code = cut('function bkDvClaimReturn', 'function bkDvEvState') + cut('function bkDvEvState', 'function bkDvEvRank') + cut('function bkDvEvMatch', '/** the fifth filter') +cut('function bkDvEvidenceFilter', "/** the Day book's filters");
 const ctx = { tx: (s) => s, CBEvidence: { words: { flag: 'No tax invoice' }, stateOf: (ev) => (ev.flag === 'no_tax_invoice' ? { key: 'flag' } : { key: 'none' }) }, BK: { dvTie: null } };
 vm.createContext(ctx); vm.runInContext(code, ctx);
 const entries = [

@@ -153,8 +153,7 @@ function bflToCell(data, account) {
 }
 function bflBankCell(data, account) {
   const bank = bflBankOf(data, account);
-  if (!bank) return bkstE('—');
-  return bkstE(bflFigure(bank.minor, bank.currency)) + (bank.same ? ' ' + bflPress('account', account, '', bkstE(bank.same.words), 'bank-flow-same-day-' + bkstE(account.account_id), 'bks-btn') : '');
+  return !bank ? bkstE('—') : bkstE(bflFigure(bank.minor, bank.currency)) + (bank.same ? ' ' + bflPress('account', account, '', bkstE(bank.same.words), 'bank-flow-same-day-' + bkstE(account.account_id), 'bks-btn') : '');
 }
 /** what has been read of an account's books for the list on the screen */
 const bflRead = (account) => (BFL_PAGE.figures || {})[account.account_id] || {};
@@ -357,12 +356,10 @@ function bflYearHtml(data) {
     data.months.map((month) => '<th>' + bkstE(bkstMonth(month)) + '</th>').join('') + '</tr></thead><tbody>' +
     data.accounts.map((account) => '<tr><td>' + bkstE(bkstAccountName(account)) + '</td>' + data.months.map((month) => bflCellHtml(data, account, month)).join('') + '</tr>').join('') + '</tbody></table></div></div>';
 }
-/* ── page 2: one account ── */
-/** the server's sentence for each day on which two statements disagree; the statements themselves are listed right below */
+/* ── page 2: one account ── (bflSameDays: the server's sentence for each day on which two statements disagree; the statements themselves are listed right below) */
 const bflSameDays = (ends) => Object.values(ends).filter((one) => one.same).map((one) => '<p class="pe-note" role="status" data-testid="bank-flow-same-day">' + bkstE(one.same.words) + '</p>').join('');
 function bflAccountHtml(data, account) {
-  const strip = bhnStrip(bhcRows(data, account), tx).filter((chip) => chip.kind), ends = bflEnds(data, account);
-  const end = (month) => (ends[month] ? '<span data-testid="bank-flow-point-' + month + '">' + bkstE(bkMoney(ends[month].minor, ends[month].currency)) + '</span>' : '');
+  const strip = bhnStrip(bhcRows(data, account), tx).filter((chip) => chip.kind), ends = bflEnds(data, account), end = (month) => (ends[month] ? '<span data-testid="bank-flow-point-' + month + '">' + bkstE(bkMoney(ends[month].minor, ends[month].currency)) + '</span>' : '');
   return '<div class="bfl" data-testid="bank-flow-account"><h3>' + bkstE(bkstAccountName(account)) + '</h3>' + BFL_SLOT + '<p class="pe-note">' + bkstE(tx('The balance at the end of each statement. Press a month.')) + '</p>' + bflLine(data, account, true) +
     '<div class="bfl-months">' + strip.map((chip) => bflPress('month', account, chip.month, '<b>' + bkstE(bkstMonth(chip.month)) + '</b>' + end(chip.month) + '<span>' + bkstE(chip.words) + '</span>', 'bank-flow-month-' + chip.month)).join('') + '</div>' +
     bflSameDays(ends) + '<details data-testid="bank-flow-statements"' + (Object.values(ends).some((one) => one.same) ? ' open' : '') + '><summary>' + bkstE(tx('Earlier statements')) + '</summary>' + bhtStatementsHtml(account) + '</details></div>';
