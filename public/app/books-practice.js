@@ -339,7 +339,7 @@
       '#bp_practice{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:2px 12px;margin:0 0 8px}.bp-pic svg text{font-size:13px!important}#bp_practice>*{flex:1 1 100%;min-width:0}#bp_practice>.bp-head{margin:0}#bp_practice>.bp-bandbox{flex:0 1 auto;margin:0}#bp_practice>.bp-bandbox{flex:1 1 auto}' +
       '.bp-bandbox{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.bp-bandbox>.bp-note{flex:1 1 100%}.bp-bandbox .bp-bands{margin:0}.bp-bandbox .bp-band{display:flex;flex-wrap:wrap;gap:6px;margin:0}' +
       '.bp-bandbox .bp-tile{flex-direction:row;align-items:baseline;gap:6px;min-height:32px;padding:3px 12px;border-radius:999px}.bp-bandbox .bp-tile b{font-size:15px}.bp-bandbox .bp-tile span{font-size:13px}' +
-      '.bp-bandbox .bp-cmp{grid-column:auto;flex:1 1 280px}.bp-head>.bp-bandbox{flex:0 1 auto}' + /* the Network page: the figures share the picker's line, one row less over the list */
+      '.bp-bandbox .bp-cmp{grid-column:auto;flex:1 1 280px}.bp-head>.bp-bandbox{flex:0 1 auto}.bp-head>.bp-addline{order:2;margin-inline-start:auto}' + /* the Network page: the figures share the picker's line, one row less over the list */
       '@media(max-width:700px){#bp_practice{gap:2px 8px;margin-bottom:6px}#bp_practice h2{font-size:16px;line-height:1.2}.bp-bandbox .bp-tile{min-height:32px;padding:3px 10px}.bp-bandbox .bp-tile span{font-size:12px;line-height:1.15}.bp-bandbox .bp-band{display:contents}.bp-bandbox .bp-bandtab{padding:3px 10px}#bp_practice h2 .sub{font-size:12px}.bp-head .bp-pic{margin-inline-start:0;height:24px}.bp-head .bp-pic svg{height:24px!important}}';
     root.document.head.appendChild(styleNode);
   }
