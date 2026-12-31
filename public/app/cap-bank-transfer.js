@@ -36,6 +36,7 @@ const BKT_WAYS = {
 const bktWayHead = (one) => (one.way === 'part_of_takings' ? txf(BKT_WAYS[one.way].head, { amount: bkMoney(one.total_minor, one.currency) }) : tx(BKT_WAYS[one.way].head));
 /** held for money standing elsewhere: go there, or say it is other money (kept with the person's name) */
 const bktWayHtml = (existing) => '<div class="bkw" data-testid="bkt-ask"><h3>' + bkbE(bktWayHead(existing[0])) + '</h3>' + existing.map(bktMoneyLine).join('') +
+  (existing[0].way === 'part_of_takings' ? '<p data-testid="bkt-fee">' + bkbE(tx('Only this deposit is cleared. A fee the card company kept stays on card clearing until it is recorded.')) + '</p>' : '') +
   '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" data-testid="bkt-cancel" data-answer="" onclick="bktPick(this)">' + bkbE(tx('Cancel')) + '</button>' +
   bktButton('another', tx('No, this is other money'), false) + bktButton('way', tx(BKT_WAYS[existing[0].way].go), true) + '</div></div>';
 /** the line leaves "a sale" (or the owner's money) and takes the answer that says where the money stood */
@@ -182,17 +183,11 @@ function bktSides(item, choice, name) {
   const out = item.line.debit_minor > 0; /* sum-ok: a zero test: did the money go out */
   return { label: bkbE(tx(out ? 'To' : 'From')), fixed: '<p class="bd-flow-side" data-testid="bd-flow-side"><span class="bd-ask">' + bkbE(tx(out ? 'From' : 'To')) + '</span> ' + bkbE(name) + '</p>' };
 }
-/** money in as a sale or the owner's own carries the bank's words, so the books can know the payer of an open invoice */
-function bktWorded(body) {
-  if (body.narration || (body.kind !== 'bank_sale' && body.kind !== 'capital') || typeof bkshNow !== 'function') return body;
-  const item = bkshNow().ctl.view().items.filter((one) => one.ref === body.client_ref)[0];
-  return item && item.line.narration ? Object.assign({}, body, { narration: String(item.line.narration).slice(0, 200) }) : body;
-}
 /** the api as the post adapter calls it; accountOf() → the code of the account whose statement is on the page */
 function bktDoor(api, accountOf) {
   return (name, options) => {
-    if (name === 'booksEventPost') return bktOne(api, bktWorded(bktStated(options.body, accountOf)), accountOf);
-    if (name === 'booksEventsBatch') return bktMany(api, Object.assign({}, options, { body: Object.assign({}, options.body, { events: options.body.events.map((body) => bktWorded(bktStated(body, accountOf))) }) }), accountOf);
+    if (name === 'booksEventPost') return bktOne(api, bktStated(options.body, accountOf), accountOf);
+    if (name === 'booksEventsBatch') return bktMany(api, Object.assign({}, options, { body: Object.assign({}, options.body, { events: options.body.events.map((body) => bktStated(body, accountOf)) }) }), accountOf);
     return api(name, options);
   };
 }

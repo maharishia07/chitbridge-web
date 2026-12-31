@@ -99,19 +99,17 @@ const walk = async (w) => {
     await shot('3-part-of-takings');
     return { ok: /Card takings of .*330\.00 are not banked yet\. Is this deposit part of them\?/.test(ask) && /Yes, clear them/.test(ask) && /No, this is other money/.test(ask), saw: ask || (await body()).slice(0, 300) };
   });
-  await w.step('M4', '"Yes, clear them": the line becomes the card settlement; what it asks next about the 3.00 is seen', async () => {
+  await w.step('M4', '"Yes, clear them": the line becomes the card money paid in, no GST on it', async () => {
     await press('bkt-way');
-    const said = await body();
+    const said = tidy(await page.locator('[data-testid="bno-entry"]').first().innerText().catch(() => ''));
     await shot('4-cleared');
-    w.note('M4n', 'the line after Yes', said.slice(0, 600));
-    return { ok: /fee/i.test(said) && /3\.00/.test(said), saw: said.slice(0, 500) };
+    return { ok: /1520 · Card clearing/.test(said) && !/GST collected/.test(said), saw: said.slice(0, 400) };
   });
-  await w.step('M5', 'No tax on the fee, then Post: one contra card to bank of 327.00 with the 3.00 fee', async () => {
-    await press('bno-choice-fee:none');
+  await w.step('M5', 'Post: one move from card to bank of 327.00 (no fee is taken by this door; 3.00 stays on card clearing)', async () => {
     await press('bno-post');
     const last = S.sent[S.sent.length - 1] || {};
-    await shot('5-fee-posted');
-    return { ok: last.kind === 'contra' && last.from === 'card' && Number(last.fee) === 3, saw: JSON.stringify(last) };
+    await shot('5-posted');
+    return { ok: last.kind === 'contra' && last.from === 'card' && last.to === 'bank' && Number(last.amount) === 327, saw: JSON.stringify(last) };
   });
   await w.step('M6', '220.00 answered Sales: held for cash in hand; "Yes, move it" sends a move from cash, not a sale', async () => {
     await choose('DEPOSIT 0002', SALES);
@@ -131,7 +129,7 @@ const walk = async (w) => {
     const before = S.sent.length;
     await press('bkt-another');
     const last = S.sent[S.sent.length - 1] || {};
-    return { ok: /open invoice/.test(ask) && /Match the invoice/.test(ask) && S.sent.length === before + 1 && (last.another_than || []).length === 1 && last.narration === 'DEPOSIT 0003', saw: JSON.stringify({ ask, last }) };
+    return { ok: /open invoice/.test(ask) && /Match the invoice/.test(ask) && S.sent.length === before + 1 && (last.another_than || []).length === 1 && /DEPOSIT 0003/.test(last.narration), saw: JSON.stringify({ ask, last }) };
   });
   await w.step('M8', '5,000.00 answered Owner capital: "to stay, or a loan?" is asked; Post sends the owner\'s money', async () => {
     await choose('DEPOSIT 0004', OWNER);
