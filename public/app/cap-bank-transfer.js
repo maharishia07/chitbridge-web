@@ -130,7 +130,7 @@ function bktAsk(existing, ref) {
 }
 /** the body that answers the question. "Same transfer" on a line answered as something else (income, an expense) is sent as that move, so the line is claimed and nothing is posted */
 function bktReply(body, answer, existing, account) {
-  if (answer !== 'same') return Object.assign({}, body, { another_than: existing.map((one) => one.entry_id) });
+  if (answer !== 'same') return Object.assign({}, body, { another_than: (body.another_than || []).concat(existing.map((one) => one.entry_id)) }); /* every "other money" said so far goes with it */
   const one = existing.filter((entry) => entry.may_be_same !== false)[0];
   if ((body.kind || body.event) === 'contra') return Object.assign({}, body, { same_entry: one.entry_id });
   return Object.assign({ kind: 'contra', client_ref: body.client_ref, from: one.from, to: one.to, amount_minor: one.amount_minor, date: body.date, same_entry: one.entry_id }, account ? { line_account: String(account) } : {});
@@ -144,7 +144,7 @@ async function bktOne(api, body, accountOf) {
     const answer = existing ? (bktAlreadyNo(body.client_ref, existing) ? 'another' : await bktAsk(existing, body.client_ref)) : '';
     if (answer === 'way') setTimeout(() => bktTakeWay(body.client_ref, existing[0].way), 0); /* after the refusal is on the line */
     if (!answer || answer === 'way') throw failure;
-    return api('booksEventPost', { body: bktReply(body, answer, existing, accountOf && accountOf()) });
+    return bktOne(api, bktReply(body, answer, existing, accountOf && accountOf()), accountOf); /* another place may hold the same money: that is asked too */
   }
 }
 /** a batch: each row the books ask about is put to the person, one after another, and its row replaced by the answer */
@@ -156,7 +156,7 @@ async function bktMany(api, options, accountOf) {
     const existing = bktExisting(results[at]);
     const answer = existing ? (bktAlreadyNo(events[at].client_ref, existing) ? 'another' : await bktAsk(existing, events[at].client_ref)) : '';
     if (answer === 'way') setTimeout(() => bktTakeWay(events[at].client_ref, existing[0].way), 0);
-    else if (answer) results[at] = Object.assign({ index: at, ok: true }, await api('booksEventPost', { body: bktReply(events[at], answer, existing, accountOf && accountOf()) }));
+    else if (answer) results[at] = Object.assign({ index: at, ok: true }, await bktOne(api, bktReply(events[at], answer, existing, accountOf && accountOf()), accountOf));
   }
   return reply;
 }
