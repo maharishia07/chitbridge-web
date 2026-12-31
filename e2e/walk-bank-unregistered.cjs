@@ -21,7 +21,9 @@ async function open(run, size, registered) {
   const json = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   const sent = [];
   const file = { id: 'f1', account_id: 'acc-1500', label: null, period_from: '2026-09-10', period_to: '2026-09-12', open_lines: 3, currency: 'INR', name: 'f1.csv', size: 500, mime: 'text/csv', kind: 'bank_statement', source: 'owner', overlaps: false, by_name: 'Mayur', by_firm: null, for_client: false, added_at: '2026-09-12T10:00:00Z', read_at: null, reads: 0 };
-  await p.route(/\/api\/governance\/country-setup/, (route) => json(route, { country: 'IN', currency: 'INR', tax: registered === null ? {} : { registered }, asked: {} }));
+  /* 'as the stand answers' leaves the question to the stand (what walk-bank-left.cjs meets) */
+  if (registered !== 'stand') await p.route(/\/api\/governance\/country-setup/, (route) => json(route, { country: 'IN', currency: 'INR', tax: registered === null ? {} : { registered }, asked: {} }));
+  p.on('request', (request) => { if (request.method() === 'POST' && /\/api\/books\//.test(request.url()) && !/preview|count/.test(request.url())) console.log('   POST ' + request.url().replace(/.*\/api/, '') + ' ' + String(request.postData()).slice(0, 300)); });
   await p.route(/\/api\/books\/bank\/statement-files(\?|$)/, (route) => json(route, { currency: 'INR', today: K.TD.TODAY, months: ['2026-09'], accounts: [{ account_id: 'acc-1500', code: '1500', name: 'Bank', label: null }], cells: [{ account_id: 'acc-1500', month: '2026-09', missing: false, file_ids: ['f1'], overlaps: false, newest_id: 'f1', newest_name: 'f1.csv', newest_to: '2026-09-12' }], files: [file], total: 1, next: null, older: 0 }));
   await p.route(/\/api\/books\/bank\/statement-files\/f1\/file/, (route) => route.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream' }, body: CSV }));
   await p.route(/\/api\/books\/bank\/statement-files\/f1\/count/, (route) => json(route, { ok: true }));
@@ -50,12 +52,21 @@ const facts = (p) => p.evaluate(() => {
 (async () => {
   const run = await K.start('walk-bank-unregistered');
   for (const size of [[1138, 800], [390, 844]]) {
-    for (const registered of [false, null]) {
-      const name = (registered === false ? 'no' : 'unsaid') + '-' + size[0];
+    for (const registered of [false, null, 'stand']) {
+      const name = (registered === false ? 'no' : registered || 'unsaid') + '-' + size[0];
       const { ctx, p, sent } = await open(run, size, registered);
       let posted = 0;
       for (let at = 0; at < 3; at++) {
-        await p.locator('.bno-row').first().click({ timeout: 5000 }).catch(() => {});
+        if (!(await p.locator('[data-testid="bno-post"]').count())) await p.locator('.bno-row').first().click({ timeout: 5000 }).catch(() => {});
+        await K.settle(p);
+        /* a line with no ledger yet: the person picks one (the first offered for its side) */
+        await p.evaluate(() => {
+          const item = bkshNow().ctl.view().items.filter((one) => one.key === BANK_ONE.open)[0];
+          if (!item || item.event && item.event.class) return;
+          const chart = BNO_UI.chartOf(), list = +item.line.debit_minor ? chart.expense : chart.income, pick = list[0];
+          const select = document.querySelector('.bno-ledger [data-bno-pick]');
+          if (select && pick) { select.value = pick.role || pick.code || pick.id; select.dispatchEvent(new Event('change', { bubbles: true })); }
+        });
         await K.settle(p);
         const seen = await facts(p);
         console.log('   ' + name + ' ' + JSON.stringify(seen));
