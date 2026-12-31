@@ -201,6 +201,39 @@ const walk = async (w) => {
     const value = await page.inputValue(AMOUNT);
     return { ok: value === '185.00', saw: 'amount "' + value + '"' };
   });
+  await w.step('S2', 'Add a statement to its last step: the box says what the rules posted, OK leads on', async () => {
+    const seen = [];
+    await ctx.route('**/api/books/bank/**', (r) => {
+      const u = new URL(r.request().url()), p = u.pathname, write = r.request().method() !== 'GET';
+      if (write && p === '/api/books/bank/statement-files') { seen.push('kept'); return J(r, 200, { file: { id: 'f1', period_from: '2026-12-07', period_to: '2026-12-08' } }); }
+      if (!write && p === '/api/books/bank/statement-files/f1/file') { seen.push('read'); return r.fulfill({ status: 200, contentType: 'text/csv', body: CSV }); }
+      if (write && p === '/api/books/bank/rules/post') {
+        const sent = r.request().postDataJSON() || {}, line = (sent.lines || []).find((one) => /WESTGATE/.test(one.description));
+        seen.push('post ' + (sent.lines || []).length);
+        return J(r, 200, { posted: line ? [{ ref: line.ref, entry_id: 'e1', entry_no: 'MJ/26-27/0031', rule_id: RULES[2].id }] : [], waits: [] });
+      }
+      return r.fallback();
+    });
+    await page.goto(base + '/accounts.html#bank/add');
+    await page.reload();
+    await page.waitForSelector('[data-testid="bank-add-file"]', { state: 'attached', timeout: 20000 });
+    await page.setInputFiles('[data-testid="bank-add-file"]', { name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
+    const keep = '[data-testid="bank-add-keep"]', asks = ['[data-testid="bank-add-confirm"]', '[data-testid="bank-currency-go"]', '[data-testid="bank-add-pick-go"]'];
+    for (let turn = 0; turn < 5 && !(await page.locator(keep).count()); turn++) {
+      await page.waitForSelector(asks.concat(keep).join(', '), { timeout: 15000 }).catch(async () => { throw new Error('no question, at ' + tidy(await page.locator('#bk_body').innerText()).slice(0, 200)); });
+      if (await page.locator(asks[0]).count()) await page.click(asks[0]);
+      else if (await page.locator(asks[1]).count()) { await page.fill('[data-testid="bank-currency"]', 'AUD'); await page.click(asks[1]); }
+      else if (await page.locator(asks[2]).count()) { await page.selectOption('#bka_pick', '1500'); await page.click(asks[2]); }
+    }
+    await page.click(keep);
+    await page.waitForSelector('[data-testid="bkrs-ok"]', { timeout: 20000 }).catch(async () => { throw new Error('no box (' + seen.join(', ') + '), at ' + tidy(await page.locator('#bk_body').innerText()).slice(0, 250)); });
+    const box = tidy(await page.locator('[data-testid="bkrs-box"]').innerText()), posted = await page.locator('[data-testid="bkrs-posted"]').count();
+    await shot('add-rules-posted');
+    await page.click('[data-testid="bkrs-ok"]');
+    await page.waitForTimeout(1500);
+    const after = await page.evaluate(() => ({ hash: location.hash, box: document.querySelectorAll('[data-testid="bkrs-box"]').length, adding: BANK_ADD.on }));
+    return { ok: posted === 1 && /2 lines read\./.test(box) && /1 posted by your rules/.test(box) && /185\.00/.test(box) && after.box === 0 && after.adding === false, saw: JSON.stringify({ box: box.slice(0, 300), posted, seen, after }) };
+  });
   if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
 };
 walk.opts = { viewport: { width: 1138, height: 800 } };
