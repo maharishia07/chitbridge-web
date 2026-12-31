@@ -44,10 +44,12 @@ function bnoRoleOf(leg) {
 function bnoCodeOf(leg) {
   return String(leg.code || leg.account || '');
 }
+/** a leg's ledger in words: the statement's own account by its own name, any other by the page's one name for the role */
+const bnoLegName = (leg, role, own) => (role === String(own.code) ? bkshAccountName(role) || own.name : bnoLedgerName(role) || leg.name) || String(role);
 /** one leg of the entry: its ledger's name, its sides, and whether it is the statement account's own */
 function bnoLeg(leg, own, named) {
   const role = !own.role && !named && bnoRoleOf(leg) === 'bank' ? String(own.code) : bnoRoleOf(leg);
-  const name = bflNamed(role, (role === String(own.code) ? bkshAccountName(role) || own.name : bnoLedgerName(role) || leg.name) || String(role));
+  const name = bflNamed(role, bnoLegName(leg, role, own));
   return { name, dr: leg.dr_minor || 0, cr: leg.cr_minor || 0, bank: [String(own.role), String(own.code)].indexOf(String(role)) >= 0 || bnoCodeOf(leg) === String(own.code) };
 }
 /** an amount inside a line or the box: the figure alone, the currency stands with the totals on top */
