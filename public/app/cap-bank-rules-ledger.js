@@ -10,7 +10,7 @@
  * RISK      money (shows what a rule would post; writes nothing)
  */
 'use strict';
-const BKRL = { view: '', seen: null, fresh: new Set(), rows: [], ask: 0, taxOf: null };
+const BKRL = { view: '', seen: null, fresh: new Set(), rows: [], ask: 0, taxOf: null, waits: false };
 const BKRL_STYLE = '<style>.bkrl tr.bkrl-g td{background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:700}.bkrl tr.bkrl-g span{float:inline-end;font-weight:400}.bkrl tr.bkrl-new td{background:color-mix(in srgb,var(--accent) 22%,transparent)}.bkrl td small{display:block;font-size:12px}' +
   '.bkrl-in input{width:9em;margin-inline:4px}.bkrl-way button::first-letter{text-transform:uppercase}.bkrl-way [aria-pressed=true]{background:color-mix(in srgb,var(--accent) 22%,transparent);font-weight:700}.bkrl-je{width:100%;max-width:460px;border-collapse:collapse;margin:6px 0}.bkrl-je th,.bkrl-je td{border-bottom:1px solid var(--line);padding:3px 8px;text-align:start}.bkrl-je .n{text-align:end;white-space:nowrap}' +
   '@media (max-width:640px){.bkrl>thead{display:none}table.bkrl,.bkrl>tbody,.bkrl>tbody>tr,.bkrl>tbody>tr>td{display:block;min-width:0;width:auto;white-space:normal}.bkrl>tbody>tr[data-lrow]{display:grid;grid-template-columns:minmax(0,1fr) auto}.bkrl>tbody>tr[data-lrow]>td{padding-block:2px}.bkrl tr.bkrl-g span{float:none;display:block}}</style>';
@@ -99,9 +99,21 @@ function bkrlMostFor(row, line) {
 /** is the row's amount its box's own condition? then a larger line is not this rule's at all; else it is the posting limit, above which a line waits */
 const bkrlBoxBound = (row) => row.up_to != null && row.up_to <= bkrlMost(row);
 const bkrlAccount = (row) => (row.rule.when && row.rule.when.account) || bkwAccount();
-/** the shared answer of the bank page for a line of this amount (CBBankNear): is it filled in by this row's rule and left for a yes? null = no */
+/** is the bank page's shared answer (CBBankNear) here? Still arriving: the list is drawn once more when it is. Lost: bkwEngine reports it, and each caller says so */
+function bkrlNearReady() {
+  const here = bkwEngine('CBBankNear', bkrlAgain) === 'here';
+  BKRL.waits = !here;
+  return here;
+}
+/** one more drawing, however many rows asked */
+function bkrlAgain() {
+  if (!BKRL.waits) return;
+  BKRL.waits = false;
+  bkpRepaint();
+}
+/** the shared answer of the bank page for a line of this amount: is it filled in by this row's rule and left for a yes? null = no. Asked only when bkrlNearReady */
 function bkrlNear(row, minor) {
-  if (row.learned || typeof CBBankNear === 'undefined') return null;
+  if (row.learned) return null;
   const near = CBBankNear.of(bkrlLine(row, minor), bkbRules(), bkrlAccount(row));
   return near && near.rule.id === row.rule.id ? near : null;
 }
@@ -109,6 +121,7 @@ function bkrlNear(row, minor) {
 function bkrlAbove(row) {
   const most = bkrlMost(row), amount = bkMoney(most, bkCur());
   if (!bkrlBoxBound(row)) return txf('above {amount}: waits for you', { amount });
+  if (!bkrlNearReady()) return txf('above {amount}: could not be checked, reload the page', { amount });
   const near = bkrlNear(row, most + 100); /* sum-ok: an example line over the amount, not a figure of the books */
   return near ? near.words : txf('above {amount}: not this rule', { amount });
 }
@@ -258,6 +271,7 @@ function bkrlInvoiceNote(row, tax) {
 /** the engine's proposal for a line of these words and this amount under this rule alone */
 async function bkrlProposal(row, minor) {
   await bkrlTaxRead(row);
+  if (!row.learned && !bkrlNearReady()) throw new Error(tx('This rule could not be checked. Reload the page.'));
   const line = bkrlLine(row, minor);
   const near = bkrlNear(row, minor), account = bkrlAccount(row);
   const rule = near ? Object.assign({}, near.opened, { clash: near.words }) : (row.learned ? bkrEngineRule : bkwEngineRule)(row.rule);

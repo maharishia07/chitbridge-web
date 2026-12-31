@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const ROOT = path.join(__dirname, '..', 'public');
 const ENGINES = ['money', 'locale', 'tax', 'chart', 'accounts-packs', 'posting-voucher', 'posting-bad-debt', 'posting-rcm-base', 'posting-depreciation', 'posting', 'bank-entry', 'bank-recon-match', 'bank-rule-posting', 'bank-recon'];
-const APP = ['party-id', 'tax-registration','bank-place', 'cap-bank-post', 'cap-bank-sheet', 'cap-bank-rules', 'cap-bank-written-rules', 'cap-bank-rules-ledger'];
+const APP = ['party-id', 'tax-registration','bank-place', 'cap-bank-post', 'cap-bank-sheet', 'cap-bank-rules', 'cap-bank-written-rules', 'bank-near-rule', 'cap-bank-rules-try', 'cap-bank-rules-ledger'];
 
 /** a page as far as these files need one; `setup` is the server's countrySetup answer (a function, so it may refuse) */
 function pageWith(setup) {
@@ -18,7 +18,7 @@ function pageWith(setup) {
   Object.assign(page, {
     api: async (name, more) => { if (name === 'booksPreview') { sent.push(more.body); return { balanced: true, lines: [] }; } if (name === 'countrySetup') return setup(); return {}; },
     packWord: () => 'GST', bkCur: () => 'AUD', bkMoney: (minor) => 'A$' + (minor / 100).toFixed(2), bkToday: () => '2026-12-31', bkbCountry: () => 'AU', bkbShop: () => 'shop',
-    bkQuiet: () => {}, cbRefusalSaid: (failure, words) => words, bkbModeOf: () => null, bkbBanks: (list) => list, bankStoreDayOf: () => '2026-12-01',
+    bkQuiet: () => {}, cbRefusalSaid: (failure, words) => words, bkbModeOf: () => null, bkbRules: () => [], bkbBanks: (list) => list, bankStoreDayOf: () => '2026-12-01',
     bkpTaxed: (rule) => !!rule.answer.tax_kind && rule.answer.tax_kind !== 'nil', localStorage: { getItem: () => null, setItem: () => {} }
   });
   vm.createContext(page);
@@ -48,6 +48,11 @@ const rowOf = (taxKind, posts) => ({ learned: false, plain: true, name: 'WESTGAT
   const unread = pageWith(() => { throw new Error('down'); });
   await assert.rejects(unread.KIT.bkrlAsk(open, rowOf(taxed, true), 20000), /Could not check whether the shop is registered for GST/);
   assert.strictEqual(unread.sent.length, 0, 'no entry is asked without the registration');
+
+  const lost = pageWith(registered); /* a part that did not load is said, never answered with "not this rule" */
+  delete lost.CBBankNear;
+  await assert.rejects(lost.KIT.bkrlAsk(open, rowOf(taxed, true), 20000), /This rule could not be checked/);
+  assert.strictEqual(lost.sent.length, 0, 'no entry is asked when a part is missing');
 
   const unsaid = pageWith(() => ({ asked: {}, tax: {} }));
   await assert.rejects(unsaid.KIT.bkrlAsk(open, rowOf(taxed, true), 20000), /Say in Country setup/);
