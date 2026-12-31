@@ -10,7 +10,7 @@
  * RISK      money (shows what a rule would post; writes nothing)
  */
 'use strict';
-const BKRL = { view: '', seen: null, fresh: new Set(), rows: [], ask: 0 };
+const BKRL = { view: '', seen: null, fresh: new Set(), rows: [], ask: 0, taxOf: null };
 const BKRL_STYLE = '<style>.bkrl tr.bkrl-g td{background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:700}.bkrl tr.bkrl-g span{float:inline-end;font-weight:400}.bkrl tr.bkrl-new td{background:color-mix(in srgb,var(--accent) 22%,transparent)}.bkrl td small{display:block;font-size:12px}' +
   '.bkrl-in input{width:9em;margin-inline:4px}.bkrl-way button::first-letter{text-transform:uppercase}.bkrl-way [aria-pressed=true]{background:color-mix(in srgb,var(--accent) 22%,transparent);font-weight:700}.bkrl-je{width:100%;max-width:460px;border-collapse:collapse;margin:6px 0}.bkrl-je th,.bkrl-je td{border-bottom:1px solid var(--line);padding:3px 8px;text-align:start}.bkrl-je .n{text-align:end;white-space:nowrap}' +
   '@media (max-width:640px){.bkrl>thead{display:none}table.bkrl,.bkrl>tbody,.bkrl>tbody>tr,.bkrl>tbody>tr>td{display:block;min-width:0;width:auto;white-space:normal}.bkrl>tbody>tr[data-lrow]{display:grid;grid-template-columns:minmax(0,1fr) auto}.bkrl>tbody>tr[data-lrow]>td{padding-block:2px}.bkrl tr.bkrl-g span{float:none;display:block}}</style>';
@@ -218,9 +218,31 @@ function bkrlLine(row, minor) {
   const out = row.rule.side === 'out', name = row.plain ? row.name : bkwNames(row.rule.when)[0] || row.name;
   return { date: bkToday(), narration: name, debit_minor: out ? minor : 0, credit_minor: out ? 0 : minor };
 }
+/** the shop's registration and basis, read once per book before any entry is asked (the sheet's own read); unread = its words and no entry, never an entry without its tax */
+async function bkrlRegistered() {
+  if (BKRL.taxOf && BKRL.taxOf.shop === bkbShop()) return BKRL.taxOf.registered;
+  const registered = await bkshRegistered();
+  if (registered === 'unread') throw new Error(BKSH.regSaid);
+  BKRL.taxOf = { shop: bkbShop(), registered };
+  return registered;
+}
+/** a rule with a tax kind needs the registration said: unsaid, the server leaves the line waiting, so no entry is shown */
+async function bkrlTaxRead(row) {
+  if ((await bkrlRegistered()) === null && bkpTaxed(row.rule)) throw new Error(txf('Say in Country setup whether the shop is registered for {tax}: the entry depends on it.', { tax: packWord('taxName') }));
+}
+/** the tax of a rule's line goes as the server's own posting sends it (api lib/bank-rules-post.js): nobody has seen the paper, so 'not_asked' */
+function bkrlAsPosted(tax) {
+  return tax && tax.direction === 'input' && tax.tax_minor > 0 ? Object.assign({}, tax, { invoice_answer: 'not_asked' }) : tax; /* sum-ok: a zero test of the engine's tax figure */
+}
+/** where the pack wants the supplier's invoice for this amount, what happens to the credit, in one line */
+function bkrlInvoiceNote(row, tax) {
+  if (!tax || tax.invoice_answer !== 'not_asked' || !tax.invoice || !tax.invoice.required) return '';
+  const words = { tax: packWord('taxName') };
+  return row.rule.posts ? txf('The {tax} credit waits until the invoice is confirmed.', words) : txf('On your yes you are asked for the tax invoice behind the {tax} credit.', words);
+}
 /** the engine's proposal for a line of these words and this amount under this rule alone */
 async function bkrlProposal(row, minor) {
-  if (BKSH.inputCredit === undefined) await bkshRegistered(); /* the shop's registration and basis: the tax of an entry rests on them */
+  await bkrlTaxRead(row);
   const line = bkrlLine(row, minor);
   const near = bkrlNear(row, minor), account = bkrlAccount(row);
   const rule = near ? Object.assign({}, near.opened, { clash: near.words }) : (row.learned ? bkrEngineRule : bkwEngineRule)(row.rule);
@@ -262,8 +284,9 @@ async function bkrlAsk(open, row, minor) {
   const { line, near, proposal } = await bkrlProposal(row, minor);
   bkrlMarkWay(open, row, line);
   if (!proposal.event) throw new Error(bkrlNoEntry(row, minor));
-  const body = CBBankPost.bodyOf({ line, event: proposal.event, tax: proposal.tax, ref: 'preview', currency: bkCur() }, null, bkshModeOf);
-  return { line, near, reply: await api('booksPreview', { body }) };
+  const tax = bkrlAsPosted(proposal.tax);
+  const body = CBBankPost.bodyOf({ line, event: proposal.event, tax, ref: 'preview', currency: bkCur() }, null, bkshModeOf);
+  return { line, near, note: bkrlInvoiceNote(row, tax), reply: await api('booksPreview', { body }) };
 }
 /** the entry that would be posted for the amount typed: asked on opening and on a changed amount; a late answer for another amount is dropped */
 async function bkrlEntry(box) {
@@ -280,9 +303,9 @@ async function bkrlEntry(box) {
   }
 }
 /** the books' answer on the page: the entry and what the rule does with it, or why it would not be taken */
-function bkrlShow(host, said, row, { line, near, reply }) {
+function bkrlShow(host, said, row, { line, near, note, reply }) {
   host.innerHTML = reply.lines && reply.lines.length ? bkrlEntryHTML(reply) : '';
-  said.textContent = reply.balanced ? bkrlSay(row, line, near) : bkrlRefused(reply);
+  said.textContent = reply.balanced ? [bkrlSay(row, line, near), note].filter(Boolean).join(' ') : bkrlRefused(reply);
 }
 function bkrlFailed(host, said, failure) {
   host.textContent = '';
