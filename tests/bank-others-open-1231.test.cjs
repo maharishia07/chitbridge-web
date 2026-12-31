@@ -5,6 +5,12 @@ const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
 const { bankOthersSides, bankOthersElsewhere } = require('../public/app/bank-others-open.js');
+const fs = require('node:fs'), vm = require('node:vm');
+const sandbox = { console };
+sandbox.window = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'engine', 'tax.js'), 'utf8'), sandbox);
+global.CBRegulation = sandbox.CBRegulation; /* the engine asks for the regulation pack before it loads, as the page does */
 const engine = require(path.join(__dirname, '..', 'public', 'engine', 'bank-recon.js'));
 
 const line = (date, out, into) => ({ date, debit_minor: out, credit_minor: into });

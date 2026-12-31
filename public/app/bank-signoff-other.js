@@ -46,12 +46,14 @@ function bankRefusedHtml() {
   if (!held || held.account !== (view.stmtAcct || view.acct) || held.to !== view.to) return '';
   return '<p class="pe-bad" role="alert" data-testid="bank-signoff-refused"' + (held.code ? ' data-cb-error-code="' + bksE(held.code) + '"' : '') + '>' + (held.unknown ? '' : '<b>' + bksE(CBBankWords.say('notSignedOff')) + '</b> ') + bksE(held.words) + '</p>';
 }
+/** a file's own count, in words */
+const bankOtherCount = (file) => (file.open_lines === null ? tx('not counted yet') : txn('{n} line', '{n} lines', file.open_lines, { n: file.open_lines }));
 /** ONE line for every other statement with lines to answer, opened: a row each with its dates, its count and Open. `ids` are the two data-testid words of the page that draws it */
 function bankOtherLine(files, ids, press) {
   if (!files.length) return '';
   const known = files.filter((file) => file.open_lines !== null), lines = bhcOpenOf(known); /* the one adder of the server's counts (bank-hub-card.js) */
   const row = (file) => '<p class="cbol-row" data-testid="' + ids.row + '"><span>' + bksE(file.period_from === file.period_to ? bkDate(file.period_to) : txf('{from} to {to}', { from: bkDate(file.period_from), to: bkDate(file.period_to) })) + '</span><span>' +
-    bksE(file.open_lines === null ? tx('not counted yet') : txn('{n} line', '{n} lines', file.open_lines, { n: file.open_lines })) + '</span>' +
+    bksE(bankOtherCount(file)) + '</span>' +
     (file.closing_minor == null ? '' : '<span class="cbpt-soft">' + bksE(txf('closes at {amount}', { amount: bkbFig(file.closing_minor, undefined) })) + '</span>') + /* two statements of one day are told apart by where they close */
     (press ? '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="' + ids.press + '" data-file="' + bksE(file.id) + '" onclick="bflReadOther(this)">' + bksE(tx('Open')) + '</button>' : '') + '</p>';
   return cbOpenLine(ids.row, {
