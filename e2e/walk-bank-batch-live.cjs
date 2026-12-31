@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * e2e/walk-bank-batch-live.cjs — walk of Batch upload against a REAL api on a box: an outside firm uploads statements for two clients, one upload is stopped.
+ * e2e/walk-bank-batch-live.cjs — walk of Batch upload against a REAL api on a box: two owners upload statements, one upload is stopped; an accountant's firm is told plainly.
  * HAND    Alpha, file 1: 60 money-out lines 2.25, 3.25 ... 61.25 = 1,905.00, all taken by a rule. File 2: 30 lines 31.00 ... 31.29 = 934.35 taken, 10 with no rule wait.
  *         Beta: 600 lines = 12 x (2.25 ... 51.25) = 16,050.00. Stopped part way, the same file again: the two uploads together add 600 lines and 16,050.00, none twice.
  * CHECKS  at 1366 and 390, cream and dark: AA contrast of the status words and the amounts; a list that could not be read is said in words; every heading and button
- *         goes through the string layer (tx, the page's T( )); the second client shows nothing of the first; the client sees what the firm uploaded.
+ *         goes through the string layer (tx, the page's T( )); the second business shows nothing of the first; the accountant's firm sees no menu entry and one plain sentence.
  * Module paths the page loads at runtime: '/app/bank-batch-menu.js' · '/app/bank-batch-page.js'
  * CALLED BY a SIT box (not CI):  API=<api base> BASE=<page base> CODE=<tester code> node e2e/walk-bank-batch-live.cjs     OUT=<dir for pictures>
  * CARD    16-finance/bank-reconciliation-and-bank-rail
@@ -15,7 +15,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 if (!process.env.API || !process.env.CODE) { console.log('SKIP: API and CODE are not set: this runs on a SIT box'); process.exit(0); }
 const { chromium } = require('playwright');
 const API = process.env.API, BASE = process.env.BASE || process.env.API, CODE = process.env.CODE, OUT = process.env.OUT || 'e2e/shots';
-const DEVICE = 'walk-bank-batch-0001', STAMP = Date.now().toString(36);
+const DEVICE = 'walk-bank-batch-0001', STAMP = Date.now().toString(36); /* clock-ok: a run name, not a day */
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let pass = 0, fail = 0;
 const ok = (cond, words) => { if (cond) { pass++; console.log('  ok  ' + words); } else { fail++; console.log('  XX  ' + words); } };
@@ -94,9 +94,9 @@ async function upload(page, file) {
   await page.waitForSelector('[data-testid=bbat-row]', { timeout: 60000 });
   await sleep(2000);
 }
-const list = async (firm, shop) => (await call(firm.token, 'GET', '/api/books/bank/batches?limit=20', null, shop));
-async function settled(firm, shop) {
-  for (let turn = 0; turn < 200; turn++) { if (!(await list(firm, shop)).running) return; await sleep(3000); }
+const list = async (who) => (await call(who.token, 'GET', '/api/books/bank/batches?limit=20'));
+async function settled(who) {
+  for (let turn = 0; turn < 200; turn++) { if (!(await list(who)).running) return; await sleep(3000); }
 }
 /** the AA contrast ratio of every matched element against the first painted ground behind it; the lowest one */
 const lowestContrast = (page, selector) => page.$$eval(selector, (found) => {
@@ -119,16 +119,16 @@ async function walkAt(browser, size) {
   await connect(firm, alpha);
   await connect(firm, beta);
 
-  let seen = await open(browser, firm, size, alpha);
+  let seen = await open(browser, alpha, size);
   await ready(seen.page);
   await upload(seen.page, FILES.one);
   await upload(seen.page, FILES.two);
-  await settled(firm, alpha);
+  await settled(alpha);
   await seen.context.close();
 
-  seen = await open(browser, firm, size, beta);
+  seen = await open(browser, beta, size);
   await ready(seen.page);
-  ok((await rows(seen.page)).length === 0, label + ': the second client shows none of the first client\'s uploads');
+  ok((await rows(seen.page)).length === 0, label + ': the second business shows none of the first one\'s uploads');
   await upload(seen.page, FILES.big);
   await seen.page.click('[data-testid=bbat-pause]:visible');
   await seen.page.waitForSelector('[data-testid=bbat-stop]:visible', { timeout: 40000 });
@@ -137,22 +137,22 @@ async function walkAt(browser, size) {
   await seen.page.click('[data-testid=bbat-stop]:visible');
   await sleep(5000);
   await picture(seen.page, label + '-2-stopped');
-  const stopped = (await list(firm, beta)).rows[0];
+  const stopped = (await list(beta)).rows[0];
   ok(stopped.state === 'stopped' && stopped.added < 600, label + ': stopped part way (' + stopped.added + ' of 600 added)');
   await upload(seen.page, FILES.big);
-  await settled(firm, beta);
+  await settled(beta);
   await sleep(6000);
   await picture(seen.page, label + '-3-again');
-  const after = (await list(firm, beta)).rows;
+  const after = (await list(beta)).rows;
   const added = after.reduce((sum, row) => sum + row.added, 0); /* sum-ok: a count of lines */
   ok(added === 600 && money(after) === 1605000, label + ': the stopped and the second upload together: 600 lines, 16,050.00, none twice (' + added + ' lines, ' + money(after) + ' minor)');
   await seen.context.close();
 
-  seen = await open(browser, firm, size, alpha);
+  seen = await open(browser, alpha, size);
   await ready(seen.page);
   await sleep(3000);
-  await picture(seen.page, label + '-4-firm-alpha');
-  const mine = (await list(firm, alpha)).rows;
+  await picture(seen.page, label + '-4-both-files');
+  const mine = (await list(alpha)).rows;
   const byName = (file) => mine.find((row) => row.file_name === file.name) || {};
   ok(byName(FILES.one).added === 60 && Number(byName(FILES.one).amount_minor) === 190500, label + ': file 1 adds 60 lines, 1,905.00');
   ok(byName(FILES.two).added === 30 && Number(byName(FILES.two).amount_minor) === 93435 && byName(FILES.two).wait === 10, label + ': file 2 adds 30 lines, 934.35, and 10 wait');
@@ -160,22 +160,26 @@ async function walkAt(browser, size) {
   ok(ratio >= 4.5, label + ': AA contrast of the status words, names, counts and buttons (lowest ' + ratio.toFixed(2) + ')');
   ok(await seen.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), label + ': no sideways scroll');
   const marked = await seen.page.evaluate(() => {
-    const plain = window.tx;
-    window.tx = (words) => '§' + plain(words);
-    window.bbatDraw();
+    const plain = window.tx, plainMany = window.txn;
+    const afresh = () => { BBAT_PAGE.body.innerHTML = ''; window.bbatDraw(); }; /* built again from nothing: a kept button would keep its old words */
+    window.tx = (...said) => '§' + plain(...said);
+    window.txn = (...said) => '§' + plainMany(...said);
+    afresh();
     const said = [...document.querySelectorAll('[data-testid=bbat-new], [data-testid=bbat-row] .btn, [data-testid=bbat-row] .bbat-st')].map((node) => node.textContent);
     window.tx = plain;
-    window.bbatDraw();
+    window.txn = plainMany;
+    afresh();
     return said.filter((words) => words.trim() && !words.includes('§'));
   });
   ok(!marked.length, label + ': the words go through the string layer' + (marked.length ? ' (not: ' + marked.join(' | ') + ')' : ''));
   await seen.context.close();
 
-  seen = await open(browser, alpha, size);
-  await ready(seen.page);
+  seen = await open(browser, firm, size, alpha);
+  const told = await seen.page.waitForSelector('[data-testid=bbat-refused]', { timeout: 60000 }).then((node) => node.innerText()).catch(() => '');
   await sleep(3000);
-  ok((await rows(seen.page)).length === 2, label + ': the client sees the two uploads the firm made');
-  await picture(seen.page, label + '-5-client');
+  ok(/owner of these books/.test(told) && !/not part of this access|no endpoint/.test(await seen.page.innerText('body')), label + ': the accountant is told plainly who can upload');
+  ok(await seen.page.evaluate(() => ![...document.querySelectorAll('#nav .nav-btn')].some((node) => node.dataset.view === 'bankbatch')), label + ': the accountant\'s menu has no Batch upload entry');
+  await picture(seen.page, label + '-5-accountant');
   await seen.context.close();
 
   seen = await open(browser, alpha, size, null, (context) => context.route('**/api/books/bank/batches**', (route) => route.abort()));
