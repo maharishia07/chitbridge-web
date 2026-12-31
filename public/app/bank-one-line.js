@@ -276,7 +276,7 @@ function bnoManyHtml(item) {
   return '<div class="bno-foot"><button type="button" data-cbsid="CMP005" class="btn bno-post" data-bno-many data-testid="bno-many">' + bkbE(txf('Post these {n} · {amount}', { n: many.length, amount: bnoMoney(item.line.debit_minor ? sums.total : sums.in) })) + '</button>' + bnoPayeeLook(item) + '</div>';
 }
 /** the lines still to post that stand on the screen now: what the find box leaves, as far as the list is drawn */
-const bnoOnScreen = () => bnoFound(bkbLineRows().filter((row) => row.item && BNO_TODO.indexOf(row.status) >= 0)).slice(0, BANK_ONE.show);
+const bnoOnScreen = () => bnoFound(bnoMerged(bkbLineRows().filter((row) => row.item && BNO_TODO.indexOf(row.status) >= 0), bnoElsewhere())).slice(0, BANK_ONE.show).filter((row) => row.item);
 /** many at once: the lines on the screen that need no further answer (bnoCanPost); ticks offered only where the month has two or more. The count, the sum, "select all" and the post all read this */
 function bnoTickable() {
   if (BANK_ONE.tab !== 'todo' || bkbReadOnly() || !bkshNow().ctl) return [];

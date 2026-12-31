@@ -40,7 +40,7 @@ function bhcServerOpen(data, account) {
   return { open: bhcOpenOf(files), unknown: never ? String(never.period_to || '').slice(0, 7) : '' };
 }
 /** FIN-154: THE lines of an account still to answer, for the card and the tabs alike: the server's count; an older server sends none and nothing is said */
-const bhcOwed = (shown, account) => { const data = bhcNowOf(shown), server = bhcServerOpen(data, account); return server ? server.open : bhcToAnswer(data, account); };
+const bhcOwed = (shown, account) => { const data = bhcNowOf(shown), server = bhcServerOpen(data, account); return server ? (server.unknown ? 0 : server.open) : bhcToAnswer(data, account); }; /* one statement not counted: no number is said, never a part of it */
 /** the kept files of this account in the shown months (`kept` also holds older unsigned ones, which `older` already counts), plus those outside them */
 const bhcFiles = (data, account) => (typeof bkhKept === 'function' ? bkhKept(data) : data.files).filter((file) => file.account_id === account.account_id && String(file.period_to) >= data.months[0]).length + (data.older || 0); /* sum-ok: a count of files */
 /** what waits is a fact of TODAY: while another year is on screen, the next step and the count are read from this year's answer */
