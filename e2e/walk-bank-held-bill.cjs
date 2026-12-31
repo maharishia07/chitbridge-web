@@ -47,7 +47,7 @@ const facts = (p) => p.evaluate(() => {
   const out = Array.from(document.querySelectorAll('[data-testid="bno-held-bill"], [data-testid="bno-choice-matchheld"], [data-testid="bno-choice-heldpark"]'))
     .filter((node) => { const box = node.getBoundingClientRect(); return box.right > window.innerWidth + 1 || box.left < -1 || node.scrollWidth > node.clientWidth + 1; }).length;
   return { words: said ? said.textContent : '', match: !!document.querySelector('[data-testid="bno-choice-matchheld"]'), park: !!document.querySelector('[data-testid="bno-choice-heldpark"]'),
-    cut: out, wide: document.documentElement.scrollWidth - window.innerWidth, dialog: !!document.querySelector('dialog[open]') };
+    cut: out, gstSaid: !!document.querySelector('[data-testid="bno-registration"]'), wide: document.documentElement.scrollWidth - window.innerWidth, dialog: !!document.querySelector('dialog[open]') };
 });
 const shot = async (p, name) => {
   await p.locator('[data-testid="bno-held-bill"], [data-testid="bno-settles"], [data-testid="bd-held-bill"]').first().scrollIntoViewIfNeeded().catch(() => {});
@@ -64,7 +64,7 @@ const shot = async (p, name) => {
       const seen = await facts(p);
       await shot(p, 'held-1-asks-' + wide);
       run.ok('H1-' + wide, /K-7 is on hold.*Asha Rao.*two crates short.*Match this line to it/.test(seen.words) && seen.match && seen.park && !seen.dialog, 'the line asks in the line: ' + JSON.stringify(seen));
-      run.ok('H1-' + wide, seen.cut === 0 && seen.wide <= 0, 'nothing cut or wider than the screen: cut ' + seen.cut + ', wide ' + seen.wide);
+      run.ok('H1-' + wide, seen.cut === 0 && seen.wide <= 0 && !seen.gstSaid, 'no GST sentence on a line that pays a bill (' + seen.gstSaid + '); nothing cut or wider than the screen: cut ' + seen.cut + ', wide ' + seen.wide);
       await p.locator(at('bno-choice-matchheld')).click({ timeout: 5000 }).catch(() => {});
       await K.settle(p);
       const after = await facts(p);

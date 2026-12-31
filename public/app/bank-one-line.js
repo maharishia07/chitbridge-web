@@ -88,7 +88,7 @@ function bnoLineHtml(row) {
   const rest = others.slice(1).map((leg) => bnoEntryRow(bkbE(leg.name), leg.dr || leg.cr, '', leg.dr, leg.cr)).join('');
   return '<div class="bno-box" data-testid="bno-entry">' +
     '<table data-testid="bno-legs"><thead><tr><th>' + bkbE(tx('Ledger')) + '</th><th class="r">' + bkbE(tx('Amount')) + '</th><th>' + bkbE(taxWord) + '</th><th class="r">' + bkbE(tx('Debit')) + '</th><th class="r">' + bkbE(tx('Credit')) + '</th></tr></thead><tbody>' + first + second + rest + '</tbody></table>' +
-    bnoWarnHtml(state.refused) + bnoAskUnderHtml(item) + bnoAfterHtml(item, picked, state.ready) + '</div>';
+    bnoWarnHtml(state.refused, BNO_NO_TAX.test(picked.event.type || '')) + bnoAskUnderHtml(item) + bnoAfterHtml(item, picked, state.ready) + '</div>';
 }
 /** the ledger and tax kind the open line carries: what was picked here, else what the engine or the books guessed */
 function bnoPickedOf(item) {
@@ -140,8 +140,8 @@ function bnoTaxCell(item, picked, taxWord) {
   return bnoNarrow() ? '' : bnoRateCell(item, picked, taxWord); /* on a phone the column is off the screen: the menu stands under the table */
 }
 /** under the table: the registration's words, and why the line is not posted */
-function bnoWarnHtml(refused) {
-  return (bnoRegistered() ? '' : '<p class="bno-why" data-testid="bno-registration">' + bkbE(bkshFirstWords(bkshNow().said || { ok: true }, bkshNow().taxRegistered)) + '</p>') +
+function bnoWarnHtml(refused, noTax) {
+  return (bnoRegistered() || noTax ? '' : /* a line that pays a bill or moves money carries no tax of its own: nothing to say about it there */ '<p class="bno-why" data-testid="bno-registration">' + bkbE(bkshFirstWords(bkshNow().said || { ok: true }, bkshNow().taxRegistered)) + '</p>') +
     (refused ? '<p class="bno-why" role="alert" data-testid="bno-refused">' + bkbE(refused) + '</p>' : '');
 }
 /** the questions under the box: entries it may already be, the till, what it settles, a move between own accounts */
