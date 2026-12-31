@@ -98,7 +98,7 @@ async function menus(page, width, view) {
       try {
         await page.goto(base + '/accounts.html#' + view, { waitUntil: 'domcontentloaded' });
         await page.reload({ waitUntil: 'domcontentloaded' });
-        await page.waitForTimeout(4500);
+        await page.waitForTimeout(2500);
         console.log('PAGE ' + width + ' ' + view + ' ' + JSON.stringify(await page.evaluate(measure)));
         await page.screenshot({ path: path.join(OUT, width + '-' + view + '.png') });
         if (width !== 1138) await menus(page, width, view);
