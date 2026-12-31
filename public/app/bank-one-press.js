@@ -1,6 +1,6 @@
 /* app/bank-one-press.js — what a press on Post answers on the one-screen Bank page: which lines can go, what goes with each, one line or many.
  * ID        BKS014
- * OWNS      bnoCanPost / bnoCanJoin · bnoAnswerLines (the answer shown on screen, given at the press) · bnoRunPost (the run, 50 at a time) · bnoHoldPage · bnoAllHtml (Post all filled lines) · bnoCanJoin / bnoLookWords (a line held against its rule posts on its own) · bnoRuleCheckHtml · bnoNoBoxWords
+ * OWNS      bnoCanPost / bnoCanJoin · bnoNearNotes / bnoNearYes (a line over a rule's "up to" and its Yes) · bnoAnswerLines (the answer shown on screen, given at the press) · bnoRunPost (the run, 50 at a time) · bnoHoldPage · bnoAllHtml (Post all filled lines) · bnoCanJoin / bnoLookWords (a line held against its rule posts on its own) · bnoRuleCheckHtml · bnoNoBoxWords
  * CALLED BY bank-one-line.js · bank-one.js · bank-one-choices.js
  * FLOW      press ──▶ a line a rule or memory filled is answered with what the box shows ──▶ the sheet's controller ──▶ postReady, 50 lines a part
  * ⭐ THE PRESS IS THE PERSON'S YES (decided 28 Dec: "rules post, the few left open like a manual entry"): the tax tick as drawn, the tick on a guess, a rule that only part fits and says so.
@@ -121,4 +121,27 @@ function bnoRuleCheckHtml(item) {
 function bnoNoBoxWords(item) {
   const q = CBBankPreview.NEEDS_WORDS[bnoStops(item).filter((code) => code !== 'needs_tick')[0]] || CBBankPreview.NEEDS_WORDS.needs_tick;
   return txf('{q}. Answer this line on the old Bank page.', { q });
+}
+/** could a Yes post this line: all it asks beyond the press is the paper, which a rule's own posting does not ask either */
+const bnoNearCan = (item) => bnoCanPost(Object.assign({}, item, { needs: item.needs === 'tax_invoice' ? null : item.needs, blockers: (item.blockers || []).filter((code) => code !== 'tax_invoice') }));
+/** the near answer of a line filled in from above its rule's "up to"; null for every other line */
+const bnoNearOf = (item) => (item && item.rule === 'learned' && bnoMarked(item) ? CBBankNear.of(item.line, bkbRules(), bkwAccount()) : null);
+const bnoYesHtml = (item) => (bnoNearCan(item) && !bkbReadOnly() ? '<div><button type="button" data-cbsid="CMP005" class="btn" data-bno-yes="' + bkbE(item.key) + '" data-testid="bno-yes">' + bkbE(tx('Yes')) + '</button></div>' : '');
+/** under an open line: the near reason, with its Yes while the box's own Post waits for the paper; else the held rule's note once Post is ready */
+function bnoBoxCheckHtml(item, ready) {
+  const near = bnoNearOf(item);
+  if (!near) return ready ? bnoRuleCheckHtml(item) : '';
+  return '<p class="bno-why" data-testid="bno-rule-check">' + bkbE(near.words) + '</p>' + (ready ? '' : bnoYesHtml(item));
+}
+/** under a shut line: the reason, and the one press that posts it as it is filled in; '' for any other line, and for one an open bill holds */
+function bnoNearNotes(row) {
+  const item = row.item, near = bnoNearOf(item);
+  if (!near || (bkrsWaitOf(row) || {}).reason === 'RULE_WAIT_OPEN_BILL') return '';
+  return '<div class="bno-why" data-testid="bno-why">' + bkbE(near.words) + '</div>' + bnoYesHtml(item);
+}
+/** the Yes: where the paper would be asked the line posts as a rule posts it (the credit waits until the invoice is confirmed), then the one post of a line */
+function bnoNearYes(key) {
+  const item = bkshNow().ctl.view().items.filter((one) => one.key === key)[0];
+  if (item && bnoHolds(item, 'tax_invoice')) bkshNow().ctl.invoice(key, 'waits');
+  return bnoPost(key);
 }

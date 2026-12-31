@@ -169,7 +169,7 @@ function bnoAskGone() {
 function bnoAfterHtml(item, picked, ready) {
   const held = item.needs === 'tax_invoice' ? '<div class="bno-foot"><button type="button" data-cbsid="CMP005" class="btn" data-bno-held data-testid="bno-held">' + bkbE(tx('Tax invoice held')) + '</button></div>' : '';
   const keep = picked.account ? bnoKeepHtml(item, !!picked.event.class && !picked.pick) : '';
-  return bnoPhoneRateHtml(item, picked) + bnoSupplierHtml(item) + bnoPhoneActsHtml(item, ready) + bnoBreakHtml(item) + (ready ? bnoRuleCheckHtml(item) : '') + held + keep + (ready ? bnoManyHtml(item) : '');
+  return bnoPhoneRateHtml(item, picked) + bnoSupplierHtml(item) + bnoPhoneActsHtml(item, ready) + bnoBreakHtml(item) + bnoBoxCheckHtml(item, ready) + held + keep + (ready ? bnoManyHtml(item) : '');
 }
 /** a rule answers the line already: a new one is offered only when the ledger is changed */
 const bnoRuleStands = (item) => item.rule === 'learned' && !(BANK_ONE.pick && BANK_ONE.pick.key === item.key);

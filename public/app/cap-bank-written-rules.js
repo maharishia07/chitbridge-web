@@ -155,8 +155,9 @@ function bkwRead() {
     const what = bkwField('bkw_what' + (at + 1)) || cond.what,
       hows = bkwKind(what)[2].map((one) => one[0]),
       how = bkwField('bkw_how' + (at + 1));
-    if (what !== cond.what) return { what, how: hows[0], v: '', w: '', set: cond.set };
-    return { what, how: hows.includes(how) ? how : hows[0], v: document.getElementById('bkw_kept' + (at + 1)) ? bkwJoinWords(bkwWordsOf(at + 1)) : bkwField('bkw_value' + (at + 1)), w: bkwField('bkw_upper' + (at + 1)), set: cond.set };
+    const own = document.getElementById('bkw_boxto' + (cond.set || 0)), post = own ? own.value.trim() : cond.post; /* the box's own "posts up to" rides on each of its rows */
+    if (what !== cond.what) return { what, how: hows[0], v: '', w: '', set: cond.set, post };
+    return { what, how: hows.includes(how) ? how : hows[0], v: document.getElementById('bkw_kept' + (at + 1)) ? bkwJoinWords(bkwWordsOf(at + 1)) : bkwField('bkw_value' + (at + 1)), w: bkwField('bkw_upper' + (at + 1)), set: cond.set, post };
   });
 }
 /** the sets a rule has ("When", then each "Or when"), numbered 0.. in the order they stand */
@@ -171,7 +172,7 @@ const bkwRowsHtml = (match) => {
     const mine = WRITTEN.conds.map((cond, at) => ({ cond, at })).filter((one) => !bkwIsGiven(one.cond) && (one.cond.set || 0) === set);
     const rows = mine.map((one, place) => bkwCondRow(one.cond, one.at, match, place === 0)).join('') +
       '<div class="bkw-row"><button data-cbsid="BKS029-B04" type="button" class="bkw-t" data-testid="bkw-add' + (set || '') + '" data-set="' + set + '" onclick="bkwAdd(Number(this.dataset.set))">' + esc(tx('+ and')) + '</button></div>';
-    return bkwBoxHtml(set, sets, rows);
+    return bkwBoxHtml(set, sets, rows + bkwBoxToHtml(set, sets, mine.map((one) => one.cond)));
   }).join('') + (match !== 'any' && sets < 6 ? '<div class="bkw-row"><button data-cbsid="CMP005" type="button" class="bkw-t" data-testid="bkw-or" onclick="bkwOr()">' + esc(tx('+ or when')) + '</button></div>' : '');
 };
 const bkwGivenHtml = (match) => WRITTEN.conds.map((cond, at) => (bkwIsGiven(cond) ? bkwCondRow(cond, at, match, false) : '')).join('');

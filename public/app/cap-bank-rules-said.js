@@ -60,9 +60,11 @@ function bkrsEntryHtml(entry) {
 function bkrsRowHtml(posted, box) {
   const line = box.lines.filter((one) => one.ref === posted.ref)[0] || {}, entry = box.entries.filter((one) => one.ref === posted.ref)[0];
   const rule = (BANK_RULES.conditions || []).filter((one) => one.id === posted.rule_id)[0];
+  /* a rule with several names says the one that took this line, not its first two; the facts sent are turned back into the line the matcher reads (money out only is sent) */
+  const took = bkrsTook(posted.rule_id, { raw: { date: line.date, narration: line.description, ref: line.reference, debit_minor: line.amount_minor } });
   const undo = posted.undone ? '<span class="pe-note">' + esc(tx('Undone')) + '</span>' : '<button type="button" data-cbsid="CMP005" class="act ghost" data-testid="bkrs-undo" data-ref="' + esc(posted.ref) + '" onclick="bkrsUndo(this.dataset.ref)">' + esc(tx('Undo')) + '</button>';
   return '<tr data-testid="bkrs-posted"><td class="nw">' + esc(line.date ? bkDate(line.date) : '') + '</td><td>' + esc(line.description || '') + '</td><td class="r nw">' + esc(line.amount_minor ? bkMoney(line.amount_minor, bkCur()) : '') + '</td><td>' + esc(rule ? bkwAnswerWords(rule) : '') +
-    '<div class="pe-note">' + esc(txf('rule: {name}', { name: bkrsRuleName(posted.rule_id) })) + '</div></td><td>' + bkrsEntryHtml(entry) + '</td><td class="r">' + undo + '</td></tr>';
+    '<div class="pe-note">' + esc(txf('rule: {name}', { name: took ? '"' + took + '"' : bkrsRuleName(posted.rule_id) })) + '</div></td><td>' + bkrsEntryHtml(entry) + '</td><td class="r">' + undo + '</td></tr>';
 }
 const BKRS_STYLE = '<style>.bkrs table.bkrs-t{width:100%;border-collapse:collapse;font-size:14px}.bkrs .bkrs-t th,.bkrs .bkrs-t td{padding:6px 8px;border-bottom:1px solid var(--line,#eee8db);text-align:start;vertical-align:top}.bkrs .bkrs-t .r{text-align:end}.bkrs .bkrs-t .nw{white-space:nowrap}.bkrs .bkrs-t .act{height:32px;padding:0 12px}.bkrs .bkrs-t details table td{padding:2px 6px;border:0}' +
   '@media(max-width:600px){.bkrs .bkrs-t thead{display:none}.bkrs .bkrs-t tr{display:flex;flex-wrap:wrap;column-gap:8px;border-bottom:1px solid var(--line,#eee8db);padding:4px 0}.bkrs .bkrs-t td{border:0;padding:2px 0}.bkrs .bkrs-t td:nth-child(2),.bkrs .bkrs-t td:nth-child(4),.bkrs .bkrs-t td:nth-child(5){flex-basis:100%}}</style>';

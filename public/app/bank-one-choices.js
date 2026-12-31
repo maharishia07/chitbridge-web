@@ -286,6 +286,7 @@ const BNO_PRESSES = [
   ['[data-bno-tab]', (node) => { bnoShut(''); BANK_ONE.tab = node.getAttribute('data-bno-tab'); }, true],
   ['[data-bno-more]', () => { BANK_ONE.show += 100; }, true],
   ['[data-bno-post]', () => bnoPost(BANK_ONE.open)],
+  ['[data-bno-yes]', (node) => bnoNearYes(node.getAttribute('data-bno-yes'))],
   ['[data-bno-held]', () => bkshNow().ctl.invoice(BANK_ONE.open, 'held'), true],
   ['[data-bno-pair]', (node) => bnoMatch(node.getAttribute('data-bno-pair')), true],
   ['[data-bno-new]', () => bkshNow().ctl.notMatch(BANK_ONE.open), true],
