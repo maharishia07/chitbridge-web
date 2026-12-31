@@ -185,7 +185,15 @@ async function bnoAddOwn(key) {
 }
 /** refunds, a returned cheque, the same money twice, and pay staff: the old page's questions and presses */
 function bnoMore(item, foot, button) {
-  return bnoRefundHtml(item, foot, button) + bnoReceiptHtml(item, foot, button) + bnoSameAgainHtml(item, foot, button);
+  return bnoRefundHtml(item, foot, button) + bnoReceiptHtml(item, foot, button) + bnoSameAgainHtml(item, foot, button) + bnoHeldHtml(item, foot, button);
+}
+/** a bill on hold: the money has left the bank, so the line asks which it is, in the line (no dialog) */
+function bnoHeldHtml(item, foot, button) {
+  const held = bkshNow().ctl.heldFor(item.key);
+  if (!held.length) return '';
+  const said = held.map((one) => CBPaySpread.holdSentence({ no: bkBillNo(one.bill_no, one.against_ref, one.date, false), by: one.by, note: one.note })).join(' ');
+  return '<p class="bno-why" data-testid="bno-held-bill">' + bkbE(said) + ' ' + bkbE(tx('Match this line to it, or choose something else above.')) + '</p>' +
+    foot(button('matchheld', tx('Match to this bill')) + ' ' + button('heldpark', tx('Put in Suspense')));
 }
 /** a small dropdown of the box: its first option says what is asked */
 function bnoFieldSelect(name, first, options) {
@@ -257,7 +265,9 @@ const BNO_PRESS_SAID = {
   sale: (key) => bkshNow().ctl.refund(key, BANK_ONE.refund.id, bnoFieldValue('sale')),
   receipt: (key) => (bnoFieldValue('receipt') ? bkshNow().ctl.receipt(key, bnoFieldValue('receipt')) : { ok: false, why: tx('Choose which receipt the bank sent back.') }),
   same: (key) => bkshNow().ctl.sameMoney(key),
-  second: (key) => bkshNow().ctl.secondPayment(key)
+  second: (key) => bkshNow().ctl.secondPayment(key),
+  matchheld: (key) => bkshNow().ctl.matchHeld(key),
+  heldpark: (key) => bkshNow().ctl.resolveLine(key, { kind: 'park' })
 };
 /** a press: a list, a line, "show more", or one of the open row's buttons (bank-one-line.js) */
 function bnoPress(event) {

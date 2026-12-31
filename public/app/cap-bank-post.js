@@ -487,14 +487,14 @@
   /** one receipt or payment through POST /payments, the door Dues records through; a bank line the api cannot place asks its question (nothing posted) and is never marked added */
   async function postPayment(deps, item, partyId) { return figureRefusal(item) || recordPayment(deps, item, partyId); }
   async function recordPayment(deps, item, partyId) {
-    var reply; try {
-      reply = await deps.api('booksPayRecord', { body: paymentBodyOf(item, partyId, deps.modeOf, deps.settleOf) });
+    var reply, body = paymentBodyOf(item, partyId, deps.modeOf, deps.settleOf), held = await (root.CBPaySpread || require('./pay-spread.js')).stopHeld(deps.api, item, body); if (held) return held;
+    try {
+      reply = await deps.api('booksPayRecord', { body: body });
     } catch (failure) {
       return paymentQuestion(failure, deps);
     }
     return { ok: true, duplicate: !!(reply && reply.payment && reply.payment.duplicate), entry_no: (reply && reply.posted && reply.posted.entry_no) || null, posting_date: (reply && reply.posted && reply.posted.posting_date) || null };
   }
-
   root.CBBankPost = { stampedFor: stampedFor, saleBillBody: saleBillBody, typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, firmRefusal: firmRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: entryBodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPost;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

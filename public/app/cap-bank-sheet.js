@@ -189,6 +189,7 @@ function bkshController() {
     needsYou: () => (BKSH.key === bkshKey() ? bankLineCounts().toAnswer : null) /* FIN-154: the popup's "still need you" is the page's own count */,
     checkInput: bkshCheckInput, place: CBBankPlace.placeOf /* the place of supply each line is handed: the person's pick, else the shop's own state tagged assumed */,
     postable: CBBankPost.POSTABLE,
+    holds: (partyId) => CBPaySpread.readBills(api, partyId, String(bkCur() || '').toUpperCase()),
     typeOf: CBBankPost.typeOf,
     taxRegistered: bkshTaxRegisteredFor(BKSH.taxRegistered),
     pairing: bkshPairing,

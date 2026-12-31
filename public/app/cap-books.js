@@ -1471,10 +1471,7 @@ function payRefusal(allocations, amount, currency) {
 /** W15-96: the bills this payment would settle that the auditor has put on hold — [{ no, by, note }] (the proposal rows' mark, the Day book's own); none when nothing is held */
 function payHeldBills() {
   var rows = (PAY_FORM.preview && PAY_FORM.preview.proposal) || [];
-  return payAllocs()
-    .filter(function (alloc) { return alloc.amount_minor > 0; })
-    .map(function (alloc) { return rows.filter(function (row) { return row.against_ref === alloc.against_ref; })[0] || null; })
-    .filter(function (row) { return row && row.mark && (row.mark.class === 'hold' || row.mark.kind === 'on_hold'); })
+  return CBPaySpread.heldOf(rows, payAllocs())
     .map(function (row) {
       return { no: bkBillNo(row.bill_no, row.against_ref, row.date || row.due_date, docWordOfSide(PAY_FORM.kind) === 'Invoice'), by: row.mark.by_name || '', note: row.mark.note || '' };
     });
@@ -1500,9 +1497,7 @@ function payAsk(amount) {
       : txf('Record {amt} from {name}?', words);
   var held = payHeldBills(),
     heldWords = held
-      .map(function (item) {
-        return txf('{no} is on hold', { no: item.no }) + (item.by ? ' ' + txf('(marked by {who})', { who: item.by }) : '') + (item.note ? ': ' + item.note : '') + '.';
-      })
+      .map(CBPaySpread.holdSentence)
       .join(' ');
   if (held.length) title = txf('A bill is on hold. Pay {name} {amt} anyway?', words);
   return new Promise(function (res) {

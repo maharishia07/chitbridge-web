@@ -309,7 +309,7 @@ function bnoWhyNot(item, taxWord) {
   return bnoPlain(item.resolveWhy) || bnoNoBoxWords(item);
 }
 /** what a line needs that is asked under its box */
-const BNO_ASKED_UNDER = ['which_invoice', 'interest', 'which_loan', 'which_liability', 'fee_tax', 'which_receipt'];
+const BNO_ASKED_UNDER = ['which_invoice', 'interest', 'which_loan', 'which_liability', 'fee_tax', 'which_receipt', 'held_bill'];
 /** a ledger or a tax picked: the controller works the line again and the entry follows; a refusal is said under the line */
 function bnoLineChanged(event) {
   if (bnoBoxChanged(event.target)) return;
