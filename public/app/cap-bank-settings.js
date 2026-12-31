@@ -83,6 +83,7 @@ async function bsetView(body) {
     body.innerHTML = scrErr(failure, tx('Bank settings'), 'bsetPaint()');
     return;
   }
+  if (document.querySelector('#nav .nav-btn') && !document.querySelector('#nav [data-view="banksettings"]')) navPaint('banksettings'); /* opened by its address: the menu was painted before the server answered */
   Object.assign(BSET, { rows: (answer && answer.accounts) || [], books: !!(answer && answer.books), checks: (answer && answer.checks) || [], posting: (answer && answer.posting) || null });
   const top = bkbEl('bset_top');
   if (top && bsetOwner()) top.innerHTML = bsetButton('add', 'ADD', tx('Add a bank account'), () => bsetForm(), { tone: 'primary' });
