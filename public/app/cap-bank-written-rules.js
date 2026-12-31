@@ -451,7 +451,7 @@ async function bkwSave(told) {
   if (made.why) return bkwSay(made.why, made.at);
   const post = bkwPostAsked();
   if (bkwLimitMissing(post)) return bkwNoLimit();
-  if (bkwStepLow(said.when, post)) return bkwSay(txf('The next amount must be above {amount}', { amount: bkMoney(post.limit, bkCur()) }), 'bkw_value' + (bkwStepAt(said.when.match) + 1));
+  if (bkwStepLow(said.when, post)) return bkwSay(tx('The highest amount of this rule is under what it posts by itself. Raise the highest amount, or lower the amount it posts by itself.'), 'bkw_value' + (bkwStepAt(said.when.match) + 1));
   if (await bkwStopped(told)) return;
   const id = WRITTEN.id || crypto.randomUUID(),
     took = await bkwSend(Object.assign({ act: 'save', id, side: line.in ? 'in' : 'out', when: said.when, answer: made.answer, pack: bkrPackStamp() }, WRITTEN.first ? { first: true } : null));

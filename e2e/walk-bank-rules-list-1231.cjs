@@ -119,7 +119,7 @@ const walk = async (w) => {
     await box.fill('100.00');
     await save();
     const text = await said(), kept = await box.inputValue().catch(() => '');
-    return { ok: saves().length === 0 && /The next amount must be above \S*200\.00/.test(text) && /100\.00/.test(kept), saw: JSON.stringify({ sent: S.sent, kept }) };
+    return { ok: saves().length === 0 && /highest amount of this rule is under what it posts by itself/.test(text) && /100\.00/.test(kept), saw: JSON.stringify({ sent: S.sent, kept }) };
   });
   await w.step('B5', 'the posting amount empty, 0, minus, letters or with three decimals is not saved, with a sentence', async () => {
     const seen = [];
