@@ -149,6 +149,7 @@ function bnoAsks(item, foot, button) {
   let html = '';
   const note = bnoKindList(item).filter((one) => one.id === what.kind && one.note)[0];
   if (note) html += '<p class="bno-why">' + bkbE(note.note) + '</p>';
+  if (what.kind === 'owner_capital') html += '<p class="bno-why" data-testid="bno-stay">' + bkbE(tx('Is this money to stay in the business, or is it a loan? Press Post if it stays.')) + '</p>' + foot(button('asloan', tx('It is a loan')));
   if (BANK_ONE.addown === item.key) html += foot(field('addown', CBBankWords.say('newSavings'), ' maxlength="60"') + button('addown', tx('Add it')));
   if (['interest', 'interest_too_big', 'which_loan'].indexOf(item.needs) >= 0) {
     const loans = bkshNow().ctl.loans(), picked = bkshNow().ctl.loanOf(item.key);
@@ -251,6 +252,7 @@ function bnoPressSaid(at, key, item) {
 /** the box's own presses, each with the controller's answer */
 const BNO_PRESS_SAID = {
   keep: (key) => bkshNow().ctl.keepOnAccount(key),
+  asloan: (key) => bkshNow().ctl.resolveLine(key, { kind: 'loan_taken' }),
   billyes: (key) => bkshNow().ctl.useBill(key, true),
   billno: (key) => bkshNow().ctl.useBill(key, false),
   interest: (key) => bnoInterest(key),

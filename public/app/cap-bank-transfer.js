@@ -1,7 +1,8 @@
 /* app/cap-bank-transfer.js - "Same transfer, or another one?": the books ask before the other side of a move between two own accounts is entered (requirement 5 step 0; api 409 BANK_TRANSFER_STANDS)
  * ID        BKS014
  * OWNS      bktDoor(api, accountOf) (the post door with the statement's account stated, and the question asked and answered) · bktAsk(existing) (the two choices) · bktSides (from which account to which)
- *           · the same door's question for money in (a sale, the owner's money) that looks already in the books (409 BANK_MONEY_STANDS): Yes, another one, or No
+ *           · the same door's question for money in (a sale, the owner's money) that looks already in the books (409 BANK_MONEY_STANDS): Yes, another one, or No;
+ *           money standing in takings or an open invoice: go there, or "No, this is other money" (bktWayHtml, bktTakeWay)
  *           · bktMovesRead / bktNearBox (the ONE question when the entry nearby is a move between own accounts: asked in the move's own words, and not asked a second time at Save)
  * CALLED BY cap-bank-sheet.js (the Bank page's post adapter)
  * FLOW      a move from a bank line → line_account stated → 409 with the entries it may be → asked → "same": sent again with same_entry (claims, posts nothing) · "another": with another_than (posts)
@@ -25,8 +26,30 @@ function bktExisting(said) {
 }
 /** an entry that holds the same money: its number, day and amount */
 const bktMoneyLine = (one) => '<p data-testid="bkt-entry">' + bkbE(txf('{no}, {date}: {amount}', { no: one.entry_no, date: bkDate(one.posting_date), amount: bkMoney(one.amount_minor, one.currency) })) + '</p>';
+/** where the money stands, other than the bank account: the heading, the button that goes there, and the answer the line then takes ('' = the person picks the invoice in the list) */
+const BKT_WAYS = {
+  clear_takings: { head: 'Takings of this amount are waiting to reach the bank. Is this deposit those takings?', go: 'Yes, clear them', kind: 'card_settlement' },
+  part_of_takings: { head: 'Card takings of {amount} are not banked yet. Is this deposit part of them?', go: 'Yes, clear them', kind: 'card_settlement' },
+  move_cash: { head: 'This amount of takings is still in cash in hand. Is this deposit that cash?', go: 'Yes, move it from cash in hand', kind: 'cash' },
+  match_invoice: { head: 'There is an open invoice this money may pay. Is this that payment?', go: 'Match the invoice', kind: '' }
+};
+const bktWayHead = (one) => (one.way === 'part_of_takings' ? txf(BKT_WAYS[one.way].head, { amount: bkMoney(one.total_minor, one.currency) }) : tx(BKT_WAYS[one.way].head));
+/** held for money standing elsewhere: go there, or say it is other money (kept with the person's name) */
+const bktWayHtml = (existing) => '<div class="bkw" data-testid="bkt-ask"><h3>' + bkbE(bktWayHead(existing[0])) + '</h3>' + existing.map(bktMoneyLine).join('') +
+  '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" data-testid="bkt-cancel" data-answer="" onclick="bktPick(this)">' + bkbE(tx('Cancel')) + '</button>' +
+  bktButton('another', tx('No, this is other money'), false) + bktButton('way', tx(BKT_WAYS[existing[0].way].go), true) + '</div></div>';
+/** the line leaves "a sale" (or the owner's money) and takes the answer that says where the money stood */
+function bktTakeWay(ref, way) {
+  const ctl = bkshNow().ctl, item = ctl.view().items.filter((one) => one.ref === ref)[0];
+  if (!item) return;
+  ctl.changeAnswer(item.key);
+  if (BKT_WAYS[way].kind) ctl.resolveLine(item.key, { kind: BKT_WAYS[way].kind });
+  BANK_ONE.open = item.key;
+  bnoAgain();
+}
 /** the money question: Yes posts it as another one, No leaves the line as it is */
 function bktMoneyHtml(existing) {
+  if (BKT_WAYS[existing[0].way]) return bktWayHtml(existing);
   return '<div class="bkw" data-testid="bkt-ask"><h3>' + bkbE(tx('The same money is already in the books. Is this another one?')) + '</h3>' + existing.map(bktMoneyLine).join('') +
     '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" data-testid="bkt-cancel" data-answer="" onclick="bktPick(this)">' + bkbE(tx('No')) + '</button>' + bktButton('another', tx('Yes'), false) + '</div></div>';
 }
@@ -119,7 +142,8 @@ async function bktOne(api, body, accountOf) {
   } catch (failure) {
     const existing = bktExisting(failure);
     const answer = existing ? (bktAlreadyNo(body.client_ref, existing) ? 'another' : await bktAsk(existing, body.client_ref)) : '';
-    if (!answer) throw failure;
+    if (answer === 'way') setTimeout(() => bktTakeWay(body.client_ref, existing[0].way), 0); /* after the refusal is on the line */
+    if (!answer || answer === 'way') throw failure;
     return api('booksEventPost', { body: bktReply(body, answer, existing, accountOf && accountOf()) });
   }
 }
@@ -131,7 +155,8 @@ async function bktMany(api, options, accountOf) {
   for (let at = 0; at < results.length; at++) {
     const existing = bktExisting(results[at]);
     const answer = existing ? (bktAlreadyNo(events[at].client_ref, existing) ? 'another' : await bktAsk(existing, events[at].client_ref)) : '';
-    if (answer) results[at] = Object.assign({ index: at, ok: true }, await api('booksEventPost', { body: bktReply(events[at], answer, existing, accountOf && accountOf()) }));
+    if (answer === 'way') setTimeout(() => bktTakeWay(events[at].client_ref, existing[0].way), 0);
+    else if (answer) results[at] = Object.assign({ index: at, ok: true }, await api('booksEventPost', { body: bktReply(events[at], answer, existing, accountOf && accountOf()) }));
   }
   return reply;
 }
@@ -157,11 +182,17 @@ function bktSides(item, choice, name) {
   const out = item.line.debit_minor > 0; /* sum-ok: a zero test: did the money go out */
   return { label: bkbE(tx(out ? 'To' : 'From')), fixed: '<p class="bd-flow-side" data-testid="bd-flow-side"><span class="bd-ask">' + bkbE(tx(out ? 'From' : 'To')) + '</span> ' + bkbE(name) + '</p>' };
 }
+/** money in as a sale or the owner's own carries the bank's words, so the books can know the payer of an open invoice */
+function bktWorded(body) {
+  if (body.narration || (body.kind !== 'bank_sale' && body.kind !== 'capital') || typeof bkshNow !== 'function') return body;
+  const item = bkshNow().ctl.view().items.filter((one) => one.ref === body.client_ref)[0];
+  return item && item.line.narration ? Object.assign({}, body, { narration: String(item.line.narration).slice(0, 200) }) : body;
+}
 /** the api as the post adapter calls it; accountOf() → the code of the account whose statement is on the page */
 function bktDoor(api, accountOf) {
   return (name, options) => {
-    if (name === 'booksEventPost') return bktOne(api, bktStated(options.body, accountOf), accountOf);
-    if (name === 'booksEventsBatch') return bktMany(api, Object.assign({}, options, { body: Object.assign({}, options.body, { events: options.body.events.map((body) => bktStated(body, accountOf)) }) }), accountOf);
+    if (name === 'booksEventPost') return bktOne(api, bktWorded(bktStated(options.body, accountOf)), accountOf);
+    if (name === 'booksEventsBatch') return bktMany(api, Object.assign({}, options, { body: Object.assign({}, options.body, { events: options.body.events.map((body) => bktWorded(bktStated(body, accountOf))) }) }), accountOf);
     return api(name, options);
   };
 }
