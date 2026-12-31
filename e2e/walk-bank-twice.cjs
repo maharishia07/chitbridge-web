@@ -15,7 +15,7 @@ const books = require('./lib/books-api.cjs');
 const HEAD = ['Account No: 50100123456789', 'Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance'];
 const FIRST = '10/09/26,SMS ALERT CHARGES,,10/09/26,23.60,,99976.40';
 const SECOND = '10/09/26,SMS ALERT CHARGES,,10/09/26,23.60,,99952.80';
-const B = { W: [FIRST, SECOND], P: [SECOND, '11/09/26,DEPOSIT WALK IN BUYER,,11/09/26,,100.00,100052.80'], ONLY: [SECOND] };
+const B = { W: [FIRST, SECOND], P: [SECOND, '11/09/26,DEPOSIT WALK IN BUYER,,11/09/26,,100.00,100052.80'], ONLY: [SECOND], SAME: [FIRST, '11/09/26,DEPOSIT WALK IN BUYER,,11/09/26,,100.00,100076.40'] };
 
 const entry = (no, what, ref) => ({ entry_id: 'e-' + no, ref: 'PY/2026-27/00000' + no, date: '2026-09-10', what, dr_minor: 0, cr_minor: 2360, source: ref ? { how_ref: ref } : {} });
 
@@ -28,7 +28,7 @@ async function open(run, size, which, byHand) {
   const state = { ref: '' };
   const file = (id, to, openLines, added) => ({ id, account_id: 'acc-1500', label: null, period_from: '2026-09-10', period_to: to, open_lines: openLines, currency: 'INR', name: id + '.csv', size: 500, mime: 'text/csv', kind: 'bank_statement', source: 'owner', overlaps: id === 'f2', by_name: 'Mayur', by_firm: null, for_client: false, added_at: added, read_at: null, reads: 0 });
   /* B was just added and its count still says one line: the page opens on it */
-  const files = [file('f1', '2026-09-10', 0, '2026-09-10T12:00:00Z'), file('f2', which === 'P' ? '2026-09-11' : '2026-09-10', 1, '2026-09-11T10:00:00Z')];
+  const files = [file('f1', '2026-09-10', 0, '2026-09-10T12:00:00Z'), file('f2', which === 'P' || which === 'SAME' ? '2026-09-11' : '2026-09-10', 1, '2026-09-11T10:00:00Z')];
   const csv = { f1: HEAD.concat(FIRST).join('\n'), f2: HEAD.concat(B[which]).join('\n') };
   await p.route(/\/api\/books\/bank\/statement-files(\?|$)/, (route) => json(route, { currency: 'INR', today: K.TD.TODAY, months: ['2026-09'], accounts: [{ account_id: 'acc-1500', code: '1500', name: 'Bank', label: null }], cells: [{ account_id: 'acc-1500', month: '2026-09', missing: false, file_ids: ['f1', 'f2'], overlaps: true, newest_id: 'f2', newest_name: 'f2.csv', newest_to: files[1].period_to }], files, total: 2, next: null, older: 0 }));
   await p.route(/\/api\/books\/bank\/statement-files\/f\d\/file/, (route) => route.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream' }, body: csv[/(f\d)\/file/.exec(route.request().url())[1]] }));
@@ -64,13 +64,14 @@ const facts = (p) => p.evaluate(() => {
 
 (async () => {
   const run = await K.start('walk-bank-twice');
-  for (const [which, byHand, size] of [['W', false, [1138, 800]], ['P', false, [1138, 800]], ['ONLY', false, [1138, 800]], ['W', true, [1138, 800]], ['P', true, [1138, 800]], ['W', false, [390, 844]]]) {
+  for (const [which, byHand, size] of [['W', false, [1138, 800]], ['P', false, [1138, 800]], ['ONLY', false, [1138, 800]], ['W', true, [1138, 800]], ['P', true, [1138, 800]], ['W', false, [390, 844]], ['SAME', false, [1138, 800]]]) {
     const name = which + (byHand ? '-entry' : '') + '-' + size[0];
     const { ctx, p } = await open(run, size, which, byHand);
     const seen = await facts(p);
     console.log('   ' + name + ' ' + JSON.stringify(seen));
     await p.screenshot({ path: path.join(K.SHOTS, 'twice-' + name + '.png'), fullPage: true });
-    if (!byHand) run.ok(name, /also stands in the statement of .*\+ Entry in the Day book/.test(seen.same) && seen.wide <= 0, 'the page says the second is not offered, and the way on: ' + (seen.same || 'nothing said') + ' | sign off: ' + seen.sign);
+    if (which === 'SAME') run.ok(name, !seen.same, 'the same payment in both files (same balance): nothing said' + (seen.same ? ', but it says: ' + seen.same : ''));
+    else if (!byHand) run.ok(name, /also stands in the statement of .*\+ Entry in the Day book/.test(seen.same) && seen.wide <= 0, 'the page says the second is not offered, and the way on: ' + (seen.same || 'nothing said') + ' | sign off: ' + seen.sign);
     else run.ok(name, !seen.same && (which !== 'W' || /ready/.test(seen.sign)), 'after + Entry the sentence is gone | sign off: ' + seen.sign + (seen.same ? ' | still says: ' + seen.same : ''));
     await ctx.close();
   }
