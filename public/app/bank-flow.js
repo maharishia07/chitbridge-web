@@ -4,7 +4,7 @@
  * CALLED BY bank-hub-tabs.js bankHubDrawn / bhtPrimaryPaint; bank-window.js bwnOn (the payee window is part of the flow)
  * FLOW      the place is BANK_HUB's (account, tab, month), so the address, Back and every existing door stay: tab 'statements' with no month = the account; with a month = step 1; 'needs' / 'guessed' = step 2 · 'all' = step 3 · 'months' = step 4. Year = the list's own second view.
  * ⭐ NOTHING IS WORKED OUT HERE: month states are bhcRows / bkcKindOf, lines to answer bkcToAnswer (the server's count), the next thing bhcNextOf, the books figure bkcFigures (one reader),
- *   the bank's balance a file's own kept closing (closing_minor, carried), sign off and re-open the existing month row (bhtMonthRow).
+ *   the bank's balance the server's counting figure (counting_minor), sign off and re-open the existing month row (bhtMonthRow).
  * NOT YET   step 3 and step 4's signing open the statement's own summary page; To answer / For later / Answered switch; between your accounts; the paged list for many accounts.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-accounting
@@ -44,11 +44,11 @@ const bflData = () => bhtBankState().data;
 const bflFiles = (data, account) => (typeof bkhKept === 'function' ? bkhKept(data) : data.files).filter((file) => file.account_id === account.account_id);
 /** the account's files that touch a month */
 const bflFilesOf = (data, account, month) => bflFiles(data, account).filter((file) => String(file.period_from || '').slice(0, 7) <= month && month <= String(file.period_to || '').slice(0, 7));
-/** month -> the bank's own balance at the end of the newest statement that ends in it (carried by the file, never added up). Of two that end that day the SERVER says which counts (counts: false) and what to say (same_day) */
+/** month -> the bank's own balance at the end of the newest statement that ends in it (the SERVER's figure, never added up and never chosen here): it sends counting_minor on the one statement that counts for its day, and same_day when another closing stands there */
 function bflEnds(data, account) {
   const ends = {};
-  bflFiles(data, account).filter((file) => file.closing_minor != null && file.counts !== false).sort((a, b) => String(a.period_to).localeCompare(String(b.period_to))).forEach((file) => {
-    ends[String(file.period_to).slice(0, 7)] = { minor: file.closing_minor, currency: file.currency, day: file.period_to, same: file.same_day };
+  bflFiles(data, account).filter((file) => file.counting_minor != null).sort((a, b) => String(a.period_to).localeCompare(String(b.period_to))).forEach((file) => {
+    ends[String(file.period_to).slice(0, 7)] = { minor: file.counting_minor, currency: file.currency, day: file.period_to, same: file.same_day };
   });
   return ends;
 }
