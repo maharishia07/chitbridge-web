@@ -63,9 +63,11 @@ async function open(run, size, kept, opts) {
   await p.route(/\/api\/books\/bank\/log/, (route) => json(route, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: [], posted: state.posted, exceptions: [] }));
   await p.route(/\/api\/books\/events\/batch/, (route) => json(route, { results: route.request().postDataJSON().events.map((event) => post(event.client_ref, event.date)) }));
   await p.route(/\/api\/books\/events$/, (route) => (route.request().method() === 'POST' ? json(route, post(route.request().postDataJSON().client_ref, route.request().postDataJSON().date)) : route.fallback()));
-  if (o.retired) await p.route(/\/api\/books\/accounts(\?|$)/, async (route) => { const reply = await route.fetch(); const body = await reply.json(); (body.accounts || []).forEach((one) => { if (one.code === '1500') one.active = false; }); return json(route, body); });
+  const chart = [['G-BANK', 'Bank accounts', null, true], ['1500', 'Bank', 'bank'], ['6090', 'Bank charges', 'bank_charges']];
+  if (o.retired) await p.route(/\/api\/books\/accounts(\?|$)/, (route) => json(route, { can_rename: false, accounts: chart.map(([code, name, role, group]) => ({ account_id: 'acc-' + code, code, name, role, is_group: !!group, parent_code: code === '1500' ? 'G-BANK' : null, active: code !== '1500', tally_group: 'Group', nature: 'asset' })) }));
   await ctx.addInitScript(() => { window.CB_BANK_ONE = true; });
   p.on('pageerror', (e) => console.log('PAGE ERROR ' + e.message));
+  p.on('response', (r) => { if (/\/count(\?|$)/.test(r.url()) && !r.ok()) console.log('COUNT REFUSED ' + r.status() + ' ' + r.url().replace(/^.*statement-files/, '')); });
   const go = async (hash) => {
     await p.goto(p.url().replace(/#.*/, hash));
     await p.reload();
@@ -103,10 +105,20 @@ async function listed(run, name, size, kept, want, out, opts) {
   for (const size of [[1366, 768], [390, 844]]) {
     for (const firm of [false, true]) {
       const tag = size[0] + (firm ? '-firm' : '-owner'), seat = { firm };
-      { const one = await listed(run, 'one-' + tag, size, files([2], [['01/09/26', '02/09/26']]), 2, '47.20', seat); await one.ctx.close(); }
+      { const one = await listed(run, 'one-' + tag, size, files([2], [['01/09/26', '02/09/26']]), 2, '47.20', seat);
+        if (tag === '1366-owner') {
+          await one.p.locator('[data-testid="bno-tab-books"]').click({ timeout: 5000 }).catch(() => {});
+          await one.p.waitForTimeout(800);
+          await shot(one.p, 'one-posted-tab');
+          console.log('POSTED TAB ' + await one.p.evaluate(() => JSON.stringify({ rows: bkbLineRows().map((row) => [row.status, !!row.item, (row.line || {}).narration || row.words || '']), list: ((document.querySelector('.bno-list') || {}).innerText || '').replace(/\s+/g, ' ').slice(0, 400) })));
+        }
+        await one.ctx.close(); }
       { const three = await listed(run, 'three-' + tag, size, THREE(), 7, '165.20', seat);
         const { p, state, go, seen } = three;
-        run.ok('post-words-' + tag, /^Post 2 from the statement/.test(seen.all), 'the press names what it takes: ' + seen.all);
+        /* a press on many takes only remembered answers: the two shown lines are said to be remembered, as a second month would find them */
+        const all = await p.evaluate(() => { bkbLineRows().forEach((row) => { if (row.item) row.item.rule = 'learned'; }); bnoAgain(); return ((document.querySelector('[data-testid="bno-all"]') || {}).innerText || '').replace(/\s+/g, ' '); });
+        await shot(p, 'post-words-' + tag);
+        run.ok('post-words-' + tag, /^Post 2 from the statement/.test(all), 'the press names what it takes: ' + all + ' (before: ' + seen.all + ')');
         /* a line of another statement: the find box and the list stay, and the line opens where it was */
         await p.locator('[data-testid="bno-find"]').fill('CHARGES');
         await p.locator('[data-testid="bno-there"]').filter({ hasText: 'CHARGES 2' }).first().click({ timeout: 5000 }).catch(() => {});
