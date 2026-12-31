@@ -26,7 +26,7 @@ async function makeShop() {
   const handle = 'phone' + require('crypto').randomBytes(4).toString('hex');
   await need('register', await L.call('POST', '/api/entities/register', null, { email: handle + '@test.chitbridge', user_id: handle, display_name: SHOP, context: { country: 'AU', currency_code: 'AUD', timezone: TZ } }));
   const token = await L.signIn(handle);
-  await need('country', await L.call('PUT', '/api/governance/country-setup', token, { country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: TZ, tax: { registered: true, number: '12345679016', scheme: 'regular' }, particulars: { period: 'quarterly', basis: 'accrual' }, source: { country: 'walk', currency: 'walk', fy_start_month: 'walk', tax: 'walk' } }));
+  await need('country', await L.call('PUT', '/api/governance/country-setup', token, { country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: TZ, tax: { registered: true, number: '12345679016', scheme: 'regular' }, source: { country: 'walk', currency: 'walk', fy_start_month: 'walk', tax: 'walk' } }));
   await need('books on', await L.call('POST', '/api/books/enable', token, { start_date: '2026-07-01' }));
   const reply = await need('accounts', await L.call('GET', '/api/books/accounts', token));
   const list = reply.accounts || reply.items || reply;
