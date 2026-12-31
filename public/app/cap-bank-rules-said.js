@@ -1,5 +1,5 @@
 /* app/cap-bank-rules-said.js — WHAT THE RULES DID, said where the person is (the owner 31 Dec 2026: "posting has to be done and the confirmation has to be there as well … a kind of OK button to close it").
- * OWNS      bkrsCounts(done, lines) + bkrsShow(done, lines, counts) (the box that stands until OK) · bkaRun(kept) + bkaSaidHtml() + bkaOnHtml() (the last step of "Add a statement") · bnoRuleWait / bnoRuleMatch / bnoRuleBy / bnoByRules (the one-screen Bank page)
+ * OWNS      bkrsCounts(done) + bkrsGroupOf / bkrsTally (every line in exactly one group) + bkrsShow(done, lines, counts) (the box that stands until OK) · bkaRun(kept) + bkaSaidHtml() + bkaOnHtml() (the last step of "Add a statement") · bnoRuleWait / bnoRuleMatch / bnoRuleBy / bnoByRules (the one-screen Bank page)
  * CALLED BY cap-bank-rules-post.js (after the rules ran) · bank-add-page.js (after Keep) · bank-one.js (a line, the list's head)
  * ⭐ IT COUNTS WHAT THE SERVER SAYS IT POSTED, never what was sent: POST /bank/rules/post answers posted[{ref, entry_id, entry_no, rule_id}] and waits[{ref, reason, why}].
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -19,16 +19,35 @@ const bkrsRuleName = (id) => {
   const said = names.slice(0, 2).map((name) => '"' + name + '"').join(' ' + tx('or') + ' ');
   return names.length > 2 ? said + ' ' + txf('+ {count} more', { count: names.length - 2 }) : said; /* sum-ok: a count of names */
 };
-/** the counts of the statement that is open, after the rules ran: what was read, what they posted, what has a suggestion, what waits for the person */
-async function bkrsCounts(done, inBooksBefore) {
-  await BANK_PAGE.primed;
-  const lines = (BANK_PAGE.parsed && BANK_PAGE.parsed.lines) || [], items = (bkshNow().ctl && bkshNow().ctl.view().items) || [];
-  const left = Math.max(0, lines.length - inBooksBefore - done.posted.length); /* sum-ok: counts of lines */
-  const suggested = Math.min(left, items.filter((item) => item.state === 'proposed').length);
-  return { read: lines.length, posted: done.posted.length, suggested, waits: left - suggested, left }; /* sum-ok: a count of lines */
+/** the groups a statement line can be in, in the order they are said; every line is in exactly one */
+const BKRS_GROUPS = [['posted', '{n} posted by your rules'], ['books', '{n} already in your books'], ['ready', '{n} ready for you to confirm'], ['waits', '{n} waiting for you'], ['lock', '{n} in a locked month']];
+/** the one group of one line. `standing` is the sheet's own word for it ('' where the sheet does not ask about it); `open` says the page found no entry for it */
+function bkrsGroupOf({ byRules, inBooks, standing, open }) {
+  if (byRules) return 'posted';
+  if (inBooks || standing === 'in' || standing === 'posted') return 'books';
+  if (standing === 'ready') return 'ready';
+  if (standing === 'closed') return 'lock';
+  return !standing && !open ? 'books' : 'waits';
 }
-/** the counts in one sentence; a count of nought suggested is not said */
-const bkrsSentence = (counts) => txf(counts.suggested ? '{read} lines read. {posted} posted by your rules, {suggested} suggested, {waits} waiting for you.' : '{read} lines read. {posted} posted by your rules, {waits} waiting for you.', counts);
+/** the counts from the lines' groups: read is their number, so the parts always add up to it */
+function bkrsTally(groups) {
+  const counts = Object.fromEntries(BKRS_GROUPS.map(([group]) => [group, 0]));
+  groups.forEach((group) => { counts[group] += 1; }); /* sum-ok: a count of lines */
+  return Object.assign(counts, { read: groups.length, left: counts.ready + counts.waits + counts.lock }); /* sum-ok: a count of lines */
+}
+/** the counts of the statement that is open, after the rules ran: one pass over its lines */
+async function bkrsCounts(done) {
+  await BANK_PAGE.primed;
+  const lines = (BANK_PAGE.parsed && BANK_PAGE.parsed.lines) || [], pairing = bkshPairing(lines), refs = pairing.line_refs || [];
+  const view = bkshNow().ctl ? bkshNow().ctl.view() : { items: [], results: {} }, items = new Map((view.items || []).map((item) => [item.key, item]));
+  const byRules = new Set(done.posted.map((posted) => posted.ref)), open = new Set(((BANK_PAGE.m || {}).unmatched_stmt || []).map((line) => line.i));
+  return bkrsTally(lines.map((line, i) => {
+    const item = items.get(refs[i]);
+    return bkrsGroupOf({ byRules: byRules.has(refs[i]), inBooks: !!(pairing.posted || {})[refs[i]], standing: item ? CBBankPreview.standing(item, view.results[item.key]) : '', open: open.has(line.i === undefined ? i : line.i) });
+  }));
+}
+/** the counts in one sentence; a count of nought is not said */
+const bkrsSentence = (counts) => txn('{n} line read.', '{n} lines read.', counts.read, { n: counts.read }) + ' ' + BKRS_GROUPS.filter(([group]) => counts[group]).map(([group, words]) => txf(words, { n: counts[group] })).join(', ') + '.';
 /** the lines of one posted entry, opened by its press */
 function bkrsEntryHtml(entry) {
   const legs = (entry && entry.ledgers) || [];
@@ -100,7 +119,7 @@ async function bkaRun(kept) {
   try {
     await bankStmtReadFile(kept.file.id);
     const done = (await BANK_PAGE.rulesRun) || { posted: [], waits: [], refused: null };
-    Object.assign(said, { busy: false, counts: done.counts || (await bkrsCounts(done, 0)) });
+    Object.assign(said, { busy: false, counts: done.counts || (await bkrsCounts(done)) });
   } catch (failure) {
     bkQuiet('bank-add-rules', failure);
     Object.assign(said, { busy: false, lost: cbRefusalSaid(failure, tx('What your rules posted could not be read.')) });
