@@ -14,7 +14,7 @@ const OCT = 'Date,Description,Debit,Credit,Balance\n01/10/2026,CAR WASH,15.00,,-
 const OVER = 'Date,Description,Debit,Credit,Balance\n19/10/2026,PUMP HOUSE,44.00,,-133.00\n26/10/2026,MILK BAR,20.00,,-153.00';
 const NOV = 'Date,Description,Debit,Credit,Balance\n02/11/2026,MILK BAR,20.00,,-173.00\n09/11/2026,TYRE SHOP,30.00,,-203.00\n16/11/2026,TYRE SHOP,30.00,,-233.00';
 const PAGES = ['todo', 'bank', 'bankrules', 'banktransfers', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'receivables', 'payables', 'dues', 'bills', 'cheques', 'gstclose', 'yearclose', 'doing'];
-const SIZES = [[1366, 768], [1138, 700], [390, 844]];
+const SIZES = [[1366, 768], [1138, 700], [390, 844]].filter(([width]) => String(process.env.LOOK_WIDTHS || '1366,1138,390').split(',').includes(String(width))); /* one run stays inside the runner's limit: the server's walk.env names the widths */
 
 async function need(what, answer) {
   console.log('SETUP ' + what + ' -> ' + answer.status);
@@ -98,7 +98,9 @@ async function menus(page, width, view) {
       try {
         await page.goto(base + '/accounts.html#' + view, { waitUntil: 'domcontentloaded' });
         await page.reload({ waitUntil: 'domcontentloaded' });
-        await page.waitForTimeout(2500);
+        await page.waitForTimeout(1500);
+        await page.waitForFunction(() => !/Reading|Loading/.test((document.getElementById('content') || document.body).innerText), null, { timeout: 15000 }).catch(() => console.log('STILL READING ' + view));
+        await page.waitForTimeout(500);
         console.log('PAGE ' + width + ' ' + view + ' ' + JSON.stringify(await page.evaluate(measure)));
         await page.screenshot({ path: path.join(OUT, width + '-' + view + '.png') });
         if (width !== 1138) await menus(page, width, view);
