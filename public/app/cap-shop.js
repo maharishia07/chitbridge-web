@@ -267,7 +267,7 @@ function vaultSectionsBody(shown) {
 }
 /** the section picker's options: the one type asked for, or every type that is not hidden */
 function vaultAddOptions(only) {
-  var types = Object.keys(VAULT_SECTION_TYPES).filter((item) => (!only || item === only) && !VAULT_HIDDEN_TYPES[item]);
+  var types = Object.keys(VAULT_SECTION_TYPES).filter((item) => (!only || item === only) && !VAULT_HIDDEN_TYPES[item] && !vaultKeptElsewhere(item));
   return types.map((item) => '<option value="' + item + '">' + esc(VAULT_SECTION_TYPES[item]) + '</option>').join('');
 }
 /** the card of a small app that asks for ONE section type: its rows and Save, no section label of its own (R19 and R21 below) */
@@ -317,8 +317,25 @@ function vaultCardHTML(vault, encrypted) {
   if (window.CBUnsaved && typeof shopHasPending === 'function' && !shopCardState.unsaved) /* CB Settings and the Profile (app.html) load the autosave */ shopCardState.unsaved = !!CBUnsaved.form({ dirty: shopHasPending, save: shopFlushPending, flush: shopFlushPending, discard: shopDiscard, words: shopUnsavedWords }); /* W24/UX-270: leaving sends what waits; it asks only for what could not be saved; once per mount */
   return only ? vaultOnlyCardHTML(only, banner, shown, addOpts) : vaultFullCardHTML(banner, shown, addOpts);
 }
+/** a section another page owns: Bank, once the server says Bank settings is on (the vault read's `bank_elsewhere`); this card then only shows it */
+function vaultKeptElsewhere(type) {
+  return type === 'bank' && !!UI._vaultBankElsewhere;
+}
+/** such a section, read only: its rows, where to change it, and the way there; no box, no Edit, no × (the server refuses a change from here) */
+function vaultKeptHTML(section) {
+  var rows = (section.rows || []).map(function (row) {
+    return '<tr><th style="text-align:start;padding:2px 12px 2px 0">' + esc(row.name || row.tag || '') + '</th><td>' + esc(row.value || '') + '</td></tr>';
+  }).join('');
+  return (
+    '<div style="border:1px solid var(--line);border-radius:11px;padding:11px 12px;margin-top:11px;background:var(--paper);color:var(--on-bg)" data-testid="vault-kept">' +
+    '<div style="font-size:var(--fs-2);font-weight:700;color:var(--ink);margin-bottom:6px">' + esc(VAULT_SECTION_TYPES[section.type]) + (section.label ? ' · ' + esc(section.label) : '') + '</div>' +
+    '<table style="font-size:var(--fs-2)">' + rows + '</table>' +
+    '<div style="font-size:var(--fs-2);color:var(--grey);margin-top:8px">' + esc(tx('Change it in CB Books: Bank, then Bank settings.')) + ' <a href="accounts.html#/banksettings">' + esc(tx('Open Bank settings')) + '</a></div></div>'
+  );
+}
 /* One section — its type, an optional label that tells two of the same kind apart, and its rows. */
 function vaultSectionHTML(section, i) {
+  if (vaultKeptElsewhere(section.type)) return vaultKeptHTML(section);
   var rows = (section.rows || [])
     .map(function (item, index) {
       return vaultRowHTML(item, i, index, section.type);
@@ -571,6 +588,7 @@ async function readVault() {
     /* The server normalises legacy group-shaped vaults to {sections} on read, so there is exactly one shape here. */
     vaultHold({ sections: (profile.vault || {}).sections || [] }, profile.vault_version);
     UI._vaultEnc = !!profile.vault_encrypted;
+    UI._vaultBankElsewhere = !!profile.bank_elsewhere;
   } catch (failure) {
     vaultHold({ sections: [] }, null);
     UI._vaultEnc = false;
