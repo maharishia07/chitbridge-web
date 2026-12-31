@@ -233,6 +233,10 @@ async function bankView(body) {
     bkstFrameEnd(body, '<div class="pe-note" data-testid="bank-none">' + bkbE(bkbNoBankWords()) + '</div>');
     return;
   }
+  if (typeof CBBooksActing !== 'undefined' && CBBooksActing.costsHidden()) { /* nothing on this page may be shown: the sentence alone, no account to choose and nothing asked for */
+    bkstFrameEnd(body, '<div class="pe-note" data-testid="bank-stmts">' + bkbE(tx('Your access does not include costs, so the bank statements are hidden.')) + '</div>');
+    return;
+  }
   if (!banks.some((item) => item.code === BANK_PAGE.acct)) BANK_PAGE.acct = banks[0].code;
   const known = bkbPresets();
   body.innerHTML =
