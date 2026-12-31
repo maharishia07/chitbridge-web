@@ -398,9 +398,10 @@ async function bankRun() {
   bankExplain();
   bankBrs();
   bankPaint();
-  if (typeof bkrpRun === 'function') bkrpRun().catch((failure) => bkQuiet('bank-rules-post', failure)); /* rules a person switched on post their lines */
   /* ONE split per line: the rows read the controller the Add sheet runs (cap-bank-sheet.js), so the page, the sheet and the demo say the same of one file */
   if (typeof bkshPrime === 'function') BANK_PAGE.primed = bkshPrime().then(() => bankPaint()).catch((failure) => bkQuiet('bank-prime', failure));
+  /* rules a person switched on post their lines, once the sheet's answers stand */
+  if (typeof bkrpRun === 'function') BANK_PAGE.rulesRun = Promise.resolve(BANK_PAGE.primed).then(bkrpRun).catch((failure) => bkQuiet('bank-rules-post', failure));
 }
 /** every customer and supplier of the books (not only those on the rail) and every open invoice or bill, as the books sent them (GET /bank/rail books): the engine matches a line to them, the page matches nothing */
 const bkbBookParties = () => ((BANK_PAGE.rail && BANK_PAGE.rail.books && BANK_PAGE.rail.books.parties) || []).slice();

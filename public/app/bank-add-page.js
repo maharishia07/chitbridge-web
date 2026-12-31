@@ -174,8 +174,7 @@ function bkaKeptWords(kept, booksStart) {
 function bkaDoneHtml() {
   const kept = BANK_ADD.kept || {};
   return bkaCard('bank-add-done-step',
-    '<p class="bka-q" data-testid="bank-add-kept-say">' + bkstE(bkaKeptWords(kept, (bhtBankState().data || {}).books_start)) + '</p>' + (kept.overlaps && kept.overlaps.length ? bkaRow(false, kept.words) : '') + (kept.already ? '' : '<p class="pe-note">' + bkstE(tx('Nothing is in your books yet. You answer the lines next.')) + '</p>') + /* a file kept before may have lines in the books already */
-    '<div class="bka-acts"><button data-cbsid="BKS014-B86" type="button" class="bkp-pri" data-testid="bank-add-guesses" onclick="bankAddDone()">' + bkstE(tx('Answer the lines')) + '</button></div>');
+    '<p class="bka-q" data-testid="bank-add-kept-say">' + bkstE(bkaKeptWords(kept, (bhtBankState().data || {}).books_start)) + '</p>' + (kept.overlaps && kept.overlaps.length ? bkaRow(false, kept.words) : '') + bkaSaidHtml() + bkaOnHtml());
 }
 /** the page: ← Bank, the stepper, the step's card, and the slot every refusal is said in */
 function bankAddPageHtml() {
@@ -357,7 +356,8 @@ async function bankAddKeep() {
     const kept = await bkstKeep('bks_out', BANK_ADD.code, BANK_ADD.file, BANK_ADD.text, checked);
     if (kept) {
       bkaKeepDigits(BANK_ADD.code);
-      Object.assign(BANK_ADD, { step: 4, kept: bankAddKeptWords(kept, checked) });
+      Object.assign(BANK_ADD, { step: 4, kept: bankAddKeptWords(kept, checked), said: null });
+      if (BANK_ADD.kept.file && !BANK_ADD.kept.already) bkaRun(BANK_ADD.kept);
     } else refusalShown = (bkstEl('bks_out') || {}).innerHTML || '';
   } finally {
     BANK_ADD.busy = false;
@@ -366,11 +366,20 @@ async function bankAddKeep() {
     if (slot) slot.innerHTML = refusalShown;
   }
 }
+/** the statement just kept is the one the page opens, not the month's first → its month, or '' */
+function bkaNewStatement() {
+  const file = (BANK_ADD.kept || {}).file, account = bkhAccountByCode(BANK_ADD.code);
+  if (!file || !account) return '';
+  const month = String(file.period_to).slice(0, 7);
+  if (typeof BANK_ONE !== 'undefined') Object.assign(BANK_ONE, { chosen: { key: account.account_id + '/' + month, id: file.id }, tab: 'todo' });
+  return month;
+}
 /** Answer the lines: the account's Guessed tab, or Needs you when the lines read hold no guess; the page is left behind */
 function bankAddDone() {
   const code = BANK_ADD.code;
   BANK_ADD.on = false;
-  if (typeof bnoOpenFromList === 'function' && bnoOpenFromList(code)) return; /* the one-screen page, where it is switched on */
+  const month = bkaNewStatement();
+  if (typeof bnoOpenFromList === 'function' && bnoOpenFromList(code, month)) return; /* the one-screen page, where it is switched on */
   const read = bankHubShow(code, 'guessed', '');
   if (read) read.then(() => bankHubNoGuess(code));
 }

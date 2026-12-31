@@ -106,10 +106,25 @@ async function bkrpReadAgain() {
     BANK_PAGE.rules = (await bkrLoad()) || null;
     bankExplain();
     bankBrs();
-    bankPaint();
+    await bkrpSheetAgain(); /* lines, tiles, tabs, picker and balance from one read again */
+    return true;
   } catch (failure) {
     toast(cbRefusalSaid(failure, bkbLedgerUnread()));
+    return false;
   }
+}
+/** the sheet's answers and the kept statements' counts read again after a post; answers a person had given go back on the lines that remain */
+async function bkrpSheetAgain() {
+  if (typeof BKSH !== 'undefined' && BKSH.ctl) {
+    BKSH.carried = BKSH.ctl.carry ? BKSH.ctl.carry() : null;
+    BKSH.ctl = null;
+  }
+  if (typeof bankStmtLoad === 'function') await bankStmtLoad();
+  bankPaint();
+  if (typeof bkshPrime !== 'function') return;
+  BANK_PAGE.primed = bkshPrime().then(() => bankPaint());
+  await BANK_PAGE.primed;
+  if (typeof bhtPlace === 'function' && bhtPlace().acct) bankHomeShow(); /* the account's own page draws its tabs from these lines */
 }
 /** may anything post by itself here: not for the read-only seat, only where the book posts and one rule is switched on */
 const bkrpAnyPosts = () => !bkbReadOnly() && !!BANK_RULES.posting && (BANK_RULES.conditions || []).some((rule) => rule.posts && rule.on);
@@ -139,9 +154,17 @@ async function bkrpRun() {
   const pairing = typeof bkshPairing === 'function' ? bkshPairing(BANK_PAGE.parsed.lines) : {};
   const lines = bkrpLines(pairing);
   if (!lines.length) return;
+  const before = Object.keys(pairing.posted || {}).length;
   const done = await bkrpSend(lines, pairing.line_refs.filter(Boolean).slice(0, 2000));
-  if (done.posted.length) await bkrpReadAgain();
-  bkrpSay(done, lines);
+  BANK_PAGE.ruleRun = { key: bkshKey(), posted: done.posted, waits: done.waits };
+  const fresh = done.posted.length ? await bkrpReadAgain() : true;
+  done.unread = fresh ? '' : tx('Your rules posted, and the page could not be read again: reload it to see the lines and the balance as they are now.');
+  const adding = typeof BANK_ADD !== 'undefined' && !!BANK_ADD.on, oneScreen = adding || (typeof bnoAt === 'function' && !!bnoAt());
+  if (!oneScreen) bkrpSay(done, lines); /* the older page's own note; the one-screen page says it on each line, never where nobody sees it */
+  done.counts = await bkrsCounts(done, before);
+  if (typeof bnoAt === 'function' && bnoAt()) { BANK_ONE.postedKey = ''; bnoAgain(); }
+  if (done.posted.length || done.refused) await bkrsShow(done, lines, done.counts, adding ? bankAddDone : null);
+  return done;
 }
 
 /* what the rules posted: one page of the server's record, under the figures of the rules page */
