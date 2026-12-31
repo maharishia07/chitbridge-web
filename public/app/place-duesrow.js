@@ -152,7 +152,7 @@
   function billHTML(bill, partyId) {
     var number = bill.bill_no || (bill.ref && !cbIsRawId(bill.ref) ? bill.ref : '');
     var said = (number ? txf('Bill {no}', { no: number }) : tx('Bill')) + (bill.date ? ' · ' + shopDay(bill.date, 'short') : '') + (bill.due_date ? ' · ' + txf('due {day}', { day: shopDay(bill.due_date, 'short') }) : '');
-    var late = bill.days_overdue > 0 ? txn('{n} day late', '{n} days late', bill.days_overdue, { n: bill.days_overdue }) : bill.days_overdue === 0 ? tx('due today') : tx('not due'); /* sum-ok: a count of days, the server's */
+    var late = bill.days_overdue > 0 ? bkLateWords(bill) : bill.days_overdue === 0 ? tx('due today') : tx('not due'); /* sum-ok: a count of days, the server's */
     return '<li><span>' + esc(said) + '</span><span class="dr-n">' + moneyCell(bill.owed_minor) + '</span><span>' + esc(late) + '</span><span>' + billDoor(bill, partyId) + billExtras(bill, partyId) + '</span></li>';
   }
   function openHTML(row) {
