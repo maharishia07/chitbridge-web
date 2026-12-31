@@ -1,0 +1,94 @@
+/* walk-look-pictures-live.cjs - a made-up shop on a test server's own api, then a picture of each books page at 1366, 1138 and 390, with the height and the row count of its header line.
+ * OWNS      the pictures a change to the look is judged by: nothing is asserted but that each page draws.
+ * HAND      Opening: bank 1500 debit 10,000.00 against the owner's capital. 30 Sep 2025: 512.00 into the bank against Suspense, so Suspense stands at 512.00 credit and FY26 cannot close.
+ *           Two statements cover October 2026, so the account carries "two statements cover this month".
+ * CALLED BY the box web runner with --live (API, TESTER_CODE, CB_DEVICE_ID come from the server's own walk.env). Never production: lib/live-harbour.cjs refuses it.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail */
+'use strict';
+// @type: system
+const { chromium } = require('@playwright/test'), fs = require('fs'), path = require('path');
+const L = require('./lib/live-harbour.cjs');
+if (!process.env.TESTER_CODE) { console.log('SKIP: TESTER_CODE is not set: this runs on a test server with --live'); process.exit(78); }
+const OUT = path.join(process.cwd(), 'walk-shots'), TZ = 'Australia/Sydney';
+const id = (testid) => '[data-testid="' + testid + '"]';
+const OCT = 'Date,Description,Debit,Credit,Balance\n01/10/2026,CAR WASH,15.00,,-15.00\n08/10/2026,CAR WASH,15.00,,-30.00\n12/10/2026,PUMP HOUSE,44.00,,-74.00\n15/10/2026,CAR WASH,15.00,,-89.00\n19/10/2026,PUMP HOUSE,44.00,,-133.00';
+const OVER = 'Date,Description,Debit,Credit,Balance\n19/10/2026,PUMP HOUSE,44.00,,-133.00\n26/10/2026,MILK BAR,20.00,,-153.00';
+const NOV = 'Date,Description,Debit,Credit,Balance\n02/11/2026,MILK BAR,20.00,,-173.00\n09/11/2026,TYRE SHOP,30.00,,-203.00\n16/11/2026,TYRE SHOP,30.00,,-233.00';
+const PAGES = ['todo', 'bank', 'bankrules', 'banktransfers', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'receivables', 'payables', 'dues', 'bills', 'cheques', 'gstclose', 'yearclose', 'doing'];
+const SIZES = [[1366, 768], [1138, 700], [390, 844]];
+
+async function need(what, answer) {
+  console.log('SETUP ' + what + ' -> ' + answer.status);
+  if (!answer.ok) throw new Error(what + ' refused: ' + JSON.stringify(answer.body).slice(0, 300));
+  return answer.body;
+}
+/** the shop, made through the routes the pages call */
+async function makeShop() {
+  const handle = 'lookau' + Date.now().toString(36).slice(-6);
+  await need('register', await L.call('POST', '/api/entities/register', null, { email: handle + '@test.chitbridge', user_id: handle, display_name: 'Harbour Look Shop (demo)', context: { country: 'AU', currency_code: 'AUD', timezone: TZ } }));
+  const token = await L.signIn(handle);
+  await need('country', await L.call('PUT', '/api/governance/country-setup', token, { country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: TZ, tax: { registered: true, number: '12345679016', scheme: 'regular' }, particulars: { period: 'quarterly', basis: 'accrual' }, source: { country: 'walk', currency: 'walk', fy_start_month: 'walk', tax: 'walk' } }));
+  await need('books on', await L.call('POST', '/api/books/enable', token, { start_date: '2025-07-01' }));
+  const accounts = await need('accounts', await L.call('GET', '/api/books/accounts', token));
+  const list = accounts.accounts || accounts.items || accounts;
+  const named = (pattern) => (list.find((one) => pattern.test(one.name)) || {}).code;
+  const capital = named(/capital/i), suspense = named(/suspense/i);
+  const post = async (what, date, debit, credit, amount) => need(what, await L.call('POST', '/api/books/entries', token, { date, narration: what, lines: [{ account: debit, dr: amount }, { account: credit, cr: amount }] }));
+  await post('Opening', '2025-07-01', '1500', capital, 1000000);
+  await post('Money in to be named', '2025-09-30', '1500', suspense, 51200);
+  return token;
+}
+async function add(page, body, name) {
+  await page.evaluate(() => { location.hash = '#bank'; window.bankAddOpen(); });
+  await page.waitForSelector(id('bank-add-file'), { state: 'attached', timeout: 20000 });
+  await page.setInputFiles(id('bank-add-file'), { name, mimeType: 'text/csv', buffer: Buffer.from(body) });
+  for (let turn = 0; turn < 6 && !(await page.locator(id('bank-add-keep')).count()); turn++) {
+    await page.waitForSelector(id('bank-add-keep') + ', ' + id('bank-add-pick-go') + ', ' + id('bank-currency-go'), { timeout: 30000 });
+    if (await page.locator(id('bank-currency-go')).count()) await page.click(id('bank-currency-go'));
+    else if (await page.locator(id('bank-add-pick-go')).count()) {
+      const first = await page.locator(id('bka_pick') + ' option').evaluateAll((list) => (list.filter((one) => one.value)[0] || {}).value || '');
+      await page.selectOption(id('bka_pick'), first);
+      await page.click(id('bank-add-pick-go'));
+    }
+    await page.waitForTimeout(800);
+  }
+  await page.click(id('bank-add-keep'));
+  await page.waitForTimeout(5000);
+}
+/** what the header takes: its height, the rows its controls stand in, and how far the page is wider than the window */
+const measure = () => {
+  const bar = document.querySelector('.titlebar');
+  const shown = bar ? [...bar.querySelectorAll('button, input, select, h1')].filter((one) => one.getBoundingClientRect().width > 1 && one.getBoundingClientRect().height > 1) : [];
+  const middles = shown.map((one) => Math.round(one.getBoundingClientRect().top + one.getBoundingClientRect().height / 2)).sort((a, b) => a - b);
+  return {
+    height: bar ? Math.round(bar.getBoundingClientRect().height) : 0,
+    rows: middles.filter((middle, at) => at === 0 || middle - middles[at - 1] > 14).length,
+    wider: document.documentElement.scrollWidth - document.documentElement.clientWidth
+  };
+};
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const token = await makeShop(), { base } = await L.serve(), browser = await chromium.launch();
+  let failed = 0;
+  const first = await L.open(browser, base, token, { width: 1366, height: 768 }, 'Harbour Look Shop (demo)', '/accounts.html#bank', id('bank-flow-home') + ', ' + id('bank-add-file'));
+  for (const [body, name] of [[OCT, 'oct.csv'], [OVER, 'oct-again.csv'], [NOV, 'nov.csv']]) {
+    try { await add(first.page, body, name); } catch (failure) { console.log('SETUP statement ' + name + ' not kept: ' + failure.message.split('\n')[0].slice(0, 160)); }
+  }
+  await first.ctx.close();
+  for (const [width, height] of SIZES) {
+    const { ctx, page } = await L.open(browser, base, token, { width, height }, 'Harbour Look Shop (demo)', '/accounts.html#todo', '.titlebar');
+    for (const view of PAGES) {
+      try {
+        await page.goto(base + '/accounts.html#' + view, { waitUntil: 'domcontentloaded' });
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await page.waitForTimeout(4500);
+        console.log('PAGE ' + width + ' ' + view + ' ' + JSON.stringify(await page.evaluate(measure)));
+        await page.screenshot({ path: path.join(OUT, width + '-' + view + '.png') });
+      } catch (failure) { failed++; console.log('PAGE ' + width + ' ' + view + ' FAILED ' + failure.message.split('\n')[0].slice(0, 160)); }
+    }
+    await ctx.close();
+  }
+  await browser.close();
+  console.log('walk look-pictures: ' + (PAGES.length * SIZES.length - failed) + ' of ' + PAGES.length * SIZES.length + ' pictures');
+  process.exit(failed ? 1 : 0);
+})().catch((failure) => { console.log('walk look-pictures stopped: ' + (failure.stack || failure)); process.exit(1); });
