@@ -183,10 +183,8 @@ function bnoKeepHtml(item, suggested) {
 /** the tick as the post reads it: a suggestion nobody touched is answered with itself so that there is a rule to keep */
 function bnoKeepReady(key) {
   const item = bkshNow().ctl.view().items.filter((one) => one.key === key)[0];
-  if (bnoNeedsAnswer(key, item)) {
-    const event = item.event, kind = bnoRegistered() ? bnoKindOfGuess(item, event) : '';
-    bkshNow().ctl.resolveLine(key, kind ? { account: event.class, tax_kind: kind } : { account: event.class });
-  }
+  /* the same answer the press gives: a shop not registered still names the kind that bears no tax, which the engine asks for */
+  if (bnoNeedsAnswer(key, item)) bkshNow().ctl.resolveLine(key, bnoAnswerOf(item));
 }
 /** a suggestion nobody touched: it is answered with itself so that there is a rule to keep */
 function bnoNeedsAnswer(key, item) {

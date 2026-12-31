@@ -83,8 +83,10 @@ const facts = (p) => p.evaluate(() => {
         await K.settle(p);
         posted++;
       }
-      console.log('   ' + name + ' sent ' + JSON.stringify(sent.map((one) => [one.event, one.class || one.account, one.amount_minor, one.tax_kind, one.gst_minor])));
-      run.ok('U-' + name, posted === 3, 'all three lines post from their own line (' + posted + ' of 3)');
+      console.log('   ' + name + ' sent ' + JSON.stringify(sent));
+      /* by hand: each whole amount, no tax anywhere */
+      const amounts = sent.map((one) => Number(one.amount_minor)).sort((a, b) => a - b), taxed = sent.filter((one) => ['gst_minor', 'tax_minor', 'cgst_minor', 'igst_minor'].some((key) => Number(one[key]) > 0) || /gst_[0-9]|taxable|standard/.test(String(one.tax_kind || '')));
+      run.ok('U-' + name, posted === 3 && JSON.stringify(amounts) === '[2360,50000,100000]' && taxed.length === 0, 'all three lines post from their own line, whole, with no tax (' + posted + ' of 3, ' + JSON.stringify(amounts) + ')');
       await ctx.close();
     }
   }
