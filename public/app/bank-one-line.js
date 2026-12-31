@@ -16,14 +16,18 @@ function bnoChart() {
     const ui = bkshPageUi(document.createElement('div'), () => {});
     BNO_UI = ui ? { key: bkshNow().key, chartOf: ui.chartOf } : null;
   }
-  return BNO_UI ? BNO_UI.chartOf() : { expense: [], income: [], taxKinds: [] };
+  const chart = BNO_UI ? BNO_UI.chartOf() : { expense: [], income: [], taxKinds: [] };
+  const shopNamed = (one) => Object.assign({}, one, { name: (one.role && bkshAccountName(one.role)) || one.name }); /* the shop's own name for the ledger, where its chart has one */
+  return Object.assign({}, chart, { expense: chart.expense.map(shopNamed), income: chart.income.map(shopNamed) });
 }
+/** THE ledger's name for a role on this page: the shop's chart, else the country pack's; '' when neither knows it */
+const bnoLedgerName = (role) => bkshAccountName(role) || (bnoChart().expense.concat(bnoChart().income).filter((one) => one.role === role)[0] || {}).name || '';
 /** the ledger's name a line carries, '' when none yet */
 function bnoNames(row) {
   const item = row.item;
   if (!item) return '';
   if (item.entry && item.entry.lines) return bnoLegs(item).filter((leg) => !leg.bank).map((leg) => leg.name).join(' + ');
-  const made = item.event && item.event.class, name = made && bkshAccountName(made);
+  const made = item.event && item.event.class, name = made && bnoLedgerName(made);
   return name ? bflNamed(made, name) : '';
 }
 /** the entry the line makes, as rows of ledger, debit and credit; `bank` marks the statement account's own leg */
@@ -40,10 +44,12 @@ function bnoRoleOf(leg) {
 function bnoCodeOf(leg) {
   return String(leg.code || leg.account || '');
 }
+/** a leg's ledger in words: the statement's own account by its own name, any other by the page's one name for the role */
+const bnoLegName = (leg, role, own) => (role === String(own.code) ? bkshAccountName(role) || own.name : bnoLedgerName(role) || leg.name) || String(role);
 /** one leg of the entry: its ledger's name, its sides, and whether it is the statement account's own */
 function bnoLeg(leg, own, named) {
   const role = !own.role && !named && bnoRoleOf(leg) === 'bank' ? String(own.code) : bnoRoleOf(leg);
-  const name = bflNamed(role, bkshAccountName(role) || (role === String(own.code) ? own.name : leg.name) || String(role));
+  const name = bflNamed(role, bnoLegName(leg, role, own));
   return { name, dr: leg.dr_minor || 0, cr: leg.cr_minor || 0, bank: [String(own.role), String(own.code)].indexOf(String(role)) >= 0 || bnoCodeOf(leg) === String(own.code) };
 }
 /** an amount inside a line or the box: the figure alone, the currency stands with the totals on top */
