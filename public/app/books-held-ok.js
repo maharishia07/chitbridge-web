@@ -3,7 +3,7 @@
  *
  * OWNS      the rows under the To do line "entries waiting for your OK": per entry its words, its amount WITH its currency, who sent it, and two buttons, Accept and Return (a note is asked for a return).
  * CALLED BY accounts.html (accTodo, the row of kind entries_to_ok; the owner only: the api sends the row to anyone who reads /todo, the page draws the buttons for the owner)
- * FLOW      GET /api/books/todo row items → paint(host, item, deps) → Accept: confirm (CBAction) → POST /api/books-actions/:id/accept { store_id, body_hash, total_minor, currency } → the one writer posts → deps.reload()
+ * FLOW      GET /api/books/todo row items → paint(host, item, deps) → Accept: read the entry and its preview lines → confirm (CBAction) → POST /api/books-actions/:id/accept { store_id, body_hash, total_minor, currency } → the one writer posts → deps.reload()
  *           · Return: a sheet asks the note → POST /api/books-actions/:id/return { store_id, body_hash, reason } → nothing posts → deps.reload()
  * ID        BKS001
  * OWNER     cb-accounting
@@ -34,8 +34,26 @@
       '</div>'
     );
   }
-  /** Accept: confirm with the amount and currency, then the one api accept posts it; the list is read again */
+  /** Accept: the entry with its lines is shown first (the same box the Actions page accepts from); a read that fails leaves the words and the amount */
   function accept(item, button, deps) {
+    var view = root.CBBooksActionsView;
+    if (!view || !view.entryHtml) return askAccept(item, button, deps, '');
+    button.disabled = true;
+    return entryOf(item, view, deps).then(function (shown) {
+      button.disabled = false;
+      askAccept(item, button, deps, shown);
+    });
+  }
+  /** the waiting entry and the lines the server says it would make; '' when either cannot be read */
+  function entryOf(item, view, deps) {
+    return deps.api('actionsGet', { params: { id: item.action_id } }).then(function (one) {
+      return deps.api('booksPreview', { body: one.body }).then(function (seen) {
+        return view.entryHtml(Object.assign({}, one, item), seen);
+      });
+    }).then(null, function () { return ''; });
+  }
+  /** the two buttons: confirm with the amount and currency, then the one api accept posts it; the list is read again */
+  function askAccept(item, button, deps, shown) {
     root.CBAction.run(
       button,
       function () {
@@ -43,7 +61,7 @@
       },
       {
         key: 'held-accept-' + item.action_id,
-        confirm: { title: deps.tx('Post this entry?'), body: safe(nameOf(item, deps), deps) + ' · <b>' + safe(deps.money(item.total_minor, item.currency), deps) + '</b>. ' + safe(deps.tx('It goes into the books now.'), deps), yes: deps.tx('Accept and post'), danger: false },
+        confirm: { title: deps.tx('Post this entry?'), body: (shown || safe(nameOf(item, deps), deps) + ' · <b>' + safe(deps.money(item.total_minor, item.currency), deps) + '</b>. ') + safe(deps.tx('It goes into the books now.'), deps), yes: deps.tx('Accept and post'), danger: false },
         failed: deps.tx("Not posted. Nothing changed."),
         outcome: deps.reload
       }
@@ -115,6 +133,6 @@
     return true;
   }
   /* P1 (14 Dec): this module asks the PAGE's core api() for the grant api's accept and return doors; it registers those SAME rows (books-grant-api.js owns them) where it is loaded, never a copy */
-  if (typeof EP !== 'undefined' && root.CBBooksGrantApi) root.CBBooksGrantApi.registerIn(EP, ['actionsAccept', 'actionsReturn']);
+  if (typeof EP !== 'undefined' && root.CBBooksGrantApi) root.CBBooksGrantApi.registerIn(EP, ['actionsAccept', 'actionsReturn', 'actionsGet']);
   root.CBBooksHeldOk = { paint: paint, paintUnder: paintUnder, showFirst: showFirst };
 })(window);
