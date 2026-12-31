@@ -83,7 +83,7 @@
   /* ── reading ── */
   function paint(node, state) {
     node.innerHTML = '<div data-testid="payruns-list"></div>' + (state.runs.length < state.total
-      ? '<p><span class="sub" data-testid="payruns-count">' + safe(state.runs.length + ' / ' + state.total) + '</span> <button data-cbsid="EMP001-B31" type="button" class="act quiet" data-testid="payruns-more">' + safe(spoken('Show more')) + '</button></p>'
+      ? '<p><span class="sub" data-testid="payruns-count">' + safe(state.runs.length + ' / ' + state.total) + '</span> <button data-cbsid="EMP001-B35" type="button" class="act quiet" data-testid="payruns-more">' + safe(spoken('Show more')) + '</button></p>'
       : EMPTY);
     listInto(node.querySelector('[data-testid="payruns-list"]'), state);
     var more = node.querySelector('[data-testid="payruns-more"]');

@@ -153,7 +153,7 @@
   /* today's only door to the past pay runs (app/cap-pay-runs.js, the first part of the Payroll page): it goes when that page mounts the list. The way back is the sheet's one close */
   function pastDoor(node) {
     if (!root.CBPayRuns) return;
-    node.insertAdjacentHTML('beforeend', '<span class="emp-add">' + host().actRow('emp_payruns', '\uD83D\uDCC5', spoken('Past pay runs'), { ok: true }, EMPTY, 'EMP001-B30') + '</span>');
+    node.insertAdjacentHTML('beforeend', '<span class="emp-add">' + host().actRow('emp_payruns', '\uD83D\uDCC5', spoken('Past pay runs'), { ok: true }, EMPTY, 'EMP001-B34') + '</span>');
     el('emp_payruns').onclick = function () {
       host().sheet('<h2>' + safe(spoken('Past pay runs')) + '</h2><div id="payruns_here"></div>');
       root.CBPayRuns.mount(el('payruns_here'), { call: host().call });
