@@ -62,7 +62,7 @@ function bsetOpened(row) {
 }
 /** the list; a failed read is said with Try again */
 async function bsetView(body) {
-  body.innerHTML = '<div data-testid="bank-set"><div style="display:flex;justify-content:flex-end" id="bset_top"></div><div id="bset_list" class="cbo-list"></div></div>';
+  body.innerHTML = '<div data-testid="bank-set"><div style="display:flex;justify-content:flex-end" id="bset_top"></div><div id="bset_checks"></div><div id="bset_list" class="cbo-list"></div><div id="bset_more"></div></div>';
   let answer;
   try {
     await CBMay.read('bank');
@@ -72,7 +72,7 @@ async function bsetView(body) {
     body.innerHTML = scrErr(failure, tx('Bank settings'), 'bsetPaint()');
     return;
   }
-  Object.assign(BSET, { rows: (answer && answer.accounts) || [], books: !!(answer && answer.books) });
+  Object.assign(BSET, { rows: (answer && answer.accounts) || [], books: !!(answer && answer.books), checks: (answer && answer.checks) || [], posting: (answer && answer.posting) || null });
   const top = bkbEl('bset_top');
   if (top && bsetOwner()) top.innerHTML = bsetButton('Add a bank account', 'bsetForm()', ' pri');
   CBOpenBox.injectCss();
@@ -81,6 +81,22 @@ async function bsetView(body) {
     columns: [{ key: 'name', label: 'Account', prio: 1 }, { key: 'kind', label: 'Kind', prio: 3, cell: (row) => bsetKindWords(row.kind) }, { key: 'number', label: 'Number', prio: 2 }, { key: 'status', label: 'Now', prio: 1, keep: true, cell: bsetStatus }],
     next: bsetOpened
   });
+  bkbEl('bset_checks').innerHTML = bsetChecksHTML(BSET.checks);
+  bkbEl('bset_more').innerHTML = bsetMoreHTML();
+}
+/** what the server found that does not add up; nothing at all when all is well */
+const bsetChecksHTML = (checks) => (checks && checks.length
+  ? '<div class="pe-bad" data-testid="bank-set-checks"><b>' + bkbE(tx('To look at')) + '</b><ul style="margin:4px 0 0">' + checks.map((check) => '<li>' + bkbE(check.words) + '</li>').join('') + '</ul></div>'
+  : '');
+/** posting and people: what is set elsewhere is said here with the way there, never set here */
+function bsetMoreHTML() {
+  const link = (tab, words) => '<a href="#/' + tab + '">' + bkbE(tx(words)) + '</a>';
+  const posting = BSET.posting
+    ? '<h3>' + bkbE(tx('Posting')) + '</h3><p>' + bkbE(tx('The highest amount a rule may post by itself is set on each rule.')) + ' ' + link('bankrules', 'Bank rules') + '</p><p>' +
+      bkbE(txf('The two sides of a transfer between your own accounts are matched up to {days} days apart. This is not changed here.', { days: BSET.posting.transfer_days })) + '</p>'
+    : '';
+  return '<div data-testid="bank-set-more" class="pe-note">' + posting + '<h3>' + bkbE(tx('People')) + '</h3><p>' +
+    bkbE(tx('Only the owner changes bank details. The accountant, and a person the owner gave the books, may read them.')) + (bsetOwner() ? ' ' + link('access', 'Who can see my books') : '') + '</p></div>';
 }
 const bsetPaint = () => (BK.tab === 'banksettings' ? bsetView(bkbEl('bk_body')) : undefined);
 const bsetRow = (ref) => BSET.rows.find((row) => row.ref === ref) || {};
