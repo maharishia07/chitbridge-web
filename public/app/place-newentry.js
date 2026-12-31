@@ -61,9 +61,14 @@
   /** why nothing is checked yet and Save is off: a journal says what it still lacks */
   function waitWords() {
     if (root.EN.ev.kind !== 'journal') return tx('Answer the questions to see what goes into the books.');
-    var lines = root.EN.lines.filter(function (line) { return line.code && line.amt; });
-    if (lines.length >= 2 && !String(root.EN.v.narration || '').trim()) return tx('Write what this journal is for.');
-    return tx('Debit and credit must be equal.');
+    return journalWaits(String((root.EN.v || {}).narration || '').trim(), root.EN.lines || []);
+  }
+  /** nothing on an empty form; then what the two lines and the note still lack */
+  function journalWaits(note, lines) {
+    if (!note && !lines.some(function (line) { return line.code || line.amt; })) return '';
+    if (typeof enShortText === 'function' && enShortText()) return tx('Debit and credit must be equal.');
+    if (lines.filter(function (line) { return line.code && line.amt; }).length < 2) return tx('Choose an account and type an amount on two lines.');
+    return note ? '' : tx('Write what this journal is for.');
   }
   /** all the questions of the chosen kind, in the sheet's own order */
   function questionsPaint(body) {
@@ -171,8 +176,15 @@
   if (typeof acts === 'function') root.enActs = function () {
     var done = acts.apply(this, arguments);
     tuckReverse();
+    noBackOnTheLines();
     return done;
   };
+  /** "+ Entry" opened the two lines: there is nothing behind them, so no Back (the cross closes, and asks when something is typed) */
+  function noBackOnTheLines() {
+    if (!direct || !root.EN.ev || root.EN.ev.kind !== 'journal') return;
+    var button = document.querySelector && document.querySelector('#en_acts [data-testid="en-back"]');
+    if (button) button.remove();
+  }
   /** "Reverse on" is rarely wanted: it stands small under "More", open while it holds a day */
   function tuckReverse() {
     var dateBox = document.querySelector && document.querySelector('#en_acts [data-testid="en-reverse-on"]');
@@ -196,8 +208,14 @@
     if (!onQuestions()) return paintPreview();
     answerPaint();
   };
-  /* Back from the questions goes to "What happened?": there are no steps between */
+  /* after another kind was chosen from the dropdown, Back returns to the two lines; a stepped form steps back to its first step before that */
+  function cameFromTheLines() {
+    if (!direct || !root.EN.ev || root.EN.ev.kind === 'journal' || root.EN.saved) return false;
+    return onQuestions() || root.EN.step === enSteps()[1];
+  }
+  /* Back from the questions of a sheet opened another way goes to "What happened?": there are no steps between */
   root.enBack = function () {
+    if (cameFromTheLines()) return change('', 'journal');
     if (!onQuestions()) return back();
     root.EN.ev = null;
     root.EN.step = 1;

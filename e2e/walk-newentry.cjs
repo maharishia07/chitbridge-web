@@ -51,8 +51,9 @@ async function toQuestions(page, w) {
   await page.goto(w.base + '/accounts.html#daybook');
   await page.waitForFunction(() => typeof window.enOpen === 'function' && /framed/.test(String(window.enOpen)), null, { timeout: 30000 });
   await page.evaluate(() => { window.enOpen(); });
-  await page.locator('[data-testid="en-back"]').click(); /* nothing chosen opens the journal's two lines; Back shows the tiles */
-  await page.locator('[data-testid="en-event-expense"]').click();
+  /* nothing chosen opens the journal's two lines; the kind is chosen from the dropdown on the title line */
+  await page.locator('[data-testid="enx-kind"]').click();
+  await page.locator('[data-testid="enx-kind-expense"]').click();
   await page.waitForSelector('[data-testid="enx"]', { timeout: 10000 });
 }
 async function fill(page) {
