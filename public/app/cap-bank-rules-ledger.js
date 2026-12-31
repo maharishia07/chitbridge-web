@@ -246,13 +246,18 @@ async function bkrlEntry(box) {
   host.textContent = tx('Loading…');
   try {
     const { line, reply } = await bkrlAsk(open, row, minor);
-    if (ticket !== BKRL.ask || !open.isConnected) return;
-    host.innerHTML = reply.lines && reply.lines.length ? bkrlEntryHTML(reply) : '';
-    said.textContent = reply.balanced ? bkrlSay(row, line) : bkrlRefused(reply);
+    if (ticket === BKRL.ask && open.isConnected) bkrlShow(host, said, row, line, reply);
   } catch (failure) {
-    if (ticket !== BKRL.ask) return;
-    host.textContent = '';
-    said.textContent = cbRefusalSaid(failure, (failure && failure.message) || tx('The entry could not be read.'));
+    if (ticket === BKRL.ask) bkrlFailed(host, said, failure);
   }
+}
+/** the books' answer on the page: the entry and what the rule does with it, or why it would not be taken */
+function bkrlShow(host, said, row, line, reply) {
+  host.innerHTML = reply.lines && reply.lines.length ? bkrlEntryHTML(reply) : '';
+  said.textContent = reply.balanced ? bkrlSay(row, line) : bkrlRefused(reply);
+}
+function bkrlFailed(host, said, failure) {
+  host.textContent = '';
+  said.textContent = cbRefusalSaid(failure, (failure && failure.message) || tx('The entry could not be read.'));
 }
 if (typeof module !== 'undefined') module.exports = { BKRL, bkrlNames, bkrlRows, bkrlGroups, bkrlMark };
