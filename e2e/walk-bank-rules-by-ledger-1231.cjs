@@ -143,6 +143,28 @@ const walk = async (w) => {
     const opened = await page.locator(OPEN).count(), ledger = await page.locator('[data-testid="bkrl-ledger-open"]').count(), change = await page.locator('[data-testid="bkrl-change"]').count();
     return { ok: opened === 1 && ledger === 1 && change === 1, saw: JSON.stringify({ opened, ledger, change }) };
   });
+  await w.step('L6b', 'at 1423 x 903 with three entry lines, every row opened shows its whole box: both presses at the foot are in view', async () => {
+    await page.setViewportSize({ width: 1423, height: 903 });
+    await rulesPage();
+    const rows = await page.locator(ROW).count(), bad = [];
+    for (let at = 0; at < rows; at++) {
+      await page.locator(ROW).nth(at).click();
+      await page.waitForSelector(AMOUNT, { timeout: 8000 });
+      await type('185.00');
+      const seen = await page.evaluate(() => {
+        const foot = [...document.querySelectorAll('[data-testid="bkrl-open"] .cbpt-act button')];
+        const cut = foot.filter((one) => { const box = one.getBoundingClientRect(), hit = document.elementFromPoint(box.x + box.width / 2, box.bottom - 2); return !(box.bottom <= window.innerHeight && hit && one.contains(hit)); });
+        return { presses: foot.length, cut: cut.length, legs: document.querySelectorAll('[data-testid="bkrl-leg"]').length, bottom: Math.round(Math.max(...foot.map((one) => one.getBoundingClientRect().bottom))), high: window.innerHeight };
+      });
+      if (seen.cut || seen.presses !== 2 || seen.legs !== 3) bad.push(Object.assign({ row: at }, seen));
+      if (seen.cut && bad.length === 1) await page.screenshot({ path: 'e2e/shots/by-ledger-cut-1423.png' });
+      if (at === rows - 1) await page.screenshot({ path: 'e2e/shots/by-ledger-last-1423.png' });
+      await page.locator(ROW).nth(at).click();
+    }
+    await page.setViewportSize({ width: 1138, height: 800 });
+    await rulesPage();
+    return { ok: rows === 13 && !bad.length, saw: JSON.stringify({ rows, bad: bad.slice(0, 4), count: bad.length }) };
+  });
   await w.step('L7', 'on a phone each line stands inside the screen', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await rulesPage();
@@ -207,8 +229,8 @@ const walk = async (w) => {
   });
   await w.step('S1','after a statement is read, a line shows its last real amount', async () => {
     await page.setViewportSize({ width: 1138, height: 800 });
+    await page.goto('about:blank'); /* N3 leaves a rule half written: a step inside the page would meet "Leave without saving?" and, at times, stay */
     await page.goto(base + '/accounts.html#bank');
-    await page.reload();
     await page.waitForSelector('[data-testid="bank-file"]', { timeout: 20000 }).catch(async () => { throw new Error('no statement box, at ' + tidy(await page.locator('#bk_body').innerText()).slice(0, 120)); });
     await page.setInputFiles('[data-testid="bank-file"]', { name: 'statement.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
     await page.waitForTimeout(2500);
@@ -220,7 +242,27 @@ const walk = async (w) => {
     const value = await page.inputValue(AMOUNT);
     return { ok: value === '185.00', saw: 'amount "' + value + '"' };
   });
-  await w.step('S2', 'Add a statement to its last step: the box says what the rules posted, OK leads on', async () => {
+  await w.step('S1b', 'at 1423 x 903, a row low in the list whose amount is filled from the statement: one press opens it and both presses are in view', async () => {
+    ENTRY[7550] = [6864, 686];
+    const seen = [];
+    for (const name of ['PAPER PLUS', 'WESTGATE FUEL']) {
+      await page.setViewportSize({ width: 1423, height: 903 });
+      await rowOf(page, name).click(); /* no typing: the box opens with the statement's own amount and fills by itself */
+      await page.waitForSelector('[data-testid="bkrl-leg"]', { timeout: 8000 }).catch(() => {});
+      await page.waitForTimeout(900);
+      seen.push(await page.evaluate(() => {
+        const foot = [...document.querySelectorAll('[data-testid="bkrl-open"] .cbpt-act button')];
+        const cut = foot.filter((one) => { const box = one.getBoundingClientRect(), hit = document.elementFromPoint(box.x + box.width / 2, box.bottom - 2); return !(box.bottom <= window.innerHeight && hit && one.contains(hit)); });
+        const open = document.querySelector('[data-testid="bkrl-open"]').getBoundingClientRect();
+        return { presses: foot.length, cut: cut.length, legs: document.querySelectorAll('[data-testid="bkrl-leg"]').length, top: Math.round(open.top), bottom: Math.round(open.bottom), high: window.innerHeight };
+      }));
+      await page.screenshot({ path: 'e2e/shots/by-ledger-filled-' + seen.length + '.png' });
+      await rowOf(page, name).click();
+    }
+    await page.setViewportSize({ width: 1138, height: 800 });
+    return { ok: seen.every((one) => one.presses === 2 && !one.cut && one.legs === 3), saw: JSON.stringify(seen) };
+  });
+  await w.step('S2','Add a statement to its last step: the box says what the rules posted, OK leads on', async () => {
     const seen = [];
     await ctx.route('**/api/books/bank/**', (r) => {
       const u = new URL(r.request().url()), p = u.pathname, write = r.request().method() !== 'GET';
@@ -256,7 +298,7 @@ const walk = async (w) => {
     await page.click('[data-testid="bkrs-ok"]');
     await page.waitForTimeout(1500);
     const after = await page.evaluate(() => ({ hash: location.hash, box: document.querySelectorAll('[data-testid="bkrs-box"]').length, adding: BANK_ADD.on }));
-    return { ok: posted === 1 && /2 lines read\./.test(box) && /1 posted by your rules/.test(box) && /185\.00/.test(box) && after.box === 0 && after.adding === false, saw: JSON.stringify({ box: box.slice(0, 300), posted, seen, after }) };
+    return { ok: posted === 1 && /2 lines read\./.test(box) && /1 posted by your rules/.test(box) && /185\.00/.test(box) && /rule: "WESTGATE FUEL"/.test(box) && !/more/.test(box) && after.box === 0 && after.adding === false, saw: JSON.stringify({ box: box.slice(0, 300), posted, seen, after }) };
   });
   if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
 };
