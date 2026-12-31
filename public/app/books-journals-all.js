@@ -55,6 +55,17 @@
     made.money = true; /* the list's own money column: figures sit right, under each other */
     return made;
   }
+  /** a narration as shown: one "Correction of <no>" however often it was corrected, the first words, dates as the shop writes them. The stored words stay; the card opens them */
+  function shortWords(text) {
+    var stored = String(text || ''), corrected = /^Correction of (\S+) \(reversed by /.exec(stored);
+    var told = typeof root.dayBookBankWords === 'function' && corrected ? words('Correction of') + ' ' + corrected[1] + ': ' + root.dayBookBankWords(stored) : stored;
+    return told.replace(/\b\d{4}-\d{2}-\d{2}\b/g, function (day) { return root.shopDay(day); });
+  }
+  function toldHTML(text) {
+    var short = shortWords(text);
+    if (short === String(text || '')) return root.esc(short || '—');
+    return '<details data-testid="jn-words"><summary>' + root.esc(short) + '</summary>' + root.esc(text) + '</details>';
+  }
   function columns() {
     var choose = root.CBJournalChoose;
     /* eight columns at 1366: the narration takes what is left, the two names have a ceiling; on a narrower screen Who goes first and the rest are squeezed, never left out */
@@ -62,7 +73,7 @@
       col('no', words('Journal no'), 1, 110, function (row) { return row._total ? '' : row.journal_no || '—'; }),
       col('date', words('Date'), 1, 110, function (row) { return row._total ? '' : row.date ? root.shopDay(row.date) : '—'; }, function (row) { return row.date || ''; }),
       col('client', words('Client'), 1, 180, function (row) { return row._total ? totalWords() : row.client.name || '—'; }),
-      col('narration', words('Narration'), 1, 260, function (row) { return row._total ? '' : row.narration || '—'; }),
+      col('narration', words('Narration'), 1, 260, function (row) { return row._total ? '' : shortWords(row.narration) || '—'; }),
       sideColumn('debit', words('Debit'), choose.debit),
       sideColumn('credit', words('Credit'), choose.credit),
       col('state', words('State'), 1, 170, function (row) { return row._total ? '' : words(WORD[row.state] || row.state); }),
@@ -101,7 +112,7 @@
 
   /* every act asks in the product's own box first: the client, the comment, the amount; the coloured button names the act */
   function askThen(title, row, act, run, danger) {
-    var body = '<p style="margin:0"><b>' + root.esc(row.client.name) + '</b><br>' + root.esc(row.narration || '—') + '<br><b data-testid="jn-ask-amount">' + root.esc(figure(row)) + '</b></p>';
+    var body = '<p style="margin:0"><b>' + root.esc(row.client.name) + '</b><br>' + root.esc(shortWords(row.narration) || '—') + '<br><b data-testid="jn-ask-amount">' + root.esc(figure(row)) + '</b></p>';
     root.CBConfirm(words(title), body, words(act), function () {
       run().then(function () { load(1); }, function (failure) { view.why = failure.message; paint(); });
     }, danger);
@@ -153,7 +164,7 @@
   }
   function cardHTML(row) {
     var draft = row.state === 'draft', key = draft ? row.draft_id : row.action_id;
-    var head = '<div><b>' + root.esc(row.client.name) + '</b> · ' + root.esc(row.date ? root.shopDay(row.date) : '—') + (whoWords(row) ? ' · ' + root.esc(whoWords(row)) : '') + (draft ? ' · ' + root.esc(words('Draft')) : '') + '</div><div>' + root.esc(row.narration || '—') + '</div>';
+    var head = '<div><b>' + root.esc(row.client.name) + '</b> · ' + root.esc(row.date ? root.shopDay(row.date) : '—') + (whoWords(row) ? ' · ' + root.esc(whoWords(row)) : '') + (draft ? ' · ' + root.esc(words('Draft')) : '') + '</div><div>' + toldHTML(row.narration) + '</div>';
     var whole = !!(row.lines && row.lines.length), body = whole ? linesHTML(row) : noLinesHTML(draft);
     return '<article data-testid="jn-' + (draft ? 'draft-' : 'waiting-') + root.esc(key) + '" style="border:1px solid var(--line);border-radius:10px;padding:12px;flex:1 1 360px;min-width:0;max-width:640px">' + head + body + (draft ? draftButtons(row) : decide(row, whole)) + '</article>';
   }
@@ -292,7 +303,7 @@
   function titleHTML() {
     var page = words(view.from || root.CBPracticeBank.PAGE_TITLE); /* the view it was opened from; else the bank page's own name, held where that page is drawn */
     var back = typeof root.txf === 'function' ? root.txf('Back to {page}', { page: page }) : 'Back to ' + page;
-    return '<div class="bp-head"><div style="flex:0 0 100%"><button data-cbsid="SCR022-B99" type="button" class="bp-bandtab" data-testid="jn-clients">‹ ' + root.esc(back) + '</button></div><h2>' + root.esc(words('Manual journals')) + '</h2><button data-cbsid="SCR022-U01-B01" type="button" class="bp-bandtab" data-testid="jn-new">+ ' + root.esc(words('New journal')) + '</button></div>';
+    return '<div class="bp-head"><div style="flex:0 0 100%"><button data-cbsid="SCR022-B99" type="button" class="bp-bandtab" data-testid="jn-clients">‹ ' + root.esc(back) + '</button></div><h2>' + root.esc(words('Manual journals')) + '</h2><button data-cbsid="SCR022-U01-B01" type="button" class="act" style="margin-inline-start:auto" data-testid="jn-new">+ ' + root.esc(words('New journal')) + '</button></div>';
   }
 
   /** the clients in whose books this person may write: the server's own two words on the list the first page read (an adviser's access, and this seat not read only) */

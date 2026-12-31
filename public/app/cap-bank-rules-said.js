@@ -1,5 +1,5 @@
 /* app/cap-bank-rules-said.js — WHAT THE RULES DID, said where the person is (the owner 31 Dec 2026: "posting has to be done and the confirmation has to be there as well … a kind of OK button to close it").
- * OWNS      bkrsCounts(done) + bkrsGroupOf / bkrsTally (every line in exactly one group) + bkrsShow(done, lines, counts) (the box that stands until OK) · bkrsReadFile(fileId) + bkrsSentWords() (a kept statement read for its rules) · bnoRuleWait / bnoRuleMatch / bnoRuleBy / bnoByRules (the one-screen Bank page)
+ * OWNS      bkrsCounts(done) + bkrsGroupOf / bkrsTally (every line in exactly one group) + bkrsShow(done, lines, counts) (the box that stands until OK) · bkrsReadFile(fileId) + bkrsSentWords() (a kept statement read for its rules) · bnoRuleWait / bkrsBillWords / bnoRuleMatch / bnoRuleBy / bnoByRules (the one-screen Bank page)
  * CALLED BY cap-bank-rules-post.js (after the rules ran) · bank-add-page.js (bkrsReadFile, bkrsSentWords, bkrsSentence, bkrsAllIn at its last step) · bank-one.js (a line, the list's head)
  * ⭐ IT COUNTS WHAT THE SERVER SAYS IT POSTED, never what was sent: POST /bank/rules/post answers posted[{ref, entry_id, entry_no, rule_id}] and waits[{ref, reason, why}].
  * FLOW      the calls answered ──▶ every line counted in one group ──▶ the box until OK ──▶ the words on each waiting line
@@ -151,7 +151,12 @@ function bnoRuleWait(row) {
   const line = bnoLineOf(row), minor = +line.debit_minor || +line.credit_minor;
   const bill = wait.reason === 'RULE_WAIT_OPEN_BILL' ? bkbOpenItems().filter((item) => item.open_minor === minor || item.amount_minor === minor)[0] : null; /* sum-ok: an equality of two carried figures */
   const number = bill && (bill.bill_no || bill.ref);
-  return txf('waits: {why}', { why: number ? txf('fits your open bill {number} ({amount})', { number, amount: bkMoney(minor, bkCur()) }) : tx(wait.why) });
+  return txf('waits: {why}', { why: number ? bkrsBillWords(bill, number, bkMoney(minor, bkCur())) : tx(wait.why) });
+}
+/** "fits your open bill CB-120 from <the party> (amount)": whose bill it is, by the books' own party list; without a name the bill is said as before */
+function bkrsBillWords(bill, number, amount) {
+  const party = bkbBookParties().filter((one) => String(one.id) === String(bill.party))[0], name = party && party.name;
+  return name ? txf('fits your open bill {number} from {name} ({amount})', { number, name, amount }) : txf('fits your open bill {number} ({amount})', { number, amount });
 }
 /** a held line that fits a bill carries a press that opens it, where the bill is offered */
 const bnoRuleMatch = (row) => (((bkrsWaitOf(row) || {}).reason === 'RULE_WAIT_OPEN_BILL') ? '<div><button type="button" data-cbsid="CMP005" class="bno-mark" data-testid="bno-match">' + esc(tx('Match it with the bill')) + '</button></div>' : '');

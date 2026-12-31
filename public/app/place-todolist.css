@@ -1,5 +1,5 @@
 /* app/place-todolist.css — the To do list by day (place-todolist.js; fetched only when the word todolist is on). Every rule begins .tl so nothing reaches another page. */
-.tl{max-width:960px}
+.tl{max-width:none}   /* the same width as the other pages */
 .tl-head,.tl-line{display:grid;grid-template-columns:120px minmax(0,1fr) 130px 170px;gap:6px 14px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--line-3)}
 .tl-head{font-size:12px;color:var(--muted-2)}
 .tl-group{margin:18px 0 0;padding:0 6px;font-size:14px}
@@ -26,3 +26,5 @@
 .tl-each{margin:0;padding:4px 6px 8px 140px;list-style:none;border-bottom:1px solid var(--line-3)}
 .tl-each li{display:flex;flex-wrap:wrap;gap:4px 18px;padding:6px 0;font-size:13px}
 @media (max-width:640px){.tl-each{padding-left:6px}}
+/* the Amount column holds an amount or goes */
+@media (min-width:641px){.tl:not(:has(.tl-line .tl-amt:not(:empty))) :is(.tl-head,.tl-line){grid-template-columns:120px minmax(0,1fr) 170px}.tl:not(:has(.tl-line .tl-amt:not(:empty))) .tl-amt{display:none}}

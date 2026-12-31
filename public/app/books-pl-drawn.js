@@ -135,7 +135,7 @@
     var total = totals(page, 'profit');
     var words = root.bkProfitWord(total.columns_minor);
     root.CBDrawn.paint(body, {
-      testid: 'pld', area: 'cost', title: root.tx('Profit and loss'), menus: menus(page, viewMenu), pick: pick, figures: figuresHTML(page),
+      testid: 'pld', title: root.tx('Profit and loss'), menus: menus(page, viewMenu), pick: pick, figures: figuresHTML(page),
       table: headHTML(page) + '<tbody>' + sectionHTML(page, 'income', 'Income', 'Total income') + sectionHTML(page, 'expense', 'Expenses', 'Total expenses') +
         '<tr class="bk-tot' + (total.columns_minor[total.columns_minor.length - 1] < 0 ? ' bkd-lossrow' : '') /* sum-ok: a sign test: is it a loss */ + '" data-testid="pl-total-profit"><td>' + root.esc(words) + '</td>' + cells(page, total, false) + '</tr></tbody>',
       after: compared ? root.CBCompare.note(reply, { plain: true }) : ''

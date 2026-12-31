@@ -85,9 +85,9 @@ function cbCutNote(key, query, out) {
   } catch (failure) { cbCutLog('cbCutNote', failure); }
 }
 /** the answer itself, after a GET list that was cut for a caller that asked no page has been noted */
-function cbCutChecked(ep, key, query, out) {
-  if (ep.m === 'GET') cbCutNote(key, query, out);
-  return out;
+function cbCutChecked(endpoint, key, query, answer) {
+  if (endpoint.m === 'GET' && !endpoint.record) cbCutNote(key, query, answer); /* record: one thing, not a list — its own 'next' (a year) is not a page cursor */
+  return answer;
 }
 /** the small visible note: 'Showing the first N of M. More is not loaded.' (one per route, tap to dismiss) */
 function cbCutShow(key, facts) {
@@ -233,8 +233,8 @@ function _netBusy(on) {
   }
   if (on) {
     const paint = function () {
-      const t = document.getElementById('netbusy-txt');
-      if (t) t.textContent = _inflight > 1 ? 'Reading data… (' + _inflight + ')' : 'Reading data…';
+      const said = document.getElementById('netbusy-txt');
+      if (said) said.textContent = _inflight > 1 ? 'Reading data… (' + _inflight + ')' : 'Reading data…';
       /**
        * ⚠️ CENTRED ON THE PANE BEING READ (Athi: *"it is coming somewhere in the screen, it has to be in the
        * center of the current panel"*). Pinned top-right it sat among the browser and dev chrome — technically

@@ -420,5 +420,5 @@
       }
     };
   }
-  root.CBBooksActionsView = { mount: mount };
+  root.CBBooksActionsView = { mount: mount, entryHtml: entryHtml /* the To do list's Accept shows the same entry (books-held-ok.js) */ };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -24,12 +24,12 @@ async function bkLockView(body) {
     return;
   }
   var ownerSeat = bkIsOwner();
+  const host = typeof bkTitleMore === 'function' ? bkTitleMore() : null; /* the year stands on the title's own line, as on the other accounts pages */
+  const year = bkFyPicker('lk_fy', 'lk_fy', 'max-width:180px');
+  if (host) host.innerHTML = '<div class="lgd-head" data-testid="lk-head">' + year + '</div>';
   body.innerHTML =
-    '<div style="display:flex;flex-direction:column;gap:8px;max-width:900px">' +
-    '<label style="max-width:420px">' +
-    tx('Financial year') +
-    bkFyPicker('lk_fy', 'lk_fy', 'width:100%') +
-    '</label>' +
+    '<div style="display:flex;flex-direction:column;gap:8px">' +
+    (host ? '' : '<div>' + year + '</div>') +
     '<div id="lk_rows" data-testid="lk_rows"></div>' +
     '<div id="lk_fx"></div>' /* FX1 (cap-fx.js): the foreign balances of the month to lock next — revalue, then lock */ +
     '<div id="lk_foot" data-testid="lk_note" style="color:var(--grey);font-size:var(--fs-1)"></div>' +
@@ -66,6 +66,12 @@ function bkLockSalesWord(info) {
   return profit === null ? '—' : bkMoney(profit); /* C-F-01: the P&L's income less expenses before tax, a loss month reads its loss; none sent: a dash, never the sales */
 }
 /** one month's row of the lock table: its state with who did it, the entries and sales, and the button the SERVER says may be pressed (owner only) with the reason it may not */
+/** the month as the shop writes a date (Jul 2026); the year is the month's own, and is left out until the server has said it */
+function bkLockMonthSaid(item, info) {
+  var start = info && info.start_date;
+  return esc(tx(item) + (start ? ' ' + String(start).slice(0, 4) : ''));
+}
+/** one month of the lock table: its name, state, figures and the buttons this person may press */
 function bkLockRowHTML(item, index, isOwner) {
   var lock = BK.lk,
     month = index + 1,
@@ -79,7 +85,7 @@ function bkLockRowHTML(item, index, isOwner) {
     '<tr data-testid="lk-row-' +
     month +
     '"><th scope="row">' +
-    tx(item) +
+    bkLockMonthSaid(item, info) +
     '</th><td data-testid="lk-state-' +
     month +
     '" data-state="' +

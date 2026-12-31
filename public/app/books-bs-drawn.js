@@ -134,7 +134,7 @@
 
   function draw(body, page, viewMenu) {
     root.CBDrawn.paint(body, {
-      testid: 'bsd', area: 'bank', title: root.tx('Balance sheet'), menus: menus(page, viewMenu), pick: pick, figures: figuresHTML(page),
+      testid: 'bsd', title: root.tx('Balance sheet'), menus: menus(page, viewMenu), pick: pick, figures: figuresHTML(page),
       table: headHTML(page) + '<tbody>' + SIDES.map(function (side) { return sideHTML(page, side); }).join('') +
         '<tr class="bk-tot"><td>' + root.esc(root.tx('Total liabilities and equity')) + '</td>' + cells(page, page.totals.total_liab_equity || {}, false) + '</tr></tbody>'
     });

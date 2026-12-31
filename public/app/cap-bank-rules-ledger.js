@@ -22,7 +22,7 @@ function bkrlView() {
 }
 const bkrlOn = () => bkrlView() === 'ledger';
 function bkrlMenu() {
-  return { key: 'view', label: tx('View'), value: bkrlView(), said: tx('View'), options: [['ledger', tx('By ledger')], ['rule', tx('By rule')]], testid: 'bkp-view' };
+  return { key: 'view', label: tx('View'), value: bkrlView(), said: tx('View'), options: [['ledger', tx('By ledger')], ['rule', tx('By rule')]], testid: 'bkp-view', plain: true };
 }
 /** a view chosen: kept, and the page's head and list are drawn again */
 function bkrlPick(key, value) {
