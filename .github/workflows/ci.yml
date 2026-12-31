@@ -425,6 +425,7 @@ jobs:
           node tests/bank-address-forms-1228.test.cjs
           node tests/bank-choose-card-1228.test.cjs
           node tests/bank-run-money-in-1228.test.cjs
+          node tests/bank-near-rule-1231.cjs
           node tests/bank-two-statements-1228.test.cjs
           node tests/bank-signoff-other-1228.test.cjs
           node tests/bank-window-marks-1228.test.cjs
@@ -460,6 +461,10 @@ jobs:
           node tests/period-end-back-1228.test.cjs
           node tests/slow-presses-1228.test.cjs
           node tests/party-head-1228.test.cjs
+          node tests/bank-rule-names-1231.test.cjs
+          node tests/bank-rules-by-ledger-1231.test.cjs
+          node tests/bank-rules-entry-body-1231.test.cjs
+          node tests/journal-draft-line-note-1231.test.cjs
           node tests/bank-flow-gate-1228.test.cjs
           node e2e/polish-r-locale.test.cjs
           node e2e/read-failed.cjs

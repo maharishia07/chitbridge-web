@@ -44,6 +44,8 @@ function bkwSetOf(set) {
   const mine = WRITTEN.conds.filter((cond) => !bkwIsGiven(cond) && (cond.set || 0) === set);
   const out = { text: mine.filter((cond) => !BKW_INTO[cond.what] && cond.v).map(bkwTextTest) };
   mine.filter((cond) => BKW_INTO[cond.what]).forEach((cond) => BKW_INTO[cond.what](out, cond));
+  const cap = mine.map((cond) => cond.post).find(Boolean); /* a figure that is no number is left to the server, which refuses it in words */
+  if (cap) out.post_to_minor = bkwMinorOf(cap);
   return out;
 }
 /** the conditions as typed → { when } or { why } */
@@ -99,10 +101,11 @@ function bkwAmountCond(low, high) {
 }
 /** one kept set, as rows of the form */
 function bkwSetConds(when, set) {
+  const post = when.post_to_minor != null ? bkwMajorOf(when.post_to_minor) : '';
   const rows = (when.text || []).map((test) => ({ what: test.field, how: test.op, v: bkwJoinWords(test.values || [test.value]), w: '' }));
   rows.push(...bkwAmountCond(when.amount_from, when.amount_to));
   if (when.month_total_to_minor != null) rows.push({ what: 'month', how: 'to', v: bkwMajorOf(when.month_total_to_minor), w: '' });
-  return rows.map((row) => Object.assign(row, { set }));
+  return rows.map((row) => Object.assign(row, { set, post }));
 }
 /** a kept rule's conditions, as the rows of the form: every set, then the day and the account */
 function bkwCondsOf(when) {
