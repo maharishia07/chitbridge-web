@@ -12,14 +12,14 @@
 const bkwSplitWords = (text) => (String(text || '').match(/"[^"]*"|[^,]+/g) || []).map((one) => one.trim().replace(/^"(.*)"$/, '$1').trim()).filter(Boolean);
 const bkwJoinWords = (words) => words.map((word) => (word.includes(',') ? '"' + word + '"' : word)).join(', ');
 
-/** how many names one condition holds (the server's own figure) and how many chips stand before "{n} more" */
-const BKW_CHIPS = { most: 40, shown: 12, marked: 0, undo: {}, open: {} };
+/** how many names one condition holds (the server's own figure today, MOST_WORDS) and how many chips stand before "{n} more" */
+const BKW_CHIPS = { most: 10, shown: 12, marked: 0, undo: {}, open: {} };
 /** the chips of the committed words, "or" between them ("nor" for words the line must not have). The only word of a condition has no "×": taking it would widen the rule */
 function bkwChipsHtml(number, kept, how) {
   const joint = how === 'not' ? tx('nor') : tx('or'), words = bkwSplitWords(kept), some = BKW_CHIPS.open[number] ? words.length : BKW_CHIPS.shown;
   const chip = (word, at) => '<span class="bkw-chip" data-testid="bkw-chip' + number + '" data-word="' + esc(word) + '">' +
     '<button data-cbsid="CMP005" type="button" class="bkw-chip-word" data-testid="bkw-chip-change' + number + '" data-number="' + number + '" data-at="' + at + '" aria-label="' + esc(txf('Change {word}', { word })) + '" onclick="bkwChipChange(Number(this.dataset.number), Number(this.dataset.at))">' + esc(word) + '</button>' +
-    (words.length > 1 ? '<button data-cbsid="CMP005" type="button" data-testid="bkw-chip-out' + number + '" data-number="' + number + '" data-at="' + at + '" aria-label="' + esc(txf('Remove {word}', { word })) + '" onclick="bkwChipOut(Number(this.dataset.number), Number(this.dataset.at))">×</button>' : '') + '</span>';
+    (words.length > 1 ? '<button data-cbsid="CMP008" type="button" data-testid="bkw-chip-out' + number + '" data-number="' + number + '" data-at="' + at + '" aria-label="' + esc(txf('Remove {word}', { word })) + '" onclick="bkwChipOut(Number(this.dataset.number), Number(this.dataset.at))">×</button>' : '') + '</span>';
   const find = words.length > BKW_CHIPS.shown ? '<input data-cbsid="CMP005" class="inp bkw-find" data-testid="bkw-chip-find' + number + '" placeholder="' + esc(tx('Find a name')) + '" aria-label="' + esc(tx('Find a name')) + '" oninput="bkwChipFind(' + number + ', this.value)">' : '';
   return find + words.slice(0, some).map((word, at) => (at ? '<i class="bkw-joint">' + esc(joint) + '</i>' : '') + chip(word, at)).join('') + (words.length > some
     ? '<button data-cbsid="CMP005" type="button" class="bkw-t" data-testid="bkw-chip-more' + number + '" onclick="BKW_CHIPS.open[' + number + '] = true; bkwWordsPaint(' + number + ', bkwWordsOf(' + number + '))">' + esc(txf('+ {count} more', { count: words.length - some })) + '</button>' : '');
@@ -143,11 +143,11 @@ function bkwShortText(test) {
 }
 /** an amount range in the fewest words; '' when the set names none */
 function bkwShortAmount(set) {
-  const money = (minor) => bkMoney(minor, bkCur()), low = set.amount_from, high = set.amount_to;
-  if (low != null && low === high) return txf('exactly {amount}', { amount: money(low) });
-  if (low != null && high != null) return txf('{from} to {to}', { from: money(low), to: money(high) });
-  if (low != null) return txf('from {amount}', { amount: money(low) });
-  return high != null ? txf('up to {amount}', { amount: money(high) }) : '';
+  const said = (minor) => bkMoney(minor, bkCur()), low = set.amount_from, high = set.amount_to;
+  if (low != null && low === high) return txf('exactly {amount}', { amount: said(low) });
+  if (low != null && high != null) return txf('{from} to {to}', { from: said(low), to: said(high) });
+  if (low != null) return txf('from {amount}', { amount: said(low) });
+  return high != null ? txf('up to {amount}', { amount: said(high) }) : '';
 }
 /** one set in the fewest words */
 function bkwShort(set, match) {

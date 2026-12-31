@@ -99,7 +99,7 @@ async function bkrsShow(done, lines, counts, after) {
   BKRS.box = box;
   BKRS.all = false;
   await bkrsEntries(box);
-  ui.dialog({ pop: 'POP234', mount: 'BKS029-U02', titleText: tx('Your rules posted'), testid: 'bkrs-box', wide: true, body: BKRS_STYLE + '<div class="bkrs">' + bkrsHtml(box) + '</div>', footerHtml: '<button data-cbsid="CMP005" type="button" class="btn pri" data-testid="bkrs-ok" onclick="closeModal()">' + esc(tx('OK')) + '</button>' });
+  ui.dialog({ pop: 'POP234', mount: 'BKS029-U02', titleText: tx('Your rules posted'), testid: 'bkrs-box', wide: true, body: BKRS_STYLE + '<div class="bkrs">' + bkrsHtml(box) + '</div>', footerHtml: '<button data-cbsid="CMP004" type="button" class="btn pri" data-testid="bkrs-ok" onclick="closeModal()">' + esc(tx('OK')) + '</button>' });
   const sheet = document.getElementById('acc_sheet');
   const ok = sheet.querySelector('[data-testid="bkrs-ok"]');
   if (ok) ok.focus();
@@ -157,7 +157,7 @@ function bnoRuleWait(row) {
   const wait = bkrsWaitOf(row);
   if (!wait) return '';
   const line = bnoLineOf(row), minor = +line.debit_minor || +line.credit_minor;
-  const bill = wait.reason === 'RULE_WAIT_OPEN_BILL' ? bkbOpenItems().filter((item) => item.open_minor === minor || item.amount_minor === minor)[0] : null;
+  const bill = wait.reason === 'RULE_WAIT_OPEN_BILL' ? bkbOpenItems().filter((item) => item.open_minor === minor || item.amount_minor === minor)[0] : null; /* sum-ok: an equality of two carried figures */
   const number = bill && (bill.bill_no || bill.ref);
   return txf('waits: {why}', { why: number ? txf('fits your open bill {number} ({amount})', { number, amount: bkMoney(minor, bkCur()) }) : tx(wait.why) });
 }

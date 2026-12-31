@@ -455,7 +455,7 @@ function bkwPostAsked() {
 /** the server's own switch; a refusal is said by bkwSend → false */
 async function bkwSwitchPosting(id, post) {
   const now = (BANK_RULES.conditions || []).filter((one) => one.id === id)[0];
-  if (post.posting && now && now.posts && now.posts.limit_minor === post.limit) return true; /* a save that only took names out keeps it on, in the name of who switched it on */
+  if (post.posting && now && now.posts && now.posts.limit_minor === post.limit) return true; /* a save that only took names out keeps it on, in the name of who switched it on */ /* sum-ok: the same limit again, no figure worked out */
   if (post.posting) return bkwSend({ act: 'post_on', id, limit_minor: post.limit });
   return post.posted ? bkwSend({ act: 'post_off', id }) : true;
 }

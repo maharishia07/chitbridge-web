@@ -28,6 +28,7 @@ globalThis.CBBankWords = require('../public/app/bank-words.js');
 globalThis.esc = (text) => String(text);
 load('cap-bank-chart.js');
 load('cap-open-line.js');
+load('bank-hub-card.js');
 load('bank-signoff-other.js');
 load('cap-bank-store.js');
 const state = vm.runInThisContext('bankStoreState');

@@ -16,7 +16,7 @@ function bkwLargestSoFar() {
   const draft = bkwTryDraft();
   if (!draft || !window.CBBankReconMatch) return 0;
   const taken = (bkwFitLines() || []).filter((line) => !!+line.debit_minor && !!bkwRuled(line, [draft], bkwAccount()));
-  return taken.reduce((most, line) => Math.max(most, +line.debit_minor), 0);
+  return taken.reduce((most, line) => Math.max(most, +line.debit_minor), 0); /* sum-ok: the largest of the lines, offered and never posted */
 }
 /** the figure offered: what it posted up to before, else the largest line it takes, else the amount its conditions stop at */
 function bkwOfferedMinor() {
