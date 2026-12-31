@@ -120,6 +120,54 @@ async function look(browser, web, clients, width) {
   await context.close();
 }
 
+/** nobody's clients: an ordinary shop, a practice with none yet, and a list that cannot be read */
+async function none(browser, web, who) {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' });
+  const page = await context.newPage(), errors = [];
+  page.on('pageerror', (error) => errors.push(String(error).slice(0, 200)));
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort());
+  await page.route('**/api/**', (route) => {
+    const at = new URL(route.request().url());
+    if (at.pathname === '/api/entities/me') return reply(route, { entity: { display_name: 'Heath Lane Store (demo)', currency_code: 'AUD', country: 'AU', locale: { format: 'en-AU', cur: 'AUD' }, is_practice: who.practice } });
+    if (at.pathname === '/api/books-grants/practice') return who.failed ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : reply(route, { own_trade: !who.practice, clients: [] });
+    if (at.pathname === '/api/books-grants') return reply(route, grants([]));
+    if (at.pathname === '/api/network/asks') return reply(route, { to_me: [] });
+    return reply(route, route.request().method() === 'GET' ? {} : { ok: true });
+  });
+  await page.addInitScript((tok) => {
+    localStorage.setItem('cb_api_base', location.origin);
+    localStorage.setItem('cb_sess', JSON.stringify({ token: tok, identity_id: 'ent-firm', identity_type: 'entity', display_name: 'Heath Lane Store (demo)' }));
+    localStorage.setItem('cb_locale', 'en-AU');
+  }, token());
+  const open = async (view) => {
+    await page.goto('about:blank');
+    await page.goto(web.url('/network.html?api=' + encodeURIComponent(web.url('')) + view));
+  };
+  const seen = (selector) => page.locator(selector).first().waitFor({ timeout: 25000 }).then(() => true, () => false);
+  await who.expect({ open, seen, page });
+  ok(errors.length === 0, who.tag + ' · no script errors' + (errors.length ? ' — ' + errors[0] : ''));
+  await context.close();
+}
+
+const NOBODY = [
+  { tag: 'a shop with no client', practice: false, expect: async ({ open, seen, page }) => {
+    for (const view of ['#work', '#due', '#bank']) {
+      await open(view);
+      ok(await seen('[data-testid="nw-none"]'), 'a shop with no client · ' + view + ' opens on My network');
+      ok(page.url().indexOf('#') < 0 && (await page.locator('[data-testid="nw-view"]').count()) === 0, 'a shop with no client · ' + view + ' leaves no client view and no word in the address');
+    }
+  } },
+  { tag: 'a practice with no client yet', practice: true, expect: async ({ open, seen }) => {
+    await open('#work');
+    ok(await seen('[data-testid="practice-add-client"]'), 'a practice with no client yet · Client work offers Add a client');
+    ok(await seen('text=Add your first client'), 'a practice with no client yet · and says so in words');
+  } },
+  { tag: 'a list that cannot be read', practice: true, failed: true, expect: async ({ open, seen }) => {
+    await open('#work');
+    ok(await seen('[data-testid="practice-failed"]'), 'a list that cannot be read · said on the page, not a bare box');
+  } }
+];
+
 (async () => {
   const web = await serve(), browser = await chromium.launch();
   try {
@@ -127,6 +175,7 @@ async function look(browser, web, clients, width) {
     for (const clients of [SEVEN, MANY]) {
       for (const width of [1366, 1100, 390]) await look(browser, web, clients, width);
     }
+    for (const who of NOBODY) await none(browser, web, who);
   } finally {
     await browser.close();
     web.srv.close();

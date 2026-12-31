@@ -19,6 +19,8 @@
   var SEEN = 'cb_netview'; /* the view of this tab, so Back from a client lands on it */
   root.CB_PRACTICE_IN = '#bp_anchor'; /* app/books-practice.js draws its client list here, not on Home */
   var kept = { token: null, data: null, asks: null }, again = null, pageCall = null, asked = false;
+  var practiceSays; /* /me's is_practice, from the avatar's one read (cb:me); undefined until it has answered */
+  var NAMED = /^#(bank|work|due)$/;
 
   function tr(words) {
     return typeof root.tx === 'function' ? root.tx(words) : words;
@@ -103,6 +105,7 @@
   function paintWork(host) {
     var practice = root.CBPracticeKit;
     practice.practiceState.returns = root.location.hash === '#due';
+    if (!practice.practiceState.data && !practice.practiceState.pending) practice.practiceState.token = null; /* nothing held from the last read (failed, or empty before /me said "a practice"): read again */
     seen(root.location.hash.slice(1));
     /* until the list has its answer the picker stands alone; the drawn list carries it in its head and takes this one away */
     host.innerHTML = '<div data-nwwait="1">' + picker(practice.practiceState.returns ? 'due' : 'work') + '</div><div id="bp_anchor"></div>';
@@ -115,12 +118,20 @@
     if (!asked && call && !root.location.hash && !root.location.search) remembered(redraw);
     return false;
   }
+  /** an ordinary shop with no client has nothing on the client views: it is shown My network, and the address says so */
+  function shopWithoutClients(state) {
+    if (Object.keys(state.held || {}).length || practiceSays === true) return false;
+    if (!NAMED.test(root.location.hash)) return true;
+    if (practiceSays !== false) return false; /* not said yet: the named view waits */
+    root.history.replaceState(null, '', root.location.pathname + root.location.search);
+    if (root.CBStartPage) root.CBStartPage.repaint();
+    return true;
+  }
   /** → true when this view is the one chosen (it paints `host`); false leaves the client list as it is */
   function paint(host, state, redraw, call) {
     again = redraw;
     pageCall = call;
-    /* a named view is honoured with no client yet: a new firm adds its first one there */
-    if (!Object.keys(state.held || {}).length && !/^#(bank|work|due)$/.test(root.location.hash)) return false;
+    if (shopWithoutClients(state)) return false; /* a practice with no client yet keeps its named view: it adds its first one there */
     if (root.location.hash !== '#bank') return otherView(host, redraw, call);
     var app = state.o;
     var draw = function () {
@@ -140,6 +151,12 @@
     });
     return true;
   }
+  doc.addEventListener('cb:me', function (event) {
+    var said = event && event.detail && event.detail.is_practice;
+    if (typeof said !== 'boolean' || said === practiceSays) return;
+    practiceSays = said;
+    if (again && NAMED.test(root.location.hash) && !(said && root.location.hash === '#bank')) again(); /* a practice's bank view is already right: not read twice */
+  });
   doc.addEventListener('change', function (event) {
     if (event.target && event.target.hasAttribute && event.target.hasAttribute('data-nwview')) choose(event.target.value);
   });

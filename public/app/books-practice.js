@@ -499,10 +499,10 @@
     [['id', 'bp_failed'], ['data-testid', 'practice-failed'], ['role', 'alert']].forEach(function (attr) { failedBox.setAttribute(attr[0], attr[1]); });
     failedBox.style.margin = '0 0 16px';
     /* a login known to be a firm is titled "Your practice"; a login the page does not know yet (a fresh browser) is titled "Home": the frame never claims what it has not been told */
-    var title = hintRaw() === '1' ? translate('Your practice') : translate('Home');
+    var ours = hintRaw() === '1' || !!root.CB_PRACTICE_IN, title = ours ? translate('Your practice') : translate('Home');
     failedBox.innerHTML = '<h2 style="margin:0 0 6px;font-size:18px">' + escapeHtml(title) + '</h2><div data-testid="practice-failed-frame"></div>';
     areas.parentNode.insertBefore(failedBox, areas);
-    root.CBShell.readFailed(failedBox.lastChild, { what: translate(hintRaw() === '1' ? 'Your practice' : 'Some of Home'), status: practiceKit.practiceState.failStatus, code: (practiceKit.practiceState.failError || {}).code, detail: (practiceKit.practiceState.failError || {}).message, next: (practiceKit.practiceState.failError || {}).hint, retry: function () {
+    root.CBShell.readFailed(failedBox.lastChild, { what: translate(ours ? 'Your practice' : 'Some of Home'), status: practiceKit.practiceState.failStatus, code: (practiceKit.practiceState.failError || {}).code, detail: (practiceKit.practiceState.failError || {}).message, next: (practiceKit.practiceState.failError || {}).hint, retry: function () {
       practiceKit.practiceState.failedFirm = false; practiceKit.practiceState.retrying = true;
       practiceKit.practiceState.token = null; /* the next tick reads again (no hold: what is drawn stays) */
       dropById('bp_failed');
@@ -511,11 +511,11 @@
   }
   /** firm frame P0 (T1): only a login KNOWN to be a shop (hint 0) may paint shop cards when the practice read fails; a firm (hint 1) or a login not yet known (a fresh browser, no hint) stays held with the frame and its retry */
   function failedRead(status, error) {
-    practiceKit.practiceState.pending = false;
+    practiceKit.practiceState.pending = false; if (root.cbQuiet) root.cbQuiet('practice:read-failed', error || status);
     practiceKit.practiceState.failStatus = status || 0; practiceKit.practiceState.failError = error || null;
     if (error && error.code && status < 500 && status !== 429) { drawFailed(); return settle(); } /* a refusal with its code: the card says it above the Home, which still opens */
     if (hintRaw() === '1') { practiceKit.practiceState.failedFirm = true; drawFailed(); return; }
-    if (hintRaw() === '') drawFailed(); /* HOME-AFTER-SIGNIN-1: a login not known yet: the shop cards are asked at once, and a line with Try again says the client list could not be read (never "no clients") */
+    if (root.CB_PRACTICE_IN || hintRaw() === '') drawFailed(); /* the Network page was asked for this list: a failure is always said there. */ /* HOME-AFTER-SIGNIN-1: a login not known yet: the shop cards are asked at once, and a line with Try again says the client list could not be read (never "no clients") */
     settle(); /* a known shop, or a login not known yet: the shop Home */
   }
   /** how many clients the firm has: the server's total (a number at least the rows in hand), else the rows */
