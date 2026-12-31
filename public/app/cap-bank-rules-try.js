@@ -9,9 +9,13 @@
  * RISK      money (says what a rule would do)
  */
 'use strict';
-const BKW_TRY = { lines: [], shown: 8, lost: {} };
-const BKW_TRY_STYLE = '<style>.bkw-try{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}.bkw-try h3{margin:0 0 4px;font-size:14px}.bkw-try table{width:100%;border-collapse:collapse;font-size:13px}.bkw-try table{table-layout:fixed}#bk_body .bkw-try td{padding:4px 4px;height:26px;border-top:1px solid var(--line);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bkw-try td:nth-child(2){width:88px}.bkw-try td:nth-child(3){width:92px}.bkw-try.auto td:nth-child(3){width:176px}.bkw-try .pe-note{font-size:12px;font-weight:400;margin:0}.bkw-try .r{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}' +
-  '.bkw-try tr[data-at]{cursor:pointer}#bk_body .bkw-try td:first-child,.bkw-try td:first-child{white-space:normal;overflow-wrap:anywhere}.bkw-try [data-testid=bkw-try-why]{display:block}.bkw-try .yes{color:var(--ok,#1f7a4d);font-weight:600;white-space:nowrap}.bkw-try .no{color:var(--red,#8f3a12);font-weight:600;white-space:nowrap}.bkw-try .bkw-row .inp{min-height:36px}#bkw_try_words{flex:1 1 150px;min-width:0}#bkw_try_ref{flex:0 1 110px;min-width:0}#bkw_try_day{width:52px}</style>';
+const BKW_TRY = { lines: [], shown: 8, lost: {}, timer: 0, all: false, signature: null, was: {}, now: {} };
+const BKW_TRY_STYLE = '<style>.bkw-try{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}.bkw-try h3{margin:0 0 4px;font-size:14px}.bkw-try table{width:100%;border-collapse:collapse;font-size:13px}.bkw-try table{table-layout:fixed}.bkw-try td{padding:4px 4px;height:26px;border-top:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}.bkw-try td:nth-child(2){width:96px}.bkw-try .pe-note{font-size:12px;font-weight:400;margin:0}.bkw-try .r{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}' +
+  '.bkw-try tr[data-at]{cursor:pointer}#bk_body .bkw-try td:first-child,.bkw-try td:first-child{white-space:normal;overflow-wrap:anywhere}.bkw-try [data-testid=bkw-try-why]{display:block}.bkw-try .yes{color:var(--ok,#1f7a4d);font-weight:600}.bkw-try .no{color:var(--red,#8f3a12);font-weight:600}.bkw-try .bkw-row .inp{min-height:36px}#bkw_try_words{flex:1 1 150px;min-width:0}#bkw_try_ref{flex:0 1 110px;min-width:0}#bkw_try_day{width:52px}.bkw-try td{vertical-align:top}.bkw-try td:nth-child(3){width:34%;padding-inline-start:16px}.bkw-try td:nth-child(4){width:30%;padding-inline-start:12px}.bkw-try tr.bkw-rest td{width:auto}' +
+  '.bkw-was{display:block;font-weight:600;background:color-mix(in srgb,var(--accent) 16%,transparent);border-radius:4px;padding:0 4px;white-space:normal}.bkw-try td span{white-space:normal}' +
+  '@media (max-width:700px){.bkw-try table,.bkw-try tbody{display:block}.bkw-try tr{display:grid;grid-template-columns:1fr auto;border-top:1px solid var(--line);padding:4px 0}.bkw-try tr td{width:auto!important;height:auto;border:0;padding:1px 0!important}.bkw-try td:nth-child(3),.bkw-try td:nth-child(4),.bkw-try tr.bkw-rest td{grid-column:1/-1}}' +
+  '#bkw_try_said{min-height:44px}#bkw_try_said.lit{animation:bkw-lit .9s ease-out}@keyframes bkw-lit{from{background:color-mix(in srgb,var(--accent) 22%,transparent)}to{background:transparent}}@media (prefers-reduced-motion:reduce){#bkw_try_said.lit{animation:none}}' +
+  '.bkw-try .bkw-try-answer{margin:6px 0 2px;font-size:15px}.bkw-try .bkw-try-answer span{white-space:normal}.bkw-try .bkw-try-marked{margin:2px 0;overflow-wrap:anywhere;white-space:pre-wrap}.bkw-try mark{background:color-mix(in srgb,var(--accent) 28%,transparent);color:inherit;border-radius:3px}.bkw-try h4{margin:10px 0 2px;font-size:12.5px;color:var(--muted)}</style>';
 /** the one-condition rule of a set, as the form's own words say it */
 function bkwTryWord(set, asked, when) {
   const text = asked.what === 'text' ? set.text[asked.at] : null;
@@ -23,38 +27,149 @@ function bkwTryWord(set, asked, when) {
 const bkwTrySets = (when) => [when].concat(when.any_of || []);
 /** the engine's answer for one line: { taken, by: another rule that speaks first, sets } */
 function bkwTryAnswer(line, draft) {
-  const account = draft.when.account || bkwAccount(), first = bkwRuled(line, bkwAmong(draft), account);
+  const account = line.other_account ? '' : draft.when.account || bkwAccount(), first = bkwRuled(line, bkwAmong(draft), account);
   return { taken: !!bkwRuled(line, [draft], account), by: first && first.id !== draft.id ? first : null, sets: CBBankReconMatch.explain(draft.when, line, account) };
 }
-/** taken or left, in a word: what the rule then does with it */
-function bkwTryVerdict(line, said, when) {
-  if (!said.taken) return '<span class="no">✗ ' + esc(tx('leaves it')) + '</span>';
-  if (said.by) return '<span class="no">! ' + esc(txf('your rule "{name}" takes it first', { name: CBBankReconMatch.ruleName(said.by) })) + '</span>';
-  return '<span class="yes">✓ ' + esc(tx('takes it')) + (bkwField('bkw_auto') === 'post' ? ', ' + esc(bkwDoes(line, when)) : '') + '</span>'; /* a rule that only suggests always waits: said once, in the form */
+/** what really happens to a line under the rule as it stands in the form: 'leaves' | 'first' (another rule) | 'posts' | 'month' | 'waits' | 'suggests' */
+function bkwTryKind(line, said) {
+  if (!said.taken) return 'leaves';
+  if (said.by) return 'first';
+  const posts = !WRITTEN.only && bkwField('bkw_auto') === 'post', limit = posts ? CBMoney.toMinor(bkwField('bkw_limit').replace(/,/g, ''), bkCur()) : 0;
+  if (!posts) return 'suggests';
+  if (!(limit > 0) || CBBankReconMatch.overPostLimit(line, limit)) return 'waits';
+  return bkwWider(bkwTryDraft().when).month ? 'month' : 'posts';
+}
+/** the ledger chosen to post to, as the form names it */
+function bkwTryLedger() {
+  const key = bkwField('bkw_post').split('|')[1] || '', named = key ? bkwChoices(!WRITTEN.line.in).filter((one) => one.keys.includes(key))[0] : null;
+  return named ? named.label : '';
+}
+/** the same outcome in the fewest words, for the "was" mark */
+const bkwTryShort = (kind) => ({ leaves: tx('leaves it'), first: tx('another rule takes it'), posts: tx('posts by itself'), month: tx('posts by the month\'s total'), waits: tx('waits for you'), suggests: tx('suggests') })[kind];
+/** the outcome in a sentence's words, with its figure and its ledger */
+function bkwTryWords(line, said, kind) {
+  const amount = bkMoney(+line.debit_minor || +line.credit_minor, bkCur()), ledger = bkwTryLedger();
+  if (kind === 'first') return txf('your rule "{name}" takes it first', { name: CBBankReconMatch.ruleName(said.by) });
+  if (kind === 'posts') return txf('posts {amount} to {ledger} by itself', { amount, ledger });
+  if (kind === 'waits') {
+    const limit = CBMoney.toMinor(bkwField('bkw_limit').replace(/,/g, ''), bkCur());
+    return limit > 0 ? txf('waits for you: above {amount}', { amount: bkMoney(limit, bkCur()) }) : tx('waits for your yes');
+  }
+  if (kind === 'suggests') return tx('suggests, you accept');
+  return bkwTryShort(kind);
+}
+const bkwTryMarkOf = (kind) => (kind === 'posts' || kind === 'month' || kind === 'suggests' ? '<span class="yes">✓ ' : kind === 'leaves' ? '<span class="no">✗ ' : '<span class="no">! ');
+/** a change of the rule turned this line's outcome round: "was: … → now: …", kept until the rule changes again */
+function bkwTryWas(key, kind) {
+  const old = BKW_TRY.was[key];
+  BKW_TRY.now[key] = kind;
+  return old && old !== kind ? ' <span class="bkw-was" data-testid="bkw-try-was">' + esc(txf('was: {old} → now: {new}', { old: bkwTryShort(old), new: bkwTryShort(kind) })) + '</span>' : '';
+}
+/** the rule as the form has it now; when it is another rule than last painted, what was said then is what "was" means */
+function bkwTryMoved(draft) {
+  const signature = JSON.stringify([draft.when, bkwField('bkw_auto'), bkwField('bkw_limit'), bkwField('bkw_post')]);
+  if (BKW_TRY.signature !== null && BKW_TRY.signature !== signature) BKW_TRY.was = Object.assign({}, BKW_TRY.now);
+  BKW_TRY.signature = signature;
 }
 /** why it is left: of the set nearest to fitting, the conditions that do not hold */
 function bkwTryWhy(said, when) {
   const missed = said.sets.map((set, at) => ({ at, not: set.conditions.filter((one) => !one.holds) })).sort((a, b) => a.not.length - b.not.length)[0]; /* sum-ok: a count of conditions */
   return missed.not.map((one) => bkwTryWord(bkwTrySets(when)[missed.at], one, when)).join(' · ');
 }
+/** the sets of a rule for one line: the one that fits, or the nearest to fitting, first; in each, what does not hold first */
+function bkwTryNearest(said) {
+  const missed = (set) => set.conditions.filter((one) => !one.holds).length;
+  return said.sets.map((set, at) => ({ at, fits: set.fits, conditions: set.conditions.slice().sort((a, b) => Number(a.holds) - Number(b.holds)), missed: missed(set) })).sort((a, b) => Number(b.fits) - Number(a.fits) || a.missed - b.missed); /* sum-ok: a count of conditions */
+}
 /** every condition of every set, ticked or crossed, for the person's own line */
 function bkwTryEach(said, when) {
-  return said.sets.map((set, at) => '<div data-testid="bkw-try-set">' + '<b>' + esc(at ? tx('or when') : tx('When')) + '</b> ' +
-    set.conditions.map((one) => '<span class="' + (one.holds ? 'yes' : 'no') + '">' + (one.holds ? '✓' : '✗') + '</span> ' + esc(bkwTryWord(bkwTrySets(when)[at], one, when))).join(' <b>' + esc(when.match === 'any' ? tx('or') : tx('and')) + '</b> ') + '</div>').join('');
+  return bkwTryNearest(said).map((set) => '<div data-testid="bkw-try-set">' + '<b>' + esc(set.at ? tx('or when') : tx('When')) + '</b> ' +
+    set.conditions.map((one) => '<span class="' + (one.holds ? 'yes' : 'no') + '">' + (one.holds ? '✓' : '✗') + '</span> ' + esc(bkwTryWord(bkwTrySets(when)[set.at], one, when))).join(' <b>' + esc(when.match === 'any' ? tx('or') : tx('and')) + '</b> ') + '</div>').join('');
+}
+/** where in the typed words the rule's words stand, for marking only (the verdict is the engine's): capitals and runs of spaces count for nothing, as in the engine */
+function bkwTryFound(typed, said, when) {
+  const best = bkwTryNearest(said)[0];
+  return best.conditions.filter((one) => one.holds && one.what === 'text').map((one) => bkwTrySets(when)[best.at].text[one.at]).filter((test) => test.field !== 'reference' && test.op !== 'not').map((test) => {
+    for (const word of test.values || [test.value]) {
+      const found = new RegExp(String(word).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), 'i').exec(typed);
+      if (found) return { from: found.index, to: found.index + found[0].length, op: test.op };
+    }
+    return null;
+  }).filter(Boolean).sort((a, b) => a.from - b.from);
+}
+/** the typed words with the matching part marked */
+function bkwTryMarked(typed, found) {
+  let at = 0;
+  const parts = found.map((part) => { if (part.from < at) return ''; const html = esc(typed.slice(at, part.from)) + '<mark>' + esc(typed.slice(part.from, part.to)) + '</mark>'; at = part.to; return html; });
+  return parts.join('') + esc(typed.slice(at));
+}
+/** the words pass only because "has" is loose: letters or digits are joined on to the rule's word */
+const bkwTryLoose = (typed, found) => found.some((part) => part.op !== 'is' && (/[\p{L}\p{N}]/u.test(typed.charAt(part.from - 1)) || /[\p{L}\p{N}]/u.test(typed.charAt(part.to))));
+/** the answer for the person's own line (until one is typed, the rule's own words): the sentence, then why */
+function bkwTryOwnHtml(draft) {
+  const typedLine = bkwTryOwn(draft.side), line = typedLine || BKW_TRY.lines[0];
+  const hint = typedLine ? '' : '<p class="pe-note" data-testid="bkw-try-type">' + esc(tx('Type a line as your bank writes it, and an amount.')) + '</p>';
+  if (!line) return hint;
+  const said = bkwTryAnswer(line, draft), kind = bkwTryKind(line, said), typed = typedLine ? line.narration : '', found = typed ? bkwTryFound(typed, said, draft.when) : [];
+  const amount = line.debit_minor || line.credit_minor, name = [line.narration || line.ref, amount ? bkwTryMoney(line) : ''].filter(Boolean).join(', ');
+  const unsaved = typeof bkpMoved === 'function' && bkpMoved() ? ' <span class="pe-note" data-testid="bkw-try-unsaved">' + esc(tx('with your changes, not saved yet')) + '</span>' : '';
+  return '<p class="bkw-try-answer" data-testid="bkw-try-own"><b>' + esc(name) + '</b>: ' + bkwTryMarkOf(kind) + esc(said.taken ? tx('this rule takes it') + ': ' : tx('this rule') + ' ') + esc(bkwTryWords(line, said, kind)) + '</span>' + bkwTryWas(typedLine ? 'own:' + name : 'own', kind) + unsaved + '</p>' +
+    (typed ? '<p class="bkw-try-marked" data-testid="bkw-try-marked">' + bkwTryMarked(typed, found) + '</p>' : '') + bkwTryEach(said, draft.when) +
+    (typed && bkwTryLoose(typed, found) ? '<p class="pe-note" data-testid="bkw-try-loose">' + esc(tx('To take only exactly these words choose "is exactly".')) + '</p>' : '') + hint;
+}
+/** said again on every change, also when the answer stays the same: a short "checking", then the answer lights up (read out once) */
+function bkwTryAgain(html) {
+  const said = document.getElementById('bkw_try_said'), checking = document.getElementById('bkw_try_checking');
+  clearTimeout(BKW_TRY.timer);
+  said.textContent = '';
+  said.classList.remove('lit');
+  checking.hidden = false;
+  BKW_TRY.timer = setTimeout(() => {
+    checking.hidden = true;
+    said.innerHTML = html;
+    said.classList.add('lit');
+  }, 220);
 }
 const bkwTryMoney = (line) => bkMoney(+line.debit_minor || +line.credit_minor, bkCur());
-/** the made-up lines, one row each; the first eight, every set's own fitting line among them */
+/** what an example shows, and how telling it is (the lower, the earlier) */
+const BKW_CASES = () => ({
+  fits: [0, tx('exactly these words')], joined: [1, tx('something joined on')], words: [2, tx('another name')], above: [3, tx('just over the limit')], under: [4, tx('just under the limit')],
+  around: [5, tx('more words before and after')], one: [6, tx('only one of the words')], day: [7, tx('another day')], account: [8, tx('another bank account')], not: [9, tx('a word it must not have')],
+  word: [10, tx('another of its words')], below: [11, tx('just under the lower limit')], from: [12, tx('at the lower limit')] });
+/** the lines the engine does not make, each the set's own fitting line with one thing changed (only the line is made here; the verdict is the engine's) */
+function bkwTryVariants(when, fit) {
+  const set = bkwTrySets(when)[fit.set], line = fit.line, named = (set.text || []).filter((test) => test.field !== 'reference' && test.op !== 'not')[0], made = [];
+  const add = (about, change) => made.push({ set: fit.set, about, line: Object.assign({}, line, change) });
+  if (named) {
+    add('joined', { narration: line.narration + '1' });
+    add('around', { narration: 'PAYMENT ' + line.narration + ' 0042' });
+    const words = String((named.values || [named.value])[0]).trim().split(/\s+/);
+    if (words.length > 1) add('one', { narration: words[0] });
+  }
+  if (set.amount_to != null && set.amount_to > 1) add('under', line.debit_minor ? { debit_minor: set.amount_to - 1 } : { credit_minor: set.amount_to - 1 }); /* sum-ok: the smallest step inside the edge, a made-up line */
+  if (when.account && fit.set === 0) add('account', { other_account: true });
+  return made;
+}
+/** every example of this rule, the most telling first */
+function bkwTryCases(draft) {
+  const unit = CBMoney.toMinor('1', bkCur()), made = CBBankRuleTry.examples(draft.when, { side: draft.side, month: bkToday().slice(0, 7), unit, other: tx('ANOTHER NAME') });
+  const all = made.concat.apply(made, made.filter((one) => one.about === 'fits').map((fit) => bkwTryVariants(draft.when, fit))), rank = BKW_CASES();
+  return all.sort((a, b) => rank[a.about][0] - rank[b.about][0] || a.set - b.set); /* sum-ok: an order of rows */
+}
+/** one example: the line, its amount, what happens, and what it shows */
+function bkwTryRow(one, at, draft, days) {
+  const line = one.line, said = bkwTryAnswer(line, draft), kind = bkwTryKind(line, said);
+  const shows = (one.set ? tx('or when') + ': ' : '') + BKW_CASES()[one.about][1];
+  const why = said.taken ? '' : ' <span data-testid="bkw-try-why">· ' + esc(txf('needs: {conditions}', { conditions: bkwTryWhy(said, draft.when) })) + '</span>';
+  return '<tr data-at="' + at + '" data-testid="bkw-try-row" title="' + esc(tx('Try this line')) + '" onclick="bkwTryLine(Number(this.dataset.at))"><td>' + esc(line.narration) + (line.ref ? ' <span class="pe-note">' + esc(txf('reference {ref}', { ref: line.ref })) + '</span>' : '') +
+    (days ? ' <span class="pe-note">' + esc(bkDate(line.date)) + '</span>' : '') + '</td><td class="r">' + esc(bkwTryMoney(line)) + '</td><td>' + bkwTryMarkOf(kind) + esc(bkwTryWords(line, said, kind)) + '</span>' + bkwTryWas(one.set + ':' + one.about, kind) + '</td><td class="pe-note">' + esc(shows) + why + '</td></tr>';
+}
+/** the examples table: the first eight, then "n more" */
 function bkwTryRows(draft) {
-  const side = draft.side, unit = CBMoney.toMinor('1', bkCur());
-  const all = CBBankRuleTry.examples(draft.when, { side, month: bkToday().slice(0, 7), unit, other: tx('ANOTHER NAME') });
-  const fitting = all.filter((one) => one.about === 'fits'), rest = all.filter((one) => one.about !== 'fits').slice(0, Math.max(0, BKW_TRY.shown - fitting.length)); /* sum-ok: a count of rows */
-  BKW_TRY.lines = all.filter((one) => fitting.includes(one) || rest.includes(one)).map((one) => one.line);
-  const days = draft.when.day_from != null || draft.when.day_to != null;
-  return BKW_TRY.lines.map((line, at) => {
-    const said = bkwTryAnswer(line, draft);
-    return '<tr data-at="' + at + '" data-testid="bkw-try-row" title="' + esc(said.taken ? tx('Try this line') : txf('Not met: {conditions}', { conditions: bkwTryWhy(said, draft.when) })) + '" onclick="bkwTryLine(Number(this.dataset.at))"><td>' + esc(line.narration) + (line.ref ? ' <span class="pe-note">' + esc(txf('reference {ref}', { ref: line.ref })) + '</span>' : '') + (days ? ' <span class="pe-note">' + esc(bkDate(line.date)) + '</span>' : '') +
-      (said.taken ? '' : ' <span class="pe-note" data-testid="bkw-try-why">' + esc(txf('needs: {conditions}', { conditions: bkwTryWhy(said, draft.when) })) + '</span>') + '</td><td class="r">' + esc(bkwTryMoney(line)) + '</td><td>' + bkwTryVerdict(line, said, draft.when) + '</td></tr>';
-  }).join('');
+  const all = bkwTryCases(draft), shown = BKW_TRY.all ? all : all.slice(0, BKW_TRY.shown), days = draft.when.day_from != null || draft.when.day_to != null;
+  BKW_TRY.lines = all.map((one) => one.line);
+  return shown.map((one, at) => bkwTryRow(one, at, draft, days)).join('') + (all.length > shown.length
+    ? '<tr class="bkw-rest"><td colspan="4"><button data-cbsid="CMP005" type="button" class="bkw-t bkw-link" data-testid="bkw-try-more" onclick="BKW_TRY.all = true; bkwTryPaint()">' + esc(txf('{count} more', { count: all.length - shown.length })) + '</button></td></tr>' : '');
 }
 /** the line in the boxes, as a bank line; null while nothing is typed or the amount is no number */
 function bkwTryOwn(side) {
@@ -63,12 +178,6 @@ function bkwTryOwn(side) {
   const minor = typed ? bkwMinorOf(typed) : 0;
   if (!Number.isSafeInteger(minor)) return null;
   return { narration: words, ref, date: bkToday().slice(0, 7) + '-' + String(day).padStart(2, '0'), debit_minor: side === 'out' ? minor : 0, credit_minor: side === 'in' ? minor : 0 };
-}
-function bkwTryOwnHtml(draft) {
-  const line = bkwTryOwn(draft.side);
-  if (!line) return '';
-  const said = bkwTryAnswer(line, draft), entry = said.taken && !said.by ? bkwEntryWords(line) : '';
-  return '<p data-testid="bkw-try-own" style="margin:4px 0">' + bkwTryVerdict(line, said, draft.when) + (entry ? ' · ' + esc(entry) : '') + '</p>' + bkwTryEach(said, draft.when);
 }
 /** an engine the Bank rules need: 'here', 'coming' (the late scripts are still arriving: asked again when they have) or 'lost' (reported once) */
 function bkwEngine(name, again) {
@@ -94,7 +203,9 @@ function bkwTryState() {
   if (engines.includes('lost')) return bkwTryBroken();
   try {
     const draft = bkwTryDraft();
-    return draft ? { draft, rows: bkwTryRows(draft) } : { words: tx('Write a condition first.') };
+    if (!draft) return { words: tx('Write a condition first.') };
+    bkwTryMoved(draft);
+    return { draft, rows: bkwTryRows(draft) };
   } catch (failure) {
     if (typeof cblog === 'function') cblog('error', 'bank rules: try this rule failed: ' + ((failure && failure.message) || failure));
     return bkwTryBroken();
@@ -102,10 +213,11 @@ function bkwTryState() {
 }
 /** the block of the form: it always stands there; the boxes stand still while one types, only what is said below them is drawn again */
 function bkwTryHtml() {
+  Object.assign(BKW_TRY, { all: false, signature: null, was: {}, now: {} }); /* a form just drawn has nothing it "was" */
   const box = (id, words, more) => '<input data-cbsid="CMP005" class="inp" id="' + id + '" data-testid="' + id.replace(/_/g, '-') + '" placeholder="' + esc(words) + '" aria-label="' + esc(words) + '" oninput="bkwTryPaint()"' + (more || '') + '>';
   return BKW_TRY_STYLE + '<section class="bkw-try" id="bkw_try" aria-label="' + esc(tx('Try this rule')) + '"><h3>' + esc(tx('Try this rule')) + ' <span class="pe-note">' + esc(tx('made-up lines, nothing is posted')) + '</span></h3>' +
     '<p class="pe-note" id="bkw_try_none" data-testid="bkw-try-none">' + esc(tx('Write a condition first.')) + '</p><div id="bkw_try_boxes" hidden>' +
-    '<div class="bkw-row">' + box('bkw_try_words', tx('Your own line'), ' maxlength="200"') + box('bkw_try_ref', tx('Reference'), ' maxlength="60"') + bkMoneyInput({ id: 'bkw_try_amount', tid: 'bkw-try-amount', cur: bkCur(), text: '', ph: tx('Amount'), w: '9em', on: 'bkwTryPaint()', extra: 'maxlength="20" aria-label="' + esc(tx('Amount')) + '"' }) + box('bkw_try_day', tx('Day'), ' inputmode="numeric" maxlength="2"') + '</div><div id="bkw_try_said" role="status"></div><table data-testid="bkw-try-rows"></table></div></section>';
+    '<div class="bkw-row">' + box('bkw_try_words', tx('Your own line'), ' maxlength="200"') + box('bkw_try_ref', tx('Reference'), ' maxlength="60"') + bkMoneyInput({ id: 'bkw_try_amount', tid: 'bkw-try-amount', cur: bkCur(), text: '', ph: tx('Amount'), w: '9em', on: 'bkwTryPaint()', extra: 'maxlength="20" aria-label="' + esc(tx('Amount')) + '"' }) + box('bkw_try_day', tx('Day'), ' inputmode="numeric" maxlength="2"') + '</div><p class="pe-note" id="bkw_try_checking" aria-hidden="true" hidden>' + esc(tx('checking')) + '</p><div id="bkw_try_said" role="status"></div><h4>' + esc(tx('Examples from this rule')) + '</h4><table data-testid="bkw-try-rows"></table></div></section>';
 }
 /** the one line under the heading: quiet, or in the warning look when the engine is lost */
 function bkwTrySay(block, state) {
@@ -128,7 +240,7 @@ function bkwTryPaint() {
   const when = state.draft.when, asksRef = bkwTrySets(when).some((set) => (set.text || []).some((test) => test.field === 'reference'));
   document.getElementById('bkw_try_ref').hidden = !asksRef;
   document.getElementById('bkw_try_day').hidden = when.day_from == null && when.day_to == null;
-  document.getElementById('bkw_try_said').innerHTML = bkwTryOwnHtml(state.draft);
+  bkwTryAgain(bkwTryOwnHtml(state.draft));
 }
 /** an example pressed: its words and figure into the boxes, to change and see */
 function bkwTryLine(at) {

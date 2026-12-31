@@ -226,7 +226,7 @@
     line.setAttribute('data-testid', 'confirm-typed'); line.setAttribute('role', 'alert'); line.style.margin = '0'; line.textContent = tx('What you typed here is not kept if this closes. Press Cancel to close it, or keep typing.'); return true;
   }
   /** 8: has a field of this sheet moved from what was painted (the same test CBUnsaved gives every small app), AND has the person typed or chosen in it: a value the page's own script filled in after painting (a prefilled amount) is not typed words */
-  function hasMoved(dialog) { return !!dialog._cbTouched && !!root.CBUnsaved && (root.CBUnsaved.domDirty(dialog) || choiceMoved(dialog)); }
+  function hasMoved(dialog) { if (typeof dialog._cbMoved === 'function') return dialog._cbMoved(); /* a popup that holds answers no box shows (hidden fields) says itself */ return !!dialog._cbTouched && !!root.CBUnsaved && (root.CBUnsaved.domDirty(dialog) || choiceMoved(dialog)); }
   /** UNS-REAL-6: a sheet that repaints on a choice (bank Add missing) paints the chosen option as its default, so domDirty reads clean: a field touched by the person is also measured against the value it had before they first reached it (_cbWas, taken on focus / press / key, kept per sheet, cleared on Save and on close) */
   function keyOf(field) { var d = field.closest && field.closest('dialog'); return (field.getAttribute && (field.getAttribute('data-testid') || field.name || field.id)) || (d ? '#' + Array.prototype.indexOf.call(d.querySelectorAll('input,select,textarea'), field) : ''); } /* a control with no name is told by its place in the sheet */
   function wasKey(f) { return /^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName) && f.type !== 'checkbox' ? keyOf(f) : ''; }

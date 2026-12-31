@@ -136,24 +136,25 @@
   }
 
   /** order by a column: the same one turns round; newest or oldest first is read again when not every entry is held */
-  function sortBy(key) {
+  function sortBy(key, host) {
     state = { by: key, dir: state.by === key ? -state.dir : 1 };
-    var host = root.document.getElementById('lg_t1');
-    if (host && root.BK.lt.sel) root.bkTPaint(host, root.BK.lt.sel.code);
+    var drawn = host && host.__t;
+    if (drawn) root.bkTPaint(host, drawn.code, drawn.mark, drawn.testId);
   }
 
   /** every press in the T, in one place */
   function pressed(event) {
-    if (!on() || !event.target.closest('#lg_t') || event.target.closest('a')) return;
+    if (!on() || !event.target.closest('#lg_t,#bkw_ledger_pop .tac') || event.target.closest('a')) return;
     var head = event.target.closest('[data-lrt-sort]'), button = event.target.closest('[data-lrt-do]'), row = event.target.closest('.lrt-row');
-    if (head) sortBy(head.getAttribute('data-lrt-sort'));
+    if (head) sortBy(head.getAttribute('data-lrt-sort'), head.closest('.tac').parentNode);
+    else if (event.target.closest('#bkw_ledger_pop')) return; /* over a rule the lines are read only */
     else if (button) detailPress(button);
     else if (row && (event.type === 'click' || event.key === 'Enter' || event.key === ' ')) toggle(row);
   }
 
   var STYLES = 'html.bf-ledgerrow .lrt-head,html.bf-ledgerrow .tac .tac-row{display:grid;grid-template-columns:6rem minmax(0,1fr) auto;gap:8px}html.bf-ledgerrow .lrt-head{padding-inline:12px;position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);z-index:1}' +
-    'html.bf-ledgerrow #bk_lt button.lrt-h{border:0;border-radius:0;background:none;min-height:28px;color:var(--grey);font:inherit;font-size:12px;text-align:start;padding:4px 0;cursor:pointer}html.bf-ledgerrow #bk_lt button.lrt-amount{text-align:end}html.bf-ledgerrow #bk_lt button.lrt-h:disabled{cursor:default;opacity:.55}' +
-    'html.bf-ledgerrow .lrt-why{margin:0;padding:2px 0;color:var(--grey);font-size:12px}html.bf-ledgerrow .lrt-more{padding:6px 8px;background:var(--card);font-size:13px}html.bf-ledgerrow #bk_lt button.lrt-do{border:0;background:none;min-height:0;color:inherit;font:inherit;text-decoration:underline;padding:0;cursor:pointer}';
+    'html.bf-ledgerrow :is(#bk_lt,#bkw_ledger_pop) button.lrt-h{border:0;border-radius:0;background:none;min-height:28px;color:var(--grey);font:inherit;font-size:12px;text-align:start;padding:4px 0;cursor:pointer}html.bf-ledgerrow :is(#bk_lt,#bkw_ledger_pop) button.lrt-amount{text-align:end}html.bf-ledgerrow :is(#bk_lt,#bkw_ledger_pop) button.lrt-h:disabled{cursor:default;opacity:.55}' +
+    'html.bf-ledgerrow .lrt-why{margin:0;padding:2px 0;color:var(--grey);font-size:12px}html.bf-ledgerrow .lrt-more{padding:6px 8px;background:var(--card);font-size:13px}html.bf-ledgerrow :is(#bk_lt,#bkw_ledger_pop) button.lrt-do{border:0;background:none;min-height:0;color:inherit;font:inherit;text-decoration:underline;padding:0;cursor:pointer}';
   /** on a line: Enter or Space is its press, Escape shuts what is open under it */
   function keyed(event) {
     if (!event.target.classList.contains('lrt-row')) return;
