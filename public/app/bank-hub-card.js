@@ -116,3 +116,8 @@ function bankHubOpen(code, tabName, month) {
   if (tabName === 'needs' && typeof bgrOpenFirst === 'function') bgrOpenFirst(); /* the button "Answer n lines" opens the first row in place */
 }
 if (typeof module !== 'undefined') module.exports = { bhcRows };
+/** two statements of one day disagree: the sentence and its way out stand under the account's name, never in a figure's column */
+function bhcSameSaid(data, account) {
+  const same = (bflBankOf(data, account) || {}).same, id = bkstE(account.account_id);
+  return !same ? '' : '<div class="pe-note bfl-same"><span class="bfl-said">' + bkstE(same.words) + '</span>' + bflPress('account', account, '', bkstE(tx('See the statements')), 'bank-flow-same-day-' + id, 'bks-btn') + '</div>';
+}

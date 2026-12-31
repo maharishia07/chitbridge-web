@@ -145,7 +145,7 @@ function bflDigitsSaid(account) {
   press.insertAdjacentHTML('afterend', bflDigits(account));
 }
 function bflNameCell(data, account) {
-  return bflPress('account', account, '', '<b>' + bkstE(bkstAccountName(account)) + '</b>', 'bank-flow-open-' + bkstE(account.account_id)) + bflDigits(account) + bflSignedIn(data, account);
+  return bflPress('account', account, '', '<b>' + bkstE(bkstAccountName(account)) + '</b>', 'bank-flow-open-' + bkstE(account.account_id)) + bflDigits(account) + bhcSameSaid(data, account) + bflSignedIn(data, account);
 }
 function bflToCell(data, account) {
   const day = bflFiles(data, account).map((file) => String(file.period_to)).sort().pop();
@@ -153,7 +153,7 @@ function bflToCell(data, account) {
 }
 function bflBankCell(data, account) {
   const bank = bflBankOf(data, account);
-  return !bank ? bkstE('—') : bkstE(bflFigure(bank.minor, bank.currency)) + (bank.same ? ' ' + bflPress('account', account, '', bkstE(bank.same.words), 'bank-flow-same-day-' + bkstE(account.account_id), 'bks-btn') : '');
+  return !bank ? bkstE('—') : bkstE(bflFigure(bank.minor, bank.currency));
 }
 /** what has been read of an account's books for the list on the screen */
 const bflRead = (account) => (BFL_PAGE.figures || {})[account.account_id] || {};
