@@ -264,7 +264,7 @@ function bnoPageHtml(at, account) {
   const head = '<div class="bno-bar">' + bnoTitleHtml(at, account) + sign.tools + '</div>';
   if (!rows) return head + bnoWaitHtml(at);
   const todo = rows.filter((row) => BNO_TODO.indexOf(row.status) >= 0 && row.item), done = rows.filter((row) => BNO_TODO.indexOf(row.status) < 0);
-  return head + bnoTopHtml(todo) + bnoAskedHtml(rows) /* what the statement asks, right under the figures it explains */ + bkshLockNotice() /* a locked month: its words and its two presses, the Add sheet's own */ +
+  return head + bnoTopHtml(todo) + bnoAskedHtml(rows) /* what the statement asks, right under the figures it explains */ + bkshLockNotice() /* a locked month: its words and its two presses, the Add sheet's own */ + bnoSameHtml() +
     bnoTabsHtml(todo, done, bnoTickedHtml() || bnoSaidHtml() + sign.why) + bnoAllHtml() +
     sign.said + bnoListHtml(bnoShown(todo, done));
 }

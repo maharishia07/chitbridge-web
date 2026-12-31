@@ -1,5 +1,5 @@
 /* app/bank-overlap.js — a statement whose lines are already in an earlier statement keeps only its NEW lines, and says how many (bank flow v2, 17 Dec 2026)
- * OWNS      boNewOnly (pure: the lines, the earlier files' lines, the engine's fingerprint → { lines, dropped, kept }) · boEarlierFiles (which kept files count as earlier) · boWords (the sentence) · boApply / bankOverlapApply (the press: read the earlier files, filter the page's lines) · boTransferHints (control b)
+ * OWNS      boNewOnly (pure: the lines, the earlier files' lines, the engine's fingerprint → { lines, dropped, kept }) · boPaidAgain (pure: the payments made more than once across statements) · boEarlierFiles (which kept files count as earlier) · boWords (the sentence) · boApply / bankOverlapApply (the press: read the earlier files, filter the page's lines) · boTransferHints (control b)
  * CALLED BY cap-bank.js bankTake (one call after the file is read) and bank-band.js (the transfer hint, through bankTransferHints); tests e2e/bank-finish-1217.test.cjs
  * FLOW      parsed lines ──▶ the account's earlier kept files that cross the period (GET /bank/statement-files/:id/file, read by the ONE reader) ──▶ per FINGERPRINT counts: a fingerprint held n times in an earlier file and m times in this one leaves max(m - n, 0) of this one's, the first ones dropped ──▶ the page lists the rest. The file itself is kept whole (BANK_PAGE.parsedRaw keeps the whole parse); nothing is deleted or posted.
  * ⭐ COUNTS, NOT REFS: the engine's ref 'bank:<fp>-<n>' numbers a line within its OWN file, so a file starting mid-day numbers two equal lines from 1 again; the fingerprint counts do not drift. The posted-ref check (postedFlags) stays the last word for lines already in the books.
@@ -41,6 +41,25 @@ function boNewOnly(lines, earlier, fpOf) {
   });
   return { lines: kept, dropped, kept: kept.length };
 }
+/**
+ * the payments this file shows the bank made MORE than once while an earlier statement holds fewer of them → [{ date, amount (signed), paid, from, to }]. A line with the bank's own reference is never one (the same reference is the
+ * same payment). It has more of them than the earlier file, or one whose running balance is not the earlier one's (no balance printed proves nothing, so it counts).
+ */
+function boPaidAgain(lines, earlier, fpOf) {
+  const out = [], seen = {};
+  (lines || []).forEach((line) => {
+    const fp = fpOf(line);
+    if (line.ref || seen[fp]) return;
+    seen[fp] = true;
+    const theirs = (earlier || []).map((list) => ({ list, same: list.filter((one) => fpOf(one) === fp) })).sort((a, b) => b.same.length - a.same.length)[0];
+    if (!theirs || !theirs.same.length) return;
+    const mine = lines.filter((one) => fpOf(one) === fp), known = (value) => value !== null && value !== undefined;
+    const apart = mine.filter((one) => !theirs.same.some((held) => known(held.balance_minor) && known(one.balance_minor) && held.balance_minor === one.balance_minor)).length; /* sum-ok: a count of lines */
+    const paid = Math.max(mine.length, theirs.same.length + apart); /* sum-ok: counts of lines */
+    if (paid > theirs.same.length) out.push({ date: line.date, amount: (Number(line.credit_minor) || 0) - (Number(line.debit_minor) || 0), paid, from: (theirs.list.file || {}).period_from, to: (theirs.list.file || {}).period_to }); /* sum-ok: the line's own signed figure, to find its entries */
+  });
+  return out;
+}
 /** the kept files of this account that cross the period and were added before this one. This one is found by its id when the page opened a kept file (its kept period may be wider than its lines: a whole month sent through the api), else by name and period, else every crossing file counts */
 function boEarlierFiles(files, accountId, current) {
   const mine = (files || []).filter((file) => file.account_id === accountId && file.period_from <= current.to && file.period_to >= current.from); /* sum-ok: a window of days, no money */
@@ -77,7 +96,7 @@ async function boEarlierLines(files, tools, ownText) {
     if (one) read.push(one);
   }
   const self = read.filter((one) => one.same)[0];
-  return read.filter((one) => !one.same && (!self || String(one.file.added_at) <= String(self.file.added_at))).map((one) => one.lines);
+  return read.filter((one) => !one.same && (!self || String(one.file.added_at) <= String(self.file.added_at))).map((one) => Object.assign(one.lines, { file: one.file }));
 }
 /** the press: filter the page's parsed lines against the account's earlier kept files; returns { parsed (a copy with the new lines), words } and never throws (a file that cannot be read is skipped and the lines stay whole) */
 async function boApply(parsed, account, current, pageData, tools) {
@@ -85,7 +104,7 @@ async function boApply(parsed, account, current, pageData, tools) {
   const earlier = files.length ? await boEarlierLines(files, tools, current.text) : [];
   const result = earlier.length ? boNewOnly(parsed.lines, earlier, tools.fpOf) : { dropped: 0 };
   if (!result.dropped) return { parsed, words: '' };
-  return { parsed: Object.assign({}, parsed, { lines: result.lines, overlap_dropped: result.dropped }), words: boWords(result, tools.say) };
+  return { again: boPaidAgain(parsed.lines, earlier, tools.fpOf), parsed: Object.assign({}, parsed, { lines: result.lines, overlap_dropped: result.dropped }), words: boWords(result, tools.say) };
 }
 /** control b (bank flow v2): the line's words say "transfer" */
 const BO_TRANSFER = /\b(transfer|trf|tfr|xfer|trnsfr)\b/i;
@@ -129,6 +148,7 @@ async function bankOverlapRun(parsed, name) {
 async function bankOverlapApply(parsed, name) {
   const done = await bankOverlapRun(parsed, name);
   boPage().overlapWords = done.words;
+  boPage().paidAgain = done.again || [];
   if (done.words) boPage().parsed = done.parsed;
 }
 /** a line a person said is not a transfer is not hinted again; its ref may be made with the account's code or its id, as the Transfers page makes it */
@@ -140,4 +160,4 @@ function bankHintRefused(lines, at) {
 }
 /** the band's transfer hint for the lines on the page: this page's accounts with the last four digits the device holds for each */
 const bankTransferHints = (parsed) => boTransferHints(parsed.lines, (boPage().accts || []).map((item) => ({ code: item.code, name: item.name, last4: String((bkbLoad('acctdetails:' + item.code, {}) || {}).last4 || '') })), boPage().acct).filter((hint) => !bankHintRefused(parsed.lines, hint.i)); /* sum-ok: a storage key, no money */
-if (typeof module !== 'undefined') module.exports = { boNewOnly, boEarlierFiles, boWords, boApply, boTransferHints };
+if (typeof module !== 'undefined') module.exports = { boPaidAgain, boNewOnly, boEarlierFiles, boWords, boApply, boTransferHints };
