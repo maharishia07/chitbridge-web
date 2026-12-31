@@ -21,10 +21,10 @@ const brApart = (statementMinor, booksMinor) => Math.abs(Number(statementMinor) 
 /** true when the statement opens exactly where the latest EARLIER kept statement of the account closed (the same day counts): there is no doubt about the account then. A compare of two carried figures */
 function brFollowsFiles(files, { accountId, from, to, opening, closing, ownId }) {
   if (opening == null || !from) return false;
-  const own = (file) => file.id === ownId || (String(file.period_from) === from && String(file.period_to) === to && file.closing_minor === closing);
+  const own = (file) => file.id === ownId || (String(file.period_from) === from && String(file.period_to) === to && file.closing_minor === closing); /* sum-ok: finds the statement itself by its own figures */
   const earlier = (files || []).filter((file) => file.account_id === accountId && file.closing_minor != null && String(file.period_to) <= from && !own(file));
-  const latest = earlier.reduce((day, file) => (String(file.period_to) > day ? String(file.period_to) : day), '');
-  return earlier.some((file) => String(file.period_to) === latest && Number(file.closing_minor) === Number(opening));
+  const latest = earlier.reduce((day, file) => (String(file.period_to) > day ? String(file.period_to) : day), ''); /* sum-ok: a latest day, not money */
+  return earlier.some((file) => String(file.period_to) === latest && Number(file.closing_minor) === Number(opening)); /* sum-ok: a compare of two carried figures */
 }
 /** that answer for an account by its ledger code, from the kept files the page holds */
 function brFollows(code, parsed, opening, ownId) {

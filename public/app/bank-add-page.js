@@ -311,7 +311,7 @@ async function bankAddCheck(parsed, code) {
     bkQuiet('bank-add-check', failure);
   }
   if (!result || result.ok === false) return bkaUncheckable(rows, result);
-  const follows = brFollows(code, parsed, parsed.opening_minor != null ? parsed.opening_minor : parsed.opening_worked_minor); /* it opens where the statement before closed: no question, and nothing is missing between them */
+  const follows = typeof brFollows === 'function' && brFollows(code, parsed, parsed.opening_minor != null ? parsed.opening_minor : parsed.opening_worked_minor); /* it opens where the statement before closed: no question, and nothing is missing between them */
   if (follows) result.items = (result.items || []).filter((item) => BR_SAME_QUESTION.indexOf(item.code) < 0 && !(item.code === 'period_gap' && item.level !== 'info'));
   const apart = bkaStandsApart(result, opening);
   return Object.assign({ rows: rows.concat(follows ? [{ good: true, words: tx('Opens where the last statement closed.') }] : [], bkaItemRows(result.items || [], !follows && opening !== null && parsed.opening_minor != null)), refused: result.verdict === 'refuse', apart }, apart ? await bkaFits(parsed, code, period.from) : {});

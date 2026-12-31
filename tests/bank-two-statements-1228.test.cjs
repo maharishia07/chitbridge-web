@@ -25,6 +25,7 @@ globalThis.esc = globalThis.bksE = (text) => String(text);
 load('cap-bank-chart.js');
 load('cap-open-line.js');
 load('bank-signoff-other.js');
+load('bank-hub-card.js');
 load('bank-hub-tabs.js');
 load('bank-flow-views.js');
 load('bank-flow-pick.js');

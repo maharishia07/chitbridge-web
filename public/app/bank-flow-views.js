@@ -117,7 +117,7 @@ function bflEarlierWaiting(account, from, start) {
   return waits.sort((a, b) => String(a.period_to).localeCompare(String(b.period_to)))[0] || null;
 }
 /** each of them said, with the one press that reads it */
-const bflOtherHtml = () => bankOtherLine(bflOthers(), { row: 'bank-flow-other', press: 'bank-flow-other-read' }, true);
+const bflOtherHtml = () => typeof bankOtherLine !== 'function' ? '' : bankOtherLine(bflOthers(), { row: 'bank-flow-other', press: 'bank-flow-other-read' }, true);
 /** read a named statement through the one reader, keep to it and go to its lines; unsent answers on the shown one ask first */
 function bflReadOther(button) {
   const account = bhtAccount(), now = bankHubNow(), data = account && bhtBankState().data, file = data && (typeof bkhKept === 'function' ? bkhKept(data) : data.files).filter((one) => one.account_id === account.account_id && one.id === button.getAttribute('data-file'))[0];

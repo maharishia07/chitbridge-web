@@ -96,7 +96,7 @@ function bkpTryOnly(id) {
   if (!row) return;
   const name = rule ? bkwWhenWords(rule.when) : learned.key;
   const when = rule ? rule.when : { match: 'all', text: [{ field: 'description', op: 'has', value: learned.key }] };
-  const said = rule ? bkpHowSaid(rule) : tx('Learned from your own answers for this name: it suggests, you accept.');
+  const said = rule ? bkpHowSaid(rule) : bkpLearnedSaid();
   WRITTEN.line = { in: row.side === 'in', stmt: {} };
   WRITTEN.id = null;
   WRITTEN.only = { id, side: row.side, when, source: {} };

@@ -85,7 +85,7 @@ function bkwTryWhy(said, when) {
 }
 /** the sets of a rule for one line: the one that fits, or the nearest to fitting, first; in each, what does not hold first */
 function bkwTryNearest(said) {
-  const missed = (set) => set.conditions.filter((one) => !one.holds).length;
+  const missed = (set) => set.conditions.filter((one) => !one.holds).length; /* sum-ok: a count of conditions */
   return said.sets.map((set, at) => ({ at, fits: set.fits, conditions: set.conditions.slice().sort((a, b) => Number(a.holds) - Number(b.holds)), missed: missed(set) })).sort((a, b) => Number(b.fits) - Number(a.fits) || a.missed - b.missed); /* sum-ok: a count of conditions */
 }
 /** every condition of every box, ticked or crossed, in the order the form has them */
@@ -173,7 +173,7 @@ function bkwTryWordLines(when, fit) {
 }
 /** each box's words with another box's amount: the line that shows where the brackets are */
 function bkwTryCrossLines(when, fits) {
-  return [].concat.apply([], fits.map((fit) => fits.map((other) => bkwTrySets(when)[other.set]).filter((set) => set !== bkwTrySets(when)[fit.set] && set.amount_to != null && set.amount_to !== bkwTrySets(when)[fit.set].amount_to)
+  return [].concat.apply([], fits.map((fit) => fits.map((other) => bkwTrySets(when)[other.set]).filter((set) => set !== bkwTrySets(when)[fit.set] && set.amount_to != null && set.amount_to !== bkwTrySets(when)[fit.set].amount_to) /* sum-ok: picks examples, no figure */
     .map((set) => ({ set: fit.set, about: 'cross', line: Object.assign({}, fit.line, fit.line.debit_minor ? { debit_minor: set.amount_to } : { credit_minor: set.amount_to }) }))));
 }
 /** every example of this rule, box by box, the most telling first; "another name" once for the whole rule */
@@ -181,7 +181,7 @@ function bkwTryCases(draft) {
   const unit = CBMoney.toMinor('1', bkCur()), made = CBBankRuleTry.examples(draft.when, { side: draft.side, month: bkToday().slice(0, 7), unit, other: tx('ANOTHER NAME') });
   const fits = made.filter((one) => one.about === 'fits'), more = [].concat.apply([], fits.map((fit) => bkwTryVariants(draft.when, fit).concat(bkwTryWordLines(draft.when, fit))));
   const all = made.concat(more, bkwTryCrossLines(draft.when, fits)), rank = BKW_CASES();
-  const once = all.filter((one, at) => one.about !== 'words' || all.findIndex((other) => other.about === 'words') === at).filter((one, at, list) => list.findIndex((other) => other.line.narration === one.line.narration && other.line.debit_minor === one.line.debit_minor && other.line.credit_minor === one.line.credit_minor && other.line.date === one.line.date && !!other.line.other_account === !!one.line.other_account) === at);
+  const once = all.filter((one, at) => one.about !== 'words' || all.findIndex((other) => other.about === 'words') === at).filter((one, at, list) => list.findIndex((other) => other.line.narration === one.line.narration && other.line.debit_minor === one.line.debit_minor && other.line.credit_minor === one.line.credit_minor && other.line.date === one.line.date && !!other.line.other_account === !!one.line.other_account) === at); /* sum-ok: picks examples, no figure */
   return once.sort((a, b) => a.set - b.set || rank[a.about][0] - rank[b.about][0]); /* sum-ok: an order of rows */
 }
 /** one example: the line, its amount, what happens, and what it shows */

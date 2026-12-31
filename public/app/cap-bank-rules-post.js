@@ -148,8 +148,8 @@ async function bkrpRun() {
   const lines = bkrpLines(pairing);
   if (!lines.length) return;
   const done = await bkrpSend(lines, pairing.line_refs.filter(Boolean).slice(0, 2000));
-  const earlier = BANK_PAGE.ruleRun && BANK_PAGE.ruleRun.key === bkshKey() ? BANK_PAGE.ruleRun.posted : []; /* a later run over the same statement posts nothing more: the names stay */
-  BANK_PAGE.ruleRun = { key: bkshKey(), posted: earlier.concat(done.posted), waits: done.waits };
+  const earlier = BANK_PAGE.ruleRun && typeof bkshKey === 'function' && BANK_PAGE.ruleRun.key === bkshKey() ? BANK_PAGE.ruleRun.posted : []; /* a later run over the same statement posts nothing more: the names stay */
+  BANK_PAGE.ruleRun = { key: typeof bkshKey === 'function' ? bkshKey() : '', posted: earlier.concat(done.posted), waits: done.waits };
   const fresh = done.posted.length ? await bkrpReadAgain() : true;
   done.unread = fresh ? '' : tx('Your rules posted, and the page could not be read again: reload it to see the lines and the balance as they are now.');
   const adding = typeof BANK_ADD !== 'undefined' && !!BANK_ADD.on, oneScreen = adding || (typeof bnoAt === 'function' && !!bnoAt());

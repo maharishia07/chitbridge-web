@@ -114,7 +114,8 @@ function bkpRow(row, read) {
 function bkpLearnedRow(row, at) {
   return '<tr data-testid="bkp-learned" data-id="' + esc(bkrEngineRule(row).id) + '" data-at="' + at + '" class="cbpt-r' + (row.on ? '' : ' off') + '" tabindex="0" onclick="bkpRowPress(event, this)" onkeydown="bkpRowKey(event, this)"><td>' + esc(row.key) + '</td><td>' + bkpLedger(row) + '</td><td>' + esc(row.on ? bkpPosting(row) : tx('Off')) + '</td><td class="bkp-end">' + bkpGripGap() + bkpSwitchHtml(row.on, 'learnedSwitch', at) + '</td></tr>';
 }
-const bkpLearnedInside = (at) => '<div class="cbpt-gwt"><p>' + esc(tx('Learned from your own answers for this name: it suggests, you accept.')) + '</p></div><div class="cbpt-act">' + bkpButton('BKS029-B68', 'bkp-learned-forget', tx('Delete'), 'learnedAsk', at) + bkpTryButton(bkrEngineRule(BANK_RULES.rows[at]).id) + '<span class="cbpt-soft">' + esc(bkpMade(BANK_RULES.rows[at])) + '</span></div>';
+const bkpLearnedSaid = () => tx('Learned from your own answers for this name: it suggests, you accept.');
+const bkpLearnedInside = (at) => '<div class="cbpt-gwt"><p>' + esc(bkpLearnedSaid()) + '</p></div><div class="cbpt-act">' + bkpButton('BKS029-B68', 'bkp-learned-forget', tx('Delete'), 'learnedAsk', at) + bkpTryButton(bkrEngineRule(BANK_RULES.rows[at]).id) + '<span class="cbpt-soft">' + esc(bkpMade(BANK_RULES.rows[at])) + '</span></div>';
 /** "Try me", inside the opened rule beside Change and Delete */
 const bkpTryButton = (id) => bkpButton('CMP005', 'bkp-try', tx('Try me'), 'try', id);
 /** the four figures of the page, each with the rules it stands for */
