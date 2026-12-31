@@ -51,7 +51,7 @@ async function client(tag, name) {
 async function connect(firm, shop) {
   const asked = await call(firm.token, 'POST', '/api/network/connections', { childBridgeId: shop.bridge, type: 'agency' });
   await call(shop.token, 'POST', '/api/network/connections/' + (asked.id || (asked.edge && asked.edge.id)) + '/approve', {});
-  await call(shop.token, 'POST', '/api/books-grants', { grantee: firm.entity, preset: 'adviser', posting: 'adviser_posts', purpose: 'accountant of the books', expires_at: '2027-03-31', consent: true });
+  await call(shop.token, 'POST', '/api/books-grants', { grantee: firm.entity, preset: 'auditor', purpose: 'look at the books', expires_at: '2027-03-31', consent: true }); /* look only: the refused seat of the owners' walk; a firm that may post has its own walk (SEAT=firm) */
 }
 
 /** a made-up statement: rows of [date, words, amount in cents] */
