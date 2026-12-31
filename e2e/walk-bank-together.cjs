@@ -149,6 +149,13 @@ async function listed(run, name, size, kept, want, out, opts) {
         const seen = await facts(p);
         await shot(p, 'answered-' + tag);
         run.ok('answered-' + tag, seen.tab === 6 && seen.here + seen.there === 6 && sum(state.counts) === 6, 'one posted: ' + JSON.stringify(seen) + ' kept ' + JSON.stringify(state.counts));
+        /* the last line of the statement on the page: the other statements' lines are still listed and counted, with no press to another statement */
+        await p.locator('[data-testid="bno-row"]').filter({ hasText: 'CHARGES 5' }).first().click({ timeout: 5000 }).catch(() => {});
+        await p.locator('[data-bno-post]:not([disabled]):visible').first().click({ timeout: 5000 }).catch((e) => console.log('   no press: ' + e.message.split('\n')[0]));
+        await settle(p);
+        const done = await facts(p);
+        await shot(p, 'here-done-' + tag);
+        run.ok('here-done-' + tag, done.tab === 5 && done.here === 0 && done.there === 5 && done.out === '118.00' && sum(state.counts) === 5, 'both lines of the statement on the page posted: ' + JSON.stringify(done) + ' kept ' + JSON.stringify(state.counts));
         await made.ctx.close(); }
     }
     { const long = files([45, 40, 30], [['28/08/26', '31/08/26'], ['01/09/26', '02/09/26'], ['03/09/26', '04/09/26']]);
