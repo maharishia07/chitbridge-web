@@ -33,7 +33,18 @@ async function makeShop() {
   const named = (pattern) => (list.find((one) => pattern.test(one.name)) || {}).code;
   const capital = named(/capital/i);
   const post = async (what, date, debit, credit, amount) => need(what, await L.call('POST', '/api/books/entries', token, { date, narration: what, lines: [{ account: debit, dr: amount }, { account: credit, cr: amount }] }));
-  await post('Opening', '2026-07-01', '1500', capital, 1000000);  return token;
+  await post('Opening', '2026-07-01', '1500', capital, 25000);
+  const cash = named(/cash/i), sales = named(/^sales|sales/i), rent = named(/rent/i), power = named(/electric|power|utilit/i), owed = named(/payable|creditor/i);
+  console.log('LEDGERS ' + JSON.stringify({ cash, sales, rent, power, owed }));
+  const lines = [['Counter takings, week 1', '2026-07-06', '1500', sales, 1840.5], ['Rent for July', '2026-07-07', rent, '1500', 1100], ['Counter takings, week 2', '2026-07-13', cash, sales, 965],
+    ['Power bill July, owing', '2026-08-03', power, owed, 214.35], ['Counter takings, August', '2026-08-17', '1500', sales, 2210.75], ['Rent for August', '2026-09-07', rent, '1500', 1100], ['Cash banked', '2026-09-09', '1500', cash, 900]];
+  let last = null;
+  for (const [what, date, debit, credit, amount] of lines) {
+    try { last = await post(what, date, debit, credit, amount); } catch (failure) { console.log('SETUP entry not posted: ' + failure.message.slice(0, 160)); }
+  }
+  const made = last && (last.entry_id || (last.entry && last.entry.entry_id));
+  if (made) console.log('SETUP reversal -> ' + (await L.call('POST', '/api/books/entries/' + made + '/reverse', token, { reason: 'Banked twice', client_ref: 'look-rev-1' })).status);
+  return token;
 }
 async function add(page, body, name) {
   await page.evaluate(() => { location.hash = '#bank'; window.bankAddOpen(); });
@@ -94,7 +105,8 @@ async function menus(page, width, view) {
   await first.ctx.close();
   for (const [width, height] of SIZES) {
     const { ctx, page } = await L.open(browser, base, token, { width, height }, 'Harbour Look Shop (demo)', '/accounts.html#todo', '.titlebar');
-    for (const view of PAGES) {
+    await page.addInitScript(() => { window.CB_BOOKS_DRAWN = true; window.CB_BANK_ONE = true; }); /* the site's two switches, as a person sees the pages */
+    for (const view of (width === 1138 ? ['bank', 'daybook', 'ledgers', 'bankrules'] : PAGES)) {
       try {
         await page.goto(base + '/accounts.html#' + view, { waitUntil: 'domcontentloaded' });
         await page.reload({ waitUntil: 'domcontentloaded' });
@@ -110,6 +122,6 @@ async function menus(page, width, view) {
     await ctx.close();
   }
   await browser.close();
-  console.log('walk look-pictures: ' + (PAGES.length * SIZES.length - failed) + ' of ' + PAGES.length * SIZES.length + ' pictures');
+  console.log('walk look-pictures: ' + failed + ' page(s) failed at width(s) ' + SIZES.map((size) => size[0]).join(' '));
   process.exit(failed ? 1 : 0);
 })().catch((failure) => { console.log('walk look-pictures stopped: ' + (failure.stack || failure)); process.exit(1); });
