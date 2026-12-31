@@ -153,7 +153,13 @@ function bsetNumberBoxes(text, ref, row) {
   return bsetCountryFields().map((field) => (bsetIsNumber(field[0]) ? text(field[0], field[1], '', hint) : text(field[0], field[1], row[field[0]], ''))).join('');
 }
 /** an overdraft's two boxes: the agreed limit and the day it ends */
-const bsetLimitBoxes = (row) => '<div id="bset_limit">' + peField('bset_limit', 'Agreed overdraft limit', peAmt('bset_limit', '', row.limit_minor ? tx('Leave empty to keep') + ' ' + bkMoney(Number(row.limit_minor)) : '')) + peField('bset_limit_until', 'Limit ends on', peInput('bset_limit_until', row.limit_until || '', '', 'date')) + '</div>';
+const bsetLimitBoxes = (row) => '<div id="bset_limit_rows"' + (row.kind === 'overdraft' ? '' : ' hidden') + '>' + peField('bset_limit', 'Agreed overdraft limit', peAmt('bset_limit', '', row.limit_minor ? tx('Leave empty to keep') + ' ' + bkMoney(Number(row.limit_minor)) : '')) + peField('bset_limit_until', 'Limit ends on', peInput('bset_limit_until', row.limit_until || '', '', 'date')) + '</div>';
+/** the two boxes show for an overdraft only; a limit typed before the kind was changed away is not sent, and the form says so */
+function bsetKindShow(kind, row) {
+  const over = kind === 'overdraft', typed = peVal('bset_limit') || peVal('bset_limit_until') !== (row.limit_until || '');
+  bkbEl('bset_limit_rows').hidden = !over;
+  bsetSay(!over && typed ? tx('The limit will not be kept: only an overdraft has one.') : '');
+}
 /** add (no ref) or change: the one form. The request's own id is made when the form opens, so one form never adds twice */
 function bsetForm(ref, then, ledger) {
   const row = ref ? bsetRow(ref) : {};
@@ -162,7 +168,7 @@ function bsetForm(ref, then, ledger) {
   ui.dialog({
     mount: 'BKS055-U01', pop: 'POP190', titleText: tx(ref ? 'Change this bank account' : 'Add a bank account'), bodyStyle: 'display:flex;flex-direction:column;gap:8px',
     body: text('name', 'Name', row.name, tx('Name, e.g. Savings account')) +
-      ui.select({ mount: 'BKS055-U02', key: 'kind', id: 'bset_kind', label: 'Kind of account', value: row.kind || 'current', options: BSET_KINDS.map((item) => ({ value: item[0], label: item[1], words: true })) }) +
+      ui.select({ mount: 'BKS055-U02', key: 'kind', id: 'bset_kind', label: 'Kind of account', value: row.kind || 'current', onChange: (kind) => bsetKindShow(kind, row), options: BSET_KINDS.map((item) => ({ value: item[0], label: item[1], words: true })) }) +
       bsetNumberBoxes(text, ref, row) +
       bsetLimitBoxes(row) +
       text('bank_name', 'Bank', row.bank_name) + text('holder', 'Account holder', row.holder) + '<div id="bset_out" class="pe-slot"></div>',
