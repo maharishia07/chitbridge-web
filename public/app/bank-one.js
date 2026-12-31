@@ -357,7 +357,7 @@ function bnoTopHtml(todo) {
 function bnoTabsHtml(todo, done, said) {
   const tab = (id, words, count) => '<button type="button" data-cbsid="CMP005" class="btn' + (BANK_ONE.tab === id ? ' pri' : '') + '" data-bno-tab="' + id + '" data-testid="bno-tab-' + id + '" aria-pressed="' + (BANK_ONE.tab === id) + '">' + bkbE(words) + ' ' + count + '</button>';
   const parked = done.filter(bnoParked).length, waiting = done.filter(bnoWaits).length; /* sum-ok: two counts of lines, shown on their list buttons */
-  return '<div class="bno-nav">' + tab('todo', tx('To post'), todo.length) + tab('books', tx('Posted'), done.length) +
+  return '<div class="bno-nav">' + tab('todo', tx('To post'), todo.length) + tab('books', tx('Posted'), done.length) + bnoByRules(done) +
     (parked || BANK_ONE.tab === 'sus' ? tab('sus', tx('In Suspense'), parked) : '') + (waiting || BANK_ONE.tab === 'proof' ? tab('proof', tx('Waiting for proof'), waiting) : '') +
     (!bnoNarrow() && bnoUndoAllMay() ? '<button type="button" data-cbsid="CMP005" class="btn" data-bno-undoall data-testid="bno-undo-all">' + bkbE(tx('Undo this statement')) + '</button>' : '') +
     '<div class="bno-said">' + said + '</div>' +
@@ -417,9 +417,9 @@ function bnoRuleOpen(id) {
 function bnoRowHtml(row, keys) {
   const line = bnoLineOf(row), key = row.item ? row.item.key : '', open = !!key && BANK_ONE.open === key;
   const amount = (minor) => bkbE(bnoMoney(minor));
-  const why = open ? '' : bnoRowWhy(row); /* under an open line the box says it, once */
+  const why = open ? '' : [bnoRuleWait(row) || bnoRowWhy(row), bnoRuleBy(row)].filter(Boolean).join(' · '); /* under an open line the box says it, once */
   return '<tr class="bno-row' + (open ? ' on' : '') + '" data-bno-line="' + bkbE(key) + '" data-testid="bno-row" tabindex="0"><td>' + bkbE(bnoDay(line.date || row.date)) + '</td><td>' + bnoTickHtml(key, keys) + bkbE(line.narration || row.narration || '') + '</td><td class="r" data-side="' + bkbE(tx('In')) + '">' + amount(line.credit_minor) + '</td><td class="r" data-side="' + bkbE(tx('Out')) + '">' + amount(line.debit_minor) + '</td><td>' +
-    bnoLedgerCell(bnoLedgerWords(row)) + bnoRuleMark(row) + (why ? '<div class="bno-why" data-testid="bno-why">' + bkbE(why) + '</div>' : '') + '</td></tr>';
+    bnoLedgerCell(bnoLedgerWords(row)) + bnoRuleMark(row) + (open ? '' : bnoRuleMatch(row)) + (why ? '<div class="bno-why" data-testid="bno-why">' + bkbE(why) + '</div>' : '') + '</td></tr>';
 }
 /** the statement's own line of a row, as read now or as stored */
 function bnoLineOf(row) {
