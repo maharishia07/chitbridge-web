@@ -1,6 +1,6 @@
 /* app/bank-one-all.js — "To post" on the one-screen Bank page holds EVERY open line of the account: the statement on the page and all its other unsigned statements, in one list (Athi, 31 Dec 2026: "it has to be together so the count matches").
  * ID        BKS014
- * OWNS      bnoElsewhere() (the open lines of the other statements) · bnoMerged(todo, far) (one list, by date) · bnoThereHtml(row) · bnoThere(value) / bnoWanted() / bnoOpening(at) (a line of another statement is opened, the page standing still)
+ * OWNS      bnoElsewhere() (the open lines of the other statements) · bnoMerged(todo, far) (one list, by date) · bnoThereHtml(row) · bnoThere(value) / bnoWanted() / bnoSeen(frame) / bnoOpening(at) (a line of another statement is opened, the page standing still)
  *           bnoKeepCounts(todo, far) (each statement's count is kept from this list) · bnoAllSaid() · bnoAllWords(n) (what "Post all" takes)
  * CALLED BY bank-one.js (the figures, the tab, the list, the paint) · bank-one-line.js bnoOnScreen · bank-one-press.js bnoAllHtml · bank-one-choices.js (the press)
  * FLOW      cap-bank-others-open.js reads and pairs the other statements (the ONE reader the difference uses) ──▶ their open lines, each with its statement ──▶ merged with the page's rows ──▶ each statement's count is kept from the same list
@@ -57,7 +57,14 @@ const bnoOpening = (at) => !!BANK_ONE.want && !(bnoRows(at) && bankOthers().comp
 function bnoWanted() {
   const row = BANK_ONE.want && bkbLineRows().filter((one) => one.item && one.item.ref === BANK_ONE.want)[0];
   BANK_ONE.want = '';
-  if (row) BANK_ONE.open = row.item.key;
+  if (row) { BANK_ONE.open = row.item.key; BNO_ALL.seek = true; }
+}
+/** a phone scrolls as a page: the line just opened from another statement is brought on screen, only when it is not already */
+function bnoSeen(frame) {
+  const row = BNO_ALL.seek && frame.querySelector('.bno-row.on');
+  if (!row) return;
+  BNO_ALL.seek = false;
+  requestAnimationFrame(() => { const box = row.getBoundingClientRect(); if (box.top < 60 || box.bottom > window.innerHeight) row.scrollIntoView({ block: 'center' }); });
 }
 /** every unsigned statement's count is kept from the list just shown, so the account's number is the number of lines listed; written again when the books moved */
 function bnoKeepCounts(todo, far) {

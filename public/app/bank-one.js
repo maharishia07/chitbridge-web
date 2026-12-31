@@ -86,7 +86,7 @@ function bnoReadHolds() {
 function bnoFit(frame, at) {
   const list = frame.querySelector('.bno-list');
   frame.style.height = '';
-  if (!list || window.innerWidth <= 600) return;
+  if (!list || window.innerWidth <= 600) return void bnoSeen(frame);
   frame.style.height = Math.max(360, window.innerHeight - frame.getBoundingClientRect().top - window.scrollY - 12) + 'px';
   list.scrollTop = at;
   const open = list.querySelector('.cbo-row'), row = list.querySelector('.bno-row.on');

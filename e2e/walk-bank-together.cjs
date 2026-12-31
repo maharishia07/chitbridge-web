@@ -149,7 +149,7 @@ async function listed(run, name, size, kept, want, out, opts) {
       { const made = await listed(run, 'retired-' + tag, size, THREE(), 7, '165.20', { firm, retired: true }); await made.ctx.close(); }
       { const made = await listed(run, 'answered-before-' + tag, size, THREE(), 7, '165.20', seat);
         const { p, state } = made;
-        await p.locator('[data-testid="bno-row"]').filter({ hasText: 'CHARGES 6' }).first().click({ timeout: 5000 }).catch(() => {});
+        await p.locator('[data-testid="bno-row"]').filter({ hasText: 'CHARGES 4' }).first().click({ timeout: 5000 }).catch(() => {});
         await p.locator('[data-bno-post]:not([disabled]):visible').first().click({ timeout: 5000 }).catch((e) => console.log('   no press: ' + e.message.split('\n')[0]));
         await settle(p);
         const seen = await facts(p);
@@ -178,7 +178,7 @@ async function listed(run, name, size, kept, want, out, opts) {
       await p.keyboard.press('Escape');
       await p.waitForTimeout(800);
       const shut = await p.evaluate((words) => { const row = [...document.querySelectorAll('.bno-list tbody tr')].filter((one) => one.innerText.indexOf(words) >= 0)[0]; if (!row) return false; const box = row.getBoundingClientRect(); return box.bottom > 0 && box.top < window.innerHeight; }, (/SMS ALERT CHARGES \d+/.exec(name) || ['?'])[0]);
-      run.ok('long-open-' + size[0], on.seen && on.words.indexOf((/SMS ALERT CHARGES \d+/.exec(name) || ['?'])[0]) >= 0 && shut, '115 lines, 3 statements: the line opened in ' + took + ' ms, list at ' + before + ' then ' + opened + ', the line on screen when shut ' + shut);
+      run.ok('long-open-' + size[0], on.seen && on.words.indexOf((/SMS ALERT CHARGES \d+/.exec(name) || ['?'])[0]) >= 0 && shut, '115 lines, 3 statements: the line opened in ' + took + ' ms, list at ' + before + ' then ' + opened + ', the line on screen when shut ' + shut + ' opened row ' + JSON.stringify(on));
       await ctx.close(); }
   }
   await run.finish();
