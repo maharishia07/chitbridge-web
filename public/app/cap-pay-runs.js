@@ -105,7 +105,7 @@
   /** mount the list into `node`; options.call(method, path) answers a promise of the api's answer and rejects with its refusal; options.person: that one person only */
   function mount(node, options) {
     node.innerHTML = '<p class="sub" role="status">' + safe(spoken('Reading\u2026')) + '</p>';
-    return read(node, { call: options.call, person: options.person || EMPTY, runs: [],page: 0, total: 0, currency: EMPTY });
+    return read(node, { call: options.call, person: options.person || EMPTY, runs: [], page: 0, total: 0, currency: EMPTY });
   }
 
   root.CBPayRuns = { mount: mount };
