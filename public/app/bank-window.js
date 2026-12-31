@@ -255,7 +255,7 @@ async function bwnOpen(key) {
     await window.CBLedgerWindow.list({ host: bwnHost(BANK_WIN.label, [account.name, bgbCur()].filter(Boolean).join(' · ')), reply: BANK_WIN.reply, currency: bgbCur(), from: days[0], to: days[days.length - 1] });
   } catch (failure) {
     bkQuiet('bank-window', failure);
-    toast(tx('The window did not open. Try again.'));
+    toast(cbWindowShutWords());
     BANK_WIN.key = '';
   }
 }

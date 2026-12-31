@@ -25,7 +25,6 @@
     whichTaxSettled: 'Which tax does this payment settle?',
     interestAsNumber: 'Type the interest as a number, like 250.00.',
     whichReceiptReturned: 'Which payment from a customer did the bank send back?',
-    mostOnePayment: 'Say the most one payment may be.',
     nothingReady: 'Nothing was added: no line was ready to send.',
     addBroke: 'Could not finish adding. Nothing more was sent. Open the Bank view again to see what was added.',
     notSignedOff: 'This month was not signed off.',

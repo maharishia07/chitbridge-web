@@ -32,7 +32,7 @@
 
   /** the button that opens a popup */
   function openerHtml(menu, words, on, kind) {
-    return '<span class="cbl-anchor"><button type="button" data-cbsid="CMP033-B01" class="cbl-tbtn' + (on ? ' on' : '') + '" data-cbtr-open="' + escape(menu.key) + '" data-testid="' + escape(menu.testid) + '"' + (menu.bare ? ' title="' + escape(menu.label) + '"' : '') + ' aria-haspopup="' + kind + '" aria-expanded="false">' + words + '</button>';
+    return '<span class="cbl-anchor"><button type="button" data-cbsid="' + escape(menu.code || 'CMP033-B01') + '" class="cbl-tbtn' + (on ? ' on' : '') + '" data-cbtr-open="' + escape(menu.key) + '" data-testid="' + escape(menu.testid) + '"' + (menu.bare ? ' title="' + escape(menu.label) + '"' : '') + ' aria-haspopup="' + kind + '" aria-expanded="false">' + words + '</button>';
   }
 
   /** one button with a panel: { key, label, panel, count, testid } */
@@ -141,23 +141,49 @@
     if (!popup.getBoundingClientRect || !button.getBoundingClientRect) return true;
     return !popup.style.position && !!root.getComputedStyle && root.getComputedStyle(popup).position === 'fixed';
   }
+  /** does the popup stand in a pane that scrolls or cuts, or in another dropdown's panel: there it must be laid over the window */
+  function cutByAPane(popup) {
+    if (popup.parentNode && popup.parentNode.closest && popup.parentNode.closest('[data-cbtr-menu]')) return true;
+    for (var pane = popup.parentNode; pane && pane.nodeType === 1 && pane !== root.document.body; pane = pane.parentNode) {
+      if (root.getComputedStyle && /auto|scroll|hidden/.test(root.getComputedStyle(pane).overflowY)) return true;
+    }
+    return false;
+  }
+
+  /** the popup over the window, under its button, free of the pane around it */
+  function layOver(popup, at) {
+    popup.style.position = 'fixed';
+    popup.style.right = popup.style.bottom = 'auto';
+    popup.style.left = at.left + 'px';
+    popup.style.top = at.bottom + 4 + 'px';
+    popup.style.zIndex = '40';
+  }
+
   /** puts a menu's popup where all of it can be seen */
   function place(button, popup) {
+    ['position', 'top', 'left', 'right', 'bottom', 'maxHeight', 'zIndex'].forEach(function (name) { popup.style[name] = ''; });
     if (leaveAsItIs(button, popup)) return;
     var edge = 8, bar = 16, wide = root.innerWidth, high = root.innerHeight, at = button.getBoundingClientRect();
     popup.style.insetInlineStart = popup.style.insetInlineEnd = popup.style.marginLeft = '';
-    var fixed = popup.parentNode && popup.parentNode.closest && popup.parentNode.closest('[data-cbtr-menu]');
-    if (fixed) {
-      popup.style.position = 'fixed';
-      popup.style.left = at.left + 'px';
-      popup.style.top = at.bottom + 4 + 'px';
-    }
+    popup.style.boxSizing = 'border-box'; /* the room is the whole box, its padding too */
+    var fixed = cutByAPane(popup);
+    if (fixed) layOver(popup, at);
     var box = popup.getBoundingClientRect();
     if (box.right > wide - edge - bar) box = keepInside(popup, fixed, at, box, edge);
     var below = high - edge - box.top, above = at.top - edge - 4; /* sum-ok: screen pixels */
     if (box.height <= below) return;
     if (above > below) popup.style.top = (fixed ? Math.max(edge, at.top - 4 - Math.min(box.height, above)) : -Math.min(box.height, above) - 4) + 'px';
     popup.style.maxHeight = Math.max(above, below) + 'px';
+  }
+
+  /** a popup laid over the window moves with its button when a pane behind it scrolls; the listener goes once it is shut */
+  function follow(button, popup) {
+    if (!root.addEventListener || popup.style.position !== 'fixed') return;
+    var moved = function (event) {
+      if (popup.hidden || !popup.isConnected) return root.removeEventListener('scroll', moved, true);
+      if (!popup.contains(event.target)) place(button, popup);
+    };
+    root.addEventListener('scroll', moved, true);
   }
 
   /** open one popup on its button, the chosen item holding the keyboard; a second press shuts it */
@@ -171,6 +197,8 @@
     place(button, popup);
     var first = popup.querySelector('[data-cbtr-q]') || popup.querySelector('[aria-checked="true"]') || popup.querySelector('button');
     if (first) first.focus();
+    if (first && first.hasAttribute && first.hasAttribute('data-cbtr-q')) popup.scrollTop = 0; /* it starts at its search and first choices */
+    follow(button, popup);
   }
 
   /** a press in the box: a button opens its popup, an item picks, a chip's × removes, a press elsewhere shuts */

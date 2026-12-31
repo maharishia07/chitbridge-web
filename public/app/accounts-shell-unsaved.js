@@ -234,14 +234,9 @@ var CBUnsaved = (function () {
   function backWhen(moved, ask, staysOnPage) {
     backGuards.push({ moved: moved, ask: ask, staysOnPage: !!staysOnPage }); /* staysOnPage: Discard closes a popup, the page is not left */
   }
-  /** the question of CBConfirm keeps one history entry while it is open (cbConfirmHoldBack) and gives it back when it is answered: that popstate is no Back of the person's */
-  var lastAnswerAt = 0;
-  ['click', 'cancel', 'close'].forEach(function (name) {
-    if (typeof document !== 'undefined') document.addEventListener(name, function (event) { if (event.target && event.target.closest && event.target.closest('#cb_confirm')) lastAnswerAt = Date.now(); }, true);
-  });
   function onBackPress(event) {
     if (held.returning) { held.returning = false; event.stopImmediatePropagation(); return; } /* the put-back popstate is no Back: a page's own popstate router (the bank pages) must not repaint the screen on it either */
-    if (document.getElementById('cb_confirm') || Date.now() - lastAnswerAt < 800) return;
+    if (document.getElementById('cb_confirm')) return; /* a standing question answers its own Back; the step it takes back when answered never reaches here (cb-words.js cbSwallowOwnBack, read first) */
     var guard = held.asking ? null : backGuards.filter(function (item) { return item.moved(); })[0];
     if (!guard) return;
     held.until = Date.now() + HOLD_MS; event.stopImmediatePropagation(); /* UNS-REAL-3: this helper's listener is first on the page; the bank pages route on popstate and painted the screen behind the question, dropping the typed choice */

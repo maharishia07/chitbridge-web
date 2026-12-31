@@ -71,7 +71,7 @@
     var figures = places(page).map(function (at) {
       var cell = '<td class="num">' + root.CBDrawn.figure((line.minor || [])[at], page.currency) + '</td>';
       if (!page.compared || !at) return cell;
-      return cell + root.CBCompare.changeCell((line.columns_change_minor || [])[at], (line.columns_change_bp || [])[at], page.currency, costs, undefined, '', (line.minor || [])[at]);
+      return cell + root.CBCompare.changeCell((line.columns_change_minor || [])[at], (line.columns_change_bp || [])[at], page.currency, costs, undefined, '', (line.minor || [])[at], true);
     }).join('');
     return figures + (page.compared ? '' : plainChange(page, line, costs));
   }
@@ -134,7 +134,7 @@
 
   function draw(body, page, viewMenu) {
     root.CBDrawn.paint(body, {
-      testid: 'bsd', title: root.tx('Balance sheet'), menus: menus(page, viewMenu), pick: pick, figures: figuresHTML(page),
+      testid: 'bsd', area: 'bank', title: root.tx('Balance sheet'), menus: menus(page, viewMenu), pick: pick, figures: figuresHTML(page),
       table: headHTML(page) + '<tbody>' + SIDES.map(function (side) { return sideHTML(page, side); }).join('') +
         '<tr class="bk-tot"><td>' + root.esc(root.tx('Total liabilities and equity')) + '</td>' + cells(page, page.totals.total_liab_equity || {}, false) + '</tr></tbody>'
     });

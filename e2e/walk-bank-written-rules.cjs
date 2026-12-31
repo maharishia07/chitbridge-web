@@ -33,7 +33,8 @@ const READS = {
   '/api/books/ledger/1500': (S, range) => books.ledger('1500', 'Bank', [], Object.assign({ opening_minor: 12320000, closing_minor: 12320000 }, range)),
   '/api/books/ledger/debtors': (S, range) => books.ledger('debtors', 'Sundry debtors', [], Object.assign({ opening_minor: 0, closing_minor: 0 }, range)),
   '/api/books/bank/rail': (S, range) => Object.assign({ currency: 'INR', me: 'Fixture Shop', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: [], parties: [], may: { ask: { ok: true } } }, range),
-  '/api/books/bank/rules': (S) => ({ kept: true, rules: [], total: 0, page: 1, limit: 200, conditions_kept: S.on, conditions: S.written, posting: !!S.posting })
+  '/api/books/bank/transfers': () => ({ accounts: [{ code: '1500', name: 'Business bank account' }, { code: '1501', name: 'Savings account' }], moves: [], more: false }),
+  '/api/books/bank/rules': (S) => ({ kept: true, rules: S.learned || [],total: 0, page: 1, limit: 200, conditions_kept: S.on, conditions: S.written, posting: !!S.posting })
 };
 const answer = (S) => (r) => {
   const u = new URL(r.request().url()), p = u.pathname, write = r.request().method() !== 'GET';
@@ -41,6 +42,7 @@ const answer = (S) => (r) => {
     const body = r.request().postDataJSON() || {};
     S.sent.push(body);
     (body.conditions || []).forEach((one) => {
+      if (one.act === 'on' || one.act === 'off') { S.written = S.written.map((row) => (row.id === one.id ? Object.assign({}, row, { on: one.act === 'on' }) : row)); return; } /* switched, not gone */
       S.written = S.written.filter((row) => row.id !== one.id);
       if (one.act === 'save') S.written.push({ id: one.id, side: one.side, when: one.when, answer: one.answer, pack: one.pack, on: true, at: '2026-12-14T00:00:00Z', by_name: 'Fixture Owner' });
     });
@@ -83,6 +85,13 @@ const open = async (w, on) => {
 
 const walk = async (w) => {
   const { page } = w, S = await open(w, true);
+  /** press Save and wait for what it sends: the form first walks the new rule against the rules already there, so the page is idle before anything is sent */
+  const saveAndSent = async (state, count) => {
+    const until = state.sent.length + count;
+    await page.click('[data-testid="bkw-save"]');
+    for (let tries = 0; tries < 100 && state.sent.length < until; tries++) await page.waitForTimeout(100);
+    await settle(page);
+  };
   await w.step('R1', 'a line offers "Make a rule"; the form is filled from its words', async () => {
     await openRow(page, 0);
     await page.locator(RULE + ':visible').first().click({ timeout: 8000 });
@@ -101,16 +110,13 @@ const walk = async (w) => {
     await page.fill('[data-testid="bkw-value1"]', 'sms alert');
     await F.pick(page, 'bkw_post', { text: 'Bank charges' });
     if (await has(page, '[data-testid="bkw-tax"]')) await F.pick(page, 'bkw_tax', { at: 0 });
-    await page.click('[data-testid="bkw-save"]');
-    /* wait for the thing itself: the send, then the lines read again with it (a quiet browser is not yet a sent rule on a slow machine) */
-    for (let turn = 0; turn < 150 && !S.sent.length; turn++) await page.waitForTimeout(100);
-    await page.waitForFunction(() => (BANK_PAGE.rows || []).some((row) => /your rule/.test((row.sugg && row.sugg.why) || '')), null, { timeout: 15000 }).catch(() => {});
-    await settle(page);
+    await saveAndSent(S, 1); /* R3 waits for the lines read again with the rule */
     const rule = ((S.sent[0] || {}).conditions || [])[0] || {};
     const ok = S.sent.length === 1 && rule.act === 'save' && rule.side === 'out' && rule.when.text.length === 1 && rule.when.text[0].value === 'sms alert' && rule.answer.type === 'expense' && S.posted.length === 0;
     return { ok, saw: JSON.stringify(S.sent).slice(0, 300) + ' · entries sent ' + S.posted.length };
   });
   await w.step('R3', 'both charges now say "your rule"; the other line does not; nothing posted', async () => {
+    await page.waitForFunction(() => (BANK_PAGE.rows || []).some((row) => /your rule/.test((row.sugg && row.sugg.why) || '')), null, { timeout: 10000 }).catch(() => {}); /* the rules are read again and the lines proposed again */
     await settle(page);
     const why = await page.evaluate(() => (BANK_PAGE.rows || []).map((row) => (row.sugg && row.sugg.why) || ''));
     const byRule = why.filter((text) => /your rule "sms alert"/.test(text)).length;
@@ -222,29 +228,226 @@ const walk = async (w) => {
     const question = await asked();
     return { ok: quiet && question, saw: JSON.stringify({ quiet, question }) };
   });
-  await w.step('R9', 'the amount window of posting by itself: untouched it closes; a typed amount is asked about first', async () => {
+  const RULE_ROW = { id: 'a0000000-0000-4000-8000-000000000009', side: 'out', on: true, general: false, when: { match: 'all', text: [{ field: 'description', op: 'has', value: 'sms alert' }] }, answer: { type: 'expense', class: 'bank_charges' } };
+  const AMOUNT = '[data-testid="bkw-limit"]', UPLINE = '[data-testid="bkw-upline"]';
+  const openForm = async () => {
+    await page.goto(w.base + '/accounts.html#bankrules');
+    await page.reload();
+    await page.click('[data-testid="bkp-row"] td', { timeout: 20000 });
+    await page.click('[data-testid="bkp-change"]', { timeout: 8000 });
+    await F.pick(page, 'bkw_auto', { text: 'post it by itself' }); /* 30 Dec: the amount stands on the Then line of the rule's own form; the window is gone */
+    await page.waitForSelector(AMOUNT, { timeout: 8000 });
+    if (await has(page, '[data-testid="bkw-tax"]')) await F.pick(page, 'bkw_tax', { at: 0 }); /* the stored rule says no tax kind, and a rule is not saved without one (R6) */
+  };
+  await w.step('R9', 'the amount beside "post it by itself": a typed amount is asked about before the form is left', async () => {
     S.on = true; S.posting = true;
-    S.written = [{ id: 'a0000000-0000-4000-8000-000000000009', side: 'out', on: true, general: false, when: { match: 'all', text: [{ field: 'description', op: 'has', value: 'sms alert' }] }, answer: { type: 'expense', class: 'bank_charges' } }];
-    const openAmount = async () => {
-      await page.goto(w.base + '/accounts.html#bankrules');
-      await page.reload();
-      await page.click('[data-testid="bkp-row"] td', { timeout: 20000 }); /* 29 Dec: the press to post by itself stands in the rule's own form, beside the list */
-      await page.click('[data-testid="bkp-change"]', { timeout: 8000 });
-      await page.click('[data-testid="bkp-post-on"]', { timeout: 8000 });
-      await page.waitForSelector('[data-testid="bkp-post-limit"]', { timeout: 8000 });
-    };
-    await openAmount();
-    await page.keyboard.press('Escape'); await settle(page);
-    const quiet = !(await has(page, '#cb_confirm[open]')) && !(await page.locator('[data-testid="bkp-post-limit"]:visible').count());
-    await openAmount();
-    await page.locator('[data-testid="bkp-post-limit"]').pressSequentially('50');
+    S.written = [Object.assign({}, RULE_ROW)];
+    await openForm();
+    await page.locator(AMOUNT).pressSequentially('50');
     await page.keyboard.press('Escape');
     const question = await asked();
     if (question) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
-    const kept = await page.inputValue('[data-testid="bkp-post-limit"]').catch(() => '');
-    return { ok: quiet && question && kept === '50', saw: JSON.stringify({ quiet, question, kept }) };
+    const kept = await page.inputValue(AMOUNT).catch(() => '');
+    return { ok: question && /^50(\.00)?$/.test(kept), saw: JSON.stringify({ question, kept }) };
   });
-  if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
+  await w.step('R12', 'an existing rule opened and nothing touched: "Try this rule" is there with its examples, above the buttons', async () => {
+    S.written = [Object.assign({}, RULE_ROW, { when: { match: 'all', text: RULE_ROW.when.text, amount_to: 150000 } })]; /* an amount condition too: its box is the one money input */
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto(w.base + '/accounts.html#bankrules');
+    await page.reload();
+    await page.click('[data-testid="bkp-row"] td', { timeout: 20000 });
+    await page.click('[data-testid="bkp-change"]', { timeout: 8000 });
+    await page.waitForSelector('[data-testid="bkw-try-row"]', { timeout: 8000 }).catch(() => {});
+    await settle(page);
+    const rows = await page.locator('[data-testid="bkw-try-row"]:visible').count();
+    const top = ((await page.locator('#bkw_try').boundingBox()) || {}).y, foot = ((await page.locator('[data-testid="bkw-save"]').boundingBox()) || {}).y;
+    await page.screenshot({ path: 'e2e/rule-post-try-768.png' });
+    await page.setViewportSize({ width: 1366, height: 900 });
+    return { ok: rows > 0 && top < foot, saw: JSON.stringify({ rows, top, foot }) };
+  });
+  await w.step('R11', 'no amount: Save answers under the box and sends nothing; an amount is tidied, the line follows it and one press saves the rule and switches it on', async () => {
+    S.written = [Object.assign({}, RULE_ROW)];
+    await openForm();
+    const before = S.sent.length;
+    await page.click('[data-testid="bkw-save"]');
+    await settle(page);
+    const refused = tidy(await page.locator(UPLINE).innerText()), held = S.sent.length === before;
+    await page.fill(AMOUNT, '1000');
+    const line = tidy(await page.locator(UPLINE).innerText());
+    await page.locator(AMOUNT).blur();
+    const shown = await page.inputValue(AMOUNT);
+    for (const [width, height] of [[1366, 900], [1600, 900], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await settle(page);
+      await page.locator(UPLINE).scrollIntoViewIfNeeded().catch(() => {});
+      await page.screenshot({ path: 'e2e/rule-post-' + width + '.png' });
+    }
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await saveAndSent(S, 2);
+    const acts = S.sent.slice(before).map((body) => ((body.conditions || [])[0] || {}));
+    const ok = held && /Type the highest amount/.test(refused) && /1,000\.00 it posts by itself\. Above that, it waits for you\./.test(line) && shown === '1,000.00' &&
+      acts.map((one) => one.act).join() === 'save,post_on' && acts[1].limit_minor === 100000;
+    return { ok, saw: JSON.stringify({ refused, line, shown, acts: acts.map((one) => [one.act, one.limit_minor]) }) };
+  });
+  /* 30 Dec, rows 32 to 35 of the walk: the pane follows the list, every line has "Try", the head and the presses stand still, and "Try this rule" is always there */
+  const written = (n, word, extra) => Object.assign({}, RULE_ROW, { id: 'a0000000-0000-4000-8000-00000000000' + n, when: { match: 'all', text: [{ field: 'description', op: 'has', value: word }] } }, extra);
+  const A = written(1, 'sms alert'), B = written(2, 'harbour insurance'), EVERY = written(3, 'bank fee', { general: true });
+  const LEARNED = { side: 'out', key: 'paper plus', on: true, at: '2026-12-10T00:00:00Z', by_name: 'Fixture Owner', answer: { type: 'expense', class: 'rent', paid_from: 'bank', tax_kind: 'nil' } };
+  const LINE = (id) => 'tr[data-id="' + id + '"]', WORDS = '[data-testid="bkw-value1"]', PANE = '#bkp_side:visible';
+  const rulesPage = async () => {
+    S.written = [A, B, EVERY].map((one) => Object.assign({}, one)); S.learned = [LEARNED]; S.posting = true;
+    await page.setViewportSize({ width: 1536, height: 730 });
+    await page.goto(w.base + '/accounts.html#bankrules');
+    await page.reload();
+    await page.waitForSelector(LINE(A.id), { timeout: 20000 });
+  };
+  const press = async (id) => { await page.click(LINE(id) + ' td:first-child'); await settle(page); };
+  const change = async (id) => { if (!(await page.locator(LINE(id) + '.cbo-head').count())) await press(id);await page.click('[data-testid="bkp-change"]'); await page.waitForSelector(WORDS, { timeout: 8000 }); await settle(page); };
+  const inForm = () => page.inputValue(WORDS, { timeout: 1000 }).catch(() => '');
+  const marked = () => page.evaluate(() => { const line = document.querySelector('#bk_body .cbpt-list tr.cbo-head'); return line ? line.dataset.id : ''; });
+  const shownPane = () => page.locator(PANE).count();
+
+  await w.step('R13', '"+ New rule" shows "Try this rule" before anything is written, saying what it waits for', async () => {
+    await rulesPage();
+    await page.click('[data-testid="bkp-new"]');
+    await page.waitForSelector('[data-testid="bkw-window"]', { timeout: 8000 });
+    await settle(page);
+    const shown = await page.locator('#bkw_try:visible').count(), said = tidy(await page.locator('[data-testid="bkw-try-none"]').innerText().catch(() => ''));
+    return { ok: shown === 1 && said === 'Write a condition first.', saw: JSON.stringify({ shown, said }) };
+  });
+  await w.step('R14', 'every line has "Try", and each opens its own rule with the cursor in "Your own line"', async () => {
+    await rulesPage();
+    const lines = await page.locator('#bk_body .cbpt-list tr[data-id]').count(), buttons = await page.locator('[data-testid="bkp-try"]').count();
+    const saw = [];
+    for (let at = 0; at < buttons; at++) {
+      const button = page.locator('[data-testid="bkp-try"]').nth(at), id = await button.getAttribute('data-of'), label = await button.getAttribute('aria-label');
+      await button.click();
+      await page.waitForSelector('[data-testid="bkw-try-row"]', { timeout: 8000 }).catch(() => {});
+      await settle(page);
+      const rows = tidy(await page.locator('#bkw_try').innerText().catch(() => ''));
+      const cursor = await page.evaluate(() => (document.activeElement || {}).id);
+      const own = [A, B, EVERY].filter((one) => one.id === id)[0], word = own ? own.when.text[0].value : LEARNED.key;
+      saw.push({ word, label: /^Try /.test(label || '') && label.includes(word), rows: rows.includes(word), cursor: cursor === 'bkw_try_words', marked: (await marked()) === id });
+    }
+    const bad = saw.filter((one) => !(one.label && one.rows && one.cursor && one.marked));
+    return { ok: lines === 4 && buttons === lines && !bad.length, saw: JSON.stringify({ lines, buttons, bad }) };
+  });
+  await w.step('R18', '"Try" stands in one column, the stripes keep their order with a line open, and the list on a phone', async () => {
+    await rulesPage();
+    const columns = () => page.locator('[data-testid="bkp-try"]').evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().right)));
+    const stripes = () => page.locator('#bk_body .cbpt-list tr[data-id]').evaluateAll((all) => all.map((one) => (one.classList.contains('z') ? 1 : 0)).join(''));
+    const at = await columns(), before = await stripes();
+    await press(A.id);
+    const open = await stripes();
+    await page.screenshot({ path: 'e2e/rule-list-1536.png' });
+    await press(A.id);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await settle(page);
+    const phone = await page.locator('#bk_body .cbpt-list [data-testid="bkp-switch"], [data-testid="bkp-try"]').evaluateAll((all) => all.filter((one) => { const box = one.getBoundingClientRect(); return box.width > 0 && box.right <= window.innerWidth - 8; }).length);
+    await page.screenshot({ path: 'e2e/rule-list-390.png', fullPage: true });
+    const got = { one: new Set(at).size === 1, before: before === '0101', open: open === '0101', phone: phone === 7 };
+    return { ok: Object.values(got).every(Boolean), saw: JSON.stringify(Object.assign(got, { at })) };
+  });
+  await w.step('R19', 'Transfers, one side found: one sentence on top, the list names the missing side, and every press does something', async () => {
+    await page.setViewportSize({ width: 1536, height: 730 });
+    await page.goto(w.base + '/accounts.html#banktransfers');
+    await page.reload();
+    await page.waitForSelector('[data-testid="bxt-list"], .cbpt-list .pe-note', { timeout: 20000 });
+    await settle(page);
+    const half = () => page.evaluate(() => {
+      TRANSFERS_SCREEN.covered = [{ id: 'f1', account_id: 'a1', code: '1500', from: '2026-12-01', to: '2026-12-18' }];
+      TRANSFERS_SCREEN.rows = CBBankTransfersPair.rows({ currency: 'INR', namedIn: () => '1500', accounts: [{ code: '1500', lines: [] }, { code: '1501', lines: [{ ref: 'bank:t-1', date: '2026-12-08', amount_minor: 25000, out: false, words: 'transfer' }] }] });
+      TRANSFERS_SCREEN.tab = 'all';
+      bxtDraw();
+    });
+    const row = '[data-testid="bxt-row"]';
+    await half();
+    const stands = tidy(await page.locator(row).first().innerText());
+    await page.click(row + ' td:nth-child(3)');
+    await settle(page);
+    const said = tidy(await page.locator('[data-testid="bxt-is"]').innerText().catch(() => ''));
+    const presses = tidy((await page.locator('.cbo-body [data-press]').allInnerTexts()).join(' | '));
+    await page.screenshot({ path: 'e2e/transfer-half-730.png' });
+    await page.click('[data-testid="bxt-open-statement"]');
+    await settle(page);
+    const looked = await page.evaluate(() => location.hash);
+    await page.goto(w.base + '/accounts.html#banktransfers');
+    await page.waitForSelector('[data-testid="bxt-list"], .cbpt-list .pe-note', { timeout: 20000 });
+    await settle(page);
+    await half();
+    await page.click(row + ' td:nth-child(3)');
+    const sentBefore = w.errs.length;
+    const [marks] = await Promise.all([page.waitForRequest((r) => r.method() === 'POST' && /bank\/marks/.test(r.url()), { timeout: 8000 }).catch(() => null), page.click('[data-testid="bxt-not"]')]);
+    const got = { stands: stands.includes('Not found in Business bank account'), said: /came into Savings account on .*\. We cannot find it leaving Business bank account\./.test(said),
+      presses: presses === 'Look in the Business bank account statement | Not between my accounts', looked: looked.indexOf('#bank-one/1500/2026-12') === 0, refused: !!marks && w.errs.length === sentBefore };
+    return { ok: Object.values(got).every(Boolean), saw: JSON.stringify(Object.assign(got, { stands, said, presses, looked })) };
+  });
+  await w.step('R15', 'the form follows the line pressed; typed words are asked about first and "Stay" keeps line and form together', async () => {
+    await rulesPage();
+    await change(A.id);
+    await press(B.id);
+    const follows = (await inForm()) === 'harbour insurance' && (await marked()) === B.id;
+    await page.locator(WORDS).fill('harbour insurance x');
+    await press(A.id);
+    const question = await asked();
+    if (question) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
+    await settle(page);
+    const stayed = (await inForm()) === 'harbour insurance x' && (await marked()) === B.id;
+    await rulesPage();
+    await page.click('[data-testid="bkp-new"]');
+    await settle(page);
+    await press(A.id);
+    const fromNew = (await inForm()) === 'sms alert' && (await marked()) === A.id;
+    await press(A.id);
+    const sameShuts = (await shownPane()) === 0 && (await marked()) === '';
+    await change(A.id);
+    await page.click('tr[data-at] td:first-child');
+    await settle(page);
+    const noForm = (await shownPane()) === 0;
+    await change(A.id);
+    await page.click(LINE(A.id) + ' [data-act="switch"]', { timeout: 5000 });
+    await settle(page);
+    await page.waitForTimeout(1500);
+    const after = { form: await inForm(), line: await marked(), pane: await shownPane() };
+    const switched = after.form === 'sms alert' && after.line === A.id;
+    const got = { follows, question, stayed, fromNew, sameShuts, noForm, switched };
+    return { ok: Object.values(got).every(Boolean), saw: JSON.stringify(Object.assign(got, { after })) };
+  });
+  await w.step('R16', 'head and presses stand still while the middle scrolls; Delete, Cancel, Save in that order; trying a rule is no change to it', async () => {
+    await rulesPage();
+    await change(A.id);
+    const at = async (sel) => (await page.locator(sel).first().boundingBox()) || { x: -1, y: -1, height: 0 };
+    const head = await at('[data-testid="bkp-shut"]'), foot = await at('[data-testid="bkw-save"]');
+    await page.screenshot({ path: 'e2e/rule-pane-730.png' });
+    await page.evaluate(() => { const body = document.querySelector('.cbpt-pane-body'); body.scrollTop = body.scrollHeight; });
+    await settle(page);
+    const headAfter = await at('[data-testid="bkp-shut"]'), footAfter = await at('[data-testid="bkw-save"]');
+    await page.screenshot({ path: 'e2e/rule-pane-730-end.png' });
+    const still = head.y === headAfter.y && foot.y === footAfter.y && head.y >= 0 && footAfter.y + footAfter.height <= 730;
+    const order = (await at('[data-testid="bkp-forget"]')).x < (await at('[data-testid="bkp-cancel"]')).x && (await at('[data-testid="bkp-cancel"]')).x < footAfter.x;
+    await page.locator('[data-testid="bkw-try-words"]').fill('sms alert 100');
+    await page.click('[data-testid="bkp-cancel"]');
+    await settle(page);
+    const tried = !(await has(page, '#cb_confirm[open]')) && (await shownPane()) === 0;
+    await change(A.id).catch(() => {});
+    await page.locator(WORDS).fill('sms alert z');
+    await page.click('[data-testid="bkp-cancel"]');
+    const question = await asked();
+    if (question) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
+    const got = { still, order, tried, question };
+    return { ok: Object.values(got).every(Boolean), saw: JSON.stringify(Object.assign(got, { head: [head.y, headAfter.y], foot: [foot.y, footAfter.y] })) };
+  });
+  await w.step('R17', 'the window a bank line opens: its Cancel asks before typed words are lost', async () => {
+    S.written = []; S.learned = [];
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await openRuleWindow();
+    await page.locator(WORDS).pressSequentially(' paper');
+    await page.click('#acc_sheet .mfoot button:has-text("Cancel")');
+    const question = await asked();
+    if (question) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
+    return { ok: question && (await has(page, '#acc_sheet[open] ' + WORDS)), saw: JSON.stringify({ question }) };
+  });
+  if (w.errs.length) w.note('T99','page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
 };
 walk.opts = { viewport: { width: 1366, height: 900 } };
 W.run('bank-written-rules', walk);

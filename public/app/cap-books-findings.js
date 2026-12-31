@@ -113,7 +113,7 @@ function ovFindGoDues(kind) {
   var page = ovFindBillsPage(), side = page === 'payables' ? 'pay' : null;
   location.hash = '#' + page;
   if (typeof placeOn === 'function' && placeOn('duesrow')) { /* the one-line Dues page narrows by its own Filter, not by a chip */
-    return ovFindWhen(function () { return document.querySelector('[data-testid="duesrow-filter"]'); }, function (select) { select.value = kind; select.dispatchEvent(new Event('change', { bubbles: true })); }, 0);
+    return ovFindWhen(function () { return document.querySelector('[data-testid="duesrow-filter-' + kind + '"]'); }, function (choice) { choice.click(); }, 0); /* the top line's Filter: its own choice pressed */
   }
   var chipNow = function () {
     if (BK.duesSide !== side) return null;
@@ -130,10 +130,11 @@ function ovFindGoBank(words) {
   location.hash = '#bank';
   ovFindWhen(function () {
     if (document.getElementById('ov_main') || typeof bankHubOpen !== 'function' || !bkhAccountByCode(account.code)) return null; /* the Bank page is not on yet */
+    if (typeof bnoOpenFromList === 'function' && bnoOpenFromList(account.code)) return 'one-screen'; /* that page is the answer: there are no groups to wait for */
     if (String(BANK_HUB.acct) !== String(account.code) || BANK_HUB.tab !== 'needs') bankHubOpen(account.code, 'needs', ''); /* again if the Bank's own first paint put it back to the cards */
     return document.querySelector('[data-testid="bank-groups"]');
-  }, function () {
-    if (!words) return;
+  }, function (found) {
+    if (!words || found === 'one-screen') return;
     if (GROUP_BOARD.view !== 'payee') bgbView('payee');
     bgwOpen(words);
     ovFindWhen(function () { return document.querySelector('[data-testid="bank-group-show"][data-show="suspicious"]'); }, function (filter) { filter.click(); }, 0);

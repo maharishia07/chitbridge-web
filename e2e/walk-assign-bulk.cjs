@@ -95,6 +95,7 @@ async function open(browser, base, api, vp, theme, who) {
     const send = (status, body) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
     if (u.pathname === '/api/entities/me') return send(200, { entity: { display_name: 'Coastal Accounting Advisers', currency_code: 'AUD' } });
     if (u.pathname === '/api/books-grants/practice') return send(200, api.practice());
+    if (u.pathname === '/api/network-offers') return send(200, C.example('GET /api/network-offers')); /* the Network page reads it before it paints */
     if (u.pathname === '/api/actors' && req.method() === 'GET') return send(200, { suggested: BEN.actor_id, actors: [{ ...ANNA, open_load: 4 }, { ...BEN, open_load: 2, suggested: true }, CARA], total: 3, page: 1, limit: 100, summary: {} });
     if (u.pathname === '/api/chits/assign-bulk') { const body = JSON.parse(req.postData() || '{}'); api.calls.push({ path: u.pathname, body }); const a = api.assignBulk(body); return send(a.status, a.body); }
     if (u.pathname === '/api/chits/jobs/open') { const body = JSON.parse(req.postData() || '{}'); api.calls.push({ path: u.pathname, body }); const a = api.openJobs(body); return send(a.status, a.body); }
@@ -103,7 +104,7 @@ async function open(browser, base, api, vp, theme, who) {
   const page = await ctx.newPage();
   page.__threw = [];
   page.on('pageerror', (e) => page.__threw.push(e.message));
-  await page.goto(base + '/');
+  await page.goto(base + '/network.html#work');
   await page.waitForSelector('[data-testid^="practice-row-"]', { timeout: 30000 }).catch(() => {});
   await pause(600);
   return { ctx, page };

@@ -131,6 +131,13 @@ async function bankOverlapApply(parsed, name) {
   boPage().overlapWords = done.words;
   if (done.words) boPage().parsed = done.parsed;
 }
+/** a line a person said is not a transfer is not hinted again; its ref may be made with the account's code or its id, as the Transfers page makes it */
+function bankHintRefused(lines, at) {
+  const kept = (typeof bankStoreState !== 'undefined' && bankStoreState.notTransfer) || [], engine = typeof bkshEngine === 'function' ? bkshEngine() : null;
+  const account = (boPage().accts || []).filter((item) => String(item.code) === String(boPage().acct))[0];
+  if (!kept.length || !engine || !account) return false;
+  return [account.code, account.account_id].some((key) => { const ref = engine.project.refsOf(lines, String(key), lines)[at]; return kept.some((pair) => pair.indexOf(ref) >= 0); });
+}
 /** the band's transfer hint for the lines on the page: this page's accounts with the last four digits the device holds for each */
-const bankTransferHints = (parsed) => boTransferHints(parsed.lines, (boPage().accts || []).map((item) => ({ code: item.code, name: item.name, last4: String((bkbLoad('acctdetails:' + item.code, {}) || {}).last4 || '') })), boPage().acct); /* sum-ok: a storage key, no money */
+const bankTransferHints = (parsed) => boTransferHints(parsed.lines, (boPage().accts || []).map((item) => ({ code: item.code, name: item.name, last4: String((bkbLoad('acctdetails:' + item.code, {}) || {}).last4 || '') })), boPage().acct).filter((hint) => !bankHintRefused(parsed.lines, hint.i)); /* sum-ok: a storage key, no money */
 if (typeof module !== 'undefined') module.exports = { boNewOnly, boEarlierFiles, boWords, boApply, boTransferHints };

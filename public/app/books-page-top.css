@@ -1,6 +1,11 @@
 /* app/books-page-top.css — the one top of a list page (CBPageTop, BKS053) and its list. Theme tokens only. */
 body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4px }
 @media (min-width: 901px) { .main:has(#bk_body .cbpt) { overflow: hidden } body:has(#bk_body .cbpt) .titlebar h1 { font-size: 24px } }
+/* ONE LEFT AND ONE RIGHT EDGE: the title row keeps the content's own side padding. Only the Ledgers frame (body.lg-on: Ledgers, Day book) has none, its cards stand 14px in, so there the title row does too */
+@media (min-width: 761px) { body.lg-on:has(.lgd-head):not(:has(#bk_body > .bkd)) .titlebar { padding-inline: 14px }
+.titlebar:has(.lgd-head) #title_act:empty { display: none } }
+/* the page's title slot keeps 44px free at its end for the floating large-view arrow; this line has its own, so it reaches the list's right edge */
+.titlebar .title-more:has(> .lgd-head) { margin-inline-end: 0 }
 .cbpt { display: flex; flex-direction: column; min-height: 0 }
 .cbpt-figs { display: flex; flex-wrap: wrap; gap: 6px; flex: none; margin: 0 0 8px }
 #bk_body .cbpt-fig { display: flex; flex-direction: column; align-items: flex-start; height: auto; min-height: 0; padding: 4px 14px 6px; border: 1px solid transparent; border-radius: 10px; background: none; color: inherit; font-weight: 400; cursor: pointer }
@@ -11,6 +16,13 @@ body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4p
 .cbpt-list { flex: 1; min-width: 0; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px }
 .cbpt-side { width: 500px; max-width: 60%; flex: none; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 8px 12px 0; font-size: 14px }
 .cbpt-side[hidden] { display: none }
+/* CBPageTop.pane: its head and its presses stand still, only the middle scrolls (one rule for every page of this frame) */
+@media (min-width: 901px) {
+  .cbpt-side:not([hidden]):has(> .cbpt-pane) { display: flex; flex-direction: column; overflow: hidden }
+  .cbpt-side > .cbpt-pane { display: flex; flex-direction: column; flex: 1; min-height: 0 }
+  .cbpt-pane-head, .cbpt-pane-foot { flex: none }
+  .cbpt-pane-body { flex: 1; min-height: 0; overflow: auto }
+}
 .cbpt-tb { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 15px }
 .cbpt-tb th { position: sticky; top: 0; z-index: 1; background: var(--card); text-align: start; font-size: 13px; font-weight: 600; color: var(--grey); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap }
 .cbpt-tb td { padding: 8px 12px; vertical-align: middle }
@@ -20,7 +32,7 @@ body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4p
 .cbpt-tb tr.off > td { color: var(--grey) }
 .cbpt-soft { color: var(--grey) }
 .cbpt-good { color: var(--ok, #1f7a4d); font-weight: 600 }
-.cbpt-warn { color: var(--amber, #9a5b00); font-weight: 600 }
+.cbpt-warn { color: var(--amber-i, #7a5205); font-weight: 600 } /* the warning TEXT colour: 4.5:1 and more on cream, the theme's own in dark */
 .cbpt-act { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px }
 .cbpt-gwt p { margin: 0 0 4px; display: flex; gap: 6px }
 .cbpt-gwt p > b { flex: none; min-width: 58px }
@@ -29,8 +41,9 @@ body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4p
 @media (max-width: 900px) { .cbpt-main { flex-direction: column } .cbpt-side { width: auto; max-width: none; order: -1 } .cbpt-list { overflow: visible } .cbpt-two { grid-template-columns: 1fr } }
 /* the form open beside the list: two columns and the switch are enough */
 .cbpt-main:has(> .cbpt-side:not([hidden])) .cbpt-tb { table-layout: fixed; font-size: 14px }
-.cbpt-main:has(> .cbpt-side:not([hidden])) .cbpt-tb :is(td, th):nth-child(3) { display: none }
-.cbpt-main:has(> .cbpt-side:not([hidden])) .cbpt-tb td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+/* the third column gives up its room and stays a column: removed, the opened row's colspan made a column of nothing beside the list */
+.cbpt-main:has(> .cbpt-side:not([hidden])) .cbpt-tb :is(td, th):nth-child(3) { width: 0; padding-inline: 0; font-size: 0; overflow: hidden }
+.cbpt-main:has(> .cbpt-side:not([hidden])) .cbpt-tb td:not([colspan]) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .lgd-head .act[hidden] { display: none }
 .cbpt-notes { padding: 6px 12px 0; font-size: 13px }
 .cbpt-notes p { margin: 0 }

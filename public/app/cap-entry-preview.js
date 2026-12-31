@@ -89,6 +89,7 @@ function enBody() {
     previewBody.lines = EN.lines.map(function (item) {
       var journalLine = { code: item.code };
       journalLine[item.side === 'cr' ? 'cr_minor' : 'dr_minor'] = bkMoneyMinor(item.amt);
+      if (item.note && item.note.trim()) journalLine.note = item.note.trim();
       return journalLine;
     });
   else if (EN.items.length) previewBody.lines = enItemsBody(); /* R106: the item lines, as typed */

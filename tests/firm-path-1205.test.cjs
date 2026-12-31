@@ -67,8 +67,9 @@ function loaded() {
   const html = read('index.html'), dir = path.join(root, 'public', 'app');
   const missing = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).filter((f) => /CALLED BY[^\n]*index\.html \(script tag/.test(read('public', 'app', f).slice(0, 4000))).filter((f) => !html.includes('/app/' + f));
   assert.deepStrictEqual(missing, [], 'modules that say index.html loads them but it does not: ' + missing.join(', '));
-  assert(html.indexOf('/app/books-practice-mine.js') > 0 && html.indexOf('/app/books-practice-mine.js') < html.indexOf('/app/books-practice.js'), 'mine.js is loaded before books-practice.js');
-  assert(html.indexOf('/app/books-grant-asks.js') > 0 && html.indexOf('/app/books-grant-asks.js') < html.indexOf('/app/books-practice-mine.js'), 'the Requests view helper is loaded before the Home strip');
+  const net = require('../e2e/lib/page-text.cjs').pageText('network.html'); /* requirement 23 (30 Dec): the client list moved from Home to the Network page */
+  assert(net.indexOf('/app/books-practice-mine.js') > 0 && net.indexOf('/app/books-practice-mine.js') < net.indexOf('/app/books-practice.js'), 'mine.js is loaded before books-practice.js');
+  assert(net.indexOf('/app/books-grant-asks.js') > 0 && net.indexOf('/app/books-grant-asks.js') < net.indexOf('/app/books-practice-mine.js'), 'the Requests view helper is loaded before the Home strip');
   assert(/answerText\.netApprove/.test(read('public', 'app', 'books-practice-mine.js')) && !/They are told you did not accept/.test(read('public', 'app', 'books-practice-mine.js')), 'the strip reads the Requests view words, none of its own');
   pass('index.html loads every module that names it as its caller, books-practice-mine.js before books-practice.js');
   const practice = read('public', 'app', 'books-practice.js');

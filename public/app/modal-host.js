@@ -2,7 +2,7 @@
  * modal-host.js — the popup shell for a page that has no app.html: modal(html, wide, opt) and closeModal(), so ui.dialog (CMP002, public/app/ui.js) opens in place on Home.
  *
  * OWNS      the #modalhost element, the dim backdrop, the corner X (.mx) and Esc / backdrop press to close · the shell's look (theme tokens only)
- * CALLED BY index.html (Home) before assign-bar.js; ui.dialog calls modal() and closeModal() as globals. A page that already defines modal() (app.html) does not load this file, and a second definition is never made.
+ * CALLED BY network.html (before assign-bar.js); ui.dialog calls modal() and closeModal() as globals. A page that already defines modal() (app.html) does not load this file, and a second definition is never made.
  * FLOW      ui.dialog → modal(html) → #modalhost.innerHTML → press X / Esc / the backdrop → closeModal() → focus returns to the control that opened it
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/popup
  */

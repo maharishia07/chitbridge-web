@@ -20,6 +20,9 @@
 .bk-scroll .bkd-list thead th { background-image: none }
 #bk_body .bkd-list tr.bkd-lossrow td { color: var(--red, #8f3a12); background: var(--zebra, color-mix(in srgb, var(--red, #8f3a12) 8%, var(--card, #FFFFFF))) }
 #bk_body .bkd-list button.bkd-tag { border: 0; border-radius: 7px; padding: 1px 7px; margin-inline-start: 8px; min-height: 20px; background: var(--amber-t, #fbeed0); color: var(--lgd-tag-ink, #7a5200); font-size: 12px; font-weight: 500; cursor: pointer }
+/* a sign-off with nothing to show: a small quiet line under the account, in the row's own letter size */
+#bk_body .bkd-list button.bkd-signed { display: block; border: 0; background: none; padding: 0; min-height: 20px; font: inherit; font-weight: 400; text-align: start; color: var(--muted, #6f6450); cursor: pointer }
+#bk_body .bkd-list button.bkd-signed:hover, #bk_body .bkd-list button.bkd-signed:focus-visible { text-decoration: underline; color: var(--accent, #1f5f5b) }
 :root { --lgd-tag-ink: #7a5200 }
 /* Compare as this page shows it: the stepper's presses are the page's own, the chosen part is green (the older view keeps today's panel) */
 [data-testid=bkd-row-left] .cmp-step button { border: 1px solid var(--line-3, #d8ccb0); border-radius: 8px; background: var(--card, #fffdf8); color: inherit; cursor: pointer }

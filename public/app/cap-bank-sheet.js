@@ -61,7 +61,7 @@ async function bkshAddOwnAccount(name) {
 /** true / false as the shop said, null when it did not say (SET-49: unknown is not false, nothing is claimed on it); 'unread' when the read failed: the sheet then ASKS the tax kind and says so, so a registered shop's charge is never posted untaxed by a failed read */
 async function bkshRegistered() {
   try {
-    const answer = (await api('countrySetup')) || {}; await CBBankPlace.warm(api) /* the shop's own state, read at every open: the engine splits India's money-in tax by it */; BKSH.gstBasis = (answer.asked || {}).basis; BKSH.inputCredit = CBTaxReg.creditOf(answer); /* FIN-116b: the server's own word (tax.input_credit), read by the one CBTaxReg helper */ /* W-11: the SAME read carries the shop's stored cash-or-accrual answer */
+    const answer = (await api('countrySetup')) || {}; await CBBankPlace.warm(api) /* the shop's own state, read at every open: the engine splits India's money-in tax by it */; BKSH.gstBasis = (answer.asked || {}).basis; BKSH.inputCredit = CBTaxReg.creditOf(answer); BKSH.registeredOn = (answer.tax || {}).registered_on || undefined; /* FIN-116b: the server's own word (tax.input_credit), read by the one CBTaxReg helper */ /* W-11: the SAME read carries the shop's stored cash-or-accrual answer */
     return answer.tax && typeof answer.tax.registered === 'boolean' ? answer.tax.registered : null;
   } catch (failure) {
     bkQuiet('bank-sheet-registration', failure); BKSH.inputCredit = null;
@@ -80,8 +80,10 @@ function bkshModeOf(body) {
 }
 /** FIN-116: a shop that SAID it is not registered claims no tax credit on a charge (the engine reads input_credit:false); registered, unknown or unread passes nothing, so the engine's own default stands */
 function bkshInputCredit() {
-  return BKSH.inputCredit === true ? {} : { input_credit: false }; /* only the server's true claims; false, absent, unread: no credit, and the sheet's first words say so */
+  return BKSH.inputCredit === true ? (BKSH.registeredOn ? { registered_on: BKSH.registeredOn } : {}) : { input_credit: false }; /* only the server's true claims; false, absent, unread: no credit, and the sheet's first words say so */
 }
+/** the answers this seat may not give (a sale with no invoice, the owner's money): the one firm rule of cap-bank-post.js, handed to the engine's list */
+const bkshRefusedOpt = () => ({ refused: CBBankPost.firmRefusal(bkshSignedIn(), 'walkin_day') ? ['sale', 'owner_capital'] : [] });
 /** the registration answer the preview takes: an unread answer asks each charge its tax kind (true), a said answer stands, unknown stays unknown */
 function bkshTaxRegisteredFor(answer) {
   return answer === true || answer === 'unread' ? true : answer;
@@ -192,7 +194,7 @@ function bkshController() {
     pairing: bkshPairing,
     loans: () => bkshBook().loans || [] /* GET /books/loans: the picker of a loan instalment line */,
     loanNeed: CBBankPost.loanNeed /* the ONE test of what a loan line still lacks (cap-bank-post.js): the sheet and the press read the same */,
-    suggestOpts: Object.defineProperty(Object.defineProperty(Object.defineProperty(Object.defineProperty({ country, bank_sales: true /* B2: a credit from an existing customer with no open invoice is proposed as a sale */, ...bkshInputCredit(), ...bkshGstBasisOpt(), ...CBBankPlace.shopOpt(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkaRulesBeside(bkbRules()), bank_account: bkwAccount(), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, }, 'open_items', { enumerable: true, get: bkbOpenItems } /* FW3-01c: read per answer, so an Add that moved the books (bankRun reads the rail again) never leaves a paid invoice on offer */), 'own_accounts', { enumerable: true, get: bkshOwnAccounts }), 'statement_account', { enumerable: true, get: bkshStatementOwn }), 'card_sales', { enumerable: true, get: bkshCardSales }) /* read per answer: an account added in this sheet is on the list at once */,
+    suggestOpts: Object.defineProperty(Object.defineProperty(Object.defineProperty(Object.defineProperty({ country, bank_sales: true /* B2: a credit from an existing customer with no open invoice is proposed as a sale */, ...bkshInputCredit(), ...bkshGstBasisOpt(), ...bkshRefusedOpt(), ...CBBankPlace.shopOpt(), lodged_bas: bkshBook().lodged || [] /* GET /books/gst/lodged: a tax payment that equals a lodged net is proposed as GST (engine reads net_minor) */, learned: bkaRulesBeside(bkbRules()), bank_account: bkwAccount(), parties: bkshParties(), receipts: bkshBook().receipts || [] /* the cleared receipts a returned cheque can reverse (cap-bank.js bankReceipts) */, }, 'open_items', { enumerable: true, get: bkbOpenItems } /* FW3-01c: read per answer, so an Add that moved the books (bankRun reads the rail again) never leaves a paid invoice on offer */), 'own_accounts', { enumerable: true, get: bkshOwnAccounts }), 'statement_account', { enumerable: true, get: bkshStatementOwn }), 'card_sales', { enumerable: true, get: bkshCardSales }) /* read per answer: an account added in this sheet is on the list at once */,
     parseOpts: { country, currency: bkshBook().stmtCur || undefined, preset: bkshBook().preset || undefined }
   });
 }

@@ -5,7 +5,7 @@
  * OWNER     cb-finance
  * RISK      personal-data (holds the answered client list for the one sign-in that asked)
  * OWNS      the list's address · the request sent as this file is read, before the rest of the page · one early read of the list, kept for the sign-in that asked it
- * CALLED BY index.html (loaded after books-form.js and books-practice-bank.js, ahead of the page's other files) · books-practice.js (through root.CBPracticeKit)
+ * CALLED BY network.html (script tag, just before books-practice.js, after books-practice-bank.js) · books-practice.js (through root.CBPracticeKit)
  * FLOW      this file, while the document is loading: sendNow() → the request is on its way · books-practice.js read(): sentFor(url, token) takes that answer, once, or asks itself
  * CARD      23-speed/first-open
  *

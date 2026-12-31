@@ -26,9 +26,14 @@
 
   /** who the entry was: the party, else the bank's or the writer's own words, else its own word. A reversal is named after the entry it reverses, when that entry is held. */
   function name(entry) {
+    return nameAmong(entry, entries());
+  }
+
+  /** the same name among any list of entries (the Analytics window reads its own) */
+  function nameAmong(entry, held) {
     if (entry.reverses_entry_id) {
-      var first = entries().filter(function (one) { return one.entry_id === entry.reverses_entry_id; })[0];
-      if (first) return root.txf('{name}, reversal', { name: name(first) });
+      var first = held.filter(function (one) { return one.entry_id === entry.reverses_entry_id; })[0];
+      if (first) return root.txf('{name}, reversal', { name: nameAmong(first, held) });
     }
     var said = root.bkDvParty(entry) || (entry.no_narration ? '' : root.dayBookBankWords(entry.narration));
     return said || root.dayBookRowParts(entry).head;
@@ -168,6 +173,7 @@
       id: 'dbd', pick: pickHead, large: root.tx('Day book'),
       menus: [root.CBDrawnPeriod.menu(root.BK.dbp, page.range, 'dbd')], menusRight: [viewMenu(), downloadMenu()],
       find: { said: words, words: words, typed: searchTyped },
+      analytics: function () { return { area: 'daybook', from: page.range.from, to: page.range.to }; },
       add: root.bkReadOnlySeat() ? null : { words: root.tx('+ Entry'), testid: 'dbd-entry', press: function () { root.enOpen({ after: reload }); } }
     });
   }
@@ -288,5 +294,6 @@
     }
   }
 
+  root.CBDaybookName = nameAmong;
   root.CBViewDoor.register('daybook', paint);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -95,7 +95,7 @@ function enCss() {
     '#entrysheet label.en-f{display:block;margin:0 0 12px;font-weight:600}#entrysheet label.en-f>span{display:block;margin-bottom:4px;color:var(--grey,#494F56);font-size:var(--fs-1,11px)}' +
     '#entrysheet .en-f input,#entrysheet .en-f select,#entrysheet .en-ln input,#entrysheet .en-ln select{width:100%;box-sizing:border-box;min-height:44px;padding:0 10px;border:1px solid var(--line,#E7E2D8);border-radius:9px;background:var(--card,#fff);color:inherit;font:inherit}' +
     '#entrysheet .en-ln{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,164px) minmax(0,164px) 44px;gap:6px;margin-bottom:8px}#entrysheet .en-ln:not(.en-item) .mi{padding:0 8px;gap:4px;min-width:0}#entrysheet .en-ln:not(.en-item) .mi input.mi-in{flex:1 1 auto;width:100%}#entrysheet .en-sides{display:contents}#entrysheet .en-head{margin-bottom:2px;font-size:var(--fs-1,13px)}@media (max-width:520px){#entrysheet .en-ln:not(.en-item){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}#entrysheet .en-ln:not(.en-item)>:first-child{grid-column:1/-1}}' +
-    '#entrysheet .en-ln.en-item{grid-template-columns:minmax(0,1.5fr) 64px minmax(0,104px) 64px 44px}@media (max-width:420px){#entrysheet .en-ln.en-item{grid-template-columns:minmax(0,1fr) 56px 84px 56px 44px}}' /* R106: item lines — item · qty · rate difference · tax % · remove */ +
+    '#entrysheet .en-ln.en-noted{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,132px) minmax(0,132px) 44px}@media (max-width:520px){#entrysheet .en-ln.en-noted{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}#entrysheet .en-ln.en-noted>:first-child{grid-column:1/2}#entrysheet .en-ln.en-noted>.en-note{grid-column:2/-1}}' + '#entrysheet .en-ln.en-item{grid-template-columns:minmax(0,1.5fr) 64px minmax(0,104px) 64px 44px}@media (max-width:420px){#entrysheet .en-ln.en-item{grid-template-columns:minmax(0,1fr) 56px 84px 56px 44px}}' /* R106: item lines — item · qty · rate difference · tax % · remove */ +
     '#entrysheet .en-bad{margin:6px 0 12px;padding:8px 10px;border:1px solid var(--red-b,#E8B7A6);background:var(--red-t,#FBEDE8);color:var(--red-i,#8E3517);border-radius:8px}' +
     '#entrysheet .en-warn{margin:6px 0 12px;padding:8px 10px;border:1px solid var(--gold-line,#E8D9BC);background:var(--gold-soft,#F7F1E4);border-radius:8px}' +
     '#entrysheet .en-bad button,#entrysheet .en-warn button{cursor:pointer;display:block;margin-top:6px;min-height:44px;padding:0 14px;border:1px solid currentColor;border-radius:9px;background:none;color:inherit;font:inherit;font-weight:700}' +
@@ -270,13 +270,11 @@ function enSteps() {
 }
 function enFields(step) {
   if (!EN.ev) return [];
-  return (EN.ev.fields || [])
-    .map(function (item) {
-      return typeof item === 'string' ? { key: item, kind: item } : item;
-    })
-    .filter(function (item) {
-      return (item.step ? Number(item.step) : EN_STEP2[enKind(item)] || (item.kind === 'pick' && item.pick !== 'mode') ? 2 : 3) === step;
-    });
+  var fields = (EN.ev.fields || []).map(function (item) { return typeof item === 'string' ? { key: item, kind: item } : item; });
+  var stepOf = function (item) {
+    return item.step ? Number(item.step) : EN_STEP2[enKind(item)] || (item.kind === 'pick' && item.pick !== 'mode') ? 2 : 3;
+  };
+  return (EN.ev.kind === 'journal' && typeof CBJournalSheet !== 'undefined' && CBJournalSheet.page(fields, step, stepOf)) || fields.filter(function (item) { return stepOf(item) === step; });
 }
 function enStepWord(n) {
   return {
@@ -332,7 +330,7 @@ function enPaint() {
     return;
   }
   if (EN.saved) return enPaintSaved(body, acts);
-  var heading = '<h3 data-testid="en-step-' + EN.step + '">' + esc(tx(enStepWord(EN.step))) + '</h3>';
+  var heading = '<h3 data-testid="en-step-' + EN.step + '">' + esc(tx(enIsJournal() && EN.step === 3 ? 'Lines, date and paper' : enStepWord(EN.step))) + '</h3>';
   if (EN.step === 1) {
     body.innerHTML = heading + enGridHTML();
     acts.innerHTML = '<button data-cbsid="CMP003" class="en-btn" onclick="enClose()">' + esc(tx('Cancel')) + '</button>';
@@ -347,7 +345,7 @@ function enActs() {
     last = EN.step === 4,
     canSave = enCanSave();
   acts.innerHTML =
-    '<button data-cbsid="CMP006" data-cbmount="SCR022-U106" class="en-btn" data-testid="en-back" onclick="enBack()">‹ ' + esc(tx('Back')) + '</button>' + (last
+    ((typeof CBJournalSheet !== 'undefined' && CBJournalSheet.back()) || '<button data-cbsid="CMP006" data-cbmount="SCR022-U106" class="en-btn" data-testid="en-back" onclick="enBack()">‹ ' + esc(tx('Back')) + '</button>') + (last
       ? '<button data-cbsid="CMP001" class="en-btn pri" data-testid="en-save" id="en_save" onclick="enSave(this)"' + (canSave ? '' : ' disabled') + '>' + esc(tx(enActingAdviser() ? (CBBooksActing.posts() ? 'Post' : 'Prepare') : 'Save')) + '</button>'
       : '<button data-cbsid="SCR022-B01" class="en-btn pri" data-testid="en-next" id="en_next" onclick="enNext()"' + (enStepReady(EN.step) ? '' : ' disabled') + '>' +
         esc(tx('Next')) + ' ›</button>');
@@ -695,7 +693,8 @@ function enSelect(id, opts, chosen, onch) {
   );
 }
 function enFormHTML(step) {
-  return enFields(step).map(enFieldHTML).join('') || '<div class="en-why">' + esc(tx('Nothing to ask here')) + '</div>';
+  var fields = enFields(step).map(enFieldHTML).join(''), around = typeof CBJournalSheet !== 'undefined' && CBJournalSheet.around;
+  return (around ? around(fields) : fields) || '<div class="en-why">' + esc(tx('Nothing to ask here')) + '</div>';
 }
 function enSet(k, v) {
   EN.v[k] = v;
@@ -896,13 +895,14 @@ async function enSave(btn) {
 /** the one write: POST /events with the sheet's client_ref; then the Saved screen, the Day book and the opener are told — a refusal shows under the preview */
 async function enSaveWrite() {
   EN.saving = true;
-  var body = enBody();
+  var body = enBody(), paper = enIsJournal() && typeof CBJournalMore !== 'undefined' ? CBJournalMore.taken() : null;
   if (EN.photo) body.attachment = EN.photo;
   try {
     var reply = enActingAdviser() ? await CBBooksActing.prepareJournal(api, tx, body, bkToday().slice(0, 7)) : await api('booksEventPost', { body: body });
     EN.saved = reply || {}; EN.saving = false; EN.ref = null;
     if (EN.saved.state === 'waiting_accept' && EN.saved.action_id && !EN.saved.entry_no) enSavedHeld(EN.saved);
     else if (!EN.saved.prepared || EN.saved.posted) enSavedTell(EN.saved);
+    if (paper) CBJournalMore.send(paper, EN.saved.entry_id);
     enPaint();
   } catch (e) {
     EN.saving = false;

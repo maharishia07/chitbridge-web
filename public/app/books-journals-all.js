@@ -69,7 +69,8 @@
       col('who', words('Who'), 2, 260, function (row) { return row._total ? '' : whoWords(row); })
     ];
     var more = { no: { minw: 206 }, client: { maxw: 170 }, narration: { stretch: true }, who: { maxw: 165 } }; /* a journal number is never broken */
-    return all.map(function (column) { return Object.assign(column, more[column.key], { keep: column.key !== 'who' }); });
+    var wide = root.innerWidth >= 1280; /* beside the Network page's rail a laptop still keeps Who: the sent-back reason stands in the row */
+    return all.map(function (column) { return Object.assign(column, more[column.key], { keep: column.key !== 'who' || wide }); });
   }
 
   /** a write into one client's books: the headers name the client and the seat; an action door's body also names the store, the books' own doors (/api/...) take exactly their fields. The server decides who may */
@@ -132,7 +133,7 @@
 
   function lineRow(line) {
     var amount = root.esc(root.CBBooksActing.figure(line.amount_minor, line.currency));
-    return '<tr data-testid="jn-line"><td>' + root.esc(line.code) + ' ' + root.esc(line.name || '') + '</td><td' + MONEY_CELL + '>' + (line.side === 'dr' ? amount : '') + '</td><td' + MONEY_CELL + '>' + (line.side === 'cr' ? amount : '') + '</td></tr>';
+    return '<tr data-testid="jn-line"><td>' + root.esc(line.code) + ' ' + root.esc(line.name || '') + (line.note ? ' <span class="sub">' + root.esc(line.note) + '</span>' : '') + '</td><td' + MONEY_CELL + '>' + (line.side === 'dr' ? amount : '') + '</td><td' + MONEY_CELL + '>' + (line.side === 'cr' ? amount : '') + '</td></tr>';
   }
 
   /** a journal that still needs a person stands as a card: a waiting one, and a draft */

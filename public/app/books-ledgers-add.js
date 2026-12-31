@@ -63,15 +63,27 @@
   }
 
   function formHtml(view, chosen) {
-    var menu = { key: 'group', label: root.tx('Group'), value: chosen, options: groupsOf(view), testid: 'lga-group', plain: true };
+    var menu = { key: 'group', label: root.tx('Group'), value: chosen, options: groupsOf(view), testid: 'lga-group', plain: true, said: chosen ? '' : root.tx('Group') + ': ' + root.tx('Choose') };
     return '<form class="lga" data-testid="lga-new"><h2>' + root.esc(root.tx('New ledger')) + '</h2>' + nameBox('') + '<span class="cbl cbtr">' + root.CBTopRow.dropHtml(menu) + '</span>' +
-      '<p class="lgd-say">' + root.esc(root.tx('The number is given by the system. The ledger gets its own line in the trial balance and the reports.')) + '</p>' + actions('Add ledger', 'lga-add') + '</form>';
+      '<p class="lgd-say">' + root.esc(root.tx('The number is given by the system. The ledger gets its own line in the trial balance and the reports.')) + '</p><p class="lgd-say" data-testid="lga-why"></p>' + actions('Add ledger', 'lga-add') + '</form>';
   }
 
-  /** the new ledger's form in the pane; the name typed is kept when the group is picked */
+  /** what the new ledger still lacks, in words; '' when it can be added */
+  function lacks(name, chosen) {
+    if (!name) return root.tx(chosen ? 'Give it a name.' : 'Give it a name and a group.');
+    return chosen ? '' : root.tx('Choose a group.');
+  }
+
+  /** "Add ledger" stays grey, with the reason beside it, until a name and a group are given */
+  function gate(node, chosen) {
+    var why = lacks(node.elements.name.value.trim(), chosen);
+    node.querySelector('[data-testid=lga-add]').disabled = !!why;
+    node.querySelector('[data-testid=lga-why]').textContent = why;
+  }
+
+  /** the new ledger's form in the pane; no group is chosen for the person; the name typed is kept when the group is picked */
   function form(view, host, done) {
-    var groups = groupsOf(view);
-    var chosen = groups.length ? groups[0][0] : '';
+    var chosen = '';
     var box = root.document.createElement('div');
     host.textContent = '';
     host.appendChild(box);
@@ -80,10 +92,14 @@
       box.innerHTML = formHtml(view, chosen);
       var node = box.firstElementChild;
       node.elements.name.value = name;
+      gate(node, chosen);
+      node.elements.name.oninput = gate.bind(null, node, chosen);
       if (root.CBUnsaved) root.CBUnsaved.watch(box); /* a new ledger's name is asked about before it is lost */
       node.querySelector('[data-testid=lga-cancel]').onclick = function () { done(); };
+      /** add the ledger once both are given, then show it */
       node.onsubmit = async function (event) {
         event.preventDefault();
+        if (lacks(node.elements.name.value.trim(), chosen)) return;
         try {
           var made = await root.api('booksAccountAdd', { body: { name: node.elements.name.value.trim(), parent_code: chosen } });
           if (made && made.account) root.BK.lt.sel = { code: made.account.code };

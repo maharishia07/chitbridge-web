@@ -95,9 +95,12 @@ function bankHubNoRow() {
   GROUP_BOARD.single = false;
   if (typeof BANK_ROW !== 'undefined') BANK_ROW.key = '';
 }
-/** a press on a card: 'add' opens the one Add a statement box; any other tab opens the account's page at that tab (and month) */
+/** the month's lines on the one-screen page, where its switch is on */
+const bankHubOneScreen = (code, tabName, month) => tabName === 'needs' && typeof bnoOpenFromList === 'function' && bnoOpenFromList(code, month);
+/** a press on a card: 'add' opens the one Add a statement box; 'needs' opens the one-screen page where its switch is on; any other tab opens the account's page at that tab (and month) */
 function bankHubOpen(code, tabName, month) {
   if (tabName === 'add') return bankAddOpen(); /* bank-redesign-1218 step 3: its own page */
+  if (bankHubOneScreen(code, tabName, month)) return undefined;
   if (tabName === 'needs' && typeof bwnOn === 'function' && bwnOn()) bankHubNoRow();
   const read = bankHubShow(code, tabName, month);
   if (tabName === 'needs' && read) read.then(() => bankHubNoNeeds(code));

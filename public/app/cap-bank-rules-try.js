@@ -1,6 +1,6 @@
 /* app/cap-bank-rules-try.js — "Try this rule": while a rule is written, made-up lines at its edges and one line of the person's own, each with what the rule would do and why (the owner, 30 Dec 2026)
  * ID        BKS029
- * OWNS      bkwTryHtml() (the block of the form) · bkwTryPaint() (said again on every change) · bkwTryLine(at) (an example into the boxes)
+ * OWNS      bkwTryHtml() (the block of the form, always there) · bkwTryPaint() (said again on every change) · bkwTryLine(at) (an example into the boxes) · bkwEngine(name, again) (an engine here, still coming or lost: said, never an empty space)
  * CALLED BY cap-bank-written-rules.js (bkwFieldsHtml) · cap-bank-rules-fit.js (bkwCount)
  * FLOW      the form's when ──▶ CBBankRuleTry.examples (the lines) ──▶ CBBankReconMatch.ruled (taken or left) and .explain (each condition) ──▶ rows and words
  * ⭐ NOTHING IS WORKED OUT HERE: the answer and the reason are the engine's, the same that answer the real bank lines. Nothing is posted or kept.
@@ -9,9 +9,9 @@
  * RISK      money (says what a rule would do)
  */
 'use strict';
-const BKW_TRY = { lines: [], shown: 8 };
+const BKW_TRY = { lines: [], shown: 8, lost: {} };
 const BKW_TRY_STYLE = '<style>.bkw-try{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}.bkw-try h3{margin:0 0 4px;font-size:14px}.bkw-try table{width:100%;border-collapse:collapse;font-size:13px}.bkw-try table{table-layout:fixed}#bk_body .bkw-try td{padding:4px 4px;height:26px;border-top:1px solid var(--line);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bkw-try td:nth-child(2){width:88px}.bkw-try td:nth-child(3){width:92px}.bkw-try.auto td:nth-child(3){width:176px}.bkw-try .pe-note{font-size:12px;font-weight:400;margin:0}.bkw-try .r{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}' +
-  '.bkw-try tr[data-at]{cursor:pointer}.bkw-try .yes{color:var(--ok,#1f7a4d);font-weight:600;white-space:nowrap}.bkw-try .no{color:var(--red,#8f3a12);font-weight:600;white-space:nowrap}.bkw-try .bkw-row .inp{min-height:36px}#bkw_try_words{flex:1 1 150px;min-width:0}#bkw_try_ref{flex:0 1 110px;min-width:0}#bkw_try_amount{width:96px}#bkw_try_day{width:52px}</style>';
+  '.bkw-try tr[data-at]{cursor:pointer}#bk_body .bkw-try td:first-child,.bkw-try td:first-child{white-space:normal;overflow-wrap:anywhere}.bkw-try [data-testid=bkw-try-why]{display:block}.bkw-try .yes{color:var(--ok,#1f7a4d);font-weight:600;white-space:nowrap}.bkw-try .no{color:var(--red,#8f3a12);font-weight:600;white-space:nowrap}.bkw-try .bkw-row .inp{min-height:36px}#bkw_try_words{flex:1 1 150px;min-width:0}#bkw_try_ref{flex:0 1 110px;min-width:0}#bkw_try_day{width:52px}</style>';
 /** the one-condition rule of a set, as the form's own words say it */
 function bkwTryWord(set, asked, when) {
   const text = asked.what === 'text' ? set.text[asked.at] : null;
@@ -70,30 +70,65 @@ function bkwTryOwnHtml(draft) {
   const said = bkwTryAnswer(line, draft), entry = said.taken && !said.by ? bkwEntryWords(line) : '';
   return '<p data-testid="bkw-try-own" style="margin:4px 0">' + bkwTryVerdict(line, said, draft.when) + (entry ? ' · ' + esc(entry) : '') + '</p>' + bkwTryEach(said, draft.when);
 }
-/** the rule as typed, when it asks something the engine can read */
-function bkwTryDraft() {
-  if (!WRITTEN.line || !window.CBBankRuleTry || !CBBankReconMatch.explain) return null;
-  return bkwDraft(bkwWhen().when, WRITTEN.line.in ? 'in' : 'out');
+/** an engine the Bank rules need: 'here', 'coming' (the late scripts are still arriving: asked again when they have) or 'lost' (reported once) */
+function bkwEngine(name, again) {
+  if (window[name]) return 'here';
+  if (window.CBLate && !window.CBLate.isReady()) {
+    window.CBLate.ready().then(again);
+    return 'coming';
+  }
+  if (!BKW_TRY.lost[name] && typeof cblog === 'function') cblog('error', 'bank rules: ' + name + ' did not load');
+  BKW_TRY.lost[name] = true;
+  return 'lost';
 }
-/** the block of the form: the boxes stand still while one types, only what is said below them is drawn again */
+/** the rule to try: the kept one of a line with no form, else the form as typed, when it asks something the engine can read */
+function bkwTryDraft() {
+  if (WRITTEN.only) return WRITTEN.only;
+  return WRITTEN.line ? bkwDraft(bkwWhen().when, WRITTEN.line.in ? 'in' : 'out') : null;
+}
+const bkwTryBroken = () => ({ words: tx('Try this rule could not load. Reload the page.'), lost: true });
+/** what the block has to say: the rows, or in one line why there are none */
+function bkwTryState() {
+  const engines = [bkwEngine('CBBankRuleTry', bkwTryPaint), bkwEngine('CBBankReconMatch', bkwTryPaint)];
+  if (engines.includes('coming')) return { words: tx('Loading…') };
+  if (engines.includes('lost')) return bkwTryBroken();
+  try {
+    const draft = bkwTryDraft();
+    return draft ? { draft, rows: bkwTryRows(draft) } : { words: tx('Write a condition first.') };
+  } catch (failure) {
+    if (typeof cblog === 'function') cblog('error', 'bank rules: try this rule failed: ' + ((failure && failure.message) || failure));
+    return bkwTryBroken();
+  }
+}
+/** the block of the form: it always stands there; the boxes stand still while one types, only what is said below them is drawn again */
 function bkwTryHtml() {
   const box = (id, words, more) => '<input data-cbsid="CMP005" class="inp" id="' + id + '" data-testid="' + id.replace(/_/g, '-') + '" placeholder="' + esc(words) + '" aria-label="' + esc(words) + '" oninput="bkwTryPaint()"' + (more || '') + '>';
-  return BKW_TRY_STYLE + '<section class="bkw-try" id="bkw_try" hidden aria-label="' + esc(tx('Try this rule')) + '"><h3>' + esc(tx('Try this rule')) + ' <span class="pe-note">' + esc(tx('made-up lines, nothing is posted')) + '</span></h3>' +
-    '<div class="bkw-row">' + box('bkw_try_words', tx('Your own line'), ' maxlength="200"') + box('bkw_try_ref', tx('Reference'), ' maxlength="60"') + box('bkw_try_amount', tx('Amount'), ' inputmode="decimal" maxlength="20"') + box('bkw_try_day', tx('Day'), ' inputmode="numeric" maxlength="2"') + '</div><div id="bkw_try_said" role="status"></div><table data-testid="bkw-try-rows"></table></section>';
+  return BKW_TRY_STYLE + '<section class="bkw-try" id="bkw_try" aria-label="' + esc(tx('Try this rule')) + '"><h3>' + esc(tx('Try this rule')) + ' <span class="pe-note">' + esc(tx('made-up lines, nothing is posted')) + '</span></h3>' +
+    '<p class="pe-note" id="bkw_try_none" data-testid="bkw-try-none">' + esc(tx('Write a condition first.')) + '</p><div id="bkw_try_boxes" hidden>' +
+    '<div class="bkw-row">' + box('bkw_try_words', tx('Your own line'), ' maxlength="200"') + box('bkw_try_ref', tx('Reference'), ' maxlength="60"') + bkMoneyInput({ id: 'bkw_try_amount', tid: 'bkw-try-amount', cur: bkCur(), text: '', ph: tx('Amount'), w: '9em', on: 'bkwTryPaint()', extra: 'maxlength="20" aria-label="' + esc(tx('Amount')) + '"' }) + box('bkw_try_day', tx('Day'), ' inputmode="numeric" maxlength="2"') + '</div><div id="bkw_try_said" role="status"></div><table data-testid="bkw-try-rows"></table></div></section>';
 }
-/** show which of the statement's lines the rule being written would take */
+/** the one line under the heading: quiet, or in the warning look when the engine is lost */
+function bkwTrySay(block, state) {
+  const note = block.querySelector('#bkw_try_none');
+  note.hidden = !state.words;
+  note.textContent = state.words || '';
+  note.className = state.lost ? 'pe-warn' : 'pe-note';
+  if (state.lost) note.setAttribute('role', 'alert');
+  block.querySelector('#bkw_try_boxes').hidden = !state.rows;
+}
+/** show which made-up lines the rule being written would take */
 function bkwTryPaint() {
   const block = document.getElementById('bkw_try');
   if (!block) return;
-  const draft = bkwTryDraft(), rows = draft ? bkwTryRows(draft) : '';
-  block.hidden = !rows;
-  if (!rows) return;
+  const state = bkwTryState();
+  bkwTrySay(block, state);
+  if (!state.rows) return;
   block.classList.toggle('auto', bkwField('bkw_auto') === 'post');
-  block.querySelector('table').innerHTML = rows;
-  const when = draft.when, asksRef = bkwTrySets(when).some((set) => (set.text || []).some((test) => test.field === 'reference'));
+  block.querySelector('table').innerHTML = state.rows;
+  const when = state.draft.when, asksRef = bkwTrySets(when).some((set) => (set.text || []).some((test) => test.field === 'reference'));
   document.getElementById('bkw_try_ref').hidden = !asksRef;
   document.getElementById('bkw_try_day').hidden = when.day_from == null && when.day_to == null;
-  document.getElementById('bkw_try_said').innerHTML = bkwTryOwnHtml(draft);
+  document.getElementById('bkw_try_said').innerHTML = bkwTryOwnHtml(state.draft);
 }
 /** an example pressed: its words and figure into the boxes, to change and see */
 function bkwTryLine(at) {

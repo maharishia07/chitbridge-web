@@ -25,6 +25,9 @@ function signedOut(reason) {
   ACCOUNTS_PAGE.gen++;
   if ($('signin-over')) $('signin-over').remove();
   if (typeof enClose === 'function') enClose(); /* sign-out closes an open form */
+  if (window.CBLedgerWindow) window.CBLedgerWindow.close(true); /* and every window and sheet that stands over the page */
+  if (window.CBSheet) CBSheet.close();
+  if (typeof closeModal === 'function') closeModal();
   whoPaint(); /* the frame stays: its avatar is the Sign in door to the card below */
   navPaint('');
   $('nav').innerHTML = '';

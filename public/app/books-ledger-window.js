@@ -3,7 +3,8 @@
  *           One row on top (top-row.js): Group, Filters, Close, then a chip for each thing chosen; what they keep is books-ledger-window-narrow.js, the days shown books-ledger-window-period.js, one line of the list books-ledger-window-rows.js
  *           The list is ordered by its own fixed headings (sort-heads.js); a pressed day keeps that day, with its chip
  *           Group by day, weekday, month or customer from the Group button of top-row.js (switch word ledgergroup; kept on the device, cb_lw_group): a group is one line with its number of entries and total, a press opens its entries
- * CALLED BY cap-books-focus.js: the ledger box's own open button, only with bookForm('ledgerwin') on; tests e2e/books-ledger-window.test.cjs
+ * HOST      another list in this window says only what differs (bank-window.js: its own ticks, rows and foot); a host marked `plain` keeps the ledger's own look (books-analytics.js). `areas` = the Area menu at the start of the top row
+ * CALLED BY books-analytics.js · cap-books-focus.js: the ledger box's own open button, only with bookForm('ledgerwin') on; tests e2e/books-ledger-window.test.cjs
  * FLOW      bkDrillReadAll(account) ──▶ sides ──▶ chart (CBDraw.control) + calendar (CBDraw.calendar) + lines, tied by day ──▶ foot
  * ⭐ SCREEN ONLY: nothing is posted or saved here; another list (list(), a view with a host) brings its own ticks and foot (bank-window.js). Every figure is the server's line or the server's closing balance; sums go through CBMoney.
  * CARD      14-accounting/books
@@ -131,7 +132,7 @@
   function groupMenus() {
     if (!groupable() || view.reply.next) return [];
     var options = [['', wording('Not grouped')], ['day', wording('Day')], ['weekday', wording('Weekday')], ['month', wording('Month')], ['party', wording(partyWord())]];
-    return [{ key: 'group', testid: 'ledger-window-group-by', label: wording('Group'), value: view.state.group, options: view.host ? options.slice(0, 4) : options }];
+    return [{ key: 'group', testid: 'ledger-window-group-by', label: wording('Group'), value: view.state.group, options: view.host && !view.host.plain ? options.slice(0, 4) : options }];
   }
   var groupSaidHtml = function () { return groupable() && view.reply.next ? '<span class="bd-why" data-testid="ledger-window-nogroup">' + escape(wording('Too many entries to group here. Choose a shorter period.')) + '</span>' : ''; };
 
@@ -143,7 +144,7 @@
   }
   /** always on the top line, over the chart, the calendar and the list: each side with its count for the days shown (one with none stays pressable), and the month before and after; a host's own list has neither */
   function turnHtml() {
-    if (view.host) return '';
+    if (view.host && !view.host.plain) return '';
     var range = period().span(view);
     var sides = view.sides.length > 1 ? view.sides.map(function (side) {
       return press('BKS014-C36', 'ledger-window-side', 'data-what="ledger" data-value="' + side.key + '"', side.key === view.side.key, wording(side.words) + ' · ' + period().inSpan(linesOf(view.reply, side), range).length);
@@ -152,7 +153,7 @@
   }
   /** Group and Filters, for the head's row */
   function rowOnTopHtml(context) {
-    return topPart() ? topPart().html({ testid: 'ledger-window-top', menus: groupMenus().concat(narrow().menus(context)) }) : '';
+    return topPart() ? topPart().html({ testid: 'ledger-window-top', menus: (view.areas ? [view.areas.menu] : []).concat(groupMenus(), narrow().menus(context)) }) : '';
   }
   /** the chips under the head, and why something is not there: nothing when there is nothing to say */
   function chipsHtml(context) {
@@ -166,14 +167,14 @@
 
   /** one dot an entry of this side; the usual and limit lines are read from every entry of the side (no limit under 20) */
   function chartHtml(all, shown) {
-    if (view.host && all.length < 3) return '';
+    if (view.host && !view.host.plain && all.length < 3) return '';
     var drawn = {}, host = view.host;
     shown.forEach(function (entry) { drawn[entry.key] = true; });
-    var point = function (entry) { return { key: entry.key, day: entry.day, minor: entry.minor, held: !!host && host.held(entry.key), shown: !!drawn[entry.key] && (!host || host.on(entry.key)) }; };
+    var point = function (entry) { return { key: entry.key, day: entry.day, minor: entry.minor, held: !!host && !!host.held && host.held(entry.key), shown: !!drawn[entry.key] && (!host || !host.on || host.on(entry.key)) }; };
     var state = view.state;
     var range = period().span(view);
     return '<div class="bgw-chart" data-testid="ledger-window-chart">' + root.CBDraw.control(period().inSpan(all, range).map(point), {
-      id: 'ledger-window', plain: !host, from: range.from, to: range.to, onMonth: seeMonth, limits: { atLeast: typed(state.over), under: typed(state.under) }, side: state.side, seen: state.seen, basis: all.map(point), format: amount,
+      id: 'ledger-window', plain: !host || !!host.plain, from: range.from, to: range.to, onMonth: seeMonth, limits: { atLeast: typed(state.over), under: typed(state.under) }, side: state.side, seen: state.seen, basis: all.map(point), format: amount,
       codes: { side: 'BKS014-C37', line: 'BKS014-C37' }, onLimits: onLimits, onSide: onSide, onDay: seeDay
     }) + '</div>';
   }
@@ -209,12 +210,12 @@
   function bodyHtml() {
     var all = linesOf(view.reply, view.side), twinned = twins(all), kept = shownLines(period().inSpan(all, period().span(view)), view.state, twinned);
     var shown = view.state.day ? kept.filter(function (entry) { return entry.day === view.state.day; }) : kept; /* the calendar keeps every day, so another can be pressed */
-    if (view.host) view.host.shown(shown);
+    if (view.host && view.host.shown) view.host.shown(shown);
     view.mixed = new Set(all.map(function (entry) { return linePart().otherAccount(entry.line); })).size > 1;
     var groupedBy = grouping(), context = topContext();
     var rows = (groupedBy ? groupsHtml(shown, twinned, groupedBy) : shown.map(function (entry) { return rowHtml(entry, twinned); }).join('')) || '<p class="cbcal-note">' + escape(wording('No entries to show.')) + '</p>';
     return '<div class="bgw-box" data-testid="ledger-window">' + headHtml(rowOnTopHtml(context)) + chipsHtml(context) + chartHtml(all, shown) +
-      '<div class="bgw-mid"><div class="bgc-split"><div class="bgc-grid"><div class="bgc-cal">' + calendarHtml(kept) + '</div><div class="bgc-side">' + (view.host && !groupedBy ? view.host.headingHtml(view.state.sort) : narrow().headingHtml(view.state.sort, groupedBy, groupWord(groupedBy))) + '<div class="bgc-list" data-testid="ledger-window-list" tabindex="0" aria-label="' + escape(wording('Entries')) + '">' + rows + '</div></div></div></div></div>' +
+      '<div class="bgw-mid"><div class="bgc-split"><div class="bgc-grid"><div class="bgc-cal">' + calendarHtml(kept) + '</div><div class="bgc-side">' + (view.host && view.host.headingHtml && !groupedBy ? view.host.headingHtml(view.state.sort) : narrow().headingHtml(view.state.sort, groupedBy, groupWord(groupedBy))) + '<div class="bgc-list" data-testid="ledger-window-list" tabindex="0" aria-label="' + escape(wording('Entries')) + '">' + rows + '</div></div></div></div></div>' +
       footHtml(all, shown) + '</div>';
   }
 
@@ -264,7 +265,7 @@
 
   /** a day pressed on the chart or the calendar keeps that day in the list, with its chip; pressed again, every day is back */
   function seeDay(day, key) {
-    if (view.host) { view.host.pick(day, key); view.state.seen = day; paint(); return root.queueMicrotask(function () { bringDay(day); }); } /* after the calendar has taken the focus back, which would scroll it away on a phone */
+    if (view.host && view.host.pick) { view.host.pick(day, key); view.state.seen = day; paint(); return root.queueMicrotask(function () { bringDay(day); }); } /* after the calendar has taken the focus back, which would scroll it away on a phone */
     var kept = view.state.day === day ? '' : day;
     view.state.day = view.state.seen = kept;
     paint();
@@ -336,6 +337,7 @@
     fold: function (value) { var group = view.groups[Number(value)]; view.opened[group.key] = !group.open; },
     group: function (value) { Object.assign(view, { opened: {} }); Object.assign(view.state, { group: value, seen: '', day: '' }); /* a new grouping starts closed: no day is chosen */ keepGroup(value); },
     ledger: otherSide,
+    area: function (value) { view.areas.pick(value); }, /* another list takes this window */
     when: function (value) { when(value); },
     unset: unset
   };
@@ -364,14 +366,27 @@
     paint();
   }
 
+  /** the window leaves the page and is forgotten */
+  function drop() {
+    view = null;
+    var open = root.document.getElementById(ID);
+    if (open) open.remove();
+  }
+
   /** shut the window and give the keyboard back to what opened it */
-  function close() {
+  function close(forced) {
     var host = view && view.host;
-    if (host && !host.mayClose(close)) return;
+    if (forced === true) return drop(); /* sign-out: nothing is asked and nothing behind it is painted again */
+    if (host && host.mayClose && !host.mayClose(close)) return;
     var node = root.document.getElementById(ID), opener = view && view.opener;
     view = null;
     if (node) node.remove();
-    if (host) return host.closed();
+    if (host && host.closed) return host.closed();
+    handBack(opener);
+  }
+
+  /** the keyboard goes back to what opened the window, where that is still on the page */
+  function handBack(opener) {
     if (!opener || !opener.isConnected) return;
     if (opener.style.display === 'none') opener.style.display = 'block'; /* focus-pop.js hides its button while the window lies over its corner: a hidden control takes no focus */
     opener.focus({ preventScroll: true });
@@ -440,8 +455,8 @@
   }
 
   /** open the window on one ledger for one period: every entry of the period is read before anything is drawn */
-  function open(code, from, to, opener, line) {
-    var mine = { code: code, from: from, to: to, opener: opener, said: line || null, state: Object.assign({}, START, { group: keptGroup() }), opened: {} };
+  function open(code, from, to, opener, line, areas) {
+    var mine = { code: code, from: from, to: to, opener: opener, areas: areas, said: line || null, state: Object.assign({}, START, { group: keptGroup() }), opened: {} };
     view = mine;
     var node = sheet();
     node.innerHTML = note(wording('Reading the entries…'));
@@ -457,7 +472,17 @@
     });
   }
 
-  /** another list in the same window (bank-window.js): mine = { host, reply: { entries }, currency, from, to }; the host draws the rows' ticks and the foot */
+  /** the window opened on 'Reading the entries…' for a list its caller has still to read; answers whether it still waits (false once shut or taken) */
+  function reading(title, opener) {
+    var mine = { code: title, opener: opener };
+    view = mine;
+    var node = sheet();
+    node.innerHTML = note(wording('Reading the entries…'));
+    if (!node.open) node.showModal();
+    return function () { return view === mine; };
+  }
+
+  /** another list in the same window (bank-window.js): mine = { host, reply: { entries }, currency, from, to, areas?, opener? }; the host draws the rows' ticks and the foot */
   function list(mine) {
     var side = { key: 'one', words: '' };
     view = Object.assign(mine, { waiting: true /* its page may ask for a redraw before the window's own files are here: the first paint follows them */, code: '', held: { from: mine.from, to: mine.to }, sides: [side], side: side, opened: {}, state: Object.assign({}, START, { group: keptGroup() === 'party' ? '' : keptGroup() }) });
@@ -465,6 +490,6 @@
     if (!node.open) node.showModal();
     return parts().then(function () { mine.waiting = false; if (view === mine) { paint(); period().openAtNewest(root.document.getElementById(ID), mine.reply.entries); } });
   }
-  root.CBLedgerWindow = { list: list, repaint: paint, open: open, line: linePressed, press: pressed, typed: boxed, close: close };
+  root.CBLedgerWindow = { list: list, reading: reading, repaint: paint, open: open, line: linePressed, press: pressed, typed: boxed, close: close };
   if (typeof module !== 'undefined') module.exports = { sidesOf: sidesOf, linesOf: linesOf, openSide: openSide, shownLines: shownLines, groupsOf: groupsOf, newestMonth: function (lines) { return period().newestMonth(lines); }, set: function (state) { view = state; } };
 })(typeof window !== 'undefined' ? window : globalThis);

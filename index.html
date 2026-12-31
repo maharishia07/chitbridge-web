@@ -40,9 +40,6 @@ body{margin:0;background:var(--page);color:var(--ink);font-size:calc(16px * var(
 .al.warn .ic{background:var(--amber-i)}
 
 .hk{display:none;margin:0 0 16px;overflow:hidden;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}
-html.bp-hold .hk,.hk:has(+ [data-testid="shell-areas"]:empty){display:block}
-html.bp-hold:has(#bp_failed) .hk,html.bp-hold:has(#bp_practice) .hk{display:none}
-html.bp-hold [data-testid="practice-loading"]{display:none}
 .hk i{display:block;border-radius:9px;background:var(--sh-panel,#F3EFE6);border:1px solid var(--sh-soft,#E6E0D2);animation:hkp 1.4s ease-in-out infinite}
 .hk .t{width:240px;max-width:60%;height:26px;margin-bottom:14px}
 .hk .p{display:flex;gap:8px;margin-bottom:12px}.hk .p i{width:88px;height:32px;border-radius:16px}
@@ -97,7 +94,7 @@ html.bp-hold [data-testid="practice-loading"]{display:none}
 .df-i a{color:inherit;text-decoration:none;background:var(--card);border:1px solid var(--amber-b);border-radius:999px;padding:0 11px;min-height:32px;display:inline-flex;align-items:center;font-size:13px;font-weight:600;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .df-i a i{font-style:normal;font-weight:800;margin-right:6px}
 .ix-risk{flex:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;min-height:44px;padding:10px 14px;margin:0 0 8px;border:1px solid var(--line-2,#d8ccb0);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-size:13px}
-.ix-risk b{font-size:14px}.ix-risk-go{margin-left:auto;font-weight:700}html.bp-firm .ix-risk{display:none}
+.ix-risk b{font-size:14px}.ix-risk-go{margin-left:auto;font-weight:700}
 .ix.first .df{background:var(--green-t);border-color:var(--green-b);color:var(--green-d)}.ix.first .df-i a{border-color:var(--green-b)}
 .ix.first .ix-item{opacity:.82}
 :root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px}   /* the same gap scale as app.html and the shell (--sh-sp-N): one rhythm */
@@ -157,10 +154,6 @@ html.bp-hold [data-testid="practice-loading"]{display:none}
 .ix-se span{grid-column:1/3;font-size:13px;color:var(--muted)}
 .ix-se.soon{border-style:dashed;background:none}.ix-se.soon b{color:var(--muted)}.ix-se.soon i{color:var(--muted);background:none;border-color:var(--line)}
 @media(max-width:700px){.ix.out .ix-list{grid-template-columns:1fr 1fr}.ix.out .ix-item .ix-row{min-height:78px;padding:6px 8px;gap:2px 6px}.ix.out .ix-l{padding-left:0;margin-top:0;flex-basis:100%;font-size:12px}.ix.out .ix-n{font-size:15px}.ix.out .ix-hero{padding:6px 10px}.ix.out .ix-hero>b{font-size:15px}}
-/* a firm's Home is its client list (Fable review §3, "Firm vs shop"): no Do first, no pillar rows - the list fills the page and scrolls inside itself; the foot stays (its Setup) */
-html.bp-firm .df,html.bp-firm .ix-list,html.bp-firm .ix-fw[data-pillar="labs"]{display:none}
-html.bp-firm.ix-on .cbsh-areas,html.bp-firm .ix{flex:none}
-html.ix-on #bp_practice{flex:1 1 auto;min-height:0;overflow:auto;margin:0 0 6px}
 /* the frame before the page's files stands where the page draws: under a header of the same height, in the same column */
 #boot .boot-bar{height:45px;border-bottom:1px solid var(--line,#E6E0D2)}#boot .boot-in{max-width:1100px;margin:0 auto;padding:8px 14px 6px}#boot,#boot *{box-sizing:border-box}#boot .hk{display:block}#boot .boot-say{display:flow-root}#boot .boot-say p{margin:15px 0;font-size:15px}@media(max-width:700px){#boot .boot-bar{height:53px}#boot .boot-in{padding:6px 10px 4px}}
 </style>
@@ -182,10 +175,6 @@ html.ix-on #bp_practice{flex:1 1 auto;min-height:0;overflow:auto;margin:0 0 6px}
   }, true);
 })();
 </script>
-<!-- the client list is asked for now: these three only, ahead of the rest of the page -->
-<script src="/app/books-form.js"></script>
-<script src="/app/books-practice-bank.js"></script>
-<script src="/app/books-practice-early.js"></script>
 <script src="/engine/screen.js"></script>   <!-- APP_THEMES: the themes the avatar applies (engines screen) -->
 <script src="/app/avatar.js"></script>      <!-- CBAvatar: the one avatar — signed out it is the Sign in door; the shell mounts it -->
 <script src="/engine/signin.js"></script>   <!-- CBSignin: the sign-in RULES (engines signin) -->
@@ -202,7 +191,7 @@ html.ix-on #bp_practice{flex:1 1 auto;min-height:0;overflow:auto;margin:0 0 6px}
 <script src="/engine/chart-draw.js"></script><script src="/engine/chart-draw-status.js"></script><script src="/engine/chart-draw-rows.js"></script><script src="/app/chart-draw-axis.js"></script>   <!-- CBDraw (RPT2): the Till card's sparkline — the teaser into Reports › Trend -->
 <script src="/app/edition.js"></script>   <!-- CBEdition (AX1): which entries this showing draws (?edition=auditor · the avatar's Edition choice); it hides, never grants -->
 <script src="/app/screen-id.js"></script>   <!-- CBScreenId: this screen's name · code in the header, and every sheet's own (SCREEN-ID) -->
-<script src="/app/books-grant-api.js"></script><script src="/app/books-clients-door.js"></script><script src="/app/client-badge.js"></script><script src="/app/books-acting.js"></script><script src="/app/return-words.js"></script><!-- A3P: the one builder of a client's addresses (the year-end sheet links on Home) --><script src="/app/books-practice-band.js"></script><script src="/app/books-practice-cells.js"></script><script src="/app/ui.js"></script><script src="/app/modal-host.js"></script><!-- ASSIGN-W2 (548d7a01): ui.dialog + its popup shell, so Assign to... opens its people list in place on the firm Home; the One Home fold (da838fd7) dropped both tags and the list said "cannot open on this page" --><script src="/app/assign-bar.js"></script><script src="/app/books-grant-asks.js"></script><script src="/app/books-practice-mine.js"></script><script src="/app/books-journal-actions.js"></script><script src="/app/books-journal-choose.js"></script><script src="/app/books-journals-all.js"></script><!-- ACC-677: the manual journals view, opened from the firm list --><script src="/app/books-practice.js"></script>   <!-- ACC-176b: the firm's "Your clients" card on Home (it was only in app.html, which Home is not) -->
+<script src="/app/books-grant-api.js"></script><script src="/app/books-clients-door.js"></script><script src="/app/client-badge.js"></script><script src="/app/books-acting.js"></script><script src="/app/ui.js"></script>   <!-- ACC-176b: the "Your clients" card. Requirement 23: the client list itself is a view of the Network page, never Home -->
 <script src="/app/shell-facts.js"></script><script src="/app/start-page.js"></script><script src="/app/shell.js"></script>     <script src="/app/risk-words.js"></script><script src="/app/home2-risk.js"></script><script src="/app/home2-first.js"></script><script src="/app/home2-doors.js"></script><script src="/app/home2.js"></script>   <!-- CBHome2: the accordion layout (signed in) and the showcase tiles (signed out) -->
 <script>
 'use strict';
@@ -350,11 +339,8 @@ function railPaint(r){
 }
 function railRead(){
   var g = GEN;
-  /* l16 n12: a login that may be a firm waits for the practice answer; a firm draws no Your work strip (CBPractice.hidesShopCards, the one rule) and so asks nothing for it */
-  var pr = window.CBPractice, wait = pr && pr.holding && pr.holding() ? pr.settled() : Promise.resolve();
-  return wait.then(function(){ return SHELL.ready; }).then(function(){
+  return SHELL.ready.then(function(){
     if (g !== GEN || !SESS) return;
-    if (pr && pr.hidesShopCards && pr.hidesShopCards('rail')) return;
     var m = SHELL.manifest(), rail = m && m.rail;
     if (!rail || !rail.facts) return;                       /* no read exists yet → nothing is drawn (never a made-up number) */
     return (SHELL.facts ? SHELL.facts(rail.facts) : read(rail.facts)).then(function(r){ if (g === GEN) railPaint(r); }).catch(function(){});   /* l16 firmhome: one ask for work/facts (the Tasks card shares it) */
@@ -416,7 +402,6 @@ function open_(){
   if (!SESS) return signedOut('');
   GEN++; ALERTS = [];
   var g = GEN;
-  if (window.CBPractice) CBPractice.start(); /* an in-page sign-in: the practice read and the hold start now, not at the next second */
   mountShell();
   CBOnePerson.traces(MINE).then(function(r){
     if (g !== GEN || !MINE) return;

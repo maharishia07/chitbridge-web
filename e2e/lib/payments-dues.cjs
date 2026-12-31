@@ -19,8 +19,10 @@ const PAY_LIST = { money_minor: 550000, cheques_counted: true, rows: [PAY_BILL('
 
 /* the way a person goes to Dues now (the one-line page, always on): the menu's Dues, then whose side; a line is opened for what can be done */
 const toDues = async (p) => { await p.click('[data-testid="acc-nav-dues"]'); await p.waitForSelector('[data-testid="duesrow-list"]', { timeout: 15000 }); };
+/* "Whose" is the one dropdown of the top row: its ticked choice is the side, and a person changes it by opening it and pressing the other */
+const sideShown = (p) => p.locator('[data-testid^="duesrow-side-"][aria-checked="true"]').first().getAttribute('data-value', { timeout: 8000 });
 const toSide = async (p, side) => {
-  if (await p.inputValue('[data-testid="duesrow-side"]') !== side) await p.selectOption('[data-testid="duesrow-side"]', side);
+  if (await sideShown(p) !== side) { await p.click('[data-testid="duesrow-side"]'); await p.click('[data-testid="duesrow-side-' + side + '"]'); }
   await p.waitForSelector('[data-testid="' + (side === 'pay' ? 'dues-s1' : 'dues-c1') + '"]', { timeout: 8000 });
 };
 const openLine = async (p, id) => {
@@ -47,7 +49,7 @@ async function duesListWalk({ open, standIn, ok, bodyText, MINUS }) {
   for (const [hash, side, line] of [['#receivables', 'rcv', 'dues-c1'], ['#payables', 'pay', 'dues-s1']]) {
     const S = standIn(), { ctx, p } = await open('/accounts.html' + hash, S);
     const came = await p.waitForSelector('[data-testid="' + line + '"]', { timeout: 15000 }).then(() => true, () => false);
-    ok(came && await p.inputValue('[data-testid="duesrow-side"]') === side, 'the old address ' + hash + ' opens Dues on its side (' + side + ')');
+    ok(came && await sideShown(p) === side,'the old address ' + hash + ' opens Dues on its side (' + side + ')');
     await ctx.close();
   }
 }

@@ -148,6 +148,19 @@
     field.setAttribute('aria-invalid', 'true');
     field.focus();
   }
+  /** 5b: a refusal of the whole form stands in the sheet's foot, above its buttons, always in view; the field it is about (when known) is marked, its folded part opened, the cursor put there.
+   * node: the form's own role="alert" line, moved there once. field: an element or null. */
+  function standInFoot(node, field) {
+    var dialog = node.closest ? node.closest('dialog, #modalhost') : null, foot = dialog && dialog.querySelector('.mfoot');
+    if (!foot) return;
+    if (node.parentNode !== foot) foot.insertBefore(node, foot.firstChild);
+    dialog.querySelectorAll('[aria-invalid="true"]').forEach(function (marked) { marked.removeAttribute('aria-invalid'); });
+    if (!field) return;
+    var fold = field.closest('details');
+    if (fold) fold.open = true;
+    field.setAttribute('aria-invalid', 'true');
+    field.focus();
+  }
   /** 5: the save button pressed with a required field empty does not run */
   function onSavePress(event) {
     var button = event.target.closest ? event.target.closest('[data-sheet-save]') : null, dialog = button && button.closest(SHEET);
@@ -310,5 +323,5 @@
   root.addEventListener('beforeunload', onLeavePage);
   var routerHeldUntil = 0; root.addEventListener('hashchange', function (event) { if (Date.now() < routerHeldUntil) event.stopImmediatePropagation(); }, true); root.addEventListener('popstate', onBack); /* the Back the popup answered must not reach the page's hashchange router (CRM) either */
   root.CBSheetPop = { set: setPop };
-  root.CBSheetDialog = { firstTarget: firstTarget, refuse: refuse };
+  root.CBSheetDialog = { firstTarget: firstTarget, refuse: refuse, standInFoot: standInFoot };
 })(typeof window !== 'undefined' ? window : this);

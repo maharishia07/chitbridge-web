@@ -17,6 +17,7 @@
   practiceKit.basCell = basCell;
   practiceKit.queriesCell = queriesCell;
   practiceKit.checkedHeader = checkedHeader;
+  practiceKit.checkedCardLabel = checkedCardLabel;
   practiceKit.yendCell = yendCell;
   practiceKit.yendSays = yendSays;
   practiceKit.bankWords = bankWords;
@@ -102,6 +103,10 @@
     var periods = countedPeriods();
     if (periods.length > 1) return 'Checked';
     return 'Checked ' + (periods[0] || practiceKit.translate('this quarter'));
+  }
+  /** a phone card's label where the server named no period: 'Checked' alone, since such a row counts its year end and names the year itself; '' keeps the header (it names a period, or says only 'Checked') */
+  function checkedCardLabel() {
+    return countedPeriods().length ? '' : practiceKit.translate('Checked');
   }
   /** the year-end cells: the same figures the Complete and Checked tiles count (the server's year_end), never the quarter */
   function yendCell(r) {

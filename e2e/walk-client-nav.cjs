@@ -65,7 +65,7 @@ async function seatSheet(page, seat) { const b = page.locator('[data-testid="nw-
     return r.fulfill({ response: got, headers: Object.assign({}, got.headers(), cors) });
   });
     const page = await ctx.newPage();
-    await page.goto(base + '/');
+    await page.goto(base + '/network.html#work');
     await page.waitForSelector('[data-testid^="practice-row-"]', { timeout: 40000 });
     const rows = await page.$$eval('[data-testid^="practice-row-"]', (els) => els.map((e) => ({ id: e.getAttribute('data-testid').replace('practice-row-', ''), t: e.innerText })));
     const row = rows.find((r) => new RegExp(seat === 'auditor' ? 'Auditor' : 'Accountant', 'i').test(r.t)) || rows[0];
@@ -91,7 +91,7 @@ async function seatSheet(page, seat) { const b = page.locator('[data-testid="nw-
     await page.goBack(); await pause(3500);
     ok(tag + ': browser Back 2 -> the client Home', where(page).indexOf('/network.html?open=' + id) === 0 && !/view=/.test(where(page)) && (await page.locator('[data-testid="ba-crumbs"]').count()) >= 1, where(page));
     await page.goBack(); await pause(4500);
-    ok(tag + ': browser Back 3 -> the practice list, last client marked', new URL(page.url()).pathname === '/' && (await page.locator('[data-testid="practice-last-chip"]').count()) >= 1, where(page));
+    ok(tag + ': browser Back 3 -> the practice list, last client marked', new URL(page.url()).pathname === '/network.html' && (await page.locator('[data-testid="practice-last-chip"]').count()) >= 1, where(page));
     const focus = await page.evaluate(() => { const a = document.activeElement; return a && a.getAttribute && a.getAttribute('data-row'); });
     ok(tag + ': the marked row has keyboard focus', String(focus) === id, String(focus));
     ok(tag + ': the marked row is in view', await page.evaluate((i) => { const n = document.querySelector('[data-testid="practice-row-' + i + '"]'); if (!n) return false; const r = n.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }, id));
@@ -105,7 +105,7 @@ async function seatSheet(page, seat) { const b = page.locator('[data-testid="nw-
     await page.locator('[data-testid="crumb-client"]').click(); await pause(4000);
     ok(tag + ': in-app back from the screen -> the client page', where(page).indexOf('/network.html?open=' + id) === 0, where(page));
     await page.locator('[data-testid="crumb-clients"]').click(); await pause(4500);
-    ok(tag + ': in-app back from the client page -> the practice list', new URL(page.url()).pathname === '/' && (await page.locator('[data-testid^="practice-row-"]').count()) > 0, where(page));
+    ok(tag + ': in-app back from the client page -> the practice list', new URL(page.url()).pathname === '/network.html' && (await page.locator('[data-testid^="practice-row-"]').count()) > 0, where(page));
     await ctx.close();
   }
   await b.close();

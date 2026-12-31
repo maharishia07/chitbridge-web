@@ -31,6 +31,7 @@ async function bhdSend(code, last4, replace) {
     const kept = await api('booksBankLast4', { body: { account_id: account.account_id, last4, only_if_empty: !replace } });
     account.last4 = kept.last4;
     bhdForget(code);
+    if (typeof bflDigitsSaid === 'function') bflDigitsSaid(account); /* the Bank list shows them at once */
     if (kept.last4 !== last4) toast(txf('{name} already has {digits} kept. That number is used.', { name: account.name, digits: kept.last4 }));
   } catch (failure) {
     if (replace) toast(cbRefusalSaid(failure, tx('The digits are kept on this device only, for now.'))); /* typed by hand: said; the quiet retry of held digits stays quiet */

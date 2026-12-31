@@ -1,5 +1,5 @@
 /**
- * books-practice.js — THE FIRM'S FIRST SCREEN (l16/firm-dash): a Practice band of counts across ALL clients and the client list under it, on Home.
+ * books-practice.js — THE FIRM'S FIRST SCREEN (l16/firm-dash): a Practice band of counts across ALL clients and the client list under it: the Network page's views "Client work" and "Returns due" (Home is the same for everyone, requirement 23).
  *
  * OWNS      one section on Home for a login that holds live received books grants: the band (each count a filter), the rule in words, the client list (CBList), the "Open books" per row; and the flag that hides the shop cards on a firm Home.
  * CALLED BY public/app.html (script tag, after books-grant-api.js and list-ctl.js) · public/app/shell.js (CBPractice.hidesShopCards)
@@ -159,7 +159,7 @@
       num('changed', 'Changed', 130, practiceKit.changedCell, function (r) { return r.changed ? r.changed.n : 0; }, { hfilter: 'changed', keep: true /* FW24-H: the On us today tile counts clients changed, so this column is never folded behind Columns +n */, cardAct: true /* on a phone card the link is the action line under the fields (the auditor's next step), not one of the capped fields */ }),
       num('bas', 'Due', 120, practiceKit.basCell, function (r) { return r.bas.due_date || ''; }, { hfilter: 'bas', prio: 1 } /* R6 15: the overdue return is the auditor's next step, so it is on the phone card */),
       num('yend', 'Year end', 230, practiceKit.yendCell, function (r) { return r.year_end ? r.year_end.locked : -1; }, { prio: 1, cl: 2 }),
-      num('checked', practiceKit.checkedHeader(), 110, practiceKit.checkedCell, practiceKit.checkedLeft, { prio: 1, dir0: -1 }),
+      num('checked', practiceKit.checkedHeader(), 110, practiceKit.checkedCell, practiceKit.checkedLeft, { prio: 1, dir0: -1, cardLabel: practiceKit.checkedCardLabel() }),
       num('tocheck', 'To check (qtr)', 100, function (r) { return escapeHtml(r.to_check == null ? r.checked.of - r.checked.n : r.to_check); }, function (r) { return r.to_check == null ? r.checked.of - r.checked.n : r.to_check; }, { hfilter: 'checked', prio: 2 }),
       num('unlocked', 'Months not locked', 90, function (r) { return escapeHtml(r.months_unlocked); }, function (r) { return r.months_unlocked; }, { hfilter: 'unlocked', prio: 3 }),
       num('sales', 'Sales trend', 90, function (r) { return escapeHtml(practiceKit.trend(r)); }, function (r) { return practiceKit.trend(r); }),
@@ -267,10 +267,10 @@
   }
   /** ASSIGN-W2: the plug, the noun and the row facts of THIS list, read by the chip, the bar, the keys and Undo; "said" is the server's verdict (may_assign) and nothing else */
   function assignOpts() {
-    return { said: !!(practiceKit.practiceState.data && practiceKit.practiceState.data.may_assign), take: !!(practiceKit.practiceState.data && practiceKit.practiceState.data.may_take), plug: 'client', noun: 'client', nameOf: function (r) { return r.name; }, staff: !!(practiceKit.practiceState.data && practiceKit.practiceState.data.may_assign === false && practiceKit.practiceState.data.may_take === true), listKey: 'practice-clients-' + practiceKit.bandNow(), subjectOf: function (r) { return r.entity_id; }, roleOf: function (r) { return r.role; }, reload: reloadAfterAssign };
+    return { said: !!(practiceKit.practiceState.data && practiceKit.practiceState.data.may_assign), take: !!(practiceKit.practiceState.data && practiceKit.practiceState.data.may_take), plug: 'client', noun: 'client', nameOf: function (r) { return r.name; }, staff: !!(practiceKit.practiceState.data && practiceKit.practiceState.data.may_assign === false && practiceKit.practiceState.data.may_take === true), listKey: practiceKit.practiceState.listKey, subjectOf: function (r) { return r.entity_id; }, roleOf: function (r) { return r.role; }, reload: reloadAfterAssign };
   }
   /** the ONE work-queue capability (CBAssign.queue): views Mine · Unassigned · Everyone, the tick-bar, the opening view (Mine for a seat that holds work or may not assign), ticks cleared after every assign; {} when the server sent no holders */
-  function practiceQueue() { var d = practiceKit.practiceState.data; return holdersOn() ? root.CBAssign.queue(Object.assign(assignOpts(), { key: 'practice-clients-' + practiceKit.bandNow(), rows: d.clients, everyone: d.may_assign !== false, staff: d.may_assign === false && d.may_take === true })) : {}; }
+  function practiceQueue() { var d = practiceKit.practiceState.data; return holdersOn() ? root.CBAssign.queue(Object.assign(assignOpts(), { key: practiceKit.practiceState.listKey, rows: d.clients, everyone: d.may_assign !== false, staff: d.may_assign === false && d.may_take === true })) : {}; }
   /** the Held by filter: Unassigned · Mine · each person who holds a client (the one vocabulary and the one matcher live in CBAssign) */
   function heldFilterOf(filterOf) {
     var held = root.CBAssign.heldFilter((practiceKit.practiceState.data && practiceKit.practiceState.data.clients) || []);
@@ -281,9 +281,9 @@
     if (!host) return;
     if (!root.CBList) return withList(mountList);
     dropOldList();
-    var bandKey = (practiceKit.bandShown(practiceKit.practiceState.data) || {}).key || 'pipeline';
+    var bandKey = (practiceKit.bandShown(practiceKit.practiceState.data) || {}).key || 'pipeline', listKey = practiceKit.practiceState.listKey = 'practice-clients-' + bandKey + dueOrder().tail; /* the ONE name of the mounted list: the ticks cleared after an assign must be its ticks (W11) */
     /* ASSIGN-W2 I2: after an assign the same list is drawn again with its ticks, search and filters kept, so the bar stays for the next group; any other paint starts clean */
-    if (root.CBList.reset && !practiceKit.practiceState.keepList) root.CBList.reset('practice-clients-' + bandKey);
+    if (root.CBList.reset && !practiceKit.practiceState.keepList) root.CBList.reset(listKey);
     practiceKit.practiceState.keepList = false;
     var rows = practiceKit.practiceState.data.clients.map(function (r, n) { r._n = n; return r; });
     practiceKit.practiceState.list = root.CBList.mount(host, listOptions(rows, bandKey));
@@ -309,7 +309,7 @@
   function dueOrder() { return practiceKit.practiceState.returns ? { tail: '-due', sort: { key: 'bas', dir: 1 }, card: 5 /* a phone card keeps the return date */ } : { tail: root.CB_PRACTICE_IN ? '-work' : '', card: 3 }; }
   function listOptions(rows, bandKey) {
     var queue = practiceQueue(); return forView({
-      key: 'practice-clients-' + bandKey + dueOrder().tail, sortDefault: dueOrder().sort /* Returns due: the same rows, the nearest first */, t: translate, rows: function () { return rows; }, id: function (r) { return r.entity_id; }, rowClass: function () { return 'bp-r'; } /* F-04: a dense row on a desktop screen (see .bp-r) */, rowTid: function (r) { return 'practice-row-' + r.entity_id; },
+      key: practiceKit.practiceState.listKey, sortDefault: dueOrder().sort /* Returns due: the same rows, the nearest first */, t: translate, rows: function () { return rows; }, id: function (r) { return r.entity_id; }, rowClass: function () { return 'bp-r'; } /* F-04: a dense row on a desktop screen (see .bp-r) */, rowTid: function (r) { return 'practice-row-' + r.entity_id; },
       columns: columns(), defaultCols: colsOf(bandKey), next: function (r) { return practiceKit.detailHTML(r, bandKey); }, sorts: sorts(bandKey), filters: filters(), preset: practiceKit.practiceState.filter ? { filt: practiceKit.practiceState.filter } : queue.preset || { filt: {} },
       search: function (r) { return [r.name, r.country, r.health.words, r.health.reasons.join(' ')].join(' '); },
       group: { default: 'health', tid: 'bp', order: ['help', 'watch', 'good', 'none'], by: healthGroup, fig: healthFig, folded: function (key, rows) { return key === 'good' && rows.length > 12; } }, /* Athi 21 Nov: health is the heading, with its count; Doing well folds when it is long */
@@ -492,7 +492,7 @@
   }
   /** l16 W5: a login known to be a firm (hint 1) whose practice read failed (429 / 5xx / no answer): a calm frame with a retry, never the shop Home. An unknown login keeps hold-then-decide. */
   function drawFailed() {
-    dropWaiting();
+    practiceKit.practiceState.paint = drawFailed; dropWaiting(); /* kept here, so it is drawn later only where it was meant to be drawn now */
     var areas = anchor();
     if (!areas || root.document.getElementById('bp_failed')) return;
     var failedBox = root.document.createElement('section');
@@ -521,7 +521,7 @@
   /** how many clients the firm has: the server's total (a number at least the rows in hand), else the rows */
   function clientCount(data) { var rows = data.clients.length, total = data && data.total; return typeof total === 'number' && isFinite(total) && total >= rows ? total : rows; } practiceKit.clientCount = clientCount;
   function emptyFirm(answer) { return !!answer && !!answer.clients && !answer.clients.length && (meSays === true || (meSays === undefined && hintRaw() === '1')); }
-  function newLogin() { var st = practiceKit.practiceState; st.gaveUp = false; st.failedFirm = false; meSays = undefined; if (settleIsDone) newSettle(); markFirm(); if (!holding && hintRaw() !== '0' && !st.retrying) hold(); st.retrying = false; } /* a token not read yet (load, or an in-page sign-in): its own settle, not the last user's firm look, the page-load hold */
+  function newLogin() { var st = practiceKit.practiceState; st.gaveUp = false; st.failedFirm = false; st.paint = null; meSays = undefined; if (settleIsDone) newSettle(); markFirm(); if (!holding && hintRaw() !== '0' && !st.retrying) hold(); st.retrying = false; } /* a token not read yet (load, or an in-page sign-in): its own settle, not the last user's firm look, the page-load hold */
   function tick() {
     var tokenNow = token();
     if (!tokenNow) return;
@@ -535,7 +535,7 @@
         if (answer && answer.failed === true) return failedRead(answer.status, answer.error);
         if (emptyFirm(answer)) answer.practice_empty = true; /* W15: a firm's employee who holds no client yet is still on the practice (its own empty screen), never the shop Home */
         if (!answer || !answer.clients || (!answer.clients.length && !answer.practice_empty)) { hint(false); return settle(); }
-        practiceKit.practiceState.data = answer;
+        practiceKit.practiceState.data = answer; practiceKit.practiceState.paint = draw;
         dropById('bp_failed'); /* an answer after the failed line: the practice replaces it */
         hint(answer.own_trade === false);
         markFirm();
@@ -546,7 +546,7 @@
       }, function (failure) { if (root.cbQuiet) root.cbQuiet('practice:read', failure); if (mine()) failedRead(0); });
       /* a read that never answers is a failed read too (the 25 s hang): the frame, not the shop Home */
       root.setTimeout(function () { if (practiceKit.practiceState.token === tokenNow && practiceKit.practiceState.pending && !practiceKit.practiceState.data && !practiceKit.practiceState.failedFirm) failedRead(0); }, SETTLE_CEILING);
-    } else if (practiceKit.practiceState.data && !root.document.getElementById('bp_practice')) draw();
+    } else if (practiceKit.practiceState.paint && !root.document.getElementById('bp_practice')) practiceKit.practiceState.paint();
     else if (practiceKit.practiceState.pending && !practiceKit.practiceState.data && (holding || Date.now() - practiceKit.practiceState.since > 800) && !practiceKit.practiceState.gaveUp) drawWaiting();
   }
   function start() {

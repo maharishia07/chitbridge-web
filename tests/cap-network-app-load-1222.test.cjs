@@ -8,6 +8,8 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const APP = path.resolve(__dirname, '..', 'public', 'app');
+/** the product's own address of the client list (books-acting.js), so a change there is seen here */
+const CLIENT_LIST = fs.readFileSync(path.join(APP, 'books-acting.js'), 'utf8').match(/clientList: '([^']+)'/)[1];
 let failed = 0;
 const say = async (name, fn) => { try { await fn(); console.log('ok  ' + name); } catch (e) { failed++; console.log('FAIL ' + name + ': ' + e.message); } };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -47,7 +49,7 @@ const memoryStorage = () => { const m = new Map(); return { m, getItem: (k) => (
       location: { pathname: '/network.html', search: '', assign: (href) => w.assigned.push(href) },
       history: { pushState: (s, t, url) => w.hist.push(['push', s.cbClient, url]), replaceState: (s, t, url) => w.hist.push(['replace', s.cbClient, url]) },
       CBBooksGrantApi: { endedWords: (x) => 'ended:' + (x == null ? '' : x), doorsFor: (state, id) => w.doors[id] || {}, closedFrame: (el, name, code) => w.closed.push([name, code]) },
-      CBBooksActing: { roleOf: () => 'auditor', clientStores: (stores, held, id) => stores.filter((s) => String(s.entity_id) !== id) },
+      CBBooksActing: { roleOf: () => 'auditor', clientStores: (stores, held, id) => stores.filter((s) => String(s.entity_id) !== id), clientList: CLIENT_LIST },
       CBPeriodPick: { toAddress: (p) => '&fy=' + p.fy, fromAddress: (search) => (String(search).includes('fy=2026') ? { fy: 2026 } : null) },
       CBBooksGrantView: { mount: (host, opts) => { w.mounts.push(opts); return { setView: (v, p) => w.hist.push(['setView', v, p && p.fy]) }; } }
     });
@@ -120,10 +122,10 @@ const memoryStorage = () => { const m = new Map(); return { m, getItem: (k) => (
     w.api.openSeat('7', 'Beta');
     w.api.paintOpened({});
     w.mounts[0].onBack();
-    same(w.assigned, ['/']);
+    same(w.assigned, ['/network.html#work']); /* requirement 23 (30 Dec): the client list is Network > Client work */
     w.page.cameFromHome = false;
     w.mounts[0].onBack(); /* opened with "Open books" in Network: the same place */
-    same(w.assigned, ['/', '/']);
+    same(w.assigned, ['/network.html#work', '/network.html#work']);
   });
 
   await say('onPop: Back and Forward restore the client and the screen the address names; no client in the address closes the open one', () => {
@@ -170,7 +172,7 @@ const memoryStorage = () => { const m = new Map(); return { m, getItem: (k) => (
         return b.__status ? { ok: false, status: b.__status, json: async () => b } : { ok: true, status: 200, json: async () => b };
       },
       CBBooksGrantApi: { heldSplit: async () => held, withHeld: (stores) => stores, visible: (stores) => stores, clientColumns: (cols) => cols, endedToggle: () => '', wireEnded() {}, endedWords: (x) => 'ended:' + (x == null ? '' : x), doorsFor: () => ({ open: 'auditor' }), closedFrame() {} },
-      CBBooksActing: { roleOf: () => 'auditor', clientStores: (stores) => stores, ownStore: (token, label) => ({ token, label }) },
+      CBBooksActing: { roleOf: () => 'auditor', clientStores: (stores) => stores, ownStore: (token, label) => ({ token, label }), clientList: CLIENT_LIST },
       CBBooksGrantMember: { mount: (host, opts) => w.mounts.push(['member', opts]) },
       CBBooksGrantView: { mount: (host, opts) => { w.mounts.push(['view', opts]); return { setView() {} }; } },
       CBPeriodPick: { fromAddress: () => null, toAddress: () => '' },
@@ -354,7 +356,7 @@ const memoryStorage = () => { const m = new Map(); return { m, getItem: (k) => (
     assert.strictEqual(view.member.name, 'Beta Ltd');
     assert.strictEqual(w.hist.length, 0, 'the address already names this client and screen: no new history entry');
     view.onBack();
-    same(w.assigned, ['/']);
+    same(w.assigned, ['/network.html#work']); /* requirement 23 (30 Dec): the client list is Network > Client work */
     const other = appWorld({ search: '?open=99' });
     await other.start();
     assert.strictEqual(other.mounts.filter((m) => m[0] === 'view').length, 0, 'a client this firm holds no grant for is ignored');

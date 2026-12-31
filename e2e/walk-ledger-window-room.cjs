@@ -75,6 +75,16 @@ const underButton = () => {
   /* a popup that stands in the row (no list styles on the page) is as small and as near as a real one: it must lie OVER the page, and the row must keep its height */
   return { width: Math.round(list.width), gap: Math.round(list.top - from.bottom), left: Math.round(list.left - from.left), position: getComputedStyle(button.nextElementSibling).position, row: Math.round(button.closest('.lw-bar').getBoundingClientRect().height) };
 };
+/* in the page: every pane behind the open list is scrolled, then the list is measured again. A list laid over the window (position fixed) is allowed only if it goes with its button, or shuts */
+const scrolledBehind = () => new Promise((done) => {
+  const button = document.querySelector('#lw_sheet [data-testid="ledger-window-group-by"]'), popup = button.nextElementSibling, was = button.getBoundingClientRect().top;
+  const panes = [document.scrollingElement, ...document.querySelectorAll('#lw_sheet, #lw_sheet *')].filter((pane) => !popup.contains(pane) && pane.scrollHeight > pane.clientHeight + 8 && (pane === document.scrollingElement || /auto|scroll/.test(getComputedStyle(pane).overflowY)));
+  panes.forEach((pane) => { pane.scrollTop += 80; pane.dispatchEvent(new Event('scroll')); });
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const open = !popup.hidden && popup.getClientRects().length > 0, list = popup.getBoundingClientRect(), from = button.getBoundingClientRect();
+    done({ panes: panes.length, buttonMoved: Math.round(from.top - was), open, gap: Math.round(list.top - from.bottom), left: Math.round(list.left - from.left) });
+  }));
+});
 
 W.run('ledger-window-room', async (w) => {
   for (const vp of [{ width: 1138, height: 640 }, { width: 1366, height: 768 }, { width: 1423, height: 800 }, { width: 1536, height: 864 }, { width: 390, height: 844 }]) {
@@ -109,15 +119,17 @@ W.run('ledger-window-room', async (w) => {
     }
     await w.step(vp.width + '-row', 'no button of the row covers another, the list of Group stands under its button, at ' + vp.width + 'x' + vp.height, async () => {
       const row = await page.evaluate(rowButtons);
-      let list = null;
+      let list = null, after = null;
       if (vp.width > 640) {
         await page.locator('[data-testid="ledger-window-group-by"]').click({ timeout: 8000 });
         list = await page.evaluate(underButton);
         await page.screenshot({ path: path.join(SHOTS, 'ledger-room-' + vp.width + '-row.png') });
+        after = await page.evaluate(scrolledBehind);
         await page.keyboard.press('Escape');
       }
-      const under = !list || (list.position === 'absolute' && list.row < 60 && list.width < 320 && list.gap >= 0 && list.gap < 12 && Math.abs(list.left) < 4);
-      return { ok: row.buttons >= 3 && !row.covered.length && !row.cut && under, saw: JSON.stringify({ row, list }) };
+      const under = !list || (/^(absolute|fixed)$/.test(list.position) && list.row < 60 && list.width < 320 && list.gap >= 0 && list.gap < 12 && Math.abs(list.left) < 4);
+      const holds = !after || !after.open || (after.gap >= 0 && after.gap < 12 && Math.abs(after.left) < 4);
+      return { ok: row.buttons >= 3 && !row.covered.length && !row.cut && under && holds, saw: JSON.stringify({ row, list, after }) };
     });
     await w.step(vp.width + '-rows', 'not grouped: a long name and a long entry number stand whole, and a heading orders the list and turns it over, at ' + vp.width + 'x' + vp.height, async () => {
       await page.locator('[data-testid="ledger-window-group-by"]').click({ timeout: 8000 });

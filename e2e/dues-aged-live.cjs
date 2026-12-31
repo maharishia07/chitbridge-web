@@ -54,7 +54,7 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
     page.on('pageerror', (e) => threw.push(e.message));
     let duesApi = null; /* the api's own answer to the page's dues read: the proof of which side has rows (acc17b dues-zero-party: the server drops a party with nothing open) */
     page.on('response', (r) => { if (r.url().includes('/api/books/dues') && r.status() === 200) r.json().then((j) => { duesApi = j; }).catch(() => {}); });
-    await page.goto(base + '/');
+    await page.goto(base + '/network.html#work');
     await page.waitForSelector('[data-testid^="practice-row-"]', { timeout: 40000 }).catch(async (e) => { await page.screenshot({ path: OUT + '/fail-home.png' }); console.log('home text: ' + (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 300)); throw e; });
     const rows = await page.$$eval('[data-testid^="practice-row-"]', (els) => els.map((e) => ({ id: e.getAttribute('data-testid').replace('practice-row-', ''), t: e.innerText })));
     const row = rows[0], id = row.id, name = row.t.split('\n')[0].replace(/^[^A-Za-z0-9]+/, '').trim(); /* the row's "last opened" mark is not part of the name */

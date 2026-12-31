@@ -1,7 +1,7 @@
 /* app/place-duesrow.js — DUES ON ONE LINE, switch word "duesrow": who owes you and whom you owe, four figures, one list; a press on a line opens its bills with what can be done.
  * OWNS      window.CBDuesRow { paint } and the page under .duesrow (app/place-duesrow.css). It stands where Dues, Receivables and Payables stand; off, nothing here is fetched.
  * CALLED BY app/books-places.js (fetched only when the word is on; CBPlaces.add('duesrow', ...) below)
- * FLOW      GET /api/books/dues?list=1&pattern=1 (every page) ──▶ app/duesrow-rows.js ──▶ header line · figures · list | calendar | how they pay
+ * FLOW      GET /api/books/dues?list=1&pattern=1 (every page) ──▶ app/duesrow-rows.js ──▶ the one top (CBPageTop) · figures · list | calendar | how they pay
  *           a line opened ──▶ GET /api/books/party/:id/bills ──▶ its bills. Receive / Pay, Remind and Open the bill are the old pages' own (payOpen, bkRemind, openChitSheet).
  * CARD      16-finance/collections
  * ID        BKS001
@@ -19,10 +19,6 @@
   function moneyCell(minor) { return minor == null ? '—' : esc(bkMoney(minor, state.data.currency)); }
   function dayWords(value) { return value ? esc(shopDay(value, 'short')) : '—'; }
   function onSuppliers() { return state.side === 'pay'; }
-  function option(value, words, chosen) { return '<option value="' + esc(value) + '"' + (value === chosen ? ' selected' : '') + '>' + esc(tx(words)) + '</option>'; }
-  function select(id, label, list, chosen) {
-    return '<select data-cbsid="BKS001-S01" class="inp" data-dr="' + id + '" data-testid="duesrow-' + id + '" aria-label="' + esc(tx(label)) + '">' + list.map(function (one) { return option(one[0], one[1], chosen); }).join('') + '</select>';
-  }
   /** the views a side has: the calendar needs each bill's due day (the server sends it for suppliers only); how they pay is the customers' */
   function views() { return onSuppliers() ? [['list', 'List'], ['calendar', 'Calendar']] : [['list', 'List'], ['pattern', 'How they pay']]; }
   /** a seat the server gives no supplier list (hidden amounts, or customers only) is not offered that side; its Payables address shows today's page */
@@ -30,14 +26,39 @@
     var own = [['rcv', 'Customers owe you']];
     return state.data.payList ? own.concat([['pay', 'You owe suppliers']]) : own;
   }
-  function headerHTML() {
-    var door = typeof CBBooksStart !== 'undefined' ? CBBooksStart.docDoor(onSuppliers() ? 'supplier_bill' : 'sale_invoice', onSuppliers() ? 'payables' : 'receivables') : '';
-    return '<div class="dr-head">' +
-      select('side', 'Whose', sides(), state.side) + '<span class="dr-gap"></span>' +
-      '<input data-cbsid="BKS001-I02" class="inp" type="search" data-dr="words" data-testid="duesrow-search" aria-label="' + esc(tx('Search')) + '" placeholder="' + esc(tx('Search')) + '" value="' + esc(state.words) + '">' +
-      select('filter', 'Filter', FILTERS.filter(function (one) { return !(onSuppliers() && SUPPLIER_ONLY_NOT[one[0]]); }), state.filter) +
-      select('view', 'View', views(), state.view) +
-      select('down', 'Download', [['', 'Download'], ['csv', 'CSV'], ['print', 'Print']], '') + door + '</div>';
+  /* ── the one top (CBPageTop): whose, filter and view left; Find; Download, Enlarge and the new-document button right ── */
+  function menu(key, label, list, value, more) {
+    var options = list.map(function (one) { return [one[0], tx(one[1])]; });
+    return Object.assign({ key: key, label: tx(label), value: value, options: options, testid: 'duesrow-' + key, plain: true }, more);
+  }
+  /** the add button: the door of a new sales invoice, or of a new bill on the suppliers' side */
+  function addDoor() {
+    if (typeof CBBooksStart === 'undefined') return null;
+    var kind = onSuppliers() ? 'supplier_bill' : 'sale_invoice', tab = onSuppliers() ? 'payables' : 'receivables';
+    return { words: '+ ' + tx(onSuppliers() ? 'New bill' : 'New sales invoice'), testid: 'en-door-' + kind, press: function () { CBBooksStart.docOpen(kind, tab); } };
+  }
+  function headSpec() {
+    var filters = FILTERS.filter(function (one) { return !(onSuppliers() && SUPPLIER_ONLY_NOT[one[0]]); });
+    var said = sides().filter(function (one) { return one[0] === state.side; })[0];
+    return {
+      id: 'duesrow', pick: picked, large: tx('Dues'), add: addDoor(),
+      menus: [menu('side', 'Whose', sides(), state.side, { said: tx(said[1]) }), menu('filter', 'Filter', filters, state.filter, { code: 'BKS001-S01' }), menu('view', 'View', views(), state.view)],
+      find: { said: tx('Search'), value: state.words, testid: 'duesrow-search', code: 'BKS001-I02', typed: function (words) { state.words = words; paintList(); } },
+      menusRight: [{ key: 'get', label: tx('Download'), value: '', said: tx('Download'), options: [['csv', tx('CSV file (Excel opens it)')], ['print', tx('Print')]], testid: 'duesrow-down', plain: true }]
+    };
+  }
+  /** the line stands beside the title when the page has one (a phone: in the page) */
+  function drawHead() {
+    var page = state.body.querySelector('.duesrow');
+    var place = (root.innerWidth > 700 && bkTitleMore()) || page.querySelector('.dr-here');
+    root.CBPageTop.head(place, state.body, headSpec());
+  }
+  function picked(key, value) {
+    if (key === 'get') return download(value);
+    if (key === 'side') { setSide(value); return paintPage(); }
+    state[key] = value;
+    drawHead();
+    paintList();
   }
   function rowsOnScreen() {
     return rowsUnit().shown(state.data[state.side], { side: state.side, tile: state.tile, filter: state.filter, words: state.words, sort: state.sort }, state.data.currency, state.data.payList);
@@ -93,7 +114,7 @@
     var who = onSuppliers() ? ['{n} supplier', '{n} suppliers'] : ['{n} customer', '{n} customers'];
     var total = { _total: true, id: '_total', name: txn(who[0], who[1], rows.length, { n: rows.length }), owed: rowsUnit().totalOf(rows, tileList(), state, state.data.currency) };
     root.CBList.mount(host, { key: 'duesrow-' + state.side, t: tx, rows: rows.concat(total), id: function (row) { return row.id; }, rowTid: function (row) { return 'dues-' + row.id; },
-      tools: { search: false, csv: false } /* the page's head has the one search (name, number, bill, amount, day) and the one Download */,
+      tools: { search: false, csv: false } /* the page's head has the one search (name, number, bill, amount, day) and the one Download */, sortMark: root.CBPageTop.sortMark,
       columns: columns(), defaultCols: columns().map(function (c) { return c.key; }) /* every column of this short list: the shared default is the first three */, next: function (row) { return row._total ? '' : openHTML(row); } });
   }
   /* ── an opened line: its bills, then what can be done ── */
@@ -180,7 +201,7 @@
     if (!host || !root.CBList) return;
     var shaped = rows.map(function (row) { return { party_id: row.id, name: row.name, balance_minor: row.owed, pattern: row.pattern || {} }; });
     root.CBList.mount(host, { key: 'duesrow-pattern', t: tx, rows: shaped, id: function (row) { return row.party_id; }, rowTid: function (row) { return 'duesrow-pattern-' + row.party_id; },
-      columns: payPatternCols(state.data.currency), defaultCols: payPatternCols(state.data.currency).map(function (c) { return c.key; }), empty: payPatternEmpty() });
+      sortMark: root.CBPageTop.sortMark, columns: payPatternCols(state.data.currency), defaultCols: payPatternCols(state.data.currency).map(function (c) { return c.key; }), empty: payPatternEmpty() });
   }
   /* ── the lines under the list: what is not in the figures, said ── */
   function aheadHTML() {
@@ -224,16 +245,13 @@
     var back = again && page.querySelector('[data-tile="' + again + '"]');
     if (back) back.focus({ preventScroll: true });
   }
-  /** the header line and the empty places once; the presses are heard on the header and on the page. The controls stand on the title's own line when it has one (a phone: in the page) */
+  /** the top line and the empty places once; the presses are heard on the page */
   function paintPage() {
-    var more = root.innerWidth > 700 ? bkTitleMore() : null, old = bkTitleMore();
+    var old = bkTitleMore();
     if (old) old.innerHTML = ''; /* another page's words must not stand beside this title */
-    state.body.innerHTML = '<div class="duesrow" data-testid="duesrow-page"><div class="dr-tiles cbtl-tiles" data-testid="duesrow-tiles"></div><div class="dr-pane"></div><div class="dr-foot"></div></div>';
-    var page = state.body.querySelector('.duesrow');
-    if (more) more.innerHTML = headerHTML();
-    else page.insertAdjacentHTML('afterbegin', headerHTML());
-    hear(page);
-    if (more) hear(more.firstElementChild);
+    state.body.innerHTML = '<div class="duesrow" data-testid="duesrow-page"><div class="dr-here"></div><div class="dr-tiles cbtl-tiles" data-testid="duesrow-tiles"></div><div class="dr-pane"></div><div class="dr-foot"></div></div>';
+    hear(state.body.querySelector('.duesrow'));
+    drawHead();
     paintList();
     fitHeight();
   }
@@ -249,8 +267,6 @@
   }
   function hear(box) {
     box.addEventListener('click', pressed);
-    box.addEventListener('change', chosen);
-    box.addEventListener('input', typed);
   }
   /** the box that would scroll the page: the nearest one that scrolls its own content, else the window */
   function scrollerOf(node) {
@@ -268,25 +284,11 @@
     var over = scroller.scrollHeight - scroller.clientHeight; /* sum-ok: pixels */
     if (over > 0) page.style.height = Math.max(240, height - over) + 'px';
   }
-  function typed(event) {
-    if (event.target.getAttribute('data-dr') !== 'words') return;
-    state.words = event.target.value;
-    paintList();
-  }
   function download(kind) {
     if (kind === 'print') return root.print();
     if (kind !== 'csv') return;
     var heads = [tx(onSuppliers() ? 'Supplier' : 'Customer'), tx(onSuppliers() ? 'You owe' : 'Owed')].concat(onSuppliers() ? [tx('Due'), tx('Left after it')] : [tx('Days late'), tx('Due')]);
     bkSaveCsv('dues-' + (onSuppliers() ? 'suppliers' : 'customers') + '.csv', rowsUnit().asCsv(rowsOnScreen(), state.side, heads, bkCsvCell, function (minor) { return bkPlainMinor(minor, state.data.currency); }));
-  }
-  function chosen(event) {
-    var which = event.target.getAttribute('data-dr'), value = event.target.value;
-    if (which === 'side') { setSide(value); return paintPage(); }
-    if (which === 'down') { event.target.value = ''; return download(value); }
-    if (which === 'filter') state.filter = value;
-    else if (which === 'view') state.view = value;
-    else return;
-    paintList();
   }
   function payPress(button) {
     var id = button.getAttribute('data-id'), party = root.BK.dues && root.BK.dues[id];
@@ -318,7 +320,9 @@
     if (door) return door[1](target);
     var change = PRESS.filter(carries)[0];
     if (!change) return;
+    var view = state.view;
     change[1](target);
+    if (state.view !== view) drawHead(); /* a figure pressed on the calendar goes back to the list */
     paintList();
   }
   function setSide(side) {

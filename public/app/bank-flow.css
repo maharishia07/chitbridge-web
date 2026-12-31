@@ -123,3 +123,4 @@
 /* the Bank list as its drawing (the figures' letter is set on the cell, bank-flow.js bflListCell): no "end of list", the total row one line like the others */
 .bfl-cbl .cbl-end{display:none}
 .bfl-cbl .bfl-sum{padding-block:0}
+.bfl-cbl .bfl-sum [data-testid="bank-flow-total-account"] { white-space: nowrap; } /* the To do sentence is never forced: its column has the room for one line, and wraps before it is cut */

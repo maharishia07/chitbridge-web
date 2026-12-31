@@ -1112,9 +1112,9 @@
         (b.phone ? '<div class="cbsh-ln mono">' + esc(b.phone) + '</div>' : '');
       var rows = lics
         .map(function (item) {
-          var isW = worstLicence && item === worstLicence,
+          var isWorst = worstLicence && item === worstLicence,
             btn = '';
-          if (isW && item.renew_url)
+          if (isWorst && item.renew_url)
             btn =
               '<a class="cbsh-rn ' +
               item.band +
@@ -1689,7 +1689,7 @@
     return shell;
   }
 
-  /* l16 R4-2b: the client being worked on is in the header, marked, with one press back to Clients (the practice list on Home). The books-acting unit names it (enter / leave); the bar is the shell's own, so no second header is built. */
+  /* l16 R4-2b: the client being worked on is in the header, marked, with one press back to Clients (Network > Client work). The books-acting unit names it (enter / leave); the bar is the shell's own, so no second header is built. */
   var NO_PART = { before: '', after: '', said: '' }, working = null, workingPart = NO_PART; /* workingPart: the badge and masked number books-acting builds (client-badge.js); this file only paints them */
   /** draws the client chip in the bar (badge, name, masked number) and removes the one before it, so a switch from client A to B never leaves A's badge behind */
   function paintWorking() {
@@ -1700,7 +1700,7 @@
     if (!bar || !working) return;
     var link = doc.createElement('a');
     link.className = 'cbsh-working';
-    link.href = '/';
+    link.href = (root.CBBooksActing && root.CBBooksActing.clientList) || '/';
     link.setAttribute('data-cbsid', 'CMP033-B01');
     link.setAttribute('data-testid', 'shell-working');
     link.setAttribute('aria-label', working + workingPart.said + '. ' + W.backToClients);

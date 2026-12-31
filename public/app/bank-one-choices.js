@@ -31,12 +31,15 @@ function bnoGroups(item, ledgers) {
 }
 /** "what is this?": the engine's own closed list (own accounts, card, cash, loan, drawings, tax office, Suspense), the same one the old page asks with */
 function bnoKindList(item) {
-  const listed = CBBankEntry.whatIsThis({ country: bkbCountry(), own_accounts: bkshOwnAccounts(), statement_account: bkshStatementOwn() }).items || [];
+  const listed = CBBankEntry.whatIsThis({ country: bkbCountry(), own_accounts: bkshOwnAccounts(), statement_account: bkshStatementOwn(), refused: bkshRefusedOpt().refused }).items || [];
   return listed.filter((one) => one.side === 'both' || one.side === (item.line.credit_minor ? 'in' : 'out')).filter((one) => one.id !== 'sales_return' /* it asks the customer first: its own group */);
 }
 const bnoAccountId = (one) => one.role || one.code;
 /** the ledger kinds in the order a person looks: costs or income, own accounts, loan, tax office, owner; `park` (not known yet) is drawn last */
 const BNO_KIND_ORDER = ['expense', 'other_income', 'transfer', 'card_settlement', 'cash', 'loan_taken', 'loan_repaid', 'tax_payment', 'drawings', 'park'];
+/** money in that is the business's own: a sale with no invoice and the owner's money, before the income ledgers, each with its ledger's number and name */
+const BNO_FIRST = ['sale', 'owner_capital'];
+const bnoFirstGroups = (listed) => BNO_FIRST.flatMap((id) => listed.filter((kind) => kind.id === id).flatMap((kind) => bnoGroup(kind.words, [bnoOption('kind:' + id, bflNamed(bnoAccountId(kind.accounts[0]), kind.accounts[0].name))])));
 /** the dropdown's groups for one line: the usual kinds, the ledgers of the books and the people */
 function bnoKindGroups(item, ledgers, people) {
   const listed = bnoKindList(item).slice().sort((x, y) => BNO_KIND_ORDER.indexOf(x.id) - BNO_KIND_ORDER.indexOf(y.id));
@@ -54,7 +57,7 @@ function bnoKindGroups(item, ledgers, people) {
     return bnoGroup(kind.words, accounts.length ? accounts.map((account) => bnoOption(value(account), bflNamed(bnoAccountId(account), account.name))) : [bnoOption('kind:' + kind.id, kind.words)]);
   };
   const refunds = item.line.debit_minor ? bkshNow().ctl.customers().map((who) => bnoOption('refund:' + who.id, who.name)) : [];
-  return bnoGroup(costsKind ? costsKind.words : tx('Ledger'), flat).concat(listed.filter((kind) => kind.id !== 'park').flatMap(optionOf),
+  return bnoFirstGroups(listed).concat(bnoGroup(costsKind ? costsKind.words : tx('Ledger'), flat), listed.filter((kind) => kind.id !== 'park' && BNO_FIRST.indexOf(kind.id) < 0).flatMap(optionOf),
     listed.some((kind) => kind.id === 'transfer') ? bnoGroup(tx('Own account not listed'), [bnoOption('addown:', tx('Add a savings account'))]) : [],
     people, bnoGroup(tx('Money back to a customer'), refunds), bnoGroup(tx('Something else'), [bnoOption('entry:', tx('Something else: add it as an entry'))]),
     listed.filter((kind) => kind.id === 'park').flatMap(optionOf));
@@ -96,7 +99,8 @@ const BNO_CHOICE = {
   },
   kind: (key, ref) => {
     const [kind, account] = ref.split(':');
-    return bkshNow().ctl.resolveLine(key, account ? { kind, account } : { kind });
+    const tax = kind === 'sale' && bnoRegistered() && bnoKinds().on ? { tax_kind: bnoKinds().on } : {}; /* shown ticked before Post; unticked it is a sale free of tax */
+    return bkshNow().ctl.resolveLine(key, account ? { kind, account } : Object.assign({ kind }, tax));
   },
   party: (key, ref) => {
     const person = bnoPerson(ref);
@@ -149,12 +153,14 @@ function bnoAsks(item, foot, button) {
   if (['interest', 'interest_too_big', 'which_loan'].indexOf(item.needs) >= 0) {
     const loans = bkshNow().ctl.loans(), picked = bkshNow().ctl.loanOf(item.key);
     html += foot((loans.length ? '<select data-cbsid="CMP005" class="inp" data-bno-field="loan" data-testid="bno-loan" aria-label="' + bkbE(tx('Which loan does this pay?')) + '"><option value="">' + bkbE(tx('Choose a loan')) + '</option>' + loans.map((one) => '<option value="' + bkbE(one.ref) + '"' + (picked === one.ref ? ' selected' : '') + '>' + bkbE((one.lender || one.ref) + ' · ' + one.ref + ' · ' + txf('owes {amount}', { amount: bnoMoney(one.outstanding_minor) })) + '</option>').join('') + '</select>' : '') +
-      field('interest', tx("Interest in this payment, from the lender's statement"), ' inputmode="decimal"') + button('interest', tx('Use this interest')));
+      bnoMoneyBox('interest', tx("Interest in this payment, from the lender's statement")) + button('interest', tx('Use this interest')));
   }
   if (item.needs === 'which_liability') html += '<p class="bno-why">' + bkbE(CBBankWords.say('whichTaxSettled')) + '</p>' + foot((what.options || []).map((one) => button('tax:' + one.id, one.words)).join(' '));
   if (item.needs === 'fee_tax' && item.split) html += foot('<span class="grow">' + bkbE(txf('The card company kept {amount} as its fee. Is there tax on it?', { amount: bnoMoney(item.split.fee_minor) })) + '</span>' + button('fee:tax', tx('Yes, tax on the fee')) + button('fee:none', tx('No tax')));
   return html;
 }
+/** a sum a line asks for: the one money input in the shop's money, with what it is for said in the box */
+const bnoMoneyBox = (name, words) => bkMoneyInput({ id: 'bno_' + name, tid: 'bno-' + name, cur: bkCur(), text: '', ph: words, w: '100%', extra: 'data-bno-field="' + name + '" aria-label="' + bkbE(words) + '"' });
 /** the loan picked and the interest typed, to the controller: the money reader turns the figure to minor units; what is still missing is the controller's to say */
 function bnoInterest(key) {
   const value = (name) => { const node = document.querySelector('[data-bno-field="' + name + '"]'); return node ? String(node.value).trim() : ''; };
@@ -266,12 +272,14 @@ function bnoPress(event) {
 }
 /** every press on the page, the first that holds the pressed node wins: [what, its act, whether the page is drawn again after] */
 const BNO_PRESSES = [
-  ['[data-bno-back]', () => bnoLeave()],
+  ['[data-bno-back]', () => (window.CBUnsaved ? CBUnsaved.leave(bnoLeave) : bnoLeave())], /* a long run asks first */
   ['[data-bno-retry]', () => location.reload()],
   ['[data-bno-file]', (node) => bnoChoose(node.getAttribute('data-bno-file'))],
   ['[data-bno-tick]', (node) => bnoMarkLines(node.getAttribute('data-bno-tick'), node.checked), true],
   ['[data-bno-tickpost]', () => bnoPostTicked()],
+  ['[data-bno-all]', () => bnoPostKeys(bnoFilled().map((item) => item.key))],
   ['[data-bno-transfers]', () => show('banktransfers')],
+  ['[data-bno-rate]', () => bnoRateGo()],
   ['[data-bno-rule]', (node) => bnoRuleOpen(node.getAttribute('data-bno-rule'))],
   ['[data-bno-suspense]', () => bkSuspenseOpen()],
   ['[data-bno-confirm]', (node) => bnoConfirm(node.getAttribute('data-bno-confirm'))],

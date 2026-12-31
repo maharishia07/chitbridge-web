@@ -79,7 +79,7 @@ const SHOTS = process.env.SHOTS || OUT;
   for (const k of ['aud', 'acct']) for (const vp of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
     const S = seats[k], n = vp.width, { ctx, page } = await ctxOf(browser, vp, S.sess), tag = k + '@' + n;
     let practiceCalls = 0; page.on('request', (r) => { if (/\/books-grants\/practice/.test(r.url())) practiceCalls++; });
-    await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+    await page.goto(BASE + '/network.html#work', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="practice-band"]', { timeout: 20000 }).catch((e) => log('NO BAND ' + e.message.slice(0, 40) + ' BAD ' + cut(page.__bad, 300) + ' FAILED ' + cut(page.__fail, 400))); await sleep(1500);
     const tab = page.locator('[data-testid="practice-band-advisory"]'); if (await tab.count()) { await tab.click(); await sleep(600); }
     const c = await cmpOf(page);

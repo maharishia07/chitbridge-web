@@ -5,7 +5,7 @@
    FLOW      books-practice.js sectionHTML -> CBPracticeKit.mineLine -> practiceState.data.clients -> heldFilter mine -> the line · draw -> CBPracticeKit.paintWaiting -> GET /api/network/asks -> Accept -> POST /api/network/connections/:id/approve (the Requests view's own two calls) -> the bell reads again
    CARD      04-network/ACC-176-AUDITOR-GRANT
    RISK      plain
-   CALLED BY index.html (script tag, before books-practice.js; it was missing there from the One Home fold of 21 Nov until W-22, so Add a client and the one line were never drawn)
+   CALLED BY network.html (script tag, before books-practice.js)
 */
 (function (root) {
   'use strict';

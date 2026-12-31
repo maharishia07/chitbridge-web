@@ -54,6 +54,7 @@ async function open(browser, base, width, height, journals) {
   await page.route('**/api/**', (route) => {
     const at = new URL(route.request().url());
     if (at.pathname === '/api/books-grants/journals') return journals(route);
+    if (at.pathname === '/api/network-offers') return reply(route, require('./lib/contract.cjs').example('GET /api/network-offers')); /* the Network page reads it before it paints */
     if (at.pathname.indexOf('/api/books-actions/') === 0) { sent.push({ path: at.pathname, body: route.request().postDataJSON() }); return reply(route, { ok: true }); }
     if (at.pathname === '/api/books-grants/practice') return reply(route, practice);
     if (at.pathname === '/api/entities/me') return reply(route, { is_practice: true, entity: { display_name: 'Wattle Ridge Practice (demo)', currency_code: 'AUD', country: 'AU' } });
@@ -65,7 +66,7 @@ async function open(browser, base, width, height, journals) {
     localStorage.setItem('cb_books_form', 'firmbank');
     localStorage.setItem('cb_locale', 'en-AU');
   }, token());
-  await page.goto(base + '/index.html');
+  await page.goto(base + '/network.html#work');
   return { context, page, errors, sent, loaded, native };
 }
 
@@ -117,8 +118,9 @@ async function look(browser, base, width, height) {
   await page.waitForTimeout(800);
   ok(sent.length === 1 && /\/a1\/return$/.test(sent[0].path) && sent[0].body.reason === 'Wrong month' && sent[0].body.store_id === client.entity_id, tag + ': Send back goes to that journal of that client with the reason');
   const back = await page.locator('[data-testid="jn-row-a4"]').textContent();
-  ok(/By Priya \(demo\) · Sent back by Arun \(demo\): Wrong account/.test(back), tag + ': who wrote it stays, and the reason stands under the name of who sent it back');
-  ok(/By the client/.test(await page.locator('[data-testid="jn-row-e2"]').textContent()), tag + ': an entry the business wrote says so');
+  ok(/By Priya \(demo\) · Sent back by Arun \(demo\): Wrong account/.test(back), tag + ': who wrote it stays, and the reason stands under the name of who sent it back: ' + back);
+  const theirs = await page.locator('[data-testid="jn-row-e2"]').textContent();
+  ok(/By the client/.test(theirs), tag + ': an entry the business wrote says so: ' + theirs);
   const draft = await page.locator('[data-testid="jn-draft-d2"]').textContent();
   ok(/Electricity/.test(draft) && /Accrued expenses/.test(draft) && (draft.match(/880\.00/g) || []).length === 4, tag + ': a draft stands with its amount, its lines and both totals');
   ok(await page.locator('[data-testid="jn-draft-d1"] [data-testid="jn-send"]').count() === 0 && /No lines typed yet/.test(await page.locator('[data-testid="jn-draft-d1"]').textContent()), tag + ': a draft with no line says so and cannot be sent');

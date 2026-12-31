@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
  * e2e/walk-bank-leave-lines.cjs — leaving the answers given to a bank line, and the posting limit: untouched, no question; with something typed or chosen, a question, and Stay keeps it.
- *   L3 the Add sheet (X, Escape, dimmed, Back, reload) · L4 the answers under a line on the Bank page (Back, menu, reload) · L2 the amount window of posting by itself
- *   Module paths the page loads at runtime: '/app/cap-bank-sheet.js' · '/app/cap-bank-rules-post.js'
+ *   L3 the Add sheet (X, Escape, dimmed, Back, reload) · L4 the answers under a line on the Bank page (Back, menu, reload) · L2 the amount of posting by itself, in the rule form
+ *   Module paths the page loads at runtime: '/app/cap-bank-sheet.js' · '/app/cap-bank-written-rules.js'
  *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-bank-leave-lines.cjs [--show]
  */
 'use strict';
 const W = require('./lib/walk.cjs');
 const L = require('./lib/bank-leave.cjs');
+const F = require('./lib/rule-form.cjs');
 
 const walk = async (w) => {
   const { page } = w, P = await L.start(w);
@@ -75,21 +76,28 @@ const walk = async (w) => {
   await w.step('L4', 'the answers under a line on the Bank page: Back, the menu, reload', () =>
     P.everyWay({ ways: P.onPage, open: async () => { await P.load(); await openLine(); }, again: lineAgain, type: underLine.type, value: underLine.value }));
 
-  const amount = () => page.locator('[data-testid="bkp-post-limit"]').first();
-  const openAmountWindow = async () => {
-    if (await amount().isVisible().catch(() => false)) return;
-    if (!(await page.locator('[data-testid="bkp-post-on"]').first().isVisible().catch(() => false))) { /* 29 Dec: the press to post by itself stands in the rule's own form, beside the list */
-      await page.click('[data-testid="bkp-row"] td', { timeout: 15000 });
-      await page.click('[data-testid="bkp-change"]', { timeout: 8000 });
-    }
-    await page.click('[data-testid="bkp-post-on"]', { timeout: 8000 });
-    await amount().waitFor({ timeout: 8000 });
+  /* 30 Dec: the window that asked the amount of posting by itself is gone (the walk, row 27): the amount is a box of the rule's own form, so the same ways out are asked there */
+  const form = () => page.locator('[data-testid="bkw-value1"]').first();
+  const amount = () => page.locator('[data-testid="bkw-limit"]').first();
+  const shown = (box) => box().isVisible().catch(() => false);
+  const openForm = async () => {
+    await P.fresh('#bankrules');
+    await page.click('[data-testid="bkp-row"] td', { timeout: 15000 });
+    await page.click('[data-testid="bkp-change"]', { timeout: 8000 });
+    await form().waitFor({ timeout: 8000 });
   };
-  await w.step('L2', 'the amount window of posting by itself: every way out', () =>
+  const back = async () => { await page.waitForTimeout(900); await P.onPage.back(); }; /* past the open fault noted in walk-bank-leave.cjs */
+  await w.step('L2', 'the amount of posting by itself, typed in the rule form: every way out', () =>
     P.everyWay({
-      ways: P.ofWindow('#acc_sheet .mx'), shut: '[data-testid="bkp-post-limit"]',
-      open: async () => { await P.fresh('#bankrules'); await page.waitForSelector('[data-testid="bkp-row"]', { timeout: 15000 }); await openAmountWindow(); },
-      again: openAmountWindow, type: () => amount().pressSequentially('50'), value: () => amount().inputValue({ timeout: 1000 }).catch(() => '')
+      ways: { x: () => page.click('[data-testid="bkp-shut"]', { timeout: 4000 }), escape: () => page.keyboard.press('Escape'), back, menu: P.onPage.menu },
+      shut: '[data-testid="bkw-value1"]', open: openForm,
+      again: async () => { if (!(await shown(form))) await openForm(); },
+      type: async () => {
+        if (!(await shown(amount))) await F.pick(page, 'bkw_auto', { text: 'post it by itself' });
+        await amount().fill('');
+        await amount().pressSequentially('50.00'); /* with its cents: the money box writes them itself when it is left */
+      },
+      value: async () => ((await shown(amount)) ? amount().inputValue({ timeout: 1000 }) : '')
     }));
 
   if (P.unanswered()) w.note('T98', 'reads asked and not answered at the end', P.unanswered());

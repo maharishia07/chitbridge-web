@@ -99,7 +99,7 @@
     /** M-06: a loan repayment waits for the interest the OWNER types from the lender's statement (minor units are typed as the page shows money); never worked out, never remembered */
     function interestBox(item) {
       return loanBox(item) + '<span class="bd-ask">' + escapeHtml(preview.sentenceOf(item.needs) || "Type the interest from the lender's statement.") + '</span> ' +
-        '<input data-cbsid="BKS017-I04" class="bd-inp" type="text" inputmode="decimal" aria-label="Interest in this payment" data-act="interestfield" data-key="' + escapeHtml(item.key) + '"> ' +
+        CBUiMoney.input({ id: 'bd_interest_' + escapeHtml(item.key), tid: 'bd-interest', cur: (item.line && item.line.currency) || undefined, text: '', ph: 'Interest', w: '10em', extra: 'aria-label="Interest in this payment" data-act="interestfield" data-key="' + escapeHtml(item.key) + '"' }) + ' ' +
         '<button data-cbsid="BKS017-B15" type="button" class="bd-btn" data-act="interest"' + dataKey(item) + '>Use this interest</button>';
     }
     Object.assign(ctx, { interestBox });
@@ -267,6 +267,7 @@
   var STEP_NAMES = ['What was it', 'Details', 'Add'];
   /** what each answer of "What was it?" MEANS, one line under its words, keyed by the engine's own answer id (bank-entry.whatIsThis); e2e/bank-answer-flow.test.cjs fails when the engine lists an id this table lacks */
   var MEANS = {
+    sale: 'Something you sold, with no invoice',
     transfer: 'Not income or a cost: money moved between your own accounts',
     card_settlement: 'Card or EFTPOS sales paid into the bank',
     cash: 'Cash you took out, or paid in',

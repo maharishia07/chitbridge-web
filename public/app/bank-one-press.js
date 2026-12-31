@@ -1,0 +1,151 @@
+/* app/bank-one-press.js — what a press on Post answers on the one-screen Bank page: which lines can go, what goes with each, one line or many.
+ * ID        BKS014
+ * OWNS      bnoRateAsked (several rates: nothing with tax posts here) · bnoCanPost / bnoCanJoin · bnoAnswerLines (the answer shown on screen, given at the press) · bnoRunPost (the run, 50 at a time) · bnoHoldPage · bnoAllHtml (Post all filled lines) · bnoCanJoin / bnoLookWords (a line held against its rule posts on its own) · bnoRuleCheckHtml · bnoNoBoxWords
+ * CALLED BY bank-one-line.js · bank-one.js · bank-one-choices.js
+ * FLOW      press ──▶ a line a rule or memory filled is answered with what the box shows ──▶ the sheet's controller ──▶ postReady, 50 lines a part
+ * ⭐ THE PRESS IS THE PERSON'S YES (decided 28 Dec: "rules post, the few left open like a manual entry"): the tax tick as drawn, the tick on a guess, a rule that only part fits and says so.
+ * CARD      16-finance/bank-reconciliation-and-bank-rail
+ * OWNER     cb-finance
+ * RISK      money (decides which lines a press posts, and with which tax kind)
+ */
+'use strict';
+/** what a press can answer by itself: the person's tick, the tax tick on the line, a part-fitting rule, a balance that does not follow (ticked on one line only) */
+const BNO_PRESSED = ['needs_tick', 'tax_kind', 'rule_check', 'balance_break'];
+const BNO_PART = 50;
+/** every code still held against the line */
+const bnoStops = (item) => (item.blockers || []).concat(item.needs ? [item.needs] : []);
+const bnoHolds = (item, code) => bnoStops(item).indexOf(code) >= 0;
+/** a guess from the bank's own words: posted only from its own line, after a look */
+const bnoGuess = (item) => item.rule !== 'learned' && bnoHolds(item, 'needs_tick');
+/** what the engine is told at the press: the ledger and the tax tick as the box shows them, the words' own kind, or nothing (the tick is enough) */
+function bnoAnswerOf(item) {
+  const event = item.event || {};
+  if (!event.class) return item.what && item.what.kind ? { kind: item.what.kind } : null;
+  const kind = bnoRegistered() ? bnoKindOfGuess(item, event) : bnoKinds().off; /* not registered: nothing is claimed */
+  return kind ? { account: event.class, tax_kind: kind } : { account: event.class };
+}
+/** the line cannot be posted until it is answered, not only ticked */
+const bnoMustAnswer = (item) => bnoHolds(item, 'tax_kind') || bnoHolds(item, 'rule_check');
+/** nothing is asked of the person beyond what the press itself answers */
+function bnoUnasked(item) {
+  if (bnoStops(item).some((code) => BNO_PRESSED.indexOf(code) < 0)) return false;
+  if (bnoHolds(item, 'tax_kind') && !(bnoKinds().off && item.event.class)) return false; /* no kind to give */
+  return !bnoMustAnswer(item) || !!bnoAnswerOf(item);
+}
+/** the entry kinds that can carry tax */
+const BNO_TAXABLE = /expense|income|sale|purchase|return|walkin/;
+/** the kind the line carries: a rated pack's engine moves it from the event to its tax row */
+const bnoRowKind = (item) => (item.tax && item.tax.kind) || item.event.tax_kind || '';
+/** asked its kind, carrying tax, or a ledger picked here that made no entry: it waits for its rate */
+const bnoWantsRate = (item) => bnoHolds(item, 'tax_kind') || !!(item.tax && item.tax.tax_minor) || (bnoHolds(item, 'no_entry') && !!BANK_ONE.pick && BANK_ONE.pick.key === item.key);
+/** several rates and this line bears tax, or may: this screen has no way to say which rate, so it posts nothing of it. A line known to bear none (its kind says so by key) is free to post */
+function bnoRateAsked(item) {
+  if (!bnoRegistered() || bnoTaxedKinds().length < 2) return false;
+  if (bnoWantsRate(item)) return true;
+  return !!item.event && BNO_TAXABLE.test(item.event.type) && !bnoBearsNoTax(bnoRowKind(item));
+}
+/** can this line go on a press */
+const bnoCanPost = (item) => !!(item && item.event && item.entry && !bnoRateAsked(item) && !bnoNear(item).length && item.state !== 'closed' && !item.tillAsked && !item.resolveWhy && bnoUnasked(item));
+/** the engine holds the line against its rule (the amount differs, two rules fit, a tax office, only part of the words): its own code, never a second test */
+const bnoMarked = (item) => bnoHolds(item, 'rule_check');
+/** could go in one press with others but for the rule mark: never a guess from words, a move between own accounts, or a balance that does not follow */
+const bnoAlike = (item) => bnoCanPost(item) && !bnoGuess(item) && !bnoHolds(item, 'balance_break') && !bnoMovesOwn(item);
+/** may this line go in one press with others: a marked one is looked at and posted by its own press */
+const bnoCanJoin = (item) => bnoAlike(item) && !bnoMarked(item);
+/** the answers and ticks of the press, for these lines: lines with the same answer are laid together (one projection), and teach no rule */
+function bnoAnswerLines(keys) {
+  const groups = {}, ticks = [];
+  bkshNow().ctl.view().items.filter((one) => keys.indexOf(one.key) >= 0 && !one.ready && bnoCanPost(one)).forEach((one) => {
+    const answer = bnoMustAnswer(one) || (one.rule === 'learned' && one.event.class && !(one.tax && one.tax.tax_minor)) ? bnoAnswerOf(one) : null; /* a taxed line keeps what it carries (the invoice word): the tick alone */
+    if (!answer) return ticks.push(one.key);
+    (groups[JSON.stringify(answer)] = groups[JSON.stringify(answer)] || { answer, keys: [] }).keys.push(one.key);
+  });
+  Object.keys(groups).forEach((id) => bkshNow().ctl.resolveMany(groups[id].keys, groups[id].answer, true));
+  ticks.forEach((key) => bkshNow().ctl.tick(key));
+}
+/** a long run holds the page: the menu, Back and reload ask first (the one leave-page helper) */
+function bnoHoldPage() {
+  if (window.CBUnsaved) CBUnsaved.form({ key: 'bank-one-run', dirty: () => !!BANK_ONE.progress, words: () => tx('Lines are still being added. If you leave, the run stops after the lines now being sent.') });
+}
+/** the run of one press: up to 50 lines a part through the sheet's own postReady (the batch door); the count, of lines the server answered, said where the button is. It stops when the page is left, or a whole part did not go in */
+async function bnoRunPost(sent) {
+  if (sent.length <= BNO_PART) {
+    bkshNow().ctl.only(sent.length === 1 ? sent[0] : sent);
+    return bkshPostReady();
+  }
+  const total = { added: 0 }, runCtl = bkshNow().ctl, page = location.hash;
+  bnoHoldPage();
+  for (let at = 0; at < sent.length; at += BNO_PART) {
+    BANK_ONE.progress = txf('Adding {a} of {n}', { a: total.added, n: sent.length });
+    bnoAgain();
+    runCtl.only(sent.slice(at, at + BNO_PART));
+    const part = await bkshPostReady(true); /* the read after the run projects once */
+    Object.keys(part).forEach((name) => { total[name] = name === 'blocked' ? part[name] : (total[name] || 0) + part[name]; }); /* sum-ok: counts of lines */
+    if (part.blocked || !(part.added || part.held) || location.hash !== page || bkshNow().ctl !== runCtl) {
+      total.stopped = at + BNO_PART < sent.length && !part.blocked; /* the lines of the later parts were never sent */
+      break;
+    }
+  }
+  return total;
+}
+/** a run refused at the door, or stopped before its later parts were sent */
+const bnoHeldBackWords = (sent, done) => (done.blocked ? tx(done.blocked) : txf('The run stopped. {a} added, {f} still to post.', { a: done.added, f: sent.length - done.added - (done.held || 0) }));
+/** post these lines on one press; no rule is kept from it */
+async function bnoPostKeys(keys) {
+  if (!keys.length) return;
+  keys.forEach((key) => { delete BANK_ONE.keep[key]; });
+  await bnoPost(keys[0], keys);
+  BANK_ONE.ticked = {};
+  BANK_ONE.open = '';
+  bnoAgain();
+}
+/** every line still to post that a rule or memory filled, drawn or not */
+function bnoRuleFilled() {
+  if (BANK_ONE.tab !== 'todo' || bkbReadOnly() || !bkshNow().ctl) return [];
+  return bkbLineRows().filter((row) => row.item && BNO_TODO.indexOf(row.status) >= 0 && row.item.rule === 'learned').map((row) => row.item);
+}
+/** those one press can take */
+const bnoFilled = () => bnoRuleFilled().filter(bnoCanJoin);
+/** said beside a press on many: how many like these are left out of it, to be looked at one by one */
+function bnoLookWords(items) {
+  const n = items.filter(bnoMarked).length; /* sum-ok: a count of lines */
+  return n ? '<span class="pe-note" data-testid="bno-over">' + bkbE(txf('{n} to look at', { n })) + '</span>' : '';
+}
+/** "Post all 320 filled lines"; while a long run goes, how far it is */
+function bnoAllHtml() {
+  if (BANK_ONE.progress) return '<div class="bno-ticked" role="status" data-testid="bno-progress">' + bkbE(BANK_ONE.progress) + '</div>';
+  const all = bnoFilled();
+  if (all.length < 2 || bnoTicked().length) return bnoTicked().length ? '' : bnoLookWords(bnoRuleFilled());
+  const sums = bulkSums(all), said = [sums.total ? txf('money out {b}', { b: bnoMoney(sums.total) }) : '', sums.in ? txf('money in {a}', { a: bnoMoney(sums.in) }) : ''].filter(Boolean).join(' · ');
+  return '<div class="bno-ticked"><button type="button" data-cbsid="CMP005" class="btn" data-bno-all data-testid="bno-all"' + (bkshNow().posting || bnoHold() ? ' disabled' : '') + '>' + bkbE(txf('Post all {n} filled lines', { n: all.length }) + ' · ' + said) + '</button>' + bnoLookWords(bnoRuleFilled()) + '</div>';
+}
+/** said on a line this screen may not post for its rate, with the way to where the rate is chosen */
+function bnoRateHtml(item) {
+  if (!bnoRateAsked(item)) return '';
+  return '<p class="bno-why" data-testid="bno-rate">' + bkbE(txf('This tax has more than one rate, so it is not posted from this page. On the older page, look for {amount}, {words}.', { amount: bnoMoney(item.line.debit_minor || item.line.credit_minor), words: item.line.narration })) +
+    ' <button type="button" data-cbsid="CMP005" class="bno-mark" data-bno-rate data-testid="bno-rate-go">' + bkbE(tx('Choose the rate')) + '</button></p>';
+}
+/** said on a line where the statement's own balance does not follow: it posts on its own press only */
+function bnoBreakHtml(item) {
+  return bnoHolds(item, 'balance_break') ? '<p class="bno-why" data-testid="bno-break">' + bkbE(tx('The balance does not follow on this line. Check your statement, then post it here if it is right.')) + '</p>' : '';
+}
+/** the older Bank page, at this account and month, where each line's rate is chosen */
+function bnoRateGo() {
+  const at = bnoAt();
+  if (!at) return;
+  BANK_ONE.old = true;
+  history.pushState(null, '', '#bank-old');
+  bnoTearDown();
+  bankHubOpen(at.code, 'needs', at.month);
+}
+/** under an open line whose rule only part fits: the rule's own reason, and that Post accepts it */
+function bnoRuleCheckHtml(item) {
+  if (!bnoHolds(item, 'rule_check')) return '';
+  const why = String(item.why || '').split(' — but ')[1] || CBBankPreview.NEEDS_WORDS.rule_check;
+  return '<p class="bno-why" data-testid="bno-rule-check">' + bkbE(txf('Check this one: {why}. Post it if it is right.', { why })) + '</p>';
+}
+/** a question this page has no box for, by its name */
+function bnoNoBoxWords(item) {
+  const q = CBBankPreview.NEEDS_WORDS[bnoStops(item).filter((code) => code !== 'needs_tick')[0]] || CBBankPreview.NEEDS_WORDS.needs_tick;
+  return txf('{q}. Answer this line on the old Bank page.', { q });
+}

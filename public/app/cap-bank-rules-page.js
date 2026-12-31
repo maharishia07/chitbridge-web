@@ -88,8 +88,7 @@ function bkpConfirm(words, act, of) {
 }
 const bkpAsk = (id) => bkpById(id) && bkpConfirm(bkwWhenWords(bkpById(id).when), 'forget', id);
 async function bkpForget(id) {
-  closeModal();
-  bkpShut();
+  closeModal(); /* the form of a rule that is gone goes with it, when the list is drawn again (bkpFollow) */
   await bkwSend({ act: 'forget', id });
 }
 /** a change to a taught answer → the book, then the page again */

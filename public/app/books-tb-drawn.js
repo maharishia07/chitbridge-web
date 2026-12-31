@@ -66,7 +66,7 @@
       var cell = '<td class="num">' + side(months[at], page.currency) + '</td>';
       if (!changed(day, shown)) return cell;
       var change = root.CBTbChange.column(row, at), good = (row.columns_rise_good || [])[at];
-      return cell + root.CBCompare.changeCell(change.change_minor, change.change_bp, page.currency, good ? good < 0 : null, day.change_why, change.side, months[at]); /* sum-ok: only the sign says whether a rise costs */
+      return cell + root.CBCompare.changeCell(change.change_minor, change.change_bp, page.currency, good ? good < 0 : null, day.change_why, change.side, months[at], true); /* sum-ok: only the sign says whether a rise costs */
     });
   }
 
@@ -98,8 +98,22 @@
     ], root.txf('As at {d}', { d: root.bkDate(root.bkShownAsAt(page.reply) || page.asOf) }));
   }
 
-  /** an account never signed off gets the short tag (a press goes to the bank's sign-off); any other state is the one helper's note */
+  /** signed off and no difference to show: nothing for the person to do */
+  function quietlySigned(line) {
+    if (line.state === 'earlier') return line.status !== 'not_reconciled' && !line.moved_minor;
+    return line.state === 'reconciled' && !line.apart_minor && !line.moved_minor && !(line.open_lines > 0) && !line.evidence_words;
+  }
+  /** one quiet line under the account, itself the press: to the trial balance at the signed day, else to the account's bank page */
+  function signedLine(line, options) {
+    var earlier = line.state === 'earlier';
+    var press = earlier ? 'data-testid="bv-tb-bank-at-' + root.esc(line.account_id) + '" data-day="' + root.esc(line.period_to) + '"'
+      : 'data-testid="bv-tb-bank-open-' + root.esc(line.account_id) + '" data-account="' + root.esc(line.account_id) + '"';
+    return '<span data-testid="bv-tb-bank-' + root.esc(line.account_id) + '" data-state="' + root.esc(line.state) + '"><button data-cbsid="' + root.esc(earlier ? options.codes.at : options.codes.open) + '" type="button" class="bkd-signed" ' + press + '>' + root.esc(root.txf('Signed off to {d}', { d: options.day(line.signed_to || line.period_to) })) + '</button></span>';
+  }
+
+  /** an account never signed off gets the short tag (a press goes to the bank's sign-off); signed with nothing to show, the quiet line; any other state is the one helper's note */
   function bankTag(line, options) {
+    if (quietlySigned(line)) return signedLine(line, options);
     if (line.state !== 'never' || !options.canSign) return root.CBBankTbLine.html([line], options);
     return ' <button type="button" class="bkd-tag" data-cbsid="BKS004-B02" data-testid="bv-tb-bank-open-' + root.esc(line.account_id) + '" data-account="' + root.esc(line.account_id) + '">' + root.esc(root.tx('Not signed off yet')) + '</button>';
   }
@@ -116,7 +130,7 @@
 
   function draw(body, page, viewMenu) {
     root.CBDrawn.paint(body, {
-      testid: 'tbd', title: root.tx('Trial balance'), menus: menus(page, viewMenu), pick: pick, figures: figuresHTML(page),
+      testid: 'tbd', area: 'bank', title: root.tx('Trial balance'), menus: menus(page, viewMenu), pick: pick, figures: figuresHTML(page),
       table: headHTML(page) + '<tbody>' + (page.reply.rows || []).map(function (row) { return rowHTML(page, row); }).join('') + totalHTML(page) + '</tbody>',
       after: page.compared ? root.bkTbPeriodNotes(page.reply, page.reply.compare) : ''
     });

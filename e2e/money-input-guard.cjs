@@ -72,5 +72,15 @@ for (const n of fs.readdirSync(path.join(PUB, 'app')).filter((n) => CIRCLE.test(
 }
 ok(handFormatted('x = (m / Math.pow(10, 2)).toFixed(2)') === 1 && handFormatted('x = (m / pow).toFixed(2) // csv-ok') === 0, 'PLANTED: a hand-formatted amount is counted, a csv-ok one is not');
 
+/* walk 30 Dec, row 27: an amount asked in a box with no currency and no example. The tag scan above cannot see a box whose attributes are joined from strings, so on the circle screens a decimal
+   keypad or a number type written anywhere outside a comment is a finding: a sum goes through bkMoneyInput, and a count or a day asks for inputmode="numeric" */
+const BARE = /inputmode=\\?["']decimal\\?["']|type=\\?["']number\\?["']/;
+const bareBoxes = (src) => src.split(/\r?\n/).filter((ln) => !/^\s*(\/\/|\*|\/\*)/.test(ln) && !/data-money/.test(ln) && BARE.test(ln)).length;
+for (const n of fs.readdirSync(path.join(PUB, 'app')).filter((n) => CIRCLE.test(n) && /\.js$/.test(n))) {
+  const c = bareBoxes(fs.readFileSync(path.join(PUB, 'app', n), 'utf8'));
+  if (c) ok(false, 'app/' + n + ': ' + c + ' box(es) take a figure without the money input (bkMoneyInput)');
+}
+ok(bareBoxes("field('interest', words, ' inputmode=\"decimal\"')") === 1 && bareBoxes("'<input type=\"number\">'") === 1 && bareBoxes("' inputmode=\"numeric\"'") === 0, 'PLANTED: a decimal keypad joined on as a string is caught, a numeric one (a day) is not');
+
 console.log(fail ? '\nmoney-input-guard: FAIL' : '\nmoney-input-guard: PASS');
 process.exit(fail ? 1 : 0);

@@ -70,7 +70,8 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
         const rows = Array.from(document.querySelectorAll('[data-testid^="dues-m"]')), floor = window.innerHeight;
         const whole = rows.filter((row) => { const box = row.getBoundingClientRect(); return box.height > 0 && box.bottom <= floor && box.top >= 0; }).length;
         const side = document.querySelector('[data-testid="duesrow-side"]');
-        return { rows: rows.length, whole, onTitle: !!(side && side.closest('.titlebar')), side: side ? side.value : '' };
+        const chosen = document.querySelector('[data-testid^="duesrow-side-"][aria-checked="true"]'); /* "Whose" is the one dropdown of the top row: its ticked choice is the side */
+        return { rows: rows.length, whole, onTitle: !!(side && side.closest('.titlebar')), side: chosen ? chosen.getAttribute('data-value') : '' };
       });
       console.log('  ROWS ' + view + ' @' + w + 'x' + h + ': ' + seen.whole + ' whole, head on the title row ' + seen.onTitle);
       ok(seen.rows > 0 && seen.side === (pay ? 'pay' : 'rcv'), view + ' @' + w + ': the address opens its side of Dues with the lines (' + seen.side + ', ' + seen.rows + ')');
