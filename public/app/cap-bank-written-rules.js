@@ -24,7 +24,8 @@ function bkwEngineRule(row) {
 /** send one change, read the rules again and propose the lines again; → true when the book took it */
 async function bkwSend(change) {
   try {
-    await api('booksBankRulesSave', { body: { conditions: [change] } });
+    const said = await api('booksBankRulesSave', { body: { conditions: [change] } });
+    if (said && said.note) toast(said.note); /* switched on again and it only suggests: the server says why */
   } catch (failure) {
     bkwSay(bkrNotKeptWords(failure));
     return false;
@@ -229,7 +230,7 @@ function bkwStartConds(line, kept) {
 function bkwTaxPick(kinds, kept) {
   if (!kinds.length) return '';
   const chosen = ((kept || {}).answer || {}).tax_kind || '';
-  return bkwMenu('bkw_tax', packWord('taxName') + ' …', chosen, kinds.map((one) => [one.id, bkwTaxWords(one)]));
+  return bkwMenu('bkw_tax', txf('Choose {tax}', { tax: packWord('taxName') }), chosen, kinds.map((one) => [one.id, bkwTaxWords(one)]));
 }
 /** a tax choice as a person says it: "With <tax>" for the pack's taxed supply, its own short name for one that bears none; a numbered rate keeps its name */
 function bkwTaxWords(kind) {
@@ -238,7 +239,7 @@ function bkwTaxWords(kind) {
   const pack = CBRegulation.resolve({ country: bkbCountry() }), own = (((pack || {}).tax || {}).supplyKinds || {})[kind.id];
   return (own && own.short) || kind.name;
 }
-const BKW_STYLE = '<style>.bkw-box{border:1.5px solid var(--line);border-radius:10px;padding:6px 8px}.bkw-boxhead{display:flex;justify-content:space-between;align-items:center}.bkw-between{font-weight:700;margin:6px 0 6px 10px}.bkw-wordsof{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:100%}.bkw-chip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:99px;padding:1px 4px 1px 10px;font-weight:600;overflow-wrap:anywhere}.bkw-chip button{border:0;background:transparent;cursor:pointer;min-width:28px;min-height:28px;font-size:15px;color:inherit}.bkw-joint{margin:0 4px}.bkw-occ{margin:6px 0;font-weight:600}.bkw-blk{border-inline-start:3px solid var(--line);padding-inline-start:10px;margin:2px 0 6px}.bkw .bkw-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0}.bkw .bkw-row[hidden]{display:none}.bkw-walk{border-color:var(--accent)!important}.bkw-walk progress{display:block;width:100%;height:8px;margin:6px 0;accent-color:var(--accent)}.bkw-walk ul{list-style:none;margin:0;padding:0;min-height:120px}.bkw-walk li{line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bkw-walk li:last-child{animation:bkw-in .18s ease-out}.bkw-walk li b{display:inline-block;width:18px}.bkw-walk .ok b{color:var(--ok,#1f7a4d)}.bkw-walk .hit b{color:var(--amber,#9a5b00)}@keyframes bkw-in{from{opacity:0;transform:translateY(8px)}}@media(prefers-reduced-motion:reduce){.bkw-walk li:last-child{animation:none}}.bkw-there{border:2px solid var(--amber,#9a5b00);border-radius:10px;padding:8px 12px;margin:8px 0}.bkw .pe-note,.bkw .pe-warn{margin:2px 0}.bkw h3{margin:4px 0;font-size:15px}.bkw-row>b{min-width:56px}.bkw-dd [aria-invalid]{border:2px solid var(--red,#c4562f)!important}.bkw .bkw-said{margin:2px 0}.bkw-and{font-weight:400;color:var(--grey)}.bkw input.inp{width:auto;padding:4px 8px}.bkw input.bkw-num{max-width:96px}.bkw input.bkw-words{flex:1;min-width:120px}.bkw select.inp{max-width:250px;padding:4px 8px}.bkw button.bkw-t{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:0 6px;min-height:28px}#bk_body #bkp_side .bkw button.bkw-link,.bkw button.bkw-link{border:0;background:none;color:var(--accent);min-height:0;height:auto;padding:0;font-size:12.5px;font-weight:600;text-decoration:underline}.bkw-x{border:0;background:none;font:inherit;cursor:pointer;padding:4px 8px}.bkw-dd{display:inline-block}.bkw-fit{width:100%}.bkw-fit td{padding:2px 6px}</style>';
+const BKW_STYLE = '<style>.bkw-box{border:1.5px solid var(--line);border-radius:10px;padding:6px 8px}.bkw-boxhead{display:flex;justify-content:space-between;align-items:center}.bkw-between{font-weight:700;margin:6px 0 6px 10px}.bkw-wordsof{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:100%}.bkw-chip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:99px;padding:1px 4px 1px 10px;font-weight:600;overflow-wrap:anywhere}.bkw-chip button{border:0;background:transparent;cursor:pointer;min-width:28px;min-height:28px;font-size:15px;color:inherit}.bkw-joint{margin:0 4px}.bkw-chips{display:contents}.bkw-chip .bkw-chip-word{min-width:0;font:inherit;font-size:13px;padding:0}.bkw-chip.marked{outline:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}.bkw-find{width:11em}.bkw-gone{flex-basis:100%;font-size:13px}.bkw-gone:empty{display:none}.bkw-occ{margin:6px 0;font-weight:600}.bkw-blk{border-inline-start:3px solid var(--line);padding-inline-start:10px;margin:2px 0 6px}.bkw .bkw-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0}.bkw .bkw-row[hidden]{display:none}.bkw-walk{border-color:var(--accent)!important}.bkw-walk progress{display:block;width:100%;height:8px;margin:6px 0;accent-color:var(--accent)}.bkw-walk ul{list-style:none;margin:0;padding:0;min-height:120px}.bkw-walk li{line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bkw-walk li:last-child{animation:bkw-in .18s ease-out}.bkw-walk li b{display:inline-block;width:18px}.bkw-walk .ok b{color:var(--ok,#1f7a4d)}.bkw-walk .hit b{color:var(--amber,#9a5b00)}@keyframes bkw-in{from{opacity:0;transform:translateY(8px)}}@media(prefers-reduced-motion:reduce){.bkw-walk li:last-child{animation:none}}.bkw-there{border:2px solid var(--amber,#9a5b00);border-radius:10px;padding:8px 12px;margin:8px 0}.bkw .pe-note,.bkw .pe-warn{margin:2px 0}.bkw h3{margin:4px 0;font-size:15px}.bkw-row>b{min-width:56px}.bkw-dd [aria-invalid]{border:2px solid var(--red,#c4562f)!important}.bkw .bkw-said{margin:2px 0}.bkw-and{font-weight:400;color:var(--grey)}.bkw input.inp{width:auto;padding:4px 8px}.bkw input.bkw-num{max-width:96px}.bkw input.bkw-words{flex:1;min-width:120px}.bkw select.inp{max-width:250px;padding:4px 8px}.bkw button.bkw-t{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:0 6px;min-height:28px}#bk_body #bkp_side .bkw button.bkw-link,.bkw button.bkw-link{border:0;background:none;color:var(--accent);min-height:0;height:auto;padding:0;font-size:12.5px;font-weight:600;text-decoration:underline}.bkw-x{border:0;background:none;font:inherit;cursor:pointer;padding:4px 8px}.bkw-dd{display:inline-block}.bkw-fit{width:100%}.bkw-fit td{padding:2px 6px}</style>';
 /* the form as the accepted drawing lays it out: Given (which money, which account, which day), When / and / but, Then post to, then suggest or post by itself, Else */
 function bkwFieldsHtml(line, kept) {
   const out = !line.in,
@@ -279,9 +280,10 @@ function bkwMatchHtml(match) {
 }
 /** suggest, or post by itself up to an amount: the amount in the shop's money beside the choice, one line under it that follows what is typed. Offered only where the server posts, for money out */
 function bkwHowHtml(out, kept) {
-  const can = !!BANK_RULES.posting && out, limit = kept && kept.posts ? kept.posts.limit_minor : 0, shut = limit ? '' : ' hidden';
-  return '<div class="bkw-row"><b class="bkw-and">' + esc(tx('and')) + '</b>' + bkwMenu('bkw_auto', tx('suggest it, I accept'), limit ? 'post' : '', [['', tx('suggest it, I accept')], ['post', tx('post it by itself, up to'), '', !can]], bkwAuto) +
-    '<span id="bkw_upto"' + shut + '>' + bkwLimitBox(limit) + '</span></div>' +
+  const can = !!BANK_RULES.posting && out, limit = kept && kept.posts ? kept.posts.limit_minor : 0, posting = limit > 0 || (!kept && bkwStartsPosting(out)), shut = posting ? '' : ' hidden';
+  BKW_OFFER.asked = false;
+  return '<div class="bkw-row"><b class="bkw-and">' + esc(tx('and')) + '</b>' + bkwMenu('bkw_auto', tx('suggest it, I accept'), posting ? 'post' : '', [['', tx('suggest it, I accept')], ['post', tx('post it by itself, up to'), '', !can]], bkwAuto) +
+    '<span id="bkw_upto"' + shut + '>' + bkwLimitBox(limit) + '</span><button data-cbsid="CMP005" type="button" class="bkw-t bkw-link" id="bkw_offer" data-testid="bkw-offer" onclick="bkwOfferTake(this)" hidden></button></div>' +
     '<p class="pe-note" id="bkw_upline" data-testid="bkw-upline" aria-live="polite"' + shut + '>' + esc(bkwUpSaid(limit)) + '</p>' +
     '<button data-cbsid="CMP005" type="button" class="btn" id="bkw_amount_out" data-testid="bkw-amount-out" onclick="bkwAmountOut()" hidden>' + esc(tx('Take the amount out of When')) + '</button>' + bkwWhyNotHtml(out);
 }
@@ -452,6 +454,8 @@ function bkwPostAsked() {
 }
 /** the server's own switch; a refusal is said by bkwSend → false */
 async function bkwSwitchPosting(id, post) {
+  const now = (BANK_RULES.conditions || []).filter((one) => one.id === id)[0];
+  if (post.posting && now && now.posts && now.posts.limit_minor === post.limit) return true; /* a save that only took names out keeps it on, in the name of who switched it on */
   if (post.posting) return bkwSend({ act: 'post_on', id, limit_minor: post.limit });
   return post.posted ? bkwSend({ act: 'post_off', id }) : true;
 }

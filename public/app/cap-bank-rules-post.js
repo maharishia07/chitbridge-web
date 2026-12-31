@@ -37,6 +37,7 @@ function bkwFollow() {
   const line = document.getElementById('bkw_upline'), limit = bkwTyped(bkwField('bkw_limit'));
   if (line) line.textContent = bkwUpSaid(limit);
   bkwOfferOut(limit);
+  bkwOfferPaint();
 }
 /** leaving the box: a figure that reads is written grouped, with its places */
 function bkwTidy(box) {
@@ -47,14 +48,8 @@ function bkwTidy(box) {
 function bkwAuto() {
   const on = bkwField('bkw_auto') === 'post';
   ['bkw_upto', 'bkw_upline'].forEach((id) => { const node = document.getElementById(id); if (node) node.hidden = !on; });
-  if (on) bkwTakeRuleUpTo();
   bkwFollow();
   bkwCount();
-}
-/** an empty box takes the rule's own "Amount is up to" */
-function bkwTakeRuleUpTo() {
-  const box = document.getElementById('bkw_limit'), most = bkwRuleUpTo();
-  if (box && !box.value && most) box.value = bkwMajorOf(most);
 }
 /** Save pressed with no amount: said on the line under the box, the cursor put in it */
 function bkwNoLimit() {
@@ -124,10 +119,11 @@ async function bkrpSheetAgain() {
 /** may anything post by itself here: not for the read-only seat, only where the book posts and one rule is switched on */
 const bkrpAnyPosts = () => !bkbReadOnly() && !!BANK_RULES.posting && (BANK_RULES.conditions || []).some((rule) => rule.posts && rule.on);
 /** the most lines one call may carry (the server refuses more) */
-const BKRP_CALL = 200;
+const BKRP_CALL = 25; /* small calls, so the step can count: "40 of 200" */
 /** the lines to the server, a call at a time, until one is refused → { posted, waits, sent, refused } */
 async function bkrpSend(lines, refs) {
   const done = { posted: [], waits: [], sent: 0, refused: null };
+  BANK_PAGE.rulesSent = null;
   for (let at = 0; at < lines.length; at += BKRP_CALL) {
     const part = lines.slice(at, at + BKRP_CALL);
     try {
@@ -140,6 +136,8 @@ async function bkrpSend(lines, refs) {
       break;
     }
     done.sent += part.length;
+    BANK_PAGE.rulesSent = { done: done.sent, of: lines.length };
+    if (typeof BANK_ADD !== 'undefined' && BANK_ADD.on && BANK_ADD.said) bkaPaint();
   }
   return done;
 }
