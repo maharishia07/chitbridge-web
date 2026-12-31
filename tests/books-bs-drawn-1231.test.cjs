@@ -48,12 +48,12 @@ const t = async (name, work) => { try { await work(); pass++; console.log('  ok 
     assert.deepStrictEqual(seen.asked, ['booksBS', { by: 'month', count: 2 }]);
     const table = seen.painted.table;
     assert.ok(table.includes('<th class="num">2026-12-31</th><th class="num">2026-11-30</th><th class="num">Change</th>') && !table.includes('2026-10-31'));
-    assert.ok(rowOf(table, 'Bank').includes('<td class="num">F150000</td><td class="num">F100000</td><td class="num bkd-up">+F50000</td>'));
+    assert.ok(rowOf(table, 'Bank').includes('<td class="num">F150000</td><td class="num">F100000</td><td class="num">+F50000</td>'));
   });
   await t('a debt that grew reads bad, an asset that fell reads bad with its minus, each amount without its sign twice', async () => {
     const table = seen.painted.table;
-    assert.ok(rowOf(table, 'GST collected').includes('<td class="num bkd-down">+F10000</td>'));
-    assert.ok(rowOf(table, 'Debtors').includes('<td class="num bkd-down">-F5000</td>'));
+    assert.ok(rowOf(table, 'GST collected').includes('<td class="num">+F10000</td>'));
+    assert.ok(rowOf(table, 'Debtors').includes('<td class="num">-F5000</td>'));
     assert.ok(rowOf(table, 'Nothing'), 'a side with no ledger is one line that says so');
   });
   await t('the large figures are the newest column; equity says how much more than the month before; a sheet that does not balance says so', async () => {

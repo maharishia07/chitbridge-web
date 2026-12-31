@@ -63,23 +63,22 @@
     return '<thead><tr><th>' + root.esc(root.tx('Ledger')) + '</th>' + heads + (page.compared ? '' : num(root.tx('Change'))) + '</tr></thead>';
   }
 
-  /** the server's change from the column before to this one, amount only, signed and coloured by the chooser's own cell words */
-  function plainChange(page, line, costs) {
+  /** the server's change from the column before to this one, amount only and signed; no colour: more is not good or bad on a balance sheet (Athi, 31 Dec) */
+  function plainChange(page, line) {
     var newest = page.months.length - 1;
     var minor = newest ? (line.columns_change_minor || [])[newest] : null;
     if (!minor) return '<td class="num"></td>';
     var sign = minor > 0 ? '+' : '-'; /* sum-ok: only the sign of the server's figure */
-    var better = (minor > 0) !== costs; /* sum-ok: only the sign says which way */
-    return '<td class="num ' + (better ? 'bkd-up' : 'bkd-down') + '">' + sign + root.CBDrawn.figure(Math.abs(minor), page.currency) + '</td>';
+    return '<td class="num">' + sign + root.CBDrawn.figure(Math.abs(minor), page.currency) + '</td>';
   }
 
-  function cells(page, line, costs) {
+  function cells(page, line) {
     var figures = places(page).map(function (at) {
       var cell = '<td class="num">' + root.CBDrawn.figure((line.minor || [])[at], page.currency) + '</td>';
       if (!page.compared || !at) return cell;
-      return cell + root.CBCompare.changeCell((line.columns_change_minor || [])[at], (line.columns_change_bp || [])[at], page.currency, costs, undefined, '', (line.minor || [])[at], true);
+      return cell + root.CBCompare.changeCell((line.columns_change_minor || [])[at], (line.columns_change_bp || [])[at], page.currency, null, undefined, '', (line.minor || [])[at], true);
     }).join('');
-    return figures + (page.compared ? '' : plainChange(page, line, costs));
+    return figures + (page.compared ? '' : plainChange(page, line));
   }
 
   function nameHTML(page, row) {
@@ -94,12 +93,12 @@
     var span = 2 + page.months.length * 2;
     var total = page.totals[side[2]] || {};
     var lines = rows.map(function (row) {
-      return '<tr><td><span class="bk-ind">' + nameHTML(page, row) + '</span></td>' + cells(page, row, side[0] === 'liabilities') + '</tr>';
+      return '<tr><td><span class="bk-ind">' + nameHTML(page, row) + '</span></td>' + cells(page, row) + '</tr>';
     }).join('');
     var head = '<tr class="bk-sec"><td colspan="' + span + '">' + root.esc(root.tx(side[1])) + '</td></tr>';
     /* a side with no ledger is one line: that there is nothing, and its total */
     var label = lines ? root.tx('Total') : root.tx('Nothing');
-    return head + lines + '<tr class="bk-tot" data-testid="bs-total-' + side[0] + '"><td>' + root.esc(label) + '</td>' + cells(page, total, side[0] === 'liabilities') + '</tr>';
+    return head + lines + '<tr class="bk-tot" data-testid="bs-total-' + side[0] + '"><td>' + root.esc(label) + '</td>' + cells(page, total) + '</tr>';
   }
 
   /** "A$x less than 30 Nov 2026", from the server's own change of equity */
@@ -142,7 +141,7 @@
     root.CBDrawn.paint(body, {
       testid: 'bsd', title: root.tx('Balance sheet'), menus: menus(page, viewMenu), pick: pick, figures: figuresHTML(page),
       table: headHTML(page) + '<tbody>' + SIDES.map(function (side) { return sideHTML(page, side); }).join('') +
-        '<tr class="bk-tot"><td>' + root.esc(root.tx('Total liabilities and equity')) + '</td>' + cells(page, page.totals.total_liab_equity || {}, false) + '</tr></tbody>'
+        '<tr class="bk-tot"><td>' + root.esc(root.tx('Total liabilities and equity')) + '</td>' + cells(page, page.totals.total_liab_equity || {}) + '</tr></tbody>'
     });
   }
 
