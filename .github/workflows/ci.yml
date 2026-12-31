@@ -461,6 +461,7 @@ jobs:
           node tests/period-end-back-1228.test.cjs
           node tests/slow-presses-1228.test.cjs
           node tests/party-head-1228.test.cjs
+          node tests/bank-rule-names-1231.test.cjs
           node tests/bank-flow-gate-1228.test.cjs
           node e2e/polish-r-locale.test.cjs
           node e2e/read-failed.cjs

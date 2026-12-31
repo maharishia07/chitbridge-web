@@ -9,7 +9,7 @@
  */
 'use strict';
 const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
-const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books-ledgerpick.js'), 'utf8');
+const source = ['cb-combo.js', 'cap-books-ledgerpick.js'].map((name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8')).join('\n');
 const rows = [{ party_id: 'a', name: 'Anchor', balance_minor: 900 }, { party_id: 'b', name: 'Bay', balance_minor: 500 }, { party_id: 'c', name: 'Cove', balance_minor: 0 }];
 /** the file in a page with no body and no head, so it neither watches nor styles */
 const load = (rowOn) => {
