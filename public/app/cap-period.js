@@ -42,7 +42,7 @@ if (typeof EP !== 'undefined') {
     perGstClose: { m: 'POST', p: '/api/books/gst/close' },
     perGstPay: { m: 'POST', p: '/api/books/gst/pay', idem: 'attempt' },
     perReturn: { m: 'GET', p: '/api/books/returns' } /* BAS1: the shop's OWN return (AU BAS · AE VAT201), read from the posted books */,
-    perYearStatus: { m: 'GET', p: '/api/books/year/:fy/status' },
+    perYearStatus: { m: 'GET', p: '/api/books/year/:fy/status', record: true },
     perYearClose: { m: 'POST', p: '/api/books/year/:fy/close' },
     perYearReopen: { m: 'POST', p: '/api/books/year/:fy/reopen' }
   });

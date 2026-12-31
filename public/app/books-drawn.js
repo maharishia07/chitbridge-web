@@ -65,7 +65,8 @@
     }
     root.CBPageTop.head(host, body, {
       id: 'bkd', pick: parts.pick, large: parts.title,
-      analytics: function () { var year = root.bkDbPeriod('fy'); return { area: openedArea(body) || parts.area, from: year.from, to: year.to }; },
+      /* Analytics is hidden here until each page has its own chart: a page names its `area` to show it again */
+      analytics: parts.area && function () { var year = root.bkDbPeriod('fy'); return { area: openedArea(body) || parts.area, from: year.from, to: year.to }; },
       menus: parts.menus.filter(function (menu) { return !atRight(menu); }), menusRight: parts.menus.filter(atRight),
       find: { said: root.tx('Find a ledger'), words: root.tx('Find a ledger'), typed: function (typed) { find(body, typed); } }
     });

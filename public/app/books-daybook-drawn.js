@@ -167,12 +167,14 @@
     return Object.assign({}, page.viewMenu, { plain: true });
   }
 
+  /** the title line of the Day book: the period, the menus, the search box and + Entry, through the one page-top helper */
   function headRow() {
     var words = root.tx('Find a name, ledger, amount');
+    var phone = !!(root.matchMedia && root.matchMedia('(max-width: 620px)').matches); /* the long words are cut on a phone: the box says Find, its name stays whole */
     root.CBPageTop.head(root.bkTitleMore() || page.body.querySelector('[data-testid=dbd-headhere]'), page.body, {
       id: 'dbd', pick: pickHead, large: root.tx('Day book'),
       menus: [root.CBDrawnPeriod.menu(root.BK.dbp, page.range, 'dbd')], menusRight: [viewMenu(), downloadMenu()],
-      find: { said: words, words: words, typed: searchTyped },
+      find: { said: words, words: phone ? root.tx('Find') : words, typed: searchTyped },
       analytics: function () { return { area: 'daybook', from: page.range.from, to: page.range.to }; },
       add: root.bkReadOnlySeat() ? null : { words: root.tx('+ Entry'), testid: 'dbd-entry', press: function () { root.enOpen({ after: reload }); } }
     });

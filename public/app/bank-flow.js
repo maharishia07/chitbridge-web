@@ -145,7 +145,7 @@ function bflDigitsSaid(account) {
   press.insertAdjacentHTML('afterend', bflDigits(account));
 }
 function bflNameCell(data, account) {
-  return bflPress('account', account, '', '<b>' + bkstE(bkstAccountName(account)) + '</b>', 'bank-flow-open-' + bkstE(account.account_id)) + bflDigits(account);
+  return bflPress('account', account, '', '<b>' + bkstE(bkstAccountName(account)) + '</b>', 'bank-flow-open-' + bkstE(account.account_id)) + bflDigits(account) + bflSignedIn(data, account);
 }
 function bflToCell(data, account) {
   const day = bflFiles(data, account).map((file) => String(file.period_to)).sort().pop();
@@ -202,12 +202,12 @@ function bflInOrder(data) {
 }
 /** the Bank list's columns, in the order they are drawn: one list, so a column is added or taken in one place */
 const BFL_COLUMNS = [
-  { key: 'account', words: 'Account', cls: '', cell: bflNameCell, stretch: true, minw: 300 /* the name takes the free width, on one line */ },
-  { key: 'to', words: 'Statement to', cls: 'bfl-day', minw: 120, tight: true /* sized by what it holds, the heading may wrap: the list fits 1138 wide */, cell: bflToCell },
-  { key: 'books', words: 'Books say', money: true, minw: 100, tight: true, cls: 'num', cell: (data, account) => bkstE(bflRead(account).books || '…') },
-  { key: 'bank', words: 'Bank says', money: true, minw: 100, tight: true, cls: 'num', cell: bflBankCell },
-  { key: 'diff', words: 'Difference', money: true, minw: 108, tight: true, cls: 'num', cell: (data, account) => bkstE(bflRead(account).diff || (bflBankOf(data, account) ? '…' : '—')) },
-  { key: 'todo', words: '', cls: 'bfl-todo', tight: true, minw: 290, cell: (data, account) => '<span data-testid="bank-flow-todo-' + bkstE(account.account_id) + '">' + bflTodoCell(data, account) + '</span>' }
+  { key: 'account', words: 'Account', cls: '', cell: bflNameCell, stretch: true, minw: 220 /* the name takes the free width, on one line */ },
+  { key: 'to', words: 'Statement to', cls: 'bfl-day', minw: 116, tight: true /* sized by what it holds, the heading may wrap: the list fits 1138 wide */, cell: bflToCell },
+  { key: 'books', words: 'Books say', money: true, minw: 96, tight: true, cls: 'num', cell: (data, account) => bkstE(bflRead(account).books || '…') },
+  { key: 'bank', words: 'Bank says', money: true, minw: 96, tight: true, cls: 'num', cell: bflBankCell },
+  { key: 'diff', words: 'Difference', money: true, minw: 100, tight: true, cls: 'num', cell: (data, account) => bkstE(bflRead(account).diff || (bflBankOf(data, account) ? '…' : '—')) },
+  { key: 'todo', words: '', cls: 'bfl-todo', tight: true, minw: 180, cell: (data, account) => '<span data-testid="bank-flow-todo-' + bkstE(account.account_id) + '">' + bflTodoCell(data, account) + '</span>' + bflMonthPresses(data, account) }
 ];
 /** the total row's last cell: the lines still to answer, and the accounts with no statement */
 function bflLeftWords(data) {
@@ -263,20 +263,20 @@ function bflWarnMonths(data, account) {
   if (newest) months.push(String(newest.period_to).slice(0, 7));
   return Array.from(new Set(months)).sort();
 }
-/** a press to each month a warning is about */
-const bflWarnWays = (data) => bflAsked(data).map((account) => bflWarnMonths(data, account).map((month) =>
-  bflPress('month', account, month, bkstE(bkstAccountName(account) + ' · ' + bkhMonthLong(month)), 'bank-home-warn-' + bkstE(account.account_id) + '-' + month, 'bks-btn')).join('')).join('');
+/** what the month-end record says of this account, under its name: the sign-off words with their Re-open, and nothing for a login that may not see the books */
+function bflSignedIn(data, account) {
+  const id = bkstE(account.account_id), said = !bflBlind() && bkhSignedWarns(data, account) ? bkhE(bkhSignedWords(data, account)) : ''; /* the whole sentence, on two lines where it must; Re-open stays in sight */
+  return said && '<div class="pe-note bkh-signed bfl-signed" data-testid="bank-home-signed"><span class="bfl-said-all" data-testid="bank-home-signed-' + id + '"><span class="bfl-said" tabindex="0" title="' + said + '">' + said + '</span>' + bkhReopenOf(account) + '</span></div>';
+}
+/** a press to each month a warning is about: a thing to do, so it stands in the last cell beside the lines to answer */
+const bflMonthPresses = (data, account) => (bflBlind() ? [] : bflWarnMonths(data, account)).map((month) => ' ' + bflPress('month', account, month, bkstE(txf('Look at {month}', { month: bkhMonthLong(month) })), 'bank-home-warn-' + bkstE(account.account_id) + '-' + month, 'bks-btn')).join('');
 const bflBlind = () => BFL_SIGHT.blind || BANK_HOME.blind; /* no sight of the books, as either read learnt it */
 /** where the Bank's messages land (peBad · peOk · a refused sign-off): ONE slot on every page of the flow, under its title or steps; empty it takes no height */
 const BFL_SLOT = '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>';
 /** under the list, only when there is something: what the month-end record warns of, in the old Bank home's own words (cap-bank-home.js). A failed read of the sign-offs is said, never shown as no warning */
 function bflWarnsHtml(data) {
-  const hidden = bflBlind();
-  const said = BANK_HOME.said, unread = said && !BFL_SIGHT.blind ? '<p class="pe-note" role="alert" data-testid="bank-home-signoffs-unread">' + bkstE(said) + '</p>' : '';
-  const signed = hidden ? '' : bkhSignedLinesHtml(data), ways = hidden ? '' : bflWarnWays(data);
-  const found = unread + (signed ? '<div class="pe-note bkh-signed" data-testid="bank-home-signed">' + signed + '</div>' : '') + bkhStatusHtml(data, hidden) + bkhCardFlagHtml(data, hidden) +
-    (ways ? '<div class="bfl-tools" data-testid="bank-home-warn-ways">' + ways + '</div>' : '');
-  return found ? '<div data-testid="bank-home-warnings">' + found + '</div>' : '';
+  const hidden = bflBlind(), said = BANK_HOME.said, unread = said && !BFL_SIGHT.blind ? '<p class="pe-note" role="alert" data-testid="bank-home-signoffs-unread">' + bkstE(said) + '</p>' : '';
+  const found = unread + bkhStatusHtml(data, hidden) + bkhCardFlagHtml(data, hidden);  return found ? '<div data-testid="bank-home-warnings">' + found + '</div>' : '';
 }
 function bflHomeHtml(data) {
   return '<div class="bfl" data-testid="bank-flow-home">' + BFL_SLOT + '<div class="bfl-accounts bfl-cbl" id="bfl_accounts"></div>' + (BFL_SIGHT.blind ? bflBlindHtml() : bflUnreadHtml()) + bflWarnsHtml(data) + '</div>';

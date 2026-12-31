@@ -1,7 +1,7 @@
 /* app/books-tb-row.css — the Trial balance on one row (books-tb-row.js). Every rule hangs under .tbr, which only that form draws. */
 .tbr { font-variant-numeric: tabular-nums; }
 .tbr .tbr-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 10px; }
-.tbr .tbr-head h1 { margin: 0; font-size: var(--fs-4, 22px); }
+.tbr .tbr-head h1 { margin: 0; font-size: var(--fs-title, 20px); }
 .tbr .tbr-gap { flex: 1; }
 @media (min-width: 701px) { .tbr .tbr-head { padding-inline-end: 44px; } } /* the large-view press sits at the end of this row */
 .tbr .tbr-alarm { flex-basis: 100%; font-size: var(--fs-4, 22px); font-weight: 700; } .tbr .tbr-alarm .optchip { font-size: inherit; }

@@ -15,7 +15,7 @@
   const GROUPS = [['late', 'Late'], ['soon', 'Coming'], ['tidy', 'No fixed day']];
   let host = null;
 
-  const dayWords = (day) => CBLocale.date(day, { day: '2-digit', month: 'short', year: '2-digit' });
+  const dayWords = (day) => CBLocale.date(day, { day: '2-digit', month: 'short', year: 'numeric' }); /* the shop's one date form, as every other page: 28 Oct 2026 */
   function farWords(days) {
     if (days === 0) return tx('today');
     if (days === 1) return tx('in 1 day');

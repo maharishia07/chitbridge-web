@@ -58,7 +58,10 @@ async function oneCase({ open, S, ok, settle }, vp, warn) {
   const seen = [];
   for (const key of WARNS) if (await p.locator(AT[key]).count()) seen.push(key);
   ok('B14', seen.join() === warn, vp.width + ': ' + (warn ? 'the ' + warn + ' warning is under the list, and only it' : 'with nothing to warn of, no warning is drawn') + ' (' + seen.join() + ')');
-  if (warn) {
+  if (warn === 'record') {
+    const inRow = await p.evaluate(() => !!document.querySelector('.bfl-accounts [data-testid="bank-home-signed-acc-1500"]'));
+    ok('B14', inRow, vp.width + ': ' + warn + ' · the warning stands in its own account\'s row');
+  } else if (warn) {
     const under = await p.evaluate(() => document.querySelector('[data-testid="bank-home-warnings"]').getBoundingClientRect().top >= document.querySelector('.bfl-accounts').getBoundingClientRect().bottom - 1);
     ok('B14', under, vp.width + ': ' + warn + ' · the warning is below the list, nothing is pushed down above it');
   }

@@ -1,6 +1,6 @@
 /* app/books-page-top.css — the one top of a list page (CBPageTop, BKS053) and its list. Theme tokens only. */
 body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4px }
-@media (min-width: 901px) { .main:has(#bk_body .cbpt) { overflow: hidden } body:has(#bk_body .cbpt) .titlebar h1 { font-size: 24px } }
+@media (min-width: 901px) { .main:has(#bk_body .cbpt) { overflow: hidden } body:has(#bk_body .cbpt) .titlebar h1 { font-size: var(--fs-title, 20px) } }
 /* ONE LEFT AND ONE RIGHT EDGE: the title row keeps the content's own side padding. Only the Ledgers frame (body.lg-on: Ledgers, Day book) has none, its cards stand 14px in, so there the title row does too */
 @media (min-width: 761px) { body.lg-on:has(.lgd-head):not(:has(#bk_body > .bkd)) .titlebar { padding-inline: 14px }
 .titlebar:has(.lgd-head) #title_act:empty { display: none } }
@@ -43,3 +43,37 @@ body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4p
 .cbpt-tb :is(td, th):first-child { white-space: nowrap }
 .cbpt-sort { font-style: normal; margin-inline-start: 4px; opacity: .45 }
 .cbpt-sort.on { opacity: 1 }
+
+/* THE ONE LINE, on every list page: title, the choices beside it, Find, the icons, the green button; on a desk never two rows. Find gives way first. These hold only for a line that stands in the title row: a line in the page (Dues on a phone) wraps and shows every press. */
+.titlebar .lgd-head:not(#_) > * { flex: 0 0 auto }
+.titlebar .lgd-head:not(#_) > input.dbd-find { flex: 0 1 220px; width: 220px; min-width: 96px; height: 38px; min-height: 0 }
+.titlebar .lgd-head:not(#_) > .lgd-sp { flex: 1 1 0 }
+.titlebar .lgd-head .cbl.cbtr:not(#_) { flex-wrap: nowrap; width: max-content }
+.titlebar .lgd-head:not(#_) .act { white-space: nowrap }
+.titlebar:has(.lgd-head) h1 { white-space: nowrap }
+@media (min-width: 701px) { .titlebar:has(.lgd-head):not(#_) { padding-block: 6px } }
+@media (min-width: 701px) and (max-width: 1200px) {
+  .titlebar:has(.lgd-head):not(#_) { padding-inline: 20px }
+  .titlebar .lgd-head, .titlebar .lgd-head .cbl.cbtr:not(#_) { gap: 6px }
+  .titlebar .lgd-head:not(#_) .cbl-tbtn, .titlebar .lgd-head:not(#_) .act { padding-inline: 8px; font-size: 13px }
+}
+/* a narrow desk (1138 with the side menu): Find gives up its width first; a line that still does not fit goes whole under the page's name, never over or out of it */
+@media (min-width: 761px) and (max-width: 1200px) {
+  .titlebar:has(.lgd-head):not(#_) { flex-wrap: wrap }
+  .titlebar #bk_title_more:has(> .lgd-head):not(#_) { min-width: min-content }
+  .titlebar .lgd-head:not(#_) > input.dbd-find { flex: 1 1 96px; width: 96px; max-width: 220px }
+}
+/* a phone: the title and the green button on line one, everything else wraps under them, so every press is seen (nothing slides out of sight); a menu opens from the foot of the screen */
+@media (max-width: 700px) {
+  .titlebar:has(.lgd-head):not(#_) { backdrop-filter: none; padding-block: 6px; gap: 6px }
+  .titlebar:has(.lgd-head) .title-more:not(#_) { flex: 1 1 100%; min-width: 0 }
+  .titlebar:has(.lgd-head) h1 { min-height: 44px; display: flex; align-items: center } /* as tall as the green button beside it, so the button never lies over the row below */
+  .titlebar .lgd-head:not(#_) { flex-wrap: wrap; gap: 6px; padding-block: 2px }
+  .titlebar .lgd-head .cbl.cbtr:not(#_) { flex-wrap: wrap; width: auto; max-width: 100% }
+  .titlebar .lgd-head:not(#_) > input.dbd-find { flex: 1 1 130px; width: 130px }
+  .titlebar .lgd-head:not(#_) > .lgd-sp { display: none }
+  .titlebar .lgd-head:not(#_) > .act { position: absolute; top: 6px; inset-inline-end: 16px; height: 36px; min-height: 36px; font-size: 13px; padding-inline: 10px }
+  .titlebar .lgd-head .cbl-pop:not(#_) { position: fixed; inset-inline: 8px; top: auto; bottom: 8px; width: auto; max-height: 70vh; overflow: auto }
+}
+/* the floating large-view arrow is 40px: a title row with nothing else in it is as tall as the arrow and its air, so the arrow never lies across the row's line */
+@media (min-width: 701px) { body:has(> button.fp-btn):has(#bk_body) .titlebar:not(#_) { min-height: 48px } }
