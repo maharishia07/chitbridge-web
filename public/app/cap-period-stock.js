@@ -347,8 +347,23 @@ function peSellTaxFields() {
   const sale = peSaleTax();
   if (sale.state !== 'collects') return '';
   const tax = peTaxName(), rate = String(sale.rate);
-  return peField('pd_tax', txf('{tax} in it', { tax }), peSel('pd_tax', [[rate, txf('{rate}% included', { rate })], ['0', txf('No {tax} on this sale', { tax })]], rate)) +
+  return peField('pd_tax', txf('{tax} in it', { tax }), peSel('pd_tax', [[rate, txf('{rate}% included', { rate })], ['0', txf('No {tax} on this sale', { tax })]], rate, ' onchange="peSellWhy()"')) +
     peField('pd_why', txf('If no {tax}: why', { tax }), peInput('pd_why', '', ''));
+}
+/** the reason is asked only when "no tax on this sale" is chosen */
+function peSellWhy() {
+  const why = peEl('pd_why'), box = why && why.closest && why.closest('label');
+  if (box) box.style.display = peVal('pd_tax') === '0' ? '' : 'none';
+}
+/** nobody said whether the business is registered: the question stands on the form from the start, with the way to answer it */
+function peSellUnsaid() {
+  if (peSaleTax().state !== 'unsaid') return;
+  const message = txf('Is this business registered for {tax}? Answer it in Settings → Country setup.', { tax: peTaxName() });
+  peBad('pd_out', { message, data: { code: 'TAX_REGISTRATION_UNKNOWN' } });
+}
+/** an opened row of the asset list: what the narrow list has no column for */
+function peAssetOpened(a) {
+  return '<div class="pe-sub" data-testid="asset-open-' + esc(a.asset_id) + '">' + esc(txf('Depreciation so far {amt}', { amt: peMoney(a.accumulated_minor) })) + '</div>';
 }
 /** the label of the amount: a shop that collects the tax types it with the tax in */
 const peFetchedLabel = () => (peSaleTax().state === 'collects' ? txf('What it fetched, {tax} included (empty if scrapped)', { tax: peTaxName() }) : 'What it fetched (empty if scrapped)');
@@ -368,6 +383,8 @@ function peSellForm(id) {
     peBtn('pd-save', 'Save', "peSellSave(this,'" + escJs(id) + "')", undefined, 'POST /assets/:id/dispose') +
     peBtn('pd-cancel', 'Cancel', "peEl('pa_form').innerHTML=''", '', '-') +
     '</div><div id="pd_out" class="pe-slot"></div></div>';
+  peSellWhy();
+  peSellUnsaid();
   peEl('pa_form').scrollIntoView && peEl('pa_form').scrollIntoView({ block: 'nearest' });
 }
 /** the tax answer that goes with money fetched, written on the body; the words to show when a reason is missing, else ''. Nothing fetched asks nothing */

@@ -222,7 +222,7 @@ async function peAssetsList() {
     defaultCols: 'top3', columns: peAssetColumns(),
     search: (a) => [a.name, a.asset_class, PE_CLASS_WORD[a.asset_class]].join(' '),
     sorts: peAssetSorts(),
-    actions: peAssetActions(),
+    actions: peAssetActions(), next: peAssetOpened,
     empty: { title: tx('No assets yet') }
   });
 }
