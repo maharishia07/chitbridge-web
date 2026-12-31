@@ -4683,7 +4683,7 @@ async function bkBS(body) {
       bkStmtCss() + noYear.css +
       bkPeriodBar({ tid: 'bs', aria: 'As at', opts: opts, cur: BK_BS.kind, pick: 'bkBsPick', step: 'bkBsStep', custom: custom, noPrev: BK_BS.kind === 'today', offWhy: 'Today has no earlier period: pick another view to go back', canNext: asAt.can_next, dates: dates, range: bkBsRange(reply, comparison),
         extra: bkBsBalancedChip(ok, reply) + bkBsCompareButton('bar') }) +
-      lead + bkBsCompareButton('lead', change) + bkBsWaitingHTML(reply) +
+      lead + bkBsCompareButton('lead', change) + [reply.tax_waiting].filter(Boolean).map((words) => '<div class="ev-warnbox" role="status" data-testid="bs-tax-waiting">' + esc(words) + '</div>').join('') + /* the return page's own sentence */
       '<div class="bk-scroll"><table class="bk-st' + (change ? '' : ' bk-cols3') + noYear.cls + '" data-testid="bs-table">' + bkBsHeadHTML(change) + '<tbody>' +
       bkBsSide(tx('Assets'), reply.assets, groups.assets, currency, reply.total_assets_minor, wasOf('total_assets_minor'), 'bs-total-assets', reply.asOf, fyFrom, change, reply) +
       bkBsSide(tx('Liabilities'), reply.liabilities, groups.liabilities, currency, reply.total_liabilities_minor, wasOf('total_liabilities_minor'), 'bs-total-liabilities', reply.asOf, fyFrom, change, reply) +

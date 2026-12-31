@@ -1,5 +1,5 @@
 /* app/cap-books-waiting-cells.js — CB ACCOUNTS: the cells of the Waiting grid (what is stuck, why, and the one fix per row). Split out of cap-books.js, code moved verbatim; nothing is added up here — every figure is the server's.
- * OWNS      the Waiting grid columns and each row's fix: bkWaitCols · bkWaitModel · bkWaitSupplierHTML · bkAddSupplier · bkWaitLink · bkWaitAcceptShort · bkWaitNext and their helpers · bkBsWaitingHTML (the balance sheet's waiting sentence)
+ * OWNS      the Waiting grid columns and each row's fix: bkWaitCols · bkWaitModel · bkWaitSupplierHTML · bkAddSupplier · bkWaitLink · bkWaitAcceptShort · bkWaitNext and their helpers
  * CALLED BY public/accounts.html (script tag, after cap-books.js) · app.html CAP_WITH books; its functions are global and are called by cap-books.js at run time
  * FLOW      bkWaitingView (cap-books-waiting-view.js) → bkWaitCols → one cell per row → a fix button → the API → bkHealthAgain → the Waiting tab paints again
  * CARD      16-finance/cb-finance
@@ -386,8 +386,4 @@ async function bkWaitReads() {
     }
   }
   await Promise.all([worker(), worker(), worker(), worker()]);
-}
-/** the balance sheet: the return page's own sentence, why its tax line and the return differ; '' when the server said none */
-function bkBsWaitingHTML(reply) {
-  return reply.tax_waiting ? '<div class="ev-warnbox" role="status" data-testid="bs-tax-waiting">' + esc(reply.tax_waiting) + '</div>' : '';
 }
