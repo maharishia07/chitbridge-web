@@ -60,8 +60,10 @@ async function add(page, body, name, wanted) {
     await page.locator('#cb_confirm button').last().click();
     await page.waitForTimeout(1500);
   }
+  await page.screenshot({ path: path.join(OUT, 'keep-' + name + '.png') });
   if (await page.locator(id('bank-add-keep')).count()) await page.click(id('bank-add-keep'));
   await page.waitForTimeout(5000);
+  await page.screenshot({ path: path.join(OUT, 'kept-' + name + '.png') });
 }
 /** every transfer row as it is drawn: how far right anything reaches, the lines each name takes, and where the three parts stand */
 const measureRows = () => [...document.querySelectorAll('[data-testid="bxt-row"]')].map((row) => {
@@ -90,7 +92,7 @@ const measureRows = () => [...document.querySelectorAll('[data-testid="bxt-row"]
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="acc-nav-banktransfers"]', { state: 'attached', timeout: 30000 });
     await page.evaluate(() => document.querySelector('[data-testid="acc-nav-banktransfers"]').click());
-    await page.waitForSelector(id('bxt-row'), { timeout: 30000 });
+    await page.waitForSelector(id('bxt-row'), { timeout: 30000 }).catch(async (failure) => { await page.screenshot({ path: path.join(OUT, width + '-no-rows.png') }); throw failure; });
     await page.waitForTimeout(1500);
     await page.screenshot({ path: path.join(OUT, width + '-banktransfers.png') });
     if (width === 390) {
