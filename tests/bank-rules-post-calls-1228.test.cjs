@@ -9,6 +9,7 @@
 const path = require('path'), fs = require('fs'), vm = require('vm'), assert = require('assert');
 const file = path.join(__dirname, '..', 'public', 'app', 'cap-bank-rules-post.js');
 vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
+vm.runInThisContext(fs.readFileSync(path.join(path.dirname(file), 'cap-bank-rules-said.js'), 'utf8'));
 /* the one door to the Bank view's state, the real line of cap-bank-sheet.js: a stand that writes its own would not see the door move */
 vm.runInThisContext(fs.readFileSync(path.join(path.dirname(file), 'cap-bank-sheet.js'), 'utf8').match(/^const bkshBook = .*$/m)[0]);
 
