@@ -139,10 +139,8 @@ async function none(browser, web, who) {
     localStorage.setItem('cb_sess', JSON.stringify({ token: tok, identity_id: 'ent-firm', identity_type: 'entity', display_name: 'Heath Lane Store (demo)' }));
     localStorage.setItem('cb_locale', 'en-AU');
   }, token());
-  const open = async (view) => {
-    await page.goto('about:blank');
-    await page.goto(web.url('/network.html?api=' + encodeURIComponent(web.url('')) + view));
-  };
+  let visit = 0; /* a new address each time: a change after # alone does not load the page */
+  const open = (view) => page.goto(web.url('/network.html?api=' + encodeURIComponent(web.url('')) + '&visit=' + (visit += 1) + view));
   const seen = (selector) => page.locator(selector).first().waitFor({ timeout: 25000 }).then(() => true, () => false);
   await who.expect({ open, seen, page });
   ok(errors.length === 0, who.tag + ' · no script errors' + (errors.length ? ' — ' + errors[0] : ''));
