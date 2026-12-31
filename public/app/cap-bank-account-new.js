@@ -22,7 +22,7 @@ function bankNewAsk() {
   CBMay.read('bank').then(() => {
     BANK_NEW.asking = false;
     bankNewFill();
-    if (typeof bksOn === 'function' && bksOn() && typeof navPaint === 'function') navPaint(BK.tab);
+    if (typeof bsetOn === 'function' && bsetOn() && typeof navPaint === 'function') navPaint(BK.tab);
   });
 }
 /** switched on, and the server says this seat may add one: false until it has answered */
@@ -50,7 +50,7 @@ const bankNewButton = (testid) => bankNewPlace(testid, () => '<button data-cbsid
 /** open the form; `then(code)` is for a form that opened us and takes the new account itself (Move money) */
 async function bankNewOpen(then, last4) {
   if (typeof CBLate !== 'undefined') await CBLate.ready('bank');
-  if (typeof bksOwner === 'function' && bksOwner()) return bksForm('', then); /* Bank settings on: the one form */
+  if (typeof bsetOwner === 'function' && bsetOwner()) return bsetForm('', then); /* Bank settings on: the one form */
   let accounts = [];
   try {
     accounts = ((await api('booksAccounts', { fresh: true })) || {}).accounts || [];

@@ -168,7 +168,7 @@ function navPaint(active) {
     const head = text
       ? `<button data-cbsid="BKS001-B02" type="button" class="nav-grp" data-grp="${esc(text)}" data-testid="acc-grp-${esc(text.toLowerCase().replace(/ /g, '-'))}" aria-label="${esc(tx(text))}" aria-expanded="${!shut}"><span class="label">${esc(tx(text))}</span><svg class="nav-gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       : '';
-    return '<div class="nav-sec' + (shut ? ' shut' : '') + '">' + head + navItems(navIdsShown(ids, active, duesNavHid).filter((id) => id !== 'banksettings' || (typeof bksOn === 'function' && bksOn())).map((id) => byId[id]).filter(Boolean), active) + '</div>';
+    return '<div class="nav-sec' + (shut ? ' shut' : '') + '">' + head + navItems(navIdsShown(ids, active, duesNavHid).filter((id) => id !== 'banksettings' || (typeof bsetOn === 'function' && bsetOn())).map((id) => byId[id]).filter(Boolean), active) + '</div>';
   }).join('');
 }
 /* M-F-08 (WALK M): a view-only login is refused the ledger's money (api: the books money gate) and the owner's two doors; those entries are GREYED with the reason (one readiness state: grey, say why), never drawn as if they opened */
