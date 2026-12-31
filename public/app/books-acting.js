@@ -34,10 +34,10 @@
   function showWorking() {
     var name = context && context.role !== 'owner' && context.store.name ? context.store.name : null; if (root.CBShell && root.CBShell.setWorking) root.CBShell.setWorking(name, name && root.CBClientBadge ? root.CBClientBadge.part(context.store) : null);
   }
-  function enter(store, role, posting) {
+  function enter(store, role, posting, seesCosts) {
     if (context && String(context.store.id) !== String(store.id)) clearAll();
     try { root.sessionStorage.setItem('cb_last_client', String(store.id)); } catch (failure) { if (root.cbQuiet) root.cbQuiet('acting:last', failure); }
-    context = { store: { id: String(store.id), name: store.name }, role: role, posting: posting || '', currency: context && context.store.id === String(store.id) ? context.currency : '' };
+    context = { store: { id: String(store.id), name: store.name }, role: role, posting: posting || '', seesCosts: seesCosts, currency: context && context.store.id === String(store.id) ? context.currency : '' };
     showWorking();
     return context;
   }
@@ -48,7 +48,7 @@
   }
   function current() { return context; }
   /** the client's grant says costs are not shared (the server's own word; unknown = false, and the server still refuses). Asked so a page need not request what it will be refused */
-  function costsHidden() { var seats = context && (split.seats || {})[context.store.id]; return isFirm() && !!seats && !!seats[context.role] && seats[context.role].can_see_costs === false; }
+  function costsHidden() { return isFirm() && context.seesCosts === false; }
   function isFirm() { return !!context && context.role !== 'owner'; } /* a firm seat (adviser or auditor) works in a client's books: the one question for a screen that shows the client's own facts read only (ACC-449) */
   /** the headers of a request into the store's books: the firm names the store and the role; the owner and nobody else sends none */
   function headers() {
@@ -149,7 +149,7 @@
     }
     context.role = role;
     context.store.name = grant.grantor_name || root.CBBooksGrantApi.withHeld([], heldBy, words)[0].name; if (root.CBClientBadge) root.CBClientBadge.remember(id, grant); /* the client header's masked number */
-    context.posting = grant.posting || '';
+    context.posting = grant.posting || ''; context.seesCosts = grant.can_see_costs;
     showWorking();
     return true;
   }
