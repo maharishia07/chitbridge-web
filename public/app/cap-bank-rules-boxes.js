@@ -1,6 +1,6 @@
 /* app/cap-bank-rules-boxes.js — the brackets of a rule, shown: several words as chips ("or"), several sets of conditions as numbered boxes ("OR"), and the one short sentence of both (the owner, 31 Dec 2026)
  * ID        BKS029
- * OWNS      bkwSplitWords / bkwJoinWords · bkwWordsBox(number, cond) (the chips) · bkwBoxHtml(set, sets, rows) · bkwShort(set, match) + bkwOccasions(when) (every sentence's brackets) · bkwUpSaid(limit) (what happens above the amounts)
+ * OWNS      bkwWordsBox(number, cond) (the chips) · bkwBoxHtml(set, sets, rows) · bkwShort(set, match) + bkwOccasions(when) (every sentence's brackets) · bkwUpSaid(limit) (what happens above the amounts)
  * CALLED BY cap-bank-rules-when.js (words) · cap-bank-written-rules.js (the form) · cap-bank-rules-post.js (the sentence under Then) · cap-bank-rules-try.js
  * ⭐ NOTHING IS MATCHED HERE: which line fits is the engine's answer alone.
  * FLOW      a condition typed ──▶ chips and boxes drawn ──▶ bkwRead reads them ──▶ the one bracketed sentence
@@ -9,10 +9,6 @@
  * RISK      money (says which lines a rule takes)
  */
 'use strict';
-/** the words typed, commas between several; a word in "double quotes" keeps its comma */
-const bkwSplitWords = (text) => (String(text || '').match(/"[^"]*"|[^,]+/g) || []).map((one) => one.trim().replace(/^"(.*)"$/, '$1').trim()).filter(Boolean);
-const bkwJoinWords = (words) => words.map((word) => (word.includes(',') ? '"' + word + '"' : word)).join(', ');
-
 /** how many names one condition holds (the server's own figure today, MOST_WORDS) and how many chips stand before "{n} more" */
 const BKW_CHIPS = { most: 10, shown: 12, marked: 0, undo: {}, open: {} };
 /** the chips of the committed words, "or" between them ("nor" for words the line must not have). The only word of a condition has no "×": taking it would widen the rule */
