@@ -112,6 +112,9 @@ const walk = async (w) => {
     return { ok: last.kind === 'contra' && last.from === 'card' && last.to === 'bank' && Number(last.amount) === 327, saw: JSON.stringify(last) };
   });
   await w.step('M6', '220.00 answered Sales: held for cash in hand; "Yes, move it" sends a move from cash, not a sale', async () => {
+    await page.goto('about:blank'); /* after a press the next line opens by itself: start this one from a fresh page */
+    await page.goto(base + '/accounts.html#bank-one/1500/2026-12');
+    await page.waitForSelector('[data-testid="bno-row"]', { timeout: 30000 });
     await choose('DEPOSIT 0002', SALES);
     await press('bno-post');
     const ask = tidy(await page.locator(ASK).innerText().catch(() => ''));
