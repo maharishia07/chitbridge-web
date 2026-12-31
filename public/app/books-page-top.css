@@ -67,7 +67,7 @@ body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4p
 @media (max-width: 700px) {
   .titlebar:has(.lgd-head):not(#_) { backdrop-filter: none; padding-block: 6px; gap: 6px }
   .titlebar:has(.lgd-head) .title-more:not(#_) { flex: 1 1 100%; min-width: 0 }
-  .titlebar:has(.lgd-head) h1 { min-height: 36px; display: flex; align-items: center }
+  .titlebar:has(.lgd-head) h1 { min-height: 44px; display: flex; align-items: center } /* as tall as the green button beside it, so the button never lies over the row below */
   .titlebar .lgd-head:not(#_) { flex-wrap: wrap; gap: 6px; padding-block: 2px }
   .titlebar .lgd-head .cbl.cbtr:not(#_) { flex-wrap: wrap; width: auto; max-width: 100% }
   .titlebar .lgd-head:not(#_) > input.dbd-find { flex: 1 1 130px; width: 130px }
