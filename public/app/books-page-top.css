@@ -57,6 +57,12 @@ body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4p
   .lgd-head, .lgd-head .cbl.cbtr:not(#_) { gap: 6px }
   .lgd-head:not(#_) .cbl-tbtn, .lgd-head:not(#_) .act { padding-inline: 8px; font-size: 13px }
 }
+/* a narrow desk (1138 with the side menu): Find gives up its width first; a line that still does not fit goes whole under the page's name, never over or out of it */
+@media (min-width: 761px) and (max-width: 1200px) {
+  .titlebar:has(.lgd-head):not(#_) { flex-wrap: wrap }
+  .titlebar #bk_title_more:has(> .lgd-head):not(#_) { min-width: min-content }
+  .lgd-head:not(#_) > input.dbd-find { flex: 1 1 96px; width: 96px; max-width: 220px }
+}
 /* a phone: the title and the green button on line one, everything else on one line that slides; a menu opens from the foot of the screen, so the sliding line never cuts it */
 @media (max-width: 700px) {
   .titlebar:has(.lgd-head):not(#_) { backdrop-filter: none; padding-block: 6px; gap: 6px }
@@ -68,3 +74,5 @@ body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4p
   .lgd-head:not(#_) > .act { position: absolute; top: 6px; inset-inline-end: 16px; height: 36px; min-height: 36px; font-size: 13px; padding-inline: 10px }
   .lgd-head .cbl-pop:not(#_) { position: fixed; inset-inline: 8px; top: auto; bottom: 8px; width: auto; max-height: 70vh; overflow: auto }
 }
+/* the floating large-view arrow is 40px: a title row with nothing else in it is as tall as the arrow and its air, so the arrow never lies across the row's line */
+@media (min-width: 701px) { body:has(> button.fp-btn):has(#bk_body) .titlebar:not(#_) { min-height: 48px } }

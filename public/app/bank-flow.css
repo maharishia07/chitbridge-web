@@ -126,7 +126,7 @@
 .bfl-cbl .bfl-sum [data-testid="bank-flow-total-account"] { white-space: nowrap; } /* the To do sentence is never forced: its column has the room for one line, and wraps before it is cut */
 
 /* the title row's icons say their words where there is room (a name for screen readers always: aria-label); narrower they stay icons with the word on hover */
-@media (min-width: 1000px) {
+@media (min-width: 1300px) { /* with the side menu open, 1138 has no room: the words lay on the page's name */
   .title-act .bfl-ic { width: auto; flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; }
   .title-act .bfl-ic span { position: static; opacity: 1; background: none; color: inherit; padding: 0; font-size: 14px; font-weight: 600; white-space: nowrap; }
 }
