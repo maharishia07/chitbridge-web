@@ -50,7 +50,7 @@
   var doc = root.document;
   var K = root.CBScreen || {};
   var THEMES = K.APP_THEMES || {};
-  var has = function (o, k) {
+  var hasOwn = function (o, k) {
     return Object.prototype.hasOwnProperty.call(o, k);
   };
   /* H34 (Athi's black-box, 2026-10-09): a utility page never sends a customer into the workshop (app.html). UX-96 (NAV-MAP §6 item 10, 2026-10-19):
@@ -123,7 +123,7 @@
      storage, and nothing here saves, pushes or reads cb_sess for it. OVERRIDE is null on every other page, so nothing changes there. */
   var OVERRIDE = doc && doc.documentElement && typeof doc.documentElement.hasAttribute === 'function' && doc.documentElement.hasAttribute('data-appearance-fixed') ? {} : null;
   function pref(kind) {
-    if (OVERRIDE) return has(OVERRIDE, kind) ? OVERRIDE[kind] : DEFAULTS[kind];
+    if (OVERRIDE) return hasOwn(OVERRIDE, kind) ? OVERRIDE[kind] : DEFAULTS[kind];
     return lsGet(KEY[kind], DEFAULTS[kind]);
   }
   /** apply a look given as { theme, font, fs, weight, motion } without reading or writing storage (only on a fixed-look page) */
@@ -159,10 +159,10 @@
       THEMES = K.APP_THEMES;
     }
     var p = pref('theme');
-    if (p !== 'device' && has(THEMES, p) && THEMES[p]) return p;
+    if (p !== 'device' && hasOwn(THEMES, p) && THEMES[p]) return p;
     if (p !== 'device') return 'cream'; /* a stale or unknown saved name never stamps itself on <html> */
     try {
-      if (root.matchMedia && root.matchMedia('(prefers-color-scheme: dark)').matches && has(THEMES, 'dark')) return 'dark';
+      if (root.matchMedia && root.matchMedia('(prefers-color-scheme: dark)').matches && hasOwn(THEMES, 'dark')) return 'dark';
     } catch (_) {}
     return 'cream';
   }
@@ -192,7 +192,7 @@
   /** Apply a theme to the page. With a key it is a PREVIEW (nothing saved) — what Settings' contrast check and the palette cards use. */
   function themeApply(forKey) {
     var node = doc.documentElement,
-      key = forKey && has(THEMES, forKey) && THEMES[forKey] ? forKey : themeKey(),
+      key = forKey && hasOwn(THEMES, forKey) && THEMES[forKey] ? forKey : themeKey(),
       t = THEMES[key] || { vars: {} };
     var all = {};
     Object.keys(THEMES).forEach(function (item) {
@@ -215,7 +215,7 @@
       node.style.setProperty(token, derived[token]);
     });
     node.style.colorScheme = t.scheme || 'light'; /* the caret, scrollbars, autofill and date picker are drawn by the browser */
-    node.setAttribute('data-theme', key);
+    node.setAttribute('data-scheme', t.scheme || 'light'); node.setAttribute('data-theme', key); /* data-scheme: so a rule can tell a dark theme from a light one */
     if (Object.keys(t.vars || {}).length) node.setAttribute('data-themed', key);
     else node.removeAttribute('data-themed'); /* a page's own names key off THIS: Cream overrides nothing */
   }
@@ -372,7 +372,7 @@
     if (!r || r.ok !== true || r.pending) return;
     var o = pendGet();
     Object.keys(o).forEach(function (item) {
-      if (has(sent, item) && sent[item] === o[item]) delete o[item];
+      if (hasOwn(sent, item) && sent[item] === o[item]) delete o[item];
     });
     pendPut(o);
   }
@@ -435,7 +435,7 @@
   }
   /** the one test of a value for a kind — set() and hydrate() ask the same question */
   function valid(kind, v) {
-    if (kind === 'theme') return v === 'device' || (has(THEMES, v) && !!THEMES[v]);
+    if (kind === 'theme') return v === 'device' || (hasOwn(THEMES, v) && !!THEMES[v]);
     if (kind === 'fs')
       return TEXT_SIZES.some(function (x) {
         return x[0] === v;
@@ -476,7 +476,7 @@
         if (DEVICE_ONLY.indexOf(item) >= 0) return;
         var v = prefs[item],
           held = v != null && v !== '';
-        if (has(pend, item)) {
+        if (hasOwn(pend, item)) {
           if (held && String(v) === pend[item]) {
             delete pend[item];
             pendPut(pend);
@@ -562,7 +562,7 @@
   function noteBooksCountry(code) { BOOKS_COUNTRY = String(code || '').toUpperCase(); } function booksCountry() { return BOOKS_COUNTRY !== null ? BOOKS_COUNTRY : (SHOP_COUNTRY || ''); } /* ONE reader for every per-country word and mode of the books being read; '' = unknown, the server decides */
   function ledgerOn() { return SHOP_LEDGER_ON; } function meFailed() { return !!SHOP_ME_FAILED && SHOP_ME_FAILED === tokenOf(); } function meNotAnswered(tok) { SHOP_ME_FAILED = tok || ''; } function meQuiet(failure) { if (root.cbQuiet) root.cbQuiet('avatar:me', failure); }
   function set(kind, value) {
-    if (!has(KEY, kind) || !valid(kind, value)) return;
+    if (!hasOwn(KEY, kind) || !valid(kind, value)) return;
     if (OVERRIDE) return setFixed(kind, value);
     lsSet(KEY[kind], value); PICKS++;
     if (DEVICE_ONLY.indexOf(kind) < 0) pendMark(kind); /* held against a server reset until a push lands (F9) */
@@ -653,6 +653,7 @@
     ':root[data-themed]{--link:var(--blue-d,#1a5f8a);--amber-bg:var(--warn-tint,#FFF6E0);--red-bg:var(--danger-tint,#FDECEA);--hl:var(--blue-tint,#eef4ff);--hov:var(--gold-soft,#f1f1f1);--sh-mut:var(--grey,#6b7280)}' +
     /* the two preferences every page honours, written once here so no page re-declares them */
     ':root[data-motion="reduce"] *,:root[data-motion="reduce"] *::before,:root[data-motion="reduce"] *::after{animation:none!important;transition:none!important}' +
+    ':root:not([data-stripes]):not([data-scheme="dark"]){--zebra:#efe7d4}' + /* Strong (no attribute) on a light theme is the drawing's warm stripe; a dark theme keeps each list's own mix of ink into card */
     ':root[data-stripes="off"]{--zebra:transparent}' +
     ':root[data-stripes="light"]{--zebra:color-mix(in srgb,var(--ink,#1D1B16) 5%,var(--card,#FFFFFF))}' +
     '.cbav-stripes{display:flex;gap:4px;margin:0 0 8px}.cbav-stripes button{flex:1;height:34px;border:1px solid var(--av-line);background:var(--av-card);border-radius:9px;color:var(--av-ink);font-family:inherit;font-size:calc(12.5px * var(--k,1))}' +

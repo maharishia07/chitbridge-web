@@ -7,18 +7,23 @@
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
 const fs = require('fs'), path = require('path'), assert = require('assert'), vm = require('vm');
-const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'bank-suspense.js'), 'utf8');
+/* the parked lines are read by the Suspense ledger's list; the card stands above that ledger */
+const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-suspense-list.js'), 'utf8');
 
 async function stripAfter(failure) {
+  const placed = [];
+  const host = { parentNode: { insertBefore: (panel) => placed.push(panel) } };
   const box = {
-    window: { addEventListener() {} }, location: { hash: '#bank' }, tx: (words) => words, bkQuiet() {}, bankStmtPaint() {},
+    EP: {}, BK: { lt: { model: [{ ctrl: [], groups: [{ accts: [{ code: '2900', role: 'suspense' }] }] }] } }, tx: (words) => words,
     scrErr: (error) => '<p data-testid="card">' + error.status + '</p>',
-    CBPageMore: { readAllByPage: () => Promise.reject(failure) }
+    api: () => Promise.reject(failure),
+    document: { getElementById: (id) => (id === 'lg_out' ? host : null), createElement: () => ({ innerHTML: '' }) }
   };
+  box.window = box;
   vm.createContext(box);
-  vm.runInContext(source + '\nthis.read = bsuRead; this.strip = bsuStripHtml;', box);
-  await box.read(true);
-  return box.strip();
+  vm.runInContext(source, box);
+  await box.bkSuspenseAged({ to: '2026-12-28' }, { code: '2900' });
+  return placed.map((panel) => panel.innerHTML).join('');
 }
 
 (async () => {

@@ -75,9 +75,15 @@
   /** a write into one client's books: the headers name the client and the seat; an action door's body also names the store, the books' own doors (/api/...) take exactly their fields. The server decides who may */
   function write(row, method, path, body, key) {
     var base = root.CBApiBase ? root.CBApiBase.get() : root.CB_API || '';
-    var headers = { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json', 'X-Books-For': row.client.entity_id, 'X-Books-Store': row.client.entity_id, 'X-Books-Role': 'adviser', 'Idempotency-Key': key || 'jn-' + (row.draft_id || row.action_id) + '-' + method };
+    var id = row.draft_id || row.action_id, once = key || (id ? 'jn-' + id + '-' + method : ''); /* the once-only key: the server does a request carrying it at most once */
+    var headers = { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json', 'X-Books-For': row.client.entity_id, 'X-Books-Store': row.client.entity_id, 'X-Books-Role': 'adviser' };
+    if (once) headers['Idempotency-Key'] = once;
     var booksDoor = path.indexOf('/api/') === 0;
-    return root.fetch(base + (booksDoor ? path : '/api/books-actions' + path), { method: method, headers: headers, body: JSON.stringify(booksDoor ? body : Object.assign({ store_id: row.client.entity_id }, body)) }).then(function (answer) {
+    var unsent = !!root.navigator && root.navigator.onLine === false;
+    var send = function () { return root.fetch(base + (booksDoor ? path : '/api/books-actions' + path), { method: method, headers: headers, body: JSON.stringify(booksDoor ? body : Object.assign({ store_id: row.client.entity_id }, body)) }); };
+    var first = send();
+    if (once && !unsent) first = first.catch(send); /* the line dropped: once more with the same key, so the server answers the first send or does it once; no key, no second send */
+    return first.then(function (answer) {
       return answer.json().catch(function (failure) {
         if (root.cbQuiet) root.cbQuiet('journals: the answer carried no words; the person is told nothing was changed', failure);
         return {};
@@ -85,6 +91,10 @@
         if (!answer.ok) throw root.cbRefusalError(answer, said, words('Nothing was changed.'));
         return said;
       });
+    }).catch(function (failure) {
+      if (unsent) failure.message = root.CBAction.words({ message: 'offline', unsent: true }) /* the one writer of that sentence: accounts-shell.js actWords */;
+      else if (root.noAnswer && root.noAnswer(failure)) failure.message = root.noAnswerWords(); /* core.js: no answer is never "nothing was changed" */
+      throw failure;
     });
   }
 

@@ -30,6 +30,12 @@ function heldBehindSetter(name, files) {
   return !!holder && files.has(holder) && [...files].every((file) => file === holder || /^\/app\/[a-z]+-page[\w-]*\.js$/.test(file));
 }
 
+/* ONE OWNER, SEVERAL FILES (Athi's yes of 30 Dec 2026, until 31 Jan 2027, RG-KEEP-KIT): files that only ADD to a shared kit, `root.X = root.X || {}`, replace nothing of each other's. One file that
+ * assigns the name any other way makes it a collision again. */
+const SHARED = /\b(window|root|globalThis)\.([A-Za-z_$][\w$]*)\s*=\s*\1\.\2\s*\|\|\s*\{\s*\}/g;
+/** whether every definition of the name in this text is of the shared-kit form */
+const onlyAdds = (text, name) => [...text.matchAll(SHARED)].filter((m) => m[2] === name).length === definedNames(text).filter((one) => one === name).length;
+
 function collisions(html, read) {
   const srcs = [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script[^>]*\ssrc="(\/[^"?]+)[^"]*"/g)].map((m) => m[1]);
   const seen = {};
@@ -38,7 +44,7 @@ function collisions(html, read) {
     if (text == null) continue;
     for (const name of definedNames(text)) (seen[name] = seen[name] || new Set()).add(s);
   }
-  return Object.entries(seen).filter(([name, files]) => files.size > 1 && !heldBehindSetter(name, files)).map(([name, files]) => name + ' <- ' + [...files].join(' + '));
+  return Object.entries(seen).filter(([name, files]) => files.size > 1 && !heldBehindSetter(name, files) && ![...files].every((file) => onlyAdds(read(file), name))).map(([name, files]) => name + ' <- ' + [...files].join(' + '));
 }
 
 // the check itself must catch the CRM-255 shape
@@ -50,7 +56,12 @@ const html = '<script src="/a.js"></script><!-- <script src="/z.js"></script> --
 const caught = collisions(html, (s) => fake[s]);
 if (caught.length !== 1 || !/^CBRewards <- \/a\.js \+ \/b\.js$/.test(caught[0])) { console.error('self-check failed', caught); process.exit(1); }
 
-if (!heldBehindSetter('renderApp', new Set(['/app/shell.js', '/app/network-page.js'])) || heldBehindSetter('renderApp', new Set(['/app/shell.js', '/app/cap-x.js'])) || heldBehindSetter('CBRewards', new Set(['/app/shell.js', '/app/network-page.js']))) { console.error('self-check failed: the setter-held hook exemption is too wide or too narrow'); process.exit(1); }
+/* the shared-kit form is one owner only while every file keeps to it */
+const kit = { '/a.js': 'var kit = (root.CBKit = root.CBKit || {});', '/b.js': 'var kit = (root.CBKit = root.CBKit || {});', '/c.js': 'root.CBKit = api;' };
+const page = (...names) => names.map((name) => '<script src="' + name + '"></script>').join('');
+if (collisions(page('/a.js', '/b.js'), (s) => kit[s]).length !== 0 || collisions(page('/a.js', '/b.js', '/c.js'), (s) => kit[s]).length !== 1) { console.error('self-check failed: the shared-kit form is too wide or too narrow'); process.exit(1); }
+
+if (!heldBehindSetter('renderApp',new Set(['/app/shell.js', '/app/network-page.js'])) || heldBehindSetter('renderApp', new Set(['/app/shell.js', '/app/cap-x.js'])) || heldBehindSetter('CBRewards', new Set(['/app/shell.js', '/app/network-page.js']))) { console.error('self-check failed: the setter-held hook exemption is too wide or too narrow'); process.exit(1); }
 
 let bad = 0, pages = 0;
 for (const h of fs.readdirSync(PUB).filter((f) => f.endsWith('.html'))) {

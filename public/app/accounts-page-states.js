@@ -2,7 +2,7 @@
  * ID        BKS001
  * OWNER     cb-accounting
  * RISK      money
- * OWNS      card · signedOut · closeFirst · countryRead · the setup items · offCard · switchOnRun · switchFailed · failedCard · countryCard
+ * OWNS      card · signedOut · signInOver / signInBack (the session ended with work in hand) · closeFirst · countryRead · the setup items · offCard · switchOnRun · switchFailed · failedCard · countryCard
  * CALLED BY accounts.html (<script src>, after accounts-page-views.js); start() in accounts-page-start.js
  * FLOW      start() reads the person and the Ledger → one of these cards paints into #content instead of a tab
  * CARD      16-finance/cb-accounts
@@ -23,6 +23,8 @@ function signedOut(reason) {
   MINE = null;
   ON = false;
   ACCOUNTS_PAGE.gen++;
+  if ($('signin-over')) $('signin-over').remove();
+  if (typeof enClose === 'function') enClose(); /* sign-out closes an open form */
   whoPaint(); /* the frame stays: its avatar is the Sign in door to the card below */
   navPaint('');
   $('nav').innerHTML = '';
@@ -36,6 +38,38 @@ function signedOut(reason) {
       start();
     }
   });
+}
+/** who this page is working for: the login, the business, the client acted for (the acting headers) and the address. Any change = another page */
+const signInWho = (who) => JSON.stringify([who && who.uid, who && who.ent, CBBooksActing.headers(), location.search]);
+/** the session ended with work in hand: the same one sign-in window in a modal layer above the page and its open sheet; nothing under it is touched and nothing is sent again by itself */
+function signInOver() {
+  const overlay = $('signin-over');
+  const raise = (box) => box.open || box.showModal(); /* the one place it is put on top */
+  if (overlay) return raise(overlay);
+  const heldWho = signInWho(MINE), over = document.createElement('dialog');
+  over.id = 'signin-over';
+  over.setAttribute('data-testid', 'signin-over');
+  over.style.cssText = 'border:0;border-radius:14px;padding:16px;width:min(460px,100vw);max-height:94dvh;overflow:auto;background:var(--card,#fff);color:var(--ink,#0F2E3D)';
+  over.addEventListener('cancel', (event) => event.preventDefault()); /* Escape would leave a page with no session */
+  over.addEventListener('close', () => over.isConnected && raise(over)); /* a second Escape closes it all the same: it opens again until somebody is signed in */
+  over.innerHTML = `<style>#signin-over::backdrop{background:var(--paper,#FAF8F4)}</style><h2>${esc(tx(cbSessionEndedWords()))}</h2><p>${esc(tx('What you typed stays here.'))}</p><div id="signin-over-host" data-testid="signin-host"></div>`;
+  document.body.appendChild(over);
+  raise(over); /* opened after the sheet, so it lies above it */
+  CBSignin.mount($('signin-over-host'), { apiBase: CFG.API_BASE, surface: 'accounts', need: 'person', providers: false, onIn: () => signInBack(over, heldWho) }); /* another company's door would leave the page and the typed words */
+}
+/** signed in again from the layer: the same login, business and client → the layer goes and the words stay; anyone or anything else → the page is emptied and loaded afresh */
+function signInBack(over, wasWho) {
+  const stored = session(), nowWho = stored && CBOnePerson.who(stored);
+  if (!nowWho || signInWho(nowWho) !== wasWho) {
+    if (typeof CBUnsaved !== 'undefined') CBUnsaved.reset(); /* no "leave this page?" that could keep the other person's words on the screen */
+    document.body.textContent = '';
+    return location.reload();
+  }
+  SESS = stored;
+  MINE = nowWho;
+  SESSION = sessionOf(stored, nowWho);
+  over.remove();
+  whoPaint();
 }
 /* another shop still here (an app tab, its unsent drafts) → the Ledger waits; one sentence, one button each (CBOnePerson) */
 function closeFirst(waiting) {

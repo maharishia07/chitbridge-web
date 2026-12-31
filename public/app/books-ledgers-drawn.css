@@ -1,0 +1,157 @@
+/* books-ledgers-drawn.css — the drawn Ledgers page (books-ledgers-drawn.js) and the pieces it shares with the drawn day book (books-entry-box.js, books-entry-fix.js): theme tokens only.
+   The opened row's look is not here: it is CBOpenBox's (open-box.js). */
+/* the page does not scroll, only the lists do: body.lg-on (the Ledgers page's own frame, accounts-page.css) gives .main and .content the window's height */
+body.lg-on #bk_body:has(> .lgd) { display: flex; flex-direction: column }
+body.lg-on #bk_body > .lgd { flex: 1 1 0 }
+/* the title row: the choices reach its right end, and it starts where the cards start */
+#bk_title_more:has(> .lgd-head) { display: flex; flex: 1 1 0; min-width: 0 }
+@media (min-width: 1000px) { .titlebar .lgd-head { flex-wrap: nowrap } }
+@media (min-width: 761px) { body:has(.lgd-head):not(:has(#bk_body > .bkd)) .titlebar { padding-inline: 14px }
+.titlebar:has(.lgd-head) #title_act:empty { display: none } }
+.lgd-nav .attn-t { display: none }
+#bk_body .lgd-nav button.attn-chip, #bk_body .dbd button.attn-chip { min-height: 24px; border: 0; background: none; padding: 0 4px; font-weight: 400 }
+/* the page gives every button in its body a frame, 40 px and bold (accounts-page.css): this page's lines, list entries, headings and pencils are words, not buttons */
+#bk_body button:where(.lgd-l, .lgd-pick, .lgd-pen, .lgd-sort, .lgd-seg > button, .cbx-chit) { min-height: 0; border: 0; border-radius: 0; background: none; padding: 0; font-weight: 400 }
+.lgd-tm { display: none }
+.lgd-head .act { height: 40px; align-self: center }
+.lgd-nav .attn-strip { border: 0; margin: 4px 0 0; padding: 0; min-height: 26px; background: none; flex-wrap: nowrap; font-size: 12.5px }
+#bk_body .lgd-lr .btn, #bk_body .lgd-seg button { white-space: nowrap }
+.lgd-head { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; flex-wrap: wrap }
+.lgd-sp { flex: 1 }
+.lgd-slot { width: 40px; height: 34px }
+.lgd { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 12px; min-height: 0; margin: 8px 14px 10px }
+.lgd.shut { grid-template-columns: minmax(0, 1fr) }
+.lgd.shut .lgd-nav { display: none }
+.lgd-nav, .lgd-pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--card, #fffdf8); border: 1px solid var(--line, #e6dcc6); border-radius: 12px }
+.lgd-lh { padding: 8px 10px; border-bottom: 1px solid var(--line, #e6dcc6) }
+.lgd-lr { display: flex; gap: 6px }
+.lgd-lr input { min-width: 0; flex: 1 }
+.lgd-seg { display: flex; margin-top: 7px; border: 1px solid var(--line-3, #d8ccb0); border-radius: 8px; overflow: hidden }
+#bk_body .lgd-seg button { flex: 1; min-height: 30px; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer }
+#bk_body .lgd-seg button[aria-pressed=true] { background: var(--accent, #1f5f5b); color: var(--accent-ink, var(--on-accent, #fbf6ec)); font-weight: 600 }
+.lgd-ls { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden }
+.lgd-gh { padding: 8px 12px 2px; font-size: 12.5px; font-weight: 600; color: var(--muted, #6f6450) }
+#bk_body .lgd-pick { display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 34px; padding: 4px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer }
+#bk_body .lgd-group .lgd-pick:nth-of-type(even) { background: var(--zebra, color-mix(in srgb, var(--ink, #1D1B16) 9%, var(--card, #FFFFFF))) }
+#bk_body .lgd-pick.sub { padding-inline-start: 34px; font-size: 14px }
+#bk_body .lgd-pick:hover { background: var(--hover, #f3ead7) }
+#bk_body .lgd-group .lgd-pick[aria-current] { background: color-mix(in srgb, var(--accent, #1f5f5b) 16%, var(--card, #fffdf8)); font-weight: 600 }
+.lgd-pick > .cbx-code { flex: none; margin: 0 }
+.lgd-pn { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.lgd-pick { font-size: 14px }
+#bk_body .lgd-pick { column-gap: 8px }
+.lgd-pick > .num { flex: none; text-align: end; white-space: nowrap }
+.lgd-lt { display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-bottom: 1px solid var(--line, #e6dcc6) }
+#bk_body .lgd-sq { min-width: 34px; min-height: 34px; padding: 2px 8px }
+.lgd-namehost { min-width: 0 }
+.lgd-big { white-space: nowrap }
+.lgd-big b { font-size: 21px; margin-inline-end: 4px }
+.lgd-extra { flex: none; padding-inline: 12px }
+.lgd-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden }
+/* the Suspense ledger's open amounts stand above its T account and leave it room */
+.lgd-pane > #lt_suspense { flex: none; margin: 4px 12px }
+.lgd-pane > #lt_suspense .pe-rows { max-height: 9em !important }
+.lgd-say { margin: 0; padding: 6px 14px; color: var(--muted, #6f6450); font-size: 13.5px; font-weight: 400 }
+.lgd-t { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
+.lgd-side { min-width: 0 }
+.lgd-side + .lgd-side { border-inline-start: 2px solid var(--ink, #2a2418) }
+.lgd-sh { position: sticky; top: 0; z-index: 2; background: var(--card, #fffdf8); border-bottom: 2px solid var(--ink, #2a2418) }
+.lgd-sh b { display: block; padding: 3px 10px 0; line-height: 1.3 }
+.lgd-cols { display: flex; gap: 10px; padding: 0 8px 0 10px }
+#bk_body .lgd-sort { min-height: 22px; padding: 0; text-align: start; font-size: 12px; color: var(--muted, #6f6450); cursor: pointer; white-space: nowrap }
+#bk_body .lgd-cols .lgd-sort[data-by=date] { width: 46px }
+#bk_body .lgd-cols .lgd-sort[data-by=name] { flex: 1 }
+.lgd-ln { display: flex; align-items: center; min-height: 33px; padding-inline-end: 4px; border-bottom: 1px solid var(--line-2, #efe6d3) }
+.lgd-side > .lgd-ln:nth-of-type(even), .lgd-st tbody tr.lgd-sl:nth-of-type(even) { background: var(--zebra, color-mix(in srgb, var(--ink, #1D1B16) 9%, var(--card, #FFFFFF))) }
+#bk_body .lgd-l { display: flex; flex: 1; min-width: 0; gap: 10px; align-items: baseline; min-height: 32px; padding: 3px 4px 3px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer }
+.lgd-d { white-space: nowrap }
+.lgd-w { display: flex; align-items: baseline; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap }
+.lgd-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis }
+.lgd-w > .lgd-tag, .lgd-w > .lgd-oth { flex: none }
+.lgd-oth, small.lgd-oth { color: var(--muted, #6f6450); font-size: 12.5px; margin-inline-start: 7px; font-weight: 400 }
+:root { --lgd-tag-ink: #7a5200 }
+.lgd-tag { font-size: 12px; font-weight: 400; background: var(--amber-t, #fbeed0); color: var(--lgd-tag-ink); border-radius: 7px; padding: 1px 6px; margin-inline-start: 6px }
+.lgd-l .num { white-space: nowrap }
+#bk_body .lgd-pen { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; min-height: 28px; padding: 0; border: 0; background: none; color: var(--muted, #6f6450); border-radius: 8px; cursor: pointer }
+#bk_body .lgd-pen:hover, #bk_body .lgd-pen[aria-expanded=true] { background: var(--accent, #1f5f5b); color: var(--accent-ink, var(--on-accent, #fbf6ec)) }
+.lgd-carry { display: flex; gap: 10px; min-height: 32px; align-items: center; padding: 4px 8px 4px 10px; color: var(--muted, #6f6450) }
+.lgd-tots { display: grid; grid-template-columns: 1fr 1fr; position: sticky; bottom: 0; z-index: 2; background: var(--card, #fffdf8); border-block: 2px solid var(--ink, #2a2418) }
+.lgd-tot { padding: 6px 8px 6px 10px; text-align: end; font-weight: 700 }
+.lgd-count { padding: 4px 12px; font-size: 12.5px; color: var(--muted, #6f6450) }
+.lgd-st, .cbx-lines { width: 100%; border-collapse: collapse }
+.lgd-st th { position: sticky; top: 0; z-index: 2; background: var(--card, #fffdf8); text-align: start; font-size: 13px; border-bottom: 1px solid var(--line-3, #d8ccb0); padding: 4px 8px }
+.lgd-st th.num, .lgd-st td.num, .cbx-lines th.num, .cbx-lines td.num { text-align: end; white-space: nowrap }
+.lgd-st td { padding: 5px 8px; border-bottom: 1px solid var(--line-2, #efe6d3); vertical-align: top }
+.lgd-sl { cursor: pointer }
+.lgd-st tr.cbo-row > td { cursor: auto }
+
+.lgd-chart { padding: 4px 14px; max-width: 760px }
+.lgd-chart svg { width: 100%; height: auto }
+h3.lgd-say { font-size: 14px }
+.lgd-period { display: flex; flex-direction: column; gap: 4px; min-width: 220px }
+.lgd-period label { display: flex; justify-content: space-between; gap: 8px; align-items: center }
+.cbx .mono { font-family: inherit }
+.cbx-lines th.num, .cbx-lines td.num { width: 1%; padding-inline-start: 10px }
+.cbx-no { font-size: 13px; color: var(--muted, #6f6450); margin-bottom: 4px }
+.cbx-said { margin-bottom: 4px }
+.cbx-chit { border: 0; background: none; color: var(--accent, #1f5f5b); font: inherit; padding: 0; text-decoration: underline; cursor: pointer }
+.cbx-lines th { text-align: start; font-size: 13px; color: var(--muted, #6f6450); padding: 2px 6px }
+.cbx-lines td { padding: 3px 6px; vertical-align: top }
+.cbx-code { color: var(--muted, #6f6450); margin-inline-end: 6px }
+.cbx-me { font-weight: 700 }
+.cbx-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 13px }
+.cbx-pen > .cbtr [data-cbtr-open] { width: 30px; height: 28px; opacity: 0; padding: 0; overflow: hidden }
+.cbx-pen { z-index: 60 }
+.cbf-act { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px }
+/* the correction form fits the half of a T account: the ledger takes what is left, its long name ends in dots */
+.cbf { max-width: 660px }
+.cbf .cbx-lines { table-layout: fixed; width: 100% }
+.cbf.cbf .cbx-lines th.num.num { width: 104px; box-sizing: border-box }
+.cbf .cbx-lines td { padding-inline: 3px }
+.cbf .cbx-lines .cbtr, .cbf .cbx-lines .cbtr > * { display: block; max-width: 100%; min-width: 0 }
+.cbf.cbf .cbx-lines .cbl-anchor .cbl-tbtn.cbl-tbtn { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; padding-inline: 8px }
+.cbf .cbf-n { width: 100%; min-width: 0; padding-inline: 6px; text-align: end }
+.cbf-ok { color: var(--green, #17694a) }
+.cbf-bad, .cbf-said { color: var(--red, #8f3a12) }
+.cbf-why { font-size: 13px; color: var(--muted, #6f6450); margin-top: 6px }
+.lga { padding: 8px 4px; max-width: 460px; display: flex; flex-direction: column; gap: 8px }
+.lga h2 { margin: 0; font-size: 19px }
+.lga label { display: flex; flex-direction: column; gap: 4px }
+@media (max-width: 1300px) {
+  .lgd { grid-template-columns: 270px minmax(0, 1fr); gap: 8px }
+  .lgd-l { gap: 7px; font-size: 14px; padding-inline-start: 8px }
+  .lgd:not(.shut) .lgd-t .lgd-oth { display: inline; }
+  .lgd-tag .lgd-tw { display: none }
+  .lgd-tag .lgd-tm { display: inline }
+}
+@media (max-width: 620px) {
+  .lgd, .lgd.shut { grid-template-columns: minmax(0, 1fr) }
+  .lgd:not(.shut) .lgd-pane .lgd-body, .lgd:not(.shut) .lgd-extra, .lgd:not(.shut) .lgd-pane > #lt_suspense { display: none }
+  .lgd:not(.shut) .lgd-pane { flex: none }
+  .lgd:not(.shut) { grid-template-rows: auto minmax(0, 1fr) }
+  .lgd:not(.shut) .lgd-nav { order: 2 }
+  .lgd-t, .lgd-tots { grid-template-columns: minmax(0, 1fr) }
+  .lgd-side + .lgd-side { border-inline-start: 0; border-top: 2px solid var(--ink, #2a2418) }
+  .lgd-lt { flex-wrap: wrap; gap: 6px }
+  .lgd-st thead th:nth-child(3), .lgd-st td.lgd-oth { display: none }
+  .lgd-st td, .lgd-st th { padding-inline: 4px; font-size: 13px }
+}
+@media print {
+  .lgd-nav, .lgd-pen, .lgd-sq { display: none }
+  .lgd { display: block; height: auto !important }
+  .lgd-body { overflow: visible }
+}
+
+@media (max-width: 620px) {
+  .lgd { margin-inline: 6px }
+}
+
+/* the pencil's box: its head in the brand green, two lines; a shut press is plainly shut */
+.cbx-pen .cbtr-h, .cbl-pop .cbtr-h:has(.cbx-ph) { background: var(--accent, #1f5f5b); color: var(--accent-ink, var(--on-accent, #fbf6ec)); padding: 9px 14px; min-width: 260px }
+.cbx-ph { display: flex; justify-content: space-between; gap: 18px }
+.cbtr-h:has(.cbx-ph) small { display: block; font-weight: 400; opacity: .85 }
+.cbl-pop button[data-testid^=cbx-pen-do]:disabled { opacity: .45; cursor: not-allowed }
+
+/* a square press in the title row (the Day book's large button) looks as the one in the Ledgers pane; the box's meta line is one line */
+.lgd-head button.lgd-sq { flex: none; min-width: 40px; min-height: 40px; border: 1px solid var(--line-3, #d8ccb0); border-radius: 9px; background: var(--surface, #fffdf8); color: var(--ink, #2a2418); cursor: pointer }
+.cbx-no > div { display: inline }

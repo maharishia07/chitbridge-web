@@ -32,11 +32,29 @@ const MANY = SEVEN.concat(Array.from({ length: 143 }, (_, k) => {
   if (kind === 1) return client(n, name, 'statement_missing', 0, ['2026-11'], 0);
   return client(n, name, 'agree', 0, [], 0);
 }));
+/** every third client has a query waiting on us, every fifth one waiting on the client */
+function queries(n) {
+  const us = n % 3 === 1 ? 1 + (n % 2) : 0, them = n % 5 === 2 ? 1 : 0;
+  return { open: us + them, on_us: us, on_client: them };
+}
+const DAY = 86400000;
+/** the next return: every seventh client late, every seventh due within the week, the rest later, in no name order (today is 2026-12-27) */
+function bas(n) {
+  const days = n % 7 === 6 ? 3 + (n % 3) : 30 + ((n * 11) % 45);
+  const day = (away) => new Date(Date.parse('2026-12-27') + away * DAY).toISOString().slice(0, 10);
+  const late = n % 7 === 3 ? { n: 1, form: 'BAS', label: 'Jul–Sept 2026', due: day(-60), days_late: 60 } : null;
+  return { form: 'BAS', due_date: day(days), due_in_days: days, lodged_known: false, overdue: late };
+}
 function answer(clients) {
   const of = (state) => clients.filter((c) => c.bank_books.state === state);
   const differing = of('differ');
   const tiles = { clients: clients.length, agree: of('agree').length, differ: differing.length, statement_missing: clients.filter((c) => c.bank_books.statement_missing).length, not_checked: clients.filter((c) => c.bank_books.state !== 'agree' && c.bank_books.state !== 'differ').length, not_shown: 0, difference: differing.length ? [{ currency: 'AUD', difference_minor: differing.reduce((sum, c) => sum + c.bank_books.difference[0].difference_minor, 0), accounts_differing: differing.length }] : [] };
-  return { rule: 'x', words: {}, today: '2026-12-27', band: { pipeline: [], health: [] }, clients, total: clients.length, page: 1, limit: 200, has_more: false, truncated: false, ended: [], own_trade: false, bank_books: { as_at: '2026-12-27', months: MONTHS, tiles } };
+  /* what the client list (Client work, Returns due) reads on a row beside the bank words: checked counts, open queries, and a return that is late, due this week or later */
+  clients.forEach((c, n) => Object.assign(c, {
+    stage: 'books_in', stage_blocker: null, year_end: null, queries: queries(n), checked: { n: (n * 37) % 41, of: 40, period: null }, months_unlocked: 0, currency: 'AUD',
+    bank: { state: 'reconciled' }, bas: bas(n)
+  }));
+  return { rule: 'x', words: {}, today: '2026-12-27', band: { bands: [{ key: 'pipeline', label: 'Year end', first: true, tiles: [] }], pipeline: [], health: [] }, clients, total: clients.length, page: 1, limit: 200, has_more: false, truncated: false, ended: [], own_trade: false, bank_books: { as_at: '2026-12-27', months: MONTHS, tiles } };
 }
 const token = () => { const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'); return b64({ alg: 'none' }) + '.' + b64({ identity_id: 'ent-firm', identity_type: 'entity', exp: 4102444800 }) + '.x'; };
 

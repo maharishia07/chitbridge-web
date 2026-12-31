@@ -161,11 +161,31 @@ html.bp-hold [data-testid="practice-loading"]{display:none}
 html.bp-firm .df,html.bp-firm .ix-list,html.bp-firm .ix-fw[data-pillar="labs"]{display:none}
 html.bp-firm.ix-on .cbsh-areas,html.bp-firm .ix{flex:none}
 html.ix-on #bp_practice{flex:1 1 auto;min-height:0;overflow:auto;margin:0 0 6px}
+/* the frame before the page's files stands where the page draws: under a header of the same height, in the same column */
+#boot .boot-bar{height:45px;border-bottom:1px solid var(--line,#E6E0D2)}#boot .boot-in{max-width:1100px;margin:0 auto;padding:8px 14px 6px}#boot,#boot *{box-sizing:border-box}#boot .hk{display:block}#boot .boot-say{display:flow-root}#boot .boot-say p{margin:15px 0;font-size:15px}@media(max-width:700px){#boot .boot-bar{height:53px}#boot .boot-in{padding:6px 10px 4px}}
 </style>
 
 </head>
 <body>
-<div id="shell"></div>
+<!-- the frame before any of the page's files: the shell's mount replaces it; if a file does not arrive it says so in the shell's own words (no other file is needed for that) -->
+<div id="shell"><div id="boot" data-testid="boot-frame" role="status"><div class="boot-bar"></div><div class="boot-in"><div class="hk" aria-hidden="true"><i class="t"></i><div class="s"><i></i><i></i></div><div class="r"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="boot-say"><p class="sub">Still loading</p></div></div></div></div>
+<script>
+(function(){
+  var boot = document.getElementById('boot');
+  try {
+    if (String(cbStoreRead('cb_practice_hint', '', { where: 'index-frame' })).slice(0, 2) === '1:') boot.querySelector('.boot-say').insertAdjacentHTML('afterbegin', '<h2 style="margin:0 0 6px;font-size:18px">Your practice</h2>');
+  } catch (_) {}
+  window.addEventListener('error', function (e) {
+    if (!e.target || e.target.tagName !== 'SCRIPT' || !document.getElementById('boot')) return;
+    boot.setAttribute('role', 'alert');
+    boot.querySelector('.boot-in').innerHTML = '<p>This page could not be read. Nothing was changed.</p><button type="button" class="btn" onclick="location.reload()">Try again</button>';
+  }, true);
+})();
+</script>
+<!-- the client list is asked for now: these three only, ahead of the rest of the page -->
+<script src="/app/books-form.js"></script>
+<script src="/app/books-practice-bank.js"></script>
+<script src="/app/books-practice-early.js"></script>
 <script src="/engine/screen.js"></script>   <!-- APP_THEMES: the themes the avatar applies (engines screen) -->
 <script src="/app/avatar.js"></script>      <!-- CBAvatar: the one avatar — signed out it is the Sign in door; the shell mounts it -->
 <script src="/engine/signin.js"></script>   <!-- CBSignin: the sign-in RULES (engines signin) -->
@@ -182,8 +202,8 @@ html.ix-on #bp_practice{flex:1 1 auto;min-height:0;overflow:auto;margin:0 0 6px}
 <script src="/engine/chart-draw.js"></script><script src="/engine/chart-draw-status.js"></script><script src="/engine/chart-draw-rows.js"></script><script src="/app/chart-draw-axis.js"></script>   <!-- CBDraw (RPT2): the Till card's sparkline — the teaser into Reports › Trend -->
 <script src="/app/edition.js"></script>   <!-- CBEdition (AX1): which entries this showing draws (?edition=auditor · the avatar's Edition choice); it hides, never grants -->
 <script src="/app/screen-id.js"></script>   <!-- CBScreenId: this screen's name · code in the header, and every sheet's own (SCREEN-ID) -->
-<script src="/app/books-grant-api.js"></script><script src="/app/books-clients-door.js"></script><script src="/app/client-badge.js"></script><script src="/app/books-acting.js"></script><script src="/app/return-words.js"></script><!-- A3P: the one builder of a client's addresses (the year-end sheet links on Home) --><script src="/app/books-form.js"></script><script src="/app/books-practice-bank.js"></script><script src="/app/books-practice-band.js"></script><script src="/app/books-practice-cells.js"></script><script src="/app/ui.js"></script><script src="/app/modal-host.js"></script><!-- ASSIGN-W2 (548d7a01): ui.dialog + its popup shell, so Assign to... opens its people list in place on the firm Home; the One Home fold (da838fd7) dropped both tags and the list said "cannot open on this page" --><script src="/app/assign-bar.js"></script><script src="/app/books-grant-asks.js"></script><script src="/app/books-practice-mine.js"></script><script src="/app/books-journal-actions.js"></script><script src="/app/books-journal-choose.js"></script><script src="/app/books-journals-all.js"></script><!-- ACC-677: the manual journals view, opened from the firm list --><script src="/app/books-practice-early.js"></script><script src="/app/books-practice.js"></script>   <!-- ACC-176b: the firm's "Your clients" card on Home (it was only in app.html, which Home is not) -->
-<script src="/app/shell-facts.js"></script><script src="/app/shell.js"></script>     <script src="/app/risk-words.js"></script><script src="/app/home2-risk.js"></script><script src="/app/home2-first.js"></script><script src="/app/home2-doors.js"></script><script src="/app/home2.js"></script>   <!-- CBHome2: the accordion layout (signed in) and the showcase tiles (signed out) -->
+<script src="/app/books-grant-api.js"></script><script src="/app/books-clients-door.js"></script><script src="/app/client-badge.js"></script><script src="/app/books-acting.js"></script><script src="/app/return-words.js"></script><!-- A3P: the one builder of a client's addresses (the year-end sheet links on Home) --><script src="/app/books-practice-band.js"></script><script src="/app/books-practice-cells.js"></script><script src="/app/ui.js"></script><script src="/app/modal-host.js"></script><!-- ASSIGN-W2 (548d7a01): ui.dialog + its popup shell, so Assign to... opens its people list in place on the firm Home; the One Home fold (da838fd7) dropped both tags and the list said "cannot open on this page" --><script src="/app/assign-bar.js"></script><script src="/app/books-grant-asks.js"></script><script src="/app/books-practice-mine.js"></script><script src="/app/books-journal-actions.js"></script><script src="/app/books-journal-choose.js"></script><script src="/app/books-journals-all.js"></script><!-- ACC-677: the manual journals view, opened from the firm list --><script src="/app/books-practice.js"></script>   <!-- ACC-176b: the firm's "Your clients" card on Home (it was only in app.html, which Home is not) -->
+<script src="/app/shell-facts.js"></script><script src="/app/start-page.js"></script><script src="/app/shell.js"></script>     <script src="/app/risk-words.js"></script><script src="/app/home2-risk.js"></script><script src="/app/home2-first.js"></script><script src="/app/home2-doors.js"></script><script src="/app/home2.js"></script>   <!-- CBHome2: the accordion layout (signed in) and the showcase tiles (signed out) -->
 <script>
 'use strict';
 document.documentElement.classList.add('ix-on');   /* index2: its layout rules apply from the first paint, signed in or not */
@@ -215,12 +235,13 @@ function mountShell(){
     kural: 'planning',
     /* ⭐ M14: THE FRONT DOOR. Signed out, the shell's own slot holds the one sign-in window (CBSignin.mount — the same module CB Accounts,
        CB CRM and the till mount); signed in → the Home repaints. The avatar's Sign in door brings the person to the box. */
-    signin: { surface: 'index', need: 'person', registerHref: '/settings.html#/new', /* FX-UX2 (SET3): New shop is CB Settings' section — the same register form, never the workshop; the M37 P0 door is closed */ onIn: function(){ SESS = session(); MINE = SESS ? CBOnePerson.who(SESS) : null; open_(); } },
+    signin: { surface: 'index', need: 'person', registerHref: '/settings.html#/new', /* FX-UX2 (SET3): New shop is CB Settings' section — the same register form, never the workshop; the M37 P0 door is closed */ onIn: function(){ SESS = session(); MINE = SESS ? CBOnePerson.who(SESS) : null; CBStartPage.afterSignIn(SESS && SESS.token, CBShell.apiBase()).then(function(went){ if (went === true) return; open_(); }); } },
     avatar: { onSignIn: signinOpen,
       /* WALK-REG 2026-10-16 R1: the server says this shop is gone (404/401 on the /me read) -> the avatar clears the saved session and the sign-in shows, with one line */
       onGone: function(){ signedOut(typeof tx === 'function' ? tx('This account is no longer here — sign in again') : 'This account is no longer here — sign in again'); } }
   });
   /* Home's slot: the "Your work" widget (signed in) */
+  if (SESS && window.CBStartPage) CBStartPage.told(document.getElementById('shell'), SESS.token, CBShell.apiBase()); /* a start page that is not open now is said here, once per sign-in */
   var home = SHELL.slots.home;
   if (home) {
     home.innerHTML = '<div id="ix2"></div>';

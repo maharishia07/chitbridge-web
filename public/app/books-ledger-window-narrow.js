@@ -37,7 +37,7 @@
   function awaitShop(entries, again) {
     var shop = shopOf(entries);
     if (waiting || !shop || shop.state !== 'loading') return;
-    var read = typeof root.bgcStateAnswer === 'function' ? root.bgcStateAnswer() : null;
+    var read = typeof bgcStateAnswer === 'function' ? bgcStateAnswer() : null; /* a const of bank-group-calendar.js: it is not on the window */
     var ended = function () {
       waiting = false;
       var now = shopOf(entries);

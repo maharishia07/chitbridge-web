@@ -1,7 +1,7 @@
 /* tools/readability/frozen.cjs — FUNCTIONS OF A RELEASED PACK VERSION ARE LEFT OUT OF THE READABILITY SCORE (2026-12-04).
  *
  * OWNER     cb-maintainability
- * OWNS      which function texts are frozen: every function of an engines pack version whose packs/register.json status is "released", read through the engines
+ * OWNS      (also keeps(file, name): the short names a file keeps by decision) · which function texts are frozen: every function of an engines pack version whose packs/register.json status is "released", read through the engines
  *           repo's own tools/pack-register.cjs (never a copy of the register), and the drop of those functions (and what is declared inside them) from a file's facts.
  * CALLED BY tools/readability/measure.cjs (apply), tools/readability/guard.cjs and tools/readability.cjs (loadFor · setHashes: repo engines only).
  * FLOW      engines root ──▶ pack-register versions() + read() ──▶ released packs ──▶ every function's source text ──▶ sha256 set ──▶ measure marks a function whose own
@@ -88,4 +88,12 @@ function apply(facts, text, parse) {
   return facts;
 }
 
-module.exports = { hashOf, loadFor, setHashes, apply };
+/** short names a file keeps by decision: not counted as cryptic in that file, judged as usual anywhere else */
+const KEPT_NAMES = {
+  /* Athi's yes of 30 Dec 2026, until 31 Jan 2027 (RG-KEEP-BK): the books page's state, read as BK in 958 places in 69 files */
+  'public/app/cap-books.js': ['BK']
+};
+/** whether this file keeps this name */
+const keeps = (relPath, name) => (KEPT_NAMES[String(relPath).replace(/\\/g, '/')] || []).includes(name);
+
+module.exports = { hashOf, loadFor, setHashes, apply, keeps };

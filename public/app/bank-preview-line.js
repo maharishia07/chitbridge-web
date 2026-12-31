@@ -33,7 +33,7 @@
     interest: 'Interest needed',
     which_loan: 'Which loan?',
     no_loan: 'No loan in your books to pay: add the loan in Books first, then load the statement again',
-    which_receipt: 'Which payment from a customer did the bank send back?',
+    which_receipt: BankWords.say('whichReceiptReturned'),
     place_of_supply: 'Which state is the sale in?',
     which_invoice: BankWords.say('whichInvoice'),
     interest_too_big: 'Interest is more than the payment',
@@ -175,11 +175,17 @@
     delete preview.results[key];
   }
   /** the owner picked an open invoice for a customer receipt (Which invoice did they pay?): { ok } and the pick kept by line (the row's open figure; the allocation is capped when the proposal is built), or { ok: false, why } */
-  function pickBill(preview, key, ref) {
+  /** the bill picked: the line's own list first, else (money out) the books' open row */
+  function openBillOf(item, ref, fromBooks) {
+    var own = (item.openBills || []).filter(function (bill) { return bill.ref === ref; })[0];
+    return own || (fromBooks && fromBooks.ref === ref ? fromBooks : null);
+  }
+  function pickBill(preview, key, ref, fromBooks) {
     var item = preview.items.filter(function (one) { return one.key === key; })[0],
-      row = item && (item.openBills || []).filter(function (bill) { return bill.ref === ref; })[0];
+      out = item && item.line && +item.line.debit_minor, /* money out: the engine carries no bill list for a supplier, so the host gives the books' own open row, and only what the line pays is applied (Dues' rule: part of a bill) */
+      row = item && openBillOf(item, ref, out ? fromBooks : null);
     if (!row) return { ok: false, line: true, why: BankWords.say('pickInvoice') };
-    preview.billPick[key] = { against_ref: row.ref, bill_no: row.bill_no || null, amount_minor: row.open_minor };
+    preview.billPick[key] = { against_ref: row.ref, bill_no: row.bill_no || null, amount_minor: out ? Math.min(+row.open_minor, out) : row.open_minor };
     return { ok: true };
   }
   /**

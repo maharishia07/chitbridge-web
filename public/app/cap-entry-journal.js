@@ -30,6 +30,11 @@
   function isJournal() { return !!(EN.ev && EN.ev.kind === 'journal'); }
   function storeBody(fields) { return typeof CBBooksActing !== 'undefined' && CBBooksActing.current() ? CBBooksActing.body(fields) : fields; }
 
+  /** a journal opened from a Suspense item names it (books-suspense-list.js bkSuspenseEnter); only for the sheet it was opened in */
+  function clearing(body) { return isJournal() && EN.clears && EN.clears.ref === EN.ref ? Object.assign(body, { clears_suspense: EN.clears.no }) : body; }
+  var plainBody = root.enBody;
+  root.enBody = function () { return clearing(plainBody.apply(this, arguments)); };
+
   /** what is typed so far: an unfinished line goes with what it has */
   function typed() {
     var lines = EN.lines.filter(function (line) { return line.code || line.amt; }).map(function (line) {
@@ -37,7 +42,7 @@
       if (line.amt) out[line.side === 'cr' ? 'cr_minor' : 'dr_minor'] = bkMoneyMinor(line.amt);
       return out;
     });
-    return storeBody({ narration: EN.v.narration || '', date: EN.v.date || '', lines: lines });
+    return storeBody(clearing({ narration: EN.v.narration || '', date: EN.v.date || '', lines: lines }));
   }
 
   var last = null; /* what was last said, and about which typed lines */
@@ -47,11 +52,6 @@
     if (!at) return;
     at.textContent = text;
     at.setAttribute('data-tone', failed ? 'error' : 'ok');
-  }
-
-  /** no answer (none came, a 5xx, or the first ask still running): the server may have done it */
-  function noAnswer(failure) {
-    return !failure.status || failure.status >= 500 || failure.code === 'IDEMPOTENCY_IN_PROGRESS';
   }
 
   /** the one way a NEW draft is asked for. While no answer has come the first attempt is kept, and the next press repeats exactly that (same body, so the same once-only key)

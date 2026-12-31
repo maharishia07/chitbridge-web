@@ -44,7 +44,7 @@ const bankOtherWords = () => bankOtherFiles().map(bankOtherSaid).join(' ');
 function bankRefusedHtml() {
   const held = bankStoreState.refused, view = bankStoreState.view || {};
   if (!held || held.account !== (view.stmtAcct || view.acct) || held.to !== view.to) return '';
-  return '<p class="pe-bad" role="alert" data-testid="bank-signoff-refused"' + (held.code ? ' data-cb-error-code="' + bksE(held.code) + '"' : '') + '><b>' + bksE(tx('This month was not signed off.')) + '</b> ' + bksE(held.words) + '</p>';
+  return '<p class="pe-bad" role="alert" data-testid="bank-signoff-refused"' + (held.code ? ' data-cb-error-code="' + bksE(held.code) + '"' : '') + '>' + (held.unknown ? '' : '<b>' + bksE(CBBankWords.say('notSignedOff')) + '</b> ') + bksE(held.words) + '</p>';
 }
 /** under the Sign off button: why another statement holds it, with the press that reads it, and the last refusal */
 function bankSignExtraHtml() {
@@ -54,7 +54,8 @@ function bankSignExtraHtml() {
 }
 /** the server said no: kept, put under the button that was pressed (the short message lies under an open window and goes away), and said as before */
 function bankSignRefused(btn, body, words, failure) {
-  bankStoreState.refused = { account: body.account, to: body.period_to, words: String((failure && failure.message) || words), code: (failure && failure.code) || '' };
+  const unknown = typeof noAnswer === 'function' && noAnswer(failure); /* no answer: it may be signed, so the line never says it was not */
+  bankStoreState.refused = { account: body.account, to: body.period_to, unknown, words: unknown ? noAnswerWords() : String((failure && failure.message) || words), code: (failure && failure.code) || '' };
   if (btn && btn.isConnected && btn.getAttribute('role') !== 'menuitem') {
     Array.from(btn.parentNode.querySelectorAll('[data-testid="bank-signoff-refused"]')).forEach((node) => node.remove());
     btn.insertAdjacentHTML('afterend', bankRefusedHtml());

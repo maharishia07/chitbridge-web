@@ -10,7 +10,15 @@
  */
 'use strict';
 if (typeof EP !== 'undefined') Object.assign(EP, { booksPeriodEnd: { m: 'GET', p: '/api/books/period-end' } });
-var PERIOD_END = { fy: '', reply: null, picked: null, from: '' };
+var PERIOD_END = { fy: '', reply: null, picked: null, from: '', open: '' };
+/** what this history entry of Period end kept when a step left it: { peMonth, peYear }. Only Back comes to that entry again; the menu makes a new one */
+const periodEndKept = () => (window.history && window.history.state) || {};
+/** kept on the entry being left, so Back opens the same year and month; way-back.js's own stamp stays on it */
+function periodEndKeep(monthKey) {
+  var month = monthKey || PERIOD_END.open;
+  if (!month || !window.history || !window.history.replaceState) return;
+  window.history.replaceState(Object.assign({}, window.history.state, { peMonth: month, peYear: PERIOD_END.fy }), '');
+}
 /** the month a step was pressed for, given ONCE to the view it opened, so a later visit from the menu opens as it always did */
 function periodEndTake(view) {
   var picked = PERIOD_END.picked;
@@ -92,6 +100,7 @@ function periodEndStep(month, step, index) {
 }
 /** a month opened: its steps in the server's order, else the month's own sentence */
 function periodEndSteps(month) {
+  PERIOD_END.open = month.month;
   var steps = month.steps || [];
   var added = month.lock && month.lock.statement_added_after;
   var said = [month.note && month.note.words, added ? txf('a statement was added on {date}', { date: shopDay(added, 'short') }) : ''].filter(Boolean).join(' · ');
@@ -104,6 +113,7 @@ function periodEndOpen(view, monthKey) {
   var month = ((PERIOD_END.reply && PERIOD_END.reply.months) || []).filter(function (one) { return one.month === monthKey; })[0];
   PERIOD_END.picked = month ? { view: view, month: month } : null;
   PERIOD_END.from = view;
+  periodEndKeep(monthKey);
   location.hash = view;
 }
 /** the way back on the page a step opened is way-back.js's (CBBack), never a second button here; any other page forgets the step */
@@ -138,10 +148,12 @@ function periodEndHead(reply) {
     '<span class="muted" data-testid="pe-summary">' + esc(reply.summary || '') + '</span></div><div id="pe_months" data-testid="pe-months"></div>' + periodEndOthers()
   );
 }
+/** the tax page is left out where the menu leaves it out: a shop that said it is not registered (accounts-page-chrome.js taxNavHid) */
+const periodEndOwed = (view) => view !== 'gstclose' || typeof taxNavHid !== 'function' || !taxNavHid('periodend');
 /** with the short menu on, the six old entries have left the menu: they open from here, under the months, so none is lost when no step names it */
 function periodEndOthers() {
   if (typeof placeHides !== 'function') return '';
-  var links = ['lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose'].filter(placeHides).map(function (view) {
+  var links = ['lock', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose'].filter(placeHides).filter(periodEndOwed).map(function (view) {
     var entry = MENU_VIEWS.filter(function (one) { return one[0] === view; })[0];
     if (!entry) return '';
     return '<button type="button" class="btn" data-cbsid="BKS036-B03" data-testid="pe-open-' + view + '" data-pe-view="' + esc(view) + '" data-pe-month="">' + esc(view === 'gstclose' ? tx(entry[1]) : (TITLES[view] || tx(entry[1]))) + '</button>';
@@ -150,9 +162,11 @@ function periodEndOthers() {
 }
 /** the page: one read, the months in the shared list, the first month that waits opened on its steps; a failed read says so in words and can be tried again */
 async function periodEndPage(body, yearKey) {
-  PERIOD_END.fy = yearKey || '';
+  var kept = periodEndKept();
+  PERIOD_END.fy = yearKey || kept.peYear || '';
+  PERIOD_END.open = '';
   try {
-    PERIOD_END.reply = await api('booksPeriodEnd', { query: yearKey ? { fy: yearKey } : {} });
+    PERIOD_END.reply = await api('booksPeriodEnd', { query: PERIOD_END.fy ? { fy: PERIOD_END.fy } : {} });
   } catch (failure) {
     body.innerHTML = scrErr(failure, tx('the months of the year'), 'periodEndPage(document.getElementById(\'bk_body\'), PERIOD_END.fy)');
     return;
@@ -160,8 +174,12 @@ async function periodEndPage(body, yearKey) {
   var reply = PERIOD_END.reply;
   if (typeof navPaint === 'function') navPaint('periodend'); /* the read is here, so the shop's tax word is too: the menu says it as this page does */
   body.innerHTML = periodEndHead(reply);
+  periodEndOpenMonth(periodEndList(), reply.months || [], kept.peMonth);
+}
+/** the year's months as one list */
+function periodEndList() {
   CBList.reset && CBList.reset('periodend');
-  var list = CBList.mount(document.getElementById('pe_months'), {
+  return CBList.mount(document.getElementById('pe_months'), {
     key: 'periodend',
     t: tx,
     tools: { bar: false }, /* one year's months: nothing to search, sort or download here */
@@ -173,7 +191,10 @@ async function periodEndPage(body, yearKey) {
     next: periodEndSteps,
     empty: { title: tx('No months yet') }
   });
-  var waiting = (reply.months || []).filter(function (month) { return month.state === 'waiting'; })[0];
-  if (waiting && list && list.open) list.open(waiting.month, true);
+}
+/** the month left open last time stands open again, else the first one waiting */
+function periodEndOpenMonth(list, months, last) {
+  var shown = months.filter(function (month) { return month.month === last; })[0] || months.filter(function (month) { return month.state === 'waiting'; })[0];
+  if (shown && list && list.open) list.open(shown.month, true);
 }
 if (window.CBPlaces) CBPlaces.add('periodend', function (body) { return periodEndPage(body); });

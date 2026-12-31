@@ -23,8 +23,7 @@ if (typeof EP !== 'undefined') {
 /** where the marks are kept: mode 'server' (shared record) · 'device' (the record is not set up yet) · 'error' (could not reach it); the rest is what the log said */
 var bankStoreState = { view: null, mode: 'device', acct: '', statements: [], exceptions: [], posted: [], chain: Promise.resolve(), say: '', blind: false, signing: false, held: null, caveat: null };
 const bankStoreState_SHOWN = 4;
-/** a string made safe to put into the panel */
-const bksE = (text) => (typeof bkbE === 'function' ? bkbE(text) : String(text));
+const bksE = (text) => (typeof bkbE === 'function' ? bkbE(text) : String(text)); /** a string made safe to put into the panel */
 /** true when the server says the shared record is not set up yet (503) */
 const bksNotSetUp = (failure) => !!failure && failure.status === 503;
 /** "this login may not read the bank record": OWNER_ONLY (requirement 21) or COST_BLIND (the older api, B3). ONE test for every bank read; the server's own sentence is kept */
@@ -55,6 +54,7 @@ function bankStoreReplay(marks) {
       by: row.by_name || row.by /* W15-71: the name the log carries for the person, else the id as before */
     });
     if (!next.why) state = next;
+    if (!next.why && row.act === 'accept' && row.file_hash) (state.markFile = state.markFile || {})[row.line_key] = row.file_hash; /* FIN-195: which file the answer was given in */
   });
   return state;
 }
@@ -237,7 +237,7 @@ function bankStoreSignOff(btn) {
       bankStoreState.statements = [Object.assign({ account: body.account }, (reply && reply.statement) || body)].concat(bankStoreState.statements); /* the server's row names the account by id only: the code the page asked with goes with it, or nothing repaints (the hub finds the account by that code) */
       bankStoreState.caveat = (reply && reply.suspense_caveat) || null;
       bankStorePaintLine(); if (typeof bankPaint === 'function') bankPaint(); /* FINDINGS row 15: the summary and the title-row button read the sign-off now, not after a reload */
-      toast(tx('Signed off.'));
+      toast(tx('Signed off.')); if (typeof bnoAgain === 'function') bnoAgain(); /* the one-screen page says it too */
     }
   });
 }
@@ -388,7 +388,7 @@ function bankStoreExceptions() {
 function bankStoreSignedLine(signed) {
   if (!signed || bankStoreState.view.tab === 'brs') return '';
   const open = bankStoreOpenLines(); /* walk A06: never "signed off" over lines still unmatched on this page: said, in the same line */
-  return '<span class="bk-signed" data-testid="bank-signed-line">' + (open ? '' : '✓ ') + bksE(signed) + bankStoreUnmatchedWords(open) + '</span>' + (typeof bkbActing === 'function' && bkbActing() ? ' <small data-testid="bank-flow-takeback">' + bksE(tx('Only the owner can take this back.')) + '</small>' : '') + bankStoreCaveatHtml(); /* FIN-142: a firm signs, only the owner takes back */
+  return '<span class="bk-signed" data-testid="bank-signed-line">' + (open ? '' : '✓ ') + bksE(signed) + bankStoreUnmatchedWords(open) + '</span>' + (typeof bkbActing === 'function' && bkbActing() ? ' <small data-testid="bank-flow-takeback">' + bksE(tx('Only the owner can take this back.')) + '</small>' : ''); /* what is in Suspense is not said here: the printed reconciliation keeps it */ /* FIN-142: a firm signs, only the owner takes back */
 }
 /**
  * SUSPENSE: a month signed with items parked in Suspense says so, in the server's own words ("Includes A$75.00 of unreconciled items in suspense (2900): 1 item, oldest 2026-10-02. Not yet classified; ..."),
@@ -480,13 +480,13 @@ const bkbRowActions = (mayAct, askRight) => bkbRailActionsFor(askRight).concat(b
 const bkbFlowOwns = ['ask', 'add', 'note', 'paystaff'];
 const bkbFoldIntoFlow = (item) =>
   bkbFlowOwns.indexOf(item.id) < 0 ? item : Object.assign({}, item, { when: (row) => !(BANK_PAGE.ui && row.item && BANK_PAGE.ui.flowDraws(row.item, row.result)) && (!item.when || item.when(row)) });
-/** the flow's list of this line's actions (the ones its row would show, with the server's reason when one is held), by the line's key in the answers controller */
-function bkbLineActions(key) {
+/** a line's actions by name (the ones its row would show, with the server's reason when one is held), by the line's key in the answers controller: the flow's own unless a page names others */
+function bkbLineActions(key, wanted = bkbFlowOwns) {
   const raw = bkbRawOfKey(key);
   if (!raw || bkbReadOnly()) return [];
   const mayAct = bkbMayAct() && !bkbSeatNoPost(), askRight = bkbAskRight();
   return bkbRowActions(mayAct, askRight)
-    .filter((item) => bkbFlowOwns.indexOf(item.id) >= 0 && (!item.when || item.when(raw)))
+    .filter((item) => wanted.indexOf(item.id) >= 0 && (!item.when || item.when(raw)))
     .map((item) => ({ id: item.id, label: tx(item.label), tid: item.tid, why: item.why ? item.why(raw) : '' }));
 }
 /** a flow action pressed: the same function the row's button ran */

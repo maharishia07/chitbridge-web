@@ -21,4 +21,24 @@ for (const page of ['accounts.html', 'finance.html']) {
 const acc = pageText('accounts.html'), fin = pageText('finance.html');
 for (const must of ['/app/core.js', '/app/cap-books.js', '/app/shell.js', '/app/accounts-shell.js']) assert(!new RegExp('type="cb-late"[^>]*src="' + must + '"').test(acc), must + ' stays blocking');
 assert(!/cb-late"[^>]*src="\/app\/cap-finance(-terms)?\.js"/.test(fin), 'Finance: the Collect tab and the tab switch stay blocking');
-console.log('late-scripts.test: ok (' + n + ' late tags)');
+/* whenLoaded waits and never starts: nothing is fetched before the load event, and its answer comes with the group's last script */
+const made = [], heard = [];
+const root = {
+  Promise, setTimeout: (run) => setImmediate(run), addEventListener: (name, run) => heard.push(run),
+  document: {
+    readyState: 'interactive', head: { appendChild: (node) => { made.push(node.src); setImmediate(node.onload); } }, createElement: () => ({}),
+    querySelectorAll: () => [{ getAttribute: (name) => (name === 'src' ? '/engine/tax.js' : 'tax') }],
+  },
+};
+require('vm').runInNewContext(fs.readFileSync(path.join(pub, 'app/late-scripts.js'), 'utf8'), { window: root });
+let answered = null;
+root.CBLate.whenLoaded('tax').then((answer) => { answered = answer; });
+setImmediate(() => {
+  assert.strictEqual(made.length, 0, 'whenLoaded started the late scripts before the load event');
+  heard.forEach((run) => run());
+  setTimeout(() => {
+    assert.strictEqual(made.join(), '/engine/tax.js', 'the late script runs after the load event');
+    assert(answered && answered.failed.length === 0, 'whenLoaded answers once the group has run');
+    console.log('late-scripts.test: ok (' + n + ' late tags)');
+  }, 20);
+});

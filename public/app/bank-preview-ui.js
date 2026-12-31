@@ -16,6 +16,17 @@
   var preview = root.CBBankPreview;
   var parts = root.CBBankPreviewUIParts || (typeof require === 'function' ? require('./bank-preview-ui-parts.js') : null); /* loaded first: app/bank-preview-ui-parts.js */
   var NOT_INCOME_OR_EXPENSE = parts.NOT_INCOME_OR_EXPENSE;
+  var ACTION_MEANS = {
+    ask: 'Asks them by chit (date, amount and reference only); nothing is booked until they answer',
+    add: 'Opens the entry for you to check; nothing is booked until you press Add',
+    note: 'Kept with the line; nothing is booked'
+  };
+  /** one action of the line (Ask the party · Add missing · Note) as a card that says what it does to the books; the host runs it (cfg.lineAct), the same function its old row button ran */
+  function flowAction(ctx, one, key) {
+    var meaning = ctx.inWords(ACTION_MEANS[one.id]);
+    return '<button data-cbsid="BKS017-B50" type="button" class="bd-pick" data-testid="' + ctx.escapeHtml(one.tid || 'bd-line-' + one.id) + '" data-act="lineact" data-id="' + ctx.escapeHtml(one.id) + '" data-key="' + key + '"' + (one.why ? ' disabled aria-disabled="true" title="' + ctx.escapeHtml(one.why) + '"' : '') + '>' +
+      '<b>' + ctx.escapeHtml(one.label) + '</b>' + (meaning ? '<small>' + ctx.escapeHtml(meaning) + '</small>' : '') + (one.why ? '<small>' + ctx.escapeHtml(one.why) + '</small>' : '') + '</button>';
+  }
   /** the painter for one mount: it reads its currency and country once, so no tax name or money unit is written here */
   function painter(cfg) {
     var ctx = { cfg: cfg, says: {}, offers: {}, picks: {}, opened: {}, groups: {}, shown: '', escapeHtml: root.esc /* helpers.js's ONE esc: every page that mounts this painter loads helpers.js first */ };
@@ -23,7 +34,7 @@
     ctx.tag = function (kind, words, code) { return '<span class="bd-tag bd-' + kind + (code ? ' bd-wrap' : '') + '"' + (code ? ' data-cb-error-code="' + ctx.escapeHtml(code) + '"' : '') + '>' + ctx.escapeHtml(words) + '</span>'; }; /* a refusal that has a register code paints it */
     ctx.dataKey = function (item) { return ' data-key="' + ctx.escapeHtml(item.key) + '"'; };
     ctx.similarFor = function (key) { return sameAccountLines(cfg, key); };
-    parts.build(ctx);
+    parts.build(ctx); ctx.flowAction = flowAction; /* a line's own action as a card: its press is handled here (lineact) */
     ctx.ruleFitHtml = function (item, result) { return ruleFitHtml(ctx, item, result); }; /* the sheet row asks for the same dialog the panel draws: one dialog */
     guessChange(ctx);
     return {
@@ -121,7 +132,7 @@
   }
   /** the interest as typed -> minor units through the ONE money reader (CBUiMoney, the shop's locale marks: "250,50" is 250.50 where the comma is the decimal mark). A page without the reader (the no-login demo, point-decimal) takes digits with one point, or thousands commas in their place, and refuses anything else, never a guess */
   function interestMinor(typed, currency) {
-    var reader = root.CBUiMoney, sentence = 'Type the interest as a number, like 250.00.';
+    var reader = root.CBUiMoney, sentence = root.CBBankWords.say('interestAsNumber');
     if (reader && reader.minor && reader.refusal) {
       var said = reader.refusal(typed, currency);
       var value = said ? NaN : reader.minor(typed, currency);

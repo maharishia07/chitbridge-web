@@ -43,7 +43,8 @@
     }
     root.EN.v = Object.assign({}, root.EN.v, { narration: body.narration || '', date: body.date || root.EN.v.date });
     var lines = (body.lines || []).map(function (line) { return formLine(line, currency); });
-    while (lines.length < 2) lines.push({ code: '', side: lines.length ? 'cr' : 'dr', amt: '' });
+    while (lines.length < 2) lines.push({ code: '', side: lines.length && lines[0].side === 'dr' ? 'cr' : 'dr', amt: '' }); /* the empty line is the other side of the first */
+    if (body.clears_suspense) root.EN.clears = { ref: root.EN.ref, no: body.clears_suspense }; /* a kept journal that clears a Suspense item still does */
     root.EN.lines = lines;
     root.EN.pv = null;
     root.EN.step = enSteps()[1];
@@ -87,7 +88,9 @@
       return out;
     });
     var of = body.narration || body.date || '';
-    return Object.assign({}, body, { date: date, lines: lines, narration: (words('Reversal of') + ' ' + of).slice(0, 500) });
+    var again = Object.assign({}, body);
+    delete again.clears_suspense; /* the reversing journal clears nothing */
+    return Object.assign(again, { date: date, lines: lines, narration: (words('Reversal of') + ' ' + of).slice(0, 500) });
   }
 
   /** after the journal is kept: keep its reversing draft too; the same one again on a second press. Throws the sentence that says which of the two is kept. */
@@ -152,5 +155,5 @@
     acts.insertBefore(button, acts.firstChild);
   }
 
-  root.CBJournalMore = { LATER: LATER, ready: ready, decorate: decorate, reversal: reversal, paper: paper };
+  root.CBJournalMore = { LATER: LATER, fill: fill, ready: ready, decorate: decorate, reversal: reversal, paper: paper };
 })(typeof window !== 'undefined' ? window : globalThis);

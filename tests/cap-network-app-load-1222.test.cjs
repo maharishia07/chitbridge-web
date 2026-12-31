@@ -191,7 +191,7 @@ const memoryStorage = () => { const m = new Map(); return { m, getItem: (k) => (
   await say('mount: reads the offers, the stores and the grants with the person\'s token, draws the four tabs and the networks this store sits in', async () => {
     const w = appWorld();
     await w.start();
-    same(w.calls.map((c) => c[0] + ' ' + c[1]), ['GET /api/network-offers', 'GET /api/network-design/stores']);
+    same(w.calls.map((c) => c[0] + ' ' + c[1]), ['GET /api/network-offers', 'GET /api/network-design/stores', 'GET /api/entities/me']); /* the last: a firm's remembered view, asked once */
     assert.ok(w.calls.every((c) => c[3] === 'Bearer tok'));
     has(w.el.innerHTML, 'class="nw-tab on" data-tab="mine" data-testid="nw-tab-mine" aria-selected="true">My network</button>');
     has(w.el.innerHTML, 'data-testid="nw-tab-books"');

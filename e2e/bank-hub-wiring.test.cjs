@@ -38,6 +38,8 @@ const ctx = vm.createContext({
 });
 ['bank-hub-next.js', 'bank-hub-card.js', 'bank-guess-tiers.js', 'bank-guess-yes.js', 'bank-guess-tabs.js', 'bank-guess-row.js', 'bank-hub-tabs.js'].forEach((file) => vm.runInContext(fs.readFileSync(app(file), 'utf8'), ctx, { filename: file }));
 const run = (code) => vm.runInContext(code, ctx);
+/* the one reader of the Bank's address moved to its own file; with no window of its own it reads this page's location */
+vm.runInContext('(function (window) {' + fs.readFileSync(app('bank-address.js'), 'utf8') + '\n})(undefined)', ctx, { filename: 'bank-address.js' });
 
 const card = run('bankHubCardsHtml(BKST.data)');
 assert.ok(card.includes('data-testid="bank-hub-card-a1"') && card.includes('Everyday'));
@@ -122,13 +124,17 @@ ok('the three old files carry only their one-line calls; accounts.html loads the
   assert.strictEqual(replaced[replaced.length - 1], '#bank/acct/1100/guessed', 'and its address is the account page\'s again');
   ok('after the read the account page is shown again at its own address');
   /* the parked list is opened while the account's file is still being read: the read that ends afterwards leaves the address and the list alone */
-  vm.runInContext(fs.readFileSync(app('bank-suspense.js'), 'utf8'), ctx, { filename: 'bank-suspense.js' });
+  /* the parked list moved from the Bank to the Suspense ledger (books-suspense-list.js) */
+  vm.runInContext('(function (window) {' + fs.readFileSync(app('books-suspense-list.js'), 'utf8') + '\n})(undefined)', ctx, { filename: 'books-suspense-list.js' });
+  const ledgers = [];
+  ctx.api = async () => ({ accounts: [{ code: '2900', role: 'suspense' }] });
+  ctx.bkOpenLedger = (code) => ledgers.push(code);
   let finish;
   ctx.bankStmtReadFile = () => new Promise((done) => { finish = done; });
   const late = run("bghReadFile(bhtNewestFile(bkhAccountByCode('1100')), bkhAccountByCode('1100'))");
-  run('bsuOpen()');
+  await run('bkSuspenseOpen()');
   const before = { pushed: pushed.length, replaced: replaced.length, shown: shown.length };
-  assert.strictEqual(pushed[pushed.length - 1], '#bank/suspense', 'the parked list has its own address');
+  assert.deepStrictEqual(ledgers, ['2900'], 'the parked list is the Suspense ledger\'s');
   finish();
   await late;
   assert.deepStrictEqual({ pushed: pushed.length, replaced: replaced.length, shown: shown.length }, before, 'the late read neither writes the account\'s address back nor draws the account again');

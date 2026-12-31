@@ -17,10 +17,10 @@ function load(saved) {
   vm.runInNewContext(source, { window });
   return { bookForm: window.bookForm, classes };
 }
-/* every word the switch knows, and the three of them a device that never chose does not get */
+/* every word the switch knows, and those of them a device that never chose does not get ("shortmenu" is on for everybody since 29 Dec) */
 const PARTS = ['head', 'plchart', 'ledgerwin', 'ledgergroup', 'bas', 'letters', 'bs', 'daybook', 'ledgerpick', 'findings', 'bankwin', 'dueslist', 'paylist', 'duesrow', 'plmonths', 'todolist', 'doing', 'newentry',
   'periodend', 'daybookrow', 'risk-credit', 'risk-cash', 'risk-operations', 'risk-market', 'risk-compliance', 'shortmenu', 'tbrow', 'ledgerrow', 'addbank', 'renew', 'risk-calendar', 'firmbank', 'compare', 'bankflow'];
-const NOT_BY_DEFAULT = ['risk-operations', 'risk-market', 'shortmenu'];
+const NOT_BY_DEFAULT = ['risk-operations', 'risk-market'];
 const on = (saved) => { const page = load(saved); return PARTS.filter((part) => page.bookForm(part)); };
 
 assert.deepStrictEqual(on(undefined), PARTS.filter((part) => NOT_BY_DEFAULT.indexOf(part) < 0), 'missing key: the default, one version for everybody');

@@ -74,7 +74,7 @@
   function topRow(read) {
     var downloads = [['print', 'Print'], ['pdf', 'Print or save as PDF'], ['csv', 'CSV file (Excel opens it)']].map(function (item) { return pickButton('get', item[0], root.tx(item[1]), false, 'BKS004-B05'); }).join('');
     var menus = periods() ? [] : [dayMenu(read.asOf)]; /* with periods picked the chooser's "Ending" is the day */
-    if (chooser()) menus = menus.concat(root.CBCompare.menus('tb'));
+    if (chooser()) { root.CBCompare.seen('tb', read.reply && read.reply.series); menus = menus.concat(root.CBCompare.menus('tb')); }
     return root.CBTopRow.html({ testid: 'tbr-row', menus: menus.concat([compareMenu(read), { key: 'get', label: root.tx('Download'), panel: downloads, testid: 'tbr-get' }]) });
   }
   /** "Only what changed": only while a comparison of one earlier day stands */

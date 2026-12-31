@@ -7,7 +7,7 @@
  * OWNS      the picker (All clients · Bank against books · Client admin), the choice in the address (#bank), the view's read, and the row's two buttons (Requests n · Add a client)
  * CALLED BY app/network-app.js (paintMine: paint · clientsHead: picker); network.html (script tag, after books-practice-bank.js)
  * FLOW      #bank and a firm → GET /api/books-grants/practice?bank_books=1 (every page, by the page's own call: token, 401, refusal) → CBPracticeBank.draw in its row form; GET /api/network/asks → "Requests n" (the owner only) → the asks page
- *           (#asks); Add a client only when addclient's script gives window.CBAddClient.open(); "Client admin" → the work list on Home, unchanged
+ *           (#asks); Add a client only when addclient's script gives window.CBAddClient.open(); "Client admin" → the work list on Home, unchanged; the view chosen is kept (netview) and comes back
  * CARD      04-network/ACC-176-AUDITOR-GRANT
  * ⚠️ The figures and counts are the server's and are drawn by the ONE view, app/books-practice-bank.js: nothing is summed here.
  */
@@ -15,8 +15,10 @@
   'use strict';
   var doc = root.document;
   var PRACTICE = '/api/books-grants/practice?bank_books=1'; /* read by the page's call, not registered here: books-practice.js holds the endpoint's one name */
-  var VIEWS = [['all', 'All clients'], ['bank', 'Bank against books'], ['admin', 'Client admin']];
-  var kept = { token: null, data: null, asks: null }, again = null;
+  var VIEWS = [['all', 'All clients'], ['work', 'Client work'], ['due', 'Returns due'], ['bank', 'Bank against books']];
+  var SEEN = 'cb_netview'; /* the view of this tab, so Back from a client lands on it */
+  root.CB_PRACTICE_IN = '#bp_anchor'; /* app/books-practice.js draws its client list here, not on Home */
+  var kept = { token: null, data: null, asks: null }, again = null, pageCall = null, asked = false;
 
   function tr(words) {
     return typeof root.tx === 'function' ? root.tx(words) : words;
@@ -27,10 +29,44 @@
     return '<select data-cbsid="BKP675-S01" data-nwview="1" data-testid="nw-view" aria-label="' + root.esc(tr('View')) + '" style="' + style + '">' +
       VIEWS.map(function (v) { return '<option value="' + v[0] + '"' + (v[0] === chosen ? ' selected' : '') + '>' + root.esc(tr(v[1])) + '</option>'; }).join('') + '</select>';
   }
-  /** a choice in the picker: client admin is its own page; the two views stay here, named in the address */
+  /** the view last chosen, kept on the login's own row; not saved is only not remembered */
+  function keep(value) {
+    pageCall('PATCH', '/api/entities/me/prefs/ui', { netview: value }).catch(function (failure) { if (root.cbQuiet) root.cbQuiet('network:view-save', failure); });
+  }
+  /** opened with no place in the address: the view last chosen comes back, asked once */
+  function remembered(redraw) {
+    asked = true;
+    pageCall('GET', '/api/entities/me').then(function (answer) {
+      var prefs = (answer && answer.entity && answer.entity.ui_prefs) || {};
+      var view = comeBackTo(prefs);
+      if (!view) return;
+      root.history.replaceState(null, '', '#' + view);
+      if (root.CBStartPage) root.CBStartPage.repaint();
+      redraw();
+    }).catch(function (failure) { if (root.cbQuiet) root.cbQuiet('network:view-read', failure); });
+  }
+  /** this tab's last view; a browser that keeps nothing only loses that */
+  function seen(value) {
+    try {
+      if (value === undefined) return root.cbStoreRead(SEEN, null, { session: true, where: 'network-view', root: root });
+      root.sessionStorage.setItem(SEEN, value);
+    } catch (failure) {
+      if (root.cbQuiet) root.cbQuiet('network:view-seen', failure);
+    }
+    return null;
+  }
+  /** → the view to open with, when the address names no place: this tab's last, else the login's; null = the client list as it stands */
+  function comeBackTo(prefs) {
+    if (root.location.hash || root.location.search) return null;
+    var view = seen() || prefs.netview;
+    return view === 'all' ? null : view || null;
+  }
+  /** a choice in the picker: the views stay on this page, named in the address */
   function choose(value) {
-    if (value === 'admin') return (root.location.href = '/index.html#clients');
-    root.history.replaceState(null, '', value === 'bank' ? '#bank' : root.location.pathname + root.location.search);
+    root.history.replaceState(null, '', value === 'all' ? root.location.pathname + root.location.search : '#' + value);
+    seen(value);
+    if (pageCall) keep(value);
+    if (root.CBStartPage) root.CBStartPage.repaint();
     if (value === 'bank') kept.data = null; /* chosen afresh: read afresh */
     if (again) again();
   }
@@ -63,10 +99,28 @@
     host.innerHTML = picker('bank') + '<div data-testid="nw-bank-failed"></div>';
     root.CBShell.readFailed(host.lastChild, { what: tr('Bank against books'), status: status, retry: retry });
   }
+  /** Client work and Returns due: the client list of the practice (app/books-practice.js), all of it, drawn into this box */
+  function paintWork(host) {
+    var practice = root.CBPracticeKit;
+    practice.practiceState.returns = root.location.hash === '#due';
+    seen(root.location.hash.slice(1));
+    /* until the list has its answer the picker stands alone; the drawn list carries it in its head and takes this one away */
+    host.innerHTML = '<div data-nwwait="1">' + picker(practice.practiceState.returns ? 'due' : 'work') + '</div><div id="bp_anchor"></div>';
+    if (practice.redraw && practice.practiceState.data) practice.redraw();
+    return true;
+  }
+  /** a view that is not the bank's: the client list's two, or the list as it stands (the view last chosen is then asked for, once) */
+  function otherView(host, redraw, call) {
+    if (root.location.hash === '#work' || root.location.hash === '#due') return paintWork(host);
+    if (!asked && call && !root.location.hash && !root.location.search) remembered(redraw);
+    return false;
+  }
   /** → true when this view is the one chosen (it paints `host`); false leaves the client list as it is */
   function paint(host, state, redraw, call) {
     again = redraw;
-    if (root.location.hash !== '#bank' || !Object.keys(state.held || {}).length) return false;
+    pageCall = call;
+    if (!Object.keys(state.held || {}).length) return false;
+    if (root.location.hash !== '#bank') return otherView(host, redraw, call);
     var app = state.o;
     var draw = function () {
       if (!root.CBPracticeBank.draw(host, draw, { data: kept.data, lead: picker('bank'), tail: buttons() })) drawFailed(host, app, 0, redraw);
@@ -89,9 +143,10 @@
     if (event.target && event.target.hasAttribute && event.target.hasAttribute('data-nwview')) choose(event.target.value);
   });
   doc.addEventListener('click', function (event) {
-    var at = event.target && event.target.closest && event.target.closest('[data-nwasks],[data-nwadd]');
+    var at = event.target && event.target.closest && event.target.closest('[data-nwasks],[data-nwadd],[data-testid="practice-add-client"]');
     if (!at) return;
-    if (at.hasAttribute('data-nwadd')) return root.CBAddClient.open();
+    if (at.hasAttribute('data-testid') && at.getAttribute('data-testid') === 'practice-add-client') event.preventDefault(); /* the list's own "Add a client": the same sheet, here */
+    if (!at.hasAttribute('data-nwasks')) return root.CBAddClient.open();
     root.location.hash = '#asks'; /* the asks page that exists; the page reads its place from the address when it mounts */
     root.location.reload();
   });

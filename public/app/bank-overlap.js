@@ -92,7 +92,8 @@ const BO_TRANSFER = /\b(transfer|trf|tfr|xfer|trnsfr)\b/i;
 /** true when the words name the account: its last four digits as a whole number, or its name (4 letters or more) */
 function boNamesAccount(words, item) {
   const digits = item.last4 && new RegExp('(^|\\D)' + item.last4 + '(\\D|$)').test(words); /* sum-ok: a pattern, no money */
-  const name = item.name && String(item.name).length >= 4 && words.toLowerCase().indexOf(String(item.name).toLowerCase()) !== -1;
+  const said = words.toLowerCase(), own = String(item.name || '').toLowerCase(), short = own.replace(/\bbank\s+/g, ''); /* a statement writes "business account" for "Business bank account" */
+  const name = own.length >= 4 && (said.indexOf(own) !== -1 || (short.split(/\s+/).length > 1 && said.indexOf(short) !== -1));
   return !!(digits || name);
 }
 /** lines whose words say "transfer" and name ANOTHER of the shop's own bank accounts → [{ i, account }]. A HINT only: the first side answered posts one contra on both ledgers and the other statement's line then matches that entry (the engine's match), so the pair is never two entries; this says it before either is answered. */

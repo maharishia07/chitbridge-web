@@ -82,7 +82,7 @@ W.run('firm-add-client', async (w) => {
     await open('owner', '#asks'); await page.waitForSelector(T('bg-asked'), { timeout: 15000 }); await page.waitForSelector(T('bg-post-owner_approves'), { state: 'attached', timeout: 5000 }); /* drawn under Change, which is shut */
     const said = await txt(T('bg-asked')), costs = await txt(T('bg-asked-costs')), fits = await narrow();
     const filled = { preset: await page.locator(T('bg-preset')).inputValue(), costs: await page.isChecked(T('bg-costs')), posting: await page.isChecked(T('bg-post-owner_approves')), folded: !(await page.isVisible(T('bg-preset'))), tick: await page.isVisible(T('bg-yes')), yes: await txt(T('bg-go')), no: await txt(T('bg-cancel')) };
-    return { ok: /Acme Books Pty Ltd/.test(said) && /I prepare, the owner approves/.test(said) && /does not ask to see your costs/.test(costs) && filled.preset === 'adviser' && !filled.costs && filled.posting && filled.folded && !filled.tick && filled.yes === 'Yes' && filled.no === 'No' && fits, saw: said + ' | ' + JSON.stringify(filled) };
+    return { ok: /Acme Books Pty Ltd/.test(said) && /I prepare, the owner approves/.test(said) && /does not ask to see your costs/.test(costs) && filled.preset === 'adviser' && !filled.costs && filled.posting && filled.folded && !filled.tick && filled.yes === 'Yes' && filled.no === 'Refuse' && fits, saw: said + ' | ' + JSON.stringify(filled) };
   });
   await w.step('A3b', 'the owner reaches the folded fields: Change is pressed, the choices show, one is changed and changed back, at both widths', async () => {
     const press = () => page.click(T('bg-details') + ' > summary');

@@ -89,13 +89,6 @@
   #bgr_host .bd-ans .bd-ask{flex:1 1 100%}
   #bgr_host .bd-ans .bd-btn{flex:1 1 100%;width:100%}
 }
-/* FW6-09: the parked strip (one tappable row), the list page, the refusal painted at the press */
-.bsu-strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;text-align:left;margin:0 0 12px;padding:10px 14px;border:1px solid var(--amber,#E0A020);border-left:5px solid var(--amber,#E0A020);border-radius:10px;background:var(--amber-bg,#FFF6E0);color:var(--ink,inherit);font:inherit;cursor:pointer}
-.bsu-words{flex:1 1 240px}.bsu-go{font-weight:600;color:var(--accent)}
-.bsu-intro{margin:6px 0 10px;color:var(--muted-2)}.bsu-row{padding:12px 0;border-top:1px solid var(--line)}.bsu-row:first-child{border-top:0}
-.bsu-head{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}.bsu-head .grow{flex:1 1 260px}.bsu-amt{font-weight:700;font-variant-numeric:tabular-nums}
-.bsu-tag{display:inline-block;margin:4px 6px 0 0;padding:1px 8px;border:1px solid var(--line);border-radius:10px;font-size:12px;color:var(--muted-2)}
-.bsu-how{margin-top:6px;font-size:13px;color:var(--muted-2)}.bsu-total{margin-top:8px;font-weight:600}
 .bsw-err{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:8px 0 12px;padding:10px 14px;border:1px solid var(--red,#B3261E);border-left:5px solid var(--red,#B3261E);border-radius:10px;background:var(--red-bg,#FDECEA)}
 /* the bulk answer bar (bank-bulk.js) */
 .bulk-bar{margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.bulk-bar summary{cursor:pointer;font-weight:600}.bulk-filters,.bulk-ask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.bulk-filters input,.bulk-ask select{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink,inherit);font:inherit;max-width:100%}
@@ -150,3 +143,14 @@
 html.bf-bankwin .bsf{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}html.bf-bankwin .bsf-cell{min-width:0}html.bf-bankwin .bsf-cell b{font-size:clamp(16px,1.7vw,22px);overflow-wrap:anywhere}
 /* requirement 10, the "Make a rule" window (cap-bank-written-rules.js): one line per condition */
 .bkw-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}.bkw-row>b{min-width:52px}.bkw .bkw-row .inp{width:auto;min-height:40px;padding:6px 10px}.bkw .bkw-row input.inp{width:110px}.bkw .bkw-row input.bkw-words{flex:1;min-width:180px}.bkw button.btn,.bkw .mfoot button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}.bkw .mfoot button.pri{background:var(--accent,var(--blue));border-color:var(--accent,var(--blue));color:var(--accent-ink,var(--on-accent,#fff));font-weight:700}.bkw .bkw-row label{display:inline-flex;align-items:center;gap:8px;max-width:100%}.bkw .bkw-row label .inp{max-width:100%;min-width:0;flex:1}#acc_sheet.wide:has(.bkw){height:auto;min-height:0;max-height:92vh}.bkw-list{width:100%;border-collapse:collapse}.bkw-list td{padding:6px 8px;border-top:1px solid var(--line-2);vertical-align:middle}
+/* the rule form in the side panel: one condition stands on one line, the small offers are words, so the whole rule and "Try this rule" are seen together */
+@media (min-width: 701px) {
+  #bk_body .cbpt-side .bkw-blk { margin: 0 0 4px }
+  #bk_body .cbpt-side :is(#bkw_rows, #bkw_given) .bkw-row { flex-wrap: nowrap; gap: 5px; margin: 2px 0 }
+  #bk_body .cbpt-side .bkw-row > b { min-width: 46px; white-space: nowrap }
+  #bk_body .cbpt-side .bkw-row :is(.inp, .cbl-tbtn) { min-height: 34px; height: 34px; padding: 2px 8px; font-size: 14px }
+  #bk_body .cbpt-side .bkw-row .bkw-words { flex: 1 1 60px; min-width: 0; width: auto }
+  #bk_body .cbpt-side .bkw-row .bkw-num { flex: 0 1 78px; min-width: 0; width: 78px }
+  #bk_body .cbpt-side .bkw-row .bkw-x { flex: none; min-width: 28px; min-height: 28px; padding: 0; border: 0; background: none; margin-inline-start: auto }
+  #bk_body .cbpt-side :is(.bkw-t, #bkw_give .btn) { min-height: 26px; height: 26px; padding: 0 6px; border: 0; background: none; color: var(--accent); font-size: 13px; font-weight: 600 }
+}

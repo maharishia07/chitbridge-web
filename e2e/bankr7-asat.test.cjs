@@ -78,7 +78,7 @@ console.log(ran + ' checks');
 (async () => {
   const a = chart.indexOf('function bkcRead'), z = chart.indexOf('\n}', a) + 2;
   const box = { BANK_CHART: { data: 1, reads: {} }, BKST: { data: 1 }, tx: (t) => t, cbRefusalSaid: (f, w) => w + ' [' + f.code + ']', api: async () => { throw Object.assign(new Error('x'), { code: 'ledger_down' }); }, CBPageMore: { readAllPages: (read) => read(null, 50) } };
-  vm.createContext(box); vm.runInContext(chart.slice(a, z) + '\nthis.f = bkcRead;', box);
+  vm.createContext(box); vm.runInContext(fs.readFileSync(path.join(root, 'app', 'bank-words.js'), 'utf8'), box); vm.runInContext(chart.slice(a, z) + '\nthis.f = bkcRead;', box);
   let said = ''; await box.f({ code: '1010' }, '2026-10-01', '2026-10-31').catch((e) => { said = e.message; });
   assert.strictEqual(said, 'Could not read your books [ledger_down]'); ok('a failed ledger read of the chart carries the api words and code');
   console.log(ran + ' checks (async)');

@@ -252,7 +252,7 @@
     }
     inst.s = loadChoices(inst);
     el.__cbl = inst;
-    el.classList.add('cbl');
+    el.classList.add('cbl'); if (o.phone) el.classList.add('cbl-rows', 'cbl-rows-' + o.phone); /* phone: 'lines' | 'pairs', the close form of a narrow list (list-ctl-css.js) */
     el.setAttribute('data-cbl', key);
     wire(inst);
     INST.push(inst);
@@ -443,7 +443,7 @@
   }
   function figCol(column) { return !!(column.num || column.money || column.type === 'num' || column.type === 'money' || column.pin === 'end'); } /* a figure column (money, count, pinned amount): never broken or cut (W-70) */
   function minW(list, column) {
-    return Math.max(64, Math.min(AUTO_MAX, (list && list.figInk && list.figInk[column.key]) || 0) /* a figure column never goes below the ink of its widest figure over the WHOLE set, at most AUTO_MAX (W-70/W-71: 9,999,999,999.99 on a later page; a long text in a num column cannot widen the table) */, column.minw || 0 /* a column that declares its floor keeps it (REP-73: the Status heading wrapped) */, String(column.label || column.key).length * 9 + 40, column.hfilter ? 136 : 0 /* the label (uppercase, spaced), the sort arrow and the filter caret need ~136 px in all (HELD BY wrapped at 100): counted INTO the natural width (9 px a letter already leaves slack), not added on top, so a long heading (On the network) keeps its 166 and a short one (Due) still never wraps */);
+    return Math.max(column.tight ? 44 : 64 /* tight: a column sized by its content alone, its heading may wrap */, Math.min(AUTO_MAX, (list && list.figInk && list.figInk[column.key]) || 0) /* a figure column never goes below the ink of its widest figure over the WHOLE set, at most AUTO_MAX (W-70/W-71: 9,999,999,999.99 on a later page; a long text in a num column cannot widen the table) */, column.minw || 0 /* a column that declares its floor keeps it (REP-73: the Status heading wrapped) */, column.tight ? 0 : String(column.label || column.key).length * 9 + 40, column.hfilter ? 136 : 0 /* the label (uppercase, spaced), the sort arrow and the filter caret need ~136 px in all (HELD BY wrapped at 100): counted INTO the natural width (9 px a letter already leaves slack), not added on top, so a long heading (On the network) keeps its 166 and a short one (Due) still never wraps */);
   }
   /* L16-M7 (Athi, walk 15 Nov): a column is sized from what it holds, between its minimum and a maximum, and ONE column (the name / description) takes the rest of the row.
      A width the person dragged always wins; a column that has not been measured yet (no rows) keeps its declared width. */
@@ -2229,7 +2229,7 @@ ctx.items = itemsOf(inst, ctx.m.rows);
             (id ? ' sortable' : '') +
             '" role="columnheader"' + (id ? ' data-testid="list-col-' + esc(id) + '"' : '') + ' aria-sort="' +
             (sorted ? (sortState.dir === -1 ? 'descending' : 'ascending') : 'none') +
-            '">' +
+            (item.headName ? '" aria-label="' + esc(item.headName) : '') /* a column with no words on screen (label ' ') is still named to a screen reader */ + '">' +
             (id
               ? '<button type="button" data-cbsid="CMP039-B01"' + mountAttribute('CMP039') + ' class="sort" data-testid="list-sort-' + esc(id) + '" title="' + label + '"' +
                 (plainHead ? ' disabled tabindex="-1"' : ' data-sort="' + esc(id) + '"') +

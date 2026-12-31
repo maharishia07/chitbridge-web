@@ -138,6 +138,7 @@ async function route(S, r) {
   if (p === '/api/books/accounts') return J(r, 200, { accounts: [['1300', 'Customers (Sundry Debtors)'], ['2100', 'Suppliers (Sundry Creditors)'], ['1400', 'Cash']].map((a) => books.accountRow({ account_id: 'acc-' + a[0], code: a[0], name: a[1], is_group: false })) });
   if (p === '/api/books/trial-balance') return J(r, 200, books.trialBalance([{ code: '1300', name: 'Customers (Sundry Debtors)', dr_minor: 300000, cr_minor: 0 }, { code: '2100', name: 'Suppliers (Sundry Creditors)', dr_minor: 0, cr_minor: 250000 }], { total_dr_minor: 300000, total_cr_minor: 250000, balanced: false }));
   if ((x = p.match(/^\/api\/books\/ledger\/(1300|2100)$/))) return J(r, 200, books.ledger(x[1], x[1] === '1300' ? 'Customers (Sundry Debtors)' : 'Suppliers (Sundry Creditors)', [], { closing_minor: x[1] === '1300' ? 300000 : -250000 }));
+  if ((x = p.match(/^\/api\/books\/ledger\/([^/]+)$/)) && m === 'GET') return J(r, 200, books.ledger(x[1], x[1] === '1400' ? 'Cash' : x[1], [])); /* any other ledger of this shop, answered as the API does: its currency and its lines always */
   /* M28 · a bill chit and its thread (routes/chits.js :2539 GET /:id · :3821 / :3661 messages): a bill's line is 'ln-<chit>-1' */
   if ((x = p.match(/^\/api\/chits\/([^/]+)$/)) && m === 'GET') return J(r, 200, { header: { chit_id: x[1] }, actions: { message_external: { ok: true }, message_internal: { ok: true } }, live_set: [{ line_id: 'ln-' + x[1] + '-1', live: { particulars: 'Goods' }, removed: false }] });
   if ((x = p.match(/^\/api\/chits\/([^/]+)\/messages$/))) {
@@ -170,7 +171,7 @@ async function route(S, r) {
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
     await ctx.route('**/api/**', (r) => route(S, r));
     await ctx.addInitScript((s) => { try { localStorage.setItem('cb_acc_navfold', JSON.stringify({ Books: false, Outstandings: false, 'Period end': false, Setup: false })); /* F-54: short window folds the menu; walks need all open */ if (!localStorage.getItem('cb_seeded')) { localStorage.setItem('cb_seeded', '1'); localStorage.setItem('cb_sess', JSON.stringify(s)); } } catch (_) {} }, OWNER);
-    const p = await ctx.newPage(); p.on('pageerror', (e) => { threw.push(e.message); console.log('  PAGEERR ' + e.message); });
+    const p = await ctx.newPage(); p.on('pageerror', (e) => { threw.push(e.message); console.log('  XX PAGEERR ' + e.message + ' | ' + String(e.stack || '').split('\n').slice(1, 6).join(' < ')); });
     await p.goto(base + url); return { ctx, p };
   }
   const bodyText = (p) => p.evaluate(() => document.body.innerText);
@@ -405,11 +406,12 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
     await typedBillRemind(p, S, ok);
     await ctx.close();
   }
+  /* a window under 820 px high folds the menu's groups (F-54): open Accounts first when the Ledgers button is hidden */
+  const openLedgersEntry = async (p) => { await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { state: 'attached', timeout: 15000 }); if (!(await p.locator('[data-testid="acc-nav-ledgers"]').isVisible())) await p.click('[data-testid="acc-grp-accounts"]'); await p.click('[data-testid="acc-nav-ledgers"]'); };
   /* ── E10 · the LEDGER door and the ₹5,000 ledger test ── */
   {
     const S = standIn(), { ctx, p } = await open('/accounts.html', S);
-    await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { timeout: 15000 });
-    await p.click('[data-testid="acc-nav-ledgers"]');
+    await openLedgersEntry(p);
     await p.waitForSelector('[data-testid="lg-acc-2100"]', { timeout: 15000 });
     await p.click('[data-testid="lg-acc-2100"]'); await p.waitForSelector('[data-testid="lg-party-s1"]', { timeout: 8000 });
     const leaves = await p.$$eval('[data-testid="lg-party-s1"], [data-testid="lg-party-s2"]', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
@@ -438,8 +440,7 @@ const popup = async (p) => { await p.click('[data-testid="crm-act-pay"], [data-t
       { date: '2026-09-01', what: 'Purchase', ref: 'PV/2026-27/000001', entry_id: 'e-bill1', entry_no: 'PV/2026-27/000001', event_type: 'purchase_bill', party_id: 's1', source_chit_id: CHIT.a, source: { chit_id: CHIT.a, ref: 'KT-0007' },
         dr_minor: 0, cr_minor: 150000, running_minor: -150000 }] } };
     const { ctx, p } = await open('/accounts.html', S);
-    await p.waitForSelector('[data-testid="acc-nav-ledgers"]', { timeout: 15000 });
-    await p.click('[data-testid="acc-nav-ledgers"]');
+    await openLedgersEntry(p);
     await p.waitForSelector('[data-testid="lg-acc-2100"]', { timeout: 15000 });
     await p.click('[data-testid="lg-acc-2100"]'); await p.waitForSelector('[data-testid="lg-party-s1"]', { timeout: 8000 });
     await p.click('[data-testid="lg-party-s1"]'); await p.waitForSelector('[data-testid="stmt-row-0"]', { timeout: 8000 });

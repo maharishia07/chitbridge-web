@@ -80,6 +80,9 @@
   ];
   /** the list unit's stylesheet, part 3 of 8 (the group heads, the next level and the states): one string per rule group, tokens only with a fallback for each */
   const CSS_P3 = [
+      /* THE ONE STRIPE for lines that are not the unit's own rows: the dropdown's choices (top-row.js) and the Bank's month lines (bank-one.js), by the theme's --zebra */
+      '.cbl.cbtr:not(#_) .cbtr-list button:nth-of-type(even):not([aria-checked="true"]){background:var(--zebra,color-mix(in srgb,var(--ink,#1D1B16) 9%,var(--card,#FFFFFF)))}',
+      '#bno_host .bno-list tr.bno-row:nth-child(odd of .bno-row) td{background:var(--zebra,color-mix(in srgb,var(--ink,#1D1B16) 9%,var(--card,#FFFFFF)))}',
       /* an action that this login may not do stays on screen, greyed, with its sentence */
     '.cbl .cbl-act{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px}',
       '.cbl .cbl-btn:disabled{opacity:.55;cursor:not-allowed}',
@@ -214,7 +217,7 @@
       '.cbl .cbl-skel{height:36px;margin:8px 12px;border-radius:8px;background:linear-gradient(90deg,var(--cl-hair),var(--cl-panel),var(--cl-hair));background-size:200% 100%;animation:cbl-sk 1.2s infinite linear}',
       '@keyframes cbl-sk{to{background-position:-200% 0}}',
       '@media (prefers-reduced-motion: reduce){.cbl .cbl-skel{animation:none}.cbl .cbl-tw{transition:none}}',
-      '.cbl .cbl-foot{padding:8px 12px;border-top:1px solid var(--cl-soft)}',
+      '.cbl .cbl-foot{padding:8px 12px;border-top:1px solid var(--cl-soft)}.cbl .cbl-way{display:none}', /* .cbl-way: a word a cell says only in the close phone form, where there is no column head */
       '.cbl .cbl-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
       /* a phone, or any narrow pane: one card per row, label : value, nothing sideways (a container query, not the page width) */
     '@container list (max-width: 620px){',
@@ -225,7 +228,11 @@
       '.cbl .cbl-row .cbl-cell.cbl-actline{flex:1 1 auto;order:9;text-align:start;align-self:center}.cbl .cbl-row .cbl-cell.cbl-actline:empty{display:none}',
       /* a card of lines (a column says cl 1 or 2; the rest are chips on the last line): head = name left, amount right; under it the facts; then the chips. One spacer after each line, so 5 cards fit a phone */
       '.cbl .cbl-row:has(.cl1) .cbl-cell{order:4}.cbl .cbl-row:has(.cl1) .cbl-cell.cl1{order:0}.cbl .cbl-row:has(.cl1) .cbl-cell.cl2{order:2}.cbl .cbl-row:has(.cl1)::before{content:"";flex:0 0 100%;order:1}.cbl .cbl-row:has(.cl1)::after{content:"";flex:0 0 100%;order:3}',
-      '.cbl .cbl-row .cbl-cell.first.cl1{width:auto;flex:1 1 0;min-width:0}.cbl .cbl-row .cbl-cell.cl2{color:var(--cl-mute,inherit)}.cbl .cbl-row:has(.cl1) .cbl-cell{padding-block:1px}'
+      '.cbl .cbl-row .cbl-cell.first.cl1{width:auto;flex:1 1 0;min-width:0}.cbl .cbl-row .cbl-cell.cl2{color:var(--cl-mute,inherit)}.cbl .cbl-row:has(.cl1) .cbl-cell{padding-block:1px}',
+      /* the close form a page asks for (phone:): no card frame, a rule between rows. 'lines' = cells side by side, a cl:2 cell under them; 'pairs' = one line per value, its name left and the value right */
+      '.cbl.cbl-rows .cbl-row{margin:0;padding:6px 0;border:0;border-bottom:1px solid var(--cl-line);border-radius:0;background:none}.cbl.cbl-rows .cbl-row .cbl-cell.first{width:auto}.cbl.cbl-rows .cbl-way{display:inline}',
+      '.cbl.cbl-rows-lines .cbl-row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto!important;gap:0 8px;align-items:start}.cbl.cbl-rows-lines .cbl-row:has(.cl1)::before,.cbl.cbl-rows-lines .cbl-row:has(.cl1)::after{content:none}.cbl.cbl-rows-lines .cbl-row .cbl-cell.cl2{grid-column:2/-1;color:inherit}.cbl.cbl-rows-lines .cbl-row .cbl-cell.first{font-weight:400}',
+      '.cbl.cbl-rows-pairs .cbl-row{display:block;padding:8px 0}.cbl.cbl-rows-pairs .cbl-row .cbl-cell{display:flex;justify-content:space-between;align-items:baseline;gap:12px;text-align:end}.cbl.cbl-rows-pairs .cbl-row .cbl-cell.first{justify-content:flex-start;text-align:start}.cbl.cbl-rows-pairs .cbl-row .cbl-cell:empty,.cbl.cbl-rows-pairs .cbl-row .cbl-cell:has(>span:only-child:empty){display:none}'
   ];
   /** the list unit's stylesheet, part 7 of 8 (the remaining small rules): one string per rule group, tokens only with a fallback for each */
   function cssPart7(phoneMax) {

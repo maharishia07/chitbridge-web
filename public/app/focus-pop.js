@@ -19,7 +19,8 @@
   'use strict';
   var doc = root.document;
   var marks = [], stack = [], resolvers = [], busy = false;
-  var POPUP_STYLES = '.fp-btn{position:fixed;z-index:40;display:none;opacity:.7}.fp-btn:hover,.fp-btn:focus-visible{opacity:1}' +
+  var POPUP_STYLES = '.fp-body .lgd-head .lgd-sq{display:none}' + /* large already: the arrow that opened it is not offered inside */
+    '.fp-btn{position:fixed;z-index:40;display:none;opacity:.7}.fp-btn:hover,.fp-btn:focus-visible{opacity:1}' +
     '.fp-btn,.fp-head button{margin-inline-start:auto;flex:none;min-height:32px;padding:3px 10px;border:1px solid var(--line,#DDD6C6);border-radius:8px;background:var(--card,#fff);color:var(--blue,#0b5cad);font:inherit;font-weight:600;cursor:pointer}' +
     '.fp-grip{position:absolute;inset-block-end:2px;inset-inline-end:2px;min-width:24px;min-height:24px;padding:0;border:0;background:transparent;color:var(--grey,#5B5B5B);cursor:nwse-resize;touch-action:none;line-height:1}' +
     '.fp-wrap.fp-half{background:transparent;pointer-events:none}.fp-wrap.fp-half .fp-box{pointer-events:auto}' +
@@ -129,11 +130,12 @@
     place(); /* the box is back on the page: its Focus button shows again, so it can take the focus */
     if (top.opener && top.opener.isConnected && top.opener.focus) top.opener.focus();
   }
-  /** open a marked box large: it moves into the popup */
-  function open(box, opener) {
+  /** open a marked box large: it moves into the popup; `title` when the caller knows a better name than the box carries */
+  function open(box, opener, title) {
+    if (stack.some(function (one) { return one.wrap.contains(box); })) return; /* it is large already: a press inside opens no second window */
     var home = doc.createComment('focus-home');
     box.parentNode.insertBefore(home, box);
-    var wrap = layer(box.getAttribute('data-focus') || '');
+    var wrap = layer(title || box.getAttribute('data-focus') || '');
     wrap.querySelector('.fp-body').appendChild(box);
     stack.push({ wrap: wrap, el: box, home: home, opener: opener });
     wrap.querySelector('.fp-head [data-cbsid="CMP069-B02"]').focus();

@@ -8,6 +8,7 @@
  * Depends on host globals defined in app.html: EP, CFG, SESSION, demoApi, go.
  * Pattern for a NEW panel: add one EP row + one mapper, then a panel module that calls api(). */
 
+const cbSessionEndedWords = () => 'Your session ended. Please sign in again.'; /* the ONE sentence for a session that ended: api()'s 401 here, and each page's own sign-in card */
 /** a path with its :tokens filled from params, each encoded (a missing one is empty) */
 function fill(path, params) {
   return path.replace(/:(\w+)/g, (_, k) => encodeURIComponent((params && params[k]) ?? ''));
@@ -217,8 +218,8 @@ function _netBusy(on) {
     node.id = 'netbusy';
     node.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;display:none';
     node.innerHTML = '<div id="netbusy-card"><span id="netbusy-ring"></span><span id="netbusy-txt">' + tx('Reading data…') + '</span></div>';
-    const s = document.createElement('style');
-    s.textContent =
+    const netStyle = document.createElement('style');
+    netStyle.textContent =
       '@keyframes nbspin{to{transform:rotate(360deg)}}' +
       '@keyframes nbin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}' +
       '#netbusy-card{display:inline-flex;align-items:center;gap:9px;background:var(--chrome);color:var(--chrome-on);' +
@@ -227,7 +228,7 @@ function _netBusy(on) {
       '#netbusy-ring{width:14px;height:14px;border:2px solid rgba(255,255,255,.32);border-top-color:#fff;' +
       'border-radius:50%;animation:nbspin .7s linear infinite;flex:none}' +
       '@media (prefers-reduced-motion:reduce){#netbusy-ring,#netbusy-card{animation:none}}';
-    (document.head || document.documentElement).appendChild(s);
+    (document.head || document.documentElement).appendChild(netStyle);
     (document.body || document.documentElement).appendChild(node);
   }
   if (on) {
@@ -1301,6 +1302,9 @@ async function settleAttempt(endpoint, attempt, res) {
   delete _attempts[attempt];
   return res;
 }
+function offlineNow() { return typeof navigator !== 'undefined' && navigator.onLine === false; } /* the browser already knows: nothing will leave */
+function unansweredError(ep, unsent) { return Object.assign(new Error(ep.m !== 'GET' && !unsent ? noAnswerWords() : offlineWords(ep)), { unsent }); }
+function sessionOverWords(answer) { return (typeof window !== 'undefined' && window.CBFrame && window.CBFrame.endedWords && window.CBFrame.endedWords(401, answer)) || cbSessionEndedWords(); }
 /** serverErrorWords(endpoint) → the words for a 5xx: a write kept on one key (idem:'attempt') may have landed, so it says check first */
 function serverErrorWords(endpoint) {
   if (endpoint.idem === 'attempt') return 'Something went wrong on our side. This may already be saved: check before you try again.';
@@ -1308,7 +1312,7 @@ function serverErrorWords(endpoint) {
 }
 /** isKeptKeyWords(text) → true for the words above: a screen-level words filter (accounts-shell actWords) lets them through unchanged */
 function isKeptKeyWords(text) {
-  return /may already be saved/i.test(String(text || ''));
+  return /may already be (saved|done)/i.test(String(text || ''));
 }
 /** deadlineWords(endpoint) → the words for the 90 s abort: the same meaning as a 5xx when the key is kept */
 function deadlineWords(endpoint) {
@@ -1405,6 +1409,7 @@ async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
       return { queued: true, offline: true };
     }
     let res;
+    const unsent = offlineNow(); /* known BEFORE sending, so the page may say so */
     try {
       /* ⚠️ A REQUEST THAT NEVER ANSWERS MUST FAIL, NOT FREEZE. Without a deadline a hung PATCH left the busy overlay and the
          tour caption up forever (2026-09-04). 90 s is longer than any honest round trip (Railway sfo ↔ Mumbai ≈ 2 s). */
@@ -1445,23 +1450,15 @@ async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
         return { queued: true, offline: true };
       }
       cblog('error', ep.m + ' ' + key + ' → network unreachable [' + _rid + ']');
-      throw refusalFacts(new Error(offlineWords(ep)), null, _rid, 'network');
+      throw refusalFacts(unansweredError(ep, unsent), null, _rid, 'network');
     }
     if (!res.ok) {
       /**
-       * ⚠️⚠️ THE SPECIFIC REASON WAS BEING THROWN AWAY. Athi, 2026-08-18: *"Trying to update the profile, it
-       * says validation failed, not sure what it is. Need to have explanation so people understand and update
-       * accordingly."* He was right, and the message he needed already existed.
-       *
-       * express-validator answers with `{ error:'Validation failed', details:[{field, message}] }`, and the
-       * MESSAGES ARE GOOD — *"A User ID cannot contain spaces — try alpha-timers."* This line read `j.message ||
-       * j.error` and never looked at `details`, so every one of them collapsed into the two useless words
-       * "Validation failed". The product knew exactly what was wrong and refused to say.
-       *
-       * ⚠️ THE FIELD NAME IS PREFIXED, because "must be at least 8 characters" is unanswerable when a form has
-       * six fields. Naming the field is the difference between a message and a hint.
-       * ⚠️ AND ALL OF THEM ARE SHOWN, not just the first — fixing one error only to be told about the next is
-       * the interaction people describe as "fighting the form".
+       * ⚠️⚠️ THE SPECIFIC REASON WAS BEING THROWN AWAY (Athi, 2026-08-18: "it says validation failed, not sure what it is").
+       * express-validator answers `{ error:'Validation failed', details:[{field, message}] }` and its MESSAGES ARE GOOD;
+       * reading only `j.message || j.error` collapsed every one into "Validation failed".
+       * ⚠️ THE FIELD NAME IS PREFIXED ("must be at least 8 characters" is unanswerable on a form with six fields) and
+       * ALL OF THEM ARE SHOWN, not just the first.
        */
       let msg = '',
         j = null;
@@ -1504,7 +1501,7 @@ async function apiOnce(key, { params, query, body, idemKey: stepKey } = {}) {
           localStorage.removeItem('cb_sess');
         } catch (_) {}
         if (typeof go === 'function') go('#/login');
-        throw _fail(msg || 'Session expired — please sign in again.');
+        throw _fail(sessionOverWords(j));
       }
       if (res.status === 422) {
         throw _fail(msg || 'Please check the form and try again.');

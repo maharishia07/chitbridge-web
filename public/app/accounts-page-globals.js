@@ -19,7 +19,10 @@ const CFG = {
 let SESSION = { token: null, role: null, name: null, entity: null, bridgeId: null };
 const EP = {}; /* the Ledger's boot rows come from accounts-shell.js; cap-folders.js and cap-books.js add the rest */
 let UI = { vp: 'lap', lw: 340 }; /* the two fields cap-books.js reads */
+/** work in hand (the entry sheet open, or something typed and not saved): the sign-in comes ABOVE the page and the words stay; else the page's sign-in card */
 function showSignInAgain() {
-  signedOut('Your session ended. Please sign in again.');
+  const sheet = document.getElementById('entrysheet');
+  if (MINE && ((sheet && sheet.open) || (typeof CBUnsaved !== 'undefined' && CBUnsaved.isDirty()))) return signInOver();
+  signedOut(cbSessionEndedWords());
 }
 window.go = showSignInAgain; /* api()'s 401 → this page's own sign-in card (CBSignin), not the app's (R10): core.js, cap-admin.js and cap-country.js call the page's `go` hook by that name */

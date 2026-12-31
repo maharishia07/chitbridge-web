@@ -321,6 +321,24 @@
     if (root.CBList) return mount();
     root.CBPracticeKit.withList(mount);
   }
+  /** the firm's journals button: its three files are not needed for the first row, so they come after it (books-practice's own loader) */
+  var door = null; /* the latest draw, while the files are on their way */
+  function journalsDoor(head, section, redraw, clients) {
+    var waiting = door;
+    door = [head, section, redraw, clients];
+    if (waiting) return;
+    var offer = function () {
+      var last = door;
+      door = null;
+      if (last && root.CBFirmJournals && root.CBFirmJournals.offer) root.CBFirmJournals.offer(last[0], last[1], last[2], last[3]);
+    };
+    var shared = root.CBPracticeKit;
+    if (root.CBFirmJournals || !shared || !shared.withList) return offer();
+    shared.withList(offer, ['books-journal-choose', 'books-journal-actions', 'books-journals-all'], function () {
+      return !!root.CBFirmJournals;
+    });
+  }
+
   /** one listener set on the view; the search and the filters repaint the rows only, so the box keeps the cursor */
   function wire(box, data, redraw) {
     box.onclick = function (event) { pressed(event, data, redraw); };
@@ -384,7 +402,7 @@
     addStyles();
     section.innerHTML = html(data, given);
     wire(section.querySelector('[data-testid="firmbank"]'), data, redraw);
-    if (!given && root.CBFirmJournals && root.CBFirmJournals.offer) root.CBFirmJournals.offer(section.querySelector('.bp-head'), section, redraw, data.clients); /* the journals view's own button, after "Work list"; its file draws it only when the server has it on */
+    if (!given) journalsDoor(section.querySelector('.bp-head'), section, redraw, data.clients); /* the journals view's own button, fetched once the list is drawn */
     return true;
   }
 

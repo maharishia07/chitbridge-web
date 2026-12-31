@@ -68,25 +68,21 @@ W.run('pl-compare', async (w) => {
       await page.goto(w.base + '/accounts.html#pl');
       await page.waitForSelector('[data-testid="cmp-bar"]', { timeout: 30000 });
       await page.waitForTimeout(800);
-      if (vp.width < 620) { /* a phone: the choices stand behind one button */
-        await page.locator('[data-testid="cmp-sheet"]').click({ timeout: 8000 });
-        await page.locator('select[data-testid="cmp-by"]').selectOption('quarter');
-      } else {
-        await page.locator('[data-testid="cmp-by"]').click({ timeout: 8000 });
-        await page.locator('[data-testid="cmp-by-quarter"]').click({ timeout: 8000 });
-      }
+      /* the choices stand in one Compare panel behind the row's one button (30 Dec), a sheet at the foot on a phone */
+      const opener = page.locator(vp.width < 620 ? '[data-testid="cmp-sheet"]' : '[data-testid="cmp-by"]');
+      const pressed = (locator, what) => locator.click({ timeout: 8000 }).catch(async (failure) => {
+        await page.screenshot({ path: path.join(SHOTS, 'pl-compare-stuck-' + vp.width + '.png') });
+        throw new Error(what + ' could not be pressed: ' + String(failure.message).replace(/\s+/g, ' ').slice(0, 600));
+      });
+      await pressed(opener, 'Compare');
+      await pressed(page.locator('[data-testid="cmp-by-quarter"]'), 'quarters');
       await page.waitForSelector('[data-testid="pl-cols-table"] .cmp-chg', { timeout: 15000 });
       await page.waitForTimeout(600);
       /* the change opens as a percent; the amounts are one pick away */
       const percents = await page.locator('[data-testid="pl-cols-table"] tbody tr.bk-tot').last().innerText().then((said) => said.replace(/\s+/g, ' '));
-      if (vp.width < 620) {
-        const box = page.locator('select[data-testid="cmp-change"]');
-        if (!(await box.isVisible())) await page.locator('[data-testid="cmp-sheet"]').click({ timeout: 8000 });
-        await box.selectOption('amt');
-      } else {
-        await page.locator('[data-testid="cmp-change"]').click({ timeout: 8000 });
-        await page.locator('[data-testid="cmp-change-amt"]').click({ timeout: 8000 });
-      }
+      const amounts = page.locator('[data-testid="cmp-change-amt"]');
+      if (!(await amounts.isVisible())) await pressed(opener, 'Compare again');
+      await pressed(amounts, 'amounts');
       await page.waitForFunction(() => /8,000[.]00/.test((document.querySelector('[data-testid="pl-cols-table"]') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
       await page.waitForTimeout(400);
       const s = await page.evaluate(() => ({
@@ -104,7 +100,7 @@ W.run('pl-compare', async (w) => {
       const last = asked[asked.length - 1] || '';
       const heads = s.heads.join(' | ');
       const profit = (s.rows[s.rows.length - 1] || []).join(' | ');
-      const ok = /by=quarter/.test(last) && /count=4/.test(last) && !/from=|preset=/.test(last) && s.heads.length === 8 && /Jan – Mar 2026/.test(heads) && /to date/.test(heads) && /30,000\.00.*38,000\.00.*\+.*8,000\.00.*51,000\.00.*\+.*13,000\.00.*12,000\.00.*–/.test(profit) && /30,000[.]00.*38,000[.]00.*[+]26[.]7%.*51,000[.]00.*[+]34[.]2%/.test(percents) && s.sideways <= 1 && !s.hidden.length;
+      const ok = /by=quarter/.test(last) && /count=4/.test(last) && !/from=|preset=/.test(last) && s.heads.length === 7 /* the running quarter has no change column (books-pl-drawn showsChange) */ && /to date/.test(s.heads[6]) &&/Jan – Mar 2026/.test(heads) && /to date/.test(heads) && /30,000\.00.*38,000\.00.*\+.*8,000\.00.*51,000\.00.*\+.*13,000\.00.*12,000\.00$/.test(profit) && /30,000[.]00.*38,000[.]00.*[+]26[.]7%.*51,000[.]00.*[+]34[.]2%/.test(percents) && s.sideways <= 1 && !s.hidden.length;
       return { ok: ok && !errs.length && !production.length, saw: JSON.stringify({ asked: last, heads: s.heads, percents, profit, sideways: s.sideways, hidden: s.hidden, error: errs[0] }) };
     });
     await ctx.close();

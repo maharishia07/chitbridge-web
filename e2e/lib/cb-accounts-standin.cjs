@@ -19,23 +19,28 @@ const RISK = {
 };
 /* the menu's views in the menu's order (A1), plus Bank and the Month & year end pages — [tab id, label, a test id that only that screen paints] */
 const VIEWS = [
-  ['todo', 'To do', '[data-testid="todo-list"]'], ['bank', 'Bank', '[data-testid="bank-form"], [data-testid="bank-none"]'], ['bankrules', 'Bank rules', '[data-testid="bkp-page"]'], ['daybook', 'Day book','[data-testid^="db-entry-"]'], ['ledgers', 'Ledgers', '[data-testid="lt-band-people"]'],
+  ['todo', 'To do', '[data-testid="todo-list"]'], ['bank', 'Bank', '[data-testid="bank-form"], [data-testid="bank-none"]'], ['banktransfers', 'Transfers', '[data-testid="bxt-list"], [data-testid="bxt-one"]'], ['bankrules', 'Bank rules', '[data-testid="bkp-page"]'],['daybook', 'Day book','[data-testid^="db-entry-"]'], ['ledgers', 'Ledgers', '[data-testid="lt-band-people"]'],
   ['tb', 'Trial balance', '[data-testid="tb-balanced"]'], ['pl', 'Profit and loss', '[data-testid="plm-profit"]'],
-  ['bs', 'Balance sheet', '[data-testid="bsp-verdict"]'], ['compare', 'Parallel run', '[data-testid="cmp"]'],   /* PR1 (e2e/walk-compare.cjs walks it) */
+  ['bs', 'Balance sheet', '[data-testid="bsp-verdict"]'],
   /* A1 (Athi, 2026-10-03 · T20/T21): Outstandings > Receivables · Payables · Bills · Cheques; Waiting is not a menu item (a failed posting is a To do item) */
   /* ACC-175: Dues has its own button, first in Outstandings; the bills item is named "Invoices and bills". The one Dues page (27 Dec) holds both sides, so Receivables and Payables left the menu */
   ['dues', 'Dues', '[data-testid="duesrow-list"]'],
   ['bills', 'Invoices and bills', '[data-testid="bills-list"]'], ['cheques', 'Cheques', '[data-testid="chq-chq9"]'],
   ['periodend', 'Period end', '[data-testid="pe-month-' + TODAY.slice(0, 7) + '"]'],
+  /* Athi, 2026-12-27: with no heading of their own */
+  ['overview', 'How we are doing', '[data-testid="do-kind"]'], ['risk', 'Risk & Compliance', '[data-testid="rk-credit"][data-state="looked"]'],   /* each stands only once its read has answered, never while reading or refused */
+  /* Athi, 2026-12-29: Setup, then Utilities last */
+  ['accounts', 'Shop ledgers', '[data-testid="ac_name"]'], ['delegate', 'Delegate work', '[data-testid="emp-give"]'], ['access', 'Who can see my books', '[data-testid="bg-head"]'],
+  ['movein', 'Move in', '[data-testid="mi-steps"]'],   /* IM1: move in from Xero / QuickBooks (e2e/walk-move-in.cjs walks it) */
+  ['opening', 'Opening balances', '[data-testid="ob-root"]'], ['compare', 'Parallel run', '[data-testid="cmp"]'],   /* PR1 (e2e/walk-compare.cjs walks it) */
+  ['rates', 'Rates', '[data-testid="fx"]'],   /* FX1: exchange rates (e2e/walk-fx.cjs walks it) */
+  ['packs', 'Packs', '[data-testid="pk_fy"]'],
+];
+/* Athi, 2026-12-29 (the short menu): these pages left the menu; Period end stands for them and each still opens at its own address */
+const BEHIND_PERIOD_END = [
   ['lock', 'Month lock', '[data-testid="lk_fy"]'],
   ['closingstock', 'Closing stock', '[data-testid="ps-form"]'], ['assets', 'Assets & depreciation', '[data-testid="assets-list"]'], ['accruals', 'Accruals & recurring', '[data-testid="recurring-list"]'],
   ['gstclose', 'Tax close & pay', '[data-testid="pg-form"]'], ['yearclose', 'Year close', '[data-testid="py-res"]'],
-  ['packs', 'Packs', '[data-testid="pk_fy"]'], ['opening', 'Opening balances', '[data-testid="ob-root"]'],
-  ['accounts', 'Shop ledgers', '[data-testid="ac_name"]'],
-  ['movein', 'Move in', '[data-testid="mi-steps"]'],   /* IM1: move in from Xero / QuickBooks (e2e/walk-move-in.cjs walks it) */
-  ['rates', 'Rates', '[data-testid="fx"]'], ['delegate', 'Delegate work', '[data-testid="emp-give"]'], ['access', 'Who can see my books', '[data-testid="bg-head"]'],   /* FX1: exchange rates, the last Setup item (e2e/walk-fx.cjs walks it) */
-  /* Athi, 2026-12-27: last, with no heading of their own */
-  ['overview', 'How we are doing', '[data-testid="do-kind"]'], ['risk', 'Risk & Compliance', '[data-testid="rk-credit"][data-state="looked"]'],   /* each stands only once its read has answered, never while reading or refused */
 ];
 /* the control accounts' own statements: every line carries its party_id; the cashier (`by`) is the owner, never the party */
 const LINE = (id, date, no, party, dr, cr, run, kind, by) => ({ date, what: kind === 'purchase' ? 'Purchase' : 'Sale', ref: null, party_id: party, source_chit_id: id, dr_minor: dr, cr_minor: cr, running_minor: run,
@@ -148,7 +153,7 @@ async function route(S, r) {
     if (p === '/api/books/risk') return J(r, 200, RISK);
     if (p === '/api/books/overview' || p === '/api/books/cashflow') return J(r, 200, C.example('GET ' + p)); /* How we are doing, and the cash part of Risk & Compliance: the contract's own answers */
     if (p === '/api/books/may') return J(r, 200, books.may({ owner: true })); if (p === '/api/books/health') { if (S.healthStatus) return J(r, S.healthStatus, { error: 'down' }); return J(r, 200, books.health({ waiting: S.waiting.map((w) => books.waitingRow({ id: w.id, chit_id: w.chit_id, ref: w.ref, reason: w.why, tries: w.tries, since: w.since, todo: w.todo || 'record', name: w.name || null })) })); }
-    if (p === '/api/books/accounts' && m === 'GET') return J(r, 200, { accounts: S.accounts.map((a) => books.accountRow(Object.assign({ account_id: 'acc-' + a.code }, a))) });
+    if (p === '/api/books/accounts' && m === 'GET') return J(r, 200, { can_rename: false, accounts: S.accounts.map((a) => books.accountRow(Object.assign({ account_id: 'acc-' + a.code }, a))) });
     if (p === '/api/books/opening' && m === 'GET') return J(r, 200, { date: null, default_date: '2026-04-01', lines: [], pinned: [{ code: '1400' }, { code: '3000' }] }); /* the opening page (l16): nothing saved yet, the pack's pinned ledgers */
     if (p === '/api/books/opening/years' && m === 'GET') return J(r, 200, { years: [] });
     if (p === '/api/books/trial-balance') { S.last = u.searchParams.get('asOf'); return J(r, 200, books.trialBalance(S.tb, { total_dr_minor: 1940000, total_cr_minor: 1840000, balanced: false })); }
@@ -163,7 +168,9 @@ async function route(S, r) {
     if (p === '/api/books/todo') return S.todoStatus ? J(r, S.todoStatus, { error: 'down' }) : J(r, 200, (S.todo || [
       { kind: 'bills_to_accept', count: 1, words: '1 supplier bill is waiting for you to confirm the goods. Confirm them and they post.', action: { label: 'Open the bills', screen: 'waiting', call: 'GET /api/books/health' } },
       { kind: 'months_not_locked', count: 2, words: '2 months are over but still open: August 2026, September 2026.', action: { label: 'Lock the months', screen: 'periods', call: 'POST /api/books/periods/:fy/:period/lock' } }]).map(books.todoRow));
-    if (p === '/api/books/bank/rules' && m === 'GET') return J(r, 200, { kept: true, rules: [], total: 0, page: 1, limit: 200, conditions_kept: true, conditions: [], ordered: true, posting: false }); /* this book keeps rules and has none yet */
+    if (p === '/api/books/bank/transfers' && m === 'GET') return J(r, 200, { accounts: [{ code: '1500', name: 'Bank' }], moves: [], more: false }); /* one own account, nothing moved: the Transfers page says so */
+    if (p === '/api/books/bank/statement-files' && m === 'GET' && u.searchParams.get('months') === '6') return J(r, 200, { currency: 'INR', months: [], accounts: [], cells: [], files: [], total: 0, next: null, older: 0 }); /* the Transfers page asks for its own account: no statement kept yet */
+    if (p === '/api/books/bank/rules' && m === 'GET')return J(r, 200, { kept: true, rules: [], total: 0, page: 1, limit: 200, conditions_kept: true, conditions: [], ordered: true, posting: false }); /* this book keeps rules and has none yet */
     if (p === '/api/books/period-end') return J(r, 200, { fiscal_year: FYNOW, years: [{ key: FYNOW, label: FYNOW }], summary: '', months: [{ month: TODAY.slice(0, 7), label: 'This month', from: TODAY.slice(0, 7) + '-01', to: TODAY, state: 'open', entries: 1, bank: { state: 'none', words: 'not over yet' }, clear_up: { count: 0, words: '' }, tax: { state: 'open', words: '' }, lock: { state: 'open' }, next: 'nothing yet', steps: [], note: null }] });
     if (p === '/api/books/dues' && u.searchParams.get('list') === '1') return J(r, 200, duesList(duesParties(S, u)));
     if (p === '/api/books/dues') return J(r, 200, books.dues(duesParties(S, u), { asOf: TODAY }));
@@ -179,4 +186,4 @@ async function route(S, r) {
   if (m === 'GET') return J(r, 200, {});
   return J(r, 200, { ok: true });
 }
-module.exports = { VIEWS, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, claims, route };
+module.exports = { VIEWS, BEHIND_PERIOD_END, LINE, L1, L2, P1, P2, CONTROL, JOURNAL, PARTY_LINES, standIn, claims, route };

@@ -18,9 +18,9 @@ const bhtAddress = () => '#bank/acct/' + encodeURIComponent(BANK_HUB.acct) + '/'
 const bhtMonthNamed = (account, named) => (/^\d{4}-(0[1-9]|1[0-2])$/.test(named) && !(bkhCellOf(account, named) || { missing: true }).missing ? named : '');
 /** bring the address of the open account page in step, in place (no history entry); nothing once the account page or the Bank is left, so a late answer writes nothing */
 function bhtKeepAddress() {
-  if (!BANK_HUB.acct) return;
+  if (!BANK_HUB.acct || (typeof bnoAt === 'function' && bnoAt())) return; /* #bank-one is its own page: its address is not this one's to write */
   try {
-    if (/^#\/?bank(\/|$)/.test(location.hash || '#bank')) history.replaceState(null, '', bhtAddress());
+    if (bankAddress(location.hash || '#bank').top) history.replaceState(null, '', bhtAddress());
   } catch (failure) {
     bkQuiet('bank-hub-history', failure);
   }
@@ -69,7 +69,7 @@ function bankHubTab(tab) {
 function bankHubBack() {
   BANK_HUB.acct = null;
   try {
-    if (/^#\/?bank\/acct\//.test(location.hash)) history.replaceState(null, '', '#bank');
+    if (bankAddress().part === 'acct') history.replaceState(null, '', '#bank');
   } catch (failure) {
     bkQuiet('bank-hub-history', failure);
   }
@@ -77,17 +77,17 @@ function bankHubBack() {
 }
 /** the browser's Back and Forward over the page's own addresses */
 function bankHubRoute() {
-  const hash = location.hash || '', route = /^#\/?bank\/acct\/([^/]+)\/([a-z]+)(?:\/([^/]*))?$/.exec(hash);
-  const account = route && bkhAccountByCode(decodeURIComponent(route[1]));
+  const route = bankAddress().acct;
+  const account = route && bkhAccountByCode(decodeURIComponent(route.code));
   if (account) {
-    BANK_HUB.acct = decodeURIComponent(route[1]);
-    BANK_HUB.month = route[3] ? bhtMonthNamed(account, route[3]) : '';
-    BANK_HUB.tab = route[3] !== undefined && !BANK_HUB.month ? 'statements' : route[2]; /* a month that cannot be opened: the month choice, never another month */
+    BANK_HUB.acct = decodeURIComponent(route.code);
+    BANK_HUB.month = route.month ? bhtMonthNamed(account, route.month) : '';
+    BANK_HUB.tab = route.month !== undefined && !BANK_HUB.month ? 'statements' : route.tab; /* a month that cannot be opened: the month choice, never another month */
     bankStmtPaint();
     if ({ guessed: 1, needs: 1, all: 1 }[BANK_HUB.tab]) bhtAutoRead(); /* FW3-02 a (walk 22 Dec): a reload on a lines tab reads the newest file once, as opening the page does; bghReadFile gives the address back to the account page, so the reader's own address no longer takes it over */
     return;
   }
-  if (BANK_HUB.acct && !/^#\/?bank\//.test(hash)) bankHubBack();
+  if (BANK_HUB.acct && !bankAddress().inside) bankHubBack();
 }
 window.addEventListener('popstate', bankHubRoute);
 /** the account and tab the page is open on (read by the guessed-lines reader, which does not own BANK_HUB) */
@@ -176,8 +176,9 @@ const bhtDownloadHtml = (account) => ((BANK_HOME.signed[account.account_id] || [
 const bhtMonthsHtml = (account) => bhtDownloadHtml(account) + bhcRows(bhtBankState().data, account).map((row) => bhtMonthRow(account, row)).join('') || '<div class="pe-note">' + bkstE(tx('No months to show yet.')) + '</div>';
 /** draw the account page into the host when one is open: true when it did (the home is then not drawn) */
 function bankHubDrawn(host) {
-  if (typeof bsuDrawn === 'function' && bsuDrawn(host)) return true; /* FW6-09: the list of everything parked (#bank/suspense) */
+  if (bankAddress().suspense) { history.replaceState(null, '', '#bank'); bkSuspenseOpen(); } /* the old address: opened once, on the Suspense ledger; the Bank is drawn as usual */
   if (typeof bankAddDrawn === 'function' && bankAddDrawn(host)) return true; /* bank-redesign-1218 step 3: Add a statement is its own page (#bank/add) */
+  if (typeof bnoDrawn === 'function' && bnoDrawn(host)) return true; /* the one-screen page at #bank-one (bank-one.js) */
   if (typeof bflDrawn === 'function' && bflDrawn(host)) return true; /* switch bankflow: the four pages (bank-flow.js) */
   const html = bankHubPageHtml();
   if (html) {
@@ -190,6 +191,7 @@ function bankHubDrawn(host) {
 /** the title row's ONE primary on an account page: the same next action the card shows (its words are the button), nothing when all is done or the seat may not act; empty when no account page is open */
 function bhtPrimaryPaint() {
   const slot = document.getElementById('title_act'), account = bhtAccount();
+  if (slot && typeof BANK_ADD !== 'undefined' && BANK_ADD.on) return void (slot.innerHTML = ''); /* Add a statement is on screen: its button is not offered again */
   if (slot) slot.innerHTML = typeof bflOn === 'function' && bflOn() && bhtBankState().data ? bflPrimaryHtml() : account ? bhtPrimaryHtml(account) : typeof bankSummaryPrimaryHtml === 'function' ? bankSummaryPrimaryHtml() : '';
 }
 /** the one button: Read the lines when a lines tab has none read yet, else the card's own next action (nothing when all is done or the seat may not act) */
@@ -207,7 +209,7 @@ function bhtPageHtml() {
   if (!account) return '';
   const body = BANK_HUB.tab === 'statements' ? bhtStatementsHtml(account) : BANK_HUB.tab === 'months' ? bhtMonthsHtml(account) : bhtLinesHtml(account);
   return '<nav class="bkh-trail" data-testid="bank-hub-trail"><h3 class="bkh-acct" data-testid="bank-hub-account">' + bkstE(bkstAccountName(account)) + '</h3>' + (typeof bhlLinksHtml === 'function' ? bhlLinksHtml() : '') + '</nav>' +
-    (typeof bsuStripHtml === 'function' ? bsuStripHtml(account) : '') + bhtTabsHtml(account) + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div><div data-testid="bank-hub-tab-body">' + body + '</div>';
+    bhtTabsHtml(account) + '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div><div data-testid="bank-hub-tab-body">' + body + '</div>';
 }
 /** P1 (walk bank-fable-1217 row 15): a sign-off just made is on the Months tab and the card AT ONCE, not after the next read: the reply's own statement joins BANK_HOME.signed (the log's shape), then the hub paints again. Nothing is written or worked out here: the writer is bankStoreSignOff, this is only what the screen shows after it. */
 function bhtSignedNow() {

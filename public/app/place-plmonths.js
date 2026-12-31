@@ -115,6 +115,7 @@
     var escaped = root.esc, translate = root.tx;
     var largeWords = escaped(translate('Focus') + ': ' + translate('Open this box large'));
     var dates = root.BK_PL.preset === 'custom' ? '<span data-testid="plm-dates">' + root.bkPlDatesHTML(reply, reply.period || {}) + '</span>' : '';
+    if (root.CBCompare && reply.count) root.CBCompare.seen('pl', reply.columns);
     return '<span class="plm-row" data-testid="pl-bar">' + root.CBTopRow.html({ testid: 'plm-row', menus: root.CBCompare && root.CBCompare.active() ? menus(view).filter(function (menu) { return menu.key === 'download'; }) : menus(view) }) + dates + (root.CBCompare ? root.CBCompare.rowHTML() : '') +
       '<button data-cbsid="CMP069-B01" type="button" class="btn sm ghost" data-testid="plm-large" title="' + largeWords + '" aria-label="' + largeWords + '" onclick="CBPlMonths.large(this)">⤢</button></span>';
   }

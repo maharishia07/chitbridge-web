@@ -80,13 +80,14 @@ const run = (expr) => vm.runInContext(expr, box);
   same(run('[UI.vp, UI.lw]'), ['lap', 340]);
   let signedOutWith = null;
   box.signedOut = (why) => { signedOutWith = why; };
+  box.cbSessionEndedWords = () => 'Your session ended. Please sign in again.'; /* core.js, which this stand does not load */
   box.go();
   assert.strictEqual(signedOutWith, 'Your session ended. Please sign in again.', 'a 401 reaches the sign-in card');
 
   // menu data and hash words
   assert.ok(run('MENU_VIEWS.length') > 20 && run("MENU_VIEWS.some((v) => v[0] === 'daybook')"));
-  same(run("NAV_GROUPS.map((g) => g[0])"), ['', 'Books', 'Outstandings', 'Period end', 'Setup', '']);
-  same(run('NAV_GROUPS[NAV_GROUPS.length - 1][1]'), ['overview', 'risk']); /* 27 Dec: the two pages about the business stand last, with no heading */
+  same(run("NAV_GROUPS.map((g) => g[0])"), ['', 'Bank', 'Accounts', 'Outstandings', 'Period end', '', 'Setup', 'Utilities']); /* 29 Dec: the drawn menu */
+  same(run('NAV_GROUPS[5][1]'), ['overview', 'risk']); /* 27 Dec: the two pages about the business, with no heading; 29 Dec: before Setup and Utilities */
   box.location.hash = '#/bas/x';
   assert.strictEqual(run('hashPageOf')(), 'gstclose', 'bas is the tax close view');
   box.location.hash = '#daybook';
@@ -111,9 +112,10 @@ const run = (expr) => vm.runInContext(expr, box);
   assert.strictEqual(box.navGroupShut('Books', ['tb'], 'daybook', { Books: false }), false);
   box.innerHeight = 700;
   assert.strictEqual(box.navGroupShut('Setup', ['packs'], 'daybook', {}), true, 'a short window folds the groups');
-  assert.strictEqual(box.navGroupShut('Books', ['tb'], 'daybook', {}), false, 'but Books stays open: Bank at its head must show (27 Dec)');
+  assert.strictEqual(box.navGroupShut('Bank', ['bank'], 'todo', {}), false, 'but Bank stays open from a page in no group: Bank must show (27 Dec)');
+  assert.strictEqual(box.navGroupShut('Bank', ['bank'], 'daybook', {}), true, 'from a page in a group, that group is the one open (29 Dec: Bank has its own)');
   box.innerWidth = 700;
-  assert.strictEqual(box.navGroupShut('Books', ['tb'], 'daybook', {}), false, 'but not on a narrow one');
+  assert.strictEqual(box.navGroupShut('Bank', ['bank'], 'daybook', {}), false, 'but not on a narrow one');
   box.innerHeight = 900; box.innerWidth = 1200;
   same(box.navIdsShown(['dues', 'bills', 'gstclose'], 'bills', true), ['bills', 'gstclose']);
   box.taxKnown = false;

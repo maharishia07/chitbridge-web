@@ -60,7 +60,7 @@
       });
     });
     lines.forEach(function (line, index) {
-      var entryId = preview.pairs[refs[index]];
+      var entryId = preview.pairs[refs[index]] || (pairing.answered || {})[refs[index]]; /* FIN-195: answered before, kept by the host */
       if (entryId == null || held[index]) return;
       held[index] = true;
       taken[entryId] = true;
@@ -68,8 +68,8 @@
     var open = (found.unmatched_stmt || []).filter(function (line) {
         return !held[line.i] && !preview.notMatch[refs[line.i]];
       }),
-      free = (found.unmatched_ledger || []).filter(function (entry) {
-        return !taken[entry.id];
+      free = (found.unmatched_ledger || []).concat(pairing.near || []).filter(function (entry) {
+        return !taken[entry.id] && !(pairing.taken || {})[String(entry.id).split('#')[0]];
       });
     return { held: held, near: recon.nearMatches ? recon.nearMatches(open, free, {}) : {} };
   }
@@ -382,7 +382,8 @@
     return Object.assign({}, answerTaxMethods(opts, preview), answerLoanMethods(opts, preview), answerReceiptMethods(opts, preview), {
       /** B5-02: pair this statement line with the books entry (by its id) it already is, or say it is new */
       pair: function (key, entryId) { return answerLine(opts, preview, key, function () { preview.pairs[key] = entryId; }); },
-      notMatch: function (key) { return answerLine(opts, preview, key, function () { preview.notMatch[key] = true; }); }
+      notMatch: function (key) { return answerLine(opts, preview, key, function () { preview.notMatch[key] = true; }); },
+      unpair: function (key) { delete preview.pairs[key]; } /* FIN-195: the host has kept the answer itself */
     });
   }
   /** what the person made of the months and the pairs this session: the pairs the host's band counts, and the locked months posted in the next open month (W15-85) */
@@ -431,6 +432,7 @@
         return editParty(opts, preview, key, edit);
       },
       forget: function (keys) { keys.forEach(function (key) { delete preview.taught[key]; }); }, /* a moved line teaches no rule */
+      unpost: function (gone) { Object.keys(preview.results).forEach(function (key) { if (preview.results[key].entry_no && gone(preview.results[key].entry_no)) delete preview.results[key]; }); }, /* a reversed entry no longer makes its line done */
       resolveMany: function (keys, given, quiet) { var said = keys.map(function (key) { var one = resolveLine(opts, preview, key, given, true); preview.quiet[key] = !!quiet; return one; }); projectAgain(opts, preview); projectAgain(opts, preview); return said; }, /* the same answer for many lines, projected twice in all; quiet: the answer teaches no rule (a PART of a payee was picked, the rest keep their standing) */ checkpoint: function () { var back = Reach.holdAnswers(preview); return function () { back(); projectAgain(opts, preview); projectAgain(opts, preview); }; }, /* the answers as they stand; the function returned puts them back (a confirm that was not said Yes to) */
       resolveLine: function (key, given) {
         return resolveLine(opts, preview, key, given);
@@ -455,7 +457,7 @@
   function billMethods(opts, preview) {
     return {
       keepOnAccount: function (key) { preview.keep[key] = true; projectAgain(opts, preview); return { ok: true }; },
-      pickBill: function (key, ref) { var said = Line.pickBill(preview, key, ref); if (said.ok) projectAgain(opts, preview); return said; },
+      pickBill: function (key, ref, fromBooks) { var said = Line.pickBill(preview, key, ref, fromBooks); if (said.ok) projectAgain(opts, preview); return said; },
       useBill: function (key, yes) { return useBill(opts, preview, key, yes); }
     };
   }

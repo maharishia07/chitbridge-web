@@ -15,9 +15,9 @@
   var PARTS = ['head', 'plchart', 'ledgerwin', 'ledgergroup', 'bas', 'letters', 'bs', 'daybook', 'ledgerpick', 'findings', 'bankwin',
     'dueslist', 'paylist', 'duesrow', 'plmonths', 'todolist', 'doing', 'newentry', 'periodend', 'daybookrow', 'risk-credit', 'risk-cash', 'risk-operations', 'risk-market', 'risk-compliance', 'shortmenu', 'tbrow', 'ledgerrow',
     'addbank', 'renew', 'risk-calendar', 'firmbank', 'compare', 'bankflow']; /* three words the preview's joins had dropped: their pages could not be switched on */
-  /* what a device that never chose gets: the one joined version (the owner, 27 Dec 2026). Not yet for everybody: risk-operations, risk-market, shortmenu */
+  /* what a device that never chose gets: the one joined version (the owner, 27 Dec 2026). Not yet for everybody: risk-operations, risk-market. "shortmenu" takes out of the menu what a new page has replaced: Period end's six old entries */
   var DEFAULT_PARTS = ['head', 'plchart', 'ledgerwin', 'ledgergroup', 'bas', 'letters', 'bs', 'daybook', 'ledgerpick', 'findings', 'dueslist', 'paylist', 'plmonths', 'todolist', 'doing', 'newentry',
-    'periodend', 'daybookrow', 'ledgerrow', 'tbrow', 'risk-credit', 'risk-cash', 'risk-compliance', 'renew', 'risk-calendar', 'addbank', 'duesrow', 'bankwin', 'compare', 'firmbank', 'bankflow'];
+    'periodend', 'daybookrow', 'ledgerrow', 'tbrow', 'risk-credit', 'risk-cash', 'risk-compliance', 'renew', 'risk-calendar', 'addbank', 'duesrow', 'bankwin', 'compare', 'firmbank', 'bankflow', 'shortmenu'];
   /** the parts this device has switched on: the known words of the saved list */
   function partsOn() {
     if (typeof root.cbStoreRead !== 'function') return [];

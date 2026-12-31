@@ -24,6 +24,7 @@ globalThis.BANK_HUB = { readId: 'late' };
 globalThis.window = { addEventListener() {} };
 globalThis.bkhAccountByCode = () => account;
 globalThis.bflReadOther = () => {};
+globalThis.CBBankWords = require('../public/app/bank-words.js');
 load('cap-bank-chart.js');
 load('bank-signoff-other.js');
 load('cap-bank-store.js');

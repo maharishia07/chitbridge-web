@@ -19,6 +19,7 @@ function bankForgetUndone() {
     delete local[ref];
     if (typeof BKSH !== 'undefined' && BKSH.added) delete BKSH.added[ref];
   });
+  if (typeof BKSH !== 'undefined' && BKSH.ctl && BKSH.ctl.unpost) BKSH.ctl.unpost(bankEntryReversed); /* the controller's own word that it posted the line goes too */
 }
 /** the live books entries an accepted line stands for, found by the entry numbers the line carries in the loaded ledger: [{ entry_id, entry_no }] (never a reversed or a reversal entry) */
 function bankLineEntries(line) {
@@ -55,16 +56,23 @@ function bankEntryMadeHere(entryNo) {
   return !!row.evidence.bank_line && row.evidence.bank_line.via === 'posted';
 }
 /** A15: is Undo offered on this line? An accepted line (as before), and a line in the books by an entry the Bank page added, accepted or not (posted by an adviser, on another device, or before the accept mark was kept) */
-function bankMayUndo(line) {
+const bankStatementLineOf = (row) => (row && row.raw) || row; /* a row of the shared list carries its statement line on `raw`: its own status is the list's standing and it has no books numbers, so asked of the list row the answer was always no */
+function bankMayUndo(row) {
+  const line = bankStatementLineOf(row);
   return line.status === 'accepted' || ((line.status === 'matched' || line.status === 'settled') && !!bankLineUndoEntry(line));
 }
 /** the Undo of a line TAKES THE ENTRY BACK: the Day book's own Reverse question (reason required, the one reversal the api does for Undo this statement too). What follows the reversal is bankEntryFreed, the same for a reversal pressed anywhere. A line with no entry in the books only loses its accept */
-function bankUndo(line) {
-  const entries = bankLineEntries(line);
-  if (!entries.length) return bankUndoMark(line, tx('Accept taken back. Your notes stay.'));
-  if (entries.every((entry) => bankEntryMadeHere(entry.entry_no) === false)) return bankUndoMark(line, tx('The entry stays. Only the match is taken back.')); /* FIN-239: nothing the line did not make is reversed */
+function bankUndo(row) {
+  const line = bankStatementLineOf(row), entries = bankLineEntries(line);
+  if (!entries.length) return bankUndoMatch(line, tx('Accept taken back. Your notes stay.'));
+  if (entries.every((entry) => bankEntryMadeHere(entry.entry_no) === false)) return bankUndoMatch(line, tx('The entry stays. Only the match is taken back.')); /* FIN-239: nothing the line did not make is reversed */
   if (entries.length > 1 || typeof enReverse !== 'function') return void toast(tx('This line is in your books as more than one entry. Reverse each in the Day book.'));
   enReverse(entries[0].entry_id, entries[0].entry_no, false);
+}
+/** an Undo that reverses nothing: the mark is taken back, and the Add flow works the line again without the answer (FIN-195) */
+function bankUndoMatch(line, words) {
+  bankUndoMark(line, words);
+  if (typeof BKSH !== 'undefined' && BKSH.ctl) BKSH.ctl.answer('ledger_read', Date.now());
 }
 /** every statement line on the page that stands for the live entry `entryId` (read BEFORE the ledger is read again: after it the entry shows reversed). Two lines can stand for one entry: each is freed */
 function bankLinesOfEntry(entryId) {
@@ -77,7 +85,7 @@ function bankLinesOfEntry(entryId) {
  */
 async function bankEntryFreed(entryId, reply) {
   const held = bankLedgerRowOf(entryId);
-  if (!held) return;
+  if (!held) return (BANK_PAGE.near || []).some((item) => String(item.entry_id) === String(entryId)) ? bankBooksReadAgain() : undefined; /* FIN-195: an entry just outside the period was reversed: read again, its line asks again */
   const words = txf('Undone: {no} reversed by {rev}. Your notes stay.', { no: held.ref || '', rev: bankReplyNo(reply) });
   /* the accept is taken back FIRST (the notes stay: they live with the marks), then only the ledger is read again so the line sees its entry reversed; the notes and rules are not reloaded */
   bankLinesOfEntry(entryId).filter((line) => line.status === 'accepted').forEach((line) => bankUndoMark(line, words));
@@ -87,7 +95,6 @@ async function bankEntryFreed(entryId, reply) {
 const bankReplyNo = (reply) => (reply && (reply.entry_no || reply.no)) || '';
 /** after a reversal: the ledger read again, and everything on the Bank page that reads it worked again from that read */
 async function bankBooksReadAgain() {
-  if (typeof bsuStale === 'function') bsuStale(); /* an undone park is no longer parked */
   try {
     BANK_PAGE.ledger = await bankLedger();
     bankForgetUndone();

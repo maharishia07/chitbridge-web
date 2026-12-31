@@ -22,7 +22,7 @@ const view = (answer) => ctx.CBSuspenseList.html(answer, { esc: ctx.esc, tx: ctx
 (async () => {
   await t('rows: the line, money in/out, the state, what is left and the days; the cleared one has no days', () => {
     const h = view(ANSWER);
-    assert.ok(h.includes('2026-10-02 · bank:0123456789abcdef01234567-4 · Money in A$75.00') && h.includes('Part cleared · A$50.00 left · 58 days · MJ/1'), h);
+    assert.ok(h.includes('2026-10-02 · MJ/1 · Money in A$75.00') && h.includes('Part cleared · A$50.00 left · 58 days · MJ/1') && !h.includes('bank:'), h); /* 25 Dec: no note, the entry number; never the bank reference */
     assert.ok(h.includes('Money out A$30.00') && h.includes('Open · A$30.00 left · 55 days · MJ/2'), h);
     assert.ok(/Cleared · MJ\/4/.test(h) && !/Cleared · [^<]*days/.test(h), h);
   });

@@ -492,7 +492,7 @@
 
   /** ACC-499: { from, to } = first and last point with a value or a last-year line (null when none): blank months at either end are not drawn, a gap inside stays a tick */
   CBDraw.dataSpan = function (points) { var at = []; (points || []).forEach(function (point, i) { if (point.value != null || point.line != null) at.push(i); }); return at.length ? { from: at[0], to: at[at.length - 1] } : null; };
-  CBDraw.series = series;
+  CBDraw.series = series; CBDraw.seriesCaption = seriesCaption; /* the caption line: part of the chart's surface (OWNS) */
   CBDraw.seriesMount = seriesMount;
   CBDraw.seriesViews = VIEWS.slice();
   CBDraw.remembered = remembered;

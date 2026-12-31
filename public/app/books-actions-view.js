@@ -136,7 +136,7 @@
       function (failure) {
         if (failure.status === 401) throw failure;
         view.rows = [];
-        view.why = failure.message || words("Couldn't read the actions. Nothing was changed.");
+        view.why = (failure.status && failure.message) || words("Couldn't read the actions. Nothing was changed."); /* no status = the browser's own words, never shown */
       }
     );
   }
@@ -328,7 +328,7 @@
           function (failure) {
             if (failure.status && failure.status < 500) delete row.accept_key; /* an answer ends the attempt; a lost answer or a 5xx keeps the key for the retry of THIS press */
             if (failure.status === 401) throw failure;
-            if (noAnswer(failure)) done.unanswered.push(row);
+            if (noAnswer(failure)) done.unanswered.push(row); /* app/helpers.js, on both pages that draw this */
             else done.failed.push(kindWords(row) + ': ' + failure.message);
           }
         );
@@ -336,10 +336,6 @@
     }, Promise.resolve()).then(function () {
       return done;
     });
-  }
-  /** no answer (none came, a 5xx, or the first send still running): the action may be posted, so it is never counted as not posted */
-  function noAnswer(failure) {
-    return !failure.status || failure.status >= 500 || failure.code === 'IDEMPOTENCY_IN_PROGRESS';
   }
   /** each unanswered action is asked for by itself: posted only when the server says its state is accepted. Gone from the list is not enough (it may be sent back), and a failed read stays unknown */
   function settleUnanswered(done) {

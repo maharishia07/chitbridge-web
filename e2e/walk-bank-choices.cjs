@@ -64,7 +64,7 @@ function answer(S, route) {
   if (at === '/api/entities/me') return json(route, 200, { entity: { display_name: 'Sample Couriers', currency_code: 'AUD', ledger_on: true } });
   if (at === '/api/books/health') return json(route, 200, Object.assign(books.health(), { currency: 'AUD', year: { fiscal_year: '2026-27', from: '2026-07-01', start_month: 7 }, country: books.csStatus('AU', 'Australia') }));
   if (at === '/api/books/todo') return json(route, 200, []);
-  if (at === '/api/books/accounts') return json(route, 200, { accounts: CHART });
+  if (at === '/api/books/accounts') return json(route, 200, { can_rename: false, accounts: CHART });
   if (at === '/api/books/dues') return json(route, 200, books.dues([]));
   if (at === '/api/books/bank/log') return json(route, 200, { currency: 'AUD', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: S.signed, posted: [], exceptions: [] });
   if (at === '/api/books/bank/rail') return json(route, 200, { currency: 'AUD', from: url.searchParams.get('from'), to: url.searchParams.get('to'), me: 'Sample Couriers', books: { parties: [], open_items: [], card_sales: [] }, rail_chits: [], parties: [], may: { ask: { ok: true } } });
@@ -233,7 +233,7 @@ function answer(S, route) {
     await at.waitForTimeout(5000);
     ok(work.posts.length === 1 && work.posts[0].at === '/api/books/events' && right(work.posts[0].body, '2026-09-07'), 'Add from the card: one request, 12.00 of 7 Sep to Bank charges (saw ' + said(work.posts) + ')');
     ok((await lineOf('CAR WASH NORTH').count()) === 0 && await choices(at) === 'To answer (5) / For later (0) / Answered (3)', 'the line leaves To answer and the count is one less (saw ' + await choices(at) + ')');
-    const under = await at.evaluate(() => { const c = document.querySelectorAll('.bfl-card-row'); return c.length === 1 ? c[0].previousElementSibling.textContent : String(c.length) + ' cards'; });
+    const under = await at.evaluate(() => { const c = document.querySelectorAll('.bfl-card-row'); return c.length === 1 ? c[0].closest('.cbl-next').previousElementSibling.textContent :String(c.length) + ' cards'; });
     ok(/PUMP HOUSE/.test(under), 'the next line\'s card is open (saw ' + flat(under).slice(0, 80) + ')');
     await at.screenshot({ path: path.join(SHOTS, 'bank-choices-8-added-1366.png') });
     await pick('PUMP HOUSE');

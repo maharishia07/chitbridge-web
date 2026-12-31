@@ -3,8 +3,9 @@
  *
  * OWNS      reading every <script type="cb-late" src> tag of the page (written where it used to be a plain tag, so the order and the
  *           comment stay readable) · fetching them all at once after the page's load event and running them in the written order
- *           (a script inserted with async=false) · ready(group) = a promise that settles when that group's last script has run
- *           · file(name, global) = the one loader for a single file fetched on a press or beside a page: once, and a failure rejects
+ *           (a script inserted with async=false) · ready(group) = a promise that settles when that group's last script has run ·
+ *           whenLoaded(group) = the same answer, without starting before the load event · file(name, global) = the one loader for a single
+ *           file fetched on a press or beside a page: once, and a failure rejects
  * CALLED BY accounts.html and finance.html (loaded before the first late tag) · the views of those pages and chit-sheet.js open() wait on ready()
  * FLOW      load event → start() → one <script async=false> per tag → each tag's data-late-group resolves its group → ready(group) resolves
  * OWNER     cb-speed
@@ -75,6 +76,7 @@
 
   /** ready(group) → a promise for that group's scripts having run; ready() → all of them. A screen waits on it, never past a failed script silently. */
   function ready(name) {
+    if (!started && root.document.readyState === 'loading') return begun.then(function () { return ready(name); }); /* asked while the page is still being read: the tags further down are not there yet, and a group counted without them never resolves */
     start();
     if (!name) return allDone;
     return groupOf(name).promise;
@@ -112,9 +114,24 @@
     });
   }
 
-  root.CBLate = { start: start, ready: ready, isReady: isReady, file: file };
-  if (root.document.readyState === 'complete') root.setTimeout(start, 0);
-  else root.addEventListener('load', function () {
-    root.setTimeout(start, 0);
+  /* the one moment the late scripts begin: the turn after the page's load event */
+  var begun = new root.Promise(function (resolve) {
+    function go() {
+      root.setTimeout(function () {
+        start();
+        resolve();
+      }, 0);
+    }
+    if (root.document.readyState === 'complete') go();
+    else root.addEventListener('load', go);
   });
+
+  /** whenLoaded(group) → ready(group)'s answer, waited for without starting anything early: for what may be painted again later */
+  function whenLoaded(name) {
+    return begun.then(function () {
+      return ready(name);
+    });
+  }
+
+  root.CBLate = { start: start, ready: ready, whenLoaded: whenLoaded, isReady: isReady, file: file };
 })(typeof window !== 'undefined' ? window : globalThis);

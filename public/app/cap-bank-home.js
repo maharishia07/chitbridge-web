@@ -194,10 +194,12 @@ function bankHomeReopen(btn) {
     hint: 'Needed to correct this month',
     yes: 'Re-open sign-off',
     caution: tx('The month is not signed off until you sign it again. The old sign-off and your reason stay in the history. A month with a difference cannot be signed again with that difference.'),
+    /** open the signed month again with the reason, then draw what changed */
     go: (reason) => bkOnce('bank-reopen-' + signoffSeq, btn, async () => {
       try {
         await api('booksBankReopen', { params: { seq: signoffSeq }, body: { account: String(account.code), reason } });
         await bankHomeSigned();
+        if (typeof bankStoreState !== 'undefined' && bankStoreState.view) BANK_PAGE.rec = await bankStoreLoad(bankStoreState.view); /* step 4 says "signed" from the month's own record: read it again too */
         bankStmtPaint();
         peOk('bks_out', bkhE(txf('{m} is open again. Reason kept.', { m: bkhMonthLong(month) })));
       } catch (failure) {
@@ -222,6 +224,7 @@ function bkhGapOf(account, month) {
   if (bkhBeforeBooks(month) || bkhBeforeAccount(account, month)) return 'before';
   return bkhNotAsked(account) ? 'not_asked' : bkhGapState(month);
 }
+/** a month with no file, by the calendar: not begun, running, or past and missing */
 function bkhGapState(month) {
   const now = bkhThisMonth();
   return month > now ? 'future' : month === now ? 'current' : 'missing';
@@ -248,6 +251,7 @@ function bkhTally(data, accounts) {
   return out;
 }
 const bankHomeMayAdd = () => typeof bkbMayAct === 'function' && bkbMayAct();
+/** another financial year picked: the statements list read afresh for it */
 function bankHomePickFy(fy) {
   BKST.fy = fy;
   return bankStmtLoad({ fresh: true });
@@ -270,6 +274,7 @@ function bankHomeLapsed(data, account, month) {
 }
 /** FW3-02: only the months that are DUE count, the same rule as the total (bkhMonthsDue), so "n of m" can never pass m: a month in progress that is signed early is shown Signed but is not counted yet */
 const bkhDueHere = (month, account) => month < bkhThisMonth() && !bkhBeforeBooks(month) && !bkhBeforeAccount(account, month);
+/** of the months that are due, how many are held signed off, and how many have lapsed since */
 function bkhHeldCount(data, account) {
   const due = { ...data, months: data.months.filter((month) => bkhDueHere(month, account)) };
   const t = bkhTally(due, [account]);
@@ -378,6 +383,7 @@ function bankHomeEnter() {
     BANK_HOME.noPush = false; /* the browser's Forward brought us here: the entry is in the history already */
     return;
   }
+  if (typeof bnoAt === 'function' && bnoAt()) return; /* #bank-one keeps its address */
   const month = bkhMonthOf();
   try {
     history.pushState({ bk: 1 }, '', '#bank/' + encodeURIComponent(BANK_PAGE.acct) + (month ? '/' + month : ''));
@@ -407,7 +413,7 @@ function bankHomeShow() {
   BANK_PAGE.view = 'home';
   BANK_PAGE.month = '';
   try {
-    if (/^#\/?bank\//.test(location.hash) && !(typeof BANK_HUB !== 'undefined' && BANK_HUB.acct)) history.replaceState(null, '', '#bank'); /* an account page keeps its own address */
+    if (bankAddress().inside && !(typeof BANK_HUB !== 'undefined' && BANK_HUB.acct)) history.replaceState(null, '', '#bank'); /* an account page keeps its own address */
   } catch (failure) {
     bkQuiet('bank-home-history', failure);
   }
@@ -436,18 +442,18 @@ function bkhShowing(code, month) {
 }
 /** the browser's Back and Forward: #bank is the home, #bank/<code>/<YYYY-MM> is that statement's lines */
 function bankHomeRoute() {
-  const hash = (location.hash || '').replace(/^#\/?/, '#'); /* R7-13: '#/bank/…' (the form the firm and auditor doors write, auditAddressOf) and '#bank/…' are ONE address, as the page's own router reads them */
-  if (!/^#\/?bank(\/|$)/.test(hash) || !bkbEl('bk_stmts')) return;
-  const route = /^#\/?bank\/([^/]+)\/(\d{4}-\d{2})$/.exec(hash);
+  const at = bankAddress(); /* both forms of the address, as the page's own router reads them */
+  if (!at.top || !bkbEl('bk_stmts')) return;
+  const route = at.lines;
   if (!route) return BANK_PAGE.view === 'lines' ? bankHomeShow() : undefined;
-  const code = decodeURIComponent(route[1]);
-  if (bkhShowing(code, route[2])) return;
+  const code = decodeURIComponent(route.code);
+  if (bkhShowing(code, route.month)) return;
   const account = bkhAccountByCode(code),
-    cell = account ? bkhCellOf(account, route[2]) : null;
+    cell = account ? bkhCellOf(account, route.month) : null;
   if (cell && !cell.missing) {
     BANK_PAGE.view = 'home'; /* the entry is already in the history: bankHomeEnter pushes none */
     BANK_HOME.noPush = true;
-    return bankHomeOpen(account, route[2]);
+    return bankHomeOpen(account, route.month);
   }
   bankHomeShow();
 }

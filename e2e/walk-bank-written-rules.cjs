@@ -14,6 +14,7 @@
 const W = require('./lib/walk.cjs');
 const C = require('./lib/contract.cjs');
 const books = require('./lib/books-api.cjs');
+const F = require('./lib/rule-form.cjs');
 const J = C.json;
 
 const CSV = ['Account No: 50100123456789', 'Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance',
@@ -90,7 +91,7 @@ const walk = async (w) => {
     return { ok: /sms|alert/.test(words), saw: 'words "' + words + '"' };
   });
   await w.step('R1b', 'the account list: ledger numbers as the page writes them, in number order under each kind; the tax kind is asked, registered or not', async () => {
-    const groups = await page.evaluate(() => [...document.querySelectorAll('[data-testid="bkw-post"] optgroup')].map((g) => [g.label, [...g.children].map((o) => o.textContent)]));
+    const groups = await F.groups(page, 'bkw_post');
     const listed = groups.reduce((list, group) => list.concat(group[1]), []);
     const inOrder = groups.every((group) => { const numbers = group[1].map((text) => (text.match(/^(\d+) · /) || [])[1]).filter(Boolean).map(Number); return numbers.every((n, i) => !i || numbers[i - 1] <= n); });
     const ok = listed.includes('6090 · Bank charges') && inOrder && (await has(page, '[data-testid="bkw-tax"]'));
@@ -98,10 +99,12 @@ const walk = async (w) => {
   });
   await w.step('R2','saving sends ONE rule with its conditions and answer, and no entry', async () => {
     await page.fill('[data-testid="bkw-value1"]', 'sms alert');
-    const choice = await page.locator('[data-testid="bkw-post"] option', { hasText: 'Bank charges' }).first().getAttribute('value');
-    await page.selectOption('[data-testid="bkw-post"]', choice);
-    if (await has(page, '[data-testid="bkw-tax"]')) await page.selectOption('[data-testid="bkw-tax"]', { index: 1 });
+    await F.pick(page, 'bkw_post', { text: 'Bank charges' });
+    if (await has(page, '[data-testid="bkw-tax"]')) await F.pick(page, 'bkw_tax', { at: 0 });
     await page.click('[data-testid="bkw-save"]');
+    /* wait for the thing itself: the send, then the lines read again with it (a quiet browser is not yet a sent rule on a slow machine) */
+    for (let turn = 0; turn < 150 && !S.sent.length; turn++) await page.waitForTimeout(100);
+    await page.waitForFunction(() => (BANK_PAGE.rows || []).some((row) => /your rule/.test((row.sugg && row.sugg.why) || '')), null, { timeout: 15000 }).catch(() => {});
     await settle(page);
     const rule = ((S.sent[0] || {}).conditions || [])[0] || {};
     const ok = S.sent.length === 1 && rule.act === 'save' && rule.side === 'out' && rule.when.text.length === 1 && rule.when.text[0].value === 'sms alert' && rule.answer.type === 'expense' && S.posted.length === 0;
@@ -139,7 +142,7 @@ const walk = async (w) => {
     await page.locator(RULE + ':visible').first().click({ timeout: 8000 });
     await page.waitForSelector('[data-testid="bkw-window"]', { timeout: 8000 });
     const sent = S.sent.length;
-    await page.selectOption('[data-testid="bkw-post"]', { label: '6090 · Bank charges' });
+    await F.pick(page, 'bkw_post', { text: '6090 · Bank charges' });
     await page.click('[data-testid="bkw-save"]');
     await settle(page);
     return { ok: (await has(page, '[data-testid="bkw-tax"]')) && S.sent.length === sent, saw: 'rules sent ' + (S.sent.length - sent) };
@@ -225,7 +228,9 @@ const walk = async (w) => {
     const openAmount = async () => {
       await page.goto(w.base + '/accounts.html#bankrules');
       await page.reload();
-      await page.click('[data-testid="bkp-post-on"]', { timeout: 20000 });
+      await page.click('[data-testid="bkp-row"] td', { timeout: 20000 }); /* 29 Dec: the press to post by itself stands in the rule's own form, beside the list */
+      await page.click('[data-testid="bkp-change"]', { timeout: 8000 });
+      await page.click('[data-testid="bkp-post-on"]', { timeout: 8000 });
       await page.waitForSelector('[data-testid="bkp-post-limit"]', { timeout: 8000 });
     };
     await openAmount();

@@ -32,10 +32,9 @@ function bswHtml(account, month, esc) {
 /** the Suspense refusal: remembered for the Months row, and painted where the press was made (any tab) as a persistent alert with the register code (FW6-09 b). True only when it has said it; every other failure, or a page without the place, is for the press to say */
 function bswFailed(account, periodTo, failure) {
   if (!bswRemember(account, periodTo, failure)) return false;
-  if (typeof bsuStale === 'function') bsuStale();
   const slot = typeof document !== 'undefined' && document.getElementById('bks_out');
   if (!slot) return false;
-  slot.innerHTML = '<div class="bsw-err" role="alert" data-testid="bank-signoff-refused" data-cb-error-code="' + esc(failure.code) + '"><b>' + esc(tx('This month was not signed off.')) + '</b> ' + esc(String(failure.message || '')) + ' <button type="button" data-cbsid="BKS014-C01" class="bks-btn" data-testid="bank-signoff-see-parked" onclick="bsuOpen()">' + esc(tx('See what is parked')) + '</button></div>';
+  slot.innerHTML = '<div class="bsw-err" role="alert" data-testid="bank-signoff-refused" data-cb-error-code="' + esc(failure.code) + '"><b>' + esc(CBBankWords.say('notSignedOff')) + '</b> ' + esc(String(failure.message || '')) + '</div>';
   return true;
 }
 if (typeof module !== 'undefined') module.exports = { bswRemember, bswForget, bswWhy, bswHtml, bswFailed };

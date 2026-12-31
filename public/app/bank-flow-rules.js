@@ -1,6 +1,6 @@
 /* app/bank-flow-rules.js — written rules on the Bank flow's step 2 (requirement 10, 27 Dec 2026): a line a rule answered says so, and an opened answer card offers "Make a rule".
  * OWNS      bflRuleParts (the two pieces one line may carry) · bflRuleOpen (the press) · bflRulesRedraw (the proposals made again after a rule changed) · bflRulesUnread (the rules were not read: said, with Try again)
- * CALLED BY bank-flow-pick.js (bflLineHtml) · cap-bank-written-rules.js (bkwSend, after the book took a change); walk e2e/walk-bank-flow-rules-live.cjs
+ * CALLED BY bank-flow-pick.js (bflLineParts) · cap-bank-written-rules.js (bkwSend, after the book took a change); walk e2e/walk-bank-flow-rules-live.cjs
  * FLOW      Answer -> the card -> Make a rule -> cap-bank-written-rules (the form) -> saved -> the card closes, the sheet's proposals are made again, the same line shows its account and "your rule"
  * ⭐ NOTHING IS WORKED OUT OR POSTED HERE: whether a rule fits is the engine's word (the line's own why). Without the server's switch, or for a seat that may not write, neither piece is drawn.
  * ID        BKS021

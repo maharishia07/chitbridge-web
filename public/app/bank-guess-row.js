@@ -31,7 +31,7 @@ function bgrNextKey(after) {
 /** open this line in its row, or close it when it is the open one; the page paints again and the card is mounted */
 function bgrToggle(key) {
   if (!key || !bgrSheet().ctl) return;
-  BANK_ROW.key = BANK_ROW.key === key ? '' : key;
+  BANK_ROW.key = BANK_ROW.key === key ? '' : key; BANK_ROW.self = false;
   bgrSheet().ctl.only(BANK_ROW.key);
   bankStmtPaint();
 }
@@ -39,7 +39,7 @@ function bgrToggle(key) {
 function bgrOpenFirst() {
   if (BANK_ROW.key || !bgrSheet().ctl || (typeof bwnListOnly === 'function' && bwnListOnly())) return; /* switch bankwin: no row is opened under the list of groups */
   const first = bgrNextKey('');
-  if (first) bgrToggle(first);
+  if (first) { bgrToggle(first); BANK_ROW.self = true; } /* step 2 opened it, the person has not pressed it yet */
 }
 /** after the page is drawn: mount the answer card under the open row (the row is gone when the line was added or the tab changed: then nothing is open) */
 function bgrMount() {
@@ -63,8 +63,15 @@ function bgrAddButton(addButton, choosing) {
   addButton.disabled = choosing || !bgrSheet().ctl.readyCount() || !!bgrSheet().posting || !!blocker;
   addButton.title = blocker ? blocker.words : '';
 }
+/** an answer chosen on the card and not yet added is work in hand: the menu, Back and reload ask first (the one unsaved question, as the ticks do) */
+function bgrHeld() {
+  if (typeof CBUnsaved === 'undefined') return;
+  BANK_ROW.typed = BANK_ROW.key;
+  CBUnsaved.form({ key: 'bank-line-card', dirty: () => typeof BK !== 'undefined' && BK.tab === 'bank' && !!BANK_ROW.key && BANK_ROW.typed === BANK_ROW.key, discard: () => { BANK_ROW.typed = ''; } });
+}
 /** an answer changed on the open row: the page follows the pairs, the card is painted again */
 function bgrChanged() {
+  bgrHeld();
   if (typeof bkshPageFollows === 'function') bkshPageFollows();
   bgrCard();
 }
@@ -84,11 +91,12 @@ async function bgrAdd() {
   try {
     const done = await bkshPostLine(key);
     if (bkshNothingSent(done)) return;
+    BANK_ROW.typed = '';
     await bkshAfterPost();
     await bghReadSettled(bhtAccount()); /* the reader paints in more than one step: the page is drawn again only after the last */
     bgrBackToPage();
     toast(bkshAddedWords(done));
-    BANK_ROW.key = done.failed ? key : bgrNextKey(key);
+    BANK_ROW.key = done.failed ? key : bgrNextKey(key); BANK_ROW.self = !done.failed; /* a next line opened by the page itself */
     bgrSheet().ctl.only(BANK_ROW.key);
   } catch (failure) {
     bkQuiet('bank-row-add', failure);

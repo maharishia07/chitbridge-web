@@ -28,7 +28,7 @@ function bkgAsk(id) {
   if (!rule || !BANK_RULES.mayShare) return false;
   const refusal = bkgCannot(rule);
   if (refusal) {
-    toast(refusal);
+    bkwSay(refusal);
     return false;
   }
   const words = bkgWords(rule);

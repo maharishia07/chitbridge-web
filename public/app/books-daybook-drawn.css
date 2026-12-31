@@ -1,0 +1,46 @@
+/* books-daybook-drawn.css — the drawn Day book (books-daybook-drawn.js): theme tokens only. The head row, the pencil, the tags and the entry inside the box are books-ledgers-drawn.css's;
+   the opened row's look is CBOpenBox's (open-box.js). */
+/* the page's frame is body.lg-on's (accounts-page.css, set by the page): .main does not scroll; here the table takes what is left */
+body.lg-on #bk_body:has(> .dbd) { display: flex; flex-direction: column }
+.dbd { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; margin: 8px 14px 10px }
+.dbd-figs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 38px; padding: 0 0 8px }
+.dbd-fig b { display: block; font-size: 26px; line-height: 1.15 }
+.dbd-fig span { font-size: 13px; color: var(--muted, #6f6450) }
+/* "1 without a receipt" stands as the third figure: the number large and red, the words under it, and it is pressed */
+#dbd_attn .attn-strip { display: flex; flex-wrap: wrap; gap: 4px 38px; border: 0; margin: 0; padding: 0; min-height: 0; background: none; font-size: 0 }
+#dbd_attn .attn-t { display: none }
+#bk_body .dbd #dbd_attn button.attn-chip { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-height: 0; border: 0; background: none; padding: 0; font-size: 13px; font-weight: 400; color: var(--muted, #6f6450); cursor: pointer }
+#dbd_attn button.attn-chip > span { display: none }
+#dbd_attn button.attn-chip > b { font-size: 26px; line-height: 1.15; color: var(--red, #8f3a12) }
+#dbd_attn .attn-list { font-size: 14px }
+.dbd-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; background: var(--card, #fffdf8); border: 1px solid var(--line, #e6dcc6); border-radius: 12px }
+.dbd-t { width: 100%; border-collapse: collapse; table-layout: fixed }
+.dbd-t th { position: sticky; top: 0; z-index: 2; background: var(--card, #fffdf8); text-align: start; font-size: 12.5px; color: var(--muted, #6f6450); border-bottom: 1px solid var(--line-3, #d8ccb0); padding: 4px 8px }
+.dbd-t th:first-child { width: 68px }
+.dbd-t th:nth-child(3), .dbd-t th:nth-child(4) { width: 24% }
+.dbd-t th.num { width: 100px; text-align: end }
+.dbd-w { display: flex; align-items: center; min-width: 0 }
+.dbd-t td { padding: 3px 8px; height: 33px; border-bottom: 1px solid var(--line-2, #efe6d3); overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.dbd-t td.num { text-align: end }
+.dbd-l { cursor: pointer }
+.dbd-t tbody tr.dbd-l:nth-of-type(even) { background: var(--zebra, color-mix(in srgb, var(--ink, #1D1B16) 9%, var(--card, #FFFFFF))) }
+.dbd-m td { color: var(--accent, #1f5f5b) }
+.dbd-t tr.cbo-row > td { height: auto; white-space: normal; cursor: auto }
+.dbd-find { flex: 0 1 220px; min-width: 110px }
+@media (max-width: 620px) {
+  .dbd { margin-inline: 6px }
+  .dbd-t th:nth-child(3), .dbd-t th:nth-child(4), .dbd-s { display: none }
+  .dbd-t th:first-child { width: 58px }
+  .dbd-t th.num { width: 84px }
+  .dbd-t td, .dbd-t th { padding-inline: 4px; font-size: 13px }
+  .dbd-fig b { font-size: 20px }
+  .dbd-find { width: 100% }
+}
+@media print {
+  .lgd-pen { display: none }
+  .dbd { display: block }
+  .dbd-body { overflow: visible }
+}
+/* the open entry's pencil stands at the right of the name, which gives the room: the amount stays whole and in line */
+.dbd-w [data-cbo-act] { margin-inline-start: auto; flex: none }
+.dbd-w .lgd-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis }

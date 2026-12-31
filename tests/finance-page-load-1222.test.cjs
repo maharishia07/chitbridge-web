@@ -148,6 +148,7 @@ load('finance-page.js');
   assert.strictEqual(log.frame.length, 2, 'signed out: the frame is drawn again for the signed-out avatar');
   box.signedOut();
   assert.ok($('screen').innerHTML.includes('You are signed out'));
+  box.cbSessionEndedWords = () => 'Your session ended. Please sign in again.'; /* core.js, which this stand does not load */
   box.go();
   assert.ok($('screen').innerHTML.includes('Your session ended. Please sign in again.'), 'a 401 reaches the sign-in card');
   const gen = box.FIN.gen;

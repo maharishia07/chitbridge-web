@@ -1,0 +1,39 @@
+/* app/books-page-top.css — the one top of a list page (CBPageTop, BKS053) and its list. Theme tokens only. */
+body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4px }
+@media (min-width: 901px) { .main:has(#bk_body .cbpt) { overflow: hidden } body:has(#bk_body .cbpt) .titlebar h1 { font-size: 24px } }
+.cbpt { display: flex; flex-direction: column; min-height: 0 }
+.cbpt-figs { display: flex; flex-wrap: wrap; gap: 6px; flex: none; margin: 0 0 8px }
+#bk_body .cbpt-fig { display: flex; flex-direction: column; align-items: flex-start; height: auto; min-height: 0; padding: 4px 14px 6px; border: 1px solid transparent; border-radius: 10px; background: none; color: inherit; font-weight: 400; cursor: pointer }
+#bk_body .cbpt-fig b { font-size: 21px; line-height: 1.2; font-variant-numeric: tabular-nums }
+#bk_body .cbpt-fig span { font-size: 13px; color: var(--grey) }
+#bk_body .cbpt-fig.on { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: color-mix(in srgb, var(--accent) 24%, transparent) }
+.cbpt-main { flex: 1; display: flex; gap: 14px; min-height: 0 }
+.cbpt-list { flex: 1; min-width: 0; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px }
+.cbpt-side { width: 500px; max-width: 60%; flex: none; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 8px 12px 0; font-size: 14px }
+.cbpt-side[hidden] { display: none }
+.cbpt-tb { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 15px }
+.cbpt-tb th { position: sticky; top: 0; z-index: 1; background: var(--card); text-align: start; font-size: 13px; font-weight: 600; color: var(--grey); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap }
+.cbpt-tb td { padding: 8px 12px; vertical-align: middle }
+.cbpt-tb .r { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap }
+.cbpt-tb tr.cbpt-r { cursor: pointer }
+.cbpt-tb tr.cbpt-r.z > td { background: var(--zebra, color-mix(in srgb, var(--ink, #1D1B16) 9%, var(--card, #FFFFFF))) }
+.cbpt-tb tr.off > td { color: var(--grey) }
+.cbpt-soft { color: var(--grey) }
+.cbpt-good { color: var(--ok, #1f7a4d); font-weight: 600 }
+.cbpt-warn { color: var(--amber, #9a5b00); font-weight: 600 }
+.cbpt-act { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px }
+.cbpt-gwt p { margin: 0 0 4px; display: flex; gap: 6px }
+.cbpt-gwt p > b { flex: none; min-width: 58px }
+.cbpt-two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 28px }
+.cbpt-two h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--grey) }
+@media (max-width: 900px) { .cbpt-main { flex-direction: column } .cbpt-side { width: auto; max-width: none; order: -1 } .cbpt-list { overflow: visible } .cbpt-two { grid-template-columns: 1fr } }
+/* the form open beside the list: two columns and the switch are enough */
+.cbpt-main:has(> .cbpt-side:not([hidden])) .cbpt-tb { table-layout: fixed; font-size: 14px }
+.cbpt-main:has(> .cbpt-side:not([hidden])) .cbpt-tb :is(td, th):nth-child(3) { display: none }
+.cbpt-main:has(> .cbpt-side:not([hidden])) .cbpt-tb td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.lgd-head .act[hidden] { display: none }
+.cbpt-notes { padding: 6px 12px 0; font-size: 13px }
+.cbpt-notes p { margin: 0 }
+.cbpt-tb :is(td, th):first-child { white-space: nowrap }
+.cbpt-sort { font-style: normal; margin-inline-start: 4px; opacity: .45 }
+.cbpt-sort.on { opacity: 1 }

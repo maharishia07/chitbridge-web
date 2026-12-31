@@ -177,6 +177,7 @@ function world(o) {
   same([log.signin[0].surface, log.signin[0].need, log.signin[0].apiBase], ['crm', 'person', 'https://api.test']);
   box.signedOut('');
   assert.ok(!$('screen').innerHTML.includes('<h2>'), 'no reason: no heading');
+  box.cbSessionEndedWords = () => 'Your session ended. Please sign in again.'; /* core.js, which this stand does not load */
   box.go();
   assert.ok($('screen').innerHTML.includes('Your session ended.'));
   const btn = { attrs: { 'data-i': '0' }, disabled: false, textContent: '', getAttribute(k) { return this.attrs[k]; } };

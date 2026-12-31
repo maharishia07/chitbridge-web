@@ -154,8 +154,8 @@ async function rowButtons(page, tag, clients) {
 async function otherViews(page, tag) {
   await page.locator('[data-testid="nw-view"]').selectOption('all');
   ok(await page.waitForSelector('[data-testid="nw-stores"]', { timeout: 10000 }).then(() => true, () => false), tag + ' · All clients is the list as before');
-  await page.locator('[data-testid="nw-view"]').selectOption('admin');
-  ok(await page.waitForSelector('[data-testid="firmbank-back"]', { timeout: 25000 }).then(() => true, () => false), tag + ' · Client admin opens the work list, not the bank view');
+  await page.locator('[data-testid="nw-view"]').selectOption('work');
+  ok(await page.waitForSelector('[data-testid="practice-list"]', { timeout: 25000 }).then(() => true, () => false), tag + ' · Client work opens the client list here');
 }
 
 async function look(browser, web, clients, width) {

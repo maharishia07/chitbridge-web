@@ -116,7 +116,7 @@
       if (!pack) return { expense: [], income: [], taxKinds: [] };
       var entry = root.CBBankEntry, dayText = typeof bkToday === 'function' ? bkToday() : root.CBShopTime ? root.CBShopTime.today() : new Date().toISOString().slice(0, 10); /* utc-ok: only when the shop clock is not loaded */
       var listed = entry && typeof entry.taxKinds === 'function' ? entry.taxKinds(pack, dayText) : []; /* FIN-new-1 + W-67: the engine's ONE list (a rated pack adds its dated rates); an engine without it offers none (the sheet says so), never the pack's zero kinds alone: that list had no taxable kind for India */
-      return { expense: (pack.expense_classes || []).concat(ownLedgersOf(cfg, 'expense')), income: (pack.income_classes || []).concat(ownLedgersOf(cfg, 'income')), taxKinds: listed.map(function (one) { return { id: one.id, name: one.name }; }) };
+      return { expense: (pack.expense_classes || []).concat(ownLedgersOf(cfg, 'expense')), income: (pack.income_classes || []).concat(ownLedgersOf(cfg, 'income')), taxKinds: listed.map(function (one) { return { id: one.id, name: one.name, rate: one.rate }; }) };
     }
     /** `picked` (optional): the value shown selected; the owner still presses the button, nothing is answered by it */
     function optionsOf(list, valueOf, nameOf, picked) {
@@ -287,7 +287,7 @@
     var cfg = ctx.cfg, escapeHtml = ctx.escapeHtml, dataKey = ctx.dataKey, chartOf = ctx.chartOf, optionsOf = ctx.optionsOf;
     /** the savings (or other own) account a transfer goes to does not exist yet: its name and one press make it, then the line is answered with it */
     function addOwnBox(key) {
-      return '<input data-cbsid="BKS017-I03" class="bd-inp" type="text" maxlength="60" data-testid="bd-addown-name" aria-label="Name of a new savings account" placeholder="+ add a savings account: name" data-act="addownname" data-key="' + key + '"> <button data-cbsid="BKS017-B20" type="button" class="bd-btn" data-testid="bd-addown" data-act="addown" data-key="' + key + '">Add it</button> <button data-cbsid="BKS017-B47" type="button" class="bd-btn bd-link" data-testid="bd-addown-cancel" data-act="flowmore" data-key="' + key + '">Back</button> ';
+      return '<input data-cbsid="BKS017-I03" class="bd-inp" type="text" maxlength="60" data-testid="bd-addown-name" aria-label="' + CBBankWords.say('newSavings') + '" placeholder="+ add a savings account: name" data-act="addownname" data-key="' + key + '"> <button data-cbsid="BKS017-B20" type="button" class="bd-btn" data-testid="bd-addown" data-act="addown" data-key="' + key + '">Add it</button> <button data-cbsid="BKS017-B47" type="button" class="bd-btn bd-link" data-testid="bd-addown-cancel" data-act="flowmore" data-key="' + key + '">Back</button> ';
     }
     /** a choice that asks WHICH of several accounts: its list sits right under it (the one rule, shared by the buttons and the flow's cards) */
     function choiceNeedsPick(choice) { return choice.id === 'sales_return' || (choice.ask === 'account' && choice.accounts.length > 1); } /* a refund asks which customer first */

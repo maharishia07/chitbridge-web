@@ -12,13 +12,13 @@
 /* ── which view, and its chrome ── */
 /** the PAGE the address names: the first segment of the # (`#bank/B-1100/2026-03` is the Bank page; the rest belongs to that page, cap-bank-home.js bankHomeRoute reads it) */
 /* row 23: the return is known by its own name (#bas, #gst, #vat) as well as by the menu's key: one alias list, read by every reader of the address */
-const HASH_ALIAS = { bas: 'gstclose', gst: 'gstclose', vat: 'gstclose' };
+const HASH_ALIAS = { 'bank-one': 'bank', 'bank-old': 'bank', bas: 'gstclose', gst: 'gstclose', vat: 'gstclose' };
 const hashPageOf = () => { const page = (location.hash || '').replace(/^#\/?/, '').split('/')[0]; return HASH_ALIAS[page] || page; };
 let chromeSeen = false;
 let FRESH_LEDGER = false; /* W-10: set by a successful Switch on — the next start() reads the server, not the avatar's cached ledger_on */
 /** true once the Bank page's own deep address has been used, so the menu's page name may replace it; a ledger's address (#ledgers/<code>) is left for the Ledgers view to read (UX-282) */
 function deepAddressSpent() {
-  return typeof BKH !== 'undefined' && BKH.deepDone && !/^#\/?ledgers\//.test(location.hash);
+  return typeof BKH !== 'undefined' && BKH.deepDone && !/^#\/?(ledgers|bank-one|bank-old)\//.test(location.hash);
 }
 /** the address follows the view, and the acting band names the screen (a failure here never stops the paint) */
 function chromeAddress(viewRow) {
@@ -75,16 +75,43 @@ function closeSheetOnMove(next) {
   if (chromeView && chromeView !== next) closeModal();
   chromeView = next;
 }
+/** pages with their own address and no menu entry of their own: [view, title, the menu entry marked while it is on show] */
+const OFF_MENU = [['bankmoves', 'Bank, money in and out', 'bank']];
+/** the row of a view this page knows, from the menu or beside it; undefined for an address that is no page */
+function pageRow(view) {
+  return MENU_VIEWS.find((item) => item[0] === view) || OFF_MENU.find((item) => item[0] === view);
+}
+/** the pack loads late (engine/tax.js): once it is in, the menu takes the shop's tax word (GST, VAT). Asked once a page, and never starts the late scripts itself */
+let taxWordAsked = false;
+function taxWordWhenPacked() {
+  if (taxWordAsked || window.CBRegulation || !window.CBLate || !window.CBLate.whenLoaded) return;
+  taxWordAsked = true;
+  window.CBLate.whenLoaded('tax').then((answer) => {
+    const on = document.querySelector('#nav .nav-btn.active');
+    if (!answer.failed.length && document.querySelector('#nav .nav-btn')) navPaint(on ? on.dataset.view : ''); /* only a menu that is there: a card (books off, another shop's work) has none and keeps none */
+  });
+}
+/** which menu entry is marked for a view: a view off the menu names the entry it belongs under */
+function viewMarked(activeNav) {
+  return (OFF_MENU.indexOf(activeNav) >= 0 && activeNav[2]) || activeNav[0];
+}
+/** the Ledgers view's marks on the page, on or off with the view */
+function chromeLedgers(on) {
+  document.body.classList.toggle('lg-on', on);
+  if (on) return lgNamesToggle(document.body.classList.contains('lg-names'));
+  document.body.classList.remove('lg-names');
+  document.body.classList.remove('lg-sel');
+}
 /** paint the page's chrome for a view: title, menu, address, and (W-55) close the sheet of the view it replaces */
 function chrome(view) {
-  const activeNav = MENU_VIEWS.find((item) => item[0] === view) || MENU_VIEWS[0];
+  const activeNav = pageRow(view) || MENU_VIEWS[0];
   closeSheetOnMove(activeNav[0]);
   if (window.CBScreenId) CBScreenId.here('accounts', activeNav[0]); /* SCREEN-ID: the view on show is the screen the chip names */
-  navPaint(activeNav[0]);
-  if (window.CBTaxReg) window.CBTaxReg.read().then(() => window.CBTaxReg.known() === false && navPaint(activeNav[0])); /* the one reader's answer arrives after the first paint: a not-registered shop's menu loses the return entry then */
-  document.body.classList.toggle('lg-on', activeNav[0] === 'ledgers');
-  if (activeNav[0] === 'ledgers') lgNamesToggle(document.body.classList.contains('lg-names')); else document.body.classList.remove('lg-names');
-  if (activeNav[0] !== 'ledgers') document.body.classList.remove('lg-sel');
+  const marked = viewMarked(activeNav);
+  navPaint(marked);
+  taxWordWhenPacked();
+  if (window.CBTaxReg) window.CBTaxReg.read().then(() => window.CBTaxReg.known() === false && navPaint(marked)); /* the one reader's answer arrives after the first paint: a not-registered shop's menu loses the return entry then */
+  chromeLedgers(activeNav[0] === 'ledgers');
   document.body.classList.remove('bk-on'); /* the Bank view sets it again while a statement's lines show (cap-bank.js bankLayout) */
   $('title').hidden = false;
   $('title_act').innerHTML = ''; /* a page that owns a title-row button draws it again after this */
@@ -123,7 +150,9 @@ BK.views = {
   gstclose: (b) => peGstView(b),
   yearclose: (b) => peYearView(b),
   bank: (b) => (CBBooksActing.hides('bank') ? CBBooksActing.hiddenView(b) : bankView(b)),
+  bankmoves: (b) => CBBankOver.paint(b) /* requirement 17: the bank's money by period (books-bank-over.js) */,
   bankrules: (b) => (CBBooksActing.hides('bankrules') ? CBBooksActing.hiddenView(b) : bkpView(b)),
+  banktransfers: (b) => (CBBooksActing.hides('banktransfers') ? CBBooksActing.hiddenView(b) : bxtView(b)),
   opening: (b) => obView(b),
   movein: (b) => miView(b),
   compare: (b) => cmpView(b),
@@ -134,7 +163,7 @@ BK.views = {
 };
 /* SPEED (batch 1128): the views whose code loads late (type="cb-late" tags above — period, bank, opening, move in, compare, rates, delegate, overview)
    wait for CBLate.ready() (the Bank views for the 'bank' group only: nothing they call is written after it) while their "Reading…" shows, then run exactly as before; a tap on another view meanwhile is not overwritten */
-['overview', 'risk', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'bank', 'bankrules', 'movein', 'compare', 'rates', 'delegate'].forEach((name) => {
+['overview', 'risk', 'closingstock', 'assets', 'accruals', 'gstclose', 'yearclose', 'bank', 'bankrules', 'banktransfers', 'movein', 'compare', 'rates', 'delegate'].forEach((name) => {
   const paint = BK.views[name];
   /** the view, painted once its late files are in; a file that did not load is said in the view */
   BK.views[name] = (body) => {
@@ -147,13 +176,18 @@ BK.views = {
     /** paints the view; after a wait for the late files, only if the person is still on it */
     const paintIfStill = () => (!later || (BK.tab === name && body.isConnected) ? paint(body) : undefined);
     try {
-      const drawn = later ? CBLate.ready(name === 'bank' || name === 'bankrules' ? 'bank' : undefined).then(paintIfStill) : paintIfStill();
+      const drawn = later ? viewLate(name, body, failed).then(paintIfStill) : paintIfStill();
       return drawn && drawn.catch ? drawn.catch(failed) : drawn;
     } catch (failure) {
       failed(failure);
     }
   };
 });
+/** waits for the late files a view needs; never "Reading…" for good: after 30 s the Bank's card offers Try again */
+function viewLate(name, body, failed) {
+  if (name === 'bank') setTimeout(() => { if (BK.tab === name && body.isConnected && !CBLate.isReady()) failed(new Error('the bank files were not read')); }, 30000);
+  return CBLate.ready(name === 'bank' || name === 'bankrules' || name === 'banktransfers' ? 'bank' : undefined);
+}
 /** the words of a view as its menu entry says them */
 function viewTitle(name) {
   const entry = (typeof MENU_VIEWS !== 'undefined' ? MENU_VIEWS : []).find((item) => item[0] === name);
@@ -187,7 +221,7 @@ function accessView(host) {
 } /* the Ledgers view is cap-books.js's own: the folder tree + the Task table */
 function show(view) {
   if (!ON) {
-    chrome(MENU_VIEWS.some((item) => item[0] === view) ? view : 'todo');
+    chrome(pageRow(view) ? view : 'todo');
     return;
   } /* the frame is up before the Ledger has answered: a tap on the menu is remembered (the hash) and opened when it does */
   $('content').innerHTML = '<div id="bk_body" data-testid="bk-body"></div>';
@@ -246,6 +280,7 @@ function saySoonAfterUpdate() {
 function todoGo(i) {
   const todoItem = ACCOUNTS_PAGE.todo && ACCOUNTS_PAGE.todo[i];
   if (!todoItem || (todoItem.kind === 'entries_to_ok' && CBBooksHeldOk.showFirst())) return; /* walk P2 row 24: the button lands ON the waiting entry (focus on its Accept), not on the whole Day book */
+  if (todoItem.kind === 'suspense') return bkSuspenseOpen(); /* the Suspense ledger's own list */
   const screen = TODO_KIND_SCREEN[todoItem.kind] || (todoItem.action || {}).screen;
   if (TODO_HOME[screen]) {
     navTo(TODO_HOME[screen]);
@@ -318,10 +353,12 @@ async function accTodo(body) {
   }
 }
 
+/* a column head's words for a card: a second part set on its own line in the head ("Lodged 21 Oct 2025") keeps its own line */
+const headWords = (head) => Array.from(head.childNodes || [head]).map((part) => (part.nodeName === 'DIV' ? '\n' : '') + part.textContent).join('').trim();
 /* a table becomes one card per row on a phone: each cell is named by its column head (SYSTEM rule 8) */
 function cardLabels(root) {
   root.querySelectorAll('table.bktab').forEach((item) => {
-    const heads = Array.from(item.querySelectorAll('thead th')).map((node) => node.textContent.trim());
+    const heads = Array.from(item.querySelectorAll('thead th')).map(headWords);
     item.querySelectorAll('tbody tr, tfoot tr').forEach((tr) => {
       let col = 0;
       Array.from(tr.children).forEach((td) => {

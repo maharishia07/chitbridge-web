@@ -28,7 +28,8 @@ function grab(src, name) {
   const shell = read('app/accounts-shell.js');
   const ctx = { String, tx: (w) => w, isKeptKeyWords: () => false };
   vm.createContext(ctx);
-  vm.runInContext(grab(shell, 'actWords') + grab(shell, 'refusalWords') + '\nthis.actWords = actWords;', ctx);
+  const oneLine = (name) => new RegExp('const ' + name + ' = .*').exec(shell)[0] + '\n'; /* actWords' two questions are its own one-line helpers */
+  vm.runInContext(grab(shell, 'actWords') + grab(shell, 'refusalWords') + '\n' + oneLine('failureText') + oneLine('sendUnknown') + 'this.actWords = actWords;', ctx);
   const say = (message, status) => ctx.actWords({ message, status }, 'That did not go through');
   ok(say('Name your country first: open Country setup.', 422) === 'Name your country first: open Country setup.', '8 · a 422 shows the server words');
   ok(say('That customer is not in this shop.', 404) === 'That customer is not in this shop.', '8 · a 404 with the server words shows them');

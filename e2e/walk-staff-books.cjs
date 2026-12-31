@@ -86,11 +86,18 @@ const VIEWS = [['tb', 'Trial balance'], ['pl', 'Profit and loss'], ['bs', 'Balan
         await shot(page, 'daybook', tag);
         /* FW-08: at 390 the rail is closed behind the one Menu button: open it when the entry is hidden, then tap */
         const tap = async (sel) => { const b = page.locator(sel).first(); if (!(await b.isVisible().catch(() => false))) { await page.locator('#toggleNav').first().click({ timeout: 5000 }).catch(() => {}); await page.waitForTimeout(250); } await b.click({ timeout: 8000 }).catch(() => {}); };
+        /* 29 Dec, the short menu: Month lock and Year close are opened from Period end, for the owner and for staff alike */
+        const openView = async (id) => {
+          if (id !== 'lock' && id !== 'yearclose') return tap('[data-testid="acc-nav-' + id + '"]');
+          await tap('[data-testid="acc-nav-periodend"]');
+          await page.locator('[data-testid="pe-open-' + id + '"]').waitFor({ timeout: 8000 }).catch(() => {});
+          await tap('[data-testid="pe-open-' + id + '"]');
+        };
         for (const [id, name] of VIEWS) {
-          const button = page.locator('[data-testid="acc-nav-' + id + '"]');
+          const button = page.locator('[data-testid="acc-nav-' + (id === 'yearclose' ? 'periodend' : id) + '"]');
           await button.first().waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});   /* wait for the thing itself (a slow runner draws the menu late); a button that never comes still fails below */
-          if (!(await button.count())) { ok(false, tag + ': ' + name + ' is in the menu'); continue; }
-          await tap('[data-testid="acc-nav-' + id + '"]');
+          if (!(await button.count())) { ok(false, tag + ': ' + name + ' is in the menu or in Period end'); continue; }
+          await openView(id);
           await page.waitForTimeout(900);
           const state = await page.evaluate(() => { const host = document.getElementById('screen') || document.body; const e = host.querySelector('.empty'); return { empty: e ? e.innerText : '', text: host.innerText, blank: host.innerText.trim().length < 20 }; });
           if (seat === 'staff') {
@@ -102,7 +109,7 @@ const VIEWS = [['tb', 'Trial balance'], ['pl', 'Profit and loss'], ['bs', 'Balan
           await shot(page, id, tag);
         }
         /* Month lock: open for both; the staff seat has no figures */
-        await tap('[data-testid="acc-nav-lock"]');
+        await openView('lock');
         await page.waitForTimeout(900);
         const lock = await page.evaluate(() => { const host = document.getElementById('screen') || document.body; return { rows: host.querySelectorAll('[data-testid="lk_rows"] tr').length, sales: Array.from(host.querySelectorAll('.lk-sales')).map((e) => e.innerText.trim()), text: host.innerText }; });
         ok(lock.rows > 0 && !/Could not be read|OWNER_ONLY/.test(lock.text), tag + ': Month lock lists the months (' + lock.rows + ' rows)');

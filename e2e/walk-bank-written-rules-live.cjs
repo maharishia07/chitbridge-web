@@ -12,6 +12,7 @@
  */
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
+const F = require('./lib/rule-form.cjs');
 const API = process.env.API || '', CODE = process.env.CODE, OWNER = process.env.OWNER;
 if (/railway|vercel/i.test(API)) throw new Error('STOP: production is never a target');
 if (!API || !CODE || !OWNER) throw new Error('API, CODE and OWNER are needed');
@@ -149,8 +150,8 @@ const suggestions = (page) => page.evaluate(() => (bulkSheet().ctl.view().items 
     await shot(page, '2-form-laptop');
     await page.fill(id('bkw-value1'), 'sms alert');
     await page.fill(id('bkw-value2'), '30.00');
-    await page.selectOption(id('bkw-post'), await page.locator(id('bkw-post') + ' option', { hasText: 'Bank charges' }).first().getAttribute('value'));
-    if (await has(page, id('bkw-tax'))) await page.selectOption(id('bkw-tax'), { index: 1 });
+    await F.pick(page, 'bkw_post', { text: 'Bank charges' });
+    if (await has(page, id('bkw-tax'))) await F.pick(page, 'bkw_tax', { at: 0 });
     await shot(page, '3-form-filled-laptop');
     await page.click(id('bkw-save'));
     await page.waitForSelector(id('bkw-window'), { state: 'detached', timeout: 15000 }).catch(() => {});
