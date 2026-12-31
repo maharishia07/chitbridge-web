@@ -20,6 +20,7 @@ const at = K.sel;
 async function open(run, size, held) {
   const S = K.stand(), state = { held, paid: [] };
   S.box = true;
+  S.lines = []; /* nothing in the books yet: the cheque line is one to post */
   const { ctx, p } = await run.open(S, { vp: { width: size[0], height: size[1] } });
   const json = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   await p.route(/\/api\/books\/bank\/rail/, (route) => json(route, { currency: 'INR', me: 'Mayur Bhavan', rail_chits: [], parties: [{ party_id: SUPPLIER, name: 'KV Traders' }], may: { ask: { ok: true } },
