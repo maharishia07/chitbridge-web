@@ -9,6 +9,8 @@
  *           while the practice answer is pending Home says "Still loading"; past the ceiling (books-practice.js UNKNOWN_LOGIN_WAIT, 8 s) the shop's figures are PAINTED; a firm that answers
  *           in time or late asks/keeps no shop figure and no card URL twice; a failed read says "Some of Home could not be read" with a styled Try again; and a late answer of user 1 never reaches user 2
  *           (a second sign-in in the same page, no reload: the first answer arrives after the second sign-in).
+ * PLACE     31 Dec 2026, requirement 23 (one landing page): the client list left Home, so the firm and failed-practice cases read it on Network > Client work; the shop cases read Home. Start here is the card,
+ *           not the header button "Start here next time". Every case ends within CASE_LIMIT and prints its seconds.
  * CALLED BY e2e/run-shard.cjs (walk-*.cjs) · by hand on a box: HOLDIDX=n NODE_PATH=$PWD/e2e/node_modules node e2e/walk-home-after-signin.cjs  (n picks one case; a held case is slow)
  * CARD      29-qa-test-tooling-ux-locale-and-design-system/shell
  * Which api: a STAND-IN with the shapes of the sign-in doors, /me, the cards' facts and the practice read; the server's rules are the api's own tests.
@@ -35,16 +37,18 @@ const FIRM = { clients: [{ entity_id: 'cl-1', display_name: 'Client One', name: 
 const CASES = [
   ['held 30 s (a shop)', { wait: 30000, body: SHOP, slow: true }, 1366],
   ['answers at 2 s: a shop', { wait: 2000, body: SHOP }, 1366],
-  ['answers at 2 s: a firm', { wait: 2000, body: FIRM }, 1366],
-  ['firm answer at 12 s', { wait: 12000, body: FIRM }, 1366],
-  ['practice 500', { status: 500 }, 1366],
-  ['offline', { abort: true }, 1366],
+  ['answers at 2 s: a firm', { wait: 2000, body: FIRM, net: true }, 1366],
+  ['firm answer at 12 s', { wait: 12000, body: FIRM, net: true }, 1366],
+  ['practice 500', { status: 500, net: true }, 1366],
+  ['offline', { abort: true, net: true }, 1366],
   ['held 30 s (a shop), phone', { wait: 30000, body: SHOP }, 390],
   ['a new shop, one unrelated card at 500: Start here stays, the failure line above', { wait: 0, body: SHOP, fresh: true, failCard: '/api/facts/crm' }, 1366],
   ['/me fails (500): no steps, only the failure line, never Start here or Nothing needs you', { wait: 0, body: SHOP, meStatus: 500 }, 1366],
   ['two sign-ins in one page: user 1 is a firm and answers late', { byUser: { 1: { wait: 16000, body: FIRM }, 2: { wait: 0, body: SHOP } }, twice: true, slow: true }, 1366],
 ];
-const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+const CASE_LIMIT = 100000; /* a case that cannot end says so, well inside two minutes */
+const within = (ms, what, work) => { let timer; return Promise.race([work, new Promise((_, fail) => { timer = setTimeout(() => fail(new Error(what + ': not within ' + ms / 1000 + ' s')), ms); })]).finally(() => clearTimeout(timer)); };
+const b64 =(o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const token = (who) => b64({ alg: 'none' }) + '.' + b64({ iat: 1, exp: Math.floor(Date.now() / 1000) + 3600, /* clock-ok: a token's expiry, not a business date */ identity_id: 'ent-fx', identity_type: 'entity', display_name: 'Fixture Cafe', bridge_id: 'CB-FX-' + who + '-' + who + who }) + '.x' + who;
 const nowMs = () => Date.now(); /* clock-ok: a wait timer, not a business date */
 
@@ -90,6 +94,13 @@ W.run('home-after-signin', async (w) => {
   /* what Home held when a card did not paint (the failure line carries it: a 1-in-100 miss is read from the line, not re-run): the frames, the card spots and their reads, the rows, the asks */
   const homeState = () => page.evaluate((asked) => JSON.stringify({ frames: document.querySelectorAll('[data-testid="cbshell"]').length, more: (document.querySelector('.cbsh-more') || { children: [] }).children.length, rows: document.querySelectorAll('#ix2 [data-testid^="ix2-row"]').length, pass: !!document.querySelector('[data-facts-pass="1"]'), hold: document.documentElement.className, spots: Array.from(document.querySelectorAll('[data-testid^="shell-facts-"]')).map((spot) => spot.getAttribute('data-testid').slice(12) + ':' + (spot.getAttribute('data-read') || '-') + ':' + spot.textContent.length).join(' '), asked: asked.length }), asks()).catch((failure) => 'state unread: ' + failure.message);
   const asks = () => Array.from(new Set(S.facts));
+  const startCard = () => page.evaluate(() => !!document.querySelector('[data-testid^="ix2-step-"]') || Array.from(document.querySelectorAll('.df-t')).some((line) => line.textContent.trim() === 'Start here'));
+  /* Network > Client work is the client list's place; card reads counted from here are that page's own */
+  const toClientWork = async () => {
+    await until(() => !!document.querySelector('[data-facts-pass="1"]'), null, 30000).catch(() => {});
+    S.facts.length = 0;
+    await page.goto(base + '/network.html#work', { waitUntil: 'commit', timeout: 30000 });
+  };
   const sessionStored = () => page.waitForFunction(() => { try { return !!JSON.parse(localStorage.getItem('cb_sess') || 'null').token; } catch (_) { return false; } }, null, { timeout: 90000 });
   const formIn = async (how) => {
     await page.waitForSelector(T('signin-id'), { timeout: 90000 });
@@ -130,22 +141,27 @@ W.run('home-after-signin', async (w) => {
     return { ok, saw: 'refused "' + why + '" · nobody signed in ' + nobody + ' · then Fixture Cafe' };
   });
   for (const [name, how, width] of ONLY) {
-    await w.step('H-' + name, name + ': after the in-page sign-in', async () => {
+    const oneCase = async () => {
       await throttle(how.slow);
       await page.setViewportSize({ width, height: width < 500 ? 800 : 900 });
       S.who = 0; /* user numbers count from 1 in every case (the stand-in tells user 1 from user 2 by it) */
       S.how = how; /* before the page loads: the slow cases hold the manifest from the first request */
       await freshForm();
       const samples = [];
-      const sampler = setInterval(() => { body().then((text) => samples.push(text)).catch(() => {}); }, 300);
+      let cardSeen = '';
+      const sampler = setInterval(() => { body().then((text) => { samples.push(text); return startCard().then((shown) => { if (shown && !cardSeen) cardSeen = text; }); }).catch(() => {}); }, 300);
       try {
         if (how.twice) {
           S.late = new Promise((done) => { S.lateResolve = done; });
           await formIn(how);
+          await toClientWork();
           await until(() => /Still loading/.test(document.body.innerText), null, 15000);
-          await page.evaluate(() => { try { localStorage.removeItem('cb_sess'); } catch (_) {} window.dispatchEvent(new StorageEvent('storage', { key: 'cb_sess' })); }); /* signed out in another tab */
-          await formIn(how); /* user 2, no reload; user 1's firm answer is still out */
-        } else await formIn(how);
+          S.who = 2;
+          await page.evaluate((second) => { localStorage.setItem('cb_sess', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('cb_sess')), { token: second }))); window.dispatchEvent(new StorageEvent('storage', { key: 'cb_sess' })); }, token(2)); /* user 2 signs in from another tab, no reload here; user 1's firm answer is still out */
+        } else {
+          await formIn(how);
+          if (how.net && how.body === FIRM) await toClientWork();
+        }
         const held = how.wait >= 10000; /* user 2 of the two-sign-in case answers at once: only user 1 was held */
         if (held) {
           await until(() => /Still loading/.test(document.body.innerText), null, 7000).catch(() => { throw new Error('with the practice answer pending Home did not say "Still loading": ' + (samples[samples.length - 1] || '').slice(0, 160)); });
@@ -153,7 +169,7 @@ W.run('home-after-signin', async (w) => {
           await shoot(name + ' at 3 s');
         }
         if (how.fresh) {
-          await until(() => /Start here/.test(document.body.innerText) && /could not be read/.test(document.body.innerText), null, 30000).catch(async () => { throw new Error('a new shop with one card at 500 lost Start here or its failure line: ' + (await body()).slice(0, 240)); });
+          await until(() => !!document.querySelector('[data-testid^="ix2-step-"]') && /could not be read/.test(document.body.innerText), null, 30000).catch(async () => { throw new Error('a new shop with one card at 500 lost Start here or its failure line: ' + (await body()).slice(0, 240)); });
           if (/Nothing needs you|See your To do/.test(await body())) throw new Error('a failed card was covered by Nothing needs you');
           await shoot(name);
           return { ok: true, saw: name + ' (cards asked: ' + asks().sort().join(',') + ')' };
@@ -164,7 +180,7 @@ W.run('home-after-signin', async (w) => {
           await shoot(name);
         }
         const shopHome = !how.meStatus && (!!how.status || !!how.abort || how.body === SHOP || how.twice);
-        if (shopHome) {
+        if (shopHome && !how.twice) {
           const t2 = nowMs();
           await until((asked) => !!document.querySelector('[data-facts-pass="1"]') && Array.from(document.querySelectorAll('[data-testid^="shell-facts-"]')).filter((spot) => asked.indexOf(spot.getAttribute('data-testid').replace('shell-facts-', '')) >= 0).every((spot) => /^(ok|failed)$/.test(spot.getAttribute('data-read') || '')), asks().map((url) => url.replace(/^facts\//, '').replace(/\/facts$/, '')), 60000).catch(() => { throw new Error('the cards asked were never all answered (a state, not a count): ' + asks().join(' ')); });
           if (held && nowMs() - t2 > 14500) throw new Error('the shop cards came ' + (nowMs() - t2) + ' ms after the Still loading frame: the ceiling is 8 s');
@@ -182,6 +198,7 @@ W.run('home-after-signin', async (w) => {
           if (how.wait === 2000 && asks().length >= SHOP_FACTS.length) throw new Error('a firm that answered in time still asked the shop cards: ' + asks().join(' '));
         }
         if (how.status || how.abort) {
+          await toClientWork();
           await until(() => !!document.querySelector('[data-testid="practice-failed"]'), null, 30000).catch(() => { throw new Error('a failed practice read left no line'); });
           const text = await body(), radius = await page.evaluate(() => { const b = document.querySelector('[data-testid="read-failed-retry"]'); return b ? getComputedStyle(b).borderRadius : ''; });
           if (!/Some of Home could not be read/.test(text)) throw new Error('the failed line did not say what failed in words a shop owner knows: ' + text.slice(0, 200));
@@ -190,19 +207,29 @@ W.run('home-after-signin', async (w) => {
           await shoot(name + ' failed line');
         }
         if (how.twice) {
-          await S.late; /* user 1's firm answer (held 16 s) has been sent, after user 2's sign-in */
+          await within(25000, 'user 1\'s held practice read was never sent', S.late); /* user 1's firm answer (held 16 s) has been sent, after user 2's sign-in */
           await until(() => !!document.querySelector('#bp_practice') || document.documentElement.classList.contains('bp-firm') || /^1:/.test(localStorage.getItem('cb_practice_hint') || ''), null, 2500).catch(() => {}); /* wait for the BAD state (user 1's practice in user 2's Home); the page has had its time to show it, the checks below say if it did */
           const mine = await page.evaluate(() => ({ practice: !!document.querySelector('#bp_practice'), firm: document.documentElement.classList.contains('bp-firm'), hint: localStorage.getItem('cb_practice_hint') || '', text: document.body.innerText, card: (document.querySelector('[data-testid="shell-facts-finance"]') || { textContent: '' }).textContent }));
           if (mine.practice || mine.firm || /Client One/.test(mine.text)) throw new Error('user 1\'s late answer reached user 2\'s Home: ' + JSON.stringify({ practice: mine.practice, firm: mine.firm }));
           if (/^1:/.test(mine.hint)) throw new Error('user 1\'s answer wrote the "firm" hint under user 2\'s token: ' + mine.hint);
-          if (!mine.card.includes(FIGURE)) throw new Error('user 2 lost the shop figures after user 1\'s answer arrived');
+          await page.goto(base + '/index.html', { waitUntil: 'commit', timeout: 30000 });
+          await until((figure) => { const spot = document.querySelector('[data-testid="shell-facts-finance"]'); return !!spot && spot.textContent.includes(figure); }, FIGURE, 30000).catch(() => { throw new Error('user 2 lost the shop figures after user 1\'s answer arrived'); });
         }
       } finally { clearInterval(sampler); }
-      const sawStart = samples.find((text) => /Start here/.test(text)), sawNothing = samples.find((text) => /Nothing needs you|See your To do/.test(text));
+      const sawStart = cardSeen, sawNothing = samples.find((text) => /Nothing needs you|See your To do/.test(text));
       if (sawStart) throw new Error('a shop with its business, books and statement saw Start here: ' + sawStart.slice(0, 160));
       if (sawNothing) throw new Error('Home said "Nothing needs you" while a read was out: ' + sawNothing.slice(0, 160));
       const drawn = await page.evaluate(() => Array.from(document.querySelectorAll('[data-testid^="shell-facts-"]')).map((spot) => spot.getAttribute('data-testid').replace('shell-facts-', '') + '=' + (spot.getAttribute('data-read') || 'unread')).join(' ')).catch(() => '?'); /* the cards this seat's Home draws, and each one's read: box and CI are compared by this line */
       return { ok: true, saw: name + ' (' + asks().length + ' card reads asked: ' + asks().sort().join(',') + '; ' + samples.length + ' looks, never Start here; drawn: ' + drawn + ')' };
+    };
+    await w.step('H-' + name, name + ': after the in-page sign-in', async () => {
+      const from = nowMs(), secs = () => ' [' + Math.round((nowMs() - from) / 1000) + ' s]';
+      try {
+        const out = await within(CASE_LIMIT, name, oneCase());
+        return { ok: out.ok, saw: out.saw + secs() };
+      } catch (failure) {
+        throw new Error(failure.message + secs());
+      }
     });
   }
 });
