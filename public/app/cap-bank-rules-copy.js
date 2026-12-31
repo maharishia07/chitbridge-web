@@ -12,7 +12,7 @@
 const BKRCP = { node: null, from: '', was: '' };
 const BKRCP_MOUNT = 'BKS029-U01';
 const bkrcpButton = (rule) => (rule.general || bkbReadOnly() || !BANK_RULES.conditionsKept ? '' :
-  ui.action('command', { mount: BKRCP_MOUNT, key: 'copy-' + rule.id, label: tx('Copy'), verb: 'ADD', effect: 'none', size: 'compact', testid: 'bkrcp-copy', onPress: () => bkrcpOpen(rule.id) }));
+  ui.action('command', { mount: BKRCP_MOUNT, key: 'copy-' + rule.id, face: '⧉', says: txf('Copy the rule {rule}', { rule: bkwWhenWords(rule.when) }), verb: 'ADD', effect: 'none', size: 'compact', testid: 'bkrcp-copy', onPress: () => bkrcpOpen(rule.id) }));
 const bkrcpMoved = () => !!BKRCP.node && bkpTyped(BKRCP.node) !== BKRCP.was;
 /** what the copy starts as: the rule's own conditions and answer, as a new rule of this business */
 function bkrcpDraft(rule) {
