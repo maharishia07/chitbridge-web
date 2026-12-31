@@ -52,6 +52,7 @@ const answer = (S) => (r) => {
 };
 const tidy = (words) => String(words || '').replace(/\s+/g, ' ').trim();
 const ASK = '[data-testid="bkt-ask"]';
+const SALES = '4000 · Sales', OWNER = "3000 · Owner's capital";
 
 const walk = async (w) => {
   const { page, ctx, base } = w, S = { sent: [] };
@@ -79,14 +80,14 @@ const walk = async (w) => {
     await page.locator('[data-testid="bno-row"]').filter({ hasText: 'DEPOSIT 0001' }).first().click();
     await page.locator('[data-testid="bno-account"]').first().click();
     await page.waitForTimeout(400);
-    const seen = [await page.getByText('4000 Sales', { exact: true }).count(), await page.getByText('3000 Owner capital', { exact: true }).count()];
+    const seen = [await page.getByText(SALES, { exact: true }).count(), await page.getByText(OWNER, { exact: true }).count()];
     await shot('1-choices');
     await page.keyboard.press('Escape');
     return { ok: seen.every((n) => n > 0), saw: JSON.stringify(seen) };
   });
   await w.step('M2', 'answered Sales: the box shows the entry, and whether the page asks "already in your till?" for a plain deposit', async () => {
     await page.reload(); await page.waitForSelector('[data-testid="bno-row"]', { timeout: 30000 });
-    await choose('DEPOSIT 0001', '4000 Sales');
+    await choose('DEPOSIT 0001', SALES);
     await shot('2-sales-box');
     const said = tidy(await page.locator('[data-testid="bno-entry"]').first().innerText().catch(() => '')), till = tidy(await page.locator('[data-testid="bno-till"]').first().innerText().catch(() => ''));
     w.note('M2n', 'the till question and the tax tick as drawn', 'till "' + till + '" · entry: ' + said.slice(0, 250));
@@ -113,7 +114,7 @@ const walk = async (w) => {
     return { ok: last.kind === 'contra' && last.from === 'card' && Number(last.fee) === 3, saw: JSON.stringify(last) };
   });
   await w.step('M6', '220.00 answered Sales: held for cash in hand; "Yes, move it" sends a move from cash, not a sale', async () => {
-    await choose('DEPOSIT 0002', '4000 Sales');
+    await choose('DEPOSIT 0002', SALES);
     await press('bno-post');
     const ask = tidy(await page.locator(ASK).innerText().catch(() => ''));
     await shot('6-cash');
@@ -123,7 +124,7 @@ const walk = async (w) => {
     return { ok: /cash in hand/.test(ask) && last.kind === 'contra' && last.from === 'cash', saw: JSON.stringify({ ask, last }) };
   });
   await w.step('M7', '660.00 answered Sales: held for an open invoice; "No, this is other money" posts it once with the answer', async () => {
-    await choose('DEPOSIT 0003', '4000 Sales');
+    await choose('DEPOSIT 0003', SALES);
     await press('bno-post');
     const ask = tidy(await page.locator(ASK).innerText().catch(() => ''));
     await shot('7-invoice');
@@ -133,13 +134,27 @@ const walk = async (w) => {
     return { ok: /open invoice/.test(ask) && /Match the invoice/.test(ask) && S.sent.length === before + 1 && (last.another_than || []).length === 1 && last.narration === 'DEPOSIT 0003', saw: JSON.stringify({ ask, last }) };
   });
   await w.step('M8', '5,000.00 answered Owner capital: "to stay, or a loan?" is asked; Post sends the owner\'s money', async () => {
-    await choose('DEPOSIT 0004', '3000 Owner capital');
+    await choose('DEPOSIT 0004', OWNER);
     const stay = tidy(await page.locator('[data-testid="bno-stay"]').innerText().catch(() => ''));
     await shot('8-owner');
     await press('bno-post');
     const last = S.sent[S.sent.length - 1] || {};
     return { ok: /stay in the business, or is it a loan/.test(stay) && last.kind === 'capital' && !last.output_tax_minor, saw: JSON.stringify({ stay, last }) };
   });
+  for (const [name, narration, ledger, id] of [['P1', 'DEPOSIT 0001', SALES, 'part-of-takings'], ['P2', 'DEPOSIT 0003', SALES, 'invoice'], ['P3', 'DEPOSIT 0004', OWNER, 'owner']]) {
+    await w.step(name, 'on a phone (390 wide): ' + id + ' is asked inside the screen', async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('about:blank');
+      await page.goto(base + '/accounts.html#bank-one/1500/2026-12');
+      await page.waitForSelector('[data-testid="bno-row"]', { timeout: 30000 });
+      await choose(narration, ledger);
+      if (name !== 'P3') await press('bno-post');
+      const shown = await page.locator(name === 'P3' ? '[data-testid="bno-stay"]' : ASK).count();
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      await shot('phone-' + id);
+      return { ok: shown > 0 && wide <= 1, saw: JSON.stringify({ shown, wide }) };
+    });
+  }
   if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
 };
 walk.opts = { viewport: { width: 1138, height: 800 } };
