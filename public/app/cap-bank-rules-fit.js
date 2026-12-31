@@ -75,7 +75,5 @@ function bkwWaitPaint() {
   const draft = bkwDraft(bkwWhen().when, side), among = draft && !bkwUncounted(draft.when) ? bkwAmong(draft) : (BANK_PAGE.rules || []).filter((rule) => rule.when);
   const into = (rule) => (draft && rule.id === draft.id ? true : (BANK_RULES.conditions || []).some((one) => one.id === rule.id && bflNumber(bkwAnswerKey(one)) === code));
   const waiting = bkwWaiting().filter((line) => !!+line.debit_minor === out).filter((line) => { const rule = bkwRuled(line, among, account); return !!rule && into(rule); });
-  box.innerHTML = '<p class="pe-note"><b>' + esc(tx('Waiting, not in the balance')) + '</b></p>' + (waiting.length
-    ? '<table class="bkw-fit" data-testid="bkw-waiting">' + waiting.slice(0, 20).map((line) => '<tr class="pe-note"><td>' + esc(bkDate(line.date)) + '</td><td>' + esc(line.narration || '') + ' · ' + esc(tx('waits')) + '</td><td class="r">' + esc(bkMoney(out ? line.debit_minor : line.credit_minor, bkCur())) + '</td></tr>').join('') + '</table>'
-    : '<p class="pe-note">' + esc(tx('No line on hand waits for this ledger.')) + '</p>');
+  box.innerHTML = !waiting.length ? '' : '<details class="bkw-more"><summary>' + esc(tx('Waiting, not in the balance')) + ' (' + waiting.length + ')</summary>' + ('<table class="bkw-fit" data-testid="bkw-waiting">' + waiting.slice(0, 20).map((line) => '<tr class="pe-note"><td>' + esc(bkDate(line.date)) + '</td><td>' + esc(line.narration || '') + ' · ' + esc(tx('waits')) + '</td><td class="r">' + esc(bkMoney(out ? line.debit_minor : line.credit_minor, bkCur())) + '</td></tr>').join('') + '</table>' + '</details>');
 }

@@ -59,7 +59,7 @@ async function bkpRedraw() {
 }
 const bkpButton = (code, id, words, act, of) => '<button data-cbsid="' + code + '" type="button" class="btn" data-testid="' + id + '" data-act="' + act + '" data-of="' + esc(of == null ? '' : of) + '" onclick="bkpPressed(this)">' + esc(words) + '</button>';
 /** what each button of the page does, by its data-act; data-of is the rule it stands for */
-const BKP_ACTS = {
+const BKP_ACTS = { try: (id) => bkpTry(id),
   new: (of) => bkpNew(of),
   edit: (of) => bkpEdit(of), switch: (of) => bkpSwitch(of), ask: (of) => bkpAsk(of), forget: (of) => bkpForget(of),
   learnedSwitch: (of) => bkpLearnedSwitch(Number(of)), learnedAsk: (of) => bkpLearnedAsk(Number(of)), learnedForget: (of) => bkpLearnedForget(Number(of))

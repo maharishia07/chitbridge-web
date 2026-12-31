@@ -66,10 +66,12 @@ function bkwWider(when) {
 }
 /** true when the engine on this page cannot yet say which lines such a rule fits (it knows `blockOf` once it reads the wider parts) */
 const bkwUncounted = (when) => !CBBankReconMatch.blockOf && Object.values(bkwWider(when)).some(Boolean);
+/** in a sentence a kind is said in one or two words; the menu says it in full */
+const bkwSaidHow = (op) => ({ has: tx('has'), not: tx('has not') })[op] || bkwTextHows().filter((one) => one[0] === op)[0][1];
 /** one set in words */
 function bkwSetWords(when) {
   const currency = bkCur();
-  const parts = (when.text || []).map((test) => (test.field === 'reference' ? tx('Reference') : tx('Description')) + ' ' + bkwTextHows().filter((one) => one[0] === test.op)[0][1] + ' "' + (test.values ? test.values.join('", "') : test.value) + '"');
+  const parts = (when.text || []).map((test) => (test.field === 'reference' ? tx('Reference') : tx('Description')) + ' ' + bkwSaidHow(test.op) + ' "' + (test.values ? test.values.join('", "') : test.value) + '"');
   if (when.amount_from != null && when.amount_to != null) parts.push(tx('Amount') + ' ' + bkMoney(when.amount_from, currency) + ' – ' + bkMoney(when.amount_to, currency));
   else if (when.amount_from != null) parts.push(tx('Amount from') + ' ' + bkMoney(when.amount_from, currency));
   else if (when.amount_to != null) parts.push(tx('Amount up to') + ' ' + bkMoney(when.amount_to, currency));

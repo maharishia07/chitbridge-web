@@ -63,7 +63,7 @@ function bkwPostOptions(out) {
 /** "post to": the one dropdown, a kept rule's account chosen */
 function bkwPostMenu(out, kept) {
   const chosen = kept ? bkwChoices(out).filter((one) => one.keys.includes(bkwAnswerKey(kept)))[0] : null;
-  return bkwMenu('bkw_post', tx('Choose'), chosen ? chosen.value : '', [['', tx('Choose')]].concat(bkwPostOptions(out)), () => { bkwLedgerShut(); bkwCount(); });
+  return bkwMenu('bkw_post', tx('Choose'), chosen ? chosen.value : '', [['', tx('Choose')]].concat(bkwPostOptions(out)), () => bkwCount());
 }
 /** the engine's list of tax kinds for the pack; none when it names none */
 function bkwTaxKinds(dayText) {
@@ -74,7 +74,7 @@ function bkwTaxKinds(dayText) {
 /** an owner's own business is never called a client */
 const bkwFirm = () => typeof CBBooksActing !== 'undefined' && CBBooksActing.isFirm();
 const bkwOfThis = () => (bkwFirm() ? tx('of this client') : tx('of this business'));
-const bkwTextHows = () => [['has', tx('has')], ['is', tx('is exactly')], ['starts', tx('starts with')], ['not', tx('has not')]];
+const bkwTextHows = () => [['has', tx('has it anywhere, also inside a word')], ['is', tx('is exactly')], ['starts', tx('starts with')], ['not', tx('does not have')]];
 const bkwKinds = () => [['description', tx('Description'), bkwTextHows()], ['reference', tx('Reference'), bkwTextHows()],
   ['amount', tx('Amount'), [['to', tx('is up to')], ['from', tx('is from')], ['between', tx('is between')], ['exact', tx('is exactly')]]], ['month', tx('Total this month'), [['to', tx('is up to')]]], ['day', tx('Day of the month'), [['between', tx('is between')]]], ['account', tx('Bank account'), [['this', tx('is this account')]]]];
 const bkwKind = (what) => bkwKinds().filter((one) => one[0] === what)[0];
@@ -253,11 +253,11 @@ function bkwFieldsHtml(line, kept) {
   const side = bkwSideHtml(out, !kept && !stmt.narration), scope = bkwScopeHtml(kept);
   setTimeout(bkwShown, 0); /* the window or panel holds the form by then */
   return BKW_STYLE + (stmt.narration ? '<p class="pe-note">' + esc(stmt.narration) + '</p>' : '') +
-    block('<div class="bkw-row"><b>' + esc(tx('Given')) + '</b>' + side + scope + '</div><div id="bkw_given" oninput="bkwCount()">' + bkwGivenHtml(match) + '</div><div class="bkw-row" id="bkw_give">' + bkwGiveHtml() + '</div>') +
+    block('<div class="bkw-row"><b>' + esc(tx('Given')) + '</b>' + side + scope + '<span class="bkw-give" id="bkw_give">' + bkwGiveHtml() + '</span></div><div id="bkw_given" oninput="bkwCount()">' + bkwGivenHtml(match) + '</div>') +
     block('<div id="bkw_rows" oninput="bkwCount()">' + bkwRowsHtml(match) + '</div>' + bkwMatchHtml(match)) +
     block('<div class="bkw-row"><b>' + esc(tx('Then')) + '</b><span>' + esc(tx('post to')) + '</span>' + bkwPostMenu(out, kept) +
       bkwTaxPick(bkwTaxKinds(stmt.date), kept) +
-      '<button data-cbsid="CMP005" type="button" class="bkw-t bkw-link" data-testid="bkw-see" onclick="bkwLedger()">' + esc(tx('See the ledger')) + '</button></div><div id="bkw_t" class="tac-wrap" data-testid="bkw-ledger-box" hidden></div>' + bkwHowHtml(out, kept)) +
+      '<button data-cbsid="CMP005" type="button" class="bkw-t bkw-link" data-testid="bkw-see" onclick="bkwLedger()">' + esc(tx('See the ledger')) + '</button></div>' + bkwHowHtml(out, kept)) +
     '<div id="bkw_there"></div>' + bkwTryHtml() + '<div id="bkw_count">' + bkwFitHtml(bkwWhenOf(match), out) + '</div>';
 }
 /** a rule started from the page chooses its side; one started from a line keeps the line's */
@@ -274,23 +274,6 @@ function bkwScopeHtml(kept) {
 function bkwMatchHtml(match) {
   if (match !== 'any') return '<input type="hidden" id="bkw_match" value="all">';
   return '<div class="bkw-row"><b>' + esc(tx('Match')) + '</b>' + bkwMenu('bkw_match', tx('Match'), match, [['all', tx('all conditions')], ['any', tx('any condition')]], bkwShape) + '</div>';
-}
-/** the chosen ledger beside the rule, as the Ledgers page's own T account (bkTPaint, cap-books-taccount.js) over the Ledgers' own dates, with the rules that post there; a second press shuts it */
-function bkwLedger() {
-  const box = document.getElementById('bkw_t');
-  if (!box || !box.hidden) return bkwLedgerShut();
-  const code = bflNumber(bkwField('bkw_post').split('|')[1] || '');
-  if (!code) return bkwSay(tx('Choose the ledger first.'), 'bkw_post');
-  const users = (BANK_RULES.conditions || []).filter((row) => bflNumber(bkwAnswerKey(row)) === code).map((row) => '<li>' + esc(bkwWhenWords(row.when)) + '</li>').join('');
-  box.hidden = false;
-  box.innerHTML = '<div class="tac-one"></div><p class="pe-note" data-testid="bkw-ledger-rules">' + esc(tx('Rules that post here')) + '</p>' + (users ? '<ul>' + users + '</ul>' : '<p class="pe-note">' + esc(tx('None yet.')) + '</p>');
-  bkTPaint(box.firstChild, code, null, 'bkw-ledger');
-  box.insertAdjacentHTML('beforeend', '<div id="bkw_wait"></div>');
-  bkwWaitPaint();
-}
-function bkwLedgerShut() {
-  const box = document.getElementById('bkw_t');
-  if (box) { box.hidden = true; box.innerHTML = ''; }
 }
 /** suggest, or post by itself up to an amount: the amount in the shop's money beside the choice, one line under it that follows what is typed. Offered only where the server posts, for money out */
 function bkwHowHtml(out, kept) {
@@ -348,9 +331,9 @@ function bkwNearHtml(said, out) {
   if (!lines.length || !bkwWouldMatch(said.when, out, lines, bkwAccount()).near) return '';
   return '<p class="pe-warn" data-testid="bkw-near">' + esc(bkwCountWords(said, out)) + '</p>';
 }
-/** the form goes: the side panel of the rules page, else the window */
+/** the form goes: the rules page's popup, else the window */
 function bkwShut() {
-  if (document.getElementById('bkp_side') && document.querySelector('#bkp_side .bkw')) return bkpShut();
+  if (typeof bkpPop === 'function' && bkpPop()) return bkpShut();
   closeModal();
 }
 function bkwFootHtml() {
@@ -384,19 +367,20 @@ async function bkwAgain() {
 function bkwOpen(line) {
   WRITTEN.line = line;
   ui.dialog({ pop: 'POP234', mount: 'BKS029-U02', titleText: tx('Make a rule'), testid: 'bkw-window', wide: true, body: '<div class="bkw">' + bkwFieldsHtml(line) + bkwListHtml() + '</div>', footerHtml: bkwFootHtml() });
+  if (typeof bkpThereBeside === 'function') bkpThereBeside(document.getElementById('acc_sheet'));
 }
 /** what was chosen under "post to" → { given } for the engine, or { why } when a choice is missing */
-function bkwGiven() {
+function bkwGiven(untaxed) {
   const chosen = bkwField('bkw_post').split('|');
   if (!chosen[1]) return { why: tx('Choose what the rule posts.'), at: 'bkw_post' };
   const given = { kind: chosen[0], account: chosen[1] };
   if (chosen[0] === 'transfer' || !document.getElementById('bkw_tax')) return { given };
-  if (!bkwField('bkw_tax')) return { why: tx('Say the tax kind the rule posts with.'), at: 'bkw_tax' };
+  if (!bkwField('bkw_tax')) return untaxed ? { given } : { why: tx('Say the tax kind the rule posts with.'), at: 'bkw_tax' };
   return { given: Object.assign(given, { tax_kind: bkwField('bkw_tax') }) };
 }
 /** the answer chosen, composed by the engine as for any line → { answer } or { why } */
-function bkwAnswer(line) {
-  const chosen = bkwGiven();
+function bkwAnswer(line, untaxed) {
+  const chosen = bkwGiven(untaxed);
   if (chosen.why) return chosen;
   const pack = CBRegulation.resolve({ country: bkbCountry() }),
     made = CBBankEntry.eventOfAnswer(chosen.given, !line.in, pack, bkwEngineOpts()); /* the entry's kind words and ids only: the figures are each line's own */
