@@ -31,6 +31,9 @@ function bkwAccountInto(when, cond) {
   if (cond.v) when.account = cond.v;
 }
 const BKW_INTO = { account: bkwAccountInto, amount: bkwAmountInto, day: bkwDayInto, month: bkwMonthInto }; /* a named function: an arrow under the key took the name of one elsewhere, and the unsaved check lost two forms by it */
+/** the words typed, commas between several; a word in "double quotes" keeps its comma */
+const bkwSplitWords = (text) => (String(text || '').match(/"[^"]*"|[^,]+/g) || []).map((one) => one.trim().replace(/^"(.*)"$/, '$1').trim()).filter(Boolean);
+const bkwJoinWords = (words) => words.map((word) => (word.includes(',') ? '"' + word + '"' : word)).join(', ');
 /** the words typed, commas between several: one is `value`, more are `values` (any of them) */
 function bkwTextTest(cond) {
   const words = bkwSplitWords(cond.v);

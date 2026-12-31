@@ -127,7 +127,7 @@ function bkwLedger() {
     '<div class="mhd"><div class="t">' + esc(named ? named.label : bflNamed(key, bkshAccountName(key) || key)) + '</div></div><div class="mbody" data-testid="bkw-ledger-box"><div class="tac-wrap"><div class="tac-one"></div></div><div id="bkw_wait"></div>' + bkwUsersHtml(code) + '</div>' +
     '<div class="mfoot"><button type="button" data-cbsid="CMP005" class="btn" data-testid="bkw-ledger-large">' + esc('⤢ ' + tx('Open large')) + '</button></div>';
   sheet.querySelector('.mx').onclick = () => sheet.close();
-  sheet.querySelector('[data-testid="bkw-ledger-large"]').onclick = (event) => bkwLedgerLarge(code, event.currentTarget);
+  sheet.querySelector('[data-testid="bkw-ledger-large"]').onclick = (event) => CBLedgerRow.openLarge(code, event.currentTarget, saySheet); /* the Ledgers page's own large view, chart and calendar */
   sheet.showModal();
   bkTPaint(sheet.querySelector('.tac-one'), code, null, 'bkw-ledger');
   bkwWaitPaint();
@@ -150,15 +150,4 @@ function bkwLedgerSheet() {
   const rule = document.getElementById('acc_sheet');
   rule.parentNode.insertBefore(sheet, rule); /* before the rule's: the Back button then shuts the ledger first */
   return sheet;
-}
-/** the large view with its chart and calendar, the Ledgers page's own */
-async function bkwLedgerLarge(code, opener) {
-  const range = bkRange('lg');
-  try {
-    if (!window.CBLedgerWindow) await CBLate.file('books-ledger-window.js', 'CBLedgerWindow');
-  } catch (failure) {
-    bkQuiet('bank-rules-ledger-window', failure);
-    return saySheet(tx('The window did not load. Press again.'));
-  }
-  window.CBLedgerWindow.open(code, range.from, range.to, opener);
 }

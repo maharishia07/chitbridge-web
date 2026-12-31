@@ -269,6 +269,7 @@ const peek = (box, expr) => JSON.parse(JSON.stringify(vm.runInContext(expr, box)
   const { box, log } = world();
   box.CBBankWords = { say: (k) => k };
   load(box, 'bank-add-page.js');
+  load(box, 'cap-bank-rules-said.js');
   const run = (expr) => vm.runInContext(expr, box);
   run("BANK_ADD.step=2; BANK_ADD.options=[]; BANK_ADD.file={name:'a.csv'}; BANK_ADD.parsed={lines:[1,2,3]}");
   assert.ok(run('bkaAccountHtml()').includes('There is no bank account to keep this for yet.'));

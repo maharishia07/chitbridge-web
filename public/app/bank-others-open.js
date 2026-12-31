@@ -28,7 +28,7 @@ function bankOthersFiles() {
   const account = typeof bkhAccountByCode === 'function' ? bkhAccountByCode(BANK_PAGE.acct) : null, data = typeof BKST !== 'undefined' && BKST ? BKST.data : null;
   if (!account || !data) return [];
   const shown = typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : '', parsed = BANK_PAGE.parsed, period = bkstPeriod(parsed) || {};
-  const own = (file) => file.id === shown || (file.period_from === period.from && file.period_to === period.to && file.closing_minor === parsed.closing_minor);
+  const own = (file) => file.id === shown || (file.period_from === period.from && file.period_to === period.to && file.closing_minor === parsed.closing_minor); /* sum-ok: is this the same file: two carried figures compared, nothing shown */
   return bkhKept(data).filter((file) => file.account_id === account.account_id && !own(file) && file.open_lines !== 0);
 }
 /** one file's open lines, by the one reader and the one pairing; null when it cannot be read or its count differs from the server's */
@@ -64,7 +64,7 @@ function bankOthers() {
   if (typeof bkshPairing !== 'function' || !BANK_PAGE.parsed) return { lines: [], elsewhere: new Set(), complete: false };
   const pairing = bkshPairing(BANK_PAGE.parsed.lines);
   BANK_OTHERS.elsewhere = bankOthersElsewhere(pairing);
-  const files = bankOthersFiles(), key = [BANK_PAGE.acct, typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : '', files.map((file) => file.id + ':' + file.open_lines).join(), Object.keys(pairing.posted || {}).length].join('|');
+  const files = bankOthersFiles(), key = [BANK_PAGE.acct, typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : '', files.map((file) => [file.id, file.open_lines].join(':')).join(), Object.keys(pairing.posted || {}).length].join('|');
   if (key !== BANK_OTHERS.key) {
     Object.assign(BANK_OTHERS, { key, lines: [], complete: !files.length });
     if (files.length) bankOthersLoad(key, files, pairing.line_refs || []);
