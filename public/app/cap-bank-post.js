@@ -484,16 +484,19 @@
     if (!asked || (asked.needs === 'which_bill' && !asked.bill)) throw failure;
     return Object.assign({ ok: false, why: asked.needs === 'which_bill' ? 'Same amount as an open bill. Use it?' : CBBankWords.say('whichAccount') }, asked);
   }
+  /* the refusal of a payment that would settle a held bill (else null), and what the line says once POST /payments has recorded it */
+  const heldStop = (api, item, body) => (root.CBPaySpread || require('./pay-spread.js')).stopHeld(api, item, body);
+  const paymentSaid = (reply) => ({ ok: true, duplicate: !!(reply && reply.payment && reply.payment.duplicate), entry_no: (reply && reply.posted && reply.posted.entry_no) || null, posting_date: (reply && reply.posted && reply.posted.posting_date) || null });
   /** one receipt or payment through POST /payments, the door Dues records through; a bank line the api cannot place asks its question (nothing posted) and is never marked added */
   async function postPayment(deps, item, partyId) { return figureRefusal(item) || recordPayment(deps, item, partyId); }
   async function recordPayment(deps, item, partyId) {
-    var reply, body = paymentBodyOf(item, partyId, deps.modeOf, deps.settleOf), held = await (root.CBPaySpread || require('./pay-spread.js')).stopHeld(deps.api, item, body); if (held) return held;
+    var reply, body = paymentBodyOf(item, partyId, deps.modeOf, deps.settleOf), held = await heldStop(deps.api, item, body); if (held) return held;
     try {
       reply = await deps.api('booksPayRecord', { body: body });
     } catch (failure) {
       return paymentQuestion(failure, deps);
     }
-    return { ok: true, duplicate: !!(reply && reply.payment && reply.payment.duplicate), entry_no: (reply && reply.posted && reply.posted.entry_no) || null, posting_date: (reply && reply.posted && reply.posted.posting_date) || null };
+    return paymentSaid(reply);
   }
   root.CBBankPost = { stampedFor: stampedFor, saleBillBody: saleBillBody, typeOf: typeOf, POSTABLE: POSTABLE, receiptWindow: receiptWindow, receiptsOf: receiptsOf, loanNeed: loanNeed, loanEmiRefusal: loanEmiRefusal, adapter: adapter, ownerRefusal: ownerRefusal, firmRefusal: firmRefusal, idOfParty: idOfParty, makeParty: makeParty, bodyOf: entryBodyOf, paymentBodyOf: paymentBodyOf, needsOf: needsOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankPost;

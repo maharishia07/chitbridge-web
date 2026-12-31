@@ -45,18 +45,26 @@ function boNewOnly(lines, earlier, fpOf) {
  * the payments this file shows the bank made MORE than once while an earlier statement holds fewer of them → [{ date, amount (signed), paid, from, to }]. A line with the bank's own reference is never one (the same reference is the
  * same payment). It has more of them than the earlier file, or one whose running balance is not the earlier one's (no balance printed proves nothing, so it counts).
  */
+/** how often the bank paid this line's payment, when that is more than the earlier statement shows; 0 when it is not */
+function boPaidTimes(mine, theirs) {
+  const known = (value) => value !== null && value !== undefined;
+  const same = (held, one) => known(held.balance_minor) && known(one.balance_minor) && held.balance_minor === one.balance_minor; /* sum-ok: is it the same line: two printed balances compared */
+  const apart = mine.filter((one) => !theirs.some((held) => same(held, one))).length; /* sum-ok: a count of lines */
+  const paid = Math.max(mine.length, theirs.length + apart); /* sum-ok: counts of lines */
+  return paid > theirs.length ? paid : 0; /* sum-ok: counts of lines */
+}
+/** the earlier statement that holds most of one payment → { list, same }; undefined when none is read */
+const boHeldMost = (earlier, print, fpOf) => (earlier || []).map((list) => ({ list, same: list.filter((one) => fpOf(one) === print) })).sort((a, b) => b.same.length - a.same.length)[0]; /* sum-ok: counts of lines */
 function boPaidAgain(lines, earlier, fpOf) {
   const out = [], seen = {};
   (lines || []).forEach((line) => {
-    const fp = fpOf(line);
-    if (line.ref || seen[fp]) return;
-    seen[fp] = true;
-    const theirs = (earlier || []).map((list) => ({ list, same: list.filter((one) => fpOf(one) === fp) })).sort((a, b) => b.same.length - a.same.length)[0];
-    if (!theirs || !theirs.same.length) return;
-    const mine = lines.filter((one) => fpOf(one) === fp), known = (value) => value !== null && value !== undefined;
-    const apart = mine.filter((one) => !theirs.same.some((held) => known(held.balance_minor) && known(one.balance_minor) && held.balance_minor === one.balance_minor)).length; /* sum-ok: a count of lines */
-    const paid = Math.max(mine.length, theirs.same.length + apart); /* sum-ok: counts of lines */
-    if (paid > theirs.same.length) out.push({ date: line.date, amount: (Number(line.credit_minor) || 0) - (Number(line.debit_minor) || 0), paid, from: (theirs.list.file || {}).period_from, to: (theirs.list.file || {}).period_to }); /* sum-ok: the line's own signed figure, to find its entries */
+    const print = fpOf(line);
+    if (line.ref || seen[print]) return;
+    seen[print] = true;
+    const theirs = boHeldMost(earlier, print, fpOf);
+    const paid = theirs && theirs.same.length ? boPaidTimes(lines.filter((one) => fpOf(one) === print), theirs.same) : 0;
+    const file = paid ? theirs.list.file || {} : null;
+    if (file) out.push({ date: line.date, amount: (Number(line.credit_minor) || 0) - (Number(line.debit_minor) || 0), paid, from: file.period_from, to: file.period_to }); /* sum-ok: the line's own signed figure, to find its entries */
   });
   return out;
 }
@@ -67,8 +75,8 @@ function boPaidAgain(lines, earlier, fpOf) {
 function boMidDay(parsed, earlier, fpOf) {
   const first = (parsed.lines || []).map((line) => line.date).sort()[0], opening = parsed.opening_minor;
   if (!first || typeof opening !== 'number') return false;
-  const held = (line) => parsed.lines.some((mine) => fpOf(mine) === fpOf(line) && mine.balance_minor === line.balance_minor);
-  return (earlier || []).some((list) => { const theirs = list.filter((line) => line.date === first); return theirs.some((line) => line.balance_minor === opening) && !theirs.some(held); });
+  const held = (line) => parsed.lines.some((mine) => fpOf(mine) === fpOf(line) && mine.balance_minor === line.balance_minor); /* sum-ok: is it the same line: two printed balances compared */
+  return (earlier || []).some((list) => { const theirs = list.filter((line) => line.date === first); return theirs.some((line) => line.balance_minor === opening) && !theirs.some(held); }); /* sum-ok: the file's opening against a printed balance, to find where it starts */
 }
 /** the kept files of this account that cross the period and were added before this one. This one is found by its id when the page opened a kept file (its kept period may be wider than its lines: a whole month sent through the api), else by name and period, else every crossing file counts */
 function boEarlierFiles(files, accountId, current) {

@@ -40,9 +40,9 @@ function bnoEarlier() {
 }
 /** above the lists: the bank made this payment more than once and the books hold it fewer times (the second stands in an earlier statement too, so it is not offered here); '' once the books hold them all */
 function bnoSameHtml() {
-  const brs = bankPageNow().brs;
+  const recon = bankPageNow().brs;
   /* a file that starts mid-day cannot be signed off however its lines are answered: the way on is a file with the whole day */
-  if (bankPageNow().midDay && brs && brs.difference_minor) return '<p class="bno-why" role="status" data-testid="bno-midday">' + bkbE(tx('This statement starts in the middle of a day, so it cannot be signed off. Add one that holds the whole day.')) + '</p>';
+  if (bankPageNow().midDay && recon && recon.difference_minor) return '<p class="bno-why" role="status" data-testid="bno-midday">' + bkbE(tx('This statement starts in the middle of a day, so it cannot be signed off. Add one that holds the whole day.')) + '</p>';
   const booked = (one) => (bankPageNow().ledger || []).filter((entry) => String(entry.date).slice(0, 10) === one.date && (one.amount < 0 ? entry.cr_minor === -one.amount : entry.dr_minor === one.amount)).length; /* sum-ok: a count of entries */
   const open = (bankPageNow().paidAgain || []).filter((one) => booked(one) < one.paid);
   if (!open.length) return '';

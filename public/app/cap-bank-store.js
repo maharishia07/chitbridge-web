@@ -417,6 +417,8 @@ function bankStoreDifferenceWords() {
 /** RULEQ-4: beside Add (a month that differs has lines still to add), the Sign off button GREYED with why; '' when the difference is nil, the seat reads only, or the record is not set up */
 const bankStoreGreySign = (fig) => (fig && !fig.nil && !(typeof bkbReadOnly === 'function' && bkbReadOnly()) && bankStoreDifferenceWords() ? bankStoreSignButton() : '');
 /** the Sign off button's disabled attribute: why it cannot be pressed yet, or '' */
+/** why Sign off is shut while statement lines are open */
+const bksOpenWords = (open) => (open === 1 ? tx('1 statement line is neither matched nor explained: match, add or explain it first') : txf('{n} statement lines are neither matched nor explained: match, add or explain them first', { n: open }));
 function bankStoreSignDisabled(notReady, signed) {
   if (notReady) return ' disabled title="' + bksE(tx('Signing off starts after the next update')) + '"';
   const differenceWords = bankStoreDifferenceWords();
@@ -426,7 +428,7 @@ function bankStoreSignDisabled(notReady, signed) {
   const unread = bankStoreMissingWords() || (typeof bankOtherWords === 'function' ? bankOtherWords() : ''); /* or another statement of the month still has lines (bank-signoff-other.js) */
   if (unread) return ' disabled aria-disabled="true" title="' + bksE(unread) + '"'; /* MSC-030: a listed line with no amount is not agreed, whatever the figures say */
   const open = bankStoreOpenLines();
-  return open ? ' disabled title="' + bksE(open === 1 ? tx('1 statement line is neither matched nor explained: match, add or explain it first') : txf('{n} statement lines are neither matched nor explained: match, add or explain them first', { n: open })) + '"' : '';
+  return open ? ' disabled title="' + bksE(bksOpenWords(open)) + '"' : '';
 }
 /** the signed line, the button and why it is greyed, as one block */
 function bankStoreSignControl(signed, notReady) {
