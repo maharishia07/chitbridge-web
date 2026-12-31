@@ -217,6 +217,12 @@ function bankLoadFields(known) {
     )
   );
 }
+/** what stands alone on the Bank page, else '': no bank ledger · a firm seat whose grant shares no costs (nothing there may be shown, so no account to choose and nothing asked for) */
+function bankAloneHtml(banks) {
+  if (!banks.length) return '<div class="pe-note" data-testid="bank-none">' + bkbE(bkbNoBankWords()) + '</div>';
+  if (typeof CBBooksActing !== 'undefined' && CBBooksActing.costsHidden()) return '<div class="pe-note" data-testid="bank-stmts">' + bkbE(bksCostBlindSay()) + '</div>';
+  return '';
+}
 /** the Bank page: the bank ledgers are read, then the form (account, which bank, statement file) and the Statements box are drawn; a sentence when there is no bank ledger */
 async function bankView(body) {
   let accts = []; bkstFrameStart(body); /* bank-redesign-1217 step 1: the frame (title-row button, skeleton cards and chart) is up before the accounts are read */
@@ -228,13 +234,9 @@ async function bankView(body) {
     return;
   }
   BANK_PAGE.accts = accts;
-  const banks = bkbBanks(accts);
-  if (!banks.length) {
-    bkstFrameEnd(body, '<div class="pe-note" data-testid="bank-none">' + bkbE(bkbNoBankWords()) + '</div>');
-    return;
-  }
-  if (typeof CBBooksActing !== 'undefined' && CBBooksActing.costsHidden()) { /* nothing on this page may be shown: the sentence alone, no account to choose and nothing asked for */
-    bkstFrameEnd(body, '<div class="pe-note" data-testid="bank-stmts">' + bkbE(bksCostBlindSay()) + '</div>');
+  const banks = bkbBanks(accts), alone = bankAloneHtml(banks);
+  if (alone) {
+    bkstFrameEnd(body, alone);
     return;
   }
   if (!banks.some((item) => item.code === BANK_PAGE.acct)) BANK_PAGE.acct = banks[0].code;

@@ -17,7 +17,7 @@ console.log('books-risk-page: ' + banned.length + ' rules, 0 failed');
 const fill = (words, values) => words.replace(/\{(\w+)\}/g, (all, name) => (name in values ? values[name] : all));
 Object.assign(global, {
   tx: (words) => words, txf: fill, txn: (one, many, count) => fill(count === 1 ? one : many, { count: count }), esc: (words) => String(words),
-  bkMoney: (minor, currency) => (currency || '') + ' ' + minor, bkDate: (day) => day, cbRefusalSaid: (error, fallback) => error.message || fallback,
+  bkMoney: (minor, currency) => (currency || '') + ' ' + minor, bkDate: (day) => day, bkLateWords: (bill) => bill.days_overdue + ' days late', cbRefusalSaid: (error, fallback) => error.message || fallback,
   api: () => Promise.reject(new Error('the books are asleep')), console: Object.assign({}, console, { warn: () => {} })
 });
 require('../public/app/risk-words.js');

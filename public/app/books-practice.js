@@ -383,15 +383,14 @@
     if (!root.CB_PRACTICE_IN) return '<h2>' + escapeHtml(translate('Your practice')) + ' · ' + count + '</h2>';
     return root.CBNetworkBank.picker(practiceKit.practiceState.returns ? 'due' : 'work') + '<span class="sub">' + count + '</span>';
   }
-  /** the section's head, band and the slot for the list, from the server's counts */
-  function sectionHTML() {
-    return (
-   (practiceKit.mineLine && !root.CB_PRACTICE_IN ? practiceKit.mineLine() : '') + practiceKit.waitingHTML() + '<div class="bp-head">' + titleHTML() + (practiceKit.bandShown(headData()) ? practiceKit.pictureHTML(practiceKit.bandShown(headData())) : '') + (root.CB_PRACTICE_IN ? practiceKit.bandHTML(headData()) : '') +
-   (practiceKit.practiceState.filter ? '<button type="button" class="bp-bandtab bp-clear" data-cbsid="CMP014-B01" data-bp-clear="1" data-testid="practice-clear">' + escapeHtml(translate('Show all clients')) + '</button>' : '') + '<span data-bp-flagslot="1">' + flagButton() + '</span>' + (practiceKit.addClient ? practiceKit.addClient() : '') + '</div>' + (practiceKit.bandShown(headData()) && practiceKit.bandShown(headData()).key === 'advisory' ? practiceKit.ruleHTML(practiceKit.practiceState.data.rule) : '') + (root.CB_PRACTICE_IN ? '' : practiceKit.bandHTML(headData())) +
-   (practiceKit.practiceState.data.truncated ? '<p class="sub">' + escapeHtml(translate('Some clients are not shown.')) + '</p>' : '') +
-   (root.CBAssign ? root.CBAssign.slotHTML() : '') +
-   '<div id="bp_list" data-testid="practice-list"></div>'
-    );
+  /** the head's row: title, the band's picture (the Network page: its figures too), Show all clients, the saved flags, Add a client */
+  function headRowHTML(band, inPage) {
+    return '<div class="bp-head">' + titleHTML() + (band ? practiceKit.pictureHTML(band) : '') + (inPage ? practiceKit.bandHTML(headData()) : '') + (practiceKit.practiceState.filter ? '<button type="button" class="bp-bandtab bp-clear" data-cbsid="CMP014-B01" data-bp-clear="1" data-testid="practice-clear">' + escapeHtml(translate('Show all clients')) + '</button>' : '') + '<span data-bp-flagslot="1">' + flagButton() + '</span>' + (practiceKit.addClient ? practiceKit.addClient() : '') + '</div>';
+  }
+  function sectionHTML() { /* the section: head, band and the slot for the list, from the server's counts */
+    var band = practiceKit.bandShown(headData()), inPage = !!root.CB_PRACTICE_IN;
+    return (practiceKit.mineLine && !inPage ? practiceKit.mineLine() : '') + practiceKit.waitingHTML() + headRowHTML(band, inPage) + (band && band.key === 'advisory' ? practiceKit.ruleHTML(practiceKit.practiceState.data.rule) : '') + (inPage ? '' : practiceKit.bandHTML(headData())) +
+      (practiceKit.practiceState.data.truncated ? '<p class="sub">' + escapeHtml(translate('Some clients are not shown.')) + '</p>' : '') + (root.CBAssign ? root.CBAssign.slotHTML() : '') + '<div id="bp_list" data-testid="practice-list"></div>';
   }
   /** the band tiles filter, the tabs switch the band, Show all clears */
   function wireSection(section) {
@@ -510,10 +509,11 @@
     } });
   }
   /** firm frame P0 (T1): only a login KNOWN to be a shop (hint 0) may paint shop cards when the practice read fails; a firm (hint 1) or a login not yet known (a fresh browser, no hint) stays held with the frame and its retry */
+  const refusedByCode = (status, error) => !!(error && error.code && status < 500 && status !== 429); /* a refusal with its code: not a server failure, not a rate limit */
   function failedRead(status, error) {
     practiceKit.practiceState.pending = false; if (root.cbQuiet) root.cbQuiet('practice:read-failed', error || status);
     practiceKit.practiceState.failStatus = status || 0; practiceKit.practiceState.failError = error || null;
-    if (error && error.code && status < 500 && status !== 429) { drawFailed(); return settle(); } /* a refusal with its code: the card says it above the Home, which still opens */
+    if (refusedByCode(status, error)) { drawFailed(); return settle(); } /* a refusal with its code: the card says it above the Home, which still opens */
     if (hintRaw() === '1') { practiceKit.practiceState.failedFirm = true; drawFailed(); return; }
     if (root.CB_PRACTICE_IN || hintRaw() === '') drawFailed(); /* the Network page was asked for this list: a failure is always said there. */ /* HOME-AFTER-SIGNIN-1: a login not known yet: the shop cards are asked at once, and a line with Try again says the client list could not be read (never "no clients") */
     settle(); /* a known shop, or a login not known yet: the shop Home */

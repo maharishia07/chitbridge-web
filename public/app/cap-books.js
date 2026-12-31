@@ -3106,6 +3106,11 @@ function bkLtBand(code) {
 }
 /** the pack's own groups a liability sits in — never under what the shop holds (F-15) */
 var BK_LT_OWE = { current_liabilities: 1, trade_creditors: 1, sundry_creditors: 1, loans: 1, secured_loans: 1, unsecured_loans: 1, bank_od: 1, bank_overdraft: 1 };
+/** the pack's own row for a ledger: its role decides first (a later version's row may stand at another number beside the shop's own ledger); F-66: a retired code (wages 5100 → 6015) still resolves by number */
+function bkLtPackRow(pack, code, role) {
+  var find = function (test) { return [pack.ledgers, pack.expense_classes, pack.income_classes, pack.retired].reduce(function (found, list) { return found || (list || []).filter(test)[0]; }, null); };
+  return (role && find(function (x) { return x.role === role; })) || find(function (x) { return String(x.code) === String(code) && !x.since_version; });
+}
 /**
  * F-15: ONE grouping source with the statements. A ledger the pack files on a P&L line (pack `line`, e.g. Wages → "Employee benefits expense") is grouped under THAT line's
  * label, the same words the P&L prints; a liability the pack files under its liabilities groups sits in "What you owe". null = the code ranges above decide.
@@ -3113,11 +3118,7 @@ var BK_LT_OWE = { current_liabilities: 1, trade_creditors: 1, sundry_creditors: 
 function bkLtPackGroup(code, role) {
   var pack = shopReg();
   if (!pack) return null;
-  var find = function (test) {
-    return [pack.ledgers, pack.expense_classes, pack.income_classes, pack.retired].reduce(function (found, list) { return found || (list || []).filter(test)[0]; }, null);
-  };
-  /* the ledger's role decides first: a row a later version added may stand at another number beside the shop's own ledger. F-66: a retired code (wages 5100 → 6015) still resolves by number */
-  var rec = (role && find(function (x) { return x.role === role; })) || find(function (x) { return String(x.code) === String(code) && !x.since_version; });
+  var rec = bkLtPackRow(pack, code, role);
   if (!rec) return null;
   var line = rec.line && pack.presentation && pack.presentation.lines && pack.presentation.lines[rec.line];
   if (line && line.st === 'pl') return line.label;
