@@ -141,7 +141,7 @@ const show = async (page, view) => {
           return [pane, ...pane.querySelectorAll('*')].some((box) => /auto|scroll/.test(getComputedStyle(box).overflowY) && !still(box)) && still(document.scrollingElement);
         }), tag + ': only the list scrolls');
         const middles = await page.locator('[data-testid="duesrow-head"] :is(select, input, button):visible').evaluateAll((all) => all.map((one) => { const at = one.getBoundingClientRect(); return { middle: Math.round(at.top + at.height / 2), right: Math.round(at.right) }; }));
-        ok(middles.length === 6 && middles.every((one) => Math.abs(one.middle - middles[0].middle) <= 4 && one.right <= size.width), tag + ': the six controls stand on one row, inside the window (' + JSON.stringify(middles) + ')');
+        ok(middles.length === 7 && middles.every((one) => Math.abs(one.middle - middles[0].middle) <= 4 && one.right <= size.width), tag + ': the seven controls (the seventh is Open large) stand on one row, inside the window (' + JSON.stringify(middles) + ')');
       }
       await page.screenshot({ path: path.join(SHOTS, 'duesrow-list-' + size.width + '-' + theme + '.png') });
       /* THE SUM: the total under the list is the server's four figures together, and stands last, whichever column and whichever way it is sorted */
