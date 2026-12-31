@@ -17,8 +17,8 @@ function fill(path, params) {
 // Single response envelope. Accepts a real {ok,data,error} envelope, or normalises the legacy
 // wrappers ({chits,…}, {entity}, {messages,…}, …) so feature code uses `data` directly.
 /** the words of an error the api answered: a plain string, or the message of a problem object; '' when it has neither */
-function apiErrorWords(json) {
-  return (typeof json.error === 'string' ? json.error : json.error && typeof json.error.message === 'string' && json.error.message) || '';
+function apiErrorWords(j) {
+  return (typeof j.error === 'string' ? j.error : j.error && typeof j.error.message === 'string' && j.error.message) || '';
 }
 /**
  * ── ⭐⭐⭐ THE DOOR NOW SAYS WHAT IT REFUSED ────────────────────────────────────────────────────────────────

@@ -66,6 +66,26 @@ const measure = () => {
     wider: document.documentElement.scrollWidth - document.documentElement.clientWidth
   };
 };
+/** each dropdown of the page's top, pressed: where its button and its menu stand (left, right), how far the first word is from the button's word, and a picture */
+async function menus(page, width, view) {
+  const openers = page.locator('.titlebar [data-cbtr-open], #bk_body .lgd-head [data-cbtr-open]');
+  const many = await openers.count();
+  for (let at = 0; at < many; at++) {
+    const button = openers.nth(at);
+    if (!(await button.isVisible())) continue;
+    await button.click();
+    await page.waitForTimeout(400);
+    const said = await button.evaluate((node) => {
+      const menu = node.nextElementSibling, from = node.getBoundingClientRect(), to = menu.getBoundingClientRect(), item = menu.querySelector('button[role="menuitemradio"]');
+      const textLeft = (one) => Math.round(one.getBoundingClientRect().left + parseFloat(getComputedStyle(one).paddingLeft) + parseFloat(getComputedStyle(one).borderLeftWidth));
+      return { key: node.getAttribute('data-cbtr-open'), kind: menu.className.includes('cbtr-list') ? 'list' : 'panel', button: [Math.round(from.left), Math.round(from.right)], menu: [Math.round(to.left), Math.round(to.right)], words: item ? textLeft(item) - textLeft(node) : null };
+    });
+    console.log('MENU ' + width + ' ' + view + ' ' + JSON.stringify(said));
+    await page.screenshot({ path: path.join(OUT, width + '-' + view + '-menu-' + said.key + '.png') });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+  }
+}
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const token = await makeShop(), { base } = await L.serve(), browser = await chromium.launch();
@@ -84,6 +104,7 @@ const measure = () => {
         await page.waitForTimeout(4500);
         console.log('PAGE ' + width + ' ' + view + ' ' + JSON.stringify(await page.evaluate(measure)));
         await page.screenshot({ path: path.join(OUT, width + '-' + view + '.png') });
+        if (width !== 1138) await menus(page, width, view);
       } catch (failure) { failed++; console.log('PAGE ' + width + ' ' + view + ' FAILED ' + failure.message.split('\n')[0].slice(0, 160)); }
     }
     await ctx.close();

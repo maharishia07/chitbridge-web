@@ -22,7 +22,10 @@
     '.cbl.cbtr:not(#_) .cbtr-list button[role="menuitemradio"]{display:flex;align-items:center;gap:8px}' +
     '.cbl.cbtr:not(#_) .cbtr-list button[aria-checked="true"]{background:var(--cl-blue-t)}.cbl.cbtr:not(#_) .cbtr-list button[aria-checked="true"]::after{content:"\\2713";margin-inline-start:auto;padding-inline-start:12px}' +
     '.cbl.cbtr:not(#_) .cbtr-list button[hidden]{display:none}.cbl.cbtr:not(#_) .cbtr-h{padding:4px 10px;font-weight:700}.cbl.cbtr:not(#_) .cbtr-q{display:block;width:100%;box-sizing:border-box;margin:0 0 4px}' +
-    '.cbl.cbtr:not(#_) .cbtr-g{padding:8px 10px 2px;font-size:12px;font-weight:700;color:var(--grey)}';
+    '.cbl.cbtr:not(#_) .cbtr-g{padding:8px 10px 2px;font-size:12px;font-weight:700;color:var(--grey)}' +
+    /* a menu is as wide as its words and never narrower than its button; a list's words stand under the button's word (a phone's sheet at the foot is the list styles' own) */
+    '@media(min-width:701px){.cbl.cbtr:not(#_) .cbl-pop{min-width:100%;width:max-content;box-sizing:border-box}.cbl.cbtr:not(#_) .cbtr-list{padding:4px 0}.cbl.cbtr:not(#_) .cbtr-list .cbtr-q{width:calc(100% - 16px);margin-inline:8px}}' +
+    '.cbl.cbtr:not(#_) [data-cbtr-open][aria-expanded="true"]{border-color:var(--cl-blue-b);background:var(--cl-blue-t)}';
 
   var SEARCH_OVER = 7; /* more choices than this: a box to find one by number or name */
 
