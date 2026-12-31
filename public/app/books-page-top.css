@@ -76,7 +76,8 @@ body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4p
   .titlebar .lgd-head .cbl-pop:not(#_) { position: fixed; inset-inline: 8px; top: auto; bottom: 8px; width: auto; max-height: 70vh; overflow: auto }
 }
 /* the floating large-view arrow is 40px: a title row with nothing else in it is as tall as the arrow and its air, so the arrow never lies across the row's line */
-@media (min-width: 701px) { body:has(> button.fp-btn):has(#bk_body) .titlebar:not(#_) { min-height: 48px } }
+/* the same room while the rows are still coming (the arrow arrives with them), so the title and the page do not step down on arrival; Ledgers has no arrow */
+@media (min-width: 701px) { body:has(> button.fp-btn):has(#bk_body) .titlebar:not(#_), body:not(.lg-on):has(.bk-skel) .titlebar:not(#_) { min-height: 48px } }
 /* Transfers on a phone: each move is stacked, nothing off the right edge. Date and amount on the first line, from and to under them (two lines each at most; the full names are in the hover and in the opened row), where it stands on its own line */
 @media (max-width: 700px) {
   .bxt-tb, .bxt-tb > tbody, .bxt-tb > tbody > tr, .bxt-tb > tbody > tr > td { display: block }
