@@ -108,6 +108,7 @@ async function menus(page, width, view) {
   for (const [width, height] of SIZES) {
     const { ctx, page } = await L.open(browser, base, token, { width, height }, 'Harbour Look Shop (demo)', '/accounts.html#todo', '.titlebar');
     await page.addInitScript(() => { window.CB_BOOKS_DRAWN = true; window.CB_BANK_ONE = true; }); /* the site's two switches, as a person sees the pages */
+    await page.reload({ waitUntil: 'domcontentloaded' }); /* the switches are read as the page loads; every page after this is reached by the menu, without a reload */
     for (const view of (width === 1138 ? ['bank', 'daybook', 'ledgers', 'bankrules'] : PAGES)) {
       try {
         const byMenu = await page.evaluate((id) => { const entry = document.querySelector('[data-testid="acc-nav-' + id + '"]'); if (entry) entry.click(); return !!entry; }, view); /* the page's own menu entry, pressed as a person does */
