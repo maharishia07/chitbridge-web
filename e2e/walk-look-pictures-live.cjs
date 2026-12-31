@@ -98,9 +98,10 @@ async function menus(page, width, view) {
       try {
         await page.goto(base + '/accounts.html#' + view, { waitUntil: 'domcontentloaded' });
         await page.reload({ waitUntil: 'domcontentloaded' });
-        await page.waitForTimeout(1500);
-        await page.waitForFunction(() => !/Reading|Loading/.test((document.getElementById('content') || document.body).innerText), null, { timeout: 15000 }).catch(() => console.log('STILL READING ' + view));
-        await page.waitForTimeout(500);
+        await page.waitForTimeout(1200);
+        await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+        await page.waitForFunction(() => { const body = document.getElementById('content') || document.body; return !body.querySelector('.bk-skel, [aria-busy="true"]') && !/Reading|Loading/.test(body.innerText); }, null, { timeout: 15000 }).catch(() => console.log('STILL READING ' + view));
+        await page.waitForTimeout(800);
         console.log('PAGE ' + width + ' ' + view + ' ' + JSON.stringify(await page.evaluate(measure)));
         await page.screenshot({ path: path.join(OUT, width + '-' + view + '.png') });
         if (width !== 1138) await menus(page, width, view);

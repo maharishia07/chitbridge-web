@@ -24,7 +24,7 @@
     '.cbl.cbtr:not(#_) .cbtr-list button[hidden]{display:none}.cbl.cbtr:not(#_) .cbtr-h{padding:4px 10px;font-weight:700}.cbl.cbtr:not(#_) .cbtr-q{display:block;width:100%;box-sizing:border-box;margin:0 0 4px}' +
     '.cbl.cbtr:not(#_) .cbtr-g{padding:8px 10px 2px;font-size:12px;font-weight:700;color:var(--grey)}' +
     /* a menu is as wide as its words and never narrower than its button; a list's words stand under the button's word (a phone's sheet at the foot is the list styles' own) */
-    '@media(min-width:701px){.cbl.cbtr:not(#_) .cbl-pop{min-width:100%;width:max-content;box-sizing:border-box}.cbl.cbtr:not(#_) .cbtr-list{padding:4px 0}.cbl.cbtr:not(#_) .cbtr-list .cbtr-q{width:calc(100% - 16px);margin-inline:8px}}' +
+    '@media(min-width:701px){.cbl.cbtr:not(#_) .cbl-pop{min-width:0;width:max-content;box-sizing:border-box}.cbl.cbtr:not(#_) .cbtr-list{padding:4px 0}.cbl.cbtr:not(#_) .cbtr-list .cbtr-q{width:calc(100% - 16px);margin-inline:8px}}' +
     '.cbl.cbtr:not(#_) .cbl-tbtn[aria-expanded="true"]{border-color:var(--cl-blue-b);background:var(--cl-blue-t)}';
 
   var SEARCH_OVER = 7; /* more choices than this: a box to find one by number or name */
@@ -164,11 +164,12 @@
 
   /** puts a menu's popup where all of it can be seen */
   function place(button, popup) {
-    ['position', 'top', 'left', 'right', 'bottom', 'maxHeight', 'zIndex'].forEach(function (name) { popup.style[name] = ''; });
+    ['position', 'top', 'left', 'right', 'bottom', 'minWidth', 'maxHeight', 'zIndex'].forEach(function (name) { popup.style[name] = ''; });
     if (leaveAsItIs(button, popup)) return;
     var edge = 8, bar = 16, wide = root.innerWidth, high = root.innerHeight, at = button.getBoundingClientRect();
     popup.style.insetInlineStart = popup.style.insetInlineEnd = popup.style.marginLeft = '';
     popup.style.boxSizing = 'border-box'; /* the room is the whole box, its padding too */
+    popup.style.minWidth = at.width + 'px'; /* never narrower than its button: in pixels, for a menu laid over the window takes a percentage of the window */
     var fixed = cutByAPane(popup);
     if (fixed) layOver(popup, at);
     var box = popup.getBoundingClientRect();
