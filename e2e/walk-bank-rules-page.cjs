@@ -6,7 +6,7 @@
  *   R9 R12 R11   a kept rule opened from the page: the amount of posting by itself, and "Try this rule" above the buttons
  *   R13 R14 R18  "Try": on a new rule, on each opened line, and where it stands in the list
  *   R19          Transfers, one side found
- *   R15 R16 R17  the form and the list together: following a line, the head and the presses, Cancel
+ *   R16 R17      the popup: the head and the presses, Cancel
  *   Module paths the page loads at runtime: '/app/cap-bank-written-rules.js' · '/app/cap-bank-rules.js' · '/engine/bank-recon-match.js'
  *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-bank-rules-page.cjs [--show]
  */
@@ -92,7 +92,6 @@ const walk = async (w) => {
   };
   const press = async (id) => { await page.click(LINE(id) + ' td:first-child'); await settle(page); };
   const change = async (id) => { if (!(await page.locator(LINE(id) + '.cbo-head').count())) await press(id);await page.click('[data-testid="bkp-change"]'); await page.waitForSelector(WORDS, { timeout: 8000 }); await settle(page); };
-  const inForm = async () => ((await page.locator(WORDS).count()) ? F.words(page) : '');
   const marked = () => page.evaluate(() => { const line = document.querySelector('#bk_body .cbpt-list tr.cbo-head'); return line ? line.dataset.id : ''; });
   const shownPane = () => page.locator(PANE).count();
 
@@ -129,21 +128,21 @@ const walk = async (w) => {
     const bad = saw.filter((one) => !(one.label && one.rows && one.cursor && one.marked));
     return { ok: lines === 4 && buttons === lines && !bad.length, saw: JSON.stringify({ lines, buttons, bad }) };
   });
-  await w.step('R18', '"Try" stands in one column, the stripes keep their order with a line open, and the list on a phone', async () => {
+  /* the owner, 31 Dec 13:37: "Try me" is inside the opened line, so there is no column of it, and the phone counts the switches only */
+  await w.step('R18', 'the stripes keep their order with a line open, and every switch fits the list on a phone', async () => {
     await rulesPage();
-    const columns = () => page.locator('[data-testid="bkp-try"]').evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().right)));
     const stripes = () => page.locator('#bk_body .cbpt-list tr[data-id]').evaluateAll((all) => all.map((one) => (one.classList.contains('z') ? 1 : 0)).join(''));
-    const at = await columns(), before = await stripes();
+    const before = await stripes();
     await press(A.id);
     const open = await stripes();
     await page.screenshot({ path: 'e2e/rule-list-1536.png' });
     await press(A.id);
     await page.setViewportSize({ width: 390, height: 844 });
     await settle(page);
-    const phone = await page.locator('#bk_body .cbpt-list [data-testid="bkp-switch"], [data-testid="bkp-try"]').evaluateAll((all) => all.filter((one) => { const box = one.getBoundingClientRect(); return box.width > 0 && box.right <= window.innerWidth - 8; }).length);
+    const phone = await page.locator('#bk_body .cbpt-list [data-testid="bkp-switch"]').evaluateAll((all) => all.filter((one) => { const box = one.getBoundingClientRect(); return box.width > 0 && box.right <= window.innerWidth - 8; }).length);
     await page.screenshot({ path: 'e2e/rule-list-390.png', fullPage: true });
-    const got = { one: new Set(at).size === 1, before: before === '0101', open: open === '0101', phone: phone === 7 };
-    return { ok: Object.values(got).every(Boolean), saw: JSON.stringify(Object.assign(got, { at })) };
+    const got = { before: before === '0101', open: open === '0101', phone: phone === 3 };
+    return { ok: Object.values(got).every(Boolean), saw: JSON.stringify(Object.assign(got, { switches: phone })) };
   });
   await w.step('R19', 'Transfers, one side found: one sentence on top, the list names the missing side, and every press does something', async () => {
     await page.setViewportSize({ width: 1536, height: 730 });
@@ -179,37 +178,7 @@ const walk = async (w) => {
       presses: presses === 'Look in the Business bank account statement | Not between my accounts', looked: looked.indexOf('#bank-one/1500/2026-12') === 0, refused: !!marks && w.errs.length === sentBefore };
     return { ok: Object.values(got).every(Boolean), saw: JSON.stringify(Object.assign(got, { stands, said, presses, looked })) };
   });
-  await w.step('R15', 'the form follows the line pressed; typed words are asked about first and "Stay" keeps line and form together', async () => {
-    await rulesPage();
-    await change(A.id);
-    await press(B.id);
-    const follows = (await inForm()) === 'harbour insurance' && (await marked()) === B.id;
-    await page.locator(WORDS).fill('harbour insurance x');
-    await press(A.id);
-    const question = await asked(page);
-    if (question) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
-    await settle(page);
-    const stayed = (await inForm()) === 'harbour insurance x' && (await marked()) === B.id;
-    await rulesPage();
-    await page.click('[data-testid="bkp-new"]');
-    await settle(page);
-    await press(A.id);
-    const fromNew = (await inForm()) === 'sms alert' && (await marked()) === A.id;
-    await press(A.id);
-    const sameShuts = (await shownPane()) === 0 && (await marked()) === '';
-    await change(A.id);
-    await page.click('tr[data-at] td:first-child');
-    await settle(page);
-    const noForm = (await shownPane()) === 0;
-    await change(A.id);
-    await page.click(LINE(A.id) + ' [data-act="switch"]', { timeout: 5000 });
-    await settle(page);
-    await page.waitForTimeout(1500);
-    const after = { form: await inForm(), line: await marked(), pane: await shownPane() };
-    const switched = after.form === 'sms alert' && after.line === A.id;
-    const got = { follows, question, stayed, fromNew, sameShuts, noForm, switched };
-    return { ok: Object.values(got).every(Boolean), saw: JSON.stringify(Object.assign(got, { after })) };
-  });
+  /* R15 retired (the owner, 31 Dec 13:37): one popup covers the list, so the form cannot follow a pressed line; leaving with typed words stays covered by R10 and L1 */
   await w.step('R16', 'head and presses stand still while the middle scrolls; Delete, Cancel, Save in that order; trying a rule is no change to it', async () => {
     await rulesPage();
     await change(A.id);
