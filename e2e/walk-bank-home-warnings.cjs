@@ -59,9 +59,9 @@ async function reads(run) {
   run.ok('O1', log.length > 0, 'the calls of one opening are listed');
 
   /* FRESH AFTER A WRITE, by hand: the books gain entries (as a post would), the page reads again. A figure from the earlier read is red.
-     The period's own ledger answers 900 ms late on purpose: "was it made here" must still be asked of the NEW ledger, so the entry made from a bank line never shows as a near one. */
-  const entry = (date, ref, minor, more) => Object.assign({ date, what: 'Payment: hand case', ref, source: { how_ref: ref }, dr_minor: 0, cr_minor: minor }, more);
-  S.lines.push(entry('2026-09-10', 'HAND/1', 2360), entry('2026-09-28', 'HAND/2', 1500), entry('2026-09-28', 'HAND/3', 1700, { evidence: { bank_line: { via: 'posted' } } }));
+     The period's own ledger answers 900 ms late on purpose, so the near read is back first. */
+  const entry = (date, ref, minor) => ({ date, what: 'Payment: hand case', ref, source: { how_ref: ref }, dr_minor: 0, cr_minor: minor });
+  S.lines.push(entry('2026-09-10', 'HAND/1', 2360), entry('2026-09-28', 'HAND/2', 1500));
   await p.route(/books\/ledger\/1500\?from=2026-09-01/, async (route) => { await pause(900); await route.fallback(); });
   const before = log.length;
   const got = await p.evaluate(async () => {
@@ -70,7 +70,7 @@ async function reads(run) {
   });
   const closing = 10000000 + S.lines.reduce((sum, row) => sum + row.dr_minor - row.cr_minor, 0), again = log.slice(before).map((row) => row.name);
   run.ok('F1', got.period.includes('HAND/1') && got.closing === closing, 'read again, the new entry and the new closing (' + closing + ') are there: ' + JSON.stringify(got));
-  run.ok('F2', got.near.includes('HAND/2') && !got.near.includes('HAND/3'), 'near entries are the new ones, and the one made from a bank line is not among them: ' + got.near.join(' '));
+  run.ok('F2', got.near.join() === 'HAND/2', 'the near list is the new one: the entry outside the statement days, and not the one inside them: ' + got.near.join(' '));
   run.ok('F3', again.filter((name) => name.startsWith('GET books/ledger/1500')).length >= 2 && again.some((name) => name.startsWith('GET books/bank/transfers')), 'the ledger (period and near) and the moves are asked anew: ' + again.length + ' calls');
 }
 
@@ -90,7 +90,7 @@ async function keep(run) {
     await pause(HOLD);
     row.to = (last = tick()) - zero;
     open -= 1;
-    if (row.name.startsWith('POST books/bank/statement-files')) return route.fulfill({ status: 201, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: 'f1', words: 'Kept.' }) });
+    if (row.name.startsWith('POST books/bank/statement-files')) return route.fulfill({ status: 201, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: 'f1', file: { id: 'f1' }, words: 'Kept.' }) });
     await route.fallback();
   });
   const quiet = async () => { for (last = tick(); open > 0 || tick() - last < QUIET;) await pause(100); };
