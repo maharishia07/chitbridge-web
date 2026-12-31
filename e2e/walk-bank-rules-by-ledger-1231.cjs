@@ -20,13 +20,13 @@ const ACCOUNTS = [account('G-BANK', 'Bank accounts', null, null, { nature: 'asse
 const has = (...values) => ({ field: 'description', op: 'has', values });
 const rule = (n, code, values, when, extra) => Object.assign({ id: 'a0000000-0000-4000-8000-0000000000' + (10 + n), side: 'out', on: true, general: false, when: Object.assign({ match: 'all', text: [has(...values)] }, when), answer: { type: 'expense', class: code, paid_from: 'bank' }, posted: 0 }, extra);
 const posting = (limit_minor, posted) => ({ posts: { limit_minor }, posted });
-const RULES = [rule(1, '6150', ['HARBOUR INSURANCE'], { amount_to: 15000 }, posting(15000, 2)), rule(2, '6200', ['STATIONERS'], {}),
+const RULES = [rule(1, '6150', ['HARBOUR INSURANCE'], {}, posting(15000, 2)), rule(2, '6200', ['STATIONERS'], {}),
   rule(3, '6080', ['MILLBRIDGE FUEL', 'EASTVALE FUEL', 'WESTGATE FUEL'], { amount_to: 20000, any_of: [{ text: [has('HIGHWAY FUEL')], amount_to: 8000 }] }, posting(20000, 3))]
   .concat(['INTEREST', 'CITY PROPERTY', 'CORNER PHONE', 'ACCOUNT FEE', 'OVEN REPAIR', 'PAPER PLUS', 'QUILLSTONE COURIERS'].map((name, at) => rule(4 + at, at === 3 ? '6090' : '6200', [name], {})));
 /** the stand-in's preview: hand figures by the amount asked, never worked out here */
 const ENTRY = { 18500: [16818, 1682], 20000: [18182, 1818], 20100: [18273, 1827] };
 const preview = (body) => {
-  const minor = Number(body.amount_minor !== undefined ? body.amount_minor : body.total_minor), split = ENTRY[minor];
+  const minor = Math.round(Number(body.amount) * 100), split = ENTRY[minor];
   if (!split) return { ok: false, balanced: false, lines: [], refusals: [{ message: 'no hand figure for ' + JSON.stringify(body).slice(0, 200) }] };
   return { ok: true, balanced: true, totals: { dr_minor: minor, cr_minor: minor }, refusals: [], lines: [{ ledger: 'Motor vehicle', dr_minor: split[0], cr_minor: 0 }, { ledger: 'GST paid', dr_minor: split[1], cr_minor: 0 }, { ledger: 'Bank', dr_minor: 0, cr_minor: minor }] };
 };
@@ -39,7 +39,8 @@ const READS = {
   '/api/books/accounts': () => ({ accounts: ACCOUNTS }),
   '/api/books/dues': () => books.dues([]),
   '/api/books/ledger/1500': (S, range) => books.ledger('1500', 'Bank', [], Object.assign({ opening_minor: 1000000, closing_minor: 1000000 }, range)),
-  '/api/books/bank/answers': () => ({ rows: { 6080: [{ narration: 'EFTPOS WESTGATE FUEL', account_code: '6080', account_name: 'Motor vehicle', side: 'out', n: 7, last_date: '2026-12-01' }] } }),
+  '/api/books/bank/answers': () => ({ answers: [{ narration: 'EFTPOS WESTGATE FUEL', account_code: '6080', account_name: 'Motor vehicle', side: 'out', n: 7, last_date: '2026-12-01' }] }),
+
   '/api/books/bank/rules': (S) => ({ kept: true, rules: [], total: 0, page: 1, limit: 200, conditions_kept: true, conditions: S.written, posting: true })
 };
 const answer = (S) => (r) => {
@@ -55,13 +56,17 @@ const rowOf = (page, name) => page.locator(ROW).filter({ hasText: name }).first(
 const walk = async (w) => {
   const { page, ctx, base } = w, S = { asked: [], written: RULES };
   await ctx.route('**/api/**', answer(S));
-  await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', s); localStorage.setItem('cb_api_base', location.origin); } catch (_) {} }, W.session('Fixture Owner', 'Fixture Shop'));
+  await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', s); localStorage.setItem('cb_api_base', location.origin); } catch (_) {} }, JSON.stringify(Object.assign(JSON.parse(W.session('Fixture Owner', 'Fixture Shop')), { country: 'AU', currency: 'AUD' })));
   await page.setViewportSize({ width: 1138, height: 800 });
   const rulesPage = async () => { await page.goto(base + '/accounts.html#bankrules'); await page.reload(); await page.waitForSelector(ROW, { timeout: 20000 }); };
   const shot = (name) => page.screenshot({ path: 'e2e/shots/' + name + '.png', fullPage: true });
   const open = async (name) => { await rowOf(page, name).click(); await page.waitForSelector(AMOUNT, { timeout: 8000 }); };
   const type = async (text) => { await page.fill(AMOUNT, text); await page.locator(AMOUNT).press('Tab'); await page.waitForTimeout(700); };
   const inside = async () => tidy(await page.locator(OPEN).innerText().catch(() => ''));
+
+  await rulesPage();
+  const taxed = await page.evaluate(() => (bkwTaxKinds(bkToday()).find((one) => one.rate > 0) || {}).id);
+  RULES[2].answer.tax_kind = taxed; /* the fuel rule carries the country's tax, as its pack names it */
 
   await w.step('L1', 'By ledger is the view seen first: 13 rows under their ledgers, 5 of them post by themselves', async () => {
     await rulesPage();
@@ -72,7 +77,7 @@ const walk = async (w) => {
   });
   await w.step('L2', 'a posting row says both: up to its amount it posts, above it waits', async () => {
     const west = tidy(await rowOf(page, 'WESTGATE FUEL').innerText()), highway = tidy(await rowOf(page, 'HIGHWAY FUEL').innerText()), paper = tidy(await rowOf(page, 'PAPER PLUS').innerText());
-    return { ok: /up to .*200\.00/.test(west) && /posts by itself above .*200\.00: waits for you/.test(west) && /above .*80\.00: waits/.test(highway) && /suggests, you say yes/.test(paper) && !/above/.test(paper), saw: JSON.stringify({ west, highway, paper }) };
+    return { ok: /up to .*200\.00/.test(west) && /posts by itself above .*200\.00: not this rule/.test(west) && /above .*80\.00: not this rule/.test(highway) && /suggests, you say yes/.test(paper) && !/above/.test(paper), saw: JSON.stringify({ west, highway, paper }) };
   });
   await w.step('L3', 'a row opens with an empty amount (no statement read) and no entry until one is typed', async () => {
     await open('WESTGATE FUEL');
@@ -92,10 +97,18 @@ const walk = async (w) => {
     await page.click('[data-testid="bkrl-up-to"]');
     await page.waitForTimeout(700);
     const upTo = { value: await page.inputValue(AMOUNT), mark: await page.getAttribute('[data-testid="bkrl-up-to"]', 'aria-pressed') };
-    return { ok: /201\.00/.test(above.value) && above.mark === 'true' && /Above .*200\.00 it waits for you\./.test(above.said) && /200\.00/.test(upTo.value) && upTo.mark === 'true', saw: JSON.stringify({ above, upTo }).slice(0, 400) };
+    return { ok: /201\.00/.test(above.value) && above.mark === 'true' && /Above .*200\.00 this rule does not take the line\./.test(above.said) && /200\.00/.test(upTo.value) && upTo.mark === 'true', saw: JSON.stringify({ above, upTo }).slice(0, 400) };
+  });
+  await w.step('L5b', 'a row held by the posting limit: above it the entry is still shown and the line waits', async () => {
+    await open('HARBOUR INSURANCE');
+    ENTRY[15100] = [13727, 1373];
+    await page.click('[data-testid="bkrl-above"]');
+    await page.waitForTimeout(700);
+    const said = await inside(), legs = await page.locator('[data-testid="bkrl-leg"]').count();
+    return { ok: legs === 3 && /Above .*150\.00 it waits for you\./.test(said), saw: said.slice(0, 300) };
   });
   await w.step('L6', 'one line open at a time; See the ledger and Change the rule are there', async () => {
-    await open('HARBOUR INSURANCE');
+    await open('STATIONERS');
     const opened = await page.locator(OPEN).count(), ledger = await page.locator('[data-testid="bkrl-ledger-open"]').count(), change = await page.locator('[data-testid="bkrl-change"]').count();
     return { ok: opened === 1 && ledger === 1 && change === 1, saw: JSON.stringify({ opened, ledger, change }) };
   });
