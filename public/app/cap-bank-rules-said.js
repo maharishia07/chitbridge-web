@@ -10,10 +10,14 @@
 'use strict';
 const BKRS = { shown: 8, all: false, box: null };
 
-/** the name of a kept rule, by its id */
+/** a kept rule called by the names it looks for, in quotes; a rule that names none by its conditions */
 const bkrsRuleName = (id) => {
   const rule = (BANK_RULES.conditions || []).filter((one) => one.id === id)[0];
-  return rule ? bkwWhenWords(rule.when) : tx('A deleted rule');
+  if (!rule) return tx('A deleted rule');
+  const names = [].concat.apply([], [rule.when].concat(rule.when.any_of || []).map((set) => [].concat.apply([], (set.text || []).filter((test) => test.op !== 'not').map((test) => test.values || [test.value]))));
+  if (!names.length) return bkwWhenWords(rule.when);
+  const said = names.slice(0, 2).map((name) => '"' + name + '"').join(' ' + tx('or') + ' ');
+  return names.length > 2 ? said + ' ' + txf('+ {count} more', { count: names.length - 2 }) : said; /* sum-ok: a count of names */
 };
 /** the counts of the statement that is open, after the rules ran: what was read, what they posted, what has a suggestion, what waits for the person */
 async function bkrsCounts(done, inBooksBefore) {
@@ -23,23 +27,25 @@ async function bkrsCounts(done, inBooksBefore) {
   const suggested = Math.min(left, items.filter((item) => item.state === 'proposed').length);
   return { read: lines.length, posted: done.posted.length, suggested, waits: left - suggested, left }; /* sum-ok: a count of lines */
 }
-/** the counts in one sentence */
-const bkrsSentence = (counts) => txf('{read} lines read. {posted} posted by your rules, {suggested} suggested, {waits} waiting for you.', counts);
+/** the counts in one sentence; a count of nought suggested is not said */
+const bkrsSentence = (counts) => txf(counts.suggested ? '{read} lines read. {posted} posted by your rules, {suggested} suggested, {waits} waiting for you.' : '{read} lines read. {posted} posted by your rules, {waits} waiting for you.', counts);
 /** the lines of one posted entry, opened by its press */
 function bkrsEntryHtml(entry) {
   const legs = (entry && entry.ledgers) || [];
   if (!legs.length) return '';
-  return '<details data-testid="bkrs-entry"><summary>' + esc(tx('See the entry')) + ' ' + esc(entry.entry_no || '') + '</summary><table>' +
+  return '<details data-testid="bkrs-entry" style="display:inline-block;margin-inline-end:12px;vertical-align:middle"><summary>' + esc(tx('See the entry')) + ' ' + esc(entry.entry_no || '') + '</summary><table>' +
     legs.map((leg) => '<tr><td>' + esc(bflNamed(leg.code, leg.name)) + '</td><td class="r">' + esc(leg.dr_minor ? bkMoney(leg.dr_minor, bkCur()) : '') + '</td><td class="r">' + esc(leg.cr_minor ? bkMoney(leg.cr_minor, bkCur()) : '') + '</td></tr>').join('') + '</table></details>';
 }
-/** one line a rule posted: day, the bank's words, the amount, where it went, the rule, the entry and Undo */
+/** one line a rule posted: day, the bank's words, amount, ledger and rule, the entry, Undo */
 function bkrsRowHtml(posted, box) {
   const line = box.lines.filter((one) => one.ref === posted.ref)[0] || {}, entry = box.entries.filter((one) => one.ref === posted.ref)[0];
   const rule = (BANK_RULES.conditions || []).filter((one) => one.id === posted.rule_id)[0];
-  const undo = posted.undone ? '<span class="pe-note">' + esc(tx('Undone')) + '</span>' : '<button type="button" data-cbsid="CMP005" class="btn" data-testid="bkrs-undo" data-ref="' + esc(posted.ref) + '" onclick="bkrsUndo(this.dataset.ref)">' + esc(tx('Undo')) + '</button>';
-  return '<li data-testid="bkrs-posted" style="margin:0 0 10px"><div><b>' + esc(line.date ? bkDate(line.date) : '') + '</b> ' + esc(line.description || '') + ' <b>' + esc(line.amount_minor ? bkMoney(line.amount_minor, bkCur()) : '') + '</b></div>' +
-    '<div class="pe-note">→ ' + esc(rule ? bkwAnswerWords(rule) : '') + ' · ' + esc(txf('by the rule {name}', { name: bkrsRuleName(posted.rule_id) })) + '</div>' + bkrsEntryHtml(entry) + undo + '</li>';
+  const undo = posted.undone ? '<span class="pe-note">' + esc(tx('Undone')) + '</span>' : '<button type="button" data-cbsid="CMP005" class="act ghost" data-testid="bkrs-undo" data-ref="' + esc(posted.ref) + '" onclick="bkrsUndo(this.dataset.ref)">' + esc(tx('Undo')) + '</button>';
+  return '<tr data-testid="bkrs-posted"><td class="nw">' + esc(line.date ? bkDate(line.date) : '') + '</td><td>' + esc(line.description || '') + '</td><td class="r nw">' + esc(line.amount_minor ? bkMoney(line.amount_minor, bkCur()) : '') + '</td><td>' + esc(rule ? bkwAnswerWords(rule) : '') +
+    '<div class="pe-note">' + esc(txf('rule: {name}', { name: bkrsRuleName(posted.rule_id) })) + '</div></td><td>' + bkrsEntryHtml(entry) + '</td><td class="r">' + undo + '</td></tr>';
 }
+const BKRS_STYLE = '<style>.bkrs table.bkrs-t{width:100%;border-collapse:collapse;font-size:14px}.bkrs .bkrs-t th,.bkrs .bkrs-t td{padding:6px 8px;border-bottom:1px solid var(--line,#eee8db);text-align:start;vertical-align:top}.bkrs .bkrs-t .r{text-align:end}.bkrs .bkrs-t .nw{white-space:nowrap}.bkrs .bkrs-t .act{height:32px;padding:0 12px}.bkrs .bkrs-t details table td{padding:2px 6px;border:0}' +
+  '@media(max-width:600px){.bkrs .bkrs-t thead{display:none}.bkrs .bkrs-t tr{display:flex;flex-wrap:wrap;column-gap:8px;border-bottom:1px solid var(--line,#eee8db);padding:4px 0}.bkrs .bkrs-t td{border:0;padding:2px 0}.bkrs .bkrs-t td:nth-child(2),.bkrs .bkrs-t td:nth-child(4),.bkrs .bkrs-t td:nth-child(5){flex-basis:100%}}</style>';
 /** the box: the counts, a refused or half run said loudly with what stands, every posted line, the sum of them */
 function bkrsHtml(box) {
   const posted = box.done.posted, shown = BKRS.all ? posted : posted.slice(0, BKRS.shown);
@@ -47,14 +53,14 @@ function bkrsHtml(box) {
   return '<p role="status" data-testid="bkrs-counts"><b>' + esc(bkrsSentence(box.counts)) + '</b></p>' +
     (box.done.refused ? '<p class="pe-bad" role="alert" data-testid="bkrs-stopped">' + esc(cbRefusalSaid(box.done.refused, tx('Your rules could not post.'))) + ' ' + esc(txf('{n} posted and stand; the other lines were not posted.', { n: posted.length })) + '</p>' : '') +
     (box.lost ? '<p class="pe-bad" role="alert">' + esc(box.lost) + '</p>' : '') +
-    (posted.length ? '<ul style="padding-inline-start:0;list-style:none">' + shown.map((one) => bkrsRowHtml(one, box)).join('') + '</ul>' +
+    (posted.length ? '<table class="bkrs-t"><thead><tr>' + [tx('Day'), tx('Bank words'), tx('Amount'), tx('Ledger'), tx('Entry'), ''].map((head, at) => '<th' + (at === 2 ? ' class="r"' : '') + '>' + esc(head) + '</th>').join('') + '</tr></thead><tbody>' + shown.map((one) => bkrsRowHtml(one, box)).join('') + '</tbody></table>' +
       (posted.length > shown.length ? '<button type="button" data-cbsid="CMP005" class="btn" data-testid="bkrs-more" onclick="BKRS.all = true; bkrsPaint()">' + esc(txf('{count} more', { count: posted.length - shown.length })) + '</button>' : '') +
       '<p data-testid="bkrs-total"><b>' + esc(txf('Posted by your rules: {amount}', { amount: bkMoney(CBMoney.sumMinor(amounts, bkCur()), bkCur()) })) + '</b></p>' : '') +
     (box.counts.left ? '' : '<p data-testid="bkrs-all-in">' + esc(tx('All lines are in your books.')) + '</p>');
 }
 function bkrsPaint() {
   const body = document.querySelector('#acc_sheet [data-testid="bkrs-box"]');
-  if (body && BKRS.box) body.innerHTML = bkrsHtml(BKRS.box);
+  if (body && BKRS.box) body.innerHTML = BKRS_STYLE + '<div class="bkrs">' + bkrsHtml(BKRS.box) + '</div>';
 }
 /** the entries of what was posted, read from the books; a failed read is said and the posted lines still stand */
 async function bkrsEntries(box) {
@@ -74,7 +80,7 @@ async function bkrsShow(done, lines, counts, after) {
   BKRS.box = box;
   BKRS.all = false;
   await bkrsEntries(box);
-  ui.dialog({ pop: 'POP234', mount: 'BKS029-U02', titleText: tx('Your rules posted'), testid: 'bkrs-box', wide: false, body: bkrsHtml(box), footerHtml: '<button data-cbsid="CMP005" type="button" class="btn pri" data-testid="bkrs-ok" onclick="closeModal()">' + esc(tx('OK')) + '</button>' });
+  ui.dialog({ pop: 'POP234', mount: 'BKS029-U02', titleText: tx('Your rules posted'), testid: 'bkrs-box', wide: true, body: BKRS_STYLE + '<div class="bkrs">' + bkrsHtml(box) + '</div>', footerHtml: '<button data-cbsid="CMP005" type="button" class="btn pri" data-testid="bkrs-ok" onclick="closeModal()">' + esc(tx('OK')) + '</button>' });
   const sheet = document.getElementById('acc_sheet');
   const ok = sheet.querySelector('[data-testid="bkrs-ok"]');
   if (ok) ok.focus();
@@ -142,10 +148,10 @@ const bnoRuleMatch = (row) => (((bkrsWaitOf(row) || {}).reason === 'RULE_WAIT_OP
 function bnoRuleBy(row) {
   const run = bkrsRun(), posted = run && BNO_TODO.indexOf(row.status) < 0 ? bnoPosted(row) : null;
   const mine = posted ? run.posted.filter((one) => one.entry_no === posted.entry_no)[0] : null;
-  return mine ? txf('by the rule {name}', { name: bkrsRuleName(mine.rule_id) }) : '';
+  return mine ? '<div class="pe-note" data-testid="bno-rule-by">' + esc(txf('rule: {name}', { name: bkrsRuleName(mine.rule_id) })) + '</div>' : '';
 }
-/** how many of the posted lines a rule posted, beside "Posted" */
+/** how many of the posted lines a rule posted, said on the Posted tab itself */
 function bnoByRules(rows) {
   const many = rows.filter((row) => (bnoPosted(row) || {}).by === 'rule').length; /* sum-ok: a count of lines */
-  return many ? '<span class="pe-note" data-testid="bno-by-rules">' + esc(txf('{n} posted by your rules', { n: many })) + '</span>' : '';
+  return many ? ' <span data-testid="bno-by-rules">' + esc(txf('({n} by rules)', { n: many })) + '</span>' : '';
 }
