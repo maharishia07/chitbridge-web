@@ -1,7 +1,7 @@
 /* app/bank-one-all.js — "To post" on the one-screen Bank page holds EVERY open line of the account: the statement on the page and all its other unsigned statements, in one list (Athi, 31 Dec 2026: "it has to be together so the count matches").
  * ID        BKS014
- * OWNS      bnoElsewhere() (the open lines of the other statements) · bnoMerged(todo, far) (one list, by date) · bnoThereHtml(row) · bnoThere(value) / bnoWanted() / bnoSeen(frame) / bnoOpening(at) (a line of another statement is opened, the page standing still)
- *           bnoKeepCounts(todo, far) (each statement's count is kept from this list) · bnoAllSaid() · bnoAllWords(n) (what "Post all" takes)
+ * OWNS      bnoElsewhere() (the open lines of the other statements) · bnoMerged(todo, elsewhere) (one list, by date) · bnoThereHtml(row) · bnoThere(value) / bnoWanted() / bnoSeen(frame) / bnoOpening(at) (a line of another statement is opened, the page standing still)
+ *           bnoKeepCounts(todo, elsewhere) (each statement's count is kept from this list) · bnoAllSaid() · bnoAllWords(n) (what "Post all" takes)
  * CALLED BY bank-one.js (the figures, the tab, the list, the paint) · bank-one-line.js bnoOnScreen · bank-one-press.js bnoAllHtml · bank-one-choices.js (the press)
  * FLOW      cap-bank-others-open.js reads and pairs the other statements (the ONE reader the difference uses) ──▶ their open lines, each with its statement ──▶ merged with the page's rows ──▶ each statement's count is kept from the same list
  * ⭐ NO MERGED FILE: every statement is read on its own and its lines keep their own refs; a line of another statement is answered by opening its statement, where it is posted as any line is
@@ -32,8 +32,9 @@ function bnoElsewhere() {
 /** the lines of another statement as items, for the one adder of lines' amounts (bulkSums) */
 const bnoFarItems = (far) => far.map((line) => ({ line }));
 /** one list: the page's rows and the other statements' lines, the oldest first */
-function bnoMerged(todo, far) {
-  const there = far.map((line) => ({ item: null, raw: line, date: line.date, narration: line.narration || '', there: line.file_id + '|' + line.ref_key }));
+function bnoMerged(todo, elsewhere) {
+  const there = elsewhere.map((line) => ({ item: null, raw: line, date: line.date, narration: line.narration || '', there: line.file_id + '|' + line.ref_key }));
+  if (!there.length) return todo; /* one statement: the page's own order stands */
   return todo.concat(there).sort((a, b) => String(a.date).localeCompare(String(b.date)));
 }
 /** a line of another statement: the bank's words and amounts; its press reads its statement and opens it */
@@ -65,7 +66,7 @@ function bnoSeen(frame) {
   setTimeout(() => { const row = frame.querySelector('.bno-row.on'), box = row && row.getBoundingClientRect(); if (box && (box.top < 60 || box.bottom > window.innerHeight)) row.scrollIntoView({ block: 'center' }); }, 250);
 }
 /** every unsigned statement's count is kept from the list just shown, so the account's number is the number of lines listed; written again when the books moved */
-function bnoKeepCounts(todo, far) {
+function bnoKeepCounts(todo, elsewhere) {
   const others = bankOthers();
   if (!others.complete || typeof bkbMayAct !== 'function' || !bkbMayAct()) return;
   const read = new Set(others.files.map((file) => file.id)), shown = BANK_ONE.chosen.id, books = (bankPageNow().ledger || []).length;
@@ -73,7 +74,7 @@ function bnoKeepCounts(todo, far) {
     /* a second copy of the statement on the page is not read: it holds no line of its own */
     if (file.id !== shown && !read.has(file.id) && bankOthersFiles().some((one) => one.id === file.id)) return;
     if (file.id !== shown && !read.has(file.id) && file.open_lines === 0) return;
-    const open = file.id === shown ? todo.length : far.filter((line) => line.file_id === file.id).length; /* sum-ok: a count of lines */
+    const open = file.id === shown ? todo.length : elsewhere.filter((line) => line.file_id === file.id).length; /* sum-ok: a count of lines */
     const stamp = open + '@' + books;
     if (BNO_ALL.kept[file.id] === stamp && file.open_lines === open) return;
     BNO_ALL.kept[file.id] = stamp;

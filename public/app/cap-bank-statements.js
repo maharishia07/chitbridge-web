@@ -386,8 +386,7 @@ function bkstFileRead(files, accountId, to) {
   return ofAccount.filter((one) => BANK_PAGE.fileId && one.id === BANK_PAGE.fileId)[0] || (ending.length === 1 ? ending[0] : null); /* FIN-218: the file read, by its id (a quarter and its last month end the same day); with two such and no id, none is written */
 }
 /**
- * FW4-04: the Bank page counted the lines of the kept file it read that still need an answer; the SERVER keeps it, so the hub's next step reads the same on every device and every paint (bank-hub-card.js bhcServerOpen).
- * Sent only when the box carries the key (open_lines present on its files: the migration is run), when the count changed, and for a seat that may write; a failure is noted, never shown (the next count sends it again).
+ * FW4-04: the Bank page counted the lines of the kept file it read that still need an answer; the SERVER keeps it, so the hub's next step reads the same on every device and every paint (bank-hub-card.js bhcServerOpen). Sent only when the box carries the key (open_lines present on its files: the migration is run), when the count changed, and for a seat that may write; a failure is noted, never shown (the next count sends it again).
  */
 async function bkstKeepCount(code, to, open) {
   const data = BKST.data, account = data && data.accounts.filter((one) => String(one.code) === String(code))[0];

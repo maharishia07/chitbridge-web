@@ -266,11 +266,11 @@ function bnoPageHtml(at, account) {
   const head = '<div class="bno-bar">' + bnoTitleHtml(at, account) + sign.tools + '</div>';
   if (!rows) return head + bnoWaitHtml(at);
   const todo = rows.filter((row) => BNO_TODO.indexOf(row.status) >= 0 && row.item), done = rows.filter((row) => BNO_TODO.indexOf(row.status) < 0);
-  const far = bnoElsewhere();
-  bnoKeepCounts(todo, far);
-  return head + bnoTopHtml(todo, far) + bnoAskedHtml(rows) /* what the statement asks, right under the figures it explains */ + bkshLockNotice() /* a locked month: its words and its two presses, the Add sheet's own */ + bnoSameHtml() +
-    bnoTabsHtml(todo.concat(far), done, bnoTickedHtml() || bnoSaidHtml() + bnoAllSaid() + sign.why) + bnoAllHtml() +
-    sign.said + bnoListHtml(BANK_ONE.tab === 'todo' ? bnoMerged(todo, far) : bnoShown(todo, done));
+  const elsewhere = bnoElsewhere();
+  bnoKeepCounts(todo, elsewhere);
+  return head + bnoTopHtml(todo, elsewhere) + bnoAskedHtml(rows) /* what the statement asks, right under the figures it explains */ + bkshLockNotice() /* a locked month: its words and its two presses, the Add sheet's own */ + bnoSameHtml() +
+    bnoTabsHtml(todo.concat(elsewhere), done, bnoTickedHtml() || bnoSaidHtml() + bnoAllSaid() + sign.why) + bnoAllHtml() +
+    sign.said + bnoListHtml(BANK_ONE.tab === 'todo' ? bnoMerged(todo, elsewhere) : bnoShown(todo, done));
 }
 /** the page's title: the way back, the account and the month, and its statement files */
 function bnoTitleHtml(at, account) {
@@ -358,8 +358,8 @@ function bnoAgree(testid, label, minor) {
 /** one figure of the top row */
 const bnoFigure = (testid, label, value, cls) => '<div data-testid="bno-' + testid + '"><span>' + bkbE(label) + '</span><b class="' + (cls || '') + '">' + bkbE(value) + '</b></div>';
 /** bank says · books say · difference (the Bank's own figures), then money in and out still to post (every line to do, added by the Bank's one adder) */
-function bnoTopHtml(todo, far) {
-  const figures = bankFigures(), sums = bulkSums(todo.map((row) => row.item).concat(bnoFarItems(far))), money = (minor) => bnoSigned(minor || 0), brs = bankPageNow().brs;
+function bnoTopHtml(todo, elsewhere) {
+  const figures = bankFigures(), sums = bulkSums(todo.map((row) => row.item).concat(bnoFarItems(elsewhere))), money = (minor) => bnoSigned(minor || 0), brs = bankPageNow().brs;
   return '<div class="bno-top" data-testid="bno-top">' + (figures ? bnoFigure('bank', tx('Bank says'), money(brs.bank_balance_minor)) + bnoFigure('books', tx('Books say'), money(brs.book_balance_minor)) + bnoAgree('gap', tx('Difference'), brs.gap_minor) : '') +
     bnoFigure('in', tx('Money in, to post'), money(sums.in)) + bnoFigure('out', tx('Money out, to post'), money(sums.total)) +
     (figures ? bnoAgree('after', tx('Difference once posted'), brs.difference_minor) : '') + '</div>'; /* the books' own unexplained figure, always: what would be left once every open line of the account is posted */

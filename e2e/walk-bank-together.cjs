@@ -115,9 +115,9 @@ async function listed(run, name, size, kept, want, out, opts) {
         /* a line of another statement: the find box and the list stay, and the line opens where it was */
         await p.locator('[data-testid="bno-find"]').fill('CHARGES');
         await p.locator('[data-testid="bno-there"]').filter({ hasText: 'CHARGES 2' }).first().click({ timeout: 5000 }).catch(() => {});
-        const at = Date.now();
+        const at = Date.now(); /* clock-ok: how long the opening takes, never a day */
         await p.waitForSelector('.bno-row.on [data-testid], .bno-row.on', { timeout: 20000 }).catch(() => {});
-        const took = Date.now() - at;
+        const took = Date.now() - at; /* clock-ok: a duration */
         await settle(p); await goOn(p);
         const open2 = await p.evaluate(() => ({ on: ((document.querySelector('.bno-row.on') || {}).innerText || '').replace(/\s+/g, ' '), find: (document.getElementById('bno_find') || {}).value, hash: location.hash }));
         const after = await facts(p);
@@ -150,7 +150,8 @@ async function listed(run, name, size, kept, want, out, opts) {
         await shot(p, 'answered-' + tag);
         run.ok('answered-' + tag, seen.tab === 6 && seen.here + seen.there === 6 && sum(state.counts) === 6, 'one posted: ' + JSON.stringify(seen) + ' kept ' + JSON.stringify(state.counts));
         /* the last line of the statement on the page: the other statements' lines are still listed and counted, with no press to another statement */
-        await p.locator('[data-testid="bno-row"]').filter({ hasText: 'CHARGES 5' }).first().click({ timeout: 5000 }).catch(() => {});
+        /* the page may already have opened the next line: a press on an open line would shut it */
+        if (!(await p.locator('.bno-row.on').filter({ hasText: 'CHARGES 5' }).count())) await p.locator('[data-testid="bno-row"]').filter({ hasText: 'CHARGES 5' }).first().click({ timeout: 5000 }).catch(() => {});
         await p.locator('[data-bno-post]:not([disabled]):visible').first().click({ timeout: 5000 }).catch((e) => console.log('   no press: ' + e.message.split('\n')[0]));
         await settle(p);
         const done = await facts(p);
@@ -168,10 +169,10 @@ async function listed(run, name, size, kept, want, out, opts) {
       const target = p.locator('[data-testid="bno-there"]').nth(30);
       const name = (await target.innerText().catch(() => '')).replace(/\s+/g, ' ');
       await target.scrollIntoViewIfNeeded().catch(() => {});
-      const before = await scroll(), at = Date.now();
+      const before = await scroll(), at = Date.now(); /* clock-ok: how long the opening takes, never a day */
       await target.click({ timeout: 5000 }).catch(() => {});
       await p.waitForSelector('.bno-row.on', { timeout: 30000 }).catch(() => {});
-      const took = Date.now() - at;
+      const took = Date.now() - at; /* clock-ok: a duration */
       await p.waitForTimeout(800);
       const on = await p.evaluate(() => { const row = document.querySelector('.bno-row.on'); if (!row) return { words: '', seen: false }; const box = row.getBoundingClientRect(); return { words: row.innerText.replace(/\s+/g, ' '), seen: box.bottom > 0 && box.top < window.innerHeight }; });
       const opened = await scroll();
