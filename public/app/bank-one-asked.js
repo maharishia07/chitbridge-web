@@ -38,8 +38,9 @@ function bnoEarlier() {
     .sort((a, b) => String(a.period_from).localeCompare(String(b.period_from)));
   return open.length ? { code: at.code, month: String(open[0].period_to).slice(0, 7), lines: open[0].open_lines } : null;
 }
-/** beside the statement: how the list's figure is made ("2 here, 8 in 3 other statements"); a press opens the next statement with lines, oldest first; '' when nothing is left elsewhere */
-function bnoLeftHtml(account, month) {
+/** beside "To post": how the list's figure is made ("2 here, 8 in 3 other statements"); a press opens the next statement with lines, oldest first; '' when nothing is left elsewhere */
+function bnoLeftHtml() {
+  const at = bnoAt(), account = bkhAccountByCode(at.code), month = at.month;
   const left = bhcSpread(bkstNow().data, account, BANK_ONE.chosen.id);
   if (!left.others.length) return '';
   const next = left.others[0], there = bnoFiles(account, month).some((file) => file.id === next.id) ? '' : String(next.period_to || '').slice(0, 7);

@@ -48,7 +48,10 @@ const shot = (p, name) => p.screenshot({ path: path.join(K.SHOTS, name + '.png')
 /** what stands beside the statement's name, and whether anything is cut or wider than the screen */
 const facts = (p) => p.evaluate(() => {
   const node = document.querySelector('[data-testid="bno-left"]'), box = node && node.getBoundingClientRect();
-  return { words: node ? node.textContent.trim() : '', cut: node && (box.right > window.innerWidth + 1 || node.scrollWidth > node.clientWidth + 1) ? 1 : 0, wide: document.documentElement.scrollWidth - window.innerWidth, chosen: (document.querySelector('[data-testid="bno-file"]') || {}).textContent || '' };
+  /* another press or the heading under it counts as cut too */
+  const over = (other) => { const o = other.getBoundingClientRect(); return other !== node && !node.contains(other) && !other.contains(node) && o.width > 0 && o.left < box.right - 1 && o.right > box.left + 1 && o.top < box.bottom - 1 && o.bottom > box.top + 1; };
+  const covered = node ? [...document.querySelectorAll('button, h2, input')].filter(over).length : 0;
+  return { words: node ? node.textContent.trim() : '', cut: node && (covered || box.right > window.innerWidth + 1 || node.scrollWidth > node.clientWidth + 1) ? 1 : 0,wide: document.documentElement.scrollWidth - window.innerWidth, chosen: (document.querySelector('[data-testid="bno-file"]') || {}).textContent || '' };
 });
 /** the figures of "H here, E in N other statements" */
 const read = (words) => { const found = /(\d+) here, (\d+) in (\d+) other/.exec(words); return found ? found.slice(1).map(Number) : null; };
@@ -84,9 +87,13 @@ const monthPage = async (p) => {
       await ctx.close(); }
     { const { ctx, p } = await open(run, size);
       await monthPage(p);
-      await p.locator('[data-bno-all]').first().click({ timeout: 8000 }).catch(() => console.log('no post-all press'));
-      await p.waitForTimeout(2500);
-      await K.settle(p);
+      for (let line = 0; line < 2; line++) {
+        const press = p.locator('[data-bno-post]').first();
+        if (!(await press.isVisible().catch(() => false))) await p.locator('.bno-row').first().click({ timeout: 5000 }).catch(() => console.log('no line to open'));
+        await press.click({ timeout: 8000 }).catch(() => console.log('no post press'));
+        await p.waitForTimeout(2000);
+        await K.settle(p);
+      }
       const done = await facts(p), figures = read(done.words);
       await shot(p, 'left-4-posted-' + wide);
       run.ok('L4-' + wide, !!figures && figures[0] === 0 && figures[1] === 8 && figures[2] === 3, 'the last line posted: the same words lead on: ' + JSON.stringify(done));

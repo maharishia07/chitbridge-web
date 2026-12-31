@@ -270,7 +270,7 @@ function bnoPageHtml(at, account) {
 }
 /** the page's title: the way back, the account and the month, and its statement files */
 function bnoTitleHtml(at, account) {
-  return '<button type="button" data-cbsid="CMP005" class="btn" data-bno-back data-testid="bno-back" aria-label="' + bkbE(tx('Bank')) + '" title="' + bkbE(tx('Bank')) + '">←</button><h2 class="bno-h" data-testid="bno-head"><span>' + bkbE(account.name) + '</span><small>, ' + bkbE(bnoMonth(at.month)) + '</small></h2>' + bnoFilesHtml(account, at.month) + bnoLeftHtml(account, at.month);
+  return '<button type="button" data-cbsid="CMP005" class="btn" data-bno-back data-testid="bno-back" aria-label="' + bkbE(tx('Bank')) + '" title="' + bkbE(tx('Bank')) + '">←</button><h2 class="bno-h" data-testid="bno-head"><span>' + bkbE(account.name) + '</span><small>, ' + bkbE(bnoMonth(at.month)) + '</small></h2>' + bnoFilesHtml(account, at.month);
 }
 /** the words the app's notice line holds; '' when it holds none */
 function bnoNotice() {
@@ -364,7 +364,7 @@ function bnoTopHtml(todo) {
 function bnoTabsHtml(todo, done, said) {
   const tab = (id, words, count, more) => '<button type="button" data-cbsid="CMP005" class="btn' + (BANK_ONE.tab === id ? ' pri' : '') + '" data-bno-tab="' + id + '" data-testid="bno-tab-' + id + '" aria-pressed="' + (BANK_ONE.tab === id) + '">' + bkbE(words) + ' ' + count + (more || '') + '</button>';
   const parked = done.filter(bnoParked).length, waiting = done.filter(bnoWaits).length; /* sum-ok: two counts of lines, shown on their list buttons */
-  return '<div class="bno-nav">' + tab('todo', tx('To post'), todo.length) + tab('books', tx('Posted'), done.length, bnoByRules(done)) +
+  return '<div class="bno-nav">' + tab('todo', tx('To post'), todo.length) + tab('books', tx('Posted'), done.length, bnoByRules(done)) + bnoLeftHtml() +
     (parked || BANK_ONE.tab === 'sus' ? tab('sus', tx('In Suspense'), parked) : '') + (waiting || BANK_ONE.tab === 'proof' ? tab('proof', tx('Waiting for proof'), waiting) : '') +
     (!bnoNarrow() && bnoUndoAllMay() ? '<button type="button" data-cbsid="CMP005" class="btn" data-bno-undoall data-testid="bno-undo-all">' + bkbE(tx('Undo this statement')) + '</button>' : '') +
     '<div class="bno-said">' + said + '</div>' +
