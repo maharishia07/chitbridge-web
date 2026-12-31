@@ -54,7 +54,13 @@ async function add(page, body, name, wanted) {
     }
     await page.waitForTimeout(800);
   }
-  await page.click(id('bank-add-keep'));
+  if (await page.locator('#cb_confirm[open]').count()) { /* the page asks something before it keeps: said in the log, answered yes */
+    console.log('ASKED ' + name + ': ' + (await page.locator('#cb_confirm').innerText()).replace(/\s+/g, ' ').slice(0, 300));
+    await page.screenshot({ path: path.join(OUT, 'asked-' + name + '.png') });
+    await page.locator('#cb_confirm button').last().click();
+    await page.waitForTimeout(1500);
+  }
+  if (await page.locator(id('bank-add-keep')).count()) await page.click(id('bank-add-keep'));
   await page.waitForTimeout(5000);
 }
 /** every transfer row as it is drawn: how far right anything reaches, the lines each name takes, and where the three parts stand */
