@@ -131,11 +131,12 @@
   .title-act .bfl-ic span { position: static; opacity: 1; background: none; color: inherit; padding: 0; font-size: 14px; font-weight: 600; white-space: nowrap; }
 }
 /* the account's own sign-off words and presses, under its name */
-.bfl-accounts .bfl-signed { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 8px; margin: 2px 0 0; padding: 0; border: 0; background: none; white-space: normal; }
-.bfl-accounts .bfl-said-all { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; }
+.bfl-accounts .bfl-signed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px 0 0; padding: 0; border: 0; background: none; white-space: normal; }
+.bfl-accounts .bfl-said-all { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .bfl-accounts .bfl-said { flex: 0 1 auto; min-width: 0; max-width: 34ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bfl-accounts .bfl-said:focus { white-space: normal; }
 .bfl-accounts .bfl-signed > button { flex: none; white-space: nowrap; }
+@media (min-width: 761px) { .bfl-accounts .bfl-signed { flex-wrap: nowrap } .bfl-accounts .bfl-said { min-width: 26ch } }
 /* a phone: the title and the green button on line one, the icons with their words on one line that slides — nothing lies on the title */
 @media (max-width: 700px) {
   .title-act .bfl-ic { width: auto; flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; }
