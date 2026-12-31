@@ -325,7 +325,7 @@ function vaultKeptElsewhere(type) {
 function vaultKeptMount(host) {
   host.querySelectorAll('[data-vault-kept]').forEach(function (box) {
     var section = UI._vault.sections[Number(box.getAttribute('data-vault-kept'))] || {};
-    CBList.mount(box, { key: 'vault-kept', t: tx, fill: false, view: 'grid', tools: { search: false, csv: false, count: false },
+    CBList.mount(box, { key: 'vault-kept', t: tx, fill: false, view: 'grid', tools: { bar: false },
       rows: (section.rows || []).filter(function (row) { return ['account_ref', 'ledger_id', 'account_was'].indexOf(row.tag) < 0; }).map(function (row) { return { what: row.name || row.tag || '', value: row.value || '' }; }),
       id: function (fact) { return fact.what; }, columns: [{ key: 'what', label: 'Detail', prio: 1, keep: true }, { key: 'value', label: 'Value', prio: 1, keep: true }] });
   });

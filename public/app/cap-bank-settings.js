@@ -45,7 +45,7 @@ function bsetLimitFacts(row) {
 function bsetFactsMount() {
   document.querySelectorAll('[data-bset-facts]:not([data-done])').forEach((host) => {
     host.setAttribute('data-done', '1');
-    CBList.mount(host, { key: 'bank-set-facts', t: tx, fill: false, view: 'grid', tools: { search: false, csv: false, count: false },
+    CBList.mount(host, { key: 'bank-set-facts', t: tx, fill: false, view: 'grid', tools: { bar: false },
       rows: BSET.facts[host.getAttribute('data-bset-facts')] || [], id: (fact) => fact.what,
       columns: [{ key: 'what', label: 'Detail', prio: 1, keep: true }, { key: 'value', label: 'Value', prio: 1, keep: true }] });
   });
