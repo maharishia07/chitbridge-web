@@ -48,7 +48,7 @@ const CASES = [
 ];
 const CASE_LIMIT = 100000; /* a case that cannot end says so, well inside two minutes */
 const within = (ms, what, work) => { let timer; return Promise.race([work, new Promise((_, fail) => { timer = setTimeout(() => fail(new Error(what + ': not within ' + ms / 1000 + ' s')), ms); })]).finally(() => clearTimeout(timer)); };
-const b64 =(o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const token = (who) => b64({ alg: 'none' }) + '.' + b64({ iat: 1, exp: Math.floor(Date.now() / 1000) + 3600, /* clock-ok: a token's expiry, not a business date */ identity_id: 'ent-fx', identity_type: 'entity', display_name: 'Fixture Cafe', bridge_id: 'CB-FX-' + who + '-' + who + who }) + '.x' + who;
 const nowMs = () => Date.now(); /* clock-ok: a wait timer, not a business date */
 
