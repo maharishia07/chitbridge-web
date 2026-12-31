@@ -98,6 +98,28 @@ async function listed(run, name, size, kept, want, out, opts) {
   return { ctx, p, state, go, seen };
 }
 
+async function bankList(run, width, height, folded) {
+  const S = K.stand();
+  S.box = true;
+  S.lines = [];
+  const { ctx, p } = await run.open(S, { vp: { width, height } });
+  const json = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+  const banks = [['1500', 'Business bank account', [2, 2]], ['1501', 'Savings account', [3, 2, 2, 2]], ['1502', 'Tax set-aside account', [0]]];
+  const kept = [];
+  banks.forEach(([code, , counts]) => counts.forEach((n, i) => kept.push({ id: 'f' + code + i, account_id: 'acc-' + code, label: null, period_from: '2026-09-01', period_to: i < 2 ? '2026-09-25' : '2026-09-2' + i, open_lines: n, counting_minor: i === 0 ? 12460 : null, same_day: code === '1501' && i === 0 ? { words: 'Two statements end on 25 Sep 2026 with different closing balances.' } : null, currency: 'INR', name: 'statement.csv', size: 10, mime: 'text/csv', kind: 'bank_statement', source: 'owner', overlaps: false, by_name: 'Mayur', by_firm: null, for_client: false, added_at: '2026-09-26T10:0' + i + ':00Z', read_at: null, reads: 0 })));
+  await p.route(/\/api\/books\/accounts(\?|$)/, (route) => json(route, { can_rename: false, accounts: banks.map(([code, name]) => ({ account_id: 'acc-' + code, code, name, is_group: false, role: 'bank', parent_code: 'G-BANK', active: true, tally_group: 'Group', nature: 'asset' })) }));
+  await p.route(/\/api\/books\/bank\/statement-files(\?|$)/, (route) => json(route, { currency: 'INR', today: K.TD.TODAY, months: ['2026-09'], accounts: banks.map(([code, name]) => ({ account_id: 'acc-' + code, code, name, label: name })), cells: banks.map(([code]) => { const here = kept.filter((file) => file.account_id === 'acc-' + code); return { account_id: 'acc-' + code, month: '2026-09', missing: false, file_ids: here.map((file) => file.id), overlaps: false, newest_id: here[0].id, newest_name: here[0].name, newest_to: here[0].period_to }; }), files: kept, total: kept.length, next: null, older: 0 }));
+  await p.route(/\/api\/books\/ledger\/150\d/, (route) => { const code = /ledger\/(150\d)/.exec(route.request().url())[1]; return json(route, books.ledger(code, 'Bank', [], { from: '2026-09-01', to: '2026-09-30', opening_minor: 263600, closing_minor: 263600 })); });
+  await ctx.addInitScript(() => { window.CB_BANK_ONE = true; });
+  p.on('pageerror', (e) => console.log('PAGE ERROR ' + e.message));
+  await p.goto(p.url().replace(/#.*/, '#bank'));
+  await p.reload();
+  await p.waitForSelector('[data-testid="bank-flow-home"]', { timeout: 30000 });
+  await settle(p);
+  if (folded) { await p.getByText('Collapse', { exact: true }).click({ timeout: 5000 }).catch((e) => console.log('   not folded: ' + e.message.split('\n')[0])); await p.waitForTimeout(800); }
+  return { ctx, p, tag: width + (folded ? '-folded' : '') };
+}
+
 (async () => {
   const run = await K.start('walk-bank-together');
   for (const size of [[1366, 768], [390, 844]]) {
@@ -169,6 +191,19 @@ async function listed(run, name, size, kept, want, out, opts) {
       const shut = await p.evaluate((words) => { const row = [...document.querySelectorAll('.bno-list tbody tr')].filter((one) => one.innerText.indexOf(words) >= 0)[0]; if (!row) return false; const box = row.getBoundingClientRect(); return box.bottom > 0 && box.top < window.innerHeight; }, (/SMS ALERT CHARGES \d+/.exec(name) || ['?'])[0]);
       run.ok('long-open-' + size[0], on.seen && on.words.indexOf((/SMS ALERT CHARGES \d+/.exec(name) || ['?'])[0]) >= 0 && shut, '115 lines, 3 statements: the line opened in ' + took + ' ms, list at ' + before + ' then ' + opened + ', the line on screen when shut ' + shut);
       await ctx.close(); }
+  }
+  /* the Bank list: three accounts, 4 + 9 + 0 lines, two statements of one day that disagree. Every word is read whole */
+  for (const [width, height, folded] of [[1366, 768, false], [1366, 768, true], [1024, 768, false], [390, 844, false]]) {
+    const { ctx, p, tag } = await bankList(run, width, height, folded);
+    const seen = await p.evaluate(() => {
+      const home = document.querySelector('[data-testid="bank-flow-home"]'), edge = Math.min(window.innerWidth, home.getBoundingClientRect().right);
+      const bad = [...home.querySelectorAll('button, .bfl-said')].filter((one) => one.offsetParent).filter((one) => { const box = one.getBoundingClientRect(); return box.right > edge + 1 || one.scrollWidth > one.clientWidth + 1 || one.scrollHeight > one.clientHeight + 2; }).map((one) => one.innerText.replace(/\s+/g, ' '));
+      const same = home.querySelector('[data-testid^="bank-flow-same-day-"]');
+      return { bad, under: !!same && !!same.closest('.bfl-signed') && !!same.parentNode.parentNode.querySelector('[data-testid^="bank-flow-open-"]'), words: home.innerText.replace(/\s+/g, ' ') };
+    });
+    await shot(p, 'list-' + tag);
+    run.ok('list-' + tag, !seen.bad.length && seen.under && /4 lines to answer, 2 statements/.test(seen.words) && /9 lines to answer, 4 statements/.test(seen.words) && /13 to answer/.test(seen.words), 'cut or running over: ' + JSON.stringify(seen.bad) + ' under the account ' + seen.under);
+    await ctx.close();
   }
   await run.finish();
 })().catch((e) => { console.log('WALK stopped: ' + e.stack); process.exit(1); });
