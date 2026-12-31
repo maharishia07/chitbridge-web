@@ -57,8 +57,8 @@ async function open(run, size, kept, opts) {
     return json(route, { currency: 'INR', today: K.TD.TODAY, months, accounts: [{ account_id: 'acc-1500', code: '1500', name: 'Bank', label: null }], cells, files: list, total: list.length, next: null, older: 0 });
   });
   const which = (route) => kept.filter((one) => route.request().url().includes('/' + one.id + '/'))[0];
-  await p.route(/\/api\/books\/bank\/statement-files\/f\d\/file/, (route) => route.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream' }, body: which(route).csv }));
-  await p.route(/\/api\/books\/bank\/statement-files\/f\d\/count/, (route) => { const id = which(route).id; state.counts[id] = state.kept[id] = route.request().postDataJSON().open_lines; return json(route, { id, open_lines: state.kept[id] }); });
+  await p.route(/\/api\/books\/bank\/statement-files\/f\d\/file/, (route) => (which(route) ? route.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream' }, body: which(route).csv }) : route.fallback()));
+  await p.route(/\/api\/books\/bank\/statement-files\/f\d\/count/, (route) => { if (!which(route)) return route.fallback(); const id = which(route).id;state.counts[id] = state.kept[id] = route.request().postDataJSON().open_lines; return json(route, { id, open_lines: state.kept[id] }); });
   await p.route(/\/api\/books\/ledger\/1500/, (route) => json(route, books.ledger('1500', 'Bank', state.entries, { from: '2026-08-01', to: '2026-09-30', opening_minor: 10000000, closing_minor: 10000000 - 2360 * state.entries.length })));
   await p.route(/\/api\/books\/bank\/log/, (route) => json(route, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: [], posted: state.posted, exceptions: [] }));
   await p.route(/\/api\/books\/events\/batch/, (route) => json(route, { results: route.request().postDataJSON().events.map((event) => post(event.client_ref, event.date)) }));
