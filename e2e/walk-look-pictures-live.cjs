@@ -13,7 +13,7 @@ const id = (testid) => '[data-testid="' + testid + '"]';
 const OCT = 'Date,Description,Debit,Credit,Balance\n01/10/2026,CAR WASH,15.00,,-15.00\n08/10/2026,CAR WASH,15.00,,-30.00\n12/10/2026,PUMP HOUSE,44.00,,-74.00\n15/10/2026,CAR WASH,15.00,,-89.00\n19/10/2026,PUMP HOUSE,44.00,,-133.00';
 const OVER = 'Date,Description,Debit,Credit,Balance\n19/10/2026,PUMP HOUSE,44.00,,-133.00\n26/10/2026,MILK BAR,20.00,,-153.00';
 const NOV = 'Date,Description,Debit,Credit,Balance\n02/11/2026,MILK BAR,20.00,,-173.00\n09/11/2026,TYRE SHOP,30.00,,-203.00\n16/11/2026,TYRE SHOP,30.00,,-233.00';
-const PAGES = ['todo', 'bank', 'bankrules', 'banktransfers', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'receivables', 'payables', 'dues', 'bills', 'cheques', 'gstclose', 'yearclose', 'overview']; /* 'overview' is the address of How we are doing */
+const PAGES = ['todo', 'bank', 'bankrules', 'banktransfers', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'receivables', 'payables', 'dues', 'bills', 'cheques', 'gstclose', 'yearclose', 'overview', 'lock']; /* 'overview' is the address of How we are doing, 'lock' of Month lock */
 const SIZES = [[1366, 768], [1138, 700], [390, 844]].filter(([width]) => String(process.env.LOOK_WIDTHS || '1366,1138,390').split(',').includes(String(width))); /* one run stays inside the runner's limit: the server's walk.env names the widths */
 
 async function need(what, answer) {
