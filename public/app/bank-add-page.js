@@ -90,10 +90,12 @@ function bkaStepsHtml() {
 const bkaCard = (testid, inner) => '<div class="bka-card" data-testid="' + testid + '">' + inner + '</div>';
 /** the quiet "Not this file": the page starts again at step 1 (the ONE definition of the button) */
 const bkaNot = () => '<button data-cbsid="BKS014-B83" type="button" class="bks-link" data-testid="bank-add-not" onclick="bankAddNotThis()">' + bkstE(tx('Not this file')) + '</button>';
+/** the one sentence on a statement drop area (also batch upload's) */
+const bkaDropWords = () => tx('Drop your bank statement here');
 /** step 1: the file field as a drop zone, and the quiet "just read a file" */
 function bkaFileHtml() {
   return bkaCard('bank-add-file-step',
-    '<label class="bka-drop" for="bka_file" data-testid="bank-add-drop" ondragover="event.preventDefault()" ondrop="bankAddDrop(event)"><b>' + bkstE(tx('Drop your bank statement here')) + '</b>' +
+    '<label class="bka-drop" for="bka_file" data-testid="bank-add-drop" ondragover="event.preventDefault()" ondrop="bankAddDrop(event)"><b>' + bkstE(bkaDropWords()) + '</b>' +
     '<span class="pe-note">' + bkstE(tx('CSV, OFX or QIF from your bank. Any account: we find which one it is.')) + '</span></label>' +
     '<input data-cbsid="BKS014-I30" class="bka-input" type="file" id="bka_file" data-testid="bank-add-file" aria-label="' + bkstE(tx(CBBankWords.say('fileLabel'))) + '" accept=".csv,.json,.txt,.ofx,.qfx,.qif,text/csv,application/json" onchange="bankAddChoose((this.files||[])[0])">' +
     '<div class="bka-acts"><label for="bka_file" class="bkp-pri bka-choose">' + bkstE(tx('Choose a file')) + '</label>' +

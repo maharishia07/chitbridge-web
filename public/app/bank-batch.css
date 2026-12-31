@@ -1,0 +1,18 @@
+/* app/bank-batch.css — Batch upload (bank-batch-page.js) and its count in the menu */
+.bbat-pb{height:8px;border-radius:8px;background:var(--line);overflow:hidden;min-width:90px;margin-top:4px}
+.bbat-pb i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.bbat-pb.stop i{background:var(--warn,#b7791f)}
+.bbat-st{font-weight:600}.bbat-st.w{color:var(--amber-i,#7a5205)}.bbat-st.ok{color:var(--ok,#16693f)}
+.bbat-facts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:12px}
+.bbat-facts div{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.bbat-facts b{display:block;font-size:18px;font-variant-numeric:tabular-nums}.bbat-facts span{font-size:13px;color:var(--grey,#6f6450)}
+.bbat-acts{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.bbat-why{margin:10px 0 0;padding-inline-start:18px;font-size:14px}#bbat_say[hidden]{display:none}
+.bbat-form{display:flex;flex-direction:column;gap:12px}.bbat-seen{display:flex;flex-wrap:wrap;gap:4px 14px;font-variant-numeric:tabular-nums}.bbat-seen b{flex-basis:100%;overflow-wrap:anywhere}
+.bbat-dot{background:var(--accent);color:var(--accent-ink,#fff);border-radius:20px;font-size:12px;padding:0 8px;font-weight:600;margin-inline-start:auto}
+.bbat-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the opened line says its bar, its press and its tone in the box below, not twice */
+.bbat-list .cbl-row.cbl-open .bbat-head-only{display:none}
+.bbat-list .cbl-row .btn{white-space:nowrap}
+@media (max-width:1200px){.bbat-by{display:none}}
+@media (max-width:700px){.bbat-facts{grid-template-columns:1fr 1fr}.bbat-pb{min-width:56px}}
