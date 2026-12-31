@@ -22,18 +22,18 @@ const bsetSaid = (failure, words) => {
   return cbRefusalSaid(failure, (failure && failure.status >= 400 && failure.status < 500 && (data.detail || data.message || failure.message)) || words);
 };
 const bsetStatus = (row) => bsetLimitWord(row) || (row.retired_on ? txf('Retired {day}', { day: row.retired_on }) : row.main ? tx('Main') : tx('In use'));
-/** the number fields of this shop's country: the branch code as its pack names it, or an IBAN where the number is one */
+/** the number fields of this shop's country, all from the one country-words table: an IBAN where the number is one, else the account number with its branch code and the pay-to name, where the country has them */
 function bsetCountryFields() {
-  const country = bkbCountry(), rule = bkbBranchRule();
-  if (country === 'AE') return [['iban', 'IBAN'], ['swift', 'SWIFT / BIC']];
-  const branch = country === 'AU' ? [['bsb', 'BSB']] : country === 'IN' ? [['ifsc', 'IFSC']] : [];
-  return [['account_no', 'Account number']].concat(rule ? branch : []).concat(country === 'AU' ? [['payid', 'PayID']] : country === 'IN' ? [['upi_id', 'UPI id']] : []);
+  const country = bkbCountry(), code = bankCodeWord(country), pay = packWord('payName', country);
+  if (code[1] === 'iban') return [['iban', code[0]], ['swift', 'SWIFT / BIC']];
+  const branch = bkbBranchRule() ? [[code[1], code[0]]] : [];
+  return [['account_no', 'Account number']].concat(branch, pay ? [pay] : []);
 }
 /** one button of this page, the shared one. `key` names the kind: one press for every row's own, the row read from the button */
 const bsetButton = (key, verb, label, onPress, more) => ui.action('command', Object.assign({ mount: 'BKS055-U03', key, verb, label, effect: 'none', onPress }, more));
 const bsetPress = (key, verb, label, act, ref, more) => bsetButton(key, verb, label, (button) => act(button.dataset.ref), Object.assign({ data: { ref } }, more));
 /** the word for a limit that needs one, else '' */
-const bsetLimitWord = (row) => (!row.limit ? '' : row.limit.past_minor > 0 ? txf('Past the limit by {amount}', { amount: bkMoney(row.limit.past_minor) }) : row.limit.ended ? tx('Limit ended') : '');
+const bsetLimitWord = (row) => (!row.limit ? '' : row.limit.past_minor ? txf('Past the limit by {amount}', { amount: bkMoney(row.limit.past_minor) }) : row.limit.ended ? tx('Limit ended') : '');
 /** what an agreed limit adds to the opened account */
 function bsetLimitFacts(row) {
   if (!row.limit) return [];
