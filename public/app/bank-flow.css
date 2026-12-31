@@ -84,6 +84,7 @@
 .bfl-done { color: var(--green, #1F5F5B); }
 .bfl-todo { text-align: right; }
 .bfl-todo button { white-space: nowrap; }
+@media (min-width: 701px) and (max-width: 1199px) { .bfl-accounts .bfl-todo button { white-space: normal; } } /* a narrow window: the count wraps inside its button, never cut */
 @media (max-width: 700px) { .bfl-scroll { max-height: none; overflow: visible; } }
 .bfl-ic { position: relative; width: 50px; height: 44px; padding: 0; border: 1px solid var(--line, #E6DCC4); border-radius: 10px; background: var(--card, #fff); cursor: pointer; color: inherit; }
 .bfl-ic svg { width: 27px; height: 27px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
