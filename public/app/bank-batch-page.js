@@ -354,8 +354,8 @@ async function bbatStart() {
   }
 }
 
-/** is Batch upload the page on show (the menu writes the address) */
-const bbatHere = () => location.hash === '#bankbatch';
+/** is Batch upload the page on show; the page's own word, as on Bank rules and Bank settings (an address may be written #bankbatch or #/bankbatch) */
+const bbatHere = () => BK.tab === 'bankbatch';
 
 /** read, draw, and come back in 2 s while something runs; a read that fails keeps the page and says "No internet here" */
 async function bbatRead() {

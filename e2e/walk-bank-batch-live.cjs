@@ -152,6 +152,8 @@ async function walkAt(browser, size) {
   await ready(seen.page);
   await sleep(3000);
   await picture(seen.page, label + '-4-both-files');
+  await seen.page.goto(BASE + '/accounts.html?again=1#/bankbatch'); /* the address our own links write */
+  ok(await seen.page.waitForSelector('[data-testid=bbat-row]', { timeout: 60000 }).then(() => true, () => false), label + ': opened by the address #/bankbatch the list is drawn, never "Reading…" for good');
   const mine = (await list(alpha)).rows;
   const byName = (file) => mine.find((row) => row.file_name === file.name) || {};
   ok(byName(FILES.one).added === 60 && Number(byName(FILES.one).amount_minor) === 190500, label + ': file 1 adds 60 lines, 1,905.00');
