@@ -21,7 +21,7 @@ const bsetSaid = (failure, words) => {
   const data = (failure && failure.data) || {};
   return cbRefusalSaid(failure, (failure && failure.status >= 400 && failure.status < 500 && (data.detail || data.message || failure.message)) || words);
 };
-const bsetStatus = (row) => (row.retired_on ? txf('Retired {day}', { day: row.retired_on }) : row.main ? tx('Main') : tx('In use'));
+const bsetStatus = (row) => bsetLimitWord(row) || (row.retired_on ? txf('Retired {day}', { day: row.retired_on }) : row.main ? tx('Main') : tx('In use'));
 /** the number fields of this shop's country: the branch code as its pack names it, or an IBAN where the number is one */
 function bsetCountryFields() {
   const country = bkbCountry(), rule = bkbBranchRule();
@@ -32,10 +32,19 @@ function bsetCountryFields() {
 /** one button of this page */
 const bsetButton = (label, press, extra) => '<button type="button" class="btn' + (extra || '') + '" onclick="' + press + '">' + bkbE(tx(label)) + '</button>';
 const bsetPress = (label, fn, ref) => bsetButton(label, fn + "('" + bkbE(ref) + "')");
+/** the word for a limit that needs one, else '' */
+const bsetLimitWord = (row) => (!row.limit ? '' : row.limit.past_minor > 0 ? txf('Past the limit by {amount}', { amount: bkMoney(row.limit.past_minor) }) : row.limit.ended ? tx('Limit ended') : '');
+/** what an agreed limit adds to the opened account */
+function bsetLimitFacts(row) {
+  if (!row.limit) return [];
+  const l = row.limit, apart = row.overdraft_ledger;
+  return [['Agreed limit', bkMoney(l.limit_minor)], ['Ends on', l.until ? bkDate(l.until) : ''], ['Drawn in your books', bkMoney(l.drawn_minor)], ['Left to use', bkMoney(l.left_minor)],
+    ['Past the limit', l.past_minor ? bkMoney(l.past_minor) : ''], ['Also on ' + (apart ? apart.name : ''), apart ? bkMoney(apart.owed_minor) : '']].filter((pair) => pair[1]);
+}
 /** what an opened row shows */
 function bsetOpened(row) {
   const facts = [['Number', (BSET.shown[row.ref] || row.number) || tx('Not given')], ['Bank', row.bank_name], ['BSB', row.bsb], ['IFSC', row.ifsc], ['SWIFT / BIC', row.swift], ['PayID', row.payid], ['UPI id', row.upi_id], ['Account holder', row.holder],
-    ['In the books', row.ledger_name ? row.ledger_name + ' ' + row.ledger_code : '']].filter((pair) => pair[1]);
+    ['In the books', row.ledger_name ? row.ledger_name + ' ' + row.ledger_code : '']].filter((pair) => pair[1]).concat(bsetLimitFacts(row));
   const buttons = [];
   if (bsetOwner()) {
     if (row.number) buttons.push(bsetPress('Show', 'bsetShow', row.ref));
@@ -90,6 +99,7 @@ function bsetForm(ref, then) {
     body: text('name', 'Name', row.name, tx('Name, e.g. Savings account')) +
       ui.select({ mount: 'BKS055-U02', key: 'kind', id: 'bset_kind', label: 'Kind of account', value: row.kind || 'current', options: BSET_KINDS.map((item) => ({ value: item[0], label: item[1], words: true })) }) +
       bsetCountryFields().map((field) => text(field[0], field[1], field[0] === 'account_no' || field[0] === 'iban' ? '' : row[field[0]], (field[0] === 'account_no' || field[0] === 'iban') && ref ? tx('Leave empty to keep') + ' ' + (row.number || '') : '')).join('') +
+      '<div id="bset_limit">' + peField('bset_limit', 'Agreed overdraft limit', peAmt('bset_limit', '', row.limit_minor ? tx('Leave empty to keep') + ' ' + bkMoney(Number(row.limit_minor)) : '')) + peField('bset_limit_until', 'Limit ends on', peInput('bset_limit_until', row.limit_until || '', '', 'date')) + '</div>' +
       text('bank_name', 'Bank', row.bank_name) + text('holder', 'Account holder', row.holder) + '<div id="bset_out" class="pe-slot"></div>',
     footerHtml: bsetButton(ref ? 'Cancel' : 'Later', 'closeModal()') + '<button type="button" class="pri" id="bset_save" data-testid="bank-set-save" onclick="bsetSave()">' + bkbE(tx('Save')) + '</button>'
   });
@@ -100,6 +110,11 @@ function bsetTyped() {
   for (const key of ['name', 'kind', 'bank_name', 'holder'].concat(bsetCountryFields().map((field) => field[0]))) {
     const value = String(peVal('bset_' + key) || '').trim();
     if (!(BSET.ref && !value && (key === 'account_no' || key === 'iban'))) body[key] = value;
+  }
+  if (body.kind === 'overdraft') {
+    const typed = String(peVal('bset_limit') || '').trim();
+    if (typed) body.limit_minor = String(bkMoneyMinor(typed)); /* a refused amount reads as NaN and the server says so */
+    body.limit_until = String(peVal('bset_limit_until') || '');
   }
   return body;
 }
