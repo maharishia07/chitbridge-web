@@ -2581,6 +2581,11 @@ function bkDvEvRank(e) {
   var s = bkDvEvState(e);
   return s ? s.rank : 9;
 }
+/** does this entry show the chip state asked for? 'flag' also takes a purchase return the BAS netted off (the drawn Day book asks the same) */
+function bkDvEvMatch(e, v) {
+  var state = bkDvEvState(e);
+  return (!!state && state.key === v) || (v === 'flag' && bkDvClaimReturn(e));
+}
 /** the fifth filter, Evidence: one choice per state the chip can show, with how many entries hold it (R8: a purchase return the BAS netted off counts beside the flagged) */
 function bkDvEvidenceFilter(ents) {
   var held = {}; /* which states the read holds (presence only: the one count is the api's `needs`, shown in the one strip) */
@@ -2591,10 +2596,7 @@ function bkDvEvidenceFilter(ents) {
     key: 'evidence',
     label: tx('Evidence'),
     all: tx('Evidence'),
-    match: function (e, v) {
-      var state = bkDvEvState(e);
-      return (!!state && state.key === v) || (v === 'flag' && bkDvClaimReturn(e));
-    },
+    match: bkDvEvMatch,
     options: ['flag', 'none', 'nodoc', 'held']
       .filter(function (k) {
         return held[k];
