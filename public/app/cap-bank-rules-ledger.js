@@ -13,7 +13,7 @@
 const BKRL = { view: '', seen: null, fresh: new Set(), rows: [], ask: 0 };
 const BKRL_STYLE = '<style>.bkrl tr.bkrl-g td{background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:700}.bkrl tr.bkrl-g span{float:inline-end;font-weight:400}.bkrl tr.bkrl-new td{background:color-mix(in srgb,var(--accent) 22%,transparent)}.bkrl td small{display:block;font-size:12px}' +
   '.bkrl-in input{width:9em;margin-inline:4px}.bkrl-way [aria-pressed=true]{background:color-mix(in srgb,var(--accent) 22%,transparent);font-weight:700}.bkrl-je{width:100%;max-width:460px;border-collapse:collapse;margin:6px 0}.bkrl-je th,.bkrl-je td{border-bottom:1px solid var(--line);padding:3px 8px;text-align:start}.bkrl-je .n{text-align:end;white-space:nowrap}' +
-  '@media (max-width:640px){.bkrl thead{display:none}table.bkrl,.bkrl tbody,.bkrl tr,.bkrl td{display:block;min-width:0;width:auto;white-space:normal}.bkrl tr[data-lrow]{display:grid;grid-template-columns:minmax(0,1fr) auto}.bkrl tr[data-lrow] td{padding-block:2px}.bkrl tr.bkrl-g span{float:none;display:block}}</style>';
+  '@media (max-width:640px){.bkrl>thead{display:none}table.bkrl,.bkrl>tbody,.bkrl>tbody>tr,.bkrl>tbody>tr>td{display:block;min-width:0;width:auto;white-space:normal}.bkrl>tbody>tr[data-lrow]{display:grid;grid-template-columns:minmax(0,1fr) auto}.bkrl>tbody>tr[data-lrow]>td{padding-block:2px}.bkrl tr.bkrl-g span{float:none;display:block}}</style>';
 
 /** the view people see first is By ledger; a choice is remembered on this device */
 function bkrlView() {
