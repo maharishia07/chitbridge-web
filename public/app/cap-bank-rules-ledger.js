@@ -228,7 +228,8 @@ async function bkrlRegistered() {
 }
 /** a rule with a tax kind needs the registration said: unsaid, the server leaves the line waiting, so no entry is shown */
 async function bkrlTaxRead(row) {
-  if ((await bkrlRegistered()) === null && bkpTaxed(row.rule)) throw new Error(txf('Say in Country setup whether the shop is registered for {tax}: the entry depends on it.', { tax: packWord('taxName') }));
+  const registered = await bkrlRegistered();
+  if (bkpTaxed(row.rule) && (registered === null || BKSH.inputCredit === null)) throw new Error(txf('Say in Country setup whether the shop is registered for {tax}: the entry depends on it.', { tax: packWord('taxName') }));
 }
 /** the tax of a rule's line goes as the server's own posting sends it (api lib/bank-rules-post.js): nobody has seen the paper, so 'not_asked' */
 function bkrlAsPosted(tax) {

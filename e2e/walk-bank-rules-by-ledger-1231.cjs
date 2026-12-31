@@ -32,7 +32,7 @@ const preview = (body) => {
 };
 const READS = {
   '/api/entities/me': () => ({ entity: { display_name: 'Fixture Shop', currency_code: 'AUD', country_code: 'AU', ledger_on: true } }),
-  '/api/governance/country-setup': () => ({ country: 'AU', asked: {}, tax: { registered: true } }),
+  '/api/governance/country-setup': () => ({ country: 'AU', asked: {}, tax: { registered: true, input_credit: true } }),
   '/api/books/health': () => Object.assign(books.health(), { currency: 'AUD', country: { country: { code: 'AU' } } }),
   '/api/books/todo': () => [],
   '/api/books/periods': () => books.periods([]),
@@ -89,7 +89,8 @@ const walk = async (w) => {
     await type('185.00');
     const legs = (await page.locator('[data-testid="bkrl-leg"]').allInnerTexts()).map(tidy), said = await inside();
     await shot('by-ledger-open-1138');
-    return { ok: legs.length === 3 && /168\.18/.test(legs[0]) && /16\.82/.test(legs[1]) && /Total ✓/.test(said) && /It posts by itself\./.test(said), saw: JSON.stringify({ legs, sent: S.asked.slice(-1), said: said.slice(0, 200) }) };
+    const sent = (S.asked.slice(-1)[0] || {}).body || S.asked.slice(-1)[0] || {};
+    return { ok: sent.input_tax_minor === 1682 && sent.tax_invoice === 'not_asked' && legs.length === 3 && /168\.18/.test(legs[0]) && /16\.82/.test(legs[1]) && /Total ✓/.test(said) && /It posts by itself\./.test(said), saw: JSON.stringify({ legs, sent: S.asked.slice(-1), said: said.slice(0, 200) }) };
   });
   await w.step('L5', 'the two ways set the amount and mark the one that holds; above, it waits', async () => {
     await page.click('[data-testid="bkrl-above"]');

@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const ROOT = path.join(__dirname, '..', 'public');
 const ENGINES = ['money', 'locale', 'tax', 'chart', 'accounts-packs', 'posting-voucher', 'posting-bad-debt', 'posting-rcm-base', 'posting-depreciation', 'posting', 'bank-entry', 'bank-recon-match', 'bank-rule-posting', 'bank-recon'];
-const APP = ['tax-registration', 'bank-place', 'cap-bank-post', 'cap-bank-sheet', 'cap-bank-rules', 'cap-bank-written-rules', 'cap-bank-rules-ledger'];
+const APP = ['party-id', 'tax-registration','bank-place', 'cap-bank-post', 'cap-bank-sheet', 'cap-bank-rules', 'cap-bank-written-rules', 'cap-bank-rules-ledger'];
 
 /** a page as far as these files need one; `setup` is the server's countrySetup answer (a function, so it may refuse) */
 function pageWith(setup) {
@@ -26,7 +26,7 @@ function pageWith(setup) {
   vm.runInContext('CBBankPlace.warm = async () => {}; this.KIT = { bkrlAsk, BKSH };', page);
   return page;
 }
-const registered = () => ({ asked: {}, tax: { registered: true } });
+const registered = () => ({ asked: {}, tax: { registered: true, input_credit: true } }); /* the server's answer: registered, and may claim */
 const open = { querySelector: () => ({ setAttribute: () => {} }) };
 const rowOf = (taxKind, posts) => ({ learned: false, plain: true, name: 'WESTGATE FUEL', up_to: null, rule: { id: 'r1', side: 'out', on: true, when: { match: 'all', text: [{ field: 'description', op: 'has', value: 'WESTGATE FUEL' }] }, answer: { type: 'expense', class: 'motor_vehicle', paid_from: 'bank', tax_kind: taxKind }, posts: posts ? { limit_minor: 50000 } : undefined } });
 
