@@ -43,3 +43,17 @@ body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4p
 .cbpt-tb :is(td, th):first-child { white-space: nowrap }
 .cbpt-sort { font-style: normal; margin-inline-start: 4px; opacity: .45 }
 .cbpt-sort.on { opacity: 1 }
+
+/* THE ONE LINE, on every list page: title, the choices beside it, Find, the icons, the green button; on a desk never two rows. Find gives way first. */
+.lgd-head:not(#_) > * { flex: 0 0 auto }
+.lgd-head:not(#_) > input.dbd-find { flex: 0 1 220px; width: 220px; min-width: 96px; height: 38px; min-height: 0 }
+.lgd-head:not(#_) > .lgd-sp { flex: 1 1 0 }
+.lgd-head .cbl.cbtr:not(#_) { flex-wrap: nowrap; width: max-content }
+.lgd-head:not(#_) .act { white-space: nowrap }
+.titlebar:has(.lgd-head) h1 { white-space: nowrap }
+@media (min-width: 701px) { .titlebar:has(.lgd-head):not(#_) { padding-block: 6px } }
+@media (min-width: 701px) and (max-width: 1200px) {
+  .titlebar:has(.lgd-head):not(#_) { padding-inline: 20px }
+  .lgd-head, .lgd-head .cbl.cbtr:not(#_) { gap: 6px }
+  .lgd-head:not(#_) .cbl-tbtn, .lgd-head:not(#_) .act { padding-inline: 8px; font-size: 13px }
+}
