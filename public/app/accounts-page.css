@@ -231,7 +231,6 @@ dialog.sheet .mbody label{display:flex;flex-direction:column;gap:4px;font-size:1
 dialog.sheet .mfoot{padding:10px 20px 16px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line-2,#e6dcc4)}
 dialog.sheet .mfoot button{min-height:40px;padding:0 16px;border:1px solid var(--line-3);border-radius:9px;background:transparent;color:var(--ink);font-weight:600}
 dialog.sheet .mfoot button.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-button.btn:disabled{opacity:.5;cursor:not-allowed}   /* a button that cannot be pressed looks it, as on app.html */
 dialog.sheet .mfoot button[disabled],dialog.sheet .mfoot button[aria-disabled="true"]{opacity:.6}
 /* a form's refusal stands above the buttons (sheet-dialog.js standInFoot); the field it is about wears a red edge */
 dialog.sheet .mfoot>.pe-bad{flex:1 1 100%;margin:0;text-align:start}

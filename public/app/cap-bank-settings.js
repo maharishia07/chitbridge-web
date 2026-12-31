@@ -29,9 +29,9 @@ function bsetCountryFields() {
   const branch = country === 'AU' ? [['bsb', 'BSB']] : country === 'IN' ? [['ifsc', 'IFSC']] : [];
   return [['account_no', 'Account number']].concat(rule ? branch : []).concat(country === 'AU' ? [['payid', 'PayID']] : country === 'IN' ? [['upi_id', 'UPI id']] : []);
 }
-/** one button of this page */
-const bsetButton = (label, press, extra) => '<button type="button" class="btn' + (extra || '') + '" onclick="' + press + '">' + bkbE(tx(label)) + '</button>';
-const bsetPress = (label, fn, ref) => bsetButton(label, fn + "('" + bkbE(ref) + "')");
+/** one button of this page, the shared one. `key` names the kind: one press for every row's own, the row read from the button */
+const bsetButton = (key, verb, label, onPress, more) => ui.action('command', Object.assign({ mount: 'BKS055-U03', key, verb, label, effect: 'none', onPress }, more));
+const bsetPress = (key, verb, label, act, ref, more) => bsetButton(key, verb, label, (button) => act(button.dataset.ref), Object.assign({ data: { ref } }, more));
 /** the word for a limit that needs one, else '' */
 const bsetLimitWord = (row) => (!row.limit ? '' : row.limit.past_minor > 0 ? txf('Past the limit by {amount}', { amount: bkMoney(row.limit.past_minor) }) : row.limit.ended ? tx('Limit ended') : '');
 /** what an agreed limit adds to the opened account */
@@ -56,13 +56,13 @@ function bsetOpened(row) {
     ['In the books', row.ledger_name ? row.ledger_name + ' ' + row.ledger_code : '']].filter((pair) => pair[1]).concat(bsetLimitFacts(row));
   const buttons = [];
   if (bsetOwner()) {
-    if (row.number) buttons.push(bsetPress('Show', 'bsetShow', row.ref));
-    if (row.retired_on) buttons.push(bsetPress('Bring back', 'bsetBringBack', row.ref));
+    if (row.number) buttons.push(bsetPress('show', 'OPEN', tx('Show'), bsetShow, row.ref));
+    if (row.retired_on) buttons.push(bsetPress('back', 'CHANGE', tx('Bring back'), bsetBringBack, row.ref));
     else {
-      buttons.push(bsetPress('Change', 'bsetChange', row.ref));
-      if (!row.main) buttons.push(bsetPress('Retire', 'bsetRetire', row.ref));
+      buttons.push(bsetPress('change', 'CHANGE', tx('Change'), bsetChange, row.ref));
+      if (!row.main) buttons.push(bsetPress('retire', 'REMOVE', tx('Retire'), bsetRetire, row.ref));
     }
-    if (!row.main) buttons.push(row.used ? '<button type="button" class="btn" disabled>' + bkbE(tx('Delete')) + '</button>' : bsetPress('Delete', 'bsetDelete', row.ref));
+    if (!row.main) buttons.push(bsetPress('delete', 'REMOVE', tx('Delete'), bsetDelete, row.ref, row.used ? { disabled: txf('It has {what}, so it cannot be deleted. Retire it instead.', { what: tx(row.used) }) } : {}));
   }
   BSET.facts[row.ref] = facts.map((pair) => ({ what: tx(pair[0]), value: String(pair[1]) }));
   setTimeout(bsetFactsMount, 0); /* the opened text is on the page by then */
@@ -85,7 +85,7 @@ async function bsetView(body) {
   }
   Object.assign(BSET, { rows: (answer && answer.accounts) || [], books: !!(answer && answer.books), checks: (answer && answer.checks) || [], posting: (answer && answer.posting) || null });
   const top = bkbEl('bset_top');
-  if (top && bsetOwner()) top.innerHTML = bsetButton('Add a bank account', 'bsetForm()', ' pri');
+  if (top && bsetOwner()) top.innerHTML = bsetButton('add', 'ADD', tx('Add a bank account'), () => bsetForm(), { tone: 'primary' });
   CBOpenBox.injectCss();
   CBList.mount(bkbEl('bset_list'), {
     key: 'bank-settings', rows: BSET.rows, t: tx,
@@ -128,7 +128,8 @@ function bsetForm(ref, then, ledger) {
       bsetCountryFields().map((field) => text(field[0], field[1], field[0] === 'account_no' || field[0] === 'iban' ? '' : row[field[0]], (field[0] === 'account_no' || field[0] === 'iban') && ref ? tx('Leave empty to keep') + ' ' + (row.number || '') : '')).join('') +
       '<div id="bset_limit">' + peField('bset_limit', 'Agreed overdraft limit', peAmt('bset_limit', '', row.limit_minor ? tx('Leave empty to keep') + ' ' + bkMoney(Number(row.limit_minor)) : '')) + peField('bset_limit_until', 'Limit ends on', peInput('bset_limit_until', row.limit_until || '', '', 'date')) + '</div>' +
       text('bank_name', 'Bank', row.bank_name) + text('holder', 'Account holder', row.holder) + '<div id="bset_out" class="pe-slot"></div>',
-    footerHtml: bsetButton(ref ? 'Cancel' : 'Later', 'closeModal()') + '<button type="button" class="pri" id="bset_save" data-testid="bank-set-save" onclick="bsetSave()">' + bkbE(tx('Save')) + '</button>'
+    footerHtml: bsetButton('leave', 'CANCEL', ref ? tx('Cancel') : tx('Later'), () => closeModal(), { surface: 'dialog' }) +
+      ui.action('save', { mount: 'BKS055-U04', surface: 'dialog', effect: 'preference', id: 'bset_save', testid: 'bank-set-save', onPress: () => bsetSave() })
   });
 }
 /** what the form holds: an empty number box keeps the number held */
