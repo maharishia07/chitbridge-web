@@ -1,6 +1,6 @@
 /* walk-look-pictures-live.cjs - a made-up shop on a test server's own api, then a picture of each books page at 1366, 1138 and 390, with the height and the row count of its header line.
  * OWNS      the pictures a change to the look is judged by: nothing is asserted but that each page draws.
- * HAND      Opening: bank 1500 debit 10,000.00 against the owner's capital. 30 Sep 2025: 512.00 into the bank against Suspense, so Suspense stands at 512.00 credit and FY26 cannot close.
+ * HAND      Opening: bank 1500 debit 10,000.00 against the owner's capital. 30 Sep 2026: 512.00 into the bank against Suspense, so Suspense stands at 512.00 credit and the year cannot close.
  *           Two statements cover October 2026, so the account carries "two statements cover this month".
  * CALLED BY the box web runner with --live (API, TESTER_CODE, CB_DEVICE_ID come from the server's own walk.env). Never production: lib/live-harbour.cjs refuses it.
  * CARD      16-finance/bank-reconciliation-and-bank-rail */
@@ -28,14 +28,14 @@ async function makeShop() {
   await need('register', await L.call('POST', '/api/entities/register', null, { email: handle + '@test.chitbridge', user_id: handle, display_name: 'Harbour Look Shop (demo)', context: { country: 'AU', currency_code: 'AUD', timezone: TZ } }));
   const token = await L.signIn(handle);
   await need('country', await L.call('PUT', '/api/governance/country-setup', token, { country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: TZ, tax: { registered: true, number: '12345679016', scheme: 'regular' }, particulars: { period: 'quarterly', basis: 'accrual' }, source: { country: 'walk', currency: 'walk', fy_start_month: 'walk', tax: 'walk' } }));
-  await need('books on', await L.call('POST', '/api/books/enable', token, { start_date: '2025-07-01' }));
+  await need('books on', await L.call('POST', '/api/books/enable', token, { start_date: '2026-07-01' }));
   const accounts = await need('accounts', await L.call('GET', '/api/books/accounts', token));
   const list = accounts.accounts || accounts.items || accounts;
   const named = (pattern) => (list.find((one) => pattern.test(one.name)) || {}).code;
   const capital = named(/capital/i), suspense = named(/suspense/i);
   const post = async (what, date, debit, credit, amount) => need(what, await L.call('POST', '/api/books/entries', token, { date, narration: what, lines: [{ account: debit, dr: amount }, { account: credit, cr: amount }] }));
-  await post('Opening', '2025-07-01', '1500', capital, 1000000);
-  await post('Money in to be named', '2025-09-30', '1500', suspense, 51200);
+  await post('Opening', '2026-07-01', '1500', capital, 1000000);
+  await post('Money in to be named', '2026-09-30', '1500', suspense, 51200);
   return token;
 }
 async function add(page, body, name) {
