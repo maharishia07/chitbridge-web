@@ -60,7 +60,7 @@ async function makeShop() {
 async function makeFirm(shop) {
   const handle = 'lookfirm' + require('crypto').randomBytes(4).toString('hex');
   await need('firm register', await L.call('POST', '/api/entities/register', null, { email: handle + '@test.chitbridge', user_id: handle, display_name: 'Harbour Accounting (demo)', context: { country: 'AU', currency_code: 'AUD', timezone: TZ } }));
-  const token = await L.signIn(handle);
+  const token = await L.signInFresh(handle + '@test.chitbridge');
   const claims = (one) => JSON.parse(Buffer.from(one.split('.')[1], 'base64url').toString());
   const asked = await need('connect', await L.call('POST', '/api/network/connections', token, { childBridgeId: claims(shop).bridge_id, type: 'agency' }));
   await need('approve', await L.call('POST', '/api/network/connections/' + (asked.id || (asked.edge && asked.edge.id)) + '/approve', shop, {}));
@@ -154,6 +154,8 @@ async function menus(page, width, view) {
     await ctx.close();
     const mine = [token, 'Harbour Look Shop (demo)'], theirs = firm ? [firm, 'Harbour Accounting (demo)'] : null;
     const others = [[mine, '/index.html', 'home'], [mine, '/network.html#work', 'clientwork-none']].concat(theirs ? [[theirs, '/index.html', 'home-firm'], [theirs, '/network.html#work', 'clientwork-firm']] : []);
+    if (theirs) for (const view of ['bankrules', 'gstclose']) others.push([theirs, '/accounts.html?acting=' + JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).identity_id + '#' + view, 'acting-' + view]); /* the accountant on the client's books */
+    others.push([mine, '/app.html', 'home-app']);
     for (const [[who, name], address, label] of others) {
       if (ASKED.length && !ASKED.includes(label)) continue;
       try {

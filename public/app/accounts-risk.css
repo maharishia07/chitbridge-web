@@ -4,6 +4,7 @@
 .rk-points { list-style: none; margin: 0; padding: 0; }
 .rk-off { border-style: dashed; }
 .rk-first { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; margin: 0 0 12px; }
+.rk-first a, .rk-link { display: inline-flex; align-items: center; min-height: 24px; }
 .rk-card { display: flex; flex-direction: column; max-width: none; margin: 0; padding: 10px 14px; }
 .rk-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .rk-card-head h2 { margin: 0; font-size: var(--fs-3, 16px); }

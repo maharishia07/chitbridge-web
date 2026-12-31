@@ -1288,7 +1288,7 @@ ctx.toolsHtml = '';
   function paintTools(list) {
     paintToolsBar(list);
     var bar = $(list, ':scope > .cbl-tools');
-    if (bar) bar.hidden = !!(list.o.tools && list.o.tools.bar === false);
+    if (bar) { bar.hidden = !!(list.o.tools && list.o.tools.bar === false); bar.classList.toggle('cbl-bare', !remote(list) && !isNarrowed(list) && !matched(list).all.length); } /* nothing recorded: no search, filters or count over it */
   }
   /** paintToolsBar, step 1 of 7 (the data-cbl-part part, lines 1501-1518 of the one function): runs on, nothing here ends the call */
   function paintToolsBarCblPart(list, ctx) {

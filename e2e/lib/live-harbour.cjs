@@ -72,4 +72,4 @@ async function open(browser, base, token, vp, entity, target, waitSel, waitState
   try { await page.waitForSelector(waitSel || '[data-testid="bank-file"]', waitSel && !waitState ? { timeout: 20000 } : { timeout: 20000, state: waitState || 'attached' }); /* one door: the plain picker's input may be hidden behind the Statements box (attached, not visible) */ } catch (e) { console.log('OPEN-FAILED url', page.url(), 'threw', JSON.stringify(threw), 'body', ((await page.textContent('body').catch(() => '')) || '').replace(/\s+/g, ' ').slice(0, 500)); throw e; }
   return { ctx, page };
 }
-module.exports = { serve, open, signIn, call, API };
+module.exports = { serve, open, signIn, signInFresh, call, API }; /* signInFresh: a second person in one walk (signIn hands back the first one's saved token) */

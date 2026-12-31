@@ -110,7 +110,7 @@ const peField = (id, label, inner) => '<label class="pe-f"><span>' + esc(tx(labe
 /** one text input of a Period-end form: its id, value, placeholder, type and any extra attributes */
 const peInput = (id, val, ph, type, extra) =>
   '<input data-cbsid="BKS016-I01" class="inp" id="' + id + '" data-testid="' + id + '"' + (type ? ' type="' + type + '"' : ' inputmode="text"') +
-  (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' value="' + esc(val || '') + '"' + (extra || '') + '>';
+  (type === 'date' ? ' data-cbdate' : '') + (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' value="' + esc(val || '') + '"' + (extra || '') + '>';
 const peAmt = (id, text, hint) => bkMoneyInput({ id: id, text: text || '', ph: hint == null ? undefined : hint }); /* the one money input (cap-books bkMoneyInput) */
 const peSelTitle = (opts, chosen) => (opts.filter((item) => String(item[0]) === String(chosen))[0] || [])[1]; /* AW-16 (walk 3 Dec, BAS period cut at 75%): the chosen option whole on hover */
 const peSel = (id, opts, chosen, extra) =>
@@ -171,7 +171,7 @@ async function peAssetsView(body) {
   body.innerHTML =
     '<div class="supacts pe-bar">' +
     peBtn('pa-add-open', '＋ Add an asset', 'peAssetForm()', undefined, 'POST /assets') +
-    peBtn('pa-dep-open', 'Run depreciation', 'peDepForm()', '', 'POST /depreciation/run') +
+    peBtn('pa-dep-open', 'Run depreciation', 'peDepForm()', 'supact-sec', 'POST /depreciation/run') +
     '</div>' +
     '<div id="pa_form" class="pe-slot"></div><div id="pa_out" class="pe-slot"></div><div id="bkl_assets" data-testid="assets-list"></div>';
   await peAssetsList();
@@ -434,7 +434,7 @@ async function peGstView(body) {
     returnAnswer = await peReturnLoad();
     if (returnAnswer && returnAnswer.needs === 'stagger' && (recalled.stagger || recalled.emirate)) returnAnswer = await peSetupKeep(returnAnswer, recalled.stagger, recalled.emirate); /* a pick this device alone held moves into the shop's setup once */
   } catch (e) {
-    body.innerHTML = '<div class="pe-bad">' + bkErr(e) + '</div>';
+    body.innerHTML = e && e.status === 403 ? bkRefused(e) : '<div class="pe-bad">' + bkErr(e) + '</div>'; /* a refused seat reads the one refusal, as every books page says it */
     return;
   }
   if (returnAnswer) {
