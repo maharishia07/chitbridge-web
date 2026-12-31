@@ -39,7 +39,7 @@ async function seat(tag, name) {
 }
 async function client(tag, name) {
   const shop = await seat(tag, name);
-  await call(shop.token, 'PUT', '/api/governance/country-setup', { country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: 'Australia/Sydney', tax: { registered: true, number: '12345679016', scheme: 'regular' }, particulars: { legal_name: name + ' Pty Ltd', address: '1 Harbour Street Sydney NSW 2000', state: 'NSW' } });
+  await call(shop.token, 'PUT', '/api/governance/country-setup', { country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: 'Australia/Sydney', tax: { registered: true, number: '12345679016', scheme: 'regular' }, particulars: { period: 'quarterly', basis: 'accrual' } });
   await call(shop.token, 'POST', '/api/books/enable', { walkin_grain: 'bill', start_date: '2026-07-01' });
   for (const words of ['phone plan', 'power supply', 'stationery co', 'fuel stop']) {
     const id = crypto.randomUUID();
