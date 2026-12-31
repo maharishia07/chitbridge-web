@@ -37,7 +37,7 @@ async function openLine(p) {
   await p.goto(p.url().replace(/#.*/, '#bank-one/1500/2026-09'));
   await p.reload();
   await p.waitForSelector('.bno-row', { timeout: 30000 }).catch(async (failure) => { await p.screenshot({ path: path.join(K.SHOTS, 'held-0-no-list.png') }); throw failure; });
-  await p.locator('.bno-row', { hasText: /KV TRADERS|KV Traders/ }).first().click();
+  await p.locator('.bno-row', { hasText: /KV.TRADERS/i }).first().click({ timeout: 8000 }).catch(async (failure) => { await p.screenshot({ path: path.join(K.SHOTS, 'held-0-no-row.png') }); console.log('ROWS ' + (await p.locator('.bno-row').allInnerTexts()).join(' || ').replace(/\s+/g, ' ')); throw failure; });
   await K.settle(p);
 }
 /** what the open line shows: the words, the two answers, nothing wider than the screen, no dialog */
