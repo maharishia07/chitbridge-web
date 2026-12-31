@@ -1,6 +1,6 @@
 /* app/cap-bank-rules-fit.js — what a rule being written would do to the lines on hand: which fit, the entry each makes, posts or waits, and what waits for the ledger behind it.
  * ID        BKS029
- * OWNS      bkwDoes(line, when, out) (posts, waits or by the month's total) · bkwFitLines() · bkwFitHtml(said, out) · bkwCount() · bkwEntryWords(line) · bkwWaitPaint()
+ * OWNS      bkwDoes(line, when, out) (posts, waits or by the month's total) · bkwDoesPill(line, when) · bkwFitLines() · bkwFitHtml(said, out) · bkwCount() · bkwEntryWords(line) · bkwWaitPaint()
  * CALLED BY cap-bank-written-rules.js (the form, as it is typed; See the ledger)
  * FLOW      the form's when ──▶ CBBankReconMatch.ruled (which lines) ──▶ CBBankEntry.resolve on each shown line (its entry, tax and all) ──▶ words
  * ⭐ NOTHING IS WORKED OUT HERE: which line fits and what entry it makes are the engine's answers; a line the engine cannot answer says so.
@@ -43,6 +43,11 @@ function bkwDoes(line, when) {
   const limit = bkwField('bkw_auto') === 'post' ? CBMoney.toMinor(bkwField('bkw_limit').replace(/,/g, ''), bkCur()) : 0;
   return !(limit > 0) || CBBankReconMatch.overPostLimit(line, limit) ? tx('waits for your yes') : bkwWider(when).month ? tx('by the month\'s total') : tx('posts');
 }
+/** that, in the list's pills; a month total keeps its own words */
+function bkwDoesPill(line, when) {
+  const does = bkwDoes(line, when), kind = does === tx('waits for your yes') ? 'sug' : 'post';
+  return '<span class="bkrsg-pill bkrsg-' + kind + '">' + esc(does === tx('by the month\'s total') ? does : bkrsgPillWords()[kind]) + '</span>';
+}
 /** how many of the lines on this device fit, and of those this rule takes first, how many it posts and how many it only suggests */
 function bkwFitSaid(matched, m, when, among, draft, account) {
   if (!matched.length) return txf('None of your last {m} bank lines on this device fit', { m });
@@ -61,8 +66,8 @@ function bkwFitHtml(said, out) {
   if (!draft) return note(tx('Say what the line has: the lines that fit stand here.'));
   const matched = lines.filter((line) => !!bkwRuled(line, [draft], account)), among = bkwAmong(draft);
   const over = matched.filter((line) => { const first = bkwRuled(line, among, account); return first && first.id !== draft.id; }).length; /* sum-ok: a count of lines */
-  const row = (line) => '<tr><td>' + esc(bkDate(line.date)) + '</td><td>' + esc(line.narration || '') + '<div class="pe-note" data-testid="bkw-entry">' + esc(bkwEntryWords(line)) + '</div></td><td class="r">' + esc(bkMoney(out ? line.debit_minor : line.credit_minor, bkCur())) + '</td><td>' + esc(bkwDoes(line, when)) + '</td></tr>';
-  return '<h3 data-testid="bkw-count" role="status">' + esc(bkwFitSaid(matched, lines.length, when, among, draft, account)) + '</h3>' +
+  const row = (line) => '<tr><td>' + esc(bkDate(line.date)) + '</td><td>' + esc(line.narration || '') + '<div class="pe-note" data-testid="bkw-entry">' + esc(bkwEntryWords(line)) + '</div></td><td class="r">' + esc(bkMoney(out ? line.debit_minor : line.credit_minor, bkCur())) + '</td><td>' + bkwDoesPill(line, when) + '</td></tr>';
+  return BKRSG_STYLE + '<h3 data-testid="bkw-count" role="status">' + esc(bkwFitSaid(matched, lines.length, when, among, draft, account)) + '</h3>' +
     bkwNearHtml(said, out) +
     (over ? '<p class="pe-warn">' + esc(txf('{n} of them: a higher rule speaks first.', { n: over })) + '</p>' : '') +
     (matched.length ? '<table class="bkw-fit">' + matched.slice(0, 5).map(row).join('') + '</table>' : note(tx('Change the words until the right lines stand here.')));
