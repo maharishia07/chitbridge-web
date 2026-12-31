@@ -62,7 +62,7 @@ function bkrsRowHtml(posted, box) {
   const rule = (BANK_RULES.conditions || []).filter((one) => one.id === posted.rule_id)[0];
   /* a rule with several names says the one that took this line, not its first two; the facts sent are turned back into the line the matcher reads (money out only is sent) */
   const took = bkrsTook(posted.rule_id, { raw: { date: line.date, narration: line.description, ref: line.reference, debit_minor: line.amount_minor } });
-  const undo = posted.undone ? '<span class="pe-note">' + esc(tx('Undone')) + '</span>' : '<button type="button" data-cbsid="CMP005" class="act ghost" data-testid="bkrs-undo" data-ref="' + esc(posted.ref) + '" onclick="bkrsUndo(this.dataset.ref)">' + esc(tx('Undo')) + '</button>';
+  const undo = posted.undone ? '<span class="pe-note">' + esc(tx('Undone')) + '</span>' : bkrBtn('bkrs-undo', tx('Undo'), (b) => bkrsUndo(b.dataset.ref), { verb: 'REMOVE', data: { ref: posted.ref } });
   return '<tr data-testid="bkrs-posted"><td class="nw">' + esc(line.date ? bkDate(line.date) : '') + '</td><td>' + esc(line.description || '') + '</td><td class="r nw">' + esc(line.amount_minor ? bkMoney(line.amount_minor, bkCur()) : '') + '</td><td>' + esc(rule ? bkwAnswerWords(rule) : '') +
     '<div class="pe-note">' + esc(txf('rule: {name}', { name: took ? '"' + took + '"' : bkrsRuleName(posted.rule_id) })) + '</div></td><td>' + bkrsEntryHtml(entry) + '</td><td class="r">' + undo + '</td></tr>';
 }
@@ -78,7 +78,7 @@ function bkrsHtml(box) {
     (box.done.refused ? '<p class="pe-bad" role="alert" data-testid="bkrs-stopped">' + esc(cbRefusalSaid(box.done.refused, tx('Your rules could not post.'))) + ' ' + esc(txf('{n} posted and stand; the other lines were not posted.', { n: posted.length })) + '</p>' : '') +
     (box.lost ? '<p class="pe-bad" role="alert">' + esc(box.lost) + '</p>' : '') +
     (posted.length ? '<table class="bkrs-t"><thead><tr>' + [tx('Day'), tx('Bank words'), tx('Amount'), tx('Ledger'), tx('Entry'), ''].map((head, at) => '<th' + (at === 2 ? ' class="r"' : '') + '>' + esc(head) + '</th>').join('') + '</tr></thead><tbody>' + shown.map((one) => bkrsRowHtml(one, box)).join('') + '</tbody></table>' +
-      (posted.length > shown.length ? '<button type="button" data-cbsid="CMP005" class="btn" data-testid="bkrs-more" onclick="BKRS.all = true; bkrsPaint()">' + esc(txf('{count} more', { count: posted.length - shown.length })) + '</button>' : '') +
+      (posted.length > shown.length ? bkrBtn('bkrs-more', txf('{count} more', { count: posted.length - shown.length }), () => { BKRS.all = true; bkrsPaint(); }) : '') +
       '<p data-testid="bkrs-total"><b>' + esc(txf('Posted by your rules: {amount}', { amount: bkMoney(CBMoney.sumMinor(amounts, bkCur()), bkCur()) })) + '</b></p>' : '') +
     (box.counts.left ? '' : '<p data-testid="bkrs-all-in">' + esc(bkrsAllIn()) + '</p>');
 }
@@ -104,7 +104,7 @@ async function bkrsShow(done, lines, counts, after) {
   BKRS.box = box;
   BKRS.all = false;
   await bkrsEntries(box);
-  ui.dialog({ pop: 'POP234', mount: 'BKS029-U02', titleText: tx('Your rules posted'), testid: 'bkrs-box', wide: true, body: BKRS_STYLE + '<div class="bkrs">' + bkrsHtml(box) + '</div>', footerHtml: '<button data-cbsid="CMP004" type="button" class="btn pri" data-testid="bkrs-ok" onclick="closeModal()">' + esc(tx('OK')) + '</button>' });
+  ui.dialog({ pop: 'POP234', mount: 'BKS029-U02', titleText: tx('Your rules posted'), testid: 'bkrs-box', wide: true, body: BKRS_STYLE + '<div class="bkrs">' + bkrsHtml(box) + '</div>', footerHtml: bkrBtn('bkrs-ok', tx('OK'), () => closeModal(), { verb: 'CONFIRM', surface: 'dialog', tone: 'primary' }) });
   const sheet = document.getElementById('acc_sheet');
   const ok = sheet.querySelector('[data-testid="bkrs-ok"]');
   if (ok) ok.focus();
@@ -154,7 +154,7 @@ function bnoRuleWait(row) {
   return txf('waits: {why}', { why: number ? txf('fits your open bill {number} ({amount})', { number, amount: bkMoney(minor, bkCur()) }) : tx(wait.why) });
 }
 /** a held line that fits a bill carries a press that opens it, where the bill is offered */
-const bnoRuleMatch = (row) => (((bkrsWaitOf(row) || {}).reason === 'RULE_WAIT_OPEN_BILL') ? '<div><button type="button" data-cbsid="CMP005" class="bno-mark" data-testid="bno-match">' + esc(tx('Match it with the bill')) + '</button></div>' : '');
+const bnoRuleMatch = (row) => (((bkrsWaitOf(row) || {}).reason === 'RULE_WAIT_OPEN_BILL') ? '<div>' + bkrBtn('bno-match', tx('Match it with the bill'), undefined, { surface: 'own', cls: 'bno-mark' }) + '</div>' : '');
 /** which of the rule's names took the line: the engine's answer; '' when the rule has one name or none of them holds */
 function bkrsTook(ruleId, row) {
   const rule = (BANK_RULES.conditions || []).filter((one) => one.id === ruleId)[0];

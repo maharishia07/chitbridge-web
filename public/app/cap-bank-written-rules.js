@@ -146,7 +146,7 @@ function bkwTextLook(cond, number, text, box) {
 /** a condition can be removed while another one stays */
 function bkwRemovePress(number, at) {
   if (!(WRITTEN.conds.length > 1)) return '';
-  return '<button data-cbsid="BKS029-B05" type="button" class="bkw-x" data-testid="bkw-remove' + number + '" data-at="' + at + '" onclick="bkwRemove(Number(this.dataset.at))" title="' + esc(tx('Remove this condition')) + '" aria-label="' + esc(tx('Remove this condition')) + '">×</button>';
+  return bkrBtn('bkw-remove' + number, tx('Remove this condition'), (b) => bkwRemove(Number(b.dataset.at)), { code: 'BKS029-B05', verb: 'REMOVE', face: '×', says: tx('Remove this condition'), surface: 'own', cls: 'bkw-x', data: { at } });
 }
 const bkwField = (id) => String((document.getElementById(id) || {}).value || '').trim();
 /** what is on the screen → WRITTEN.conds, so a redraw keeps what was typed; a changed "what" starts its "how" again */
@@ -171,9 +171,9 @@ const bkwRowsHtml = (match) => {
   return Array.from({ length: sets }, (_, set) => {
     const mine = WRITTEN.conds.map((cond, at) => ({ cond, at })).filter((one) => !bkwIsGiven(one.cond) && (one.cond.set || 0) === set && one.at !== bkwStepAt(match));
     const rows = mine.map((one, place) => bkwCondRow(one.cond, one.at, match, place === 0)).join('') +
-      '<div class="bkw-row"><button data-cbsid="BKS029-B04" type="button" class="bkw-t" data-testid="bkw-add' + (set || '') + '" data-set="' + set + '" onclick="bkwAdd(Number(this.dataset.set))">' + esc(tx('+ and')) + '</button></div>';
+      '<div class="bkw-row">' + bkrBtn('bkw-add' + (set || ''), tx('+ and'), (b) => bkwAdd(Number(b.dataset.set)), { code: 'BKS029-B04', verb: 'ADD', surface: 'own', cls: 'bkw-t', data: { set } }) + '</div>';
     return bkwBoxHtml(set, sets, rows + bkwBoxToHtml(set, sets, mine.map((one) => one.cond)));
-  }).join('') + (match !== 'any' && sets < 6 ? '<div class="bkw-row"><button data-cbsid="CMP005" type="button" class="bkw-t" data-testid="bkw-or" onclick="bkwOr()">' + esc(tx('+ or when')) + '</button></div>' : '');
+  }).join('') + (match !== 'any' && sets < 6 ? '<div class="bkw-row">' + bkrBtn('bkw-or', tx('+ or when'), () => bkwOr(), { verb: 'ADD', surface: 'own', cls: 'bkw-t' }) + '</div>' : '');
 };
 /** the upper amount as a step under "posts up to" (a kept rule's own, or one added by "+"): only one amount line, one set, "all conditions" */
 function bkwStepAt(match) {
@@ -203,7 +203,7 @@ function bkwStepLow(when, post) {
 const bkwGivenHtml = (match) => WRITTEN.conds.map((cond, at) => (bkwIsGiven(cond) ? bkwCondRow(cond, at, match, false) : '')).join('');
 /** the two offers under Given, each while the rule does not say it yet */
 const bkwGiveHtml = () => ['account', 'day'].filter((what) => !WRITTEN.conds.some((cond) => cond.what === what))
-  .map((what) => '<button data-cbsid="CMP005" type="button" class="btn" data-testid="bkw-give-' + what + '" data-what="' + what + '" onclick="bkwGive(this.dataset.what)">' + esc(what === 'account' ? tx('+ and account') : tx('+ and day')) + '</button>').join(' ');
+  .map((what) => bkrBtn('bkw-give-' + what, what === 'account' ? tx('+ and account') : tx('+ and day'), (b) => bkwGive(b.dataset.what), { verb: 'ADD', data: { what } })).join(' ');
 function bkwGive(what) {
   bkwRead();
   WRITTEN.conds.push({ what, how: bkwKind(what)[2][0][0], v: what === 'account' ? bkwAccount() : '', w: '' });
@@ -288,7 +288,7 @@ function bkwFieldsHtml(line, kept) {
     '<p class="bkw-occ" id="bkw_occ" data-testid="bkw-occasions" hidden></p>' +
     block('<div class="bkw-row"><b>' + esc(tx('Then')) + '</b><span>' + esc(tx('post to')) + '</span>' + bkwPostMenu(out, kept) +
       bkwTaxPick(bkwTaxKinds(stmt.date), kept) +
-      '<button data-cbsid="CMP005" type="button" class="bkw-t bkw-link" data-testid="bkw-see" onclick="bkwLedger()">' + esc(tx('See the ledger')) + '</button></div>' + bkwHowHtml(out, kept) + '<div id="bkw_steps" oninput="bkwCount()">' + bkwStepsHtml(match) + '</div>') +
+      bkrBtn('bkw-see', tx('See the ledger'), () => bkwLedger(), { surface: 'own', cls: 'bkw-t bkw-link' }) + '</div>' + bkwHowHtml(out, kept) + '<div id="bkw_steps" oninput="bkwCount()">' + bkwStepsHtml(match) + '</div>') +
     '<div id="bkw_there"></div>' + bkwTryHtml() + '<div id="bkw_count">' + bkwFitHtml(bkwWhenOf(match), out) + '</div>';
 }
 /** a rule started from the page chooses its side; one started from a line keeps the line's */
@@ -311,9 +311,9 @@ function bkwHowHtml(out, kept) {
   const can = !!BANK_RULES.posting && out, limit = kept && kept.posts ? kept.posts.limit_minor : 0, posting = limit > 0 || (!kept && bkwStartsPosting(out)), shut = posting ? '' : ' hidden';
   BKW_OFFER.asked = false;
   return '<div class="bkw-row"><b class="bkw-and">' + esc(tx('and')) + '</b>' + bkwMenu('bkw_auto', tx('suggest it, I accept'), posting ? 'post' : '', [['', tx('suggest it, I accept')], ['post', tx('post it by itself, up to'), '', !can]], bkwAuto) +
-    '<span id="bkw_upto"' + shut + '>' + bkwLimitBox(limit) + '</span><button data-cbsid="CMP005" type="button" class="bkw-t bkw-link" id="bkw_offer" data-testid="bkw-offer" onclick="bkwOfferTake(this)" hidden></button></div>' +
+    '<span id="bkw_upto"' + shut + '>' + bkwLimitBox(limit) + '</span>' + bkrBtn('bkw-offer', tx('Use that amount'), (b) => bkwOfferTake(b), { surface: 'own', cls: 'bkw-t bkw-link', id: 'bkw_offer', unshown: true }) + '</div>' +
     '<p class="pe-note" id="bkw_upline" data-testid="bkw-upline" aria-live="polite"' + shut + '>' + esc(bkwUpSaid(limit)) + '</p>' +
-    '<button data-cbsid="CMP005" type="button" class="btn" id="bkw_amount_out" data-testid="bkw-amount-out" onclick="bkwAmountOut()" hidden>' + esc(tx('Take the amount out of When')) + '</button>' + bkwWhyNotHtml(out);
+    bkrBtn('bkw-amount-out', tx('Take the amount out of When'), () => bkwAmountOut(), { id: 'bkw_amount_out', unshown: true }) + bkwWhyNotHtml(out);
 }
 /** why posting by itself is not offered here, when it is not */
 function bkwWhyNotHtml(out) {
@@ -371,7 +371,7 @@ function bkwShut() {
   closeModal();
 }
 function bkwFootHtml() {
-  return '<button data-cbsid="CMP003" type="button" class="btn" data-close onclick="bkwShut()">' + esc(tx('Cancel')) + '</button><button data-cbsid="BKS029-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button>';
+  return ui.action('cancel', { mount: 'BKS029-U04', key: 'form-cancel', surface: 'dialog', data: { close: '' }, onPress: () => bkwShut() }) + bkrBtn('bkw-save', tx('Save the rule'), () => bkwSave(), { code: 'BKS029-B01', verb: 'SAVE', effect: 'commit', confirmedBy: 'page', surface: 'dialog', tone: 'primary' });
 }
 /** the account a rule posts to, however its answer names it */
 const bkwAnswerKey = (row) => (row.answer || {}).class || (row.answer || {}).to || (row.answer || {}).from || '';
@@ -389,8 +389,8 @@ function bkwListHtml() {
   if (!rows.length) return '';
   return '<h3>' + esc(tx('Your rules')) + '</h3><table class="bkw-list" data-testid="bkw-list">' + rows.map((row) =>
     '<tr><td>' + esc(row.side === 'out' ? tx('Money out') : tx('Money in')) + '</td><td>' + esc(bkwWhenWords(row.when)) + '</td>' + bkgForCell(row) + '<td>' + esc(bkwAnswerWords(row)) + '</td>' +
-    '<td>' + (row.general ? esc(tx('For a different answer here, make your own rule.')) : '<button data-cbsid="BKS029-B02" type="button" class="btn" data-testid="bkw-switch" onclick="bkwSwitch(\'' + escJs(row.id) + '\')">' + esc(row.on ? tx('Switch off') : tx('Switch on')) + '</button> ' +
-    '<button data-cbsid="BKS029-B03" type="button" class="btn" data-testid="bkw-forget" onclick="bkwDrop(\'' + escJs(row.id) + '\')">' + esc(tx('Forget')) + '</button>') + bkgButtons(row) + '</td></tr>').join('') + '</table>';
+    '<td>' + (row.general ? esc(tx('For a different answer here, make your own rule.')) : bkrBtn('bkw-switch', row.on ? tx('Switch off') : tx('Switch on'), (b) => bkwSwitch(b.dataset.id), { code: 'BKS029-B02', verb: 'CHANGE', data: { id: row.id } }) + ' ' +
+    bkrBtn('bkw-forget', tx('Forget'), (b) => bkwDrop(b.dataset.id), { code: 'BKS029-B03', verb: 'REMOVE', data: { id: row.id } })) + bkgButtons(row) + '</td></tr>').join('') + '</table>';
 }
 /** read the rules once more, then the window again on the same line */
 async function bkwAgain() {

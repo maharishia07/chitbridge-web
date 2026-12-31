@@ -57,7 +57,7 @@ async function bkpRedraw() {
   const body = document.getElementById('bk_body');
   if (body) await bkpView(body);
 }
-const bkpButton = (code, id, words, act, of) => '<button data-cbsid="' + code + '" type="button" class="btn" data-testid="' + id + '" data-act="' + act + '" data-of="' + esc(of == null ? '' : of) + '" onclick="bkpPressed(this)">' + esc(words) + '</button>';
+const bkpButton = (code, id, words, act, of) => bkrBtn(id, words, (b) => bkpPressed(b), Object.assign({ data: { act, of: of == null ? '' : of } }, /^[A-Z]{3}\d{3}-/.test(code) ? { code } : null));
 /** what each button of the page does, by its data-act; data-of is the rule it stands for */
 const BKP_ACTS = { try: (id) => bkpTry(id), post: (id) => bkpPostForm(id),
   new: (of) => bkpNew(of),
@@ -86,7 +86,7 @@ async function bkpSwitch(id) {
 /** delete asks first: the rule and its words are gone */
 function bkpConfirm(words, act, of) {
   modal('<div class="bkw" data-testid="bkp-confirm"><h3>' + esc(tx('Delete this rule?')) + '</h3><p class="pe-note">' + esc(words) + '</p>' +
-    '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button>' +
+    '<div class="mfoot">' + ui.action('cancel', { mount: 'BKS029-U04', key: 'ask-cancel', surface: 'dialog', onPress: () => closeModal() }) +
     bkpButton('BKS029-B71', 'bkp-delete-yes', tx('Delete'), act, of) + '</div></div>', false);
 }
 const bkpAsk = (id) => bkpById(id) && bkpConfirm(bkwWhenWords(bkpById(id).when), 'forget', id);

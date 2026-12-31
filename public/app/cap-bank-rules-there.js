@@ -42,7 +42,7 @@ function bkwThere() {
   return draft && window.CBBankRuleCompare ? bkwThereAmong(draft, bkwThereOthers(draft)) : []; /* lost is said by bkwTherePaint */
 }
 const bkwKept = (id) => (BANK_RULES.conditions || []).filter((one) => one.id === id)[0];
-const bkwThereButton = (testid, words, press, id, main) => '<button data-cbsid="CMP005" type="button" class="btn' + (main ? ' pri' : '') + '" data-testid="' + testid + '" data-press="' + press + '" data-id="' + esc(id) + '" onclick="bkwTherePress(this)">' + esc(words) + '</button>';
+const bkwThereButton = (testid, words, press, id, main) => bkrBtn(testid, words, (b) => bkwTherePress(b), { tone: main ? 'primary' : 'quiet', data: { press, id } });
 /** a press on such a button: only one of these four */
 function bkwTherePress(button) {
   const ways = { bkwThereInstead, bkwThereOpen, bkwThereFirst, bkwThereChange };

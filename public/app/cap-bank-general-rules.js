@@ -36,8 +36,8 @@ function bkgAsk(id) {
     '<p class="pe-note">' + esc(tx('Saved for this client.')) + '</p>' +
     (words ? '<p data-testid="bkg-words">' + esc(tx('These words will be used at every client:')) + ' <b>' + esc(words) + '</b><br>' + esc(tx('No customer or payer names.')) + '</p>' : '') +
     '<p class="pe-note">' + esc(tx('A client’s own rule always comes first.')) + '</p>' +
-    '<div class="mfoot"><button data-cbsid="BKS029-B61" type="button" class="btn" data-testid="bkg-no" onclick="closeModal()">' + esc(tx('No, only this client')) + '</button>' +
-    '<button data-cbsid="BKS029-B62" type="button" class="btn pri" data-testid="bkg-yes" onclick="bkgShare(\'' + escJs(id) + '\')">' + esc(tx('Yes, all clients, also ones added later')) + ' (' + esc(String(BANK_RULES.clients || 0)) + ')</button></div></div>', false); /* a question, a small box */
+    '<div class="mfoot">' + bkrBtn('bkg-no', tx('No, only this client'), () => closeModal(), { code: 'BKS029-B61', verb: 'CANCEL', surface: 'dialog' }) +
+    bkrBtn('bkg-yes', tx('Yes, all clients, also ones added later') + ' (' + String(BANK_RULES.clients || 0) + ')', (b) => bkgShare(b.dataset.id), { code: 'BKS029-B62', verb: 'CONFIRM', surface: 'dialog', tone: 'primary', data: { id } }) + '</div></div>', false); /* a question, a small box */
   return true;
 }
 async function bkgShare(id) {
@@ -48,8 +48,8 @@ async function bkgShare(id) {
 /** remove a general rule: it goes from every client, so it is asked first and says how many */
 function bkgRemove(id) {
   modal('<div class="bkw" data-testid="bkg-remove-ask"><h3>' + esc(tx('Remove for all clients?')) + ' (' + esc(String(BANK_RULES.clients || 0)) + ')</h3>' +
-    '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button>' +
-    '<button data-cbsid="BKS029-B63" type="button" class="btn pri" data-testid="bkg-remove-yes" onclick="bkgUnshare(\'' + escJs(id) + '\')">' + esc(tx('Remove')) + '</button></div></div>', true);
+    '<div class="mfoot">' + ui.action('cancel', { mount: 'BKS029-U04', key: 'remove-cancel', surface: 'dialog', onPress: () => closeModal() }) +
+    bkrBtn('bkg-remove-yes', tx('Remove'), (b) => bkgUnshare(b.dataset.id), { code: 'BKS029-B63', verb: 'REMOVE', surface: 'dialog', tone: 'primary', data: { id } }) + '</div></div>', true);
 }
 async function bkgUnshare(id) {
   if (await bkwSend({ act: 'unshare', id })) bkwOpen(WRITTEN.line);
@@ -62,6 +62,6 @@ function bkgForCell(row) {
 /** what the firm's owner or manager may do with one rule beyond its switch */
 function bkgButtons(row) {
   if (!BANK_RULES.mayShare) return '';
-  if (row.general || row.shared) return ' <button data-cbsid="BKS029-B64" type="button" class="btn" data-testid="bkg-unshare" onclick="bkgRemove(\'' + escJs(row.id) + '\')">' + esc(tx('Remove for all clients')) + '</button>';
-  return bkgCannot(row) ? '' : ' <button data-cbsid="BKS029-B65" type="button" class="btn" data-testid="bkg-share" onclick="bkgAsk(\'' + escJs(row.id) + '\')">' + esc(tx('Use for all clients')) + '</button>';
+  if (row.general || row.shared) return ' ' + bkrBtn('bkg-unshare', tx('Remove for all clients'), (b) => bkgRemove(b.dataset.id), { code: 'BKS029-B64', verb: 'REMOVE', data: { id: row.id } });
+  return bkgCannot(row) ? '' : ' ' + bkrBtn('bkg-share', tx('Use for all clients'), (b) => bkgAsk(b.dataset.id), { code: 'BKS029-B65', data: { id: row.id } });
 }

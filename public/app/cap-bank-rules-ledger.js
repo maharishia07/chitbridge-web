@@ -191,7 +191,7 @@ function bkrlWaysHTML(row) {
   const most = bkrlMost(row);
   if (most == null) return '';
   const amount = bkMoney(most, bkCur());
-  const way = (minor, id, label) => '<button data-cbsid="CMP005" type="button" class="btn" data-testid="' + id + '" data-minor="' + minor + '" aria-pressed="false" onclick="bkrlWay(this)">' + esc(label) + '</button>';
+  const way = (minor, id, label) => bkrBtn(id, label, (b) => bkrlWay(b), { pressed: false, data: { minor } });
   return '<p class="bkrl-way">' + way(most, 'bkrl-up-to', txf('Up to {amount} posts by itself', { amount })) + ' ' + way(most + 100, 'bkrl-above', bkrlAbove(row)) + '</p>'; /* sum-ok: an example amount one unit above the limit, not a figure of the books */
 }
 function bkrlWay(press) {
@@ -211,7 +211,7 @@ function bkrlBox(minor) {
   return bkMoneyInput({ id: 'bkrl_amount', tid: 'bkrl-amount', cur: bkCur(), minor: minor || null, ph: tx('e.g. 100.00'), extra: 'aria-label="' + esc(tx('Amount')) + '" onchange="bkrlEntry(this)"' });
 }
 function bkrlFootHTML(row) {
-  const ledger = row.code ? '<button data-cbsid="CMP005" type="button" class="btn" data-testid="bkrl-ledger-open" data-code="' + esc(row.code) + '" onclick="bkOpenLedger(this.dataset.code)">' + esc(tx('See the ledger')) + '</button>' : '';
+  const ledger = row.code ? bkrBtn('bkrl-ledger-open', tx('See the ledger'), (b) => bkOpenLedger(b.dataset.code), { data: { code: row.code } }) : '';
   const change = row.learned || row.rule.general ? '' : bkpButton('BKS029-B68', 'bkrl-change', tx('Change the rule'), 'edit', row.rule.id);
   return (row.learned ? '<p class="pe-note" data-testid="bkrl-learned-why">' + esc(bkpLearnedSaid() + ' ' + bkpLearnedWhy()) + '</p>' : '') + '<div class="cbpt-act">' + ledger + change + '</div>';
 }

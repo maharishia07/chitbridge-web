@@ -218,7 +218,7 @@ function bkwTryRows(draft) {
   BKW_TRY.lines = shown.map((one) => one.line);
   const head = (one, at) => (sets > 1 && (!at || shown[at - 1].set !== one.set) ? '<tr class="bkw-rest" data-testid="bkw-try-head"><td colspan="4"><b>' + esc(txf('{n} · all of these', { n: one.set + 1 })) + '</b></td></tr>' : ''); /* sum-ok: the row above */
   return shown.map((one, at) => head(one, at) + bkwTryRow(one, at, draft, days)).join('') + (all.length > shown.length
-    ? '<tr class="bkw-rest"><td colspan="4"><button data-cbsid="CMP005" type="button" class="bkw-t bkw-link" data-testid="bkw-try-more" onclick="BKW_TRY.all = true; bkwTryPaint()">' + esc(txf('{count} more', { count: all.length - shown.length })) + '</button></td></tr>' : '');
+    ? '<tr class="bkw-rest"><td colspan="4">' + bkrBtn('bkw-try-more', txf('{count} more', { count: all.length - shown.length }), () => { BKW_TRY.all = true; bkwTryPaint(); }, { surface: 'own', cls: 'bkw-t bkw-link' }) + '</td></tr>' : '');
 }
 /** the line in the boxes, as a bank line; null while nothing is typed or the amount is no number */
 function bkwTryOwn(side) {

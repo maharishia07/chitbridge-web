@@ -175,14 +175,14 @@ function bkrpRunRow(run, page) {
   const rule = (BANK_RULES.conditions || []).filter((one) => one.id === run.rule_id)[0];
   const undo = run.reversed ? esc(tx('Undone'))
     : typeof bkbReadOnly === 'function' && bkbReadOnly() ? ''
-      : '<button data-cbsid="CMP005" type="button" class="btn" data-testid="bkrp-undo" data-id="' + esc(run.entry_id) + '" data-no="' + esc(run.entry_no || '') + '" data-page="' + page + '" onclick="bkrpUndo(this)">' + esc(tx('Undo')) + '</button>';
+      : bkrBtn('bkrp-undo', tx('Undo'), (b) => bkrpUndo(b), { verb: 'REMOVE', data: { id: run.entry_id, no: run.entry_no || '', page } });
   return '<tr data-testid="bkrp-run"><td>' + esc(bkDate(run.date)) + '</td><td>' + esc(bkMoney(run.amount_minor, run.currency)) + '</td><td>' + esc(rule ? bkwWhenWords(rule.when) : tx('A deleted rule')) + '</td>' +
     '<td>' + esc(run.allowed_by_name || '') + '</td><td>' + undo + '</td></tr>';
 }
 /** the page of the list, with the way to the pages before and after it */
 function bkrpListHtml(found) {
   if (!found.rows.length) return '<p data-testid="bkrp-none">' + esc(tx('No rule has posted yet.')) + '</p>';
-  const move = (page, testid, words) => '<button data-cbsid="CMP005" type="button" class="btn" data-testid="' + testid + '" data-page="' + page + '" onclick="bkrpList(Number(this.dataset.page))">' + esc(words) + '</button>';
+  const move = (page, testid, words) => bkrBtn(testid, words, (b) => bkrpList(Number(b.dataset.page)), { data: { page } });
   const heads = [tx('Date'), tx('Amount'), tx('Rule'), tx('Switched on by'), ''];
   return '<div style="overflow:auto"><table class="bkw-list"><tr>' + heads.map((head) => '<th>' + esc(head) + '</th>').join('') + '</tr>' + found.rows.map((run) => bkrpRunRow(run, found.page)).join('') + '</table></div>' +
     '<p>' + (found.page > 1 ? move(found.page - 1, 'bkrp-newer', tx('Newer')) + ' ' : '') + (found.page * found.limit < found.total ? move(found.page + 1, 'bkrp-older', tx('Older')) : '') + '</p>';

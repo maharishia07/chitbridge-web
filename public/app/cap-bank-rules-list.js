@@ -36,7 +36,7 @@ const bkpOwn = () => (BANK_RULES.conditions || []).filter((one) => !one.general)
 const bkpMovable = (row) => !!BANK_RULES.ordered && !row.general && bkpOwn().length > 1;
 /** a line with no grip, or no switch, keeps their room: "Try" stands in one column */
 const bkpGripGap = () => (BANK_RULES.ordered && bkpOwn().length > 1 ? '<span class="bkp-nogrip" aria-hidden="true">⠿</span>' : '');
-const bkpSwitchHtml = (on, act, of) => '<button type="button" data-cbsid="BKS029-B02" class="bkp-sw" role="switch" aria-checked="' + !!on + '" title="' + esc(tx('On')) + '" aria-label="' + esc(tx('On')) + '" data-testid="bkp-switch" data-act="' + act + '" data-of="' + esc(of) + '" onclick="bkpPressed(this)"></button>';
+const bkpSwitchHtml = (on, act, of) => bkrBtn('bkp-switch', tx('On'), (b) => bkpPressed(b), { code: 'BKS029-B02', face: '', says: tx('On'), switched: !!on, verb: 'TICK', surface: 'own', cls: 'bkp-sw', data: { act, of } });
 /** a rule that fits lines of the statement and speaks for none of them: a higher one takes them (the engine's own matcher, asked with this rule alone, then with all) */
 function bkpHidden(row, read) {
   if (!row.on || !read) return '';
@@ -153,7 +153,7 @@ function bkpDraw(body) {
   const count = (key) => bkpAllRows().filter(BKP_FIGS[key]).length; /* sum-ok: a count of rules */
   CBPageTop.figures(page.figures, [{ key: 'all', n: count('all'), words: tx('All') }, { key: 'ask', n: count('ask'), words: tx('suggest') }, { key: 'auto', n: count('auto'), words: tx('post') }, { key: 'off', n: count('off'), words: tx('off') }], RULES_UI.tab, bkpTab);
   const posted = (BANK_RULES.conditions || []).reduce((sum, row) => sum + (row.posted || 0), 0); /* sum-ok: the server's counts of entries */
-  page.list.innerHTML = bkpStyle() + (posted ? '<div class="cbpt-act" style="padding:0 12px"><button data-cbsid="CMP005" type="button" class="btn" data-testid="bkp-posted-show" onclick="bkrpList(1)">' + esc(txf('Posted by rules: {n}', { n: posted })) + '</button></div>' : '') + '<div id="bkrp_list"></div>' + (views && bkrlOn() ? bkrlHtml() : bkpRowsHtml(bkpRead()));
+  page.list.innerHTML = bkpStyle() + (posted ? '<div class="cbpt-act" style="padding:0 12px">' + bkrBtn('bkp-posted-show', txf('Posted by rules: {n}', { n: posted }), () => bkrpList(1)) + '</div>' : '') + '<div id="bkrp_list"></div>' + (views && bkrlOn() ? bkrlHtml() : bkpRowsHtml(bkpRead()));
   page.side.id = 'bkp_side'; /* stays hidden: it marks this page for the rule's own "open that rule" presses */
   bkpFollow();
   if (views) bkrlFollow();
