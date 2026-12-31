@@ -92,7 +92,21 @@ const walk = async (w) => {
     const sent = (S.asked.slice(-1)[0] || {}).body || S.asked.slice(-1)[0] || {};
     return { ok: sent.input_tax_minor === 1682 && sent.tax_invoice === 'not_asked' && legs.length === 3 && /168\.18/.test(legs[0]) && /16\.82/.test(legs[1]) && /Total ✓/.test(said) && /It posts by itself\./.test(said), saw: JSON.stringify({ legs, sent: S.asked.slice(-1), said: said.slice(0, 200) }) };
   });
-  await w.step('L5', 'the two ways set the amount and mark the one that holds; above, it waits', async () => {
+  await w.step('L4b', 'at 730 high, the opened line and the total of its entry are both in view', async () => {
+    await page.setViewportSize({ width: 1366, height: 730 });
+    await rulesPage();
+    await open('HIGHWAY FUEL');
+    ENTRY[6000] = [5455, 545];
+    await type('60.00');
+    const at = await page.evaluate(() => ({ head: document.querySelector('#bk_body .bkrl tr.cbo-head').getBoundingClientRect().top, total: document.querySelector('[data-testid="bkrl-je"] tbody tr:last-child').getBoundingClientRect().bottom, high: window.innerHeight }));
+    await page.screenshot({ path: 'e2e/shots/by-ledger-open-730.png' });
+    await page.setViewportSize({ width: 1138, height: 800 });
+    await rulesPage();
+    await open('WESTGATE FUEL');
+    await type('185.00');
+    return { ok: at.head >= 0 && at.total <= at.high, saw: JSON.stringify(at) };
+  });
+  await w.step('L5','the two ways set the amount and mark the one that holds; above, it waits', async () => {
     await page.click('[data-testid="bkrl-above"]');
     await page.waitForTimeout(700);
     const above = { value: await page.inputValue(AMOUNT), mark: await page.getAttribute('[data-testid="bkrl-above"]', 'aria-pressed'), said: await inside() };

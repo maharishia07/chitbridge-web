@@ -302,6 +302,11 @@ async function bkrlEntry(box) {
   } catch (failure) {
     if (ticket === BKRL.ask) bkrlFailed(host, said, failure);
   }
+  bkrlReveal(); /* the box grew: the line and its total come into view */
+}
+function bkrlReveal() {
+  const head = document.querySelector('#bk_body .bkrl tr.cbo-head');
+  if (head) CBOpenBox.reveal(head);
 }
 /** the books' answer on the page: the entry and what the rule does with it, or why it would not be taken */
 function bkrlShow(host, said, row, { line, near, note, reply }) {
