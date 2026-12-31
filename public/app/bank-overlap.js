@@ -60,6 +60,16 @@ function boPaidAgain(lines, earlier, fpOf) {
   });
   return out;
 }
+/**
+ * true when this file starts in the middle of a day an earlier statement holds: its opening is the running balance of one of that statement's lines on its first day, and it holds none of that day's earlier lines. The entries
+ * of those lines then stand in the books with no line here, so this file cannot be signed off. No balances printed: false, nothing is guessed.
+ */
+function boMidDay(parsed, earlier, fpOf) {
+  const first = (parsed.lines || []).map((line) => line.date).sort()[0], opening = parsed.opening_minor;
+  if (!first || typeof opening !== 'number') return false;
+  const held = (line) => parsed.lines.some((mine) => fpOf(mine) === fpOf(line) && mine.balance_minor === line.balance_minor);
+  return (earlier || []).some((list) => { const theirs = list.filter((line) => line.date === first); return theirs.some((line) => line.balance_minor === opening) && !theirs.some(held); });
+}
 /** the kept files of this account that cross the period and were added before this one. This one is found by its id when the page opened a kept file (its kept period may be wider than its lines: a whole month sent through the api), else by name and period, else every crossing file counts */
 function boEarlierFiles(files, accountId, current) {
   const mine = (files || []).filter((file) => file.account_id === accountId && file.period_from <= current.to && file.period_to >= current.from); /* sum-ok: a window of days, no money */
@@ -103,8 +113,9 @@ async function boApply(parsed, account, current, pageData, tools) {
   const files = boEarlierFiles((typeof bkhKept === 'function' ? bkhKept(pageData) : pageData && pageData.files), account.account_id, current).slice(0, 6);
   const earlier = files.length ? await boEarlierLines(files, tools, current.text) : [];
   const result = earlier.length ? boNewOnly(parsed.lines, earlier, tools.fpOf) : { dropped: 0 };
-  if (!result.dropped) return { parsed, words: '' };
-  return { again: boPaidAgain(parsed.lines, earlier, tools.fpOf), parsed: Object.assign({}, parsed, { lines: result.lines, overlap_dropped: result.dropped }), words: boWords(result, tools.say) };
+  const midDay = boMidDay(parsed, earlier, tools.fpOf);
+  if (!result.dropped) return { parsed, words: '', midDay };
+  return { midDay, again: boPaidAgain(parsed.lines, earlier, tools.fpOf), parsed: Object.assign({}, parsed, { lines: result.lines, overlap_dropped: result.dropped }), words: boWords(result, tools.say) };
 }
 /** control b (bank flow v2): the line's words say "transfer" */
 const BO_TRANSFER = /\b(transfer|trf|tfr|xfer|trnsfr)\b/i;
@@ -149,6 +160,7 @@ async function bankOverlapApply(parsed, name) {
   const done = await bankOverlapRun(parsed, name);
   boPage().overlapWords = done.words;
   boPage().paidAgain = done.again || [];
+  boPage().midDay = !!done.midDay;
   if (done.words) boPage().parsed = done.parsed;
 }
 /** a line a person said is not a transfer is not hinted again; its ref may be made with the account's code or its id, as the Transfers page makes it */
@@ -160,4 +172,4 @@ function bankHintRefused(lines, at) {
 }
 /** the band's transfer hint for the lines on the page: this page's accounts with the last four digits the device holds for each */
 const bankTransferHints = (parsed) => boTransferHints(parsed.lines, (boPage().accts || []).map((item) => ({ code: item.code, name: item.name, last4: String((bkbLoad('acctdetails:' + item.code, {}) || {}).last4 || '') })), boPage().acct).filter((hint) => !bankHintRefused(parsed.lines, hint.i)); /* sum-ok: a storage key, no money */
-if (typeof module !== 'undefined') module.exports = { boPaidAgain, boNewOnly, boEarlierFiles, boWords, boApply, boTransferHints };
+if (typeof module !== 'undefined') module.exports = { boMidDay, boPaidAgain, boNewOnly, boEarlierFiles, boWords, boApply, boTransferHints };

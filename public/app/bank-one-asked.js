@@ -40,12 +40,15 @@ function bnoEarlier() {
 }
 /** above the lists: the bank made this payment more than once and the books hold it fewer times (the second stands in an earlier statement too, so it is not offered here); '' once the books hold them all */
 function bnoSameHtml() {
+  const brs = bankPageNow().brs;
+  /* a file that starts mid-day cannot be signed off however its lines are answered: the way on is a file with the whole day */
+  if (bankPageNow().midDay && brs && brs.difference_minor) return '<p class="bno-why" role="status" data-testid="bno-midday">' + bkbE(tx('This statement starts in the middle of a day, so it cannot be signed off. Add one that holds the whole day.')) + '</p>';
   const booked = (one) => (bankPageNow().ledger || []).filter((entry) => String(entry.date).slice(0, 10) === one.date && (one.amount < 0 ? entry.cr_minor === -one.amount : entry.dr_minor === one.amount)).length; /* sum-ok: a count of entries */
   const open = (bankPageNow().paidAgain || []).filter((one) => booked(one) < one.paid);
   if (!open.length) return '';
   const when = open[0].from === open[0].to ? bkDate(open[0].from) : txf('{from} to {to}', { from: bkDate(open[0].from), to: bkDate(open[0].to) });
   const words = txn('{n} line here also stands in the statement of {when} and is in the books.', '{n} lines here also stand in the statement of {when} and are in the books.', open.length, { n: open.length, when }) + ' ' + tx('If the bank paid it twice, enter the second one with + Entry in the Day book.');
-  return '<p class="bno-why" role="status" data-testid="bno-same">' + bkbE(words) + '</p>';
+  return '<p class="bno-why" role="status" data-testid="bno-same">' + bkbE(words.replace('+ ', '+\u00a0')) + '</p>'; /* the press's name stays on one line */
 }
 /** beside "To post": how the list's figure is made ("2 here, 8 in 3 other statements"); a press opens the next statement with lines, oldest first; '' when nothing is left elsewhere */
 function bnoLeftHtml() {
