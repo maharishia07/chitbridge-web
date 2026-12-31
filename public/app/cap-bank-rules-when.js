@@ -10,7 +10,11 @@
  * RISK      money (which lines a rule takes)
  */
 'use strict';
-const bkwMinorOf = (typed) => CBMoney.toMinor(String(typed).replace(/,/g, ''), bkCur());
+/** more places than the currency has is no amount: it is never rounded into one */
+const bkwMinorOf = (typed) => {
+  const text = String(typed).replace(/,/g, '').trim(), places = (text.split('.')[1] || '').replace(/0+$/, '').length;
+  return places > CBMoney.decimals(bkCur()) ? null : CBMoney.toMinor(text, bkCur());
+};
 const bkwMajorOf = (minor) => String(bkMoney(minor, bkCur())).replace(/^\D+|\D+$/g, '');
 /** one amount row into the set's two ends; a figure that is no number is left as typed so the server refuses it in words */
 function bkwAmountInto(when, cond) {

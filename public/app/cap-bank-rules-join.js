@@ -46,8 +46,8 @@ function bkwJoinAsks() {
   const rule = bkwJoinFind(draft);
   if (!rule) return false;
   box.innerHTML = '<div class="bkw-there" role="alert" data-testid="bkw-join"><b>' + esc(tx('Add this name to that rule?')) + '</b><p class="pe-note">' + esc(bkwWhenWords(rule.when)) + ' → ' + esc(bkwAnswerWords(rule)) + '</p><div class="bkw-row">' +
-    '<button data-cbsid="CMP005" type="button" class="btn pri" data-testid="bkw-join-add" data-id="' + esc(rule.id) + '" onclick="bkwJoinAdd(this.dataset.id)">' + esc(tx('Add it to that rule')) + '</button>' +
-    '<button data-cbsid="CMP005" type="button" class="btn" data-testid="bkw-join-keep" onclick="bkwJoinKeep()">' + esc(tx('Keep it as its own rule')) + '</button></div></div>';
+    bkrBtn('bkw-join-add', tx('Add it to that rule'), (b) => bkwJoinAdd(b.dataset.id), { verb: 'ADD', tone: 'primary', data: { id: rule.id } }) +
+    bkrBtn('bkw-join-keep', tx('Keep it as its own rule'), () => bkwJoinKeep()) + '</div></div>';
   bkwThereSeen(box);
   box.querySelector('button').focus();
   return true;

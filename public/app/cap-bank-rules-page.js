@@ -57,7 +57,7 @@ async function bkpRedraw() {
   const body = document.getElementById('bk_body');
   if (body) await bkpView(body);
 }
-const bkpButton = (code, id, words, act, of) => '<button data-cbsid="' + code + '" type="button" class="btn" data-testid="' + id + '" data-act="' + act + '" data-of="' + esc(of == null ? '' : of) + '" onclick="bkpPressed(this)">' + esc(words) + '</button>';
+const bkpButton = (code, id, words, act, of) => bkrBtn(id, words, (b) => bkpPressed(b), Object.assign({ data: { act, of: of == null ? '' : of } }, /^[A-Z]{3}\d{3}-/.test(code) ? { code } : null));
 /** what each button of the page does, by its data-act; data-of is the rule it stands for */
 const BKP_ACTS = { try: (id) => bkpTry(id), post: (id) => bkpPostForm(id),
   new: (of) => bkpNew(of),
@@ -72,8 +72,6 @@ function bkpPostForm(id) {
 const bkpPressed = (button) => BKP_ACTS[button.dataset.act](button.dataset.of);
 /** who made a rule and on what day */
 const bkpMade = (row) => [row.by_name, row.at ? bkDate(bankStoreDayOf(row.at)) : ''].filter(Boolean).join(' · ');
-/** what a rule does with a line, in words */
-const bkpPosting = (row) => (typeof bkrpWords === 'function' ? bkrpWords(row) : row.on ? tx('Suggests') : tx('Switched off'));
 /** the one form, opened without a bank line: a new rule, or a kept one filled in; it stands beside the list */
 function bkpForm(side, row) {
   bkpOpen(row ? tx('Change the rule') : tx('Make a rule'), { in: side === 'in', stmt: {} }, row);
@@ -88,7 +86,7 @@ async function bkpSwitch(id) {
 /** delete asks first: the rule and its words are gone */
 function bkpConfirm(words, act, of) {
   modal('<div class="bkw" data-testid="bkp-confirm"><h3>' + esc(tx('Delete this rule?')) + '</h3><p class="pe-note">' + esc(words) + '</p>' +
-    '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" onclick="closeModal()">' + esc(tx('Cancel')) + '</button>' +
+    '<div class="mfoot">' + ui.action('cancel', { mount: 'BKS029-U04', key: 'ask-cancel', surface: 'dialog', onPress: () => closeModal() }) +
     bkpButton('BKS029-B71', 'bkp-delete-yes', tx('Delete'), act, of) + '</div></div>', false);
 }
 const bkpAsk = (id) => bkpById(id) && bkpConfirm(bkwWhenWords(bkpById(id).when), 'forget', id);

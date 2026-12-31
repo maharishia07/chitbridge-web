@@ -23,7 +23,7 @@ function bflRuleSaid(item) {
 function bflRuleParts(item) {
   if (!bflRulesOn()) return { said: '', button: '' };
   const said = bflRuleSaid(item),
-    button = '<button type="button" data-cbsid="BKS021-B01" class="bks-btn" data-testid="bank-flow-rule" data-key="' + bkstE(item.key) + '" onclick="bflRuleOpen(this.dataset.key)">' + bkstE(tx('Make a rule')) + '</button> ';
+    button = bkrBtn('bank-flow-rule', tx('Make a rule'), (b) => bflRuleOpen(b.dataset.key), { code: 'BKS021-B01', surface: 'own', cls: 'bks-btn', data: { key: item.key } }) + ' ';
   return { said, button };
 }
 /** the form, opened on this line */

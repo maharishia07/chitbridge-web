@@ -77,8 +77,14 @@ const walk = async (w) => {
     return { ok: rows === 13 && posts === 5 && heads.length === 4 && /^6080.*4 of 4 post by themselves · 3 posted so far/.test(heads[0]), saw: JSON.stringify({ rows, posts, heads }) };
   });
   await w.step('L2', 'a posting row says both: up to its amount it posts, above it waits', async () => {
-    const west = tidy(await rowOf(page, 'WESTGATE FUEL').innerText()), highway = tidy(await rowOf(page, 'HIGHWAY FUEL').innerText()), paper = tidy(await rowOf(page, 'PAPER PLUS').innerText());
-    return { ok: /up to .*200\.00/.test(west) && /posts by itself above .*200\.00, press Yes/.test(west) && /above .*80\.00, press Yes/.test(highway) && /suggests, you say yes/.test(paper) && !/above/.test(paper), saw: JSON.stringify({ west, highway, paper }) };
+    /* each amount with what happens at it: the n-th amount line beside the n-th pill */
+    const steps = (name) => rowOf(page, name).evaluate((row) => {
+      const said = (cell) => Array.from(cell.querySelectorAll('.bkrsg-line'), (one) => one.textContent.replace(/\s+/g, ' ').trim());
+      const does = said(row.cells[row.cells.length - 1]);
+      return said(row.cells[1]).map((amount, at) => amount + ' = ' + does[at]).join(' | ');
+    });
+    const west = await steps('WESTGATE FUEL'), highway = await steps('HIGHWAY FUEL'), paper = await steps('PAPER PLUS');
+    return { ok: /^up to \S*200\.00 = posts by itself \| above \S*200\.00 = leaves it to you$/.test(west) && /^up to \S*80\.00 = posts by itself \| above \S*80\.00 = leaves it to you$/.test(highway) && paper === 'any amount = suggests', saw: JSON.stringify({ west, highway, paper }) };
   });
   await w.step('L3', 'a row opens with an empty amount (no statement read) and no entry until one is typed', async () => {
     await open('WESTGATE FUEL');
@@ -110,10 +116,17 @@ const walk = async (w) => {
     await page.click('[data-testid="bkrl-above"]');
     await page.waitForTimeout(700);
     const above = { value: await page.inputValue(AMOUNT), mark: await page.getAttribute('[data-testid="bkrl-above"]', 'aria-pressed'), said: await inside() };
+    const size = page.viewportSize();
+    for (const [wide, high] of [[1366, 900], [390, 844]]) { /* the sentence as a person sees it, on a desk and a phone */
+      await page.setViewportSize({ width: wide, height: high });
+      await page.locator('[data-testid="bkrl-above"]').first().scrollIntoViewIfNeeded();
+      await shot('ledger-above-' + wide);
+    }
+    await page.setViewportSize(size);
     await page.click('[data-testid="bkrl-up-to"]');
     await page.waitForTimeout(700);
     const upTo = { value: await page.inputValue(AMOUNT), mark: await page.getAttribute('[data-testid="bkrl-up-to"]', 'aria-pressed') };
-    return { ok: /201\.00/.test(above.value) && above.mark === 'true' && /above .*200\.00, press Yes/.test(above.said) && /182\.73/.test(above.said) &&/200\.00/.test(upTo.value) && upTo.mark === 'true', saw: JSON.stringify({ above, upTo }).slice(0, 400) };
+    return { ok: /201\.00/.test(above.value) && above.mark === 'true' && /Above .*200\.00, press Yes\./.test(above.said) && /182\.73/.test(above.said) &&/200\.00/.test(upTo.value) && upTo.mark === 'true', saw: JSON.stringify({ above, upTo }).slice(0, 400) };
   });
   await w.step('L5b', 'a row held by the posting limit: above it the entry is still shown and the line waits', async () => {
     await open('HARBOUR INSURANCE');

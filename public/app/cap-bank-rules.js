@@ -123,12 +123,14 @@ function bkrRetry(button) {
 }
 /** the sentence and the way to try again when the rules could not be read; one quiet line when this login is refused them; '' when they were read, or the server says it keeps none. `again` names the page's own function */
 const bkrUnreadHtml = (testid, again) => (BANK_RULES.refused ? '<p class="pe-note" data-testid="' + testid + '-refused">' + esc(BANK_RULES.said) + '</p>' : !BANK_RULES.failed ? '' : '<p class="pe-bad" data-testid="' + testid + '">' + esc(tx('The rules of this book could not be read.')) +
-  ' <button type="button" data-cbsid="CMP009-B01" class="btn" data-testid="' + testid + '-retry" data-again="' + esc(again) + '" onclick="bkrRetry(this)">' + esc(tx('Try again')) + '</button></p>');
+  ' ' + bkrBtn(testid + '-retry', tx('Try again'), (b) => bkrRetry(b), { verb: 'RELOAD', data: { again } }) + '</p>');
 /** what a failed request of the rules says: a refusal (403) in the server's own words, anything else in the screen's */
 function bkrFailureSaid(failure, words) {
   const data = (failure && failure.data) || {};
   return cbRefusalSaid(failure, (failure && failure.status === 403 && (data.why || data.message || data.detail || failure.message)) || words);
 }
+/** the rules' buttons, drawn by the shared button: one kind per test id, what it stands for on the button itself (data-*) */
+const bkrBtn = (testid, words, press, more) => ui.action('command', Object.assign({ mount: 'BKS029-U04', key: testid, label: words, verb: 'OPEN', effect: 'none', testid, onPress: press }, more));
 /** a change to a rule the book did not take: one sentence, said by the line's window and by the Bank rules page */
 const bkrNotKeptWords = (failure) => bkrFailureSaid(failure, tx('The book could not keep this rule.'));
 /** send these acts; a failure is kept for the caller: a press on the Bank rules page says it, a rule taught by answering a line stays quiet (the device copy stays and the next load shows what the server holds) */

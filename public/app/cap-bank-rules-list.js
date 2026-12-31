@@ -36,7 +36,7 @@ const bkpOwn = () => (BANK_RULES.conditions || []).filter((one) => !one.general)
 const bkpMovable = (row) => !!BANK_RULES.ordered && !row.general && bkpOwn().length > 1;
 /** a line with no grip, or no switch, keeps their room: "Try" stands in one column */
 const bkpGripGap = () => (BANK_RULES.ordered && bkpOwn().length > 1 ? '<span class="bkp-nogrip" aria-hidden="true">⠿</span>' : '');
-const bkpSwitchHtml = (on, act, of) => '<button type="button" data-cbsid="BKS029-B02" class="bkp-sw" role="switch" aria-checked="' + !!on + '" title="' + esc(tx('On')) + '" aria-label="' + esc(tx('On')) + '" data-testid="bkp-switch" data-act="' + act + '" data-of="' + esc(of) + '" onclick="bkpPressed(this)"></button>';
+const bkpSwitchHtml = (on, act, of) => bkrBtn('bkp-switch', tx('On'), (b) => bkpPressed(b), { code: 'BKS029-B02', face: '', says: tx('On'), switched: !!on, verb: 'TICK', surface: 'own', cls: 'bkp-sw', data: { act, of } });
 /** a rule that fits lines of the statement and speaks for none of them: a higher one takes them (the engine's own matcher, asked with this rule alone, then with all) */
 function bkpHidden(row, read) {
   if (!row.on || !read) return '';
@@ -108,19 +108,28 @@ function bkpUsedHtml(row, used, ownRule) {
   if (used) return '<span class="cbpt-soft" data-testid="bkp-used">' + esc(used === 1 ? tx('Posted 1 entry') : txf('Posted {n} entries', { n: used })) + '</span>';
   return ownRule ? bkpButton('BKS029-B03', 'bkp-delete', tx('Delete'), 'ask', row.id) : '';
 }
+/** the amounts and what happens at each, a line per step; names of one rule that differ say which is which */
+function bkpSteps(rule) {
+  const rows = bkrlRows(rule, bkrlSaid).map((row) => Object.assign(row, { rule }));
+  const differ = new Set(rows.map(bkrsgAmounts)).size > 1;
+  const bkpStepCell = (drawStep) => (differ ? rows.map((row) => bkrsgLine('<i>' + esc(row.name) + '</i>') + drawStep(row)).join('') : drawStep(rows[0]));
+  return '<td>' + bkpStepCell(bkrsgAmounts) + '</td><td>' + bkpStepCell(bkrsgPills) + '</td>';
+}
 /** one written rule on one line */
 function bkpRow(row, read) {
   const id = row.id, movable = bkpMovable(row);
   const grip = movable ? '<button type="button" data-cbsid="CMP005" class="bkp-grip" data-testid="bkp-grip" data-id="' + esc(id) + '" title="' + esc(tx('Drag, or use the arrow keys: the higher rule speaks first')) + '" aria-label="' + esc(tx('Move this rule')) + '" onkeydown="bkpKey(event, this.dataset.id)">⠿</button>' : '';
-  return '<tr data-testid="bkp-row" data-id="' + esc(id) + '" class="cbpt-r' + (row.on ? '' : ' off') + '" tabindex="0" onclick="bkpRowPress(event, this)" onkeydown="bkpRowKey(event, this)"' + (movable ? ' draggable="true" ondragstart="RULES_UI.drag = this.dataset.id" ondragover="event.preventDefault()" ondrop="event.preventDefault(); bkpDrop(this.dataset.id)"' : '') + '>' +
-    '<td title="' + esc(bkwWhenWords(row.when)) + '">' + bkpShort(row) + bkpHidden(row, read) + '</td><td>' + bkpLedger(row) + '</td><td>' + esc(row.on ? bkpPosting(row) : tx('Off')) + '</td><td class="bkp-end">' + (grip || bkpGripGap()) + (row.general ? '<span class="bkp-nosw"></span>' : bkpSwitchHtml(row.on, 'switch', id)) + '</td></tr>';
+  return '<tr data-testid="bkp-row" data-rule="' + esc(id) + '" data-id="' + esc(id) + '" class="cbpt-r bkrsg-band' + (row.on ? '' : ' off') + '" tabindex="0" onclick="bkpRowPress(event, this)" onkeydown="bkpRowKey(event, this)"' + (movable ? ' draggable="true" ondragstart="RULES_UI.drag = this.dataset.id" ondragover="event.preventDefault()" ondrop="event.preventDefault(); bkpDrop(this.dataset.id)"' : '') + '>' +
+    '<td title="' + esc(bkwWhenWords(row.when)) + '">' + bkpShort(row) + bkpHidden(row, read) + (row.general ? ' <small class="cbpt-soft">' + esc(tx('all clients')) + '</small>' : '') + '</td><td>' + bkpLedger(row) + '</td>' + bkpSteps(row) + '<td class="bkp-end">' + bkrcpButton(row) + (grip || bkpGripGap()) + (row.general ? '<span class="bkp-nosw"></span>' : bkpSwitchHtml(row.on, 'switch', id)) + '</td></tr>';
 }
+const bkpLearnedSteps = (rule) => { const row = { learned: true, rule, largest: bkrLargestOf(rule) }; return '<td>' + bkrsgAmounts(row) + '</td><td>' + bkrsgPills(row) + '</td>'; };
 /** one taught answer (the payee rule a person's own answer made) */
 function bkpLearnedRow(row, at) {
-  return '<tr data-testid="bkp-learned" data-id="' + esc(bkrEngineRule(row).id) + '" data-at="' + at + '" class="cbpt-r' + (row.on ? '' : ' off') + '" tabindex="0" onclick="bkpRowPress(event, this)" onkeydown="bkpRowKey(event, this)"><td>' + esc(row.key) + '</td><td>' + bkpLedger(row) + '</td><td>' + esc(row.on ? bkpPosting(row) : tx('Off')) + '</td><td class="bkp-end">' + bkpGripGap() + bkpSwitchHtml(row.on, 'learnedSwitch', at) + '</td></tr>';
+  return '<tr data-testid="bkp-learned" data-id="' + esc(bkrEngineRule(row).id) + '" data-at="' + at + '" class="cbpt-r' + (row.on ? '' : ' off') + '" tabindex="0" onclick="bkpRowPress(event, this)" onkeydown="bkpRowKey(event, this)"><td>' + esc(row.key) + ' <small class="cbpt-soft">' + esc(tx('learned')) + '</small></td><td>' + bkpLedger(row) + '</td>' + bkpLearnedSteps(row) + '<td class="bkp-end">' + bkpGripGap() + bkpSwitchHtml(row.on, 'learnedSwitch', at) + '</td></tr>';
 }
 const bkpLearnedSaid = () => tx('Learned from your own answers for this name: it suggests, you accept.');
-const bkpLearnedInside = (at) => '<div class="cbpt-gwt"><p>' + esc(bkpLearnedSaid()) + '</p></div><div class="cbpt-act">' + bkpButton('BKS029-B68', 'bkp-learned-forget', tx('Delete'), 'learnedAsk', at) + bkpTryButton(bkrEngineRule(BANK_RULES.rows[at]).id) + '<span class="cbpt-soft">' + esc(bkpMade(BANK_RULES.rows[at])) + '</span></div>';
+const bkpLearnedWhy = () => tx('It cannot be changed: you can switch it off or delete it.');
+const bkpLearnedInside = (at) => '<div class="cbpt-gwt"><p>' + esc(bkpLearnedSaid() + ' ' + bkpLearnedWhy()) + '</p></div><div class="cbpt-act">' + bkpButton('BKS029-B68', 'bkp-learned-forget', tx('Delete'), 'learnedAsk', at) + bkpTryButton(bkrEngineRule(BANK_RULES.rows[at]).id) + '<span class="cbpt-soft">' + esc(bkpMade(BANK_RULES.rows[at])) + '</span></div>';
 /** "Try me", inside the opened rule beside Change and Delete */
 const bkpTryButton = (id) => bkpButton('CMP005', 'bkp-try', tx('Try me'), 'try', id);
 /** the four figures of the page, each with the rules it stands for */
@@ -131,10 +140,15 @@ function bkpRowsHtml(read) {
   const learned = BANK_RULES.rows.map((row, at) => (mine(row) ? bkpLearnedRow(row, at) : '')).filter(Boolean);
   const rows = written.concat(learned).filter(seen).map((html, at) => (at % 2 ? html.replace('class="cbpt-r', 'class="cbpt-r z') : html));
   if (!rows.length) return '<p class="pe-note" style="padding:16px" data-testid="bkp-none">' + esc(bkpAllRows().length ? tx('Nothing here.') : tx('No rule yet.')) + '</p>';
-  return '<table class="cbpt-tb" data-testid="bkp-list">' + '<thead><tr>' + [tx('When the line says'), tx('Post to'), tx('How'), tx('On')].map((head, at) => '<th' + (at === 3 ? ' class="bkp-end"' : '') + '>' + esc(head) + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+  return BKRSG_STYLE + '<table class="cbpt-tb bkrsg-cards" data-testid="bkp-list">' + '<thead><tr>' + [tx('When the line says'), tx('It goes to'), tx('and the amount is'), tx('then it'), tx('On')].map((head, at) => '<th' + (at === 4 ? ' class="bkp-end"' : '') + '>' + esc(head) + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
 }
 const bkpFind = (value) => { RULES_UI.find = value; bkpRepaint(); };
 const bkpTab = (tab) => { RULES_UI.tab = tab; bkpRepaint(); };
+/** how many entries the rules have posted, as a press that lists them; nothing posted, nothing drawn */
+function bkpPostedPress() {
+  const posted = (BANK_RULES.conditions || []).reduce((sum, row) => sum + (row.posted || 0), 0); /* sum-ok: the server's counts of entries */
+  return posted ? '<div class="cbpt-act" style="padding:0 12px">' + bkrBtn('bkp-posted-show', txf('Posted by rules: {n}', { n: posted }), () => bkrpList(1)) + '</div>' : '';
+}
 /** the whole page: the one top (CBPageTop), the figures, the list across the whole width; a redraw keeps the popup that is open */
 function bkpDraw(body) {
   if (!BKP_FIGS[RULES_UI.tab]) RULES_UI.tab = 'all';
@@ -143,11 +157,11 @@ function bkpDraw(body) {
   const page = CBPageTop.draw(body, { id: 'bkp', ...views, find:{ said: tx('Find a rule'), value: RULES_UI.find, typed: bkpFind }, add: BANK_RULES.conditionsKept ? { words: tx('+ New rule'), testid: 'bkp-new', press: () => bkpNew('out') } : null });
   const count = (key) => bkpAllRows().filter(BKP_FIGS[key]).length; /* sum-ok: a count of rules */
   CBPageTop.figures(page.figures, [{ key: 'all', n: count('all'), words: tx('All') }, { key: 'ask', n: count('ask'), words: tx('suggest') }, { key: 'auto', n: count('auto'), words: tx('post') }, { key: 'off', n: count('off'), words: tx('off') }], RULES_UI.tab, bkpTab);
-  const posted = (BANK_RULES.conditions || []).reduce((sum, row) => sum + (row.posted || 0), 0); /* sum-ok: the server's counts of entries */
-  page.list.innerHTML = bkpStyle() + (posted ? '<div class="cbpt-act" style="padding:0 12px"><button data-cbsid="CMP005" type="button" class="btn" data-testid="bkp-posted-show" onclick="bkrpList(1)">' + esc(txf('Posted by rules: {n}', { n: posted })) + '</button></div>' : '') + '<div id="bkrp_list"></div>' + (views && bkrlOn() ? bkrlHtml() : bkpRowsHtml(bkpRead()));
+  page.list.innerHTML = bkpStyle() + bkpPostedPress() + '<div id="bkrp_list"></div>' + (views && bkrlOn() ? bkrlHtml() : bkpRowsHtml(bkpRead()));
   page.side.id = 'bkp_side'; /* stays hidden: it marks this page for the rule's own "open that rule" presses */
   bkpFollow();
   if (views) bkrlFollow();
+  if (typeof bkrcpPut === 'function') bkrcpPut();
 }
 const bkpLineOf = (id) => Array.from(document.querySelectorAll('#bk_body .cbpt-list tr[data-id]')).filter((one) => one.dataset.id === id)[0];
 /** the line's one open box, opened or shut */
@@ -208,6 +222,7 @@ function bkpKey(event, id) {
 const bkpStyle = () => '<style>.cbpt-tb tr.bkp-asked td{background:color-mix(in srgb,var(--accent) 24%,transparent)}.cbpt-tb .bkp-end{text-align:end;white-space:nowrap;width:124px}#bk_body button.bkp-try{min-height:22px;height:22px;padding:0 8px;margin-inline-end:6px;border:0;background:none;color:var(--accent);font-weight:600;font-size:13px;vertical-align:middle;cursor:pointer}#bk_body tr.cbo-head button.bkp-try{color:inherit}.bkp-away{margin-inline-end:auto}.bkp-head{flex:none;display:flex;justify-content:space-between;align-items:center}.bkp-head h3{margin:0;font-size:17px}' +
   '.cbpt-tb tr.cbo-head button.bkp-grip,.cbpt-tb tr.cbo-head .bkp-nogrip{display:none}' +
   '.bkp-foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex:none;position:sticky;bottom:0;background:var(--card);padding:4px 0 8px}' +
-  '#bk_body button.bkp-grip{all:unset;cursor:grab;line-height:22px;margin-inline-end:10px;opacity:0}#bk_body .cbpt-r:hover button.bkp-grip,#bk_body button.bkp-grip:focus-visible{opacity:1}.bkp-grip:focus-visible{outline:2px solid var(--blue,#2468BD)}.bkp-nogrip{visibility:hidden;line-height:22px;margin-inline-end:10px}.bkp-nosw{display:inline-block;width:38px;vertical-align:middle}@media (max-width:640px){#bk_body .cbpt-tb :is(td,th){padding-inline:6px}#bk_body .cbpt-tb .bkp-end{white-space:normal;width:50px}#bk_body button.bkp-try{display:inline-block;margin:0 0 6px}.bkp-nogrip,.bkp-nosw{display:none}}' +
-  ':root{--bkp-off:#c9c6bd;--bkp-knob:#fff}.bkp-sw{position:relative;vertical-align:middle;width:38px;height:22px;min-height:0!important;padding:0!important;border-radius:11px!important;border:1px solid var(--line)!important;background:var(--bkp-off)!important;cursor:pointer}.bkp-sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--bkp-knob)}.bkp-sw[aria-checked="true"]{background:var(--ok,#1f7a4d)!important}.bkp-sw[aria-checked="true"]::after{left:18px}' +
+  '#bk_body button.bkp-grip{all:unset;cursor:grab;line-height:22px;margin-inline:8px 10px;opacity:0}#bk_body .cbpt-r:hover button.bkp-grip,#bk_body button.bkp-grip:focus-visible{opacity:1}.bkp-grip:focus-visible{outline:2px solid var(--blue,#2468BD)}.bkp-nogrip{visibility:hidden;line-height:22px;margin-inline-end:10px}.bkp-nosw{display:inline-block;width:38px;vertical-align:middle}@media (max-width:640px){#bk_body .cbpt-tb :is(td,th){padding-inline:6px}#bk_body .cbpt-tb .bkp-end{white-space:normal;width:50px}#bk_body button.bkp-try{display:inline-block;margin:0 0 6px}.bkp-nogrip,.bkp-nosw{display:none}}' +
+  '@media (min-width:1100px){#bk_body .cbpt-tb.bkrsg-cards :is(th,td):nth-child(2){width:28%;min-width:19em}}' + /* the ledger's name on one or two lines */
+  ':root{--bkp-off:#c9c6bd;--bkp-knob:#fff}.bkp-sw{position:relative;vertical-align:middle;width:44px;height:22px;min-height:0!important;padding:0!important;border:0!important;background:transparent!important;cursor:pointer}.bkp-sw::before{content:"";position:absolute;left:3px;top:50%;margin-top:-11px;box-sizing:border-box;width:38px;height:22px;border-radius:11px;border:1px solid var(--line);background:var(--bkp-off)}.bkp-sw::after{content:"";position:absolute;left:5px;top:50%;margin-top:-8px;width:16px;height:16px;border-radius:50%;background:var(--bkp-knob)}.bkp-sw[aria-checked="true"]::before{background:var(--ok,#1f7a4d)}.bkp-sw[aria-checked="true"]::after{left:23px}' +
   '</style>';

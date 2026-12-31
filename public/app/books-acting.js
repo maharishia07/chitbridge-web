@@ -465,7 +465,7 @@
   function madeByWords(entry) {
     var maker = makerOf(entry);
     if (!maker.said || maker.role === 'owner') return '';
-    if (!maker.known) return words('Maker not recorded');
+    if (!maker.known) return entry.by_rule ? '' : words('Maker not recorded'); /* a rule's entry: its comment says how it came in */
     var client = context && context.role !== 'owner' && context.store && context.store.name ? fill(' for {client}', { client: context.store.name }) : '';
     return (maker.system ? words('Made automatically') : fill('Made by {name}', { name: personWords(maker, 'the ') })) + client;
   }

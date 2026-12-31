@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const ROOT = path.join(__dirname, '..', 'public');
 const ENGINES = ['money', 'locale', 'tax', 'chart', 'accounts-packs', 'posting-voucher', 'posting-bad-debt', 'posting-rcm-base', 'posting-depreciation', 'posting', 'bank-entry', 'bank-recon-match', 'bank-rule-posting', 'bank-recon'];
-const APP = ['party-id', 'tax-registration','bank-place', 'cap-bank-post', 'cap-bank-sheet', 'cap-bank-rules', 'cap-bank-written-rules', 'bank-near-rule', 'cap-bank-rules-try', 'cap-bank-rules-ledger'];
+const APP = ['party-id', 'tax-registration','bank-place', 'cap-bank-post', 'cap-bank-sheet', 'cap-bank-rules', 'cap-bank-written-rules', 'bank-near-rule', 'cap-bank-rules-try', 'cap-bank-rules-steps', 'cap-bank-rules-ledger'];
 
 /** a page as far as these files need one; `setup` is the server's countrySetup answer (a function, so it may refuse) */
 function pageWith(setup) {

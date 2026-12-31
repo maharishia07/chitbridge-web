@@ -12,7 +12,7 @@
 
 /** the rule in words stands under the title, on its own line */
 const BKP_STYLE = '<style>#acc_sheet .mhd:has(~ .mbody[data-testid="bkp-pop"]){flex-wrap:wrap;row-gap:2px}#acc_sheet .mhd:has(~ .mbody[data-testid="bkp-pop"])>.t{flex:1 1 100%}' +
-  '#acc_sheet .mfoot>#bkw_there{flex:1 1 100%;max-height:34vh;overflow:auto}#acc_sheet .mfoot>#bkw_there:empty{display:none}#bkw_ledger_pop.sheet.wide{width:min(900px,98vw);height:fit-content;max-height:94vh}#bkw_ledger_pop .mbody{display:block;overflow:auto}#bkw_ledger_pop .bkw-more{margin-top:10px;font-size:14px}#bkw_ledger_pop summary{cursor:pointer;font-weight:600;min-height:32px}#bkw_ledger_pop .lrt-row{cursor:default}' +
+  '#bkw_ledger_pop>.mx{position:absolute;right:6px;top:6px}#acc_sheet .mfoot>#bkw_there{flex:1 1 100%;max-height:34vh;overflow:auto}#acc_sheet .mfoot>#bkw_there:empty{display:none}#bkw_ledger_pop.sheet.wide{width:min(900px,98vw);height:fit-content;max-height:94vh}#bkw_ledger_pop .mbody{display:block;overflow:auto}#bkw_ledger_pop .bkw-more{margin-top:10px;font-size:14px}#bkw_ledger_pop summary{cursor:pointer;font-weight:600;min-height:32px}#bkw_ledger_pop .lrt-row{cursor:default}' +
   '.bkw[data-try]{display:flex;flex-direction:column}.bkw[data-try]>#bkw_try{order:-1}.bkw[data-try] #bkw_try>h3{font-size:0}.bkw[data-try] #bkw_try>h3 .pe-note{font-size:12px}</style>';
 /** what the rule's boxes hold; what is typed to try the rule is no change to it */
 const bkpTyped = (sheet) => Array.from(sheet.querySelectorAll('.bkw input, .bkw select')).filter((box) => !box.closest('#bkw_try')).map((box) => (box.type === 'checkbox' || box.type === 'radio' ? box.checked : box.value)).join('|');
@@ -27,7 +27,7 @@ function bkpMoved() {
 }
 /** the popup: title and the rule in words stand at the top, the presses at the foot */
 function bkpPopup(shows, what, others, main) {
-  const cancel = '<button data-cbsid="CMP003" type="button" class="btn" data-close data-testid="bkp-cancel" onclick="bkpShut()">' + esc(tx('Cancel')) + '</button>';
+  const cancel = ui.action('cancel', { mount: 'BKS029-U04', key: 'pop-cancel', surface: 'dialog', testid: 'bkp-cancel', data: { close: '' }, onPress: () => bkpShut() });
   ui.dialog({ pop: 'POP234', mount: 'BKS029-U02', titleText: what.title, subText: what.name || undefined, testid: 'bkp-pop', wide: true, body: BKP_STYLE + what.body, footerHtml: others + cancel + main });
   const sheet = document.getElementById('acc_sheet');
   RULES_UI.shows = shows;
@@ -65,11 +65,19 @@ function bkpGone() {
   RULES_UI.was = null;
   RULES_UI.shows = '';
 }
+/** one rule form on the page at a time: a copy left open is shut, and one typed into is asked about first (true: the opening waits for that answer) */
+function bkpCopyHolds(again) {
+  if (typeof bkrcpShut !== 'function') return false;
+  if (bkrcpMoved() && window.CBUnsaved) { CBUnsaved.leave(() => { bkrcpShut(); again(); }); return true; }
+  bkrcpShut();
+  return false;
+}
 /** make or change a rule: the same fields as the window a bank line opens */
 function bkpOpen(title, line, kept) {
   if (bkpMoved() && window.CBUnsaved) return CBUnsaved.leave(() => { RULES_UI.was = null; bkpOpen(title, line, kept); }); /* "Open that rule" over typed words is asked about first */
+  if (bkpCopyHolds(() => bkpOpen(title, line, kept))) return;
   WRITTEN.line = line;
-  const save = '<button data-cbsid="BKS029-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button>';
+  const save = bkrBtn('bkw-save', tx('Save the rule'), () => bkwSave(), { code: 'BKS029-B01', verb: 'SAVE', effect: 'commit', confirmedBy: 'page', surface: 'dialog', tone: 'primary' });
   const trying = BKP_TRY.on;
   bkpPopup(kept ? kept.id : '', { title: trying ? tx('Try the rule') : title, name: kept ? bkwWhenWords(kept.when) : '', body: '<div class="bkw"' + (trying ? ' data-try' : '') + '>' + bkwFieldsHtml(line, kept) + '</div>' }, bkpFormPresses(kept), save);
   bkwShown();
@@ -100,7 +108,7 @@ function bkpTryOnly(id) {
   WRITTEN.line = { in: row.side === 'in', stmt: {} };
   WRITTEN.id = null;
   WRITTEN.only = { id, side: row.side, when, source: {} };
-  bkpPopup(id, { title: tx('Try this rule'), name, body: '<div class="bkw"><p class="pe-note" data-testid="bkp-try-said">' + esc(tx('post to')) + ' ' + bkpLedger(row) + '; ' + esc(said) + '</p>' + bkwTryHtml() + '</div>' }, '', '');
+  bkpPopup(id, { title: tx('Try this rule'), name, body: '<div class="bkw"><p class="pe-note" data-testid="bkp-try-said">' + esc(tx('post to')) + ' ' + bkpLedger(row) + '; ' + esc(said) + '</p>' + (rule ? '' : '<p class="pe-note" data-testid="bkp-learned-why">' + esc(bkpLearnedWhy()) + '</p>') + bkwTryHtml() + '</div>' }, '', '');
   RULES_UI.was = null; /* there is nothing to save: what is typed here is only tried */
   bkwTryPaint();
 }
@@ -122,9 +130,9 @@ function bkwLedger() {
   const named = bkwChoices(!WRITTEN.line.in).filter((one) => one.keys.includes(key))[0];
   if (!code) return bkwSay(tx('Choose the ledger first.'), 'bkw_post');
   const sheet = bkwLedgerSheet();
-  sheet.innerHTML = '<button type="button" data-cbsid="CMP005" class="mx" style="position:absolute;right:6px;top:6px" data-testid="bkw-ledger-close" aria-label="' + esc(tx('Close')) + '" title="' + esc(tx('Close')) + '">✕</button>' +
+  sheet.innerHTML = ui.action('close', { mount: 'BKS029-U04', key: 'ledger-close', surface: 'own', cls: 'mx', display: 'icon', testid: 'bkw-ledger-close' }) +
     '<div class="mhd"><div class="t">' + esc(named ? named.label : bflNamed(key, bkshAccountName(key) || key)) + '</div></div><div class="mbody" data-testid="bkw-ledger-box"><div class="tac-wrap"><div class="tac-one"></div></div><div id="bkw_wait"></div>' + bkwUsersHtml(code) + '</div>' +
-    '<div class="mfoot"><button type="button" data-cbsid="CMP005" class="btn" data-testid="bkw-ledger-large">' + esc('⤢ ' + tx('Open large')) + '</button></div>';
+    '<div class="mfoot">' + bkrBtn('bkw-ledger-large', '⤢ ' + tx('Open large'), undefined, { surface: 'dialog' }) + '</div>';
   sheet.querySelector('.mx').onclick = () => sheet.close();
   sheet.querySelector('[data-testid="bkw-ledger-large"]').onclick = (event) => CBLedgerRow.openLarge(code, event.currentTarget, saySheet); /* the Ledgers page's own large view, chart and calendar */
   sheet.setAttribute('data-pop', 'POP224'); /* the ledger popup's own register code */
