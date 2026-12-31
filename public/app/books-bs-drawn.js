@@ -30,9 +30,15 @@
     return { key: 'day', label: root.bkTbDayWords(day), value: day, bare: true, plain: true, testid: 'bsd-day', options: root.bkTbDays(day).map(function (one) { return [one, root.bkTbDayWords(one)]; }) };
   }
 
+  /** "Compare: off" still shows the month end before the day, so the button says that; with one column only, "off" stays */
+  function saidShown(page, menu) {
+    if (menu.testid !== 'cmp-by' || page.compared || page.months.length < 2) return menu;
+    return Object.assign({}, menu, { label: root.tx('Compare') + ': ' + root.tx('month end before') });
+  }
+
   function menus(page, viewMenu) {
     var row = page.compared ? [] : [dayMenu(page.months[page.months.length - 1].as_at)];
-    if (root.CBCompare && root.CBCompare.on()) row = row.concat(root.CBCompare.menus('bs'));
+    if (root.CBCompare && root.CBCompare.on()) row = row.concat(root.CBCompare.menus('bs').map(function (menu) { return saidShown(page, menu); }));
     return row.concat([viewMenu, root.CBDrawn.downloadMenu()]);
   }
 
