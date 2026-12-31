@@ -16,13 +16,6 @@ body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4p
 .cbpt-list { flex: 1; min-width: 0; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px }
 .cbpt-side { width: 500px; max-width: 60%; flex: none; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 8px 12px 0; font-size: 14px }
 .cbpt-side[hidden] { display: none }
-/* CBPageTop.pane: its head and its presses stand still, only the middle scrolls (one rule for every page of this frame) */
-@media (min-width: 901px) {
-  .cbpt-side:not([hidden]):has(> .cbpt-pane) { display: flex; flex-direction: column; overflow: hidden }
-  .cbpt-side > .cbpt-pane { display: flex; flex-direction: column; flex: 1; min-height: 0 }
-  .cbpt-pane-head, .cbpt-pane-foot { flex: none }
-  .cbpt-pane-body { flex: 1; min-height: 0; overflow: auto }
-}
 .cbpt-tb { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 15px }
 .cbpt-tb th { position: sticky; top: 0; z-index: 1; background: var(--card); text-align: start; font-size: 13px; font-weight: 600; color: var(--grey); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap }
 .cbpt-tb td { padding: 8px 12px; vertical-align: middle }

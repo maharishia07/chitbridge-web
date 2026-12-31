@@ -62,14 +62,6 @@
     fitBody(body);
     return { list: frame.querySelector('.cbpt-list'), figures: frame.querySelector('.cbpt-figs'), side: frame.querySelector('.cbpt-side') };
   }
-  /** the one right-hand pane with a form in it: its head (what is being done, to what, and ×) and its presses stand still, only the middle scrolls.
-   *  pane = { title, name, shut (the × press, a fixed string), body, foot } */
-  function pane(side, what) {
-    side.innerHTML = '<div class="cbpt-pane" data-testid="bkw-window"><div class="bkp-head cbpt-pane-head"><div><h3>' + root.esc(what.title) + '</h3>' + (what.name ? '<p class="cbpt-pane-of" data-testid="pane-of">' + root.esc(what.name) + '</p>' : '') + '</div>' +
-      '<button type="button" data-cbsid="CMP005" class="bkw-x" data-testid="bkp-shut" onclick="bkpClose()" title="' + root.esc(root.tx('Close')) + '" aria-label="' + root.esc(root.tx('Close')) + '">×</button></div>' +
-      '<div class="bkw cbpt-pane-body">' + what.body + '</div><div class="bkp-foot cbpt-pane-foot">' + what.foot + '</div></div>';
-    side.hidden = false;
-  }
   /** the figures: { key, n, words, amount } each; the chosen one is marked, a press shows only its lines */
   function figures(host, list, chosen, press) {
     host.innerHTML = list.map(function (one) {
@@ -86,5 +78,5 @@
   }
   root.addEventListener('resize', function () { var body = root.document.getElementById('bk_body'); if (body) fitBody(body); });
 
-  root.CBPageTop = { head: head, sortMark: sortMark, draw: draw, pane: pane, figures: figures, fit: fitBody };
+  root.CBPageTop = { head: head, sortMark: sortMark, draw: draw, figures: figures, fit: fitBody };
 })(window);
