@@ -131,21 +131,15 @@ function bkrlAmount(row) {
   const most = bkrlPosts(row) ? bkrlMost(row) : row.up_to;
   return most != null ? txf('up to {amount}', { amount: bkMoney(most, bkCur()) }) : tx('any amount');
 }
-/** what the rule does: one line, and for a posting row what happens above its amount */
-function bkrlDoesHTML(row) {
-  if (!row.rule.on) return esc(tx('Off'));
-  if (!bkrlPosts(row)) return esc(tx('suggests, you say yes'));
-  return esc(tx('posts by itself')) + '<small>' + esc(bkrlAbove(row)) + '</small>';
-}
 function bkrlRowHTML(row, at) {
   const account = row.rule.when && row.rule.when.account, tax = { tax: packWord('taxName') };
-  return '<tr class="cbpt-r' + (BKRL.fresh.has(row.key) ? ' bkrl-new' : '') + (row.rule.on ? '' : ' off') + '" data-testid="bkrl-row" data-lrow="' + at + '" tabindex="0" onclick="bkrlPress(event, this)" onkeydown="bkrlKey(event, this)">' +
-    '<td><b>' + esc(row.name) + '</b></td><td>' + esc(bkrlAmount(row)) + '</td><td>' + esc(account ? bkwBankName(account) : tx('any account')) + '</td><td>' +
-    esc(bkpTaxed(row.rule) ? txf('with {tax}', tax) : txf('no {tax}', tax)) + '</td><td>' + bkrlDoesHTML(row) + '</td></tr>';
+  return '<tr class="cbpt-r bkrsg-under' + (BKRL.fresh.has(row.key) ? ' bkrl-new' : '') + (row.rule.on ? '' : ' off') + '" data-testid="bkrl-row" data-rule="' + esc(row.rule.id || '') + '" data-lrow="' + at + '" tabindex="0" onclick="bkrlPress(event, this)" onkeydown="bkrlKey(event, this)">' +
+    '<td><b>' + esc(row.name) + '</b></td><td>' + bkrsgAmounts(row) + '</td><td>' + esc(account ? bkwBankName(account) : tx('any account')) + '</td><td>' +
+    esc(bkpTaxed(row.rule) ? txf('with {tax}', tax) : txf('no {tax}', tax)) + '</td><td>' + bkrsgPills(row) + (row.learned ? '' : bkrcpButton(row.rule)) + '</td></tr>';
 }
 function bkrlHeadHTML(group) {
   const posts = txf('{n} of {m} post by themselves', { n: group.posting, m: group.rows.length });
-  return '<tr class="bkrl-g" data-testid="bkrl-ledger"><td colspan="5"><b>' + esc(group.ledger) + '</b> <span>' + esc(posts + ' · ' + txf('{k} posted so far', { k: group.posted })) + '</span></td></tr>';
+  return '<tr class="bkrl-g bkrsg-band" data-testid="bkrl-ledger"><td colspan="5"><b>' + esc(group.ledger) + '</b> <span>' + esc(posts + ' · ' + txf('{k} posted so far', { k: group.posted })) + '</span></td></tr>';
 }
 /** which rows are new since the list was last drawn: after a Save, a join or a moved ledger; none on the first look or on another book */
 function bkrlMark(rows) {
@@ -165,7 +159,7 @@ function bkrlHtml() {
   }).join('');
   if (!body) return '<p class="pe-note" style="padding:16px" data-testid="bkp-none">' + esc(rows.length ? tx('Nothing here.') : tx('No rule yet.')) + '</p>';
   const heads = [tx('When the bank line has'), tx('and the amount is'), tx('in account'), packWord('taxName'), tx('then it')];
-  return BKRL_STYLE + '<table class="cbpt-tb bkrl" data-testid="bkrl-list"><thead><tr>' + heads.map((head) => '<th>' + esc(head) + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table>';
+  return BKRL_STYLE + BKRSG_STYLE + '<table class="cbpt-tb bkrl" data-testid="bkrl-list"><thead><tr>' + heads.map((head) => '<th>' + esc(head) + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table>';
 }
 /** after the list is drawn: the first new row opened and in view */
 function bkrlFollow() {
@@ -219,7 +213,7 @@ function bkrlBox(minor) {
 function bkrlFootHTML(row) {
   const ledger = row.code ? '<button data-cbsid="CMP005" type="button" class="btn" data-testid="bkrl-ledger-open" data-code="' + esc(row.code) + '" onclick="bkOpenLedger(this.dataset.code)">' + esc(tx('See the ledger')) + '</button>' : '';
   const change = row.learned || row.rule.general ? '' : bkpButton('BKS029-B68', 'bkrl-change', tx('Change the rule'), 'edit', row.rule.id);
-  return '<div class="cbpt-act">' + ledger + change + '</div>';
+  return (row.learned ? '<p class="pe-note" data-testid="bkrl-learned-why">' + esc(bkpLearnedSaid() + ' ' + bkpLearnedWhy()) + '</p>' : '') + '<div class="cbpt-act">' + ledger + change + '</div>';
 }
 /** one line open at a time, in the one opened box */
 function bkrlOpen(line) {

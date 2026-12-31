@@ -68,6 +68,8 @@ function bkpGone() {
 /** make or change a rule: the same fields as the window a bank line opens */
 function bkpOpen(title, line, kept) {
   if (bkpMoved() && window.CBUnsaved) return CBUnsaved.leave(() => { RULES_UI.was = null; bkpOpen(title, line, kept); }); /* "Open that rule" over typed words is asked about first */
+  if (typeof bkrcpMoved === 'function' && bkrcpMoved() && window.CBUnsaved) return CBUnsaved.leave(() => { bkrcpShut(); bkpOpen(title, line, kept); });
+  if (typeof bkrcpShut === 'function') bkrcpShut(); /* one rule form on the page at a time */
   WRITTEN.line = line;
   const save = '<button data-cbsid="BKS029-B01" type="button" class="btn pri" data-testid="bkw-save" onclick="bkwSave()">' + esc(tx('Save the rule')) + '</button>';
   const trying = BKP_TRY.on;
@@ -100,7 +102,7 @@ function bkpTryOnly(id) {
   WRITTEN.line = { in: row.side === 'in', stmt: {} };
   WRITTEN.id = null;
   WRITTEN.only = { id, side: row.side, when, source: {} };
-  bkpPopup(id, { title: tx('Try this rule'), name, body: '<div class="bkw"><p class="pe-note" data-testid="bkp-try-said">' + esc(tx('post to')) + ' ' + bkpLedger(row) + '; ' + esc(said) + '</p>' + bkwTryHtml() + '</div>' }, '', '');
+  bkpPopup(id, { title: tx('Try this rule'), name, body: '<div class="bkw"><p class="pe-note" data-testid="bkp-try-said">' + esc(tx('post to')) + ' ' + bkpLedger(row) + '; ' + esc(said) + '</p>' + (rule ? '' : '<p class="pe-note" data-testid="bkp-learned-why">' + esc(bkpLearnedWhy()) + '</p>') + bkwTryHtml() + '</div>' }, '', '');
   RULES_UI.was = null; /* there is nothing to save: what is typed here is only tried */
   bkwTryPaint();
 }

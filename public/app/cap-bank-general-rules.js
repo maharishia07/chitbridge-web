@@ -37,7 +37,7 @@ function bkgAsk(id) {
     (words ? '<p data-testid="bkg-words">' + esc(tx('These words will be used at every client:')) + ' <b>' + esc(words) + '</b><br>' + esc(tx('No customer or payer names.')) + '</p>' : '') +
     '<p class="pe-note">' + esc(tx('A client’s own rule always comes first.')) + '</p>' +
     '<div class="mfoot"><button data-cbsid="BKS029-B61" type="button" class="btn" data-testid="bkg-no" onclick="closeModal()">' + esc(tx('No, only this client')) + '</button>' +
-    '<button data-cbsid="BKS029-B62" type="button" class="btn pri" data-testid="bkg-yes" onclick="bkgShare(\'' + escJs(id) + '\')">' + esc(tx('Yes, all clients, also ones added later')) + ' (' + esc(String(BANK_RULES.clients || 0)) + ')</button></div></div>', true);
+    '<button data-cbsid="BKS029-B62" type="button" class="btn pri" data-testid="bkg-yes" onclick="bkgShare(\'' + escJs(id) + '\')">' + esc(tx('Yes, all clients, also ones added later')) + ' (' + esc(String(BANK_RULES.clients || 0)) + ')</button></div></div>', false); /* a question, a small box */
   return true;
 }
 async function bkgShare(id) {

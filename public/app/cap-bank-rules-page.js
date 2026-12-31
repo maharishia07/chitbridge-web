@@ -72,8 +72,6 @@ function bkpPostForm(id) {
 const bkpPressed = (button) => BKP_ACTS[button.dataset.act](button.dataset.of);
 /** who made a rule and on what day */
 const bkpMade = (row) => [row.by_name, row.at ? bkDate(bankStoreDayOf(row.at)) : ''].filter(Boolean).join(' · ');
-/** what a rule does with a line, in words */
-const bkpPosting = (row) => (typeof bkrpWords === 'function' ? bkrpWords(row) : row.on ? tx('Suggests') : tx('Switched off'));
 /** the one form, opened without a bank line: a new rule, or a kept one filled in; it stands beside the list */
 function bkpForm(side, row) {
   bkpOpen(row ? tx('Change the rule') : tx('Make a rule'), { in: side === 'in', stmt: {} }, row);

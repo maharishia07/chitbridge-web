@@ -105,7 +105,7 @@ function bkwShown() {
 }
 /** the dropdowns answer in the window or the side panel the form stands in; bound once per box */
 function bkwBind() {
-  const form = document.querySelector('.bkw'), host = form && (form.closest('#bkp_side') || form.closest('dialog'));
+  const form = document.querySelector('.bkw'), host = form && (form.closest('.bkrcp') || form.closest('#bkp_side') || form.closest('dialog'));
   if (!host || host.dataset.bkwBound) return;
   host.dataset.bkwBound = '1';
   CBTopRow.bind(host, { pick: (key, value) => { if (BKW_MENU[key]) bkwPicked(key, value); }, remove: () => {} });
@@ -157,7 +157,7 @@ function bkwRead() {
       how = bkwField('bkw_how' + (at + 1));
     const own = document.getElementById('bkw_boxto' + (cond.set || 0)), post = own ? own.value.trim() : cond.post; /* the box's own "posts up to" rides on each of its rows */
     if (what !== cond.what) return { what, how: hows[0], v: '', w: '', set: cond.set, post };
-    return { what, how: hows.includes(how) ? how : hows[0], v: document.getElementById('bkw_kept' + (at + 1)) ? bkwJoinWords(bkwWordsOf(at + 1)) : bkwField('bkw_value' + (at + 1)), w: bkwField('bkw_upper' + (at + 1)), set: cond.set, post };
+    return { what, step: cond.step, how: hows.includes(how) ? how : hows[0], v: document.getElementById('bkw_kept' + (at + 1)) ? bkwJoinWords(bkwWordsOf(at + 1)) : bkwField('bkw_value' + (at + 1)), w: bkwField('bkw_upper' + (at + 1)), set: cond.set, post };
   });
 }
 /** the sets a rule has ("When", then each "Or when"), numbered 0.. in the order they stand */
@@ -169,12 +169,37 @@ function bkwSets() {
 const bkwRowsHtml = (match) => {
   const sets = bkwSets();
   return Array.from({ length: sets }, (_, set) => {
-    const mine = WRITTEN.conds.map((cond, at) => ({ cond, at })).filter((one) => !bkwIsGiven(one.cond) && (one.cond.set || 0) === set);
+    const mine = WRITTEN.conds.map((cond, at) => ({ cond, at })).filter((one) => !bkwIsGiven(one.cond) && (one.cond.set || 0) === set && one.at !== bkwStepAt(match));
     const rows = mine.map((one, place) => bkwCondRow(one.cond, one.at, match, place === 0)).join('') +
       '<div class="bkw-row"><button data-cbsid="BKS029-B04" type="button" class="bkw-t" data-testid="bkw-add' + (set || '') + '" data-set="' + set + '" onclick="bkwAdd(Number(this.dataset.set))">' + esc(tx('+ and')) + '</button></div>';
     return bkwBoxHtml(set, sets, rows + bkwBoxToHtml(set, sets, mine.map((one) => one.cond)));
   }).join('') + (match !== 'any' && sets < 6 ? '<div class="bkw-row"><button data-cbsid="CMP005" type="button" class="bkw-t" data-testid="bkw-or" onclick="bkwOr()">' + esc(tx('+ or when')) + '</button></div>' : '');
 };
+/** the upper amount as a step under "posts up to" (a kept rule's own, or one added by "+"): only one amount line, one set, "all conditions" */
+function bkwStepAt(match) {
+  const amounts = WRITTEN.conds.filter((cond) => cond.what === 'amount');
+  return match !== 'any' && amounts.length === 1 && amounts[0].step && amounts[0].how === 'to' && bkwSets() === 1 ? WRITTEN.conds.indexOf(amounts[0]) : -1;
+}
+function bkwStepsHtml(match) {
+  const at = bkwStepAt(match), number = at + 1;
+  if (at >= 0) {
+    return '<div class="bkw-row" data-testid="bkw-step"><b class="bkw-and">' + esc(tx('and')) + '</b><span>' + esc(tx('suggests up to')) + '</span>' + bkwMoneyBox('bkw_value' + number, WRITTEN.conds[at].v, tx('Upper amount')) +
+      '<span>' + esc(tx('above that it leaves it to you')) + '</span><input type="hidden" id="bkw_how' + number + '" value="to">' + bkwRemovePress(number, at) + '</div>';
+  }
+  if (match === 'any' || bkwSets() > 1 || WRITTEN.conds.some((cond) => cond.what === 'amount')) return '';
+  return '<div class="bkw-row">' + ui.action('command', { mount: 'BKS029-U02', key: 'step', label: tx('+ an upper amount'), verb: 'ADD', size: 'compact', testid: 'bkw-step-add', onPress: bkwStepAdd }) + '</div>';
+}
+function bkwStepAdd() {
+  bkwRead();
+  WRITTEN.conds.push({ what: 'amount', how: 'to', v: '', w: '', set: 0, step: true });
+  bkwDrawRows();
+  const box = document.getElementById('bkw_value' + WRITTEN.conds.length);
+  if (box) box.focus();
+}
+/** amounts rise: the upper step is never under the amount the rule posts up to */
+function bkwStepLow(when, post) {
+  return post.posting && !when.any_of && when.amount_to != null && when.amount_to < post.limit;
+}
 const bkwGivenHtml = (match) => WRITTEN.conds.map((cond, at) => (bkwIsGiven(cond) ? bkwCondRow(cond, at, match, false) : '')).join('');
 /** the two offers under Given, each while the rule does not say it yet */
 const bkwGiveHtml = () => ['account', 'day'].filter((what) => !WRITTEN.conds.some((cond) => cond.what === what))
@@ -188,6 +213,8 @@ function bkwGive(what) {
 function bkwDrawRows() {
   const rows = document.getElementById('bkw_rows');
   rows.innerHTML = bkwRowsHtml(bkwField('bkw_match'));
+  const steps = document.getElementById('bkw_steps');
+  if (steps) steps.innerHTML = bkwStepsHtml(bkwField('bkw_match'));
   const given = document.getElementById('bkw_given');
   if (given) given.innerHTML = bkwGivenHtml(bkwField('bkw_match'));
   const give = document.getElementById('bkw_give');
@@ -219,7 +246,7 @@ function bkwRemove(at) {
 }
 /** the conditions the form opens with: a kept rule's own, else the line's words and its amount as the most the rule takes */
 function bkwStartConds(line, kept) {
-  if (kept) return bkwCondsOf(kept.when);
+  if (kept) return bkwCondsOf(kept.when).map((cond) => (cond.what === 'amount' && cond.how === 'to' ? Object.assign(cond, { step: true }) : cond));
   const stmt = line.stmt || {},
     words = String(CBBankRecon.keyOf(stmt.narration || '', null) || '').toLowerCase(),
     minor = +(line.in ? stmt.credit_minor : stmt.debit_minor) || 0;
@@ -261,7 +288,7 @@ function bkwFieldsHtml(line, kept) {
     '<p class="bkw-occ" id="bkw_occ" data-testid="bkw-occasions" hidden></p>' +
     block('<div class="bkw-row"><b>' + esc(tx('Then')) + '</b><span>' + esc(tx('post to')) + '</span>' + bkwPostMenu(out, kept) +
       bkwTaxPick(bkwTaxKinds(stmt.date), kept) +
-      '<button data-cbsid="CMP005" type="button" class="bkw-t bkw-link" data-testid="bkw-see" onclick="bkwLedger()">' + esc(tx('See the ledger')) + '</button></div>' + bkwHowHtml(out, kept)) +
+      '<button data-cbsid="CMP005" type="button" class="bkw-t bkw-link" data-testid="bkw-see" onclick="bkwLedger()">' + esc(tx('See the ledger')) + '</button></div>' + bkwHowHtml(out, kept) + '<div id="bkw_steps" oninput="bkwCount()">' + bkwStepsHtml(match) + '</div>') +
     '<div id="bkw_there"></div>' + bkwTryHtml() + '<div id="bkw_count">' + bkwFitHtml(bkwWhenOf(match), out) + '</div>';
 }
 /** a rule started from the page chooses its side; one started from a line keeps the line's */
@@ -339,6 +366,7 @@ function bkwNearHtml(said, out) {
 }
 /** the form goes: the rules page's popup, else the window */
 function bkwShut() {
+  if (typeof BKRCP !== 'undefined' && BKRCP.node) return bkrcpShut();
   if (typeof bkpPop === 'function' && bkpPop()) return bkpShut();
   closeModal();
 }
@@ -423,6 +451,7 @@ async function bkwSave(told) {
   if (made.why) return bkwSay(made.why, made.at);
   const post = bkwPostAsked();
   if (bkwLimitMissing(post)) return bkwNoLimit();
+  if (bkwStepLow(said.when, post)) return bkwSay(txf('The next amount must be above {amount}', { amount: bkMoney(post.limit, bkCur()) }), 'bkw_value' + (bkwStepAt(said.when.match) + 1));
   if (await bkwStopped(told)) return;
   const id = WRITTEN.id || crypto.randomUUID(),
     took = await bkwSend(Object.assign({ act: 'save', id, side: line.in ? 'in' : 'out', when: said.when, answer: made.answer, pack: bkrPackStamp() }, WRITTEN.first ? { first: true } : null));

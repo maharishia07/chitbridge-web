@@ -1,5 +1,5 @@
 /* app/cap-bank-rules-post.js — RULES THAT POST BY THEMSELVES (requirement 7): the switch of one rule, and the calls made when a statement is opened.
- * OWNS      bkrpWords(row) (the Bank rules page) · the amount box of the rule form's "post it by itself, up to" (bkwLimitBox · bkwAuto · bkwFollow · bkwTidy · bkwNoLimit) · bkrpRun() (after a statement is read)
+ * OWNS      the amount box of the rule form's "post it by itself, up to" (bkwLimitBox · bkwAuto · bkwFollow · bkwTidy · bkwNoLimit) · bkrpRun() (after a statement is read)
  * CALLED BY cap-bank-rules-page.js (the row) · cap-bank.js (bankRun, once the statement is painted)
  * FLOW      statement read ──▶ the lines not yet in the books, as facts ──▶ POST /bank/rules/post, 200 to a call, stopping at a refusal ──▶ the books decide ──▶ read again, say what posted and what waits
  *           and, on the rules page, bkrpList: what the rules posted, a page at a time (GET /bank/rules?posted=1), each with Undo (the one Reverse, enReverse)
@@ -13,12 +13,6 @@
 
 if (typeof EP !== 'undefined') Object.assign(EP, { booksBankRulesPost: { m: 'POST', p: '/api/books/bank/rules/post' } });
 
-/** what the rule does, in words: recorded figures only */
-function bkrpWords(row) {
-  if (!row.on) return tx('Switched off');
-  if (!row.posts) return tx('Suggests');
-  return txf('Posts up to {amount}', { amount: bkMoney(row.posts.limit_minor, bkCur()) }); /* short: the column is narrow; how many it posted is under "Posted by rules" */
-}
 /** an amount condition's box: the one money input, the shop's sign in front, an example when it is empty */
 const bkwMoneyBox = (id, value, words) => bkMoneyInput({ id, tid: id.replace('_', '-'), cur: bkCur(), text: value == null ? '' : String(value), ph: txf('for example {amount}', { amount: bkwMajorOf(50000) }), w: '13em', extra: 'maxlength="20" aria-label="' + esc(words) + '"' });
 /** the one money input, filled with the kept limit */
