@@ -174,24 +174,14 @@ function bkaKeptWords(kept, booksStart) {
 async function bkaRun(kept) {
   const said = { busy: true };
   Object.assign(BANK_ADD, { said });
-  Object.assign(BANK_PAGE, { rulesRun: null, hubQuiet: true }); /* read for this step only: the reader's own list is not painted */
-  try {
-    await bankStmtReadFile(kept.file.id);
-    const done = (await BANK_PAGE.rulesRun) || { posted: [], waits: [], refused: null };
-    Object.assign(said, { busy: false, counts: done.counts || (await bkrsCounts(done)) });
-  } catch (failure) {
-    bkQuiet('bank-add-rules', failure);
-    Object.assign(said, { busy: false, lost: cbRefusalSaid(failure, tx('What your rules posted could not be read.')) });
-  } finally {
-    BANK_PAGE.hubQuiet = false;
-  }
+  Object.assign(said, { busy: false }, await bkrsReadFile(kept.file.id));
   if (BANK_ADD.said === said) bkaSaidAgain();
 }
 /** what the step says */
 function bkaSaidHtml() {
   const said = BANK_ADD.said;
   if (!said) return '';
-  if (said.busy) return '<p class="pe-note" role="status" data-testid="bank-add-posting">' + bkstE(tx('Your rules are posting…') + (BANK_PAGE.rulesSent && BANK_PAGE.rulesSent.of > BANK_PAGE.rulesSent.done ? ' ' + txf('{done} of {of}', BANK_PAGE.rulesSent) : '')) + '</p>';
+  if (said.busy) return '<p class="pe-note" role="status" data-testid="bank-add-posting">' + bkstE(tx('Your rules are posting…') + bkrsSentWords()) + '</p>';
   if (said.lost) return '<p class="pe-bad" role="alert" data-testid="bank-add-lost">' + bkstE(said.lost) + '</p>';
   return '<p role="status" data-testid="bank-add-counts"><b>' + bkstE(bkrsSentence(said.counts)) + '</b></p>';
 }

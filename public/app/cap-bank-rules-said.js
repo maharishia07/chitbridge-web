@@ -1,6 +1,6 @@
 /* app/cap-bank-rules-said.js — WHAT THE RULES DID, said where the person is (the owner 31 Dec 2026: "posting has to be done and the confirmation has to be there as well … a kind of OK button to close it").
- * OWNS      bkrsCounts(done) + bkrsGroupOf / bkrsTally (every line in exactly one group) + bkrsShow(done, lines, counts) (the box that stands until OK) · bnoRuleWait / bnoRuleMatch / bnoRuleBy / bnoByRules (the one-screen Bank page)
- * CALLED BY cap-bank-rules-post.js (after the rules ran) · bank-add-page.js (bkrsCounts, bkrsSentence, bkrsAllIn at its last step) · bank-one.js (a line, the list's head)
+ * OWNS      bkrsCounts(done) + bkrsGroupOf / bkrsTally (every line in exactly one group) + bkrsShow(done, lines, counts) (the box that stands until OK) · bkrsReadFile(fileId) + bkrsSentWords() (a kept statement read for its rules) · bnoRuleWait / bnoRuleMatch / bnoRuleBy / bnoByRules (the one-screen Bank page)
+ * CALLED BY cap-bank-rules-post.js (after the rules ran) · bank-add-page.js (bkrsReadFile, bkrsSentWords, bkrsSentence, bkrsAllIn at its last step) · bank-one.js (a line, the list's head)
  * ⭐ IT COUNTS WHAT THE SERVER SAYS IT POSTED, never what was sent: POST /bank/rules/post answers posted[{ref, entry_id, entry_no, rule_id}] and waits[{ref, reason, why}].
  * FLOW      the calls answered ──▶ every line counted in one group ──▶ the box until OK ──▶ the words on each waiting line
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -114,6 +114,25 @@ function bkrsUndo(ref) {
   enReverse(one.entry_id, one.entry_no, false, () => { one.undone = true; bkrsPaint(); });
 }
 
+/** a kept statement read for its rules only (the reader's own list is not painted) → { counts } or { lost: the words when that cannot be read } */
+async function bkrsReadFile(fileId) {
+  Object.assign(BANK_PAGE, { rulesRun: null, hubQuiet: true });
+  try {
+    await bankStmtReadFile(fileId);
+    const done = (await BANK_PAGE.rulesRun) || { posted: [], waits: [], refused: null };
+    return { counts: done.counts || (await bkrsCounts(done)) };
+  } catch (failure) {
+    bkQuiet('bank-add-rules', failure);
+    return { lost: cbRefusalSaid(failure, tx('What your rules posted could not be read.')) };
+  } finally {
+    BANK_PAGE.hubQuiet = false;
+  }
+}
+/** " 25 of 60" while the lines go up in bundles; '' when all are sent */
+function bkrsSentWords() {
+  const sent = BANK_PAGE.rulesSent;
+  return sent && sent.of > sent.done ? ' ' + txf('{done} of {of}', sent) : '';
+}
 /** the last run of the rules over the statement that is open; null when it was over another */
 const bkrsRun = () => (BANK_PAGE.ruleRun && BANK_PAGE.ruleRun.key === bkshKey() ? BANK_PAGE.ruleRun : null);
 /** what the rules said of a one-screen row still to do; undefined when nothing */
