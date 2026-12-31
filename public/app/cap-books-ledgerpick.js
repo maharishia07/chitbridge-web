@@ -118,32 +118,10 @@ function bkPickListHTML() {
   return html + '<div data-cbsid="CMP079-B04"' + bkPickMark() + ' role="option" id="lp-o-' + at + '" class="lp-row lp-all" data-all="1" data-testid="lp-all" aria-selected="' + (at === BK_PICK.at) + '">' + esc(everyLabel) + '</div>';
 }
 
-/** tell the box which row is highlighted */
-function bkPickHighlight(box, list) {
-  var rows = list.querySelectorAll('[role="option"]');
-  if (BK_PICK.at >= rows.length) BK_PICK.at = Math.max(0, rows.length - 1);
-  var row = rows[BK_PICK.at];
-  if (!row) { box.removeAttribute('aria-activedescendant'); return; }
-  row.setAttribute('aria-selected', 'true');
-  box.setAttribute('aria-activedescendant', row.id);
-  row.scrollIntoView({ block: 'nearest' });
-}
-
-/** the list hangs at the box's lower edge, over the row below, at least as wide as the box */
-function bkPickPlace(box, list) {
-  if (!list.style) return;
-  list.style.top = box.offsetTop + box.offsetHeight + 'px';
-  list.style.insetInlineStart = box.offsetLeft + 'px';
-  list.style.minWidth = box.offsetWidth + 'px';
-}
-
-/** draw the list, or take it away */
+/** draw the list, or take it away (cb-combo.js: the shared part of a box with a list) */
 function bkPickPaint(box, list) {
-  list.hidden = !BK_PICK.open;
-  box.setAttribute('aria-expanded', String(BK_PICK.open));
-  list.innerHTML = BK_PICK.open ? bkPickListHTML() : '';
-  if (BK_PICK.open) bkPickPlace(box, list);
-  bkPickHighlight(box, list);
+  cbComboPaint(box, list, BK_PICK.open ? bkPickListHTML() : '');
+  BK_PICK.at = cbComboMark(box, list, BK_PICK.at);
 }
 
 /** nothing typed, nothing open */
@@ -220,13 +198,11 @@ function bkPickMove(box, list, step) {
 
 /** the combobox keys: arrows move, Enter takes the highlighted row (the first match), Escape closes */
 function bkPickKey(event, box, list) {
-  var key = event.key;
-  if (key === 'ArrowDown' || key === 'ArrowUp') bkPickMove(box, list, key === 'ArrowDown' ? 1 : -1);
-  else if (key === 'Enter' && BK_PICK.open) bkPickTake(box, list, list.querySelectorAll('[role="option"]')[BK_PICK.at]);
-  else if (key === 'Escape' && BK_PICK.open) bkPickClose(box, list);
-  else return;
-  event.preventDefault();
-  event.stopPropagation();
+  cbComboKey(event, BK_PICK.open, {
+    move: function (step) { bkPickMove(box, list, step); },
+    take: function () { bkPickTake(box, list, list.querySelectorAll('[role="option"]')[BK_PICK.at]); },
+    close: function () { bkPickClose(box, list); }
+  });
 }
 
 /** the box's own events */
@@ -236,8 +212,7 @@ function bkPickWire(box, list) {
   box.addEventListener('keydown', function (event) { bkPickKey(event, box, list); });
   box.addEventListener('focus', function () { box.bkHeld = true; });
   box.addEventListener('blur', function () { bkPickLeft(box, list); });
-  list.addEventListener('mousedown', function (event) { event.preventDefault(); }); /* the box keeps the keyboard, so a press on a row is not lost to blur */
-  list.addEventListener('click', function (event) { bkPickTake(box, list, event.target.closest('[role="option"]')); });
+  cbComboPresses(list, function (row) { bkPickTake(box, list, row); });
 }
 
 /** ‹ or ›: the neighbour ledger, named for the ear and in the tooltip so it is not taken for the period's arrows */

@@ -10,7 +10,7 @@
  */
 'use strict';
 /** how many names one condition holds (the server's own figure today, MOST_WORDS) and how many chips stand before "{n} more" */
-const BKW_CHIPS = { most: 10, shown: 12, marked: 0, undo: {}, open: {} };
+const BKW_CHIPS = { most: 40, shown: 12, marked: 0, undo: {}, open: {} };
 /** the chips of the committed words, "or" between them ("nor" for words the line must not have). The only word of a condition has no "×": taking it would widen the rule */
 function bkwChipsHtml(number, kept, how) {
   const joint = how === 'not' ? tx('nor') : tx('or'), words = bkwSplitWords(kept), some = BKW_CHIPS.open[number] ? words.length : BKW_CHIPS.shown;
@@ -132,6 +132,13 @@ function bkwBoxHtml(set, sets, rows) {
   return (set ? '<div class="bkw-between" data-testid="bkw-between">' + esc(tx('OR')) + '</div>' : '') + '<div class="bkw-set bkw-box" data-testid="bkw-box' + (set + 1) + '"><div class="bkw-boxhead"><b>' + esc(txf('{n} · all of these', { n: set + 1 })) + '</b>' +
     '<button data-cbsid="BKS029-B05" type="button" class="bkw-x" data-testid="bkw-drop' + (set + 1) + '" data-set="' + set + '" onclick="bkwDropSet(Number(this.dataset.set))" aria-label="' + esc(txf('Remove box {n}', { n: set + 1 })) + '" title="' + esc(txf('Remove box {n}', { n: set + 1 })) + '">×</button></div>' + rows + '</div>';
 }
+/** a box's own "posts up to", lower than the rule's: shown where there are boxes, or where the kept rule already has one, while the rule posts */
+function bkwBoxToHtml(set, sets, conds) {
+  const typed = (conds.find((cond) => cond.post) || {}).post || '';
+  if (sets < 2 && !typed) return '';
+  return '<div class="bkw-row bkw-boxto" data-testid="bkw-boxto' + (set + 1) + '"' + (bkwField('bkw_auto') === 'post' || typed ? '' : ' hidden') + '><span>' + esc(tx('This box posts by itself only up to (optional)')) + '</span> ' +
+    bkMoneyInput({ id: 'bkw_boxto' + set, tid: 'bkw-boxto-in' + (set + 1), cur: bkCur(), text: typed, ph: '', w: '10em', on: 'bkwFollow()', extra: 'onblur="bkwTidy(this)" aria-label="' + esc(tx('This box posts by itself only up to (optional)')) + '"' }) + '</div>';
+}
 function bkwDropSet(set) {
   bkwRead();
   WRITTEN.conds = WRITTEN.conds.filter((cond) => bkwIsGiven(cond) || (cond.set || 0) !== set);
@@ -158,7 +165,8 @@ function bkwShortAmount(set) {
 /** one set in the fewest words */
 function bkwShort(set, match) {
   const month = set.month_total_to_minor != null ? txf('month total up to {amount}', { amount: bkMoney(set.month_total_to_minor, bkCur()) }) : '';
-  return (set.text || []).map(bkwShortText).concat(bkwShortAmount(set), month).filter(Boolean).join(' ' + (match === 'any' ? tx('or') : tx('and')) + ' ');
+  const cap = set.post_to_minor != null ? ' (' + txf('posts only up to {amount}', { amount: bkMoney(set.post_to_minor, bkCur()) }) + ')' : '';
+  return (set.text || []).map(bkwShortText).concat(bkwShortAmount(set), month).filter(Boolean).join(' ' + (match === 'any' ? tx('or') : tx('and')) + ' ') + cap;
 }
 /** a rule has brackets to show: several boxes, or several words in one condition */
 const bkwBracketed = (when) => !!(when.any_of || []).length || (when.text || []).some((test) => (test.values || []).length > 1);
@@ -196,16 +204,22 @@ function bkwBoxUpTos() {
     return bkwTyped(bkwField((second ? 'bkw_upper' : 'bkw_value') + (at + 1)) || (second ? cond.w : cond.v) || '');
   });
 }
+/** the box's own lower "posts up to" as typed; 0 where there is none */
+const bkwBoxCap = (set) => bkwTyped(bkwField('bkw_boxto' + set)) || 0;
 /** what happens up to the limit and above it, true for the rule as it stands */
 function bkwUpSaid(limit) {
   if (!(limit > 0)) return tx('Type the highest amount.');
   const upTos = bkwBoxUpTos(), money = (minor) => bkMoney(minor, bkCur()), first = txf('Up to {amount} it posts by itself.', { amount: money(limit) });
-  if (upTos.length > 1) return [first].concat(upTos.map((most, at) => (most > 0 && most <= limit
-    ? txf('Above {amount} box {n} leaves it.', { amount: money(most), n: at + 1 })
-    : txf('Above {amount} box {n} waits for you.', { amount: money(limit), n: at + 1 })))).join(' ');
+  if (upTos.length > 1) return [first].concat(upTos.map((most, at) => bkwBoxSaid(most, at, limit))).join(' ');
   if (upTos[0] > 0 && limit > upTos[0]) return txf('The rule only takes payments up to {amount}, so nothing above that reaches it.', { amount: money(upTos[0]) });
   if (upTos[0] === limit) return first + ' ' + tx('Above that the rule leaves it, because the same amount stands in When.');
   return txf('Up to {amount} it posts by itself. Above that, it waits for you.', { amount: money(limit) });
+}
+/** one box of several: where it leaves a line, or where it holds one for a yes (its own lower figure first) */
+function bkwBoxSaid(most, at, limit) {
+  const cap = bkwBoxCap(at), stops = cap > 0 && cap < limit ? cap : limit, money = (minor) => bkMoney(minor, bkCur());
+  if (most > 0 && most <= stops) return txf('Above {amount} box {n} leaves it.', { amount: money(most), n: at + 1 });
+  return txf('Above {amount} box {n} waits for you.', { amount: money(stops), n: at + 1 });
 }
 /** one set only, and When stops where posting stops: the press that takes the amount out, so a larger line is suggested */
 function bkwOfferOut(limit) {

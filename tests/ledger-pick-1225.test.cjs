@@ -16,7 +16,7 @@ function load(model, moved, on) {
     bkLtAcct: (code) => [].concat(...model.map((b) => b.ctrl.concat(...b.groups.map((g) => g.accts)))).find((a) => a.code === code) || null
   };
   vm.createContext(page);
-  vm.runInContext([fromTree('bkShort'), fromTree('bkLtHit'), fromTree('bkLtLedgerHit'), app('cap-books-ledgerpick.js')].join('\n'), page);
+  vm.runInContext([fromTree('bkShort'), fromTree('bkLtHit'), fromTree('bkLtLedgerHit'), app('cb-combo.js'), app('cap-books-ledgerpick.js')].join('\n'), page);
   return page;
 }
 const model = [{ ctrl: [acct('1300', 'Customers (control)')], groups: [{ accts: [acct('1500', 'Business bank account')] }] }, { ctrl: [], groups: [{ accts: [acct('6010', 'Rent'), acct('6080', 'Motor vehicle expenses'), acct('6090', 'Sundry expenses')] }] }];
