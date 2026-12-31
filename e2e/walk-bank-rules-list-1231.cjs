@@ -1,0 +1,196 @@
+#!/usr/bin/env node
+/**
+ * e2e/walk-bank-rules-list-1231.cjs — the Bank rules list with amount steps and copy in place (31 Dec 2026).
+ * Black box, a stand-in api that keeps what is saved. It proves what the page SHOWS and SENDS, not what the books post.
+ *   HAND  R posts to 200.00 and takes nothing above 1,000.00; P posts to 200.00 and takes nothing above 200.00; S only suggests.
+ *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-bank-rules-list-1231.cjs [--show]
+ */
+// @guard
+'use strict';
+const W = require('./lib/walk.cjs');
+const C = require('./lib/contract.cjs');
+const books = require('./lib/books-api.cjs');
+const J = C.json;
+
+const account = (code, name, role, parent, extra) => Object.assign({ account_id: 'acc-' + code, code, name, is_group: !role, role, parent_code: parent, tally_group: 'Group', nature: 'expense', active: true }, extra);
+const ACCOUNTS = [account('G-BANK', 'Bank accounts', null, null, { nature: 'asset' }), account('1500', 'Bank', 'bank', 'G-BANK', { nature: 'asset' }), account('6080', 'Motor vehicle', 'motor_vehicle', null), account('6150', 'Insurance', 'insurance', null)];
+const has = (...values) => ({ field: 'description', op: 'has', values });
+const rule = (n, code, values, when, extra) => Object.assign({ id: 'a0000000-0000-4000-8000-0000000000' + (10 + n), side: 'out', on: true, general: false, when: Object.assign({ match: 'all', text: [has(...values)] }, when), answer: { type: 'expense', class: code, paid_from: 'bank' }, posted: 0 }, extra);
+const posting = { posts: { limit_minor: 20000 }, posted: 1 };
+const fresh = () => [rule(1, '6080', ['WESTGATE FUEL'], { amount_to: 100000 }, posting), rule(2, '6150', ['HARBOUR INSURANCE'], { amount_to: 20000 }, posting), rule(3, '6080', ['NORTHSIDE TOLL'], {})];
+
+/** what the server does with one act, as far as the list needs it */
+function act(S, change) {
+  const at = S.written.findIndex((one) => one.id === change.id), kept = S.written[at];
+  if (change.act === 'save') {
+    const made = { id: change.id, side: change.side, on: true, general: false, when: change.when, answer: change.answer, posted: kept ? kept.posted : 0, posts: kept && kept.posts };
+    if (kept) S.written[at] = made; else S.written.push(made);
+  } else if (change.act === 'post_on') kept.posts = { limit_minor: change.limit_minor };
+  else if (change.act === 'post_off') delete kept.posts;
+  else if (change.act === 'up' || change.act === 'down') {
+    const to = at + (change.act === 'up' ? -1 : 1);
+    if (to >= 0 && to < S.written.length) S.written.splice(to, 0, S.written.splice(at, 1)[0]);
+  }
+}
+const READS = {
+  '/api/entities/me': () => ({ entity: { display_name: 'Fixture Shop', currency_code: 'AUD', country_code: 'AU', ledger_on: true } }),
+  '/api/governance/country-setup': () => ({ country: 'AU', asked: {}, tax: { registered: true, input_credit: true } }),
+  '/api/books/health': () => Object.assign(books.health(), { currency: 'AUD', country: { country: { code: 'AU' } } }),
+  '/api/books/todo': () => [],
+  '/api/books/periods': () => books.periods([]),
+  '/api/books/accounts': () => ({ accounts: ACCOUNTS }),
+  '/api/books/dues': () => books.dues([]),
+  '/api/books/bank/answers': () => ({ answers: [] }),
+  '/api/books/bank/rules': (S) => ({ kept: true, rules: [{ side: 'out', key: 'CORNER PHONE', on: true, answer: { type: 'expense', class: '6150', paid_from: 'bank' } }], total: 1, page: 1, limit: 200, conditions_kept: true, ordered: true, conditions: S.written, posting: true })
+};
+const answer = (S) => (r) => {
+  const u = new URL(r.request().url()), p = u.pathname, write = r.request().method() !== 'GET';
+  if (write && p === '/api/books/bank/rules') {
+    (r.request().postDataJSON().conditions || []).forEach((change) => { S.sent.push(change); act(S, change); });
+    return J(r, 200, {});
+  }
+  if (write || !READS[p]) return J(r, 200, {});
+  return J(r, 200, READS[p](S));
+};
+const tidy = (words) => String(words || '').replace(/\s+/g, ' ').trim();
+const ROW = '[data-testid="bkrl-row"]', COPY = '[data-testid="bkrcp"]';
+
+const walk = async (w) => {
+  const { page, ctx, base } = w, S = { sent: [], written: fresh() };
+  await ctx.route('**/api/**', answer(S));
+  await ctx.addInitScript((s) => { try { localStorage.setItem('cb_sess', s); localStorage.setItem('cb_api_base', location.origin); } catch (_) {} }, JSON.stringify(Object.assign(JSON.parse(W.session('Fixture Owner', 'Fixture Shop')), { country: 'AU', currency: 'AUD' })));
+  await page.setViewportSize({ width: 1138, height: 800 });
+  page.on('dialog', (ask) => ask.accept().catch(() => {}));
+  const shot = (name) => page.screenshot({ path: 'e2e/shots/' + name + '.png', fullPage: true });
+  const rulesPage = async (view) => {
+    await page.goto(base + '/accounts.html#bankrules');
+    await page.reload();
+    await page.waitForSelector(ROW + ', [data-testid="bkp-row"]', { timeout: 20000 });
+    if (view) await page.evaluate((v) => bkrlPick('view', v), view);
+  };
+  const taxed = async () => { const id = await page.evaluate(() => (bkwTaxKinds(bkToday()).find((one) => one.rate > 0) || {}).id); S.written.forEach((one) => { one.answer.tax_kind = id; }); };
+  const reset = async () => { S.written = fresh(); S.sent = []; await rulesPage(); await taxed(); await rulesPage(); };
+  const row = (name) => page.locator(ROW).filter({ hasText: name }).first();
+  const copy = async (name) => { await row(name).locator('[data-testid="bkrcp-copy"]').click(); await page.waitForSelector(COPY, { timeout: 8000 }); };
+  const rename = async (name) => {
+    while (await page.locator(COPY + ' [data-testid="bkw-chip-out1"]').count()) await page.locator(COPY + ' [data-testid="bkw-chip-out1"]').first().click();
+    await page.fill(COPY + ' [data-testid="bkw-value1"]', name);
+    await page.locator(COPY + ' [data-testid="bkw-value1"]').press('Enter');
+  };
+  const save = async () => { await page.click('[data-testid="bkrcp-save"]'); await page.waitForTimeout(2600); };
+  const saves = () => S.sent.filter((one) => one.act === 'save');
+  const said = async () => tidy(await page.locator('body').innerText());
+
+  await page.goto(base + '/accounts.html#bankrules');
+  await w.step('S1', 'each rule says its steps: up to 200.00 posts, above it to 1,000.00 is suggested, above that is left', async () => {
+    await reset();
+    const west = tidy(await row('WESTGATE FUEL').innerText()), harbour = tidy(await row('HARBOUR INSURANCE').innerText()), toll = tidy(await row('NORTHSIDE TOLL').innerText());
+    await shot('list-ledger-1138');
+    return { ok: /up to \S*200\.00 above \S*200\.00, up to \S*1,000\.00 above \S*1,000\.00/.test(west) && /posts by itself suggests leaves it to you/.test(west) && /up to \S*200\.00 above \S*200\.00 /.test(harbour) && /posts by itself leaves it to you/.test(harbour) && /any amount/.test(toll) && /suggests/.test(toll), saw: JSON.stringify({ west, harbour, toll }) };
+  });
+  await w.step('C1', 'Copy opens the whole rule under it: its name, ledger and both steps', async () => {
+    await copy('WESTGATE FUEL');
+    const text = tidy(await page.locator(COPY).innerText()), limit = await page.inputValue(COPY + ' [data-testid="bkw-limit"]'), steps = await page.locator(COPY + ' [data-testid="bkw-step"] input:not([type=hidden])').first().inputValue();
+    const under = await page.evaluate(() => (document.querySelector('[data-testid="bkrcp"]').previousElementSibling || {}).innerText || '');
+    await shot('list-copy-1138');
+    return { ok: /WESTGATE FUEL/.test(text) && /200\.00/.test(limit) && /1,000\.00/.test(steps) && /WESTGATE FUEL/.test(under), saw: JSON.stringify({ limit, steps, under: tidy(under), text: text.slice(0, 300) }) };
+  });
+  await w.step('B7', 'saved with the same name it is refused in a sentence, nothing sent, the typing kept', async () => {
+    await save();
+    const text = await said(), open = await page.locator(COPY).count();
+    return { ok: saves().length === 0 && open === 1 && /You have this rule already|goes against/.test(text), saw: JSON.stringify({ sent: S.sent.length, open, found: (text.match(/You have this rule[^.]*\./) || [''])[0] }) };
+  });
+  await w.step('B6', 'only the name changed: a second rule with the same steps, directly under the old one', async () => {
+    await rename('EASTVALE FUEL');
+    await save();
+    const made = saves()[0] || {}, post = S.sent.filter((one) => one.act === 'post_on')[0] || {}, open = await page.locator(COPY).count();
+    const order = S.written.map((one) => [].concat(one.when.text[0].values || one.when.text[0].value)[0]);
+    return { ok: saves().length === 1 && made.id !== S.written[0].id && made.when.amount_to === 100000 && post.limit_minor === 20000 && open === 0 && /eastvale/i.test(order[1]), saw: JSON.stringify({ made, post, order, open }) };
+  });
+  await w.step('B3', 'an upper step of 100.00 under the posting 200.00 is not saved, and what was typed stays', async () => {
+    await reset();
+    await copy('WESTGATE FUEL');
+    await rename('WESTVALE FUEL');
+    const box = page.locator(COPY + ' [data-testid="bkw-step"] input:not([type=hidden])').first();
+    await box.fill('100.00');
+    await save();
+    const text = await said(), kept = await box.inputValue().catch(() => '');
+    return { ok: saves().length === 0 && /The next amount must be above \S*200\.00/.test(text) && /100\.00/.test(kept), saw: JSON.stringify({ sent: S.sent, kept }) };
+  });
+  await w.step('B5', 'the posting amount empty, 0, minus, letters or with three decimals is not saved, with a sentence', async () => {
+    const seen = [];
+    for (const typed of ['', '0', '-5', 'abc', '200.005']) {
+      await reset();
+      await copy('NORTHSIDE TOLL');
+      await rename('TOLL COPY');
+      await page.click(COPY + ' #dd_bkw_auto button');
+      await page.getByText('post it by itself, up to', { exact: true }).last().click();
+      await page.fill(COPY + ' [data-testid="bkw-limit"]', typed);
+      await save();
+      seen.push({ typed, saved: saves().length, limit: (S.sent.filter((one) => one.act === 'post_on')[0] || {}).limit_minor, open: await page.locator(COPY).count(), line: tidy(await page.locator('[data-testid="bkw-upline"]').innerText().catch(() => '')) });
+    }
+    return { ok: seen.every((one) => !one.saved && one.open === 1), saw: JSON.stringify(seen) };
+  });
+  await w.step('K', 'Esc shuts an untouched copy; a typed one is asked about first; Enter in an amount saves', async () => {
+    await reset();
+    await copy('WESTGATE FUEL');
+    await page.locator(COPY + ' [data-testid="bkw-limit"]').press('Escape');
+    const quiet = await page.locator(COPY).count();
+    await copy('WESTGATE FUEL');
+    await page.fill(COPY + ' [data-testid="bkw-limit"]', '150.00');
+    await page.locator(COPY + ' [data-testid="bkw-limit"]').press('Escape');
+    await page.waitForTimeout(500);
+    const asked = await page.locator('dialog[open]').count(), kept = await page.locator(COPY).count();
+    await rulesPage();
+    await copy('WESTGATE FUEL');
+    await rename('ENTER FUEL');
+    await page.locator(COPY + ' [data-testid="bkw-limit"]').press('Enter');
+    await page.waitForTimeout(2600);
+    return { ok: quiet === 0 && asked >= 1 && kept === 1 && saves().length === 1, saw: JSON.stringify({ quiet, asked, kept, saved: saves().length }) };
+  });
+  await w.step('B4', 'the upper step taken out in Change, saved: the rule keeps no upper amount and shows two steps', async () => {
+    await reset();
+    await row('WESTGATE FUEL').click();
+    await page.click('[data-testid="bkrl-change"]');
+    await page.waitForSelector('[data-testid="bkw-step"]', { timeout: 8000 });
+    await page.locator('[data-testid="bkw-step"] [data-testid^="bkw-remove"]').click();
+    const offered = await page.locator('[data-testid="bkw-step-add"]').count();
+    await page.click('[data-testid="bkw-save"]');
+    await page.waitForTimeout(2600);
+    await rulesPage();
+    const made = saves()[0] || {}, west = tidy(await row('WESTGATE FUEL').innerText());
+    return { ok: offered === 1 && saves().length === 1 && made.when.amount_to === undefined && /posts by itself suggests/.test(west) && !/leaves it to you/.test(west), saw: JSON.stringify({ offered, made, west }) };
+  });
+  await w.step('L', 'a learned answer says why it has no Change', async () => {
+    await reset();
+    await row('CORNER PHONE').click();
+    const why = tidy(await page.locator('[data-testid="bkrl-learned-why"]').innerText().catch(() => ''));
+    return { ok: /cannot be changed/.test(why), saw: why };
+  });
+  await w.step('V', 'By rule shows the same steps and copies the same way', async () => {
+    await reset();
+    await rulesPage('rule');
+    const west = tidy(await page.locator('[data-testid="bkp-row"]').filter({ hasText: /westgate/i }).first().innerText());
+    await page.locator('[data-testid="bkp-row"]').filter({ hasText: /westgate/i }).first().locator('[data-testid="bkrcp-copy"]').click();
+    const open = await page.locator(COPY).count();
+    await shot('list-rule-copy-1138');
+    await page.click('[data-testid="bkrcp-cancel"]');
+    await shot('list-rule-1138');
+    return { ok: /1,000\.00/.test(west) && /leaves it to you/.test(west) && open === 1 && (await page.locator(COPY).count()) === 0, saw: west };
+  });
+  await w.step('P', 'on a phone the list and the copy stand inside the screen', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await reset();
+    await shot('list-ledger-390');
+    const wide = () => page.evaluate(() => Array.from(document.querySelectorAll('#bk_body .bkrl td, #bk_body .bkrcp input, #bk_body .bkrcp button')).filter((one) => one.getBoundingClientRect().width && one.getBoundingClientRect().right > window.innerWidth + 1).length);
+    const list = await wide();
+    await copy('WESTGATE FUEL');
+    const open = await wide();
+    await shot('list-copy-390');
+    await page.setViewportSize({ width: 1138, height: 800 });
+    return { ok: list === 0 && open === 0, saw: JSON.stringify({ list, open }) };
+  });
+  if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
+};
+walk.opts = { viewport: { width: 1138, height: 800 } };
+W.run('bank-rules-list-1231', walk);
