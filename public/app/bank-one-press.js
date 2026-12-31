@@ -117,10 +117,11 @@ function bnoRuleCheckHtml(item) {
   const why = String(item.why || '').split(' — but ')[1] || CBBankPreview.NEEDS_WORDS.rule_check;
   return '<p class="bno-why" data-testid="bno-rule-check">' + bkbE(txf('Check this one: {why}. Post it if it is right.', { why })) + '</p>';
 }
-/** a question this page has no box for, by its name */
+/** a line this page cannot post yet: what is missing, and the way on from here */
 function bnoNoBoxWords(item) {
-  const q = CBBankPreview.NEEDS_WORDS[bnoStops(item).filter((code) => code !== 'needs_tick')[0]] || CBBankPreview.NEEDS_WORDS.needs_tick;
-  return txf('{q}. Answer this line on the old Bank page.', { q });
+  const missing = bnoStops(item).filter((code) => code !== 'needs_tick')[0];
+  if (!missing) return tx('Pick the ledger for this line again, then press Post.');
+  return txf('{q}. It stays in To post: enter it with + Entry in the Day book, and it is then matched here.', { q: CBBankPreview.NEEDS_WORDS[missing] || tx('One answer is missing') });
 }
 /** could a Yes post this line: all it asks beyond the press is the paper, which a rule's own posting does not ask either */
 const bnoNearCan = (item) => bnoCanPost(Object.assign({}, item, { needs: item.needs === 'tax_invoice' ? null : item.needs, blockers: (item.blockers || []).filter((code) => code !== 'tax_invoice') }));
