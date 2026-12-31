@@ -21,7 +21,7 @@
 
   function words(s) { return tx(s); }
   var LATER = 'The reversing draft waits in the list and is approved when the day comes. It is not posted by itself.';
-  function mine() { if (back.ref !== root.EN.ref) back = { ref: root.EN.ref, date: '', id: null, at: null }; return back; }
+  function mine() { if (back.ref !== root.ENTRY_SHEET.ref) back = { ref: root.ENTRY_SHEET.ref, date: '', id: null, at: null }; return back; }
 
   /** a stored line (amounts in minor units, or major text) as the form holds it */
   function formLine(line, currency) {
@@ -41,13 +41,13 @@
       sheet.tell(words('This journal names a customer, a supplier or a tax rate on a line, which this form cannot keep, so it is not opened here. Nothing was changed.'), true);
       return false;
     }
-    root.EN.v = Object.assign({}, root.EN.v, { narration: body.narration || '', date: body.date || root.EN.v.date });
+    root.ENTRY_SHEET.v = Object.assign({}, root.ENTRY_SHEET.v, { narration: body.narration || '', date: body.date || root.ENTRY_SHEET.v.date });
     var lines = (body.lines || []).map(function (line) { return formLine(line, currency); });
     while (lines.length < 2) lines.push({ code: '', side: lines.length && lines[0].side === 'dr' ? 'cr' : 'dr', amt: '' }); /* the empty line is the other side of the first */
-    if (body.clears_suspense) root.EN.clears = { ref: root.EN.ref, no: body.clears_suspense }; /* a kept journal that clears a Suspense item still does */
-    root.EN.lines = lines;
-    root.EN.pv = null;
-    root.EN.step = enSteps()[1];
+    if (body.clears_suspense) root.ENTRY_SHEET.clears = { ref: root.ENTRY_SHEET.ref, no: body.clears_suspense }; /* a kept journal that clears a Suspense item still does */
+    root.ENTRY_SHEET.lines = lines;
+    root.ENTRY_SHEET.pv = null;
+    root.ENTRY_SHEET.step = enSteps()[1];
     enPaint();
     return true;
   }
@@ -113,7 +113,7 @@
   /** the "Reverse on" date under the buttons of step 4; with a date, the one-press Save is put away: the two drafts go by Save as draft or Send for approval */
   function decorate(acts) {
     var save = acts.querySelector('[data-testid="en-save"]');
-    if (root.EN.step !== 4 || acts.querySelector('[data-testid="en-reverse-on"]')) return;
+    if (root.ENTRY_SHEET.step !== 4 || acts.querySelector('[data-testid="en-reverse-on"]')) return;
     var box = document.createElement('label');
     box.className = 'en-f';
     box.style.cssText = 'order:-2;flex:1 0 100%;margin:0';
@@ -157,9 +157,9 @@
 
   /* the paper chosen before posting: held for this sheet, sent through the Day book's own door once the entry is in the books */
   var chosen = { ref: null, file: null };
-  function taken() { return chosen.ref === root.EN.ref ? chosen.file : null; }
+  function taken() { return chosen.ref === root.ENTRY_SHEET.ref ? chosen.file : null; }
   function choose(input) {
-    chosen = { ref: root.EN.ref, file: (input.files && input.files[0]) || null };
+    chosen = { ref: root.ENTRY_SHEET.ref, file: (input.files && input.files[0]) || null };
     enPaint();
   }
   function chooser() {

@@ -1,7 +1,7 @@
 /* app/cap-entry-lines.js — ＋ ENTRY, the JOURNAL LINES capability: the journal's own lines (the accountant's door): ledger · Debit · Credit, add and remove a line. Split out of cap-entry.js, code moved verbatim; the server says whether the lines balance, nothing is added up here.
  * OWNS      enLinesHTML (Account · Debit · Credit, and by how much one side is short) · enSideBox · enShortText · enLine · enLineAdd · enLineDel · enBankNew (a bank account added from the entry)
  * CALLED BY public/accounts.html and public/finance.html (script tag, before cap-entry.js); cap-entry.js (enFormHTML, the journal step) calls it at run time; its functions are global
- * FLOW      the Journal step → enLinesHTML → enLine / enLineAdd / enLineDel (EN.lines) → enPaint (cap-entry.js) → the server's preview says whether it balances
+ * FLOW      the Journal step → enLinesHTML → enLine / enLineAdd / enLineDel (ENTRY_SHEET.lines) → enPaint (cap-entry.js) → the server's preview says whether it balances
  * CARD      16-finance/cb-finance
  * ID        SCR022
  * OWNER     cb-accounting
@@ -11,7 +11,7 @@
 /* ── the journal's own lines (the CA's door): account · debit · credit. The server says whether they balance. ── */
 /** a description on each line: drawn where the server says it keeps one (line_note on the journal event), or a line already carries one */
 function enNoted() {
-  return !!(EN.ev && EN.ev.line_note === true) || EN.lines.some(function (line) { return !!line.note; });
+  return !!(ENTRY_SHEET.ev && ENTRY_SHEET.ev.line_note === true) || ENTRY_SHEET.lines.some(function (line) { return !!line.note; });
 }
 /** the narrow description box on a line's own row, or its empty cell under a heading or a total */
 function enNoteCell(item, index) {
@@ -27,7 +27,7 @@ function enLinesHTML() {
     esc(tx('Lines')) +
     '</div>' +
     '<div class="' + row + ' en-head" aria-hidden="true"><span>' + esc(tx('Account')) + '</span>' + (enNoted() ? '<span class="en-note">' + esc(tx('Description')) + '</span>' : '') + '<span>' + esc(tx('Debit')) + '</span><span>' + esc(tx('Credit')) + '</span><span></span></div>' +
-    EN.lines
+    ENTRY_SHEET.lines
       .map(function (item, index) {
         return (
           '<div class="' + row + '" data-testid="en-line-' +
@@ -47,7 +47,7 @@ function enLinesHTML() {
           '" onclick="enLineDel(' +
           index +
           ')"' +
-          (EN.lines.length <= 2 ? ' disabled' : '') +
+          (ENTRY_SHEET.lines.length <= 2 ? ' disabled' : '') +
           '>✕</button></div>'
         );
       })
@@ -66,7 +66,7 @@ function enSideBox(item, index, side) {
 }
 /** one side's total of what is typed, in minor units */
 function enSideMinor(want, currency) {
-  return CBUiMoney.sumMinor(EN.lines.filter(function (line) { return line.side === want && line.amt; }).map(function (line) { return bkMoneyMinor(line.amt); }), currency);
+  return CBUiMoney.sumMinor(ENTRY_SHEET.lines.filter(function (line) { return line.side === want && line.amt; }).map(function (line) { return bkMoneyMinor(line.amt); }), currency);
 }
 /** the total under a column, as words; '' when it cannot be read */
 function enTotalText(side) {
@@ -88,7 +88,7 @@ function enShortText() {
 }
 /** k: 'code', 'note', 'side', 'amt', or 'dr' / 'cr' = what is typed in that box: it sets the side and the amount, and empties the other box */
 function enLine(i, k, value) {
-  var line = EN.lines[i];
+  var line = ENTRY_SHEET.lines[i];
   if (k === 'dr' || k === 'cr') {
     if (!value && line.side !== k) return;
     line.side = k;
@@ -96,19 +96,19 @@ function enLine(i, k, value) {
     var other = document.getElementById('en-line-' + (k === 'dr' ? 'cr' : 'dr') + '-' + i);
     if (value && other) other.value = '';
   } else line[k] = value;
-  EN.pv = null;
+  ENTRY_SHEET.pv = null;
   var short = document.getElementById('en_short');
   if (short) short.textContent = enShortText();
   ['dr', 'cr'].forEach(function (side) { var total = document.getElementById('en_total_' + side); if (total) total.textContent = enTotalText(side); });
   var node = document.getElementById('en_next');
-  if (node) node.disabled = !enStepReady(EN.step);
+  if (node) node.disabled = !enStepReady(ENTRY_SHEET.step);
 }
 function enLineAdd() {
-  EN.lines.push({ code: '', side: 'dr', amt: '' });
+  ENTRY_SHEET.lines.push({ code: '', side: 'dr', amt: '' });
   enPaint();
 }
 function enLineDel(i) {
-  if (EN.lines.length > 2) EN.lines.splice(i, 1);
+  if (ENTRY_SHEET.lines.length > 2) ENTRY_SHEET.lines.splice(i, 1);
   enPaint();
 }
 /** the one sentence for a chart of accounts that was not read */
@@ -120,9 +120,9 @@ function enBankNew(k) {
   if (typeof bankNewOpen === 'function') bankNewOpen(async function (code) {
     try {
       var again = await api('booksAccounts', { fresh: true });
-      EN.accounts = (again && again.accounts) || EN.accounts;
-      EN.v[k] = code;
-      EN.pv = null;
+      ENTRY_SHEET.accounts = (again && again.accounts) || ENTRY_SHEET.accounts;
+      ENTRY_SHEET.v[k] = code;
+      ENTRY_SHEET.pv = null;
     } catch (failure) {
       toast(cbRefusalSaid(failure, enAccountsUnread()));
     }

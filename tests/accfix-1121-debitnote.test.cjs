@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const src = fs.readFileSync(path.join(__dirname, '..', 'public/app/cap-entry.js'), 'utf8');
 const grab = (head, end) => { const i = src.indexOf(head); assert.ok(i >= 0, head); return src.slice(i, src.indexOf(end, i)); };
 const ctx = {
-  tx: (s) => s, txf: (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]), EN: { bills: { P1: [{ against_ref: 'ref-1', bill_no: 'INV-7', open_minor: 3403050 }] }, picks: {} },
+  tx: (s) => s, txf: (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]), ENTRY_SHEET: { bills: { P1: [{ against_ref: 'ref-1', bill_no: 'INV-7', open_minor: 3403050 }] }, picks: {} },
   BK: {}, EN_MODE: {}, bkBillNo: (n, r) => n || r, bkMoney: (m) => 'A$' + (m / 100).toFixed(2), bkCur: () => 'AUD'
 };
 vm.createContext(ctx);

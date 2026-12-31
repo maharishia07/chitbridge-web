@@ -35,7 +35,7 @@ function form(search, answers) {
   const acts = { style: {}, querySelector: () => null, querySelectorAll: () => [], appendChild() {} };
   const root = {
     URLSearchParams, location: { search }, EP: {},
-    EN: { ev: { kind: 'journal' }, v: { date: '2026-12-28', narration: '' }, lines: [{ code: '', side: 'dr', amt: '' }, { code: '', side: 'cr', amt: '' }], step: 2, ref: 'r1' },
+    ENTRY_SHEET: { ev: { kind: 'journal' }, v: { date: '2026-12-28', narration: '' }, lines: [{ code: '', side: 'dr', amt: '' }, { code: '', side: 'cr', amt: '' }], step: 2, ref: 'r1' },
     tx: (text) => text, enActs: () => {}, enSteps: () => [1, 2, 3, 4], enPaint: () => {}, enCanSave: () => true,
     bkMoneyMinor: (text) => Math.round(Number(text) * 100), bkMinorText: (minor) => (minor / 100).toFixed(2),
     bkOnce: (key, button, run) => run(), bkWhy: (failure, fallback) => failure.message || fallback,
@@ -55,7 +55,7 @@ const draft = (lines) => ({ drafts: [{ draft_id: 'd1', updated_at: 'T1', currenc
 
   const party = form('?draft=d1', (name) => (name === 'booksDrafts' ? draft([{ code: '1300', dr_minor: 30000, party: 'p' }, { code: '4000', cr_minor: 30000 }]) : {}));
   party.root.enActs(); await settle(); await settle();
-  ok(party.root.EN.lines[0].code === '' && /not opened here/.test(party.said.textContent), 'a line that names a party: the journal is not opened in this form, and why is said');
+  ok(party.root.ENTRY_SHEET.lines[0].code === '' && /not opened here/.test(party.said.textContent), 'a line that names a party: the journal is not opened in this form, and why is said');
 
   const stale = form('?draft=d1', (name) => {
     if (name === 'booksDrafts') return draft([{ code: '6020', dr_minor: 30000 }, { code: '2100', cr_minor: 30000 }]);
@@ -63,27 +63,27 @@ const draft = (lines) => ({ drafts: [{ draft_id: 'd1', updated_at: 'T1', currenc
     return {};
   });
   stale.root.enActs(); await settle(); await settle();
-  ok(stale.root.EN.lines[0].amt === '300.00', 'the kept draft fills the form');
-  stale.root.EN.lines[0].amt = '310.00';
-  stale.root.EN.lines[1].amt = '310.00';
+  ok(stale.root.ENTRY_SHEET.lines[0].amt === '300.00', 'the kept draft fills the form');
+  stale.root.ENTRY_SHEET.lines[0].amt = '310.00';
+  stale.root.ENTRY_SHEET.lines[1].amt = '310.00';
   stale.root.enActs();
   await stale.buttons['en-draft'].onclick(); await settle(); await settle();
   const sent = stale.calls.filter((call) => call.name === 'booksDraftSave')[0];
   ok(sent && sent.sent.body.updated_at === 'T1' && sent.sent.params.id === 'd1', 'Save writes the same draft with the moment it was read at');
   ok(/Somebody else saved/.test(stale.said.textContent) && stale.said.attrs['data-tone'] === 'error', 'the refusal stands in the server\'s words');
-  ok(stale.root.EN.lines[0].amt === '310.00' && stale.root.EN.lines[1].amt === '310.00', 'what was typed stays');
+  ok(stale.root.ENTRY_SHEET.lines[0].amt === '310.00' && stale.root.ENTRY_SHEET.lines[1].amt === '310.00', 'what was typed stays');
   ok(!stale.calls.some((call) => call.name === 'booksDraftNew' || call.name === 'booksDraftSend'), 'no second draft is made and nothing is sent');
   stale.said.textContent = '';
   stale.root.enActs(); /* the preview arrives after the answer and draws the buttons again */
   ok(/Somebody else saved/.test(stale.said.textContent), 'the buttons drawn again: the refusal is still said');
   stale.said.textContent = '';
-  stale.root.EN.lines[0].amt = '320.00';
+  stale.root.ENTRY_SHEET.lines[0].amt = '320.00';
   stale.root.enActs();
   ok(stale.said.textContent === '', 'other lines typed: nothing old is said about them');
 
   let kept = null;
   const both = form('', (name, call) => { if (name === 'booksDraftNew' && !kept) { kept = call.body; return { draft_id: 'd2', updated_at: 'T1' }; } return { draft_id: 'd3', updated_at: 'T2' }; });
-  both.root.EN.step = 4;
+  both.root.ENTRY_SHEET.step = 4;
   both.root.CBJournalMore.decorate({ querySelector: () => null, appendChild() {} });
   const date = both.buttons['en-reverse-on'];
   date.value = '2027-01-01'; date.onchange();

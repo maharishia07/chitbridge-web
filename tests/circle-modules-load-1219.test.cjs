@@ -247,14 +247,14 @@ const money = (minor) => (minor / 100).toFixed(2);
     assert.strictEqual(b.get('bkPayPatternOne')(null), '');
   });
   await say('cap-entry-lines: one row per line with its side selected, Remove disabled at two lines, add and delete keep at least two', () => {
-    const EN = { lines: [{ code: '1000', side: 'dr', amt: 5 }, { code: '4000', side: 'cr', amt: null }], step: 1 };
-    const b = load('cap-entry-lines', { EN, enLedgerSelect: (id, code) => '<sel ' + id + '=' + code + '>', bkMoneyInput: (o) => '<in ' + o.id + '=' + o.text + '>', enPaint() {}, enStepReady: () => true, document: { getElementById: () => ({}) } });
+    const ENTRY_SHEET = { lines: [{ code: '1000', side: 'dr', amt: 5 }, { code: '4000', side: 'cr', amt: null }], step: 1 };
+    const b = load('cap-entry-lines', { ENTRY_SHEET, enLedgerSelect: (id, code) => '<sel ' + id + '=' + code + '>', bkMoneyInput: (o) => '<in ' + o.id + '=' + o.text + '>', enPaint() {}, enStepReady: () => true, document: { getElementById: () => ({}) } });
     const html = b.get('enLinesHTML')();
     assert.ok(html.includes('<sel en_lc0=1000>') && html.includes('<in en-line-dr-0=5>') && html.includes('<in en-line-cr-1=>') && html.includes('en-line-del-0') && html.includes('disabled'));
-    b.get('enLineAdd')(); assert.strictEqual(EN.lines.length, 3);
-    b.get('enLineDel')(0); assert.strictEqual(EN.lines.length, 2);
-    b.get('enLineDel')(0); assert.strictEqual(EN.lines.length, 2);
-    b.get('enLine')(1, 'side', 'dr'); assert.strictEqual(EN.lines[1].side, 'dr');
+    b.get('enLineAdd')(); assert.strictEqual(ENTRY_SHEET.lines.length, 3);
+    b.get('enLineDel')(0); assert.strictEqual(ENTRY_SHEET.lines.length, 2);
+    b.get('enLineDel')(0); assert.strictEqual(ENTRY_SHEET.lines.length, 2);
+    b.get('enLine')(1, 'side', 'dr'); assert.strictEqual(ENTRY_SHEET.lines[1].side, 'dr');
   });
   await say('cap-finance-terms-undo: only the newest change of an undoable field gets an Undo; an old value is read back as the field\'s own type', () => {
     const b = load('cap-finance-terms-undo', { CBAction: { run() {} }, ftSay() {}, ftLoad: () => Promise.resolve() });

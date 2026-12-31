@@ -168,7 +168,7 @@ async function route(S, r) {
   /* ALL the questions of a kind are on one screen (app/place-newentry.js, on by default); the server's lines come under them once all are answered. A typed answer is taken when the box is left */
   const typed = async (el, v) => { await el.fill(v); await el.blur(); };
   /* the server has answered the newest question asked of it */
-  const settled = (p) => p.waitForFunction(() => !!(window.EN && window.EN.pv && !window.EN.pvBusy));
+  const settled = (p) => p.waitForFunction(() => !!(window.ENTRY_SHEET && window.ENTRY_SHEET.pv && !window.ENTRY_SHEET.pvBusy));
   const saveOn = (p) => p.waitForSelector('[data-testid="en-save"]:not([disabled])');
   const stray = async (p) => !/\[object|undefined|NaN/.test(await p.evaluate(() => document.getElementById('en_body').innerText));
   /* "+ Entry" opens the journal's two lines at once; every other kind is in the dropdown on the title line. The tiles stand only for a sheet opened with values and no kind */
@@ -313,7 +313,7 @@ async function route(S, r) {
     const S = standIn(); const { ctx, p } = await open(S);
     let go = null;
     const hold = () => { S.hold = new Promise((z) => { go = () => { S.hold = null; z(); }; }); };
-    const landed = () => p.evaluate(() => window.EN.q);   /* every question asked so far has been answered */
+    const landed = () => p.evaluate(() => window.ENTRY_SHEET.q);   /* every question asked so far has been answered */
     const off = async () => await t(p, 'en-save').isDisabled() && await p.locator('[data-testid^="en-pline-"]').count() === 0;
     await t(p, 'db-add').click(); await choose(p, 'expense'); await t(p, 'enx').waitFor();
     await t(p, 'en-f-class').selectOption('rent'); await typed(t(p, 'en-f-amount'), '1500');

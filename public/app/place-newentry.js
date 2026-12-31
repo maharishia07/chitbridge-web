@@ -39,11 +39,11 @@
   }
   /** this layout serves the kind: a written journal always, any other kind for a caller it serves while the word is on */
   function ours() {
-    return root.EN.ev.kind === 'journal' || (framed && (typeof placeOn !== 'function' || placeOn('newentry')));
+    return root.ENTRY_SHEET.ev.kind === 'journal' || (framed && (typeof placeOn !== 'function' || placeOn('newentry')));
   }
   /** a kind is chosen and the sheet is on its questions (not saved, refused or still reading) */
   function onQuestions() {
-    return !!root.EN.ev && ours() && !root.EN.saved && !root.EN.denied && !root.EN.err && !!root.EN.events;
+    return !!root.ENTRY_SHEET.ev && ours() && !root.ENTRY_SHEET.saved && !root.ENTRY_SHEET.denied && !root.ENTRY_SHEET.err && !!root.ENTRY_SHEET.events;
   }
   function answered() {
     return [1, 2, 3, 4].every(function (step) { return enStepReady(step); });
@@ -52,17 +52,17 @@
   function answerPaint() {
     var box = document.getElementById('enx_answer');
     if (!box) return;
-    if (!fresh) root.EN.pv = null; /* an answer that lands after the form changed is not shown, and Save stays off */
-    box.innerHTML = root.EN.pv || root.EN.pvBusy ? enPreviewHTML() : '<div class="en-why" data-testid="enx-wait">' + esc(waitWords()) + '</div>';
+    if (!fresh) root.ENTRY_SHEET.pv = null; /* an answer that lands after the form changed is not shown, and Save stays off */
+    box.innerHTML = root.ENTRY_SHEET.pv || root.ENTRY_SHEET.pvBusy ? enPreviewHTML() : '<div class="en-why" data-testid="enx-wait">' + esc(waitWords()) + '</div>';
     /* the refusal under the date box was about the date it was asked for: once the whole entry has been asked, the answer below speaks */
     var under = document.getElementById('en_dateref');
-    if (under && (root.EN.pv || root.EN.pvBusy)) under.innerHTML = '';
+    if (under && (root.ENTRY_SHEET.pv || root.ENTRY_SHEET.pvBusy)) under.innerHTML = '';
     enActs();
   }
   /** why nothing is checked yet and Save is off: a journal says what it still lacks */
   function waitWords() {
-    if (root.EN.ev.kind !== 'journal') return tx('Answer the questions to see what goes into the books.');
-    return journalWaits(String((root.EN.v || {}).narration || '').trim(), root.EN.lines || []);
+    if (root.ENTRY_SHEET.ev.kind !== 'journal') return tx('Answer the questions to see what goes into the books.');
+    return journalWaits(String((root.ENTRY_SHEET.v || {}).narration || '').trim(), root.ENTRY_SHEET.lines || []);
   }
   /** nothing on an empty form; then what the two lines and the note still lack */
   function journalWaits(note, lines) {
@@ -75,7 +75,7 @@
   function questionsPaint(body) {
     enPaintTitle();
     document.getElementById('en_dots').innerHTML = '';
-    root.EN.step = 4;
+    root.ENTRY_SHEET.step = 4;
     body.innerHTML = '<div class="enx" data-testid="enx"><div class="enx-ask">' + (typeof enJournalHTML === 'function' ? enJournalHTML : String)([2, 3].map(function (step) { return enFields(step).map(enFieldHTML).join(''); }).join('')) +
       '</div><div class="enx-answer" id="enx_answer" aria-live="polite"></div></div>';
     body.onchange = askAgain;
@@ -89,11 +89,11 @@
     if (answered()) return enPreview();
     drop();
   }
-  /** what was asked no longer fits the form. EN.seq is left alone: the date box's own check may be out, and it must still land */
+  /** what was asked no longer fits the form. ENTRY_SHEET.seq is left alone: the date box's own check may be out, and it must still land */
   function drop() {
     fresh = false;
-    root.EN.pv = null;
-    root.EN.pvBusy = false;
+    root.ENTRY_SHEET.pv = null;
+    root.ENTRY_SHEET.pvBusy = false;
     answerPaint();
   }
   /** a box is being typed in: the older lines go at once, and the server is asked again after a short pause */
@@ -113,7 +113,7 @@
   }
   /** a box left as it was found sends no change: ask again for the lines that typing took away */
   function left() {
-    if (onQuestions() && !fresh && !root.EN.pvBusy && answered()) enPreview();
+    if (onQuestions() && !fresh && !root.ENTRY_SHEET.pvBusy && answered()) enPreview();
   }
   root.enPreview = function () {
     fresh = true;
@@ -129,7 +129,7 @@
   };
   /** nothing chosen: the two lines stand at once (a seat the server refuses keeps its refusal) */
   function journalFirst() {
-    if (root.EN.events && !root.EN.ev && !root.EN.denied && !root.EN.err) choose('journal');
+    if (root.ENTRY_SHEET.events && !root.ENTRY_SHEET.ev && !root.ENTRY_SHEET.denied && !root.ENTRY_SHEET.err) choose('journal');
   }
   function choose(id) {
     root.enPick(id);
@@ -137,8 +137,8 @@
   }
   /** what the chosen kind's form holds (a journal's lines stay in EN after another kind is chosen, so they count for a journal only) */
   function held() {
-    var ev = root.EN.ev;
-    return ev ? JSON.stringify([root.EN.v, ev.kind === 'journal' ? root.EN.lines : [], root.EN.items, !!root.EN.photo]) : '';
+    var ev = root.ENTRY_SHEET.ev;
+    return ev ? JSON.stringify([root.ENTRY_SHEET.v, ev.kind === 'journal' ? root.ENTRY_SHEET.lines : [], root.ENTRY_SHEET.items, !!root.ENTRY_SHEET.photo]) : '';
   }
   /** another kind from the dropdown: something typed is asked about before it goes */
   function change(key, id) {
@@ -167,8 +167,8 @@
       close.parentNode.insertBefore(box, close);
       root.CBTopRow.bind(box, { pick: change, remove: function () {} });
     }
-    var show = direct && !!root.EN.ev && !root.EN.saved && !root.EN.denied && !root.EN.err;
-    box.innerHTML = show ? root.CBTopRow.html({ testid: 'enx-kind-row', menus: [{ key: 'enx_kind', label: tx('Kind'), value: root.EN.ev.id, options: kinds(), testid: 'enx-kind', plain: true }] }) : '';
+    var show = direct && !!root.ENTRY_SHEET.ev && !root.ENTRY_SHEET.saved && !root.ENTRY_SHEET.denied && !root.ENTRY_SHEET.err;
+    box.innerHTML = show ? root.CBTopRow.html({ testid: 'enx-kind-row', menus: [{ key: 'enx_kind', label: tx('Kind'), value: root.ENTRY_SHEET.ev.id, options: kinds(), testid: 'enx-kind', plain: true }] }) : '';
   }
   if (typeof title === 'function') root.enPaintTitle = function () {
     title();
@@ -186,7 +186,7 @@
   }
   /** "+ Entry" opened the two lines: there is nothing behind them, so no Back (the cross closes, and asks when something is typed) */
   function noBackOnTheLines() {
-    if (!direct || !root.EN.ev || root.EN.ev.kind !== 'journal') return;
+    if (!direct || !root.ENTRY_SHEET.ev || root.ENTRY_SHEET.ev.kind !== 'journal') return;
     var button = document.querySelector && document.querySelector('#en_acts [data-testid="en-back"]');
     if (button) button.remove();
   }
@@ -217,16 +217,16 @@
   };
   /* after another kind was chosen from the dropdown, Back returns to the two lines; a stepped form steps back to its first step before that */
   function cameFromTheLines() {
-    if (!direct || !root.EN.ev || root.EN.ev.kind === 'journal' || root.EN.saved) return false;
-    return onQuestions() || root.EN.step === enSteps()[1];
+    if (!direct || !root.ENTRY_SHEET.ev || root.ENTRY_SHEET.ev.kind === 'journal' || root.ENTRY_SHEET.saved) return false;
+    return onQuestions() || root.ENTRY_SHEET.step === enSteps()[1];
   }
   /* Back from the questions of a sheet opened another way goes to "What happened?": there are no steps between */
   root.enBack = function () {
     if (cameFromTheLines()) return change('', 'journal');
     if (!onQuestions()) return back();
-    root.EN.ev = null;
-    root.EN.step = 1;
-    root.EN.pv = null;
+    root.ENTRY_SHEET.ev = null;
+    root.ENTRY_SHEET.step = 1;
+    root.ENTRY_SHEET.pv = null;
     paint();
   };
 })(window);
