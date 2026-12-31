@@ -65,6 +65,9 @@ check(refused(() => command({ face: '❐', says: 'Copy the rule', verb: 'ADD' })
 const dropped = () => command({ face: '×', says: 'Remove word fuel', verb: 'CLOSE', cls: 'bkw-chip-x' });
 check(!refused(dropped) && dropped().includes('>×</button>') && !refused(() => command({ face: '✕', says: 'Remove box 2', verb: 'CLOSE' })), 'a cross that dismisses is close, said by its verb');
 check(refused(() => command({ face: '★', says: 'Keep', verb: 'CLOSE' })), 'close draws a cross, nothing else');
+/* a word of the person's own data may have no letter or digit (a rule that looks for "***"): it is in the name, and it is not a symbol */
+check(!refused(() => command({ face: '***', says: 'Change ***' })) && !refused(() => command({ face: '&', says: 'Change &' })), 'a data word of punctuation is still their word');
+check(refused(() => command({ face: '‹', says: 'Back' })) && refused(() => command({ face: '★', says: 'Keep ★' })), 'a glyph is not made a word by naming it');
 const word = command({ face: 'ACME <1>', says: 'Change ACME <1>', cls: 'bkw-chip-word' });
 check(word.includes('>ACME &lt;1&gt;</button>') && word.includes('aria-label="Change ACME &lt;1&gt;"') && !word.includes('title='), 'a data word is escaped, named, with no hover text');
 same(command({ lead: '＋', leadClass: 'ic', label: 'Sale', cls: 'en-tile', verb: 'CHOOSE' }),
