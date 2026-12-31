@@ -9,7 +9,8 @@
 const path = require('path'), fs = require('fs'), vm = require('vm'), assert = require('assert');
 const file = path.join(__dirname, '..', 'public', 'app', 'cap-bank-rules-post.js');
 vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
-globalThis.tx = (text) => text;
+require('./lib/rules-buttons.cjs')();
+globalThis.tx =(text) => text;
 globalThis.esc = (text) => String(text);
 globalThis.bkDate = (day) => day;
 globalThis.bkMoney = (minor) => 'A$' + (minor / 100).toFixed(2);
