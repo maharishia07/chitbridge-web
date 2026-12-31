@@ -7,9 +7,10 @@
  *
  * PROPERTIES  surface: 'own' + cls  the module's own look (only where no surface fits; counted apart, not as done)
  *             code                  the screen's register code (BKS029-B02) stays on the button
- *             face + says           a word of the person's own data is seen, says is the name read; command only, never a commit. A glyph only for a drag handle (MOVE)
- *                                   or a switch: an icon alone is close, search, add, menu, back, edit or help (DECISIONS 10 Nov; cb-ux-locale 31 Dec), and a ✕ that
- *                                   dismisses a chip or an unsaved row is close with display "icon" and says (what it takes away)
+ *             face + says           a word of the person's own data is seen, says is the name read; command only, never a commit
+ * GLYPH ALONE  an icon alone is close, search, add, menu, back, edit, help or copy (DECISIONS 10 Nov; copy since 31 Dec, Athi: "instead of copy, show the icon, so it
+ *             would be simpler"). Here: copy (repeat this whole line) is the face ⧉, that one drawing; a ✕ or × that dismisses a chip or an unsaved row is verb CLOSE
+ *             (or ui.action close with display "icon" and says); a drag handle is verb MOVE; a switch has no face. Every one has its spoken name. Anything else is refused.
  *             lead + leadClass      a decorative glyph before the words
  *             pressed · switched · unshown   aria-pressed · role=switch with aria-checked · the hidden attribute
  * OWNS        the handling of those properties and their refusals; the drawing, the press and every other rule stay in ui.js, ui-field.js and ui-select.js.
@@ -28,6 +29,8 @@
   var TAG = /^<(button|a) ((?:[^">]|"[^"]*")*)>/;
   var SCREEN_CODE = /^[A-Z]{3}\d{3}(?:-U\d{2,3})?-[A-Z]\d{2,3}$/;
   var WORDS = /[\p{L}\p{N}]/u;
+  var COPY = '⧉'; /* the one drawing of copy, on the icon list */
+  var CROSSES = ['✕', '×'];
 
   function refuse(reason, control) {
     throw new Error((control || 'ui.action') + ': ' + reason);
@@ -50,11 +53,12 @@
     if (WORDS.test(options.face) && says.indexOf(options.face) < 0) refuse(name + ': the words seen must be in says');
     checkGlyph(name, options);
   }
-  /** a face with no letter or digit is a glyph: only the drag handle and the switch may be one (an icon alone belongs to the fixed actions) */
+  /** a face with no letter or digit is a glyph: only the icons of GLYPH ALONE above may stand as one */
   function checkGlyph(name, options) {
     if (WORDS.test(options.face) || options.switched !== undefined) return;
     if (!String(options.face).trim()) refuse(name + ': an empty face is for a switch only');
-    if (options.verb !== 'MOVE') refuse(name + ': an icon alone is close, search, add, menu, back, edit or help: use that action with display "icon"');
+    var dismisses = options.verb === 'CLOSE' && CROSSES.indexOf(options.face) >= 0;
+    if (options.face !== COPY && options.verb !== 'MOVE' && !dismisses) refuse(name + ': an icon alone is close, search, add, menu, back, edit, help or copy: use that action with display "icon"');
   }
   /** what ui.js is asked to draw: the caller's options without the shapes; "list" stands in for "own", its class is replaced below */
   function asked(options) {
