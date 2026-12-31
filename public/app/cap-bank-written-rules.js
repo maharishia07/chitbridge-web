@@ -225,7 +225,7 @@ function bkwRemove(at) {
 }
 /** the conditions the form opens with: a kept rule's own, else the line's words and its amount as the most the rule takes */
 function bkwStartConds(line, kept) {
-  const ends = kept && kept.posts && kept.when.amount_to === kept.posts.limit_minor; /* the rule takes nothing above what it posts */
+  const ends = kept && kept.posts && kept.when.amount_to === kept.posts.limit_minor; /* the rule takes nothing above what it posts · sum-ok: two kept limits compared, no figure worked out */
   if (kept) return bkwCondsOf(kept.when).map((cond) => (cond.what === 'amount' && cond.how === 'to' ? Object.assign(cond, { step: true, stop: !!ends }) : cond));
   const stmt = line.stmt || {},
     words = String(CBBankRecon.keyOf(stmt.narration || '', null) || '').toLowerCase(),
