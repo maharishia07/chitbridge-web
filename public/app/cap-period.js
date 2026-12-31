@@ -209,7 +209,7 @@ async function peAssetsList() {
     const refusal = peWhy(problem, tx('Could not be read'));
     host.innerHTML = '<div class="' + (refusal.calm ? 'pe-calm' : 'pe-bad') + '" data-testid="pe-refused">' + (refusal.calm ? '⏳ ' : '') + esc(refusal.text) + '</div>'; return;
   }
-  periodState.assets = (assetsAnswer && assetsAnswer.assets) || [];
+  peKeepAssets(assetsAnswer);
   const list = (assetsAnswer && assetsAnswer.net_block) || [];
   CBList.reset && CBList.reset('assets');
   CBList.mount(host, {
@@ -222,7 +222,7 @@ async function peAssetsList() {
     defaultCols: 'top3', columns: peAssetColumns(),
     search: (a) => [a.name, a.asset_class, PE_CLASS_WORD[a.asset_class]].join(' '),
     sorts: peAssetSorts(),
-    actions: peAssetActions(),
+    actions: peAssetActions(), next: peAssetOpened,
     empty: { title: tx('No assets yet') }
   });
 }
@@ -291,43 +291,6 @@ async function peAssetSave(btn) {
       peAssetsList();
     } catch (e) {
       peBad('pa_fout', e);
-    }
-  });
-}
-/** the sell-asset form for one asset */
-function peSellForm(id) {
-  periodState.ref['sell' + id] = periodState.ref['sell' + id] || bkRef();
-  const asset = (periodState.assets || []).filter((x) => x.asset_id === id)[0] || {};
-  peEl('pa_form').innerHTML =
-    '<div class="pe-card" data-testid="pa-sell-form"><div class="pe-sub">' +
-    esc(asset.name || '') +
-    '</div><div class="pe-form">' +
-    peField('pd_date', 'Sold or scrapped on', peInput('pd_date', peYmd(new Date()), '', 'date')) +
-    peField('pd_get', 'What it fetched (empty if scrapped)', peAmt('pd_get', '', tx('Leave empty if scrapped'))) +
-    peField('pd_into', 'Money came into', peSel('pd_into', peModeList(), 'bank')) +
-    '</div><div class="supacts">' +
-    peBtn('pd-save', 'Save', "peSellSave(this,'" + escJs(id) + "')", undefined, 'POST /assets/:id/dispose') +
-    peBtn('pd-cancel', 'Cancel', "peEl('pa_form').innerHTML=''", '', '-') +
-    '</div><div id="pd_out" class="pe-slot"></div></div>';
-  peEl('pa_form').scrollIntoView && peEl('pa_form').scrollIntoView({ block: 'nearest' });
-}
-/** save the sale of one asset */
-async function peSellSave(btn, id) {
-  const body = { date: peVal('pd_date'), into: peVal('pd_into'), client_ref: periodState.ref['sell' + id] };
-  if (peVal('pd_get')) {
-    const minorAmount = bkMoneyMinor(peVal('pd_get'));
-    if (isNaN(minorAmount)) return peBad('pd_out', tx('What it fetched must be an amount.'));
-    body.proceeds_minor = minorAmount;
-  }
-  await bkOnce('pe-sell-' + id, btn, async () => {
-    try {
-      const reply = await api('perAssetSell', { params: { id }, body });
-      periodState.ref['sell' + id] = null;
-      peEl('pa_form').innerHTML = '';
-      peOk('pa_out', esc(txf('Saved · {no}', { no: (reply && reply.entry_no) || '' })));
-      peAssetsList();
-    } catch (e) {
-      peBad('pd_out', e);
     }
   });
 }
@@ -891,7 +854,7 @@ function peReturnTotalsHTML(returnAnswer) {
     '</span>' + peToPayPartsHTML(returnAnswer) + peBasDueChipHTML(returnAnswer) +
     peReturnRisk(returnAnswer) +
     '</div>' +
-    peReturnWaitingBand(returnAnswer) + peReturnClaimBand(returnAnswer) +
+    peReturnEmptyBand(returnAnswer) + peReturnWaitingBand(returnAnswer) + peReturnClaimBand(returnAnswer) +
     peReturnNeedBand(returnAnswer) +
     '<div class="pe-note" data-testid="pr-prepared">' +
     esc(peReturnStage(returnAnswer).lodge ? peReturnStage(returnAnswer).word + ' — ' + txf('lodge it in the {who} portal ({portal})', { who: returnAnswer.authority, portal: returnAnswer.portal }) : peReturnStage(returnAnswer).word) + /* a part period (stage.code 'part') carries lodge:false: "So far, to <day>", never "lodge it" */
@@ -938,7 +901,10 @@ function peReturnClaim(r) {
 }
 /** the ONE "See them" chip of the two warning bands under the return (BKS016-B10): it opens the Day book on the named handler */
 const peSeeButton = (testId, handler, label) => '<button data-cbsid="BKS016-B10" type="button" class="optchip" data-testid="' + testId + '" onclick="' + handler + '()">' + esc(label) + '</button>';
-const peReturnWaitingBand = (answer) => (answer.credit_waiting && answer.credit_waiting.tax_minor > 0 ? '<div class="ev-warnbox" role="status" data-testid="pr-credit-waiting">' + esc(txn('Tax invoices not confirmed, all periods so far: {count} purchase, {amount} ' + peWaitingTaxWord() + '. It is claimed in the return that is still open once you hold its tax invoice.', 'Tax invoices not confirmed, all periods so far: {count} purchases, {amount} ' + peWaitingTaxWord() + '. Each is claimed in the return that is still open once you hold its tax invoice.', answer.credit_waiting.count, { amount: peMoney(answer.credit_waiting.tax_minor, answer.credit_waiting.currency || answer.currency) })) + ' ' + peWaitingConfirmButton() + peSeeButton('pr-credit-waiting-see', 'peReturnSeeWaiting', tx('See these purchases')) + '</div>' : ''); /* CREDIT WAITS: the tax credit waiting for a tax invoice NOW (the server's cumulative `credit_waiting`, absent for a pack with no such rule), in the shared warn box, with the way to the purchases (BKS019 N3); no figure is worked out here */
+/** an ended quarter with no entry, still open: named in one line with its press (the server's `late_empty`) */
+const peReturnEmptyBand = (answer) => (answer.late_empty ? '<div class="pe-note" data-testid="pr-late-empty">' + esc(txf('Still open with nothing in it: {period}.', { period: answer.late_empty.label })) + ' ' + peSeeButton('pr-late-empty-open', 'peReturnOpenLate', tx('Open it')) + '</div>' : '');
+const peReturnOpenLate = () => peReturnPick('period', PE_RET.r.late_empty.period);
+const peReturnWaitingBand = (answer) => (answer.credit_waiting && answer.credit_waiting.tax_minor > 0 ? '<div class="ev-warnbox" role="status" data-testid="pr-credit-waiting">' + esc(answer.credit_waiting.words || '') + ' ' + peWaitingConfirmButton() + peSeeButton('pr-credit-waiting-see', 'peReturnSeeWaiting', tx('See these purchases')) + '</div>' : ''); /* CREDIT WAITS: the tax credit waiting for a tax invoice NOW (the server's cumulative `credit_waiting`, absent for a pack with no such rule), in the shared warn box, with the way to the purchases (BKS019 N3); no figure is worked out here */
 /** the claim band under the return total: what the shop may claim back, in the server's words, with its risk mark when the server raised one */
 function peReturnClaimBand(answer) {
   const claimed = peReturnClaim(answer); if (!claimed) return '';

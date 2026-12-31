@@ -220,7 +220,6 @@ function peReturnSeeWaiting() {
 }
 if (typeof EP !== 'undefined') Object.assign(EP, { booksTaxInvoiceConfirm: { m: 'POST', p: '/api/books/tax-invoice/confirm', ok: 'y' } }); /* FW5-02: the owner (or the shop's accountant) says they hold the tax invoice of waiting purchases */
 /** FW5-02: the tax word of the return's own pack (GST), the shared page word; the page's neutral 'tax' when the pack names none */
-const peWaitingTaxWord = () => (typeof packWord === 'function' && packWord('taxName')) || tx('tax');
 /** the confirm press is offered only while the server listed waiting purchases; the api decides who may say it, in words */
 const peWaitingConfirmable = () => !!(PE_RET.r && PE_RET.r.credit_waiting && (PE_RET.r.credit_waiting.items || []).length);
 /** FW5-02: the one confirm press under the waiting band (own register code BKS016-B17); '' when nothing is listed */
