@@ -46,7 +46,8 @@ const read = () => {
   };
   const bad = [...home.querySelectorAll('button, .bfl-said')].filter((one) => one.offsetParent && cut(one)).map((one) => one.innerText.replace(/\s+/g, ' '));
   const same = home.querySelector('[data-testid^="bank-flow-same-day-"]');
-  const under = !!same && !!same.closest('.bfl-signed') && !!same.closest('.bfl-signed').parentElement.querySelector('[data-testid^="bank-flow-open-"]');
+  const box = same && same.closest('.bfl-same'), said = box && box.querySelector('.bfl-said').getBoundingClientRect();
+  const under = !!box && !!box.parentElement.querySelector('[data-testid^="bank-flow-open-"]') && said.width >= 200 && same.getBoundingClientRect().top >= said.bottom - 1; /* a readable width, the way out under the sentence */
   return { bad, under, words: home.innerText.replace(/\s+/g, ' ') };
 };
 
