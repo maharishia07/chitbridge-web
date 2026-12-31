@@ -271,7 +271,7 @@ function bkrlEntryHTML(reply) {
 /** what the rule does with that amount, in one sentence; "above" is the matcher's own question */
 function bkrlSay(row, line, near) {
   if (!row.rule.on) return tx('The rule is off: nothing is posted.');
-  if (near) return near.words;
+  if (near) return txf('Above {amount} it waits for your Yes.', { amount: bkMoney(near.limit_minor, bkCur()) });
   const most = bkrlMostFor(row, line);
   if (most == null) return tx('It waits for your yes.');
   return CBBankReconMatch.overPostLimit(line, most) ? txf('Above {amount} it waits for you.', { amount: bkMoney(most, bkCur()) }) : tx('It posts by itself.');

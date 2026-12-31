@@ -119,7 +119,7 @@ const walk = async (w) => {
     await page.click('[data-testid="bkrl-up-to"]');
     await page.waitForTimeout(700);
     const upTo = { value: await page.inputValue(AMOUNT), mark: await page.getAttribute('[data-testid="bkrl-up-to"]', 'aria-pressed') };
-    return { ok: /201\.00/.test(above.value) && above.mark === 'true' && /above .*200\.00, press Yes/.test(above.said) && /182\.73/.test(above.said) &&/200\.00/.test(upTo.value) && upTo.mark === 'true', saw: JSON.stringify({ above, upTo }).slice(0, 400) };
+    return { ok: /201\.00/.test(above.value) && above.mark === 'true' && /Above .*200\.00 it waits for your Yes\./.test(above.said) && /182\.73/.test(above.said) &&/200\.00/.test(upTo.value) && upTo.mark === 'true', saw: JSON.stringify({ above, upTo }).slice(0, 400) };
   });
   await w.step('L5b', 'a row held by the posting limit: above it the entry is still shown and the line waits', async () => {
     await open('HARBOUR INSURANCE');
