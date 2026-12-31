@@ -123,6 +123,8 @@ async function menus(page, width, view) {
         console.log('PAGE ' + width + ' ' + view + ' ' + JSON.stringify(await page.evaluate(measure)));
         if (byMenu && (await page.locator('[data-testid="way-back"]:visible').count())) { failed++; console.log('BACK ' + width + ' ' + view + ' a page opened from the menu shows a way back'); }
         await page.screenshot({ path: path.join(OUT, width + '-' + view + '.png') });
+        const cut = await page.evaluate(() => Object.keys(window.CBCUT || {}));
+        if (cut.length) console.log('CUT ' + width + ' ' + view + ' ' + cut.join(' '));
         if (width !== 1138) await menus(page, width, view);
       } catch (failure) { failed++; console.log('PAGE ' + width + ' ' + view + ' FAILED ' + failure.message.split('\n')[0].slice(0, 160)); }
     }
