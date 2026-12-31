@@ -43,18 +43,26 @@ function bkwDoes(line, when) {
   const limit = bkwField('bkw_auto') === 'post' ? CBMoney.toMinor(bkwField('bkw_limit').replace(/,/g, ''), bkCur()) : 0;
   return !(limit > 0) || CBBankReconMatch.overPostLimit(line, limit) ? tx('waits for your yes') : bkwWider(when).month ? tx('by the month\'s total') : tx('posts');
 }
-/** "n of m lines fit" with the first five, the entry each makes, and how many a higher rule takes first */
+/** how many of the lines on this device fit, and of those this rule takes first, how many it posts and how many it only suggests */
+function bkwFitSaid(matched, m, when, among, draft, account) {
+  if (!matched.length) return txf('None of your last {m} bank lines on this device fit', { m });
+  const own = matched.filter((line) => { const first = bkwRuled(line, among, account); return !first || first.id === draft.id; });
+  const posts = own.filter((line) => bkwDoes(line, when) !== tx('waits for your yes')).length, sug = own.length - posts; /* sum-ok: a count of lines */
+  const parts = [posts ? txn('{count} posts by itself', '{count} post by themselves', posts, {}) : '', sug ? txn('{count} is suggested', '{count} are suggested', sug, {}) : ''].filter(Boolean);
+  return txf('{n} of your last {m} bank lines on this device fit', { n: matched.length, m }) + (parts.length ? ': ' + parts.join(', ') : '');
+}
+/** that, with the first five, the entry each makes, and how many a higher rule takes first */
 function bkwFitHtml(said, out) {
   const when = said.when, lines = bkwFitLines(), side = out ? 'out' : 'in', account = bkwAccount();
   const note = (words) => '<p class="pe-note" data-testid="bkw-count">' + esc(words) + '</p>';
-  if (!lines.length) return note(tx('Open a statement to see which lines fit.'));
+  if (!lines.length) return note(tx('No bank lines on this device: open a statement to see which fit.'));
   if (when && bkwUncounted(when)) return note(tx('The lines that fit cannot be counted here yet for several words, "or when" or a month total. The rule can still be saved.'));
   const draft = bkwDraft(when, side);
   if (!draft) return note(tx('Say what the line has: the lines that fit stand here.'));
   const matched = lines.filter((line) => !!bkwRuled(line, [draft], account)), among = bkwAmong(draft);
   const over = matched.filter((line) => { const first = bkwRuled(line, among, account); return first && first.id !== draft.id; }).length; /* sum-ok: a count of lines */
   const row = (line) => '<tr><td>' + esc(bkDate(line.date)) + '</td><td>' + esc(line.narration || '') + '<div class="pe-note" data-testid="bkw-entry">' + esc(bkwEntryWords(line)) + '</div></td><td class="r">' + esc(bkMoney(out ? line.debit_minor : line.credit_minor, bkCur())) + '</td><td>' + esc(bkwDoes(line, when)) + '</td></tr>';
-  return '<h3 data-testid="bkw-count" role="status">' + esc(txf('{n} of {m} lines fit', { n: matched.length, m: lines.length })) + '</h3>' +
+  return '<h3 data-testid="bkw-count" role="status">' + esc(bkwFitSaid(matched, lines.length, when, among, draft, account)) + '</h3>' +
     bkwNearHtml(said, out) +
     (over ? '<p class="pe-warn">' + esc(txf('{n} of them: a higher rule speaks first.', { n: over })) + '</p>' : '') +
     (matched.length ? '<table class="bkw-fit">' + matched.slice(0, 5).map(row).join('') + '</table>' : note(tx('Change the words until the right lines stand here.')));
