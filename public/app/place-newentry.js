@@ -68,7 +68,7 @@
   function journalWaits(note, lines) {
     if (!note && !lines.some(function (line) { return line.code || line.amt; })) return '';
     if (typeof enShortText === 'function' && enShortText()) return tx('Debit and credit must be equal.');
-    if (lines.filter(function (line) { return line.code && line.amt; }).length < 2) return tx('Choose an account and type an amount on two lines.');
+    if (lines.filter(function (line) { return line.code && line.amt; }).length < 2) return tx('Choose an account and type an amount on two lines.'); /* sum-ok: a count of filled lines on the form, not money */
     return note ? '' : tx('Write what this journal is for.');
   }
   /** all the questions of the chosen kind, in the sheet's own order */
