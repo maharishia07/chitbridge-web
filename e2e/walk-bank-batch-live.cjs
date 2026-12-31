@@ -78,7 +78,11 @@ async function open(browser, who, size, shop, extra) {
   await page.goto(BASE + '/accounts.html' + (shop ? '?acting=' + shop.entity : '') + '#bankbatch');
   return { context, page };
 }
-const ready = (page) => page.waitForSelector('[data-testid=bbat-new]', { timeout: 60000 });
+const ready = (page) => page.waitForSelector('[data-testid=bbat-new]', { timeout: 60000 }).catch(async (failure) => {
+  await page.screenshot({ path: path.join(OUT, 'stuck-' + page.viewportSize().width + '.png') });
+  console.log('  .. stuck at ' + page.url() + ' · ' + (await page.innerText('body').catch(() => '')).replace(/\s+/g, ' ').slice(0, 300));
+  throw failure;
+});
 const picture = (page, name) => page.screenshot({ path: path.join(OUT, name + '.png') });
 const rows = (page) => page.$$('[data-testid=bbat-row]');
 async function upload(page, file) {
