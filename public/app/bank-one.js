@@ -352,7 +352,7 @@ function bnoTopHtml(todo) {
   const figures = bankFigures(), sums = bulkSums(todo.map((row) => row.item)), money = (minor) => bnoSigned(minor || 0), brs = bankPageNow().brs;
   return '<div class="bno-top" data-testid="bno-top">' + (figures ? bnoFigure('bank', tx('Bank says'), money(brs.bank_balance_minor)) + bnoFigure('books', tx('Books say'), money(brs.book_balance_minor)) + bnoAgree('gap', tx('Difference'), brs.gap_minor) : '') +
     bnoFigure('in', tx('Money in, to post'), money(sums.in)) + bnoFigure('out', tx('Money out, to post'), money(sums.total)) +
-    (figures && !bkbCount('bank') ? bnoAgree('after', tx('Difference once posted'), brs.difference_minor) : '') + '</div>'; /* the books' own unexplained figure; left out while the books hold a line the statement lacks */
+    (figures ? bnoAgree('after', tx('Difference once posted'), brs.difference_minor) : '') + '</div>'; /* the books' own unexplained figure, always: what would be left once every open line of the account is posted */
 }
 /** the lists, each with its count (In Suspense and Waiting for proof only when the month has such a line), and the box that finds a line */
 function bnoTabsHtml(todo, done, said) {
