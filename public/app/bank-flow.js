@@ -266,7 +266,7 @@ function bflWarnMonths(data, account) {
 /** what the month-end record says of this account, under its name: the sign-off words with their Re-open, and a press to each month a warning is about; nothing for a login that may not see the books */
 function bflSignedIn(data, account) {
   if (bflBlind()) return '';
-  const id = bkstE(account.account_id), words = bkhSignedWarns(data, account) ? '<span data-testid="bank-home-signed-' + id + '">' + bkhE(bkhSignedWords(data, account)) + bkhReopenOf(account) + '</span> ' : '';
+  const id = bkstE(account.account_id), said = bkhSignedWarns(data, account) ? bkhE(bkhSignedWords(data, account)) : '', words = said && '<span class="bfl-said-all" data-testid="bank-home-signed-' + id + '"><span class="bfl-said" tabindex="0" title="' + said + '">' + said + '</span>' + bkhReopenOf(account) + '</span>'; /* one line, cut short, the whole text on touch or focus; Re-open stays in sight */
   const all = words + bflWarnMonths(data, account).map((month) => bflPress('month', account, month, bkstE(txf('Look at {month}', { month: bkhMonthLong(month) })), 'bank-home-warn-' + id + '-' + month, 'bks-btn')).join('');
   return all && '<div class="pe-note bkh-signed bfl-signed" data-testid="bank-home-signed">' + all + '</div>';
 }
