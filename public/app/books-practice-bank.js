@@ -153,6 +153,7 @@
     if (missing) said.push(missing);
     var why = differsText(facts, said.length > 0);
     if (why) said.push(why);
+    (facts.accounts || []).forEach(function (a) { if (a.same_day) said.push(a.same_day.words); }); /* the server's sentence; "Open the bank of this client" lists the statements */
     return escapeText(said.join(' · '));
   }
   /** the accounts of the opened client */
@@ -163,7 +164,7 @@
     }).join('');
     if (!accounts) return '<div class="bpb-open sub">' + escapeText(tr('No bank account in the books')) + '</div>';
     return '<div class="bpb-open"><table><tr><th>' + escapeText(tr('Account')) + '</th><th>' + escapeText(tr('Statement to')) + '</th><th class="r">' + escapeText(tr('Bank balance')) + '</th><th class="r">' + escapeText(tr('Books balance')) + '</th><th class="r">' + escapeText(tr('Bank minus books')) + '</th></tr>' + accounts +
-      '</table><button data-cbsid="BKP675-B01" type="button" class="btn" data-bpb-bank="' + escapeText(c.entity_id) + '" data-testid="firmbank-open-' + escapeText(c.entity_id) + '">' + escapeText(tr('Open the bank of this client')) + '</button></div>';
+      '</table><button data-cbsid="BKP675-B01" type="button" class="act quiet" data-bpb-bank="' + escapeText(c.entity_id) + '" data-testid="firmbank-open-' + escapeText(c.entity_id) + '">' + escapeText(tr('Open the bank of this client')) + '</button></div>';
   }
   function nameColumn() {
     return { key: 'name', label: tr('Client'), sort: 'name', keep: true, w: 190, minw: 158, maxw: 230, cl: 1, html: true, cell: function (c) { return '<span class="bpb-name"><b title="' + escapeText(c.name) + '">' + escapeText(c.name) + '</b></span>'; } };
