@@ -160,12 +160,15 @@ async function walkAt(browser, size) {
   ok(ratio >= 4.5, label + ': AA contrast of the status words, names, counts and buttons (lowest ' + ratio.toFixed(2) + ')');
   ok(await seen.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), label + ': no sideways scroll');
   const marked = await seen.page.evaluate(() => {
-    const plain = window.tx;
-    window.tx = (words) => '§' + plain(words);
-    window.bbatDraw();
+    const plain = window.tx, plainMany = window.txn;
+    const afresh = () => { BBAT_PAGE.body.innerHTML = ''; window.bbatDraw(); }; /* built again from nothing: a kept button would keep its old words */
+    window.tx = (...said) => '§' + plain(...said);
+    window.txn = (...said) => '§' + plainMany(...said);
+    afresh();
     const said = [...document.querySelectorAll('[data-testid=bbat-new], [data-testid=bbat-row] .btn, [data-testid=bbat-row] .bbat-st')].map((node) => node.textContent);
     window.tx = plain;
-    window.bbatDraw();
+    window.txn = plainMany;
+    afresh();
     return said.filter((words) => words.trim() && !words.includes('§'));
   });
   ok(!marked.length, label + ': the words go through the string layer' + (marked.length ? ' (not: ' + marked.join(' | ') + ')' : ''));
