@@ -403,7 +403,7 @@
     addStyles();
     section.innerHTML = html(data, given);
     wire(section.querySelector('[data-testid="firmbank"]'), data, redraw);
-    if (!given) journalsDoor(section.querySelector('.bp-head'), section, redraw, data.clients); /* the journals view's own button, fetched once the list is drawn */
+    journalsDoor(section.querySelector('.bpb-one, .bp-head'), section, redraw, data.clients); /* the journals view's own button, fetched once the list is drawn */
     return true;
   }
 

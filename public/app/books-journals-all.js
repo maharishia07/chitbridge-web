@@ -290,7 +290,7 @@
 
   /** the way back says where it goes, in the product's one wording ("Back to <page>"), and stands on the title's first line */
   function titleHTML() {
-    var page = words(root.CBPracticeBank.PAGE_TITLE); /* the page's own name, held where the page is drawn */
+    var page = words(view.from || root.CBPracticeBank.PAGE_TITLE); /* the view it was opened from; else the bank page's own name, held where that page is drawn */
     var back = typeof root.txf === 'function' ? root.txf('Back to {page}', { page: page }) : 'Back to ' + page;
     return '<div class="bp-head"><div style="flex:0 0 100%"><button data-cbsid="SCR022-B99" type="button" class="bp-bandtab" data-testid="jn-clients">‹ ' + root.esc(back) + '</button></div><h2>' + root.esc(words('Manual journals')) + '</h2><button data-cbsid="SCR022-U01-B01" type="button" class="bp-bandtab" data-testid="jn-new">+ ' + root.esc(words('New journal')) + '</button></div>';
   }
@@ -369,7 +369,7 @@
   }
 
   /** the button after what stands in the title row: "Journals 2" with the number another person waits on this reader for, "Journals" at none; nothing while the server has the journals off */
-  function offer(head, section, back, clients) {
+  function offer(head, section, back, clients, from) {
     if (!head || !token() || !root.CBBooksActing) return;
     read(1, 1).then(function (answer) {
       if (!answer || !head.isConnected || head.querySelector('[data-testid="jn-door"]')) return;
@@ -381,6 +381,7 @@
       button.onclick = function () { open(section, back); };
       head.appendChild(button);
       view.clients = clients || [];
+      view.from = from || ''; /* the view the person pressed Journals on: the way back names it */
       if (returned()) open(section, back);
     }, function (failure) { if (root.cbQuiet) root.cbQuiet('journals:count', failure); });
   }
