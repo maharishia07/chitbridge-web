@@ -167,7 +167,7 @@
       '</table><button data-cbsid="BKP675-B01" type="button" class="act quiet" data-bpb-bank="' + escapeText(c.entity_id) + '" data-testid="firmbank-open-' + escapeText(c.entity_id) + '">' + escapeText(tr('Open the bank of this client')) + '</button></div>';
   }
   function nameColumn() {
-    return { key: 'name', label: tr('Client'), sort: 'name', keep: true, w: 190, minw: 158, maxw: 230, cl: 1, html: true, cell: function (c) { return '<span class="bpb-name"><b title="' + escapeText(c.name) + '">' + escapeText(c.name) + '</b></span>'; } };
+    return { key: 'name', label: tr('Client'), sort: 'name', keep: true, w: 300, minw: 158, maxw: 340, cl: 1, html: true, cell: function (c) { return '<span class="bpb-name"><b title="' + escapeText(c.name) + '">' + escapeText(c.name) + '</b></span>'; } };
   }
   /** the difference also names the currency when all figures are in one */
   function differenceColumn() {
