@@ -155,6 +155,9 @@ const walk = async (w) => {
     await page.waitForSelector('[data-testid="bkw-step"]', { timeout: 8000 });
     await page.locator('[data-testid="bkw-step"] [data-testid^="bkw-remove"]').click();
     const offered = await page.locator('[data-testid="bkw-step-add"]').count();
+    /* a rule that now takes more asks for its posting amount again: pressed anew */
+    const again = page.locator('[data-testid="bkw-offer"]');
+    if (await again.isVisible()) await again.click();
     await page.click('[data-testid="bkw-save"]');
     await page.waitForTimeout(2600);
     const refused = tidy(await page.evaluate(() => (window.CBSAID || []).join(' | ') + ' ' + ((document.querySelector('dialog[open]') || {}).innerText || ''))).slice(0, 500);
