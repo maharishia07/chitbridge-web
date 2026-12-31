@@ -41,7 +41,7 @@ function bkwChipFind(number, typed) {
 function bkwWordsBox(number, cond) {
   const words = bkwSplitWords(cond.v), commit = 'bkwWordsCommit(' + number + ')';
   return '<span class="bkw-wordsof"><span class="bkw-chips" id="bkw_chips' + number + '">' + bkwChipsHtml(number, cond.v, cond.how) + '</span>' +
-    '<input class="inp" hidden id="bkw_kept' + number + '" value="' + esc(bkwJoinWords(words)) + '">' +
+    '<input data-cbsid="BKS017-I01" class="inp" hidden id="bkw_kept' + number + '" value="' + esc(bkwJoinWords(words)) + '">' +
     '<input data-cbsid="BKS017-I01" class="inp bkw-words" id="bkw_value' + number + '" data-testid="bkw-value' + number + '" maxlength="200" value="" aria-label="' + esc(tx('Value')) + '" placeholder="' + esc(words.length ? tx('another word') : tx('type a name')) + '"' +
     ' oninput="bkwWordsTyped(this, ' + number + ')" onchange="' + commit + '" onkeydown="bkwWordsKey(event, ' + number + ')">' +
     '<button data-cbsid="CMP005" type="button" class="bkw-t" data-testid="bkw-word-add' + number + '" onclick="bkwWordMore(' + number + ')">' + esc(tx('+ or word')) + '</button>' +

@@ -8,8 +8,11 @@ const path = require('node:path');
 const fs = require('node:fs'), vm = require('node:vm');
 
 const load = (file) => vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8'), { filename: path.join(__dirname, '..', 'public', file) });
-load('engine/tax.js');
-globalThis.CBRegulation = globalThis.CBRegulation || (globalThis.window || {}).CBRegulation; /* the engine asks for the regulation pack before it loads, as the page does */
+const sandbox = { console };
+sandbox.window = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'engine', 'tax.js'), 'utf8'), sandbox);
+globalThis.CBRegulation = sandbox.CBRegulation; /* the engine asks for the regulation pack before it loads, as the page does */
 const engine = require(path.join(__dirname, '..', 'public', 'engine', 'bank-recon.js'));
 /* the page around the matcher: its own answered-lines file, no answers kept */
 globalThis.CBBankRecon = engine;

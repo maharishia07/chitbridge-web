@@ -128,6 +128,7 @@ function bkwLedger() {
     '<div class="mfoot"><button type="button" data-cbsid="CMP005" class="btn" data-testid="bkw-ledger-large">' + esc('⤢ ' + tx('Open large')) + '</button></div>';
   sheet.querySelector('.mx').onclick = () => sheet.close();
   sheet.querySelector('[data-testid="bkw-ledger-large"]').onclick = (event) => CBLedgerRow.openLarge(code, event.currentTarget, saySheet); /* the Ledgers page's own large view, chart and calendar */
+  sheet.setAttribute('data-pop', 'POP224'); /* the ledger popup's own register code */
   sheet.showModal();
   bkTPaint(sheet.querySelector('.tac-one'), code, null, 'bkw-ledger');
   bkwWaitPaint();
@@ -144,7 +145,6 @@ function bkwLedgerSheet() {
   sheet = document.createElement('dialog');
   sheet.id = 'bkw_ledger_pop';
   sheet.className = 'sheet wide';
-  sheet.setAttribute('data-pop', 'POP224');
   sheet.addEventListener('click', (event) => { if (event.target === sheet) sheet.close(); });
   sheet.addEventListener('close', () => { if (!sheet.open) sheet.innerHTML = ''; });
   const rule = document.getElementById('acc_sheet');
