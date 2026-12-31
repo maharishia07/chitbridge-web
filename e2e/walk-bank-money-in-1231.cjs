@@ -17,7 +17,7 @@ const account = (code, name, role, parent, extra) => Object.assign({ account_id:
 const ACCOUNTS = [account('G-BANK', 'Bank accounts', null, null), account('1500', 'Bank', 'bank', 'G-BANK'), account('1520', 'Card clearing', 'card', null), account('1000', 'Cash in hand', 'cash', null),
   account('3000', 'Owner capital', 'capital', null, { nature: 'equity' }), account('4000', 'Sales', 'sales', null, { nature: 'income' }), account('2100', 'GST collected', 'gst_collected', null, { nature: 'liability' })];
 const HELD = { 32700: 'part_of_takings', 22000: 'move_cash', 66000: 'match_invoice' };
-const existing = (way, minor) => [Object.assign({ way, count: 1, entry_id: '11111111-1111-4111-8111-111111111111', entry_no: way === 'match_invoice' ? 'INV-7' : '1520 Card clearing', posting_date: '2026-12-06', amount_minor: way === 'part_of_takings' ? 33000 : minor, currency: 'AUD' }, way === 'part_of_takings' ? { total_minor: 33000 } : {})];
+const existing = (way, minor) => [Object.assign({ way, count: 1, entry_id: '11111111-1111-4111-8111-111111111111', entry_no: { match_invoice: 'INV-7', move_cash: '1000 Cash in hand' }[way] || '1520 Card clearing', posting_date: '2026-12-06', amount_minor: way === 'part_of_takings' ? 33000 : minor, currency: 'AUD' }, way === 'part_of_takings' ? { total_minor: 33000 } : {})];
 const file = { id: 'f1', account_id: 'acc-1500', period_from: '2026-12-07', period_to: '2026-12-10', currency: 'AUD', name: 'statement.csv', size: CSV.length, mime: 'text/csv', kind: 'bank_statement', source: 'owner', overlaps: false, added_at: '2026-12-31T00:00:00Z', reads: 0 };
 const READS = {
   '/api/entities/me': () => ({ entity: { display_name: 'Fixture Shop', currency_code: 'AUD', country_code: 'AU', ledger_on: true } }),
