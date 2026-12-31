@@ -325,6 +325,7 @@ function vaultKeptElsewhere(type) {
 }
 /** the rows of each kept section, in the shared list without its tools; the page's own keys and an earlier number are not for reading here */
 function vaultKeptMount(host) {
+  if (!_vaultSecs().some(function (section) { return vaultKeptElsewhere(section.type); })) return; /* nothing kept elsewhere: the card paints as it always did */
   host.querySelectorAll('[data-vault-kept]').forEach(function (box) {
     var section = UI._vault.sections[Number(box.getAttribute('data-vault-kept'))] || {};
     CBList.mount(box, { key: 'vault-kept', t: tx, fill: false, view: 'grid', tools: { bar: false },
