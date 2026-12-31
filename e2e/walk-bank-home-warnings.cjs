@@ -30,24 +30,25 @@ async function reads(run) {
   S.box = true;
   const { p } = await run.open(S, { hash: 'bank' });
   const log = [];
-  let open = 0, last = Date.now(), zero = Date.now();
+  const tick = () => Math.round(performance.now()); /* elapsed time only, no calendar day in it */
+  let open = 0, last = tick(), zero = tick();
   await p.addInitScript(tagger);
   await p.route('**/api/**', async (route) => {
-    const u = new URL(route.request().url()), row = { name: route.request().method() + ' ' + u.pathname.replace('/api/', '') + u.search, from: Date.now() - zero };
+    const u = new URL(route.request().url()), row = { name: route.request().method() + ' ' + u.pathname.replace('/api/', '') + u.search, from: tick() - zero };
     log.push(row);
     open += 1;
     await pause(HOLD);
-    row.to = last = Date.now();
+    row.to = last = tick();
     row.to -= zero;
     open -= 1;
     await route.fallback();
   });
-  const quiet = async () => { for (last = Date.now(); open > 0 || Date.now() - last < QUIET;) await pause(100); };
+  const quiet = async () => { for (last = tick(); open > 0 || tick() - last < QUIET;) await pause(100); };
   await quiet();
   await p.goto(p.url().replace(/#.*/, '#bank-one/1500/2026-09'));
   await quiet();
   log.length = 0;
-  zero = Date.now();
+  zero = tick();
   await p.reload();
   await p.waitForSelector('[data-testid="bno-file"], .bno-row', { timeout: 30000 });
   await quiet();
