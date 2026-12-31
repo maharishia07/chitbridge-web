@@ -36,7 +36,7 @@ function bkwTryKind(line, said) {
   if (said.by) return 'first';
   const posts = !WRITTEN.only && bkwField('bkw_auto') === 'post', limit = posts ? CBMoney.toMinor(bkwField('bkw_limit').replace(/,/g, ''), bkCur()) : 0;
   if (!posts) return 'suggests';
-  if (!(limit > 0) || CBBankReconMatch.overPostLimit(line, limit)) return 'waits';
+  if (!(limit > 0) || CBBankReconMatch.overPostLimit(line, bkwTryLimit(line, limit))) return 'waits';
   return bkwWider(bkwTryDraft().when).month ? 'month' : 'posts';
 }
 /** a line over this rule's "up to" that would be filled in by it → the near answer; null when a kept rule takes it, or a near one of those posts elsewhere (the page's own words: CBBankNear) */
@@ -48,6 +48,8 @@ function bkwTryAbove(line, draft) {
   if (!mine || (won && !won.general) || CBBankNear.all(line, rest, account).some((other) => (other.rule.event || {}).class !== to)) return null;
   return mine;
 }
+/** the most this line may be to post by itself: the rule's figure, or a box's own lower one (the engine's postLimit) */
+const bkwTryLimit = (line, limit) => CBBankRulePosting.postLimit(bkwTryDraft(), line, line.other_account ? '' : bkwTryDraft().when.account || bkwAccount(), limit);
 /** the ledger chosen to post to, as the form names it */
 function bkwTryLedger() {
   const key = bkwField('bkw_post').split('|')[1] || '', named = key ? bkwChoices(!WRITTEN.line.in).filter((one) => one.keys.includes(key))[0] : null;
@@ -62,7 +64,7 @@ function bkwTryWords(line, said, kind) {
   if (kind === 'posts') return txf('posts {amount} to {ledger} by itself', { amount, ledger });
   if (kind === 'waits') {
     const limit = CBMoney.toMinor(bkwField('bkw_limit').replace(/,/g, ''), bkCur());
-    return limit > 0 ? txf('waits for you: above {amount}', { amount: bkMoney(limit, bkCur()) }) : tx('waits for your yes');
+    return limit > 0 ? txf('waits for you: above {amount}', { amount: bkMoney(bkwTryLimit(line, limit), bkCur()) }) : tx('waits for your yes');
   }
   if (kind === 'suggests') return tx('suggests, you accept');
   if (kind === 'above') return txf('fills in {ledger}: {why}', { ledger, why: CBBankNear.words(bkwTryAbove(line, bkwTryDraft()).limit_minor) });

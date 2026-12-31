@@ -17,7 +17,7 @@ const bkpStatement = () => (BANK_PAGE.parsed && BANK_PAGE.parsed.lines) || null;
 function bkpSpeaks(line) {
   const out = !!+line.debit_minor, rule = bkpRuleFor(line, out ? 'out' : 'in');
   const row = rule && (BANK_RULES.conditions || []).filter((one) => one.id === rule.id)[0];
-  const auto = out && bkpPostsItself(row, rule, +line.debit_minor);
+  const auto = out && bkpPostsItself(row, rule, line);
   return { rule, row, what: !rule ? 'none' : auto ? 'auto' : 'ask' };
 }
 /** the rule that speaks for a line: a written one, else what was taught */
@@ -26,8 +26,8 @@ function bkpRuleFor(line, side) {
   return CBBankReconMatch.ruled(line, CBBankNear.learned(line, rules, account), side, account) || CBBankReconMatch.taughtBy(rules, side, CBBankRecon.keyOf(line.narration || '', null), line.narration);
 }
 /** whether a payment out is posted by itself: the rule says so, books allow it, no clash, and the amount is within its limit */
-function bkpPostsItself(row, rule, amount) {
-  return !!(row && row.posts && BANK_RULES.posting && !rule.clash && !CBBankReconMatch.overPostLimit({ debit_minor: amount }, row.posts.limit_minor)); /* the limit is the matcher's question (engine 1.181.0) */
+function bkpPostsItself(row, rule, line) {
+  return !!(row && row.posts && BANK_RULES.posting && !rule.clash && !CBBankReconMatch.overPostLimit(line, CBBankRulePosting.postLimit(rule, line, bkwAccount(), row.posts.limit_minor))); /* the limit, a box's lower one too, is the engine's question */
 }
 const bkpRead = () => { const lines = bkpStatement(); return lines ? lines.map((line, at) => ({ line, at, speaks: bkpSpeaks(line) })) : null; };
 const bkpAllRows = () => (BANK_RULES.conditions || []).concat(BANK_RULES.rows);
