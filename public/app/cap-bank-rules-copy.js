@@ -14,6 +14,8 @@ const BKRCP = { node: null, from: '', was: '' };
 const bkrcpButton = (rule) => (rule.general || bkbReadOnly() || !BANK_RULES.conditionsKept ? '' :
   ui.action('command', { mount: 'BKS029-U01', key: 'copy-' + rule.id, face: '⧉', says: txf('Copy the rule {rule}', { rule: bkwWhenWords(rule.when) }), verb: 'ADD', effect: 'none', size: 'compact', testid: 'bkrcp-copy', onPress: () => bkrcpOpen(rule.id) }));
 const bkrcpMoved = () => !!BKRCP.node && bkpTyped(BKRCP.node) !== BKRCP.was;
+/** the rule an open copy came from, while nothing in the copy differs from it; else null */
+const bkrcpSame = () => (BKRCP.node && BKRCP.node.isConnected && !bkrcpMoved() ? bkpById(BKRCP.from) || null : null);
 /** what the copy starts as: the rule's own conditions and answer, as a new rule of this business */
 function bkrcpDraft(rule) {
   return Object.assign(JSON.parse(JSON.stringify(rule)), { id: '', general: false, shared: false });

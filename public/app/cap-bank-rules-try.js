@@ -136,6 +136,8 @@ const bkwTryLoose = (typed, found) => found.some((part) => part.op !== 'is' && (
 const bkwTryUnsaved = () => (typeof bkpMoved === 'function' && bkpMoved() ? ' <span class="pe-note" data-testid="bkw-try-unsaved">' + esc(tx('with your changes, not saved yet')) + '</span>' : '');
 /** the answer for the person's own line (until one is typed, the rule's own words): the sentence, then why */
 function bkwTryOwnHtml(draft) {
+  const source = typeof bkrcpSame === 'function' && bkrcpSame();
+  if (source) return '<p class="bkw-try-answer" data-testid="bkw-try-same">' + esc(txf('Still the same as your rule {name}. Change the name or the amount.', { name: CBBankReconMatch.ruleName(source) })) + '</p>';
   const typedLine = bkwTryOwn(draft.side), line = typedLine || BKW_TRY.lines[0];
   const hint = typedLine ? '' : '<p class="pe-note" data-testid="bkw-try-type">' + esc(tx('Type a line as your bank writes it, and an amount.')) + '</p>';
   if (!line) return hint;

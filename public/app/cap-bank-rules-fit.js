@@ -36,7 +36,8 @@ function bkwDraft(when, side) {
 /** the rules of the book with this one in its place */
 function bkwAmong(draft) {
   const at = (BANK_RULES.conditions || []).filter((one) => one.id === draft.id)[0];
-  return (BANK_PAGE.rules || []).filter((rule) => rule.when && rule.id !== draft.id).concat([Object.assign({}, draft, at && at.place ? { place: at.place } : null)]);
+  const source = typeof bkrcpSame === 'function' && bkrcpSame(); /* a copy not yet changed is not said to lose to its own original */
+  return (BANK_PAGE.rules || []).filter((rule) => rule.when && rule.id !== draft.id && !(source && rule.id === source.id)).concat([Object.assign({}, draft, at && at.place ? { place: at.place } : null)]);
 }
 /** what the rule does with a line it takes: posts it, or leaves it waiting for a yes */
 function bkwDoes(line, when) {

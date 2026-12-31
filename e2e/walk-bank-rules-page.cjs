@@ -193,6 +193,7 @@ const walk = async (w) => {
     await page.screenshot({ path: 'e2e/rule-pane-730-end.png' });
     const still = head.y === headAfter.y && foot.y === footAfter.y && head.y >= 0 && footAfter.y + footAfter.height <= 730;
     const order = (await at('[data-testid="bkp-forget"]')).x < (await at('[data-testid="bkp-cancel"]')).x && (await at('[data-testid="bkp-cancel"]')).x < footAfter.x;
+    if (!(await page.locator('[data-testid="bkw-try-words"]:visible').count())) await page.click('[data-testid="bkw-try-open"]'); /* 31 Dec: closed behind one quiet press */
     await page.locator('[data-testid="bkw-try-words"]').fill('sms alert 100');
     await page.click('[data-testid="bkp-cancel"]');
     await settle(page);

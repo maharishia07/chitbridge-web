@@ -97,6 +97,10 @@ const walk = async (w) => {
     const text = tidy(await page.locator(COPY).innerText()), limit = await page.inputValue(COPY + ' [data-testid="bkw-limit"]'), steps = await page.locator(COPY + ' [data-testid="bkw-step"] input:not([type=hidden])').first().inputValue();
     const under = await page.evaluate(() => (document.querySelector('[data-testid="bkrcp"]').previousElementSibling || {}).innerText || '');
     await shot('list-copy-1138');
+    const tryOpen = page.locator(COPY + ' [data-testid="bkw-try-open"]'); /* an untouched copy is said to be the same, not to lose to its original */
+    if (await tryOpen.count()) await tryOpen.click();
+    const same = tidy(await page.locator(COPY + ' [data-testid="bkw-try-same"]').innerText({ timeout: 4000 }).catch(() => ''));
+    if (!/^Still the same as your rule .+\. Change the name or the amount\.$/.test(same)) return { ok: false, saw: 'an untouched copy says: ' + same };
     return { ok: /WESTGATE FUEL/.test(text) && /200\.00/.test(limit) && /1,000\.00/.test(steps) && /WESTGATE FUEL/.test(under), saw: JSON.stringify({ limit, steps, under: tidy(under), text: text.slice(0, 300) }) };
   });
   await w.step('B7', 'saved with the same name it is refused in a sentence, nothing sent, the typing kept', async () => {
@@ -204,11 +208,15 @@ const walk = async (w) => {
     await shot('list-ledger-390');
     const wide = () => page.evaluate(() => Array.from(document.querySelectorAll('#bk_body .bkrl td, #bk_body .bkrcp input, #bk_body .bkrcp button')).filter((one) => one.getBoundingClientRect().width && one.getBoundingClientRect().right > window.innerWidth + 1).length);
     const list = await wide();
+    const mark = await page.evaluate(() => { /* the copy mark: at the right edge, in line with the name */
+      const button = document.querySelector('#bk_body .bkrl>tbody>tr[data-lrow] [data-testid="bkrcp-copy"]'), row = button.closest('tr').getBoundingClientRect(), box = button.getBoundingClientRect();
+      return { right: Math.round(row.right - box.right), top: Math.round(box.top - row.top) };
+    });
     await copy('WESTGATE FUEL');
     const open = await wide();
     await shot('list-copy-390');
     await page.setViewportSize({ width: 1138, height: 800 });
-    return { ok: list === 0 && open === 0, saw: JSON.stringify({ list, open }) };
+    return { ok: list === 0 && open === 0 && mark.right <= 12 && mark.top <= 8, saw: JSON.stringify({ list, open, mark }) };
   });
   if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
 };
