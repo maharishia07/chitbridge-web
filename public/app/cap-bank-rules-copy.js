@@ -38,6 +38,7 @@ function bkrcpOpen(id) {
   bkrcpPut();
   bkrcpNameIn(node);
   BKRCP.was = bkpTyped(node);
+  bkwTherePaint(); /* the name moved into its box above: said again now that the copy knows what it started as */
   if (window.CBUnsaved) CBUnsaved.form({ key: 'bkrcp', dirty: bkrcpMoved });
   node.addEventListener('keydown', bkrcpKey);
   ['input', 'change'].forEach((kind) => node.addEventListener(kind, (event) => { if (!event.target.closest('#bkw_try')) bkwTryPaint(); }));
