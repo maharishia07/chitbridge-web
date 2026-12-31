@@ -130,3 +130,5 @@
   .title-act .bfl-ic { width: auto; flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; }
   .title-act .bfl-ic span { position: static; opacity: 1; background: none; color: inherit; padding: 0; font-size: 14px; font-weight: 600; white-space: nowrap; }
 }
+/* the account's own sign-off words and presses, under its name */
+.bfl-accounts .bfl-signed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px 0 0; padding: 0; border: 0; background: none; white-space: normal; }

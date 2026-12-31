@@ -17,8 +17,8 @@ function fill(path, params) {
 // Single response envelope. Accepts a real {ok,data,error} envelope, or normalises the legacy
 // wrappers ({chits,…}, {entity}, {messages,…}, …) so feature code uses `data` directly.
 /** the words of an error the api answered: a plain string, or the message of a problem object; '' when it has neither */
-function apiErrorWords(j) {
-  return (typeof j.error === 'string' ? j.error : j.error && typeof j.error.message === 'string' && j.error.message) || '';
+function apiErrorWords(json) {
+  return (typeof json.error === 'string' ? json.error : json.error && typeof json.error.message === 'string' && json.error.message) || '';
 }
 /**
  * ── ⭐⭐⭐ THE DOOR NOW SAYS WHAT IT REFUSED ────────────────────────────────────────────────────────────────
@@ -85,9 +85,9 @@ function cbCutNote(key, query, out) {
   } catch (failure) { cbCutLog('cbCutNote', failure); }
 }
 /** the answer itself, after a GET list that was cut for a caller that asked no page has been noted */
-function cbCutChecked(ep, key, query, out) {
-  if (ep.m === 'GET' && !ep.record) cbCutNote(key, query, out); /* record: one thing, not a list — its own 'next' (a year) is not a page cursor */
-  return out;
+function cbCutChecked(endpoint, key, query, answer) {
+  if (endpoint.m === 'GET' && !endpoint.record) cbCutNote(key, query, answer); /* record: one thing, not a list — its own 'next' (a year) is not a page cursor */
+  return answer;
 }
 /** the small visible note: 'Showing the first N of M. More is not loaded.' (one per route, tap to dismiss) */
 function cbCutShow(key, facts) {
