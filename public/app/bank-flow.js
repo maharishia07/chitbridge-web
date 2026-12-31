@@ -202,12 +202,12 @@ function bflInOrder(data) {
 }
 /** the Bank list's columns, in the order they are drawn: one list, so a column is added or taken in one place */
 const BFL_COLUMNS = [
-  { key: 'account', words: 'Account', cls: '', cell: bflNameCell, stretch: true, minw: 340 /* the name takes the free width, on one line */ },
+  { key: 'account', words: 'Account', cls: '', cell: bflNameCell, stretch: true, minw: 300 /* the name takes the free width, on one line */ },
   { key: 'to', words: 'Statement to', cls: 'bfl-day', minw: 120, tight: true /* sized by what it holds, the heading may wrap: the list fits 1138 wide */, cell: bflToCell },
   { key: 'books', words: 'Books say', money: true, minw: 100, tight: true, cls: 'num', cell: (data, account) => bkstE(bflRead(account).books || '…') },
   { key: 'bank', words: 'Bank says', money: true, minw: 100, tight: true, cls: 'num', cell: bflBankCell },
   { key: 'diff', words: 'Difference', money: true, minw: 108, tight: true, cls: 'num', cell: (data, account) => bkstE(bflRead(account).diff || (bflBankOf(data, account) ? '…' : '—')) },
-  { key: 'todo', words: '', cls: 'bfl-todo', tight: true, minw: 240, cell: (data, account) => '<span data-testid="bank-flow-todo-' + bkstE(account.account_id) + '">' + bflTodoCell(data, account) + '</span>' }
+  { key: 'todo', words: '', cls: 'bfl-todo', tight: true, minw: 290, cell: (data, account) => '<span data-testid="bank-flow-todo-' + bkstE(account.account_id) + '">' + bflTodoCell(data, account) + '</span>' + bflMonthPresses(data, account) }
 ];
 /** the total row's last cell: the lines still to answer, and the accounts with no statement */
 function bflLeftWords(data) {
@@ -263,13 +263,13 @@ function bflWarnMonths(data, account) {
   if (newest) months.push(String(newest.period_to).slice(0, 7));
   return Array.from(new Set(months)).sort();
 }
-/** what the month-end record says of this account, under its name: the sign-off words with their Re-open, and a press to each month a warning is about; nothing for a login that may not see the books */
+/** what the month-end record says of this account, under its name: the sign-off words with their Re-open, and nothing for a login that may not see the books */
 function bflSignedIn(data, account) {
-  if (bflBlind()) return '';
-  const id = bkstE(account.account_id), said = bkhSignedWarns(data, account) ? bkhE(bkhSignedWords(data, account)) : '', words = said && '<span class="bfl-said-all" data-testid="bank-home-signed-' + id + '"><span class="bfl-said" tabindex="0" title="' + said + '">' + said + '</span>' + bkhReopenOf(account) + '</span>'; /* one line, cut short, the whole text on touch or focus; Re-open stays in sight */
-  const all = words + bflWarnMonths(data, account).map((month) => bflPress('month', account, month, bkstE(txf('Look at {month}', { month: bkhMonthLong(month) })), 'bank-home-warn-' + id + '-' + month, 'bks-btn')).join('');
-  return all && '<div class="pe-note bkh-signed bfl-signed" data-testid="bank-home-signed">' + all + '</div>';
+  const id = bkstE(account.account_id), said = !bflBlind() && bkhSignedWarns(data, account) ? bkhE(bkhSignedWords(data, account)) : ''; /* one line, the whole text on touch or focus; Re-open stays in sight */
+  return said && '<div class="pe-note bkh-signed bfl-signed" data-testid="bank-home-signed"><span class="bfl-said-all" data-testid="bank-home-signed-' + id + '"><span class="bfl-said" tabindex="0" title="' + said + '">' + said + '</span>' + bkhReopenOf(account) + '</span></div>';
 }
+/** a press to each month a warning is about: a thing to do, so it stands in the last cell beside the lines to answer */
+const bflMonthPresses = (data, account) => (bflBlind() ? [] : bflWarnMonths(data, account)).map((month) => ' ' + bflPress('month', account, month, bkstE(txf('Look at {month}', { month: bkhMonthLong(month) })), 'bank-home-warn-' + bkstE(account.account_id) + '-' + month, 'bks-btn')).join('');
 const bflBlind = () => BFL_SIGHT.blind || BANK_HOME.blind; /* no sight of the books, as either read learnt it */
 /** where the Bank's messages land (peBad · peOk · a refused sign-off): ONE slot on every page of the flow, under its title or steps; empty it takes no height */
 const BFL_SLOT = '<div id="bks_out" class="pe-slot" data-testid="bank-stmts-out"></div>';
