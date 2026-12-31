@@ -47,10 +47,10 @@
       menusRight: [{ key: 'get', label: tx('Download'), value: '', said: tx('Download'), options: [['csv', tx('CSV file (Excel opens it)')], ['print', tx('Print')]], testid: 'duesrow-down', plain: true }]
     };
   }
-  /** the line stands beside the title when the page has one (a phone: in the page) */
+  /** the line stands on the title's own line, as on every list page (a phone: + New top right, the rest wraps under) */
   function drawHead() {
     var page = state.body.querySelector('.duesrow');
-    var place = (root.innerWidth > 700 && bkTitleMore()) || page.querySelector('.dr-here');
+    var place = bkTitleMore() || page.querySelector('.dr-here');
     root.CBPageTop.head(place, state.body, headSpec());
   }
   function picked(key, value) {

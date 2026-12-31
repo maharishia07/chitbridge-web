@@ -136,12 +136,12 @@
 .bfl-accounts .bfl-said { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: break-word; } /* the whole sentence is read: a second line where one is too short */
 .bfl-accounts .bfl-signed > button { flex: none; white-space: nowrap; }
 @media (min-width: 761px) { .bfl-accounts .bfl-signed { flex-wrap: nowrap } }
-/* a phone: the title and the green button on line one, the icons with their words on one line that slides — nothing lies on the title */
+/* a phone: the title and the green button on line one, the icons with their words under them, wrapping — nothing lies on the title or slides out of sight */
 @media (max-width: 700px) {
   .title-act .bfl-ic { width: auto; flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; }
   .title-act .bfl-ic span { position: static; opacity: 1; background: none; color: inherit; padding: 0; font-size: 14px; font-weight: 600; white-space: nowrap; }
   .titlebar:has(#title_act .bfl-ic):not(#_) { backdrop-filter: none; padding-block: 8px; gap: 6px; }
   .titlebar:has(#title_act .bfl-ic) h1 { min-height: 44px; display: flex; align-items: center; }
-  .titlebar .title-act:has(.bfl-ic):not(#_) { position: static; transform: none; overflow-x: auto; justify-content: flex-start; }
+  .titlebar .title-act:has(.bfl-ic):not(#_) { position: static; transform: none; flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; }
   .titlebar .title-act:has(.bfl-ic) .bkp-pri { position: absolute; top: 8px; inset-inline-end: 16px; min-width: 0; padding-inline: 12px; }
 }
