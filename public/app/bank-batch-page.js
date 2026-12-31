@@ -237,7 +237,7 @@ async function bbatNew() {
   if (!(BBAT_PAGE.data.accounts || []).length) return toast(tx('These books have no bank account yet.'));
   Object.assign(BBAT_NEW, { accounts: [], file: null, read: null, code: '', said: '' });
   CBUnsaved.form({ key: 'bbat-new', dirty: () => !!BBAT_NEW.file && !!document.getElementById('bbat_form'), discard: () => Object.assign(BBAT_NEW, { file: null, read: null }) });
-  modal('<h3 data-cbsid="BKS056-P01">' + esc(tx('New upload')) + '</h3><div class="bbat-form" id="bbat_form"><p class="pe-note"><span class="spin"></span> ' + esc(tx('Reading…')) + '</p></div>');
+  modal('<h3 data-cbsid="BKS056-P01">' + esc(tx('New upload')) + '</h3><div class="bbat-form" id="bbat_form"><p class="pe-note"><span class="spin"></span> ' + esc(tx('Reading…')) + '</p></div>', false, { pop: 'POP239' });
   BBAT_NEW.accounts = await bbatAccounts();
   bbatSheetPaint();
 }
