@@ -123,7 +123,22 @@ const walk = async (w) => {
     const said = await inside(), legs = await page.locator('[data-testid="bkrl-leg"]').count();
     return { ok: legs === 3 && /Above .*150\.00 it waits for you\./.test(said), saw: said.slice(0, 300) };
   });
-  await w.step('L6', 'one line open at a time; See the ledger and Change the rule are there', async () => {
+  await w.step('L5c', 'a box at 50.00 inside a rule at 200.00: 40.00 posts by itself, 60.00 waits above 50.00', async () => {
+    const toll = rule(11, '6080', ['NORTHSIDE TOLL'], { post_to_minor: 5000 }, posting(20000, 0));
+    S.written = RULES.concat([toll]);
+    ENTRY[4000] = [3636, 364];
+    await rulesPage();
+    const row = tidy(await rowOf(page, 'NORTHSIDE TOLL').innerText());
+    await open('NORTHSIDE TOLL');
+    await type('40.00');
+    const low = await inside();
+    await type('60.00');
+    const high = await inside(), mark = await page.getAttribute('[data-testid="bkrl-above"]', 'aria-pressed');
+    S.written = RULES;
+    await rulesPage();
+    return { ok: /up to .*50\.00/.test(row) && /It posts by itself\./.test(low) && /[Aa]bove [^0-9]*50\.00/.test(high) && !/It posts by itself\./.test(high) && mark === 'true', saw: JSON.stringify({ row, low: low.slice(-160), high: high.slice(-200), mark }) };
+  });
+  await w.step('L6','one line open at a time; See the ledger and Change the rule are there', async () => {
     await open('STATIONERS');
     const opened = await page.locator(OPEN).count(), ledger = await page.locator('[data-testid="bkrl-ledger-open"]').count(), change = await page.locator('[data-testid="bkrl-change"]').count();
     return { ok: opened === 1 && ledger === 1 && change === 1, saw: JSON.stringify({ opened, ledger, change }) };
