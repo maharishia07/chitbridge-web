@@ -4,7 +4,7 @@
  * CALLED BY bank-hub-tabs.js bankHubDrawn / bhtPrimaryPaint; bank-window.js bwnOn (the payee window is part of the flow)
  * FLOW      the place is BANK_HUB's (account, tab, month), so the address, Back and every existing door stay: tab 'statements' with no month = the account; with a month = step 1; 'needs' / 'guessed' = step 2 · 'all' = step 3 · 'months' = step 4. Year = the list's own second view.
  * ⭐ NOTHING IS WORKED OUT HERE: month states are bhcRows / bkcKindOf, lines to answer bkcToAnswer (the server's count), the next thing bhcNextOf, the books figure bkcFigures (one reader),
- *   the bank's balance a file's own kept closing (closing_minor, carried), sign off and re-open the existing month row (bhtMonthRow).
+ *   the bank's balance the server's counting figure (counting_minor), sign off and re-open the existing month row (bhtMonthRow).
  * NOT YET   step 3 and step 4's signing open the statement's own summary page; To answer / For later / Answered switch; between your accounts; the paged list for many accounts.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-accounting
@@ -44,11 +44,11 @@ const bflData = () => bhtBankState().data;
 const bflFiles = (data, account) => (typeof bkhKept === 'function' ? bkhKept(data) : data.files).filter((file) => file.account_id === account.account_id);
 /** the account's files that touch a month */
 const bflFilesOf = (data, account, month) => bflFiles(data, account).filter((file) => String(file.period_from || '').slice(0, 7) <= month && month <= String(file.period_to || '').slice(0, 7));
-/** month -> the bank's own balance at the end of the newest statement that ends in it (carried by the file, never added up) */
+/** month -> the bank's own balance at the end of the newest statement that ends in it (the SERVER's figure, never added up and never chosen here): it sends counting_minor on the one statement that counts for its day, and same_day when another closing stands there */
 function bflEnds(data, account) {
   const ends = {};
-  bflFiles(data, account).filter((file) => file.closing_minor != null).sort((a, b) => String(a.period_to).localeCompare(String(b.period_to))).forEach((file) => {
-    ends[String(file.period_to).slice(0, 7)] = { minor: file.closing_minor, currency: file.currency, day: file.period_to };
+  bflFiles(data, account).filter((file) => file.counting_minor != null).sort((a, b) => String(a.period_to).localeCompare(String(b.period_to))).forEach((file) => {
+    ends[String(file.period_to).slice(0, 7)] = { minor: file.counting_minor, currency: file.currency, day: file.period_to, same: file.same_day };
   });
   return ends;
 }
@@ -153,7 +153,7 @@ function bflToCell(data, account) {
 }
 function bflBankCell(data, account) {
   const bank = bflBankOf(data, account);
-  return bkstE(bank ? bflFigure(bank.minor, bank.currency) : '—');
+  return !bank ? bkstE('—') : bkstE(bflFigure(bank.minor, bank.currency)) + (bank.same ? ' ' + bflPress('account', account, '', bkstE(bank.same.words), 'bank-flow-same-day-' + bkstE(account.account_id), 'bks-btn') : '');
 }
 /** what has been read of an account's books for the list on the screen */
 const bflRead = (account) => (BFL_PAGE.figures || {})[account.account_id] || {};
@@ -356,13 +356,13 @@ function bflYearHtml(data) {
     data.months.map((month) => '<th>' + bkstE(bkstMonth(month)) + '</th>').join('') + '</tr></thead><tbody>' +
     data.accounts.map((account) => '<tr><td>' + bkstE(bkstAccountName(account)) + '</td>' + data.months.map((month) => bflCellHtml(data, account, month)).join('') + '</tr>').join('') + '</tbody></table></div></div>';
 }
-/* ── page 2: one account ── */
+/* ── page 2: one account ── (bflSameDays: the server's sentence for each day on which two statements disagree; the statements themselves are listed right below) */
+const bflSameDays = (ends) => Object.values(ends).filter((one) => one.same).map((one) => '<p class="pe-note" role="status" data-testid="bank-flow-same-day">' + bkstE(one.same.words) + '</p>').join('');
 function bflAccountHtml(data, account) {
-  const strip = bhnStrip(bhcRows(data, account), tx).filter((chip) => chip.kind), ends = bflEnds(data, account);
-  const end = (month) => (ends[month] ? '<span data-testid="bank-flow-point-' + month + '">' + bkstE(bkMoney(ends[month].minor, ends[month].currency)) + '</span>' : '');
+  const strip = bhnStrip(bhcRows(data, account), tx).filter((chip) => chip.kind), ends = bflEnds(data, account), end = (month) => (ends[month] ? '<span data-testid="bank-flow-point-' + month + '">' + bkstE(bkMoney(ends[month].minor, ends[month].currency)) + '</span>' : '');
   return '<div class="bfl" data-testid="bank-flow-account"><h3>' + bkstE(bkstAccountName(account)) + '</h3>' + BFL_SLOT + '<p class="pe-note">' + bkstE(tx('The balance at the end of each statement. Press a month.')) + '</p>' + bflLine(data, account, true) +
     '<div class="bfl-months">' + strip.map((chip) => bflPress('month', account, chip.month, '<b>' + bkstE(bkstMonth(chip.month)) + '</b>' + end(chip.month) + '<span>' + bkstE(chip.words) + '</span>', 'bank-flow-month-' + chip.month)).join('') + '</div>' +
-    '<details data-testid="bank-flow-statements"><summary>' + bkstE(tx('Earlier statements')) + '</summary>' + bhtStatementsHtml(account) + '</details></div>';
+    bflSameDays(ends) + '<details data-testid="bank-flow-statements"' + (Object.values(ends).some((one) => one.same) ? ' open' : '') + '><summary>' + bkstE(tx('Earlier statements')) + '</summary>' + bhtStatementsHtml(account) + '</details></div>';
 }
 /* ── page 3: one month ── */
 function bflStepsHtml(account, month, tab) {

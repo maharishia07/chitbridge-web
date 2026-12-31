@@ -443,6 +443,10 @@ jobs:
           node tests/bank-line-tax-1230.test.cjs
           node tests/compare-report-press-1229.test.cjs
           node tests/ledgers-drawn-suspense-1229.test.cjs
+          node tests/acting-costs-hidden.test.cjs
+          node tests/daybook-drawn-see-them-1231.test.cjs
+          node tests/ledger-address-drawn-1231.test.cjs
+          node e2e/bank-same-day.test.cjs
           node tests/page-function-collision-1229.test.cjs
           node tests/suspense-list-leaves-account-1229.test.cjs
           node tests/suspense-list-moved-1229.test.cjs

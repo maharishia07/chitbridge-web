@@ -98,6 +98,7 @@ async function look(browser, web, clients, width) {
     const back = page.locator('[data-testid="practice"] button, [data-testid="practice"] a', { hasText: /Back|←/ });
     const backs = await back.count();
     ok(backs === 1, tag + ' · Journals has one way back (' + backs + ')');
+    ok(backs === 1 && /Back to Client work/.test(await back.first().textContent()), tag + ' · and it names the view it was opened from');
     if (backs) await back.first().click();
     await page.waitForTimeout(1500);
     ok((await list.count()) > 0, tag + ' · back from Journals to the client list (' + page.url().slice(-30) + ')');
@@ -120,6 +121,110 @@ async function look(browser, web, clients, width) {
   await context.close();
 }
 
+/** nobody's clients: an ordinary shop, a practice with none yet, and a list that cannot be read */
+async function none(browser, web, who) {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' });
+  const page = await context.newPage(), errors = [];
+  page.on('pageerror', (error) => errors.push(String(error).slice(0, 200)));
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort());
+  await page.route('**/api/**', (route) => {
+    const at = new URL(route.request().url());
+    if (at.pathname === '/api/entities/me') return reply(route, { entity: { display_name: 'Heath Lane Store (demo)', currency_code: 'AUD', country: 'AU', locale: { format: 'en-AU', cur: 'AUD' }, is_practice: who.practice } });
+    if (at.pathname === '/api/books-grants/practice') return who.failed ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : reply(route, { own_trade: !who.practice, clients: [] });
+    if (at.pathname === '/api/books-grants') return reply(route, grants([]));
+    if (at.pathname === '/api/network/asks') return reply(route, { to_me: [] });
+    return reply(route, route.request().method() === 'GET' ? {} : { ok: true });
+  });
+  await page.addInitScript((tok) => {
+    localStorage.setItem('cb_api_base', location.origin);
+    localStorage.setItem('cb_sess', JSON.stringify({ token: tok, identity_id: 'ent-firm', identity_type: 'entity', display_name: 'Heath Lane Store (demo)' }));
+    localStorage.setItem('cb_locale', 'en-AU');
+  }, token());
+  let visit = 0; /* a new address each time: a change after # alone does not load the page */
+  const open = (view) => page.goto(web.url('/network.html?api=' + encodeURIComponent(web.url('')) + '&visit=' + (visit += 1) + view));
+  const seen = (selector) => page.locator(selector).first().waitFor({ timeout: 25000 }).then(() => true, () => false);
+  await who.expect({ open, seen, page });
+  ok(errors.length === 0, who.tag + ' · no script errors' + (errors.length ? ' — ' + errors[0] : ''));
+  await context.close();
+}
+
+const NOBODY = [
+  { tag: 'a shop with no client', practice: false, expect: async ({ open, seen, page }) => {
+    for (const view of ['#work', '#due', '#bank']) {
+      await open(view);
+      ok(await seen('[data-testid="nw-none"]'), 'a shop with no client · ' + view + ' opens on My network');
+      ok(page.url().indexOf('#') < 0 && (await page.locator('[data-testid="nw-view"]').count()) === 0, 'a shop with no client · ' + view + ' leaves no client view and no word in the address');
+    }
+  } },
+  { tag: 'a practice with no client yet', practice: true, expect: async ({ open, seen }) => {
+    await open('#work');
+    ok(await seen('[data-testid="practice-add-client"]'), 'a practice with no client yet · Client work offers Add a client');
+    ok(await seen('text=Add your first client'), 'a practice with no client yet · and says so in words');
+  } },
+  { tag: 'a list that cannot be read', practice: true, failed: true, expect: async ({ open, seen }) => {
+    await open('#work');
+    ok(await seen('[data-testid="practice-failed"]'), 'a list that cannot be read · said on the page, not a bare box');
+  } }
+];
+
+/** an assignment made while looking at everyone: the person is still looking at everyone afterwards */
+async function viewKept(browser, web) {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' });
+  const page = await context.newPage(), errors = [], writes = [];
+  page.on('pageerror', (error) => errors.push(String(error).slice(0, 200)));
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort());
+  await page.route('**/api/**', standIn(SEVEN, writes));
+  await page.addInitScript((tok) => {
+    localStorage.setItem('cb_api_base', location.origin);
+    localStorage.setItem('cb_sess', JSON.stringify({ token: tok, identity_id: 'ent-firm', identity_type: 'entity', display_name: 'Wattle Ridge Practice (demo)' }));
+    localStorage.setItem('cb_locale', 'en-AU');
+  }, token());
+  await page.goto(web.url('/network.html?api=' + encodeURIComponent(web.url('')) + '#work'));
+  const list = page.locator('[data-testid="practice-list"] [data-row]'), everyone = page.locator('[data-testid="assign-views-held-all"]');
+  await everyone.click({ timeout: 25000 }).catch((error) => errors.push('everyone: ' + error.message.slice(0, 120)));
+  await page.waitForTimeout(800);
+  await page.locator('[data-testid="assign-held"][data-as-held="0"]').first().click({ timeout: 8000 }).catch((error) => errors.push('held by: ' + error.message.slice(0, 120)));
+  await page.locator('[data-testid="assign-person-actor-asha"]').click({ timeout: 8000 }).catch((error) => errors.push('person: ' + error.message.slice(0, 120)));
+  await page.waitForTimeout(2000);
+  ok(writes.length === 1, 'after an assignment · written once (' + writes.length + ')');
+  ok((await everyone.getAttribute('aria-selected').catch(() => '')) === 'true' && (await list.count()) === SEVEN.length, 'after an assignment · still looking at everyone (' + (await list.count()) + ' rows)');
+  ok(errors.length === 0, 'after an assignment · no script errors' + (errors.length ? ' — ' + errors[0] : ''));
+  await context.close();
+}
+
+/** two firms one after the other in one browser: nothing of the first firm's clients is left for the second */
+async function twoFirms(browser, web) {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' });
+  const page = await context.newPage(), errors = [];
+  const other = 'x.' + Buffer.from(JSON.stringify({ identity_id: 'ent-firm-b', identity_type: 'entity', exp: 4102444800 })).toString('base64url') + '.x';
+  const theirs = SEVEN.map((c) => Object.assign(JSON.parse(JSON.stringify(c)), { entity_id: 'b-' + c.entity_id, name: 'Northgate ' + c.entity_id.slice(-4) + ' (demo)' }));
+  page.on('pageerror', (error) => errors.push(String(error).slice(0, 200)));
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => route.abort());
+  await page.route('**/api/**', (route) => standIn((route.request().headers().authorization || '').indexOf(other) >= 0 ? theirs : SEVEN, [])(route));
+  await page.goto(web.url('/network.html?api=' + encodeURIComponent(web.url(''))));
+  let visit = 0;
+  const signIn = async (tok, id, view) => {
+    await page.evaluate(([t, i]) => {
+      localStorage.setItem('cb_api_base', location.origin);
+      localStorage.setItem('cb_sess', JSON.stringify({ token: t, identity_id: i, identity_type: 'entity', display_name: 'A practice (demo)' }));
+      localStorage.setItem('cb_locale', 'en-AU');
+    }, [tok, id]);
+    await page.goto(web.url('/network.html?api=' + encodeURIComponent(web.url('')) + '&visit=' + (visit += 1) + view));
+    await page.locator('[data-testid="practice-list"] [data-row], [data-testid="firm-bank"] [data-row]').first().waitFor({ timeout: 25000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    return (await page.locator('body').textContent()) || '';
+  };
+  const names = (says, list) => list.filter((c) => says.indexOf(c.name) >= 0).length;
+  for (const view of ['#work', '#bank']) {
+    const first = await signIn(token(), 'ent-firm', view);
+    ok(names(first, SEVEN) > 0 && names(first, theirs) === 0, 'two firms · ' + view + ' · the first firm sees its own clients');
+    const second = await signIn(other, 'ent-firm-b', view);
+    ok(names(second, theirs) > 0 && names(second, SEVEN) === 0, 'two firms · ' + view + ' · the second firm sees its own clients and none of the first\'s');
+  }
+  ok(errors.length === 0, 'two firms · no script errors' + (errors.length ? ' — ' + errors[0] : ''));
+  await context.close();
+}
+
 (async () => {
   const web = await serve(), browser = await chromium.launch();
   try {
@@ -127,6 +232,9 @@ async function look(browser, web, clients, width) {
     for (const clients of [SEVEN, MANY]) {
       for (const width of [1366, 1100, 390]) await look(browser, web, clients, width);
     }
+    for (const who of NOBODY) await none(browser, web, who);
+    await viewKept(browser, web);
+    await twoFirms(browser, web);
   } finally {
     await browser.close();
     web.srv.close();
