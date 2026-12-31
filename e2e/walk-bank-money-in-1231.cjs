@@ -15,13 +15,13 @@ const CSV = ['Account No: 50100123456789', 'Date,Narration,Chq./Ref.No.,Value Dt
   '07/12/26,DEPOSIT 0001,,07/12/26,,327.00,10327.00', '08/12/26,DEPOSIT 0002,,08/12/26,,220.00,10547.00', '09/12/26,DEPOSIT 0003,,09/12/26,,660.00,11207.00', '10/12/26,DEPOSIT 0004,,10/12/26,,5000.00,16207.00'].join('\n');
 const account = (code, name, role, parent, extra) => Object.assign({ account_id: 'acc-' + code, code, name, is_group: !role, role, parent_code: parent, tally_group: 'Group', nature: 'asset', active: true }, extra);
 const ACCOUNTS = [account('G-BANK', 'Bank accounts', null, null), account('1500', 'Bank', 'bank', 'G-BANK'), account('1520', 'Card clearing', 'card', null), account('1000', 'Cash in hand', 'cash', null),
-  account('3000', 'Owner capital', 'capital', null, { nature: 'equity' }), account('4000', 'Sales', 'sales', null, { nature: 'income' })];
+  account('3000', 'Owner capital', 'capital', null, { nature: 'equity' }), account('4000', 'Sales', 'sales', null, { nature: 'income' }), account('2100', 'GST collected', 'gst_collected', null, { nature: 'liability' })];
 const HELD = { 32700: 'part_of_takings', 22000: 'move_cash', 66000: 'match_invoice' };
 const existing = (way, minor) => [Object.assign({ way, count: 1, entry_id: '11111111-1111-4111-8111-111111111111', entry_no: way === 'match_invoice' ? 'INV-7' : '1520 Card clearing', posting_date: '2026-12-06', amount_minor: way === 'part_of_takings' ? 33000 : minor, currency: 'AUD' }, way === 'part_of_takings' ? { total_minor: 33000 } : {})];
 const file = { id: 'f1', account_id: 'acc-1500', period_from: '2026-12-07', period_to: '2026-12-10', currency: 'AUD', name: 'statement.csv', size: CSV.length, mime: 'text/csv', kind: 'bank_statement', source: 'owner', overlaps: false, added_at: '2026-12-31T00:00:00Z', reads: 0 };
 const READS = {
   '/api/entities/me': () => ({ entity: { display_name: 'Fixture Shop', currency_code: 'AUD', country_code: 'AU', ledger_on: true } }),
-  '/api/governance/country-setup': () => ({ country: 'AU', asked: {}, tax: { registered: true, input_credit: true }, takes_drawings: true }),
+  '/api/governance/country-setup': () => ({ country: 'AU', asked: { basis: 'cash' }, tax: { registered: true, input_credit: true }, takes_drawings: true }),
   '/api/books/health': () => Object.assign(books.health(), { currency: 'AUD', country: { country: { code: 'AU' } } }),
   '/api/books/todo': () => [],
   '/api/books/periods': () => books.periods([]),
