@@ -66,6 +66,12 @@ function bkLockSalesWord(info) {
   return profit === null ? '—' : bkMoney(profit); /* C-F-01: the P&L's income less expenses before tax, a loss month reads its loss; none sent: a dash, never the sales */
 }
 /** one month's row of the lock table: its state with who did it, the entries and sales, and the button the SERVER says may be pressed (owner only) with the reason it may not */
+/** the month as the shop writes a date (Jul 2026); the year is the month's own, and is left out until the server has said it */
+function bkLockMonthSaid(item, info) {
+  var start = info && info.start_date;
+  return esc(tx(item) + (start ? ' ' + String(start).slice(0, 4) : ''));
+}
+/** one month of the lock table: its name, state, figures and the buttons this person may press */
 function bkLockRowHTML(item, index, isOwner) {
   var lock = BK.lk,
     month = index + 1,
@@ -79,7 +85,7 @@ function bkLockRowHTML(item, index, isOwner) {
     '<tr data-testid="lk-row-' +
     month +
     '"><th scope="row">' +
-    tx(item) +
+    bkLockMonthSaid(item, info) +
     '</th><td data-testid="lk-state-' +
     month +
     '" data-state="' +
