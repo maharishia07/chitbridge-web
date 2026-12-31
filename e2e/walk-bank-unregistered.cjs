@@ -46,7 +46,7 @@ const facts = (p) => p.evaluate(() => {
   const item = bkshNow().ctl.view().items.filter((one) => one.key === BANK_ONE.open)[0] || {};
   const press = document.querySelector('[data-testid="bno-post"]');
   return { words: (item.line && item.line.narration) || '', needs: item.needs || '', blockers: item.blockers || [], state: item.state || '', event: item.event ? item.event.type + ' ' + (item.event.class || '') : '', entry: !!item.entry, resolveWhy: item.resolveWhy || '', tillAsked: !!item.tillAsked,
-    hold: bnoHold(), canPost: bnoCanPost(item), post: press ? (press.disabled ? 'greyed' : 'ready') : 'no button', said: [...document.querySelectorAll('.bno-why')].map((node) => node.textContent.trim()).join(' | ') };
+    hold: bnoHold(), canPost: bnoCanPost(item), registration: String(bkshNow().taxRegistered), kinds: bnoKinds(), chart: bnoChart().taxKinds.map((one) => one.id), answer: item.event ? bnoAnswerOf(item) : null,post: press ? (press.disabled ? 'greyed' : 'ready') : 'no button', said: [...document.querySelectorAll('.bno-why')].map((node) => node.textContent.trim()).join(' | ') };
 });
 
 (async () => {
