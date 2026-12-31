@@ -57,6 +57,14 @@ check(refused(() => command({ face: '✕', says: 'Remove box 2', verb: 'REMOVE' 
 const dismiss = ui.action('close', { mount, display: 'icon', says: 'Remove box 2', surface: 'own', cls: 'bkw-x' });
 check(dismiss.includes('aria-label="Remove box 2"') && dismiss.includes('title="Remove box 2"') && dismiss.includes('class="bkw-x"') && !dismiss.includes('"Close"'), 'a dismissing ✕ is close, icon alone, named for what it takes away');
 check(refused(() => ui.action('close', { mount, says: 'Remove box 2' })), 'says on close goes with the icon alone');
+/* Athi, 31 Dec, of the rules list: "instead of copy, show the icon, so it would be simpler": copy (repeat this whole line) is on the icon list, one drawing, named */
+const copy = () => command({ face: '⧉', says: 'Copy the rule fuel', verb: 'ADD', cls: 'bkw-t' });
+check(!refused(copy) && copy().includes('aria-label="Copy the rule fuel"') && copy().includes('title="Copy the rule fuel"') && copy().includes('>⧉</button>'), 'copy: its drawing, named and on hover');
+check(refused(() => command({ face: '⧉' })) && refused(() => command({ face: '⧉', says: 'Copy', effect: 'commit', confirmedBy: 'page' })), 'copy with no spoken name, or on a commit');
+check(refused(() => command({ face: '❐', says: 'Copy the rule', verb: 'ADD' })), 'one drawing only');
+const dropped = () => command({ face: '×', says: 'Remove word fuel', verb: 'CLOSE', cls: 'bkw-chip-x' });
+check(!refused(dropped) && dropped().includes('>×</button>') && !refused(() => command({ face: '✕', says: 'Remove box 2', verb: 'CLOSE' })), 'a cross that dismisses is close, said by its verb');
+check(refused(() => command({ face: '★', says: 'Keep', verb: 'CLOSE' })), 'close draws a cross, nothing else');
 const word = command({ face: 'ACME <1>', says: 'Change ACME <1>', cls: 'bkw-chip-word' });
 check(word.includes('>ACME &lt;1&gt;</button>') && word.includes('aria-label="Change ACME &lt;1&gt;"') && !word.includes('title='), 'a data word is escaped, named, with no hover text');
 same(command({ lead: '＋', leadClass: 'ic', label: 'Sale', cls: 'en-tile', verb: 'CHOOSE' }),
