@@ -13,6 +13,7 @@
 /** the rule in words stands under the title, on its own line */
 const BKP_STYLE = '<style>#acc_sheet .mhd:has(~ .mbody[data-testid="bkp-pop"]){flex-wrap:wrap;row-gap:2px}#acc_sheet .mhd:has(~ .mbody[data-testid="bkp-pop"])>.t{flex:1 1 100%}' +
   '#bkw_ledger_pop>.mx{position:absolute;right:6px;top:6px}#acc_sheet .mfoot>#bkw_there{flex:1 1 100%;max-height:34vh;overflow:auto}#acc_sheet .mfoot>#bkw_there:empty{display:none}#bkw_ledger_pop.sheet.wide{width:min(900px,98vw);height:fit-content;max-height:94vh}#bkw_ledger_pop .mbody{display:block;overflow:auto}#bkw_ledger_pop .bkw-more{margin-top:10px;font-size:14px}#bkw_ledger_pop summary{cursor:pointer;font-weight:600;min-height:32px}#bkw_ledger_pop .lrt-row{cursor:default}' +
+  '#acc_sheet:has(>.mbody[data-testid="bkp-pop"],>*>.mbody[data-testid="bkp-pop"]){height:fit-content;max-height:94vh}' +
   '.bkw[data-try]{display:flex;flex-direction:column}.bkw[data-try]>#bkw_try{order:-1}.bkw[data-try] #bkw_try>h3{font-size:0}.bkw[data-try] #bkw_try>h3 .pe-note{font-size:12px}</style>';
 /** what the rule's boxes hold; what is typed to try the rule is no change to it */
 const bkpTyped = (sheet) => Array.from(sheet.querySelectorAll('.bkw input, .bkw select')).filter((box) => !box.closest('#bkw_try')).map((box) => (box.type === 'checkbox' || box.type === 'radio' ? box.checked : box.value)).join('|');

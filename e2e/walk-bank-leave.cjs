@@ -77,6 +77,7 @@ const walk = async (w) => {
     const plain = await P.everyWay({ ways, shut: '[data-testid="bkw-value1"]', open: openRule, again, type: () => words().pressSequentially('paper'), value });
     await openRule();
     await words().pressSequentially('paper');
+    await page.click('[data-testid="bkw-more"]'); /* "+ and" stands under More */
     await page.click('[data-testid="bkw-add"]'); /* the rows are drawn again with the typed word as painted */
     await page.click('#acc_sheet .mx'); /* the redraw takes the cursor out of the form */
     const redrawn = await P.asked();

@@ -30,8 +30,14 @@ function bkwRuleUpTo() {
 function bkwFollow() {
   const line = document.getElementById('bkw_upline'), limit = bkwTyped(bkwField('bkw_limit'));
   if (line) line.textContent = bkwUpSaid(limit);
+  bkwAboveSync();
   bkwOfferOut(limit);
   bkwOfferPaint();
+}
+/** "above that" stands only once a posting amount is there to be above */
+function bkwAboveSync() {
+  const above = document.getElementById('bkw_above');
+  if (above) above.hidden = !(bkwTyped(bkwField('bkw_limit')) > 0 && bkwField('bkw_auto') === 'post');
 }
 /** leaving the box: a figure that reads is written grouped, with its places */
 function bkwTidy(box) {
@@ -43,6 +49,7 @@ function bkwAuto() {
   const on = bkwField('bkw_auto') === 'post';
   ['bkw_upto', 'bkw_upline'].forEach((id) => { const node = document.getElementById(id); if (node) node.hidden = !on; });
   document.querySelectorAll('.bkw-boxto').forEach((node) => { node.hidden = !on; });
+  if (!on && WRITTEN.conds.some((cond) => cond.stop)) bkwStepOut(); /* no posting amount, so no end at it */
   bkwFollow();
   bkwCount();
 }

@@ -76,10 +76,14 @@ function bkwThereHtml(found) {
     : fresh ? bkwThereButton('bkw-there-change', tx('Change that rule'), 'bkwThereChange', row.id, true) : bkwThereButton('bkw-there-open', tx('Open that rule'), 'bkwThereOpen', row.id, true);
   return '<div class="bkw-there" role="alert" data-testid="bkw-there" data-kind="' + found.kind + '"><b>' + esc(says) + '</b><p class="pe-note">' + esc(words) + '</p><div class="bkw-row">' + ways + '</div></div>';
 }
-/** said under the conditions while the rule is written → the findings */
-function bkwTherePaint() {
+/** said under the conditions while the rule is written → the findings; a copy not yet changed is quiet until it is saved that way */
+function bkwTherePaint(saving) {
   const box = document.getElementById('bkw_there');
   if (!box) return [];
+  if (saving !== true && typeof bkrcpSame === 'function' && bkrcpSame()) {
+    box.innerHTML = '';
+    return [];
+  }
   const engine = bkwEngine('CBBankRuleCompare', bkwTherePaint);
   if (engine !== 'here') {
     box.innerHTML = engine === 'lost' ? '<p class="pe-warn" role="alert" data-testid="bkw-there-lost">' + esc(tx('The check against your other rules could not load. Reload the page.')) + '</p>' : '';
@@ -132,7 +136,7 @@ async function bkwThereStops() {
   if (save) save.disabled = false;
   if (!box.isConnected) return true; /* the form was shut meanwhile: nothing is kept */
   if (!found.length) return false;
-  bkwTherePaint();
+  bkwTherePaint(true);
   bkwThereSeen(box);
   const press = box.querySelector('button');
   if (press) press.focus();

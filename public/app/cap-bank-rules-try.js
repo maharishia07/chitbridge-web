@@ -61,7 +61,7 @@ const bkwTryShort = (kind) => ({ leaves: tx('leaves it'), first: tx('another rul
 function bkwTryWords(line, said, kind) {
   const amount = bkMoney(+line.debit_minor || +line.credit_minor, bkCur()), ledger = bkwTryLedger();
   if (kind === 'first') return txf('your rule "{name}" takes it first', { name: CBBankReconMatch.ruleName(said.by) });
-  if (kind === 'posts') return txf('posts {amount} to {ledger} by itself', { amount, ledger });
+  if (kind === 'posts') return ledger ? txf('posts {amount} to {ledger} by itself', { amount, ledger }) : txf('posts {amount} by itself', { amount });
   if (kind === 'waits') {
     const limit = CBMoney.toMinor(bkwField('bkw_limit').replace(/,/g, ''), bkCur());
     return limit > 0 ? txf('waits for you: above {amount}', { amount: bkMoney(bkwTryLimit(line, limit), bkCur()) }) : tx('waits for your yes');
@@ -134,6 +134,11 @@ function bkwTryMarked(typed, found) {
 const bkwTryLoose = (typed, found) => found.some((part) => part.op !== 'is' && (/[\p{L}\p{N}]/u.test(typed.charAt(part.from - 1)) || /[\p{L}\p{N}]/u.test(typed.charAt(part.to))));
 /** said after the answer while the form holds changes that are not saved */
 const bkwTryUnsaved = () => (typeof bkpMoved === 'function' && bkpMoved() ? ' <span class="pe-note" data-testid="bkw-try-unsaved">' + esc(tx('with your changes, not saved yet')) + '</span>' : '');
+/** what an untouched copy says instead of a verdict; else nothing */
+function bkwTrySameHtml() {
+  const source = typeof bkrcpSame === 'function' && bkrcpSame();
+  return source ? '<p class="bkw-try-answer" data-testid="bkw-try-same">' + esc(txf('Still the same as your rule {name}. Change the name or the amount.', { name: CBBankReconMatch.ruleName(source) })) + '</p>' : '';
+}
 /** the answer for the person's own line (until one is typed, the rule's own words): the sentence, then why */
 function bkwTryOwnHtml(draft) {
   const typedLine = bkwTryOwn(draft.side), line = typedLine || BKW_TRY.lines[0];
@@ -263,10 +268,10 @@ function bkwTryState() {
 /** the block of the form: it always stands there; the boxes stand still while one types, only what is said below them is drawn again */
 function bkwTryHtml() {
   Object.assign(BKW_TRY, { all: false, signature: null, was: {}, now: {} }); /* a form just drawn has nothing it "was" */
-  const box = (id, words, more) => '<input data-cbsid="CMP005" class="inp" id="' + id + '" data-testid="' + id.replace(/_/g, '-') + '" placeholder="' + esc(words) + '" aria-label="' + esc(words) + '" oninput="bkwTryPaint()"' + (more || '') + '>';
+  const box = (id, words, more) => ui.field(Object.assign({ mount: 'BKS029-U04', kind: 'text', density: 'compact', id, testid: id.replace(/_/g, '-'), label: words, placeholder: words, cls: 'inp', onInput: () => bkwTryPaint() }, more));
   return BKW_TRY_STYLE + '<section class="bkw-try" id="bkw_try" aria-label="' + esc(tx('Try this rule')) + '"><h3>' + esc(tx('Try this rule')) + ' <span class="pe-note">' + esc(tx('made-up lines, nothing is posted')) + '</span></h3>' +
     '<p class="pe-note" id="bkw_try_none" data-testid="bkw-try-none">' + esc(tx('Write a condition first.')) + '</p><div id="bkw_try_boxes" hidden>' +
-    '<div class="bkw-row">' + box('bkw_try_words', tx('Your own line'), ' maxlength="200"') + box('bkw_try_ref', tx('Reference'), ' maxlength="60"') + bkMoneyInput({ id: 'bkw_try_amount', tid: 'bkw-try-amount', cur: bkCur(), text: '', ph: tx('Amount'), w: '9em', on: 'bkwTryPaint()', extra: 'maxlength="20" aria-label="' + esc(tx('Amount')) + '"' }) + box('bkw_try_day', tx('Day'), ' inputmode="numeric" maxlength="2"') + '</div><p class="pe-note" id="bkw_try_checking" aria-hidden="true" hidden>' + esc(tx('checking')) + '</p><div id="bkw_try_said" role="status"></div><h4>' + esc(tx('Examples from this rule')) + '</h4><table data-testid="bkw-try-rows"></table></div></section>';
+    '<div class="bkw-row">' + box('bkw_try_words', tx('Your own line'), { maxlength: 200 }) + box('bkw_try_ref', tx('Reference'), { maxlength: 60 }) + bkMoneyInput({ id: 'bkw_try_amount', tid: 'bkw-try-amount', cur: bkCur(), text: '', ph: tx('Amount'), w: '9em', on: 'bkwTryPaint()', extra: 'maxlength="20" aria-label="' + esc(tx('Amount')) + '"' }) + box('bkw_try_day', tx('Day'), { inputmode: 'numeric', maxlength: 2 }) + '</div><p class="pe-note" id="bkw_try_checking" aria-hidden="true" hidden>' + esc(tx('checking')) + '</p><div id="bkw_try_said" role="status"></div><h4>' + esc(tx('Examples from this rule')) + '</h4><table data-testid="bkw-try-rows"></table></div></section>';
 }
 /** the one line under the heading: quiet, or in the warning look when the engine is lost */
 function bkwTrySay(block, state) {
@@ -294,7 +299,7 @@ function bkwTryPaint() {
   const when = state.draft.when, asksRef = bkwTrySets(when).some((set) => (set.text || []).some((test) => test.field === 'reference'));
   document.getElementById('bkw_try_ref').hidden = !asksRef;
   document.getElementById('bkw_try_day').hidden = when.day_from == null && when.day_to == null;
-  bkwTryAgain(bkwTryOwnHtml(state.draft));
+  bkwTryAgain(bkwTrySameHtml() || bkwTryOwnHtml(state.draft));
 }
 /** an example pressed: its words and figure into the boxes, to change and see */
 function bkwTryLine(at) {
