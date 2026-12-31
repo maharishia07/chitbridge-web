@@ -34,16 +34,16 @@ async function seat(tag, name) {
   await call('', 'POST', '/api/entities/register', { email: mail, user_id: tag + STAMP, display_name: name, context: { country: 'AU', currency_code: 'AUD', timezone: 'Australia/Sydney' } });
   await call('', 'POST', '/api/signin/ask', { mode: 'login', email: mail });
   const token = (await call('', 'POST', '/api/signin/verify', { mode: 'login', otp: CODE, email: mail })).token;
-  const me = (await call(token, 'GET', '/api/entities/me')).entity || {};
-  return { token, name, entity: me.entity_id || me.id, bridge: me.bridge_id };
+  const me = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()); /* the session's own claims */
+  return { token, name, entity: me.identity_id, bridge: me.bridge_id };
 }
 async function client(tag, name) {
   const shop = await seat(tag, name);
-  await call(shop.token, 'PUT', '/api/governance/country-setup', { country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: 'Australia/Sydney', tax: { registered: true, number: '12345679016', scheme: 'regular' }, particulars: { legal_name: name + ' Pty Ltd', address: '1 Harbour Street Sydney NSW 2000', state: 'NSW' } });
+  await call(shop.token, 'PUT', '/api/governance/country-setup', { country: 'AU', currency: 'AUD', fy_start_month: 7, timezone: 'Australia/Sydney', tax: { registered: true, number: '12345679016', scheme: 'regular' }, particulars: { period: 'quarterly', basis: 'accrual' } });
   await call(shop.token, 'POST', '/api/books/enable', { walkin_grain: 'bill', start_date: '2026-07-01' });
   for (const words of ['phone plan', 'power supply', 'stationery co', 'fuel stop']) {
     const id = crypto.randomUUID();
-    await call(shop.token, 'POST', '/api/books/bank/rules', { conditions: [{ act: 'save', id, side: 'out', when: { match: 'all', text: [{ field: 'description', op: 'has', value: words }] }, answer: { type: 'expense', class: 'bank_charges', tax_kind: 'no_gst' } }] });
+    await call(shop.token, 'POST', '/api/books/bank/rules', { conditions: [{ act: 'save', id, side: 'out', when: { match: 'all', text: [{ field: 'description', op: 'has', value: words }] }, answer: { type: 'expense', class: 'bank_charges', tax_kind: 'gst_free', paid_from: 'bank' }, pack: 'AU@1.0.0' }] });
     await call(shop.token, 'POST', '/api/books/bank/rules', { conditions: [{ act: 'post_on', id, limit_minor: 10000 }] });
   }
   return shop;
@@ -78,7 +78,11 @@ async function open(browser, who, size, shop, extra) {
   await page.goto(BASE + '/accounts.html' + (shop ? '?acting=' + shop.entity : '') + '#bankbatch');
   return { context, page };
 }
-const ready = (page) => page.waitForSelector('[data-testid=bbat-new]', { timeout: 60000 });
+const ready = (page) => page.waitForSelector('[data-testid=bbat-new]', { timeout: 60000 }).catch(async (failure) => {
+  await page.screenshot({ path: path.join(OUT, 'stuck-' + page.viewportSize().width + '.png') });
+  console.log('  .. stuck at ' + page.url() + ' · ' + (await page.innerText('body').catch(() => '')).replace(/\s+/g, ' ').slice(0, 300));
+  throw failure;
+});
 const picture = (page, name) => page.screenshot({ path: path.join(OUT, name + '.png') });
 const rows = (page) => page.$$('[data-testid=bbat-row]');
 async function upload(page, file) {

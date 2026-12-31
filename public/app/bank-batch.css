@@ -2,8 +2,9 @@
 .bbat-pb{height:8px;border-radius:8px;background:var(--line);overflow:hidden;min-width:90px;margin-top:4px}
 .bbat-pb i{display:block;height:100%;background:var(--accent);transition:width .3s}
 .bbat-pb.stop i{background:var(--warn,#b7791f)}
+.bbat-full{margin:0 0 6px;font-weight:600;overflow-wrap:anywhere}
 .bbat-st{font-weight:600}.bbat-st.w{color:var(--amber-i,#7a5205)}.bbat-st.ok{color:var(--ok,#16693f)}
-.bbat-facts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:12px}
+.bbat-facts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:12px}
 .bbat-facts div{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 .bbat-facts b{display:block;font-size:18px;font-variant-numeric:tabular-nums}.bbat-facts span{font-size:13px;color:var(--grey,#6f6450)}
 .bbat-acts{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
