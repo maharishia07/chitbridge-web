@@ -265,7 +265,7 @@ function bflWarnMonths(data, account) {
 }
 /** what the month-end record says of this account, under its name: the sign-off words with their Re-open, and nothing for a login that may not see the books */
 function bflSignedIn(data, account) {
-  const id = bkstE(account.account_id), said = !bflBlind() && bkhSignedWarns(data, account) ? bkhE(bkhSignedWords(data, account)) : ''; /* one line, the whole text on touch or focus; Re-open stays in sight */
+  const id = bkstE(account.account_id), said = !bflBlind() && bkhSignedWarns(data, account) ? bkhE(bkhSignedWords(data, account)) : ''; /* the whole sentence, on two lines where it must; Re-open stays in sight */
   return said && '<div class="pe-note bkh-signed bfl-signed" data-testid="bank-home-signed"><span class="bfl-said-all" data-testid="bank-home-signed-' + id + '"><span class="bfl-said" tabindex="0" title="' + said + '">' + said + '</span>' + bkhReopenOf(account) + '</span></div>';
 }
 /** a press to each month a warning is about: a thing to do, so it stands in the last cell beside the lines to answer */

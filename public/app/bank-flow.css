@@ -133,8 +133,7 @@
 /* the account's own sign-off words and presses, under its name */
 .bfl-accounts .bfl-signed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px 0 0; padding: 0; border: 0; background: none; white-space: normal; }
 .bfl-accounts .bfl-said-all { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; max-width: 100%; }
-.bfl-accounts .bfl-said { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bfl-accounts .bfl-said:focus { white-space: normal; }
+.bfl-accounts .bfl-said { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: break-word; } /* the whole sentence is read: a second line where one is too short */
 .bfl-accounts .bfl-signed > button { flex: none; white-space: nowrap; }
 @media (min-width: 761px) { .bfl-accounts .bfl-signed { flex-wrap: nowrap } }
 /* a phone: the title and the green button on line one, the icons with their words on one line that slides — nothing lies on the title */
