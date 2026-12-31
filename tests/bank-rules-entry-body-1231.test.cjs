@@ -50,7 +50,7 @@ const rowOf = (taxKind, posts) => ({ learned: false, plain: true, name: 'WESTGAT
   assert.strictEqual(unread.sent.length, 0, 'no entry is asked without the registration');
 
   const lost = pageWith(registered); /* a part that did not load is said, never answered with "not this rule" */
-  delete lost.CBBankNear;
+  assert.strictEqual(vm.runInContext('delete window.CBBankNear; typeof window.CBBankNear', lost), 'undefined'); /* from inside: the page keeps its own copy */
   await assert.rejects(lost.KIT.bkrlAsk(open, rowOf(taxed, true), 20000), /This rule could not be checked/);
   assert.strictEqual(lost.sent.length, 0, 'no entry is asked when a part is missing');
 
