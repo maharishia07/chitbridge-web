@@ -14,7 +14,8 @@ packs.window = packs;
 vm.createContext(packs);
 vm.runInContext(pub('engine', 'tax.js'), packs);
 global.CBRegulation = packs.CBRegulation; /* the engine asks for the regulation pack before it loads, as the page does */
-const phrase = require('../public/engine/bank-recon.js').phrase;
+const engine = require('../public/engine/bank-recon.js'), au = packs.CBRegulation.resolve({ country: 'AU' });
+const phrase = (narration) => engine.phrase(narration, au);
 const answer = (narration, account_name, n, last_date) => ({ narration, account_name, n, last_date });
 const names = page.bksgNames(
   [answer('EFTPOS WESTGATE FUEL 0234', 'Fuel', 3, '2026-10-01'), answer('westgate fuel 9981', 'Motor fuel', 2, '2026-11-20'), answer('शर्मा स्टोर', 'Purchases', 1, '2026-09-02'), answer('शर्मा स्टोर', 'Purchases', 1, '2026-09-09'), answer("O\"NEILL PLUMBING", 'Repairs', 1, '2026-08-01')],

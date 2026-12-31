@@ -87,8 +87,9 @@ function bksgList(box) {
 }
 /** the names this page has read */
 function bksgKnown() {
-  const code = String(bkshStatementAccount().code || ''), phrase = typeof CBBankRecon !== 'undefined' && CBBankRecon.phrase;
-  return phrase ? bksgNames(BANK_ANSWERS.rows[code], BANK_PAGE.parsed && BANK_PAGE.parsed.lines, phrase) : [];
+  if (typeof CBBankRecon === 'undefined' || !CBBankRecon.phrase) return [];
+  const code = String(bkshStatementAccount().code || ''), pack = typeof CBRegulation !== 'undefined' && bkbCountry() ? CBRegulation.resolve({ country: bkbCountry() }) : undefined;
+  return bksgNames(BANK_ANSWERS.rows[code], BANK_PAGE.parsed && BANK_PAGE.parsed.lines, (narration) => CBBankRecon.phrase(narration, pack)); /* the book's own country words come off the front */
 }
 /** draw (or take away) the list of a box for what stands in it; no match, no list */
 function bksgPaint(box) {
