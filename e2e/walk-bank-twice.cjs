@@ -27,7 +27,8 @@ async function open(run, size, which, byHand) {
   const json = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   const state = { ref: '' };
   const file = (id, to, openLines, added) => ({ id, account_id: 'acc-1500', label: null, period_from: '2026-09-10', period_to: to, open_lines: openLines, currency: 'INR', name: id + '.csv', size: 500, mime: 'text/csv', kind: 'bank_statement', source: 'owner', overlaps: id === 'f2', by_name: 'Mayur', by_firm: null, for_client: false, added_at: added, read_at: null, reads: 0 });
-  const files = [file('f1', '2026-09-10', 0, '2026-09-10T12:00:00Z'), file('f2', which === 'P' ? '2026-09-11' : '2026-09-10', which === 'P' ? 1 : 0, '2026-09-11T10:00:00Z')];
+  /* B was just added and its count still says one line: the page opens on it */
+  const files = [file('f1', '2026-09-10', 0, '2026-09-10T12:00:00Z'), file('f2', which === 'P' ? '2026-09-11' : '2026-09-10', 1, '2026-09-11T10:00:00Z')];
   const csv = { f1: HEAD.concat(FIRST).join('\n'), f2: HEAD.concat(B[which]).join('\n') };
   await p.route(/\/api\/books\/bank\/statement-files(\?|$)/, (route) => json(route, { currency: 'INR', today: K.TD.TODAY, months: ['2026-09'], accounts: [{ account_id: 'acc-1500', code: '1500', name: 'Bank', label: null }], cells: [{ account_id: 'acc-1500', month: '2026-09', missing: false, file_ids: ['f1', 'f2'], overlaps: true, newest_id: 'f2', newest_name: 'f2.csv', newest_to: files[1].period_to }], files, total: 2, next: null, older: 0 }));
   await p.route(/\/api\/books\/bank\/statement-files\/f\d\/file/, (route) => route.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream' }, body: csv[/(f\d)\/file/.exec(route.request().url())[1]] }));
