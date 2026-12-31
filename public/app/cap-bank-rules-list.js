@@ -140,7 +140,7 @@ function bkpRowsHtml(read) {
   const learned = BANK_RULES.rows.map((row, at) => (mine(row) ? bkpLearnedRow(row, at) : '')).filter(Boolean);
   const rows = written.concat(learned).filter(seen).map((html, at) => (at % 2 ? html.replace('class="cbpt-r', 'class="cbpt-r z') : html));
   if (!rows.length) return '<p class="pe-note" style="padding:16px" data-testid="bkp-none">' + esc(bkpAllRows().length ? tx('Nothing here.') : tx('No rule yet.')) + '</p>';
-  return BKRSG_STYLE + '<table class="cbpt-tb" data-testid="bkp-list">' + '<thead><tr>' + [tx('When the line says'), tx('It goes to'), tx('and the amount is'), tx('then it'), tx('On')].map((head, at) => '<th' + (at === 4 ? ' class="bkp-end"' : '') + '>' + esc(head) + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+  return BKRSG_STYLE + '<table class="cbpt-tb bkrsg-cards" data-testid="bkp-list">' + '<thead><tr>' + [tx('When the line says'), tx('It goes to'), tx('and the amount is'), tx('then it'), tx('On')].map((head, at) => '<th' + (at === 4 ? ' class="bkp-end"' : '') + '>' + esc(head) + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
 }
 const bkpFind = (value) => { RULES_UI.find = value; bkpRepaint(); };
 const bkpTab = (tab) => { RULES_UI.tab = tab; bkpRepaint(); };
