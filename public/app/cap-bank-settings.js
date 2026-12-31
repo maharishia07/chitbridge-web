@@ -22,9 +22,11 @@ const bsetSaid = (failure, words) => {
   return cbRefusalSaid(failure, (failure && failure.status >= 400 && failure.status < 500 && (data.detail || data.message || failure.message)) || words);
 };
 const bsetStatus = (row) => bsetLimitWord(row) || (row.retired_on ? txf('Retired {day}', { day: row.retired_on }) : row.main ? tx('Main') : tx('In use'));
-/** the number fields of this shop's country, all from the one country-words table: an IBAN where the number is one, else the account number with its branch code and the pay-to name, where the country has them */
+/** the pay-to name that goes with a branch code of the country-words table */
+const BSET_PAY = { bsb: ['payid', 'PayID'], ifsc: ['upi_id', 'UPI id'] };
+/** the number fields of this shop's country: an IBAN where the number is one, else the account number with its branch code (the country-words table) and the pay-to name */
 function bsetCountryFields() {
-  const country = bkbCountry(), code = bankCodeWord(country), pay = packWord('payName', country);
+  const code = bankCodeWord(bkbCountry()), pay = BSET_PAY[code[1]];
   if (code[1] === 'iban') return [['iban', code[0]], ['swift', 'SWIFT / BIC']];
   const branch = bkbBranchRule() ? [[code[1], code[0]]] : [];
   return [['account_no', 'Account number']].concat(branch, pay ? [pay] : []);
