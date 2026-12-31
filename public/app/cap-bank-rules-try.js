@@ -32,12 +32,21 @@ function bkwTryAnswer(line, draft) {
 }
 /** what really happens to a line under the rule as it stands in the form: 'leaves' | 'first' (another rule) | 'posts' | 'month' | 'waits' | 'suggests' */
 function bkwTryKind(line, said) {
-  if (!said.taken) return 'leaves';
+  if (!said.taken) return bkwTryAbove(line, bkwTryDraft()) ? 'above' : 'leaves';
   if (said.by) return 'first';
   const posts = !WRITTEN.only && bkwField('bkw_auto') === 'post', limit = posts ? CBMoney.toMinor(bkwField('bkw_limit').replace(/,/g, ''), bkCur()) : 0;
   if (!posts) return 'suggests';
   if (!(limit > 0) || CBBankReconMatch.overPostLimit(line, limit)) return 'waits';
   return bkwWider(bkwTryDraft().when).month ? 'month' : 'posts';
+}
+/** a line over this rule's "up to" that would be filled in by it → the near answer; null when a kept rule takes it, or a near one of those posts elsewhere (the page's own words: CBBankNear) */
+function bkwTryAbove(line, draft) {
+  if (!draft) return null;
+  const account = line.other_account ? '' : draft.when.account || bkwAccount(), rest = bkwAmong(draft).filter((rule) => rule.id !== draft.id);
+  const mine = CBBankNear.all(line, [draft], account)[0], won = bkwRuled(line, rest, account);
+  const to = draft.event ? draft.event.class : bkwField('bkw_post').split('|')[1];
+  if (!mine || (won && !won.general) || CBBankNear.all(line, rest, account).some((other) => (other.rule.event || {}).class !== to)) return null;
+  return mine;
 }
 /** the ledger chosen to post to, as the form names it */
 function bkwTryLedger() {
@@ -45,7 +54,7 @@ function bkwTryLedger() {
   return named ? named.label : '';
 }
 /** the same outcome in the fewest words, for the "was" mark */
-const bkwTryShort = (kind) => ({ leaves: tx('leaves it'), first: tx('another rule takes it'), posts: tx('posts by itself'), month: tx('posts by the month\'s total'), waits: tx('waits for you'), suggests: tx('suggests') })[kind];
+const bkwTryShort = (kind) => ({ leaves: tx('leaves it'), first: tx('another rule takes it'), posts: tx('posts by itself'), month: tx('posts by the month\'s total'), waits: tx('waits for you'), suggests: tx('suggests'), above: tx('fills it in') })[kind];
 /** the outcome in a sentence's words, with its figure and its ledger */
 function bkwTryWords(line, said, kind) {
   const amount = bkMoney(+line.debit_minor || +line.credit_minor, bkCur()), ledger = bkwTryLedger();
@@ -56,6 +65,7 @@ function bkwTryWords(line, said, kind) {
     return limit > 0 ? txf('waits for you: above {amount}', { amount: bkMoney(limit, bkCur()) }) : tx('waits for your yes');
   }
   if (kind === 'suggests') return tx('suggests, you accept');
+  if (kind === 'above') return txf('fills in {ledger}: {why}', { ledger, why: CBBankNear.words(bkwTryAbove(line, bkwTryDraft()).limit_minor) });
   return bkwTryShort(kind);
 }
 const bkwTryMarkOf = (kind) => (kind === 'posts' || kind === 'month' || kind === 'suggests' ? '<span class="yes">✓ ' : kind === 'leaves' ? '<span class="no">✗ ' : '<span class="no">! ');

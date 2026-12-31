@@ -23,7 +23,7 @@ function bkpSpeaks(line) {
 /** the rule that speaks for a line: a written one, else what was taught */
 function bkpRuleFor(line, side) {
   const rules = BANK_PAGE.rules || [], account = bkwAccount();
-  return CBBankReconMatch.ruled(line, rules, side, account) || CBBankReconMatch.taughtBy(rules, side, CBBankRecon.keyOf(line.narration || '', null), line.narration);
+  return CBBankReconMatch.ruled(line, CBBankNear.learned(line, rules, account), side, account) || CBBankReconMatch.taughtBy(rules, side, CBBankRecon.keyOf(line.narration || '', null), line.narration);
 }
 /** whether a payment out is posted by itself: the rule says so, books allow it, no clash, and the amount is within its limit */
 function bkpPostsItself(row, rule, amount) {

@@ -425,6 +425,7 @@ jobs:
           node tests/bank-address-forms-1228.test.cjs
           node tests/bank-choose-card-1228.test.cjs
           node tests/bank-run-money-in-1228.test.cjs
+          node tests/bank-near-rule-1231.cjs
           node tests/bank-two-statements-1228.test.cjs
           node tests/bank-signoff-other-1228.test.cjs
           node tests/bank-window-marks-1228.test.cjs
