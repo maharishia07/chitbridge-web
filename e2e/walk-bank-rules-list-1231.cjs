@@ -66,6 +66,7 @@ const walk = async (w) => {
     await page.goto(base + '/accounts.html#bankrules');
     await page.reload();
     await page.waitForSelector(ROW + ', [data-testid="bkp-row"]', { timeout: 20000 });
+    await page.evaluate(() => { const say = window.toast; window.CBSAID = []; window.toast = (words, ...more) => { window.CBSAID.push(String(words)); return say(words, ...more); }; }); /* a toast is gone before it is read */
     if (view) await page.evaluate((v) => bkrlPick('view', v), view);
   };
   const taxed = async () => { const id = await page.evaluate(() => (bkwTaxKinds(bkToday()).find((one) => one.rate > 0) || {}).id); S.written.forEach((one) => { one.answer.tax_kind = id; }); };
@@ -73,13 +74,12 @@ const walk = async (w) => {
   const row = (name) => page.locator(ROW).filter({ hasText: name }).first();
   const copy = async (name) => { await row(name).locator('[data-testid="bkrcp-copy"]').click(); await page.waitForSelector(COPY, { timeout: 8000 }); };
   const rename = async (name) => {
-    while (await page.locator(COPY + ' [data-testid="bkw-chip-out1"]').count()) await page.locator(COPY + ' [data-testid="bkw-chip-out1"]').first().click();
     await page.fill(COPY + ' [data-testid="bkw-value1"]', name);
     await page.locator(COPY + ' [data-testid="bkw-value1"]').press('Enter');
   };
   const save = async () => { await page.click('[data-testid="bkrcp-save"]'); await page.waitForTimeout(2600); };
   const saves = () => S.sent.filter((one) => one.act === 'save');
-  const said = async () => tidy(await page.locator('body').innerText());
+  const said = async () => tidy((await page.evaluate(() => (window.CBSAID || []).join(' | '))) + ' ' + (await page.locator('body').innerText()));
 
   await page.goto(base + '/accounts.html#bankrules');
   await w.step('S1', 'each rule says its steps: up to 200.00 posts, above it to 1,000.00 is suggested, above that is left', async () => {
