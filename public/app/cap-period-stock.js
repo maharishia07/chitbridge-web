@@ -390,7 +390,7 @@ async function peSellReadAgain(id) {
 function peSellSaid(reply) {
   const said = [txf('Saved · {no}', { no: reply.entry_no || '' })];
   if (reply.tax_minor) said.push(txf('{tax} {amt}', { tax: peTaxName(), amt: peMoney(reply.tax_minor) }));
-  if (reply.gain_minor) said.push(txf(reply.gain_minor > 0 ? 'profit {amt}' : 'loss {amt}', { amt: peMoney(Math.abs(reply.gain_minor)) }));
+  if (reply.gain_minor) said.push(txf(reply.gain_minor > 0 ? 'profit {amt}' : 'loss {amt}', { amt: peMoney(Math.abs(reply.gain_minor)) })); /* sum-ok: no sum: the server's gain without its sign, the word loss says it */
   if (reply.note) said.push(reply.note);
   return said.join(' · ');
 }
