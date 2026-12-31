@@ -98,8 +98,9 @@ W.run('home-after-signin', async (w) => {
   /* Network > Client work is the client list's place; card reads counted from here are that page's own */
   const toClientWork = async () => {
     await until(() => !!document.querySelector('[data-facts-pass="1"]'), null, 30000).catch(() => {});
-    S.facts.length = 0;
-    await page.goto(base + '/network.html#work', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.goto(base + '/network.html#work', { waitUntil: 'commit', timeout: 30000 });
+    S.facts.length = 0; /* only once the new page has taken over: Home's last card reads can still go out while it is being left */
+    await page.waitForLoadState('domcontentloaded', { timeout: 30000 });
   };
   const sessionStored = () => page.waitForFunction(() => { try { return !!JSON.parse(localStorage.getItem('cb_sess') || 'null').token; } catch (_) { return false; } }, null, { timeout: 90000 });
   const formIn = async (how) => {
