@@ -24,12 +24,12 @@ async function bkLockView(body) {
     return;
   }
   var ownerSeat = bkIsOwner();
+  const host = typeof bkTitleMore === 'function' ? bkTitleMore() : null; /* the year stands on the title's own line, as on the other accounts pages */
+  const year = bkFyPicker('lk_fy', 'lk_fy', 'max-width:180px');
+  if (host) host.innerHTML = '<div class="lgd-head" data-testid="lk-head">' + year + '</div>';
   body.innerHTML =
-    '<div style="display:flex;flex-direction:column;gap:8px;max-width:900px">' +
-    '<label style="max-width:420px">' +
-    tx('Financial year') +
-    bkFyPicker('lk_fy', 'lk_fy', 'width:100%') +
-    '</label>' +
+    '<div style="display:flex;flex-direction:column;gap:8px">' +
+    (host ? '' : '<div>' + year + '</div>') +
     '<div id="lk_rows" data-testid="lk_rows"></div>' +
     '<div id="lk_fx"></div>' /* FX1 (cap-fx.js): the foreign balances of the month to lock next — revalue, then lock */ +
     '<div id="lk_foot" data-testid="lk_note" style="color:var(--grey);font-size:var(--fs-1)"></div>' +
