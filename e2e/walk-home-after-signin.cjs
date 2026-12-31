@@ -35,13 +35,13 @@ const SHOP = { clients: [], own_trade: true };
 const FIRM = { clients: [{ entity_id: 'cl-1', display_name: 'Client One', name: 'Client One', currency: 'AUD', country: 'AU' }], own_trade: false, total: 1, page: 1, limit: 50, has_more: false };
 /* [name, how the practice read answers, viewport] */
 const CASES = [
-  ['held 30 s (a shop)', { wait: 30000, body: SHOP, slow: true }, 1366],
+  ['held 30 s (a shop)', { wait: 30000, body: SHOP, slow: true, noList: true }, 1366],
   ['answers at 2 s: a shop', { wait: 2000, body: SHOP }, 1366],
   ['answers at 2 s: a firm', { wait: 2000, body: FIRM, net: true }, 1366],
   ['firm answer at 12 s', { wait: 12000, body: FIRM, net: true }, 1366],
   ['practice 500', { status: 500, net: true }, 1366],
   ['offline', { abort: true, net: true }, 1366],
-  ['held 30 s (a shop), phone', { wait: 30000, body: SHOP }, 390],
+  ['held 30 s (a shop), phone', { wait: 30000, body: SHOP, noList: true }, 390],
   ['a new shop, one unrelated card at 500: Start here stays, the failure line above', { wait: 0, body: SHOP, fresh: true, failCard: '/api/facts/crm' }, 1366],
   ['/me fails (500): no steps, only the failure line, never Start here or Nothing needs you', { wait: 0, body: SHOP, meStatus: 500 }, 1366],
   ['two sign-ins in one page: user 1 is a firm and answers late', { byUser: { 1: { wait: 16000, body: FIRM }, 2: { wait: 0, body: SHOP } }, twice: true, slow: true }, 1366],
@@ -162,7 +162,8 @@ W.run('home-after-signin', async (w) => {
           await formIn(how);
           if (how.net && how.body === FIRM) await toClientWork();
         }
-        const held = how.wait >= 10000; /* user 2 of the two-sign-in case answers at once: only user 1 was held */
+        const held = how.wait >= 10000 && !how.noList; /* user 2 of the two-sign-in case answers at once: only user 1 was held */
+        const signedAt = nowMs();
         if (held) {
           await until(() => /Still loading/.test(document.body ? document.body.innerText : ''), null, 7000).catch(() => { throw new Error('with the practice answer pending Home did not say "Still loading": ' + (samples[samples.length - 1] || '').slice(0, 160)); });
           if (asks().length) throw new Error('shop cards were asked before the answer or the ceiling: ' + asks().join(' '));
@@ -187,6 +188,11 @@ W.run('home-after-signin', async (w) => {
           await until((figure) => { const spot = document.querySelector('[data-testid="shell-facts-finance"]'); return !!spot && spot.textContent.includes(figure); }, FIGURE, 12000).catch(async () => { throw new Error('after the ceiling the Finance card did not paint "' + FIGURE + '": ' + (await body()).slice(0, 220) + ' · ' + (await homeState())); }); /* the card sits in a folded panel: its painted text is read from the card */
           await until((line) => document.body.innerText.includes(line), WAITING, 12000).catch(async () => { throw new Error('"' + WAITING + '" was not shown on Home: ' + (await body()).slice(0, 220)); });
           await shoot(name + ' after the ceiling');
+        }
+        if (how.noList) { /* requirement 23: Home does not wait for a client list it no longer shows */
+          if (nowMs() - signedAt > 25000) throw new Error('the shop figures took ' + (nowMs() - signedAt) + ' ms: they waited for the 30 s practice read');
+          if (S.all.some((asked) => asked.indexOf('/api/books-grants/practice') === 0)) throw new Error('Home read the practice list');
+          if (await page.evaluate(() => !!document.querySelector('[data-testid="practice-loading"]'))) throw new Error('Home said "Still loading" for a client list');
         }
         if (how.body === FIRM && !how.twice) {
           await until(() => !!document.querySelector('#bp_practice'), null, 30000).catch(() => { throw new Error('the firm answer did not draw the practice'); });
