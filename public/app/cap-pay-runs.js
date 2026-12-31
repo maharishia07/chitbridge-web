@@ -35,8 +35,9 @@
 
   /* ── an opened line ── */
   function personCells(person, cur, withAdvance) {
-    var cells = [safe(person.name || spoken('Unnamed')), figure(person.net_minor, cur), figure(person.paid_minor, cur), figure(person.owed_minor, cur)];
-    return withAdvance ? cells.concat(figure(person.advance_minor, cur)) : cells;
+    var said = function (label, minor) { return '<span class="payruns-lab">' + safe(spoken(label)) + ' </span>' + figure(minor, cur); }; /* a phone draws no column heads: each figure says what it is */
+    var cells = [safe(person.name || spoken('Unnamed')), said('Net', person.net_minor), said('Paid', person.paid_minor), said('Still to pay', person.owed_minor)];
+    return withAdvance ? cells.concat(said('Advance', person.advance_minor)) : cells;
   }
   /** the columns of the people of one run; on a phone the name and what is still to pay stand on the first line */
   function personColumns(withAdvance) {
@@ -54,7 +55,9 @@
 
   /* ── the list ── */
   function money(key, label, prio, cur) {
-    return { key: key, label: spoken(label), prio: prio, w: 120, num: true, html: true, cell: function (run) { return figure(run[key], cur()); } };
+    /* a run entered as one total has no line per person: its net and paid are not known here, so no nil is shown for them */
+    var known = function (run) { return key === 'owed_minor' || run.people.length > 0; };
+    return { key: key, label: spoken(label), prio: prio, w: 120, num: true, html: true, cell: function (run) { return figure(known(run) ? run[key] : null, cur()); } };
   }
   function columns(cur) {
     return [
@@ -71,6 +74,7 @@
     at.classList.add('cbo-list');
     root.CBList.mount(at, {
       key: 'payruns', t: root.tx, tools: { bar: false }, sorts: false,
+      remote: { total: function () { return state.total; }, onQuery: function () {} }, /* the pages are the server's: no "end of list" while more are to be asked for */
       rows: function () { return state.runs; },
       id: function (run) { return run.run_id; },
       rowTid: function (run) { return 'payrun-past-' + run.run_id; },
@@ -83,7 +87,7 @@
   /* ── reading ── */
   function paint(node, state) {
     node.innerHTML = '<div data-testid="payruns-list"></div>' + (state.runs.length < state.total
-      ? '<p><span class="sub" data-testid="payruns-count">' + safe(state.runs.length + ' / ' + state.total) + '</span> <button data-cbsid="EMP001-B35" type="button" class="act quiet" data-testid="payruns-more">' + safe(spoken('Show more')) + '</button></p>'
+      ? '<p><span class="sub" data-testid="payruns-count">' + safe(state.runs.length + ' ' + spoken('of') + ' ' + state.total) + '</span> <button data-cbsid="EMP001-B35" type="button" class="act quiet" data-testid="payruns-more">' + safe(spoken('Show more')) + '</button></p>'
       : EMPTY);
     listInto(node.querySelector('[data-testid="payruns-list"]'), state);
     var more = node.querySelector('[data-testid="payruns-more"]');
