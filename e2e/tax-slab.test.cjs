@@ -29,7 +29,7 @@ let pass = 0, fail = 0, skip = 0;
 const t = (name, fn) => {
   try { fn(); console.log('  ✓ ' + name); pass++; }
   catch (e) {
-    if (e && e.__skip) { console.log('  – ' + name + ' (' + e.message + ')'); skip++; return; }
+    if (e && e.__skip) { console.log('  – ' + name + ' (NOT CHECKED: ' + e.message + ')'); skip++; return; }
     console.log('  ✗ ' + name + '\n      ' + e.message); fail++;
   }
 };

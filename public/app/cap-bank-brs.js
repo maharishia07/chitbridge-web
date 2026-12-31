@@ -115,6 +115,19 @@ async function bankSoLedger(acct, window, from, to) {
     before = lines.filter((item) => String(item.date).slice(0, 10) < window.from);
   return Object.assign({}, full, { asat, lines: lines.filter((item) => !before.includes(item) || ids.has(String(item.entry_id))), opening_minor: before.length ? before[before.length - 1].running_minor : (full || {}).opening_minor });
 }
+/** one ledger reply as the engine's ledger lines */
+function bankLedgerLines(reply) {
+  return bksLiveLines(reply && reply.lines).map((item, index) => ({
+    id: String(item.ref) + '#' + index,
+    date: item.date,
+    dr_minor: Number(item.dr_minor) || 0,
+    cr_minor: Number(item.cr_minor) || 0,
+    ref: (item.source && item.source.how_ref) || null,
+    narration: item.what || '',
+    entry_no: item.ref,
+    chit_id: item.source_chit_id || null, entry_id: item.entry_id
+  }));
+}
 /** MSC-030: the listed items' net and the lines with no amount, exactly as the engine's brs() returned them ({ minor, missing }); an older engine (no exceptions_minor) gives the net the page always worked out, only when both its figures are numbers; otherwise minor is undefined = not known */
 function bankStoreListedItems(worked) {
   if (worked.exceptions_minor !== undefined) return { minor: worked.exceptions_minor, missing: worked.exceptions_missing };

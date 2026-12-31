@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (185)
+## Capabilities (192)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -37,14 +37,20 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-bank-map.js` | — | cap-bank-map.js — the column map on the Bank screen (FIN-115) |
 | `cap-bank-opening-missing.js` | — | cap-bank-opening-missing.js — the sentence when what a signed month still lacks is the opening balance: no line is open and the difference is the open |
 | `cap-bank-opening.js` | — | cap-bank-opening.js — the Bank page's opening-balance offer (W-16) and its "dated after today" note (W-17): the words and the press, over the pure rul |
+| `cap-bank-others-open.js` | — | WHAT THE ACCOUNT'S OTHER STATEMENTS EXPLAIN, for the one reconciliation of the statement on the page (the owner, 31 Dec 2026: "429.90 unexplained" whe |
 | `cap-bank-own-ledgers.js` | — | the shop's OWN expense and income ledgers, as the Bank line's answers list wants them (bank flow row 40, 16 Dec 2026) |
 | `cap-bank-paystaff.js` | — | "Pay staff (wages / super)" on a Bank line: the line is booked as a staff_payment (PPL-54, 21 Dec 2026) |
 | `cap-bank-post.js` | — | cap-bank-post.js — the IN-APP post adapter for public/app/bank-preview.js: one confirmed bank line becomes one POST /events (series MJ) or one POST /p |
 | `cap-bank-rows.js` | — | cap-bank-rows.js — BANK on CB Accounts: the lines of the statement on screen and what a person does with one line (accept · undo · forget · note · rec |
+| `cap-bank-rules-boxes.js` | — | the brackets of a rule, shown: several words as chips ("or"), several sets of conditions as numbered boxes ("OR"), and the one short sentence of both |
 | `cap-bank-rules-fit.js` | — | what a rule being written would do to the lines on hand: which fit, the entry each makes, posts or waits, and what waits for the ledger behind it |
+| `cap-bank-rules-join.js` | — | a new name for the same ledger and tax: "Add this name to that rule?" instead of a second line in the list (the owner, 31 Dec 2026) |
 | `cap-bank-rules-list.js` | — | the Bank rules page as the accepted drawing draws it (29 Dec 2026): figures on top, the rules in the person's order (dragged), a switch per rule |
+| `cap-bank-rules-offer.js` | — | posting by itself is where a new rule starts, and the amount is offered, never filled (the owner, 31 Dec 2026) |
 | `cap-bank-rules-page.js` | — | BANK RULES: every rule of this client on one page (the owner 27 Dec 2026: "we need to have a menu item to see all the rules together under bank"): mad |
+| `cap-bank-rules-popup.js` | — | BANK RULES: the popup a rule is changed, made or tried in, and the ledger opened over it (the owner 31 Dec 2026: "can we bring the change rule as a po |
 | `cap-bank-rules-post.js` | — | RULES THAT POST BY THEMSELVES (requirement 7): the switch of one rule, and the calls made when a statement is opened |
+| `cap-bank-rules-said.js` | — | WHAT THE RULES DID, said where the person is (the owner 31 Dec 2026: "posting has to be done and the confirmation has to be there as well … a kind of |
 | `cap-bank-rules-there.js` | — | a rule being written, held against the rules already there, before it is saved (the owner, 30 Dec 2026) |
 | `cap-bank-rules-try.js` | — | "Try this rule": while a rule is written, made-up lines at its edges and one line of the person's own, each with what the rule would do and why (the o |
 | `cap-bank-rules-when.js` | — | what a written rule asks of a line: the form's condition rows and the rule's `when`, each way, and in words |
@@ -156,6 +162,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-network-member.js` | — |  |
 | `cap-network-storefront.js` | — | the STOREFRONT panel of a network node: what the node's online shop shows and how it is set. Split out of cap-network.js (file-size ratchet, batch 112 |
 | `cap-network.js` | lazy · network | DESIGN-FIRST network builder. Lazy via ensureCap('network') |
+| `cap-open-line.js` | — | A LINE THAT OPENS: one line that says the matter, opened by a press for its words and buttons; the warning has a sign. Several matters are several lin |
 | `cap-opening-bills.js` | — | cap-opening-bills.js — the BILL ROWS under a Customers or Suppliers ledger on the Opening balances grid (party · bill no · bill date · due · amount) a |
 | `cap-opening-saved.js` | — | OPENING BALANCES, the SAVED VIEW capability: who entered it, when and from where, every line the server kept, and the year strip under it. Split out o |
 | `cap-opening-years.js` | — | cap-opening-years.js — the YEAR STRIP under Opening balances: one chip per financial year, read only; every figure is the server's carry (GET /api/boo |
@@ -588,7 +595,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 282 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 289 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 77 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 21 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 34 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -635,4 +642,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*546 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*553 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

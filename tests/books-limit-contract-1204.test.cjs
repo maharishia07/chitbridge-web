@@ -23,7 +23,7 @@ for (const name of fs.readdirSync(APP).filter((f) => f.endsWith('.js'))) {
     }
   });
 }
-if (MAX == null) console.log('  (api checkout not beside this repo: the cap itself is not compared here; the no-hard-coded-limit step still holds)');
+if (MAX == null) console.log('  NOT CHECKED (api checkout not beside this repo): the cap itself is not compared here; the no-hard-coded-limit step still holds)');
 else {
   const over = found.filter((f) => f.value != null && f.value > MAX);
   assert.deepStrictEqual(over.map((f) => f.at + ' limit ' + f.value), [], 'a books call asks a page above the contract max ' + MAX);

@@ -1,6 +1,6 @@
 /* app/cap-bank-rules-said.js — WHAT THE RULES DID, said where the person is (the owner 31 Dec 2026: "posting has to be done and the confirmation has to be there as well … a kind of OK button to close it").
- * OWNS      bkrsCounts(done) + bkrsGroupOf / bkrsTally (every line in exactly one group) + bkrsShow(done, lines, counts) (the box that stands until OK) · bkaRun(kept) + bkaSaidHtml() + bkaOnHtml() (the last step of "Add a statement") · bnoRuleWait / bnoRuleMatch / bnoRuleBy / bnoByRules (the one-screen Bank page)
- * CALLED BY cap-bank-rules-post.js (after the rules ran) · bank-add-page.js (after Keep) · bank-one.js (a line, the list's head)
+ * OWNS      bkrsCounts(done) + bkrsGroupOf / bkrsTally (every line in exactly one group) + bkrsShow(done, lines, counts) (the box that stands until OK) · bkrsReadFile(fileId) + bkrsSentWords() (a kept statement read for its rules) · bnoRuleWait / bnoRuleMatch / bnoRuleBy / bnoByRules (the one-screen Bank page)
+ * CALLED BY cap-bank-rules-post.js (after the rules ran) · bank-add-page.js (bkrsReadFile, bkrsSentWords, bkrsSentence, bkrsAllIn at its last step) · bank-one.js (a line, the list's head)
  * ⭐ IT COUNTS WHAT THE SERVER SAYS IT POSTED, never what was sent: POST /bank/rules/post answers posted[{ref, entry_id, entry_no, rule_id}] and waits[{ref, reason, why}].
  * FLOW      the calls answered ──▶ every line counted in one group ──▶ the box until OK ──▶ the words on each waiting line
  * CARD      16-finance/bank-reconciliation-and-bank-rail
@@ -66,6 +66,8 @@ function bkrsRowHtml(posted, box) {
 }
 const BKRS_STYLE = '<style>.bkrs table.bkrs-t{width:100%;border-collapse:collapse;font-size:14px}.bkrs .bkrs-t th,.bkrs .bkrs-t td{padding:6px 8px;border-bottom:1px solid var(--line,#eee8db);text-align:start;vertical-align:top}.bkrs .bkrs-t .r{text-align:end}.bkrs .bkrs-t .nw{white-space:nowrap}.bkrs .bkrs-t .act{height:32px;padding:0 12px}.bkrs .bkrs-t details table td{padding:2px 6px;border:0}' +
   '@media(max-width:600px){.bkrs .bkrs-t thead{display:none}.bkrs .bkrs-t tr{display:flex;flex-wrap:wrap;column-gap:8px;border-bottom:1px solid var(--line,#eee8db);padding:4px 0}.bkrs .bkrs-t td{border:0;padding:2px 0}.bkrs .bkrs-t td:nth-child(2),.bkrs .bkrs-t td:nth-child(4),.bkrs .bkrs-t td:nth-child(5){flex-basis:100%}}</style>';
+/** the one sentence for a statement with nothing left to answer */
+const bkrsAllIn = () => tx('All lines are in your books.');
 /** the box: the counts, a refused or half run said loudly with what stands, every posted line, the sum of them */
 function bkrsHtml(box) {
   const posted = box.done.posted, shown = BKRS.all ? posted : posted.slice(0, BKRS.shown);
@@ -76,7 +78,7 @@ function bkrsHtml(box) {
     (posted.length ? '<table class="bkrs-t"><thead><tr>' + [tx('Day'), tx('Bank words'), tx('Amount'), tx('Ledger'), tx('Entry'), ''].map((head, at) => '<th' + (at === 2 ? ' class="r"' : '') + '>' + esc(head) + '</th>').join('') + '</tr></thead><tbody>' + shown.map((one) => bkrsRowHtml(one, box)).join('') + '</tbody></table>' +
       (posted.length > shown.length ? '<button type="button" data-cbsid="CMP005" class="btn" data-testid="bkrs-more" onclick="BKRS.all = true; bkrsPaint()">' + esc(txf('{count} more', { count: posted.length - shown.length })) + '</button>' : '') +
       '<p data-testid="bkrs-total"><b>' + esc(txf('Posted by your rules: {amount}', { amount: bkMoney(CBMoney.sumMinor(amounts, bkCur()), bkCur()) })) + '</b></p>' : '') +
-    (box.counts.left ? '' : '<p data-testid="bkrs-all-in">' + esc(tx('All lines are in your books.')) + '</p>');
+    (box.counts.left ? '' : '<p data-testid="bkrs-all-in">' + esc(bkrsAllIn()) + '</p>');
 }
 function bkrsPaint() {
   const body = document.querySelector('#acc_sheet [data-testid="bkrs-box"]');
@@ -112,38 +114,25 @@ function bkrsUndo(ref) {
   enReverse(one.entry_id, one.entry_no, false, () => { one.undone = true; bkrsPaint(); });
 }
 
-/** the last step of "Add a statement": the kept statement is read, which runs the rules (their box stands over the step) */
-async function bkaRun(kept) {
-  const said = { busy: true };
-  Object.assign(BANK_ADD, { said });
-  Object.assign(BANK_PAGE, { rulesRun: null, hubQuiet: true }); /* read for this step only: the reader's own list is not painted */
+/** a kept statement read for its rules only (the reader's own list is not painted) → { counts } or { lost: the words when that cannot be read } */
+async function bkrsReadFile(fileId) {
+  Object.assign(BANK_PAGE, { rulesRun: null, hubQuiet: true });
   try {
-    await bankStmtReadFile(kept.file.id);
+    await bankStmtReadFile(fileId);
     const done = (await BANK_PAGE.rulesRun) || { posted: [], waits: [], refused: null };
-    Object.assign(said, { busy: false, counts: done.counts || (await bkrsCounts(done)) });
+    return { counts: done.counts || (await bkrsCounts(done)) };
   } catch (failure) {
     bkQuiet('bank-add-rules', failure);
-    Object.assign(said, { busy: false, lost: cbRefusalSaid(failure, tx('What your rules posted could not be read.')) });
+    return { lost: cbRefusalSaid(failure, tx('What your rules posted could not be read.')) };
   } finally {
     BANK_PAGE.hubQuiet = false;
   }
-  if (BANK_ADD.said === said && BANK_ADD.on) bkaPaint();
 }
-/** what the step says */
-function bkaSaidHtml() {
-  const said = BANK_ADD.said;
-  if (!said) return '';
-  if (said.busy) return '<p class="pe-note" role="status" data-testid="bank-add-posting">' + bkstE(tx('Your rules are posting…') + (BANK_PAGE.rulesSent && BANK_PAGE.rulesSent.of > BANK_PAGE.rulesSent.done ? ' ' + txf('{done} of {of}', BANK_PAGE.rulesSent) : '')) + '</p>';
-  if (said.lost) return '<p class="pe-bad" role="alert" data-testid="bank-add-lost">' + bkstE(said.lost) + '</p>';
-  return '<p role="status" data-testid="bank-add-counts"><b>' + bkstE(bkrsSentence(said.counts)) + '</b></p>';
+/** " 25 of 60" while the lines go up in bundles; '' when all are sent */
+function bkrsSentWords() {
+  const sent = BANK_PAGE.rulesSent;
+  return sent && sent.of > sent.done ? ' ' + txf('{done} of {of}', sent) : '';
 }
-/** the button at the foot of the step: to the new statement's lines; with none left, to the statement with all in */
-function bkaOnHtml() {
-  const said = BANK_ADD.said, all = !!said && !said.busy && !said.lost && !said.counts.left;
-  return (all ? '<p data-testid="bank-add-all-in">' + bkstE(tx('All lines are in your books.')) + '</p>' : '') +
-    '<div class="bka-acts"><button data-cbsid="BKS014-B86" type="button" class="bkp-pri" data-testid="bank-add-guesses" onclick="bankAddDone()"' + (said && said.busy ? ' disabled' : '') + '>' + bkstE(all ? tx('Open the statement') : tx('Answer the lines')) + '</button></div>';
-}
-
 /** the last run of the rules over the statement that is open; null when it was over another */
 const bkrsRun = () => (BANK_PAGE.ruleRun && BANK_PAGE.ruleRun.key === bkshKey() ? BANK_PAGE.ruleRun : null);
 /** what the rules said of a one-screen row still to do; undefined when nothing */
@@ -164,13 +153,12 @@ function bnoRuleWait(row) {
 }
 /** a held line that fits a bill carries a press that opens it, where the bill is offered */
 const bnoRuleMatch = (row) => (((bkrsWaitOf(row) || {}).reason === 'RULE_WAIT_OPEN_BILL') ? '<div><button type="button" data-cbsid="CMP005" class="bno-mark" data-testid="bno-match">' + esc(tx('Match it with the bill')) + '</button></div>' : '');
-/** which of the rule's names took the line: the engine's answer; '' when the rule has one name or the engine cannot say */
+/** which of the rule's names took the line: the engine's answer; '' when the rule has one name or none of them holds */
 function bkrsTook(ruleId, row) {
   const rule = (BANK_RULES.conditions || []).filter((one) => one.id === ruleId)[0];
   if (!rule || bkwNames(rule.when).length < 2) return '';
   const line = bnoLineOf(row), account = bkwAccount();
-  if (CBBankReconMatch.took) return CBBankReconMatch.took(rule, line, account) || '';
-  return bkwNames(rule.when).filter((value) => CBBankReconMatch.explain({ match: 'all', text: [{ field: 'description', op: 'has', value }] }, line, account)[0].fits)[0] || '';
+  return CBBankRulePosting.took(rule, line, account) || '';
 }
 /** the rule's name on a posted line, when this visit posted it */
 function bnoRuleBy(row) {

@@ -1,5 +1,5 @@
 /* app/bank-add-page.js — "Add a statement" as its OWN PAGE (#bank/add): File · Account · Checks · Done (bank-redesign-1218 step 3, DESIGN-REVIEW §4.2, mock 02)
- * OWNS      BANK_ADD (the step and what was read) · bankAddOpen / bankAddLeave / bankAddRoute (the address #bank/add, Back works) · bankAddDrawn (the page) · bankAddChoose (a file chosen or dropped) · bankAddPick (the one question) · bankAddKeep (Keep it) · bankAddCheck (the engine's checks as ticked lines) · bankAddDone (to the account's Guessed tab)
+ * OWNS      BANK_ADD (the step and what was read) · bankAddOpen / bankAddLeave / bankAddRoute (the address #bank/add, Back works) · bankAddDrawn (the page) · bankAddChoose (a file chosen or dropped) · bankAddPick (the one question) · bankAddKeep (Keep it) · bankAddCheck (the engine's checks as ticked lines) · bankAddDone (to the account's Guessed tab) · bkaRun / bkaSaidHtml / bkaSaidAgain (the last step says what the rules posted)
  * CALLED BY cap-bank-statements.js bankStmtPaint (a page open at #bank/add is drawn instead of the home) · bank-frame.js (the title-row button, Escape) · bank-hub-card.js bankHubOpen · cap-bank-home.js bankHomeDeepOnce (a reload on #bank/add)
  * FLOW      file ──▶ the ONE reader (bhdParse) ──▶ bhdFind: number, then the books' opening, else ONE question (step 2 only when not sure) ──▶ CBBankStatementCheck.check (the ENGINE's checks, words as it says them) ──▶ Keep it = the existing bkstKeep (period, currency, fingerprint, POST /bank/statement-files) ──▶ the account's Guessed tab (bankHubShow)
  * ⭐ NOTHING POSTS: this keeps a file and reads the books; the lines are answered on the account's tabs. NEVER A GUESS about the account: one match decides and is said; none or several ask (bank accounts only, nothing chosen for the person).
@@ -169,6 +169,31 @@ function bkaKeptWords(kept, booksStart) {
   const to = String((kept && kept.file && kept.file.period_to) || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) return tx('Kept.');
   return txf(booksStart && to < booksStart ? 'Kept: {month} statement (before your books start).' : 'Kept: {month} statement.', { month: bkhMonthLong(to.slice(0, 7)) });
+}
+/** the last step of "Add a statement": the kept statement is read, which runs the rules (their box stands over the step) */
+async function bkaRun(kept) {
+  const said = { busy: true };
+  Object.assign(BANK_ADD, { said });
+  Object.assign(said, { busy: false }, await bkrsReadFile(kept.file.id));
+  if (BANK_ADD.said === said) bkaSaidAgain();
+}
+/** what the step says */
+function bkaSaidHtml() {
+  const said = BANK_ADD.said;
+  if (!said) return '';
+  if (said.busy) return '<p class="pe-note" role="status" data-testid="bank-add-posting">' + bkstE(tx('Your rules are posting…') + bkrsSentWords()) + '</p>';
+  if (said.lost) return '<p class="pe-bad" role="alert" data-testid="bank-add-lost">' + bkstE(said.lost) + '</p>';
+  return '<p role="status" data-testid="bank-add-counts"><b>' + bkstE(bkrsSentence(said.counts)) + '</b></p>';
+}
+/** the button at the foot of the step: to the new statement's lines; with none left, to the statement with all in */
+function bkaOnHtml() {
+  const said = BANK_ADD.said, all = !!said && !said.busy && !said.lost && !said.counts.left;
+  return (all ? '<p data-testid="bank-add-all-in">' + bkstE(bkrsAllIn()) + '</p>' : '') +
+    '<div class="bka-acts"><button data-cbsid="BKS014-B86" type="button" class="bkp-pri" data-testid="bank-add-guesses" onclick="bankAddDone()"' + (said && said.busy ? ' disabled' : '') + '>' + bkstE(all ? tx('Open the statement') : tx('Answer the lines')) + '</button></div>';
+}
+/** the step drawn again while the rules post, when it is on the page */
+function bkaSaidAgain() {
+  if (BANK_ADD.on && BANK_ADD.said) bkaPaint();
 }
 /** step 4: what the server said, and the one button on to the account's lines */
 function bkaDoneHtml() {

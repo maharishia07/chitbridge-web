@@ -30,6 +30,7 @@ globalThis.BANK_RULES = { posting: true, conditions: [{ on: true, posts: {} }] }
 globalThis.BANK_PAGE = { parsed: { lines }, m: { unmatched_stmt: lines } };
 globalThis.bkshPairing = () => ({ line_refs: refs, posted: {} });
 globalThis.bkshNow = () => ({ ctl: null }); /* the counts after the run ask the sheet; this stand has none */
+globalThis.bkrsShow = async () => {}; /* the box over the page is a screen: the walk reads it */
 globalThis.document = {
   getElementById: (id) => (id === 'bk_out' ? { parentNode: { insertBefore: (note) => { said = note.innerHTML; } } } : null),
   createElement: () => ({ setAttribute() {} })

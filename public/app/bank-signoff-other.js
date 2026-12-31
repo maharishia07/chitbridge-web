@@ -58,7 +58,7 @@ function bankOtherLine(files, ids, press) {
     (press ? '<button type="button" data-cbsid="CMP005" class="bks-btn" data-testid="' + ids.press + '" data-file="' + bksE(file.id) + '" onclick="bflReadOther(this)">' + bksE(tx('Open')) + '</button>' : '') + '</p>';
   return cbOpenLine(ids.row, {
     testid: ids.row + '-line',
-    head: txn('{n} other statement', '{n} other statements', files.length, { n: files.length }),
+    head: (typeof bankOthersHead === 'function' && bankOthersHead(files)) || txn('{n} other statement', '{n} other statements', files.length, { n: files.length }),
     soft: lines ? txn('this month, {n} line to answer', 'this month, {n} lines to answer', lines, { n: lines }) : tx('this month, not counted yet'),
     body: files.map(row).join('')
   });

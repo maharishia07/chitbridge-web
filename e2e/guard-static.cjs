@@ -598,7 +598,7 @@ console.log('\n17 · no platform host in the site');
     else pass('no tracked file carries a Supabase project ref (rule cb-supabase-project-ref from .gitleaks.toml)');
     ['chitbridge-api', 'chitbridge-engines'].forEach((r) => {
       const d = path.join(ROOT, '..', r);
-      if (!fs.existsSync(path.join(d, '.git'))) return;
+      if (!fs.existsSync(path.join(d, '.git'))) { console.log('  --  NOT CHECKED: ' + r + ' is not beside this repo'); return; }
       let h = [];
       try { h = refHits(d, (fs.existsSync(path.join(d, '.gitleaks.toml')) && ruleOf(d)) || own); } catch (_) { return; }
       if (h.length) warn(r + ' (beside) carries a Supabase project ref in ' + h.length + ' file(s): ' + h.slice(0, 8).join('; '));
@@ -622,7 +622,7 @@ console.log('\n18 · no tracked path a Windows checkout cannot write');
   else pass('no tracked path is named CON · PRN · AUX · NUL · COM1–9 · LPT1–9');
   ['chitbridge-api', 'chitbridge-engines'].forEach((r) => {
     const d = path.join(ROOT, '..', r);
-    if (!fs.existsSync(path.join(d, '.git'))) return;
+    if (!fs.existsSync(path.join(d, '.git'))) { console.log('  --  NOT CHECKED: ' + r + ' is not beside this repo'); return; }
     let h = [];
     try { h = hits(d); } catch (_) { return; }
     if (h.length) warn(r + ' (beside) tracks ' + h.length + ' path(s) Windows cannot check out: ' + h.slice(0, 8).join(', '));

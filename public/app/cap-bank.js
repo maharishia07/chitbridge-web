@@ -348,16 +348,7 @@ async function bankLedger() {
   const reads = [ledger, bankNearRead(window, ledger), typeof bktMovesRead === 'function' ? bktMovesRead(api, window) : null, CBBankWaiting.load()]; /* each needs only the window, so they go side by side. ACC-447b: the lines the server holds for the owner (never kept on the device) */
   const [reply, near] = await Promise.all(reads);
   BANK_PAGE.near = near; /* FIN-195: asked about, never matched or added up unless the person says Yes */
-  return bksLiveLines(reply && reply.lines).map((item, index) => ({
-    id: String(item.ref) + '#' + index,
-    date: item.date,
-    dr_minor: Number(item.dr_minor) || 0,
-    cr_minor: Number(item.cr_minor) || 0,
-    ref: (item.source && item.source.how_ref) || null,
-    narration: item.what || '',
-    entry_no: item.ref,
-    chit_id: item.source_chit_id || null, entry_id: item.entry_id
-  }));
+  return bankLedgerLines(reply);
 }
 /** BR1: what the other parties already told us for the statement's dates — their advices and my questions. A failure is said, never a blank: the lines still match the books */
 async function bankRail() {
@@ -518,6 +509,12 @@ function bankExplain() {
 }
 /** the name of the ledger the statement is for, as the chart names it */
 const bkbAcctName = () => ((BANK_PAGE.accts || []).filter((item) => String(item.code) === String(BANK_PAGE.stmtAcct || BANK_PAGE.acct))[0] || {}).name || '';
+/** the books' and the bank's open lines up to the statement's last day; the other statements' lines are counted where they stand (cap-bank-others-open.js), or left out when `alone` */
+function bankBrsSides(alone) {
+  const upTo = String(BANK_PAGE.to || '').slice(0, 10), ledger = BANK_PAGE.m.unmatched_ledger || [], stmt = BANK_PAGE.m.unmatched_stmt || [];
+  if (typeof bankOthers !== 'function') return { unmatched_ledger: ledger.filter((item) => String(item.date).slice(0, 10) <= upTo), unmatched_stmt: stmt };
+  return bankOthersSides(ledger, stmt, Object.assign({}, bankOthers(), alone ? { complete: false } : null), upTo);
+}
 /** the Bank Reconciliation Statement: the books' balance is the API's ledger closing figure; the bank's is the statement's (or typed); the engine states the difference */
 function bankBrs() {
   const bank = bkbBankClosing(BANK_PAGE.parsed);
@@ -533,11 +530,7 @@ function bankBrs() {
     return;
   }
   BANK_PAGE.asatWhy = '';
-  const upTo = String(BANK_PAGE.to || '').slice(0, 10);
-  const by = (item) => String(item.date).slice(0, 10) <= upTo;
-  const sides = typeof bankOthers === 'function' ? bankOthersSides(BANK_PAGE.m.unmatched_ledger, BANK_PAGE.m.unmatched_stmt, bankOthers(), upTo) /* the other statements' lines are counted where they stand (bank-others-open.js) */
-    : { unmatched_ledger: (BANK_PAGE.m.unmatched_ledger || []).filter(by), unmatched_stmt: BANK_PAGE.m.unmatched_stmt || [] };
-  BANK_PAGE.brs = CBBankRecon.brs({
+  const said = (sides) => CBBankRecon.brs({
     asOf: BANK_PAGE.to,
     bookBalance_minor: asat.closing_minor,
     bankBalance_minor: bank,
@@ -545,6 +538,7 @@ function bankBrs() {
     unmatched_ledger: sides.unmatched_ledger /* R7-01: nothing dated after the statement's last day is a reconciling item at that day */,
     unmatched_stmt: sides.unmatched_stmt
   });
+  BANK_PAGE.brs = said(bankBrsSides()); BANK_PAGE.brsAlone = said(bankBrsSides(true)); /* without the other statements' lines: the figure that is on them */
 }
 /** the bank closing balance for the statement: the file own, else its last line, else the one typed, else the signed-off month record; null when none is known */
 function bkbBankClosing(parsed) {
