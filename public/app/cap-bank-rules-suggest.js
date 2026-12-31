@@ -87,14 +87,16 @@ function bksgList(box) {
 }
 /** the bank whose answers name the rows: the open statement's, else the shop's first bank account (the rules page opened on its own) */
 const bksgAccount = () => String(bkshStatementAccount().code || bkwAccount() || (bkbBanks(BANK_PAGE.accts || [])[0] || {}).code || '');
-/** the names this page has read */
+/** the names this page has read; asked only when the engine is here (bksgPaint) */
 function bksgKnown() {
-  if (typeof CBBankRecon === 'undefined' || !CBBankRecon.phrase) return [];
   const code = bksgAccount(), pack = typeof CBRegulation !== 'undefined' && bkbCountry() ? CBRegulation.resolve({ country: bkbCountry() }) : undefined;
   return bksgNames(BANK_ANSWERS.rows[code], BANK_PAGE.parsed && BANK_PAGE.parsed.lines, (narration) => CBBankRecon.phrase(narration, pack)); /* the book's own country words come off the front */
 }
-/** draw (or take away) the list of a box for what stands in it; no match, no list */
+const bksgLost = () => '<p class="pe-warn" role="alert" data-testid="bkw-suggest-lost">' + esc(tx('The names from your bank lines could not load. Reload the page.')) + '</p>';
+/** draw (or take away) the list of a box for what stands in it; no match, no list; an engine that did not load is said */
 function bksgPaint(box) {
+  const engine = bkwEngine('CBBankRecon', () => { if (document.activeElement === box) bksgPaint(box); });
+  if (engine !== 'here') return cbComboPaint(box, bksgList(box), engine === 'lost' ? bksgLost() : '');
   const taken = Array.from(document.querySelectorAll('[id^="bkw_kept"]')).flatMap((kept) => bkwSplitWords(kept.value));
   const rows = bksgFound(bksgKnown(), box.value, taken), list = bksgList(box), rules = rows.length ? bksgRules() : [];
   cbComboPaint(box, list, rows.map((row, at) => bksgRowHTML(row, at, bksgHolder(row.name, rules, WRITTEN.id))).join(''));

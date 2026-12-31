@@ -47,5 +47,25 @@ const serve = (size, asked) => (after) => {
   }
   assert.deepStrictEqual(bare, [], 'a booksLedger read asks no page and does not follow next: ' + bare.join(', '));
   ok('sweep: every booksLedger read in public/app asks a page or follows next');
+  /* THE ORDER RULE of the side-by-side reads (31 Dec 2026). The period's ledger answers AFTER the near one. HAND CASE: two entries outside the statement's days; HAND/A says it was made from a bank line, HAND/B does not.
+     Expected: only HAND/B is a near entry, because "was it made here" is asked of the period's ledger once it is in. CONTROL: with the rule's line taken out, HAND/A gets in, so the case can fail. */
+  const outside = (ref) => ({ ref, date: '2026-09-28', dr_minor: 0, cr_minor: 1700, source: {} });
+  const lift = (file, head) => { const source = read(file), at = source.indexOf(head), end = source.indexOf('\n}', at); assert.ok(at >= 0 && end > at, head + ' is not in ' + file); return source.slice(at, end + 2); };
+  const nearAfter = async (nearSource) => {
+    const page = {
+      BANK_PAGE: { acct: '1500', from: '2026-09-01', to: '2026-09-25' }, BANK_NEAR_UNREAD: { said: '' }, BANK_NEAR_DAYS: 14, CBPageMore: P, setTimeout,
+      bkbLedgerWindow: (from, to) => ({ from, to }), bksLiveLines: (lines) => lines || [], bankLedgerLines: () => [], CBBankWaiting: { load: async () => ({}) },
+      bankSoLedger: () => new Promise((done) => setTimeout(() => done({ lines: [Object.assign(outside('HAND/A'), { evidence: { bank_line: { via: 'posted' } } })] }), 50)),
+      api: async () => ({ lines: [outside('HAND/A'), outside('HAND/B')], next: null }),
+    };
+    vm.createContext(page);
+    vm.runInContext([lift('cap-bank.js', 'async function bankLedger()'), nearSource, lift('cap-bank-answered.js', 'function bankNearRows('), lift('cap-bank-line-undo.js', 'function bankEntryMadeHere(')].join('\n'), page);
+    await page.bankLedger();
+    return Array.from(page.BANK_PAGE.near, (row) => row.entry_no);
+  };
+  const reader = lift('cap-bank-answered.js', 'async function bankNearRead('), without = reader.replace(/\n\s*await ledgerRead;[^\n]*/, '');
+  assert.deepStrictEqual(await nearAfter(reader), ['HAND/B']); ok('the period ledger answers last: the entry made from a bank line is not a near one');
+  assert.notStrictEqual(without, reader, 'the line that waits for the period ledger is gone from bankNearRead');
+  assert.deepStrictEqual(await nearAfter(without), ['HAND/A', 'HAND/B']); ok('control: without that wait the same case sees it as near');
   console.log('\nall ok (' + pass + ')');
 })().catch((e) => { console.log('  FAIL ' + (e.stack || e.message)); process.exitCode = 1; });

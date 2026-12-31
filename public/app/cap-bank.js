@@ -343,12 +343,11 @@ function bkbAsAt(reply, from, to) {
 }
 /** the shop's own bank lines for the statement's period → the engine's ledger lines */
 async function bankLedger() {
-  await CBBankWaiting.load(); /* ACC-447b: the lines the server holds for the owner (read with the ledger, never kept on the device) */
   const window = bkbLedgerWindow(BANK_PAGE.from, BANK_PAGE.to, BANK_PAGE.keptPeriod || (BANK_PAGE.fileId ? BANK_PAGE.keptSpan : null)); /* FW3-02 d: after the first read keptPeriod is let go; while the page shows a KEPT file (fileId) its own period stays the books window, so a re-read after Add reads the same days as a reopen */
-  const reply = await bankSoLedger(BANK_PAGE.acct, window, String(BANK_PAGE.from || '').slice(0, 10), String(BANK_PAGE.to || '').slice(0, 10)); /* cap-bank-brs.js: the window's lines and the open items the last sign-off listed */
-  BANK_PAGE.ledgerRaw = reply;
-  BANK_PAGE.ledgerWindow = window;
-  BANK_PAGE.near = await bankNearRead(window); if (typeof bktMovesRead === 'function') await bktMovesRead(api, window); /* FIN-195: asked about, never matched or added up unless the person says Yes */
+  const ledger = (async () => ((BANK_PAGE.ledgerRaw = await bankSoLedger(BANK_PAGE.acct, window, String(BANK_PAGE.from || '').slice(0, 10), String(BANK_PAGE.to || '').slice(0, 10))), (BANK_PAGE.ledgerWindow = window), BANK_PAGE.ledgerRaw))(); /* cap-bank-brs.js: the window's lines and the open items the last sign-off listed */
+  const reads = [ledger, bankNearRead(window, ledger), typeof bktMovesRead === 'function' ? bktMovesRead(api, window) : null, CBBankWaiting.load()]; /* each needs only the window, so they go side by side. ACC-447b: the lines the server holds for the owner (never kept on the device) */
+  const [reply, near] = await Promise.all(reads);
+  BANK_PAGE.near = near; /* FIN-195: asked about, never matched or added up unless the person says Yes */
   return bankLedgerLines(reply);
 }
 /** BR1: what the other parties already told us for the statement's dates — their advices and my questions. A failure is said, never a blank: the lines still match the books */
