@@ -13,3 +13,5 @@
 .paysum-t .r{text-align:end;white-space:nowrap}
 .paysum-t .quiet{color:var(--muted,#6b6455)}
 .paysum-t tfoot td{font-weight:700;border-top:2px solid var(--line,#e2dccb);border-bottom:0}
+/* the past pay runs stand in the sheet until the Payroll page: six columns need the width */
+#emp_sheet:has([data-testid=payruns-list]){width:min(960px,96vw);max-width:96vw}

@@ -150,12 +150,22 @@
   }
 
   /* ── the button: present only while the shops payroll_suite switch is on ── */
+  /* today's only door to the past pay runs (app/cap-pay-runs.js, the first part of the Payroll page): it goes when that page mounts the list. The way back is the sheet's one close */
+  function pastDoor(node) {
+    if (!root.CBPayRuns) return;
+    node.insertAdjacentHTML('beforeend', '<span class="emp-add">' + host().actRow('emp_payruns', '\uD83D\uDCC5', spoken('Past pay runs'), { ok: true }, EMPTY, 'EMP001-B30') + '</span>');
+    el('emp_payruns').onclick = function () {
+      host().sheet('<h2>' + safe(spoken('Past pay runs')) + '</h2><div id="payruns_here"></div>');
+      root.CBPayRuns.mount(el('payruns_here'), { call: host().call });
+    };
+  }
   function bar(node) {
     host().call('GET', '/api/entities/policy').then(function (answer) {
       if (!node || el('emp_payrun') || !answer || !answer.flags || answer.flags.payroll_suite !== 'on') return;
       node.insertAdjacentHTML('beforeend', '<span class="emp-add">' + host().actRow('emp_payrun', '\uD83D\uDCB5', spoken('Pay run'), { ok: true }, EMPTY, 'EMP001-B23') + '</span>');
       if (el('emp_payrun')) el('emp_payrun').onclick = open;
       if (root.CBPaySummary) { node.insertAdjacentHTML('beforeend', '<span class="emp-add">' + root.CBPaySummary.button() + '</span>'); root.CBPaySummary.wire(); } /* S07: the Payroll summary, beside Pay run, under the same switch */
+      pastDoor(node);
     }, function () { /* no policy answer: no button; the pay screens stay as they were */ });
   }
 
