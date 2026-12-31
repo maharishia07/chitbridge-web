@@ -1,5 +1,5 @@
 /* app/cap-bank-rules-popup.js — BANK RULES: the popup a rule is changed, made or tried in, and the ledger opened over it (the owner 31 Dec 2026: "can we bring the change rule as a popup, right hand side seems to be very congested").
- * OWNS      bkpOpen / bkpTry / bkpClose / bkpShut (the one popup of the rules page) · bkpMoved (has the rule been changed) · bkwLedger (the chosen ledger's T account over the rule)
+ * OWNS      bkpOpen / bkpTry / bkpShut (the one popup of the rules page) · bkpMoved (has the rule been changed) · bkwLedger (the chosen ledger's T account over the rule)
  * CALLED BY cap-bank-rules-page.js (bkpNew, bkpEdit, "Try me") · cap-bank-written-rules.js (bkwShut after a save; the "See the ledger" press)
  * FLOW      a press ──▶ ui.dialog (head and foot stand, the middle scrolls) ──▶ the same form a bank line opens ──▶ Save, Cancel, Esc, x, Back and a reload ask first when the rule was changed (sheet-dialog.js, one question for every popup)
  * ⭐ NOTHING SECOND: the form is bkwFieldsHtml, the T account is the Ledgers page's bkTPaint, the large view is CBLedgerWindow.
@@ -115,7 +115,6 @@ function bkpShut() {
   closeModal();
   bkpGone();
 }
-const bkpClose = bkpShut;
 
 /** "See the ledger": the Ledgers page's own T account of the chosen ledger, over the rule; closing it returns to the rule exactly as it was typed */
 function bkwLedger() {
