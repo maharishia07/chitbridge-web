@@ -45,7 +45,6 @@
   "public/app/strings-hi.js",
   "public/app/strings-ta.js",
   "public/app/strings-ui-standard.js",
-  "public/engine/bank-files.js",
   "public/engine/govcontext.js",
   "public/engine/jurisdiction.js",
   "public/engine/locale.js",
