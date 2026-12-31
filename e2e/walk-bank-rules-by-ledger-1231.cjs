@@ -26,7 +26,7 @@ const RULES = [rule(1, '6150', ['HARBOUR INSURANCE'], {}, posting(15000, 2)), ru
 /** the stand-in's preview: hand figures by the amount asked, never worked out here */
 const ENTRY = { 18500: [16818, 1682], 20000: [18182, 1818], 20100: [18273, 1827] };
 const preview = (body) => {
-  const minor = Math.round(Number(body.amount) * 100), split = ENTRY[minor];
+  const minor = Math.round(Number(body.amount) * 100) + Number(body.input_tax_minor || 0), split = ENTRY[minor]; /* a taxed expense is sent as the net plus the tax inside the bank figure */
   if (!split) return { ok: false, balanced: false, lines: [], refusals: [{ message: 'no hand figure for ' + JSON.stringify(body).slice(0, 200) }] };
   return { ok: true, balanced: true, totals: { dr_minor: minor, cr_minor: minor }, refusals: [], lines: [{ ledger: 'Motor vehicle', dr_minor: split[0], cr_minor: 0 }, { ledger: 'GST paid', dr_minor: split[1], cr_minor: 0 }, { ledger: 'Bank', dr_minor: 0, cr_minor: minor }] };
 };
@@ -205,7 +205,12 @@ const walk = async (w) => {
     const seen = [];
     await ctx.route('**/api/books/bank/**', (r) => {
       const u = new URL(r.request().url()), p = u.pathname, write = r.request().method() !== 'GET';
-      if (write && p === '/api/books/bank/statement-files') { seen.push('kept'); return J(r, 200, { file: { id: 'f1', period_from: '2026-12-07', period_to: '2026-12-08' } }); }
+      const file = { id: 'f1', account_id: 'acc-1500', period_from: '2026-12-07', period_to: '2026-12-08', currency: 'AUD', name: 'statement.csv', size: CSV.length, mime: 'text/csv', kind: 'bank_statement', source: 'owner', overlaps: false, added_at: '2026-12-31T00:00:00Z', reads: 0 };
+      if (write && p === '/api/books/bank/statement-files') { seen.push('kept'); return J(r, 200, { file }); }
+      if (!write && p === '/api/books/bank/statement-files') { /* the statements box: one account, the file once it is kept */
+        const kept = seen.includes('kept') ? [file] : [];
+        return J(r, 200, { currency: 'AUD', today: '2026-12-31', months: ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'], accounts: [{ account_id: 'acc-1500', code: '1500', name: 'Bank', label: null }], cells: [], files: kept, total: kept.length, next: null, older: 0 });
+      }
       if (!write && p === '/api/books/bank/statement-files/f1/file') { seen.push('read'); return r.fulfill({ status: 200, contentType: 'text/csv', body: CSV }); }
       if (write && p === '/api/books/bank/rules/post') {
         const sent = r.request().postDataJSON() || {}, line = (sent.lines || []).find((one) => /WESTGATE/.test(one.description));
