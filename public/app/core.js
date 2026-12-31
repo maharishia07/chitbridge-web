@@ -233,8 +233,8 @@ function _netBusy(on) {
   }
   if (on) {
     const paint = function () {
-      const t = document.getElementById('netbusy-txt');
-      if (t) t.textContent = _inflight > 1 ? 'Reading data… (' + _inflight + ')' : 'Reading data…';
+      const said = document.getElementById('netbusy-txt');
+      if (said) said.textContent = _inflight > 1 ? 'Reading data… (' + _inflight + ')' : 'Reading data…';
       /**
        * ⚠️ CENTRED ON THE PANE BEING READ (Athi: *"it is coming somewhere in the screen, it has to be in the
        * center of the current panel"*). Pinned top-right it sat among the browser and dev chrome — technically
