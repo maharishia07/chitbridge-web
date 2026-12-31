@@ -57,3 +57,4 @@ body.lg-on #bk_body:has(> .dbd) { display: flex; flex-direction: column }
 /* the open entry's pencil stands at the right of the name, which gives the room: the amount stays whole and in line */
 .dbd-w [data-cbo-act] { margin-inline-start: auto; flex: none }
 .dbd-w .lgd-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis }
+@media (max-width: 620px) { .dbd-t thead tr { border-bottom: 1px solid var(--line-3, #d8ccb0); background: var(--card, #fffdf8) } .dbd-t thead th { border-bottom: 0 } }
