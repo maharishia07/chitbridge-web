@@ -27,21 +27,16 @@ function bkwLimitBox(minor) {
 }
 /** the minor units of a typed amount, 0 when it is none (bkwMinorOf, cap-bank-rules-when) */
 const bkwTyped = (text) => bkwMinorOf(text) || 0;
-/** the rule's own "Amount is up to", when it has one (what is on the screen first, else what is held) */
+/** the highest amount the rule takes at all; 0 when one of its boxes sets none */
 function bkwRuleUpTo() {
-  const at = (WRITTEN.conds || []).findIndex((cond) => cond.what === 'amount' && cond.how === 'to');
-  return at < 0 ? 0 : bkwTyped(bkwField('bkw_value' + (at + 1)) || WRITTEN.conds[at].v || '');
-}
-/** what the typed limit will do, in one sentence */
-function bkwUpWords(limit, ruleUpTo) {
-  if (!(limit > 0)) return tx('Type the highest amount.');
-  if (ruleUpTo > 0 && limit > ruleUpTo) return txf('The rule only takes payments up to {amount}, so nothing above that reaches it.', { amount: bkMoney(ruleUpTo, bkCur()) });
-  return txf('Up to {amount} it posts by itself. Above that, it waits for you.', { amount: bkMoney(limit, bkCur()) });
+  const upTos = bkwBoxUpTos();
+  return upTos.every((most) => most > 0) ? Math.max(...upTos) : 0;
 }
 /** the line under the choice follows what is typed */
 function bkwFollow() {
-  const line = document.getElementById('bkw_upline');
-  if (line) line.textContent = bkwUpWords(bkwTyped(bkwField('bkw_limit')), bkwRuleUpTo());
+  const line = document.getElementById('bkw_upline'), limit = bkwTyped(bkwField('bkw_limit'));
+  if (line) line.textContent = bkwUpSaid(limit);
+  bkwOfferOut(limit);
 }
 /** leaving the box: a figure that reads is written grouped, with its places */
 function bkwTidy(box) {
@@ -156,7 +151,8 @@ async function bkrpRun() {
   if (!lines.length) return;
   const before = Object.keys(pairing.posted || {}).length;
   const done = await bkrpSend(lines, pairing.line_refs.filter(Boolean).slice(0, 2000));
-  BANK_PAGE.ruleRun = { key: bkshKey(), posted: done.posted, waits: done.waits };
+  const earlier = BANK_PAGE.ruleRun && BANK_PAGE.ruleRun.key === bkshKey() ? BANK_PAGE.ruleRun.posted : []; /* a later run over the same statement posts nothing more: the names stay */
+  BANK_PAGE.ruleRun = { key: bkshKey(), posted: earlier.concat(done.posted), waits: done.waits };
   const fresh = done.posted.length ? await bkrpReadAgain() : true;
   done.unread = fresh ? '' : tx('Your rules posted, and the page could not be read again: reload it to see the lines and the balance as they are now.');
   const adding = typeof BANK_ADD !== 'undefined' && !!BANK_ADD.on, oneScreen = adding || (typeof bnoAt === 'function' && !!bnoAt());

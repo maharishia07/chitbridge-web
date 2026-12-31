@@ -63,7 +63,7 @@ const bkwTryMarkOf = (kind) => (kind === 'posts' || kind === 'month' || kind ===
 function bkwTryWas(key, kind) {
   const old = BKW_TRY.was[key];
   BKW_TRY.now[key] = kind;
-  return old && old !== kind ? ' <span class="bkw-was" data-testid="bkw-try-was">' + esc(txf('was: {old} → now: {new}', { old: bkwTryShort(old), new: bkwTryShort(kind) })) + '</span>' : '';
+  return WRITTEN.id && old && old !== kind ? ' <span class="bkw-was" data-testid="bkw-try-was">' + esc(txf('was: {old} → now: {new}', { old: bkwTryShort(old), new: bkwTryShort(kind) })) + '</span>' : '';
 }
 /** the rule as the form has it now; when it is another rule than last painted, what was said then is what "was" means */
 function bkwTryMoved(draft) {
@@ -71,20 +71,35 @@ function bkwTryMoved(draft) {
   if (BKW_TRY.signature !== null && BKW_TRY.signature !== signature) BKW_TRY.was = Object.assign({}, BKW_TRY.now);
   BKW_TRY.signature = signature;
 }
-/** why it is left: of the set nearest to fitting, the conditions that do not hold */
+/** what one box missed, in the fewest words */
+const bkwTryMissed = (said, when, at) => said.sets[at].conditions.filter((one) => !one.holds).map((one) => bkwTryBit(bkwTrySets(when)[at], one, when)).join(' ' + tx('and') + ' ');
+/** one condition of a box in the fewest words */
+function bkwTryBit(set, asked, when) {
+  if (asked.what === 'text') return bkwShortText(set.text[asked.at]);
+  return asked.what === 'amount' ? bkwShortAmount(set) : bkwTryWord(set, asked, when);
+}
+/** why it is left: with one set what does not hold; with boxes, what each box missed, in the boxes' own order */
 function bkwTryWhy(said, when) {
-  const missed = said.sets.map((set, at) => ({ at, not: set.conditions.filter((one) => !one.holds) })).sort((a, b) => a.not.length - b.not.length)[0]; /* sum-ok: a count of conditions */
-  return missed.not.map((one) => bkwTryWord(bkwTrySets(when)[missed.at], one, when)).join(' · ');
+  if (said.sets.length > 1) return said.sets.map((set, at) => txf('{n} needs {what}', { n: at + 1, what: bkwTryMissed(said, when, at) })).join(' · ');
+  return said.sets[0].conditions.filter((one) => !one.holds).map((one) => bkwTryWord(when, one, when)).join(' · ');
 }
 /** the sets of a rule for one line: the one that fits, or the nearest to fitting, first; in each, what does not hold first */
 function bkwTryNearest(said) {
   const missed = (set) => set.conditions.filter((one) => !one.holds).length;
   return said.sets.map((set, at) => ({ at, fits: set.fits, conditions: set.conditions.slice().sort((a, b) => Number(a.holds) - Number(b.holds)), missed: missed(set) })).sort((a, b) => Number(b.fits) - Number(a.fits) || a.missed - b.missed); /* sum-ok: a count of conditions */
 }
-/** every condition of every set, ticked or crossed, for the person's own line */
+/** every condition of every box, ticked or crossed, in the order the form has them */
 function bkwTryEach(said, when) {
-  return bkwTryNearest(said).map((set) => '<div data-testid="bkw-try-set">' + '<b>' + esc(set.at ? tx('or when') : tx('When')) + '</b> ' +
-    set.conditions.map((one) => '<span class="' + (one.holds ? 'yes' : 'no') + '">' + (one.holds ? '✓' : '✗') + '</span> ' + esc(bkwTryWord(bkwTrySets(when)[set.at], one, when))).join(' <b>' + esc(when.match === 'any' ? tx('or') : tx('and')) + '</b> ') + '</div>').join('');
+  const many = said.sets.length > 1, joint = ' <b>' + esc(when.match === 'any' ? tx('or') : tx('and')) + '</b> ';
+  return said.sets.map((set, at) => '<div data-testid="bkw-try-set">' + '<b>' + esc(many ? String(at + 1) : tx('When')) + '</b> ' +
+    set.conditions.map((one) => '<span class="' + (one.holds ? 'yes' : 'no') + '">' + (one.holds ? '✓' : '✗') + '</span> ' + esc(bkwTryWord(bkwTrySets(when)[at], one, when))).join(joint) + '</div>').join('');
+}
+/** "this rule takes it"; with boxes, which box took it */
+function bkwTryTaken(said, when) {
+  if (!said.taken) return tx('this rule') + ' ';
+  const at = said.sets.findIndex((set) => set.fits);
+  if (said.sets.length < 2 || at < 0) return tx('this rule takes it') + ': ';
+  return txf('taken by {n}: {words}', { n: at + 1, words: bkwShort(bkwTrySets(when)[at], at ? 'all' : when.match) }) + ', ';
 }
 /** where in the typed words the rule's words stand, for marking only (the verdict is the engine's): capitals and runs of spaces count for nothing, as in the engine */
 function bkwTryFound(typed, said, when) {
@@ -113,7 +128,7 @@ function bkwTryOwnHtml(draft) {
   const said = bkwTryAnswer(line, draft), kind = bkwTryKind(line, said), typed = typedLine ? line.narration : '', found = typed ? bkwTryFound(typed, said, draft.when) : [];
   const amount = line.debit_minor || line.credit_minor, name = [line.narration || line.ref, amount ? bkwTryMoney(line) : ''].filter(Boolean).join(', ');
   const unsaved = typeof bkpMoved === 'function' && bkpMoved() ? ' <span class="pe-note" data-testid="bkw-try-unsaved">' + esc(tx('with your changes, not saved yet')) + '</span>' : '';
-  return '<p class="bkw-try-answer" data-testid="bkw-try-own"><b>' + esc(name) + '</b>: ' + bkwTryMarkOf(kind) + esc(said.taken ? tx('this rule takes it') + ': ' : tx('this rule') + ' ') + esc(bkwTryWords(line, said, kind)) + '</span>' + bkwTryWas(typedLine ? 'own:' + name : 'own', kind) + unsaved + '</p>' +
+  return '<p class="bkw-try-answer" data-testid="bkw-try-own"><b>' + esc(name) + '</b>: ' + bkwTryMarkOf(kind) + esc(bkwTryTaken(said, draft.when)) + esc(bkwTryWords(line, said, kind)) + '</span>' + bkwTryWas(typedLine ? 'own:' + name : 'own', kind) + unsaved + '</p>' +
     (typed ? '<p class="bkw-try-marked" data-testid="bkw-try-marked">' + bkwTryMarked(typed, found) + '</p>' : '') + bkwTryEach(said, draft.when) +
     (typed && bkwTryLoose(typed, found) ? '<p class="pe-note" data-testid="bkw-try-loose">' + esc(tx('To take only exactly these words choose "is exactly".')) + '</p>' : '') + hint;
 }
@@ -135,7 +150,7 @@ const bkwTryMoney = (line) => bkMoney(+line.debit_minor || +line.credit_minor, b
 const BKW_CASES = () => ({
   fits: [0, tx('exactly these words')], joined: [1, tx('something joined on')], words: [2, tx('another name')], above: [3, tx('just over the limit')], under: [4, tx('just under the limit')],
   around: [5, tx('more words before and after')], one: [6, tx('only one of the words')], day: [7, tx('another day')], account: [8, tx('another bank account')], not: [9, tx('a word it must not have')],
-  word: [10, tx('another of its words')], below: [11, tx('just under the lower limit')], from: [12, tx('at the lower limit')] });
+  cross: [0, tx('the other box\'s amount')], word: [0.5, tx('another of its words')], below: [11, tx('just under the lower limit')], from: [12, tx('at the lower limit')] });
 /** the lines the engine does not make, each the set's own fitting line with one thing changed (only the line is made here; the verdict is the engine's) */
 function bkwTryVariants(when, fit) {
   const set = bkwTrySets(when)[fit.set], line = fit.line, named = (set.text || []).filter((test) => test.field !== 'reference' && test.op !== 'not')[0], made = [];
@@ -150,25 +165,40 @@ function bkwTryVariants(when, fit) {
   if (when.account && fit.set === 0) add('account', { other_account: true });
   return made;
 }
-/** every example of this rule, the most telling first */
+/** every word of the first condition that names words, on the fitting line */
+function bkwTryWordLines(when, fit) {
+  const set = bkwTrySets(when)[fit.set], named = (set.text || []).filter((test) => test.field !== 'reference' && test.op !== 'not')[0];
+  if (!named || !named.values) return [];
+  return named.values.slice(1).map((word) => ({ set: fit.set, about: 'word', line: Object.assign({}, fit.line, { narration: fit.line.narration.replace(named.values[0], word) }) }));
+}
+/** each box's words with another box's amount: the line that shows where the brackets are */
+function bkwTryCrossLines(when, fits) {
+  return [].concat.apply([], fits.map((fit) => fits.map((other) => bkwTrySets(when)[other.set]).filter((set) => set !== bkwTrySets(when)[fit.set] && set.amount_to != null && set.amount_to !== bkwTrySets(when)[fit.set].amount_to)
+    .map((set) => ({ set: fit.set, about: 'cross', line: Object.assign({}, fit.line, fit.line.debit_minor ? { debit_minor: set.amount_to } : { credit_minor: set.amount_to }) }))));
+}
+/** every example of this rule, box by box, the most telling first; "another name" once for the whole rule */
 function bkwTryCases(draft) {
   const unit = CBMoney.toMinor('1', bkCur()), made = CBBankRuleTry.examples(draft.when, { side: draft.side, month: bkToday().slice(0, 7), unit, other: tx('ANOTHER NAME') });
-  const all = made.concat.apply(made, made.filter((one) => one.about === 'fits').map((fit) => bkwTryVariants(draft.when, fit))), rank = BKW_CASES();
-  return all.sort((a, b) => rank[a.about][0] - rank[b.about][0] || a.set - b.set); /* sum-ok: an order of rows */
+  const fits = made.filter((one) => one.about === 'fits'), more = [].concat.apply([], fits.map((fit) => bkwTryVariants(draft.when, fit).concat(bkwTryWordLines(draft.when, fit))));
+  const all = made.concat(more, bkwTryCrossLines(draft.when, fits)), rank = BKW_CASES();
+  const once = all.filter((one, at) => one.about !== 'words' || all.findIndex((other) => other.about === 'words') === at).filter((one, at, list) => list.findIndex((other) => other.line.narration === one.line.narration && other.line.debit_minor === one.line.debit_minor && other.line.credit_minor === one.line.credit_minor && other.line.date === one.line.date && !!other.line.other_account === !!one.line.other_account) === at);
+  return once.sort((a, b) => a.set - b.set || rank[a.about][0] - rank[b.about][0]); /* sum-ok: an order of rows */
 }
 /** one example: the line, its amount, what happens, and what it shows */
 function bkwTryRow(one, at, draft, days) {
   const line = one.line, said = bkwTryAnswer(line, draft), kind = bkwTryKind(line, said);
-  const shows = (one.set ? tx('or when') + ': ' : '') + BKW_CASES()[one.about][1];
+  const shows = BKW_CASES()[one.about][1];
   const why = said.taken ? '' : ' <span data-testid="bkw-try-why">· ' + esc(txf('needs: {conditions}', { conditions: bkwTryWhy(said, draft.when) })) + '</span>';
   return '<tr data-at="' + at + '" data-testid="bkw-try-row" title="' + esc(tx('Try this line')) + '" onclick="bkwTryLine(Number(this.dataset.at))"><td>' + esc(line.narration) + (line.ref ? ' <span class="pe-note">' + esc(txf('reference {ref}', { ref: line.ref })) + '</span>' : '') +
     (days ? ' <span class="pe-note">' + esc(bkDate(line.date)) + '</span>' : '') + '</td><td class="r">' + esc(bkwTryMoney(line)) + '</td><td>' + bkwTryMarkOf(kind) + esc(bkwTryWords(line, said, kind)) + '</span>' + bkwTryWas(one.set + ':' + one.about, kind) + '</td><td class="pe-note">' + esc(shows) + why + '</td></tr>';
 }
-/** the examples table: the first eight, then "n more" */
+/** the examples table: the first eight (shared out between the boxes, each under its number), then "n more" */
 function bkwTryRows(draft) {
-  const all = bkwTryCases(draft), shown = BKW_TRY.all ? all : all.slice(0, BKW_TRY.shown), days = draft.when.day_from != null || draft.when.day_to != null;
-  BKW_TRY.lines = all.map((one) => one.line);
-  return shown.map((one, at) => bkwTryRow(one, at, draft, days)).join('') + (all.length > shown.length
+  const all = bkwTryCases(draft), sets = bkwTrySets(draft.when).length, each = Math.ceil(BKW_TRY.shown / sets), days = draft.when.day_from != null || draft.when.day_to != null;
+  const shown = BKW_TRY.all ? all : all.filter((one, at) => at - all.findIndex((other) => other.set === one.set) < each); /* sum-ok: a place in a list */
+  BKW_TRY.lines = shown.map((one) => one.line);
+  const head = (one, at) => (sets > 1 && (!at || shown[at - 1].set !== one.set) ? '<tr class="bkw-rest" data-testid="bkw-try-head"><td colspan="4"><b>' + esc(txf('{n} · all of these', { n: one.set + 1 })) + '</b></td></tr>' : ''); /* sum-ok: the row above */
+  return shown.map((one, at) => head(one, at) + bkwTryRow(one, at, draft, days)).join('') + (all.length > shown.length
     ? '<tr class="bkw-rest"><td colspan="4"><button data-cbsid="CMP005" type="button" class="bkw-t bkw-link" data-testid="bkw-try-more" onclick="BKW_TRY.all = true; bkwTryPaint()">' + esc(txf('{count} more', { count: all.length - shown.length })) + '</button></td></tr>' : '');
 }
 /** the line in the boxes, as a bank line; null while nothing is typed or the amount is no number */
@@ -234,6 +264,8 @@ function bkwTryPaint() {
   if (!block) return;
   const state = bkwTryState();
   bkwTrySay(block, state);
+  bkwOccasionsPaint(state.draft);
+  if (!WRITTEN.only) bkwFollow(); /* what happens above the amounts follows the conditions */
   if (!state.rows) return;
   block.classList.toggle('auto', bkwField('bkw_auto') === 'post');
   block.querySelector('table').innerHTML = state.rows;

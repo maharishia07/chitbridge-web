@@ -382,7 +382,7 @@ async function bankRun() {
   BANK_PAGE.primed = null;
   if (!bkbBound()) return;
   const res = bkbEl('bk_res');
-  if (res) res.innerHTML = '<div class="loadwrap"><span class="spin"></span> ' + bkbE(tx('Reading…')) + '</div>';
+  if (res && !BANK_PAGE.hubQuiet) res.innerHTML = '<div class="loadwrap"><span class="spin"></span> ' + bkbE(tx('Reading…')) + '</div>';
   let rail, reads;
   try {
     [BANK_PAGE.ledger, rail, reads] = await Promise.all([bankLedger(), bankRail(), bankLoansAndLodged()]);
