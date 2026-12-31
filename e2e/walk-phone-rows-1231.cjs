@@ -79,10 +79,11 @@ const measureRows = () => [...document.querySelectorAll('[data-testid="bxt-row"]
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const token = await makeShop(), { base } = await L.serve(), browser = await chromium.launch();
-  const first = await L.open(browser, base, token, { width: 1366, height: 768 }, SHOP, '/accounts.html#bank', id('bank-flow-home') + ', ' + id('bank-add-file'));
-  await add(first.page, OUT_CSV, 'business.csv', 'Business');
-  await add(first.page, IN_CSV, 'savings.csv', LONG);
-  await first.ctx.close();
+  for (const [body, name, wanted] of [[OUT_CSV, 'business.csv', 'Business'], [IN_CSV, 'savings.csv', LONG]]) { /* a page each: the first add leaves answers behind, which the next would be asked about */
+    const one = await L.open(browser, base, token, { width: 1366, height: 768 }, SHOP, '/accounts.html#bank', id('bank-flow-home') + ', ' + id('bank-add-file'));
+    await add(one.page, body, name, wanted);
+    await one.ctx.close();
+  }
   for (const [width, height] of [[390, 844], [1366, 768]]) {
     const { ctx, page } = await L.open(browser, base, token, { width, height }, SHOP, '/accounts.html#todo', '.titlebar');
     await page.addInitScript(() => { window.CB_BOOKS_DRAWN = true; window.CB_BANK_ONE = true; });
