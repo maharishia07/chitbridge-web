@@ -535,13 +535,16 @@ function bankBrs() {
   }
   BANK_PAGE.asatWhy = '';
   const upTo = String(BANK_PAGE.to || '').slice(0, 10);
+  const by = (item) => String(item.date).slice(0, 10) <= upTo;
+  const sides = typeof bankOthers === 'function' ? bankOthersSides(BANK_PAGE.m.unmatched_ledger, BANK_PAGE.m.unmatched_stmt, bankOthers(), upTo) /* the other statements' lines are counted where they stand (bank-others-open.js) */
+    : { unmatched_ledger: (BANK_PAGE.m.unmatched_ledger || []).filter(by), unmatched_stmt: BANK_PAGE.m.unmatched_stmt || [] };
   BANK_PAGE.brs = CBBankRecon.brs({
     asOf: BANK_PAGE.to,
     bookBalance_minor: asat.closing_minor,
     bankBalance_minor: bank,
     country: bkbCountry(),
-    unmatched_ledger: (BANK_PAGE.m.unmatched_ledger || []).filter((item) => String(item.date).slice(0, 10) <= upTo) /* R7-01: a books line dated after the statement's last day is not a reconciling item at that day */,
-    unmatched_stmt: BANK_PAGE.m.unmatched_stmt || []
+    unmatched_ledger: sides.unmatched_ledger /* R7-01: nothing dated after the statement's last day is a reconciling item at that day */,
+    unmatched_stmt: sides.unmatched_stmt
   });
 }
 /** the bank closing balance for the statement: the file own, else its last line, else the one typed, else the signed-off month record; null when none is known */
