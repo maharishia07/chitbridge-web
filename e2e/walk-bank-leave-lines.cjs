@@ -89,7 +89,7 @@ const walk = async (w) => {
   const back = async () => { await page.waitForTimeout(900); await P.onPage.back(); }; /* past the open fault noted in walk-bank-leave.cjs */
   await w.step('L2', 'the amount of posting by itself, typed in the rule form: every way out', () =>
     P.everyWay({
-      ways: { x: () => page.click('[data-testid="bkp-shut"]', { timeout: 4000 }), escape: () => page.keyboard.press('Escape'), back, menu: P.onPage.menu },
+      ways: { x: () => page.click('#acc_sheet .mx', { timeout: 4000 }), escape: () => page.keyboard.press('Escape'), back, menu: P.pressMenu }, /* 31 Dec: the form is a popup; a press where the menu stands lands on the dimmed page */
       shut: '[data-testid="bkw-value1"]', open: openForm,
       again: async () => { if (!(await shown(form))) await openForm(); },
       type: async () => {

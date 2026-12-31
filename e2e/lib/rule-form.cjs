@@ -19,4 +19,18 @@ async function pick(page, key, by) {
 const groups = (page, key) => page.evaluate((menu) => [...document.querySelectorAll('[data-cbtr-menu="' + menu + '"] .cbtr-grp')]
   .map((group) => [group.getAttribute('aria-label'), [...group.querySelectorAll('[data-cbtr-pick]')].map((one) => one.textContent.trim())]), key);
 
-module.exports = { choices, pick, groups };
+/** every word one condition row holds: its chips, then what stands in the box for the next one (31 Dec: names are chips, the box starts empty) */
+const words = (page, row) => page.evaluate((n) => {
+  const box = document.querySelector('[data-testid="bkw-value' + n + '"]');
+  const chips = [...document.querySelectorAll('[data-testid="bkw-chip' + n + '"]')].map((one) => one.getAttribute('data-word'));
+  return chips.concat(box && box.value.trim() ? [box.value.trim()] : []).join(', ');
+}, row || 1).catch(() => '');
+
+/** a person puts another word in place of the row's first: the chip pressed (its word comes back into the box), then typed over */
+async function replace(page, word) {
+  const chip = page.locator('[data-testid="bkw-chip-change1"]').first();
+  if (await chip.count()) await chip.click({ timeout: 8000 });
+  await page.fill('[data-testid="bkw-value1"]', word);
+}
+
+module.exports = { choices, pick, groups, words, replace };

@@ -67,6 +67,8 @@ async function start(w) {
   const stay = async () => { await page.click('#cb_confirm [data-testid="confirm-cancel"]'); await page.waitForSelector('#cb_confirm[open]', { state: 'detached', timeout: 2000 }).catch(() => {}); };
   const back = async () => { await page.evaluate(() => history.pushState(history.state, '', location.href)); await page.evaluate(() => history.back()); };
   const menu = async () => { await page.locator('[data-view]:visible:not([data-view="bank"]):not([data-view="bankrules"])').first().click({ timeout: 4000 }); };
+  /** a person presses where the menu stands while a window covers it: the press lands on the dimmed page */
+  const pressMenu = async () => { const box = await page.locator('[data-view]:visible:not([data-view="bank"]):not([data-view="bankrules"])').first().boundingBox(); await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); };
   const onPage = { back, menu };
   const ofWindow = (x) => ({ x: () => page.click(x, { timeout: 4000 }), escape: () => page.keyboard.press('Escape'), dimmed: () => page.mouse.click(5, 5), back });
 
@@ -102,6 +104,6 @@ async function start(w) {
     const bad = Object.entries(saw).filter(([, one]) => !(one.quiet && one.question && one.kept !== false));
     return { ok: bad.length === 0, saw: bad.length ? JSON.stringify(Object.fromEntries(bad)) : 'asked by ' + Object.keys(saw).join(', ') };
   }
-  return { has, settle, fresh, load, asked, stay, ofWindow, onPage, everyWay, unanswered };
+  return { has, settle, fresh, load, asked, stay, ofWindow, onPage, pressMenu, everyWay, unanswered };
 }
 module.exports = { start };

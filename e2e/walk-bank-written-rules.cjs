@@ -96,7 +96,7 @@ const walk = async (w) => {
     await openRow(page, 0);
     await page.locator(RULE + ':visible').first().click({ timeout: 8000 });
     await page.waitForSelector('[data-testid="bkw-window"]', { timeout: 8000 });
-    const words = await page.inputValue('[data-testid="bkw-value1"]');
+    const words = await F.words(page);
     return { ok: /sms|alert/.test(words), saw: 'words "' + words + '"' };
   });
   await w.step('R1b', 'the account list: ledger numbers as the page writes them, in number order under each kind; the tax kind is asked, registered or not', async () => {
@@ -107,7 +107,7 @@ const walk = async (w) => {
     return { ok, saw: JSON.stringify(groups).slice(0, 400) };
   });
   await w.step('R2','saving sends ONE rule with its conditions and answer, and no entry', async () => {
-    await page.fill('[data-testid="bkw-value1"]', 'sms alert');
+    await F.replace(page, 'sms alert');
     await F.pick(page, 'bkw_post', { text: 'Bank charges' });
     if (await has(page, '[data-testid="bkw-tax"]')) await F.pick(page, 'bkw_tax', { at: 0 });
     await saveAndSent(S, 1); /* R3 waits for the lines read again with the rule */
@@ -168,12 +168,13 @@ const walk = async (w) => {
     await page.keyboard.press('Escape'); await settle(page);
     const quiet = !(await has(page, '#cb_confirm[open]')) && !(await page.locator('[data-testid="bkw-window"]:visible').count());
     await openRuleWindow();
+    const stood = await F.words(page);
     await page.locator('[data-testid="bkw-value1"]').fill('paper');
     await page.keyboard.press('Escape');
     const question = await asked();
     if (question) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
-    const kept = await page.inputValue('[data-testid="bkw-value1"]').catch(() => '');
-    return { ok: quiet && question && kept === 'paper', saw: JSON.stringify({ quiet, question, kept }) };
+    const kept = await F.words(page); /* the typed word stands in the box or has become a chip; what stood before stands too */
+    return { ok: quiet && question && kept === stood + ', paper', saw: JSON.stringify({ quiet, question, stood, kept }) };
   });
   await w.step('R10', 'the rule window left by X, by the dimmed area, by Back and by a reload: untouched it does not ask, with typed words it asks', async () => {
     const ways = {
@@ -187,13 +188,13 @@ const walk = async (w) => {
       await leave(); await settle(page);
       const quiet = !(await has(page, '#cb_confirm[open]'));
       await openRuleWindow();
-      const stood = await page.inputValue('[data-testid="bkw-value1"]');
+      const stood = await F.words(page);
       await page.locator('[data-testid="bkw-value1"]').pressSequentially(' paper');
-      const typed = await page.inputValue('[data-testid="bkw-value1"]'); /* the field is filled already: the words go in where the cursor stands, not always at the end */
+      const typed = await F.words(page); /* the line's words are chips already: the typed one is another beside them */
       await leave();
       const question = await asked();
       if (question) await page.click('#cb_confirm [data-testid="confirm-cancel"]');
-      const kept = typed !== stood && typed.includes('paper') && (await page.inputValue('[data-testid="bkw-value1"]').catch(() => '')) === typed;
+      const kept = typed !== stood && typed.includes('paper') && (await F.words(page)) === typed;
       saw[way] = { quiet, question, kept };
     }
     await openRuleWindow();
@@ -293,7 +294,7 @@ const walk = async (w) => {
   const written = (n, word, extra) => Object.assign({}, RULE_ROW, { id: 'a0000000-0000-4000-8000-00000000000' + n, when: { match: 'all', text: [{ field: 'description', op: 'has', value: word }] } }, extra);
   const A = written(1, 'sms alert'), B = written(2, 'harbour insurance'), EVERY = written(3, 'bank fee', { general: true });
   const LEARNED = { side: 'out', key: 'paper plus', on: true, at: '2026-12-10T00:00:00Z', by_name: 'Fixture Owner', answer: { type: 'expense', class: 'rent', paid_from: 'bank', tax_kind: 'nil' } };
-  const LINE = (id) => 'tr[data-id="' + id + '"]', WORDS = '[data-testid="bkw-value1"]', PANE = '#bkp_side:visible';
+  const LINE = (id) => 'tr[data-id="' + id + '"]', WORDS = '[data-testid="bkw-value1"]', PANE = '[data-testid="bkp-pop"]:visible'; /* 31 Dec: the form is a popup over the list, not a pane beside it */
   const rulesPage = async () => {
     S.written = [A, B, EVERY].map((one) => Object.assign({}, one)); S.learned = [LEARNED]; S.posting = true;
     await page.setViewportSize({ width: 1536, height: 730 });
@@ -303,31 +304,39 @@ const walk = async (w) => {
   };
   const press = async (id) => { await page.click(LINE(id) + ' td:first-child'); await settle(page); };
   const change = async (id) => { if (!(await page.locator(LINE(id) + '.cbo-head').count())) await press(id);await page.click('[data-testid="bkp-change"]'); await page.waitForSelector(WORDS, { timeout: 8000 }); await settle(page); };
-  const inForm = () => page.inputValue(WORDS, { timeout: 1000 }).catch(() => '');
+  const inForm = async () => ((await page.locator(WORDS).count()) ? F.words(page) : '');
   const marked = () => page.evaluate(() => { const line = document.querySelector('#bk_body .cbpt-list tr.cbo-head'); return line ? line.dataset.id : ''; });
   const shownPane = () => page.locator(PANE).count();
 
   await w.step('R13', '"+ New rule" shows "Try this rule" before anything is written, saying what it waits for', async () => {
     await rulesPage();
     await page.click('[data-testid="bkp-new"]');
-    await page.waitForSelector('[data-testid="bkw-window"]', { timeout: 8000 });
+    await page.waitForSelector('[data-testid="bkp-pop"]', { timeout: 8000 }); /* 31 Dec: a new rule of the rules page opens in its popup */
     await settle(page);
     const shown = await page.locator('#bkw_try:visible').count(), said = tidy(await page.locator('[data-testid="bkw-try-none"]').innerText().catch(() => ''));
     return { ok: shown === 1 && said === 'Write a condition first.', saw: JSON.stringify({ shown, said }) };
   });
-  await w.step('R14', 'every line has "Try", and each opens its own rule with the cursor in "Your own line"', async () => {
+  /* 31 Dec: "Try me" stands inside the opened line, beside Change and Delete, not on every line */
+  await w.step('R14', 'every line, opened, has "Try me", and each opens its own rule with the cursor in "Your own line"', async () => {
     await rulesPage();
-    const lines = await page.locator('#bk_body .cbpt-list tr[data-id]').count(), buttons = await page.locator('[data-testid="bkp-try"]').count();
+    const ids = await page.locator('#bk_body .cbpt-list tr[data-id]').evaluateAll((all) => all.map((one) => one.dataset.id));
+    const lines = ids.length;
+    let buttons = 0;
     const saw = [];
-    for (let at = 0; at < buttons; at++) {
-      const button = page.locator('[data-testid="bkp-try"]').nth(at), id = await button.getAttribute('data-of'), label = await button.getAttribute('aria-label');
+    for (const lineId of ids) {
+      if (await page.locator('[data-testid="bkp-pop"]:visible').count()) { await page.click('#acc_sheet .mx'); await settle(page); }
+      if (!(await page.locator(LINE(lineId) + '.cbo-head').count())) await press(lineId);
+      const button = page.locator('[data-testid="bkp-try"]:visible');
+      if ((await button.count()) !== 1) continue;
+      buttons++;
+      const id = await button.getAttribute('data-of'), label = await button.innerText();
       await button.click();
       await page.waitForSelector('[data-testid="bkw-try-row"]', { timeout: 8000 }).catch(() => {});
       await settle(page);
       const rows = tidy(await page.locator('#bkw_try').innerText().catch(() => ''));
       const cursor = await page.evaluate(() => (document.activeElement || {}).id);
       const own = [A, B, EVERY].filter((one) => one.id === id)[0], word = own ? own.when.text[0].value : LEARNED.key;
-      saw.push({ word, label: /^Try /.test(label || '') && label.includes(word), rows: rows.includes(word), cursor: cursor === 'bkw_try_words', marked: (await marked()) === id });
+      saw.push({ word, label: tidy(label) === 'Try me' && id === lineId, rows: rows.includes(word), cursor: cursor === 'bkw_try_words', marked: (await marked()) === id });
     }
     const bad = saw.filter((one) => !(one.label && one.rows && one.cursor && one.marked));
     return { ok: lines === 4 && buttons === lines && !bad.length, saw: JSON.stringify({ lines, buttons, bad }) };
@@ -417,11 +426,11 @@ const walk = async (w) => {
     await rulesPage();
     await change(A.id);
     const at = async (sel) => (await page.locator(sel).first().boundingBox()) || { x: -1, y: -1, height: 0 };
-    const head = await at('[data-testid="bkp-shut"]'), foot = await at('[data-testid="bkw-save"]');
+    const head = await at('#acc_sheet[open] .mhd .t'), foot = await at('[data-testid="bkw-save"]'); /* 31 Dec: the popup's title, foot and middle */
     await page.screenshot({ path: 'e2e/rule-pane-730.png' });
-    await page.evaluate(() => { const body = document.querySelector('.cbpt-pane-body'); body.scrollTop = body.scrollHeight; });
+    await page.evaluate(() => { const body = document.querySelector('[data-testid="bkp-pop"]'); body.scrollTop = body.scrollHeight; });
     await settle(page);
-    const headAfter = await at('[data-testid="bkp-shut"]'), footAfter = await at('[data-testid="bkw-save"]');
+    const headAfter = await at('#acc_sheet[open] .mhd .t'), footAfter = await at('[data-testid="bkw-save"]');
     await page.screenshot({ path: 'e2e/rule-pane-730-end.png' });
     const still = head.y === headAfter.y && foot.y === footAfter.y && head.y >= 0 && footAfter.y + footAfter.height <= 730;
     const order = (await at('[data-testid="bkp-forget"]')).x < (await at('[data-testid="bkp-cancel"]')).x && (await at('[data-testid="bkp-cancel"]')).x < footAfter.x;
