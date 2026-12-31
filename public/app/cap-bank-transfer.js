@@ -37,7 +37,7 @@ const bktWayHead = (one) => (one.way === 'part_of_takings' ? txf(BKT_WAYS[one.wa
 /** held for money standing elsewhere: go there, or say it is other money (kept with the person's name) */
 const bktWayHtml = (existing) => '<div class="bkw" data-testid="bkt-ask"><h3>' + bkbE(bktWayHead(existing[0])) + '</h3>' + existing.map(bktMoneyLine).join('') +
   (existing[0].way === 'part_of_takings' ? '<p data-testid="bkt-fee">' + bkbE(tx('Only this deposit is cleared. A fee the card company kept stays on card clearing until it is recorded.')) + '</p>' : '') +
-  '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" data-testid="bkt-cancel" data-answer="" onclick="bktPick(this)">' + bkbE(tx('Cancel')) + '</button>' +
+  '<div class="mfoot bno-foot"><button data-cbsid="CMP003" type="button" class="btn" data-testid="bkt-cancel" data-answer="" onclick="bktPick(this)">' + bkbE(tx('Cancel')) + '</button>' +
   bktButton('another', tx('No, this is other money'), false) + bktButton('way', tx(BKT_WAYS[existing[0].way].go), true) + '</div></div>';
 /** the line leaves "a sale" (or the owner's money) and takes the answer that says where the money stood */
 function bktTakeWay(ref, way) {
@@ -52,7 +52,7 @@ function bktTakeWay(ref, way) {
 function bktMoneyHtml(existing) {
   if (BKT_WAYS[existing[0].way]) return bktWayHtml(existing);
   return '<div class="bkw" data-testid="bkt-ask"><h3>' + bkbE(tx('The same money is already in the books. Is this another one?')) + '</h3>' + existing.map(bktMoneyLine).join('') +
-    '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" data-testid="bkt-cancel" data-answer="" onclick="bktPick(this)">' + bkbE(tx('No')) + '</button>' + bktButton('another', tx('Yes'), false) + '</div></div>';
+    '<div class="mfoot bno-foot"><button data-cbsid="CMP003" type="button" class="btn" data-testid="bkt-cancel" data-answer="" onclick="bktPick(this)">' + bkbE(tx('No')) + '</button>' + bktButton('another', tx('Yes'), false) + '</div></div>';
 }
 function bktAnswerWith(answer) {
   clearInterval(BANK_TRANSFER_ASK.watch);
@@ -108,7 +108,7 @@ if (typeof document !== 'undefined') {
 function bktHtml(existing) {
   const same = existing.some((one) => one.may_be_same !== false);
   return '<div class="bkw" data-testid="bkt-ask"><h3>' + bkbE(tx('Is this move already in your books?')) + '</h3>' + existing.map(bktLine).join('') +
-    '<div class="mfoot"><button data-cbsid="CMP003" type="button" class="btn" data-testid="bkt-cancel" data-answer="" onclick="bktPick(this)">' + bkbE(tx('Cancel')) + '</button>' +
+    '<div class="mfoot bno-foot"><button data-cbsid="CMP003" type="button" class="btn" data-testid="bkt-cancel" data-answer="" onclick="bktPick(this)">' + bkbE(tx('Cancel')) + '</button>' +
     bktButton('another', tx('Another transfer'), !same) + (same ? bktButton('same', tx('Same transfer'), true) : '') + '</div></div>';
 }
 /** the question under its own line: the one-screen Bank page's, else the Transfers page's; false when neither shows that line */

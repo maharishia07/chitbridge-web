@@ -79,6 +79,7 @@ async function bankOthersLoad(key, files) {
   Object.assign(BANK_OTHERS, { files: read.filter(Boolean), books: books || [], complete: read.every(Boolean) && !!books });
   bankBrs();
   bankPaint();
+  if (typeof bnoAgain === 'function') bnoAgain(); /* the one-screen page is told too: after a post this read lands after its last paint */
 }
 /** what the other statements explain, for the statement on the page */
 function bankOthers() {

@@ -66,6 +66,7 @@ function bnoDrawn(host) {
     screen.innerHTML = '<div class="pe-warn" data-testid="bno-none">' + bkbE(account ? txf('No statement for {month}.', { month: bnoMonth(at.month) }) : tx('There is no bank account under this code.')) + '</div>';
     return true;
   }
+  if (BANK_ONE.saidOn && BANK_ONE.saidOn !== file.id) BANK_ONE.said = ''; BANK_ONE.saidOn = file.id; /* what was said belongs to the statement it was said on */
   bnoRead(at, file);
   bnoReadPosted(at);
   const oldList = screen.querySelector('.bno-list'), scrollAt = oldList ? oldList.scrollTop : 0;
