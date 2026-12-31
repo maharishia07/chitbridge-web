@@ -1,6 +1,12 @@
 /* bank-near-rule-1231.cjs — over a rule's "up to" the line is filled in and waits; it is never ready. Hand cases, every expected answer written down before the run. */
 'use strict';
-const assert = require('assert');
+const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
+/* the engine wants the country packs loaded first, as a page loads them */
+const sandbox = { console };
+sandbox.window = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'engine', 'tax.js'), 'utf8'), sandbox);
+globalThis.CBRegulation = sandbox.CBRegulation;
 const match = require('../public/engine/bank-recon-match.js');
 const recon = require('../public/engine/bank-recon.js');
 globalThis.CBBankReconMatch = match;
