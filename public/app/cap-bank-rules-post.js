@@ -48,6 +48,7 @@ function bkwTidy(box) {
 function bkwAuto() {
   const on = bkwField('bkw_auto') === 'post';
   ['bkw_upto', 'bkw_upline'].forEach((id) => { const node = document.getElementById(id); if (node) node.hidden = !on; });
+  document.querySelectorAll('.bkw-boxto').forEach((node) => { node.hidden = !on; });
   bkwFollow();
   bkwCount();
 }
