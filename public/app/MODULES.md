@@ -214,7 +214,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (363)
+## Shared (364)
 
 | file | loading | what it is |
 |---|---|---|
@@ -477,6 +477,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `page-more.js` | eager | page-more.js — ONE "more rows as you scroll" pager for every server-paged screen that draws its own rows (REQ-1133b) |
 | `page.js` | eager | CBPage: WHICH DETAIL PAGE OPENS A CHIT (N03, 2026-10-07 · decisions M-D6 / M-D7) |
 | `party-id.js` | — | party-id.js — THE ONE READING OF A PARTY'S ID FROM A DOOR'S ANSWER (BW-04 follow-up; one fact, one helper) |
+| `pay-spread.js` | eager | what a payment says about the bills it takes money to, ONE reading for the payment form and the Bank line |
 | `pay-words.js` | — | public/app/pay-words.js — payrollWords(country): the words of a country's own pay facts, by the pack's row key (PPL-53) |
 | `period-pick.js` | — |  |
 | `phone-menu.js` | — |  |
@@ -599,10 +600,10 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 293 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
-| `app.html` | 77 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
+| `accounts.html` | 294 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `app.html` | 78 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 21 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
-| `bank-demo.html` | 34 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
+| `bank-demo.html` | 35 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
 | `bill-print.html` | 5 | the slip's one renderer (the print test, and the live preview of CB Settings › Print setup) · CALLED BY: opened on its own, or in a frame by |
 | `cart-design.html` | 5 | the paper drawing of the Compose (author a chit) cart: four steps, mock only, no request leaves the page. |
 | `catalogue.html` | 39 | the Catalogue page: the shop's products as it keeps them (one CBList), their offers and slabs attached with the downstream result shown beside. |
@@ -610,11 +611,11 @@ Each page is a module of its own (its inline script and header). The count is th
 | `combo-lab.html` | 0 | the old Combo Lab address: it only forwards to offer-lab-next.html?mode=combo (T2-LABS), the page that wears the Finance frame. |
 | `conversion-lab.html` | 12 | the Conversion lab: a quantity valued, or a priced basket converted, by the real engine (engine/convert.js · CBConvert, with CBMoney and CBUnits) on a bare page, so a con |
 | `country-lab.html` | 23 | the Country lab: the country packs side by side (tax · fiscal year · tax-ID word · zones), read from the adopted engines. |
-| `crm.html` | 95 | the CB CRM page: parties · leads · follow-ups · calls · a party's record (cap-crm*.js paint the server's answers and its may/why). |
+| `crm.html` | 96 | the CB CRM page: parties · leads · follow-ups · calls · a party's record (cap-crm*.js paint the server's answers and its may/why). |
 | `design-mock.html` | 2 | a paper prototype of the network store page: no API, no build |
 | `embed.html` | 7 | the catalogue embed: one shop's catalogue inside another site (an iframe), read-only, the storefront's own rows. |
 | `employees.html` | 41 | the People page: the shop's people, their hats, sessions and breaks (the server answers may/why on every action). |
-| `finance.html` | 88 | the CB Finance page: dues · cash position · collections · reports (cap-finance.js · cap-mis.js paint the server's figures). |
+| `finance.html` | 89 | the CB Finance page: dues · cash position · collections · reports (cap-finance.js · cap-mis.js paint the server's figures). |
 | `intake.html` | 8 | the intake inbox: captured messages waiting to become chits (/api/capture/pending). |
 | `iot-howitworks.html` | 0 | the how-IoT-works showcase page: a standalone explainer with no data |
 | `know-your-business.html` | 21 | the Know your business page: the shop's registrations, licences and filings as the server knows them. |
@@ -637,7 +638,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `store.html` | 8 | the network Store page: a network's shops and their catalogues as one storefront (?net=). |
 | `storefront-design.html` | 4 | the paper drawing of the Storefront order: four steps (items, delivery, review, who you are), mock only, no request leaves the page. |
 | `supplier-design.html` | 4 | the paper drawing of the Suppliers order: three steps (items, details, review), mock only, no request leaves the page. |
-| `tasks.html` | 71 | the Tasks page: the rail's task list as its own page (the Task table of app.html, one CBList), a row opens the chit. |
+| `tasks.html` | 72 | the Tasks page: the rail's task list as its own page (the Task table of app.html, one CBList), a row opens the chit. |
 | `testing.html` | 11 | the test board: cases, runs and findings in one list, filters and folds; column widths through app/table-resize.js. |
 | `till.html` | 11 | the counter: sign-in · day open · the bill (CBTax · CBOffers · the rewards words) · the slip · the offline queue — ONE master, vendored to the web. |
 | `ui-standard.html` | 20 | the UI standard page (screen UIS001): every component of the standard action set, its popups, icons, tokens and the language switch, drawn by the real ui.js. |
@@ -646,4 +647,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*557 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*558 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
