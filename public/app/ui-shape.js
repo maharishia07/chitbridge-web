@@ -126,7 +126,7 @@
     var options = args[0];
     if (!options || options.code === undefined) return field.apply(self, args);
     checkCode(options.code, 'field', 'ui.field');
-    return coded(field.call(self, withoutCode(options)), /data-cbsid="CMP055-I\d\d"/, options.code, 'ui.field');
+    return coded(field.call(self, withoutCode(options)), /data-cbsid="CMP055-[IT]\d\d"/, options.code, 'ui.field');
   }
   function isGroup(item) {
     return !!item && item.group !== undefined;

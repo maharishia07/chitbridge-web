@@ -43,7 +43,7 @@ check(typeof ui.field.read === 'function' && typeof ui.select.read === 'function
 
 console.log('the screen keeps its register code');
 [['SCR022-I01', field({})], ['SCR022-I06', field({ kind: 'long' })], ['BKS017-I01', field({ density: 'compact' })]].forEach(([code, options]) => attempt(code, () => {
-  same(ui.field(Object.assign({ code }, options)), before.field(options).replace(/data-cbsid="CMP055-I\d\d"/, 'data-cbsid="' + code + '"'), 'field ' + code);
+  same(ui.field(Object.assign({ code }, options)), before.field(options).replace(/data-cbsid="CMP055-[IT]\d\d"/,'data-cbsid="' + code + '"'), 'field ' + code);
 }));
 attempt('SCR022-S02', () => same(ui.select(select({ code: 'SCR022-S02' })), before.select(select({})).replace('data-cbsid="CMP056-S01"', 'data-cbsid="SCR022-S02"'), 'select SCR022-S02'));
 check(refused(() => ui.field(field({ code: 'CMP005' }))) && refused(() => ui.select(select({ code: 'x" onclick="y' }))), 'a code that is not a screen code is refused');
