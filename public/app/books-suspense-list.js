@@ -203,13 +203,13 @@
   async function bkSuspenseEnter(item, context) {
     if (!item) return;
     await enOpen({ kind: 'journal', v: { date: bkToday(), narration: item.narration || item.entry_no }, ref: bkRef(), after: function () { backToList(context).catch(function (failure) { cbQuiet('suspense-list:back', failure); }); } });
-    if (root.EN.denied) return;
-    if (!root.EN.ev || root.EN.ev.kind !== 'journal') enPick('journal');
+    if (root.ENTRY_SHEET.denied) return;
+    if (!root.ENTRY_SHEET.ev || root.ENTRY_SHEET.ev.kind !== 'journal') enPick('journal');
     var moneyIn = item.side === 'cr'; /* parked money in sits as a credit, so it leaves by a debit; money out the reverse */
-    root.EN.clears = { ref: root.EN.ref, no: item.entry_no };
+    root.ENTRY_SHEET.clears = { ref: root.ENTRY_SHEET.ref, no: item.entry_no };
     var line = { code: String(context.ledger.code) };
     line[moneyIn ? 'dr_minor' : 'cr_minor'] = item.open_minor;
-    CBJournalMore.fill({ narration: root.EN.v.narration, date: root.EN.v.date, lines: [line] }, context.currency); /* the one filler drafts use; it adds the empty other line */
+    CBJournalMore.fill({ narration: root.ENTRY_SHEET.v.narration, date: root.ENTRY_SHEET.v.date, lines: [line] }, context.currency); /* the one filler drafts use; it adds the empty other line */
     var account = document.querySelector('[data-testid="en-line-code-1"]');
     if (account) account.focus();
   }

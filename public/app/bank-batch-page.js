@@ -54,7 +54,7 @@ function bbatButton(row) {
   const button = (press, words) => '<button type="button" class="btn" data-cbsid="BKS056-B01" data-bbat="' + press + '" data-id="' + esc(row.id) + '" data-testid="bbat-' + press + '">' + esc(words) + '</button>';
   if (row.state === 'stopped') return '';
   if (row.state === 'finished') return row.wait > 0 ? button('answer', tx('Answer them')) : bbatSee(row);
-  if (!may) return '';
+  if (!may || row.steer === false) return ''; /* a firm steers only its own uploads: the server says which */
   return row.state === 'running' ? button('pause', tx('Pause')) : button('go', tx('Go on'));
 }
 
@@ -89,8 +89,12 @@ function bbatSays(row) {
   return [tx('You can go on working or close this window.'), bbatLeft(row)].filter(Boolean).join(' ');
 }
 
+/** may this sign-in start an upload? The server says it for a firm (may_start); a person who only looks may not */
+const bbatMayStart = () => !(typeof bkbReadOnly === 'function' && bkbReadOnly()) && BBAT_PAGE.data.may_start !== false;
+/** is a count still moving: an upload runs, or a paused one finishes the line in hand */
+const bbatMoving = () => !!BBAT_PAGE.data.running || BBAT_PAGE.data.rows.some((row) => row.busy);
 /** "Stop this upload": for a paused one, or one with lines waiting (not in the accepted drawing) */
-const bbatStop = (row) => ((row.state === 'paused' || (row.state === 'finished' && row.wait > 0)) && !(typeof bkbReadOnly === 'function' && bkbReadOnly()) ? '<button type="button" class="btn" data-cbsid="BKS056-B01" data-bbat="stop" data-id="' + esc(row.id) + '" data-testid="bbat-stop">' + esc(tx('Stop this upload')) + '</button>' : '');
+const bbatStop = (row) => ((row.state === 'paused' || (row.state === 'finished' && row.wait > 0)) && row.steer !== false && !(typeof bkbReadOnly === 'function' && bkbReadOnly()) ? '<button type="button" class="btn" data-cbsid="BKS056-B01" data-bbat="stop" data-id="' + esc(row.id) + '" data-testid="bbat-stop">' + esc(tx('Stop this upload')) + '</button>' : '');
 
 /** why the waiting lines wait, in the server's own words */
 const bbatReasons = (row) => (row.wait ? '<ul class="bbat-why" data-testid="bbat-why">' + (row.reasons || []).map((one) => '<li><b>' + esc(bbatCount(one.lines)) + '</b> ' + esc(tx(one.why)) + '</li>').join('') + '</ul>' : '');
@@ -98,7 +102,8 @@ const bbatReasons = (row) => (row.wait ? '<ul class="bbat-why" data-testid="bbat
 /** the opened line: its figures, what waits and why, and its buttons */
 function bbatBox(row) {
   const fact = (n, words) => '<div><b>' + esc(bbatCount(n)) + '</b><span>' + esc(words) + '</span></div>';
-  return bbatBar(row) + '<div class="bbat-facts" data-testid="bbat-facts">' + fact(row.total, tx('lines in the file')) + fact(row.added, tx('added to the books')) + fact(row.there, tx('already there, left out')) + (row.state === 'stopped' ? fact(row.wait + row.todo, tx('let go')) + fact(0, tx('still to come')) : fact(row.wait, tx('wait for your answer')) + fact(row.todo, tx('still to come'))) +
+  const money = '<div data-testid="bbat-amount"><b>' + esc(bkMoneyShown(row.amount_minor, row.currency)) + '</b><span>' + esc(tx('amount added')) + '</span></div>';
+  return '<p class="bbat-full">' + esc(row.file_name) + '</p>' + bbatBar(row) + '<div class="bbat-facts" data-testid="bbat-facts">' + fact(row.total, tx('lines in the file')) + fact(row.added, tx('added to the books')) + money + fact(row.there, tx('already there, left out')) + (row.state === 'stopped' ? fact(row.wait + row.todo, tx('let go')) + fact(0, tx('still to come')) : fact(row.wait, tx('wait for your answer')) + fact(row.todo, tx('still to come'))) +
     '</div>' + (row.state === 'stopped' ? '' : bbatReasons(row)) + '<div class="bbat-acts">' + bbatButton(row) + (row.state === 'finished' && !row.wait ? '' : bbatSee(row)) + bbatStop(row) + bbatLine(row) + '</div>';
 }
 
@@ -126,9 +131,9 @@ const bbatColumns = () => [
   { key: 'file', label: tx('File'), sort: 'file', keep: true, stretch: true, w: 110, minw: 90, html: true, cell: bbatFileCell },
   { key: 'started', label: tx('Started'), sort: 'started', prio: 5, w: 90, minw: 80, html: true, cell: bbatStartedCell },
   { key: 'done', label: tx('Lines done'), keep: true, w: 100, minw: 90, html: true, cell: bbatDoneCell },
-  { key: 'amount', label: tx('Amount added'), sort: 'amount', num: true, prio: 3, w: 100, minw: 90, html: true, cell: (row) => esc(bkMoneyShown(row.amount_minor, row.currency)) },
-  { key: 'now', label: tx('Now'), keep: true, w: 140, minw: 100, html: true, cell: bbatNowCell },
-  { key: 'press', label: '\u00a0' /* no heading; an empty label would show the key */, keep: true, w: 164, minw: 100, html: true, cell: (row) => '<span class="bbat-head-only">' + bbatButton(row) + '</span>' }
+  { key: 'amount', label: tx('Amount added'), sort: 'amount', num: true, keep: true, w: 130, minw: 136 /* a money figure is never cut or left out */, html: true, cell: (row) => esc(bkMoneyShown(row.amount_minor, row.currency)) },
+  { key: 'now', label: tx('Now'), keep: true, w: 140, minw: 172, html: true, cell: bbatNowCell },
+  { key: 'press', label: '\u00a0' /* no heading; an empty label would show the key */, keep: true, w: 164, minw: 184 /* the longest button stands whole; the file name gives way */, html: true, cell: (row) => '<span class="bbat-head-only">' + bbatButton(row) + '</span>' }
 ];
 const BBAT_SORTS = [
   { key: 'started', label: 'Started', cmp: (a, b) => String(a.created_at).localeCompare(String(b.created_at)) },
@@ -147,17 +152,18 @@ const bbatListSpec = () => ({
   rows: bbatShown, id: (row) => String(row.id), rowTid: () => 'bbat-row',
   columns: bbatColumns, defaultCols: () => bbatColumns().map((column) => column.key), sorts: BBAT_SORTS, sortDefault: { key: 'started', dir: -1 },
   next: bbatBox,
-  empty: () => ({ title: BBAT_PAGE.data.counts.all ? tx('Nothing here.') : tx('No upload yet. Press New upload and choose a bank statement file.') })
+  empty: () => ({ title: BBAT_PAGE.data.counts.all ? tx('Nothing here.') : !bbatMayStart() ? tx('No upload yet.') : tx('No upload yet. Press New upload and choose a bank statement file.') })
 });
 /** the list stands once in the page; a later read only repaints it, so what is open and where it is scrolled stay */
 function bbatListPaint(host) {
   if (!host.querySelector('.bbat-list')) {
     if (BBAT_PAGE.list) BBAT_PAGE.list.destroy();
-    host.innerHTML = '<div class="bbat-list cbo-list" data-testid="bbat-list"></div><p class="pe-note" hidden><button type="button" class="btn" data-cbsid="BKS056-B02" data-bbat="older" data-testid="bbat-older">' + esc(tx('Show older')) + '</button></p>';
+    host.innerHTML = '<p class="pe-note" data-testid="bbat-nostart" hidden>' + esc(tx('You can look at these uploads. Starting one is for the owner, or an accountant whose access posts bank lines and shows costs.')) + '</p><div class="bbat-list cbo-list" data-testid="bbat-list"></div><p class="pe-note bbat-older" hidden><button type="button" class="btn" data-cbsid="BKS056-B02" data-bbat="older" data-testid="bbat-older">' + esc(tx('Show older')) + '</button></p>';
     CBOpenBox.injectCss();
     BBAT_PAGE.list = CBList.mount(host.querySelector('.bbat-list'), bbatListSpec());
   } else BBAT_PAGE.list.refresh();
   host.querySelector('[data-testid="bbat-older"]').parentNode.hidden = !(BBAT_PAGE.data.counts.all > BBAT_PAGE.data.rows.length);
+  host.querySelector('[data-testid="bbat-nostart"]').hidden = BBAT_PAGE.data.may_start !== false;
   if (BBAT_PAGE.open) BBAT_PAGE.list.open(BBAT_PAGE.open);
   BBAT_PAGE.open = null;
 }
@@ -166,7 +172,7 @@ function bbatListPaint(host) {
 function bbatDraw() {
   const body = BBAT_PAGE.body, data = BBAT_PAGE.data;
   const page = CBPageTop.draw(body, { id: 'bbat', find: { said: tx('Find a file or account'), value: BBAT_PAGE.find, typed: (value) => { BBAT_PAGE.find = value; bbatDraw(); } },
-    add: { words: tx('+ New upload'), testid: 'bbat-new', hidden: typeof bkbReadOnly === 'function' && bkbReadOnly(), press: () => bbatNew() } });
+    add: { words: tx('+ New upload'), testid: 'bbat-new', hidden: !bbatMayStart(), press: () => bbatNew() } });
   CBPageTop.figures(page.figures, BBAT_FIGS.map(([key, words, , count]) => ({ key, n: data.counts[count], words: tx(words) })), BBAT_PAGE.tab, (key) => { BBAT_PAGE.tab = key; bbatDraw(); });
   if (!page.list.dataset.bbat) {
     page.list.dataset.bbat = '1';
@@ -236,7 +242,7 @@ async function bbatNew() {
   if (!(BBAT_PAGE.data.accounts || []).length) return toast(tx('These books have no bank account yet.'));
   Object.assign(BBAT_NEW, { accounts: [], file: null, read: null, code: '', said: '' });
   CBUnsaved.form({ key: 'bbat-new', dirty: () => !!BBAT_NEW.file && !!document.getElementById('bbat_form'), discard: () => Object.assign(BBAT_NEW, { file: null, read: null }) });
-  modal('<h3 data-cbsid="BKS056-P01">' + esc(tx('New upload')) + '</h3><div class="bbat-form" id="bbat_form"><p class="pe-note"><span class="spin"></span> ' + esc(tx('Reading…')) + '</p></div>');
+  modal('<h3 data-cbsid="BKS056-P01">' + esc(tx('New upload')) + '</h3><div class="bbat-form" id="bbat_form"><p class="pe-note"><span class="spin"></span> ' + esc(tx('Reading…')) + '</p></div>', false, { pop: 'POP239' });
   BBAT_NEW.accounts = await bbatAccounts();
   bbatSheetPaint();
 }
@@ -362,7 +368,10 @@ async function bbatRead() {
     if (window.BBAT) window.BBAT.show(data);
   } catch (failure) {
     if (!BBAT_PAGE.data) {
-      body.innerHTML = '<div class="pe-bad" data-testid="bbat-failed">' + bkErr(failure) + '</div>';
+      /* a seat the server refuses (look-only, or without the access) is told who can, not the server's short refusal */
+      body.innerHTML = failure && failure.status === 403
+        ? '<p class="pe-note" data-testid="bbat-refused">' + esc(tx('Batch upload is not open to this sign-in. The owner of these books, or an accountant whose access posts bank lines, can use it. Nothing was sent.')) + '</p>'
+        : '<div class="pe-bad" data-testid="bbat-failed">' + bkErr(failure) + '</div>';
       return;
     }
     BBAT_PAGE.away = true;
@@ -374,7 +383,7 @@ async function bbatRead() {
   }
   bbatPace(BBAT_PAGE.data.rows);
   bbatDraw();
-  if (BBAT_PAGE.data.running) BBAT_PAGE.timer = setTimeout(() => { if (bbatHere() && body.isConnected) bbatRead(); }, 2000);
+  if (bbatMoving()) BBAT_PAGE.timer = setTimeout(() => { if (bbatHere() && body.isConnected) bbatRead(); }, 2000);
 }
 
 /* the line cut or back: said at once, not when the read in the air gives up */

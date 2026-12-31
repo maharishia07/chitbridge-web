@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-entry.js'), 'utf8').replace(/\r\n/g, '\n');
 const from = src.indexOf('\nfunction enPaintSaved('), fn = src.slice(from, src.indexOf('\n}\n', from) + 3);
 const painted = (saved) => {
-  const sb = { EN: { saved }, tx: (s) => s, esc: (s) => String(s).replace(/</g, '&lt;'), escJs: String };
+  const sb = { ENTRY_SHEET: { saved }, tx: (s) => s, esc: (s) => String(s).replace(/</g, '&lt;'), escJs: String };
   vm.createContext(sb);
   vm.runInContext(fn, sb);
   const body = {}, acts = {};

@@ -65,9 +65,13 @@
     return ' <span class="lgd-tag" title="' + root.esc(full) + '"><span class="lgd-tw">' + root.esc(words) + '</span><span class="lgd-tm" aria-label="' + root.esc(words) + '">↺</span></span>';
   }
 
-  function tag(line) {
+  /** one word per pair: the line that was reversed says "reversed"; its reversal, when that line is among these, carries only the quiet arrow (the word stays where the other line is not held) */
+  function tag(line, lines) {
     if (line.reversed_by) return mark(root.tx('reversed'), root.tx('reversed by') + ' ' + line.reversed_by);
-    return line.reverses_entry_id ? mark(root.tx('reverses'), line.what || root.tx('reverses')) : '';
+    if (!line.reverses_entry_id) return '';
+    var said = line.what || root.tx('reverses');
+    if (!reversalName(line, lines, true)) return mark(root.tx('reverses'), said);
+    return ' <span class="lgd-rv" title="' + root.esc(said) + '" aria-label="' + root.esc(root.tx('reverses')) + '">↺</span>';
   }
 
   /** everything the line's words stand for, on hover */
@@ -92,7 +96,7 @@
   function tLine(line, amount, currency, lines) {
     var other = otherNumber(line);
     return '<div class="lgd-ln" data-key="' + root.esc(keyOf(line)) + '"><button type="button" class="lgd-l" data-cbo-press data-cbsid="BKS043-B03" data-testid="lgd-line-' + root.esc(line.entry_no || keyOf(line)) + '">' +
-      '<span class="lgd-d">' + root.esc(dayWords(line.date)) + '</span><span class="lgd-w" title="' + root.esc(line.reverses_entry_id ? name(line, lines) + ' · ' + whole(line) : whole(line)) + '"><span class="lgd-nm">' + root.esc(name(line, lines, true)) + '</span>' + tag(line) +
+      '<span class="lgd-d">' + root.esc(dayWords(line.date)) + '</span><span class="lgd-w" title="' + root.esc(line.reverses_entry_id ? name(line, lines) + ' · ' + whole(line) : whole(line)) + '"><span class="lgd-nm">' + root.esc(name(line, lines, true)) + '</span>' + tag(line, lines) +
       (other ? '<small class="lgd-oth">' + root.esc(other) + '</small>' : '') + '</span><span class="num">' + root.esc(root.CBEntryBox.plain(amount, currency)) + '</span></button></div>';
   }
 
@@ -124,7 +128,7 @@
   function stRow(view, line) {
     var currency = view.reply.currency, byDate = view.sort.by === 'date' && view.sort.dir > 0;
     var amountCell = function (minor) { return '<td class="num">' + (minor || minor === null ? root.esc(root.CBEntryBox.plain(minor, currency)) : '') + '</td>'; };
-    return '<tr class="lgd-sl" data-key="' + root.esc(keyOf(line)) + '" data-testid="lgd-line-' + root.esc(line.entry_no || keyOf(line)) + '"><td>' + root.esc(dayWords(line.date)) + '</td><td title="' + root.esc(whole(line)) + '">' + root.esc(name(line, view.reply.lines)) + tag(line) + '</td><td class="lgd-oth">' + root.esc(otherWords(line)) + '</td>' +
+    return '<tr class="lgd-sl" data-key="' + root.esc(keyOf(line)) + '" data-testid="lgd-line-' + root.esc(line.entry_no || keyOf(line)) + '"><td>' + root.esc(dayWords(line.date)) + '</td><td title="' + root.esc(whole(line)) + '">' + root.esc(name(line, view.reply.lines)) + tag(line, view.reply.lines) + '</td><td class="lgd-oth">' + root.esc(otherWords(line)) + '</td>' +
       amountCell(line.dr_minor) + amountCell(line.cr_minor) + '<td class="num">' + (byDate ? root.esc(root.CBEntryBox.side(line.running_minor, currency)) : '') + '</td></tr>';
   }
 

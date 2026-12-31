@@ -17,7 +17,10 @@ const HEAD = ['Account No: 50100123456789', 'Date,Narration,Chq./Ref.No.,Value D
 const row = (day, i) => day + '/09/26,SMS ALERT CHARGES ' + i + ',,' + day + '/09/26,23.60,,' + (100000 - 23.6 * i).toFixed(2);
 const CSV = { f1: HEAD.concat(row('01', 1), row('02', 2)).join('\n'), f2: HEAD.concat(row('03', 3), row('04', 4)).join('\n') };
 
-async function open(run, size, rule) {
+/* for the question about takings: the later statement ends with money IN (the server asks it of money in only) */
+const DEPOSIT = HEAD.concat(row('03', 3), '04/09/26,CARD DEPOSIT 7,,04/09/26,,200.00,100129.20').join('\n');
+
+async function open(run, size, rule, deposit) {
   const S = K.stand();
   S.box = true;
   S.lines = [];
@@ -35,7 +38,7 @@ async function open(run, size, rule) {
     const files = [file('f2', '2026-09-03', '2026-09-04'), file('f1', '2026-09-01', '2026-09-02')];
     return json(route, { currency: 'INR', today: K.TD.TODAY, months: ['2026-09'], accounts: [{ account_id: 'acc-1500', code: '1500', name: 'Bank', label: null }], cells: [{ account_id: 'acc-1500', month: '2026-09', missing: false, file_ids: ['f1', 'f2'], overlaps: false, newest_id: 'f2', newest_name: 'f2.csv', newest_to: '2026-09-04' }], files, total: 2, next: null, older: 0 });
   });
-  await p.route(/\/api\/books\/bank\/statement-files\/f\d\/file/, (route) => route.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream' }, body: CSV[/(f\d)\/file/.exec(route.request().url())[1]] }));
+  await p.route(/\/api\/books\/bank\/statement-files\/f\d\/file/, (route) => route.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream' }, body: deposit && /f2\/file/.test(route.request().url()) ? DEPOSIT : CSV[/(f\d)\/file/.exec(route.request().url())[1]] }));
   await p.route(/\/api\/books\/bank\/statement-files\/f\d\/count/, (route) => { openLines[/(f\d)\/count/.exec(route.request().url())[1]] = route.request().postDataJSON().open_lines; return json(route, { ok: true }); });
   await p.route(/\/api\/books\/ledger\/1500/, (route) => json(route, books.ledger('1500', 'Bank', entries, { from: '2026-09-01', to: '2026-09-30', opening_minor: 10000000, closing_minor: 10000000 - 2360 * entries.length })));
   await p.route(/\/api\/books\/bank\/log/, (route) => json(route, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: [], posted, exceptions: [] }));
@@ -72,8 +75,8 @@ async function goOn(p) {
   await p.evaluate(() => { bnoAskedPress('go'); bnoAgain(); });
   await p.waitForTimeout(1500);
 }
-async function ready(run, size, rule) {
-  const made = await open(run, size, rule);
+async function ready(run, size, rule, deposit) {
+  const made = await open(run, size, rule, deposit);
   await goOn(made.p);
   return made;
 }
@@ -129,9 +132,19 @@ const shot = (p, name) => p.screenshot({ path: path.join(K.SHOTS, 'after-' + nam
       await shot(p, '5-rule-' + wide);
       run.ok('rule-' + wide, entries.length >= 2 && good(after), 'a rule posted the lines as each statement was read: ' + JSON.stringify(after) + ' entries ' + entries.length);
       await ctx.close(); }
-    { const { ctx, p } = await open(run, size);
-      await p.locator('[data-bno-line]').first().click({ timeout: 5000 }).catch(() => {});
-      await p.evaluate(() => { bktAsk([{ money: true, way: 'part_of_takings', total_minor: 20000, currency: 'INR', entry_no: 'RC/2026-27/000001', posting_date: '2026-09-01', amount_minor: 20000 }], bkshNow().ctl.view().items[0].ref); });
+    { const { ctx, p } = await ready(run, size);
+      /* one ledger, one name: the closed line, the opened line's green head and the box's own dropdown */
+      const row3 = p.locator('.bno-row').filter({ hasText: 'CHARGES 3' }).first();
+      const closed = await row3.innerText().catch(() => '');
+      await row3.click({ timeout: 5000 }).catch(() => {});
+      await p.waitForSelector('[data-testid="bno-account"]', { timeout: 5000 }).catch(() => {});
+      const headed = await p.locator('.bno-row.on').first().innerText().catch(() => ''), picked = await p.locator('[data-testid="bno-account"]').first().innerText().catch(() => '');
+      await shot(p, '7-names-' + wide);
+      run.ok('names-' + wide, [closed, headed, picked].every((words) => /Bank charges/.test(words) && !/bank_charges/.test(words)), 'one ledger, one name: ' + JSON.stringify([closed, headed, picked].map((words) => words.replace(/\s+/g, ' '))));
+      await ctx.close(); }
+    { const { ctx, p } = await ready(run, size, false, true);
+      await p.locator('.bno-row').filter({ hasText: 'CARD DEPOSIT' }).first().click({ timeout: 5000 }).catch(() => {});
+      await p.evaluate(() => { bktAsk([{ money: true, way: 'part_of_takings', total_minor: 30000, currency: 'INR', entry_no: '1105 Card clearing', posting_date: '2026-09-01', amount_minor: 30000 }], bkshNow().ctl.view().items.filter((one) => /CARD DEPOSIT/.test(one.line.narration))[0].ref); });
       await p.waitForSelector('[data-testid="bkt-ask"]', { timeout: 5000 }).catch(() => {});
       const gaps = await p.evaluate(() => { const boxes = [...document.querySelectorAll('[data-testid="bkt-ask"] button')].map((one) => one.getBoundingClientRect()); return boxes.slice(1).map((box, i) => Math.round(Math.abs(box.top - boxes[i].top) < 10 ? box.left - boxes[i].right : box.top - boxes[i].bottom)); });
       await p.locator('[data-testid="bkt-ask"]').scrollIntoViewIfNeeded().catch(() => {});

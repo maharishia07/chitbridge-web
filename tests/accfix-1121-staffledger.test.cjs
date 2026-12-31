@@ -8,7 +8,7 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'public/app/cap-entry.js'
 const cut = (head, end) => { const i = src.indexOf(head); assert.ok(i >= 0, head); return src.slice(i, src.indexOf(end, i)); };
 const calls = [];
 const ctx = {
-  tx: (s) => s, esc: (s) => String(s), EN: { addOwn: null, v: {}, accounts: [{ code: '1700', is_group: true, tally_group: 'advances' }, { code: '1400', is_group: true, tally_group: 'bank_accounts' }] },
+  tx: (s) => s, esc: (s) => String(s), ENTRY_SHEET: { addOwn: null, v: {}, accounts: [{ code: '1700', is_group: true, tally_group: 'advances' }, { code: '1400', is_group: true, tally_group: 'bank_accounts' }] },
   enSelect: () => '<select></select>', enOwnOptions: () => [], enPaint() {}, bkWhy: () => 'x',
   api: async (name, o) => { calls.push([name, o && o.body]); return name === 'booksAccountAdd' ? { account: { code: '1710' } } : { accounts: [] }; }
 };
@@ -18,10 +18,10 @@ assert.strictEqual(vm.runInContext('enStaffParent()', ctx), '1700');
 const html = vm.runInContext("enOwnField('ledger', 'Which staff ledger', 'en-f-ledger', '', 'x', '<select>L</select>')", ctx);
 assert.ok(/Add a staff ledger/.test(html) && /<select>L<\/select>/.test(html), 'door beside the list');
 assert.ok(!/savings/i.test(html), 'staff words, not savings');
-ctx.EN.addOwnName = 'Ravi';
+ctx.ENTRY_SHEET.addOwnName = 'Ravi';
 (async () => {
   await vm.runInContext("enOwnAdd('ledger')", ctx);
   assert.strictEqual(calls[0][1].parent_code, '1700');
-  assert.strictEqual(ctx.EN.v.ledger, '1710');
+  assert.strictEqual(ctx.ENTRY_SHEET.v.ledger, '1710');
   console.log('accfix-1121-staffledger: 5 ok');
 })();

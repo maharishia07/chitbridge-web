@@ -8,7 +8,7 @@ const source = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'a
 
 const page = {
   console, EP: {}, tx: (words) => words, bkMoneyMinor: (text) => Math.round(Number(text) * 100), enIsJournal: () => true, enActs: () => {},
-  EN: { ref: 'one', ev: { kind: 'journal' }, step: 3, v: { narration: 'Rent for January', date: '2027-01-02' }, lines: [
+  ENTRY_SHEET: { ref: 'one', ev: { kind: 'journal' }, step: 3, v: { narration: 'Rent for January', date: '2027-01-02' }, lines: [
     { code: '6200', side: 'dr', amt: '1200.00', note: ' January, shop front ' }, { code: '1500', side: 'cr', amt: '1200.00', note: '   ' }, { code: '', side: 'dr', amt: '' }
   ] }
 };

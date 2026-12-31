@@ -319,10 +319,13 @@ function vaultCardHTML(vault, encrypted) {
 }
 /** a section another page owns: Bank, once the server says Bank settings is on (the vault read's `bank_elsewhere`); this card then only shows it */
 function vaultKeptElsewhere(type) {
-  return type === 'bank' && !!UI._vaultBankElsewhere;
+  if (type !== 'bank' || typeof UI === 'undefined') return false; /* a stand-in shop has no vault answer: it paints as it did */
+  const sent = UI._me && UI._me.included && UI._me.included.vault; /* the vault that came with the profile, when no read of its own was made */
+  return !!(UI._vaultBankElsewhere || (sent && sent.bank_elsewhere));
 }
 /** the rows of each kept section, in the shared list without its tools; the page's own keys and an earlier number are not for reading here */
 function vaultKeptMount(host) {
+  if (!_vaultSecs().some(function (section) { return vaultKeptElsewhere(section.type); })) return; /* nothing kept elsewhere: the card paints as it always did */
   host.querySelectorAll('[data-vault-kept]').forEach(function (box) {
     var section = UI._vault.sections[Number(box.getAttribute('data-vault-kept'))] || {};
     CBList.mount(box, { key: 'vault-kept', t: tx, fill: false, view: 'grid', tools: { bar: false },
