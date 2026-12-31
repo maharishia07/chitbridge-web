@@ -193,7 +193,7 @@ function doDraw(box) {
   const size = { width: Math.max(220, host.clientWidth || 640), high: Math.max(140, (host.clientHeight || 240) - under) };
   host.innerHTML = doChartHtml(DOING.answer, size);
   if (typeof window === 'undefined' || !window.CBSheetTab || DOING.kind === 'table') return;
-  window.CBSheetTab.chart(host, { name: tx(DO_MEASURES[doMeasureShown(DOING.answer)][0]), months: tx(DO_PERIODS.filter((item) => item[0] === DOING.period)[0][1]), currency: DOING.answer.currency });
+  window.CBSheetTab.chart(host, { name: tx(DO_MEASURES[doMeasureShown(DOING.answer)][0]), months: tx(DO_PERIODS.filter((item) => item[0] === DOING.period)[0][1]), currency: DOING.answer.currency }, box.querySelector('.do-head'));
 }
 /** the period and the tick stand on the page's title line where there is one, which saves a row */
 function doTitleLine(box) {

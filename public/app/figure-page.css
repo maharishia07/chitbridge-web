@@ -7,7 +7,9 @@
 .cb-figure .cb-figure-controls label { display: flex; gap: 8px; align-items: center; min-height: 40px; cursor: pointer; }
 .cb-figure .cb-figure-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 12px; }
 .cb-figure .cb-figure-item { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding: 12px 14px; text-align: start; font: inherit; color: inherit; text-decoration: none; cursor: pointer; border: 1px solid var(--line-3, #d8ccb0); border-radius: 12px; background: var(--card, #fffdf8); }
-.cb-figure .cb-figure-item:hover, .cb-figure .cb-figure-item[aria-pressed="true"] { border-color: var(--accent, #1f5f5b); }
+/* ONE tile, a choice (button) or a way (link): a page's own rule for its buttons may not make the two differ */
+.cb-figure .cb-figure-item:not(#_) { min-height: 0; padding: 12px 14px; font: inherit; color: inherit; border: 1px solid var(--line-3, #d8ccb0); border-radius: 12px; background: var(--card, #fffdf8); }
+.cb-figure .cb-figure-item:hover:not(#_), .cb-figure .cb-figure-item[aria-pressed="true"]:not(#_) { border-color: var(--accent, #1f5f5b); }
 .cb-figure .cb-figure-item[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent, #1f5f5b); }
 .cb-figure .cb-figure-item { container-type: inline-size; }
 .cb-figure .cb-figure-item strong { font-size: clamp(15px, 10.5cqi, 25px); white-space: nowrap; } /* a long amount shrinks to its card */
@@ -17,7 +19,7 @@
 @media (max-width: 680px) {
   .cb-figure { padding: 0 8px 8px; }
   .cb-figure .cb-figure-row { grid-template-columns: 1fr 1fr; gap: 8px; }
-  .cb-figure .cb-figure-item { padding: 8px 10px; }
+  .cb-figure .cb-figure-item:not(#_) { padding: 8px 10px; }
 }
 /* one screen on a wide window: only the part marked cb-figure-grow gives way in height; narrower, the page stacks and scrolls as any page */
 @media screen and (min-width: 1100px) and (min-height: 600px) {
