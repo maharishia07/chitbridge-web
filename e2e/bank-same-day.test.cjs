@@ -1,5 +1,5 @@
-/* bank-same-day.test.cjs - A1: two statements of one account end on the same day. The SERVER says which closing counts; the Bank page chooses nothing.
- * HAND  seq 12 closes 5.10, seq 13 closes 124.60, both 31 Dec; the server marks seq 12 "does not count" and names the day on seq 13.
+/* bank-same-day.test.cjs - A1: the bank's figure at the end of a month is the one the SERVER says counts (counting_minor); the Bank page chooses nothing and reads no other closing.
+ * HAND  seq 12 closes 5.10, seq 13 closes 124.60, both 31 Dec: the server gives the figure to seq 13 and names the day. 30 Nov closes 500.00; 31 Dec carries no closing and its month is signed at 900.00: the server gives 900.00 to the 31 Dec file.
  * CARD  16-finance/bank-reconciliation-and-bank-rail */
 'use strict';
 // @type: logic
@@ -12,9 +12,10 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/app/bank-flow.js
 const run = (code) => vm.runInContext(code, box);
 
 const SAID = { day: '2026-12-31', statements: 2, words: 'Two statements end on 31 Dec 2026 with different closing balances.' };
-const older = { account_id: 'a1', period_to: '2026-12-31', closing_minor: 510, currency: 'AUD', counts: false };
-const counting = { account_id: 'a1', period_to: '2026-12-31', closing_minor: 12460, currency: 'AUD', same_day: SAID };
+const older = { account_id: 'a1', period_to: '2026-12-31', closing_minor: 510, currency: 'AUD' };
+const counting = { account_id: 'a1', period_to: '2026-12-31', closing_minor: 12460, counting_minor: 12460, currency: 'AUD', same_day: SAID };
 const bank = (files) => run('bflBankOf')({ files }, { account_id: 'a1' });
+const ends = (files) => run('bflEnds')({ files }, { account_id: 'a1' });
 
 test('the counted closing is shown whatever order the statements arrive in', () => {
   for (const files of [[older, counting], [counting, older]]) {
@@ -23,12 +24,19 @@ test('the counted closing is shown whatever order the statements arrive in', () 
   }
 });
 
-test('the day is said once, and nothing is said when they agree', () => {
-  assert.match(run('bflSameDays')(run('bflEnds')({ files: [older, counting] }, { account_id: 'a1' })), /bank-flow-same-day.*different closing balances/);
-  assert.strictEqual(run('bflSameDays')(run('bflEnds')({ files: [{ account_id: 'a1', period_to: '2026-12-31', closing_minor: 510 }] }, { account_id: 'a1' })), '');
+test('a month whose file carries no closing shows the figure the server sends for it, not the month before', () => {
+  const november = { account_id: 'a1', period_to: '2026-11-30', closing_minor: 50000, counting_minor: 50000, currency: 'AUD' };
+  const december = { account_id: 'a1', period_to: '2026-12-31', closing_minor: null, counting_minor: 90000, currency: 'AUD' };
+  assert.deepStrictEqual([bank([december, november]).minor, bank([december, november]).day], [90000, '2026-12-31']);
 });
 
-test('the page never picks a closing by itself among statements of one day', () => {
-  const picks = fs.readFileSync(path.join(__dirname, '../public/app/bank-flow.js'), 'utf8').split('\n').filter((line) => /\.closing_minor != null/.test(line));
-  assert.ok(picks.length && picks.every((line) => line.includes('file.counts !== false')), picks.join('\n'));
+test('the day is said once, and nothing is said when they agree', () => {
+  assert.match(run('bflSameDays')(ends([older, counting])), /bank-flow-same-day.*different closing balances/);
+  assert.strictEqual(run('bflSameDays')(ends([Object.assign({}, counting, { same_day: undefined })])), '');
+});
+
+test('the page reads no closing of its own choosing', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../public/app/bank-flow.js'), 'utf8');
+  const body = source.slice(source.indexOf('function bflEnds'), source.indexOf('function bflRange'));
+  assert.ok(body.includes('counting_minor') && !/\.closing_minor/.test(body), body);
 });
