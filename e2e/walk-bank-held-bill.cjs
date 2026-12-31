@@ -32,7 +32,8 @@ async function open(run, size, held) {
 }
 async function openLine(p) {
   await p.goto(p.url().replace(/#.*/, '#bank-one/1500/2026-09'));
-  await p.waitForSelector('.bno-row', { timeout: 30000 });
+  await p.reload();
+  await p.waitForSelector('.bno-row', { timeout: 30000 }).catch(async (failure) => { await p.screenshot({ path: path.join(K.SHOTS, 'held-0-no-list.png') }); throw failure; });
   await p.locator('.bno-row', { hasText: /KV TRADERS|KV Traders/ }).first().click();
   await K.settle(p);
 }

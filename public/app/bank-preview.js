@@ -76,7 +76,7 @@
   }
   /** the proposal for one line the books lack: what suggest() says, or, once the owner has answered the line, what CBBankEntry.resolve() composes from the answer (the same path, one taught rule) */
   function proposalFor(opts, preview, line, ref) {
-    return Line.billsUsed(preview, opts, Line.cardUsed(preview, Spread.holdLine(preview, Line.lockHold(proposalCore_(opts, preview, line, ref), line, opts, preview), ref), opts.currency));
+    return Line.billsUsed(preview, opts, Spread.holdLine(preview, Line.cardUsed(preview, Line.lockHold(proposalCore_(opts, preview, line, ref), line, opts, preview), opts.currency), ref));
   }
   function proposalCore_(opts, preview, line, ref) {
     /* the person's tick (B5-01) and word on the tax invoice (B5-03) for THIS line ride into the same engine call */

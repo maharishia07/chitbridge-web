@@ -16,7 +16,7 @@
   /** the held rows among the bills these amounts ([{ against_ref, amount_minor }]) go to */
   function heldOf(rows, amounts) {
     return (amounts || [])
-      .filter((one) => one.amount_minor > 0)
+      .filter((one) => one.amount_minor > 0) /* sum-ok: which bills take money at all; no figure is made */
       .map((one) => (rows || []).filter((row) => row.against_ref === one.against_ref)[0])
       .filter(isHeld);
   }
