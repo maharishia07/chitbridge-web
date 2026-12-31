@@ -1,7 +1,6 @@
 /* walk-look-pictures-live.cjs - a made-up shop on a test server's own api, then a picture of each books page at 1366, 1138 and 390, with the height and the row count of its header line.
  * OWNS      the pictures a change to the look is judged by: nothing is asserted but that each page draws.
- * HAND      Opening: bank 1500 debit 10,000.00 against the owner's capital. 30 Sep 2026: 512.00 into the bank against Suspense, so Suspense stands at 512.00 credit and the year cannot close.
- *           Two statements cover October 2026, so the account carries "two statements cover this month".
+ * HAND      Opening: bank 1500 debit 10,000.00 against the owner's capital. *           Two statements cover October 2026, so the account carries "two statements cover this month".
  * CALLED BY the box web runner with --live (API, TESTER_CODE, CB_DEVICE_ID come from the server's own walk.env). Never production: lib/live-harbour.cjs refuses it.
  * CARD      16-finance/bank-reconciliation-and-bank-rail */
 'use strict';
@@ -32,11 +31,9 @@ async function makeShop() {
   const accounts = await need('accounts', await L.call('GET', '/api/books/accounts', token));
   const list = accounts.accounts || accounts.items || accounts;
   const named = (pattern) => (list.find((one) => pattern.test(one.name)) || {}).code;
-  const capital = named(/capital/i), suspense = named(/suspense/i);
+  const capital = named(/capital/i);
   const post = async (what, date, debit, credit, amount) => need(what, await L.call('POST', '/api/books/entries', token, { date, narration: what, lines: [{ account: debit, dr: amount }, { account: credit, cr: amount }] }));
-  await post('Opening', '2026-07-01', '1500', capital, 1000000);
-  await post('Money in to be named', '2026-09-30', '1500', suspense, 51200);
-  return token;
+  await post('Opening', '2026-07-01', '1500', capital, 1000000);  return token;
 }
 async function add(page, body, name) {
   await page.evaluate(() => { location.hash = '#bank'; window.bankAddOpen(); });
