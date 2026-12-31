@@ -14,6 +14,7 @@
   /** why a proposed line is held back, in the words the line shows (B5-01/02/03: a held-back line says so ON the line, never a silent "Ready") */
   var NEEDS_WORDS = {
     gst_basis: 'Tax basis needed',
+    held_bill: 'On hold',
     tax_invoice: 'Tax invoice needed',
     fee_tax: 'Tax on the fee needed',
     needs_tick: 'Needs your tick',
@@ -41,7 +42,7 @@
     no_entry: 'Needs you'
   };
   /** the blockers a person answers on the line, in the order they are asked (is it new at all? then the tax, then the tick); every other blocker is only shown */
-  var ASKED_ = ['may_be_in_books', 'tax_kind', 'place_of_supply', 'supplier_gstin', 'tax_heads', 'gst_basis', 'fee_tax', 'tax_invoice', 'which_liability', 'which_account', 'which_receipt', 'which_invoice', 'which_loan', 'interest', 'needs_tick', 'balance_break'];
+  var ASKED_ = ['held_bill', 'may_be_in_books', 'tax_kind', 'place_of_supply', 'supplier_gstin', 'tax_heads', 'gst_basis', 'fee_tax', 'tax_invoice', 'which_liability', 'which_account', 'which_receipt', 'which_invoice', 'which_loan', 'interest', 'needs_tick', 'balance_break'];
   /** the plain sentence the ENGINE gives a blocker (bank-project BLOCKER_WORDS, the one register); '' when this engine copy has none, so the short label shows alone and no sentence is written here */
   function sentenceOf(code) {
     var words = root.CBBankProject && root.CBBankProject.BLOCKER_WORDS;
