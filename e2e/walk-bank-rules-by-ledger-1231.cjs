@@ -78,7 +78,7 @@ const walk = async (w) => {
   });
   await w.step('L2', 'a posting row says both: up to its amount it posts, above it waits', async () => {
     const west = tidy(await rowOf(page, 'WESTGATE FUEL').innerText()), highway = tidy(await rowOf(page, 'HIGHWAY FUEL').innerText()), paper = tidy(await rowOf(page, 'PAPER PLUS').innerText());
-    return { ok: /up to .*200\.00/.test(west) && /posts by itself above .*200\.00: not this rule/.test(west) && /above .*80\.00: not this rule/.test(highway) && /suggests, you say yes/.test(paper) && !/above/.test(paper), saw: JSON.stringify({ west, highway, paper }) };
+    return { ok: /up to .*200\.00/.test(west) && /posts by itself above .*200\.00, press Yes/.test(west) && /above .*80\.00, press Yes/.test(highway) && /suggests, you say yes/.test(paper) && !/above/.test(paper), saw: JSON.stringify({ west, highway, paper }) };
   });
   await w.step('L3', 'a row opens with an empty amount (no statement read) and no entry until one is typed', async () => {
     await open('WESTGATE FUEL');
@@ -98,7 +98,7 @@ const walk = async (w) => {
     await page.click('[data-testid="bkrl-up-to"]');
     await page.waitForTimeout(700);
     const upTo = { value: await page.inputValue(AMOUNT), mark: await page.getAttribute('[data-testid="bkrl-up-to"]', 'aria-pressed') };
-    return { ok: /201\.00/.test(above.value) && above.mark === 'true' && /Above .*200\.00 this rule does not take the line\./.test(above.said) && /200\.00/.test(upTo.value) && upTo.mark === 'true', saw: JSON.stringify({ above, upTo }).slice(0, 400) };
+    return { ok: /201\.00/.test(above.value) && above.mark === 'true' && /above .*200\.00, press Yes/.test(above.said) && /182\.73/.test(above.said) &&/200\.00/.test(upTo.value) && upTo.mark === 'true', saw: JSON.stringify({ above, upTo }).slice(0, 400) };
   });
   await w.step('L5b', 'a row held by the posting limit: above it the entry is still shown and the line waits', async () => {
     await open('HARBOUR INSURANCE');

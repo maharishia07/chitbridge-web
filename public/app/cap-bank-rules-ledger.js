@@ -12,7 +12,7 @@
 'use strict';
 const BKRL = { view: '', seen: null, fresh: new Set(), rows: [], ask: 0 };
 const BKRL_STYLE = '<style>.bkrl tr.bkrl-g td{background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:700}.bkrl tr.bkrl-g span{float:inline-end;font-weight:400}.bkrl tr.bkrl-new td{background:color-mix(in srgb,var(--accent) 22%,transparent)}.bkrl td small{display:block;font-size:12px}' +
-  '.bkrl-in input{width:9em;margin-inline:4px}.bkrl-way [aria-pressed=true]{background:color-mix(in srgb,var(--accent) 22%,transparent);font-weight:700}.bkrl-je{width:100%;max-width:460px;border-collapse:collapse;margin:6px 0}.bkrl-je th,.bkrl-je td{border-bottom:1px solid var(--line);padding:3px 8px;text-align:start}.bkrl-je .n{text-align:end;white-space:nowrap}' +
+  '.bkrl-in input{width:9em;margin-inline:4px}.bkrl-way button::first-letter{text-transform:uppercase}.bkrl-way [aria-pressed=true]{background:color-mix(in srgb,var(--accent) 22%,transparent);font-weight:700}.bkrl-je{width:100%;max-width:460px;border-collapse:collapse;margin:6px 0}.bkrl-je th,.bkrl-je td{border-bottom:1px solid var(--line);padding:3px 8px;text-align:start}.bkrl-je .n{text-align:end;white-space:nowrap}' +
   '@media (max-width:640px){.bkrl>thead{display:none}table.bkrl,.bkrl>tbody,.bkrl>tbody>tr,.bkrl>tbody>tr>td{display:block;min-width:0;width:auto;white-space:normal}.bkrl>tbody>tr[data-lrow]{display:grid;grid-template-columns:minmax(0,1fr) auto}.bkrl>tbody>tr[data-lrow]>td{padding-block:2px}.bkrl tr.bkrl-g span{float:none;display:block}}</style>';
 
 /** the view people see first is By ledger; a choice is remembered on this device */
@@ -93,7 +93,20 @@ function bkrlMost(row) {
 }
 /** is the row's amount its box's own condition? then a larger line is not this rule's at all; else it is the posting limit, above which a line waits */
 const bkrlBoxBound = (row) => row.up_to != null && row.up_to <= bkrlMost(row);
-const bkrlAboveWords = (row) => (bkrlBoxBound(row) ? 'above {amount}: not this rule' : 'above {amount}: waits for you');
+const bkrlAccount = (row) => (row.rule.when && row.rule.when.account) || bkwAccount();
+/** the shared answer of the bank page for a line of this amount (CBBankNear): is it filled in by this row's rule and left for a yes? null = no */
+function bkrlNear(row, minor) {
+  if (row.learned || typeof CBBankNear === 'undefined') return null;
+  const near = CBBankNear.of(bkrlLine(row, minor), bkbRules(), bkrlAccount(row));
+  return near && near.rule.id === row.rule.id ? near : null;
+}
+/** what happens above a posting row's amount, in the bank page's own words where it has them */
+function bkrlAbove(row) {
+  const most = bkrlMost(row), amount = bkMoney(most, bkCur());
+  if (!bkrlBoxBound(row)) return txf('above {amount}: waits for you', { amount });
+  const near = bkrlNear(row, most + 100); /* sum-ok: an example line over the amount, not a figure of the books */
+  return near ? near.words : txf('above {amount}: not this rule', { amount });
+}
 /** the amount a row holds to: the box's own, the posting limit, or for a learned answer the largest the person answered */
 function bkrlAmount(row) {
   if (row.learned) return row.largest ? txf('asks when far above {amount}', { amount: bkMoney(row.largest, bkCur()) }) : tx('any amount');
@@ -104,7 +117,7 @@ function bkrlAmount(row) {
 function bkrlDoesHTML(row) {
   if (!row.rule.on) return esc(tx('Off'));
   if (!bkrlPosts(row)) return esc(tx('suggests, you say yes'));
-  return esc(tx('posts by itself')) + '<small>' + esc(txf(bkrlAboveWords(row), { amount: bkMoney(bkrlMost(row), bkCur()) })) + '</small>';
+  return esc(tx('posts by itself')) + '<small>' + esc(bkrlAbove(row)) + '</small>';
 }
 function bkrlRowHTML(row, at) {
   const account = row.rule.when && row.rule.when.account, tax = { tax: packWord('taxName') };
@@ -166,8 +179,8 @@ function bkrlWaysHTML(row) {
   const most = bkrlMost(row);
   if (most == null) return '';
   const amount = bkMoney(most, bkCur());
-  const way = (minor, id, words) => '<button data-cbsid="CMP005" type="button" class="btn" data-testid="' + id + '" data-minor="' + minor + '" aria-pressed="false" onclick="bkrlWay(this)">' + esc(txf(words, { amount })) + '</button>';
-  return '<p class="bkrl-way">' + way(most, 'bkrl-up-to', 'Up to {amount} posts by itself') + ' ' + way(most + 100, 'bkrl-above', bkrlBoxBound(row) ? 'Above {amount} this rule does not take it' : 'Above {amount} waits for you') + '</p>'; /* sum-ok: an example amount one unit above the limit, not a figure of the books */
+  const way = (minor, id, label) => '<button data-cbsid="CMP005" type="button" class="btn" data-testid="' + id + '" data-minor="' + minor + '" aria-pressed="false" onclick="bkrlWay(this)">' + esc(label) + '</button>';
+  return '<p class="bkrl-way">' + way(most, 'bkrl-up-to', txf('Up to {amount} posts by itself', { amount })) + ' ' + way(most + 100, 'bkrl-above', bkrlAbove(row)) + '</p>'; /* sum-ok: an example amount one unit above the limit, not a figure of the books */
 }
 function bkrlWay(press) {
   const box = press.closest('[data-testid="bkrl-open"]').querySelector('[data-testid="bkrl-amount"]');
@@ -209,9 +222,9 @@ function bkrlLine(row, minor) {
 async function bkrlProposal(row, minor) {
   if (BKSH.inputCredit === undefined) await bkshRegistered(); /* the shop's registration and basis: the tax of an entry rests on them */
   const line = bkrlLine(row, minor);
-  const rule = row.learned ? bkrEngineRule(row.rule) : bkwEngineRule(row.rule);
-  const account = (row.rule.when && row.rule.when.account) || bkwAccount();
-  return { line, proposal: CBBankRecon.suggest(line, Object.assign({ country: bkbCountry(), learned: [rule], bank_account: account }, bkshInputCredit(), bkshGstBasisOpt())) };
+  const near = bkrlNear(row, minor), account = bkrlAccount(row);
+  const rule = near ? Object.assign({}, near.opened, { clash: near.words }) : (row.learned ? bkrEngineRule : bkwEngineRule)(row.rule);
+  return { line, near, proposal: CBBankRecon.suggest(line, Object.assign({ country: bkbCountry(), learned: [rule], bank_account: account }, bkshInputCredit(), bkshGstBasisOpt())) };
 }
 /** the legs and the totals as the books' preview answers them */
 function bkrlEntryHTML(reply) {
@@ -222,8 +235,9 @@ function bkrlEntryHTML(reply) {
     '<tr><th>' + esc(tx('Total')) + (reply.balanced ? ' ✓' : '') + '</th><th class="n">' + esc(figure(totals.dr_minor)) + '</th><th class="n">' + esc(figure(totals.cr_minor)) + '</th></tr></tbody></table>';
 }
 /** what the rule does with that amount, in one sentence; "above" is the matcher's own question */
-function bkrlSay(row, line) {
+function bkrlSay(row, line, near) {
   if (!row.rule.on) return tx('The rule is off: nothing is posted.');
+  if (near) return near.words;
   const most = bkrlMost(row);
   if (most == null) return tx('It waits for your yes.');
   return CBBankReconMatch.overPostLimit(line, most) ? txf('Above {amount} it waits for you.', { amount: bkMoney(most, bkCur()) }) : tx('It posts by itself.');
@@ -245,11 +259,11 @@ function bkrlNoEntry(row, minor) {
 }
 /** the engine's line and the books' answer for its entry */
 async function bkrlAsk(open, row, minor) {
-  const { line, proposal } = await bkrlProposal(row, minor);
+  const { line, near, proposal } = await bkrlProposal(row, minor);
   bkrlMarkWay(open, row, line);
   if (!proposal.event) throw new Error(bkrlNoEntry(row, minor));
   const body = CBBankPost.bodyOf({ line, event: proposal.event, tax: proposal.tax, ref: 'preview', currency: bkCur() }, null, bkshModeOf);
-  return { line, reply: await api('booksPreview', { body }) };
+  return { line, near, reply: await api('booksPreview', { body }) };
 }
 /** the entry that would be posted for the amount typed: asked on opening and on a changed amount; a late answer for another amount is dropped */
 async function bkrlEntry(box) {
@@ -259,16 +273,16 @@ async function bkrlEntry(box) {
   if (!(minor > 0)) return;
   host.textContent = tx('Loading…');
   try {
-    const { line, reply } = await bkrlAsk(open, row, minor);
-    if (ticket === BKRL.ask && open.isConnected) bkrlShow(host, said, row, line, reply);
+    const answered = await bkrlAsk(open, row, minor);
+    if (ticket === BKRL.ask && open.isConnected) bkrlShow(host, said, row, answered);
   } catch (failure) {
     if (ticket === BKRL.ask) bkrlFailed(host, said, failure);
   }
 }
 /** the books' answer on the page: the entry and what the rule does with it, or why it would not be taken */
-function bkrlShow(host, said, row, line, reply) {
+function bkrlShow(host, said, row, { line, near, reply }) {
   host.innerHTML = reply.lines && reply.lines.length ? bkrlEntryHTML(reply) : '';
-  said.textContent = reply.balanced ? bkrlSay(row, line) : bkrlRefused(reply);
+  said.textContent = reply.balanced ? bkrlSay(row, line, near) : bkrlRefused(reply);
 }
 function bkrlFailed(host, said, failure) {
   host.textContent = '';
