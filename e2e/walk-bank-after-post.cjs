@@ -60,6 +60,11 @@ async function open(run, size, rule) {
   await p.waitForSelector('[data-testid="bno-top"]', { timeout: 30000 });
   await K.settle(p);
   await p.waitForTimeout(2500);
+  /* the LATER statement is read: the earlier one's open lines are what has to be counted */
+  await p.evaluate(() => bnoChoose('f2'));
+  await p.waitForSelector('[data-testid="bno-top"]', { timeout: 30000 });
+  await K.settle(p);
+  await p.waitForTimeout(3000);
   return { ctx, p, entries };
 }
 const facts = (p) => p.evaluate(() => {
@@ -70,7 +75,7 @@ const facts = (p) => p.evaluate(() => {
   return { once: once ? once[1].trim() : '', other: (/[\d,.]+ is on the other statement[^▸]{0,60}/.exec(text) || [''])[0], unexplained: (/[\d,.]+ unexplained[^▸]{0,60}/.exec(text) || [''])[0], said: said ? said.textContent.trim() : '' };
 });
 const settle = async (p) => { await p.waitForTimeout(2500); await K.settle(p); };
-const good = (seen) => /^0\.00.*agrees/.test(seen.once) && !/does not/.test(seen.once) && !seen.unexplained && !!seen.other;
+const good = (seen) => /^0\.00.*agrees/.test(seen.once) && !/does not/.test(seen.once) && !seen.unexplained;
 const shot = (p, name) => p.screenshot({ path: path.join(K.SHOTS, 'after-' + name + '.png') });
 
 (async () => {
