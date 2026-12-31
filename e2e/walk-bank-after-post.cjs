@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+/**
+ * e2e/walk-bank-after-post.cjs — two statements in one month: after a line is posted on one, the other statement's open lines are still counted, without leaving the page. At 1366 and 390.
+ * Screens: accounts.html#bank-one · app/cap-bank-others-open.js · app/bank-one.js · app/cap-bank-transfer.js (walks-select.cjs picks a walk by the names it mentions).
+ *   By hand: books open 1,00,000.00. Statement A: two charges of 23.60; statement B: two more. 94.40 to post in all, 47.20 of it on the other statement.
+ *   press = one line posted by Post · rule = a rule posts both lines of A on arrival · undo = one posted, then reversed. After each: once posted 0.00, no "unexplained".
+ *   said = the sentence of the last posting is gone on the other statement · ask = the held-money question's buttons stand apart.
+ *   The stand-in shop is e2e/lib/bank-rec-stand.cjs.
+ *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-bank-after-post.cjs
+ */
+'use strict';
+const path = require('path');
+const K = require('./lib/bank-rec-stand.cjs');
+const books = require('./lib/books-api.cjs');
+
+const HEAD = ['Account No: 50100123456789', 'Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance'];
+const row = (day, i) => day + '/09/26,SMS ALERT CHARGES ' + i + ',,' + day + '/09/26,23.60,,' + (100000 - 23.6 * i).toFixed(2);
+const CSV = { f1: HEAD.concat(row('01', 1), row('02', 2)).join('\n'), f2: HEAD.concat(row('03', 3), row('04', 4)).join('\n') };
+
+async function open(run, size, rule) {
+  const S = K.stand();
+  S.box = true;
+  S.lines = [];
+  const { ctx, p } = await run.open(S, { vp: { width: size[0], height: size[1] } });
+  const json = (route, body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+  const entries = [], posted = [], openLines = { f1: 2, f2: 2 };
+  const post = (ref, date) => {
+    const no = 'PY/2026-27/' + String(100001 + entries.length);
+    entries.push({ entry_id: 'e-' + no.slice(-6), ref: no, date, what: 'SMS alert charges', dr_minor: 0, cr_minor: 2360, source: { how_ref: ref } });
+    posted.push({ ref, entry_no: no, at: date + 'T13:00:00Z', by: rule ? 'rule' : 'Mayur', by_name: 'Mayur' });
+    return { ok: true, entry_no: no, posting_date: date };
+  };
+  const file = (id, from, to) => ({ id, account_id: 'acc-1500', label: null, period_from: from, period_to: to, open_lines: openLines[id], currency: 'INR', name: id + '.csv', size: 500, mime: 'text/csv', kind: 'bank_statement', source: 'owner', overlaps: false, by_name: 'Mayur', by_firm: null, for_client: false, added_at: to + 'T10:00:00Z', read_at: null, reads: 0 });
+  await p.route(/\/api\/books\/bank\/statement-files(\?|$)/, (route) => {
+    const files = [file('f2', '2026-09-03', '2026-09-04'), file('f1', '2026-09-01', '2026-09-02')];
+    return json(route, { currency: 'INR', today: K.TD.TODAY, months: ['2026-09'], accounts: [{ account_id: 'acc-1500', code: '1500', name: 'Bank', label: null }], cells: [{ account_id: 'acc-1500', month: '2026-09', missing: false, file_ids: ['f1', 'f2'], overlaps: false, newest_id: 'f2', newest_name: 'f2.csv', newest_to: '2026-09-04' }], files, total: 2, next: null, older: 0 });
+  });
+  await p.route(/\/api\/books\/bank\/statement-files\/f\d\/file/, (route) => route.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream' }, body: CSV[/(f\d)\/file/.exec(route.request().url())[1]] }));
+  await p.route(/\/api\/books\/bank\/statement-files\/f\d\/count/, (route) => { openLines[/(f\d)\/count/.exec(route.request().url())[1]] = route.request().postDataJSON().open_lines; return json(route, { ok: true }); });
+  await p.route(/\/api\/books\/ledger\/1500/, (route) => json(route, books.ledger('1500', 'Bank', entries, { from: '2026-09-01', to: '2026-09-30', opening_minor: 10000000, closing_minor: 10000000 - 2360 * entries.length })));
+  await p.route(/\/api\/books\/bank\/log/, (route) => json(route, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: [], posted, exceptions: [] }));
+  await p.route(/\/api\/books\/events\/batch/, (route) => json(route, { results: route.request().postDataJSON().events.map((event) => post(event.client_ref, event.date)) }));
+  await p.route(/\/api\/books\/events$/, (route) => (route.request().method() === 'POST' ? json(route, post(route.request().postDataJSON().client_ref, route.request().postDataJSON().date)) : route.fallback()));
+  await p.route(/\/api\/books\/entries\/[^/]+\/reverse/, (route) => {
+    const at = entries.findIndex((one) => route.request().url().includes(one.entry_id));
+    if (at >= 0) { entries.splice(at, 1); posted.splice(at, 1); }
+    return json(route, { ok: true, entry_no: 'JV/2026-27/000001' });
+  });
+  if (rule) {
+    await p.route(/\/api\/books\/bank\/rules(\?|$)/, (route) => json(route, { kept: true, rules: [], total: 0, page: 1, limit: 200, conditions_kept: true, conditions: [{ id: 'r1', posts: true, on: true, when: { words: 'SMS ALERT' }, then: { account: '5200' } }], ordered: false, posting: true }));
+    await p.route(/\/api\/books\/bank\/rules\/post/, (route) => {
+      const sent = route.request().postDataJSON().lines.filter((line) => !posted.some((one) => one.ref === line.ref));
+      return json(route, { posted: sent.map((line) => Object.assign({ ref: line.ref, rule_id: 'r1' }, post(line.ref, line.date))), waits: [] });
+    });
+  }
+  await ctx.addInitScript(() => { window.CB_BANK_ONE = true; });
+  p.on('pageerror', (e) => console.log('PAGE ERROR ' + e.message));
+  await p.goto(p.url().replace(/#.*/, '#bank-one/1500/2026-09'));
+  await p.reload();
+  await p.waitForSelector('[data-testid="bno-top"]', { timeout: 30000 });
+  await K.settle(p);
+  await p.waitForTimeout(2500);
+  return { ctx, p, entries };
+}
+const facts = (p) => p.evaluate(() => {
+  const all = (document.querySelector('.bno-top') || {}).parentNode;
+  const text = all ? all.innerText.replace(/\s+/g, ' ') : '';
+  const once = /Difference once posted (-?[\d,.]+[^A-Z]*?(?:agrees|does not agree))/.exec(text);
+  const said = document.querySelector('[data-testid="bno-said"]');
+  return { once: once ? once[1].trim() : '', other: (/[\d,.]+ is on the other statement[^▸]{0,60}/.exec(text) || [''])[0], unexplained: (/[\d,.]+ unexplained[^▸]{0,60}/.exec(text) || [''])[0], said: said ? said.textContent.trim() : '' };
+});
+const settle = async (p) => { await p.waitForTimeout(2500); await K.settle(p); };
+const good = (seen) => /^0\.00.*agrees/.test(seen.once) && !/does not/.test(seen.once) && !seen.unexplained && !!seen.other;
+const shot = (p, name) => p.screenshot({ path: path.join(K.SHOTS, 'after-' + name + '.png') });
+
+(async () => {
+  const run = await K.start('walk-bank-after-post');
+  for (const size of [[1366, 768], [390, 844]]) {
+    const wide = size[0];
+    { const { ctx, p } = await open(run, size);
+      const before = await facts(p);
+      await shot(p, '1-before-' + wide);
+      run.ok('before-' + wide, good(before), 'before posting: ' + JSON.stringify(before));
+      await p.locator('[data-bno-line]').first().click({ timeout: 5000 }).catch(() => {});
+      await p.locator('[data-bno-post]:visible').first().click({ timeout: 5000 }).catch((e) => console.log('   no press: ' + e.message.split('\n')[0]));
+      await settle(p);
+      const after = await facts(p);
+      await shot(p, '2-press-' + wide);
+      run.ok('press-' + wide, good(after), 'one line posted by Post, without leaving: ' + JSON.stringify(after));
+      await p.locator('[data-testid="bno-left"]').click({ timeout: 5000 }).catch(() => {});
+      await settle(p);
+      const next = await facts(p);
+      await shot(p, '3-next-' + wide);
+      run.ok('said-' + wide, !next.said, 'on the other statement the last posting\'s sentence is gone: ' + JSON.stringify(next));
+      await ctx.close(); }
+    { const { ctx, p, entries } = await open(run, size);
+      await p.evaluate(async () => { const ctl = bkshNow().ctl; const keys = ctl.view().items.filter((one) => one.state !== 'in_books').map((one) => one.key).slice(0, 1); keys.forEach((key) => ctl.tick(key)); await bnoPostKeys(keys); });
+      await settle(p);
+      await p.locator('[data-testid="bno-tab-books"]').click({ timeout: 5000 }).catch(() => {});
+      await p.locator('[data-bno-line]').first().click({ timeout: 5000 }).catch(() => {});
+      await p.locator('[data-bno-undo]:visible').first().click({ timeout: 5000 }).catch((e) => console.log('   no undo: ' + e.message.split('\n')[0]));
+      await p.locator('dialog[open] textarea, dialog[open] input').first().fill('posted by mistake').catch(() => {});
+      await p.locator('dialog[open] button', { hasText: /^Reverse$/ }).first().click({ timeout: 5000 }).catch(() => {});
+      await settle(p);
+      const after = await facts(p);
+      await shot(p, '4-undo-' + wide);
+      run.ok('undo-' + wide, entries.length === 0 && good(after), 'posted, then undone: ' + JSON.stringify(after) + ' entries ' + entries.length);
+      await ctx.close(); }
+    { const { ctx, p, entries } = await open(run, size, true);
+      const after = await facts(p);
+      await shot(p, '5-rule-' + wide);
+      run.ok('rule-' + wide, entries.length === 2 && good(after), 'a rule posted both lines on arrival: ' + JSON.stringify(after) + ' entries ' + entries.length);
+      await ctx.close(); }
+    { const { ctx, p } = await open(run, size);
+      await p.locator('[data-bno-line]').first().click({ timeout: 5000 }).catch(() => {});
+      await p.evaluate(() => { bktAsk([{ money: true, way: 'part_of_takings', total_minor: 20000, currency: 'INR', entry_no: 'RC/2026-27/000001', posting_date: '2026-09-01', amount_minor: 20000 }], bkshNow().ctl.view().items[0].ref); });
+      await p.waitForSelector('[data-testid="bkt-ask"]', { timeout: 5000 }).catch(() => {});
+      const gaps = await p.evaluate(() => { const boxes = [...document.querySelectorAll('[data-testid="bkt-ask"] button')].map((one) => one.getBoundingClientRect()); return boxes.slice(1).map((box, i) => Math.round(Math.abs(box.top - boxes[i].top) < 10 ? box.left - boxes[i].right : box.top - boxes[i].bottom)); });
+      await p.locator('[data-testid="bkt-ask"]').scrollIntoViewIfNeeded().catch(() => {});
+      await shot(p, '6-ask-' + wide);
+      run.ok('ask-' + wide, gaps.length === 2 && gaps.every((gap) => gap >= 6), 'the question\'s buttons stand apart: ' + JSON.stringify(gaps));
+      await ctx.close(); }
+  }
+  await run.finish();
+})().catch((e) => { console.log('WALK stopped: ' + e.stack); process.exit(1); });
