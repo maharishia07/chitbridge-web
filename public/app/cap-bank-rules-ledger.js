@@ -36,9 +36,14 @@ function bkrlPick(key, value) {
 /** the names of one set that stands as plain rows: "the line has one of these words" and nothing more than an upper amount; null = say it in full */
 function bkrlNames(when, set, at) {
   const tests = set.text || [], test = tests[0];
-  const dayed = !!(when.day_from || when.day_to), mixed = !at && when.match === 'any' && set.amount_to != null;
-  if (tests.length !== 1 || test.op !== 'has' || test.field !== 'description' || set.amount_from != null || set.month_total_to_minor != null || dayed || mixed) return null;
+  if (tests.length !== 1 || test.op !== 'has' || test.field !== 'description' || bkrlNarrowed(when, set, at)) return null;
   return test.values || [test.value];
+}
+/** a set held to more than its words and an upper amount: a lower amount, a month's total, days, or "any of" words or amount */
+function bkrlNarrowed(when, set, at) {
+  const lower = [set.amount_from, set.month_total_to_minor].some((one) => one != null);
+  const either = !at && when.match === 'any' && set.amount_to != null;
+  return lower || either || !!(when.day_from || when.day_to);
 }
 /** the rows of one written rule: a row per name of each box, else the whole box on one row; `say` puts words on a condition that is not plain */
 function bkrlRows(rule, say) {
@@ -90,7 +95,7 @@ function bkrlAmount(row) {
 function bkrlDoesHTML(row) {
   if (!row.rule.on) return esc(tx('Off'));
   if (!bkrlPosts(row)) return esc(tx('suggests, you say yes'));
-  return esc(tx('posts by itself')) + '<small>' + esc(txf('above {amount}: suggests', { amount: bkMoney(bkrlMost(row), bkCur()) })) + '</small>';
+  return esc(tx('posts by itself')) + '<small>' + esc(txf('above {amount}: waits for you', { amount: bkMoney(bkrlMost(row), bkCur()) })) + '</small>';
 }
 function bkrlRowHTML(row, at) {
   const account = row.rule.when && row.rule.when.account, tax = { tax: packWord('taxName') };
@@ -147,28 +152,34 @@ function bkrlLast(row) {
   const out = row.rule.side === 'out', words = String(row.name).toUpperCase();
   return (bkpStatement() || []).filter((line) => !!+line.debit_minor === out && String(line.narration || '').toUpperCase().includes(words)).pop() || null;
 }
-/** a minor figure as the amount box holds it */
-const bkrlTyped = (minor) => bkMoney(minor, bkCur()).replace(/[^0-9.]/g, '');
 /** the two amounts that show both ways of a posting row: at the limit it posts, one unit above it suggests */
 function bkrlWaysHTML(row) {
   const most = bkrlMost(row);
   if (most == null) return '';
   const amount = bkMoney(most, bkCur());
   const way = (minor, id, words) => '<button data-cbsid="CMP005" type="button" class="btn" data-testid="' + id + '" data-minor="' + minor + '" aria-pressed="false" onclick="bkrlWay(this)">' + esc(txf(words, { amount })) + '</button>';
-  return '<p class="bkrl-way">' + way(most, 'bkrl-up-to', 'Up to {amount} posts by itself') + ' ' + way(most + 100, 'bkrl-above', 'Above {amount} suggests, you say yes') + '</p>'; /* sum-ok: an example amount one unit above the limit, not a figure of the books */
+  return '<p class="bkrl-way">' + way(most, 'bkrl-up-to', 'Up to {amount} posts by itself') + ' ' + way(most + 100, 'bkrl-above', 'Above {amount} waits for you') + '</p>'; /* sum-ok: an example amount one unit above the limit, not a figure of the books */
 }
 function bkrlWay(press) {
   const box = press.closest('[data-testid="bkrl-open"]').querySelector('[data-testid="bkrl-amount"]');
-  box.value = bkrlTyped(Number(press.dataset.minor));
+  box.value = CBUiMoney.minorText(Number(press.dataset.minor), bkCur());
   bkrlEntry(box);
 }
 function bkrlInsideHTML(row, at) {
+  /* unsaved-exempt: an example amount to see an entry with; nothing is kept or written */
   const last = row.plain ? bkrlLast(row) : null, minor = last ? +last.debit_minor || +last.credit_minor : 0;
   const way = row.rule.side === 'out' ? tx('money out') : tx('money in');
-  return '<div data-testid="bkrl-open" data-at="' + at + '">' + bkrlWaysHTML(row) + '<p class="bkrl-in">' + esc(txf('A bank line {name} of', { name: row.name })) + ' <input class="inp" data-cbsid="CMP005" inputmode="decimal" data-testid="bkrl-amount" aria-label="' + esc(tx('Amount')) + '" placeholder="' + esc(tx('e.g. 100.00')) + '" value="' + esc(minor ? bkrlTyped(minor) : '') + '" onchange="bkrlEntry(this)"> ' + esc(way) + ' ' + esc(tx('becomes')) + '</p>' +
-    '<div data-testid="bkrl-entry"></div><p data-testid="bkrl-say" role="status"></p><div class="cbpt-act">' +
-    (row.code ? '<button data-cbsid="CMP005" type="button" class="btn" data-testid="bkrl-ledger-open" data-code="' + esc(row.code) + '" onclick="bkOpenLedger(this.dataset.code)">' + esc(tx('See the ledger')) + '</button>' : '') +
-    (row.learned || row.rule.general ? '' : bkpButton('BKS029-B68', 'bkrl-change', tx('Change the rule'), 'edit', row.rule.id)) + '</div></div>';
+  return '<div data-testid="bkrl-open" data-at="' + at + '">' + bkrlWaysHTML(row) + '<p class="bkrl-in">' + esc(txf('A bank line {name} of', { name: row.name })) + ' ' + bkrlBox(minor) + ' ' + esc(way) + ' ' + esc(tx('becomes')) + '</p>' +
+    '<div data-testid="bkrl-entry"></div><p data-testid="bkrl-say" role="status"></p>' + bkrlFootHTML(row) + '</div>';
+}
+/** the example amount, in the one money input */
+function bkrlBox(minor) {
+  return bkMoneyInput({ id: 'bkrl_amount', tid: 'bkrl-amount', cur: bkCur(), minor: minor || null, ph: tx('e.g. 100.00'), extra: 'aria-label="' + esc(tx('Amount')) + '" onchange="bkrlEntry(this)"' });
+}
+function bkrlFootHTML(row) {
+  const ledger = row.code ? '<button data-cbsid="CMP005" type="button" class="btn" data-testid="bkrl-ledger-open" data-code="' + esc(row.code) + '" onclick="bkOpenLedger(this.dataset.code)">' + esc(tx('See the ledger')) + '</button>' : '';
+  const change = row.learned || row.rule.general ? '' : bkpButton('BKS029-B68', 'bkrl-change', tx('Change the rule'), 'edit', row.rule.id);
+  return '<div class="cbpt-act">' + ledger + change + '</div>';
 }
 /** one line open at a time, in the one opened box */
 function bkrlOpen(line) {
@@ -180,11 +191,15 @@ function bkrlOpen(line) {
   if (box && box.value) bkrlEntry(box);
   CBOpenBox.reveal(line);
 }
+/** a bank line of today with a row's words (a condition said in full: the rule's first name) */
+function bkrlLine(row, minor) {
+  const out = row.rule.side === 'out', name = row.plain ? row.name : bkwNames(row.rule.when)[0] || row.name;
+  return { date: bkToday(), narration: name, debit_minor: out ? minor : 0, credit_minor: out ? 0 : minor };
+}
 /** the engine's proposal for a line of these words and this amount under this rule alone */
 async function bkrlProposal(row, minor) {
   if (BKSH.inputCredit === undefined) await bkshRegistered(); /* the shop's registration and basis: the tax of an entry rests on them */
-  const out = row.rule.side === 'out', name = row.plain ? row.name : bkwNames(row.rule.when)[0] || row.name;
-  const line = { date: bkToday(), narration: name, debit_minor: out ? minor : 0, credit_minor: out ? 0 : minor };
+  const line = bkrlLine(row, minor);
   const rule = row.learned ? bkrEngineRule(row.rule) : bkwEngineRule(row.rule);
   const account = (row.rule.when && row.rule.when.account) || bkwAccount();
   return { line, proposal: CBBankRecon.suggest(line, Object.assign({ country: bkbCountry(), learned: [rule], bank_account: account }, bkshInputCredit(), bkshGstBasisOpt())) };
@@ -214,26 +229,30 @@ function bkrlMarkWay(open, row, line) {
 }
 /** why the books would not take it, in their own words */
 const bkrlRefused = (reply) => ((reply.refusals || [])[0] || {}).message || (reply.refusals || [])[0] || tx('The books would not take this entry.');
+/** the engine's line and the books' answer for its entry */
+async function bkrlAsk(open, row, minor) {
+  const { line, proposal } = await bkrlProposal(row, minor);
+  bkrlMarkWay(open, row, line);
+  if (!proposal.event) throw new Error(tx('The entry cannot be shown for this line.'));
+  const body = CBBankPost.bodyOf({ line, event: proposal.event, tax: proposal.tax, ref: 'preview', currency: bkCur() }, null, bkshModeOf);
+  return { line, reply: await api('booksPreview', { body }) };
+}
 /** the entry that would be posted for the amount typed: asked on opening and on a changed amount; a late answer for another amount is dropped */
 async function bkrlEntry(box) {
-  const open = box.closest('[data-testid="bkrl-open"]'), row = BKRL.rows[Number(open.dataset.at)], host = open.querySelector('[data-testid="bkrl-entry"]'), say = open.querySelector('[data-testid="bkrl-say"]');
-  const minor = box.value.trim() ? bkwMinorOf(box.value) : 0, ticket = ++BKRL.ask;
-  host.textContent = say.textContent = '';
-  if (!(minor > 0) || !Number.isSafeInteger(minor)) return;
+  const open = box.closest('[data-testid="bkrl-open"]'), row = BKRL.rows[Number(open.dataset.at)], host = open.querySelector('[data-testid="bkrl-entry"]'), said = open.querySelector('[data-testid="bkrl-say"]');
+  const minor = bkMoneyRead(box), ticket = ++BKRL.ask;
+  host.textContent = said.textContent = '';
+  if (!(minor > 0)) return;
   host.textContent = tx('Loading…');
   try {
-    const { line, proposal } = await bkrlProposal(row, minor);
-    bkrlMarkWay(open, row, line);
-    if (!proposal.event) throw new Error(tx('The entry cannot be shown for this line.'));
-    const body = CBBankPost.bodyOf({ line, event: proposal.event, tax: proposal.tax, ref: 'preview', currency: bkCur() }, null, bkshModeOf);
-    const reply = await api('booksPreview', { body });
+    const { line, reply } = await bkrlAsk(open, row, minor);
     if (ticket !== BKRL.ask || !open.isConnected) return;
     host.innerHTML = reply.lines && reply.lines.length ? bkrlEntryHTML(reply) : '';
-    say.textContent = reply.balanced ? bkrlSay(row, line) : bkrlRefused(reply);
+    said.textContent = reply.balanced ? bkrlSay(row, line) : bkrlRefused(reply);
   } catch (failure) {
     if (ticket !== BKRL.ask) return;
     host.textContent = '';
-    say.textContent = cbRefusalSaid(failure, (failure && failure.message) || tx('The entry could not be read.'));
+    said.textContent = cbRefusalSaid(failure, (failure && failure.message) || tx('The entry could not be read.'));
   }
 }
 if (typeof module !== 'undefined') module.exports = { BKRL, bkrlNames, bkrlRows, bkrlGroups, bkrlMark };
