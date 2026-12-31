@@ -299,7 +299,8 @@ function bnoSignHtml() {
 function bnoSignReason(made, press) {
   if (!press.disabled || made.querySelector('[data-testid="bank-signoff-why"]')) return '';
   const open = bankStoreOpenLines();
-  return open ? txn('{n} line still to post', '{n} lines still to post', open, { n: open }) : press.title;
+  if (open) press.title = txn('{n} line still to post', '{n} lines still to post', open, { n: open }); /* the To post button says the number; the shut button says why when pointed at */
+  return open ? '' : press.title;
 }
 /** the month's More menu: add a statement, print, download */
 function bnoSignMore() {
@@ -452,7 +453,7 @@ function bnoAgain() {
   if (BANK_ONE.host && bnoAt()) bnoDrawn(BANK_ONE.host);
 }
 /** a phone's width: the same page, its rows laid in the box's width: date and words with the amount at their right; the entry as ledger, then tax; nothing runs off the side */
-const BNO_PHONE_CSS = '@media(max-width:600px){.bno-bar{flex-wrap:wrap}.bno-bar h2{flex:1 1 0}.bno-tools{flex-basis:100%;margin:0;order:9;justify-content:flex-end}.bno-top{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.bno-top b{font-size:18px}.bno-nav input.inp{margin-left:0;width:100%}.bno-list{overflow-x:hidden}' +
+const BNO_PHONE_CSS = '@media(max-width:600px){.bno-bar{flex-wrap:wrap}.bno-bar h2{flex:1 1 calc(100% - 60px);white-space:normal;flex-wrap:wrap}.bno-bar h2>span{overflow:visible}.bno-tools{flex-basis:100%;margin:0;order:9;justify-content:flex-end}.bno-top{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.bno-top b{font-size:18px}.bno-nav input.inp{margin-left:0;width:100%}.bno-list{overflow-x:hidden}' +
   '.bno-list>table,.bno-list>table>thead,.bno-list>table>thead>tr,.bno-list>table>tbody,.bno-list>table>tbody>tr,.bno-list>table>tbody>tr:not(.bno-row)>td{display:block}.bno-list>table>thead th{display:none}.bno-list>table>thead th:nth-child(2){display:block}' +
   '#bno_host .bno-list tr.bno-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;border-top:1px solid var(--line,#eee8db)}#bno_host .bno-list tr.bno-row>td{height:auto;border:0;padding:3px 8px;white-space:normal;overflow-wrap:anywhere}#bno_host .bno-list tr.bno-row>td:nth-child(1){grid-area:1/1;font-size:13px}#bno_host .bno-list tr.bno-row>td:nth-child(2){grid-area:2/1}' +
   '#bno_host .bno-list tr.bno-row>td.r{grid-area:1/2/3/3;white-space:nowrap;align-content:center}#bno_host .bno-list tr.bno-row>td:empty{display:none}#bno_host .bno-list tr.bno-row>td:nth-child(5){grid-area:3/1/4/3}' +
