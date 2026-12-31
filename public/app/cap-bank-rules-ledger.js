@@ -135,7 +135,7 @@ function bkrlRowHTML(row, at) {
   const account = row.rule.when && row.rule.when.account, tax = { tax: packWord('taxName') };
   return '<tr class="cbpt-r bkrsg-under' + (BKRL.fresh.has(row.key) ? ' bkrl-new' : '') + (row.rule.on ? '' : ' off') + '" data-testid="bkrl-row" data-rule="' + esc(row.rule.id || '') + '" data-lrow="' + at + '" tabindex="0" onclick="bkrlPress(event, this)" onkeydown="bkrlKey(event, this)">' +
     '<td><b>' + esc(row.name) + '</b></td><td>' + bkrsgAmounts(row) + '</td><td>' + esc(account ? bkwBankName(account) : tx('any account')) + '</td><td>' +
-    esc(bkpTaxed(row.rule) ? txf('with {tax}', tax) : txf('no {tax}', tax)) + '</td><td>' + bkrsgPills(row) + (row.learned ? '' : bkrcpButton(row.rule)) + '</td></tr>';
+    esc(bkpTaxed(row.rule) ? txf('with {tax}', tax) : txf('no {tax}', tax)) + '</td><td>' + '<span class="bkrsg-stack">' + bkrsgPills(row) + '</span>' + (row.learned ? '' : ' ' + bkrcpButton(row.rule)) + '</td></tr>';
 }
 function bkrlHeadHTML(group) {
   const posts = txf('{n} of {m} post by themselves', { n: group.posting, m: group.rows.length });
@@ -159,7 +159,7 @@ function bkrlHtml() {
   }).join('');
   if (!body) return '<p class="pe-note" style="padding:16px" data-testid="bkp-none">' + esc(rows.length ? tx('Nothing here.') : tx('No rule yet.')) + '</p>';
   const heads = [tx('When the bank line has'), tx('and the amount is'), tx('in account'), packWord('taxName'), tx('then it')];
-  return BKRL_STYLE + BKRSG_STYLE + '<table class="cbpt-tb bkrl" data-testid="bkrl-list"><thead><tr>' + heads.map((head) => '<th>' + esc(head) + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table>';
+  return BKRL_STYLE + BKRSG_STYLE + '<table class="cbpt-tb bkrl bkrsg-cards" data-testid="bkrl-list"><thead><tr>' + heads.map((head) => '<th>' + esc(head) + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table>';
 }
 /** after the list is drawn: the first new row opened and in view */
 function bkrlFollow() {
