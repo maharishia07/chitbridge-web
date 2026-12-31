@@ -61,7 +61,7 @@ const read = (f) => {
 let failures = 0;
 const check = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) failures++; };
 const src = {}; Object.keys(SET).forEach((f) => (src[f] = read(f)));
-const CODE = /(?:data-cbsid="|\bcode: ')((?:BKS)\d{3}-[A-Z]\d{2})["']/g; /* a hand-written element, or the shared button's `code:` (app/ui-shape.js) */
+const CODE = /(?:data-cbsid="|ui\.action\([^\n]*\bcode: ')((?:BKS)\d{3}-[A-Z]\d{2})["']/g; /* a hand-written element, or the shared button's `code:` (app/ui-shape.js) */
 
 const all = {};
 for (const f of Object.keys(SET)) {
