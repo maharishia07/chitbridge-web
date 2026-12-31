@@ -29,6 +29,7 @@
   var TAG = /^<(button|a) ((?:[^">]|"[^"]*")*)>/;
   var SCREEN_CODE = /^[A-Z]{3}\d{3}(?:-U\d{2,3})?-[A-Z]\d{2,3}$/;
   var WORDS = /[\p{L}\p{N}]/u;
+  var SYMBOL = /\p{S}/u;
   var COPY = '⧉'; /* the one drawing of copy, on the icon list */
   var CROSSES = ['✕', '×'];
 
@@ -58,6 +59,7 @@
     if (WORDS.test(options.face) || options.switched !== undefined) return;
     if (!String(options.face).trim()) refuse(name + ': an empty face is for a switch only');
     var dismisses = options.verb === 'CLOSE' && CROSSES.indexOf(options.face) >= 0;
+    if (!SYMBOL.test(options.face) && String(options.says).indexOf(options.face) >= 0) return; /* the person's own word, of punctuation only */
     if (options.face !== COPY && options.verb !== 'MOVE' && !dismisses) refuse(name + ': an icon alone is close, search, add, menu, back, edit, help or copy: use that action with display "icon"');
   }
   /** what ui.js is asked to draw: the caller's options without the shapes; "list" stands in for "own", its class is replaced below */
