@@ -498,7 +498,7 @@
     [['id', 'bp_failed'], ['data-testid', 'practice-failed'], ['role', 'alert']].forEach(function (attr) { failedBox.setAttribute(attr[0], attr[1]); });
     failedBox.style.margin = '0 0 16px';
     /* a login known to be a firm is titled "Your practice"; a login the page does not know yet (a fresh browser) is titled "Home": the frame never claims what it has not been told */
-    var ours = hintRaw() === '1' || !!root.CB_PRACTICE_IN, title = ours ? translate('Your practice') : translate('Home');
+    var ours = hintRaw() === '1', title = ours ? translate('Your practice') : translate('Home');
     failedBox.innerHTML = '<h2 style="margin:0 0 6px;font-size:18px">' + escapeHtml(title) + '</h2><div data-testid="practice-failed-frame"></div>';
     areas.parentNode.insertBefore(failedBox, areas);
     root.CBShell.readFailed(failedBox.lastChild, { what: translate(ours ? 'Your practice' : 'Some of Home'), status: practiceKit.practiceState.failStatus, code: (practiceKit.practiceState.failError || {}).code, detail: (practiceKit.practiceState.failError || {}).message, next: (practiceKit.practiceState.failError || {}).hint, retry: function () {
