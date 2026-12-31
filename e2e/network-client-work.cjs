@@ -98,6 +98,7 @@ async function look(browser, web, clients, width) {
     const back = page.locator('[data-testid="practice"] button, [data-testid="practice"] a', { hasText: /Back|←/ });
     const backs = await back.count();
     ok(backs === 1, tag + ' · Journals has one way back (' + backs + ')');
+    ok(backs === 1 && /Back to Client work/.test(await back.first().textContent()), tag + ' · and it names the view it was opened from');
     if (backs) await back.first().click();
     await page.waitForTimeout(1500);
     ok((await list.count()) > 0, tag + ' · back from Journals to the client list (' + page.url().slice(-30) + ')');
