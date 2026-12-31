@@ -323,7 +323,7 @@ function vaultKeptElsewhere(type) {
 }
 /** such a section, read only: its rows, where to change it, and the way there; no box, no Edit, no × (the server refuses a change from here) */
 function vaultKeptHTML(section) {
-  var rows = (section.rows || []).map(function (row) {
+  var rows = (section.rows || []).filter(function (row) { return ['account_ref', 'ledger_id', 'account_was'].indexOf(row.tag) < 0; /* the page's own keys and an earlier number are not for reading here */ }).map(function (row) {
     return '<tr><th style="text-align:start;padding:2px 12px 2px 0">' + esc(row.name || row.tag || '') + '</th><td>' + esc(row.value || '') + '</td></tr>';
   }).join('');
   return (
