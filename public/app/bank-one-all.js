@@ -57,14 +57,12 @@ const bnoOpening = (at) => !!BANK_ONE.want && !(bnoRows(at) && bankOthers().comp
 function bnoWanted() {
   const row = BANK_ONE.want && bkbLineRows().filter((one) => one.item && one.item.ref === BANK_ONE.want)[0];
   BANK_ONE.want = '';
-  if (row) { BANK_ONE.open = row.item.key; BNO_ALL.seek = true; }
+  if (row) { BANK_ONE.open = row.item.key; BNO_ALL.seek = Date.now() + 1500; }
 }
 /** a phone scrolls as a page: the line just opened from another statement is brought on screen, only when it is not already */
 function bnoSeen(frame) {
-  const row = BNO_ALL.seek && frame.querySelector('.bno-row.on');
-  if (!row) return;
-  BNO_ALL.seek = false;
-  requestAnimationFrame(() => { const box = row.getBoundingClientRect(); if (box.top < 60 || box.bottom > window.innerHeight) row.scrollIntoView({ block: 'center' }); });
+  if (!(Date.now() < BNO_ALL.seek)) return; /* the paints that follow the opening (holds, counts) move the page again */
+  setTimeout(() => { const row = frame.querySelector('.bno-row.on'), box = row && row.getBoundingClientRect(); if (box && (box.top < 60 || box.bottom > window.innerHeight)) row.scrollIntoView({ block: 'center' }); }, 250);
 }
 /** every unsigned statement's count is kept from the list just shown, so the account's number is the number of lines listed; written again when the books moved */
 function bnoKeepCounts(todo, far) {
