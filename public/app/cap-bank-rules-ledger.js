@@ -48,8 +48,8 @@ function bkrlNarrowed(when, set, at) {
 /** the rows of one written rule: a row per name of each box, else the whole box on one row; `say` puts words on a condition that is not plain */
 function bkrlRows(rule, say) {
   return [rule.when].concat(rule.when.any_of || []).flatMap((set, at) => {
-    const names = bkrlNames(rule.when, set, at), upTo = set.amount_to != null ? set.amount_to : null;
-    return names ? names.map((name) => ({ rule, learned: false, name, plain: true, up_to: upTo })) : [{ rule, learned: false, name: say(set, at ? 'all' : rule.when.match, rule.when), plain: false, up_to: upTo }];
+    const names = bkrlNames(rule.when, set, at), kept = { rule, learned: false, up_to: set.amount_to != null ? set.amount_to : null, post_to: set.post_to_minor != null ? set.post_to_minor : null };
+    return names ? names.map((name) => Object.assign({ name, plain: true }, kept)) : [Object.assign({ name: say(set, at ? 'all' : rule.when.match, rule.when), plain: false }, kept)];
   });
 }
 /** a condition in full: the boxes' own short words, with the days it holds on */
@@ -85,11 +85,16 @@ function bkrlGroups(rows) {
     posted: Array.from(new Set(group.rows.map((row) => row.rule))).reduce((sum, rule) => sum + (rule.posted || 0), 0) /* sum-ok: the server's counts of entries */
   })).sort((a, b) => a.ledger.localeCompare(b.ledger, undefined, { numeric: true })); /* a ledger's words start with its number: ledger order */
 }
-/** the most a posting row posts by itself: its box's own amount inside the rule's limit (minor units); null when the row does not post */
+/** the most a posting row posts by itself: the lowest of the rule's limit, its box's own "posts up to" and its box's amount condition (minor units); null when the row does not post */
 function bkrlMost(row) {
   if (!bkrlPosts(row)) return null;
-  const limit = row.rule.posts.limit_minor;
-  return row.up_to != null ? Math.min(row.up_to, limit) : limit; /* sum-ok: the smaller of two kept limits, no figure worked out */
+  const kept = [row.rule.posts.limit_minor, row.up_to, row.post_to].filter((one) => one != null);
+  return Math.min(...kept); /* sum-ok: the lowest of kept limits, no figure worked out */
+}
+/** the same for one line, with the engine's word on which boxes fit it (CBBankRulePosting.postLimit: a line two boxes fit takes the lowest) */
+function bkrlMostFor(row, line) {
+  const most = bkrlMost(row);
+  return most == null ? null : Math.min(most, CBBankRulePosting.postLimit(row.rule, line, bkrlAccount(row), row.rule.posts.limit_minor)); /* sum-ok: the lower of two kept limits */
 }
 /** is the row's amount its box's own condition? then a larger line is not this rule's at all; else it is the posting limit, above which a line waits */
 const bkrlBoxBound = (row) => row.up_to != null && row.up_to <= bkrlMost(row);
@@ -261,13 +266,13 @@ function bkrlEntryHTML(reply) {
 function bkrlSay(row, line, near) {
   if (!row.rule.on) return tx('The rule is off: nothing is posted.');
   if (near) return near.words;
-  const most = bkrlMost(row);
+  const most = bkrlMostFor(row, line);
   if (most == null) return tx('It waits for your yes.');
   return CBBankReconMatch.overPostLimit(line, most) ? txf('Above {amount} it waits for you.', { amount: bkMoney(most, bkCur()) }) : tx('It posts by itself.');
 }
 /** the way that holds for the amount typed is marked */
 function bkrlMarkWay(open, row, line) {
-  const most = bkrlMost(row);
+  const most = bkrlMostFor(row, line);
   if (most == null) return;
   const above = CBBankReconMatch.overPostLimit(line, most);
   open.querySelector('[data-testid="bkrl-up-to"]').setAttribute('aria-pressed', String(!above));
