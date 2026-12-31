@@ -112,8 +112,8 @@ function bkpUsedHtml(row, used, ownRule) {
 function bkpSteps(rule) {
   const rows = bkrlRows(rule, bkrlSaid).map((row) => Object.assign(row, { rule }));
   const differ = new Set(rows.map(bkrsgAmounts)).size > 1;
-  const cell = (drawStep) => (differ ? rows.map((row) => bkrsgLine('<i>' + esc(row.name) + '</i>') + drawStep(row)).join('') : drawStep(rows[0]));
-  return '<td>' + cell(bkrsgAmounts) + '</td><td>' + cell(bkrsgPills) + '</td>';
+  const bkpStepCell = (drawStep) => (differ ? rows.map((row) => bkrsgLine('<i>' + esc(row.name) + '</i>') + drawStep(row)).join('') : drawStep(rows[0]));
+  return '<td>' + bkpStepCell(bkrsgAmounts) + '</td><td>' + bkpStepCell(bkrsgPills) + '</td>';
 }
 /** one written rule on one line */
 function bkpRow(row, read) {

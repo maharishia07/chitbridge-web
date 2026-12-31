@@ -506,15 +506,6 @@ async function bkwSave(told) {
   if (!(await bkwSwitchPosting(id, post))) return;
   return bkwSaved(id, post.posting);
 }
-/** the two amounts a rule may not be saved with, said where they are typed: posting with no amount, an upper amount not above it */
-function bkwAmountsRefused(when, post) {
-  if (bkwLimitMissing(post)) return bkwNoLimit(), true;
-  if (!bkwStepLow(when, post)) return false;
-  bkwSay(txf('The next amount must be above {amount}', { amount: bkMoney(post.limit, bkCur()) }), 'bkw_value' + (bkwStepAt(when.match) + 1));
-  return true;
-}
-/** asked to post by itself, and no amount to post up to */
-const bkwLimitMissing = (post) => post.posting && !(post.limit > 0);
 /** whether the check against the other rules holds the save back; told: the person has just answered what it found */
 async function bkwStopped(told) {
   if (told === true) return bkwTherePaint().length > 0;

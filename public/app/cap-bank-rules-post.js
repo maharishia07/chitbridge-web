@@ -53,6 +53,15 @@ function bkwAuto() {
   bkwFollow();
   bkwCount();
 }
+/** the two amounts a rule may not be saved with, said where they are typed: posting with no amount, an upper amount not above it */
+function bkwAmountsRefused(when, post) {
+  if (bkwLimitMissing(post)) return bkwNoLimit(), true;
+  if (!bkwStepLow(when, post)) return false;
+  bkwSay(txf('The next amount must be above {amount}', { amount: bkMoney(post.limit, bkCur()) }), 'bkw_value' + (bkwStepAt(when.match) + 1));
+  return true;
+}
+/** asked to post by itself, and no amount to post up to */
+const bkwLimitMissing = (post) => post.posting && !(post.limit > 0);
 /** Save pressed with no amount: said on the line under the box, the cursor put in it */
 function bkwNoLimit() {
   const line = document.getElementById('bkw_upline'), box = document.getElementById('bkw_limit');
