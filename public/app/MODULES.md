@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (192)
+## Capabilities (194)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -45,12 +45,14 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-bank-rules-boxes.js` | — | the brackets of a rule, shown: several words as chips ("or"), several sets of conditions as numbered boxes ("OR"), and the one short sentence of both |
 | `cap-bank-rules-fit.js` | — | what a rule being written would do to the lines on hand: which fit, the entry each makes, posts or waits, and what waits for the ledger behind it |
 | `cap-bank-rules-join.js` | — | a new name for the same ledger and tax: "Add this name to that rule?" instead of a second line in the list (the owner, 31 Dec 2026) |
+| `cap-bank-rules-ledger.js` | — | Bank rules "By ledger" (the owner, 31 Dec 2026: "by ledger, it is very easier to understand, each rule shows separately, so no confusion") |
 | `cap-bank-rules-list.js` | — | the Bank rules page as the accepted drawing draws it (29 Dec 2026): figures on top, the rules in the person's order (dragged), a switch per rule |
 | `cap-bank-rules-offer.js` | — | posting by itself is where a new rule starts, and the amount is offered, never filled (the owner, 31 Dec 2026) |
 | `cap-bank-rules-page.js` | — | BANK RULES: every rule of this client on one page (the owner 27 Dec 2026: "we need to have a menu item to see all the rules together under bank"): mad |
 | `cap-bank-rules-popup.js` | — | BANK RULES: the popup a rule is changed, made or tried in, and the ledger opened over it (the owner 31 Dec 2026: "can we bring the change rule as a po |
 | `cap-bank-rules-post.js` | — | RULES THAT POST BY THEMSELVES (requirement 7): the switch of one rule, and the calls made when a statement is opened |
 | `cap-bank-rules-said.js` | — | WHAT THE RULES DID, said where the person is (the owner 31 Dec 2026: "posting has to be done and the confirmation has to be there as well … a kind of |
+| `cap-bank-rules-suggest.js` | — | while a rule's word is typed, the names this book's own bank lines carry (the owner, 31 Dec 2026: "when they type wes, can we bring Westgate Fuel?") |
 | `cap-bank-rules-there.js` | — | a rule being written, held against the rules already there, before it is saved (the owner, 30 Dec 2026) |
 | `cap-bank-rules-try.js` | — | "Try this rule": while a rule is written, made-up lines at its edges and one line of the person's own, each with what the rule would do and why (the o |
 | `cap-bank-rules-when.js` | — | what a written rule asks of a line: the form's condition rows and the rule's `when`, each way, and in words |
@@ -212,7 +214,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (361)
+## Shared (363)
 
 | file | loading | what it is |
 |---|---|---|
@@ -271,6 +273,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-line-beside.js` | — | the statement beside the line you are answering (bank flow v2, walk rows 31 and 32) |
 | `bank-lines.js` | — | bank-lines.js — THE LINES of a bank statement: ONE row control, shared by the no-login demo, the owner's Bank page, the Add sheet and the adviser's se |
 | `bank-lock.js` | — | bank-lock.js — A STATEMENT LINE IN A LOCKED MONTH: say it before any work, and offer the two ways out (W15-85) |
+| `bank-near-rule.js` | — | a line over a rule's "up to": which rule would have taken it, so the line is filled in and waits for a person's yes. It never posts |
 | `bank-one-asked.js` | — | what the statement itself asks, above the lines of the one-screen Bank page: the earlier month still open, the statement check's questions, the openin |
 | `bank-one-choices.js` | — | what the open line of the one-screen Bank page can settle: open invoices, people and businesses, keep on account, the open bill the books ask about (l |
 | `bank-one-line.js` | — | the open line of the one-screen Bank page: ledger, tax, the entry it makes (debit and credit) and Post. One row only; more rows come when the server t |
@@ -373,6 +376,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `catalogue-page-globals.js` | — | catalogue-page-globals.js — THE CATALOGUE PAGE'S HOST GLOBALS: what the workshop's own files expect to find |
 | `catalogue-page.js` | — | catalogue-page.js — THE CATALOGUE PAGE'S OWN CODE: the frame, the three sections (Items, Categories, Import), the router and the shop read |
 | `catalogue-starter-categories.js` | eager |  |
+| `cb-combo.js` | — | the shared part of a combobox (WAI-ARIA): a box and the list of options under it. What is listed and what a take does stay with the caller |
 | `cb-lock.js` | — | public/app/cb-lock.js — CBLock: the owner's SCREEN LOCK. A 6-digit PIN covers an open screen after a quiet spell or on one tap; it is a lock, never a |
 | `cb-may.js` | — |  |
 | `cb-tile-list.js` | — | TILES OVER A LIST, the shared part of the pages that answer "who, how much, how late" (Dues, Payables) |
@@ -595,7 +599,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 289 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 293 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 77 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 21 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 34 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -642,4 +646,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*553 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*557 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
