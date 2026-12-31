@@ -363,7 +363,10 @@ async function bbatRead() {
     if (window.BBAT) window.BBAT.show(data);
   } catch (failure) {
     if (!BBAT_PAGE.data) {
-      body.innerHTML = '<div class="pe-bad" data-testid="bbat-failed">' + bkErr(failure) + '</div>';
+      /* a seat the server refuses (an accountant's firm today) is told who can, not the server's short refusal */
+      body.innerHTML = failure && failure.status === 403
+        ? '<p class="pe-note" data-testid="bbat-refused">' + esc(tx('Batch upload is not open to this sign-in yet. The owner of these books can upload and watch statements here. Nothing was sent.')) + '</p>'
+        : '<div class="pe-bad" data-testid="bbat-failed">' + bkErr(failure) + '</div>';
       return;
     }
     BBAT_PAGE.away = true;
