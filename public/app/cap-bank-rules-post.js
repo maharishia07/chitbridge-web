@@ -137,7 +137,7 @@ async function bkrpSend(lines, refs) {
     }
     done.sent += part.length;
     BANK_PAGE.rulesSent = { done: done.sent, of: lines.length };
-    if (typeof BANK_ADD !== 'undefined' && BANK_ADD.on && BANK_ADD.said) bkaPaint();
+    if (typeof bkaSaidAgain === 'function') bkaSaidAgain();
   }
   return done;
 }

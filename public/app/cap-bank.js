@@ -510,7 +510,7 @@ function bankExplain() {
 }
 /** the name of the ledger the statement is for, as the chart names it */
 const bkbAcctName = () => ((BANK_PAGE.accts || []).filter((item) => String(item.code) === String(BANK_PAGE.stmtAcct || BANK_PAGE.acct))[0] || {}).name || '';
-/** the books' and the bank's open lines up to the statement's last day; the other statements' lines are counted where they stand (bank-others-open.js), or left out when `alone` */
+/** the books' and the bank's open lines up to the statement's last day; the other statements' lines are counted where they stand (cap-bank-others-open.js), or left out when `alone` */
 function bankBrsSides(alone) {
   const upTo = String(BANK_PAGE.to || '').slice(0, 10), ledger = BANK_PAGE.m.unmatched_ledger || [], stmt = BANK_PAGE.m.unmatched_stmt || [];
   if (typeof bankOthers !== 'function') return { unmatched_ledger: ledger.filter((item) => String(item.date).slice(0, 10) <= upTo), unmatched_stmt: stmt };

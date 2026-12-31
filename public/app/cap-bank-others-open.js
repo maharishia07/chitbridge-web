@@ -1,4 +1,4 @@
-/* app/bank-others-open.js — WHAT THE ACCOUNT'S OTHER STATEMENTS EXPLAIN, for the one reconciliation of the statement on the page (the owner, 31 Dec 2026: "429.90 unexplained" where nothing was).
+/* app/cap-bank-others-open.js — WHAT THE ACCOUNT'S OTHER STATEMENTS EXPLAIN, for the one reconciliation of the statement on the page (the owner, 31 Dec 2026: "429.90 unexplained" where nothing was).
  * ID        BKS014
  * OWNS      bankOthersSides(ledger, stmt, others, upTo) (pure: what the ONE reconciliation is given) · bankOthers() (the other files, read once, then drawn again) · bankOthersHead(files) (the words of the one line that opens them)
  * CALLED BY cap-bank.js bankBrs · cap-bank-store.js (the sentence under Sign off)
@@ -9,7 +9,7 @@
  * RISK      money (the difference a sign-off is held on)
  */
 'use strict';
-const BANK_OTHERS = { key: '', files: [], elsewhere: new Set(), complete: false };
+const BANK_OTHERS = { key: '', files: [], elsewhere: new Set(), complete: false, said: '' };
 /** the books' lines still outstanding and the bank lines still to post, for one day: an entry made from another statement's line is not outstanding; each other statement is matched over what is left, and its open lines are still to post */
 function bankOthersSides(ledger, stmt, others, upTo) {
   const by = (line) => String(line.date).slice(0, 10) <= upTo;
@@ -58,15 +58,15 @@ async function bankOthersRead(file) {
     return null;
   }
 }
-/** the books' lines of the other statements' days that the page's own read does not hold; null when they cannot be read */
-async function bankOthersBooks(files) {
+/** the books' lines of the other statements' days that the page's own read does not hold; null when they cannot be read, and the page says so (`said`) */
+async function bankOthersBooks(files, key) {
   const from = files.map((file) => String(file.period_from).slice(0, 7) + '-01').sort()[0], to = String(BANK_PAGE.to || '').slice(0, 10);
   try {
     const reply = await bankSoLedger(BANK_PAGE.acct, { from, to }, from, to);
     const held = new Set((BANK_PAGE.ledger || []).map((item) => item.entry_id));
     return bankLedgerLines(reply).filter((item) => !held.has(item.entry_id));
   } catch (failure) {
-    bkQuiet('bank-others-books', failure);
+    if (BANK_OTHERS.key === key) BANK_OTHERS.said = cbRefusalSaid(failure, tx('The books figure for the statement dates could not be read. Open the Bank page again.'));
     return null;
   }
 }
@@ -74,7 +74,7 @@ async function bankOthersBooks(files) {
 async function bankOthersLoad(key, files) {
   const read = [];
   for (const file of files) read.push(await bankOthersRead(file));
-  const books = await bankOthersBooks(files);
+  const books = await bankOthersBooks(files, key);
   if (BANK_OTHERS.key !== key) return; /* another statement is on the page by now */
   Object.assign(BANK_OTHERS, { files: read.filter(Boolean), books: books || [], complete: read.every(Boolean) && !!books });
   bankBrs();
@@ -88,7 +88,7 @@ function bankOthers() {
   BANK_OTHERS.match = bankOthersMatch;
   const files = bankOthersFiles(), key = [BANK_PAGE.acct, typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : '', files.map((file) => [file.id, file.open_lines].join(':')).join(), Object.keys(pairing.posted || {}).length].join('|');
   if (key !== BANK_OTHERS.key) {
-    Object.assign(BANK_OTHERS, { key, files: [], books: [], complete: !files.length });
+    Object.assign(BANK_OTHERS, { key, files: [], books: [], complete: !files.length, said: '' });
     if (files.length) bankOthersLoad(key, files);
   }
   return BANK_OTHERS;
@@ -100,8 +100,9 @@ function bankOthersExplainAll(files) {
   const listed = new Set(files.map((file) => file.id));
   return BANK_OTHERS.files.every((file) => listed.has(file.id));
 }
-/** the words of the one line that opens the other statements: the figure that is on them, when nothing else is apart; else '' (the line then counts them) */
+/** the words of the one line that opens the other statements: the figure that is on them, when nothing else is apart; that they could not be read; else '' (the line then counts them) */
 function bankOthersHead(files) {
+  if (BANK_OTHERS.said) return BANK_OTHERS.said;
   if (!bankOthersExplainAll(files)) return '';
   const amount = bkbFig(BANK_PAGE.brsAlone.difference_minor, undefined); /* the engine's own difference without them */
   return txn('{amount} is on the other statement', '{amount} is on the {n} other statements', files.length, { amount, n: files.length });
