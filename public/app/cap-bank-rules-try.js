@@ -134,10 +134,13 @@ function bkwTryMarked(typed, found) {
 const bkwTryLoose = (typed, found) => found.some((part) => part.op !== 'is' && (/[\p{L}\p{N}]/u.test(typed.charAt(part.from - 1)) || /[\p{L}\p{N}]/u.test(typed.charAt(part.to))));
 /** said after the answer while the form holds changes that are not saved */
 const bkwTryUnsaved = () => (typeof bkpMoved === 'function' && bkpMoved() ? ' <span class="pe-note" data-testid="bkw-try-unsaved">' + esc(tx('with your changes, not saved yet')) + '</span>' : '');
+/** what an untouched copy says instead of a verdict; else nothing */
+function bkwTrySameHtml() {
+  const source = typeof bkrcpSame === 'function' && bkrcpSame();
+  return source ? '<p class="bkw-try-answer" data-testid="bkw-try-same">' + esc(txf('Still the same as your rule {name}. Change the name or the amount.', { name: CBBankReconMatch.ruleName(source) })) + '</p>' : '';
+}
 /** the answer for the person's own line (until one is typed, the rule's own words): the sentence, then why */
 function bkwTryOwnHtml(draft) {
-  const source = typeof bkrcpSame === 'function' && bkrcpSame();
-  if (source) return '<p class="bkw-try-answer" data-testid="bkw-try-same">' + esc(txf('Still the same as your rule {name}. Change the name or the amount.', { name: CBBankReconMatch.ruleName(source) })) + '</p>';
   const typedLine = bkwTryOwn(draft.side), line = typedLine || BKW_TRY.lines[0];
   const hint = typedLine ? '' : '<p class="pe-note" data-testid="bkw-try-type">' + esc(tx('Type a line as your bank writes it, and an amount.')) + '</p>';
   if (!line) return hint;
@@ -296,7 +299,7 @@ function bkwTryPaint() {
   const when = state.draft.when, asksRef = bkwTrySets(when).some((set) => (set.text || []).some((test) => test.field === 'reference'));
   document.getElementById('bkw_try_ref').hidden = !asksRef;
   document.getElementById('bkw_try_day').hidden = when.day_from == null && when.day_to == null;
-  bkwTryAgain(bkwTryOwnHtml(state.draft));
+  bkwTryAgain(bkwTrySameHtml() || bkwTryOwnHtml(state.draft));
 }
 /** an example pressed: its words and figure into the boxes, to change and see */
 function bkwTryLine(at) {
