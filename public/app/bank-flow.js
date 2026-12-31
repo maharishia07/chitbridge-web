@@ -267,7 +267,7 @@ function bflWarnMonths(data, account) {
 function bflSignedIn(data, account) {
   if (bflBlind()) return '';
   const id = bkstE(account.account_id), words = bkhSignedWarns(data, account) ? '<span data-testid="bank-home-signed-' + id + '">' + bkhE(bkhSignedWords(data, account)) + bkhReopenOf(account) + '</span> ' : '';
-  const all = words + bflWarnMonths(data, account).map((month) => bflPress('month', account, month, bkstE(bkhMonthLong(month)), 'bank-home-warn-' + id + '-' + month, 'bks-btn')).join('');
+  const all = words + bflWarnMonths(data, account).map((month) => bflPress('month', account, month, bkstE(txf('Look at {month}', { month: bkhMonthLong(month) })), 'bank-home-warn-' + id + '-' + month, 'bks-btn')).join('');
   return all && '<div class="pe-note bkh-signed bfl-signed" data-testid="bank-home-signed">' + all + '</div>';
 }
 const bflBlind = () => BFL_SIGHT.blind || BANK_HOME.blind; /* no sight of the books, as either read learnt it */
