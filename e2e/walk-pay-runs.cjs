@@ -66,7 +66,7 @@ W.run('pay-runs', async (w) => {
   await w.step('P2', 'the button opens the list with one read and the server figures', async () => {
     S.reads.length = 0; await list(); await shot('1138-list');
     const all = await txt('[data-testid="payruns-list"]');
-    return { ok: S.reads.length === 1 && /5,?955\.23/.test(all) && /2,?708\.00/.test(all) && /3,?255\.23/.test(all) && /3,?100\.00/.test(all), saw: JSON.stringify(S.reads) + ' · ' + all };
+    return { ok: S.reads.length === 1 && /5,?955\.23/.test(all) && /2,?700\.00/.test(all) && /3,?255\.23/.test(all) && /3,?100\.00/.test(all), saw: JSON.stringify(S.reads) + ' · ' + all };
   });
   await w.step('P3', 'an opened line: each person, the advance, the money without a name, the entry', async () => {
     await page.click('[data-testid="payrun-past-r8"]'); await page.waitForSelector('[data-testid="payruns-inside-r8"]', { timeout: 5000 }); await page.waitForTimeout(400); await shot('1138-opened');
