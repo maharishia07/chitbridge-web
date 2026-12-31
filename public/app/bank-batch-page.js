@@ -89,6 +89,10 @@ function bbatSays(row) {
   return [tx('You can go on working or close this window.'), bbatLeft(row)].filter(Boolean).join(' ');
 }
 
+/** may this sign-in start an upload? The server says it for a firm (may_start); a person who only looks may not */
+const bbatMayStart = () => !(typeof bkbReadOnly === 'function' && bkbReadOnly()) && BBAT_PAGE.data.may_start !== false;
+/** is a count still moving: an upload runs, or a paused one finishes the line in hand */
+const bbatMoving = () => !!BBAT_PAGE.data.running || BBAT_PAGE.data.rows.some((row) => row.busy);
 /** "Stop this upload": for a paused one, or one with lines waiting (not in the accepted drawing) */
 const bbatStop = (row) => ((row.state === 'paused' || (row.state === 'finished' && row.wait > 0)) && row.steer !== false && !(typeof bkbReadOnly === 'function' && bkbReadOnly()) ? '<button type="button" class="btn" data-cbsid="BKS056-B01" data-bbat="stop" data-id="' + esc(row.id) + '" data-testid="bbat-stop">' + esc(tx('Stop this upload')) + '</button>' : '');
 
@@ -148,7 +152,7 @@ const bbatListSpec = () => ({
   rows: bbatShown, id: (row) => String(row.id), rowTid: () => 'bbat-row',
   columns: bbatColumns, defaultCols: () => bbatColumns().map((column) => column.key), sorts: BBAT_SORTS, sortDefault: { key: 'started', dir: -1 },
   next: bbatBox,
-  empty: () => ({ title: BBAT_PAGE.data.counts.all ? tx('Nothing here.') : BBAT_PAGE.data.may_start === false ? tx('No upload yet.') : tx('No upload yet. Press New upload and choose a bank statement file.') })
+  empty: () => ({ title: BBAT_PAGE.data.counts.all ? tx('Nothing here.') : !bbatMayStart() ? tx('No upload yet.') : tx('No upload yet. Press New upload and choose a bank statement file.') })
 });
 /** the list stands once in the page; a later read only repaints it, so what is open and where it is scrolled stay */
 function bbatListPaint(host) {
@@ -168,7 +172,7 @@ function bbatListPaint(host) {
 function bbatDraw() {
   const body = BBAT_PAGE.body, data = BBAT_PAGE.data;
   const page = CBPageTop.draw(body, { id: 'bbat', find: { said: tx('Find a file or account'), value: BBAT_PAGE.find, typed: (value) => { BBAT_PAGE.find = value; bbatDraw(); } },
-    add: { words: tx('+ New upload'), testid: 'bbat-new', hidden: (typeof bkbReadOnly === 'function' && bkbReadOnly()) || data.may_start === false, press: () => bbatNew() } });
+    add: { words: tx('+ New upload'), testid: 'bbat-new', hidden: !bbatMayStart(), press: () => bbatNew() } });
   CBPageTop.figures(page.figures, BBAT_FIGS.map(([key, words, , count]) => ({ key, n: data.counts[count], words: tx(words) })), BBAT_PAGE.tab, (key) => { BBAT_PAGE.tab = key; bbatDraw(); });
   if (!page.list.dataset.bbat) {
     page.list.dataset.bbat = '1';
@@ -379,7 +383,7 @@ async function bbatRead() {
   }
   bbatPace(BBAT_PAGE.data.rows);
   bbatDraw();
-  if (BBAT_PAGE.data.running || BBAT_PAGE.data.rows.some((row) => row.busy)) BBAT_PAGE.timer = setTimeout( /* also while a paused one finishes the line in hand: its count is still moving */ () => { if (bbatHere() && body.isConnected) bbatRead(); }, 2000);
+  if (bbatMoving()) BBAT_PAGE.timer = setTimeout(() => { if (bbatHere() && body.isConnected) bbatRead(); }, 2000);
 }
 
 /* the line cut or back: said at once, not when the read in the air gives up */
