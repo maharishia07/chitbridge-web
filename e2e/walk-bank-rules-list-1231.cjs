@@ -77,7 +77,11 @@ const walk = async (w) => {
     await page.fill(COPY + ' [data-testid="bkw-value1"]', name);
     await page.locator(COPY + ' [data-testid="bkw-value1"]').press('Enter');
   };
-  const save = async () => { await page.click('[data-testid="bkrcp-save"]'); await page.waitForTimeout(2600); };
+  /* a slow server: wait until nothing more has been sent for a while (the new rule moves up after it is saved) */
+  const save = async () => {
+    await page.click('[data-testid="bkrcp-save"]');
+    for (let seen = -1, turn = 0; turn < 8 && seen !== S.sent.length; turn++) { seen = S.sent.length; await page.waitForTimeout(2600); }
+  };
   const saves = () => S.sent.filter((one) => one.act === 'save');
   const said = async () => tidy((await page.evaluate(() => (window.CBSAID || []).join(' | '))) + ' ' + (await page.locator('body').innerText()));
 
