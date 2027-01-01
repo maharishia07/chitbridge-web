@@ -65,6 +65,8 @@ const walk = async (w) => {
   });
   await w.step('G3', 'a mistyped e-mail, then Change the e-mail: what was typed is still there and the same User ID is accepted', async () => {
     await fill(mail('typo'), userId);
+    const stale = await page.locator(id('reg-screen') + ' .cbf-e').count();
+    if (stale) console.log('stale faults under filled boxes: ' + stale);
     await shot('1-filled');
     await press(); await page.waitForSelector(id('reg-otp'), { timeout: 30000 });
     await page.click(id('reg-back'));
