@@ -15,6 +15,7 @@
 .paysum-t tfoot td{font-weight:700;border-top:2px solid var(--line,#e2dccb);border-bottom:0}
 /* the People bar: the count on the left, the pay buttons together, Add a person (the main action) at the right */
 #emp_bar{justify-content:flex-start}#emp_bar .emp-count{margin-inline-end:auto}#emp_bar .emp-add{order:1}#emp_bar .emp-add.emp-main{order:2;margin-inline-start:14px}#emp_bar [data-testid=emp-payroll]{order:3}
+#emp_bar #emp_add:not([disabled]){background:var(--accent,#1f5f5b);border-color:var(--accent,#1f5f5b);color:var(--on-accent,#fff)}
 /* a phone: one card per person, each figure under its column's name, so take home is never cut off */
 @media(max-width:700px){.paysum-t,.paysum-t tbody,.paysum-t tfoot{display:block}.paysum-t thead{display:none}.paysum-t tr{display:block;border:1px solid var(--line,#e2dccb);border-radius:10px;padding:8px 10px;margin-bottom:8px}.paysum-t tbody td,.paysum-t tfoot td{display:flex;justify-content:space-between;gap:10px;border:0;padding:1px 0}.paysum-t td:empty{display:none}.paysum-t td:first-child{font-weight:700}.paysum-t td[data-lab]::before{content:attr(data-lab);color:var(--muted,#6b6455);font-weight:400}}
 /* the past pay runs stand in the sheet until the Payroll page: six columns need the width */
