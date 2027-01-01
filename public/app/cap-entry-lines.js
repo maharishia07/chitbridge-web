@@ -1,5 +1,5 @@
 /* app/cap-entry-lines.js — ＋ ENTRY, the JOURNAL LINES capability: the journal's own lines (the accountant's door): ledger · Debit · Credit, add and remove a line. Split out of cap-entry.js, code moved verbatim; the server says whether the lines balance, nothing is added up here.
- * OWNS      enLinesHTML (Account · Debit · Credit, and by how much one side is short) · enSideBox · enShortText · enLine · enLineAdd · enLineDel · enBankNew (a bank account added from the entry)
+ * OWNS      enLinesHTML (Account · Debit · Credit, and by how much one side is short) · enSideBox · enSidesDiffer · enShortText · enLine · enLineAdd · enLineDel · enBankNew (a bank account added from the entry)
  * CALLED BY public/accounts.html and public/finance.html (script tag, before cap-entry.js); cap-entry.js (enFormHTML, the journal step) calls it at run time; its functions are global
  * FLOW      the Journal step → enLinesHTML → enLine / enLineAdd / enLineDel (ENTRY_SHEET.lines) → enPaint (cap-entry.js) → the server's preview says whether it balances
  * CARD      16-finance/cb-finance
@@ -74,7 +74,13 @@ function enTotalText(side) {
   var total = enSideMinor(side, bkCur());
   return Number.isSafeInteger(total) ? bkMoney(total, bkCur()) : '';
 }
-/** how much one side is short of the other, from what is typed; '' when they agree or a box cannot be read. The server's preview still decides whether it balances. */
+/** the two sides as typed do not agree (false when they do, or when a box cannot be read) */
+function enSidesDiffer() {
+  if (typeof CBUiMoney === 'undefined') return false;
+  var debit = enSideMinor('dr', bkCur()), credit = enSideMinor('cr', bkCur());
+  return Number.isSafeInteger(debit) && Number.isSafeInteger(credit) && debit !== credit; /* sum-ok: two whole totals, same or not */
+}
+/** how much one side is short of the other, or that they are equal; '' when nothing is typed or a box cannot be read. The server's preview still decides whether it balances. */
 function enShortText() {
   if (typeof CBUiMoney === 'undefined') return '';
   var currency = bkCur();
