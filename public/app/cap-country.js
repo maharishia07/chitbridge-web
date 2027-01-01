@@ -1062,17 +1062,17 @@ var CBCountry = {
 };
 /** W24: the same save as the button, awaited by CBUnsaved (resolve on the outcome, reject on a refusal) */
 function csuSaveThen(ok, no) {
-  var e = CSU.edit;
-  if (!e) return ok();
+  var edit = CSU.edit;
+  if (!edit) return ok();
   /* SET-86: the save from a page leave asks the same question first; a No keeps the page as it is */
-  csuSaveAsked(e)
+  csuSaveAsked(edit)
     .then(function (yes) {
       if (!yes) throw new Error('Not saved — the tax answer was left as it is.');
-      return api('countrySetupSave', { body: csuSaveBody(e, csuDeregisters(e)) });
+      return api('countrySetupSave', { body: csuSaveBody(edit, csuDeregisters(edit)) });
     })
     .then(function (reply) {
       CSU.p = reply || CSU.p;
-      return csuSaveBeside(e);
+      return csuSaveBeside(edit);
     })
     .then(function () {
       CSU.touched = false;

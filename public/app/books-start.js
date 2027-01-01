@@ -41,7 +41,7 @@ var CBBooksStart = (function () {
     chosenDay = again.day || '';
     chosenBad = again.bad || '';
     if ((again.day || again.bad) && typeof setTimeout === 'function') setTimeout(function () { putBack(again); }, 0); /* after the box has its face */
-    return ui.field(Object.assign({ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on', testid: 'ledger-start-date', onInput: keepDay, onChange: function (day) { keepDay(day); }, error: again.error || '' }, startLimits()));
+    return ui.field(Object.assign({ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on', testid: 'ledger-start-date', onInput: keepDay, onChange: function (picked) { keepDay(picked); }, error: again.error || '' }, startLimits()));
   }
   /** the dated box and its one-line note, in the switch-on dialog (the shared date field: the shop's own date order) */
   function startFieldHTML(held) {
