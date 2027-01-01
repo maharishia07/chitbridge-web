@@ -86,7 +86,7 @@ function cmpSnap() {
 function cmpPickHTML(snaps) {
   if (!snaps.length) return '';
   return (
-    '<select data-cbsid="BKS007-S01" class="inp" data-testid="cmp-pick" aria-label="' + esc(tx('Snapshot')) + '" onchange="cmpPick(this.value)" style="min-width:0;max-width:100%">' +
+    '<select data-cbsid="BKS007-S01" class="inp" data-testid="cmp-pick" aria-label="' + esc(tx('Trial balance')) + '" onchange="cmpPick(this.value)" style="min-width:0;max-width:100%">' +
     snaps.map(function (item) { return '<option value="' + esc(item.snapshot_id) + '"' + (item.snapshot_id === CMP.id ? ' selected' : '') + '>' + esc(item.label + ' · ' + item.period_to) + '</option>'; }).join('') +
     '</select>'
   );
@@ -136,10 +136,10 @@ function cmpPick(id) {
 }
 /** reads one snapshot's compare and paints it; a refusal (403 COST_BLIND …) is painted by the one error card */
 function cmpRead(id) {
-  var g = ++CMP.gen;
+  var asked = ++CMP.gen;
   api('booksCompareRead', { params: { id: id } }).then(
     function (reply) {
-      if (g !== CMP.gen) return;
+      if (asked !== CMP.gen) return;
       CMP.r = reply || {};
       var have = CMP_ORDER.filter(function (item) {
         return CMP.r.parts && CMP.r.parts[item];
@@ -148,7 +148,7 @@ function cmpRead(id) {
       cmpPaintCompare();
     },
     function (e) {
-      if (g !== CMP.gen) return;
+      if (asked !== CMP.gen) return;
       var node = document.getElementById('cmp_main');
       if (node) node.innerHTML = cmpFailCard(e, bkWhy(e, tx('Could not be read')));
     }
@@ -642,7 +642,7 @@ function cmpLoadGuard(k) {
   var L = CMP.ld;
   if (!L) return null;
   if (k === 'file') {
-    if (!L.add && !String(L.label).trim()) return tx('Give the snapshot a name');
+    if (!L.add && !String(L.label).trim()) return tx('Give the trial balance a name');
     if (!L.add && !L.to) return tx('Pick the last day of their period');
     if (!L.csv && !L.xlsx && !L.xml) return tx('Pick the file first');
     return null;
