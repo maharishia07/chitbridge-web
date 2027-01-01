@@ -15,6 +15,10 @@ function payBandAsk(form) {
   var repeat = payOpenWarnings().some(function (item) { return item.code === 'same_again'; }); /* W2-44: "again" only when the same money was already recorded */
   if (repeat) return form.kind === 'supplier' ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?';
   return form.kind === 'supplier' ? 'Pay {amt} and keep the extra as an advance?' : 'Receive {amt} and keep the extra as an advance?';
+
+/** the one sentence about how far back the books look for the same money (api lib/books.js: a receipt recorded in the last 24 hours and dated the shop's today); the Receive form and the Bank's keep-on-account line both say it */
+function bkPayWindowWords() {
+  return tx('We warn you if the same amount was already recorded today. Older ones are not checked.');
 }
 var CBPayInto = (function () {
   var accounts = [], usual = '', drawnFor = '', unread = false;
