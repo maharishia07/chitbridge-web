@@ -863,6 +863,15 @@ function csuAssumedHTML(e, answer) {
     '</button></div>'
   );
 }
+/** beside Save after a save: "Saved" or what is still to answer, and the way on only when nothing is left */
+function csuSavedHTML() {
+  return (
+    ' <span data-testid="cs-saved" role="status" style="color:var(--ok-2,#1d7a3a);font-weight:600;margin-inline-start:8px">' +
+      esc(csuLeftWords() || tx('Saved ✓')) +
+      '</span>' +
+      (CSU.host && !csuLeftWords() ? ' <a class="act" data-testid="cs-next" href="/">' + esc(tx('Next step ›')) + '</a>' : '') /* the way on: Home's Start here (home2-first.js) ticks this step and marks the next */
+  );
+}
 /** the step's body once read: the rows, the pack's refusal or the read failure if any, the one action, the rule, the links */
 function csuBodyHTML(edit, answer) {
   var fixed = csuConstituted(),
@@ -879,12 +888,7 @@ function csuBodyHTML(edit, answer) {
       esc(first ? tx('Save & continue') : tx('Save')) +
       (first ? ' <span class=arw>→</span>' : '') +
       '</button>' +
-      (CSU.saved
-        ? ' <span data-testid="cs-saved" role="status" style="color:var(--ok-2,#1d7a3a);font-weight:600;margin-inline-start:8px">' +
-          esc(csuLeftWords() || tx('Saved ✓')) +
-          '</span>' +
-          (CSU.host && !csuLeftWords() ? ' <a class="act" data-testid="cs-next" href="/">' + esc(tx('Next step ›')) + '</a>' : '') /* the way on: Home's Start here (home2-first.js) ticks this step and marks the next */
-        : '');
+      (CSU.saved ? csuSavedHTML() : '');
   return (
     '<div class="body">' +
     csuAssumedHTML(edit, answer) +
@@ -1060,40 +1064,19 @@ var CBCountry = {
     renderCountrySetup();
   }
 };
-/** SET-86: resolves true when there is nothing to ask, or the owner confirms stopping the tax; false on No or when this page has no dialog (then nothing is sent) */
-function csuSaveAsked(e) {
-  if (!csuDeregisters(e)) return Promise.resolve(true);
-  return new Promise(function (resolve) {
-    var dialog = typeof confirmAsk === 'function' ? confirmAsk : typeof CBConfirm === 'function' ? CBConfirm : null;
-    var words = csuDeregisterConfirm();
-    if (!dialog) return resolve(false);
-    dialog(
-      words.title,
-      words.body,
-      words.yes,
-      function () {
-        resolve(true);
-      },
-      words.danger,
-      function () {
-        resolve(false);
-      }
-    );
-  });
-}
 /** W24: the same save as the button, awaited by CBUnsaved (resolve on the outcome, reject on a refusal) */
 function csuSaveThen(ok, no) {
-  var e = CSU.edit;
-  if (!e) return ok();
+  var edit = CSU.edit;
+  if (!edit) return ok();
   /* SET-86: the save from a page leave asks the same question first; a No keeps the page as it is */
-  csuSaveAsked(e)
+  csuSaveAsked(edit)
     .then(function (yes) {
       if (!yes) throw new Error('Not saved — the tax answer was left as it is.');
-      return api('countrySetupSave', { body: csuSaveBody(e, csuDeregisters(e)) });
+      return api('countrySetupSave', { body: csuSaveBody(edit, csuDeregisters(edit)) });
     })
     .then(function (reply) {
       CSU.p = reply || CSU.p;
-      return csuSaveBeside(e);
+      return csuSaveBeside(edit);
     })
     .then(function () {
       CSU.touched = false;

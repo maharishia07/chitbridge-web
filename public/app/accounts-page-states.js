@@ -144,7 +144,7 @@ function stepsHTML(serverSentence, items) {
     `<a class="act" data-testid="acc-country-setup" href="/settings.html#/country">${tx('Open Country setup')}</a></li>` +
     `<li class="acc-step" data-testid="acc-step-switch" data-done="0"><div class="acc-head"><b>${tx('Switch on your books')}</b><span class="acc-state">${tx('Waiting')}</span></div>` +
     `<p id="acc-switch-why" data-testid="acc-switch-why">${tx('Finish Country setup first.')}</p>${switchButtonHTML(true)}</li></ol>` +
-    (serverSentence && !rows.every((item) => String(serverSentence).toLowerCase().includes(String(item.label).toLowerCase())) ? `<p data-testid="acc-country-why">${esc(serverSentence)}</p>` : '') /* a sentence that only names the rows above is not said again */
+    (serverSentence ? `<p data-testid="acc-country-why">${esc(serverSentence)}</p>` : '')
   );
 }
 /* the Ledger is off: ONE card. The owner switches it on here (CBLedger — the same words, confirm and call as Settings and the

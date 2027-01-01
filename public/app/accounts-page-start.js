@@ -113,7 +113,8 @@ async function ledgerProfile(acting) {
 /** is the country setup still to do? the switch's own refusal outranks the setup's done mark (sign-up stamps done while tax registration is unanswered); an unread answer stays quiet */
 function setupPendingNow(answer, listed, refusal) {
   if (refusal || listed) return true;
-  return !!answer && (answer.done === false || !!(answer.missing && answer.missing.length)); /* the server's own list of what the switch still needs */
+  if (answer && answer.missing && answer.missing.length) return true; /* the server's own list of what the switch still needs */
+  return !!answer && answer.done === false;
 }
 async function offCardChecked(refusedItems, pressed, refusal) {
   const answer = await countryRead();

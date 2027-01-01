@@ -20,24 +20,36 @@ var CBBooksStart = (function () {
     return typeof bkFyFrom === 'function' && typeof bkToday === 'function' ? { min: bkFyFrom(), max: bkToday() } : {};
   }
   /** ⚠️ ACC-512: both confirm dialogs REMOVE themselves before they call back, so the box cannot be read in the callback (getElementById is null: the body went out as {}). The box is read while it is alive: every input and change keeps the day, a whole ISO day or nothing. */
+  var unreadIn = function (box) {
+    return typeof ui !== 'undefined' && ui.field.dateUnread ? ui.field.dateUnread(box) : '';
+  };
   function keepDay(day, box) {
     chosenDay = /^\d{4}-\d\d-\d\d$/.test(String(day || '')) ? String(day) : '';
-    if (box) chosenBad = typeof ui !== 'undefined' && ui.field.dateUnread ? ui.field.dateUnread(box) : ''; /* typed and not a day: never sent as "empty = today" */
+    if (box) chosenBad = unreadIn(box); /* typed and not a day: never sent as "empty = today". Read as it is typed: on leaving, the box puts its last day back */
   }
   /** the one "Books start on" date box (the switch-on dialog and the Change dialog draw this same field); opening it forgets any earlier day */
-  function startBoxHTML(held) {
-    var again = held || {};
+  var putBack = function (again) {
+    var box = document.getElementById(BOX_ID);
+    if (!box) return;
+    if (again.bad) ui.field.dateRetype(box, again.bad);
+    else box.value = again.day;
+  };
+  var heldBack = null; /* a refused day, handed to the next box drawn */
+  function startBoxHTML() {
+    var again = heldBack || {};
+    heldBack = null;
     chosenDay = again.day || '';
     chosenBad = again.bad || '';
-    if (again.bad && typeof setTimeout === 'function') setTimeout(function () { ui.field.dateRetype(document.getElementById(BOX_ID), again.bad); }, 0); /* after the box has its face */
-    return ui.field(Object.assign({ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on', testid: 'ledger-start-date', onInput: keepDay, onChange: keepDay, value: again.day || '', error: again.error || '' }, startLimits()));
+    if ((again.day || again.bad) && typeof setTimeout === 'function') setTimeout(function () { putBack(again); }, 0); /* after the box has its face */
+    return ui.field(Object.assign({ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on', testid: 'ledger-start-date', onInput: keepDay, onChange: function (picked) { keepDay(picked); }, error: again.error || '' }, startLimits()));
   }
   /** the dated box and its one-line note, in the switch-on dialog (the shared date field: the shop's own date order) */
   function startFieldHTML(held) {
+    heldBack = held || null;
     if (typeof ui === 'undefined' || !ui.field) return '';
     return (
       '<div style="margin-top:10px">' +
-      startBoxHTML(held) +
+      startBoxHTML() +
       '<div style="font-size:var(--fs-1);color:var(--muted)">' +
       esc(tx('Leave it empty to start today, or pick an earlier day this financial year to bring in trading you already did. Bills your till recorded from that day come in; do not key them again. A past year from Xero or QuickBooks: use Move in, under Setup.')) +
       '</div></div>'
@@ -46,7 +58,10 @@ var CBBooksStart = (function () {
   /** the day in the dialog (blank = today): the box if it is still on the page, else the day kept while it was (keepDay) */
   function rememberChosenDay() {
     var box = document.getElementById(BOX_ID);
-    if (box) keepDay(box.value ? String(box.value).slice(0, 10) : '', box);
+    if (box) {
+      keepDay(box.value ? String(box.value).slice(0, 10) : '');
+      chosenBad = unreadIn(box) || chosenBad; /* the leave before the press has already tidied the box: what was typed into it still counts */
+    }
     return { day: chosenDay, bad: chosenBad };
   }
   /** the day kept by remember(), read once by the call */
