@@ -27,5 +27,6 @@ ok('W4-06 an empty column is not drawn (Year end and Held by), and the strip say
   assert.ok(pr.includes("return key !== 'yend'") && pr.includes('r.holders.length'));
   assert.ok(band.includes("listed > total"));
 });
-ok('W4-15 inside a client the area switcher is not drawn', () => { const sh = read('public/app/shell.js'); assert.ok(sh.includes('.cbsh-is-working .cbsh-sw{display:none}') && sh.includes("classList.toggle('cbsh-is-working'")); });
+/* the chip's painter moved to client-badge.js (2c48f19f6); the style stays in the shell, and every page that draws the client chip loads the painter */
+ok('W4-15 inside a client the area switcher is not drawn', () => { assert.ok(read('public/app/shell.js').includes('.cbsh-is-working .cbsh-sw{display:none}') && read('public/app/client-badge.js').includes("classList.toggle('cbsh-is-working'")); ['accounts', 'network'].forEach((page) => assert.ok(read('public/' + page + '.html').includes('app/client-badge.js'), page)); });
 console.log('\n' + n + ' checks');
