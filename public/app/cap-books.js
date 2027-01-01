@@ -1703,6 +1703,8 @@ function payBalanceFromAnswer(pid, reply) {
 function payCrmRepaint(pid) {
   try {
     if (pid && typeof crmLedgerRepaint === 'function') crmLedgerRepaint(pid);
+    /* W2-43: the record is read again, so the money just recorded stands in its history without a reload */
+    if (pid && typeof crmAfterEdit === 'function' && typeof CRM !== 'undefined' && CRM.route && CRM.route.view === 'party') crmAfterEdit('pay', pid);
   } catch (failure) {
     bkQuiet('pay-crm-repaint', failure);
   }
