@@ -112,7 +112,8 @@ const walk = async (w) => {
     await page.waitForSelector('[data-testid="reg-gov-country"]', { timeout: 20000 });
     return { page, ctx, calls, email };
   };
-  const txt = (page, sel) => page.locator(sel).first().innerText().then((s) => s.replace(/\s+/g, ' ').trim()).catch(() => '');
+  /* the screen is painted before it is read: an element that is not there is '' at once, never a 30 s wait for it (cases waited that for the browser line they expect to be absent) */
+  const txt = async (page, sel) => (await page.locator(sel).count()) ? page.locator(sel).first().innerText().then((s) => s.replace(/\s+/g, ' ').trim()).catch(() => '') : '';
   /** tick the ONE reg-agree, Finish → Home; returns the body of the call that makes the shop (register/finish, which took this over from verify) */
   const accept = async (o) => {
     await o.page.check('[data-testid="reg-agree"]');
