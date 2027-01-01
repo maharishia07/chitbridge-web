@@ -36,6 +36,7 @@ function bkPairCard(twin, rows, currency) {
     (row ? line('Printed number', esc(row.bill_no || '')) + line('Date', esc(bkDate(row.date))) + line('Amount', esc(bkMoney(row.amount_minor, currency))) : '') +
     line('Entry', esc(twin.entry_no || '')) + line('Evidence', esc(tx(twin.paper ? 'Paper held' : 'No paper'))) + '</div>';
 }
+/** the opened pair: a card a bill, then the two answers */
 function bkPairHTML(key) {
   var held = BK_TWINS[key], rows = (held.pbState.ans && held.pbState.ans.bills) || [], twins = held.row.duplicate.twins;
   var mine = twins.filter(function (twin) { return twin.ref === held.row.ref; })[0] || twins[0];
@@ -54,6 +55,7 @@ function bkTwinReread(held) {
   held.pbState.ans = held.pbState.ans && Object.assign({}, held.pbState.ans, { stale: true });
   bkPbRead(held.pid);
 }
+/** reverse this bill through the one Reverse of the books */
 function bkTwinReverse(button) {
   var held = BK_TWINS[button.getAttribute('data-twin')];
   if (!held) return;
