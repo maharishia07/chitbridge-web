@@ -105,7 +105,7 @@ function bnoAllHtml() {
   const all = bnoFilled();
   if (all.length < 2 || bnoTicked().length) return bnoTicked().length ? '' : bnoLookWords(bnoRuleFilled());
   const sums = bulkSums(all), said = [sums.total ? txf('money out {b}', { b: bnoMoney(sums.total) }) : '', sums.in ? txf('money in {a}', { a: bnoMoney(sums.in) }) : ''].filter(Boolean).join(' · ');
-  return '<div class="bno-ticked"><button type="button" data-cbsid="CMP005" class="btn" data-bno-all data-testid="bno-all"' + (bkshNow().posting || bnoHold() ? ' disabled' : '') + '>' + bkbE(txf('Post all {n} filled lines', { n: all.length }) + ' · ' + said) + '</button>' + bnoLookWords(bnoRuleFilled()) + '</div>';
+  return '<div class="bno-ticked"><button type="button" data-cbsid="CMP005" class="btn" data-bno-all data-testid="bno-all"' + (bkshNow().posting || bnoHold() ? ' disabled' : '') + '>' + bkbE(bnoAllWords(all.length) + ' · ' + said) + '</button>' + bnoLookWords(bnoRuleFilled()) + '</div>';
 }
 /** said on a line where the statement's own balance does not follow: it posts on its own press only */
 function bnoBreakHtml(item) {

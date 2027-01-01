@@ -61,7 +61,10 @@ function stand(options) {
     const done = await (options.post || ((sent) => ({ tried: sent.length, added: sent.length, failed: 0 })))(keys, results);
     return done;
   };
+  context.bankOthers = () => ({ complete: false, done: false, files: [] }); /* one statement: no other is read, so bank-one-all.js adds no line */
+  context.bankOthersFiles = () => [];
   vm.createContext(context);
+  vm.runInContext(file('bank-one-all.js'), context, { filename: 'bank-one-all.js' });
   vm.runInContext(file('bank-one.js'), context, { filename: 'bank-one.js' });
   vm.runInContext(file('bank-one-line.js'), context, { filename: 'bank-one-line.js' });
   vm.runInContext(file('bank-one-press.js'), context, { filename: 'bank-one-press.js' });

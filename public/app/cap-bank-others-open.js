@@ -9,7 +9,7 @@
  * RISK      money (the difference a sign-off is held on)
  */
 'use strict';
-const BANK_OTHERS = { key: '', files: [], elsewhere: new Set(), complete: false, said: '' };
+const BANK_OTHERS = { lines: {}, key: '', files: [], elsewhere: new Set(), complete: false, said: '' };
 /** the books' lines still outstanding and the bank lines still to post, for one day: an entry made from another statement's line is not outstanding; each other statement is matched over what is left, and its open lines are still to post */
 function bankOthersSides(ledger, stmt, others, upTo) {
   const by = (line) => String(line.date).slice(0, 10) <= upTo;
@@ -19,7 +19,7 @@ function bankOthersSides(ledger, stmt, others, upTo) {
   const open = new Map(); /* each line once, however many files hold it */
   (others.complete ? others.files : []).forEach((file) => {
     const said = others.match(file, pool);
-    said.open.forEach((line) => open.set(line.ref_key, line));
+    said.open.forEach((line) => { if (!open.has(line.ref_key)) open.set(line.ref_key, Object.assign(line, { file_id: file.id })); }); /* the first statement that holds it */
     pool = said.left;
   });
   const free = new Set(pool.map((item) => item.id));
@@ -44,15 +44,17 @@ function bankOthersFiles() {
   if (!account || !data) return [];
   const shown = typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : '', parsed = BANK_PAGE.parsed, period = bkstPeriod(parsed) || {};
   const own = (file) => file.id === shown || (file.period_from === period.from && file.period_to === period.to && file.closing_minor === parsed.closing_minor); /* sum-ok: is this the same file: two carried figures compared, nothing shown */
-  return bkhKept(data).filter((file) => file.account_id === account.account_id && !own(file) && file.open_lines !== 0);
+  return bkhKept(data).filter((file) => file.account_id === account.account_id && !own(file) && (file.open_lines !== 0 || BANK_OTHERS.files.some((one) => one.id === file.id))); /* a count kept from this read does not read again */
 }
 /** one file's lines, by the one reader and the one pairing; null when it cannot be read */
 async function bankOthersRead(file) {
+  const held = BANK_PAGE.acct + '|' + file.id; /* a kept file's text never changes: read once, paired afresh */
+  if (BANK_OTHERS.lines[held]) return { id: file.id, lines: BANK_OTHERS.lines[held], pairing: bkshPairing(BANK_OTHERS.lines[held]) };
   try {
     const res = await bkstFetchFile(file.id, 'read');
     if (!res.ok) return null;
     const read = CBBankPreviewCheck.parse(CBBankRecon, await res.text(), { format: 'auto', preset: blPresetFor(BANK_PAGE, BKST.data, BANK_PAGE.acct), mapping: blMappingFor(BANK_PAGE, BKST.data, BANK_PAGE.acct), country: bkbCountry() });
-    return read && read.ok ? { id: file.id, lines: read.lines, pairing: bkshPairing(read.lines) } : null;
+    return read && read.ok ? { id: file.id, lines: (BANK_OTHERS.lines[held] = read.lines), pairing: bkshPairing(read.lines) } : null;
   } catch (failure) {
     bkQuiet('bank-others', failure);
     return null;
@@ -76,7 +78,7 @@ async function bankOthersLoad(key, files) {
   for (const file of files) read.push(await bankOthersRead(file));
   const books = await bankOthersBooks(files, key);
   if (BANK_OTHERS.key !== key) return; /* another statement is on the page by now */
-  Object.assign(BANK_OTHERS, { files: read.filter(Boolean), books: books || [], complete: read.every(Boolean) && !!books });
+  Object.assign(BANK_OTHERS, { files: read.filter(Boolean), books: books || [], complete: read.every(Boolean) && !!books, done: true });
   bankBrs();
   bankPaint();
   if (typeof bnoAgain === 'function') bnoAgain(); /* the one-screen page is told too: after a post this read lands after its last paint */
@@ -87,9 +89,9 @@ function bankOthers() {
   const pairing = bkshPairing(BANK_PAGE.parsed.lines);
   BANK_OTHERS.elsewhere = bankOthersElsewhere(pairing);
   BANK_OTHERS.match = bankOthersMatch;
-  const files = bankOthersFiles(), key = [BANK_PAGE.acct, typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : '', files.map((file) => [file.id, file.open_lines].join(':')).join(), Object.keys(pairing.posted || {}).length].join('|');
+  const files = bankOthersFiles(), key = [BANK_PAGE.acct, typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : '', files.map((file) => file.id).join(), Object.keys(pairing.posted || {}).length].join('|');
   if (key !== BANK_OTHERS.key) {
-    Object.assign(BANK_OTHERS, { key, files: [], books: [], complete: !files.length, said: '' });
+    Object.assign(BANK_OTHERS, { key, files: [], books: [], complete: !files.length, done: false, said: '' });
     if (files.length) bankOthersLoad(key, files);
   }
   return BANK_OTHERS;

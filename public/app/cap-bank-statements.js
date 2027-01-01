@@ -386,16 +386,17 @@ function bkstFileRead(files, accountId, to) {
   return ofAccount.filter((one) => BANK_PAGE.fileId && one.id === BANK_PAGE.fileId)[0] || (ending.length === 1 ? ending[0] : null); /* FIN-218: the file read, by its id (a quarter and its last month end the same day); with two such and no id, none is written */
 }
 /**
- * FW4-04: the Bank page counted the lines of the kept file it read that still need an answer; the SERVER keeps it, so the hub's next step reads the same on every device and every paint (bank-hub-card.js bhcServerOpen).
- * Sent only when the box carries the key (open_lines present on its files: the migration is run), when the count changed, and for a seat that may write; a failure is noted, never shown (the next count sends it again).
+ * FW4-04: the Bank page counted the lines of the kept file it read that still need an answer; the SERVER keeps it, so the hub's next step reads the same on every device and every paint (bank-hub-card.js bhcServerOpen). Sent only when the box carries the key (open_lines present on its files: the migration is run), when the count changed, and for a seat that may write; a failure is noted, never shown (the next count sends it again).
  */
 async function bkstKeepCount(code, to, open) {
   const data = BKST.data, account = data && data.accounts.filter((one) => String(one.code) === String(code))[0];
   if (!account || typeof bkbMayAct !== 'function' || !bkbMayAct() || !Number.isInteger(open)) return;
   const file = bkstFileRead((typeof bkhKept === 'function' ? bkhKept(data) : data.files), account.account_id, to);
-  if (!file || [undefined, open].includes(file.open_lines)) return;
-  const before = file.open_lines;
-  file.open_lines = open; /* the same paint reads it */
+  if (file) await bkstKeepCountOf(file, open); }
+/** that count for a file already in hand; `again` sends a count that reads the same (the server may hold it as behind the books) */
+async function bkstKeepCountOf(file, open, again) {
+  if (file.open_lines === undefined || (!again && file.open_lines === open)) return;
+  const before = file.open_lines; file.open_lines = open; /* the same paint reads it */
   try {
     await api('booksStmtCount', { params: { id: file.id }, body: { open_lines: open } });
   } catch (failure) {
@@ -403,7 +404,6 @@ async function bkstKeepCount(code, to, open) {
     toast(cbRefusalSaid(failure, tx('The count of lines to answer was not saved; the page will count again.')));
   }
 }
-
 /** a 403 whose body says COST_BLIND (the file read has no api() wrapper, so the body is read here) */
 const bkstBlind = (res) => res.clone().json().then((j) => bksCostBlind({ status: res.status, data: j }), () => false);
 /** Read: the kept text goes to the page's ONE reader (bankTake), for the account it was kept against; nothing is parsed or hashed here */

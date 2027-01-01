@@ -279,6 +279,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-lines.js` | — | bank-lines.js — THE LINES of a bank statement: ONE row control, shared by the no-login demo, the owner's Bank page, the Add sheet and the adviser's se |
 | `bank-lock.js` | — | bank-lock.js — A STATEMENT LINE IN A LOCKED MONTH: say it before any work, and offer the two ways out (W15-85) |
 | `bank-near-rule.js` | — | a line over a rule's "up to": which rule would have taken it, so the line is filled in and waits for a person's yes. It never posts |
+| `bank-one-all.js` | — | "To post" holds every open line of the account, from all its statements, as one list; each statement's count is kept from that list; a line of another statement opens with the page standing still |
 | `bank-one-asked.js` | — | what the statement itself asks, above the lines of the one-screen Bank page: the earlier month still open, the statement check's questions, the openin |
 | `bank-one-choices.js` | — | what the open line of the one-screen Bank page can settle: open invoices, people and businesses, keep on account, the open bill the books ask about (l |
 | `bank-one-line.js` | — | the open line of the one-screen Bank page: ledger, tax, the entry it makes (debit and credit) and Post. One row only; more rows come when the server t |
