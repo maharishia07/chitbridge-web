@@ -77,6 +77,7 @@ async function sellerUpiId() {
     try {
       const reply = await api('profileGet');
       UI._party = (reply && reply.invoice_party) || {};
+      UI._vaultBankElsewhere = !!(reply && reply.bank_elsewhere);
       upiId = UI._party.upi_id;
     } catch (failure) {
       console.warn('CHIT-PAY-QR-01 the UPI id could not be read; the sheet says none is on record', (failure && failure.message) || failure);
@@ -111,12 +112,18 @@ function upiQrImage(link) {
     return '';
   }
 }
+/** where the UPI id is added: Bank settings once the server says it is on, else the vault card on the Account page */
+function upiWhereWords() {
+  return UI._vaultBankElsewhere
+    ? tx('Add your UPI id to a bank account in CB Books: Bank, then Bank settings. Or let the connector copy it from your system.')
+    : tx('Add your UPI id in CB Settings, Account, Trade documents vault: a Bank section, detail upi_id. Or let the connector copy it from your system.');
+}
 /** the QR for a walk-in customer: the seller's own UPI id (the profile map / Business identity row upi_id) */
 async function chitShowQr(id, amount) {
   const upiId = await sellerUpiId();
   if (!upiId) {
     modal(
-      `<div class="mhd"><div class="t">${esc(tx('No UPI id on record'))}</div></div><div class="mbody">${esc(tx('Add your UPI id under Settings › Documents › Business identity (tag upi_id), or let the connector copy it from your system.'))}</div><div class="mfoot"><button data-cbsid="CMP005" onclick="closeModal()">${esc(tx('Close'))}</button></div>`, false, { pop: 'POP203' }
+      `<div class="mhd"><div class="t">${esc(tx('No UPI id on record'))}</div></div><div class="mbody">${esc(upiWhereWords())}</div><div class="mfoot"><button data-cbsid="CMP005" onclick="closeModal()">${esc(tx('Close'))}</button></div>`, false, { pop: 'POP203' }
     );
     return;
   }

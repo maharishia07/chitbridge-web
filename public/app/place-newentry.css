@@ -5,3 +5,7 @@
   .enx { grid-template-columns: 1fr 1fr; align-items: start; }
   .enx:has(.en-sides) { grid-template-columns: minmax(0, 1fr); } /* journal lines need the width: the answer stands under their totals */
 }
+/* the dropdown of kinds on the sheet's title line: the sheet's own title rules (span stretches, button bare) do not reach into it */
+#entrysheet .en-top .enx-kind { font-weight: 400; }
+#entrysheet .en-top .enx-kind span { flex: 0 0 auto; }
+#entrysheet .en-top .enx-kind .cbl-tbtn { min-width: 0; border: 1px solid var(--line, #E7E2D8); border-radius: 8px; font-size: 13px; }

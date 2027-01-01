@@ -65,7 +65,8 @@ body.lg-on #bk_body > .lgd { flex: 1 1 0 }
 .lgd-d { white-space: nowrap }
 .lgd-w { display: flex; align-items: baseline; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap }
 .lgd-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis }
-.lgd-w > .lgd-tag, .lgd-w > .lgd-oth { flex: none }
+.lgd-w > .lgd-tag, .lgd-w > .lgd-rv, .lgd-w > .lgd-oth { flex: none }
+.lgd-rv { font-size: 12px; font-weight: 400; color: var(--grey); margin-inline-start: 6px }
 .lgd-oth, small.lgd-oth { color: var(--muted, #6f6450); font-size: 12.5px; margin-inline-start: 7px; font-weight: 400 }
 :root { --lgd-tag-ink: #7a5200 }
 .lgd-tag { font-size: 12px; font-weight: 400; background: var(--amber-t, #fbeed0); color: var(--lgd-tag-ink); border-radius: 7px; padding: 1px 6px; margin-inline-start: 6px }

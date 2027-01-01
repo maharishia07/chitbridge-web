@@ -138,8 +138,8 @@
     var more = (entry.lines || []).some(function (line) { return line.party_id || line.rate; });
     if (more) return root.toast(root.tx('This journal names a customer, a supplier or a tax rate on a line, which this form cannot keep, so it is not opened here. Nothing was changed.'));
     await root.enOpen({ kind: 'journal', v: { narration: entry.narration || '' } });
-    if (!root.EN.ev || root.EN.ev.kind !== 'journal') return;
-    root.EN.lines = entry.lines.map(function (line) {
+    if (!root.ENTRY_SHEET.ev || root.ENTRY_SHEET.ev.kind !== 'journal') return;
+    root.ENTRY_SHEET.lines = entry.lines.map(function (line) {
       var on = line.cr_minor ? 'cr' : 'dr';
       return { code: line.code, side: on, amt: root.bkMinorText(line[on + '_minor'], entry._currency), note: line.note || undefined };
     });

@@ -29,7 +29,7 @@ function page(first, options) {
     tx: (words) => words, txf: (words, values) => words.replace(/\{(\w+)\}/g, (all, name) => String(values[name])), esc: (words) => String(words),
     bkMoney: (minor) => String(minor), scrErr: (failure, subject, retry) => '<card retry=' + retry + '>', cbQuiet: nothing, toast: nothing,
     bkLtPrefKey: () => 'k', cbStoreRead: () => ({}), bkRange: () => ({ from: '2026-07-01', to: '2026-11-30' }), bkBalances: async () => ({}), booksDuesLoad: async () => null, bkLtPrefsRead: nothing, bkLtPrefsSave: nothing,
-    bkLtModel: () => [{ ctrl: [{ code: '2900', role: 'suspense' }, { code: '1500', role: 'bank' }], groups: [] }], bkLtRestoreTarget: () => null, bkLtAcct: () => null, bkTSplit: nothing, bkStmtCss: () => '',
+    bkLtModel: () => [{ ctrl: [{ code: '2900', role: 'suspense' }, { code: '1500', role: 'bank' }], groups: [] }], bkLtRestoreTarget: () => null, bkLtAddressed: () => null, bkLtAskedCode: () => '' /* no code in the address */, bkLtAcct: () => null, bkTSplit: nothing, bkStmtCss: () => '',
     bkDbStep: () => null, bkDbPeriod: () => ({ preset: 'fy' }), bkDbPeriodLabel: () => 'this year', bkFyWord: (words) => words, bkTitleMore: () => null, bkReadOnlySeat: () => true, bkErr: () => 'error',
     CBTopRow: { html: () => '', bind: nothing, pickButton: () => '' }, CBPageTop: { head: nothing },CBLedgersList: { html: () => '', menu: () => ({}), list: () => '' }, CBLedgersAdd: { head: nothing },
     CBLedgersViews: { html: () => '<T>', keyOf: () => '' }, CBOpenBox: { keep: (list, how, draw) => draw(), bind: nothing, isOpen: () => false, open: nothing },

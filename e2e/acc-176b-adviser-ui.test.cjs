@@ -86,7 +86,7 @@ const host = { innerHTML: '' }, acts = { innerHTML: '' };
 A2.paintPrepared(host, acts, { posted: true, state: 'accepted', entry_no: 'JV-0007' }, (x) => x, (x) => String(x));
 check(/Posted JV-0007/.test(host.innerHTML.replace(/<[^>]+>/g, '')) && !/Nothing is posted/.test(host.innerHTML), 'a delegated post paints Posted <entry_no>, not Prepared');
 check(actions.includes('attemptKey(row)') && !actions.includes("'accept-' + row.action_id }") && actions.includes('delete row.accept_key'), 'accept: one key per attempt, dropped once an answer under 500 settles it');
-check(entry.includes("p: '/api/books-actions', idem: 'attempt' }") && entry.includes('EN.saved.posted) enSavedTell'), 'prepare is one key per attempt; a delegated post runs the after-save tell');
+check(entry.includes("p: '/api/books-actions', idem: 'attempt' }") && entry.includes('ENTRY_SHEET.saved.posted) enSavedTell'), 'prepare is one key per attempt; a delegated post runs the after-save tell');
 check(core.includes('CBBooksActing.guard(ep)') && accounts.includes('CBBooksActing.openPage(') && acting.includes('confirmGrant(base, token)') && acting.includes('keepTabs(menu, groups)') && !acting.includes('actingName'), 'the page enters only on a live adviser grant, the name comes from the grant row, the core refuses a call outside /api/books*');
 /* (11) round 2: an acting adviser prepares, hides the bank, is named right; the switch lists every client */
 A2.enter({ id: 's1', name: 'One' }, 'adviser', 'owner_approves');

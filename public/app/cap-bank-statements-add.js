@@ -80,3 +80,12 @@ function bkstAddRefusal(code, file) {
   return bkbNoCountryWords() || '';
 }
 /* ── the grid: account × month → bank-home (bankHomeGridHtml) ── */
+/** the statement box of these ledgers, read: for a page that needs to know which accounts a statement is asked of (batch upload) */
+async function bkstReadFor(accounts) {
+  BANK_PAGE.accts = accounts;
+  BKST.banks = bkbBanks(accounts);
+  if (BKST.fy === null) bkstStartYear();
+  await bkstReadYear();
+}
+/** the box as last read (its remembered column layouts) */
+const bkstKeptData = () => BKST.data;

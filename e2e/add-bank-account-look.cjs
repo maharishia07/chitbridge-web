@@ -151,7 +151,7 @@ const tok = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('ba
   await at('bk_nname').fill('Term deposit');
   await page.screenshot({ path: path.join(SHOTS, 'add-bank-movemoney-1138.png') });
   await at('bank-new-save').click();
-  await page.waitForFunction((k) => typeof EN !== 'undefined' && EN.v && EN.v[k] === '1540', field, { timeout: 10000 });
+  await page.waitForFunction((k) => typeof ENTRY_SHEET !== 'undefined' && ENTRY_SHEET.v && ENTRY_SHEET.v[k] === '1540', field, { timeout: 10000 });
   ok(await page.evaluate(() => Array.from(document.querySelectorAll('#entrysheet option')).some((o) => o.textContent.trim() === 'Term deposit')), 'the new account is in Move money\'s list and chosen');
   ok(await at('bank-new-next').count() === 0, 'from Move money the entry stays on screen: no second window');
   await ctx.close();

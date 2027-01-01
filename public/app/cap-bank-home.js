@@ -313,12 +313,17 @@ function bkhSignedLinesHtml(data) {
 }
 /** does this account's sign-off record carry a warning: a signed month that no longer agrees, a difference carried, two statements over one month */
 const bkhSignedWarns = (data, account) => !bkhNotAsked(account) && !!(bkhHeldCount(data, account).lapsed || bkhUnexplainedMonths(data, account) || bkhCrossedWords(data, account));
+/** "Monthly sign-offs: n of m"; nothing when no month is due and none is signed (a "0 of 0" tally says nothing, so only what waits is said) */
+function bkhTallyWords(due, held) {
+  if (due === null) return txf('Monthly sign-offs: {n} signed, how many are due is not known', { n: held.held });
+  return due === 0 && !held.held && !held.lapsed ? '' : txf('Monthly sign-offs: {n} of {m}', { n: held.held, m: due });
+}
 /** one bank account's sign-off words: "Monthly sign-offs: n of m", what no longer holds, the unexplained months, two statements over a month, the shop's no-run phrase */
 function bkhSignedWords(data, account) {
   const t = bkhTally(data, [account]), held = bkhHeldCount(data, account);
   const noRun = t.signed + t.unfiled > 0 && data.unexplained && data.unexplained.no_run && data.unexplained.words ? ' · ' + tx(data.unexplained.words) : ''; /* DRIFT 10b: the shop-level phrase only on an account that HAS a signed month */
   const all = bkhMonthsDue(data), mine = data.months.filter((month) => bkhDueHere(month, account)).length, due = all === null ? null : mine < all ? mine : all; /* sum-ok: a count of months, not money */ /* FW4-02: the months before THIS account existed are not owed by it. MSC-006: null = the server could not tell how many months are due: said, never a count made up here */
-  return (due === null ? txf('Monthly sign-offs: {n} signed, how many are due is not known', { n: held.held }) : txf('Monthly sign-offs: {n} of {m}', { n: held.held, m: due })) + (held.lapsed ? ' · ' + txn('{count} signed month no longer agrees: sign it again', '{count} signed months no longer agree: sign them again', held.lapsed) : '') + bkhUnexplainedMonths(data, account) + bkhCrossedWords(data, account) + noRun;
+  return (bkhTallyWords(due, held) + (held.lapsed ? ' · ' + txn('{count} signed month no longer agrees: sign it again', '{count} signed months no longer agree: sign them again', held.lapsed) : '') + bkhUnexplainedMonths(data, account) + bkhCrossedWords(data, account) + noRun).replace(/^ · /, '');
 }
 /** P2-11: card and EFTPOS takings still unsettled beyond the server's threshold, each with its oldest day and age; the owner and the shop's auditor read the same line (the server's figures, none made here) */
 function bkhCardFlagHtml(data, hidden) {

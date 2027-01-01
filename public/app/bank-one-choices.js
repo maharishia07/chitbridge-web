@@ -188,7 +188,14 @@ async function bnoAddOwn(key) {
 }
 /** refunds, a returned cheque, the same money twice, and pay staff: the old page's questions and presses */
 function bnoMore(item, foot, button) {
-  return bnoRefundHtml(item, foot, button) + bnoReceiptHtml(item, foot, button) + bnoSameAgainHtml(item, foot, button);
+  return bnoRefundHtml(item, foot, button) + bnoReceiptHtml(item, foot, button) + bnoSameAgainHtml(item, foot, button) + bnoHeldHtml(item, foot, button);
+}
+/** a bill on hold: the money has left the bank, so the line asks which it is, in the line (no dialog) */
+function bnoHeldHtml(item, foot, button) {
+  const held = bkshNow().ctl.heldFor(item.key);
+  if (!held.length) return '';
+  const said = CBPaySpread.holdSaid(held, (one) => bkBillNo(one.bill_no, one.against_ref, one.date, false));
+  return '<p class="bno-why" data-testid="bno-held-bill">' + bkbE(said) + '</p>' + foot(CBPaySpread.holdAnswers().map((one) => button(one[0], one[1])).join(' '));
 }
 /** a small dropdown of the box: its first option says what is asked */
 function bnoFieldSelect(name, first, options) {
@@ -261,7 +268,9 @@ const BNO_PRESS_SAID = {
   sale: (key) => bkshNow().ctl.refund(key, BANK_ONE.refund.id, bnoFieldValue('sale')),
   receipt: (key) => (bnoFieldValue('receipt') ? bkshNow().ctl.receipt(key, bnoFieldValue('receipt')) : { ok: false, why: tx('Choose which receipt the bank sent back.') }),
   same: (key) => bkshNow().ctl.sameMoney(key),
-  second: (key) => bkshNow().ctl.secondPayment(key)
+  second: (key) => bkshNow().ctl.secondPayment(key),
+  matchheld: (key) => bkshNow().ctl.matchHeld(key),
+  heldpark: (key) => bkshNow().ctl.resolveLine(key, { kind: 'park' })
 };
 /** a press: a list, a line, "show more", or one of the open row's buttons (bank-one-line.js) */
 function bnoPress(event) {
@@ -279,6 +288,7 @@ const BNO_PRESSES = [
   ['[data-bno-back]', () => (window.CBUnsaved ? CBUnsaved.leave(bnoLeave) : bnoLeave())], /* a long run asks first */
   ['[data-bno-retry]', () => location.reload()],
   ['[data-bno-file]', (node) => bnoChoose(node.getAttribute('data-bno-file'))],
+  ['[data-bno-left]', (node) => bnoGoLeft(node.getAttribute('data-bno-left'))],
   ['[data-bno-tick]', (node) => bnoMarkLines(node.getAttribute('data-bno-tick'), node.checked), true],
   ['[data-bno-tickpost]', () => bnoPostTicked()],
   ['[data-bno-all]', () => bnoPostKeys(bnoFilled().map((item) => item.key))],

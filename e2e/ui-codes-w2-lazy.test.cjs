@@ -21,7 +21,7 @@ let fails = 0, pending = 0;
 const ok = (c, m) => { if (c) console.log('  ok ' + m); else { fails++; console.log('  FAIL ' + m); } };
 Object.keys(COUNTS).forEach((f) => {
   const src = [f].concat(SPLIT[f] || []).map((n) => fs.readFileSync(path.join(PUB, n + '.js'), 'utf8')).join('\n'); /* a capability split by job counts its halves together (web split 1129) */
-  const codes = [...src.matchAll(/data-cbsid=\\?["']([A-Z]{3}[0-9]{3}(?:-[A-Z][0-9]{2})?)\\?["']/g)].map((m) => m[1]);
+  const codes = [...src.matchAll(/(?:data-cbsid=\\?["']|ui\.action\([^\n]*\bcode: ')([A-Z]{3}[0-9]{3}(?:-[A-Z][0-9]{2})?)\\?["']/g)].map((m) => m[1]); /* a hand-written element, or the shared button's `code:` (app/ui-shape.js) */
   ok(codes.length >= COUNTS[f], f + '.js carries ' + codes.length + ' codes (at least ' + COUNTS[f] + ')');
   codes.forEach((c) => {
     if (retired[c] && !live[c]) ok(false, f + ' ' + c + ' is retired in the register');

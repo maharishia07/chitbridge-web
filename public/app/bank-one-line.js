@@ -16,14 +16,18 @@ function bnoChart() {
     const ui = bkshPageUi(document.createElement('div'), () => {});
     BNO_UI = ui ? { key: bkshNow().key, chartOf: ui.chartOf } : null;
   }
-  return BNO_UI ? BNO_UI.chartOf() : { expense: [], income: [], taxKinds: [] };
+  const chart = BNO_UI ? BNO_UI.chartOf() : { expense: [], income: [], taxKinds: [] };
+  const shopNamed = (one) => Object.assign({}, one, { name: (one.role && bkshAccountName(one.role)) || one.name }); /* the shop's own name for the ledger, where its chart has one */
+  return Object.assign({}, chart, { expense: chart.expense.map(shopNamed), income: chart.income.map(shopNamed) });
 }
+/** THE ledger's name for a role on this page: the shop's chart, else the country pack's; '' when neither knows it */
+const bnoLedgerName = (role) => bkshAccountName(role) || (bnoChart().expense.concat(bnoChart().income).filter((one) => one.role === role)[0] || {}).name || '';
 /** the ledger's name a line carries, '' when none yet */
 function bnoNames(row) {
   const item = row.item;
   if (!item) return '';
   if (item.entry && item.entry.lines) return bnoLegs(item).filter((leg) => !leg.bank).map((leg) => leg.name).join(' + ');
-  const made = item.event && item.event.class, name = made && bkshAccountName(made);
+  const made = item.event && item.event.class, name = made && bnoLedgerName(made);
   return name ? bflNamed(made, name) : '';
 }
 /** the entry the line makes, as rows of ledger, debit and credit; `bank` marks the statement account's own leg */
@@ -40,10 +44,12 @@ function bnoRoleOf(leg) {
 function bnoCodeOf(leg) {
   return String(leg.code || leg.account || '');
 }
+/** a leg's ledger in words: the statement's own account by its own name, any other by the page's one name for the role */
+const bnoLegName = (leg, role, own) => (role === String(own.code) ? bkshAccountName(role) || own.name : bnoLedgerName(role) || leg.name) || String(role);
 /** one leg of the entry: its ledger's name, its sides, and whether it is the statement account's own */
 function bnoLeg(leg, own, named) {
   const role = !own.role && !named && bnoRoleOf(leg) === 'bank' ? String(own.code) : bnoRoleOf(leg);
-  const name = bflNamed(role, bkshAccountName(role) || (role === String(own.code) ? own.name : leg.name) || String(role));
+  const name = bflNamed(role, bnoLegName(leg, role, own));
   return { name, dr: leg.dr_minor || 0, cr: leg.cr_minor || 0, bank: [String(own.role), String(own.code)].indexOf(String(role)) >= 0 || bnoCodeOf(leg) === String(own.code) };
 }
 /** an amount inside a line or the box: the figure alone, the currency stands with the totals on top */
@@ -88,7 +94,7 @@ function bnoLineHtml(row) {
   const rest = others.slice(1).map((leg) => bnoEntryRow(bkbE(leg.name), leg.dr || leg.cr, '', leg.dr, leg.cr)).join('');
   return '<div class="bno-box" data-testid="bno-entry">' +
     '<table data-testid="bno-legs"><thead><tr><th>' + bkbE(tx('Ledger')) + '</th><th class="r">' + bkbE(tx('Amount')) + '</th><th>' + bkbE(taxWord) + '</th><th class="r">' + bkbE(tx('Debit')) + '</th><th class="r">' + bkbE(tx('Credit')) + '</th></tr></thead><tbody>' + first + second + rest + '</tbody></table>' +
-    bnoWarnHtml(state.refused) + bnoAskUnderHtml(item) + bnoAfterHtml(item, picked, state.ready) + '</div>';
+    bnoWarnHtml(state.refused, BNO_NO_TAX.test(picked.event.type || '')) + bnoAskUnderHtml(item) + bnoAfterHtml(item, picked, state.ready) + '</div>';
 }
 /** the ledger and tax kind the open line carries: what was picked here, else what the engine or the books guessed */
 function bnoPickedOf(item) {
@@ -140,8 +146,8 @@ function bnoTaxCell(item, picked, taxWord) {
   return bnoNarrow() ? '' : bnoRateCell(item, picked, taxWord); /* on a phone the column is off the screen: the menu stands under the table */
 }
 /** under the table: the registration's words, and why the line is not posted */
-function bnoWarnHtml(refused) {
-  return (bnoRegistered() ? '' : '<p class="bno-why" data-testid="bno-registration">' + bkbE(bkshFirstWords(bkshNow().said || { ok: true }, bkshNow().taxRegistered)) + '</p>') +
+function bnoWarnHtml(refused, noTax) {
+  return (bnoRegistered() || noTax ? '' : /* a line that pays a bill or moves money carries no tax of its own: nothing to say about it there */ '<p class="bno-why" data-testid="bno-registration">' + bkbE(bkshFirstWords(bkshNow().said || { ok: true }, bkshNow().taxRegistered)) + '</p>') +
     (refused ? '<p class="bno-why" role="alert" data-testid="bno-refused">' + bkbE(refused) + '</p>' : '');
 }
 /** the questions under the box: entries it may already be, the till, what it settles, a move between own accounts */
@@ -183,10 +189,8 @@ function bnoKeepHtml(item, suggested) {
 /** the tick as the post reads it: a suggestion nobody touched is answered with itself so that there is a rule to keep */
 function bnoKeepReady(key) {
   const item = bkshNow().ctl.view().items.filter((one) => one.key === key)[0];
-  if (bnoNeedsAnswer(key, item)) {
-    const event = item.event, kind = bnoRegistered() ? bnoKindOfGuess(item, event) : '';
-    bkshNow().ctl.resolveLine(key, kind ? { account: event.class, tax_kind: kind } : { account: event.class });
-  }
+  /* the same answer the press gives: a shop not registered still names the kind that bears no tax, which the engine asks for */
+  if (bnoNeedsAnswer(key, item)) bkshNow().ctl.resolveLine(key, bnoAnswerOf(item));
 }
 /** a suggestion nobody touched: it is answered with itself so that there is a rule to keep */
 function bnoNeedsAnswer(key, item) {
@@ -309,7 +313,7 @@ function bnoWhyNot(item, taxWord) {
   return bnoPlain(item.resolveWhy) || bnoNoBoxWords(item);
 }
 /** what a line needs that is asked under its box */
-const BNO_ASKED_UNDER = ['which_invoice', 'interest', 'which_loan', 'which_liability', 'fee_tax', 'which_receipt'];
+const BNO_ASKED_UNDER = ['which_invoice', 'interest', 'which_loan', 'which_liability', 'fee_tax', 'which_receipt', 'held_bill'];
 /** a ledger or a tax picked: the controller works the line again and the entry follows; a refusal is said under the line */
 function bnoLineChanged(event) {
   if (bnoBoxChanged(event.target)) return;

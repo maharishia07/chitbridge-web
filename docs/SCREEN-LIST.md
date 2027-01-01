@@ -24,6 +24,8 @@ Register: `public/app/screen-id.js` (declared rows, merged into `CBSCREENS`) + `
 | BKS014 | Bank | Accounts | /accounts.html | /accounts.html#bank · Accounts › Bank |
 | BKS029 | Bank rules | Accounts | /accounts.html | /accounts.html#bankrules · Accounts › Bank rules |
 | BKS038 | Transfers | Accounts | /accounts.html | /accounts.html#banktransfers · Accounts › Transfers |
+| BKS056 | Batch upload | Accounts | /accounts.html | /accounts.html#bankbatch · Accounts › Batch upload |
+| BKS055 | Bank settings | Accounts | /accounts.html | /accounts.html#banksettings · Accounts › Bank settings |
 | BKS015 | Month lock | Accounts | /accounts.html | /accounts.html#lock · Accounts › Month lock |
 | BKS016 | Closing stock | Accounts | /accounts.html | /accounts.html#closingstock · Accounts › Closing stock |
 | BKS017 | Assets & depreciation | Accounts | /accounts.html | /accounts.html#assets · Accounts › Assets & depreciation |

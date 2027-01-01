@@ -157,7 +157,7 @@
       num('bank', 'Bank', 150, practiceKit.bankCell, function (r) { return r.bank.state; }, { hfilter: 'bank' }),
       num('queries', 'Queries', 120, practiceKit.queriesCell, function (r) { return r.queries.open; }, { keep: true /* the first tile of On us today: stays on screen beside Changed */ }),
       num('changed', 'Changed', 130, practiceKit.changedCell, function (r) { return r.changed ? r.changed.n : 0; }, { hfilter: 'changed', keep: true /* FW24-H: the On us today tile counts clients changed, so this column is never folded behind Columns +n */, cardAct: true /* on a phone card the link is the action line under the fields (the auditor's next step), not one of the capped fields */ }),
-      num('bas', 'Due', 120, practiceKit.basCell, function (r) { return r.bas.due_date || ''; }, { hfilter: 'bas', prio: 1 } /* R6 15: the overdue return is the auditor's next step, so it is on the phone card */),
+      num('bas', 'Due', 120, practiceKit.basCell, function (r) { return r.bas.due_date || ''; }, { prio: 1 } /* R6 15: the overdue return is the auditor's next step, so it is on the phone card */),
       num('yend', 'Year end', 230, practiceKit.yendCell, function (r) { return r.year_end ? r.year_end.locked : -1; }, { prio: 1, cl: 2 }),
       num('checked', practiceKit.checkedHeader(), 110, practiceKit.checkedCell, practiceKit.checkedLeft, { prio: 1, dir0: -1, cardLabel: practiceKit.checkedCardLabel() }),
       num('tocheck', 'To check (qtr)', 100, function (r) { return escapeHtml(r.to_check == null ? r.checked.of - r.checked.n : r.to_check); }, function (r) { return r.to_check == null ? r.checked.of - r.checked.n : r.to_check; }, { hfilter: 'checked', prio: 2 }),
@@ -283,10 +283,10 @@
     dropOldList();
     var bandKey = (practiceKit.bandShown(practiceKit.practiceState.data) || {}).key || 'pipeline', listKey = practiceKit.practiceState.listKey = 'practice-clients-' + bandKey + dueOrder().tail; /* the ONE name of the mounted list: the ticks cleared after an assign must be its ticks (W11) */
     /* ASSIGN-W2 I2: after an assign the same list is drawn again with its ticks, search and filters kept, so the bar stays for the next group; any other paint starts clean */
-    if (root.CBList.reset && !practiceKit.practiceState.keepList) root.CBList.reset(listKey);
+    var kept = practiceKit.practiceState.keepList, rows = practiceKit.practiceState.data.clients.map(function (r, n) { r._n = n; return r; }), options = listOptions(rows, bandKey);
     practiceKit.practiceState.keepList = false;
-    var rows = practiceKit.practiceState.data.clients.map(function (r, n) { r._n = n; return r; });
-    practiceKit.practiceState.list = root.CBList.mount(host, listOptions(rows, bandKey));
+    if (kept) delete options.preset; else if (root.CBList.reset) root.CBList.reset(listKey); /* the opening view is for a list just opened, never laid over the one the person chose */
+    practiceKit.practiceState.list = root.CBList.mount(host, options);
     markLastClient();
     host.onclick = function (ev) {
       var button = ev.target.closest && ev.target.closest('[data-bp-open]');
@@ -331,7 +331,7 @@
       '#bp_practice{margin:0 0 16px}#bp_practice h2{margin:0 0 6px;font-size:18px}.bp-band{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}' +
       '.bp-tile{display:flex;flex-direction:column;gap:2px;text-align:left;padding:8px 10px;border:1px solid var(--line,#DDD6C6);border-radius:10px;background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer;min-height:44px}' +
       '.bp-tile b{font-size:20px;line-height:1.1}@media(max-width:700px){.bp-band{grid-template-columns:repeat(3,1fr);gap:6px}.bp-tile{padding:6px 8px;min-height:44px}.bp-tile b{font-size:18px}.bp-tile span{font-size:12px;line-height:1.15}}.bp-bands{display:flex;gap:6px;margin:4px 0}.bp-bandtab{border:1px solid var(--line,#DDD6C6);border-radius:999px;padding:4px 12px;background:var(--card,#fff);color:inherit;font:inherit;font-size:13px;cursor:pointer;min-height:32px}.bp-bandtab.on{background:var(--card,#fff);color:var(--ink,#1d1b16);border-color:var(--ink,#1d1b16);font-weight:600;box-shadow:inset 0 -3px 0 var(--ink,#1d1b16)}.bp-note{margin:2px 0}.bp-link{color:inherit;font-weight:600;text-decoration:underline}.bp-tile span{font-size:13px}.bp-tile i{font-style:normal;font-size:12px;color:var(--muted,#5a5646)}' +
-      'a.bp-bandtab.bp-add{display:inline-flex;align-items:center;text-decoration:none}@media(max-width:700px){.cbsh .ix-door.bp-add{min-height:26px;padding:0 12px;font-size:13px}}@media(min-width:701px){.bp-nm{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;min-width:0;white-space:nowrap}.bp-nm .bp-link{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.bp-nm .bp-why{flex:1 1 14em;min-width:0;white-space:normal;overflow-wrap:anywhere}}.bp-yend{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bp-stage{display:none}@media(max-width:700px){.bp-stage{display:inline;font-weight:600}}.bp-last{background:var(--amber-t,#FDF3DC)}.bp-chip{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;border:1px solid var(--amber-b,#EFD39A);background:var(--amber-t,#FDF3DC);color:var(--amber-i,#7A5205);font-size:12px;font-weight:600;white-space:nowrap}' +
+      'a.bp-add{display:inline-flex;align-items:center;text-decoration:none}@media(max-width:700px){.cbsh .ix-door.bp-add{min-height:26px;padding:0 12px;font-size:13px}}@media(min-width:701px){.bp-nm{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;min-width:0;white-space:nowrap}.bp-nm .bp-link{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.bp-nm .bp-why{flex:1 1 14em;min-width:0;white-space:normal;overflow-wrap:anywhere}}.bp-yend{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bp-stage{display:none}@media(max-width:700px){.bp-stage{display:inline;font-weight:600}}.bp-last{background:var(--amber-t,#FDF3DC)}.bp-chip{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;border:1px solid var(--amber-b,#EFD39A);background:var(--amber-t,#FDF3DC);color:var(--amber-i,#7A5205);font-size:12px;font-weight:600;white-space:nowrap}' +
       '@media(min-width:701px){.cbl .cbl-row.bp-r>.cbl-cell,.cbl .cbl-row.bp-r>.cbl-lead{padding-block:2px}}@media(max-width:700px){#bp_list .cbl .cbl-row>.cbl-cell:empty,#bp_list.cbl .cbl-row>.cbl-cell:empty{display:none}}' +
       '.bp-pic{display:flex;align-items:center;gap:8px;margin-inline-start:auto;flex:none;height:30px}.bp-pic svg{width:calc(var(--pw) * 1px)!important;height:30px!important;max-width:none;flex:none}.bp-pic .sub{font-size:12px;white-space:nowrap}.bp-strip{grid-column:1/-1;display:flex;flex-direction:column;gap:2px;padding:2px 0 6px}.bp-strip svg{max-width:340px}.bp-pair{grid-column:1/-1;display:flex;flex-direction:column;gap:2px;padding:2px 0 6px}.bp-pair svg{max-width:340px}.bp-cmp{grid-column:span 3;display:flex;flex-direction:column;gap:0;min-width:0;overflow:hidden}.bp-cmp .sub{font-size:11px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bp-cmp-row{display:flex;gap:12px}.bp-cmp svg{flex:none;max-width:none}@media(max-width:700px){.bp-cmp{grid-column:span 2}}@media(max-width:700px){.bp-pic .sub{display:none}}.bp-tile.on{outline:2px solid var(--accent,#1b4d3e)}.bp-tile.help b{color:var(--red,#9b1c1c)}.bp-tile.watch b{color:var(--amber,#8a5a00)}.bp-tile.good b{color:var(--green,#1b5e20)}.bp-tile.held{cursor:default;opacity:.85;border-style:dashed}' +
       '.bp-said,.bp-margin{display:block}@media(min-width:701px){.bp-said{display:none}}.bp-cards{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}.bp-cardrow{flex:1 1 520px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.bp-card{border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:4px;background:var(--card)}.bp-card span,.bp-card small{color:var(--grey)}.bp-card b{font-size:1.3em}.bp-card.warn b{color:var(--amber-i,#7A5205)}.bp-card .bp-mark{color:var(--amber-i,#7A5205);font-size:.8em}.bp-acts{display:flex;flex-direction:column;justify-content:center;gap:6px}.bp-acts a{border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font-weight:600;text-decoration:none;padding:7px 14px;text-align:center}@media(max-width:700px){.bp-acts{flex-direction:row;flex-wrap:wrap}}.bp-detail{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 16px;padding:8px 4px}.bp-fig{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;min-width:0}.bp-fig>b,.bp-fig>a{min-width:0;overflow-wrap:anywhere}#bp_list{min-height:0}.bp-rule{margin:4px 0 8px}.bp-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:32px;margin:0 0 6px}.bp-head h2{margin:0}.bp-head>.bp-addline{margin:0;margin-inline-start:auto}' +
@@ -339,13 +339,13 @@
       '#bp_practice{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:2px 12px;margin:0 0 8px}.bp-pic svg text{font-size:13px!important}#bp_practice>*{flex:1 1 100%;min-width:0}#bp_practice>.bp-head{margin:0}#bp_practice>.bp-bandbox{flex:0 1 auto;margin:0}#bp_practice>.bp-bandbox{flex:1 1 auto}' +
       '.bp-bandbox{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.bp-bandbox>.bp-note{flex:1 1 100%}.bp-bandbox .bp-bands{margin:0}.bp-bandbox .bp-band{display:flex;flex-wrap:wrap;gap:6px;margin:0}' +
       '.bp-bandbox .bp-tile{flex-direction:row;align-items:baseline;gap:6px;min-height:32px;padding:3px 12px;border-radius:999px}.bp-bandbox .bp-tile b{font-size:15px}.bp-bandbox .bp-tile span{font-size:13px}' +
-      '.bp-bandbox .bp-cmp{grid-column:auto;flex:1 1 280px}' +
+      '.bp-bandbox .bp-cmp{grid-column:auto;flex:1 1 280px}.bp-head>.bp-bandbox{flex:0 1 auto}.bp-head>.bp-addline{order:2;margin-inline-start:auto}' + /* the Network page: the figures share the picker's line, one row less over the list */
       '@media(max-width:700px){#bp_practice{gap:2px 8px;margin-bottom:6px}#bp_practice h2{font-size:16px;line-height:1.2}.bp-bandbox .bp-tile{min-height:32px;padding:3px 10px}.bp-bandbox .bp-tile span{font-size:12px;line-height:1.15}.bp-bandbox .bp-band{display:contents}.bp-bandbox .bp-bandtab{padding:3px 10px}#bp_practice h2 .sub{font-size:12px}.bp-head .bp-pic{margin-inline-start:0;height:24px}.bp-head .bp-pic svg{height:24px!important}}';
     root.document.head.appendChild(styleNode);
   }
   function anchor() { return root.document.querySelector(root.CB_PRACTICE_IN || '[data-testid="shell-areas"]'); } /* Home's areas, or the element a page names (Network's client work view) */
   function bankInstead(section) { return !root.CB_PRACTICE_IN && !!root.CBPracticeBank && root.CBPracticeBank.draw(section, draw); } /* Home only: the device's bank view stands in place of the list. The Network page: the Journals button stands in this head (on Home the bank view offers it) */
-  function journalsHere(section) { if (root.CB_PRACTICE_IN) [].forEach.call(root.document.querySelectorAll('[data-nwwait]'), function (n) { n.parentNode.removeChild(n); }); if (root.CB_PRACTICE_IN && root.CBFirmJournals) root.CBFirmJournals.offer(section.querySelector('.bp-head'), section, draw, practiceKit.practiceState.data.clients); }
+  function journalsHere(section) { if (root.CB_PRACTICE_IN) [].forEach.call(root.document.querySelectorAll('[data-nwwait]'), function (n) { n.parentNode.removeChild(n); }); if (root.CB_PRACTICE_IN && root.CBFirmJournals) root.CBFirmJournals.offer(section.querySelector('.bp-head'), section, draw, practiceKit.practiceState.data.clients, practiceKit.practiceState.returns ? 'Returns due' : 'Client work'); }
   function draw() {
     var areas = anchor();
     if (!areas || !practiceKit.practiceState.data) return false;
@@ -383,15 +383,14 @@
     if (!root.CB_PRACTICE_IN) return '<h2>' + escapeHtml(translate('Your practice')) + ' · ' + count + '</h2>';
     return root.CBNetworkBank.picker(practiceKit.practiceState.returns ? 'due' : 'work') + '<span class="sub">' + count + '</span>';
   }
-  /** the section's head, band and the slot for the list, from the server's counts */
-  function sectionHTML() {
-    return (
-   (practiceKit.mineLine && !root.CB_PRACTICE_IN ? practiceKit.mineLine() : '') + practiceKit.waitingHTML() + '<div class="bp-head">' + titleHTML() + (practiceKit.bandShown(headData()) ? practiceKit.pictureHTML(practiceKit.bandShown(headData())) : '') +
-   (practiceKit.practiceState.filter ? '<button type="button" class="bp-bandtab bp-clear" data-cbsid="CMP014-B01" data-bp-clear="1" data-testid="practice-clear">' + escapeHtml(translate('Show all clients')) + '</button>' : '') + '<span data-bp-flagslot="1">' + flagButton() + '</span>' + (practiceKit.addClient ? practiceKit.addClient() : '') + '</div>' + (practiceKit.bandShown(headData()) && practiceKit.bandShown(headData()).key === 'advisory' ? practiceKit.ruleHTML(practiceKit.practiceState.data.rule) : '') + practiceKit.bandHTML(headData()) +
-   (practiceKit.practiceState.data.truncated ? '<p class="sub">' + escapeHtml(translate('Some clients are not shown.')) + '</p>' : '') +
-   (root.CBAssign ? root.CBAssign.slotHTML() : '') +
-   '<div id="bp_list" data-testid="practice-list"></div>'
-    );
+  /** the head's row: title, the band's picture (the Network page: its figures too), Show all clients, the saved flags, Add a client */
+  function headRowHTML(band, inPage) {
+    return '<div class="bp-head">' + titleHTML() + (band ? practiceKit.pictureHTML(band) : '') + (inPage ? practiceKit.bandHTML(headData()) : '') + (practiceKit.practiceState.filter ? '<button type="button" class="bp-bandtab bp-clear" data-cbsid="CMP014-B01" data-bp-clear="1" data-testid="practice-clear">' + escapeHtml(translate('Show all clients')) + '</button>' : '') + '<span data-bp-flagslot="1">' + flagButton() + '</span>' + (practiceKit.addClient ? practiceKit.addClient() : '') + '</div>';
+  }
+  function sectionHTML() { /* the section: head, band and the slot for the list, from the server's counts */
+    var band = practiceKit.bandShown(headData()), inPage = !!root.CB_PRACTICE_IN;
+    return (practiceKit.mineLine && !inPage ? practiceKit.mineLine() : '') + practiceKit.waitingHTML() + headRowHTML(band, inPage) + (band && band.key === 'advisory' ? practiceKit.ruleHTML(practiceKit.practiceState.data.rule) : '') + (inPage ? '' : practiceKit.bandHTML(headData())) +
+      (practiceKit.practiceState.data.truncated ? '<p class="sub">' + escapeHtml(translate('Some clients are not shown.')) + '</p>' : '') + (root.CBAssign ? root.CBAssign.slotHTML() : '') + '<div id="bp_list" data-testid="practice-list"></div>';
   }
   /** the band tiles filter, the tabs switch the band, Show all clears */
   function wireSection(section) {
@@ -499,10 +498,10 @@
     [['id', 'bp_failed'], ['data-testid', 'practice-failed'], ['role', 'alert']].forEach(function (attr) { failedBox.setAttribute(attr[0], attr[1]); });
     failedBox.style.margin = '0 0 16px';
     /* a login known to be a firm is titled "Your practice"; a login the page does not know yet (a fresh browser) is titled "Home": the frame never claims what it has not been told */
-    var title = hintRaw() === '1' ? translate('Your practice') : translate('Home');
+    var ours = hintRaw() === '1', title = ours ? translate('Your practice') : translate('Home');
     failedBox.innerHTML = '<h2 style="margin:0 0 6px;font-size:18px">' + escapeHtml(title) + '</h2><div data-testid="practice-failed-frame"></div>';
     areas.parentNode.insertBefore(failedBox, areas);
-    root.CBShell.readFailed(failedBox.lastChild, { what: translate(hintRaw() === '1' ? 'Your practice' : 'Some of Home'), status: practiceKit.practiceState.failStatus, code: (practiceKit.practiceState.failError || {}).code, detail: (practiceKit.practiceState.failError || {}).message, next: (practiceKit.practiceState.failError || {}).hint, retry: function () {
+    root.CBShell.readFailed(failedBox.lastChild, { what: translate(ours ? 'Your practice' : 'Some of Home'), status: practiceKit.practiceState.failStatus, code: (practiceKit.practiceState.failError || {}).code, detail: (practiceKit.practiceState.failError || {}).message, next: (practiceKit.practiceState.failError || {}).hint, retry: function () {
       practiceKit.practiceState.failedFirm = false; practiceKit.practiceState.retrying = true;
       practiceKit.practiceState.token = null; /* the next tick reads again (no hold: what is drawn stays) */
       dropById('bp_failed');
@@ -510,12 +509,13 @@
     } });
   }
   /** firm frame P0 (T1): only a login KNOWN to be a shop (hint 0) may paint shop cards when the practice read fails; a firm (hint 1) or a login not yet known (a fresh browser, no hint) stays held with the frame and its retry */
+  const refusedByCode = (status, error) => !!(error && error.code && status < 500 && status !== 429); /* a refusal with its code: not a server failure, not a rate limit */
   function failedRead(status, error) {
-    practiceKit.practiceState.pending = false;
+    practiceKit.practiceState.pending = false; if (root.cbQuiet) root.cbQuiet('practice:read-failed', error || status);
     practiceKit.practiceState.failStatus = status || 0; practiceKit.practiceState.failError = error || null;
-    if (error && error.code && status < 500 && status !== 429) { drawFailed(); return settle(); } /* a refusal with its code: the card says it above the Home, which still opens */
+    if (refusedByCode(status, error)) { drawFailed(); return settle(); } /* a refusal with its code: the card says it above the Home, which still opens */
     if (hintRaw() === '1') { practiceKit.practiceState.failedFirm = true; drawFailed(); return; }
-    if (hintRaw() === '') drawFailed(); /* HOME-AFTER-SIGNIN-1: a login not known yet: the shop cards are asked at once, and a line with Try again says the client list could not be read (never "no clients") */
+    if (root.CB_PRACTICE_IN || hintRaw() === '') drawFailed(); /* the Network page was asked for this list: a failure is always said there. */ /* HOME-AFTER-SIGNIN-1: a login not known yet: the shop cards are asked at once, and a line with Try again says the client list could not be read (never "no clients") */
     settle(); /* a known shop, or a login not known yet: the shop Home */
   }
   /** how many clients the firm has: the server's total (a number at least the rows in hand), else the rows */

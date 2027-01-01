@@ -16,7 +16,7 @@ function page(files, extra) {
   const box = Object.assign({
     tx: (words) => words, txf: (words, values) => words.replace(/\{(\w+)\}/g, (all, key) => values[key]), bkCur: () => 'AUD',
     bkMoney: (minor) => 'A$' + (minor / 100).toLocaleString('en-AU', { minimumFractionDigits: 2 }),
-    CBMoney: { toMinor: (text) => (/^\d+(\.\d+)?$/.test(text) ? Math.round(Number(text) * 100) : NaN) }
+    CBMoney: { decimals: () => 2, toMinor:(text) => (/^\d+(\.\d+)?$/.test(text) ? Math.round(Number(text) * 100) : NaN) }
   }, extra);
   vm.createContext(box);
   files.forEach((name) => vm.runInContext(fs.readFileSync(path.join(app, name), 'utf8'), box, { filename: path.join(app, name) }));

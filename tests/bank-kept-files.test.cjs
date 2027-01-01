@@ -18,7 +18,7 @@ function lift(name, id) {
 }
 const page = vm.runInNewContext([
   lift('cap-bank-home.js', 'bkhKept'), lift('bank-flow.js', 'bflFiles'), lift('bank-flow.js', 'bflFilesOf'),
-  lift('bank-hub-card.js', 'bhcOpenOf'), lift('bank-hub-card.js', 'bhcServerOpen'), lift('bank-hub-card.js', 'bhcFiles'),
+  lift('bank-hub-card.js', 'bhcOpenOf'), lift('bank-hub-card.js', 'bhcUnsigned'), lift('bank-hub-card.js', 'bhcServerOpen'), lift('bank-hub-card.js', 'bhcFiles'),
   '({ kept: bkhKept, files: bflFiles, filesOf: bflFilesOf, open: bhcServerOpen, count: bhcFiles })'
 ].join('\n'), {});
 

@@ -87,6 +87,14 @@ function bkLtAskedByAddress(root) {
   history.replaceState(null, '', '#ledgers');
   history.pushState({ cbLedger: code }, '', '#ledgers/' + encodeURIComponent(code));
 }
+/** the ledger a page opened by its address stands on (a link, a reload): the code it names when these books have it, else null; a code they do not have is said */
+function bkLtAddressed(accounts) {
+  var code = bkLtAskedCode();
+  if (!code) return null;
+  if (accounts.some(function (one) { return String(one.code) === code && !one.is_group; })) return { code: code };
+  toast(txf('There is no ledger {code} in these books.', { code: code }));
+  return null;
+}
 /** the page's own Back on a ledger: where the address opened it, the same one step as the browser's Back */
 function bkLtBackPressed() {
   if (history.state && BK.lt.sel && history.state.cbLedger === BK.lt.sel.code) return history.back();

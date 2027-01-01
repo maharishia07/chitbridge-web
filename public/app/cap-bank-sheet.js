@@ -189,6 +189,7 @@ function bkshController() {
     needsYou: () => (BKSH.key === bkshKey() ? bankLineCounts().toAnswer : null) /* FIN-154: the popup's "still need you" is the page's own count */,
     checkInput: bkshCheckInput, place: CBBankPlace.placeOf /* the place of supply each line is handed: the person's pick, else the shop's own state tagged assumed */,
     postable: CBBankPost.POSTABLE,
+    holds: (partyId) => CBPaySpread.readBills(api, partyId, String(bkCur() || '').toUpperCase()),
     typeOf: CBBankPost.typeOf,
     taxRegistered: bkshTaxRegisteredFor(BKSH.taxRegistered),
     pairing: bkshPairing,
@@ -246,6 +247,10 @@ function bkshPageFollows() {
     bankPaint();
   }
   if (kept) BKSH.ctl.answer('ledger_read', Date.now()); /* the sheet works the line again, now from the mark */
+}
+/** the auditor's holds on the suppliers of this statement, read once; the page follows when something new came in (the press asks again: cap-bank-post stopHeld) */
+function bkshReadHolds() {
+  BKSH.ctl.readHolds().then((more) => { if (more) { bkshPaint(); bkshPageFollows(); } }, (failure) => cbQuiet('cap-bank-sheet: the bills on hold could not be read', failure));
 }
 /** paint the sheet: the strip, the lines, and the Add button with the count it will add */
 function bkshPaint() {

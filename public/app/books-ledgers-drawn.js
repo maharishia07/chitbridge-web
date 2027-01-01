@@ -268,6 +268,7 @@
     page.sel = root.BK.lt.sel = choice;
     root.BK.lt.last = { code: code, party: party || null };
     root.BK.lgAcc = code;
+    if (root.bkLtAskedCode()) root.history.replaceState(null, '', '#ledgers'); /* another ledger picked: the address no longer names the first */
     root.bkLtPrefsSave();
     page.sort = { by: 'date', dir: 1 };
     if (narrow()) page.shut = true;
@@ -410,7 +411,7 @@
 
   /** the ledger to stand: the one asked for (a report's link), else the last one, else the shop's bank */
   function standing() {
-    var chosen = root.BK.lt.sel || root.bkLtRestoreTarget(root.BK.lt.last);
+    var chosen = root.bkLtAddressed(page.accounts) || root.BK.lt.sel || root.bkLtRestoreTarget(root.BK.lt.last);
     if (chosen) return chosen;
     var first = page.accounts.filter(function (one) { return !one.is_group; })[0];
     return { code: first ? first.code : '' };

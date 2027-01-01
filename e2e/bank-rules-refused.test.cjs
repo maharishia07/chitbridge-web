@@ -19,7 +19,9 @@ async function read(answer) {
     bkQuiet: () => {}, bkbSave: () => {}, module: { exports: {} }
   };
   vm.createContext(world);
-  vm.runInContext(SOURCE + '\nglobalThis.state = BANK_RULES; globalThis.load = bkrLoad; globalThis.shown = bkrUnreadHtml;', world);
+  world.window = world; /* the rules' buttons are the shared button: the real helper is loaded before them */
+  ['ui.js', 'ui-shape.js'].forEach((name) => vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/app', name), 'utf8'), world, { filename: name }));
+  vm.runInContext(SOURCE +'\nglobalThis.state = BANK_RULES; globalThis.load = bkrLoad; globalThis.shown = bkrUnreadHtml;', world);
   const live = await world.load();
   return { live, state: world.state, html: world.shown('t', 'again') };
 }

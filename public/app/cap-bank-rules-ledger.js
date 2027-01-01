@@ -11,9 +11,9 @@
  */
 'use strict';
 const BKRL = { view: '', seen: null, fresh: new Set(), rows: [], ask: 0, taxOf: null, waits: false };
-const BKRL_STYLE = '<style>.bkrl tr.bkrl-g td{background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:700}.bkrl tr.bkrl-g span{float:inline-end;font-weight:400}.bkrl tr.bkrl-new td{background:color-mix(in srgb,var(--accent) 22%,transparent)}.bkrl td small{display:block;font-size:12px}' +
+const BKRL_STYLE = '<style>.bkrl tr.bkrl-g td{background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:700}.bkrl tr.bkrl-g span{float:inline-end;font-weight:400}.bkrl tr.bkrl-new td{background:color-mix(in srgb,var(--accent) 22%,transparent)}.bkrl td small{display:block;font-size:12px}.bkrl tr[data-lrow]>td{border-top:1px solid var(--line)}' +
   '.bkrl-in input{width:9em;margin-inline:4px}.bkrl-way button::first-letter{text-transform:uppercase}.bkrl-way [aria-pressed=true]{background:color-mix(in srgb,var(--accent) 22%,transparent);font-weight:700}.bkrl-je{width:100%;max-width:460px;border-collapse:collapse;margin:6px 0}.bkrl-je th,.bkrl-je td{border-bottom:1px solid var(--line);padding:3px 8px;text-align:start}.bkrl-je .n{text-align:end;white-space:nowrap}' +
-  '@media (max-width:640px){.bkrl>thead{display:none}table.bkrl,.bkrl>tbody,.bkrl>tbody>tr,.bkrl>tbody>tr>td{display:block;min-width:0;width:auto;white-space:normal}.bkrl>tbody>tr[data-lrow]{display:grid;grid-template-columns:minmax(0,1fr) auto}.bkrl>tbody>tr[data-lrow]>td{padding-block:2px}.bkrl tr.bkrl-g span{float:none;display:block}}</style>';
+  '@media (max-width:640px){.bkrl>thead{display:none}table.bkrl,.bkrl>tbody,.bkrl>tbody>tr,.bkrl>tbody>tr>td{display:block;min-width:0;width:auto;white-space:normal}.bkrl>tbody>tr[data-lrow]{display:grid;grid-template-columns:minmax(0,1fr) auto}.bkrl>tbody>tr[data-lrow]{border-top:1px solid var(--line)}.bkrl>tbody>tr[data-lrow]>td{padding-block:2px;border-top:0}.bkrl>tbody>tr[data-lrow]>td:is(:nth-child(1),:nth-child(2),:last-child){grid-column:1/-1}.bkrl tr.bkrl-g span{float:none;display:block}.bkrl>tbody>tr[data-lrow]{position:relative}.bkrl>tbody>tr[data-lrow]>td:nth-child(1){padding-inline-end:56px}#bk_body .bkrl>tbody>tr[data-lrow] [data-testid="bkrcp-copy"]{position:absolute;inset-inline-end:6px;top:2px}}</style>';
 
 /** the view people see first is By ledger; a choice is remembered on this device */
 function bkrlView() {
@@ -22,7 +22,7 @@ function bkrlView() {
 }
 const bkrlOn = () => bkrlView() === 'ledger';
 function bkrlMenu() {
-  return { key: 'view', label: tx('View'), value: bkrlView(), said: tx('View'), options: [['ledger', tx('By ledger')], ['rule', tx('By rule')]], testid: 'bkp-view' };
+  return { key: 'view', label: tx('View'), value: bkrlView(), said: tx('View'), options: [['ledger', tx('By ledger')], ['rule', tx('By rule')]], testid: 'bkp-view', plain: true };
 }
 /** a view chosen: kept, and the page's head and list are drawn again */
 function bkrlPick(key, value) {
@@ -96,8 +96,6 @@ function bkrlMostFor(row, line) {
   const most = bkrlMost(row);
   return most == null ? null : Math.min(most, CBBankRulePosting.postLimit(row.rule, line, bkrlAccount(row), row.rule.posts.limit_minor)); /* sum-ok: the lower of two kept limits */
 }
-/** is the row's amount its box's own condition? then a larger line is not this rule's at all; else it is the posting limit, above which a line waits */
-const bkrlBoxBound = (row) => row.up_to != null && row.up_to <= bkrlMost(row);
 const bkrlAccount = (row) => (row.rule.when && row.rule.when.account) || bkwAccount();
 /** is the bank page's shared answer (CBBankNear) here? Still arriving: the list is drawn once more when it is. Lost: bkwEngine reports it, and each caller says so */
 function bkrlNearReady() {
@@ -117,35 +115,21 @@ function bkrlNear(row, minor) {
   const near = CBBankNear.of(bkrlLine(row, minor), bkbRules(), bkrlAccount(row));
   return near && near.rule.id === row.rule.id ? near : null;
 }
-/** what happens above a posting row's amount, in the bank page's own words where it has them */
-function bkrlAbove(row) {
-  const most = bkrlMost(row), amount = bkMoney(most, bkCur());
-  if (!bkrlBoxBound(row)) return txf('above {amount}: waits for you', { amount });
-  if (!bkrlNearReady()) return txf('above {amount}: could not be checked, reload the page', { amount });
-  const near = bkrlNear(row, most + 100); /* sum-ok: an example line over the amount, not a figure of the books */
-  return near ? near.words : txf('above {amount}: not this rule', { amount });
-}
 /** the amount a row holds to: the box's own, the posting limit, or for a learned answer the largest the person answered */
 function bkrlAmount(row) {
   if (row.learned) return row.largest ? txf('asks when far above {amount}', { amount: bkMoney(row.largest, bkCur()) }) : tx('any amount');
   const most = bkrlPosts(row) ? bkrlMost(row) : row.up_to;
   return most != null ? txf('up to {amount}', { amount: bkMoney(most, bkCur()) }) : tx('any amount');
 }
-/** what the rule does: one line, and for a posting row what happens above its amount */
-function bkrlDoesHTML(row) {
-  if (!row.rule.on) return esc(tx('Off'));
-  if (!bkrlPosts(row)) return esc(tx('suggests, you say yes'));
-  return esc(tx('posts by itself')) + '<small>' + esc(bkrlAbove(row)) + '</small>';
-}
 function bkrlRowHTML(row, at) {
   const account = row.rule.when && row.rule.when.account, tax = { tax: packWord('taxName') };
-  return '<tr class="cbpt-r' + (BKRL.fresh.has(row.key) ? ' bkrl-new' : '') + (row.rule.on ? '' : ' off') + '" data-testid="bkrl-row" data-lrow="' + at + '" tabindex="0" onclick="bkrlPress(event, this)" onkeydown="bkrlKey(event, this)">' +
-    '<td><b>' + esc(row.name) + '</b></td><td>' + esc(bkrlAmount(row)) + '</td><td>' + esc(account ? bkwBankName(account) : tx('any account')) + '</td><td>' +
-    esc(bkpTaxed(row.rule) ? txf('with {tax}', tax) : txf('no {tax}', tax)) + '</td><td>' + bkrlDoesHTML(row) + '</td></tr>';
+  return '<tr class="cbpt-r bkrsg-under' + (BKRL.fresh.has(row.key) ? ' bkrl-new' : '') + (row.rule.on ? '' : ' off') + '" data-testid="bkrl-row" data-rule="' + esc(row.rule.id || '') + '" data-lrow="' + at + '" tabindex="0" onclick="bkrlPress(event, this)" onkeydown="bkrlKey(event, this)">' +
+    '<td><b>' + esc(row.name) + '</b></td><td>' + bkrsgAmounts(row) + '</td><td>' + esc(account ? bkwBankName(account) : tx('any account')) + '</td><td>' +
+    esc(bkpTaxed(row.rule) ? txf('with {tax}', tax) : txf('no {tax}', tax)) + '</td><td>' + '<span class="bkrsg-stack">' + bkrsgPills(row) + '</span>' + (row.learned ? ' <small>' + esc(tx('learned')) + '</small>' : row.rule.general ? ' <small>' + esc(tx('all clients')) + '</small>' : ' ' + bkrcpButton(row.rule)) + '</td></tr>';
 }
 function bkrlHeadHTML(group) {
   const posts = txf('{n} of {m} post by themselves', { n: group.posting, m: group.rows.length });
-  return '<tr class="bkrl-g" data-testid="bkrl-ledger"><td colspan="5"><b>' + esc(group.ledger) + '</b> <span>' + esc(posts + ' · ' + txf('{k} posted so far', { k: group.posted })) + '</span></td></tr>';
+  return '<tr class="bkrl-g bkrsg-band" data-testid="bkrl-ledger"><td colspan="5"><b>' + esc(group.ledger) + '</b> <span>' + esc(posts + ' · ' + txf('{k} posted so far', { k: group.posted })) + '</span></td></tr>';
 }
 /** which rows are new since the list was last drawn: after a Save, a join or a moved ledger; none on the first look or on another book */
 function bkrlMark(rows) {
@@ -165,7 +149,7 @@ function bkrlHtml() {
   }).join('');
   if (!body) return '<p class="pe-note" style="padding:16px" data-testid="bkp-none">' + esc(rows.length ? tx('Nothing here.') : tx('No rule yet.')) + '</p>';
   const heads = [tx('When the bank line has'), tx('and the amount is'), tx('in account'), packWord('taxName'), tx('then it')];
-  return BKRL_STYLE + '<table class="cbpt-tb bkrl" data-testid="bkrl-list"><thead><tr>' + heads.map((head) => '<th>' + esc(head) + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table>';
+  return BKRL_STYLE + BKRSG_STYLE + '<table class="cbpt-tb bkrl" data-testid="bkrl-list"><thead><tr>' + heads.map((head) => '<th>' + esc(head) + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table>';
 }
 /** after the list is drawn: the first new row opened and in view */
 function bkrlFollow() {
@@ -192,13 +176,12 @@ function bkrlLast(row) {
   const out = row.rule.side === 'out', words = String(row.name).toUpperCase();
   return (bkpStatement() || []).filter((line) => !!+line.debit_minor === out && String(line.narration || '').toUpperCase().includes(words)).pop() || null;
 }
-/** the two amounts that show both ways of a posting row: at the limit it posts, one unit above it suggests */
+/** the row's steps again, in the head's own words and from its helper; a press types an example amount of that step (one unit above where it starts) */
 function bkrlWaysHTML(row) {
-  const most = bkrlMost(row);
-  if (most == null) return '';
-  const amount = bkMoney(most, bkCur());
-  const way = (minor, id, label) => '<button data-cbsid="CMP005" type="button" class="btn" data-testid="' + id + '" data-minor="' + minor + '" aria-pressed="false" onclick="bkrlWay(this)">' + esc(label) + '</button>';
-  return '<p class="bkrl-way">' + way(most, 'bkrl-up-to', txf('Up to {amount} posts by itself', { amount })) + ' ' + way(most + 100, 'bkrl-above', bkrlAbove(row)) + '</p>'; /* sum-ok: an example amount one unit above the limit, not a figure of the books */
+  if (bkrlMost(row) == null) return '';
+  const words = bkrsgPillWords(), ids = ['bkrl-up-to', 'bkrl-above', 'bkrl-left'];
+  const way = (step, at) => bkrBtn(ids[at], bkrsgSaid(step) + ' ' + words[step.kind], (b) => bkrlWay(b), { pressed: false, data: { minor: step.over != null ? step.over + 100 : step.to } }); /* sum-ok: an example amount above a kept one, not a figure of the books */
+  return '<p class="bkrl-way">' + bkrsgSteps(row).map(way).join(' ') + '</p>';
 }
 function bkrlWay(press) {
   const box = press.closest('[data-testid="bkrl-open"]').querySelector('[data-testid="bkrl-amount"]');
@@ -217,9 +200,9 @@ function bkrlBox(minor) {
   return bkMoneyInput({ id: 'bkrl_amount', tid: 'bkrl-amount', cur: bkCur(), minor: minor || null, ph: tx('e.g. 100.00'), extra: 'aria-label="' + esc(tx('Amount')) + '" onchange="bkrlEntry(this)"' });
 }
 function bkrlFootHTML(row) {
-  const ledger = row.code ? '<button data-cbsid="CMP005" type="button" class="btn" data-testid="bkrl-ledger-open" data-code="' + esc(row.code) + '" onclick="bkOpenLedger(this.dataset.code)">' + esc(tx('See the ledger')) + '</button>' : '';
+  const ledger = row.code ? bkrBtn('bkrl-ledger-open', tx('See the ledger'), (b) => bkOpenLedger(b.dataset.code), { data: { code: row.code } }) : '';
   const change = row.learned || row.rule.general ? '' : bkpButton('BKS029-B68', 'bkrl-change', tx('Change the rule'), 'edit', row.rule.id);
-  return '<div class="cbpt-act">' + ledger + change + '</div>';
+  return (row.learned ? '<p class="pe-note" data-testid="bkrl-learned-why">' + esc(bkpLearnedSaid() + ' ' + bkpLearnedWhy()) + '</p>' : '') + '<div class="cbpt-act">' + ledger + change + '</div>';
 }
 /** one line open at a time, in the one opened box */
 function bkrlOpen(line) {
@@ -288,7 +271,7 @@ function bkrlEntryHTML(reply) {
 /** what the rule does with that amount, in one sentence; "above" is the matcher's own question */
 function bkrlSay(row, line, near) {
   if (!row.rule.on) return tx('The rule is off: nothing is posted.');
-  if (near) return near.words;
+  if (near) return txf('Above {amount}, press Yes.',{ amount: bkMoney(near.limit_minor, bkCur()) });
   const most = bkrlMostFor(row, line);
   if (most == null) return tx('It waits for your yes.');
   return CBBankReconMatch.overPostLimit(line, most) ? txf('Above {amount} it waits for you.', { amount: bkMoney(most, bkCur()) }) : tx('It posts by itself.');
@@ -297,9 +280,9 @@ function bkrlSay(row, line, near) {
 function bkrlMarkWay(open, row, line) {
   const most = bkrlMostFor(row, line);
   if (most == null) return;
-  const above = CBBankReconMatch.overPostLimit(line, most);
-  open.querySelector('[data-testid="bkrl-up-to"]').setAttribute('aria-pressed', String(!above));
-  open.querySelector('[data-testid="bkrl-above"]').setAttribute('aria-pressed', String(above));
+  const above = CBBankReconMatch.overPostLimit(line, most), steps = bkrsgSteps(row), typed = +line.debit_minor || +line.credit_minor;
+  const at = !above ? 0 : (steps.length > 2 && typed > steps[1].to ? 2 : 1);
+  ['bkrl-up-to', 'bkrl-above', 'bkrl-left'].forEach((id, n) => { const way = open.querySelector('[data-testid="' + id + '"]'); if (way) way.setAttribute('aria-pressed', String(n === at)); });
 }
 /** why the books would not take it, in their own words */
 const bkrlRefused = (reply) => ((reply.refusals || [])[0] || {}).message || (reply.refusals || [])[0] || tx('The books would not take this entry.');

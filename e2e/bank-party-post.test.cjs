@@ -54,7 +54,9 @@ function engines(against) {
   };
 }
 function ctlOf(api, against) {
-  const ctl = P.create({ engine: engines(against), currency: 'AUD', statementCurrency: () => 'AUD', account: 'Demo', ledger: () => ({ lines: [], opening_minor: 0 }), post: POST.adapter({ api, who: { role: 'owner' } }), lockedMonth: () => null, postable: POST.POSTABLE });
+  /* a payment to a supplier first reads that supplier's bills for a hold (nothing is written): answered here, not counted among the writes */
+  const writes = (key, o) => (key === 'booksPayPreview' ? Promise.resolve({ proposal: [] }) : api(key, o));
+  const ctl = P.create({ engine: engines(against), currency: 'AUD', statementCurrency: () => 'AUD', account: 'Demo', ledger: () => ({ lines: [], opening_minor: 0 }), post: POST.adapter({ api: writes, who: { role: 'owner' } }), lockedMonth: () => null, postable: POST.POSTABLE });
   assert.ok(ctl.load('ok', 'x.csv').ok);
   return ctl;
 }

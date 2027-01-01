@@ -443,6 +443,10 @@ jobs:
           node tests/bank-line-tax-1230.test.cjs
           node tests/compare-report-press-1229.test.cjs
           node tests/ledgers-drawn-suspense-1229.test.cjs
+          node tests/acting-costs-hidden.test.cjs
+          node tests/daybook-drawn-see-them-1231.test.cjs
+          node tests/ledger-address-drawn-1231.test.cjs
+          node e2e/bank-same-day.test.cjs
           node tests/page-function-collision-1229.test.cjs
           node tests/suspense-list-leaves-account-1229.test.cjs
           node tests/suspense-list-moved-1229.test.cjs
@@ -677,6 +681,7 @@ jobs:
           node e2e/screen-help.test.cjs
           node e2e/screen-notes.test.cjs
           node e2e/ui-action-set.test.cjs
+          node e2e/ui-action-widen.test.cjs
           node e2e/field-edge.test.cjs
           node e2e/ui-field.test.cjs
           node tests/date-box-shop-format.test.cjs
@@ -1002,6 +1007,7 @@ jobs:
           node e2e/list-top-row.test.cjs
           node e2e/ledger-row.test.cjs
           node tests/bas-row9-acc571.test.cjs
+          node tests/acc620-asset-sale-form.test.cjs
           node tests/books-head-1225.test.cjs
           node tests/onep2-bs-one-path.test.cjs
           node tests/journey-1210-reports.test.cjs
@@ -1457,6 +1463,7 @@ jobs:
             tests/books-bs-drawn-1231.test.cjs \
             tests/bank-one-choices-1231.test.cjs \
             tests/bank-rules-as-typed-1231.test.cjs \
+            tests/bank-rules-steps-1231.test.cjs \
             tests/bank-remind-words-1231.test.cjs \
             tests/books-entry-fix-1231.test.cjs \
             tests/bank-one-press-1231.test.cjs \

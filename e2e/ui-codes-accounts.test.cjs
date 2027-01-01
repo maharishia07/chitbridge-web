@@ -61,7 +61,7 @@ const read = (f) => {
 let failures = 0;
 const check = (c, m) => { console.log((c ? '  ok ' : '  FAIL ') + m); if (!c) failures++; };
 const src = {}; Object.keys(SET).forEach((f) => (src[f] = read(f)));
-const CODE = /data-cbsid="((?:BKS)\d{3}-[A-Z]\d{2})"/g;
+const CODE = /(?:data-cbsid="|ui\.action\([^\n]*\bcode: ')((?:BKS)\d{3}-[A-Z]\d{2})["']/g; /* a hand-written element, or the shared button's `code:` (app/ui-shape.js) */
 
 const all = {};
 for (const f of Object.keys(SET)) {
@@ -74,7 +74,7 @@ check(dup.length === 0, 'no code is written on two element definitions' + (dup.l
 check(Object.keys(all).length === 113, 'the page has 113 coded element definitions (BKS014-B45 lives only on the Add a statement page): ' + Object.keys(all).length);
 
 for (const [f, marker, code] of NEAR) {
-  const lines = src[f].split('\n'), at = lines.findIndex((l) => l.indexOf('data-cbsid="' + code + '"') >= 0);
+  const lines = src[f].split('\n'), at = lines.findIndex((l) => l.indexOf('data-cbsid="' + code + '"') >= 0 || l.indexOf("code: '" + code + "'") >= 0);
   const win = at < 0 ? '' : lines.slice(at, at + 7).join('\n');
   check(win.indexOf(marker) >= 0, f + ' ' + marker.replace(/"/g, '') + ' wears ' + code);
 }

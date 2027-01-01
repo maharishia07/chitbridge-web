@@ -1,13 +1,13 @@
 /* cap-entry-preview.js — ＋ ENTRY: the preview round trip (ask the server to preview the journal, read its answer, check the date).
  * OWNS      the refusal and warning lists with their fix buttons (enRefusalHTML · enWarnHTML, moved from cap-entry.js 20 Nov, file-size ratchet) · the field's label and value (enFieldLabel, enValueOf) · the question before a debit note (enAskWords, enAsk) · the preview body (enBody) · the server's refusals and warnings as the sheet shows them (enWords, enSeen) · enPreview, enPaint2, enCheckDate, enFixGo; moved out of cap-entry.js (2026-11-17, size ratchet; behaviour unchanged)
- * CALLED BY accounts.html and finance.html (<script src>, after cap-entry.js: it reads EN and the en* painters declared there) · cap-entry.js (enNext, enPick, enSave call enPreview; enSaveWrite calls enSavedFollowUp once the server has answered)
+ * CALLED BY accounts.html and finance.html (<script src>, after cap-entry.js: it reads ENTRY_SHEET and the en* painters declared there) · cap-entry.js (enNext, enPick, enSave call enPreview; enSaveWrite calls enSavedFollowUp once the server has answered)
  * FLOW      a field changes → enPreview → enBody → enAsk (POST /api/books/preview) → enSeen → enPaint2 draws step 4; Save (cap-entry.js) is enabled only when the server said balanced and refused nothing
  * CARD      16-finance/manual-entry
  * THE PAGE HOLDS NO RULES AND COMPUTES NO MONEY: every figure, refusal and warning is the server's.
  */
 /** what the sheet holds for a field now ('' when nothing yet) */
 function enValueOf(key) {
-  return EN.v[key] == null ? '' : EN.v[key];
+  return ENTRY_SHEET.v[key] == null ? '' : ENTRY_SHEET.v[key];
 }
 /** the label a field is asked with: its own, the shared one, or the plain word for its kind (the key when none) */
 function enFieldLabel(field) {
@@ -34,7 +34,7 @@ function enFieldLabel(field) {
 }
 /** the preview's party line: books-manual preview names it `party` (the id) and its golden type is personal */
 function enPartyLine() {
-  return ((EN.pv && EN.pv.lines) || []).filter(function (line) {
+  return ((ENTRY_SHEET.pv && ENTRY_SHEET.pv.lines) || []).filter(function (line) {
     return (line.party || line.party_id || line.type === 'personal') && Number(line.dr_minor) > 0;
   })[0];
 }
@@ -43,13 +43,13 @@ function enPartyLine() {
  * and the supplier as the row names them. null when this event does not ask.
  */
 function enAskWords() {
-  var question = EN.ev && EN_ASK[EN.ev.kind];
+  var question = ENTRY_SHEET.ev && EN_ASK[ENTRY_SHEET.ev.kind];
   if (!question) return null;
   var partyLine = enPartyLine();
-  var amount = partyLine ? bkMoney(partyLine.dr_minor, EN.pv.currency) : tx('this difference'),
-    supplierName = (typeof bkPartyLabel === 'function' ? bkPartyLabel(EN.v.supplier || EN.v.party, '') : '') || tx('the supplier');
+  var amount = partyLine ? bkMoney(partyLine.dr_minor, ENTRY_SHEET.pv.currency) : tx('this difference'),
+    supplierName = (typeof bkPartyLabel === 'function' ? bkPartyLabel(ENTRY_SHEET.v.supplier || ENTRY_SHEET.v.party, '') : '') || tx('the supplier');
   return {
-    title: txf(question.title, { amt: amount, ref: EN.v.against_ref || '', who: supplierName }),
+    title: txf(question.title, { amt: amount, ref: ENTRY_SHEET.v.against_ref || '', who: supplierName }),
     body: esc(txf(question.body, { amt: amount, who: supplierName })),
     yes: tx(question.yes),
     danger: false
@@ -57,10 +57,10 @@ function enAskWords() {
 }
 
 /* ── the server's journal ── */
-/* the app's api() refuses a second POST to the same route while one is out, so the page asks one preview at a time and the newest answer wins (EN.seq) */
+/* the app's api() refuses a second POST to the same route while one is out, so the page asks one preview at a time and the newest answer wins (ENTRY_SHEET.seq) */
 function enAsk(body) {
-  var queued = (EN.q || Promise.resolve()).then(function () { return enRead(body); }); /* EN.q never rejects (enSettled), so a failed ask never blocks the next one */
-  EN.q = enSettled(queued);
+  var queued = (ENTRY_SHEET.q || Promise.resolve()).then(function () { return enRead(body); }); /* ENTRY_SHEET.q never rejects (enSettled), so a failed ask never blocks the next one */
+  ENTRY_SHEET.q = enSettled(queued);
   return queued;
 }
 /** the one preview read (its failure goes to the asker: enPreview and enCheckDate paint it) */
@@ -69,30 +69,30 @@ function enRead(body) { return api('booksPreview', { body: body }); }
 function enSettled(ask) { return ask.then(null, function () { return null; }); }
 /** the keys of this event's money boxes: the plain `amount` plus every field the server declares kind 'amount' (a pay run's gross, withheld, super) */
 function enMoneyKeys() {
-  return ['amount'].concat((EN.ev.fields || []).filter(function (field) { return field.kind === 'amount' && field.key !== 'amount'; }).map(function (field) { return field.key; }));
+  return ['amount'].concat((ENTRY_SHEET.ev.fields || []).filter(function (field) { return field.kind === 'amount' && field.key !== 'amount'; }).map(function (field) { return field.key; }));
 }
 /** the POST body for preview and save: the typed fields, with every money box parsed to minor units */
 function enBody() {
   /* the sheet's ONE client_ref (bkRef, minted at open) rides the preview too: the server's debit/credit-note preview refuses a call without it, and the save sends the same one */
-  var previewBody = { event: EN.ev.kind || EN.ev.id, client_ref: EN.ref };
-  Object.keys(EN.v).forEach(function (item) {
-    if (EN.v[item] !== '' && EN.v[item] != null) previewBody[item] = EN.v[item];
+  var previewBody = { event: ENTRY_SHEET.ev.kind || ENTRY_SHEET.ev.id, client_ref: ENTRY_SHEET.ref };
+  Object.keys(ENTRY_SHEET.v).forEach(function (item) {
+    if (ENTRY_SHEET.v[item] !== '' && ENTRY_SHEET.v[item] != null) previewBody[item] = ENTRY_SHEET.v[item];
   });
   enMoneyKeys().forEach(function (key) {
     /* every money box (amount, and a pay run's gross, withheld, super) leaves as minor units through the ONE reader, never as typed text: the server refuses text (majorOnly) */
-    if (EN.v[key] != null && EN.v[key] !== '') {
-      previewBody[key + '_minor'] = bkMoneyMinor(EN.v[key]);
+    if (ENTRY_SHEET.v[key] != null && ENTRY_SHEET.v[key] !== '') {
+      previewBody[key + '_minor'] = bkMoneyMinor(ENTRY_SHEET.v[key]);
       delete previewBody[key];
     }
   });
-  if (EN.ev.kind === 'journal')
-    previewBody.lines = EN.lines.map(function (item) {
+  if (ENTRY_SHEET.ev.kind === 'journal')
+    previewBody.lines = ENTRY_SHEET.lines.map(function (item) {
       var journalLine = { code: item.code };
       journalLine[item.side === 'cr' ? 'cr_minor' : 'dr_minor'] = bkMoneyMinor(item.amt);
       if (item.note && item.note.trim()) journalLine.note = item.note.trim();
       return journalLine;
     });
-  else if (EN.items.length) previewBody.lines = enItemsBody(); /* R106: the item lines, as typed */
+  else if (ENTRY_SHEET.items.length) previewBody.lines = enItemsBody(); /* R106: the item lines, as typed */
   return previewBody;
 }
 /** the button back to the form that goes with one refusal: another date for a locked period, the box the server says it lacks, else the first step */
@@ -121,7 +121,7 @@ function enSeen(reply) {
   return {
     balanced: reply.balanced === true,
     voucher: reply.voucher ? { series: reply.voucher.series, kind: reply.voucher.type } : null,
-    narration: (EN.v && EN.v.narration) || '' /* the API's preview echoes no note and no currency: the note is the one the person typed */,
+    narration: (ENTRY_SHEET.v && ENTRY_SHEET.v.narration) || '' /* the API's preview echoes no note and no currency: the note is the one the person typed */,
     lines: (reply.lines || []).map(function (item) {
       return Object.assign({}, item, { name: item.ledger || item.name });
     }),
@@ -133,64 +133,64 @@ function enSeen(reply) {
 }
 /** ask the server to preview the journal for the typed fields; a later call supersedes an earlier one */
 async function enPreview() {
-  var ticket = ++EN.seq;
-  EN.pvBusy = true;
-  EN.err = null;
+  var ticket = ++ENTRY_SHEET.seq;
+  ENTRY_SHEET.pvBusy = true;
+  ENTRY_SHEET.err = null;
   enPaint2();
   try {
     var seen = await enAsk(enBody());
-    if (ticket !== EN.seq) return;
-    EN.pv = enSeen(seen);
+    if (ticket !== ENTRY_SHEET.seq) return;
+    ENTRY_SHEET.pv = enSeen(seen);
   } catch (e) {
-    if (ticket !== EN.seq) return;
-    EN.pv = {
+    if (ticket !== ENTRY_SHEET.seq) return;
+    ENTRY_SHEET.pv = {
       balanced: false,
       refusals: [{ code: 'READ', message: bkWhy(e, tx('Could not check this entry')), fix: { label: tx('Try again'), retry: true } }],
       lines: []
     };
   }
-  EN.pvBusy = false;
+  ENTRY_SHEET.pvBusy = false;
   enPaint2();
 }
 function enPaint2() {
   var node = document.getElementById('en_body');
   if (!node) return;
-  if (EN.step === 4) {
+  if (ENTRY_SHEET.step === 4) {
     node.innerHTML = '<h3 data-testid="en-step-4">' + esc(tx(enStepWord(4))) + '</h3>' + enPreviewHTML();
     enActs();
   }
 }
 /* a locked month is refused the moment the date is picked: the server's answer, shown under the date */
 async function enCheckDate() {
-  var ticket = ++EN.seq,
-    typedDate = EN.v.date;
-  EN.dateRef = null;
-  if (!EN.ev || !typedDate) return;
+  var ticket = ++ENTRY_SHEET.seq,
+    typedDate = ENTRY_SHEET.v.date;
+  ENTRY_SHEET.dateRef = null;
+  if (!ENTRY_SHEET.ev || !typedDate) return;
   /* the server has no date-only question: it is asked with what is filled in so far, and only its "month is locked" answer is read here */
   try {
     var answer = await enAsk(enBody());
-    if (ticket !== EN.seq) return;
-    EN.dateRef = answer && answer.code === 'PERIOD_LOCKED' ? enWords(answer.refusals, answer.code).slice(0, 1) : [];
+    if (ticket !== ENTRY_SHEET.seq) return;
+    ENTRY_SHEET.dateRef = answer && answer.code === 'PERIOD_LOCKED' ? enWords(answer.refusals, answer.code).slice(0, 1) : [];
   } catch (e) {
-    if (ticket !== EN.seq) return;
-    EN.dateRef = [{ code: 'READ', message: bkWhy(e, tx('Could not check this date')), fix: { label: tx('Try again'), retry: true } }];
+    if (ticket !== ENTRY_SHEET.seq) return;
+    ENTRY_SHEET.dateRef = [{ code: 'READ', message: bkWhy(e, tx('Could not check this date')), fix: { label: tx('Try again'), retry: true } }];
   }
   var el = document.getElementById('en_dateref');
-  if (el) el.innerHTML = enRefusalHTML(EN.dateRef);
+  if (el) el.innerHTML = enRefusalHTML(ENTRY_SHEET.dateRef);
   var node = document.getElementById('en_next');
-  if (node) node.disabled = !enStepReady(EN.step);
+  if (node) node.disabled = !enStepReady(ENTRY_SHEET.step);
 }
 /** run the fix a warning or refusal offers (retry, go to a step or field) */
 function enFixGo(index, listKey) {
-  var list = listKey === 'date' ? EN.dateRef : EN.pv && EN.pv[listKey];
+  var list = listKey === 'date' ? ENTRY_SHEET.dateRef : ENTRY_SHEET.pv && ENTRY_SHEET.pv[listKey];
   var item = list && list[index];
   var node = (item && item.fix) || {};
   if (node.retry) {
-    if (EN.step === 4) return enPreview();
+    if (ENTRY_SHEET.step === 4) return enPreview();
     return enCheckDate();
   }
-  EN.pv = null;
-  EN.step = Number(node.step || 3);
+  ENTRY_SHEET.pv = null;
+  ENTRY_SHEET.step = Number(node.step || 3);
   enPaint();
   if (node.focus) enFocusField(node.focus);
 }
@@ -252,11 +252,11 @@ function enPaidByField(field, controlId, value, wrap) { /* unsaved-popup-in: pub
       ? '<label class="en-f"><span>' +
         esc(tx('Cheque no.')) +
         '</span><input data-cbsid="SCR022-I03" data-testid="en-f-cheque_no" value="' +
-        esc(EN.v.cheque_no || '') +
+        esc(ENTRY_SHEET.v.cheque_no || '') +
         '" oninput="enSet(\'cheque_no\',this.value)"></label><label class="en-f"><span>' +
         esc(tx('Cheque date')) + /* unsaved-blur-ok: books-entry-sheet */
         '</span><input data-cbsid="SCR022-I04" data-testid="en-f-cheque_date" type="date" data-cbdate value="' +
-        esc(EN.v.cheque_date || '') +
+        esc(ENTRY_SHEET.v.cheque_date || '') +
         '" onchange="enSet(\'cheque_date\',this.value)"></label>'
       : '')
   );
@@ -269,6 +269,6 @@ function enTypedField(field, controlId, value, onChange, wrap) {
 }
 /** after the server answered: a held or a posted entry is told (a prepared one waits) */
 function enSavedFollowUp() {
-  if (EN.saved.state === 'waiting_accept' && EN.saved.action_id && !EN.saved.entry_no) enSavedHeld(EN.saved);
-  else if (!EN.saved.prepared || EN.saved.posted) enSavedTell(EN.saved);
+  if (ENTRY_SHEET.saved.state === 'waiting_accept' && ENTRY_SHEET.saved.action_id && !ENTRY_SHEET.saved.entry_no) enSavedHeld(ENTRY_SHEET.saved);
+  else if (!ENTRY_SHEET.saved.prepared || ENTRY_SHEET.saved.posted) enSavedTell(ENTRY_SHEET.saved);
 }

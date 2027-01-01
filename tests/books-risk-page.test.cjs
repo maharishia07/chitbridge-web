@@ -18,6 +18,7 @@ const fill = (words, values) => words.replace(/\{(\w+)\}/g, (all, name) => (name
 Object.assign(global, {
   tx: (words) => words, txf: fill, txn: (one, many, count) => fill(count === 1 ? one : many, { count: count }), esc: (words) => String(words),
   bkMoney: (minor, currency) => (currency || '') + ' ' + minor, bkDate: (day) => day, cbRefusalSaid: (error, fallback) => error.message || fallback,
+  bkLateWords: (bill) => (bill.days_overdue > 0 ? bill.days_overdue + ' days' : ''), /* the one late wording lives in cap-books-needs.js; the page only asks for it */
   api: () => Promise.reject(new Error('the books are asleep')), console: Object.assign({}, console, { warn: () => {} })
 });
 require('../public/app/risk-words.js');

@@ -243,7 +243,7 @@
       billuse: function (key) { return cfg.controller().useBill(key, true); },
       billno: function (key) { return cfg.controller().useBill(key, false); },
       dupsame: function (key) { return cfg.controller().sameMoney(key); },
-      dupsecond: function (key) { return cfg.controller().secondPayment(key); },
+      dupsecond: function (key) { return cfg.controller().secondPayment(key); }, matchheld: function (key) { return cfg.controller().matchHeld(key); }, heldpark: function (key) { return cfg.controller().resolveLine(key, { kind: 'park' }); },
       similar: function (key) { return useSimilar(cfg, offers, key); },
       taxuse: useTax,
       ruleuse: function (key) { return useRule(cfg, chosenFor, key); },
