@@ -113,13 +113,14 @@ async function ledgerProfile(acting) {
 /** is the country setup still to do? the switch's own refusal outranks the setup's done mark (sign-up stamps done while tax registration is unanswered); an unread answer stays quiet */
 function setupPendingNow(answer, listed, refusal) {
   if (refusal || listed) return true;
-  return !!answer && (answer.done === false || !!(answer.missing && answer.missing.length)); /* the server's own list of what the switch still needs */
+  if (answer && answer.missing && answer.missing.length) return true; /* the server's own list of what the switch still needs */
+  return !!answer && answer.done === false;
 }
 async function offCardChecked(refusedItems, pressed, refusal) {
   const answer = await countryRead();
   const listed = refusedItems && refusedItems.length ? refusedItems : null;
   const pending = setupPendingNow(answer, listed, refusal);
-  offCard({ setupPending: pending, items: listed || (answer ? setupItems(answer) : []), why: refusal }); /* no list from the server: its own sentence and the Country setup button, never silence */
+  offCard({ setupPending: pending, items: listed || (answer ? setupItems(answer) : []), why: listed ? '' : refusal }); /* a list says it already; with no list, its own sentence and the Country setup button, never silence */
   const node = $('switchOn');
   if (pressed && !pending && node) switchOnRun(node); /* the press on To do's Switch on asks the question now: the card it draws is not a second button to find */
 }

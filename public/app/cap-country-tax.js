@@ -311,3 +311,24 @@ function csuWarningsHTML(edit) {
     '</div>' /* SET-REG-26: the pick is the question's own row (csuAskRows, ask:basis_ground), asked ONCE; this box only says what is missing */
   );
 }
+/** SET-86: resolves true when there is nothing to ask, or the owner confirms stopping the tax; false on No or when this page has no dialog (then nothing is sent) */
+function csuSaveAsked(e) {
+  if (!csuDeregisters(e)) return Promise.resolve(true);
+  return new Promise(function (resolve) {
+    var dialog = typeof confirmAsk === 'function' ? confirmAsk : typeof CBConfirm === 'function' ? CBConfirm : null;
+    var words = csuDeregisterConfirm();
+    if (!dialog) return resolve(false);
+    dialog(
+      words.title,
+      words.body,
+      words.yes,
+      function () {
+        resolve(true);
+      },
+      words.danger,
+      function () {
+        resolve(false);
+      }
+    );
+  });
+}

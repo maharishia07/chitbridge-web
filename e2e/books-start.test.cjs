@@ -66,7 +66,7 @@ assert.ok(/CBBooksDoc\.open\(kind, tab, party\)/.test(source), 'the door hands t
 ok('FIN-172: the one door takes a customer; the form gets it');
 
 /* the switch sends start_date only when a day was chosen (CBLedger, app/accounts-shell.js) */
-const shell = read('public/app/accounts-shell.js');
+const shell = read('public/app/books-switch.js');
 const from = shell.indexOf('var CBLedger = (function () {'), to = shell.indexOf('})();', from) + 5;
 const box = { tx: (x) => x, esc: (x) => String(x), CBBooksStart: { take: () => box.day, fieldHTML: () => '', remember: () => {} }, day: '2026-10-01' };
 vm.createContext(box);

@@ -1060,27 +1060,6 @@ var CBCountry = {
     renderCountrySetup();
   }
 };
-/** SET-86: resolves true when there is nothing to ask, or the owner confirms stopping the tax; false on No or when this page has no dialog (then nothing is sent) */
-function csuSaveAsked(e) {
-  if (!csuDeregisters(e)) return Promise.resolve(true);
-  return new Promise(function (resolve) {
-    var dialog = typeof confirmAsk === 'function' ? confirmAsk : typeof CBConfirm === 'function' ? CBConfirm : null;
-    var words = csuDeregisterConfirm();
-    if (!dialog) return resolve(false);
-    dialog(
-      words.title,
-      words.body,
-      words.yes,
-      function () {
-        resolve(true);
-      },
-      words.danger,
-      function () {
-        resolve(false);
-      }
-    );
-  });
-}
 /** W24: the same save as the button, awaited by CBUnsaved (resolve on the outcome, reject on a refusal) */
 function csuSaveThen(ok, no) {
   var e = CSU.edit;
