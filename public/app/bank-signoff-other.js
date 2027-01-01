@@ -9,11 +9,11 @@
  * RISK      money (a month signed over lines nobody answered)
  */
 'use strict';
-/** the first day a line of the account can be booked: the books' start, or its opening balance when that is later; '' when neither is known */
+/** the first day a line of the account can be booked, as the server says it (accounts[].lines_count_from, the sign-off's own helper); '' when it says none */
 function bankLinesFrom(account) {
   const data = (typeof BKST !== 'undefined' && BKST.data) || {};
   const own = (data.accounts || []).filter((one) => one.account_id === account.account_id)[0] || {};
-  return [data.books_start, own.opening_on].filter(Boolean).map((day) => String(day).slice(0, 10)).sort().pop() || '';
+  return String(own.lines_count_from || '').slice(0, 10);
 }
 /** THE SERVER'S RULE (api lib/bank-rec-signoff otherStatementsAnswered): every unsigned statement of the account of an earlier or same start, of any month, with lines to answer (a later one waits its turn), that ends no earlier than the first day a line can be booked. The page also holds on a file never counted: it asks for the count */
 function bankOtherFiles() {
