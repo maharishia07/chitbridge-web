@@ -92,17 +92,18 @@
       return iso.slice(0, 10);
     }
   }
-  function stateTag(p) {
-    var cls = p.state === 'on' ? 'green' : p.state === 'away' ? 'amber' : '';
+  /** the on / away / off mark of one person, in the shop's words */
+  function stateTag(person) {
+    var tone = person.state === 'on' ? 'green' : person.state === 'away' ? 'amber' : '';
     return (
       '<span class="tag ' +
-      cls +
+      tone +
       '" data-testid="emp-state-' +
-      esc(p.id) +
+      esc(person.id) +
       '"><span aria-hidden="true">' +
-      (p.state === 'off' ? '○' : '●') +
+      (person.state === 'off' ? '○' : '●') +
       '</span> ' +
-      esc(T(STATE_WORD[p.state] || 'On')) +
+      esc(T(STATE_WORD[person.state] || 'On')) +
       '</span>'
     );
   }

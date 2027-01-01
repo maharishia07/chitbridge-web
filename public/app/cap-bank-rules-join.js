@@ -34,6 +34,7 @@ function bkwJoinWhen(kept, added) {
 /** the rule this one could be added to: same ledger and tax (the engine's "same answer"), same account, days and way; with several, the one with the most names */
 function bkwJoinFind(draft, among, strict) {
   const posting = bkwField('bkw_auto') === 'post', limit = posting ? bkwTyped(bkwField('bkw_limit')) : 0;
+  /* sum-ok: the same posting limit or not: two stored figures matched, none is judged or added */
   const fits = (rule) => !!rule.posts === posting && (!posting || rule.posts.limit_minor === limit) && ['account', 'day_from', 'day_to'].every((key) => rule.when[key] === draft.when[key]) && bkwJoinFits(rule, draft, strict) &&
     bkwThereAmong(Object.assign({}, draft, { when: rule.when }), [rule]).some((found) => found.kind === 'same');
   return (among || BANK_RULES.conditions || []).filter((rule) => !rule.general && rule.on !== false && rule.side === draft.side && fits(rule))

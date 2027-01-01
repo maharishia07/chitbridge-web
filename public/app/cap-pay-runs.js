@@ -3,7 +3,7 @@
  * OWNER     cb-people
  * RISK      privacy, money (what each person is paid; the api answers the owner and the in-house accountant only)
  * OWNS      mount(node, options): the one list of past pay runs, mounted into whatever place it is given. It is the FIRST PART OF THE PAYROLL PAGE (PLAN-FOR-ATHI): it knows nothing of the place
- *           around it. The "Past pay runs" button of People (public/app/cap-payrun.js) opens it, and stays when the Payroll page mounts the same module (Athi, 31 Dec).
+ *           around it. The "Past pay runs" button of People (public/app/cap-payrun.js) opens it, and stays when the Payroll page mounts the same module (the owner, 31 Dec).
  *           options.person (an employee id) shows one person's runs only; who may see whom is the server's pay seat, never decided here.
  * CALLED BY public/app/cap-payrun.js (pastDoor) · loaded by public/employees.html after list-ctl.js, open-box.js and cap-payrun.js
  * FLOW      mount ──▶ options.call('GET', '/api/books/pay-runs?page=') ──▶ the shared list (CBList), an opened line in the one opened box (CBOpenBox) ──▶ "Show more" asks the next page
@@ -25,12 +25,12 @@
   function figure(minor, cur) {
     return safe(root.CBPayRun.figureOf(minor, cur));
   }
-  function day(iso) {
+  function dayWords(iso) {
     if (!iso) return '\u2014';
     return root.CBPayRun.dayWords(iso);
   }
   function period(run) {
-    return run.period_from ? day(run.period_from) + ' \u2013 ' + day(run.period_to) : '\u2014';
+    return run.period_from ? dayWords(run.period_from) + ' \u2013 ' + dayWords(run.period_to) : '\u2014';
   }
 
   /* ── an opened line ── */
@@ -44,9 +44,9 @@
   }
   /** the columns of the people of one run: fixed widths, so every figure stands under its heading */
   function personColumns(withAdvance) {
-    var money = function (key, label) { return { k: key, label: spoken(label), w: 130, r: true }; };
-    var columns = [{ k: 'who', label: spoken('Person'), wrap: true }, money('net', 'Net'), money('paid', 'Paid'), money('owed', 'Still to pay')];
-    return withAdvance ? columns.concat(money('advance', 'Advance')) : columns;
+    var amountColumn = function (key, label) { return { k: key, label: spoken(label), w: 130, r: true }; };
+    var columns = [{ k: 'who', label: spoken('Person'), wrap: true }, amountColumn('net', 'Net'), amountColumn('paid', 'Paid'), amountColumn('owed', 'Still to pay')];
+    return withAdvance ? columns.concat(amountColumn('advance', 'Advance')) : columns;
   }
   /** the total row is the run's own figures, as the line above has them; nothing is added up here */
   function runCells(run, cur, withAdvance) {
@@ -54,7 +54,7 @@
     return withAdvance ? cells.concat(figure(run.advance_minor, cur)) : cells;
   }
   function insideHtml(run, cur) {
-    var withAdvance = run.people.some(function (person) { return person.advance_minor !== 0; });
+    var withAdvance = run.people.some(function (person) { return person.advance_minor !== 0; }); /* sum-ok: is there any advance at all: no figure is judged or added */
     var people = run.people.length
       ? root.CBList.nextTable({ id: 'payrun-people', stack: true, cols: personColumns(withAdvance), rows: run.people.map(function (person) { return personCells(person, cur, withAdvance); }), foot: runCells(run, cur, withAdvance) })
       : '<p class="sub">' + safe(spoken('Entered as one total: no line for each person.')) + '</p>';
@@ -63,20 +63,21 @@
   }
 
   /* ── the list ── */
-  function money(key, label, prio, cur) {
+  function moneyColumn(key, label, prio, cur) {
     /* a run entered as one total has no line per person: its net and paid are not known here, so no nil is shown for them */
     var known = function (run) { return key === 'owed_minor' || run.people.length > 0; };
+    /* sum-ok: is any of it more than the pay: the server's own figure is shown, none is made */
     var over = function (run) { return key === 'owed_minor' && run.advance_minor > 0 ? '<br><span class="sub" data-testid="payruns-run-over">' + figure(run.advance_minor, cur()) + ' ' + safe(spoken('too much')) + '</span>' : EMPTY; };
     return { key: key, label: spoken(label), prio: prio, w: 120, num: true, html: true, cell: function (run) { return figure(known(run) ? run[key] : null, cur()) + over(run); } };
   }
   function columns(cur) {
     return [
-      { key: 'pay_day', label: spoken('Pay day'), prio: 1, w: 120, cell: function (run) { return day(run.pay_day); } },
+      { key: 'pay_day', label: spoken('Pay day'), prio: 1, w: 120, cell: function (run) { return dayWords(run.pay_day); } },
       { key: 'period', label: spoken('Period'), prio: 5, w: 200, cell: period },
       { key: 'people', label: spoken('People'), prio: 6, w: 80, num: true, cell: function (run) { return run.people.length || '\u2014'; } },
-      money('net_minor', 'Net', 3, cur),
-      money('paid_minor', 'Paid', 4, cur),
-      money('owed_minor', 'Still to pay', 2, cur)
+      moneyColumn('net_minor', 'Net', 3, cur),
+      moneyColumn('paid_minor', 'Paid', 4, cur),
+      moneyColumn('owed_minor', 'Still to pay', 2, cur)
     ];
   }
   function listInto(at, state) {
@@ -89,6 +90,7 @@
       id: function (run) { return run.run_id; },
       rowTid: function (run) { return 'payrun-past-' + run.run_id; },
       columns: columns(function () { return state.currency; }),
+      defaultCols: ['pay_day', 'period', 'people', 'net_minor', 'paid_minor', 'owed_minor'],
       next: function (run) { return insideHtml(run, state.currency); },
       empty: spoken('No pay run yet.')
     });

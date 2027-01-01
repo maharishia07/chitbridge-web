@@ -112,7 +112,13 @@ if (chitSource && plainSources.every(Boolean) && remindSource && wordsSource) {
   rctx.open({ chit_id: UUID, bill: bill, currency: 'AUD', party: 'Harbour Cafe', reach: true, phone: '0491 570 006' });
   say('a bill sent on the network keeps its thread, unchanged', mounted.join() === UUID && /id="remind_thread"/.test(shown) && !/remind_call/.test(shown), shown);
 } else say('cbIsChitId() and the functions of the reminder window exist', false, 'not found');
-say('FIN-173: the bill part, the title and the paid list hide a raw id', /s\.ref && !cbIsRawId\(s\.ref\)/.test(books) && /row\.ref && !cbIsRawId\(row\.ref\)/.test(books) && /bkBillNo\(item\.bill_no, item\.against_ref, item\.date \|\| item\.due_date(, docWordOfSide\(PAY_FORM\.kind\) === 'Invoice')?\);\s*\}\),/.test(books));
+/* a bill's title reads its number through bkMarkedNo (a doubled bill's mark, else bill_no, else ref) and then hides a raw id: the owner's standing yes of 28 Dec 2026 for a form changed on purpose */
+const titleParts = ['bkMarkedNo', 'bkDoubledWords', 'bkBillTitle'].map((name) => fnSource(books, name) || '');
+if (titleParts.every(Boolean) && ctx.cbIsRawId) {
+  vm.runInContext(titleParts.join('\n') + '\nthis.bkBillTitle = bkBillTitle;', ctx);
+  say('FIN-173: a bill whose only number is a raw id shows none of it', ctx.bkBillTitle({ ref: UUID, date: '2026-12-01' }) === 'D(2026-12-01)' && ctx.bkBillTitle({ ref: EV }) === '', ctx.bkBillTitle({ ref: UUID, date: '2026-12-01' }));
+} else say('bkBillTitle() and the number it reads exist', false, 'not found');
+say('FIN-173: the bill part, the title and the paid list hide a raw id', /s\.ref && !cbIsRawId\(s\.ref\)/.test(books) && /return \(row\.duplicate && row\.duplicate\.label\) \|\| row\.bill_no \|\| row\.ref;/.test(books) && /number && !cbIsRawId\(number\)/.test(books) &&/bkBillNo\(item\.bill_no, item\.against_ref, item\.date \|\| item\.due_date(, docWordOfSide\(PAY_FORM\.kind\) === 'Invoice')?\);\s*\}\),/.test(books));
 const crmMain = read('cap-crm.js'), pickSource = fnSource(crmMain, 'crmFuPicker') || '', candSource = fnSource(crmMain, 'crmFuCandidates');
 say('CRM-new-1: the follow-up picker searches the Parties list AND the leads (crmFuCandidates)', /crmFuCandidates\(\)/.test(pickSource) && !/CRM\.rows\s*\.filter/.test(pickSource) && !!candSource);
 if (candSource) {

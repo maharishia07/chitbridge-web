@@ -2394,6 +2394,7 @@ function blueprintCardHTML(id) {
     '</div>'
   );
 }
+/** the read-only showcase card of one blueprint, in the shared pop-up */
 function openBlueprint(id) {
   if (typeof modal !== 'function') return;
   modal(
@@ -3297,9 +3298,9 @@ function openAssist(ctx) {
   }
   if (!document.getElementById('assisthost')) mountAssist();
   _assistOpen = true;
-  const c = _assistCtx || curScreen();
+  const screenNow = _assistCtx || curScreen();
   renderAssist(); // immediate — shows "loading…" until the DB set arrives
-  loadAssistQ(_assistCtx ? c : _screenChain()).then(function () {
+  loadAssistQ(_assistCtx ? screenNow : _screenChain()).then(function () {
     if (_assistOpen) renderAssist();
   });
 }

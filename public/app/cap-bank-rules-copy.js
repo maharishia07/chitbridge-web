@@ -50,8 +50,9 @@ function bkrcpKeepsOn(was, is) {
   const before = bkrcpSets(was);
   return before.length === bkrcpSets(is).length && (before.length === 1 || before.every((set) => set.post_to_minor == null));
 }
-/** the box a pressed row of the list stands for */
+/** the box a pressed row of the list stands for (sum-ok below: the stored figures are matched to the row they came from, none is judged or added) */
 function bkrcpAt(rule, row) {
+  /* sum-ok: which box this row came from, by its own stored figures */
   return bkrcpSets(rule.when).findIndex((set, at) => (set.amount_to == null ? null : set.amount_to) === row.up_to && (set.post_to_minor == null ? null : set.post_to_minor) === row.post_to &&
     (!row.plain || (bkrlNames(rule.when, set, at) || []).includes(row.name)));
 }
@@ -188,7 +189,7 @@ async function bkrcpSave(told) {
     BKRCP.form = null; /* the form's own save now: its refusals, its posting switch */
     const done = await bkwSave(told);
     if (!done) { BKRCP.form = form; return done; }
-    bkrcpSay(posting ? tx('Rule saved.') : tx('Rule saved. It suggests; you accept.'));
+    bkrcpSay(bkwSavedSays(posting));
     await bkrcpUnder(WRITTEN.id, from);
   } else if (!(await bkrcpSend(said, told))) return false;
   bkrcpArrived(WRITTEN.id, names.join(''));
@@ -220,7 +221,7 @@ async function bkrcpSend(said, told) {
   WRITTEN.id = send.id;
   RULES_UI.was = null; /* kept: nothing typed is left behind to ask about */
   bkpShut();
-  bkrcpSay(send.kept ? txf('Rule saved. {name} is kept with your rule for {ledger}.', { name, ledger: bkwAnswerWords(send.kept) }) : post.posting ? tx('Rule saved.') : tx('Rule saved. It suggests; you accept.'));
+  bkrcpSay(send.kept ? txf('Rule saved. {name} is kept with your rule for {ledger}.', { name, ledger: bkwAnswerWords(send.kept) }) : bkwSavedSays(post.posting));
   return true;
 }
 /** said after the press is done with: the press's own "Done" would stand over the sentence */

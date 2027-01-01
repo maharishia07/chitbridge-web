@@ -985,6 +985,7 @@ jobs:
           node tests/trouble-maker.test.cjs
           node tests/way-back.test.cjs
           node tests/bank-signed-out.test.cjs
+          node --test tests/bank-menu-parts-0101.test.cjs
           node tests/dues-list-page.test.cjs
           node e2e/bank-amountless-row.test.cjs
           node e2e/bank-carried-opening.test.cjs
