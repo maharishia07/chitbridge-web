@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (197)
+## Capabilities (198)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -43,7 +43,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-bank-post.js` | — | cap-bank-post.js — the IN-APP post adapter for public/app/bank-preview.js: one confirmed bank line becomes one POST /events (series MJ) or one POST /p |
 | `cap-bank-rows.js` | — | cap-bank-rows.js — BANK on CB Accounts: the lines of the statement on screen and what a person does with one line (accept · undo · forget · note · rec |
 | `cap-bank-rules-boxes.js` | — | the brackets of a rule, shown: several words as chips ("or"), several sets of conditions as numbered boxes ("OR"), and the one short sentence of both |
-| `cap-bank-rules-copy.js` | — | a rule copied in place: the whole form under the rule it came from, Save / Cancel / Esc / Enter (the accepted list, 31 Dec 2026) |
+| `cap-bank-rules-copy.js` | — | ONE LINE of a rule, copied or changed in the rules page's popup (the owner, 1 Jan 2027: "only that rule should be copied, not the entire one" · "one a |
 | `cap-bank-rules-fit.js` | — | what a rule being written would do to the lines on hand: which fit, the entry each makes, posts or waits, and what waits for the ledger behind it |
 | `cap-bank-rules-join.js` | — | a new name for the same ledger and tax: "Add this name to that rule?" instead of a second line in the list (the owner, 31 Dec 2026) |
 | `cap-bank-rules-ledger.js` | — | Bank rules "By ledger" (the owner, 31 Dec 2026: "by ledger, it is very easier to understand, each rule shows separately, so no confusion") |
@@ -173,6 +173,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-opening-years.js` | — | cap-opening-years.js — the YEAR STRIP under Opening balances: one chip per financial year, read only; every figure is the server's carry (GET /api/boo |
 | `cap-opening.js` | — | cap-opening.js — OPENING BALANCES on CB Accounts (Setup › Opening balances): a start date, a Debit · Credit grid of the shop's ledgers, the bills behi |
 | `cap-pay-details.js` | — | public/app/cap-pay-details.js — a persons PAY DETAILS and the shops PAY ITEMS: the People sheets "Pay details" row, the People bars "Pay items" button |
+| `cap-pay-runs.js` | — | public/app/cap-pay-runs.js — the past pay runs: the list, and under an opened line each person's pay, paid and still to pay. Read only |
 | `cap-payroll-summary.js` | — | public/app/cap-payroll-summary.js — People > Payroll summary: each person's pay for the income year to a day you pick, read from the people lines of p |
 | `cap-payrun.js` | — | public/app/cap-payrun.js — People > Pay run: pick the pay day, type hours where pay is hourly, see what each person is paid, worked out by the server |
 | `cap-period-accruals.js` | — | CB ACCOUNTS › Month & year end › Accruals & recurring. Split out of cap-period.js, code moved verbatim |
@@ -298,7 +299,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-preview-ui.js` | — | bank-preview-ui.js — the ONE painter of the Bank-to-books statement lines (shared by the no-login demo and the in-app Bank sheet) |
 | `bank-preview.js` | — | bank-preview.js — BANK STATEMENT → BOOKS, the ONE module: load → match → proposals → preview → confirm with reach → post |
 | `bank-right.js` | — | "Is it the right bank account?" is asked ONCE per statement and the answer is kept (bank flow v2, walk rows 28, 32, 42) |
-| `bank-signoff-other.js` | — | Sign off and the statements that are not on the page: another kept statement of the same month, of an earlier or same start, with lines to answer hold |
+| `bank-signoff-other.js` | — | Sign off and the statements that are not on the page: another kept statement of the account, of an earlier or same start, with lines to answer holds t |
 | `bank-signoff-why.js` | — | why a month was not signed off, kept for the Months row (bank flow v2 control g, 17 Dec 2026) |
 | `bank-summary-figures.js` | — | the three LABELLED figures at the top of a statement's summary page: Statement opens (when the file states it) · Statement closes · Your books say · S |
 | `bank-tb-line.js` | — | bank-tb-line.js — RANK 9: the bank agreement under the trial balance, drawn by ONE function for all three seats (the auditor's and adviser's books vie |
@@ -403,7 +404,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `chit-sheet-sample.js` | eager | THE CHIT SHEET'S SAMPLE capability (design track): the detail drawn from fixed figures so the whole look can be walked before it is wired. Split out o |
 | `chit-sheet.js` | eager |  |
 | `chit-unpay.js` | eager |  |
-| `client-badge.js` | — | client-badge.js - the client header's badge and masked tax number: what shell.js setWorking paints beside the client's name (REQ-FIRM-SEAT-WRONG-DOCUM |
+| `client-badge.js` | — | client-badge.js - the client header's badge and masked tax number: and the chip shell.js setWorking shows them in, beside the client's name (REQ-FIRM- |
 | `compose-catalogue-fill.js` | eager | COMPOSE, ONCE ITS MODAL IS OPEN: fill the product picker in place |
 | `compose-tax-choice.js` | eager | COMPOSE: the tax choice on a line the person TYPES (no catalogue item names its tax) |
 | `core-answers.js` | eager | small readers of an api answer, split out of core.js (file-size ratchet, batch 1128), code moved verbatim; apiEveryPage (PG finish) was written here |
@@ -621,7 +622,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `crm.html` | 97 | the CB CRM page: parties · leads · follow-ups · calls · a party's record (cap-crm*.js paint the server's answers and its may/why). |
 | `design-mock.html` | 2 | a paper prototype of the network store page: no API, no build |
 | `embed.html` | 7 | the catalogue embed: one shop's catalogue inside another site (an iframe), read-only, the storefront's own rows. |
-| `employees.html` | 42 | the People page: the shop's people, their hats, sessions and breaks (the server answers may/why on every action). |
+| `employees.html` | 44 | the People page: the shop's people, their hats, sessions and breaks (the server answers may/why on every action). |
 | `finance.html` | 90 | the CB Finance page: dues · cash position · collections · reports (cap-finance.js · cap-mis.js paint the server's figures). |
 | `intake.html` | 8 | the intake inbox: captured messages waiting to become chits (/api/capture/pending). |
 | `iot-howitworks.html` | 0 | the how-IoT-works showcase page: a standalone explainer with no data |
@@ -654,4 +655,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*565 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*566 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
