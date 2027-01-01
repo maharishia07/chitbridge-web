@@ -15,8 +15,7 @@
 .paysum-t tfoot td{font-weight:700;border-top:2px solid var(--line,#e2dccb);border-bottom:0}
 /* the past pay runs stand in the sheet until the Payroll page: six columns need the width */
 #emp_sheet:has([data-testid=payrun-list]),#emp_sheet:has([data-testid=payruns-list]){width:min(960px,96vw);max-width:96vw}
-.payruns-lab{display:none}
-@media(max-width:700px){.payruns-lab{display:inline;color:var(--muted);font-size:12px}}
+.payruns-over{display:block;font-weight:400;white-space:normal}
 /* the pay run sheet: title, days, headings, total and buttons stay; only the people scroll */
 .payrun-days{display:flex;gap:16px;flex-wrap:wrap}.payrun-days .cbf{width:180px}
 .payrun-table{--nt-max:calc(92vh - 300px);margin:6px 0}
