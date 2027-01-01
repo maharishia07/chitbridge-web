@@ -81,7 +81,8 @@ const walk = async (w) => {
   };
   /* a slow server: wait until nothing more has been sent for a while (the new rule moves up after it is saved) */
   const save = async () => {
-    await page.click(COPY + ' [data-testid="bkw-save"]', { force: true }); /* it waits while nothing differs */
+    const press = page.locator(COPY + ' [data-testid="bkw-save"]');
+    await press.click(await press.isDisabled() ? { force: true } : {}); /* it waits while nothing differs */
     for (let seen = -1, turn = 0; turn < 8 && seen !== S.sent.length; turn++) { seen = S.sent.length; await page.waitForTimeout(2600); }
   };
   const saves = () => S.sent.filter((one) => one.act === 'save');
