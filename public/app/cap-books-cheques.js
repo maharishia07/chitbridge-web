@@ -56,7 +56,7 @@ function bkChequeCols() {
     { key: 'cheque', label: tx('Cheque'), prio: 4, sort: 'cheque', w: 200, html: true, cell: function (c) { return '<span class="mono">' + esc(c.cheque_no || '') + '</span>' + (c.cheque_bank ? ' · ' + esc(c.cheque_bank) : ''); } },
     { key: 'dated', label: tx('Dated'), prio: 5, sort: 'dated', w: 120, html: true, cell: function (c) { return c.cheque_date ? esc(bkDate(c.cheque_date)) : dash; } },
     { key: 'amount', label: tx('Amount'), prio: 3, sort: 'amount', num: true, w: 130, html: true, cell: function (c) { return esc(bkMoneyShown(c.amount_minor, c.currency)); } },
-    { key: 'status', label: tx('Status'), prio: 2, sort: 'status', w: 320, html: true, tid: function (c) { return 'chq-steps-' + c.payment_id; }, cell: function (c) { return bkChequeStepsHTML(c); } }
+    { key: 'status', label: tx('Status'), prio: 2, sort: 'status', w: 320, minw: 290, wrap: true, html: true, /* room for the word and two steps: the cell is repainted in place after a press, its column is not measured again */ tid: function (c) { return 'chq-steps-' + c.payment_id; }, cell: function (c) { return bkChequeStepsHTML(c); } }
   ];
 }
 /* the sort choices of the cheques grid (dated, party, cheque no, amount, status) */
