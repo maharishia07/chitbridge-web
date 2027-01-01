@@ -156,6 +156,7 @@ async function menus(page, width, view) {
         if (width !== 1138 && process.env.LOOK_MENUS === '1') await menus(page, width, view);
       } catch (failure) { failed++; console.log('PAGE ' + width + ' ' + view + ' FAILED ' + failure.message.split('\n')[0].slice(0, 160)); }
     }
+    await ctx.unrouteAll({ behavior: 'ignoreErrors' });
     await ctx.close();
     const mine = [token, 'Harbour Look Shop (demo)'], theirs = firm ? [firm, 'Harbour Accounting (demo)'] : null;
     const others = [[mine, '/index.html', 'home'], [mine, '/network.html#work', 'clientwork-none']].concat(theirs ? [[theirs, '/index.html', 'home-firm'], [theirs, '/network.html#work', 'clientwork-firm']] : []);
@@ -164,12 +165,13 @@ async function menus(page, width, view) {
     for (const [[who, name], address, label] of others) {
       if (ASKED.length && !ASKED.includes(label)) continue;
       try {
-        const { ctx: context, page: other } = await L.open(browser, base, who, { width, height }, name, address, 'body');
+        const { ctx: context, page: other } = await L.open(browser, base, who, { width, height }, name, address, 'body', 'attached'); /* Home's body has no box of its own: it is waited for, not seen */
         if (THEME) { await other.addInitScript((theme) => { try { localStorage.setItem('cb_theme', theme); } catch (e) { /* no store */ } }, THEME); await other.reload({ waitUntil: 'load' }); }
         await other.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
         await other.waitForTimeout(2500);
         await other.screenshot({ path: path.join(OUT, width + '-' + label + dark + '.png') });
         console.log('PAGE ' + width + ' ' + label + ' drawn');
+        await context.unrouteAll({ behavior: 'ignoreErrors' }); /* Home still asks the server when it is closed */
         await context.close();
       } catch (failure) { failed++; console.log('PAGE ' + width + ' ' + label + ' FAILED ' + failure.message.split('\n')[0].slice(0, 160)); }
     }
