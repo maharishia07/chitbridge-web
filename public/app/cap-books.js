@@ -386,6 +386,10 @@ function bkBillNo(no, ref, date, invoice) {
 function bkMarkedNo(row) {
   return (row.duplicate && row.duplicate.label) || row.bill_no || row.ref;
 }
+/** under a bill's Still owed: the money on account the server counted against it (from_account_minor), '' when none. ONE helper for every list of a party's bills */
+function bkFromAccountHTML(minor, currency) {
+  return Number(minor) > 0 ? '<small class="hint" data-b="from-account" style="display:block">' + esc(txf('{amt} from money on account', { amt: bkMoney(Number(minor), currency) })) + '</small>' : '';
+}
 /** the words beside a doubled bill, '' for any other */
 function bkDoubledWords(row) {
   return row.duplicate && row.duplicate.words ? tx('Seems duplicated') : '';
@@ -5210,12 +5214,12 @@ function bkPbColumns(pid, on, currency) {
   var sortable = on !== 'needs';
   var spec = [
     { k: 'date', label: 'Date', w: 92, sort: sortable, ln: 1, cell: function (row) { return esc(bkDate(row.date)); } },
-    { k: 'bill', label: docWordOfSide(kind), w: 104, sort: sortable, ln: 1, /* FW-43: a floor, so Date and Bill never print on one another when the side panel narrows the grid */ cell: function (row, index) { return bkBillPart({ ref: bkMarkedNo(row), chit_id: row.chit_id } /* bkBillPart hides a raw id */, 'bills-' + pid + '-' + index, true) + (bkDoubledWords(row) ? ' <small data-testid="bills-doubled">' + esc(bkDoubledWords(row)) + '</small>' : ''); } },
+    { k: 'bill', label: docWordOfSide(kind), w: 104, sort: sortable, ln: 1, /* FW-43: a floor, so Date and Bill never print on one another when the side panel narrows the grid */ cell: function (row, index) { return bkBillPart({ ref: bkMarkedNo(row), chit_id: row.chit_id } /* bkBillPart hides a raw id */, 'bills-' + pid + '-' + index, true) + (typeof bkTwinCell === 'function' ? bkTwinCell(pid, row, bkPbOf(pid), currency) : bkDoubledWords(row) ? ' <small data-testid="bills-doubled">' + esc(bkDoubledWords(row)) + '</small>' : ''); } },
     { k: 'status', label: on === 'needs' ? 'Why' : 'Status', w: 200, ln: 1, cell: function (row) { return bkBillStatus(row, on); } },
     { k: 'due', label: 'Due date', w: 104, sort: sortable, ln: 2, cell: function (row) { return row.no_terms && row.status !== 'paid' ? '<span data-b="no-due-date" style="color:var(--grey)">' + esc(tx('No due date')) + '</span>' : row.due_date ? esc(bkDate(row.due_date)) : '—'; } },
     { k: 'days', label: 'Days late', w: 96, r: true, sort: sortable, ln: 2, cell: function (row) { return row.status === 'paid' ? '—' : row.days_overdue == null ? (row.no_terms ? '—' : esc(tx('not due'))) : row.days_overdue === 0 ? esc(tx('due today')) : esc(String(row.days_overdue)); } },
     { k: 'amount', label: 'Amount', w: 100, r: true, sort: sortable, ln: 0, only: 'all', cell: function (row) { return moneyOf(row.amount_minor); } },
-    { k: 'owed', label: 'Still owed', w: 104, r: true, sort: sortable, ln: 2, end: true, cell: function (row) { return row.owed_minor == null ? '<span style="' + grey + '">—</span>' : '<b data-b="owed">' + moneyOf(row.owed_minor) + '</b>'; } },
+    { k: 'owed', label: 'Still owed', w: 104, r: true, sort: sortable, ln: 2, end: true, cell: function (row) { return row.owed_minor == null ? '<span style="' + grey + '">—</span>' : '<b data-b="owed">' + moneyOf(row.owed_minor) + '</b>' + bkFromAccountHTML(row.from_account_minor, currency); } },
     {
       k: 'reviewed', label: 'Reviewed', w: 150, ln: 0, /* FW-43: wide enough for its chips ("Question from…" was cut at the right edge) */
       cell: function (row) {
@@ -6083,6 +6087,21 @@ function bkChequeBounceAsk() {
     );
   });
 }
+/** the cheque's next step sent; a clearing that settles a bill entered twice is asked first → false when the person says no */
+async function bkChequeSend(id, to, acknowledge) {
+  try {
+    await api('booksChequeStep', { params: { id: id }, body: acknowledge ? { status: to, acknowledge: acknowledge } : { status: to } });
+    return true;
+  } catch (failure) {
+    var asked = failure && failure.status === 409 && failure.data && failure.data.warnings;
+    if (acknowledge || !asked || !asked.length) throw failure;
+    var yes = await new Promise(function (resolve) {
+      confirmAsk(tx('Seems duplicated'), esc(asked.map(function (one) { return one.words; }).join(' ')), tx('Pay anyway'), function () { resolve(true); }, false, function () { resolve(false); });
+    });
+    return yes ? bkChequeSend(id, to, asked.map(function (one) { return one.code; })) : false;
+  }
+}
+
 /* move a cheque to its next step (deposit, clear, bounce), asking first for a bounce */
 async function bkChequeStep(id, to) {
   var cheque = BK.cheques[id];
@@ -6104,7 +6123,7 @@ async function bkChequeStep(id, to) {
       if (item.tagName === 'BUTTON') item.disabled = true;
     });
     try {
-      await api('booksChequeStep', { params: { id: id }, body: { status: to } });
+      if (!(await bkChequeSend(id, to))) return bkChequeRepaint(id);
       cheque.status = to;
       cheque.next = null;
       node(''); /* the next steps are the engine's to say — the fallback table until the list is read again */
