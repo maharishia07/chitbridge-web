@@ -21,6 +21,10 @@ assert.strictEqual(stateOf({ doc: { chit_id: 'c1' }, count: 0, files: [] }).key,
 assert.strictEqual(stateOf({ doc: { chit_id: 'c1' }, count: 0, files: [], doc_held: true, flag: 'no_tax_invoice' }).key, 'flag');
 assert.strictEqual(stateOf({ doc: null, count: 0, files: [], doc_held: true }).key, 'nodoc');
 ok('the chip: doc_held is held; no doc_held stays No file; a flag still wins; no document stays No receipt');
+assert.strictEqual(stateOf({ doc: null, count: 0, files: [], own_record: true }).key, 'own');
+assert.strictEqual(stateOf({ doc: null, count: 0, files: [], own_record: true }).word, 'No file needed');
+assert.strictEqual(stateOf({ doc: null, count: 1, files: [{}], own_record: true }).key, 'held');
+ok('W2-46: our own sales invoice and a customer\'s money are never "No receipt"; a file on one still counts');
 
 const overview = read('cap-books-overview.js');
 assert.ok(/OVERVIEW\.answer\.books_through/.test(overview) && !/answer\.sales\.through/.test(overview));
