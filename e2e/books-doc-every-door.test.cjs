@@ -16,7 +16,7 @@ function page([, currency, taxWord, rate]) {
     calls, dialogs, values, words, sheet: [], setTimeout, clearTimeout,
     tx: (text) => text, txf: (text) => text, esc: String,
     BK: { tab: 'daybook', dues: { c1: { party_id: 'c1', name: 'Harbour Walk Trading', side: 'customer' }, s1: { party_id: 's1', name: 'Kumar Traders', side: 'supplier' } } },
-    bkPartyLabel: (id, name) => name, bkToday: () => '2027-01-01', bkCur: () => currency, bkRef: () => 'ref-1', bkWhy: (f, fallback) => fallback,
+    bkPartyLabel: (id, name) => name, bkToday: () => '2027-01-01', bkCur: () => currency, bkMoney: (minor) => String(minor),bkRef: () => 'ref-1', bkWhy: (f, fallback) => fallback,
     bkMoneyInput: (o) => '<input id="' + o.id + '">', bkMoneyRead: () => 110000, CBUiMoney: { minorText: (minor) => String(minor).replace(/(\d\d)$/, '.$1') },
     toast: () => {}, closeModal: () => {}, bkTab: () => {}, booksDuesLoad: async () => null,
     enOpen: (preset) => world.sheet.push('open ' + ((preset && preset.kind) || '')), enPick: (id) => world.sheet.push('pick ' + id), enClose: () => world.sheet.push('close'),
@@ -28,7 +28,7 @@ function page([, currency, taxWord, rate]) {
     ui: {
       select: (o) => { words.push([o.id || o.mount, o.label]); return '<select id="' + o.id + '" data-value="' + o.value + '"></select>'; },
       field: (o) => { words.push([o.id || o.mount, o.label]); return '<input id="' + o.id + '">'; },
-      action: (o) => { if (o.name === 'command') words.push([o.mount, o.label]); return '<button></button>'; },
+      action: (name, o) => { assert.strictEqual(typeof name, 'string', 'ui.action(name, options)'); if (name === 'command') words.push([o.mount, o.label]); return '<button></button>'; },
       dialog: (o) => { dialogs.push(o); }
     },
     document: { readyState: 'complete', addEventListener: () => {}, getElementById: (id) => (id in values ? { value: values[id] } : null), querySelector: () => null }
@@ -38,6 +38,7 @@ function page([, currency, taxWord, rate]) {
   world.ui.field.read = (id) => ({ value: values[id] === undefined ? '' : values[id] });
   vm.runInContext(read('state-pick.js'), world);
   vm.runInContext(read('books-doc-lines.js'), world);
+  vm.runInContext(read('books-doc-save.js'), world);
   vm.runInContext(read('books-doc.js') + '\nthis.CBBooksDoc = CBBooksDoc;', world);
   return world;
 }

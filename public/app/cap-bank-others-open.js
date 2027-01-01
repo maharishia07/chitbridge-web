@@ -51,19 +51,20 @@ function bankOthersFiles() {
   const shown = BANK_PAGE.fileId || bankHubRead(), parsed = BANK_PAGE.parsed, period = bkstPeriod(parsed) || {};
   const own = (file) => file.id === shown || (file.period_from === period.from && file.period_to === period.to && file.closing_minor === parsed.closing_minor); /* sum-ok: is this the same file: two carried figures compared, nothing shown */
   const unsigned = new Set((typeof bhcUnsigned === 'function' ? bhcUnsigned(data, account) : []).map((file) => file.id));
-  const wanted = (file) => file.open_lines !== 0 || unsigned.has(file.id) || BANK_OTHERS.files.some((one) => one.id === file.id); /* a count kept from this read does not read again */
+  const apart = (file) => !period.from || String(file.period_to) < period.from || String(file.period_from) > period.to; /* a file kept as 0 that shares days with this statement holds the same bank lines: read again here, one line would be counted twice */
+  const wanted = (file) => file.open_lines !== 0 || (unsigned.has(file.id) && apart(file)) || BANK_OTHERS.files.some((one) => one.id === file.id); /* a count kept from this read does not read again */
   return bkhKept(data).filter((file) => file.account_id === account.account_id && !own(file) && wanted(file));
 }
 /** one file's lines, by the one reader; null when it cannot be read */
 async function bankOthersRead(file) {
   const held = BANK_PAGE.acct + '|' + file.id; /* a kept file's text never changes: read once, paired afresh */
-  const got = (lines) => ({ id: file.id, lines, quiet: file.open_lines === 0 }); /* quiet: kept as having nothing to answer, so no line of the page's words lists it */
-  if (BANK_OTHERS.lines[held]) return got(BANK_OTHERS.lines[held]);
+  const asFile = (lines) => ({ id: file.id, lines, quiet: file.open_lines === 0 }); /* quiet: kept as having nothing to answer, so no line of the page's words lists it */
+  if (BANK_OTHERS.lines[held]) return asFile(BANK_OTHERS.lines[held]);
   try {
     const res = await bkstFetchFile(file.id, 'read');
     if (!res.ok) return null;
     const read = CBBankPreviewCheck.parse(CBBankRecon, await res.text(), { format: 'auto', preset: blPresetFor(BANK_PAGE, BKST.data, BANK_PAGE.acct), mapping: blMappingFor(BANK_PAGE, BKST.data, BANK_PAGE.acct), country: bkbCountry() });
-    return read && read.ok ? got((BANK_OTHERS.lines[held] = read.lines)) : null;
+    return read && read.ok ? asFile((BANK_OTHERS.lines[held] = read.lines)) : null;
   } catch (failure) {
     bkQuiet('bank-others', failure);
     return null;
@@ -98,9 +99,9 @@ async function bankOthersLoad(key, files) {
   for (const file of files) read.push(await bankOthersRead(file));
   const books = await bankOthersBooks(files, key), posted = await bankOthersPosted(files, key);
   if (BANK_OTHERS.key !== key) return; /* another statement is on the page by now */
-  const got = read.filter(Boolean);
-  got.forEach((file) => { file.pairing = bkshPairing(file.lines, posted); });
-  Object.assign(BANK_OTHERS, { files: got, books: books || [], posted: posted || [], complete: read.every(Boolean) && !!books && !!posted, done: true, said: BANK_OTHERS.said || (posted ? '' : tx('The lines already posted could not be read, so the other statements are not listed. Open the Bank page again.')) });
+  const readable = read.filter(Boolean);
+  readable.forEach((file) => { file.pairing = bkshPairing(file.lines, posted); });
+  Object.assign(BANK_OTHERS, { files: readable, books: books || [], posted: posted || [], complete: read.every(Boolean) && !!books && !!posted, done: true, said: BANK_OTHERS.said || (posted ? '' : tx('The lines already posted could not be read, so the other statements are not listed. Open the Bank page again.')) });
   bankBrs();
   bankPaint();
   if (typeof bnoAgain === 'function') bnoAgain(); /* the one-screen page is told too: after a post this read lands after its last paint */

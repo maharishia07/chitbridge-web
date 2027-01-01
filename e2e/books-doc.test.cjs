@@ -28,7 +28,7 @@ function page(replyOverride, crmParties) {
     calls, said, values, dialogs, tabs: [],
     tx: (words) => words, esc: (text) => String(text),
     BK: { dues: { c1: { party_id: 'c1', name: 'Harbour Walk Trading', side: 'customer' }, s1: { party_id: 's1', name: 'Kumar Traders', side: 'supplier' } } },
-    bkPartyLabel: (id, name) => name, bkToday: () => '2026-10-05', bkCur: () => 'AUD', bkRef: () => 'ref-1', bkWhy: (failure, fallback) => (failure && failure.message) || fallback,
+    bkPartyLabel: (id, name) => name, bkToday: () => '2026-10-05', bkCur: () => 'AUD', bkMoney: (minor) => String(minor),bkRef: () => 'ref-1', bkUncheckedWords: () => 'Could not check this entry',bkWhy: (failure, fallback) => (failure && failure.message) || fallback,
     bkMoneyInput: (o) => '<input id="' + o.id + '">', bkMoneyRead: () => world.minor,
     CBUiMoney: { minorText: (minor) => String(minor).replace(/(\d\d)$/, '.$1') },
     toast: (words) => said.push(words), closeModal: () => said.push('closed'), bkTab: (tab) => world.tabs.push(tab),
@@ -44,7 +44,7 @@ function page(replyOverride, crmParties) {
     ui: {
       select: (o) => '<select id="' + o.id + '" data-value="' + o.value + '">' + (o.options || []).map((item) => '<option value="' + item.value + '">' + item.label + '</option>').join('') + '</select>',
       field: (o) => '<input id="' + o.id + '" data-kind="' + o.kind + '"' + (o.value === true ? ' checked' : '') + '>',
-      action: (o) => '<button data-testid="' + (o.testid || o.name) + '"></button>',
+      action: (name, o) => { assert.strictEqual(typeof name, 'string', 'ui.action(name, options)'); return '<button data-testid="' + (o.testid || name) + '"></button>'; },
       dialog: (o) => { dialogs.push(o); }
     },
     document: { getElementById: (id) => (id in values ? { value: values[id], checked: values[id] === true } : (id === 'bd_said' ? { set textContent(v) { said.push('said:' + v); } } : null)), querySelector: () => world.more },
@@ -55,6 +55,9 @@ function page(replyOverride, crmParties) {
   vm.createContext(world);
   vm.runInContext(picker, world);
   vm.runInContext(lines, world);
+  world.setTimeout = setTimeout;
+  world.clearTimeout = clearTimeout;
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-doc-save.js'), 'utf8'), world);
   vm.runInContext(source + '\nthis.CBBooksDoc = CBBooksDoc;', world);
   return world;
 }

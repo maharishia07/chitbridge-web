@@ -460,6 +460,10 @@ function bkWhy(e, fallback) {
   if (!m) return fallback || tx('Could not be read');
   return typeof friendlyErr === 'function' ? friendlyErr(e) : m;
 }
+/** the one sentence for a check that could not be had (the entry sheet and the invoice / bill form) */
+function bkUncheckedWords() {
+  return tx('Could not check this entry');
+}
 function bkErr(e) {
   return esc(bkWhy(e, tx('Could not be read')));
 }
@@ -1105,6 +1109,7 @@ function payDirection() {
 function payMode() {
   return (document.getElementById('pay_mode') || {}).value;
 }
+/** How changed: the account choice and the cheque fields follow it, then the bills or their warnings are painted again */
 function payModePaint() {
   var node = document.getElementById('pay_chq'),
     on = payMode() === 'cheque';
@@ -1122,13 +1127,9 @@ function payAdvToggle() {
   payPreviewSoon(0);
 }
 /** BANK-PICK-PARTY-1 (walk row 38): the day the money moved, today unless said; never booked on a day nobody chose */
-/** the one sentence about how far back the books look for the same money (api lib/books.js: a receipt recorded in the last 24 hours and dated the shop's today); the Receive form and the Bank's keep-on-account line both say it */
-function bkPayWindowWords() {
-  return tx('We warn you if the same amount was already recorded today. Older ones are not checked.');
-}
 function payDateField(kind) {
   return (
-    '<label>' + tx(kind === 'supplier' ? 'Date paid' : 'Date received') + '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_date" data-testid="pay_date" type="date" data-cbdate required value="' + esc(bkToday()) + '" max="' + esc(bkToday()) + '" min="' + esc((typeof bkBooksStart === 'function' && bkBooksStart()) || '') + '"></label>' + (kind === 'supplier' ? '' : '<small class="hint" data-testid="pay_window">' + esc(bkPayWindowWords()) + '</small>')
+    '<label>' + tx(kind === 'supplier' ? 'Date paid' : 'Date received') + '<input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_date" data-testid="pay_date" type="date" data-cbdate required value="' + esc(bkToday()) + '" max="' + esc(bkToday()) + '" min="' + esc((typeof bkBooksStart === 'function' && bkBooksStart()) || '') + '"></label>' + (kind === 'supplier' ? '' : '<small class="hint" data-testid="pay_window">' + esc(typeof bkPayWindowWords === 'function' ? bkPayWindowWords() : '') + '</small>')
   );
 }
 /** true (and says why in the form) when the date field was cleared: a payment is never booked on a day nobody chose */
@@ -1288,13 +1289,6 @@ function payAckList(codes, warnings) {
 function payOpenWarnings() {
   return ((PAY_FORM.preview && PAY_FORM.preview.warnings) || []).filter(function (item) { return PAY_FORM.ack.indexOf(item.code) < 0; });
 }
-/** the band's own question after a W1/W2: with a part held by a dispute the server's words already say why, so it asks "anyway" (nothing was paid before) */
-function payBandAsk() {
-  if (PAY_FORM.heldByDispute) return PAY_FORM.kind === 'supplier' ? 'Pay {amt} anyway?' : 'Receive {amt} anyway?';
-  var repeat = payOpenWarnings().some(function (item) { return item.code === 'same_again'; }); /* W2-44: "again" only when the same money was already recorded */
-  if (repeat) return PAY_FORM.kind === 'supplier' ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?';
-  return PAY_FORM.kind === 'supplier' ? 'Pay {amt} and keep the extra as an advance?' : 'Receive {amt} and keep the extra as an advance?';
-}
 /** the band under the bills: the warnings in the server's words and the yes/no that answers them (empty when there is nothing to say) */
 function payBandPaint(band, list) {
   if (band) {
@@ -1306,7 +1300,7 @@ function payBandPaint(band, list) {
     band.innerHTML = !list.length
       ? ''
       : '<div data-testid="pay_band_words">' + list.map(function (item) { return esc(item.words); }).join(' ') + (asAdvance
-          ? ' ' + esc(txf(payBandAsk(), { amt: bkMoney(PAY_FORM.amount) }))
+          ? ' ' + esc(txf(payBandAsk(PAY_FORM), { amt: bkMoney(PAY_FORM.amount) }))
           : '') + '</div><div style="display:flex;gap:8px;margin-top:6px"><button data-cbsid="CMP042-B25"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' class="act" data-testid="pay_ack" onclick="payRecord(true)">' + esc(
           asAdvance ? (PAY_FORM.kind === 'supplier' ? tx('Pay as advance') : tx('Receive as advance')) : PAY_FORM.kind === 'supplier' ? tx('Pay anyway') : tx('Receive anyway')
         ) + '</button>' + '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' class="act ghost" data-testid="pay_band_cancel" onclick="closeModal()">' + tx('Cancel') + '</button></div>';

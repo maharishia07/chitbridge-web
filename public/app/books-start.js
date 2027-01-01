@@ -94,10 +94,10 @@ var CBBooksStart = (function () {
       async function (values) {
         keepDay(values && values[BOX_ID]); /* the confirm hands the typed day to onOk (cbDialogValues, key = the box id) */
         if (chosenBad) return host.failed(new Error(tx('That is not a day. Pick one.')));
-        var day = takeChosenDay();
-        if (!day) return host.failed(new Error(tx('Pick a day first.')));
+        var chosenDay = takeChosenDay();
+        if (!chosenDay) return host.failed(new Error(tx('Pick a day first.')));
         try {
-          host.done(await host.api('booksBackfill', { body: { start_date: day } }));
+          host.done(await host.api('booksBackfill', { body: { start_date: chosenDay } }));
         } catch (failure) {
           host.failed(failure);
         }
@@ -140,7 +140,7 @@ var CBBooksStart = (function () {
   }
   return { selectReady: cbSelectReady, docDoor: docDoorHTML, docOpen: docOpenSheet, fieldHTML: startFieldHTML, remember: rememberChosenDay, take: takeChosenDay, paintInSettings: paintInSettings };
 })();
-(function () { var tag = document.createElement('script'); tag.src = '/app/books-doc.js'; document.head.appendChild(tag); var picker = document.createElement('script'); picker.src = '/app/state-pick.js'; document.head.appendChild(picker); var lines = document.createElement('script'); lines.src = '/app/books-doc-lines.js'; document.head.appendChild(lines); var into = document.createElement('script'); into.src = '/app/books-pay-into.js'; document.head.appendChild(into); })(); /* W-17: the invoice / bill form, loaded beside the doors */
+(function () { var tag = document.createElement('script'); tag.src = '/app/books-doc.js'; document.head.appendChild(tag); var picker = document.createElement('script'); picker.src = '/app/state-pick.js'; document.head.appendChild(picker); var lines = document.createElement('script'); lines.src = '/app/books-doc-lines.js'; document.head.appendChild(lines); var into = document.createElement('script'); into.src = '/app/books-pay-into.js'; document.head.appendChild(into); var asks = document.createElement('script'); asks.src = '/app/books-doc-save.js'; document.head.appendChild(asks); })(); /* W-17: the invoice / bill form, loaded beside the doors */
 var cbSelectLoad = null;
 /** FIN-168: the form draws its pick-one lists with ui.select (app/ui-select.js); a page that did not load it (Receivables, accounts.html) threw "ui.select is not a function" on New sales invoice. This is the ONE loader: it returns ONE shared promise that settles once ui.select exists (at once when the page has it), and the form waits on it before its first ui.select call. */
 function cbSelectReady() {

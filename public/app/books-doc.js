@@ -27,6 +27,8 @@ var CBBooksDoc = (function () {
     { value: 'date', label: 'On a date', words: true }
   ];
   var held = null;
+  /** the Books page's own state, and the customer page's route; empty where this page has neither */
+  function books() { return typeof BK === 'undefined' ? {} : BK; }
 
   /** the pack's tax choices as the server lists them on the expense entry (the one list of rates: "10% GST included"); [] when the pack has none */
   function taxChoicesOf(reply) {
@@ -94,7 +96,8 @@ var CBBooksDoc = (function () {
   var NEW_PARTY = '+new'; /* the last choice of the picker: it opens the one add-a-party sheet (walk row 57) */
   /** the parties of this side from the one list the page already holds (BK.dues) */
   function partiesOf(side) {
-    return Object.keys(BK.dues || {}).map(function (id) { return BK.dues[id]; }).filter(function (item) { return item.side === side; });
+    var dues = books().dues || {};
+    return Object.keys(dues).map(function (id) { return dues[id]; }).filter(function (item) { return item.side === side; });
   }
   /** the customer the form was opened for (none from Receivables): who is listed and who is chosen */
   function presetOf(party) {
@@ -151,27 +154,32 @@ var CBBooksDoc = (function () {
     var add = { value: NEW_PARTY, label: '+ ' + tx(info.side === 'customer' ? 'New customer' : 'New supplier') };
     return [{ value: '', label: 'Pick one', words: true }].concat(people, [add]);
   }
-  /** the party picker and, beside it, the button that adds a new one (the one add-a-party sheet) */
-  function partyHTML(kind, info) {
+  /** the party picker; its last choice opens the add-a-party sheet */
+  function partyHTML(info) {
     var people = peopleOf(info.side, held.party, held.everyone);
-    return '<div>' + select('ACC002-U05', 'bd_party', info.party, held.chosenId, partyChoices(info, people)) +
-      ui.action({ mount: 'ACC002-U18', name: 'command', label: '+ ' + tx(info.add), verb: 'ADD', effect: 'none', testid: 'doc-new-party', onPress: function () { addPartyHere(kind, info); } }) + '</div>';
+    return '<div>' + select('ACC002-U05', 'bd_party', info.party, held.chosenId, partyChoices(info, people)) + '</div>';
   }
-  /** the four (or two) values side by side: who, the number, the day, when it is due */
+  /** the values in one grid, every box the same width: who, the number, the day, when it is due; then a credit's amount, or the account and how the prices are typed */
   function headHTML(kind, info) {
-    return '<div class="bd-head">' + partyHTML(kind, info) +
+    return '<div class="bd-head">' + partyHTML(info) +
       (info.credit ? ui.field({ mount: 'ACC002-U24', kind: 'text', id: 'bd_against', label: info.against }) : ui.field({ mount: 'ACC002-U11', kind: 'text', id: 'bd_no', label: info.number, hint: held.numberHint || undefined })) +
       ui.field({ mount: 'ACC002-U06', kind: 'date', id: 'bd_date', label: info.date, value: bkToday() }) +
       (info.credit ? ui.field({ mount: 'ACC002-U23', kind: 'text', id: 'bd_why', label: info.why }) : select('ACC002-U10', 'bd_due', 'Due', 'terms', DUE_CHOICES) +
-        '<div id="bd_dueon_box" hidden>' + ui.field({ mount: 'ACC002-U30', kind: 'date', id: 'bd_dueon', label: 'Due date' }) + '</div>') + '</div>';
+        '<div id="bd_dueon_box" hidden>' + ui.field({ mount: 'ACC002-U30', kind: 'date', id: 'bd_dueon', label: 'Due date' }) + '</div>') +
+      headMoneyHTML(info) + '</div>';
   }
-  /** a credit is one amount; an invoice and a bill are lines */
-  function moneyHTML(kind, info) {
-    if (info.credit) return '<label for="bd_amount">' + esc(tx(info.amount)) + '</label>' + bkMoneyInput({ id: 'bd_amount', tid: 'doc-amount', cur: bkCur() });
+  /** what of the money stands in the head: a credit's one amount; for lines, the account (a bill) and whether prices include the tax */
+  function headMoneyHTML(info) {
+    if (info.credit) return '<div class="cbf"><label class="cbf-l" for="bd_amount">' + esc(tx(info.amount)) + '</label>' + bkMoneyInput({ id: 'bd_amount', tid: 'doc-amount', cur: bkCur() }) + '</div>';
     var accounts = (held.accounts || []).map(function (item) { return { value: item.role, label: item.name }; });
+    return (info.account && accounts.length ? '<div>' + select('ACC002-U08', 'bd_account', info.account, defaultAccount(held.accounts || []), accounts) + '</div>' : '') +
+      '<div class="bd-incl">' + select('ACC002-U25', 'bd_incl', 'Prices', 'true', INCLUDED) + '</div>';
+  }
+  /** an invoice and a bill are lines */
+  function moneyHTML(kind, info) {
+    if (info.credit) return '';
     held.start = { name: tx(info.item), rate: held.taxes.length ? defaultRate(held.taxes, held.taxDefault, numberOnFile(kind, held.chosenId, '')) : '' };
-    return (info.account && accounts.length ? select('ACC002-U08', 'bd_account', info.account, defaultAccount(held.accounts || []), accounts) : '') +
-      select('ACC002-U25', 'bd_incl', 'Prices', 'true', INCLUDED) + CBDocLines.html(held, held.start) + '<div id="bd_taxhint" class="pe-note" data-testid="doc-taxhint" aria-live="polite"></div>';
+    return CBDocLines.html(held, held.start) + '<div id="bd_taxhint" class="pe-note" data-testid="doc-taxhint" aria-live="polite"></div>';
   }
   function bodyHTML(kind, info) {
     return '<div id="bd_form">' + headHTML(kind, info) + moneyHTML(kind, info) + moreHTML(kind) + stateAskHTML() + '</div><div id="bd_pv" data-testid="doc-preview" aria-live="polite"></div>' +
@@ -278,7 +286,7 @@ var CBBooksDoc = (function () {
       held.pv = null; /* the customer's row changed: the check is asked again */
       return true;
     } catch (failure) {
-      sayInForm(bkWhy(failure, tx("Could not save the customer's state.")));
+      sayInForm(CBDocLines.saidWhy(failure, tx("Could not save the customer's state.")));
       return false;
     }
   }
@@ -302,61 +310,11 @@ var CBBooksDoc = (function () {
     var still = CBDocLines.lineGap(held, value);
     return still ? [tx(GAP_WORDS[still[0]]), still[1]] : null;
   }
-  /** go to where the first one is listed: asked first, because what is typed here is not kept. No = back on the form as typed */
-  async function openFirst(kind) {
-    var no = document.querySelector('[data-testid="confirm-cancel"]'); /* the question on screen: this file draws no box of its own */
-    if (no) no.click();
-    var leave = await CBAction.ask({ title: tx('Leave this one?'), body: esc(tx('What you typed here is not saved.')), yes: tx('Leave and look'), danger: false });
-    if (leave !== true) return;
-    closeModal();
-    if (typeof bkTab === 'function') bkTab(kind === 'supplier_bill' ? 'dues' : 'receivables');
-  }
-  /** the question before a save when the server says the document seems duplicated. false = the person answered No, everything typed stays */
-  async function agreed(reply) {
-    var said = CBDocLines.sentences(reply && reply.flags).filter(function (text) { return /^Seems duplicated/.test(text); })[0];
-    if (!said || typeof CBAction === 'undefined') return true;
-    var kind = held.kind;
-    /* a supplier's bill asks in the entry sheet's own words (enDoubledQuestion): one question, both doors */
-    var question = kind === 'supplier_bill' && typeof enDoubledQuestion === 'function' ? enDoubledQuestion(said) : { title: tx('This seems duplicated.'), yes: tx('It is another one, save it'), danger: false };
-    question.body = esc(said) + '<div style="margin-top:10px">' + ui.action({ mount: 'ACC002-U31', name: 'command', label: 'Open the first one', verb: 'OPEN', effect: 'none', testid: 'doc-dup-open', onPress: function () { openFirst(kind); } }) + '</div>';
-    return (await CBAction.ask(question)) === true;
-  }
-  /** the server's check of exactly what Save will send; a refusal in it is thrown like the write's own, so one place says it */
-  async function checkedReply(body) {
-    var reply = await CBDocLines.checked(body);
-    var first = CBDocLines.sentences(reply && reply.refusals)[0];
-    if (first) throw Object.assign(new Error(first), { data: { needs: reply.needs, code: reply.code } });
-    return reply || {};
-  }
-  /** the counts on the page's to-do list are read again; a failure is logged, the save stands */
-  function countAgain() {
-    if (typeof bkHealthLoad !== 'function') return;
-    bkHealthLoad().catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('books-doc: saved, the to-do count was not refreshed', failure); });
-  }
-  /** what is said after the server answered: held for the owner's OK (nothing is in the books yet), or saved with its entry number and what the server says about it */
-  function tell(info, reply, after) {
-    countAgain();
-    if (reply.state === 'waiting_accept' && reply.action_id && !reply.entry_no) return toast(tx('Sent to the owner for OK'));
-    toast(tx(info.saved) + (reply.entry_no ? ' ' + reply.entry_no : ''));
-    if (typeof BK !== 'undefined' && BK.onEntrySaved) BK.onEntrySaved(reply);
-    if (after) after(reply);
-    if (reply.entry_id || reply.note) savedBox(info, reply, held.tab);
-  }
-  /** the saved entry, with the server's note and Reverse (the entry sheet's own question and reversal) */
-  function savedBox(info, reply, tab) {
-    var undo = reply.entry_id && typeof enReverse === 'function';
-    var actions = undo ? [{ name: 'command', options: { mount: 'ACC002-U32', label: tx('Reverse this entry'), verb: 'CHANGE', effect: 'none', testid: 'doc-reverse', onPress: function () { closeModal(); enReverse(reply.entry_id, reply.entry_no || '', false, function () { listReread(tab); }); } } }] : [];
-    ui.dialog({
-      mount: 'ACC002-U33', pop: 'POP220', titleText: tx(info.saved), testid: 'books-doc-saved',
-      body: '<div data-testid="doc-saved-no">' + esc(reply.entry_no || '') + '</div>' + (reply.note ? '<div class="pe-note" data-testid="doc-saved-note">' + esc(reply.note) + '</div>' : ''),
-      actions: actions.concat({ name: 'done', options: { mount: 'ACC002-U34' } })
-    });
-  }
   /** after a save the list the form was opened from reads again: Collections and a customer's page have their own reader, the Receivables / Unpaid bills lists the tab reader */
   function listReread(tab) {
     if (tab === 'collections' && typeof finLoad === 'function') return finLoad(true);
     /* the card's due and Pay / Receive come from the party list: it is read again, then the record */
-    if (tab === 'customer' && typeof crmLoad === 'function') return crmLoad(true).then(function () { if (CRM.route && CRM.route.view === 'party') crmRecordOpen(CRM.route); });
+    if (tab === 'customer' && typeof crmLoad === 'function') return crmLoad(true).then(function () { var at = typeof CRM === 'undefined' ? null : CRM.route; if (at && at.view === 'party') crmRecordOpen(CRM.route); });
     if (typeof bkTab === 'function') bkTab(tab, true);
   }
   /** the field a refusal is a question about: the api answer's body names it (e.data.needs); the error itself never does (ACC-517) */
@@ -364,26 +322,30 @@ var CBBooksDoc = (function () {
     var body = failure && failure.data;
     return (body && body.needs) || '';
   }
+  /** what a refused press answers, so the press helper says nothing of its own over the refusal */
+  function refused() { return typeof CBAction === 'undefined' ? undefined : CBAction.REFUSED; }
   /** Save: one press, one write (the client_ref is the press); a refusal is the server's sentence under the button, the form stays as typed */
   async function save() {
     var kind = held.kind;
     var wanted = missing(kind);
-    if (wanted) return sayInForm(wanted[0], wanted[1]);
+    if (wanted) { sayInForm(wanted[0], wanted[1]); return refused(); }
     if (held.saving) return;
     held.saving = true;
     sayInForm('');
-    if (held.askState && !(await saveState())) { held.saving = false; return; } /* the answer to the server's question goes to the customer's row first, then the same press posts again (same client_ref) */
+    if (held.askState && !(await saveState())) { held.saving = false; return refused(); } /* the answer to the server's question goes to the customer's row first, then the same press posts again (same client_ref) */
     try {
       var body = bodyOf(kind); /* one body: what is checked is what is sent */
-      if (!(await agreed(await checkedReply(body)))) { held.saving = false; return; }
+      if (!(await CBDocSave.agreed(await CBDocSave.checked(body), kind))) { held.saving = false; return refused(); }
       var reply = await api('booksEventPost', { body: body });
       held.saving = false;
       closeModal();
-      listReread(held.tab);
-      tell(KINDS[kind], reply || {}, held.after);
+      var openedFrom = held.tab;
+      listReread(openedFrom);
+      CBDocSave.tell(KINDS[kind], reply || {}, held.after, function () { listReread(openedFrom); });
     } catch (failure) {
       held.saving = false;
       sayRefusal(failure);
+      return refused();
     }
   }
   /** a refusal under the button: the server's sentence; the field it names opens (ACC-517: More for the supplier's number), the state it asks for shows the picker (ACC-524) */
@@ -391,13 +353,13 @@ var CBBooksDoc = (function () {
     var needs = needsOf(failure); /* ACC-517: the api answer's own body carries the field the question is about (e.data), never the error itself */
     if (needs === 'supplier_gstin') document.querySelector('[data-testid="doc-more"]').open = true;
     if (askStateOf(failure)) { held.askState = true; document.getElementById('bd_state_ask').hidden = false; preselectShopState(); } /* nothing was posted; pick the state (the shop's own is chosen first), press again */
-    sayInForm(bkWhy(failure, tx('Could not save this.')), needs === 'supplier_gstin' ? 'bd_taxno' : held.askState ? 'bd_state' : '');
+    sayInForm(CBDocLines.saidWhy(failure, tx('Could not save this.')), needs === 'supplier_gstin' ? 'bd_taxno' : held.askState ? 'bd_state' : '');
   }
   /** the country's own words the server sends with the tile: the tax column's heading, and what happens to an empty invoice number */
   function wordsOf(reply, kind) {
     var tile = ((reply && reply.events) || []).filter(function (item) { return item.kind === kind; })[0];
     var field = function (key) { return ((tile && tile.fields) || []).filter(function (item) { return item.key === key; })[0] || {}; };
-    var column = (field('lines').columns || {}).gst_rate || 'Tax %';
+    var column = (field('lines').columns || {}).gst_rate || (kind === 'sale_credit_note' ? wordsOf(reply, 'sale_invoice').taxWords : 'Tax %'); /* a credit has no lines: it names the tax as its invoice does */
     return { taxWords: column, taxWord: column.replace(/\s*%$/, ''), numberHint: field('doc_no').hint ? tx(field('doc_no').hint) : '' };
   }
   /** what the form holds while it is open: the press's client_ref, the pack's tax choices and the expense accounts the server listed */
@@ -454,7 +416,12 @@ var CBBooksDoc = (function () {
   }
   /** the reads the form stands on, and what it holds while open */
   async function prepare(kind, listTab, party) {
-    var read = await Promise.all([api('booksEvents'), typeof booksDuesLoad === 'function' ? booksDuesLoad(false) : null, everyoneRead()]);
+    var read;
+    try {
+      read = await Promise.all([api('booksEvents'), typeof booksDuesLoad === 'function' ? booksDuesLoad(false) : null, everyoneRead()]);
+    } catch (failure) {
+      return void toast(CBDocLines.saidWhy(failure, tx('Could not open the form.')));
+    }
     var post = read[0] && read[0].may && read[0].may.post;
     if (post && post.ok === false) return void toast(post.why || tx('This seat cannot post.'));
     held = heldOf(read[0], kind, listTab);
@@ -510,7 +477,7 @@ var CBBooksDoc = (function () {
     var openEntry = window.enOpen, pick = window.enPick;
     if (typeof openEntry !== 'function' || typeof pick !== 'function' || window.enPick.routed) return;
     var given = null;
-    var tabNow = function () { return typeof BK !== 'undefined' && BK.tab ? BK.tab : 'daybook'; };
+    var tabNow = function () { return books().tab || 'daybook'; };
     window.enOpen = function (preset) {
       given = preset || null;
       return preset && takes(preset.kind, preset) ? openFor(preset.kind, tabNow(), preset) : openEntry(preset);

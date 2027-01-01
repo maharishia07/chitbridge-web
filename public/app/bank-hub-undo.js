@@ -77,7 +77,11 @@ async function bankHubUndo(fileId) {
   }
   if (UNDO_STATE.plan.why && UNDO_STATE.plan.why.code === 'UNDO_MONTH_SIGNED' && typeof bankHomeSigned === 'function' && !bhuOverOfFile(fileId)) await bankHomeSigned();
   UNDO_STATE.reading = false;
-  const plan = UNDO_STATE.plan, count = (plan.live || []).length, mayUndo = plan.may === true && count > 0, money = (minor) => bkMinorText(minor, bkCur());
+  bhuSheet(UNDO_STATE.plan, fileId);
+}
+/** the sheet of one dry run: what goes, what stays, and the confirm (greyed when the api said no or nothing is live) */
+function bhuSheet(plan, fileId) {
+  const count = (plan.live || []).length, mayUndo = plan.may === true && count > 0, money = (minor) => bkMinorText(minor, bkCur());
   ui.dialog({
     mount: 'BKS014-U06', pop: 'POP092', titleText: tx('Undo this statement?'), bodyStyle: 'display:flex;flex-direction:column;gap:8px',
     body: bhuListHtml(plan, money, tx, bkbE, bkDate) + bhuTailHtml(plan, mayUndo, fileId),
@@ -131,3 +135,20 @@ async function bhuReread() {
   await bankStmtLoad();
 }
 if (typeof module !== 'undefined') module.exports = { bhuReceiptsLink, BHU_RECEIPTS_HREF, bhuListHtml, bhuRefusal, BHU_NEXT, BHU_NOT_LINKED };
+/** the signed month on the page, for a seat that may re-open it; the sign-offs are read once where the page has not yet */
+function bnoSignedOver() {
+  const at = bnoAt(), account = at && bkhAccountByCode(at.code);
+  if (!account || typeof bkhMayReopen !== 'function' || !bkhMayReopen()) return null;
+  if (!BANK_HOME.signed[account.account_id] && !BANK_ONE.signedAsked) { BANK_ONE.signedAsked = true; bankHomeSigned().then(() => { if (!BANK_HOME.known) setTimeout(() => { BANK_ONE.signedAsked = false; }, 30000); /* not read: asked again later */ bnoAgain(); }, (failure) => bkQuiet('bank-one-signed', failure)); }
+  return bhuSignedOver(account.account_id, at.month);
+}
+/** More's press: the newest sign-off first, as the undo box's button does */
+function bnoReopen() {
+  const over = bnoSignedOver();
+  if (!over) return;
+  bhuReopen(over); /* the reason box names the month it opens, the newest one first */
+}
+/** More's own choices that take back: the whole posting (a phone, where it has no button) and the signed month */
+const bnoUndoChoices = (narrow) => (narrow && bnoUndoAllMay() ? [['undoall', tx('Undo this statement')]] : []).concat(bnoSignedOver() ? [['reopen', tx('Re-open sign-off')]] : []);
+/** may the whole statement's posting be taken back from here: on the Posted view, with something posted. A button beside the views; on a phone, a choice under More */
+const bnoUndoAllMay = () => BANK_ONE.tab === 'books' && !!BANK_ONE.file && !bkbReadOnly() && bkbLineRows().some((row) => BNO_TODO.indexOf(row.status) < 0);
