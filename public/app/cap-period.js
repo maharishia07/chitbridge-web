@@ -1034,6 +1034,7 @@ function peReturnList(returnAnswer) {
   }
   const rows = (returnAnswer.boxes || []).map((item, index) => Object.assign({ i: index }, item));
   const cols = peReturnCols(returnAnswer, hasTaxColumn);
+  host.classList.toggle('pe-few', rows.length <= 10); /* so few boxes need no search */
   PE_RET.api = CBList.mount(host, {
     key: 'return', csv: !(typeof peBasCanExport === 'function' && peBasCanExport(returnAnswer)), /* one way out: Export holds all the list's CSV holds, and more */
     t: tx,
