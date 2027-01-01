@@ -135,15 +135,19 @@ const bkaRow = (good, words) => '<p class="' + (good ? 'bka-ok' : 'bka-warn') + 
 /** step 3: the lines the engine's checks gave, then Keep it (not offered when a check refuses: its words stand instead) */
 function bkaChecksHtml() {
   const check = BANK_ADD.check || { rows: [], refused: false }, bank = bkstBanks().filter((one) => one.code === BANK_ADD.code)[0] || { name: BANK_ADD.code };
-  const doubt = bkaDoubt(check), fits = doubt && check.fits, shut = BANK_ADD.busy ? ' disabled' : '';
+  const doubt = bkaDoubt(check), fits = doubt && check.fits;
   const warned = check.refused ? [] : check.warned || [], look = warned.length > 0 && !doubt; /* the reader warned: Keep it becomes the quiet choice */
-  const press = (doubt && check.others ? bkaOtherPress(fits, shut) : '') + (check.refused ? '' : bkaKeepPress(doubt, bank, shut, look));
   return bkaCard('bank-add-checks-step',
     '<p class="bka-q">' + bkstE(look ? tx('Please check this file.') : bkaChecksAsk(check, doubt, bank)) + '</p>' + bkaWarnRows(warned) +
     (BANK_ADD.how ? '<p class="pe-note" data-testid="bank-add-found-say">' + bkstE(BANK_ADD.how(bank.name)) + '</p>' : '') +
     check.rows.map((row) => bkaRow(row.good, row.words)).join('') +
     (fits ? bkaRow(true, txf('The opening balance fits {a}.', { a: fits.name })) : '') +
-    '<div class="bka-acts">' + press + '' + bkaNot(look) + '</div>');
+    '<div class="bka-acts">' + bkaPresses(check, bank, doubt, look) + '</div>');
+}
+/** the presses under the checks: another account while in doubt, Keep it unless refused, Not this file */
+function bkaPresses(check, bank, doubt, look) {
+  const shut = BANK_ADD.busy ? ' disabled' : '';
+  return (doubt && check.others ? bkaOtherPress(check.fits, shut) : '') + (check.refused ? '' : bkaKeepPress(doubt, bank, shut, look)) + bkaNot(look);
 }
 /** Keep it: the second choice while the account is in doubt or the reader warned, else the first */
 function bkaKeepPress(doubt, bank, shut, look) {
@@ -391,11 +395,11 @@ function bkaShortWarn(words, parsed, code) {
   if (left) return BKA_LEFT[left[2]](left[1]);
   const broken = /^line (\d+)(?: \(row \d+\))? \S+: the balance .* does not follow from the line before/.exec(words);
   if (!broken) return words;
-  const line = parsed.lines[broken[1] - 1];
+  const line = parsed.lines[broken[1] - 1]; /* sum-ok: a place in the list, no money */
   return txf('Line {line}, {date}, {amount}: the balance does not follow.', { line: broken[1], date: bnoDay(line.date), amount: bkaMoney({ amount_minor: line.credit_minor || line.debit_minor, currency: bkstCurrency(parsed, code) }) });
 }
 /** up to three warnings as amber lines, then how many more (also batch upload's) */
-const bkaWarnRows = (warned) => warned.slice(0, 3).map((words) => bkaRow(false, words)).join('') + (warned.length > 3 ? bkaRow(false, txn('{count} more line to check.', '{count} more lines to check.', warned.length - 3)) : '');
+const bkaWarnRows = (warned) => warned.slice(0, 3).map((words) => bkaRow(false, words)).join('') + (warned.length > 3 ? bkaRow(false, txn('{count} more line to check.', '{count} more lines to check.', warned.length - 3)) : ''); /* sum-ok: a count of warnings, no money */
 /** the file could not be checked, so it is not offered for keeping */
 function bkaUncheckable(rows, result) {
   return { rows: rows.concat([{ good: false, words: (result && result.why) || tx('This file could not be checked.') }]), refused: true };
