@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // @type: e2e
 /**
- * e2e/walk-register-steps.cjs - REGISTERING IN THREE STEPS, on a real api (DEV_OTP): the details, then only the code, then setup and terms.
+ * e2e/register-steps-live.cjs - REGISTERING IN THREE STEPS, on a real api (DEV_OTP): the details, then only the code, then setup and terms.
  * OWNS      the walk of app/register-steps.js at 1366 and 390: every fault of the 1 Jan walk as one case, a picture of every step
- * CALLED BY by hand on a booked server: API=http://127.0.0.1:3100 node e2e/walk-register-steps.cjs
+ * CALLED BY by hand on a booked server: API=http://127.0.0.1:3100 node e2e/register-steps-live.cjs
  * CARD      28-platform-and-operations/register-form
  */
 'use strict';
