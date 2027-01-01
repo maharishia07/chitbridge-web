@@ -97,7 +97,7 @@
   /* ── reading ── */
   function paint(node, state) {
     node.innerHTML = '<div data-testid="payruns-list"></div>' + (state.runs.length < state.total
-      ? '<p><span class="sub" data-testid="payruns-count">' + safe(state.runs.length + ' ' + spoken('of') + ' ' + state.total) + '</span> <button data-cbsid="EMP001-B35" type="button" class="act quiet" data-testid="payruns-more">' + safe(spoken('Show more')) + '</button></p>'
+      ? '<p><span class="sub" data-testid="payruns-count">' + safe(state.runs.length + ' ' + spoken('of') + ' ' + state.total) + '</span> ' + root.ui.action('command', { mount: 'EMP001-U33', testid: 'payruns-more', verb: 'OPEN', label: spoken('Show more'), tone: 'quiet', effect: 'preference' }) + '</p>'
       : EMPTY);
     listInto(node.querySelector('[data-testid="payruns-list"]'), state);
     var more = node.querySelector('[data-testid="payruns-more"]');

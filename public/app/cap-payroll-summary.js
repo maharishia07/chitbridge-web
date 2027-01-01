@@ -8,7 +8,7 @@
  * CARD      17-people-employees-hr-and-payroll/payroll-wage-advances-payslip-pay
  * ⭐ NOTHING IS CALCULATED HERE: every figure is a whole minor-unit number the api sent, moved to major units by the one money unit and shown by fmtMoney (CBPayRun.figureOf, the one painter). No sum, no rate: e2e/payroll-summary-no-figure-logic.test.cjs fails if this file does arithmetic on a figure.
  * ⭐ NOT THE WAGES BOX OF THE RETURN: a run entered as totals only, and payroll moved in from another program, have no line for each person and are not in this list. The sheet says so in words, and never shows the W1 or W2 figure.
- * Host globals: CBEmployees.inPlace (call · sheet · closeSheet) · CBPayRun.figureOf · CBPayDetails.refusalHtml · CBAction · esc · tx.
+ * Host globals: ui.field · ui.action · CBEmployees.inPlace (call · sheet · closeSheet) · CBPayRun.figureOf · CBPayDetails.refusalHtml · CBAction · esc · tx.
  */
 (function (root) {
   'use strict';
@@ -72,12 +72,14 @@
   }
 
   /* ── the sheet ── */
+  function sheetButton(mount, id, testid, verb, label, tone) {
+    return root.ui.action('command', { mount: mount, id: id, testid: testid, verb: verb, label: spoken(label), tone: tone, effect: 'preference' });
+  }
   function sheetHtml() {
     return '<h2>' + safe(spoken('Payroll summary')) + '</h2><p class="sub">' + safe(spoken('Each person\u2019s pay for the income year, to the day you pick. Runs entered as totals only, and payroll moved in from another program, have no line for each person and are not here.')) + '</p>' +
-      '<p><label class="sub">' + safe(spoken('To day')) + ' <input data-cbsid="EMP001-I23" class="inp" type="date" data-cbdate id="ps_date" data-testid="paysum-date"></label></p>' +
+      root.ui.field({ mount: 'EMP001-U30', kind: 'date', label: spoken('To day'), id: 'ps_date', testid: 'paysum-date' }) +
       '<div id="ps_out" class="paysum-out" role="status" data-testid="paysum-out"></div>' +
-      '<p><button data-cbsid="EMP001-B27" type="button" class="act" id="ps_show" data-testid="paysum-show">' + safe(spoken('Show')) + '</button> ' +
-      '<button data-cbsid="EMP001-B28" type="button" class="act quiet" id="ps_close" data-testid="paysum-close">' + safe(spoken('Close')) + '</button></p>';
+      '<p>' + sheetButton('EMP001-U31', 'ps_show', 'paysum-show', 'PREVIEW', 'Show', 'primary') + ' ' + sheetButton('EMP001-U32', 'ps_close', 'paysum-close', 'CLOSE', 'Close', 'quiet') + '</p>';
   }
   function show(button) {
     var day = el('ps_date').value;

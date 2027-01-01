@@ -40,7 +40,8 @@
   }
   /** the one way the payroll pages write a day: 1 Jul 2026, in the shop's words */
   function dayWords(iso) {
-    return root.CBShopTime && root.CBShopTime.day ? root.CBShopTime.day(iso, { day: 'numeric', month: 'short', year: 'numeric' }) : iso;
+    if (root.CBShopTime && root.CBShopTime.day) return root.CBShopTime.day(iso, { day: 'numeric', month: 'short', year: 'numeric' });
+    return root.CBUiField && root.CBUiField.dateWords ? root.CBUiField.dateWords(iso) : iso;
   }
   /** the people this sheet lists: the ones switched on, in the order the list has them, at most what one request takes */
   function people() {
