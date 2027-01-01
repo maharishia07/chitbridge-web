@@ -81,7 +81,7 @@
     picker.tabIndex = -1;
     picker.setAttribute('aria-hidden', 'true');
     picker.setAttribute('data-cbdf-picker', '1');
-    picker.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0';
+    picker.style.cssText = 'position:absolute;width:0!important;min-width:0!important;height:0!important;min-height:0!important;margin:0;opacity:0;pointer-events:none;border:0;padding:0'; /* no size at all: a page's own input floor (44 px on a phone) drew an unseen box over the row below */
     ['min', 'max'].forEach(function (name) { if (box.hasAttribute(name)) picker.setAttribute(name, box.getAttribute(name)); });
     return picker;
   }
