@@ -61,7 +61,7 @@ const bkpButton = (code, id, words, act, of) => bkrBtn(id, words, (b) => bkpPres
 /** what each button of the page does, by its data-act; data-of is the rule it stands for */
 const BKP_ACTS = { try: (id) => bkpTry(id), post: (id) => bkpPostForm(id),
   new: (of) => bkpNew(of),
-  edit: (of) => bkpEdit(of), switch: (of) => bkpSwitch(of), ask: (of) => bkpAsk(of), forget: (of) => bkpForget(of),
+  edit: (of) => bkpEdit(of), switch: (of) => bkpSwitch(of), ask: (of) => bkpAsk(of), forget: (of) => bkpForget(of), lineOut: () => bkrcpOut(),
   learnedSwitch: (of) => bkpLearnedSwitch(Number(of)), learnedAsk: (of) => bkpLearnedAsk(Number(of)), learnedForget: (of) => bkpLearnedForget(Number(of))
 };
 /** the rule's form with posting chosen and its amount to be pressed or typed */
@@ -84,8 +84,8 @@ async function bkpSwitch(id) {
   if (row) await bkwSend({ act: row.on ? 'off' : 'on', id });
 }
 /** delete asks first: the rule and its words are gone */
-function bkpConfirm(words, act, of) {
-  modal('<div class="bkw" data-testid="bkp-confirm"><h3>' + esc(tx('Delete this rule?')) + '</h3><p class="pe-note">' + esc(words) + '</p>' +
+function bkpConfirm(words, act, of, head) {
+  modal('<div class="bkw" data-testid="bkp-confirm"><h3>' + esc(head || tx('Delete this rule?')) + '</h3><p class="pe-note">' + esc(words) + '</p>' +
     '<div class="mfoot">' + ui.action('cancel', { mount: 'BKS029-U04', key: 'ask-cancel', surface: 'dialog', onPress: () => closeModal() }) +
     bkpButton('BKS029-B71', 'bkp-delete-yes', tx('Delete'), act, of) + '</div></div>', false);
 }

@@ -65,6 +65,11 @@
   function reset() {
     seen = { at: 0, refs: null, ok: null };
   }
-  root.CBBankWaiting = { load: load, holdsRef: holdsRef, state: state, reset: reset, refsOf: refsOf, readPages: readPages };
+  /** FIN-231: what a waiting line offers instead of Answer: the owner's own books lead to the To do, where Accept and Return are; a firm's seat only reads that it waits */
+  function doorHtml() {
+    if (root.CBBooksActing && root.CBBooksActing.current && root.CBBooksActing.current()) return '';
+    return '<a class="bks-btn" data-cbsid="BKS014-B100" data-testid="bank-line-approve" href="#todo">' + tx('Approve or Return') + '</a>';
+  }
+  root.CBBankWaiting = { doorHtml: doorHtml, load: load, holdsRef: holdsRef, state: state, reset: reset, refsOf: refsOf, readPages: readPages };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBBankWaiting;
 })(typeof window !== 'undefined' ? window : globalThis);

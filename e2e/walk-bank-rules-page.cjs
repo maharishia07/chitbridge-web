@@ -63,7 +63,9 @@ const walk = async (w) => {
     await settle(page);
     const refused = tidy(await page.locator(UPLINE).innerText()), held = S.sent.length === before;
     await page.fill(AMOUNT, '1000');
-    const line = tidy(await page.locator(UPLINE).innerText());
+    /* 1 Jan 2027, the owner's yes: "above that" is said once, by its row; the sentence under the amount is not shown where that row stands */
+    const line = (await page.locator(UPLINE).isVisible()) ? tidy(await page.locator(UPLINE).innerText()) : '';
+    const above = tidy(await page.locator('[data-testid="bkw-above"]:visible').innerText().catch(() => ''));
     await page.locator(AMOUNT).blur();
     const shown = await page.inputValue(AMOUNT);
     for (const [width, height] of [[1366, 900], [1600, 900], [390, 844]]) {
@@ -75,9 +77,9 @@ const walk = async (w) => {
     await page.setViewportSize({ width: 1366, height: 900 });
     await saveAndSent(page, S, 2);
     const acts = S.sent.slice(before).map((body) => ((body.conditions || [])[0] || {}));
-    const ok = held && /Type the highest amount/.test(refused) && /1,000\.00 it posts by itself\. Above that, it waits for you\./.test(line) && shown === '1,000.00' &&
+    const ok = held && /Type the highest amount/.test(refused) && line === '' && /^above that\s*suggests\s*you press Post/i.test(above) && shown === '1,000.00' &&
       acts.map((one) => one.act).join() === 'save,post_on' && acts[1].limit_minor === 100000;
-    return { ok, saw: JSON.stringify({ refused, line, shown, acts: acts.map((one) => [one.act, one.limit_minor]) }) };
+    return { ok, saw: JSON.stringify({ refused, line, above, shown, acts: acts.map((one) => [one.act, one.limit_minor]) }) };
   });
   /* 30 Dec, rows 32 to 35 of the walk: the pane follows the list, every line has "Try", the head and the presses stand still, and "Try this rule" is always there */
   const written = (n, word, extra) => Object.assign({}, RULE_ROW, { id: 'a0000000-0000-4000-8000-00000000000' + n, when: { match: 'all', text: [{ field: 'description', op: 'has', value: word }] } }, extra);

@@ -30,7 +30,8 @@ function bkwThereAnswer(said) {
   return { made: untaxed ? bkwAnswer(WRITTEN.line, true) : made, untaxed };
 }
 /** the rules a draft is held against: the client's own written ones, then the answers learned; of its side, switched on, never itself */
-const bkwThereOthers = (draft) => (BANK_RULES.conditions || []).filter((rule) => !rule.general).concat(bkwLearned()).filter((rule) => rule.side === draft.side && rule.on !== false && rule.id !== draft.id).map((rule) => (draft.untaxed ? bkwUntaxed(rule) : rule));
+const bkwThereHeld = (rules) => (typeof bkrcpOthers === 'function' ? bkrcpOthers(rules) : rules); /* a line being changed is held out of its own rule */
+const bkwThereOthers = (draft) => bkwThereHeld(BANK_RULES.conditions || []).filter((rule) => !rule.general).concat(bkwLearned()).filter((rule) => rule.side === draft.side && rule.on !== false && rule.id !== draft.id).map((rule) => (draft.untaxed ? bkwUntaxed(rule) : rule));
 /** what stands in the way among these rules, the gravest first */
 function bkwThereAmong(draft, others) {
   const account = bkwAccount();

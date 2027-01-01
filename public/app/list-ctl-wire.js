@@ -1,5 +1,5 @@
 /* list-ctl-wire.js — the listeners of a mounted CBList (the change, key and drag half of app/list-ctl.js).
- * OWNS      wire(I) — the click, change, keydown, dblclick and pointer listeners one mounted list puts on its element; onChange (tick boxes, group select, sort, from); onKey (↑ ↓ Enter · Esc · ← → on a column edge);
+ * OWNS      onPhoneChange (the phone-width listener, CBList.onPhoneChange) · wire(I) — the click, change, keydown, dblclick and pointer listeners one mounted list puts on its element; onChange (tick boxes, group select, sort, from); onKey (↑ ↓ Enter · Esc · ← → on a column edge);
  *           the column-edge drag (onPointerDown · onPointerMove · onPointerUp) and its refocus and template helpers.
  * CALLED BY app/list-ctl.js (mount → wire; the file calls CBListParts.wire(kit) once, at its end, after CBListParts.click). Loaded BEFORE app/list-ctl.js, after app/list-ctl-click.js.
  * FLOW      a page mounts a list → wire(I) listens → a change or a key or a drag lands → the handler here does that one job; a click is handed to onClick (app/list-ctl-click.js)
@@ -10,6 +10,7 @@
   'use strict';
   /* root.CBListParts is created by list-ctl-css.js, which loads first */
   var closePop, colByKey, cssId, hasNext, head, isOpen, minW, onClick, openRow, paintList, paintTools, query, refocusRz, resetLimit, resize, safe, saveChoices, setQ, shownCols, shownKeys, template, toggleRow, topKey, widthOf; /* what list-ctl.js hands over through bind: its functions and constants this file works with */
+  var PHONE_MAX; /* the one phone width: list-ctl.js hands it over in bind */
   /** bind: list-ctl.js hands over, once, the names this file works with (the list unit's own functions and constants) */
   function bind(needs) {
     closePop = needs.closePop;
@@ -20,6 +21,7 @@
     isOpen = needs.isOpen;
     minW = needs.minW;
     onClick = needs.onClick;
+    PHONE_MAX = needs.PHONE_MAX;
     openRow = needs.openRow;
     paintList = needs.paintList;
     paintTools = needs.paintTools;
@@ -335,5 +337,10 @@ ctx.k = event.key;
     searchBoxes[searchBoxes.length - 1].focus();
   }
   if (root.document && root.document.addEventListener) root.document.addEventListener('keydown', onSlash);
-  root.CBListParts.wire = { bind: bind, wire, applySort };
+  /** DUP-8: every other screen's "is this a phone" asks this (CBList.isPhone) and its change listener (CBList.onPhoneChange); no screen writes 700 px a second time */
+  function onPhoneChange(again) {
+    var query = root.matchMedia ? root.matchMedia('(max-width: ' + PHONE_MAX + 'px)') : null;
+    if (query && query.addEventListener) query.addEventListener('change', again);
+  }
+  root.CBListParts.wire = { bind: bind, wire, applySort, onPhoneChange: onPhoneChange };
 })(typeof window !== 'undefined' ? window : this);

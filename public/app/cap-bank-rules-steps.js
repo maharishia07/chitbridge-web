@@ -64,7 +64,7 @@ function bkwStepsHtml(match) {
 function bkwAboveHtml() {
   const shown = bkwField('bkw_auto') === 'post' && bkwTyped(bkwField('bkw_limit')) > 0; /* a form not yet on the screen: bkwShown says it */
   return '<div class="bkw-row" id="bkw_above" data-testid="bkw-above"' + (shown ? '' : ' hidden') + '><b class="bkw-and">' + esc(tx('above that')) + '</b><span class="bkrsg-pill bkrsg-sug">' + esc(bkrsgPillWords().sug) + '</span><span class="pe-note">' + esc(tx('you press Post')) + '</span>' +
-    bkrBtn('bkw-above-stop', tx('Leave larger lines to me'), () => bkwStepAdd(true), { verb: 'CLOSE', face: '×', says: tx('Leave larger lines to me'), surface: 'own', cls: 'bkw-x' }) + '</div>';
+    bkrBtn('bkw-above-stop', tx('Leave larger lines to me'), () => bkwStepAdd(true), { verb: 'CLOSE', face: '×', says: tx('Leave larger lines to me'), hint: tx('Leave larger lines to me'), surface: 'own', cls: 'bkw-x' }) + '</div>';
 }
 /** the rule takes nothing above the amount it posts up to */
 function bkwStopHtml(number) {

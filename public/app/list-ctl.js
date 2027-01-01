@@ -47,7 +47,7 @@
  */
 (function (root) {
   'use strict';
-  var wire; /* wire: set from app/list-ctl-wire.js at the end of this file */
+  var wire, onPhoneChange; /* wire: set from app/list-ctl-wire.js at the end of this file */
   var colByKey, cssId, onClick, refocusRz, resize; /* click: set from app/list-ctl-click.js at the end of this file */
   if (root.CBList) return;
 
@@ -1123,11 +1123,6 @@ ctx.foldPeriod = !!ctx.h.period && isPhone() && isTiny() && chips.length + notes
   function isPhone() {
     return root.matchMedia ? root.matchMedia('(max-width: ' + PHONE_MAX + 'px)').matches : root.innerWidth <= PHONE_MAX;
   }
-  /** DUP-8: every other screen's "is this a phone" asks this (CBList.isPhone) and its change listener (CBList.onPhoneChange); no screen writes 700 px a second time */
-  function onPhoneChange(again) {
-    var query = root.matchMedia ? root.matchMedia('(max-width: ' + PHONE_MAX + 'px)') : null;
-    if (query && query.addEventListener) query.addEventListener('change', again);
-  }
   /** a phone folds the head (one View chip, one notices chip); a page may ask for the same fold at any width (foldHead: true: the Ledgers head, which must stay within 20% of a laptop) */
   function foldsHead(list) {
     return isPhone() || !!list.o.foldHead;
@@ -1972,6 +1967,36 @@ ctx.items = itemsOf(inst, ctx.m.rows);
     '</div>'
     );
   }
+  /** a search or filters that leave nothing: one sentence and the press that clears them, whether the rows are here or the server's */
+  function noMatchHTML(inst, ctx) {
+    return (
+      '<div class="cbl-state" data-testid="cbl-nomatch-' +
+      esc(inst.key) +
+      '"><div class="big">' +
+      esc(T(inst, 'Nothing matches.')) +
+      '</div>' +
+      esc(ctx.R.q ? '“' + ctx.R.q + '” ' + T(inst, 'matches nothing here.') : T(inst, 'These filters match nothing here.')) +
+      '<br><button type="button" data-cbsid="CMP014-B01"' + mountAttribute('CMP014') + ' class="cbl-btn" data-cbl-clear>' +
+      esc(T(inst, 'Clear search and filters')) +
+      '</button></div>'
+    );
+  }
+  /** a list with nothing in it: its own words, and its next step when it names one (the press is list-ctl-click.js's) */
+  function plainEmptyHTML(inst, ctx) {
+    var em = val(ctx.o.empty);
+    em = typeof em === 'string' ? { title: em } : em || {}; /* same trap as er above */
+    inst.emptyRun = em.run || null;
+    return (
+      '<div class="cbl-state" data-testid="cbl-empty-' +
+      esc(inst.key) +
+      '"><div class="big">' +
+      esc(em.title || T(inst, 'Nothing recorded yet.')) +
+      '</div>' +
+      esc(em.sub || '') +
+      (em.actionLabel ? '<br><button type="button" data-cbsid="CMP014-B01"' + mountAttribute('CMP014') + ' class="cbl-btn" data-cbl-emptyact data-testid="cbl-empty-act">' + esc(em.actionLabel) + '</button>' : '') +
+      '</div>'
+    );
+  }
   /** paintList, step 5 of 10 (part 5, lines 2088-2127 of the one function): true when it handled the call and nothing else should run */
   function paintListStep5(inst, ctx) {
     if (!ctx.m.rows.length) {
@@ -1980,42 +2005,11 @@ ctx.items = itemsOf(inst, ctx.m.rows);
       if (ownHtml) {
         ctx.box.innerHTML = ownHtml;
       } else if (ctx.m.all.length && narrowed && !remote(inst)) {
-        ctx.box.innerHTML =
-          '<div class="cbl-state" data-testid="cbl-nomatch-' +
-          esc(inst.key) +
-          '"><div class="big">' +
-          esc(T(inst, 'Nothing matches.')) +
-          '</div>' +
-          esc(ctx.R.q ? '“' + ctx.R.q + '” ' + T(inst, 'matches nothing here.') : T(inst, 'These filters match nothing here.')) +
-          '<br><button type="button" data-cbsid="CMP014-B01"' + mountAttribute('CMP014') + ' class="cbl-btn" data-cbl-clear>' +
-          esc(T(inst, 'Clear search and filters')) +
-          '</button></div>';
+        ctx.box.innerHTML = noMatchHTML(inst, ctx);
       } else if (remote(inst) && narrowed) {
-        ctx.box.innerHTML =
-          '<div class="cbl-state" data-testid="cbl-nomatch-' +
-          esc(inst.key) +
-          '"><div class="big">' +
-          esc(T(inst, 'Nothing matches.')) +
-          '</div>' +
-          esc(ctx.R.q ? '“' + ctx.R.q + '” ' + T(inst, 'matches nothing here.') : T(inst, 'These filters match nothing here.')) +
-          '<br><button type="button" data-cbsid="CMP014-B01"' + mountAttribute('CMP014') + ' class="cbl-btn" data-cbl-clear>' +
-          esc(T(inst, 'Clear search and filters')) +
-          '</button></div>' +
-          footHTML(inst);
+        ctx.box.innerHTML = noMatchHTML(inst, ctx) + footHTML(inst);
       } else {
-        var em = val(ctx.o.empty);
-        em = typeof em === 'string' ? { title: em } : em || {}; /* same trap as er above */
-        ctx.box.innerHTML =
-          '<div class="cbl-state" data-testid="cbl-empty-' +
-          esc(inst.key) +
-          '"><div class="big">' +
-          esc(em.title || T(inst, 'Nothing recorded yet.')) +
-          '</div>' +
-          esc(em.sub || '') +
-          (em.actionLabel ? '<br><button type="button" data-cbsid="CMP014-B01"' + mountAttribute('CMP014') + ' class="cbl-btn" data-cbl-emptyact data-testid="cbl-empty-act">' + esc(em.actionLabel) + '</button>' : '') +
-          '</div>' +
-          footHTML(inst);
-        inst.emptyRun = em.run || null; /* an empty list may carry its next step */
+        ctx.box.innerHTML = plainEmptyHTML(inst, ctx) + footHTML(inst);
       }
       var emptyCount = $(inst, '.cbl-count');
       if (emptyCount) emptyCount.textContent = countText(inst, ctx.m); /* a narrowing that matches nothing says '0 shown of N', never the last count */
@@ -2953,7 +2947,7 @@ ctx.pin = cols.filter(function (item) {
 
   /**
    * W15-108 · THE SUB-TABLE a row opens to: its own grey header row, then plain rows — nothing here is drawn like a button except a header you can sort by.
-   * o = { id, cols: [{ k, label, w (px; none = the one wide column), r (right-aligned), sort (true = a header button) }], rows: [[html per column]], sort: { k, dir }, act (the handler text of a sort press, called with the key) , empty (words) }
+   * o = { id, foot (a total row), stack (a phone draws a card per row, each figure under its column's name), pin (heads and total stay, rows scroll), rowTid(i; -1 is the total row), cols: [{ wrap, top (stack: beside the name), k, label, w (px; none = the one wide column), r (right-aligned), sort (true = a header button) }], rows: [[html per column]], sort: { k, dir }, act (the handler text of a sort press, called with the key) , empty (words) }
    * Pure drawing: the page keeps what a sort does (a server read for a server-paged list).
    */
   function nextTable(o) {
@@ -2962,7 +2956,7 @@ ctx.pin = cols.filter(function (item) {
       return col.ln != null;
     }); /* a table that says which line each column takes on a phone draws a 2-line card there (ln 1 · 2 · 0 = left off) */
     var cell = function (col, html, index) {
-      return '<div class="cbl-ntc' + (index === 0 ? ' first' : '') + (col.r ? ' r' : '') + (col.end ? ' end' : '') + '"' + (cards ? ' data-ln="' + (col.ln || 0) + '"' : '') + (col.w ? ' style="width:' + col.w + 'px"' : '') + '>' + html + '</div>';
+      return '<div class="cbl-ntc' + (index === 0 ? ' first' : '') + (col.r ? ' r' : '') + (col.end ? ' end' : '') + (col.wrap ? ' wrap' : '') + (col.top ? ' top' : '') + '"' + (cards ? ' data-ln="' + (col.ln || 0) + '"' : '') + (o.stack && index ? ' data-lab="' + esc(col.label) + '"' : '') + (col.w ? ' style="width:' + col.w + 'px"' : '') + '>' + html + '</div>';
     };
     var head = cols
       .map(function (col, index) {
@@ -2974,14 +2968,10 @@ ctx.pin = cols.filter(function (item) {
         return cell(col, inner, index).replace('class="cbl-ntc', 'role="columnheader" class="cbl-ntc');
       })
       .join('');
-    var body = (o.rows || []).length
-      ? o.rows
-          .map(function (row) {
-            return '<div class="cbl-ntrow" role="row">' + cols.map(function (col, index) { return cell(col, row[index] == null ? '' : row[index], index); }).join('') + '</div>';
-          })
-          .join('')
-      : '<div class="cbl-nempty">' + esc(o.empty || '') + '</div>';
-    return '<div class="cbl-ntab' + (cards ? ' cards' : '') + '" role="table" data-nt="' + esc(o.id || '') + '"><div class="cbl-nthead" role="row">' + head + '</div>' + body + '</div>';
+    var line = function (row, kind, at) { return '<div class="' + kind + '" role="row"' + (o.rowTid ? ' data-testid="' + esc(o.rowTid(at)) + '"' : '') + '>' + cols.map(function (col, index) { return cell(col, row[index] == null ? '' : row[index], index); }).join('') + '</div>'; };
+    var body = (o.rows || []).length ? o.rows.map(function (row, at) { return line(row, 'cbl-ntrow', at); }).join('') : '<div class="cbl-nempty">' + esc(o.empty || '') + '</div>';
+    var foot = o.foot ? line(o.foot, 'cbl-ntrow cbl-ntfoot', -1) : ''; /* the total row: figures the caller was given, never added up here */
+    return '<div class="cbl-ntab' + (cards ? ' cards' : '') + (o.stack ? ' stack' : '') + (o.pin ? ' pin' : '') + '" role="table" data-nt="' + esc(o.id || '') + '"><div class="cbl-nthead" role="row">' + head + '</div>' + body + foot + '</div>';
   }
 
   /* click: 20 statements live in app/list-ctl-click.js (shrink W2, 2026-11-17); the page loads that file before this one */
@@ -2995,8 +2985,9 @@ ctx.pin = cols.filter(function (item) {
 
   /* wire: 16 statements live in app/list-ctl-wire.js (shrink W2, 2026-11-17); the page loads that file before this one */
   if (!root.CBListParts || !root.CBListParts.wire) throw new Error('app/list-ctl-wire.js must load before app/list-ctl.js');
-  root.CBListParts.wire.bind({ closePop: closePop, colByKey: colByKey, cssId: cssId, hasNext: hasNext, head: head, isOpen: isOpen, minW: minW, onClick: onClick, openRow: openRow, paintList: paintList, paintTools: paintTools, query: query, refocusRz: refocusRz, resetLimit: resetLimit, resize: resize, safe: safe, saveChoices: saveChoices, setQ: setQ, shownCols: shownCols, shownKeys: shownKeys, template: template, toggleRow: toggleRow, topKey: topKey, widthOf: widthOf });
+  root.CBListParts.wire.bind({ PHONE_MAX: PHONE_MAX, closePop: closePop, colByKey: colByKey, cssId: cssId, hasNext: hasNext, head: head, isOpen: isOpen, minW: minW, onClick: onClick, openRow: openRow, paintList: paintList, paintTools: paintTools, query: query, refocusRz: refocusRz, resetLimit: resetLimit, resize: resize, safe: safe, saveChoices: saveChoices, setQ: setQ, shownCols: shownCols, shownKeys: shownKeys, template: template, toggleRow: toggleRow, topKey: topKey, widthOf: widthOf });
   wire = root.CBListParts.wire.wire;
+  onPhoneChange = root.CBListParts.wire.onPhoneChange;
 
   root.CBList = { inOrder: inOrder, textHas: textHas, reform: reform, isPhone: isPhone, onPhoneChange: onPhoneChange, mount: mount, nextRow: nextRow, nextTable: nextTable, get: get, reset: reset, every: every, pager: pager, moreControl: moreControl, injectCss: injectCss };
 })(typeof window !== 'undefined' ? window : this);

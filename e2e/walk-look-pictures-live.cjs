@@ -176,6 +176,29 @@ async function menus(page, width, view) {
       } catch (failure) { failed++; console.log('PAGE ' + width + ' ' + label + ' FAILED ' + failure.message.split('\n')[0].slice(0, 160)); }
     }
   }
+  if (!ASKED.length || ASKED.includes('bigentry')) { /* the Day book with a hard entry opened: five lines, a long ledger name, amounts in the millions. Posted last, so no other picture holds it */
+    try {
+      const list = await need('accounts', await L.call('GET', '/api/books/accounts', token)), all = list.accounts || list.items || list;
+      const code = (pattern) => (all.find((one) => pattern.test(one.name)) || {}).code;
+      const long = await need('long ledger', await L.call('POST', '/api/books/accounts', token, { name: 'Repairs and maintenance of delivery vehicles and cold room equipment', parent_code: (all.find((one) => String(one.code) === '6010') || {}).parent_code }));
+      const longCode = long.code || (long.account && long.account.code);
+      await need('big entry', await L.call('POST', '/api/books/entries', token, { date: '2026-12-31', narration: 'Year end settlement of vehicles, rent and capital brought in', lines: [{ account: longCode, dr: 1000000 }, { account: '1500', dr: 1000000 }, { account: code(/rent(?!.*received)/i), dr: 250000.5 }, { account: code(/^sales|sales/i), cr: 2000000 }, { account: code(/capital/i), cr: 250000.5 }] }));
+      for (const [width, height] of [[1366, 768], [390, 844], [360, 780]]) {
+        const { ctx, page } = await L.open(browser, base, token, { width, height }, 'Harbour Look Shop (demo)', '/accounts.html#todo', '.titlebar');
+        await page.addInitScript(() => { window.CB_BOOKS_DRAWN = true; window.CB_BANK_ONE = true; });
+        await page.goto('about:blank');
+        await page.goto(base + '/accounts.html#daybook', { waitUntil: 'domcontentloaded' });
+        await page.locator('#bk_body [data-cbo-press], #bk_body tr.dbd-l').first().waitFor({ timeout: 20000 });
+        await page.locator('#bk_body tr.dbd-l').first().click();
+        await page.locator('#bk_body .cbx-lines').first().waitFor({ timeout: 15000 });
+        await page.waitForTimeout(800);
+        await page.screenshot({ path: path.join(OUT, width + '-daybook-big-open' + dark + '.png') });
+        console.log('BIG ' + width + ' ' + JSON.stringify(await page.evaluate(() => { const table = document.querySelector('#bk_body .cbx-lines'), seen = (node) => node.getBoundingClientRect(); return { heads: [...table.querySelectorAll('th')].map((one) => one.innerText + ' ' + Math.round(seen(one).right)), lines: table.tBodies[0].rows.length, right: Math.round(seen(table).right), window: innerWidth, wider: document.querySelector('[data-testid="dbd-body"]').scrollWidth - document.querySelector('[data-testid="dbd-body"]').clientWidth }; })));
+        await ctx.unrouteAll({ behavior: 'ignoreErrors' });
+        await ctx.close();
+      }
+    } catch (failure) { failed++; console.log('BIG FAILED ' + failure.message.split('\n')[0].slice(0, 200)); }
+  }
   await browser.close();
   console.log('walk look-pictures: ' + failed + ' page(s) failed at width(s) ' + SIZES.map((size) => size[0]).join(' '));
   process.exit(failed ? 1 : 0);

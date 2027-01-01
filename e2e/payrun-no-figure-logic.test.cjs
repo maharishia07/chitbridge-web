@@ -25,6 +25,9 @@ assert.ok(arithmetic('var total = a.gross_minor + b.gross_minor;').length === 1,
 
 function load() {
   const root = { document: { getElementById: () => null }, CBEmployees: { inPlace: {} }, tx: (t) => t, esc: (t) => String(t), CBMoney: { toMajor: (minor) => minor / 100 }, fmtMoney: (major, cur) => cur + ' ' + major.toFixed(2) };
+  /* the shared parts the sheet is drawn with, standing in */
+  root.ui = { action: (name, o) => '<button id="' + o.id + '">' + o.label + '</button>', field: (o) => '<input id="' + o.id + '">' };
+  root.CBList = { injectCss: () => {}, nextTable: (o) => JSON.stringify(o.rows) };
   root.window = root;
   vm.runInNewContext(src, root, { filename: 'cap-payrun.js' });
   return root;
@@ -48,8 +51,8 @@ assert.ok(/data-cb-error-code="PAY_CALC_NO_PAY"/.test(refused) && /No pay detail
 assert.ok(/every line is worked out/.test(root.CBPayRun.totalsHtml(null)), 'no totals is said in words');
 /* S04 variance: the server's last and change painted as sent (Kit 2,280.00 against 2,242.00 = +38.00); a first run says so; a drop is painted with its own sign */
 const varied = root.CBPayRun.lineHtml({ person_id: 'b', gross_minor: 228000, withheld_minor: 57400, super_minor: 26904, net_minor: 170600, last: { pay_date: '2026-09-25', gross_minor: 224200, net_minor: 166800 }, change: { gross_minor: 3800, net_minor: 3800 } }, 'AUD');
-assert.ok(/Last run 2026-09-25: Gross AUD 2242\.00 · Change \+AUD 38\.00/.test(varied), 'the variance is painted as sent: ' + varied);
-assert.ok(/Change AUD -38\.00/.test(root.CBPayRun.lineHtml({ person_id: 'b', gross_minor: 1, withheld_minor: 0, super_minor: 0, net_minor: 1, last: { pay_date: '2026-09-25', gross_minor: 4000, net_minor: 4000 }, change: { gross_minor: -3800, net_minor: -3800 } }, 'AUD')), 'a drop keeps its sign');
+assert.ok(/Gross AUD 38\.00 more than on 2026-09-25 \(AUD 2242\.00\)/.test(varied), 'the variance is painted as sent: ' + varied);
+assert.ok(/Gross AUD 38\.00 less than on 2026-09-25 \(AUD 40\.00\)/.test(root.CBPayRun.lineHtml({ person_id: 'b', gross_minor: 1, withheld_minor: 0, super_minor: 0, net_minor: 1, last: { pay_date: '2026-09-25', gross_minor: 4000, net_minor: 4000 }, change: { gross_minor: -3800, net_minor: -3800 } }, 'AUD')), 'a drop is said as less');
 assert.ok(/First run for this person/.test(root.CBPayRun.lineHtml(LINES[0], 'AUD')), 'no last: a first run, said in words, never a zero');
 assert.strictEqual(root.CBPayRun.lineHtml(LINES[0], ''), root.CBPayRun.lineHtml(LINES[0], '').replace(/AUD [\d.]+/g, '\u2014'), 'no currency: a dash, never a minor-unit number as a major one');
 assert.ok(!/326923/.test(root.CBPayRun.lineHtml(LINES[0], '')), 'a minor-unit figure is never painted');

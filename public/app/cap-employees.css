@@ -13,3 +13,14 @@
 .paysum-t .r{text-align:end;white-space:nowrap}
 .paysum-t .quiet{color:var(--muted,#6b6455)}
 .paysum-t tfoot td{font-weight:700;border-top:2px solid var(--line,#e2dccb);border-bottom:0}
+/* the past pay runs stand in the sheet until the Payroll page: six columns need the width */
+#emp_sheet:has([data-testid=payrun-list]),#emp_sheet:has([data-testid=payruns-list]){width:min(960px,96vw);max-width:96vw}
+.payruns-lab{display:none}
+@media(max-width:700px){.payruns-lab{display:inline;color:var(--muted);font-size:12px}}
+/* the pay run sheet: title, days, headings, total and buttons stay; only the people scroll */
+.payrun-days{display:flex;gap:16px;flex-wrap:wrap}.payrun-days .cbf{width:180px}
+.payrun-table{--nt-max:calc(92vh - 300px);margin:6px 0}
+.payrun-table[data-stale] .cbl-ntc.r{opacity:.4}
+.payrun-note{display:block;font-weight:400}.payrun-table .cbl-ntc.top:has(.sub)::before{content:none!important}.payrun-h{max-width:84px;text-align:end;padding:6px 8px}
+.payrun-acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+@media(max-width:700px){.payrun-days{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;row-gap:0}.payrun-days .cbf{width:auto}.payrun-days .cbf:first-child{grid-column:1 / -1}.payrun-table{--nt-max:calc(92vh - 360px)}}

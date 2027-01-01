@@ -80,7 +80,7 @@ W.run('payrun', async (w) => {
   await w.step('P3', 'Work out sends ONE POST with hours only where typed; each row shows the server figures and the totals are the server totals', async () => {
     S.sent.length = 0; await page.fill('[data-testid="payrun-hours-1"]', '76'); await page.click('[data-testid="payrun-work"]');
     await page.waitForFunction(() => /7,?511\.23/.test((document.querySelector('[data-testid="payrun-totals"]') || {}).textContent || ''), null, { timeout: 5000 });
-    const sent = S.sent[0] || {}, tot = await txt('[data-testid="payrun-totals"]'), row2 = await txt('[data-testid="payrun-result-1"]');
+    const sent = S.sent[0] || {}, tot = await txt('[data-testid="payrun-totals"]'), row2 = await txt('[data-testid="payrun-row-1"]');
     const lines = sent.lines || [];
     return { ok: S.sent.length === 1 && sent.pay_date === '2026-09-25' && lines.length === 3 && lines[1].hours === '76' && lines[0].hours === undefined && /1,?556\.00/.test(tot) && /901\.35/.test(tot) && /5,?955\.23/.test(tot) && /2,?242\.00/.test(row2) && /1,?668\.00/.test(row2), saw: JSON.stringify(sent) + ' · ' + tot + ' · ' + row2 };
   });

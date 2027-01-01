@@ -1,8 +1,8 @@
-/* client-badge.js - the client header's badge and masked tax number: what shell.js setWorking paints beside the client's name (REQ-FIRM-SEAT-WRONG-DOCUMENT A-2)
+/* client-badge.js - the client header's badge and masked tax number: and the chip shell.js setWorking shows them in, beside the client's name (REQ-FIRM-SEAT-WRONG-DOCUMENT A-2)
    ID        CMP033
    OWNER     cb-network
-   OWNS      the colour and initial made from a client's id (the same on every device and visit) · the tax number masked to its last three · the words a screen reader says for the header
-   FLOW      books-acting (enter, the grants list) remembers the client's tail and country ──▶ showWorking asks part(store) for the open client ──▶ the shell paints before/after the name; nothing else draws a client badge
+   OWNS      the colour and initial made from a client's id (the same on every device and visit) · the tax number masked to its last three · the words a screen reader says for the header · paint(): the one chip in the shell's bar
+   FLOW      books-acting (enter, the grants list) remembers the client's tail and country ──▶ showWorking asks part(store) for the open client ──▶ shell.js asks paint() for the chip with before/after round the name; nothing else draws a client badge
    CARD      04-network/ACC-176B-ADVISER-REQUIREMENT
    RISK      security (a person must always see whose book they are in)
    NEEDS     helpers.js `esc` and `taxIdWord` (the country pack's word for the tax number) (loaded on every page that loads this file)
@@ -43,5 +43,23 @@
       said: tax ? ', ' + tax : ''
     };
   }
-  root.CBClientBadge = { remember: remember, part: part, badgeOf: badgeOf, maskedTax: maskedTax };
+  /** draws the client chip in the shell's bar (badge, name, masked number) and removes the one before it, so a switch from client A to B never leaves A's badge behind → the link, or null when no client is open */
+  function paint(doc, name, painted, wayOut) {
+    var bar = doc.querySelector('.cbsh-bar'),
+      old = doc.querySelector('[data-testid="shell-working"]');
+    if (old) old.remove();
+    if (bar) bar.classList.toggle('cbsh-is-working', !!name); /* W4-15: inside a client's books the area switcher is not drawn: the client header is the frame (CSS in shell.js) */
+    if (!bar || !name) return null;
+    var link = doc.createElement('a');
+    link.className = 'cbsh-working';
+    link.href = (root.CBBooksActing && root.CBBooksActing.clientList) || '/';
+    link.setAttribute('data-cbsid', 'CMP033-B01');
+    link.setAttribute('data-testid', 'shell-working');
+    link.setAttribute('aria-label', name + painted.said + '. ' + wayOut);
+    link.title = name + painted.said + '. ' + wayOut;
+    link.innerHTML = painted.before + '<b>' + esc(name) + '</b>' + painted.after + '<span aria-hidden="true">&nbsp;✕</span>';
+    bar.insertBefore(link, bar.querySelector('.cbsh-grow')); /* null when there is none: the link goes last */
+    return link;
+  }
+  root.CBClientBadge = { paint: paint, remember: remember, part: part, badgeOf: badgeOf, maskedTax: maskedTax };
 })(typeof window !== 'undefined' ? window : globalThis);

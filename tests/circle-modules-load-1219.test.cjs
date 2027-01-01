@@ -105,6 +105,16 @@ const money = (minor) => (minor / 100).toFixed(2);
     assert.deepStrictEqual([res.added, res.failed, res.skipped.length, posted.join()], [2, 0, 1, 'a,b']);
     assert.ok(x.bghYesOf(res).includes('2 added to your books.') && x.bghYesOf(res).includes('1 left for you.'));
   });
+  await say('FIN-231: a line waiting for the owner is never offered Answer, by its own ref, with a way to approve; every place asks the one list', () => {
+    const b = load('bank-guess-yes', { CBBankWaiting: { holdsRef: (ref) => ref === 'bank:x-1' } });
+    const held = b.get('bghNotToAnswer')({});
+    assert.deepStrictEqual([held({ key: 'a', ref: 'bank:x-1' }), held({ key: 'b', ref: 'bank:y-1' })], [true, false]);
+    const read = (name) => fs.readFileSync(path.join(ROOT, 'public', 'app', name), 'utf8');
+    assert.ok(read('bank-guess-tabs.js').includes('bghNotToAnswer());') && read('bank-guess-tabs.js').includes('CBBankWaiting.doorHtml()'), 'the tabs ask the one standing');
+    assert.ok(read('cap-bank.js').includes('CBBankWaiting.holdsRef'), 'the statement page reads the waiting list');
+    assert.ok(!/'lock', 'waiting'/.test(read('cap-bank-rows.js')) && read('cap-bank-rows.js').includes('CBBankWaiting.doorHtml()'), 'the line panel offers the way to approve, not an answer');
+    assert.ok(load('bank-waiting').get('CBBankWaiting').doorHtml().includes('href="#todo"'));
+  });
   await say('bank-demo-files: the sample statement carries the demo account\'s currency, no question', () => {
     const b = load('bank-demo-files'), page = { CURRENCY: 'AUD', el: () => ({ hidden: false, set innerHTML(v) { this.html = v; } }), say() {}, refuseFile() {}, waitForFile() {}, loadOwn() {} };
     const files = b.CBBankDemoFiles.create(page);

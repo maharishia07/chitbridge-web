@@ -1,4 +1,4 @@
-/* app/bank-one-all.js — "To post" on the one-screen Bank page holds EVERY open line of the account: the statement on the page and all its other unsigned statements, in one list (Athi, 31 Dec 2026: "it has to be together so the count matches").
+/* app/bank-one-all.js — "To post" on the one-screen Bank page holds EVERY open line of the account: the statement on the page and all its other unsigned statements, in one list (the owner, 31 Dec 2026: "it has to be together so the count matches").
  * ID        BKS014
  * OWNS      bnoElsewhere() (the open lines of the other statements) · bnoMerged(todo, elsewhere) (one list, by date) · bnoThereHtml(row) · bnoThere(value) / bnoWanted() / bnoSeen(frame) / bnoOpening(at) (a line of another statement is opened, the page standing still)
  *           bnoKeepCounts(todo, elsewhere) (each statement's count is kept from this list) · bnoAllSaid() · bnoAllWords(n) (what "Post all" takes)
