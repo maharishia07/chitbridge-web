@@ -21,6 +21,6 @@
 .payrun-days{display:flex;gap:16px;flex-wrap:wrap}.payrun-days .cbf{width:180px}
 .payrun-table{--nt-max:calc(92vh - 300px);margin:6px 0}
 .payrun-table[data-stale] .cbl-ntc.r{opacity:.4}
-.payrun-note{display:block}.payrun-h{max-width:84px;text-align:end;padding:6px 8px}
+.payrun-note{display:block;font-weight:400}.payrun-table .cbl-ntc.top:has(.sub)::before{content:none!important}.payrun-h{max-width:84px;text-align:end;padding:6px 8px}
 .payrun-acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 @media(max-width:700px){.payrun-days{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;row-gap:0}.payrun-days .cbf{width:auto}.payrun-days .cbf:first-child{grid-column:1 / -1}.payrun-table{--nt-max:calc(92vh - 360px)}}

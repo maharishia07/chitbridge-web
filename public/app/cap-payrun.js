@@ -179,7 +179,7 @@
   function sheetHtml(list) {
     return '<h2>' + safe(spoken('Pay run')) + '</h2><div class="payrun-days">' + dayField('EMP001-U05', 'pr_date', 'payrun-date', 'Pay day') + dayField('EMP001-U06', 'pr_from', 'payrun-from', 'Period from') + dayField('EMP001-U07', 'pr_to', 'payrun-to', 'to') + '</div>' +
       '<div class="cbl payrun-table" id="pr_list" data-testid="payrun-list">' + tableHtml(list) + '</div>' +
-      '<div id="pr_out" class="emp-out" role="status" data-testid="payrun-out"></div><div class="payrun-acts" id="pr_buttons">' + buttonsHtml(list.length) + '</div>';
+      '<div id="pr_out" class="sub" role="status" data-testid="payrun-out"></div><div class="payrun-acts" id="pr_buttons">' + buttonsHtml(list.length) + '</div>';
   }
 
   /** something was changed after working out: the figures grey, Post waits */
