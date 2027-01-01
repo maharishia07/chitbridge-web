@@ -1,0 +1,36 @@
+/* register-look.css — the look of the register page (app/register-look.js, app/register-form.js). Colours are the page's own tokens. */
+#set.reg .shop-h, .reg-brand h2, .reg-name { font-family: 'Bricolage Grotesque', 'Segoe UI', sans-serif; }
+#set.reg .inp, #set.reg .cbf .cbf-in { border-color: var(--field-edge, #8f8468); }
+#set.reg :is(.btn, a, input, select, summary, [tabindex]):focus-visible { outline: 3px solid var(--blue, #1f5f5b); outline-offset: 2px; }
+#set.reg .btn { width: 100%; min-height: 46px; }
+#set.reg .btn.quiet { border: 0; background: none; color: var(--blue, #1f5f5b); }
+.reg-steps { display: flex; gap: 6px; margin: 0 0 20px; }
+.reg-steps i { height: 4px; flex: 1; border-radius: 2px; background: var(--line, #e6dcc6); }
+.reg-steps i.on { background: var(--blue, #1f5f5b); }
+
+/* the door: a visitor has no account, so no app bar */
+body.reg-visitor #shell { display: none; }
+body.reg-visitor .cbsk .screen > #set.reg { max-width: none; margin: 0; padding: 0; gap: 0; }
+.reg-door { display: grid; grid-template-columns: minmax(360px, 44%) 1fr; min-height: 100vh; flex-shrink: 0; }
+.reg-brand { background: #f4ecdc; border-right: 1px solid var(--line, #e6dcc6); padding: 38px 48px; display: flex; flex-direction: column; gap: 22px; }
+.reg-name { display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 19px; }
+.reg-logo { width: 32px; height: 32px; border-radius: 8px; background: var(--blue, #1f5f5b); color: var(--on-accent, #fbf6ec); display: grid; place-items: center; font-size: 15px; }
+.reg-brand h2 { font-size: 30px; line-height: 1.2; max-width: 380px; margin: 28px 0 0; }
+.reg-gets { list-style: none; margin: 0; padding: 0; max-width: 440px; }
+.reg-gets li { padding: 10px 0; border-top: 1px solid var(--line, #e6dcc6); font-weight: 600; font-size: 16px; line-height: 1.35; }
+.reg-shot { margin: 0; max-width: 440px; }
+.reg-shot > div { position: relative; overflow: hidden; aspect-ratio: 900 / 440; border: 1px solid var(--line, #e6dcc6); border-radius: 12px; box-shadow: 0 10px 26px rgba(42, 36, 24, .14); }
+.reg-shot img { position: absolute; width: 158.2%; left: -37.8%; top: -17%; }
+.reg-shot figcaption { color: var(--grey, #5c5240); font-size: 12.5px; margin-top: 6px; }
+.reg-side { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 20px; }
+.reg-side > .cs, .reg-after { width: 100%; max-width: 400px; }
+body.reg-visitor #set.reg .cs { background: none; border: 0; padding: 0; }
+.reg-after { display: none; margin-top: 24px; }
+
+@media (max-width: 760px) {
+  .reg-door { display: block; min-height: 0; }
+  .reg-brand { padding: 14px 18px; border-right: 0; border-bottom: 1px solid var(--line, #e6dcc6); gap: 0; }
+  .reg-brand h2, .reg-brand ul, .reg-brand figure { display: none; }
+  .reg-side { padding: 22px 18px; justify-content: flex-start; }
+  .reg-after { display: block; }
+}

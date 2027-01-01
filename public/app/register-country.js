@@ -3,7 +3,7 @@
  * OWNER     cb-country
  * RISK      plain
  * OWNS      the fetch of GET /entities/constitutions before the form asks anything (regLoadChoices) · the country select (regCountryField) · "required" (regCountryWhy) · the default setup (regDefaultSetup)
- *           + the provider part of the form (P1b: regTicketOfTab · regAskProviders · regProviderDoor · regProviderClicked · regSpendTicket) and the form's own checks (regUserIdWhy · regFormWhy) — moved out of register-form.js to keep it under 500 lines
+ *           + the provider part of the form (P1b: regTicketOfTab · regAskProviders · regProviderDoor · regProviderClicked · regSpendTicket) and the User ID rule (regUserIdWhy) — moved out of register-form.js to keep it under 500 lines
  * CALLED BY public/app/register-form.js (renderRegister paints regCountryField; doRegister asks regCountryWhy) — loaded after it by app.html and settings.html
  * FLOW      first paint of the form ──▶ regLoadChoices (one GET, the device zone rides along) ──▶ the form's spin (the server's countries[]) ──▶ regCountryField ──▶ the form's country ──▶ POST register { country }
  * CARD      28-platform-and-operations/register-form
@@ -66,11 +66,11 @@ async function regLoadChoices(form) {
   try {
     const answer = await regFetchChoices();
     form.verticals = (answer && answer.constitutions) || [];
-    form.constitution = regDefaultSetup(form.verticals);
+    form.constitution = form.constitution || regDefaultSetup(form.verticals); /* a kept choice (reload) stays */
     /* GOV-SPIN: the installation's country and the packs a registrant may choose; the installation's and the browser's are only a suggestion */
     if (window.CBShopTime) CBShopTime.usePacks(answer.countries); /* engines v1.114.0: the regions are taught from the list the page fetched, BEFORE anything reads CBLocale.REGIONS or CBGov */
     form.spin = { installation: answer.installation || null, allowed: answer.allowed_countries || null, countries: answer.countries };
-    form.country = regFirstCountry(); /* SET-REG-27 (guess first): a REAL signal (the installation's country, or the browser's the server serves) is picked, not just named; none → "Pick one" */
+    form.country = (form.country && regPackOf(form.country) ? form.country : '') || regFirstCountry(); /* a kept pick (reload) stays */ /* SET-REG-27 (guess first): a REAL signal (the installation's country, or the browser's the server serves) is picked, not just named; none → "Pick one" */
     form.choicesErr = '';
   } catch (e) {
     cblog('warn', 'register: the country list was not loaded — ' + (e && e.message));
@@ -102,7 +102,7 @@ function regCountryField(form) {
   const suggested = regFirstCountry();
   return (
     '<label class="fl" for="r_country">' + esc(tx('Country')) + '</label>' +
-    '<select data-cbsid="SCR053-S01" class="inp" data-testid="reg-country" style="width:auto;max-width:100%;display:inline-block;padding:4px 8px" id="r_country" onchange="regCountryPicked(this.value)">' +
+    '<select data-cbsid="SCR053-S01" class="inp" data-testid="reg-country" id="r_country" onchange="regCountryPicked(this.value)">' +
     (form.country ? '' : '<option value="" selected>' + esc(tx('Pick one')) + '</option>') +
     form.spin.countries
       .map(function (item) {
@@ -156,7 +156,7 @@ function regProviderDoor(R) {
     return { top: '', more: '', said: '<p class="cbsi-said" data-testid="reg-sso-said">' + esc(line) + '</p>' };
   }
   const parts = here && here.soonParts ? here.soonParts('register', [], REG_LIVE) : { top: '', more: '' };
-  return { top: parts.top, more: parts.more, said: '' };
+  return { top: parts.top, more: '', said: '' }; /* a provider is shown only when the server says it is on */
 }
 /** the ticket spent for the account this registration just proved (a failure is quiet: the business exists and Settings can connect the provider later) */
 async function regSpendTicket(reply) {
@@ -199,7 +199,7 @@ async function regSecondCall(path, method, body) {
 function regSecondHtml(state) {
   if (state.second && state.second.phase === 'lock') return regLockHtml(state);
   const box = ui.field({ mount: 'SCR053-U07', kind: 'text', id: 'r_mobile', testid: 'reg-second-mobile', label: tx('Mobile number (optional)'), placeholder: '+61 400 000 000', autocomplete: 'tel', inputmode: 'tel', maxlength: 20, value: state.mobile || '' });
-  const said = tx('Add a mobile number so we can reach you. It is for contact only, not for signing in, until text messages are offered. Sign in with your e-mail or User ID.');
+  const said = tx('For contact only. Sign in with your e-mail or User ID.');
   return '<div data-testid="reg-second" role="status" style="margin:8px 0 14px">' + esc(said) + '</div>' + box +
     (state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '') +
     '<button data-cbsid="SCR053-B03" class="btn gold" id="r_go" data-testid="reg-second-go" ' + (state.busy ? 'disabled' : '') + '>' + esc(tx('Save')) + '</button>' +
@@ -217,7 +217,7 @@ async function regSecondGo(state) {
   const saved = await regSecondCall('', 'PUT', { value: typed, consent: true });
   state.busy = false;
   if (saved.ok) return regContinue(state);
-  state.err = saved.words || tx('We could not save that number. Check it, or choose Not now and add it later under Account.');
+  state.err = saved.words || tx('We could not save the number. Check it, or choose Not now.');
   return renderRegister();
 }
 
@@ -225,10 +225,10 @@ async function regSecondGo(state) {
 /** the sentence that refuses a User ID typed at sign-up, or '' when it is fine (the same rule as the server, said before the round trip) */
 function regUserIdWhy(uid) {
   if (uid.indexOf('@') >= 0) {
-    return 'A User ID cannot contain "@". That separator makes an employee sign-in — ravi@yourbusiness.';
+    return 'A User ID cannot contain "@": that marks an employee sign-in.';
   }
   if (uid.indexOf('.') >= 0) {
-    return 'A User ID cannot contain ".". That separator makes a network store — yourbusiness.clothing.';
+    return 'A User ID cannot contain ".": that marks a network store.';
   }
   if (uid.length < 8) {
     return 'A User ID is at least 8 characters. "' + uid + '" is ' + uid.length + '.';
@@ -239,35 +239,21 @@ function regUserIdWhy(uid) {
     var badch = (uid.match(/[^a-z0-9-]/) || [])[0];
     return badch
       ? badch === ' '
-        ? 'A User ID cannot contain a space. Use a dash instead — corner-hardware.'
-        : 'A User ID cannot contain "' + badch + '". Letters, numbers and dashes only — the rest are kept for internal use.'
+        ? 'A User ID cannot contain a space. Use a dash: corner-hardware.'
+        : 'A User ID cannot contain "' + badch + '". Use letters, numbers and dashes.'
       : 'A User ID starts and ends with a letter or number — not a dash.';
   }
   return '';
 }
-/** the sign-up form's own checks: the sentence for the first thing wrong, or '' (business name, User ID, email address) — said before the round trip */
-function regFormWhy(shop, name, email) {
-  /* A-F-01: the shop's name prints on every bill and is the name everywhere — asked here, not left to the User ID */
-  if (shop.length < 2) return 'Type your business name (2 letters or more) — it prints on every bill.';
-  if (!name || !email) return 'A User ID and an email address are required.';
-  /* ⚠️ THE SAME RULE AS THE SERVER, SAID BEFORE THE ROUND TRIP — not INSTEAD of it. handleLib.checkRoot is the
-       authority (routes/entities.js refuses on its own); this only spares someone a wasted OTP request. It is
-       deliberately the same three sentences, so a person never sees two different explanations of one rule. */
-  /* WALK S S-F-01: an address no code can reach is refused here, in words, before the register call (the shared ui.field.emailWhy) */
-  return regUserIdWhy(name.trim().toLowerCase()) || ui.field.emailWhy(email) || '';
-}
-
 /** OWNER-LOCK L1: the lock step's html — two PIN boxes, Set PIN and Skip side by side in the same button class (skipping changes nothing else). The api route is POST /api/session/pin (a lock, never a sign-in) */
 function regLockHtml(state) {
   const pinBox = function (boxId, boxTestid, label) { return ui.field({ mount: 'SCR053-U07', kind: 'password', id: boxId, testid: boxTestid, label: tx(label), autocomplete: 'off', inputmode: 'numeric', maxlength: 6 }); };
-  const said = REG_LIVE.indexOf('google') >= 0 /* the sign-in window's own live-provider list */
-    ? tx('Lock this screen with a PIN. When you step away, a 6-digit PIN covers the screen. It is not how you sign in: you still sign in with Google or the code we e-mail you. You can skip this and add it later in Settings.')
-    : tx('Lock this screen with a PIN. When you step away, a 6-digit PIN covers the screen. It is not how you sign in: you still sign in with the code we e-mail you. You can skip this and add it later in Settings.');
+  const said = tx('A PIN covers the screen. It is not your sign-in.');
   return '<div data-testid="reg-lock" role="status" style="margin:8px 0 14px">' + esc(said) + '</div>' +
     pinBox('r_lockpin', 'reg-lock-pin', 'Lock PIN (6 digits)') + pinBox('r_lockpin2', 'reg-lock-pin2', 'Type it again') +
     (state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '') +
     '<button data-cbsid="SCR053-B03" class="btn gold" id="r_go" data-testid="reg-lock-set" ' + (state.busy ? 'disabled' : '') + '>' + esc(tx('Set PIN')) + '</button>' +
-    ' <button data-cbsid="SCR053-B04" class="btn gold" id="r_later" data-testid="reg-lock-skip" type="button">' + esc(tx('Skip')) + '</button>';
+    ' <button data-cbsid="SCR053-B04" class="btn quiet" id="r_later" data-testid="reg-lock-skip" type="button">' + esc(tx('Skip')) + '</button>';
 }
 /** Set PIN: the api checks the length, the weak patterns and the repeat; its sentence is shown as it is, and Skip is always there */
 async function regLockGo(state) {
@@ -280,11 +266,11 @@ async function regLockGo(state) {
     const answer = await fetch(regApiBase() + '/api/session/pin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + state.reply.token }, body: JSON.stringify({ pin: typed, confirm_pin: again }) });
     state.busy = false;
     if (answer.ok) return regContinue(state);
-    state.err = (await regSecondWords(answer)) || tx('We could not set that PIN. Choose Skip and add it later in Settings.');
+    state.err = (await regSecondWords(answer)) || tx('We could not set the PIN. Choose Skip and add it later in Settings.');
   } catch (failure) {
     state.busy = false;
     if (typeof cbQuiet === 'function') cbQuiet('register: the lock PIN call did not reach the server', failure);
-    state.err = tx('We could not reach the server. Choose Skip and add the PIN later in Settings.');
+    state.err = tx('We could not reach the server. Choose Skip and add the PIN later.');
   }
   return renderRegister();
 }
