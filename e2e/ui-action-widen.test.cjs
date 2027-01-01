@@ -68,6 +68,16 @@ check(refused(() => command({ face: '★', says: 'Keep', verb: 'CLOSE' })), 'clo
 /* a word of the person's own data may have no letter or digit (a rule that looks for "***"): it is in the name, and it is not a symbol */
 check(!refused(() => command({ face: '***', says: 'Change ***' })) && !refused(() => command({ face: '&', says: 'Change &' })), 'a data word of punctuation is still their word');
 check(refused(() => command({ face: '‹', says: 'Back' })) && refused(() => command({ face: '★', says: 'Keep ★' })), 'a glyph is not made a word by naming it');
+/* a commit that asks nothing says why that is safe: it can be undone, and how, in words; never without them */
+const post = (more) => ui.action('command', Object.assign({ mount, key: 'post', label: 'Post', verb: 'POST', effect: 'commit' }, more));
+const undoable = 'a posted line is taken back with Undo';
+check(!refused(() => post({ undoable })) && post({ undoable }).includes('data-effect="commit"') && post({ undoable }).includes('data-cbundo="' + undoable + '"') && post({ undoable }).includes('>Post</button>'), 'commit, no question, it can be undone');
+check(refused(() => post({})) && refused(() => post({ undoable: '' })) && refused(() => post({ undoable: '  ' })) && refused(() => post({ undoable: true })), 'the reason is required, in words');
+check(refused(() => post({ undoable, effect: 'preference' })) && refused(() => post({ undoable, confirmedBy: 'page' })) && refused(() => post({ undoable, confirm: { title: 'Post?', body: 'b', yes: 'Post' } })), 'undoable is for a commit that asks nothing, and nothing else');
+/* a button that starts off: the real disabled attribute, with its reason on hover */
+const off = () => post({ undoable, off: 'Posting now.', data: { 'bno-post': '' } });
+check(!refused(off) && /data-bno-post[^>]* disabled/.test(off()) && off().includes('title="Posting now."'), 'off: disabled, and says why');
+check(!/ disabled/.test(post({ undoable, off: undefined })) && refused(() => post({ undoable, off: '' })) && refused(() => post({ undoable, off: true })), 'off needs its reason');
 const word = command({ face: 'ACME <1>', says: 'Change ACME <1>', cls: 'bkw-chip-word' });
 check(word.includes('>ACME &lt;1&gt;</button>') && word.includes('aria-label="Change ACME &lt;1&gt;"') && !word.includes('title='), 'a data word is escaped, named, with no hover text');
 same(command({ lead: '＋', leadClass: 'ic', label: 'Sale', cls: 'en-tile', verb: 'CHOOSE' }),
