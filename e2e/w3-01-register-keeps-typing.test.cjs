@@ -53,6 +53,20 @@ const valueOf = (html, id) => { const tag = (html.match(new RegExp('<input[^>]* 
   await sandbox.doRegister();
   html = host.innerHTML;
   check(!/required/.test(sandbox.REG.err) && valueOf(html, 'r_name') === 'reedaudit' && valueOf(html, 'r_email') === 'not-an-email', 'a bad email keeps both boxes and names the email, not "required"');
+  /* W2-09 (walk 1 Jan 2027): on the code step, choosing the city or the tick repaints the step; the code typed before must stay, and an empty box is named in words */
+  const codeBox = { value: '246810' };
+  sandbox.document.getElementById = (id) => (id === 'r_otp' ? codeBox : null);
+  Object.assign(sandbox.REG, { step: 'otp', err: '', code: '' });
+  sandbox.regZoneChanged('Australia/Sydney');
+  check(valueOf(host.innerHTML, 'r_otp') === '246810', 'choosing the city keeps the code already typed');
+  sandbox.regAgreeChanged(true);
+  check(valueOf(host.innerHTML, 'r_otp') === '246810', 'the tick keeps the code already typed');
+  codeBox.value = ''; typed.r_otp = ''; calls.length = 0;
+  await sandbox.doRegister();
+  check(calls.length === 0 && /Type the code/.test(sandbox.REG.err), 'an empty code box is refused in words, no call is made');
+  sandbox.regBack();
+  check(!sandbox.REG.code, 'going back to the form forgets the old code');
+  sandbox.document.getElementById = () => null;
   /* THE SHAPE, swept over every app file (W3-01 pattern): a function that reads boxes with val() and then sets an error and repaints is a "refusal repaint".
      Only the Register form does today; a new one fails here until it is named in KNOWN with its own keep-what-was-typed proof. */
   const KNOWN = ['register-form.js', 'register-country.js', 'books-journals-all.js']; /* the second-contact step (regSecondGo) is the same screen: its proof is the source pin below; so is the journal's send-back reason */

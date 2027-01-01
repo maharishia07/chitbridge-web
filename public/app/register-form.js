@@ -311,7 +311,7 @@ function regCodeStep(regState, who) {
   let form = meetsExisting ? `<div data-testid="reg-existing" role="status" style="margin:8px 0 14px">${esc(regState.existingWords)}</div>` : `<div ${who}>${regState.shop ? esc(regState.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(regState.name)}</b> · <a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" onkeydown="if(event.key==='Enter'||event.key===' ')regBack()">‹ ${esc(tx('Back'))}</a></div>
      ${regVerticalChooser()}
      ${govPanel()}
-     ${ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', label: txf('Code sent to {e}', { e: regState.email }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320 })}
+     ${ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', value: regState.code || '', label: txf('Code sent to {e}', { e: regState.email }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320 })}
      ${regState.err ? `<div class="err" role="alert">${esc(regState.err)}</div>` : ''}`;
   return form + `<button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ${regState.busy || !regState.agreed ? 'disabled' : ''}>${regState.busy ? '<span class="spin"></span> Verifying…' : meetsExisting ? esc(tx('Continue')) + ' <span class=arw>→</span>' : 'Verify &amp; enter <span class=arw>→</span>'}</button>`;
 }
@@ -335,9 +335,16 @@ function regFormStep(regState) {
     `;
 }
 function regMoved() { return CBUnsaved.domDirty(REG_AT.host || document.getElementById('root')) || (REG.step === 'form' && ['shop', 'name', 'email'].some(function (key) { return (REG[key] || '') !== ((REG.base || {})[key] || ''); })); } /* typed and not yet sent: a box that left what was painted, or (a country pick repaints) a User ID, Email or Business name that left what the form opened with */
+/** the code as typed is kept before a repaint: choosing the city, a setup or the tick repaints the step and must never empty the box */
+function regKeepCode(regState) {
+  const box = document.getElementById('r_otp');
+  if (regState.step === 'form') regState.code = '';
+  else if (box) regState.code = box.value;
+}
 /** paint the Register form for the current step: the first step's fields, or the code step */
 function renderRegister() {
   const regState = REG;
+  regKeepCode(regState);
   const who = 'style="font-size:var(--fs-2);color:var(--grey);margin-bottom:8px"';
   const form = regState.step === 'form' ? regFormStep(regState) : regCodeStep(regState, who);
   /* ⭐ FX-UX2: a small app's pane — the same form, under the page's own heading; "Sign in" is Home's one sign-in window (never #/login) */
@@ -401,7 +408,8 @@ async function doRegister() {
     typedEmail = val('r_email'),
     typedCode = val('r_otp');
   if (regState.step === 'form' && regFormRefused(regState, typedShop, typedName, typedEmail)) return renderRegister();
-  regState.err = '';
+  regState.err = regState.step === 'otp' && !typedCode ? tx('Type the code we sent to your email.') : '';
+  if (regState.err) return renderRegister();
   regState.busy = true;
   renderRegister();
   try {
