@@ -316,7 +316,7 @@ var CBBooksDoc = (function () {
   /** after a save the list the form was opened from reads again: Collections and a customer's page have their own reader, the Receivables / Unpaid bills lists the tab reader */
   function listReread(tab) {
     if (tab === 'collections' && typeof finLoad === 'function') return finLoad(true);
-    if (tab === 'customer' && typeof crmRecordOpen === 'function' && typeof CRM !== 'undefined' && CRM.route) return crmRecordOpen(CRM.route);
+    if (tab === 'customer' && typeof crmAfterEdit === 'function') return crmAfterEdit(); /* the card's due and Pay / Receive come from the party list: it is read again, then the record */
     if (typeof bkTab === 'function') bkTab(tab, true);
   }
   /** the field a refusal is a question about: the api answer's body names it (e.data.needs); the error itself never does (ACC-517) */
