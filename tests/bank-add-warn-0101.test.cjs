@@ -13,6 +13,11 @@ const cut = (source, name) => {
   assert.ok(found, name + ' is there');
   return found[0];
 };
+const packs = { console };
+packs.window = packs;
+vm.createContext(packs);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'public', 'engine', 'tax.js'), 'utf8'), packs);
+global.CBRegulation = packs.CBRegulation; /* the engine asks for the regulation pack before it loads, as the page does */
 const Recon = require('../public/engine/bank-recon.js');
 const Overlap = require('../public/app/bank-overlap.js');
 
