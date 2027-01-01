@@ -62,13 +62,18 @@ async function open(run, size, kept, opts) {
   const which = (route) => kept.filter((one) => route.request().url().includes('/' + one.id + '/'))[0];
   await p.route(/\/api\/books\/bank\/statement-files\/f\d\/file/, (route) => (which(route) ? route.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream' }, body: which(route).csv }) : route.fallback()));
   await p.route(/\/api\/books\/bank\/statement-files\/f\d\/count/, (route) => { if (!which(route)) return route.fallback(); const id = which(route).id;state.counts[id] = state.kept[id] = route.request().postDataJSON().open_lines; return json(route, { id, open_lines: state.kept[id] }); });
-  await p.route(/\/api\/books\/ledger\/1500/, (route) => json(route, books.ledger('1500', 'Bank', state.entries, { from: '2026-08-01', to: '2026-09-30', opening_minor: 10000000, closing_minor: 10000000 - 2360 * state.entries.length })));
+  await p.route(/\/api\/books\/ledger\/1500/, (route) => json(route, books.ledger('1500', 'Bank', state.entries, { from: '2026-08-01', to: '2026-09-30', opening_minor: 10000000, closing_minor: state.entries.reduce((total, one) => total + one.dr_minor - one.cr_minor, 10000000) })));
   await p.route(/\/api\/books\/bank\/log/, (route) => json(route, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: [], get posted() { return state.posted; }, exceptions: [] }));
   await p.route(/\/api\/books\/events\/batch/, (route) => json(route, { results: route.request().postDataJSON().events.map((event) => post(event.client_ref, event.date)) }));
   await p.route(/\/api\/books\/events$/, (route) => (route.request().method() === 'POST' ? json(route, post(route.request().postDataJSON().client_ref, route.request().postDataJSON().date)) : route.fallback()));
   await p.route(/\/api\/books\/entries\/[^/]+\/reverse/, (route) => {
-    const at = state.entries.findIndex((one) => route.request().url().includes(one.entry_id));
-    if (at >= 0) { const ref = state.entries[at].source && state.entries[at].source.how_ref; state.entries.splice(at, 1); state.posted = state.posted.filter((one) => one.ref !== ref); }
+    /* as the books keep it: the entry stays, marked reversed, and the reversal is an entry of its own */
+    const made = state.entries.filter((one) => route.request().url().includes(one.entry_id))[0];
+    if (made) {
+      made.reversed_by = 'JV/2026-27/000001';
+      state.entries.push({ entry_id: 'e-reversal', ref: made.reversed_by, date: made.date, what: 'Reversed', dr_minor: made.cr_minor, cr_minor: made.dr_minor, reverses_entry_id: made.entry_id });
+      state.posted = state.posted.filter((one) => one.entry_no !== made.ref);
+    }
     return json(route, { ok: true, entry_no: 'JV/2026-27/000001' });
   });
   const chart = [['G-BANK', 'Bank accounts', null, true], ['1500', 'Bank', 'bank'], ['1501', 'Bank two', 'bank']];
@@ -216,7 +221,7 @@ async function listed(run, name, size, kept, want, out, opts) {
         await settle(p); await goOn(p);
         const back = await facts(p);
         await shot(p, 'undo-' + tag);
-        run.ok('undo-' + tag, was === 1 && state.entries.length === 0 && back.tab === 7 && back.here + back.there === 7 && back.out === '165.20' && sum(state.counts) === 7, 'posted, then undone: ' + JSON.stringify(back) + ' kept ' + JSON.stringify(state.counts) + ' entries ' + was + ' then ' + state.entries.length);
+        run.ok('undo-' + tag, was === 1 && state.entries.length === 2 && !!state.entries[0].reversed_by && back.tab === 7 && back.here + back.there === 7 && back.out === '165.20' && sum(state.counts) === 7, 'posted, then undone: ' + JSON.stringify(back) + ' kept ' + JSON.stringify(state.counts) + ' entries ' + was + ' then ' + state.entries.length);
         await made.ctx.close(); }
     }
     { const long = files([45, 40, 30], [['28/08/26', '31/08/26'], ['01/09/26', '02/09/26'], ['03/09/26', '04/09/26']]);

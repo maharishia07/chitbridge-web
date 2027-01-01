@@ -65,6 +65,11 @@ assert.strictEqual(held(file('aug', '2026-08-01', '2026-08-31', 2)), '', 'before
 assert.ok(held(file('sep', '2026-09-01', '2026-09-30', 2)).includes('has 2 lines'), 'the server\'s day, not books_start');
 delete BKST.data.books_start;
 delete BKST.data.accounts;
+const view = state.view;
+state.view = null; /* the Bank flow page draws the same line with no store state */
+BKST.data.files = [file('early', '2026-11-01', '2026-11-15', 3)];
+assert.strictEqual(vm.runInThisContext("bankSameMonth({ period_from: '2026-11-01', period_to: '2026-11-15' })"), true);
+state.view = view;
 console.log('ok  an earlier month holds as the server holds it, and no statement before the first day a line can be booked');
 
 held(file('early', '2026-11-01', '2026-11-15', 3));
