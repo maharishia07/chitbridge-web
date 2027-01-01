@@ -149,16 +149,16 @@ const walk = async (w) => {
     }
   }
 
-  await w.step('C1', 'an Australian spin, a Kolkata browser -> the Country asked first: United Arab Emirates chosen -> the code step arrives UNticked and Verify greyed -> tick -> AE (chosen), AED', async () => {
+  await w.step('C1', 'an Australian spin, a Kolkata browser -> the Country asked first: United Arab Emirates chosen -> the code step arrives UNticked, the button can be pressed unticked -> tick -> AE (chosen), AED', async () => {
     const o = await openAt('au', 'Kolkata', undefined, 'AE');
     try {
-      const unticked = !(await o.page.isChecked('[data-testid="reg-agree"]')), greyed = await o.page.locator('[data-testid="reg-submit"]').isDisabled();
+      const unticked = !(await o.page.isChecked('[data-testid="reg-agree"]')), pressable = await o.page.locator('[data-testid="reg-submit"]').isEnabled();
       const row = await txt(o.page, '[data-testid="reg-gov-country"]'), tax = await txt(o.page, '[data-testid="reg-gov-tax"]');
       await o.page.screenshot({ path: path.join(OUT, 'walk-spin-country-C1.png'), fullPage: true });
       const sent = (await accept(o)).context || {}, stored = REAL ? await readStored(o.email) : null;
       const okStored = !REAL || (stored && stored.country === 'AE' && stored.source === 'chosen' && stored.currency_code === 'AED' && stored.timezone === 'Asia/Dubai');
-      return { ok: unticked && greyed && /you chose it/.test(row) && /VAT · TRN/.test(tax) && sent.country === 'AE' && sent.country_source === 'chosen' && okStored,
-        saw: 'unticked ' + unticked + ' · Verify greyed ' + greyed + ' · "' + row + '" · "' + tax + '" · sent ' + sent.country + '/' + sent.country_source + (REAL ? ' · stored ' + JSON.stringify(stored) : '') };
+      return { ok: unticked && pressable && /you chose it/.test(row) && /VAT · TRN/.test(tax) && sent.country === 'AE' && sent.country_source === 'chosen' && okStored,
+        saw: 'unticked ' + unticked + ' · pressable ' + pressable + ' · "' + row + '" · "' + tax + '" · sent ' + sent.country + '/' + sent.country_source + (REAL ? ' · stored ' + JSON.stringify(stored) : '') };
     } finally { await o.ctx.close(); }
   });
 
