@@ -125,7 +125,7 @@ function bkrlRowHTML(row, at) {
   const account = row.rule.when && row.rule.when.account, tax = { tax: packWord('taxName') };
   return '<tr class="cbpt-r bkrsg-under' + (BKRL.fresh.has(row.key) ? ' bkrl-new' : '') + (row.rule.on ? '' : ' off') + '" data-testid="bkrl-row" data-rule="' + esc(row.rule.id || '') + '" data-lrow="' + at + '" tabindex="0" onclick="bkrlPress(event, this)" onkeydown="bkrlKey(event, this)">' +
     '<td><b>' + esc(row.name) + '</b></td><td>' + bkrsgAmounts(row) + '</td><td>' + esc(account ? bkwBankName(account) : tx('any account')) + '</td><td>' +
-    esc(bkpTaxed(row.rule) ? txf('with {tax}', tax) : txf('no {tax}', tax)) + '</td><td>' + '<span class="bkrsg-stack">' + bkrsgPills(row) + '</span>' + (row.learned ? ' <small>' + esc(tx('learned')) + '</small>' : row.rule.general ? ' <small>' + esc(tx('all clients')) + '</small>' : ' ' + bkrcpButton(row.rule)) + '</td></tr>';
+    esc(bkpTaxed(row.rule) ? txf('with {tax}', tax) : txf('no {tax}', tax)) + '</td><td>' + '<span class="bkrsg-stack">' + bkrsgPills(row) + '</span>' + (row.learned ? ' <small>' + esc(tx('learned')) + '</small>' : row.rule.general ? ' <small>' + esc(tx('all clients')) + '</small>' : ' ' + bkrcpButton(row.rule, row)) + '</td></tr>';
 }
 function bkrlHeadHTML(group) {
   const posts = txf('{n} of {m} post by themselves', { n: group.posting, m: group.rows.length });
@@ -201,7 +201,7 @@ function bkrlBox(minor) {
 }
 function bkrlFootHTML(row) {
   const ledger = row.code ? bkrBtn('bkrl-ledger-open', tx('See the ledger'), (b) => bkOpenLedger(b.dataset.code), { data: { code: row.code } }) : '';
-  const change = row.learned || row.rule.general ? '' : bkpButton('BKS029-B68', 'bkrl-change', tx('Change the rule'), 'edit', row.rule.id);
+  const change = row.learned || row.rule.general ? '' : bkrBtn('bkrl-change', tx('Change the rule'), () => bkrcpOpen('change', row.rule.id, row), { code: 'BKS029-B68' });
   return (row.learned ? '<p class="pe-note" data-testid="bkrl-learned-why">' + esc(bkpLearnedSaid() + ' ' + bkpLearnedWhy()) + '</p>' : '') + '<div class="cbpt-act">' + ledger + change + '</div>';
 }
 /** one line open at a time, in the one opened box */

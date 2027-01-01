@@ -24,7 +24,7 @@ function bkwEngineRule(row) {
 /** send one change, read the rules again and propose the lines again; → true when the book took it */
 async function bkwSend(change) {
   try {
-    const said = await api('booksBankRulesSave', { body: { conditions: [change] } });
+    const said = await api('booksBankRulesSave', { body: { conditions: [].concat(change) } }); /* several acts go as one: all kept or none */
     if (said && said.note) toast(said.note); /* switched on again and it only suggests: the server says why */
   } catch (failure) {
     bkwSay(bkrNotKeptWords(failure));
@@ -106,7 +106,7 @@ function bkwShown() {
 }
 /** the dropdowns answer in the window or the side panel the form stands in; bound once per box */
 function bkwBind() {
-  const form = document.querySelector('.bkw'), host = form && (form.closest('.bkrcp') || form.closest('#bkp_side') || form.closest('dialog'));
+  const form = document.querySelector('.bkw'), host = form && (form.closest('#bkp_side') || form.closest('dialog'));
   if (!host || host.dataset.bkwBound) return;
   host.dataset.bkwBound = '1';
   CBTopRow.bind(host, { pick: (key, value) => { if (BKW_MENU[key]) bkwPicked(key, value); }, remove: () => {} });
@@ -355,7 +355,6 @@ function bkwNearHtml(said, out) {
 }
 /** the form goes: the rules page's popup, else the window */
 function bkwShut() {
-  if (typeof BKRCP !== 'undefined' && BKRCP.node) return bkrcpShut();
   if (typeof bkpPop === 'function' && bkpPop()) return bkpShut();
   closeModal();
 }
@@ -433,6 +432,7 @@ function bkwSayAt(dropdown, words) {
 }
 /** keep what the box holds as a written rule; what is missing or refused is said to the person */
 async function bkwSave(told) {
+  if (typeof bkrcpOn === 'function' && bkrcpOn()) return bkrcpSave(told); /* a line's popup: cap-bank-rules-copy.js */
   const line = WRITTEN.line,
     said = bkwWhen(),
     made = said.why ? said : bkwAnswer(line);

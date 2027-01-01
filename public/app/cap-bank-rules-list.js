@@ -161,7 +161,7 @@ function bkpDraw(body) {
   page.side.id = 'bkp_side'; /* stays hidden: it marks this page for the rule's own "open that rule" presses */
   bkpFollow();
   if (views) bkrlFollow();
-  if (typeof bkrcpPut === 'function') bkrcpPut();
+  if (typeof bkrcpMark === 'function') bkrcpMark();
 }
 const bkpLineOf = (id) => Array.from(document.querySelectorAll('#bk_body .cbpt-list tr[data-id]')).filter((one) => one.dataset.id === id)[0];
 /** the line's one open box, opened or shut */
