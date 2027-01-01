@@ -14,7 +14,6 @@
   'use strict';
   var context = null;
   var clears = [];
-
   function words(s) { return typeof root.tx === 'function' ? root.tx(s) : s; }
   /** register what must be forgotten when the store changes (a draft, a cached answer, an open sheet); returns the way to take it off */
   function onClear(fn) {
@@ -34,10 +33,10 @@
   function showWorking() {
     var name = context && context.role !== 'owner' && context.store.name ? context.store.name : null; if (root.CBShell && root.CBShell.setWorking) root.CBShell.setWorking(name, name && root.CBClientBadge ? root.CBClientBadge.part(context.store) : null);
   }
-  function enter(store, role, posting) {
+  function enter(store, role, posting, seesCosts) {
     if (context && String(context.store.id) !== String(store.id)) clearAll();
     try { root.sessionStorage.setItem('cb_last_client', String(store.id)); } catch (failure) { if (root.cbQuiet) root.cbQuiet('acting:last', failure); }
-    context = { store: { id: String(store.id), name: store.name }, role: role, posting: posting || '', currency: context && context.store.id === String(store.id) ? context.currency : '' };
+    context = { store: { id: String(store.id), name: store.name }, role: role, posting: posting || '', seesCosts: seesCosts, currency: context && context.store.id === String(store.id) ? context.currency : '' };
     showWorking();
     return context;
   }
@@ -47,6 +46,8 @@
     showWorking();
   }
   function current() { return context; }
+  /** the client's grant says costs are not shared (the server's own word; unknown = false, and the server still refuses). Asked so a page need not request what it will be refused */
+  function costsHidden() { return isFirm() && context.seesCosts === false; }
   function isFirm() { return !!context && context.role !== 'owner'; } /* a firm seat (adviser or auditor) works in a client's books: the one question for a screen that shows the client's own facts read only (ACC-449) */
   /** the headers of a request into the store's books: the firm names the store and the role; the owner and nobody else sends none */
   function headers() {
@@ -72,7 +73,6 @@
   function setCurrency(code) {
     if (context && code) context.currency = code;
   }
-
   /** a figure the way the books screens paint it: the server's minor units as a money value that carries its OWN currency (fmtMoney reads the exponent from the code; never a guessed symbol) */
   function figure(minor, code) {
     if (minor == null || minor === '') return '—';
@@ -147,7 +147,7 @@
     }
     context.role = role;
     context.store.name = grant.grantor_name || root.CBBooksGrantApi.withHeld([], heldBy, words)[0].name; if (root.CBClientBadge) root.CBClientBadge.remember(id, grant); /* the client header's masked number */
-    context.posting = grant.posting || '';
+    context.posting = grant.posting || ''; context.seesCosts = grant.can_see_costs;
     showWorking();
     return true;
   }
@@ -171,13 +171,13 @@
   /** the acting page shows only what is read and written through /api/books*: the tabs that call anything else are taken out of the menu, so no request outside it carries the store's header */
   var OWNER_SENTENCE = 'Only the owner may record this.';
   var TABS = ['daybook', 'periodend', 'ledgers', 'tb', 'pl', 'bs', 'dues', 'lock', 'overview'];
-  var AUDITOR_TABS = ['daybook', 'periodend', 'ledgers', 'bank', 'overview', 'lock', 'gstclose', 'tb', 'pl', 'bs']; /* what an auditor opens on the books page, read only: the Bank, the Month lock, the tax return, the owner's Day book and Ledgers (ONE READ PATH: a statement figure leads to its entries on the owner's own route; the server's grant read list decides) and tb, pl and bs screens (ONEP-2 doors) */
+  var AUDITOR_TABS = ['daybook', 'periodend', 'ledgers', 'bank', 'bankbatch', 'overview', 'lock', 'gstclose', 'tb', 'pl', 'bs']; /* what an auditor opens on the books page, read only: the Bank, the Month lock, the tax return, the owner's Day book and Ledgers (ONE READ PATH: a statement figure leads to its entries on the owner's own route; the server's grant read list decides) and tb, pl and bs screens (ONEP-2 doors) */
   /** the Bank tab opens for an acting ADVISER (reads and posts through /api/books/bank/*, /events and /payments) and for an AUDITOR (reads only: bank/log and the kept statements; W15-71, every write control is left out) */
   const tabOpen = (tab) => roleOpens(context && context.role, tab);
   /** THE ONE answer to "does this acting seat open this books tab" (R8-18, P-E): the menu above and the client page's tab buttons (books-grant-view.js) both ask it, so a tab the seat may open is never hidden by a second rule. */
   function roleOpens(role, tab) {
     if (role === 'auditor') return AUDITOR_TABS.indexOf(tab) >= 0; /* the auditor's other reads are the network's own books view; here only what needs the books page, read only: the Bank, the Month lock and the tax return (F-73: GET /returns is on the grant's read list, peGstView shows a reader the return and never the Close card) */
-    if (tab === 'bankrules' || tab === 'banktransfers') tab = 'bank'; /* an auditor cannot read the rules: AUDITOR_TABS has no line for them */
+    if (['bankrules', 'banktransfers', 'bankbatch'].indexOf(tab) >= 0) tab = 'bank'; /* an auditor cannot read the rules: AUDITOR_TABS has no line for them */
     if (tab === 'payables' && typeof root.bookForm === 'function' && ['dueslist', 'duesrow'].some((form) => root.bookForm(form))) return true; /* the new Dues page is the money owed to us: a seat that had both sides there keeps the supplier side */
     return TABS.indexOf(tab) >= 0 || ((tab === 'bank' || tab === 'gstclose') && role === 'adviser'); /* ONEP-1: the adviser reads the return on the owner's screen too (GET /returns is on the grant's read list; the close form stays the owner's) */
   }
@@ -465,7 +465,7 @@
   function madeByWords(entry) {
     var maker = makerOf(entry);
     if (!maker.said || maker.role === 'owner') return '';
-    if (!maker.known) return words('Maker not recorded');
+    if (!maker.known) return entry.by_rule ? '' : words('Maker not recorded'); /* a rule's entry: its comment says how it came in */
     var client = context && context.role !== 'owner' && context.store && context.store.name ? fill(' for {client}', { client: context.store.name }) : '';
     return (maker.system ? words('Made automatically') : fill('Made by {name}', { name: personWords(maker, 'the ') })) + client;
   }
@@ -496,5 +496,5 @@
 
   /** may this grant write in the client's books: an accountant's access that is not read only (the one place that says it) */
   function mayWriteFor(grant) { return !!grant && grant.role === 'adviser' && grant.read_only !== true; }
-  root.CBBooksActing = { clientList: '/network.html#work', /* the one address of a firm's client list: a view of the Network page (requirement 23) */ mayWriteFor: mayWriteFor, opensOnBank: opensOnBank, isFirm: isFirm, roleOpens: roleOpens, isShopName: isShopName, booksName: booksName, madeByWords: madeByWords, madeByWho: madeByWho, personAtFirm: personAtFirm, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, journalWords: journalWords, backWords: backWords, proposes: proposes, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepareJournal: prepareJournal, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: madeByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
+  root.CBBooksActing = { clientList: '/network.html#work', /* the one address of a firm's client list: a view of the Network page (requirement 23) */ mayWriteFor: mayWriteFor, costsHidden: costsHidden, opensOnBank: opensOnBank, isFirm: isFirm, roleOpens: roleOpens, isShopName: isShopName, booksName: booksName, madeByWords: madeByWords, madeByWho: madeByWho, personAtFirm: personAtFirm, bankLineWords: bankLineWords, carriedOf: carriedOf, clientAddress: clientAddress, setScreen: setScreen, crumbs: crumbs, periodSlot: periodSlot, css: headerCss, isAdviser: isAdviser, posts: posts, journalWords: journalWords, backWords: backWords, proposes: proposes, confirmGrant: confirmGrant, openPage: openPage, guard: guard, firstTab: firstTab, keepTabs: keepTabs, mayCall: mayCall, prepareJournal: prepareJournal, paintPrepared: paintPrepared, startPage: startPage, roleOf: roleOf, clientStores: clientStores, refusals: refusals, hides: hides, seatRefusal: seatRefusal, ownerChores: ownerChores, postedByWords: madeByWords, hiddenView: hiddenView, refusedFor: refusedFor, enter: enter, leave: leave, current: current, headers: headers, tokenHeader: tokenHeader, authHeaders: authHeaders, body: body, onClear: onClear, setCurrency: setCurrency, addressOf: addressOf, auditAddressOf: auditAddressOf, fromAddress: fromAddress, banner: banner, wireBanner: wireBanner, figure: figure, postAsk: postAsk, ownStore: ownStore, grantCall: grantCall };
 })(typeof window !== 'undefined' ? window : globalThis);

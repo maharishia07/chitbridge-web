@@ -10,16 +10,16 @@
  */
 'use strict';
 /** how many names one condition holds (the server's own figure today, MOST_WORDS) and how many chips stand before "{n} more" */
-const BKW_CHIPS = { most: 10, shown: 12, marked: 0, undo: {}, open: {} };
+const BKW_CHIPS = { most: 40, shown: 12, marked: 0, undo: {}, open: {} };
 /** the chips of the committed words, "or" between them ("nor" for words the line must not have). The only word of a condition has no "×": taking it would widen the rule */
 function bkwChipsHtml(number, kept, how) {
   const joint = how === 'not' ? tx('nor') : tx('or'), words = bkwSplitWords(kept), some = BKW_CHIPS.open[number] ? words.length : BKW_CHIPS.shown;
   const chip = (word, at) => '<span class="bkw-chip" data-testid="bkw-chip' + number + '" data-word="' + esc(word) + '">' +
-    '<button data-cbsid="CMP005" type="button" class="bkw-chip-word" data-testid="bkw-chip-change' + number + '" data-number="' + number + '" data-at="' + at + '" aria-label="' + esc(txf('Change {word}', { word })) + '" onclick="bkwChipChange(Number(this.dataset.number), Number(this.dataset.at))">' + esc(word) + '</button>' +
-    (words.length > 1 ? '<button data-cbsid="CMP008" type="button" data-testid="bkw-chip-out' + number + '" data-number="' + number + '" data-at="' + at + '" aria-label="' + esc(txf('Remove {word}', { word })) + '" title="' + esc(txf('Remove {word}', { word })) + '" onclick="bkwChipOut(Number(this.dataset.number), Number(this.dataset.at))">×</button>' : '') + '</span>';
-  const find = words.length > BKW_CHIPS.shown ? '<input data-cbsid="CMP005" class="inp bkw-find" data-testid="bkw-chip-find' + number + '" placeholder="' + esc(tx('Find a name')) + '" aria-label="' + esc(tx('Find a name')) + '" data-number="' + number + '" oninput="bkwChipFind(Number(this.dataset.number), this.value)">' : '';
+    bkrBtn('bkw-chip-change' + number, txf('Change {word}', { word }), (b) => bkwChipChange(Number(b.dataset.number), Number(b.dataset.at)), { verb: 'CHANGE', face: word, says: txf('Change {word}', { word }), surface: 'own', cls: 'bkw-chip-word', data: { number, at } }) +
+    (words.length > 1 ? bkrBtn('bkw-chip-out' + number, txf('Remove {word}', { word }), (b) => bkwChipOut(Number(b.dataset.number), Number(b.dataset.at)), { verb: 'CLOSE', face: '×', says: txf('Remove {word}', { word }), surface: 'own', cls: 'bkw-chip-x', data: { number, at } }) : '') + '</span>';
+  const find = words.length > BKW_CHIPS.shown ? ui.field({ mount: 'BKS029-U04', kind: 'text', density: 'compact', id: 'bkw_find' + number, testid: 'bkw-chip-find' + number, label: tx('Find a name'), placeholder: tx('Find a name'), cls: 'inp bkw-find', data: { number }, onInput: (value, box) => bkwChipFind(Number(box.dataset.number), box.value) }) : '';
   return find + words.slice(0, some).map((word, at) => (at ? '<i class="bkw-joint">' + esc(joint) + '</i>' : '') + chip(word, at)).join('') + (words.length > some
-    ? '<button data-cbsid="CMP005" type="button" class="bkw-t" data-testid="bkw-chip-more' + number + '" data-number="' + number + '" onclick="bkwChipsAll(Number(this.dataset.number))">' + esc(txf('+ {count} more', { count: words.length - some })) + '</button>' : '');
+    ? bkrBtn('bkw-chip-more' + number, txf('+ {count} more', { count: words.length - some }), (b) => bkwChipsAll(Number(b.dataset.number)), { surface: 'own', cls: 'bkw-t', data: { number } }) : '');
 }
 /** every chip of a row in view, not only the first dozen */
 function bkwChipsAll(number) {
@@ -48,7 +48,7 @@ function bkwWordsBox(number, cond) {
     '<input data-cbsid="BKS017-I01" class="inp" hidden id="bkw_kept' + number + '" value="' + esc(bkwJoinWords(words)) + '">' +
     '<input data-cbsid="BKS017-I01" class="inp bkw-words" id="bkw_value' + number + '" data-testid="bkw-value' + number + '" maxlength="200" value="" aria-label="' + esc(tx('Value')) + '" placeholder="' + esc(words.length ? tx('another word') : tx('type a name')) + '"' +
     ' data-number="' + number + '" oninput="bkwWordsTyped(this, Number(this.dataset.number))" onchange="bkwWordsCommit(Number(this.dataset.number))" onkeydown="bkwWordsKey(event, Number(this.dataset.number))">' +
-    '<button data-cbsid="CMP005" type="button" class="bkw-t" data-testid="bkw-word-add' + number + '" data-number="' + number + '" onclick="bkwWordMore(Number(this.dataset.number))">' + esc(tx('+ or word')) + '</button>' +
+    bkrBtn('bkw-word-add' + number, tx('+ or word'), (b) => bkwWordMore(Number(b.dataset.number)), { verb: 'ADD', surface: 'own', cls: 'bkw-t', data: { number } }) +
     '<span class="bkw-gone" role="status" data-testid="bkw-gone' + number + '" id="bkw_gone' + number + '"></span></span>';
 }
 /** Enter makes a chip; Backspace in the empty box marks the last chip first and takes it out only on the next press */
@@ -118,7 +118,7 @@ function bkwChipOut(number, at) {
   BKW_CHIPS.undo[number] = before;
   const others = words.length;
   document.getElementById('bkw_gone' + number).innerHTML = esc(txf(others === 1 ? '{word} lines will wait for you. The other name stays as it is.' : '{word} lines will wait for you. The other {n} names stay as they are.', { word, n: others })) +
-    ' <button data-cbsid="CMP005" type="button" class="bkw-t" data-testid="bkw-word-back' + number + '" data-number="' + number + '" onclick="bkwChipBack(Number(this.dataset.number))">' + esc(tx('Undo')) + '</button>';
+    ' ' + bkrBtn('bkw-word-back' + number, tx('Undo'), (b) => bkwChipBack(Number(b.dataset.number)), { surface: 'own', cls: 'bkw-t', data: { number } });
 }
 
 /** Undo: the names as they were before the last one was taken out */
@@ -130,7 +130,14 @@ function bkwChipBack(number) {
 function bkwBoxHtml(set, sets, rows) {
   if (sets < 2) return '<div class="bkw-set">' + rows + '</div>';
   return (set ? '<div class="bkw-between" data-testid="bkw-between">' + esc(tx('OR')) + '</div>' : '') + '<div class="bkw-set bkw-box" data-testid="bkw-box' + (set + 1) + '"><div class="bkw-boxhead"><b>' + esc(txf('{n} · all of these', { n: set + 1 })) + '</b>' +
-    '<button data-cbsid="BKS029-B05" type="button" class="bkw-x" data-testid="bkw-drop' + (set + 1) + '" data-set="' + set + '" onclick="bkwDropSet(Number(this.dataset.set))" aria-label="' + esc(txf('Remove box {n}', { n: set + 1 })) + '" title="' + esc(txf('Remove box {n}', { n: set + 1 })) + '">×</button></div>' + rows + '</div>';
+    bkrBtn('bkw-drop' + (set + 1), txf('Remove box {n}', { n: set + 1 }), (b) => bkwDropSet(Number(b.dataset.set)), { code: 'BKS029-B05', verb: 'CLOSE', face: '×', says: txf('Remove box {n}', { n: set + 1 }), surface: 'own', cls: 'bkw-x', data: { set } }) + '</div>' + rows + '</div>';
+}
+/** a box's own "posts up to", lower than the rule's: shown where there are boxes, or where the kept rule already has one, while the rule posts */
+function bkwBoxToHtml(set, sets, conds) {
+  const typed = (conds.find((cond) => cond.post) || {}).post || '';
+  if (sets < 2 && !typed) return '';
+  return '<div class="bkw-row bkw-boxto" data-testid="bkw-boxto' + (set + 1) + '"' + (bkwField('bkw_auto') === 'post' || typed ? '' : ' hidden') + '><span>' + esc(tx('This box posts by itself only up to (optional)')) + '</span> ' +
+    bkMoneyInput({ id: 'bkw_boxto' + set, tid: 'bkw-boxto-in' + (set + 1), cur: bkCur(), text: typed, ph: '', w: '10em', on: 'bkwFollow()', extra: 'onblur="bkwTidy(this)" aria-label="' + esc(tx('This box posts by itself only up to (optional)')) + '"' }) + '</div>';
 }
 function bkwDropSet(set) {
   bkwRead();
@@ -158,7 +165,8 @@ function bkwShortAmount(set) {
 /** one set in the fewest words */
 function bkwShort(set, match) {
   const month = set.month_total_to_minor != null ? txf('month total up to {amount}', { amount: bkMoney(set.month_total_to_minor, bkCur()) }) : '';
-  return (set.text || []).map(bkwShortText).concat(bkwShortAmount(set), month).filter(Boolean).join(' ' + (match === 'any' ? tx('or') : tx('and')) + ' ');
+  const cap = set.post_to_minor != null ? ' (' + txf('posts only up to {amount}', { amount: bkMoney(set.post_to_minor, bkCur()) }) + ')' : '';
+  return (set.text || []).map(bkwShortText).concat(bkwShortAmount(set), month).filter(Boolean).join(' ' + (match === 'any' ? tx('or') : tx('and')) + ' ') + cap;
 }
 /** a rule has brackets to show: several boxes, or several words in one condition */
 const bkwBracketed = (when) => !!(when.any_of || []).length || (when.text || []).some((test) => (test.values || []).length > 1);
@@ -196,16 +204,22 @@ function bkwBoxUpTos() {
     return bkwTyped(bkwField((second ? 'bkw_upper' : 'bkw_value') + (at + 1)) || (second ? cond.w : cond.v) || '');
   });
 }
+/** the box's own lower "posts up to" as typed; 0 where there is none */
+const bkwBoxCap = (set) => bkwTyped(bkwField('bkw_boxto' + set)) || 0;
 /** what happens up to the limit and above it, true for the rule as it stands */
 function bkwUpSaid(limit) {
   if (!(limit > 0)) return tx('Type the highest amount.');
   const upTos = bkwBoxUpTos(), money = (minor) => bkMoney(minor, bkCur()), first = txf('Up to {amount} it posts by itself.', { amount: money(limit) });
-  if (upTos.length > 1) return [first].concat(upTos.map((most, at) => (most > 0 && most <= limit
-    ? txf('Above {amount} box {n} leaves it.', { amount: money(most), n: at + 1 })
-    : txf('Above {amount} box {n} waits for you.', { amount: money(limit), n: at + 1 })))).join(' ');
+  if (upTos.length > 1) return [first].concat(upTos.map((most, at) => bkwBoxSaid(most, at, limit))).join(' ');
   if (upTos[0] > 0 && limit > upTos[0]) return txf('The rule only takes payments up to {amount}, so nothing above that reaches it.', { amount: money(upTos[0]) });
   if (upTos[0] === limit) return first + ' ' + tx('Above that the rule leaves it, because the same amount stands in When.');
   return txf('Up to {amount} it posts by itself. Above that, it waits for you.', { amount: money(limit) });
+}
+/** one box of several: where it leaves a line, or where it holds one for a yes (its own lower figure first) */
+function bkwBoxSaid(most, at, limit) {
+  const cap = bkwBoxCap(at), stops = cap > 0 && cap < limit ? cap : limit, money = (minor) => bkMoney(minor, bkCur());
+  if (most > 0 && most <= stops) return txf('Above {amount} box {n} leaves it.', { amount: money(most), n: at + 1 });
+  return txf('Above {amount} box {n} waits for you.', { amount: money(stops), n: at + 1 });
 }
 /** one set only, and When stops where posting stops: the press that takes the amount out, so a larger line is suggested */
 function bkwOfferOut(limit) {

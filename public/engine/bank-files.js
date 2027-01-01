@@ -1,4 +1,4 @@
-/* ADOPTED from chitbridge-engines v1.99.0 · bank-files · sha256 1da255b51273f56b4470d5eb620f1168d79137ef2d5dbb2ad056b1908f40d977 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
+/* ADOPTED from chitbridge-engines v1.183.1 · bank-files · sha256 0f848b676ab40e42522b475730946faf08bb03dac588203ada19b0bf60d6d3b3 — DO NOT EDIT HERE. Change it in chitbridge-engines, release a version, then run tools/adopt.cjs. */
 /* chitbridge-engines · bank-files. Edited ONLY in chitbridge-engines/src/bank-files.js; every platform adopts a released version of it. */
 /*
  * src/bank-files.js — OFX, QFX and QIF bank statement files read into statement lines
@@ -6,8 +6,8 @@
  * OWNER     cb-finance
  * RISK      money
  * OWNS      reading an OFX (v1 SGML, v2 XML), QFX or QIF bank statement into statement lines, and telling those files from the others by their first words.
- * CALLED BY bank-recon.js parse (the one caller; it hands in ctx with its own ymd / minorOf / fail and the currency, so the date and amount readers stay written once). Athi, 19 Nov 2026: no bank feed, more statement FILE formats.
- * FLOW      text ──▶ parseOfx | parseQif (text, ctx) ──▶ { ok, lines, warnings, account?, closing_minor? } or a refusal in plain words; a row that cannot be read is skipped and warned by its number. MT940 and CAMT.053 are next.
+ * CALLED BY bank-recon.js parse (the one caller; it hands in ctx with its own ymd / minorOf / fail and the currency, so the date and amount readers stay written once). the owner, 19 Nov 2026: no bank feed, more statement FILE formats.
+ * FLOW      text ──▶ parseOfx | parseQif (text, ctx) ──▶ { ok, lines, warnings, account?, closing_minor?, closing_date?, opening_worked_minor? (AU4-01) } or a refusal in plain words; a row that cannot be read is skipped and warned by its number. MT940 and CAMT.053 are next.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  */
 (function (root) {
@@ -68,6 +68,7 @@
   function ofxOutsideTag_(state, closes, tag, value) {
     if (tag === 'LEDGERBAL') state.inBalance = !closes;
     else if (state.inBalance && tag === 'BALAMT' && value) state.closing = plainAmount_(state.ctx, value, false);
+    else if (state.inBalance && tag === 'DTASOF' && value) state.closingDay = ofxDay_(value, state.ctx);
     else if (!state.transaction) ofxHeaderTag_(state, tag, value);
   }
   /** one tag of the file: a field of the open transaction (the receiving account's own tags are left out), or one of the others */
@@ -85,11 +86,31 @@
     if (!state.lines.length && !/<STMTTRN>/i.test(text)) return ctx.fail('No transactions found in the OFX file.');
     var out = { ok: true, account: state.account, lines: state.lines, warnings: state.warnings };
     if (state.closing) out.closing_minor = state.closing.neg ? -state.closing.minor : state.closing.minor;
+    if (state.closingDay) out.closing_date = state.closingDay;
+    return deriveOpening_(out, state);
+  }
+  /**
+   * AU4-01: an OFX file never states its opening, so it WORKS OUT TO the bank's closing (LEDGERBAL) less the lines: opening_worked_minor (a SEPARATE key; opening_minor stays unset, so no figure or stated-closing check reads it). Only when that sum is sound: the closing
+   * has its day (DTASOF) AFTER the last line (the same day may be taken before that day's lines), and no row was skipped or dropped as a repeat, so the lines are the whole statement. Else no opening, as before. CSV, JSON and QIF are not touched.
+   */
+  function deriveOpening_(out, state) {
+    var lines = state.lines;
+    if (out.closing_minor == null || !out.closing_date || !lines.length) return out;
+    var lastDay = lines.reduce(function (latest, line) {
+      return line.date > latest ? line.date : latest;
+    }, lines[0].date);
+    var incomplete = state.warnings.some(function (warning) {
+      return /skipped$|kept once$/.test(warning);
+    });
+    if (out.closing_date <= lastDay || incomplete) return out;
+    out.opening_worked_minor = lines.reduce(function (balance, line) {
+      return balance - line.credit_minor + line.debit_minor;
+    }, out.closing_minor);
     return out;
   }
   /** OFX v1 (SGML, tags left open) and v2 (XML) read the same way: `<TAG>value` runs to the next `<`; a QFX is an OFX with Intuit's extra tags */
   function parseOfx_(text, ctx) {
-    var state = { ctx: ctx, warnings: [], lines: [], seen: {}, accounts: {}, account: null, currency: null, closing: null, transaction: null, inBalance: false },
+    var state = { ctx: ctx, warnings: [], lines: [], seen: {}, accounts: {}, account: null, currency: null, closing: null, closingDay: null, transaction: null, inBalance: false },
       tokens = /<(\/?)([A-Za-z0-9.]+)>([^<]*)/g,
       token;
     while ((token = tokens.exec(text))) ofxTag_(state, token[1] === '/', token[2].toUpperCase(), unEntity_(token[3].trim()));

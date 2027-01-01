@@ -46,6 +46,7 @@ const walk = async (w) => {
     await page.reload();
     await page.click('[data-testid="bkp-row"] td', { timeout: 20000 });
     await page.click('[data-testid="bkp-change"]', { timeout: 8000 });
+    await page.click('[data-testid="bkw-try-open"]', { timeout: 8000 }); /* 31 Dec: closed behind one quiet press */
     await page.waitForSelector('[data-testid="bkw-try-row"]', { timeout: 8000 }).catch(() => {});
     await settle(page);
     const rows = await page.locator('[data-testid="bkw-try-row"]:visible').count();
@@ -100,6 +101,7 @@ const walk = async (w) => {
     await page.click('[data-testid="bkp-new"]');
     await page.waitForSelector('[data-testid="bkp-pop"]', { timeout: 8000 }); /* 31 Dec: a new rule of the rules page opens in its popup */
     await settle(page);
+    await page.click('[data-testid="bkw-try-open"]', { timeout: 8000 }); /* 31 Dec: closed behind one quiet press */
     const shown = await page.locator('#bkw_try:visible').count(), said = tidy(await page.locator('[data-testid="bkw-try-none"]').innerText().catch(() => ''));
     return { ok: shown === 1 && said === 'Write a condition first.', saw: JSON.stringify({ shown, said }) };
   });
@@ -191,6 +193,7 @@ const walk = async (w) => {
     await page.screenshot({ path: 'e2e/rule-pane-730-end.png' });
     const still = head.y === headAfter.y && foot.y === footAfter.y && head.y >= 0 && footAfter.y + footAfter.height <= 730;
     const order = (await at('[data-testid="bkp-forget"]')).x < (await at('[data-testid="bkp-cancel"]')).x && (await at('[data-testid="bkp-cancel"]')).x < footAfter.x;
+    if (!(await page.locator('[data-testid="bkw-try-words"]:visible').count())) await page.click('[data-testid="bkw-try-open"]'); /* 31 Dec: closed behind one quiet press */
     await page.locator('[data-testid="bkw-try-words"]').fill('sms alert 100');
     await page.click('[data-testid="bkp-cancel"]');
     await settle(page);

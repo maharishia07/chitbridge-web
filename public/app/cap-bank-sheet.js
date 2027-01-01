@@ -61,7 +61,7 @@ async function bkshAddOwnAccount(name) {
 /** true / false as the shop said, null when it did not say (SET-49: unknown is not false, nothing is claimed on it); 'unread' when the read failed: the sheet then ASKS the tax kind and says so, so a registered shop's charge is never posted untaxed by a failed read */
 async function bkshRegistered() {
   try {
-    const answer = (await api('countrySetup')) || {}; await CBBankPlace.warm(api) /* the shop's own state, read at every open: the engine splits India's money-in tax by it */; BKSH.gstBasis = (answer.asked || {}).basis; BKSH.inputCredit = CBTaxReg.creditOf(answer); BKSH.registeredOn = (answer.tax || {}).registered_on || undefined; /* FIN-116b: the server's own word (tax.input_credit), read by the one CBTaxReg helper */ /* W-11: the SAME read carries the shop's stored cash-or-accrual answer */
+    const answer = (await Promise.all([api('countrySetup'), CBBankPlace.warm(api)]))[0] || {} /* the shop's own state, read at every open: the engine splits India's money-in tax by it */; BKSH.gstBasis = (answer.asked || {}).basis; BKSH.inputCredit = CBTaxReg.creditOf(answer); BKSH.registeredOn = (answer.tax || {}).registered_on || undefined; /* FIN-116b: the server's own word (tax.input_credit), read by the one CBTaxReg helper */ /* W-11: the SAME read carries the shop's stored cash-or-accrual answer */
     return answer.tax && typeof answer.tax.registered === 'boolean' ? answer.tax.registered : null;
   } catch (failure) {
     bkQuiet('bank-sheet-registration', failure); BKSH.inputCredit = null;
@@ -189,6 +189,7 @@ function bkshController() {
     needsYou: () => (BKSH.key === bkshKey() ? bankLineCounts().toAnswer : null) /* FIN-154: the popup's "still need you" is the page's own count */,
     checkInput: bkshCheckInput, place: CBBankPlace.placeOf /* the place of supply each line is handed: the person's pick, else the shop's own state tagged assumed */,
     postable: CBBankPost.POSTABLE,
+    holds: (partyId) => CBPaySpread.readBills(api, partyId, String(bkCur() || '').toUpperCase()),
     typeOf: CBBankPost.typeOf,
     taxRegistered: bkshTaxRegisteredFor(BKSH.taxRegistered),
     pairing: bkshPairing,
@@ -246,6 +247,10 @@ function bkshPageFollows() {
     bankPaint();
   }
   if (kept) BKSH.ctl.answer('ledger_read', Date.now()); /* the sheet works the line again, now from the mark */
+}
+/** the auditor's holds on the suppliers of this statement, read once; the page follows when something new came in (the press asks again: cap-bank-post stopHeld) */
+function bkshReadHolds() {
+  BKSH.ctl.readHolds().then((more) => { if (more) { bkshPaint(); bkshPageFollows(); } }, (failure) => cbQuiet('cap-bank-sheet: the bills on hold could not be read', failure));
 }
 /** paint the sheet: the strip, the lines, and the Add button with the count it will add */
 function bkshPaint() {
@@ -397,8 +402,8 @@ function bkshKeyOfRow(row) {
 /** the sheet made ready: the shop's tax registration, the books' answers, the controller for this statement, the gap read, the baseline the page follows from */
 async function bkshPrime() {
   if (!bkbBound() || !bkshReady()) return;
-  if (BKSH.taxRegistered === null || BKSH.taxRegistered === 'unread') BKSH.taxRegistered = await bkshRegistered(); bkshFollowRegistration();
-  BKSH.answersSaid = (await Promise.all([bkshReadMonths(), bkaLoad()]))[1]; /* the first words say when the books' answers could not be read */
+  const taxRead = BKSH.taxRegistered === null || BKSH.taxRegistered === 'unread' ? bkshRegistered().then((said) => { BKSH.taxRegistered = said; }) : null;
+  BKSH.answersSaid = (await Promise.all([bkshReadMonths(), bkaLoad(), taxRead]))[1]; bkshFollowRegistration(); /* the first words say when the books' answers could not be read */
   if (!BKSH.ctl || BKSH.key !== bkshKey()) {
     BKSH.ctl = bkshController(); BKSH.key = bkshKey();
     BKSH.said = bkshLoadStatement();

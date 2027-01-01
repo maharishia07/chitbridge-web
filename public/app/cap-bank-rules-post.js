@@ -1,5 +1,5 @@
 /* app/cap-bank-rules-post.js — RULES THAT POST BY THEMSELVES (requirement 7): the switch of one rule, and the calls made when a statement is opened.
- * OWNS      bkrpWords(row) (the Bank rules page) · the amount box of the rule form's "post it by itself, up to" (bkwLimitBox · bkwAuto · bkwFollow · bkwTidy · bkwNoLimit) · bkrpRun() (after a statement is read)
+ * OWNS      the amount box of the rule form's "post it by itself, up to" (bkwLimitBox · bkwAuto · bkwFollow · bkwTidy · bkwNoLimit) · bkrpRun() (after a statement is read)
  * CALLED BY cap-bank-rules-page.js (the row) · cap-bank.js (bankRun, once the statement is painted)
  * FLOW      statement read ──▶ the lines not yet in the books, as facts ──▶ POST /bank/rules/post, 200 to a call, stopping at a refusal ──▶ the books decide ──▶ read again, say what posted and what waits
  *           and, on the rules page, bkrpList: what the rules posted, a page at a time (GET /bank/rules?posted=1), each with Undo (the one Reverse, enReverse)
@@ -13,12 +13,6 @@
 
 if (typeof EP !== 'undefined') Object.assign(EP, { booksBankRulesPost: { m: 'POST', p: '/api/books/bank/rules/post' } });
 
-/** what the rule does, in words: recorded figures only */
-function bkrpWords(row) {
-  if (!row.on) return tx('Switched off');
-  if (!row.posts) return tx('Suggests');
-  return txf('Posts up to {amount}', { amount: bkMoney(row.posts.limit_minor, bkCur()) }); /* short: the column is narrow; how many it posted is under "Posted by rules" */
-}
 /** an amount condition's box: the one money input, the shop's sign in front, an example when it is empty */
 const bkwMoneyBox = (id, value, words) => bkMoneyInput({ id, tid: id.replace('_', '-'), cur: bkCur(), text: value == null ? '' : String(value), ph: txf('for example {amount}', { amount: bkwMajorOf(50000) }), w: '13em', extra: 'maxlength="20" aria-label="' + esc(words) + '"' });
 /** the one money input, filled with the kept limit */
@@ -36,8 +30,14 @@ function bkwRuleUpTo() {
 function bkwFollow() {
   const line = document.getElementById('bkw_upline'), limit = bkwTyped(bkwField('bkw_limit'));
   if (line) line.textContent = bkwUpSaid(limit);
+  bkwAboveSync();
   bkwOfferOut(limit);
   bkwOfferPaint();
+}
+/** "above that" stands only once a posting amount is there to be above */
+function bkwAboveSync() {
+  const above = document.getElementById('bkw_above');
+  if (above) above.hidden = !(bkwTyped(bkwField('bkw_limit')) > 0 && bkwField('bkw_auto') === 'post');
 }
 /** leaving the box: a figure that reads is written grouped, with its places */
 function bkwTidy(box) {
@@ -48,9 +48,20 @@ function bkwTidy(box) {
 function bkwAuto() {
   const on = bkwField('bkw_auto') === 'post';
   ['bkw_upto', 'bkw_upline'].forEach((id) => { const node = document.getElementById(id); if (node) node.hidden = !on; });
+  document.querySelectorAll('.bkw-boxto').forEach((node) => { node.hidden = !on; });
+  if (!on && WRITTEN.conds.some((cond) => cond.stop)) bkwStepOut(); /* no posting amount, so no end at it */
   bkwFollow();
   bkwCount();
 }
+/** the two amounts a rule may not be saved with, said where they are typed: posting with no amount, an upper amount not above it */
+function bkwAmountsRefused(when, post) {
+  if (bkwLimitMissing(post)) return bkwNoLimit(), true;
+  if (!bkwStepLow(when, post)) return false;
+  bkwSay(txf('The next amount must be above {amount}', { amount: bkMoney(post.limit, bkCur()) }), 'bkw_value' + (bkwStepAt(when.match) + 1));
+  return true;
+}
+/** asked to post by itself, and no amount to post up to */
+const bkwLimitMissing = (post) => post.posting && !(post.limit > 0);
 /** Save pressed with no amount: said on the line under the box, the cursor put in it */
 function bkwNoLimit() {
   const line = document.getElementById('bkw_upline'), box = document.getElementById('bkw_limit');
@@ -180,14 +191,14 @@ function bkrpRunRow(run, page) {
   const rule = (BANK_RULES.conditions || []).filter((one) => one.id === run.rule_id)[0];
   const undo = run.reversed ? esc(tx('Undone'))
     : typeof bkbReadOnly === 'function' && bkbReadOnly() ? ''
-      : '<button data-cbsid="CMP005" type="button" class="btn" data-testid="bkrp-undo" data-id="' + esc(run.entry_id) + '" data-no="' + esc(run.entry_no || '') + '" data-page="' + page + '" onclick="bkrpUndo(this)">' + esc(tx('Undo')) + '</button>';
+      : bkrBtn('bkrp-undo', tx('Undo'), (b) => bkrpUndo(b), { verb: 'REMOVE', data: { id: run.entry_id, no: run.entry_no || '', page } });
   return '<tr data-testid="bkrp-run"><td>' + esc(bkDate(run.date)) + '</td><td>' + esc(bkMoney(run.amount_minor, run.currency)) + '</td><td>' + esc(rule ? bkwWhenWords(rule.when) : tx('A deleted rule')) + '</td>' +
     '<td>' + esc(run.allowed_by_name || '') + '</td><td>' + undo + '</td></tr>';
 }
 /** the page of the list, with the way to the pages before and after it */
 function bkrpListHtml(found) {
   if (!found.rows.length) return '<p data-testid="bkrp-none">' + esc(tx('No rule has posted yet.')) + '</p>';
-  const move = (page, testid, words) => '<button data-cbsid="CMP005" type="button" class="btn" data-testid="' + testid + '" data-page="' + page + '" onclick="bkrpList(Number(this.dataset.page))">' + esc(words) + '</button>';
+  const move = (page, testid, words) => bkrBtn(testid, words, (b) => bkrpList(Number(b.dataset.page)), { data: { page } });
   const heads = [tx('Date'), tx('Amount'), tx('Rule'), tx('Switched on by'), ''];
   return '<div style="overflow:auto"><table class="bkw-list"><tr>' + heads.map((head) => '<th>' + esc(head) + '</th>').join('') + '</tr>' + found.rows.map((run) => bkrpRunRow(run, found.page)).join('') + '</table></div>' +
     '<p>' + (found.page > 1 ? move(found.page - 1, 'bkrp-newer', tx('Newer')) + ' ' : '') + (found.page * found.limit < found.total ? move(found.page + 1, 'bkrp-older', tx('Older')) : '') + '</p>';

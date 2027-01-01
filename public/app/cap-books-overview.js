@@ -195,7 +195,8 @@ function ovRefundMinor(taxLine) {
 /** a BAS: the return's own GST beside its total, named by the pack's own label; the SIGNED 1A − 1B when the api sends it (a refund is negative), else its gst_minor */
 function ovTaxLineNote(taxLine) {
   var shown = typeof taxLine.net_minor === 'number' ? taxLine.net_minor : taxLine.gst_minor;
-  return typeof shown === 'number' ? esc((taxLine.gst_label ? tx(taxLine.gst_label) + ' ' : '') + ovMoney(shown)) : '';
+  var note = typeof shown === 'number' ? esc((taxLine.gst_label ? tx(taxLine.gst_label) + ' ' : '') + ovMoney(shown)) : '';
+  return [note, taxLine.waiting_words ? esc(taxLine.waiting_words) : ''].filter(Boolean).join(' · ');
 }
 /** basowed-1224: the books owe tax from BEFORE the period the line holds (the api's earlier.payable_minor above zero) and the api sent the total they owe in all */
 function ovOwesEarlier(taxLine) {

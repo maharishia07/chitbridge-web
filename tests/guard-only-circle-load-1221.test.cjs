@@ -139,9 +139,9 @@ function load(name, extra) {
 
   /* ───────── books ───────── */
   await say('cap-entry-preview: a refusal gets the button back to its fix; the preview answer is reduced to what the sheet saves against', () => {
-    const EN = { v: { amount: '12.50', narration: 'Rent', party: null } };
+    const ENTRY_SHEET = { v: { amount: '12.50', narration: 'Rent', party: null } };
     const b = load('cap-entry-preview', {
-      EN, EN_LABEL: { ledger: 'Ledger' },
+      ENTRY_SHEET, EN_LABEL: { ledger: 'Ledger' },
       enSteps: () => [0, 2, 3, 4],
       enFields: (step) => (step === 3 ? [{ key: 'amount' }, { key: 'date' }] : [{ key: 'party' }]),
       CBBooksActing: undefined

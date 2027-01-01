@@ -10,6 +10,8 @@
 .bkd-up { color: var(--green, #17694a) }
 .bkd-down { color: var(--red, #8f3a12) }
 @media (min-width: 701px) {
+  #bk_body .bkd-list td, #bk_body .bkd-list td .bk-dl { font-size: var(--fs-3, 15px) } /* ledger lines and figures: one size on every books page, as the Day book and Ledgers */
+  #bk_body .bkd-list:has(thead th:nth-child(6)) td, #bk_body .bkd-list:has(thead th:nth-child(6)) td .bk-dl { font-size: 14px } /* a comparison with many columns */
   #bk_body .bkd-list td { height: 36px; padding-top: 3px; padding-bottom: 3px }
   #bk_body .bkd-list button.bk-dl { min-height: 22px }
 }

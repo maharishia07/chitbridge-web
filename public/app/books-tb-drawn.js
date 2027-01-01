@@ -130,7 +130,7 @@
 
   function draw(body, page, viewMenu) {
     root.CBDrawn.paint(body, {
-      testid: 'tbd', area: 'bank', title: root.tx('Trial balance'), menus: menus(page, viewMenu), pick: pick, figures: figuresHTML(page),
+      testid: 'tbd', title: root.tx('Trial balance'), menus: menus(page, viewMenu), pick: pick, figures: figuresHTML(page),
       table: headHTML(page) + '<tbody>' + (page.reply.rows || []).map(function (row) { return rowHTML(page, row); }).join('') + totalHTML(page) + '</tbody>',
       after: page.compared ? root.bkTbPeriodNotes(page.reply, page.reply.compare) : ''
     });

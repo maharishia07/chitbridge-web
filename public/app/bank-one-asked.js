@@ -1,6 +1,6 @@
 /* app/bank-one-asked.js — what the statement itself asks, above the lines of the one-screen Bank page: the earlier month still open, the statement check's questions, the opening balance, cash or accrual.
  * ID        BKS014
- * OWNS      bnoEarlier() · bnoAskedHtml(rows) · bnoAskedPress(at) · bnoOwed()
+ * OWNS      bnoSameHtml() · bnoEarlier() · bnoAskedHtml(rows) · bnoAskedPress(at) · bnoOwed()
  * CALLED BY bank-one.js (the page, the presses) · bank-one-line.js (no Post while an answer is owed)
  * FLOW      the sheet's controller and the Bank's own opening facts ──▶ the questions in words with their presses ──▶ the old page's own answers
  * ⭐ NOTHING IS DECIDED HERE: which questions there are is the engine's statement check and the Bank page's opening facts.
@@ -37,6 +37,35 @@ function bnoEarlier() {
   const open = bkhKept(bkstNow().data).filter((file) => file.account_id === account.account_id && String(file.period_to || '').slice(0, 7) < at.month && file.open_lines > 0)
     .sort((a, b) => String(a.period_from).localeCompare(String(b.period_from)));
   return open.length ? { code: at.code, month: String(open[0].period_to).slice(0, 7), lines: open[0].open_lines } : null;
+}
+/** above the lists: the bank made this payment more than once and the books hold it fewer times (the second stands in an earlier statement too, so it is not offered here); '' once the books hold them all */
+function bnoSameHtml() {
+  const recon = bankPageNow().brs;
+  /* a file that starts mid-day cannot be signed off however its lines are answered: the way on is a file with the whole day */
+  if (bankPageNow().midDay && recon && recon.difference_minor) return '<p class="bno-why" role="status" data-testid="bno-midday">' + bkbE(tx('This statement starts in the middle of a day, so it cannot be signed off. Add one that holds the whole day.')) + '</p>';
+  const booked = (one) => (bankPageNow().ledger || []).filter((entry) => String(entry.date).slice(0, 10) === one.date && (one.amount < 0 ? entry.cr_minor === -one.amount : entry.dr_minor === one.amount)).length; /* sum-ok: a count of entries */
+  const open = (bankPageNow().paidAgain || []).filter((one) => booked(one) < one.paid);
+  if (!open.length) return '';
+  const when = open[0].from === open[0].to ? bkDate(open[0].from) : txf('{from} to {to}', { from: bkDate(open[0].from), to: bkDate(open[0].to) });
+  const words = txn('{n} line here also stands in the statement of {when} and is in the books.', '{n} lines here also stand in the statement of {when} and are in the books.', open.length, { n: open.length, when }) + ' ' + tx('If the bank paid it twice, enter the second one with + Entry in the Day book.');
+  return '<p class="bno-why" role="status" data-testid="bno-same">' + bkbE(words.replace('+ ', '+\u00a0')) + '</p>'; /* the press's name stays on one line */
+}
+/** beside "To post": how the list's figure is made ("2 here, 8 in 3 other statements"); a press opens the next statement with lines, oldest first; '' when nothing is left elsewhere */
+function bnoLeftHtml() {
+  const at = bnoAt(), account = bkhAccountByCode(at.code), month = at.month;
+  const left = bhcSpread(bkstNow().data, account, BANK_ONE.chosen.id);
+  if (!left.others.length) return '';
+  const next = left.others[0], there = bnoFiles(account, month).some((file) => file.id === next.id) ? '' : String(next.period_to || '').slice(0, 7);
+  const words = txn('{here} here, {n} in {count} other statement', '{here} here, {n} in {count} other statements', left.others.length, { here: left.here, n: left.elsewhere }) + (there ? ' \u00b7 ' + txf('next in {month}', { month: bnoMonth(there) }) : '');
+  return '<button type="button" data-cbsid="CMP005" class="btn" data-bno-left="' + bkbE(next.id) + '" data-testid="bno-left">' + bkbE(words) + '</button>';
+}
+/** open that statement: in this month by the dropdown's own change, else at its month's address with it chosen */
+function bnoGoLeft(id) {
+  const at = bnoAt(), account = bkhAccountByCode(at.code);
+  if (bnoFiles(account, at.month).some((file) => file.id === id)) return bnoChoose(id);
+  const month = String(bkhKept(bkstNow().data).filter((file) => file.id === id)[0].period_to).slice(0, 7);
+  BANK_ONE.chosen = { key: account.account_id + '/' + month, id };
+  location.hash = '#bank-one/' + encodeURIComponent(at.code) + '/' + month;
 }
 /** ONE line for the one matter "this statement does not start where the books stand": the earlier month when it explains it, else the question of the account; one press answers every code of it */
 function bnoMatterHtml(earlier, facts, codes, button) {

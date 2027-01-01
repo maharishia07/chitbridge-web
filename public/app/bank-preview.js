@@ -26,6 +26,7 @@
   var Reach = root.CBBankPreviewReach || (typeof require === 'function' ? require('./bank-preview-reach.js') : null); /* loaded first: app/bank-preview-reach.js — what a press reaches, the popup's words */
   var readyItems = Reach.readyItems, reachOf = Reach.reachOf, confirmWords = Reach.confirmWords;
   var Post = root.CBBankPreviewPost || (typeof require === 'function' ? require('./bank-preview-post.js') : null); /* loaded first: app/bank-preview-post.js — how a press hands the ready lines to the post adapter */
+  var Spread = root.CBPaySpread || (typeof require === 'function' ? require('./pay-spread.js') : null); /* loaded first: app/pay-spread.js — a held bill's line waits for an answer */
   var postOne = Post.postOne, markTwins_ = Post.markTwins, runFrom_ = Post.runFrom, postRun_ = Post.postRun;
   var STATE_WORDS = Line.STATE_WORDS,
     NEEDS_WORDS = Line.NEEDS_WORDS,
@@ -75,11 +76,11 @@
   }
   /** the proposal for one line the books lack: what suggest() says, or, once the owner has answered the line, what CBBankEntry.resolve() composes from the answer (the same path, one taught rule) */
   function proposalFor(opts, preview, line, ref) {
-    return Line.billsUsed(preview, opts, Line.cardUsed(preview, Line.lockHold(proposalCore_(opts, preview, line, ref), line, opts, preview), opts.currency));
+    return Line.billsUsed(preview, opts, Spread.holdLine(preview, Line.cardUsed(preview, Line.lockHold(proposalCore_(opts, preview, line, ref), line, opts, preview), opts.currency), ref));
   }
   function proposalCore_(opts, preview, line, ref) {
     /* the person's tick (B5-01) and word on the tax invoice (B5-03) for THIS line ride into the same engine call */
-    var suggestOpts = Object.assign({}, opts.suggestOpts, preview.answers, { learned: Line.learnedWith(opts, preview.taught, ref), confirmed: !!preview.ticks[ref], tax_invoice: Line.engineInvoice(preview.invoice[ref]), fee_tax: preview.feeTax[ref], interest_minor: preview.interest[ref], supplier: preview.supplier[ref], heads: preview.heads[ref], place_of_supply: Line.placeFor(opts, preview, ref) }), /* FIN-new-1: the supplier's number (or none) and the BOOKS' split of the tax, for a rated pack's purchase line */
+    var suggestOpts = Object.assign({}, opts.suggestOpts, preview.answers, { learned: Line.learnedWith(opts, preview.taught, ref, line), confirmed: !!preview.ticks[ref], tax_invoice: Line.engineInvoice(preview.invoice[ref]), fee_tax: preview.feeTax[ref], interest_minor: preview.interest[ref], supplier: preview.supplier[ref], heads: preview.heads[ref], place_of_supply: Line.placeFor(opts, preview, ref) }), /* FIN-new-1: the supplier's number (or none) and the BOOKS' split of the tax, for a rated pack's purchase line */
       asked = preview.resolved[ref],
       entry = opts.engine.entry;
     suggestOpts.card_sales = Line.cardSalesLeft(suggestOpts.card_sales, preview.cardUsed, opts.currency); /* W-56: running open across the lines */
@@ -255,7 +256,7 @@
   }
   /** read the statement text; the state is filled and the first projection made, or the words for why not */
   function loadStatement(opts, preview, text, name) {
-    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, quiet: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, dupAck: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, place: {}, confirmed: [], chosenAccount: null, check: null });
+    Object.assign(preview, { results: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, quiet: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, dupAck: {}, holds: {}, heldRead: {}, heldOk: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {}, place: {}, confirmed: [], chosenAccount: null, check: null });
     var read = readText(opts, text);
     if (!read.refusal) {
       Object.assign(preview, { parsed: read.parsed, name: name || '' });
@@ -414,8 +415,8 @@
    *   opts.suggestOpts / parseOpts   the pack, country, learned rules, parties — passed to the engine as given
    */
   function create(opts) {
-    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, quiet: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, dupAck: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
-    return Object.assign(answerMethods(opts, preview), Line.refundMethods(opts, preview, resolveLine), monthMethods(opts, preview), checkAnswers(opts, preview), billMethods(opts, preview), Post.dupMethods(opts, preview, projectAgain), {
+    var preview = { proposals: [], parsed: null, projection: null, items: [], results: {}, name: '', refusal: null, answers: {}, partyEdits: {}, resolved: {}, resolveRefusal: {}, taught: {}, quiet: {}, ticks: {}, invoice: {}, feeTax: {}, interest: {}, loan: {}, receipt: {}, pairs: {}, notMatch: {}, billPick: {}, keep: {}, dupAck: {}, holds: {}, heldRead: {}, heldOk: {}, paidSales: {}, notBill: {}, moved: {}, supplier: {}, heads: {} };
+    return Object.assign(answerMethods(opts, preview), Line.refundMethods(opts, preview, resolveLine), monthMethods(opts, preview), checkAnswers(opts, preview), billMethods(opts, preview), Post.dupMethods(opts, preview, projectAgain), Spread.holdMethods(opts, preview, projectAgain), {
       load: function (text, name) {
         return loadStatement(opts, preview, text, name);
       },

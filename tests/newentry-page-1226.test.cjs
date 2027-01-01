@@ -21,7 +21,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'plac
 function sheet() {
   const calls = [], heard = [], nodes = { en_body: { addEventListener: (type) => heard.push(type) }, en_dots: {}, enx_answer: {} }; /* the sheet's body is a real element on a page */
   const ctx = {
-    document: { getElementById: (id) => nodes[id] || null }, esc: String, tx: (words) => words, EN: { ev: null, events: null, step: 1, pv: null }, ready: false,
+    document: { getElementById: (id) => nodes[id] || null }, esc: String, tx: (words) => words, ENTRY_SHEET: { ev: null, events: null, step: 1, pv: null }, ready: false,
     enOpen: (preset) => calls.push('open ' + Object.keys(preset || {}).join(',')), enPaint: () => calls.push('paint'), enPaint2: () => calls.push('paint2'), enBack: () => calls.push('back'),
     enPaintTitle: () => {}, enFields: (step) => (step === 2 ? [{ key: 'class' }] : step === 3 ? [{ key: 'amount' }] : []), enFieldHTML: (field) => '[' + field.key + ']',
     enStepReady: () => ctx.ready, enPreview: () => calls.push('preview'), enPreviewHTML: () => 'LINES', enActs: () => calls.push('acts')
@@ -30,7 +30,7 @@ function sheet() {
   vm.createContext(ctx);
   vm.runInContext(source, ctx);
   /** the sheet as it stands once a kind is picked */
-  const picked = () => { ctx.EN.ev = { kind: 'expense' }; ctx.EN.events = [{}]; calls.length = 0; ctx.enPaint(); };
+  const picked = () => { ctx.ENTRY_SHEET.ev = { kind: 'expense' }; ctx.ENTRY_SHEET.events = [{}]; calls.length = 0; ctx.enPaint(); };
   return { ctx, calls, heard, nodes, picked };
 }
 /* a preset with values or a reference (Bank "Add missing", a note) stays on today's steps */
@@ -45,21 +45,21 @@ page.ctx.enPaint();
 assert.strictEqual(page.calls.at(-1), 'paint', 'the kind grid is the sheet\'s own');
 page.picked();
 assert.ok(/\[class\]\[amount\]/.test(page.nodes.en_body.innerHTML), 'all questions on one screen');
-assert.ok(/enx-wait/.test(page.nodes.enx_answer.innerHTML) && page.ctx.EN.step === 4);
+assert.ok(/enx-wait/.test(page.nodes.enx_answer.innerHTML) && page.ctx.ENTRY_SHEET.step === 4);
 assert.deepStrictEqual(page.calls, ['acts'], 'no preview asked before the answers are there');
 assert.deepStrictEqual(page.heard, ['input', 'focusout'], 'typing and leaving a box are listened to, once');
 page.ctx.ready = true;
 page.nodes.en_body.onchange();
 assert.strictEqual(page.calls.at(-1), 'preview');
-page.ctx.EN.pv = { lines: [] };
+page.ctx.ENTRY_SHEET.pv = { lines: [] };
 page.ctx.enPaint2();
 assert.strictEqual(page.nodes.enx_answer.innerHTML, 'LINES');
 /* Back goes to "What happened?" */
 page.ctx.enBack();
-assert.deepStrictEqual([page.ctx.EN.ev, page.ctx.EN.step, page.calls.at(-1)], [null, 1, 'paint']);
+assert.deepStrictEqual([page.ctx.ENTRY_SHEET.ev, page.ctx.ENTRY_SHEET.step, page.calls.at(-1)], [null, 1, 'paint']);
 /* the sheet's own screens (saved, refused) are never redrawn by this file */
 page.picked();
-page.ctx.EN.saved = {};
+page.ctx.ENTRY_SHEET.saved = {};
 page.calls.length = 0;
 page.ctx.enPaint();
 page.ctx.enPaint2();

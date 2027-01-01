@@ -94,6 +94,7 @@ const DEBT = {
   'app/bank-transfers-page.js::bxtDraw': 'Transfers between own accounts', 'app/cap-bank-rules-list.js::bkpRowsHtml': 'Bank rules',
   /* Athi's yes of 31 Dec 2026, the same end date, 31 Jan 2027 */
   'app/cap-bank-rules-said.js::bkrsHtml': 'Bank rules: what the rules posted from one statement',
+  'app/cap-bank-rules-ledger.js::bkrlHtml': 'Bank rules by ledger: one line per name under its ledger', 'app/cap-bank-rules-ledger.js::bkrlEntryHTML': 'the journal entry a rule would post (ledger, debit, credit)',
 };
 
 /* ── the scan ── */

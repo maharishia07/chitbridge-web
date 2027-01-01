@@ -32,7 +32,9 @@ const PARTS = [
 /** changed on the branch before the split (not by it): the one place a part differs from main */
 const CHANGED_BEFORE_SPLIT = ['bkLtPaneHTML', 'bkLockRowHTML', 'bkLockButtonsHTML', 'bkLockReopen', 'bkReasonDialog', 'bkReasonGo', 'bkLockDo', 'bkLockConfirm', 'bkLockOpenButton', 'bkLockSoftButtons', 'bkLockHardButton', 'bkLockSalesWord', 'bkLockRoute', 'bkLockStatusOf', 'bkNeedChips',
   /* FIN-250 (31800ab51, 26 Dec) changed these two in cap-books.js to read the server's side_net; fa2f1c128 then moved them here word for word */
-  'bkDuesNetParts', 'bkDuesNetLine'];
+  'bkDuesNetParts', 'bkDuesNetLine',
+  /* ACC-620 (31 Dec): the sell-asset form moved to cap-period-stock.js and now asks the tax */
+  'peSellForm', 'peSellSave'];
 /* empty catches each part carried when its split was proven (PR #756, CI green before the 18 Nov landing): the one in cap-period-accruals.js is a commented catch moved unchanged from cap-period.js */
 const EMPTY_CATCH_AT_SPLIT = { 'cap-period-accruals.js': 1 };
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').split('\r\n').join('\n');

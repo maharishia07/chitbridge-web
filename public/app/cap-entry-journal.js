@@ -47,27 +47,28 @@
 
   function words(s) { return tx(s); }
   function more() { return root.CBJournalMore; }
-  function isJournal() { return !!(EN.ev && EN.ev.kind === 'journal'); }
+  function isJournal() { return !!(ENTRY_SHEET.ev && ENTRY_SHEET.ev.kind === 'journal'); }
   function storeBody(fields) { return typeof CBBooksActing !== 'undefined' && CBBooksActing.current() ? CBBooksActing.body(fields) : fields; }
 
   /** a journal opened from a Suspense item names it (books-suspense-list.js bkSuspenseEnter); only for the sheet it was opened in */
-  function clearing(body) { return isJournal() && EN.clears && EN.clears.ref === EN.ref ? Object.assign(body, { clears_suspense: EN.clears.no }) : body; }
+  function clearing(body) { return isJournal() && ENTRY_SHEET.clears && ENTRY_SHEET.clears.ref === ENTRY_SHEET.ref ? Object.assign(body, { clears_suspense: ENTRY_SHEET.clears.no }) : body; }
   var plainBody = root.enBody;
   root.enBody = function () { return clearing(plainBody.apply(this, arguments)); };
 
   /** what is typed so far: an unfinished line goes with what it has */
   function typed() {
-    var lines = EN.lines.filter(function (line) { return line.code || line.amt; }).map(function (line) {
+    var lines = ENTRY_SHEET.lines.filter(function (line) { return line.code || line.amt; }).map(function (line) {
       var out = { code: line.code };
       if (line.amt) out[line.side === 'cr' ? 'cr_minor' : 'dr_minor'] = bkMoneyMinor(line.amt);
+      if (line.note && line.note.trim()) out.note = line.note.trim(); /* the line's description, as the posting sends it (cap-entry-preview.js) */
       return out;
     });
-    return storeBody(clearing({ narration: EN.v.narration || '', date: EN.v.date || '', lines: lines }));
+    return storeBody(clearing({ narration: ENTRY_SHEET.v.narration || '', date: ENTRY_SHEET.v.date || '', lines: lines }));
   }
 
   var last = null; /* what was last said, and about which typed lines */
   function tell(text, failed) {
-    last = { of: JSON.stringify([EN.ref, typed()]), text: text, failed: failed };
+    last = { of: JSON.stringify([ENTRY_SHEET.ref, typed()]), text: text, failed: failed };
     var at = document.getElementById('en_journal_said');
     if (!at) return;
     at.textContent = text;
@@ -94,7 +95,7 @@
   }
 
   async function keepDraft() {
-    if (draft.ref !== EN.ref) draft = { ref: EN.ref, id: null, at: null };
+    if (draft.ref !== ENTRY_SHEET.ref) draft = { ref: ENTRY_SHEET.ref, id: null, at: null };
     var body = typed();
     var saved = draft.id ? await api('booksDraftSave', { params: { id: draft.id }, body: Object.assign({ updated_at: draft.at }, body) }) : await newDraft(draft, body);
     draft.id = saved.draft_id;
@@ -144,7 +145,7 @@
   /** keeps the journal, then sends it. After a send without answer a draft that is gone was sent (or removed): the same send, same once-only key, is repeated and the server's
    *  answer shown. Text changed since then is never claimed as sent. */
   async function keepThenSend() {
-    var lost = draft.ref === EN.ref && draft.sending;
+    var lost = draft.ref === ENTRY_SHEET.ref && draft.sending;
     try {
       await keepDraft();
     } catch (failure) {
@@ -183,7 +184,7 @@
 
   function addButtons() {
     var acts = document.getElementById('en_acts');
-    if (!on || !acts || !isJournal() || EN.step < 2 || acts.querySelector('[data-testid="en-draft"]')) return;
+    if (!on || !acts || !isJournal() || ENTRY_SHEET.step < 2 || acts.querySelector('[data-testid="en-draft"]')) return;
     addKeeping(acts);
     addSaid(acts);
   }
@@ -192,7 +193,7 @@
     var save = acts.querySelector('[data-testid="en-save"]');
     var firm = typeof enActingAdviser === 'function' && enActingAdviser();
     acts.appendChild(button('Save as draft', 'en-draft', false, false, saveDraft));
-    if (EN.step === 4) {
+    if (ENTRY_SHEET.step === 4) {
       acts.appendChild(button('Send for approval', 'en-send', firm, !enCanSave(), sendOn));
       if (firm && save) save.remove(); /* a firm's journal waits for a second person: one button says so */
     }
@@ -208,7 +209,7 @@
     acts.style.flexWrap = 'wrap';
     [].forEach.call(acts.querySelectorAll('button'), function (one) { one.style.whiteSpace = 'nowrap'; });
     if (more()) more().decorate(acts);
-    if (last && last.of === JSON.stringify([EN.ref, typed()])) tell(last.text, last.failed); /* the preview redraws the buttons when it arrives: what was said about these lines stays said */
+    if (last && last.of === JSON.stringify([ENTRY_SHEET.ref, typed()])) tell(last.text, last.failed); /* the preview redraws the buttons when it arrives: what was said about these lines stays said */
   }
 
   /* what cap-journal-more.js works with: the one draft of the open sheet */
@@ -216,7 +217,7 @@
     typed: typed,
     tell: tell,
     create: newDraft,
-    hold: function (id, at) { draft = { ref: EN.ref, id: id, at: at }; }
+    hold: function (id, at) { draft = { ref: ENTRY_SHEET.ref, id: id, at: at }; }
   };
 
   root.enActs = function () {

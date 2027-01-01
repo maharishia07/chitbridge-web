@@ -14,6 +14,7 @@
   /** why a proposed line is held back, in the words the line shows (B5-01/02/03: a held-back line says so ON the line, never a silent "Ready") */
   var NEEDS_WORDS = {
     gst_basis: 'Tax basis needed',
+    held_bill: 'On hold',
     tax_invoice: 'Tax invoice needed',
     fee_tax: 'Tax on the fee needed',
     needs_tick: 'Needs your tick',
@@ -41,7 +42,7 @@
     no_entry: 'Needs you'
   };
   /** the blockers a person answers on the line, in the order they are asked (is it new at all? then the tax, then the tick); every other blocker is only shown */
-  var ASKED_ = ['may_be_in_books', 'tax_kind', 'place_of_supply', 'supplier_gstin', 'tax_heads', 'gst_basis', 'fee_tax', 'tax_invoice', 'which_liability', 'which_account', 'which_receipt', 'which_invoice', 'which_loan', 'interest', 'needs_tick', 'balance_break'];
+  var ASKED_ = ['held_bill', 'may_be_in_books', 'tax_kind', 'place_of_supply', 'supplier_gstin', 'tax_heads', 'gst_basis', 'fee_tax', 'tax_invoice', 'which_liability', 'which_account', 'which_receipt', 'which_invoice', 'which_loan', 'interest', 'needs_tick', 'balance_break'];
   /** the plain sentence the ENGINE gives a blocker (bank-project BLOCKER_WORDS, the one register); '' when this engine copy has none, so the short label shows alone and no sentence is written here */
   function sentenceOf(code) {
     var words = root.CBBankProject && root.CBBankProject.BLOCKER_WORDS;
@@ -411,10 +412,10 @@
     return hit && hit.id && hit.kind !== 'customer' ? { status: 'existing', id: hit.id, name: hit.name, kind: hit.kind || 'supplier' } : null;
   }
   /** re-guess (bank-redesign-1218): the rules the owner's answers taught on OTHER lines of this statement join the learned rules handed to the engine's suggest(), so a line of the same payee is proposed at once; the line's own rule is left out */
-  function learnedWith(opts, taught, ref) {
+  function learnedWith(opts, taught, ref, line) {
     var base = opts && opts.suggestOpts && opts.suggestOpts.learned;
-    var more = Object.keys(taught || {}).filter(function (key) { return key !== ref && taught[key]; }).map(function (key) { return taught[key]; });
-    return more.length ? (base || []).concat(more) : base;
+    var more = Object.keys(taught || {}).filter(function (key) { return key !== ref && taught[key]; }).map(function (key) { return taught[key]; }), all = more.length ? (base || []).concat(more) : base;
+    return root.CBBankNear ? root.CBBankNear.learned(line, all, opts.suggestOpts.bank_account) : all; /* over a rule's "up to": filled in by that rule, never ready */
   }
   /**
    * l16-bank-rules (R69): what the PACK's words say a line is, in ONE sentence the owner's sheet and the demo both print: an own-account transfer, tax paid to the tax office, card takings paid in.

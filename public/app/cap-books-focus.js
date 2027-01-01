@@ -59,7 +59,7 @@
   root.CBFocusPop.mark('#bk_body', function () {
     var tab = root.BK && root.BK.tab;
     var own = { pl: 'plm', bs: 'bsp', daybook: 'dbd' }[tab];
-    if (root.document.querySelector('[data-testid=bkd-large]')) return ''; /* the drawn reports carry it in the one top (CBPageTop) */
+    if (root.document.querySelector('[data-testid=bkd-large], [data-testid=duesrow-large]')) return ''; /* the drawn reports and the dues pages carry it in the one top (CBPageTop) */
     if (own && root.document.querySelector('[data-testid="' + own + '-large"]')) return ''; /* the new Profit and loss, Balance sheet and Day book have the button in their own row: no second, floating one */
     return TABS[tab] ? said(TABS[tab]) : '';
   });

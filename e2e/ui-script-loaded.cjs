@@ -38,6 +38,10 @@ function failuresOf(page, html) {
   const loadsOnDemand = /function ensureCap\(/.test(html);
   const lazyUsers = usersOfUi.filter((file) => /^app\/cap-/.test(file));
   if (loadsOnDemand && lazyUsers.length && uiAt < 0) failures.push(page + ' loads caps on demand (ensureCap) and ' + lazyUsers.join(', ') + ' call ui.action, but it does not load app/ui.js');
+  /* the button's other shapes come with it: a page without ui-shape.js right after ui.js would refuse pressed, face, code */
+  /* ten pages the ratchets do not let grow today (31 Dec 2026: four at their size ceiling, six with older readability failures) get the tag when next worked on; until then a new property is refused there, aloud */
+  const later = ['app.html', 'conversion-lab.html', 'embed.html', 'network-shop.html', 'offer-lab-next.html', 'promo.html', 'shop.html', 'signin-lab.html', 'standards.html', 'store.html'];
+  if (uiAt >= 0 && later.indexOf(page) < 0 &&loaded[uiAt + 1] !== 'app/ui-shape.js')failures.push(page + ' loads app/ui.js without app/ui-shape.js right after it');
   return failures.concat(fieldFailures(page, html, loaded, loadsOnDemand));
 }
 /** rule 3: ui.field( callers load app/ui-field.js, after ui.js (ui-field reads ui.words, ui.escape and ui.style) */

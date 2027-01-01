@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const text = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-entry-preview.js'), 'utf8').split('\r\n').join('\n');
 const pick = (name) => { const at = text.indexOf('function ' + name + '('); return text.slice(at, text.indexOf('\n}\n', at) + 2); };
-const ctx = { tx: (s) => s, enSteps: () => [1, 2, 3, 4], EN: {} };
+const ctx = { tx: (s) => s, enSteps: () => [1, 2, 3, 4], ENTRY_SHEET: {} };
 ctx.enFields = (step) => [{ key: 'supplier', step: 2 }, { key: 'supplier_gstin', step: 3 }].filter((f) => f.step === step);
 vm.createContext(ctx);
 vm.runInContext(pick('enWords') + pick('enFixOf') + pick('enFieldStep') + ';this.words=enWords;', ctx);

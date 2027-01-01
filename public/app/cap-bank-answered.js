@@ -65,11 +65,12 @@ function bankNearUnreadHtml() {
 }
 const bankNearUnreadWords = () => tx('This could not be checked: whether the payment is already in your books.');
 /** a second read, beside the period's own: the period's figures and matching never see these. A failure asks nothing more and is said on the line's card */
-async function bankNearRead(period) {
+async function bankNearRead(period, ledgerRead) {
   const shiftedDay = (iso, by) => new Date(Date.parse(iso + 'T00:00:00Z') + by * 86400000).toISOString().slice(0, 10);
   BANK_NEAR_UNREAD.said = '';
   try {
     const reply = await CBPageMore.readAllPages((after, limit) => api('booksLedger', { params: { account: BANK_PAGE.acct }, query: Object.assign({ from: shiftedDay(period.from, -BANK_NEAR_DAYS), to: shiftedDay(period.to, BANK_NEAR_DAYS), limit }, after ? { after } : {}) }));
+    await ledgerRead; /* "was it made here" reads the period's own ledger lines, so the rows are made after they are in */
     return bankNearRows(bksLiveLines(reply && reply.lines), period, bankEntryMadeHere);
   } catch (failure) {
     BANK_NEAR_UNREAD.said = cbRefusalSaid(failure, bankNearUnreadWords());

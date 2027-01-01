@@ -136,11 +136,26 @@
     return '<figure>' + copy.outerHTML + '</figure>';
   }
   /** THE ARROW FOR A CHART A PAGE DREW ITSELF (CBDraw.bars in a card): chart(box, { name, months, currency }) once the drawing is in the box */
-  function chart(host, about) {
-    offer(host, about.name, function () {
+  function chart(host, about, head) {
+    var sheet = function () {
       var drawing = drawingOf(host);
       return drawing ? chartPage(about, drawing) : null;
-    });
+    };
+    if (!head) return offer(host, about.name, sheet);
+    headArrow(head, sheet);
+  }
+  /** a card with a head of its own holds the arrow there, so it never lies on the drawing; a redraw keeps the one button */
+  function headArrow(head, sheet) {
+    var button = head.querySelector('[data-testid=do-large]') || head.appendChild(head.ownerDocument.createElement('button'));
+    var words = root.tx ? root.tx('Open on its own page') : 'Open on its own page';
+    button.type = 'button';
+    button.className = 'btn';
+    button.setAttribute('data-cbsid', 'CMP069-B01');
+    button.setAttribute('data-testid', 'do-large');
+    button.setAttribute('aria-label', words);
+    button.title = words;
+    button.textContent = '⤢';
+    button.onclick = function () { open(sheet); };
   }
   var SHEET_WIDTH = 1100; /* px of the drawing on its own page */
   /** a mounted period chart (root.CBDraw.seriesMount) as it stands, in the form on screen, as a sheet; null when there is nothing drawn */

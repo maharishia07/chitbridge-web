@@ -1,5 +1,5 @@
 /* app/cap-bank-rules-said.js — WHAT THE RULES DID, said where the person is (the owner 31 Dec 2026: "posting has to be done and the confirmation has to be there as well … a kind of OK button to close it").
- * OWNS      bkrsCounts(done) + bkrsGroupOf / bkrsTally (every line in exactly one group) + bkrsShow(done, lines, counts) (the box that stands until OK) · bkrsReadFile(fileId) + bkrsSentWords() (a kept statement read for its rules) · bnoRuleWait / bnoRuleMatch / bnoRuleBy / bnoByRules (the one-screen Bank page)
+ * OWNS      bkrsCounts(done) + bkrsGroupOf / bkrsTally (every line in exactly one group) + bkrsShow(done, lines, counts) (the box that stands until OK) · bkrsReadFile(fileId) + bkrsSentWords() (a kept statement read for its rules) · bnoRuleWait / bkrsBillWords / bnoRuleMatch / bnoRuleBy / bnoByRules (the one-screen Bank page)
  * CALLED BY cap-bank-rules-post.js (after the rules ran) · bank-add-page.js (bkrsReadFile, bkrsSentWords, bkrsSentence, bkrsAllIn at its last step) · bank-one.js (a line, the list's head)
  * ⭐ IT COUNTS WHAT THE SERVER SAYS IT POSTED, never what was sent: POST /bank/rules/post answers posted[{ref, entry_id, entry_no, rule_id}] and waits[{ref, reason, why}].
  * FLOW      the calls answered ──▶ every line counted in one group ──▶ the box until OK ──▶ the words on each waiting line
@@ -60,9 +60,11 @@ function bkrsEntryHtml(entry) {
 function bkrsRowHtml(posted, box) {
   const line = box.lines.filter((one) => one.ref === posted.ref)[0] || {}, entry = box.entries.filter((one) => one.ref === posted.ref)[0];
   const rule = (BANK_RULES.conditions || []).filter((one) => one.id === posted.rule_id)[0];
-  const undo = posted.undone ? '<span class="pe-note">' + esc(tx('Undone')) + '</span>' : '<button type="button" data-cbsid="CMP005" class="act ghost" data-testid="bkrs-undo" data-ref="' + esc(posted.ref) + '" onclick="bkrsUndo(this.dataset.ref)">' + esc(tx('Undo')) + '</button>';
+  /* a rule with several names says the one that took this line, not its first two; the facts sent are turned back into the line the matcher reads (money out only is sent) */
+  const took = bkrsTook(posted.rule_id, { raw: { date: line.date, narration: line.description, ref: line.reference, debit_minor: line.amount_minor } });
+  const undo = posted.undone ? '<span class="pe-note">' + esc(tx('Undone')) + '</span>' : bkrBtn('bkrs-undo', tx('Undo'), (b) => bkrsUndo(b.dataset.ref), { verb: 'REMOVE', data: { ref: posted.ref } });
   return '<tr data-testid="bkrs-posted"><td class="nw">' + esc(line.date ? bkDate(line.date) : '') + '</td><td>' + esc(line.description || '') + '</td><td class="r nw">' + esc(line.amount_minor ? bkMoney(line.amount_minor, bkCur()) : '') + '</td><td>' + esc(rule ? bkwAnswerWords(rule) : '') +
-    '<div class="pe-note">' + esc(txf('rule: {name}', { name: bkrsRuleName(posted.rule_id) })) + '</div></td><td>' + bkrsEntryHtml(entry) + '</td><td class="r">' + undo + '</td></tr>';
+    '<div class="pe-note">' + esc(txf('rule: {name}', { name: took ? '"' + took + '"' : bkrsRuleName(posted.rule_id) })) + '</div></td><td>' + bkrsEntryHtml(entry) + '</td><td class="r">' + undo + '</td></tr>';
 }
 const BKRS_STYLE = '<style>.bkrs table.bkrs-t{width:100%;border-collapse:collapse;font-size:14px}.bkrs .bkrs-t th,.bkrs .bkrs-t td{padding:6px 8px;border-bottom:1px solid var(--line,#eee8db);text-align:start;vertical-align:top}.bkrs .bkrs-t .r{text-align:end}.bkrs .bkrs-t .nw{white-space:nowrap}.bkrs .bkrs-t .act{height:32px;padding:0 12px}.bkrs .bkrs-t details table td{padding:2px 6px;border:0}' +
   '@media(max-width:600px){.bkrs .bkrs-t thead{display:none}.bkrs .bkrs-t tr{display:flex;flex-wrap:wrap;column-gap:8px;border-bottom:1px solid var(--line,#eee8db);padding:4px 0}.bkrs .bkrs-t td{border:0;padding:2px 0}.bkrs .bkrs-t td:nth-child(2),.bkrs .bkrs-t td:nth-child(4),.bkrs .bkrs-t td:nth-child(5){flex-basis:100%}}</style>';
@@ -76,7 +78,7 @@ function bkrsHtml(box) {
     (box.done.refused ? '<p class="pe-bad" role="alert" data-testid="bkrs-stopped">' + esc(cbRefusalSaid(box.done.refused, tx('Your rules could not post.'))) + ' ' + esc(txf('{n} posted and stand; the other lines were not posted.', { n: posted.length })) + '</p>' : '') +
     (box.lost ? '<p class="pe-bad" role="alert">' + esc(box.lost) + '</p>' : '') +
     (posted.length ? '<table class="bkrs-t"><thead><tr>' + [tx('Day'), tx('Bank words'), tx('Amount'), tx('Ledger'), tx('Entry'), ''].map((head, at) => '<th' + (at === 2 ? ' class="r"' : '') + '>' + esc(head) + '</th>').join('') + '</tr></thead><tbody>' + shown.map((one) => bkrsRowHtml(one, box)).join('') + '</tbody></table>' +
-      (posted.length > shown.length ? '<button type="button" data-cbsid="CMP005" class="btn" data-testid="bkrs-more" onclick="BKRS.all = true; bkrsPaint()">' + esc(txf('{count} more', { count: posted.length - shown.length })) + '</button>' : '') +
+      (posted.length > shown.length ? bkrBtn('bkrs-more', txf('{count} more', { count: posted.length - shown.length }), () => { BKRS.all = true; bkrsPaint(); }) : '') +
       '<p data-testid="bkrs-total"><b>' + esc(txf('Posted by your rules: {amount}', { amount: bkMoney(CBMoney.sumMinor(amounts, bkCur()), bkCur()) })) + '</b></p>' : '') +
     (box.counts.left ? '' : '<p data-testid="bkrs-all-in">' + esc(bkrsAllIn()) + '</p>');
 }
@@ -102,7 +104,7 @@ async function bkrsShow(done, lines, counts, after) {
   BKRS.box = box;
   BKRS.all = false;
   await bkrsEntries(box);
-  ui.dialog({ pop: 'POP234', mount: 'BKS029-U02', titleText: tx('Your rules posted'), testid: 'bkrs-box', wide: true, body: BKRS_STYLE + '<div class="bkrs">' + bkrsHtml(box) + '</div>', footerHtml: '<button data-cbsid="CMP004" type="button" class="btn pri" data-testid="bkrs-ok" onclick="closeModal()">' + esc(tx('OK')) + '</button>' });
+  ui.dialog({ pop: 'POP234', mount: 'BKS029-U02', titleText: tx('Your rules posted'), testid: 'bkrs-box', wide: true, body: BKRS_STYLE + '<div class="bkrs">' + bkrsHtml(box) + '</div>', footerHtml: bkrBtn('bkrs-ok', tx('OK'), () => closeModal(), { verb: 'CONFIRM', surface: 'dialog', tone: 'primary' }) });
   const sheet = document.getElementById('acc_sheet');
   const ok = sheet.querySelector('[data-testid="bkrs-ok"]');
   if (ok) ok.focus();
@@ -149,10 +151,15 @@ function bnoRuleWait(row) {
   const line = bnoLineOf(row), minor = +line.debit_minor || +line.credit_minor;
   const bill = wait.reason === 'RULE_WAIT_OPEN_BILL' ? bkbOpenItems().filter((item) => item.open_minor === minor || item.amount_minor === minor)[0] : null; /* sum-ok: an equality of two carried figures */
   const number = bill && (bill.bill_no || bill.ref);
-  return txf('waits: {why}', { why: number ? txf('fits your open bill {number} ({amount})', { number, amount: bkMoney(minor, bkCur()) }) : tx(wait.why) });
+  return txf('waits: {why}', { why: number ? bkrsBillWords(bill, number, bkMoney(minor, bkCur())) : tx(wait.why) });
+}
+/** "fits your open bill CB-120 from <the party> (amount)": whose bill it is, by the books' own party list; without a name the bill is said as before */
+function bkrsBillWords(bill, number, amount) {
+  const party = bkbBookParties().filter((one) => String(one.id) === String(bill.party))[0], name = party && party.name;
+  return name ? txf('fits your open bill {number} from {name} ({amount})', { number, name, amount }) : txf('fits your open bill {number} ({amount})', { number, amount });
 }
 /** a held line that fits a bill carries a press that opens it, where the bill is offered */
-const bnoRuleMatch = (row) => (((bkrsWaitOf(row) || {}).reason === 'RULE_WAIT_OPEN_BILL') ? '<div><button type="button" data-cbsid="CMP005" class="bno-mark" data-testid="bno-match">' + esc(tx('Match it with the bill')) + '</button></div>' : '');
+const bnoRuleMatch = (row) => (((bkrsWaitOf(row) || {}).reason === 'RULE_WAIT_OPEN_BILL') ? '<div>' + bkrBtn('bno-match', tx('Match it with the bill'), undefined, { surface: 'own', cls: 'bno-mark' }) + '</div>' : '');
 /** which of the rule's names took the line: the engine's answer; '' when the rule has one name or none of them holds */
 function bkrsTook(ruleId, row) {
   const rule = (BANK_RULES.conditions || []).filter((one) => one.id === ruleId)[0];

@@ -9,7 +9,7 @@ const from = src.indexOf('function enReverseBody('), end = src.indexOf('function
 assert(from > 0 && to > from, 'enReverse is found');
 const calls = [], toasts = [], asked = [];
 const ctx = {
-  EN: { rev: {} }, esc: (text) => String(text), tx: (text) => text, txf: (text) => text, bkRef: () => 'ref-1',
+  ENTRY_SHEET: { rev: {} }, esc: (text) => String(text), tx: (text) => text, txf: (text) => text, bkRef: () => 'ref-1',
   confirmAsk: (title, body, label, onOk) => asked.push({ title, onOk }),
   bkOnce: (key, x, run) => run(), toast: (text) => toasts.push(text), bkWhy: () => 'failed', enReverseHeld: () => false, enClose: () => {},
   api: async (name, args) => { calls.push({ name, args }); return { entry_no: 'MJ/2' }; }

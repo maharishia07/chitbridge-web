@@ -55,7 +55,7 @@ var EN_LABEL = {
   reason: 'Why',
   lines: 'What differs'
 };
-var EN = {
+var ENTRY_SHEET = {
   step: 1,
   events: null,
   ev: null,
@@ -147,26 +147,26 @@ function enClose() {
 function enSeatDenied() {
   var why = typeof CBBooksActing !== 'undefined' ? CBBooksActing.seatRefusal() : '';
   if (!why) return false;
-  EN.denied = true;
-  EN.deniedWhy = why;
+  ENTRY_SHEET.denied = true;
+  ENTRY_SHEET.deniedWhy = why;
   enPaint();
   return true;
 }
 /** a fresh sheet: nothing chosen, nothing saved, no refusal yet (the opener's preset gives the reference, the first values and what to do after) */
 function enReset(preset) {
-  EN.step = 1;
-  EN.ev = null;
-  EN.v = {};
-  EN.lines = [];
-  EN.pv = null;
-  EN.dateRef = null;
-  EN.saved = null; EN.err = null;
-  EN.denied = false; EN.deniedWhy = null;
-  EN.photo = null;
-  EN.ref = (preset && preset.ref) || bkRef();
-  EN.pre = (preset && preset.v) || null;
-  EN.after = enAfterOf(preset);
-  EN.items = [];
+  ENTRY_SHEET.step = 1;
+  ENTRY_SHEET.ev = null;
+  ENTRY_SHEET.v = {};
+  ENTRY_SHEET.lines = [];
+  ENTRY_SHEET.pv = null;
+  ENTRY_SHEET.dateRef = null;
+  ENTRY_SHEET.saved = null; ENTRY_SHEET.err = null;
+  ENTRY_SHEET.denied = false; ENTRY_SHEET.deniedWhy = null;
+  ENTRY_SHEET.photo = null;
+  ENTRY_SHEET.ref = (preset && preset.ref) || bkRef();
+  ENTRY_SHEET.pre = (preset && preset.v) || null;
+  ENTRY_SHEET.after = enAfterOf(preset);
+  ENTRY_SHEET.items = [];
 }
 /** show the entry sheet: the page stops scrolling behind it and the dialog opens (modal where the browser can) */
 function enShowDialog(node) {
@@ -192,9 +192,9 @@ async function enOpen(preset) {
       typeof booksDuesLoad === 'function' ? booksDuesLoad(false).catch(enDuesQuiet) : null
     ]);
     enReadDenial(reads[0]);
-    EN.picks = (reads[0] && reads[0].picks) || {};
-    EN.accounts = (reads[1] && reads[1].accounts) || [];
-    EN.events = enOfferedEvents(reads[0]);
+    ENTRY_SHEET.picks = (reads[0] && reads[0].picks) || {};
+    ENTRY_SHEET.accounts = (reads[1] && reads[1].accounts) || [];
+    ENTRY_SHEET.events = enOfferedEvents(reads[0]);
     if (enPresetKnown(preset)) {
       enPresetStart(preset.kind);
       return;
@@ -223,18 +223,18 @@ function enOfferedEvents(first) {
 }
 /** true when the opener named a kind of entry the server offers */
 function enPresetKnown(preset) {
-  return !!(preset && preset.kind && EN.events.some(function (e) { return e.id === preset.kind; }));
+  return !!(preset && preset.kind && ENTRY_SHEET.events.some(function (e) { return e.id === preset.kind; }));
 }
 /** the events read failed: a 403 says the seat may not post, anything else is said in words */
 function enOpenFailed(failure) {
-  if (failure && (failure.status === 403 || /not allowed|forbidden|403/i.test(String(failure.message)))) EN.denied = true;
-  else EN.err = bkWhy(failure, tx('Could not be read'));
+  if (failure && (failure.status === 403 || /not allowed|forbidden|403/i.test(String(failure.message)))) ENTRY_SHEET.denied = true;
+  else ENTRY_SHEET.err = bkWhy(failure, tx('Could not be read'));
 }
 /** W25: the server says on the FIRST read whether this seat may post (may.post, the same test POST /events gates on); an acting adviser posts through the actions door, so is not stopped here */
 function enReadDenial(first) {
   var post = first && first.may && first.may.post;
-  EN.deniedWhy = post && post.ok === false && !enActingAdviser() ? post.why || '' : null;
-  if (EN.deniedWhy !== null) EN.denied = true;
+  ENTRY_SHEET.deniedWhy = post && post.ok === false && !enActingAdviser() ? post.why || '' : null;
+  if (ENTRY_SHEET.deniedWhy !== null) ENTRY_SHEET.denied = true;
 }
 /** what the opener wants done after a save (R106: Payables rr again), or nothing */
 function enAfterOf(preset) {
@@ -246,7 +246,7 @@ function enPresetStart(kind) {
   var gapStep = enSteps().filter(function (step) {
     return step > 1 && step < 4 && !enStepReady(step);
   })[0];
-  EN.step = gapStep || 4;
+  ENTRY_SHEET.step = gapStep || 4;
   enPaint();
   if (!gapStep) enPreview();
 }
@@ -266,53 +266,53 @@ function enKind(f) {
 }
 /* ── paint ── */
 function enSteps() {
-  return EN.ev && enFields(2).length === 0 ? [1, 3, 4] : [1, 2, 3, 4];
+  return ENTRY_SHEET.ev && enFields(2).length === 0 ? [1, 3, 4] : [1, 2, 3, 4];
 }
 function enFields(step) {
-  if (!EN.ev) return [];
-  var fields = (EN.ev.fields || []).map(function (item) { return typeof item === 'string' ? { key: item, kind: item } : item; });
+  if (!ENTRY_SHEET.ev) return [];
+  var fields = (ENTRY_SHEET.ev.fields || []).map(function (item) { return typeof item === 'string' ? { key: item, kind: item } : item; });
   var stepOf = function (item) {
     return item.step ? Number(item.step) : EN_STEP2[enKind(item)] || (item.kind === 'pick' && item.pick !== 'mode') ? 2 : 3;
   };
-  return (EN.ev.kind === 'journal' && typeof CBJournalSheet !== 'undefined' && CBJournalSheet.page(fields, step, stepOf)) || fields.filter(function (item) { return stepOf(item) === step; });
+  return (ENTRY_SHEET.ev.kind === 'journal' && typeof CBJournalSheet !== 'undefined' && CBJournalSheet.page(fields, step, stepOf)) || fields.filter(function (item) { return stepOf(item) === step; });
 }
 function enStepWord(n) {
   return {
     1: 'What happened?',
-    2: EN.ev && EN.ev.kind === 'journal' ? 'Which lines?' : 'With whom / what?',
-    3: EN.ev && EN.ev.kind === 'journal' ? 'When, on what paper?' : 'How much, when, on what paper?',
+    2: ENTRY_SHEET.ev && ENTRY_SHEET.ev.kind === 'journal' ? 'Which lines?' : 'With whom / what?',
+    3: ENTRY_SHEET.ev && ENTRY_SHEET.ev.kind === 'journal' ? 'When, on what paper?' : 'How much, when, on what paper?',
     4: 'Check and save'
   }[n];
 }
 /** the sheet's title: Saved, the picked event's words, or New entry */
 function enPaintTitle() {
   var node = document.querySelector('#entrysheet [data-testid="en-title"]');
-  if (node) node.textContent = EN.saved ? tx('Saved') : EN.ev ? tx(EN.ev.label) : tx('New entry');
+  if (node) node.textContent = ENTRY_SHEET.saved ? tx('Saved') : ENTRY_SHEET.ev ? tx(ENTRY_SHEET.ev.label) + enForWords(ENTRY_SHEET.ev) : tx('New entry');
 }
 /** the step dots: one per step, lit up to the current one; none once saved or when this seat may not add entries */
 function enDotsHTML() {
-  if (EN.saved || EN.denied) return '';
+  if (ENTRY_SHEET.saved || ENTRY_SHEET.denied) return '';
   return enSteps()
     .map(function (item) {
-      return '<i class="' + (item <= EN.step ? 'on' : '') + '"></i>';
+      return '<i class="' + (item <= ENTRY_SHEET.step ? 'on' : '') + '"></i>';
     })
     .join('');
 }
 /** the body of the sheet when it is not a step: this seat may not add entries, the read failed (with Try again), or it is still reading; '' when it is a step */
 function enStateHTML() {
-  if (EN.denied) {
+  if (ENTRY_SHEET.denied) {
     return (
       '<div class="en-warn" data-testid="en-denied">' +
-      esc(EN.deniedWhy ? tx(EN.deniedWhy) : tx('Only the owner and co-assists the owner has allowed can add entries. You can read everything.')) + '</div>'
+      esc(ENTRY_SHEET.deniedWhy ? tx(ENTRY_SHEET.deniedWhy) : tx('Only the owner and co-assists the owner has allowed can add entries. You can read everything.')) + '</div>'
     );
   }
-  if (EN.err) {
+  if (ENTRY_SHEET.err) {
     return (
-      '<div class="en-bad" data-testid="en-err">' + esc(EN.err) +
+      '<div class="en-bad" data-testid="en-err">' + esc(ENTRY_SHEET.err) +
       '<button data-cbsid="CMP009" type="button" data-testid="en-retry" onclick="enOpen()">' + esc(tx('Try again')) + '</button></div>'
     );
   }
-  if (!EN.events) return '<div class="loadwrap"><span class="spin"></span> ' + esc(tx('Reading…')) + '</div>';
+  if (!ENTRY_SHEET.events) return '<div class="loadwrap"><span class="spin"></span> ' + esc(tx('Reading…')) + '</div>';
   return '';
 }
 /** paint the sheet for the current step: title, body, step dots and buttons */
@@ -326,34 +326,34 @@ function enPaint() {
   var state = enStateHTML();
   if (state) {
     body.innerHTML = state;
-    acts.innerHTML = EN.denied ? '<button data-cbsid="CMP005" class="en-btn" onclick="enClose()">' + esc(tx('Close')) + '</button>' : '';
+    acts.innerHTML = ENTRY_SHEET.denied ? '<button data-cbsid="CMP005" class="en-btn" onclick="enClose()">' + esc(tx('Close')) + '</button>' : '';
     return;
   }
-  if (EN.saved) return enPaintSaved(body, acts);
-  var heading = '<h3 data-testid="en-step-' + EN.step + '">' + esc(tx(enIsJournal() && EN.step === 3 ? 'Lines, date and paper' : enStepWord(EN.step))) + '</h3>';
-  if (EN.step === 1) {
+  if (ENTRY_SHEET.saved) return enPaintSaved(body, acts);
+  var heading = '<h3 data-testid="en-step-' + ENTRY_SHEET.step + '">' + esc(tx(enIsJournal() && ENTRY_SHEET.step === 3 ? 'Lines, date and paper' : enStepWord(ENTRY_SHEET.step))) + '</h3>';
+  if (ENTRY_SHEET.step === 1) {
     body.innerHTML = heading + enGridHTML();
     acts.innerHTML = '<button data-cbsid="CMP003" class="en-btn" onclick="enClose()">' + esc(tx('Cancel')) + '</button>';
     return;
   }
-  body.innerHTML = heading + (EN.step === 4 ? enPreviewHTML() : enFormHTML(EN.step));
+  body.innerHTML = heading + (ENTRY_SHEET.step === 4 ? enPreviewHTML() : enFormHTML(ENTRY_SHEET.step));
   enActs();
 }
 /** the button row: Back / Next, and Save only when enCanSave says the server allowed it (step 4) */
 function enActs() {
   var acts = document.getElementById('en_acts'),
-    last = EN.step === 4,
+    last = ENTRY_SHEET.step === 4,
     canSave = enCanSave();
   acts.innerHTML =
     ((typeof CBJournalSheet !== 'undefined' && CBJournalSheet.back()) || '<button data-cbsid="CMP006" data-cbmount="SCR022-U106" class="en-btn" data-testid="en-back" onclick="enBack()">‹ ' + esc(tx('Back')) + '</button>') + (last
       ? '<button data-cbsid="CMP001" class="en-btn pri" data-testid="en-save" id="en_save" onclick="enSave(this)"' + (canSave ? '' : ' disabled') + '>' + esc(tx(enActingAdviser() ? (CBBooksActing.posts() ? 'Post' : 'Prepare') : 'Save')) + '</button>'
-      : '<button data-cbsid="SCR022-B01" class="en-btn pri" data-testid="en-next" id="en_next" onclick="enNext()"' + (enStepReady(EN.step) ? '' : ' disabled') + '>' +
+      : '<button data-cbsid="SCR022-B01" class="en-btn pri" data-testid="en-next" id="en_next" onclick="enNext()"' + (enStepReady(ENTRY_SHEET.step) ? '' : ' disabled') + '>' +
         esc(tx('Next')) + ' ›</button>');
 }
 /* Save is on only when the SERVER said the journal balances and refused nothing — the page never works that out itself */
 function enCanSave() {
-  var pv = EN.pv;
-  return !!(pv && pv.balanced === true && !(pv.refusals || []).length && !EN.pvBusy && !EN.saving);
+  var pv = ENTRY_SHEET.pv;
+  return !!(pv && pv.balanced === true && !(pv.refusals || []).length && !ENTRY_SHEET.pvBusy && !ENTRY_SHEET.saving);
 }
 /** step 1: the events the server offers, grouped, as a grid of buttons */
 function enGridHTML() {
@@ -387,10 +387,10 @@ function enGridModel() {
     }
     by[group].push(entry);
   };
-  EN.events.forEach(function (item) {
+  ENTRY_SHEET.events.forEach(function (item) {
     addTo(item.group || '', item);
   });
-  if (!EN.events.some(function (e) { return e.kind === 'journal'; })) addTo('', enJournalEv());
+  if (!ENTRY_SHEET.events.some(function (e) { return e.kind === 'journal'; })) addTo('', enJournalEv());
   var last = null;
   groups.forEach(function (item) {
     by[item] = by[item].filter(function (e) {
@@ -419,44 +419,44 @@ function enJournalEv() {
 }
 /** choose an event (or the free journal) and start its first step */
 function enPick(id) {
-  var event = EN.events.filter(function (e) {
+  var event = ENTRY_SHEET.events.filter(function (e) {
     return e.id === id;
   })[0];
   if (!event && id === 'journal') event = enJournalEv();
   if (!event) return;
-  EN.ev = event;
-  EN.v = Object.assign({ date: bkToday() }, EN.pre || {});
-  EN.pv = null;
-  EN.dateRef = null;
-  EN.photo = null;
+  ENTRY_SHEET.ev = event;
+  ENTRY_SHEET.v = Object.assign({ date: bkToday() }, ENTRY_SHEET.pre || {});
+  ENTRY_SHEET.pv = null;
+  ENTRY_SHEET.dateRef = null;
+  ENTRY_SHEET.photo = null;
   if (event.kind === 'journal')
-    EN.lines = [
+    ENTRY_SHEET.lines = [
       { code: '', side: 'dr', amt: '' },
       { code: '', side: 'cr', amt: '' }
     ];
   /* R106: an event with item lines (a debit note) starts with one empty line */
-  EN.items = (event.fields || []).some(function (field) {
+  ENTRY_SHEET.items = (event.fields || []).some(function (field) {
     return field && field.kind === 'lines' && event.kind !== 'journal';
   })
     ? [enItemNew()]
     : [];
-  EN.step = enSteps()[1];
+  ENTRY_SHEET.step = enSteps()[1];
   enPaint();
 }
 function enBack() {
   var o = enSteps(),
-    i = o.indexOf(EN.step);
-  EN.step = i > 0 ? o[i - 1] : 1;
-  EN.pv = null;
+    i = o.indexOf(ENTRY_SHEET.step);
+  ENTRY_SHEET.step = i > 0 ? o[i - 1] : 1;
+  ENTRY_SHEET.pv = null;
   enPaint();
 }
 function enNext() {
   var o = enSteps(),
-    i = o.indexOf(EN.step);
-  if (!enStepReady(EN.step) || i < 0) return;
-  EN.step = o[i + 1];
+    i = o.indexOf(ENTRY_SHEET.step);
+  if (!enStepReady(ENTRY_SHEET.step) || i < 0) return;
+  ENTRY_SHEET.step = o[i + 1];
   enPaint();
-  if (EN.step === 4) enPreview();
+  if (ENTRY_SHEET.step === 4) enPreview();
 }
 /* ── the fields ── */
 /** the choices of one field as [{ v, l }]: the server's own list, its named pick, or the parties; [] for a field that is typed */
@@ -477,7 +477,7 @@ function enOptions(field) {
   return field.kind === 'party' ? enPartyOptions(field.side) : [];
 }
 /** the choices the server sent for a named pick, each by its role (else its code) */
-const enServerPicks = (pick) => ((EN.picks || {})[pick] || []).map((item) => ({ v: item.role || item.code, l: item.name }));
+const enServerPicks = (pick) => ((ENTRY_SHEET.picks || {})[pick] || []).map((item) => ({ v: item.role || item.code, l: item.name }));
 /** the parties of one side (both when none is asked): the one /dues read the whole page shares (cap-books.js booksDuesLoad → BK.dues, party_id → party) */
 function enPartyOptions(side) {
   return Object.values(BK.dues || {})
@@ -490,14 +490,14 @@ function enPartyOptions(side) {
 }
 /** a ledger the shop added itself (the chart carries no role on it) — the server still refuses one outside Loans and advances, in words */
 function enShopLedger(code) {
-  var a = (EN.accounts || []).filter(function (x) {
+  var a = (ENTRY_SHEET.accounts || []).filter(function (x) {
     return String(x.code) === String(code);
   })[0];
   return !!a && !a.role;
 }
 /** a ledger-account select built from the books accounts, banded and optionally limited to one group; testid (optional) is drawn on the select itself */
 function enLedgerSelect(id, selectedCode, onch, onlyGroup, testid) {
-  var bands = bkLtModel(EN.accounts || []),
+  var bands = bkLtModel(ENTRY_SHEET.accounts || []),
     optionsHtml = '<option value="">' + esc(tx('Choose…')) + '</option>';
   bands.forEach(function (item) {
     var list = item.groups.filter(function (entry) {
@@ -518,7 +518,7 @@ function enLedgerSelect(id, selectedCode, onch, onlyGroup, testid) {
 }
 /** the shop's OWN cash and bank ledgers (the ones money moves between): [{ v, l }], v the ledger's payment mode when it has one, else its code (the server's contra takes either) */
 function enOwnOptions() {
-  var all = (EN.accounts || []).filter(function (a) {
+  var all = (ENTRY_SHEET.accounts || []).filter(function (a) {
       return !a.is_group && a.active !== false;
     }),
     homes = {};
@@ -540,7 +540,7 @@ var EN_DOOR = {
 };
 /** the group the shop's staff ledgers go under: the one the pack files advances in (Loans and advances) */
 function enStaffParent() {
-  var group = (EN.accounts || []).filter(function (a) {
+  var group = (ENTRY_SHEET.accounts || []).filter(function (a) {
     return a.is_group && /advances/.test(a.tally_group || '');
   })[0];
   return group ? group.code : undefined;
@@ -548,57 +548,57 @@ function enStaffParent() {
 /** Move money: "Taken from" / "Put into" name the business's own accounts, with the one inline door to add a savings account (the same POST /accounts the chart uses) */
 function enOwnField(k, lab, tid, v, on, select) {
   var door = EN_DOOR[k] || EN_DOOR.other,
-    opened = EN.addOwn === k,
+    opened = ENTRY_SHEET.addOwn === k,
     box = k !== 'ledger' && typeof bankNewOn === 'function' && typeof bankNewDoor === 'function' && bankNewOn() ? bankNewDoor(k) /* "Add a bank account": the one window of the Bank page, when that part is on */ : opened
-      ? '<span class="en-addown" data-testid="en-addown"><input data-cbsid="SCR022-I09" data-testid="en-addown-name" id="en_addown_name" maxlength="60" placeholder="' + esc(tx(door.hint)) + '" value="' + esc(EN.addOwnName || '') + '" oninput="EN.addOwnName=this.value"> <button data-cbsid="CMP007" type="button" class="en-btn pri" data-testid="en-addown-go" onclick="enOwnAdd(this.dataset.k)" data-k="' + esc(k) + '">' + esc(tx('Add account')) + '</button> <button data-cbsid="CMP003" type="button" class="en-btn" onclick="EN.addOwn=null;enPaint()">' + esc(tx('Cancel')) + '</button></span>' + (EN.addOwnErr ? '<span class="en-bad" role="alert">' + esc(EN.addOwnErr) + '</span>' : '')
-      : '<button data-cbsid="CMP007" type="button" class="en-btn" data-testid="en-addown-open" data-k="' + esc(k) + '" onclick="EN.addOwn=this.dataset.k;EN.addOwnErr=&quot;&quot;;enPaint()">+ ' + esc(tx(door.open)) + '</button>';
+      ? '<span class="en-addown" data-testid="en-addown"><input data-cbsid="SCR022-I09" data-testid="en-addown-name" id="en_addown_name" maxlength="60" placeholder="' + esc(tx(door.hint)) + '" value="' + esc(ENTRY_SHEET.addOwnName || '') + '" oninput="ENTRY_SHEET.addOwnName=this.value"> <button data-cbsid="CMP007" type="button" class="en-btn pri" data-testid="en-addown-go" onclick="enOwnAdd(this.dataset.k)" data-k="' + esc(k) + '">' + esc(tx('Add account')) + '</button> <button data-cbsid="CMP003" type="button" class="en-btn" onclick="ENTRY_SHEET.addOwn=null;enPaint()">' + esc(tx('Cancel')) + '</button></span>' + (ENTRY_SHEET.addOwnErr ? '<span class="en-bad" role="alert">' + esc(ENTRY_SHEET.addOwnErr) + '</span>' : '')
+      : '<button data-cbsid="CMP007" type="button" class="en-btn" data-testid="en-addown-open" data-k="' + esc(k) + '" onclick="ENTRY_SHEET.addOwn=this.dataset.k;ENTRY_SHEET.addOwnErr=&quot;&quot;;enPaint()">+ ' + esc(tx(door.open)) + '</button>';
   return '<label class="en-f"><span>' + esc(lab) + '</span>' + (select || enSelect(tid, enOwnOptions(), v, on)) + '</label>' + box;
 }
 /** add the account under the shop's bank group, read the accounts again, and put it in the field that asked */
 async function enOwnAdd(k) {
-  var name = String(EN.addOwnName || '').trim(),
+  var name = String(ENTRY_SHEET.addOwnName || '').trim(),
     parent = enOwnParent(k);
   if (!name) {
-    EN.addOwnErr = tx('Type a name');
+    ENTRY_SHEET.addOwnErr = tx('Type a name');
     return enPaint();
   }
   try {
     var made = await api('booksAccountAdd', { body: { name: name, parent_code: parent } });
     var again = await api('booksAccounts');
-    EN.accounts = (again && again.accounts) || EN.accounts;
-    EN.v[k] = String((made && made.account && made.account.code) || '');
-    EN.pv = null;
-    EN.addOwn = null;
-    EN.addOwnName = '';
-    EN.addOwnErr = '';
+    ENTRY_SHEET.accounts = (again && again.accounts) || ENTRY_SHEET.accounts;
+    ENTRY_SHEET.v[k] = String((made && made.account && made.account.code) || '');
+    ENTRY_SHEET.pv = null;
+    ENTRY_SHEET.addOwn = null;
+    ENTRY_SHEET.addOwnName = '';
+    ENTRY_SHEET.addOwnErr = '';
   } catch (e) {
-    EN.addOwnErr = bkWhy(e, tx('Could not add it'));
+    ENTRY_SHEET.addOwnErr = bkWhy(e, tx('Could not add it'));
   }
   enPaint();
 }
 /** the group a new own account goes under: the staff advances group for a staff ledger, else the shop's bank group */
 function enOwnParent(k) {
-  var main = (EN.accounts || []).filter(function (a) {
+  var main = (ENTRY_SHEET.accounts || []).filter(function (a) {
     return a.role === 'bank';
   })[0];
   return k === 'ledger' ? enStaffParent() : main ? main.parent_code : undefined;
 }
 /** F-10: the supplier's open bills — the ONE read the pay popup uses (booksPayPreview's proposal), kept per supplier */
 async function enBillsLoad(partyId) {
-  if (!partyId || (EN.bills || {})[partyId]) return enPaint();
-  EN.bills = EN.bills || {};
+  if (!partyId || (ENTRY_SHEET.bills || {})[partyId]) return enPaint();
+  ENTRY_SHEET.bills = ENTRY_SHEET.bills || {};
   try {
     var reply = await api('booksPayPreview', { body: { party_id: partyId, direction: 'out', amount_minor: 1, currency: bkCur(), allocate: 'none' } });
-    EN.bills[partyId] = (reply && reply.proposal) || [];
+    ENTRY_SHEET.bills[partyId] = (reply && reply.proposal) || [];
   } catch (e) {
     bkFailedRead('entry bills', e, tx("Could not read this supplier's open bills."), {});
-    EN.bills[partyId] = [];
+    ENTRY_SHEET.bills[partyId] = [];
   }
   enPaint();
 }
 /** F-10: "Which bill" as that supplier's open bills (number, open amount); null while none are known, so the free text stays as the way in */
 function enBillOptions(partyId) {
-  var rows = ((EN.bills || {})[partyId] || []).filter(function (x) {
+  var rows = ((ENTRY_SHEET.bills || {})[partyId] || []).filter(function (x) {
     return x.against_ref;
   });
   if (!rows.length) return null;
@@ -617,7 +617,7 @@ function enPickHTML(f, lab, tid, v, on) {
   };
   if (f.kind === 'pick' && f.pick === 'ledger') return enOwnField(f.key, lab, tid, v, on, enLedgerSelect(tid, v, on, 'Stock & advances', tid));
   if (f.kind === 'pick') return label(enSelect(tid, enOptions(f), v, on));
-  var bills = f.key === 'against_ref' && f.kind === 'text' && enBillOptions(EN.v.supplier);
+  var bills = f.key === 'against_ref' && f.kind === 'text' && enBillOptions(ENTRY_SHEET.v.supplier);
   if (bills) return label(enSelect(tid, bills, v, on));
   return f.kind === 'ledger' ? label(enLedgerSelect(tid, v, on, undefined, tid)) : '';
 }
@@ -631,7 +631,7 @@ function enFieldHTML(field) { /* unsaved-popup-in: public/app/cap-entry.js::enSh
     return '<label class="en-f"><span>' + esc(label) + '</span>' + inner + '</label>';
   };
   var on = "enSet('" + escJs(key) + "',this.value)";
-  if (EN.ev && EN.ev.kind === 'contra' && (key === 'from' || key === 'to')) return enOwnField(key, label, testId, value, on);
+  if (ENTRY_SHEET.ev && ENTRY_SHEET.ev.kind === 'contra' && (key === 'from' || key === 'to')) return enOwnField(key, label, testId, value, on);
   var picked = enPickHTML(field, label, testId, value, on);
   if (picked) return picked;
   return enFieldChoiceHTML(field, testId, value, on, wrap) || enFieldOtherHTML(field, testId, value, on, wrap);
@@ -654,7 +654,7 @@ function enFieldChoiceHTML(field, tid, value, on, wrap) {
   if (field.kind === 'bank') return enBankFieldHTML(field, tid, value, on);
   if (field.kind === 'party' || field.kind === 'asset_class' || field.kind === 'loan' || field.kind === 'choice') return enChoiceFieldHTML(field, tid, value, on, wrap);
   if (field.kind === 'amount') return wrap(bkMoneyInput({ id: tid, text: value == null ? '' : String(value), on: on, extra: 'onchange="enCheckDate()"' }));
-  if (field.kind === 'date') return wrap(enDateInputHTML(tid, value)) + '<div id="en_dateref">' + enRefusalHTML(EN.dateRef) + '</div>';
+  if (field.kind === 'date') return wrap(enDateInputHTML(tid, value)) + '<div id="en_dateref">' + enRefusalHTML(ENTRY_SHEET.dateRef) + '</div>';
   if (field.kind === 'paid_by') return enPaidByField(field, tid, value, wrap);
   return '';
 }
@@ -668,7 +668,7 @@ function enFieldOtherHTML(field, testid, value, on, wrap) {
   if (field.kind === 'photo') {
     return (
       wrap('<input data-cbsid="SCR022-I05" data-testid="' + testid + '" type="file" accept="image/*,application/pdf" onchange="enPhoto(this)">') +
-      (EN.photo ? '<div class="en-why" data-testid="en-photo-name">📎 ' + esc(EN.photo.name) + '</div>' : '')
+      (ENTRY_SHEET.photo ? '<div class="en-why" data-testid="en-photo-name">📎 ' + esc(ENTRY_SHEET.photo.name) + '</div>' : '')
     );
   }
   if (field.kind === 'lines') return enLinesField();
@@ -697,14 +697,14 @@ function enFormHTML(step) {
   return (around ? around(fields) : fields) || '<div class="en-why">' + esc(tx('Nothing to ask here')) + '</div>';
 }
 function enSet(k, v) {
-  EN.v[k] = v;
-  EN.pv = null;
+  ENTRY_SHEET.v[k] = v;
+  ENTRY_SHEET.pv = null;
   if (k === 'supplier') {
-    EN.v.against_ref = '';
+    ENTRY_SHEET.v.against_ref = '';
     enBillsLoad(v);
   }
   var node = document.getElementById('en_next');
-  if (node) node.disabled = !enStepReady(EN.step);
+  if (node) node.disabled = !enStepReady(ENTRY_SHEET.step);
 }
 function enPaintKeep() {
   enPaint();
@@ -719,22 +719,22 @@ function enFieldOptional(item) {
 }
 /** true when one field of the step has what it needs (a date not refused, lines complete, an amount typed, paid-by with its cheque number…) */
 function enFieldReady(item) {
-  if (item.kind === 'date') return !!EN.v.date && !(EN.dateRef && EN.dateRef.length);
+  if (item.kind === 'date') return !!ENTRY_SHEET.v.date && !(ENTRY_SHEET.dateRef && ENTRY_SHEET.dateRef.length);
   if (enFieldOptional(item)) return !(item.kind === 'doc_no' && item.required);
   if (item.kind === 'lines') return enLinesReady();
   return enFieldValueReady(item);
 }
 /** an amount is typed, paid-by is picked (with its cheque number for a cheque), or any other value is not blank */
 function enFieldValueReady(item) {
-  if (item.kind === 'amount') return String(EN.v[item.key] || '').trim() !== '';
-  if (item.kind === 'paid_by') return !!EN.v.paid_by && (EN.v.paid_by !== 'cheque' || !!EN.v.cheque_no);
-  return String(EN.v[item.key] == null ? '' : EN.v[item.key]).trim() !== '';
+  if (item.kind === 'amount') return String(ENTRY_SHEET.v[item.key] || '').trim() !== '';
+  if (item.kind === 'paid_by') return !!ENTRY_SHEET.v.paid_by && (ENTRY_SHEET.v.paid_by !== 'cheque' || !!ENTRY_SHEET.v.cheque_no);
+  return String(ENTRY_SHEET.v[item.key] == null ? '' : ENTRY_SHEET.v[item.key]).trim() !== '';
 }
-/** read the chosen paper photo into EN.photo (or clear it) */
+/** read the chosen paper photo into ENTRY_SHEET.photo (or clear it) */
 function enPhoto(input) {
   var file = input.files && input.files[0];
   if (!file) {
-    EN.photo = null;
+    ENTRY_SHEET.photo = null;
     return;
   }
   if (file.size > 6 * 1024 * 1024) {
@@ -744,7 +744,7 @@ function enPhoto(input) {
   }
   var reader = new FileReader();
   reader.onload = function () {
-    EN.photo = { name: file.name, type: file.type, data: String(reader.result) };
+    ENTRY_SHEET.photo = { name: file.name, type: file.type, data: String(reader.result) };
     enPaint();
   };
   reader.readAsDataURL(file);
@@ -752,7 +752,7 @@ function enPhoto(input) {
 /* ── R106: the ITEM lines of a non-journal event (a debit note: what differs, how many, the rate difference per unit, its tax %) — typed as data, taxed and
    composed by the server (books-manual debit_note → taxedInvoice); the page adds nothing up ── */
 function enIsJournal() {
-  return !!(EN.ev && EN.ev.kind === 'journal');
+  return !!(ENTRY_SHEET.ev && ENTRY_SHEET.ev.kind === 'journal');
 }
 /** the lines field as this event lays it out: a journal's ledger lines, else item lines */
 function enLinesField() {
@@ -760,10 +760,10 @@ function enLinesField() {
 }
 /** the lines are complete: a journal's two or more ledger lines with amounts; an item list with every line named, counted and rated */
 function enLinesReady() {
-  if (!enIsJournal()) return EN.items.length >= 1 && EN.items.every(enItemFilled);
+  if (!enIsJournal()) return ENTRY_SHEET.items.length >= 1 && ENTRY_SHEET.items.every(enItemFilled);
   return (
-    EN.lines.length >= 2 &&
-    EN.lines.every(function (entry) {
+    ENTRY_SHEET.lines.length >= 2 &&
+    ENTRY_SHEET.lines.every(function (entry) {
       return entry.code && String(entry.amt).trim() !== '';
     })
   );
@@ -778,13 +778,13 @@ function enItemFilled(item) {
 /** the item lines as a form: one row per line (item · qty · rate difference · tax %), Remove on each, Add a line below */
 function enItemLinesHTML() { /* unsaved-popup-in: public/app/cap-entry.js::enShowDialog (these lines sit in the entry sheet, a native dialog[data-pop] whose Esc, X, Back and reload ask through sheet-dialog.js) */
   var cell = function (index, key, kind) {
-    return '<input data-cbsid="SCR022-I07" data-testid="en-item-' + key + '-' + index + '" ' + kind + ' placeholder="' + esc(tx(EN_ITEM[key])) + '" value="' + esc(String(EN.items[index][key] == null ? '' : EN.items[index][key])) + '" oninput="enItem(' + index + ",'" + key + '\',this.value)">';
+    return '<input data-cbsid="SCR022-I07" data-testid="en-item-' + key + '-' + index + '" ' + kind + ' placeholder="' + esc(tx(EN_ITEM[key])) + '" value="' + esc(String(ENTRY_SHEET.items[index][key] == null ? '' : ENTRY_SHEET.items[index][key])) + '" oninput="enItem(' + index + ",'" + key + '\',this.value)">';
   };
   return (
     '<div class="en-sec">' +
     esc(tx('What differs')) +
     '</div>' +
-    EN.items
+    ENTRY_SHEET.items
       .map(function (item, index) {
         return (
           '<div class="en-ln en-item" data-testid="en-item-' + index + '">' +
@@ -792,7 +792,7 @@ function enItemLinesHTML() { /* unsaved-popup-in: public/app/cap-entry.js::enSho
           cell(index, 'qty', 'type="text" inputmode="decimal" autocomplete="off"') +
           cell(index, 'unit_price', 'type="text" inputmode="decimal" autocomplete="off"') +
           cell(index, 'gst_rate', 'type="text" inputmode="decimal" autocomplete="off"') +
-          '<button data-cbsid="CMP008" type="button" class="en-btn" style="padding:0" aria-label="' + esc(tx('Remove')) + '" data-testid="en-item-del-' + index + '" onclick="enItemDel(' + index + ')"' + (EN.items.length <= 1 ? ' disabled' : '') + '>✕</button></div>'
+          '<button data-cbsid="CMP008" type="button" class="en-btn" style="padding:0" aria-label="' + esc(tx('Remove')) + '" data-testid="en-item-del-' + index + '" onclick="enItemDel(' + index + ')"' + (ENTRY_SHEET.items.length <= 1 ? ' disabled' : '') + '>✕</button></div>'
         );
       })
       .join('') +
@@ -802,22 +802,22 @@ function enItemLinesHTML() { /* unsaved-popup-in: public/app/cap-entry.js::enSho
   );
 }
 function enItem(index, key, value) {
-  EN.items[index][key] = value;
-  EN.pv = null;
+  ENTRY_SHEET.items[index][key] = value;
+  ENTRY_SHEET.pv = null;
   var node = document.getElementById('en_next');
-  if (node) node.disabled = !enStepReady(EN.step);
+  if (node) node.disabled = !enStepReady(ENTRY_SHEET.step);
 }
 function enItemAdd() {
-  EN.items.push(enItemNew());
+  ENTRY_SHEET.items.push(enItemNew());
   enPaint();
 }
 function enItemDel(index) {
-  if (EN.items.length > 1) EN.items.splice(index, 1);
+  if (ENTRY_SHEET.items.length > 1) ENTRY_SHEET.items.splice(index, 1);
   enPaint();
 }
 /** the item lines as the server takes them (books-manual debit_note: name · qty · unit_price · gst_rate, the chit line's own shape) */
 function enItemsBody() {
-  return EN.items.map(function (item) {
+  return ENTRY_SHEET.items.map(function (item) {
     return { name: String(item.name || '').trim(), qty: Number(item.qty), unit_price: Number(item.unit_price), gst_rate: String(item.gst_rate).trim() === '' ? 0 : Number(item.gst_rate) };
   });
 }
@@ -856,7 +856,7 @@ function enBalanceHTML(preview) {
 }
 /** step 4: the server's journal preview, its voucher, balanced or not, and its warnings */
 function enPreviewHTML() {
-  var preview = EN.pv;
+  var preview = ENTRY_SHEET.pv;
   if (!preview) return '<div class="loadwrap"><span class="spin"></span> ' + esc(tx('Checking…')) + '</div>';
   var currency = preview.currency,
     voucher = preview.voucher || {};
@@ -884,28 +884,28 @@ function enPreviewHTML() {
 }
 /* ── save: one tap, one record ── */
 async function enSave(btn) {
-  if (!enCanSave() || !EN.ev) return;
+  if (!enCanSave() || !ENTRY_SHEET.ev) return;
   await bkOnce('entry-save', btn, async function () {
     /* R106: a money promise asks first, INSIDE the busy guard (a second press while the question is open is dropped — the R102b lesson) */
-    var question = enAskWords() || (enActingAdviser() && CBBooksActing.posts() ? CBBooksActing.postAsk(EN.pv) : null);
+    var question = enAskWords() || (enActingAdviser() && CBBooksActing.posts() ? CBBooksActing.postAsk(ENTRY_SHEET.pv) : null);
     if (question && typeof CBAction !== 'undefined' && (await CBAction.ask(question)) !== true) return;
     await enSaveWrite();
   });
 }
 /** the one write: POST /events with the sheet's client_ref; then the Saved screen, the Day book and the opener are told — a refusal shows under the preview */
 async function enSaveWrite() {
-  EN.saving = true;
+  ENTRY_SHEET.saving = true;
   var body = enBody(), paper = enIsJournal() && typeof CBJournalMore !== 'undefined' ? CBJournalMore.taken() : null;
-  if (EN.photo) body.attachment = EN.photo;
+  if (ENTRY_SHEET.photo) body.attachment = ENTRY_SHEET.photo;
   try {
     var reply = enActingAdviser() ? await CBBooksActing.prepareJournal(api, tx, body, bkToday().slice(0, 7)) : await api('booksEventPost', { body: body });
-    EN.saved = reply || {}; EN.saving = false; EN.ref = null;
+    ENTRY_SHEET.saved = reply || {}; ENTRY_SHEET.saving = false; ENTRY_SHEET.ref = null;
     enSavedFollowUp();
-    if (paper) CBJournalMore.send(paper, EN.saved.entry_id);
+    if (paper) CBJournalMore.send(paper, ENTRY_SHEET.saved.entry_id);
     enPaint();
   } catch (e) {
-    EN.saving = false;
-    EN.pv = Object.assign({}, EN.pv, {
+    ENTRY_SHEET.saving = false;
+    ENTRY_SHEET.pv = Object.assign({}, ENTRY_SHEET.pv, {
       refusals: [{ code: 'SAVE', message: bkWhy(e, tx('Could not save this entry')), fix: { label: tx('Try again'), retry: true } }]
     });
     enPaint2();
@@ -917,6 +917,7 @@ function enSavedHeld(saved) {
   if (typeof bkHealthLoad === 'function') bkHealthLoad().catch(function (failure) { if (typeof cbQuiet === 'function') cbQuiet('entry held: the to-do count was not refreshed', failure); });
 }
 /** this sheet is open on a page acting for a store as the adviser: Save PREPARES, or POSTS under the grant's adviser_posts (CBBooksActing is loaded only by the pages that act) */
+function enForWords(ev) { return ev.kind === 'journal' && typeof CBBooksActing !== 'undefined' && CBBooksActing.isFirm() ? ' · ' + CBBooksActing.booksName() : ''; } /* a firm writing in a client's books is told whose (books-acting's booksName) */
 function enJournalWords() { return typeof CBBooksActing !== 'undefined' ? CBBooksActing.journalWords() : 'Write a journal'; }
 function enActingAdviser() { return typeof CBBooksActing !== 'undefined' && CBBooksActing.isAdviser(); }
 /** after a save: the to-do count is read again (a failure is logged) and an open Day book is read again */
@@ -928,7 +929,7 @@ function enSavedRefresh() {
 function enSavedTell(saved) {
   try {
     if (typeof BK !== 'undefined' && BK.onEntrySaved) BK.onEntrySaved(saved);
-    if (EN.after) EN.after(saved);
+    if (ENTRY_SHEET.after) ENTRY_SHEET.after(saved);
     enSavedRefresh();
   } catch (e) {
     if (typeof cblog === 'function') cblog('error', 'entry saved, a painter failed: ' + ((e && e.message) || e));
@@ -936,7 +937,7 @@ function enSavedTell(saved) {
 }
 /** SHOPBK-B: the screen after a Bookkeeper's Save while the owner OKs entries first: said plainly, with what was sent and its amount (the server's, in its currency); no entry number, because there is none yet */
 function enPaintHeld(body, acts) {
-  var saved = EN.saved;
+  var saved = ENTRY_SHEET.saved;
   body.innerHTML =
     '<h3 data-testid="en-held"><span class="en-ok">✓</span> ' + esc(tx('Sent to the owner for OK')) + '</h3>' +
     (saved.total_minor != null ? '<div data-testid="en-held-total" class="en-chip">' + esc(bkMoney(saved.total_minor, saved.currency)) + '</div>' : '') +
@@ -945,9 +946,9 @@ function enPaintHeld(body, acts) {
 }
 /** the "Saved" screen after a successful save, with its entry number and the next actions */
 function enPaintSaved(body, acts) {
-  if (EN.saved.held) return enPaintHeld(body, acts);
-  if (EN.saved.prepared) return CBBooksActing.paintPrepared(body, acts, EN.saved, tx, esc);
-  var saved = EN.saved,
+  if (ENTRY_SHEET.saved.held) return enPaintHeld(body, acts);
+  if (ENTRY_SHEET.saved.prepared) return CBBooksActing.paintPrepared(body, acts, ENTRY_SHEET.saved, tx, esc);
+  var saved = ENTRY_SHEET.saved,
     no = saved.entry_no || saved.no || '';
   body.innerHTML =
     '<h3 data-testid="en-saved"><span class="en-ok">✓</span> ' +
@@ -1005,10 +1006,10 @@ function enReversed(id, reply, why, fromSheet, done) {
 /** the reversal sent with the reason the person typed (once per press: bkOnce) */
 function enReverseSend(id, reason, fromSheet, done) {
   bkOnce('rev-' + id, null, async function () {
-    EN.rev[id] = EN.rev[id] || bkRef();
+    ENTRY_SHEET.rev[id] = ENTRY_SHEET.rev[id] || bkRef();
     try {
-      var reply = await api('booksReverse', { params: { id: id }, body: { client_ref: EN.rev[id], reason: reason } });
-      delete EN.rev[id];
+      var reply = await api('booksReverse', { params: { id: id }, body: { client_ref: ENTRY_SHEET.rev[id], reason: reason } });
+      delete ENTRY_SHEET.rev[id];
       if (enReverseHeld(reply, fromSheet)) return;
       enReversed(id, reply, reason, fromSheet, done);
     } catch (failure) {
