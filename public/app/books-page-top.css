@@ -115,3 +115,7 @@ body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4p
   /* chart words are never under 12 px on a phone */
   #bk_body svg text:is([style*="10px"], [style*="11px"]) { font-size: 12px !important }
 }
+/* W2-50: with a way back on the line, Back keeps its gap from the title and the line takes a second row rather than run off the right edge */
+.titlebar:has(.lgd-head) [data-cbway]:not([hidden]) { margin-inline-end: 12px }
+.titlebar:has(.lgd-head):has([data-cbway]:not([hidden])):not(#_) { flex-wrap: wrap }
+.titlebar:has([data-cbway]:not([hidden])) .title-more:has(> .lgd-head):not(#_) { min-width: min-content }
