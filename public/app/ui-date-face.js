@@ -118,7 +118,7 @@
   /** the box's clicks and keys, the typed-text reader and the picker's change all go through the one held day */
   function wireFace(face) {
     var box = face.box, picker = face.picker;
-    box.addEventListener('click', function () { openPicker(face); });
+    box.addEventListener('click', function () { box.select(); openPicker(face); }); /* the old day stands chosen: what is typed next replaces it, never stands behind it (the owner, 1 Jan 2027) */
     box.addEventListener('keydown', function (event) { if (event.key === 'ArrowDown' || event.key === 'F4') { event.preventDefault(); openPicker(face); } });
     box.addEventListener('input', function (event) { readTyped(face, event); }, true);
     box.addEventListener('change', function (event) { readTyped(face, event); }, true);
