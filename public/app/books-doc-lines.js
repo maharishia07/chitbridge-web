@@ -31,7 +31,7 @@ var CBDocLines = (function () {
       '<div>' + ui.field({ mount: 'ACC002-U26', key: 'l' + index, kind: 'number', id: id('amount', index), testid: index ? 'doc-amount-' + index : 'doc-amount', label: 'Price', density: 'compact', value: pick('amount', '') }) + '</div>' +
       '<div>' + taxed + '</div>' +
       '<output class="bd-sum" id="' + id('sum', index) + '" data-testid="doc-sum-' + index + '"></output>' +
-      (held.count > 1 ? ui.action({ mount: 'ACC002-U20', name: 'close', key: 'l' + index, testid: 'doc-line-del-' + index, onPress: function () { remove(index); } }) : '<span></span>') +
+      (held.count > 1 ? ui.action('close', { mount: 'ACC002-U20', key: 'l' + index, testid: 'doc-line-del-' + index, onPress: function () { remove(index); } }) : '<span></span>') +
       '</div>';
   }
   /** every line, in the order typed */
@@ -46,7 +46,7 @@ var CBDocLines = (function () {
     held.start = start;
     return '<div class="bd-lines" data-testid="doc-lines"><div class="bd-line bd-heads" aria-hidden="true"><span>' + esc(tx('Item')) + '</span><span>' + esc(tx('Qty')) + '</span><span>' + esc(tx('Price')) +
       '</span><span>' + esc(held.taxes.length ? held.taxWords : '') + '</span><span class="bd-sum">' + esc(tx('Amount')) + '</span><span></span></div><div id="bd_rows">' + rowsHTML(held, start) + '</div>' +
-      ui.action({ mount: 'ACC002-U19', name: 'command', label: 'Add a line', verb: 'ADD', effect: 'none', testid: 'doc-line-add', onPress: addLine }) + '</div>';
+      ui.action('command', { mount: 'ACC002-U19', label: 'Add a line', verb: 'ADD', effect: 'none', testid: 'doc-line-add', onPress: addLine }) + '</div>';
   }
   /** what is typed in the rows now, kept over a repaint */
   function typed(held, value) {
@@ -140,7 +140,7 @@ var CBDocLines = (function () {
   function failed(failure) {
     var at = box();
     sayWaiting(bkWhy(failure, tx('Could not check this entry')));
-    if (at) at.innerHTML += ui.action({ mount: 'ACC002-U29', name: 'reload', testid: 'doc-retry', onPress: changed });
+    if (at) at.innerHTML += ui.action('reload', { mount: 'ACC002-U29', testid: 'doc-retry', onPress: changed });
   }
   /** what is painted is the answer for `body` */
   function keep(reply, body) {

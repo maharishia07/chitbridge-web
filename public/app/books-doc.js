@@ -157,7 +157,7 @@ var CBBooksDoc = (function () {
   function partyHTML(kind, info) {
     var people = peopleOf(info.side, held.party, held.everyone);
     return '<div>' + select('ACC002-U05', 'bd_party', info.party, held.chosenId, partyChoices(info, people)) +
-      ui.action({ mount: 'ACC002-U18', name: 'command', label: '+ ' + tx(info.add), verb: 'ADD', effect: 'none', testid: 'doc-new-party', onPress: function () { addPartyHere(kind, info); } }) + '</div>';
+      ui.action('command', { mount: 'ACC002-U18', label: '+ ' + tx(info.add), verb: 'ADD', effect: 'none', testid: 'doc-new-party', onPress: function () { addPartyHere(kind, info); } }) + '</div>';
   }
   /** the four (or two) values side by side: who, the number, the day, when it is due */
   function headHTML(kind, info) {
@@ -320,7 +320,7 @@ var CBBooksDoc = (function () {
     var kind = held.kind;
     /* a supplier's bill asks in the entry sheet's own words (enDoubledQuestion): one question, both doors */
     var question = kind === 'supplier_bill' && typeof enDoubledQuestion === 'function' ? enDoubledQuestion(said) : { title: tx('This seems duplicated.'), yes: tx('It is another one, save it'), danger: false };
-    question.body = esc(said) + '<div style="margin-top:10px">' + ui.action({ mount: 'ACC002-U31', name: 'command', label: 'Open the first one', verb: 'OPEN', effect: 'none', testid: 'doc-dup-open', onPress: function () { openFirst(kind); } }) + '</div>';
+    question.body = esc(said) + '<div style="margin-top:10px">' + ui.action('command', { mount: 'ACC002-U31', label: 'Open the first one', verb: 'OPEN', effect: 'none', testid: 'doc-dup-open', onPress: function () { openFirst(kind); } }) + '</div>';
     return (await CBAction.ask(question)) === true;
   }
   /** the server's check of exactly what Save will send; a refusal in it is thrown like the write's own, so one place says it */

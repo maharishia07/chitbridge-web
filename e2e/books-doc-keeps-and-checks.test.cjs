@@ -49,7 +49,7 @@ function page(over) {
     ui: {
       select: (o) => { world.selects = world.selects || {}; world.selects[o.id] = o.options; return '<select id="' + o.id + '" data-v="' + (o.value === undefined ? '' : o.value) + '">'; },
       field: drawn,
-      action: (o) => { if (o.testid) world.presses[o.testid] = o.onPress; return ''; },
+      action: (name, o) => { assert.strictEqual(typeof name, 'string', 'ui.action(name, options)'); if (o.testid) world.presses[o.testid] = o.onPress; return ''; },
       dialog: (o) => { world.dialogs.push(o); world.boxes = {}; make(o.body + '<div id="bd_form"></div>'); const rows = /<div id="bd_rows">/.test(o.body); if (rows) { world.boxes.bd_rows = box('bd_rows', ''); make(''); } }
     },
     document: { readyState: 'complete', addEventListener: () => {}, getElementById: (id) => world.boxes[id] || null, querySelector: () => null }
@@ -89,7 +89,7 @@ async function filled(world, kind) {
   /* the tax choices name the rate alone */
   let world = page();
   await world.CBBooksDoc.open('sale_invoice', 'receivables');
-  assert.deepStrictEqual(world.selects.bd_tax.map((item) => item.label), ['No GST', '5%', '18%']);
+  assert.deepStrictEqual(world.selects.bd_tax.map((item) => item.label), ['No GST', '5% GST', '18% GST']);
   console.log('ok  a tax choice names the rate alone');
 
   /* 1: a picked tax stays over Add a line, Remove, the supplier's number and + New supplier */
