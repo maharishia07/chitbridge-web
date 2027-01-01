@@ -80,34 +80,27 @@ const walk = async (w) => {
     return { ok: true, saw: 'the code step' };
   });
   await rule13('R5', 'the code step');
-  await w.step('R4', 'New shop -> the Country first, from the server list (the suggested one is picked, the user changes it) -> User ID + e-mail -> Create -> one register call carrying the country; the code step with the gov panel; Verify greyed until "These are right" is ticked', async () => {
+  await w.step('R4', 'New shop -> the Country first, from the server list (the suggested one is picked, the user changes it) -> User ID + e-mail -> Create -> one register call carrying the country; the set-up step with the gov panel; Finish can be pressed unticked: it says to accept the terms, no register/finish call, no shop', async () => {
     await page.fill('[data-testid="reg-otp"]', '123456'); await page.click('[data-testid="reg-submit"]');
     await page.waitForSelector('[data-testid="reg-agree"]', { timeout: 15000 });
     const reg = wrote(/POST \/api\/entities\/register /), gov = await page.locator('[data-testid="reg-gov"]').count();
-    const greyed = await page.locator('[data-testid="reg-submit"]').isDisabled();
-    return { ok: /^[A-Z]{2}$/.test(preselected) /* SET-REG-27: the suggested country, a real signal, is picked */ && reg.length === 1 && /"context"/.test(reg[0]) && /"country":"AU"/.test(reg[0]) && gov === 1 && greyed, saw: 'preselected "' + preselected + '" · ' + reg.length + ' register' + (reg[0] ? ' ' + (reg[0].match(/"country":"[A-Z]+"/) || ['no country'])[0] : '') + ' · gov panel ' + gov + ' · Verify greyed ' + greyed };
+    const pressable = await page.locator('[data-testid="reg-submit"]').isEnabled();
+    await page.click('[data-testid="reg-submit"]'); await page.waitForTimeout(600); /* long enough for a wrongly sent call to arrive */
+    const said = await txt('[data-testid="reg-screen"] .cbf-e'), made = wrote(/POST \/api\/entities\/register\/finish/).length, early = await page.evaluate(() => localStorage.getItem('cb_sess'));
+    return { ok: /^[A-Z]{2}$/.test(preselected) /* SET-REG-27: the suggested country, a real signal, is picked */ && reg.length === 1 && /"context"/.test(reg[0]) && /"country":"AU"/.test(reg[0]) && gov === 1 && pressable && /accept the terms/i.test(said) && made === 0 && !early, saw: 'preselected "' + preselected + '" · ' + reg.length + ' register' + (reg[0] ? ' ' + (reg[0].match(/"country":"[A-Z]+"/) || ['no country'])[0] : '') + ' · gov panel ' + gov + ' · pressable ' + pressable + ' · "' + said + '" · finish calls ' + made + ' · session ' + (early ? 'yes' : 'none') };
   });
   /* the gov panel and the agreement are on the set-up step now: measured there too, before it is used */
   await rule13('R5b', 'the set-up step');
-  await w.step('R5c', 'Finish without the tick -> said at the tick, and no shop is made (no register/finish call)', async () => {
-    await page.click('[data-testid="reg-submit"]');
-    const said = await txt('[data-testid="reg-screen"] .cbf-e'), made = wrote(/POST \/api\/entities\/register\/finish/).length;
-    return { ok: /accept the terms/i.test(said) && made === 0, saw: '"' + said + '" · finish calls ' + made };
-  });
-  await w.step('R5d', 'tick + Finish -> ONE register/finish call carrying agreed_at and the country picked', async () => {
+  await w.step('R6', 'tick + Finish -> one verify call, agreed_at on the register/finish call (not on verify) -> HOME, signed in as the new shop (never app.html)', async () => {
     await page.check('[data-testid="reg-agree"]'); await page.click('[data-testid="reg-submit"]');
-    await page.waitForSelector('[data-testid="reg-second-later"]', { timeout: 8000 });
-    const made = wrote(/POST \/api\/entities\/register\/finish/);
-    return { ok: made.length === 1 && /"agreed_at"/.test(made[0]) && /"country":"AU"/.test(made[0]), saw: made.length + ' finish' + (made[0] ? ' · ' + (made[0].match(/"agreed_at":"[^"]{10}/) || ['no agreed_at'])[0] : '') };
-  });
-  await w.step('R6', 'tick "These are right" + the code -> Verify -> one verify call carrying agreed_at -> HOME, signed in as the new shop (never app.html)', async () => {
     await page.waitForSelector('[data-testid="reg-second-later"]',{timeout:8000}); await page.click('[data-testid="reg-second-later"]'); await page.click('[data-testid="reg-lock-skip"]', { timeout: 8000 }).catch(() => {}); /* OWNER-LOCK: the optional lock PIN step, skipped */ /* C10: every new owner is stopped for a second contact before Home; Not now goes on */
     await page.waitForURL((u) => new URL(u).pathname === '/', { timeout: 20000 });
     await page.waitForSelector('[data-testid="cbavatar"]', { timeout: 20000 });
     const v = wrote(/POST \/api\/entities\/verify/), sess = await page.evaluate(() => JSON.parse(localStorage.getItem('cb_sess') || 'null'));
+    const made = wrote(/POST \/api\/entities\/register\/finish/);
     const visited = S.calls.concat([page.url()]).some((c) => /app\.html/.test(c));
-    return { ok: v.length === 1 && /"agreed_at"/.test(v[0]) && sess && sess.token && sess.role === 'entity' && !visited,
-      saw: v.length + ' verify · now at ' + page.url().replace(base, '') + ' · cb_sess ' + (sess ? sess.role + ' ' + sess.name : 'none') };
+    return { ok: v.length === 1 && !/"agreed_at"/.test(v[0]) && made.length === 1 && /"agreed_at"/.test(made[0]) && /"country":"AU"/.test(made[0]) && sess && sess.token && sess.role === 'entity' && !visited,
+      saw: v.length + ' verify · ' + made.length + ' finish' + (made[0] && /"agreed_at"/.test(made[0]) ? ' with agreed_at' : ' without agreed_at') + ' · now at ' + page.url().replace(base, '') + ' · cb_sess ' + (sess ? sess.role + ' ' + sess.name : 'none') };
   });
   await signedOut();
   await page.goto(base + '/settings.html#/new'); await page.waitForSelector('[data-testid="reg-name"]', { timeout: 20000 });

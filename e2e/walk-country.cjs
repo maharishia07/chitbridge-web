@@ -6,7 +6,7 @@
  * and an Australian one (Australia/Sydney — AU1, engines v1.36.0: Australia HAS its pack, so it opens books with AUD and a July year).
  *   C1  register -> verify -> lands on Country setup, prefilled India - INR - April from the time zone, each with its source
  *   C2  Change -> the country picker opens; Done closes it
- *   C3  Continue -> ONE PUT with { country, currency, fy_start_month, tax, source } -> the app opens
+ *   C3  Continue -> ONE PUT with { country, currency, fy_start_month, tax, source } -> Settings > Your business opens
  *   C4  a Japanese browser -> the step says the sentence (no books for Japan yet - selling and the rail still work)
  *   C5  CB Accounts for that shop -> the same sentence on the card, with the Country setup button, not the quiet "not switched on"
  *   C6  an Indian shop whose server says the setup is still to do -> CB Accounts says "Country setup first"
@@ -15,7 +15,7 @@
  *   C8  CS2: the picker offers EXACTLY the server's registered packs (IN - AU - AE), whatever the browser's locale (CL1's finding)
  *   C9  CS2: an Indian shop NOT yet constituted corrects the country to Australia -> AUD, July and the zone ask are painted from the pack
  *       (the Indian browser's zone is not one of Australia's, so the picker is open with nothing preselected); pick Perth -> ONE PUT
- *       { AU, AUD, 7, timezone: Australia/Perth } -> the server's `rederived` -> the app opens
+ *       { AU, AUD, 7, timezone: Australia/Perth } -> the server's `rederived` -> Settings > Your business opens
  *   C10 CS2: a CONSTITUTED shop (it has products) -> Country and Money are greyed with the reason, no Change; the rule says "never change"
  *   C11 CS2: ... and a PUT the server refuses (409 COUNTRY_CHANGE_IS_NEW_ENTITY) -> its sentence is painted in the form, the step stays
  *   ── CL3: "Where ChitBridge is for <country>" on the step (the same CBCountryReady rows the Country lab paints, in the step's own gov-panel rows) ──
@@ -108,9 +108,9 @@ W.run('country', async (w) => {
     const noChange = !(await page.$('[data-testid="cs-change-country"]'));
     return { ok: open && noChange, saw: 'picker ' + (open ? 'inline' : 'MISSING') + ', edit icon ' + (noChange ? 'absent' : 'SHOWN') };
   });
-  await w.step('C3', 'Continue -> ONE PUT { country, currency, fy_start_month, tax, source } -> the app opens', async () => {
+  await w.step('C3', 'Continue -> ONE PUT { country, currency, fy_start_month, tax, source } -> Settings > Your business opens', async () => {
     await page.click('[data-testid="cs-save"]');
-    await page.waitForFunction(() => /#\/app/.test(location.hash), null, { timeout: 8000 });
+    await page.waitForFunction(() => /settings\.html#\/shop$/.test(location.pathname + location.hash), null, { timeout: 8000 });
     const p = sent.put || {};
     const ok = p.country === 'IN' && p.currency === 'INR' && p.fy_start_month === 4 && p.tax && p.tax.registered === false && p.source && typeof p.source.country === 'string';
     return { ok, saw: 'sent ' + JSON.stringify({ country: p.country, currency: p.currency, fy: p.fy_start_month, tax: p.tax && p.tax.registered, src: p.source && p.source.country }) + ' · hash ' + (await page.evaluate(() => location.hash)) };
@@ -162,7 +162,7 @@ W.run('country', async (w) => {
     const picked = await p3.$eval('[data-testid="cs-timezone"]', (el) => el.value);
     const nOpts = await p3.$$eval('[data-testid="cs-timezone"] option', (os) => os.length);
     await p3.click('[data-testid="cs-save"]');
-    await p3.waitForFunction(() => /#\/app/.test(location.hash), null, { timeout: 8000 });
+    await p3.waitForFunction(() => /settings\.html#\/shop$/.test(location.pathname + location.hash), null, { timeout: 8000 });
     const p = sent3.put || {};
     const ok = /Australia/.test(c) && /AUD/.test(cur) && /July/.test(fy) && noSentence && askable && /Sydney/.test(tz) && picked === 'Australia/Sydney' && nOpts === AU_ZONES.length
       && p.country === 'AU' && p.currency === 'AUD' && p.fy_start_month === 7 && p.timezone === 'Australia/Sydney';
@@ -215,7 +215,7 @@ W.run('country', async (w) => {
     const ok = codes.length === want.length && want.every((c) => codes.includes(c));
     return { ok, saw: 'offered ' + codes.join(', ') + ' · served ' + want.join(', ') };
   });
-  await w.step('C9', 'Not yet constituted: correct India -> Australia -> AUD, July and the zone ask painted from the pack (nothing preselected: this browser sits in Asia/Kolkata); pick Perth -> ONE PUT { AU, AUD, 7, Australia/Perth } -> rederived -> the app opens', async () => {
+  await w.step('C9', 'Not yet constituted: correct India -> Australia -> AUD, July and the zone ask painted from the pack (nothing preselected: this browser sits in Asia/Kolkata); pick Perth -> ONE PUT { AU, AUD, 7, Australia/Perth } -> rederived -> Settings > Your business opens', async () => {
     await p4.selectOption('[data-testid="cs-country"]', 'AU');
     await p4.waitForSelector('[data-testid="cs-timezone"]', { timeout: 5000 });
     const cur = await text(p4, '[data-testid="cs-val-currency"]'), fy = await text(p4, '[data-testid="cs-val-fy"]'), tz = await text(p4, '[data-testid="cs-val-timezone"]');
@@ -225,7 +225,7 @@ W.run('country', async (w) => {
     await p4.selectOption('[data-testid="cs-timezone"]', 'Australia/Perth');
     const tz2 = await text(p4, '[data-testid="cs-val-timezone"]');
     await p4.click('[data-testid="cs-save"]');
-    await p4.waitForFunction(() => /#\/app/.test(location.hash), null, { timeout: 8000 });
+    await p4.waitForFunction(() => /settings\.html#\/shop$/.test(location.pathname + location.hash), null, { timeout: 8000 });
     const p = sent4.put || {};
     const ok = /AUD/.test(cur) && /July/.test(fy) && /Pick the time zone/.test(tz) && preselected === '' && /Australia pack/.test(curSrc) && /Australia pack/.test(fySrc) && /Perth/.test(tz2)
       && p.country === 'AU' && p.currency === 'AUD' && p.fy_start_month === 7 && p.timezone === 'Australia/Perth';
