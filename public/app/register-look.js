@@ -4,6 +4,7 @@
  * RISK      plain
  * OWNS      the left side (headline · three lines · one picture of a made-up shop's bank page) · the step marks · the page without the app's top bar while there is no account
  * CALLED BY public/app/register-form.js renderRegister — loaded with it by settings.html; app/register-look.css paints it
+ * FLOW      renderRegister ──▶ step marks (regStepMarks) ──▶ no account yet: the door (left side, form on the right); signed in: the marks alone
  * CARD      28-platform-and-operations/register-form
  *
  * A signed-in owner who opens "New shop" keeps the app's own frame: only the step marks are added there.

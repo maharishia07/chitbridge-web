@@ -59,6 +59,10 @@ async function regFetchChoices() {
     });
   return answer;
 }
+/** a kept pick (reload) stays. SET-REG-27 (guess first): a REAL signal (the installation's country, or the browser's the server serves) is picked, not just named; none → "Pick one" */
+function regKeptOrFirst(kept) {
+  return kept && regPackOf(kept) ? kept : regFirstCountry();
+}
 /** fetch the server's choices (setups and countries) BEFORE the form asks anything; no list = a sentence and a retry, never an empty or guessed one (fail loud) */
 async function regLoadChoices(form) {
   if (form.spin || form.loading) return;
@@ -70,8 +74,7 @@ async function regLoadChoices(form) {
     /* GOV-SPIN: the installation's country and the packs a registrant may choose; the installation's and the browser's are only a suggestion */
     if (window.CBShopTime) CBShopTime.usePacks(answer.countries); /* engines v1.114.0: the regions are taught from the list the page fetched, BEFORE anything reads CBLocale.REGIONS or CBGov */
     form.spin = { installation: answer.installation || null, allowed: answer.allowed_countries || null, countries: answer.countries };
-    /* a kept pick (reload) stays. SET-REG-27 (guess first): a REAL signal (the installation's country, or the browser's the server serves) is picked, not just named; none → "Pick one" */
-    if (!(form.country && regPackOf(form.country))) form.country = regFirstCountry();
+    form.country = regKeptOrFirst(form.country);
     form.choicesErr = '';
   } catch (e) {
     cblog('warn', 'register: the country list was not loaded — ' + (e && e.message));

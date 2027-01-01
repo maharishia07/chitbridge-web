@@ -25,10 +25,12 @@ function regSaveDraft(state) {
 function regKeepDraft(text) {
   if (typeof cbStoreWrite === 'function') cbStoreWrite(REG_DRAFT, text, { session: true });
 }
+/** what this tab kept, or null */
 function regLoadDraft() {
   var held = typeof cbStoreRead === 'function' ? cbStoreRead(REG_DRAFT, null, { session: true, json: true }) : null;
   return held && typeof held === 'object' ? held : null;
 }
+/** the shop is finished, or New shop is opened: nothing is kept */
 function regClearDraft() {
   regKeepDraft(null);
 }
@@ -52,6 +54,7 @@ function regFaultLine(state, id) {
   var words = (state.faults || {})[id];
   return words ? '<div class="cbf-e" id="' + id + '-e" data-testid="' + id + '-error"><span aria-hidden="true">⚠ </span>' + esc(words) + '</div>' : '';
 }
+/** the step's refusal in words, announced */
 function regErrLine(state) {
   return state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '';
 }
@@ -67,7 +70,8 @@ function regCodeLinks() {
     '<a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" class="reg-link" onkeydown="if(event.key===\'Enter\')regBack()">' + esc(tx('Change the e-mail')) + '</a></div>';
 }
 
-/** step 2: only the code, send it again, change the e-mail. One sentence for every address, known or not. */
+/** step 2: only the code, send it again, change the e-mail. One sentence for every address, known or not.
+ * unsaved-exempt: only the mailed code is typed here and a new one can be sent; the step's details are kept by this tab's draft */
 function regCodeStep(state) {
   var said = tx('If {e} can receive mail, a code is on its way.').replace('{e}', state.email);
   return '<p class="reg-said" role="status" data-testid="reg-code-said">' + esc(said) + '</p>' +
@@ -143,6 +147,7 @@ function regTakeTicket(state, reply) {
   state.shop = reply.business_name || state.shop;
   state.name = reply.user_id || state.name;
 }
+/** step 3's missing details, each under its field */
 function regSetupFaults(state) {
   var faults = {};
   var userId = String(state.name || '').trim().toLowerCase();
