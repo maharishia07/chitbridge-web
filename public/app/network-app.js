@@ -590,21 +590,21 @@
         key: 'nw-check',
         failed: T("Couldn't check the design"),
         out: 'nw_dout',
-        outcome: function (v) {
+        outcome: function (check) {
           var out = $('nw_dout');
-          out.setAttribute('data-tone', v.ok ? 'ok' : 'error');
-          out.textContent = v.says || '';
-          var b = (v.breaks || [])
+          out.setAttribute('data-tone', check.ok ? 'ok' : 'error');
+          out.textContent = check.says || '';
+          var breakRows = (check.breaks || [])
             .map(function (x) {
               return '<li data-testid="nw-break"><b>' + esc(x.name) + '</b> — ' + esc(x.reason) + '</li>';
             })
             .join('');
-          var n = (v.notes || [])
+          var noteRows = (check.notes || [])
             .map(function (x) {
               return '<li>' + esc(x) + '</li>';
             })
             .join('');
-          if (b || n) out.insertAdjacentHTML('afterend', '<ul class="nw-breaks" data-testid="nw-breaks">' + b + n + '</ul>');
+          if (breakRows || noteRows) out.insertAdjacentHTML('afterend', '<ul class="nw-breaks" data-testid="nw-breaks">' + breakRows + noteRows + '</ul>');
         }
       }
     );

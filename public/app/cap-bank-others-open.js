@@ -58,13 +58,13 @@ function bankOthersFiles() {
 /** one file's lines, by the one reader; null when it cannot be read */
 async function bankOthersRead(file) {
   const held = BANK_PAGE.acct + '|' + file.id; /* a kept file's text never changes: read once, paired afresh */
-  const got = (lines) => ({ id: file.id, lines, quiet: file.open_lines === 0 }); /* quiet: kept as having nothing to answer, so no line of the page's words lists it */
-  if (BANK_OTHERS.lines[held]) return got(BANK_OTHERS.lines[held]);
+  const asFile = (lines) => ({ id: file.id, lines, quiet: file.open_lines === 0 }); /* quiet: kept as having nothing to answer, so no line of the page's words lists it */
+  if (BANK_OTHERS.lines[held]) return asFile(BANK_OTHERS.lines[held]);
   try {
     const res = await bkstFetchFile(file.id, 'read');
     if (!res.ok) return null;
     const read = CBBankPreviewCheck.parse(CBBankRecon, await res.text(), { format: 'auto', preset: blPresetFor(BANK_PAGE, BKST.data, BANK_PAGE.acct), mapping: blMappingFor(BANK_PAGE, BKST.data, BANK_PAGE.acct), country: bkbCountry() });
-    return read && read.ok ? got((BANK_OTHERS.lines[held] = read.lines)) : null;
+    return read && read.ok ? asFile((BANK_OTHERS.lines[held] = read.lines)) : null;
   } catch (failure) {
     bkQuiet('bank-others', failure);
     return null;
@@ -99,9 +99,9 @@ async function bankOthersLoad(key, files) {
   for (const file of files) read.push(await bankOthersRead(file));
   const books = await bankOthersBooks(files, key), posted = await bankOthersPosted(files, key);
   if (BANK_OTHERS.key !== key) return; /* another statement is on the page by now */
-  const got = read.filter(Boolean);
-  got.forEach((file) => { file.pairing = bkshPairing(file.lines, posted); });
-  Object.assign(BANK_OTHERS, { files: got, books: books || [], posted: posted || [], complete: read.every(Boolean) && !!books && !!posted, done: true, said: BANK_OTHERS.said || (posted ? '' : tx('The lines already posted could not be read, so the other statements are not listed. Open the Bank page again.')) });
+  const readable = read.filter(Boolean);
+  readable.forEach((file) => { file.pairing = bkshPairing(file.lines, posted); });
+  Object.assign(BANK_OTHERS, { files: readable, books: books || [], posted: posted || [], complete: read.every(Boolean) && !!books && !!posted, done: true, said: BANK_OTHERS.said || (posted ? '' : tx('The lines already posted could not be read, so the other statements are not listed. Open the Bank page again.')) });
   bankBrs();
   bankPaint();
   if (typeof bnoAgain === 'function') bnoAgain(); /* the one-screen page is told too: after a post this read lands after its last paint */
