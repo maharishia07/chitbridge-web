@@ -18,6 +18,7 @@ const walk = async (w) => {
   await ctx.route('**/api/**', async (route) => {
     const request = route.request(), url = new URL(request.url()), headers = Object.assign({}, request.headers());
     delete headers.origin; delete headers.referer; delete headers.host;
+    if (/event-stream/.test(headers.accept || '') || /\/stream$|\/events$/.test(url.pathname)) return route.abort(); /* a live feed never ends: this walk does not need it */
     await route.fulfill({ response: await route.fetch({ url: API + url.pathname + url.search, headers }) });
   });
   const id = (testid) => '[data-testid="' + testid + '"]';
