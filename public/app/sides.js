@@ -136,6 +136,35 @@
     if (reply && reply.roles && root.CBRoles) root.CBRoles.adopt(reply.roles);
     return reply;
   }
+  /** the impact box under "Leans on us", with the businesses it counts behind See who */
+  function impactHtml(im, whoShown) {
+    if (!im) return '';
+    var who =
+      (im.who || [])
+        .map(function (item) {
+          return '<li>' + esc(item.name) + '<span class="r">' + esc(item.role) + '</span></li>';
+        })
+        .join('') || '<li>' + esc(W.nobody) + '</li>';
+    return (
+      '<div class="cbsd-imp" data-testid="sides-impact"><div class="k">' +
+      esc(im.k) +
+      '</div><div class="n">' +
+      esc(im.n) +
+      '</div><div class="m" data-testid="sides-impact-m">' +
+      esc(im.m) +
+      '</div>' +
+      '<button data-cbsid="SCR044-B02" type="button" data-act="who" aria-expanded="' +
+      whoShown +
+      '" data-testid="sides-who-btn">' +
+      esc(whoShown ? W.hide : W.who) +
+      '</button>' +
+      '<ul class="cbsd-who" data-testid="sides-who"' +
+      (whoShown ? '' : ' hidden') +
+      '>' +
+      who +
+      '</ul></div>'
+    );
+  }
   /** draws the two panels into the shell's slots, wires their buttons, reads the server once */
   function mount(slots, o) {
     o = o || {};
@@ -199,35 +228,6 @@
         '</div>'
       );
     }
-    /** the impact box under "Leans on us", with the businesses it counts behind See who */
-    function impactHtml(im) {
-      if (!im) return '';
-      var who =
-        (im.who || [])
-          .map(function (item) {
-            return '<li>' + esc(item.name) + '<span class="r">' + esc(item.role) + '</span></li>';
-          })
-          .join('') || '<li>' + esc(W.nobody) + '</li>';
-      return (
-        '<div class="cbsd-imp" data-testid="sides-impact"><div class="k">' +
-        esc(im.k) +
-        '</div><div class="n">' +
-        esc(im.n) +
-        '</div><div class="m" data-testid="sides-impact-m">' +
-        esc(im.m) +
-        '</div>' +
-        '<button data-cbsid="SCR044-B02" type="button" data-act="who" aria-expanded="' +
-        S.who +
-        '" data-testid="sides-who-btn">' +
-        esc(S.who ? W.hide : W.who) +
-        '</button>' +
-        '<ul class="cbsd-who" data-testid="sides-who"' +
-        (S.who ? '' : ' hidden') +
-        '>' +
-        who +
-        '</ul></div>'
-      );
-    }
     /** one whole panel: its head with the count, then its groups, or the one row that says a read failed */
     function panel(side) {
       var left = side === 'L',
@@ -255,7 +255,7 @@
                     .join('')
                 );
               })
-              .join('') + (left ? '' : impactHtml(S.data.impact));
+              .join('') + (left ? '' : impactHtml(S.data.impact, S.who));
       return (
         '<div class="cbsd-hd"><span class="cbsd-arr" aria-hidden="true">' +
         (left ? '→' : '←') +
