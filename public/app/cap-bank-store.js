@@ -73,13 +73,13 @@ async function bankStoreReadLog(view) {
 const BANK_STORE_MARKS = 5000; /* the api's own marks ceiling (lib/bank-rec-log MAX_LOG) */
 /** the marks of the picked account: the shared record when it answers, else this device's own copy (and the line says which) */
 async function bankStoreLoad(view) {
-  bankStoreState = Object.assign(bankStoreState, { view: view, acct: view.acct, statements: [], posted: [], exceptions: [], caveat: null, say: '', blind: false, chain: Promise.resolve() });
+  bankStoreState = Object.assign(bankStoreState, { view: view, acct: view.acct, statements: [], posted: [], postedUnknown: true, exceptions: [], caveat: null, say: '', blind: false, chain: Promise.resolve() });
   try {
     const log = (await bankStoreReadLog(bankStoreState.view)) || {};
     bankStoreState.mode = 'server';
     bankStoreState.statements = log.statements || [];
     bankStoreState.posted = log.posted || []; /* api #1350: the bank-line entries posted, who and when (the statement check reads them) */
-    bankStoreState.exceptions = log.exceptions || [];
+    bankStoreState.exceptions = log.exceptions || []; bankStoreState.postedUnknown = false; /* until here no line is known to be unposted: nothing of another statement is judged */
     bankStoreState.caveat = log.suspense_caveat || null; bankStoreState.notTransfer = typeof CBBankTransfersPair !== 'undefined' ? CBBankTransfersPair.kept(log.marks) : []; /* api: what sat in Suspense (2900) from this account at the newest sign-off's end, read from the ledger */
     const state = bankStoreReplay(log.marks);
     bkbSave('marks:' + bankStoreState.view.acct, state);

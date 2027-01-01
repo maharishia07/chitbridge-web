@@ -256,6 +256,7 @@ function bnoPostedWords(entry, code) {
 }
 /** the lines of the file as the page's own rows, or null while the file is being read */
 function bnoRows(at) {
+  if (bankPageNow().fileId && bankPageNow().fileId !== BANK_ONE.chosen.id) return null; /* the statement before the chosen one is still held: its lines are not the chosen one's */
   if (String(bankPageNow().acct) !== at.code || !bkshNow().ctl || bkshNow().key !== bkshKey() || !(bankPageNow().rows || []).length) return null;
   return bkbLineRows();
 }

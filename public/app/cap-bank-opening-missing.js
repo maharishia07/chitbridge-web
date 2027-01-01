@@ -29,6 +29,12 @@ function bankOpeningOnlyOpen(difference, stated, books) {
   const counts = bankLineCounts();
   return !!difference && stated != null && books != null && Number(stated) !== Number(books) && !bankStoreOpenLines() && !bankStoreLinesUnread() && !counts.toAdd && !counts.waiting;
 }
+/** every other statement is truly read and none holds an open line up to this statement's last day; only then may what is left be laid on the opening */
+function bankOpeningOthersSettled() {
+  if (typeof bankOthers !== 'function') return true;
+  const others = bankOthers();
+  return others.complete && !bankOthersSides(BANK_PAGE.ledger, [], others, String(BANK_PAGE.to || '9999-12-31')).unmatched_stmt.length;
+}
 /** an opening is saved and the statement opens elsewhere */
 function bankOpeningSetWords(stated, books) {
   const said = { s: bkbFig(stated, undefined), b: bkbFig(books, undefined) };
@@ -49,7 +55,7 @@ function bankOpeningMissingWords(difference) {
   const stated = bankStatedOpening().minor, books = bankBooksOpening();
   if (!bankOpeningOnlyOpen(difference, stated, books)) return '';
   const earlier = bankEarlierWords(); /* the month before is not in the books: that is what is missing, and recording this statement's opening would be wrong */
-  if (earlier || brApart(stated, books) !== Math.abs(difference)) return earlier;
+  if (earlier || brApart(stated, books) !== Math.abs(difference) || !bankOpeningOthersSettled()) return earlier;
   const saved = bankOpeningSaved();
   if (saved === undefined) return '';
   return saved ? bankOpeningSetWords(stated, books) : bankOpeningNoneWords(stated, books);

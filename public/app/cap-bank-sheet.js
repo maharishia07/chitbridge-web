@@ -118,11 +118,11 @@ function bkshPairOldRefs(engine, posted, refs, lines) {
  * B5: the pairing of a statement line with the entry it made, ONE TO ONE BY OCCURRENCE: the line's own client_ref (the engine's refsOf: bank:<fingerprint>-<n>) and the posted record (ref → entry_no).
  * Two equal lines on one day carry two refs, so after posting each is paired with its own entry (never by amount and date alone). Nothing is worked out here: the engine's match() reads both.
  */
-function bkshPairing(lines) {
+function bkshPairing(lines, more) {
   const engine = bkshEngine(),
     posted = {};
   if (!engine || !engine.project.refsOf || !lines || !lines.length) return { line_refs: undefined, posted: undefined };
-  (bankStoreState.posted || []).forEach((row) => {
+  (bankStoreState.posted || []).concat(more || []).forEach((row) => { /* more: the posted lines of the account's other statements' days (cap-bank-others-open.js); the page's own read holds its statement's days only */
     if (row.ref && row.entry_no && !(typeof bankEntryReversed === 'function' && bankEntryReversed(row.entry_no))) posted[row.ref] = row.entry_no; /* FINDINGS row 23: an entry the ledger shows reversed no longer makes its line "in the books" */
   });
   Object.keys(bkshBook().postedLocal || {}).forEach((ref) => {
