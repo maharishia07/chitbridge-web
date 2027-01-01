@@ -18,6 +18,7 @@ const path = require('path');
 const vm = require('vm');
 const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-doc.js'), 'utf8').split('\r\n').join('\n');
 const picker = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'state-pick.js'), 'utf8'); /* the one state list, loaded beside the form as books-start.js does */
+const lines = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-doc-lines.js'), 'utf8'); /* the form's lines, loaded beside it as books-start.js does */
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 
@@ -43,6 +44,7 @@ function page(replyOverride, crmParties) {
     ui: {
       select: (o) => '<select id="' + o.id + '" data-value="' + o.value + '">' + (o.options || []).map((item) => '<option value="' + item.value + '">' + item.label + '</option>').join('') + '</select>',
       field: (o) => '<input id="' + o.id + '" data-kind="' + o.kind + '"' + (o.value === true ? ' checked' : '') + '>',
+      action: (o) => '<button data-testid="' + (o.testid || o.name) + '"></button>',
       dialog: (o) => { dialogs.push(o); }
     },
     document: { getElementById: (id) => (id in values ? { value: values[id], checked: values[id] === true } : (id === 'bd_said' ? { set textContent(v) { said.push('said:' + v); } } : null)), querySelector: () => world.more },
@@ -51,6 +53,7 @@ function page(replyOverride, crmParties) {
   };
   vm.createContext(world);
   vm.runInContext(picker, world);
+  vm.runInContext(lines, world);
   vm.runInContext(source + '\nthis.CBBooksDoc = CBBooksDoc;', world);
   return world;
 }

@@ -1,21 +1,24 @@
-/* app/books-doc.js — ONE SIMPLE FORM FOR A SALES INVOICE OR A SUPPLIER BILL (W-17, the owner 5 Dec 2026: "too much on one screen -> popups; option choices behind a popup with a smart default inline").
- * OWNS      CBBooksDoc.open(kind, tab): one dialog with the party, the day, what for, the amount and the tax, each a value that shows its current answer; the rest behind "More"; ONE main action (Save invoice / Save bill)
- * CALLED BY app/books-start.js docOpenSheet (the New sales invoice / New bill doors on Receivables, Payables and Unpaid bills)
+/* app/books-doc.js — THE ONE FORM FOR A SALES INVOICE, A CUSTOMER CREDIT AND A SUPPLIER BILL (W-17; the owner 1 Jan 2027: one form from every door, the lines of the accepted drawing).
+ * OWNS      CBBooksDoc.open(kind, tab, party): one dialog with the party, the number, the dates, the lines (app/books-doc-lines.js) and the server's answer; the rest behind "More"; ONE main action; the words of each kind (KINDS)
+ * CALLED BY app/books-start.js docOpenSheet (the New sales invoice / New bill doors on Receivables, Payables, Collections and a customer's card) and, through routeEntry below, the + Entry tiles of the same three kinds
  * FLOW      open -> GET /api/books/events (the tax choices of the pack, the expense accounts) + the shop's whole party list (crmPartiesAll, ACC-493) + the dues -> ui.dialog -> Save -> POST /api/books/events { event: sale_invoice | supplier_bill, client_ref, lines[] } -> the list it was opened from reads again
  * CARD      14-accounting/ledger-accounts-day-book-entries-reverse
  * ID        ACC002
  * OWNER     cb-accounting
  * RISK      money
- * ⭐ THE PAGE HOLDS NO RULE AND ADDS NO MONEY: the typed amount is read to minor units by the one money reader (bkMoneyRead) and sent as the line's price, tax-inclusive; the tax, the journal and every refusal are the api's
+ * ⭐ THE PAGE HOLDS NO RULE AND ADDS NO MONEY: each typed price is read to minor units by the one money reader (bkMoneyRead); whether prices include the tax is ALWAYS sent, starting on "included"; the tax, the journal and every refusal are the api's
  *   (lib/books-manual-invoice.js through the one events door); a refusal is said in the server's own words under the button. A smart default sits inline: today's date, the party's own credit terms, the pack's one tax rate
  *   (a pack with several rates: the shop's own start, ACC-514), the shop's usual expense account. A customer on the rail is refused by the server (send the invoice instead).
  */
 'use strict';
 var CBBooksDoc = (function () {
+  /* the words of each kind, in ONE table: what every box and button of this form is called (a field with no word fails e2e/books-doc-every-door.test.cjs) */
   var KINDS = {
-    sale_invoice: { side: 'customer', title: 'New sales invoice', saveLabel: 'Save invoice', party: 'Customer' },
-    supplier_bill: { side: 'supplier', title: 'New bill', saveLabel: 'Save bill', party: 'Supplier' }
+    sale_invoice: { side: 'customer', title: 'New sales invoice', saveLabel: 'Save invoice', saved: 'Invoice saved.', party: 'Customer', add: 'New customer', date: 'Invoice date', number: 'Invoice number', item: 'Services', pick: 'Pick the customer first.' },
+    supplier_bill: { side: 'supplier', title: 'New bill', saveLabel: 'Save bill', saved: 'Bill saved.', party: 'Supplier', add: 'New supplier', date: 'Bill date', number: "Supplier's bill number", item: 'Supplies', pick: 'Pick the supplier first.', account: 'What the bill is for' },
+    sale_credit_note: { side: 'customer', title: 'Credit a customer', saveLabel: 'Save credit note', saved: 'Credit note saved.', party: 'Customer', add: 'New customer', date: 'Credit note date', against: 'Which invoice', amount: 'Amount credited, tax included', why: 'Why', pick: 'Pick the customer first.', credit: true }
   };
+  var INCLUDED = [{ value: 'true', label: 'Prices include the tax', words: true }, { value: 'false', label: 'Tax is added to the prices', words: true }];
   var DUE_CHOICES = [
     { value: 'terms', label: 'By their terms', words: true },
     { value: 'receipt', label: 'On receipt', words: true },
@@ -55,24 +58,30 @@ var CBBooksDoc = (function () {
     return !!(row && ((row.tax_ids || []).length || row.gstn));
   }
   var NO_CREDIT_WORDS = "No tax credit is claimed until the supplier's tax number is on file.";
-  /** the starting tax again after the supplier or the number changed, unless the person already chose one: the value and the one hint line */
+  /** the starting tax of a line for the party and number as they stand */
+  function startRate(kind) { return defaultRate(held.taxes, held.taxDefault, numberOnFile(kind, value('bd_party') || held.chosenId, value('bd_taxno'))); }
+  /** the starting tax again after the supplier or the number changed, on every line the person has not chosen for: the values and the one hint line */
   function restart(kind) {
-    var box = document.getElementById('bd_tax');
-    if (!box || box.getAttribute('data-picked') === '1' || !held.taxes.length) return;
+    if (!held.taxes.length) return;
     var on = numberOnFile(kind, value('bd_party'), value('bd_taxno'));
-    var start = defaultRate(held.taxes, held.taxDefault, on);
-    if (typeof ui.select.set === 'function') ui.select.set('bd_tax', start); else box.value = start;
+    var start = held.start.rate = defaultRate(held.taxes, held.taxDefault, on);
+    for (var index = 0; index < (held.count || 1); index++) {
+      var lineId = 'bd_tax' + (index ? '_' + index : '');
+      var box = document.getElementById(lineId);
+      if (!box || box.getAttribute('data-picked') === '1') continue;
+      if (typeof ui.select.set === 'function') ui.select.set(lineId, start); else box.value = start;
+    }
     var hint = document.getElementById('bd_taxhint');
     if (hint) hint.textContent = held.taxDefault && held.taxDefault.needsNumber && !on ? tx(NO_CREDIT_WORDS) : '';
   }
   /** after the dialog is drawn: a pick of the tax is the person's (kept), a new supplier or number moves the start */
   function watchStart(kind) {
-    var box = document.getElementById('bd_tax');
-    if (!box || kind !== 'supplier_bill') return;
-    box.addEventListener('change', function () { box.setAttribute('data-picked', '1'); });
+    var form = document.getElementById('bd_form');
+    if (form && form.addEventListener) form.addEventListener('change', function (event) { var at = event.target; if (at && /^bd_tax(_\d+)?$/.test(at.id || '')) at.setAttribute('data-picked', '1'); });
+    if (kind !== 'supplier_bill') return;
     ['bd_party', 'bd_taxno'].forEach(function (id) {
       var node = document.getElementById(id);
-      if (node) { node.addEventListener('change', function () { restart(kind); }); node.addEventListener('input', function () { restart(kind); }); }
+      if (node) { node.addEventListener('change', function () { restart(kind); CBDocLines.changed(); }); node.addEventListener('input', function () { restart(kind); }); }
     });
     restart(kind);
   }
@@ -125,13 +134,11 @@ var CBBooksDoc = (function () {
   function select(mount, id, label, value, options) {
     return ui.select({ mount: mount, id: id, label: label, value: value, options: options, testid: id });
   }
-  /** "More": the detail that opens on demand: what for, the due terms, the number, and a bill's supplier number */
+  /** "More": the detail that opens on demand: the note, and a bill's supplier number and the tax-invoice tick */
   function moreHTML(kind) {
     return (
       '<details data-testid="doc-more"><summary>' + esc(tx('More')) + '</summary>' +
-      ui.field({ mount: 'ACC002-U09', kind: 'text', id: 'bd_what', label: 'What for', value: tx(kind === 'sale_invoice' ? 'Services' : 'Supplies') }) +
-      select('ACC002-U10', 'bd_due', 'Due', 'terms', DUE_CHOICES) +
-      ui.field({ mount: 'ACC002-U11', kind: 'text', id: 'bd_no', label: kind === 'sale_invoice' ? 'Invoice number' : 'Bill number' }) +
+      ui.field({ mount: 'ACC002-U22', kind: 'text', id: 'bd_note', label: 'Note' }) +
       (kind === 'supplier_bill' ? ui.field({ mount: 'ACC002-U12', kind: 'text', id: 'bd_taxno', label: "Supplier's tax number" }) : '') +
       (kind === 'supplier_bill' ? ui.field({ mount: 'ACC002-U16', kind: 'checkbox', id: 'bd_held', label: 'I hold their tax invoice', value: false }) : '') +
       '</details>'
@@ -142,20 +149,30 @@ var CBBooksDoc = (function () {
     var add = { value: NEW_PARTY, label: '+ ' + tx(info.side === 'customer' ? 'New customer' : 'New supplier') };
     return [{ value: '', label: 'Pick one', words: true }].concat(people, [add]);
   }
-  /** the dialog body: five values and "More"; the tax value only where the pack lists rates, the account only for a bill */
-  function bodyHTML(kind, info) {
-    var accounts = (held.accounts || []).map(function (item) { return { value: item.role, label: item.name }; });
+  /** the party picker and, beside it, the button that adds a new one (the one add-a-party sheet) */
+  function partyHTML(kind, info) {
     var people = peopleOf(info.side, held.party, held.everyone);
-    return (
-      select('ACC002-U05', 'bd_party', info.party, held.chosenId, partyChoices(info, people)) +
-      ui.field({ mount: 'ACC002-U06', kind: 'date', id: 'bd_date', label: 'Date', value: bkToday() }) +
-      '<label for="bd_amount">' + esc(tx('Amount')) + '</label>' + bkMoneyInput({ id: 'bd_amount', tid: 'doc-amount', cur: bkCur() }) +
-      (held.taxes.length ? select('ACC002-U07', 'bd_tax', 'Tax', defaultRate(held.taxes, held.taxDefault, numberOnFile(kind, held.chosenId, '')), held.taxes) + '<div id="bd_taxhint" class="pe-note" data-testid="doc-taxhint" aria-live="polite"></div>' : '') +
-      (kind === 'supplier_bill' && accounts.length ? select('ACC002-U08', 'bd_account', 'Account', defaultAccount(held.accounts || []), accounts) : '') +
-      moreHTML(kind) +
-      stateAskHTML() +
-      '<div id="bd_said" class="pe-bad" role="alert" data-testid="doc-said"></div>'
-    );
+    return '<div>' + select('ACC002-U05', 'bd_party', info.party, held.chosenId, partyChoices(info, people)) +
+      ui.action({ mount: 'ACC002-U18', name: 'command', label: '+ ' + tx(info.add), verb: 'ADD', effect: 'none', testid: 'doc-new-party', onPress: function () { addPartyHere(kind, info); } }) + '</div>';
+  }
+  /** the four (or two) values side by side: who, the number, the day, when it is due */
+  function headHTML(kind, info) {
+    return '<div class="bd-head">' + partyHTML(kind, info) +
+      (info.credit ? ui.field({ mount: 'ACC002-U24', kind: 'text', id: 'bd_against', label: info.against }) : ui.field({ mount: 'ACC002-U11', kind: 'text', id: 'bd_no', label: info.number, hint: held.numberHint || undefined })) +
+      ui.field({ mount: 'ACC002-U06', kind: 'date', id: 'bd_date', label: info.date, value: bkToday() }) +
+      (info.credit ? ui.field({ mount: 'ACC002-U23', kind: 'text', id: 'bd_why', label: info.why }) : select('ACC002-U10', 'bd_due', 'Due', 'terms', DUE_CHOICES)) + '</div>';
+  }
+  /** a credit is one amount; an invoice and a bill are lines */
+  function moneyHTML(kind, info) {
+    if (info.credit) return '<label for="bd_amount">' + esc(tx(info.amount)) + '</label>' + bkMoneyInput({ id: 'bd_amount', tid: 'doc-amount', cur: bkCur() });
+    var accounts = (held.accounts || []).map(function (item) { return { value: item.role, label: item.name }; });
+    held.start = { name: tx(info.item), rate: held.taxes.length ? defaultRate(held.taxes, held.taxDefault, numberOnFile(kind, held.chosenId, '')) : '' };
+    return (info.account && accounts.length ? select('ACC002-U08', 'bd_account', info.account, defaultAccount(held.accounts || []), accounts) : '') +
+      select('ACC002-U25', 'bd_incl', 'Prices', 'true', INCLUDED) + CBDocLines.html(held, held.start) + '<div id="bd_taxhint" class="pe-note" data-testid="doc-taxhint" aria-live="polite"></div>';
+  }
+  function bodyHTML(kind, info) {
+    return '<div id="bd_form">' + headHTML(kind, info) + moneyHTML(kind, info) + moreHTML(kind) + stateAskHTML() + '</div><div id="bd_pv" data-testid="doc-preview" aria-live="polite"></div>' +
+      '<div id="bd_said" class="pe-bad" role="alert" data-testid="doc-said"></div>';
   }
   /** the state picker, hidden until the server asks (ACC-524); only where the table is there */
   function stateAskHTML() {
@@ -166,12 +183,6 @@ var CBBooksDoc = (function () {
     var node = document.getElementById(id);
     return node ? String(node.value || '').trim() : '';
   }
-  /** the one line at the typed price (tax-inclusive) with the chosen tax rate; nothing is added up here */
-  function lineOf(kind, amountMinor) {
-    var rate = value('bd_tax');
-    var name = value('bd_what') || (kind === 'sale_invoice' ? 'Services' : 'Supplies');
-    return { name: name, qty: 1, unit_price: Number(CBUiMoney.minorText(amountMinor, bkCur())), gst_rate: rate === '' ? 0 : Number(rate) };
-  }
   /** what a bill adds: its account, the supplier's tax number when typed, and the owner's word that the tax invoice is held (UNTICKED by default: a keyed document may be a quote or a copy; the tick is the statement the credit-waits rule depends on) */
   function billExtras(body) {
     body.class = value('bd_account');
@@ -179,16 +190,40 @@ var CBBooksDoc = (function () {
     var held = document.getElementById('bd_held');
     if (held && held.checked) body.tax_invoice = 'held'; /* the owner's own word, kept as the mark that lets the GST credit count (api books-tax-invoice-mark) */
   }
-  /** the body the api takes for the press: the party, the day, the one line, the number and due day when given */
-  function bodyOf(kind, amountMinor) {
-    var billDay = value('bd_date') || bkToday();
-    var body = { event: kind, client_ref: held.ref, date: billDay, price_includes_tax: 'true', lines: [lineOf(kind, amountMinor)] };
-    body[KINDS[kind].side] = value('bd_party');
+  /** a credit: the invoice it is against, the amount with tax and why */
+  function creditBody(body) {
+    body.against_ref = value('bd_against');
+    body.amount_minor = bkMoneyRead('bd_amount');
+    if (value('bd_why')) body.reason = value('bd_why');
+    return body;
+  }
+  /** the body the api takes, the SAME for the preview and for Save: the party, the day, whether prices include the tax, the lines, and the number and due day when given */
+  function bodyOf(kind) {
+    var info = KINDS[kind], billDay = value('bd_date') || bkToday();
+    var body = { event: kind, client_ref: held.ref, date: billDay };
+    body[info.side] = value('bd_party');
+    if (value('bd_note')) body.narration = value('bd_note');
+    if (info.credit) return creditBody(body);
+    body.price_includes_tax = value('bd_incl') === 'false' ? 'false' : 'true';
+    body.lines = CBDocLines.linesOf(held, value, info.item);
     if (value('bd_no')) body.doc_no = value('bd_no');
     var dueOn = dueDay(value('bd_due'), billDay);
     if (dueOn) body.due_date = dueOn;
     if (kind === 'supplier_bill') billExtras(body);
     return body;
+  }
+  /** the words of what is still unanswered, for the line under the form */
+  function gaps(kind) {
+    var info = KINDS[kind], list = [];
+    if (!value('bd_party')) list.push(info.party);
+    if (info.credit) {
+      if (!value('bd_against')) list.push(info.against);
+      if (!(bkMoneyRead('bd_amount') > 0)) list.push('the amount');
+      return list;
+    }
+    var gap = CBDocLines.lineGap(held, value);
+    if (gap) list.push(gap[0]);
+    return list;
   }
   /** loads the one state table (CBProfileMap) when the page has not, before the state picker is filled */
   async function loadStateTable() {
@@ -242,12 +277,35 @@ var CBBooksDoc = (function () {
     if (words && typeof CBSheetDialog !== 'undefined') CBSheetDialog.standInFoot(node, fieldId ? document.getElementById(fieldId) : null);
     node.textContent = words;
   }
+  var GAP_WORDS = { price: 'Type the amount first.', quantity: 'Type the quantity first.', tax: 'Pick the tax first.' };
   /** the answers still missing, said before anything is sent (the server refuses the rest in its own words): [sentence, field], or null */
-  function missing(kind, amountMinor) {
-    if (!value('bd_party')) return [tx(kind === 'sale_invoice' ? 'Pick the customer first.' : 'Pick the supplier first.'), 'bd_party'];
-    if (!(amountMinor > 0)) return [tx('Type the amount first.'), 'bd_amount'];
-    if (held.taxes.length && value('bd_tax') === '') return [tx('Pick the tax first.'), 'bd_tax'];
-    return null;
+  function missing(kind) {
+    var info = KINDS[kind];
+    if (!value('bd_party')) return [tx(info.pick), 'bd_party'];
+    if (info.credit) {
+      if (!value('bd_against')) return [tx('Which invoice? Type its number first.'), 'bd_against'];
+      return bkMoneyRead('bd_amount') > 0 ? null : [tx(GAP_WORDS.price), 'bd_amount'];
+    }
+    var gap = CBDocLines.lineGap(held, value);
+    return gap ? [tx(GAP_WORDS[gap[0]]), gap[1]] : null;
+  }
+  /** the questions before a save: a document the server says seems duplicated, then an accountant's post. false = the person answered No, everything typed stays */
+  async function agreed() {
+    var said = CBDocLines.sentences(held.pv && held.pv.flags).filter(function (text) { return /^Seems duplicated/.test(text); })[0];
+    if (said && typeof CBAction !== 'undefined' && (await CBAction.ask({ title: tx('This seems duplicated.'), body: esc(said), yes: tx('It is another one, save it'), danger: false })) !== true) return false;
+    if (!acting() || !CBBooksActing.posts() || typeof CBAction === 'undefined') return true;
+    return (await CBAction.ask(CBBooksActing.postAsk(held.pv || {}))) === true;
+  }
+  /** the one write: an accountant's Prepare or Post, else POST /events */
+  function write(body) {
+    return acting() ? CBBooksActing.prepareJournal(api, tx, body, bkToday().slice(0, 7)) : api('booksEventPost', { body: body });
+  }
+  /** what is said after the server answered: held for the owner's OK (nothing is in the books yet), prepared, or saved with its entry number */
+  function tell(info, reply) {
+    if (reply.state === 'waiting_accept' && reply.action_id && !reply.entry_no) return toast(tx('Sent to the owner for OK'));
+    if (reply.prepared && !reply.posted) return toast(tx('Prepared. It is not posted until it is approved.'));
+    toast(tx(info.saved) + (reply.entry_no ? ' ' + reply.entry_no : ''));
+    if (typeof BK !== 'undefined' && BK.onEntrySaved) BK.onEntrySaved(reply);
   }
   /** after a save the list the form was opened from reads again: Collections and a customer's page have their own reader, the Receivables / Unpaid bills lists the tab reader */
   function listReread(tab) {
@@ -263,18 +321,18 @@ var CBBooksDoc = (function () {
   /** Save: one press, one write (the client_ref is the press); a refusal is the server's sentence under the button, the form stays as typed */
   async function save() {
     var kind = held.kind;
-    var amountMinor = bkMoneyRead('bd_amount');
-    var wanted = missing(kind, amountMinor);
+    var wanted = missing(kind);
     if (wanted) return sayInForm(wanted[0], wanted[1]);
     if (held.saving) return;
     held.saving = true;
     sayInForm('');
     if (held.askState && !(await saveState())) { held.saving = false; return; } /* the answer to the server's question goes to the customer's row first, then the same press posts again (same client_ref) */
     try {
-      var reply = await api('booksEventPost', { body: bodyOf(kind, amountMinor) });
+      if (!(await agreed())) { held.saving = false; return; }
+      var reply = await write(bodyOf(kind));
       held.saving = false;
       closeModal();
-      toast(tx(kind === 'supplier_bill' ? 'Bill saved.' : 'Invoice saved.') + (reply && reply.entry_no ? ' ' + reply.entry_no : ''));
+      tell(KINDS[kind], reply || {});
       listReread(held.tab);
     } catch (failure) {
       held.saving = false;
@@ -288,25 +346,37 @@ var CBBooksDoc = (function () {
     if (askStateOf(failure)) { held.askState = true; document.getElementById('bd_state_ask').hidden = false; preselectShopState(); } /* nothing was posted; pick the state (the shop's own is chosen first), press again */
     sayInForm(bkWhy(failure, tx('Could not save this.')), needs === 'supplier_gstin' ? 'bd_taxno' : held.askState ? 'bd_state' : '');
   }
+  /** the country's own words the server sends with the tile: the tax column's heading, and what happens to an empty invoice number */
+  function wordsOf(reply, kind) {
+    var tile = ((reply && reply.events) || []).filter(function (item) { return item.kind === kind; })[0];
+    var field = function (key) { return ((tile && tile.fields) || []).filter(function (item) { return item.key === key; })[0] || {}; };
+    var column = (field('lines').columns || {}).gst_rate || 'Tax %';
+    return { taxWords: column, taxWord: column.replace(/\s*%$/, ''), numberHint: field('doc_no').hint ? tx(field('doc_no').hint) : '' };
+  }
   /** what the form holds while it is open: the press's client_ref, the pack's tax choices and the expense accounts the server listed */
   function heldOf(read, kind, listTab) {
-    return { kind: kind, tab: listTab, ref: bkRef(), taxes: taxChoicesOf(read), taxDefault: taxDefaultOf(read), accounts: (read.picks || {}).expense_class || [], saving: false };
+    return Object.assign({ kind: kind, tab: listTab, ref: bkRef(), taxes: taxChoicesOf(read), taxDefault: taxDefaultOf(read), accounts: (read.picks || {}).expense_class || [], saving: false }, wordsOf(read, kind));
   }
+  /** the main button's words: an accountant acting for a store Prepares, or Posts under the grant */
+  function saveWords(info) { return acting() ? (CBBooksActing.posts() ? 'Post' : 'Prepare') : info.saveLabel; }
+  function acting() { return typeof CBBooksActing !== 'undefined' && CBBooksActing.isAdviser(); }
   /** the dialog: Cancel and the one main action */
   function showDialog(kind, info) {
+    CBDocLines.style();
     ui.dialog({
-      mount: 'ACC002-U13', pop: 'POP220', titleText: tx(info.title), testid: 'books-doc', body: bodyHTML(kind, info),
-      actions: [{ name: 'cancel', options: { mount: 'ACC002-U14' } }, { name: 'command', options: { mount: 'ACC002-U15', label: tx(info.saveLabel), verb: 'SAVE', tone: 'primary', effect: 'commit', confirmedBy: 'page', testid: 'doc-save', onPress: save } }]
+      mount: 'ACC002-U13', pop: 'POP220', wide: true, titleText: tx(info.title), testid: 'books-doc', body: bodyHTML(kind, info),
+      actions: [{ name: 'cancel', options: { mount: 'ACC002-U14' } }, { name: 'command', options: { mount: 'ACC002-U15', label: tx(saveWords(info)), verb: 'SAVE', tone: 'primary', effect: 'commit', confirmedBy: 'page', testid: 'doc-save', onPress: save } }]
     });
   }
   /** walk P2 row 57: "+ New customer" in the form - the ONE add-a-party sheet (CBPartyAdd, loaded with the Bank group), then the form opens again with the new party chosen, so a shop with no customers is never stuck on "Pick one" */
   async function addPartyHere(kind, info) {
     if (typeof CBLate !== 'undefined') await CBLate.ready('bank');
+    if (typeof CBPartyAdd === 'undefined' && typeof CBLate !== 'undefined' && CBLate.file) await CBLate.file('cap-crm-add.js', 'CBPartyAdd');
     if (typeof CBPartyAdd === 'undefined') return toast(tx('Could not open the form.'));
-    var tab = held.tab;
+    var tab = held.tab, typedSoFar = snapshot();
     closeModal();
-    var again = function (added) { open(kind, tab, partyOf(added)); };
-    CBPartyAdd.open({ role: info.side, roles: [info.side], found: false, onCancel: function () { closeModal(); open(kind, tab, null); }, onAdded: again, onPick: again });
+    var again = function (added) { open(kind, tab, partyOf(added), typedSoFar); };
+    CBPartyAdd.open({ role: info.side, roles: [info.side], found: false, onCancel: function () { closeModal(); open(kind, tab, null, typedSoFar); }, onAdded: again, onPick: again });
   }
   /** the party the add sheet answered, as the form takes it (none when it answered no id) */
   function partyOf(added) {
@@ -317,26 +387,64 @@ var CBBooksDoc = (function () {
     var pick = document.getElementById('bd_party');
     if (pick) pick.addEventListener('change', function () { if (pick.value === NEW_PARTY) addPartyHere(kind, info); });
   }
+  var KEPT = ['bd_date', 'bd_no', 'bd_note', 'bd_taxno', 'bd_against', 'bd_why', 'bd_due', 'bd_incl', 'bd_account'];
+  /** everything typed, kept while the add-a-party sheet stands in front */
+  function snapshot() {
+    var boxes = {};
+    KEPT.concat(KINDS[held.kind].credit ? ['bd_amount'] : []).forEach(function (id) { var at = document.getElementById(id); if (at) boxes[id] = at.value; });
+    return { boxes: boxes, rows: KINDS[held.kind].credit ? null : CBDocLines.typed(held, value) };
+  }
+  function putBack(kept) {
+    Object.keys(kept.boxes).forEach(function (id) { var at = document.getElementById(id); if (at) at.value = kept.boxes[id]; });
+  }
   /** open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) */
-  async function open(kind, listTab, party) {
+  async function open(kind, listTab, party, kept) {
     if (typeof cbSelectReady === 'function') await cbSelectReady(); /* FIN-168: ui.select is there before the first pick-one list is drawn */
     var info = KINDS[kind];
     if (!info) return;
+    var refused = typeof CBBooksActing !== 'undefined' && CBBooksActing.seatRefusal ? CBBooksActing.seatRefusal() : '';
+    if (refused) return toast(refused);
     try {
       var read = await Promise.all([api('booksEvents'), typeof booksDuesLoad === 'function' ? booksDuesLoad(false) : null, everyoneRead()]);
       var post = read[0] && read[0].may && read[0].may.post;
       if (post && post.ok === false) return toast(post.why || tx('This seat cannot post.'));
       held = heldOf(read[0], kind, listTab);
       held.everyone = read[2];
+      if (kept && kept.rows) { held.kept = kept.rows; held.count = kept.rows.length; }
       await loadStateTable();
       held.states = CBStatePick.choices();
       Object.assign(held, presetOf(party)); /* FIN-172: a customer's own page opens the form with that customer in the pick-one list and chosen */
       showDialog(kind, info);
+      held.kept = null;
+      if (kept) putBack(kept);
       watchNewParty(kind, info);
       watchStart(kind);
+      CBDocLines.watch({ held: held, value: value, gaps: function () { return gaps(kind); }, bodyOf: function () { return bodyOf(kind); } });
     } catch (failure) {
       toast(bkWhy(failure, tx('Could not open the form.')));
     }
   }
-  return { open: open, peopleOf: peopleOf, taxChoicesOf: taxChoicesOf, taxDefaultOf: taxDefaultOf, numberOnFile: numberOnFile, defaultRate: defaultRate, defaultAccount: defaultAccount, dueDay: dueDay };
+  /** does + Entry hand this kind to this form? A caller that sends its own values or reference keeps the sheet it asked for */
+  function takes(kind, preset) { return !!KINDS[kind] && !(preset && (preset.v || preset.ref)); }
+  /** + Entry opens THIS form for an invoice, a credit and a bill: the entry sheet closes, never a second form for the same document */
+  function routeEntry() {
+    var openEntry = window.enOpen, pick = window.enPick;
+    if (typeof openEntry !== 'function' || typeof pick !== 'function' || window.enPick.routed) return;
+    var given = null;
+    var tabNow = function () { return typeof BK !== 'undefined' && BK.tab ? BK.tab : 'daybook'; };
+    window.enOpen = function (preset) {
+      given = preset || null;
+      return preset && takes(preset.kind, preset) ? open(preset.kind, tabNow()) : openEntry(preset);
+    };
+    window.enPick = function (id) {
+      if (!takes(id, given)) return pick(id);
+      enClose();
+      return open(id, tabNow());
+    };
+    window.enPick.routed = true;
+  }
+  if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.addEventListener) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', routeEntry); else routeEntry();
+  }
+  return { bodyKinds: KINDS, takes: takes, routeEntry: routeEntry, open: open, peopleOf: peopleOf, taxChoicesOf: taxChoicesOf, taxDefaultOf: taxDefaultOf, numberOnFile: numberOnFile, defaultRate: defaultRate, defaultAccount: defaultAccount, dueDay: dueDay };
 })();

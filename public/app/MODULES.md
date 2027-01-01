@@ -218,7 +218,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (368)
+## Shared (370)
 
 | file | loading | what it is |
 |---|---|---|
@@ -315,6 +315,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-actions-view.js` | — |  |
 | `books-analytics.js` | — | CBAnalytics: what the Analytics icon of a page opens: the ledger window (books-ledger-window.js), with its own control chart and calendar, for the pag |
 | `books-bank-over.js` | — | BANK, MONEY IN AND OUT BY PERIOD (requirement 17): for each bank account the balance on the first day, money in, money out and the balance on the last |
+| `books-bill-pair.js` | — | TWO SUPPLIER BILLS UNDER ONE NUMBER, OPENED SIDE BY SIDE: what each says, whether its paper is held, "Both are real" and Reverse |
 | `books-bs-chart.js` | — | BALANCE SHEET one-row page: its chart ("In groups", one account or total large, "One column") and its file (CSV), moved out of books-bs-page.js unchan |
 | `books-bs-drawn.js` | — | books-bs-drawn.js — the balance sheet as drawn (29 Dec, ACCEPTED-look-1229): a day beside the month end before it, assets, liabilities |
 | `books-bs-form.js` | — | the Balance sheet's new form (the owner, 25 Dec 2026), drawn only when bookForm('bs') is on for this device |
@@ -323,7 +324,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-compare-columns.js` | — | the columns of a comparison as they are shown: which periods stand, the quiet lines that say what was left out, and the change cells |
 | `books-compare.js` | — | months, quarters, half years, years or year on year side by side, with the change between them (requirements 14-17, 27 Dec 2026) |
 | `books-daybook-drawn.js` | — | the Day book as drawn (29 Dec, look-next.html): three figures, one table with the months as headings, a pencil per entry. The page as it was is one pi |
-| `books-doc.js` | — | ONE SIMPLE FORM FOR A SALES INVOICE OR A SUPPLIER BILL (W-17, the owner 5 Dec 2026: "too much on one screen -> popups; option choices behind a popup w |
+| `books-doc-lines.js` | — | THE LINES AND THE SERVER'S ANSWER on the one invoice / bill form (books-doc.js): the typed lines as a small table, and under it what the server says t |
+| `books-doc.js` | — | THE ONE FORM FOR A SALES INVOICE, A CUSTOMER CREDIT AND A SUPPLIER BILL (W-17; the owner 1 Jan 2027: one form from every door, the lines of the accept |
 | `books-drawn.js` | — | books-drawn.js — CBDrawn: what the three drawn report pages share: the one row of choices, the large figures without boxes, a row's figure |
 | `books-entry-box.js` | — | CBEntryBox: one entry on a drawn page. What stands in its open box (number, where it came from, the reversal link, its lines) and the pencil's box wit |
 | `books-entry-fix.js` | — | CBEntryFix: Correct, in the entry's own open box: how it should be, then ONE press. The server writes the reversal and the right entry, both or neithe |
@@ -608,7 +610,7 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 302 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `accounts.html` | 303 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
 | `app.html` | 78 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 22 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 36 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
@@ -622,7 +624,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `crm.html` | 97 | the CB CRM page: parties · leads · follow-ups · calls · a party's record (cap-crm*.js paint the server's answers and its may/why). |
 | `design-mock.html` | 2 | a paper prototype of the network store page: no API, no build |
 | `embed.html` | 7 | the catalogue embed: one shop's catalogue inside another site (an iframe), read-only, the storefront's own rows. |
-| `employees.html` | 44 | the People page: the shop's people, their hats, sessions and breaks (the server answers may/why on every action). |
+| `employees.html` | 45 | the People page: the shop's people, their hats, sessions and breaks (the server answers may/why on every action). |
 | `finance.html` | 90 | the CB Finance page: dues · cash position · collections · reports (cap-finance.js · cap-mis.js paint the server's figures). |
 | `intake.html` | 8 | the intake inbox: captured messages waiting to become chits (/api/capture/pending). |
 | `iot-howitworks.html` | 0 | the how-IoT-works showcase page: a standalone explainer with no data |
@@ -655,4 +657,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*566 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*568 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
