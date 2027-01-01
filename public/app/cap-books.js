@@ -1288,13 +1288,6 @@ function payAckList(codes, warnings) {
 function payOpenWarnings() {
   return ((PAY_FORM.preview && PAY_FORM.preview.warnings) || []).filter(function (item) { return PAY_FORM.ack.indexOf(item.code) < 0; });
 }
-/** the band's own question after a W1/W2: with a part held by a dispute the server's words already say why, so it asks "anyway" (nothing was paid before) */
-function payBandAsk() {
-  if (PAY_FORM.heldByDispute) return PAY_FORM.kind === 'supplier' ? 'Pay {amt} anyway?' : 'Receive {amt} anyway?';
-  var repeat = payOpenWarnings().some(function (item) { return item.code === 'same_again'; }); /* W2-44: "again" only when the same money was already recorded */
-  if (repeat) return PAY_FORM.kind === 'supplier' ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?';
-  return PAY_FORM.kind === 'supplier' ? 'Pay {amt} and keep the extra as an advance?' : 'Receive {amt} and keep the extra as an advance?';
-}
 /** the band under the bills: the warnings in the server's words and the yes/no that answers them (empty when there is nothing to say) */
 function payBandPaint(band, list) {
   if (band) {

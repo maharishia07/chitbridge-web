@@ -218,7 +218,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (373)
+## Shared (374)
 
 | file | loading | what it is |
 |---|---|---|
@@ -325,6 +325,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-compare.js` | — | months, quarters, half years, years or year on year side by side, with the change between them (requirements 14-17, 27 Dec 2026) |
 | `books-daybook-drawn.js` | — | the Day book as drawn (29 Dec, look-next.html): three figures, one table with the months as headings, a pencil per entry. The page as it was is one pi |
 | `books-doc-lines.js` | — | THE LINES AND THE SERVER'S ANSWER on the one invoice / bill form (books-doc.js): the typed lines as a small table, and under it what the server says t |
+| `books-doc-save.js` | — | WHAT THE INVOICE / BILL FORM ASKS AND SAYS AROUND SAVE: the server's check of the body, the one same-number question, and the saved entry's box |
 | `books-doc.js` | — | THE ONE FORM FOR A SALES INVOICE, A CUSTOMER CREDIT AND A SUPPLIER BILL (W-17; the owner 1 Jan 2027: one form from every door, the lines of the accept |
 | `books-drawn.js` | — | books-drawn.js — CBDrawn: what the three drawn report pages share: the one row of choices, the large figures without boxes, a row's figure |
 | `books-entry-box.js` | — | CBEntryBox: one entry on a drawn page. What stands in its open box (number, where it came from, the reversal link, its lines) and the pencil's box wit |
@@ -660,4 +661,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*571 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*572 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

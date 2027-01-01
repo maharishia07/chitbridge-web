@@ -38,6 +38,7 @@ function page([, currency, taxWord, rate]) {
   world.ui.field.read = (id) => ({ value: values[id] === undefined ? '' : values[id] });
   vm.runInContext(read('state-pick.js'), world);
   vm.runInContext(read('books-doc-lines.js'), world);
+  vm.runInContext(read('books-doc-save.js'), world);
   vm.runInContext(read('books-doc.js') + '\nthis.CBBooksDoc = CBBooksDoc;', world);
   return world;
 }

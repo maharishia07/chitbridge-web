@@ -55,6 +55,9 @@ function page(replyOverride, crmParties) {
   vm.createContext(world);
   vm.runInContext(picker, world);
   vm.runInContext(lines, world);
+  world.setTimeout = setTimeout;
+  world.clearTimeout = clearTimeout;
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-doc-save.js'), 'utf8'), world);
   vm.runInContext(source + '\nthis.CBBooksDoc = CBBooksDoc;', world);
   return world;
 }

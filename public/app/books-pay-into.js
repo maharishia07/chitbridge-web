@@ -9,6 +9,13 @@
  * ⭐ THE SERVER DECIDES whether the account fits (api lib/books-pay-account); the usual account is never sent, so a payment left alone is posted as before.
  */
 'use strict';
+/** the band's own question after a W1/W2: with a part held by a dispute the server's words already say why, so it asks "anyway" (nothing was paid before) */
+function payBandAsk() {
+  if (PAY_FORM.heldByDispute) return PAY_FORM.kind === 'supplier' ? 'Pay {amt} anyway?' : 'Receive {amt} anyway?';
+  var repeat = payOpenWarnings().some(function (item) { return item.code === 'same_again'; }); /* W2-44: "again" only when the same money was already recorded */
+  if (repeat) return PAY_FORM.kind === 'supplier' ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?';
+  return PAY_FORM.kind === 'supplier' ? 'Pay {amt} and keep the extra as an advance?' : 'Receive {amt} and keep the extra as an advance?';
+}
 var CBPayInto = (function () {
   var accounts = [], usual = '', drawnFor = '', unread = false;
   /** where the choice is drawn, under How */
@@ -30,7 +37,7 @@ var CBPayInto = (function () {
     var role = roleOf(mode), list = listFor(role);
     usual = '';
     drawnFor = '';
-    if (unread && role) { box.innerHTML = '<p class="pe-note" data-testid="pay_into_unread">' + tx('Your accounts could not be read. This goes to the usual one.') + '</p>'; return; }
+    if (unread && role) { box.innerHTML = '<p class="pe-note" data-testid="pay_into_unread">' + esc(unread) + '</p>'; return; }
     if (list.length < 2) { box.innerHTML = ''; return; }
     drawnFor = role;
     usual = String((list.filter(function (item) { return item.role === role; })[0] || list[0]).code);
@@ -39,13 +46,13 @@ var CBPayInto = (function () {
   /** read the shop's accounts once the sheet is open; a failed read leaves the usual account, as before */
   async function fill(mode) {
     accounts = [];
-    unread = false;
+    unread = '';
     try {
       if (typeof CBLate !== 'undefined') await CBLate.ready('bank');
       accounts = ((await api('booksAccounts')) || {}).accounts || [];
     } catch (failure) {
-      unread = true;
-      if (typeof cbQuiet === 'function') cbQuiet('pay-into: the accounts could not be read, the usual one is used', failure);
+      var words = tx('Your accounts could not be read. This goes to the usual one.');
+      unread = typeof cbRefusalSaid === 'function' ? cbRefusalSaid(failure, words) : words; /* show() paints it */
     }
     show(typeof payMode === 'function' ? payMode() : mode); /* How may have moved while the accounts were on their way */
   }

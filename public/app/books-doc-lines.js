@@ -122,9 +122,9 @@ var CBDocLines = (function () {
     return line ? line.dr_minor || line.cr_minor : null;
   }
   function journalHTML(reply) {
-    var money = function (minor) { return minor ? esc(bkMoney(minor, reply.currency || bkCur())) : ''; };
+    var figure = function (minor) { return minor ? esc(bkMoney(minor, reply.currency || bkCur())) : ''; };
     return '<div class="bd-jl bd-jh"><span>' + esc(tx('What goes into the books')) + '</span><span>' + esc(tx('Debit')) + '</span><span>' + esc(tx('Credit')) + '</span></div>' +
-      (reply.lines || []).map(function (line) { return '<div class="bd-jl" data-testid="doc-jline"><span>' + esc(line.ledger || line.name || line.code) + '</span><span>' + money(line.dr_minor) + '</span><span>' + money(line.cr_minor) + '</span></div>'; }).join('');
+      (reply.lines || []).map(function (line) { return '<div class="bd-jl" data-testid="doc-jline"><span>' + esc(line.ledger || line.name || line.code) + '</span><span>' + figure(line.dr_minor) + '</span><span>' + figure(line.cr_minor) + '</span></div>'; }).join('');
   }
   function paint(reply) {
     var at = box();
@@ -136,10 +136,15 @@ var CBDocLines = (function () {
       ((reply.lines || []).length ? '<div class="bd-journal" data-testid="doc-journal">' + journalHTML(reply) + '</div>' : '');
     sums(reply.line_totals || []);
   }
+  /** a failed call's sentence, marked as said through the shared refusal helper (the one place of this form) */
+  function saidWhy(failure, words) {
+    var said = bkWhy(failure, words);
+    return typeof cbRefusalSaid === 'function' ? cbRefusalSaid(failure, said) : said;
+  }
   /** the check could not be had: the words, and Try again */
-  function failed(failure) {
+  function sayFailed(failure) {
     var at = box();
-    sayWaiting(bkWhy(failure, tx('Could not check this entry')));
+    sayWaiting(saidWhy(failure, tx('Could not check this entry')));
     if (at) at.innerHTML += ui.action('reload', { mount: 'ACC002-U29', testid: 'doc-retry', onPress: changed });
   }
   /** what is painted is the answer for `body` */
@@ -161,7 +166,7 @@ var CBDocLines = (function () {
       if (ticket === asked) keep(reply, body);
       return reply;
     } catch (failure) {
-      if (ticket === asked) failed(failure);
+      if (ticket === asked) sayFailed(failure);
       throw failure;
     }
   }
@@ -171,7 +176,7 @@ var CBDocLines = (function () {
       var reply = await api('booksPreview', { body: body });
       if (ticket === asked && box()) keep(reply, body);
     } catch (failure) {
-      if (ticket === asked) failed(failure);
+      if (ticket === asked) sayFailed(failure);
     }
   }
   /** something changed: the old answer goes, and the server is asked once everything it needs is there */
@@ -210,6 +215,6 @@ var CBDocLines = (function () {
     made.textContent = STYLE;
     document.head.appendChild(made);
   }
-  return { html: html, linesOf: linesOf, lineGap: lineGap, typed: typed, watch: watch, changed: changed, checked: checked, marks: marks, style: style, sentences: sentences };
+  return { saidWhy: saidWhy, html: html, linesOf: linesOf, lineGap: lineGap, typed: typed, watch: watch, changed: changed, checked: checked, marks: marks, style: style, sentences: sentences };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = CBDocLines;

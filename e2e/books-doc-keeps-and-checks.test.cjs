@@ -60,6 +60,7 @@ function page(over) {
   vm.createContext(world);
   vm.runInContext(read('state-pick.js'), world);
   vm.runInContext(read('books-doc-lines.js'), world);
+  vm.runInContext(read('books-doc-save.js'), world);
   vm.runInContext(read('books-doc.js') + '\nthis.CBBooksDoc = CBBooksDoc;', world);
   /** what a person does: put a value in a box, then the events a browser fires */
   world.type = (id, value) => {
