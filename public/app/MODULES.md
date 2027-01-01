@@ -218,7 +218,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (374)
+## Shared (375)
 
 | file | loading | what it is |
 |---|---|---|
@@ -374,6 +374,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-returns-over.js` | — | BAS / GST / VAT RETURNS SIDE BY SIDE (requirement 17): the last returns ending at the one on the page, box by box, with the change from each to the ne |
 | `books-start.js` | — | THE DAY THE BOOKS START (W-05, the owner YES 5 Dec 2026: "let the books start on a past date, so October-November trading can come in") |
 | `books-suspense-list.js` | — | books-suspense-list.js — the ONE list of what is in Suspense, on the Suspense ledger: what was parked from a bank line, what is cleared, what is still |
+| `books-switch.js` | eager | THE BOOKS SWITCH (CBLedger): the question, the start day asked again when it is refused, the call (moved as one piece from accounts-shell.js, 1 Jan 20 |
 | `books-tb-drawn.js` | — | books-tb-drawn.js — the trial balance as drawn (29 Dec, ACCEPTED-look-1229): the day, Compare and Download; Debit and Credit large; |
 | `books-tb-period.js` | — | the Trial balance's "Opening to closing": the period box, the columns Opening · Debit · Credit · Closing and their file (the owner, 27 Dec) |
 | `books-tb-row.js` | — | the TRIAL BALANCE on one row: one title, the day, Compare and Download on the shared top row, the bank's note beside the bank account, only the list s |
@@ -522,8 +523,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `rail-thread.js` | eager | rail-thread.js — CBThread.mount: ONE composer + ONE list for a chit's messages, threaded by line (R02, 2026-10-09) |
 | `register-country.js` | eager | register-country.js — THE COUNTRY STEP OF THE REGISTER FORM: the country is asked FIRST, from the server's list (REQ-COUNTRY-FIRST, the owner 30 Nov 2 |
 | `register-form.js` | eager | register-form.js — THE REGISTER FORM: a new shop's User ID · e-mail → the code · the gov panel (reg-agree) → verify (FX-UX2, 2026-10-14) |
-| `register-look.js` | — | register-look.js — THE DOOR AROUND THE REGISTER FORM for a person with no account yet: what you get on the left, five step marks above the form (drawi |
-| `register-steps.js` | — | register-steps.js — REGISTERING IN THREE STEPS: the details, then ONLY the e-mailed code, then the setup and terms (the owner 1 Jan 2027: the code is |
+| `register-look.js` | eager | register-look.js — THE DOOR AROUND THE REGISTER FORM for a person with no account yet: what you get on the left, five step marks above the form (drawi |
+| `register-steps.js` | eager | register-steps.js — REGISTERING IN THREE STEPS: the details, then ONLY the e-mailed code, then the setup and terms (the owner 1 Jan 2027: the code is |
 | `return-words.js` | — |  |
 | `risk-calendar.js` | — | the calendar in the late window: the late bills on the day each was due |
 | `risk-cash-rows.js` | — | CBRiskCash: the Cash part of Risk & Compliance as a table: what moves, and what is left after it |
@@ -614,8 +615,8 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 303 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
-| `app.html` | 78 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
+| `accounts.html` | 304 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `app.html` | 81 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 22 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 36 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
 | `bill-print.html` | 5 | the slip's one renderer (the print test, and the live preview of CB Settings › Print setup) · CALLED BY: opened on its own, or in a frame by |
@@ -625,11 +626,11 @@ Each page is a module of its own (its inline script and header). The count is th
 | `combo-lab.html` | 0 | the old Combo Lab address: it only forwards to offer-lab-next.html?mode=combo (T2-LABS), the page that wears the Finance frame. |
 | `conversion-lab.html` | 12 | the Conversion lab: a quantity valued, or a priced basket converted, by the real engine (engine/convert.js · CBConvert, with CBMoney and CBUnits) on a bare page, so a con |
 | `country-lab.html` | 24 | the Country lab: the country packs side by side (tax · fiscal year · tax-ID word · zones), read from the adopted engines. |
-| `crm.html` | 97 | the CB CRM page: parties · leads · follow-ups · calls · a party's record (cap-crm*.js paint the server's answers and its may/why). |
+| `crm.html` | 98 | the CB CRM page: parties · leads · follow-ups · calls · a party's record (cap-crm*.js paint the server's answers and its may/why). |
 | `design-mock.html` | 2 | a paper prototype of the network store page: no API, no build |
 | `embed.html` | 7 | the catalogue embed: one shop's catalogue inside another site (an iframe), read-only, the storefront's own rows. |
 | `employees.html` | 45 | the People page: the shop's people, their hats, sessions and breaks (the server answers may/why on every action). |
-| `finance.html` | 90 | the CB Finance page: dues · cash position · collections · reports (cap-finance.js · cap-mis.js paint the server's figures). |
+| `finance.html` | 91 | the CB Finance page: dues · cash position · collections · reports (cap-finance.js · cap-mis.js paint the server's figures). |
 | `intake.html` | 8 | the intake inbox: captured messages waiting to become chits (/api/capture/pending). |
 | `iot-howitworks.html` | 0 | the how-IoT-works showcase page: a standalone explainer with no data |
 | `know-your-business.html` | 22 | the Know your business page: the shop's registrations, licences and filings as the server knows them. |
@@ -661,4 +662,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*572 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*573 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
