@@ -1128,7 +1128,7 @@ function payAdvToggle() {
 /** BANK-PICK-PARTY-1 (walk row 38): the day the money moved, today unless said; never booked on a day nobody chose */
 /** the one sentence about how far back the books look for the same money (api lib/books.js: a receipt recorded in the last 24 hours and dated the shop's today); the Receive form and the Bank's keep-on-account line both say it */
 function bkPayWindowWords() {
-  return tx('Only a payment recorded in the last 24 hours and dated today is checked. An older one is not.');
+  return tx('We warn you if the same amount was already recorded today. Older ones are not checked.');
 }
 function payDateField(kind) {
   return (
@@ -1295,7 +1295,9 @@ function payOpenWarnings() {
 /** the band's own question after a W1/W2: with a part held by a dispute the server's words already say why, so it asks "anyway" (nothing was paid before) */
 function payBandAsk() {
   if (PAY_FORM.heldByDispute) return PAY_FORM.kind === 'supplier' ? 'Pay {amt} anyway?' : 'Receive {amt} anyway?';
-  return PAY_FORM.kind === 'supplier' ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?';
+  var repeat = payOpenWarnings().some(function (item) { return item.code === 'same_again'; }); /* W2-44: "again" only when the same money was already recorded */
+  if (repeat) return PAY_FORM.kind === 'supplier' ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?';
+  return PAY_FORM.kind === 'supplier' ? 'Pay {amt} and keep the extra as an advance?' : 'Receive {amt} and keep the extra as an advance?';
 }
 /** the band under the bills: the warnings in the server's words and the yes/no that answers them (empty when there is nothing to say) */
 function payBandPaint(band, list) {
@@ -1309,9 +1311,9 @@ function payBandPaint(band, list) {
       ? ''
       : '<div data-testid="pay_band_words">' + list.map(function (item) { return esc(item.words); }).join(' ') + (asAdvance
           ? ' ' + esc(txf(payBandAsk(), { amt: bkMoney(PAY_FORM.amount) }))
-          : '') + '</div><div style="display:flex;gap:8px;margin-top:6px"><button data-cbsid="CMP042-B25"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' class="pri" data-testid="pay_ack" onclick="payRecord(true)">' + esc(
+          : '') + '</div><div style="display:flex;gap:8px;margin-top:6px"><button data-cbsid="CMP042-B25"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' class="act" data-testid="pay_ack" onclick="payRecord(true)">' + esc(
           asAdvance ? (PAY_FORM.kind === 'supplier' ? tx('Pay as advance') : tx('Receive as advance')) : PAY_FORM.kind === 'supplier' ? tx('Pay anyway') : tx('Receive anyway')
-        ) + '</button>' + '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' data-testid="pay_band_cancel" onclick="closeModal()">' + tx('Cancel') + '</button></div>';
+        ) + '</button>' + '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' class="act ghost" data-testid="pay_band_cancel" onclick="closeModal()">' + tx('Cancel') + '</button></div>';
   }
 }
 /** one bill of the table: its number (with the dispute chip and flags), due date, open amount and the Apply box */
