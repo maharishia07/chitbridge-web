@@ -35,11 +35,13 @@
     return root.CBUiField && typeof root.CBUiField.dateWords === 'function' ? root.CBUiField.dateWords(iso) : iso; /* the same words as the date box above it */
   }
   var HEADS = ['Person', 'Gross', 'Tax withheld', 'Super', 'Take home'];
-  function cell(tag, html, right) {
-    return '<' + tag + (right ? ' class="r"' : '') + '>' + html + '</' + tag + '>';
+  function cell(tag, html, right, label) {
+    return '<' + tag + (right ? ' class="r"' : '') + (label ? ' data-lab="' + safe(spoken(label)) + '"' : '') + '>' + html + '</' + tag + '>';
   }
+  /** a figure cell carries its column's name, so a phone can draw one card per person; a quiet line and the heads carry none */
   function tableRow(cells, kind) {
-    return '<tr' + (kind ? ' class="' + kind + '"' : '') + '>' + cells.map(function (html, at) { return cell(kind === 'head' ? 'th' : 'td', html, at > 0); }).join(EMPTY) + '</tr>';
+    var named = kind !== 'head' && kind !== 'none';
+    return '<tr' + (kind && kind !== 'none' ? ' class="' + kind + '"' : '') + '>' + cells.map(function (html, at) { return cell(kind === 'head' ? 'th' : 'td', html, at > 0, named && at > 0 ? HEADS[at] : EMPTY); }).join(EMPTY) + '</tr>';
   }
   function figureCells(one) {
     return [one.gross_minor, one.withheld_minor, one.super_minor, one.net_minor].map(function (minor) { return figureHtml(minor, one.currency); });
@@ -64,7 +66,7 @@
     if (!answer || answer.available === false) return '<p class="sub">' + safe(spoken('Pay runs are not kept per person in this shop yet.')) + '</p>';
     var year = answer.year ? '<p class="sub" data-testid="paysum-year">' + safe(spoken('Income year')) + ' ' + safe(answer.year.label) + ' · ' + safe(dayWords(answer.year.start)) + ' – ' + safe(dayWords(answer.year.end)) + '</p>' : EMPTY;
     if (!answer.people || !answer.people.length) return year + '<p class="sub" data-testid="paysum-none">' + safe(spoken('No pay run with a line for each person is posted in this year yet.')) + '</p>';
-    var body = answer.people.map(personRow).concat(quietRows(answer)).map(function (cells) { return tableRow(cells); });
+    var body = answer.people.map(personRow).map(function (cells) { return tableRow(cells); }).concat(quietRows(answer).map(function (cells) { return tableRow(cells, 'none'); }));
     var foot = ((answer.totals && answer.totals.by_currency) || []).map(function (row) { return tableRow(totalRow(row), 'total'); });
     return year + '<table class="paysum-t" data-testid="paysum-list"><thead>' + tableRow(HEADS.map(spoken), 'head') + '</thead><tbody>' + body.join(EMPTY) + '</tbody><tfoot>' + foot.join(EMPTY) + '</tfoot></table>';
   }
