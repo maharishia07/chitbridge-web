@@ -64,7 +64,7 @@ function bnoSelect(picked, empty, near, groups) {
 /** a ledger pressed in that dropdown goes the way a changed box does */
 function bnoLedgerPicked(key, value) {
   if (key === 'bno_file') return void bnoChoose(value);
-  if (key === 'bno_month') return void ({ add: bnoAdd, print: bnoPrint, csv: bankBrsDownload, undoall: bnoUndoAll }[value] || (() => {}))();
+  if (key === 'bno_month') return void ({ add: bnoAdd, print: bnoPrint, csv: bankBrsDownload, undoall: bnoUndoAll, reopen: bnoReopen }[value] || (() => {}))();
   if (key === 'bno_tax') return void bnoRatePicked(value);
   if (key === 'bno_more') return value === 'staff' ? void (bnoChoicePress('staff'), bnoAgain()) : void bkbLineAct(BANK_ONE.open, value);
   bnoLineChanged({ target: { value, hasAttribute: () => false, getAttribute: (name) => (name === 'data-bno-pick' ? 'account' : null) } });
@@ -333,6 +333,7 @@ function bnoLineChanged(event) {
 /** the statement's account and "keep a rule": true when the changed box was one of them */
 function bnoBoxChanged(target) {
   if (target.hasAttribute('data-bno-account') && target.value) { bkshNow().ctl.chooseAccount(target.value); bnoAgain(); return true; }
+  if (BANK_ONE.refused && target.hasAttribute('data-bno-field')) { BANK_ONE.refused = ''; document.querySelectorAll('[data-testid="bno-refused"]').forEach((said) => said.remove()); } /* what was refused is being answered: "Choose an invoice first." does not stay beside the chosen one */
   if (BANK_ONE.open && target.hasAttribute('data-bno-keep')) { BANK_ONE.keep[BANK_ONE.open] = target.checked; bnoAgain(); return true; }
   return false;
 }

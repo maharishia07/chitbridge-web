@@ -517,7 +517,7 @@ function bankExplain() {
 const bkbAcctName = () => ((BANK_PAGE.accts || []).filter((item) => String(item.code) === String(BANK_PAGE.stmtAcct || BANK_PAGE.acct))[0] || {}).name || '';
 /** the books' and the bank's open lines up to the statement's last day; the other statements' lines are counted where they stand (cap-bank-others-open.js), or left out when `alone` */
 function bankBrsSides(alone) {
-  const upTo = String(BANK_PAGE.to || '').slice(0, 10), ledger = BANK_PAGE.m.unmatched_ledger || [], stmt = BANK_PAGE.m.unmatched_stmt || [];
+  const upTo = String(BANK_PAGE.to || '').slice(0, 10), ledger = BANK_PAGE.m.unmatched_ledger || [], early = typeof bankBeforeStart === 'function' ? bankBeforeStart().at : {}, stmt = (BANK_PAGE.m.unmatched_stmt || []).filter((item) => !early[item.i]); /* a line before the books start is the opening's, never one the books still lack */
   if (typeof bankOthers !== 'function') return { unmatched_ledger: ledger.filter((item) => String(item.date).slice(0, 10) <= upTo), unmatched_stmt: stmt };
   return bankOthersSides(ledger, stmt, Object.assign({}, bankOthers(), alone ? { complete: false } : null), upTo);
 }
