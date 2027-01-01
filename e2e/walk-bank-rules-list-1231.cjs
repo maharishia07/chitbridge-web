@@ -23,7 +23,7 @@ const fresh = () => [rule(1, '6080', ['WESTGATE FUEL'], { amount_to: 100000 }, p
 function act(S, change) {
   const at = S.written.findIndex((one) => one.id === change.id), kept = S.written[at];
   if (change.act === 'save') {
-    const made = { id: change.id, side: change.side, on: true, general: false, when: change.when, answer: change.answer, posted: kept ? kept.posted : 0, posts: kept && kept.posts };
+    const made = { id: change.id, side: change.side, on: true, general: false, when: change.when, answer: change.answer, posted: kept ? kept.posted : 0, posts: change.post_limit_minor ? { limit_minor: change.post_limit_minor } : kept && kept.posts };
     if (kept) S.written[at] = made; else S.written.push(made);
   } else if (change.act === 'post_on') kept.posts = { limit_minor: change.limit_minor };
   else if (change.act === 'post_off') delete kept.posts;
@@ -46,6 +46,7 @@ const READS = {
 const answer = (S) => (r) => {
   const u = new URL(r.request().url()), p = u.pathname, write = r.request().method() !== 'GET';
   if (write && p === '/api/books/bank/rules') {
+    S.posts = (S.posts || 0) + 1;
     (r.request().postDataJSON().conditions || []).forEach((change) => { S.sent.push(change); act(S, change); });
     return J(r, 200, {});
   }
@@ -53,7 +54,7 @@ const answer = (S) => (r) => {
   return J(r, 200, READS[p](S));
 };
 const tidy = (words) => String(words || '').replace(/\s+/g, ' ').trim();
-const ROW = '[data-testid="bkrl-row"]', COPY = '[data-testid="bkrcp"]';
+const ROW = '[data-testid="bkrl-row"]', COPY = '#acc_sheet[open]'; /* the copy is the rules page's own popup since 1 Jan 2027 */
 
 const walk = async (w) => {
   const { page, ctx, base } = w, S = { sent: [], written: fresh() };
@@ -70,7 +71,7 @@ const walk = async (w) => {
     if (view) await page.evaluate((v) => bkrlPick('view', v), view);
   };
   const taxed = async () => { const id = await page.evaluate(() => (bkwTaxKinds(bkToday()).find((one) => one.rate > 0) || {}).id); S.written.forEach((one) => { one.answer.tax_kind = id; }); };
-  const reset = async () => { S.written = fresh(); S.sent = []; await rulesPage(); await taxed(); await rulesPage(); };
+  const reset = async (rules) => { S.written = (rules || fresh)(); S.sent = []; await rulesPage(); await taxed(); await rulesPage(); };
   const row = (name) => page.locator(ROW).filter({ hasText: name }).first();
   const copy = async (name) => { await row(name).locator('[data-testid="bkrcp-copy"]').click(); await page.waitForSelector(COPY, { timeout: 8000 }); };
   const rename = async (name) => {
@@ -79,7 +80,7 @@ const walk = async (w) => {
   };
   /* a slow server: wait until nothing more has been sent for a while (the new rule moves up after it is saved) */
   const save = async () => {
-    await page.click('[data-testid="bkrcp-save"]');
+    await page.click(COPY + ' [data-testid="bkw-save"]', { force: true }); /* it waits while nothing differs */
     for (let seen = -1, turn = 0; turn < 8 && seen !== S.sent.length; turn++) { seen = S.sent.length; await page.waitForTimeout(2600); }
   };
   const saves = () => S.sent.filter((one) => one.act === 'save');
@@ -95,7 +96,7 @@ const walk = async (w) => {
   await w.step('C1', 'Copy opens the whole rule under it: its name, ledger and both steps', async () => {
     await copy('WESTGATE FUEL');
     const text = tidy(await page.locator(COPY).innerText()), limit = await page.inputValue(COPY + ' [data-testid="bkw-limit"]'), steps = await page.locator(COPY + ' [data-testid="bkw-step"] input:not([type=hidden])').first().inputValue();
-    const under = await page.evaluate(() => (document.querySelector('[data-testid="bkrcp"]').previousElementSibling || {}).innerText || '');
+    const under = await page.locator(COPY + ' .mhd').innerText(); /* which rule it came from is said under the title */
     const loud = await page.locator(COPY + ' [data-testid="bkw-there"]').count(); /* nothing stands in the way until an untouched copy is saved */
     if (loud) return { ok: false, saw: 'an untouched copy already says something stands in the way' };
     await shot('list-copy-1138');
@@ -105,17 +106,25 @@ const walk = async (w) => {
     if (!/^Still the same as your rule .+\. Change the name or the amount\.$/.test(same)) return { ok: false, saw: 'an untouched copy says: ' + same };
     return { ok: /WESTGATE FUEL/.test(text) && /200\.00/.test(limit) && /1,000\.00/.test(steps) && /WESTGATE FUEL/.test(under), saw: JSON.stringify({ limit, steps, under: tidy(under), text: text.slice(0, 300) }) };
   });
-  await w.step('B7', 'saved with the same name it is refused in a sentence, nothing sent, the typing kept', async () => {
+  await w.step('B7', 'an unchanged copy: Save waits, one sentence says it is still the same, nothing sent', async () => {
+    const waits = await page.locator(COPY + ' [data-testid="bkw-save"]').isDisabled();
     await save();
-    const text = await said(), open = await page.locator(COPY).count();
-    return { ok: saves().length === 0 && open === 1 && /You have this rule already|goes against/.test(text), saw: JSON.stringify({ sent: S.sent.length, open, found: (text.match(/You have this rule[^.]*\./) || [''])[0] }) };
+    const text = tidy(await page.locator(COPY + ' [data-testid="bkrcp-same"]').innerText()), open = await page.locator(COPY).count();
+    return { ok: waits && saves().length === 0 && open === 1 && text === 'Still the same as your rule WESTGATE FUEL. Change the name or the amount.', saw: JSON.stringify({ waits, sent: S.sent.length, open, text }) };
   });
-  await w.step('B6', 'only the name changed: a second rule with the same steps, directly under the old one', async () => {
+  await w.step('B6', 'only the name changed: it joins the same rule inside, stands on its own line By ledger, marked new', async () => {
     await rename('EASTVALE FUEL');
     await save();
-    const made = saves()[0] || {}, post = S.sent.filter((one) => one.act === 'post_on')[0] || {}, open = await page.locator(COPY).count();
-    const order = S.written.map((one) => [].concat(one.when.text[0].values || one.when.text[0].value)[0]);
-    return { ok: saves().length === 1 && made.id !== S.written[0].id && made.when.amount_to === 100000 && post.limit_minor === 20000 && open === 0 && /eastvale/i.test(order[1]), saw: JSON.stringify({ made, post, order, open }) };
+    const made = saves()[0] || {}, open = await page.locator(COPY).count(), line = await page.locator(ROW).filter({ hasText: 'EASTVALE FUEL' }).count(), marked = await page.locator('[data-testid="bkrcp-new"]').count();
+    return { ok: S.sent.length === 1 && saves().length === 1 && made.id === S.written[0].id && [].concat(made.when.text[0].values).join() === 'WESTGATE FUEL,EASTVALE FUEL' && made.when.amount_to === 100000 && made.post_limit_minor === 20000 && open === 0 && line === 1 && marked <= 1, saw: JSON.stringify({ sent: S.sent, open, line, marked }) };
+  });
+  await w.step('B6m', 'where a total for the month stands the name does not join: it is a rule of its own', async () => {
+    await reset(() => [rule(1, '6080', ['WESTGATE FUEL'], { month_total_to_minor: 50000 }, posting)]);
+    await copy('WESTGATE FUEL');
+    await rename('EASTVALE FUEL');
+    await save();
+    const made = saves()[0] || {};
+    return { ok: saves().length === 1 && made.id !== S.written[0].id && [].concat(made.when.text[0].values || made.when.text[0].value).join() === 'EASTVALE FUEL' && made.when.month_total_to_minor === 50000 && [].concat(S.written[0].when.text[0].values).join() === 'WESTGATE FUEL', saw: JSON.stringify(S.sent) };
   });
   await w.step('B3', 'an upper step of 100.00 under the posting 200.00 is not saved, and what was typed stays', async () => {
     await reset();
@@ -189,7 +198,7 @@ const walk = async (w) => {
     await page.locator('[data-testid="bkp-row"]').filter({ hasText: /westgate/i }).first().locator('[data-testid="bkrcp-copy"]').click();
     const open = await page.locator(COPY).count();
     await shot('list-rule-copy-1138');
-    await page.click('[data-testid="bkrcp-cancel"]');
+    await page.click('[data-testid="bkp-cancel"]');
     await shot('list-rule-1138');
     const off = []; /* every cell of the list, the copy mark and the switch too, stands inside its card on a desk */
     for (const [across, high] of [[1138, 800], [1366, 900]]) {
@@ -203,12 +212,74 @@ const walk = async (w) => {
     if (off.some((n) => n)) return { ok: false, saw: 'cells outside the list: ' + JSON.stringify(off) };
     return { ok: /1,000\.00/.test(west) && /leaves it to you/.test(west) && open === 1 && (await page.locator(COPY).count()) === 0, saw: west };
   });
+  /* one line of a rule that holds three names (the owner, 1 Jan 2027) */
+  const trio = () => [rule(1, '6080', ['WESTGATE FUEL', 'EASTVALE FUEL', 'MILLBRIDGE FUEL'], {}, posting)];
+  const change = async (name) => { await row(name).click(); await page.click('[data-testid="bkrl-change"]'); await page.waitForSelector(COPY + ' [data-testid="bkw-save"]', { timeout: 8000 }); };
+  const namesOf = (one) => [].concat(one.when.text[0].values || one.when.text[0].value);
+  const saveIt = async () => { S.posts = 0; await page.click(COPY + ' [data-testid="bkw-save"]'); await page.waitForTimeout(4200); };
+  const head = async () => tidy(await page.locator(COPY + ' .mhd').innerText());
+  await w.step('N1', 'copy one of three: only that name, said where it came from, no second name to add, Save waits, the line stays marked', async () => {
+    await reset(trio);
+    await copy('WESTGATE FUEL');
+    const title = await head(), value = await page.inputValue(COPY + ' [data-testid="bkw-value1"]'), chips = await page.locator(COPY + ' [data-testid="bkw-chip1"]').count();
+    const more = await page.locator(COPY + ' [data-testid^="bkw-word-add"]:visible').count();
+    const waits = await page.locator(COPY + ' [data-testid="bkw-save"]').isDisabled(), marked = await row('WESTGATE FUEL').evaluate((tr) => !!tr.style.outline);
+    await shot('one-copy-1138');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await shot('one-copy-390');
+    await page.setViewportSize({ width: 1138, height: 800 });
+    return { ok: /^New rule/.test(title) && /Copied from WESTGATE FUEL, up to \S*200\.00/.test(title) && value === 'WESTGATE FUEL' && chips === 0 && more === 0 && waits && marked, saw: JSON.stringify({ title, value, chips, more, waits, marked }) };
+  });
+  await w.step('N2', 'saved: one request, its own line, the other three names as they were', async () => {
+    await rename('SUNSET FUEL');
+    await saveIt();
+    const made = saves()[0] || {}, marks = await page.locator('[data-testid="bkrcp-new"]').count();
+    await shot('one-saved-1138');
+    return { ok: S.posts === 1 && saves().length === 1 && made.id === S.written[0].id && namesOf(made).join() === 'WESTGATE FUEL,EASTVALE FUEL,MILLBRIDGE FUEL,SUNSET FUEL' && made.post_limit_minor === 20000 && marks <= 1, saw: JSON.stringify({ sent: S.sent, marks }) };
+  });
+  await w.step('N3', 'change one of three: the others are said to stay, and it leaves the shared rule in one request', async () => {
+    await reset(trio);
+    await change('WESTGATE FUEL');
+    const title = await head();
+    await page.fill(COPY + ' [data-testid="bkw-limit"]', '150.00');
+    await page.waitForTimeout(200);
+    await shot('one-change-1138');
+    await saveIt();
+    const [rest, own] = saves();
+    return { ok: /Change rule: WESTGATE FUEL/.test(title) && /EASTVALE FUEL and MILLBRIDGE FUEL stay as they are/.test(title) && S.posts === 1 && S.sent.length === 2 && rest.id === S.written[0].id && namesOf(rest).join() === 'EASTVALE FUEL,MILLBRIDGE FUEL' && rest.post_limit_minor === undefined && namesOf(own).join() === 'WESTGATE FUEL' && own.post_limit_minor === 15000, saw: JSON.stringify({ title, posts: S.posts, sent: S.sent }) };
+  });
+  await w.step('N4', 'take one of three out: the other two are saved as they were', async () => {
+    await reset(trio);
+    await change('EASTVALE FUEL');
+    await page.click('[data-testid="bkrcp-out"]');
+    S.posts = 0;
+    await page.click('[data-testid="bkp-delete-yes"]');
+    await page.waitForTimeout(2600);
+    const [rest] = saves();
+    return { ok: S.posts === 1 && S.sent.length === 1 && !!rest && namesOf(rest).join() === 'WESTGATE FUEL,MILLBRIDGE FUEL' && rest.post_limit_minor === undefined, saw: JSON.stringify(S.sent) };
+  });
+  await w.step('N5', 'an equal line that is there already is refused, and nothing is sent', async () => {
+    await reset(trio);
+    await copy('WESTGATE FUEL');
+    await rename('MILLBRIDGE FUEL');
+    await saveIt();
+    const text = await said();
+    return { ok: S.sent.length === 0 && /You have this rule already|goes against/.test(text), saw: JSON.stringify({ sent: S.sent, text: text.slice(0, 200) }) };
+  });
+  await w.step('N6', 'a second name typed into a copy is not saved, with a sentence', async () => {
+    await reset(trio);
+    await copy('WESTGATE FUEL');
+    await rename('SUNSET FUEL, HILLTOP FUEL,');
+    await saveIt();
+    const text = await said();
+    return { ok: S.sent.length === 0 && /One rule holds one name/.test(text), saw: JSON.stringify({ sent: S.sent, text: text.slice(0, 200) }) };
+  });
   await w.step('P', 'on a phone the list and the copy stand inside the screen', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => bkrlPick('view', 'ledger'));
     await reset();
     await shot('list-ledger-390');
-    const wide = () => page.evaluate(() => Array.from(document.querySelectorAll('#bk_body .bkrl td, #bk_body .bkrcp input, #bk_body .bkrcp button')).filter((one) => one.getBoundingClientRect().width && one.getBoundingClientRect().right > window.innerWidth + 1).length);
+    const wide = () => page.evaluate(() => Array.from(document.querySelectorAll('#bk_body .bkrl td, #acc_sheet[open] input, #acc_sheet[open] button')).filter((one) => one.getBoundingClientRect().width && one.getBoundingClientRect().right > window.innerWidth + 1).length);
     const list = await wide();
     const mark = await page.evaluate(() => { /* the copy mark: at the right edge, in line with the name */
       const button = document.querySelector('#bk_body .bkrl>tbody>tr[data-lrow] [data-testid="bkrcp-copy"]'), row = button.closest('tr').getBoundingClientRect(), box = button.getBoundingClientRect();
