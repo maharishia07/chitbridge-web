@@ -22,6 +22,8 @@
   var BODIES = ['tr.cbo-row>td.cbo-body', '.cbo-body:not(td)', '.cbo-list .cbl-row.cbl-open+.cbl-next'];
   var BOX_CSS = HEADS.join(',') + '{background:' + LINE + '!important;color:' + INK_ON + '!important;font-weight:600}' +
     INSIDE.join(',') + '{color:' + INK_ON + '!important;background-color:transparent!important;border-color:currentColor}.cbo-list .cbl-row.cbl-open .cbl-cell::before{color:inherit!important}' + /* a phone's small column words are drawn by ::before: they take the head's ink too */
+    /* on a phone a row's cells are laid out apart (two lines an entry): the row itself is the head, so it is one green piece and not a patch a cell */
+    '@media (max-width:620px){tr.cbo-head{background:' + LINE + '!important;border-radius:11px 11px 0 0;padding-inline:4px}tr.cbo-head>td{background:transparent!important;border-radius:0}}' +
     'tr.cbo-head>td:first-child{border-start-start-radius:11px}tr.cbo-head>td:last-child{border-start-end-radius:11px}' +
     '.cbo-head:not(tr){margin:7px 7px 0;border:0!important;border-radius:11px 11px 0 0;box-shadow:0 5px 16px color-mix(in srgb,' + LINE + ' 24%,transparent)}' +
     BODIES.join(',') + '{background:' + CARD + '!important;border:2px solid ' + LINE + '!important;border-top:0!important;box-shadow:' + SHADOW + ';white-space:normal;cursor:auto;font-weight:400}' +

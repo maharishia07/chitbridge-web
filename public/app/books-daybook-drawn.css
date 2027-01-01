@@ -1,5 +1,5 @@
 /* books-daybook-drawn.css — the drawn Day book (books-daybook-drawn.js): theme tokens only. The head row, the pencil, the tags and the entry inside the box are books-ledgers-drawn.css's;
-   the opened row's look is CBOpenBox's (open-box.js). */
+   the opened row's look is CBOpenBox's (open-box.js). The table's own cells are named child by child: the entry in the box is a table too, and these rules must not reach it (its Credit heading was hidden on a phone). */
 /* the page's frame is body.lg-on's (accounts-page.css, set by the page): .main does not scroll; here the table takes what is left */
 body.lg-on #bk_body:has(> .dbd) { display: flex; flex-direction: column }
 .dbd { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; margin: 8px 14px 10px }
@@ -15,13 +15,13 @@ body.lg-on #bk_body:has(> .dbd) { display: flex; flex-direction: column }
 #dbd_attn .attn-list { font-size: 14px }
 .dbd-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; background: var(--card, #fffdf8); border: 1px solid var(--line, #e6dcc6); border-radius: 12px }
 .dbd-t { width: 100%; border-collapse: collapse; table-layout: fixed }
-.dbd-t th { position: sticky; top: 0; z-index: 2; background: var(--card, #fffdf8); text-align: start; font-size: 12.5px; color: var(--muted, #6f6450); border-bottom: 1px solid var(--line-3, #d8ccb0); padding: 4px 8px }
-.dbd-t th:first-child { width: 68px }
-.dbd-t th:nth-child(3), .dbd-t th:nth-child(4) { width: 24% }
-.dbd-t th.num { width: 100px; text-align: end }
+.dbd-t > thead > tr > th { position: sticky; top: 0; z-index: 2; background: var(--card, #fffdf8); text-align: start; font-size: 12.5px; color: var(--muted, #6f6450); border-bottom: 1px solid var(--line-3, #d8ccb0); padding: 4px 8px }
+.dbd-t > thead > tr > th:first-child { width: 68px }
+.dbd-t > thead > tr > th:nth-child(3), .dbd-t > thead > tr > th:nth-child(4) { width: 24% }
+.dbd-t > thead > tr > th.num { width: 100px; text-align: end }
 .dbd-w { display: flex; align-items: center; min-width: 0 }
-.dbd-t td { padding: 3px 8px; height: 33px; border-bottom: 1px solid var(--line-2, #efe6d3); overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
-.dbd-t td.num { text-align: end }
+.dbd-t > tbody > tr > td { padding: 3px 8px; height: 33px; border-bottom: 1px solid var(--line-2, #efe6d3); overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.dbd-t > tbody > tr > td.num { text-align: end }
 .dbd-l { cursor: pointer }
 .dbd-t tbody tr.dbd-l:nth-of-type(even) { background: var(--zebra, color-mix(in srgb, var(--ink, #1D1B16) 9%, var(--card, #FFFFFF))) }
 .dbd-m td { color: var(--accent, #1f5f5b) }
@@ -30,10 +30,10 @@ body.lg-on #bk_body:has(> .dbd) { display: flex; flex-direction: column }
 @media (max-width: 620px) {
   .dbd { margin-inline: 6px }
   /* two lines an entry, over the full width: the name and the amount; then the date and "debit > credit" */
-  .dbd-t, .dbd-t tbody, .dbd-t thead { display: block }
-  .dbd-t thead tr { display: flex; justify-content: space-between }
-  .dbd-t th:nth-child(3), .dbd-t th:nth-child(4) { display: none }
-  .dbd-t th, .dbd-t th:first-child, .dbd-t th.num { width: auto }
+  .dbd-t, .dbd-t > tbody, .dbd-t > thead { display: block }
+  .dbd-t > thead > tr { display: flex; justify-content: space-between }
+  .dbd-t > thead > tr > th:nth-child(3), .dbd-t > thead > tr > th:nth-child(4) { display: none }
+  .dbd-t > thead > tr > th, .dbd-t > thead > tr > th:first-child, .dbd-t > thead > tr > th.num { width: auto }
   .dbd-t tr.dbd-l { display: grid; grid-template-columns: max-content minmax(0, max-content) minmax(0, 1fr) max-content; align-items: center; column-gap: 6px; border-bottom: 1px solid var(--line-2, #efe6d3); padding: 4px 0 }
   .dbd-t tr.dbd-l > td { border: 0; height: auto; padding-block: 0 }
   .dbd-t tr.dbd-l > .dbd-n { grid-area: 1 / 1 / 2 / 4; font-size: 14px }
@@ -45,7 +45,7 @@ body.lg-on #bk_body:has(> .dbd) { display: flex; flex-direction: column }
   .dbd-w { flex-wrap: wrap }
   .dbd-t tr.dbd-m { display: flex; justify-content: space-between }
   .dbd-t tr.cbo-row, .dbd-t tr.cbo-row > td { display: block }
-  .dbd-t td, .dbd-t th { padding-inline: 4px; font-size: 13px }
+  .dbd-t > tbody > tr > td, .dbd-t > thead > tr > th { padding-inline: 4px; font-size: 13px }
   .dbd-fig b { font-size: 20px }
   .dbd-find { width: 100% }
 }
@@ -57,4 +57,4 @@ body.lg-on #bk_body:has(> .dbd) { display: flex; flex-direction: column }
 /* the open entry's pencil stands at the right of the name, which gives the room: the amount stays whole and in line */
 .dbd-w [data-cbo-act] { margin-inline-start: auto; flex: none }
 .dbd-w .lgd-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis }
-@media (max-width: 620px) { .dbd-t thead tr { border-bottom: 1px solid var(--line-3, #d8ccb0); background: var(--card, #fffdf8) } .dbd-t thead th { border-bottom: 0 } }
+@media (max-width: 620px) { .dbd-t > thead > tr { border-bottom: 1px solid var(--line-3, #d8ccb0); background: var(--card, #fffdf8) } .dbd-t > thead > tr > th { border-bottom: 0 } }
