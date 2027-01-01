@@ -44,9 +44,9 @@
   }
   /** the columns of the people of one run: fixed widths, so every figure stands under its heading */
   function personColumns(withAdvance) {
-    var money = function (key, label) { return { k: key, label: spoken(label), w: 130, r: true }; };
-    var columns = [{ k: 'who', label: spoken('Person'), wrap: true }, money('net', 'Net'), money('paid', 'Paid'), money('owed', 'Still to pay')];
-    return withAdvance ? columns.concat(money('advance', 'Advance')) : columns;
+    var amountColumn = function (key, label) { return { k: key, label: spoken(label), w: 130, r: true }; };
+    var columns = [{ k: 'who', label: spoken('Person'), wrap: true }, amountColumn('net', 'Net'), amountColumn('paid', 'Paid'), amountColumn('owed', 'Still to pay')];
+    return withAdvance ? columns.concat(amountColumn('advance', 'Advance')) : columns;
   }
   /** the total row is the run's own figures, as the line above has them; nothing is added up here */
   function runCells(run, cur, withAdvance) {
@@ -66,6 +66,7 @@
   function moneyColumn(key, label, prio, cur) {
     /* a run entered as one total has no line per person: its net and paid are not known here, so no nil is shown for them */
     var known = function (run) { return key === 'owed_minor' || run.people.length > 0; };
+    /* sum-ok: is any of it more than the pay: the server's own figure is shown, none is made */
     var over = function (run) { return key === 'owed_minor' && run.advance_minor > 0 ? '<br><span class="sub" data-testid="payruns-run-over">' + figure(run.advance_minor, cur()) + ' ' + safe(spoken('too much')) + '</span>' : EMPTY; };
     return { key: key, label: spoken(label), prio: prio, w: 120, num: true, html: true, cell: function (run) { return figure(known(run) ? run[key] : null, cur()) + over(run); } };
   }

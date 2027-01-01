@@ -92,6 +92,7 @@
       return iso.slice(0, 10);
     }
   }
+  /** the on / away / off mark of one person, in the shop's words */
   function stateTag(p) {
     var cls = p.state === 'on' ? 'green' : p.state === 'away' ? 'amber' : '';
     return (
