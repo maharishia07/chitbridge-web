@@ -49,6 +49,7 @@ function regReset() {
   if (kept) Object.assign(REG, kept);
   REG.base = { shop: REG.shop, name: REG.name, email: REG.email }; regAskProviders(); /* base = what the form was opened with: a field that left it is typed work */
   renderRegister();
+  regLoadChoices(REG); /* every step needs the server's list, also a reload straight onto step 3 */
 }
 /** W3-03: the verify answer of an e-mail that ALREADY had a sign-in (api already_registered, only after the right code) → the sentence the person reads before going on, or '' */
 function regExistingWords(reply) {
@@ -354,6 +355,7 @@ function regStepHtml(regState) {
   if (regState.step === 'setup') return regSetupStep(regState);
   return regAfterSteps(regState);
 }
+var REG_TITLES = { otp: 'Enter the code', setup: 'Check your set up' };
 /** paint the Register form for the current step, into the page's pane */
 function renderRegister() {
   const regState = REG;
@@ -361,7 +363,7 @@ function renderRegister() {
   const form = regStepHtml(regState);
   /* ⭐ FX-UX2: one frame — settings.html#/new; app.html#/register redirects there */
   REG_AT.host.innerHTML =
-    '<div class="cs" data-testid="reg-screen"><h2 class="shop-h" data-testid="reg-title">' + esc(tx('Register your business')) + '</h2><div class="body">' + form + '</div></div>';
+    '<div class="cs" data-testid="reg-screen"><h2 class="shop-h" data-testid="reg-title">' + esc(tx(REG_TITLES[regState.step] || 'Register your business')) + '</h2><div class="body">' + form + '</div></div>';
   regMarkBoxes(regState, fields);
   regSaveDraft(regState);
   if (window.CBUnsaved) CBUnsaved.form({ key: 'register-form', dirty: regMoved }); const node = document.getElementById('r_go'); /* typed words ask first (Discard · Stay), once per form */

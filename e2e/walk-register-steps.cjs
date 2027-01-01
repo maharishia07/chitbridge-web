@@ -45,12 +45,12 @@ const walk = async (w) => {
 
   await open();
   await w.step('G1', 'an empty form: the button is pressable and every missing box says so at once', async () => {
-    await page.selectOption(id('reg-country'), '');
+    const country = await page.inputValue(id('reg-country'));   /* the browser's own country is picked already: three boxes are empty */
     const enabled = await page.isEnabled(id('reg-submit'));
     await press();
     const red = await page.locator(id('reg-screen') + ' .cbf-e').count();
     await shot('1-faults');
-    return seen(enabled && red === 4);
+    return seen(enabled && red === (country ? 3 : 4));
   });
   await w.step('G2', 'no technical line, Google only, a Sign in link, no double triangle', async () => {
     const text = await screen(), html = await page.innerHTML(id('reg-screen'));
@@ -100,7 +100,9 @@ const walk = async (w) => {
     return seen(/accept the terms/i.test(said) && await page.inputValue(id('reg-name')) === userId);
   });
   await w.step('G9', 'tick and Finish: signed in, then the quiet Not now and Skip', async () => {
-    await page.waitForSelector(id('reg-gov'), { timeout: 30000 });
+    await page.waitForSelector(id('reg-gov-tax'), { timeout: 30000 });   /* after the reload the server's pack rows are back: money, year and tax of the country picked in step 1 */
+    const kept = await words(id('reg-gov'));
+    if (!/AUD/.test(kept) || !/Australia/.test(kept)) return { ok: false, saw: kept };
     await page.check(id('reg-agree')); await press();
     await page.waitForSelector(id('reg-second-later'), { timeout: 30000 });
     await page.fill(id('reg-second-mobile'), 'abc'); await page.click(id('reg-second-go'));
