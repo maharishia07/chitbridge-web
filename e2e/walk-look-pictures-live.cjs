@@ -202,6 +202,25 @@ async function menus(page, width, view) {
       }
     } catch (failure) { failed++; console.log('BIG FAILED ' + failure.message.split('\n')[0].slice(0, 200)); }
   }
+  if (ASKED.includes('partyname')) { /* asked by name: a supplier with a long name on the Parties list; the row's arrow stands beside the name, never over it */
+    try {
+      await need('supplier', await L.call('POST', '/api/relationships/suppliers', token, { name: 'Copper Bend Supplies and Hardware (demo)' }));
+      for (const [width, height] of SIZES) {
+        const { ctx, page } = await L.open(browser, base, token, { width, height }, 'Harbour Look Shop (demo)', '/crm.html', '[data-testid="crm-name"]');
+        await page.screenshot({ path: path.join(OUT, width + '-partyname.png') });
+        const covered = await page.evaluate(() => [...document.querySelectorAll('[data-testid="crm-name"]')].filter((name) => {
+          const row = name.closest('.cbl-row'), arrow = row && row.querySelector('.cbl-tw');
+          if (!arrow) return false;
+          const a = arrow.getBoundingClientRect(), b = name.getBoundingClientRect();
+          return a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+        }).map((name) => name.innerText));
+        console.log('COVERED ' + width + ' ' + JSON.stringify(covered));
+        if (covered.length) failed++;
+        await ctx.unrouteAll({ behavior: 'ignoreErrors' });
+        await ctx.close();
+      }
+    } catch (failure) { failed++; console.log('PARTYNAME FAILED ' + failure.message.split('\n')[0].slice(0, 200)); }
+  }
   await browser.close();
   console.log('walk look-pictures: ' + failed + ' page(s) failed at width(s) ' + SIZES.map((size) => size[0]).join(' '));
   process.exit(failed ? 1 : 0);
