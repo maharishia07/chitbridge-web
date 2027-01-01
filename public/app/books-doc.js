@@ -367,14 +367,16 @@ var CBBooksDoc = (function () {
     return (body && body.needs) || '';
   }
   /** Save: one press, one write (the client_ref is the press); a refusal is the server's sentence under the button, the form stays as typed */
+  /** what a refused press answers, so the press helper says nothing of its own over the refusal */
+  function refused() { return typeof CBAction === 'undefined' ? undefined : CBAction.REFUSED; }
   async function save() {
     var kind = held.kind;
     var wanted = missing(kind);
-    if (wanted) return sayInForm(wanted[0], wanted[1]);
+    if (wanted) { sayInForm(wanted[0], wanted[1]); return refused(); }
     if (held.saving) return;
     held.saving = true;
     sayInForm('');
-    if (held.askState && !(await saveState())) { held.saving = false; return; } /* the answer to the server's question goes to the customer's row first, then the same press posts again (same client_ref) */
+    if (held.askState && !(await saveState())) { held.saving = false; return refused(); } /* the answer to the server's question goes to the customer's row first, then the same press posts again (same client_ref) */
     try {
       var body = bodyOf(kind); /* one body: what is checked is what is sent */
       if (!(await agreed(await checkedReply(body)))) { held.saving = false; return; }
@@ -386,6 +388,7 @@ var CBBooksDoc = (function () {
     } catch (failure) {
       held.saving = false;
       sayRefusal(failure);
+      return refused();
     }
   }
   /** a refusal under the button: the server's sentence; the field it names opens (ACC-517: More for the supplier's number), the state it asks for shows the picker (ACC-524) */
