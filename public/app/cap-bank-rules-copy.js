@@ -14,9 +14,8 @@
 'use strict';
 const BKRCP = { form: null, from: '', mode: '', line: null, key: '', was: [] };
 const BKRCP_OWN = ['account', 'day_from', 'day_to']; /* said once for the whole rule, whichever box speaks */
-/* a line's popup as drawn: one name and no second, half the page wide; "above that" is said once, by its row; nothing about bank lines before Try is pressed */
-const BKRCP_STYLE = '<style>.bkw[data-one] [data-testid^="bkw-word-add"]{display:none}@media (min-width:701px){#acc_sheet:has(.bkw[data-one]){width:min(860px,98vw)}}' +
-  '.bkw[data-one]:has(#bkw_above:not([hidden])) #bkw_upline{display:none}.bkw[data-one]:not(:has(#bkw_try[data-open])) #bkw_count>p.pe-note{display:none}</style>';
+/* a line's popup as drawn: one name and no second, half the page wide */
+const BKRCP_STYLE = '<style>.bkw[data-one] [data-testid^="bkw-word-add"]{display:none}@media (min-width:701px){#acc_sheet:has(.bkw[data-one]){width:min(860px,98vw)}}'  + '#bkrcp_same:empty{display:none}</style>';
 const bkrcpSets = (when) => [when].concat(when.any_of || []);
 const bkrcpMonth = (when) => bkrcpSets(when).some((set) => set.month_total_to_minor != null);
 const bkrcpLines = (rule) => bkrlRows(rule, () => '');
