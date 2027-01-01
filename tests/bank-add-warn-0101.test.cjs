@@ -91,7 +91,7 @@ const buttonClass = (html, testid) => (html.match(new RegExp('class="([^"]*)" da
 
   const repeat = { code: 'period_repeat', level: 'refuse', why: 'This statement (1 Jan 2027) was already reconciled. Loading it again does nothing new.' };
   const again = await checks(parse(FOUR), [apart, repeat], 'refuse');
-  assert.deepStrictEqual(again.words.slice(1), [repeat.why], 'the refusal alone');
+  assert.deepStrictEqual(Array.from(again.words).slice(1), [repeat.why], 'the refusal alone'); /* the list is made in the page's own realm */
 
   const held = parse(FOUR), both = parse(FOUR.concat('01/01/2027,EFTPOS HARBOUR MARKET,,300.00,1550.00'));
   const print = (line) => [line.date, line.narration, line.debit_minor, line.credit_minor].join('|');
