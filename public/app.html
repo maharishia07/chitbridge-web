@@ -4196,7 +4196,7 @@ function route() {
     renderWelcome();
     return openLegend();
   }
-  if (text.startsWith('#/register')) return CBRegistration.mount(null, regIn); /* the form: app/register-form.js (FX-UX2, shared with CB Settings › New shop) */
+  if (text.startsWith('#/register')) return toRegister(); /* ONE register page: settings.html#/new (app/register-form.js); this route only hands on */
   if (text.startsWith('#/login')) return renderLogin();
   return renderApp();
 }
@@ -4270,16 +4270,6 @@ function onbBpName() {
   const list = ONB.role && ONB_BP[ONB.role];
   const b = list && list.find((x) => x.k === ONB.bp);
   return b ? b.n : '';
-}
-function onbBanner() {
-  if (!(ONB.role && ONB.bp)) return '';
-  return (
-    '<div class="rchosen">Registering as <b>' +
-    (ONB.role === 'agent' ? 'an Agent' : 'a Business') +
-    '</b> · vertical <b>' +
-    onbBpName() +
-    '</b> — <span style="color:var(--grey)">defaults to one Blueprint for now</span></div>'
-  );
 }
 function setWStep(step) {
   WSTEP = step;
@@ -4429,14 +4419,14 @@ function toCounter(why) {
     }, 1800);
   } catch (_) {}
 }
-/** the workshop's next step after a verified registration (FX-UX2: the form moved to app/register-form.js; this step stayed) */
-function regIn(r, name) {
-  setSession(entFromVerify(r, name));
-  /* ⭐ a paired device goes to the till it is paired to — see toCounter() */
-  var ck = counterHere();
-  if (ck) return toCounter('This device is paired as a counter.');
-  /* ⭐ CS1: a NEW shop sets its country first (prefilled from the time zone, each answer with its source) — the books never open on a guess */
-  go('#/country');
+/** #/register → the one register page, carrying what the welcome steps chose */
+function toRegister() {
+  try {
+    if (ONB.role && ONB.bp) sessionStorage.setItem('cb_reg_as', 'Registering as ' + (ONB.role === 'agent' ? 'an Agent' : 'a Business') + ' · ' + onbBpName());
+  } catch (failure) {
+    cbQuiet('register: the chosen role could not be carried over', failure);
+  }
+  location.replace('/settings.html?from=workshop#/new');
 }
 /* Normalise the verify response — the API returns entity as an OBJECT. Fixes the [object Object] header bug. */
 function entFromVerify(r, fallbackName) {

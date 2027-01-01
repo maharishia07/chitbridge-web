@@ -3,7 +3,7 @@
  * OWNER     cb-country
  * RISK      plain
  * OWNS      the fetch of GET /entities/constitutions before the form asks anything (regLoadChoices) · the country select (regCountryField) · "required" (regCountryWhy) · the default setup (regDefaultSetup)
- *           + the provider part of the form (P1b: regTicketOfTab · regAskProviders · regProviderDoor · regProviderClicked · regSpendTicket) and the form's own checks (regUserIdWhy · regFormWhy) — moved out of register-form.js to keep it under 500 lines
+ *           + the provider part of the form (P1b: regTicketOfTab · regAskProviders · regProviderDoor · regProviderClicked · regSpendTicket) and the User ID rule (regUserIdWhy) — moved out of register-form.js to keep it under 500 lines
  * CALLED BY public/app/register-form.js (renderRegister paints regCountryField; doRegister asks regCountryWhy) — loaded after it by app.html and settings.html
  * FLOW      first paint of the form ──▶ regLoadChoices (one GET, the device zone rides along) ──▶ the form's spin (the server's countries[]) ──▶ regCountryField ──▶ the form's country ──▶ POST register { country }
  * CARD      28-platform-and-operations/register-form
@@ -102,7 +102,7 @@ function regCountryField(form) {
   const suggested = regFirstCountry();
   return (
     '<label class="fl" for="r_country">' + esc(tx('Country')) + '</label>' +
-    '<select data-cbsid="SCR053-S01" class="inp" data-testid="reg-country" style="width:auto;max-width:100%;display:inline-block;padding:4px 8px" id="r_country" onchange="regCountryPicked(this.value)">' +
+    '<select data-cbsid="SCR053-S01" class="inp" data-testid="reg-country" id="r_country" onchange="regCountryPicked(this.value)">' +
     (form.country ? '' : '<option value="" selected>' + esc(tx('Pick one')) + '</option>') +
     form.spin.countries
       .map(function (item) {
@@ -245,18 +245,6 @@ function regUserIdWhy(uid) {
   }
   return '';
 }
-/** the sign-up form's own checks: the sentence for the first thing wrong, or '' (business name, User ID, email address) — said before the round trip */
-function regFormWhy(shop, name, email) {
-  /* A-F-01: the shop's name prints on every bill and is the name everywhere — asked here, not left to the User ID */
-  if (shop.length < 2) return 'Type your business name (2 letters or more) — it prints on every bill.';
-  if (!name || !email) return 'A User ID and an email address are required.';
-  /* ⚠️ THE SAME RULE AS THE SERVER, SAID BEFORE THE ROUND TRIP — not INSTEAD of it. handleLib.checkRoot is the
-       authority (routes/entities.js refuses on its own); this only spares someone a wasted OTP request. It is
-       deliberately the same three sentences, so a person never sees two different explanations of one rule. */
-  /* WALK S S-F-01: an address no code can reach is refused here, in words, before the register call (the shared ui.field.emailWhy) */
-  return regUserIdWhy(name.trim().toLowerCase()) || ui.field.emailWhy(email) || '';
-}
-
 /** OWNER-LOCK L1: the lock step's html — two PIN boxes, Set PIN and Skip side by side in the same button class (skipping changes nothing else). The api route is POST /api/session/pin (a lock, never a sign-in) */
 function regLockHtml(state) {
   const pinBox = function (boxId, boxTestid, label) { return ui.field({ mount: 'SCR053-U07', kind: 'password', id: boxId, testid: boxTestid, label: tx(label), autocomplete: 'off', inputmode: 'numeric', maxlength: 6 }); };
@@ -267,7 +255,7 @@ function regLockHtml(state) {
     pinBox('r_lockpin', 'reg-lock-pin', 'Lock PIN (6 digits)') + pinBox('r_lockpin2', 'reg-lock-pin2', 'Type it again') +
     (state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '') +
     '<button data-cbsid="SCR053-B03" class="btn gold" id="r_go" data-testid="reg-lock-set" ' + (state.busy ? 'disabled' : '') + '>' + esc(tx('Set PIN')) + '</button>' +
-    ' <button data-cbsid="SCR053-B04" class="btn gold" id="r_later" data-testid="reg-lock-skip" type="button">' + esc(tx('Skip')) + '</button>';
+    ' <button data-cbsid="SCR053-B04" class="btn quiet" id="r_later" data-testid="reg-lock-skip" type="button">' + esc(tx('Skip')) + '</button>';
 }
 /** Set PIN: the api checks the length, the weak patterns and the repeat; its sentence is shown as it is, and Skip is always there */
 async function regLockGo(state) {

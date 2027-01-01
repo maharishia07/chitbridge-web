@@ -151,6 +151,7 @@ var CB_SHOP_EP = {
   /* a new shop is the shop's first setup (FX-UX2): the register form (app/register-form.js) on app.html #/register and CB Settings › New shop — MOVED from app.html's EP */
   register: { m: 'POST', p: '/api/entities/register', ok: '✓' }, // OTP request (register doubles as owner login)
   ownerVerify: { m: 'POST', p: '/api/entities/verify', ok: '✓' }, // verify OTP → token
+  registerFinish: { m: 'POST', p: '/api/entities/register/finish', ok: '✓' }, // step 3: setup and terms → token
   constitutions: { m: 'GET', p: '/api/entities/constitutions', ok: 'y' } // public: the verticals to choose at sign-up
 };
 

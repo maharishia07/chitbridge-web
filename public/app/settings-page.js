@@ -53,7 +53,16 @@
   function registered(r) {
     /* STD2: kept by the sign-in window's own writer (CBSignin.keepSession — cb_sess with `duty`, then CBOnePerson.claim), never a second copy here */
     CBSignin.keepSession({}, CBSignin.sessionOf(r));
-    location.href = '/';
+    location.href = afterRegister();
+  }
+  /** where a new shop goes: Home; one that came through the workshop goes on as before (a paired device to its till, else Country setup) */
+  function afterRegister() {
+    if (!/[?&]from=workshop/.test(location.search)) return '/';
+    var paired = false;
+    try { paired = !!String(localStorage.getItem('cb_till_key') || '').trim(); } catch (failure) {
+      if (window.cbQuiet) cbQuiet('settings:till', failure);
+    }
+    return paired ? '/app.html#/app' : '/app.html#/country';
   }
   var shown = null;
   /** set the address bar to a section (no history entry); a browser that refuses is logged — the screen still shows the right section */
