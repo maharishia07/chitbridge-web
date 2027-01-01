@@ -106,7 +106,7 @@
     '.ra-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}' +
     '.ra-b{border:1px solid var(--line,#DDD6C6);background:var(--card,#fff);border-radius:9px;font:inherit;font-size:var(--fs-1,12px);font-weight:700;padding:5px 10px;cursor:pointer;color:var(--blue,#1f5fa8);min-height:32px;text-decoration:none;display:inline-flex;align-items:center;gap:4px}' +
     '.ra-b.pri{background:var(--blue,#1f5fa8);color:var(--on-accent,#fff);border-color:var(--blue,#1f5fa8)}' +
-    '.ra-b.off{opacity:.45;cursor:not-allowed;text-decoration:line-through}.ra-b[disabled]{opacity:.55;cursor:not-allowed}' +
+    '.ra-b.off{opacity:.45;cursor:not-allowed}.ra-b[disabled]{opacity:.55;cursor:not-allowed}' +
     '.ra-why{color:var(--grey,#5E594D)}.ra-st{color:var(--grey,#5E594D);font-weight:700}' +
     '.ra-out{min-height:1em}.ra-out[data-tone=error]{color:var(--disp,#8E3517);font-weight:700}.ra-out[data-tone=ok]{color:var(--ok-2,#16693F);font-weight:700}';
   var cssDone = false;
