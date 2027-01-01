@@ -62,6 +62,10 @@
     }
     return seat;
   }
+  /** how each person is paid ({ id: 'salary' | 'hourly' }) for the pay run sheet; null when the server does not say */
+  function paidBy() {
+    return host().call('GET', '/api/people/pay-items?with=basis').then(function (answer) { return answer.basis || null; }, function () { return null; });
+  }
   /** the entry row of the person sheet and the Pay items button, each open or greyed with the servers sentence */
   function entryHtml(id, icon, label, answer, code) {
     return host().actRow(id, icon, spoken(label), answer.ok ? { ok: true } : { ok: false, why: answer.why }, EMPTY, code);
@@ -299,5 +303,5 @@
     });
   }
 
-  root.CBPayDetails = { wire: wire, bar: bar, refusalHtml: refusalHtml, rateWords: rateWords, rateCurrency: rateCurrency };
+  root.CBPayDetails = { wire: wire, bar: bar, paidBy: paidBy, refusalHtml: refusalHtml, rateWords: rateWords, rateCurrency: rateCurrency };
 })(typeof window !== 'undefined' ? window : globalThis);
