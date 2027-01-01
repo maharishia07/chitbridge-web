@@ -2012,8 +2012,10 @@ ctx.items = itemsOf(inst, ctx.m.rows);
           esc(em.title || T(inst, 'Nothing recorded yet.')) +
           '</div>' +
           esc(em.sub || '') +
+          (em.actionLabel ? '<br><button type="button" data-cbsid="CMP014-B01"' + mountAttribute('CMP014') + ' class="cbl-btn" data-cbl-emptyact data-testid="cbl-empty-act">' + esc(em.actionLabel) + '</button>' : '') +
           '</div>' +
           footHTML(inst);
+        inst.emptyRun = em.run || null; /* an empty list may carry its next step */
       }
       var emptyCount = $(inst, '.cbl-count');
       if (emptyCount) emptyCount.textContent = countText(inst, ctx.m); /* a narrowing that matches nothing says '0 shown of N', never the last count */

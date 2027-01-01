@@ -146,11 +146,17 @@ async function menus(page, width, view) {
         console.log('PAGE ' + width + ' ' + view + ' ' + JSON.stringify(await page.evaluate(measure)));
         if (byMenu && (await page.locator('[data-testid="way-back"]:visible').count())) { failed++; console.log('BACK ' + width + ' ' + view + ' a page opened from the menu shows a way back'); }
         await page.screenshot({ path: path.join(OUT, width + '-' + view + dark + '.png') });
+        if (view === 'lock') console.log('LOCKBOX ' + width + ' ' + JSON.stringify(await page.evaluate(() => { const box = document.querySelector('.lk-box'); return box ? { shown: box.clientHeight, whole: box.scrollHeight, bottom: Math.round(box.getBoundingClientRect().bottom), window: innerHeight } : null; })));
+        if (width === 390 && (view === 'daybook' || view === 'ledgers')) { /* one line opened: the opened box, its green head and the labels on it */
+          const press = page.locator('#bk_body [data-cbo-press]:visible').first();
+          if (await press.count()) { await press.click(); await page.waitForTimeout(1500); await page.screenshot({ path: path.join(OUT, width + '-' + view + '-open' + dark + '.png') }); }
+        }
         const cut = await page.evaluate(() => Object.keys(window.CBCUT || {}));
         if (cut.length) console.log('CUT ' + width + ' ' + view + ' ' + cut.join(' '));
         if (width !== 1138 && process.env.LOOK_MENUS === '1') await menus(page, width, view);
       } catch (failure) { failed++; console.log('PAGE ' + width + ' ' + view + ' FAILED ' + failure.message.split('\n')[0].slice(0, 160)); }
     }
+    await ctx.unrouteAll({ behavior: 'ignoreErrors' });
     await ctx.close();
     const mine = [token, 'Harbour Look Shop (demo)'], theirs = firm ? [firm, 'Harbour Accounting (demo)'] : null;
     const others = [[mine, '/index.html', 'home'], [mine, '/network.html#work', 'clientwork-none']].concat(theirs ? [[theirs, '/index.html', 'home-firm'], [theirs, '/network.html#work', 'clientwork-firm']] : []);
@@ -159,12 +165,13 @@ async function menus(page, width, view) {
     for (const [[who, name], address, label] of others) {
       if (ASKED.length && !ASKED.includes(label)) continue;
       try {
-        const { ctx: context, page: other } = await L.open(browser, base, who, { width, height }, name, address, 'body');
+        const { ctx: context, page: other } = await L.open(browser, base, who, { width, height }, name, address, 'body', 'attached'); /* Home's body has no box of its own: it is waited for, not seen */
         if (THEME) { await other.addInitScript((theme) => { try { localStorage.setItem('cb_theme', theme); } catch (e) { /* no store */ } }, THEME); await other.reload({ waitUntil: 'load' }); }
         await other.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
         await other.waitForTimeout(2500);
         await other.screenshot({ path: path.join(OUT, width + '-' + label + dark + '.png') });
         console.log('PAGE ' + width + ' ' + label + ' drawn');
+        await context.unrouteAll({ behavior: 'ignoreErrors' }); /* Home still asks the server when it is closed */
         await context.close();
       } catch (failure) { failed++; console.log('PAGE ' + width + ' ' + label + ' FAILED ' + failure.message.split('\n')[0].slice(0, 160)); }
     }

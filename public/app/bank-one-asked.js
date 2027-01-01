@@ -72,7 +72,7 @@ function bnoOpeningMatter(facts, codes, button) {
 }
 /** the questions the file raised and any check still to be answered, as boxes with their answer buttons */
 function bnoAskedHtml(rows) {
-  const button = (at, words) => '<button type="button" data-cbsid="CMP005" class="btn" data-bno-asked="' + bkbE(at) + '" data-testid="bno-asked-' + bkbE(at.split(':')[0]) + '">' + bkbE(words) + '</button>';
+  const button = (at, words) => bnoButton('bno-asked-' + at.split(':')[0], words, { 'bno-asked': at }, { verb: 'CHOOSE' });
   const box = (id, testid, head, soft, inner) => cbOpenLine(id, { head, soft, body: inner, warn: true, testid: 'bno-' + testid });
   const facts = typeof bankOpeningFacts === 'function' ? bankOpeningFacts() : null;
   const check = bkshNow().ctl.view().check, items = ((check && check.items) || []).filter((one) => !one.confirmed && (one.level === 'confirm' || one.level === 'refuse'));

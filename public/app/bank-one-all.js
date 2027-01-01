@@ -41,7 +41,7 @@ function bnoMerged(todo, elsewhere) {
 function bnoThereHtml(row) {
   const line = row.raw, amount = (side, minor) => '<td class="r" data-side="' + bkbE(side) + '">' + (minor ? bkbE(bnoMoney(minor)) : '') + '</td>'; /* a phone says the side before the amount, as on any line */
   return '<tr class="bno-row" data-bno-there="' + bkbE(row.there) + '" data-testid="bno-there"><td>' + bkbE(bnoDay(row.date)) + '</td><td>' + bkbE(row.narration) + '</td>' + amount(tx('In'), line.credit_minor) + amount(tx('Out'), line.debit_minor) + '<td>' +
-    '<button type="button" data-cbsid="CMP005" class="btn" data-testid="bno-there-answer">' + bkbE(tx('Answer')) + '</button></td></tr>';
+    bnoButton('bno-there-answer', tx('Answer')) + '</td></tr>';
 }
 /** the press on such a line: its statement is read and the line opened. The address takes its month without leaving the page, so the find box and the list's place stay */
 function bnoThere(value) {

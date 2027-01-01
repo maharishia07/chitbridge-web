@@ -118,7 +118,7 @@ function cmpPaint() {
   }
   if (!snaps.length) {
     main.innerHTML =
-      '<div data-testid="cmp-empty" style="color:var(--grey);padding:12px 0">' + esc(tx('No snapshot yet. Load their trial balance first.')) + '</div>';
+      '<div data-testid="cmp-empty" style="color:var(--grey);padding:12px 0">' + esc(tx('Nothing to compare yet. Load their trial balance first.')) + '</div>';
     return;
   }
   main.innerHTML = '<div data-testid="cmp-loading" style="color:var(--grey)">' + esc(tx('Reading…')) + '</div>';

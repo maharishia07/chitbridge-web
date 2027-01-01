@@ -201,7 +201,7 @@ function obRowHtml(row, i) {
 function obHeadHtml() {
   var fixed = OPENING.mode === 'replace';
   return (
-    '<div class="ob-head" data-testid="ob-head"><label style="display:flex;gap:6px;align-items:center">' +
+    '<div class="ob-head" data-testid="ob-head"><label style="display:flex;flex-direction:row;white-space:nowrap;gap:6px;align-items:center">' +
     tx('Start date') + /* unsaved-blur-ok: books-opening */
     '<input class="inp" type="date" data-cbdate data-cbsid="CMP040-I02"' + obMount('CMP040') + ' id="ob_date" data-testid="ob_date" value="' + esc(OPENING.date) + '"' + (fixed ? ' disabled' : '') + ' onchange="obDate(this.value)"></label>' +
     '<div class="ob-diff" id="ob_diff" data-testid="ob-diff" role="status" aria-live="polite"></div>' +
