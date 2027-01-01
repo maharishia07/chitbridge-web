@@ -26,7 +26,8 @@ const sandbox = {
   api: (name, options) => { calls.push({ name, body: options && options.body }); return Promise.reject(new Error('stop here')); },
   CBAction: { run: () => Promise.resolve() },
   CBGov: { read: () => ({}), rows: () => [], payload: () => ({}) },
-  document: { addEventListener() {}, querySelectorAll: () => [], querySelector: () => null, getElementById: () => null },
+  cblog() {},
+  document: { addEventListener() {}, querySelectorAll: () => [], querySelector: () => null, getElementById: (id) => (id in typed ? { value: typed[id], dataset: { regStep: sandbox.REG.step } } : null) }, /* the typed boxes, as the step reads them */
   setTimeout, clearTimeout
 };
 vm.createContext(sandbox);
@@ -56,7 +57,7 @@ const valueOf = (html, id) => { const tag = (html.match(new RegExp('<input[^>]* 
   html = host.innerHTML;
   check(!/required/.test(sandbox.REG.err) && valueOf(html, 'r_name') === 'reedaudit' && valueOf(html, 'r_email') === 'not-an-email', 'a bad email keeps both boxes and names the email, not "required"');
   /* W2-09 (walk 1 Jan 2027): on the code step, choosing the city or the tick repaints the step; the code typed before must stay, and an empty box is named in words */
-  const codeBox = { value: '246810' };
+  const codeBox = { value: '246810', dataset: { regStep: 'otp' } };
   sandbox.document.getElementById = (id) => (id === 'r_otp' ? codeBox : null);
   Object.assign(sandbox.REG, { step: 'otp', err: '', code: '' });
   sandbox.regZoneChanged('Australia/Sydney');

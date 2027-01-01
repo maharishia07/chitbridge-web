@@ -28,7 +28,7 @@ const sandbox = {
   api: (name, options) => { calls.push({ name, body: options && options.body }); return Promise.reject(new Error('stop here')); },
   CBAction: { run: () => Promise.resolve() },
   CBGov: { read: () => ({}), rows: () => [], payload: () => ({}) },
-  document: { addEventListener() {}, querySelectorAll: () => [], querySelector: () => null, getElementById: () => null },
+  document: { addEventListener() {}, querySelectorAll: () => [], querySelector: () => null, getElementById: (id) => (id in typed ? { value: typed[id], dataset: { regStep: sandbox.REG.step } } : null) }, /* the typed boxes, as the step reads them */
   setTimeout, clearTimeout
 };
 vm.createContext(sandbox);

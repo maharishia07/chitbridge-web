@@ -59,9 +59,13 @@ console.log('the code step: the code box and the terms tick');
 sandbox.CBRegistration.mount(host, () => {}); /* W-47: opening the form starts fresh, so the step under test is set after the mount and painted */
 sandbox.REG = { step: 'otp', name: 'acme', email: 'a@b.example', busy: false, err: '', agreed: false, country: '', spin: null }; sandbox.renderRegister();
 html = host.innerHTML;
-const otp = tagOf(html, 'r_otp'), agree = tagOf(html, 'r_agree');
-check(/data-cbmount="SCR053-U04"/.test(otp) && /data-testid="reg-otp"/.test(otp) && /autocomplete="one-time-code"/.test(otp) && /inputmode="text"/.test(otp) && /maxlength="320"/.test(otp) && /placeholder="6-digit code"/.test(otp), 'code: a CMP055 field with one-time-code, a text keyboard and room for the tester code (WALK S S-F-13, 4254e22a), placeholder and testid kept');
-check(/Code sent to a@b.example/.test(html), 'the code label still names the address');
+const otp = tagOf(html, 'r_otp');
+check(/data-cbmount="SCR053-U04"/.test(otp) && /data-testid="reg-otp"/.test(otp) && /autocomplete="one-time-code"/.test(otp) && /inputmode="text"/.test(otp) && /maxlength="320"/.test(otp) && /for="r_otp"[^>]*>[^<]*6-digit code/.test(html), 'code: a CMP055 field with one-time-code, a text keyboard and room for the tester code (WALK S S-F-13, 4254e22a), its label and testid kept');
+check(/If a@b.example can receive mail, a code is on its way\./.test(html), 'the step still names the address');
+/* the terms are accepted on step 3, after the e-mail is proven (1 Jan 2027) */
+sandbox.REG = Object.assign(sandbox.REG, { step: 'setup', shop: 'Acme', faults: {} }); sandbox.renderRegister();
+html = host.innerHTML;
+const agree = tagOf(html, 'r_agree');
 check(/type="checkbox"/.test(agree) && /data-cbmount="SCR053-U01"/.test(agree) && /data-testid="reg-agree"/.test(agree) && agree.indexOf(' checked') < 0, 'terms tick: a CMP055 checkbox, testid kept, unticked');
 check(!/data-cbsid="SCR053-I0[1-4]"/.test(html) && !/data-cbsid="SCR053-I0[1-4]"/.test(source), 'no hand-written SCR053-I01..I04 is left in the page or its output');
 
@@ -74,8 +78,8 @@ heard.change(asEvent('r_agree', 'checkbox', { checked: false }));
 check(sandbox.REG.agreed === false, 'unticking clears REG.agreed');
 
 console.log('the error line is announced');
-const errored = source.match(/<div class="err"[^>]*>/g) || [];
-check(errored.length === 2 && errored.every((tag) => /role="alert"/.test(tag)), 'both error lines carry role=alert');
+const errored = (source + read('app/register-steps.js') + read('app/register-country.js')).match(/<div class="err"[^>]*>/g) || []; /* the lines sit with the step that paints them */
+check(errored.length >= 2 && errored.every((tag) => /role="alert"/.test(tag)), 'every error line carries role=alert');
 
 console.log('settings.html loads the part');
 const settings = pageText('settings.html');
