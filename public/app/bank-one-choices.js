@@ -116,7 +116,7 @@ const BNO_CHOICE = {
 /** what a press on Post will settle, and the answers that go with it */
 function bnoSettles(item) {
   const event = item.event || {}, against = event.type === 'payment_received' || event.type === 'payment_made' ? item.against || [] : [];
-  const foot = (inner) => '<div class="bno-foot">' + inner + '</div>', button = (at, words) => '<button type="button" data-cbsid="CMP005" class="btn" data-bno-choice="' + at + '" data-testid="bno-choice-' + at + '">' + bkbE(words) + '</button>';
+  const foot = (inner) => '<div class="bno-foot">' + inner + '</div>', button = (at, words) => bnoButton('bno-choice-' + at, words, { 'bno-choice': at }, { verb: 'CHOOSE' });
   return bnoAgainstHtml(against, event, foot) + bnoStaysHtml(item, against, foot, button) + bnoAddPartyHtml(item, foot, button) + bnoAsks(item, foot, button) + bnoMore(item, foot, button) + bnoSameBillHtml(item, foot, button);
 }
 /** the invoices or bills a press on Post settles */

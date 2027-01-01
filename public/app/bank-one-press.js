@@ -127,7 +127,7 @@ function bnoNoBoxWords(item) {
 const bnoNearCan = (item) => bnoCanPost(Object.assign({}, item, { needs: item.needs === 'tax_invoice' ? null : item.needs, blockers: (item.blockers || []).filter((code) => code !== 'tax_invoice') }));
 /** the near answer of a line filled in from above its rule's "up to"; null for every other line */
 const bnoNearOf = (item) => (item && item.rule === 'learned' && bnoMarked(item) ? CBBankNear.of(item.line, bkbRules(), bkwAccount()) : null);
-const bnoYesHtml = (item) => (bnoNearCan(item) && !bkbReadOnly() ? '<div><button type="button" data-cbsid="CMP005" class="btn" data-bno-yes="' + bkbE(item.key) + '" data-testid="bno-yes">' + bkbE(tx('Yes')) + '</button></div>' : '');
+const bnoYesHtml = (item) => (bnoNearCan(item) && !bkbReadOnly() ? '<div>' + bnoButton('bno-yes', tx('Yes'), { 'bno-yes': item.key }, { verb: 'CONFIRM', effect: 'preference' }) + '</div>' : '');
 /** under an open line: the near reason, with its Yes while the box's own Post waits for the paper; else the held rule's note once Post is ready */
 function bnoBoxCheckHtml(item, ready) {
   const near = bnoNearOf(item);

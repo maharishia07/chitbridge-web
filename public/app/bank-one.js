@@ -272,6 +272,8 @@ function bnoPageHtml(at, account) {
     bnoTabsHtml(todo.concat(elsewhere), done, bnoTickedHtml() || bnoSaidHtml() + bnoAllSaid() + sign.why) + bnoAllHtml() +
     sign.said + bnoListHtml(BANK_ONE.tab === 'todo' ? bnoMerged(todo, elsewhere) : bnoShown(todo, done));
 }
+/** one button of this screen, drawn by the shared part; the one press handler reads its data-bno-* mark */
+const bnoButton = (testid, words, data, more) => ui.action('command', Object.assign({ mount: 'BKS014-U09', key: testid, label: words, verb: 'OPEN', effect: 'none', size: 'compact', testid, data, surface: 'own', cls: 'btn' }, more));
 /** the page's title: the way back, the account and the month, and its statement files */
 function bnoTitleHtml(at, account) {
   return '<button type="button" data-cbsid="CMP005" class="btn" data-bno-back data-testid="bno-back" aria-label="' + bkbE(tx('Bank')) + '" title="' + bkbE(tx('Bank')) + '">←</button><h2 class="bno-h" data-testid="bno-head"><span>' + bkbE(account.name) + '</span><small>, ' + bkbE(bnoMonth(at.month)) + '</small></h2>' + bnoFilesHtml(account, at.month);
@@ -283,7 +285,7 @@ function bnoNotice() {
 }
 /** what stands under the head while there are no rows: the statement could not be read, or is being read */
 function bnoWaitHtml(at) {
-  if (BANK_ONE.unread.indexOf(at.code + '/' + at.month + '/') === 0) return '<p class="pe-warn" data-testid="bno-unread" role="alert">' + bkbE(tx('The statement could not be read.')) + ' <button type="button" data-cbsid="CMP005" class="btn" data-bno-retry data-testid="bno-retry">' + bkbE(tx('Try again')) + '</button></p>';
+  if (BANK_ONE.unread.indexOf(at.code + '/' + at.month + '/') === 0) return '<p class="pe-warn" data-testid="bno-unread" role="alert">' + bkbE(tx('The statement could not be read.')) + ' ' + bnoButton('bno-retry', tx('Try again'), { 'bno-retry': '' }, { verb: 'RELOAD' }) + '</p>';
   return '<p class="pe-note" data-testid="bno-reading" role="status">' + bkbE(tx('Reading the statement…')) + '</p>' + (bnoNotice() ? '<p class="pe-warn">' + bkbE(bnoNotice()) + '</p>' : '');
 }
 /** the app's notice and what this page last did, beside the lists' names */
@@ -370,7 +372,7 @@ function bnoTabsHtml(todo, done, said) {
   const parked = done.filter(bnoParked).length, waiting = done.filter(bnoWaits).length; /* sum-ok: two counts of lines, shown on their list buttons */
   return '<div class="bno-nav">' + tab('todo', tx('To post'), todo.length) + tab('books', tx('Posted'), done.length, bnoByRules(done)) +
     (parked || BANK_ONE.tab === 'sus' ? tab('sus', tx('In Suspense'), parked) : '') + (waiting || BANK_ONE.tab === 'proof' ? tab('proof', tx('Waiting for proof'), waiting) : '') +
-    (!bnoNarrow() && bnoUndoAllMay() ? '<button type="button" data-cbsid="CMP005" class="btn" data-bno-undoall data-testid="bno-undo-all">' + bkbE(tx('Undo this statement')) + '</button>' : '') +
+    (!bnoNarrow() && bnoUndoAllMay() ? bnoButton('bno-undo-all', tx('Undo this statement'), { 'bno-undoall': '' }, { verb: 'REMOVE', effect: 'preference' }) : '') +
     '<div class="bno-said">' + said + '</div>' +
     '<input data-cbsid="CMP005" class="inp" id="bno_find" data-testid="bno-find" placeholder="' + bkbE(tx('Find a line')) + '" aria-label="' + bkbE(tx('Find a line')) + '" value="' + bkbE(BANK_ONE.find) + '"></div>';
 }
@@ -385,7 +387,7 @@ function bnoListHtml(rows) {
   const keys = bnoTickable().map((item) => item.key), lines = found.slice(0, BANK_ONE.show).map((row) => bnoRowHtml(row, keys)).join('');
   const none = '<tr><td colspan="5" class="pe-note">' + bkbE(BANK_ONE.tab === 'todo' && !BANK_ONE.find ? tx('Nothing left to post.') : tx('Nothing here.')) + '</td></tr>';
   return '<div class="bno-list"><table data-testid="bno-list"><thead><tr><th>' + bkbE(tx('Date')) + '</th><th>' + bnoTickAllHtml(keys) + bkbE(tx('Bank transaction')) + '</th><th class="r">' + bkbE(tx('Money in')) + '</th><th class="r">' + bkbE(tx('Money out')) + '</th><th>' + bkbE(tx('Ledger and narration')) + '</th></tr></thead><tbody>' + (lines || none) + '</tbody></table></div>' +
-    (found.length > BANK_ONE.show ? '<button type="button" data-cbsid="CMP005" class="btn" data-bno-more data-testid="bno-more">' + bkbE(txf('Show more ({left} left)', { left: found.length - BANK_ONE.show })) + '</button>' : '');
+    (found.length > BANK_ONE.show ? bnoButton('bno-more', txf('Show more ({left} left)', { left: found.length - BANK_ONE.show }), { 'bno-more': '' }) : '');
 }
 /** the ledger column: what was posted on a line in the books, else the guess; "choose" only on a line still to do */
 function bnoLedgerWords(row) {
@@ -406,7 +408,7 @@ const bnoLedgerCell = (words) => (words === tx('choose') ? '<span class="bno-cho
 /** the mark of the rule that suggested a line still to do; '' when the suggestion is no rule's. A press opens that rule on the Bank rules page */
 function bnoRuleMark(row) {
   const rule = bnoRuleOf(row), name = rule ? bnoRuleName(rule) : '';
-  return name ? '<div><button type="button" data-cbsid="CMP005" class="bno-mark" data-bno-rule="' + bkbE(rule.id) + '" data-testid="bno-rule">' + bkbE(txf('by the rule {name}', { name })) + '</button></div>' : '';
+  return name ? '<div>' + bnoButton('bno-rule', txf('by the rule {name}', { name }), { 'bno-rule': rule.id }, { cls: 'bno-mark' }) + '</div>' : '';
 }
 /** the saved rule that suggested a line still to do: the rules page's own answer, written or taught */
 function bnoRuleOf(row) {
@@ -439,7 +441,7 @@ function bnoRowNotes(row) {
   return bnoRuleMatch(row) + bnoRuleBy(row) + (why ? '<div class="bno-why" data-testid="bno-why">' + bkbE(why) + '</div>' : '') + bnoAnswerPress(row, why);
 }
 /** a line that waits for a person carries its own press: the same press as the line itself (bnoLinePress opens it) */
-const bnoAnswerPress = (row, why) => (row.status === 'need' || why ? '<div><button type="button" data-cbsid="CMP005" class="btn" data-testid="bno-answer">' + bkbE(tx('Answer')) + '</button></div>' : '');
+const bnoAnswerPress = (row, why) => (row.status === 'need' || why ? '<div>' + bnoButton('bno-answer', tx('Answer')) + '</div>' : '');
 /** the statement's own line of a row, as read now or as stored */
 function bnoLineOf(row) {
   return (row.item && row.item.line) || row.raw || {};
