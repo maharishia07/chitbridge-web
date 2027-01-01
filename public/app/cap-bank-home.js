@@ -84,8 +84,8 @@ const bkhSpanOf = (item) => ({ from: bkhDayMs(item.period_from || item.period_to
 /** the bank itself says nothing lies between two signed statements: the later one opens on the exact figure the one before closed on (not zero, same currency). Source: the api's run rule, lib/bank-rec-log.js RUN_GAP_AT (FW4-03) */
 const bkhSameBalance = (before, item) => !!before && before.closing_bank_minor != null && item.opening_minor != null && Number(item.opening_minor) !== 0 && Number(item.opening_minor) === Number(before.closing_bank_minor) && (before.currency || null) === (item.currency || null); /* sum-ok: two figures the server sent are compared, nothing is added */
 /** ⭐ HOW FAR the account's sign-offs TOGETHER reach from a day, without a gap: the first day (a UTC moment) they do not reach. bridged = also pass the days bkhSameBalance says hold nothing */
-function bkhReach(account, from, bridged) {
-  const rows = (BANK_HOME.signed[account.account_id] || []).slice().sort((x, y) => String(x.period_to).localeCompare(String(y.period_to)) || Number(x.seq) - Number(y.seq));
+function bkhReach(account, from, bridged, file) {
+  const rows = (BANK_HOME.signed[account.account_id] || []).filter((item) => bkhSignsFile(item, file)).sort((x, y) => String(x.period_to).localeCompare(String(y.period_to)) || Number(x.seq) - Number(y.seq));
   let next = from;
   rows.map((item, index) => ({ item, before: rows[index - 1], span: bkhSpanOf(item) })).sort((x, y) => x.span.from - y.span.from).forEach(({ item, before, span }) => {
     const joins = span.from <= next || (bridged && bkhSameBalance(before, item) && bkhDayMs(before.period_to) + 86400000 === next); /* sum-ok: days, not money */
@@ -94,9 +94,12 @@ function bkhReach(account, from, bridged) {
   return next;
 }
 /** FW3-02 (Fable walk 22 Dec): the days of one kept file are covered by the account's sign-offs TOGETHER (a union with no gap, so a statement signed month by month still counts). Never bridged: days no sign-off covers are not a signed file */
-const bkhDaysCovered = (account, from, to) => bkhReach(account, bkhDayMs(from), false) > bkhDayMs(to);
+const bkhDaysCovered = (account, from, to, file) => bkhReach(account, bkhDayMs(from), false, file) > bkhDayMs(to);
+/** ⭐ THE ONE RULE OF "does this sign-off reach that kept statement" (Athi 1 Jan 2027): signed belongs to the statement that was signed, never to a span of days, so one kept AFTER the sign-off was made is open */
+const bkhStampMs = (text) => Date.parse(String(text || '').replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')); /* the server writes a time as the database's text or as ISO; one that cannot be read compares false: signed, as before */
+const bkhSignsFile = (signoff, file) => !(file && bkhStampMs(signoff.at) < bkhStampMs(file.added_at));
 /** ⭐ THE ONE READER OF "is this statement signed": a KEPT file of the account, by its own days (never by a month name) */
-const bkhFileSigned = (account, file) => bkhDaysCovered(account, file.period_from, file.period_to);
+const bkhFileSigned = (account, file) => bkhDaysCovered(account, file.period_from, file.period_to, file);
 /** a sign-off of the account covers the month (the record's own word, by days) */
 const bkhMonthCovered = (account, month) => (BANK_HOME.signed[account.account_id] || []).some((item) => bkhCovers(item, month));
 /**
