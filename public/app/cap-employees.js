@@ -374,7 +374,7 @@
     var add = E.may.add || { ok: false };
     node.innerHTML =
       '<span class="emp-count" data-testid="emp-count">' +
-      Copy.peopleCount(E.counts.on || 0) +
+      Copy.peopleCount(E.counts.on || 0, E.counts.off) +
       (E.counts.off ? ' · <b>' + E.counts.off + '</b> ' + esc(T('off')) : '') +
       '</span>' +
       '<span class="emp-add emp-main">' +
