@@ -33,7 +33,7 @@ ok(/Printed on every bill/.test(hint([{ key: 'a' }], 'a')), 'a shop is told its 
 ok(!/bill/.test(hint([{ key: 'f', declares_firm: true }], 'f')), 'a declared firm is not');
 ok(/\$\{esc\(regShopHint\(\)\)\}/.test(reg), 'the form paints the hint through regShopHint');
 const choices = src('app/register-country.js');
-ok(/form\.country = regFirstCountry\(\);/.test(choices) && !/form\.country = '';\s*\n\s*form\.choicesErr/.test(choices), 'the suggested country (a real signal) is picked when the list arrives');
+ok(/form\.country = regKeptOrFirst\(form\.country\);/.test(choices) && /kept && regPackOf\(kept\) \? kept : regFirstCountry\(\)/.test(choices) /* a pick kept over a reload stays, else the signal */ &&!/form\.country = '';\s*\n\s*form\.choicesErr/.test(choices), 'the suggested country (a real signal) is picked when the list arrives');
 ok(/regSolo\(host\)/.test(reg) && /#side,\[data-testid="signin-door"\]\{display:none !important\}/.test(choices), 'registration in the small app\'s pane draws no side rail and no header Sign in');
 /* Athi 16 Dec: "Not ready yet" entries are hidden from owners (and visitors); a firm or admin seat keeps them */
 const man = { entries: [{ id: 'a' }, { id: 'b', ready: false }, { id: 'c', ready: false, ready_for: ['view=x'] }, { id: 'd', ready: true }] };
