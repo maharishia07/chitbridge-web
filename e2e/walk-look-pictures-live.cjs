@@ -193,6 +193,9 @@ async function menus(page, width, view) {
         await page.locator('#bk_body .cbx-lines').first().waitFor({ timeout: 15000 });
         await page.waitForTimeout(800);
         await page.screenshot({ path: path.join(OUT, width + '-daybook-big-open' + dark + '.png') });
+        const cutAmounts = await page.evaluate(() => [...document.querySelectorAll('[data-testid="dbd-table"] td.num')].filter((cell) => cell.scrollWidth > cell.clientWidth).map((cell) => cell.innerText));
+        console.log('AMOUNTS CUT ' + width + ' ' + JSON.stringify(cutAmounts));
+        if (cutAmounts.length) failed++; /* a figure in the millions is read whole */
         console.log('BIG ' + width + ' ' + JSON.stringify(await page.evaluate(() => { const table = document.querySelector('#bk_body .cbx-lines'), seen = (node) => node.getBoundingClientRect(); return { heads: [...table.querySelectorAll('th')].map((one) => one.innerText + ' ' + Math.round(seen(one).right)), lines: table.tBodies[0].rows.length, right: Math.round(seen(table).right), window: innerWidth, wider: document.querySelector('[data-testid="dbd-body"]').scrollWidth - document.querySelector('[data-testid="dbd-body"]').clientWidth }; })));
         await ctx.unrouteAll({ behavior: 'ignoreErrors' });
         await ctx.close();
