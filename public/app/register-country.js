@@ -63,14 +63,18 @@ async function regFetchChoices() {
 function regKeptOrFirst(kept) {
   return kept && regPackOf(kept) ? kept : regFirstCountry();
 }
+/** the setups the server offers; a kept choice (reload) stays */
+function regTakeSetups(form, answer) {
+  form.verticals = (answer && answer.constitutions) || [];
+  form.constitution = form.constitution || regDefaultSetup(form.verticals);
+}
 /** fetch the server's choices (setups and countries) BEFORE the form asks anything; no list = a sentence and a retry, never an empty or guessed one (fail loud) */
 async function regLoadChoices(form) {
   if (form.spin || form.loading) return;
   form.loading = true;
   try {
     const answer = await regFetchChoices();
-    form.verticals = (answer && answer.constitutions) || [];
-    form.constitution = form.constitution || regDefaultSetup(form.verticals); /* a kept choice (reload) stays */
+    regTakeSetups(form, answer);
     /* GOV-SPIN: the installation's country and the packs a registrant may choose; the installation's and the browser's are only a suggestion */
     if (window.CBShopTime) CBShopTime.usePacks(answer.countries); /* engines v1.114.0: the regions are taught from the list the page fetched, BEFORE anything reads CBLocale.REGIONS or CBGov */
     form.spin = { installation: answer.installation || null, allowed: answer.allowed_countries || null, countries: answer.countries };

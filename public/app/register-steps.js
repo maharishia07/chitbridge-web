@@ -70,9 +70,9 @@ function regCodeLinks() {
     '<a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" class="reg-link" onkeydown="if(event.key===\'Enter\')regBack()">' + esc(tx('Change the e-mail')) + '</a></div>';
 }
 
-/** step 2: only the code, send it again, change the e-mail. One sentence for every address, known or not.
- * unsaved-exempt: only the mailed code is typed here and a new one can be sent; the step's details are kept by this tab's draft */
+/** step 2: only the code, send it again, change the e-mail. One sentence for every address, known or not. */
 function regCodeStep(state) {
+  /* unsaved-exempt: only the mailed code is typed here and a new one can be sent; the step's details are kept by this tab's draft */
   var said = tx('If {e} can receive mail, a code is on its way.').replace('{e}', state.email);
   return '<p class="reg-said" role="status" data-testid="reg-code-said">' + esc(said) + '</p>' +
     ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', value: state.code || '', label: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320, error: (state.faults || {}).r_otp }) +
@@ -102,6 +102,7 @@ async function regAskForCode(state) {
   state.email = (response && response.email) || state.email;
   state.sentAt = Date.now();
 }
+/** step 1's press: say every fault at its field, else ask for the code */
 async function regSendDetails(state) {
   state.shop = String(state.shop || '').trim();
   state.faults = regDetailFaults(state);
