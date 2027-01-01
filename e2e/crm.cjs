@@ -59,7 +59,7 @@ async function route(S, r) {
   let x;
   if (p === '/api/entities/me') return J(r, 200, { entity: { display_name: 'Mayur Bhavan', currency_code: 'INR', country: 'IN' } });   /* crm.html reads the shop's country from /me (SESSION.country → the pack's tax-id word GSTIN); with none known the page is neutral, never India (N2) */
   if (p === '/api/books/health') { if (!S.ledger) return J(r, 404, { error: 'Not found' }); return J(r, 200, books.health()); }
-  if (p === '/api/books/accounts' && m === 'GET') return J(r, 200, { can_rename: false, accounts: [{ code: '1400', name: 'Cash', is_group: false }, { code: '1500', name: 'Bank', is_group: false }].map((a) => books.accountRow(Object.assign({ account_id: 'acc-' + a.code }, a))) });
+  if (m === 'GET' && books.fixedReads[p]) return J(r, 200, books.fixedReads[p]());   /* the accounts list and the record's Tax & terms: fixed answers, shapes in e2e/lib/books-api.cjs */
   if (p === '/api/books/enable' && m === 'POST') { S.ledger = true; return J(r, 200, { ok: true }); }
   if ((x = p.match(/^\/api\/books\/party\/([^/]+)\/statement$/))) return J(r, 200, books.statement(x[1]));
   if (p === '/api/facts/rail/chits') return J(r, 200, S.railChits || { overdue_days: 7, truncated: false, items: [] });
@@ -155,7 +155,6 @@ async function route(S, r) {
     if (S.dup && (body.tax_ids || []).some((t) => t.value === 'DUPLICATE')) return J(r, 409, { error: 'This GSTIN is already on P-0001 Agro Mills', code: 'DUPLICATE_PARTY' });
     return J(r, 200, { ok: true });
   }
-  if (p === '/api/books/terms') return J(r, 200, { terms_migrated: true, may_set: true, why_not: null, default: {}, party: null, events: [] });   /* the record's Tax & terms read — the contract's shape (as e2e/lib/standin.cjs answers it) */
   if (m === 'GET') return J(r, 200, {});
   return J(r, 200, { ok: true });
 }

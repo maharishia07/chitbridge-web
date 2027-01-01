@@ -221,3 +221,10 @@ Object.assign(module.exports, { adviceMay, payAdvice, payPatched });
 const dayRefusal = (field, value) => (value == null || /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? null
   : Object.assign(refusal('Send the date only, YYYY-MM-DD, with no time or zone.', 'DATE_INVALID'), { field }));
 Object.assign(module.exports, { dayRefusal });
+
+/** the GET answers that never change inside a harness, by path: the accounts list (a cash and a bank account) and the shop's terms with none set */
+const fixedReads = {
+  '/api/books/accounts': () => ({ can_rename: false, accounts: [accountRow({ account_id: 'acc-1400', code: '1400', name: 'Cash' }), accountRow({ account_id: 'acc-1500', code: '1500', name: 'Bank' })] }),
+  '/api/books/terms': () => ({ terms_migrated: true, may_set: true, why_not: null, default: {}, party: null, events: [] }),
+};
+Object.assign(module.exports, { fixedReads });
