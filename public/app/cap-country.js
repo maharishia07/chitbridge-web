@@ -863,6 +863,15 @@ function csuAssumedHTML(e, answer) {
     '</button></div>'
   );
 }
+/** beside Save after a save: "Saved" or what is still to answer, and the way on only when nothing is left */
+function csuSavedHTML() {
+  return (
+    ' <span data-testid="cs-saved" role="status" style="color:var(--ok-2,#1d7a3a);font-weight:600;margin-inline-start:8px">' +
+      esc(csuLeftWords() || tx('Saved ✓')) +
+      '</span>' +
+      (CSU.host && !csuLeftWords() ? ' <a class="act" data-testid="cs-next" href="/">' + esc(tx('Next step ›')) + '</a>' : '') /* the way on: Home's Start here (home2-first.js) ticks this step and marks the next */
+  );
+}
 /** the step's body once read: the rows, the pack's refusal or the read failure if any, the one action, the rule, the links */
 function csuBodyHTML(edit, answer) {
   var fixed = csuConstituted(),
@@ -879,12 +888,7 @@ function csuBodyHTML(edit, answer) {
       esc(first ? tx('Save & continue') : tx('Save')) +
       (first ? ' <span class=arw>→</span>' : '') +
       '</button>' +
-      (CSU.saved
-        ? ' <span data-testid="cs-saved" role="status" style="color:var(--ok-2,#1d7a3a);font-weight:600;margin-inline-start:8px">' +
-          esc(csuLeftWords() || tx('Saved ✓')) +
-          '</span>' +
-          (CSU.host && !csuLeftWords() ? ' <a class="act" data-testid="cs-next" href="/">' + esc(tx('Next step ›')) + '</a>' : '') /* the way on: Home's Start here (home2-first.js) ticks this step and marks the next */
-        : '');
+      (CSU.saved ? csuSavedHTML() : '');
   return (
     '<div class="body">' +
     csuAssumedHTML(edit, answer) +
