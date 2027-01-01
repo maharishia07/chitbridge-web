@@ -34,7 +34,8 @@ const walk = async (w) => {
       if (m !== 'GET') S.calls.push(m + ' ' + p + ' ' + (q.postData() || ''));
       if (p === '/api/entities/register') return J(r, 200, { email });
       if (p === '/api/entities/constitutions') return J(r, 200, { constitutions: [{ key: 'base', label: 'Base', is_default: true, capabilities: [] }], countries: [{ code: 'AU', name: 'Australia', currency: 'AUD', tax: { scheme: 'GST', id: 'ABN' } }, { code: 'IN', name: 'India', currency: 'INR', tax: { scheme: 'GST', id: 'GSTIN' } }], installation: { country: null } });
-      if (p === '/api/entities/verify') {
+      if (p === '/api/entities/verify') return J(r, 200, { finish_registration: true, registration_token: 'walk-ticket', email }); /* three steps: the code proves the mailbox, the shop is made by register/finish */
+      if (p === '/api/entities/register/finish') {
         const token = b64({ alg: 'none' }) + '.' + b64({ identity_id: 'ent-new', identity_type: 'entity', display_name: handle, exp: Math.floor(TD.nowMs() / 1000) + 3600 }) + '.x';
         return J(r, 200, { token, entity: { identity_id: 'ent-new', identity_type: 'entity', display_name: handle, bridge_id: 'CBNEW0001' } });
       }
@@ -66,23 +67,40 @@ const walk = async (w) => {
     /* requirement 23 (27 Dec): a visitor has no side menu, so neither "Your shop" nor "Country" can stand there; the page's name is on its bar */
     return { ok: /settings\.html#\/new$/.test(url) && side === '' && /Register/.test(bar) && win === 0, saw: url + ' · sidebar "' + side + '" · bar "' + bar.slice(0, 60) + '" · sign-in fields ' + win };
   });
-  await w.step('R4', 'New shop -> the Country first, from the server list (the suggested one is picked, the user changes it) -> User ID + e-mail -> Create -> one register call carrying the country; the code step with the gov panel; Verify greyed until "These are right" is ticked', async () => {
+  /* three steps (1 Jan 2027): details -> only the code -> set up and terms. The code step is measured on the way (R5), then the set-up step is read (R4) */
+  const rule13 = (id, label) => require('./lib/rule13.cjs').rule13(w, id, label, 'set');
+  let preselected = '';
+  await w.step('R3b', 'New shop -> the Country first, then Business name, User ID, e-mail -> the code is sent and only the code is asked', async () => {
     await page.waitForSelector('[data-testid="reg-country"]', { timeout: 20000 });
-    const preselected = await page.locator('[data-testid="reg-country"]').inputValue();
+    preselected = await page.locator('[data-testid="reg-country"]').inputValue();
     await page.selectOption('[data-testid="reg-country"]', 'AU');
     await page.fill('[data-testid="reg-shop-name"]', 'Walk Shop'); await page.fill('[data-testid="reg-name"]', handle); await page.fill('[data-testid="reg-email"]', email);
     await page.click('[data-testid="reg-submit"]');
     await page.waitForSelector('[data-testid="reg-otp"]', { timeout: 15000 });
-    const reg = wrote(/POST \/api\/entities\/register/), gov = await page.locator('[data-testid="reg-gov"]').count();
+    return { ok: true, saw: 'the code step' };
+  });
+  await rule13('R5', 'the code step');
+  await w.step('R4', 'New shop -> the Country first, from the server list (the suggested one is picked, the user changes it) -> User ID + e-mail -> Create -> one register call carrying the country; the code step with the gov panel; Verify greyed until "These are right" is ticked', async () => {
+    await page.fill('[data-testid="reg-otp"]', '123456'); await page.click('[data-testid="reg-submit"]');
+    await page.waitForSelector('[data-testid="reg-agree"]', { timeout: 15000 });
+    const reg = wrote(/POST \/api\/entities\/register /), gov = await page.locator('[data-testid="reg-gov"]').count();
     const greyed = await page.locator('[data-testid="reg-submit"]').isDisabled();
     return { ok: /^[A-Z]{2}$/.test(preselected) /* SET-REG-27: the suggested country, a real signal, is picked */ && reg.length === 1 && /"context"/.test(reg[0]) && /"country":"AU"/.test(reg[0]) && gov === 1 && greyed, saw: 'preselected "' + preselected + '" · ' + reg.length + ' register' + (reg[0] ? ' ' + (reg[0].match(/"country":"[A-Z]+"/) || ['no country'])[0] : '') + ' · gov panel ' + gov + ' · Verify greyed ' + greyed };
   });
-  /* rule 13 on the code step BEFORE it is used (verify moves on) — and on the first step after (e2e/lib/rule13.cjs, shared with walk-spin-country) */
-  const rule13 = (id, label) => require('./lib/rule13.cjs').rule13(w, id, label, 'set');
-  await rule13('R5', 'the code step');
+  /* the gov panel and the agreement are on the set-up step now: measured there too, before it is used */
+  await rule13('R5b', 'the set-up step');
+  await w.step('R5c', 'Finish without the tick -> said at the tick, and no shop is made (no register/finish call)', async () => {
+    await page.click('[data-testid="reg-submit"]');
+    const said = await txt('[data-testid="reg-screen"] .cbf-e'), made = wrote(/POST \/api\/entities\/register\/finish/).length;
+    return { ok: /accept the terms/i.test(said) && made === 0, saw: '"' + said + '" · finish calls ' + made };
+  });
+  await w.step('R5d', 'tick + Finish -> ONE register/finish call carrying agreed_at and the country picked', async () => {
+    await page.check('[data-testid="reg-agree"]'); await page.click('[data-testid="reg-submit"]');
+    await page.waitForSelector('[data-testid="reg-second-later"]', { timeout: 8000 });
+    const made = wrote(/POST \/api\/entities\/register\/finish/);
+    return { ok: made.length === 1 && /"agreed_at"/.test(made[0]) && /"country":"AU"/.test(made[0]), saw: made.length + ' finish' + (made[0] ? ' · ' + (made[0].match(/"agreed_at":"[^"]{10}/) || ['no agreed_at'])[0] : '') };
+  });
   await w.step('R6', 'tick "These are right" + the code -> Verify -> one verify call carrying agreed_at -> HOME, signed in as the new shop (never app.html)', async () => {
-    await page.check('[data-testid="reg-agree"]');
-    await page.fill('[data-testid="reg-otp"]', '123456'); await page.click('[data-testid="reg-submit"]');
     await page.waitForSelector('[data-testid="reg-second-later"]',{timeout:8000}); await page.click('[data-testid="reg-second-later"]'); await page.click('[data-testid="reg-lock-skip"]', { timeout: 8000 }).catch(() => {}); /* OWNER-LOCK: the optional lock PIN step, skipped */ /* C10: every new owner is stopped for a second contact before Home; Not now goes on */
     await page.waitForURL((u) => new URL(u).pathname === '/', { timeout: 20000 });
     await page.waitForSelector('[data-testid="cbavatar"]', { timeout: 20000 });

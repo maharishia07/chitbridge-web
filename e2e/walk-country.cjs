@@ -54,7 +54,8 @@ async function stubRegistration(ctx, prof, sent) {
   await ctx.route('**/api/**', (r) => r.fulfill(J({ ok: true })));   /* the catch-all FIRST — the last registered handler is tried first */
   await ctx.route('**/api/entities/register', (r) => { sent.register = JSON.parse(r.request().postData() || '{}'); return r.fulfill(J({ email: 'shop@example.in' })); });
   await ctx.route('**/api/entities/constitutions*', (r) => r.fulfill(J({ constitutions: [{ key: 'base', label: 'Base', is_default: true }], countries: [{ code: 'AU', name: 'Australia', currency: 'AUD', tax: { scheme: 'GST', id: 'ABN' } }, { code: 'IN', name: 'India', currency: 'INR', tax: { scheme: 'GST', id: 'GSTIN' } }], installation: { country: null } })));
-  await ctx.route('**/api/entities/verify', (r) => r.fulfill(J({ token: JSON.parse(W.session('Walk Owner', 'Walk Shop')).token, entity: { identity_id: 'ent-walk', bridge_id: 'CBWALK0001', display_name: 'Walk Shop', email: 'shop@example.in' }, identity: { identity_id: 'ent-walk', identity_type: 'entity', display_name: 'Walk Shop' } })));
+  await ctx.route('**/api/entities/verify', (r) => r.fulfill(J({ finish_registration: true, registration_token: 'walk-ticket', email: 'shop@example.in' }))); /* three steps (1 Jan 2027): the code, then register/finish makes the shop */
+  await ctx.route('**/api/entities/register/finish', (r) => r.fulfill(J({ token:JSON.parse(W.session('Walk Owner', 'Walk Shop')).token, entity: { identity_id: 'ent-walk', bridge_id: 'CBWALK0001', display_name: 'Walk Shop', email: 'shop@example.in' }, identity: { identity_id: 'ent-walk', identity_type: 'entity', display_name: 'Walk Shop' } })));
   await ctx.route('**/api/governance/country-setup', (r) => {
     if (r.request().method() === 'PUT') {
       sent.put = JSON.parse(r.request().postData() || '{}');
@@ -79,9 +80,9 @@ async function register(page, base) {
   await page.fill('[data-testid="reg-name"]', 'walkshop');
   await page.fill('[data-testid="reg-email"]', 'shop@example.in');
   await page.click('[data-testid="reg-submit"]');
-  await page.waitForSelector('[data-testid="reg-gov"]', { timeout: 8000 });
+  await page.waitForSelector('[data-testid="reg-otp"]', { timeout: 8000 }); await page.fill('[data-testid="reg-otp"]', '123456'); await page.click('[data-testid="reg-submit"]'); /* step 2: only the code */
+  await page.waitForSelector('[data-testid="reg-gov"]', { timeout: 8000 });                                                                                  /* step 3: set up and terms */
   await page.click('[data-testid="reg-agree"]');
-  await page.fill('[data-testid="reg-otp"]', '123456');
   await page.click('[data-testid="reg-submit"]');
   await page.waitForSelector('[data-testid="reg-second-later"]',{timeout:8000}); await page.click('[data-testid="reg-second-later"]'); await page.click('[data-testid="reg-lock-skip"]', { timeout: 8000 }).catch(() => {}); /* OWNER-LOCK: the optional lock PIN step, skipped */ /* C10: every new owner is stopped for a second contact before Home; Not now goes on */
   await page.waitForSelector('[data-testid="cs-rows"]', { timeout: 10000 }); await page.evaluate(() => { const f = document.querySelector('[data-testid="cs-facts"]'); if (f) f.open = true; }); /* A2: the folded facts open for the walk */

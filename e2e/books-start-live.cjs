@@ -1,4 +1,4 @@
-/* e2e/walk-books-start.cjs - the Switch on box in a real browser against a real api on a SIT box (walk W2-70, W2-74).
+/* e2e/books-start-live.cjs - the Switch on box in a real browser against a real api on a SIT box (walk W2-70, W2-74). Not named walk-: GitHub's runner has no api and no SHOPS, so run-shard leaves it; run by hand on a booked box.
  * W2-74: a day before the books' first year, and a day that does not exist, are refused AT THE DAY FIELD, what was typed stays, the books stay off; a good day is the stored day.
  * W2-70: a shop with no Country setup sees what is still to do at once; nothing spins.
  * env: API (loopback), OUT, SHOPS (json { ready, bare }: tokens made by the walk's own api), CB_DEVICE_ID. Never production (e2e/lib/live-harbour.cjs refuses it). */
