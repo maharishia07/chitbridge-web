@@ -33,7 +33,7 @@ function page(over) {
   Object.assign(world, {
     tx: (words) => words, txf: (words) => words, esc: String,
     BK: { tab: 'daybook', dues: set.dues },
-    bkPartyLabel: (id, name) => name, bkToday: () => '2027-01-01', bkCur: () => 'AUD', bkRef: () => 'ref-1', bkWhy: (failure, fallback) => (failure && failure.message) || fallback,
+    bkPartyLabel: (id, name) => name, bkToday: () => '2027-01-01', bkCur: () => 'AUD', bkRef: () => 'ref-1', bkUncheckedWords: () => 'Could not check this entry',bkWhy: (failure, fallback) => (failure && failure.message) || fallback,
     bkMoneyInput: drawn, bkMoneyRead: (id) => Math.round(Number((world.boxes[id] || {}).value || 0) * 100), bkMoney: (minor) => String(minor),
     toast: (words) => world.said.push(words), closeModal: () => {}, bkTab: () => {}, booksDuesLoad: async () => null,
     enOpen: () => {}, enPick: () => {}, enClose: () => {},

@@ -28,7 +28,7 @@ function page(replyOverride, crmParties) {
     calls, said, values, dialogs, tabs: [],
     tx: (words) => words, esc: (text) => String(text),
     BK: { dues: { c1: { party_id: 'c1', name: 'Harbour Walk Trading', side: 'customer' }, s1: { party_id: 's1', name: 'Kumar Traders', side: 'supplier' } } },
-    bkPartyLabel: (id, name) => name, bkToday: () => '2026-10-05', bkCur: () => 'AUD', bkMoney: (minor) => String(minor),bkRef: () => 'ref-1', bkWhy: (failure, fallback) => (failure && failure.message) || fallback,
+    bkPartyLabel: (id, name) => name, bkToday: () => '2026-10-05', bkCur: () => 'AUD', bkMoney: (minor) => String(minor),bkRef: () => 'ref-1', bkUncheckedWords: () => 'Could not check this entry',bkWhy: (failure, fallback) => (failure && failure.message) || fallback,
     bkMoneyInput: (o) => '<input id="' + o.id + '">', bkMoneyRead: () => world.minor,
     CBUiMoney: { minorText: (minor) => String(minor).replace(/(\d\d)$/, '.$1') },
     toast: (words) => said.push(words), closeModal: () => said.push('closed'), bkTab: (tab) => world.tabs.push(tab),
