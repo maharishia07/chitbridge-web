@@ -25,15 +25,17 @@ var CBDocLines = (function () {
     var taxed = held.taxes.length
       ? ui.select({ mount: 'ACC002-U07', key: 'l' + index, id: id('tax', index), testid: id('tax', index), label: held.taxWords, bare: true, value: pick('tax', start.rate), options: held.taxes })
       : '<span></span>';
-    return '<div class="bd-line" data-testid="doc-line-' + index + '">' +
-      '<div class="bd-item">' + ui.field({ mount: 'ACC002-U09', key: 'l' + index, kind: 'text', id: id('what', index), label: 'Item', density: 'compact', value: pick('what', index ? '' : start.name), placeholder: tx('Item') }) + '</div>' +
-      '<div>' + ui.field({ mount: 'ACC002-U21', key: 'l' + index, kind: 'number', id: id('qty', index), label: 'Qty', density: 'compact', value: pick('qty', '1') }) + '</div>' +
-      '<div>' + ui.field({ mount: 'ACC002-U26', key: 'l' + index, kind: 'number', id: id('amount', index), testid: index ? 'doc-amount-' + index : 'doc-amount', label: 'Price', density: 'compact', value: pick('amount', '') }) + '</div>' +
-      '<div>' + taxed + '</div>' +
-      '<output class="bd-sum" id="' + id('sum', index) + '" data-testid="doc-sum-' + index + '"></output>' +
-      (held.count > 1 ? ui.action('close', { mount: 'ACC002-U20', key: 'l' + index, testid: 'doc-line-del-' + index, onPress: function () { remove(index); } }) : '<span></span>') +
+    return '<div class="bd-line' + (held.count > 1 ? '' : ' bd-only') + '" data-testid="doc-line-' + index + '">' +
+      '<div class="bd-item">' + ui.field({ mount: 'ACC002-U09', key: 'l' + index, kind: 'text', id: id('what', index), label: 'Item', value: pick('what', index ? '' : start.name), placeholder: tx('Item') }) + '</div>' +
+      '<div class="bd-qty">' + ui.field({ mount: 'ACC002-U21', key: 'l' + index, kind: 'number', id: id('qty', index), label: 'Qty', value: pick('qty', '1') }) + '</div>' +
+      '<div class="bd-price"><span class="bd-cur" aria-hidden="true">' + esc(currencySign()) + '</span>' + ui.field({ mount: 'ACC002-U26', key: 'l' + index, kind: 'number', id: id('amount', index), testid: index ? 'doc-amount-' + index : 'doc-amount', label: 'Price', value: pick('amount', '') }) + '</div>' +
+      '<div class="bd-tax"><span class="bd-lab" aria-hidden="true">' + esc(held.taxes.length ? held.taxWords : '') + '</span>' + taxed + '</div>' +
+      '<output class="bd-sum" id="' + id('sum', index) + '" data-label="' + esc(tx('Amount')) + '" data-testid="doc-sum-' + index + '"></output>' +
+      '<div class="bd-x">' + (held.count > 1 ? ui.action('close', { mount: 'ACC002-U20', key: 'l' + index, testid: 'doc-line-del-' + index, onPress: function () { remove(index); } }) : '') + '</div>' +
       '</div>';
   }
+  /** the ledger currency's sign as the money writer draws it: nil written, without its figures */
+  function currencySign() { return String(bkMoney(0, bkCur())).replace(/[0-9.,\s]/g, ''); }
   /** every line, in the order typed */
   function rowsHTML(held, start) {
     var out = '';
@@ -200,13 +202,20 @@ var CBDocLines = (function () {
     changed();
   }
   var STYLE =
-    '.bd-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0 12px;align-items:end}' +
+    '.bd-head{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px;align-items:start}.bd-head>*{min-width:0}.bd-head select,.bd-head .mi{width:100%;box-sizing:border-box}' +
     '.bd-lines{margin:6px 0 10px}.bd-line{display:grid;grid-template-columns:minmax(0,1.6fr) 72px minmax(0,1fr) minmax(0,1fr) minmax(90px,.8fr) 44px;gap:6px;align-items:center;margin-bottom:6px}' +
-    '.bd-line input,.bd-line select{width:100%;box-sizing:border-box;min-height:44px}.bd-heads{font-size:12px;color:var(--grey-3,var(--dim,#5e594d));margin-bottom:2px}' +
-    '.bd-sum{text-align:right;font-variant-numeric:tabular-nums}.bd-total{display:flex;justify-content:flex-end;gap:10px;align-items:baseline;margin:6px 0}.bd-total b{font-size:20px}' +
-    '.bd-journal{border:1px solid var(--line,#e3dac6);border-radius:10px;overflow:hidden;margin-top:8px}.bd-jl{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px;gap:6px;padding:6px 10px;font-variant-numeric:tabular-nums}.bd-jl>*:not(:first-child){text-align:right}.bd-jh{font-weight:700;border-bottom:1px solid var(--line,#e3dac6)}' +
+    '.bd-line .cbf{margin:0}.bd-line .cbf .cbf-in{margin:0;height:44px}.bd-line select{width:100%;box-sizing:border-box;height:44px}.bd-line .cbf-row{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.bd-lab{display:none}' +
+    '.bd-price{position:relative}.bd-cur{position:absolute;left:10px;bottom:0;line-height:44px;color:var(--grey-3,var(--dim,#5e594d));pointer-events:none}.bd-line .bd-price .cbf .cbf-in{padding-left:38px;text-align:right}.bd-line .bd-qty .cbf .cbf-in{text-align:right}' +
+    '.bd-heads{font-size:12px;color:var(--grey-3,var(--dim,#5e594d));margin-bottom:2px}#bd_said:empty{display:none}' +
+    '.bd-sum{text-align:right;font-variant-numeric:tabular-nums}.bd-total{display:flex;justify-content:flex-end;gap:10px;align-items:baseline;margin:6px 0;padding-right:50px}.bd-total b{font-size:20px}' +
+    '.bd-journal{border:1px solid var(--line,#e3dac6);border-radius:10px;overflow:hidden;margin-top:8px}.bd-jl{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px;gap:6px;padding:6px 49px 6px 10px;font-variant-numeric:tabular-nums}.bd-jl>*:not(:first-child){text-align:right}.bd-jh{font-weight:700;border-bottom:1px solid var(--line,#e3dac6)}' +
     '.bd-warn{margin:6px 0;padding:8px 10px;border:1px solid var(--gold-line,#e9c66f);background:var(--gold-soft,#fdf1d8);border-radius:8px}' +
-    '@media(max-width:600px){.bd-heads{display:none}.bd-line{grid-template-columns:64px minmax(0,1fr) minmax(0,1fr) 44px;padding-bottom:8px;border-bottom:1px solid var(--line,#e3dac6)}.bd-item{grid-column:1/-1}.bd-sum{grid-column:1/-1}.bd-jl{grid-template-columns:minmax(0,1fr) 78px 78px}}';
+    '@media(max-width:600px){.bd-head{grid-template-columns:repeat(2,minmax(0,1fr))}.bd-incl{grid-column:1/-1}.bd-heads{display:none}' +
+    '.bd-line{grid-template-columns:56px minmax(0,1fr) minmax(0,1fr) 44px;align-items:end;padding-bottom:8px;border-bottom:1px solid var(--line,#e3dac6)}' +
+    '.bd-line .cbf-row{position:static;width:auto;height:auto;overflow:visible;clip-path:none}.bd-lab{display:block;font-size:12px;color:var(--grey-3,var(--dim,#5e594d));margin-bottom:3px}' +
+    '.bd-item{grid-area:1/1/2/4}.bd-only .bd-item{grid-area:1/1/2/5}.bd-x{grid-area:1/4/2/5}.bd-only .bd-x{display:none}.bd-qty{grid-area:2/1}.bd-price{grid-area:2/2}.bd-tax{grid-area:2/3/3/5}' +
+    '.bd-sum{grid-area:3/1/4/5}.bd-sum:not(:empty)::before{content:attr(data-label) " ";font-size:12px;color:var(--grey-3,var(--dim,#5e594d))}' +
+    '.bd-total{padding-right:0}.bd-jl{grid-template-columns:minmax(0,1fr) 78px 78px;padding:6px 10px}}';
   /** the form's own rules, once */
   function style() {
     if (!document.head || !document.createElement || node('bd_css')) return;
