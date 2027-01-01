@@ -131,7 +131,7 @@
       bandWired = true;
       root.CBBooksActing.onClear(reset); /* a client's answer never shows on another client */
       var style = root.document.createElement('style');
-      style.textContent = '.ba-reg{font-size:12.5px;color:var(--grey);white-space:nowrap;flex:none;border-inline-start:1px solid var(--line-3,#d8ccb0);padding-inline-start:8px}@media(max-width:700px){.ba-reg{white-space:normal;order:8;flex:1 1 100%;border:0;padding:0}}.ba-reg.ba-reg-folded{border:0;padding:0;cursor:help}.bv-band .bv-slot:empty{display:none}.bv-band .ba-tools{margin-inline-start:auto}'; /* LW25-23 (Athi 25 Dec): one line, never two; with no room the facts go to the tooltip of a small mark (fitBand), then the client's name in the crumbs shortens */
+      style.textContent = '.ba-reg{font-size:12.5px;color:var(--grey);white-space:nowrap;flex:none;border-inline-start:1px solid var(--line-3,#d8ccb0);padding-inline-start:8px}.ba-reg.ba-reg-folded{border:0;padding:0;cursor:help}.bv-band .bv-slot:empty{display:none}.bv-band .ba-tools{margin-inline-start:auto}'; /* LW25-23 (Athi 25 Dec): one line, never two; with no room the facts go to the tooltip of a small mark (fitBand), then the client's name in the crumbs shortens */
       root.document.head.appendChild(style);
     }
     var chip = band.querySelector('[data-testid="ba-registration"]');

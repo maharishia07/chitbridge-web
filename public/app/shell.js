@@ -1736,7 +1736,7 @@
     host.innerHTML =
       '<div class="cbsh-readfail" data-testid="read-failed"' + readFailedCode(options) + ' data-status="' + (refused ? String(status) : status >= 500 ? '5xx' : status === 429 ? '429' : 'none') + '" role="alert" style="padding:12px 0">' +
       '<p style="margin:0 0 10px">' + esc(sentence) + '</p>' + (refused && options.next ? '<p style="margin:0 0 10px" data-testid="read-failed-next">' + esc(options.next) + '</p>' : '') + /* W19: what to do about it, only on a refusal */
-      (typeof options.retry === 'function' && !refused ? '<button type="button" class="btn" data-cbsid="CMP009-B01" data-testid="read-failed-retry" style="min-height:40px;padding:6px 14px;border:1px solid var(--line,#cfc8b8);border-radius:9px;background:var(--card,#fff);color:var(--ink,#222);font:600 13.5px inherit;cursor:pointer">' + esc(T('Try again')) + '</button>' : '') + back + '</div>';
+      (typeof options.retry === 'function' && !refused ? '<button type="button" class="btn" data-cbsid="CMP009-B01" data-testid="read-failed-retry" style="min-height:40px;padding:6px 14px;border:1px solid var(--line,#cfc8b8);border-radius:18px;background:var(--card,#fff);color:var(--ink,#222);font:600 13.5px inherit;cursor:pointer">' + esc(T('Try again')) + '</button>' : '') + back + '</div>';
     var again = host.querySelector('[data-testid="read-failed-retry"]');
     if (again) again.onclick = options.retry;
     return host.firstChild;

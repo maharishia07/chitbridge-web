@@ -1279,11 +1279,13 @@ ctx.toolsHtml = '';
         '</span>';
     return groupHtml;
   }
+  /** what the list is doing: 'loading', 'error' or nothing said (its own first read, else what the page says) */
+  function stateOf(inst) { return inst.reading ? 'loading' : typeof inst.o.state === 'function' ? inst.o.state() : inst.o.state; }
   /** tools.bar:false — a short list read at a glance draws no tools bar (it stays in the page, hidden, so every part that looks for it still finds it); backwards compatible: absent = drawn */
   function paintTools(list) {
     paintToolsBar(list);
     var bar = $(list, ':scope > .cbl-tools');
-    if (bar) { bar.hidden = !!(list.o.tools && list.o.tools.bar === false); bar.classList.toggle('cbl-bare', !remote(list) && !isNarrowed(list) && !matched(list).all.length); } /* nothing recorded: no search, filters or count over it */
+    if (bar) { bar.hidden = !!(list.o.tools && list.o.tools.bar === false); bar.classList.toggle('cbl-bare', stateOf(list) !== 'loading' && !remote(list) && !isNarrowed(list) && !matched(list).all.length); } /* nothing recorded: no search, filters or count over it (still loading keeps the bar, so nothing moves when the rows arrive) */
   }
   /** paintToolsBar, step 1 of 7 (the data-cbl-part part, lines 1501-1518 of the one function): runs on, nothing here ends the call */
   function paintToolsBarCblPart(list, ctx) {
@@ -1914,7 +1916,7 @@ ctx.tpl = template(inst, ctx.cols);
       inst.io = null;
     }
     inst.el.classList.toggle('tbllines', ctx.s.view === 'lines');
-    ctx.state = inst.reading ? 'loading' : typeof ctx.o.state === 'function' ? ctx.o.state() : ctx.o.state;
+    ctx.state = stateOf(inst);
     ctx.hdr = headerHTML(inst, ctx.cols, ctx.tpl, ctx.state === 'loading');
   }
   /** paintList, step 3 of 10 (part 3, lines 2057-2081 of the one function): true when it handled the call and nothing else should run */

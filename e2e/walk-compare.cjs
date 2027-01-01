@@ -115,7 +115,7 @@ W.run('compare', async (w) => {
     const n = [await text(page, '[data-testid="cmp-n-diff"]'), await text(page, '[data-testid="cmp-n-gap"]'), await text(page, '[data-testid="cmp-n-same"]')];
     const first = await page.$$eval('[data-testid="cmp-rows"] [data-status]', (es) => es.slice(0, 3).map((e) => e.getAttribute('data-status')));
     const k = sent.keep[0] || {};
-    return { ok: /Pick the file first|Give the snapshot a name/.test(greyed) && /10 ledgers/.test(read) && sent.keep.length === 1 && k.xml && k.part === 'tb' && k.period_to === '2026-09-30' && n.join(',') === '5,1,4' && first[0] === 'different',
+    return { ok: /Pick the file first|Give the trial balance a name/.test(greyed) && /10 ledgers/.test(read) && sent.keep.length === 1 && k.xml && k.part === 'tb' && k.period_to === '2026-09-30' && n.join(',') === '5,1,4' && first[0] === 'different',
       saw: 'greyed "' + greyed + '" · "' + read + '" · ' + sent.keep.length + ' keep call · different ' + n[0] + ' · not mapped ' + n[1] + ' · same ' + n[2] + ' · first ' + first.join(',') };
   });
   await w.step('C3', 'The Sales line -> different, both figures, WHY names the rail bill they keyed later; its next level lists our entry and the chit', async () => {
