@@ -1141,9 +1141,9 @@
         })
         .join('');
       var why = worstLicence && worstLicence.note ? '<span class="why ' + worstLicence.band + '">' + esc(worstLicence.note) + '</span>' : '';
-      var chk = tradeChecksHTML(checks, tr);
+      var checksHtml = tradeChecksHTML(checks, tr);
       sheet.innerHTML =
-        shellChip('POP115', CHIP_CORNER) + '<div class="cbsh-sin" data-testid="shell-sheet-full">' + col(W.business, biz) + col(W.licences, rows, why) + col(W.trade, chk) + '</div>';
+        shellChip('POP115', CHIP_CORNER) + '<div class="cbsh-sin" data-testid="shell-sheet-full">' + col(W.business, biz) + col(W.licences, rows, why) + col(W.trade, checksHtml) + '</div>';
     }
 
     function setOpen(v) {
@@ -1692,23 +1692,10 @@
 
   /* l16 R4-2b: the client being worked on is in the header, marked, with one press back to Clients (Network > Client work). The books-acting unit names it (enter / leave); the bar is the shell's own, so no second header is built. */
   var NO_PART = { before: '', after: '', said: '' }, working = null, workingPart = NO_PART; /* workingPart: the badge and masked number books-acting builds (client-badge.js); this file only paints them */
-  /** draws the client chip in the bar (badge, name, masked number) and removes the one before it, so a switch from client A to B never leaves A's badge behind */
+  /** the chip is painted by the file that owns the client's badge (client-badge.js); every page that names a client loads it */
   function paintWorking() {
-    var bar = doc.querySelector('.cbsh-bar'),
-      old = doc.querySelector('[data-testid="shell-working"]');
-    if (old) old.remove();
-    if (bar) bar.classList.toggle('cbsh-is-working', !!working); /* W4-15: inside a client's books the area switcher is not drawn: the client header is the frame (CSS below) */
-    if (!bar || !working) return;
-    var link = doc.createElement('a');
-    link.className = 'cbsh-working';
-    link.href = (root.CBBooksActing && root.CBBooksActing.clientList) || '/';
-    link.setAttribute('data-cbsid', 'CMP033-B01');
-    link.setAttribute('data-testid', 'shell-working');
-    link.setAttribute('aria-label', working + workingPart.said + '. ' + W.backToClients);
-    link.title = working + workingPart.said + '. ' + W.backToClients;
-    link.innerHTML = workingPart.before + '<b>' + esc(working) + '</b>' + workingPart.after + '<span aria-hidden="true">&nbsp;✕</span>';
-    bar.insertBefore(link, bar.querySelector('.cbsh-grow')); /* null when there is none: the link goes last */
-    if (typeof stampMounts === 'function') stampMounts(link.parentNode);
+    var link = root.CBClientBadge && root.CBClientBadge.paint(doc, working, workingPart, W.backToClients);
+    if (link && typeof stampMounts === 'function') stampMounts(link.parentNode);
   }
   /** the one door books-acting uses to name the client being worked on: `part` is its badge and masked number (client-badge.js); no name clears the chip */
   function setWorking(name, part) {

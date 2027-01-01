@@ -420,6 +420,8 @@ async function peGstMonthForm(body) { /* India's close-and-pay by month (no retu
     peBtn('pg-close', 'Close the month', 'peGstClose(this)', undefined, 'POST /gst/close') +
     '</div><div id="pg_out" class="pe-slot"></div></div><div id="pg_res"></div>';
 }
+/** a return that could not be read: a refused seat reads the one refusal, as every books page says it */
+const peReadFailedHTML = (failure) => (failure && failure.status === 403 ? bkRefused(failure) : '<div class="pe-bad">' + bkErr(failure) + '</div>');
 /** the GST close / return tab: the shop's own return (BAS · VAT return) first, then the close card and the payment form for the owner */
 async function peGstView(body) {
   /* ACC-229: the server decides who READS the return (the owner or the shop's auditor; any other login is refused in words, shown below). Closing and paying stay the owner's:
@@ -434,7 +436,7 @@ async function peGstView(body) {
     returnAnswer = await peReturnLoad();
     if (returnAnswer && returnAnswer.needs === 'stagger' && (recalled.stagger || recalled.emirate)) returnAnswer = await peSetupKeep(returnAnswer, recalled.stagger, recalled.emirate); /* a pick this device alone held moves into the shop's setup once */
   } catch (e) {
-    body.innerHTML = e && e.status === 403 ? bkRefused(e) : '<div class="pe-bad">' + bkErr(e) + '</div>'; /* a refused seat reads the one refusal, as every books page says it */
+    body.innerHTML = peReadFailedHTML(e);
     return;
   }
   if (returnAnswer) {

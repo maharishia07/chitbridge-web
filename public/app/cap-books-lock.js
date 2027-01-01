@@ -65,6 +65,11 @@ function bkLockSalesWord(info) {
   var profit = CBLockWords.profitMinor(info); /* the ONE reader, shared with the firm's Months */
   return profit === null ? '—' : bkMoney(profit); /* C-F-01: the P&L's income less expenses before tax, a loss month reads its loss; none sent: a dash, never the sales */
 }
+/** the month's Entries cell: the count, with the words a phone shows beside it */
+function bkLockEntriesCellHTML(info, month) {
+  var count = (info && info.entries) || 0;
+  return '<td data-testid="lk-figs-' + month + '" class="num lk-ent" data-words="' + esc(txf(Number(count) === 1 ? '{n} entry' : '{n} entries', { n: count })) + '">' + esc(String(count)) + '</td>';
+}
 /** one month's row of the lock table: its state with who did it, the entries and sales, and the button the SERVER says may be pressed (owner only) with the reason it may not */
 function bkLockRowHTML(item, index, isOwner) {
   var lock = BK.lk,
@@ -89,11 +94,9 @@ function bkLockRowHTML(item, index, isOwner) {
     ' ' +
     esc(CBLockWords.stateWord(state)) +
     bkLockWhoHTML(month, rule.who) +
-    '</td><td data-testid="lk-figs-' +
-    month +
-    '" class="num lk-ent" data-words="' + esc(txf(Number((info && info.entries) || 0) === 1 ? '{n} entry' : '{n} entries', { n: (info && info.entries) || 0 })) + '">' +
-    esc(String((info && info.entries) || 0)) +
-    '</td><td class="num lk-sales">' +
+    '</td>' +
+    bkLockEntriesCellHTML(info, month) +
+    '<td class="num lk-sales">' +
     bkLockSalesWord(info) +
     '</td><td class="lk-act">' +
     buttons +
