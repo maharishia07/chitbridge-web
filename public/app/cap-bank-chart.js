@@ -76,9 +76,11 @@ function bkcOpenWord(files, read, month) {
   return files.some((file) => file.open_lines > 0) ? 'open' : files.some((file) => file.open_lines === null) ? 'unknown' : '';
 }
 /** the account's kept, unsigned files that run over the month: the ONE pick of what a month still waits on */
-function bkcFilesOver(account, month) {
+const bkcFilesOver = (account, month) => bkcUnsigned(account).filter((file) => String(file.period_from || '').slice(0, 7) <= month && month <= String(file.period_to || '').slice(0, 7));
+/** every kept file of the account with no sign-off over it */
+function bkcUnsigned(account) {
   const data = typeof BKST !== 'undefined' ? BKST.data : null;
-  return data ? (typeof bkhKept === 'function' ? bkhKept(data) : data.files).filter((file) => file.account_id === account.account_id && String(file.period_from || '').slice(0, 7) <= month && month <= String(file.period_to || '').slice(0, 7) && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
+  return data ? (typeof bkhKept === 'function' ? bkhKept(data) : data.files).filter((file) => file.account_id === account.account_id && !(typeof bkhFileSigned === 'function' && bkhFileSigned(account, file))) : [];
 }
 /**
  * what waits for a month: own = its own lines (null until this page reads them) · open = 'open' when a kept, unsigned file over the month still has waiting lines, 'unknown' when never counted · many = such a file runs over several months

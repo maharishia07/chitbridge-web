@@ -10,6 +10,9 @@
  *     retired  the same three, the account retired                                    = 7
  *     answered one line posted from the list                                          = 6
  *     long     45 + 40 + 30 lines                                                     = 115, 100 drawn and "Show more (15 left)"
+ *     sign     1-2 Sep done, 31 Aug still open: Sign off is shut and says so; 1-2 Sep done, only 3-4 Sep open: it is not
+ *     said     the sentence of the last posting is gone on the other statement
+ *     undo     one posted, then reversed                                               = 7 again, 165.20
  *   The stand-in shop is e2e/lib/bank-rec-stand.cjs.
  *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-bank-together.cjs
  */
@@ -60,9 +63,14 @@ async function open(run, size, kept, opts) {
   await p.route(/\/api\/books\/bank\/statement-files\/f\d\/file/, (route) => (which(route) ? route.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream' }, body: which(route).csv }) : route.fallback()));
   await p.route(/\/api\/books\/bank\/statement-files\/f\d\/count/, (route) => { if (!which(route)) return route.fallback(); const id = which(route).id;state.counts[id] = state.kept[id] = route.request().postDataJSON().open_lines; return json(route, { id, open_lines: state.kept[id] }); });
   await p.route(/\/api\/books\/ledger\/1500/, (route) => json(route, books.ledger('1500', 'Bank', state.entries, { from: '2026-08-01', to: '2026-09-30', opening_minor: 10000000, closing_minor: 10000000 - 2360 * state.entries.length })));
-  await p.route(/\/api\/books\/bank\/log/, (route) => json(route, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: [], posted: state.posted, exceptions: [] }));
+  await p.route(/\/api\/books\/bank\/log/, (route) => json(route, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: [], get posted() { return state.posted; }, exceptions: [] }));
   await p.route(/\/api\/books\/events\/batch/, (route) => json(route, { results: route.request().postDataJSON().events.map((event) => post(event.client_ref, event.date)) }));
   await p.route(/\/api\/books\/events$/, (route) => (route.request().method() === 'POST' ? json(route, post(route.request().postDataJSON().client_ref, route.request().postDataJSON().date)) : route.fallback()));
+  await p.route(/\/api\/books\/entries\/[^/]+\/reverse/, (route) => {
+    const at = state.entries.findIndex((one) => route.request().url().includes(one.entry_id));
+    if (at >= 0) { const ref = state.entries[at].source && state.entries[at].source.how_ref; state.entries.splice(at, 1); state.posted = state.posted.filter((one) => one.ref !== ref); }
+    return json(route, { ok: true, entry_no: 'JV/2026-27/000001' });
+  });
   const chart = [['G-BANK', 'Bank accounts', null, true], ['1500', 'Bank', 'bank'], ['1501', 'Bank two', 'bank']];
   if (o.retired) await p.route(/\/api\/books\/accounts(\?|$)/, (route) => json(route, { can_rename: false, accounts: chart.map(([code, name, role, group]) => ({ account_id: 'acc-' + code, code, name, role, is_group: !!group, parent_code: group ? null : 'G-BANK', active: code !== '1500', tally_group: 'Group', nature: 'asset' })) }));
   await ctx.addInitScript(() => { window.CB_BANK_ONE = true; });
@@ -88,6 +96,20 @@ const facts = (p) => p.evaluate(() => {
 });
 const sum = (counts) => Object.values(counts).reduce((total, n) => total + (n || 0), 0);
 const shot = (p, name) => p.screenshot({ path: path.join(K.SHOTS, 'together-' + name + '.png') });
+const quiet = (e) => console.log('   no press: ' + e.message.split('\n')[0]);
+/** open one line of the list (a press on an open line would shut it) and post it */
+async function postLine(p, name) {
+  if (!(await p.locator('.bno-row.on').filter({ hasText: name }).count())) await p.locator('[data-testid="bno-row"]').filter({ hasText: name }).first().click({ timeout: 5000 }).catch(quiet);
+  await p.locator('[data-bno-post]:not([disabled]):visible').first().click({ timeout: 5000 }).catch(quiet);
+  await settle(p);
+}
+const said = (p) => p.evaluate(() => ((document.querySelector('[data-testid="bno-said"]') || {}).textContent || '').trim());
+/** the sign-off button, the words by it and the presses that open the statements holding it */
+const sign = (p) => p.evaluate(() => {
+  const press = document.querySelector('[data-testid="bank-signoff"]');
+  const words = (sel) => [...document.querySelectorAll(sel)].map((one) => one.textContent.replace(/\s+/g, ' ').trim()).join(' ');
+  return { drawn: !!press, shut: !!press && press.disabled, why: words('[data-testid="bno-signoff-why"]'), held: words('[data-testid="bank-signoff-why-other-line"]'), ways: document.querySelectorAll('[data-bno-file]').length };
+});
 /** the account's own words on the Bank list */
 const account = async (p) => (await p.locator('[data-testid="bank-flow-home"]').innerText().catch(() => '')).replace(/\s+/g, ' ');
 
@@ -157,6 +179,44 @@ async function listed(run, name, size, kept, want, out, opts) {
         const done = await facts(p);
         await shot(p, 'here-done-' + tag);
         run.ok('here-done-' + tag, done.tab === 5 && done.here === 0 && done.there === 5 && done.out === '118.00' && sum(state.counts) === 5, 'both lines of the statement on the page posted: ' + JSON.stringify(done) + ' kept ' + JSON.stringify(state.counts));
+        /* 31 Aug has 3 lines to answer and starts before this statement: the server refuses its sign-off, so the button says so first */
+        const held = await sign(p);
+        await shot(p, 'sign-earlier-' + tag);
+        run.ok('sign-earlier-' + tag, held.drawn && held.shut && /An earlier statement has 3 lines to answer/.test(held.why + held.held) && held.ways >= 1, 'shut, with the way out: ' + JSON.stringify(held));
+        await made.ctx.close(); }
+      { const made = await listed(run, 'sign-later-before-' + tag, size, files([2, 2], [['01/09/26', '02/09/26'], ['03/09/26', '04/09/26']]), 4, '94.40', seat);
+        const { p } = made;
+        await postLine(p, 'CHARGES 1');
+        await postLine(p, 'CHARGES 2');
+        const free = await sign(p);
+        await shot(p, 'sign-later-' + tag);
+        run.ok('sign-later-' + tag, free.drawn && !free.shut, 'only a later statement has lines: it waits its turn: ' + JSON.stringify(free));
+        await made.ctx.close(); }
+      { const made = await listed(run, 'said-before-' + tag, size, THREE(), 7, '165.20', seat);
+        const { p } = made;
+        await postLine(p, 'CHARGES 4');
+        const first = await said(p);
+        await p.locator('[data-testid="bno-there"]').filter({ hasText: 'CHARGES 6' }).first().click({ timeout: 5000 }).catch(quiet);
+        await settle(p); await goOn(p);
+        const next = await said(p);
+        await shot(p, 'said-' + tag);
+        run.ok('said-' + tag, !!first && !next, 'the last posting\'s sentence is gone on the other statement: ' + JSON.stringify({ first, next }));
+        await made.ctx.close(); }
+      { const made = await listed(run, 'undo-before-' + tag, size, THREE(), 7, '165.20', seat);
+        const { p, state } = made;
+        await postLine(p, 'CHARGES 4');
+        const was = state.entries.length;
+        await p.locator('[data-testid="bno-tab-books"]').click({ timeout: 5000 }).catch(quiet);
+        await p.locator('.bno-row').filter({ hasText: 'CHARGES 4' }).first().click({ timeout: 5000 }).catch(quiet);
+        await p.locator('[data-bno-undo]:visible').first().click({ timeout: 5000 }).catch(quiet);
+        await p.locator('dialog[open] textarea, dialog[open] input').first().fill('posted by mistake').catch(quiet);
+        await p.locator('dialog[open] button', { hasText: /^Reverse$/ }).first().click({ timeout: 5000 }).catch(quiet);
+        await settle(p);
+        await p.locator('[data-testid="bno-tab-todo"]').click({ timeout: 5000 }).catch(quiet);
+        await settle(p); await goOn(p);
+        const back = await facts(p);
+        await shot(p, 'undo-' + tag);
+        run.ok('undo-' + tag, was === 1 && state.entries.length === 0 && back.tab === 7 && back.here + back.there === 7 && back.out === '165.20' && sum(state.counts) === 7, 'posted, then undone: ' + JSON.stringify(back) + ' kept ' + JSON.stringify(state.counts) + ' entries ' + was + ' then ' + state.entries.length);
         await made.ctx.close(); }
     }
     { const long = files([45, 40, 30], [['28/08/26', '31/08/26'], ['01/09/26', '02/09/26'], ['03/09/26', '04/09/26']]);

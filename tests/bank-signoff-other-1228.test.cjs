@@ -56,6 +56,18 @@ assert.strictEqual(held(), '');
 assert.strictEqual(held(file('next', '2026-12-01', '2026-12-31', 7)), '');
 console.log('ok  only another statement of the same month with lines to answer holds');
 
+/* the server's rule: an earlier month holds too (api bank-rec-signoff otherStatementsAnswered); a statement ending before a line can be booked does not */
+assert.strictEqual(held(file('oct', '2026-10-01', '2026-10-31', 3)), 'An earlier statement has 3 lines to answer: 2026-10-01 to 2026-10-31.');
+assert.strictEqual(held(file('aug', '2026-08-01', '2026-08-31', null)), 'An earlier statement is not counted yet: 2026-08-01 to 2026-08-31.');
+BKST.data.books_start = '2026-09-01';
+assert.strictEqual(held(file('aug', '2026-08-01', '2026-08-31', 2)), '', 'before the books start');
+BKST.data.accounts = [{ account_id: 'a1', opening_on: '2026-10-01' }];
+assert.strictEqual(held(file('sep', '2026-09-01', '2026-09-30', 2)), '', 'before the account was opened');
+assert.ok(held(file('oct', '2026-10-01', '2026-10-31', 2)).includes('has 2 lines'));
+delete BKST.data.books_start;
+delete BKST.data.accounts;
+console.log('ok  an earlier month holds as the server holds it, and no statement before the first day a line can be booked');
+
 held(file('early', '2026-11-01', '2026-11-15', 3));
 const disabled = vm.runInThisContext('bankStoreSignDisabled'), control = vm.runInThisContext('bankStoreSignControl');
 assert.ok(disabled(false, '').includes('disabled') && disabled(false, '').includes('has 3 lines to answer'));
