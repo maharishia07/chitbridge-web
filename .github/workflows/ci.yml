@@ -1266,6 +1266,7 @@ jobs:
             tests/r8-06-made-by-one-sentence.test.cjs \
             tests/r8-10-ledger-line-entry-no.test.cjs \
             tests/r8-11-door-made-by.test.cjs \
+            tests/v2-03-made-by-words.test.cjs \
             tests/r8-12-19-cash-1129.test.cjs \
             tests/r8-12-cash-opening-flat-1129.test.cjs \
             tests/r8-13-one-count-one-name.test.cjs \

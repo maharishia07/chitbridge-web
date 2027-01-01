@@ -102,7 +102,7 @@ t('hostile: a screen that builds its own made-by words is caught', () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 t('hostile: a formatter that falls back to made_by is caught', () => {
-  const bad = ACTING.replace("if (!maker.known) return words('Maker not recorded');", "if (!maker.known) return entry.made_by ? 'Made by ' + entry.made_by : '';");
+  const bad = ACTING.replace("if (!maker.known) return entry.by_rule ? '' : words('Maker not recorded');","if (!maker.known) return entry.made_by ? 'Made by ' + entry.made_by : '';");
   assert.notStrictEqual(bad, ACTING);
   assert.ok(/made_by/.test(body(bad, 'madeByWords')));
 });

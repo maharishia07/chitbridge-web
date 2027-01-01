@@ -52,7 +52,6 @@
   "tests/neutral-core.test.cjs",
   "tests/onep2-bs-one-path.test.cjs",
   "tests/onep2-pl-one-path.test.cjs",
-  "tests/v2-03-made-by-words.test.cjs",
   "tests/vendor-pin.test.cjs",
   "tests/wx-cart-inclusive.test.cjs"
  ]
