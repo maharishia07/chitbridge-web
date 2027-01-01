@@ -382,6 +382,14 @@ function bkBillNo(no, ref, date, invoice) {
   if (invoice) return date ? txf('Invoice of {date}', { date: bkDate(date) }) : tx('Invoice');
   return date ? txf('Bill of {date}', { date: bkDate(date) }) : tx('Bill');
 }
+/** a bill that shares its number with another is read by its mark (CB-120-01), the server's `duplicate`; any other by its number (bill_no, else its ref). ONE helper for every bill list. */
+function bkMarkedNo(row) {
+  return (row.duplicate && row.duplicate.label) || row.bill_no || row.ref;
+}
+/** the words beside a doubled bill, '' for any other */
+function bkDoubledWords(row) {
+  return row.duplicate && row.duplicate.words ? tx('Seems duplicated') : '';
+}
 function bkDate(d) {
   if (!d) return '—';
   try {
@@ -5115,7 +5123,8 @@ async function bkNeedDo(pid, ref, button) {
   else if (row.action === 'answer') bkNeedAnswer(row, button);
 }
 function bkBillTitle(row) {
-  return [row.bill_no || (row.ref && !cbIsRawId(row.ref) ? row.ref : ''), row.date ? bkDate(row.date) : ''].filter(Boolean).join(' · ');
+  var number = bkMarkedNo(row);
+  return [number && !cbIsRawId(number) ? number : '', row.date ? bkDate(row.date) : '', bkDoubledWords(row)].filter(Boolean).join(' · ');
 }
 /** who holds a bill and since when, from the hold's own fields (mark.by_name, mark.at); says nothing about an attachment */
 function bkHeldBy(m) {
@@ -5201,7 +5210,7 @@ function bkPbColumns(pid, on, currency) {
   var sortable = on !== 'needs';
   var spec = [
     { k: 'date', label: 'Date', w: 92, sort: sortable, ln: 1, cell: function (row) { return esc(bkDate(row.date)); } },
-    { k: 'bill', label: docWordOfSide(kind), w: 104, sort: sortable, ln: 1, /* FW-43: a floor, so Date and Bill never print on one another when the side panel narrows the grid */ cell: function (row, index) { return bkBillPart({ ref: row.bill_no || row.ref, chit_id: row.chit_id } /* bkBillPart hides a raw id */, 'bills-' + pid + '-' + index, true); } },
+    { k: 'bill', label: docWordOfSide(kind), w: 104, sort: sortable, ln: 1, /* FW-43: a floor, so Date and Bill never print on one another when the side panel narrows the grid */ cell: function (row, index) { return bkBillPart({ ref: bkMarkedNo(row), chit_id: row.chit_id } /* bkBillPart hides a raw id */, 'bills-' + pid + '-' + index, true) + (bkDoubledWords(row) ? ' <small data-testid="bills-doubled">' + esc(bkDoubledWords(row)) + '</small>' : ''); } },
     { k: 'status', label: on === 'needs' ? 'Why' : 'Status', w: 200, ln: 1, cell: function (row) { return bkBillStatus(row, on); } },
     { k: 'due', label: 'Due date', w: 104, sort: sortable, ln: 2, cell: function (row) { return row.no_terms && row.status !== 'paid' ? '<span data-b="no-due-date" style="color:var(--grey)">' + esc(tx('No due date')) + '</span>' : row.due_date ? esc(bkDate(row.due_date)) : '—'; } },
     { k: 'days', label: 'Days late', w: 96, r: true, sort: sortable, ln: 2, cell: function (row) { return row.status === 'paid' ? '—' : row.days_overdue == null ? (row.no_terms ? '—' : esc(tx('not due'))) : row.days_overdue === 0 ? esc(tx('due today')) : esc(String(row.days_overdue)); } },
