@@ -14,7 +14,7 @@ function bkPayWindowWords() {
   return tx('We warn you if the same amount was already recorded today. Older ones are not checked.');
 }
 var CBPayInto = (function () {
-  var accounts = [], usual = '', drawnFor = '', unread = false;
+  var accounts = [], usual = '', drawnFor = '', unread = '';
   /** where the choice is drawn, under How */
   function slot() { return '<div id="pay_into" data-testid="pay_into"></div>'; }
   /** the ledger role a way of paying settles in; '' for a card or UPI, whose own clearing ledger is the server's */
@@ -34,7 +34,7 @@ var CBPayInto = (function () {
     var role = roleOf(mode), list = listFor(role);
     usual = '';
     drawnFor = '';
-    if (unread && role) { box.innerHTML = '<p class="pe-note" data-testid="pay_into_unread">' + tx('Your accounts could not be read. This goes to the usual one.') + '</p>'; return; }
+    if (unread && role) { box.innerHTML = '<p class="pe-note" data-testid="pay_into_unread">' + String(unread).replace(/</g, '&lt;') + '</p>'; return; }
     if (list.length < 2) { box.innerHTML = ''; return; }
     drawnFor = role;
     usual = String((list.filter(function (item) { return item.role === role; })[0] || list[0]).code);
@@ -43,12 +43,13 @@ var CBPayInto = (function () {
   /** read the shop's accounts once the sheet is open; a failed read leaves the usual account, as before */
   async function fill(mode) {
     accounts = [];
-    unread = false;
+    unread = '';
     try {
       if (typeof CBLate !== 'undefined') await CBLate.ready('bank');
       accounts = ((await api('booksAccounts')) || {}).accounts || [];
     } catch (failure) {
-      unread = true;
+      var usualWords = tx('Your accounts could not be read. This goes to the usual one.');
+      unread = typeof cbRefusalSaid === 'function' ? cbRefusalSaid(failure, usualWords) : usualWords; /* painted by show() below, in the server's words when it gave a reason */
       if (typeof cbQuiet === 'function') cbQuiet('pay-into: the accounts could not be read, the usual one is used', failure);
     }
     show(typeof payMode === 'function' ? payMode() : mode); /* How may have moved while the accounts were on their way */
