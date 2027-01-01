@@ -16,11 +16,12 @@
   .content:has(.duesrow) { padding-bottom: 8px; }
 }
 #bk_body .duesrow .dr-bills .dr-n { text-align: end; white-space: nowrap; }
+#bk_body .duesrow .dr-bills .dr-n small { white-space: normal; }
 #bk_body .duesrow button.dr-name { overflow-wrap: anywhere; }
 #bk_body .duesrow .dr-late { color: color-mix(in srgb, var(--red, #a32a1f) 70%, var(--ink, #2a2418)); }
 #bk_body .duesrow .dr-flag { border: 1px solid var(--warn, #b7791f); border-radius: 20px; padding: 2px 9px; font-size: 13px; white-space: nowrap; }
 #bk_body .duesrow .dr-bills { list-style: none; margin: 0; padding: 0; }
-#bk_body .duesrow .dr-bills li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(90px, 1fr) minmax(80px, 1fr) auto; gap: 10px; align-items: center; padding: 4px 0; }
+#bk_body .duesrow .dr-bills li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(90px, 1fr) minmax(80px, 1fr) auto; gap: 10px; align-items: center; padding: 4px 8px; }
 #bk_body .duesrow .dr-acts { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 6px; }
 #bk_body .duesrow .dr-acts button.act { background: var(--accent); border-color: var(--accent); color: var(--accent-ink, var(--on-accent)); font-weight: 700; } /* Pay or Receive is the one thing to do here */
 #bk_body .duesrow .dr-foot { flex: none; max-height: 22%; overflow: auto; }
@@ -35,6 +36,7 @@
   #bk_body .duesrow .dr-acts button, #bk_body .duesrow button.dr-name { min-height: 44px; }
   #bk_body .duesrow .dr-pane { overflow-x: auto; }
   #bk_body .duesrow .dr-bills li { grid-template-columns: minmax(0, 1fr) auto; }
+  #bk_body .duesrow .dr-bills li > span:last-child { grid-column: 1 / -1; }
   #bk_body .duesrow .dr-foot { max-height: none; }
 }
 @media print {

@@ -315,6 +315,8 @@ var CBBooksDoc = (function () {
     var said = CBDocLines.sentences(reply && reply.flags).filter(function (text) { return /^Seems duplicated/.test(text); })[0];
     if (!said || typeof CBAction === 'undefined') return true;
     var kind = held.kind;
+    /* a supplier's bill asks the entry sheet's own question, with its words and its two answers: one question, both doors */
+    if (kind === 'supplier_bill' && typeof enDoubledQuestion === 'function') return (await CBAction.ask(enDoubledQuestion(said))) === true;
     var body = esc(said) + '<div style="margin-top:10px">' + ui.action({ mount: 'ACC002-U31', name: 'command', label: 'Open the first one', verb: 'OPEN', effect: 'none', testid: 'doc-dup-open', onPress: function () { openFirst(kind); } }) + '</div>';
     return (await CBAction.ask({ title: tx('This seems duplicated.'), body: body, yes: tx('It is another one, save it'), danger: false })) === true;
   }
