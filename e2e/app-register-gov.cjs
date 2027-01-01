@@ -21,6 +21,9 @@ const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'
  const p=await bc.newPage();
  const threw=[];p.on('pageerror',e=>threw.push(e.message));
  /* stub only the two calls registration makes */
+ /* the last registered route is tried first: this catch-all, first, answers what the settings page asks on its way to Country setup */
+ await p.route('**/api/**', r=>r.fulfill({status:200,contentType:'application/json',body:'{"ok":true}'}));
+ const tok=['{"alg":"none"}',JSON.stringify({identity_id:'ent-new',identity_type:'entity',display_name:'Test Shop',exp:Math.floor(Date.now()/1000)+3600})].map(x=>Buffer.from(x).toString('base64url')).join('.')+'.x';
  await p.route('**/api/entities/register', r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({email:'shop@example.in'})}));
  await p.route('**/api/entities/constitutions*', r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({countries:[{code:'IN',name:'India',currency:'INR'}],installation:{country:null},constitutions:[{key:'base',name:'Base',is_default:true}]})}));
  /* CS1: after verify the app goes to Country setup, which reads the step's own answer (stubbed: an Indian shop, the step still to do) */
@@ -29,7 +32,7 @@ const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'
  await p.route('**/api/entities/verify', r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({finish_registration:true,registration_token:'walk-ticket',email:'shop@example.in'})}));
  let finishes=0;
  await p.route('**/api/entities/register/finish', async r=>{ finishes++; sent=JSON.parse(r.request().postData()||'{}');
-   r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({token:'t.t.t',entity:{display_name:'Test Shop'}})}); });
+   r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({token:tok,entity:{identity_id:'ent-new',identity_type:'entity',display_name:'Test Shop'}})}); });
 
  await p.goto(base+'/app.html#/register');
  await p.waitForSelector('[data-testid="reg-name"]',{timeout:15000});
