@@ -12,7 +12,8 @@
 'use strict';
 const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const read = (name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8').split('\r\n').join('\n');
-const bankRule = read('cap-bank.js').split('\n').filter((row) => /^const bkbIsBank/.test(row)).join('\n') + '\n' + /^function bkbBanks[\s\S]*?\n}/m.exec(read('cap-bank.js'))[0];
+const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-pay-into.js'), 'utf8');
+const bankRule =read('cap-bank.js').split('\n').filter((row) => /^const bkbIsBank/.test(row)).join('\n') + '\n' + /^function bkbBanks[\s\S]*?\n}/m.exec(read('cap-bank.js'))[0];
 
 const ledger = (code, name, role, parent) => ({ code, name, role, parent_code: parent, is_group: false, active: true });
 const SHOP = [ledger('1000', 'Cash', 'cash', 'C'), ledger('1500', 'Everyday account', 'bank', 'B'), ledger('1501', 'Savings account', null, 'B'), ledger('1502', 'Tax account', null, 'B'), ledger('1520', 'Card settlements', 'card', 'B')];
@@ -26,7 +27,7 @@ function page(accounts) {
     document: { getElementById: (id) => (id === 'pay_into' ? box : id === 'pay_account' && box.innerHTML ? { value: world.picked } : null) }
   };
   vm.createContext(world);
-  vm.runInContext(bankRule + '\n' + read('books-pay-into.js') + '\nthis.CBPayInto = CBPayInto;', world);
+  vm.runInContext(bankRule + '\n' + source + '\nthis.CBPayInto = CBPayInto;', world);
   return world;
 }
 
