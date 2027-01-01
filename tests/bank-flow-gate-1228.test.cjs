@@ -41,7 +41,7 @@ const missing = {
 };
 Object.assign(missing, { bankEarlierWords: () => '' });
 vm.createContext(missing);
-vm.runInContext(['bankOpeningOnlyOpen', 'bankOpeningSetWords', 'bankOpeningNoneWords', 'bankOpeningMissingWords'].map((name) => cut(source('cap-bank-opening-missing.js'), name)).join('') + ';this.said=bankOpeningMissingWords;', missing); /* it asks no seat: nothing of one is given */
+vm.runInContext(['bankOpeningOnlyOpen', 'bankOpeningSetWords', 'bankOpeningNoneWords', 'bankOpeningOthersSettled', 'bankOpeningMissingWords'].map((name) => cut(source('cap-bank-opening-missing.js'), name)).join('') + ';this.said=bankOpeningMissingWords;', missing); /* it asks no seat: nothing of one is given */
 assert.strictEqual(missing.said(1000000), 'The books have no opening balance for this account. The owner records A$10000.00 under Opening balances; then this month can be signed off.');
 
 /* HAND-COMPUTED: October opens 10,000.00 and closes 9,549.00, kept, one line to answer; November opens 9,549.00 and the books hold nothing: no Record offer, October is named */
@@ -75,6 +75,12 @@ assert.strictEqual(missing.said(954900), sentence);
 missing.bankEarlierWords = () => ''; missing.bankStatedOpening = () => ({ minor: 1000000 });
 assert.strictEqual(missing.said(1000000), 'The books have no opening balance for this account. The owner records A$10000.00 under Opening balances; then this month can be signed off.');
 assert.strictEqual(missing.said(999999), '', 'not exactly the opening: not guessed');
+/* another statement is not read yet, or still holds an open line: the opening is not blamed */
+missing.bankOthers = () => ({ complete: false }); missing.bankOthersSides = () => ({ unmatched_stmt: [] });
+assert.strictEqual(missing.said(1000000), '', 'another statement is not read: nothing is blamed');
+missing.bankOthers = () => ({ complete: true }); missing.bankOthersSides = () => ({ unmatched_stmt: [{}] });
+assert.strictEqual(missing.said(1000000), '', 'another statement holds an open line: nothing is blamed');
+missing.bankOthers = undefined;
 missing.bankOpeningSaved = () => ({ figure: 'A$1.00' }); missing.bankBooksOpening = () => 100;
 assert.ok(/opens at A\$10000\.00; the books show A\$1\.00/.test(missing.said(999900)));
 missing.bankStoreOpenLines = () => 1;

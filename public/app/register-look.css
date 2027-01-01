@@ -9,8 +9,9 @@
 .reg-steps i.on { background: var(--blue, #1f5f5b); }
 
 /* the door: a visitor has no account, so no app bar */
-body.reg-visitor #shell { display: none; }
-body.reg-visitor .cbsk .screen > #set.reg { max-width: none; margin: 0; padding: 0; gap: 0; }
+body.reg-visitor .cbsh-hdr { display: none; }
+body.reg-visitor :is(.cbsh-work, .cbsh-main, .cbsh-inner, .cbsh-slotwork) { max-width: none; margin: 0; padding: 0; }
+body.reg-visitor #set.reg { max-width: none; margin: 0; padding: 0; gap: 0; }
 .reg-door { display: grid; grid-template-columns: minmax(360px, 44%) 1fr; min-height: 100vh; flex-shrink: 0; }
 .reg-brand { background: #f4ecdc; border-right: 1px solid var(--line, #e6dcc6); padding: 38px 48px; display: flex; flex-direction: column; gap: 22px; }
 .reg-name { display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 19px; }
