@@ -35,7 +35,6 @@
       groups.map(function (name) { return '<optgroup label="' + escapeHtml('Your ledgers · ' + name) + '">' + list.filter(function (one) { return one.group === name; }).map(option).join('') + '</optgroup>'; }).join('');
   }
   /** a line already in the books: who put it there and when, in the check's words; '' for any other line */
-
   function alreadyNote(item, escapeHtml) {
     return item.state === 'in_books' && item.alreadyWhy ? '<span class="bd-why">' + escapeHtml(String(item.alreadyWhy).replace(/\s*\((?:ref )?bank:[^)]*\)/g, '').replace(/\s*\(\s*\)/g, '')) + '</span>' : ''; /* the line's internal reference is not for the reader */
   }

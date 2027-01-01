@@ -3247,12 +3247,6 @@ function bkLtPick(code) {
   BK.lgAcc = code;
   bkLtOpen({ code: code });
 }
-/** a control account: its folder opens (its parties appear) and its own ledger shows — total of the parties beside its closing */
-function bkLtPickCtrl(code) {
-  BK.lt.open['L:' + code] = true;
-  BK.lt.open['B:people'] = true;
-  bkLtPick(code);
-}
 function bkLtPickParty(id, ctrl) {
   BK.lgAcc = ctrl;
   delete BK.stmt[id];
