@@ -54,7 +54,7 @@ const walk = async (w) => {
   });
   await w.step('G1b', 'the door: what you get on the left, five step marks, no app bar before there is an account, Google only when it is on', async () => {
     const brand = await words(id('reg-brand'));
-    const bar = await page.locator('#shell').isVisible(), marks = await page.locator(id('reg-steps') + ' i').count();
+    const bar = await page.locator('.cbsh-hdr').isVisible(), marks = await page.locator(id('reg-steps') + ' i').count();
     const google = await page.getByText('Google').count();
     const picture = await page.evaluate(() => { const img = document.querySelector('[data-testid="reg-brand"] img'); return !!img && img.naturalWidth > 0; });
     return { ok: /Your shop and your books/.test(brand) && !bar && marks === 5 && google === 0 && picture, saw: 'bar ' + bar + ' · marks ' + marks + ' · google ' + google + ' · picture ' + picture };
@@ -65,6 +65,8 @@ const walk = async (w) => {
   });
   await w.step('G3', 'a mistyped e-mail, then Change the e-mail: what was typed is still there and the same User ID is accepted', async () => {
     await fill(mail('typo'), userId);
+    const stale = await page.locator(id('reg-screen') + ' .cbf-e').count();
+    if (stale) console.log('stale faults under filled boxes: ' + stale);
     await shot('1-filled');
     await press(); await page.waitForSelector(id('reg-otp'), { timeout: 30000 });
     await page.click(id('reg-back'));

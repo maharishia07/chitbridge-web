@@ -339,6 +339,7 @@ function regMarkBoxes(regState, fields) {
   Object.keys(fields).forEach(function (id) {
     var box = document.getElementById(id);
     if (box) box.dataset.regStep = regState.step;
+    if (box && (regState.faults || {})[id]) box.oninput = function () { delete regState.faults[id]; ui.field.error(box, null); }; /* the fault goes as soon as the box is typed in */
   });
 }
 /** "Registering as …" for a person who came through the workshop's welcome (app.html passes it on) */
