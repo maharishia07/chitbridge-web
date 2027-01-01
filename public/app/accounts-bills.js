@@ -57,7 +57,7 @@ function accBillNumberCols(dash) {
       html: true,
       cell: (c) => {
         const o = accBillOwed(c);
-        if (o) return esc(CBLocale.money(o.owed, c.currency || bkCur())) + (o.of != null ? ' <span style="color:var(--muted)" data-testid="bill-of-' + esc(c.chit_id) + '">' + esc(tx('of') + ' ' + CBLocale.money(o.of, c.currency || bkCur())) + '</span>' : '');
+        if (o) return esc(CBLocale.money(o.owed, c.currency || bkCur())) + (o.of != null ? ' <span style="color:var(--muted)" data-testid="bill-of-' + esc(c.chit_id) + '">' + esc(tx('of') + ' ' + CBLocale.money(o.of, c.currency || bkCur())) + '</span>' : '') + bkFromAccountHTML((c.bill || {}).from_account_minor, c.currency || bkCur());
         return c.value != null && c.value !== '' ? esc(CBLocale.money(Number(c.value), c.currency || bkCur())) : dash;
       }
     }
