@@ -2951,7 +2951,7 @@ ctx.pin = cols.filter(function (item) {
 
   /**
    * W15-108 · THE SUB-TABLE a row opens to: its own grey header row, then plain rows — nothing here is drawn like a button except a header you can sort by.
-   * o = { id, foot (a total row), stack (a phone draws a card per row, each figure under its column's name), pin (heads and total stay, rows scroll), rowTid(i), cols: [{ wrap, top (stack: beside the name), k, label, w (px; none = the one wide column), r (right-aligned), sort (true = a header button) }], rows: [[html per column]], sort: { k, dir }, act (the handler text of a sort press, called with the key) , empty (words) }
+   * o = { id, foot (a total row), stack (a phone draws a card per row, each figure under its column's name), pin (heads and total stay, rows scroll), rowTid(i; -1 is the total row), cols: [{ wrap, top (stack: beside the name), k, label, w (px; none = the one wide column), r (right-aligned), sort (true = a header button) }], rows: [[html per column]], sort: { k, dir }, act (the handler text of a sort press, called with the key) , empty (words) }
    * Pure drawing: the page keeps what a sort does (a server read for a server-paged list).
    */
   function nextTable(o) {
@@ -2972,9 +2972,9 @@ ctx.pin = cols.filter(function (item) {
         return cell(col, inner, index).replace('class="cbl-ntc', 'role="columnheader" class="cbl-ntc');
       })
       .join('');
-    var line = function (row, kind, at) { return '<div class="' + kind + '" role="row"' + (at >= 0 && o.rowTid ? ' data-testid="' + esc(o.rowTid(at)) + '"' : '') + '>' + cols.map(function (col, index) { return cell(col, row[index] == null ? '' : row[index], index); }).join('') + '</div>'; };
+    var line = function (row, kind, at) { return '<div class="' + kind + '" role="row"' + (o.rowTid ? ' data-testid="' + esc(o.rowTid(at)) + '"' : '') + '>' + cols.map(function (col, index) { return cell(col, row[index] == null ? '' : row[index], index); }).join('') + '</div>'; };
     var body = (o.rows || []).length ? o.rows.map(function (row, at) { return line(row, 'cbl-ntrow', at); }).join('') : '<div class="cbl-nempty">' + esc(o.empty || '') + '</div>';
-    var foot = o.foot ? line(o.foot, 'cbl-ntrow cbl-ntfoot') : ''; /* the total row: figures the caller was given, never added up here */
+    var foot = o.foot ? line(o.foot, 'cbl-ntrow cbl-ntfoot', -1) : ''; /* the total row: figures the caller was given, never added up here */
     return '<div class="cbl-ntab' + (cards ? ' cards' : '') + (o.stack ? ' stack' : '') + (o.pin ? ' pin' : '') + '" role="table" data-nt="' + esc(o.id || '') + '"><div class="cbl-nthead" role="row">' + head + '</div>' + body + foot + '</div>';
   }
 
