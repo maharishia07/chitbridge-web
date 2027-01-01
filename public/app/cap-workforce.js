@@ -1568,14 +1568,15 @@ async function saveActor(id) {
     display_name: val('ac_ename') || undefined,
     actor_role: val('ac_erole') || null,
     max_tasks: +val('ac_emax') || undefined,
-    phone: val('ac_ephone') || null,
     access_level: _lvl,
     hat: _hatCompat,
     whole_entity: _whole
   };
+  const x = (UI.acts || []).find((item) => item.id === id);
+  const phone = val('ac_ephone') || null;
+  if (!x || phone !== (x.phone || null)) body.phone = phone; /* only a changed number is sent: an old one the server cannot read must not stop the other changes */
   try {
     await api('actorEdit', { params: { id }, body });
-    const x = (UI.acts || []).find((item) => item.id === id);
     const delEl = document.getElementById('ac_edel');
     if (delEl && delEl.value !== ((x && x.del) || '')) {
       await api('actorDelegate', { params: { id }, body: { delegate_actor_id: delEl.value || null } });
@@ -1585,7 +1586,7 @@ async function saveActor(id) {
       if (body.display_name) x.name = body.display_name;
       x.role = body.actor_role;
       if (body.max_tasks) x.max = body.max_tasks;
-      x.phone = body.phone;
+      x.phone = phone;
       if (body.hat) x.hat = body.hat;
     }
     UI.acMode = 'view';
