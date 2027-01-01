@@ -223,7 +223,9 @@ function bnoSameAgainHtml(item, foot, button) {
   const asked = bkshNow().ctl.view().results[item.key];
   if (!asked || asked.needs !== 'same_again') return '';
   const already = (asked.warnings || []).map((one) => one.words || '').filter(Boolean).join(' ') || asked.why || '';
-  return '<p class="bno-why" data-testid="bno-already">' + bkbE(already) + '</p>' +
+  const said = '<p class="bno-why" data-testid="bno-already">' + bkbE(already) + '</p>';
+  if (asked.duplicated) return said + foot(button('second', tx('Pay anyway')) + ' ' + button('openbills', tx('Open the bills')));
+  return said +
     (asked.onBank ? '' : '<p class="bno-why">' + bkbE(tx('That receipt was not recorded to the bank, so this line stays open. If it was cash you then paid into the bank, record it as cash banked.')) + '</p>') +
     foot((asked.onBank ? button('same', tx('Same money')) + ' ' : '') + button('second', tx('A second payment')));
 }
@@ -269,6 +271,7 @@ const BNO_PRESS_SAID = {
   receipt: (key) => (bnoFieldValue('receipt') ? bkshNow().ctl.receipt(key, bnoFieldValue('receipt')) : { ok: false, why: tx('Choose which receipt the bank sent back.') }),
   same: (key) => bkshNow().ctl.sameMoney(key),
   second: (key) => bkshNow().ctl.secondPayment(key),
+  openbills: () => { bkTab('dues'); return { ok: true }; },
   matchheld: (key) => bkshNow().ctl.matchHeld(key),
   heldpark: (key) => bkshNow().ctl.resolveLine(key, { kind: 'park' })
 };

@@ -137,6 +137,9 @@
   function alreadyPaidBox(ctx, item, result) {
     var words = (result.warnings || []).map(function (one) { return one.words || ''; }).filter(Boolean).join(' ');
     var key = ' data-key="' + ctx.escapeHtml(item.key) + '"';
+    if (result.duplicated) return '<span class="bd-ask" data-testid="bd-already-paid">' + ctx.escapeHtml(words || result.why) + '</span> ' +
+      '<button data-cbsid="BKS017-B56" type="button" class="bd-btn" data-testid="bd-second-payment" data-act="dupsecond"' + key + '>Pay anyway</button> ' +
+      '<button data-cbsid="CMP005" type="button" class="bd-btn" data-testid="bd-open-bills" data-act="dupbills"' + key + '>Open the bills</button>';
     var same = result.onBank ? '<button data-cbsid="BKS017-B55" type="button" class="bd-btn" data-testid="bd-same-money" data-act="dupsame"' + key + '>Same money</button> ' : '<span class="bd-why" data-testid="bd-not-bank">' + ctx.escapeHtml(NOT_BANK_WORDS) + '</span> ';
     return (
       '<span class="bd-ask" data-testid="bd-already-paid">' + ctx.escapeHtml(words || result.why) + '</span> ' + same +
