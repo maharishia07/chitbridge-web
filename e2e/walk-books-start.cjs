@@ -31,11 +31,15 @@ const books = async (token) => (await call('GET', '/api/books/backfill', token))
       const held = (await page.locator(DAY).count()) ? await page.$eval(DAY, (el) => Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').get.call(el)) : '';
       return { shown: shown.replace(/\s+/g, ' '), held };
     };
-    for (const [typed, words, shot] of [['30/06/2026', 'cannot start before', 'w2-74-last-year'], ['31/02/2027', 'not a day', 'w2-74-no-such-day']]) {
+    for (const [typed, words, shot, kept] of [['30/06/2026', 'cannot start before', 'w2-74-last-year', '30 Jun 2026'], ['31/02/2027', 'not a day', 'w2-74-no-such-day', '31/02/2027']]) {
       const seen = await press(typed, shot);
       const stored = await books(shops.ready);
-      check(typed + ' is refused at the field, typed text stays, books off', seen.shown.includes(words) && seen.held === typed && !stored.enabled, 'box "' + seen.shown.slice(0, 220) + '" · field "' + seen.held + '" · enabled ' + stored.enabled);
+      check(typed + ' is refused at the field, the day typed stays, books off', seen.shown.includes(words) && seen.held === kept && !stored.enabled, 'box "' + seen.shown.slice(0, 220) + '" · field "' + seen.held + '" · enabled ' + stored.enabled);
     }
+    await page.click('[data-testid="confirm-cancel"]');
+    const first = await press('31/02/2027', 'w2-74-first-thing-typed'); /* an untouched box: the unreadable day must not become "today" */
+    check('31/02/2027 typed into a fresh box does not open the books from today', first.shown.includes('not a day') && !(await books(shops.ready)).enabled, 'box "' + first.shown.slice(0, 220) + '"');
+    await page.click('[data-testid="confirm-cancel"]');
     await press('01/12/2026', 'w2-74-good-day');
     const stored = await books(shops.ready);
     check('01/12/2026 switches on and is the stored day', stored.enabled && stored.start_day === '2026-12-01', 'enabled ' + stored.enabled + ' · start_day ' + stored.start_day);
