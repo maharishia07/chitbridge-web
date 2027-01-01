@@ -35,6 +35,7 @@ function page([, currency, taxWord, rate]) {
   };
   world.window = world;
   vm.createContext(world);
+  world.ui.field.read = (id) => ({ value: values[id] === undefined ? '' : values[id] });
   vm.runInContext(read('state-pick.js'), world);
   vm.runInContext(read('books-doc-lines.js'), world);
   vm.runInContext(read('books-doc.js') + '\nthis.CBBooksDoc = CBBooksDoc;', world);
@@ -52,7 +53,7 @@ async function through(shop, kind, door) {
   assert.ok(!world.sheet.some((call) => /^(open|pick) (sale|supplier)/.test(call)), door + ': the entry sheet draws no second form');
   const blank = world.words.filter(([, label]) => !label || /_/.test(label));
   assert.deepStrictEqual(blank, [], shop[0] + ' ' + kind + ': every box and button has a word');
-  Object.assign(world.values, { bd_party: party, bd_date: '2027-01-01', bd_due: 'terms', bd_no: 'N-1', bd_what: 'Goods', bd_qty: '2', bd_tax: shop[3], bd_against: 'INV-1' });
+  Object.assign(world.values, { bd_party: party, bd_date: '2027-01-01', bd_due: 'terms', bd_no: 'N-1', bd_what: 'Goods', bd_amount: '1100', bd_qty: '2', bd_tax: shop[3], bd_against: 'INV-1' });
   await world.dialogs[0].actions[1].options.onPress();
   return JSON.parse(world.calls.filter((call) => call[0] === 'booksEventPost').pop()[1]);
 }

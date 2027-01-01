@@ -51,6 +51,7 @@ function page(replyOverride, crmParties) {
     more: { open: false },
     minor: 110000
   };
+  world.ui.field.read = (id) => ({ value: /^bd_amount/.test(id) ? String(world.minor / 100) : String(values[id] === undefined ? '' : values[id]) }); /* the price box is read as a number, every decimal kept */
   vm.createContext(world);
   vm.runInContext(picker, world);
   vm.runInContext(lines, world);
@@ -178,7 +179,7 @@ const press = (world) => world.dialogs[0].actions[1].options.onPress();
   stated.values.bd_state = '29';
   stated.refuse = null;
   await press(stated);
-  const after = stated.calls.slice(before).map((call) => call[0] + ' ' + call[1]);
+  const after = stated.calls.slice(before).filter((call) => call[0] !== 'booksPreview').map((call) => call[0] + ' ' + call[1]);
   assert.deepStrictEqual(after, ['custGroup {"state_code":"29"}', after[1]], 'the state is saved on the customer first, then the invoice is sent again');
   assert.ok(/^booksEventPost /.test(after[1]) && stated.said.some((words) => /Invoice saved/.test(words)));
   const another = page();

@@ -28,7 +28,7 @@ var CBDocLines = (function () {
     return '<div class="bd-line" data-testid="doc-line-' + index + '">' +
       '<div class="bd-item">' + ui.field({ mount: 'ACC002-U09', key: 'l' + index, kind: 'text', id: id('what', index), label: 'Item', density: 'compact', value: pick('what', index ? '' : start.name), placeholder: tx('Item') }) + '</div>' +
       '<div>' + ui.field({ mount: 'ACC002-U21', key: 'l' + index, kind: 'number', id: id('qty', index), label: 'Qty', density: 'compact', value: pick('qty', '1') }) + '</div>' +
-      '<div>' + bkMoneyInput({ id: id('amount', index), tid: index ? 'doc-amount-' + index : 'doc-amount', cur: bkCur(), text: pick('amount', ''), label: tx('Price') }) + '</div>' +
+      '<div>' + ui.field({ mount: 'ACC002-U26', key: 'l' + index, kind: 'number', id: id('amount', index), testid: index ? 'doc-amount-' + index : 'doc-amount', label: 'Price', density: 'compact', value: pick('amount', '') }) + '</div>' +
       '<div>' + taxed + '</div>' +
       '<output class="bd-sum" id="' + id('sum', index) + '" data-testid="doc-sum-' + index + '"></output>' +
       (held.count > 1 ? ui.action({ mount: 'ACC002-U20', name: 'close', key: 'l' + index, testid: 'doc-line-del-' + index, onPress: function () { remove(index); } }) : '<span></span>') +
@@ -52,16 +52,29 @@ var CBDocLines = (function () {
   function typed(held, value) {
     var rows = [];
     for (var index = 0; index < (held.count || 0); index++) {
-      var money = node(id('amount', index));
-      rows.push({ what: value(id('what', index)), qty: value(id('qty', index)), amount: money ? money.value : '', tax: value(id('tax', index)) });
+      var tax = node(id('tax', index));
+      rows.push({ what: value(id('what', index)), qty: value(id('qty', index)), amount: value(id('amount', index)), tax: value(id('tax', index)), picked: !!(tax && tax.getAttribute && tax.getAttribute('data-picked') === '1') });
     }
     return rows;
+  }
+  /** a tax the person picked stays picked over a redraw, so a new supplier or number never moves it back */
+  function marks(rows) {
+    (rows || []).forEach(function (row, index) {
+      var tax = row.picked && node(id('tax', index));
+      if (tax && tax.setAttribute) tax.setAttribute('data-picked', '1');
+    });
+  }
+  /** a quantity or a price as typed, to as many decimals as typed: '' when empty, NaN when it is no number */
+  function numberOf(nodeId) {
+    var got = ui.field.read(nodeId).value;
+    return got === '' || got === undefined ? '' : Number(got);
   }
   function repaint(rows) {
     host.held.kept = rows;
     host.held.count = rows.length;
     node('bd_rows').innerHTML = rowsHTML(host.held, host.held.start);
     host.held.kept = null;
+    marks(rows);
     changed();
   }
   /** one more empty line */
@@ -75,17 +88,17 @@ var CBDocLines = (function () {
   function linesOf(held, value, fallbackName) {
     var lines = [];
     for (var index = 0; index < (held.count || 1); index++) {
-      var qty = value(id('qty', index)), rate = value(id('tax', index));
-      lines.push({ name: value(id('what', index)) || fallbackName, qty: qty === '' ? 1 : Number(qty), unit_price: Number(CBUiMoney.minorText(bkMoneyRead(id('amount', index)), bkCur())), gst_rate: rate === '' ? 0 : Number(rate) });
+      var qty = numberOf(id('qty', index)), rate = value(id('tax', index));
+      lines.push({ name: value(id('what', index)) || fallbackName, qty: qty === '' ? 1 : qty, unit_price: numberOf(id('amount', index)), gst_rate: rate === '' ? 0 : Number(rate) });
     }
     return lines;
   }
   /** the first line box still unanswered: [what it is, its id], else null. A tax left on "Pick one" is asked, never sent as none */
   function lineGap(held, value) {
     for (var index = 0; index < (held.count || 1); index++) {
-      var qty = value(id('qty', index));
-      if (!(bkMoneyRead(id('amount', index)) > 0)) return ['price', id('amount', index)];
-      if (qty !== '' && !(Number(qty) > 0)) return ['quantity', id('qty', index)];
+      var price = numberOf(id('amount', index));
+      if (price === '' || !isFinite(price)) return ['price', id('amount', index)]; /* nil and minus lines (free, a discount) are the server's to judge */
+      if (!isFinite(Number(numberOf(id('qty', index))))) return ['quantity', id('qty', index)];
       if (held.taxes.length && value(id('tax', index)) === '') return ['tax', id('tax', index)];
     }
     return null;
@@ -123,13 +136,42 @@ var CBDocLines = (function () {
       ((reply.lines || []).length ? '<div class="bd-journal" data-testid="doc-journal">' + journalHTML(reply) + '</div>' : '');
     sums(reply.line_totals || []);
   }
+  /** the check could not be had: the words, and Try again */
+  function failed(failure) {
+    var at = box();
+    sayWaiting(bkWhy(failure, tx('Could not check this entry')));
+    if (at) at.innerHTML += ui.action({ mount: 'ACC002-U29', name: 'reload', testid: 'doc-retry', onPress: changed });
+  }
+  /** what is painted is the answer for `body` */
+  function keep(reply, body) {
+    host.held.pv = reply;
+    host.held.pvOf = JSON.stringify(body);
+    paint(reply);
+  }
+  /** Save stands on the server's answer to THIS body: the one on screen, else asked for now. Throws what the server threw */
+  async function checked(body) {
+    if (host.held.pv && host.held.pvOf === JSON.stringify(body)) return host.held.pv;
+    var ticket = ++asked;
+    clearTimeout(timer);
+    try {
+      /* in turn with the typing's own asks: the api layer refuses a second post to one route while one is out */
+      var inTurn = queue.then(function () { return api('booksPreview', { body: body }); });
+      queue = inTurn.then(function () {}, function () {});
+      var reply = await inTurn;
+      if (ticket === asked) keep(reply, body);
+      return reply;
+    } catch (failure) {
+      if (ticket === asked) failed(failure);
+      throw failure;
+    }
+  }
   /** one preview at a time, the newest wins */
   async function askServer(ticket, body) {
     try {
       var reply = await api('booksPreview', { body: body });
-      if (ticket === asked && box()) { host.held.pv = reply; paint(reply); }
+      if (ticket === asked && box()) keep(reply, body);
     } catch (failure) {
-      if (ticket === asked) sayWaiting(bkWhy(failure, tx('Could not check this entry')));
+      if (ticket === asked) failed(failure);
     }
   }
   /** something changed: the old answer goes, and the server is asked once everything it needs is there */
@@ -168,6 +210,6 @@ var CBDocLines = (function () {
     made.textContent = STYLE;
     document.head.appendChild(made);
   }
-  return { html: html, linesOf: linesOf, lineGap: lineGap, typed: typed, watch: watch, changed: changed, style: style, sentences: sentences };
+  return { html: html, linesOf: linesOf, lineGap: lineGap, typed: typed, watch: watch, changed: changed, checked: checked, marks: marks, style: style, sentences: sentences };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = CBDocLines;
