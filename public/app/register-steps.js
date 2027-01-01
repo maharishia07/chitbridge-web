@@ -19,23 +19,18 @@ function regSaveDraft(state) {
   if (['form', 'otp', 'setup'].indexOf(state.step) < 0) return;
   var out = {};
   REG_KEPT.forEach(function (key) { if (state[key] !== undefined && state[key] !== '') out[key] = state[key]; });
-  try { window.sessionStorage.setItem(REG_DRAFT, JSON.stringify(out)); } catch (failure) {
-    if (typeof cbQuiet === 'function') cbQuiet('register: the typed details could not be kept for a reload', failure);
-  }
+  regKeepDraft(JSON.stringify(out));
+}
+/** this tab's draft through the ONE storage helpers (app/device-id.js); null takes it away */
+function regKeepDraft(text) {
+  if (typeof cbStoreWrite === 'function') cbStoreWrite(REG_DRAFT, text, { session: true });
 }
 function regLoadDraft() {
-  try {
-    var held = JSON.parse(window.sessionStorage.getItem(REG_DRAFT) || 'null');
-    return held && typeof held === 'object' ? held : null;
-  } catch (failure) {
-    if (typeof cbQuiet === 'function') cbQuiet('register: the kept details could not be read, the form starts empty', failure);
-    return null;
-  }
+  var held = typeof cbStoreRead === 'function' ? cbStoreRead(REG_DRAFT, null, { session: true, json: true }) : null;
+  return held && typeof held === 'object' ? held : null;
 }
 function regClearDraft() {
-  try { window.sessionStorage.removeItem(REG_DRAFT); } catch (failure) {
-    if (typeof cbQuiet === 'function') cbQuiet('register: the kept details could not be cleared', failure);
-  }
+  regKeepDraft(null);
 }
 
 /** every missing or wrong detail, each under the id of its own field; {} when the step can be sent */
