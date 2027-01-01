@@ -102,7 +102,7 @@ body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4p
   #bk_body table:is(.bk-coa, .lk-t) { font-size: 15px !important; background: var(--card); border: 1px solid var(--line); border-radius: 12px; border-collapse: separate !important; border-spacing: 0 }
   #bk_body table:is(.bk-coa, .lk-t) :is(th, td) { padding: 8px 12px; border-bottom: 1px solid var(--line); box-shadow: none; text-align: start }
   #bk_body table:is(.bk-coa, .lk-t) :is(th, td).num { text-align: end }
-  #bk_body table.lk-t :is(th, td) { padding-block: 4px; font-size: 14px } /* twelve months stay in one window */
+  #bk_body table.lk-t :is(th, td) { padding-block: 2px; font-size: var(--fs-1) } /* twelve months stay in one window: the row height it had */
   #bk_body table:is(.bk-coa, .lk-t) thead th { background: var(--card); font-size: 13px; font-weight: 600; color: var(--grey) }
 }
 /* Shop ledgers on a phone: one ledger is one compact row (code, name, its group under it) */
