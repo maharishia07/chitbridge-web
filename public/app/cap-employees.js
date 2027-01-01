@@ -376,7 +376,7 @@
       Copy.peopleCount(E.counts.on || 0) +
       (E.counts.off ? ' · <b>' + E.counts.off + '</b> ' + esc(T('off')) : '') +
       '</span>' +
-      '<span class="emp-add">' +
+      '<span class="emp-add emp-main">' +
       actRow('emp_add', '＋', T('Add a person'), add, '', 'EMP001-B02') +
       '</span>' +
       /* CX6 (E1): payroll is SAID, not silent — the server's one line, shown while the shop's country pack lists payroll as out of scope */

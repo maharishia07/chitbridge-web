@@ -8,7 +8,7 @@
  * CARD      17-people-employees-hr-and-payroll/payroll-wage-advances-payslip-pay
  * ⭐ NOTHING IS CALCULATED HERE: every figure is a whole minor-unit number the api sent, moved to major units by the one money unit and shown by fmtMoney (CBPayRun.figureOf, the one painter). No sum, no rate: e2e/payroll-summary-no-figure-logic.test.cjs fails if this file does arithmetic on a figure.
  * ⭐ NOT THE WAGES BOX OF THE RETURN: a run entered as totals only, and payroll moved in from another program, have no line for each person and are not in this list. The sheet says so in words, and never shows the W1 or W2 figure.
- * Host globals: CBEmployees.inPlace (call · sheet · closeSheet) · CBPayRun.figureOf · CBPayDetails.refusalHtml · CBAction · esc · tx.
+ * Host globals: ui.field · ui.action · CBEmployees.inPlace (call · sheet · closeSheet) · CBPayRun.figureOf · CBPayDetails.refusalHtml · CBAction · esc · tx.
  */
 (function (root) {
   'use strict';
@@ -32,14 +32,16 @@
 
   /* ── what came back: painted as sent, one table (CBList.nextTable): a row per person, a Total row per currency ── */
   function dayWords(iso) {
-    return root.CBUiField && typeof root.CBUiField.dateWords === 'function' ? root.CBUiField.dateWords(iso) : iso; /* the same words as the date box above it */
+    return root.CBPayRun.dayWords ? root.CBPayRun.dayWords(iso) : iso;
   }
   var HEADS = ['Person', 'Gross', 'Tax withheld', 'Super', 'Take home'];
-  function cell(tag, html, right) {
-    return '<' + tag + (right ? ' class="r"' : '') + '>' + html + '</' + tag + '>';
+  function cell(tag, html, right, label) {
+    return '<' + tag + (right ? ' class="r"' : '') + (label ? ' data-lab="' + safe(spoken(label)) + '"' : '') + '>' + html + '</' + tag + '>';
   }
+  /** a figure cell carries its column's name, so a phone can draw one card per person; a quiet line and the heads carry none */
   function tableRow(cells, kind) {
-    return '<tr' + (kind ? ' class="' + kind + '"' : '') + '>' + cells.map(function (html, at) { return cell(kind === 'head' ? 'th' : 'td', html, at > 0); }).join(EMPTY) + '</tr>';
+    var named = kind !== 'head' && kind !== 'none';
+    return '<tr' + (kind && kind !== 'none' ? ' class="' + kind + '"' : '') + '>' + cells.map(function (html, at) { return cell(kind === 'head' ? 'th' : 'td', html, at > 0, named && at > 0 ? HEADS[at] : EMPTY); }).join(EMPTY) + '</tr>';
   }
   function figureCells(one) {
     return [one.gross_minor, one.withheld_minor, one.super_minor, one.net_minor].map(function (minor) { return figureHtml(minor, one.currency); });
@@ -64,18 +66,20 @@
     if (!answer || answer.available === false) return '<p class="sub">' + safe(spoken('Pay runs are not kept per person in this shop yet.')) + '</p>';
     var year = answer.year ? '<p class="sub" data-testid="paysum-year">' + safe(spoken('Income year')) + ' ' + safe(answer.year.label) + ' · ' + safe(dayWords(answer.year.start)) + ' – ' + safe(dayWords(answer.year.end)) + '</p>' : EMPTY;
     if (!answer.people || !answer.people.length) return year + '<p class="sub" data-testid="paysum-none">' + safe(spoken('No pay run with a line for each person is posted in this year yet.')) + '</p>';
-    var body = answer.people.map(personRow).concat(quietRows(answer)).map(function (cells) { return tableRow(cells); });
+    var body = answer.people.map(personRow).map(function (cells) { return tableRow(cells); }).concat(quietRows(answer).map(function (cells) { return tableRow(cells, 'none'); }));
     var foot = ((answer.totals && answer.totals.by_currency) || []).map(function (row) { return tableRow(totalRow(row), 'total'); });
     return year + '<table class="paysum-t" data-testid="paysum-list"><thead>' + tableRow(HEADS.map(spoken), 'head') + '</thead><tbody>' + body.join(EMPTY) + '</tbody><tfoot>' + foot.join(EMPTY) + '</tfoot></table>';
   }
 
   /* ── the sheet ── */
+  function sheetButton(mount, id, testid, verb, label, tone) {
+    return root.ui.action('command', { mount: mount, id: id, testid: testid, verb: verb, label: spoken(label), tone: tone, effect: 'preference' });
+  }
   function sheetHtml() {
     return '<h2>' + safe(spoken('Payroll summary')) + '</h2><p class="sub">' + safe(spoken('Each person\u2019s pay for the income year, to the day you pick. Runs entered as totals only, and payroll moved in from another program, have no line for each person and are not here.')) + '</p>' +
-      '<p><label class="sub">' + safe(spoken('To day')) + ' <input data-cbsid="EMP001-I23" class="inp" type="date" data-cbdate id="ps_date" data-testid="paysum-date"></label></p>' +
+      root.ui.field({ mount: 'EMP001-U30', kind: 'date', label: spoken('To day'), id: 'ps_date', testid: 'paysum-date' }) +
       '<div id="ps_out" class="paysum-out" role="status" data-testid="paysum-out"></div>' +
-      '<p><button data-cbsid="EMP001-B27" type="button" class="act" id="ps_show" data-testid="paysum-show">' + safe(spoken('Show')) + '</button> ' +
-      '<button data-cbsid="EMP001-B28" type="button" class="act quiet" id="ps_close" data-testid="paysum-close">' + safe(spoken('Close')) + '</button></p>';
+      '<p>' + sheetButton('EMP001-U31', 'ps_show', 'paysum-show', 'PREVIEW', 'Show', 'primary') + ' ' + sheetButton('EMP001-U32', 'ps_close', 'paysum-close', 'CLOSE', 'Close', 'quiet') + '</p>';
   }
   function show(button) {
     var day = el('ps_date').value;
