@@ -60,7 +60,7 @@ function bkTwinReal(button) {
   if (!held) return;
   var missing = held.row.duplicate.twins.some(function (twin) { return !twin.paper; });
   var body = esc(tx('The question ends for these bills. Your name is kept with the answer.')) +
-    (missing ? '<div style="margin-top:10px"><label for="tw_reason">' + esc(tx('A paper is missing. Say why.')) + '</label><input id="tw_reason" class="inp" maxlength="300" data-testid="pair-reason"></div>' : '');
+    (missing ? '<div style="margin-top:10px"><label for="tw_reason">' + esc(tx('A paper is missing. Say why.')) + '</label><input data-cbsid="CMP005-I01" id="tw_reason" class="inp" maxlength="300" data-testid="pair-reason"></div>' : '');
   confirmAsk(tx('Both are real'), body, tx('Both are real'), function (values) {
     var why = String((values && values.tw_reason) || '').trim();
     if (missing && !why) return toast(tx('Say why a paper is missing.'));
