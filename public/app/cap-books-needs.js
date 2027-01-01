@@ -1,6 +1,7 @@
 /* app/cap-books-needs.js — CB ACCOUNTS · WHO NEEDS YOU, AND WHY (W15-114): the reason chips on a party row, the Needs filter of the Dues list, the header line of Receivables / Payables with a chip for each reason, and the press that opens a party on its fix. Split out of cap-books.js, code moved verbatim; nothing is counted here, every count and amount is the server's (the sums stay in cap-books.js: bkNeedsSum, bkNeedRank).
  * ALSO      bkFailedRead (a background read that failed: logged, said once on the toast with the api's code) moved here so cap-books.js does not grow (file-size ratchet); it is global and called at run time
  * OWNS      BK_NEED (word · action · rule) · BK_NEED_ORDER · bkNeedRule · bkNeedChips · bkNeedFilters · bkNeedsChip · bkNeedsChips · bkTitleMore · bkNeedsHead · bkNeedsHeadPress · bkNeedPressed · bkNeedsNarrowBills · bkNeedOpen
+ *           bkFromAccountHTML(minor, currency): the words under Still owed when money on account was counted
  * CALLED BY public/accounts.html, crm.html, finance.html, tasks.html (script tag right after cap-books.js; the Dues list calls it at run time) · app.html CAP_WITH books: books-needs; its functions are global
  * FLOW      the Dues read (BK.duesRaw.needs) → bkNeedsHead (the header line, each chip a filter) → bkNeedFilters (CBList) → a row's bkNeedChips → bkNeedOpen → the party on its Needs you tab
  * CARD      16-finance/cb-finance
@@ -242,3 +243,7 @@ window.cbDuesNav = function () {
     view = current ? current.dataset.view : '';
   if (window.cbDuesTwin(view) !== window.cbDuesNavHid && typeof navPaint === 'function' && document.getElementById('nav').innerHTML) navPaint(view);
 };
+/** under a bill's Still owed: the money on account the server counted against it (from_account_minor), '' when none. ONE helper for every list of a party's bills */
+function bkFromAccountHTML(minor, currency) {
+  return Number(minor) > 0 ? '<small class="hint" data-b="from-account" style="display:block">' + esc(txf('{amt} from money on account', { amt: bkMoney(Number(minor), currency) })) + '</small>' : '';
+}

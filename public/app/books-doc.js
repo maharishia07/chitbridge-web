@@ -260,6 +260,18 @@ var CBBooksDoc = (function () {
     var body = failure && failure.data;
     return (body && body.needs) || '';
   }
+  /** a supplier's number seen before is asked first, from the server's own look (POST /preview); false = the person said No. It warns and never blocks: a look that fails leaves the save to answer */
+  async function saveAgreed(body) {
+    if (body.event !== 'supplier_bill' || !body.doc_no || typeof enDoubledQuestion !== 'function' || typeof CBAction === 'undefined') return true;
+    var said = [];
+    try {
+      var seen = await api('booksPreview', { body: body });
+      said = (seen.flags || []).filter(function (words) { return /^Seems duplicated/.test(words); });
+    } catch (failure) {
+      if (typeof cbQuiet === 'function') cbQuiet('new bill: the look for a second copy failed; the save itself answers', failure);
+    }
+    return !said.length || (await CBAction.ask(enDoubledQuestion(said[0]))) === true;
+  }
   /** Save: one press, one write (the client_ref is the press); a refusal is the server's sentence under the button, the form stays as typed */
   async function save() {
     var kind = held.kind;
@@ -270,8 +282,10 @@ var CBBooksDoc = (function () {
     held.saving = true;
     sayInForm('');
     if (held.askState && !(await saveState())) { held.saving = false; return; } /* the answer to the server's question goes to the customer's row first, then the same press posts again (same client_ref) */
+    var body = bodyOf(kind, amountMinor);
+    if (!(await saveAgreed(body))) { held.saving = false; return; }
     try {
-      var reply = await api('booksEventPost', { body: bodyOf(kind, amountMinor) });
+      var reply = await api('booksEventPost', { body: body });
       held.saving = false;
       closeModal();
       toast(tx(kind === 'supplier_bill' ? 'Bill saved.' : 'Invoice saved.') + (reply && reply.entry_no ? ' ' + reply.entry_no : ''));

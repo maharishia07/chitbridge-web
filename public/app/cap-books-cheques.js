@@ -1,5 +1,5 @@
 /* app/cap-books-cheques.js — CB ACCOUNTS: the Cheques tab (the cheques still held, grouped by what happens next). Split out of cap-books.js, code moved verbatim; nothing is added up here — every figure is the server's.
- * OWNS      the cheque row repaint, the /health and cheques reads, the Cheques grid columns and the Cheques tab (bkChequeRepaint · bkHealthLoad · bkChequesLoad · bkChequeCols · bkChequesView)
+ * OWNS      the cheque row repaint, the /health and cheques reads, the Cheques grid columns and the Cheques tab (bkChequeRepaint · bkHealthLoad · bkChequesLoad · bkChequeCols · bkChequesView) · bkChequeSend
  * CALLED BY public/accounts.html (script tag, after cap-books.js) · app.html CAP_WITH books; its functions are global and are called by cap-books.js at run time
  * FLOW      Cheques tab → bkChequesView → bkChequesLoad (GET /api/books/cheques) → bkChequeCols → a step button → bkChequeStep (cap-books.js) → bkChequeRepaint
  * CARD      16-finance/cb-finance
@@ -105,5 +105,20 @@ async function bkChequesView(body) {
     });
   } catch (e) {
     body.innerHTML = bkErr(e);
+  }
+}
+
+/** the cheque's next step sent; a clearing that settles a bill entered twice is asked first → false when the person says no */
+async function bkChequeSend(id, to, acknowledge) {
+  try {
+    await api('booksChequeStep', { params: { id: id }, body: acknowledge ? { status: to, acknowledge: acknowledge } : { status: to } });
+    return true;
+  } catch (failure) {
+    var asked = failure && failure.status === 409 && failure.data && failure.data.warnings;
+    if (acknowledge || !asked || !asked.length) throw failure;
+    var yes = await new Promise(function (resolve) {
+      confirmAsk(tx('Seems duplicated'), esc(asked.map(function (one) { return one.words; }).join(' ')), tx('Pay anyway'), function () { resolve(true); }, false, function () { resolve(false); });
+    });
+    return yes ? bkChequeSend(id, to, asked.map(function (one) { return one.code; })) : false;
   }
 }
