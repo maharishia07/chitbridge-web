@@ -186,6 +186,8 @@ async function regSpendTicket(reply) {
 async function regSecondWords(answer) {
   try {
     const said = await answer.json();
+    /* the account-documents door's own words serve every caller of it; here the person typed a phone number */
+    if (said.code === 'IDOC_INVALID_VALUE') return tx('That is not a mobile number. Type it with the country code, like +61 400 000 000.');
     return String(said.detail || said.message || '');
   } catch (failure) {
     if (typeof cbQuiet === 'function') cbQuiet('register: the second contact refusal had no readable body', failure);

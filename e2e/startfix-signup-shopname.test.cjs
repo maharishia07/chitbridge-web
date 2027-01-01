@@ -53,7 +53,7 @@ vm.runInContext(read('app/register-country.js'), sandbox); /* the country step (
   typed.r_name = 'walka-coffee-au';
   typed.r_email = 'a@b.example';
   await sandbox.doRegister();
-  check(calls.length === 0 && /business name/i.test(sandbox.REG.err), 'a blank business name is refused in words, no call is made');
+  check(calls.length === 0 && /business name/i.test(sandbox.REG.faults.r_shop), /* the words sit at their own field (1 Jan 2027) */'a blank business name is refused in words, no call is made');
 
   typed.r_shop = 'Walk A Coffee Supplies';
   await sandbox.doRegister();
