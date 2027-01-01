@@ -31,7 +31,8 @@ function bankOthersMatch(file, ledger) {
   const kept = bankAnsweredPage(file.lines, file.pairing);
   const explained = CBBankRecon.explain(file.lines, ledger, [], { window_days: 3, bank_account: bkwAccount(), line_refs: kept.line_refs, posted: kept.posted, country: bkbCountry() });
   const lists = bankAnsweredLists(explained, file.lines, ledger, kept.answered, BANK_PAGE.to);
-  const open = lists.unmatched_stmt.filter((line) => !kept.posted[kept.line_refs[line.i]]).map((line) => Object.assign({ ref_key: kept.line_refs[line.i] }, line));
+  const early = typeof CBBankOpening !== 'undefined' && typeof booksStartOf === 'function' ? CBBankOpening.beforeStart(file.lines, booksStartOf()).at : {}; /* the ONE classification: a line before the books start is the opening's, on every statement */
+  const open = lists.unmatched_stmt.filter((line) => !early[line.i] && !kept.posted[kept.line_refs[line.i]]).map((line) => Object.assign({ ref_key: kept.line_refs[line.i] }, line));
   return { open, left: lists.unmatched_ledger };
 }
 /** the entries the books made from lines that are not this statement's (the same rule the matcher pairs by) */
@@ -95,7 +96,7 @@ async function bankOthersLoad(key, files) {
   if (BANK_OTHERS.key !== key) return; /* another statement is on the page by now */
   const got = read.filter(Boolean);
   got.forEach((file) => { file.pairing = bkshPairing(file.lines, posted); });
-  Object.assign(BANK_OTHERS, { files: got, books: books || [], posted: posted || [], complete: read.every(Boolean) && !!books && !!posted, done: true });
+  Object.assign(BANK_OTHERS, { files: got, books: books || [], posted: posted || [], complete: read.every(Boolean) && !!books && !!posted, done: true, said: posted ? BANK_OTHERS.said : tx('The lines already posted could not be read, so the other statements are not listed. Open the Bank page again.') });
   bankBrs();
   bankPaint();
   if (typeof bnoAgain === 'function') bnoAgain(); /* the one-screen page is told too: after a post this read lands after its last paint */
@@ -110,7 +111,8 @@ function bankOthersTooEarly() {
 function bankOthers() {
   if (typeof bkshPairing !== 'function' || !BANK_PAGE.parsed) return { files: [], elsewhere: new Set(), complete: false };
   BANK_OTHERS.match = bankOthersMatch;
-  if (bankOthersTooEarly()) return Object.assign(BANK_OTHERS, { key: '', files: [], books: [], posted: [], elsewhere: new Set(), complete: false, done: false, said: '' });
+  const failed = typeof bankStoreState !== 'undefined' && !!bankStoreState.postedFailed; /* the log could not be read: said, never "reading" for ever */
+  if (bankOthersTooEarly()) return Object.assign(BANK_OTHERS, { key: '', files: [], books: [], posted: [], elsewhere: new Set(), complete: false, done: failed, said: failed ? tx('The lines already posted could not be read, so the other statements are not listed. Open the Bank page again.') : '' });
   const pairing = bkshPairing(BANK_PAGE.parsed.lines);
   const files = bankOthersFiles(), key = [BANK_PAGE.acct, typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : '', files.map((file) => file.id).join(), Object.keys(pairing.posted || {}).length].join('|');
   if (key !== BANK_OTHERS.key) {

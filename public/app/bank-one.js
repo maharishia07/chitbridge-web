@@ -52,7 +52,7 @@ function bnoRead(at, file) {
   BANK_ONE.asked = key;
   BANK_ONE.file = file.id;
   const gone = () => { if (!bnoRows(at) && bnoAt()) { BANK_ONE.unread = key; BANK_ONE.want = ''; bnoAgain(); } };
-  Promise.resolve(bankStmtReadFile(file.id)).then(() => bankPageNow().primed).then(bnoAgain).then(() => setTimeout(gone, 3000)).catch((failure) => { bkQuiet('bank-one-read', failure); gone(); });
+  Promise.resolve(bankStmtReadFile(file.id)).then(() => bankPageNow().primed).then(() => { if (BANK_ONE.chosen.id !== file.id) BANK_ONE.asked = ''; /* an earlier choice landed last: the chosen one is read again */ }).then(bnoAgain).then(() => setTimeout(gone, 3000)).catch((failure) => { bkQuiet('bank-one-read', failure); gone(); });
   setTimeout(gone, 40000); /* a read that never answers is said too */
 }
 /** draw the one-screen page into the Bank's host: true when the address asks for it (nothing else is then drawn) */
@@ -325,15 +325,14 @@ function bnoSignMore() {
 function bnoSignedOver() {
   const at = bnoAt(), account = at && bkhAccountByCode(at.code);
   if (!account || typeof bkhMayReopen !== 'function' || !bkhMayReopen()) return null;
-  if (!BANK_HOME.signed[account.account_id] && !BANK_ONE.signedAsked) { BANK_ONE.signedAsked = true; bankHomeSigned().then(bnoAgain, (failure) => bkQuiet('bank-one-signed', failure)); }
+  if (!BANK_HOME.signed[account.account_id] && !BANK_ONE.signedAsked) { BANK_ONE.signedAsked = true; bankHomeSigned().then(() => { if (!BANK_HOME.known) setTimeout(() => { BANK_ONE.signedAsked = false; }, 30000); /* not read: asked again later */ bnoAgain(); }, (failure) => bkQuiet('bank-one-signed', failure)); }
   return bhuSignedOver(account.account_id, at.month);
 }
-/** More's press: the newest sign-off first, and said when it is a later month than the page's */
+/** More's press: the newest sign-off first, as the undo box's button does */
 function bnoReopen() {
   const over = bnoSignedOver();
   if (!over) return;
-  if (over.month !== over.asked) toast(bhuSignedWords(over));
-  else bhuReopen(over);
+  bhuReopen(over); /* the reason box names the month it opens, the newest one first */
 }
 /** may the whole statement's posting be taken back from here: on the Posted view, with something posted. A button beside the views; on a phone, a choice under More */
 const bnoUndoAllMay = () => BANK_ONE.tab === 'books' && !!BANK_ONE.file && !bkbReadOnly() && bkbLineRows().some((row) => BNO_TODO.indexOf(row.status) < 0);

@@ -87,7 +87,7 @@ async function bankHubUndo(fileId) {
 /** under the list: when the api says no, its sentence (no Reason box: nothing can be undone); when it says yes, the Reason box; and the slot a refusal is said in */
 function bhuTailHtml(plan, mayUndo, fileId) {
   const over = plan.why && plan.why.code === 'UNDO_MONTH_SIGNED' ? bhuOverOfFile(fileId) : null;
-  const open = over && typeof bkhMayReopen === 'function' && bkhMayReopen() ? '<p><button data-cbsid="BKS014-B66" type="button" class="act" data-testid="bank-undo-reopen" data-file="' + bkbE(fileId) + '" onclick="bhuBoxReopen(this.dataset.file)">' + bkbE(tx('Re-open sign-off')) + '</button></p>' : '';
+  const open = over && typeof bkhMayReopen === 'function' && bkhMayReopen() ? '<p><button data-cbsid="BKS014-B66" type="button" class="act" data-testid="bank-undo-reopen" data-file="' + bkbE(fileId) + '" onclick="bhuBoxReopen(this.dataset.file)">' + bkbE(txf('Re-open {m}', { m: bkhMonthLong(over.month) })) + '</button></p>' : '';
   const refused = '<div class="pe-warn" data-testid="bank-undo-why" role="note">' + bkbE(bhuRefusal(plan.why, tx, bhuSignedWords(over)) || tx('Nothing of this statement can be undone.')) + '</div>' + open;
   const reason = peField('bhu_why', 'Reason', peInput('bhu_why', '', tx('Why is this statement being undone?'), 'text', ' maxlength="200" autocomplete="off"'));
   return (mayUndo ? reason : refused) + '<div id="bhu_out" class="pe-slot" role="alert"></div>';

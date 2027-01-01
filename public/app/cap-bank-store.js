@@ -73,7 +73,7 @@ async function bankStoreReadLog(view) {
 const BANK_STORE_MARKS = 5000; /* the api's own marks ceiling (lib/bank-rec-log MAX_LOG) */
 /** the marks of the picked account: the shared record when it answers, else this device's own copy (and the line says which) */
 async function bankStoreLoad(view) {
-  bankStoreState = Object.assign(bankStoreState, { view: view, acct: view.acct, statements: [], posted: [], postedUnknown: true, exceptions: [], caveat: null, say: '', blind: false, chain: Promise.resolve() });
+  bankStoreState = Object.assign(bankStoreState, { view: view, acct: view.acct, statements: [], posted: [], postedUnknown: true, postedFailed: false, exceptions: [], caveat: null, say: '', blind: false, chain: Promise.resolve() });
   try {
     const log = (await bankStoreReadLog(bankStoreState.view)) || {};
     bankStoreState.mode = 'server';
@@ -85,6 +85,7 @@ async function bankStoreLoad(view) {
     bkbSave('marks:' + bankStoreState.view.acct, state);
     return state;
   } catch (failure) {
+    bankStoreState.postedFailed = true;
     bankStoreState.mode = bksNotSetUp(failure) ? 'device' : 'error';
     bankStoreState.say = bksNotSetUp(failure) ? '' : bksWhy(failure);
     bankStoreState.blind = bksCostBlind(failure);

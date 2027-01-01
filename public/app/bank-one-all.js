@@ -85,7 +85,7 @@ function bnoKeepCounts(todo, elsewhere) {
 function bnoAllSaid() {
   const others = bankOthers();
   if (others.complete || !bankOthersFiles().length) return '';
-  return others.done ? tx('A statement could not be read: its lines are not listed.') : tx('Reading the other statements…');
+  return others.done ? others.said || tx('A statement could not be read: its lines are not listed.') : tx('Reading the other statements…');
 }
 /** what "Post all" takes, in its own words: beside a list of several statements it names the one it posts from */
 function bnoAllWords(n) {
