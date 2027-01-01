@@ -93,7 +93,7 @@
     button.disabled = true;
     try {
       var reply = await root.api('booksEntryCorrect', { params: { id: state.entry.entry_id }, body: body(state) });
-      root.toast(root.txf('Corrected: {no}', { no: reply.entry_no }));
+      root.toast([root.txf('Corrected: {no}', { no: reply.entry_no }), reply.words].filter(Boolean).join('. ')); /* words: money a correction left on account */
       state.done();
     } catch (failure) {
       state.said = root.cbRefusalSaid(failure, root.bkWhy(failure));

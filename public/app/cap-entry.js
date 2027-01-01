@@ -886,6 +886,8 @@ function enPreviewHTML() {
 async function enSave(btn) {
   if (!enCanSave() || !ENTRY_SHEET.ev) return;
   await bkOnce('entry-save', btn, async function () {
+    var doubled = enDoubledAsk(); /* a supplier's number used twice is asked before it is saved; No leaves the sheet as it is */
+    if (doubled && typeof CBAction !== 'undefined' && (await CBAction.ask(doubled)) !== true) return;
     /* R106: a money promise asks first, INSIDE the busy guard (a second press while the question is open is dropped — the R102b lesson) */
     var question = enAskWords() || (enActingAdviser() && CBBooksActing.posts() ? CBBooksActing.postAsk(ENTRY_SHEET.pv) : null);
     if (question && typeof CBAction !== 'undefined' && (await CBAction.ask(question)) !== true) return;

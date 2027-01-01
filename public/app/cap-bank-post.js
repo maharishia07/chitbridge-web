@@ -463,7 +463,7 @@
   /** the api's own "Already paid?" (409 ALREADY_PAID, nothing written): its warnings with their words, entry number and figure, read as they are sent; null for any other failure */
   function alreadyPaidOf(failure, deps) {
     var warnings = alreadyWarnings(failure);
-    return warnings ? { ok: false, needs: 'same_again', warnings: warnings, onBank: onThisBank(warnings, deps), why: warnings[0].words || 'This may already be recorded.' } : null;
+    return warnings ? { ok: false, needs: 'same_again', duplicated: warnings.every(function (one) { return one.code === 'seems_duplicated'; }) /* a bill entered twice, not the same money */, warnings: warnings, onBank: onThisBank(warnings, deps), why: warnings[0].words || 'This may already be recorded.' } : null;
   }
   /** "the same money" only when the earlier receipt went to THIS statement's own ledger: the api names the ledger (account_code) and the mode; unknown is not the same money */
   function onThisBank(warnings, deps) {

@@ -56,6 +56,25 @@ function enAskWords() {
   };
 }
 
+/** the question before saving a bill the server says seems duplicated; null when it says nothing of the kind */
+function enDoubledAsk() {
+  var said = ((ENTRY_SHEET.pv && ENTRY_SHEET.pv.warnings) || []).filter(function (item) { return /^Seems duplicated/.test(item.message); })[0];
+  if (!said) return null;
+  return {
+    title: tx('This seems duplicated.'),
+    body: esc(said.message) + '<div style="margin-top:10px"><button data-cbsid="CMP005" type="button" class="btn" data-testid="en-dup-open" onclick="enOpenFirst(this)">' + esc(tx('Open the first one')) + '</button></div>',
+    yes: tx('It is another bill, save it'),
+    danger: false
+  };
+}
+/** leave the new bill unsaved and go to the supplier's bills */
+function enOpenFirst(node) {
+  var no = node.closest('dialog, [role="dialog"]').querySelector('[data-testid="confirm-cancel"]');
+  if (no) no.click();
+  enClose();
+  if (typeof bkTab === 'function') bkTab('dues');
+}
+
 /* ── the server's journal ── */
 /* the app's api() refuses a second POST to the same route while one is out, so the page asks one preview at a time and the newest answer wins (ENTRY_SHEET.seq) */
 function enAsk(body) {
