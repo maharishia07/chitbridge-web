@@ -383,5 +383,5 @@
       return { reload: reload };
     });
   }
-  root.CBBooksGrantAsks = { answerText: ANSWER_TEXT, answerBody: answerBody, refuseAsked: refuseAsked, WORDS: WORDS, mount: mount, refusal: refusal, openAsk: openAsk, askBody: askBody };
+  root.CBBooksGrantAsks = { answerText: ANSWER_TEXT, answerBody: answerBody, refuseAsked: refuseAsked, WORDS: WORDS, mount: mount, refusal: refusal, openAsk: openAsk, askBody: askBody, firmSeat: firmSeat };
 })(typeof window !== 'undefined' ? window : globalThis);

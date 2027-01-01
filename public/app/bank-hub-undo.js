@@ -21,8 +21,38 @@ const BHU_NOT_LINKED = { payment: 'a receipt or payment', bill: 'a bill raised f
 /** where a receipt or payment the sheet leaves is undone: the Finance page (Collections lists the receipts; Payables the payments) */
 const BHU_RECEIPTS_HREF = '/finance.html#/collections';
 /** what the person does after a refusal, by its code; '' when the api's own words already say it */
-const BHU_NEXT = { UNDO_MONTH_SIGNED: 'Re-open the sign-off on the Months tab, then undo.', UNDO_ENTRY_SETTLED: 'Take back the later entry first.', UNDO_APPROVAL_HELD: 'Approve or withdraw the waiting entry first.', UNDO_ENTRY_FROM_CHIT: 'Reverse it from the bill.' };
-const bhuRefusal = (why, say) => (why ? why.words + (BHU_NEXT[why.code] ? ' ' + say(BHU_NEXT[why.code]) : '') : '');
+const BHU_NEXT = { UNDO_ENTRY_SETTLED: 'Take back the later entry first.', UNDO_APPROVAL_HELD: 'Approve or withdraw the waiting entry first.', UNDO_ENTRY_FROM_CHIT: 'Reverse it from the bill.' };
+const bhuRefusal = (why, say, signed) => (why ? (why.code === 'UNDO_MONTH_SIGNED' ? signed || say('This month is signed off. Re-open it first.') : why.words + (BHU_NEXT[why.code] ? ' ' + say(BHU_NEXT[why.code]) : '')) : '');
+/** a signed month in the way of an undo, or of a correction: the account's newest sign-off is the one that can be re-opened, and `covering` is the one over `month`. null when the month is not signed */
+function bhuSignedOver(accountId, month) {
+  const account = typeof bkhAccountById === 'function' && accountId && month ? bkhAccountById(accountId) : null;
+  const covering = account && bkhNewestCovering(account, month), newest = account && bkhNewestSignOff(account);
+  return covering && newest ? { account, covering, newest, month: String(newest.period_to).slice(0, 7), asked: month } : null;
+}
+/** the one line: which month is signed, and which comes first when it is not the newest */
+function bhuSignedWords(over) {
+  if (!over) return '';
+  const said = { m: bkhMonthLong(over.asked), later: bkhMonthLong(over.month) };
+  return over.month === over.asked ? txf('{m} is signed off. Re-open it first.', said) : txf('{m} is signed off. Re-open {later} first.', said);
+}
+/** Re-open pressed from the undo box or from More: the ONE re-open (bankHomeReopen: a reason asked, the server decides who may) */
+function bhuReopen(over) {
+  const press = document.createElement('button');
+  Object.entries({ 'data-acct': over.account.account_id, 'data-seq': String(over.newest.seq), 'data-month': over.month }).forEach(([name, value]) => press.setAttribute(name, value));
+  bankHomeReopen(press);
+}
+/** the signed month of a kept statement, by its file */
+function bhuOverOfFile(fileId) {
+  const file = typeof bkhKept === 'function' && BKST.data ? bkhKept(BKST.data).filter((one) => one.id === fileId)[0] : null;
+  return file ? bhuSignedOver(file.account_id, String(file.period_to || '').slice(0, 7)) : null;
+}
+/** the press in the box: the box goes, the reason is asked */
+function bhuBoxReopen(fileId) {
+  const over = bhuOverOfFile(fileId);
+  if (!over) return;
+  closeModal();
+  bhuReopen(over);
+}
 /** the way to the receipts the sheet leaves (a receipt or payment is undone on its own page): a link, only when one of the entries left is one */
 function bhuReceiptsLink(plan, say, esc) {
   return (plan.not_linked || []).some((row) => row.why === 'payment') ? '<p><a data-cbsid="BKS014-B36" data-testid="bank-undo-receipts" href="' + BHU_RECEIPTS_HREF + '" target="_blank" rel="noopener">' + esc(say('Open receipts and payments')) + '</a></p>' : '';
@@ -45,17 +75,20 @@ async function bankHubUndo(fileId) {
     UNDO_STATE.reading = false;
     return peBad('bks_out', failure, tx('Undo could not be read. Nothing was changed.'));
   }
+  if (UNDO_STATE.plan.why && UNDO_STATE.plan.why.code === 'UNDO_MONTH_SIGNED' && typeof bankHomeSigned === 'function' && !bhuOverOfFile(fileId)) await bankHomeSigned();
   UNDO_STATE.reading = false;
   const plan = UNDO_STATE.plan, count = (plan.live || []).length, mayUndo = plan.may === true && count > 0, money = (minor) => bkMinorText(minor, bkCur());
   ui.dialog({
     mount: 'BKS014-U06', pop: 'POP092', titleText: tx('Undo this statement?'), bodyStyle: 'display:flex;flex-direction:column;gap:8px',
-    body: bhuListHtml(plan, money, tx, bkbE, bkDate) + bhuTailHtml(plan, mayUndo),
+    body: bhuListHtml(plan, money, tx, bkbE, bkDate) + bhuTailHtml(plan, mayUndo, fileId),
     footerHtml: '<button data-cbsid="BKS014-B34" type="button" onclick="closeModal()">' + bkbE(tx('Cancel')) + '</button><button data-cbsid="BKS014-B35" type="button" class="pri" data-testid="bank-undo-go"' + (mayUndo ? '' : ' disabled') + ' data-file="' + bkbE(fileId) + '" onclick="bankHubUndoGo(this.dataset.file)">' + bkbE(count ? txf('Undo these {n} entries', { n: count }) : tx('Undo')) + '</button>'
   });
 }
 /** under the list: when the api says no, its sentence (no Reason box: nothing can be undone); when it says yes, the Reason box; and the slot a refusal is said in */
-function bhuTailHtml(plan, mayUndo) {
-  const refused = '<div class="pe-warn" data-testid="bank-undo-why" role="note">' + bkbE(bhuRefusal(plan.why, tx) || tx('Nothing of this statement can be undone.')) + '</div>';
+function bhuTailHtml(plan, mayUndo, fileId) {
+  const over = plan.why && plan.why.code === 'UNDO_MONTH_SIGNED' ? bhuOverOfFile(fileId) : null;
+  const open = over && typeof bkhMayReopen === 'function' && bkhMayReopen() ? '<p><button data-cbsid="BKS014-B66" type="button" class="act" data-testid="bank-undo-reopen" data-file="' + bkbE(fileId) + '" onclick="bhuBoxReopen(this.dataset.file)">' + bkbE(txf('Re-open {m}', { m: bkhMonthLong(over.month) })) + '</button></p>' : '';
+  const refused = '<div class="pe-warn" data-testid="bank-undo-why" role="note">' + bkbE(bhuRefusal(plan.why, tx, bhuSignedWords(over)) || tx('Nothing of this statement can be undone.')) + '</div>' + open;
   const reason = peField('bhu_why', 'Reason', peInput('bhu_why', '', tx('Why is this statement being undone?'), 'text', ' maxlength="200" autocomplete="off"'));
   return (mayUndo ? reason : refused) + '<div id="bhu_out" class="pe-slot" role="alert"></div>';
 }

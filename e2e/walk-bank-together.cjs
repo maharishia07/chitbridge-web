@@ -63,7 +63,9 @@ async function open(run, size, kept, opts) {
   await p.route(/\/api\/books\/bank\/statement-files\/f\d\/file/, (route) => (which(route) ? route.fulfill({ status: 200, headers: { 'content-type': 'application/octet-stream' }, body: which(route).csv }) : route.fallback()));
   await p.route(/\/api\/books\/bank\/statement-files\/f\d\/count/, (route) => { if (!which(route)) return route.fallback(); const id = which(route).id;state.counts[id] = state.kept[id] = route.request().postDataJSON().open_lines; return json(route, { id, open_lines: state.kept[id] }); });
   await p.route(/\/api\/books\/ledger\/1500/, (route) => json(route, books.ledger('1500', 'Bank', state.entries, { from: '2026-08-01', to: '2026-09-30', opening_minor: 10000000, closing_minor: state.entries.reduce((total, one) => total + one.dr_minor - one.cr_minor, 10000000) })));
-  await p.route(/\/api\/books\/bank\/log/, (route) => json(route, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: [], get posted() { return state.posted; }, exceptions: [] }));
+  /* as the server answers (api lib/bank-rec-log postedBankRefs): the posted lines of the days asked for, never the account's whole history */
+  const within = (url) => { const q = new URL(url).searchParams, from = q.get('from'), to = q.get('to'); return state.posted.filter((one) => (!from || one.at.slice(0, 10) >= from) && (!to || one.at.slice(0, 10) <= to)); };
+  await p.route(/\/api\/books\/bank\/log/, (route) => json(route, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: [], posted: within(route.request().url()), posted_more: false, exceptions: [] }));
   await p.route(/\/api\/books\/events\/batch/, (route) => json(route, { results: route.request().postDataJSON().events.map((event) => post(event.client_ref, event.date)) }));
   await p.route(/\/api\/books\/events$/, (route) => (route.request().method() === 'POST' ? json(route, post(route.request().postDataJSON().client_ref, route.request().postDataJSON().date)) : route.fallback()));
   await p.route(/\/api\/books\/entries\/[^/]+\/reverse/, (route) => {
@@ -125,6 +127,58 @@ async function listed(run, name, size, kept, want, out, opts) {
   await shot(p, name);
   run.ok(name, seen.tab === want && seen.here + seen.there === want && (!out || seen.out === out) && sum(state.counts) === want, 'want ' + want + ': ' + JSON.stringify(seen) + ' kept ' + JSON.stringify(state.counts));
   return { ctx, p, state, go, seen };
+}
+
+/* 0101: three statements of ONE month, lines posted in each day range. Whatever is opened, in whatever order, fresh or by a switch: the same lines, the same count, the same money, and nothing kept wrongly.
+ *   By hand, 23.60 a line: 1 Sep (1, 2, 3) + 2-3 Sep (4, 5) + 4 Sep (6, 7) = 7; 1 and 4 posted = 5 left (2, 3, 5, 6, 7), 118.00; kept f0 2 · f1 1 · f2 2 */
+const MONTH = () => files([3, 2, 2], [['01/09/26'], ['02/09/26', '03/09/26'], ['04/09/26']]);
+const ORDERS = [['f0', 'f1', 'f2'], ['f0', 'f2', 'f1'], ['f1', 'f0', 'f2'], ['f1', 'f2', 'f0'], ['f2', 'f0', 'f1'], ['f2', 'f1', 'f0']];
+const listedNumbers = (p) => p.evaluate(() => [...document.querySelectorAll('.bno-list [data-testid="bno-row"], .bno-list [data-testid="bno-there"]')].map((row) => (/CHARGES (\d+)/.exec(row.innerText) || [0, '?'])[1]).sort().join());
+const told = (p) => p.evaluate(() => ((document.getElementById('bno_host') || document.body).innerText || '').replace(/\s+/g, ' '));
+const choose = async (p, id) => { await p.evaluate((file) => bnoChoose(file), id); await settle(p); await goOn(p); };
+const answerThere = async (p, name) => { await p.locator('[data-testid="bno-there"]').filter({ hasText: name }).first().click({ timeout: 5000 }).catch(quiet); await settle(p); await goOn(p); };
+const onLine = (p) => p.evaluate(() => ((document.querySelector('.bno-row.on') || {}).innerText || '').replace(/\s+/g, ' '));
+
+async function everyOrder(run, size, firm) {
+  const tag = size[0] + (firm ? '-firm' : '-owner');
+  /* wrongly kept: too many on the first, none on the second */
+  const { ctx, p, state, go } = await open(run, size, MONTH(), { firm, counts: { f0: 7, f1: 0, f2: 5 } });
+  await goOn(p);
+  const kept = () => [state.counts.f0, state.counts.f1, state.counts.f2].join();
+  const first = await facts(p);
+  run.ok('healed-' + tag, first.tab === 7 && first.here + first.there === 7 && kept() === '3,2,2', 'counts kept wrongly are put right at the read: ' + JSON.stringify(first) + ' kept ' + kept());
+  await postLine(p, 'CHARGES 1');
+  await answerThere(p, 'CHARGES 4');
+  const opened = await onLine(p);
+  run.ok('answer-opens-' + tag, /CHARGES 4/.test(opened), 'the pressed line of another statement is the one opened: ' + opened.slice(0, 80));
+  await p.locator('[data-bno-new]:visible').first().click({ timeout: 5000 }).catch(quiet); /* CHARGES 4 looks like line 1, the same 23.60: the page says "Already in your books", so: it is new */
+  await settle(p);
+  await postLine(p, 'CHARGES 4');
+  const wrong = [];
+  const look = async (where) => {
+    const seen = await facts(p), lines = await listedNumbers(p), page = await told(p);
+    if (!(seen.tab === 5 && seen.here + seen.there === 5 && lines === '2,3,5,6,7' && seen.out === '118.00' && kept() === '2,1,2') || /left that no open line explains/.test(page)) wrong.push(where + ' ' + JSON.stringify(seen) + ' lines ' + lines + ' kept ' + kept());
+  };
+  await look('after two posts');
+  await go('#bank-one/1500/2026-09'); await goOn(p);
+  await look('fresh load');
+  for (const order of ORDERS) {
+    await go('#bank-one/1500/2026-09'); await goOn(p);
+    for (const id of order) { await choose(p, id); await look(order.join('>') + ' at ' + id); }
+  }
+  await shot(p, 'orders-' + tag);
+  run.ok('every-order-' + tag, !wrong.length, ORDERS.length + ' orders, fresh and switched: ' + (wrong.slice(0, 4).join(' | ') || 'the same list, count and money each time'));
+  /* both lines of the last statement posted from a switch: what is left open elsewhere is never laid on the opening balance */
+  await go('#bank-one/1500/2026-09'); await goOn(p);
+  await answerThere(p, 'CHARGES 6');
+  await postLine(p, 'CHARGES 6');
+  await postLine(p, 'CHARGES 7');
+  const after = await facts(p), page = await told(p), held = await sign(p), why = held.why + ' ' + held.held;
+  await shot(p, 'no-opening-' + tag);
+  run.ok('no-opening-blame-' + tag, after.tab === 3 && after.here + after.there === 3 && kept() === '2,1,0' && !/the books show .* the day before|no opening balance for this account/.test(page) && held.shut,
+    'three lines of the earlier statements are open: ' + JSON.stringify(after) + ' kept ' + kept() + ' sign ' + why.slice(0, 160));
+  run.ok('names-the-statement-' + tag, /statement/i.test(why) && held.ways >= 1, 'the sign-off names the statement holding it and opens it: ' + JSON.stringify(held).slice(0, 220));
+  await ctx.close();
 }
 
 (async () => {
@@ -224,6 +278,7 @@ async function listed(run, name, size, kept, want, out, opts) {
         run.ok('undo-' + tag, was === 1 && state.entries.length === 2 && !!state.entries[0].reversed_by && back.tab === 7 && back.here + back.there === 7 && back.out === '165.20' && sum(state.counts) === 7, 'posted, then undone: ' + JSON.stringify(back) + ' kept ' + JSON.stringify(state.counts) + ' entries ' + was + ' then ' + state.entries.length);
         await made.ctx.close(); }
     }
+    for (const firm of [false, true]) await everyOrder(run, size, firm);
     { const long = files([45, 40, 30], [['28/08/26', '31/08/26'], ['01/09/26', '02/09/26'], ['03/09/26', '04/09/26']]);
       const { ctx, p } = await open(run, size, long);
       await goOn(p);

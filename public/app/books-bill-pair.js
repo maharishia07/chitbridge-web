@@ -1,4 +1,5 @@
 /* app/books-bill-pair.js — TWO SUPPLIER BILLS UNDER ONE NUMBER, OPENED SIDE BY SIDE: what each says, whether its paper is held, "Both are real" and Reverse.
+ * ID        CMP005
  * OWNER     cb-accounting
  * CARD      14-accounting/books
  * RISK      money (Reverse posts, through the page's one Reverse; "Both are real" is kept by the server with the person's name)
@@ -36,7 +37,6 @@ function bkPairCard(twin, rows, currency) {
     (row ? line('Printed number', esc(row.bill_no || '')) + line('Date', esc(bkDate(row.date))) + line('Amount', esc(bkMoney(row.amount_minor, currency))) : '') +
     line('Entry', esc(twin.entry_no || '')) + line('Evidence', esc(tx(twin.paper ? 'Paper held' : 'No paper'))) + '</div>';
 }
-/** the opened pair: a card a bill, then the two answers */
 function bkPairHTML(key) {
   var held = BK_TWINS[key], rows = (held.pbState.ans && held.pbState.ans.bills) || [], twins = held.row.duplicate.twins;
   var mine = twins.filter(function (twin) { return twin.ref === held.row.ref; })[0] || twins[0];
@@ -55,7 +55,6 @@ function bkTwinReread(held) {
   held.pbState.ans = held.pbState.ans && Object.assign({}, held.pbState.ans, { stale: true });
   bkPbRead(held.pid);
 }
-/** reverse this bill through the one Reverse of the books */
 function bkTwinReverse(button) {
   var held = BK_TWINS[button.getAttribute('data-twin')];
   if (!held) return;
@@ -69,13 +68,13 @@ function bkTwinReal(button) {
   var missing = held.row.duplicate.twins.some(function (twin) { return !twin.paper; });
   var note = tx('The question ends for these bills. Your name is kept with the answer.');
   if (!missing) return confirmAsk(tx('Both are real'), esc(note), tx('Both are real'), function () { bkTwinSend(held, ''); });
-  bkReasonDialog({ title: tx('Both are real'), caution: note, ask: 'A paper is missing. Say why.', hint: 'Why there is no paper', yes: 'Both are real', go: function (why) { return bkTwinSend(held, why); } });
+  bkReasonDialog({ title: tx('Both are real'), caution: note, ask: 'A paper is missing. Say why.', hint: 'Why there is no paper', yes: 'Both are real', go: function (reason) { return bkTwinSend(held, reason); } });
 }
-/** "Both are real" is kept once by the server, then the bills are read again */
-function bkTwinSend(held, why) {
+/** sends "both are real" once, with the reason when one was asked, then reads the bills again */
+function bkTwinSend(held, reason) {
   return bkOnce('both-real-' + held.row.ref, null, async function () {
     try {
-      var reply = await api('booksBothReal', { params: { id: held.pid }, body: why ? { against_ref: held.row.ref, reason: why } : { against_ref: held.row.ref } });
+      var reply = await api('booksBothReal', { params: { id: held.pid }, body: reason ? { against_ref: held.row.ref, reason: reason } : { against_ref: held.row.ref } });
       toast(reply.words);
       bkTwinReread(held);
     } catch (failure) {

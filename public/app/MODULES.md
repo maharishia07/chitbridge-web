@@ -218,7 +218,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (371)
+## Shared (373)
 
 | file | loading | what it is |
 |---|---|---|
@@ -521,6 +521,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `rail-thread.js` | eager | rail-thread.js — CBThread.mount: ONE composer + ONE list for a chit's messages, threaded by line (R02, 2026-10-09) |
 | `register-country.js` | eager | register-country.js — THE COUNTRY STEP OF THE REGISTER FORM: the country is asked FIRST, from the server's list (REQ-COUNTRY-FIRST, the owner 30 Nov 2 |
 | `register-form.js` | eager | register-form.js — THE REGISTER FORM: a new shop's User ID · e-mail → the code · the gov panel (reg-agree) → verify (FX-UX2, 2026-10-14) |
+| `register-look.js` | — | register-look.js — THE DOOR AROUND THE REGISTER FORM for a person with no account yet: what you get on the left, five step marks above the form (drawi |
+| `register-steps.js` | — | register-steps.js — REGISTERING IN THREE STEPS: the details, then ONLY the e-mailed code, then the setup and terms (the owner 1 Jan 2027: the code is |
 | `return-words.js` | — |  |
 | `risk-calendar.js` | — | the calendar in the late window: the late bills on the day each was due |
 | `risk-cash-rows.js` | — | CBRiskCash: the Cash part of Risk & Compliance as a table: what moves, and what is left after it |
@@ -641,7 +643,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `product-lab.html` | 19 | the Product Lab: adopt a ready-made list, one row per product with its units as choices (each with its GST unit code), then price and shelf. |
 | `promo.html` | 4 | the shop screen (a second screen / TV): the shop's offers as a carousel drawn on one canvas, the same drawing saved as a PNG |
 | `screen-gallery.html` | 3 | the Screen Library: every entry of every screen registry drawn on one page |
-| `settings.html` | 48 | the CB Settings page: Business · Counters & keys · Connectors · Policy & Localisation · Plan & usage · Standards. |
+| `settings.html` | 50 | the CB Settings page: Business · Counters & keys · Connectors · Policy & Localisation · Plan & usage · Standards. |
 | `shell-lab.html` | 14 | the Shell Lab: the shell (app/shell.js · CBShell) on a page, the pass mark e2e/shell.cjs measures; ?harness=1 is the bare gallery. |
 | `shop.html` | 8 | the Storefront: a shop's public front (its items, the cart, the order) — the shop's own name in its brand row, the frame's bar above. |
 | `signin-lab.html` | 15 | the Sign-in Lab: the sign-in window on a practice shop, roles and access, and the Roadmap tab (every manifest entry by state, with its fits line). |
@@ -658,4 +660,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*569 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*571 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

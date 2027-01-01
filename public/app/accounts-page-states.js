@@ -116,6 +116,7 @@ function setupItems(answer) {
   const held = answer || {};
   const items = [{ key: 'tax', label: tx('Tax registration'), done: !!(held.tax && typeof held.tax.registered === 'boolean') }];
   (held.asks || []).forEach((ask) => items.push({ key: 'ask_' + ask.key, label: tx(ask.label), done: !!(held.asked || {})[ask.key] }));
+  if ((held.missing || []).some((item) => item.field === 'timezone')) items.push({ key: 'timezone', label: tx('Time zone'), done: false });
   return items;
 }
 /** the refusal's own list (422 `missing`: [{ label }]) as checklist rows, every one still to do; [] from an older api that sends none */
@@ -143,7 +144,7 @@ function stepsHTML(serverSentence, items) {
     `<a class="act" data-testid="acc-country-setup" href="/settings.html#/country">${tx('Open Country setup')}</a></li>` +
     `<li class="acc-step" data-testid="acc-step-switch" data-done="0"><div class="acc-head"><b>${tx('Switch on your books')}</b><span class="acc-state">${tx('Waiting')}</span></div>` +
     `<p id="acc-switch-why" data-testid="acc-switch-why">${tx('Finish Country setup first.')}</p>${switchButtonHTML(true)}</li></ol>` +
-    (serverSentence ? `<p data-testid="acc-country-why">${esc(serverSentence)}</p>` : '')
+    (serverSentence && !rows.every((item) => String(serverSentence).toLowerCase().includes(String(item.label).toLowerCase())) ? `<p data-testid="acc-country-why">${esc(serverSentence)}</p>` : '') /* a sentence that only names the rows above is not said again */
   );
 }
 /* the Ledger is off: ONE card. The owner switches it on here (CBLedger — the same words, confirm and call as Settings and the

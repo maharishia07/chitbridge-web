@@ -166,5 +166,5 @@
     $('ac_name').onkeydown = function (e) { if (e.key === 'Enter') sendAsk(); };
     $('ac_name').focus();
   }
-  root.CBAddClient = { open: open, MAY: ASK_MAY };
+  root.CBAddClient = { open: open, MAY: ASK_MAY, OWNER_ONLY: WORDS.OWNER_ONLY };
 })(typeof window !== 'undefined' ? window : globalThis);

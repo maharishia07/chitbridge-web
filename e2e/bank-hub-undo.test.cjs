@@ -83,7 +83,7 @@ const reset = () => { calls.length = toasts.length = dialogs.length = reads.leng
 
   reset(); plans = [{ live, not_linked: [], may: false, why: { code: 'UNDO_MONTH_SIGNED', words: 'The month 2026-10-01 to 2026-10-31 is signed off.' } }];
   await run("bankHubUndo('f1')");
-  assert.ok(/ disabled/.test(sheet().footerHtml) && sheet().body.includes('is signed off.') && sheet().body.includes('Re-open the sign-off on the Months tab'));
+  assert.ok(/ disabled/.test(sheet().footerHtml) && sheet().body.includes('is signed off.') && sheet().body.includes('Re-open it first.'));
   ok('may false: the confirm is greyed, the api\'s sentence and the next step show');
 
   reset(); plans = [planOk]; post = async () => { throw Object.assign(new Error('Nothing was changed. MJ/2 has been paid.'), { code: 'UNDO_ENTRY_SETTLED' }); };

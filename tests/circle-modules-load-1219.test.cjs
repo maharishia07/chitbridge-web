@@ -214,7 +214,7 @@ const money = (minor) => (minor / 100).toFixed(2);
   await say('bank-hub-undo: the refusal says why and what to do next; the list names what is taken back and what stays', () => {
     const x = load('bank-hub-undo', { EP: {} }).module.exports, say2 = (w) => w;
     assert.strictEqual(x.bhuRefusal(null, say2), '');
-    assert.strictEqual(x.bhuRefusal({ code: 'UNDO_MONTH_SIGNED', words: 'The month is signed.' }, say2), 'The month is signed. Re-open the sign-off on the Months tab, then undo.');
+    assert.strictEqual(x.bhuRefusal({ code: 'UNDO_MONTH_SIGNED', words: 'The month is signed.' }, say2), 'This month is signed off. Re-open it first.');
     assert.strictEqual(x.bhuRefusal({ code: 'OTHER', words: 'No.' }, say2), 'No.');
     const html = x.bhuListHtml({ live: [{ entry_no: 'E1', date: '2026-11-03T00:00:00Z', total_minor: 5500, narration: 'Coffee' }], not_linked: [{ entry_no: 'E2', why: 'payment' }] }, (m) => money(m), say2, esc, (d) => d);
     assert.ok(html.includes('E1') && html.includes('55.00') && html.includes('Coffee') && html.includes('a receipt or payment') && html.includes('bank-undo-stay'));

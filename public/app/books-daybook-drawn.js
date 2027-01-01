@@ -227,10 +227,20 @@
     return { head: 'tr.dbd-l', fill: fill, single: true, act: headPencil };
   }
 
+  /** the Amount column is as wide as its longest figure, measured on the page: an entry or a month in the millions is read whole */
+  function fitAmounts(shell) {
+    var need = 0;
+    Array.from(shell.querySelectorAll('.dbd-t td.num')).forEach(function (cell) {
+      if (cell.scrollWidth > cell.clientWidth) need = Math.max(need, cell.scrollWidth + 10); /* sum-ok: pixels */
+    });
+    if (need) shell.querySelector('.dbd-t th.num').style.width = need + 'px';
+  }
+
   function paintTable() {
     var at = list().scrollTop;
     root.CBOpenBox.keep(list(), boxOptions(), function () {
       list().innerHTML = table();
+      fitAmounts(list());
     });
     list().scrollTop = at;
   }

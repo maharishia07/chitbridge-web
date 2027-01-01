@@ -346,12 +346,25 @@
     }
     return Object.assign({}, list, { rows: rows, next: null });
   }
+  /* this page's own answer is not news to it: two reads side by side would else start each other again for ever */
+  var storingOwn = false;
+  function storeOwn(reply) {
+    storingOwn = true;
+    try { root.bkDuesStore(reply); } finally { storingOwn = false; }
+  }
+  /** the page still stands in the window: one that was left reads nothing more */
+  function onScreen(mine) { return mine.body.isConnected && !!mine.body.querySelector('.duesrow'); }
+  /** asks for one more read; asked again while one runs, exactly one follows it */
+  function readAgain(mine) {
+    mine.wanted = true;
+    if (!mine.again) mine.again = setTimeout(function () { refresh(mine); }, 0);
+  }
   /** the one dues answer as this page holds it */
   async function read() {
     var reply = await bkDuesPages(function (more) { return api('booksDues', { query: Object.assign({ list: '1', pattern: '1' }, more) }); });
     if (!reply.band_totals) throw new Error('duesrow: the server does not send the figures of this page yet'); /* the old page is shown */
     var currency = reply.currency, payList = reply.pay_list ? await restOfBills(reply.pay_list) : null;
-    bkDuesStore(reply);
+    storeOwn(reply);
     var all = reply.parties || [], needsOf = {};
     /* every party, not only those with a balance: one whose advance cancels the bills still has bills in the four figures */
     all.map(function (row) { return bkSideHalf(row, 'supplier'); }).forEach(function (row) { needsOf[String(row.party_id)] = row.needs || {}; });
@@ -369,20 +382,19 @@
     if (store.duesRow) return;
     root.bkDuesStore = function (answer) {
       var kept = store(answer);
-      if (state && state.data && answer !== state.data.reply && state.body.querySelector('.duesrow') && !state.again) {
-        state.again = setTimeout(refresh, 0);
-      }
+      if (!storingOwn && state && state.data && answer !== state.data.reply && onScreen(state)) readAgain(state);
       return kept;
     };
     root.bkDuesStore.duesRow = true;
     root.addEventListener('resize', fitHeight);
   }
   /** the same page with the newer answer; a read that fails leaves the figures as they were, and says so */
-  async function refresh() {
-    var mine = state;
+  async function refresh(mine) {
+    if (state !== mine) return; /* the page was drawn anew meanwhile: that one has its own answer */
+    mine.wanted = false;
     try {
       var data = await read();
-      if (state !== mine || !mine.body.querySelector('.duesrow')) return;
+      if (state !== mine || !onScreen(mine)) { mine.again = null; return; }
       mine.data = data;
       mine.bills = {};
       paintList();
@@ -390,6 +402,7 @@
       bkFailedRead('duesrow', failure, tx('The dues could not be read again'), {});
     }
     mine.again = null;
+    if (mine.wanted && state === mine) readAgain(mine);
   }
   /** the suppliers' address of a seat the server gives no supplier list keeps the old page */
   function requireSide(data, view) {

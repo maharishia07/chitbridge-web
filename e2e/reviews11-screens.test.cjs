@@ -53,8 +53,9 @@ t('a fact link goes only to a path of this site', has('app/shell.js', "[a-z0-9_-
 t('the greyed tile redraw tolerates a missing tile', has('app/shell.js', 'if (tile) tile.outerHTML = card(entry);'), 'null');
 
 // GF-18 M6 / EL-18 M7 / M4: register form, pick
-t('register errors are escaped at the sink', (src('app/register-form.js').match(/\$\{esc\(regState\.err\)\}/g) || []).length === 2, 'sink');
-t('register failure words through failWords', has('app/register-form.js', 'failWords(e, tx('), 'words');
+const regPainters = ['app/register-form.js', 'app/register-steps.js', 'app/register-country.js'].map(src).join('\n'); /* the steps paint their errors in register-steps.js and register-country.js (1 Jan 2027) */
+t('register errors are escaped at the sink', (regPainters.match(/esc\(state\.err\)/g) || []).length === 3 && !/(\+\s*|\$\{)\s*(regState|state|REG)\.err\b/.test(regPainters), 'sink');
+t('register failure words through failWords', has('app/register-steps.js', 'failWords(failure, tx('), 'words');
 t('a picked line says whether it had a price', has('app/pick.js', 'priced: raw != null'), 'priced');
 t('privacy sheet words through bodyWords', (src('app/shop-privacy.js').match(/bodyWords\(/g) || []).length >= 2, 'bodyWords');
 

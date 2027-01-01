@@ -537,6 +537,21 @@
       el.setAttribute('data-tone', 'error');
     };
   }
+  /** a refusal about one box stands at that box, in red, with the cursor in it (ui.field.error, as a missing field does) */
+  function refuseAt(inputId, words) {
+    root.ui.field.error($(inputId), words);
+    $(inputId).focus();
+  }
+  /** the server's refusal at the box it is about; one that names no box stays in the sheet's own line */
+  var BOX_OF = { ACTOR_KEY_TAKEN: 'emp_k', EMAIL_TAKEN: 'emp_e', BAD_PHONE: 'emp_p' };
+  function failAtBox(outId) {
+    var inLine = failInto(outId);
+    return function (words, err) {
+      var boxId = err && BOX_OF[err.code];
+      if (boxId && $(boxId)) refuseAt(boxId, err.message || words);
+      else inLine(words, err);
+    };
+  }
   /** what the sheet says after a code was made: the dev code (local only), else the api's delivery_note */
   function codeSentence(reply) {
     var lasts = lastsWords(reply);
@@ -770,14 +785,8 @@
       var name = $('emp_n').value.trim(),
         key = $('emp_k').value.trim().toLowerCase(),
         c = E.choices[+$('emp_l').value] || {};
-      if (name.length < 2) {
-        $('emp_out').textContent = T('Type their name.');
-        return;
-      }
-      if (!/^[a-z0-9]{4,12}$/.test(key)) {
-        $('emp_out').textContent = T('Sign-in name: 4 to 12 letters or numbers.');
-        return;
-      }
+      if (name.length < 2) return refuseAt('emp_n', T('Type their name.'));
+      if (!/^[a-z0-9]{4,12}$/.test(key)) return refuseAt('emp_k', T('Sign-in name: 4 to 12 letters or numbers.'));
       var body = {
         display_name: name,
         actor_key: key,
@@ -797,7 +806,7 @@
           key: 'emp-add',
           failed: T("Couldn't add them"),
           out: 'emp_out',
-          onFail: failInto('emp_out'),
+          onFail: failAtBox('emp_out'),
           outcome: function (r) {
             added(r);
           }
