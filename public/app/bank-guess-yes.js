@@ -112,5 +112,7 @@ function bghYesGroups(groups, after) {
 }
 /** FIN-154: every line's ONE standing on this page (bkbStandingByKey), and the lines it says are not to answer: sent to the owner, or before the books start. Never a second reading of either */
 const bghStanding = () => (typeof bkbStandingByKey === 'function' ? bkbStandingByKey() : {});
-const bghNotToAnswer = (standing = bghStanding()) => (item) => standing[item.key] === 'waiting' || standing[item.key] === 'opening';
+/** FIN-231: a line's standing by the line itself: the server's waiting list is asked by the line's own ref, whether or not the page's rows are read yet (the owner's first paint listed held lines) */
+const bghStandingOf = (standing, item) => (typeof CBBankWaiting !== 'undefined' && CBBankWaiting.holdsRef(item.ref) ? 'waiting' : standing[item.key]);
+const bghNotToAnswer = (standing = bghStanding()) => (item) => ['waiting', 'opening'].includes(bghStandingOf(standing, item));
 if (typeof module !== 'undefined') module.exports = { bghRunYes, bghYesOf, bghOwnRule };
