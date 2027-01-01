@@ -51,6 +51,9 @@ const answer = (S) => (r) => {
     (r.request().postDataJSON().conditions || []).forEach((change) => { S.sent.push(change); act(S, change); });
     return J(r, 200, {});
   }
+  /* step M only: Batch upload and Bank settings are on, and the answers may be slow */
+  const parts = S.menu && { '/api/books/bank/batches': { on: true, running: 0, batches: [] }, '/api/books/may': { may: { 'POST /bank-accounts': { ok: true } } } }[p];
+  if (parts) return void setTimeout(() => J(r, 200, parts), S.slow ? 6000 : 0);
   if (write || !READS[p]) return J(r, 200, {});
   return J(r, 200, READS[p](S));
 };
@@ -237,7 +240,9 @@ const walk = async (w) => {
     await saveIt();
     const made = saves()[0] || {}, marks = await page.locator('[data-testid="bkrcp-new"]').count();
     await shot('one-saved-1138');
-    return { ok: S.posts === 1 && saves().length === 1 && made.id === S.written[0].id && namesOf(made).join() === 'WESTGATE FUEL,EASTVALE FUEL,MILLBRIDGE FUEL,SUNSET FUEL' && made.post_limit_minor === 20000 && marks <= 1, saw: JSON.stringify({ sent: S.sent, marks }) };
+    const toasts = tidy(await page.evaluate(() => (window.CBSAID || []).join(' | '))), figures = tidy(await page.locator('#bk_body').innerText()).slice(0, 120);
+    if (!/Rule saved\. SUNSET FUEL is kept with your rule for .*Motor vehicle expenses\./.test(toasts) || !/4 All/.test(figures)) return { ok: false, saw: JSON.stringify({ toasts, figures }) };
+    return { ok: S.posts === 1 &&saves().length === 1 && made.id === S.written[0].id && namesOf(made).join() === 'WESTGATE FUEL,EASTVALE FUEL,MILLBRIDGE FUEL,SUNSET FUEL' && made.post_limit_minor === 20000 && marks <= 1, saw: JSON.stringify({ sent: S.sent, marks }) };
   });
   await w.step('N3', 'change one of three: the others are said to stay, and it leaves the shared rule in one request', async () => {
     await reset(trio);
@@ -292,6 +297,74 @@ const walk = async (w) => {
     await shot('list-copy-390');
     await page.setViewportSize({ width: 1138, height: 800 });
     return { ok: list === 0 && open === 0 && mark.right <= 12 && mark.top <= 8, saw: JSON.stringify({ list, open, mark }) };
+  });
+  /* the "Try trouble" button stood over a rule's Save (1 Jan 2027): what is at the middle of Save is Save */
+  const atSave = () => page.evaluate(() => {
+    const save = document.querySelector('#acc_sheet[open] [data-testid="bkw-save"]');
+    save.scrollIntoView({ block: 'nearest' });
+    const box = save.getBoundingClientRect(), there = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2), button = document.querySelector('[data-testid="try-trouble"]');
+    return { save: there === save || save.contains(there), there: there && (there.dataset.testid || there.nodeName), button: !!button, inside: !!button && !!button.closest('dialog') };
+  });
+  await w.step('U1', 'a tall rule popup, wide and phone: nothing stands over Save, and the typed words stay through More, Try and the rule posting or suggesting', async () => {
+    await reset(trio);
+    await copy('WESTGATE FUEL');
+    await rename('SUNSET FUEL');
+    await page.fill(COPY + ' [data-testid="bkw-limit"]', '150.00');
+    await page.click(COPY + ' [data-testid="bkw-more"]');
+    await page.click(COPY + ' [data-testid="bkw-try-open"]');
+    await page.waitForTimeout(2200);
+    const wide = await atSave();
+    await shot('one-try-1138');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(600);
+    const phone = await atSave();
+    await shot('one-try-390');
+    await page.setViewportSize({ width: 1138, height: 800 });
+    S.posts = 0;
+    await page.click(COPY + ' [data-testid="bkw-save"]');
+    await page.waitForTimeout(4200);
+    const made = saves()[saves().length - 1] || {};
+    return { ok: wide.save && phone.save && wide.button && !wide.inside && !phone.inside && namesOf(made).includes('SUNSET FUEL') && made.post_limit_minor === 15000, saw: JSON.stringify({ wide, phone, sent: S.sent }) };
+  });
+  await w.step('U2', 'a payment\'s own confirm window still shows Try trouble, bottom left, over no press of the window, and it opens', async () => {
+    for (const [width, height] of [[1138, 800], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await reset();
+      await page.evaluate(() => {
+        const own = document.createElement('dialog');
+        own.id = 'walk_pay';
+        own.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;margin:0';
+        own.innerHTML = '<div style="position:absolute;right:14px;bottom:56px"><button data-testid="bank-group-yes">Yes, post them</button></div>';
+        document.body.appendChild(own);
+        own.showModal();
+      });
+      await page.waitForTimeout(2600);
+      const seen = await page.evaluate(() => {
+        const button = document.querySelector('[data-testid="try-trouble"]'), yes = document.querySelector('[data-testid="bank-group-yes"]');
+        const a = button.getBoundingClientRect(), b = yes.getBoundingClientRect();
+        return { inside: !!button.closest('#walk_pay'), left: Math.round(a.left), over: a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom };
+      });
+      await page.click('[data-testid="try-trouble"]');
+      await page.waitForTimeout(500);
+      seen.opens = await page.locator('[data-testid="trouble-start"]').count();
+      if (!seen.inside || seen.left > 20 || seen.over || !seen.opens) return { ok: false, saw: JSON.stringify(Object.assign({ width }, seen)) };
+    }
+    await page.setViewportSize({ width: 1138, height: 800 });
+    return { ok: true, saw: 'inside the payment window, bottom left, and it opens' };
+  });
+  await w.step('M', 'a refresh draws the Bank menu with its five entries at once, while the server has not answered yet', async () => {
+    await page.setViewportSize({ width: 1138, height: 800 });
+    S.menu = true;
+    await rulesPage();
+    await page.waitForTimeout(3500);
+    S.slow = true;
+    await page.reload();
+    await page.waitForSelector('#nav .nav-btn', { timeout: 20000 });
+    await page.waitForTimeout(700);
+    const shown = await page.evaluate(() => ['bank', 'banktransfers', 'bankrules', 'bankbatch', 'banksettings'].filter((id) => document.querySelector('#nav [data-view="' + id + '"]')));
+    await page.screenshot({ path: 'e2e/shots/menu-refresh-1138.png' });
+    S.menu = S.slow = false;
+    return { ok: shown.length === 5, saw: JSON.stringify(shown) };
   });
   if (w.errs.length) w.note('T99', 'page errors seen during the walk', w.errs.slice(0, 3).join(' | '));
 };

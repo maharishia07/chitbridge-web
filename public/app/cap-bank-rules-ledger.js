@@ -85,6 +85,9 @@ function bkrlGroups(rows) {
     posted: Array.from(new Set(group.rows.map((row) => row.rule))).reduce((sum, rule) => sum + (rule.posted || 0), 0) /* sum-ok: the server's counts of entries */
   })).sort((a, b) => a.ledger.localeCompare(b.ledger, undefined, { numeric: true })); /* a ledger's words start with its number: ledger order */
 }
+/** what the four figures count By ledger: the lines a person sees, "post" by the same test as a group's own heading */
+const BKRL_FIGS = { all: () => true, ask: (row) => row.rule.on && !bkrlPosts(row), auto: (row) => bkrlPosts(row), off: (row) => !row.rule.on };
+const bkrlCount = (key) => bkrlAll().filter(BKRL_FIGS[key]).length; /* sum-ok: a count of lines */
 /** the most a posting row posts by itself: the lowest of the rule's limit, its box's own "posts up to" and its box's amount condition (minor units); null when the row does not post */
 function bkrlMost(row) {
   if (!bkrlPosts(row)) return null;
@@ -141,10 +144,10 @@ function bkrlMark(rows) {
 function bkrlHtml() {
   const rows = bkrlAll();
   bkrlMark(rows);
-  const wanted = (RULES_UI.find || '').toLowerCase(), mine = BKP_FIGS[RULES_UI.tab];
+  const wanted = (RULES_UI.find || '').toLowerCase(), mine = BKRL_FIGS[RULES_UI.tab];
   BKRL.rows = [];
   const body = bkrlGroups(rows).map((group) => {
-    const shown = group.rows.filter((row) => mine(row.rule) && (!wanted || (row.name + ' ' + group.ledger).toLowerCase().includes(wanted)));
+    const shown = group.rows.filter((row) => mine(row) && (!wanted || (row.name + ' ' + group.ledger).toLowerCase().includes(wanted)));
     return shown.length ? bkrlHeadHTML(group) + shown.map((row) => bkrlRowHTML(row, BKRL.rows.push(row) - 1)).join('') : '';
   }).join('');
   if (!body) return '<p class="pe-note" style="padding:16px" data-testid="bkp-none">' + esc(rows.length ? tx('Nothing here.') : tx('No rule yet.')) + '</p>';

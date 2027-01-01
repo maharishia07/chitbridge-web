@@ -14,6 +14,9 @@
 'use strict';
 const BKRCP = { form: null, from: '', mode: '', line: null, key: '', was: [] };
 const BKRCP_OWN = ['account', 'day_from', 'day_to']; /* said once for the whole rule, whichever box speaks */
+/* a line's popup as drawn: one name and no second, half the page wide; "above that" is said once, by its row; nothing about bank lines before Try is pressed */
+const BKRCP_STYLE = '<style>.bkw[data-one] [data-testid^="bkw-word-add"]{display:none}@media (min-width:701px){#acc_sheet:has(.bkw[data-one]){width:min(860px,98vw)}}' +
+  '.bkw[data-one]:has(#bkw_above:not([hidden])) #bkw_upline{display:none}.bkw[data-one]:not(:has(#bkw_try[data-open])) #bkw_count>p.pe-note{display:none}</style>';
 const bkrcpSets = (when) => [when].concat(when.any_of || []);
 const bkrcpMonth = (when) => bkrcpSets(when).some((set) => set.month_total_to_minor != null);
 const bkrcpLines = (rule) => bkrlRows(rule, () => '');
@@ -100,8 +103,8 @@ function bkrcpOpen(mode, id, row) {
   WRITTEN.line = { in: rule.side === 'in', stmt: {} };
   const save = bkrBtn('bkw-save', mode === 'copy' ? tx('Save new rule') : tx('Save the rule'), () => bkwSave(), { code: 'BKS029-B01', verb: 'SAVE', effect: 'commit', confirmedBy: 'page', surface: 'dialog', tone: 'primary' });
   const out = mode === 'change' ? '<span class="bkp-away" style="margin-inline-end:auto">' + bkrBtn('bkrcp-out', tx('Delete'), () => bkrcpAskOut(), { surface: 'dialog' }) + '</span>' : '';
-  bkpPopup(id, { title: head.title, name: head.name, body: '<style>.bkw[data-one] [data-testid^="bkw-word-add"]{display:none}</style><div class="bkw" data-one data-testid="bkrcp">' + bkwFieldsHtml(WRITTEN.line, draft) + '</div>' },
-    '<p class="pe-note" id="bkrcp_same" data-testid="bkrcp-same" role="status" style="flex:1 1 100%;margin:0"></p>' + out, save);
+  bkpPopup(id, { title: head.title, name: head.name, body: BKRCP_STYLE + '<div class="bkw" data-one data-testid="bkrcp">' + bkwFieldsHtml(WRITTEN.line, draft) + '</div>' },
+    '<p class="pe-note" id="bkrcp_same" data-testid="bkrcp-same" role="status" style="flex:1 1 15em;align-self:center;margin:0"></p>' + out, save);
   BKW_JOIN.declined = true; /* one name to a rule: never offered as one more name of another */
   bkwShown();
   bkrcpStart(document.getElementById('acc_sheet'));
@@ -177,9 +180,11 @@ async function bkrcpSave(told) {
   if (names.length > 1) return bkwSay(tx('One rule holds one name. Copy it for another.'), 'bkw_value1');
   const from = BKRCP.from, form = BKRCP.form;
   if (BKRCP.mode === 'copy' && !bkrcpTarget(said)) {
+    const posting = bkwPostAsked().posting;
     BKRCP.form = null; /* the form's own save now: its refusals, its posting switch */
     const done = await bkwSave(told);
     if (!done) { BKRCP.form = form; return done; }
+    bkrcpSay(posting ? tx('Rule saved.') : tx('Rule saved. It suggests; you accept.'));
     await bkrcpUnder(WRITTEN.id, from);
   } else if (!(await bkrcpSend(said, told))) return false;
   bkrcpArrived(WRITTEN.id, names.join(''));
@@ -211,9 +216,11 @@ async function bkrcpSend(said, told) {
   WRITTEN.id = send.id;
   RULES_UI.was = null; /* kept: nothing typed is left behind to ask about */
   bkpShut();
-  toast(send.kept ? txf('Rule saved. {name} is kept with your rule for {ledger}.', { name, ledger: bkwAnswerWords(send.kept) }) : post.posting ? tx('Rule saved.') : tx('Rule saved. It suggests; you accept.'));
+  bkrcpSay(send.kept ? txf('Rule saved. {name} is kept with your rule for {ledger}.', { name, ledger: bkwAnswerWords(send.kept) }) : post.posting ? tx('Rule saved.') : tx('Rule saved. It suggests; you accept.'));
   return true;
 }
+/** said after the press is done with: the press's own "Done" would stand over the sentence */
+const bkrcpSay = (words) => setTimeout(() => toast(words), 0);
 /** a copy that is its own rule takes the place right under the one it came from */
 async function bkrcpUnder(id, from) {
   const own = bkpOwn().map((one) => one.id), at = own.indexOf(id), after = own.indexOf(from);
