@@ -118,7 +118,7 @@ const walk = async (w) => {
     await rename('EASTVALE FUEL');
     const waits = await page.locator(COPY + ' [data-testid="bkw-save"]').isDisabled();
     await save();
-    await page.evaluate((w) => { window.CBSAID.push('save waited: ' + w); }, waits);
+    await page.evaluate((w) => { const s = document.getElementById('acc_sheet'), b = s.querySelector('[data-testid="bkw-save"]'), box = s.querySelector('[data-testid="bkw-value1"]'); window.CBSAID.push('save waited: ' + w + ' value=' + (box && box.value) + ' chips=' + Array.from(s.querySelectorAll('[data-testid="bkw-chip1"]')).map((c) => c.textContent) + ' on=' + bkrcpOn() + ' moved=' + bkpMoved() + ' disabled=' + b.disabled + ' there=' + (document.getElementById('bkw_there') || {}).innerText); }, waits);
     const made = saves()[0] || {}, open = await page.locator(COPY).count(), line = await page.locator(ROW).filter({ hasText: 'EASTVALE FUEL' }).count(), marked = await page.locator('[data-testid="bkrcp-new"]').count();
     return { ok: S.sent.length === 1 && saves().length === 1 && made.id === S.written[0].id && [].concat(made.when.text[0].values).join() === 'WESTGATE FUEL,EASTVALE FUEL' && made.when.amount_to === 100000 && made.post_limit_minor === 20000 && open === 0 && line === 1 && marked <= 1, saw: JSON.stringify({ sent: S.sent, open, line, marked, said: await page.evaluate(() => (window.CBSAID || []).join(' | ')), popup: open ? tidy(await page.locator(COPY).innerText()).slice(0, 200) : '' }) };
   });
