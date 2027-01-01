@@ -460,6 +460,10 @@ function bkWhy(e, fallback) {
   if (!m) return fallback || tx('Could not be read');
   return typeof friendlyErr === 'function' ? friendlyErr(e) : m;
 }
+/** the one sentence for a check that could not be had (the entry sheet and the invoice / bill form) */
+function bkUncheckedWords() {
+  return tx('Could not check this entry');
+}
 function bkErr(e) {
   return esc(bkWhy(e, tx('Could not be read')));
 }
