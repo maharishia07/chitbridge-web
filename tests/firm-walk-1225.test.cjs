@@ -45,7 +45,9 @@ box2.root.taxNumberShown = require('./support-tax-number.cjs')(box2.root.shopReg
 const shown = (n) => vm.runInNewContext(reg.slice(reg.indexOf('  /** the number as every screen shows it'), reg.indexOf('  /** the tax number with')) + 'grouped("AU", "' + n + '");', box2);
 assert.strictEqual(shown('53004931591'), '53 004 931 591');
 assert.strictEqual(shown('123'), '123');
-assert.ok(reg.includes('.bv-band .bv-slot:empty{display:none}') && /\.ba-reg\{[^}]*white-space:nowrap/.test(reg) && !/\.ba-reg\{[^}]*white-space:normal/.test(reg));
+/* LW25-23 (25 Dec): one line, never two. The owner's yes of 1 Jan 2027: the tax number line may wrap on phones only, so white-space:normal stands inside @media(max-width:700px) and nowhere else */
+const wide = reg.replace(/@media\(max-width:700px\)\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+assert.ok(reg.includes('.bv-band .bv-slot:empty{display:none}') && /\.ba-reg\{[^}]*white-space:nowrap/.test(wide) && !/\.ba-reg[\w.:-]*\{[^}]*white-space:normal/.test(wide));
 /* LW25-26: under 1280 the period line of a statement has a line of its own in the firm's seat */
 assert.ok(/@media \(min-width:701px\) and \(max-width:1279px\)\{[^}]*\.supacts\{flex-wrap:wrap\}/.test(read('app/accounts-seat.css')));
 console.log('firm-walk-1225: ok');
