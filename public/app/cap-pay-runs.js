@@ -27,7 +27,7 @@
   }
   function day(iso) {
     if (!iso) return '\u2014';
-    return root.CBUiField && typeof root.CBUiField.dateWords === 'function' ? root.CBUiField.dateWords(iso) : iso;
+    return root.CBPayRun.dayWords(iso);
   }
   function period(run) {
     return run.period_from ? day(run.period_from) + ' \u2013 ' + day(run.period_to) : '\u2014';

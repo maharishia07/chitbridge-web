@@ -38,9 +38,9 @@
     if (!cur || !root.CBMoney || typeof minor !== 'number') return '\u2014';
     return root.fmtMoney(root.CBMoney.toMajor(minor, cur), cur);
   }
-  /** a day in the shop's words (the one day helper of the field part) */
+  /** the one way the payroll pages write a day: 1 Jul 2026, in the shop's words */
   function dayWords(iso) {
-    return root.CBUiField && typeof root.CBUiField.dateWords === 'function' ? root.CBUiField.dateWords(iso) : iso;
+    return root.CBShopTime && root.CBShopTime.day ? root.CBShopTime.day(iso, { day: 'numeric', month: 'short', year: 'numeric' }) : iso;
   }
   /** the people this sheet lists: the ones switched on, in the order the list has them, at most what one request takes */
   function people() {
@@ -294,5 +294,5 @@
     }, function () { /* no policy answer: no button; the pay screens stay as they were */ });
   }
 
-  root.CBPayRun = { bar: bar, open: open, lineHtml: lineHtml, totalsHtml: totalsHtml, postedWords: postedWords, figureOf: figureOf };
+  root.CBPayRun = { bar: bar, open: open, lineHtml: lineHtml, totalsHtml: totalsHtml, postedWords: postedWords, figureOf: figureOf, dayWords: dayWords };
 })(typeof window !== 'undefined' ? window : globalThis);

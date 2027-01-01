@@ -198,7 +198,7 @@
   }
 
   /* ── an action drawn the one way: shown always; greyed with the server's sentence when it may not ── */
-  function actRow(id, icon, label, may, extra, stampCode) {
+  function actRow(id, icon, label, may, extra, stampCode, primary) {
     var ok = !may || may.ok !== false;
     return (
       '<div class="emp-act' +
@@ -206,7 +206,7 @@
       '">' +
       '<button data-cbsid="' +
       stampCode +
-      '" type="button" class="act quiet" id="' +
+      '" type="button" class="' + (primary ? 'act' : 'act quiet') + '" id="' +
       id +
       '" data-testid="' +
       id +
@@ -376,8 +376,8 @@
       Copy.peopleCount(E.counts.on || 0) +
       (E.counts.off ? ' · <b>' + E.counts.off + '</b> ' + esc(T('off')) : '') +
       '</span>' +
-      '<span class="emp-add">' +
-      actRow('emp_add', '＋', T('Add a person'), add, '', 'EMP001-B02') +
+      '<span class="emp-add emp-main">' +
+      actRow('emp_add', '＋', T('Add a person'), add, '', 'EMP001-B02', true) +
       '</span>' +
       /* CX6 (E1): payroll is SAID, not silent — the server's one line, shown while the shop's country pack lists payroll as out of scope */
       (E.payroll && E.payroll.said ? '<div class="sub" data-testid="emp-payroll" style="flex-basis:100%">' + esc(E.payroll.said) + '</div>' : '');

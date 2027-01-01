@@ -123,24 +123,29 @@
     if (!bank) return spoken('No bank account kept');
     return safe(root.bankCodeWord(country())[0]) + ' ' + safe(bank.routing_masked) + ' · ' + safe(spoken('Account')) + ' ' + safe(bank.account_masked);
   }
+  /** one kept fact: its name on the left, its value on the right */
+  function fact(testid, label, shown) {
+    return '<div data-testid="' + testid + '"><span class="sub">' + safe(spoken(label)) + '</span><span>' + shown + '</span></div>';
+  }
+  function dayOf(iso) {
+    return safe(root.CBPayRun && root.CBPayRun.dayWords ? root.CBPayRun.dayWords(iso) : iso);
+  }
   function factLines(kept) {
     var words = root.CBPayWords.payrollWords(country());
     return Object.keys(kept.pack || {}).filter(function (key) { return words[key]; }).map(function (key) {
       var value = kept.pack[key];
       var shown = value === true ? spoken('Yes') : value === false ? spoken('No') : safe(value);
-      return '<li data-testid="pay-fact-' + safe(key) + '"><span>' + safe(spoken(words[key])) + '</span> · ' + shown + '</li>';
+      return fact('pay-fact-' + safe(key), words[key], shown);
     }).join(EMPTY);
+  }
+  function keptHtml(kept) {
+    var when = safe(spoken(FREQ_WORD[kept.frequency])) + ', ' + safe(spoken('from')) + ' ' + dayOf(kept.start_date) + (kept.end_date ? ' ' + safe(spoken('to')) + ' ' + dayOf(kept.end_date) : EMPTY);
+    return '<div class="pay-facts" data-testid="pay-view">' + fact('pay-rate', BASIS_WORD[kept.pay_basis], safe(rateWords(kept.rate_minor, kept.pay_basis, rateCurrency(kept)))) + fact('pay-when', 'Paid', when) +
+      fact('pay-bank', 'Bank', bankLine(kept.bank)) + (kept.fund_name ? fact('pay-fund', 'Fund', safe(kept.fund_name) + (kept.fund_ref ? ', ' + safe(kept.fund_ref) : EMPTY)) : EMPTY) + factLines(kept) + '</div>';
   }
   function payView() {
     var kept = form.pay;
-    var body = !kept
-      ? '<p class="sub" data-testid="pay-none">' + safe(spoken('No pay details kept for this person yet.')) + '</p>'
-      : '<ul class="sx-count" data-testid="pay-view">' +
-        '<li data-testid="pay-rate">' + safe(spoken(BASIS_WORD[kept.pay_basis])) + ' · ' + safe(rateWords(kept.rate_minor, kept.pay_basis, rateCurrency(kept))) + '</li>' +
-        '<li data-testid="pay-when">' + safe(spoken(FREQ_WORD[kept.frequency])) + ' · ' + safe(spoken('from')) + ' ' + safe(kept.start_date) + (kept.end_date ? ' ' + safe(spoken('to')) + ' ' + safe(kept.end_date) : EMPTY) + '</li>' +
-        '<li data-testid="pay-bank">' + bankLine(kept.bank) + '</li>' +
-        (kept.fund_name ? '<li data-testid="pay-fund">' + safe(kept.fund_name) + (kept.fund_ref ? ' · ' + safe(kept.fund_ref) : EMPTY) + '</li>' : EMPTY) +
-        factLines(kept) + '</ul>';
+    var body = !kept ? '<p class="sub" data-testid="pay-none">' + safe(spoken('No pay details kept for this person yet.')) + '</p>' : keptHtml(kept);
     host().sheet(titleHtml(form.person) + body + '<div id="pay_out" class="emp-out" role="status" data-testid="pay-out"></div><p>' +
       '<button data-cbsid="EMP001-B19" type="button" class="act" id="pay_change" data-testid="pay-change">' + safe(spoken(kept ? 'Change' : 'Add pay details')) + '</button> ' +
       '<button data-cbsid="EMP001-B18" type="button" class="act quiet" id="pay_back" data-testid="pay-back">' + safe(spoken('Back')) + '</button></p>');
@@ -283,12 +288,12 @@
   function itemRow(item) {
     var key = safe(item.item_key), inUse = spoken('In use'), nameWord = spoken('Name'), saveWord = spoken('Save');
     var on = '<input data-cbsid="EMP001-I17" type="checkbox" id="pi_on_' + key + '"' + (item.enabled ? CHECKED : EMPTY) + '>';
-    var name = '<input data-cbsid="EMP001-I18" class="inp" id="pi_name_' + key + '" value="' + safe(item.label) + '" style="max-width:200px" aria-label="' + safe(nameWord) + '">';
+    var name = '<input data-cbsid="EMP001-I18" class="inp" id="pi_name_' + key + '" value="' + safe(item.label) + '" aria-label="' + safe(nameWord) + '">';
     var save = '<button data-cbsid="EMP001-B22" type="button" class="act quiet" id="pi_save_' + key + '" data-testid="pay-item-save-' + key + '">' + safe(saveWord) + '</button>';
-    return '<li class="emp-act" data-testid="pay-item-' + key + '"><label class="sub">' + on + ' ' + safe(inUse) + '</label> ' + name + ' <span class="sub">' + safe(spoken(ROLE_WORD[item.ledger_role] || EMPTY)) + '</span> ' + save + '</li>';
+    return '<li class="pay-item" data-testid="pay-item-' + key + '"><label class="sub">' + on + ' ' + safe(inUse) + '</label>' + name + '<span class="sub">' + safe(spoken(ROLE_WORD[item.ledger_role] || EMPTY)) + '</span>' + save + '</li>';
   }
   function openItems(items) {
-    host().sheet('<h2>' + safe(spoken('Pay items')) + '</h2><p class="sub">' + safe(spoken('The kinds of pay your shop uses. Switch one off or rename it.')) + '</p><ul class="sx-count" style="list-style:none;padding:0" data-testid="pay-items">' + items.map(itemRow).join(EMPTY) + '</ul><div id="pi_out" class="emp-out" role="status" data-testid="pay-items-out"></div>');
+    host().sheet('<h2>' + safe(spoken('Pay items')) + '</h2><p class="sub">' + safe(spoken('The kinds of pay your shop uses. Switch one off or rename it.')) + '</p><ul class="pay-items" data-testid="pay-items">' + items.map(itemRow).join(EMPTY) + '</ul><div id="pi_out" class="emp-out" role="status" data-testid="pay-items-out"></div>');
     items.forEach(function (item) {
       el('pi_save_' + item.item_key).onclick = function () { saveItem(item, el('pi_save_' + item.item_key)); };
     });

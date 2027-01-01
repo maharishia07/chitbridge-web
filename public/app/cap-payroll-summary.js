@@ -32,7 +32,7 @@
 
   /* ── what came back: painted as sent, one table (CBList.nextTable): a row per person, a Total row per currency ── */
   function dayWords(iso) {
-    return root.CBUiField && typeof root.CBUiField.dateWords === 'function' ? root.CBUiField.dateWords(iso) : iso; /* the same words as the date box above it */
+    return root.CBPayRun.dayWords ? root.CBPayRun.dayWords(iso) : iso;
   }
   var HEADS = ['Person', 'Gross', 'Tax withheld', 'Super', 'Take home'];
   function cell(tag, html, right, label) {
