@@ -69,7 +69,8 @@
   }
   function tilesHTML() {
     var who = onSuppliers() ? ['{n} supplier', '{n} suppliers'] : ['{n} customer', '{n} customers'];
-    return root.CBTileList.tilesHTML(tileList().map(function (tile) {
+    var tiles = tileList(); if (!tiles.some(function (tile) { return tile.count || Number(tile.minor); })) return ''; /* nothing owed: the list says so once, no row of empty tiles */
+    return root.CBTileList.tilesHTML(tiles.map(function (tile) {
       return { key: tile.key, label: tx(tile.words), amount: Number(tile.minor) ? bkMoney(tile.minor, state.data.currency) : '–', count: tile.count ? txn(who[0], who[1], tile.count, { n: tile.count }) : Number(tile.minor) ? '' : tx('nothing') };
     }), state.tile);
   }

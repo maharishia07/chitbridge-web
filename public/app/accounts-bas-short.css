@@ -10,3 +10,6 @@
   /* any number of warning lines scroll in their own block, so the button under them never leaves the window */
   #bk_body #pr_host>#bk_attn_bas{max-height:56px;overflow:auto}#bk_body #pr_host>[data-testid="pr-card"]{max-height:220px;overflow:auto}
 }
+/* BAS: a few boxes need no search or count; on a phone the "all in place" word is a line, not one more bar */
+#bk_body .pe-few :is(.cbl-search,.cbl-count){display:none!important}
+@media (max-width:620px){#bk_body #bk_attn_bas .attn-strip:has(.attn-ok){border:0;background:none;padding:0 4px;margin:0}}

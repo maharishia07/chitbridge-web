@@ -21,6 +21,7 @@ function peYearFix(x) {
 function peYearWhy(text) {
   const words = String(text == null ? '' : text)
     .replace(/\s*\[\d{4}-[A-Za-z0-9]+\]/g, '')
+    .replace(/(-?\d+) minor units (debit|credit)/g, (_, minor, side) => bkMoney(Math.abs(Number(minor))) + ' ' + side) /* the engine's sentence counts in minor units */
     .replace(/\b\d{4}-\d{2}-\d{2}\b/g, (iso) => bkDate(iso));
   const at = words.indexOf('still open:');
   if (at < 0) return words;

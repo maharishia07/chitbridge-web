@@ -13,7 +13,10 @@ const id = (testid) => '[data-testid="' + testid + '"]';
 const OCT = 'Date,Description,Debit,Credit,Balance\n01/10/2026,CAR WASH,15.00,,-15.00\n08/10/2026,CAR WASH,15.00,,-30.00\n12/10/2026,PUMP HOUSE,44.00,,-74.00\n15/10/2026,CAR WASH,15.00,,-89.00\n19/10/2026,PUMP HOUSE,44.00,,-133.00';
 const OVER = 'Date,Description,Debit,Credit,Balance\n19/10/2026,PUMP HOUSE,44.00,,-133.00\n26/10/2026,MILK BAR,20.00,,-153.00';
 const NOV = 'Date,Description,Debit,Credit,Balance\n02/11/2026,MILK BAR,20.00,,-173.00\n09/11/2026,TYRE SHOP,30.00,,-203.00\n16/11/2026,TYRE SHOP,30.00,,-233.00';
-const PAGES = ['todo', 'bank', 'bankrules', 'banktransfers', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'receivables', 'payables', 'dues', 'bills', 'cheques', 'gstclose', 'yearclose', 'overview', 'lock']; /* 'overview' is the address of How we are doing, 'lock' of Month lock */
+const PAGES = ['todo', 'bank', 'bankbatch', 'banksettings', 'bankrules', 'banktransfers', 'daybook', 'ledgers', 'tb', 'pl', 'bs', 'receivables', 'payables', 'dues', 'bills', 'cheques', 'gstclose', 'yearclose', 'overview', 'risk', 'lock', 'closingstock', 'assets', 'accruals', 'opening', 'accounts', 'movein', 'compare']; /* 'overview' is the address of How we are doing, 'lock' of Month lock, 'accounts' of Shop ledgers, 'compare' of Parallel run */
+const THEME = process.env.LOOK_THEME || ''; /* 'dark' from the server's walk.env: the same pages in the dark theme, the file names say so */
+const ASKED = String(process.env.LOOK_PAGES || '').split(',').filter(Boolean);
+const RULED = 'Date,Description,Debit,Credit,Balance\n24/11/2026,PHONE PLAN,45.00,,-278.00\n25/11/2026,POWER SUPPLY,88.00,,-366.00\n26/11/2026,GARDEN SHED,310.00,,-676.00';
 const SIZES = [[1366, 768], [1138, 700], [390, 844]].filter(([width]) => String(process.env.LOOK_WIDTHS || '1366,1138,390').split(',').includes(String(width))); /* one run stays inside the runner's limit: the server's walk.env names the widths */
 
 async function need(what, answer) {
@@ -46,6 +49,22 @@ async function makeShop() {
   }
   const made = last && (last.entry_id || (last.entry && last.entry.entry_id));
   if (made) console.log('SETUP reversal -> ' + (await L.call('POST', '/api/books/entries/' + made + '/reverse', token, { reason: 'Banked twice', client_ref: 'look-rev-1' })).status);
+  for (const words of ['phone plan', 'power supply']) { /* two rules that post by themselves: the Day book and Bank rules are judged with entries a rule wrote */
+    const rule = require('crypto').randomUUID();
+    await need('rule ' + words, await L.call('POST', '/api/books/bank/rules', token, { conditions: [{ act: 'save', id: rule, side: 'out', when: { match: 'all', text: [{ field: 'description', op: 'has', value: words }] }, answer: { type: 'expense', class: 'bank_charges', tax_kind: 'gst_free', paid_from: 'bank' }, pack: 'AU@1.0.0' }] }));
+    await need('rule posts ' + words, await L.call('POST', '/api/books/bank/rules', token, { conditions: [{ act: 'post_on', id: rule, limit_minor: 10000 }] }));
+  }
+  return token;
+}
+/** an accountant's firm the shop has let in: what "Client work" lists */
+async function makeFirm(shop) {
+  const handle = 'lookfirm' + require('crypto').randomBytes(4).toString('hex');
+  await need('firm register', await L.call('POST', '/api/entities/register', null, { email: handle + '@test.chitbridge', user_id: handle, display_name: 'Harbour Accounting (demo)', context: { country: 'AU', currency_code: 'AUD', timezone: TZ } }));
+  const token = await L.signInFresh(handle + '@test.chitbridge');
+  const claims = (one) => JSON.parse(Buffer.from(one.split('.')[1], 'base64url').toString());
+  const asked = await need('connect', await L.call('POST', '/api/network/connections', token, { childBridgeId: claims(shop).bridge_id, type: 'agency' }));
+  await need('approve', await L.call('POST', '/api/network/connections/' + (asked.id || (asked.edge && asked.edge.id)) + '/approve', shop, {}));
+  await need('grant', await L.call('POST', '/api/books-grants', shop, { grantee: claims(token).identity_id, preset: 'adviser', posting: 'adviser_posts', purpose: 'accountant of the books', expires_at: '2027-03-31', consent: true }));
   return token;
 }
 async function add(page, body, name) {
@@ -99,17 +118,21 @@ async function menus(page, width, view) {
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const token = await makeShop(), { base } = await L.serve(), browser = await chromium.launch();
-  let failed = 0;
+  let failed = 0, firm = null;
+  try { firm = await makeFirm(token); } catch (failure) { console.log('SETUP firm not made: ' + failure.message.slice(0, 200)); }
   const first = await L.open(browser, base, token, { width: 1366, height: 768 }, 'Harbour Look Shop (demo)', '/accounts.html#bank', id('bank-flow-home') + ', ' + id('bank-add-file'));
-  for (const [body, name] of [[OCT, 'oct.csv'], [OVER, 'oct-again.csv'], [NOV, 'nov.csv']]) {
+  for (const [body, name] of [[OCT, 'oct.csv'], [OVER, 'oct-again.csv'], [NOV, 'nov.csv'], [RULED, 'ruled.csv']]) {
     try { await add(first.page, body, name); } catch (failure) { console.log('SETUP statement ' + name + ' not kept: ' + failure.message.split('\n')[0].slice(0, 160)); }
   }
   await first.ctx.close();
+  const dark = THEME === 'dark' ? '-dark' : '';
   for (const [width, height] of SIZES) {
     const { ctx, page } = await L.open(browser, base, token, { width, height }, 'Harbour Look Shop (demo)', '/accounts.html#todo', '.titlebar');
+    if (THEME) await page.addInitScript((theme) => { try { localStorage.setItem('cb_theme', theme); } catch (e) { /* no store */ } }, THEME);
     await page.addInitScript(() => { window.CB_BOOKS_DRAWN = true; window.CB_BANK_ONE = true; }); /* the site's two switches, as a person sees the pages */
     await page.reload({ waitUntil: 'domcontentloaded' }); /* the switches are read as the page loads; every page after this is reached by the menu, without a reload */
     for (const view of (width === 1138 ? ['bank', 'daybook', 'ledgers', 'bankrules', 'dues', 'receivables', 'payables', 'gstclose'] : PAGES)) {
+      if (ASKED.length && !ASKED.includes(view)) continue;
       try {
         const byMenu = await page.evaluate((id) => { const entry = document.querySelector('[data-testid="acc-nav-' + id + '"]'); if (entry) entry.click(); return !!entry; }, view); /* the page's own menu entry, pressed as a person does */
         if (!byMenu) {
@@ -122,13 +145,36 @@ async function menus(page, width, view) {
         await page.waitForTimeout(800);
         console.log('PAGE ' + width + ' ' + view + ' ' + JSON.stringify(await page.evaluate(measure)));
         if (byMenu && (await page.locator('[data-testid="way-back"]:visible').count())) { failed++; console.log('BACK ' + width + ' ' + view + ' a page opened from the menu shows a way back'); }
-        await page.screenshot({ path: path.join(OUT, width + '-' + view + '.png') });
+        await page.screenshot({ path: path.join(OUT, width + '-' + view + dark + '.png') });
+        if (view === 'lock') console.log('LOCKBOX ' + width + ' ' + JSON.stringify(await page.evaluate(() => { const box = document.querySelector('.lk-box'); return box ? { shown: box.clientHeight, whole: box.scrollHeight, bottom: Math.round(box.getBoundingClientRect().bottom), window: innerHeight } : null; })));
+        if (width === 390 && (view === 'daybook' || view === 'ledgers')) { /* one line opened: the opened box, its green head and the labels on it */
+          const press = page.locator('#bk_body [data-cbo-press]:visible').first();
+          if (await press.count()) { await press.click(); await page.waitForTimeout(1500); await page.screenshot({ path: path.join(OUT, width + '-' + view + '-open' + dark + '.png') }); }
+        }
         const cut = await page.evaluate(() => Object.keys(window.CBCUT || {}));
         if (cut.length) console.log('CUT ' + width + ' ' + view + ' ' + cut.join(' '));
-        if (width !== 1138) await menus(page, width, view);
+        if (width !== 1138 && process.env.LOOK_MENUS === '1') await menus(page, width, view);
       } catch (failure) { failed++; console.log('PAGE ' + width + ' ' + view + ' FAILED ' + failure.message.split('\n')[0].slice(0, 160)); }
     }
+    await ctx.unrouteAll({ behavior: 'ignoreErrors' });
     await ctx.close();
+    const mine = [token, 'Harbour Look Shop (demo)'], theirs = firm ? [firm, 'Harbour Accounting (demo)'] : null;
+    const others = [[mine, '/index.html', 'home'], [mine, '/network.html#work', 'clientwork-none']].concat(theirs ? [[theirs, '/index.html', 'home-firm'], [theirs, '/network.html#work', 'clientwork-firm']] : []);
+    if (theirs) for (const view of ['bankrules', 'gstclose']) others.push([theirs, '/accounts.html?acting=' + JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).identity_id + '#' + view, 'acting-' + view]); /* the accountant on the client's books */
+    others.push([mine, '/app.html', 'home-app']);
+    for (const [[who, name], address, label] of others) {
+      if (ASKED.length && !ASKED.includes(label)) continue;
+      try {
+        const { ctx: context, page: other } = await L.open(browser, base, who, { width, height }, name, address, 'body', 'attached'); /* Home's body has no box of its own: it is waited for, not seen */
+        if (THEME) { await other.addInitScript((theme) => { try { localStorage.setItem('cb_theme', theme); } catch (e) { /* no store */ } }, THEME); await other.reload({ waitUntil: 'load' }); }
+        await other.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+        await other.waitForTimeout(2500);
+        await other.screenshot({ path: path.join(OUT, width + '-' + label + dark + '.png') });
+        console.log('PAGE ' + width + ' ' + label + ' drawn');
+        await context.unrouteAll({ behavior: 'ignoreErrors' }); /* Home still asks the server when it is closed */
+        await context.close();
+      } catch (failure) { failed++; console.log('PAGE ' + width + ' ' + label + ' FAILED ' + failure.message.split('\n')[0].slice(0, 160)); }
+    }
   }
   await browser.close();
   console.log('walk look-pictures: ' + failed + ' page(s) failed at width(s) ' + SIZES.map((size) => size[0]).join(' '));

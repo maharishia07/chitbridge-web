@@ -467,7 +467,7 @@ function bkErr(e) {
  *  Any other failure keeps bkErr's words. `what` names the view. */
 function bkRefused(e, what) {
   if (!e || e.status !== 403) return bkErr(e);
-  return emptyState('🔒', tx(what || 'Not for this sign-in'), esc((typeof CBRoles !== 'undefined' ? CBRoles.refusal('books') : '')) /* UX-224: the one refusal (CBRoles), not the api's long list of who may read; AG-F-06's "ask the owner" is its last words */); /* AG-F-06: a person called Bookkeeper by job title alone has no seat; the answer says what to ask for */
+  return emptyState('🔒', tx(what || 'Not for this sign-in'), esc((typeof CBRoles !== 'undefined' ? CBRoles.refusal(e.code === 'COST_BLIND' ? 'costs' : 'books') : '')) /* UX-224: the one refusal (CBRoles), not the api's long list of who may read; AG-F-06's "ask the owner" is its last words */); /* AG-F-06: a person called Bookkeeper by job title alone has no seat; the answer says what to ask for */
 }
 
 /* ══ 1 · THE PANELS' HALF — a chip on each row, a block in each detail pane ═══════════════════════════════════ */

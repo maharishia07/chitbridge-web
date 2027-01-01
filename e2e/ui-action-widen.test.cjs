@@ -50,8 +50,34 @@ const greyed = command({ label: 'Save it', cls: 'btn', disabled: 'Needs the owne
 check(greyed.includes('aria-disabled="true"') && greyed.includes('title="Needs the owner"') && greyed.includes('>Needs the owner</span>'), 'greyed with its sentence, as before');
 
 console.log('glyphs, data words and a leading glyph');
-same(command({ face: '✕', says: 'Remove box 2', cls: 'bkw-x', verb: 'REMOVE' }),
-  '<button ' + head('CMP057-B01', 'command') + ' type="button" class="bkw-x" data-cbverb="REMOVE" aria-label="Remove box 2" title="Remove box 2">✕</button>', 'a glyph face has its name read and on hover');
+same(command({ face: '⠿', says: 'Move this rule', cls: 'bkp-grip', verb: 'MOVE' }),
+  '<button ' + head('CMP057-B01', 'command') + ' type="button" class="bkp-grip" data-cbverb="MOVE" aria-label="Move this rule" title="Move this rule">⠿</button>', 'a drag handle has its name read and on hover');
+/* cb-ux-locale, 31 Dec: icon alone stays close, search, add, menu, back, edit and help (DECISIONS, 10 Nov); a ✕ that dismisses a chip or an unsaved row is "close" */
+check(refused(() => command({ face: '✕', says: 'Remove box 2', verb: 'REMOVE' })) && refused(() => command({ face: '×', says: 'Remove word', verb: 'CHANGE' })), 'a glyph is not a command of its own');
+const dismiss = ui.action('close', { mount, display: 'icon', says: 'Remove box 2', surface: 'own', cls: 'bkw-x' });
+check(dismiss.includes('aria-label="Remove box 2"') && dismiss.includes('title="Remove box 2"') && dismiss.includes('class="bkw-x"') && !dismiss.includes('"Close"'), 'a dismissing ✕ is close, icon alone, named for what it takes away');
+check(refused(() => ui.action('close', { mount, says: 'Remove box 2' })), 'says on close goes with the icon alone');
+/* Athi, 31 Dec, of the rules list: "instead of copy, show the icon, so it would be simpler": copy, for repeating one line in a list, may be its drawing, named (elsewhere the word stays) */
+const copy = () => command({ face: '⧉', says: 'Copy the rule fuel', verb: 'ADD', cls: 'bkw-t' });
+check(!refused(copy) && copy().includes('aria-label="Copy the rule fuel"') && copy().includes('title="Copy the rule fuel"') && copy().includes('>⧉</button>'), 'copy: its drawing, named and on hover');
+check(refused(() => command({ face: '⧉' })) && refused(() => command({ face: '⧉', says: 'Copy', effect: 'commit', confirmedBy: 'page' })), 'copy with no spoken name, or on a commit');
+check(refused(() => command({ face: '❐', says: 'Copy the rule', verb: 'ADD' })), 'one drawing only');
+const dropped = () => command({ face: '×', says: 'Remove word fuel', verb: 'CLOSE', cls: 'bkw-chip-x' });
+check(!refused(dropped) && dropped().includes('>×</button>') && !refused(() => command({ face: '✕', says: 'Remove box 2', verb: 'CLOSE' })), 'a cross that dismisses is close, said by its verb');
+check(refused(() => command({ face: '★', says: 'Keep', verb: 'CLOSE' })), 'close draws a cross, nothing else');
+/* a word of the person's own data may have no letter or digit (a rule that looks for "***"): it is in the name, and it is not a symbol */
+check(!refused(() => command({ face: '***', says: 'Change ***' })) && !refused(() => command({ face: '&', says: 'Change &' })), 'a data word of punctuation is still their word');
+check(refused(() => command({ face: '‹', says: 'Back' })) && refused(() => command({ face: '★', says: 'Keep ★' })), 'a glyph is not made a word by naming it');
+/* a commit that asks nothing says why that is safe: it can be undone, and how, in words; never without them */
+const post = (more) => ui.action('command', Object.assign({ mount, key: 'post', label: 'Post', verb: 'POST', effect: 'commit' }, more));
+const undoable = 'a posted line is taken back with Undo';
+check(!refused(() => post({ undoable })) && post({ undoable }).includes('data-effect="commit"') && post({ undoable }).includes('data-cbundo="' + undoable + '"') && post({ undoable }).includes('>Post</button>'), 'commit, no question, it can be undone');
+check(refused(() => post({})) && refused(() => post({ undoable: '' })) && refused(() => post({ undoable: '  ' })) && refused(() => post({ undoable: true })), 'the reason is required, in words');
+check(refused(() => post({ undoable, effect: 'preference' })) && refused(() => post({ undoable, confirmedBy: 'page' })) && refused(() => post({ undoable, confirm: { title: 'Post?', body: 'b', yes: 'Post' } })), 'undoable is for a commit that asks nothing, and nothing else');
+/* a button that starts off: the real disabled attribute, with its reason on hover */
+const off = () => post({ undoable, off: 'Posting now.', data: { 'bno-post': '' } });
+check(!refused(off) && /data-bno-post[^>]* disabled/.test(off()) && off().includes('title="Posting now."'), 'off: disabled, and says why');
+check(!/ disabled/.test(post({ undoable, off: undefined })) && refused(() => post({ undoable, off: '' })) && refused(() => post({ undoable, off: true })), 'off needs its reason');
 const word = command({ face: 'ACME <1>', says: 'Change ACME <1>', cls: 'bkw-chip-word' });
 check(word.includes('>ACME &lt;1&gt;</button>') && word.includes('aria-label="Change ACME &lt;1&gt;"') && !word.includes('title='), 'a data word is escaped, named, with no hover text');
 same(command({ lead: '＋', leadClass: 'ic', label: 'Sale', cls: 'en-tile', verb: 'CHOOSE' }),

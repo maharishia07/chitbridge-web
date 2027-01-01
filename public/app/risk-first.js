@@ -17,7 +17,7 @@
     if (!group) return null;
     var late = kind.items.filter(function (one) { return one.rule === 'return_overdue'; }).sort(function (first, second) { return String(first.date).localeCompare(String(second.date)); });
     var oldest = late[0] || {};
-    var words = group.count === 1 ? say.txf('Close the late return {period}', { period: oldest.label || '' }) : say.txf('Close {n} late returns', { n: group.count });
+    var words = group.count === 1 ? say.txf('Close the late return {period}', { period: typeof root.dateFormAligned === 'function' ? root.dateFormAligned(String(oldest.label || ''), '') : oldest.label || '' }) : say.txf('Close {n} late returns', { n: group.count });
     return { kind: 'compliance', words: words, href: '/accounts.html' + (oldest.period ? '?period=' + encodeURIComponent(oldest.period) : '') + '#gstclose' };
   }
   function cashDo(answer, say) {
