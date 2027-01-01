@@ -49,7 +49,7 @@ function answer(r, state) {
 async function toQuestions(page, w) {
   await page.goto('about:blank');
   await page.goto(w.base + '/accounts.html#daybook');
-  await page.waitForFunction(() => typeof window.enOpen === 'function' && /framed/.test(String(window.enOpen)), null, { timeout: 30000 });
+  await page.waitForFunction(() => typeof window.enOpen === 'function' && !!window.enPick && window.enPick.routed === true, null, { timeout: 30000 }); /* both parts are there: the entry sheet, and the one invoice form that takes its own kinds (app/books-doc.js routeEntry) */
   await page.evaluate(() => { window.enOpen(); });
   /* nothing chosen opens the journal's two lines; the kind is chosen from the dropdown on the title line */
   await page.locator('[data-testid="enx-kind"]').click();
