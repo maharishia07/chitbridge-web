@@ -114,14 +114,15 @@
     if (ev.doc) return 'none';
     return ev.own_record ? 'own' : 'nodoc';
   }
+  /* the states that ask for nothing: a reversal stands on the entry it reverses; the shop's own record (server: own_record) */
+  var QUIET_STATES = { reversal: { key: 'held', word: 'reversal', sym: '↩' }, own: { key: 'own', word: 'ownRecord', sym: 'clip' } };
   function stateOf(ev) {
     if (ev.flag === 'no_tax_invoice') return { key: 'flag', rank: 0, tone: 'warn', word: evidenceText(EVIDENCE_WORDS.flag), sym: '⚠' };
     var kind = sourceKind(ev);
     if (kind === 'files') return { key: 'held', rank: 3, tone: 'ok', word: evidenceText(EVIDENCE_WORDS.evidence) + ' ' + ev.count, sym: 'clip', count: ev.count };
     if (kind === 'bank') return { key: 'held', rank: 3, tone: 'ok', word: evidenceText(EVIDENCE_WORDS.bankLine), sym: '🏦' };
     if (kind === 'bill') return { key: 'held', rank: 3, tone: 'ok', word: evidenceText(EVIDENCE_WORDS.docHeld), sym: '📄' };
-    if (kind === 'reversal') return { key: 'held', rank: 3, tone: 'quiet', word: evidenceText(EVIDENCE_WORDS.reversal), sym: '↩' };
-    if (kind === 'own') return { key: 'own', rank: 3, tone: 'quiet', word: evidenceText(EVIDENCE_WORDS.ownRecord), sym: 'clip', count: 0 };
+    if (QUIET_STATES[kind]) { var quiet = QUIET_STATES[kind]; return { key: quiet.key, rank: 3, tone: 'quiet', word: evidenceText(EVIDENCE_WORDS[quiet.word]), sym: quiet.sym, count: 0 }; }
     return { key: kind, rank: kind === 'none' ? 1 : 2, tone: 'quiet', word: evidenceText(EVIDENCE_WORDS[kind]), sym: 'clip', count: 0 };
   }
   /** the window's first line: the source document by its number, else what stateOf's own reading says: the bank line in the Day book's words with no row number (W-57), the reversal, the entry's own files, else no source */
@@ -143,13 +144,17 @@
     }
     return evidenceText(EVIDENCE_WORDS.bankLine) + (shown ? ' ' + shown : '');
   }
+  /** the chip of the shop's own record: the file mark alone; its title offers the attach to a login that may */
+  function ownLook(look, mayAttach) {
+    return { key: look.key, tone: look.tone, sym: look.sym, count: 0, word: look.word, hint: mayAttach ? evidenceText(EVIDENCE_WORDS.addFile) : '' };
+  }
   /** the look of the chip: the state's own, but a "no source" chip says what to do (the chip's word only; stateOf for filter, sort and count stays No source) */
   function chipLook(control, record, entry) {
     var look = stateOf(record);
     if (record.bank_line && look.key === 'held' && !record.count) return { key: look.key, tone: look.tone, sym: look.sym, word: bankLineWord(entry), hint: bankLineWord(entry) }; /* "Bank line 31 Oct": the statement line named, with the entry's day */
     if (look.key !== 'nodoc' && look.key !== 'own') return look;
     var mayAttach = control.cfg.attach && control.cfg.mayAttach && control.cfg.mayAttach();
-    if (look.key === 'own') return { key: look.key, tone: look.tone, sym: look.sym, count: 0, word: look.word, hint: mayAttach ? evidenceText(EVIDENCE_WORDS.addFile) : '' };
+    if (look.key === 'own') return ownLook(look, mayAttach);
     return { key: look.key, tone: look.tone, sym: look.sym, count: 0, word: evidenceText(EVIDENCE_WORDS.nodoc), hint: mayAttach ? evidenceText(EVIDENCE_WORDS.attach) : '' }; /* P2-8: the pill SAYS its state ("No receipt"); the owner's way to attach is the hint in its title */
   }
 
