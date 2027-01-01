@@ -12,17 +12,27 @@
   if (root.CBHome2First) return;
   /* AW-06 (walk 3 Dec): a new shop was told "Add what you sell · Not ready yet". The first steps are the first three READY ones (the shell's readyAt over manifest `ready`) */
   var FIRST_STEPS = [['shop', 'Add your business'], ['catalogue', 'Add what you sell'], ['till', 'Make the first bill'], ['accounts', 'Switch on your books'], ['bank', 'Add a bank statement']];
+  /* a new accounting or audit firm (/me is_practice): its first step is its first client, through the one door (books-practice-mine); its own books stay as a later step */
+  var firm = false;
+  if (root.document && root.document.addEventListener) root.document.addEventListener('cb:me', function (ev) { firm = !!(ev && ev.detail && ev.detail.is_practice === true); });
+  var FIRM_STEPS = [['shop', 'Add your business'], ['accounts', 'Switch on your books']];
+  function clientStep() {
+    var kit = root.CBPracticeKit;
+    return firm && kit && kit.mayAddClient && kit.mayAddClient() ? [{ id: 'client', words: 'Add your first client', entry: { id: 'client', route: kit.addClientRoute } }] : [];
+  }
   /** the first three steps a new shop can take today: [{ id, words, entry }] (an entry missing, with no route or not ready is skipped) */
   function firstSteps(home) {
     var ready = home.shell.readyAt || function (entry) { return entry.ready !== false; }, entries = home.manifest.entries || [];
-    return FIRST_STEPS.map(function (step) { return { id: step[0], words: step[1], entry: entries.filter(function (candidate) { return candidate.id === step[0]; })[0] }; })
-      .filter(function (step) { return step.entry && step.entry.route && ready(step.entry, { search: '' }); }).slice(0, 3);
+    var own = (firm ? FIRM_STEPS : FIRST_STEPS).map(function (step) { return { id: step[0], words: step[1], entry: entries.filter(function (candidate) { return candidate.id === step[0]; })[0] }; })
+      .filter(function (step) { return step.entry && step.entry.route && ready(step.entry, { search: '' }); });
+    return clientStep().concat(own).slice(0, 3);
   }
   /** ACC-513: whether a first step is done, read through the ONE reader of /me (CBAvatar: the shop's country, the Ledger switch) that Accounts and To do use; no second check. A step with no reader (the bank statement is read by Accounts itself) is never claimed done. */
   function stepDone(id) {
     var avatar = root.CBAvatar || {};
     if (id === 'shop') return !!(avatar.shopCountry && avatar.shopCountry());
     if (id === 'bank') return statementRead === true;
+    if (id === 'client') return !!(root.CBBooksClientsDoor && root.CBBooksClientsDoor.count && root.CBBooksClientsDoor.count() > 0);
     return id === 'accounts' && !!(avatar.ledgerOn && avatar.ledgerOn() === true);
   }
   /** ACC-513: the bank step is done when the Bank card's own answer (GET /api/facts/bank, the ONE ask the card shares) carries a statement: signed (figures.statement), loaded and waiting (figures.unsigned) or months signed off (figures.signed_no_run). Bank entries posted from bills are NOT a statement read. null until the answer lands. */
@@ -35,12 +45,19 @@
   function login() {
     var now = '';
     try { now = (JSON.parse(root.localStorage.getItem('cb_sess') || 'null') || {}).token || ''; } catch (failure) { if (root.cbQuiet) root.cbQuiet('home2first:token', failure); }
-    if (now !== seenToken) { seenToken = now; statementRead = null; bankFailed = false; learn.asked = false; }
+    if (now !== seenToken) { seenToken = now; statementRead = null; bankFailed = false; learn.asked = false; learn.clients = false; }
     return now;
+  }
+  /** a firm's client count is asked once per login; Home is drawn again when it lands */
+  function askClients(home, repaint) {
+    var door = root.CBBooksClientsDoor;
+    if (firm && door && door.counted && !learn.clients) { learn.clients = true; door.counted().then(function () { repaint(home); }); }
   }
   /** ask the bank step's facts once per login (the shell's cached ask) and repaint when they land; an answer of a login that is gone is dropped by the token of the ask; a failed ask is "could not be checked", never "not done" */
   function learn(home, repaint) {
-    var asked = login(), step = firstSteps(home).filter(function (one) { return one.id === 'bank'; })[0];
+    var asked = login();
+    askClients(home, repaint);
+    var step = firstSteps(home).filter(function (one) { return one.id === 'bank'; })[0];
     if (root.CBHome2Risk) root.CBHome2Risk.paint(home, asked); /* the Risk & Compliance line under Do first */
     if (statementRead !== null || !step || !step.entry.facts || !home.shell.facts || learn.asked) return;
     learn.asked = true;

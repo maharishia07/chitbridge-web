@@ -118,7 +118,7 @@
       column('period', 'Period', 3, 120, function (one) { return says.esc(monthNamed(one.period || '')); }),
       kept(column('due', 'Due', 2, 190, function (one) { return says.esc(dueWords(one, says)); })),
       kept(column('state', 'State', 1, 140, function (one) { return '<span' + (one.state === 'not_in_order' ? ' class="rk-neg"' : '') + '>' + says.esc(stateWords(one, says)) + '</span>'; })),
-      column('proof', 'Proof', 4, 240, function (one) { return says.esc(proofWords(one, says)); }),
+      column('proof', 'Proof', 4, 240, function (one) { return says.esc(proofWords(one, says)) || '—'; }),
       kept(column('step', 'Next step', 3, 150, function (one) { return stepLink(one, says) + putBackButton(one, says); }))
     ];
   }

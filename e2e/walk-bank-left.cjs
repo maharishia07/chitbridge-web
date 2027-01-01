@@ -2,8 +2,8 @@
 /**
  * e2e/walk-bank-left.cjs — the list says N lines over M statements; the statement page says how N is made and leads on, at 1138 and 390.
  * Screens: accounts.html#bank · accounts.html#bank-one · app/bank-flow.js · app/bank-one-asked.js · app/bank-hub-card.js (walks-select.cjs picks a walk by the names it mentions).
- *   Five kept files of one month with 2, 0, 3, 1 and 4 lines to answer: by hand 10 lines over 4 statements; on the first, 2 here and 8 in 3 others.
- *   L1 the list · L2 the list's figure is "here" + "elsewhere" · L3 a press opens the next open statement · L4 the last line posted: the same words lead on · L5 nothing left elsewhere: nothing said
+ *   Four kept files of one month with 2, 3, 1 and 4 lines to answer: by hand 10 lines over 4 statements; on the first, 2 of its own and 8 with "Answer".
+ *   L1 the list · L2 "To post" holds the list's figure: own rows + rows with "Answer" · L3 "Answer" opens that line's statement · L4 own lines posted: the others stay listed · L5 nothing left elsewhere: nothing said
  *   The stand-in shop is e2e/lib/bank-rec-stand.cjs.
  *   NODE_PATH=$PWD/e2e/node_modules node e2e/walk-bank-left.cjs
  */
@@ -16,10 +16,10 @@ const at = K.sel;
 /** the account's cell stands once for the table and once for the narrow cards: the one on screen */
 const todoCell = (p) => p.locator(at('bank-flow-todo-acc-1500') + ':visible').first();
 /** [id, from, to, lines to answer] */
-const FIVE = [['f1', '2026-09-01', '2026-09-24', 2], ['f2', '2026-09-25', '2026-09-27', 0], ['f3', '2026-09-28', '2026-09-28', 3], ['f4', '2026-09-29', '2026-09-29', 1], ['f5', '2026-09-30', '2026-09-30', 4]];
+const FIVE = [['f1', '2026-09-01', '2026-09-24', 2], ['f3', '2026-09-28', '2026-09-28', 3], ['f4', '2026-09-29', '2026-09-29', 1], ['f5', '2026-09-30', '2026-09-30', 4]];
 /** a statement of bank charges only: each line is ready to post as it is read */
 const csv = (from, count) => ['Account No: 50100123456789', 'Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance']
-  .concat(Array.from({ length: count }, (none, i) => { const day = String(Number(from.slice(8)) + i).padStart(2, '0') + '/09/26'; return day + ',SMS ALERT CHARGES ' + from.slice(8) + '-' + i + ',,' + day + ',23.60,,' + (100000 - 23.6 * (i + 1)).toFixed(2); })).join('\n');
+  .concat(Array.from({ length: count }, (none, i) => { const day = String(Math.min(30, Number(from.slice(8)) + i)).padStart(2, '0') + '/09/26'; return day + ',SMS ALERT CHARGES ' + from.slice(8) + '-' + i + ',,' + day + ',23.60,,' + (100000 - 23.6 * (i + 1)).toFixed(2); })).join('\n');
 
 function kept(files, query) {
   const last = query.get('to') || '2026-11', months = [];
@@ -45,16 +45,14 @@ async function open(run, size) {
   return { ctx, p, files };
 }
 const shot = (p, name) => p.screenshot({ path: path.join(K.SHOTS, name + '.png') });
-/** what stands beside the statement's name, and whether anything is cut or wider than the screen */
-const facts = (p) => p.evaluate(() => {
-  const node = document.querySelector('[data-testid="bno-left"]'), box = node && node.getBoundingClientRect();
-  /* another press or the heading under it counts as cut too */
-  const over = (other) => { const o = other.getBoundingClientRect(); return other !== node && !node.contains(other) && !other.contains(node) && o.width > 0 && o.left < box.right - 1 && o.right > box.left + 1 && o.top < box.bottom - 1 && o.bottom > box.top + 1; };
-  const covered = node ? [...document.querySelectorAll('button, h2, input')].filter(over).length : 0;
-  return { words: node ? node.textContent.trim() : '', cut: node && (covered || box.right > window.innerWidth + 1 || node.scrollWidth > node.clientWidth + 1) ? 1 : 0,wide: document.documentElement.scrollWidth - window.innerWidth, chosen: (document.querySelector('[data-testid="bno-file"]') || {}).textContent || '' };
-});
-/** the figures of "H here, E in N other statements" */
-const read = (words) => { const found = /(\d+) here, (\d+) in (\d+) other/.exec(words); return found ? found.slice(1).map(Number) : null; };
+/** "To post N", the statement's own rows, the other statements' rows (with "Answer"), the opened line, and anything wider than the screen */
+const facts = (p) => p.evaluate(() => ({
+  toPost: +(/\d+/.exec((document.querySelector('[data-testid="bno-tab-todo"]') || {}).textContent || '') || [-1])[0],
+  own: document.querySelectorAll('.bno-list [data-testid="bno-row"]').length, answer: document.querySelectorAll('.bno-list [data-testid="bno-there"]').length,
+  open: ((document.querySelector('.bno-row.on') || {}).innerText || '').replace(/\s+/g, ' ').trim(), wide: document.documentElement.scrollWidth - window.innerWidth
+}));
+/** the other statements are read after the first paint: their rows are waited for */
+const others = async (p) => { await p.waitForSelector('[data-testid="bno-there"]', { timeout: 30000 }).catch(() => {}); await K.settle(p); };
 const monthPage = async (p) => {
   await p.goto(p.url().replace(/#.*/, '#bank-one/1500/2026-09'));
   await p.reload();
@@ -74,16 +72,16 @@ const monthPage = async (p) => {
       await shot(p, 'left-1-list-' + wide);
       run.ok('L1-' + wide, /10 lines to answer, 4 statements/.test(said), 'the list says how many lines and over how many statements: ' + said);
       await monthPage(p);
-      const seen = await facts(p), figures = read(seen.words);
+      await others(p);
+      const seen = await facts(p);
       await shot(p, 'left-2-first-' + wide);
-      run.ok('L2-' + wide, !!figures && figures[0] === 2 && figures[1] === 8 && figures[2] === 3 && figures[0] + figures[1] === Number((/(\d+) lines? to answer/.exec(said) || [])[1]) && seen.cut === 0 && seen.wide <= 0, 'the list\'s figure is here + elsewhere, nothing cut: ' + JSON.stringify(seen));
-      await p.locator(at('bno-left')).click({ timeout: 5000 }).catch(() => {});
-      await p.waitForSelector('.bno-row', { timeout: 30000 });
-      await K.settle(p);
-      await p.waitForTimeout(500);
-      const next = read((await facts(p)).words);
+      run.ok('L2-' + wide, seen.toPost === 10 && seen.toPost === Number((/(\d+) lines? to answer/.exec(said) || [])[1]) && seen.own === 2 && seen.answer === 8 && seen.wide <= 0, 'To post 10, the list\'s figure: 2 rows of this statement and 8 with Answer, nothing wider than the screen: ' + JSON.stringify(seen));
+      await p.locator(at('bno-there')).first().click({ timeout: 5000 }).catch(() => {});
+      await p.waitForSelector('.bno-row.on', { timeout: 30000 }).catch(() => {});
+      await others(p);
+      const next = await facts(p);
       await shot(p, 'left-3-next-' + wide);
-      run.ok('L3-' + wide, !!next && next[0] === 3 && next[1] === 7 && next[2] === 3, 'one press opens the next statement with open lines (3 here, 7 in 3 others): ' + JSON.stringify(next));
+      run.ok('L3-' + wide, !!next.open && next.own === 3 && next.answer === 7, 'Answer on the first line of another statement opens its statement with that line open: 3 rows and 7 with Answer: ' + JSON.stringify(next));
       await ctx.close(); }
     { const { ctx, p } = await open(run, size);
       await monthPage(p);
@@ -91,9 +89,10 @@ const monthPage = async (p) => {
       await p.evaluate(async () => { const ctl = bkshNow().ctl; const keys = ctl.view().items.filter((one) => one.state !== 'in_books').map((one) => one.key); keys.forEach((key) => ctl.tick(key)); await bnoPostKeys(keys); });
       await p.waitForTimeout(2500);
       await K.settle(p);
-      const done = await facts(p), figures = read(done.words);
+      await others(p);
+      const done = await facts(p);
       await shot(p, 'left-4-posted-' + wide);
-      run.ok('L4-' + wide, !!figures && figures[0] === 0 && figures[1] === 8 && figures[2] === 3, 'the last line posted: the same words lead on: ' + JSON.stringify(done));
+      run.ok('L4-' + wide, done.toPost === 8 && done.own === 0 && done.answer === 8, 'both lines of this statement posted: To post 8, no row of its own and 8 with Answer: ' + JSON.stringify(done));
       await ctx.close(); }
     { const { ctx, p, files } = await open(run, size);
       files.forEach((file) => { if (file[0] !== 'f1') file[3] = 0; });

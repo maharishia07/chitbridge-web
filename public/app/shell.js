@@ -229,7 +229,8 @@
     '.cbsh-mark{width:28px;height:28px;border-radius:8px;background:var(--sh-green);color:var(--sh-on);display:grid;place-items:center;font-size:13px;font-weight:700;flex:0 0 auto}',
     '.cbsh-who{display:flex;align-items:center;gap:8px;border:0;background:none;padding:4px 9px;border-radius:8px;min-width:0}',
     '.cbsh-who:hover,.cbsh-hdr.open .cbsh-who{background:var(--sh-panel)}',
-    '.cbsh-working{display:inline-flex;align-items:center;flex:0 1 auto;min-width:96px;max-width:44%;min-height:44px;padding:0 10px;border-radius:999px;border:1px solid var(--amber-b,#EFD39A);background:var(--amber-t,#FDF3DC);color:var(--amber-i,#7A5205);font-size:13px;text-decoration:none;white-space:nowrap}.cbsh-working b{overflow:hidden;text-overflow:ellipsis;font-weight:700}.cbsh-wbadge{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 2px;box-sizing:border-box;margin-inline-end:8px;border-radius:50%;font-style:normal;font-weight:700;font-size:13px}.cbsh-wtax{flex:none;margin-inline-start:8px;font-size:12px;white-space:nowrap}@media(max-width:700px){.cbsh-working{min-width:92px;max-width:none;flex:1 1 92px}.cbsh-working b{min-width:0}.cbsh-bar:has(.cbsh-working) .cbsh-sw{display:none}}' /* l16 R5-1: at phone width the chip replaces the area switcher and its name is cut with an ellipsis (title carries the full name): the bar held 384 px in a 326 px pane */ + '',
+    '.cbsh-working{display:inline-flex;align-items:center;flex:0 1 auto;min-width:96px;max-width:44%;min-height:44px;padding:0 10px;border-radius:999px;border:1px solid var(--amber-b,#EFD39A);background:var(--amber-t,#FDF3DC);color:var(--amber-i,#7A5205);font-size:13px;text-decoration:none;white-space:nowrap}.cbsh-working b{overflow:hidden;text-overflow:ellipsis;font-weight:700}.cbsh-wbadge{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 2px;box-sizing:border-box;margin-inline-end:8px;border-radius:50%;font-style:normal;font-weight:700;font-size:13px}.cbsh-wtax{flex:none;margin-inline-start:8px;font-size:12px;white-space:nowrap}@media(max-width:700px){.cbsh-working{min-width:92px;max-width:none;flex:1 1 92px}.cbsh-working b{min-width:0}.cbsh-bar:has(.cbsh-working) .cbsh-sw{display:none}.cbsh-wtax{display:none}}' /* l16 R5-1: at phone width the chip replaces the area switcher and its name is cut with an ellipsis (title carries the full name): the bar held 384 px in a 326 px pane */ + '',
+    '@media (max-width:700px){.cbsh-bar .cbsh-working{flex:0 0 auto;min-width:0}.cbsh-bar .cbsh-working b{display:none}}', /* on a phone the chip is the mark and the way out; the client's full name stands in the line under it, and stays the chip's accessible name */
     '.cbsh-who b{font-family:"Bricolage Grotesque",sans-serif;font-size:16px;font-weight:800;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.cbsh-who .chev{color:var(--sh-muted);font-size:10px;transition:transform .14s}',
     '.cbsh-hdr.open .cbsh-who .chev{transform:rotate(180deg)}',
@@ -1140,9 +1141,9 @@
         })
         .join('');
       var why = worstLicence && worstLicence.note ? '<span class="why ' + worstLicence.band + '">' + esc(worstLicence.note) + '</span>' : '';
-      var chk = tradeChecksHTML(checks, tr);
+      var checksHtml = tradeChecksHTML(checks, tr);
       sheet.innerHTML =
-        shellChip('POP115', CHIP_CORNER) + '<div class="cbsh-sin" data-testid="shell-sheet-full">' + col(W.business, biz) + col(W.licences, rows, why) + col(W.trade, chk) + '</div>';
+        shellChip('POP115', CHIP_CORNER) + '<div class="cbsh-sin" data-testid="shell-sheet-full">' + col(W.business, biz) + col(W.licences, rows, why) + col(W.trade, checksHtml) + '</div>';
     }
 
     function setOpen(v) {
@@ -1691,23 +1692,10 @@
 
   /* l16 R4-2b: the client being worked on is in the header, marked, with one press back to Clients (Network > Client work). The books-acting unit names it (enter / leave); the bar is the shell's own, so no second header is built. */
   var NO_PART = { before: '', after: '', said: '' }, working = null, workingPart = NO_PART; /* workingPart: the badge and masked number books-acting builds (client-badge.js); this file only paints them */
-  /** draws the client chip in the bar (badge, name, masked number) and removes the one before it, so a switch from client A to B never leaves A's badge behind */
+  /** the chip is painted by the file that owns the client's badge (client-badge.js); every page that names a client loads it */
   function paintWorking() {
-    var bar = doc.querySelector('.cbsh-bar'),
-      old = doc.querySelector('[data-testid="shell-working"]');
-    if (old) old.remove();
-    if (bar) bar.classList.toggle('cbsh-is-working', !!working); /* W4-15: inside a client's books the area switcher is not drawn: the client header is the frame (CSS below) */
-    if (!bar || !working) return;
-    var link = doc.createElement('a');
-    link.className = 'cbsh-working';
-    link.href = (root.CBBooksActing && root.CBBooksActing.clientList) || '/';
-    link.setAttribute('data-cbsid', 'CMP033-B01');
-    link.setAttribute('data-testid', 'shell-working');
-    link.setAttribute('aria-label', working + workingPart.said + '. ' + W.backToClients);
-    link.title = working + workingPart.said + '. ' + W.backToClients;
-    link.innerHTML = workingPart.before + '<b>' + esc(working) + '</b>' + workingPart.after + '<span aria-hidden="true">&nbsp;✕</span>';
-    bar.insertBefore(link, bar.querySelector('.cbsh-grow')); /* null when there is none: the link goes last */
-    if (typeof stampMounts === 'function') stampMounts(link.parentNode);
+    var link = root.CBClientBadge && root.CBClientBadge.paint(doc, working, workingPart, W.backToClients);
+    if (link && typeof stampMounts === 'function') stampMounts(link.parentNode);
   }
   /** the one door books-acting uses to name the client being worked on: `part` is its badge and masked number (client-badge.js); no name clears the chip */
   function setWorking(name, part) {
@@ -1748,7 +1736,7 @@
     host.innerHTML =
       '<div class="cbsh-readfail" data-testid="read-failed"' + readFailedCode(options) + ' data-status="' + (refused ? String(status) : status >= 500 ? '5xx' : status === 429 ? '429' : 'none') + '" role="alert" style="padding:12px 0">' +
       '<p style="margin:0 0 10px">' + esc(sentence) + '</p>' + (refused && options.next ? '<p style="margin:0 0 10px" data-testid="read-failed-next">' + esc(options.next) + '</p>' : '') + /* W19: what to do about it, only on a refusal */
-      (typeof options.retry === 'function' && !refused ? '<button type="button" class="btn" data-cbsid="CMP009-B01" data-testid="read-failed-retry">' + esc(T('Try again')) + '</button>' : '') + back + '</div>';
+      (typeof options.retry === 'function' && !refused ? '<button type="button" class="btn" data-cbsid="CMP009-B01" data-testid="read-failed-retry" style="min-height:40px;padding:6px 14px;border:1px solid var(--line,#cfc8b8);border-radius:18px;background:var(--card,#fff);color:var(--ink,#222);font:600 13.5px inherit;cursor:pointer">' + esc(T('Try again')) + '</button>' : '') + back + '</div>';
     var again = host.querySelector('[data-testid="read-failed-retry"]');
     if (again) again.onclick = options.retry;
     return host.firstChild;

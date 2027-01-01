@@ -19,4 +19,15 @@ vm.runInContext(read('cap-entry-preview.js') + '\nthis.enBody = enBody;', sb);
 });
 const save = read('cap-entry.js').split('\r\n').join('\n').match(/async function enSaveWrite[\s\S]*?\n}\n/);
 check(save && /enBody\(\)/.test(save[0]) && !/client_ref\s*=\s*ENTRY_SHEET\.ref/.test(save[0]), 'the save takes the body as enBody built it (one client_ref, one place)');
-process.exit(failures ? 1 : 0);
+/* "No" to a question before the save: nothing is posted, the sheet is not shut, everything typed stays */
+const press = read('cap-entry.js').split('\r\n').join('\n').match(/async function enSave\([\s\S]*?\n}\n/);
+let wrote = 0, shut = 0, asked = 0;
+const said = { pv: { warnings: [{ message: 'Seems duplicated: SG-1022 is entered already' }] }, ev: { kind: 'purchase' }, v: { supplier: 'p1', amount: '380.54' }, lines: [], items: [], ref: 'web-test-ref-2' };
+const no = Object.assign({}, sb, { ENTRY_SHEET: said, tx: (s) => s, esc: (s) => String(s), enCanSave: () => true, bkOnce: async (key, button, act) => act(), enSaveWrite: async () => { wrote++; }, enClose: () => { shut++; }, CBAction: { ask: async () => { asked++; return false; } } });
+vm.createContext(no);
+vm.runInContext(read('cap-entry-preview.js') + '\n' + (press ? press[0] : '') + '\nthis.press = enSave;', no);
+const held = JSON.stringify(said);
+no.press(null).then(() => {
+  check(asked === 1 && wrote === 0 && shut === 0 && JSON.stringify(said) === held, '"No" to the seems-duplicated question: one question, nothing posted, the sheet stays with everything typed');
+  process.exit(failures ? 1 : 0);
+});

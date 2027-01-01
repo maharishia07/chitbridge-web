@@ -1546,6 +1546,23 @@ function acStatus(id, action) {
     confirmAsk('Remove permanently', txf('Permanently remove <b>{name}</b>? This cannot be undone.', { name: esc(x.name) }) + esc(routed), 'Remove', run, true);
   else run();
 }
+/** the saved values go onto the row this page holds, so nothing is read again */
+function keepSavedActor(actor, body, phone) {
+  if (body.display_name) actor.name = body.display_name;
+  actor.role = body.actor_role;
+  if (body.max_tasks) actor.max = body.max_tasks;
+  actor.phone = phone;
+  if (body.hat) actor.hat = body.hat;
+}
+/** back to the view: only this person's row and the detail are painted, the rest of the list stays as it is */
+function paintSavedActor(id, actor) {
+  UI.acMode = 'view';
+  const node = document.querySelector('.row[data-ac="' + id + '"]');
+  if (node && actor) node.outerHTML = acRowHTML(actor);
+  else paintAcList();
+  paintAcDetail();
+}
+/** saves the person's form: the details, then the cover person when that changed; a refusal stays at the form */
 async function saveActor(id) {
   const err = document.getElementById('ac_ederr');
   if (err) err.textContent = '';
@@ -1568,35 +1585,22 @@ async function saveActor(id) {
     display_name: val('ac_ename') || undefined,
     actor_role: val('ac_erole') || null,
     max_tasks: +val('ac_emax') || undefined,
-    phone: val('ac_ephone') || null,
     access_level: _lvl,
     hat: _hatCompat,
     whole_entity: _whole
   };
+  const x = (UI.acts || []).find((item) => item.id === id);
+  const phone = val('ac_ephone') || null;
+  if (!x || phone !== (x.phone || null)) body.phone = phone; /* only a changed number is sent: an old one the server cannot read must not stop the other changes */
   try {
     await api('actorEdit', { params: { id }, body });
-    const x = (UI.acts || []).find((item) => item.id === id);
     const delEl = document.getElementById('ac_edel');
     if (delEl && delEl.value !== ((x && x.del) || '')) {
       await api('actorDelegate', { params: { id }, body: { delegate_actor_id: delEl.value || null } });
       if (x) x.del = delEl.value || null;
     }
-    if (x) {
-      if (body.display_name) x.name = body.display_name;
-      x.role = body.actor_role;
-      if (body.max_tasks) x.max = body.max_tasks;
-      x.phone = body.phone;
-      if (body.hat) x.hat = body.hat;
-    }
-    UI.acMode = 'view';
-    // Action-state discipline: only this record's row + the detail change — the rest of the list is untouched (no reload).
-    const node = document.querySelector('.row[data-ac="' + id + '"]');
-    if (node && x) {
-      node.outerHTML = acRowHTML(x);
-    } else {
-      paintAcList();
-    }
-    paintAcDetail();
+    if (x) keepSavedActor(x, body, phone);
+    paintSavedActor(id, x);
     toast('Co-assist updated ✓');
     if (typeof announce === 'function') announce(((x && x.name) || 'Co-assist') + ' updated');
   } catch (e) {

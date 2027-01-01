@@ -11,7 +11,8 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-books.js'), 'utf8');
-function part(name) { const at = src.indexOf('function ' + name + '('); assert.ok(at >= 0, 'found ' + name); return src.slice(at, src.indexOf('\n}\n', at) + 3); }
+const moved = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-pay-into.js'), 'utf8'); /* the band's question (payBandAsk) stands here */
+function part(name) { const from = src.indexOf('function ' + name + '(') >= 0 ? src : moved, at = from.indexOf('function ' + name + '('); assert.ok(at >= 0, 'found ' + name); return from.slice(at, from.indexOf('\n}\n', at) + 3); }
 let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ok  ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n      ' + String(e.message).split('\n')[0]); } };
 const text = (minor) => (minor / 100).toFixed(2);
@@ -89,7 +90,7 @@ t('a typed amount is the person\'s: 880.00 typed against the held bill keeps the
   assert.strictEqual(page.nodes.pay_amt.value, '880.00', 'not overwritten');
   assert.strictEqual(page.sb.PAY_FORM.preview.warnings[0].code, 'nothing_owed', 'the server asks, the dispute named: the band is up and Record waits');
   assert.strictEqual(page.nodes.pay_left.textContent, 'A$880.00 is held by a dispute on S-C12 and is not offered', 'while the server asks, the line says what is held and never states the advance as a fact');
-  assert.strictEqual(page.sb.payBandAsk(), 'Pay {amt} anyway?', 'the band asks "anyway", never "again"');
+  assert.strictEqual(page.sb.payBandAsk(page.sb.PAY_FORM),'Pay {amt} anyway?', 'the band asks "anyway", never "again"');
 });
 t('Record can never turn held money into a silent advance: with every bill on screen held, the payment is sent as meant for bills, so the SERVER asks', () => {
   const page = sheet('Quillfield Studio', QUILL).open({ balance_minor: -88000, disputed_minor: -88000 });

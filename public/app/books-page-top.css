@@ -96,3 +96,26 @@ body:has(#bk_body .cbpt) .content { padding-top: 8px; padding-bottom: 0; gap: 4p
   .bxt-tb .bxt-n { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere }
   .bxt-tb .bxt-n ~ .bxt-n::before { content: "\2192  " }
 }
+
+/* Shop ledgers and Month lock: dressed as the other lists (one card, quiet heads, 15 px) */
+@media (min-width: 621px) {
+  #bk_body table:is(.bk-coa, .lk-t) { font-size: 15px !important; background: var(--card); border: 1px solid var(--line); border-radius: 12px; border-collapse: separate !important; border-spacing: 0 }
+  #bk_body table:is(.bk-coa, .lk-t) :is(th, td) { padding: 8px 12px; border-bottom: 1px solid var(--line); box-shadow: none; text-align: start }
+  #bk_body table:is(.bk-coa, .lk-t) :is(th, td).num { text-align: end }
+  #bk_body table.lk-t :is(th, td) { padding-block: 2px; font-size: var(--fs-1) } /* twelve months stay in one window: the row height it had */
+  #bk_body table:is(.bk-coa, .lk-t) thead th { background: var(--card); font-size: 13px; font-weight: 600; color: var(--grey) }
+}
+/* Shop ledgers on a phone: one ledger is one compact row (code, name, its group under it) */
+@media (max-width: 620px) {
+  #bk_body table.bktab.bk-coa tbody tr { display: grid; grid-template-columns: 4em minmax(0, 1fr); column-gap: 8px; margin: 0; padding: 6px 8px; border-width: 0 0 1px; border-radius: 0 }
+  #bk_body table.bktab.bk-coa tbody td { display: block; padding: 0; text-align: start }
+  #bk_body table.bktab.bk-coa tbody td:first-child { grid-row: span 2; white-space: nowrap }
+  #bk_body table.bktab.bk-coa tbody td::before { content: none }
+  #bk_body table.bktab.bk-coa tbody td:nth-child(3) { grid-column: 2; font-size: 13px; color: var(--grey) }
+  /* chart words are never under 12 px on a phone */
+  #bk_body svg text:is([style*="10px"], [style*="11px"]) { font-size: 12px !important }
+}
+/* W2-50: with a way back on the line, Back keeps its gap from the title and the line takes a second row rather than run off the right edge */
+.titlebar:has(.lgd-head) [data-cbway]:not([hidden]) { margin-inline-end: 12px }
+.titlebar:has(.lgd-head):has([data-cbway]:not([hidden])):not(#_) { flex-wrap: wrap }
+.titlebar:has([data-cbway]:not([hidden])) .title-more:has(> .lgd-head):not(#_) { min-width: min-content }

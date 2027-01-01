@@ -4,6 +4,7 @@
 .rk-points { list-style: none; margin: 0; padding: 0; }
 .rk-off { border-style: dashed; }
 .rk-first { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; margin: 0 0 12px; }
+.rk-first a, .rk-link { display: inline-flex; align-items: center; min-height: 24px; }
 .rk-card { display: flex; flex-direction: column; max-width: none; margin: 0; padding: 10px 14px; }
 .rk-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .rk-card-head h2 { margin: 0; font-size: var(--fs-3, 16px); }
@@ -42,3 +43,4 @@ dialog.sheet.rk-pop { width: min(820px, calc(100vw - 16px)); }
 /* the first line sits under the title, so that Cash is higher on the first screen */
 .rk { margin-top: -16px; }
 .rk > p:first-child { margin-top: 0; }
+.rk-coming button.rk-link.rk-link:not(#_) { display: inline; min-height: 24px; height: auto; padding: 0 2px; border: 0; background: none; box-shadow: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; } /* Show reads as the rows' actions do: a word at the end of its sentence */

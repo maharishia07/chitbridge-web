@@ -56,6 +56,37 @@ function enAskWords() {
   };
 }
 
+/** the question before saving a bill the server says seems duplicated; null when it says nothing of the kind */
+function enDoubledAsk() {
+  var said = ((ENTRY_SHEET.pv && ENTRY_SHEET.pv.warnings) || []).filter(function (item) { return /^Seems duplicated/.test(item.message); })[0];
+  return said ? enDoubledQuestion(said.message) : null;
+}
+/** the one question both doors for a supplier's bill ask (the entry sheet and the New bill form): the server's words, "Open the first one", and the two answers */
+function enDoubledQuestion(words) {
+  return {
+    title: tx('This seems duplicated.'),
+    body: esc(words) + '<div style="margin-top:10px"><button data-cbsid="CMP005" type="button" class="btn" data-testid="en-dup-open" onclick="enOpenFirst(this)">' + esc(tx('Open the first one')) + '</button></div>',
+    yes: tx('It is another bill, save it'),
+    danger: false
+  };
+}
+/** the questions before a save, in turn: a bill that seems duplicated, then the money promise (R106: asked first, inside the busy guard, so a second press while a
+ *  question is open is dropped) or an adviser's post; false = the person answered No, and the sheet stays open with everything typed */
+async function enSaveAgreed() {
+  var doubled = enDoubledAsk();
+  var goOn = !doubled || typeof CBAction === 'undefined' || (await CBAction.ask(doubled)) === true;
+  var question = goOn ? enAskWords() || (enActingAdviser() && CBBooksActing.posts() ? CBBooksActing.postAsk(ENTRY_SHEET.pv) : null) : null;
+  return goOn && (!question || typeof CBAction === 'undefined' || (await CBAction.ask(question)) === true);
+}
+/** leave the new bill unsaved and go to the supplier's bills */
+function enOpenFirst(node) {
+  var no = node.ownerDocument.querySelector('[data-testid="confirm-cancel"]'); /* the question on screen: this file draws no box of its own */
+  if (no) no.click();
+  enClose();
+  if (node.ownerDocument.querySelector('[data-testid="books-doc"]') && typeof closeModal === 'function') closeModal(); /* asked from the New bill form: that form goes too */
+  if (typeof bkTab === 'function') bkTab('dues');
+}
+
 /* ── the server's journal ── */
 /* the app's api() refuses a second POST to the same route while one is out, so the page asks one preview at a time and the newest answer wins (ENTRY_SHEET.seq) */
 function enAsk(body) {
@@ -145,7 +176,7 @@ async function enPreview() {
     if (ticket !== ENTRY_SHEET.seq) return;
     ENTRY_SHEET.pv = {
       balanced: false,
-      refusals: [{ code: 'READ', message: bkWhy(e, tx('Could not check this entry')), fix: { label: tx('Try again'), retry: true } }],
+      refusals: [{ code: 'READ', message: bkWhy(e, bkUncheckedWords()), fix: { label: tx('Try again'), retry: true } }],
       lines: []
     };
   }

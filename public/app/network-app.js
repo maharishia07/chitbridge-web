@@ -184,7 +184,20 @@
       host.innerHTML = '<div data-testid="nw-fail"></div>';
       return root.CBShell.readFailed(host.firstChild, { what: T('Your clients'), status: 0, retry: start });
     }
+    if (firmSeat()) return paintNoClients(host);
     host.innerHTML = '<div data-testid="nw-none">' + emptyState('🤝', T('Not in a network yet'), esc(T('When a brand adds this shop to its network, it shows here.')) + firmsLine()) + '</div>' + booksDoor();
+    if ($('nw_books_door')) $('nw_books_door').onclick = openBooksDoor;
+  }
+  /** an accounting or audit firm (the one reader, books-grant-asks firmSeat: the data says so) */
+  function firmSeat() { return !!(root.CBBooksGrantAsks && root.CBBooksGrantAsks.firmSeat && root.CBBooksGrantAsks.firmSeat()); }
+  /** a firm with no client yet: Add a client (only for who may: the owner; the server refuses anyone else) and what is waiting, by the strip the firm's Home already draws */
+  function paintNoClients(host) {
+    var kit = root.CBPracticeKit, may = kit.mayAddClient();
+    var door = may
+      ? root.ui.action('command', { mount: 'NET001-U01', verb: 'ADD', effect: 'none', tone: 'primary', label: '+ Add a client', testid: 'nw-add-client', onPress: function () { root.CBAddClient.open({ call: call, onSent: function () { kit.forgetWaiting(); reload(); } }); } })
+      : '<div class="sub" data-testid="nw-add-owner">' + esc(T(root.CBAddClient.OWNER_ONLY)) + '</div>';
+    host.innerHTML = '<div data-testid="nw-none">' + emptyState('🤝', T('No clients yet'), '') + '<div class="nw-acts">' + door + '</div>' + kit.waitingHTML() + '</div>' + booksDoor();
+    kit.paintWaiting(host);
     if ($('nw_books_door')) $('nw_books_door').onclick = openBooksDoor;
   }
   function paintMine(host) {
@@ -577,21 +590,21 @@
         key: 'nw-check',
         failed: T("Couldn't check the design"),
         out: 'nw_dout',
-        outcome: function (v) {
+        outcome: function (check) {
           var out = $('nw_dout');
-          out.setAttribute('data-tone', v.ok ? 'ok' : 'error');
-          out.textContent = v.says || '';
-          var b = (v.breaks || [])
+          out.setAttribute('data-tone', check.ok ? 'ok' : 'error');
+          out.textContent = check.says || '';
+          var breakRows = (check.breaks || [])
             .map(function (x) {
               return '<li data-testid="nw-break"><b>' + esc(x.name) + '</b> — ' + esc(x.reason) + '</li>';
             })
             .join('');
-          var n = (v.notes || [])
+          var noteRows = (check.notes || [])
             .map(function (x) {
               return '<li>' + esc(x) + '</li>';
             })
             .join('');
-          if (b || n) out.insertAdjacentHTML('afterend', '<ul class="nw-breaks" data-testid="nw-breaks">' + b + n + '</ul>');
+          if (breakRows || noteRows) out.insertAdjacentHTML('afterend', '<ul class="nw-breaks" data-testid="nw-breaks">' + breakRows + noteRows + '</ul>');
         }
       }
     );
@@ -629,6 +642,7 @@
   function mount(el, o) {
     N.el = el;
     N.o = o || {};
+    if (!N.meBound && root.document && root.document.addEventListener) { N.meBound = true; root.document.addEventListener('cb:me', function () { if (N.el.querySelector('[data-testid="nw-none"]') && firmSeat() && !N.el.querySelector('[data-testid="nw-add-client"],[data-testid="nw-add-owner"]')) paint(); }); } /* /me says "a firm" after the first paint */
     if (N.o.tab) N.tab = N.o.tab;
     if (!N.popBound && root.addEventListener) { N.popBound = true; root.addEventListener('popstate', books.onPop); }
     start();

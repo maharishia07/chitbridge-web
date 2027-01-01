@@ -13,3 +13,24 @@
 .paysum-t .r{text-align:end;white-space:nowrap}
 .paysum-t .quiet{color:var(--muted,#6b6455)}
 .paysum-t tfoot td{font-weight:700;border-top:2px solid var(--line,#e2dccb);border-bottom:0}
+/* the People bar: the count on the left, the pay buttons together, Add a person (the main action) at the right */
+#emp_bar{justify-content:flex-start}#emp_bar .emp-count{margin-inline-end:auto}#emp_bar .emp-add{order:1}#emp_bar .emp-add.emp-main{order:2;margin-inline-start:14px}#emp_bar [data-testid=emp-payroll]{order:3}
+#emp_bar #emp_add:not([disabled]){background:var(--accent,#1f5f5b);border-color:var(--accent,#1f5f5b);color:var(--accent-ink,#fff)}
+/* a phone: one card per person, each figure under its column's name, so take home is never cut off */
+@media(max-width:700px){.paysum-t,.paysum-t tbody,.paysum-t tfoot{display:block}.paysum-t thead{display:none}.paysum-t tr{display:block;border:1px solid var(--line,#e2dccb);border-radius:10px;padding:8px 10px;margin-bottom:8px}.paysum-t tbody td,.paysum-t tfoot td{display:flex;justify-content:space-between;gap:10px;border:0;padding:1px 0}.paysum-t td:empty{display:none}.paysum-t td:first-child{font-weight:700}.paysum-t td[data-lab]::before{content:attr(data-lab);color:var(--muted,#6b6455);font-weight:400}}
+/* the past pay runs stand in the sheet until the Payroll page: six columns need the width */
+#emp_sheet:has([data-testid=payrun-list]),#emp_sheet:has([data-testid=payruns-list]){width:min(960px,96vw);max-width:96vw}
+.payruns-over{display:block;font-weight:400;white-space:normal}
+#emp_sheet [data-testid^=payruns-inside-] div.cbl-ntab{min-width:0}
+/* the pay run sheet: title, days, headings, total and buttons stay; only the people scroll */
+.payrun-days{display:flex;gap:16px;flex-wrap:wrap}.payrun-days .cbf{width:180px}
+.payrun-table{--nt-max:calc(92vh - 300px);margin:6px 0}
+.payrun-table[data-stale] .cbl-ntc.r{opacity:.4}
+.pay-facts{margin:10px 0}.pay-facts>div{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid var(--line,#e2dccb)}.pay-facts>div>span:last-child{text-align:end}
+/* pay items: one grid, so the name, what it is owed to and Save stand in their own columns */
+#emp_sheet:has([data-testid=pay-items]){width:min(720px,96vw)}
+.pay-items{list-style:none;padding:0;margin:8px 0}.pay-item{display:grid;grid-template-columns:96px minmax(0,1fr) 220px auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line,#e2dccb)}
+@media(max-width:700px){.pay-item{grid-template-columns:96px minmax(0,1fr)}.pay-item>span{grid-column:1}.pay-item>button{grid-column:2;grid-row:2;justify-self:end}.pay-item>span.sub{grid-column:1 / 3;grid-row:2;justify-self:start;max-width:calc(100% - 90px)}}
+.payrun-note{display:block;font-weight:400}.payrun-table .cbl-ntc.top:has(.sub)::before{content:none!important}.payrun-h{max-width:84px;text-align:end;padding:6px 8px}
+.payrun-acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+@media(max-width:700px){.payrun-days{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;row-gap:0}.payrun-days .cbf{width:auto}.payrun-days .cbf:first-child{grid-column:1 / -1}.payrun-table{--nt-max:calc(92vh - 360px)}}

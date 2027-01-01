@@ -792,9 +792,15 @@ function csuFactsFold(e, sources, fixed) {
     '<summary data-testid="cs-facts-line">' + esc(csuFactsLine(e)) + ' · <span style="color:var(--blue)">' + esc(tx('Change')) + '</span></summary>' +
     rows + csuLinksHTML(e) /* W-62: the Country Standard and readiness links ride inside the folded facts, not as a strip under Save */ + '</details>';
 }
+/** the server's questions, plus the one a pick of cash opens (the basis question carries it) so it is asked before the save */
+function csuAsksNow(edit) {
+  var asks = (CSU.p && CSU.p.asks) || [];
+  var more = asks.filter(function (ask) { return ask.on_cash && (edit.asked || {})[ask.key] === 'cash'; }).map(function (ask) { return ask.on_cash; });
+  return asks.concat(more);
+}
 /** AE-F-03 · W-06: the questions the shop's PACK asks at setup (the server's `asks`: emirate · return period · tax basis · designated zone · legal form) — each a row, its words and choices the pack's; none for a pack that asks nothing */
 function csuAskRows(edit) {
-  var asks = (CSU.p && CSU.p.asks) || [];
+  var asks = csuAsksNow(edit);
   if (!asks.length || !CSU.p.country || CSU.p.country.code !== edit.country) return '';
   return asks
     .map(function (setupAsk) {
@@ -821,7 +827,7 @@ function csuSetAsk(field, typed) {
 }
 /** AE-F-03: the body's `particulars`: every question the pack asks, answered or cleared (null) — only when the screen's country is the held one */
 function csuParticulars(e) {
-  var asks = (CSU.p && CSU.p.asks) || [];
+  var asks = csuAsksNow(e);
   if (!asks.length || !CSU.p.country || CSU.p.country.code !== e.country) return null;
   var out = {};
   asks.forEach(function (setupAsk) {
@@ -857,6 +863,15 @@ function csuAssumedHTML(e, answer) {
     '</button></div>'
   );
 }
+/** beside Save after a save: "Saved" or what is still to answer, and the way on only when nothing is left */
+function csuSavedHTML() {
+  return (
+    ' <span data-testid="cs-saved" role="status" style="color:var(--ok-2,#1d7a3a);font-weight:600;margin-inline-start:8px">' +
+      esc(csuLeftWords() || tx('Saved ✓')) +
+      '</span>' +
+      (CSU.host && !csuLeftWords() ? ' <a class="act" data-testid="cs-next" href="/">' + esc(tx('Next step ›')) + '</a>' : '') /* the way on: Home's Start here (home2-first.js) ticks this step and marks the next */
+  );
+}
 /** the step's body once read: the rows, the pack's refusal or the read failure if any, the one action, the rule, the links */
 function csuBodyHTML(edit, answer) {
   var fixed = csuConstituted(),
@@ -873,12 +888,7 @@ function csuBodyHTML(edit, answer) {
       esc(first ? tx('Save & continue') : tx('Save')) +
       (first ? ' <span class=arw>→</span>' : '') +
       '</button>' +
-      (CSU.saved
-        ? ' <span data-testid="cs-saved" role="status" style="color:var(--ok-2,#1d7a3a);font-weight:600;margin-inline-start:8px">' +
-          esc(tx('Saved ✓')) +
-          '</span>' +
-          (CSU.host ? ' <a class="act" data-testid="cs-next" href="/">' + esc(tx('Next step ›')) + '</a>' : '') /* the way on: Home's Start here (home2-first.js) ticks this step and marks the next */
-        : '');
+      (CSU.saved ? csuSavedHTML() : '');
   return (
     '<div class="body">' +
     csuAssumedHTML(edit, answer) +
@@ -952,6 +962,11 @@ function csuSaveBody(e, confirmed) {
   return body;
 }
 /** WALK-REG R16: the first setup is the one before the server holds the owner's answer (country_setup_at) */
+/** '' when nothing is left to answer, else the saved answer's own list in one line */
+function csuLeftWords() {
+  var left = (CSU.p && CSU.p.missing) || [];
+  return left.length ? txf('Saved. Still to answer: {list}', { list: left.map(function (item) { return tx(item.label); }).join(', ') }) : '';
+}
 function csuFirstSetup() {
   return !(CSU.p && CSU.p.done);
 }
@@ -965,7 +980,8 @@ function csuSavedOutcome(saved, first) {
   if (saved && saved.rederived) toast(txf('Country now {c} — the rest set from its pack.', { c: csuCountryName(saved.rederived.to) }));
   else if (first) toast(tx('Country set.'));
   /* WALK-REG R16: the first setup moves on; a later save stays here and says so on the page */
-  if (first) return csuDone();
+  var left = ((saved && saved.missing) || []).map(function (item) { return tx(item.label); }).join(', '); /* the server's own list: not "done" while something is unanswered */
+  if (first && !left) return csuDone();
   CSU.saved = true;
   CSU.open = {};
   renderCountrySetup();
@@ -1048,40 +1064,19 @@ var CBCountry = {
     renderCountrySetup();
   }
 };
-/** SET-86: resolves true when there is nothing to ask, or the owner confirms stopping the tax; false on No or when this page has no dialog (then nothing is sent) */
-function csuSaveAsked(e) {
-  if (!csuDeregisters(e)) return Promise.resolve(true);
-  return new Promise(function (resolve) {
-    var dialog = typeof confirmAsk === 'function' ? confirmAsk : typeof CBConfirm === 'function' ? CBConfirm : null;
-    var words = csuDeregisterConfirm();
-    if (!dialog) return resolve(false);
-    dialog(
-      words.title,
-      words.body,
-      words.yes,
-      function () {
-        resolve(true);
-      },
-      words.danger,
-      function () {
-        resolve(false);
-      }
-    );
-  });
-}
 /** W24: the same save as the button, awaited by CBUnsaved (resolve on the outcome, reject on a refusal) */
 function csuSaveThen(ok, no) {
-  var e = CSU.edit;
-  if (!e) return ok();
+  var edit = CSU.edit;
+  if (!edit) return ok();
   /* SET-86: the save from a page leave asks the same question first; a No keeps the page as it is */
-  csuSaveAsked(e)
+  csuSaveAsked(edit)
     .then(function (yes) {
       if (!yes) throw new Error('Not saved — the tax answer was left as it is.');
-      return api('countrySetupSave', { body: csuSaveBody(e, csuDeregisters(e)) });
+      return api('countrySetupSave', { body: csuSaveBody(edit, csuDeregisters(edit)) });
     })
     .then(function (reply) {
       CSU.p = reply || CSU.p;
-      return csuSaveBeside(e);
+      return csuSaveBeside(edit);
     })
     .then(function () {
       CSU.touched = false;

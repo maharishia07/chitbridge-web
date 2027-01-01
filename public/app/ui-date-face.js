@@ -81,7 +81,7 @@
     picker.tabIndex = -1;
     picker.setAttribute('aria-hidden', 'true');
     picker.setAttribute('data-cbdf-picker', '1');
-    picker.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0';
+    picker.style.cssText = 'position:absolute;width:0!important;min-width:0!important;height:0!important;min-height:0!important;margin:0;opacity:0;pointer-events:none;border:0;padding:0'; /* no size at all: a page's own input floor (44 px on a phone) drew an unseen box over the row below */
     ['min', 'max'].forEach(function (name) { if (box.hasAttribute(name)) picker.setAttribute(name, box.getAttribute(name)); });
     return picker;
   }
@@ -118,7 +118,7 @@
   /** the box's clicks and keys, the typed-text reader and the picker's change all go through the one held day */
   function wireFace(face) {
     var box = face.box, picker = face.picker;
-    box.addEventListener('click', function () { openPicker(face); });
+    box.addEventListener('click', function () { box.select(); openPicker(face); }); /* the old day stands chosen: what is typed next replaces it, never stands behind it (the owner, 1 Jan 2027) */
     box.addEventListener('keydown', function (event) { if (event.key === 'ArrowDown' || event.key === 'F4') { event.preventDefault(); openPicker(face); } });
     box.addEventListener('input', function (event) { readTyped(face, event); }, true);
     box.addEventListener('change', function (event) { readTyped(face, event); }, true);
@@ -163,7 +163,21 @@
     watchAdded();
     dateFaceAll(document);
   }
+  /** what is typed in a date box that reads as no day ('' = blank or a day): a caller must never take such a box for an empty one */
+  function dateUnread(box) {
+    if (!box || !box.getAttribute('data-cbdf')) return '';
+    var raw = nativeValue().get.call(box).trim();
+    if (!raw || dateFromTyped(raw)) return '';
+    var held = box.value;
+    return held && raw === field.dateWords(held) ? '' : raw; /* the shop's own words for the held day (a picked day) */
+  }
+  /** put back what a person typed into a date box, readable or not */
+  function dateRetype(box, raw) {
+    if (box && box.getAttribute('data-cbdf')) nativeValue().set.call(box, raw);
+  }
   field.dateFace = dateFace;
+  field.dateUnread = dateUnread;
+  field.dateRetype = dateRetype;
   field.dateFaceAll = dateFaceAll;
   field.dateFromTyped = dateFromTyped;
 })(typeof window !== 'undefined' ? window : this);

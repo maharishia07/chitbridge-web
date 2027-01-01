@@ -1,7 +1,8 @@
 /* app/pay-spread.js — what a payment says about the bills it takes money to, ONE reading for the payment form and the Bank line.
  * ID        BKS014
  * OWNS      isHeld(row) · heldOf(rows, amounts) · holdSentence(one) · holdSaid · holdAnswers · holdBox · readBills(api, partyId, currency) · stopHeld(api, item, body) · holdLine(preview, proposal, key) · holdMethods(opts, preview, again)
- * CALLED BY cap-books.js payHeldBills (the form) · cap-bank-post.js recordPayment (stopHeld) · bank-preview.js (holdLine, holdMethods) · cap-bank-sheet.js (readBills as the controller's `holds`)
+ * ASKS      alreadyPaidBox: "Already paid?" under a Bank line (nothing was posted); its buttons are BKS017-B55 and B56, CMP005 (bank-preview-ui.js lists them)
+ * CALLED BY bank-preview-ui-parts.js (alreadyPaidBox) · cap-books.js payHeldBills (the form) · cap-bank-post.js recordPayment (stopHeld) · bank-preview.js (holdLine, holdMethods) · cap-bank-sheet.js (readBills as the controller's `holds`)
  * FLOW      POST /payments/preview checks:true (the server's own open bills and their marks) → the held ones → the form asks, the Bank line waits for an answer. A hold is advisory on the server.
  * CARD      16-finance/bank-reconciliation-and-bank-rail
  * OWNER     cb-finance
@@ -102,6 +103,23 @@
       }
     };
   }
-  root.CBPaySpread = { isHeld, heldOf, holdSentence, holdSaid, holdAnswers, holdBox, readBills, stopHeld, holdLine, holdMethods };
+  var NOT_BANK_WORDS = 'That receipt was not recorded to the bank, so this line stays open. If it was cash you then paid into the bank, record it as cash banked.';
+  /**
+   * BANK-TICK-SAME-AGAIN-1: the api asked "Already paid?" (nothing was posted): its own words, then the person's answers. "Same money" is offered ONLY when the api says the earlier receipt went to the bank
+   * (result.onBank); a cash, cheque or unknown receipt is never "already recorded": the line stays open and says why in one sentence, because the bank would stay short of the statement.
+   */
+  function alreadyPaidBox(ctx, item, result) {
+    var words = (result.warnings || []).map(function (one) { return one.words || ''; }).filter(Boolean).join(' ');
+    var key = ' data-key="' + ctx.escapeHtml(item.key) + '"';
+    if (result.duplicated) return '<span class="bd-ask" data-testid="bd-already-paid">' + ctx.escapeHtml(words || result.why) + '</span> ' +
+      '<button data-cbsid="BKS017-B56" type="button" class="bd-btn" data-testid="bd-second-payment" data-act="dupsecond"' + key + '>Pay anyway</button> ' +
+      '<button data-cbsid="CMP005" type="button" class="bd-btn" data-testid="bd-open-bills" data-act="dupbills"' + key + '>Open the bills</button>';
+    var same = result.onBank ? '<button data-cbsid="BKS017-B55" type="button" class="bd-btn" data-testid="bd-same-money" data-act="dupsame"' + key + '>Same money</button> ' : '<span class="bd-why" data-testid="bd-not-bank">' + ctx.escapeHtml(NOT_BANK_WORDS) + '</span> ';
+    return (
+      '<span class="bd-ask" data-testid="bd-already-paid">' + ctx.escapeHtml(words || result.why) + '</span> ' + same +
+      '<button data-cbsid="BKS017-B56" type="button" class="bd-btn" data-testid="bd-second-payment" data-act="dupsecond"' + key + '>A second payment</button>'
+    );
+  }
+  root.CBPaySpread = { isHeld, heldOf, holdSentence, holdSaid, holdAnswers, holdBox, readBills, stopHeld, holdLine, holdMethods, alreadyPaidBox };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CBPaySpread;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

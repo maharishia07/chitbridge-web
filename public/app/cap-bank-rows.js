@@ -12,8 +12,6 @@ function bkbRowStanding(status, group) {
   if (group === 'waiting' || group === 'opening') return group; /* FIN-154: held for the owner, or before the books start: never "Needs you" */
   return status === 'need' && signed && signed.open_lines === 0 ? 'signed' : status;
 }
-/** walk row 32: how many rows of the list are entries only in the books (not on the statement): the heading says them in words next to the statement's own line count */
-const bkbBooksOnlyCount = () => BANK_PAGE.rows.filter((found) => bkbGroupOf(found.status) === 'bank').length; /* sum-ok: a count of rows the list already holds, no figure */
 /** the page's rows for the shared list (bank-lines.js). A statement line takes the ONE standing the Add sheet's controller gives it (bkshItemOf: Ready to add or Needs you, the same split on every page); the rail's own state stays on `raw`. A line already in the books is "In your books", one only in the books is "Not on the statement". */
 function bkbLineRows() {
   const rows = BANK_PAGE.rows.map(bkbLineRow);
@@ -40,9 +38,10 @@ function bkbStandingByKey() {
 }
 /** what opens under a line: the answers it asks (the sheet's controller, bank-preview-ui.js: what it looks like, Dr and Cr, the questions) and, under them, what the rail and the books say about it */
 function bkbLinePanel(row) {
-  const answers = !bkbReadOnly() && row.item && BANK_PAGE.ui && ['need', 'ready', 'lock', 'waiting', 'opening'].includes(row.status) ? BANK_PAGE.ui.panel(row.item, row.result) : '';
+  const answers = !bkbReadOnly() && row.item && BANK_PAGE.ui && ['need', 'ready', 'lock', 'opening'].includes(row.status) ? BANK_PAGE.ui.panel(row.item, row.result) : ''; /* FIN-231: a waiting line is never answered again */
+  const door = row.status === 'waiting' ? CBBankWaiting.doorHtml() : '';
   const booked = row.item && row.status === 'in' && row.item.alreadyWhy ? '<div class="pe-note" data-testid="bank-in-why">' + bkbE(tx('In your books') + ' · ' + row.item.alreadyWhy) + '</div>' : ''; /* W15-85: a line posted in a later month says so on its own row */
-  return booked + answers + bankNext(row.raw, answers.indexOf('data-testid="bd-flow"') >= 0); /* W-116: while the flow asks, the generic Why / Next rows of a line nobody told us about are not drawn (the flow says it once); a chit's or the books' own rows stay */
+  return booked + door + answers + bankNext(row.raw, answers.indexOf('data-testid="bd-flow"') >= 0); /* W-116: while the flow asks, the generic Why / Next rows of a line nobody told us about are not drawn (the flow says it once); a chit's or the books' own rows stay */
 }
 /** an answer was given under a line on this page: the band and the chips follow (the same controller), the open row and the filters stay, and after an answer the next line that needs one opens */
 function bkbAnswered(key, what) {

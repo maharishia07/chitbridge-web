@@ -41,8 +41,8 @@ async function serve() {
       up.on('error', (e) => { r.writeHead(502); r.end(String(e.message)); });
       return q.pipe(up);
     }
-    const rel = decodeURIComponent(url).replace(/^\/+/, ''), f = path.join(PUB, rel || 'index.html');
-    if (!f.startsWith(PUB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end('no'); }
+    const rel = decodeURIComponent(url).replace(/^\/+/, ''), home = !rel || rel === 'index.html', f = home ? path.join(PUB, '..', 'index.html') : path.join(PUB, rel); /* Home is index.html at the web root, beside public/, as the product's server lays them out */
+    if ((!home && !f.startsWith(PUB)) ||!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end('no'); }
     r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' });
     fs.createReadStream(f).pipe(r);
   });
@@ -72,4 +72,4 @@ async function open(browser, base, token, vp, entity, target, waitSel, waitState
   try { await page.waitForSelector(waitSel || '[data-testid="bank-file"]', waitSel && !waitState ? { timeout: 20000 } : { timeout: 20000, state: waitState || 'attached' }); /* one door: the plain picker's input may be hidden behind the Statements box (attached, not visible) */ } catch (e) { console.log('OPEN-FAILED url', page.url(), 'threw', JSON.stringify(threw), 'body', ((await page.textContent('body').catch(() => '')) || '').replace(/\s+/g, ' ').slice(0, 500)); throw e; }
   return { ctx, page };
 }
-module.exports = { serve, open, signIn, call, API };
+module.exports = { serve, open, signIn, signInFresh, call, API }; /* signInFresh: a second person in one walk (signIn hands back the first one's saved token) */

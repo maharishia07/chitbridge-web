@@ -6,7 +6,7 @@
  * CALLED BY public/app/cap-settings-provider.js (CBSettingsPay.mount, in the Account section, under the Lock PIN card); loaded by public/app/cap-settings-provider.js (mountPay)
  * FLOW      mount() ──▶ GET /api/entities/policy (policyGet; its owner-only `pay` key, absent for a staff seat: no card) ──▶ the card ──▶ the switch ──▶ CBSettings.policyRun ──▶ PATCH /api/entities/policy ──▶ the card is read again
  * CARD      17-people-employees-hr-and-payroll/payroll-wage-advances-payslip-pay
- * Host globals: api · CBSettings · esc · tx.
+ * Host globals: api · CBSettings · ui.select · ui.action · esc · tx.
  */
 'use strict';
 (function (root) {
@@ -30,15 +30,19 @@
   }
   /** the two rows of the card: each is ONE policy flag, its select and its Save (written through the one policy write); the codes are the register's */
   var ROWS = [
-    { flag: 'pay_run_owner_approves', id: 'sx_pay_flag', test: 'sx-pay-flag', save: 'sx_pay_save', saveTest: 'sx-pay-save', selCode: 'ACC002-S06', saveCode: 'ACC002-B15', def: 'off', label: 'Pay runs need your OK', ask: 'Change who approves pay runs?', options: [['off', 'Bookkeeper posts'], ['on', 'You OK first']] },
-    { flag: 'pay_frequency', id: 'sx_pay_freq', test: 'sx-pay-freq', save: 'sx_pay_freq_save', saveTest: 'sx-pay-freq-save', selCode: 'ACC002-S20', saveCode: 'ACC002-B66', def: 'unset', label: 'How often you pay', ask: 'Change how often you pay?', options: [['unset', 'Not set'], ['weekly', 'Weekly'], ['fortnightly', 'Every two weeks'], ['monthly', 'Monthly']] }
+    { flag: 'pay_run_owner_approves', id: 'sx_pay_flag', test: 'sx-pay-flag', save: 'sx_pay_save', saveTest: 'sx-pay-save', mount: 'ACC002-U41', saveMount: 'ACC002-U43', def: 'off', label: 'Pay runs need your OK', ask: 'Change who approves pay runs?', options: [['off', 'No: the bookkeeper posts them'], ['on', 'Yes: they wait for your OK']], says: { off: 'A pay run your bookkeeper saves goes straight into the books.', on: 'A pay run your bookkeeper saves waits for your OK. Only you see its names and pay.' } },
+    { flag: 'pay_frequency', id: 'sx_pay_freq', test: 'sx-pay-freq', save: 'sx_pay_freq_save', saveTest: 'sx-pay-freq-save', mount: 'ACC002-U42', saveMount: 'ACC002-U44', def: 'unset', label: 'How often you pay', ask: 'Change how often you pay?', options: [['unset', 'Not set'], ['weekly', 'Weekly'], ['fortnightly', 'Every two weeks'], ['monthly', 'Monthly']] }
   ];
-  /** one row: the label, the select (the painted value marked) and its Save, hidden until the choice differs */
+  /** what the chosen value means, in words under its select; a row with nothing to explain says nothing */
+  function meaning(row, value) {
+    return row.says ? words(row.says[value]) : '';
+  }
+  /** one row: the shared select (the painted value kept in data-orig) and its shared Save, hidden until the choice differs */
   function rowHtml(row, current) {
     var now = row.options.some(function (one) { return one[0] === current; }) ? current : row.def;
-    var options = row.options.map(function (one) { return '<option value="' + one[0] + '"' + (one[0] === now ? ' selected' : '') + '>' + root.esc(words(one[1])) + '</option>'; }).join('');
-    return '<div class="sx-row"><label for="' + row.id + '"><span>' + root.esc(words(row.label)) + '</span> <select data-cbsid="' + row.selCode + '" id="' + row.id + '" data-testid="' + row.test + '" data-orig="' + now + '">' + options + '</select></label>' +
-      ' <button data-cbsid="' + row.saveCode + '" type="button" class="btn gold" id="' + row.save + '" data-testid="' + row.saveTest + '" style="display:none">' + root.esc(words('Save')) + '</button></div>';
+    var select = root.ui.select({ mount: row.mount, id: row.id, testid: row.test, label: row.label, value: now, data: { orig: now }, options: row.options.map(function (one) { return { value: one[0], label: one[1], words: true }; }) });
+    var save = root.ui.action('save', { mount: row.saveMount, object: 'pay setting', effect: 'commit', confirmedBy: 'page', hidden: true, id: row.save, testid: row.saveTest });
+    return '<div class="sx-row">' + select + ' ' + save + (row.says ? '<p class="sx-help" id="' + row.id + '_says" data-testid="' + row.test + '-says">' + root.esc(meaning(row, now)) + '</p>' : '') + '</div>';
   }
   /** the next pay day, as the server worked it out, in the page's own date format; nothing at all when the server sent none (no frequency, or no pay run yet) */
   function nextHtml(day) {
@@ -49,7 +53,6 @@
   /** the whole card: the two rows, the next pay day and the facts */
   function cardHtml(found) {
     return (
-      '<p class="sx-help">' + root.esc(words('On: a pay run your Bookkeeper saves waits for your OK. Only you see its names and pay.')) + '</p>' +
       ROWS.map(function (row) { return rowHtml(row, found.flags[row.flag]); }).join('') + nextHtml(found.next_pay_date) + factsHtml(found)
     );
   }
@@ -79,6 +82,8 @@
         save = byId(row.save);
       select.onchange = function () {
         save.style.display = select.value === select.getAttribute('data-orig') ? 'none' : '';
+        var said = byId(row.id + '_says');
+        if (said) said.textContent = meaning(row, select.value);
       };
       save.onclick = function () {
         onSave(row, select, save);

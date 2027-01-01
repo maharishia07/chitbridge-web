@@ -173,7 +173,7 @@ const payRecorded = (bills, body, name, o) => {
   const list = noBills ? [] : (Array.isArray(body.allocations) && body.allocations.length ? body.allocations
     : payProposal(bills, body.amount_minor).proposal.filter((p) => p.apply_minor > 0).map((p) => ({ against_ref: p.against_ref, amount_minor: p.apply_minor })));
   const no = (ref) => ((bills || []).find((b) => b.against_ref === ref) || {}).bill_no || null;
-  const settled = list.map((a) => ({ against_ref: a.against_ref, bill_no: no(a.against_ref), amount_minor: a.amount_minor })), applied = settled.reduce((t, s) => t + s.amount_minor, 0);
+  const settled = list.map((a) => ({ against_ref: a.against_ref, bill_no: no(a.against_ref), amount_minor: a.amount_minor, open_after_minor: 0 })), applied = settled.reduce((t, s) => t + s.amount_minor, 0);
   const on_account = cheque ? 0 : body.amount_minor - applied, out = body.direction === 'out', HOW = { cash: 'cash', upi: 'by UPI', bank: 'by bank', card: 'by card', cheque: 'by cheque' };
   let words = (out ? 'Paid ' : 'Received ') + rs(body.amount_minor) + ' ' + HOW[body.mode] + (out ? ' to ' : ' from ') + name + '.';
   if (cheque) words += ' Held until it clears — the bills are chosen then.';
@@ -221,3 +221,10 @@ Object.assign(module.exports, { adviceMay, payAdvice, payPatched });
 const dayRefusal = (field, value) => (value == null || /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? null
   : Object.assign(refusal('Send the date only, YYYY-MM-DD, with no time or zone.', 'DATE_INVALID'), { field }));
 Object.assign(module.exports, { dayRefusal });
+
+/** the GET answers that never change inside a harness, by path: the accounts list (a cash and a bank account) and the shop's terms with none set */
+const fixedReads = {
+  '/api/books/accounts': () => ({ can_rename: false, accounts: [accountRow({ account_id: 'acc-1400', code: '1400', name: 'Cash' }), accountRow({ account_id: 'acc-1500', code: '1500', name: 'Bank' })] }),
+  '/api/books/terms': () => ({ terms_migrated: true, may_set: true, why_not: null, default: {}, party: null, events: [] }),
+};
+Object.assign(module.exports, { fixedReads });

@@ -116,7 +116,7 @@ const BNO_CHOICE = {
 /** what a press on Post will settle, and the answers that go with it */
 function bnoSettles(item) {
   const event = item.event || {}, against = event.type === 'payment_received' || event.type === 'payment_made' ? item.against || [] : [];
-  const foot = (inner) => '<div class="bno-foot">' + inner + '</div>', button = (at, words) => '<button type="button" data-cbsid="CMP005" class="btn" data-bno-choice="' + at + '" data-testid="bno-choice-' + at + '">' + bkbE(words) + '</button>';
+  const foot = (inner) => '<div class="bno-foot">' + inner + '</div>', button = (at, words) => bnoButton('bno-choice-' + at, words, { 'bno-choice': at }, { verb: 'CHOOSE' });
   return bnoAgainstHtml(against, event, foot) + bnoStaysHtml(item, against, foot, button) + bnoAddPartyHtml(item, foot, button) + bnoAsks(item, foot, button) + bnoMore(item, foot, button) + bnoSameBillHtml(item, foot, button);
 }
 /** the invoices or bills a press on Post settles */
@@ -223,7 +223,9 @@ function bnoSameAgainHtml(item, foot, button) {
   const asked = bkshNow().ctl.view().results[item.key];
   if (!asked || asked.needs !== 'same_again') return '';
   const already = (asked.warnings || []).map((one) => one.words || '').filter(Boolean).join(' ') || asked.why || '';
-  return '<p class="bno-why" data-testid="bno-already">' + bkbE(already) + '</p>' +
+  const said = '<p class="bno-why" data-testid="bno-already">' + bkbE(already) + '</p>';
+  if (asked.duplicated) return said + foot(button('second', tx('Pay anyway')) + ' ' + button('openbills', tx('Open the bills')));
+  return said +
     (asked.onBank ? '' : '<p class="bno-why">' + bkbE(tx('That receipt was not recorded to the bank, so this line stays open. If it was cash you then paid into the bank, record it as cash banked.')) + '</p>') +
     foot((asked.onBank ? button('same', tx('Same money')) + ' ' : '') + button('second', tx('A second payment')));
 }
@@ -269,6 +271,7 @@ const BNO_PRESS_SAID = {
   receipt: (key) => (bnoFieldValue('receipt') ? bkshNow().ctl.receipt(key, bnoFieldValue('receipt')) : { ok: false, why: tx('Choose which receipt the bank sent back.') }),
   same: (key) => bkshNow().ctl.sameMoney(key),
   second: (key) => bkshNow().ctl.secondPayment(key),
+  openbills: () => { bkTab('dues'); return { ok: true }; },
   matchheld: (key) => bkshNow().ctl.matchHeld(key),
   heldpark: (key) => bkshNow().ctl.resolveLine(key, { kind: 'park' })
 };
@@ -288,7 +291,7 @@ const BNO_PRESSES = [
   ['[data-bno-back]', () => (window.CBUnsaved ? CBUnsaved.leave(bnoLeave) : bnoLeave())], /* a long run asks first */
   ['[data-bno-retry]', () => location.reload()],
   ['[data-bno-file]', (node) => bnoChoose(node.getAttribute('data-bno-file'))],
-  ['[data-bno-left]', (node) => bnoGoLeft(node.getAttribute('data-bno-left'))],
+  ['[data-bno-there]', (node) => bnoThere(node.getAttribute('data-bno-there'))],
   ['[data-bno-tick]', (node) => bnoMarkLines(node.getAttribute('data-bno-tick'), node.checked), true],
   ['[data-bno-tickpost]', () => bnoPostTicked()],
   ['[data-bno-all]', () => bnoPostKeys(bnoFilled().map((item) => item.key))],

@@ -151,6 +151,7 @@ var CB_SHOP_EP = {
   /* a new shop is the shop's first setup (FX-UX2): the register form (app/register-form.js) on app.html #/register and CB Settings › New shop — MOVED from app.html's EP */
   register: { m: 'POST', p: '/api/entities/register', ok: '✓' }, // OTP request (register doubles as owner login)
   ownerVerify: { m: 'POST', p: '/api/entities/verify', ok: '✓' }, // verify OTP → token
+  registerFinish: { m: 'POST', p: '/api/entities/register/finish', ok: '✓' }, // step 3: setup and terms → token
   constitutions: { m: 'GET', p: '/api/entities/constitutions', ok: 'y' } // public: the verticals to choose at sign-up
 };
 
@@ -274,58 +275,6 @@ function statusWordFor(to, row) {
   return { open: 'pending', act: row && row.billRx ? 'accepted' : 'in_progress', close: 'completed' }[to] || to;
 }
 
-
-/**
- * ⭐ THE LEDGER'S SWITCH (Athi, 2026-10-01: "add the switch-on control in settings"; "bring the subscribe button there
- * itself" — CB Accounts). ONE definition of what the owner is asked, what is sent, and what happens after; the three
- * places that offer the switch differ only in the box they paint and the dialog they own, so each hands those in:
- *   page.ask(title, bodyHtml, okLabel, onOk, danger)   the page's own confirm (app: confirmAsk; the others: a <dialog>)
- *   page.working()                                      paint "Working…" where the switch was
- *   page.call(on)                                       the transport: POST /api/books/enable, or /setting {enabled:false}
- *   page.done(on) / page.failed(e)                        what the page does next
- * The server refuses anyone but the owner; the pages only offer the button to the owner.
- */
-var CBLedger = (function () {
-  function words(on) {
-    var what = on ? tx('From the day you pick, every bill, payment and expense is recorded. Before it, what people owed goes in as opening balances.') : tx('Nothing is deleted. Recording stops until it is switched on again.');
-    return {
-      title: on ? tx('Switch the books on?') : tx('Switch the books off?'),
-      body: esc(what) + (on && typeof CBBooksStart !== 'undefined' ? CBBooksStart.fieldHTML() : ''), /* W-05: the day the books start (app/books-start.js) */
-      ok: on ? tx('Switch on') : tx('Switch off')
-    };
-  }
-  /** the one call, over the host's api() ({ api: api }): on → POST enable · off → POST setting { enabled:false } */
-  function ledgerCall(host, on) {
-    var start = on && typeof CBBooksStart !== 'undefined' ? CBBooksStart.take() : ''; /* W-05: a past day chosen in the dialog; none = today */
-    return on ? host.api('booksEnable', { body: start ? { start_date: start } : {} }) : host.api('booksSetting', { body: { enabled: false } });
-  }
-  /** asks the switch question in the page's own dialog, then works, calls, and hands on; a second confirm while the first is out is dropped */
-  function runSwitch(on, page) {
-    var said = words(on),
-      busy = false;
-    /* what the owner's yes does: remember the start day, show working, call, hand on; one at a time */
-    var confirmed = async function () {
-      if (busy) return;
-      if (on && typeof CBBooksStart !== 'undefined') CBBooksStart.remember(); /* W-05: read before the dialog closes */
-      busy = true; /* one tap, one call — a second confirm while the first is out is dropped */
-      try {
-        page.working();
-        await page.call(on);
-        await page.done(on);
-      } catch (err) {
-        page.failed(err);
-      } finally {
-        busy = false;
-      }
-    };
-    page.ask(said.title, said.body, said.ok, confirmed, !on);
-  }
-  return {
-    words: words,
-    call: ledgerCall,
-    run: runSwitch
-  }; /* a distinct inner name: e2e/screen-reads matches functions by NAME, and a bare call() matched "call(s)" in another screen's text */
-})();
 
 /**
  * ⭐⭐ CBAction — THE ACTION-STATE HELPER (M64, 2026-10-07). Every control that WRITES goes through this, so that three

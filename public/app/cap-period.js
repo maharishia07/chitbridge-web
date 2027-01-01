@@ -110,7 +110,7 @@ const peField = (id, label, inner) => '<label class="pe-f"><span>' + esc(tx(labe
 /** one text input of a Period-end form: its id, value, placeholder, type and any extra attributes */
 const peInput = (id, val, ph, type, extra) =>
   '<input data-cbsid="BKS016-I01" class="inp" id="' + id + '" data-testid="' + id + '"' + (type ? ' type="' + type + '"' : ' inputmode="text"') +
-  (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' value="' + esc(val || '') + '"' + (extra || '') + '>';
+  (type === 'date' ? ' data-cbdate' : '') + (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' value="' + esc(val || '') + '"' + (extra || '') + '>';
 const peAmt = (id, text, hint) => bkMoneyInput({ id: id, text: text || '', ph: hint == null ? undefined : hint }); /* the one money input (cap-books bkMoneyInput) */
 const peSelTitle = (opts, chosen) => (opts.filter((item) => String(item[0]) === String(chosen))[0] || [])[1]; /* AW-16 (walk 3 Dec, BAS period cut at 75%): the chosen option whole on hover */
 const peSel = (id, opts, chosen, extra) =>
@@ -171,7 +171,7 @@ async function peAssetsView(body) {
   body.innerHTML =
     '<div class="supacts pe-bar">' +
     peBtn('pa-add-open', '＋ Add an asset', 'peAssetForm()', undefined, 'POST /assets') +
-    peBtn('pa-dep-open', 'Run depreciation', 'peDepForm()', '', 'POST /depreciation/run') +
+    peBtn('pa-dep-open', 'Run depreciation', 'peDepForm()', 'supact-sec', 'POST /depreciation/run') +
     '</div>' +
     '<div id="pa_form" class="pe-slot"></div><div id="pa_out" class="pe-slot"></div><div id="bkl_assets" data-testid="assets-list"></div>';
   await peAssetsList();
@@ -1034,6 +1034,7 @@ function peReturnList(returnAnswer) {
   }
   const rows = (returnAnswer.boxes || []).map((item, index) => Object.assign({ i: index }, item));
   const cols = peReturnCols(returnAnswer, hasTaxColumn);
+  host.classList.toggle('pe-few', rows.length <= 10); /* so few boxes need no search */
   PE_RET.api = CBList.mount(host, {
     key: 'return', csv: !(typeof peBasCanExport === 'function' && peBasCanExport(returnAnswer)), /* one way out: Export holds all the list's CSV holds, and more */
     t: tx,

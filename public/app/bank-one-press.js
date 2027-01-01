@@ -105,7 +105,7 @@ function bnoAllHtml() {
   const all = bnoFilled();
   if (all.length < 2 || bnoTicked().length) return bnoTicked().length ? '' : bnoLookWords(bnoRuleFilled());
   const sums = bulkSums(all), said = [sums.total ? txf('money out {b}', { b: bnoMoney(sums.total) }) : '', sums.in ? txf('money in {a}', { a: bnoMoney(sums.in) }) : ''].filter(Boolean).join(' · ');
-  return '<div class="bno-ticked"><button type="button" data-cbsid="CMP005" class="btn" data-bno-all data-testid="bno-all"' + (bkshNow().posting || bnoHold() ? ' disabled' : '') + '>' + bkbE(txf('Post all {n} filled lines', { n: all.length }) + ' · ' + said) + '</button>' + bnoLookWords(bnoRuleFilled()) + '</div>';
+  return '<div class="bno-ticked">' + bnoButton('bno-all', bnoAllWords(all.length) + ' · ' + said, { 'bno-all': '' }, { verb: 'POST', effect: 'commit', undoable: BNO_UNDOABLE, off: bnoOffWhy() || undefined }) + bnoLookWords(bnoRuleFilled()) + '</div>';
 }
 /** said on a line where the statement's own balance does not follow: it posts on its own press only */
 function bnoBreakHtml(item) {
@@ -127,7 +127,7 @@ function bnoNoBoxWords(item) {
 const bnoNearCan = (item) => bnoCanPost(Object.assign({}, item, { needs: item.needs === 'tax_invoice' ? null : item.needs, blockers: (item.blockers || []).filter((code) => code !== 'tax_invoice') }));
 /** the near answer of a line filled in from above its rule's "up to"; null for every other line */
 const bnoNearOf = (item) => (item && item.rule === 'learned' && bnoMarked(item) ? CBBankNear.of(item.line, bkbRules(), bkwAccount()) : null);
-const bnoYesHtml = (item) => (bnoNearCan(item) && !bkbReadOnly() ? '<div><button type="button" data-cbsid="CMP005" class="btn" data-bno-yes="' + bkbE(item.key) + '" data-testid="bno-yes">' + bkbE(tx('Yes')) + '</button></div>' : '');
+const bnoYesHtml = (item) => (bnoNearCan(item) && !bkbReadOnly() ? '<div>' + bnoButton('bno-yes', tx('Yes'), { 'bno-yes': item.key }, { verb: 'POST', effect: 'commit', undoable: BNO_UNDOABLE }) + '</div>' : '');
 /** under an open line: the near reason, with its Yes while the box's own Post waits for the paper; else the held rule's note once Post is ready */
 function bnoBoxCheckHtml(item, ready) {
   const near = bnoNearOf(item);

@@ -28,7 +28,7 @@ const sandbox = {
   api: (name, options) => { calls.push({ name, body: options && options.body }); return Promise.reject(new Error('stop here')); },
   CBAction: { run: () => Promise.resolve() },
   CBGov: { read: () => ({}), rows: () => [], payload: () => ({}) },
-  document: { addEventListener() {}, querySelectorAll: () => [], querySelector: () => null, getElementById: () => null },
+  document: { addEventListener() {}, querySelectorAll: () => [], querySelector: () => null, getElementById: (id) => (id in typed ? { value: typed[id], dataset: { regStep: sandbox.REG.step } } : null) }, /* the typed boxes, as the step reads them */
   setTimeout, clearTimeout
 };
 vm.createContext(sandbox);
@@ -36,6 +36,8 @@ sandbox.window = sandbox;
 vm.runInContext(read('app/ui.js'), sandbox);
 vm.runInContext(read('app/ui-field.js'), sandbox);
 vm.runInContext(read('app/register-form.js'), sandbox);
+vm.runInContext(read('app/register-steps.js'), sandbox); /* the three steps and their sends (1 Jan 2027) */
+vm.runInContext(read('app/register-look.js'), sandbox);
 vm.runInContext(read('app/register-country.js'), sandbox); /* the country step (REQ-COUNTRY-FIRST) */
 
 (async () => {
@@ -51,7 +53,7 @@ vm.runInContext(read('app/register-country.js'), sandbox); /* the country step (
   typed.r_name = 'walka-coffee-au';
   typed.r_email = 'a@b.example';
   await sandbox.doRegister();
-  check(calls.length === 0 && /business name/i.test(sandbox.REG.err), 'a blank business name is refused in words, no call is made');
+  check(calls.length === 0 && /business name/i.test(sandbox.REG.faults.r_shop), /* the words sit at their own field (1 Jan 2027) */'a blank business name is refused in words, no call is made');
 
   typed.r_shop = 'Walk A Coffee Supplies';
   await sandbox.doRegister();

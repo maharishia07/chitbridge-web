@@ -15,7 +15,7 @@ something needs them before any navigation happens.
 router renders a placeholder until `_capLoading` clears, which is the only reason the
 old duplicate `networkScreen()` in app.html was safe to delete.
 
-## Capabilities (197)
+## Capabilities (198)
 
 | file | loading · nav key | what it is |
 |---|---|---|
@@ -43,7 +43,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-bank-post.js` | — | cap-bank-post.js — the IN-APP post adapter for public/app/bank-preview.js: one confirmed bank line becomes one POST /events (series MJ) or one POST /p |
 | `cap-bank-rows.js` | — | cap-bank-rows.js — BANK on CB Accounts: the lines of the statement on screen and what a person does with one line (accept · undo · forget · note · rec |
 | `cap-bank-rules-boxes.js` | — | the brackets of a rule, shown: several words as chips ("or"), several sets of conditions as numbered boxes ("OR"), and the one short sentence of both |
-| `cap-bank-rules-copy.js` | — | a rule copied in place: the whole form under the rule it came from, Save / Cancel / Esc / Enter (the accepted list, 31 Dec 2026) |
+| `cap-bank-rules-copy.js` | — | ONE LINE of a rule, copied or changed in the rules page's popup (the owner, 1 Jan 2027: "only that rule should be copied, not the entire one" · "one a |
 | `cap-bank-rules-fit.js` | — | what a rule being written would do to the lines on hand: which fit, the entry each makes, posts or waits, and what waits for the ledger behind it |
 | `cap-bank-rules-join.js` | — | a new name for the same ledger and tax: "Add this name to that rule?" instead of a second line in the list (the owner, 31 Dec 2026) |
 | `cap-bank-rules-ledger.js` | — | Bank rules "By ledger" (the owner, 31 Dec 2026: "by ledger, it is very easier to understand, each rule shows separately, so no confusion") |
@@ -173,6 +173,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-opening-years.js` | — | cap-opening-years.js — the YEAR STRIP under Opening balances: one chip per financial year, read only; every figure is the server's carry (GET /api/boo |
 | `cap-opening.js` | — | cap-opening.js — OPENING BALANCES on CB Accounts (Setup › Opening balances): a start date, a Debit · Credit grid of the shop's ledgers, the bills behi |
 | `cap-pay-details.js` | — | public/app/cap-pay-details.js — a persons PAY DETAILS and the shops PAY ITEMS: the People sheets "Pay details" row, the People bars "Pay items" button |
+| `cap-pay-runs.js` | — | public/app/cap-pay-runs.js — the past pay runs: the list, and under an opened line each person's pay, paid and still to pay. Read only |
 | `cap-payroll-summary.js` | — | public/app/cap-payroll-summary.js — People > Payroll summary: each person's pay for the income year to a day you pick, read from the people lines of p |
 | `cap-payrun.js` | — | public/app/cap-payrun.js — People > Pay run: pick the pay day, type hours where pay is hourly, see what each person is paid, worked out by the server |
 | `cap-period-accruals.js` | — | CB ACCOUNTS › Month & year end › Accruals & recurring. Split out of cap-period.js, code moved verbatim |
@@ -217,7 +218,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (367)
+## Shared (375)
 
 | file | loading | what it is |
 |---|---|---|
@@ -279,6 +280,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-lines.js` | — | bank-lines.js — THE LINES of a bank statement: ONE row control, shared by the no-login demo, the owner's Bank page, the Add sheet and the adviser's se |
 | `bank-lock.js` | — | bank-lock.js — A STATEMENT LINE IN A LOCKED MONTH: say it before any work, and offer the two ways out (W15-85) |
 | `bank-near-rule.js` | — | a line over a rule's "up to": which rule would have taken it, so the line is filled in and waits for a person's yes. It never posts |
+| `bank-one-all.js` | — | "To post" on the one-screen Bank page holds EVERY open line of the account: the statement on the page and all its other unsigned statements, in one li |
 | `bank-one-asked.js` | — | what the statement itself asks, above the lines of the one-screen Bank page: the earlier month still open, the statement check's questions, the openin |
 | `bank-one-choices.js` | — | what the open line of the one-screen Bank page can settle: open invoices, people and businesses, keep on account, the open bill the books ask about (l |
 | `bank-one-line.js` | — | the open line of the one-screen Bank page: ledger, tax, the entry it makes (debit and credit) and Post. One row only; more rows come when the server t |
@@ -297,7 +299,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `bank-preview-ui.js` | — | bank-preview-ui.js — the ONE painter of the Bank-to-books statement lines (shared by the no-login demo and the in-app Bank sheet) |
 | `bank-preview.js` | — | bank-preview.js — BANK STATEMENT → BOOKS, the ONE module: load → match → proposals → preview → confirm with reach → post |
 | `bank-right.js` | — | "Is it the right bank account?" is asked ONCE per statement and the answer is kept (bank flow v2, walk rows 28, 32, 42) |
-| `bank-signoff-other.js` | — | Sign off and the statements that are not on the page: another kept statement of the same month, of an earlier or same start, with lines to answer hold |
+| `bank-signoff-other.js` | — | Sign off and the statements that are not on the page: another kept statement of the account, of an earlier or same start, with lines to answer holds t |
 | `bank-signoff-why.js` | — | why a month was not signed off, kept for the Months row (bank flow v2 control g, 17 Dec 2026) |
 | `bank-summary-figures.js` | — | the three LABELLED figures at the top of a statement's summary page: Statement opens (when the file states it) · Statement closes · Your books say · S |
 | `bank-tb-line.js` | — | bank-tb-line.js — RANK 9: the bank agreement under the trial balance, drawn by ONE function for all three seats (the auditor's and adviser's books vie |
@@ -313,6 +315,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-actions-view.js` | — |  |
 | `books-analytics.js` | — | CBAnalytics: what the Analytics icon of a page opens: the ledger window (books-ledger-window.js), with its own control chart and calendar, for the pag |
 | `books-bank-over.js` | — | BANK, MONEY IN AND OUT BY PERIOD (requirement 17): for each bank account the balance on the first day, money in, money out and the balance on the last |
+| `books-bill-pair.js` | — | TWO SUPPLIER BILLS UNDER ONE NUMBER, OPENED SIDE BY SIDE: what each says, whether its paper is held, "Both are real" and Reverse |
 | `books-bs-chart.js` | — | BALANCE SHEET one-row page: its chart ("In groups", one account or total large, "One column") and its file (CSV), moved out of books-bs-page.js unchan |
 | `books-bs-drawn.js` | — | books-bs-drawn.js — the balance sheet as drawn (29 Dec, ACCEPTED-look-1229): a day beside the month end before it, assets, liabilities |
 | `books-bs-form.js` | — | the Balance sheet's new form (the owner, 25 Dec 2026), drawn only when bookForm('bs') is on for this device |
@@ -321,7 +324,9 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-compare-columns.js` | — | the columns of a comparison as they are shown: which periods stand, the quiet lines that say what was left out, and the change cells |
 | `books-compare.js` | — | months, quarters, half years, years or year on year side by side, with the change between them (requirements 14-17, 27 Dec 2026) |
 | `books-daybook-drawn.js` | — | the Day book as drawn (29 Dec, look-next.html): three figures, one table with the months as headings, a pencil per entry. The page as it was is one pi |
-| `books-doc.js` | — | ONE SIMPLE FORM FOR A SALES INVOICE OR A SUPPLIER BILL (W-17, the owner 5 Dec 2026: "too much on one screen -> popups; option choices behind a popup w |
+| `books-doc-lines.js` | — | THE LINES AND THE SERVER'S ANSWER on the one invoice / bill form (books-doc.js): the typed lines as a small table, and under it what the server says t |
+| `books-doc-save.js` | — | WHAT THE INVOICE / BILL FORM ASKS AND SAYS AROUND SAVE: the server's check of the body, the one same-number question, and the saved entry's box |
+| `books-doc.js` | — | THE ONE FORM FOR A SALES INVOICE, A CUSTOMER CREDIT AND A SUPPLIER BILL (W-17; the owner 1 Jan 2027: one form from every door, the lines of the accept |
 | `books-drawn.js` | — | books-drawn.js — CBDrawn: what the three drawn report pages share: the one row of choices, the large figures without boxes, a row's figure |
 | `books-entry-box.js` | — | CBEntryBox: one entry on a drawn page. What stands in its open box (number, where it came from, the reversal link, its lines) and the pencil's box wit |
 | `books-entry-fix.js` | — | CBEntryFix: Correct, in the entry's own open box: how it should be, then ONE press. The server writes the reversal and the right entry, both or neithe |
@@ -355,6 +360,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-ledgers-list.js` | — | CBLedgersList: the drawn Ledgers page's list at the left and the one dropdown under the ledger's name. Both list the same ledgers from the same state |
 | `books-ledgers-views.js` | — | CBLedgersViews: one ledger's lines in the drawn page's five views: T account, Statement, Columns, Line, Bars |
 | `books-page-top.js` | — | CBPageTop: THE ONE TOP OF A LIST PAGE. One line beside the title, always in the same order, then one line of figures that filter, then the list, which |
+| `books-pay-into.js` | — | WHICH ACCOUNT the money of Pay / Receive goes through (W2-58): asked only when the shop has more than one bank (or cash) account |
 | `books-pl-drawn.js` | — | books-pl-drawn.js — the profit and loss as drawn (29 Dec, ACCEPTED-pl-simple-1229): Compare and Download, three large figures, one list |
 | `books-places.js` | — | A PLACE FOR EACH NEW BOOKS PAGE (26 Dec 2026): one table says which word puts which new page where an old one stands |
 | `books-practice-band.js` | — |  |
@@ -368,6 +374,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-returns-over.js` | — | BAS / GST / VAT RETURNS SIDE BY SIDE (requirement 17): the last returns ending at the one on the page, box by box, with the change from each to the ne |
 | `books-start.js` | — | THE DAY THE BOOKS START (W-05, the owner YES 5 Dec 2026: "let the books start on a past date, so October-November trading can come in") |
 | `books-suspense-list.js` | — | books-suspense-list.js — the ONE list of what is in Suspense, on the Suspense ledger: what was parked from a bank line, what is cleared, what is still |
+| `books-switch.js` | eager | THE BOOKS SWITCH (CBLedger): the question, the start day asked again when it is refused, the call (moved as one piece from accounts-shell.js, 1 Jan 20 |
 | `books-tb-drawn.js` | — | books-tb-drawn.js — the trial balance as drawn (29 Dec, ACCEPTED-look-1229): the day, Compare and Download; Debit and Credit large; |
 | `books-tb-period.js` | — | the Trial balance's "Opening to closing": the period box, the columns Opening · Debit · Credit · Closing and their file (the owner, 27 Dec) |
 | `books-tb-row.js` | — | the TRIAL BALANCE on one row: one title, the day, Compare and Download on the shared top row, the bank's note beside the bank account, only the list s |
@@ -402,7 +409,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `chit-sheet-sample.js` | eager | THE CHIT SHEET'S SAMPLE capability (design track): the detail drawn from fixed figures so the whole look can be walked before it is wired. Split out o |
 | `chit-sheet.js` | eager |  |
 | `chit-unpay.js` | eager |  |
-| `client-badge.js` | — | client-badge.js - the client header's badge and masked tax number: what shell.js setWorking paints beside the client's name (REQ-FIRM-SEAT-WRONG-DOCUM |
+| `client-badge.js` | — | client-badge.js - the client header's badge and masked tax number: and the chip shell.js setWorking shows them in, beside the client's name (REQ-FIRM- |
 | `compose-catalogue-fill.js` | eager | COMPOSE, ONCE ITS MODAL IS OPEN: fill the product picker in place |
 | `compose-tax-choice.js` | eager | COMPOSE: the tax choice on a line the person TYPES (no catalogue item names its tax) |
 | `core-answers.js` | eager | small readers of an api answer, split out of core.js (file-size ratchet, batch 1128), code moved verbatim; apiEveryPage (PG finish) was written here |
@@ -516,6 +523,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `rail-thread.js` | eager | rail-thread.js — CBThread.mount: ONE composer + ONE list for a chit's messages, threaded by line (R02, 2026-10-09) |
 | `register-country.js` | eager | register-country.js — THE COUNTRY STEP OF THE REGISTER FORM: the country is asked FIRST, from the server's list (REQ-COUNTRY-FIRST, the owner 30 Nov 2 |
 | `register-form.js` | eager | register-form.js — THE REGISTER FORM: a new shop's User ID · e-mail → the code · the gov panel (reg-agree) → verify (FX-UX2, 2026-10-14) |
+| `register-look.js` | eager | register-look.js — THE DOOR AROUND THE REGISTER FORM for a person with no account yet: what you get on the left, five step marks above the form (drawi |
+| `register-steps.js` | eager | register-steps.js — REGISTERING IN THREE STEPS: the details, then ONLY the e-mailed code, then the setup and terms (the owner 1 Jan 2027: the code is |
 | `return-words.js` | — |  |
 | `risk-calendar.js` | — | the calendar in the late window: the late bills on the day each was due |
 | `risk-cash-rows.js` | — | CBRiskCash: the Cash part of Risk & Compliance as a table: what moves, and what is left after it |
@@ -606,8 +615,8 @@ Each page is a module of its own (its inline script and header). The count is th
 
 | page | app/ scripts | what it is |
 |---|---|---|
-| `accounts.html` | 301 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
-| `app.html` | 78 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
+| `accounts.html` | 304 | the CB Accounts page: Ledger · Day book · Dues · Month & year end · Returns (cap-books.js · cap-period.js paint the server's figures). |
+| `app.html` | 81 | the workshop: the Task panel and every capability screen (cap-*.js loaded on demand) — not a customer page (index-not-app). |
 | `authority-forms.html` | 22 | the Authority forms page: a statutory form's boxes as the law names them, read from the server (never computed here). |
 | `bank-demo.html` | 36 | the no-login Bank-to-books showcase: a bank statement checked against sample books, the books as they WILL read, the bank reconciliation, then "add" into |
 | `bill-print.html` | 5 | the slip's one renderer (the print test, and the live preview of CB Settings › Print setup) · CALLED BY: opened on its own, or in a frame by |
@@ -617,11 +626,11 @@ Each page is a module of its own (its inline script and header). The count is th
 | `combo-lab.html` | 0 | the old Combo Lab address: it only forwards to offer-lab-next.html?mode=combo (T2-LABS), the page that wears the Finance frame. |
 | `conversion-lab.html` | 12 | the Conversion lab: a quantity valued, or a priced basket converted, by the real engine (engine/convert.js · CBConvert, with CBMoney and CBUnits) on a bare page, so a con |
 | `country-lab.html` | 24 | the Country lab: the country packs side by side (tax · fiscal year · tax-ID word · zones), read from the adopted engines. |
-| `crm.html` | 97 | the CB CRM page: parties · leads · follow-ups · calls · a party's record (cap-crm*.js paint the server's answers and its may/why). |
+| `crm.html` | 98 | the CB CRM page: parties · leads · follow-ups · calls · a party's record (cap-crm*.js paint the server's answers and its may/why). |
 | `design-mock.html` | 2 | a paper prototype of the network store page: no API, no build |
 | `embed.html` | 7 | the catalogue embed: one shop's catalogue inside another site (an iframe), read-only, the storefront's own rows. |
-| `employees.html` | 42 | the People page: the shop's people, their hats, sessions and breaks (the server answers may/why on every action). |
-| `finance.html` | 90 | the CB Finance page: dues · cash position · collections · reports (cap-finance.js · cap-mis.js paint the server's figures). |
+| `employees.html` | 45 | the People page: the shop's people, their hats, sessions and breaks (the server answers may/why on every action). |
+| `finance.html` | 91 | the CB Finance page: dues · cash position · collections · reports (cap-finance.js · cap-mis.js paint the server's figures). |
 | `intake.html` | 8 | the intake inbox: captured messages waiting to become chits (/api/capture/pending). |
 | `iot-howitworks.html` | 0 | the how-IoT-works showcase page: a standalone explainer with no data |
 | `know-your-business.html` | 22 | the Know your business page: the shop's registrations, licences and filings as the server knows them. |
@@ -636,7 +645,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `product-lab.html` | 19 | the Product Lab: adopt a ready-made list, one row per product with its units as choices (each with its GST unit code), then price and shelf. |
 | `promo.html` | 4 | the shop screen (a second screen / TV): the shop's offers as a carousel drawn on one canvas, the same drawing saved as a PNG |
 | `screen-gallery.html` | 3 | the Screen Library: every entry of every screen registry drawn on one page |
-| `settings.html` | 48 | the CB Settings page: Business · Counters & keys · Connectors · Policy & Localisation · Plan & usage · Standards. |
+| `settings.html` | 50 | the CB Settings page: Business · Counters & keys · Connectors · Policy & Localisation · Plan & usage · Standards. |
 | `shell-lab.html` | 14 | the Shell Lab: the shell (app/shell.js · CBShell) on a page, the pass mark e2e/shell.cjs measures; ?harness=1 is the bare gallery. |
 | `shop.html` | 8 | the Storefront: a shop's public front (its items, the cart, the order) — the shop's own name in its brand row, the frame's bar above. |
 | `signin-lab.html` | 15 | the Sign-in Lab: the sign-in window on a practice shop, roles and access, and the Roadmap tab (every manifest entry by state, with its fits line). |
@@ -653,4 +662,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*564 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*573 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

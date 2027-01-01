@@ -8,7 +8,7 @@
    "mode": "offset",
    "default": 50,
    "max": 200,
-   "unasked": "everything"
+   "unasked": "bounded"
   },
   {
    "key": "GET /api/actors/:id/tasks",
@@ -59,6 +59,22 @@
    "unasked": "bounded"
   },
   {
+   "key": "GET /api/books-actions/drafts",
+   "path": "/api/books-actions/drafts",
+   "mode": "offset",
+   "default": null,
+   "max": 200,
+   "unasked": "unknown"
+  },
+  {
+   "key": "GET /api/books-grants/journals",
+   "path": "/api/books-grants/journals",
+   "mode": "offset",
+   "default": 25,
+   "max": 100,
+   "unasked": "bounded"
+  },
+  {
    "key": "GET /api/books-grants/log",
    "path": "/api/books-grants/log",
    "mode": "keyset",
@@ -81,6 +97,14 @@
    "default": 25,
    "max": 100,
    "unasked": "bounded"
+  },
+  {
+   "key": "GET /api/books/bank/batches",
+   "path": "/api/books/bank/batches",
+   "mode": "offset",
+   "default": null,
+   "max": 200,
+   "unasked": "unknown"
   },
   {
    "key": "GET /api/books/bank/log",
@@ -203,6 +227,14 @@
    "unasked": "bounded"
   },
   {
+   "key": "GET /api/books/pay-runs",
+   "path": "/api/books/pay-runs",
+   "mode": "offset",
+   "default": 12,
+   "max": 50,
+   "unasked": "bounded"
+  },
+  {
    "key": "GET /api/books/recurring",
    "path": "/api/books/recurring",
    "mode": "offset",
@@ -248,7 +280,7 @@
    "mode": "offset",
    "default": 50,
    "max": 200,
-   "unasked": "everything"
+   "unasked": "bounded"
   },
   {
    "key": "GET /api/catalogue/network-store/:networkId",
@@ -256,7 +288,7 @@
    "mode": "offset",
    "default": 50,
    "max": 200,
-   "unasked": "everything"
+   "unasked": "bounded"
   },
   {
    "key": "GET /api/channels/outbound",
@@ -328,7 +360,7 @@
    "mode": "offset",
    "default": 50,
    "max": 200,
-   "unasked": "everything"
+   "unasked": "bounded"
   },
   {
    "key": "GET /api/connectors",
@@ -400,7 +432,7 @@
    "mode": "offset",
    "default": 50,
    "max": 200,
-   "unasked": "everything"
+   "unasked": "bounded"
   },
   {
    "key": "GET /api/entities/mis",
@@ -480,7 +512,7 @@
    "mode": "offset",
    "default": 50,
    "max": 200,
-   "unasked": "everything"
+   "unasked": "bounded"
   },
   {
    "key": "GET /api/marketing/came-back",

@@ -109,4 +109,43 @@ assert.ok(foot('list', 'pay', owing).includes('Money today M500. Left after it: 
 assert.ok(!foot('calendar', 'pay', owing).includes(leftOut) && !foot('pattern', 'pay', owing).includes(leftOut), 'no such column: not said');
 assert.ok(!foot('list', 'rcv', owing).includes(leftOut), 'customers: not said');
 assert.ok(!foot('list', 'pay', Object.assign({}, owing, { money_minor: null })).includes(leftOut) && !foot('list', 'pay', Object.assign({}, owing, { cheques_counted: false })).includes(leftOut), 'no money figure, or cheques not counted: not said');
-console.log('duesrow-page: ok');
+/* W2-102: two reads side by side started each other again for ever (33 reads in 10 s). The page's own answer is not news; another reader's answer brings one more read */
+const pick = (pattern, words) => { const found = pageCode.match(pattern); assert.ok(found, words); return found[0]; };
+const readRule = [
+  pick(/var storingOwn = false;[\s\S]*?\r?\n {2}}/, 'the page marks its own answer'),
+  pick(/function onScreen\(mine\)[^\n]*/, 'a page that was left reads nothing'),
+  pick(/function readAgain\(mine\) {[\s\S]*?\r?\n {2}}/, 'one way to ask for one more read'),
+  pick(/function watchBooks\(\) {[\s\S]*?\r?\n {2}}/, 'the page hears newer answers'),
+  pick(/async function refresh\(mine\) {[\s\S]*?\r?\n {2}}/, 'the read again')
+].join('\n');
+assert.ok(/storeOwn\(reply\)/.test(pick(/async function read\(\) {[\s\S]*?\r?\n {2}}/, 'the read')), 'the read stores its answer as its own');
+const settle = () => new Promise((done) => setTimeout(done, 400));
+(async () => {
+  const ctx = { setTimeout, asked: 0, tx: (words) => words, bkFailedRead: () => {}, fitHeight: () => {}, paintList: () => {}, root: { bkDuesStore: (answer) => answer, addEventListener: () => {} } };
+  ctx.fresh = () => ({ data: { reply: {} }, bills: {}, body: { isConnected: true, querySelector: () => true } });
+  ctx.read = async () => { ctx.asked += 1; await new Promise((done) => setTimeout(done, 15)); const reply = {}; ctx.storeOwn(reply); return { reply }; };
+  vm.createContext(ctx);
+  vm.runInContext('var state = fresh();\n' + readRule + '\nwatchBooks();', ctx);
+  ctx.root.bkDuesStore({});
+  await settle();
+  assert.strictEqual(ctx.asked, 1, 'another reader brought a newer answer: read once, then quiet');
+  ctx.asked = 0;
+  ctx.root.bkDuesStore({});
+  await new Promise((done) => setTimeout(done, 5));
+  ctx.root.bkDuesStore({});
+  ctx.root.bkDuesStore({});
+  await settle();
+  assert.strictEqual(ctx.asked, 2, 'newer answers while it reads: exactly one more read, then quiet');
+  ctx.asked = 0;
+  ctx.root.bkDuesStore({});
+  vm.runInContext('state = fresh();', ctx); /* the page is drawn anew before the read starts */
+  ctx.root.bkDuesStore({});
+  await settle();
+  assert.strictEqual(ctx.asked, 1, 'a page drawn anew is read once, the one before it not at all');
+  ctx.asked = 0;
+  vm.runInContext('state.body.isConnected = false;', ctx);
+  ctx.root.bkDuesStore({});
+  await settle();
+  assert.strictEqual(ctx.asked, 0, 'the page was left: nothing is read any more');
+  console.log('duesrow-page: ok');
+})().catch((failure) => { console.error(failure); process.exit(1); });

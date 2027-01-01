@@ -92,17 +92,18 @@
       return iso.slice(0, 10);
     }
   }
-  function stateTag(p) {
-    var cls = p.state === 'on' ? 'green' : p.state === 'away' ? 'amber' : '';
+  /** the on / away / off mark of one person, in the shop's words */
+  function stateTag(person) {
+    var tone = person.state === 'on' ? 'green' : person.state === 'away' ? 'amber' : '';
     return (
       '<span class="tag ' +
-      cls +
+      tone +
       '" data-testid="emp-state-' +
-      esc(p.id) +
+      esc(person.id) +
       '"><span aria-hidden="true">' +
-      (p.state === 'off' ? '○' : '●') +
+      (person.state === 'off' ? '○' : '●') +
       '</span> ' +
-      esc(T(STATE_WORD[p.state] || 'On')) +
+      esc(T(STATE_WORD[person.state] || 'On')) +
       '</span>'
     );
   }
@@ -373,10 +374,10 @@
     var add = E.may.add || { ok: false };
     node.innerHTML =
       '<span class="emp-count" data-testid="emp-count">' +
-      Copy.peopleCount(E.counts.on || 0) +
+      Copy.peopleCount(E.counts.on || 0, E.counts.off) +
       (E.counts.off ? ' · <b>' + E.counts.off + '</b> ' + esc(T('off')) : '') +
       '</span>' +
-      '<span class="emp-add">' +
+      '<span class="emp-add emp-main">' +
       actRow('emp_add', '＋', T('Add a person'), add, '', 'EMP001-B02') +
       '</span>' +
       /* CX6 (E1): payroll is SAID, not silent — the server's one line, shown while the shop's country pack lists payroll as out of scope */
@@ -534,6 +535,21 @@
       if (!el) return;
       el.textContent = err && err.code && err.status >= 500 && err.message ? err.message : words;
       el.setAttribute('data-tone', 'error');
+    };
+  }
+  /** a refusal about one box stands at that box, in red, with the cursor in it (ui.field.error, as a missing field does) */
+  function refuseAt(inputId, words) {
+    root.ui.field.error($(inputId), words);
+    $(inputId).focus();
+  }
+  /** the server's refusal at the box it is about; one that names no box stays in the sheet's own line */
+  var BOX_OF = { ACTOR_KEY_TAKEN: 'emp_k', EMAIL_TAKEN: 'emp_e', BAD_PHONE: 'emp_p' };
+  function failAtBox(outId) {
+    var inLine = failInto(outId);
+    return function (words, err) {
+      var boxId = err && BOX_OF[err.code];
+      if (boxId && $(boxId)) refuseAt(boxId, err.message || words);
+      else inLine(words, err);
     };
   }
   /** what the sheet says after a code was made: the dev code (local only), else the api's delivery_note */
@@ -769,14 +785,8 @@
       var name = $('emp_n').value.trim(),
         key = $('emp_k').value.trim().toLowerCase(),
         c = E.choices[+$('emp_l').value] || {};
-      if (name.length < 2) {
-        $('emp_out').textContent = T('Type their name.');
-        return;
-      }
-      if (!/^[a-z0-9]{4,12}$/.test(key)) {
-        $('emp_out').textContent = T('Sign-in name: 4 to 12 letters or numbers.');
-        return;
-      }
+      if (name.length < 2) return refuseAt('emp_n', T('Type their name.'));
+      if (!/^[a-z0-9]{4,12}$/.test(key)) return refuseAt('emp_k', T('Sign-in name: 4 to 12 letters or numbers.'));
       var body = {
         display_name: name,
         actor_key: key,
@@ -796,7 +806,7 @@
           key: 'emp-add',
           failed: T("Couldn't add them"),
           out: 'emp_out',
-          onFail: failInto('emp_out'),
+          onFail: failAtBox('emp_out'),
           outcome: function (r) {
             added(r);
           }

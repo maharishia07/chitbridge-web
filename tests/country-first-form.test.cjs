@@ -40,8 +40,9 @@ run('REG.country = "IN"');
 ok(run('regCountryWhy(REG)') === '', 'a chosen country: no refusal');
 run('REG = { step: "form", country: "IN", spin: null, choicesErr: "x" }');
 ok(/not loaded/.test(run('regCountryWhy(REG)')), 'no list loaded: the form does not submit');
-ok(/regCountryWhy\(REG\) \|\| regFormWhy\(/.test(SRC), 'doRegister checks the country before the round trip');
-ok(/body: \{ user_id: regState\.name, display_name: regState\.shop \|\| regState\.name, email: regState\.email, country: regState\.country,/.test(SRC), 'POST register carries body.country');
+const SEND = fs.readFileSync(path.join(ROOT, 'public/app/register-steps.js'), 'utf8'); /* the three steps and their sends (1 Jan 2027) */
+ok(/var country = regCountryWhy\(state\);\s*if \(country\) faults\.r_country = country;/.test(SEND), 'the country is checked before the round trip, and said at its field');
+ok(/body: \{ user_id: state\.name, display_name: state\.shop \|\| state\.name, email: state\.email, country: state\.country,/.test(SEND), 'POST register carries body.country');
 
 console.log('\n== the choices are fetched before the form asks, and only from the server ==');
 sb.calls.length = 0; /* only the load below counts: the first paint of a form with no list starts exactly ONE fetch */

@@ -85,6 +85,9 @@ function bkrlGroups(rows) {
     posted: Array.from(new Set(group.rows.map((row) => row.rule))).reduce((sum, rule) => sum + (rule.posted || 0), 0) /* sum-ok: the server's counts of entries */
   })).sort((a, b) => a.ledger.localeCompare(b.ledger, undefined, { numeric: true })); /* a ledger's words start with its number: ledger order */
 }
+/** what the four figures count By ledger: the lines a person sees, "post" by the same test as a group's own heading */
+const BKRL_FIGS = { all: () => true, ask: (row) => row.rule.on && !bkrlPosts(row), auto: (row) => bkrlPosts(row), off: (row) => !row.rule.on };
+const bkrlCount = (key) => bkrlAll().filter(BKRL_FIGS[key]).length; /* sum-ok: a count of lines */
 /** the most a posting row posts by itself: the lowest of the rule's limit, its box's own "posts up to" and its box's amount condition (minor units); null when the row does not post */
 function bkrlMost(row) {
   if (!bkrlPosts(row)) return null;
@@ -125,7 +128,7 @@ function bkrlRowHTML(row, at) {
   const account = row.rule.when && row.rule.when.account, tax = { tax: packWord('taxName') };
   return '<tr class="cbpt-r bkrsg-under' + (BKRL.fresh.has(row.key) ? ' bkrl-new' : '') + (row.rule.on ? '' : ' off') + '" data-testid="bkrl-row" data-rule="' + esc(row.rule.id || '') + '" data-lrow="' + at + '" tabindex="0" onclick="bkrlPress(event, this)" onkeydown="bkrlKey(event, this)">' +
     '<td><b>' + esc(row.name) + '</b></td><td>' + bkrsgAmounts(row) + '</td><td>' + esc(account ? bkwBankName(account) : tx('any account')) + '</td><td>' +
-    esc(bkpTaxed(row.rule) ? txf('with {tax}', tax) : txf('no {tax}', tax)) + '</td><td>' + '<span class="bkrsg-stack">' + bkrsgPills(row) + '</span>' + (row.learned ? ' <small>' + esc(tx('learned')) + '</small>' : row.rule.general ? ' <small>' + esc(tx('all clients')) + '</small>' : ' ' + bkrcpButton(row.rule)) + '</td></tr>';
+    esc(bkpTaxed(row.rule) ? txf('with {tax}', tax) : txf('no {tax}', tax)) + '</td><td>' + '<span class="bkrsg-stack">' + bkrsgPills(row) + '</span>' + (row.learned ? ' <small>' + esc(tx('learned')) + '</small>' : row.rule.general ? ' <small>' + esc(tx('all clients')) + '</small>' : ' ' + bkrcpButton(row.rule, row)) + '</td></tr>';
 }
 function bkrlHeadHTML(group) {
   const posts = txf('{n} of {m} post by themselves', { n: group.posting, m: group.rows.length });
@@ -141,10 +144,10 @@ function bkrlMark(rows) {
 function bkrlHtml() {
   const rows = bkrlAll();
   bkrlMark(rows);
-  const wanted = (RULES_UI.find || '').toLowerCase(), mine = BKP_FIGS[RULES_UI.tab];
+  const wanted = (RULES_UI.find || '').toLowerCase(), mine = BKRL_FIGS[RULES_UI.tab];
   BKRL.rows = [];
   const body = bkrlGroups(rows).map((group) => {
-    const shown = group.rows.filter((row) => mine(row.rule) && (!wanted || (row.name + ' ' + group.ledger).toLowerCase().includes(wanted)));
+    const shown = group.rows.filter((row) => mine(row) && (!wanted || (row.name + ' ' + group.ledger).toLowerCase().includes(wanted)));
     return shown.length ? bkrlHeadHTML(group) + shown.map((row) => bkrlRowHTML(row, BKRL.rows.push(row) - 1)).join('') : '';
   }).join('');
   if (!body) return '<p class="pe-note" style="padding:16px" data-testid="bkp-none">' + esc(rows.length ? tx('Nothing here.') : tx('No rule yet.')) + '</p>';
@@ -201,7 +204,7 @@ function bkrlBox(minor) {
 }
 function bkrlFootHTML(row) {
   const ledger = row.code ? bkrBtn('bkrl-ledger-open', tx('See the ledger'), (b) => bkOpenLedger(b.dataset.code), { data: { code: row.code } }) : '';
-  const change = row.learned || row.rule.general ? '' : bkpButton('BKS029-B68', 'bkrl-change', tx('Change the rule'), 'edit', row.rule.id);
+  const change = row.learned || row.rule.general ? '' : bkrBtn('bkrl-change', tx('Change the rule'), () => bkrcpOpen('change', row.rule.id, row), { code: 'BKS029-B68' });
   return (row.learned ? '<p class="pe-note" data-testid="bkrl-learned-why">' + esc(bkpLearnedSaid() + ' ' + bkpLearnedWhy()) + '</p>' : '') + '<div class="cbpt-act">' + ledger + change + '</div>';
 }
 /** one line open at a time, in the one opened box */

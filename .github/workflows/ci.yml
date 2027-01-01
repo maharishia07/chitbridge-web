@@ -172,6 +172,8 @@ jobs:
         run: node tests/crm-assign-log-small-load-1222.test.cjs
       - name: COV-LOAD-9 the Bank hub tabs and Add-a-statement page (bank-hub-tabs, bank-add-page) are loaded and called
         run: node tests/bank-hub-add-load-1222.test.cjs
+      - name: Add a statement says what the reader warned (walk 1 Jan 2027)
+        run: node tests/bank-add-warn-0101.test.cjs
       - name: bank left 1223 (Guessed date order, sign-off names the days, due date in words)
         run: node tests/bank-left-1223.test.cjs
       - name: FIN-210 a busy server gets the same call again; the accepted marks go with each part
@@ -228,6 +230,8 @@ jobs:
         run: node tests/remind-no-thread-words.test.cjs
       - name: one name, one figure for what customers owe
         run: node tests/one-name-owed.test.cjs
+      - name: a returned cheque names the bank line it came back on (FIN-236)
+        run: node tests/fin236-return-names-line.test.cjs
       - name: a written day carries its year (UX-294; the named places still to do only shrink)
         run: node tests/date-year-1226.test.cjs
       - name: the Focus arrow stands on the page title row
@@ -470,6 +474,9 @@ jobs:
           node tests/bank-rules-entry-body-1231.test.cjs
           node tests/journal-draft-line-note-1231.test.cjs
           node tests/bank-flow-gate-1228.test.cjs
+          node tests/bank-open-lines-0101.test.cjs
+          node tests/bank-opening-missing-load-0101.test.cjs
+          node tests/attach-pick-load-0101.test.cjs
           node e2e/polish-r-locale.test.cjs
           node e2e/read-failed.cjs
           node e2e/seat-rule.cjs
@@ -682,6 +689,7 @@ jobs:
           node e2e/screen-notes.test.cjs
           node e2e/ui-action-set.test.cjs
           node e2e/ui-action-widen.test.cjs
+          node e2e/ui-field-codes.test.cjs
           node e2e/field-edge.test.cjs
           node e2e/ui-field.test.cjs
           node tests/date-box-shop-format.test.cjs
@@ -980,6 +988,7 @@ jobs:
           node tests/trouble-maker.test.cjs
           node tests/way-back.test.cjs
           node tests/bank-signed-out.test.cjs
+          node --test tests/bank-menu-parts-0101.test.cjs
           node tests/dues-list-page.test.cjs
           node e2e/bank-amountless-row.test.cjs
           node e2e/bank-carried-opening.test.cjs
@@ -1111,6 +1120,9 @@ jobs:
             e2e/bank-till-question-first.test.cjs \
             e2e/bank-truth-1129.test.cjs \
             e2e/books-doc.test.cjs \
+            e2e/books-doc-every-door.test.cjs \
+            e2e/books-doc-keeps-and-checks.test.cjs \
+            e2e/books-pay-into.test.cjs \
             e2e/cat-default-rate.test.cjs \
             e2e/catp-1129.test.cjs \
             e2e/crm-add-name-keeps-letter-s.test.cjs \
@@ -1260,6 +1272,7 @@ jobs:
             tests/r8-06-made-by-one-sentence.test.cjs \
             tests/r8-10-ledger-line-entry-no.test.cjs \
             tests/r8-11-door-made-by.test.cjs \
+            tests/v2-03-made-by-words.test.cjs \
             tests/r8-12-19-cash-1129.test.cjs \
             tests/r8-12-cash-opening-flat-1129.test.cjs \
             tests/r8-13-one-count-one-name.test.cjs \

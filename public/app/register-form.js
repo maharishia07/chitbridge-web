@@ -36,25 +36,32 @@ function regZoneSelect(zones, offered) {
   );
   return ui.select({ mount: 'SCR053-U06', label: 'Time zone', bare: true, id: 'r_zone', testid: 'reg-zone', value: REG.zone || offered || '', options: options, onChange: regZoneChanged }); /* AW-05: the offered zone shows picked; untouched, the server keeps its offer */
 }
-/** the form starts fresh (an opened form never carries a pending code); a provider ticket this tab holds prefills the e-mail and a suggested User ID */
+/** the first opening of the form in a page that was reloaded or come Back to; opening New shop is neither (W-47) */
+function regReturning() {
+  var first = !regReturning.done;
+  regReturning.done = true;
+  var entry = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  return first && !!entry && (entry.type === 'reload' || entry.type === 'back_forward');
+}
+/** the form opens with what this tab was typing (a reload, Back to the page); else fresh. A provider ticket this tab holds prefills the e-mail and a suggested User ID */
 function regReset() {
-  REG = { step: 'form', shop: '', name: '', email: '', busy: false, err: '' };
-  var held = regTicketOfTab();
+  REG = { step: 'form', shop: '', name: '', email: '', busy: false, err: '', faults: {} };
+  var held = regTicketOfTab(), kept = regReturning() ? regLoadDraft() : null;
   if (held) {
     /* prefilled from the provider's own claims: e-mail and a suggested User ID (nothing is made until the person confirms) */
     REG.sso = held;
     REG.email = String((held.hint && held.hint.email) || '');
     REG.name = String((held.suggestions && held.suggestions[0]) || '');
-    REG.shop = '';
   }
+  if (kept) Object.assign(REG, kept);
   REG.base = { shop: REG.shop, name: REG.name, email: REG.email }; regAskProviders(); /* base = what the form was opened with: a field that left it is typed work */
   renderRegister();
+  regLoadChoices(REG); /* every step needs the server's list, also a reload straight onto step 3 */
 }
-/** W-47: "‹ Back" from the code step to the first step — the typed fields, the country and the zone stay; the pending code is dropped (the code box is repainted away, the tick is asked again) */
 /** W3-03: the verify answer of an e-mail that ALREADY had a sign-in (api already_registered, only after the right code) → the sentence the person reads before going on, or '' */
 function regExistingWords(reply) {
   const shop = reply && reply.entity && reply.entity.display_name ? String(reply.entity.display_name) : '';
-  return !reply || reply.already_registered !== true ? '' : txf('This email already has a ChitBridge sign-in{shop}. You are signed in to it. No new business was made, and the name you typed was not used.', { shop: shop ? ' (' + shop + ')' : '' });
+  return !reply || reply.already_registered !== true ? '' : txf('This e-mail already has a sign-in{shop}. No new business was made.', { shop: shop ? ' (' + shop + ')' : '' });
 }
 /** W3-03: park the form on the sentence when the answer says the e-mail already had a sign-in (true), else leave it (false) · Continue = the host's next step, same answer */
 function regHoldOnExisting(state, reply) { const words = regExistingWords(reply); if (words) Object.assign(state, { step: 'existing', reply: reply, existingWords: words }); return !!words; }
@@ -72,11 +79,9 @@ function regContinue(state) {
   if (state.second && state.second.phase === 'number') { state.second.phase = 'lock'; state.err = ''; state.busy = false; return renderRegister(); }
   return REG_AT.onDone ? REG_AT.onDone(state.reply, state.name) : undefined;
 }
+/** "Change the e-mail": back to step 1 with everything typed still there; the code sent is left behind */
 function regBack() {
-  REG.step = 'form';
-  REG.agreed = false;
-  REG.busy = false;
-  REG.err = '';
+  Object.assign(REG, { step: 'form', code: '', resent: '', faults: {}, agreed: false, busy: false, err: '' });
   renderRegister();
 }
 /* SCREEN: Register (#/register) · module target: auth.js
@@ -234,7 +239,7 @@ function regSplitRows(rows) {
 /** W-60: "More details ▸" — the folded rows, painted as the same rows (same testids) */
 function regMoreDetails(more) {
   if (!more.length) return '';
-  return '<details class="reg-more" data-testid="reg-more"><summary data-testid="reg-more-open" style="cursor:pointer;color:var(--blue);font-weight:600;margin-top:6px">' + esc(tx('More details')) + ' ▸</summary>' +
+  return '<details class="reg-more" data-testid="reg-more"><summary data-testid="reg-more-open" style="cursor:pointer;color:var(--blue);font-weight:600;margin-top:6px">' + esc(tx('More details')) + '</summary>' +
     more.map(function (item) {
       return '<div class="govrow' + (item.known ? '' : ' unknown') + '" data-testid="reg-gov-' + item.key + '"><span class="gw">' + esc(item.what) + '</span><span class="gv">' + (item.known ? item.value : esc(tx('not known'))) + '</span>' + (item.known && item.from ? '<span class="gf">' + esc(item.from) + '</span>' : '') + '</div>';
     }).join('') +
@@ -285,9 +290,7 @@ function govPanel() {
       })
       .join('') +
     regMoreDetails(split.more) +
-    '</div>' +
-    /* ⚠️⚠️ THE GATE. Not a notice — a question about the country that decides their tax. GOV-SPIN: the same one control accepts the country. */
-    ui.field({ mount: 'SCR053-U01', kind: 'checkbox', id: 'r_agree', testid: 'reg-agree', label: 'These are right, and I accept the terms of use.', value: !!REG.agreed, onChange: regAgreeChanged })
+    '</div>'
   );
 }
 /** what verify sends: the browser's context, with the country the person ACCEPTED and where it came from (the server re-decides the source) */
@@ -304,16 +307,10 @@ function regPayload() {
   }
   return payload;
 }
-/** the code step's html (W3-03: for an e-mail that already had a sign-in the sentence replaces the fields and the one button goes on); `who` names the shop and User ID */
-function regCodeStep(regState, who) {
-  if (regState.step === 'second') return regSecondHtml(regState); /* C10: the second contact, a stop before Home */
-  const meetsExisting = regState.step === 'existing';
-  let form = meetsExisting ? `<div data-testid="reg-existing" role="status" style="margin:8px 0 14px">${esc(regState.existingWords)}</div>` : `<div ${who}>${regState.shop ? esc(regState.shop) + ' · ' : ''}${esc(tx('User ID'))} <b>${esc(regState.name)}</b> · <a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" onkeydown="if(event.key==='Enter'||event.key===' ')regBack()">‹ ${esc(tx('Back'))}</a></div>
-     ${regVerticalChooser()}
-     ${govPanel()}
-     ${ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', label: txf('Code sent to {e}', { e: regState.email }), placeholder: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320 })}
-     ${regState.err ? `<div class="err" role="alert">${esc(regState.err)}</div>` : ''}`;
-  return form + `<button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ${regState.busy || !regState.agreed ? 'disabled' : ''}>${regState.busy ? '<span class="spin"></span> Verifying…' : meetsExisting ? esc(tx('Continue')) + ' <span class=arw>→</span>' : 'Verify &amp; enter <span class=arw>→</span>'}</button>`;
+/** the steps after the three: the second contact and the lock PIN (C10), or the sentence for an e-mail that already had a sign-in (W3-03: it replaces the fields and one button goes on) */
+function regAfterSteps(regState) {
+  if (regState.step === 'second') return regSecondHtml(regState);
+  return '<div data-testid="reg-existing" role="status" style="margin:8px 0 14px">' + esc(regState.existingWords) + '</div>' + regGoButton(regState, 'Continue', 'Continue');
 }
 /** SET-REG-27: the Business-name hint; "Printed on every bill" is true of a shop, not of a declared firm */
 function regShopHint() { return (REG.verticals || []).some((item) => item.key === REG.constitution && item.declares_firm) ? tx('You can change it any time') : tx('Printed on every bill · you can change it any time'); }
@@ -323,44 +320,62 @@ function regFormStep(regState) {
        The banned characters are the namespace grammar, which is why the hint names them: acmetraders = an ENTITY (what you register here) · ravi@acmetraders = an EMPLOYEE ·
        acmetraders.clothing = a NETWORK node. Only the entity registers; employees are created by the business, network stores minted by their parent, customers register at a storefront. */
     const door = regProviderDoor(regState);
-    return `${door.top}${door.said}${typeof onbBanner === 'function' ? onbBanner() : ''}${regCountryField(REG)}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: regState.shop })}
+    return `${door.top}${door.said}${regInvitedLine()}${regCountryField(REG)}${regFaultLine(regState, 'r_country')}${ui.field({ mount: 'SCR053-U05', kind: 'text', id: 'r_shop', testid: 'reg-shop-name', label: 'Business name', autocomplete: 'organization', placeholder: 'Acme Traders', maxlength: 255, value: regState.shop, error: (regState.faults || {}).r_shop })}
        <div data-testid="reg-shop-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${esc(regShopHint())}</div>
-       ${ui.field({ mount: 'SCR053-U02', kind: 'text', id: 'r_name', testid: 'reg-name', label: 'User ID', autocomplete: 'username', placeholder: 'acmetraders', value: regState.name, attrs: { autocapitalize: 'off', spellcheck: 'false' } })}
+       ${ui.field({ mount: 'SCR053-U02', kind: 'text', id: 'r_name', testid: 'reg-name', label: 'User ID', autocomplete: 'username', placeholder: 'acmetraders', value: regState.name, error: (regState.faults || {}).r_name, attrs: { autocapitalize: 'off', spellcheck: 'false' } })}
        <div data-testid="reg-name-hint" style="font-size:var(--fs-1);color:var(--grey);margin:-2px 0 8px">${txf('8+ letters, numbers or dashes · {fixed}', { fixed: '<b>' + esc(tx("can't be changed later")) + '</b>' })}
          <span data-testid="reg-name-why" tabindex="0" style="cursor:help" title="${esc(tx('No spaces, no @ . ~ (kept for staff, network stores and suppliers). The User ID is only for signing in; your business name is the line above.'))}">ⓘ</span></div>
-       ${ui.field({ mount: 'SCR053-U03', kind: 'email', id: 'r_email', testid: 'reg-email', label: 'Email', placeholder: 'you@yourshop.example', value: regState.email })}
-       ${regState.err ? `<div class="err" role="alert">${esc(regState.err)}</div>` : ''}
-       <button data-cbsid="SCR053-B01" class="btn gold" id="r_go" data-testid="reg-submit" ${regState.busy ? 'disabled' : ''}>${regState.busy ? '<span class="spin"></span> ' + esc(tx('Registering…')) : esc(tx('Register')) + ' <span class=arw>→</span>'}</button>
+       ${ui.field({ mount: 'SCR053-U03', kind: 'email', id: 'r_email', testid: 'reg-email', label: 'Email', placeholder: 'you@yourshop.example', value: regState.email, error: (regState.faults || {}).r_email })}
+       ${regErrLine(regState)}
+       <button data-cbsid="SCR053-B01" class="btn gold" id="r_go" data-testid="reg-submit" ${regState.busy ? 'disabled' : ''}>${regState.busy ? '<span class="spin"></span> ' + esc(tx('Sending…')) : esc(tx('Send the code'))}</button>
        ${door.more}
     `;
 }
 function regMoved() { return CBUnsaved.domDirty(REG_AT.host || document.getElementById('root')) || (REG.step === 'form' && ['shop', 'name', 'email'].some(function (key) { return (REG[key] || '') !== ((REG.base || {})[key] || ''); })); } /* typed and not yet sent: a box that left what was painted, or (a country pick repaints) a User ID, Email or Business name that left what the form opened with */
-/** paint the Register form for the current step: the first step's fields, or the code step */
+/** what is typed is kept before a repaint (choosing a country, the city, a setup or the tick repaints) */
+function regKeepTyped(regState) {
+  var fields = { form: { r_shop: 'shop', r_name: 'name', r_email: 'email' }, otp: { r_otp: 'code' }, setup: { r_name: 'name' } }[regState.step] || {};
+  Object.keys(fields).forEach(function (id) {
+    var box = document.getElementById(id);
+    if (box && box.dataset.regStep === regState.step) regState[fields[id]] = box.value;
+  });
+  return fields;
+}
+/** the step's heading; the lock PIN is the second part of step 'second' */
+function regTitle(state) {
+  var key = state.step === 'second' && state.second && state.second.phase === 'lock' ? 'lock' : state.step;
+  return REG_TITLES[key] || 'Register your business';
+}
+/** mark the painted boxes with their step: a box of another step is never read back into this one */
+function regMarkBoxes(regState, fields) {
+  Object.keys(fields).forEach(function (id) {
+    var box = document.getElementById(id);
+    if (box) box.dataset.regStep = regState.step;
+    if (box && (regState.faults || {})[id]) box.oninput = function () { delete regState.faults[id]; ui.field.error(box, null); }; /* the fault goes as soon as the box is typed in */
+  });
+}
+/** "Registering as …" for a person who came through the workshop's welcome (app.html passes it on) */
+function regInvitedLine() {
+  var words = typeof cbStoreRead === 'function' ? cbStoreRead('cb_reg_as', '', { session: true }) : '';
+  return words ? '<p class="reg-said" data-testid="reg-invited">' + esc(words) + '</p>' : '';
+}
+function regStepHtml(regState) {
+  if (regState.step === 'form') return regFormStep(regState) + '<p class="reg-note" data-testid="reg-have-account">' + esc(tx('Have an account?')) + ' <a data-cbsid="SCR053-C02" href="/">' + esc(tx('Sign in')) + '</a></p>';
+  if (regState.step === 'otp') return regCodeStep(regState);
+  if (regState.step === 'setup') return regSetupStep(regState);
+  return regAfterSteps(regState);
+}
+var REG_TITLES = { otp: 'Enter the code', setup: 'Check your set up', second: 'Add a mobile number', lock: 'Lock this screen with a PIN' };
+/** paint the Register form for the current step, into the page's pane */
 function renderRegister() {
   const regState = REG;
-  const who = 'style="font-size:var(--fs-2);color:var(--grey);margin-bottom:8px"';
-  const form = regState.step === 'form' ? regFormStep(regState) : regCodeStep(regState, who);
-  /* ⭐ FX-UX2: a small app's pane — the same form, under the page's own heading; "Sign in" is Home's one sign-in window (never #/login) */
-  if (REG_AT.host) {
-    REG_AT.host.innerHTML =
-      '<div class="cs" data-testid="reg-screen"><h2 class="shop-h" data-testid="reg-title">' +
-      esc(tx('Register your business')) +
-      '</h2>' +
-      '<div class="body">' +
-      form +
-      '</div></div>'; /* R6 (WALK-REG 2026-10-16): "Sign in" is the top bar's — once, not again under the button */
-  } else
-    document.getElementById('root').innerHTML =
-      modeRibbon() +
-      `
-  <div class="auth"><div class="card">
-    <div class="top">${logo()}<h1>${esc(tx('Register your business'))}</h1></div>
-    <div class="body">
-      ${form}
-      <div class="hint"><b>${STAGES[CFG.STAGE].label}</b> — emailed code via <span class="mono">${EP.register.p}</span>.</div>
-      <div class="swap">Have an account <a data-cbsid="SCR053-C02" onclick="go('#/login')">${tx('Sign in')}</a></div>
-    </div>
-  </div></div>`;
+  const fields = regKeepTyped(regState);
+  const form = regStepHtml(regState);
+  /* ⭐ FX-UX2: one frame — settings.html#/new; app.html#/register redirects there */
+  REG_AT.host.innerHTML = regInDoor(regState,
+    '<div class="cs" data-testid="reg-screen">' + regStepMarks(regState) + '<h2 class="shop-h" data-testid="reg-title">' + esc(tx(regTitle(regState))) + '</h2><div class="body">' + form + '</div></div>');
+  regMarkBoxes(regState, fields);
+  regSaveDraft(regState);
   if (window.CBUnsaved) CBUnsaved.form({ key: 'register-form', dirty: regMoved }); const node = document.getElementById('r_go'); /* typed words ask first (Discard · Stay), once per form */
   if (node) node.onclick = doRegister;
   const later = document.getElementById('r_later');
@@ -376,62 +391,17 @@ function regCountryPicked(code) {
   REG.email = val('r_email');
   REG.country = code;
   REG.err = '';
+  if (REG.faults) delete REG.faults.r_country;
   renderRegister();
 }
-/** the form step's own check: keeps what was typed in REG (a refusal repaints from it) and says true when the form is refused, its sentence in formState.err */
-function regFormRefused(formState, typedShop, typedName, typedEmail) {
-  formState.shop = (typedShop || '').trim();
-  formState.name = typedName;
-  formState.email = typedEmail; /* W3-01: a refusal repaints the form from REG, so the User ID and Email stay as typed, never emptied */
-  const refusal = regCountryWhy(REG) || regFormWhy(formState.shop, typedName, typedEmail);
-  if (refusal) {
-    formState.err = refusal;
-    return true;
-  }
-  formState.name = typedName.trim().toLowerCase();
-  formState.email = typedEmail.trim();
-  return false;
-}
-/** the Register button: check the form, send it, then move to the code step (or, on the code step, verify and sign in); a refusal is shown in the form */
+/** the step's one button: read what is on the step and hand on */
 async function doRegister() {
   const regState = REG;
-  if (regState.step === 'second' || regState.step === 'existing') return regLaterStep(regState); /* W3-03 / C10: the sentence was read, or the second contact is due */
-  const typedShop = val('r_shop'),
-    typedName = val('r_name'),
-    typedEmail = val('r_email'),
-    typedCode = val('r_otp');
-  if (regState.step === 'form' && regFormRefused(regState, typedShop, typedName, typedEmail)) return renderRegister();
-  regState.err = '';
-  regState.busy = true;
-  renderRegister();
-  try {
-    if (regState.step === 'form') {
-      /* user_id is the permanent one; display_name is the business name typed above (A-F-01) and is free to change after. */
-      /* ⭐ FX-AU1: the guess the governance panel SHOWED travels with the registration — the server names it in the write that creates the
-         shop (routes/entities.registerNew), so the column default never decides a Sydney shop is Indian. Verify still sends it (COALESCE). */
-      const response = await api('register', {
-        body: { user_id: regState.name, display_name: regState.shop || regState.name, email: regState.email, country: regState.country, context: window.CBGov ? CBGov.payload(govCtx()) : undefined }
-      });
-      regState.email = (response && response.email) || regState.email;
-      regState.busy = false;
-      regState.step = 'otp';
-      return renderRegister();
-    }
-    /**
-     * ⭐⭐ THE GOVERNANCE LAYER TRAVELS WITH THE VERIFICATION — one round trip, and it arrives at the moment the
-     * identity becomes real rather than as a second call that can fail on its own.
-     * ⚠️ `agreed_at` IS THE EVIDENCE, not the tick. A boolean says somebody ticked a box; a timestamp says when.
-     */
-    const reply = await api('ownerVerify', {
-      body: { email: regState.email, otp: typedCode, constitution: regState.constitution || undefined, context: regPayload(), agreed_at: new Date().toISOString() }
-    });
-    regState.busy = false;
-    return regAfterProof(regState, reply);
-  } catch (e) {
-    regState.busy = false;
-    regState.err = tx('Could not register: ') + failWords(e, tx('try again in a moment.')); /* reviews11 GF-18 M6: a server's words only through failWords; the sink escapes (EL-18 M7) */
-    renderRegister();
-  }
+  if (regState.step === 'second' || regState.step === 'existing') return regLaterStep(regState); /* W3-03 / C10 */
+  regKeepTyped(regState);
+  if (regState.step === 'form') return regSendDetails(regState);
+  if (regState.step === 'otp') return regSendCode(regState);
+  return regFinish(regState);
 }
 /** the setup chooser at sign-up: the ready setups as tiles, the not-ready ones behind "Other setups" (W-60); "None fits" tailors or contacts the team */
 function regVerticalChooser() {
@@ -463,7 +433,7 @@ function regSetupTile(item) {
 /** W-60: setups the api says are not ready sit behind "Other setups ▸" as plain lines, never an empty dashed card; none cannot be chosen */
 function regOtherSetups(later) {
   if (!later.length) return '';
-  return '<details class="reg-other" data-testid="reg-other-setups" style="margin-bottom:7px"><summary style="cursor:pointer;color:var(--blue);font-weight:600">' + esc(tx('Other setups')) + ' ▸</summary>' + later.map(regSetupTile).join('') + '</details>';
+  return '<details class="reg-other" data-testid="reg-other-setups" style="margin-bottom:7px"><summary style="cursor:pointer;color:var(--blue);font-weight:600">' + esc(tx('Other setups')) + '</summary>' + later.map(regSetupTile).join('') + '</details>';
 }
 /** R3 (WALK-REG 2026-10-16): a setup's name in a shopkeeper's words — the default is "Standard", a vertical is its own name
     (service-desk → Service desk); never the server's internal label ("Base constitution — any currency", "… vertical"). Painted only. */

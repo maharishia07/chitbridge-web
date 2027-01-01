@@ -69,7 +69,8 @@
   }
   function tilesHTML() {
     var who = onSuppliers() ? ['{n} supplier', '{n} suppliers'] : ['{n} customer', '{n} customers'];
-    return root.CBTileList.tilesHTML(tileList().map(function (tile) {
+    var tiles = tileList(); if (!tiles.some(function (tile) { return tile.count || Number(tile.minor); })) return ''; /* nothing owed: the list says so once, no row of empty tiles */
+    return root.CBTileList.tilesHTML(tiles.map(function (tile) {
       return { key: tile.key, label: tx(tile.words), amount: Number(tile.minor) ? bkMoney(tile.minor, state.data.currency) : '–', count: tile.count ? txn(who[0], who[1], tile.count, { n: tile.count }) : Number(tile.minor) ? '' : tx('nothing') };
     }), state.tile);
   }
@@ -111,6 +112,7 @@
   /** the lines are the shared list's: its own sort heads, column widths and opening; the total stands last */
   function mountList(host, rows) {
     if (!host || !root.CBList) return;
+    if (root.CBOpenBox) { root.CBOpenBox.injectCss(); host.classList.add('cbo-list'); } /* W2-57: an opened line is THE one open box of Accounts */
     var who = onSuppliers() ? ['{n} supplier', '{n} suppliers'] : ['{n} customer', '{n} customers'];
     var total = { _total: true, id: '_total', name: txn(who[0], who[1], rows.length, { n: rows.length }), owed: rowsUnit().totalOf(rows, tileList(), state, state.data.currency) };
     root.CBList.mount(host, { key: 'duesrow-' + state.side, t: tx, rows: rows.concat(total), id: function (row) { return row.id; }, rowTid: function (row) { return 'dues-' + row.id; },
@@ -149,11 +151,16 @@
     var notes = root.BK.dues && root.BK.dues[row.id] ? bkDuesNotes(root.BK.dues[row.id], state.data.currency) : '';
     return (said.length ? '<p class="dr-note" data-testid="duesrow-follow">' + esc(said.join(' · ')) + '</p>' : '') + (notes ? '<div class="cbl-nstrip">' + notes + '</div>' : '');
   }
+  /** two bills under one number: the same press as on the party's page, which opens the pair; after an answer the line's bills are read again */
+  function twinPress(bill, partyId) {
+    var page = { ans: state.bills[partyId], reread: function () { delete state.bills[partyId]; paintList(); } };
+    return typeof bkTwinCell === 'function' ? bkTwinCell(partyId, bill, page, state.data.currency) : '';
+  }
   function billHTML(bill, partyId) {
-    var number = bill.bill_no || (bill.ref && !cbIsRawId(bill.ref) ? bill.ref : '');
-    var said = (number ? txf('Bill {no}', { no: number }) : tx('Bill')) + (bill.date ? ' · ' + shopDay(bill.date, 'short') : '') + (bill.due_date ? ' · ' + txf('due {day}', { day: shopDay(bill.due_date, 'short') }) : '');
-    var late = bill.days_overdue > 0 ? bkLateWords(bill) : bill.days_overdue === 0 ? tx('due today') : tx('not due'); /* sum-ok: a count of days, the server's */
-    return '<li><span>' + esc(said) + '</span><span class="dr-n">' + moneyCell(bill.owed_minor) + '</span><span>' + esc(late) + '</span><span>' + billDoor(bill, partyId) + billExtras(bill, partyId) + '</span></li>';
+    var shown = bkMarkedNo(bill), number = shown && !cbIsRawId(shown) ? shown : '';
+    var said = (number ? txf('Bill {no}', { no: number }) : tx('Bill')) + (bill.date ? ' · ' + shopDay(bill.date, 'short') : '') + (bill.due_date ? ' · ' + txf('due {day}', { day: shopDay(bill.due_date, 'short') }) : '') + (bill.no_terms ? ', ' + tx('no terms set') : '');
+    var late = bill.no_terms ? '' : bill.days_overdue > 0 ? bkLateWords(bill) : bill.days_overdue === 0 ? tx('due today') : tx('not due'); /* sum-ok: a count of days, the server's */
+    return '<li><span>' + esc(said) + twinPress(bill, partyId) + '</span><span class="dr-n">' + moneyCell(bill.owed_minor) + bkFromAccountHTML(bill.from_account_minor, state.data.currency) + '</span><span>' + esc(late) + '</span><span>' + billDoor(bill, partyId) + billExtras(bill, partyId) + '</span></li>';
   }
   function openHTML(row) {
     var held = state.bills[row.id];
@@ -339,12 +346,25 @@
     }
     return Object.assign({}, list, { rows: rows, next: null });
   }
+  /* this page's own answer is not news to it: two reads side by side would else start each other again for ever */
+  var storingOwn = false;
+  function storeOwn(reply) {
+    storingOwn = true;
+    try { root.bkDuesStore(reply); } finally { storingOwn = false; }
+  }
+  /** the page still stands in the window: one that was left reads nothing more */
+  function onScreen(mine) { return mine.body.isConnected && !!mine.body.querySelector('.duesrow'); }
+  /** asks for one more read; asked again while one runs, exactly one follows it */
+  function readAgain(mine) {
+    mine.wanted = true;
+    if (!mine.again) mine.again = setTimeout(function () { refresh(mine); }, 0);
+  }
   /** the one dues answer as this page holds it */
   async function read() {
     var reply = await bkDuesPages(function (more) { return api('booksDues', { query: Object.assign({ list: '1', pattern: '1' }, more) }); });
     if (!reply.band_totals) throw new Error('duesrow: the server does not send the figures of this page yet'); /* the old page is shown */
     var currency = reply.currency, payList = reply.pay_list ? await restOfBills(reply.pay_list) : null;
-    bkDuesStore(reply);
+    storeOwn(reply);
     var all = reply.parties || [], needsOf = {};
     /* every party, not only those with a balance: one whose advance cancels the bills still has bills in the four figures */
     all.map(function (row) { return bkSideHalf(row, 'supplier'); }).forEach(function (row) { needsOf[String(row.party_id)] = row.needs || {}; });
@@ -362,20 +382,19 @@
     if (store.duesRow) return;
     root.bkDuesStore = function (answer) {
       var kept = store(answer);
-      if (state && state.data && answer !== state.data.reply && state.body.querySelector('.duesrow') && !state.again) {
-        state.again = setTimeout(refresh, 0);
-      }
+      if (!storingOwn && state && state.data && answer !== state.data.reply && onScreen(state)) readAgain(state);
       return kept;
     };
     root.bkDuesStore.duesRow = true;
     root.addEventListener('resize', fitHeight);
   }
   /** the same page with the newer answer; a read that fails leaves the figures as they were, and says so */
-  async function refresh() {
-    var mine = state;
+  async function refresh(mine) {
+    if (state !== mine) return; /* the page was drawn anew meanwhile: that one has its own answer */
+    mine.wanted = false;
     try {
       var data = await read();
-      if (state !== mine || !mine.body.querySelector('.duesrow')) return;
+      if (state !== mine || !onScreen(mine)) { mine.again = null; return; }
       mine.data = data;
       mine.bills = {};
       paintList();
@@ -383,6 +402,7 @@
       bkFailedRead('duesrow', failure, tx('The dues could not be read again'), {});
     }
     mine.again = null;
+    if (mine.wanted && state === mine) readAgain(mine);
   }
   /** the suppliers' address of a seat the server gives no supplier list keeps the old page */
   function requireSide(data, view) {

@@ -15,6 +15,7 @@ const ENTRIES = [entry('E1', true), entry('E2', false), entry('E3', false)];
 function node() {
   const self = { innerHTML: '', scrollTop: 0, parts: {}, heard: {}, addEventListener(type, fn) { this.heard[type] = fn; } };
   self.querySelector = (selector) => (self.parts[selector] = self.parts[selector] || node());
+  self.querySelectorAll = () => []; /* no layout here: no cell is cut */
   return self;
 }
 

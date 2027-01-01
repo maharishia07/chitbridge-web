@@ -144,7 +144,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .late.red{color:var(--red-text)}
 .sub{color:var(--muted)}
 /* ⭐ one line per party: the name and its number, nothing stacked; Dues said the shop's way (symbol + word + colour); On ChitBridge a tick or a dash */
-.pcell{display:inline-block;vertical-align:bottom;max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcell{display:inline-block;vertical-align:bottom;max-width:calc(100% - 34px); /* the row's arrow is 29 px (33 on a phone): with less room left the name dropped under it */white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pcell .l1{display:inline-flex;align-items:baseline;gap:8px;max-width:100%}
 .pcell .nm{overflow:hidden;text-overflow:ellipsis}
 .due{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
@@ -309,3 +309,6 @@ dialog.sheet::backdrop{background:var(--scrim)}
 @media print{.side,#shell,.tools,#toast{display:none !important}.main{margin:0}.content{padding:0}}   /* the chit page prints as the document (its Print action), not the frame */
 /* CRMW-01 (walk 19 Dec, P2): on a phone the Parties head was four 44 px rows (Show fold, search, Filters, View) = 38% of 844 px. The search now SHARES the row with Filters and View (the shared list gave it a whole row of its own), so the head is three rows; the 44 px taps stay. The list's own box decides, never the viewport. */
 @container screen (max-width: 460px){#crm_list.cbl:not(#_) .cbl-search{flex:1 1 112px;min-width:0}#crm_list.cbl:not(#_) .cbl-count{flex:0 0 auto}}
+/* W2-43: a row that opens keeps its arrow beside the entry's mark, not on top of it */
+.cbl .cbl-cell:has(> .cbl-tw):has(> .entry){display:flex;align-items:center;gap:6px}
+.cbl .cbl-cell > .cbl-tw ~ .entry{flex:1;min-width:0}

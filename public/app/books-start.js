@@ -13,22 +13,39 @@
 'use strict';
 var CBBooksStart = (function () {
   var chosenDay = '';
+  var chosenBad = '';
   var BOX_ID = 'cbledger-start';
   /** the box's calendar limits when the Accounts page knows its year: from the start of this financial year to today (a hint for the picker; the api still decides) */
   function startLimits() {
     return typeof bkFyFrom === 'function' && typeof bkToday === 'function' ? { min: bkFyFrom(), max: bkToday() } : {};
   }
   /** ⚠️ ACC-512: both confirm dialogs REMOVE themselves before they call back, so the box cannot be read in the callback (getElementById is null: the body went out as {}). The box is read while it is alive: every input and change keeps the day, a whole ISO day or nothing. */
-  function keepDay(day) {
+  var unreadIn = function (box) {
+    return typeof ui !== 'undefined' && ui.field.dateUnread ? ui.field.dateUnread(box) : '';
+  };
+  function keepDay(day, box) {
     chosenDay = /^\d{4}-\d\d-\d\d$/.test(String(day || '')) ? String(day) : '';
+    if (box) chosenBad = unreadIn(box); /* typed and not a day: never sent as "empty = today". Read as it is typed: on leaving, the box puts its last day back */
   }
   /** the one "Books start on" date box (the switch-on dialog and the Change dialog draw this same field); opening it forgets any earlier day */
+  var putBack = function (again) {
+    var box = document.getElementById(BOX_ID);
+    if (!box) return;
+    if (again.bad) ui.field.dateRetype(box, again.bad);
+    else box.value = again.day;
+  };
+  var heldBack = null; /* a refused day, handed to the next box drawn */
   function startBoxHTML() {
-    chosenDay = '';
-    return ui.field(Object.assign({ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on', testid: 'ledger-start-date', onInput: keepDay, onChange: keepDay }, startLimits()));
+    var again = heldBack || {};
+    heldBack = null;
+    chosenDay = again.day || '';
+    chosenBad = again.bad || '';
+    if ((again.day || again.bad) && typeof setTimeout === 'function') setTimeout(function () { putBack(again); }, 0); /* after the box has its face */
+    return ui.field(Object.assign({ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on', testid: 'ledger-start-date', onInput: keepDay, onChange: function (picked) { keepDay(picked); }, error: again.error || '' }, startLimits()));
   }
   /** the dated box and its one-line note, in the switch-on dialog (the shared date field: the shop's own date order) */
-  function startFieldHTML() {
+  function startFieldHTML(held) {
+    heldBack = held || null;
     if (typeof ui === 'undefined' || !ui.field) return '';
     return (
       '<div style="margin-top:10px">' +
@@ -41,7 +58,11 @@ var CBBooksStart = (function () {
   /** the day in the dialog (blank = today): the box if it is still on the page, else the day kept while it was (keepDay) */
   function rememberChosenDay() {
     var box = document.getElementById(BOX_ID);
-    if (box) keepDay(box.value ? String(box.value).slice(0, 10) : '');
+    if (box) {
+      keepDay(box.value ? String(box.value).slice(0, 10) : '');
+      chosenBad = unreadIn(box) || chosenBad; /* the leave before the press has already tidied the box: what was typed into it still counts */
+    }
+    return { day: chosenDay, bad: chosenBad };
   }
   /** the day kept by remember(), read once by the call */
   function takeChosenDay() {
@@ -72,10 +93,11 @@ var CBBooksStart = (function () {
       tx('Move the start'),
       async function (values) {
         keepDay(values && values[BOX_ID]); /* the confirm hands the typed day to onOk (cbDialogValues, key = the box id) */
-        var day = takeChosenDay();
-        if (!day) return host.failed(new Error(tx('Pick a day first.')));
+        if (chosenBad) return host.failed(new Error(tx('That is not a day. Pick one.')));
+        var chosenDay = takeChosenDay();
+        if (!chosenDay) return host.failed(new Error(tx('Pick a day first.')));
         try {
-          host.done(await host.api('booksBackfill', { body: { start_date: day } }));
+          host.done(await host.api('booksBackfill', { body: { start_date: chosenDay } }));
         } catch (failure) {
           host.failed(failure);
         }
@@ -91,7 +113,8 @@ var CBBooksStart = (function () {
       ask: confirmAsk,
       done: async function (reply) {
         toast((reply && reply.words) || tx('The books start day is moved.'));
-        await bizLedgerLoad();
+        if (typeof bizLedgerLoad === 'function') await bizLedgerLoad(); /* the old Settings card; elsewhere the line repaints itself */
+        else await paintStartLine(host, box);
       },
       failed: function (failure) {
         toast(typeof friendlyErr === 'function' ? friendlyErr(failure) : tx('Could not move the start.'));
@@ -117,7 +140,7 @@ var CBBooksStart = (function () {
   }
   return { selectReady: cbSelectReady, docDoor: docDoorHTML, docOpen: docOpenSheet, fieldHTML: startFieldHTML, remember: rememberChosenDay, take: takeChosenDay, paintInSettings: paintInSettings };
 })();
-(function () { var tag = document.createElement('script'); tag.src = '/app/books-doc.js'; document.head.appendChild(tag); var picker = document.createElement('script'); picker.src = '/app/state-pick.js'; document.head.appendChild(picker); })(); /* W-17: the invoice / bill form, loaded beside the doors */
+(function () { var tag = document.createElement('script'); tag.src = '/app/books-doc.js'; document.head.appendChild(tag); var picker = document.createElement('script'); picker.src = '/app/state-pick.js'; document.head.appendChild(picker); var lines = document.createElement('script'); lines.src = '/app/books-doc-lines.js'; document.head.appendChild(lines); var into = document.createElement('script'); into.src = '/app/books-pay-into.js'; document.head.appendChild(into); var asks = document.createElement('script'); asks.src = '/app/books-doc-save.js'; document.head.appendChild(asks); })(); /* W-17: the invoice / bill form, loaded beside the doors */
 var cbSelectLoad = null;
 /** FIN-168: the form draws its pick-one lists with ui.select (app/ui-select.js); a page that did not load it (Receivables, accounts.html) threw "ui.select is not a function" on New sales invoice. This is the ONE loader: it returns ONE shared promise that settles once ui.select exists (at once when the page has it), and the form waits on it before its first ui.select call. */
 function cbSelectReady() {

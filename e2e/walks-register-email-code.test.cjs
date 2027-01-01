@@ -26,7 +26,7 @@ const sandbox = {
   api: (name, options) => { calls.push({ name, body: options && options.body }); return Promise.reject(new Error('stop here')); },
   CBAction: { run: () => Promise.resolve() },
   CBGov: { read: () => ({}), rows: () => [], payload: () => ({}) },
-  document: { addEventListener() {}, querySelectorAll: () => [], querySelector: () => null, getElementById: () => null },
+  document: { addEventListener() {}, querySelectorAll: () => [], querySelector: () => null, getElementById: (id) => (id in typed ? { value: typed[id], dataset: { regStep: sandbox.REG.step } } : null) }, /* the typed boxes, as the step reads them */
   setTimeout, clearTimeout
 };
 vm.createContext(sandbox);
@@ -34,6 +34,8 @@ sandbox.window = sandbox;
 vm.runInContext(read('app/ui.js'), sandbox);
 vm.runInContext(read('app/ui-field.js'), sandbox);
 vm.runInContext(read('app/register-form.js'), sandbox);
+vm.runInContext(read('app/register-steps.js'), sandbox); /* the three steps and their sends */
+vm.runInContext(read('app/register-look.js'), sandbox);
 vm.runInContext(read('app/register-country.js'), sandbox); /* the country step (REQ-COUNTRY-FIRST) */
 (async () => {
   const why = sandbox.ui.field.emailWhy;
@@ -43,13 +45,13 @@ vm.runInContext(read('app/register-country.js'), sandbox); /* the country step (
   sandbox.REG = { step: 'form', shop: 'Walk S Coffee', name: '', email: '', busy: false, err: '', spin: { installation: null, allowed: null, countries: [{ code: 'AU', name: 'Australia' }] }, country: 'AU' }; /* country asked first (REQ-COUNTRY-FIRST) */ sandbox.renderRegister(); calls.length = 0; /* the mount's own country read is not the call under test */
   typed.r_shop = 'Walk S Coffee'; typed.r_name = 'walks-coffee-au'; typed.r_email = 'not-an-email';
   await sandbox.doRegister();
-  check(calls.length === 0 && /not an email/.test(sandbox.REG.err), 'Register with "not-an-email": no call, the sentence says why');
+  check(calls.length === 0 && /not an email/.test(sandbox.REG.faults.r_email), 'Register with "not-an-email": no call, the e-mail field says why');
   typed.r_email = 'a@b.example';
   await sandbox.doRegister();
   check(calls.length === 1 && calls[0].name === 'register', 'a good address goes on to the register call');
   sandbox.CBRegistration.mount(host, () => {}); /* W-47: opening the form starts fresh; the step under test is set after the mount and painted */
   painted.length = 0;
-  sandbox.REG = { step: 'code', shop: 'x', name: 'walks-coffee-au', email: 'a@b.example', busy: false, err: '' }; sandbox.renderRegister(); calls.length = 0; /* the mount's own country read is not the call under test */
+  sandbox.REG = { step: 'otp', shop: 'x', name: 'walks-coffee-au', email: 'a@b.example', busy: false, err: '' }; sandbox.renderRegister(); calls.length = 0; /* the mount's own country read is not the call under test */
   const otp = (host.innerHTML.match(/<input[^>]* id="r_otp"[^>]*>/) || [''])[0];
   check(/data-testid="reg-otp"/.test(otp) && /maxlength="320"/.test(otp), 'the code box (reg-otp) takes the long tester code, not 6 characters');
   process.exit(failures ? 1 : 0);

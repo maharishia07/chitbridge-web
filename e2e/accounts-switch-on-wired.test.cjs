@@ -19,11 +19,12 @@ const ok = (name) => console.log('ok  ' + name) || ran++;
 
 /* ---- (2) the shared switch: CBLedger asks first, only the confirm sends, and what it sends is POST /api/books/enable ---- */
 const shell = read('app/accounts-shell.js');
-const start = shell.indexOf('var CBLedger = (function () {'), end = shell.indexOf('})();', start) + 5;
-assert.ok(start > 0 && end > start, 'CBLedger is in accounts-shell.js');
+const switchFile = read('app/books-switch.js');
+const start = switchFile.indexOf('var CBLedger = (function () {'), end = switchFile.indexOf('})();', start) + 5;
+assert.ok(start > 0 && end > start, 'CBLedger is in books-switch.js');
 const box = { tx: (x) => x, esc: (x) => String(x) };
 vm.createContext(box);
-vm.runInContext(shell.slice(start, end) + '\nthis.CBLedger = CBLedger;', box);
+vm.runInContext(switchFile.slice(start, end) + '\nthis.CBLedger = CBLedger;', box);
 const calls = [], host = { api: (key, opts) => { calls.push([key, JSON.stringify(opts)]); return Promise.resolve({ ok: true }); } };
 const events = []; let confirmOk = null;
 const io = { ask: (title, body, okLabel, onOk) => { events.push('ask:' + okLabel); confirmOk = onOk; }, working: () => events.push('working'), call: (on) => box.CBLedger.call(host, on), done: () => events.push('done'), failed: () => events.push('failed') };

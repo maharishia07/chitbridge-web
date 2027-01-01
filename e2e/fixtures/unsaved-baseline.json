@@ -716,6 +716,7 @@
   "public/app/cap-books.js::bkPbTableHTML",
   "public/app/cap-finance-returns.js::frPaint",
   "public/app/cap-move-in-start.js::miStartHTML",
-  "public/app/cap-period-year.js::peYearActionsHtml"
+  "public/app/cap-period-year.js::peYearActionsHtml",
+  "public/app/register-steps.js::regCodeStep"
  ]
 }

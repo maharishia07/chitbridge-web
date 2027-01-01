@@ -170,11 +170,11 @@ function bkbKeepRule(rule) {
   BANK_PAGE.rules = bkbRules().filter((y) => y.id !== stamped.id).concat([stamped]);
   bkbSave('rules', BANK_PAGE.rules); if (typeof bkrTeach === 'function') bkrTeach(stamped); /* the book keeps it too, so the next statement on any device proposes from it (cap-bank-rules.js) */
 }
-const bkbIsBank = (a, groupCode) => !a.is_group && (a.role === 'bank' || (groupCode != null && a.parent_code === groupCode));
-function bkbBanks(accts) {
-  const main = accts.filter((item) => item.role === 'bank')[0],
+const bkbIsBank = (a, groupCode, role) => !a.is_group && (a.role === (role || 'bank') || (groupCode != null && a.parent_code === groupCode));
+function bkbBanks(accts, role) { /* the bank ledgers; 'cash': the cash ones, by the same rule */
+  const main = accts.filter((item) => item.role === (role || 'bank'))[0],
     g = main ? main.parent_code : null;
-  return accts.filter((item) => bkbIsBank(item, g) && item.active !== false);
+  return accts.filter((item) => bkbIsBank(item, g, role) && item.active !== false);
 }
 const bkbRoleOf = (a) => (a && /^(cash|bank|upi|card)$/.test(a.role || '') ? a.role : null); /* the role of a ledger when it is a cash, bank, upi or card one, else null */
 function bkbPaymentEnd(list, a) { /* where a payment line of the statement settles: { mode, account } (account only for a bank ledger the owner added, role null), null for a ledger that is no active cash or bank ledger */
@@ -517,7 +517,7 @@ function bankExplain() {
 const bkbAcctName = () => ((BANK_PAGE.accts || []).filter((item) => String(item.code) === String(BANK_PAGE.stmtAcct || BANK_PAGE.acct))[0] || {}).name || '';
 /** the books' and the bank's open lines up to the statement's last day; the other statements' lines are counted where they stand (cap-bank-others-open.js), or left out when `alone` */
 function bankBrsSides(alone) {
-  const upTo = String(BANK_PAGE.to || '').slice(0, 10), ledger = BANK_PAGE.m.unmatched_ledger || [], stmt = BANK_PAGE.m.unmatched_stmt || [];
+  const upTo = String(BANK_PAGE.to || '').slice(0, 10), ledger = BANK_PAGE.m.unmatched_ledger || [], early = typeof bankBeforeStart === 'function' ? bankBeforeStart().at : {}, stmt = (BANK_PAGE.m.unmatched_stmt || []).filter((item) => !early[item.i]); /* a line before the books start is the opening's, never one the books still lack */
   if (typeof bankOthers !== 'function') return { unmatched_ledger: ledger.filter((item) => String(item.date).slice(0, 10) <= upTo), unmatched_stmt: stmt };
   return bankOthersSides(ledger, stmt, Object.assign({}, bankOthers(), alone ? { complete: false } : null), upTo);
 }
@@ -783,6 +783,8 @@ function bankBandDetails(figures) {
   if (!figures || !BANK_PAGE.parsed) return '';
   return CBBankBand.detailsHtml({ currency: bkCur(), total: BANK_PAGE.parsed.lines.length, inBooks: bankLineCounts().inBooks, differenceWords: figures.dir, tid: 'bank-finish' });
 }
+/** walk row 32: how many rows of the list are entries only in the books (not on the statement): the heading says them in words next to the statement's own line count */
+const bkbBooksOnlyCount = () => BANK_PAGE.rows.filter((found) => bkbGroupOf(found.status) === 'bank').length; /* sum-ok: a count of rows the list already holds, no figure */
 /** the finishing band under the lines: the closing balance, what is left to do, and the actions that are allowed now */
 function bankBandCore() {
   const figures = bankFigures();

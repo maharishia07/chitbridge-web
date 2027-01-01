@@ -89,17 +89,27 @@ function bkLockRowHTML(item, index, isOwner) {
     ' ' +
     esc(CBLockWords.stateWord(state)) +
     bkLockWhoHTML(month, rule.who) +
-    '</td><td data-testid="lk-figs-' +
-    month +
-    '" class="num lk-ent">' +
-    esc(String((info && info.entries) || 0)) +
-    '</td><td class="num lk-sales">' +
+    '</td>' +
+    bkLockEntriesCell(month, info) +
+    '<td class="num lk-sales">' +
     bkLockSalesWord(info) +
     '</td><td class="lk-act">' +
     buttons +
     (buttons ? bkLockWhyHTML(month, state, info, rule.blocked, rule.blockWhy) : '') +
     '</td></tr>'
   );
+}
+/** the entries cell of a month's row: the count, and the count in words for the phone row */
+function bkLockEntriesCell(month, info) {
+  var entries = (info && info.entries) || 0;
+  return '<td data-testid="lk-figs-' + month + '" class="num lk-ent" data-words="' + esc(txf(Number(entries) === 1 ? '{n} entry' : '{n} entries', { n: entries })) + '">' +
+    esc(String(entries)) + '</td>';
+}
+/** the calendar year a month of the year on screen starts in; '' while it is not known */
+function bkLockMonthYear(month) {
+  var lock = BK.lk || {},
+    info = (lock.info || {})[lock.fy + '|' + month] || {};
+  return String(info.start_date || '').slice(0, 4);
 }
 /** how many months of the year on screen are soft-locked */
 function bkLockSoftCount() {
@@ -118,7 +128,7 @@ function bkLockOpenButton(month, rule, monthName) {
         ? " onclick=\"bkLockDo('lock'," + month + ')" title="' + esc(tx('Stops entries · reopens with a reason')) + '"'
         : ' disabled style="opacity:.55;cursor:not-allowed" title="' + esc(tx(lockWhy)) + '"') +
       '>🔒 ' +
-      tx('Lock') + (monthName ? ' ' + esc(monthName) : '') +
+      tx('Lock') + (monthName ? ' ' + esc(monthName) + ' ' + esc(bkLockMonthYear(month)) : '') +
       '</button>'
   );
 }
@@ -177,7 +187,7 @@ function bkLockBarHTML(isOwner) {
   var mayLockNow = pick.rule.may && isOwner,
     lockWords = pick.rule.may && !isOwner ? (typeof CBRoles !== 'undefined' ? CBRoles.refusal('owner') : '') : tx(pick.rule.why || '');
   return (
-    '<div class="lk-lockbar" data-testid="lk-bar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">' +
+    '<div class="lk-lockbar" data-testid="lk-bar" style="display:flex;justify-content:flex-end;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">' +
     bkLockOpenButton(pick.month, { may: mayLockNow, why: lockWords }, tx(pick.name)) +
     (mayLockNow ? '' : '<span class="lk-bar-why" data-testid="lk-bar-why" style="color:var(--grey);font-size:var(--fs-1)">' + esc(lockWords) + '</span>') +
     '</div>'
@@ -241,7 +251,7 @@ function bkLockRowsPaint() {
     .join('');
   el.innerHTML =
     bkLockBarHTML(isOwner) +
-    '<style>@media(max-width:620px){.lk-t thead{display:none}.lk-t,.lk-t tbody{display:block}.lk-t tr{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line)}.lk-t td,.lk-t th{padding:0!important}.lk-t .lk-ent{display:none}.lk-t .lk-act{grid-column:1 / -1}.lk-t .lk-sales{text-align:right}}.lk-t button.lk-why{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;font:inherit!important;font-size:var(--fs-1)!important;font-weight:400!important;color:var(--grey)!important;text-align:left;cursor:pointer;display:inline-block;vertical-align:middle;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70%}@media(max-width:620px){.lk-t button.lk-why{display:block;margin:2px 0 0;max-width:100%}}.lk-t button.lk-why[aria-expanded=true]{white-space:normal;max-width:100%}.lk-who{color:var(--grey);font-size:var(--fs-1);font-weight:400}.lk-hist{font-size:var(--fs-1);color:var(--grey)}.lk-hist summary{cursor:pointer;display:inline-block}.lk-hist ul{margin:2px 0 0;padding-left:16px}.lk-box{max-height:calc(100vh - 405px);min-height:160px;overflow:auto}body:has(#acting-band) .lk-box{max-height:calc(100vh - 465px)}@media(max-width:620px){.lk-box{max-height:calc(100vh - 480px)}}.lk-t th{position:sticky;top:0;background:var(--surface,#fff);z-index:1}.lk-t td,.lk-t th{padding:3px 8px;text-align:left;vertical-align:middle}.lk-t .num{text-align:right;white-space:nowrap}.lk-t button{padding:3px 10px;min-height:0}</style>' +
+    '<style>@media(max-width:620px){.lk-t thead{display:none}.lk-t,.lk-t tbody{display:block}.lk-t tr{display:grid;grid-template-columns:auto 1fr auto auto;gap:2px 10px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line)}.lk-t td,.lk-t th{padding:0!important}.lk-t .lk-ent{font-size:0;text-align:right}.lk-t .lk-ent::after{content:attr(data-words);font-size:13px;color:var(--grey)}.lk-t .lk-act{grid-column:1 / -1}.lk-t .lk-sales{text-align:right}}.lk-t button.lk-why{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;font:inherit!important;font-size:var(--fs-1)!important;font-weight:400!important;color:var(--grey)!important;text-align:left;cursor:pointer;display:inline-block;vertical-align:middle;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70%}@media(max-width:620px){.lk-t button.lk-why{display:block;margin:2px 0 0;max-width:100%}}.lk-t button.lk-why[aria-expanded=true]{white-space:normal;max-width:100%}.lk-who{color:var(--grey);font-size:var(--fs-1);font-weight:400}.lk-hist{font-size:var(--fs-1);color:var(--grey)}.lk-hist summary{cursor:pointer;display:inline-block}.lk-hist ul{margin:2px 0 0;padding-left:16px}.lk-box{max-height:calc(100vh - 330px);min-height:160px;overflow:auto}body:has(#acting-band) .lk-box{max-height:calc(100vh - 390px)}@media(max-width:620px){.lk-box{max-height:calc(100vh - 480px)}}.lk-t th{position:sticky;top:0;background:var(--surface,#fff);z-index:1}.lk-t td,.lk-t th{padding:3px 8px;text-align:left;vertical-align:middle}.lk-t .num{text-align:right;white-space:nowrap}.lk-t button{padding:3px 10px;min-height:0}</style>' +
     '<div class="lk-box" data-testid="lk-box"><table class="tbl lk-t" data-testid="lk-table" style="width:100%;border-collapse:collapse;font-size:var(--fs-1)"><thead><tr><th>' +
     tx('Month') +
     '</th><th>' +

@@ -54,19 +54,21 @@
     var api = root.CBBooksGrantApi;
     return Object.keys((split && split.live) || {}).filter(function (id) { return api.doorsFor(split, id).doors.length > 0; }).length;
   }
-  var seen = { token: null, count: 0 };
+  var seen = { token: null, count: 0 }, firstRead = null, counted = new root.Promise(function (done) { firstRead = done; });
   /** one beat: a new sign-in reads the grants once; while the Home shell exists without the card (Home repaints, a sign-in after load) the card is drawn again */
   function tick() {
     var tokenNow = token();
     if (!tokenNow || !root.CBBooksGrantApi) return;
     if (seen.token !== tokenNow) {
       seen.token = tokenNow;
+      if (seen.read) { counted = new root.Promise(function (done) { firstRead = done; }); }
       seen.count = 0;
+      seen.read = false;
       /* l16 firmhome: the practice read comes first; a firm's Home draws the practice section, not this card, so the grants list is not asked for it (one call less per Home load) */
       var practice = new root.Promise(function (go) { root.setTimeout(go, 0); }).then(function () { return root.CBPractice && root.CBPractice.settled ? root.CBPractice.settled() : true; });
       practice.then(function () {
         if (root.CBPractice && root.CBPractice.hasData()) return;
-        return root.CBBooksGrantApi.heldSplit(call).then(function (split) { seen.count = usable(split); tick(); });
+        return root.CBBooksGrantApi.heldSplit(call).then(function (split) { seen.count = usable(split); if (!split.unread) { seen.read = true; firstRead(seen.count); } tick(); });
       }).catch(function (failure) { root.console.warn('books-clients-door', failure); });
     } else if (seen.count && !(root.CBPractice && root.CBPractice.hasData())) draw(seen.count); /* the practice section is the firm's front door once it has answered */
   }
@@ -76,5 +78,6 @@
   }
   if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', start);
   else start();
-  root.CBBooksClientsDoor = { start: start };
+  /* count(): how many clients this seat may open, null until the grants are read (Home's Start here step of a firm) · counted(): the promise of that first read */
+  root.CBBooksClientsDoor = { start: start, count: function () { return seen.read ? seen.count : null; }, counted: function () { return counted; } };
 })(typeof window !== 'undefined' ? window : globalThis);

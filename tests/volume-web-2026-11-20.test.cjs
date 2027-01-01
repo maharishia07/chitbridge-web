@@ -47,7 +47,12 @@ const slice = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(
     assert.ok(/bkDvPartialNote\(d\)/.test(dl) && /toast\(note\)/.test(dl));
   });
   await ok('one sentence of who may read a gated books screen', () => {
-    assert.ok(cb.includes("CBRoles.refusal('books')") && !cb.includes('may read these figures')); /* UX-224: the one refusal, in role-names.js */
+    /* UX-224: the one refusal, in role-names.js. The owner's standing yes of 28 Dec 2026 (a form changed on purpose): a seat kept from costs reads the costs sentence, everything else the books one */
+    assert.ok(cb.includes("CBRoles.refusal(e.code === 'COST_BLIND' ? 'costs' : 'books')") && !cb.includes('may read these figures'));
+    const seat = vm.createContext({});
+    vm.runInContext(rd('role-names.js'), seat);
+    const costs = seat.CBRoles.refusal('costs'), books = seat.CBRoles.refusal('books');
+    assert.ok(costs && books && costs !== books && costs !== seat.CBRoles.refusal('any'), 'costs has a sentence of its own');
   });
   await ok("mark: a save answered with the other seat's Query shows the Query and who changed it; a 409 re-reads", async () => {
     const root = { tx: (s) => s, document: { querySelectorAll: () => [], createElement: () => ({ setAttribute() {}, appendChild() {}, style: {} }), head: { appendChild() {} }, body: {}, documentElement: {}, addEventListener() {} }, Promise, Date, JSON, Math, Object, Array, String, Number, RegExp, Error, Intl, setTimeout };

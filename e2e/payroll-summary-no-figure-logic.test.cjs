@@ -29,6 +29,7 @@ function load() {
   root.CBUiField = { dateWords: (iso) => ({ '2026-07-01': '1 Jul 2026', '2027-06-30': '30 Jun 2027' })[iso] || iso };
   root.CBAction = { run: (button, fn, options) => fn().then((answer) => options.outcome(answer), (failure) => options.onFail('', failure)) };
   root.answers = [];
+  root.ui = { action: (name, o) => '<button id="' + o.id + '">' + o.label + '</button>', field: (o) => '<input id="' + o.id + '">' }; /* the shared parts, stood in: this check is about figures and reads */
   root.CBEmployees = { inPlace: { sheet: () => {}, closeSheet: () => {}, actRow: () => '<button id="emp_paysum"></button>', call: (method, url) => { calls.push(method + ' ' + url); const next = root.answers.shift(); return next instanceof Error ? Promise.reject(Object.assign(new Error('x'), { code: next.code })) : Promise.resolve(next); } } };
   vm.runInNewContext(payrun, root, { filename: 'cap-payrun.js' });
   vm.runInNewContext(src, root, { filename: 'cap-payroll-summary.js' });

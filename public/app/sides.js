@@ -99,7 +99,7 @@
     '.cbsd-btn.l{border-color:var(--sd-blue-b);color:var(--sd-blue-i)}.cbsd-btn.r{border-color:var(--sd-green-b);color:var(--sd-green-d)}',
     '.cbsd-btn[aria-expanded=true]{background:var(--sd-panel)}',
     '.cbsd-btn .w{margin-left:5px}.cbsd-btn .w+b{margin-left:6px}',
-    '@media(max-width:700px){.cbsd-btn .w{display:none}}'
+    '@media(max-width:700px){.cbsd-btn{padding:0 7px;font-size:12px}}' /* the two side buttons keep their words on a phone */
   ].join('');
   function addCss() {
     if (!doc || doc.getElementById('cbsd-css')) return;
@@ -119,6 +119,7 @@
   /* WALK S S-F-02 / COUNT-SOURCE: the count is rows with something real behind them. "Empty" ("Nobody yet") and "later" ("not yet", no data source) are placeholders, not links — a brand-new shop reads 0, not 5 and 3. */
   /* Athi 5 Dec: the footer counts CONNECTIONS only; the shop's own rules row (group key rules) is the shop itself, never counted: a fresh shop reads 0 · 0 */
   var STATUS_GROUP = 'cite', OWN_GROUPS = { rules: 1 };
+  /** how many connection rows a side has: the number on its button and its head */
   function rowsOf(groups) {
     return (groups || []).reduce(function (total, item) {
       if (item.key === STATUS_GROUP || OWN_GROUPS[item.key]) return total; /* W-31: the filings and trade-proof rows say how ready the shop is, not who is linked: they are shown, never counted (the count must equal the Network list) */
@@ -135,6 +136,36 @@
     if (reply && reply.roles && root.CBRoles) root.CBRoles.adopt(reply.roles);
     return reply;
   }
+  /** the impact box under "Leans on us", with the businesses it counts behind See who */
+  function impactHtml(im, whoShown) {
+    if (!im) return '';
+    var who =
+      (im.who || [])
+        .map(function (item) {
+          return '<li>' + esc(item.name) + '<span class="r">' + esc(item.role) + '</span></li>';
+        })
+        .join('') || '<li>' + esc(W.nobody) + '</li>';
+    return (
+      '<div class="cbsd-imp" data-testid="sides-impact"><div class="k">' +
+      esc(im.k) +
+      '</div><div class="n">' +
+      esc(im.n) +
+      '</div><div class="m" data-testid="sides-impact-m">' +
+      esc(im.m) +
+      '</div>' +
+      '<button data-cbsid="SCR044-B02" type="button" data-act="who" aria-expanded="' +
+      whoShown +
+      '" data-testid="sides-who-btn">' +
+      esc(whoShown ? W.hide : W.who) +
+      '</button>' +
+      '<ul class="cbsd-who" data-testid="sides-who"' +
+      (whoShown ? '' : ' hidden') +
+      '>' +
+      who +
+      '</ul></div>'
+    );
+  }
+  /** draws the two panels into the shell's slots, wires their buttons, reads the server once */
   function mount(slots, o) {
     o = o || {};
     addCss();
@@ -158,6 +189,7 @@
     bL.setAttribute('data-testid', 'sides-open-l');
     bR.setAttribute('data-testid', 'sides-open-r');
 
+    /** one row of a panel: name, line, state, and its Review or Finish action */
     function refRow(r, side) {
       var key = side + ':' + r.id, shown = !!S.review[key];
       var st =
@@ -196,34 +228,7 @@
         '</div>'
       );
     }
-    function impactHtml(im) {
-      if (!im) return '';
-      var who =
-        (im.who || [])
-          .map(function (item) {
-            return '<li>' + esc(item.name) + '<span class="r">' + esc(item.role) + '</span></li>';
-          })
-          .join('') || '<li>' + esc(W.nobody) + '</li>';
-      return (
-        '<div class="cbsd-imp" data-testid="sides-impact"><div class="k">' +
-        esc(im.k) +
-        '</div><div class="n">' +
-        esc(im.n) +
-        '</div><div class="m" data-testid="sides-impact-m">' +
-        esc(im.m) +
-        '</div>' +
-        '<button data-cbsid="SCR044-B02" type="button" data-act="who" aria-expanded="' +
-        S.who +
-        '" data-testid="sides-who-btn">' +
-        esc(S.who ? W.hide : W.who) +
-        '</button>' +
-        '<ul class="cbsd-who" data-testid="sides-who"' +
-        (S.who ? '' : ' hidden') +
-        '>' +
-        who +
-        '</ul></div>'
-      );
-    }
+    /** one whole panel: its head with the count, then its groups, or the one row that says a read failed */
     function panel(side) {
       var left = side === 'L',
         gs = S.data ? (left ? S.data.lean : S.data.use) : null;
@@ -250,7 +255,7 @@
                     .join('')
                 );
               })
-              .join('') + (left ? '' : impactHtml(S.data.impact));
+              .join('') + (left ? '' : impactHtml(S.data.impact, S.who));
       return (
         '<div class="cbsd-hd"><span class="cbsd-arr" aria-hidden="true">' +
         (left ? '→' : '←') +
@@ -266,6 +271,7 @@
         body
       );
     }
+    /** repaints both panels and both buttons from what is held */
     function paint() {
       node.innerHTML = panel('L');
       R.innerHTML = panel('R');
@@ -299,6 +305,7 @@
         paint();
       }
     }
+    /** the presses inside a panel: close, review a row, see who */
     function onClick(e) {
       var element = e.target.closest('[data-act]');
       if (!element) return;
@@ -331,6 +338,7 @@
         return reply.json();
       });
     }
+    /** reads the sides again and repaints; a failed read is kept as failed */
     function refresh() {
       return get('/api/entities/sides')
         .then(

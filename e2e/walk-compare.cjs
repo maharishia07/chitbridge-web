@@ -98,7 +98,7 @@ W.run('compare', async (w) => {
     await open();
     const empty = await text(page, '[data-testid="cmp-empty"]'), load = await page.$eval('[data-testid="cmp-load"]', (b) => ({ dis: b.disabled, t: b.textContent.trim() }));
     const nav = await page.$eval('[data-testid="acc-nav-compare"]', (b) => b.textContent.trim()), title = await text(page, '#title');
-    return { ok: /No snapshot yet/.test(empty) && !load.dis && load.t === 'Load their figures' && nav === 'Parallel run' && title === 'Parallel run', saw: '"' + empty + '" · ' + load.t + (load.dis ? ' (greyed)' : '') + ' · title ' + title };
+    return { ok: /Nothing to compare yet/.test(empty) && !load.dis && load.t === 'Load their figures' && nav === 'Parallel run' && title === 'Parallel run', saw: '"' + empty + '" · ' + load.t + (load.dis ? ' (greyed)' : '') + ' · title ' + title };
   });
   await w.step('C2', 'Load the Tally TB (XML) -> read at once, no columns to pick -> Keep -> ONE keep call; the compare opens, differences first', async () => {
     await page.click('[data-testid="cmp-load"]'); await page.waitForSelector('[data-testid="cmp-file-step"]');
@@ -115,7 +115,7 @@ W.run('compare', async (w) => {
     const n = [await text(page, '[data-testid="cmp-n-diff"]'), await text(page, '[data-testid="cmp-n-gap"]'), await text(page, '[data-testid="cmp-n-same"]')];
     const first = await page.$$eval('[data-testid="cmp-rows"] [data-status]', (es) => es.slice(0, 3).map((e) => e.getAttribute('data-status')));
     const k = sent.keep[0] || {};
-    return { ok: /Pick the file first|Give the snapshot a name/.test(greyed) && /10 ledgers/.test(read) && sent.keep.length === 1 && k.xml && k.part === 'tb' && k.period_to === '2026-09-30' && n.join(',') === '5,1,4' && first[0] === 'different',
+    return { ok: /Pick the file first|Give the trial balance a name/.test(greyed) && /10 ledgers/.test(read) && sent.keep.length === 1 && k.xml && k.part === 'tb' && k.period_to === '2026-09-30' && n.join(',') === '5,1,4' && first[0] === 'different',
       saw: 'greyed "' + greyed + '" · "' + read + '" · ' + sent.keep.length + ' keep call · different ' + n[0] + ' · not mapped ' + n[1] + ' · same ' + n[2] + ' · first ' + first.join(',') };
   });
   await w.step('C3', 'The Sales line -> different, both figures, WHY names the rail bill they keyed later; its next level lists our entry and the chit', async () => {

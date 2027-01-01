@@ -86,7 +86,8 @@ const walk = async (w) => {
         if (q.method() === 'POST') calls.push(p + ' ' + (q.postData() || ''));
         if (p === '/api/entities/register') return J(r, 200, { email: JSON.parse(q.postData() || '{}').email });
         if (p === '/api/entities/constitutions') return J(r, 200, spinAnswer(INST[k] || k, allowed, new URL(q.url()).searchParams.get('tz')));
-        if (p === '/api/entities/verify') {
+        if (p === '/api/entities/verify') return J(r, 200, { finish_registration: true, registration_token: 'walk-ticket', email: 'spin@test.example' }); /* three steps (1 Jan 2027): the code, then register/finish makes the shop */
+        if (p === '/api/entities/register/finish') {
           const token = b64({ alg: 'none' }) + '.' + b64({ identity_id: 'ent-new', identity_type: 'entity', display_name: 'spin', exp: Math.floor(TD.nowMs() / 1000) + 3600 }) + '.x';
           return J(r, 200, { token, entity: { identity_id: 'ent-new', identity_type: 'entity', display_name: 'spin', bridge_id: 'CBNEW0001' } });
         }
@@ -107,17 +108,19 @@ const walk = async (w) => {
     await page.fill('[data-testid="reg-shop-name"]', 'Walk Shop'); await page.fill('[data-testid="reg-name"]', handle); await page.fill('[data-testid="reg-email"]', email);
     await page.click('[data-testid="reg-submit"]');
     if (!want0) { await page.waitForSelector('[data-testid="reg-submit"]', { timeout: 5000 }); return { page, ctx, calls, email }; }   /* no country chosen: the form refuses before any call */
+    await page.waitForSelector('[data-testid="reg-otp"]', { timeout: 20000 }); await page.fill('[data-testid="reg-otp"]', '123456'); await page.click('[data-testid="reg-submit"]'); /* step 2: only the code; what sets the tax is on step 3 */
     await page.waitForSelector('[data-testid="reg-gov-country"]', { timeout: 20000 });
     return { page, ctx, calls, email };
   };
-  const txt = (page, sel) => page.locator(sel).first().innerText().then((s) => s.replace(/\s+/g, ' ').trim()).catch(() => '');
-  /** tick the ONE reg-agree, the code, Verify → Home; returns the verify body sent */
+  /* the screen is painted before it is read: an element that is not there is '' at once, never a 30 s wait for it (cases waited that for the browser line they expect to be absent) */
+  const txt = async (page, sel) => (await page.locator(sel).count()) ? page.locator(sel).first().innerText().then((s) => s.replace(/\s+/g, ' ').trim()).catch(() => '') : '';
+  /** tick the ONE reg-agree, Finish → Home; returns the body of the call that makes the shop (register/finish, which took this over from verify) */
   const accept = async (o) => {
     await o.page.check('[data-testid="reg-agree"]');
-    await o.page.fill('[data-testid="reg-otp"]', '123456'); await o.page.click('[data-testid="reg-submit"]');
+    await o.page.click('[data-testid="reg-submit"]');
     await o.page.waitForSelector('[data-testid="reg-second-later"]',{timeout:8000}); await o.page.click('[data-testid="reg-second-later"]'); await o.page.click('[data-testid="reg-lock-skip"]', { timeout: 8000 }).catch(() => {}); /* OWNER-LOCK: the optional lock PIN step, skipped */ /* C10: every new owner is stopped for a second contact before Home; Not now goes on */
     await o.page.waitForURL((u) => new URL(u).pathname === '/', { timeout: 20000 });
-    const v = o.calls.filter((c) => /\/api\/entities\/verify/.test(c)).pop() || '';
+    const v = o.calls.filter((c) => /\/api\/entities\/register\/finish/.test(c)).pop() || '';
     try { return JSON.parse(v.slice(v.indexOf(' ') + 1)); } catch (_) { return {}; }
   };
 
@@ -147,16 +150,16 @@ const walk = async (w) => {
     }
   }
 
-  await w.step('C1', 'an Australian spin, a Kolkata browser -> the Country asked first: United Arab Emirates chosen -> the code step arrives UNticked and Verify greyed -> tick -> AE (chosen), AED', async () => {
+  await w.step('C1', 'an Australian spin, a Kolkata browser -> the Country asked first: United Arab Emirates chosen -> the code step arrives UNticked, the button can be pressed unticked -> tick -> AE (chosen), AED', async () => {
     const o = await openAt('au', 'Kolkata', undefined, 'AE');
     try {
-      const unticked = !(await o.page.isChecked('[data-testid="reg-agree"]')), greyed = await o.page.locator('[data-testid="reg-submit"]').isDisabled();
+      const unticked = !(await o.page.isChecked('[data-testid="reg-agree"]')), pressable = await o.page.locator('[data-testid="reg-submit"]').isEnabled();
       const row = await txt(o.page, '[data-testid="reg-gov-country"]'), tax = await txt(o.page, '[data-testid="reg-gov-tax"]');
       await o.page.screenshot({ path: path.join(OUT, 'walk-spin-country-C1.png'), fullPage: true });
       const sent = (await accept(o)).context || {}, stored = REAL ? await readStored(o.email) : null;
       const okStored = !REAL || (stored && stored.country === 'AE' && stored.source === 'chosen' && stored.currency_code === 'AED' && stored.timezone === 'Asia/Dubai');
-      return { ok: unticked && greyed && /you chose it/.test(row) && /VAT · TRN/.test(tax) && sent.country === 'AE' && sent.country_source === 'chosen' && okStored,
-        saw: 'unticked ' + unticked + ' · Verify greyed ' + greyed + ' · "' + row + '" · "' + tax + '" · sent ' + sent.country + '/' + sent.country_source + (REAL ? ' · stored ' + JSON.stringify(stored) : '') };
+      return { ok: unticked && pressable && /you chose it/.test(row) && /VAT · TRN/.test(tax) && sent.country === 'AE' && sent.country_source === 'chosen' && okStored,
+        saw: 'unticked ' + unticked + ' · pressable ' + pressable + ' · "' + row + '" · "' + tax + '" · sent ' + sent.country + '/' + sent.country_source + (REAL ? ' · stored ' + JSON.stringify(stored) : '') };
     } finally { await o.ctx.close(); }
   });
 
@@ -171,7 +174,7 @@ const walk = async (w) => {
     await w.step('N1', 'no installation country, a browser naming no served country (Europe/Berlin · de-DE) -> nothing preselected; Create without a country is refused in words and no register call is made', async () => {
       const o = await openAt('none', 'Berlin', undefined, null);
       try {
-        const err = await txt(o.page, '[role="alert"]'), registered = o.calls.filter((c) => /\/api\/entities\/register/.test(c)).length;
+        const err = await txt(o.page, '[data-testid="r_country-error"]'), registered /* three steps: the refusal is said under the country field */ = o.calls.filter((c) => /\/api\/entities\/register/.test(c)).length;
         return { ok: /Pick your country first/.test(err) && registered === 0, saw: '"' + err + '" · register calls ' + registered };
       } finally { await o.ctx.close(); }
     });

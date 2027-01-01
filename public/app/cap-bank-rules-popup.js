@@ -66,21 +66,13 @@ function bkpGone() {
   RULES_UI.was = null;
   RULES_UI.shows = '';
 }
-/** one rule form on the page at a time: a copy left open is shut, and one typed into is asked about first (true: the opening waits for that answer) */
-function bkpCopyHolds(again) {
-  if (typeof bkrcpShut !== 'function') return false;
-  if (bkrcpMoved() && window.CBUnsaved) { CBUnsaved.leave(() => { bkrcpShut(); again(); }); return true; }
-  bkrcpShut();
-  return false;
-}
 /** make or change a rule: the same fields as the window a bank line opens */
-function bkpOpen(title, line, kept) {
-  if (bkpMoved() && window.CBUnsaved) return CBUnsaved.leave(() => { RULES_UI.was = null; bkpOpen(title, line, kept); }); /* "Open that rule" over typed words is asked about first */
-  if (bkpCopyHolds(() => bkpOpen(title, line, kept))) return;
+function bkpOpen(title, line, kept, said) {
+  if (bkpMoved() && window.CBUnsaved) return CBUnsaved.leave(() => { RULES_UI.was = null; bkpOpen(title, line, kept, said); }); /* "Open that rule" over typed words is asked about first */
   WRITTEN.line = line;
   const save = bkrBtn('bkw-save', tx('Save the rule'), () => bkwSave(), { code: 'BKS029-B01', verb: 'SAVE', effect: 'commit', confirmedBy: 'page', surface: 'dialog', tone: 'primary' });
   const trying = BKP_TRY.on;
-  bkpPopup(kept ? kept.id : '', { title: trying ? tx('Try the rule') : title, name: kept ? bkwWhenWords(kept.when) : '', body: '<div class="bkw"' + (trying ? ' data-try' : '') + '>' + bkwFieldsHtml(line, kept) + '</div>' }, bkpFormPresses(kept), save);
+  bkpPopup(kept ? kept.id : '', { title: trying ? tx('Try the rule') : title, name: said !== undefined ? said : kept ? bkwWhenWords(kept.when) : '', body: '<div class="bkw"' + (trying ? ' data-try' : '') + '>' + bkwFieldsHtml(line, kept) + '</div>' }, bkpFormPresses(kept), save);
   bkwShown();
 }
 const BKP_TRY = { on: false };

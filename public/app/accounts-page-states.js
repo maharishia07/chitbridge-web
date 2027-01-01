@@ -19,6 +19,7 @@ function card(html, bad) {
 }
 /** signedOut(reason) → forgets the session and shows the sign-in with the reason */
 function signedOut(reason) {
+  if (window.BBAT && BBAT.forget) BBAT.forget(); /* the menu kept on this device goes with the session */
   SESS = null;
   MINE = null;
   ON = false;
@@ -115,6 +116,7 @@ function setupItems(answer) {
   const held = answer || {};
   const items = [{ key: 'tax', label: tx('Tax registration'), done: !!(held.tax && typeof held.tax.registered === 'boolean') }];
   (held.asks || []).forEach((ask) => items.push({ key: 'ask_' + ask.key, label: tx(ask.label), done: !!(held.asked || {})[ask.key] }));
+  if ((held.missing || []).some((item) => item.field === 'timezone')) items.push({ key: 'timezone', label: tx('Time zone'), done: false });
   return items;
 }
 /** the refusal's own list (422 `missing`: [{ label }]) as checklist rows, every one still to do; [] from an older api that sends none */

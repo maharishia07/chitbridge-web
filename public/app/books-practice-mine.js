@@ -5,7 +5,7 @@
    FLOW      books-practice.js sectionHTML -> CBPracticeKit.mineLine -> practiceState.data.clients -> heldFilter mine -> the line · draw -> CBPracticeKit.paintWaiting -> GET /api/network/asks -> Accept -> POST /api/network/connections/:id/approve (the Requests view's own two calls) -> the bell reads again
    CARD      04-network/ACC-176-AUDITOR-GRANT
    RISK      plain
-   CALLED BY network.html (script tag, before books-practice.js)
+   CALLED BY network.html (script tag, before books-practice.js) · index.html (a new firm's first Start here step, home2-first: addClientRoute, mayAddClient)
 */
 (function (root) {
   'use strict';
@@ -21,8 +21,13 @@
   practiceKit.addClientForOwner = function () {
     return isStaffSeat() ? '' : practiceKit.addClient();
   };
+  /** where the Add a client door leads (the Home step of a new firm reads the same address) and whether this seat may use it */
+  practiceKit.addClientRoute = '/network.html#add';
+  practiceKit.mayAddClient = function () { return !isStaffSeat(); };
+  /** read the waiting requests again at the next draw (a request was sent or taken back) */
+  practiceKit.forgetWaiting = function () { waiting = { rows: null, sent: [], why: false, loginTail: '' }; };
   /* ── W-22: the businesses that asked this firm to connect, waiting for its answer, on the firm's own Home ── */
-  var waiting = { rows: null, why: false, loginTail: '' }; /* kept for one login only: another sign-in asks again */
+  var waiting = { rows: null, sent: [], why: false, loginTail: '' }; /* kept for one login only: another sign-in asks again */
   function authHeaders() {
     var session = {};
     try { session = JSON.parse(root.localStorage.getItem('cb_sess') || 'null') || {}; } catch (failure) { if (root.cbQuiet) root.cbQuiet('mine:sess', failure); }
@@ -71,10 +76,15 @@
       }
     });
   }
+  /** the requests this firm sent that have no answer yet, in one line ('' when none) */
+  function sentLineHTML() {
+    var names = waiting.sent.map(function (request) { return request.name || request.bridge_id; }).filter(Boolean);
+    return names.length ? '<div data-testid="practice-sent">' + root.esc(words('Waiting for an answer') + ': ' + names.join(', ')) + '</div>' : '';
+  }
   function paintWaitingRows(host) {
     var rows = waiting.rows || [];
-    host.hidden = !rows.length;
-    host.innerHTML = rows.length ? '<b>' + root.esc(words('Waiting for you')) + '</b>' + rows.map(waitingRowHTML).join('') + '<div class="sub">' + root.esc(words('Connecting gives no access. They give access when they are ready.')) + '</div>' : '';
+    host.hidden = !rows.length && !waiting.sent.length;
+    host.innerHTML = (rows.length ? '<b>' + root.esc(words('Waiting for you')) + '</b>' + rows.map(waitingRowHTML).join('') + '<div class="sub">' + root.esc(words('Connecting gives no access. They give access when they are ready.')) + '</div>' : '') + sentLineHTML();
     [].forEach.call(host.querySelectorAll('[data-bp-accept]'), function (button) {
       button.onclick = function () { answerAsk(button, button.getAttribute('data-bp-accept'), 'approve', root.CBBooksGrantAsks.answerText.netApprove, host); };
     });
@@ -86,11 +96,12 @@
   practiceKit.paintWaiting = function (section) {
     var host = section && section.querySelector && section.querySelector('#bp_waiting');
     var loginTail = String(authHeaders().Authorization).slice(-12);
-    if (waiting.loginTail !== loginTail) waiting = { rows: null, why: false, loginTail: loginTail };
+    if (waiting.loginTail !== loginTail) waiting = { rows: null, sent: [], why: false, loginTail: loginTail };
     if (!host || waiting.why || isStaffSeat()) return;
     if (waiting.rows) return paintWaitingRows(host);
     askCall('GET', '/api/network/asks').then(function (answer) {
       waiting.rows = (answer && answer.to_me) || [];
+      waiting.sent = (answer && answer.by_me) || [];
       paintWaitingRows(host);
     }, function (failure) {
       if (failure && failure.status === 403) waiting.why = true; /* not the owner: the owner answers, this seat is not asked again */

@@ -21,12 +21,18 @@ const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'
  const p=await bc.newPage();
  const threw=[];p.on('pageerror',e=>threw.push(e.message));
  /* stub only the two calls registration makes */
+ /* the last registered route is tried first: this catch-all, first, answers what the settings page asks on its way to Country setup */
+ await p.route('**/api/**', r=>r.fulfill({status:200,contentType:'application/json',body:'{"ok":true}'}));
+ const tok=['{"alg":"none"}',JSON.stringify({identity_id:'ent-new',identity_type:'entity',display_name:'Test Shop',exp:Math.floor(Date.now()/1000)+3600})].map(x=>Buffer.from(x).toString('base64url')).join('.')+'.x';
  await p.route('**/api/entities/register', r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({email:'shop@example.in'})}));
  await p.route('**/api/entities/constitutions*', r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({countries:[{code:'IN',name:'India',currency:'INR'}],installation:{country:null},constitutions:[{key:'base',name:'Base',is_default:true}]})}));
  /* CS1: after verify the app goes to Country setup, which reads the step's own answer (stubbed: an Indian shop, the step still to do) */
  await p.route('**/api/governance/country-setup', r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({migrated:true,done:false,required:true,country:{code:'IN',name:'India'},currency:'INR',fy_start_month:4,tax:{registered:false,number:null,scheme:null},source:{},pack:{id:'IN',version:'1.0.0',books:true,code:null,why:null}})}));
- await p.route('**/api/entities/verify', async r=>{ sent=JSON.parse(r.request().postData()||'{}');
-   r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({token:'t.t.t',entity:{display_name:'Test Shop'}})}); });
+ /* three steps (1 Jan 2027): the code proves the mailbox, register/finish makes the shop and carries the setup and agreed_at */
+ await p.route('**/api/entities/verify', r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({finish_registration:true,registration_token:'walk-ticket',email:'shop@example.in'})}));
+ let finishes=0;
+ await p.route('**/api/entities/register/finish', async r=>{ finishes++; sent=JSON.parse(r.request().postData()||'{}');
+   r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({token:tok,entity:{identity_id:'ent-new',identity_type:'entity',display_name:'Test Shop'}})}); });
 
  await p.goto(base+'/app.html#/register');
  await p.waitForSelector('[data-testid="reg-name"]',{timeout:15000});
@@ -35,18 +41,22 @@ const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'
  await p.fill('[data-testid="reg-name"]','mayurbhavan');
  await p.fill('[data-testid="reg-email"]','shop@example.in');
  await p.click('[data-testid="reg-submit"]');
+ await p.waitForSelector('[data-testid="reg-otp"]',{timeout:8000}); await p.fill('[data-testid="reg-otp"]','123456'); await p.click('[data-testid="reg-submit"]');
  await p.waitForSelector('[data-testid="reg-gov"]',{timeout:8000});
 
  const rows=await p.evaluate(()=>Array.from(document.querySelectorAll('[data-testid^="reg-gov-"]'))
    .map(x=>x.dataset.testid.replace('reg-gov-','')+'='+x.querySelector('.gv').textContent.trim()));
  console.log('derived   · '+rows.join('  '));
 
- /* ⚠️⚠️ THE GATE: verify must be refused until the box is ticked */
- const gated=await p.evaluate(()=>document.getElementById('r_go').disabled);
- console.log('gate      · verify disabled before agreeing = '+gated+(gated?'  OK':'  ✗ NOT GATED'));
+ /* ⚠️⚠️ THE GATE: an unticked Finish is refused in words and makes no shop (the button itself can be pressed, so the press can say what is missing) */
+ await p.click('[data-testid="reg-submit"]'); /* Finish before the tick: the step says so and no shop is made */
+ await p.waitForTimeout(600); /* long enough for a wrongly sent call to arrive */
+ const unticked=await p.evaluate(()=>(document.querySelector('[data-testid="reg-screen"] .cbf-e')||{}).textContent||'');
+ const held=finishes===0&&/accept the terms/i.test(unticked);
+ console.log('agreement · Finish without the tick: "'+unticked+'" · finish calls '+finishes+(held?'  OK':'  ✗ THE SHOP WAS MADE WITHOUT AGREEING'));
+ if(!held)process.exitCode=1;
 
  await p.click('[data-testid="reg-agree"]');
- await p.fill('[data-testid="reg-otp"]','123456');
  const open=await p.evaluate(()=>document.getElementById('r_go').disabled);
  console.log('          · after agreeing, disabled = '+open+(open?'  ✗':'  OK'));
  await p.click('[data-testid="reg-submit"]');

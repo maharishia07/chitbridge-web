@@ -239,6 +239,18 @@
   }
   root.cbStoreRead = cbStoreRead; /* THE ONE safe storage read: every page that remembers a choice on this device reads it here; tests/storage-read-ratchet.test.cjs fails on a bare read elsewhere */
 
+  /** keep a choice on this device (null forgets it). A blocked or full store is logged and the page works without it */
+  function cbStoreWrite(key, value, opts) {
+    try {
+      var box = root[opts && opts.session ? 'sessionStorage' : 'localStorage'];
+      if (value == null) box.removeItem(key);
+      else box.setItem(key, value);
+    } catch (failure) {
+      if (typeof root.cbQuiet === 'function') root.cbQuiet('STORE-WRITE ' + key + ': the value could not be kept', failure);
+    }
+  }
+  root.cbStoreWrite = cbStoreWrite; /* beside cbStoreRead */
+
   root.CBDevice = { id: id, stamp: stamp, isApi: isApi, KEY: KEY, HEADER: HEADER, problems: problems, shopOf: shopOf, stopped: function () { return shop.stopped; }, SWITCHED: SWITCHED };
 
   /* the ONE wrapper: every fetch to the api carries the device id, and a write for a shop the browser left is refused (SEC-85).

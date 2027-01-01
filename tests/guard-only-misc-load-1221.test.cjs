@@ -151,11 +151,14 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     assert.ok(b.regUserIdWhy('corner-shop-').includes('starts and ends with a letter or number'));
     assert.ok(b.regUserIdWhy('-corner-shop').includes('starts and ends with a letter or number'));
     assert.strictEqual(b.regUserIdWhy('corner-hardware'), '');
-    assert.ok(b.regFormWhy('A', 'corner-hardware', 'a@b.example.com').startsWith('Type your business name'));
-    assert.strictEqual(b.regFormWhy('Shop', '', 'a@b.example.com'), 'A User ID and an email address are required.');
-    assert.strictEqual(b.regFormWhy('Shop', 'Corner-Hardware', 'a@b.example.com'), '');
-    assert.strictEqual(b.regFormWhy('Shop', 'Corner-Hardware', 'nope'), 'Bad email');
-    assert.ok(b.regFormWhy('Shop', ' Ravi@x ', 'a@b.example.com').includes('cannot contain "@"'));
+    /* the same five demands on the function that says them now: each fault under the id of its own field (app/register-steps.js) */
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'public', 'app/register-steps.js'), 'utf8'), b);
+    const why = (shop, name, email) => b.regDetailFaults({ spin: true, country: 'AU', shop, name, email });
+    assert.ok(why('A', 'corner-hardware', 'a@b.example.com').r_shop.startsWith('Type your business name'));
+    assert.strictEqual(why('Shop', '', 'a@b.example.com').r_name, 'Type a User ID.');
+    assert.strictEqual(Object.keys(why('Shop', 'Corner-Hardware', 'a@b.example.com')).length, 0);
+    assert.strictEqual(why('Shop', 'Corner-Hardware', 'nope').r_email, 'Bad email');
+    assert.ok(why('Shop', ' Ravi@x ', 'a@b.example.com').r_name.includes('cannot contain "@"'));
   });
 
   console.log(failed ? failed + ' FAILED' : 'all ok');

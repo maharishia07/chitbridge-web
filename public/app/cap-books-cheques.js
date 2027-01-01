@@ -1,5 +1,5 @@
 /* app/cap-books-cheques.js — CB ACCOUNTS: the Cheques tab (the cheques still held, grouped by what happens next). Split out of cap-books.js, code moved verbatim; nothing is added up here — every figure is the server's.
- * OWNS      the cheque row repaint, the /health and cheques reads, the Cheques grid columns and the Cheques tab (bkChequeRepaint · bkHealthLoad · bkChequesLoad · bkChequeCols · bkChequesView)
+ * OWNS      the cheque row repaint, the /health and cheques reads, the Cheques grid columns and the Cheques tab (bkChequeRepaint · bkHealthLoad · bkChequesLoad · bkChequeCols · bkChequesView) · bkChequeSend
  * CALLED BY public/accounts.html (script tag, after cap-books.js) · app.html CAP_WITH books; its functions are global and are called by cap-books.js at run time
  * FLOW      Cheques tab → bkChequesView → bkChequesLoad (GET /api/books/cheques) → bkChequeCols → a step button → bkChequeStep (cap-books.js) → bkChequeRepaint
  * CARD      16-finance/cb-finance
@@ -56,7 +56,7 @@ function bkChequeCols() {
     { key: 'cheque', label: tx('Cheque'), prio: 4, sort: 'cheque', w: 200, html: true, cell: function (c) { return '<span class="mono">' + esc(c.cheque_no || '') + '</span>' + (c.cheque_bank ? ' · ' + esc(c.cheque_bank) : ''); } },
     { key: 'dated', label: tx('Dated'), prio: 5, sort: 'dated', w: 120, html: true, cell: function (c) { return c.cheque_date ? esc(bkDate(c.cheque_date)) : dash; } },
     { key: 'amount', label: tx('Amount'), prio: 3, sort: 'amount', num: true, w: 130, html: true, cell: function (c) { return esc(bkMoneyShown(c.amount_minor, c.currency)); } },
-    { key: 'status', label: tx('Status'), prio: 2, sort: 'status', w: 320, html: true, tid: function (c) { return 'chq-steps-' + c.payment_id; }, cell: function (c) { return bkChequeStepsHTML(c); } }
+    { key: 'status', label: tx('Status'), prio: 2, sort: 'status', w: 320, minw: 290, wrap: true, html: true, /* room for the word and two steps: the cell is repainted in place after a press, its column is not measured again */ tid: function (c) { return 'chq-steps-' + c.payment_id; }, cell: function (c) { return bkChequeStepsHTML(c); } }
   ];
 }
 /* the sort choices of the cheques grid (dated, party, cheque no, amount, status) */
@@ -101,9 +101,24 @@ async function bkChequesView(body) {
       sorts: bkChequeSorts(),
       filters: bkChequeFilters(),
       next: bkChequeBillsNext,
-      empty: { title: tx('No cheques held') }
+      empty: { title: tx('No cheques held'), actionLabel: txf('Open {name}', { name: tx('Dues') }), run: function () { bkTab('receivables', true); } } /* a cheque is recorded where money is received */
     });
   } catch (e) {
     body.innerHTML = bkErr(e);
+  }
+}
+
+/** the cheque's next step sent; a clearing that settles a bill entered twice is asked first → false when the person says no */
+async function bkChequeSend(id, to, acknowledge) {
+  try {
+    await api('booksChequeStep', { params: { id: id }, body: acknowledge ? { status: to, acknowledge: acknowledge } : { status: to } });
+    return true;
+  } catch (failure) {
+    var asked = failure && failure.status === 409 && failure.data && failure.data.warnings;
+    if (acknowledge || !asked || !asked.length) throw failure;
+    var yes = await new Promise(function (resolve) {
+      CBConfirm(tx('Seems duplicated'), esc(asked.map(function (one) { return one.words; }).join(' ')), tx('Pay anyway'), function () { resolve(true); }, false, function () { resolve(false); });
+    });
+    return yes ? bkChequeSend(id, to, asked.map(function (one) { return one.code; })) : false;
   }
 }

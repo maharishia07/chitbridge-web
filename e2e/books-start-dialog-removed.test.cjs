@@ -41,7 +41,7 @@ function pageWorld() {
   world.friendlyErr = (failure) => failure.message;
   world.bizLedgerLoad = async () => {};
   vm.createContext(world);
-  const shell = read('public/app/accounts-shell.js');
+  const shell = read('public/app/books-switch.js');
   const from = shell.indexOf('var CBLedger = (function () {'), to = shell.indexOf('})();', from) + 5;
   vm.runInContext(read('public/app/books-start.js') + '\nthis.CBBooksStart = CBBooksStart;\n' + shell.slice(from, to) + '\nthis.CBLedger = CBLedger;', world);
   return world;
