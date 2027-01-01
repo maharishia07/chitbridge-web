@@ -74,8 +74,11 @@ const walk = async (w) => {
   });
   await w.step('BX2', 'no bank lines on this device: the box says so, never "0"', async () => {
     await name('WESTGATE FUEL');
+    /* 1 Jan 2027, the owner's yes: said only inside "Try this rule" */
+    const before = await text();
+    await page.click(BOX + ' [data-testid="bkw-try-open"]');
     const said = await text();
-    return { ok: /No bank lines on this device/.test(said) && !/0 of your last/.test(said), saw: said.slice(0, 500) };
+    return { ok: !/No bank lines on this device/.test(before) && /No bank lines on this device/.test(said) && !/0 of your last/.test(said), saw: said.slice(0, 500) };
   });
   await w.step('BX3', '3 of 5 fit: 2 post by themselves, 1 is suggested; at 100.00: 1 posts, 2 are suggested', async () => {
     await rulesPage();

@@ -24,7 +24,7 @@ function bkwEngineRule(row) {
 /** send one change, read the rules again and propose the lines again; → true when the book took it */
 async function bkwSend(change) {
   try {
-    const said = await api('booksBankRulesSave', { body: { conditions: [change] } });
+    const said = await api('booksBankRulesSave', { body: { conditions: [].concat(change) } }); /* several acts go as one: all kept or none */
     if (said && said.note) toast(said.note); /* switched on again and it only suggests: the server says why */
   } catch (failure) {
     bkwSay(bkrNotKeptWords(failure));
@@ -106,7 +106,7 @@ function bkwShown() {
 }
 /** the dropdowns answer in the window or the side panel the form stands in; bound once per box */
 function bkwBind() {
-  const form = document.querySelector('.bkw'), host = form && (form.closest('.bkrcp') || form.closest('#bkp_side') || form.closest('dialog'));
+  const form = document.querySelector('.bkw'), host = form && (form.closest('#bkp_side') || form.closest('dialog'));
   if (!host || host.dataset.bkwBound) return;
   host.dataset.bkwBound = '1';
   CBTopRow.bind(host, { pick: (key, value) => { if (BKW_MENU[key]) bkwPicked(key, value); }, remove: () => {} });
@@ -247,7 +247,7 @@ function bkwTaxWords(kind) {
   const pack = CBRegulation.resolve({ country: bkbCountry() }), own = (((pack || {}).tax || {}).supplyKinds || {})[kind.id];
   return (own && own.short) || kind.name;
 }
-const BKW_STYLE = '<style>.bkw-box{border:1.5px solid var(--line);border-radius:10px;padding:6px 8px}.bkw-boxhead{display:flex;justify-content:space-between;align-items:center}.bkw-between{font-weight:700;margin:6px 0 6px 10px}.bkw-wordsof{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:100%}.bkw-chip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:99px;padding:1px 4px 1px 10px;font-weight:600;overflow-wrap:anywhere}.bkw-chip button{border:0;background:transparent;cursor:pointer;min-width:28px;min-height:28px;font-size:15px;color:inherit}.bkw-joint{margin:0 4px}.bkw-chips{display:contents}.bkw-chip .bkw-chip-word{min-width:0;font:inherit;font-size:13px;padding:0}.bkw-chip.marked{outline:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}.bkw-find{width:11em}.bkw-gone{flex-basis:100%;font-size:13px}.bkw-gone:empty{display:none}.bkw-occ{margin:6px 0;font-weight:600}.bkw-blk{border-inline-start:3px solid var(--line);padding-inline-start:10px;margin:2px 0 6px}.bkw .bkw-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0}.bkw .bkw-row[hidden]{display:none}.bkw-walk{border-color:var(--accent)!important}.bkw-walk progress{display:block;width:100%;height:8px;margin:6px 0;accent-color:var(--accent)}.bkw-walk ul{list-style:none;margin:0;padding:0;min-height:120px}.bkw-walk li{line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bkw-walk li:last-child{animation:bkw-in .18s ease-out}.bkw-walk li b{display:inline-block;width:18px}.bkw-walk .ok b{color:var(--ok,#1f7a4d)}.bkw-walk .hit b{color:var(--amber,#9a5b00)}@keyframes bkw-in{from{opacity:0;transform:translateY(8px)}}@media(prefers-reduced-motion:reduce){.bkw-walk li:last-child{animation:none}}.bkw-there{border:2px solid var(--amber,#9a5b00);border-radius:10px;padding:8px 12px;margin:8px 0}.bkw .pe-note,.bkw .pe-warn{margin:2px 0}.bkw h3{margin:4px 0;font-size:15px}.bkw-row>b{min-width:56px}.bkw-dd [aria-invalid]{border:2px solid var(--red,#c4562f)!important}.bkw .bkw-said{margin:2px 0}.bkw-and{font-weight:400;color:var(--grey)}.bkw input.inp{width:auto;padding:4px 8px}.bkw input.bkw-num{max-width:96px}.bkw input.bkw-words{flex:1;min-width:120px}.bkw select.inp{max-width:250px;padding:4px 8px}.bkw button.bkw-t{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:0 6px;min-height:28px}#bk_body #bkp_side .bkw button.bkw-link,.bkw button.bkw-link{border:0;background:none;color:var(--accent);min-height:0;height:auto;padding:0;font-size:12.5px;font-weight:600;text-decoration:underline}.bkw-x{border:0;background:none;font:inherit;cursor:pointer;padding:4px 8px}.bkw-dd{display:inline-block}.bkw-fit{width:100%}.bkw-fit td{padding:2px 6px}' +
+const BKW_STYLE = '<style>.bkw-box{border:1.5px solid var(--line);border-radius:10px;padding:6px 8px}.bkw-boxhead{display:flex;justify-content:space-between;align-items:center}.bkw-between{font-weight:700;margin:6px 0 6px 10px}.bkw-wordsof{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:100%}.bkw-chip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:99px;padding:1px 4px 1px 10px;font-weight:600;overflow-wrap:anywhere}.bkw-chip button{border:0;background:transparent;cursor:pointer;min-width:28px;min-height:28px;font-size:15px;color:inherit}.bkw-joint{margin:0 4px}.bkw-chips{display:contents}.bkw-chip .bkw-chip-word{min-width:0;font:inherit;font-size:13px;padding:0}.bkw-chip.marked{outline:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}.bkw-find{width:11em}.bkw-gone{flex-basis:100%;font-size:13px}.bkw-gone:empty{display:none}.bkw-occ{margin:6px 0;font-weight:600}.bkw-blk{border-inline-start:3px solid var(--line);padding-inline-start:10px;margin:2px 0 6px}.bkw .bkw-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0}.bkw .bkw-row[hidden]{display:none}.bkw-walk{border-color:var(--accent)!important}.bkw-walk progress{display:block;width:100%;height:8px;margin:6px 0;accent-color:var(--accent)}.bkw-walk ul{list-style:none;margin:0;padding:0;min-height:120px}.bkw-walk li{line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bkw-walk li:last-child{animation:bkw-in .18s ease-out}.bkw-walk li b{display:inline-block;width:18px}.bkw-walk .ok b{color:var(--ok,#1f7a4d)}.bkw-walk .hit b{color:var(--amber,#9a5b00)}@keyframes bkw-in{from{opacity:0;transform:translateY(8px)}}@media(prefers-reduced-motion:reduce){.bkw-walk li:last-child{animation:none}}.bkw-there{border:2px solid var(--amber,#9a5b00);border-radius:10px;padding:8px 12px;margin:8px 0}.bkw .pe-note,.bkw .pe-warn{margin:2px 0}.bkw h3{margin:4px 0;font-size:15px}.bkw-row>b{min-width:56px}.bkw-dd [aria-invalid]{border:2px solid var(--red,#c4562f)!important}.bkw .bkw-said{margin:2px 0}.bkw-and{font-weight:400;color:var(--grey)}.bkw input.inp{width:auto;padding:4px 8px}.bkw .bkw-row :is(input.inp,.mi,.bkw-dd button){box-sizing:border-box;height:36px;min-height:36px}.bkw .mi input{min-height:0;height:100%}.bkw:has(#bkw_above:not([hidden])) #bkw_upline{display:none}.bkw:not(:has(#bkw_try[data-open])) .bkw-nolines{display:none}.bkw input.bkw-num{max-width:96px}.bkw input.bkw-words{flex:1;min-width:120px}.bkw select.inp{max-width:250px;padding:4px 8px}.bkw button.bkw-t{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:0 6px;min-height:28px}#bk_body #bkp_side .bkw button.bkw-link,.bkw button.bkw-link{border:0;background:none;color:var(--accent);min-height:0;height:auto;padding:0;font-size:12.5px;font-weight:600;text-decoration:underline}.bkw-x{border:0;background:none;font:inherit;cursor:pointer;padding:4px 8px}.bkw-dd{display:inline-block}.bkw-fit{width:100%}.bkw-fit td{padding:2px 6px}' +
   /* shut, the rule is one sentence; what stands under More stays in the form (read and saved as ever), only not on the screen */
   '.bkw [hidden]{display:none!important}.bkw .bkw-chip{padding-inline:10px 6px}.bkw-say{display:none}.bkw:has(#bkw_state[data-shut]) .bkw-say{display:inline}.bkw:has(#bkw_state[data-shut]) :is(.bkw-rest,#bkw_rows .bkw-dd,#bkw_rows [data-testid^="bkw-add"],#bkw_rows [data-testid="bkw-or"]){display:none}' +
   '.bkw:has(#bkw_state[data-shut]) .bkw-blk{border:0;padding-block:0;margin-block:0}' +
@@ -355,7 +355,6 @@ function bkwNearHtml(said, out) {
 }
 /** the form goes: the rules page's popup, else the window */
 function bkwShut() {
-  if (typeof BKRCP !== 'undefined' && BKRCP.node) return bkrcpShut();
   if (typeof bkpPop === 'function' && bkpPop()) return bkpShut();
   closeModal();
 }
@@ -433,6 +432,7 @@ function bkwSayAt(dropdown, words) {
 }
 /** keep what the box holds as a written rule; what is missing or refused is said to the person */
 async function bkwSave(told) {
+  if (typeof bkrcpOn === 'function' && bkrcpOn()) return bkrcpSave(told); /* a line's popup: cap-bank-rules-copy.js */
   const line = WRITTEN.line,
     said = bkwWhen(),
     made = said.why ? said : bkwAnswer(line);

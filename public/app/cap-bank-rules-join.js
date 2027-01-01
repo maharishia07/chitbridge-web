@@ -15,7 +15,7 @@ const BKW_JOIN = { declined: false };
 const bkwNames = (when) => [].concat.apply([], [when].concat(when.any_of || []).map((set) => [].concat.apply([], (set.text || []).filter((test) => test.op !== 'not').map((test) => test.values || [test.value]))));
 /** a set asks one thing of the words, "has", on the description: the only kind a name is added to */
 const bkwOneName = (set) => (set.text || []).length === 1 && set.text[0].field === 'description' && set.text[0].op === 'has';
-const bkwSameAsk = (a, b) => ['amount_from', 'amount_to', 'month_total_to_minor'].every((key) => a[key] === b[key]);
+const bkwSameAsk = (a, b) => ['amount_from', 'amount_to', 'month_total_to_minor', 'post_to_minor'].every((key) => a[key] === b[key]);
 /** true when the added rule is one plain name that can stand beside the kept conditions */
 const bkwJoinable = (kept, added) => kept.match !== 'any' && added.match !== 'any' && !(added.any_of || []).length && !!bkwOneName(added);
 /** the kept conditions with the added rule's name in them: into the box that asks the same figures, else as a box of its own; null when they cannot be joined */
@@ -32,12 +32,18 @@ function bkwJoinWhen(kept, added) {
   return Object.assign({}, sets[0], further.length ? { any_of: further } : {});
 }
 /** the rule this one could be added to: same ledger and tax (the engine's "same answer"), same account, days and way; with several, the one with the most names */
-function bkwJoinFind(draft) {
-  const posting = bkwField('bkw_auto') === 'post';
-  const fits = (rule) => !!rule.posts === posting && ['account', 'day_from', 'day_to'].every((key) => rule.when[key] === draft.when[key]) && !!bkwJoinWhen(rule.when, draft.when) &&
+function bkwJoinFind(draft, among, strict) {
+  const posting = bkwField('bkw_auto') === 'post', limit = posting ? bkwTyped(bkwField('bkw_limit')) : 0;
+  const fits = (rule) => !!rule.posts === posting && (!posting || rule.posts.limit_minor === limit) && ['account', 'day_from', 'day_to'].every((key) => rule.when[key] === draft.when[key]) && bkwJoinFits(rule, draft, strict) &&
     bkwThereAmong(Object.assign({}, draft, { when: rule.when }), [rule]).some((found) => found.kind === 'same');
-  return (BANK_RULES.conditions || []).filter((rule) => !rule.general && rule.on !== false && rule.side === draft.side && fits(rule))
+  return (among || BANK_RULES.conditions || []).filter((rule) => !rule.general && rule.on !== false && rule.side === draft.side && fits(rule))
     .sort((a, b) => bkwNames(b.when).length - bkwNames(a.when).length)[0] || null; /* sum-ok: an order by how many names */
+}
+/** can the name stand in that rule? strict: only beside names held to the very same figures, and never where a total is counted for the rule as a whole */
+function bkwJoinFits(rule, draft, strict) {
+  const merged = bkwJoinWhen(rule.when, draft.when);
+  if (!merged || !strict) return !!merged;
+  return !(rule.when.any_of || []).concat(rule.when).some((set) => set.month_total_to_minor != null) && (merged.any_of || []).length === (rule.when.any_of || []).length;
 }
 /** at Save, for a new rule in the rules page's popup → true when the question is asked and nothing is saved yet */
 function bkwJoinAsks() {

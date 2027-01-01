@@ -19,6 +19,7 @@ function card(html, bad) {
 }
 /** signedOut(reason) → forgets the session and shows the sign-in with the reason */
 function signedOut(reason) {
+  if (window.BBAT && BBAT.forget) BBAT.forget(); /* the menu kept on this device goes with the session */
   SESS = null;
   MINE = null;
   ON = false;

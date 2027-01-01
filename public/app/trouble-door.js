@@ -49,10 +49,14 @@
     control.setAttribute('data-cbsid', 'CMP096-B06');
     control.style.cssText = 'position:fixed;right:14px;bottom:56px;z-index:2147483000;border:1px solid var(--amber-i);background:var(--card);color:var(--amber-i);border-radius:20px;padding:6px 14px';
     control.addEventListener('click', function () { window.CBTrouble.open(); });
-    /* an open payments window sits above the page: the button goes with it */
+    /* an open payments window sits above the page: the button goes with it, bottom left, never over its presses.
+       Only the window that holds the payment's own confirm press (BANK.yes): in any other window the button stays behind, on the page, where it covers nothing (it covered a rule's Save, 1 Jan 2027) */
     setInterval(function () {
       var onBank = bankAddress().any || window.CBTrouble.armed();
-      var home = document.querySelector('dialog[open]:not([id^="trouble"])') || document.body;
+      var confirm = document.querySelector(BANK.yes), pay = confirm && confirm.closest('dialog[open]');
+      var home = pay || document.body;
+      control.style.left = pay ? '14px' : 'auto';
+      control.style.right = pay ? 'auto' : '14px';
       if (control.parentNode !== home) home.appendChild(control);
       control.hidden = !onBank;
     }, 1000);
