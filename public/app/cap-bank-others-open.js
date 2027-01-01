@@ -82,13 +82,13 @@ async function bankOthersBooks(files, key) {
   }
 }
 /** the bank lines already posted on the other statements' days: the page's own read of the log stops at its statement's days. null when they are not all known */
-async function bankOthersPosted(files) {
+async function bankOthersPosted(files, key) {
   const from = files.map((file) => String(file.period_from).slice(0, 10)).sort()[0], to = files.map((file) => String(file.period_to).slice(0, 10)).sort().pop();
   try {
     const log = await api('booksBankLog', { query: { account: BANK_PAGE.acct, from, to, marks_limit: 0 }, fresh: true });
     return log && Array.isArray(log.posted) && !log.posted_more ? log.posted : null;
   } catch (failure) {
-    bkQuiet('bank-others-posted', failure);
+    if (BANK_OTHERS.key === key) BANK_OTHERS.said = cbRefusalSaid(failure, tx('The lines already posted could not be read, so the other statements are not listed. Open the Bank page again.'));
     return null;
   }
 }
@@ -96,11 +96,11 @@ async function bankOthersPosted(files) {
 async function bankOthersLoad(key, files) {
   const read = [];
   for (const file of files) read.push(await bankOthersRead(file));
-  const books = await bankOthersBooks(files, key), posted = await bankOthersPosted(files);
+  const books = await bankOthersBooks(files, key), posted = await bankOthersPosted(files, key);
   if (BANK_OTHERS.key !== key) return; /* another statement is on the page by now */
   const got = read.filter(Boolean);
   got.forEach((file) => { file.pairing = bkshPairing(file.lines, posted); });
-  Object.assign(BANK_OTHERS, { files: got, books: books || [], posted: posted || [], complete: read.every(Boolean) && !!books && !!posted, done: true, said: posted ? BANK_OTHERS.said : tx('The lines already posted could not be read, so the other statements are not listed. Open the Bank page again.') });
+  Object.assign(BANK_OTHERS, { files: got, books: books || [], posted: posted || [], complete: read.every(Boolean) && !!books && !!posted, done: true, said: BANK_OTHERS.said || (posted ? '' : tx('The lines already posted could not be read, so the other statements are not listed. Open the Bank page again.')) });
   bankBrs();
   bankPaint();
   if (typeof bnoAgain === 'function') bnoAgain(); /* the one-screen page is told too: after a post this read lands after its last paint */
