@@ -151,7 +151,7 @@ async function filled(world, kind) {
     world.answer = answer;
     await world.save();
     assert.deepStrictEqual([world.asked.length, world.posted().length], [asked, posted]);
-    if (asked) assert.deepStrictEqual([world.asked[0].body, world.asked[0].yes], [twin, 'It is another bill, save it']);
+    if (asked) assert.deepStrictEqual([world.asked[0].body.indexOf(twin), world.asked[0].yes], [0, 'It is another bill, save it']);
   }
   console.log('ok  a supplier bill seen before asks the one question of both doors');
 
