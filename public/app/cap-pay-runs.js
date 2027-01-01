@@ -27,27 +27,36 @@
   }
   function day(iso) {
     if (!iso) return '\u2014';
-    return root.CBUiField && typeof root.CBUiField.dateWords === 'function' ? root.CBUiField.dateWords(iso) : iso;
+    return root.CBPayRun.dayWords(iso);
   }
   function period(run) {
     return run.period_from ? day(run.period_from) + ' \u2013 ' + day(run.period_to) : '\u2014';
   }
 
   /* ── an opened line ── */
-  function personCells(person, cur, withAdvance) {
-    var said = function (label, minor) { return '<span class="payruns-lab">' + safe(spoken(label)) + ' </span>' + figure(minor, cur); }; /* a phone draws no column heads: each figure says what it is */
-    var cells = [safe(person.name || spoken('Unnamed')), said('Net', person.net_minor), said('Paid', person.paid_minor), said('Still to pay', person.owed_minor)];
-    return withAdvance ? cells.concat(said('Advance', person.advance_minor)) : cells;
+  /** money beyond the pay is said, never left to be worked out from two columns */
+  function tooMuchHtml(minor, cur) {
+    return minor > 0 ? '<span class="sub payruns-over" data-testid="payruns-over">' + safe(spoken('Paid more than the pay:')) + ' ' + figure(minor, cur) + ' ' + safe(spoken('is held as an advance.')) + '</span>' : EMPTY;
   }
-  /** the columns of the people of one run; on a phone the name and what is still to pay stand on the first line */
+  function personCells(person, cur, withAdvance) {
+    var cells = [safe(person.name || spoken('Unnamed')) + tooMuchHtml(person.advance_minor, cur), figure(person.net_minor, cur), figure(person.paid_minor, cur), figure(person.owed_minor, cur)];
+    return withAdvance ? cells.concat(figure(person.advance_minor, cur)) : cells;
+  }
+  /** the columns of the people of one run: fixed widths, so every figure stands under its heading */
   function personColumns(withAdvance) {
-    var columns = [{ k: 'who', label: spoken('Person'), ln: 1 }, { k: 'net', label: spoken('Net'), r: true, ln: 2 }, { k: 'paid', label: spoken('Paid'), r: true, ln: 2 }, { k: 'owed', label: spoken('Still to pay'), r: true, ln: 1 }];
-    return withAdvance ? columns.concat({ k: 'advance', label: spoken('Advance'), r: true, ln: 2 }) : columns;
+    var money = function (key, label) { return { k: key, label: spoken(label), w: 130, r: true }; };
+    var columns = [{ k: 'who', label: spoken('Person'), wrap: true }, money('net', 'Net'), money('paid', 'Paid'), money('owed', 'Still to pay')];
+    return withAdvance ? columns.concat(money('advance', 'Advance')) : columns;
+  }
+  /** the total row is the run's own figures, as the line above has them; nothing is added up here */
+  function runCells(run, cur, withAdvance) {
+    var cells = [safe(spoken('Total')), figure(run.net_minor, cur), figure(run.paid_minor, cur), figure(run.owed_minor, cur)];
+    return withAdvance ? cells.concat(figure(run.advance_minor, cur)) : cells;
   }
   function insideHtml(run, cur) {
     var withAdvance = run.people.some(function (person) { return person.advance_minor !== 0; });
     var people = run.people.length
-      ? root.CBList.nextTable({ id: 'payrun-people', cols: personColumns(withAdvance), rows: run.people.map(function (person) { return personCells(person, cur, withAdvance); }) })
+      ? root.CBList.nextTable({ id: 'payrun-people', stack: true, cols: personColumns(withAdvance), rows: run.people.map(function (person) { return personCells(person, cur, withAdvance); }), foot: runCells(run, cur, withAdvance) })
       : '<p class="sub">' + safe(spoken('Entered as one total: no line for each person.')) + '</p>';
     var unnamed = run.unnamed_minor ? '<p class="sub" data-testid="payruns-unnamed">' + safe(spoken('Paid, not said to whom')) + ': ' + figure(run.unnamed_minor, cur) + '</p>' : EMPTY;
     return '<div data-testid="payruns-inside-' + safe(run.run_id) + '">' + people + unnamed + '<p class="sub">' + safe(spoken('Entry')) + ' ' + safe(run.entry_no || EMPTY) + '</p></div>';
@@ -57,7 +66,8 @@
   function money(key, label, prio, cur) {
     /* a run entered as one total has no line per person: its net and paid are not known here, so no nil is shown for them */
     var known = function (run) { return key === 'owed_minor' || run.people.length > 0; };
-    return { key: key, label: spoken(label), prio: prio, w: 120, num: true, html: true, cell: function (run) { return figure(known(run) ? run[key] : null, cur()); } };
+    var over = function (run) { return key === 'owed_minor' && run.advance_minor > 0 ? '<br><span class="sub" data-testid="payruns-run-over">' + figure(run.advance_minor, cur()) + ' ' + safe(spoken('too much')) + '</span>' : EMPTY; };
+    return { key: key, label: spoken(label), prio: prio, w: 120, num: true, html: true, cell: function (run) { return figure(known(run) ? run[key] : null, cur()) + over(run); } };
   }
   function columns(cur) {
     return [
@@ -87,7 +97,7 @@
   /* ── reading ── */
   function paint(node, state) {
     node.innerHTML = '<div data-testid="payruns-list"></div>' + (state.runs.length < state.total
-      ? '<p><span class="sub" data-testid="payruns-count">' + safe(state.runs.length + ' ' + spoken('of') + ' ' + state.total) + '</span> <button data-cbsid="EMP001-B35" type="button" class="act quiet" data-testid="payruns-more">' + safe(spoken('Show more')) + '</button></p>'
+      ? '<p><span class="sub" data-testid="payruns-count">' + safe(state.runs.length + ' ' + spoken('of') + ' ' + state.total) + '</span> ' + root.ui.action('command', { mount: 'EMP001-U33', testid: 'payruns-more', verb: 'OPEN', label: spoken('Show more'), tone: 'quiet', effect: 'preference' }) + '</p>'
       : EMPTY);
     listInto(node.querySelector('[data-testid="payruns-list"]'), state);
     var more = node.querySelector('[data-testid="payruns-more"]');
