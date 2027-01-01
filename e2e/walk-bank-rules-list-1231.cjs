@@ -115,12 +115,21 @@ const walk = async (w) => {
     return { ok: waits && saves().length === 0 && open === 1 && text === 'Still the same as your rule WESTGATE FUEL. Change the name or the amount.', saw: JSON.stringify({ waits, sent: S.sent.length, open, text }) };
   });
   await w.step('B6', 'only the name changed: it joins the same rule inside, stands on its own line By ledger, marked new', async () => {
+    await page.evaluate(() => { /* TEMPORARY record, out again before a head is handed over */
+      const L = window.CBLOG = [], say = (w) => { const b = document.querySelector('#acc_sheet [data-testid="bkw-value1"]'), s = document.querySelector('#acc_sheet [data-testid="bkw-save"]'); L.push(w + ' v=' + (b && b.value) + ' c=' + document.querySelectorAll('#acc_sheet [data-testid="bkw-chip1"]').length + ' d=' + (s && s.disabled ? 1 : 0)); };
+      const held = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+      Object.defineProperty(HTMLInputElement.prototype, 'value', { configurable: true, get: held.get, set(v) { if (this.id === 'bkw_value1') say('SET(' + v + ') by ' + new Error().stack.split('\n').slice(2, 6).map((l) => l.trim().replace(/https?:\/\/[^/]+\/app\//, '')).join(' < ')); held.set.call(this, v); } });
+      ['bkrcpOpen', 'bkrcpStart', 'bkwDrawRows', 'bkpForm', 'bkpPopup', 'bkwSave', 'bkrcpSave', 'bkwWordsPaint', 'bkpShut', 'bkpRedraw'].forEach((name) => { const real = window[name]; if (real) window[name] = function () { say(name); return real.apply(this, arguments); }; });
+      ['click', 'keydown', 'input', 'change', 'close'].forEach((kind) => document.addEventListener(kind, (e) => say(kind + ':' + ((e.target.closest && (e.target.closest('[data-testid]') || {}).dataset || {}).testid || e.target.nodeName) + (e.key ? ':' + e.key : '')), true));
+      say('start focus=' + (document.activeElement && document.activeElement.id));
+    });
     await rename('EASTVALE FUEL');
+    await page.evaluate(() => window.CBLOG.push('--renamed'));
     const waits = await page.locator(COPY + ' [data-testid="bkw-save"]').isDisabled();
     await save();
     await page.evaluate((w) => { const s = document.getElementById('acc_sheet'), b = s.querySelector('[data-testid="bkw-save"]'), box = s.querySelector('[data-testid="bkw-value1"]'); window.CBSAID.push('save waited: ' + w + ' value=' + (box && box.value) + ' chips=' + Array.from(s.querySelectorAll('[data-testid="bkw-chip1"]')).map((c) => c.textContent) + ' on=' + bkrcpOn() + ' moved=' + bkpMoved() + ' disabled=' + b.disabled + ' there=' + (document.getElementById('bkw_there') || {}).innerText); }, waits);
     const made = saves()[0] || {}, open = await page.locator(COPY).count(), line = await page.locator(ROW).filter({ hasText: 'EASTVALE FUEL' }).count(), marked = await page.locator('[data-testid="bkrcp-new"]').count();
-    return { ok: S.sent.length === 1 && saves().length === 1 && made.id === S.written[0].id && [].concat(made.when.text[0].values).join() === 'WESTGATE FUEL,EASTVALE FUEL' && made.when.amount_to === 100000 && made.post_limit_minor === 20000 && open === 0 && line === 1 && marked <= 1, saw: JSON.stringify({ sent: S.sent, open, line, marked, said: await page.evaluate(() => (window.CBSAID || []).join(' | ')), popup: open ? tidy(await page.locator(COPY).innerText()).slice(0, 200) : '' }) };
+    return { ok: S.sent.length === 1 && saves().length === 1 && made.id === S.written[0].id && [].concat(made.when.text[0].values).join() === 'WESTGATE FUEL,EASTVALE FUEL' && made.when.amount_to === 100000 && made.post_limit_minor === 20000 && open === 0 && line === 1 && marked <= 1, saw: JSON.stringify({ sent: S.sent, open, line, marked, log: await page.evaluate(() => (window.CBLOG || []).slice(0, 40).join(' / ')), said: await page.evaluate(() => (window.CBSAID || []).join(' | ')), popup: open ? tidy(await page.locator(COPY).innerText()).slice(0, 200) : '' }) };
   });
   await w.step('B6m', 'where a total for the month stands the name does not join: it is a rule of its own', async () => {
     await reset(() => [rule(1, '6080', ['WESTGATE FUEL'], { month_total_to_minor: 50000 }, posting)]);
