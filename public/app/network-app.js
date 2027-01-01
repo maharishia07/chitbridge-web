@@ -195,7 +195,7 @@
     var kit = root.CBPracticeKit, may = kit.mayAddClient();
     var door = may
       ? root.ui.action('command', { mount: 'NET001-U01', verb: 'ADD', effect: 'none', tone: 'primary', label: '+ Add a client', testid: 'nw-add-client', onPress: function () { root.CBAddClient.open({ call: call, onSent: function () { kit.forgetWaiting(); reload(); } }); } })
-      : '<div class="sub" data-testid="nw-add-owner">' + esc(T('Only the owner sends requests. Ask your owner.')) + '</div>';
+      : '<div class="sub" data-testid="nw-add-owner">' + esc(T(root.CBAddClient.OWNER_ONLY)) + '</div>';
     host.innerHTML = '<div data-testid="nw-none">' + emptyState('🤝', T('No clients yet'), '') + '<div class="nw-acts">' + door + '</div>' + kit.waitingHTML() + '</div>' + booksDoor();
     kit.paintWaiting(host);
     if ($('nw_books_door')) $('nw_books_door').onclick = openBooksDoor;
