@@ -252,7 +252,8 @@ function bbatSeenHtml() {
   if (!read) return '';
   const lines = read.parsed.lines, currency = bkstCurrency(read.parsed, BBAT_NEW.code);
   const sum = (field) => bkMoneyShown(window.CBMoney.sumMinor(lines, currency, (line) => line[field] || 0), currency);
-  return '<div class="bbat-seen" data-testid="bbat-seen"><b>' + esc(file.name) + '</b><span>' + esc(txn('{count} line', '{count} lines', lines.length)) + '</span>' +
+  const warned = bkaWarned(read.parsed, BBAT_NEW.code);
+  return (warned.length ? '<p class="bka-q" data-testid="bbat-check">' + esc(tx('Please check this file.')) + '</p>' + bkaWarnRows(warned) : '') + '<div class="bbat-seen" data-testid="bbat-seen"><b>' + esc(file.name) + '</b><span>' + esc(txn('{count} line', '{count} lines', lines.length)) + '</span>' +
     (currency ? '<span>' + esc(txf('Money out {a}', { a: sum('debit_minor') })) + '</span><span>' + esc(txf('Money in {a}', { a: sum('credit_minor') })) + '</span>' : '') + '</div>';
 }
 /** the account: the one dropdown (CBTopRow); one account only is said, not asked */
