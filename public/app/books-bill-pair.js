@@ -4,7 +4,7 @@
  * RISK      money (Reverse posts, through the page's one Reverse; "Both are real" is kept by the server with the person's name)
  * OWNS      bkTwinCell(pid, row, pbState) · bkTwinPress(button, key) · bkTwinAct(button)
  * CALLED BY cap-books.js (the Bill cell of a party's bills)
- * REUSE     CBOpenBox (the one look of an opened line) · confirmAsk · enReverse · bkMarkedNo / bkDate / bkMoney · the rows the list already read (no amount is asked for again)
+ * REUSE     CBOpenBox (the one look of an opened line) · confirmAsk · bkReasonDialog · enReverse · bkMarkedNo / bkDate / bkMoney · the rows the list already read (no amount is asked for again)
  * FLOW      "Seems duplicated" pressed ──▶ the box under the row: one card a bill ──▶ Both are real (POST /party/:id/bills/both-real; a reason when a paper is missing) | Reverse ──▶ the bills are read again
  */
 'use strict';
@@ -60,25 +60,23 @@ function bkTwinReverse(button) {
   var mine = held.row.duplicate.twins.filter(function (twin) { return twin.ref === held.row.ref; })[0];
   if (mine) enReverse(mine.entry_id, mine.entry_no, false, function () { bkTwinReread(held); });
 }
-/** asks, then keeps the answer; a missing paper asks why in the same question */
+/** asks, then keeps the answer; a missing paper asks why, in the one "say why" popup (bkReasonDialog) */
 function bkTwinReal(button) {
-  /* unsaved-popup-in: public/accounts.html::modal (the question opens in the accounts page sheet, a native dialog that asks through sheet-dialog.js) */
   var held = BK_TWINS[button.getAttribute('data-twin')];
   if (!held) return;
   var missing = held.row.duplicate.twins.some(function (twin) { return !twin.paper; });
-  var body = esc(tx('The question ends for these bills. Your name is kept with the answer.')) +
-    (missing ? '<div style="margin-top:10px"><label for="tw_reason">' + esc(tx('A paper is missing. Say why.')) + '</label><input data-cbsid="CMP005-I01" id="tw_reason" class="inp" maxlength="300" data-testid="pair-reason"></div>' : '');
-  confirmAsk(tx('Both are real'), body, tx('Both are real'), function (values) {
-    var why = String((values && values.tw_reason) || '').trim();
-    if (missing && !why) return toast(tx('Say why a paper is missing.'));
-    bkOnce('both-real-' + held.row.ref, null, async function () {
-      try {
-        var reply = await api('booksBothReal', { params: { id: held.pid }, body: why ? { against_ref: held.row.ref, reason: why } : { against_ref: held.row.ref } });
-        toast(reply.words);
-        bkTwinReread(held);
-      } catch (failure) {
-        toast(bkWhy(failure, tx('Could not keep this answer')));
-      }
-    });
+  var note = tx('The question ends for these bills. Your name is kept with the answer.');
+  if (!missing) return confirmAsk(tx('Both are real'), esc(note), tx('Both are real'), function () { bkTwinSend(held, ''); });
+  bkReasonDialog({ title: tx('Both are real'), caution: note, ask: 'A paper is missing. Say why.', hint: 'Why there is no paper', yes: 'Both are real', go: function (why) { return bkTwinSend(held, why); } });
+}
+function bkTwinSend(held, why) {
+  return bkOnce('both-real-' + held.row.ref, null, async function () {
+    try {
+      var reply = await api('booksBothReal', { params: { id: held.pid }, body: why ? { against_ref: held.row.ref, reason: why } : { against_ref: held.row.ref } });
+      toast(reply.words);
+      bkTwinReread(held);
+    } catch (failure) {
+      toast(bkWhy(failure, tx('Could not keep this answer')));
+    }
   });
 }
