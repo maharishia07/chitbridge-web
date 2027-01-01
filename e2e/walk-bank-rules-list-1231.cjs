@@ -15,7 +15,8 @@ const J = C.json;
 const account = (code, name, role, parent, extra) => Object.assign({ account_id: 'acc-' + code, code, name, is_group: !role, role, parent_code: parent, tally_group: 'Group', nature: 'expense', active: true }, extra);
 const ACCOUNTS = [account('G-BANK', 'Bank accounts', null, null, { nature: 'asset' }), account('1500', 'Bank', 'bank', 'G-BANK', { nature: 'asset' }), account('6080', 'Motor vehicle', 'motor_vehicle', null), account('6150', 'Insurance', 'insurance', null)];
 const has = (...values) => ({ field: 'description', op: 'has', values });
-const rule = (n, code, values, when, extra) => Object.assign({ id: 'a0000000-0000-4000-8000-0000000000' + (10 + n), side: 'out', on: true, general: false, when: Object.assign({ match: 'all', text: [has(...values)] }, when), answer: { type: 'expense', class: code, paid_from: 'bank' }, posted: 0 }, extra);
+/* a kept rule holds the class the form writes for that ledger (fuel for 6080), as a rule saved on the server does */
+const rule = (n, code, values, when, extra) => Object.assign({ id: 'a0000000-0000-4000-8000-0000000000' + (10 + n), side: 'out', on: true, general: false, when: Object.assign({ match: 'all', text: [has(...values)] }, when), answer: { type: 'expense', class: code === '6080' ? 'fuel' : code, paid_from: 'bank' }, posted: 0 }, extra);
 const posting = { posts: { limit_minor: 20000 }, posted: 1 };
 const fresh = () => [rule(1, '6080', ['WESTGATE FUEL'], { amount_to: 100000 }, posting), rule(2, '6150', ['HARBOUR INSURANCE'], { amount_to: 20000 }, posting), rule(3, '6080', ['NORTHSIDE TOLL'], {})];
 
@@ -114,9 +115,11 @@ const walk = async (w) => {
   });
   await w.step('B6', 'only the name changed: it joins the same rule inside, stands on its own line By ledger, marked new', async () => {
     await rename('EASTVALE FUEL');
+    const waits = await page.locator(COPY + ' [data-testid="bkw-save"]').isDisabled();
     await save();
+    await page.evaluate((w) => { window.CBSAID.push('save waited: ' + w); }, waits);
     const made = saves()[0] || {}, open = await page.locator(COPY).count(), line = await page.locator(ROW).filter({ hasText: 'EASTVALE FUEL' }).count(), marked = await page.locator('[data-testid="bkrcp-new"]').count();
-    return { ok: S.sent.length === 1 && saves().length === 1 && made.id === S.written[0].id && [].concat(made.when.text[0].values).join() === 'WESTGATE FUEL,EASTVALE FUEL' && made.when.amount_to === 100000 && made.post_limit_minor === 20000 && open === 0 && line === 1 && marked <= 1, saw: JSON.stringify({ sent: S.sent, open, line, marked, popup: open ? tidy(await page.locator(COPY).innerText()).slice(0, 700) : '' }) };
+    return { ok: S.sent.length === 1 && saves().length === 1 && made.id === S.written[0].id && [].concat(made.when.text[0].values).join() === 'WESTGATE FUEL,EASTVALE FUEL' && made.when.amount_to === 100000 && made.post_limit_minor === 20000 && open === 0 && line === 1 && marked <= 1, saw: JSON.stringify({ sent: S.sent, open, line, marked, said: await page.evaluate(() => (window.CBSAID || []).join(' | ')), popup: open ? tidy(await page.locator(COPY).innerText()).slice(0, 200) : '' }) };
   });
   await w.step('B6m', 'where a total for the month stands the name does not join: it is a rule of its own', async () => {
     await reset(() => [rule(1, '6080', ['WESTGATE FUEL'], { month_total_to_minor: 50000 }, posting)]);
