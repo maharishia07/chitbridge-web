@@ -29,7 +29,7 @@ function bankOtherFiles() {
 }
 /** does the file touch a month of the statement on the page (the words then say "this month") */
 function bankSameMonth(file) {
-  const view = bankStoreState.view || {};
+  const view = (typeof bankStoreState !== 'undefined' && bankStoreState.view) || {}; /* the Bank flow page draws the same line with no store state: its files are of the shown month */
   return String(file.period_to || '').slice(0, 7) >= String(view.from || view.to || '').slice(0, 7);
 }
 /** one of them, in the answer step's own words */
