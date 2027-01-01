@@ -99,7 +99,7 @@
     '.cbsd-btn.l{border-color:var(--sd-blue-b);color:var(--sd-blue-i)}.cbsd-btn.r{border-color:var(--sd-green-b);color:var(--sd-green-d)}',
     '.cbsd-btn[aria-expanded=true]{background:var(--sd-panel)}',
     '.cbsd-btn .w{margin-left:5px}.cbsd-btn .w+b{margin-left:6px}',
-    '@media(max-width:700px){.cbsd-btn .w{display:none}}'
+    '@media(max-width:700px){.cbsd-btn{padding:0 7px;font-size:12px}}' /* the two side buttons keep their words on a phone */
   ].join('');
   function addCss() {
     if (!doc || doc.getElementById('cbsd-css')) return;

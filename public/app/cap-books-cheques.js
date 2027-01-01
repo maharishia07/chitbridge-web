@@ -101,7 +101,7 @@ async function bkChequesView(body) {
       sorts: bkChequeSorts(),
       filters: bkChequeFilters(),
       next: bkChequeBillsNext,
-      empty: { title: tx('No cheques held') }
+      empty: { title: tx('No cheques held'), actionLabel: txf('Open {name}', { name: tx('Dues') }), run: function () { bkTab('receivables', true); } } /* a cheque is recorded where money is received */
     });
   } catch (e) {
     body.innerHTML = bkErr(e);

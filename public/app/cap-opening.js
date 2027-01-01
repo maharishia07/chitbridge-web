@@ -40,7 +40,7 @@ function obCss() {
   node.id = 'ob-css';
   node.textContent =
     '.ob{display:flex;flex-direction:column;gap:8px;max-height:calc(100dvh - 150px);min-height:0}' +
-    '.ob-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;position:sticky;top:0;z-index:2;background:var(--card,var(--bg));padding:6px 0;border-bottom:1px solid var(--line)}' +
+    '.ob-head label{flex-direction:row;white-space:nowrap}.ob-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;position:sticky;top:0;z-index:2;background:var(--card,var(--bg));padding:6px 0;border-bottom:1px solid var(--line)}' +
     '.ob-diff{flex:1 1 220px;min-width:0;font-size:var(--fs-1)}.ob-diff b{font-variant-numeric:tabular-nums}' +
     '.ob-rows{overflow:auto;min-height:0;flex:1 1 auto;border:1px solid var(--line);border-radius:8px}' +
     '.ob-row{display:grid;grid-template-columns:minmax(0,1fr) 130px 130px;gap:6px 8px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--line)}' +
