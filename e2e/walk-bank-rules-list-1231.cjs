@@ -71,7 +71,7 @@ const walk = async (w) => {
     if (view) await page.evaluate((v) => bkrlPick('view', v), view);
   };
   const taxed = async () => { const id = await page.evaluate(() => (bkwTaxKinds(bkToday()).find((one) => one.rate > 0) || {}).id); S.written.forEach((one) => { one.answer.tax_kind = id; }); };
-  const reset = async (rules) => { S.written = (rules || fresh)(); S.sent = []; await rulesPage(); await taxed(); await rulesPage(); };
+  const reset = async (rules) => { S.written = (rules || fresh)(); S.sent = []; await rulesPage(); await taxed(); await rulesPage('ledger'); }; /* a step before may have left the page on By rule */
   const row = (name) => page.locator(ROW).filter({ hasText: name }).first();
   const copy = async (name) => { await row(name).locator('[data-testid="bkrcp-copy"]').click(); await page.waitForSelector(COPY, { timeout: 8000 }); };
   const rename = async (name) => {
@@ -116,7 +116,7 @@ const walk = async (w) => {
     await rename('EASTVALE FUEL');
     await save();
     const made = saves()[0] || {}, open = await page.locator(COPY).count(), line = await page.locator(ROW).filter({ hasText: 'EASTVALE FUEL' }).count(), marked = await page.locator('[data-testid="bkrcp-new"]').count();
-    return { ok: S.sent.length === 1 && saves().length === 1 && made.id === S.written[0].id && [].concat(made.when.text[0].values).join() === 'WESTGATE FUEL,EASTVALE FUEL' && made.when.amount_to === 100000 && made.post_limit_minor === 20000 && open === 0 && line === 1 && marked <= 1, saw: JSON.stringify({ sent: S.sent, open, line, marked }) };
+    return { ok: S.sent.length === 1 && saves().length === 1 && made.id === S.written[0].id && [].concat(made.when.text[0].values).join() === 'WESTGATE FUEL,EASTVALE FUEL' && made.when.amount_to === 100000 && made.post_limit_minor === 20000 && open === 0 && line === 1 && marked <= 1, saw: JSON.stringify({ sent: S.sent, open, line, marked, popup: open ? tidy(await page.locator(COPY).innerText()).slice(0, 700) : '' }) };
   });
   await w.step('B6m', 'where a total for the month stands the name does not join: it is a rule of its own', async () => {
     await reset(() => [rule(1, '6080', ['WESTGATE FUEL'], { month_total_to_minor: 50000 }, posting)]);
