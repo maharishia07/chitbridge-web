@@ -16,7 +16,7 @@ if (typeof EP !== 'undefined') {
     booksStmtUndo: { m: 'POST', p: '/api/books/bank/statements/:file_id/undo' }
   });
 }
-const UNDO_STATE = { reading: false, writing: false, plan: null };
+const UNDO_STATE = { reading: false, writing: false, plan: null, signedAsked: false };
 const BHU_NOT_LINKED = { payment: 'a receipt or payment', bill: 'a bill raised from a line', before_undo: 'made before Undo, or by a path Undo does not cover yet' };
 /** where a receipt or payment the sheet leaves is undone: the Finance page (Collections lists the receipts; Payables the payments) */
 const BHU_RECEIPTS_HREF = '/finance.html#/collections';
@@ -139,7 +139,7 @@ if (typeof module !== 'undefined') module.exports = { bhuReceiptsLink, BHU_RECEI
 function bnoSignedOver() {
   const at = bnoAt(), account = at && bkhAccountByCode(at.code);
   if (!account || typeof bkhMayReopen !== 'function' || !bkhMayReopen()) return null;
-  if (!BANK_HOME.signed[account.account_id] && !BANK_ONE.signedAsked) { BANK_ONE.signedAsked = true; bankHomeSigned().then(() => { if (!BANK_HOME.known) setTimeout(() => { BANK_ONE.signedAsked = false; }, 30000); /* not read: asked again later */ bnoAgain(); }, (failure) => bkQuiet('bank-one-signed', failure)); }
+  if (!BANK_HOME.signed[account.account_id] && !UNDO_STATE.signedAsked) { UNDO_STATE.signedAsked = true; bankHomeSigned().then(() => { if (!BANK_HOME.known) setTimeout(() => { UNDO_STATE.signedAsked = false; }, 30000); /* not read: asked again later */ bnoAgain(); }, (failure) => bkQuiet('bank-one-signed', failure)); }
   return bhuSignedOver(account.account_id, at.month);
 }
 /** More's press: the newest sign-off first, as the undo box's button does */
@@ -151,4 +151,4 @@ function bnoReopen() {
 /** More's own choices that take back: the whole posting (a phone, where it has no button) and the signed month */
 const bnoUndoChoices = (narrow) => (narrow && bnoUndoAllMay() ? [['undoall', tx('Undo this statement')]] : []).concat(bnoSignedOver() ? [['reopen', tx('Re-open sign-off')]] : []);
 /** may the whole statement's posting be taken back from here: on the Posted view, with something posted. A button beside the views; on a phone, a choice under More */
-const bnoUndoAllMay = () => BANK_ONE.tab === 'books' && !!BANK_ONE.file && !bkbReadOnly() && bkbLineRows().some((row) => BNO_TODO.indexOf(row.status) < 0);
+const bnoUndoAllMay = () => bnoNow().tab === 'books' && !!bnoNow().file && !bkbReadOnly() && bkbLineRows().some((row) => BNO_TODO.indexOf(row.status) < 0);
