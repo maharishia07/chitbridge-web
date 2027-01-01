@@ -117,7 +117,7 @@ async function bkChequeSend(id, to, acknowledge) {
     var asked = failure && failure.status === 409 && failure.data && failure.data.warnings;
     if (acknowledge || !asked || !asked.length) throw failure;
     var yes = await new Promise(function (resolve) {
-      confirmAsk(tx('Seems duplicated'), esc(asked.map(function (one) { return one.words; }).join(' ')), tx('Pay anyway'), function () { resolve(true); }, false, function () { resolve(false); });
+      CBConfirm(tx('Seems duplicated'), esc(asked.map(function (one) { return one.words; }).join(' ')), tx('Pay anyway'), function () { resolve(true); }, false, function () { resolve(false); });
     });
     return yes ? bkChequeSend(id, to, asked.map(function (one) { return one.code; })) : false;
   }
