@@ -151,6 +151,8 @@ async function everyOrder(run, size, firm) {
   await answerThere(p, 'CHARGES 4');
   const opened = await onLine(p);
   run.ok('answer-opens-' + tag, /CHARGES 4/.test(opened), 'the pressed line of another statement is the one opened: ' + opened.slice(0, 80));
+  await p.locator('[data-bno-new]:visible').first().click({ timeout: 5000 }).catch(quiet); /* CHARGES 4 looks like line 1, the same 23.60: the page says "Already in your books", so: it is new */
+  await settle(p);
   await postLine(p, 'CHARGES 4');
   const wrong = [];
   const look = async (where) => {
