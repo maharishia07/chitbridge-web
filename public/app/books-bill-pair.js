@@ -2,7 +2,7 @@
  * OWNER     cb-accounting
  * CARD      14-accounting/books
  * RISK      money (Reverse posts, through the page's one Reverse; "Both are real" is kept by the server with the person's name)
- * OWNS      bkTwinCell(pid, row, pbState) · bkTwinPress(button, key)
+ * OWNS      bkTwinCell(pid, row, pbState) · bkTwinPress(button, key) · bkTwinAct(button)
  * CALLED BY cap-books.js (the Bill cell of a party's bills)
  * REUSE     CBOpenBox (the one look of an opened line) · confirmAsk · enReverse · bkMarkedNo / bkDate / bkMoney · the rows the list already read (no amount is asked for again)
  * FLOW      "Seems duplicated" pressed ──▶ the box under the row: one card a bill ──▶ Both are real (POST /party/:id/bills/both-real; a reason when a paper is missing) | Reverse ──▶ the bills are read again
@@ -39,9 +39,14 @@ function bkPairCard(twin, rows, currency) {
 function bkPairHTML(key) {
   var held = BK_TWINS[key], rows = (held.pbState.ans && held.pbState.ans.bills) || [], twins = held.row.duplicate.twins;
   var mine = twins.filter(function (twin) { return twin.ref === held.row.ref; })[0] || twins[0];
-  var press = function (testid, call, words) { return '<button type="button" class="btn" data-cbsid="CMP005" data-testid="' + testid + '" data-twin="' + esc(key) + '" onclick="event.stopPropagation(); ' + call + '(this)">' + esc(words) + '</button>'; };
+  var press = function (act, words) { return '<button type="button" class="btn" data-cbsid="CMP005" data-testid="pair-' + act + '" data-act="' + act + '" data-twin="' + esc(key) + '" onclick="event.stopPropagation(); bkTwinAct(this)">' + esc(words) + '</button>'; };
   return '<div data-testid="bills-pair"><div style="display:flex;gap:10px;flex-wrap:wrap">' + twins.map(function (twin) { return bkPairCard(twin, rows, held.currency); }).join('') + '</div>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' + press('pair-both-real', 'bkTwinReal', tx('Both are real')) + press('pair-reverse', 'bkTwinReverse', txf('Reverse {label}', { label: mine.label })) + '</div></div>';
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' + press('both-real', tx('Both are real')) + press('reverse', txf('Reverse {label}', { label: mine.label })) + '</div></div>';
+}
+/** one of the two presses of an opened pair */
+function bkTwinAct(button) {
+  if (button.getAttribute('data-act') === 'reverse') bkTwinReverse(button);
+  else bkTwinReal(button);
 }
 /** the bills of the party are read again, so the marks and what is owed are the server's */
 function bkTwinReread(held) {
@@ -57,6 +62,7 @@ function bkTwinReverse(button) {
 }
 /** asks, then keeps the answer; a missing paper asks why in the same question */
 function bkTwinReal(button) {
+  /* unsaved-popup-in: public/accounts.html::modal (the question opens in the accounts page sheet, a native dialog that asks through sheet-dialog.js) */
   var held = BK_TWINS[button.getAttribute('data-twin')];
   if (!held) return;
   var missing = held.row.duplicate.twins.some(function (twin) { return !twin.paper; });
