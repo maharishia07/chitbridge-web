@@ -48,11 +48,11 @@ const WANT = [
   ["SCR052-B01","app/rail-advice.js","button","type=\"button\" class=\"ra-b pri' + (send.ok ? '' : ' off') + '\" da"],
   ["SCR052-B02","app/rail-advice.js","button","type=\"button\" class=\"ra-b\" data-ra-act=\"copy\" data-testid=\"adv-c"],
   ["SCR052-B03","app/rail-advice.js","button","type=\"button\" class=\"ra-b off\" aria-disabled=\"true\" data-testid="],
-  ["SCR053-S01","app/register-country.js","select","class=\"inp\" data-testid=\"reg-country\" style=\"width:auto;max-widt"],
+  ["SCR053-S01","app/register-country.js","select","class=\"inp\" data-testid=\"reg-country\" id=\"r_country\" onchange=\"regCoun"],
   ["SCR053-B01","app/register-form.js","button","class=\"btn gold\" id=\"r_go\" data-testid=\"reg-submit\" ${regState.busy ? '"],
-  ["SCR053-C01","app/register-form.js","a","data-testid=\"reg-back\" role=\"button\" tabindex=\"0\" onclick=\"regBack()\""],
-  ["SCR053-B02","app/register-form.js","button","class=\"btn gold\" id=\"r_go\" data-testid=\"reg-submit\" ${regState.busy || "],
-  ["SCR053-C02","app/register-form.js","a","onclick=\"go('#/login')\">${tx('Sign in')}</a></div> </div> </div>"],
+  ["SCR053-C01","app/register-steps.js","a","data-testid=\"reg-back\" role=\"button\" tabindex=\"0\" onclick=\"regBack()\""],
+  ["SCR053-B02","app/register-steps.js","button","class=\"btn gold\" id=\"r_go\" data-testid=\"reg-submit\" ' + (state.busy "],
+  ["SCR053-C02","app/register-form.js","a","href=\"/\">' + esc(tx('Sign in'))"],
   ["SCR053-C03","app/register-form.js","div","data-testid=\"reg-vertical-' + esc(item.key) + '\"';"],
   ["SCR053-C04","app/register-form.js","a","onclick=\"regTailor();return false\" style=\"color:var(--blue);curs"],
   ["SCR053-C05","app/register-form.js","a","onclick=\"regContact();return false\" style=\"color:var(--blue);cur"],
@@ -113,7 +113,7 @@ for (const file of FILES) {
 }
 const perFile = (file) => source(file).match(/data-cbsid=\\?"(?:NET00[123]|SCR05[0-5]|SLB001)-[A-Z][0-9]{2}\\?"/g) || [];
 check(WANT.length === 55, 'the table holds 55 coded elements: ' + WANT.length);
-check(perFile('app/signin-ui.js').length === 14 && perFile('app/register-form.js').length === 7 && perFile('app/register-country.js').length === 5, 'signin-ui.js has 14 coded elements, register-form.js 7 and register-country.js 5 (the lock step Set PIN and Skip share B03 and B04; the Country select moved with the country step; its four fields are ui.field mounts, UX-137 wave 3; P1b adds the second-contact buttons SCR053-B03 and B04)');
+check(perFile('app/signin-ui.js').length === 14 && perFile('app/register-form.js').length === 5 && perFile('app/register-steps.js').length === 3 && perFile('app/register-country.js').length === 5, 'signin-ui.js has 14 coded elements, register-form.js 5, register-steps.js 3 (the code step moved there 1 Jan 2027, with Send the code again) and register-country.js 5 (the lock step Set PIN and Skip share B03 and B04; the Country select moved with the country step; its four fields are ui.field mounts, UX-137 wave 3; P1b adds the second-contact buttons SCR053-B03 and B04)');
 
 /** the register */
 let reg = null;

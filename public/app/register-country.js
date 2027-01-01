@@ -59,18 +59,26 @@ async function regFetchChoices() {
     });
   return answer;
 }
+/** a kept pick (reload) stays. SET-REG-27 (guess first): a REAL signal (the installation's country, or the browser's the server serves) is picked, not just named; none → "Pick one" */
+function regKeptOrFirst(kept) {
+  return kept && regPackOf(kept) ? kept : regFirstCountry();
+}
+/** the setups the server offers; a kept choice (reload) stays */
+function regTakeSetups(form, answer) {
+  form.verticals = (answer && answer.constitutions) || [];
+  form.constitution = form.constitution || regDefaultSetup(form.verticals);
+}
 /** fetch the server's choices (setups and countries) BEFORE the form asks anything; no list = a sentence and a retry, never an empty or guessed one (fail loud) */
 async function regLoadChoices(form) {
   if (form.spin || form.loading) return;
   form.loading = true;
   try {
     const answer = await regFetchChoices();
-    form.verticals = (answer && answer.constitutions) || [];
-    form.constitution = form.constitution || regDefaultSetup(form.verticals); /* a kept choice (reload) stays */
+    regTakeSetups(form, answer);
     /* GOV-SPIN: the installation's country and the packs a registrant may choose; the installation's and the browser's are only a suggestion */
     if (window.CBShopTime) CBShopTime.usePacks(answer.countries); /* engines v1.114.0: the regions are taught from the list the page fetched, BEFORE anything reads CBLocale.REGIONS or CBGov */
     form.spin = { installation: answer.installation || null, allowed: answer.allowed_countries || null, countries: answer.countries };
-    form.country = (form.country && regPackOf(form.country) ? form.country : '') || regFirstCountry(); /* a kept pick (reload) stays */ /* SET-REG-27 (guess first): a REAL signal (the installation's country, or the browser's the server serves) is picked, not just named; none → "Pick one" */
+    form.country = regKeptOrFirst(form.country);
     form.choicesErr = '';
   } catch (e) {
     cblog('warn', 'register: the country list was not loaded — ' + (e && e.message));
@@ -178,6 +186,8 @@ async function regSpendTicket(reply) {
 async function regSecondWords(answer) {
   try {
     const said = await answer.json();
+    /* the account-documents door's own words serve every caller of it; here the person typed a phone number */
+    if (said.code === 'IDOC_INVALID_VALUE') return tx('That is not a mobile number. Type it with the country code, like +61 400 000 000.');
     return String(said.detail || said.message || '');
   } catch (failure) {
     if (typeof cbQuiet === 'function') cbQuiet('register: the second contact refusal had no readable body', failure);
@@ -248,7 +258,9 @@ function regUserIdWhy(uid) {
 /** OWNER-LOCK L1: the lock step's html — two PIN boxes, Set PIN and Skip side by side in the same button class (skipping changes nothing else). The api route is POST /api/session/pin (a lock, never a sign-in) */
 function regLockHtml(state) {
   const pinBox = function (boxId, boxTestid, label) { return ui.field({ mount: 'SCR053-U07', kind: 'password', id: boxId, testid: boxTestid, label: tx(label), autocomplete: 'off', inputmode: 'numeric', maxlength: 6 }); };
-  const said = tx('A PIN covers the screen. It is not your sign-in.');
+  const said = REG_LIVE.indexOf('google') >= 0 /* the sign-in window's own live-provider list */
+    ? tx('A PIN covers the screen. You still sign in with Google or the code.')
+    : tx('A PIN covers the screen. You still sign in with the e-mailed code.');
   return '<div data-testid="reg-lock" role="status" style="margin:8px 0 14px">' + esc(said) + '</div>' +
     pinBox('r_lockpin', 'reg-lock-pin', 'Lock PIN (6 digits)') + pinBox('r_lockpin2', 'reg-lock-pin2', 'Type it again') +
     (state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '') +

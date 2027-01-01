@@ -25,10 +25,12 @@ function regSaveDraft(state) {
 function regKeepDraft(text) {
   if (typeof cbStoreWrite === 'function') cbStoreWrite(REG_DRAFT, text, { session: true });
 }
+/** what this tab kept, or null */
 function regLoadDraft() {
   var held = typeof cbStoreRead === 'function' ? cbStoreRead(REG_DRAFT, null, { session: true, json: true }) : null;
   return held && typeof held === 'object' ? held : null;
 }
+/** the shop is finished, or New shop is opened: nothing is kept */
 function regClearDraft() {
   regKeepDraft(null);
 }
@@ -52,6 +54,7 @@ function regFaultLine(state, id) {
   var words = (state.faults || {})[id];
   return words ? '<div class="cbf-e" id="' + id + '-e" data-testid="' + id + '-error"><span aria-hidden="true">⚠ </span>' + esc(words) + '</div>' : '';
 }
+/** the step's refusal in words, announced */
 function regErrLine(state) {
   return state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '';
 }
@@ -60,18 +63,22 @@ function regGoButton(state, words, busyWords) {
   return '<button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ' + (state.busy ? 'disabled' : '') + '>' +
     (state.busy ? '<span class="spin"></span> ' + esc(tx(busyWords)) : esc(tx(words))) + '</button>';
 }
-function regLink(id, testid, words, call) {
-  return '<a data-cbsid="' + id + '" data-testid="' + testid + '" role="button" tabindex="0" class="reg-link" onclick="' + call + '" onkeydown="if(event.key===\'Enter\'||event.key===\' \')' + call + '">' + esc(words) + '</a>';
+/** step 2's two links, written out: no handler is built from a value */
+function regCodeLinks() {
+  return '<div class="reg-links">' +
+    '<a data-cbsid="SCR053-C06" data-testid="reg-resend" role="button" tabindex="0" class="reg-link" onclick="regSendAgain()" onkeydown="if(event.key===\'Enter\')regSendAgain()">' + esc(tx('Send the code again')) + '</a>' +
+    '<a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" class="reg-link" onkeydown="if(event.key===\'Enter\')regBack()">' + esc(tx('Change the e-mail')) + '</a></div>';
 }
 
 /** step 2: only the code, send it again, change the e-mail. One sentence for every address, known or not. */
 function regCodeStep(state) {
+  /* unsaved-exempt: only the mailed code is typed here and a new one can be sent; the step's details are kept by this tab's draft */
   var said = tx('If {e} can receive mail, a code is on its way.').replace('{e}', state.email);
   return '<p class="reg-said" role="status" data-testid="reg-code-said">' + esc(said) + '</p>' +
-    ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', value: state.code || '', label: '6-digit code', autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 320, error: (state.faults || {}).r_otp }) +
+    ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', value: state.code || '', label: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320, error: (state.faults || {}).r_otp }) +
     '<p class="reg-note">' + esc(tx('The code works 10 minutes. Too many tries? Wait 10 minutes.')) + '</p>' +
     regErrLine(state) + regGoButton(state, 'Verify', 'Verifying…') +
-    '<div class="reg-links">' + regLink('SCR053-C06', 'reg-resend', tx('Send the code again'), 'regSendAgain()') + regLink('SCR053-C01', 'reg-back', tx('Change the e-mail'), 'regBack()') + '</div>' +
+    regCodeLinks() +
     (state.resent ? '<p class="reg-note" role="status" data-testid="reg-resent">' + esc(state.resent) + '</p>' : '');
 }
 
@@ -95,6 +102,7 @@ async function regAskForCode(state) {
   state.email = (response && response.email) || state.email;
   state.sentAt = Date.now();
 }
+/** step 1's press: say every fault at its field, else ask for the code */
 async function regSendDetails(state) {
   state.shop = String(state.shop || '').trim();
   state.faults = regDetailFaults(state);
@@ -140,6 +148,7 @@ function regTakeTicket(state, reply) {
   state.shop = reply.business_name || state.shop;
   state.name = reply.user_id || state.name;
 }
+/** step 3's missing details, each under its field */
 function regSetupFaults(state) {
   var faults = {};
   var userId = String(state.name || '').trim().toLowerCase();

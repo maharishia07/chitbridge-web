@@ -59,7 +59,7 @@
   function afterRegister() {
     if (!/[?&]from=workshop/.test(location.search)) return '/';
     var paired = !!String(window.cbStoreRead('cb_till_key', '', { where: 'settings:till' })).trim();
-    return paired ? '/app.html#/app' : '/app.html#/country';
+    return paired ? '/till.html' : '/settings.html#/country';
   }
   var shown = null;
   /** set the address bar to a section (no history entry); a browser that refuses is logged — the screen still shows the right section */

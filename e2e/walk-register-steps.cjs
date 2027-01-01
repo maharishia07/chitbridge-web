@@ -95,7 +95,14 @@ const walk = async (w) => {
     await page.reload(); await page.waitForSelector(id('reg-otp'), { timeout: 30000 });
     return seen((await screen()).includes(mail('right')));
   });
-  await w.step('G6', 'a wrong code is refused in words and step 3 does not open', async () => {
+  await w.step('G5b', 'W-47: opening New shop again (not a reload) starts fresh', async () => {
+    const other = await ctx.newPage();
+    await other.goto(base + '/settings.html#/new'); await other.waitForSelector(id('reg-country'), { timeout: 30000 });
+    const fresh = await other.inputValue(id('reg-name')) === '' && await other.inputValue(id('reg-email')) === '';
+    await other.close();
+    return seen(fresh);
+  });
+  await w.step('G6','a wrong code is refused in words and step 3 does not open', async () => {
     await page.fill(id('reg-otp'), '000000'); await press();
     await page.waitForSelector(id('reg-screen') + ' .err', { timeout: 30000 });
     return seen(await page.locator(id('reg-proven')).count() === 0);
@@ -114,7 +121,7 @@ const walk = async (w) => {
     await page.reload(); await page.waitForSelector(id('reg-proven'), { timeout: 30000 });
     return seen(/accept the terms/i.test(said) && await page.inputValue(id('reg-name')) === userId);
   });
-  await w.step('G9', 'tick and Finish: signed in, then the quiet Not now and Skip', async () => {
+  await w.step('G9', 'tick and Finish: signed in, then a quiet Not now, and Skip on the PIN step', async () => {
     await page.waitForSelector(id('reg-gov-tax'), { timeout: 30000 });   /* after the reload the server's pack rows are back: money, year and tax of the country picked in step 1 */
     const kept = await words(id('reg-gov'));
     if (!/AUD/.test(kept) || !/Australia/.test(kept)) return { ok: false, saw: kept };
@@ -126,7 +133,7 @@ const walk = async (w) => {
     const quiet = await page.locator(id('reg-second-later') + '.quiet').count();
     await shot('4-mobile');
     await page.click(id('reg-second-later'));
-    await page.waitForSelector(id('reg-lock-skip') + '.quiet', { timeout: 30000 });
+    await page.waitForSelector(id('reg-lock-skip') + '.gold', { timeout: 30000 }); /* the way on is the main button on the PIN step (REQ-OWNER-SCREEN-LOCK L1) */
     await shot('5-pin');
     return { ok: quiet === 1 && !/a Mobile\b/.test(said) && /mobile number/i.test(said), saw: said };
   });

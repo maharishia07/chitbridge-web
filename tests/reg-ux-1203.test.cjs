@@ -42,7 +42,7 @@ ok('W-47 Back from the code step shows step 1 with the fields and the country ke
   assert.ok(run('!!REG.spin'), 'the country list is kept, so the country is selectable');
 });
 ok('W-47 step 2 paints the Back control', () => {
-  assert.ok(/data-testid="reg-back"[^>]*onclick="regBack\(\)"/.test(read('app/register-form.js')));
+  assert.ok(/data-testid="reg-back"[^>]*onclick="regBack\(\)"/.test(read('app/register-steps.js'))); /* the code step moved to register-steps.js (1 Jan 2027) */
 });
 ok('W-47 opening the form (New shop) starts fresh: a pending step 2 is not carried over', () => {
   run("REG = { step: 'otp', shop: 'Old', name: 'old', email: 'o@example.com', country: 'NZ', spin: {} };");
