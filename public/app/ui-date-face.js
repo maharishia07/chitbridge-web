@@ -163,7 +163,21 @@
     watchAdded();
     dateFaceAll(document);
   }
+  /** what is typed in a date box that reads as no day ('' = blank or a day): a caller must never take such a box for an empty one */
+  function dateUnread(box) {
+    if (!box || !box.getAttribute('data-cbdf')) return '';
+    var raw = nativeValue().get.call(box).trim();
+    if (!raw || dateFromTyped(raw)) return '';
+    var held = box.value;
+    return held && raw === field.dateWords(held) ? '' : raw; /* the shop's own words for the held day (a picked day) */
+  }
+  /** put back what a person typed into a date box, readable or not */
+  function dateRetype(box, raw) {
+    if (box && box.getAttribute('data-cbdf')) nativeValue().set.call(box, raw);
+  }
   field.dateFace = dateFace;
+  field.dateUnread = dateUnread;
+  field.dateRetype = dateRetype;
   field.dateFaceAll = dateFaceAll;
   field.dateFromTyped = dateFromTyped;
 })(typeof window !== 'undefined' ? window : this);
