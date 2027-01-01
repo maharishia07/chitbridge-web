@@ -54,7 +54,7 @@ function regReset() {
 /** W3-03: the verify answer of an e-mail that ALREADY had a sign-in (api already_registered, only after the right code) → the sentence the person reads before going on, or '' */
 function regExistingWords(reply) {
   const shop = reply && reply.entity && reply.entity.display_name ? String(reply.entity.display_name) : '';
-  return !reply || reply.already_registered !== true ? '' : txf('This email already has a ChitBridge sign-in{shop}. You are signed in to it. No new business was made, and the name you typed was not used.', { shop: shop ? ' (' + shop + ')' : '' });
+  return !reply || reply.already_registered !== true ? '' : txf('This e-mail already has a sign-in{shop}. No new business was made.', { shop: shop ? ' (' + shop + ')' : '' });
 }
 /** W3-03: park the form on the sentence when the answer says the e-mail already had a sign-in (true), else leave it (false) · Continue = the host's next step, same answer */
 function regHoldOnExisting(state, reply) { const words = regExistingWords(reply); if (words) Object.assign(state, { step: 'existing', reply: reply, existingWords: words }); return !!words; }

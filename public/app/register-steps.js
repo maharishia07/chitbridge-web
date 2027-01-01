@@ -71,10 +71,10 @@ function regLink(id, testid, words, call) {
 
 /** step 2: only the code, send it again, change the e-mail. One sentence for every address, known or not. */
 function regCodeStep(state) {
-  var said = tx('If this address can receive mail, a code is on its way to {e}. Check your spam folder, send it again, or change the e-mail.').replace('{e}', state.email);
+  var said = tx('If {e} can receive mail, a code is on its way.').replace('{e}', state.email);
   return '<p class="reg-said" role="status" data-testid="reg-code-said">' + esc(said) + '</p>' +
     ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', value: state.code || '', label: '6-digit code', autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 320, error: (state.faults || {}).r_otp }) +
-    '<p class="reg-note">' + esc(tx('The code works for 10 minutes. After too many wrong tries, wait 10 minutes before you send it again.')) + '</p>' +
+    '<p class="reg-note">' + esc(tx('The code works 10 minutes. Too many tries? Wait 10 minutes.')) + '</p>' +
     regErrLine(state) + regGoButton(state, 'Verify', 'Verifying…') +
     '<div class="reg-links">' + regLink('SCR053-C06', 'reg-resend', tx('Send the code again'), 'regSendAgain()') + regLink('SCR053-C01', 'reg-back', tx('Change the e-mail'), 'regBack()') + '</div>' +
     (state.resent ? '<p class="reg-note" role="status" data-testid="reg-resent">' + esc(state.resent) + '</p>' : '');

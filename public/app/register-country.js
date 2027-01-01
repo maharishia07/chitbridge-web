@@ -199,7 +199,7 @@ async function regSecondCall(path, method, body) {
 function regSecondHtml(state) {
   if (state.second && state.second.phase === 'lock') return regLockHtml(state);
   const box = ui.field({ mount: 'SCR053-U07', kind: 'text', id: 'r_mobile', testid: 'reg-second-mobile', label: tx('Mobile number (optional)'), placeholder: '+61 400 000 000', autocomplete: 'tel', inputmode: 'tel', maxlength: 20, value: state.mobile || '' });
-  const said = tx('Add a mobile number so we can reach you. It is for contact only, not for signing in, until text messages are offered. Sign in with your e-mail or User ID.');
+  const said = tx('For contact only. Sign in with your e-mail or User ID.');
   return '<div data-testid="reg-second" role="status" style="margin:8px 0 14px">' + esc(said) + '</div>' + box +
     (state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '') +
     '<button data-cbsid="SCR053-B03" class="btn gold" id="r_go" data-testid="reg-second-go" ' + (state.busy ? 'disabled' : '') + '>' + esc(tx('Save')) + '</button>' +
@@ -217,7 +217,7 @@ async function regSecondGo(state) {
   const saved = await regSecondCall('', 'PUT', { value: typed, consent: true });
   state.busy = false;
   if (saved.ok) return regContinue(state);
-  state.err = saved.words || tx('We could not save that number. Check it, or choose Not now and add it later under Account.');
+  state.err = saved.words || tx('We could not save the number. Check it, or choose Not now.');
   return renderRegister();
 }
 
@@ -225,10 +225,10 @@ async function regSecondGo(state) {
 /** the sentence that refuses a User ID typed at sign-up, or '' when it is fine (the same rule as the server, said before the round trip) */
 function regUserIdWhy(uid) {
   if (uid.indexOf('@') >= 0) {
-    return 'A User ID cannot contain "@". That separator makes an employee sign-in — ravi@yourbusiness.';
+    return 'A User ID cannot contain "@": that marks an employee sign-in.';
   }
   if (uid.indexOf('.') >= 0) {
-    return 'A User ID cannot contain ".". That separator makes a network store — yourbusiness.clothing.';
+    return 'A User ID cannot contain ".": that marks a network store.';
   }
   if (uid.length < 8) {
     return 'A User ID is at least 8 characters. "' + uid + '" is ' + uid.length + '.';
@@ -239,8 +239,8 @@ function regUserIdWhy(uid) {
     var badch = (uid.match(/[^a-z0-9-]/) || [])[0];
     return badch
       ? badch === ' '
-        ? 'A User ID cannot contain a space. Use a dash instead — corner-hardware.'
-        : 'A User ID cannot contain "' + badch + '". Letters, numbers and dashes only — the rest are kept for internal use.'
+        ? 'A User ID cannot contain a space. Use a dash: corner-hardware.'
+        : 'A User ID cannot contain "' + badch + '". Use letters, numbers and dashes.'
       : 'A User ID starts and ends with a letter or number — not a dash.';
   }
   return '';
@@ -248,9 +248,7 @@ function regUserIdWhy(uid) {
 /** OWNER-LOCK L1: the lock step's html — two PIN boxes, Set PIN and Skip side by side in the same button class (skipping changes nothing else). The api route is POST /api/session/pin (a lock, never a sign-in) */
 function regLockHtml(state) {
   const pinBox = function (boxId, boxTestid, label) { return ui.field({ mount: 'SCR053-U07', kind: 'password', id: boxId, testid: boxTestid, label: tx(label), autocomplete: 'off', inputmode: 'numeric', maxlength: 6 }); };
-  const said = REG_LIVE.indexOf('google') >= 0 /* the sign-in window's own live-provider list */
-    ? tx('Lock this screen with a PIN. When you step away, a 6-digit PIN covers the screen. It is not how you sign in: you still sign in with Google or the code we e-mail you. You can skip this and add it later in Settings.')
-    : tx('Lock this screen with a PIN. When you step away, a 6-digit PIN covers the screen. It is not how you sign in: you still sign in with the code we e-mail you. You can skip this and add it later in Settings.');
+  const said = tx('A PIN covers the screen. It is not your sign-in.');
   return '<div data-testid="reg-lock" role="status" style="margin:8px 0 14px">' + esc(said) + '</div>' +
     pinBox('r_lockpin', 'reg-lock-pin', 'Lock PIN (6 digits)') + pinBox('r_lockpin2', 'reg-lock-pin2', 'Type it again') +
     (state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '') +
@@ -268,11 +266,11 @@ async function regLockGo(state) {
     const answer = await fetch(regApiBase() + '/api/session/pin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + state.reply.token }, body: JSON.stringify({ pin: typed, confirm_pin: again }) });
     state.busy = false;
     if (answer.ok) return regContinue(state);
-    state.err = (await regSecondWords(answer)) || tx('We could not set that PIN. Choose Skip and add it later in Settings.');
+    state.err = (await regSecondWords(answer)) || tx('We could not set the PIN. Choose Skip and add it later in Settings.');
   } catch (failure) {
     state.busy = false;
     if (typeof cbQuiet === 'function') cbQuiet('register: the lock PIN call did not reach the server', failure);
-    state.err = tx('We could not reach the server. Choose Skip and add the PIN later in Settings.');
+    state.err = tx('We could not reach the server. Choose Skip and add the PIN later.');
   }
   return renderRegister();
 }
