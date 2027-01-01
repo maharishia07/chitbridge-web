@@ -154,27 +154,32 @@ var CBBooksDoc = (function () {
     var add = { value: NEW_PARTY, label: '+ ' + tx(info.side === 'customer' ? 'New customer' : 'New supplier') };
     return [{ value: '', label: 'Pick one', words: true }].concat(people, [add]);
   }
-  /** the party picker and, beside it, the button that adds a new one (the one add-a-party sheet) */
-  function partyHTML(kind, info) {
+  /** the party picker; its last choice opens the add-a-party sheet */
+  function partyHTML(info) {
     var people = peopleOf(info.side, held.party, held.everyone);
-    return '<div>' + select('ACC002-U05', 'bd_party', info.party, held.chosenId, partyChoices(info, people)) +
-      ui.action('command', { mount: 'ACC002-U18', label: '+ ' + tx(info.add), verb: 'ADD', effect: 'none', testid: 'doc-new-party', onPress: function () { addPartyHere(kind, info); } }) + '</div>';
+    return '<div>' + select('ACC002-U05', 'bd_party', info.party, held.chosenId, partyChoices(info, people)) + '</div>';
   }
-  /** the four (or two) values side by side: who, the number, the day, when it is due */
+  /** the values in one grid, every box the same width: who, the number, the day, when it is due; then a credit's amount, or the account and how the prices are typed */
   function headHTML(kind, info) {
-    return '<div class="bd-head">' + partyHTML(kind, info) +
+    return '<div class="bd-head">' + partyHTML(info) +
       (info.credit ? ui.field({ mount: 'ACC002-U24', kind: 'text', id: 'bd_against', label: info.against }) : ui.field({ mount: 'ACC002-U11', kind: 'text', id: 'bd_no', label: info.number, hint: held.numberHint || undefined })) +
       ui.field({ mount: 'ACC002-U06', kind: 'date', id: 'bd_date', label: info.date, value: bkToday() }) +
       (info.credit ? ui.field({ mount: 'ACC002-U23', kind: 'text', id: 'bd_why', label: info.why }) : select('ACC002-U10', 'bd_due', 'Due', 'terms', DUE_CHOICES) +
-        '<div id="bd_dueon_box" hidden>' + ui.field({ mount: 'ACC002-U30', kind: 'date', id: 'bd_dueon', label: 'Due date' }) + '</div>') + '</div>';
+        '<div id="bd_dueon_box" hidden>' + ui.field({ mount: 'ACC002-U30', kind: 'date', id: 'bd_dueon', label: 'Due date' }) + '</div>') +
+      headMoneyHTML(info) + '</div>';
   }
-  /** a credit is one amount; an invoice and a bill are lines */
-  function moneyHTML(kind, info) {
-    if (info.credit) return '<label for="bd_amount">' + esc(tx(info.amount)) + '</label>' + bkMoneyInput({ id: 'bd_amount', tid: 'doc-amount', cur: bkCur() });
+  /** what of the money stands in the head: a credit's one amount; for lines, the account (a bill) and whether prices include the tax */
+  function headMoneyHTML(info) {
+    if (info.credit) return '<div class="cbf"><label class="cbf-l" for="bd_amount">' + esc(tx(info.amount)) + '</label>' + bkMoneyInput({ id: 'bd_amount', tid: 'doc-amount', cur: bkCur() }) + '</div>';
     var accounts = (held.accounts || []).map(function (item) { return { value: item.role, label: item.name }; });
+    return (info.account && accounts.length ? '<div>' + select('ACC002-U08', 'bd_account', info.account, defaultAccount(held.accounts || []), accounts) + '</div>' : '') +
+      '<div class="bd-incl">' + select('ACC002-U25', 'bd_incl', 'Prices', 'true', INCLUDED) + '</div>';
+  }
+  /** an invoice and a bill are lines */
+  function moneyHTML(kind, info) {
+    if (info.credit) return '';
     held.start = { name: tx(info.item), rate: held.taxes.length ? defaultRate(held.taxes, held.taxDefault, numberOnFile(kind, held.chosenId, '')) : '' };
-    return (info.account && accounts.length ? select('ACC002-U08', 'bd_account', info.account, defaultAccount(held.accounts || []), accounts) : '') +
-      select('ACC002-U25', 'bd_incl', 'Prices', 'true', INCLUDED) + CBDocLines.html(held, held.start) + '<div id="bd_taxhint" class="pe-note" data-testid="doc-taxhint" aria-live="polite"></div>';
+    return CBDocLines.html(held, held.start) + '<div id="bd_taxhint" class="pe-note" data-testid="doc-taxhint" aria-live="polite"></div>';
   }
   function bodyHTML(kind, info) {
     return '<div id="bd_form">' + headHTML(kind, info) + moneyHTML(kind, info) + moreHTML(kind) + stateAskHTML() + '</div><div id="bd_pv" data-testid="doc-preview" aria-live="polite"></div>' +
@@ -354,7 +359,7 @@ var CBBooksDoc = (function () {
   function wordsOf(reply, kind) {
     var tile = ((reply && reply.events) || []).filter(function (item) { return item.kind === kind; })[0];
     var field = function (key) { return ((tile && tile.fields) || []).filter(function (item) { return item.key === key; })[0] || {}; };
-    var column = (field('lines').columns || {}).gst_rate || 'Tax %';
+    var column = (field('lines').columns || {}).gst_rate || (kind === 'sale_credit_note' ? wordsOf(reply, 'sale_invoice').taxWords : 'Tax %'); /* a credit has no lines: it names the tax as its invoice does */
     return { taxWords: column, taxWord: column.replace(/\s*%$/, ''), numberHint: field('doc_no').hint ? tx(field('doc_no').hint) : '' };
   }
   /** what the form holds while it is open: the press's client_ref, the pack's tax choices and the expense accounts the server listed */

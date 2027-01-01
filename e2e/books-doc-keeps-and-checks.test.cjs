@@ -33,7 +33,7 @@ function page(over) {
   Object.assign(world, {
     tx: (words) => words, txf: (words) => words, esc: String,
     BK: { tab: 'daybook', dues: set.dues },
-    bkPartyLabel: (id, name) => name, bkToday: () => '2027-01-01', bkCur: () => 'AUD', bkRef: () => 'ref-1', bkWhy: (failure, fallback) => (failure && failure.message) || fallback,
+    bkPartyLabel: (id, name) => name, bkToday: () => '2027-01-01', bkCur: () => 'AUD', bkRef: () => 'ref-1', bkUncheckedWords: () => 'Could not check this entry',bkWhy: (failure, fallback) => (failure && failure.message) || fallback,
     bkMoneyInput: drawn, bkMoneyRead: (id) => Math.round(Number((world.boxes[id] || {}).value || 0) * 100), bkMoney: (minor) => String(minor),
     toast: (words) => world.said.push(words), closeModal: () => {}, bkTab: () => {}, booksDuesLoad: async () => null,
     enOpen: () => {}, enPick: () => {}, enClose: () => {},
@@ -93,6 +93,11 @@ async function filled(world, kind) {
   assert.deepStrictEqual(world.selects.bd_tax.map((item) => item.label), ['No GST', '5% GST', '18% GST']);
   console.log('ok  a tax choice names the rate alone');
 
+  /* no words = no box: the refusal line is drawn empty and the form's own rules hide it while it is */
+  assert.ok(world.dialogs[0].body.includes('<div id="bd_said" class="pe-bad" role="alert" data-testid="doc-said"></div>'), 'the refusal line starts with nothing in it');
+  assert.ok(read('books-doc-lines.js').includes('#bd_said:empty,#bd_taxhint:empty{display:none}'), 'an empty refusal line or tax hint takes no room');
+  console.log('ok  no words, no box');
+
   /* 1: a picked tax stays over Add a line, Remove, the supplier's number and + New supplier */
   world = page();
   await filled(world, 'supplier_bill');
@@ -108,7 +113,8 @@ async function filled(world, kind) {
 
   /* 2: the tick, the picked tax and the typed values come back after + New supplier */
   world.boxes.bd_held.checked = true;
-  await world.presses['doc-new-party']();
+  world.type('bd_party', '+new');
+  await tick();
   await world.adding.onAdded({ id: 's9', name: 'New Supplier' });
   await tick();
   world.type('bd_taxno', '27AAPFU0939F1ZV');

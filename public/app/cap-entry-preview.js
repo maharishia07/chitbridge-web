@@ -176,7 +176,7 @@ async function enPreview() {
     if (ticket !== ENTRY_SHEET.seq) return;
     ENTRY_SHEET.pv = {
       balanced: false,
-      refusals: [{ code: 'READ', message: bkWhy(e, tx('Could not check this entry')), fix: { label: tx('Try again'), retry: true } }],
+      refusals: [{ code: 'READ', message: bkWhy(e, bkUncheckedWords()), fix: { label: tx('Try again'), retry: true } }],
       lines: []
     };
   }
