@@ -58,10 +58,7 @@
   /** where a new shop goes: Home; one that came through the workshop goes on as before (a paired device to its till, else Country setup) */
   function afterRegister() {
     if (!/[?&]from=workshop/.test(location.search)) return '/';
-    var paired = false;
-    try { paired = !!String(localStorage.getItem('cb_till_key') || '').trim(); } catch (failure) {
-      if (window.cbQuiet) cbQuiet('settings:till', failure);
-    }
+    var paired = !!String(window.cbStoreRead('cb_till_key', '', { where: 'settings:till' })).trim();
     return paired ? '/app.html#/app' : '/app.html#/country';
   }
   var shown = null;

@@ -60,8 +60,6 @@ var CBBooksDoc = (function () {
     return !!(row && ((row.tax_ids || []).length || row.gstn));
   }
   var NO_CREDIT_WORDS = "No tax credit is claimed until the supplier's tax number is on file.";
-  /** the starting tax of a line for the party and number as they stand */
-  function startRate(kind) { return defaultRate(held.taxes, held.taxDefault, numberOnFile(kind, value('bd_party') || held.chosenId, value('bd_taxno'))); }
   /** one line's tax takes the start, unless the person chose one for it */
   function startLine(lineId, start) {
     var box = document.getElementById(lineId);

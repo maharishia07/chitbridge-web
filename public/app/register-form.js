@@ -334,19 +334,22 @@ function regKeepTyped(regState) {
   });
   return fields;
 }
+/** the step's heading; the lock PIN is the second part of step 'second' */
+function regTitle(state) {
+  var key = state.step === 'second' && state.second && state.second.phase === 'lock' ? 'lock' : state.step;
+  return REG_TITLES[key] || 'Register your business';
+}
 /** mark the painted boxes with their step: a box of another step is never read back into this one */
 function regMarkBoxes(regState, fields) {
   Object.keys(fields).forEach(function (id) {
     var box = document.getElementById(id);
     if (box) box.dataset.regStep = regState.step;
+    if (box && (regState.faults || {})[id]) box.oninput = function () { delete regState.faults[id]; ui.field.error(box, null); }; /* the fault goes as soon as the box is typed in */
   });
 }
 /** "Registering as …" for a person who came through the workshop's welcome (app.html passes it on) */
 function regInvitedLine() {
-  var words = '';
-  try { words = window.sessionStorage.getItem('cb_reg_as') || ''; } catch (failure) {
-    if (typeof cbQuiet === 'function') cbQuiet('register: the chosen role could not be read', failure);
-  }
+  var words = typeof cbStoreRead === 'function' ? cbStoreRead('cb_reg_as', '', { session: true }) : '';
   return words ? '<p class="reg-said" data-testid="reg-invited">' + esc(words) + '</p>' : '';
 }
 function regStepHtml(regState) {
@@ -355,7 +358,7 @@ function regStepHtml(regState) {
   if (regState.step === 'setup') return regSetupStep(regState);
   return regAfterSteps(regState);
 }
-var REG_TITLES = { otp: 'Enter the code', setup: 'Check your set up' };
+var REG_TITLES = { otp: 'Enter the code', setup: 'Check your set up', second: 'Add a mobile number', lock: 'Lock this screen with a PIN' };
 /** paint the Register form for the current step, into the page's pane */
 function renderRegister() {
   const regState = REG;
@@ -363,7 +366,7 @@ function renderRegister() {
   const form = regStepHtml(regState);
   /* ⭐ FX-UX2: one frame — settings.html#/new; app.html#/register redirects there */
   REG_AT.host.innerHTML = regInDoor(regState,
-    '<div class="cs" data-testid="reg-screen">' + regStepMarks(regState) + '<h2 class="shop-h" data-testid="reg-title">' + esc(tx(REG_TITLES[regState.step] || 'Register your business')) + '</h2><div class="body">' + form + '</div></div>');
+    '<div class="cs" data-testid="reg-screen">' + regStepMarks(regState) + '<h2 class="shop-h" data-testid="reg-title">' + esc(tx(regTitle(regState))) + '</h2><div class="body">' + form + '</div></div>');
   regMarkBoxes(regState, fields);
   regSaveDraft(regState);
   if (window.CBUnsaved) CBUnsaved.form({ key: 'register-form', dirty: regMoved }); const node = document.getElementById('r_go'); /* typed words ask first (Discard · Stay), once per form */

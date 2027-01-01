@@ -64,4 +64,19 @@ page.calls.length = 0;
 page.ctx.enPaint();
 page.ctx.enPaint2();
 assert.deepStrictEqual(page.calls, ['paint', 'paint2']);
+/* W2-113: a journal says what it really still lacks: equal sums without a note were told "must be equal", so nobody knew why Save stayed grey */
+const linesSource = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'cap-entry-lines.js'), 'utf8');
+const totals = linesSource.match(/function enSideMinor\([\s\S]*?\n}/)[0] + '\n' + linesSource.match(/function enSidesDiffer\([\s\S]*?\n}/)[0];
+const said = (note, debit, credit) => {
+  const journal = sheet();
+  Object.assign(journal.ctx, { bkCur: () => 'AUD', bkMoneyMinor: (words) => Number(words) * 100, CBUiMoney: { sumMinor: (values) => values.reduce((all, value) => all + value, 0) } });
+  vm.runInContext(totals, journal.ctx);
+  journal.ctx.enOpen({ kind: 'journal', after: () => {} });
+  Object.assign(journal.ctx.ENTRY_SHEET, { ev: { kind: 'journal' }, events: [{}], v: { narration: note }, lines: [{ code: '1500', side: 'dr', amt: debit }, { code: '2010', side: 'cr', amt: credit }] });
+  journal.ctx.enPaint();
+  return journal.nodes.enx_answer.innerHTML;
+};
+assert.ok(said('', '5000', '4000').includes('Debit and credit must be equal.'), 'unequal: said');
+assert.ok(said('', '5000', '5000').includes('Write what this journal is for.'), 'equal, no note: the note is asked for');
+assert.ok(!said('Loan', '5000', '5000').includes('must be equal'), 'equal, with a note: nothing is lacking');
 console.log('newentry-page: ok');
