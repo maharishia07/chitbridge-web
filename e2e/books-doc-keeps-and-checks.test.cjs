@@ -95,7 +95,7 @@ async function filled(world, kind) {
 
   /* no words = no box: the refusal line is drawn empty and the form's own rules hide it while it is */
   assert.ok(world.dialogs[0].body.includes('<div id="bd_said" class="pe-bad" role="alert" data-testid="doc-said"></div>'), 'the refusal line starts with nothing in it');
-  assert.ok(read('books-doc-lines.js').includes('#bd_said:empty{display:none}'), 'an empty refusal line takes no room');
+  assert.ok(read('books-doc-lines.js').includes('#bd_said:empty,#bd_taxhint:empty{display:none}'), 'an empty refusal line or tax hint takes no room');
   console.log('ok  no words, no box');
 
   /* 1: a picked tax stays over Add a line, Remove, the supplier's number and + New supplier */

@@ -16,7 +16,7 @@ function page([, currency, taxWord, rate]) {
     calls, dialogs, values, words, sheet: [], setTimeout, clearTimeout,
     tx: (text) => text, txf: (text) => text, esc: String,
     BK: { tab: 'daybook', dues: { c1: { party_id: 'c1', name: 'Harbour Walk Trading', side: 'customer' }, s1: { party_id: 's1', name: 'Kumar Traders', side: 'supplier' } } },
-    bkPartyLabel: (id, name) => name, bkToday: () => '2027-01-01', bkCur: () => currency, bkRef: () => 'ref-1', bkWhy: (f, fallback) => fallback,
+    bkPartyLabel: (id, name) => name, bkToday: () => '2027-01-01', bkCur: () => currency, bkMoney: (minor) => String(minor),bkRef: () => 'ref-1', bkWhy: (f, fallback) => fallback,
     bkMoneyInput: (o) => '<input id="' + o.id + '">', bkMoneyRead: () => 110000, CBUiMoney: { minorText: (minor) => String(minor).replace(/(\d\d)$/, '.$1') },
     toast: () => {}, closeModal: () => {}, bkTab: () => {}, booksDuesLoad: async () => null,
     enOpen: (preset) => world.sheet.push('open ' + ((preset && preset.kind) || '')), enPick: (id) => world.sheet.push('pick ' + id), enClose: () => world.sheet.push('close'),

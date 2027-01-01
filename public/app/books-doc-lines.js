@@ -206,7 +206,7 @@ var CBDocLines = (function () {
     '.bd-lines{margin:6px 0 10px}.bd-line{display:grid;grid-template-columns:minmax(0,1.6fr) 72px minmax(0,1fr) minmax(0,1fr) minmax(90px,.8fr) 44px;gap:6px;align-items:center;margin-bottom:6px}' +
     '.bd-line .cbf{margin:0}.bd-line .cbf .cbf-in{margin:0;height:44px}.bd-line select{width:100%;box-sizing:border-box;height:44px}.bd-line .cbf-row{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.bd-lab{display:none}' +
     '.bd-price{position:relative}.bd-cur{position:absolute;left:10px;bottom:0;line-height:44px;color:var(--grey-3,var(--dim,#5e594d));pointer-events:none}.bd-line .bd-price .cbf .cbf-in{padding-left:38px;text-align:right}.bd-line .bd-qty .cbf .cbf-in{text-align:right}' +
-    '.bd-heads{font-size:12px;color:var(--grey-3,var(--dim,#5e594d));margin-bottom:2px}#bd_said:empty{display:none}' +
+    '.bd-heads{font-size:12px;color:var(--grey-3,var(--dim,#5e594d));margin-bottom:2px}#bd_said:empty,#bd_taxhint:empty{display:none}' +
     '.bd-sum{text-align:right;font-variant-numeric:tabular-nums}.bd-total{display:flex;justify-content:flex-end;gap:10px;align-items:baseline;margin:6px 0;padding-right:50px}.bd-total b{font-size:20px}' +
     '.bd-journal{border:1px solid var(--line,#e3dac6);border-radius:10px;overflow:hidden;margin-top:8px}.bd-jl{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px;gap:6px;padding:6px 49px 6px 10px;font-variant-numeric:tabular-nums}.bd-jl>*:not(:first-child){text-align:right}.bd-jh{font-weight:700;border-bottom:1px solid var(--line,#e3dac6)}' +
     '.bd-warn{margin:6px 0;padding:8px 10px;border:1px solid var(--gold-line,#e9c66f);background:var(--gold-soft,#fdf1d8);border-radius:8px}' +
