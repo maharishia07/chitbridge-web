@@ -64,7 +64,7 @@ function bnoSelect(picked, empty, near, groups) {
 /** a ledger pressed in that dropdown goes the way a changed box does */
 function bnoLedgerPicked(key, value) {
   if (key === 'bno_file') return void bnoChoose(value);
-  if (key === 'bno_month') return void ({ add: bnoAdd, print: bnoPrint, csv: bankBrsDownload, undoall: bnoUndoAll }[value] || (() => {}))();
+  if (key === 'bno_month') return void ({ add: bnoAdd, print: bnoPrint, csv: bankBrsDownload, undoall: bnoUndoAll, reopen: bnoReopen }[value] || (() => {}))();
   if (key === 'bno_tax') return void bnoRatePicked(value);
   if (key === 'bno_more') return value === 'staff' ? void (bnoChoicePress('staff'), bnoAgain()) : void bkbLineAct(BANK_ONE.open, value);
   bnoLineChanged({ target: { value, hasAttribute: () => false, getAttribute: (name) => (name === 'data-bno-pick' ? 'account' : null) } });

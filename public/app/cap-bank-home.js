@@ -201,9 +201,13 @@ function bankHomeReopen(btn) {
         await bankHomeSigned();
         if (typeof bankStoreState !== 'undefined' && bankStoreState.view) BANK_PAGE.rec = await bankStoreLoad(bankStoreState.view); /* step 4 says "signed" from the month's own record: read it again too */
         bankStmtPaint();
-        peOk('bks_out', bkhE(txf('{m} is open again. Reason kept.', { m: bkhMonthLong(month) })));
+        if (typeof bnoAgain === 'function') bnoAgain(); /* the one-screen page: Sign off is back, the signed line gone */
+        const done = txf('{m} is open again. Reason kept.', { m: bkhMonthLong(month) });
+        if (document.getElementById('bks_out')) peOk('bks_out', bkhE(done));
+        else toast(done);
       } catch (failure) {
-        peBad('bks_out', failure);
+        if (document.getElementById('bks_out')) peBad('bks_out', failure);
+        else toast(cbRefusalSaid(failure, bkWhy(failure)));
       }
     })
   });
