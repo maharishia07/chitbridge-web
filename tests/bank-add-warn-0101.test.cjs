@@ -45,6 +45,8 @@ box.bkstCurrency = () => 'AUD';
 box.bkhAccountByCode = () => null;
 box.bkhWithKept = (code, rows) => rows;
 box.bhdHeld = () => '';
+box.bhdBanks = () => []; /* no other account to fit an opening that stands apart */
+box.bhnByBooks = async () => null;
 box.BANK_HOME = { signed: {} };
 box.CBUiMoney = { groupedText: figure };
 box.bankLaterNote = () => [];
