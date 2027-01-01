@@ -28,19 +28,28 @@ var CBBooksStart = (function () {
     if (box) chosenBad = unreadIn(box); /* typed and not a day: never sent as "empty = today". Read as it is typed: on leaving, the box puts its last day back */
   }
   /** the one "Books start on" date box (the switch-on dialog and the Change dialog draw this same field); opening it forgets any earlier day */
-  function startBoxHTML(held) {
-    var again = held || {};
+  var putBack = function (again) {
+    var box = document.getElementById(BOX_ID);
+    if (!box) return;
+    if (again.bad) ui.field.dateRetype(box, again.bad);
+    else box.value = again.day;
+  };
+  var heldBack = null; /* a refused day, handed to the next box drawn */
+  function startBoxHTML() {
+    var again = heldBack || {};
+    heldBack = null;
     chosenDay = again.day || '';
     chosenBad = again.bad || '';
-    if (again.bad && typeof setTimeout === 'function') setTimeout(function () { ui.field.dateRetype(document.getElementById(BOX_ID), again.bad); }, 0); /* after the box has its face */
-    return ui.field(Object.assign({ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on', testid: 'ledger-start-date', onInput: keepDay, onChange: function (day) { keepDay(day); }, value: again.day || '', error: again.error || '' }, startLimits()));
+    if ((again.day || again.bad) && typeof setTimeout === 'function') setTimeout(function () { putBack(again); }, 0); /* after the box has its face */
+    return ui.field(Object.assign({ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on', testid: 'ledger-start-date', onInput: keepDay, onChange: function (day) { keepDay(day); }, error: again.error || '' }, startLimits()));
   }
   /** the dated box and its one-line note, in the switch-on dialog (the shared date field: the shop's own date order) */
   function startFieldHTML(held) {
+    heldBack = held || null;
     if (typeof ui === 'undefined' || !ui.field) return '';
     return (
       '<div style="margin-top:10px">' +
-      startBoxHTML(held) +
+      startBoxHTML() +
       '<div style="font-size:var(--fs-1);color:var(--muted)">' +
       esc(tx('Leave it empty to start today, or pick an earlier day this financial year to bring in trading you already did. Bills your till recorded from that day come in; do not key them again. A past year from Xero or QuickBooks: use Move in, under Setup.')) +
       '</div></div>'
