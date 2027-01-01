@@ -973,7 +973,7 @@ function payFresh(kind, partyId, name, offer, opened) {
 /** the sheet's body: Amount · date · How · Reference · cheque fields · advance switch · the band, the left line, the bills table and the why line */
 function payFormHtml(kind, offer) {
   return (
-    '<label>' + tx('Amount') + '' + bkMoneyInput({ id: 'pay_amt', on: 'payPreviewSoon()', minor: offer ? offer.pay_minor : null, extra: 'required data-required-msg="' + esc(tx('Type the amount')) + '"' }) + '</label>' + (offer ? '<div data-testid="pay_offer" style="font-size:var(--fs-1);color:var(--grey)">' + esc(offer.words) + '</div>' : '') + payDateField(kind) + '<label>' + tx('How') + '<select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp" id="pay_mode" data-testid="pay_mode" onchange="payModePaint()"><option value="cash">' + tx('Cash') + '</option>' + payModeOpts() + '<option value="bank">' + tx('Bank') + '</option><option value="card">' + tx('Card') + '</option><option value="cheque">' + tx('Cheque') + '</option></select></label>' + '<label>' + tx('Reference') + '<input data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_ref" data-testid="pay_ref" style="width:100%"></label>' + '<div id="pay_chq" hidden style="gap:6px"><input data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_chqno" data-testid="pay_chqno" placeholder="' + esc(tx('Cheque no')) + '"><input data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_bank" placeholder="' + esc(tx('Bank')) + '"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_chqdate" type="date" data-cbdate></div>' + '<div style="display:flex;gap:8px;align-items:center"><input data-cbsid="CMP040-I03"' + bkMountAttribute('CMP040') + ' type="checkbox" id="pay_adv" data-testid="pay_adv" onchange="payAdvToggle()"><label for="pay_adv" style="display:inline;margin:0">' + tx('Keep as advance') + '</label></div>' + '<div id="pay_band" data-testid="pay_band" role="alert" hidden class="payband" style="border:1px solid var(--warn-2);border-radius:6px;padding:8px;font-size:var(--fs-1)"></div>' + '<div data-testid="pay_left" id="pay_left" style="font-size:var(--fs-1)"></div>' + '<div id="pay_bills" data-testid="pay_bills"></div>' + '<div id="pay_why" data-testid="pay_why" style="color:var(--warn-2);font-size:var(--fs-1)"></div>' + ''
+    '<label>' + tx('Amount') + '' + bkMoneyInput({ id: 'pay_amt', on: 'payPreviewSoon()', minor: offer ? offer.pay_minor : null, extra: 'required data-required-msg="' + esc(tx('Type the amount')) + '"' }) + '</label>' + (offer ? '<div data-testid="pay_offer" style="font-size:var(--fs-1);color:var(--grey)">' + esc(offer.words) + '</div>' : '') + payDateField(kind) + '<label>' + tx('How') + '<select data-cbsid="CMP041-S01"' + bkMountAttribute('CMP041') + ' class="inp" id="pay_mode" data-testid="pay_mode" onchange="payModePaint()"><option value="cash">' + tx('Cash') + '</option>' + payModeOpts() + '<option value="bank">' + tx('Bank') + '</option><option value="card">' + tx('Card') + '</option><option value="cheque">' + tx('Cheque') + '</option></select></label>' + (typeof CBPayInto !== 'undefined' ? CBPayInto.slot() : '') + '<label>' + tx('Reference') + '<input data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_ref" data-testid="pay_ref" style="width:100%"></label>' + '<div id="pay_chq" hidden style="gap:6px"><input data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_chqno" data-testid="pay_chqno" placeholder="' + esc(tx('Cheque no')) + '"><input data-cbsid="CMP040-I01"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_bank" placeholder="' + esc(tx('Bank')) + '"><input data-cbsid="CMP040-I02"' + bkMountAttribute('CMP040') + ' class="inp" id="pay_chqdate" type="date" data-cbdate></div>' + '<div style="display:flex;gap:8px;align-items:center"><input data-cbsid="CMP040-I03"' + bkMountAttribute('CMP040') + ' type="checkbox" id="pay_adv" data-testid="pay_adv" onchange="payAdvToggle()"><label for="pay_adv" style="display:inline;margin:0">' + tx('Keep as advance') + '</label></div>' + '<div id="pay_band" data-testid="pay_band" role="alert" hidden class="payband" style="border:1px solid var(--warn-2);border-radius:6px;padding:8px;font-size:var(--fs-1)"></div>' + '<div data-testid="pay_left" id="pay_left" style="font-size:var(--fs-1)"></div>' + '<div id="pay_bills" data-testid="pay_bills"></div>' + '<div id="pay_why" data-testid="pay_why" style="color:var(--warn-2);font-size:var(--fs-1)"></div>' + ''
   );
 }
 /** the sheet's footer: Cancel · Record (· "Not paid yet — remind me" on Receive) */
@@ -1014,6 +1014,7 @@ function payOpen(kind, partyId, prefill) {
     footId: 'pay_foot', footerHtml: payFootHtml(kind)
   });
   payPaint();
+  if (typeof CBPayInto !== 'undefined') CBPayInto.fill(payMode()).catch(function (failure) { cbQuiet('pay: the account choice was not drawn', failure); });
   payOpenFill(kind, dueRow, prefill, offer);
 }
 /** after the first paint: a given prefill, else the dues figure the list already carries (opens FILLED, Bank first, the bills table at once), else the offered amount's bills */
@@ -1107,6 +1108,7 @@ function payMode() {
 function payModePaint() {
   var node = document.getElementById('pay_chq'),
     on = payMode() === 'cheque';
+  if (typeof CBPayInto !== 'undefined') CBPayInto.show(payMode());
   if (node) {
     node.hidden = !on;
     node.style.display = on ? 'flex' : '';
@@ -1122,7 +1124,7 @@ function payAdvToggle() {
 /** BANK-PICK-PARTY-1 (walk row 38): the day the money moved, today unless said; never booked on a day nobody chose */
 /** the one sentence about how far back the books look for the same money (api lib/books.js: a receipt recorded in the last 24 hours and dated the shop's today); the Receive form and the Bank's keep-on-account line both say it */
 function bkPayWindowWords() {
-  return tx('Only a payment recorded in the last 24 hours and dated today is checked. An older one is not.');
+  return tx('We warn you if the same amount was already recorded today. Older ones are not checked.');
 }
 function payDateField(kind) {
   return (
@@ -1289,7 +1291,9 @@ function payOpenWarnings() {
 /** the band's own question after a W1/W2: with a part held by a dispute the server's words already say why, so it asks "anyway" (nothing was paid before) */
 function payBandAsk() {
   if (PAY_FORM.heldByDispute) return PAY_FORM.kind === 'supplier' ? 'Pay {amt} anyway?' : 'Receive {amt} anyway?';
-  return PAY_FORM.kind === 'supplier' ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?';
+  var repeat = payOpenWarnings().some(function (item) { return item.code === 'same_again'; }); /* W2-44: "again" only when the same money was already recorded */
+  if (repeat) return PAY_FORM.kind === 'supplier' ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?';
+  return PAY_FORM.kind === 'supplier' ? 'Pay {amt} and keep the extra as an advance?' : 'Receive {amt} and keep the extra as an advance?';
 }
 /** the band under the bills: the warnings in the server's words and the yes/no that answers them (empty when there is nothing to say) */
 function payBandPaint(band, list) {
@@ -1303,9 +1307,9 @@ function payBandPaint(band, list) {
       ? ''
       : '<div data-testid="pay_band_words">' + list.map(function (item) { return esc(item.words); }).join(' ') + (asAdvance
           ? ' ' + esc(txf(payBandAsk(), { amt: bkMoney(PAY_FORM.amount) }))
-          : '') + '</div><div style="display:flex;gap:8px;margin-top:6px"><button data-cbsid="CMP042-B25"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' class="pri" data-testid="pay_ack" onclick="payRecord(true)">' + esc(
+          : '') + '</div><div style="display:flex;gap:8px;margin-top:6px"><button data-cbsid="CMP042-B25"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' class="act" data-testid="pay_ack" onclick="payRecord(true)">' + esc(
           asAdvance ? (PAY_FORM.kind === 'supplier' ? tx('Pay as advance') : tx('Receive as advance')) : PAY_FORM.kind === 'supplier' ? tx('Pay anyway') : tx('Receive anyway')
-        ) + '</button>' + '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' data-testid="pay_band_cancel" onclick="closeModal()">' + tx('Cancel') + '</button></div>';
+        ) + '</button>' + '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' class="act ghost" data-testid="pay_band_cancel" onclick="closeModal()">' + tx('Cancel') + '</button></div>';
   }
 }
 /** one bill of the table: its number (with the dispute chip and flags), due date, open amount and the Apply box */
@@ -1591,7 +1595,7 @@ function payWriteBody(amount, acknowledged) {
   };
   if (intent.allocations) body.allocations = intent.allocations;
   if (acknowledged.length) body.acknowledge = payAckList(acknowledged, PAY_FORM.preview && PAY_FORM.preview.warnings);
-  return body;
+  return typeof CBPayInto !== 'undefined' ? CBPayInto.body(body) : body;
 }
 /** RAIL-146n: the one line the outcome adds when the server answered cost_hidden (a co-assist without can_see_costs paying a supplier) */
 function payHiddenNote(hidden) {
@@ -1622,7 +1626,7 @@ function payBalanceLineHtml(outcome, reply) {
 /** the outcome's lines: what happened · the bills settled · the balance · (cheque) its steps · the advice slot */
 function payOutcomeHtml(reply, cheque) {
   var outcome = reply.outcome || {},
-    settled = (outcome.settled || []).map(function (item) {
+    settled = (outcome.settled || []).filter(function (item) { return !(item.open_after_minor > 0); }).map(function (item) { /* a part-paid bill is said in the server's sentence, never as settled */
       return bkBillNo(item.bill_no, item.against_ref, item.date || item.due_date, docWordOfSide(PAY_FORM.kind) === 'Invoice');
     }),
     html = '';
@@ -1697,6 +1701,8 @@ function payBalanceFromAnswer(pid, reply) {
 function payCrmRepaint(pid) {
   try {
     if (pid && typeof crmLedgerRepaint === 'function') crmLedgerRepaint(pid);
+    /* W2-43: the record is read again, so the money just recorded stands in its history without a reload */
+    if (pid && typeof crmAfterEdit === 'function' && typeof CRM !== 'undefined' && CRM.route && CRM.route.view === 'party') crmAfterEdit('pay', pid);
   } catch (failure) {
     bkQuiet('pay-crm-repaint', failure);
   }
@@ -5206,7 +5212,7 @@ function bkPbColumns(pid, on, currency) {
     { k: 'date', label: 'Date', w: 92, sort: sortable, ln: 1, cell: function (row) { return esc(bkDate(row.date)); } },
     { k: 'bill', label: docWordOfSide(kind), w: 104, sort: sortable, ln: 1, /* FW-43: a floor, so Date and Bill never print on one another when the side panel narrows the grid */ cell: function (row, index) { return bkBillPart({ ref: bkMarkedNo(row), chit_id: row.chit_id } /* bkBillPart hides a raw id */, 'bills-' + pid + '-' + index, true) + (typeof bkTwinCell === 'function' ? bkTwinCell(pid, row, bkPbOf(pid), currency) : bkDoubledWords(row) ? ' <small data-testid="bills-doubled">' + esc(bkDoubledWords(row)) + '</small>' : ''); } },
     { k: 'status', label: on === 'needs' ? 'Why' : 'Status', w: 200, ln: 1, cell: function (row) { return bkBillStatus(row, on); } },
-    { k: 'due', label: 'Due date', w: 104, sort: sortable, ln: 2, cell: function (row) { return row.no_terms && row.status !== 'paid' ? '<span data-b="no-due-date" style="color:var(--grey)">' + esc(tx('No due date')) + '</span>' : row.due_date ? esc(bkDate(row.due_date)) : '—'; } },
+    { k: 'due', label: 'Due date', w: 104, sort: sortable, ln: 2, cell: function (row) { return row.no_terms && row.status !== 'paid' ? '<span data-b="no-due-date" style="color:var(--grey)">' + esc(tx('No terms set')) + '</span>' : row.due_date ? esc(bkDate(row.due_date)) : '—'; } },
     { k: 'days', label: 'Days late', w: 96, r: true, sort: sortable, ln: 2, cell: function (row) { return row.status === 'paid' ? '—' : row.days_overdue == null ? (row.no_terms ? '—' : esc(tx('not due'))) : row.days_overdue === 0 ? esc(tx('due today')) : esc(String(row.days_overdue)); } },
     { k: 'amount', label: 'Amount', w: 100, r: true, sort: sortable, ln: 0, only: 'all', cell: function (row) { return moneyOf(row.amount_minor); } },
     { k: 'owed', label: 'Still owed', w: 104, r: true, sort: sortable, ln: 2, end: true, cell: function (row) { return row.owed_minor == null ? '<span style="' + grey + '">—</span>' : '<b data-b="owed">' + moneyOf(row.owed_minor) + '</b>' + (typeof bkFromAccountHTML === 'function' ? bkFromAccountHTML(row.from_account_minor, currency) : ''); } },
@@ -5278,7 +5284,7 @@ function bkPartyBillsHTML(pid, list, currency) {
 }
 /** no terms = no due date: the link goes to the ONE terms editor (CB Finance › Terms) — never a second one here */
 function bkSetTermsLink(pid) {
-  /* FIN-127: ONE "Set terms" a row (the Due date cell says "No due date"). A plain press opens the party's terms in a side panel over this list; Ctrl / middle-click is the link's own: a new tab on the same editor. */
+  /* FIN-127: ONE "Set terms" a row (the Due date cell says "No terms set"). A plain press opens the party's terms in a side panel over this list; Ctrl / middle-click is the link's own: a new tab on the same editor. */
   var href = '/finance.html#terms' + (pid ? '/party/' + encodeURIComponent(pid) : '');
   return '<a data-b="set-terms" data-cbsid="CMP044-C02" href="' + esc(href) + '"' + (pid ? ' data-pid="' + esc(pid) + '" onclick="return bkTermsPanelOpen(event,this)"' : ' onclick="event.stopPropagation()"') + '>' + esc(tx('Set terms')) + '</a>';
 }

@@ -309,3 +309,6 @@ dialog.sheet::backdrop{background:var(--scrim)}
 @media print{.side,#shell,.tools,#toast{display:none !important}.main{margin:0}.content{padding:0}}   /* the chit page prints as the document (its Print action), not the frame */
 /* CRMW-01 (walk 19 Dec, P2): on a phone the Parties head was four 44 px rows (Show fold, search, Filters, View) = 38% of 844 px. The search now SHARES the row with Filters and View (the shared list gave it a whole row of its own), so the head is three rows; the 44 px taps stay. The list's own box decides, never the viewport. */
 @container screen (max-width: 460px){#crm_list.cbl:not(#_) .cbl-search{flex:1 1 112px;min-width:0}#crm_list.cbl:not(#_) .cbl-count{flex:0 0 auto}}
+/* W2-43: a row that opens keeps its arrow beside the entry's mark, not on top of it */
+.cbl .cbl-cell:has(> .cbl-tw):has(> .entry){display:flex;align-items:center;gap:6px}
+.cbl .cbl-cell > .cbl-tw ~ .entry{flex:1;min-width:0}

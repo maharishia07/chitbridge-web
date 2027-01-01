@@ -170,11 +170,11 @@ function bkbKeepRule(rule) {
   BANK_PAGE.rules = bkbRules().filter((y) => y.id !== stamped.id).concat([stamped]);
   bkbSave('rules', BANK_PAGE.rules); if (typeof bkrTeach === 'function') bkrTeach(stamped); /* the book keeps it too, so the next statement on any device proposes from it (cap-bank-rules.js) */
 }
-const bkbIsBank = (a, groupCode) => !a.is_group && (a.role === 'bank' || (groupCode != null && a.parent_code === groupCode));
-function bkbBanks(accts) {
-  const main = accts.filter((item) => item.role === 'bank')[0],
+const bkbIsBank = (a, groupCode, role) => !a.is_group && (a.role === (role || 'bank') || (groupCode != null && a.parent_code === groupCode));
+function bkbBanks(accts, role) { /* the bank ledgers; 'cash': the cash ones, by the same rule */
+  const main = accts.filter((item) => item.role === (role || 'bank'))[0],
     g = main ? main.parent_code : null;
-  return accts.filter((item) => bkbIsBank(item, g) && item.active !== false);
+  return accts.filter((item) => bkbIsBank(item, g, role) && item.active !== false);
 }
 const bkbRoleOf = (a) => (a && /^(cash|bank|upi|card)$/.test(a.role || '') ? a.role : null); /* the role of a ledger when it is a cash, bank, upi or card one, else null */
 function bkbPaymentEnd(list, a) { /* where a payment line of the statement settles: { mode, account } (account only for a bank ledger the owner added, role null), null for a ledger that is no active cash or bank ledger */

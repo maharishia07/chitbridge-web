@@ -218,7 +218,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (369)
+## Shared (373)
 
 | file | loading | what it is |
 |---|---|---|
@@ -324,7 +324,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-compare-columns.js` | — | the columns of a comparison as they are shown: which periods stand, the quiet lines that say what was left out, and the change cells |
 | `books-compare.js` | — | months, quarters, half years, years or year on year side by side, with the change between them (requirements 14-17, 27 Dec 2026) |
 | `books-daybook-drawn.js` | — | the Day book as drawn (29 Dec, look-next.html): three figures, one table with the months as headings, a pencil per entry. The page as it was is one pi |
-| `books-doc.js` | — | ONE SIMPLE FORM FOR A SALES INVOICE OR A SUPPLIER BILL (W-17, the owner 5 Dec 2026: "too much on one screen -> popups; option choices behind a popup w |
+| `books-doc-lines.js` | — | THE LINES AND THE SERVER'S ANSWER on the one invoice / bill form (books-doc.js): the typed lines as a small table, and under it what the server says t |
+| `books-doc.js` | — | THE ONE FORM FOR A SALES INVOICE, A CUSTOMER CREDIT AND A SUPPLIER BILL (W-17; the owner 1 Jan 2027: one form from every door, the lines of the accept |
 | `books-drawn.js` | — | books-drawn.js — CBDrawn: what the three drawn report pages share: the one row of choices, the large figures without boxes, a row's figure |
 | `books-entry-box.js` | — | CBEntryBox: one entry on a drawn page. What stands in its open box (number, where it came from, the reversal link, its lines) and the pencil's box wit |
 | `books-entry-fix.js` | — | CBEntryFix: Correct, in the entry's own open box: how it should be, then ONE press. The server writes the reversal and the right entry, both or neithe |
@@ -358,6 +359,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-ledgers-list.js` | — | CBLedgersList: the drawn Ledgers page's list at the left and the one dropdown under the ledger's name. Both list the same ledgers from the same state |
 | `books-ledgers-views.js` | — | CBLedgersViews: one ledger's lines in the drawn page's five views: T account, Statement, Columns, Line, Bars |
 | `books-page-top.js` | — | CBPageTop: THE ONE TOP OF A LIST PAGE. One line beside the title, always in the same order, then one line of figures that filter, then the list, which |
+| `books-pay-into.js` | — | WHICH ACCOUNT the money of Pay / Receive goes through (W2-58): asked only when the shop has more than one bank (or cash) account |
 | `books-pl-drawn.js` | — | books-pl-drawn.js — the profit and loss as drawn (29 Dec, ACCEPTED-pl-simple-1229): Compare and Download, three large figures, one list |
 | `books-places.js` | — | A PLACE FOR EACH NEW BOOKS PAGE (26 Dec 2026): one table says which word puts which new page where an old one stands |
 | `books-practice-band.js` | — |  |
@@ -519,6 +521,8 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `rail-thread.js` | eager | rail-thread.js — CBThread.mount: ONE composer + ONE list for a chit's messages, threaded by line (R02, 2026-10-09) |
 | `register-country.js` | eager | register-country.js — THE COUNTRY STEP OF THE REGISTER FORM: the country is asked FIRST, from the server's list (REQ-COUNTRY-FIRST, the owner 30 Nov 2 |
 | `register-form.js` | eager | register-form.js — THE REGISTER FORM: a new shop's User ID · e-mail → the code · the gov panel (reg-agree) → verify (FX-UX2, 2026-10-14) |
+| `register-look.js` | — | register-look.js — THE DOOR AROUND THE REGISTER FORM for a person with no account yet: what you get on the left, five step marks above the form (drawi |
+| `register-steps.js` | — | register-steps.js — REGISTERING IN THREE STEPS: the details, then ONLY the e-mailed code, then the setup and terms (the owner 1 Jan 2027: the code is |
 | `return-words.js` | — |  |
 | `risk-calendar.js` | — | the calendar in the late window: the late bills on the day each was due |
 | `risk-cash-rows.js` | — | CBRiskCash: the Cash part of Risk & Compliance as a table: what moves, and what is left after it |
@@ -639,7 +643,7 @@ Each page is a module of its own (its inline script and header). The count is th
 | `product-lab.html` | 19 | the Product Lab: adopt a ready-made list, one row per product with its units as choices (each with its GST unit code), then price and shelf. |
 | `promo.html` | 4 | the shop screen (a second screen / TV): the shop's offers as a carousel drawn on one canvas, the same drawing saved as a PNG |
 | `screen-gallery.html` | 3 | the Screen Library: every entry of every screen registry drawn on one page |
-| `settings.html` | 48 | the CB Settings page: Business · Counters & keys · Connectors · Policy & Localisation · Plan & usage · Standards. |
+| `settings.html` | 50 | the CB Settings page: Business · Counters & keys · Connectors · Policy & Localisation · Plan & usage · Standards. |
 | `shell-lab.html` | 14 | the Shell Lab: the shell (app/shell.js · CBShell) on a page, the pass mark e2e/shell.cjs measures; ?harness=1 is the bare gallery. |
 | `shop.html` | 8 | the Storefront: a shop's public front (its items, the cart, the order) — the shop's own name in its brand row, the frame's bar above. |
 | `signin-lab.html` | 15 | the Sign-in Lab: the sign-in window on a practice shop, roles and access, and the Roadmap tab (every manifest entry by state, with its fits line). |
@@ -656,4 +660,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*567 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*571 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

@@ -35,7 +35,7 @@ var BK_NEED = {
 function bkLateWords(bill) {
   const days = bill.days_overdue;
   if (!(days > 0)) return '';
-  return bill.no_terms ? txn('{n} day since the bill, no due date', '{n} days since the bill, no due date', days, { n: days }) : txn('{n} day late', '{n} days late', days, { n: days });
+  return bill.no_terms ? txn('{n} day since the bill, no terms set', '{n} days since the bill, no terms set', days, { n: days }) : txn('{n} day late', '{n} days late', days, { n: days });
 }
 /** the rule behind a reason, for the chip's hover (title); '' for a kind with none (the "needs you" total) */
 function bkNeedRule(kind) {

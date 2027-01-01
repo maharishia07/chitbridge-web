@@ -11,7 +11,7 @@
 'use strict';
 (function (root) {
   /* the age words of a bill: customers by how late, suppliers by when it falls due. The keys are the server's (band_totals, pay_list.tiles) */
-  var AGES = [['not_due', 'Not due yet'], ['d0_30', 'Late up to 30 days'], ['d31_60', 'Late 31 to 60 days'], ['over60', 'Late over 60 days']];
+  var AGES = [['not_due', 'Not due yet'], ['d0_30', 'Due today or up to 30 days late'], ['d31_60', 'Late 31 to 60 days'], ['over60', 'Late over 60 days']];
   var DUE_TILES = [['late', 'Late'], ['week', 'Due in 7 days'], ['month', 'Due in 8 to 30 days'], ['later', 'Due later']];
 
   function sum(values, currency) {

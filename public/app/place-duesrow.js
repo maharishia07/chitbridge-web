@@ -112,6 +112,7 @@
   /** the lines are the shared list's: its own sort heads, column widths and opening; the total stands last */
   function mountList(host, rows) {
     if (!host || !root.CBList) return;
+    if (root.CBOpenBox) { root.CBOpenBox.injectCss(); host.classList.add('cbo-list'); } /* W2-57: an opened line is THE one open box of Accounts */
     var who = onSuppliers() ? ['{n} supplier', '{n} suppliers'] : ['{n} customer', '{n} customers'];
     var total = { _total: true, id: '_total', name: txn(who[0], who[1], rows.length, { n: rows.length }), owed: rowsUnit().totalOf(rows, tileList(), state, state.data.currency) };
     root.CBList.mount(host, { key: 'duesrow-' + state.side, t: tx, rows: rows.concat(total), id: function (row) { return row.id; }, rowTid: function (row) { return 'dues-' + row.id; },
@@ -157,8 +158,8 @@
   }
   function billHTML(bill, partyId) {
     var shown = bkMarkedNo(bill), number = shown && !cbIsRawId(shown) ? shown : '';
-    var said = (number ? txf('Bill {no}', { no: number }) : tx('Bill')) + (bill.date ? ' · ' + shopDay(bill.date, 'short') : '') + (bill.due_date ? ' · ' + txf('due {day}', { day: shopDay(bill.due_date, 'short') }) : '');
-    var late = bill.days_overdue > 0 ? bkLateWords(bill) : bill.days_overdue === 0 ? tx('due today') : tx('not due'); /* sum-ok: a count of days, the server's */
+    var said = (number ? txf('Bill {no}', { no: number }) : tx('Bill')) + (bill.date ? ' · ' + shopDay(bill.date, 'short') : '') + (bill.due_date ? ' · ' + txf('due {day}', { day: shopDay(bill.due_date, 'short') }) : '') + (bill.no_terms ? ', ' + tx('no terms set') : '');
+    var late = bill.no_terms ? '' : bill.days_overdue > 0 ? bkLateWords(bill) : bill.days_overdue === 0 ? tx('due today') : tx('not due'); /* sum-ok: a count of days, the server's */
     return '<li><span>' + esc(said) + twinPress(bill, partyId) + '</span><span class="dr-n">' + moneyCell(bill.owed_minor) + bkFromAccountHTML(bill.from_account_minor, state.data.currency) + '</span><span>' + esc(late) + '</span><span>' + billDoor(bill, partyId) + billExtras(bill, partyId) + '</span></li>';
   }
   function openHTML(row) {

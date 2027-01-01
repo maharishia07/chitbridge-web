@@ -18,6 +18,7 @@ const path = require('path');
 const vm = require('vm');
 const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-doc.js'), 'utf8').split('\r\n').join('\n');
 const picker = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'state-pick.js'), 'utf8'); /* the one state list, loaded beside the form as books-start.js does */
+const lines = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-doc-lines.js'), 'utf8'); /* the form's lines, loaded beside it as books-start.js does */
 let ran = 0;
 const ok = (name) => console.log('ok  ' + name) || ran++;
 
@@ -43,14 +44,17 @@ function page(replyOverride, crmParties) {
     ui: {
       select: (o) => '<select id="' + o.id + '" data-value="' + o.value + '">' + (o.options || []).map((item) => '<option value="' + item.value + '">' + item.label + '</option>').join('') + '</select>',
       field: (o) => '<input id="' + o.id + '" data-kind="' + o.kind + '"' + (o.value === true ? ' checked' : '') + '>',
+      action: (o) => '<button data-testid="' + (o.testid || o.name) + '"></button>',
       dialog: (o) => { dialogs.push(o); }
     },
     document: { getElementById: (id) => (id in values ? { value: values[id], checked: values[id] === true } : (id === 'bd_said' ? { set textContent(v) { said.push('said:' + v); } } : null)), querySelector: () => world.more },
     more: { open: false },
     minor: 110000
   };
+  world.ui.field.read = (id) => ({ value: /^bd_amount/.test(id) ? String(world.minor / 100) : String(values[id] === undefined ? '' : values[id]) }); /* the price box is read as a number, every decimal kept */
   vm.createContext(world);
   vm.runInContext(picker, world);
+  vm.runInContext(lines, world);
   vm.runInContext(source + '\nthis.CBBooksDoc = CBBooksDoc;', world);
   return world;
 }
@@ -175,7 +179,7 @@ const press = (world) => world.dialogs[0].actions[1].options.onPress();
   stated.values.bd_state = '29';
   stated.refuse = null;
   await press(stated);
-  const after = stated.calls.slice(before).map((call) => call[0] + ' ' + call[1]);
+  const after = stated.calls.slice(before).filter((call) => call[0] !== 'booksPreview').map((call) => call[0] + ' ' + call[1]);
   assert.deepStrictEqual(after, ['custGroup {"state_code":"29"}', after[1]], 'the state is saved on the customer first, then the invoice is sent again');
   assert.ok(/^booksEventPost /.test(after[1]) && stated.said.some((words) => /Invoice saved/.test(words)));
   const another = page();
