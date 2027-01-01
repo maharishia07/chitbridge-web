@@ -429,7 +429,7 @@ function bkshTodo() {
 function bkshItemOf(row) {
   const parsed = bkshBook().parsed;
   if (!BKSH.ctl || BKSH.key !== bkshKey() || !parsed || row.i === undefined) return null;
-  if (!BKSH.refs) BKSH.refs = bkshPairing(parsed.lines).line_refs || [];
+  if (!BKSH.refs || BKSH.refsOf !== parsed) { BKSH.refsOf = parsed; BKSH.refs = bkshPairing(parsed.lines).line_refs || []; } /* a row's number is its place in THIS reading: a statement read again without the opening's lines is another list */
   const ref = BKSH.refs[row.i];
   return bkshItemByKey(BKSH.ctl.view().items || []).get(ref) || null;
 }

@@ -219,7 +219,7 @@ function bnoParked(row) {
 }
 const bnoWaits = (row) => (BANK_ONE.waits || {})[bnoNumber(row)] || null;
 /** the lines of the chosen list */
-const bnoShown = (todo, done) => ({ todo, sus: done.filter(bnoParked), proof: done.filter(bnoWaits) }[BANK_ONE.tab] || done);
+const bnoShown = (todo, done, early) => ({ todo, sus: done.filter(bnoParked), proof: done.filter(bnoWaits), before: early }[BANK_ONE.tab] || done);
 /** what a posted line still owes, said after its ledger */
 const bnoOwes = (row) => (bnoWaits(row) ? ' · ' + tx('waiting for proof') : '');
 /** "Tax invoice held" for one entry, through the ONE confirm door the return page uses; the server decides who may say it, in words */
@@ -266,12 +266,12 @@ function bnoPageHtml(at, account) {
   const rows = bnoRows(at), sign = rows ? bnoSignHtml() : { tools: '', said: '', why: '' };
   const head = '<div class="bno-bar">' + bnoTitleHtml(at, account) + sign.tools + '</div>';
   if (!rows) return head + bnoWaitHtml(at);
-  const todo = rows.filter((row) => BNO_TODO.indexOf(row.status) >= 0 && row.item), done = rows.filter((row) => BNO_TODO.indexOf(row.status) < 0);
+  const todo = rows.filter((row) => BNO_TODO.indexOf(row.status) >= 0 && row.item), early = rows.filter((row) => row.status === 'opening'), done = rows.filter((row) => BNO_TODO.indexOf(row.status) < 0 && row.status !== 'opening'); /* before the books start: not to post and not posted */
   const elsewhere = bnoElsewhere();
   bnoKeepCounts(todo, elsewhere);
   return head + bnoTopHtml(todo, elsewhere) + bnoAskedHtml(rows) /* what the statement asks, right under the figures it explains */ + bkshLockNotice() /* a locked month: its words and its two presses, the Add sheet's own */ + bnoSameHtml() +
-    bnoTabsHtml(todo.concat(elsewhere), done, bnoTickedHtml() || bnoSaidHtml() + bnoAllSaid() + sign.why) + bnoAllHtml() +
-    sign.said + bnoListHtml(BANK_ONE.tab === 'todo' ? bnoMerged(todo, elsewhere) : bnoShown(todo, done));
+    bnoTabsHtml(todo.concat(elsewhere), done, bnoTickedHtml() || bnoSaidHtml() + bnoAllSaid() + sign.why, early.length) + bnoAllHtml() +
+    sign.said + bnoListHtml(BANK_ONE.tab === 'todo' ? bnoMerged(todo, elsewhere) : bnoShown(todo, done, early));
 }
 /** one button of this screen, drawn by the shared part; the one press handler reads its data-bno-* mark */
 const bnoButton = (testid, words, data, more) => ui.action('command', Object.assign({ mount: 'BKS014-U09', key: testid, label: words, verb: 'OPEN', effect: 'none', size: 'compact', testid, data, surface: 'own', cls: 'btn' }, more));
@@ -368,10 +368,10 @@ function bnoTopHtml(todo, elsewhere) {
     (figures ? bnoAgree('after', tx('Difference once posted'), brs.difference_minor) : '') + '</div>'; /* the books' own unexplained figure, always: what would be left once every open line of the account is posted */
 }
 /** the lists, each with its count (In Suspense and Waiting for proof only when the month has such a line), and the box that finds a line */
-function bnoTabsHtml(todo, done, said) {
+function bnoTabsHtml(todo, done, said, early) {
   const tab = (id, words, count, more) => '<button type="button" data-cbsid="CMP005" class="btn' + (BANK_ONE.tab === id ? ' pri' : '') + '" data-bno-tab="' + id + '" data-testid="bno-tab-' + id + '" aria-pressed="' + (BANK_ONE.tab === id) + '">' + bkbE(words) + ' ' + count + (more || '') + '</button>';
   const parked = done.filter(bnoParked).length, waiting = done.filter(bnoWaits).length; /* sum-ok: two counts of lines, shown on their list buttons */
-  return '<div class="bno-nav">' + tab('todo', tx('To post'), todo.length) + tab('books', tx('Posted'), done.length, bnoByRules(done)) +
+  return '<div class="bno-nav">' + tab('todo', tx('To post'), todo.length) + tab('books', tx('Posted'), done.length, bnoByRules(done)) + (early || BANK_ONE.tab === 'before' ? tab('before', tx('Before your books'), early) : '') +
     (parked || BANK_ONE.tab === 'sus' ? tab('sus', tx('In Suspense'), parked) : '') + (waiting || BANK_ONE.tab === 'proof' ? tab('proof', tx('Waiting for proof'), waiting) : '') +
     (!bnoNarrow() && bnoUndoAllMay() ? bnoButton('bno-undo-all', tx('Undo this statement'), { 'bno-undoall': '' }, { verb: 'REMOVE', effect: 'commit', confirmedBy: 'page' }) : '') +
     '<div class="bno-said">' + said + '</div>' +
@@ -392,6 +392,7 @@ function bnoListHtml(rows) {
 }
 /** the ledger column: what was posted on a line in the books, else the guess; "choose" only on a line still to do */
 function bnoLedgerWords(row) {
+  if (row.status === 'opening') return bkbE(tx('Before your books'));
   const todo = BNO_TODO.indexOf(row.status) >= 0, posted = todo ? null : bnoPosted(row);
   if (posted) return (bnoPostedWords(posted, String(bankPageNow().acct)) || bnoNames(row)) + bnoOwes(row);
   if (todo) return bnoTodoWords(row);
