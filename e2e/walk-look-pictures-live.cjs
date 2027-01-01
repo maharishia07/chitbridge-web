@@ -146,6 +146,11 @@ async function menus(page, width, view) {
         console.log('PAGE ' + width + ' ' + view + ' ' + JSON.stringify(await page.evaluate(measure)));
         if (byMenu && (await page.locator('[data-testid="way-back"]:visible').count())) { failed++; console.log('BACK ' + width + ' ' + view + ' a page opened from the menu shows a way back'); }
         await page.screenshot({ path: path.join(OUT, width + '-' + view + dark + '.png') });
+        if (view === 'lock') console.log('LOCKBOX ' + width + ' ' + JSON.stringify(await page.evaluate(() => { const box = document.querySelector('.lk-box'); return box ? { shown: box.clientHeight, whole: box.scrollHeight, bottom: Math.round(box.getBoundingClientRect().bottom), window: innerHeight } : null; })));
+        if (width === 390 && (view === 'daybook' || view === 'ledgers')) { /* one line opened: the opened box, its green head and the labels on it */
+          const press = page.locator('#bk_body [data-cbo-press]:visible').first();
+          if (await press.count()) { await press.click(); await page.waitForTimeout(1500); await page.screenshot({ path: path.join(OUT, width + '-' + view + '-open' + dark + '.png') }); }
+        }
         const cut = await page.evaluate(() => Object.keys(window.CBCUT || {}));
         if (cut.length) console.log('CUT ' + width + ' ' + view + ' ' + cut.join(' '));
         if (width !== 1138 && process.env.LOOK_MENUS === '1') await menus(page, width, view);

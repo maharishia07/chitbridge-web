@@ -41,8 +41,8 @@ async function serve() {
       up.on('error', (e) => { r.writeHead(502); r.end(String(e.message)); });
       return q.pipe(up);
     }
-    const rel = decodeURIComponent(url).replace(/^\/+/, ''), f = path.join(PUB, rel || 'index.html');
-    if (!f.startsWith(PUB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end('no'); }
+    const rel = decodeURIComponent(url).replace(/^\/+/, ''), home = !rel || rel === 'index.html', f = home ? path.join(PUB, '..', 'index.html') : path.join(PUB, rel); /* Home is index.html at the web root, beside public/, as the product's server lays them out */
+    if ((!home && !f.startsWith(PUB)) ||!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end('no'); }
     r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' });
     fs.createReadStream(f).pipe(r);
   });
