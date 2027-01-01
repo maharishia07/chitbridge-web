@@ -11,6 +11,9 @@
  * GLYPH ALONE  an icon alone is close, search, add, menu, back, edit, help or copy (DECISIONS 10 Nov; copy since 31 Dec, the owner, of the rules list: "instead of copy, show
  *             the icon, so it would be simpler"). copy is for repeating one line in a list only (the face ⧉; elsewhere the word stays); a ✕ or × that dismisses is verb CLOSE
  *             (or ui.action close with display "icon" and says); a drag handle is verb MOVE; a switch has no face. Every one has its spoken name. Anything else is refused.
+ *             undoable              for a commit that asks nothing: why that is safe, as words (how it is undone). Required in words; kept as data-cbundo. Never with confirm
+ *                                   or confirmedBy: a press that asks says confirmedBy "page" instead
+ *             off                   the button starts disabled (the real attribute, which the page may lift), with its reason as the help text; never without one
  *             lead + leadClass      a decorative glyph before the words
  *             pressed · switched · unshown   aria-pressed · role=switch with aria-checked · the hidden attribute
  * OWNS        the handling of those properties and their refusals; the drawing, the press and every other rule stay in ui.js, ui-field.js and ui-select.js.
@@ -25,7 +28,7 @@
   var library = root.CBUi;
   if (!library) return;
   var plain = library.action;
-  var SHAPES = ['cls', 'code', 'face', 'says', 'lead', 'leadClass', 'pressed', 'switched', 'unshown'];
+  var SHAPES = ['cls', 'code', 'face', 'says', 'lead', 'leadClass', 'pressed', 'switched', 'unshown', 'undoable', 'off'];
   var TAG = /^<(button|a) ((?:[^">]|"[^"]*")*)>/;
   var SCREEN_CODE = /^[A-Z]{3}\d{3}(?:-U\d{2,3})?-[A-Z]\d{2,3}$/;
   var WORDS = /[\p{L}\p{N}]/u;
@@ -42,7 +45,18 @@
   function isShaped(options) {
     return options.surface === 'own' || SHAPES.some(function (property) { return options[property] !== undefined; });
   }
+  function isWords(value) {
+    return typeof value === 'string' && !!value.trim();
+  }
+  function checkStates(name, options) {
+    if (options.off !== undefined && !isWords(options.off)) refuse(name + ': off is the reason, as words: a disabled button always says why');
+    if (options.undoable === undefined) return;
+    if (!isWords(options.undoable)) refuse(name + ': undoable is the reason no question is asked, as words (how it is undone)');
+    var asks = options.confirm !== undefined || options.confirmedBy !== undefined;
+    if (options.effect !== 'commit' || asks) refuse(name + ': undoable is for effect "commit" that asks nothing (no confirm, no confirmedBy)');
+  }
   function checkShape(name, options) {
+    checkStates(name, options);
     if (options.cls !== undefined && options.surface !== 'own') refuse(name + ': cls goes with surface "own" (an existing surface already has its look)');
     if (options.code !== undefined) checkCode(options.code, name);
     if (options.face !== undefined) checkFace(name, options);
@@ -66,6 +80,7 @@
   function asked(options) {
     var base = Object.assign({}, options);
     SHAPES.forEach(function (property) { delete base[property]; });
+    if (options.undoable !== undefined) base.confirmedBy = 'page'; /* ui.js asks nothing; the reason is on the tag */
     if (base.surface === 'own') base.surface = 'list';
     if (options.face !== undefined) base.label = options.says;
     return base;
@@ -90,7 +105,8 @@
   function changes(attributes, options) {
     var greyed = attributes.indexOf('aria-disabled="true"') >= 0;
     var glyph = options.says !== undefined && (options.face === undefined || !WORDS.test(options.face)); /* says alone: close, icon alone */
-    var list = [['data-cbsid', options.code], ['aria-label', options.says], ['title', glyph && !greyed ? options.says : undefined],
+    var list = [['data-cbsid', options.code], ['aria-label', options.says], ['title', options.off || (glyph && !greyed ? options.says : undefined)],
+      ['data-cbundo', options.undoable], ['disabled', options.off ? true : undefined],
       ['aria-pressed', flag(options.pressed)], ['role', options.switched === undefined ? undefined : 'switch'], ['aria-checked', flag(options.switched)],
       ['hidden', options.unshown ? true : undefined]];
     return list.filter(function (pair) { return pair[1] !== undefined && pair[1] !== null; });

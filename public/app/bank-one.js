@@ -372,7 +372,7 @@ function bnoTabsHtml(todo, done, said) {
   const parked = done.filter(bnoParked).length, waiting = done.filter(bnoWaits).length; /* sum-ok: two counts of lines, shown on their list buttons */
   return '<div class="bno-nav">' + tab('todo', tx('To post'), todo.length) + tab('books', tx('Posted'), done.length, bnoByRules(done)) +
     (parked || BANK_ONE.tab === 'sus' ? tab('sus', tx('In Suspense'), parked) : '') + (waiting || BANK_ONE.tab === 'proof' ? tab('proof', tx('Waiting for proof'), waiting) : '') +
-    (!bnoNarrow() && bnoUndoAllMay() ? bnoButton('bno-undo-all', tx('Undo this statement'), { 'bno-undoall': '' }, { verb: 'REMOVE', effect: 'preference' }) : '') +
+    (!bnoNarrow() && bnoUndoAllMay() ? bnoButton('bno-undo-all', tx('Undo this statement'), { 'bno-undoall': '' }, { verb: 'REMOVE', effect: 'commit', confirmedBy: 'page' }) : '') +
     '<div class="bno-said">' + said + '</div>' +
     '<input data-cbsid="CMP005" class="inp" id="bno_find" data-testid="bno-find" placeholder="' + bkbE(tx('Find a line')) + '" aria-label="' + bkbE(tx('Find a line')) + '" value="' + bkbE(BANK_ONE.find) + '"></div>';
 }

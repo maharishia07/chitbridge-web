@@ -78,6 +78,9 @@ function bnoTick(kind, taxWord) {
 /** one row of the box: ledger, amount, tax, debit, credit */
 const bnoEntryRow = (ledger, amount, tick, debit, credit) => '<tr><td>' + ledger + '</td><td class="r">' + bnoMoney(amount) + '</td><td' + (tick ? ' data-side="' + bkbE(packWord('taxName')) + '"' : '') + '>' + tick + '</td><td class="r" data-side="' + bkbE(tx('Debit')) + '">' + bnoMoney(debit) + '</td><td class="r" data-side="' + bkbE(tx('Credit')) + '">' + bnoMoney(credit) + '</td></tr>';
 /** why nothing may be posted from this page just now, '' when it may: the one hold of all three presses (one line, the ticked lines, the lines of one payee) */
+/** why a post press starts off, '' when it does not; and why no post press asks a question */
+const bnoOffWhy = () => bnoHold() || (bkshNow().posting ? tx('Posting now.') : '');
+const BNO_UNDOABLE = 'a posted line is taken back with Undo, on the line or for the statement';
 function bnoHold() {
   if (bnoOwed().length > 0) return tx('Answer the question above the list first: nothing is posted until then.');
   const untickable = bnoRegistered() && bnoChart().taxKinds.length > 0 && !bnoTaxedKinds().length;
@@ -226,7 +229,7 @@ const bnoMovesOwn = (item) => bnoOwnAccount(((item.entry && item.entry.lines) ||
 /** the other side of a move is matched on Transfers between accounts */
 const bnoTransfersLink = () => '<div>' + bnoButton('bno-transfers', tx('Transfers'), { 'bno-transfers': '' }, { cls: 'bno-mark' }) + '</div>';
 /** Post stands beside the ledger, always seen */
-const bnoPostHtml = (ready) => '<button type="button" data-cbsid="CMP005" class="btn pri bno-post" data-bno-post data-testid="bno-post"' + (ready ? '' : ' disabled') + '>' + bkbE(tx('Post')) + '</button>';
+const bnoPostHtml = (ready) => bnoButton('bno-post', tx('Post'), { 'bno-post': '' }, { verb: 'POST', effect: 'commit', undoable: BNO_UNDOABLE, off: ready ? undefined : bnoOffWhy() || tx('This line is not ready to post.'), cls: 'btn pri bno-post' });
 /** the entries the engine says this line may already be (same amount and side, nearby: the old page's own list), and one entry in words */
 const bnoNear = (item) => (item && item.near) || [];
 const bnoEntryWords = (one) => [bnoDate(one.date), one.narration, one.entry_no].filter(Boolean).join(' · ');
@@ -273,7 +276,7 @@ function bnoManyHtml(item) {
   const many = bnoSamePayee(item);
   if (many.length < 2) return '';
   const sums = bulkSums(many);
-  return '<div class="bno-foot">' + bnoButton('bno-many', txf('Post these {n} · {amount}', { n: many.length, amount: bnoMoney(item.line.debit_minor ? sums.total : sums.in) }), { 'bno-many': '' }, { verb: 'POST', effect: 'preference', cls: 'btn bno-post' }) + bnoPayeeLook(item) + '</div>';
+  return '<div class="bno-foot">' + bnoButton('bno-many', txf('Post these {n} · {amount}', { n: many.length, amount: bnoMoney(item.line.debit_minor ? sums.total : sums.in) }), { 'bno-many': '' }, { verb: 'POST', effect: 'commit', undoable: BNO_UNDOABLE, cls: 'btn bno-post' }) + bnoPayeeLook(item) + '</div>';
 }
 /** the lines still to post that stand on the screen now: what the find box leaves, as far as the list is drawn */
 const bnoOnScreen = () => bnoFound(bnoMerged(bkbLineRows().filter((row) => row.item && BNO_TODO.indexOf(row.status) >= 0), bnoElsewhere())).slice(0, BANK_ONE.show).filter((row) => row.item);
@@ -296,7 +299,7 @@ function bnoTickedHtml() {
   const items = bnoTicked();
   if (!items.length) return '';
   const sums = bulkSums(items), said = [sums.total ? txf('money out {b}', { b: bnoMoney(sums.total) }) : '', sums.in ? txf('money in {a}', { a: bnoMoney(sums.in) }) : '', sums.tax ? bulkTaxWords(bnoMoney(sums.tax)) : ''].filter(Boolean).join(' · ');
-  return '<div class="bno-ticked" data-testid="bno-ticked"><span data-testid="bno-ticked-sum">' + bkbE(txf('{n} ticked', { n: items.length }) + ' · ' + said) + '</span><button type="button" data-cbsid="CMP005" class="btn pri" data-bno-tickpost data-testid="bno-tick-post"' + (bkshNow().posting || bnoHold() ? ' disabled title="' + bkbE(bnoHold()) + '"' : '') + '>' + bkbE(txf('Post these {n}', { n: items.length })) + '</button></div>';
+  return '<div class="bno-ticked" data-testid="bno-ticked"><span data-testid="bno-ticked-sum">' + bkbE(txf('{n} ticked', { n: items.length }) + ' · ' + said) + '</span>' + bnoButton('bno-tick-post', txf('Post these {n}', { n: items.length }), { 'bno-tickpost': '' }, { verb: 'POST', effect: 'commit', undoable: BNO_UNDOABLE, off: bnoOffWhy() || undefined, cls: 'btn pri' }) + '</div>';
 }
 /** mark one line, or with no key every line "select all" takes, for "Post these n" */
 function bnoMarkLines(key, on) {
@@ -486,6 +489,6 @@ function bnoEntryFoot(row) {
   const all = (bnoOwnAccount(((bnoPosted(row) || {}).ledgers || []).map((leg) => leg.code)) ? bnoTransfersLink() : '') +
     (bnoParked(row) ? press({ 'bno-suspense': '' }, 'bno-suspense', tx('Open Suspense')) : '') +
     (waits && may ? press({ 'bno-confirm': waits.entry_id }, 'bno-confirm', tx('Tax invoice held'), { verb: 'CONFIRM', effect: 'preference' }) : '') +
-    (may && bankMayUndo(row) ? press({ 'bno-undo': row.item.key }, 'bno-undo', tx('Undo'), { verb: 'REMOVE', effect: 'preference' }) : '');
+    (may && bankMayUndo(row) ? press({ 'bno-undo': row.item.key }, 'bno-undo', tx('Undo'), { verb: 'REMOVE', effect: 'commit', confirmedBy: 'page' }) : '');
   return all ? '<div class="bno-foot">' + all + '</div>' : '';
 }
