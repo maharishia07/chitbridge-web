@@ -164,7 +164,7 @@ W.run('employees', async (w) => {
   });
   await w.step('E12', 'Add a person -> a sign-in name that is too short -> told in words, nothing sent', async () => {
     await page.fill('[data-testid="emp-add-key"]', 'kr'); await page.click('[data-testid="emp-add-go"]'); await page.waitForTimeout(300);
-    const out = await txt('[data-testid="emp-out"]');
+    const out = await txt('#emp_k-e');
     return { ok: /4 to 12 letters or numbers/.test(out) && wrote(/POST \/api\/actors \{/) === 0, saw: '"' + out + '"; add calls: ' + wrote(/POST \/api\/actors \{/) };
   });
   await w.step('E13', 'Add a person -> a good sign-in name -> Add -> "Added" with the sign-in name and where the first code went, and the list has 4 people', async () => {

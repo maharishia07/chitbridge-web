@@ -9,6 +9,10 @@
  * ⭐ THE SERVER DECIDES whether the account fits (api lib/books-pay-account); the usual account is never sent, so a payment left alone is posted as before.
  */
 'use strict';
+/** the one sentence about how far back the books look for the same money (api lib/books.js: a receipt recorded in the last 24 hours and dated the shop's today); the Receive form and the Bank's keep-on-account line both say it */
+function bkPayWindowWords() {
+  return tx('We warn you if the same amount was already recorded today. Older ones are not checked.');
+}
 var CBPayInto = (function () {
   var accounts = [], usual = '', drawnFor = '', unread = false;
   /** where the choice is drawn, under How */
