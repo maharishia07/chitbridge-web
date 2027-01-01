@@ -112,6 +112,7 @@
   /** the lines are the shared list's: its own sort heads, column widths and opening; the total stands last */
   function mountList(host, rows) {
     if (!host || !root.CBList) return;
+    if (root.CBOpenBox) { root.CBOpenBox.injectCss(); host.classList.add('cbo-list'); } /* W2-57: an opened line is THE one open box of Accounts */
     var who = onSuppliers() ? ['{n} supplier', '{n} suppliers'] : ['{n} customer', '{n} customers'];
     var total = { _total: true, id: '_total', name: txn(who[0], who[1], rows.length, { n: rows.length }), owed: rowsUnit().totalOf(rows, tileList(), state, state.data.currency) };
     root.CBList.mount(host, { key: 'duesrow-' + state.side, t: tx, rows: rows.concat(total), id: function (row) { return row.id; }, rowTid: function (row) { return 'dues-' + row.id; },

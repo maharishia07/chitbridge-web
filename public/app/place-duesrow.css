@@ -22,6 +22,7 @@
 #bk_body .duesrow .dr-bills { list-style: none; margin: 0; padding: 0; }
 #bk_body .duesrow .dr-bills li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(90px, 1fr) minmax(80px, 1fr) auto; gap: 10px; align-items: center; padding: 4px 0; }
 #bk_body .duesrow .dr-acts { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 6px; }
+#bk_body .duesrow .dr-acts button.act { background: var(--accent); border-color: var(--accent); color: var(--accent-ink, var(--on-accent)); font-weight: 700; } /* Pay or Receive is the one thing to do here */
 #bk_body .duesrow .dr-foot { flex: none; max-height: 22%; overflow: auto; }
 #bk_body .duesrow .dr-note { margin: 0; color: var(--grey); font-size: 13px; }
 #bk_body .duesrow .dr-empty { padding: 14px; color: var(--grey); }
