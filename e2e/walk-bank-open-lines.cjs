@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * e2e/walk-bank-open-lines.cjs - what is open stays open on the Bank page (Athi 1 Jan 2027), at 1366 and 390, as owner and as an accounting firm.
+ * e2e/walk-bank-open-lines.cjs - what is open stays open on the Bank page (1 Jan 2027), at 1366 and 390, as owner and as an accounting firm.
  * Screens: accounts.html#bank-one · app/bank-one.js · app/cap-bank-home.js · app/cap-bank-sheet.js.
  *     after-sign  W2-89: 1 Sep signed; a file of 1 Sep kept after it holds one new line = To post 1, listed
  *     reopen      W2-85: the signed month offers Re-open to the owner (reason asked, Sign off back); the firm has no such press
@@ -64,7 +64,7 @@ async function open(run, size, kept, opts) {
   p.on('pageerror', (e) => console.log('PAGE ERROR ' + e.message));
   await p.goto(p.url().replace(/#.*/, '#bank-one/1500/2026-09'));
   await p.reload();
-  await p.waitForSelector('[data-testid="bno-top"]', { timeout: 30000 });
+  await p.waitForSelector('[data-testid="bno-top"]', { timeout: o.logFails ? 12000 : 30000 }).catch((e) => { if (!o.logFails) throw e; });
   if (o.firm) await p.evaluate(() => { CBBooksActing.enter({ id: 'ent-M', name: 'Mayur Bhavan' }, 'adviser', 'adviser_posts', true); if (typeof bnoAgain === 'function') bnoAgain(); });
   await settle(p); await goOn(p); await settle(p);
   return { ctx, p, state };

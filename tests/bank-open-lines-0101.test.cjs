@@ -24,7 +24,7 @@ check('a row keeps its own line when the statement is read again', () => {
 
 /* (2) 30 Dec - 1 Jan signed at 10:00; the statement it was signed on was kept at 09:00, an overlapping one at 11:00 */
 check('a statement kept after the sign-off is not signed; the signed one is', () => {
-  const box = { window: {}, document: {}, console };
+  const box = { window: { addEventListener() {} }, document: { addEventListener() {} }, console };
   vm.createContext(box);
   const home = vm.runInContext(app('cap-bank-home.js') + '\n;({ bkhFileSigned, BANK_HOME })', box);
   home.BANK_HOME.signed.a = [{ seq: 1, period_from: '2026-12-30', period_to: '2027-01-01', at: '2027-01-01T10:00:00.100Z', opening_bank_minor: 100000, closing_bank_minor: 125000 }];
