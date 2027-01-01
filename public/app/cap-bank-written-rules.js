@@ -430,9 +430,12 @@ function bkwSayAt(dropdown, words) {
   press.setAttribute('aria-invalid', 'true');
   press.focus();
 }
+/** Save: a line's popup is saved by cap-bank-rules-copy.js, every other box by the form itself */
+function bkwSave(told) {
+  return typeof bkrcpOn === 'function' && bkrcpOn() ? bkrcpSave(told) : bkwSaveForm(told);
+}
 /** keep what the box holds as a written rule; what is missing or refused is said to the person */
-async function bkwSave(told) {
-  if (typeof bkrcpOn === 'function' && bkrcpOn()) return bkrcpSave(told); /* a line's popup: cap-bank-rules-copy.js */
+async function bkwSaveForm(told) {
   const line = WRITTEN.line,
     said = bkwWhen(),
     made = said.why ? said : bkwAnswer(line);

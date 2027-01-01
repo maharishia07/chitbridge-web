@@ -87,6 +87,12 @@ function bkrcpHead(mode, rule, line, row) {
   const others = line ? Array.from(new Set(bkrcpLines(rule).map((one) => one.name))).filter((one) => one !== row.name) : [];
   return { title: txf('Change rule: {name}', { name: said }), name: others.length ? txn('{names} stays as it is', '{names} stay as they are', others.length, { names: bkrcpList(others) }) : '' };
 }
+/** the popup's own presses: Save, and on a changed line Delete */
+function bkrcpFoot(mode) {
+  const save = bkrBtn('bkw-save', mode === 'copy' ? tx('Save new rule') : tx('Save the rule'), () => bkwSave(), { code: 'BKS029-B01', verb: 'SAVE', effect: 'commit', confirmedBy: 'page', surface: 'dialog', tone: 'primary' });
+  const out = mode === 'change' ? '<span class="bkp-away" style="margin-inline-end:auto">' + bkrBtn('bkrcp-out', tx('Delete'), () => bkrcpAskOut(), { surface: 'dialog' }) + '</span>' : '';
+  return { save, out };
+}
 /** Copy or Change pressed on a line (row) or on a whole rule (no row) */
 function bkrcpOpen(mode, id, row) {
   const rule = bkpById(id);
@@ -100,10 +106,9 @@ function bkrcpOpen(mode, id, row) {
   }
   const draft = Object.assign(JSON.parse(JSON.stringify(rule)), { id: '', general: false, shared: false }, line ? { when: bkrcpLineWhen(rule.when, line.at, line.name) } : null);
   WRITTEN.line = { in: rule.side === 'in', stmt: {} };
-  const save = bkrBtn('bkw-save', mode === 'copy' ? tx('Save new rule') : tx('Save the rule'), () => bkwSave(), { code: 'BKS029-B01', verb: 'SAVE', effect: 'commit', confirmedBy: 'page', surface: 'dialog', tone: 'primary' });
-  const out = mode === 'change' ? '<span class="bkp-away" style="margin-inline-end:auto">' + bkrBtn('bkrcp-out', tx('Delete'), () => bkrcpAskOut(), { surface: 'dialog' }) + '</span>' : '';
+  const foot = bkrcpFoot(mode);
   bkpPopup(id, { title: head.title, name: head.name, body: BKRCP_STYLE + '<div class="bkw" data-one data-testid="bkrcp">' + bkwFieldsHtml(WRITTEN.line, draft) + '</div>' },
-    '<p class="pe-note" id="bkrcp_same" data-testid="bkrcp-same" role="status" style="flex:1 1 15em;align-self:center;margin:0"></p>' + out, save);
+    '<p class="pe-note" id="bkrcp_same" data-testid="bkrcp-same" role="status" style="flex:1 1 15em;align-self:center;margin:0"></p>' + foot.out, foot.save);
   BKW_JOIN.declined = true; /* one name to a rule: never offered as one more name of another */
   bkwShown();
   bkrcpStart(document.getElementById('acc_sheet'));

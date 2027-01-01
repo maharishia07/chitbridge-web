@@ -20,7 +20,7 @@ if (typeof EP !== 'undefined') Object.assign(EP, {
   var BBAT = { on: false, running: 0 };
   var KEY = 'cb_menu_parts', heard = { batch: false, settings: false };
   /** this sign-in, this shop, this acting seat, as a short mark: the token itself is never kept twice; '' before the session stands */
-  function who() {
+  function seatMark() {
     var session = typeof SESSION !== 'undefined' && SESSION ? SESSION : {};
     if (!session.token) return '';
     var acting = root.CBBooksActing && root.CBBooksActing.current && root.CBBooksActing.current();
@@ -30,12 +30,12 @@ if (typeof EP !== 'undefined') Object.assign(EP, {
   }
   /** what the server last said to this very seat; {} for anyone else */
   function kept() {
-    var mine = who();
+    var mine = seatMark();
     var record = mine && typeof root.cbStoreRead === 'function' ? root.cbStoreRead(KEY, null, { json: true, where: 'menu-parts' }) : null;
     return record && record.who === mine ? record : {};
   }
   function keep(part, on) {
-    var mine = who(), record = kept();
+    var mine = seatMark(), record = kept();
     if (!mine || typeof root.cbStoreWrite !== 'function') return;
     record.who = mine;
     record[part] = on;
