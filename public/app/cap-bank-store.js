@@ -73,7 +73,7 @@ async function bankStoreReadLog(view) {
 const BANK_STORE_MARKS = 5000; /* the api's own marks ceiling (lib/bank-rec-log MAX_LOG) */
 /** the marks of the picked account: the shared record when it answers, else this device's own copy (and the line says which) */
 async function bankStoreLoad(view) {
-  bankStoreState = Object.assign(bankStoreState, { view: view, acct: view.acct, statements: [], posted: [], postedUnknown: true, postedFailed: false, exceptions: [], caveat: null, say: '', blind: false, chain: Promise.resolve() });
+  bankStoreState = Object.assign(bankStoreState, { view: view, acct: view.acct, statements: [], posted: [], exceptions: [], postedUnknown: true, postedFailed: false, caveat: null, say: '', blind: false, chain: Promise.resolve() });
   try {
     const log = (await bankStoreReadLog(bankStoreState.view)) || {};
     bankStoreState.mode = 'server';
@@ -293,14 +293,12 @@ function bankStoreIsShopName(name) {
 /** the sign-off of THIS statement's period, newest first, or null */
 /** the SHOP's day of the moment a sign-off was saved (the one reader, CBShopTime.today): the UTC slice of the stamp read 28 Nov for a sign-off made at 00:06 on 29 Nov Sydney time (walk AU-R5) */
 const bankStoreDayOf = (moment) => (moment && typeof CBShopTime !== 'undefined' ? CBShopTime.today(moment) : String(moment || '').slice(0, 10) /* utc-ok: the shop clock is not loaded */);
-/** signed belongs to what was signed: the statement on the page was kept no later than the sign-off (cap-bank-home's one rule) */
-const bankStoreSigns = (item) => typeof bkhSignsFile !== 'function' || bkhSignsFile(item, typeof BKST !== 'undefined' && BKST.data && typeof BANK_PAGE !== 'undefined' ? bkhKept(BKST.data).filter((file) => file.id === BANK_PAGE.fileId)[0] : null);
 const bankStoreSignedNow = () => {
   const view = bankStoreState.view;
   if (!view) return null;
   const hash = view.file && view.file.hash;
   /* R6-12: a sign-off holds the page's month when it is of the file shown, ends the same day, or spans the whole of it (a statement to 25 Sept inside a month signed to 30 Sept is signed) */
-  return bankStoreState.statements.filter((item) => item.period_to && bankStoreSigns(item) && ((hash && item.file_hash === hash) || item.period_to === view.to || (view.to && view.from && item.period_to >= view.to && (item.period_from || item.period_to) <= view.from))).sort(bkhSignOffOrder)[0] || null; /* BANK HARD (29 Nov): the api's ONE order of sign-offs (cap-bank-home.js bkhSignOffOrder), never the list's own seq-DESC order: an old Oct-only sign-off made later must not beat the Oct-Nov 28 statement that ties */
+  return bankStoreState.statements.filter((item) => item.period_to && (typeof bankStoreSigns !== 'function' || bankStoreSigns(item)) && ((hash && item.file_hash === hash) || item.period_to === view.to || (view.to && view.from && item.period_to >= view.to && (item.period_from || item.period_to) <= view.from))).sort(bkhSignOffOrder)[0] || null; /* BANK HARD (29 Nov): the api's ONE order of sign-offs (cap-bank-home.js bkhSignOffOrder), never the list's own seq-DESC order: an old Oct-only sign-off made later must not beat the Oct-Nov 28 statement that ties */
 };
 /** W4-11: a month that IS signed off already holds the bank's closing balance on its record, so it is never asked for again; null when the page has no sign-off or its record holds none */
 function bankStoreSignedClosing() {

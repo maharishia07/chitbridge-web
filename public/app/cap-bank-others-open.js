@@ -51,7 +51,8 @@ function bankOthersFiles() {
   const shown = BANK_PAGE.fileId || bankHubRead(), parsed = BANK_PAGE.parsed, period = bkstPeriod(parsed) || {};
   const own = (file) => file.id === shown || (file.period_from === period.from && file.period_to === period.to && file.closing_minor === parsed.closing_minor); /* sum-ok: is this the same file: two carried figures compared, nothing shown */
   const unsigned = new Set((typeof bhcUnsigned === 'function' ? bhcUnsigned(data, account) : []).map((file) => file.id));
-  const wanted = (file) => file.open_lines !== 0 || unsigned.has(file.id) || BANK_OTHERS.files.some((one) => one.id === file.id); /* a count kept from this read does not read again */
+  const apart = (file) => !period.from || String(file.period_to) < period.from || String(file.period_from) > period.to; /* a file kept as 0 that shares days with this statement holds the same bank lines: read again here, one line would be counted twice */
+  const wanted = (file) => file.open_lines !== 0 || (unsigned.has(file.id) && apart(file)) || BANK_OTHERS.files.some((one) => one.id === file.id); /* a count kept from this read does not read again */
   return bkhKept(data).filter((file) => file.account_id === account.account_id && !own(file) && wanted(file));
 }
 /** one file's lines, by the one reader; null when it cannot be read */

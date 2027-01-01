@@ -318,24 +318,9 @@ function bnoSignReason(made, press) {
 /** the month's More menu: add a statement, print, download */
 function bnoSignMore() {
   const report = bankPageNow().brs && bankPageNow().brs.ok;
-  const options = (typeof bkaMay === 'function' && bkaMay() ? [['add', tx('Add a statement')]] : []).concat(report ? [['print', tx('Print')], ['csv', tx('Download')]] : [], bnoNarrow() && bnoUndoAllMay() ? [['undoall', tx('Undo this statement')]] : [], bnoSignedOver() ? [['reopen', tx('Re-open sign-off')]] : []);
+  const options = (typeof bkaMay === 'function' && bkaMay() ? [['add', tx('Add a statement')]] : []).concat(report ? [['print', tx('Print')], ['csv', tx('Download')]] : [], bnoNarrow() && typeof bnoUndoAllMay === 'function' && bnoUndoAllMay() ? [['undoall', tx('Undo this statement')]] : [], typeof bnoSignedOver === 'function' && bnoSignedOver() ? [['reopen', tx('Re-open sign-off')]] : []);
   return options.length ? CBTopRow.html({ testid: 'bno-month', menus: [{ key: 'bno_month', label: tx('More'), said: tx('More'), value: '', options, testid: 'bno-month-more', plain: true }] }) : '';
 }
-/** the signed month on the page, for a seat that may re-open it; the sign-offs are read once where the page has not yet */
-function bnoSignedOver() {
-  const at = bnoAt(), account = at && bkhAccountByCode(at.code);
-  if (!account || typeof bkhMayReopen !== 'function' || !bkhMayReopen()) return null;
-  if (!BANK_HOME.signed[account.account_id] && !BANK_ONE.signedAsked) { BANK_ONE.signedAsked = true; bankHomeSigned().then(() => { if (!BANK_HOME.known) setTimeout(() => { BANK_ONE.signedAsked = false; }, 30000); /* not read: asked again later */ bnoAgain(); }, (failure) => bkQuiet('bank-one-signed', failure)); }
-  return bhuSignedOver(account.account_id, at.month);
-}
-/** More's press: the newest sign-off first, as the undo box's button does */
-function bnoReopen() {
-  const over = bnoSignedOver();
-  if (!over) return;
-  bhuReopen(over); /* the reason box names the month it opens, the newest one first */
-}
-/** may the whole statement's posting be taken back from here: on the Posted view, with something posted. A button beside the views; on a phone, a choice under More */
-const bnoUndoAllMay = () => BANK_ONE.tab === 'books' && !!BANK_ONE.file && !bkbReadOnly() && bkbLineRows().some((row) => BNO_TODO.indexOf(row.status) < 0);
 /** what is said under the head once signed, with what is in Suspense under it, as the reconciliation card says it */
 function bnoSignSaid(made) {
   const parked = typeof bankStoreSignedWords === 'function' && bankStoreSignedWords() ? bankStoreCaveatHtml() : '';
@@ -386,7 +371,7 @@ function bnoTabsHtml(todo, done, said, early) {
   const parked = done.filter(bnoParked).length, waiting = done.filter(bnoWaits).length; /* sum-ok: two counts of lines, shown on their list buttons */
   return '<div class="bno-nav">' + tab('todo', tx('To post'), todo.length) + tab('books', tx('Posted'), done.length, bnoByRules(done)) + (early || BANK_ONE.tab === 'before' ? tab('before', tx('Before your books'), early) : '') +
     (parked || BANK_ONE.tab === 'sus' ? tab('sus', tx('In Suspense'), parked) : '') + (waiting || BANK_ONE.tab === 'proof' ? tab('proof', tx('Waiting for proof'), waiting) : '') +
-    (!bnoNarrow() && bnoUndoAllMay() ? bnoButton('bno-undo-all', tx('Undo this statement'), { 'bno-undoall': '' }, { verb: 'REMOVE', effect: 'commit', confirmedBy: 'page' }) : '') +
+    (!bnoNarrow() && typeof bnoUndoAllMay === 'function' && bnoUndoAllMay() ? bnoButton('bno-undo-all', tx('Undo this statement'), { 'bno-undoall': '' }, { verb: 'REMOVE', effect: 'commit', confirmedBy: 'page' }) : '') +
     '<div class="bno-said">' + said + '</div>' +
     '<input data-cbsid="CMP005" class="inp" id="bno_find" data-testid="bno-find" placeholder="' + bkbE(tx('Find a line')) + '" aria-label="' + bkbE(tx('Find a line')) + '" value="' + bkbE(BANK_ONE.find) + '"></div>';
 }

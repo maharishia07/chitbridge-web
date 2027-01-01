@@ -24,13 +24,15 @@ check('a row keeps its own line when the statement is read again', () => {
 
 /* (2) 30 Dec - 1 Jan signed at 10:00; the statement it was signed on was kept at 09:00, an overlapping one at 11:00 */
 check('a statement kept after the sign-off is not signed; the signed one is', () => {
-  const box = { window: {}, document: {}, console };
+  const box = { window: { addEventListener() {} }, document: { addEventListener() {} }, console };
   vm.createContext(box);
   const home = vm.runInContext(app('cap-bank-home.js') + '\n;({ bkhFileSigned, BANK_HOME })', box);
   home.BANK_HOME.signed.a = [{ seq: 1, period_from: '2026-12-30', period_to: '2027-01-01', at: '2027-01-01T10:00:00.100Z', opening_bank_minor: 100000, closing_bank_minor: 125000 }];
   const account = { account_id: 'a' }, file = (added_at) => ({ period_from: '2027-01-01', period_to: '2027-01-01', added_at });
   assert.strictEqual(home.bkhFileSigned(account, file('2027-01-01T09:00:00.000Z')), true, 'kept before the sign-off');
   assert.strictEqual(home.bkhFileSigned(account, file('2027-01-01T11:00:00.000Z')), false, 'kept after it: open');
+  home.BANK_HOME.signed.a[0].file_hash = 'ab12ab12ab12ab12';
+  assert.strictEqual(home.bkhFileSigned(account, Object.assign(file('2027-01-01T11:00:00.000Z'), { hash: 'ab12ab12ab12ab12' })), true, 'the sign-off names this very file: signed, kept when it may');
 });
 
 /* (3) another statement holds one line before the books start and one after it: only the later one is to post */
