@@ -88,8 +88,8 @@ function bkaStepsHtml() {
 }
 /** the card the step lives in: always the same minimum height, so the page does not move between steps */
 const bkaCard = (testid, inner) => '<div class="bka-card" data-testid="' + testid + '">' + inner + '</div>';
-/** the quiet "Not this file": the page starts again at step 1 (the ONE definition of the button) */
-const bkaNot = () => '<button data-cbsid="BKS014-B83" type="button" class="bks-link" data-testid="bank-add-not" onclick="bankAddNotThis()">' + bkstE(tx('Not this file')) + '</button>';
+/** "Not this file": the page starts again at step 1; quiet, or the main press when the file wants a look (the ONE definition of the button) */
+const bkaNot = (main) => '<button data-cbsid="BKS014-B83" type="button" class="' + (main ? 'bkp-pri' : 'bks-link') + '" data-testid="bank-add-not" onclick="bankAddNotThis()">' + bkstE(tx('Not this file')) + '</button>';
 /** the one sentence on a statement drop area (also batch upload's) */
 const bkaDropWords = () => tx('Drop your bank statement here');
 /** step 1: the file field as a drop zone, and the quiet "just read a file" */
@@ -136,17 +136,18 @@ const bkaRow = (good, words) => '<p class="' + (good ? 'bka-ok' : 'bka-warn') + 
 function bkaChecksHtml() {
   const check = BANK_ADD.check || { rows: [], refused: false }, bank = bkstBanks().filter((one) => one.code === BANK_ADD.code)[0] || { name: BANK_ADD.code };
   const doubt = bkaDoubt(check), fits = doubt && check.fits, shut = BANK_ADD.busy ? ' disabled' : '';
-  const press = (doubt && check.others ? bkaOtherPress(fits, shut) : '') + (check.refused ? '' : bkaKeepPress(doubt, bank, shut));
+  const warned = check.refused ? [] : check.warned || [], look = warned.length > 0 && !doubt; /* the reader warned: Keep it becomes the quiet choice */
+  const press = (doubt && check.others ? bkaOtherPress(fits, shut) : '') + (check.refused ? '' : bkaKeepPress(doubt, bank, shut, look));
   return bkaCard('bank-add-checks-step',
-    '<p class="bka-q">' + bkstE(bkaChecksAsk(check, doubt, bank)) + '</p>' +
+    '<p class="bka-q">' + bkstE(look ? tx('Please check this file.') : bkaChecksAsk(check, doubt, bank)) + '</p>' + bkaWarnRows(warned) +
     (BANK_ADD.how ? '<p class="pe-note" data-testid="bank-add-found-say">' + bkstE(BANK_ADD.how(bank.name)) + '</p>' : '') +
     check.rows.map((row) => bkaRow(row.good, row.words)).join('') +
     (fits ? bkaRow(true, txf('The opening balance fits {a}.', { a: fits.name })) : '') +
-    '<div class="bka-acts">' + press + '' + bkaNot() + '</div>');
+    '<div class="bka-acts">' + press + '' + bkaNot(look) + '</div>');
 }
-/** Keep it: the second choice while the account is in doubt, else the first */
-function bkaKeepPress(doubt, bank, shut) {
-  return '<button data-cbsid="BKS014-B85" type="button" class="' + (doubt ? 'bks-btn' : 'bkp-pri') + '" data-testid="bank-add-keep" onclick="bankAddKeep()"' + shut + '>' + bkstE(doubt ? txf('Keep it for {a}', { a: bank.name }) : tx('Keep it')) + '</button>';
+/** Keep it: the second choice while the account is in doubt or the reader warned, else the first */
+function bkaKeepPress(doubt, bank, shut, look) {
+  return '<button data-cbsid="BKS014-B85" type="button" class="' + (doubt || look ? 'bks-btn' : 'bkp-pri') + '" data-testid="bank-add-keep" onclick="bankAddKeep()"' + shut + '>' + bkstE(doubt ? txf('Keep it for {a}', { a: bank.name }) : tx('Keep it')) + '</button>';
 }
 /** in doubt: the one other account the file fits, else back to the question */
 function bkaOtherPress(fits, shut) {
@@ -338,18 +339,63 @@ async function bankAddCheck(parsed, code) {
     bkQuiet('bank-add-check', failure);
   }
   if (!result || result.ok === false) return bkaUncheckable(rows, result);
-  return bkaChecked(parsed, code, { rows, result, opening, from: period.from });
+  return bkaChecked(parsed, code, { rows, result, opening, period });
 }
 /** true when the file opens where the statement before closed: then there is no question about the account, and nothing is missing between them */
 const bkaFollows = (parsed, code) => typeof brFollows === 'function' && brFollows(code, parsed, parsed.opening_minor != null ? parsed.opening_minor : parsed.opening_worked_minor);
 /** the engine's answer as the page shows it */
-async function bkaChecked(parsed, code, { rows, result, opening, from }) {
+async function bkaChecked(parsed, code, { rows, result, opening, period }) {
   const follows = bkaFollows(parsed, code);
   if (follows) result.items = (result.items || []).filter((item) => BR_SAME_QUESTION.indexOf(item.code) < 0 && !(item.code === 'period_gap' && item.level !== 'info'));
   const apart = bkaStandsApart(result, opening), said = follows ? [{ good: true, words: tx('Opens where the last statement closed.') }] : [];
-  const held = bkaItemRows(result.items || [], !follows && opening !== null && parsed.opening_minor != null);
-  return Object.assign({ rows: rows.concat(said, held), refused: result.verdict === 'refuse', apart }, apart ? await bkaFits(parsed, code, from) : {});
+  const short = await bkaShortItems(result.items || [], parsed, code, period);
+  const held = bkaItemRows(short.items, !short.repeat && !follows && opening !== null && parsed.opening_minor != null);
+  return Object.assign({ rows: rows.concat(said, held), warned: bkaWarned(parsed, code), refused: result.verdict === 'refuse', apart }, apart && !short.repeat ? await bkaFits(parsed, code, period.from) : {});
 }
+/** the engine's items in the page's short words; a statement already reconciled leaves the opening unsaid (the refusal stands alone) → { items, repeat } */
+async function bkaShortItems(all, parsed, code, period) {
+  const repeat = all.some((item) => item.code === 'period_repeat'), items = repeat ? all.filter((item) => !/^opening_not_/.test(item.code)) : all;
+  const fresh = items.some((item) => item.code === 'period_overlap') ? (await bankOverlapRun(parsed, BANK_ADD.file.name, { code, text: BANK_ADD.text })).parsed.lines.length : 0; /* the reading that lists only the new lines once kept */
+  return { repeat, items: items.map((item) => Object.assign({}, item, { why: bkaShortWhy(item, period, fresh) })) };
+}
+const bkaMoney = (value) => CBUiMoney.groupedText(value.amount_minor, value.currency);
+/** an opening apart names both amounts; an overlap says its days once and how many lines are new; any other item keeps the engine's words */
+function bkaShortWhy(item, period, fresh) {
+  if (item.code === 'period_overlap' && item.reconciled) return bkaOverlapWords(item.reconciled, period, fresh);
+  const other = item.books_balance || item.last_closing;
+  if (!item.opening || !other) return item.why;
+  const amounts = { a: bkaMoney(item.opening), b: bkaMoney(other) };
+  if (item.code === 'opening_not_last_closing') return txf('Statement opens at {a}, the one before closed at {b}.', amounts);
+  return item.opening_derived ? txf('Statement works out to open at {a}, your books say {b}.', amounts) : txf('Statement opens at {a}, your books say {b}.', amounts);
+}
+/** "Overlaps 01 Jan, already reconciled. 1 new line." */
+function bkaOverlapWords(done, period, fresh) {
+  const from = done.from > period.from ? done.from : period.from, to = done.to < period.to ? done.to : period.to;
+  const days = from === to ? bnoDay(from) : txf('{a} to {b}', { a: bnoDay(from), b: bnoDay(to) });
+  return txf('Overlaps {days}, already reconciled.', { days }) + ' ' + txn('{count} new line.', '{count} new lines.', fresh);
+}
+/** the reader's warnings about this file, each one short line naming its line; [] when it read cleanly (a line dated after today is the date check's to say) */
+function bkaWarned(parsed, code) {
+  if (!(parsed.warnings || []).length) return [];
+  return bankWarnings({ warnings: parsed.warnings, lines: [] }).map((words) => bkaShortWarn(words, parsed, code));
+}
+const BKA_LEFT = {
+  'unreadable amount': (line) => txf('Row {line}: unreadable amount, not read.', { line }),
+  'no date': (line) => txf('Row {line}: no date, not read.', { line }),
+  'unreadable date': (line) => txf('Row {line}: unreadable date, not read.', { line }),
+  'unreadable balance': (line) => txf('Row {line}: unreadable balance, not used.', { line })
+};
+/** a broken balance (the statement's line number) or a row left out (the file's row number) in one short line; any other warning as it stands */
+function bkaShortWarn(words, parsed, code) {
+  const left = /^row (\d+): (unreadable amount|no date|unreadable date|unreadable balance)/.exec(words);
+  if (left) return BKA_LEFT[left[2]](left[1]);
+  const broken = /^line (\d+)(?: \(row \d+\))? \S+: the balance .* does not follow from the line before/.exec(words);
+  if (!broken) return words;
+  const line = parsed.lines[broken[1] - 1];
+  return txf('Line {line}, {date}, {amount}: the balance does not follow.', { line: broken[1], date: bnoDay(line.date), amount: bkaMoney({ amount_minor: line.credit_minor || line.debit_minor, currency: bkstCurrency(parsed, code) }) });
+}
+/** up to three warnings as amber lines, then how many more (also batch upload's) */
+const bkaWarnRows = (warned) => warned.slice(0, 3).map((words) => bkaRow(false, words)).join('') + (warned.length > 3 ? bkaRow(false, txn('{count} more line to check.', '{count} more lines to check.', warned.length - 3)) : '');
 /** the file could not be checked, so it is not offered for keeping */
 function bkaUncheckable(rows, result) {
   return { rows: rows.concat([{ good: false, words: (result && result.why) || tx('This file could not be checked.') }]), refused: true };

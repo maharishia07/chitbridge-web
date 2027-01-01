@@ -147,17 +147,19 @@ function boTransferHints(lines, accounts, ownCode) {
 }
 /** true when nothing can be compared: no account in the box list, no period, or no fingerprint in the engine copy, or no lines */
 const boCannot = (account, period, engine, parsed) => !account || !period || !engine || !engine.project || !engine.project.fingerprintOf || !parsed.lines || !parsed.lines.length;
-/** bankTake's one call: the page's globals handed to boApply; the lines stay whole when the box is not on the page or the engine's fingerprint is missing */
-async function bankOverlapRun(parsed, name) {
-  const data = typeof BKST !== 'undefined' ? BKST.data : null,
-    account = data && (data.accounts || []).filter((item) => String(item.code) === String(boPage().acct))[0],
+/** the statement on the page, as the reading needs it */
+const boShown = () => ({ code: boPage().acct, text: boPage().text, id: boPage().kept ? boPage().keptId : null });
+/** bankTake's one call (and Add a statement's, with `of` = its own { code, text }): the page's globals handed to boApply; the lines stay whole when the box is not on the page or the engine's fingerprint is missing */
+async function bankOverlapRun(parsed, name, of) {
+  const data = typeof BKST !== 'undefined' ? BKST.data : null, shown = of || boShown(),
+    account = data && (data.accounts || []).filter((item) => String(item.code) === String(shown.code))[0],
     engine = typeof bkshEngine === 'function' ? bkshEngine() : null,
     period = typeof bkstPeriod === 'function' ? bkstPeriod(parsed) : null;
   if (boCannot(account, period, engine, parsed)) return { parsed, words: '' };
-  const key = String(boPage().acct);
-  return boApply(parsed, account, { name, from: period.from, to: period.to, id: boPage().kept ? boPage().keptId : null, text: boPage().text }, data, {
+  const key = String(shown.code);
+  return boApply(parsed, account, { name, from: period.from, to: period.to, id: shown.id, text: shown.text }, data, {
     textOf: async (file) => { const res = await bkstFetchFile(file.id, 'read'); return res.ok ? res.text() : null; },
-    parse: (text) => CBBankPreviewCheck.parse(CBBankRecon, text, { format: 'auto', preset: blPresetFor(BANK_PAGE, data, boPage().acct), mapping: blMappingFor(BANK_PAGE, data, boPage().acct), country: bkbCountry() }),
+    parse: (text) => CBBankPreviewCheck.parse(CBBankRecon, text, { format: 'auto', preset: blPresetFor(BANK_PAGE, data, shown.code), mapping: blMappingFor(BANK_PAGE, data, shown.code), country: bkbCountry() }),
     fpOf: (line) => engine.project.fingerprintOf(line, key),
     say: tx,
     quiet: bkQuiet
