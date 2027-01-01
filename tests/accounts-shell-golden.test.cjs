@@ -14,7 +14,7 @@ const path = require('path');
 const vm = require('vm');
 
 const FIXTURE = path.join(__dirname, 'fixtures', 'accounts-shell-golden.json');
-const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'accounts-shell.js'), 'utf8');
+const SOURCE = ['accounts-shell.js', 'books-switch.js'].map((name) => fs.readFileSync(path.join(__dirname, '..', 'public', 'app', name), 'utf8')).join('\n'); /* the switch is its own file since 1 Jan 2027 */
 
 /** a stand-in button that records every attribute change */
 function fakeButton(id, log) {
