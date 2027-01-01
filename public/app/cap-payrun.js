@@ -161,8 +161,9 @@
   }
 
   /* ── the sheet ── */
+  /* the page wires each press itself; Post is a commit the sheet's own figures are the review of */
   function button(id, testid, mount, verb, label, tone) {
-    return root.ui.action('command', { mount: mount, id: id, testid: testid, verb: verb, label: label, tone: tone });
+    return root.ui.action('command', { mount: mount, id: id, testid: testid, verb: verb, label: label, tone: tone, effect: verb === 'POST' ? 'commit' : 'preference', confirmedBy: 'page' });
   }
   /** one green button at a time: Work out until there are figures, then Post; nobody in the run, no Post */
   function buttonsHtml(all) {
