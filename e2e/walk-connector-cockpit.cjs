@@ -36,7 +36,12 @@ W.run('connector-cockpit', async (w) => {
       await acLoadDevices(actor.id);
     }, ACTOR);
     await page.waitForTimeout(700);   /* the boot paints its own screen into the pane; paint the cockpit again once it is quiet */
-    await page.evaluate(() => { paintAcDetail(); });
+    /* a fixed wait was too short on a slow start (1 Jan: 0 rows at 1366): paint, and paint again until the page has left it alone for half a second */
+    for (let turn = 0; turn < 12; turn++) {
+      const painted = await page.evaluate(() => { paintAcDetail(); return document.getElementById('detailpane').innerText; });
+      await page.waitForTimeout(500);
+      if (await page.evaluate((was) => document.getElementById('detailpane').innerText === was, painted)) break;
+    }
   };
   const paneText = () => page.evaluate(() => (document.getElementById('detailpane') || {}).innerText || '');
 
