@@ -366,9 +366,9 @@ var CBBooksDoc = (function () {
     var body = failure && failure.data;
     return (body && body.needs) || '';
   }
-  /** Save: one press, one write (the client_ref is the press); a refusal is the server's sentence under the button, the form stays as typed */
   /** what a refused press answers, so the press helper says nothing of its own over the refusal */
   function refused() { return typeof CBAction === 'undefined' ? undefined : CBAction.REFUSED; }
+  /** Save: one press, one write (the client_ref is the press); a refusal is the server's sentence under the button, the form stays as typed */
   async function save() {
     var kind = held.kind;
     var wanted = missing(kind);
@@ -379,7 +379,7 @@ var CBBooksDoc = (function () {
     if (held.askState && !(await saveState())) { held.saving = false; return refused(); } /* the answer to the server's question goes to the customer's row first, then the same press posts again (same client_ref) */
     try {
       var body = bodyOf(kind); /* one body: what is checked is what is sent */
-      if (!(await agreed(await checkedReply(body)))) { held.saving = false; return; }
+      if (!(await agreed(await checkedReply(body)))) { held.saving = false; return refused(); }
       var reply = await api('booksEventPost', { body: body });
       held.saving = false;
       closeModal();

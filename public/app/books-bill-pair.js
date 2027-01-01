@@ -69,6 +69,7 @@ function bkTwinReal(button) {
   if (!missing) return confirmAsk(tx('Both are real'), esc(note), tx('Both are real'), function () { bkTwinSend(held, ''); });
   bkReasonDialog({ title: tx('Both are real'), caution: note, ask: 'A paper is missing. Say why.', hint: 'Why there is no paper', yes: 'Both are real', go: function (why) { return bkTwinSend(held, why); } });
 }
+/** "Both are real" is kept once by the server, then the bills are read again */
 function bkTwinSend(held, why) {
   return bkOnce('both-real-' + held.row.ref, null, async function () {
     try {
