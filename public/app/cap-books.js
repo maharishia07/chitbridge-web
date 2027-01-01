@@ -1105,6 +1105,7 @@ function payDirection() {
 function payMode() {
   return (document.getElementById('pay_mode') || {}).value;
 }
+/** How changed: the account choice and the cheque fields follow it, then the bills or their warnings are painted again */
 function payModePaint() {
   var node = document.getElementById('pay_chq'),
     on = payMode() === 'cheque';

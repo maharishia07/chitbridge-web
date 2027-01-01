@@ -79,10 +79,10 @@ var CBBooksStart = (function () {
       async function (values) {
         keepDay(values && values[BOX_ID]); /* the confirm hands the typed day to onOk (cbDialogValues, key = the box id) */
         if (chosenBad) return host.failed(new Error(tx('That is not a day. Pick one.')));
-        var day = takeChosenDay();
-        if (!day) return host.failed(new Error(tx('Pick a day first.')));
+        var chosenDay = takeChosenDay();
+        if (!chosenDay) return host.failed(new Error(tx('Pick a day first.')));
         try {
-          host.done(await host.api('booksBackfill', { body: { start_date: day } }));
+          host.done(await host.api('booksBackfill', { body: { start_date: chosenDay } }));
         } catch (failure) {
           host.failed(failure);
         }
