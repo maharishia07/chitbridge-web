@@ -125,7 +125,8 @@ async function bkAccounts(body) {
     var groups = list.filter(function (item) {
       return item.is_group;
     });
-    body.innerHTML = bkAccountFormHTML(groups) + bkAccountTableHTML(list);
+    body.innerHTML = '<div data-testid="biz-books-start"></div>' + bkAccountFormHTML(groups) + bkAccountTableHTML(list);
+    if (isOwner() && typeof CBBooksStart !== 'undefined') CBBooksStart.paintInSettings(body.querySelector('[data-testid="biz-books-start"]')); /* "Your books start on <day> · Change", under Accounts > Setup */
     if (window.CBUnsaved) CBUnsaved.watch(body); /* UNSAVED-LEAVE-2: a typed account name asks before the menu, Back, reload or a client switch drops it; Add repaints the tab */
   } catch (e) {
     body.innerHTML = bkErr(e);

@@ -13,26 +13,31 @@
 'use strict';
 var CBBooksStart = (function () {
   var chosenDay = '';
+  var chosenBad = '';
   var BOX_ID = 'cbledger-start';
   /** the box's calendar limits when the Accounts page knows its year: from the start of this financial year to today (a hint for the picker; the api still decides) */
   function startLimits() {
     return typeof bkFyFrom === 'function' && typeof bkToday === 'function' ? { min: bkFyFrom(), max: bkToday() } : {};
   }
   /** ⚠️ ACC-512: both confirm dialogs REMOVE themselves before they call back, so the box cannot be read in the callback (getElementById is null: the body went out as {}). The box is read while it is alive: every input and change keeps the day, a whole ISO day or nothing. */
-  function keepDay(day) {
+  function keepDay(day, box) {
     chosenDay = /^\d{4}-\d\d-\d\d$/.test(String(day || '')) ? String(day) : '';
+    if (box) chosenBad = typeof ui !== 'undefined' && ui.field.dateUnread ? ui.field.dateUnread(box) : ''; /* typed and not a day: never sent as "empty = today" */
   }
   /** the one "Books start on" date box (the switch-on dialog and the Change dialog draw this same field); opening it forgets any earlier day */
-  function startBoxHTML() {
-    chosenDay = '';
-    return ui.field(Object.assign({ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on', testid: 'ledger-start-date', onInput: keepDay, onChange: keepDay }, startLimits()));
+  function startBoxHTML(held) {
+    var again = held || {};
+    chosenDay = again.day || '';
+    chosenBad = again.bad || '';
+    if (again.bad && typeof setTimeout === 'function') setTimeout(function () { ui.field.dateRetype(document.getElementById(BOX_ID), again.bad); }, 0); /* after the box has its face */
+    return ui.field(Object.assign({ mount: 'ACC002-U04', kind: 'date', id: BOX_ID, label: 'Books start on', testid: 'ledger-start-date', onInput: keepDay, onChange: keepDay, value: again.day || '', error: again.error || '' }, startLimits()));
   }
   /** the dated box and its one-line note, in the switch-on dialog (the shared date field: the shop's own date order) */
-  function startFieldHTML() {
+  function startFieldHTML(held) {
     if (typeof ui === 'undefined' || !ui.field) return '';
     return (
       '<div style="margin-top:10px">' +
-      startBoxHTML() +
+      startBoxHTML(held) +
       '<div style="font-size:var(--fs-1);color:var(--muted)">' +
       esc(tx('Leave it empty to start today, or pick an earlier day this financial year to bring in trading you already did. Bills your till recorded from that day come in; do not key them again. A past year from Xero or QuickBooks: use Move in, under Setup.')) +
       '</div></div>'
@@ -41,7 +46,8 @@ var CBBooksStart = (function () {
   /** the day in the dialog (blank = today): the box if it is still on the page, else the day kept while it was (keepDay) */
   function rememberChosenDay() {
     var box = document.getElementById(BOX_ID);
-    if (box) keepDay(box.value ? String(box.value).slice(0, 10) : '');
+    if (box) keepDay(box.value ? String(box.value).slice(0, 10) : '', box);
+    return { day: chosenDay, bad: chosenBad };
   }
   /** the day kept by remember(), read once by the call */
   function takeChosenDay() {
@@ -72,6 +78,7 @@ var CBBooksStart = (function () {
       tx('Move the start'),
       async function (values) {
         keepDay(values && values[BOX_ID]); /* the confirm hands the typed day to onOk (cbDialogValues, key = the box id) */
+        if (chosenBad) return host.failed(new Error(tx('That is not a day. Pick one.')));
         var day = takeChosenDay();
         if (!day) return host.failed(new Error(tx('Pick a day first.')));
         try {
@@ -91,7 +98,8 @@ var CBBooksStart = (function () {
       ask: confirmAsk,
       done: async function (reply) {
         toast((reply && reply.words) || tx('The books start day is moved.'));
-        await bizLedgerLoad();
+        if (typeof bizLedgerLoad === 'function') await bizLedgerLoad(); /* the old Settings card; elsewhere the line repaints itself */
+        else await paintStartLine(host, box);
       },
       failed: function (failure) {
         toast(typeof friendlyErr === 'function' ? friendlyErr(failure) : tx('Could not move the start.'));
