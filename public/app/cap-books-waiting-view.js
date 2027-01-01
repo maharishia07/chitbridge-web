@@ -109,7 +109,7 @@ function bkAccountTableHTML(list) {
     [{ t: tx('Code') }, { t: tx('Ledger') }, { t: tx('Group') }],
     list.map(function (item) {
       return '<tr' + (item.is_group ? ' style="font-weight:700"' : '') + '><td class="mono">' + esc(item.code) + '</td><td>' + esc(item.name) + '</td><td>' + esc(item.tally_group || '') + '</td></tr>';
-    }).join('')
+    }).join(''), '', 'bk-coa'
   );
 }
 /* say one line beside the add-account form */

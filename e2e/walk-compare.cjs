@@ -98,7 +98,7 @@ W.run('compare', async (w) => {
     await open();
     const empty = await text(page, '[data-testid="cmp-empty"]'), load = await page.$eval('[data-testid="cmp-load"]', (b) => ({ dis: b.disabled, t: b.textContent.trim() }));
     const nav = await page.$eval('[data-testid="acc-nav-compare"]', (b) => b.textContent.trim()), title = await text(page, '#title');
-    return { ok: /No snapshot yet/.test(empty) && !load.dis && load.t === 'Load their figures' && nav === 'Parallel run' && title === 'Parallel run', saw: '"' + empty + '" · ' + load.t + (load.dis ? ' (greyed)' : '') + ' · title ' + title };
+    return { ok: /Nothing to compare yet/.test(empty) && !load.dis && load.t === 'Load their figures' && nav === 'Parallel run' && title === 'Parallel run', saw: '"' + empty + '" · ' + load.t + (load.dis ? ' (greyed)' : '') + ' · title ' + title };
   });
   await w.step('C2', 'Load the Tally TB (XML) -> read at once, no columns to pick -> Keep -> ONE keep call; the compare opens, differences first', async () => {
     await page.click('[data-testid="cmp-load"]'); await page.waitForSelector('[data-testid="cmp-file-step"]');

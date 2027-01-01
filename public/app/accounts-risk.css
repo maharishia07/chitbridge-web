@@ -43,3 +43,4 @@ dialog.sheet.rk-pop { width: min(820px, calc(100vw - 16px)); }
 /* the first line sits under the title, so that Cash is higher on the first screen */
 .rk { margin-top: -16px; }
 .rk > p:first-child { margin-top: 0; }
+.rk-coming button.rk-link.rk-link:not(#_) { display: inline; min-height: 24px; height: auto; padding: 0 2px; border: 0; background: none; box-shadow: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; } /* Show reads as the rows' actions do: a word at the end of its sentence */
