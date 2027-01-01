@@ -374,7 +374,7 @@ function bkaShortWhy(item, period, fresh) {
 }
 /** "Overlaps 01 Jan, already reconciled. 1 new line." */
 function bkaOverlapWords(done, period, fresh) {
-  const from = done.from > period.from ? done.from : period.from, to = done.to < period.to ? done.to : period.to;
+  const from = done.from > period.from ? done.from : period.from, to = done.to < period.to ? done.to : period.to; /* sum-ok: the days both periods share, two dates, no money */
   const days = from === to ? bnoDay(from) : txf('{a} to {b}', { a: bnoDay(from), b: bnoDay(to) });
   return txf('Overlaps {days}, already reconciled.', { days }) + ' ' + txn('{count} new line.', '{count} new lines.', fresh);
 }
