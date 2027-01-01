@@ -95,7 +95,14 @@ const walk = async (w) => {
     await page.reload(); await page.waitForSelector(id('reg-otp'), { timeout: 30000 });
     return seen((await screen()).includes(mail('right')));
   });
-  await w.step('G6', 'a wrong code is refused in words and step 3 does not open', async () => {
+  await w.step('G5b', 'W-47: opening New shop again (not a reload) starts fresh', async () => {
+    const other = await ctx.newPage();
+    await other.goto(base + '/settings.html#/new'); await other.waitForSelector(id('reg-country'), { timeout: 30000 });
+    const fresh = await other.inputValue(id('reg-name')) === '' && await other.inputValue(id('reg-email')) === '';
+    await other.close();
+    return seen(fresh);
+  });
+  await w.step('G6','a wrong code is refused in words and step 3 does not open', async () => {
     await page.fill(id('reg-otp'), '000000'); await press();
     await page.waitForSelector(id('reg-screen') + ' .err', { timeout: 30000 });
     return seen(await page.locator(id('reg-proven')).count() === 0);

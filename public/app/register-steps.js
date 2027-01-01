@@ -60,8 +60,11 @@ function regGoButton(state, words, busyWords) {
   return '<button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ' + (state.busy ? 'disabled' : '') + '>' +
     (state.busy ? '<span class="spin"></span> ' + esc(tx(busyWords)) : esc(tx(words))) + '</button>';
 }
-function regLink(id, testid, words, call) {
-  return '<a data-cbsid="' + id + '" data-testid="' + testid + '" role="button" tabindex="0" class="reg-link" onclick="' + call + '" onkeydown="if(event.key===\'Enter\'||event.key===\' \')' + call + '">' + esc(words) + '</a>';
+/** step 2's two links, written out: no handler is built from a value */
+function regCodeLinks() {
+  return '<div class="reg-links">' +
+    '<a data-cbsid="SCR053-C06" data-testid="reg-resend" role="button" tabindex="0" class="reg-link" onclick="regSendAgain()" onkeydown="if(event.key===\'Enter\')regSendAgain()">' + esc(tx('Send the code again')) + '</a>' +
+    '<a data-cbsid="SCR053-C01" data-testid="reg-back" role="button" tabindex="0" onclick="regBack()" class="reg-link" onkeydown="if(event.key===\'Enter\')regBack()">' + esc(tx('Change the e-mail')) + '</a></div>';
 }
 
 /** step 2: only the code, send it again, change the e-mail. One sentence for every address, known or not. */
@@ -71,7 +74,7 @@ function regCodeStep(state) {
     ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', value: state.code || '', label: '6-digit code', autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 320, error: (state.faults || {}).r_otp }) +
     '<p class="reg-note">' + esc(tx('The code works 10 minutes. Too many tries? Wait 10 minutes.')) + '</p>' +
     regErrLine(state) + regGoButton(state, 'Verify', 'Verifying…') +
-    '<div class="reg-links">' + regLink('SCR053-C06', 'reg-resend', tx('Send the code again'), 'regSendAgain()') + regLink('SCR053-C01', 'reg-back', tx('Change the e-mail'), 'regBack()') + '</div>' +
+    regCodeLinks() +
     (state.resent ? '<p class="reg-note" role="status" data-testid="reg-resent">' + esc(state.resent) + '</p>' : '');
 }
 

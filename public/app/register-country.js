@@ -70,7 +70,8 @@ async function regLoadChoices(form) {
     /* GOV-SPIN: the installation's country and the packs a registrant may choose; the installation's and the browser's are only a suggestion */
     if (window.CBShopTime) CBShopTime.usePacks(answer.countries); /* engines v1.114.0: the regions are taught from the list the page fetched, BEFORE anything reads CBLocale.REGIONS or CBGov */
     form.spin = { installation: answer.installation || null, allowed: answer.allowed_countries || null, countries: answer.countries };
-    form.country = (form.country && regPackOf(form.country) ? form.country : '') || regFirstCountry(); /* a kept pick (reload) stays */ /* SET-REG-27 (guess first): a REAL signal (the installation's country, or the browser's the server serves) is picked, not just named; none → "Pick one" */
+    /* a kept pick (reload) stays. SET-REG-27 (guess first): a REAL signal (the installation's country, or the browser's the server serves) is picked, not just named; none → "Pick one" */
+    if (!(form.country && regPackOf(form.country))) form.country = regFirstCountry();
     form.choicesErr = '';
   } catch (e) {
     cblog('warn', 'register: the country list was not loaded — ' + (e && e.message));
@@ -248,7 +249,9 @@ function regUserIdWhy(uid) {
 /** OWNER-LOCK L1: the lock step's html — two PIN boxes, Set PIN and Skip side by side in the same button class (skipping changes nothing else). The api route is POST /api/session/pin (a lock, never a sign-in) */
 function regLockHtml(state) {
   const pinBox = function (boxId, boxTestid, label) { return ui.field({ mount: 'SCR053-U07', kind: 'password', id: boxId, testid: boxTestid, label: tx(label), autocomplete: 'off', inputmode: 'numeric', maxlength: 6 }); };
-  const said = tx('A PIN covers the screen. It is not your sign-in.');
+  const said = REG_LIVE.indexOf('google') >= 0 /* the sign-in window's own live-provider list */
+    ? tx('A PIN covers the screen. You still sign in with Google or the code.')
+    : tx('A PIN covers the screen. You still sign in with the e-mailed code.');
   return '<div data-testid="reg-lock" role="status" style="margin:8px 0 14px">' + esc(said) + '</div>' +
     pinBox('r_lockpin', 'reg-lock-pin', 'Lock PIN (6 digits)') + pinBox('r_lockpin2', 'reg-lock-pin2', 'Type it again') +
     (state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '') +

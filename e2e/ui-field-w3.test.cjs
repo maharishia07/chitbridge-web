@@ -38,6 +38,8 @@ let source = read('app/register-form.js');
 if (mutate === 'autofill') source = source.replace("kind: 'email', id: 'r_email'", "kind: 'text', id: 'r_email'");
 if (mutate === 'revert') source = source.replace("ui.field({ mount: 'SCR053-U04'", "String({ mount: 'SCR053-U04'");
 vm.runInContext(source, sandbox);
+vm.runInContext(read('app/register-steps.js'), sandbox); /* the code and setup steps (1 Jan 2027) */
+vm.runInContext(read('app/register-look.js'), sandbox);
 vm.runInContext(read('app/register-country.js'), sandbox); /* the country step (REQ-COUNTRY-FIRST) */
 
 const tagOf = (html, id) => (html.match(new RegExp('<input[^>]* id="' + id + '"[^>]*>')) || [''])[0];

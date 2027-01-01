@@ -36,6 +36,8 @@ sandbox.window = sandbox;
 vm.runInContext(read('app/ui.js'), sandbox);
 vm.runInContext(read('app/ui-field.js'), sandbox);
 vm.runInContext(read('app/register-form.js'), sandbox);
+vm.runInContext(read('app/register-steps.js'), sandbox); /* the three steps and their sends (1 Jan 2027) */
+vm.runInContext(read('app/register-look.js'), sandbox);
 vm.runInContext(read('app/register-country.js'), sandbox); /* the country step (REQ-COUNTRY-FIRST) */
 
 (async () => {

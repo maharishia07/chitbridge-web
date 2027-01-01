@@ -36,10 +36,17 @@ function regZoneSelect(zones, offered) {
   );
   return ui.select({ mount: 'SCR053-U06', label: 'Time zone', bare: true, id: 'r_zone', testid: 'reg-zone', value: REG.zone || offered || '', options: options, onChange: regZoneChanged }); /* AW-05: the offered zone shows picked; untouched, the server keeps its offer */
 }
+/** the first opening of the form in a page that was reloaded or come Back to; opening New shop is neither (W-47) */
+function regReturning() {
+  var first = !regReturning.done;
+  regReturning.done = true;
+  var entry = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  return first && !!entry && (entry.type === 'reload' || entry.type === 'back_forward');
+}
 /** the form opens with what this tab was typing (a reload, Back to the page); else fresh. A provider ticket this tab holds prefills the e-mail and a suggested User ID */
 function regReset() {
   REG = { step: 'form', shop: '', name: '', email: '', busy: false, err: '', faults: {} };
-  var held = regTicketOfTab(), kept = regLoadDraft();
+  var held = regTicketOfTab(), kept = regReturning() ? regLoadDraft() : null;
   if (held) {
     /* prefilled from the provider's own claims: e-mail and a suggested User ID (nothing is made until the person confirms) */
     REG.sso = held;
@@ -320,7 +327,7 @@ function regFormStep(regState) {
          <span data-testid="reg-name-why" tabindex="0" style="cursor:help" title="${esc(tx('No spaces, no @ . ~ (kept for staff, network stores and suppliers). The User ID is only for signing in; your business name is the line above.'))}">ⓘ</span></div>
        ${ui.field({ mount: 'SCR053-U03', kind: 'email', id: 'r_email', testid: 'reg-email', label: 'Email', placeholder: 'you@yourshop.example', value: regState.email, error: (regState.faults || {}).r_email })}
        ${regErrLine(regState)}
-       ${regGoButton(regState, 'Send the code', 'Sending…')}
+       <button data-cbsid="SCR053-B01" class="btn gold" id="r_go" data-testid="reg-submit" ${regState.busy ? 'disabled' : ''}>${regState.busy ? '<span class="spin"></span> ' + esc(tx('Sending…')) : esc(tx('Send the code'))}</button>
        ${door.more}
     `;
 }
