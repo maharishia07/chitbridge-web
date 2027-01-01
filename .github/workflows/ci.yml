@@ -228,6 +228,8 @@ jobs:
         run: node tests/remind-no-thread-words.test.cjs
       - name: one name, one figure for what customers owe
         run: node tests/one-name-owed.test.cjs
+      - name: a returned cheque names the bank line it came back on (FIN-236)
+        run: node tests/fin236-return-names-line.test.cjs
       - name: a written day carries its year (UX-294; the named places still to do only shrink)
         run: node tests/date-year-1226.test.cjs
       - name: the Focus arrow stands on the page title row
