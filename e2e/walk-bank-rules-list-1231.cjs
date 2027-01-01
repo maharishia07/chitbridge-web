@@ -241,7 +241,7 @@ const walk = async (w) => {
     const made = saves()[0] || {}, marks = await page.locator('[data-testid="bkrcp-new"]').count();
     await shot('one-saved-1138');
     const toasts = tidy(await page.evaluate(() => (window.CBSAID || []).join(' | '))), figures = tidy(await page.locator('#bk_body').innerText()).slice(0, 120);
-    if (!/Rule saved\. SUNSET FUEL is kept with your rule for .*Motor vehicle expenses\./.test(toasts) || !/4 All/.test(figures)) return { ok: false, saw: JSON.stringify({ toasts, figures }) };
+    if (!/Rule saved\. SUNSET FUEL is kept with your rule for .*Motor vehicle expenses\./.test(toasts) || !/5 All 1 suggest 4 post/.test(figures)) return { ok: false, saw: JSON.stringify({ toasts, figures }) };
     return { ok: S.posts === 1 &&saves().length === 1 && made.id === S.written[0].id && namesOf(made).join() === 'WESTGATE FUEL,EASTVALE FUEL,MILLBRIDGE FUEL,SUNSET FUEL' && made.post_limit_minor === 20000 && marks <= 1, saw: JSON.stringify({ sent: S.sent, marks }) };
   });
   await w.step('N3', 'change one of three: the others are said to stay, and it leaves the shared rule in one request', async () => {
@@ -324,12 +324,13 @@ const walk = async (w) => {
     await page.click(COPY + ' [data-testid="bkw-save"]');
     await page.waitForTimeout(4200);
     const made = saves()[saves().length - 1] || {};
-    return { ok: wide.save && phone.save && wide.button && !wide.inside && !phone.inside && namesOf(made).includes('SUNSET FUEL') && made.post_limit_minor === 15000, saw: JSON.stringify({ wide, phone, sent: S.sent }) };
+    return { ok: wide.save && phone.save && wide.button && !wide.inside && !phone.inside && namesOf(made).includes('SUNSET FUEL') && S.sent.some((one) => one.act === 'post_on' && one.id === made.id && one.limit_minor === 15000), saw: JSON.stringify({ wide, phone, sent: S.sent }) };
   });
   await w.step('U2', 'a payment\'s own confirm window still shows Try trouble, bottom left, over no press of the window, and it opens', async () => {
     for (const [width, height] of [[1138, 800], [390, 844]]) {
       await page.setViewportSize({ width, height });
       await reset();
+      await page.waitForSelector('[data-testid="try-trouble"]', { state: 'attached', timeout: 15000 });
       await page.evaluate(() => {
         const own = document.createElement('dialog');
         own.id = 'walk_pay';
