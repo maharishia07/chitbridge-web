@@ -54,7 +54,7 @@ const walk = async (w) => {
   });
   await w.step('G1b', 'the door: what you get on the left, five step marks, no app bar before there is an account, Google only when it is on', async () => {
     const brand = await words(id('reg-brand'));
-    const bar = await page.locator('#shell').isVisible(), marks = await page.locator(id('reg-steps') + ' i').count();
+    const bar = await page.locator('.cbsh-hdr').isVisible(), marks = await page.locator(id('reg-steps') + ' i').count();
     const google = await page.getByText('Google').count();
     const picture = await page.evaluate(() => { const img = document.querySelector('[data-testid="reg-brand"] img'); return !!img && img.naturalWidth > 0; });
     return { ok: /Your shop and your books/.test(brand) && !bar && marks === 5 && google === 0 && picture, saw: 'bar ' + bar + ' · marks ' + marks + ' · google ' + google + ' · picture ' + picture };
