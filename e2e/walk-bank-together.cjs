@@ -110,6 +110,13 @@ async function postLine(p, name) {
   await p.locator('[data-bno-post]:not([disabled]):visible').first().click({ timeout: 5000 }).catch(quiet);
   await settle(p);
 }
+/** a line that looks like one already in the books (the same 23.60): opened, answered "It is new", then posted */
+async function postNew(p, name) {
+  if (!(await p.locator('.bno-row.on').filter({ hasText: name }).count())) await p.locator('[data-testid="bno-row"]').filter({ hasText: name }).first().click({ timeout: 5000 }).catch(quiet);
+  await p.locator('[data-bno-new]:visible').first().click({ timeout: 5000 }).catch(quiet);
+  await settle(p);
+  await postLine(p, name);
+}
 const said = (p) => p.evaluate(() => ((document.querySelector('[data-testid="bno-said"]') || {}).textContent || '').trim());
 /** the sign-off button, the words by it and the presses that open the statements holding it */
 const sign = (p) => p.evaluate(() => {
@@ -171,8 +178,8 @@ async function everyOrder(run, size, firm) {
   /* both lines of the last statement posted from a switch: what is left open elsewhere is never laid on the opening balance */
   await go('#bank-one/1500/2026-09'); await goOn(p);
   await answerThere(p, 'CHARGES 6');
-  await postLine(p, 'CHARGES 6');
-  await postLine(p, 'CHARGES 7');
+  await postNew(p, 'CHARGES 6');
+  await postNew(p, 'CHARGES 7');
   const after = await facts(p), page = await told(p), held = await sign(p), why = held.why + ' ' + held.held;
   await shot(p, 'no-opening-' + tag);
   run.ok('no-opening-blame-' + tag, after.tab === 3 && after.here + after.there === 3 && kept() === '2,1,0' && !/the books show .* the day before|no opening balance for this account/.test(page) && held.shut,
