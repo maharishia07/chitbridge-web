@@ -333,6 +333,7 @@ var CBUiField = (function () {
   function showError(target, sentence) {
     var el = elementOf(target);
     if (!el) return;
+    ensureStyle(); /* a sheet that mounted no field of ours still gets the line in red */
     paintErrorLine(el, sentence);
     setAttributeIf(el, 'aria-invalid', sentence ? 'true' : null);
     var described = [noteOf(el, 'h') ? el.id + '-h' : '', sentence ? el.id + '-e' : '', noteOf(el, 'n') ? el.id + '-n' : ''].filter(Boolean).join(' ');
