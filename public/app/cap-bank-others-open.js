@@ -40,11 +40,15 @@ function bankOthersElsewhere(pairing) {
   const own = new Set(pairing.line_refs || []);
   return new Set(Object.keys(pairing.posted || {}).filter((ref) => !own.has(ref)).map((ref) => String(pairing.posted[ref])));
 }
+/** the statement the Bank page asked to read ('' when none, or the hub is not on this page) */
+function bankHubRead() {
+  return typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : '';
+}
 /** the account's other kept files that still hold lines (never counted: they are read to find out); an unsigned one kept as 0 is read too, so a count kept wrongly is put right */
 function bankOthersFiles() {
   const account = typeof bkhAccountByCode === 'function' ? bkhAccountByCode(BANK_PAGE.acct) : null, data = typeof BKST !== 'undefined' && BKST ? BKST.data : null;
   if (!account || !data) return [];
-  const shown = BANK_PAGE.fileId || (typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : ''), parsed = BANK_PAGE.parsed, period = bkstPeriod(parsed) || {};
+  const shown = BANK_PAGE.fileId || bankHubRead(), parsed = BANK_PAGE.parsed, period = bkstPeriod(parsed) || {};
   const own = (file) => file.id === shown || (file.period_from === period.from && file.period_to === period.to && file.closing_minor === parsed.closing_minor); /* sum-ok: is this the same file: two carried figures compared, nothing shown */
   const unsigned = new Set((typeof bhcUnsigned === 'function' ? bhcUnsigned(data, account) : []).map((file) => file.id));
   const wanted = (file) => file.open_lines !== 0 || unsigned.has(file.id) || BANK_OTHERS.files.some((one) => one.id === file.id); /* a count kept from this read does not read again */
@@ -103,7 +107,7 @@ async function bankOthersLoad(key, files) {
 }
 /** nothing can be judged yet: another statement is asked for and its lines are not the page's yet, or the posted lines of the page's own are not read */
 function bankOthersTooEarly() {
-  const asked = typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : '', held = BANK_PAGE.fileId;
+  const asked = bankHubRead(), held = BANK_PAGE.fileId;
   if (asked && held && asked !== held) return true;
   return typeof bankStoreState !== 'undefined' && !!bankStoreState.postedUnknown;
 }
@@ -114,7 +118,7 @@ function bankOthers() {
   const failed = typeof bankStoreState !== 'undefined' && !!bankStoreState.postedFailed; /* the log could not be read: said, never "reading" for ever */
   if (bankOthersTooEarly()) return Object.assign(BANK_OTHERS, { key: '', files: [], books: [], posted: [], elsewhere: new Set(), complete: false, done: failed, said: failed ? tx('The lines already posted could not be read, so the other statements are not listed. Open the Bank page again.') : '' });
   const pairing = bkshPairing(BANK_PAGE.parsed.lines);
-  const files = bankOthersFiles(), key = [BANK_PAGE.acct, typeof BANK_HUB !== 'undefined' ? BANK_HUB.readId : '', files.map((file) => file.id).join(), Object.keys(pairing.posted || {}).length].join('|');
+  const files = bankOthersFiles(), key = [BANK_PAGE.acct, bankHubRead(), files.map((file) => file.id).join(), Object.keys(pairing.posted || {}).length].join('|');
   if (key !== BANK_OTHERS.key) {
     Object.assign(BANK_OTHERS, { key, files: [], books: [], posted: [], complete: !files.length, done: false, said: '' });
     if (files.length) bankOthersLoad(key, files);
