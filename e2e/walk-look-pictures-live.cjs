@@ -170,6 +170,7 @@ async function menus(page, width, view) {
         await other.waitForTimeout(2500);
         await other.screenshot({ path: path.join(OUT, width + '-' + label + dark + '.png') });
         console.log('PAGE ' + width + ' ' + label + ' drawn');
+        await context.unrouteAll({ behavior: 'ignoreErrors' }); /* Home still asks the server when it is closed */
         await context.close();
       } catch (failure) { failed++; console.log('PAGE ' + width + ' ' + label + ' FAILED ' + failure.message.split('\n')[0].slice(0, 160)); }
     }
