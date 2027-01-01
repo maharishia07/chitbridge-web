@@ -11,6 +11,7 @@
 'use strict';
 const BANK_ONE = { tab: 'todo', open: '', find: '', asked: '', said: '', unread: '', keep: {}, refund: null, file: '', chosen: {}, addown: '', refused: '', progress: '', old: false, pick: null, host: null, show: 100, ticked: {} };
 const BNO_TODO = ['need', 'lock', 'ready'];
+const bnoNow = () => BANK_ONE; /* the screen's state, read by a file that is not one of its parts */
 /** the account and month the address names, or null when this is not the one-screen page */
 function bnoAt(hash) {
   const found = /^#\/?bank-one\/([^/]+)\/(\d{4}-\d{2})$/.exec(String(hash == null ? location.hash : hash));
