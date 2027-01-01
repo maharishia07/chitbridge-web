@@ -142,6 +142,19 @@ async function filled(world, kind) {
   assert.deepStrictEqual(world.posted()[0][1], checked, 'what was checked is what was posted');
   console.log('ok  Save waits for the check, asks the duplicate question and posts once');
 
+  /* a supplier's bill asks the entry sheet's own question (dupbill): one question with its words; No posts nothing, "save it" posts once; no flag (another supplier) asks nothing */
+  const twin = 'Seems duplicated: bill KT-1 from Kumar Traders is already entered.';
+  for (const [flags, answer, asked, posted] of [[[twin], false, 1, 0], [[twin], true, 1, 1], [[], true, 0, 1]]) {
+    world = page({ preview: async () => ({ balanced: true, refusals: [], flags, lines: [] }) });
+    world.enDoubledQuestion = (words) => ({ title: 'This seems duplicated.', body: words, yes: 'It is another bill, save it' });
+    await filled(world, 'supplier_bill');
+    world.answer = answer;
+    await world.save();
+    assert.deepStrictEqual([world.asked.length, world.posted().length], [asked, posted]);
+    if (asked) assert.deepStrictEqual([world.asked[0].body, world.asked[0].yes], [twin, 'It is another bill, save it']);
+  }
+  console.log('ok  a supplier bill seen before asks the one question of both doors');
+
   for (const [name, preview, words] of [
     ['a check that fails', async () => { throw new Error('No connection.'); }, /No connection/],
     ['a check that refuses', async () => ({ balanced: false, refusals: ['That month is locked.'], lines: [] }), /month is locked/]
