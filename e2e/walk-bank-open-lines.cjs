@@ -46,6 +46,8 @@ async function open(run, size, kept, opts) {
   await p.route(/\/api\/books\/ledger\/1500/, (route) => json(route, books.ledger('1500', 'Bank', state.entries, { from: '2026-08-01', to: '2026-09-30', opening_minor: 10000000, closing_minor: state.entries.reduce((total, one) => total + one.dr_minor - one.cr_minor, 10000000) })));
   await p.route(/\/api\/books\/bank\/log/, (route) => {
     const q = new URL(route.request().url()).searchParams, from = q.get('from'), to = q.get('to');
+    /* 'all' = no read of the log answers; 'others' = the page's own read answers, the one for the other statements' days does not */
+    if (o.logFails === 'all' || (o.logFails === 'others' && q.get('marks_limit') === '0' && /^2026-09-0/.test(from || ''))) return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'stand-in: the log did not answer' }) });
     return json(route, { currency: 'INR', account: { account_id: 'acc-1500', code: '1500', name: 'Bank' }, marks: [], statements: state.signed, posted: state.posted.filter((one) => (!from || one.at.slice(0, 10) >= from) && (!to || one.at.slice(0, 10) <= to)), posted_more: false, exceptions: [] });
   });
   await p.route(/\/api\/books\/bank\/statements\/\d+\/reopen/, (route) => { state.reopened.push(route.request().postDataJSON()); state.signed = []; return json(route, { ok: true }); });
@@ -108,6 +110,14 @@ const shot = (p, name) => p.screenshot({ path: path.join(K.SHOTS, 'open-lines-' 
         await p.locator('[data-bno-post]:not([disabled]):visible').first().click({ timeout: 5000 }).catch(quiet);
         await settle(p);
         run.ok('own-line-' + tag, state.sent.length === 1 && state.sent[0] === own[1], 'the entry is kept under its own line, not the neighbour\'s: sent ' + state.sent.join() + ' of ' + own.join());
+        await ctx.close(); }
+      for (const logFails of ['all', 'others']) {
+        const kept = [file('f0', [row('01/09/26', 1, '99976.40')], '2026-09-02T10:00:00Z'), file('f1', [row('03/09/26', 2, '99952.80')], '2026-09-04T10:00:00Z')];
+        const { ctx, p } = await open(run, size, kept, { firm, logFails });
+        const words = await p.evaluate(() => (document.getElementById('bno_host') || document.body).innerText.replace(/\s+/g, ' '));
+        const seen = await facts(p);
+        await shot(p, 'log-' + logFails + '-' + tag);
+        run.ok('log-' + logFails + '-' + tag, /could not be read|did not answer/i.test(words) && !/Reading the other statements/.test(words), 'said, not "reading" for ever: ' + JSON.stringify([seen.tab, seen.rows, (/[^.]*(could not be read|did not answer|Reading the)[^.]*/i.exec(words) || [''])[0]]));
         await ctx.close(); }
     }
   }
