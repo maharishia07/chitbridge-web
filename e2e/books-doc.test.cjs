@@ -44,7 +44,7 @@ function page(replyOverride, crmParties) {
     ui: {
       select: (o) => '<select id="' + o.id + '" data-value="' + o.value + '">' + (o.options || []).map((item) => '<option value="' + item.value + '">' + item.label + '</option>').join('') + '</select>',
       field: (o) => '<input id="' + o.id + '" data-kind="' + o.kind + '"' + (o.value === true ? ' checked' : '') + '>',
-      action: (o) => '<button data-testid="' + (o.testid || o.name) + '"></button>',
+      action: (name, o) => { assert.strictEqual(typeof name, 'string', 'ui.action(name, options)'); return '<button data-testid="' + (o.testid || name) + '"></button>'; },
       dialog: (o) => { dialogs.push(o); }
     },
     document: { getElementById: (id) => (id in values ? { value: values[id], checked: values[id] === true } : (id === 'bd_said' ? { set textContent(v) { said.push('said:' + v); } } : null)), querySelector: () => world.more },
@@ -55,6 +55,9 @@ function page(replyOverride, crmParties) {
   vm.createContext(world);
   vm.runInContext(picker, world);
   vm.runInContext(lines, world);
+  world.setTimeout = setTimeout;
+  world.clearTimeout = clearTimeout;
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app', 'books-doc-save.js'), 'utf8'), world);
   vm.runInContext(source + '\nthis.CBBooksDoc = CBBooksDoc;', world);
   return world;
 }

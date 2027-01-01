@@ -31,7 +31,7 @@ var CBDocLines = (function () {
       '<div>' + ui.field({ mount: 'ACC002-U26', key: 'l' + index, kind: 'number', id: id('amount', index), testid: index ? 'doc-amount-' + index : 'doc-amount', label: 'Price', density: 'compact', value: pick('amount', '') }) + '</div>' +
       '<div>' + taxed + '</div>' +
       '<output class="bd-sum" id="' + id('sum', index) + '" data-testid="doc-sum-' + index + '"></output>' +
-      (held.count > 1 ? ui.action({ mount: 'ACC002-U20', name: 'close', key: 'l' + index, testid: 'doc-line-del-' + index, onPress: function () { remove(index); } }) : '<span></span>') +
+      (held.count > 1 ? ui.action('close', { mount: 'ACC002-U20', key: 'l' + index, testid: 'doc-line-del-' + index, onPress: function () { remove(index); } }) : '<span></span>') +
       '</div>';
   }
   /** every line, in the order typed */
@@ -46,7 +46,7 @@ var CBDocLines = (function () {
     held.start = start;
     return '<div class="bd-lines" data-testid="doc-lines"><div class="bd-line bd-heads" aria-hidden="true"><span>' + esc(tx('Item')) + '</span><span>' + esc(tx('Qty')) + '</span><span>' + esc(tx('Price')) +
       '</span><span>' + esc(held.taxes.length ? held.taxWords : '') + '</span><span class="bd-sum">' + esc(tx('Amount')) + '</span><span></span></div><div id="bd_rows">' + rowsHTML(held, start) + '</div>' +
-      ui.action({ mount: 'ACC002-U19', name: 'command', label: 'Add a line', verb: 'ADD', effect: 'none', testid: 'doc-line-add', onPress: addLine }) + '</div>';
+      ui.action('command', { mount: 'ACC002-U19', label: 'Add a line', verb: 'ADD', effect: 'none', testid: 'doc-line-add', onPress: addLine }) + '</div>';
   }
   /** what is typed in the rows now, kept over a repaint */
   function typed(held, value) {
@@ -122,9 +122,9 @@ var CBDocLines = (function () {
     return line ? line.dr_minor || line.cr_minor : null;
   }
   function journalHTML(reply) {
-    var money = function (minor) { return minor ? esc(bkMoney(minor, reply.currency || bkCur())) : ''; };
+    var figure = function (minor) { return minor ? esc(bkMoney(minor, reply.currency || bkCur())) : ''; };
     return '<div class="bd-jl bd-jh"><span>' + esc(tx('What goes into the books')) + '</span><span>' + esc(tx('Debit')) + '</span><span>' + esc(tx('Credit')) + '</span></div>' +
-      (reply.lines || []).map(function (line) { return '<div class="bd-jl" data-testid="doc-jline"><span>' + esc(line.ledger || line.name || line.code) + '</span><span>' + money(line.dr_minor) + '</span><span>' + money(line.cr_minor) + '</span></div>'; }).join('');
+      (reply.lines || []).map(function (line) { return '<div class="bd-jl" data-testid="doc-jline"><span>' + esc(line.ledger || line.name || line.code) + '</span><span>' + figure(line.dr_minor) + '</span><span>' + figure(line.cr_minor) + '</span></div>'; }).join('');
   }
   function paint(reply) {
     var at = box();
@@ -136,11 +136,16 @@ var CBDocLines = (function () {
       ((reply.lines || []).length ? '<div class="bd-journal" data-testid="doc-journal">' + journalHTML(reply) + '</div>' : '');
     sums(reply.line_totals || []);
   }
+  /** a failed call's sentence, marked as said through the shared refusal helper (the one place of this form) */
+  function saidWhy(failure, words) {
+    var said = bkWhy(failure, words);
+    return typeof cbRefusalSaid === 'function' ? cbRefusalSaid(failure, said) : said;
+  }
   /** the check could not be had: the words, and Try again */
-  function failed(failure) {
+  function sayFailed(failure) {
     var at = box();
-    sayWaiting(bkWhy(failure, tx('Could not check this entry')));
-    if (at) at.innerHTML += ui.action({ mount: 'ACC002-U29', name: 'reload', testid: 'doc-retry', onPress: changed });
+    sayWaiting(saidWhy(failure, tx('Could not check this entry')));
+    if (at) at.innerHTML += ui.action('reload', { mount: 'ACC002-U29', testid: 'doc-retry', onPress: changed });
   }
   /** what is painted is the answer for `body` */
   function keep(reply, body) {
@@ -161,7 +166,7 @@ var CBDocLines = (function () {
       if (ticket === asked) keep(reply, body);
       return reply;
     } catch (failure) {
-      if (ticket === asked) failed(failure);
+      if (ticket === asked) sayFailed(failure);
       throw failure;
     }
   }
@@ -171,7 +176,7 @@ var CBDocLines = (function () {
       var reply = await api('booksPreview', { body: body });
       if (ticket === asked && box()) keep(reply, body);
     } catch (failure) {
-      if (ticket === asked) failed(failure);
+      if (ticket === asked) sayFailed(failure);
     }
   }
   /** something changed: the old answer goes, and the server is asked once everything it needs is there */
@@ -210,6 +215,6 @@ var CBDocLines = (function () {
     made.textContent = STYLE;
     document.head.appendChild(made);
   }
-  return { html: html, linesOf: linesOf, lineGap: lineGap, typed: typed, watch: watch, changed: changed, checked: checked, marks: marks, style: style, sentences: sentences };
+  return { saidWhy: saidWhy, html: html, linesOf: linesOf, lineGap: lineGap, typed: typed, watch: watch, changed: changed, checked: checked, marks: marks, style: style, sentences: sentences };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = CBDocLines;

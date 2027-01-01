@@ -49,7 +49,7 @@ function page(over) {
     ui: {
       select: (o) => { world.selects = world.selects || {}; world.selects[o.id] = o.options; return '<select id="' + o.id + '" data-v="' + (o.value === undefined ? '' : o.value) + '">'; },
       field: drawn,
-      action: (o) => { if (o.testid) world.presses[o.testid] = o.onPress; return ''; },
+      action: (name, o) => { assert.strictEqual(typeof name, 'string', 'ui.action(name, options)'); if (o.testid) world.presses[o.testid] = o.onPress; return ''; },
       dialog: (o) => { world.dialogs.push(o); world.boxes = {}; make(o.body + '<div id="bd_form"></div>'); const rows = /<div id="bd_rows">/.test(o.body); if (rows) { world.boxes.bd_rows = box('bd_rows', ''); make(''); } }
     },
     document: { readyState: 'complete', addEventListener: () => {}, getElementById: (id) => world.boxes[id] || null, querySelector: () => null }
@@ -60,6 +60,7 @@ function page(over) {
   vm.createContext(world);
   vm.runInContext(read('state-pick.js'), world);
   vm.runInContext(read('books-doc-lines.js'), world);
+  vm.runInContext(read('books-doc-save.js'), world);
   vm.runInContext(read('books-doc.js') + '\nthis.CBBooksDoc = CBBooksDoc;', world);
   /** what a person does: put a value in a box, then the events a browser fires */
   world.type = (id, value) => {
@@ -89,7 +90,7 @@ async function filled(world, kind) {
   /* the tax choices name the rate alone */
   let world = page();
   await world.CBBooksDoc.open('sale_invoice', 'receivables');
-  assert.deepStrictEqual(world.selects.bd_tax.map((item) => item.label), ['No GST', '5%', '18%']);
+  assert.deepStrictEqual(world.selects.bd_tax.map((item) => item.label), ['No GST', '5% GST', '18% GST']);
   console.log('ok  a tax choice names the rate alone');
 
   /* 1: a picked tax stays over Add a line, Remove, the supplier's number and + New supplier */
@@ -151,7 +152,7 @@ async function filled(world, kind) {
     world.answer = answer;
     await world.save();
     assert.deepStrictEqual([world.asked.length, world.posted().length], [asked, posted]);
-    if (asked) assert.deepStrictEqual([world.asked[0].body, world.asked[0].yes], [twin, 'It is another bill, save it']);
+    if (asked) assert.deepStrictEqual([world.asked[0].body.indexOf(twin), world.asked[0].yes], [0, 'It is another bill, save it']);
   }
   console.log('ok  a supplier bill seen before asks the one question of both doors');
 

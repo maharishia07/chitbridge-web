@@ -28,7 +28,7 @@ function page([, currency, taxWord, rate]) {
     ui: {
       select: (o) => { words.push([o.id || o.mount, o.label]); return '<select id="' + o.id + '" data-value="' + o.value + '"></select>'; },
       field: (o) => { words.push([o.id || o.mount, o.label]); return '<input id="' + o.id + '">'; },
-      action: (o) => { if (o.name === 'command') words.push([o.mount, o.label]); return '<button></button>'; },
+      action: (name, o) => { assert.strictEqual(typeof name, 'string', 'ui.action(name, options)'); if (name === 'command') words.push([o.mount, o.label]); return '<button></button>'; },
       dialog: (o) => { dialogs.push(o); }
     },
     document: { readyState: 'complete', addEventListener: () => {}, getElementById: (id) => (id in values ? { value: values[id] } : null), querySelector: () => null }
@@ -38,6 +38,7 @@ function page([, currency, taxWord, rate]) {
   world.ui.field.read = (id) => ({ value: values[id] === undefined ? '' : values[id] });
   vm.runInContext(read('state-pick.js'), world);
   vm.runInContext(read('books-doc-lines.js'), world);
+  vm.runInContext(read('books-doc-save.js'), world);
   vm.runInContext(read('books-doc.js') + '\nthis.CBBooksDoc = CBBooksDoc;', world);
   return world;
 }
