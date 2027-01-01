@@ -150,7 +150,7 @@ var CBDocLines = (function () {
   }
   /** Save stands on the server's answer to THIS body: the one on screen, else asked for now. Throws what the server threw */
   async function checked(body) {
-    if (host.held.pv && host.held.pvOf === JSON.stringify(body)) return host.held.pv;
+    if (host.held.pv && !(host.held.pv.refusals || []).length && host.held.pvOf === JSON.stringify(body)) return host.held.pv; /* a refusal is asked again: its cause may be mended elsewhere */
     var ticket = ++asked;
     clearTimeout(timer);
     try {

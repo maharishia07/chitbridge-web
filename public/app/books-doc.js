@@ -277,6 +277,7 @@ var CBBooksDoc = (function () {
     try {
       await api('custGroup', { params: { id: listId }, body: { state_code: code } });
       held.askState = false;
+      held.pv = null; /* the customer's row changed: the check is asked again */
       return true;
     } catch (failure) {
       sayInForm(bkWhy(failure, tx("Could not save the customer's state.")));
@@ -303,10 +304,12 @@ var CBBooksDoc = (function () {
     var still = CBDocLines.lineGap(held, value);
     return still ? [tx(GAP_WORDS[still[0]]), still[1]] : null;
   }
-  /** leave this one unsaved and go to where the first one is listed */
-  function openFirst(kind) {
+  /** go to where the first one is listed: asked first, because what is typed here is not kept. No = back on the form as typed */
+  async function openFirst(kind) {
     var no = document.querySelector('[data-testid="confirm-cancel"]'); /* the question on screen: this file draws no box of its own */
     if (no) no.click();
+    var leave = await CBAction.ask({ title: tx('Leave this one?'), body: esc(tx('What you typed here is not saved.')), yes: tx('Leave and look'), danger: false });
+    if (leave !== true) return;
     closeModal();
     if (typeof bkTab === 'function') bkTab(kind === 'supplier_bill' ? 'dues' : 'receivables');
   }
@@ -315,10 +318,10 @@ var CBBooksDoc = (function () {
     var said = CBDocLines.sentences(reply && reply.flags).filter(function (text) { return /^Seems duplicated/.test(text); })[0];
     if (!said || typeof CBAction === 'undefined') return true;
     var kind = held.kind;
-    /* a supplier's bill asks the entry sheet's own question, with its words and its two answers: one question, both doors */
-    if (kind === 'supplier_bill' && typeof enDoubledQuestion === 'function') return (await CBAction.ask(enDoubledQuestion(said))) === true;
-    var body = esc(said) + '<div style="margin-top:10px">' + ui.action({ mount: 'ACC002-U31', name: 'command', label: 'Open the first one', verb: 'OPEN', effect: 'none', testid: 'doc-dup-open', onPress: function () { openFirst(kind); } }) + '</div>';
-    return (await CBAction.ask({ title: tx('This seems duplicated.'), body: body, yes: tx('It is another one, save it'), danger: false })) === true;
+    /* a supplier's bill asks in the entry sheet's own words (enDoubledQuestion): one question, both doors */
+    var question = kind === 'supplier_bill' && typeof enDoubledQuestion === 'function' ? enDoubledQuestion(said) : { title: tx('This seems duplicated.'), yes: tx('It is another one, save it'), danger: false };
+    question.body = esc(said) + '<div style="margin-top:10px">' + ui.action({ mount: 'ACC002-U31', name: 'command', label: 'Open the first one', verb: 'OPEN', effect: 'none', testid: 'doc-dup-open', onPress: function () { openFirst(kind); } }) + '</div>';
+    return (await CBAction.ask(question)) === true;
   }
   /** the server's check of exactly what Save will send; a refusal in it is thrown like the write's own, so one place says it */
   async function checkedReply(body) {

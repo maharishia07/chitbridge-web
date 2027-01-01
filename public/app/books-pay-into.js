@@ -10,7 +10,7 @@
  */
 'use strict';
 var CBPayInto = (function () {
-  var accounts = [], usual = '';
+  var accounts = [], usual = '', drawnFor = '', unread = false;
   /** where the choice is drawn, under How */
   function slot() { return '<div id="pay_into" data-testid="pay_into"></div>'; }
   /** the ledger role a way of paying settles in; '' for a card or UPI, whose own clearing ledger is the server's */
@@ -29,25 +29,30 @@ var CBPayInto = (function () {
     if (!box) return;
     var role = roleOf(mode), list = listFor(role);
     usual = '';
+    drawnFor = '';
+    if (unread && role) { box.innerHTML = '<p class="pe-note" data-testid="pay_into_unread">' + tx('Your accounts could not be read. This goes to the usual one.') + '</p>'; return; }
     if (list.length < 2) { box.innerHTML = ''; return; }
+    drawnFor = role;
     usual = String((list.filter(function (item) { return item.role === role; })[0] || list[0]).code);
     box.innerHTML = ui.select({ mount: 'ACC002-U35', id: 'pay_account', testid: 'pay_account', label: role === 'cash' ? 'Cash account' : 'Bank account', value: usual, options: list.map(function (item) { return { value: String(item.code), label: item.name }; }) });
   }
   /** read the shop's accounts once the sheet is open; a failed read leaves the usual account, as before */
   async function fill(mode) {
     accounts = [];
+    unread = false;
     try {
       if (typeof CBLate !== 'undefined') await CBLate.ready('bank');
       accounts = ((await api('booksAccounts')) || {}).accounts || [];
     } catch (failure) {
+      unread = true;
       if (typeof cbQuiet === 'function') cbQuiet('pay-into: the accounts could not be read, the usual one is used', failure);
     }
-    show(mode);
+    show(typeof payMode === 'function' ? payMode() : mode); /* How may have moved while the accounts were on their way */
   }
   /** the payment body, with the account only when it is not the usual one */
   function body(payment) {
     var picked = (document.getElementById('pay_account') || {}).value;
-    if (usual && picked && picked !== usual) payment.account = picked;
+    if (usual && picked && picked !== usual && drawnFor === roleOf(payment.mode)) payment.account = picked;
     return payment;
   }
   return { slot: slot, show: show, fill: fill, body: body };
