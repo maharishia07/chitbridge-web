@@ -26,7 +26,7 @@ function bkTwinCell(pid, row, pbState, currency) {
 function bkTwinPress(button) {
   var held = BK_TWINS[button.getAttribute('data-twin')];
   if (!held) return;
-  CBOpenBox.toggle(button.closest('tr, .cbl-row') || button.parentNode, bkPairHTML(button.getAttribute('data-twin')));
+  CBOpenBox.toggle(button.closest('li, tr, .cbl-row') || button.parentNode, bkPairHTML(button.getAttribute('data-twin')));
 }
 /** one bill of the pair: the figures from its own row where the page has it */
 function bkPairCard(twin, rows, currency) {
@@ -45,6 +45,7 @@ function bkPairHTML(key) {
 }
 /** the bills of the party are read again, so the marks and what is owed are the server's */
 function bkTwinReread(held) {
+  if (held.pbState.reread) return held.pbState.reread();
   held.pbState.ans = held.pbState.ans && Object.assign({}, held.pbState.ans, { stale: true });
   bkPbRead(held.pid);
 }

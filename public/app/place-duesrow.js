@@ -150,11 +150,16 @@
     var notes = root.BK.dues && root.BK.dues[row.id] ? bkDuesNotes(root.BK.dues[row.id], state.data.currency) : '';
     return (said.length ? '<p class="dr-note" data-testid="duesrow-follow">' + esc(said.join(' · ')) + '</p>' : '') + (notes ? '<div class="cbl-nstrip">' + notes + '</div>' : '');
   }
+  /** two bills under one number: the same press as on the party's page, which opens the pair; after an answer the line's bills are read again */
+  function twinPress(bill, partyId) {
+    var page = { ans: state.bills[partyId], reread: function () { delete state.bills[partyId]; paintList(); } };
+    return typeof bkTwinCell === 'function' ? bkTwinCell(partyId, bill, page, state.data.currency) : '';
+  }
   function billHTML(bill, partyId) {
     var shown = bkMarkedNo(bill), number = shown && !cbIsRawId(shown) ? shown : '';
-    var said = (number ? txf('Bill {no}', { no: number }) : tx('Bill')) + (bill.date ? ' · ' + shopDay(bill.date, 'short') : '') + (bill.due_date ? ' · ' + txf('due {day}', { day: shopDay(bill.due_date, 'short') }) : '') + (bkDoubledWords(bill) ? ' · ' + bkDoubledWords(bill) : '');
+    var said = (number ? txf('Bill {no}', { no: number }) : tx('Bill')) + (bill.date ? ' · ' + shopDay(bill.date, 'short') : '') + (bill.due_date ? ' · ' + txf('due {day}', { day: shopDay(bill.due_date, 'short') }) : '');
     var late = bill.days_overdue > 0 ? bkLateWords(bill) : bill.days_overdue === 0 ? tx('due today') : tx('not due'); /* sum-ok: a count of days, the server's */
-    return '<li><span>' + esc(said) + '</span><span class="dr-n">' + moneyCell(bill.owed_minor) + bkFromAccountHTML(bill.from_account_minor, state.data.currency) + '</span><span>' + esc(late) + '</span><span>' + billDoor(bill, partyId) + billExtras(bill, partyId) + '</span></li>';
+    return '<li><span>' + esc(said) + twinPress(bill, partyId) + '</span><span class="dr-n">' + moneyCell(bill.owed_minor) + bkFromAccountHTML(bill.from_account_minor, state.data.currency) + '</span><span>' + esc(late) + '</span><span>' + billDoor(bill, partyId) + billExtras(bill, partyId) + '</span></li>';
   }
   function openHTML(row) {
     var held = state.bills[row.id];
