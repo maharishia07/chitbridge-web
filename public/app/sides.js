@@ -226,8 +226,8 @@
     }
     function panel(side) {
       var left = side === 'L',
-        groups = S.data ? (left ? S.data.lean : S.data.use) : null;
-      var n = S.err || !S.data ? '–' : rowsOf(groups);
+        gs = S.data ? (left ? S.data.lean : S.data.use) : null;
+      var n = S.err || !S.data ? '–' : rowsOf(gs);
       var body =
         S.err || !S.data
           ? S.err
@@ -237,7 +237,7 @@
               esc(W.failM) +
               '</span></div>'
             : ''
-          : (groups || [])
+          : (gs || [])
               .map(function (item) {
                 return (
                   '<div class="cbsd-g">' +
