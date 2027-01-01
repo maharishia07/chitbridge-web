@@ -1299,7 +1299,7 @@ function payBandPaint(band, list) {
     band.innerHTML = !list.length
       ? ''
       : '<div data-testid="pay_band_words">' + list.map(function (item) { return esc(item.words); }).join(' ') + (asAdvance
-          ? ' ' + esc(txf(payBandAsk(), { amt: bkMoney(PAY_FORM.amount) }))
+          ? ' ' + esc(txf(payBandAsk(PAY_FORM), { amt: bkMoney(PAY_FORM.amount) }))
           : '') + '</div><div style="display:flex;gap:8px;margin-top:6px"><button data-cbsid="CMP042-B25"' + bkMountAttribute('CMP042') + bkTapAttribute() + ' class="act" data-testid="pay_ack" onclick="payRecord(true)">' + esc(
           asAdvance ? (PAY_FORM.kind === 'supplier' ? tx('Pay as advance') : tx('Receive as advance')) : PAY_FORM.kind === 'supplier' ? tx('Pay anyway') : tx('Receive anyway')
         ) + '</button>' + '<button data-cbsid="CMP003-B01"' + bkMountAttribute('CMP003') + ' class="act ghost" data-testid="pay_band_cancel" onclick="closeModal()">' + tx('Cancel') + '</button></div>';

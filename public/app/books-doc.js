@@ -334,9 +334,9 @@ var CBBooksDoc = (function () {
       var reply = await api('booksEventPost', { body: body });
       held.saving = false;
       closeModal();
-      var tab = held.tab;
-      listReread(tab);
-      CBDocSave.tell(KINDS[kind], reply || {}, held.after, function () { listReread(tab); });
+      var openedFrom = held.tab;
+      listReread(openedFrom);
+      CBDocSave.tell(KINDS[kind], reply || {}, held.after, function () { listReread(openedFrom); });
     } catch (failure) {
       held.saving = false;
       sayRefusal(failure);

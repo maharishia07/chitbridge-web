@@ -10,11 +10,11 @@
  */
 'use strict';
 /** the band's own question after a W1/W2: with a part held by a dispute the server's words already say why, so it asks "anyway" (nothing was paid before) */
-function payBandAsk() {
-  if (PAY_FORM.heldByDispute) return PAY_FORM.kind === 'supplier' ? 'Pay {amt} anyway?' : 'Receive {amt} anyway?';
+function payBandAsk(form) {
+  if (form.heldByDispute) return form.kind === 'supplier' ? 'Pay {amt} anyway?' : 'Receive {amt} anyway?';
   var repeat = payOpenWarnings().some(function (item) { return item.code === 'same_again'; }); /* W2-44: "again" only when the same money was already recorded */
-  if (repeat) return PAY_FORM.kind === 'supplier' ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?';
-  return PAY_FORM.kind === 'supplier' ? 'Pay {amt} and keep the extra as an advance?' : 'Receive {amt} and keep the extra as an advance?';
+  if (repeat) return form.kind === 'supplier' ? 'Pay {amt} again as an advance?' : 'Receive {amt} again as an advance?';
+  return form.kind === 'supplier' ? 'Pay {amt} and keep the extra as an advance?' : 'Receive {amt} and keep the extra as an advance?';
 }
 var CBPayInto = (function () {
   var accounts = [], usual = '', drawnFor = '', unread = false;
@@ -37,7 +37,7 @@ var CBPayInto = (function () {
     var role = roleOf(mode), list = listFor(role);
     usual = '';
     drawnFor = '';
-    if (unread && role) { box.innerHTML = '<p class="pe-note" data-testid="pay_into_unread">' + esc(unread) + '</p>'; return; }
+    if (unread && role) { box.innerHTML = '<p class="pe-note" data-testid="pay_into_unread">' + unread + '</p>'; return; }
     if (list.length < 2) { box.innerHTML = ''; return; }
     drawnFor = role;
     usual = String((list.filter(function (item) { return item.role === role; })[0] || list[0]).code);
