@@ -100,6 +100,12 @@ const bkhStampMs = (text) => Date.parse(String(text || '').replace(' ', 'T').rep
 const bkhSignsFile = (signoff, file) => !(file && bkhStampMs(signoff.at) < bkhStampMs(file.added_at)) || !!(file.hash && signoff.file_hash === file.hash); /* a sign-off holding the file's own fingerprint always reaches it */
 /** ⭐ THE ONE READER OF "is this statement signed": a KEPT file of the account, by its own days (never by a month name) */
 const bkhFileSigned = (account, file) => bkhDaysCovered(account, file.period_from, file.period_to, file);
+/** signed belongs to what was signed: the statement on the page was kept no later than the sign-off (cap-bank-home's one rule) */
+const bankStoreSigns = (item) => {
+  const shown = typeof BKST !== 'undefined' && BKST.data && typeof BANK_PAGE !== 'undefined' ? bkhKept(BKST.data).filter((file) => file.id === BANK_PAGE.fileId)[0] : null;
+  const hash = bankStoreState.view && bankStoreState.view.file && bankStoreState.view.file.hash;
+  return typeof bkhSignsFile !== 'function' || bkhSignsFile(item, shown && Object.assign({ hash }, shown));
+};
 /** a sign-off of the account covers the month (the record's own word, by days) */
 const bkhMonthCovered = (account, month) => (BANK_HOME.signed[account.account_id] || []).some((item) => bkhCovers(item, month));
 /**
@@ -206,10 +212,10 @@ function bankHomeReopen(btn) {
         bankStmtPaint();
         if (typeof bnoAgain === 'function') bnoAgain(); /* the one-screen page: Sign off is back, the signed line gone */
         const done = txf('{m} is open again. Reason kept.', { m: bkhMonthLong(month) });
-        if (document.getElementById('bks_out')) peOk('bks_out', bkhE(done));
+        if (!document.getElementById || document.getElementById('bks_out')) peOk('bks_out', bkhE(done));
         else toast(done);
       } catch (failure) {
-        if (document.getElementById('bks_out')) peBad('bks_out', failure);
+        if (!document.getElementById || document.getElementById('bks_out')) peBad('bks_out', failure);
         else toast(cbRefusalSaid(failure, bkWhy(failure)));
       }
     })

@@ -321,21 +321,6 @@ function bnoSignMore() {
   const options = (typeof bkaMay === 'function' && bkaMay() ? [['add', tx('Add a statement')]] : []).concat(report ? [['print', tx('Print')], ['csv', tx('Download')]] : [], bnoNarrow() && bnoUndoAllMay() ? [['undoall', tx('Undo this statement')]] : [], bnoSignedOver() ? [['reopen', tx('Re-open sign-off')]] : []);
   return options.length ? CBTopRow.html({ testid: 'bno-month', menus: [{ key: 'bno_month', label: tx('More'), said: tx('More'), value: '', options, testid: 'bno-month-more', plain: true }] }) : '';
 }
-/** the signed month on the page, for a seat that may re-open it; the sign-offs are read once where the page has not yet */
-function bnoSignedOver() {
-  const at = bnoAt(), account = at && bkhAccountByCode(at.code);
-  if (!account || typeof bkhMayReopen !== 'function' || !bkhMayReopen()) return null;
-  if (!BANK_HOME.signed[account.account_id] && !BANK_ONE.signedAsked) { BANK_ONE.signedAsked = true; bankHomeSigned().then(() => { if (!BANK_HOME.known) setTimeout(() => { BANK_ONE.signedAsked = false; }, 30000); /* not read: asked again later */ bnoAgain(); }, (failure) => bkQuiet('bank-one-signed', failure)); }
-  return bhuSignedOver(account.account_id, at.month);
-}
-/** More's press: the newest sign-off first, as the undo box's button does */
-function bnoReopen() {
-  const over = bnoSignedOver();
-  if (!over) return;
-  bhuReopen(over); /* the reason box names the month it opens, the newest one first */
-}
-/** may the whole statement's posting be taken back from here: on the Posted view, with something posted. A button beside the views; on a phone, a choice under More */
-const bnoUndoAllMay = () => BANK_ONE.tab === 'books' && !!BANK_ONE.file && !bkbReadOnly() && bkbLineRows().some((row) => BNO_TODO.indexOf(row.status) < 0);
 /** what is said under the head once signed, with what is in Suspense under it, as the reconciliation card says it */
 function bnoSignSaid(made) {
   const parked = typeof bankStoreSignedWords === 'function' && bankStoreSignedWords() ? bankStoreCaveatHtml() : '';
